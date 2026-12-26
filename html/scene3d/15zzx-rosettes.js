@@ -99,35 +99,45 @@
 
   // ── Saline Shooting Star ───────────────────────────────────────────────────
   function shootingstar(B, o) {
-    const { rnd, H, stage } = o, dead = stage === 'dry', s = Math.min(1.1, H / 0.2), crowns = 3, spoon = (x) => (x < 0.68 ? 0.17 + 0.83 * Math.pow(Math.sin(1.5708 * x / 0.68), 1.7) : Math.pow(Math.max(0, Math.cos(1.5708 * (x - 0.68) / 0.32)), 0.6));
+    const { rnd, H, stage } = o, dead = stage === 'dry', s = Math.min(1.1, H / 0.2), crowns = 3, spoon = (x) => (x < 0.66 ? 0.15 + 0.85 * Math.pow(Math.sin(1.5708 * x / 0.66), 2.3) : Math.sqrt(Math.max(0, 1 - Math.pow((x - 0.66) / 0.345, 2.4))));
     for (let c = 0; c < crowns; c++) {
       const a0 = c * GOLD + 0.8 * rnd(), foot = [Math.cos(a0) * 0.02 * s, 0.002, Math.sin(a0) * 0.02 * s], n = B.n(8, 4);
       for (let i = 0; !dead && i < n; i++) {
-        const v0 = B.leaf.uv.length, k = i / (n - 1), az = a0 + i * GOLD + 0.4 * rnd(), el = 0.42 + 0.7 * k + 0.25 * rnd(), len = (0.108 - 0.03 * k) * (0.82 + 0.34 * rnd()) * s * (stage === 'leaf' ? 0.72 : 1), t = 0.86 + 0.26 * rnd(), old = stage === 'seed' ? 0.35 + 0.65 * rnd() : rnd() < 0.05 ? 0.6 : 0;
-        handSheet(B.leaf, add(foot, [Math.cos(az) * 0.004, 0, Math.sin(az) * 0.004]), handDir(az, el), _hdTurn(handDir(az, el + 1.5708), handDir(az, el), 0.5 * (rnd() - 0.5)), { len: len, wid: len * (0.25 + 0.08 * rnd()), rows: B.n(11, 3), cols: B.n(4, 2), profile: spoon, cup: 0.55,
-          bend: (x) => 0.1 - (0.5 + 0.25 * (i % 3) / 2) * x * x, wave: { amp: 0.07, k: 1.7, ph: rnd() * 6 }, twist: (x) => 0.3 * (k - 0.5) * x, col: (x, u) => { const v = t * (0.86 + 0.16 * x + 0.05 * u * u); return x < 0.16 && !old ? [v * 1.15, v * 1.02, v * 0.95] : pale(v, old); } });
-        for (let j = v0 + 1; j < B.leaf.uv.length; j += 2) B.leaf.uv[j] *= 0.2;      // (a smooth leaf: its midrib, and of the side veins next to none)
+        const k = i / (n - 1), az = a0 + i * GOLD + 0.4 * rnd(), el = 0.34 + 0.62 * k + 0.22 * rnd(), len = (0.086 - 0.024 * k) * (0.82 + 0.34 * rnd()) * s * (stage === 'leaf' ? 0.8 : 1), wid = len * (0.25 + 0.05 * rnd()), t = 0.88 + 0.22 * rnd(), old = stage === 'seed' ? 0.35 + 0.65 * rnd() : rnd() < 0.05 ? 0.6 : 0, ph = rnd() * 6, dir = handDir(az, el);
+        const at = handSurface(add(foot, [Math.cos(az) * 0.004, 0, Math.sin(az) * 0.004]), dir, _hdTurn(handDir(az, el + 1.5708), dir, 0.5 * (rnd() - 0.5)), { len: len, wid: wid, profile: spoon, cup: 0.4, bend: (x) => 0.1 - (0.5 + 0.25 * (i % 3) / 2) * x * x, twist: (x) => 0.3 * (k - 0.5) * x, relief: (x, u) => 0.09 * Math.abs(u) * Math.sin(9 * x + ph) });
+        // (Smooth and dull: one midrib, and no other line on it.)
+        handSkin(B.leaf, at, B.n(12, 3), B.n(4, 2), (x, u) => { const v = t * (0.9 + 0.1 * x + 0.04 * u * u); return x < 0.16 && !old ? [v * 1.12, v * 1.02, v * 0.95] : pale(v, old); });
+        if (B.whole()) handVein(B.leaf, at, [0.03, 0], [0.88, 0], 0.0009 * s, 5, mul(pale(t, old), 1.12), wid);
       }
       if (stage === 'leaf') continue;
       for (let e = 0, m = B.n(2, 1); e < m; e++) {
         const az = a0 + e * 2.6 + rnd(), long = H * (0.72 + 0.2 * rnd()), pts = handPath(foot, handDir(az, 1.22 + 0.16 * rnd()), handDir(az, 1.42), long, B.n(6, 2), 1), up = handAlong(pts, 1), red = own(dead ? '#a58a62' : stage === 'seed' ? '#9a7a4c' : '#8c4a3c', 0.2), low = own(dead ? '#a58a62' : '#9a9a5a', 0.2);
         handTube(B.pig, pts, (k) => (0.0014 - 0.0004 * k) * s, B.n(6, 3), (k) => lit(mix(low, red, k * 2.4), 0.2), 0);
         for (let j = 0, q = B.n(5 + ((c + e) % 3) * 1.5 | 0, 4); j < q; j++) {
-          const share = (j + 0.5) / q, open = stage === 'flower' ? (share < 0.84 ? 1 : 0) : stage === 'full' ? (share < 0.34 ? 1 : 2) : 2, r = handRing(up.dir, j * GOLD + 0.4 * rnd(), 0.42 + 0.3 * rnd()), out = unit([r.r[0], 0, r.r[2]]);
+          const share = (j + 0.5) / q, open = stage === 'flower' ? (share < 0.34 ? 3 : share < 0.88 ? 1 : 0) : stage === 'full' ? (share < 0.34 ? 1 : share < 0.7 ? 3 : 2) : 2, r = handRing(up.dir, j * GOLD + 0.4 * rnd(), 0.42 + 0.3 * rnd()), out = unit([r.r[0], 0, r.r[2]]);
           // A flower's thread arches over; when its seed is set the thread stands straight again.
           const hang = open === 1 ? unit(add(mul(out, 0.45 + 0.5 * rnd()), [0, -0.75, 0])) : open ? unit(add(mul(out, 0.22), [0, 1, 0])) : unit(add(out, [0, -0.5, 0]));
           const ped = handPath(up.at, r.t, hang, (open === 1 ? 0.034 : open ? 0.03 : 0.018) * (0.82 + 0.36 * rnd()) * s, B.n(6, 2), open === 1 ? 1.25 : 0.7), end = handAlong(ped, 1);
           line(B.pig, ped, 0.0006 * s, 0.00055 * s, B.n(4, 3), red);
           if (open === 1) shooter(B, end.at, unit(add(end.dir, mul(hang, 1.5))), s * (0.9 + 0.2 * rnd()), rnd);
+          else if (open === 3) tuft(B, end.at, end.dir, s, rnd);
           else if (open) egg(B, end.at, end.dir, s, dead ? 2 : stage === 'seed' ? 1 : 0, rnd);
           else { handLathe(B.pig, end.at, end.dir, handEgg(0.0095 * s, 0.0021 * s, B.n(5, 2), 0.9, 0.9), B.n(7, 3), (k) => lit(mix(hex('#7c6a48'), hex('#b5559c'), k * 1.8), 0.3)); }
         }
       }
     }
   }
+  // A flower that is over: its petals dried to a dark blue tuft, its thread straight again.
+  function tuft(B, c, d, s, rnd) {
+    handLathe(B.pig, c, d, [[0, 0.0008 * s], [0.0018 * s, 0.0021 * s], [0.0036 * s, 0.0019 * s]], B.n(7, 3), () => own('#6f4b3e', 0.2));
+    for (let j = 0, m = B.n(8, 3); j < m; j++) {
+      const g = handRing(d, j * GOLD, 0.08 + 0.5 * rnd()), dark = mix(hex('#262148'), hex('#523a80'), rnd()), curl = 1.5 * (rnd() - 0.5), turn = 2.4 * (rnd() - 0.5);
+      handSheet(B.pig, add(c, mul(d, 0.0026 * s)), g.t, g.n, { len: (0.0095 + 0.0055 * rnd()) * s, wid: 0.0032 * s, rows: B.n(5, 2), cols: 2, profile: handOutline(0.4, 0.5, 0.9, 0.9), cup: 1.1, bend: (x) => curl * x, twist: (x) => turn * x, col: (x) => lit(mix(dark, hex('#6a5a9a'), 0.5 * x), 0.25) });
+    }
+  }
   // One flower, from the end of its thread `c`, its beak along `a`.
   function shooter(B, c, a, s, rnd) {
-    const back = mul(a, -1), turn = rnd() * TAU, R = 0.0023 * s, wide = 0.2 + 0.72 * rnd(), hue = rnd(), top = mix(hex('#c23f9f'), hex('#a955bd'), hue), tip = mul(top, 0.94), white = hex('#fbeef4');
+    const back = mul(a, -1), turn = rnd() * TAU, R = 0.0023 * s, wide = 0.2 + 0.72 * rnd(), hue = rnd(), top = mix(hex('#d23c96'), hex('#b84db0'), hue), tip = mul(top, 0.94), white = hex('#fbeef4');
     handLathe(B.pig, sub(c, mul(a, 0.0032 * s)), a, [[0, 0.0007 * s], [0.0016 * s, 0.0019 * s], [0.0034 * s, 0.0024 * s]], B.n(8, 3), () => own('#6f4b3e', 0.2));
     for (let j = 0; j < 5; j++) {
       const g = handRing(back, turn + (j + 0.5) / 5 * TAU, 0.45);
@@ -137,42 +147,44 @@
         col: (x, u) => lit(mul(x < 0.13 ? mix(white, top, Math.max(0, x - 0.02) * 9) : mix(top, tip, x), v * (1 - 0.09 * (1 - Math.abs(u)))), 0.7), back: (x, u) => mul(x < 0.1 ? mix(white, top, x * 10) : top, v * (0.9 - 0.08 * (1 - Math.abs(u)))) });
     }
     // The mouth: a pale rim, a wavy maroon line, yellow, and the dark beak.
-    const y0 = hex('#f7c52c'), maroon = hex('#8a2238'), dark = hex('#2b1a30'), n = B.n(15, 4);
-    handLathe(B.pig, add(c, mul(a, 0.0004 * s)), a, [[0, R * 1.02], [0.0007 * s, R * 1.2], [0.0015 * s, R * 1.02], [0.0028 * s, R * 0.8], [0.0058 * s, R * 0.7]], n, (k, w) => lit(k < 0.1 ? white : k < 0.35 && B.whole() ? (Math.sin(w * 5) > -0.2 ? maroon : y0) : y0, 0.35));
-    handLathe(B.pig, add(c, mul(a, 0.0056 * s)), a, [[0, R * 0.7], [0.0016 * s, R * 0.68], [0.004 * s, R * 0.42], [0.0058 * s, R * 0.14]], B.n(10, 4), (k, w) => lit(mul(dark, Math.sin(w * 5) > 0 ? 1.5 : 0.8), 0.05));
+    const y0 = hex('#f7c52c'), maroon = hex('#8a2238'), dark = hex('#2b1a30'), whole = B.whole();
+    handLathe(B.pig, add(c, mul(a, 0.0004 * s)), a, whole ? [[0, R * 1.02], [0.0007 * s, R * 1.2], [0.0012 * s, R * 1.15], [0.0014 * s, R * 1.13], [0.0022 * s, R * 1.06], [0.0024 * s, R * 1.04], [0.0045 * s, R * 0.84], [0.005 * s, R * 0.44]] : [[0, R * 1.1], [0.0045 * s, R * 0.84], [0.005 * s, R * 0.4]], B.n(15, 4), (k, w) => lit(k < 0.08 ? white : whole && k > 0.4 && k < 0.6 && Math.sin(w * 5) > -0.4 ? maroon : y0, 0.35));
+    // Its five dark tips, half as wide together as the yellow they stand in.
+    if (!whole) handLathe(B.pig, add(c, mul(a, 0.005 * s)), a, [[0, R * 0.42], [0.0066 * s, R * 0.12]], 4, () => own('#2b1a30', 0.05));
+    else for (let j = 0; j < 5; j++) { const g = handRing(a, turn + (j + 0.5) / 5 * TAU, 0.05); handLathe(B.pig, add(add(c, mul(a, 0.0048 * s)), mul(g.r, R * 0.25)), g.t, [[0, R * 0.2], [0.0028 * s, R * 0.22], [0.0068 * s, R * 0.03]], 5, (k, w) => lit(mul(dark, Math.sin(w) > 0 ? 1.6 : 0.8), 0.05)); }
     if (B.whole()) handSliver(B.pig, add(c, mul(a, 0.0112 * s)), a, _hdPerp(a), 0.0034 * s, 0.0007 * s, 0, own('#7d3a55'), own('#c98a7a'));
   }
   // A seed vessel standing up, what is left of its flower on the end. age 0 green, 1 ripe, 2 straw and open.
   function egg(B, c, d, s, age, rnd) {
-    const body = [['#8f9f52', '#b3a765'], ['#a8854e', '#c7a86a'], ['#8b6a45', '#b1946a']][age], len = 0.0098 * s;
+    const body = [['#9db05f', '#b9c17e'], ['#a8854e', '#c7a86a'], ['#8b6a45', '#b1946a']][age], len = 0.0116 * s;
     for (let j = 0; j < 5 && B.whole(); j++) { const g = handRing(d, j / 5 * TAU, 0.75); handKite(B.pig, c, g.t, _hdCross(g.t, g.n), 0.0036 * s, 0.0015 * s, 0.4, own(body[0]), own('#8a5a44')); }
-    handLathe(B.pig, c, d, age === 2 ? [[0, 0.001 * s], [0.002 * s, 0.0027 * s], [0.006 * s, 0.0029 * s], [len, 0.0021 * s]] : handEgg(len, 0.0029 * s, B.n(6, 2), 0.86, 0.72), B.n(8, 3), (k) => lit(mix(hex(body[0]), hex(body[1]), k), 0.2));
-    if (age < 2) for (let j = 0, m = B.n(8, 2); j < m; j++) { const g = handRing(d, j * GOLD, 0.25 + 0.6 * rnd()); handSliver(B.pig, add(c, mul(d, len * (0.8 + 0.1 * rnd()))), g.t, _hdCross(g.t, g.n), (0.0045 + 0.004 * rnd()) * s, 0.0019 * s, j % 2, own(age ? '#7a6a72' : '#43356e'), own(age ? '#8d7c70' : '#6a5a9a')); }
+    handLathe(B.pig, c, d, age === 2 ? [[0, 0.001 * s], [0.002 * s, 0.0025 * s], [0.007 * s, 0.0027 * s], [len, 0.0019 * s]] : handEgg(len, 0.0027 * s, B.n(6, 2), 0.86, 0.72), B.n(8, 3), (k) => lit(mix(hex(body[0]), hex(body[1]), k), 0.2));
+    if (age < 2) handSliver(B.pig, add(c, mul(d, len * 0.96)), d, _hdPerp(d), (0.0045 + 0.002 * rnd()) * s, 0.0006 * s, 0, own('#8d7a4c'), own('#6a4a3a'));      // (the thread it was fertilised by)
   }
 
   // ── Pink Pyrola ────────────────────────────────────────────────────────────
   // Half the outline of its leaf, from the tip round to the notch.
-  const ROUND = (n) => { const out = []; for (let i = 0; i <= n; i++) { const t = Math.PI * 0.94 * Math.pow(i / n, 0.92); out.push([0.5 * Math.pow(Math.sin(t), 0.9), 0.46 + 0.54 * Math.cos(t)]); } out[0][0] = 0; return out; };
+  const ROUND = (n) => { const out = []; for (let i = 0; i <= n; i++) { const t = Math.PI * 0.985 * Math.pow(i / n, 0.95); out.push([0.5 * Math.pow(Math.sin(t), 0.92), 0.47 + 0.53 * Math.cos(t)]); } out[0][0] = 0; return out; };
   function coin(B, at, dir, up, L, wide, tint, rnd) {
-    const ph = rnd() * 6, cup = 0.1 + 0.18 * rnd(), nod = 0.1 + 0.16 * rnd(), n = B.n(18, 5), edge = ROUND(n).map(([x, y], i) => { const w = 1 + (i ? 0.012 * Math.cos(i * 3.1) : 0); return [x * L * wide * w, y * L * w]; });
-    handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(4, 1), rise: (x, y) => x * x / L * cup * 2.6 + L * (0.09 * Math.sin(Math.max(0, y) / L * 3.1) - nod * y * y / L / L) + x * 0.06 * Math.sin(ph + y / L * 7), tint: (x, y, f) => mul(tint, (0.92 + 0.1 * f)),
+    const ph = rnd() * 6, cup = 0.03 + 0.09 * rnd(), nod = 0.04 + 0.1 * rnd(), n = B.n(18, 5), edge = ROUND(n).map(([x, y], i) => { const w = 1 + (i ? 0.012 * Math.cos(i * 3.1) : 0); return [x * L * wide * w, y * L * w]; });
+    handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(4, 1), rise: (x, y) => x * x / L * cup * 2.6 + L * (0.05 * Math.sin(Math.max(0, y) / L * 3.1) - nod * y * y / L / L) + x * 0.04 * Math.sin(ph + y / L * 7), tint: (x, y, f) => mul(tint, (0.92 + 0.1 * f)),
       uv: (x, y, s) => { const e = y / L, h = 0.5 * L * wide * Math.sqrt(Math.max(0.05, 1 - Math.pow((e - 0.46) / 0.56, 2))); return [s * Math.min(1, x / h), 0.04 + 0.6 * Math.max(0, e)]; } });
   }
   function pyrola(B, o) {
     const { rnd, H, W, stage } = o, s = Math.min(1.1, H / 0.25), rosettes = 5, winter = stage === 'dry';
     for (let c = 0; c < rosettes; c++) {
-      const a0 = c * GOLD + 0.6 * rnd(), R = W * 0.31 * Math.sqrt((c + 0.15) / rosettes), foot = [Math.cos(a0) * R, 0.003, Math.sin(a0) * R], n = B.n(c ? 5 : 6, 3);
+      const a0 = c * GOLD + 0.6 * rnd(), R = W * 0.35 * Math.sqrt((c + 0.15) / rosettes), foot = [Math.cos(a0) * R, 0.003, Math.sin(a0) * R], n = B.n(c ? 5 : 6, 3);
       for (let i = 0; i < n; i++) {
-        const k = i / (n - 1), az = a0 + i * GOLD + 0.3 * rnd(), l = (0.03 + 0.03 * rnd()) * s * (1 - 0.35 * k), pts = handPath(foot, handDir(az, 0.75 + 0.5 * k), handDir(az, 0.42 + 0.5 * k), l, B.n(4, 1), 1), e = handAlong(pts, 1), t = 0.84 + 0.3 * rnd(), L = (0.043 + 0.011 * rnd() - 0.009 * k) * s;
+        const k = i / (n - 1), az = a0 + i * GOLD + 0.3 * rnd(), l = (0.03 + 0.03 * rnd()) * s * (1 - 0.35 * k), pts = handPath(foot, handDir(az, 0.62 + 0.4 * k), handDir(az, 0.12 + 0.25 * k), l, B.n(4, 1), 1), e = handAlong(pts, 1), t = 0.84 + 0.3 * rnd(), L = (0.043 + 0.011 * rnd() - 0.009 * k) * s;
         line(B.pig, pts, 0.0011 * s, 0.0009 * s, B.n(5, 3), own(i % 3 ? '#a04a44' : '#93703f', 0.25));
-        const el = -0.02 + 0.5 * k + 0.24 * rnd(), old = !winter && c && i === 0 && rnd() < 0.4 ? 0.7 : 0, dir = handDir(az + 0.5 * (rnd() - 0.5), el);
-        coin(B, e.at, dir, _hdTurn(handDir(az, el + 1.5708), dir, 0.55 * (rnd() - 0.5)), L, 0.94 + 0.14 * rnd(), winter ? [t * 1.16, t * 0.8, t * 0.86] : old ? pale(t, old) : [t, t, t], rnd);
+        const el = 0.02 + 0.2 * k + 0.13 * rnd(), old = !winter && c && i === 0 && rnd() < 0.4 ? 0.7 : 0, dir = handDir(az + 0.5 * (rnd() - 0.5), el);
+        coin(B, e.at, dir, _hdTurn(handDir(az, el + 1.5708), dir, 0.3 * (rnd() - 0.5)), L, 0.96 + 0.12 * rnd(), winter ? [t * 1.16, t * 0.8, t * 0.86] : old ? pale(t, old) : [t, t, t], rnd);
       }
       if (stage === 'leaf' || c === 2 || (c > 2 && !B.whole())) continue;
       const az = a0 + 2.2, tall = H * (0.86 + 0.16 * rnd()), pts = handPath(foot, handDir(az, 1.3 + 0.1 * rnd()), handDir(az + 2.4, 1.36), tall, B.n(9, 3), 1), stem = own(winter ? '#6e4a38' : ['#b87868', '#9d8a58', '#c08070'][c % 3], 0.25), m = B.n(15 + c, 6);
       handTube(B.pig, pts, (k) => (0.0012 - 0.0005 * k) * s, B.n(6, 3), (k) => (winter ? stem : lit(mix(hex('#a4865a'), stem, k * 2), 0.2)), 0);
       for (let i = 0; i < m; i++) {
-        const x = i / (m - 1), at = handAlong(pts, 0.52 + 0.48 * Math.pow(x, 0.95)), r = handRing(at.dir, i * GOLD, 1.2), out = unit([r.r[0], 0, r.r[2]]), full = stage === 'flower' ? (x < 0.74 ? 1 : 0) : stage === 'bud' ? (x < 0.3 ? 1 : 0) : stage === 'full' ? (x > 0.42 ? 1 : 2) : 2;
+        const x = i / (m - 1), y = stage === 'seed' || winter ? (Math.floor(i / 3) * 3 + 0.5 * (i % 3)) / (m - 1) : x, at = handAlong(pts, 0.56 + 0.44 * Math.pow(y, 0.95)), r = handRing(at.dir, i * GOLD, 1.2), out = unit([r.r[0], 0, r.r[2]]), full = stage === 'flower' ? (x < 0.74 ? 1 : 0) : stage === 'bud' ? (x < 0.3 ? 1 : 0) : stage === 'full' ? (x > 0.42 ? 1 : 2) : 2;
         const drop = unit(add(mul(out, 0.75), [0, full ? -0.72 : -0.95, 0])), ped = handPath(at.at, r.t, drop, (0.0068 - 0.0026 * x) * s, B.n(3, 1), 1), e = handAlong(ped, 1);
         line(B.pig, ped, 0.0006 * s, 0.0006 * s, B.n(4, 3), stem);
         if (B.whole()) handKite(B.pig, at.at, unit(add(r.t, [0, -0.3, 0])), _hdCross(r.t, r.n), 0.0055 * s, 0.0014 * s, 0.4, own(winter ? '#6e4a38' : '#b98a70'), own(winter ? '#6e4a38' : '#a8604e'));
@@ -186,12 +198,13 @@
   }
   // One flower: a nodding bowl of five round petals, `a` the way it looks.
   function bowl(B, c, a, s, rnd) {
-    const turn = rnd() * TAU, inn = hex('#fbe9ec'), out = mix(hex('#cf4f82'), hex('#dc7299'), rnd()), rim = hex('#f7d3de');
+    // Nearly white, half shut and overlapping; rose where it hangs from its stalk and along the rim.
+    const turn = rnd() * TAU, inn = hex('#fbeef0'), ground = hex('#f6e6e9'), rose = mix(hex('#d96a90'), hex('#e48aa7'), rnd()), rim = (x, u) => Math.max(0, (Math.max(Math.abs(u), x * x) - 0.5) / 0.5);
     for (let j = 0; j < 5; j++) {
-      const g = handRing(a, turn + (j + 0.5) / 5 * TAU, 1.75), r = handRing(a, turn + j / 5 * TAU, 1.42 + 0.1 * rnd());
+      const g = handRing(a, turn + (j + 0.5) / 5 * TAU, 1.75), r = handRing(a, turn + j / 5 * TAU, 1.38 + 0.1 * rnd());
       if (B.whole()) handKite(B.pig, sub(c, mul(a, 0.0005 * s)), handRing(a, turn + (j + 0.5) / 5 * TAU, 1.42).t, _hdCross(g.t, g.n), 0.0024 * s, 0.0018 * s, 0.35, own('#b98a72'), own('#b0605a'));
-      handSheet(B.pig, add(c, mul(r.r, 0.0009 * s)), r.t, r.n, { len: 0.0096 * s, wid: 0.0083 * s, rows: B.n(8, 2), cols: B.n(4, 2), profile: (x) => (x < 0.6 ? 0.4 + 0.6 * Math.sin(1.5708 * x / 0.6) : Math.sqrt(Math.max(0, 1 - Math.pow((x - 0.6) / 0.405, 2.2)))), cup: (x) => 1.15 - 0.35 * x, bend: (x) => 0.05 + 1.65 * x - 0.95 * x * x,
-        col: (x, u) => lit(mix(inn, rim, x * x + 0.3 * Math.abs(u)), 0.75), back: (x, u) => mix(out, rim, Math.pow(x, 3) * 0.55 + 0.45 * Math.pow(Math.abs(u), 3) + (x < 0.2 ? 0.25 : 0)) });
+      handSheet(B.pig, add(c, mul(r.r, 0.0009 * s)), r.t, r.n, { len: 0.0101 * s, wid: 0.0085 * s, rows: B.n(8, 2), cols: B.n(6, 2), profile: (x) => (x < 0.55 ? 0.4 + 0.6 * Math.sin(1.5708 * x / 0.55) : Math.sqrt(Math.max(0, 1 - Math.pow((x - 0.55) / 0.46, 2.4)))), cup: (x) => 1.1 - 0.2 * x, bend: (x) => 1.12 * (1 - Math.exp(-4 * x)),
+        col: (x, u) => lit(mix(inn, rose, 0.45 * rim(x, u)), 0.75), back: (x, u) => mix(ground, rose, Math.min(1, Math.max(rim(x, u), 0.95 - x / 0.42))) });
     }
     handLathe(B.pig, c, a, handEgg(0.0034 * s, 0.0019 * s, B.n(4, 2), 0.8, 0.6), B.n(8, 3), () => own('#a9b46a', 0.25));
     if (!B.whole()) return;
@@ -205,7 +218,7 @@
     handLathe(B.pig, e.at, e.dir, [[0, 0.0009 * s], [0.0004 * s, 0.001 * s], [0.0008 * s, 0]], 6, () => own(h1, 0.3));
   }
   function pot(B, c, a, s, age, rnd) {
-    const h = [['#8f9a55', '#a88a5c'], ['#8a5a38', '#a9744a'], ['#5b3b2a', '#7d5539']][age], n = B.n(5, 2), prof = handEgg(0.0044 * s, 0.0036 * s, n, 0.8, 0.55);
+    const h = [['#8f9a55', '#a88a5c'], ['#74493b', '#95674f'], ['#5b3b2a', '#7d5539']][age], n = B.n(5, 2), prof = handEgg(0.0044 * s, 0.0036 * s, n, 0.8, 0.55);
     handLathe(B.pig, c, a, prof, B.n(10, 4), (k, w) => lit(mul(mix(hex(h[0]), hex(h[1]), k), Math.sin(w * 5) > 0.3 ? 1.12 : 0.86), 0.12));
     if (!B.whole()) return;
     for (let j = 0; j < 5; j++) { const g = handRing(a, j / 5 * TAU, 1.35); handKite(B.pig, c, g.t, _hdCross(g.t, g.n), 0.0042 * s, 0.002 * s, 0.35, own(h[0]), own(h[1])); }
@@ -216,11 +229,11 @@
   function sundew(B, o) {
     const { rnd, H, W, stage } = o, s = Math.min(1.15, H / 0.1), rosettes = 5, sleep = stage === 'rest';
     for (let c = 0; c < rosettes; c++) {
-      const a0 = c * GOLD + rnd(), R = W * 0.34 * Math.sqrt((c + 0.1) / rosettes), foot = [Math.cos(a0) * R, 0.002, Math.sin(a0) * R], n = B.n(9, 5), sun = 0.35 + 0.65 * rnd();
+      const a0 = c * GOLD + rnd(), R = W * 0.34 * Math.sqrt((c + 0.1) / rosettes), foot = [Math.cos(a0) * R, 0.002, Math.sin(a0) * R], n = B.n(9, 5), sun = 0.6 + 0.4 * rnd();
       if (sleep) { winterbud(B, foot, s, rnd); continue; }
       for (let i = 0; i < n; i++) {
-        const k = i / (n - 1), az = a0 + i * GOLD + 0.4 * rnd(), el = 0.24 + 0.95 * k * k + 0.24 * rnd(), l = (0.029 - 0.011 * k) * (0.76 + 0.44 * rnd()) * s * (stage === 'leaf' ? 0.72 : 1), pts = handPath(foot, handDir(az, el + 0.12), handDir(az, el + 0.05), l, B.n(4, 1), 1), e = handAlong(pts, 1), red = Math.min(1, sun * (0.7 + 0.5 * rnd()) + (stage === 'seed' ? 0.3 : 0));
-        handTube(B.leaf, pts, (x) => (0.00055 + 0.0004 * x) * s, B.n(5, 3), (x) => mix([1.02, 0.94, 0.8], [1.35, 0.62, 0.62], red * (0.8 - 0.4 * x)), 0);
+        const k = i / (n - 1), az = a0 + i * GOLD + 0.4 * rnd(), el = 0.24 + 0.95 * k * k + 0.24 * rnd(), l = (0.029 - 0.011 * k) * (0.76 + 0.44 * rnd()) * s * (stage === 'leaf' ? 0.72 : 1), pts = handPath(foot, handDir(az, el + 0.12), handDir(az, el + 0.05), l, B.n(4, 1), 1), e = handAlong(pts, 1), red = Math.min(1, sun * (0.8 + 0.4 * rnd()) + (stage === 'seed' ? 0.3 : 0));
+        handTube(B.leaf, pts, (x) => (0.00055 + 0.0004 * x) * s, B.n(5, 3), (x) => mix([1.02, 0.94, 0.8], [1.6, 0.36, 1.0], red * (0.95 - 0.2 * x)), 0);
         if (k > 0.86) { fist(B, e.at, e.dir, s, red, rnd); continue; }
         const face = _hdTurn(handDir(az, el + 1.6 - 1.05 * rnd()), e.dir, 1.1 * (rnd() - 0.5));
         pad(B, e.at, e.dir, face, (0.0044 + 0.001 * rnd()) * s, red, rnd);
@@ -233,33 +246,33 @@
   // A pad and its hairs, each with its drop.
   function pad(B, at, dir, up, r, red, rnd) {
     const z = unit(up), y = unit(sub(dir, mul(z, _hdDot(dir, z)))), x = _hdCross(z, y), mid = add(at, mul(y, r * 0.82)), P = B.leaf, whole = B.whole();
-    const col = (f, a) => { const spot = whole && Math.sin(a * 7 + f * 19) > 0.35 ? 0.35 : 0, g = mix([1.0, 1.06, 0.76], [1.45, 0.5, 0.55], red * (0.06 + 0.42 * f) + spot * red); return mul(g, 0.94 + 0.12 * f); };
-    handLathe(P, sub(mid, mul(z, r * 0.24)), z, [[0, 0], [r * 0.03, r * 0.62], [r * 0.2, r * 1.03], [r * 0.33, r], [r * 0.28, r * 0.66], [r * 0.2, 0]], B.n(16, 6), (f, a) => col(Math.abs(f - 0.5) * 0.4 + 0.5, a));
+    const col = (f, a) => { const spot = whole && Math.sin(a * 7 + f * 19) > 0.35 ? 0.3 : 0, g = mix([1.04, 0.98, 0.74], [1.75, 0.2, 1.5], Math.min(1, red * (0.58 + 0.5 * f) + spot * red)); return mul(g, 0.94 + 0.08 * f); };
+    handLathe(P, sub(mid, mul(z, r * 0.24)), z, [[0, 0], [r * 0.03, r * 0.62], [r * 0.2, r * 1.03], [r * 0.33, r], [r * 0.28, r * 0.66], [r * 0.2, 0]], B.n(16, 6), (f, a) => col(1 - 2 * Math.abs(f - 0.5), a));      // (reddest at its rim)
     // Half of its hairs stand on the rim and lie out from it, nearly as long as the pad is wide to its middle; the rest are
     // short and upright, all over it.
-    const n = B.n(86, 7), brim = whole ? 40 : 7;
+    const n = B.n(98, 7), brim = whole ? 50 : 7;
     for (let i = 0; i < n; i++) {
       const out = i < brim, f = out ? 0.9 + 0.1 * rnd() : 0.86 * Math.sqrt((i - brim + 0.6) / (n - brim)), a = out ? i / brim * TAU + 0.14 * rnd() : i * GOLD, q = add(mul(x, Math.cos(a)), mul(y, Math.sin(a)));
       const lean = out ? 1.02 + 0.62 * rnd() : 0.75 * f * f + 0.2 * rnd(), t = unit(add(mul(z, Math.cos(lean)), mul(q, Math.sin(lean)))), l = r * (out ? 0.72 + 0.42 * rnd() : 0.24 + 0.24 * f * f);
       const p0 = add(add(mid, mul(q, r * f * 0.98)), mul(z, r * (0.04 + 0.06 * f))), p1 = add(p0, mul(t, l)), w = _hdPerp(t);
-      handSliver(B.pig, p0, t, w, l, 0.0003, 0, own(red > 0.5 ? '#b0202f' : '#bb4a3a', 0.5), own('#c81f38', 0.6));
-      if (whole) drop(B, p1, t, (out ? 0.00027 : 0.0002) + 0.00006 * rnd(), out);
+      handSliver(B.pig, p0, t, w, l, out ? 0.00055 : 0.0004, 0, own(red > 0.5 ? '#bb2440' : '#c04a48', 0.5), own('#cc2744', 0.6));
+      if (whole) drop(B, p1, t, (out ? 0.00031 : 0.00022) + 0.00006 * rnd());
     }
   }
-  // The clear bead on a hair's end, lit from within, the red of the hair showing through its foot.
-  function drop(B, c, t, r, clear) {
-    const P = B.pig, base = P.pos.length / 3, u = _hdPerp(t), v = _hdCross(t, u), c0 = own('#d8354f', 0.9), c1 = own(clear ? '#f7a3b3' : '#dc5c72', 0.95), c2 = own('#ffe2e7', 0.95);
-    _hdVert(P, sub(c, mul(t, r)), c0, 9, 0); for (let j = 0; j < 4; j++) { const a = j * 1.5708; _hdVert(P, add(c, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))), c1, 9, 0); } _hdVert(P, add(c, mul(t, r)), c2, 9, 0);
-    for (let j = 0; j < 4; j++) { const a = base + 1 + j, b = base + 1 + (j + 1) % 4; P.idx.push(base, b, a, base + 5, a, b); }
+  // A hair's end: a dark red knob in a clear bead, which takes the light at its tip.
+  function drop(B, c, t, r) {
+    const P = B.pig, base = P.pos.length / 3, u = _hdPerp(t), v = _hdCross(t, u), c0 = own('#8a1428', 0.7), c1 = own('#c62f4a', 0.9), c2 = own('#f3b9c4', 0.95);
+    _hdVert(P, sub(c, mul(t, r)), c0, 9, 0); for (let j = 0; j < 3; j++) { const a = j * 2.0944; _hdVert(P, add(c, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))), c1, 9, 0); } _hdVert(P, add(c, mul(t, r)), c2, 9, 0);
+    for (let j = 0; j < 3; j++) { const a = base + 1 + j, b = base + 1 + (j + 1) % 3; P.idx.push(base, b, a, base + 4, a, b); }
   }
   // The youngest leaf, still shut: a small red fist.
   function fist(B, at, d, s, red, rnd) {
-    handLathe(B.leaf, at, d, handEgg(0.0044 * s, 0.0021 * s, B.n(4, 2), 0.9, 0.7), B.n(7, 4), (k) => mix([1.1, 1, 0.8], [1.4, 0.6, 0.6], red * k));
+    handLathe(B.leaf, at, d, handEgg(0.0044 * s, 0.0021 * s, B.n(4, 2), 0.9, 0.7), B.n(7, 4), (k) => mix([1.1, 1, 0.8], [1.7, 0.26, 1.3], red * (0.5 + 0.5 * k)));
     for (let i = 0, m = B.n(18, 0); i < m; i++) { const g = handRing(d, i * GOLD, 0.5 + 0.9 * rnd()); handSliver(B.pig, add(at, mul(d, 0.0022 * s)), g.t, _hdPerp(g.t), 0.0036 * s, 0.0004, 0, own('#b5243a', 0.5), own('#e58a98', 0.8)); }
   }
   // The flower stalk: straight below, its end curled over, and what it carries in one row along the outside.
   function stalk(B, foot, az, tall, stage, s, rnd) {
-    const old = stage === 'seed', curl = old ? 0.12 : stage === 'full' ? 1.2 : 2.6, pts = handPath(foot, handDir(az, 1.5), handDir(az, 1.42), tall * 0.72, B.n(5, 2), 1), top = handAlong(pts, 1), n = B.n(10, 3), len = tall * (old ? 0.3 : 0.36);
+    const old = stage === 'seed', curl = old ? 0.12 : stage === 'full' ? 1.2 : 2.6, pts = handPath(foot, handDir(az, 1.5), handDir(az, 1.42), tall * 0.72, B.n(5, 2), 1), top = handAlong(pts, 1), n = B.n(10, 3), len = tall * (old ? 0.3 : 0.27);
     let p = top.at; const side = handDir(az, 0), arm = [p.slice()];
     for (let i = 1; i <= n; i++) { const k = i / n, a = 1.42 - curl * Math.pow(k, 1.2) * (0.85 + 0.25 * k); p = add(p, mul(add(mul(side, Math.cos(a)), [0, Math.sin(a), 0]), len / n)); arm.push(p); }
     const red = own(old ? '#6b3a2a' : '#9c3f34', 0.2), green = own(old ? '#6b3a2a' : '#a8934a', 0.25), all = pts.concat(arm.slice(1));
@@ -270,13 +283,13 @@
       line(B.pig, [q.at, at], 0.0004 * s, 0.0004 * s, 3, green);
       if (!old && Math.abs(k - bend) < 0.5 / m + 0.02) { whitestar(B, add(at, mul(d, 0.002 * s)), unit(add(d, [0, 0.4, 0])), s, rnd); continue; }
       const pod = old || k < bend, l = (pod ? 0.0052 : 0.0044 - 0.0016 * k) * s;
-      handLathe(B.pig, at, d, handEgg(l, l * 0.3, B.n(5, 2), 0.88, 0.75), B.n(7, 3), (x) => lit(mix(hex(old ? '#4a2c20' : '#8d9a4a'), hex(old ? '#7a5238' : pod ? '#7a4a34' : '#b9bd72'), x), 0.2));
+      handLathe(B.pig, at, d, handEgg(l, l * 0.35, B.n(5, 2), 0.88, 0.75), B.n(7, 3), (x) => lit(mix(hex(old ? '#4a2c20' : '#a0ab5a'), hex(old ? '#7a5238' : pod ? '#8a6a44' : '#c5cd8a'), x), 0.2));
     }
   }
   function whitestar(B, c, a, s, rnd) {
     const turn = rnd() * TAU, W0 = hex('#fdfdfa');
-    for (let j = 0; j < 5; j++) { const r = handRing(a, turn + j / 5 * TAU, 1.12); handSheet(B.pig, c, r.t, r.n, { len: 0.0046 * s, wid: 0.0036 * s, rows: B.n(6, 2), cols: B.n(4, 2), profile: handOutline(0.6, 0.3, 0.5, 0.9), cup: 0.5, bend: [0, 0.3], col: (x) => lit(mix(hex('#dfe6b8'), W0, x * 4), 0.75) }); }
-    handLathe(B.pig, c, a, handEgg(0.0022 * s, 0.0011 * s, 3, 0.9, 0.7), 5, () => own('#b9c46a', 0.3));
+    for (let j = 0; j < 5; j++) { const r = handRing(a, turn + j / 5 * TAU, 1.2); handSheet(B.pig, c, r.t, r.n, { len: 0.0047 * s, wid: 0.003 * s, rows: B.n(6, 2), cols: B.n(4, 2), profile: handOutline(0.62, 0.22, 0.5, 0.9), cup: 0.5, bend: [0, 0.3], col: (x) => lit(mix(hex('#dfe6b8'), W0, x * 4), 0.75) }); }
+    handLathe(B.pig, c, a, handEgg(0.0026 * s, 0.0016 * s, 3, 0.9, 0.6), B.n(7, 4), () => own('#c0cb62', 0.3));
     for (let j = 0; j < 5 && B.whole(); j++) { const g = handRing(a, turn + (j + 0.5) / 5 * TAU, 0.5); handSliver(B.pig, c, g.t, g.n, 0.0032 * s, 0.0007 * s, 1, own('#f4f4e6', 0.5), own('#f3e9a2', 0.5)); }
   }
   function winterbud(B, foot, s, rnd) {
@@ -286,7 +299,7 @@
 
   const died = (p, month) => typeof diedBack === 'function' && diedBack(p, month), young = (p) => (p.opacity == null ? 1 : p.opacity) < 0.25;
   const phase = (p, month, start, end) => handPhase(month, p.bloom_start || start, p.bloom_end || end);
-  HAND_MODELS['primula pauciflora'] = { key: 'primula pauciflora', variants: 2, leaf: '#6f9a4e', rises: { leaf: true }, card: { texel: 0.002 }, build: shootingstar,
+  HAND_MODELS['primula pauciflora'] = { key: 'primula pauciflora', variants: 2, leaf: '#6b8f4b', skin: 'glaucous', rises: { leaf: true }, card: { texel: 0.002 }, build: shootingstar,
     stage: (p, month) => { if (died(p, month)) return 'dry'; if (young(p)) return 'leaf'; const ph = phase(p, month, 5, 6); return ph < -2.5 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : ph < 2.5 ? 'seed' : 'dry'; } };
   HAND_MODELS['pyrola asarifolia'] = { key: 'pyrola asarifolia', variants: 2, leaf: '#4f8438', card: { texel: 0.002 }, build: pyrola,
     stage: (p, month) => { if (died(p, month)) return 'dry'; if (young(p)) return 'leaf'; const ph = phase(p, month, 6, 8); return ph < -2.5 ? 'dry' : ph < 0 ? 'leaf' : ph < 0.01 ? 'bud' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : ph < 4.5 ? 'seed' : 'dry'; } };

@@ -25,14 +25,14 @@
 
   // One leaf: round, a few blunt teeth toward its tip. t: its tint.
   function leaf(B, at, dir, up, len, t, rnd, fine) {
-    const wide = 0.84 + 0.14 * rnd(), rows = B.n(6, 2), whole = B.whole();
-    handSheet(B.leaf, at, dir, up, { len: len, wid: len * wide, rows: rows, cols: B.n(fine ? 4 : 2, 1), cup: 0.22 + 0.16 * rnd(), bend: (x) => 0.12 - 0.42 * x,
-      profile: (x) => (x < 0.56 ? 0.14 + 0.86 * Math.pow(Math.sin(1.5708 * x / 0.56), 0.95) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.56) / 0.45, 2.3)), 0.62)) * (whole && x > 0.42 ? 1 + 0.05 * Math.cos(Math.PI * rows * x) : 1),
+    const wide = 0.86 + 0.12 * rnd(), rows = B.n(6, 2), whole = B.whole();
+    handSheet(B.leaf, at, dir, up, { len: len, wid: len * wide, rows: rows, cols: B.n(fine ? 4 : 2, 1), cup: 0.1 + 0.12 * rnd(), bend: (x) => 0.12 - 0.28 * x,
+      profile: (x) => (x < 0.5 ? 0.26 + 0.74 * Math.pow(Math.sin(3.1416 * x), 0.8) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.5) / 0.52, 2.4)), 0.55)) * (whole && x > 0.42 ? 1 + 0.065 * Math.cos(Math.PI * rows * x) : 1),
       col: (x, u) => { const v = 0.88 + 0.14 * x + 0.06 * u * u; return [t[0] * v, t[1] * v, t[2] * v]; } });
   }
 
   function build(B, o) {
-    const { rnd, H, W, stage } = o, s = Math.min(1.15, H / 0.1), N = B.n(158, 30), feet = [], cold = stage === 'rest';
+    const { rnd, H, W, stage } = o, s = Math.min(1.15, H / 0.1), N = B.n(164, 32), feet = [], cold = stage === 'rest';
     for (let i = 0; i < N; i++) {
       // Shoots stand over the whole mat, a little ragged at its edge.
       const az = i * GOLD + 0.5 * (rnd() - 0.5), r = W * 0.475 * Math.sqrt((i + 0.4) / N) * (0.93 + 0.13 * rnd());
@@ -40,19 +40,20 @@
     }
     const bark = own('#7a5a46', 0.15), young = own('#a08056', 0.2);
     for (let i = 0; i < N; i++) {
-      const f = feet[i], h = (0.007 + 0.017 * rnd() * rnd()) * s * (i % 5 ? 1 : 1.5), az = rnd() * TAU, pts = handPath(f, handDir(az, 1.1), handDir(az, 1.45), h, B.n(3, 1), 1);
+      // Two in three lie along the ground with their pairs flat to each side; the third turns up its end.
+      const lies = i % 3 !== 0, az = rnd() * TAU, h = lies ? (0.021 + 0.014 * rnd()) * s : (0.005 + 0.011 * rnd() * rnd()) * s * (i % 9 ? 1 : 1.5), f = feet[i], from = lies ? add(f, [-Math.cos(az) * h * 0.5, 0.002, -Math.sin(az) * h * 0.5]) : f, pts = lies ? handPath(from, handDir(az, 0.2), handDir(az, 0.1), h, B.n(3, 1), 1) : handPath(f, handDir(az, 1.1), handDir(az, 1.45), h, B.n(3, 1), 1);
       // The runner it stands on, from a neighbour nearer the middle.
       if (i > 12 && (B.whole() || i % 3 === 0)) { const p = feet[i - 13], m = add(mul(add(p, f), 0.5), [0.012 * (rnd() - 0.5), 0.003 + 0.004 * rnd(), 0.012 * (rnd() - 0.5)]); handTube(B.pig, [p, m, f], 0.00055, 3, bark, 0); }
       handTube(B.pig, pts, 0.0005, 3, young, 0);
-      const pairs = B.whole() ? (h > 0.017 * s ? 3 : 2) : 1, turn = rnd() * TAU, fresh = rnd(), t0 = 0.84 + 0.26 * rnd();
+      const pairs = B.whole() ? (lies ? 3 : 2) : 1, turn = rnd() * TAU, fresh = rnd(), t0 = 0.84 + 0.26 * rnd();
       for (let j = 0; j < pairs; j++) {
-        const top = j === pairs - 1, q = handAlong(pts, pairs < 2 ? 1 : 0.25 + 0.75 * j / (pairs - 1));
+        const top = j === pairs - 1, q = handAlong(pts, pairs < 2 ? (lies ? 0.5 : 1) : 0.1 + 0.9 * j / (pairs - 1));
         for (let e = 0; e < 2; e++) {
-          const g = handRing(q.dir, turn + j * 1.5708 + e * Math.PI + 0.3 * (rnd() - 0.5), (top && B.whole() ? 1.12 : 1.42) + 0.22 * (rnd() - 0.5)), len = (top ? 0.0128 : 0.0172) * (0.8 + 0.4 * rnd()) * s * (B.whole() ? 1 : 1.5);
-          const st = add(q.at, mul(g.t, 0.0022 * s)); if (B.whole()) handTube(B.pig, [q.at, st], 0.00045, 3, young, 0);
-          // The end pair is this year's, paler and yellower; an old leaf here and there is going bronze.
-          const old = !top && rnd() < (cold ? 0.8 : stage === 'seed' ? 0.2 : 0.07), v = t0 * (0.92 + 0.16 * rnd());
-          leaf(B, st, g.t, g.n, len, old ? [v * 1.5, v * 0.78, v * 0.8] : cold ? [v * 1.08, v * 0.82, v * 0.84] : top ? [v * (1.05 + 0.32 * fresh), v * (1.04 + 0.12 * fresh), v * (0.96 - 0.12 * fresh)] : [v * 0.92, v * 0.96, v * 0.95], rnd, top);
+          const len = (lies ? 0.0152 : top ? 0.0118 : 0.0158) * (0.8 + 0.4 * rnd()) * s * (B.whole() ? 1 : 1.7), el = 0.1 + 0.24 * rnd(), side = az + (e ? -1 : 1) * (1.15 + 0.5 * rnd()), g = lies ? { t: handDir(side, el), n: handDir(side, el + 1.5708) } : handRing(q.dir, turn + j * 1.5708 + e * Math.PI + 0.3 * (rnd() - 0.5), (top && B.whole() ? 1.28 : 1.44) + 0.2 * (rnd() - 0.5));
+          const st = add(q.at, mul(g.t, 0.0018 * s)); if (B.whole() && !lies) handTube(B.pig, [q.at, st], 0.00045, 3, young, 0);
+          // The end pair is this year's, a little yellower; an old leaf here and there is going bronze.
+          const old = !top && rnd() < (cold ? 0.8 : stage === 'seed' ? 0.2 : 0.06), v = t0 * (0.92 + 0.16 * rnd());
+          leaf(B, st, g.t, g.n, len, old ? [v * 1.5, v * 0.78, v * 0.8] : cold ? [v * 1.08, v * 0.82, v * 0.84] : top && !lies ? [v * (1.05 + 0.22 * fresh), v * (1.02 + 0.1 * fresh), v * (0.96 - 0.1 * fresh)] : [v * 0.95, v * 0.97, v * 0.95], rnd, top && !lies);
         }
       }
     }
@@ -93,7 +94,7 @@
     for (let i = 0; i < rows; i++) for (let j = 0; j < m; j++) { const p = base + i * m + j, q = base + i * m + (j + 1) % m; P.idx.push(p, q, p + m, q, q + m, p + m); }
   }
 
-  HAND_MODELS['linnaea borealis'] = { key: 'linnaea borealis', variants: 2, leaf: '#5c9440', card: { texel: 0.002 }, build: build,
+  HAND_MODELS['linnaea borealis'] = { key: 'linnaea borealis', variants: 2, leaf: '#4e8b3a', card: { texel: 0.002 }, build: build,
     stage: (p, month) => {
       if (typeof diedBack === 'function' && diedBack(p, month)) return 'rest';
       if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';

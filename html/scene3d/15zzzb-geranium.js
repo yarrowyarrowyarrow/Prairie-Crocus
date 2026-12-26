@@ -25,7 +25,7 @@
   const line = (part, pts, r0, r1, sides, c) => handTube(part, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
 
   // A wedge of the leaf, from its midrib to the slit beside it: [how far to the slit, how far out].
-  const TOOTH = [[0, 1], [0.13, 0.86], [0.2, 0.8], [0.4, 0.9], [0.5, 0.76], [0.56, 0.66], [0.78, 0.71], [0.86, 0.54], [0.95, 0.4], [1, 0.27]], FEW = [[0, 1], [0.3, 0.74], [0.6, 0.76], [0.84, 0.48], [1, 0.27]], ONE = [[0, 1], [0.62, 0.62], [1, 0.3]];
+  const TOOTH = [[0, 1], [0.11, 0.87], [0.23, 0.87], [0.22, 0.67], [0.46, 0.86], [0.5, 0.73], [0.72, 0.75], [0.7, 0.6], [0.88, 0.58], [0.85, 0.42], [0.92, 0.28], [1, 0.19]], FEW = [[0, 1], [0.2, 0.72], [0.62, 0.8], [0.8, 0.5], [1, 0.2]], ONE = [[0, 1], [0.7, 0.6], [1, 0.22]];
   // Half a leaf's outline, from the tip round to the notch. lobes: [[angle, half its width, length], ...], the first the end one.
   function outline(lobes, wedge, R, rnd) {
     const out = [];
@@ -36,18 +36,21 @@
     });
     return out;
   }
-  const SEVEN = [[0, 0.4, 1], [0.82, 0.41, 0.98], [1.62, 0.38, 0.86], [2.34, 0.33, 0.64]], FIVE = [[0, 0.44, 1], [0.92, 0.46, 0.9], [1.82, 0.42, 0.66]], THREE = [[0, 0.42, 1], [0.95, 0.42, 0.78]];
+  // (A lobe is narrower than its share of the round, so there is air between two.)
+  const SEVEN = [[0, 0.36, 1], [0.82, 0.36, 0.98], [1.62, 0.34, 0.86], [2.34, 0.3, 0.64]], FIVE = [[0, 0.34, 1], [0.92, 0.34, 0.9], [1.82, 0.32, 0.66]], THREE = [[0, 0.24, 1], [0.86, 0.24, 0.8]];
   function cut(B, at, dir, up, R, lobes, wedge, tint, rnd) {
     const ph = rnd() * 6, bowl = 0.1 + 0.22 * rnd(), veins = [], per = wedge.length * 2 - 1, whole = B.whole(), nerve = mul(tint(0.2), 1.2);
     lobes.forEach((l, i) => veins.push([i ? wedge.length + (i - 1) * per + wedge.length - 1 : 0, 0, 1.15 - 0.1 * i]));
-    handRays(B, B.leaf, at, dir, up, { edge: outline(lobes, whole ? wedge : wedge === TOOTH ? FEW : ONE, R, rnd), rings: B.n(R > 0.03 ? 3 : 2, 1), wide: 0.00055 * R / 0.045, veins: whole ? veins : null, veinTint: nerve,
+    handRays(B, B.leaf, at, dir, up, { edge: outline(lobes, whole ? wedge : wedge === TOOTH ? FEW : ONE, R, rnd), rings: B.n(2, 1), wide: 0.00055 * R / 0.045, veins: whole ? veins : null, veinTint: nerve,
       rise: (x, y) => { const r = Math.hypot(x, y), th = Math.abs(Math.atan2(x, y)); let e = 9; for (const [a, w] of lobes) e = Math.min(e, Math.abs(th - a) / w); return r * (0.17 * Math.min(1, e) + bowl * (r / R) - 0.34 * (r / R) * (r / R) + 0.05 * Math.sin(ph + th * 4)); },
       tint: (x, y, f) => { const th = Math.abs(Math.atan2(x, y)); let e = 9; for (const [a, w] of lobes) e = Math.min(e, Math.abs(th - a) / w); return mul(tint(f), (1.04 - 0.1 * Math.min(1, e)) * (0.94 + 0.08 * f)); } });
   }
 
   function build(B, o) {
     const { rnd, H, W, stage } = o, s = Math.min(1.1, H / 0.6), dead = stage === 'dry', ripe = stage === 'seed', n = B.n(21, 8);
-    const shade = (t) => { const red = ripe ? Math.pow(rnd(), 1.6) : rnd() < 0.03 && stage !== 'leaf' ? 0.7 : 0, c = [t * (1 + 1.9 * red), t * (1 - 0.42 * red), t * (1 - 0.2 * red)]; return (f) => (red ? mul(c, 0.92 + 0.1 * f) : c); };
+    const shade = (t) => { const c = [t, t, t]; if (!ripe) return () => c;
+      // It turns from the edge inward: green, then dull purple with a red edge, then crimson all through.
+      const r = rnd(), dusk = [t * 1.35, t * 0.6, t * 1.05], red = [t * 4.3, t * 0.12, t * 0.8]; return r < 0.24 ? () => c : (f) => mix(mix(c, dusk, Math.min(1, r * 1.6)), red, Math.max(0, Math.min(1, (r - 0.62) * 2.6 + Math.pow(f, 2) * (0.25 + 0.75 * r)))); };
     for (let i = 0; !dead && i < n; i++) {
       const k = Math.sqrt((i + 0.4) / n), az = i * GOLD + 0.3 * rnd(), reach = W * 0.41 * k, high = H * (0.5 - 0.3 * k * k) * (0.8 + 0.35 * rnd()) * (stage === 'leaf' ? 0.82 : 1), end = [Math.cos(az) * reach, high, Math.sin(az) * reach], foot = [Math.cos(az) * 0.014, 0.002, Math.sin(az) * 0.014], mid = add(mul(add(foot, end), 0.5), [-Math.cos(az) * reach * 0.12, high * 0.13, -Math.sin(az) * reach * 0.12]);
       const m = B.n(8, 3), knee = add(mul(mid, 2), mul(add(foot, end), -0.5)), pts = [], t = 0.84 + 0.28 * rnd();
@@ -91,17 +94,17 @@
     if (shut) handLathe(B.pig, add(c, mul(d, 0.002 * s)), d, handEgg(0.0092 * s, 0.0021 * s, B.n(4, 2), 0.95, 0.7), B.n(6, 3), (k) => own(k > 0.6 ? '#f3e8ee' : '#a9b77a', 0.4));
   }
   function flower(B, c, a, s, rnd) {
-    const turn = rnd() * TAU, W0 = hex('#fcfafb'), blush = hex(['#fbf7f8', '#f6e9f0', '#fdfcfa'][Math.floor(rnd() * 3)]), green = hex('#dbe6b4'), violet = lit(hex('#bb86bd'), 0.7);
+    const turn = rnd() * TAU, W0 = hex('#fcfafb'), blush = hex(['#fbf7f8', '#f6e9f0', '#fdfcfa'][Math.floor(rnd() * 3)]), green = hex('#dbe6b4'), violet = lit(hex('#c9a6cf'), 0.7);
     cupOf(B, c, a, s, 1.2, 0.0082, ['', '#93a55c'], rnd, false);
     for (let j = 0; j < 5; j++) {
       const r = handRing(a, turn + j / 5 * TAU, 1.12 + 0.12 * (rnd() - 0.5)), len = 0.0162 * s * (0.94 + 0.12 * rnd()), wid = (0.0108 + 0.0012 * rnd()) * s, at = handSurface(add(c, mul(r.r, 0.0008 * s)), r.t, r.n, { len: len, wid: wid, cup: 0.42, bend: (x) => 0.12 - 0.42 * x, profile: (x) => (x < 0.72 ? 0.12 + 0.88 * Math.pow(Math.sin(1.5708 * x / 0.72), 1.5) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.72) / 0.29, 2.6)), 0.5)) });
-      handSkin(B.pig, at, B.n(9, 2), B.n(4, 2), (x, u) => lit(mix(green, mix(blush, W0, x), x * 5), 0.75), (x) => mix(green, mul(blush, 0.97), x * 3));
-      if (B.whole()) for (const [u0, u1, x1] of [[0, 0, 0.8], [0.3, 0.34, 0.74], [-0.3, -0.34, 0.74], [0.66, 0.7, 0.6], [-0.66, -0.7, 0.6]]) handVein(B.pig, at, [0.14, u0], [x1, u1], 0.00017, 3, violet, 0.012);
+      handSkin(B.pig, at, B.n(9, 2), B.n(4, 2), (x, u) => lit(mix(green, mix(blush, W0, x), x * 3.4), 0.75), (x) => mix(green, mul(blush, 0.97), x * 3));
+      if (B.whole()) for (const [u0, u1, x1] of [[0, 0, 0.8], [0.3, 0.34, 0.74], [-0.3, -0.34, 0.74], [0.66, 0.7, 0.6], [-0.66, -0.7, 0.6]]) handVein(B.pig, at, [0.2, u0], [x1, u1], 0.0001, 3, violet, 0.012);
     }
-    handLathe(B.pig, c, a, [[0, 0.0014 * s], [0.0012 * s, 0.0015 * s], [0.0024 * s, 0.0007 * s], [0.0062 * s, 0.0005 * s], [0.0066 * s, 0]], B.n(6, 3), (k) => own(k < 0.4 ? '#b9cb78' : '#c4707a', 0.3));
+    handLathe(B.pig, c, a, [[0, 0.0014 * s], [0.0012 * s, 0.0015 * s], [0.0024 * s, 0.0007 * s], [0.0052 * s, 0.0005 * s], [0.0056 * s, 0]], B.n(6, 3), (k) => own(k < 0.4 ? '#b9cb78' : '#d3d9a4', 0.3));
     if (!B.whole()) return;
-    const post = add(c, mul(a, 0.0064 * s));
-    for (let j = 0; j < 5; j++) { const g = handRing(a, turn + 0.3 + j / 5 * TAU, 0.95); handSliver(B.pig, post, g.t, _hdCross(g.t, g.n), 0.0026 * s, 0.0006 * s, 0, own('#b8434f', 0.3), own('#d06a72', 0.3)); }
+    const post = add(c, mul(a, 0.0054 * s));
+    for (let j = 0; j < 5; j++) { const g = handRing(a, turn + 0.3 + j / 5 * TAU, 0.95); handSliver(B.pig, post, g.t, _hdCross(g.t, g.n), 0.0019 * s, 0.0005 * s, 0, own('#c8707f', 0.3), own('#d68a94', 0.3)); }
     for (let j = 0; j < 10; j++) { const g = handRing(a, turn + (j + 0.5) / 10 * TAU, 0.44 + 0.22 * (j % 2)), l = (0.0062 + 0.0012 * (j % 2)) * s, e = add(c, mul(g.t, l)); handSliver(B.pig, c, g.t, _hdCross(g.t, g.n), l, 0.0007 * s, 0, own('#ead9df', 0.5), own('#c9a2b6', 0.5)); handKite(B.pig, sub(e, mul(g.r, 0.0009 * s)), unit(add(g.r, mul(a, 0.4))), _hdCross(g.t, g.n), 0.0018 * s, 0.0009 * s, 0.5, own('#76628a', 0.2), own('#9a86a6', 0.2)); }
   }
   // The crane's bill. When it is ripe its five strips have let go at the foot and curl up round it.

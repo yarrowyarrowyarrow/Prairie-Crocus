@@ -68,21 +68,23 @@
     handLathe(B.pig, sub(c, mul(a, 0.0028 * s)), a, handEgg(0.0034 * s, 0.0013 * s, 3, 1, 0.8), B.n(6, 3), () => own('#8a9c56', 0.2));
     for (let j = 0; j < 6; j++) {
       const inner = j % 2, r = handRing(a, turn + j / 6 * TAU, 1.16 + 0.16 * (rnd() - 0.5)), len = 0.0118 * s * (0.95 + 0.1 * rnd()), wid = (inner ? 0.0041 : 0.0049) * s;
-      handSheet(B.pig, add(c, mul(r.r, 0.0006 * s)), r.t, r.n, { len: len, wid: wid, rows: B.n(8, 2), cols: B.n(6, 1), profile: (x) => (x < 0.62 ? 0.34 + 0.66 * Math.pow(Math.sin(1.5708 * x / 0.62), 1.15) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.62) / 0.39, 2.6)), 0.6)), cup: 0.4, bend: (x) => 0.32 - 0.5 * x,
-        col: (x, u) => { const f = Math.abs(u), vein = f < 0.1 || (f > 0.5 && f < 0.8) ? 1 : 0; return lit(x < 0.08 ? sun : x < 0.2 ? mix(sun, dark, (x - 0.06) * 12) : mix(main, dark, vein * 0.75 * (1.1 - 0.75 * x) + Math.max(0, 0.34 - x) * 1.6), 0.7); }, back: (x, u) => mul(mix(main, hex('#b7aee0'), 0.35 + 0.2 * Math.abs(u)), 0.96) });
+      handSheet(B.pig, add(c, mul(r.r, 0.0006 * s)), r.t, r.n, { len: len, wid: wid, rows: B.n(10, 2), cols: B.n(6, 1), profile: (x) => (x < 0.62 ? 0.34 + 0.66 * Math.pow(Math.sin(1.5708 * x / 0.62), 1.15) : Math.pow(Math.max(0, 1 - Math.pow((x - 0.62) / 0.39, 2.6)), 0.6)), cup: 0.4, bend: (x) => 0.32 - 0.5 * x,
+        col: (x, u) => { const f = Math.abs(u), vein = f < 0.1 || (f > 0.5 && f < 0.8) ? 1 : 0; return lit(mix(main, dark, Math.min(1, (x < 0.22 ? 0.7 : 0) + vein * (0.22 + 0.8 * Math.max(0, Math.min(1, (0.5 - x) * 5))))), 0.7); }, back: (x, u) => mul(mix(main, hex('#b7aee0'), 0.35 + 0.2 * Math.abs(u)), 0.96) });
       if (B.whole()) handSliver(B.pig, add(add(c, mul(r.r, 0.0006 * s)), mul(unit(add(r.t, mul(r.n, 0.09))), len * 0.985)), r.t, _hdCross(r.t, r.n), 0.0017 * s, 0.0005 * s, 0, lit(dark, 0.4), lit(dark, 0.4));
     }
+    // Its eye: hard-edged yellow, the violet lines starting from it.
+    handStar(B.pig, add(c, mul(a, 0.0004 * s)), a, turn, B.n(12, 5), [0.0023 * s, 0.002 * s], B.whole() ? [0.0019 * s, 0.0017 * s] : null, lit(sun, 0.5), lit(sun, 0.5));
     handLathe(B.pig, c, a, [[0, 0.0013 * s], [0.0012 * s, 0.0011 * s], [0.0036 * s, 0.00055 * s], [0.0042 * s, 0.0005 * s]], B.n(6, 3), (k) => lit(mix(hex('#c9a01e'), sun, k * 2), 0.3));
     for (let j = 0; j < 3; j++) { const g = handRing(a, turn + (j + 0.5) / 3 * TAU, 0.5); handPod(B.pig, add(c, mul(a, 0.0034 * s)), g.t, 0.0032 * s, 0.0007 * s, 0.6, own('#e2b81f', 0.3), own('#f7dc3c', 0.3), own('#f3d02c', 0.3)); }
   }
   // A round seed vessel, three seams down it, the brown stub of the flower on its end.
   function ball(B, c, d, r, age, rnd) {
-    const h = [['#8fa04c', '#a9b862'], ['#a68f58', '#c4ac74'], ['#8d7348', '#b0986a']][age], n = B.n(6, 3);
-    handLathe(B.pig, c, d, handEgg(r * 2, r, n, 0.98, 0.52), B.n(12, 5), (k, w) => lit(mul(mix(hex(h[0]), hex(h[1]), 0.5 + 0.5 * Math.cos(w * 6)), Math.abs(Math.sin(w * 1.5)) < 0.12 ? 0.62 : 1), 0.2));
-    if (B.whole()) handStar(B.pig, add(c, mul(d, r * 1.96)), d, rnd() * 6, 5, [r * 0.42, r * 0.3], [r * 0.2, 0], own('#5a4634'), own('#7a6248'));
+    const h = [['#94a552', '#b0ba66'], ['#a3926a', '#bcab82'], ['#8d7a56', '#ad9a72']][age], n = B.n(6, 3);
+    handLathe(B.pig, c, d, handEgg(r * 2, r, n, 0.98, 0.52), B.n(12, 5), (k, w) => lit(mul(mix(hex(h[0]), hex(h[1]), 0.5 + 0.5 * Math.cos(w * 6)), Math.abs(Math.sin(w * 1.5)) < 0.12 ? 0.62 : 1), 0.2).map((v, i) => (!age && i < 3 && k > 0.45 && Math.sin(w * 6 + 1) > 0.25 ? v * [0.95, 0.5, 0.75][i] : v)));      // (maroon streaks run down a green one from its top)
+    if (B.whole() && age) handStar(B.pig, add(c, mul(d, r * 1.96)), d, rnd() * 6, 5, [r * 0.42, r * 0.3], [r * 0.2, 0], own('#5a4634'), own('#7a6248'));
   }
 
-  HAND_MODELS['sisyrinchium montanum'] = { key: 'sisyrinchium montanum', variants: 2, leaf: '#7aa062', rises: { leaf: true }, card: { texel: 0.002 }, build: build,
+  HAND_MODELS['sisyrinchium montanum'] = { key: 'sisyrinchium montanum', variants: 2, leaf: '#86ab8c', rises: { leaf: true }, card: { texel: 0.002 }, build: build,
     stage: (p, month) => {
       if (typeof diedBack === 'function' && diedBack(p, month)) return 'dry';
       if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';

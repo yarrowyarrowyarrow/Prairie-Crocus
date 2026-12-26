@@ -28,16 +28,18 @@
 
   // ── The leaf ───────────────────────────────────────────────────────────────
   // Half its outline from the tip round to the notch: [degrees from the tip, how far out, 1 at a lobe's point, 0 in the cut between two].
-  const EDGE = [[0, 1, 1], [5, 0.9, 1], [9, 0.8, 1], [15, 0.85, 1], [18, 0.68, 0.8], [21, 0.46, 0.4], [24, 0.29, 0], [27, 0.46, 0.4], [29, 0.64, 0.8], [32, 0.8, 1], [37, 0.76, 1], [42, 0.88, 1], [48, 0.96, 1], [54, 0.84, 1],
-    [58, 0.75, 1], [64, 0.8, 1], [68, 0.62, 0.8], [71, 0.44, 0.4], [75, 0.29, 0], [79, 0.44, 0.4], [82, 0.6, 0.8], [85, 0.74, 1], [91, 0.71, 1], [97, 0.8, 1], [102, 0.87, 1], [108, 0.76, 1], [113, 0.7, 1], [118, 0.73, 1],
-    [122, 0.54, 0.7], [127, 0.36, 0.1], [132, 0.46, 0.5], [137, 0.6, 1], [144, 0.67, 1], [151, 0.6, 1], [158, 0.52, 1], [165, 0.34, 1], [172, 0.14, 1]];
+  const EDGE = [[0, 1, 1], [4, 0.9, 1], [7, 0.87, 1], [8.5, 0.7, 1], [13, 0.87, 1], [15.5, 0.77, 1], [18, 0.75, 1], [19.5, 0.52, 0.6], [22, 0.3, 0.2], [24, 0.19, 0], [26, 0.3, 0.2], [28.5, 0.52, 0.6],
+    [30, 0.7, 1], [33.5, 0.79, 1], [37.5, 0.64, 1], [42, 0.87, 1], [46, 0.83, 1], [50, 0.97, 1], [54, 0.83, 1], [58, 0.87, 1], [62, 0.64, 1], [66, 0.79, 1], [69.5, 0.68, 1], [71, 0.5, 0.6],
+    [73.5, 0.3, 0.2], [75.5, 0.2, 0], [78, 0.3, 0.2], [81, 0.5, 0.6], [83, 0.69, 1], [87, 0.75, 1], [91, 0.6, 1], [95, 0.8, 1], [98, 0.77, 1], [102, 0.89, 1], [106, 0.77, 1], [110, 0.79, 1],
+    [113.5, 0.6, 1], [117, 0.71, 1], [120, 0.6, 1], [122.5, 0.45, 0.5], [125, 0.32, 0.2], [128, 0.25, 0], [131, 0.34, 0.3], [135, 0.5, 0.8], [139, 0.61, 1], [143, 0.55, 1], [148, 0.69, 1], [153, 0.56, 1],
+    [158, 0.55, 1], [163, 0.4, 1], [168, 0.28, 1], [172, 0.14, 1]];
   // Its veins, each to one point of EDGE: a rib to every lobe, and finer ones to its teeth.
-  const RIBS = [[0, 0, 1.4], [12, 0.05, 1.2], [24, 0.08, 1.1], [32, 0.1, 0.9], [3, -0.16, 0.6], [9, 0.16, 0.6], [15, -0.14, 0.6], [21, 0.16, 0.55], [27, -0.12, 0.55]], LIGHT = [0, 3, 6, 9, 12, 15, 18, 21, 24, 29, 32, 36];
+  const RIBS = [[0, 0, 1.5], [17, 0.05, 1.3], [33, 0.08, 1.2], [46, 0.1, 1], [4, -0.16, 0.7], [15, 0.16, 0.7], [19, -0.14, 0.7], [31, 0.16, 0.6], [35, -0.12, 0.6], [13, 0.2, 0.5], [21, -0.2, 0.5], [29, 0.2, 0.5], [37, -0.18, 0.45]], LIGHT = [0, 3, 9, 13, 17, 21, 25, 29, 33, 37, 41, 46, 51];
   // `deep` 1 where the cuts go more than half way, 0 where the leaf is only wavy.
   function blade(B, at, dir, up, R, deep, tint, droop, rnd) {
     const whole = B.whole(), ph = rnd() * 6, skew = 0.05 * (rnd() - 0.5), pick = whole ? EDGE : LIGHT.map((i) => EDGE[i]), full = (a) => 0.94 - 0.32 * Math.pow(a / 172, 1.6);
     const edge = pick.map(([a, r, open]) => { const cut = r + (1 - open) * (1 - deep) * 0.32, th = a * 0.017453 * (1 + skew), l = R * (cut * (0.35 + 0.65 * deep) + full(a) * (0.65 - 0.65 * deep)) * (0.97 + 0.06 * Math.sin(ph + a * 0.4)); return [Math.sin(th) * l, Math.cos(th) * l]; });
-    handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(6, 1), wide: 0.0007 * R / 0.1, veins: whole ? RIBS : null, veinTint: [tint[0] * 1.13, tint[1] * 1.08, tint[2] * 1.12],
+    handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(6, 1), wide: 0.0008 * R / 0.1, veins: whole ? RIBS : null, veinTint: [tint[0] * 1.24, tint[1] * 1.15, tint[2] * 1.22],
       rise: (x, y) => { const r = Math.hypot(x, y) / R, a = Math.atan2(Math.abs(x), y) / 0.017453, q = Math.abs(a - 50 * Math.round(a / 50)) / 25, side = x < 0 ? 1.3 : 0; return R * (0.1 * r + 0.07 * Math.min(1, r * 1.6) * Math.min(1, q) - droop * r * r + 0.035 * Math.sin(ph + side + a * 0.09) * r * r); },
       tint: (x, y, f) => { const a = Math.atan2(Math.abs(x), y) / 0.017453; return mul(tint, 0.92 + 0.08 * f + 0.05 * Math.cos((a - 50 * Math.round(a / 50)) * 0.42) * f); } });
   }
@@ -53,11 +55,11 @@
     handTube(P, pts, (k) => (0.0052 - 0.0017 * k) * s, B.n(9, 4), (k) => lit(mul(pale, 0.92 + 0.1 * k), 0.2), 0);
     // Scales: broad and clasping low down, narrower and freer above.
     for (let i = 0; i < m; i++) {
-      const k = 0.03 + 0.83 * i / m, q = handAlong(pts, k), g = handRing(q.dir, a0 + i * GOLD, 0.22 + 0.32 * k + 0.12 * rnd()), l = (0.05 - 0.018 * k) * (0.85 + 0.3 * rnd()) * s, c = mix(hex('#9dbb62'), hex('#80505f'), Math.min(1, wine * 1.15)), tip = mix(c, hex('#7c4a52'), 0.45);
-      handSheet(P, add(q.at, mul(g.r, (0.0042 - 0.0014 * k) * s)), g.t, mul(g.n, 1), { len: l, wid: (0.0165 - 0.006 * k) * s, rows: B.n(7, 2), cols: B.n(6, 2), profile: handOutline(0.3, 0.85, 1.15, 0.95), cup: (x) => 1.5 - 0.9 * x, bend: (x) => -0.4 * x * x, col: (x, u) => lit(mul(mix(c, tip, Math.max(0, x - 0.55) * 2), 0.93 + 0.1 * Math.cos(u * 14)), 0.4), back: (x) => mul(mix(c, tip, Math.max(0, x - 0.6) * 2), 0.92) });
+      const k = 0.03 + 0.83 * i / m, q = handAlong(pts, k), g = handRing(q.dir, a0 + i * GOLD, 0.12 + 0.17 * k + 0.08 * rnd()), l = (0.05 - 0.018 * k) * (0.85 + 0.3 * rnd()) * s, c = mix(hex('#9dbb62'), hex('#80505f'), Math.min(1, wine * 1.15)), tip = mix(c, hex('#7c4a52'), 0.45);
+      handSheet(P, add(q.at, mul(g.r, (0.0042 - 0.0014 * k) * s)), g.t, g.n, { len: l, wid: (0.0165 - 0.006 * k) * s, rows: B.n(7, 2), cols: B.n(6, 2), profile: handOutline(0.3, 0.85, 1.15, 0.95), cup: (x) => 1.5 - 0.9 * x, bend: (x) => -0.14 * x * x, col: (x, u) => lit(mul(mix(c, tip, Math.max(0, x - 0.55) * 2), 0.93 + 0.1 * Math.cos(u * 14)), 0.4), back: (x) => mul(mix(c, tip, Math.max(0, x - 0.6) * 2), 0.92) });
     }
     // The heads: a ball at first, then on longer and longer threads.
-    const n = B.n(seed ? 21 : 24, 9), top = handAlong(pts, 1), len = (seed ? 0.09 : stage === 'full' ? 0.034 : 0.02) * s;
+    const n = B.n(seed ? 21 : 24, 9), top = handAlong(pts, 1), len = (seed ? 0.09 : stage === 'full' ? 0.044 : 0.034) * s;
     for (let i = 0; i < n; i++) {
       const f = (i + 0.35) / n, low = f, q = handAlong(pts, 1 - (len / tall) * low * 0.9), g = handRing(top.dir, i * GOLD, (0.1 + 1.25 * Math.sqrt(f)) * (seed ? 0.8 : 1)), l = (seed ? 0.028 + 0.03 * f : 0.0135 + 0.0095 * f) * (0.9 + 0.25 * rnd()) * s, thread = handPath(q.at, g.t, unit(add(g.t, [0, 0.35, 0])), l, B.n(3, 1), 1), e = handAlong(thread, 1);
       line(P, thread, 0.0011 * s, 0.0009 * s, B.n(5, 3), lit(pale, 0.2));
@@ -68,17 +70,18 @@
   function head(B, c, d, what, wine, s, rnd) {
     const P = B.pig, cup = mix(hex('#8fae58'), hex('#7a3a4c'), Math.min(1, wine * 1.3)), L = 0.0074 * s, R = 0.0031 * s, turn = rnd() * TAU, white = hex('#f8f6ea'), blush = mix(white, hex('#dcaec0'), 0.25 + 0.6 * wine);
     if (what === 'seed') {
-      // Down: fine white bristles in a brush, spreading, out of the withered cup.
+      // Down: a soft white brush, longer than it is wide, out of the withered cup.
       handLathe(P, c, d, [[0, R * 0.35], [L * 0.3, R * 0.8], [L * 0.9, R * 0.75]], B.n(7, 3), (h) => own(h > 0.7 ? '#9a8a5a' : '#8b9a58', 0.2));
-      if (B.whole()) handLathe(P, add(c, mul(d, L * 0.7)), d, [[0, R * 0.7], [0.0035 * s, 0.0027 * s], [0.0072 * s, 0.0037 * s], [0.0082 * s, 0.0024 * s], [0.0078 * s, 0]], 9, (h) => own(h > 0.6 ? '#ece8da' : '#cfc9b4', 0.7));
+      if (B.whole()) handLathe(P, add(c, mul(d, L * 0.7)), d, [[0, R * 0.72], [0.004 * s, 0.0031 * s], [0.0095 * s, 0.0045 * s], [0.0135 * s, 0.0045 * s], [0.0152 * s, 0.0024 * s], [0.0155 * s, 0]], 10, (h, a) => lit(mul(hex(h > 0.3 ? '#f1eee2' : '#d5cfba'), Math.cos(a * 5) > 0 ? 1 : 0.93), 0.75));
       const m = B.n(66, 7);
-      for (let i = 0; i < m; i++) { const g = handRing(d, i * GOLD, 0.8 * Math.sqrt((i + 0.4) / m)), l = (0.0125 + 0.003 * rnd()) * s, w = (B.whole() ? 0.0011 : 0.004) * s; handSliver(P, add(c, mul(d, L * 0.5)), g.t, _hdCross(g.t, g.n), l, w * 0.45, w, own('#ded9c6', 0.7), own('#fffefa', 0.8)); }
+      for (let i = 0; i < m; i++) { const g = handRing(d, i * GOLD, 0.36 * Math.sqrt((i + 0.4) / m)), l = (0.0165 + 0.0035 * rnd()) * s, w = (B.whole() ? 0.0011 : 0.004) * s; handSliver(P, add(c, mul(d, L * 0.5)), g.t, _hdCross(g.t, g.n), l, w * 0.45, w, own('#ded9c6', 0.7), own('#fffefa', 0.8)); }
       return;
     }
+    // A head still shut narrows to a small white tuft.
+    if (what === 'bud') { handLathe(P, c, d, [[0, R * 0.3], [L * 0.14, R * 0.8], [L * 0.5, R * 0.95], [L * 0.84, R * 0.66], [L, R * 0.42]], B.n(10, 4), (h, a) => lit(mul(mix(cup, hex('#c3d199'), h * 0.3 * (1 - wine)), Math.cos(a * 5) > 0 ? 1.08 : 0.86), 0.3)); handLathe(P, add(c, mul(d, L * 0.96)), d, [[0, R * 0.42], [0.001 * s, R * 0.46], [0.0021 * s, 0]], B.n(7, 3), () => lit(white, 0.5)); return; }
     // The cup: a ring of narrow scales, side by side.
     handLathe(P, c, d, [[0, R * 0.3], [L * 0.12, R * 0.82], [L * 0.6, R], [L, R * 0.96]], B.n(12, 4), (h, a) => lit(mul(mix(cup, hex('#c3d199'), h * 0.35 * (1 - wine)), Math.cos(a * 6) > 0 ? 1.08 : 0.86), 0.3));
     const rim = add(c, mul(d, L * 0.96));
-    if (what === 'bud') { handStar(P, rim, d, turn, B.n(9, 4), [R * 0.95, 0], [R * 0.95, 0], lit(mix(white, cup, 0.15), 0.4), lit(mix(white, cup, 0.55), 0.3)); return; }
     // Tubes: each a small five-pointed white star on its neck, closed ones pinker in the middle.
     const m = B.n(19, 3);
     for (let i = 0; i < m; i++) {
