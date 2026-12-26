@@ -44,10 +44,10 @@
   const SIDE = [[0, 1], [0.04, 0.92], [0.09, 0.9], [0.09, 0.835], [0.14, 0.81], [0.135, 0.745], [0.185, 0.715], [0.175, 0.65], [0.225, 0.615], [0.212, 0.55], [0.262, 0.51], [0.245, 0.445], [0.29, 0.4], [0.268, 0.335], [0.3, 0.285], [0.265, 0.22], [0.2, 0.12], [0.08, 0.035], [0, 0]];
   const PLAIN = [[0, 1], [0.13, 0.8], [0.3, 0.6], [0.34, 0.36], [0.2, 0.12], [0, 0]];
   function leaflet(B, at, dir, up, len, kind, tint, rnd, sag) {
-    const whole = B.whole(), out = (whole ? (kind ? SIDE : END) : PLAIN).map(([x, y], i) => [x * len * (0.94 + 0.12 * rnd()), y * len * (i && whole ? 0.985 + 0.03 * rnd() : 1)]), n = out.length, ph = rnd() * 6, fold = 0.3 + 0.1 * rnd();
+    const whole = B.whole(), broad = whole ? (kind ? 1.24 : 1.08) : 1.1, out = (whole ? (kind ? SIDE : END) : PLAIN).map(([x, y], i) => [x * len * broad * (0.94 + 0.12 * rnd()), y * len * (i && whole ? 0.985 + 0.03 * rnd() : 1)]), n = out.length, ph = rnd() * 6, fold = 0.3 + 0.1 * rnd();
     // Laid from a point a third of the way along, so that every tooth has a triangle of its own and none crosses another.
     const mid = add(at, mul(dir, 0.4 * len)), side = unit(_hdCross(up, dir)), face = _hdCross(dir, side), P = B.leaf, rise = (x, y) => { const f = y / len + 0.4, a = Math.abs(x) / len; return len * (fold * a - 0.55 * a * a - (0.18 + sag) * f * f + 0.018 * Math.sin(ph + f * 13 + (x > 0 ? 1.6 : 0)) * Math.min(1, a * 9)); };
-    const put = (x, y, t) => _hdVert(P, add(add(mid, mul(side, x)), add(mul(dir, y - 0.4 * len), mul(face, rise(x, y - 0.4 * len)))), t, Math.min(1, Math.abs(x) / (0.36 * len)) * (x < 0 ? -1 : 1), y / len);
+    const put = (x, y, t) => _hdVert(P, add(add(mid, mul(side, x)), add(mul(dir, y - 0.4 * len), mul(face, rise(x, y - 0.4 * len)))), t, Math.min(1, Math.abs(x) / (0.4 * len)) * (x < 0 ? -1 : 1), y / len);
     for (const s of [-1, 1]) {
       const base = P.pos.length / 3, rings = 1;
       put(0, 0.4 * len, mul(tint, 0.96));
@@ -58,31 +58,34 @@
       }
     }
   }
-  function tier(B, at, dir, up, L, t, old, rnd) {
-    // One leaf: three arms, and on each three or five leaflets, all near one level.
-    const side = unit(_hdCross(up, dir)), shade = () => { const o = old * rnd(), k = t * (0.92 + 0.16 * rnd()); return [k * (1 + 0.95 * o), k * (1 + 0.22 * o), k * (1 - 0.35 * o)]; };
+  function tier(B, at, dir, up, L, hue, old, rnd) {
+    // One leaf: three arms, and at the end of each three broad cut leaflets whose edges touch, all near one level.
+    const side = unit(_hdCross(up, dir)), shade = () => { const o = old * rnd(), k = 0.92 + 0.16 * rnd(); return [hue[0] * k * (1 + 0.95 * o), hue[1] * k * (1 + 0.22 * o), hue[2] * k * (1 - 0.35 * o)]; };
     const arm = (from, d, len, five) => {
       const e = add(from, mul(d, len)), s2 = unit(_hdCross(up, d)), droop = 0.1 + 0.16 * rnd();
       handTube(B.leaf, [from, add(_hdLerp(from, e, 0.5), mul(up, 0.03 * len)), e], (k) => 0.0011 - 0.0004 * k, B.n(5, 3), [1.05, 1.02, 0.85], 0);
       const put = (at2, dd, l, kind) => { const flat = unit(add(dd, mul(up, 0.12 * (rnd() - 0.5) - 0.04))), foot = add(at2, mul(flat, 0.05 * l)); leaflet(B, foot, flat, unit(add(up, mul(s2, 0.24 * (rnd() - 0.5)))), l, kind, shade(), rnd, droop); };
-      put(e, d, L * (0.31 + 0.05 * rnd()), 0);
-      for (const s of [-1, 1]) put(e, unit(add(mul(d, 0.52), mul(s2, s * 0.9))), L * (0.25 + 0.05 * rnd()), 1);
-      if (five) for (const s of [-1, 1]) for (const [w, z] of [[0.74, 0.23], [0.42, 0.2]]) put(_hdLerp(from, e, w), unit(add(mul(d, 0.42), mul(s2, s * 0.95))), L * (z + 0.05 * rnd()), 1);
+      put(e, d, L * (0.37 + 0.06 * rnd()), 0);
+      for (const s of [-1, 1]) put(e, unit(add(mul(d, 0.5), mul(s2, s * 0.9))), L * (0.3 + 0.06 * rnd()), 1);
+      if (five) for (const s of [-1, 1]) put(_hdLerp(from, e, 0.48), unit(add(mul(d, 0.42), mul(s2, s * 0.95))), L * (0.25 + 0.05 * rnd()), 1);
     };
-    arm(at, unit(add(dir, mul(up, 0.05))), L * 0.56, true);
-    for (const s of [-1, 1]) arm(at, unit(add(mul(dir, 0.42), mul(side, s * 0.95))), L * 0.46, B.whole());
+    arm(at, unit(add(dir, mul(up, 0.05))), L * 0.5, true);
+    for (const s of [-1, 1]) arm(at, unit(add(mul(dir, 0.36), mul(side, s * 0.95))), L * 0.4, false);
   }
   function baneberry(B, o) {
-    const { rnd, H, W, stage } = o, stems = B.n(7, 4), s = Math.min(1.1, H / 0.9), dead = stage === 'dry', spring = stage === 'leaf', old = stage === 'late' ? 0.95 : stage === 'seed' ? 0.12 : 0;
+    const { rnd, H, W, stage } = o, stems = B.n(10, 4), s = Math.min(1.1, H / 0.9), dead = stage === 'dry', spring = stage === 'leaf', old = stage === 'late' ? 0.95 : stage === 'seed' ? 0.08 : 0;
+    // Bright yellow-green while it flowers, deep blue-green under its berries.
+    const green = { leaf: [1.3, 1.14, 0.8], flower: [1.22, 1.1, 0.8], green: [0.74, 0.86, 0.84], seed: [0.5, 0.66, 0.74], late: [0.9, 0.95, 0.9] }[stage] || [1, 1, 1];
     for (let c = 0; c < stems; c++) {
-      const a0 = c * GOLD + 0.5 * rnd(), out = c ? 0.42 + 0.2 * rnd() : 0.08, foot = [Math.cos(a0) * 0.03 * s, 0, Math.sin(a0) * 0.03 * s], tall = H * (0.76 + 0.08 * rnd()) * (spring ? 0.85 : 1) * (c > 3 ? 0.86 : 1), pts = handPath(foot, handDir(a0, 1.5 - out * 0.6), handDir(a0, 1.5 - out * 0.35), tall, B.n(8, 3), 1);
+      const a0 = c * GOLD + 0.5 * rnd(), out = c ? 0.42 + 0.2 * rnd() : 0.08, foot = [Math.cos(a0) * 0.03 * s, 0, Math.sin(a0) * 0.03 * s], tall = H * (0.76 + 0.08 * rnd()) * (spring ? 0.85 : 1) * (c > 3 ? 0.72 + 0.2 * rnd() : 1), pts = handPath(foot, handDir(a0, 1.5 - out * 0.6), handDir(a0, 1.5 - out * 0.35), tall, B.n(8, 3), 1);
       handTube(B.pig, pts, (k) => (0.0034 - 0.0017 * k) * s, B.n(7, 3), (k) => own(dead ? '#6f5a42' : k < 0.25 ? '#7a6a52' : '#79954f', 0.2), 0);
-      const n = B.n(4, 3);
+      const n = B.n(5, 3);
       for (let i = 0; !dead && i < n; i++) {
-        const k = [0.72, 0.5, 0.97, 0.3][i], low = k < 0.4, q = handAlong(pts, k), az = a0 + [-0.3, 2.3, 1.2, 0.5][i] + 0.8 * (rnd() - 0.5), el = 0.5 - 0.2 * k + 0.15 * rnd(), L = (low ? 0.17 : 0.235 - 0.075 * k) * (0.9 + 0.25 * rnd()) * s, stalk = handPath(q.at, handDir(az, el + 0.35), handDir(az, 0.22), (0.165 - 0.125 * k) * s, B.n(5, 2), 1), e = handAlong(stalk, 1);
+        // From the ground to just under the heads, the lowest on short stalks, half of them turned in over the middle.
+        const k = [0.74, 0.52, 0.95, 0.3, 0.13][i], low = k < 0.4, q = handAlong(pts, k), az = a0 + [-0.3, 2.6, 1.2, 0.5, 3.7][i] + 0.8 * (rnd() - 0.5), el = 0.5 - 0.2 * k + 0.15 * rnd(), L = (low ? 0.2 : 0.245 - 0.075 * k) * (0.9 + 0.25 * rnd()) * s, stalk = handPath(q.at, handDir(az, el + 0.35), handDir(az, 0.22), (k < 0.2 ? 0.1 : 0.165 - 0.125 * k) * s, B.n(5, 2), 1), e = handAlong(stalk, 1), t = 0.88 + 0.24 * rnd();
         handTube(B.leaf, stalk, (x) => (0.0018 - 0.0006 * x) * s, B.n(6, 3), [1.0, 1.02, 0.85], 0);
         const dir = handDir(az, 0.06 - 0.1 * rnd());
-        tier(B, e.at, dir, handDir(az, 1.63), L, (0.86 + 0.24 * rnd()) * (stage === 'seed' ? 0.78 : stage === 'green' ? 0.88 : 1), old, rnd);
+        tier(B, e.at, dir, handDir(az, 1.63), L, mul(green, t), old, rnd);
       }
       if (spring) continue;
       const top = handAlong(pts, 1), len = (H * 0.93 - top.at[1]) * (c ? 0.42 + 0.2 * rnd() : 0.6), stem = handPath(top.at, unit(add(top.dir, [0, 0.8, 0])), [0, 1, 0], Math.max(0.055, len), B.n(6, 2), 1), purple = own(dead ? '#6d5744' : stage === 'flower' ? '#86a058' : stage === 'green' ? '#7d5a60' : stage === 'seed' ? '#7f8c4c' : '#86703f', 0.2);
@@ -93,9 +96,9 @@
   }
   // The flowers: a brush of white threads. Each flower is a tuft on a short stalk; the lowest open first.
   function brush(B, stem, s, rnd) {
-    const n = B.n(54, 14), Lh = 0.022 * s, len = handLen(stem), white = hex('#fdfcf4'), cream = hex('#eeeacb');
+    const n = B.n(50, 14), Lh = 0.022 * s, len = handLen(stem), white = hex('#fdfcf4'), cream = hex('#eeeacb');
     for (let i = 0; i < n; i++) {
-      const k = i / (n - 1), q = handAlong(stem, 1 - Lh * (1 - k) / len), az = i * GOLD, lean = 1.95 - 1.85 * Math.pow(k, 2.3), g = handRing(q.dir, az, lean), l = (0.0158 - 0.0018 * k * k) * s * (0.88 + 0.24 * rnd()), e = add(q.at, mul(g.t, l)), threads = B.n(21, 5);
+      const k = i / (n - 1), q = handAlong(stem, 1 - Lh * (1 - k) / len), az = i * GOLD, lean = 1.95 - 1.85 * Math.pow(k, 2.3), g = handRing(q.dir, az, lean), l = (0.0158 - 0.0018 * k * k) * s * (0.88 + 0.24 * rnd()), e = add(q.at, mul(g.t, l)), threads = B.n(18, 5);
       handSliver(B.pig, q.at, g.t, _hdCross(g.t, g.n), l, 0.0011 * s, 0.0006 * s, own('#a9bc78', 0.4), own('#c8d49a', 0.4));
       for (let j = 0; j < threads; j++) {
         const r = handRing(g.t, j * GOLD + i, 0.16 + 1.25 * Math.sqrt((j + 0.4) / threads)), tl = (0.0062 + 0.0026 * rnd()) * s, sd = _hdCross(r.t, r.n);
@@ -113,7 +116,7 @@
       const k = i / (n - 1), q = handAlong(stem, Math.max(0.02, 1 - Lh * (1 - k) / len)), g = handRing(q.dir, i * GOLD + 0.3 * rnd(), 1.5 - 1.1 * Math.pow(k, 2.0) + 0.2 * (rnd() - 0.5)), l = (0.0215 - 0.0055 * k) * s * (0.84 + 0.3 * rnd()), ped = handPath(q.at, g.t, unit(add(g.t, [0, stage === 'green' ? 0.1 : -0.12, 0])), l, B.n(3, 1), 1), e = handAlong(ped, 1), L = size * s * (0.88 + 0.22 * rnd()), R = L * (stage === 'green' ? 0.35 : 0.395), seam = rnd() * TAU;
       line(B.pig, ped, 0.0005 * s, 0.00065 * s, B.n(5, 3), stage === 'green' ? purple : own(stage === 'seed' ? '#83924e' : '#93754c', 0.2));
       const tone = near(a, 0.1, rnd), top = near(b, 0.08, rnd);
-      handLathe(B.pig, sub(e.at, mul(e.dir, 0.0002)), e.dir, oval(L, R, B.n(6, 3)), B.n(10, 5), (h, w) => lit(mul(mix(tone, top, 0.5 + 0.5 * h), Math.cos(w - seam) > 0.93 ? 0.72 : 1), 0.12));
+      handLathe(B.pig, sub(e.at, mul(e.dir, 0.0002)), e.dir, oval(L, R, B.n(5, 3)), B.n(9, 5), (h, w) => lit(mul(mix(tone, top, 0.5 + 0.5 * h), Math.cos(w - seam) > 0.93 ? 0.72 : 1), 0.12));
       if (B.whole()) {
         // The bright window on its skin, and the dark stain where the flower was.
         const hi = unit(add([0, 1, 0.1], mul(g.r, 0.5))), c = add(e.at, mul(e.dir, L * 0.5)), r2 = handRing(hi, 0.3, 0); patch(B, add(c, mul(hi, R * 1.03)), hi, r2.r, R * 0.42, lit(mix(top, [1, 1, 1], 0.5), 0.2), 7, lit(top, 0.12));
@@ -130,22 +133,24 @@
   function blade(B, at, dir, up, len, wid, tint, rnd, sag, pucker) {
     const whole = B.whole(), rows = B.n(15, 3), ph = rnd() * 6, wavy = rnd() - 0.5, at2 = handSurface(at, dir, up, { len: len, wid: wid, cup: 0.16 + 0.16 * rnd(), bend: (x) => 0.08 - (0.2 + sag) * x, twist: (x) => 0.3 * wavy * x,
       profile: (x) => OVAL(x), relief: (x, u) => pucker * Math.sin((x * 1.15 - 0.38 * Math.abs(u)) * 40) * Math.min(1, Math.abs(u) * 5) + 0.05 * Math.sin(ph + x * 7) * Math.abs(u) });
-    // The rim is fine-toothed: its corners stand out by turns.
-    handSkin(B.leaf, (x, u) => at2(x, Math.abs(u) > 0.99 && whole ? u * (Math.round(x * rows) % 2 ? 1.035 : 0.965) : u), rows, B.n(6, 2), (x, u) => mul(tint, 0.92 + 0.12 * Math.abs(u) + 0.03 * Math.sin(ph + x * 9)), null, (x, u) => [u, x * 0.9]);
+    // The rim is a clean oval; its fine teeth are too small to build, and only just roughen it.
+    handSkin(B.leaf, (x, u) => at2(x, Math.abs(u) > 0.99 && whole ? u * (Math.round(x * rows) % 2 ? 1.012 : 0.99) : u), rows, B.n(6, 2), (x, u) => mul(tint, 0.92 + 0.12 * Math.abs(u) + 0.03 * Math.sin(ph + x * 9)), null, (x, u) => [u, x * 0.9]);
   }
+  // (In spring the season turns every leaf a third of the way to a young yellow-green, and a tint under 1 is read as shade:
+  // mahogany is had from a base near black, and a hue that takes the green out of what the season puts in.)
   const SKIN = { leaf: 'bronze', flower: 'green', full: 'green', green: 'green', seed: 'green', late: 'yellow' };
   function sarsaparilla(B, o) {
     const { rnd, H, W, stage } = o, s = Math.min(1.12, H / 0.4), n = B.n(7, 5), young = stage === 'leaf';
     if (stage === 'rest') { for (let i = 0; i < B.n(4, 3); i++) { const a = i * GOLD, r = W * 0.18 * Math.sqrt(i + 0.3), c = [Math.cos(a) * r, 0, Math.sin(a) * r]; stub(B, c, s, rnd); } return; }
     for (let i = 0; i < n; i++) {
       const az = i * GOLD + 0.6 * rnd(), R = W * 0.34 * Math.sqrt((i + 0.1) / n), foot = [Math.cos(az) * R * 0.55, 0, Math.sin(az) * R * 0.55], tall = H * (0.98 - 0.24 * (i / n) - 0.08 * rnd()) * (young ? 0.86 : 1), top = [Math.cos(az) * R, tall * 0.96, Math.sin(az) * R], pts = [foot, _hdLerp(foot, top, 0.35), add(_hdLerp(foot, top, 0.7), [Math.cos(az) * -0.006, 0, Math.sin(az) * -0.006]), top], tone = SKIN[stage], hue = rnd();
-      const tint = () => { const t = 0.86 + 0.24 * rnd(); if (tone === 'bronze') return [t * (1.3 - 0.2 * hue), t * (0.15 + 0.09 * hue), t * 0.36]; if (tone === 'yellow') { const y = hue < 0.25 ? 0.35 : 0.75 + 0.25 * rnd(); return hue > 0.85 ? [t * 1.35, t * 0.62, t * 1.1] : [t * (1 + 1.45 * y), t * (1 + 0.42 * y), t * (1 - 0.35 * y)]; } return [t, t, t]; };
-      handTube(B.leaf, pts, (k) => (0.0021 - 0.0006 * k) * s, B.n(7, 3), young ? [1.25, 0.24, 0.45] : [1.08, 0.98, 0.8], 0);
+      const tint = () => { const t = 0.86 + 0.24 * rnd(); if (tone === 'bronze') return [t * (0.39 - 0.03 * hue), t * (0.07 + 0.04 * hue), t * 0.5]; if (tone === 'yellow') { const y = hue < 0.25 ? 0.35 : 0.75 + 0.25 * rnd(); return hue > 0.85 ? [t * 1.35, t * 0.62, t * 1.1] : [t * (1 + 2.1 * y), t * (1 + 0.5 * y), t * (1 - 0.45 * y)]; } return [t, t, t]; };
+      handTube(B.leaf, pts, (k) => (0.0021 - 0.0006 * k) * s, B.n(7, 3), young ? [0.55, 0.16, 0.5] : [1.08, 0.98, 0.8], 0);
       const face = az + 0.4 * (rnd() - 0.5);
       for (let a = 0; a < 3; a++) {
         const aa = face + (a - 1) * 2.15 + 0.2 * (rnd() - 0.5), d = handDir(aa, young ? 0.32 : 0.16), len = (a === 1 ? 0.062 : 0.056) * s * (0.9 + 0.3 * rnd()), sd = handDir(aa + 1.5708, 0), arm = handPath(top, handDir(aa, 0.45), handDir(aa, young ? 0 : 0.02), len, B.n(4, 2), 1), e = handAlong(arm, 1), five = rnd() < 0.75, sag = young ? 1.0 : 0.22 * rnd(), pk = young ? 0.085 : 0.03, up = [0, 1, 0], L = (0.088 + 0.014 * rnd()) * s * (young ? 0.72 : 1);
-        handTube(B.leaf, arm, (k) => (0.0013 - 0.0004 * k) * s, B.n(5, 3), young ? [1.25, 0.26, 0.45] : [1.08, 0.98, 0.8], 0);
-        const put = (at, spread, l, stalk) => { const dd = unit(add(mul(d, Math.cos(spread)), mul(sd, Math.sin(spread)))), lv = unit([dd[0], young ? -0.25 : 0.03 + 0.1 * (rnd() - 0.5), dd[2]]); handTube(B.leaf, [at, add(at, mul(lv, stalk * s))], 0.0008 * s, 3, [1.05, 1, 0.8], 0); blade(B, add(at, mul(lv, (stalk - 0.001) * s)), lv, up, l, l * (0.54 + 0.07 * rnd()), tint(), rnd, sag, pk); };
+        handTube(B.leaf, arm, (k) => (0.0013 - 0.0004 * k) * s, B.n(5, 3), young ? [0.55, 0.16, 0.5] : [1.08, 0.98, 0.8], 0);
+        const put = (at, spread, l, stalk) => { const dd = unit(add(mul(d, Math.cos(spread)), mul(sd, Math.sin(spread)))), lv = unit([dd[0], young ? -0.25 : 0.03 + 0.1 * (rnd() - 0.5), dd[2]]); handTube(B.leaf, [at, add(at, mul(lv, stalk * s))], 0.0008 * s, 3, [1.05, 1, 0.8], 0); blade(B, add(at, mul(lv, (stalk - 0.001) * s)), lv, up, l, l * (0.58 + 0.07 * rnd()), tint(), rnd, sag, pk); };
         put(e.at, 0.08 * (rnd() - 0.5), L, 0.012);
         for (const q of [-1, 1]) put(e.at, q * (1.12 + 0.14 * rnd()), L * (0.86 + 0.08 * rnd()), 0.004);
         if (five) for (const q of [-1, 1]) put(handAlong(arm, 0.8).at, q * (2.02 + 0.16 * rnd()), L * (0.58 + 0.1 * rnd()), 0.003);
@@ -166,9 +171,9 @@
   }
   // A round head: flowers on threads, or berries.
   function ball(B, c, d, s, stage, green, rnd) {
-    const ripe = stage === 'seed', fruit = ripe || stage === 'green', n = B.n(fruit ? 25 : 46, fruit ? 8 : 14), white = hex('#f8f5e2'), cream = hex('#e9e6b4'), lime = hex('#cbd593');
+    const ripe = stage === 'seed', fruit = ripe || stage === 'green', n = B.n(fruit ? 25 : 70, fruit ? 8 : 14), white = hex('#f8f5e2'), cream = hex('#e9e6b4'), lime = hex('#cbd593');
     for (let i = 0; i < n; i++) {
-      const lean = 0.12 + (fruit ? 2.0 : 2.05) * Math.sqrt((i + 0.4) / n), g = handRing(d, i * GOLD, lean), l = (ripe ? 0.0079 : fruit ? 0.0092 : 0.0152) * s * (0.92 + 0.16 * rnd()), e = add(c, mul(g.t, l)), sd = _hdCross(g.t, g.n);
+      const lean = 0.12 + (fruit ? 2.0 : 2.25) * Math.sqrt((i + 0.4) / n), g = handRing(d, i * GOLD, lean), l = (ripe ? 0.0079 : fruit ? 0.0092 : 0.0152) * s * (0.92 + 0.16 * rnd()), e = add(c, mul(g.t, l)), sd = _hdCross(g.t, g.n);
       if (B.whole()) handTube(B.pig, [c, e], 0.0003 * s, 3, own(ripe ? '#6f5a40' : '#8fa65e', 0.2), 0); else handSliver(B.pig, c, g.t, sd, l, 0.001 * s, 0.0005 * s, green, green);
       if (fruit) {
         const R = (ripe ? 0.0039 : 0.0029) * s * (0.88 + 0.2 * rnd()), tone = hex(ripe ? (rnd() < 0.12 ? '#6a2130' : '#1d1826') : '#7d9c4c'), top = hex(ripe ? '#3b3550' : '#98b364');
@@ -198,6 +203,6 @@
   const died = (p, month) => typeof diedBack === 'function' && diedBack(p, month), little = (p) => (p.opacity == null ? 1 : p.opacity) < 0.25;
   HAND_MODELS['actaea rubra'] = { key: 'actaea rubra', variants: 2, leaf: '#5d9340', rises: { leaf: true }, card: { texel: 0.0025 }, build: baneberry,
     stage: (p, month) => { if (died(p, month)) return 'dry'; if (little(p)) return 'leaf'; const ph = handPhase(month, p.bloom_start || 5, p.bloom_end || 6); return ph < -2.5 || ph > 5 ? 'dry' : ph < 0 ? 'leaf' : ph <= 1 ? 'flower' : ph < 2.5 ? 'green' : ph < 3.5 ? 'seed' : 'late'; } };
-  HAND_MODELS['aralia nudicaulis'] = { key: 'aralia nudicaulis', variants: 2, leaf: '#5e9048', rises: { leaf: true }, card: { texel: 0.0025 }, build: sarsaparilla,
+  HAND_MODELS['aralia nudicaulis'] = { key: 'aralia nudicaulis', variants: 2, leaf: '#5e9048', leafAt: { leaf: '#3a1208' }, rises: { leaf: true }, card: { texel: 0.0025 }, build: sarsaparilla,
     stage: (p, month) => { if (died(p, month)) return 'rest'; if (little(p)) return 'leaf'; const ph = handPhase(month, p.bloom_start || 6, p.bloom_end || 6); return ph < -2.5 || ph > 5 ? 'rest' : ph < 0 ? 'leaf' : ph <= 1 ? 'flower' : ph < 2.5 ? 'green' : ph < 3.5 ? 'seed' : 'late'; } };
 })();

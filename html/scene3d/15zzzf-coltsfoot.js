@@ -28,35 +28,35 @@
 
   // ── The leaf ───────────────────────────────────────────────────────────────
   // Half its outline from the tip round to the notch: [degrees from the tip, how far out, 1 at a lobe's point, 0 in the cut between two].
-  const EDGE = [[0, 1, 1], [4, 0.9, 1], [7, 0.87, 1], [8.5, 0.7, 1], [13, 0.87, 1], [15.5, 0.77, 1], [18, 0.75, 1], [19.5, 0.52, 0.6], [22, 0.3, 0.2], [24, 0.19, 0], [26, 0.3, 0.2], [28.5, 0.52, 0.6],
-    [30, 0.7, 1], [33.5, 0.79, 1], [37.5, 0.64, 1], [42, 0.87, 1], [46, 0.83, 1], [50, 0.97, 1], [54, 0.83, 1], [58, 0.87, 1], [62, 0.64, 1], [66, 0.79, 1], [69.5, 0.68, 1], [71, 0.5, 0.6],
-    [73.5, 0.3, 0.2], [75.5, 0.2, 0], [78, 0.3, 0.2], [81, 0.5, 0.6], [83, 0.69, 1], [87, 0.75, 1], [91, 0.6, 1], [95, 0.8, 1], [98, 0.77, 1], [102, 0.89, 1], [106, 0.77, 1], [110, 0.79, 1],
-    [113.5, 0.6, 1], [117, 0.71, 1], [120, 0.6, 1], [122.5, 0.45, 0.5], [125, 0.32, 0.2], [128, 0.25, 0], [131, 0.34, 0.3], [135, 0.5, 0.8], [139, 0.61, 1], [143, 0.55, 1], [148, 0.69, 1], [153, 0.56, 1],
-    [158, 0.55, 1], [163, 0.4, 1], [168, 0.28, 1], [172, 0.14, 1]];
+  // The lobes are broad, with shallow blunt teeth down their outer half; the cut between two is open, and round at its foot.
+  const EDGE = [[0, 1, 1], [4, 0.9, 1], [7.4, 0.92, 1], [9.8, 0.81, 1], [13.6, 0.86, 1], [15.8, 0.74, 1], [18.4, 0.75, 1], [19.6, 0.6, 0.6], [19.8, 0.45, 0.4], [20.7, 0.32, 0.2], [22.3, 0.22, 0.1], [24, 0.19, 0],
+    [25.7, 0.22, 0.1], [27.3, 0.32, 0.2], [28.2, 0.45, 0.4], [28.4, 0.6, 0.6], [29.6, 0.76, 1], [32.4, 0.72, 1], [35.4, 0.85, 1], [38.6, 0.79, 1], [42.6, 0.92, 1], [46, 0.88, 1], [50, 0.98, 1], [54, 0.88, 1], [57.4, 0.92, 1], [61.4, 0.79, 1], [64.6, 0.85, 1], [67.6, 0.72, 1], [70.4, 0.76, 1], [71.4, 0.6, 0.6], [71.6, 0.45, 0.4], [72.5, 0.32, 0.2], [74.1, 0.23, 0.1], [75.8, 0.2, 0],
+    [77.5, 0.23, 0.1], [79.1, 0.32, 0.2], [80, 0.45, 0.4], [80.2, 0.58, 0.6], [81.6, 0.73, 1], [84.6, 0.68, 1], [88, 0.81, 1], [91.8, 0.75, 1], [95.6, 0.85, 1], [99, 0.81, 1], [102, 0.9, 1], [105.6, 0.81, 1], [109, 0.84, 1], [112.8, 0.72, 1], [116.4, 0.76, 1], [119.4, 0.65, 1], [122, 0.66, 1], [123.4, 0.52, 0.6], [123.8, 0.4, 0.4], [125.4, 0.29, 0.2], [128, 0.24, 0],
+    [130.6, 0.3, 0.2], [132.2, 0.42, 0.4], [132.8, 0.54, 0.8], [135, 0.65, 1], [138.6, 0.6, 1], [142, 0.69, 1], [146, 0.64, 1], [150, 0.73, 1], [155, 0.62, 1], [160, 0.61, 1], [164, 0.47, 1], [169, 0.33, 1], [173, 0.14, 1]];
   // Its veins, each to one point of EDGE: a rib to every lobe, and finer ones to its teeth.
-  const RIBS = [[0, 0, 1.5], [17, 0.05, 1.3], [33, 0.08, 1.2], [46, 0.1, 1], [4, -0.16, 0.7], [15, 0.16, 0.7], [19, -0.14, 0.7], [31, 0.16, 0.6], [35, -0.12, 0.6], [13, 0.2, 0.5], [21, -0.2, 0.5], [29, 0.2, 0.5], [37, -0.18, 0.45]], LIGHT = [0, 3, 9, 13, 17, 21, 25, 29, 33, 37, 41, 46, 51];
+  const RIBS = [[0, 0, 1.5], [22, 0.04, 1.3], [44, 0.06, 1.2], [62, 0.08, 1], [4, -0.16, 0.7], [18, 0.16, 0.7], [26, -0.16, 0.7], [40, 0.15, 0.6], [48, -0.14, 0.6], [2, -0.09, 0.5], [20, 0.09, 0.5], [24, -0.09, 0.5], [42, 0.08, 0.5], [46, -0.08, 0.45], [60, 0.09, 0.45], [64, -0.1, 0.4]], LIGHT = [0, 4, 11, 18, 22, 26, 33, 40, 44, 48, 54, 60, 62, 67];
   // `deep` 1 where the cuts go more than half way, 0 where the leaf is only wavy.
   function blade(B, at, dir, up, R, deep, tint, droop, rnd) {
     const whole = B.whole(), ph = rnd() * 6, skew = 0.05 * (rnd() - 0.5), pick = whole ? EDGE : LIGHT.map((i) => EDGE[i]), full = (a) => 0.94 - 0.32 * Math.pow(a / 172, 1.6);
     const edge = pick.map(([a, r, open]) => { const cut = r + (1 - open) * (1 - deep) * 0.32, th = a * 0.017453 * (1 + skew), l = R * (cut * (0.35 + 0.65 * deep) + full(a) * (0.65 - 0.65 * deep)) * (0.97 + 0.06 * Math.sin(ph + a * 0.4)); return [Math.sin(th) * l, Math.cos(th) * l]; });
     handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(6, 1), wide: 0.0008 * R / 0.1, veins: whole ? RIBS : null, veinTint: [tint[0] * 1.24, tint[1] * 1.15, tint[2] * 1.22],
-      rise: (x, y) => { const r = Math.hypot(x, y) / R, a = Math.atan2(Math.abs(x), y) / 0.017453, q = Math.abs(a - 50 * Math.round(a / 50)) / 25, side = x < 0 ? 1.3 : 0; return R * (0.1 * r + 0.07 * Math.min(1, r * 1.6) * Math.min(1, q) - droop * r * r + 0.035 * Math.sin(ph + side + a * 0.09) * r * r); },
+      rise: (x, y) => { const r = Math.hypot(x, y) / R, a = Math.atan2(Math.abs(x), y) / 0.017453, q = Math.abs(a - 50 * Math.round(a / 50)) / 25, side = x < 0 ? 1.3 : 0; return R * (0.06 * r + 0.012 * Math.min(1, r * 1.6) * Math.min(1, q) - droop * r * r + 0.04 * Math.sin(ph + side + a * 0.09) * r * r); },
       tint: (x, y, f) => { const a = Math.atan2(Math.abs(x), y) / 0.017453; return mul(tint, 0.92 + 0.08 * f + 0.05 * Math.cos((a - 50 * Math.round(a / 50)) * 0.42) * f); } });
   }
   function leaf(B, foot, az, high, out, R, deep, tint, fold, s, rnd) {
-    const lean = handDir(az, 0), top = add(foot, add(mul(lean, out), [0, high, 0])), pts = handPath(foot, unit(add([0, 1, 0], mul(lean, 0.15))), unit(add(sub(top, foot), mul(lean, high * 0.25))), _hdLen(sub(top, foot)), B.n(7, 2), 1), e = handAlong(pts, 1), el = fold ? 0.9 : 0.12 - 0.5 * rnd();
+    const lean = handDir(az, 0), top = add(foot, add(mul(lean, out), [0, high, 0])), pts = handPath(foot, unit(add([0, 1, 0], mul(lean, 0.15))), unit(add(sub(top, foot), mul(lean, high * 0.25))), _hdLen(sub(top, foot)), B.n(7, 2), 1), e = handAlong(pts, 1), el = fold ? 0.9 : 0.14 - 0.34 * rnd();
     handTube(B.leaf, pts, (k) => (0.0036 - 0.0012 * k) * s, B.n(7, 3), rnd() < 0.4 ? [1.35, 0.82, 0.95] : [1.12, 1.02, 0.95], 0);
-    blade(B, e.at, handDir(az, el), handDir(az, el + 1.5708), R, deep, tint, fold ? -0.5 : 0.16 + 0.2 * rnd(), rnd);
+    blade(B, e.at, handDir(az, el), handDir(az, el + 1.5708), R, deep, tint, fold ? -0.5 : 0.05 + 0.13 * rnd(), rnd);
   }
 
   // ── The flower stalk ───────────────────────────────────────────────────────
   function stalk(B, foot, d, tall, stage, wine, s, rnd) {
-    const P = B.pig, seed = stage === 'seed', pts = handPath(foot, d, unit(add(d, [0, 1.6, 0])), tall, B.n(8, 2), 1), pale = mix(hex('#a9c26c'), hex('#8d6272'), wine), a0 = rnd() * TAU, m = B.n(12, 4);
+    const P = B.pig, seed = stage === 'seed', pts = handPath(foot, d, unit(add(d, [0, 1.6, 0])), tall, B.n(8, 2), 1), pale = mix(hex('#b3c38f'), hex('#98747f'), wine), a0 = rnd() * TAU, m = B.n(15, 4);
     handTube(P, pts, (k) => (0.0052 - 0.0017 * k) * s, B.n(9, 4), (k) => lit(mul(pale, 0.92 + 0.1 * k), 0.2), 0);
-    // Scales: broad and clasping low down, narrower and freer above.
+    // Scales: leafy, clasping at the foot and standing off the stalk above it, wavy at the edge, half as long to as long as the head is wide.
     for (let i = 0; i < m; i++) {
-      const k = 0.03 + 0.83 * i / m, q = handAlong(pts, k), g = handRing(q.dir, a0 + i * GOLD, 0.12 + 0.17 * k + 0.08 * rnd()), l = (0.05 - 0.018 * k) * (0.85 + 0.3 * rnd()) * s, c = mix(hex('#9dbb62'), hex('#80505f'), Math.min(1, wine * 1.15)), tip = mix(c, hex('#7c4a52'), 0.45);
-      handSheet(P, add(q.at, mul(g.r, (0.0042 - 0.0014 * k) * s)), g.t, g.n, { len: l, wid: (0.0165 - 0.006 * k) * s, rows: B.n(7, 2), cols: B.n(6, 2), profile: handOutline(0.3, 0.85, 1.15, 0.95), cup: (x) => 1.5 - 0.9 * x, bend: (x) => -0.14 * x * x, col: (x, u) => lit(mul(mix(c, tip, Math.max(0, x - 0.55) * 2), 0.93 + 0.1 * Math.cos(u * 14)), 0.4), back: (x) => mul(mix(c, tip, Math.max(0, x - 0.6) * 2), 0.92) });
+      const k = 0.03 + 0.83 * i / m, q = handAlong(pts, k), g = handRing(q.dir, a0 + i * GOLD, 0.26 + 0.24 * k + 0.16 * rnd()), l = (0.062 - 0.02 * k) * (0.75 + 0.4 * rnd()) * s, c = mix(hex('#b1c588'), hex('#8b5d6f'), Math.min(1, wine * 1.15)), tip = mix(c, hex('#8a5c5c'), 0.35), wv = rnd() * 6;
+      handSheet(P, add(q.at, mul(g.r, (0.0042 - 0.0014 * k) * s)), g.t, g.n, { len: l, wid: (0.0195 - 0.0065 * k) * s, rows: B.n(9, 2), cols: B.n(6, 2), profile: handOutline(0.34, 0.75, 1.1, 0.9), cup: (x) => 1.7 - 1.35 * Math.min(1, x * 1.4), bend: (x) => 0.3 - 0.55 * x + 0.15 * Math.sin(wv + x * 6), wave: { amp: 0.3, k: 1.7, ph: wv }, col: (x, u) => lit(mul(mix(c, tip, Math.max(0, x - 0.55) * 2), 0.93 + 0.1 * Math.cos(u * 14)), 0.4), back: (x) => mul(mix(c, tip, Math.max(0, x - 0.6) * 2), 0.92) });
     }
     // The heads: a ball at first, then on longer and longer threads.
     const n = B.n(seed ? 21 : 24, 9), top = handAlong(pts, 1), len = (seed ? 0.09 : stage === 'full' ? 0.044 : 0.034) * s;
@@ -70,11 +70,13 @@
   function head(B, c, d, what, wine, s, rnd) {
     const P = B.pig, cup = mix(hex('#8fae58'), hex('#7a3a4c'), Math.min(1, wine * 1.3)), L = 0.0074 * s, R = 0.0031 * s, turn = rnd() * TAU, white = hex('#f8f6ea'), blush = mix(white, hex('#dcaec0'), 0.25 + 0.6 * wine);
     if (what === 'seed') {
-      // Down: a soft white brush, longer than it is wide, out of the withered cup.
+      // Down: a soft brush of nothing but hairs, off-white, pinkish tan at its foot, spread at its tips so that light comes through its edge.
       handLathe(P, c, d, [[0, R * 0.35], [L * 0.3, R * 0.8], [L * 0.9, R * 0.75]], B.n(7, 3), (h) => own(h > 0.7 ? '#9a8a5a' : '#8b9a58', 0.2));
-      if (B.whole()) handLathe(P, add(c, mul(d, L * 0.7)), d, [[0, R * 0.72], [0.004 * s, 0.0031 * s], [0.0095 * s, 0.0045 * s], [0.0135 * s, 0.0045 * s], [0.0152 * s, 0.0024 * s], [0.0155 * s, 0]], 10, (h, a) => lit(mul(hex(h > 0.3 ? '#f1eee2' : '#d5cfba'), Math.cos(a * 5) > 0 ? 1 : 0.93), 0.75));
-      const m = B.n(66, 7);
-      for (let i = 0; i < m; i++) { const g = handRing(d, i * GOLD, 0.36 * Math.sqrt((i + 0.4) / m)), l = (0.0165 + 0.0035 * rnd()) * s, w = (B.whole() ? 0.0011 : 0.004) * s; handSliver(P, add(c, mul(d, L * 0.5)), g.t, _hdCross(g.t, g.n), l, w * 0.45, w, own('#ded9c6', 0.7), own('#fffefa', 0.8)); }
+      const m = B.n(118, 7), foot = add(c, mul(d, L * 0.55));
+      for (let i = 0; i < m; i++) {
+        const f = Math.sqrt((i + 0.4) / m), g = handRing(d, i * GOLD, 0.56 * f * (0.85 + 0.3 * rnd())), l = (0.0195 - 0.004 * f * f + 0.003 * rnd()) * s, w = (B.whole() ? 0.00085 - 0.0004 * f : 0.0035) * s, t = 0.9 + 0.12 * rnd();
+        handSliver(P, add(foot, mul(g.r, R * 0.6 * f)), g.t, unit(add(_hdCross(g.t, g.n), mul(g.n, 0.6 * (rnd() - 0.5)))), l, w, true, lit(mul(hex('#c9ae97'), t), 0.5), lit(mul(hex('#ece4d8'), t), 0.65));
+      }
       return;
     }
     // A head still shut narrows to a small white tuft.
@@ -109,7 +111,7 @@
     if (stage === 'flower') return;
     const grown = stage === 'full' ? 0.42 : stage === 'seed' ? 0.8 : stage === 'leaf' ? 0.55 : 1, n = B.n(stage === 'full' ? 7 : 15, 7), aged = stage === 'late' ? 0.2 : 0;
     for (let i = 0; i < n; i++) {
-      const a = i * GOLD + 1.1, r = W * 0.34 * Math.sqrt((i + 0.3) / n), turn = a + 0.9 * (rnd() - 0.5), R = W * 0.155 * (0.72 + 0.42 * rnd()) * (0.35 + 0.65 * grown), high = H * (0.42 + 0.34 * rnd()) * grown, t = 0.88 + 0.22 * rnd(), y = rnd() < 0.12 ? aged * 3 : 0;
+      const a = i * GOLD + 1.1, r = W * 0.34 * Math.sqrt((i + 0.3) / n), turn = a + 0.9 * (rnd() - 0.5), R = W * 0.155 * (0.72 + 0.42 * rnd()) * (0.35 + 0.65 * grown), high = H * (i % 2 ? 0.15 + 0.17 * rnd() : 0.4 + 0.3 * rnd()) * grown, t = 0.88 + 0.22 * rnd(), y = rnd() < 0.12 ? aged * 3 : 0;
       leaf(B, [Math.cos(a) * r * 0.72, 0.002, Math.sin(a) * r * 0.72], turn, high, W * 0.05 + r * 0.28, R, i % 4 === 3 ? 0.75 : deep, [t * (1 + 0.8 * y), t * (1 - 0.05 * y), t * (1 - 0.3 * y)], stage === 'full' && i % 2 === 0, s, rnd);
     }
   }

@@ -25,7 +25,7 @@
   const line = (part, pts, r0, r1, sides, c) => handTube(part, pts, (k) => r0 + (r1 - r0) * k, sides, c, 0);
 
   // A wedge of the leaf, from its midrib to the slit beside it: [how far to the slit, how far out].
-  const TOOTH = [[0, 1], [0.11, 0.87], [0.23, 0.87], [0.22, 0.67], [0.46, 0.86], [0.5, 0.73], [0.72, 0.75], [0.7, 0.6], [0.88, 0.58], [0.85, 0.42], [0.92, 0.28], [1, 0.19]], FEW = [[0, 1], [0.2, 0.72], [0.62, 0.8], [0.8, 0.5], [1, 0.2]], ONE = [[0, 1], [0.7, 0.6], [1, 0.22]];
+  const TOOTH = [[0, 1], [0.1, 0.9], [0.22, 0.9], [0.22, 0.77], [0.42, 0.87], [0.47, 0.73], [0.69, 0.79], [0.7, 0.65], [0.91, 0.68], [0.88, 0.53], [0.98, 0.46], [0.95, 0.3], [1, 0.2]], FEW = [[0, 1], [0.2, 0.72], [0.62, 0.8], [0.8, 0.5], [1, 0.2]], ONE = [[0, 1], [0.7, 0.6], [1, 0.22]];
   // Half a leaf's outline, from the tip round to the notch. lobes: [[angle, half its width, length], ...], the first the end one.
   function outline(lobes, wedge, R, rnd) {
     const out = [];
@@ -36,8 +36,9 @@
     });
     return out;
   }
-  // (A lobe is narrower than its share of the round, so there is air between two.)
-  const SEVEN = [[0, 0.36, 1], [0.82, 0.36, 0.98], [1.62, 0.34, 0.86], [2.34, 0.3, 0.64]], FIVE = [[0, 0.34, 1], [0.92, 0.34, 0.9], [1.82, 0.32, 0.66]], THREE = [[0, 0.24, 1], [0.86, 0.24, 0.8]];
+  // (On a leaf from the root a lobe is two thirds as wide as it is long and the cut beside it closes to a slit; on the small
+  // leaves up the stem there is air between two.)
+  const SEVEN = [[0, 0.41, 1], [0.82, 0.41, 0.98], [1.63, 0.4, 0.86], [2.38, 0.35, 0.66]], FIVE = [[0, 0.42, 1], [0.92, 0.43, 0.9], [1.84, 0.4, 0.66]], THREE = [[0, 0.24, 1], [0.86, 0.24, 0.8]];
   function cut(B, at, dir, up, R, lobes, wedge, tint, rnd) {
     const ph = rnd() * 6, bowl = 0.1 + 0.22 * rnd(), veins = [], per = wedge.length * 2 - 1, whole = B.whole(), nerve = mul(tint(0.2), 1.2);
     lobes.forEach((l, i) => veins.push([i ? wedge.length + (i - 1) * per + wedge.length - 1 : 0, 0, 1.15 - 0.1 * i]));
@@ -47,12 +48,13 @@
   }
 
   function build(B, o) {
-    const { rnd, H, W, stage } = o, s = Math.min(1.1, H / 0.6), dead = stage === 'dry', ripe = stage === 'seed', n = B.n(21, 8);
+    const { rnd, H, W, stage } = o, s = Math.min(1.1, H / 0.6), dead = stage === 'dry', ripe = stage === 'seed', n = B.n(29, 8), low = B.whole() ? 9 : 0;
     const shade = (t) => { const c = [t, t, t]; if (!ripe) return () => c;
       // It turns from the edge inward: green, then dull purple with a red edge, then crimson all through.
-      const r = rnd(), dusk = [t * 1.35, t * 0.6, t * 1.05], red = [t * 4.3, t * 0.12, t * 0.8]; return r < 0.24 ? () => c : (f) => mix(mix(c, dusk, Math.min(1, r * 1.6)), red, Math.max(0, Math.min(1, (r - 0.62) * 2.6 + Math.pow(f, 2) * (0.25 + 0.75 * r)))); };
+      const r = rnd(), dusk = [t * 1.35, t * 0.6, t * 1.05], red = [t * 3.4, t * 0.035, t * 0.78]; return r < 0.24 ? () => c : (f) => mix(mix(c, dusk, Math.min(1, r * 1.6)), red, Math.max(0, Math.min(1, (r - 0.62) * 2.6 + Math.pow(f, 2) * (0.25 + 0.75 * r)))); };
     for (let i = 0; !dead && i < n; i++) {
-      const k = Math.sqrt((i + 0.4) / n), az = i * GOLD + 0.3 * rnd(), reach = W * 0.41 * k, high = H * (0.5 - 0.3 * k * k) * (0.8 + 0.35 * rnd()) * (stage === 'leaf' ? 0.82 : 1), end = [Math.cos(az) * reach, high, Math.sin(az) * reach], foot = [Math.cos(az) * 0.014, 0.002, Math.sin(az) * 0.014], mid = add(mul(add(foot, end), 0.5), [-Math.cos(az) * reach * 0.12, high * 0.13, -Math.sin(az) * reach * 0.12]);
+      // Nine of them stand on short stalks among the feet of the rest, so that the clump is leafy to the ground.
+      const under = i < low, k = Math.sqrt(((under ? i : i - low) + 0.4) / (under ? low : n - low)), az = i * GOLD + 0.3 * rnd(), reach = under ? 0.05 + W * 0.2 * k : W * 0.41 * k, high = (under ? H * (0.05 + 0.13 * rnd()) : H * (0.5 - 0.3 * k * k) * (0.8 + 0.35 * rnd())) * (stage === 'leaf' ? 0.82 : 1), end = [Math.cos(az) * reach, high, Math.sin(az) * reach], base = 0.012 + 0.046 * k, foot = [Math.cos(az) * base, 0.002, Math.sin(az) * base], mid = add(mul(add(foot, end), 0.5), [-Math.cos(az) * reach * 0.12, high * 0.13, -Math.sin(az) * reach * 0.12]);
       const m = B.n(8, 3), knee = add(mul(mid, 2), mul(add(foot, end), -0.5)), pts = [], t = 0.84 + 0.28 * rnd();
       for (let q = 0; q <= m; q++) { const x = q / m; pts.push(add(add(mul(foot, (1 - x) * (1 - x)), mul(knee, 2 * x * (1 - x))), mul(end, x * x))); }
       handTube(B.leaf, pts, (x) => (0.0015 - 0.0005 * x) * s, B.n(5, 3), [1.12, 0.98, 0.9], 0);
@@ -66,7 +68,7 @@
       fork(B, foot, unit(add([0, 1, 0], mul(handDir(az, 0), lean))), H * (0.5 + 0.1 * rnd()), 0.0017 * s, 0, az, stage, s, shade, rnd, H);
     }
   }
-  const SKIN = { flower: ['#8a8a54', '#93a55c'], dry: ['#8a5a3c', '#a37a50'], seed: ['#a5613f', '#ab8a56'] };
+  const SKIN = { flower: ['#8a8a54', '#93a55c'], dry: ['#8a5a3c', '#a37a50'], seed: ['#92694a', '#9a9a5a'] };
   // A length of stem, and what stands at its end: a pair of leaves and two or three more lengths, or two flowers.
   function fork(B, at, d, len, rad, order, az, stage, s, shade, rnd, H) {
     const cols = SKIN[stage === 'dry' ? 'dry' : stage === 'seed' ? 'seed' : 'flower'], pts = handPath(at, d, unit(add(d, [0, 0.25, 0])), len, B.n(order ? 3 : 6, 1), 1), e = handAlong(pts, 1), turn = az + 1.5708 + 0.5 * rnd();
@@ -109,9 +111,9 @@
   }
   // The crane's bill. When it is ripe its five strips have let go at the foot and curl up round it.
   function beak(B, c, d, s, stage, cols, rnd) {
-    const old = stage === 'seed' || stage === 'dry', len = (old ? 0.029 : 0.024) * (0.85 + 0.3 * rnd()) * s, c0 = hex(old ? '#93794a' : '#9aa85a'), c1 = hex(old ? '#a37c50' : '#b98668');
-    cupOf(B, c, d, s, old ? 0.95 : 0.5, 0.0082, cols, rnd, false);
-    handLathe(B.pig, c, d, [[0, 0.001 * s], [0.0018 * s, 0.0021 * s], [0.0042 * s, 0.0019 * s], [0.0075 * s, 0.0011 * s], [len * 0.88, 0.0006 * s], [len, 0.0003 * s]], B.n(10, 4), (k, w) => lit(mul(mix(c0, c1, k), Math.sin(w * 5) > 0 ? 1.08 : 0.86), 0.2));
+    const old = stage === 'seed' || stage === 'dry', len = (old ? 0.029 : 0.024) * (0.85 + 0.3 * rnd()) * s, c0 = hex(stage === 'dry' ? '#93794a' : old ? '#a9ab63' : '#9aa85a'), c1 = hex(old ? '#b08a56' : '#b98668');
+    cupOf(B, c, d, s, old ? 0.8 : 0.5, 0.0086, stage === 'dry' ? cols : ['', '#93a55c'], rnd, false);
+    handLathe(B.pig, c, d, [[0, 0.0012 * s], [0.0016 * s, 0.0028 * s], [0.0046 * s, 0.0026 * s], [0.0085 * s, 0.0019 * s], [len * 0.5, 0.0013 * s], [len * 0.86, 0.0007 * s], [len, 0.0003 * s]], B.n(10, 4), (k, w) => lit(mul(mix(c0, c1, k), Math.sin(w * 5) > 0 ? 1.08 : 0.86), 0.2));
     if (!B.whole()) return;
     for (let j = 0; j < 5; j++) { const g = handRing(d, j / 5 * TAU, 0.5); handSliver(B.pig, add(c, mul(d, len * 0.99)), g.t, _hdCross(g.t, g.n), 0.0028 * s, 0.0005 * s, 0, lit(c1, 0.2), lit(c1, 0.2)); }
     if (old && rnd() < 0.3) for (let j = 0; j < 5; j++) { const g = handRing(d, j / 5 * TAU + 0.3, 0.9), from = add(c, mul(d, len * 0.86)); let p = from, t = g.t; const pts = [p]; for (let i = 0; i < 6; i++) { p = add(p, mul(t, 0.0032 * s)); pts.push(p); t = _hdTurn(t, _hdCross(d, g.r), 0.75); } handTube(B.pig, pts, (k) => (0.00045 + 0.0003 * k) * s, 3, lit(c0, 0.2), 0); }
