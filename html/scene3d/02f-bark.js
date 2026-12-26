@@ -7,7 +7,7 @@
 //
 // ── Bark: its patterns, and how one is worn round its own stem (V4.63, F369) ─
 //
-// Three things, in order: eight patterns, painted; the few numbers every wood
+// Three things, in order: eleven patterns, painted; the few numbers every wood
 // vertex carries, with the two shapes that need them (a twig too thin for a
 // tube, and a cane's prickles); and the shader that puts the one on the other
 // (applyBark, asked for by 01b-surface.js plantMaterial). Which plant wears
@@ -128,7 +128,7 @@ function _bkDash(S, cx, cy, a, b, rough, put) {
   }
 }
 
-// ── the ten ─────────────────────────────────────────────────────────────────
+// ── the eleven ──────────────────────────────────────────────────────────────
 // Each fills S.tone, S.mark, S.bare (0 to 1), S.high (metres) and S.dull
 // (roughness). S.w by S.h texels of S.mm metres.
 
@@ -465,6 +465,30 @@ function _bkAspen(S) {
   }
 }
 
+// An elm's or an oak's (V5.02): long flat-topped ridges that wander up the
+// trunk, part and join, with a dark cleft between them, split across into
+// plates and fibrous up their length. What lies between the zeros of a noise
+// drawn out up the trunk, and not cells of their own, as a poplar's are: on a
+// bole as stout as these the same few of those stood in rings one over another.
+function _bkRidge(S) {
+  const { w, h } = S, N = w * h;
+  const way = _bkMix(S, 61, [[1, 14, 4], [0.38, 31, 15], [0.16, 70, 48]]), part = _bkMix(S, 62, [[1, 24, 7], [0.4, 52, 26]]);
+  const split = _bkMix(S, 63, [[1, 8, 40], [0.5, 25, 90]]), fibre = _bkMix(S, 64, [[1, 64, 9], [0.8, 140, 24]]);
+  const lay = _bkFlakes(_bkMix(S, 65, [[1, 13, 14], [0.6, 32, 44]]), 5, 0.22), gape = _bkMix(S, 66, [[1, 5, 6], [0.8, 12, 16]]);
+  const grit = _bkMix(S, 67, [[1, 90, 180], [0.8, 200, 400]]), hue = _bkMix(S, 68, [[1, 7, 6], [0.6, 18, 22]]);
+  for (let n = 0; n < N; n++) {
+    const rag = 0.035 * (grit[n] - 0.5) + 0.03 * (fibre[n] - 0.5), a = Math.max(0, Math.abs(way[n] - 0.5) + rag), b = Math.max(0, Math.abs(part[n] - 0.5) + rag);
+    const top = 1 - Math.exp(-17 * a), less = 1 - Math.exp(-22 * b), wide = 0.022 + 0.065 * _bkStep(0.35, 0.72, gape[n]);
+    const cleft = 1 - _bkStep(0.3 * wide, wide, a), fine = (1 - _bkStep(0.006, 0.042, b)) * _bkStep(0.36, 0.56, gape[n]);
+    const across = (1 - _bkStep(0.004, 0.022, Math.abs(split[n] - 0.5))) * _bkStep(0.45, 0.62, hue[n]) * _bkStep(0.5, 0.85, top);
+    S.high[n] = 0.018 * (top - 1) + 0.0085 * (less - 1) * top + 0.0045 * (lay[n] - 0.5) * top + 0.0024 * (fibre[n] - 0.5) - 0.0022 * across + 0.0008 * (grit[n] - 0.5);
+    S.mark[n] = Math.min(0.95, 0.94 * Math.pow(cleft, 1.1) + 0.72 * fine * (1 - cleft) + 0.36 * across);
+    S.tone[n] = 0.10 + 0.75 * _bkStep(0.66, 0.34, hue[n]) + 0.45 * _bkStep(0.62, 0.36, lay[n]) - 0.15 + 0.7 * (fibre[n] - 0.5);
+    S.bare[n] = 0.8 * (1 - _bkStep(0.35, 0.90, top)) * (1 - cleft);
+    S.dull[n] = 0.96;
+  }
+}
+
 // ── one sheet ───────────────────────────────────────────────────────────────
 
 // `T` metres wide, `tall` times as high; `deep` how much of the relief's own
@@ -481,6 +505,7 @@ const BARK_SHEETS = {
   stem:   { T: 0.05, tall: 3, deep: 1.0, px: 256, paint: _bkStem },      // (a fifth of a millimetre a texel)
   lens:   { T: 0.44, tall: 2, deep: 1.0, paint: _bkLens },
   aspen:  { T: 0.60, tall: 2, deep: 0.9, paint: _bkAspen },
+  ridge:  { T: 0.50, tall: 2, deep: 0.80, paint: _bkRidge },
 };
 
 // The bytes of one sheet: `skin` is tone, mark, bare and how high it stands

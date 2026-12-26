@@ -29,12 +29,13 @@
 //   leaf     the blade: `wide`, widest at `peak`, `foot`/`base` and `tip` how it closes
 //            (15j-byhand.js handOutline), `point` a drawn-out tip, `teeth` a side from
 //            `from` up it and how deep they `bite`, `twice` toothed, or a `shape` drawn by hand;
+//            `skew` how much lower one side of its foot sits than the other (an elm's);
 //            how it lies: `droop`, `fold` along its midrib, `cup`, `wave` at its margin;
 //            its veins: `vein` pinnate, arc (curving to the tip), par (along it) or palm (a main vein to each lobe
 //            from the foot, `lobe` radians off the midrib, or two of them, each with side veins of its own), how many side veins
 //            to its length (`veins`), how pale (`pale`), and how the blade lies between them: `quilt`, raised in
 //            pads, or `sunk`, smooth but for a fine groove along each. `ruled` is how steeply it is cut into strips
-//            from midrib to margin (a deep lobe needs it steep), `other` a second outline some leaves have: [it, their share]
+//            from midrib to margin (a deep lobe needs it steep; a point of a `shape` may say its own), `other` a second outline some leaves have: [it, their share]
 //   parts    a divided leaf: pairs of leaflets [how far up, how far out, size], how long
 //            one is (`len`), where the last sits (`end`)
 //   back     what the under side's colour is, as so many times the upper's: red, green, blue;
@@ -49,7 +50,8 @@
 //   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it)
 //   new      a leaf's colour as it opens, where it is not simply a paler green: most at the shoots' tips
 //   early    how far out they already are in the month it comes into leaf, 0 to 1, where it flowers among them (none: the season's own share)
-//   bare     how far up a side shoot its first leaf is, a share of it: a seventh, or more where leaves crowd its end
+//   bare     how far up a side shoot its first leaf is, a share of it: a seventh, or more where leaves crowd its end;
+//            `tuft` where they are only there, and none on last year's wood between two side shoots
 //   aged     [the share of the older leaves that are last year's, going over, the colour they go]
 //   winter   an evergreen's, in the cold: what its green is then multiplied by, and `hang`, how much a leaf weighs
 
@@ -65,6 +67,19 @@ const _LR_CURRANT = [[0.012, 0], [0.14, -0.035], [0.27, 0.0], [0.37, 0.08], [0.4
                      [0.235, 0.665], [0.262, 0.74], [0.232, 0.775], [0.225, 0.84], [0.16, 0.87], [0.13, 0.93], [0.06, 0.96], [0.002, 1]];
 const _LR_OAK = [[0.012, 0], [0.04, 0.05], [0.12, 0.14], [0.16, 0.20], [0.12, 0.24], [0.13, 0.29], [0.24, 0.36], [0.24, 0.41], [0.13, 0.45], [0.10, 0.49],
                  [0.24, 0.54], [0.345, 0.62], [0.35, 0.68], [0.31, 0.71], [0.33, 0.77], [0.29, 0.83], [0.25, 0.85], [0.23, 0.91], [0.14, 0.93], [0.10, 0.985], [0.002, 1]];
+
+// Bur Oak (V5.02): a broad scalloped fan over a waist cut nearly to the midrib, two long lower arms and a narrow foot (56307945,
+// 2757702); and four pairs of round lobes, the bays half way in (219256496, 230267712). An arm that goes straight out says where
+// on the midrib its strip starts (the third number), or the bay beside it is filled.
+const _LR_BUR = [[0.012, 0], [0.025, 0.06], [0.045, 0.12], [0.08, 0.185], [0.145, 0.24], [0.155, 0.265], [0.10, 0.285], [0.085, 0.305, 0.27], [0.17, 0.315, 0.28],
+                 [0.29, 0.342, 0.285], [0.335, 0.382, 0.30], [0.31, 0.425, 0.33], [0.20, 0.42, 0.36], [0.07, 0.42, 0.385], [0.042, 0.45, 0.42], [0.04, 0.50, 0.47],
+                 [0.055, 0.535, 0.50], [0.15, 0.555, 0.505], [0.27, 0.588, 0.51], [0.355, 0.635, 0.515], [0.38, 0.69, 0.52], [0.345, 0.735, 0.53], [0.27, 0.735, 0.54],
+                 [0.25, 0.76, 0.55], [0.315, 0.81, 0.555], [0.315, 0.855, 0.57], [0.26, 0.88, 0.60], [0.19, 0.865, 0.66], [0.172, 0.89, 0.70], [0.205, 0.94, 0.73],
+                 [0.17, 0.975, 0.78], [0.11, 0.955, 0.84], [0.085, 0.965, 0.88], [0.07, 0.995, 0.92], [0.002, 1]];
+const _LR_BUR_FOUR = [[0.012, 0], [0.03, 0.07], [0.055, 0.14], [0.11, 0.20], [0.155, 0.245], [0.14, 0.277], [0.075, 0.283], [0.06, 0.31], [0.13, 0.36], [0.225, 0.42],
+                      [0.27, 0.465], [0.25, 0.505], [0.16, 0.50], [0.095, 0.50], [0.088, 0.53], [0.17, 0.58], [0.285, 0.645], [0.36, 0.715], [0.35, 0.765], [0.27, 0.77],
+                      [0.18, 0.745], [0.155, 0.765], [0.215, 0.825], [0.265, 0.885], [0.24, 0.93], [0.17, 0.915], [0.108, 0.90], [0.095, 0.92], [0.115, 0.965],
+                      [0.075, 0.995], [0.002, 1]];
 
 // Such an outline from its smooth pieces, each ending at a lobe's tip or the
 // bottom of a bay, with teeth along it: one each `pitch`, `bite` deep, every one
@@ -285,6 +300,15 @@ const LEAF_BY_SPECIES = {
   'ribes glandulosum': { stalk: 0.9, gloss: 0.3, leaf: { shape: _LR_SKUNK, lobe: [0.85, 1.7] }, twig: { col: '#8a5f48', old: '#775f50' } },
   'ribes americanum': { stalk: 0.75, gloss: 0.25, leaf: { shape: _LR_AMERICANUM }, twig: { col: '#8d7a66', old: '#6f635a' } },
   'ribes triste': { stalk: 0.7, gloss: 0.2, stalkCol: '#a35a4c', leaf: { shape: _LR_TRISTE, quilt: 0.08, sunk: 0.16, net: 0.6, lobe: [0.75, 1.5], veins: 8 }, twig: { col: '#84685a', old: '#75675d' } },
+  // V5.02. In two rows along a zigzag shoot and hanging from it like washing from a line, straight-veined, doubly toothed, one side
+  // of the foot lower than the other (12192109, 12192107, 429534737, 661687534, 38283344; the bare twig 60673620).
+  'ulmus americana': { gap: 0.026, side: 0.08, angle: 0.8, aspect: 0.8, stalk: 0.05, lean: 1.1, weight: 0.95, light: 0.85, flip: 0.14, gloss: 0.24, back: [1.4, 1.35, 1.6],
+    leaf: { wide: 0.54, peak: 0.48, foot: 0.24, tip: 0.72, point: 0.1, teeth: 17, bite: 0.05, veins: 14, pale: 0.3, quilt: 0.1, sunk: 0.26, droop: 0.4, fold: 0.26, skew: 0.07 },
+    twig: { col: '#7d6857', old: '#6f665d', r: 0.0012, zig: 0.03 }, bud: { len: 0.006, wid: 0.0032, col: '#7a3e2b', lean: 0.55 } },
+  // Crowded in a wheel to the end of a stout grey shoot, dark and leathery, pale beneath.
+  'quercus macrocarpa': { gap: 0.014, side: 0.1, angle: 0.85, aspect: 0.9, bare: 0.6, tuft: 1, stalk: 0.13, lean: 1.2, flat: 0.35, weight: 0.45, light: 1, stray: 0.7, flip: 0.12, gloss: 0.42, back: [2, 1.75, 2.5], through: 0.4,
+    stalkCol: '#a9a866', leaf: { shape: _LR_BUR, other: [_LR_BUR_FOUR, 0.6], ruled: 0.85, veins: 6, pale: 0.42, quilt: 0.06, sunk: 0.16, droop: 0.35, fold: 0.16, wave: 0.03 },
+    twig: { col: '#8b8074', old: '#7d766c', r: 0.0023, zig: 0.02 }, bud: { len: 0.0045, wid: 0.0036, col: '#83644c', lean: 0.4 } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
   'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,
@@ -314,13 +338,13 @@ const LEAF_TINTS = {
   'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
   'populus balsamifera': [1.43, 1, 1.1], 'populus tremuloides': [1.3, 1, 1.09],
-  'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'ribes americanum': [1.14, 1, 1.75],
+  'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75],
   'ribes glandulosum': [1.32, 1, 2.04], 'ribes hudsonianum': [1.47, 1, 1.86], 'ribes lacustre': [1.58, 1, 1.52],
   'ribes oxyacanthoides': [1.34, 1, 1.73], 'ribes triste': [1.45, 1, 2.14], 'rosa acicularis': [1.24, 1, 1.4],
   'rosa arkansana': [1.02, 1, 0.93], 'rosa woodsii': [1.17, 1, 1.37], 'salix bebbiana': [0.96, 1, 0.97],
   'salix discolor': [1.4, 1, 1.17], 'salix interior': [1.02, 1, 1.45], 'salix petiolaris': [1.01, 1, 0.9],
   'shepherdia canadensis': [0.9, 1, 1.25], 'symphoricarpos albus': [0.89, 1, 1.01],
-  'symphoricarpos occidentalis': [0.96, 1, 0.96], 'vaccinium myrtilloides': [1.44, 1, 1.85],
+  'symphoricarpos occidentalis': [0.96, 1, 0.96], 'ulmus americana': [1.05, 1, 1.11], 'vaccinium myrtilloides': [1.44, 1, 1.85],
   'viburnum edule': [1.28, 1, 1.97], 'viburnum opulus': [1.17, 1, 2.07],
 };
 

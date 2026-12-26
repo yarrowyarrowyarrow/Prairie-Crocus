@@ -294,9 +294,10 @@ const _crWide = (tr, t) => (tr.at ? tr.at(_wdClamp(t, 0, 1)) : _crTaper(tr.r, t)
 const TRUNK_FOOT = [[0, 1.62, 0.13], [0.7, 1.27, 0.08], [1.9, 1.09, 0.03], [4, 1, 0]];   // radii up, times as thick, lobes
 function _crTrunk(G, pts, r, rooted, own) {
   const len = pts[pts.length - 1][1] - pts[0][1], at = [], ts = pts.map((q, i) => i / (pts.length - 1));
-  const foot = rooted && 4 * r < len * ts[1] ? TRUNK_FOOT : null;
+  // (A short stout one's own next points are among those rings, and give way: until V5.02 it had no foot at all.)
+  const foot = rooted && 4 * r < 0.6 * len ? TRUNK_FOOT : null, from = foot ? Math.max(1, ts.findIndex((t) => t * len > 4 * r)) : 0;
   if (foot) for (const [k, wide, lobe] of foot) at.push({ q: _crAt(pts, k * r / len), t: k * r / len, wide, lobe });
-  for (let i = foot ? 1 : 0; i < pts.length; i++) at.push({ q: pts[i], t: ts[i], wide: 1, lobe: 0 });
+  for (let i = from; i < pts.length; i++) at.push({ q: pts[i], t: ts[i], wide: 1, lobe: 0 });
   const turn = pts[0][0] * 9 + pts[0][2] * 7;
   _crTube(G.S, at.map(e => e.q), r, r * 0.1, r > 0.10 ? 14 : (r > 0.04 ? 10 : 7), 0.82, (i, a) => {
     const e = at[i], lobes = a === undefined ? 0 : e.lobe * (Math.cos(3 * a + turn) + 0.6 * Math.cos(5 * a + 2.1 * turn));

@@ -103,7 +103,7 @@ function sprigBlade(B, from, d, n, len, o, pts, own, bend) {
   const rise = bend.rise, droop = Math.abs(bend.droop) < 1e-3 ? 1e-3 : bend.droop, P = L.pos, A = L.at, O = L.own;
   // (What is the whole blade's is worked out once: a crown's pictures are a hundred thousand of these.)
   const sinRise = Math.sin(rise), cosRise = Math.cos(rise), cosFold = Math.cos(bend.fold), sinFold = Math.sin(bend.fold);
-  const ruled = o.ruled == null ? 0.35 : o.ruled, [f0, f1, f2] = from, [d0, d1, d2] = d, [n0, n1, n2] = n, [s0, s1, s2] = s, [own0, own1] = own;
+  const ruled = o.ruled == null ? 0.35 : o.ruled, skew = o.skew || 0, lower = odd > 0.5 ? 1 : -1, [f0, f1, f2] = from, [d0, d1, d2] = d, [n0, n1, n2] = n, [s0, s1, s2] = s, [own0, own1] = own;
   let wide = -Infinity;
   for (let i = 0; i < pts.length; i++) if (pts[i][0] > wide) wide = pts[i][0];
   for (let side = 1; side >= -1; side -= 2) {
@@ -111,9 +111,9 @@ function sprigBlade(B, from, d, n, len, o, pts, own, bend) {
     let t = 0;
     for (let i = 0; i < pts.length; i++) {
       const x0 = pts[i][0], y0 = pts[i][1];
-      t = Math.max(t, Math.min(1, y0 - x0 * ruled));
+      t = Math.max(t, pts[i].length > 2 ? pts[i][2] : Math.min(1, y0 - x0 * ruled));
       for (let j = 0; j <= cols; j++) {
-        const k = j / cols, x = side * x0 * k * unlike, y = t + (y0 - t) * k;
+        const k = j / cols, x = side * x0 * k * unlike, y = t + (y0 - t) * k - (skew && side === lower && y0 < 0.25 ? skew * k * (1 - 4 * y0) : 0);
         const a = rise - droop * y, ca = Math.cos(a), sa = Math.sin(a), ax = Math.abs(x), u = ax / wide;
         const along = (sinRise - sa) / droop, lift = (ca - cosRise) / droop;
         const tw = bend.twist * y, ct = Math.cos(tw), st = Math.sin(tw);
@@ -347,7 +347,7 @@ function sprigBuild(row, L, h, g, seed, how) {
       const q = handAlong(main, y / top), az = j * 2.39996 + rnd();
       _spSpur(B, E, q.at, _hdUnit([Math.cos(az), 0.5, Math.sin(az) * 0.8 + 0.25]), spot);
     }
-  } else if (n) nodesOf(main, 0.12, lastSide, row.gap * 1.4, top, 0);
+  } else if (n && !row.tuft) nodesOf(main, 0.12, lastSide, row.gap * 1.4, top, 0);
   nodesOf(main, n ? lastSide : 0.1, 1, row.gap, top, 1);
   return B;
 }

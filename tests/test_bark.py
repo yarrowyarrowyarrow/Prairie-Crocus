@@ -98,7 +98,7 @@ for (const name in BARK_SHEETS) {
 console.log(JSON.stringify(out));""")
 
     def test_there_are_ten_and_each_is_the_same_twice(self):
-        self.assertEqual(sorted(self.got), ["aspen", "furrow", "lens", "old", "paper", "plates", "pores", "smooth", "stem", "strips"])
+        self.assertEqual(sorted(self.got), ["aspen", "furrow", "lens", "old", "paper", "plates", "pores", "ridge", "smooth", "stem", "strips"])
         for name, row in self.got.items():
             with self.subTest(name):
                 self.assertTrue(row["same"], "painted from a clock or a counter: two installs would differ")
@@ -128,7 +128,7 @@ console.log(JSON.stringify(out));""")
     def test_none_has_a_colour_of_its_own(self):
         """One sheet serves a young poplar, a willow and an alder."""
         code = _js("02f-bark.js")
-        painters = code[code.index("// ── the ten"):code.index("const BARK_SHEETS")]
+        painters = code[code.index("// ── the eleven"):code.index("const BARK_SHEETS")]
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{6}|THREE\.Color", painters))
 
 

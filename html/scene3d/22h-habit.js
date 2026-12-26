@@ -394,10 +394,10 @@ function _hbGather(G, hb, Q, at, part) {
 // One stem or limb from `at` along `d` that ends in the leafy ends `Q`, with
 // everything it carries, a little swollen where it starts; `most`, how thick
 // what it leaves lets it be.
-function _hbAxis(G, hb, at, d, Q, most) {
-  const { H } = G.P, rng = G.rng, much = Math.log(Math.max(2, Q.length)), todo = [{ at, d, Q, first: hb.first, most }];
+function _hbAxis(G, hb, at, d, Q, most, root) {
+  const { H } = G.P, rng = G.rng, much = Math.log(Math.max(2, Q.length)), todo = [{ at, d, Q, first: hb.first, most, root }];
   while (todo.length) {
-    const x = todo.pop(), pts = [x.at], rs = [Math.min(x.most || 9, (x.first ? 1.2 : 1) * G.girth(x.Q.length))], few = [0];
+    const x = todo.pop(), r0 = Math.min(x.most || 9, (x.first ? 1.2 : 1) * G.girth(x.Q.length)), pts = x.root ? [x.root, x.at] : [x.at], rs = pts.map(() => r0), few = pts.map(() => 0);
     let here = x.at, dir = x.d, set = x.Q, first = x.first;
     while (set.length > 1) {
       const lv = Math.log(set.length) / much, c = _hbMid(set), to = _lbAdd(c, here, -1), far = Math.max(1e-3, _hbLen(to));
@@ -546,7 +546,15 @@ function _hbTree(G, hb) {
       const a = turn + j * 2.39996 + 0.6 * (rng() - 0.5), e = hb.limb[0] + (hb.limb[1] - hb.limb[0]) * f + 0.3 * (rng() - 0.5);
       lines.push({ at: _crAt(tr.pts, t), d: [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], w: 1 + hb.uneven * (1.6 * rng() - 0.8), t, a });
     }
-    const sets = _hbDeal(Q, lines), rs = [];
+    let sets = _hbDeal(Q, lines);
+    // (No arm of a trunk that divides carries a handful of twigs up a long bare pole: those go to the arms beside it.)
+    while (apart > 0.5 && lines.length > 4) {
+      let j = 1;
+      for (let k = 2; k < lines.length; k++) if (sets[k].length < sets[j].length) j = k;
+      if (sets[j].length > 0.55 * Q.length / lines.length) break;
+      lines.splice(j, 1); sets = _hbDeal(Q, lines);
+    }
+    const rs = [];
     for (let k = 0; k <= 24; k++) {
       const t = k / 24, bare = lines.length > 1 ? lines[1].t : 0.5;
       let n = 0;
@@ -560,9 +568,10 @@ function _hbTree(G, hb) {
       if (!sets[j].length) return;
       const r = Math.min(G.girth(sets[j].length), (j ? 0.7 : 1) * tr.at(l.t));
       if (j && G.joints) G.joints.push({ tr, t: l.t, a: l.a, r });     // for its bark (22e-woodybark.js)
-      // (An arm of a trunk that divides is part of it to its edge: from the middle, the trunk had a waist below its arms.)
-      const edge = j && apart ? 0.9 * Math.max(0, tr.at(l.t - 0.12) - r) : 0;
-      _hbAxis(G, hb, edge ? _lbAdd(l.at, [Math.cos(l.a), 0, Math.sin(l.a)], edge) : l.at, l.d, sets[j], r);
+      // An arm of a trunk that divides is part of it to its edge (from the middle, the trunk had a waist below its arms), and
+      // comes out of its side from lower down, where it is whole.
+      const foot = Math.max(0, l.t - 0.12), edge = j && apart ? 0.9 * Math.max(0, tr.at(foot) - r) : 0, out = edge && [Math.cos(l.a), 0, Math.sin(l.a)];
+      _hbAxis(G, hb, edge ? _lbAdd(l.at, out, edge) : l.at, l.d, sets[j], r, edge && _lbAdd(_crAt(tr.pts, foot), out, edge));
     });
   });
   return trunks;

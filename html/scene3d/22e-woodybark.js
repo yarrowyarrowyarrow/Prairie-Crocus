@@ -226,6 +226,27 @@ const WOODY_BARKS = {
       { sheet: 'plates', from: [0.035, 0.080], face: ['#93796a', '#745e52'], under: '#b07e68', mark: '#3c2f28' },
     ],
   },
+  // 261953088 (long flat-topped grey ridges that part and join, dark brown
+  // between them), 210352395 (the same up a great crotch), 60673620 (a
+  // grey-brown twig).
+  'ulmus americana': {
+    lift: 1.3,
+    twig: ['#7a6656', 0.0040, 0.0110],
+    looks: [
+      { sheet: 'smooth', face: ['#8b8074', '#6f665c'], under: '#9b8d7e', mark: '#40372f' },
+      { sheet: 'ridge', from: [0.030, 0.085], face: ['#a59e94', '#786f66'], under: '#5f4d3f', mark: '#251f1a' },
+    ],
+  },
+  // 2757702 and 425051826 (long thick plates, ash grey, rust where one has
+  // come away, black in the cracks), 40448957 (limbs rough to their ends).
+  'quercus macrocarpa': {
+    lift: 1.3,
+    twig: ['#857a6e', 0.0045, 0.0100],
+    looks: [
+      { sheet: 'strips', face: ['#978e82', '#746b61'], under: '#8a7462', mark: '#383029' },
+      { sheet: 'ridge', from: [0.035, 0.080], grow: 1.3, face: ['#aca7a0', '#807a72'], under: '#7a5b47', mark: '#262019' },
+    ],
+  },
   // The owner clicked #ba8669: red-brown, thin, coming off in long shreds.
   'juniperus communis': {
     lift: 1.2,
