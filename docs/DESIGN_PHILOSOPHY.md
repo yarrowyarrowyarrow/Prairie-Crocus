@@ -149,7 +149,12 @@ Brand's shearing layers, Weaner's succession planting, Bridges' transition psych
 > 2,147-plant park included. [`planting_years.py`](../src/planting_years.py) gives each plant and
 > bed the year it goes in (what is built and every tree first, then place by place, the slowest to
 > grow in first), a person moves anything between years, and the preview holds only what is in the
-> ground by the slider's year. The hours of work and the shade model still read one year.
+> ground by the slider's year. The hours of work still read one year.
+> **V4.99 slowed the trees down** (F407): one had been its full height times a curve that ended at
+> the catalogue's years, a poplar 6.5 m tall on planting day and a 25 m spruce grown in 25 years.
+> [`woody_growth.py`](../src/woody_growth.py) starts a tree or a shrub as a nursery sells it and has
+> a tree stand, twenty years on, where the USDA and the planting guides of Montana and Alberta say;
+> its page gives the height, the range and who says so.
 > **State: strong.**
 
 ### 5. Perception is constructed, not received

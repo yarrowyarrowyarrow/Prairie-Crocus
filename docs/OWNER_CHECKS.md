@@ -317,6 +317,28 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
 
+### Trees that start small and take their time (V4.99)
+
+The example yard: start screen → Learn → Look at an example yard → View → 3D Preview… →
+⚙ → Detail: Lifelike.
+
+- [ ] **Drag Year to 1, then walk up to the newly planted trees and shrubs (🚶 Walk).**
+  - Should see: trees as a nursery sells them: a thin leafy stem about as high as your chest, a spruce below your knee, shrubs of a few thin stems in no more than knee-high tufts, with no flowers on them but the cinquefoil's.
+  - Wrong if: one is a tall tree in its first summer, a grown tree in miniature, a bare post, or it floats or flickers.
+  - From: [V4.99](plans/V4.99-trees-at-their-own-pace.md)
+- [ ] **Drag Year slowly from 1 to 20, looking at one tree; then to Fully grown.**
+  - Should see: it grows a little at every step, never shrinks, and is most of a house's height at twenty at the most; then the full tree, which is a long way on.
+  - Wrong if: it jumps, stands still for years, gets smaller, or the picture waits longer for a year than it did.
+  - From: [V4.99](plans/V4.99-trees-at-their-own-pace.md)
+- [ ] **Do the trees now grow as fast as the ones you know?** Say the tree and the year.
+  - Should see: the pace of an Edmonton yard. A spruce about 6 m after twenty years, an aspen about 10, a bur oak about 4.
+  - Wrong if: any one is still too quick, or is now too slow. One number for each tree is what it takes to change it.
+  - From: [V4.99](plans/V4.99-trees-at-their-own-pace.md)
+- [ ] **Start screen → Learn → Walk a wild landscape → any of them.**
+  - Should see: the tall, long-standing woods and thickets there were.
+  - Wrong if: it is a field of saplings.
+  - From: [V4.99](plans/V4.99-trees-at-their-own-pace.md)
+
 ### The person, and a bench to sit on (V4.98)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview… →

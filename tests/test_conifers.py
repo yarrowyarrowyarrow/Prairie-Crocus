@@ -187,11 +187,11 @@ const _crTaper = (r, t) => r * (1 - 0.9 * Math.pow(Math.max(0, t), 0.8));
 let wood = [];
 function woodStrip(B, a, b) { wood.push(a, b); }
 function _crTube(B, pts) { wood.push(...pts); }
-// (kind, form, height, half its width, bare below, its age as the crown has it)
-function limbs(sp, form, H, R, base, age, seed) {
+// (kind, form, height, half its width, bare below, its age as the crown has it, and whether it was just planted)
+function limbs(sp, form, H, R, base, age, seed, young) {
   const row = sprigRowFor({ species: sp, genus: sp.split(' ')[0], drawn: { leaf_m: 0.018, leaf_shape: 'needle' } });
   wood = [];
-  const P = { H, R, base, form, tier: age, tiers: row.tier, low: row.low, cards: 1500, budget: 9000 };
+  const P = { H, R, base, form, tier: age, tiers: row.tier, low: row.low, cards: 1500, budget: 9000, young: young || 0 };
   const G = { P, rng: mulberry32(seed || 9), S: null, tube: 0.01, shoots: [], env: (t) => crownEnvelope(form, t, base) };
   if (row.low) _wdLow(G); else _crTiers(G, [{ pts: [[0, 0, 0], [0, H / 2, 0], [0, H, 0]], r: 0.0095 * H, y1: H }]);
   const all = wood.concat(...G.shoots.map((s) => [s.a, s.b]));
@@ -203,12 +203,15 @@ function limbs(sp, form, H, R, base, age, seed) {
   }
   return { n: G.shoots.length, low: Math.min(...all.map((q) => q[1])), top: Math.max(...all.map((q) => q[1])) / H,
            bad: all.filter((q) => !q.every(Number.isFinite)).length, over: Math.max(...G.shoots.map((s) => Math.hypot(s.b[0], s.b[2]) - R)) / R,
+           whorls: G.shoots.filter((s) => s.a[1] < 0.5 * H && Math.hypot(s.b[0], s.b[2]) > 0.75 * R).map((s) => (s.b[1] - s.a[1]) / Math.hypot(s.b[0] - s.a[0], s.b[2] - s.a[2])).sort((a, b) => a - b),
+           leader: H - G.shoots[G.shoots.length - 1].a[1],
            out: by.map((l) => { l.sort((a, b) => a - b); return l.length ? l[Math.floor(0.9 * l.length)] : null; }), rings: rings.map((n) => n / G.shoots.length),
            dark: [G.out([0, 0.4 * H, 0]), G.out([R * crownEnvelope(form, 0.4, base), 0.4 * H, 0])] };
 }
 console.log(JSON.stringify({
   spruce: limbs('picea glauca', 'conical', 25, 3.75, 0.02, 1), small: limbs('picea glauca', 'conical', 3, 0.9, 0.02, 0.4),
   black: limbs('picea mariana', 'spire', 15, 2.25, 0.05, 1), larch: limbs('larix laricina', 'conical', 20, 3, 0.15, 1),
+  seedling: limbs('picea glauca', 'conical', 0.5, 0.15, 0.02, 0.02, 9, 1), blackling: limbs('picea mariana', 'spire', 0.5, 0.15, 0.05, 0.033, 9, 1),
   pine: limbs('pinus banksiana', 'irregular', 15, 2.25, 0.4, 1), young: limbs('pinus banksiana', 'irregular', 4, 0.8, 0.1, 0.4),
   common: limbs('juniperus communis', 'mat', 1.5, 1.125, 0, 1), creeping: limbs('juniperus horizontalis', 'mat', 0.3, 1.125, 0, 1) }));
 """
@@ -230,7 +233,7 @@ class HowTheirLimbsAreBorne(unittest.TestCase):
         for name, g in self.got.items():
             with self.subTest(name):
                 self.assertEqual(g["bad"], 0)
-                self.assertGreater(g["n"], 60)
+                self.assertGreater(g["n"], 45 if name.endswith("ling") else 60)
                 self.assertGreaterEqual(g["low"], 0)
                 self.assertLess(g["over"], 0.35)
                 self.assertGreater(g["top"], 0.75)
@@ -249,6 +252,21 @@ class HowTheirLimbsAreBorne(unittest.TestCase):
         out = self.got["black"]["out"]
         self.assertGreater(out[0], 1.4 * out[4])
         self.assertGreater(out[8], 0.75 * out[5], "no club near its top")
+
+    def test_a_seedling_is_a_close_little_cone(self):
+        """Of half a metre, as a nursery sells it: whorls a hand's breadth
+        apart that climb, a leader above them, and a cone whatever its kind
+        grows into. Out of the numbers of a tree of fifteen metres it was three
+        plates on a stick, the lowest flat on the grass (V4.99)."""
+        for name in ("seedling", "blackling"):
+            with self.subTest(name):
+                g = self.got[name]
+                out = [v for v in g["out"] if v is not None]
+                self.assertGreater(len(out), 7, "a gap up its stem")
+                self.assertGreater(max(out[:4]), 1.4 * max(out[-3:-1]))
+                self.assertGreater(g["whorls"][len(g["whorls"]) // 2], 0.1, "its limbs hang")
+                self.assertGreater(g["leader"], 0.08)
+                self.assertGreater(g["low"], 0.02)
 
     def test_a_pine_is_a_cone_only_while_it_is_young(self):
         young, grown = ([v for v in self.got[k]["out"] if v is not None] for k in ("young", "pine"))

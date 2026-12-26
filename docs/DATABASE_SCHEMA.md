@@ -48,7 +48,7 @@ One row per species. Key columns (full list in the DDL):
 | `native_to_alberta` | 1 = native |
 | `edible_parts`, `deciduous_evergreen`, `soil_ph_min/max`, `perennial_or_annual` | |
 | `marker_color` | custom map-marker hex |
-| `growth_rate`, `years_to_maturity`, `growth_curve` | succession/timeline (curve: fast_early \| steady \| slow_start) |
+| `growth_rate`, `years_to_maturity`, `growth_curve` | succession/timeline (curve: fast_early \| steady \| slow_start). A tree's or a shrub's years are `src/woody_growth.py`'s, to nine tenths of its height (v116) |
 | `ab_ecoregion` | comma-separated AB ecoregion tags |
 | `leaf_shape`, `leaf_size_cm`, `leaf_arrangement` | botanical morphology (v47). `leaf_size_cm` sets 3D foliage grain in real metres — a 20 cm bur oak leaf reads coarse, a 2 cm dwarf-birch leaf fine, at the same crown size |
 | `bark_color`, `fall_color` | hex (v47). The species' real trunk colour and autumn colour; `fall_color` empty = evergreen or no colouring, an honest empty rather than a guess |
