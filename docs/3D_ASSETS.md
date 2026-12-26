@@ -361,6 +361,17 @@ Prove the fallback by renaming `html/assets/models/` and reloading — the
 viewer must render today's procedural look with one `console.info` and no
 error overlay.
 
+## The person (V4.98)
+
+`html/assets/people/gardener.glb` is not one of these models and follows none of
+the rules above: he has pictures for a skin, a skeleton and recorded movements,
+and he comes from **Microsoft's Rocketbox Avatar Library** (MIT, "Copyright (c)
+2020 Microsoft"; the notice is `html/assets/people/LICENSE.txt` and goes
+wherever the file goes). `tools/person/README.md` says what was done to him and
+how he is made again; `html/scene3d/20b-gardener.js` reads him and
+`tests/test_gardener.py` holds the file to what the viewer needs of it. There is
+no stand-in: if the file cannot be read, a yard is walked with nobody in it.
+
 ## Follow-ups (out of scope so far)
 
 The fly-mode avatar and spotlight critter stay procedural (camera-tuned); an

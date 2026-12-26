@@ -251,7 +251,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
 ### The Walk door
 
 - [ ] **3D window → 🚶 Walk → click in the picture → walk with W A S D or the arrow keys in every direction, in circles, and with Shift held.**
-  - Should see: the gardener facing the way he walks in every direction (you reported him "facing backwards" on 17 December; V4.29 fixed the turn). His feet keep pace with the ground and do not slide. About three steps a second looks like a brisk walk; Shift is a run. Standing, he breathes and looks about.
+  - Should see: the gardener facing the way he walks in every direction (you reported him "facing backwards" on 17 December; V4.29 fixed the turn). His feet keep pace with the ground and do not slide. About three steps a second looks like a brisk walk; Shift is a run. Standing, he breathes and looks about. (He is another man since V4.98, who takes a little over two steps a second: *The person, and a bench to sit on*, below.)
   - Wrong if: he faces the wrong way when walking east or west, his feet skate, or the walk looks hurried at your frame rate.
   - From: [V4.14](plans/V4.14-a-gardener-in-the-garden.md), [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
 - [ ] **🚶 Walk → walk into a fence, a hedge and a house wall, then keep walking out past the edge of the lot.**
@@ -316,6 +316,32 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Should see: at most a second longer to open than V4.79 took, once each time the app runs, and a frame rate near what it was. Drawn in software it was 2.5 s longer, and a yard with nothing in it took nearly three times as long a frame.
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
+
+### The person, and a bench to sit on (V4.98)
+
+The example park: start screen → Learn → Look at an example park → View → 3D Preview… →
+⚙ → Detail: Lifelike → 🚶 Walk.
+
+- [ ] **Hold W, then Shift with it; let go; turn the view round him with the right mouse button and look at his face.**
+  - Should see: an older man in a straw hat, an olive jacket, jeans and green boots, who walks and runs as a person does, his feet not sliding, and stands easily when you let go. Compare with [the sheet](plans/V4.98/the-person.jpg).
+  - Wrong if: nobody is there after a second or two, his clothes or his face are black or shine like plastic, he is a statue that slides, or his shadow does not go with him.
+  - From: [V4.98](plans/V4.98-a-person-and-a-bench.md)
+- [ ] **Click a bench. When you are looking out of his eyes, move the right mouse button, roll the wheel back and forward, and then press W.**
+  - Should see: he walks to it (round the fire pit if it is in the way), turns, sits, and the view glides into his eyes. The mouse looks about, also down at his own lap; the wheel steps out of him and in again; W gets him up and he walks on.
+  - Wrong if: the view jerks or goes through the ground, his hat or the inside of his head is in the picture, he sits beside the bench or in it, or he will not get up.
+  - From: [V4.98](plans/V4.98-a-person-and-a-bench.md)
+- [ ] **Sitting there, drag Season from April to October, and Time of day into the night.**
+  - Should see: the garden going by before you while you keep your seat and your view.
+  - Wrong if: you are thrown out of the seat, or the view jumps as a month arrives.
+  - From: [V4.98](plans/V4.98-a-person-and-a-bench.md)
+- [ ] **👁 Look → click a bench from there.**
+  - Should see: the Walk view opens and he is already sitting on it; the view flies down to him and into his eyes in about three seconds.
+  - Wrong if: a card opens instead, or he stands somewhere else.
+  - From: [V4.98](plans/V4.98-a-person-and-a-bench.md)
+- [ ] **Ctrl+Shift+F while he walks through the park, and again from a bench.**
+  - Should see: about the frame rate you had before. Measured here, he takes fewer drawings than the old figure did.
+  - Wrong if: it is clearly lower than in V4.95. Send a screenshot of the box.
+  - From: [V4.98](plans/V4.98-a-person-and-a-bench.md)
 
 ### The lawn round the yard (V4.97)
 

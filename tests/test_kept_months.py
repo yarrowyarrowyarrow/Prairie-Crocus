@@ -163,13 +163,14 @@ Object.assign(out.night, await beside(all.august_night));
 // 3. With nobody asking: October and the seventh year are put together behind the picture, and taken in one frame.
 await go(Object.assign({}, all.july), 'July'); await settled(); keptForget(); await settled();
 AHEAD.still = 0; told.length = 0;
+const stuck = AHEAD.stuck; AHEAD.stuck = 1e9;       // (however long a crowded machine is over one thing: V4.96's run on GitHub was ten seconds over one, and October was given up on)
 let looked = steps;
 permaForesee(Object.assign({}, all.october)); permaForesee(Object.assign({}, all.july_7));
 await until(() => told.length === 2 && !_stNow, 'October and the seventh year put together'); await settled();
 out.ahead = { room: told.slice(), kept: keptNow().map((k) => [k.year, k.month, k.want.toFixed(3), k.whole]).sort(), steps: steps - looked, stands: lastSceneObj.month };
 permaForesee(Object.assign({}, all.october)); await until(() => told.length === 3, 'October looked at again');
 out.ahead.again = steps - looked - 2;
-AHEAD.still = 1e9;
+AHEAD.still = 1e9; AHEAD.stuck = stuck;
 // The card is over a picture, and what is made ready waits for it, a minute long: no other thing was made meanwhile.
 { const plan = { sc: lastSceneObj, quiet: true, soon: 1, detail: DETAIL.now, geos: [], page: [{ key: 'never', make: () => {}, ready: () => false }], seen: new Map(), steps: null, lots: null, of: [] };
   const waits = (ago) => { const at = performance.now(); plan.moved = 0; _ahFences.push({ sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), at: at - ago, n: 1 }); aheadStep(plan, 1, true); gl.deleteSync(_ahFences.pop().sync); return plan.moved >= at; };
