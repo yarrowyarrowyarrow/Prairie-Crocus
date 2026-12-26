@@ -64,8 +64,8 @@ What each line is for:
    plant's close, whole and far pictures into `<plant>_strip.jpg`: one image
    to look at after a run.
 5. `sheets.py` lays them out. Without `--refs` it also prints the plan's
-   table of triangles, from the two `counts.json`, so no number in a plan is
-   copied by hand. The copy with `--refs` is for the owner alone; its heading
+   table of triangles, from the two `counts.json` and the model check, so no
+   number in a plan is copied by hand. The copy with `--refs` is for the owner alone; its heading
    says whether the owner picked the photographs.
 6. `kinship.py` rewrites `.claude/skills/hand-models/queue.md`
    (`tests/test_hand_models.py` fails until it has, once a plant is made).

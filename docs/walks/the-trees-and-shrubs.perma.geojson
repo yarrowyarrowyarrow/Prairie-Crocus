@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "Made by hand: trees, shrubs and vines",
-    "created": "2026-12-25T23:26:56.908530",
+    "created": "2026-12-26T05:42:32.377513",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -49,7 +49,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_ccc79924",
+        "boundary_id": "b_api_e33f67e6",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -372,7 +372,7 @@
         "element_type": "plant",
         "plant_id": 126,
         "common_name": "Green Alder",
-        "feature_id": "pf_3083a09ac7f2",
+        "feature_id": "pf_0c194a2e395a",
         "quantity": 1
       }
     },
@@ -389,7 +389,7 @@
         "element_type": "plant",
         "plant_id": 335,
         "common_name": "Thinleaf Alder",
-        "feature_id": "pf_cbd8a2925342",
+        "feature_id": "pf_835c1725226c",
         "quantity": 1
       }
     },
@@ -406,7 +406,7 @@
         "element_type": "plant",
         "plant_id": 271,
         "common_name": "Saskatoon Berry",
-        "feature_id": "pf_44d0416c085a",
+        "feature_id": "pf_7c9c42f3da26",
         "quantity": 1
       }
     },
@@ -423,7 +423,7 @@
         "element_type": "plant",
         "plant_id": 352,
         "common_name": "Water Birch",
-        "feature_id": "pf_1e0328ae312a",
+        "feature_id": "pf_fcd97ff4b5d4",
         "quantity": 1
       }
     },
@@ -440,7 +440,7 @@
         "element_type": "plant",
         "plant_id": 202,
         "common_name": "Paper Birch",
-        "feature_id": "pf_7fdea00e7b3a",
+        "feature_id": "pf_d6cb9e19ace2",
         "quantity": 1
       }
     },
@@ -457,7 +457,7 @@
         "element_type": "plant",
         "plant_id": 249,
         "common_name": "Red Osier Dogwood",
-        "feature_id": "pf_23e5dc0ec779",
+        "feature_id": "pf_bae3e7876e93",
         "quantity": 1
       }
     },
@@ -474,7 +474,7 @@
         "element_type": "plant",
         "plant_id": 35,
         "common_name": "Blue Clematis",
-        "feature_id": "pf_ed2696647fd2",
+        "feature_id": "pf_a4212639186f",
         "quantity": 1
       }
     },
@@ -491,7 +491,7 @@
         "element_type": "plant",
         "plant_id": 249,
         "common_name": "Red Osier Dogwood",
-        "feature_id": "pf_59d9bc339287",
+        "feature_id": "pf_e25fddba8526",
         "quantity": 1
       }
     },
@@ -508,7 +508,7 @@
         "element_type": "plant",
         "plant_id": 22,
         "common_name": "Beaked Hazelnut",
-        "feature_id": "pf_ba1e04b1d802",
+        "feature_id": "pf_a44044515af5",
         "quantity": 1
       }
     },
@@ -525,7 +525,7 @@
         "element_type": "plant",
         "plant_id": 422,
         "common_name": "Round-leaved Hawthorn",
-        "feature_id": "pf_8b9a1cb335e5",
+        "feature_id": "pf_a0e550b8f656",
         "quantity": 1
       }
     },
@@ -542,7 +542,7 @@
         "element_type": "plant",
         "plant_id": 283,
         "common_name": "Shrubby Cinquefoil",
-        "feature_id": "pf_71e8935e1ab2",
+        "feature_id": "pf_c49f17a76dd8",
         "quantity": 1
       }
     },
@@ -559,7 +559,7 @@
         "element_type": "plant",
         "plant_id": 288,
         "common_name": "Silverberry",
-        "feature_id": "pf_0cb26bf5df8f",
+        "feature_id": "pf_21241747c376",
         "quantity": 1
       }
     },
@@ -576,7 +576,7 @@
         "element_type": "plant",
         "plant_id": 68,
         "common_name": "Common Juniper",
-        "feature_id": "pf_9108a56b8dd0",
+        "feature_id": "pf_77532fd23106",
         "quantity": 1
       }
     },
@@ -593,7 +593,7 @@
         "element_type": "plant",
         "plant_id": 75,
         "common_name": "Creeping Juniper",
-        "feature_id": "pf_1fed6b8a02f1",
+        "feature_id": "pf_73f3564a9b54",
         "quantity": 1
       }
     },
@@ -610,7 +610,7 @@
         "element_type": "plant",
         "plant_id": 333,
         "common_name": "Tamarack",
-        "feature_id": "pf_7af0c311e383",
+        "feature_id": "pf_b8e464af70c1",
         "quantity": 1
       }
     },
@@ -627,7 +627,7 @@
         "element_type": "plant",
         "plant_id": 148,
         "common_name": "Labrador Tea",
-        "feature_id": "pf_c10fe7f4e9b9",
+        "feature_id": "pf_1729510e554d",
         "quantity": 1
       }
     },
@@ -644,7 +644,7 @@
         "element_type": "plant",
         "plant_id": 249,
         "common_name": "Red Osier Dogwood",
-        "feature_id": "pf_c6937162272d",
+        "feature_id": "pf_2cc5cfe17fe2",
         "quantity": 1
       }
     },
@@ -661,7 +661,7 @@
         "element_type": "plant",
         "plant_id": 346,
         "common_name": "Twining Honeysuckle (Limber Honeysuckle)",
-        "feature_id": "pf_a6134258a4d4",
+        "feature_id": "pf_77dc373b72b4",
         "quantity": 1
       }
     },
@@ -678,7 +678,7 @@
         "element_type": "plant",
         "plant_id": 45,
         "common_name": "Bracted Honeysuckle",
-        "feature_id": "pf_d846522310e4",
+        "feature_id": "pf_896709661e92",
         "quantity": 1
       }
     },
@@ -695,7 +695,7 @@
         "element_type": "plant",
         "plant_id": 372,
         "common_name": "White Spruce",
-        "feature_id": "pf_4795d11d70ea",
+        "feature_id": "pf_4453fe7d2569",
         "quantity": 1
       }
     },
@@ -712,7 +712,7 @@
         "element_type": "plant",
         "plant_id": 33,
         "common_name": "Black Spruce",
-        "feature_id": "pf_ff6960568628",
+        "feature_id": "pf_b27fd682a5a9",
         "quantity": 1
       }
     },
@@ -729,7 +729,7 @@
         "element_type": "plant",
         "plant_id": 143,
         "common_name": "Jack Pine",
-        "feature_id": "pf_b094954f2f98",
+        "feature_id": "pf_d325f5fbc817",
         "quantity": 1
       }
     },
@@ -746,7 +746,7 @@
         "element_type": "plant",
         "plant_id": 19,
         "common_name": "Balsam Poplar",
-        "feature_id": "pf_4b94d1a3da20",
+        "feature_id": "pf_3fb72372d896",
         "quantity": 1
       }
     },
@@ -763,7 +763,7 @@
         "element_type": "plant",
         "plant_id": 340,
         "common_name": "Trembling Aspen",
-        "feature_id": "pf_7a80e8df9a5f",
+        "feature_id": "pf_431c998da4f2",
         "quantity": 1
       }
     },
@@ -780,7 +780,7 @@
         "element_type": "plant",
         "plant_id": 207,
         "common_name": "Pin Cherry",
-        "feature_id": "pf_8f1d1ce896a7",
+        "feature_id": "pf_dfa3fc8b24f3",
         "quantity": 1
       }
     },
@@ -797,7 +797,7 @@
         "element_type": "plant",
         "plant_id": 64,
         "common_name": "Chokecherry",
-        "feature_id": "pf_e52a616f0843",
+        "feature_id": "pf_98a9fa69fbc0",
         "quantity": 1
       }
     },
@@ -814,7 +814,7 @@
         "element_type": "plant",
         "plant_id": 375,
         "common_name": "Wild Black Currant",
-        "feature_id": "pf_d074d70ecfac",
+        "feature_id": "pf_8ad0c170d678",
         "quantity": 1
       }
     },
@@ -831,7 +831,7 @@
         "element_type": "plant",
         "plant_id": 292,
         "common_name": "Skunk Currant",
-        "feature_id": "pf_c2a2d91025ad",
+        "feature_id": "pf_9819ed0e2e06",
         "quantity": 1
       }
     },
@@ -848,7 +848,7 @@
         "element_type": "plant",
         "plant_id": 193,
         "common_name": "Northern Black Currant",
-        "feature_id": "pf_253fb54370d6",
+        "feature_id": "pf_c4c4cf3804c5",
         "quantity": 1
       }
     },
@@ -865,7 +865,7 @@
         "element_type": "plant",
         "plant_id": 46,
         "common_name": "Bristly Black Currant",
-        "feature_id": "pf_c99938588d4a",
+        "feature_id": "pf_54f16d5d2f87",
         "quantity": 1
       }
     },
@@ -882,7 +882,7 @@
         "element_type": "plant",
         "plant_id": 379,
         "common_name": "Wild Gooseberry",
-        "feature_id": "pf_51728ab7d2f5",
+        "feature_id": "pf_9f3a259cf495",
         "quantity": 1
       }
     },
@@ -899,7 +899,7 @@
         "element_type": "plant",
         "plant_id": 384,
         "common_name": "Wild Red Currant",
-        "feature_id": "pf_d03d200410b4",
+        "feature_id": "pf_b3be4bd090c1",
         "quantity": 1
       }
     },
@@ -916,7 +916,7 @@
         "element_type": "plant",
         "plant_id": 234,
         "common_name": "Prickly Wild Rose",
-        "feature_id": "pf_472355c67757",
+        "feature_id": "pf_30c7afdb2a92",
         "quantity": 1
       }
     },
@@ -933,7 +933,7 @@
         "element_type": "plant",
         "plant_id": 228,
         "common_name": "Prairie Rose",
-        "feature_id": "pf_342e1368730a",
+        "feature_id": "pf_a76eb3ae7ca7",
         "quantity": 1
       }
     },
@@ -950,7 +950,7 @@
         "element_type": "plant",
         "plant_id": 393,
         "common_name": "Woods' Rose",
-        "feature_id": "pf_53bd4cf93f62",
+        "feature_id": "pf_844ed5f3d778",
         "quantity": 1
       }
     },
@@ -967,7 +967,7 @@
         "element_type": "plant",
         "plant_id": 26,
         "common_name": "Bebb's Willow",
-        "feature_id": "pf_dc37d2c45e15",
+        "feature_id": "pf_2b1f97db478a",
         "quantity": 1
       }
     },
@@ -984,7 +984,7 @@
         "element_type": "plant",
         "plant_id": 242,
         "common_name": "Pussy Willow",
-        "feature_id": "pf_018dd4393ed2",
+        "feature_id": "pf_f799d3995af0",
         "quantity": 1
       }
     },
@@ -1001,7 +1001,7 @@
         "element_type": "plant",
         "plant_id": 242,
         "common_name": "Pussy Willow",
-        "feature_id": "pf_a07856748900",
+        "feature_id": "pf_dc5a7f4dcaf0",
         "quantity": 1
       }
     },
@@ -1018,7 +1018,7 @@
         "element_type": "plant",
         "plant_id": 242,
         "common_name": "Pussy Willow",
-        "feature_id": "pf_8c663b4c01ac",
+        "feature_id": "pf_a3e269a3a538",
         "quantity": 1
       }
     },
@@ -1035,7 +1035,7 @@
         "element_type": "plant",
         "plant_id": 242,
         "common_name": "Pussy Willow",
-        "feature_id": "pf_5469c9f0d8be",
+        "feature_id": "pf_88aebcd79c0e",
         "quantity": 1
       }
     },
@@ -1052,7 +1052,7 @@
         "element_type": "plant",
         "plant_id": 268,
         "common_name": "Sandbar Willow",
-        "feature_id": "pf_30622b34613a",
+        "feature_id": "pf_22d22a59dc2b",
         "quantity": 1
       }
     },
@@ -1069,7 +1069,7 @@
         "element_type": "plant",
         "plant_id": 21,
         "common_name": "Basket Willow",
-        "feature_id": "pf_f43e22b0ca02",
+        "feature_id": "pf_dc669112cf56",
         "quantity": 1
       }
     },
@@ -1086,7 +1086,7 @@
         "element_type": "plant",
         "plant_id": 57,
         "common_name": "Canada Buffaloberry",
-        "feature_id": "pf_01fb76d15d56",
+        "feature_id": "pf_6c6da4457ac3",
         "quantity": 1
       }
     },
@@ -1103,7 +1103,7 @@
         "element_type": "plant",
         "plant_id": 57,
         "common_name": "Canada Buffaloberry",
-        "feature_id": "pf_7578143468e3",
+        "feature_id": "pf_6f29458b6496",
         "quantity": 1
       }
     },
@@ -1120,7 +1120,7 @@
         "element_type": "plant",
         "plant_id": 57,
         "common_name": "Canada Buffaloberry",
-        "feature_id": "pf_3066240eef78",
+        "feature_id": "pf_99e067ac85e7",
         "quantity": 1
       }
     },
@@ -1137,7 +1137,7 @@
         "element_type": "plant",
         "plant_id": 57,
         "common_name": "Canada Buffaloberry",
-        "feature_id": "pf_da264b37654e",
+        "feature_id": "pf_faa53f4065fb",
         "quantity": 1
       }
     },
@@ -1154,7 +1154,7 @@
         "element_type": "plant",
         "plant_id": 71,
         "common_name": "Common Snowberry",
-        "feature_id": "pf_ef5941ba70d2",
+        "feature_id": "pf_befa94ede91c",
         "quantity": 1
       }
     },
@@ -1171,7 +1171,7 @@
         "element_type": "plant",
         "plant_id": 363,
         "common_name": "Western Snowberry",
-        "feature_id": "pf_9f8b913de91b",
+        "feature_id": "pf_c38e23f4e480",
         "quantity": 1
       }
     },
@@ -1188,7 +1188,7 @@
         "element_type": "plant",
         "plant_id": 350,
         "common_name": "Velvet-leaf Blueberry",
-        "feature_id": "pf_81caa2e9dbb1",
+        "feature_id": "pf_f59c85ca7ee4",
         "quantity": 1
       }
     },
@@ -1205,7 +1205,7 @@
         "element_type": "plant",
         "plant_id": 164,
         "common_name": "Low-bush Cranberry",
-        "feature_id": "pf_278dbf0bad08",
+        "feature_id": "pf_fb79ad643c1b",
         "quantity": 1
       }
     },
@@ -1222,7 +1222,7 @@
         "element_type": "plant",
         "plant_id": 137,
         "common_name": "Highbush Cranberry",
-        "feature_id": "pf_4370ad817467",
+        "feature_id": "pf_ad6a6ba20cd0",
         "quantity": 1
       }
     }
