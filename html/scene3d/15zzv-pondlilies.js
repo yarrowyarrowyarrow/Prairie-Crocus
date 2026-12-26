@@ -38,42 +38,45 @@
   const SEPAL = (x) => (x < 0.68 ? 0.36 + 0.64 * Math.sin(1.5708 * x / 0.68) : Math.sqrt(Math.max(0.09, 1 - Math.pow((x - 0.68) / 0.32, 2.4))));
 
   // What already lies on the water, as a table of heights: a leaf laid after another rides up over it, and none cuts through one.
+  // (A leaf notes itself from a wider look round than its corners are set by, so that the note is never lower than the leaf.)
   function mat(R, step) {
     const M = 128, c = 2 * R / M, up = new Float32Array(M * M), cell = (v) => Math.floor((v + R) / c);
-    const low = (x, z) => { let h = 0; const a = cell(x), b = cell(z); for (let j = Math.max(0, b - 1); j <= Math.min(M - 1, b + 1); j++) for (let i = Math.max(0, a - 1); i <= Math.min(M - 1, a + 1); i++) h = Math.max(h, up[j * M + i]); return h; };
+    const low = (x, z, about) => { let h = 0; const a = cell(x), b = cell(z), w = about || 1; for (let j = Math.max(0, b - w); j <= Math.min(M - 1, b + w); j++) for (let i = Math.max(0, a - w); i <= Math.min(M - 1, a + w); i++) h = Math.max(h, up[j * M + i]); return h; };
     // `top(x, z)`: how high the new leaf is there, or null where it is not.
     const lay = (at, reach, top) => {
       const put = [];
-      for (let j = Math.max(0, cell(at[2] - reach)); j <= Math.min(M - 1, cell(at[2] + reach)); j++) for (let i = Math.max(0, cell(at[0] - reach)); i <= Math.min(M - 1, cell(at[0] + reach)); i++) { const x = (i + 0.5) * c - R, z = (j + 0.5) * c - R, h = top(x, z); if (h != null) put.push([j * M + i, Math.max(h, low(x, z)) + step]); }
+      for (let j = Math.max(0, cell(at[2] - reach)); j <= Math.min(M - 1, cell(at[2] + reach)); j++) for (let i = Math.max(0, cell(at[0] - reach)); i <= Math.min(M - 1, cell(at[0] + reach)); i++) { const x = (i + 0.5) * c - R, z = (j + 0.5) * c - R, h = top(x, z); if (h != null) put.push([j * M + i, Math.max(h, low(x, z, 3)) + step]); }
       for (const [k, h] of put) up[k] = Math.max(up[k], h);
     };
-    return { low: low, lay: lay };
+    // Where a stalk can come up: the open water nearest to a place, for none grows through a leaf.
+    const gap = (x, z, far, tries) => { for (let j = 0; j < (tries || 420); j++) { const r = 0.011 * Math.sqrt(j), u = x + Math.cos(j * GOLD) * r, v = z + Math.sin(j * GOLD) * r; if (Math.hypot(u, v) < far && !low(u, v)) return [u, 0, v]; } return [x, 0, z]; };
+    return { low: low, lay: lay, gap: gap };
   }
   // A round leaf cleft from behind to its stalk's end: rings from there to the rim, spokes from one lobe round to the other,
   // and its rim finer than its middle. `N` is its face, `T` the way to its tip; `q`: its half length and half width as shares
   // of `L`, how far forward of the stalk its middle is, the angle the cleft's sides stand at, how round its lobes are, `teeth`
   // (how deep its rim is scalloped, a scallop to a spoke), `sweep` (how far its veins bow forward from the midrib before they
-  // turn out; none where they spread from the stalk's end), `vein` [how much paler, how wide, one on every so many spokes].
+  // turn out; none where they spread from the stalk's end), `vein` [how much paler, how wide, one on every so many spokes],
+  // `crease` (how far every other spoke is sunk), `odd` (how far its outline is from even), `edge` (how much paler its rim).
   // The shader is asked for no veins: it folds a leaf along its midrib, and these lie flat.
   // `on`: the mat it is laid on, or null for one held clear; without its `lay`, one that rises off the mat and is lain on by none.
   function pad(B, at, T, N, L, q, tint, on, rnd) {
     const P = B.leaf, S = _hdCross(T, N), whole = B.whole(), rings = B.n(q.rings, q.sweep ? 2 : 1), side = B.n(q.side, q.sweep ? 6 : 5), n = 2 * side, fine = B.n(3, 1), b0 = P.pos.length / 3, ph = rnd() * 6, ph2 = rnd() * 6, sick = q.sick * rnd() * rnd(), spot = rnd() * TAU;
-    const relief = (r, th) => { const e = r / L; return L * (q.dish * e * e + q.wave * e * e * Math.sin(3 * th + ph)); };
-    const rimAt = (th) => { const cs = Math.cos(th), sn = Math.sin(th), A = cs * cs / (q.a * q.a) + sn * sn / (q.b * q.b), K = cs * q.c / (q.a * q.a), C = q.c * q.c / (q.a * q.a) - 1, k = Math.max(0, (Math.abs(th) - q.shut * 0.78) / (q.shut * 0.22)); return (K + Math.sqrt(K * K - A * C)) / A * (1 - q.round * Math.pow(k, 2.6)); };
+    const relief = (r, th) => { const e = r / L; return L * (q.dish * e * e + q.wave * e * e * Math.sin(3 * th + ph) + (q.crease || 0) * e * Math.cos(Math.PI * side * th / q.shut)); };
+    const rimAt = (th) => { const cs = Math.cos(th), sn = Math.sin(th), A = cs * cs / (q.a * q.a) + sn * sn / (q.b * q.b), K = cs * q.c / (q.a * q.a), C = q.c * q.c / (q.a * q.a) - 1, k = Math.max(0, (Math.abs(th) - q.shut * 0.78) / (q.shut * 0.22)); return (K + Math.sqrt(K * K - A * C)) / A * (1 - q.round * Math.pow(k, 2.6)) * (1 + (q.odd || 0) * (Math.sin(2 * th + ph2) + 0.6 * Math.sin(5 * th + ph))); };
     // The place `e` of the way out along the spoke that ends at `th`.
     const where = (e, end, cut) => {
       const th = end * (1 - q.sweep * (1 - e) * Math.max(0, Math.cos(end / 2))), r = L * rimAt(end) * (1 - (cut || 0)) * e, p = add(at, add(add(mul(T, r * Math.cos(th)), mul(S, r * Math.sin(th))), mul(N, relief(r, th))));
-      if (on) p[1] = Math.max(0.0018, p[1], on.low(p[0], p[2]));
+      if (on) p[1] = Math.max(0.0018, p[1], on.low(p[0], p[2], 2));
       return p;
     };
     const shade = (e, th) => {                               // yellow, and brown at the rim, from one side as it ages
       const old = Math.max(0, Math.min(1, sick * (0.2 + 1.0 * e) * (0.6 + 0.6 * Math.cos(th - spot) + 0.3 * Math.sin(5 * th + ph2))));
-      return [tint[0] * (1 + 1.1 * old), tint[1] * (1 + 0.12 * old), tint[2] * (1 - 0.35 * old)];
+      const f = e > 0.99 ? 1 + (q.edge || 0) : 1; return [f * tint[0] * (1 + 1.1 * old), f * tint[1] * (1 + 0.12 * old), f * tint[2] * (1 - 0.35 * old)];
     };
     const out = (i) => Math.pow(i / rings, 0.85), spoke = (j) => q.shut * (j - side) / side;
     _hdVert(P, where(0, 0), shade(0, 0), 9, 0);
     for (let i = 1; i <= rings; i++) for (let j = 0, m = i === rings ? n * fine : n; j <= m; j++) { const th = q.shut * (2 * j / m - 1), e = out(i); _hdVert(P, where(e, th, i === rings && whole && j % 3 === 0 ? q.teeth : 0), shade(e, th), 9, 0); }
-    if (on && on.lay) on.lay(at, L * 0.72, (x, z) => { const dx = x - at[0], dz = z - at[2], u = dx * T[0] + dz * T[2], v = dx * S[0] + dz * S[2], r = Math.hypot(u, v), th = Math.atan2(v, u); return r > L * rimAt(Math.max(-q.shut, Math.min(q.shut, th))) ? null : at[1] + T[1] * u + S[1] * v + N[1] * relief(r, th); });
     const ring = (i, j) => b0 + 1 + (i - 1) * (n + 1) + j, f = rings > 1 ? fine : 1;
     if (rings > 1) for (let j = 0; j < n; j++) P.idx.push(b0, ring(1, j + 1), ring(1, j));
     else for (let j = 0; j < n * fine; j++) P.idx.push(b0, ring(1, j + 1), ring(1, j));
@@ -84,16 +87,18 @@
       for (let i = 1; i <= last; i++) { const e = i === last ? 0.95 : out(i), p = where(e, th), a = where(Math.max(0, e - 0.1), th), d = unit(sub(p, a)), x = mul(_hdCross(d, [0, 1, 0]), w * (1 - 0.7 * e)), c = mul(shade(e, th), pale), y = [0, 0.0005, 0]; _hdVert(P, add(add(p, x), y), c, 9, 0); _hdVert(P, add(sub(p, x), y), c, 9, 0); }
       for (let i = 0; i < last - 1; i++) { const o = v0 + i * 2; P.idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
     }
+    // (Noted only when all of it is drawn: its own veins would lie on the note, clear of the leaf.)
+    if (on && on.lay) on.lay(at, L * 0.72, (x, z) => { const dx = x - at[0], dz = z - at[2], u = dx * T[0] + dz * T[2], v = dx * S[0] + dz * S[2], r = Math.hypot(u, v), th = Math.atan2(v, u); return r > L * rimAt(Math.max(-q.shut, Math.min(q.shut, th))) ? null : at[1] + T[1] * u + S[1] * v + N[1] * relief(r, th); });
   }
   // Laid on the water at height `y`, its tip toward `az`; or lifted off it, leaning back from the way it faces.
   const flat = (az) => [Math.cos(az), 0, Math.sin(az)];
   function lifted(az, tip, roll) { const T = unit(add(flat(az), [0, Math.tan(tip), 0])), s = _hdCross(T, [0, 1, 0]); return [T, unit(add(_hdCross(unit(s), T), mul(unit(s), roll)))]; }
 
   // ── The pond-lily ────────────────────────────────────────────────────────
-  const LILY = { a: 0.5, b: 0.42, c: 0.15, shut: 3.07, round: 0.52, rings: 5, side: 15, teeth: 0, sweep: 0.42, vein: [0.13, 0.0034, 1], dish: 0.03, wave: 0.02, sick: 0.35 };
+  const LILY = { a: 0.5, b: 0.42, c: 0.15, shut: 3.1, round: 0.46, rings: 5, side: 15, teeth: 0, sweep: 0.42, vein: [0.13, 0.0034, 1], dish: 0.03, wave: 0.02, sick: 0.35, odd: 0.018 };
   // Its flower: a deep cup of thick sepals, three smaller and dark green outside to half way up, three broad and yellow; red within at
-  // the foot; in the middle, nearly level with the rim, a flat disc with lines on it like a clock's; and between the two a dark ring
-  // of stamens, packed and curled back, maroon.
+  // the foot; in the middle, nearly level with the rim, a flat disc with lines on it like a clock's; and between the two a thick ring
+  // of stamens, three deep, straps that arch out and curl back: gold in one flower (209565795), maroon with gold sides in the next (397167).
   function cup(B, c, d, r, open, rnd) {
     const turn = rnd() * TAU, Y = handRgb('#fbb604'), Y2 = handRgb('#ffc91c'), G = handRgb('#3f6420'), R = handRgb('#6e1712');
     for (let i = 0; i < 6; i++) {
@@ -102,13 +107,14 @@
         col: (x, u) => lit(mix(R, mix(Y, Y2, x), Math.min(1, Math.max(0, (x - 0.4 + 0.12 * Math.abs(u)) * 5))), 0.45), back: (x, u) => mix(G, mix(Y, Y2, x), Math.max(0, Math.min(1, ((x - (outer ? 0.72 : 0.2)) + 0.24 * Math.abs(u)) * 4.5))) });
     }
     if (!B.whole()) { handLathe(B.pig, c, d, [[r * 0.1, r * 0.55], [r * 0.6, r * 0.5], [r * 0.66, 0.0004]], 6, () => own('#eeb322', 0.3)); return; }
-    for (let ring = 0; ring < 3; ring++) for (let i = 0, m = 25 - 3 * ring; i < m; i++) {
-      const q = handRing(d, (i + 0.33 * ring) / m * TAU + 0.1 * (rnd() - 0.5), 0.72 - 0.2 * ring), t = 0.8 + 0.4 * rnd(), tip = ring === 0 && i % 4 === 0;
-      handSheet(B.pig, add(add(c, mul(q.r, r * (0.37 + 0.015 * ring))), mul(d, r * (0.48 + 0.12 * ring))), q.t, q.n, { len: r * (0.37 - 0.03 * ring) * (0.9 + 0.2 * rnd()), wid: r * 0.14, rows: 4, cols: 1, cup: 0.5, profile: (x) => 0.92 + 0.08 * x, bend: (x) => -(1.7 + 0.5 * ring) * Math.pow(x, 1.2),
-        col: (x) => lit(mul(mix(handRgb('#7a3517'), handRgb(tip ? '#c97a20' : '#451a12'), Math.min(1, 1.6 * x)), t), 0.25) });
+    const gold = rnd() < 0.5;
+    for (let ring = 0; ring < 3; ring++) for (let i = 0, m = 27 - 3 * ring; i < m; i++) {
+      const q = handRing(d, (i + 0.33 * ring) / m * TAU + 0.1 * (rnd() - 0.5), 1.18 - 0.32 * ring), t = 0.8 + 0.4 * rnd();
+      handSheet(B.pig, add(add(c, mul(q.r, r * (0.4 - 0.02 * ring))), mul(d, r * (0.5 + 0.12 * ring))), q.t, q.n, { len: r * (0.36 - 0.02 * ring) * (0.88 + 0.24 * rnd()), wid: r * 0.13, rows: 4, cols: 2, cup: 0.7, profile: (x) => 0.9 + 0.1 * x, bend: (x) => -(1.35 + 0.4 * ring) * Math.pow(x, 1.3),
+        col: (x, u) => lit(mul(gold ? mix(handRgb('#c98a1f'), handRgb('#f0b840'), 0.35 + 0.65 * x * (1 - 0.5 * Math.abs(u))) : mix(handRgb(Math.abs(u) > 0.5 ? '#c8791f' : '#6a2616'), handRgb('#3d1711'), Math.min(1, 1.3 * x)), t), 0.3) });
     }
     const face = handRgb('#fbc820'), ray = handRgb('#d79a1c');
-    handLathe(B.pig, c, d, [[0.05, 0.1], [0.5, 0.33], [0.78, 0.41], [0.9, 0.5], [0.95, 0.49], [0.955, 0.38], [0.94, 0.2], [0.92, 0.02]].map((q) => [q[0] * r, q[1] * r]), 30, (k, a) => lit(mix(face, ray, k > 0.6 && Math.round(a / TAU * 30) % 2 ? 0.75 : k < 0.45 ? 0.5 : 0.08), 0.3));
+    handLathe(B.pig, c, d, [[0.05, 0.1], [0.5, 0.33], [0.78, 0.37], [0.92, 0.46], [0.98, 0.45], [0.985, 0.35], [0.965, 0.18], [0.94, 0.02]].map((q) => [q[0] * r, q[1] * r]), 30, (k, a) => lit(mix(face, ray, k > 0.6 && Math.round(a / TAU * 30) % 2 ? 0.75 : k < 0.45 ? 0.5 : 0.08), 0.3));
   }
   // Shut: a ball of green and yellow, the outer sepals' edges showing.
   function ball(B, c, d, r, ripe) {
@@ -137,15 +143,15 @@
     if (rest || stage === 'leaf') return;
     const kinds = { flower: ['cup', 'cup', 'ball', 'cup', 'ball', 'ball'], full: ['cup', 'cup', 'cup', 'ball', 'cup', 'ball', 'cup'], late: ['cup', 'flask', 'cup', 'flask', 'ball', 'flask'], seed: ['flask', 'flask', 'flask', 'flask', 'flask'] }[stage] || ['cup'];
     kinds.forEach((kind, i) => {
-      const a = i * 2.399 * 1.7 + 0.9 + 0.4 * rnd(), r = R * (0.24 + 0.56 * ((i * 0.7549 + 0.15) % 1)), lean = kind === 'flask' ? 0.5 + 0.7 * rnd() : 0.12 + 0.3 * rnd(), foot = [Math.cos(a) * r, 0, Math.sin(a) * r], tall = Math.min(H * 0.62, s * (kind === 'flask' ? 0.035 + 0.02 * rnd() : 0.065 + 0.055 * rnd())), az = a + 2 * rnd();
+      const a = i * 2.399 * 1.7 + 0.9 + 0.4 * rnd(), r = R * (0.24 + 0.56 * ((i * 0.7549 + 0.15) % 1)), lean = kind === 'flask' ? 0.5 + 0.7 * rnd() : 0.12 + 0.3 * rnd(), foot = on.gap(Math.cos(a) * r, Math.sin(a) * r, W * 0.44), tall = Math.min(H * 0.62, s * (kind === 'flask' ? 0.035 + 0.02 * rnd() : 0.065 + 0.055 * rnd())), az = a + 2 * rnd();
       const pts = handPath(foot, handDir(az, 1.5708 - lean * 0.3), handDir(az, 1.5708 - lean), tall, B.n(6, 2), 1), e = handAlong(pts, 1);
       line(B.pig, pts, 0.0046 * s, 0.0036 * s, B.n(10, 4), own('#87a048', 0.2));
-      if (kind === 'cup') cup(B, e.at, e.dir, 0.0235 * s * (0.92 + 0.16 * rnd()), 0.1 + 0.45 * rnd(), rnd); else if (kind === 'ball') ball(B, e.at, e.dir, 0.0145 * s * (0.8 + 0.4 * rnd()), 0.35 + 0.65 * rnd()); else flask(B, e.at, e.dir, 0.0185 * s, rnd);
+      if (kind === 'cup') cup(B, e.at, e.dir, 0.0235 * s * (0.92 + 0.16 * rnd()), 0.3 + 0.45 * rnd(), rnd); else if (kind === 'ball') ball(B, e.at, e.dir, 0.0145 * s * (0.8 + 0.4 * rnd()), 0.35 + 0.65 * rnd()); else flask(B, e.at, e.dir, 0.0185 * s, rnd);
     });
   }
 
   // ── The floating marsh-marigold ──────────────────────────────────────────
-  const KIDNEY = { a: 0.44, b: 0.5, c: 0.17, shut: 2.96, round: 0.5, rings: 3, side: 13, teeth: 0.036, sweep: 0, vein: [0.13, 0.0075, 3], dish: 0.05, wave: 0.03, sick: 0.35 };
+  const KIDNEY = { a: 0.44, b: 0.5, c: 0.17, shut: 2.96, round: 0.5, rings: 3, side: 13, teeth: 0.036, sweep: 0, vein: [0.3, 0.008, 2], dish: 0.05, wave: 0.045, sick: 0.35, crease: 0.013, odd: 0.04, edge: 0.3 };
   // A flower a centimetre across: five white spoons that do not touch, a green pincushion, a ring of yellow anthers.
   function white(B, c, d, r, rnd) {
     const turn = rnd() * TAU, W = handRgb('#fbfbf5'), G = handRgb('#dfe8bc');
@@ -184,7 +190,7 @@
     // Its flowers stand a few centimetres clear, two or three to a stalk, a small leaf where each parts from it.
     const stalks = stage === 'seed' ? 13 : 16, mostly = { flower: ['white', 'bud', 'white'], full: ['white', 'bur', 'white'], seed: ['bur', 'bur', 'bur'] }[stage] || ['white', 'bur', 'bur'];
     for (let i = 0; i < stalks; i++) {
-      const a = i * GOLD + 0.5 + 0.4 * rnd(), r = R * (0.12 + 0.8 * Math.sqrt((i + 0.4) / stalks)), foot = [Math.cos(a) * r, 0, Math.sin(a) * r], az = a + 3 * rnd(), tall = Math.min(H * 0.85, s * (0.026 + 0.02 * rnd())), pts = handPath(foot, handDir(az, 1.25), handDir(az + 1, 1.45), tall, B.n(5, 2), 1), brown = own(i % 3 ? '#6f6b3f' : '#5e5138', 0.2), knee = handAlong(pts, 0.6), e = handAlong(pts, 1);
+      const a = i * GOLD + 0.5 + 0.4 * rnd(), r = R * (0.12 + 0.8 * Math.sqrt((i + 0.4) / stalks)), foot = on.gap(Math.cos(a) * r, Math.sin(a) * r, R * 1.1, 30), az = a + 3 * rnd(), tall = Math.min(H * 0.85, s * (0.026 + 0.02 * rnd())), pts = handPath(foot, handDir(az, 1.25), handDir(az + 1, 1.45), tall, B.n(5, 2), 1), brown = own(i % 3 ? '#6f6b3f' : '#5e5138', 0.2), knee = handAlong(pts, 0.6), e = handAlong(pts, 1);
       line(B.pig, pts, 0.0011 * s, 0.0009 * s, B.n(5, 3), brown);
       const tips = [[e.at, unit(add(e.dir, mul(flat(az + 2), 0.35 * rnd()))), mostly[0]]];
       for (let j = 1; j < (i % 3 ? 3 : 2); j++) { const v = handRing(knee.dir, az + j * 2.6 + rnd(), 0.75), l = tall * (0.32 + 0.2 * rnd()), q = handPath(knee.at, v.t, unit(add(v.t, [0, 1.2, 0])), l, B.n(4, 1), 1), w = handAlong(q, 1); line(B.pig, q, 0.0008 * s, 0.0007 * s, B.n(4, 3), brown); tips.push([w.at, unit(add(w.dir, [0, 0.4, 0])), mostly[j]]); }
@@ -202,6 +208,6 @@
     const ph = handPhase(month, p.bloom_start || start, p.bloom_end || end);
     return ph < 0 ? 'leaf' : ph < 0.3 ? 'flower' : ph < 0.9 || (ph <= 1 && !late) ? 'full' : ph <= 1 ? 'late' : 'seed';
   };
-  HAND_MODELS['nuphar variegata'] = { key: 'nuphar variegata', variants: 2, leaf: '#5f8247', under: ['#8b6a4c', 0.55], skin: 'glossy', afloat: true, stage: stage(6, 8, true), build: lily };
-  HAND_MODELS['caltha natans'] = { key: 'caltha natans', variants: 2, leaf: '#618c3a', under: ['#93a86a', 0.5], skin: 'glossy', afloat: true, stage: stage(6, 7, false), build: marigold };
+  HAND_MODELS['nuphar variegata'] = { key: 'nuphar variegata', variants: 2, leaf: '#5f8247', under: ['#8b6a4c', 0.55], skin: 'glossy', stage: stage(6, 8, true), afloat: true, build: lily };
+  HAND_MODELS['caltha natans'] = { key: 'caltha natans', variants: 2, leaf: '#618c3a', under: ['#93a86a', 0.5], skin: 'glossy', stage: stage(6, 7, false), afloat: true, build: marigold };
 })();

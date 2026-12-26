@@ -76,27 +76,28 @@
 
   // How a joint is made: [the sheath's rings, the part they go in, the stretch of stem above it]. `s` where the joint
   // is, `h` how tall its sheath, `e` where the next one is, `r` and `q` the stem's radius at both, `t` this stem's tone.
+  // A fourth, where the teeth are too fine for the sheath's own corners: [part, from, how tall, how far out, how many, colour].
   const JOINTS = {
     // Ash between two black lines, the upper one what is left of the teeth; the stem comes out of it tan.
-    ash(at, s, h, e, r, q, t) {
+    ash: (at, s, h, e, r, q, t) => {
       const K = col('#17130f'), A = col('#b3aa97'), A2 = col('#857d6e');
       return [[[at(s), r * 1.02, K], [at(s + h * 0.16), r * 1.12, A, 0, A2], [at(s + h * 0.8), r * 1.15, A, 0, A2], [at(s + h), r * 1.13, K, h * 0.13]], 'pig',
-        [[at(s + h * 0.7), r * 0.98, g(1.95 * t, 1.18 * t, 1.35 * t)], [at(s + h + (e - s - h) * 0.22), r, g(1.12 * t, 1.04 * t, t)], [at(e), q, g(0.94 * t, t, 1.04 * t)]]];
+        [[at(s + h * 0.7), r * 0.98, g(1.8 * t, 1.12 * t, 1.25 * t)], [at(s + h + (e - s - h) * 0.16), r, g(1.02 * t, t, t)], [at(e), q, g(0.86 * t, 0.96 * t, 1.04 * t)]]];
     },
     // Black, and teeth edged white with a black middle.
-    pied(at, s, h, e, r, q, t) {
-      const K = col('#1a1a16'), W = col('#d9d8cc', 0.3);
-      return [[[at(s), r * 1.05, K], [at(s + h * 0.5), r * 1.3, K], [at(s + h), r * 1.5, W, h * 0.3, col('#4c4a42')]], 'pig',
-        [[at(s + h * 0.5), r, g(1.05 * t), 0, g(0.8 * t)], [at(e), q, g(1.05 * t), 0, g(0.8 * t)]]];
+    pied: (at, s, h, e, r, q, t) => {
+      const K = col('#1a1a16'), W = col('#e6e5da', 0.35);
+      return [[[at(s), r * 1.05, K], [at(s + h * 0.62), r * 1.3, K]], 'pig',
+        [[at(s + h * 0.5), r, g(1.05 * t), 0, g(0.8 * t)], [at(e), q, g(1.05 * t), 0, g(0.8 * t)]], ['pig', s + h * 0.42, h * 0.78, r * 1.36, 6, W]];
     },
     // The stem's own green, close about it, edged with a row of small black teeth. `f`: how far the water has browned it.
-    close(at, s, h, e, r, q, t, f) {
+    close: (at, s, h, e, r, q, t, f) => {
       const K = g(0.07, 0.045, 0.08), M = (a, b, c) => g(a * t * (1 - 0.35 * f), b * t * (1 - 0.68 * f), c * t * (1 - 0.45 * f)), P = M(1.42, 1.2, 1.1);
-      return [[[at(s), r * 0.97, M(0.5, 0.5, 0.5)], [at(s + h * 0.1), r * 1.06, P], [at(s + h * 0.66), r * 1.09, P], [at(s + h * 0.7), r * 1.1, K, h * 0.12], [at(s + h), r * 1.09, K, h * 0.34]], 'leaf',
-        [[at(s + h * 0.6), r * 0.98, M(1, 1, 1)], [at(e), q, M(1, 1, 1)]]];
+      return [[[at(s), r * 0.97, M(0.5, 0.5, 0.5)], [at(s + h * 0.1), r * 1.06, P], [at(s + h * 0.9), r * 1.08, P]], 'leaf',
+        [[at(s + h * 0.6), r * 0.98, M(1, 1, 1)], [at(e), q, M(1, 1, 1)]], ['leaf', s + h * 0.84, h * 0.4, r * 1.03, 12, K]];
     },
     // Pale green and wide, with dark brown pointed teeth standing off.
-    loose(at, s, h, e, r, q, t) {
+    loose: (at, s, h, e, r, q, t) => {
       const K = g(0.5, 0.2, 0.34), P = g(1.75 * t, 1.36 * t, 1.6 * t);
       return [[[at(s), r * 1.02, g(0.9 * t)], [at(s + h * 0.3), r * 1.3, P], [at(s + h * 0.62), r * 1.42, P], [at(s + h * 0.66), r * 1.45, K, h * 0.1, P], [at(s + h), r * 1.62, K, h * 0.36]], 'leaf',
         [[at(s + h * 0.4), r * 0.95, g(2.0 * t, 1.56 * t, 1.9 * t), 0, g(1.4 * t, 1.2 * t, 1.3 * t)], [at(e), q, g(1.9 * t, 1.5 * t, 1.8 * t), 0, g(1.35 * t, 1.18 * t, 1.25 * t)]]];
@@ -107,8 +108,12 @@
     const n = S.length - 1, turn = rnd() * 6.28;
     for (let i = 0; i < n; i++) {
       const r = rad(S[i] / S[n]), q = rad(S[i + 1] / S[n]), h = Math.min(T.sheath * 2 * r, (S[i + 1] - S[i]) * 0.55);
-      const [sheath, part, stem] = JOINTS[T.joint](at, S[i], h, S[i + 1], r, q, tone, T.mud ? Math.max(0, 1 - S[i] / (S[n] * T.mud)) : 0);
+      const [sheath, part, stem, teeth] = JOINTS[T.joint](at, S[i], h, S[i + 1], r, q, tone, T.mud ? Math.max(0, 1 - S[i] / (S[n] * T.mud)) : 0);
       rings(B[part], T.sides, turn, sheath, T.ribs);
+      if (teeth) {
+        const [own, from, tall, out, m, c] = teeth, [p, d] = at(from);
+        for (let j = 0; j < m; j++) { const w = handRing(d, turn + j / m * 6.2832, 1.5708); handSliver(B[own], _hdAdd(p, _hdMul(w.r, out)), d, _hdCross(w.r, d), tall, 6.2832 * out / m * 0.62, 0, c, c); }
+      }
       if (T.olive) for (const ring of stem) ring[2] = [ring[2][0] * 1.35, ring[2][1] * 1.08, ring[2][2] * 0.9];
       rings(B.leaf, T.sides, turn, stem, T.ribs);
     }
@@ -129,8 +134,8 @@
     if (plain) R.push([[p, d0], r, g(0.8 * t)]);
     for (let i = 0; i < n; i++) {
       const d = _hdUnit(_hdLerp(d0, d1, (i + 0.5) / n)), k = 1 - 0.16 * i / n, e = _hdAdd(c, _hdMul(d, step));
-      if (!plain) R.push([[c, d], r * k * 0.88, g(0.94 * t)]);
-      R.push([[e, d], i === n - 1 ? r * 0.62 : r * k * 1.12, i === n - 1 ? g(1.05 * t) : g(1.34 * t, 1.2 * t, 1.1 * t)]);
+      if (!plain) R.push([[c, d], r * k * 0.8, g(0.8 * t)]);
+      R.push([[e, d], i === n - 1 ? r * 0.62 : r * k * 1.24, i === n - 1 ? g(1.05 * t) : g(1.42 * t, 1.26 * t, 1.12 * t)]);
       c = e;
     }
     rings(B.leaf, 3, rnd() * 2, R);
@@ -178,15 +183,15 @@
       cone: { len: 0.031, rad: 0.0044, rings: 10, wide: 0.0021, broad: 0.72, tall: 0.56, hat: 0.45, low: 0.24, high: 0.93, stalk: 0.6, core: '#e3b498', face: '#c4705a', edge: '#d98f74', sacs: '#f0dcc6' },
     },
     'equisetum fluviatile': {
-      leaf: '#6ca654', joint: 'close', sides: 5, ribs: true, sheath: 1.25, rad: [0.0042, 0.0013], stems: [35, 16], foot: 0.38, lean: [0.02, 0.24], tall: [0.46, 1], n: 21, long: 0.5, mud: 0.2, bears: 0.3,
+      leaf: '#6ca654', joint: 'close', sides: 5, ribs: true, sheath: 1.25, rad: [0.0042, 0.0013], stems: [42, 16], foot: 0.57, lean: [0.012, 0.07], tall: [0.5, 1], n: 21, long: 0.5, mud: 0.2, bears: 0.3,
       cone: { len: 0.0185, rad: 0.0043, rings: 10, wide: 0.0022, tall: 0.62, low: 0.2, high: 0.93, stalk: 0.96, core: '#e8d49a', face: '#1b1610', edge: '#4e3f24' },
     },
     'equisetum hyemale': {
-      leaf: '#547449', joint: 'ash', sides: 6, ribs: true, sheath: 1.35, rad: [0.0033, 0.0021], stems: [58, 22], foot: 0.42, lean: [0.02, 0.1], tall: [0.66, 1], n: 15, long: 0.4,
+      leaf: '#4b6b49', joint: 'ash', sides: 5, ribs: true, sheath: 1.35, rad: [0.0034, 0.0022], stems: [90, 26], foot: 0.47, lean: [0.015, 0.09], tall: [0.6, 1], n: 15, long: 0.4, bears: 0.28,
       cone: { len: 0.0145, rad: 0.0036, rings: 8, wide: 0.002, tall: 0.84, low: 0.26, high: 0.97, stalk: 0.95, core: '#b99468', face: '#1d1712', edge: '#3a2d21', point: 0.0024, tip: '#15110d' },
     },
     'equisetum variegatum': {
-      leaf: '#507049', joint: 'pied', sides: 4, sheath: 2, rad: [0.00098, 0.0007], stems: [188, 50], foot: 0.34, lean: [0.03, 0.26], tall: [0.45, 1], n: 9, long: 0.42, bears: 0.26,
+      leaf: '#507049', joint: 'pied', sides: 4, sheath: 2, rad: [0.00102, 0.00074], stems: [176, 50], foot: 0.34, lean: [0.03, 0.26], tall: [0.45, 1], n: 9, long: 0.42, bears: 0.26,
       cone: { len: 0.0062, rad: 0.0016, rings: 5, wide: 0.0014, tall: 0.86, low: 0.3, high: 0.97, stalk: 0.96, core: '#6f5a44', face: '#17120f', edge: '#2b2119', point: 0.0014, tip: '#15110d' },
     },
   };
@@ -227,7 +232,7 @@
         for (let b = 0; b < m; b++) {
           const w = handRing(d, turn + (b + 0.3 * rnd()) / m * 6.283, 1.02 + 0.2 * rnd()), l = reach * (0.78 + 0.3 * rnd());
           const up = handRing(d, turn + b / m * 6.283, 0.36).t, out = _hdUnit(_hdAdd(w.r, [0, -0.1 - 0.9 * rnd(), 0]));
-          if (whole) branch(B, _hdAdd(p, _hdMul(w.r, r)), w.t, _hdLerp(up, out, lax * Math.max(0.06, 1 - 1.5 * k)), l, 0.00068, Math.max(3, Math.min(5, Math.round(l / 0.018))), tone * (0.92 + 0.2 * rnd()), rnd);
+          if (whole) branch(B, _hdAdd(p, _hdMul(w.r, r)), w.t, _hdLerp(up, out, lax * Math.max(0.06, 1 - 1.5 * k)), l, 0.00088, Math.max(3, Math.min(5, Math.round(l / 0.018))), tone * (0.92 + 0.2 * rnd()), rnd);
           else handSliver(B.leaf, p, _hdUnit(_hdAdd(w.t, _hdMul(w.r, 0.4))), _hdCross(d, w.r), l * 0.95, 0.0016, 0, g(1), g(1));
         }
       }
@@ -245,7 +250,7 @@
       for (let j = 0; j < S.length - 1; j++) R.push([at(S[j]), r * 1.15, col('#2f261c', 0.1)], [at(S[j] + r * 1.5), r * 1.1, c], [at(S[j + 1] - 0.0004), r, c]);
       rings(B.pig, 5, 0, R);
       if (rnd() < 0.45) {                                    // its upper part hangs from the break
-        const [p] = at(len), down = _hdUnit([Math.cos(q.az), -0.55 - 0.6 * rnd(), Math.sin(q.az)]), l = Math.min(len * 0.9, W * 0.22, p[1] / -down[1] * 0.96);
+        const [p] = at(len), down = _hdUnit([Math.cos(q.az), -0.55 - 0.6 * rnd(), Math.sin(q.az)]), l = Math.max(0.01, Math.min(len * 0.9, W * 0.22, p[1] / -down[1] * 0.96, (0.76 * W - Math.hypot(p[0], p[2])) / Math.hypot(down[0], down[2])));
         rings(B.pig, 5, 0, [[[p, down], r, c], [[_hdAdd(p, _hdMul(down, l * 0.5)), down], r * 0.9, c], [[_hdAdd(p, _hdMul(down, l)), down], r * 0.5, c]]);
       }
     }
@@ -257,10 +262,11 @@
     const { rnd, H, W, stage } = o, whole = B.whole(), n = whole ? T.stems[0] : T.stems[1], swamp = T.joint === 'close';
     if (stage === 'rest' && swamp) return fallen(B, o, T);
     for (let i = 0; i < n; i++) {
-      const q = stand((i * 0.618034 % 1) * n | 0, n, W * T.foot, T, rnd), dead = !swamp && rnd() < 0.07, len = H * between(T.tall, rnd) * (dead ? 0.4 + 0.5 * rnd() : 1) * (1 - 0.12 * q.k), over = T.joint === 'ash' && rnd() < 0.3;
-      // (Of the scouring-rush's some lean back across the others.)
+      const q = stand((i * 0.618034 % 1) * n | 0, n, W * T.foot, T, rnd), dead = !swamp && rnd() < 0.07, len = H * between(T.tall, rnd) * (dead ? 0.4 + 0.5 * rnd() : 1) * (1 - 0.12 * q.k), over = T.joint !== 'pied' && rnd() < 0.3;
+      // (Three in ten of the two tall ones lean back across the others.)
       const at = line(q.foot, len, over ? q.az + 3.1416 : q.az, Math.min(q.lean * (dead ? 2.2 : over ? 1.5 : 1), Math.asin(Math.min(0.9, Math.max(0.03, (0.74 * W - _hdLen(q.foot) - 0.04 * len) / len)))), (0.02 + 0.05 * rnd()) * len, q.to);
-      const thick = 0.78 + 0.4 * rnd(), rad = (k) => (T.rad[0] + (T.rad[1] - T.rad[0]) * Math.pow(k, swamp ? 1.6 : 1)) * thick, tone = 0.8 + 0.4 * rnd(), olive = T.joint === 'ash' && i % 8 === 3;
+      const bears = !dead && stage === 'cones' && (i * 0.7549 + 0.31) % 1 < (T.bears || 0.4), top = bears && swamp ? 0.0024 : T.rad[1];      // (a stem that bears one is stout to its tip)
+      const thick = 0.78 + 0.4 * rnd(), rad = (k) => (T.rad[0] + (top - T.rad[0]) * Math.pow(k, swamp ? 1.6 : 1)) * thick, tone = 0.8 + 0.4 * rnd(), olive = T.joint === 'ash' && i % 8 === 3;
       if (!whole) { rings(B.leaf, 3, 0, [[at(0), rad(0), g(tone)], [at(len * 0.5), rad(0.5), g(tone)], [at(len), rad(1), g(tone)]]); continue; }
       const S = joints(len, Math.max(4, Math.round(T.n * (0.55 + 0.45 * len / H))), T.long, rnd);
       if (dead) {
@@ -270,12 +276,12 @@
         continue;
       }
       cane(B, at, S, rad, olive ? OLIVE : T, tone, rnd);
-      const bears = rnd() < (stage === 'cones' ? T.bears || 0.4 : 0), [p, d] = at(len);
+      const [p, d] = at(len);
       if (bears) {
         const r = rad(1), K = col('#17130f'), big = 0.85 + 0.3 * rnd(), R = T.cone.rad * big;
         if (swamp) {                                         // on a short pale stalk, out of a sheath with black teeth, a yellow ring at its foot
-          rings(B.leaf, 10, 0, [[at(len - 0.0012), r, g(1.1)], [at(len + 0.0024), r * 1.75, g(1.5, 1.3, 1.3)], [at(len + 0.003), r * 1.85, g(0.1, 0.07, 0.1), 0.0008, g(1.5, 1.3, 1.3)], [at(len + 0.0072), r * 2.05, g(0.1, 0.07, 0.1), 0.0034]]);
-          rings(B.pig, 7, 0, [[at(len), r * 1.15, col('#c9c67c', 0.3)], [at(len + 0.0085), r * 1.2, col('#dcd596', 0.3)], [at(len + 0.0088), R * 0.62, col('#d9c25e', 0.3)], [at(len + 0.0102), R * 0.64, col('#cfae4a', 0.3)]]);
+          rings(B.leaf, 10, 0, [[at(len - 0.0012), r, g(1.1)], [at(len + 0.0024), r * 1.12, g(1.5, 1.3, 1.3)], [at(len + 0.003), r * 1.17, g(0.1, 0.07, 0.1), 0.0008, g(1.5, 1.3, 1.3)], [at(len + 0.0072), r * 1.32, g(0.1, 0.07, 0.1), 0.0034]]);
+          rings(B.pig, 7, 0, [[at(len), r * 0.66, col('#c9c67c', 0.3)], [at(len + 0.0085), r * 0.68, col('#dcd596', 0.3)], [at(len + 0.0088), R * 0.62, col('#d9c25e', 0.3)], [at(len + 0.0102), R * 0.64, col('#cfae4a', 0.3)]]);
         } else if (T.joint === 'ash') rings(B.pig, 10, 0, [[at(len - 0.001), r * 1.04, K], [at(len + 0.0006), r * 1.2, col('#8d8473')], [at(len + 0.0026), R * 0.86, col('#6d5a4a')], [at(len + 0.0028), R * 0.9, K, 0.0008, col('#6d5a4a')], [at(len + 0.0056), R * 1.12, col('#2b1a14'), 0.0026, K]]);
         else rings(B.pig, 10, 0, [[at(len - 0.0008), r * 1.1, K], [at(len + 0.0004), r * 1.5, K], [at(len + 0.0012), R * 0.96, K, 0, col('#6d6a60')], [at(len + 0.0033), R * 1.16, col('#dcdacd', 0.3), 0.0012, K]]);
         cone(B, _hdAdd(p, _hdMul(d, swamp ? 0.0098 : T.joint === 'ash' ? 0.0016 : 0.0006)), d, T.cone.len * big, R, T.cone, rnd);
@@ -303,15 +309,15 @@
 
   function model(key) {
     const T = KINDS[key], brush = key === 'equisetum arvense', evergreen = T.joint === 'ash' || T.joint === 'pied';
+    const stage = (p, month) => {
+      if (typeof diedBack === 'function' && diedBack(p, month)) return 'rest';
+      if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
+      const ph = handPhase(month, ...(brush ? [4, 5] : evergreen ? [5, 8] : [6, 7]));
+      return ph < 0 || ph > 1 ? 'leaf' : brush && ph > 0.5 ? 'spring' : 'cones';
+    };
     return {
-      key: key, variants: 2, leaf: T.leaf, flowerless: true, skin: 'glaucous', card: { texel: 0.0016 }, rises: evergreen ? {} : { leaf: true },
+      key: key, variants: 2, leaf: T.leaf, flowerless: true, skin: 'glaucous', stage: stage, card: { texel: 0.0016 }, rises: evergreen ? {} : { leaf: true },
       build: (B, o) => (brush ? brushes : poles)(B, o, T),
-      stage(p, month) {
-        if (typeof diedBack === 'function' && diedBack(p, month)) return 'rest';
-        if ((p.opacity == null ? 1 : p.opacity) < 0.25) return 'leaf';
-        const ph = handPhase(month, ...(brush ? [4, 5] : evergreen ? [5, 8] : [6, 7]));
-        return ph < 0 || ph > 1 ? 'leaf' : brush && ph > 0.5 ? 'spring' : 'cones';
-      },
     };
   }
   HAND_MODELS['equisetum arvense'] = model('equisetum arvense');
