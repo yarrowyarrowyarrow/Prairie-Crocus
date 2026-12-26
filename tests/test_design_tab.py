@@ -89,8 +89,13 @@ class _InTheWindow(unittest.TestCase):
                 "water": planning._water_page}
 
     def _settle(self):
+        """What was asked of Qt, done. A card added to a page on screen is
+        shown by an event of its own, and four turns of the loop could all go
+        to the messages of the map's Chromium: one run in three counted 0
+        words on an Overview with its eight cards in place."""
         for _ in range(4):
             self._app.processEvents()
+            self._app.sendPostedEvents()
 
     def _show(self, name):
         """The page, chosen and filled."""

@@ -221,6 +221,13 @@ to the snapshot the test defends.
   draws its whole window again after each one: five times the picture. A test
   that waits for the viewer to settle need not draw the frames meanwhile
   (`tests/test_kept_months.py`: `settled`; `tests/test_waves.py`: `looked`).
+- **A test that fails only sometimes waits for something it has not named**
+  (V5.03, twice). Turning Qt's loop four times is not "settled" in a window
+  that holds the map: Chromium's messages can take every turn, and a widget just
+  added to a page on screen is shown by an event of its own. Follow
+  `processEvents()` with `sendPostedEvents()` (`tests/test_design_tab.py`:
+  `_settle`). A picture of wind or water names the `moment` it is held at
+  (`html/yard_probe.html`). Run a new module several times before the push.
 - **Don't add a real network call to a test.** The slow tests are a known
   tax; new tests must stub the fetch (see `external-data` for how existing
   tests inject a fake `fetch_json`).
