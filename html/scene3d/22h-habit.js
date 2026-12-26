@@ -122,6 +122,7 @@ const HABITS = {
 };
 
 const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to each twig that is drawn
+const HABIT_ELBOW = 0.8;                               // the most one length of a limb turns from the last (`curve`)
 const HABIT_ROOF = 1.6;                                 // how a patch of wands falls away (`roof`): as the distance from its middle to this power
 const HABIT_LOW = { share: 0.08, upto: 0.25 };         // low shoots among a shrub's stems: of its ends, and how far up from its lowest leaf
 
@@ -327,7 +328,10 @@ function _hbCurve(pts, rs, cut, limb) {
   const to = pts.map((p, i) => _lbUnit(_lbAdd(i ? way(pts[i - 1], p) : [0, 0, 0], i < n - 1 ? way(p, pts[i + 1]) : [0, 0, 0], 1)));
   for (let i = 1; i < n; i++) {
     const a = pts[i - 1], b = pts[i];
-    if (rs[i] >= limb && _hbDot(to[i - 1], to[i]) < 0.98) _hbBend(out, os, a, to[i - 1], b, to[i], rs[i], cut); else { out.push(b); os.push(rs[i]); }
+    if (rs[i] < limb || _hbDot(to[i - 1], to[i]) >= 0.98) { out.push(b); os.push(rs[i]); continue; }
+    // (The harder it has to turn the less it swings wide of the straight line: short, sharp ones came out as hooks.)
+    const go = way(a, b), ease = (t) => _lbMix(t, t, Math.pow(_wdClamp(_hbDot(t, go), 0, 1), 2), 0);
+    _hbBend(out, os, a, ease(to[i - 1]), b, ease(to[i]), rs[i], cut);
   }
   return [out, os];
 }
@@ -414,6 +418,17 @@ function _hbGather(G, hb, Q, at, part) {
 // One stem or limb from `at` along `d` that ends in the leafy ends `Q`, with
 // everything it carries, a little swollen where it starts; `most`, how thick
 // what it leaves lets it be.
+// Where a length of a limb ends, brought round to within HABIT_ELBOW (radians) of
+// the way the last one went. A crooked limb has elbows, and does not come back
+// on itself: an arm that left its limb downward for ends that were above it was
+// a V hanging in the crown (V5.02).
+function _hbElbow(pts, end) {
+  const n = pts.length;
+  if (n < 2) return;
+  const was = _lbUnit(_lbAdd(pts[n - 1], pts[n - 2], -1)), v = _lbAdd(end, pts[n - 1], -1), d = _lbUnit(v);
+  if (_hbDot(was, d) < Math.cos(HABIT_ELBOW)) _lbAdd(pts[n - 1], _hbTurn(was, d, 1, HABIT_ELBOW), _hbLen(v)).forEach((x, i) => { end[i] = x; });
+}
+
 function _hbAxis(G, hb, at, d, Q, most, root) {
   const { H } = G.P, rng = G.rng, much = Math.log(Math.max(2, Q.length)), todo = [{ at, d, Q, first: hb.first, most, root }];
   while (todo.length) {
@@ -431,6 +446,7 @@ function _hbAxis(G, hb, at, d, Q, most, root) {
       const u = _lbUnit(_lbCross(go, Math.abs(go[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), w = _lbCross(go, u), a = rng() * 6.283;
       const side = _lbMix(u, w, Math.cos(a), Math.sin(a)), end = _lbAdd(_lbAdd(here, go, run), side, run * hb.crook * (0.5 + rng()));
       end[1] = Math.max(end[1], Math.min(here[1], 0.03 * H));
+      if (hb.curve) _hbElbow(pts, end);
       _hbInside(G, end);
       const on = _lbUnit(_lbMix(go, _lbUnit(_lbAdd(c, end, -1)), 0.5, 0.5));
       const [rest, ...arms] = _hbPart(G, set, end, on, hb.share[1] + (hb.share[0] - hb.share[1]) * lv, hb.pair);
@@ -449,6 +465,7 @@ function _hbAxis(G, hb, at, d, Q, most, root) {
     // which turns some of the way from how it was reached to where it points.
     const q = set[0], gap = _hbLen(_lbAdd(q.b, here, -1)), r1 = Math.min(rs[rs.length - 1], G.girth(1)), way = _hbTurn(dir, _lbUnit(_lbAdd(q.b, here, -1)), 1, 1);
     const b = _lbAdd(here, way, gap);
+    if (hb.curve) _hbElbow(pts, b);
     b[1] = Math.max(b[1], Math.min(here[1], G.floor));
     // One that could not turn so far ends beside its place, and no further out for it: one shoot past
     // the outline has the whole crown drawn narrower to bring it in (a Water Birch, by a fifth).
