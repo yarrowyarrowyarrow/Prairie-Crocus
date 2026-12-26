@@ -59,6 +59,10 @@ class ItStartsAsItIsSold(unittest.TestCase):
             name = row["common_name"]
             self.assertLessEqual(tall * h, 1.2 + 1e-9, name)
             self.assertLessEqual(tall, W.START_SHARE + 1e-9, name)
+            if row.get("branching") == "prostrate":          # a juniper in its pot
+                self.assertGreater(wide * w, tall * h, f"{name} lies low")
+                self.assertLessEqual(tall * h, W.START_M["low"] + 1e-6, name)
+                continue
             self.assertLess(wide * w, tall * h, f"{name} is upright then")
 
     def test_an_evergreen_tree_goes_in_smaller_than_a_leafy_one(self):

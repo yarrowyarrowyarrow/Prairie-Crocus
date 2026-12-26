@@ -501,8 +501,9 @@ function _hbShrub(G, hb) {
 function _hbTree(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = P.trunks;
   if (N > 3) { _hbShrub(G, hb); return []; }
-  const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(24 * N, Math.round(P.cards / (hb.per || HABIT_PER_END.tree)));
-  const r0 = Math.max(0.02, hb.thick * TRUNK_PIPE * H / Math.sqrt(N)), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
+  // (A whip has few ends, and few limbs to bear them: 03e-crowns.js YOUNG_TREE.)
+  const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(Math.round((24 - 16 * (P.young || 0)) * N), Math.round(P.cards / (hb.per || HABIT_PER_END.tree)));
+  const r0 = trunkGirth(P, hb.thick), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
   G.girth = _hbGirth(G.twig, r0 * (1 - hb.bole), many / N);
   for (let i = 0; i < N; i++) {
     const a = rot + i * 6.283 / N + (rng() - 0.5) * 0.6, cs = Math.cos(a), sn = Math.sin(a), foot = N === 1 ? 0 : Math.min(0.1 * R, 0.14);
@@ -515,7 +516,7 @@ function _hbTree(G, hb) {
   }
   const own = N === 1 ? [ends] : _hbDeal(ends, trunks.map((t) => { const A = _crAt(t.pts, 0.4); return { at: A, d: _lbUnit(_lbAdd(t.pts[9], A, -1)), w: 1 }; }));
   trunks.forEach((tr, i) => {
-    const Q = own[i], M = Math.max(4, Math.round(hb.limbs * (0.5 + 0.5 * P.tier) / Math.sqrt(N))), low = 0.97 * P.base * H, turn = rng() * 6.283;
+    const Q = own[i], M = Math.max(4, Math.round(hb.limbs * (0.5 + 0.5 * P.tier) * (1 - YOUNG_TREE.limbs * (P.young || 0)) / Math.sqrt(N))), low = 0.97 * P.base * H, turn = rng() * 6.283;
     const lines = [{ at: tr.pts[9], d: _crDir(tr.pts, 1), w: 1.15, t: 1 }];
     for (let j = 0; j < M; j++) {
       const f = (j + 0.5 + 0.7 * (rng() - 0.5)) / M, t = _wdClamp((low + (0.98 * tr.y1 - low) * f) / tr.y1, 0, 0.98);

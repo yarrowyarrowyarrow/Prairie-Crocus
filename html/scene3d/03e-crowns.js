@@ -56,6 +56,20 @@ const SPRAY_UNIT = { frond: 16, tuft: 18, rosette: 10 };
 // conifer's fronds lie level but hang and turn at their ends, so from a
 // person's height they are seen more from the side than a shrub's.
 const CROWN_FACE_UP = { leaf: 0.5, frond: 0.32, tuft: 0.25, rosette: 0.4 };
+// What a young tree is, by its body's height in metres (V4.99, F407): 1 for a
+// whip of a metre, 0 from five on. A whip is one thin stem, bare at its foot, with
+// a few short side shoots and few leaves, each as large as it will ever be; its
+// thickness grows faster than its height, as a sapling's does (a nursery's whip
+// of 1.2 m is a centimetre through at the foot, a tree of six metres eleven). A
+// seedling spruce is the other way about: needled to the ground, and closely.
+// Estimates, and stated ones (P9). One already standing in a yard is as it was measured.
+const YOUNG_TREE = { upto: [1, 5], bare: 0.22, leaf: 0.5, needles: 0.8, limbs: 0.5, trunks: 0.65, pipe: 6 };
+const _crYoung = (tier, H) => (tier < 1 ? _wdClamp((YOUNG_TREE.upto[1] - H) / (YOUNG_TREE.upto[1] - YOUNG_TREE.upto[0]), 0, 1) : 0);
+// A trunk's radius at the ground, `thick` times the estimate (a species' own, which is a grown tree's).
+function trunkGirth(P, thick) {
+  const own = 1 + ((thick || 1) - 1) * _wdClamp(P.tier / WOODY_TIERS[1], 0, 1);
+  return Math.max(0.003, own * TRUNK_PIPE * P.H / Math.sqrt(P.trunks) * (P.tier < 1 ? Math.sqrt(_wdClamp(P.H / YOUNG_TREE.pipe, 0.05, 1)) : 1));
+}
 // How much of WOODY_COVER a crown of each spray fills (V3.67b, an estimate read
 // off the photographs): a pine's and a tamarack's crowns are open, the sky and
 // their branches seen through them; filled as a spruce's, a jack pine read as a
@@ -184,7 +198,7 @@ function _crBranchlet(shape, perNode) {
 function crownSpray(d) { return d.spray && d.spray !== 'leaf' ? _crNeedles(d.spray) : _crBranchlet(d.leaf_shape, _wdPerNode(d)); }
 function _crownPlan(d, quality, p) {
   const tier = _woodyTier(d);                                      // 03d-woody.js
-  const H = Math.max(1, d.mature_h * tier), R = Math.max(0.3, d.mature_w / 2 * tier);
+  const H = Math.max(0.2, d.mature_h * tier), R = Math.max(0.05, d.mature_w / 2 * tier * _woodyBroad(d)), young = _crYoung(tier, H);
   const kind = d.spray || 'leaf', needles = kind !== 'leaf';
   const L = Math.max(0.004, d.leaf_m) * (needles ? SPRAY_UNIT[kind] : 1), spray = crownSpray(d);
   const b = CROWN_BUDGET[_wdClamp(quality, 1, 2)];
@@ -197,7 +211,8 @@ function _crownPlan(d, quality, p) {
   // Poplar is recorded from trees of 25 m, bare for 0.45 of it; drawn so at eight
   // metres, in an open yard, it was a ball on a pole (V4.79). One already standing
   // in the yard comes with its own share and is drawn at its full height's (`tier` 1).
-  const clear = d.clear * (row && row.tier ? _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : needles ? 1 : (tier - 0.1) / 0.9);
+  const clear = d.clear * (row && row.tier ? _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : needles ? 1 : Math.max(0, tier - 0.1) / 0.9)
+    + (needles ? 0 : YOUNG_TREE.bare * young);
   // The crown's shell: its side, band by band, and half its top.
   let area = 0;
   for (let i = 0; i < 24; i++) {
@@ -208,7 +223,8 @@ function _crownPlan(d, quality, p) {
   const need = WOODY_COVER * (CROWN_OPEN[kind] || 1) * area
     / (spray.w * L * spray.h * L * (spray.leafCover || spray.cover) * 0.6);
   const P = { H, R, L, shape: d.leaf_shape, form: d.form, budget, area, need, spray, tier,
-              gain: 1, cards: 0, base: clear, faceUp: CROWN_FACE_UP[kind], trunks: Math.max(1, Math.min(12, d.trunks || 1)),
+              gain: 1, cards: 0, base: clear, faceUp: CROWN_FACE_UP[kind], trunks: _wdClamp(Math.round((d.trunks || 1) * (1 - YOUNG_TREE.trunks * young)), 1, 12),
+              young, thin: 1 + (needles ? YOUNG_TREE.needles : -YOUNG_TREE.leaf) * young,
               limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles, open: CROWN_OPEN[kind] || 1 };
   P.conifer = needles && (d.form === 'conical' || d.form === 'spire');
   if (row && row.tier) Object.assign(P, { tiers: row.tier, flat: row.tier.flat, faceUp: row.tier.up, open: row.open });      // 22g-conifers.js
@@ -289,7 +305,7 @@ function _crTrunk(G, pts, r, rooted, own) {
 // The trunks (and a rounded crown's leaders, which fork from one low down).
 function _crTrunks(G) {
   const P = G.P, rng = G.rng, { H, R } = P, N = P.trunks;
-  const r0 = Math.max(0.02, TRUNK_PIPE * H / Math.sqrt(N));
+  const r0 = trunkGirth(P);
   const spread = Math.min(R * 0.25, 0.1 * Math.sqrt(N));
   const wob = P.form === 'irregular' ? 0.05 : 0.015, rot = rng() * 6.283;
   const out = [];
@@ -382,7 +398,7 @@ function crownKeyFor(p) {
   const d = p && p.drawn;
   if (STYLISED || !d || d.body !== 'crown' || CROWN_SHAPES.indexOf(d.form) < 0) return null;
   return ['crown', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.trunks,
-          d.clear, d.limbs, d.leaf_m, d.leaf_shape, d.arrangement, d.spray, _woodyTier(d)].join('|')
+          d.clear, d.limbs, d.leaf_m, d.leaf_shape, d.arrangement, d.spray, woodySizeKey(d)].join('|')
     + (window.woodyBarkKey ? woodyBarkKey(p) : '') + (window.woodyHabitKey ? woodyHabitKey(p) : '');
 }
 
@@ -392,11 +408,11 @@ function buildCrownGeo(p, v) {
   const d = p.drawn, P = _crownPlan(d, QUALITY, p);
   const G = { P, p, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + 'crown') + 977 * v),
-              tube: Math.max(0.006, P.H * 0.0016),
+              tube: Math.max(P.young ? 0.003 : 0.006, P.H * 0.0016),
               env: (t) => crownEnvelope(d.form, t, P.base),
               bias: LIMB_BIAS[P.limbs], droop: LIMB_DROOP[P.limbs],
-              // Sprays shrink where the outline narrows, so a spire ends in a point.
-              cardScale: (q) => 0.45 + 0.55 * Math.min(1, G.env(_wdClamp(q[1] / P.H, 0, 1)) / 0.35) };
+              // Sprays shrink where the outline narrows, so a spire ends in a point. (A leafy whip's are as large at its tip.)
+              cardScale: (q) => 1 - 0.55 * (P.needles ? 1 : 1 - P.young) * (1 - Math.min(1, G.env(_wdClamp(q[1] / P.H, 0, 1)) / 0.35)) };
   const bark = window.woodyBarkFor && woodyBarkFor(p), hb = !P.needles && window.woodyHabitFor && woodyHabitFor(p);
   if (bark && (bark.brow || bark.curls)) G.joints = [];
   const trunks = hb ? _hbTree(G, hb) : _crTrunks(G);               // how it branches: 22h-habit.js

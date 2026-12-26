@@ -51,16 +51,36 @@ const WOODY_COVER = 0.75;
 // branchlets run every way, level (_WD_GROUND_BIAS), leafy to the root, lit from above. Estimates.
 const WOODY_GROUND_BUDGET = 3, WOODY_GROUND_GAIN = 2, _WD_GROUND_BIAS = [0.06, 0];
 const WOODY_STEMS_MAX = 36;
-// A shrub part grown is built as a smaller shrub, not as a grown one shrunk:
-// at the first of these shares of its grown height that holds it, with fewer
-// stems, and its leaves at their own size. Scaled down from the grown body a
-// second-summer saskatoon had leaves a centimetre long.
+// A shrub or a tree part grown is built as a smaller one, not as a grown one
+// shrunk: at the first of these shares of its grown height that holds it, with
+// fewer stems, and its leaves at their own size. Scaled down from the grown
+// body a second-summer saskatoon had leaves a centimetre long.
 const WOODY_TIERS = [0.4, 0.7, 1];
+// And below the first of them at the first of these heights, in metres (V4.99,
+// F407). A tree goes in as a whip of 1.2 m or a seedling of half a metre
+// (src/woody_growth.py): out of the body of one ten metres tall it was that
+// tree in miniature, crown and all, with leaves of six millimetres.
+const WOODY_YOUNG_H = [0.5, 0.8, 1.25, 2, 3.2, 5, 8];
 function _woodyTier(d) {
   const f = d.mature_h > 0 ? d.height_m / d.mature_h : 1;
+  for (const s of WOODY_YOUNG_H) if (s <= 0.8 * WOODY_TIERS[0] * d.mature_h && d.height_m <= s * 1.05) return s / d.mature_h;
   for (const t of WOODY_TIERS) if (f <= t * 1.05) return t;
   return 1;
 }
+// How broad for its height a part-grown one is beside a grown one of its kind,
+// to the nearest of three steps to a doubling: a young spruce is twice as broad.
+// Its body is built so; stretched to it, its needles were as well.
+function _woodyBroad(d) {
+  const r = d.canopy_m > 0 && d.height_m > 0 && d.mature_w > 0 ? d.canopy_m / d.height_m * d.mature_h / d.mature_w : 1;
+  return _woodyTier(d) < 1 ? Math.pow(2, Math.round(3 * Math.log2(r)) / 3) : 1;
+}
+// Whether one is old enough to flower or fruit: not while it is under a fifth
+// of its grown height, which most are in their first summer or two. An estimate;
+// a kind may ask for more (22t-cones.js, 22x-catkins.js).
+const WOODY_BEARS = 0.2;
+const woodyBears = (p) => !(p.drawn && p.drawn.mature_h && p.height_m < WOODY_BEARS * p.drawn.mature_h);
+// What a body is built at, for its name in the store.
+const woodySizeKey = (d) => _woodyTier(d).toFixed(4) + 'x' + _woodyBroad(d).toFixed(2);
 // Sprays one drawn shoot carries.
 const WOODY_PER_SHOOT = 3;
 // A stem's radius at the ground, in metres: WOODY_PIPE x sqrt(R x H / stems).
@@ -388,8 +408,8 @@ function cardShade(relief) {
 const _wdPerNode = (d) => (d.arrangement === 'opposite' ? 2 : d.arrangement === 'whorled' ? 3 : 1);
 function woodySpray(d) { return _wdSpray(d.leaf_shape, _wdPerNode(d)); }
 function _woodyPlan(d, quality, p) {
-  const tier = _woodyTier(d);
-  const H = Math.max(0.15, d.mature_h * tier), R = Math.max(0.1, d.mature_w / 2 * tier);
+  const tier = _woodyTier(d), young = _wdClamp(1 - tier / WOODY_TIERS[0], 0, 1);      // (1: just planted. 0: from four tenths of its height on)
+  const H = Math.max(0.15, d.mature_h * tier), R = Math.max(0.1, d.mature_w / 2 * tier * _woodyBroad(d));
   const L = Math.max(0.004, d.leaf_m), shape = d.leaf_shape;
   const q = _wdClamp(quality, 1, 2), b = WOODY_BUDGET[q];
   const budget = Math.round(b[0] + (b[1] - b[0])
@@ -404,9 +424,10 @@ function _woodyPlan(d, quality, p) {
   const more = d.ground ? _wdClamp(area / 1.5, 1, WOODY_GROUND_BUDGET) : 1;
   const P = { H, R, L, shape, form: d.form, budget: Math.round(budget * more), area, need, spray,
               gain: 1, cards: 0, tier, gainMax: WOODY_GAIN_MAX * (d.ground ? WOODY_GROUND_GAIN : 1), ground: !!d.ground,
-              crown, clear: crown ? _wdClamp(d.clear || 0, 0, 0.6) : 0,
-              // A young shrub has sent up fewer of its stems.
-              stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier)), 1, WOODY_STEMS_MAX) };
+              crown, clear: crown ? _wdClamp((d.clear || 0) * (1 - 0.7 * young), 0, 0.6) : 0,
+              // A young shrub has sent up fewer of its stems, and out of a pot it has a few, thinly leaved.
+              stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier) * Math.pow(1 - young, 0.7)), Math.min(2, d.stems || 1), WOODY_STEMS_MAX),
+              thin: 1 - 0.4 * young };
   const row = p && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
   if (row && row.low) {                                             // a juniper: 22g-conifers.js
     Object.assign(P, { low: row.low, flat: row.low.flat, faceUp: row.low.up, needles: true, open: row.open });
@@ -424,7 +445,8 @@ function _woodyPlan(d, quality, p) {
 function _woodyBranchEnds(P, p, tris) {
   const n = Math.max(1, Math.floor(tris / 2));
   const hb = p && !P.needles && window.woodyHabitFor && woodyHabitFor(p);
-  const area = P.area * (p && P.needles ? P.open || 1 : hb && hb.open || 1);   // (a pine's crown is open, 03e-crowns.js; a birch's, 22h-habit.js)
+  // (A pine's crown is open, 03e-crowns.js; a birch's, 22h-habit.js; and one just planted has few leaves.)
+  const area = P.area * (p && P.needles ? P.open || 1 : hb && hb.open || 1) * (P.thin || 1);
   P.sprig = p && typeof woodySprigFor === 'function' ? woodySprigFor(p, area, n) : null;
   if (P.sprig) P.need = SPRIG.cover * area / (P.sprig.leaf * SPRIG.seen);
   _woodyCards(P, tris);
@@ -739,7 +761,7 @@ function woodyKeyFor(p) {
   if (STYLISED || !d || d.body !== 'woody' || WOODY_FORMS.indexOf(d.form) < 0) return null;
   return ['woody', p.genus || '', p.species || '', d.form, d.mature_h, d.mature_w, d.stems,
           d.leaf_m, d.leaf_shape, d.arrangement, d.crown || '', d.clear || 0,
-          _woodyTier(d)].join('|') + (window.woodyBarkKey ? woodyBarkKey(p) : '') + (window.woodyHabitKey ? woodyHabitKey(p) : '');
+          woodySizeKey(d)].join('|') + (window.woodyBarkKey ? woodyBarkKey(p) : '') + (window.woodyHabitKey ? woodyHabitKey(p) : '');
 }
 
 // What the leaves' cards are to wear: a branch end's pictures, which are taken

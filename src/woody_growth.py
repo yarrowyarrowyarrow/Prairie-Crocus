@@ -46,12 +46,13 @@ import os
 from typing import Mapping, NamedTuple, Optional
 
 #: As it comes from the nursery, in metres: a leafy tree in a big pot, an
-#: evergreen one in a small one (which is how they are sold), a shrub. Never
-#: more than START_SHARE of its full height.
-START_M = {"leafy": 1.2, "evergreen": 0.5, "shrub": 0.45}
+#: evergreen one in a small one (which is how they are sold), a shrub, and one
+#: that lies along the ground (a juniper). Never more than START_SHARE of its
+#: full height.
+START_M = {"leafy": 1.2, "evergreen": 0.5, "shrub": 0.45, "low": 0.25}
 START_SHARE = 0.4
 #: How wide it is then, over how tall.
-START_WIDE = {"leafy": 0.45, "evergreen": 0.6, "shrub": 0.8}
+START_WIDE = {"leafy": 0.45, "evergreen": 0.6, "shrub": 0.8, "low": 1.5}
 
 #: The curve's ``p``, by the catalogue's ``growth_curve``.
 SHAPE = {"fast_early": 1.0, "steady": 1.3, "slow_start": 1.6}
@@ -94,7 +95,7 @@ def _word(plant: Mapping, key: str) -> str:
 
 def _kind(plant: Mapping) -> str:
     if _word(plant, "plant_type") == "shrub":
-        return "shrub"
+        return "low" if _word(plant, "branching") == "prostrate" else "shrub"
     return ("evergreen" if _word(plant, "deciduous_evergreen") == "evergreen"
             else "leafy")
 
@@ -231,7 +232,7 @@ def pace(plant: Mapping, full_h: float, full_w: float, *,
         height = after or after_twenty(plant, full_h).expected
         return _pace(_kind(plant), start, full_h, full_w, curve, height, 20.0)
     from src.succession import years_to_maturity             # noqa: PLC0415
-    return _pace("shrub", start, full_h, full_w, curve, GROWN * full_h,
+    return _pace(_kind(plant), start, full_h, full_w, curve, GROWN * full_h,
                  float(years or years_to_maturity(plant)))
 
 

@@ -242,7 +242,8 @@ function needledBuild(row, L, h, g, seed, how) {
 // (`_crLimbs`, 03e-crowns.js), were poles with bunches on them.
 function _crTiers(G, trunks) {
   const P = G.P, rng = G.rng, { H, R } = P, T = P.tiers, tr = trunks[0], up = [0, 1, 0];
-  const y0 = Math.max(0.02, P.base) * H, y1 = 0.965 * H, groups = Math.max(3, Math.round((y1 - y0) / Math.max(T.gap, H / 64))), limbs = [];
+  // (A young one's whorls are as far apart as it has grown in a year, a hand's breadth on a seedling, and its limbs as thin: V4.99.)
+  const few = P.young || 0, y0 = Math.max(0.02 + 0.08 * few, P.base) * H, y1 = 0.965 * H, groups = Math.max(3, Math.round((y1 - y0) / Math.max(T.gap * (1 - 0.7 * few), H / 64))), limbs = [];
   const turn = rng() * 6.283;
   // A pine is a cone while it is young, and loses the shape as it grows.
   const cone = P.form === 'irregular' ? _wdClamp((0.9 - P.tier) / 0.5, 0, 1) : 0, own = G.env;
@@ -256,10 +257,10 @@ function _crTiers(G, trunks) {
       let l = R * 1.15;
       for (let it = 0; it < 24; it++) {
         const q = _lbAdd(A, dir, l);
-        if (q[1] <= H && _lbLen2(q[0], q[2]) <= R * G.env(_wdClamp(q[1] / H, P.base, 1)) + 0.04) break;
+        if (q[1] <= H && _lbLen2(q[0], q[2]) <= R * G.env(_wdClamp(q[1] / H, P.base, 1)) + Math.min(0.04, 0.2 * R)) break;
         l *= 0.9;
       }
-      l = Math.max(0.12, l * (1.04 - T.uneven * Math.pow(rng(), 1.6)));
+      l = Math.max(Math.min(0.12, 0.5 * R), l * (1.04 - T.uneven * Math.pow(rng(), 1.6)));
       const low = 1 - 0.8 * u, sag = T.sag * l * low, lift = T.lift * l * low;
       const pts = [A, _lbAdd(_lbAdd(A, dir, l * 0.36), up, -0.6 * sag), _lbAdd(_lbAdd(A, dir, l * 0.72), up, -sag), _lbAdd(_lbAdd(A, dir, l), up, lift - sag)];
       for (const q of pts) q[1] = Math.max(q[1], 0.06 * H > 0.14 ? 0.14 : 0.06 * H);        // the lowest rest on the grass, not in it
@@ -267,7 +268,7 @@ function _crTiers(G, trunks) {
     }
   }
   for (const q of limbs) {
-    q.r = Math.max(0.004, Math.min(_crTaper(tr.r, q.y / tr.y1) * 0.5, 0.004 + 0.009 * q.l));
+    q.r = (1 - 0.6 * few) * Math.max(0.004, Math.min(_crTaper(tr.r, q.y / tr.y1) * 0.5, 0.004 + 0.009 * q.l));
     if (G.joints) G.joints.push({ tr, t: q.y / tr.y1, a: q.a, r: q.r });
   }
   _crClothe(G, limbs, T);
