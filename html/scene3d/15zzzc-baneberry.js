@@ -9,9 +9,10 @@
 // iNaturalist photographs (their ids in brackets). The owner has reviewed neither.
 //
 // RED BANEBERRY (Actaea rubra), 0.9 m tall and as wide.
-// * Several stems from one crown, each with two or three big leaves held out nearly level, one above the next, so the plant
-//   is tiers of leaflets (696856166, 41899040). A leaf is three parts, each of three or five leaflets, 5 to 8 cm long, cut
-//   into pointed lobes with coarse teeth, the end one in three; the veins sunk (211148792, 732572175, 41899035).
+// * Many stems from one crown, their big leaves one above the next from the ground to just under the flowers, so the plant
+//   is a mound of leaflets (696856166, 41899040). A leaf is three parts, each of three leaflets, 5 to 8 cm long and two
+//   thirds as broad, cut into pointed lobes with coarse teeth, the end one in three; the veins sunk (211148792, 732572175,
+//   41899035). Yellow-green in May, a deep blue-green by August (296658695).
 // * One white brush of flowers a stem, 4 to 5 cm long and nearly as wide, on a bare stalk just over the leaves: mostly
 //   threads (404222685, 392667941).
 // * Then thirty or so berries, each on a thin stalk that stands straight out: green ovals on purple stalks (41899028), and
@@ -23,7 +24,7 @@
 //   fine-toothed, all lying in one level (334791, 677169040, 415940536). A patch is a few of these. The young leaf is
 //   bronze, drooping, its veins puckered (197429284); it is yellow in September, or purple first (740138125, 151109116).
 // * The flowers stand apart and lower, on a stalk of their own from the ground: two to seven, mostly three, round heads
-//   4 to 5 cm across of some forty greenish-white flowers, each on a thread, their stamens standing out (209146370,
+//   4 to 5 cm across of some seventy greenish-white flowers, each on a thread, their stamens standing out (209146370,
 //   79372359, 391887753, 624415726).
 // * Then purple-black berries, 6 to 7 mm, a crown of points on each (539890885, 112488).
 // * In winter a short ringed stump with a pointed bud (13597032).

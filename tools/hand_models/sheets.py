@@ -231,22 +231,28 @@ def overview(names: list, plan: dict, before: Path, after: Path, title: str, was
 
 
 def table(names: list, before: Path, after: Path, was: str) -> str:
-    """The plan's table of what was measured, from the two runs' counts.json:
-    the triangles a frame drew before, near and from 7 m, and the model's
-    whole and light. Printed so no number in a plan is copied by hand."""
+    """The plan's table of triangles, the plant alone: as the release before drew
+    it in flower (the close frame's count less the ground's), and by ``check.py``
+    the model's whole build in the stage that has most of them, with that stage's
+    light one. Printed so no number in a plan is copied by hand. (The last column
+    was the far frame's count until V5.01: since V4.54 a far plant is a picture
+    of itself, and every plant's read the same.)"""
+    import check
     import model_references as mr
     import shoot
+    from tests import test_hand_models as t
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
     plan = shoot.spec()
-    counts = [json.loads((d / "counts.json").read_text(encoding="utf-8")) for d in (before, after)]
-    lines = [f"| Plant | {was} near / far | Whole | Light |", "|---|---|---|---|"]
+    was_drawn, now = (json.loads((d / "counts.json").read_text(encoding="utf-8")) for d in (before, after))
+    ground = min((c["triangles"] for key, c in now.items() if key.endswith("_far")), default=0)
+    got = check.built(t._STUBS + t._js("15j-byhand.js"), [[n, t._js(n)] for n in t._model_chunks()], check.sizes(names))
+    lines = [f"| Plant | {was} | Whole | Light |", "|---|---|---|---|"]
     for sci in names:
-        key = f"{mr.slug(sci)}_m{shoot.flower_month(rows[sci], plan.get(sci, {}))}_"
-        n = [[c.get(key + view, {}).get("triangles") for view in ("close", "far")] for c in counts]
-        say = lambda v: "?" if v is None else f"{v:,}"                       # noqa: E731
-        lines.append(f"| {rows[sci]['common_name'].split(' (')[0]} | {say(n[0][0])} / {say(n[0][1])} "
-                     f"| {say(n[1][0])} | {say(n[1][1])} |")
+        frame = was_drawn.get(f"{mr.slug(sci)}_m{shoot.flower_month(rows[sci], plan.get(sci, {}))}_close")
+        most = max(got[" ".join(sci.split()[:2]).lower()]["builds"], key=lambda b: b["whole"]["tris"])
+        lines.append(f"| {rows[sci]['common_name'].split(' (')[0]} | {frame['triangles'] - ground if frame else '?':{',' if frame else ''}} "
+                     f"| {most['whole']['tris']:,.0f} | {most['light']['tris']:,.0f} |")
     return "\n".join(lines)
 
 

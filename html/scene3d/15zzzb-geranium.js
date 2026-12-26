@@ -8,9 +8,10 @@
 // A plant made by hand (V5.01, F369): WHITE GERANIUM (Geranium richardsonii), 0.6 m tall, 0.45 m across. Read from
 // iNaturalist photographs (their ids in brackets). The owner has not reviewed it.
 //
-// * A mound of leaves on long stalks from the root, 7 to 10 cm across, cut three quarters of the way in into five or seven
-//   wedges, each with a few big teeth at its broad end (40490616, 18710369). Up the stems pairs of smaller ones, three to
-//   five narrower points (541793562, 113012501). Red in autumn, one leaf before the next (562820332).
+// * A mound of leaves on long stalks from the root, and lower ones on short stalks among them (113012501), 7 to 10 cm
+//   across, cut three quarters of the way in into five or seven wedges with big teeth down both sides (40490616, 18710369).
+//   Up the stems pairs of smaller ones, three to five narrower points (541793562, 113012501). Red in autumn, one leaf
+//   before the next (562820332).
 // * Four or five slim stems fork, and fork again, at each fork a pair of small leaves, and end in two flowers each on a
 //   thread (113012501, 107202749).
 // * A flower is 2.8 cm across: five round petals, broadest near the end, white, each with five fine violet lines that fork

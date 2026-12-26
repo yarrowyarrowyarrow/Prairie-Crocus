@@ -12,9 +12,11 @@
 // * From a green creeping root, single leaves on stout round stalks: heart-shaped, 7 to 11 cm long and nearly as wide, a
 //   short point at the tip, thick and shining, their fine veins sweeping round to it, the edges often turned up
 //   (84043543, 282210643, 300838134).
-// * A white hood 4 to 6 cm long, oval, open nearly flat, its tip a thin green roll; before it a blunt club 2 cm long, set
-//   with round green knobs and white threads (250323250, 81305007, 169987735, 284296229).
-// * Then a head of berries as big as a thumb's end, green, red in August (531843803, 308254883). The leaves go clear yellow
+// * A white hood 4 to 6 cm long, oval, open nearly flat, its tip a thin green roll; its foot wrapped round the stalk;
+//   before it a blunt club 2 cm long of round green knobs with flat cream-yellow dots between them (250323250, 81305007,
+//   169987735, 284296229).
+// * Then a head of berries as big as a thumb's end, green, red in August, the old hood out behind it, curled and a pinkish
+//   grey (531843803, 308254883). The leaves go clear yellow
 //   (739075369). Nothing but the root stands the winter.
 //
 // WATER SMARTWEED (Persicaria amphibia), 0.5 m tall and 0.75 across.
@@ -22,9 +24,11 @@
 //   stand up (128464962, 210613789, 85560444); on wet ground its stems stand, with longer pointed leaves (312010909,
 //   298092224, 58446646). The catalogue's half metre is the second, so this plant stands, with leaves of the first about
 //   its foot.
-// * Red stems with a swollen joint and a sheath at each leaf (551760137, 58446646).
+// * Red stems with a swollen joint and a sheath at each leaf, two to three centimetres from one to the next (551760137,
+//   58446646).
 // * Tight pink spikes, 2.5 to 4 cm long and 1.3 cm across: small deep pink grains at the top, the open flowers below them
-//   paler with fine threads standing out (22494714, 58446635, 155970).
+//   paler with fine threads standing out (22494714, 58446635, 155970); on the lying stems shorter ones, two together
+//   (210613789).
 // * Brown-red dead leaves on the stems into winter (460005142).
 //
 // AMERICAN BROOKLIME (Veronica americana), 0.2 m tall and 0.45 across.
@@ -54,6 +58,8 @@
       rise: (x, y) => { const u = Math.abs(x) / L, v = y / L; return L * (curl * u * u * 2.2 + 0.09 * u - 0.24 * Math.max(0, v) * v + 0.018 * Math.sin(ph + v * 7 + x * 40) * u * 3); },
       tint: (x, y, f) => mul(tint, 0.95 + 0.07 * f + 0.035 * Math.cos(Math.atan2(Math.abs(x), y + 0.12 * L) * 22)) });
   }
+  // Half the heart's breadth at v, near enough for handClear: full to its back lobes, narrowing to its tip.
+  const round = (v) => 0.43 * Math.sqrt(Math.max(0, 1 - (v < 0.24 ? Math.pow((0.24 - v) / 0.42, 4) : Math.pow((v - 0.24) / 0.62, 2))));
   function arum(B, o) {
     const { rnd, H, W, stage } = o, s = Math.min(1.15, H / 0.3), P = B.pig, rest = stage === 'rest', young = stage === 'leaf', late = stage === 'late';
     // The root: a jointed green rod half sunk in the mud, in three branches; the leaves stand one after another along each.
@@ -61,19 +67,22 @@
     const tufts = [rod(0.4, W * 0.24), rod(2.6, W * 0.26), rod(4.6, W * 0.28)];
     handLathe(P, [0, -0.003 * s, 0], [0, 1, 0], [[0, 0.007 * s], [0.0055 * s, 0.0062 * s], [0.0085 * s, 0.003 * s], [0.009 * s, 0]], B.n(8, 4), () => root);
     if (rest) { tufts.forEach((r) => { const e = handAlong(r, 1); handLathe(P, e.at, unit(add(e.dir, [0, 0.8, 0])), handEgg(0.026 * s, 0.0048 * s, B.n(5, 2), 0.9, 0.9), B.n(7, 3), (h) => own(h > 0.6 ? '#9aa25c' : '#7f8a4c', 0.2)); }); return; }
+    const set = [];
     tufts.forEach((r, c) => {
       const e0 = handAlong(r, 0.96), out0 = Math.atan2(e0.at[2], e0.at[0]), n = B.n(young ? 4 : 6, 3);
       for (let i = 0; i < n; i++) {
         // By turns to either side of the rod, the oldest furthest back and lowest, each a sheath at its foot, its blade near level.
         const node = handAlong(r, 0.98 - 0.72 * i / n), az = out0 + (i ? (i % 2 ? 1 : -1) * (0.85 + 0.8 * rnd()) : 0.5 * (rnd() - 0.5)), slack = i / n, tilt = 1.42 - 0.62 * slack - 0.18 * rnd(), len = H * (0.86 - 0.24 * slack) * (0.8 + 0.26 * rnd()) * (young ? 0.6 : 1), t = 0.88 + 0.22 * rnd(), y = late ? (rnd() < 0.8 ? 0.7 + 0.35 * rnd() : 0.15) : stage === 'seed' ? (rnd() < 0.2 ? 0.8 : 0) : 0, tint = gold(t, y);
-        const L = (0.1 + 0.03 * rnd()) * s * (young ? 0.78 : 1) * (i === 0 ? 0.8 : 1), pts = handPath(add(node.at, mul(handDir(az, 0), 0.004 * s)), handDir(az, 1.5 - 0.3 * slack), handDir(az, tilt), Math.max(0.02, len - L * 0.45), B.n(7, 1), 1), e = handAlong(pts, 1);
-        handTube(B.leaf, pts, (k) => (0.0036 - 0.0014 * k + 0.0022 * Math.max(0, 0.25 - k) * 4) * s, B.n(7, 3), (k) => mul(gold(1.0, y * 0.7), k < 0.2 ? 1.12 : 1), 0);
-        const el = (i ? 0.26 : 0.6) - 0.3 * slack - 0.24 * rnd() + (young ? 0.6 : 0);
-        heart(B, e.at, handDir(az, el), handDir(az, el + 1.5708), L, tint, (young ? 0.9 : 0.16) + 0.34 * rnd(), rnd);
+        const L = (0.1 + 0.03 * rnd()) * s * (young ? 0.78 : 1) * (i === 0 ? 0.8 : 1), el = (i ? 0.26 : 0.6) - 0.3 * slack - 0.24 * rnd() + (young ? 0.6 : 0), curl = (young ? 0.9 : 0.16) + 0.34 * rnd();
+        const q = handClear(set, (turn, tall) => { const a = az + turn, pts = handPath(add(node.at, mul(handDir(a, 0), 0.004 * s)), handDir(a, 1.5 - 0.3 * slack), handDir(a, tilt), Math.max(0.02, len * tall - L * 0.45), B.n(7, 2), 1); return { at: handAlong(pts, 1).at, dir: handDir(a, el), up: handDir(a, el + 1.5708), L: L, foot: -0.15, tip: 0.86, half: round, sag: (u, v) => curl * u * u * 2.2 + 0.09 * Math.abs(u) - 0.24 * Math.max(0, v) * v, stalk: pts }; });
+        handTube(B.leaf, q.stalk, (k) => (0.0036 - 0.0014 * k + 0.0022 * Math.max(0, 0.25 - k) * 4) * s, B.n(7, 3), (k) => mul(gold(1.0, y * 0.7), k < 0.2 ? 1.12 : 1), 0);
+        heart(B, q.at, q.dir, q.up, L, tint, curl, rnd);
       }
       if (young || late) return;
       for (let i = 0; i < (c === 0 ? 2 : 1); i++) {
-        const az = [0.6, 2.7, 4.9][c] + i * 1.9 + 0.4 * rnd(), high = H * (0.62 + 0.16 * rnd()), pts = handPath(e0.at, unit(add([0, 1, 0], mul(handDir(az, 0), 0.24))), unit(add([0, 1, 0], mul(handDir(az, 0), 0.42))), high, B.n(6, 2), 1), e = handAlong(pts, 1);
+        const az0 = [0.6, 2.7, 4.9][c] + i * 1.9 + 0.4 * rnd(), high = H * (0.62 + 0.16 * rnd());
+        // (The hood, or the fruit, is a blade that stands up at the end of its stalk.)
+        const q = handClear(set, (turn, tall) => { const a = az0 + 1.6 * turn, pts = handPath(e0.at, unit(add([0, 1, 0], mul(handDir(a, 0), 0.24))), unit(add([0, 1, 0], mul(handDir(a, 0), 0.42))), high * (0.6 + 0.4 * tall), B.n(6, 2), 1); return { at: handAlong(pts, 1).at, dir: [0, 1, 0], up: handDir(a, 0), L: 0.056 * s, foot: -0.05, tip: 1, half: (v) => 0.46 * Math.sqrt(Math.max(0, 1 - Math.pow(1.9 * v - 0.9, 2))), sag: () => 0, stalk: pts, az: a }; }), pts = q.stalk, az = q.az, e = handAlong(pts, 1);
         line(P, pts, 0.0034 * s, 0.0026 * s, B.n(7, 3), own('#8ea553', 0.2));
         if (stage === 'seed') fruit(B, e.at, e.dir, az, s, rnd); else hood(B, e.at, e.dir, az, s * (0.94 + 0.2 * rnd()), stage === 'full' && i % 2 === 1, rnd);
       }

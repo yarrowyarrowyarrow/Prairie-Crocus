@@ -12,11 +12,11 @@
 // * Straight unbranched stems, a few to a clump, narrow leaves 5 to 9 cm long, single below and in one or two whorls of five
 //   to seven at the top (199215187, 558522976, 171641851).
 // * One flower, sometimes two or three, held straight up: six petals, each on a narrow claw with a gap between it and the
-//   next, the blade 5 to 6 cm long, arching out, drawn to a point; vermilion, yellow at the foot with some dozen maroon
+//   next, the blade 5 to 6 cm long, arching out, drawn to a point; vermilion, yellow at the foot with some two dozen maroon
 //   spots; six red-orange threads with dark anthers and a stout style (704147067, 401186060, 185275506). From the side a
 //   chalice (212940067). Most of the photographs of the whole plant are of the rare yellow form; it is not made.
-// * Then an upright seed vessel 4 to 5 cm long, blunt, six-ribbed, green, dull purple, straw, split in three by winter
-//   (171641851, 558522976, 445510543, 66225379).
+// * Then an upright seed vessel 4 to 5 cm long, broadest a third of the way down, six-ribbed, green, then straw, split in
+//   three by winter (171641851, 558522976, 445510543, 66225379).
 //
 // YELLOW LADY'S SLIPPER (Cypripedium parviflorum), 0.5 m.
 // * A clump of stems, each with three to five broad leaves, 11 to 17 cm, ribbed from end to end, clasping it and arching out

@@ -9,15 +9,16 @@
 // brackets). The owner has not reviewed it.
 //
 // PALMATE-LEAVED COLTSFOOT (Petasites frigidus), 0.5 m tall and 0.9 across in the catalogue.
-// * In April thick pale green or purplish stalks come straight up out of the mud, 15 to 30 cm, dressed in long pointed clasping
-//   scales, each with a ball of heads at its top, 4 to 6 cm across (248042517, 196787429, 386697308, 71715101).
+// * In April thick pale green or purplish stalks come straight up out of the mud, 15 to 30 cm, dressed in long pointed
+//   clasping scales, each with a ball of heads at its top, 4 to 6 cm across (248042517, 196787429, 386697308, 71715101).
 // * One head is a centimetre: a green or wine cup, a tuft of white or pinkish tubes and a ragged ring of narrow white rays
 //   (201787494, 125593744).
-// * As it goes over, the stalk and the threads of the heads lengthen, and each is a tuft of white down (132626435, 202083392).
-// * Then the leaves, one to a stalk from the root, 12 to 22 cm across and a hand's height up: cut half way or more into five to seven
-//   lobes, each with a few coarse teeth; light green and dull above, white-felted beneath (679363910, 85751067, 202508949,
-//   288733131, 290545319). The species also has leaves no more than wavy at the edge (133911262, 134597367): not made here, for
-//   the catalogue's plant is the palmate one.
+// * As it goes over, the stalk and the threads of the heads lengthen, and each is a tuft of white down (132626435,
+//   202083392).
+// * Then the leaves, one to a stalk from the root, 12 to 22 cm across and a hand's height up: cut half way or more into
+//   five to seven lobes, each with a few coarse teeth; light green and dull above, white-felted beneath (679363910,
+//   85751067, 202508949, 288733131, 290545319). The species also has leaves no more than wavy at the edge (133911262,
+//   134597367): not made here, for the catalogue's plant is the palmate one.
 // * They go in October. Nothing stands over the winter.
 //
 // Estimates: how many stalks and leaves stand in the plant's width.

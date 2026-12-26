@@ -64,6 +64,43 @@ function handRays(B, part, at, dir, up, q) {
     }
   }
 }
+// Broad leaves that keep out of one another. `make(turn, tall)` is the leaf turned so far about its foot, its stalk so many times
+// as long: {at, dir, up, L, foot, tip, half(v), sag(u, v), stalk}, in shares of its length L: where its outline begins and ends
+// along it, half its breadth at v, how far it stands over its own plane. The nearest place to its own where neither it nor its
+// stalk runs through anything in `set` is taken, or the one that runs through least, and put in the set. A thing with no L is a
+// stalk alone. (The water arum's leaves went through one another, eighteen pairs of them, and no one saw it until some were yellow.)
+function handClear(set, make) {
+  const add = _hdAdd, sub = _hdSub, mul = _hdMul, dot = _hdDot;
+  const frame = (q) => {
+    q.lines = [q.stalk];
+    if (!q.L) return q;
+    q.y = _hdUnit(q.dir); q.x = _hdUnit(_hdCross(q.up, q.y)); q.z = _hdCross(q.y, q.x);
+    const rows = Array.from({ length: 7 }, (_, i) => { const v = q.foot + (q.tip - q.foot) * (0.04 + 0.153 * i), h = q.half(v); return [-0.94, -0.47, 0, 0.47, 0.94].map((a) => add(add(add(q.at, mul(q.x, a * h * q.L)), mul(q.y, v * q.L)), mul(q.z, q.sag(a * h, v) * q.L))); });
+    q.lines.push(...rows, ...[0, 1, 2, 3, 4].map((j) => rows.map((r) => r[j]))); q.mid = rows[3][2];
+    return q;
+  };
+  // Where a point is about a blade: how far over its face, and whether its outline holds it.
+  const about = (b, p) => { const d = sub(p, b.at), u = dot(d, b.x) / b.L, v = dot(d, b.y) / b.L; return [dot(d, b.z) / b.L - b.sag(u, v), v > b.foot && v < b.tip && Math.abs(u) < b.half(v)]; };
+  // How often a thing's lines go through a blade; its stalk's counts for four.
+  const through = (b, q) => {
+    if (!b.L) return 0;
+    const apart = q.L && _hdLen(sub(b.mid, q.mid)) > 0.75 * (b.L + q.L);
+    let k = 0;
+    (q.lines || [q.stalk]).forEach((w, j) => { for (let i = 1, was = j && apart ? null : about(b, w[0]); was && i < w.length; i++) { const now = about(b, w[i]); if (was[0] * now[0] < 0 && about(b, _hdLerp(w[i - 1], w[i], was[0] / (was[0] - now[0])))[1]) k += j ? 1 : 4; was = now; } });
+    return k;
+  };
+  const spots = [1, 1.14, 0.86, 1.3, 0.7].flatMap((tall) => [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.95, -0.95, 1.3, -1.3, 1.7, -1.7].map((turn) => [turn, tall, Math.abs(turn) + 2 * Math.abs(tall - 1)])).sort((p, q) => p[2] - q[2]);
+  let best = null, least = 1e9;
+  for (const [turn, tall] of spots) {
+    const q = frame(make(turn, tall));
+    let k = 0;
+    for (const b of set) if (k < least) k += through(b, q) + through(q, b);
+    if (k < least) { least = k; best = q; }
+    if (!least) break;
+  }
+  set.push(best);
+  return best;
+}
 // A petal (or a leaf) as a surface things can be laid on: handSheet's own shape, given back as a function: at(x, u, lift),
 // x along it and u across, 0 to 1 and -1 to 1. Its veins, its spots. sp: {len, wid, profile, bend, cup, twist}, each a
 // number or a function of x. handSkin draws it, and handVein a line on it.
@@ -261,14 +298,20 @@ function handVein(part, at, a, b, half, n, col, wid) {
       const out = i < brim, f = out ? 0.9 + 0.1 * rnd() : 0.86 * Math.sqrt((i - brim + 0.6) / (n - brim)), a = out ? i / brim * TAU + 0.14 * rnd() : i * GOLD, q = add(mul(x, Math.cos(a)), mul(y, Math.sin(a)));
       const lean = (out ? 1.02 + 0.62 * rnd() : 0.75 * f * f + 0.2 * rnd()) * (shut ? 0.45 : 1), t = unit(add(mul(z, Math.cos(lean)), mul(q, Math.sin(lean)))), l = r * (out ? 0.72 + 0.42 * rnd() : 0.24 + 0.24 * f * f);
       const p0 = add(add(mid, mul(q, r * f * (shut ? 0.88 : 0.98))), mul(z, r * (0.04 + (shut ? 0.32 : 0.06) * f))), p1 = add(p0, mul(t, l)), w = _hdPerp(t);
-      handSliver(B.pig, p0, t, w, l, out ? 0.00055 : 0.0004, 0, own('#bb2440', 0.5), own('#d63a52', 0.6));
-      if (whole) drop(B, p1, t, out ? 0.00042 + 0.0001 * rnd() : 0.00028 + 0.00008 * rnd(), out ? 5 : 3);
+      if (whole) hair(B.pig, p0, p1, w, out ? 0.0005 : 0.00044, out ? 0.00026 : 0.00022, own('#b3203a', 0.45), own('#d2334d', 0.6)); else handSliver(B.pig, p0, t, w, l, out ? 0.00055 : 0.0004, 0, own('#bb2440', 0.5), own('#d63a52', 0.6));
+      if (whole) drop(B, p1, t, out ? 0.00034 + 0.00009 * rnd() : 0.00025 + 0.00007 * rnd(), out ? 5 : 3);
     }
   }
-  // A hair's end: a red knob in a clear bead, which takes the light: from any distance a white spark.
+  // A hair that keeps some of its width to its end: a sliver comes to a point, and its drop would hang in the air.
+  function hair(P, a, b, side, w0, w1, c0, c1) {
+    const at = P.pos.length / 3; for (const [p, w, c] of [[a, w0, c0], [b, w1, c1]]) for (const d of [-0.5, 0.5]) _hdVert(P, add(p, mul(side, d * w)), c, 9, 0);
+    P.idx.push(at, at + 2, at + 1, at + 1, at + 2, at + 3);
+  }
+  // A hair's end: a red knob in a clear bead, a fourteenth as wide as the pad. The bead takes the knob's red, and the sky is
+  // one white spark on the side that looks up.
   function drop(B, c, t, r, m) {
-    const P = B.pig, base = P.pos.length / 3, u = _hdPerp(t), v = _hdCross(t, u), c0 = own('#dd7489', 0.8), c1 = own('#fbdfe3', 0.95), c2 = own('#ffffff', 0.95);
-    _hdVert(P, sub(c, mul(t, r)), c0, 9, 0); for (let j = 0; j < m; j++) { const a = j / m * TAU; _hdVert(P, add(c, add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))), c1, 9, 0); } _hdVert(P, add(c, mul(t, r)), c2, 9, 0);
+    const P = B.pig, base = P.pos.length / 3, u = _hdPerp(t), v = _hdCross(t, u), red = hex('#c92f4a'), sky = hex('#fff4f3'), of = (d) => lit(mix(red, sky, Math.pow(Math.max(0, 0.5 + 0.5 * d[1]), 4)), 0.85);
+    _hdVert(P, sub(c, mul(t, r)), of(mul(t, -1)), 9, 0); for (let j = 0; j < m; j++) { const a = j / m * TAU, q = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); _hdVert(P, add(c, mul(q, r)), of(q), 9, 0); } _hdVert(P, add(c, mul(t, r)), of(t), 9, 0);
     for (let j = 0; j < m; j++) { const a = base + 1 + j, b = base + 1 + (j + 1) % m; P.idx.push(base, b, a, base + 1 + m, a, b); }
   }
   // The flower stalk: straight below, its end curled over, and what it carries in one row along the outside.

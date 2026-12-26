@@ -415,6 +415,24 @@ Read this before step 3. Each cost a round of pictures at least once.
 - **Seen from behind.** A bract or a leaf that hugs its stem shows its under side, which the
   shader draws dark: the owl clover's spike was a black cob. Draw such a part in `B.pig`,
   half lit from within (`lit(colour, 0.5)`, V5.01).
+- **A red the spring turns green.** In a herb's first months the season takes its leaf colour a third
+  of the way to a young yellow-green (`01d-season.js`), so the sarsaparilla's mahogany opened olive
+  whatever red it was given. Start from a colour near black (`leafAt`), and give the leaf a tint whose
+  hue takes that green out again (about [0.39, 0.08, 0.5], `15zzzc-baneberry.js`, V5.01).
+- **A cut nobody can see, and a roof on every lobe.** The coltsfoot's lobes were parted by hairlines and
+  each folded like a roof, and the leaf was a wheel of loose boards. An open cut is a seventh of a lobe
+  wide and round at its foot; a lobe of a flat leaf rises a hundredth of its breadth, not a twentieth
+  (`15zzzf-coltsfoot.js`, V5.01).
+- **What clothed a stem, made slimmer.** The stem's end is then bare, and it is a cut tube: taper an axis
+  to nothing whenever its bracts or its top leaves are made narrower (V5.01).
+- **Leaves through one another.** Broad leaves set by chance pass through each other, and nobody sees it
+  while all are one green: the water arum's were found in August, when some had turned yellow (V5.01).
+  Look at a broad-leaved plant in the month its colours are mixed; `handClear` (`15zzx-rosettes.js`)
+  gives each leaf the nearest place where it runs through none that stands already.
+- **A drop, or a bead, as a white dot.** Water is the colour of what is behind it with one spark on it.
+  Drawn white the sundew's drops were a dotted line round every leaf: a red bead, white only where it
+  looks at the sky (`drop`, `15zzx-rosettes.js`). And a sliver comes to a point, so what it carries hangs
+  in the air: a hair that ends in something is a strip (`hair`, V5.01).
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

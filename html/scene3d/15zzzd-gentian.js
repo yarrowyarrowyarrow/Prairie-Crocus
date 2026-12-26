@@ -12,7 +12,8 @@
 // * Stiff stems, green to purple, a pair of clasping pointed leaves at each joint, 2 to 4 cm (542581883, 464441373).
 // * Flowers upright in the angles of the upper leaves, one to three to an angle and more at the top: a tube a good
 //   centimetre long, dull green to purple, and five violet points spread to a star a centimetre across, a white fringe in
-//   its throat (93441711, 4194582, 303362525). Buds are pointed ovals, green with violet tips (555831513, 45349595).
+//   its throat (93441711, 4194582, 303362525). Buds are pointed ovals, green with violet tips, one
+//   alone at the end of each stem (555831513, 45349595).
 // * Then a slim purple-brown pod standing out of the withered tube (87953748).
 //
 // YELLOW OWL CLOVER (Orthocarpus luteus), 0.3 m.
@@ -29,11 +30,11 @@
 // * In winter straw stems and purple buds at the ground (13300574, 13300571).
 //
 // BASTARD TOADFLAX (Comandra umbellata), 0.2 m tall and 0.4 across.
-// * Many leafy stems from a creeping root, not a clump: blue-green leaves, oblong, 2 to 3 cm (77521845, 489014930,
+// * Many leafy stems from a creeping root, not a clump: grey-green leaves, oblong, 2 to 3 cm (77521845, 489014930,
 //   398510990).
 // * At the top round clusters of small white stars, 5 to 6 mm, five points each, dark in the middle with gold specks
 //   (14053, 77521827, 112695868); leafy shoots grow past them (395961444).
-// * Then round fruits like small green apples, brown later, each with its dried crown (211958594, 398510990).
+// * Then green egg-shaped fruits, brown later, each narrowing into its dried grey crown (211958594, 398510990).
 //
 // Estimates: how many stems of each stand in the plant's width.
 (function () {
