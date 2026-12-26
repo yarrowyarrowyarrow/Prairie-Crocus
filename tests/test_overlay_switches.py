@@ -78,7 +78,7 @@ class OverlaySwitches(unittest.TestCase):
         # Every test starts with nothing drawn.
         self._win.map_widget.clear_sun_path()
         self._win.map_widget.clear_wind_overlay()
-        self.a._web_toggle.setChecked(False)
+        self.a._habitat_page.web.toggle.setChecked(False)
         self.addCleanup(self._win._clear_undo)
 
     def _offered(self, boxes, need):
@@ -150,19 +150,19 @@ class OverlaySwitches(unittest.TestCase):
     # ── Habitat › the relationship web ───────────────────────────────────────
 
     def test_the_web_filters_wait_for_the_web(self):
-        a = self.a
-        boxes = tuple(a._web_layer_boxes.values())
+        web = self.a._habitat_page.web
+        boxes = tuple(web.boxes.values())
         self.assertEqual(len(boxes), 5)
         self._held(boxes, self.S.WEB_FIRST)
-        a._web_toggle.setChecked(True)
+        web.toggle.setChecked(True)
         self._offered(boxes, self.S.WEB_FIRST)
-        a._web_toggle.setChecked(False)
+        web.toggle.setChecked(False)
         self._held(boxes, self.S.WEB_FIRST)
 
     def test_a_held_web_filter_looks_held(self):
         """Its own stylesheet named one colour for every state, so a disabled
         filter read exactly like an offered one."""
-        box = next(iter(self.a._web_layer_boxes.values()))
+        box = next(iter(self.a._habitat_page.web.boxes.values()))
         self.assertIn("QCheckBox:disabled", box.styleSheet())
         from src.ui_style import APP_STYLE
         self.assertIn("QCheckBox:disabled", APP_STYLE)

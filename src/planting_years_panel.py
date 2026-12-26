@@ -4,12 +4,13 @@ src/planting_years_panel.py — Design › Over time's *Planted over the years*
 
 Design principle P4 — see docs/DESIGN_PHILOSOPHY.md.
 
-The page that asks the one question ``planting_years`` answers (over how many
-years?) and shows the answer as a card for each year: what goes in, how many
-plants of how many kinds, and what the plants cost, each from the design as it
-is stored. Under the cards a person moves what they have selected on the map
-to another year, because the split is a first guess by rule and the work is
-theirs.
+The card that asks the one question ``planting_years`` answers (over how many
+years?) and shows the answer year by year: a bar for how many plants go in,
+how many kinds, what they cost and where they stand, each from the design as
+it is stored. Until V5.03 (F408) it opened on two paragraphs and a button; the
+explanation is behind the card's ⓘ now. Under the years a person moves what
+they have selected on the map to another year, because the split is a first
+guess by rule and the work is theirs.
 
 * **Split the planting** deals the design into the years chosen, one undo
   step; **All in one year** takes every year away.
@@ -30,22 +31,24 @@ flow, wired from ``side_panel_layout.over_time_page`` and
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget,
-)
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSpinBox, QVBoxLayout
 
+from src import picture_style as ps
 from src import planting_years
+from src.design_cards import (
+    Card, action, clear, let_wheel_through, link, text,
+)
+from src.pictures import Meter
 
 #: The heading of the section, on the Over time page.
 HEADING = "Planted over the years"
 
-_INTRO = ("A yard this size is not planted in one season. Choose how many "
-          "years the planting takes, and see what goes in each year.")
-_NONE_YET = ("Everything goes in in one year. Nothing here changes the "
-             "design's plants or where they stand: only when each goes in.")
-_CARD = ("QFrame#year_card { border: 1px solid #3a5a3a; border-radius: 6px; "
-         "background: rgba(90,140,70,0.10); } "
-         "QFrame#year_card QLabel { background: transparent; border: none; }")
+_NONE_YET = "It is all planted in one year."
+_NO_PLANTS = "Place plants, then spread the planting over several years."
+#: Behind the ⓘ while the design is in one year.
+_WHAT = ("Choose how many years the planting takes and see what goes in each "
+         "one. It changes when each plant goes in, not the plants or where "
+         "they stand.")
 
 
 def _get_plant():
@@ -82,8 +85,8 @@ def split(main, years: int) -> int:
 def all_in_one_year(main) -> int:
     with main._persistence.checkpoint("plant it all in one year"):
         count = planting_years.clear(main._project, _store(main))
-    _after(main, "Everything goes in in one year again."
-           if count else "Everything already goes in in one year.")
+    _after(main, "It is all planted in one year again."
+           if count else "It is all planted in one year already.")
     return count
 
 
@@ -126,96 +129,69 @@ def on_selection_staged(main, payload: dict) -> int:
 
 
 def card_words(row) -> tuple:
-    """``(heading, body)`` for a year's card. Qt-free."""
+    """``(heading, what is under it, all of what goes in)`` for a year: the
+    middle one names the two largest of each and counts the rest. Qt-free."""
     from src.sourcing import format_cost
     lo, hi = row.cost
     head = f"Year {row.year}: {row.plants:,} plant{'s' if row.plants != 1 else ''}"
+    body = planting_years.row_words(row, places=2, built=2)
     if row.plants:
         head += f" of {row.kinds} kind{'s' if row.kinds != 1 else ''}"
         cost = format_cost(lo, hi) if round(lo) != round(hi) else f"${lo:,.0f}"
-        head += f", about {cost}"
-    return head, planting_years.row_words(row)
+        body = f"About {cost}. {body}"
+    return head, body, planting_years.row_words(row)
 
 
-class PlantingYears(QWidget):
+class PlantingYears(Card):
     """Design › Over time's *Planted over the years*."""
 
     def __init__(self, main, parent=None):
-        super().__init__(parent)
+        super().__init__(HEADING, why=_WHAT, parent=parent)
         self._main = main
-        self.setAccessibleName(HEADING)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(6, 6, 6, 10)
-        lay.setSpacing(6)
+        self.status = self.add(text(_NONE_YET, "body"))
 
-        intro = QLabel(_INTRO)
-        intro.setWordWrap(True)
-        lay.addWidget(intro)
+        self._cards = QVBoxLayout()
+        self._cards.setSpacing(10)
+        self.col.addLayout(self._cards)
+        self.cards: list = []           # [(year, heading label, body, button)]
+        self._shown_years = 0
 
-        row = QHBoxLayout()
-        row.setSpacing(6)
-        over = QLabel("Plant it &over")
-        self.years = QSpinBox()
-        self.years.setRange(planting_years.MIN_YEARS, planting_years.MAX_YEARS)
-        self.years.setValue(3)
-        self.years.setSuffix(" years")
-        self.years.setAccessibleName("Years to plant it over")
+        over = QLabel("&Over")
+        self.years = _years(planting_years.MIN_YEARS, "Years to plant it over",
+                            " years", 3)
         over.setBuddy(self.years)
-        self.split_button = QPushButton("Split the planting")
+        self.split_button = action("Split the planting")
         self.split_button.setToolTip(
             "Give every plant a year: what is built and every tree in year "
             "1, then place by place, the slowest to grow in first.")
         self.split_button.clicked.connect(
             lambda: split(self._main, self.years.value()))
-        row.addWidget(over)
-        row.addWidget(self.years)
-        row.addWidget(self.split_button)
-        row.addStretch()
-        lay.addLayout(row)
+        self._split_row = _line(over, self.years, self.split_button, None)
+        self.add(self._split_row)
 
-        self.status = QLabel(_NONE_YET)
-        self.status.setWordWrap(True)
-        lay.addWidget(self.status)
-
-        self._cards = QVBoxLayout()
-        self._cards.setSpacing(6)
-        lay.addLayout(self._cards)
-        self.cards: list = []           # [(year, heading label, body, button)]
-        self._shown_years = 0
-
-        move = QHBoxLayout()
-        move.setSpacing(6)
-        self.move_label = QLabel("Move what is selected on the map to &year")
-        self.move_label.setWordWrap(True)
-        self.move_year = QSpinBox()
-        self.move_year.setRange(1, planting_years.MAX_YEARS)
-        self.move_year.setAccessibleName("Year to move the selection to")
-        self.move_label.setBuddy(self.move_year)
-        self.move_button = QPushButton("Move")
+        move = QLabel("Move what is selected on the map to &year")
+        move.setWordWrap(True)
+        self.move_year = _years(1, "Year to move the selection to", "", 1)
+        move.setBuddy(self.move_year)
+        self.move_button = action("Move")
         self.move_button.setToolTip(
             "Select plants, beds or things on the map first (click one, or "
             "hold Shift and drag a box), then move them to the year that "
             "suits the work.")
         self.move_button.clicked.connect(
             lambda: ask_move(self._main, self.move_year.value()))
-        move.addWidget(self.move_label, 1)
-        move.addWidget(self.move_year)
-        move.addWidget(self.move_button)
-        self._move_row = QWidget()
-        self._move_row.setLayout(move)
-        move.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(self._move_row)
+        self._move_row = _line(move, self.move_year, self.move_button)
+        self._move_row.layout().setStretch(0, 1)
+        self.add(self._move_row)
 
-        self.one_year_button = QPushButton("All in one year")
-        self.one_year_button.setToolTip(
-            "Take every year away: everything goes in at once, as before.")
+        self.one_year_button = link("Put it all back in one year",
+                                    "All in one year",
+                                    "Take every year away: everything goes "
+                                    "in at once, as before.")
         self.one_year_button.clicked.connect(
             lambda: all_in_one_year(self._main))
-        lay.addWidget(self.one_year_button, 0, Qt.AlignmentFlag.AlignLeft)
-
-        self.about = QLabel(planting_years.ABOUT)
-        self.about.setWordWrap(True)
-        lay.addWidget(self.about)
+        self.col.addWidget(self.one_year_button, 0,
+                           Qt.AlignmentFlag.AlignLeft)
         self.refresh()
 
     def rows(self) -> list:
@@ -223,48 +199,29 @@ class PlantingYears(QWidget):
                                       get_plant=_get_plant())
 
     def refresh(self) -> None:
-        """Draw the cards from the design as it is stored now."""
+        """Draw the years from the design as it is stored now."""
         try:
             rows = self.rows()
         except Exception:                                  # noqa: BLE001
             rows = []
         while self._cards.count():
-            item = self._cards.takeAt(0)
-            if item.widget() is not None:
-                item.widget().deleteLater()
+            old = self._cards.takeAt(0).widget()
+            old.hide()
+            old.deleteLater()
         self.cards = []
         staged = bool(rows)
+        most = max([r.plants for r in rows] or [1]) or 1
         for row in rows:
-            card = QFrame()
-            card.setObjectName("year_card")
-            card.setStyleSheet(_CARD)
-            inner = QVBoxLayout(card)
-            inner.setContentsMargins(8, 6, 8, 6)
-            inner.setSpacing(4)
-            head_words, body_words = card_words(row)
-            head = QLabel(head_words)
-            head.setStyleSheet("font-weight: bold;")
-            head.setWordWrap(True)
-            body = QLabel(body_words)
-            body.setWordWrap(True)
-            body.setTextInteractionFlags(
-                Qt.TextInteractionFlag.TextSelectableByMouse)
-            button = QPushButton(f"Show year {row.year} on the map")
-            button.setAccessibleName(f"Show year {row.year} on the map")
-            button.clicked.connect(
-                lambda _checked=False, y=row.year: show_year(self._main, y))
-            card.setAccessibleName(head_words)
-            inner.addWidget(head)
-            inner.addWidget(body)
-            inner.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
-            self._cards.addWidget(card)
-            self.cards.append((row.year, head, body, button))
+            self._cards.addWidget(self._year(row, most))
         self.status.setText(
             f"The planting is split over {len(rows)} years." if staged
-            else _NONE_YET)
+            else _NONE_YET if self._some() else _NO_PLANTS)
+        self.why.set_words(planting_years.ABOUT if staged else _WHAT)
+        self._split_row.setVisible(staged or self._some())
+        self.split_button.setText("Split it again" if staged
+                                  else "Split the planting")
         self._move_row.setVisible(staged)
         self.one_year_button.setVisible(staged)
-        self.about.setVisible(staged)
         if staged:
             # A thing can be moved one year past the last, to add a year.
             self.move_year.setMaximum(min(planting_years.MAX_YEARS,
@@ -272,3 +229,64 @@ class PlantingYears(QWidget):
             if len(rows) != self._shown_years:   # a design opened, or a split
                 self.years.setValue(max(planting_years.MIN_YEARS, len(rows)))
         self._shown_years = len(rows)
+
+    def _some(self) -> bool:
+        return any((f.get("properties") or {}).get("element_type") == "plant"
+                   for f in (self._main._project or {}).get("features") or [])
+
+    def _year(self, row, most: int):
+        """One year: how many plants as a bar, what goes in, the way to see
+        it on the map."""
+        box = clear()
+        col = QVBoxLayout(box)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(3)
+        head_words, body_words, all_of_it = card_words(row)
+        box.setAccessibleName(head_words)
+        box.setToolTip(all_of_it)
+        head, body = text(head_words, "strong"), text(body_words, "note")
+        body.setAccessibleDescription(all_of_it)
+        body.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse)
+        size = Meter(colour=ps.LEAF)
+        size.show_share(row.plants / most, head_words)
+        button = link("Show on the map", f"Show year {row.year} on the map")
+        button.clicked.connect(
+            lambda _checked=False, y=row.year: show_year(self._main, y))
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        top.addWidget(head, 1)
+        top.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+        col.addLayout(top)
+        col.addWidget(size)
+        col.addWidget(body)
+        self.cards.append((row.year, head, body, button))
+        return box
+
+
+def _years(least: int, name: str, suffix: str, value: int) -> QSpinBox:
+    box = QSpinBox()
+    box.setRange(least, planting_years.MAX_YEARS)
+    box.setValue(value)
+    box.setSuffix(suffix)
+    box.setAccessibleName(name)
+    box.setMinimumHeight(26)
+    let_wheel_through(box)
+    return box
+
+
+def _line(*widgets):
+    """Widgets on a line of their own, clear behind; ``None`` stretches."""
+    box = clear()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(8)
+    for w in widgets:
+        if w is None:
+            row.addStretch(1)
+            continue
+        if isinstance(w, QLabel):
+            w.setStyleSheet(f"QLabel {{ color: {ps.BODY}; background: "
+                            "transparent; border: none; }")
+        row.addWidget(w)
+    return box

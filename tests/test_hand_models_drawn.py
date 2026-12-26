@@ -66,9 +66,9 @@ class TheRealViewer(unittest.TestCase):
         # A yard's own pond, with a bed of duckweed on it and without (V4.75).
         for name in ("pond", "bare") if cls.PONDSIDE else ():
             routes[f"/__yard/{name}.json"] = cls._a_yards_pond(ry, name == "pond")
-            for view, (at, _more) in cls.PONDSIDE.items():
-                shots.append({"name": f"{name}_{view}", "scene": f"/__yard/{name}.json", "quality": 2,
-                              "view": {"at": at, "looks_at": [0, 0, 0]}})
+            for view, (at, _more, moments) in cls.PONDSIDE.items():
+                shots += [{"name": f"{name}_{view}_{s}", "scene": f"/__yard/{name}.json", "quality": 2, "moment": s,
+                           "view": {"at": at, "looks_at": [0, 0, 0]}} for s in moments]
         # A page of them at a time (V4.86). All in one took the whole of the
         # quarter of an hour a page may, on GitHub's machine, for V4.85.
         import html
@@ -103,14 +103,18 @@ class TheRealViewer(unittest.TestCase):
     #: How many pictures a page takes.
     A_PAGE = 80
 
-    #: Where a pond is looked at from, and what share of the picture duckweed must
-    #: change. While the water hid what lay low on it it changed nothing from
-    #: either; it is 0.0014 of the picture from the bank and 0.2 from over it.
-    #: (Counted in pixels since V4.83. It was the bytes the picture grew by, and
-    #: water with ripples in it has bytes of its own. From the bank its fronds are
-    #: a pixel or two each and nearly as light as the water: 0.0018 until V4.84,
-    #: and 0.0009 while they were lightened for a shade that what floats has not.)
-    PONDSIDE = {"bank": ([0, 1.7, 6], 0.0011), "over": ([0, 0.75, 0.75], 0.1)}
+    #: Where a pond is looked at from, what share of the picture duckweed must
+    #: change, and the seconds its water is held at. While the water hid what lay
+    #: low on it it changed nothing from either; it is 0.0014 of the picture from
+    #: the bank and 0.2 from over it. (Counted in pixels since V4.83. It was the
+    #: bytes the picture grew by, and water with ripples in it has bytes of its own.
+    #: From the bank its fronds are a pixel or two each and nearly as light as the
+    #: water: 0.0018 until V4.84, and 0.0009 while they were lightened for a shade
+    #: that what floats has not.) The ripple under a frond says whether it is told
+    #: from the water, and the page had stopped them at another moment in every run:
+    #: 0.00105 to 0.00127, for one scene. At these five it is 0.00119, and 0.00081
+    #: with that fault put back (V5.03).
+    PONDSIDE = {"bank": ([0, 1.7, 6], 0.0011, (0, 1, 2, 4, 8)), "over": ([0, 0.75, 0.75], 0.1, (0,))}
 
     @staticmethod
     def _a_yards_pond(ry, planted: bool) -> dict:
@@ -131,11 +135,15 @@ class TheRealViewer(unittest.TestCase):
     def test_a_duckweed_is_seen_on_a_yards_pond(self):
         """V4.75: it lay under the water of every pond a yard has. Drawn still,
         a picture it is not in is the same picture as one of the pond without it."""
-        for view, (_at, share) in self.PONDSIDE.items():
+        for view, (_at, share, moments) in self.PONDSIDE.items():
             with self.subTest(view):
-                self.assertEqual(self.hand[f"pond_{view}"]["now"]["plants"], 49)
-                self.assertIsNone(self.hand[f"bare_{view}"]["now"])
-                self.assertGreater(pixels_changed(self.pictures[f"pond_{view}"], self.pictures[f"bare_{view}"]), share)
+                changed = []
+                for s in moments:
+                    pond, bare = f"pond_{view}_{s}", f"bare_{view}_{s}"
+                    self.assertEqual(self.hand[pond]["now"]["plants"], 49)
+                    self.assertIsNone(self.hand[bare]["now"])
+                    changed.append(pixels_changed(self.pictures[pond], self.pictures[bare]))
+                self.assertGreater(sum(changed) / len(changed), share, changed)
 
     def test_every_picture_was_drawn(self):
         self.assertNotIn("3D viewer error", self.dom)

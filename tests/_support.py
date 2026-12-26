@@ -59,6 +59,8 @@ The other shared pieces
   guards that walk ``src/`` several times.
 - ``sent_scene(js)``: the scene in a message to the 3D page, read as the page
   reads it.
+- ``words_on(page)``: how many words a page shows, for the pages the owner
+  asked to say less (V3.55, V5.03).
 
 ``tests/test_suite_setup.py`` counts the modules that still write their own
 database redirection or ``QApplication``, and that count only falls: a module
@@ -177,6 +179,16 @@ def qapp():
     ``test_architecture_guard``'s ``…_with_an_empty_argv``)."""
     from PyQt6.QtWidgets import QApplication
     return QApplication.instance() or QApplication(["prairie-crocus-tests"])
+
+
+def words_on(body) -> int:
+    """How many words a page shows: every label and button that is not folded
+    away. What is drawn in a picture, and the names under its photographs, are
+    the picture's own and are not counted."""
+    from PyQt6.QtWidgets import QAbstractButton, QLabel
+    return sum(len(re.sub(r"<[^>]+>", " ", w.text()).split())
+               for w in body.findChildren((QLabel, QAbstractButton))
+               if w.isVisibleTo(body))
 
 
 @functools.lru_cache(maxsize=None)

@@ -1645,12 +1645,11 @@ class MapEventRouter:
 
     def _on_timeline_year_changed(self, year: int):
         """The growth timeline at ``year``: sizes, fade, spread and the growth
-        sources' rings to the map, the summary under the slider (the
-        arithmetic is ``src/timeline_growth.py`` since V4.21, F29)."""
+        sources' rings to the map (the arithmetic is
+        ``src/timeline_growth.py``, which Design › Over time says too)."""
         from src.db.plants import get_plant
         from src.timeline_growth import at_year
         t = at_year(year, self._main._placed_plants, get_plant)
-        self._main.planning_panel.update_timeline_summary(t.summary)
         self._main.map_widget.set_timeline_year_by_plant_id(
             year, t.factors, t.presence, t.spread, t.other)
 

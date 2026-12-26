@@ -229,7 +229,7 @@ and its data jobs (F243, F246–F249) in group J.*
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | **F242** | **Finishing, the owner's steps.** Everything buildable shipped V3.18–V3.32 (licence, services, prereleases with a promote step, the guide, the runbook, pinned libraries). Left: the feedback mailbox, a second maintainer, and promoting a release | S | High (outside parties) | — |
-| **F250** | **Your yard month by month, as a picture**: what the design *looks like* each month ("your June is all yellow"), from the checked colours and the bloom periods. Design › Through the year (V3.55) says what flowers each month in words; the picture is not built | M | Low | P13, P4 |
+| **F250** | **Your yard month by month, as the eye has it** ("your June is all yellow"). The chart is built (V5.03, F408): each month a column in its own flowers' colours, **by kinds**, so a hundred coneflowers and one aster count the same in it. Left: the month by how many of each stand there and how wide they are | S | Low | P13, P4 |
 
 ## T · The owner's test run of V3.37 (the V3.38 plan)
 

@@ -590,12 +590,12 @@ class ThePage(unittest.TestCase):
         self.assertEqual([c[0] for c in self.page.cards], [1, 2, 3])
         self.assertIn("Split 36 plants over 3 years", self.main._bar.said[-1])
         head, body = self.page.cards[0][1].text(), self.page.cards[0][2].text()
-        self.assertTrue(head.startswith("Year 1: 12 plants of 2 kinds, about $"),
-                        head)
+        self.assertEqual(head, "Year 1: 12 plants of 2 kinds")
+        self.assertTrue(body.startswith("About $"), body)
         self.assertIn("What is built", body)
         self.assertFalse(self.page._move_row.isHidden())
         self.assertFalse(self.page.one_year_button.isHidden())
-        self.assertIn("first split", self.page.about.text())
+        self.assertIn("first split", self.page.why.toolTip())
 
     def test_show_on_the_map_selects_that_years_plants(self):
         self.page.split_button.click()
@@ -646,9 +646,12 @@ class ThePage(unittest.TestCase):
         # A year can be added by moving something one past the last.
         self.assertEqual(self.page.move_year.maximum(), 3)
 
-    def test_it_is_the_first_section_of_over_time(self):
+    def test_it_is_a_section_of_over_time(self):
+        """Second since V5.03: the page opens on the picture of the yard
+        growing, and the years of planting are under it."""
         from src.side_panel_layout import OVER_TIME
-        self.assertEqual(OVER_TIME[0], self.panel.HEADING)
+        self.assertEqual(OVER_TIME[1], self.panel.HEADING)
+        self.assertEqual(self.page.title.text(), self.panel.HEADING)
 
 
 class TheExamplePark(unittest.TestCase):

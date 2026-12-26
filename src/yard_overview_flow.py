@@ -38,6 +38,19 @@ def install(main) -> None:
     main.overview_page = page
     main._overview_live = LiveRefresh(design, design._tabs,
                                       {page: lambda: fill(main)})
+    # Habitat's presses go where the Overview's do (V5.03): a suggestion to
+    # its filter or its yard kind, a plant to its page, an animal to its own
+    # on Through the year.
+    habitat = design._habitat_page
+    habitat.action_requested.connect(lambda target: run_action(main, target))
+    habitat.plant_requested.connect(lambda pid: _open_plant(main, pid))
+    habitat.animal_requested.connect(
+        lambda fid: run_action(main, f"page:year:animal:{fid}"))
+
+
+def _open_plant(main, plant_id: int) -> None:
+    from src.design_review_flow import open_plant
+    open_plant(main, plant_id)
 
 
 def fill(main) -> None:
@@ -92,24 +105,39 @@ def _advanced(main, which: str) -> None:
 def _page(main, which: str) -> None:
     """A page of the simple app, leaving the Advanced tools as they are:
     Planted, or Through the year (V3.55; the flowers and food items had
-    turned the Advanced tools on to reach it as Food)."""
+    turned the Advanced tools on to reach it as Food), at a month or an
+    animal when one was pressed (``year:6``, ``year:animal:12``, V5.03)."""
     from src.keyboard_help import show_panel
-    if which == "planted":
+    which, _, at = which.partition(":")
+    if which == "overview":
+        show_panel(main.overview_page)
+    elif which == "planted":
         show_panel(main.on_this_design)
     elif which == "year":
-        show_panel(main.analysis_panel._food)
+        page = main.analysis_panel._food
+        show_panel(page)
+        if at.isdigit():
+            page.open_month(int(at))
+        elif at:
+            page._on_link(at)
+
+
+#: The filter each word of a ``plants:`` target sets.
+_FACETS = {"blooms_in": "bloom_months", "use": "use", "type": "type"}
 
 
 def _plants(main, arg: str) -> None:
-    """Placement › Plants with the filters the button names."""
+    """Placement › Plants with the filter the button names:
+    ``blooms_in=4,10``, ``use=host_plant``, ``type=tree``."""
     from src.keyboard_help import show_panel
     panel = main.plant_panel
     show_panel(panel)
-    picker = panel.picker
     if arg == "caterpillars":
-        picker.set_facet("use", ["keystone_species"])
-    elif arg.startswith("blooms_in="):
-        picker.set_facet("bloom_months", [arg.split("=", 1)[1]])
+        arg = "use=keystone_species"
+    which, _, values = arg.partition("=")
+    if which in _FACETS:
+        panel.picker.set_facet(_FACETS[which],
+                               [v for v in values.split(",") if v])
 
 
 def _yard(main, key: str) -> None:

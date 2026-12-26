@@ -318,6 +318,14 @@ def _grade_for(total_int: int) -> str:
     return "Just getting started"
 
 
+#: A layer as a person says it, and the kind in the plant list that fills it.
+LAYER_WORDS = {"overstory": "trees", "shrub": "shrubs",
+               "herbaceous": "wildflowers and grasses",
+               "groundcover": "groundcovers", "vine": "vines"}
+_LAYER_KIND = {"overstory": "tree", "shrub": "shrub",
+               "herbaceous": "wildflower", "groundcover": "groundcover",
+               "vine": "vine"}
+
 _MONTH_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -338,28 +346,37 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
     Turns a :class:`HabitatScore` into up to ``limit`` actionable suggestions,
     ranked by how many points each still has on the table — so the design's
     biggest ecological gaps surface first. Each nudge is
-    ``{"headroom": float, "text": str}`` where ``text`` is soft, ranged
-    language ("up to +N pts"), never a false-precision promise. Returns an
-    empty list for a full or absent score.
+    ``{"headroom": float, "text": str, "key": str, "short": str, "target":
+    str}``: ``text`` is soft, ranged language ("up to +N pts"), never a
+    false-precision promise; ``short`` is what to add in a few words, for a
+    line beside its points (V5.03); ``key`` is the component
+    (``as_dict()["components"]``'s) and ``target`` where it is done, in
+    ``yard_overview_flow``'s words, or ``""``. Returns an empty list for a
+    full or absent score.
 
-    Pure data — no Qt; the On This Design panel renders the strings.
+    Pure data — no Qt; Design › Habitat draws it.
     """
     if not score:
         return []
     nudges: list[dict] = []
 
-    def add(headroom: float, text: str):
+    def add(headroom: float, text: str, key: str, short: str,
+            target: str = ""):
         if headroom > 0.5:
-            nudges.append({"headroom": round(headroom, 1), "text": text})
+            nudges.append({"headroom": round(headroom, 1), "text": text,
+                           "key": key, "short": short, "target": target})
 
     # Bloom is usually the biggest lever and the most concrete ask — lead with
     # the specific gap months when there are any.
-    gap = _gap_phrase(getattr(score, "gap_months", []) or [])
+    months = list(getattr(score, "gap_months", []) or [])
+    gap = _gap_phrase(months)
     if gap:
         head = 20.0 - (getattr(score, "score_bloom", 0.0) or 0.0)
         add(head, f"No bloom in {gap} — add forage for those weeks "
                   f"(up to +{int(round(head))} pts, and it feeds pollinators "
-                  "through the gap).")
+                  "through the gap).",
+            "bloom", f"Flowers for {gap}",
+            "plants:blooms_in=" + ",".join(str(m) for m in months))
 
     # Native ratio.
     n = getattr(score, "n_species", 0)
@@ -370,7 +387,10 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
             basis = getattr(score, "native_basis", "") or "native"
             add(head, f"{n - nat} of {n} species aren't {basis} — "
                       f"swapping some for natives adds up to +{int(round(head))} "
-                      "pts and more wildlife value.")
+                      "pts and more wildlife value.",
+                "native", f"Swap {n - nat} for "
+                          f"{'a native' if n - nat == 1 else 'natives'}",
+                "page:overview")
 
     # Keystone genera (full at 5). Kept generic — no specific taxa named.
     n_key = len(getattr(score, "keystone_species", []) or [])
@@ -379,7 +399,9 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         add(head, f"Only {n_key} keystone species so far — these carry the most "
                   "of the food web; a few more add up to "
                   f"+{int(round(head))} pts (Placement → Plants → Filters → "
-                  "Role: Keystone Species).")
+                  "Role: Keystone Species).",
+            "keystone", f"Keystone plants: {n_key} of 5 kinds",
+            "plants:use=keystone_species")
 
     # Larval-host plants (full at 10).
     n_host = len(getattr(score, "host_species", []) or [])
@@ -389,7 +411,9 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
                   f"{'s' if n_host != 1 else ''} — hosts make the caterpillars "
                   "most songbirds feed their young; more add up to "
                   f"+{int(round(head))} pts (Placement → Plants → Filters → "
-                  "Role: Larval Host).")
+                  "Role: Larval Host).",
+            "host", f"Caterpillar food plants: {n_host} of 10 kinds",
+            "plants:use=host_plant")
 
     # Bird-food plants (full at 10).
     n_bird = len(getattr(score, "bird_species", []) or [])
@@ -398,7 +422,9 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         add(head, f"{n_bird} bird-food plant{'s' if n_bird != 1 else ''} — "
                   "seed and fruit producers extend the design into fall/winter "
                   f"(up to +{int(round(head))} pts, Placement → Plants → "
-                  "Filters → Role: Bird Food).")
+                  "Filters → Role: Bird Food).",
+            "bird_food", f"Food for birds: {n_bird} of 10 kinds",
+            "plants:use=bird_food")
 
     # Vegetation layers (3 pts each, up to 5).
     present = set(getattr(score, "layers_present", []) or [])
@@ -408,7 +434,10 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         head = 15.0 - (getattr(score, "score_layers", 0.0) or 0.0)
         pretty = ", ".join(m.replace("_", " ") for m in missing[:3])
         add(head, f"Missing layers: {pretty} — stacking more vegetation layers "
-                  f"adds up to +{int(round(head))} pts and niches for wildlife.")
+                  f"adds up to +{int(round(head))} pts and niches for wildlife.",
+            "layers", "Another layer: " + ", ".join(
+                LAYER_WORDS[m] for m in missing[:3]),
+            "plants:type=" + ",".join(_LAYER_KIND[m] for m in missing[:3]))
 
     # Habitat features, each by what it does (F256, V3.79): name the three
     # worth most that the design does not have yet, in the table's order.
@@ -422,8 +451,12 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         listed = [yard_kinds.feature_words(t) for t in worth]
         text = (", ".join(listed[:-1]) + " or " + listed[-1]
                 if len(listed) > 1 else listed[0])
+        first = yard_kinds.kind_of({"properties": {
+            "element_type": "structure", "struct_id": worth[0]}})
         add(head, f"{text[:1].upper()}{text[1:]} adds up to "
-                  f"+{int(round(head))} pts (Placement → Yard).")
+                  f"+{int(round(head))} pts (Placement → Yard).",
+            "structures", f"{text[:1].upper()}{text[1:]}",
+            f"yard:{first.key}" if first else "")
 
     nudges.sort(key=lambda d: -d["headroom"])
     return nudges[:limit]

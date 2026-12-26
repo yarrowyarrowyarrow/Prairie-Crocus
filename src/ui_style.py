@@ -137,14 +137,41 @@ QSplitter::handle {
     width: 2px;
 }
 
+/* Every part of a scroll bar is said (V5.03). What a stylesheet leaves out Qt
+   draws in the oldest Windows look: a dotted grey track and an arrow's box at
+   each end, which is what the owner's screenshots showed on every page. */
 QScrollBar:vertical {
     background: #1a2a1a;
     width: 14px;
+    margin: 0;
+}
+QScrollBar:horizontal {
+    background: #1a2a1a;
+    height: 14px;
+    margin: 0;
+}
+QScrollBar::handle {
+    background: #5a8a5a;
+    border-radius: 4px;
+    margin: 3px;
 }
 QScrollBar::handle:vertical {
-    background: #5a8a5a;
-    border-radius: 6px;
     min-height: 24px;
+}
+QScrollBar::handle:horizontal {
+    min-width: 24px;
+}
+QScrollBar::handle:hover {
+    background: #74a874;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+    border: none;
+    background: none;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: none;
 }
 """
 

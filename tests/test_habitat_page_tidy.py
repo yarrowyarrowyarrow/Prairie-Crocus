@@ -55,24 +55,34 @@ class NamesMatchWhole(unittest.TestCase):
         self.assertTrue(all(" " in m or m.isalpha() for m in matched), matched)
 
 
+#: What the page is made of since V5.03 (F408).
+_PAGE = ("analysis_panel.py", "habitat_page.py", "habitat_words.py",
+         "habitat_lenses.py")
+
+
 class ThePageSaysWhatIsTrue(unittest.TestCase):
 
     def test_the_tallamy_line_is_about_caterpillars(self):
-        text = _read("analysis_panel.py")
-        self.assertNotIn("90% of insect biodiversity", text)
-        self.assertIn("90% of caterpillar species", text)
-        self.assertIn("Narango, Tallamy & Shropshire 2020", text)
+        from src import habitat_words
+        for name in _PAGE:
+            self.assertNotIn("90% of insect biodiversity", _read(name), name)
+        self.assertIn("90% of caterpillar species", habitat_words.KEYSTONE)
+        self.assertIn("Narango, Tallamy & Shropshire 2020",
+                      habitat_words.KEYSTONE)
+        self.assertIn("KEYSTONE", _read("habitat_page.py"))
 
     def test_tips_and_the_light_mix_are_gone(self):
-        text = _read("analysis_panel.py")
-        for gone in ("Tips for raising your score", "Light / shade mix",
-                     "_build_habitat_tips", "set_shade_breakdown"):
-            self.assertNotIn(gone, text)
+        for name in _PAGE:
+            text = _read(name)
+            for gone in ("Tips for raising your score", "Light / shade mix",
+                         "_build_habitat_tips", "set_shade_breakdown"):
+                self.assertNotIn(gone, text, name)
         for name in ("app.py", os.path.join("controllers", "map_events.py")):
             self.assertNotIn("set_shade_breakdown", _read(name), name)
 
     def test_the_lawn_line_names_what_it_compares(self):
-        self.assertNotIn("vs. lawn", _read("analysis_panel.py"))
+        for name in _PAGE:
+            self.assertNotIn("vs. lawn", _read(name), name)
 
     def test_the_report_card_no_longer_frames_the_spend(self):
         # The Report card itself was retired in V3.55 (F270).

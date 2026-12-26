@@ -42,6 +42,10 @@ class Year(NamedTuple):
     presence: dict      # plant_id -> 0..1, the succession fade
     spread: dict        # plant_id -> >= 1.0, a colony widening
     other: dict         # plant_id -> size if the other source's rate holds
+    total: int = 0      # the plants counted
+    grown: int = 0      # and of them, at full size
+    least: int = 0      # by both sources' rates
+    most: int = 0       # by either
 
 
 class _Kind(NamedTuple):
@@ -154,4 +158,5 @@ def at_year(year: int, placed: list, get_plant: Callable) -> Year:
                         f"{'' if ringed == 1 else 's'} the size "
                         f"{'it' if ringed == 1 else 'they'} would be if the "
                         f"USDA's growth rate holds.")
-    return Year(summary, factors, presence, spreads, others)
+    return Year(summary, factors, presence, spreads, others,
+                total, mature, by_both, by_either)

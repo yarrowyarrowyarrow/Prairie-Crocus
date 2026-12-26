@@ -46,7 +46,7 @@ class TestPullComboFollowsTheDesign(unittest.TestCase):
         return AnalysisPanel()
 
     def _names(self, panel):
-        combo = panel._pull_combo
+        combo = panel._habitat_page.pull.combo
         return [combo.itemText(i) for i in range(combo.count())
                 if combo.itemData(i) is not None]
 
@@ -78,15 +78,16 @@ class TestPullComboFollowsTheDesign(unittest.TestCase):
     def test_an_empty_design_says_so_and_disables_the_control(self):
         panel = self._panel()
         panel.set_placed_plants([])
-        self.assertFalse(panel._pull_combo.isEnabled())
-        self.assertEqual(panel._pull_combo.itemText(0), "Place plants first")
+        combo = panel._habitat_page.pull.combo
+        self.assertFalse(combo.isEnabled())
+        self.assertEqual(combo.itemText(0), "Place plants first")
 
     def test_the_users_selection_survives_an_unrelated_edit(self):
         """Rebuilding the combo on every placed plant would silently reset a
         choice the user had already made — trading one annoyance for another."""
         panel = self._panel()
         panel.set_placed_plants([_plant(1, "Milkweed"), _plant(2, "Goldenrod")])
-        combo = panel._pull_combo
+        combo = panel._habitat_page.pull.combo
         combo.setCurrentIndex(combo.findData(1))
         self.assertEqual(combo.currentData(), 1)
         panel.set_placed_plants([_plant(1, "Milkweed"), _plant(2, "Goldenrod"),
@@ -97,11 +98,11 @@ class TestPullComboFollowsTheDesign(unittest.TestCase):
     def test_selection_is_dropped_when_that_species_leaves_the_design(self):
         panel = self._panel()
         panel.set_placed_plants([_plant(1, "Milkweed"), _plant(2, "Goldenrod")])
-        combo = panel._pull_combo
+        combo = panel._habitat_page.pull.combo
         combo.setCurrentIndex(combo.findData(1))
         panel.set_placed_plants([_plant(2, "Goldenrod")])
         self.assertIsNone(combo.currentData())
-        self.assertFalse(panel._pull_result.isVisible())
+        self.assertTrue(panel._habitat_page.pull.answer.isHidden())
 
     def test_list_never_offers_a_plant_that_is_not_placed(self):
         """The user-facing invariant, stated directly: every option must be a
@@ -109,9 +110,9 @@ class TestPullComboFollowsTheDesign(unittest.TestCase):
         panel = self._panel()
         placed = [_plant(7, "Wild Bergamot"), _plant(9, "Showy Aster")]
         panel.set_placed_plants(placed)
-        offered = {panel._pull_combo.itemData(i)
-                   for i in range(panel._pull_combo.count())
-                   if panel._pull_combo.itemData(i) is not None}
+        combo = panel._habitat_page.pull.combo
+        offered = {combo.itemData(i) for i in range(combo.count())
+                   if combo.itemData(i) is not None}
         self.assertEqual(offered, {7, 9})
 
 

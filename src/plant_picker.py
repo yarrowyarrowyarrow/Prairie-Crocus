@@ -157,6 +157,9 @@ class PlantPicker(QWidget):
         self.view.setItemDelegate(self.delegate)
         self.view.setSelectionMode(QListView.SelectionMode.SingleSelection)
         self.view.setUniformItemSizes(False)
+        # A long name's row is one line or two by the list's width, asked
+        # again when that changes (V5.03).
+        self.view.setResizeMode(QListView.ResizeMode.Adjust)
         self.view.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
         self.view.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)

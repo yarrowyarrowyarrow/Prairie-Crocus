@@ -131,7 +131,7 @@ def fidelity(placed_plants: list, ecoregion: Optional[str] = None, *,
                   for layer, names in ref_layers.items()}
 
     have: dict[str, int] = {layer: 0 for layer in LAYER_TYPES}
-    matched: set = set()
+    matched: dict[str, str] = {}           # the form matched -> its own name
     for p in placed_plants or []:
         layer = _layer_of(p)
         if not layer:
@@ -143,7 +143,12 @@ def fidelity(placed_plants: list, ecoregion: Optional[str] = None, *,
         if hit:
             # Report the longest form we matched on, so the sentence reads
             # "Amelanchier" or "Saskatoon Berry" rather than "saskatoon".
-            matched.add(max(hit, key=len))
+            form = max(hit, key=len)
+            common = p.get("common_name") or ""
+            # In the catalogue's own capitals: title case made "Lindley'S
+            # Aster" of Lindley's Aster (V5.03).
+            matched[form] = (common if form == common.strip().lower()
+                             else form.capitalize())
 
     # Nothing to compare against — say so rather than scoring it (P9).
     scorable = {l: w for l, w in want.items() if w > 0}
@@ -217,7 +222,7 @@ _LAYER_WORD = {"canopy": "canopy trees", "shrub": "shrubs",
                "forb": "wildflowers", "grass": "grasses and sedges"}
 
 
-def _lines(ref: dict, layers: dict, matched: set, missing: list) -> list[str]:
+def _lines(ref: dict, layers: dict, matched: dict, missing: list) -> list[str]:
     """Plain sentences a panel can print without knowing the shape above."""
     name = (ref or {}).get("name") or "the reference community"
     out = [f"Compared with {name}."]
@@ -228,7 +233,7 @@ def _lines(ref: dict, layers: dict, matched: set, missing: list) -> list[str]:
         out.append("Every layer the reference community has is represented.")
     if matched:
         out.append(f"{len(matched)} of its characteristic species are in the "
-                   f"design: {', '.join(sorted(matched)).title()}.")
+                   f"design: {', '.join(sorted(matched.values()))}.")
     else:
         out.append("None of its characteristic species are in the design — the "
                    "structure can still match without them.")

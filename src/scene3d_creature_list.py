@@ -238,7 +238,7 @@ def show_photo(win) -> None:
                          (pixmap.height() - side) // 2, side, side)
     label.setPixmap(pixmap)
     label.setToolTip(found["attribution"])
-    from src.food_page import short_credit
+    from src.photo_tiles import short_credit
     credit.setText(short_credit(found["attribution"], found["licence"])
                    or found["attribution"])
     label.setVisible(True)

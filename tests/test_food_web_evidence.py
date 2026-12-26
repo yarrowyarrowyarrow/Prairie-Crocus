@@ -65,31 +65,25 @@ class TestCompleteMeansDocumented(unittest.TestCase):
 
     def test_the_panel_has_a_message_for_the_unverified_state(self):
         """A status with no message renders as nothing, which would swap one
-        silent failure for another."""
-        import re
-        path = os.path.join(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__))), "src", "analysis_panel.py")
-        with open(path, "r", encoding="utf-8") as fh:
-            src = fh.read()
-        block = re.search(r"_food_web_msg = \{.*?\}", src, re.S)
-        self.assertIsNotNone(block)
-        for status in ("complete", "unverified", "no_birds", "no_hosts",
-                       "empty"):
-            self.assertIn(f'"{status}"', block.group(0),
-                          f"no Analysis-panel line for status {status!r}")
+        silent failure for another. Design › Habitat's words are
+        ``src/habitat_words.py``'s since V5.03."""
+        from src import habitat_words
+        said = [habitat_words._food_web({"status": status})
+                for status in ("complete", "unverified", "no_birds",
+                               "no_hosts", "empty")]
+        self.assertTrue(all(len(lines) == 1 and lines[0] for lines in said),
+                        said)
+        self.assertEqual(len({lines[0] for lines in said}), 5)
 
     def test_the_panel_no_longer_promises_birds_it_cannot_show(self):
         """The 'complete' wording may only be reachable from the documented
         state."""
-        import re
-        path = os.path.join(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__))), "src", "analysis_panel.py")
-        with open(path, "r", encoding="utf-8") as fh:
-            src = fh.read()
-        block = re.search(r'"unverified":(.*?)"no_birds"', src, re.S)
-        self.assertIsNotNone(block)
-        self.assertNotIn("birds that eat them", block.group(1),
-                         "the unverified state reuses the completed wording")
+        from src import habitat_words
+        for status in ("unverified", "no_birds", "no_hosts", "empty"):
+            self.assertNotIn(
+                "birds that eat them",
+                " ".join(habitat_words._food_web({"status": status})),
+                f"the {status} state reuses the completed wording")
 
 
 class TestAgainstTheRealCatalogue(unittest.TestCase):

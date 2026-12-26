@@ -54,14 +54,15 @@ def groups(main) -> tuple:
     switches, a callable that says whether the overlay is on the map now, and
     what the switches say until it is."""
     a = main.analysis_panel
+    web = a._habitat_page.web
     mw = main.map_widget
     return (
         ((a._sun_shadows, a._sun_shadow_length),
          lambda: mw.overlay_shown("sun_path"), SUN_FIRST),
         ((a._wind_arrows, a._wind_shelter),
          lambda: mw.overlay_shown("wind"), WIND_FIRST),
-        (tuple(a._web_layer_boxes.values()),
-         lambda: a._web_toggle.isChecked(), WEB_FIRST),
+        (tuple(web.boxes.values()),
+         lambda: web.toggle.isChecked(), WEB_FIRST),
     )
 
 
@@ -98,7 +99,7 @@ def install(main) -> None:
     """Wire the switches to the map's overlays, and set them for now."""
     main.map_widget.overlays_changed.connect(lambda: sync(main))
     a = main.analysis_panel
-    a._web_toggle.toggled.connect(lambda _on: sync(main))
+    a._habitat_page.web.toggle.toggled.connect(lambda _on: sync(main))
     for box in (a._wind_arrows, a._wind_shelter):
         box.toggled.connect(lambda _on: _redraw_wind(main))
     sync(main)

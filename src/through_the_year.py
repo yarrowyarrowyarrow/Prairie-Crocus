@@ -238,14 +238,23 @@ def eating(cands: list, month: int) -> list:
             for c in _pick(cands, month, len(cands))]
 
 
-def named_animals(placed_plants, *, records=None, k: int = 3,
-                  connect: Optional[Callable] = None) -> list:
-    """The ``k`` animals the Overview names, by the same rule over the whole
-    year, a butterfly, a bird or a bee before a fly or a beetle: ``[name]``."""
+def named_rows(placed_plants, *, records=None, k: int = 3,
+               connect: Optional[Callable] = None) -> list:
+    """The ``k`` animals the Overview shows, by the same rule over the whole
+    year, a butterfly, a bird or a bee before a fly or a beetle: ``[{name,
+    fauna_id, taxon}]`` (their photographs are found by the id, V5.03)."""
     counts = _counts(placed_plants)
     cands = _candidates(counts, records, counts, connect)
-    return [c["name"] for c in _pick(cands, None, k,
-                                     minor=("other_insect", "mammal"))]
+    return [{"name": c["name"], "fauna_id": c["animal"]["fauna_id"],
+             "taxon": c["animal"]["taxon"]}
+            for c in _pick(cands, None, k, minor=("other_insect", "mammal"))]
+
+
+def named_animals(placed_plants, *, records=None, k: int = 3,
+                  connect: Optional[Callable] = None) -> list:
+    """:func:`named_rows`' names: ``[name]``."""
+    return [r["name"] for r in named_rows(placed_plants, records=records, k=k,
+                                          connect=connect)]
 
 
 def names_for(fauna_ids, place: str = "") -> list:
@@ -420,9 +429,11 @@ CATERPILLAR_SOURCE = "Tallamy & Shropshire 2009; Narango, Tallamy & Shropshire 2
 
 
 def caterpillars(placed_plants, **inject) -> dict:
-    """``{status, headline, line, plants}``: whether the design's plants could
-    grow enough caterpillars to raise a nest of chickadees, in plain words.
-    ``status`` is ``chickadee_scenario``'s (none, short, partway, clears)."""
+    """``{status, headline, line, advice, plants}``: whether the design's
+    plants could grow enough caterpillars to raise a nest of chickadees, in
+    plain words. ``status`` is ``chickadee_scenario``'s (none, short, partway,
+    clears); ``advice`` which plants would grow the most, which the ``line``
+    gives unless there are enough."""
     from src.chickadee_scenario import _KEYSTONE_SUGGESTIONS, chickadee_provision
     r = chickadee_provision(list(placed_plants or []), **inject)
     names = [h["common_name"] for h in r["host_plants"][:3]]
@@ -444,7 +455,7 @@ def caterpillars(placed_plants, **inject) -> dict:
         headline = "No caterpillars recorded on these plants yet."
         text = more
     return {"status": status, "headline": headline, "line": text,
-            "plants": names}
+            "advice": more, "plants": names}
 
 
 # ── Animals that depend on a few plants ─────────────────────────────────────

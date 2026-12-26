@@ -314,6 +314,7 @@ commit.
 | Sun, shade, terrain, wind, soil | `src/shade.py`, `src/terrain.py`, `src/site_heights.py`, `src/wind.py`, `src/soil_grid.py`, `src/property_data.py` |
 | Geometry | `src/geometry.py` (point in ring or polygon, ring area, pieces joined into lines), `src/projection.py` (lat/lng ↔ metres) |
 | How the yard is doing | `src/yard_overview.py` and `src/yard_overview_*.py`, `src/through_the_year.py`, `src/what_it_feeds.py`, `src/habitat_score.py`, `src/maintenance_calendar.py` |
+| The Design tab's six pages | `src/design_cards.py`, `src/pictures.py`, `src/photo_tiles.py`, `src/picture_style.py` (the kit: a picture first, one short line, the rest behind an ⓘ or a fold; `tests/test_design_tab.py` counts the words), then `src/yard_overview_page.py`, `src/year_cards.py`, `src/planted_rows.py`, `src/habitat_page.py`, `src/year_by_year.py`, `src/hours_card.py`, `src/water_page.py` |
 | Plant pages and the picker | `src/species_page.py`, `src/plant_page_sections.py`, `src/plant_picker.py`, `src/plant_filters.py`, `src/filter_area.py`, `src/plant_priority.py` |
 | Records, ranges, nativity | `src/site_fit.py`, `src/fauna_fit.py`, `src/ecoregion_ranges.py`, `src/occurrence_points.py`, `src/nativity.py`, `src/confidence.py` |
 | The 3D preview | `src/scene_contract.py` (`build_scene`), the other `src/scene_*.py`; the window and its parts `src/scene3d_*.py`, `src/map3d_widget.py`, `src/map3d_js.py`; `html/scene3d/` (chunks listed in `html/scene3d/chunks.js`); the `src/*_habit.py` bodies |

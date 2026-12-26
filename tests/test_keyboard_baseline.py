@@ -104,6 +104,34 @@ class TestTheFocusRing(unittest.TestCase):
         self._app.processEvents()
         self.assertIsNone(self.ring.ringed())
 
+    def test_a_key_held_for_the_mouse_does_not_bring_it(self):
+        """V5.03: the owner's screenshots showed a thick yellow line round
+        whole pages. Holding Shift for the map, or pressing the keys that
+        take the picture, had counted as getting about by keyboard."""
+        Mod = Qt.KeyboardModifier
+        held = [(Qt.Key.Key_Shift, Mod.ShiftModifier),
+                (Qt.Key.Key_Control, Mod.ControlModifier),
+                (Qt.Key.Key_Alt, Mod.AltModifier),
+                (Qt.Key.Key_CapsLock, Mod.NoModifier),
+                (Qt.Key.Key_Print, Mod.NoModifier),
+                (Qt.Key.Key_Meta, Mod.MetaModifier)]
+        if sys.platform != "darwin":        # Win+Shift+S, a screen snip
+            held.append((Qt.Key.Key_S, Mod.MetaModifier | Mod.ShiftModifier))
+        self._press_mouse(self.a)
+        self.a.setFocus()
+        for key, mods in held:
+            with self.subTest(key=key):
+                _key(self.a, key, mods)
+                self._app.processEvents()
+                self.assertFalse(self.ring.keyboard_in_use())
+                self.assertIsNone(self.ring.ringed())
+        # Shift+Tab is getting about, though Shift is held: from the first
+        # button of two it goes round to the second.
+        _key(self.a, Qt.Key.Key_Backtab, Mod.ShiftModifier)
+        self._app.processEvents()
+        self.assertTrue(self.ring.keyboard_in_use())
+        self.assertIs(self.ring.ringed(), self.b)
+
     def test_install_gives_one_ring_per_application(self):
         from src import focus_ring
         self.assertIs(focus_ring.install(self._app), focus_ring.install(self._app))

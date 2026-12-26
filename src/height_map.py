@@ -121,11 +121,13 @@ def _look(f: dict) -> Optional[str]:
     return "other" if kind is not None else None
 
 
-def build_height_map(project: dict, *, get_plant: Optional[Callable] = None
-                     ) -> HeightMap:
+def build_height_map(project: dict, *, get_plant: Optional[Callable] = None,
+                     sights: bool = True) -> HeightMap:
     """The height drawing of ``project``: its placed plants, what is drawn
     under them and the words for where it is seen from, in metres east and
-    north of the drawing's corner."""
+    north of the drawing's corner. ``sights=False`` leaves out how tall the
+    plants beside each path and lawn stand, half the work, for a drawing that
+    does not say it (``yard_sketch``, V5.03)."""
     from src.project_store import ProjectStore
     from src.projection import Projector
     from src.yard_overview import canopy_m
@@ -179,7 +181,7 @@ def build_height_map(project: dict, *, get_plant: Optional[Callable] = None
     for band in BANDS:
         if band in ("low", "mid", "tall") or counts[band]:
             hm.key.append((band, key_words(band, order), counts[band]))
-    hm.seen = _seen(project, proj, raw)
+    hm.seen = _seen(project, proj, raw) if sights else []
     return hm
 
 

@@ -20,7 +20,7 @@ img{max-width:100%;display:block;margin:8px 0}</style>
 //
 //   ?job=URL    one JSON {scene, legacy}: measure, and write
 //               "MEASURED {...}" into document.title, as slope_probe.html does.
-//   ?shots=URL  one JSON {width, height, still, once, hand, shots:[{name, scene, quality, view}],
+//   ?shots=URL  one JSON {width, height, still, once, hand, shots:[{name, scene, quality, view, moment}],
 //               sheets:[{name, title, sub, tiles:[{shot, caption}]}]}: render
 //               each shot through the viewer's own permaSnapshot, lay the
 //               sheets out, and leave them in the page as <img data-sheet>.
@@ -508,6 +508,9 @@ async function shots(w, job) {
     if (!job.once || now !== stood) await push(w, sc, s.quality == null ? 1 : s.quality);
     stood = now;
     look(w, sc, s.view);
+    // `moment`: the wind and the water held at that many seconds. `still` alone leaves them wherever the loop had
+    // come to when it was stopped, another moment in every run, and so another ripple under what floats (V5.03).
+    if (s.moment != null) w.eval('windUniforms.uTime.value = ' + Number(s.moment));
     pictures[s.name] = w.permaSnapshot({ width: job.width, height: job.height,
       pixelRatio: 1, mime: 'image/jpeg', quality: 0.9, alone: !!job.still });
     if (job.measure_light) light[s.name] = await lightOf(w, pictures[s.name]);

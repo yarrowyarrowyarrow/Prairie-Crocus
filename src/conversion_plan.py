@@ -22,7 +22,8 @@ deliberately given as honest year *ranges*, never false day-precision (P9).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from src import succession
 
@@ -33,7 +34,7 @@ _SPREADERS = ("self_seeding", "slow_spreader", "aggressive_rhizomatous")
 # Milestone years the schedule is anchored on — one per restoration_stage band
 # (see succession.restoration_stage thresholds): planting, first wildflowers,
 # forb–grass matrix, shrubs establishing, climax/canopy.
-_MILESTONES = [
+MILESTONES = [
     (0, "Year 0"),
     (1, "Years 1–2"),
     (3, "Years 3–4"),
@@ -44,13 +45,28 @@ _MILESTONES = [
 _NAME_CAP = 4
 
 
+#: The sign beside each kind of job (``glyphs.job``).
+SIGNS = ("clear", "plant", "water", "dry", "weed", "cut", "look")
+
+
+class Job(NamedTuple):
+    """One of a stage's tasks as Design › Over time says it (V5.03): a sign, a
+    few words, and the plants it is about, which the page names on asking and
+    the printed plan in its sentence."""
+    sign: str
+    words: str
+    names: tuple = ()
+
+
 @dataclass
 class ConversionStage:
     """One band of the schedule: a year range, its restoration stage, and the
-    ordered tasks for that band."""
+    ordered tasks for that band, each said twice: a sentence for the printed
+    plan (``tasks``) and a few words for the page (``jobs``)."""
     year_label: str
     stage: str
     tasks: list   # list[str]
+    jobs: list = field(default_factory=list)     # list[Job], in step with it
 
 
 @dataclass
@@ -77,6 +93,19 @@ def _names(names: list[str], cap: int = _NAME_CAP) -> str:
     return ", ".join(names[:cap]) + f" +{len(names) - cap} more"
 
 
+def stage_index(year: int) -> int:
+    """Which of :data:`MILESTONES` ``year`` falls in."""
+    return max(i for i, (first, _w) in enumerate(MILESTONES)
+               if i == 0 or year >= first)
+
+
+def names_words(names, most: int = 12) -> str:
+    """The plants a job is about, by name."""
+    names = sorted(names)
+    more = len(names) - most
+    return ", ".join(names[:most]) + (f" and {more} more" if more > 0 else "")
+
+
 def _area_str(m2: float) -> str:
     return f"{m2:,.0f} m²" if m2 < 10000 else f"{m2 / 10000:.2f} ha"
 
@@ -91,6 +120,7 @@ def _classify(placed_plants, get_plant) -> dict:
     matrix: list[str] = []
     fill: list[str] = []
     climax: list[str] = []
+    types: list[str] = []
     seen: set = set()
     for p in placed_plants or []:
         pid = p.get("plant_id") if isinstance(p, dict) else p
@@ -105,6 +135,7 @@ def _classify(placed_plants, get_plant) -> dict:
         spreader = (plant.get("spread_habit") or "").strip().lower() in _SPREADERS
         if ptype in ("tree", "shrub", "vine"):
             woody.append(name)
+            types.append(ptype)
         if role == "pioneer":
             pioneer.append(name)
         elif role == "climax":
@@ -113,8 +144,19 @@ def _classify(placed_plants, get_plant) -> dict:
             fill.append(name)
         elif ptype in ("herb", "groundcover", "root") and role != "pioneer":
             matrix.append(name)
+    kinds = [f"{t}s" for t in ("tree", "shrub", "vine") if t in types]
     return {"woody": woody, "pioneer": pioneer, "matrix": matrix,
-            "fill": fill, "climax": climax}
+            "fill": fill, "climax": climax,
+            "woody_words": ", ".join(kinds[:-1]) + (
+                " and " if len(kinds) > 1 else "") + "".join(kinds[-1:])}
+
+
+def _job(sign: str, words: str, names=()) -> Job:
+    """A job, with how many kinds it is about when it is about some."""
+    n = len(names)
+    if n:
+        words += f": {n} kind{'' if n == 1 else 's'}"
+    return Job(sign, words, tuple(names))
 
 
 def build_conversion_schedule(placed_plants, summary=None,
@@ -139,6 +181,7 @@ def build_conversion_schedule(placed_plants, summary=None,
     groups = _classify(placed_plants, get_plant)
     woody, pioneer = groups["woody"], groups["pioneer"]
     matrix, fill, climax = groups["matrix"], groups["fill"], groups["climax"]
+    woods = groups["woody_words"]
 
     distinct = {p.get("plant_id") for p in (placed_plants or [])
                 if (p.get("plant_id") if isinstance(p, dict) else p) is not None}
@@ -152,58 +195,80 @@ def build_conversion_schedule(placed_plants, summary=None,
 
     # ── Year 0 — site prep & planting ─────────────────────────────────────
     y0: list[str] = []
+    j0: list[Job] = []
     if target > 0:
         y0.append(
             f"Remove or smother the turf over ~{_area_str(target)} "
             f"(sheet-mulch in fall, or strip / solarize in spring)."
         )
+        j0.append(Job("clear", f"Lift or smother {_area_str(target)} of turf"))
     if woody:
         y0.append(f"Plant the woody structure first: {_names(woody)}.")
+        j0.append(_job("plant", f"Plant the {woods} first", woody))
     # The role is "pioneer" inside; a person reads "quick starters" (V3.19,
     # WD-6).
     if pioneer:
         y0.append(f"Plant quick starters to hold the soil: {_names(pioneer)}.")
+        j0.append(_job("plant", "Then quick starters, to hold the soil",
+                       pioneer))
     if total_plants and not woody and not pioneer:
         y0.append("Plant the design, working outward from the largest plants.")
+        j0.append(Job("plant", "Plant the largest first, and work outward"))
     y0.append("Mulch the new beds and water everything in.")
-    stages.append(ConversionStage(_MILESTONES[0][1], stage_for(0), y0))
+    j0.append(Job("water", "Mulch the beds and water everything in"))
+    stages.append(ConversionStage(MILESTONES[0][1], stage_for(0), y0, j0))
 
     # ── Years 1–2 — first wildflowers ─────────────────────────────────────
     y1 = [
         "Water through the first season or two to establish roots.",
         "Spot-weed as the planting knits together.",
     ]
+    j1 = [Job("water", "Water through the first summer or two"),
+          Job("weed", "Weed until the plants knit together")]
     if pioneer:
         y1.append(
             f"The quick starters ({_names(pioneer)}) fill in first, then give "
             f"way as the later layers close in."
         )
-    stages.append(ConversionStage(_MILESTONES[1][1], stage_for(1), y1))
+        j1.append(_job("look", "Quick starters fill in first, then give way",
+                       pioneer))
+    stages.append(ConversionStage(MILESTONES[1][1], stage_for(1), y1, j1))
 
     # ── Years 3–4 — forb–grass matrix ─────────────────────────────────────
     y3: list[str] = []
+    j3: list[Job] = []
     if matrix:
         y3.append(f"Fill the matrix layer: {_names(matrix)}.")
+        j3.append(_job("plant", "Plant into the gaps between", matrix))
     y3.append("Taper watering as the planting deepens its roots.")
+    j3.append(Job("water", "Water less as the roots go deeper"))
     if fill:
         y3.append(f"Let self-spreaders ({_names(fill)}) seed into the gaps.")
-    stages.append(ConversionStage(_MILESTONES[2][1], stage_for(3), y3))
+        j3.append(_job("look", "Let the self-spreaders seed about", fill))
+    stages.append(ConversionStage(MILESTONES[2][1], stage_for(3), y3, j3))
 
     # ── Years 5–9 — shrubs establishing ───────────────────────────────────
     y5 = [
         "Stop routine irrigation — the planting should now carry itself.",
         "Thin or divide only where plants crowd each other.",
     ]
+    j5 = [Job("dry", "Stop watering, except in a drought"),
+          Job("cut", "Thin only where plants crowd each other")]
     if woody:
         y5.append(f"Shrubs and young trees ({_names(woody)}) close in.")
-    stages.append(ConversionStage(_MILESTONES[3][1], stage_for(5), y5))
+        j5.append(_job("look", f"The {woods} close in", woody))
+    stages.append(ConversionStage(MILESTONES[3][1], stage_for(5), y5, j5))
 
     # ── Year 10+ — climax / canopy ────────────────────────────────────────
     y10: list[str] = []
+    j10: list[Job] = []
     if climax:
         y10.append(f"Climax species ({_names(climax)}) define the canopy.")
+        j10.append(_job("look", "The slow trees become the canopy", climax))
     y10.append("Annual late-winter cut-back of perennials; no irrigation needed.")
-    stages.append(ConversionStage(_MILESTONES[4][1], stage_for(10), y10))
+    j10.append(Job("cut", "Cut back once a year, in late winter"))
+    j10.append(Job("dry", "No watering needed"))
+    stages.append(ConversionStage(MILESTONES[4][1], stage_for(10), y10, j10))
 
     return ConversionSchedule(
         stages=stages,

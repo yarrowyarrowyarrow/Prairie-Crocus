@@ -1,47 +1,27 @@
 """
-planning_panel.py — Side-panel tab for planning and analysis features.
+planning_panel.py — the state behind Design › Over time's *Year by year* and
+*Hours of work*, Design › Water and Site › Notes.
 
-Contains inner tabs:
-  P2:  Maintenance / labour estimator
-  P3a: Wildlife forage calendar (pollinator nectar + bird food by month)
-  P3b: Human forage calendar (edible plants by harvest window)
-  P6:  Water budget calculator
-  V4:  Design notes / journal
+These were the Planning tab's pages until V3.08, which moved each where its
+question is asked (``src/side_panel_layout.py``). Since V5.03 (F408) three of
+them are drawn elsewhere, in pictures: ``src/year_by_year.py``,
+``src/hours_card.py`` and ``src/water_page.py``. This panel still builds them,
+is handed the design by ``app._sync_planning_panel``, and fills the one on
+screen (``src/live_refresh.py``); the design journal is its own.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
 
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTabWidget, QTextEdit, QFrame, QScrollArea, QFormLayout,
-    QDoubleSpinBox, QSpinBox, QGroupBox, QGridLayout,
-    QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-    QSlider,
+    QHBoxLayout, QLabel, QPushButton, QTextEdit, QVBoxLayout, QWidget,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QTimer
-from PyQt6.QtGui import QColor, QFont
 
-
-
-# The Effort and Water pages' numbers live in the Qt-free
-# src/maintenance_calendar.py and src/water_budget.py (V3.20, OV-6 and OV-7).
-
-#: A plant type, as the effort table's rows name it.
-_TYPE_PLURAL = {
-    "tree": "Trees", "shrub": "Shrubs", "wildflower": "Wildflowers",
-    "herb": "Herbs", "groundcover": "Groundcovers", "grass": "Grasses",
-    "sedge": "Sedges", "rush": "Rushes", "vine": "Vines", "fern": "Ferns",
-    "aquatic": "Water plants", "root": "Roots and bulbs",
-}
 
 class PlanningPanel(QWidget):
-    """The pages that were the Planning tab, until V3.08 moved each where its
-    question is asked: Effort and Timeline to Design › Over time, Water to
-    Design › Water, Notes to Site › Notes (src/side_panel_layout.py). The
-    wildlife and harvest calendars became Design › Food. This class still
-    builds and runs the four pages it kept."""
+    """See the module notes."""
 
     # V4 signal: notes changed
     notes_changed = pyqtSignal(str)
@@ -108,52 +88,13 @@ class PlanningPanel(QWidget):
         if live is not None:
             live.poke()
 
-    # ═════════════════════════════════════════════════════════════════════════
-    #  P2 — Maintenance / Labour Estimator
-    # ═════════════════════════════════════════════════════════════════════════
+    # ── Hours of work (P2) ───────────────────────────────────────────────────
 
     def _build_maintenance_tab(self):
-        tab = QWidget()
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(6)
-
-        info = QLabel(
-            "Year 1 is the most work: watering in, weeding, mulching. By year "
-            "3 an established native planting needs far less."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
-
-        # Available hours input
-        hours_row = QHBoxLayout()
-        hours_label = QLabel("Your available hrs/week:")
-        hours_row.addWidget(hours_label)
-        self._avail_hours = QDoubleSpinBox()
-        hours_label.setBuddy(self._avail_hours)
-        self._avail_hours.setRange(0, 100)
-        self._avail_hours.setValue(10)
-        self._avail_hours.setSingleStep(1)
-        self._avail_hours.valueChanged.connect(self._poke)
-        hours_row.addWidget(self._avail_hours)
-        layout.addLayout(hours_row)
-
-        # Results
-        self._maint_results = QLabel("")
-        self._maint_results.setWordWrap(True)
-        self._maint_results.setTextFormat(Qt.TextFormat.RichText)
-        self._maint_results.setStyleSheet(
-            "color: #c8e6c9; font-size: 12px; padding: 8px; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px;"
-        )
-        self._maint_results.setMinimumHeight(220)
-        self._maint_results.setAlignment(Qt.AlignmentFlag.AlignTop)
-        layout.addWidget(self._maint_results, 1)
-
-        layout.addStretch()
-        self._maint_page = tab
-        self._tabs.addTab(tab, "Effort")
+        from src.hours_card import HoursCard
+        self._maint_page = card = HoursCard()
+        self._avail_hours, self._maint_results = card.avail, card.results
+        self._tabs.addTab(card, "Effort")
 
     def _calc_maintenance(self):
         """The care calendar's hours, as the PDF prints them (V3.20, OV-6).
@@ -162,336 +103,41 @@ class PlanningPanel(QWidget):
         band of its own and every band a ±35% range, so the example read 9 h
         here and 18–38 h in the PDF for the same years (OVF-2)."""
         if not self._placed_plants and not self._structures:
-            self._maint_results.setText("No plants or structures placed yet.")
+            self._maint_page.show_nothing()
             return
         from src.maintenance_calendar import (
-            GROWING_WEEKS, build_maintenance_calendar, year1_by_type,
+            build_maintenance_calendar, year1_by_type,
         )
-        from src.member_colors import TYPE_COLORS
         ground = self._ground_now()
-        cal = build_maintenance_calendar(self._placed_plants, self._structures,
-                                         ground=ground)
-        by_type = year1_by_type(self._placed_plants, ground=ground)
+        self._maint_page.show_hours(
+            build_maintenance_calendar(self._placed_plants, self._structures,
+                                       ground=ground),
+            year1_by_type(self._placed_plants, ground=ground))
 
-        def hours(lo, hi):
-            return f"{lo:.0f}–{hi:.0f} h"
-
-        def weekly(lo, hi):
-            return f"{lo / GROWING_WEEKS:.1f}–{hi / GROWING_WEEKS:.1f} h"
-
-        # Year 1, by type: a row for every type in the design (V3.08), in
-        # the catalogue's order.
-        rows: list[str] = []
-        order = ([t for t in TYPE_COLORS if t in by_type]
-                 + sorted(t for t in by_type if t not in TYPE_COLORS))
-        for ptype in order:
-            slot = by_type[ptype]
-            label = _TYPE_PLURAL.get(ptype) or str(ptype).replace("_", " ").title()
-            native_tag = (
-                f"<span style='color:#90a4ae;'> ({slot['native']} native)</span>"
-                if slot["native"] else "")
-            rows.append(self._row(label, f"{slot['count']}{native_tag}",
-                                  hours(slot["low"], slot["high"]), ""))
-        for item in cal.structure_detail:
-            qty = f" × {item['qty']}" if item["qty"] > 1 else ""
-            rows.append(self._row(f"{item['name']}{qty}", "",
-                                  f"{item['hours_total']:.0f} h", ""))
-
-        # The calendar's four bands, as ranges, and a week of the season.
-        band_rows = [self._row(band.label, "",
-                               hours(band.hours_low, band.hours_high),
-                               weekly(band.hours_low, band.hours_high),
-                               total=band.key == "establish")
-                     for band in cal.bands]
-        # One table, two header rows, so the columns line up.
-        head = "<tr style='background:#1e3a1e; color:#a5d6a7;'>"
-        table_html = (
-            "<table cellpadding='4' cellspacing='0' "
-            "style='border-collapse:collapse; width:100%;'>"
-            + head + "<th align='left'>Year 1, by type</th>"
-            "<th align='right'>Plants</th><th align='right'>A year</th>"
-            "<th></th></tr>" + "".join(rows)
-            + head + "<th align='left'>When</th><th></th>"
-            "<th align='right'>A year</th>"
-            "<th align='right'>A week, May–Sep</th></tr>"
-            + "".join(band_rows) + "</table>")
-
-        avail = self._avail_hours.value()
-        cap_text = (
-            f"<p style='color:#90a4ae; font-size:12px; margin:6px 0 4px 0;'>"
-            f"Your time: <b>{avail:.0f}&nbsp;h a week</b> through the season. "
-            f"Structures show their yearly upkeep; building them is not "
-            f"included. Ranges, because the weather, the weeds and the "
-            f"gardener move them more than the plant list does.</p>")
-
-        callouts: list[str] = []
-        first = cal.bands[0] if cal.bands else None
-        if first is not None and first.hours_high:
-            top_week = first.hours_high / GROWING_WEEKS
-            if top_week <= avail:
-                callouts.append(self._callout(
-                    "good", f"Year&nbsp;1 fits your time: at most "
-                            f"<b>{top_week:.1f}&nbsp;h</b> a week."))
-            else:
-                callouts.append(self._callout(
-                    "warn", f"Year&nbsp;1 may need up to "
-                            f"<b>{top_week:.1f}&nbsp;h</b> a week, more than "
-                            f"you have. Plant in stages over two seasons, or "
-                            f"start smaller."))
-            last = cal.bands[-1]
-            if last.hours_high < first.hours_high:
-                drop = (1 - last.hours_high / first.hours_high) * 100
-                callouts.append(self._callout(
-                    "good", f"The work falls by about <b>{drop:.0f}%</b> "
-                            f"from Year&nbsp;1 to {last.label} as the "
-                            f"natives establish."))
-
-        self._maint_results.setText(
-            "<div style='font-size:12px;'>" + table_html
-            + cap_text + "".join(callouts) + "</div>")
-
-    # ── HTML helpers shared by Effort + Water result tables ──────────────────
-    @staticmethod
-    def _row(
-        label: str, count: str, y1: str, y3: str,
-        *, subtotal: bool = False, total: bool = False,
-        footnote: bool = False,
-    ) -> str:
-        """One row of the Effort / Water tables. Style flags control the
-        visual emphasis: subtotal = muted highlight, total = strong highlight,
-        footnote = small muted text for the per-week row."""
-        if total:
-            bg = "background:#1e3a1e;"
-            text_style = "color:#e8f5e9; font-weight:bold;"
-        elif subtotal:
-            bg = "background:#172817;"
-            text_style = "color:#a5d6a7; font-weight:bold;"
-        elif footnote:
-            bg = ""
-            text_style = "color:#90a4ae; font-size:12px; font-style:italic;"
-        else:
-            bg = ""
-            text_style = "color:#c8e6c9;"
-        return (
-            f"<tr style='{bg}'>"
-            f"<td style='{text_style} padding:3px 6px;'>{label}</td>"
-            f"<td align='right' style='{text_style} padding:3px 6px;'>{count}</td>"
-            f"<td align='right' style='{text_style} padding:3px 6px;'>{y1}</td>"
-            f"<td align='right' style='{text_style} padding:3px 6px;'>{y3}</td>"
-            f"</tr>"
-        )
-
-    @staticmethod
-    def _callout(kind: str, html_body: str) -> str:
-        """Coloured 'aside' badge — green for good news, amber/red for warnings."""
-        styles = {
-            "good": ("#1e3a1e", "#66bb6a", "#c8e6c9", "✓"),
-            "warn": ("#3a2a1e", "#ffb74d", "#ffe0b2", "⚠"),
-            "bad":  ("#3a1e1e", "#e57373", "#ffcdd2", "⚠"),
-        }
-        bg, border, fg, icon = styles.get(kind, styles["good"])
-        return (
-            f"<div style='background:{bg}; border-left:3px solid {border}; "
-            f"color:{fg}; padding:6px 10px; margin:6px 0; font-size:12px;'>"
-            f"<b>{icon}</b>&nbsp; {html_body}"
-            f"</div>"
-        )
-
-    # ═════════════════════════════════════════════════════════════════════════
-    #  P6 — Water Budget Calculator
-    # ═════════════════════════════════════════════════════════════════════════
+    # ── Water (P6) ───────────────────────────────────────────────────────────
 
     def _build_water_tab(self):
-        tab = QWidget()
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(6)
-
-        info = QLabel(
-            "What the plants drink in their first summer, when everything is "
-            "watered in, and from year 3, when natives need a fifth as much. "
-            "A new bed is lost in a dry week, not a dry season, so the rule "
-            "below is weekly."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
-
-        # The answer first (V3.55, F270): what a dry week takes, before the
-        # five numbers that refine the table below it.
-        self._water_answer = QLabel("")
-        self._water_answer.setWordWrap(True)
-        self._water_answer.setTextFormat(Qt.TextFormat.RichText)
-        layout.addWidget(self._water_answer)
-
-        form = QFormLayout()
-        form.setContentsMargins(0, 0, 0, 0)
-
-        self._garden_area = QDoubleSpinBox()
-        self._garden_area.setRange(1, 50000)
-        self._garden_area.setValue(200)
-        self._garden_area.setSuffix(" m²")
-        form.addRow("Garden area:", self._garden_area)
-
-        from src.runoff import BARREL_L
-        self._rain_barrels = QSpinBox()
-        self._rain_barrels.setRange(0, 50)
-        self._rain_barrels.setValue(2)
-        form.addRow(f"Rain barrels ({BARREL_L:.0f}L):", self._rain_barrels)
-
-        self._roof_area = QDoubleSpinBox()
-        self._roof_area.setRange(0, 1000)
-        self._roof_area.setValue(80)
-        self._roof_area.setSuffix(" m²")
-        form.addRow("Roof catchment:", self._roof_area)
-
-        self._has_swale = QSpinBox()
-        self._has_swale.setRange(0, 20)
-        self._has_swale.setValue(0)
-        self._has_swale.setSuffix(" swales")
-        form.addRow("Swales:", self._has_swale)
-
-        self._has_pond = QSpinBox()
-        self._has_pond.setRange(0, 10)
-        self._has_pond.setValue(0)
-        self._has_pond.setSuffix(" ponds")
-        form.addRow("Ponds:", self._has_pond)
-
-        layout.addLayout(form)
-        for box in (self._garden_area, self._rain_barrels, self._roof_area,
-                    self._has_swale, self._has_pond):
-            box.valueChanged.connect(self._poke)
-
-        self._water_results = QLabel("")
-        self._water_results.setWordWrap(True)
-        self._water_results.setTextFormat(Qt.TextFormat.RichText)
-        self._water_results.setStyleSheet(
-            "color: #c8e6c9; font-size: 12px; padding: 8px; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px;"
-        )
-        self._water_results.setMinimumHeight(240)
-        self._water_results.setAlignment(Qt.AlignmentFlag.AlignTop)
-        layout.addWidget(self._water_results, 1)
-
-        layout.addStretch()
-        self._water_page = tab
-        self._tabs.addTab(tab, "Water")
+        from src.water_page import WaterPage
+        self._water_page = page = WaterPage()
+        self._garden_area, self._roof_area = page.garden_m2, page.roof_m2
+        self._rain_barrels = page.barrel_count
+        self._has_swale, self._has_pond = page.swales, page.ponds
+        self._water_answer, self._water_results = page.answer, page.results
+        page.changed.connect(self._poke)
+        self._tabs.addTab(page, "Water")
 
     def _calc_water(self):
         """The design's water, by ``src/water_budget.py`` (V3.20, OV-7): a row
         for every type, the site's own rainfall when fetched, and the weekly
         rule where a seasonal "surplus" was (R4, R38)."""
         if not self._placed_plants:
-            self._water_answer.setText("")
-            self._water_results.setText("No plants placed yet.")
+            self._water_page.show_nothing()
             return
-        from src import water_budget as wb
-
-        rows: list[str] = []
-        demand = wb.demand_by_type(self._placed_plants)
-        for ptype, slot in demand.items():
-            label = _TYPE_PLURAL.get(ptype) or str(ptype).replace("_", " ").title()
-            native_tag = (
-                f"<span style='color:#90a4ae;'> ({slot['native']} native)</span>"
-                if slot["native"] else "")
-            rows.append(self._row(label, f"{slot['count']}{native_tag}",
-                                  f"{slot['y1']:,.0f} L", f"{slot['y3']:,.0f} L"))
-        total_y1 = sum(s["y1"] for s in demand.values())
-        total_y3 = sum(s["y3"] for s in demand.values())
-        rows.append(self._row("A season", "", f"{total_y1:,.0f} L",
-                              f"{total_y3:,.0f} L", total=True))
-        rows.append(self._row(
-            "A week, May–Sep", "", f"{total_y1 / wb.GROWING_WEEKS:,.0f} L",
-            f"{total_y3 / wb.GROWING_WEEKS:,.0f} L", footnote=True))
-        demand_html = (
-            "<table cellpadding='4' cellspacing='0' "
-            "style='border-collapse:collapse; width:100%; margin-bottom:8px;'>"
-            "<tr style='background:#1e3a1e; color:#a5d6a7;'>"
-            "<th align='left'>Type</th><th align='right'>Plants</th>"
-            "<th align='right'>First summer</th>"
-            "<th align='right'>From year&nbsp;3</th></tr>"
-            + "".join(rows) + "</table>")
-
-        # What falls and what is caught: information, not a balance. A season
-        # can total more rain than the plants use and still hold the two dry
-        # weeks that kill a new planting (R38).
-        months, source = wb.rainfall(getattr(self, "_site_config", None))
-        season_mm = sum(months[4:9])
-        garden_m2 = self._garden_area.value()
-        from src.runoff import BARREL_L, ROOF_SHED
-        # What the barrels hold at a time: until V3.86 this was the lesser of
-        # it and the season's roof water, as if a barrel filled once a summer.
-        held = self._rain_barrels.value() * BARREL_L
-        # The source on its own line: inside the row's brackets it read
-        # "(…, Edmonton (Aspen Parkland — central)))" (V3.55).
-        supply = [(f"Rain on the garden: {garden_m2:.0f} m², "
-                   f"{season_mm:.0f} mm May–Sep<br><span style='color:#90a4ae;'>"
-                   f"{source}</span>",
-                   season_mm * garden_m2)]
-        if held > 0:
-            supply.append((f"Rain barrels ({self._rain_barrels.value()} × "
-                           f"{BARREL_L:.0f} L), held at a time", held))
-        if self._has_swale.value():
-            supply.append((f"Swales ({self._has_swale.value()})",
-                           self._has_swale.value() * 2000))
-        if self._has_pond.value():
-            supply.append((f"Ponds ({self._has_pond.value()})",
-                           self._has_pond.value() * 5000))
-        supply_html = (
-            "<table cellpadding='4' cellspacing='0' "
-            "style='border-collapse:collapse; width:100%; margin-bottom:8px;'>"
-            "<tr style='background:#1e3a1e; color:#a5d6a7;'>"
-            "<th align='left' colspan='2'>What falls and what you catch, "
-            "May–Sep</th></tr>"
-            + "".join(
-                f"<tr><td style='color:#c8e6c9; padding:3px 6px;'>{label}</td>"
-                f"<td align='right' style='color:#c8e6c9; padding:3px 6px;'>"
-                f"{litres:,.0f} L</td></tr>" for label, litres in supply)
-            + "</table>")
-
-        # The roof's water by where each downspout sends it (V3.86, F281):
-        # from the design's downspouts when there are any, else the roof
-        # entered above, said as such.
-        import html as _html
-        roof = wb.roof_water(getattr(self, "_roof_results", None) or [],
-                             season_mm)
-        if roof["downspouts"]:
-            roof_rows = roof["rows"]
-            roof_note = wb.roof_words(roof)
-        else:
-            roof_rows = [(f"Off a roof of {self._roof_area.value():.0f} m² "
-                          "(the box above)",
-                          self._roof_area.value() * season_mm * ROOF_SHED)]
-            roof_note = ("Put the downspouts on the house's walls (Placement "
-                         "› Yard › Water › Downspout) and this counts your "
-                         "roof's water and says where it goes.")
-        roof_html = (
-            "<table cellpadding='4' cellspacing='0' "
-            "style='border-collapse:collapse; width:100%; margin-bottom:8px;'>"
-            "<tr style='background:#1e3a1e; color:#a5d6a7;'>"
-            "<th align='left' colspan='2'>The roof's water, May–Sep</th></tr>"
-            + (f"<tr><td colspan='2' style='color:#90a4ae; padding:3px 6px;'>"
-               f"{_html.escape(roof_note)}</td></tr>" if roof_note else "")
-            + "".join(
-                f"<tr><td style='color:#c8e6c9; padding:3px 6px;'>"
-                f"{_html.escape(label)}</td>"
-                f"<td align='right' style='color:#c8e6c9; padding:3px 6px;'>"
-                f"{wb.round_litres(litres)} L</td></tr>"
-                for label, litres in roof_rows)
-            + "</table>")
-
-        # City water (V3.76): how far a hose from a spigot reaches, and how
-        # long the first summer's watering is at the tap.
-        taps = wb.tap_words(getattr(self, "_tap_reach", None),
-                            self._placed_plants)
-        self._water_answer.setText(
-            "<div style='font-size:12px;'>"
-            + self._callout("good", wb.weekly_rule(self._placed_plants))
-            + (self._callout("good", _html.escape(taps)) if taps else "")
-            + "</div>")
-        self._water_results.setText(
-            "<div style='font-size:12px;'>" + demand_html + supply_html
-            + roof_html + "</div>")
+        self._water_page.show_water(
+            self._placed_plants,
+            site_config=getattr(self, "_site_config", None),
+            reach=getattr(self, "_tap_reach", None),
+            roof_results=getattr(self, "_roof_results", None))
 
     def set_tap_reach(self, reach: dict) -> None:
         """Each plant's distance to the nearest spigot (V3.76,
@@ -516,9 +162,7 @@ class PlanningPanel(QWidget):
         self._site_config = dict(site_config or {})
         self._poke()
 
-    # ═════════════════════════════════════════════════════════════════════════
-    #  V4 — Design Notes / Journal
-    # ═════════════════════════════════════════════════════════════════════════
+    # ── The design journal (V4) ──────────────────────────────────────────────
 
     def _build_notes_tab(self):
         tab = QWidget()
@@ -656,162 +300,27 @@ class PlanningPanel(QWidget):
         self._notes_count.setText(f"{word_count} words")
         self.notes_changed.emit(text)
 
-    # ── Public API ─────────────────────────────────────────────────────────
-
-    # ═════════════════════════════════════════════════════════════════════════
-    #  P1 — Succession / Timeline Planner
-    # ═════════════════════════════════════════════════════════════════════════
+    # ── Year by year (P1) ────────────────────────────────────────────────────
 
     def _build_timeline_tab(self):
-        tab = QWidget()
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(8)
-
-        info = QLabel(
-            "Drag from planting day to maturity: the first wildflowers fill "
-            "in, then give way as shrubs and trees take over."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
-
-        # Year slider — range extends to the slowest plant's maturity once a
-        # design is loaded (see _update_timeline_horizon); 20 yr until then.
-        slider_row = QHBoxLayout()
-        year_label = QLabel("Year:")
-        slider_row.addWidget(year_label)
-        self._year_slider = QSlider(Qt.Orientation.Horizontal)
-        year_label.setBuddy(self._year_slider)
-        self._year_slider.setRange(0, 20)
-        self._year_slider.setValue(0)
-        self._year_slider.setTickPosition(QSlider.TickPosition.TicksBelow)
-        self._year_slider.setTickInterval(2)
-        self._year_slider.setPageStep(5)
-        slider_row.addWidget(self._year_slider)
-        self._year_label = QLabel("Year 0 (Planting)")
-        self._year_label.setMinimumWidth(150)
-        self._year_label.setStyleSheet("font-weight: bold; color: #a5d6a7;")
-        slider_row.addWidget(self._year_label)
-        layout.addLayout(slider_row)
-
-        # Debounce timer for slider
-        self._timeline_timer = QTimer()
-        self._timeline_timer.setSingleShot(True)
-        self._timeline_timer.setInterval(100)
-        self._timeline_timer.timeout.connect(self._emit_timeline_year)
-
-        self._year_slider.valueChanged.connect(self._on_year_slider_changed)
-
-        # Summary display
-        self._timeline_summary = QLabel("")
-        self._timeline_summary.setWordWrap(True)
-        self._timeline_summary.setStyleSheet("color: #b0bec5; font-size: 12px; padding: 8px;")
-        layout.addWidget(self._timeline_summary)
-
-        # Year-by-year conversion schedule (F17, P8/P4): turn the drawn lawn
-        # zones + the design's plants into an ordered remove-this / plant-that,
-        # when list across the restoration stages above.
-        sched_label = QLabel("Phased conversion plan")
-        sched_label.setStyleSheet(
-            "color: #a5d6a7; font-size: 12px; font-weight: bold; "
-            "padding: 6px 0 2px 0;")
-        layout.addWidget(sched_label)
-
-        self._conversion_schedule = QTextEdit()
-        sched_label.setBuddy(self._conversion_schedule)
-        self._conversion_schedule.setReadOnly(True)
-        self._conversion_schedule.setStyleSheet(
-            "QTextEdit { background: #1a2a1a; color: #c8e6c9; "
-            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; "
-            "font-size: 12px; }")
-        self._conversion_schedule.setMinimumHeight(180)
-        self._conversion_schedule.setPlainText(
-            "Place plants (and draw lawn-conversion zones) to see a "
-            "year-by-year planting & establishment schedule.")
-        layout.addWidget(self._conversion_schedule)
-
-        # Reset button
-        btn_row = QHBoxLayout()
-        reset_btn = QPushButton("Reset to Planting (Year 0)")
-        reset_btn.clicked.connect(lambda: self._year_slider.setValue(0))
-        btn_row.addWidget(reset_btn)
-        btn_row.addStretch()
-        layout.addLayout(btn_row)
-
-        layout.addStretch()
-        # Design › Over time since V3.08 (src/side_panel_layout.py).
-        self._timeline_page = tab
-        self._tabs.addTab(tab, "Timeline")
-
-    def _on_year_slider_changed(self, value: int):
-        from src.succession import year_label
-        self._year_label.setText(year_label(value))
-        self._timeline_timer.start()  # debounce
-
-    def _emit_timeline_year(self):
-        year = self._year_slider.value()
-        self.timeline_year_changed.emit(year)
-
-    def update_timeline_summary(self, summary: str):
-        """Called from app.py with a text summary of the landscape at this year."""
-        self._timeline_summary.setText(summary)
+        from src.year_by_year import YearByYear
+        self._timeline_page = card = YearByYear()
+        self._year_slider, self._timeline_timer = card.slider, card.timer
+        card.shown.connect(self.timeline_year_changed)
+        self._tabs.addTab(card, "Timeline")
 
     def set_conversion_schedule(self, schedule):
-        """Render the year-by-year conversion schedule (F17) in the Timeline tab.
-        ``schedule`` is a ``conversion_plan.ConversionSchedule`` (or None to show
-        the empty-state hint). Never raises — the schedule is a planning aid."""
-        widget = getattr(self, "_conversion_schedule", None)
-        if widget is None:
-            return
-        if schedule is None:
-            widget.setPlainText(
-                "Place plants (and draw lawn-conversion zones) to see a "
-                "year-by-year planting & establishment schedule.")
-            return
-        try:
-            from src.conversion_plan import render_schedule_text
-            widget.setPlainText(render_schedule_text(schedule))
-        except Exception:  # noqa: BLE001
-            pass
+        """The year-by-year conversion plan (F17), a
+        ``conversion_plan.ConversionSchedule``, or ``None``."""
+        self._timeline_page.show_schedule(schedule)
+
+    # ── What it is handed ────────────────────────────────────────────────────
 
     def set_placed_plants(self, plants: list[dict]):
         """Update the list of placed plants (from app.py)."""
         self._placed_plants = plants
-        self._update_timeline_horizon()
-        self._timeline_again()
+        self._timeline_page.set_plants(plants)
         self._poke()
-
-    def _timeline_again(self):
-        """The map's timeline shown again for the plants as they are now,
-        when it stands past planting day (V4.23). A plant placed, pulled or
-        moved, an undo, a redo or another design opened kept the sizes of the
-        plants before, and the growth sources' rings (V4.21) where they had
-        stood: a ring with no plant in it."""
-        slider = getattr(self, "_year_slider", None)
-        timer = getattr(self, "_timeline_timer", None)
-        if slider is not None and timer is not None and slider.value() > 0:
-            timer.start()                 # the slider's own debounce
-
-    def _update_timeline_horizon(self):
-        """Extend the timeline slider to the slowest placed plant's maturity
-        (N5), clamped to 20–60 yr: a spruce takes a hundred (V4.99)."""
-        slider = getattr(self, "_year_slider", None)
-        if slider is None:
-            return
-        try:
-            from src.succession import timeline_max_years
-            max_year = timeline_max_years(self._placed_plants)
-        except Exception:
-            max_year = 20
-        cur = slider.value()
-        slider.blockSignals(True)
-        slider.setMaximum(max_year)
-        slider.setTickInterval(max(1, max_year // 10))
-        slider.setPageStep(max(1, max_year // 4))
-        slider.blockSignals(False)
-        if cur > max_year:
-            slider.setValue(max_year)
 
     def set_structures(self, structures: list[dict]):
         """Update the list of placed structures (from app.py). The Water page's

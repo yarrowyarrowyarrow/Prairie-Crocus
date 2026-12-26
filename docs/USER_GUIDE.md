@@ -13,7 +13,7 @@ When the app opens you'll see four areas:
 - **Side panel** (right) — five tabs, by the question you bring (V3.08):
   - **Site** — what is here: Site Info, Slope, Sun & Shade, Wind, Features, Notes.
   - **Placement** — what goes in: Plants, Communities, Structures.
-  - **Design** — what it is and what it does: Report card, Planted, Habitat, Food, Over time, Water.
+  - **Design** — what it is and what it does: Overview, Through the year, Planted and, with View → Advanced tools on, Habitat, Over time, Water.
   - **Share** — what leaves the app: Present, Export.
   - **Learn** — Field Study, Lessons.
 - **Status bar** (bottom) — coordinates, hardiness zone, current mode (e.g. "Placing: Yarrow — click map").
@@ -240,36 +240,50 @@ client, is on the **Share** tab since V3.08.
 
 The Planning tab's pages were merged into these in V3.08.
 
-- **Planted** — every species and community in the design. Under each species, what
-  eats it and when: *feeds 137: 53 bees, 35 butterflies and moths, 13 birds, 36 other
-  insects · flowers May–Jun · fruit Aug–Sep*. Under each community, the same for its
-  members together, each animal counted once. Click a row to find it on the map.
-- **Habitat Value Score** (the **Report card** sums it up, **Habitat** breaks it down) — composite 0–100 score derived from native ratio, keystone species, host plants, bird-food species, vegetation-layer diversity, habitat structures, and bloom continuity, with **Tips for raising your score** aimed at the lowest-scoring parts. Based on Doug Tallamy's keystone-species framework.
-- **Food** — two questions on one page.
-  - **One animal, any animal.** Pick one from the list (it opens on the animal your
-    design feeds most; type in *Find an animal…* to narrow 700-odd rows): which of your
-    plants feed it and how (nectar, pollen, caterpillar host, fruit, seed, nest site,
-    cover), which other plants in the catalogue would, and the months it finds food
-    here. A bee also gets its tongue fit with each flower, where it nests, and its flight
-    season. **Show it on the map** greys every plant that does not feed it.
-  - **Month by month** — each month in three groups, always in this order: **for
-    pollinators** (what is in flower), **for birds** (fruit and seed), and **for
-    people** (what you can harvest, with the part you eat), so a harvest is never read
-    as forage. Growing-season months with nothing in flower are flagged as **nectar gaps**.
-- **Over time** — *This month* (what is happening in the design and what to go outside
-  and check), *Year by year* (drag the succession slider from planting day to maturity,
-  and the phased conversion plan for your lawn zones), and *Hours of work* (Year 1
-  against Year 3+, checked against the hours a week you have).
-- **Water** — Year 1 and Year 3+ water demand against the season's rain and what your
-  barrels, ponds and swales catch; the area and the catchments start from the design.
+The Design tab is six pages, each a picture first with a short line beside it (V5.03).
+What takes a sentence to explain is behind an ⓘ, and every figure is in a fold at the foot
+of its page. A plant's or an animal's photograph opens its page. The last three pages come
+with **View → Advanced tools**.
+
+- **Overview** — how your yard is doing, in six cards: the kinds in flower each month, in
+  their flowers' own colours; how many kinds of wildlife are recorded eating these plants;
+  how many of the kinds are native here; the lot from above, covered ground and bare; five
+  signs of care, seen from the street; and what it will take in money, hours and water. Each
+  card says *Looks good*, *Worth a look* or *To plan for*, and a title with ▸ opens more.
+- **Through the year** — the year as a chart. Press a month to open it: what is in flower,
+  what is in fruit, what people can harvest (kept apart from the animals' food), who is
+  eating and on which plant, and the month's jobs. A growing month with nothing in flower is
+  drawn as a dashed gap. Below it: whether the plants raise enough caterpillars for a nest
+  of chickadees, the animals that depend on a few plants, and **Look up any animal**, which
+  says which of your plants feed it and when, and can show them on the map.
+- **Planted** — a row for every kind and community: its photograph, how many there are, how
+  many bees, butterflies and birds it feeds, and its twelve months, flowers above and fruit
+  below. Put them in order by how many are planted, which flowers first, which feeds the
+  most, or by name. Click a row to find it on the map.
+- **Habitat** — the Habitat Value Score out of 100 and its seven parts (native plants, months
+  in flower, vegetation layers, keystone plants, caterpillar food plants, food for birds,
+  habitat features), based on Doug Tallamy's keystone-species framework; **What would raise
+  it**, each a press from where it is done; how well your plants are recorded growing near
+  here; the plants doing the most work and the animals with the most to eat; the
+  relationship web on the map; and **What does each plant hold up?**, which says who would
+  be left with nothing if you pulled one out.
+- **Over time** — *Year by year*: your yard from the side, growing as you drag the year from
+  planting day until its slowest tree is grown, or press **Watch it grow**, with each stage's
+  jobs beneath and the whole plan in a fold; the map shows the same year. *Planted over the years*: spread the
+  planting over several years and see what goes in each. *Hours of work*: the hours a week in
+  the first year and after, against the hours a week you have.
+- **Water** — *A dry week*: the litres your plants want in a week without a good rain, in the
+  first summer and from year 3. *What a hose reaches*: which plants a 15 m or a 23 m hose
+  gets to from your spigots. *Rain and the roof*: the summer's rain by month, what the roof
+  sheds, and where each downspout's share goes. The garden's area and the roof start from the
+  design and can be set by hand.
 - **Notes** (Site tab) — the site walk's ten questions and *Anything else you noticed
   on site*, then the **design journal** (with **+ Add Timestamp** and **+ Section**) and
   the **notes pinned on the map** (click one to frame it), then the site photo underlay.
 - **Share** — **Present** (the narrated tour) and **Export**: *Export PDF…*, *Planting
   plan…*, *Order file…*, *Growth Snapshots…*, *Presentation still…* and *Before /
   after…* (the last two open the 3D preview, where they are rendered), and **Where to
-  buy** near your pin, beside the buy list it serves. The report card's *Estimated cost ›*
-  link opens it.
+  buy** near your pin, beside the buy list it serves.
 
 ---
 
@@ -392,7 +406,7 @@ at the next free spot and **Delete** in Members removes one.
 - On a plant's page, the twelve-month bar has a **Flowers** row and a **Fruit** row; the line under it names any months to sow or prune.
 - **Mix stays armed** across pattern clicks until **Esc** — you can drop ten mixed beds in a row with one click each.
 - **Fill (hex) circles** need a **Total** cap or they'll generate thousands of markers on big radii.
-- **Placement** holds **Plants** (search the catalogue), **Communities** and **Structures**; what is already on the design is **Design → Planted**, and how it scores is **Design → Report card**.
+- **Placement** holds **Plants** (search the catalogue), **Communities** and **Yard**; what is already on the design is **Design → Planted**, how it is doing is **Design → Overview**, and how it scores is **Design → Habitat** (with Advanced tools on).
 - **Right-click a plant in the results list** for fast actions — *Place on Map*, *Place ×5*, *About ‹plant›* (its page), *Add / Remove from Mix*.
 - **“Blooms in…” / “Fruits in…”** narrow the list to plants flowering or fruiting in chosen months — the direct way to fill the nectar gap the Design tab names.
 - To compare plants, open one's page and step through the list with the arrow keys: the page follows.

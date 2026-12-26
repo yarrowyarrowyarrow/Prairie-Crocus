@@ -275,7 +275,7 @@ def _species_of(plant: dict) -> str:
     parts = (plant.get("scientific_name") or "").replace("'", " ").split()
     return " ".join(parts[:2]).lower() if len(parts) >= 2 else ""
 
-def _still_there(plant_id, lat, lng, share: float) -> bool:
+def still_there(plant_id, lat, lng, share: float) -> bool:
     """Whether this one plant of a short-lived kind still stands when ``share``
     of them do (V3.43). A fixed number per plant against a falling share, so a
     plant gone one year is gone every year after it."""
@@ -772,7 +772,7 @@ def build_scene(project: dict, *, year: int = 0,
             if health_state == "dead":
                 opacity, gone = 0.0, "shade"
             elif (st.get("successional_role") == "pioneer"
-                  and not _still_there(rec["plant_id"], rec["lat"], rec["lng"],
+                  and not still_there(rec["plant_id"], rec["lat"], rec["lng"],
                                        st["presence_opacity"])):
                 opacity, gone = 0.0, "short_lived"
             elif health_state == "declining":
@@ -847,7 +847,7 @@ def build_scene(project: dict, *, year: int = 0,
         # A recruit that has lived out its years is not drawn, by the rule the
         # placed plants follow above (V3.43).
         if (st.get("successional_role") == "pioneer"
-                and not _still_there(rc["plant_id"], rc["lat"], rc["lng"],
+                and not still_there(rc["plant_id"], rc["lat"], rc["lng"],
                                      st["presence_opacity"])):
             continue
         plants.append(_plant_scene_dict(

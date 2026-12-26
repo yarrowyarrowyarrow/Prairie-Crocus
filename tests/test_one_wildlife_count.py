@@ -86,8 +86,8 @@ class ThreePagesOneNumber(unittest.TestCase):
             self.addCleanup(habitat.close)
             habitat.set_placed_plants(self.placed)
             habitat.set_site_location(lat, lng)
-            habitat._calc_habitat_score()
-            on_habitat = self._number(habitat._habitat_breakdown.text())
+            habitat._habitat_page.refresh()
+            on_habitat = self._number(habitat._habitat_page.table.text())
 
             self.assertEqual((on_overview, on_habitat), (on_food, on_food),
                              (lat, lng))

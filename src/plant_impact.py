@@ -49,23 +49,29 @@ def _fauna_sets(plant_ids: list[int]) -> dict[str, set]:
     return {t: fauna_supported_by_plants(plant_ids, taxon=t) for t in _TAXA}
 
 
-def _fauna_names(fids: set) -> list[str]:
+def _fauna_names(fids: set) -> tuple[list[str], list[str]]:
+    """``(names, English names)`` of ``fids``, A to Z: half the insects have
+    only a Latin one, which the page counts and does not list (V5.03)."""
     if not fids:
-        return []
+        return [], []
     from src.db.fauna import get_fauna
-    names = []
-    for fid in fids:
-        row = get_fauna(fid)
-        if row and row.get("common_name"):
-            names.append(row["common_name"])
-    return sorted(names, key=str.lower)
+    from src.yard_overview_items import english_name
+    rows = [r for r in map(get_fauna, fids) if r and r.get("common_name")]
+    return (sorted((r["common_name"] for r in rows), key=str.lower),
+            sorted(filter(None, map(english_name, rows)), key=str.lower))
 
 
 def pull_plant_impact(placed_plants: list[dict],
                       structures: Optional[list[dict]],
                       plant_id: int, *,
-                      get_plant: Optional[Callable] = None) -> Optional[dict]:
+                      get_plant: Optional[Callable] = None,
+                      ecoregion: Optional[str] = None,
+                      site_config: Optional[dict] = None) -> Optional[dict]:
     """Preview the cost of removing **one** occurrence of ``plant_id``.
+
+    ``ecoregion`` and ``site_config`` are what the page scored with
+    (``compute_habitat_score``): without them this card said 91 on a page
+    that said 90 (V5.03).
 
     Removes a single placed instance (so the result honestly reflects any
     redundant copies that remain), recomputes the habitat score, and diffs the
@@ -81,8 +87,9 @@ def pull_plant_impact(placed_plants: list[dict],
     kept = placed_plants[:idx] + placed_plants[idx + 1:]
     remaining_copies = sum(1 for p in kept if p.get("plant_id") == plant_id)
 
-    before = compute_habitat_score(placed_plants, structures)
-    after = compute_habitat_score(kept, structures)
+    before, after = (compute_habitat_score(
+        plants, structures, ecoregion=ecoregion, site_config=site_config)
+        for plants in (placed_plants, kept))
 
     score_before = before.total if before else 0
     score_after = after.total if after else 0
@@ -96,12 +103,12 @@ def pull_plant_impact(placed_plants: list[dict],
     before_sets = _fauna_sets(_distinct_ids(placed_plants))
     after_sets = _fauna_sets(_distinct_ids(kept))
     lost_by_taxon: dict[str, list[str]] = {}
+    in_english: dict[str, list[str]] = {}
     n_lost = 0
     for t in _TAXA:
         lost = before_sets[t] - after_sets[t]
         if lost:
-            names = _fauna_names(lost)
-            lost_by_taxon[t] = names
+            lost_by_taxon[t], in_english[t] = _fauna_names(lost)
             n_lost += len(lost)
 
     # This plant's own reach (how many species it supports at all) — context
@@ -122,6 +129,7 @@ def pull_plant_impact(placed_plants: list[dict],
         "species_supported": len(reach),
         "species_lost": n_lost,
         "species_lost_by_taxon": lost_by_taxon,
+        "lost_in_english": in_english,
         "food_web_before": fw_before,
         "food_web_after": fw_after,
         "chain_snaps": chain_snaps,

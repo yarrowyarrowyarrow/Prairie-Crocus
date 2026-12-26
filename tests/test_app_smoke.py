@@ -1085,14 +1085,16 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIsNone(win.planning_panel._tabs)
         self.assertFalse(win.planning_panel.isVisibleTo(win))
 
-    def test_over_time_reads_the_years_then_the_hours(self):
+    def test_over_time_opens_on_the_picture_then_the_years_then_the_hours(
+            self):
+        """The picture of the yard growing leads since V5.03 (F408)."""
         from src.side_panel_layout import OVER_TIME
         win = self._win
         page = win.analysis_panel._over_time_page
         self.assertEqual(tuple(page.sections), OVER_TIME)
         self.assertEqual(list(page.sections.values()),
-                         [win.planting_years_section,
-                          win.planning_panel._timeline_page,
+                         [win.planning_panel._timeline_page,
+                          win.planting_years_section,
                           win.planning_panel._maint_page])
         lay = page.widget().layout()
         at = [lay.indexOf(w) for w in page.sections.values()]

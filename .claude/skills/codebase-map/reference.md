@@ -79,18 +79,32 @@ added; trust the source over this list).
 | `src/target_size.py` | Every control at least 24 px, by one app-wide filter that only ever raises a minimum (V3.03) |
 | `src/indicator_style.py` | A checkbox's box and a radio button's ring drawn where they can be seen, the platform style otherwise (V3.03) |
 | `src/on_this_design_panel.py` | What is on the design: Species + Communities (Design › Planted); its Stats page, the Report card, was retired in V3.55 |
+| `src/planted_rows.py` | A row of Planted drawn: photograph, name, count, who it feeds and its twelve months under one header; the orders the list can take (V5.03) |
+| `src/design_cards.py` | The Design tab's page, card, fold, link, ⓘ and status: what its six pages are put together from (V5.03) |
+| `src/pictures.py` | Small drawn things that say themselves: a meter, bars from low to high, shares with a key, columns, a dial, steps (V5.03) |
+| `src/picture_style.py` | Qt-free: the colours and sizes those pictures share, measured by `tests/test_pictures.py` (V5.03) |
+| `src/photo_tiles.py` | Photographs with their names in a grid that wraps, fetched off the main thread, credited in a fold (V5.03) |
+| `src/glyphs.py` | Signs drawn from a few shapes: a flower by its form, an animal by its group, a sign of care, a drop (V5.03) |
+| `src/month_chart.py` | The year as a chart, a column a month in its flowers' colours, a month to press; `src/season_picture.py` says what is drawn, Qt-free (V5.03) |
+| `src/year_cards.py` | Through the year's cards: the chart, the month opened in photographs, caterpillars, animals of a few plants (V5.03) |
+| `src/habitat_page.py` | Design › Habitat's page; its words `src/habitat_words.py` (Qt-free), the web and pull-a-plant `src/habitat_lenses.py` (V5.03) |
+| `src/year_by_year.py` | Over time's yard growing up at the slider's year, its five stages and their jobs (V5.03) |
+| `src/growth_picture.py` | Qt-free: the yard from the side in any year, at the 3D's sizes; `src/growth_view.py` draws it (V5.03) |
+| `src/hours_card.py` | Over time's *Hours of work*: the care calendar's four bands against a person's own hours (V5.03) |
+| `src/water_page.py` | Design › Water's page; its words and tables `src/water_words.py` (Qt-free) (V5.03) |
+| `src/yard_sketch.py` | Qt-free: the lot from above in a few flat shapes, for cover and for a hose's reach; `src/yard_sketch_view.py` draws it (V5.03) |
+| `src/result_tables.py` | Qt-free: the small tables behind *The numbers* on Hours and Water (V5.03) |
 | `src/placement_controls.py` | Shared placement-controls widget used by the Plants tab and the Plant |
 | `src/polyculture_panel.py` | (no module docstring) |
 | `src/yard_palette.py` | Placement › Yard (V3.72): every kind of thing in a yard that is not a plant, one list under six headings, each with its options and its verb (draw an area or a line, place an object); replaced Placement › Structures and Draw › Shape. The kinds are `src/yard_kinds.py`; older designs are converted on open by `src/yard_upgrade.py` |
 | `src/side_panel_layout.py` | The side panel's five tabs, Site · Placement · Design · Share · Learn (F94, V3.07–V3.08): moves built pages between tab widgets; address pages by widget, never index; a page put in a layout must be shown again |
-| `src/food_page.py` | Design › Food: one animal, any animal, and month by month with people's harvest kept apart (V3.08) |
 | `src/what_it_feeds.py` | Food's Qt-free arithmetic over the edges layer, and Planted's "feeds N · flowers … · fruit …" line (V3.08); `out_in`, the one rule for who is out in a month (V4.06, F332) |
 | `src/share_panel.py` | Share: Present and Export (every export, Growth Snapshots, the 3D outputs, Where to buy) (V3.08) |
 | `src/follow_design.py` | The 3D preview and Growth Snapshots rebuild when the design changes; no Refresh (F89, V3.08) |
 | `src/map_settings_flow.py` | View › Map Settings: the zoom step, saved and sent on every map load (V3.07) |
 | `src/site_panel.py` | Side-panel tab for the property pin and auto-filled site data |
 | `src/analysis_panel.py` | The Design tab's widget (its strip: Overview, Through the year, Planted, Habitat, Over time, Water) and the Site tab's Sun & Shade and Wind pages, which it builds and runs |
-| `src/planning_panel.py` | Builds and runs the pages Planning had: Over time's year by year and hours, Design › Water, the journal on Site › Notes; hidden itself since V3.08 |
+| `src/planning_panel.py` | Fills the pages Planning had: Over time's year by year and hours, Design › Water, the journal on Site › Notes; hidden itself since V3.08, and the first three are modules of their own since V5.03 |
 | `src/wind_rose_widget.py` | a small QPainter wind-rose (V1.67) |
 | `src/food_page.py` + `src/through_the_year.py` | Design › Through the year: the year month by month, who is eating here, caterpillars to birds, animals that depend on a few plants, any animal looked up (F270, V3.55) |
 | `src/learn_panel.py` | the Learn side tab: Field Study / Lessons (V2.25); Present (Share › Present from V3.08) retired V3.79 with its widget, the script `src/docent.py` kept for the 3D stills and the API |

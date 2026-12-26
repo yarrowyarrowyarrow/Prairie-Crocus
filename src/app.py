@@ -224,9 +224,9 @@ class MainWindow(QMainWindow):
         for page, label in side_panel_layout.arrange(self):
             self._side_tabs.addTab(page, label)
         # Side panel width. 320 px is a modest floor (the five labels need
-        # about 270 in DejaVu Sans); drag the splitter (max 480) for more.
+        # about 270 in DejaVu Sans); drag the splitter (max 760) for more.
         self._side_tabs.setMinimumWidth(320)
-        self._side_tabs.setMaximumWidth(480)
+        self._side_tabs.setMaximumWidth(760)
         # Stretch the tabs to fill the whole tab strip (no empty gap to the
         # right of "Learn"); elide right on overflow instead of clipping.
         self._side_tabs.tabBar().setUsesScrollButtons(False)

@@ -168,12 +168,15 @@ class TestThePagesFillThemselves(unittest.TestCase):
         panel._tabs.setCurrentWidget(panel._habitat_page)
         panel.set_placed_plants(self._plants)
         panel._live.fill_now()
-        first = panel._habitat_score_label.text()
-        self.assertRegex(first, r"^\d+ / 100$")
+        page = panel._habitat_page
+        self.assertRegex(page.score_words(), r"^\d+ / 100$")
+        self.assertFalse(page.score_card.isHidden())
         panel.set_placed_plants([])
         panel._live.fill_now()
-        self.assertEqual(panel._habitat_score_label.text(), "—",
+        self.assertEqual(page.score_words(), "—",
                          "an emptied design kept its old score")
+        self.assertTrue(page.score_card.isHidden())
+        self.assertFalse(page.empty.isHidden())
         panel.close()
 
     def test_every_planning_page_fills_on_screen(self):

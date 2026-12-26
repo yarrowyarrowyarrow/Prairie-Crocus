@@ -79,4 +79,7 @@ class FillTabWidget(QTabWidget):
         # has nothing to widen into. Most call sites set this; the ones that
         # forgot got natural-width tabs with a gap — so own it here.
         self.setDocumentMode(True)
+        # Document mode also turns on the bar's base line, which the Fusion
+        # style draws in white beside the open tab (V5.03).
+        self.tabBar().setDrawBase(False)
         self.tabBar().setUsesScrollButtons(False)

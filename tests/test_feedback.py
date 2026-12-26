@@ -289,10 +289,11 @@ class TestWorkerEmitSafety(unittest.TestCase):
 
     def test_the_warming_workers_use_it(self):
         """Both pre-existing warmers captured a bound signal, which keeps no
-        claim on the owner's C++ lifetime."""
+        claim on the owner's C++ lifetime. The Design tab's is
+        ``photo_tiles``' since V5.03."""
         import inspect
-        from src import analysis_panel, plant_list_view
-        for mod in (plant_list_view, analysis_panel):
+        from src import photo_strip, photo_tiles, plant_list_view
+        for mod in (plant_list_view, photo_tiles, photo_strip):
             src = inspect.getsource(mod)
             self.assertIn("emit_if_alive", src, mod.__name__)
 

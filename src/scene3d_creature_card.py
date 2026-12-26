@@ -40,7 +40,7 @@ def credit_for(found: dict) -> str:
     licence}``), or its attribution whole, or ``""``."""
     if not found:
         return ""
-    from src.food_page import short_credit
+    from src.photo_tiles import short_credit
     return (short_credit(found.get("attribution") or "",
                          found.get("licence") or "")
             or found.get("attribution") or "")

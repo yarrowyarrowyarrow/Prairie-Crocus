@@ -97,7 +97,11 @@ class Item:
     ``yard_overview_flow.run_action`` does). ``more`` is a link beside it:
     MD-4's to the advanced page that explains the item (an ``advanced:``
     target), or the street item's door to the 3D preview (``view3d:``,
-    V3.44); ``strip`` the flowering months' counts."""
+    V3.44); ``strip`` the flowering months' counts.
+
+    ``figure`` is what the page draws (V5.03, F408): the very numbers the
+    lines are written from, by name, and never a figure of its own. The PDF
+    and the API print the lines; the page says them to a screen reader."""
     key: str
     title: str
     status: str
@@ -106,6 +110,7 @@ class Item:
     target: str = ""
     more: tuple = ()
     strip: list = field(default_factory=list)
+    figure: dict = field(default_factory=dict)
 
     @property
     def status_word(self) -> str:
@@ -184,25 +189,31 @@ def item_food(d: Design) -> Item:
                     ["No animal is recorded eating these plants yet.",
                      caveat(records)],
                     "Find a plant for caterpillars", "plants:caterpillars")
-    names = through_the_year.named_animals(d.placed, records=records)
+    animals = through_the_year.named_rows(d.placed, records=records)
+    names = [a["name"] for a in animals]
     words = w.food_words(counts)
     lines = [f"{words[0].upper()}{words[1:]}"
              + (f", among them the {_and(names)}." if names else ".")]
     nest = through_the_year.caterpillars(d.placed)
     lines.append(nest["headline"])
     lines.append(caveat(records))
+    figure = {"kinds": sum(counts.values()), "animals": animals,
+              "nest": nest["status"], "caveat": caveat(records)}
     if nest["status"] in ("none", "short"):
         return Item("food", title, LOOK, lines,
                     "Find a plant for caterpillars", "plants:caterpillars",
-                    ("See who it feeds", YEAR))
-    return Item("food", title, GOOD, lines, "See who it feeds ▸", YEAR)
+                    ("See who it feeds", YEAR), figure=figure)
+    return Item("food", title, GOOD, lines, "See who it feeds ▸", YEAR,
+                figure=figure)
 
 
 # ── 2. Flowers through the season ───────────────────────────────────────────
 
 def item_flowers(d: Design) -> Item:
+    from src.season_picture import season
     from src.what_it_feeds import month_by_month
     months = month_by_month(d.ids)["months"]
+    figure = {"months": season(months, d.rows.values())}
     counts = {m["month"]: len(m["pollinators"]) for m in months}
     flowering = [m for m in range(1, 13) if counts[m]]
     strip = [(MONTHS[m - 1][:3], counts[m]) for m in STRIP]
@@ -210,7 +221,8 @@ def item_flowers(d: Design) -> Item:
         return Item("flowers", "Flowers through the season", LOOK,
                     ["None of these plants has a recorded flowering time "
                      "for pollinators."],
-                    "Find a flower", "plants:blooms_in=6", strip=strip)
+                    "Find a flower", "plants:blooms_in=6", strip=strip,
+                    figure=figure)
     gaps = [m for m in STRIP if not counts[m]]
     ones = [m for m in STRIP if counts[m] == 1]
     first, last = MONTHS[flowering[0] - 1], MONTHS[flowering[-1] - 1]
@@ -230,9 +242,9 @@ def item_flowers(d: Design) -> Item:
         return Item("flowers", "Flowers through the season", LOOK, [line],
                     f"Find {article} {month} flower",
                     f"plants:blooms_in={gaps[0]}",
-                    ("See what flowers when", YEAR), strip)
+                    ("See what flowers when", YEAR), strip, figure)
     return Item("flowers", "Flowers through the season", GOOD, [line],
-                "See what flowers when ▸", YEAR, strip=strip)
+                "See what flowers when ▸", YEAR, strip=strip, figure=figure)
 
 
 # ── 3. Right plants for here ────────────────────────────────────────────────
@@ -252,6 +264,8 @@ def item_native(d: Design) -> Item:
                   key=lambda pid: names[pid].lower())
     total = len(d.rows)
     kinds = _kinds(total, "kind of plant", "kinds of plant")
+    figure = {"native": total - len(away), "kinds": total, "where": where,
+              "away": [names[p] for p in away]}
     # Junipers beside saskatoons or hawthorns (F169, V3.79): said, never
     # refused, with a swap for the juniper.
     from src import rust_hosts
@@ -263,16 +277,18 @@ def item_native(d: Design) -> Item:
             juniper = next(pid for pid, r in sorted(d.rows.items())
                            if rust_hosts.side(r) == rust_hosts.JUNIPER)
             return Item("native", title, LOOK, [line, rust],
-                        f"Swap {names[juniper]}", f"swap:{juniper}")
+                        f"Swap {names[juniper]}", f"swap:{juniper}",
+                        figure=dict(figure, rust=rust))
         return Item("native", title, GOOD, [line],
-                    "See the plant list", "page:planted")
+                    "See the plant list", "page:planted", figure=figure)
     shown = [names[p] for p in away[:3]]
     more = len(away) - len(shown)
     tail = _and(shown + ([f"{more} more"] if more else []))
     line = (f"{total - len(away)} of {kinds} are {where}. {tail} "
             f"{'is' if len(away) == 1 else 'are'} not.")
     return Item("native", title, LOOK, [line] + ([rust] if rust else []),
-                f"Swap {names[away[0]]}", f"swap:{away[0]}")
+                f"Swap {names[away[0]]}", f"swap:{away[0]}",
+                figure=dict(figure, rust=rust))
 
 
 # ── 4. How full it will be ──────────────────────────────────────────────────
@@ -296,11 +312,17 @@ def item_cover(d: Design) -> Item:
     parts = yo.parts_words(yo.yard_parts(d.project))
     if parts:
         lines.append(parts)
+    from src.yard_sketch import sketch
+    figure = {"words": words, "share": c["share"], "parts": parts,
+              "covered_m2": c["covered_m2"], "area_m2": c["area_m2"],
+              "enough": yo.WELL_FILLED,
+              "sketch": sketch(d.project, get_plant=d.get_plant)}
     if c["share"] >= yo.WELL_FILLED:
-        return Item("cover", title, GOOD, lines)
+        return Item("cover", title, GOOD, lines, figure=figure)
     lines.append(FILL_LINE)
+    figure["caveat"] = " ".join(lines[1:])
     return Item("cover", title, LOOK, lines, "Ways to fill the gaps",
-                "fill_gaps")
+                "fill_gaps", figure=figure)
 
 
 # ── 5. How it will look from the street ─────────────────────────────────────
@@ -312,6 +334,8 @@ def item_street(d: Design) -> Item:
             if c.key in _CUES and c.present is not None]
     have = [_CUES[c.key][0] for c in cues if c.present]
     lacking = [c for c in cues if c.present is False]
+    figure = {"cues": [(c.key, bool(c.present), _CUES[c.key][0])
+                       for c in cues]}
     lines = []
     if cues:
         verb = "is" if len(have) == 1 else "are"
@@ -323,7 +347,7 @@ def item_street(d: Design) -> Item:
         if rule:
             lines.append(rule)
         return Item("street", title, GOOD, lines or [
-            "Signs of care are in place."], more=SEE_3D)
+            "Signs of care are in place."], more=SEE_3D, figure=figure)
     nxt = lacking[0]
     _have, step, action, target = _CUES[nxt.key]
     text = f"Most useful next: {step}"
@@ -332,9 +356,11 @@ def item_street(d: Design) -> Item:
         if not side.known:
             text += f" (taken to be the {side.side} side)"
     lines.append(text + ".")
+    figure["next"] = text + "."
     if rule:
         lines.append(rule)
-    return Item("street", title, LOOK, lines, action, target, SEE_3D)
+    return Item("street", title, LOOK, lines, action, target, SEE_3D,
+                figure=figure)
 
 
 # ── 6. What it will take ────────────────────────────────────────────────────
@@ -360,6 +386,7 @@ def item_cost(d: Design) -> Item:
     n = len(d.placed)
     line = (f"Plants: about {_dollars(lo, hi)} for "
             f"{_kinds(n, 'plant', 'plants')}" + (f" {note}." if note else "."))
+    money, chips = [("Plants", lo, hi)], ()
     # The beds and any mulch rings outside them (V3.76).
     area = mulch_area_m2(d.project, get_plant=d.get_plant)
     if area > 0:
@@ -368,9 +395,12 @@ def item_cost(d: Design) -> Item:
         v_hi = area * MULCH_DEPTH_CM[1] / 100.0
         line += (f" Mulch: {_range(max(1, v_lo), max(1, v_hi))} m³ of wood "
                  f"chips (often free; {_dollars(m_lo, m_hi)} bought).")
+        money.append(("Mulch, often free", m_lo, m_hi))
+        chips = (max(1, v_lo), max(1, v_hi))
     s_lo, s_hi = sourcing.structure_cost(d.structures)
     if s_hi > 0:
         line += f" Structures: {_dollars(s_lo, s_hi)}."
+        money.append(("Structures", s_lo, s_hi))
     enriched = [dict(p, **{k: d.rows.get(p.get("plant_id"), {}).get(k)
                            for k in ("plant_type", "water_needs")},
                      native=bool(d.rows.get(p.get("plant_id"), {})
@@ -390,9 +420,14 @@ def item_cost(d: Design) -> Item:
     lines = [line, work + ".",
              f"Once it has filled in: {_range(last.hours_low, last.hours_high)}"
              " hours a year."]
+    figure = {"money": money, "note": note, "chips_m3": chips,
+              "hours": [("First year", first.hours_low, first.hours_high),
+                        ("Once filled in", last.hours_low, last.hours_high)],
+              "litres": water_budget.round_litres(litres) if litres else "",
+              "caveat": " ".join(lines[:2])}
     return Item("cost", "What it will take", PLAN, lines,
                 "Print the shopping list and care plan", "export:pdf",
-                ("See the hours", "advanced:over_time"))
+                ("See the hours", "advanced:over_time"), figure=figure)
 
 
 BUILDERS = (item_flowers, item_food, item_native, item_cover, item_street,

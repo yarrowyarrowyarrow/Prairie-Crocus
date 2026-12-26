@@ -437,14 +437,15 @@ def _count(n: int, one: str) -> str:
     return f"{n:,} {many}"
 
 
-def row_words(row: YearRow, *, places: int = 4) -> str:
+def row_words(row: YearRow, *, places: int = 4, built: int = 4) -> str:
     """What goes in in a year, in a sentence for the table: what is built,
-    the trees, then its places, most plants first."""
+    the trees, then its places, most plants first. ``places`` and ``built``
+    say how many of each are named before the rest are counted."""
     parts = []
     if row.built:
-        built = [_count(n, w) for w, n in row.built[:4]]
-        if len(row.built) > 4:
-            built.append(_count(sum(n for _w, n in row.built[4:]),
+        most, built = built, [_count(n, w) for w, n in row.built[:built]]
+        if len(row.built) > most:
+            built.append(_count(sum(n for _w, n in row.built[most:]),
                                 "more thing"))
         parts.append("What is built: " + _join(built))
     if row.trees:

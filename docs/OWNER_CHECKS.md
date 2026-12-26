@@ -78,7 +78,7 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: it says to mark or import some trees or buildings when the design has them, while the 3D view shows shadows for the same moment.
   - From: [V3.97](plans/V3.97-the-low-winter-sun.md)
 - [ ] **View → tick Advanced tools → open the example yard → right panel → Design tab → Over time → Year by year → drag the Year slider to about year 5, then place a plant, then drag the slider back to planting day.**
-  - Should see: a faint brown dashed ring outside or inside some markers, and under the slider a line beginning "Dashed rings:". No rings at planting day. After placing a plant with the slider away from the start, the markers are still drawn at the slider's year.
+  - Should see: a faint brown dashed ring outside or inside some markers, and under the slider a line beginning "Dashed rings" (since V5.03 it reads "Dashed rings on the map: …"). No rings at planting day. After placing a plant with the slider away from the start, the markers are still drawn at the slider's year.
   - Wrong if: rings stay on the map at planting day, or a ring takes your click. Known and left alone: a plant removed while the slider is away keeps its ring until the slider next moves.
   - From: [V4.21](plans/V4.21-ranges-on-the-timeline.md), [V4.23](plans/V4.23-where-the-features-meet.md)
 - [ ] **Open the example park → zoom the map out and in with the wheel through five or so steps, then drag a bench a little.**
@@ -115,7 +115,7 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: a raised bed or a path goes with them, a box still catches an area you cannot see, or the areas are missing after closing and opening the app.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F379)
 - [ ] **Open the example park → Design tab → Over time → Planted over the years → leave 3 years → Split the planting → press Show year 2 on the map → then select a few plants yourself, set "to year" to 1 and press Move.**
-  - Should see: three cards, each with its plants, kinds, cost and what goes in (year 1 begins "What is built:"), drawn whole; year 2's plants and beds outlined yellow on the map; after Move, year 1's card counting the plants you moved, and the status line saying so.
+  - Should see: three cards, each with its plants, kinds, cost and what goes in (year 1 begins "What is built:"), drawn whole; year 2's plants and beds outlined yellow on the map; after Move, year 1's card counting the plants you moved, and the status line saying so. (Since V5.03 the three are one card's three rows, each with a green bar as long as the year's share of the plants; the button beside each says "Show on the map ▸".)
   - Wrong if: the cards flash as empty slivers before filling (seen once here in a picture taken one event after the click), a card's text is cut off, Show on the map selects nothing, or Move says nothing is selected while plants are yellow.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F378)
 
@@ -144,6 +144,33 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the basemap and the satellite photo as in the release before; the legend opening on Legend and closing on its ×; no line containing `csp:` (no release before V4.44 wrote one, and the file's lines carry a time but no date). Since V4.44 the map may load only from the app itself and from Esri's, OpenStreetMap's and Mapbox's tile servers, so script in it could send what it holds nowhere else.
   - Wrong if: the map or the satellite stays grey (look for a `csp:` line naming the host that was refused, and send it), Legend or its × does nothing, or any `csp:` line appears. Windows may keep the pages with a different line ending; this release reads both, but only a real Windows copy shows it.
   - From: [V4.44](plans/V4.44-a-policy-for-the-pages.md) (F388)
+
+## The Design tab (V5.03)
+
+All of these on Windows, with the right-hand panel dragged as wide as you like
+to have it. The pages were looked at here on Linux, in a typeface made to
+Segoe UI's own widths.
+
+- [ ] **Open the example park → View → tick Advanced tools → right panel → Design → look down each of its six pages: Overview, Through the year, Planted, Habitat, Over time, Water.**
+  - Should see: every page the whole width of the panel, a picture at the top of each card, and few enough words that you read them. A plain dark scroll bar with a green handle, no dotted track and no arrows.
+  - Wrong if: a dark band stands empty beside a page, a photograph is squeezed, a name or a figure is cut off, or you still find yourself skipping text. Say which card: that is the finding.
+  - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md) (F408)
+- [ ] **Same tab → click any card with the mouse → hold Shift → press the Windows key, Shift and S for a screen snip.**
+  - Should see: no yellow line anywhere. Then press Tab: a yellow ring round one button or link, and round the next at each Tab.
+  - Wrong if: a yellow line goes round a whole page or a plain label again, or Tab shows no ring at all.
+  - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
+- [ ] **Design → Over time → press Watch it grow, then drag the slider to planting day and slowly to year 20.**
+  - Should see: the yard from the side, plants small at planting day and filling in the pale outline of the grown yard behind them, a person at the front for the size; the five stages under the slider changing with it, and two or three jobs for that stage. It should move smoothly on your laptop: a new year of the park took about a tenth of a second to draw here.
+  - Wrong if: it stutters, a tree stands beyond the outline, or the picture shows a yard you do not recognise as the park from the street. The 3D's trees and these should be the same height in the same year.
+  - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
+- [ ] **Your own yard with its downspouts placed (Placement → Yard → Water → Downspout) and the internet on → Design → Water → Rain and the roof.**
+  - Should see: under the five months of rain, one bar in up to five parts, saying where the roof's water goes: caught, staying in the yard, standing against a wall (amber), running on, leaving.
+  - Wrong if: there is no bar with the internet on, or a part is said to stand against a wall where yours runs away from it. The ground's heights could not be fetched here, so this bar was seen only with made-up heights.
+  - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
+- [ ] **Design → Through the year → press a tall month in the chart, then a photograph under it.**
+  - Should see: the month opening below the chart with photographs of what is in flower, in fruit and who is eating; the photograph opening that plant's page.
+  - Wrong if: photographs are still missing after a minute with the internet on, or the photograph and the name are not the same plant.
+  - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
 
 ## The 3D preview
 
@@ -1120,6 +1147,11 @@ at 150%. Every measurement in the plans was made at 100%.
   - Should see (hear): a position number, and the slider's description saying its marks in a sentence. This is the known limit: Qt reports a slider's position, so a screen reader says a number, not "Fifth summer" or "July".
   - Wrong if: the description is missing, so there is no way to tell what a position means. Say if a number alone is not good enough.
   - From: [V4.11](plans/V4.11-time-where-things-happen.md)
+
+- [ ] **A screen reader on → Design → Through the year → Tab to the chart → press ← and → → then Tab on through the photographs.**
+  - Should see (hear): the year in a sentence, then each month as you reach it, such as "June: 60 kinds in flower (28 white, 2 cream, …)"; each photograph by its plant's or animal's name.
+  - Wrong if: it says only "image" or "button", or nothing at a month.
+  - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
 
 ## Facts only you can check
 
