@@ -333,10 +333,11 @@ class InTheViewer(unittest.TestCase):
     def test_the_ground_runs_into_the_sky(self):
         """The haze was lighter than the sky it was meant for: a white line
         along the horizon, seen as soon as the ground below it was a lawn (V4.97)."""
-        reds = self.got["horizon"]
-        self.assertGreater(max(reds), reds[-1] + 5, f"not looking at the horizon: {reds}")
-        steps = [abs(b - a) for a, b in zip(reds, reds[1:])]
-        self.assertLess(max(steps), 5, f"an edge where the ground meets the sky: {reds}")
+        for when, reds in (("day", self.got["horizon"]), ("night", self.got["night"])):
+            with self.subTest(when):
+                self.assertGreater(max(reds) - min(reds), 5, f"not looking at the horizon: {reds}")
+                steps = [abs(b - a) for a, b in zip(reds, reds[1:])]
+                self.assertLess(max(steps), 5, f"an edge where the ground meets the sky: {reds}")
 
     def test_near_and_far_are_as_bright(self):
         for kind, (followed, mean) in self.got["levels"].items():

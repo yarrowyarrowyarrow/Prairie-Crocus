@@ -645,7 +645,7 @@ function _fringeLaid(sc) {
       along += l;
     }
   };
-  for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
+  for (const s of sc.surfaces || []) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
   if (typeof ringOut === 'function') for (const s of sc.surfaces) if (s.shore_m > 0 && s.ring && s.ring.length > 2) strip(ringOut(s.ring, s.shore_m * 0.42), SURFACE_LOOK.shore.rank);
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
   if (lies.open) {

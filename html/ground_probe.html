@@ -173,6 +173,7 @@ async function stripes(w, at, to) {
     const tree = { x: 8, y: 2, plant_type: 'tree', height_m: 18, canopy_m: 14, foliage_type: 'evergreen', category: 'native_garden' };
     got.above = above(w, Object.assign({}, job.scenes.july, { plants: [tree], buildings: [], lines: [], month: 7 }), [[0, 5], [-7.9, 5], [-9.5, 5], [10, 2]]);
     w.permaSetScene(job.scenes.january); got.crack = await darkest(w, [-3.1, 1.65, 12], [-3.1, 0, 8]);
+    w.permaSetScene(Object.assign({}, job.scenes.july, { is_night: true })); got.night = await horizon(w);
     w.permaSetScene(job.scenes.july); got.horizon = await horizon(w);
     got.wants = {}; for (const name of ['open', 'april', 'empty']) got.wants[name] = wants(w, job.scenes[name]);
     if (job.wall) { w.permaSetScene(job.wall.scene); got.wall = await stripes(w, job.wall.at, job.wall.to); }
