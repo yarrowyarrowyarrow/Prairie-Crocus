@@ -80,24 +80,26 @@
     });
   }
   // Half the hood's width, foot to tip: round shoulders, then a sudden thin roll an eighth of its length.
-  const HOOD = [[0, 0.13], [0.06, 0.4], [0.15, 0.7], [0.25, 0.88], [0.38, 0.98], [0.48, 1], [0.6, 0.95], [0.7, 0.85], [0.77, 0.73], [0.82, 0.58], [0.855, 0.38], [0.88, 0.16], [0.9, 0.06], [1, 0.025]];
+  const HOOD = [[0, 0.13], [0.06, 0.4], [0.15, 0.7], [0.25, 0.88], [0.38, 0.98], [0.48, 1], [0.6, 0.95], [0.7, 0.89], [0.77, 0.81], [0.82, 0.7], [0.86, 0.52], [0.885, 0.3], [0.9, 0.06], [1, 0.025]];
   function hood(B, c, d, az, s, old, rnd) {
     const P = B.pig, white = hex(old ? '#e9efd2' : '#fdfbf1'), green = hex('#a9bd72'), L = 0.046 * s, back = mix(hex('#dfe6c4'), white, 0.5), wav = rnd() * 6, dir = unit(add(mul(handDir(az, 0), -0.12), [0, 1, 0])), face = unit(add(handDir(az, 0), [0, 0.18, 0]));
     // An oval cup behind the club, narrowed to a thin green roll at its tip.
     const shape = (x) => { let i = 1; while (i < HOOD.length - 1 && HOOD[i][0] < x) i++; const [x0, y0] = HOOD[i - 1], [x1, y1] = HOOD[i], k = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); return y0 + (y1 - y0) * k; }, at = handSurface(sub(c, mul(d, 0.002 * s)), dir, face, { len: L * 1.2, wid: 0.041 * s, profile: shape, cup: (x) => 1.5 - 1.05 * Math.min(1, x * 1.25), bend: (x) => -0.45 + 0.75 * x - 0.5 * x * x, relief: (x, u) => (0.1 * Math.sin(wav + x * 6 + (u > 0 ? 1.7 : 0)) - 0.12) * u * u * u * u + 0.012 * Math.cos(u * 21) * Math.min(1, 6 * (0.8 - x)) });
-    handSkin(P, at, B.n(24, 5), B.n(12, 2), (x, u) => lit(mul(mix(white, green, x > 0.88 ? 0.9 : Math.max(0, 0.5 - 2.6 * x) + 0.05 + 0.05 * Math.cos(u * 21)), 0.9 + 0.1 * Math.min(1, Math.abs(u) + x)), 0.42), (x, u) => mix(back, green, x > 0.86 ? 0.9 : x < 0.16 ? 0.6 : 0.16 * Math.abs(Math.cos(u * 8))));
+    // Its shoulders stand a little above the foot of the tail, with a notch between them.
+    const lobed = (x, u, l) => add(at(x, u, l), mul(dir, x > 0.9 ? 0 : L * 0.13 * Math.max(0, x - 0.62) / 0.28 * Math.sin(Math.PI * Math.min(1, Math.abs(u)))));
+    handSkin(P, lobed, B.n(24, 5), B.n(12, 2), (x, u) => lit(mul(mix(white, green, x > 0.88 ? 0.9 : Math.max(0, 0.5 - 2.6 * x) + 0.05 + 0.05 * Math.cos(u * 21)), 0.9 + 0.1 * Math.min(1, Math.abs(u) + x)), 0.42), (x, u) => mix(back, green, x > 0.86 ? 0.9 : x < 0.16 ? 0.6 : 0.16 * Math.abs(Math.cos(u * 8))));
     // The club stands on a short stalk of its own, clear of the hood's foot.
     const stand = unit(add(d, mul(handDir(az, 0), 0.22))), c1 = add(c, mul(stand, 0.0075 * s)); line(P, [c, c1], 0.0025 * s, 0.0024 * s, B.n(6, 3), own('#a9bd72', 0.25));
     club(B, c1, stand, 0.019 * s, 0.0042 * s, old, s, rnd);
   }
   // The club: knobs in a sunflower's order up a short rod; white threads out between them.
   function club(B, c, d, L, R, old, s, rnd) {
-    const P = B.pig, e = add(c, mul(d, 0.004 * s)), n = B.n(52, 10), knob = hex(old ? '#7f9f43' : '#a9bb5c'), lime = hex(old ? '#97b558' : '#c9d27c');
+    const P = B.pig, e = add(c, mul(d, 0.004 * s)), n = B.n(92, 10), knob = hex(old ? '#7f9f43' : '#a9bb5c'), lime = hex(old ? '#97b558' : '#c9d27c');
     line(P, [c, add(e, mul(d, L * 0.9))], 0.0026 * s, R * 0.8, B.n(7, 4), own('#b9c67c', 0.2));
     for (let i = 0; i < n; i++) {
-      const k = (i + 0.4) / n, g = handRing(d, i * GOLD, 1.45 - 1.25 * Math.pow(k, 5)), at = add(add(e, mul(d, L * k * 0.96)), mul(g.r, R * 0.62 * Math.sqrt(Math.max(0, 1 - Math.pow(k, 6))))), r = R * 0.46;
-      handLathe(P, at, g.t, [[0, r], [r * 0.75, r * 0.9], [r * 1.3, r * 0.45], [r * 1.42, 0]], B.n(6, 3), (h) => lit(mix(knob, lime, h * 0.8), 0.3));
-      if (B.whole()) for (let j = 0; j < 2; j++) { const f = handRing(g.t, j * 2.6 + i, 0.4), sd = _hdCross(f.t, f.n), l = R * (0.8 + 0.45 * rnd()), from = add(at, mul(f.r, r)); handSliver(P, from, f.t, sd, l, 0.00055 * s, 0.0005 * s, own('#f6f4dc', 0.6), own('#fffef0', 0.6)); handKite(P, add(from, mul(f.t, l * 0.92)), f.t, sd, 0.001 * s, 0.0011 * s, 0.5, own('#fbf6d8', 0.6), own('#efe3a8', 0.6)); }
+      const k = (i + 0.4) / n, g = handRing(d, i * GOLD, 1.45 - 1.25 * Math.pow(k, 5)), at = add(add(e, mul(d, L * k * 0.96)), mul(g.r, R * 0.62 * Math.sqrt(Math.max(0, 1 - Math.pow(k, 6))))), r = R * 0.35;
+      handLathe(P, at, g.t, [[0, r], [r * 0.75, r * 0.9], [r * 1.3, r * 0.45], [r * 1.42, 0]], B.n(5, 3), (h) => lit(mix(knob, lime, h * 0.8), 0.3));
+      if (B.whole()) for (let j = 0; j < 1; j++) { const f = handRing(g.t, j * 2.6 + i, 0.4), sd = _hdCross(f.t, f.n), l = R * (0.8 + 0.45 * rnd()), from = add(at, mul(f.r, r)); handSliver(P, from, f.t, sd, l, 0.00055 * s, 0.0005 * s, own('#f6f4dc', 0.6), own('#fffef0', 0.6)); handKite(P, add(from, mul(f.t, l * 0.92)), f.t, sd, 0.001 * s, 0.0011 * s, 0.5, own('#fbf6d8', 0.6), own('#efe3a8', 0.6)); }
     }
   }
   function fruit(B, c, d, az, s, rnd) {
@@ -128,7 +130,7 @@
         if (dead && (i % 3 === 1 || q.at[1] < 0.95 * l)) continue;
         const el = dead ? -0.5 : 0.62 + 0.45 * k - 0.35 * rnd(), foot2 = add(q.at, mul(handDir(az, el + 0.2), 0.016 * s));
         handTube(B.leaf, [q.at, foot2], 0.0011 * s, B.n(5, 3), [1.2, 0.9, 0.82], 0);
-        strap(B, foot2, handDir(az, el), handDir(az, el + 1.5708), l, l * 0.27, hue(t, old), dead ? 1.5 : 0.55, rnd, false);
+        strap(B, foot2, handDir(az, el), handDir(az, el + 1.5708), l, l * 0.31, hue(t, old), dead ? 1.5 : 0.55, rnd, false);
       }
       if (young) continue;
       const e = handAlong(pts, 1), heads = c < 2 ? 2 : 1;

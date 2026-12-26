@@ -80,7 +80,7 @@
     const green = mix(hex(what === 'bud' ? '#b2bd7a' : '#a5ab5c'), hex('#86617c'), dusk * (what === 'bud' ? 0.45 : 0.8)), Lt = (what === 'bud' ? 0.0125 : 0.0135) * big, dry = stage === 'dry';
     // The cup: five narrow green points against the tube.
     if (B.whole()) for (let j = 0; j < 5; j++) { const g = handRing(d, turn + j * 1.2566, 0.07), side = _hdCross(g.t, g.r); handKite(P, add(add(e, mul(g.r, 0.0016 * big)), mul(d, 0.0006 * big)), unit(add(d, mul(g.r, 0.12))), side, 0.0072 * big, 0.0021 * big, 0.35, lit(what === 'pod' ? hex('#c4ae7e') : mix(hex('#8ea452'), green, 0.3), 0.3), lit(what === 'pod' ? hex('#b89f70') : mix(hex('#8ea452'), green, 0.6), 0.3)); }
-    if (what === 'bud') { const Lb = 0.0172 * big, Rb = 0.0027 * big; handLathe(P, e, d, B.whole() ? [[0, Rb * 0.35], [Lb * 0.14, Rb * 0.78], [Lb * 0.36, Rb], [Lb * 0.58, Rb * 0.9], [Lb * 0.78, Rb * 0.6], [Lb * 0.92, Rb * 0.26], [Lb, 0]] : [[0, Rb * 0.5], [Lb * 0.4, Rb], [Lb, 0]], B.n(10, 4), (h, w) => lit(mul(mix(green, violet, Math.max(0, h * 1.8 - 0.95)), Math.cos(w * 5 + h * 3.4) > 0.55 ? 0.82 : 1.05), 0.45)); return; }
+    if (what === 'bud') { const Lb = 0.0172 * big, Rb = 0.0024 * big; handLathe(P, e, d, B.whole() ? [[0, Rb * 0.35], [Lb * 0.14, Rb * 0.78], [Lb * 0.36, Rb], [Lb * 0.58, Rb * 0.9], [Lb * 0.78, Rb * 0.6], [Lb * 0.92, Rb * 0.26], [Lb, 0]] : [[0, Rb * 0.5], [Lb * 0.4, Rb], [Lb, 0]], B.n(10, 4), (h, w) => lit(mul(mix(green, violet, Math.max(0, h * 1.8 - 0.8)), Math.cos(w * 5 + h * 3.4) > 0.55 ? 0.82 : 1.05), 0.45)); return; }
     if (what === 'pod') {
       const tone = hex(dry ? '#c2ad7e' : '#cdbb8e');
       handLathe(P, e, d, [[0, 0.0009 * big], [0.003 * big, 0.0024 * big], [0.0085 * big, 0.0027 * big], [0.0118 * big, 0.0021 * big]], B.n(7, 3), (h, w) => lit(mix(tone, hex(dry ? '#ddd0a8' : '#b9a08e'), h * (0.5 + 0.4 * Math.sin(w * 5))), 0.35));
@@ -128,7 +128,7 @@
       if (main && part && B.whole() && k > 0.3 * from && k < 0.95 * from && i % 5 === 2 && rnd() < 0.8) { const g = handPath(q.at, handDir(a0 + i * GOLD, 0.95), handDir(a0 + i * GOLD, 1.4), tall * (0.13 + 0.09 * rnd()), 4, 1); stalk(B, g, a0 + i, tall * 0.17, 0.62, stage, red, s, rnd, false); }
     }
     if (!part) return;
-    const len = part * tall * (main ? 1 : 1), nb = B.n(Math.round(len / (0.0021 * s)), 11), Lb = (main ? 0.0175 : 0.0145) * s, tipc = 0.35 + 0.65 * red;
+    const len = part * tall * (main ? 1 : 1), nb = B.n(Math.round(len / (0.0021 * s)), 11), Lb = (main ? 0.0175 : 0.0145) * s, tipc = 0.06 + 0.7 * red;
     for (let i = 0; i < nb; i++) {
       const k = i / nb, q = handAlong(pts, from + part * (0.985 * k)), az = a0 + i * GOLD, shut = Math.max(0, k - 0.74) / 0.26, g = handRing(q.dir, az, 0.5 - 0.38 * shut + (ripe || dead ? 0.16 : 0)), l = Lb * (1 - 0.42 * shut) * (0.88 + 0.2 * rnd()), t = 0.9 + 0.2 * rnd(), old = 1 - k;
       const tint = mul(dead ? mix(hex('#8d7350'), hex('#a08a5f'), old) : ripe ? mix(hex('#a8a349'), hex('#b8955a'), old) : mix(hex('#9aac3a'), hex('#b9c23c'), k), t);
