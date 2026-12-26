@@ -99,7 +99,7 @@ console.log(JSON.stringify(out));
 
 #: (which, height, crown, whether it is grown): the two sizes the example park has them at, the catalogue's own, and young.
 TREES = {"elm": (ELM, 19.5, 18.6, True), "elm grown": (ELM, 25.0, 15.0, True), "elm young": (ELM, 2.8, 2.0, False), "elm half": (ELM, 12.0, 8.0, False),
-         "oak": (OAK, 7.0, 6.0, True), "oak grown": (OAK, 18.0, 15.0, True)}
+         "oak": (OAK, 7.0, 6.0, True), "oak slim": (OAK, 7.0, 3.0, True), "oak grown": (OAK, 18.0, 15.0, True)}
 #: What a tree is without one word of its row.
 WITHOUT = [("elm", "arch"), ("elm", "droop"), ("elm", "curve"), ("oak grown", "curve"), ("oak grown", "off")]
 
@@ -171,6 +171,13 @@ class HowTheyBranch(unittest.TestCase):
         self.assertTrue(0.6 < self.got["elm|2"]["girth"] < 0.8)
         self.assertTrue(0.8 < self.got["elm grown|2"]["girth"] < 1.0)
         self.assertTrue(0.6 < self.got["oak grown|2"]["girth"] < 0.85)
+
+    def test_a_slim_crown_stands_on_a_slimmer_trunk(self):
+        """The oak by the park's road was measured 7 m by 3: on the trunk of one
+        twice as broad it was, in April, a snag with twigs on it."""
+        broad, slim = self.got["oak|1"]["girth"], self.got["oak slim|1"]["girth"]
+        self.assertTrue(0.15 < slim < 0.22, slim)
+        self.assertGreater(broad, 1.3 * slim)
 
     def test_a_stout_trunk_stands_on_a_foot(self):
         """Its own next points were among the rings of its foot, and a short

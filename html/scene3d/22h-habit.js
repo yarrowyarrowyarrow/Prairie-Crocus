@@ -561,7 +561,8 @@ function _hbTree(G, hb) {
   if (N > 3) { _hbShrub(G, hb); return []; }
   // (A whip has few ends, and few limbs to bear them: 03e-crowns.js YOUNG_TREE.)
   const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(Math.round((24 - 16 * (P.young || 0)) * N), Math.round(P.cards / (hb.per || HABIT_PER_END.tree)));
-  const r0 = trunkGirth(P, hb.thick), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
+  // (A trunk is as stout as the crown it bears is wide: under a slim one a great tree's was a snag with twigs on it.)
+  const r0 = trunkGirth(P, hb.thick) * (hb.stout ? _wdClamp(R / (0.3 * H), 0.5, 1) : 1), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
   G.girth = _hbGirth(G.twig, r0 * (1 - hb.bole), many / N, 0, hb.stout);
   // Where the trunk ends, and where its first limb leaves it: one with no leader is divided by the time it is half grown.
   const apart = hb.split ? _wdClamp((P.tier - 0.15) / 0.4, 0, 1) : 0, top = hb.top + (apart ? (hb.split[1] - hb.top) * apart : 0);

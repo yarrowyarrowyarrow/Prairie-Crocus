@@ -73,7 +73,7 @@
         len: 0.062, wid: 0.084, each: [1, 2, 1, 1, 2], stalk: [0.007, 0.015], cup: 0.0112, deep: 0.0125, nut: [0.0205, 0.0092], fringe: [0.0045, 0.0085],
         looks: { green: { size: 0.78, out: 0.1, wood: '#8b8b68', foot: '#7f8468', face: '#a9ad8f', edge: '#c8c9ae', thread: '#bfc193', nut: '#8da05a', cap: '#b6bb82', point: '#6b5a3c' },
                  fruit: { size: 1, out: 0.56, wood: '#7b6b58', foot: '#6d6151', face: '#998d79', edge: '#bdb29b', thread: '#a4977c', nut: '#86613c', cap: '#b09371', point: '#4a3524' } },
-        sit: { share: { green: 0.14, fruit: 0.14 }, most: { green: 260, fruit: 260 }, ends: { green: 0.12, fruit: 0.12 } },
+        sit: { share: { green: 0.14, fruit: 0.14 }, most: { green: 260, fruit: 260 }, ends: { green: 0.2, fruit: 0.2 } },
       },
     },
   };
