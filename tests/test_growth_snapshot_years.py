@@ -62,12 +62,13 @@ class TestTheYearsSaid(unittest.TestCase):
         from src.share_panel import snapshots_gives
         from src.snapshot_timeline import project_years
         project = _example()
-        spruce = search_plants(query="White Spruce")[0]
-        ProjectStore(project).add_plant(spruce["id"], spruce["common_name"],
-                                        53.5461, -113.4938)
-        years = project_years(project)
-        self.assertEqual(years[-1], 25)
-        self.assertIn("and 25", snapshots_gives(project))
+        # A willow is grown at twenty-five, a spruce long after the last panel.
+        for name, last in (("Peach-leaved Willow", 25), ("White Spruce", 30)):
+            tree = search_plants(query=name)[0]
+            ProjectStore(project).add_plant(tree["id"], tree["common_name"],
+                                            53.5461, -113.4938)
+            self.assertEqual(project_years(project)[-1], last, name)
+            self.assertIn(f"and {last}", snapshots_gives(project))
 
     def test_no_design_says_what_the_empty_window_shows(self):
         from src.share_panel import snapshots_gives

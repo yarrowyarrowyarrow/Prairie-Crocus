@@ -1,5 +1,5 @@
 """
-Per-plant age and nursery stock (V2.44).
+Per-plant age and nursery stock (V2.44, V4.99).
 
 Author's report: *"I'd like it for a plant planted at any year to start as a
 young small plant not immediately at the same age as all the others that have
@@ -7,122 +7,138 @@ been planted. To this end though, trees and shrubs should start as small
 versions (3 years for shrubs, 5 years for trees as noone will be planting these
 from seed)."*
 
-**The test that matters is the first class.** Everything before V2.44 drew every
-plant at the design's age; the feature is opt-in per plant, and a plant with no
-``planted_year`` must render byte-identically to how it did before. If that
-breaks, every saved design in existence changes appearance silently — the worst
-kind of regression, because nothing looks wrong until somebody who knows their
-own yard opens it.
+And on 26 December 2026: *"The growth rate of the trees in particular I believe
+is a bit faster than it is in reality. They are a bit more slow growing I think.
+And also start smaller than year 1 indicates."* V2.44 had made a nursery tree
+"five years old" on a curve that ended at its full size: a poplar came to 6.5 m
+on planting day. Since V4.99 a tree or a shrub starts at the height it is sold
+at (``src/woody_growth.py``; ``tests/test_woody_growth.py`` holds its pace), and
+this file holds *whose* age a plant is drawn at.
+
+**The test that matters is the first class.** A plant with no ``planted_year``
+is drawn at the design's age: year 1 is its first summer. If that breaks, every
+saved design changes silently.
 """
 
 from __future__ import annotations
 
 import unittest
 
-from src.scene3d import (NURSERY_AGE_YEARS, effective_age, growth_scale_factor,
-                         nursery_age, plant_3d_state)
+from src.scene3d import (first_summer, growth_scale_factor, plant_3d_state,
+                         summers_standing)
+from src.woody_growth import START_M
 
 _TREE = {"plant_type": "tree", "years_to_maturity": 20,
-         "mature_height_meters": 8.0, "growth_curve": "steady"}
+         "mature_height_meters": 8.0, "growth_curve": "steady",
+         "growth_rate": "moderate"}
 _SHRUB = {"plant_type": "shrub", "years_to_maturity": 5,
           "mature_height_meters": 2.0, "growth_curve": "steady"}
 _HERB = {"plant_type": "herb", "years_to_maturity": 2,
          "mature_height_meters": 0.5, "growth_curve": "steady"}
 
 
-class TestNothingChangedForExistingDesigns(unittest.TestCase):
-    """The backwards-compatibility contract, stated three ways."""
+def _state(plant, year, **kw):
+    return plant_3d_state(plant, 51.0, -114.0, year, **kw)
+
+
+class TestAPlantWithNoDateIsAsOldAsTheDesign(unittest.TestCase):
 
     def test_no_planted_year_means_the_design_year(self):
-        for plant in (_TREE, _SHRUB, _HERB):
-            for year in (0, 1, 3, 5, 12, 25, 40):
-                self.assertEqual(
-                    effective_age(plant, year, None), year,
-                    f"{plant['plant_type']} at year {year}")
+        for year in (0, 1, 3, 5, 12, 25, 40):
+            self.assertEqual(summers_standing(year, None), year)
 
-    def test_heights_are_unchanged_without_a_planting_date(self):
-        """Computed against growth_scale_factor directly — the pre-V2.44
-        definition — rather than against a recorded snapshot, so this keeps
-        holding if the curve itself is ever legitimately retuned."""
-        for plant in (_TREE, _SHRUB, _HERB):
-            for year in (0, 1, 4, 12, 30):
-                st = plant_3d_state(plant, 51.0, -114.0, year)
-                expected = round(
-                    plant["mature_height_meters"]
-                    * growth_scale_factor(year, plant["years_to_maturity"],
-                                          plant["growth_curve"]), 3)
-                self.assertEqual(st["height_m"], expected)
+    def test_a_flower_grows_as_it_did(self):
+        """Computed against growth_scale_factor directly rather than against a
+        recorded snapshot, so this keeps holding if the curve itself is ever
+        legitimately retuned. (Trees and shrubs have had their own since
+        V4.99.)"""
+        for year in (0, 1, 4, 12, 30):
+            expected = round(0.5 * growth_scale_factor(year, 2, "steady"), 3)
+            self.assertEqual(_state(_HERB, year)["height_m"], expected)
 
     def test_year_zero_is_still_the_mature_reference_for_everyone(self):
         """Year 0 has meant "the design at maturity" since the growth timeline
         shipped. A plant carrying a planting date must not quietly redefine the
         one position a designer uses to see the endpoint they are aiming at."""
-        for plant in (_TREE, _SHRUB):
-            self.assertEqual(effective_age(plant, 0, 12), 0)
-            st = plant_3d_state(plant, 51.0, -114.0, 0, planted_year=12)
+        for plant in (_TREE, _SHRUB, _HERB):
+            self.assertEqual(summers_standing(0, 12), 0)
+            st = _state(plant, 0, planted_year=12)
             self.assertEqual(st["scale_factor"], 1.0)
             self.assertEqual(st["height_m"], plant["mature_height_meters"])
 
 
 class TestNurseryStock(unittest.TestCase):
-    """You do not plant a tree from seed."""
+    """You do not plant a tree from seed, and nobody sells one 6 m tall."""
 
-    def test_the_ages_are_the_ones_that_were_asked_for(self):
-        self.assertEqual(nursery_age(_TREE), 5)
-        self.assertEqual(nursery_age(_SHRUB), 3)
+    def test_a_tree_goes_in_as_tall_as_it_is_sold(self):
+        st = _state(_TREE, 1)
+        self.assertAlmostEqual(st["height_m"], START_M["leafy"], places=2)
+        spruce = dict(_TREE, deciduous_evergreen="evergreen")
+        self.assertAlmostEqual(_state(spruce, 1)["height_m"],
+                               START_M["evergreen"], places=2)
 
-    def test_herbs_and_grasses_still_go_in_from_plugs(self):
-        for ptype in ("herb", "groundcover", "vine", "root", ""):
-            self.assertEqual(nursery_age({"plant_type": ptype}), 0)
+    def test_a_shrub_goes_in_as_a_pot_sized_plant(self):
+        self.assertAlmostEqual(_state(_SHRUB, 1)["height_m"],
+                               START_M["shrub"], places=2)
 
-    def test_only_woody_types_carry_a_nursery_age(self):
-        self.assertEqual(set(NURSERY_AGE_YEARS), {"tree", "shrub"})
-
-    def test_a_planted_tree_is_a_whip_not_a_seedling(self):
-        """The point of the nursery age: 25% of mature, not 5% — big enough to
-        look like something somebody paid for, small enough to read as new."""
-        st = plant_3d_state(_TREE, 51.0, -114.0, 12, planted_year=12)
-        self.assertAlmostEqual(st["scale_factor"], 0.25, places=3)
-        self.assertGreater(st["height_m"], 1.5)
-        self.assertLess(st["height_m"], 3.0)
-
-    def test_a_planted_shrub_is_a_pot_sized_plant(self):
-        st = plant_3d_state(_SHRUB, 51.0, -114.0, 12, planted_year=12)
-        self.assertAlmostEqual(st["scale_factor"], 0.6, places=3)
+    def test_one_planted_later_goes_in_the_same_size(self):
+        for plant in (_TREE, _SHRUB):
+            self.assertEqual(_state(plant, 12, planted_year=12)["height_m"],
+                             _state(plant, 1)["height_m"])
 
 
 class TestItActuallyGrows(unittest.TestCase):
 
     def test_a_new_tree_catches_up_over_the_timeline(self):
-        heights = [plant_3d_state(_TREE, 51.0, -114.0, y,
-                                  planted_year=12)["height_m"]
-                   for y in (12, 15, 20, 27, 40)]
+        heights = [_state(_TREE, y, planted_year=12)["height_m"]
+                   for y in (12, 15, 20, 27, 40, 90)]
         self.assertEqual(heights, sorted(heights), heights)
-        self.assertLess(heights[0], heights[-1])
+        self.assertLess(heights[0], heights[1])
         self.assertEqual(heights[-1], 8.0)          # mature, eventually
 
     def test_a_new_plant_is_smaller_than_its_established_neighbours(self):
         """The whole visible point of the feature."""
-        established = plant_3d_state(_TREE, 51.0, -114.0, 12)
-        just_planted = plant_3d_state(_TREE, 51.0, -114.0, 12, planted_year=12)
-        self.assertLess(just_planted["height_m"], established["height_m"])
+        self.assertLess(_state(_TREE, 12, planted_year=12)["height_m"],
+                        _state(_TREE, 12)["height_m"])
 
-    def test_age_never_goes_negative(self):
-        """Viewing a year before the plant went in. Clamped rather than
-        negative, because a negative age through growth_scale_factor lands on
-        the year<=0 branch and would draw it MATURE — the exact opposite."""
-        self.assertGreaterEqual(effective_age(_TREE, 5, 12), 0)
-        st = plant_3d_state(_TREE, 51.0, -114.0, 5, planted_year=12)
-        self.assertLessEqual(st["scale_factor"], 0.25)
+    def test_before_it_went_in_it_is_as_it_came(self):
+        """Viewing a year before the plant went in: the size it was sold at,
+        never a summer nought, which means fully grown."""
+        for plant in (_TREE, _SHRUB, _HERB):
+            self.assertEqual(summers_standing(5, 12), 1)
+            self.assertEqual(_state(plant, 5, planted_year=12)["height_m"],
+                             _state(plant, 1)["height_m"])
+
+    def test_a_flower_planted_this_year_is_a_first_summers_flower(self):
+        """Until V4.99 it was aged nought in the year on show, which is fully
+        grown, and shrank the year after."""
+        sizes = [_state(_HERB, y, planted_year=12)["height_m"]
+                 for y in (12, 13, 14)]
+        self.assertEqual(sizes, sorted(sizes))
+        self.assertLess(sizes[0], sizes[-1])
 
     def test_the_same_age_drives_growth_spread_and_succession(self):
         """One age for all three time-varying properties. Feeding two of them
         the design's age and one the plant's would put a young plant in an old
         plant's succession arc."""
         spreader = dict(_HERB, spread_habit="aggressive_rhizomatous")
-        young = plant_3d_state(spreader, 51.0, -114.0, 20, planted_year=20)
-        old = plant_3d_state(spreader, 51.0, -114.0, 20)
+        young = _state(spreader, 20, planted_year=20)
+        old = _state(spreader, 20)
         self.assertLess(young["spread_factor"], old["spread_factor"])
+
+
+class TestWhichSummerIsItsFirst(unittest.TestCase):
+
+    def test_a_date_of_its_own(self):
+        self.assertEqual(first_summer({"planted_year": 12}), 12)
+        self.assertIsNone(first_summer({}))
+        self.assertIsNone(first_summer({"planted_year": None}))
+
+    def test_a_plan_spread_over_years_says_it_by_its_stage(self):
+        """``set_stage_years`` writes the year before the stage as the planting
+        year (V4.22), so the stage is read first: a plant that goes in in year
+        3 has its first summer in year 3, not in year 2."""
+        self.assertEqual(first_summer({"planted_year": 2, "stage_year": 3}), 3)
 
 
 class TestItRoundTrips(unittest.TestCase):
@@ -177,7 +193,7 @@ class TestTheSceneCarriesIt(unittest.TestCase):
         ways to give a plant its own age and ``scene_contract`` uses both:
 
         * **placed plants** pass the design's ``year`` plus ``planted_year``,
-          and V2.44's :func:`effective_age` resolves the two;
+          and :func:`summers_standing` resolves the two;
         * **regeneration recruits** pass their own age directly
           (``int(rc["age"]) + 1``) — a self-seeded volunteer really did come
           from seed, so it needs no nursery age and no planting date.

@@ -353,9 +353,9 @@ await until(ready, 'the picture taken');
 yard = await bare(elsewhere(all.july)); await some('Paper Birch'); slowly(true); may.add('Harebell'); await making(true); out.olds = olds; slowly(false);
 cardWentAway(); cardCameBack(); await theRest(); out.card = { scene: lastSceneObj === yard, beside: beside() };
 
-// 9. A walk begun before there are any plants: at once, and not in the tree that is to stand there. (It is the farthest thing out, too: the light is laid over it.)
+// 9. A walk begun before there are any plants: at once, and not in the tree that is to stand there. (Six metres of one, and the farthest thing out, too: the light is laid over it.)
 { const st = all.july.views.street.eye, tree = all.july.plants.findIndex((p) => p.common_name === 'Paper Birch');
-  yard = await bare(elsewhere(all.july, { plants: all.july.plants.map((p, i) => (i === tree ? Object.assign({}, p, { x: st[0] + 0.2, y: st[1] + 0.1 }) : p)) }));
+  yard = await bare(elsewhere(all.july, { plants: all.july.plants.map((p, i) => (i === tree ? Object.assign({}, p, { x: st[0] + 0.2, y: st[1] + 0.1, height_m: 6, canopy_m: 2.4, drawn: Object.assign({}, p.drawn, { height_m: 6, canopy_m: 2.4 }) }) : p)) }));
   permaSetWalkMode(true); const at = walkAvatar.position.clone();
   out.walk = { box: lit()[2], on: walkMode, waits: _qkAfter.length, off: Math.hypot(at.x - st[0] - 0.2, at.z + st[1] + 0.1), solid: walkObstacles.length };
   await some('Harebell'); out.walk.stays = walkAvatar.position.distanceTo(at) < 0.01 && walkMode;

@@ -390,7 +390,7 @@ class ThroughTheSceneTest(unittest.TestCase):
 
     def test_a_young_spruce_sends_the_owl_to_the_aspen_it_nests_in(self):
         """The owl's best-ranked tie is cover in White Spruce; it also nests in
-        Trembling Aspen. In year 1 the spruce is under 3 m and the aspen is not,
+        Trembling Aspen. In year 5 the spruce is under 3 m and the aspen is not,
         so the owl belongs on the aspen, not out of the scene."""
         from src.db.fauna import fauna_for_plants
         from src.project_store import plant_feature
@@ -400,7 +400,7 @@ class ThroughTheSceneTest(unittest.TestCase):
                                 "lat": 51.05, "lng": -114.07 + dx / 70000.0})
                  for n, dx in (("White Spruce", 0), ("Trembling Aspen", 8))]
         sc = build_scene({"type": "FeatureCollection", "properties": {"site_config": {}},
-                          "features": feats}, year=1, wind=False)
+                          "features": feats}, year=5, wind=False)
         sc["month"], sc["is_night"] = 7, True
         heights = {p["common_name"]: p["height_m"] for p in sc["plants"]}
         self.assertLess(heights["White Spruce"], BP.TREE_MIN_M)

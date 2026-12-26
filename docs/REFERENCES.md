@@ -204,7 +204,20 @@ it does not certify the claim.
   Lifespan, Height at 20 Years, Height Mature), read on 15 December 2026 by the
   owner's run of `scripts/fetch_growth_sources.py` (V4.19). Public domain, a US
   government work. The species' own record only; 200 of 424 plants. What the
-  app does with it is `src/growth_sources.py` (V4.20).
+  app does with it is `src/growth_sources.py` (V4.20). Its heights at 20 years
+  are what `src/woody_growth.py` grows the trees by (V4.99).
+- USDA, NRCS Montana — [*Conservation Trees and Shrubs for Montana*](https://www.nrcs.usda.gov/resources/guides-and-instructions/conservation-trees-and-shrubs-for-montana):
+  the height to expect twenty years after planting (`data/tree_growth.json`).
+- Alberta Agriculture — [*Shelterbelt Varieties for Alberta*](https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex981)
+  (Agdex 981): growth a year, from fair ground to good; and the
+  [*Saskatoon Berry Production Manual*](https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex14362).
+- USDA, NRCS North Dakota — [*Expected 20-Year Tree Heights*](https://efotg.sc.egov.usda.gov/references/public/ND/Expected_20-Year_Tree_Heights.pdf),
+  and [Alberta's spruce plantations at fifteen years](https://www.sciencedirect.com/science/article/abs/pii/S0378112724001671):
+  what the result was checked against, never what it was made from.
+- Sherwood's Forests, Alberta — [the sizes native stock is sold at](https://sherwoods-forests.com/Ideas/Naturalization.html).
+- The five above were read on 26 December 2026 **through a search service**,
+  which quotes a page second hand; the pages themselves could not be opened
+  from there. Whoever has one open can correct `data/tree_growth.json`.
 
 ### Lepidoptera
 - John Acorn & Ian Sheldon — *Butterflies of Alberta* (Lone Pine, cited as 2006)

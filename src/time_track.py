@@ -13,7 +13,7 @@ width, so November to March, when nothing flowers, took 42% of it.
 
 **The year track** (YD5, answered yes): the planting summer on the left, the
 first five summers a step each, then 7, 10, 15 and 20, and *Fully grown* (year
-0 in the model, ``scene3d.effective_age``) at the right, where a newcomer
+0 in the model, ``scene3d.summers_standing``) at the right, where a newcomer
 expects the future.
 
 **The season track** (YD6, answered *this design's own*): each month as wide

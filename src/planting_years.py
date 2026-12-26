@@ -39,9 +39,11 @@ a grant, and says so where it is shown. :func:`set_years` moves anything to
 another year.
 
 **Stored on the design.** A plant carries ``stage_year`` and, with it,
-``planted_year = stage_year - 1`` (V2.44), which is what already draws a plant
-at its own age: one in its first summer is as big as an unstaged design's
-plants are in theirs, and a tree goes in as nursery stock. Both are written
+``planted_year = stage_year - 1``, which drew a plant at its own age when this
+was built (V4.37). Since V4.99 ``scene3d.first_summer`` reads the
+``stage_year`` itself, so one in its first summer is as big as an unstaged
+design's plants are in theirs, and a tree goes in as nursery stock; the pair
+stays as saved designs have it. Both are written
 through the single write path (``ProjectStore.set_stage_years``). A bed
 carries ``stage_year`` alone. A design made before this has neither, and
 nothing about it changes.

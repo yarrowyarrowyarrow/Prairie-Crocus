@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS plants (
     marker_color TEXT,              -- custom hex colour for map markers (e.g. '#ff5722')
     -- Growth data (schema v5) for succession/timeline planning
     growth_rate TEXT,               -- slow | moderate | fast
-    years_to_maturity INTEGER,      -- estimated years to reach mature size
+    years_to_maturity INTEGER,      -- estimated years to reach mature size (a
+                                    -- tree or shrub: 9/10 of its height, src/woody_growth.py)
     growth_curve TEXT,              -- fast_early | steady | slow_start
     -- Schema v11; renamed ab_ecoregion -> ecoregion in v42 (province-neutral,
     -- Saskatchewan expansion). Ecoregion keys are shared across provinces where

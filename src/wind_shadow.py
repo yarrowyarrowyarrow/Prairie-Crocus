@@ -123,12 +123,14 @@ def casters_from_project(project: dict, year: int = 0,
     heights scaled to the growth-timeline ``year`` (reuses ``scene3d``). Short
     plants (<1 m) are skipped — they don't shelter. ``get_plant`` injectable."""
     from src.project_store import plant_record_from_feature
-    from src.scene3d import plant_3d_state
+    from src.reference_ecosystem import stood
+    from src.scene3d import first_summer, plant_3d_state
     if get_plant is None:
         from src.db.plants import get_plant as _gp
         get_plant = _gp
     cache: dict = {}
     casters: list = []
+    before = stood(project)
     for f in project.get("features", []):
         rec = plant_record_from_feature(f)
         if rec is None:
@@ -140,7 +142,8 @@ def casters_from_project(project: dict, year: int = 0,
             cache[pid] = plant
         if (plant.get("plant_type") or "") not in ("tree", "shrub"):
             continue
-        st = plant_3d_state(plant, rec["lat"], rec["lng"], year)
+        st = plant_3d_state(plant, rec["lat"], rec["lng"], year,
+                            planted_year=first_summer(rec), stood=before)
         h = float(st.get("height_m") or 0.0)
         if h < 1.0:
             continue

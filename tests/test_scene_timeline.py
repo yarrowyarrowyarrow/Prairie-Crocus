@@ -356,12 +356,15 @@ class TheSceneCarriesThem(unittest.TestCase):
             self.assertIsNone(scene["timeline_notes"], year)
 
     def test_a_walk_through_a_wild_community_has_none(self):
-        """Nothing was planned there, so nothing is said to be lost."""
+        """Nothing was planned there, so nothing is said to be lost: not the
+        short-lived ones that are, and its own trees shade nothing out, having
+        stood over what grows there since before the first year (V4.99)."""
         project = self.yard._yard()
         project["properties"]["reference_version"] = 1
         scene = build_scene(project, year=self.yard.YEAR,
                             get_plant=self.yard._PLANTS.get, wind=False)
-        self.assertTrue(any(p.get("gone") == "shade" for p in scene["plants"]))
+        gone = {p.get("gone") for p in scene["plants"]} - {None}
+        self.assertEqual(gone, {"short_lived"})
         self.assertIsNone(scene["timeline_notes"])
 
     def test_the_scene_still_serialises(self):

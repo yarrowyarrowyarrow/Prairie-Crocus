@@ -29,8 +29,12 @@ _M = 111320.0   # metres per degree latitude (app's cosLat metric)
 
 # A fast-closing deciduous overstory tree, a sun-loving understory forb, and a
 # shade-tolerant understory forb. Dimensions use the DB-side keys get_plant
-# returns (mature_height_meters / mature_canopy_m).
-_ASPEN = {"plant_type": "tree", "years_to_maturity": 12, "growth_curve": "fast_early",
+# returns (mature_height_meters / mature_canopy_m). Since V4.99 the tree goes
+# in 1.2 m tall and is 9 m tall in its twentieth summer
+# (src/woody_growth.py), so the forb beside it is shaded out by its
+# twenty-third, where it was gone by the eighth.
+_ASPEN = {"plant_type": "tree", "years_to_maturity": 25, "growth_curve": "fast_early",
+          "growth_rate": "fast",
           "mature_height_meters": 11.0, "mature_canopy_m": 8.0,
           "deciduous_evergreen": "deciduous", "common_name": "Aspen"}
 _SUN_FORB = {"plant_type": "wildflower", "years_to_maturity": 2, "growth_curve": "steady",
@@ -41,7 +45,8 @@ _SHADE_FORB = {"plant_type": "wildflower", "years_to_maturity": 2, "growth_curve
                "sun_requirement": "partial_shade,full_shade", "common_name": "Shade forb"}
 # An evergreen overstory the same size as the aspen — casts opaque shade all
 # season (no leaf-off break), so the same understory plant fares worse under it.
-_SPRUCE = {"plant_type": "tree", "years_to_maturity": 12, "growth_curve": "fast_early",
+_SPRUCE = {"plant_type": "tree", "years_to_maturity": 25, "growth_curve": "fast_early",
+          "growth_rate": "fast",
            "mature_height_meters": 11.0, "mature_canopy_m": 8.0,
            "deciduous_evergreen": "evergreen", "common_name": "Spruce"}
 # A part-shade forb: fine in real understory shade, but not under a dense
@@ -149,12 +154,12 @@ class TestShadeOut(unittest.TestCase):
 
         self.assertEqual(forb(0)["state"], "healthy")
         # Health is monotone non-increasing as the canopy only grows.
-        healths = [forb(y)["health"] for y in range(0, 26)]
+        healths = [forb(y)["health"] for y in range(0, 41)]
         for earlier, later in zip(healths, healths[1:]):
             self.assertLessEqual(later, earlier + 1e-9)
         # By maturity it has been shaded to death.
         self.assertEqual(forb(25)["state"], "dead")
-        self.assertEqual(forb(25)["health"], 0.0)
+        self.assertEqual(forb(40)["health"], 0.0)
         # It passes through a "declining" band on the way (never a bare flip).
         self.assertTrue(any(forb(y)["state"] == "declining" for y in range(1, 26)))
 
@@ -182,6 +187,47 @@ class TestShadeOut(unittest.TestCase):
                                get_plant=_get_plant, origin=(_LAT, _LNG))
         aspen = eng.evaluate_year(25)["plants"][0]
         self.assertEqual(aspen["state"], "healthy")
+
+
+class TestEachPlantFromItsOwnFirstSummer(unittest.TestCase):
+    """V4.99: the simulation judged every plant for every summer of the design,
+    so a flower planted in year 20 under a grown tree had died of the shade it
+    was never in, and it sized the trees by the design's years and not by the
+    summer each went in."""
+
+    def _engine(self, *rows, **kw):
+        placed = _placed(*[r[:2] for r in rows])
+        for rec, r in zip(placed, rows):
+            if len(r) > 2:
+                rec["planted_year"] = r[2]
+        return SuccessionEngine(placed, get_plant=_get_plant,
+                                origin=(_LAT, _LNG), **kw)
+
+    def test_no_stress_from_before_it_was_planted(self):
+        old = self._engine((10, 0), (20, 2))
+        late = self._engine((10, 0), (20, 2, 24))
+        self.assertEqual(old.evaluate_year(24)["plants"][1]["state"], "dead")
+        forb = late.evaluate_year(24)["plants"][1]
+        self.assertNotEqual(forb["state"], "dead")
+        self.assertGreater(forb["health"], 0.5)
+        self.assertEqual(late.evaluate_year(40)["plants"][1]["state"], "dead",
+                         "and then the shade tells on it too")
+
+    def test_a_tree_planted_later_shades_later(self):
+        self.assertEqual(self._engine((10, 0), (20, 2))
+                         .evaluate_year(25)["plants"][1]["state"], "dead")
+        self.assertEqual(self._engine((10, 0, 15), (20, 2))
+                         .evaluate_year(25)["plants"][1]["state"], "healthy")
+
+    def test_a_wild_landscapes_own_plants_are_not_judged(self):
+        """Its trees have stood for fifty summers and its flowers under them:
+        what that shade takes is gone already. A plant put in among them is
+        judged from the summer it goes in."""
+        wild = self._engine((10, 0), (20, 2), (20, 2.5, 3), stood=50)
+        out = {p["index"]: p for p in wild.evaluate_year(20)["plants"]}
+        self.assertEqual(out[1]["state"], "healthy")
+        self.assertEqual(out[2]["state"], "dead")
+        self.assertGreater(wild.growth_matrix(0)[1]["height_m"], 10.0)
 
 
 class TestLeafOff(unittest.TestCase):
@@ -273,7 +319,7 @@ class TestRegeneration(unittest.TestCase):
         # age tracks the slider so it visibly grows in.
         eng = self._eng()
         ages = {}
-        for y in range(0, 26):
+        for y in range(0, 41):
             rc = eng.recruits(y)
             if rc:
                 ages[y] = rc[0]["age"]
@@ -328,7 +374,8 @@ class TestGrowthMatrix(unittest.TestCase):
         for earlier, later in zip(heights, heights[1:]):
             self.assertLessEqual(earlier, later)          # non-decreasing
         self.assertLess(heights[0], heights[-1])          # actually grew
-        self.assertAlmostEqual(m[30]["height_m"], 11.0, delta=0.01)  # matured
+        self.assertGreater(m[30]["height_m"], 0.9 * 11.0)   # grown, as we say
+        self.assertEqual(eng.growth_matrix(0, (60,))[60]["height_m"], 11.0)
 
 
 class TestContract(unittest.TestCase):

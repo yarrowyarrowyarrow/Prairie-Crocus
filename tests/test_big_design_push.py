@@ -96,7 +96,7 @@ def _shaded_design() -> dict:
                     if (p.get("plant_type") or "").lower() == "wildflower"
                     and p.get("sun_requirement") == "full_sun"),
                    key=lambda p: p["id"])[:4]
-    rnd = random.Random(7)
+    rnd = random.Random(17)
     feats = []
 
     def place(row, east, north):

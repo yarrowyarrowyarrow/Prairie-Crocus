@@ -85,7 +85,8 @@ def size_words(entry: Mapping) -> str:
         parts.append(f"Grows to {h:g} m tall")
     text = parts[0] if parts else ""
     if text and years:
-        text += f" in about {years:g} year{'' if years == 1 else 's'}"
+        from src.woody_growth import years_words             # noqa: PLC0415
+        text += " " + years_words(entry, years)
     if text:
         text += "."
     if text and years:

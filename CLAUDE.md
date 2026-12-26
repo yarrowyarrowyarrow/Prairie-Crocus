@@ -318,7 +318,7 @@ commit.
 | Records, ranges, nativity | `src/site_fit.py`, `src/fauna_fit.py`, `src/ecoregion_ranges.py`, `src/occurrence_points.py`, `src/nativity.py`, `src/confidence.py` |
 | The 3D preview | `src/scene_contract.py` (`build_scene`), the other `src/scene_*.py`; the window and its parts `src/scene3d_*.py`, `src/map3d_widget.py`, `src/map3d_js.py`; `html/scene3d/` (chunks listed in `html/scene3d/chunks.js`); the `src/*_habit.py` bodies |
 | The start screen and the worked examples | `src/start_screen.py`, `src/start_flow.py`, `src/onboarding.py`, `scripts/make_example.py`, the `examples` in `data/regions/<key>/region.json` |
-| Growth and time | `src/succession_engine.py`, `src/timeline_growth.py`, `src/growth_sources.py` (`data/growth_sources.json`), `src/scene_timeline.py` |
+| Growth and time | `src/woody_growth.py` (a tree's or a shrub's size in any summer), `src/succession_engine.py`, `src/timeline_growth.py`, `src/growth_sources.py` (`data/growth_sources.json`), `src/scene_timeline.py` |
 | A real lot read from outside data | `src/osm_features.py`, `src/lidar_features.py`, `src/city_lidar.py`, `src/scan_sources.py`, `src/tree_detect.py` |
 | What a file or a page may do | `src/design_safety.py` (a design is checked at `load_project`), `src/map_js.py` (`_num`), `src/web_page.py` (`GuardedPage`), `src/web_assets.py` (the loopback server) |
 | The PDF and printouts | `src/pdf_export.py`, `src/planting_plan_export.py`, `src/planting_map.py`, `src/height_map.py`, `src/plan_drawing.py` and `src/pdf_plan_drawing.py` |

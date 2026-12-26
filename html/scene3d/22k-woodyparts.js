@@ -562,6 +562,7 @@ function woodyPicturesTrim(dear) {
 //
 // {key, list: [{model, kind, kit, part, stage, ends, twig, how, back}]}, or null for a plant
 // whose branch ends carry nothing this month that they are to be photographed with.
+const _wpStage = (part, p, month, kind) => (woodyBears(p) ? part.stage(p, month, kind) : '');      // (none on one just planted: 03d-woody.js)
 const WORN_CUTS = [0.4, 0.55, 0.7, 0.85, 1];        // the lengths such a part is cut to, in shares of its own
 function woodyWorn(p, month) {
   const model = woodyModelFor(p);
@@ -569,7 +570,7 @@ function woodyWorn(p, month) {
   const q = Object.create(p), kind = woodyKindOf(p), list = [];
   q.health = 1; q.opacity = 1;                       // one picture for the species: a failing plant's is drawn as its leaves are
   for (const part of model.parts) {
-    const sit = part.sit || {}, stage = sit.ends ? part.stage(q, month, kind) : '';
+    const sit = part.sit || {}, stage = sit.ends ? _wpStage(part, q, month, kind) : '';
     if (!stage) continue;
     const of = (v, d) => (typeof v === 'function' ? v(stage, kind) : v == null ? d : v), ends = of(sit.ends, 0);
     if (!(ends > 0)) continue;
@@ -686,7 +687,7 @@ function woodyPictures(p, month) {
   if (!model) return out;
   const surf = leafSurfaceFor(p), col = _wpSheetColour(p, month, woodyYear(p, month).bare), kind = woodyKindOf(p);
   for (const part of model.parts) {
-    const stage = part.stage(p, month, kind);
+    const stage = _wpStage(part, p, month, kind);
     if (!stage) continue;
     const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;
     for (let v = 0; v < Math.max(1, part.variants || 1); v++) out.push([model, part, stage, v, col, surf, as]);
@@ -736,7 +737,7 @@ function* woodyPartsSteps(plants, month, year, terrain) {
     const who = S.hosts.push({ p: p, twig: twig, leafCol: leafCol, pigCol: pigCol }) - 1;
     let next = 0, ok = true;
     for (const part of model.parts) {
-      const stage = part.stage(p, month, kind);
+      const stage = _wpStage(part, p, month, kind);
       if (!stage) continue;
       // In a stage the part calls alike it is one thing whatever the plant's kind: one geometry, one sheet of pictures.
       const as = part.alike && part.alike.indexOf(stage) >= 0 ? '' : kind;

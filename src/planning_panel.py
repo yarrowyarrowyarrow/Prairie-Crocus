@@ -794,8 +794,8 @@ class PlanningPanel(QWidget):
             timer.start()                 # the slider's own debounce
 
     def _update_timeline_horizon(self):
-        """Extend the timeline slider to the slowest placed plant's maturity so
-        slow trees actually reach full size (N5). Clamped 20–60 yr."""
+        """Extend the timeline slider to the slowest placed plant's maturity
+        (N5), clamped to 20–60 yr: a spruce takes a hundred (V4.99)."""
         slider = getattr(self, "_year_slider", None)
         if slider is None:
             return

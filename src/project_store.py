@@ -52,7 +52,7 @@ _OPTIONAL_FIELDS = (
     "placement_group_id",
     "feature_id",
     # V2.44: the timeline year this plant went in the ground, so it can be
-    # drawn at its own age instead of the design's (src/scene3d.effective_age).
+    # drawn at its own age instead of the design's (src/scene3d.first_summer).
     # Project data, not catalogue data — it rides in the GeoJSON feature and
     # needs no schema bump. Absent on everything made before V2.44, which is
     # exactly what keeps those designs rendering unchanged.

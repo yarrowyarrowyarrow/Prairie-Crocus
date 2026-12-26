@@ -199,7 +199,7 @@ from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
 from src import scene_memo, scene_structures, yard_kinds
-from src.scene3d import plant_3d_state
+from src.scene3d import first_summer, plant_3d_state
 
 SCENE_VERSION = 1
 
@@ -502,8 +502,9 @@ def build_scene(project: dict, *, year: int = 0,
 
     # Planted over several years (V4.37, F378): the design as it stands in
     # this one, without what has not gone in yet. Untouched when it is not.
-    from src import planting_years
+    from src import planting_years, reference_ecosystem
     project, stage = planting_years.present(project, year)
+    stood = reference_ecosystem.stood(project)
 
     boundary = _boundary_ring(project)
     lat0, lng0 = _scene_origin(project, boundary)
@@ -728,7 +729,7 @@ def build_scene(project: dict, *, year: int = 0,
         if placed_recs:
             engine = scene_memo.engine(
                 memo, placed_recs, get_plant,
-                static_casters_from_project(project), (lat0, lng0))
+                static_casters_from_project(project), (lat0, lng0), stood)
             for info in engine.evaluate_year(int(year))["plants"]:
                 health_by_index[info["index"]] = info
             # Regeneration (V2.24): self-seeders that fill the gaps left by
@@ -748,10 +749,9 @@ def build_scene(project: dict, *, year: int = 0,
         rec = plant_record_from_feature(f)
         if rec is not None:
             plant = _plant_rec(rec["plant_id"])
-            # V2.44: the plant's own age when it carries a planting year, the
-            # design's age when it does not (which is everything from before).
+            # V2.44: at the plant's own age when it says which year it went in.
             st = plant_3d_state(plant, rec["lat"], rec["lng"], year,
-                                planted_year=rec.get("planted_year"))
+                                planted_year=first_summer(rec), stood=stood)
             x, y = proj.to_xy(rec["lat"], rec["lng"])
             # Fold succession health into visibility: a plant shaded to death by
             # the closing canopy drops out (opacity 0 → the viewer culls it),

@@ -32,6 +32,15 @@ _DEFAULT_YTM = {"tree": 15, "shrub": 5, "herb": 2, "groundcover": 1,
                 "vine": 2, "root": 2}
 
 
+#: An untagged tree that takes this long to grow, and does not grow fast, is one
+#: of those a woodland ends as.
+_CLIMAX_YEARS = 15
+#: A climax species has come up through the others by this summer at the latest,
+#: however long it then goes on growing (V4.99: a spruce's hundred years, taken
+#: for this, left it a ghost on the map for all of its first twenty).
+_CLIMAX_UP_BY = 20
+
+
 def years_to_maturity(plant: dict) -> int:
     """A plant's years-to-maturity, falling back to a per-type default."""
     ytm = plant.get("years_to_maturity")
@@ -67,9 +76,10 @@ def successional_role(plant: dict) -> str:
     """Return ``'pioneer'`` / ``'climax'`` / ``'mid'`` for a plant record.
 
     Reads the ``permaculture_uses`` comma-blob first (``early_successional`` /
-    ``pioneer`` → pioneer, ``climax`` → climax). Untagged long-lived woody
-    species fall back to climax via a maturity heuristic so the timeline does
-    something sensible on today's (mostly untagged) data."""
+    ``pioneer`` → pioneer, ``climax`` → climax). Untagged slow trees fall back
+    to climax so the timeline does something sensible on today's (mostly
+    untagged) data. A fast one is neither (V4.99: with trees at their real pace
+    every tree takes long, and a cottonwood is no climax species for it)."""
     uses = (plant.get("permaculture_uses") or "").lower()
     tags = {t.strip() for t in uses.split(",") if t.strip()}
     if "early_successional" in tags or "pioneer" in tags:
@@ -77,7 +87,9 @@ def successional_role(plant: dict) -> str:
     if "climax" in tags:
         return "climax"
     ptype = (plant.get("plant_type") or "").lower()
-    if ptype == "tree" and years_to_maturity(plant) >= 15:
+    fast = (plant.get("growth_rate") or "").strip().lower() == "fast"
+    if (ptype == "tree" and not fast
+            and years_to_maturity(plant) >= _CLIMAX_YEARS):
         return "climax"
     return "mid"
 
@@ -105,7 +117,7 @@ def presence_factor(role: str, year: int, ytm: int) -> float:
             return 0.2
         return 1.0 - 0.8 * (year - hold) / (tail - hold)
     if role == "climax":
-        m = max(1, int(ytm or 15))
+        m = max(1, min(_CLIMAX_UP_BY, int(ytm or 15)))
         return max(0.2, min(1.0, year / m))
     return 1.0
 

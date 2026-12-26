@@ -144,14 +144,28 @@ class TestPlant3DState(unittest.TestCase):
         self.assertGreater(hs["spread_rate"], 0.0)
 
     def test_scales_height_and_canopy(self):
+        herb = {"plant_type": "herb", "years_to_maturity": 4,
+                "growth_curve": "steady", "mature_height_meters": 1.0,
+                "mature_canopy_m": 0.6}
+        st = plant_3d_state(herb, 53.5, -113.5, 2)    # half-grown
+        self.assertAlmostEqual(st["scale_factor"], 0.5)
+        self.assertAlmostEqual(st["height_m"], 0.5)
+        self.assertAlmostEqual(st["canopy_m"], 0.3)
+        self.assertEqual((st["lat"], st["lng"]), (53.5, -113.5))
+
+    def test_a_young_tree_is_narrow_for_its_height(self):
+        """V4.99: a tree and a shrub grow by ``woody_growth``, and a young one
+        is not a small old one."""
+        from src.woody_growth import share
         tree = {"plant_type": "tree", "years_to_maturity": 20,
                 "growth_curve": "steady", "mature_height_meters": 10.0,
                 "mature_canopy_m": 6.0}
-        st = plant_3d_state(tree, 53.5, -113.5, 10)   # half-grown
-        self.assertAlmostEqual(st["scale_factor"], 0.5)
-        self.assertAlmostEqual(st["height_m"], 5.0)
-        self.assertAlmostEqual(st["canopy_m"], 3.0)
-        self.assertEqual((st["lat"], st["lng"]), (53.5, -113.5))
+        st = plant_3d_state(tree, 53.5, -113.5, 10)
+        tall, wide = share(tree, 10, 10.0, 6.0)
+        self.assertAlmostEqual(st["scale_factor"], tall, places=4)
+        self.assertAlmostEqual(st["height_m"], 10.0 * tall, places=3)
+        self.assertAlmostEqual(st["canopy_m"], 6.0 * wide, places=3)
+        self.assertLess(wide, tall)
 
     def test_presence_for_climax_tree(self):
         # untagged long-lived tree reads as climax → faint when young
@@ -184,7 +198,18 @@ class TestPlacedPlants3DState(unittest.TestCase):
         self.assertEqual(len(out), 2)
         self.assertEqual({r["plant_id"] for r in out}, {1, 2})
         tree = next(r for r in out if r["plant_id"] == 1)
-        self.assertAlmostEqual(tree["height_m"], 5.0)
+        self.assertAlmostEqual(
+            tree["height_m"],
+            plant_3d_state(self._FAKE[1], 0, 0, 10)["height_m"])
+        herb = next(r for r in out if r["plant_id"] == 2)
+        self.assertEqual(herb["scale_factor"], 1.0)      # 2 years to grow
+
+    def test_each_plants_own_first_summer(self):
+        placed = [{"plant_id": 1, "lat": 53.5, "lng": -113.5,
+                   "planted_year": 9, "stage_year": 10}]
+        out = placed_plants_3d_state(placed, 10, get_plant=self._get)
+        self.assertEqual(out[0]["height_m"],
+                         plant_3d_state(self._FAKE[1], 0, 0, 1)["height_m"])
 
     def test_skips_missing_coords(self):
         placed = [{"plant_id": 1, "lat": None, "lng": None},
