@@ -34,7 +34,7 @@
 
 // The outlines and limb habits (src/tree_habit.py SHAPES / LIMBS; a test
 // holds them equal).
-const CROWN_SHAPES = ['conical', 'spire', 'oval', 'rounded', 'irregular'];
+const CROWN_SHAPES = ['conical', 'spire', 'oval', 'rounded', 'irregular', 'vase'];
 const LIMB_HABITS = ['ascending', 'spreading', 'drooping'];
 // Triangles one tree may spend, by detail level: [one CROWN_BUDGET_H[0] tall or
 // less, one CROWN_BUDGET_H[1] tall or more]. The baked crowns' largest was 6,000.
@@ -91,6 +91,8 @@ function crownEnvelope(shape, t, base) {
       return Math.min(1, (0.58 - 0.24 * u) * Math.min(1, (1 - u) / 0.12) + 0.42 * Math.exp(-u / 0.09) + 0.13 * Math.exp(-Math.pow((u - 0.86) / 0.06, 2)));
     case 'rounded': return u < 0.42 ? 0.72 + 0.28 * (u / 0.42)
       : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.42) / 0.58, 2)));
+    case 'vase':    // an elm (262470616): slim where its twigs hang lowest, widest at seven tenths, nearly flat over the top
+      return u < 0.7 ? 0.35 + 0.65 * Math.sin(Math.PI / 2 * u / 0.7) : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.7) / 0.3, 3)));
     case 'irregular': return Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.07)), 0.45);
     default:        return Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.92 + 0.05)), 0.62);  // oval
   }

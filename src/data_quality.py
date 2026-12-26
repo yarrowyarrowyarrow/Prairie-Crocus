@@ -157,7 +157,8 @@ GROWTH_FORMS      = {"erect", "ferny", "rosette", "clump", "grassy", "mat",
 # Empty is meaningful and common: a per-genus bark default and a matte leaf.
 # A tree's crown (schema v100, V3.50), read off a photograph of one grown in
 # the open: its outline and which way its main limbs go.
-CROWN_SHAPES      = ("conical", "spire", "oval", "rounded", "irregular")
+# (`vase`, V5.02: an elm, whose trunk divides low and whose arms arch out.)
+CROWN_SHAPES      = ("conical", "spire", "oval", "rounded", "irregular", "vase")
 LIMB_HABITS       = ("ascending", "spreading", "drooping")
 # A shrub's crown (V3.63), read off photographs of grown plants: the outline
 # from across a yard, which is what tells a saskatoon's vase from a

@@ -10597,6 +10597,45 @@
    }
   ]
  },
+ "Quercus macrocarpa": {
+  "refs": {
+   "habit": [
+    "230267712",
+    "40448957"
+   ],
+   "winter": [
+    "84622862"
+   ],
+   "leaf": [
+    "219256496",
+    "56307945",
+    "226864487"
+   ],
+   "flower": [
+    "39748785",
+    "278299048"
+   ],
+   "fruit": [
+    "166701087",
+    "422118444"
+   ],
+   "bark": [
+    "2757702",
+    "425051826"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: one stout trunk and great crooked limbs nearly level, a round crown; leaves crowded at the shoots' ends, a broad scalloped fan over a narrow waist, dark above and pale beneath; yellow-green tassels in May; acorns half sunk in a mossy fringed cup; deeply furrowed ash-grey bark. Model: square poles sawn off at the top with a few large paddles for leaves, no tassel and no acorn.",
+  "read_in": "V5.02"
+ },
  "Ranunculus rhomboideus": {
   "refs": {
    "habit": [
@@ -13920,6 +13959,46 @@
     "note": "Photographs: a dense stand of broad, flat, upright leaves with thick brown cylindrical spikes at about the leaves' height. Model: a clump of narrow blades with slim brown spikes on bare stalks well above the leaves; it reads as a cattail, but the leaves are too narrow and the spikes too thin and too high."
    }
   ]
+ },
+ "Ulmus americana": {
+  "refs": {
+   "habit": [
+    "444313296",
+    "210352395"
+   ],
+   "winter": [
+    "262470616",
+    "60673620"
+   ],
+   "leaf": [
+    "12192109",
+    "12192107",
+    "661687534"
+   ],
+   "flower": [
+    "260412410",
+    "615044150"
+   ],
+   "fruit": [
+    "123069857",
+    "258924442"
+   ],
+   "bark": [
+    "261953088",
+    "12185806"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a trunk that divides at a fifth of its height into steep arms that arch out to a wide flat-topped crown, its fine twigs hanging; toothed leaves in two rows, lopsided at the foot; red bunches of tiny flowers in April and flat fringed seeds in May, both on bare twigs; grey ridged bark. Model: square poles sawn off at the top with a few large paddles for leaves, no flower and no seed.",
+  "read_in": "V5.02"
  },
  "Urtica gracilis": {
   "refs": {

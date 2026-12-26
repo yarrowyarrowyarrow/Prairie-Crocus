@@ -52,7 +52,7 @@ TYPES = ("tree", "vine")
 #: Crown outlines and limb habits the viewer builds (``03e-crowns.js``
 #: ``CROWN_SHAPES`` / ``LIMB_HABITS``; a test holds them equal, and
 #: ``data_quality`` holds the vocabulary).
-SHAPES = ("conical", "spire", "oval", "rounded", "irregular")
+SHAPES = ("conical", "spire", "oval", "rounded", "irregular", "vase")
 LIMBS = ("ascending", "spreading", "drooping")
 
 #: How a conifer's needles are carried, and the viewer's word for a leafy shoot.

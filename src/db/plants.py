@@ -588,14 +588,14 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # (lanceolate, the narrow whorled leaves the photographs show, not obovate)
 # and the leaf colours of the bedstraw and the bog cranberry.
 # v110 (V3.79): no DDL. A reseed to take the German Yellowjacket (*Vespula
-# germanica*) out, with its six edges: it is introduced in North America and
-# had been filed as a native ground yellowjacket by a genus rule (F159, the
-# owner: "if introduced remove").
+# germanica*) out, with its six edges: introduced in North America, and filed as
+# a native by a genus rule (F159, the owner: "if introduced remove").
 # v111 (V4.06): +bird_seasons (data/bird_seasons_master.json), the months each
 # bird is about, which `what_it_feeds.out_in` asks (YD19); a new table, no
 # migration. Reseeds: v112 (V4.07) and v113 (V4.39), the birds, Speyeria (F333)
 # and F384's communities; v114 and v115 (V4.47), birds' 2nd run, animal photos;
-_SCHEMA_VERSION = 116  # V4.99, F407: 38 trees' and shrubs' years to full size
+# v116 (V4.99, F407), 38 trees' and shrubs' years to full size;
+_SCHEMA_VERSION = 117  # V5.02, F402: the American Elm's and the Bur Oak's crowns
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

@@ -30,6 +30,9 @@
 //   foot    how far apart they stand at the ground, a share of the crown's radius
 //   uneven  how unequal they are, 0 to 1
 //   thick   times the thickness the pipe estimate gives (WOODY_PIPE, TRUNK_PIPE)
+//   stout   how much of a trunk's girth its great limbs keep, 0 to 1: at 1 the
+//           wood above a fork is as much as below it, and only the twigs are
+//           thinner than that (V5.02)
 //   rise    how much steeper a stem sets out than it goes on
 //   first   how far toward the middle of its ends a stem goes before it forks
 //   fork    the same for the forks after it: [by the foot, by the ends]
@@ -40,6 +43,8 @@
 //   pair    side branches leave in twos, opposite
 //   crook   how far a branch wanders sideways between forks, a share of its length
 //   up      how much its ends turn to the sky; `droop`, how far they then hang
+//   arch    how far above its last twigs a branch passes before it comes down to
+//           them, a share of the way there: an elm's hang from its arms (V5.02)
 //   fill    how far in from the outline ends are found, a share of its radius
 //   lobe    how deep the outline's hollows are, the same
 //   clump   how far what one branch carries draws together, away from its
@@ -60,6 +65,10 @@
 //   top     how far up the tree the trunk runs before it is lost among its limbs
 //   bole    how much of its girth the trunk loses by its lowest limb
 //   sway    how far it wanders off the straight, a share of its height
+//   split   of one with no leader, an elm: where its trunk divides, from here to
+//           here up the tree, into arms that are as good as trunks. Its leaves
+//           hang lower than its arms leave. A young one still runs up to its
+//           `top`, and divides as it grows (V5.02)
 //
 // Every number is an estimate and a stated one (P9). A species with no row
 // takes its growth form's.
@@ -97,6 +106,11 @@ const HABITS = {
   'populus balsamifera': { thick: 1.75, uneven: 0.6, limbs: 15, limb: [0.35, 0.95], top: 0.82, bole: 0.16, angle: 0.7, crook: 0.16, clump: 0.16, jut: 0.3, sway: 0.006 },
   'populus tremuloides': { open: 0.42, per: 4, fill: 0.65, jut: 0.2, thick: 0.78, limb: [0.25, 0.95], top: 0.88, bole: 0.25, crook: 0.1, clump: 0.09, sway: 0.01 },
   'betula papyrifera': { open: 0.42, per: 3.5, fill: 0.7, clump: 0.05, jut: 0.12, thick: 0.85, limbs: 20, limb: [0.7, 1.1], top: 0.85, bole: 0.25, angle: 0.45, crook: 0.07, up: 0.9, sway: 0.012 },
+  // V5.02. A trunk that ends at a fifth of the height in steep arms, which arch out and whose twigs hang (262470616, 210352395);
+  // and a stout one that keeps on, with great crooked limbs nearly level, stout and crooked to their ends (84622862, 40448957).
+  'ulmus americana': { split: [0.15, 0.24], thick: 1.9, stout: 1, per: 5, uneven: 0.6, first: 0.24, fork: [0.34, 0.5], share: [0.36, 0.46], angle: 0.45, part: 0.5, crook: 0.2, up: 0.1, droop: 1.1, arch: 0.5, fill: 0.55, clump: 0.1, jut: 0.2,
+                       limbs: 5, limb: [1, 1.25], bole: 0.12, sway: 0.006 },
+  'quercus macrocarpa': { thick: 2.1, stout: 1, per: 4, uneven: 0.7, first: 0.22, fork: [0.32, 0.46], share: [0.34, 0.46], angle: 0.85, part: 0.55, crook: 0.34, up: 0.4, fill: 0.6, clump: 0.12, jut: 0.24, limbs: 18, limb: [0.05, 0.9], top: 0.64, bole: 0.14, sway: 0.012 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
 };
 
@@ -387,6 +401,7 @@ function _hbAxis(G, hb, at, d, Q, most) {
     let here = x.at, dir = x.d, set = x.Q, first = x.first;
     while (set.length > 1) {
       const lv = Math.log(set.length) / much, c = _hbMid(set), to = _lbAdd(c, here, -1), far = Math.max(1e-3, _hbLen(to));
+      if (hb.arch) to[1] += hb.arch * far * (1 - lv);
       const f = first || hb.fork[1] + (hb.fork[0] - hb.fork[1]) * lv;
       // Toward the middle of its ends, and no further than the nearest of them:
       // a branch does not double back to what it has passed.
@@ -439,9 +454,11 @@ function _hbAxis(G, hb, at, d, Q, most) {
 
 // How thick wood is that carries `n` ends: a twig at one, and `r` at `many`.
 // (Just planted it is all twigs, and thin ones: `young`, V4.99.)
-function _hbGirth(twig, r, many, young) {
-  const few = young || 0, t = twig * (1 - 0.3 * few), g = _wdClamp(Math.log(Math.max(1.5, r / t)) / Math.log(Math.max(2, many)), 0.25 - 0.15 * few, 0.75);
-  return (n) => t * Math.pow(n, g);
+function _hbGirth(twig, r, many, young, stout) {
+  const few = young || 0, t = twig * (1 - 0.3 * few), all = Math.log(Math.max(2, many)), g = _wdClamp(Math.log(Math.max(1.5, r / t)) / all, 0.25 - 0.15 * few, 0.75);
+  // (`stout`: the power is a half at the trunk, where a cross-section is shared out whole, and more toward the twigs.)
+  const foot = g + (Math.min(g, 0.5) - g) * (stout || 0), end = 2 * g - foot;
+  return (n) => { const l = Math.log(n); return t * Math.exp(l * (end + (foot - end) * l / (2 * all))); };
 }
 
 // To each of the lines ({at, d, w}: from a point, along a direction, `w` how
@@ -507,10 +524,12 @@ function _hbTree(G, hb) {
   // (A whip has few ends, and few limbs to bear them: 03e-crowns.js YOUNG_TREE.)
   const h = _hbSizes(G, (P.base - 0.05) * H, 0), many = Math.max(Math.round((24 - 16 * (P.young || 0)) * N), Math.round(P.cards / (hb.per || HABIT_PER_END.tree)));
   const r0 = trunkGirth(P, hb.thick), ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, trunks = [];
-  G.girth = _hbGirth(G.twig, r0 * (1 - hb.bole), many / N);
+  G.girth = _hbGirth(G.twig, r0 * (1 - hb.bole), many / N, 0, hb.stout);
+  // Where the trunk ends, and where its first limb leaves it: one with no leader is divided by the time it is half grown.
+  const apart = hb.split ? _wdClamp((P.tier - 0.15) / 0.4, 0, 1) : 0, top = hb.top + (apart ? (hb.split[1] - hb.top) * apart : 0);
   for (let i = 0; i < N; i++) {
     const a = rot + i * 6.283 / N + (rng() - 0.5) * 0.6, cs = Math.cos(a), sn = Math.sin(a), foot = N === 1 ? 0 : Math.min(0.1 * R, 0.14);
-    const y1 = H * hb.top * (N === 1 ? 1 : 0.92 + 0.12 * rng()), lean = N === 1 ? hb.sway * H * rng() : 0.42 * R, at = rng() * 6.283, pts = [];
+    const y1 = H * top * (N === 1 ? 1 : 0.92 + 0.12 * rng()), lean = N === 1 ? hb.sway * H * rng() : 0.42 * R, at = rng() * 6.283, pts = [];
     for (let k = 0; k <= 9; k++) {
       const t = k / 9, w = hb.sway * H * (Math.sin(4.2 * t + at) - Math.sin(at)), out = foot + lean * Math.pow(t, 1.3);
       pts.push([cs * out - sn * w, y1 * t, sn * out + cs * w]);
@@ -519,7 +538,8 @@ function _hbTree(G, hb) {
   }
   const own = N === 1 ? [ends] : _hbDeal(ends, trunks.map((t) => { const A = _crAt(t.pts, 0.4); return { at: A, d: _lbUnit(_lbAdd(t.pts[9], A, -1)), w: 1 }; }));
   trunks.forEach((tr, i) => {
-    const Q = own[i], M = Math.max(4, Math.round(hb.limbs * (0.5 + 0.5 * P.tier) * (1 - YOUNG_TREE.limbs * (P.young || 0)) / Math.sqrt(N))), low = 0.97 * P.base * H, turn = rng() * 6.283;
+    const Q = own[i], M = Math.max(4, Math.round(hb.limbs * (0.5 + 0.5 * P.tier) * (1 - YOUNG_TREE.limbs * (P.young || 0)) / Math.sqrt(N))), turn = rng() * 6.283;
+    const low = 0.97 * P.base * H * (1 - apart) + (apart && hb.split[0] * H * apart);
     const lines = [{ at: tr.pts[9], d: _crDir(tr.pts, 1), w: 1.15, t: 1 }];
     for (let j = 0; j < M; j++) {
       const f = (j + 0.5 + 0.7 * (rng() - 0.5)) / M, t = _wdClamp((low + (0.98 * tr.y1 - low) * f) / tr.y1, 0, 0.98);
@@ -540,7 +560,9 @@ function _hbTree(G, hb) {
       if (!sets[j].length) return;
       const r = Math.min(G.girth(sets[j].length), (j ? 0.7 : 1) * tr.at(l.t));
       if (j && G.joints) G.joints.push({ tr, t: l.t, a: l.a, r });     // for its bark (22e-woodybark.js)
-      _hbAxis(G, hb, l.at, l.d, sets[j], r);
+      // (An arm of a trunk that divides is part of it to its edge: from the middle, the trunk had a waist below its arms.)
+      const edge = j && apart ? 0.9 * Math.max(0, tr.at(l.t - 0.12) - r) : 0;
+      _hbAxis(G, hb, edge ? _lbAdd(l.at, [Math.cos(l.a), 0, Math.sin(l.a)], edge) : l.at, l.d, sets[j], r);
     });
   });
   return trunks;

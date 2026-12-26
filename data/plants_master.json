@@ -3704,7 +3704,7 @@
     "flower_form": "none",
     "native_provinces": "SK",
     "leaf_shape": "lobed",
-    "leaf_size_cm": 20.0,
+    "leaf_size_cm": 14.0,
     "leaf_arrangement": "alternate",
     "bark_color": "#5f584c",
     "fall_color": "#a8823a",
@@ -3712,7 +3712,14 @@
     "bark_texture": "furrowed",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 1,
+    "crown_shape": "rounded",
+    "crown_clear": 0.2,
+    "limb_habit": "spreading",
+    "leaf_color": "#5a7f4a",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 230267712, 40448957, 84622862, 219256496, 56307945, 226864487, 39748785, 278299048 (read V5.02)"
   },
   {
     "common_name": "Butte Primrose",
@@ -29312,6 +29319,13 @@
     "branching": "decurrent",
     "bark_texture": "furrowed",
     "native_provinces_source": "flora",
-    "flower_colours": "brown,green"
+    "flower_colours": "brown,green",
+    "woody_stems": 1,
+    "crown_shape": "vase",
+    "crown_clear": 0.35,
+    "limb_habit": "ascending",
+    "leaf_color": "#6f9040",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 444313296, 210352395, 262470616, 60673620, 12192109, 12192107, 661687534, 260412410 (read V5.02)"
   }
 ]
