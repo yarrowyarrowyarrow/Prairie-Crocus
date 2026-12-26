@@ -34,11 +34,11 @@ _OF_THEM_ALL = "which months there are: a cache that lets go of a picture drops 
 _NOBODYS = {
     **dict.fromkeys(("DETAIL_TEX", "_leafNetTex", "GROUND_DORMANT_MAT", "GROUND_MAT", "GROUND_SNOW_MAT", "_sidingTex", "_gdPhoto", "_WIRE", "_TF_ICO",
                      "_TF_OCT", "ARCH", "MATS", "SHADOW_TEX", "FLOWER_QUAD", "FLOWER_TEX", "_nightQuad", "FRUIT_TEX", "_STAMEN_GEO", "_BACK_MAT",
-                     "_STALK_GEO", "_hdSamples", "_hdCardScene", "_hdHalver", "_hdReader", "_HAND_FUZZ", "_spCan", "BARK_VIEW"), _MADE_ONCE),
+                     "_STALK_GEO", "_hdSamples", "_hdCardScene", "_hdHalver", "_hdReader", "_HAND_FUZZ", "_spCan", "BARK_VIEW", "_ltNone", "_ltBlank"), _MADE_ONCE),
     "GROUND_U.uGdWide": _MADE_ONCE,
     **dict.fromkeys(("_FRINGE", "_wtOf", "_WT.uWtFar", "_WT.uWtBox"), _THE_YARDS),
     **dict.fromkeys(("renderer", "_hdFloor", "_hdLeafy", "_hdRoomsOut", "_wpSheet", "_wpT"), _ONE_STEPS),
-    **dict.fromkeys(("_stNow", "_kpAll"), _OF_THEM_ALL),
+    **dict.fromkeys(("_stNow", "_kpAll", "_kpRows"), _OF_THEM_ALL),
 }
 
 _QUOTED = re.compile(r"//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", re.S)
@@ -170,7 +170,7 @@ const out = {}, gl = renderer.getContext();
 _bridge = { sceneShown: () => {}, sceneForeseen: () => {} };
 const all = {}; for (const name of ['july', 'august', 'october', 'january']) all[name] = await get(name);
 const said = [], warn = console.warn; console.warn = (...a) => { said.push(a.join(' ').slice(0, 300)); };
-const there = (sc, what) => until(() => lastSceneObj === sc && !permaQuick().waiting && !programsWanted(), what);
+const there = (sc, what) => until(() => lastSceneObj === sc && !permaQuick().waiting && !programsWanted() && !lateDue(), what);
 
 // Every frame that is drawn while a month is on its way, and what it was of.
 let frames = null; const drawn = renderer.render;

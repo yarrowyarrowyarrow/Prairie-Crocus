@@ -55,10 +55,12 @@ const QUICK = {
   share: 4,                 // and so many times what the card takes over a picture, if that is longer,
   most: 2500,               // up to this: a view that does not stir for longer looks as if it had stopped;
   third: 3,                 // and so many times what that frame of the old scene takes itself, if it is a slow one,
-  still: 1000,              // or more, if it is so many ms: wind in the leaves is a row of stills then
+  still: 1000,              // or more, if it is so many ms: wind in the leaves is a row of stills then;
+  old: 120,                 // and no fewer than this on any card, while a month is waited for: every frame of what goes is one that what comes waits for,
   few: 12,                  // things still to be made, up to which a yard waits for its plants,
   long: 2500,               // unless it has been waited for this many ms: then the few are slow ones
   rested: 150,              // ms the sliders have stood on a month before it is planned while another is put together
+  hand: 200,                // ms from a slider's last step in which nothing is begun that can wait: a hand that drags it is at the next by then
   glide: 220,               // ms the sun takes from one hour to the next
   unseen: 4,                // pictures handed to the graphics card in a step while nobody sees the page: it draws the map too
   slow: 500,                // ms from which a change is written to the debug log,
@@ -169,7 +171,7 @@ function ownFrame() {
 function takeSteps() {
   if (!_qkUnseen || _qkSteps) return;
   const on = () => {
-    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length) ? setTimeout(on, 4) : 0;
+    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length || lateDue()) ? setTimeout(on, 4) : 0;
     if (!_qkSteps || performance.now() - _rafAt <= 100) return;
     const n = _viewNo, gl = renderer.getContext();
     viewLoop(performance.now(), true);
@@ -268,6 +270,7 @@ function _qkTake(o) {
   window.permaSetScene(o.sc);
   if (o.part) _qkBareSays((_qkOffer || o).sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
+  if (!_qkOffer) lateGoesOn(o.plan);                                     // (its pictures, where it stands without them: 28o-late.js)
   detailSays();                                                          // (one that is on its way after it: 28l-detail.js)
   if (!handed || o.stand.lit !== _kpLit()) wantPrograms();               // (or its programs are there, and are those of this light)
   _qkTimeThis(what, o, t0);
@@ -335,6 +338,8 @@ function _qkOldLooks() {
   else if (has('sync')) { F.took = Math.min(F.last, now - F.at); F.last = now - F.at; return; }
   setTimeout(_qkOldLooks, 4);
 }
+// The same where a hand on a slider waits for the new one: every frame of the old is one that it is not worked on in, on any card (V4.95).
+function _qkOldEvery(takes, behind) { return Math.max(QUICK.old, oldFrameEvery(takes, behind, _qkOldTook())); }
 // Whether this frame need not be drawn, where nobody would miss it (`still`); if it is, it is the last one from now on.
 // (A yard that has just been set down has not been seen yet, and is no old scene. And whoever has just pressed a key
 // waits for what it does, and a window of another size is blank: 08-modes.js stayLively.)
@@ -348,10 +353,11 @@ function _qkOldWaits(now, still, every) {
 // From the loop, each frame, before the frame is drawn (08-modes.js, guarded).
 // True where this one need not be drawn: the graphics card is behind with what
 // the new scene is made of, and the view has not moved.
-let _qkDrawn = 0, _qkCameras = false;
+let _qkDrawn = 0, _qkCameras = false, _qkAsked = -1e9;                       // (and when a slider last asked for something)
 function stepOffer(now) {
-  if (_qkGone || typeof waveComes !== 'function') return false;           // there is nothing to make it with; or the chunks after this one are on their way
-  stepStands();
+  if (_qkGone || typeof stepLate !== 'function') return false;            // there is nothing to make it with; or the chunks after this one are on their way
+  const dragged = !_qkUnseen && now - _qkAsked < QUICK.hand;
+  stepStands(dragged);
   if (_qkOffer) _qkHad(_qkOffer);
   const o = _qkOffer, making = _qkMaking, gliding = !!_qkGlide;
   stepLight(now);
@@ -361,7 +367,7 @@ function stepOffer(now) {
   if (_qkWatch) _qkTime(now);
   if (making) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
-    if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc);
+    if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc, false, lateFor(o.sc));
     else if (standStep(making.stand, now, aheadStill(now))) _qkTake(making);
     if (o && o.plan) {
       if (!making.part) { if (o.plan.steps) _ahFind(o.plan, 2); }
@@ -370,22 +376,30 @@ function stepOffer(now) {
       o.plan.moved = now; _ahSend();
     }
     // (It is given to the graphics card a frame at a time, from when its programs are there: 28i-stands.js standWarm.)
-    return _qkOldWaits(now, aheadStill(now) && !gliding && _qkMaking === making && !making.stand.met, oldFrameEvery(0, false, _qkOldTook()));
+    return _qkOldWaits(now, aheadStill(now) && !gliding && _qkMaking === making && !making.stand.met, _qkOldEvery(0, false));
   }
   const waits = _qkUnseen && _viewNo && !(_qkWatch && !_qkWatch.sync);  // nobody sees what stands, and it has been drawn since it does
-  if (!o) { if (!_qkWatch) askFigures(); if (aheadLook(now)) _qkBusyAt = now; return waits; }
+  if (!o) {
+    const rests = aheadStill(now);
+    if (dragged) { _qkBusyAt = now; return false; }                      // (what stands is drawn, and the page is free for the next step)
+    if (!_qkWatch) askFigures();
+    // What the month that stands has no picture of yet, and then what is likely next.
+    const late = stepLate(now, rests);
+    if (late || aheadLook(now)) _qkBusyAt = now;
+    return waits || (late && _qkOldWaits(now, rests && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook())));
+  }
   if (!o.plan) {
-    o.plan = aheadPlan(o.sc);
+    o.plan = aheadPlan(o.sc, false, lateFor(o.sc));
     if (_qkNewYard(o.sc) && _qkCameras) askYard(o.sc);
   }
   // The models come a second or so after the page: a scene built before them is built again.
   const models = window.permaModelsReady() || now - o.at > QUICK.models, still = aheadStill(now);
   const nothing = _qkUnseen || !lastSceneObj || (_qkStandsBare() && !wavesStand() && still);           // on the screen that ought to move
-  const old = () => waits || _qkOldWaits(now, still && !gliding, oldFrameEvery(aheadTakes(), aheadBehind(), _qkOldTook()));
+  const old = () => waits || _qkOldWaits(now, still && !gliding, _qkOldEvery(aheadTakes(), aheadBehind()));
   if ((aheadStep(o.plan, nothing ? AHEAD.first : AHEAD.hurry, models) && models) || now - o.plan.moved > AHEAD.stuck) {
     if (_qkNewYard(o.sc) || (_qkStandsBare() && _qkUnseen)) { takeOffer(); return false; }
     _qkOffer = null; _qkMaking = o;
-    o.stand = standFor(o.sc);
+    o.stand = standFor(o.sc, 0, o.plan.late);
     return old();
   }
   const some = models && _qkStandsBare() && !_qkUnseen && waveComes(o, now);
@@ -449,6 +463,7 @@ function _qkTime(now) {
   // soon as it can be, and never before one offered after it.
   window.permaOfferScene = function (sc) {
     if (!sc || !(sc.bounds || sc.fetch)) return;
+    _qkAsked = performance.now();
     _qkHooksWait();
     if (sc.fetch) { namedComes(sc); return; }                            // where it lies, and not the thing itself
     namedStop();
@@ -507,7 +522,7 @@ function _qkTime(now) {
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;
   if (typeof snap === 'function') {
-    window.permaSnapshot = function () { takeOffer(); landLight(); return snap.apply(this, arguments); };
+    window.permaSnapshot = function () { takeOffer(); lateNow(); landLight(); return snap.apply(this, arguments); };
   }
 })();
 
@@ -527,7 +542,7 @@ function _qkForgetCard() {
   if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); designGroup = null; plantsGroup = null; }
   for (const c of [..._HAND_CARDS.values(), ..._WP_SHEETS.values()]) { c.geo.dispose(); c.mat.dispose(); }
   for (const c of _SPRIG_LOOKS.values()) { c.depth.dispose(); for (const m of c.mats.values()) m.dispose(); }
-  _HAND_CARDS.clear(); _WP_SHEETS.clear(); _SPRIG_LOOKS.clear(); handPhotoRest();
+  _HAND_CARDS.clear(); _WP_SHEETS.clear(); _SPRIG_LOOKS.clear(); handPhotoRest(); lateForget();
   _spCan = null;
   // A square of ground asked for while there was no card was left without its picture.
   if (Object.values(GROUND_SQUARES).includes(null)) {

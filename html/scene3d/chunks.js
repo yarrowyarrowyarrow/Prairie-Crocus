@@ -341,6 +341,8 @@ window.SCENE3D_CHUNKS = [
   // part near the eye and its picture beyond). Called by 04-quality.js at
   // build and by 08-modes.js's loop, through guards. Every chunk between it
   // and 23-pond.js is a family's and registers a model.
+  // The list of a month's parts, in columns, and what two months have the same (V4.95, F404).
+  'scene3d/22kb-partlist.js',
   'scene3d/22k-woodyparts.js',
   'scene3d/22m-cherries.js',   // the chokecherry's raceme, blossom to dried fruit
   'scene3d/22n-willows.js',    // V4.59: the pussy willow's catkin twig, silver bud to seed head, male and female
@@ -428,6 +430,10 @@ window.SCENE3D_CHUNKS = [
   // 28g-ahead.js and 28h-quick.js call it, and nothing of a scene is offered before
   // the page has loaded.
   'scene3d/28n-waves.js',
+  // V4.95 (F404): a month or a year stands as soon as its ground, its bodies and its plants are
+  // there, and its pictures are put on as they come. The loop asks nothing of 28h-quick.js before
+  // this one is there.
+  'scene3d/28o-late.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.

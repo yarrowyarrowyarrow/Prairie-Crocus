@@ -23,7 +23,7 @@ from tests._support import run_node, skip_without_node, slow
 from tests.test_kept_months import _part
 from tests.test_quick_scene import _BUILT, _PAGE, _js, live_yard
 
-_WAVES = ("const WAVES = {", "function lotFor(", "function lotJob(", "function waveThere(", "function _wvPicture(", "function _wvWork(", "function lotsInOrder(", "function pageInOrder(",
+_WAVES = ("const WAVES = {", "function lotFor(", "function lotJob(", "function waveThere(", "function lotAt(", "function _wvPicture(", "function _wvWork(", "function lotsInOrder(", "function pageInOrder(",
           "function waveWaits(", "let _wvStands = null", "function _wvYard(", "function waveNone(", "function waveStands(", "function waveSeen(", "function wavesStand(",
           "function wavePace(", "function _wvToGo(", "function waveComes(")
 

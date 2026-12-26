@@ -806,6 +806,7 @@ function* plantsSteps(group, plants, month, year, terrain) {
   // The scene's own list is kept too: a vine names its host by index into it.
   const scenePlants = plants || [];
   plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
+  if (typeof lateBegins === 'function') lateBegins();           // 28o-late.js
   if (window.vinesReset) vinesReset();
   if (window.bloomBodiesReset) bloomBodiesReset();
 
@@ -820,7 +821,7 @@ function* plantsSteps(group, plants, month, year, terrain) {
       const { prof, bark, surf, own, items } = buckets[key];
       const arch = treeArchOf(buckets[key]);
       // Its leaves' outline, or a leafy branch end's pictures as they are this month (22f-spraylook.js).
-      const cut = arch.foliageGeo.userData.sprig ? woodySprigLook(arch.foliageGeo, items[0], month) : arch.foliageGeo.userData.cut;
+      const cut = crownLook(arch.foliageGeo, items[0], month);
       const places = items.map(p => spreadPlacements(p, year));
       const total = places.reduce((s, pl) => s + pl.length, 0);
       const vcBark = !!arch.vertexColorBark;
@@ -829,7 +830,7 @@ function* plantsSteps(group, plants, month, year, terrain) {
       branch.renderOrder = WOOD_ORDER;                          // over the shadow it stands in (02f-bark.js)
       const foliage = instancedMesh(arch.foliageGeo, total,
         crownMaterial(buckets[key], cut));                      // 03d-woody.js
-      wearCut(foliage, cut);                                    // 22f-spraylook.js
+      wearCut(foliage, cut, buckets[key], month);               // 22f-spraylook.js
       const names = new Array(total), ids = new Array(total);
       let idx = 0;
       items.forEach((p, ii) => {

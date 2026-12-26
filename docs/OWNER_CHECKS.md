@@ -865,6 +865,18 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: a wood of trees that differ in height, width and limbs, as in [the sheet](plans/V4.93/forest.jpg), with the same tree nowhere twice side by side.
   - Wrong if: rows of the same tree stand next to one another, or trees are much taller, shorter, fuller or barer than in V4.92.
   - From: [V4.93](plans/V4.93-an-opening-that-fills-in.md) (F401)
+- [ ] **V4.95 or later: start screen → Learn → Look at an example park → View → 3D Preview… → ⚙ → Detail: Lifelike → when the plants are there, drag Season from one end to the other and back, straight away; then leave it alone for half a minute and drag it again; then Ctrl+Shift+F.**
+  - Should see: the handle stays under the mouse, and months go by in the picture as you drag: about half of them the first time, most of them the second. The one you stop at is there at once or within about a second. Small flowers and berries fill in a moment after you stop. Please send a screenshot of the box: it says how long the last change took.
+  - Wrong if: the picture waits until you let go, the handle sticks, a month comes with bare shrubs that stay bare, plants flicker as their flowers come, or two months show at once.
+  - From: [V4.95](plans/V4.95-the-month-first-its-pictures-after.md) (F404)
+- [ ] **The same with Year, from 5 to 20 and back to 1.**
+  - Should see: the plants growing and shrinking under your hand, each year there as you reach it. The year you stop at grows into place in half a second.
+  - Wrong if: a plant that is the same size in both years jumps or slides, plants pop from one size to another without growing, or the picture waits.
+  - From: [V4.95](plans/V4.95-the-month-first-its-pictures-after.md) (F404)
+- [ ] **V4.95 or later: 🚶 Walk in the example yard in July → stand by the flowers and look closely at a few bees.**
+  - Should see: every bee's wings beating, all of them the whole time.
+  - Wrong if: a bee's wings stand still, or beat so wide that they turn over.
+  - From: [V4.95](plans/V4.95-the-month-first-its-pictures-after.md) (found on the way)
 - [ ] **V4.90 or later, the example park in 3D at Detail: Lifelike → 🚶 Walk → keep turning the view with the mouse while ⚙ → Detail goes to Balanced, then back to Lifelike, then to Balanced again.**
   - Should see: at the end of the line over the picture, "drawing it in less detail…" (or "more"), and the yard moving as before while it says so. Then the plants change all at once and the words go. In a yard of ordinary size the second time and every one after it is at once.
   - Wrong if: the picture stands still for more than about half a second, plants of both kinds stand side by side, the words never go, or the picture ends in another Detail than the list says.

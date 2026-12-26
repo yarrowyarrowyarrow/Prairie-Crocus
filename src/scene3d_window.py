@@ -135,6 +135,8 @@ class Scene3DWindow(QWidget):
         self._worker = None
         self._photo_thread = None
         self._photo_worker = None
+        #: The scene that stands (``make_flow.standing``, ``brief``; ``_scene``).
+        self._standing = None
         #: The shade simulation, kept between pushes (build_scene's ``memo``).
         self._memo: dict = {}
         #: The cards and what they were built from (``walk_cards.key``, V4.23).
@@ -401,13 +403,21 @@ class Scene3DWindow(QWidget):
                                hour=self._hour.value(), quiet=True)
         edit_flow.refresh_hint(self)
 
-    def _lay_month_track(self, scene: dict) -> None:
+    @property
+    def _scene(self):
+        """The scene that stands, all of it, for whoever lists what is in it."""
+        return make_flow.standing(self)
+
+    @_scene.setter
+    def _scene(self, scene) -> None:
+        self._standing = scene
+
+    def _lay_month_track(self, ids: tuple) -> None:
         """The Time of year slider's months as wide as what flowers in them
-        in this design (F325): laid again only when the kinds placed change,
-        every placed one counted whether or not it stands this year, so the
-        track does not shift as the Year slider moves."""
-        ids = tuple(sorted({p["plant_id"] for p in scene.get("plants") or ()
-                            if p.get("plant_id") is not None}))
+        in this design (F325): laid again only when the kinds placed (``ids``,
+        ``make_flow.Made.kinds``) change, every placed one counted whether or
+        not it stands this year, so the track does not shift as the Year
+        slider moves."""
         if ids == self._month_ids:
             return
         self._month_ids = ids

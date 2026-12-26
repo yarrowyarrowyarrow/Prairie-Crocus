@@ -695,8 +695,8 @@ function woodyPictures(p, month) {
 }
 
 // ── the layer ───────────────────────────────────────────────────────────────
-// {group, items: [{b, i, p, x, y, z, as: {twig, leafCol, pigCol}, rooted}], plants: [{x, y, z, r, from, to}],
-//  buckets, shown: Set, want: Map, at: [{it, pool, slot}], d2, true2, last, spent}
+// {group, n and its columns: every part there is (22kb-partlist.js), hosts: [{p, twig, leafCol, pigCol}], made: every bucket,
+//  plants: [{x, y, z, r, from, to}], buckets: those that are drawn, shown: Set, want: Map, at: [{it, pool, slot}], d2, true2, last, spent}
 let _wp = null;
 // What a bucket's parts are drawn by, `n` of them so far, in sheets of numbers that grow with it.
 const _WP_SHEET = [['m', 16], ['col', 3], ['aHost', 4], ['aAt', 4], ['aIn', 3], ['aAlong', 3], ['aFace', 3]];
@@ -719,8 +719,8 @@ function* woodyPartsSteps(plants, month, year, terrain) {
   _wp = null;
   const made = { flowers: new Set(), fruit: new Set() };
   if (typeof renderer === 'undefined' || !renderer) return made;
-  const T = _wpTmp(), by = new Map(), fr = {}, e = T.M.elements, S = { group: plantsGroup, items: [], plants: [], buckets: [], shown: new Set(),
-                                                                      want: new Map(), at: [], last: -1e9, spent: 0 };
+  const T = _wpTmp(), by = new Map(), fr = {}, e = T.M.elements, S = partList({ group: plantsGroup, plants: [], buckets: [], shown: new Set(),
+                                                                                want: new Map(), at: [], last: -1e9, spent: 0 });
   for (const p of plants || []) {
     const model = woodyModelFor(p);
     if (!model) continue;
@@ -732,8 +732,8 @@ function* woodyPartsSteps(plants, month, year, terrain) {
     const pigCol = fadeColor(witherColor(T.white, p.health), p.opacity);
     const larger = F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size, rnd = mulberry32(hashPid(p.plant_id) + 7129), tw = F.bare ? null : F.twig;
     const twig = tw && { r: tw.r * F.gain * F.scale, col: fadeColor(witherColor(new THREE.Color(tw.col).lerp(new THREE.Color(tw.old || tw.col), 0.5), p.health), p.opacity) };
-    const from = S.items.length, kind = woodyKindOf(p), at = F.at;           // one kind a plant, by where it stands
-    const as_ = { twig: twig, leafCol: leafCol, pigCol: pigCol };
+    const from = S.n, kind = woodyKindOf(p), at = F.at;                      // one kind a plant, by where it stands
+    const who = S.hosts.push({ p: p, twig: twig, leafCol: leafCol, pigCol: pigCol }) - 1;
     let next = 0, ok = true;
     for (const part of model.parts) {
       const stage = part.stage(p, month, kind);
@@ -750,8 +750,9 @@ function* woodyPartsSteps(plants, month, year, terrain) {
         if (!b) {
           const kit = _wpKit(model, part, as), key = [kit.key, stage, v, surf, sheetCol.getHexString()].join('|');
           b = by.get(key);
-          if (!b) by.set(key, b = { model: model, part: part, as: as, stage: stage, v: v, surf: surf, kit: kit, name: kit.key + '|' + stage + '|' + v, mesh: null, n: 0, room: 0, names: [], ids: [], pool: {},
-                                    pic: partPicture(model, part, stage, v, sheetCol, surf, as) });
+          if (!b) by.set(key, b = { model: model, part: part, as: as, stage: stage, v: v, surf: surf, kit: kit, name: kit.key + '|' + stage + '|' + v, mesh: null, n: 0, room: 0, names: [], ids: [], pool: {}, at: S.made.length,
+                                    pic: latePart(model, part, stage, v, sheetCol, surf, as) });      // (28o-late.js: or what is there until it is)
+          if (b.at === S.made.length) S.made.push(b);
           own[v] = b;
         }
         if (!b.pic) { ok = false; break; }
@@ -770,22 +771,22 @@ function* woodyPartsSteps(plants, month, year, terrain) {
         }
         if (rooted) _wpRoot(b.root, a, e, at[o + 16], at[o + 17], at[o + 18], twig.r, size);
         b.names[i] = p.common_name || ''; b.ids[i] = p.plant_id;
-        S.items.push({ b: b, i: i, p: p, x: e[12], y: e[13], z: e[14], as: as_, rooted: rooted });
+        partPut(S, b, i, who, e[12], e[13], e[14], rooted);
       }
       if (!ok) break;
       next += Math.max(0, n);
     }
     // No picture could be taken of one of its parts: the general layers keep the plant.
     if (!ok) {
-      for (const it of S.items.splice(from)) it.b.n--;
+      partsCut(S, from);
       continue;
     }
     if (model.makes && model.makes.flowers) made.flowers.add(p);
     if (model.makes && model.makes.fruit) made.fruit.add(p);
-    if (S.items.length > from) {
+    if (S.n > from) {
       // Its crown as a ball, for the step: no part of a plant further off than this is near.
       const h = Math.max(0.2, bodyHeightOf(p)), r = Math.max(h, p.canopy_m || 1) * 0.75 + 0.6;
-      S.plants.push({ x: F.host[0], y: F.gy + h / 2, z: F.host[1], r: r, from: from, to: S.items.length });
+      S.plants.push({ x: F.host[0], y: F.gy + h / 2, z: F.host[1], r: r, from: from, to: S.n });
     }
   }
   for (const b of by.values()) {
@@ -800,6 +801,7 @@ function* woodyPartsSteps(plants, month, year, terrain) {
       if (name === 'm') mesh.instanceMatrix = a; else if (name === 'col') mesh.instanceColor = a; else geo.setAttribute(name, a);
       b[name] = null;                               // (it is the mesh's now)
     }
+    b.root = b.root.slice(0, n * 4);
     mesh.castShadow = false;                        // as a flower card casts none: the body's leaves do
     mesh.receiveShadow = true;
     mesh.instanceMatrix.needsUpdate = true;
@@ -810,15 +812,11 @@ function* woodyPartsSteps(plants, month, year, terrain) {
     b.names.length = b.ids.length = n;
     mesh.userData.pick = b.names;                   // a click finds its plant, and the year slider grows it
     mesh.userData.pickId = b.ids;
-    b.mesh = mesh;
+    b.mesh = mesh; latePartStands(b);
     plantsGroup.add(mesh);
     S.buckets.push(b);
   }
-  if (S.items.length) {
-    S.d2 = new Float32Array(S.items.length);
-    S.true2 = new Float32Array(S.items.length);
-    _wp = S;
-  }
+  if (S.n) { partsAll(S); _wp = S; }
   return made;
 }
 
@@ -856,7 +854,7 @@ function _wpTris(b, lod) {
 
 // The near parts' twigs, all of the scene's in one mesh.
 function _wpTwigs(S) {
-  const n = Math.min(S.items.length, WOODY_PARTS.near), geo = _hdOwn(_wpTwigGeo(), n, 0);
+  const n = Math.min(S.n, WOODY_PARTS.near), geo = _hdOwn(_wpTwigGeo(), n, 0);
   for (const name of ['aHost', 'aAt']) geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
   const mesh = new THREE.InstancedMesh(geo, handMaterial('pig', '', true), n);
   mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = WOODY_PARTS.order + 0.05;
@@ -877,13 +875,14 @@ function stepWoodyParts(t, still) {
     S.last = t;
     const reach = (typeof STYLISED !== 'undefined' && STYLISED) ? 0
       : (WOODY_PARTS.reach || NEAR_BLOOMS.reach)[q];                 // 15h-clusters.js
-    const e = camera.position, d2 = S.d2, far = reach * WOODY_PARTS.keep;
+    partsFar(S);
+    const e = camera.position, d2 = S.d2, far = reach * WOODY_PARTS.keep, xyz = S.xyz;
     camera.getWorldDirection(T.F);
     d2.fill(Infinity);
     for (const pl of S.plants) {
       if (Math.hypot(pl.x - e.x, pl.y - e.y, pl.z - e.z) - pl.r > far) continue;
       for (let i = pl.from; i < pl.to; i++) {
-        const it = S.items[i], dx = it.x - e.x, dy = it.y - e.y, dz = it.z - e.z;
+        const dx = xyz[3 * i] - e.x, dy = xyz[3 * i + 1] - e.y, dz = xyz[3 * i + 2] - e.z;
         const dd = dx * dx + dy * dy + dz * dz, along = dx * T.F.x + dy * T.F.y + dz * T.F.z;
         S.true2[i] = dd;
         d2[i] = along > 0 && along * along > WOODY_PARTS.cone * dd ? dd : dd * WOODY_PARTS.beside;
@@ -892,8 +891,7 @@ function stepWoodyParts(t, still) {
     let pick = reach > 0 ? nearChoice(d2, S.shown, reach, WOODY_PARTS.keep, WOODY_PARTS.near) : [];
     if (!still && typeof nearPartsGrown === 'function') pick = nearPartsGrown(S, pick, reach);          // 28m-near.js
     const own = (it) => (it.rooted ? _WP_TWIG.tris : 0);
-    const lods = partChoice(pick.map((i) => ({ d2: S.true2[i], full: _wpTris(S.items[i].b, 2) + own(S.items[i]),
-                                               light: _wpTris(S.items[i].b, 1) + own(S.items[i]) })),
+    const lods = partChoice(pick.map((i) => { const it = partItem(S, i); return { d2: S.true2[i], full: _wpTris(it.b, 2) + own(it), light: _wpTris(it.b, 1) + own(it) }; }),
                             WOODY_PARTS.tris[q], WOODY_PARTS.whole[q]);
     const want = new Map();
     pick.forEach((i, k) => { if (lods[k]) want.set(i, lods[k]); });
@@ -907,7 +905,7 @@ function stepWoodyParts(t, still) {
       S.at = []; S.spent = 0;
       if (S.twigs) S.twigs.used = 0;
       for (const [i, lod] of want) {
-        const it = S.items[i], b = it.b, pool = b.pool[lod] || (b.pool[lod] = _wpPool(S, b, lod));
+        const it = partItem(S, i), b = it.b, pool = b.pool[lod] || (b.pool[lod] = _wpPool(S, b, lod));
         if (pool.used >= pool.cap) continue;        // more of one kind than a pool holds: it stays its picture
         const slot = pool.used++, from = b.mesh.geometry.attributes;
         for (const mesh of pool.meshes) {
@@ -933,7 +931,7 @@ function stepWoodyParts(t, still) {
         now.add(i);
         if (!S.shown.has(i)) gone(it, 1);
       }
-      for (const i of S.shown) if (!now.has(i)) gone(S.items[i], 0);
+      for (const i of S.shown) if (!now.has(i)) gone(partItem(S, i), 0);
       for (const b of S.buckets) {
         for (const lod of [1, 2]) if (b.pool[lod]) for (const mesh of b.pool[lod].meshes) mesh.visible = (mesh.count = b.pool[lod].used) > 0;
       }
@@ -961,7 +959,7 @@ function woodyPartsNow() {
   if (!_wp) return null;
   let full = 0, light = 0;
   for (const w of _wp.at) { if (w.pool.meshes[0] && w.pool.meshes[0].userData.partLod === 2) full++; else light++; }
-  return { parts: _wp.items.length, full: full, light: light, triangles: _wp.spent, meshes: _wp.buckets.length };
+  return { parts: _wp.n, full: full, light: light, triangles: _wp.spent, meshes: _wp.buckets.length };
 }
 
 // For a probe: each sheet's size, the share of it that is covered, and whether the standing scene is drawn with it.

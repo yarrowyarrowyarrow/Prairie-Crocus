@@ -162,13 +162,13 @@ function castsOnly(mesh) {
 }
 
 // ── its place ───────────────────────────────────────────────────────────────
-// `group` is the design that has just been put down (permaSetScene, 05-flowers.js).
+// `group` is a design that has just been put together (05-flowers.js permaSetScene, 28i-stands.js).
 // The walker, the animals, the flyer's markers, the rings and the labels are in
 // groups of their own, and a plant that leans or grows is written into its
 // mesh's own numbers: so nothing in here moves in Look, Walk or Fly, and each of
 // the park's thousand has its place for good. What is added to it later is
-// worked out in every frame, as three.js does, until the next scene. A thing
-// that is to move after all says so itself: `matrixAutoUpdate = true`.
+// worked out in every frame, as three.js does. A thing that is to move after
+// all says so itself: `matrixAutoUpdate = true`.
 function standsStill(group) {
   group.updateMatrixWorld(true);
   group.traverse((o) => { o.matrixAutoUpdate = false; if (o.children.length) o.updateMatrixWorld = _stillPlaces; });

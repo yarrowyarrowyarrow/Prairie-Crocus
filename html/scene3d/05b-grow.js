@@ -29,13 +29,18 @@
 const GROW_MS = 450;            // how long a year's growth takes on screen
 const GROW_MIN = 0.01;          // a size change smaller than this is not eased
 
-let _grow = null;               // {t0, items: [{mesh, base, list}]}
-let _growShown = new Map();     // planting key -> {h, c}: the size now drawn
+let _grow = null;               // {t0, items: [{mesh, own, from, base, sphere}], starts, at}
+let _growShown = null;          // planting key -> {h, c}: the size now drawn; null until somebody asks, of
+let _growOf = null;             // these: the plants of the scene that stands
 let _growOrigin = null;
 
-// A planting's identity across years: its kind and where it stands.
+// A planting's identity across years: its kind and where it stands. (Asked three times at a step of the slider, and
+// again when it comes back, so it is written once: V4.95.)
+const _growKeys = new WeakMap();
 function growKey(p) {
-  return String(p.plant_id) + '@' + Number(p.x).toFixed(2) + ',' + Number(p.y).toFixed(2);
+  let key = _growKeys.get(p);
+  if (!key) _growKeys.set(p, key = String(p.plant_id) + '@' + Number(p.x).toFixed(2) + ',' + Number(p.y).toFixed(2));
+  return key;
 }
 
 function _sizeOf(p) {
@@ -49,12 +54,12 @@ function growStarts(shown, plants) {
   const out = new Map();
   for (const p of plants || []) {
     if (p.plant_id == null) continue;
-    const was = shown.get(growKey(p));
+    const key = growKey(p), was = shown.get(key);
     if (!was) continue;
     const now = _sizeOf(p);
     const rh = was.h / now.h, rc = was.c / now.c;
     if (Math.abs(rh - 1) < GROW_MIN && Math.abs(rc - 1) < GROW_MIN) continue;
-    out.set(growKey(p), { rh: rh, rc: rc });
+    out.set(key, { rh: rh, rc: rc });
   }
   return out;
 }
@@ -79,6 +84,10 @@ function nearestPlanting(byId, id, x, y) {
 
 // The size each planting is drawn at this moment: mid-growth, part way.
 function _shownNow(t) {
+  if (!_growShown) {
+    _growShown = new Map();
+    for (const p of _growOf || []) if (p.plant_id != null) _growShown.set(growKey(p), _sizeOf(p));
+  }
   if (!_grow) return _growShown;
   const k = (t - _grow.t0) / GROW_MS;
   const out = new Map();
@@ -89,62 +98,92 @@ function _shownNow(t) {
   return out;
 }
 
-const _gM = new THREE.Matrix4(), _gT = new THREE.Matrix4(), _gS = new THREE.Matrix4();
+// Which planting each thing drawn of a month is part of: the nearest of its kind, as its place among the scene's
+// plants, or -1. It is worked out once (V4.95): a month that is kept comes back with the same things (28k-kept.js).
+const _growOwn = new WeakMap();                                            // mesh -> one number for each of its instances
 const _gP = new THREE.Vector3();
+function _plantingsOf(mesh, byId) {
+  let own = _growOwn.get(mesh);
+  if (own && own.length === mesh.count) return own;
+  const a = mesh.instanceMatrix.array, ids = mesh.userData.pickId;
+  own = new Int32Array(mesh.count);
+  for (let i = 0; i < own.length; i++) {
+    _gP.fromArray(a, 16 * i + 12).applyMatrix4(mesh.matrixWorld);
+    const p = nearestPlanting(byId(), ids[i], _gP.x, -_gP.z);
+    own[i] = p ? p.at : -1;
+  }
+  _growOwn.set(mesh, own);
+  return own;
+}
 
+let _growRoom = new Float32Array(0);                                       // what the instances are put back to, one mesh after the other
 function _startGrowth(sc, starts) {
   _grow = null;
   if (!starts.size || typeof plantsGroup === 'undefined' || !plantsGroup) return;
-  const byId = new Map();
-  for (const p of sc.plants || []) {
-    if (p.plant_id == null || !starts.has(growKey(p))) continue;
-    const k = String(p.plant_id);
-    if (!byId.has(k)) byId.set(k, []);
-    byId.get(k).push(p);
-  }
+  const plants = sc.plants || [], n = plants.length, col = () => new Float64Array(n);
+  // Of each planting that changes: where it stands, the ratios it starts at (0: it does not) and those of this moment.
+  const at = { x: col(), y: col(), z: col(), rh: col(), rc: col(), h: col(), c: col(), who: [], far: 0 };
+  plants.forEach((p, j) => {
+    const st = p.plant_id != null && standing(p) && starts.get(growKey(p));
+    if (!st) return;
+    at.x[j] = p.x; at.y[j] = terrainHeightAt(p.x, p.y, lastTerrain); at.z[j] = -p.y;
+    at.rh[j] = st.rh; at.rc[j] = st.rc; at.who.push(j);
+    const size = _sizeOf(p);
+    at.far = Math.max(at.far, Math.hypot(size.h * (1 - st.rh), size.c * (1 - st.rc)));
+  });
+  let kinds = null;
+  const byId = () => {
+    if (kinds) return kinds;
+    kinds = new Map();
+    plants.forEach((p, j) => {
+      if (p.plant_id == null || !standing(p)) return;
+      const k = String(p.plant_id);
+      if (!kinds.has(k)) kinds.set(k, []);
+      kinds.get(k).push({ x: p.x, y: p.y, at: j });
+    });
+    return kinds;
+  };
   const items = [];
-  plantsGroup.updateMatrixWorld(true);
+  let most = 0;
   plantsGroup.traverse((o) => {
     if (!o.isInstancedMesh || !o.userData.pickId) return;
-    const list = [];
-    for (let i = 0; i < o.count; i++) {
-      o.getMatrixAt(i, _gM);
-      _gP.setFromMatrixPosition(_gM).applyMatrix4(o.matrixWorld);
-      const p = nearestPlanting(byId, o.userData.pickId[i], _gP.x, -_gP.z);
-      if (!p) continue;
-      const st = starts.get(growKey(p));
-      const gy = terrainHeightAt(p.x, p.y, lastTerrain);
-      list.push({ i: i, rh: st.rh, rc: st.rc, gx: p.x, gy: gy, gz: -p.y });
-    }
-    if (!list.length) return;
-    // The instances' own matrices, to scale from and to put back exactly.
-    items.push({ mesh: o, base: o.instanceMatrix.array.slice(), list: list });
+    const own = _plantingsOf(o, byId);
+    if (!own.some((j) => j >= 0 && at.rh[j] > 0)) return;
+    items.push({ mesh: o, own: own, from: most });
+    most += 16 * own.length;
   });
   if (!items.length) return;
-  _grow = { t0: performance.now(), items: items, starts: starts };
+  if (_growRoom.length < most) _growRoom = new Float32Array(most);
+  for (const it of items) {
+    // The instances' own matrices, to scale from and to put back exactly; and their bounds, wide enough for
+    // both sizes, so nothing on its way is culled at the screen's edge.
+    it.base = _growRoom.subarray(it.from, it.from + 16 * it.own.length);
+    it.base.set(it.mesh.instanceMatrix.array.subarray(0, it.base.length));
+    const was = it.sphere = it.mesh.boundingSphere;
+    if (was) { it.mesh.boundingSphere = was.clone(); it.mesh.boundingSphere.radius += at.far; }
+  }
+  _grow = { t0: performance.now(), items: items, starts: starts, at: at };
   _applyGrowth(0);
 }
 
-// Scale each eased instance about its planting's base. The meshes are at the
-// origin of the scene (the plants group is), so the instance matrices are in
+// Scale each eased instance about its planting's base: its sideways rows by the width's ratio and its upright one by
+// the height's. The meshes are at the origin of the scene (the plants group is), so the instance matrices are in
 // world metres, which is what the plantings' (x, ground, -y) are.
 function _applyGrowth(k) {
-  for (const it of _grow.items) {
-    const m = it.mesh;
-    for (const e of it.list) {
-      const rh = grownRatio(e.rh, k), rc = grownRatio(e.rc, k);
-      _gM.fromArray(it.base, e.i * 16);
-      _gT.makeTranslation(-e.gx, -e.gy, -e.gz);
-      _gS.makeScale(rc, rh, rc);
-      _gM.premultiply(_gT).premultiply(_gS);
-      _gT.makeTranslation(e.gx, e.gy, e.gz);
-      _gM.premultiply(_gT);
-      m.setMatrixAt(e.i, _gM);
+  const at = _grow.at;
+  for (const j of at.who) { at.h[j] = grownRatio(at.rh[j], k); at.c[j] = grownRatio(at.rc[j], k); }
+  for (const { mesh, own, base } of _grow.items) {
+    const out = mesh.instanceMatrix.array;
+    for (let i = 0; i < own.length; i++) {
+      const j = own[i];
+      if (j < 0 || !at.rh[j]) continue;
+      const h = at.h[j], c = at.c[j], q = 16 * i, foot = q + 12;
+      for (let e = q; e < foot; e += 4) { out[e] = base[e] * c; out[e + 1] = base[e + 1] * h; out[e + 2] = base[e + 2] * c; }
+      out[foot] = at.x[j] + (base[foot] - at.x[j]) * c;
+      out[foot + 1] = at.y[j] + (base[foot + 1] - at.y[j]) * h;
+      out[foot + 2] = at.z[j] + (base[foot + 2] - at.z[j]) * c;
     }
-    m.instanceMatrix.needsUpdate = true;
-    // The bounds are the larger of the two sizes, so nothing growing past
-    // them is culled at the screen's edge.
-    if (k === 0) m.boundingSphere = null;
+    mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -154,7 +193,7 @@ function finishGrowth() {
   for (const it of _grow.items) {
     it.mesh.instanceMatrix.array.set(it.base);
     it.mesh.instanceMatrix.needsUpdate = true;
-    it.mesh.boundingSphere = null;
+    it.mesh.boundingSphere = it.sphere;                                    // (null: it had none yet, and is measured at the size it is)
   }
   _grow = null;
 }
@@ -174,19 +213,15 @@ function stepGrowth(t) {
   const setScene = window.permaSetScene;
   if (typeof setScene !== 'function') return;
   window.permaSetScene = function (sc) {
-    const now = performance.now();
-    const shown = _shownNow(now);
+    const eases = !!sc && !!sc.bounds && !!sc.ease_growth, shown = eases ? _shownNow(performance.now()) : null;
     finishGrowth();
     const out = setScene.apply(this, arguments);
     if (!sc || !sc.bounds) return out;
     const o = sc.origin || {};
     const same = _growOrigin && _growOrigin.lat === o.lat && _growOrigin.lng === o.lng;
     _growOrigin = { lat: o.lat, lng: o.lng };
-    if (sc.ease_growth && same) _startGrowth(sc, growStarts(shown, sc.plants));
-    _growShown = new Map();
-    for (const p of sc.plants || []) {
-      if (p.plant_id != null) _growShown.set(growKey(p), _sizeOf(p));
-    }
+    if (eases && same) _startGrowth(sc, growStarts(shown, sc.plants));
+    _growShown = null; _growOf = sc.plants;
     return out;
   };
   // A still is the scene as it is, never half grown.

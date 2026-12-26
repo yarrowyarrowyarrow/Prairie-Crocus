@@ -87,11 +87,11 @@ const programs = () => renderer.info.programs.length;
   step(); await answered(it); out.round.then = [step(), _hand.shown.has(_hand.items.indexOf(it))]; }
 
 // 4. A shrub's flowers and fruit are the same.
-{ await again(); const it = _wp.items[0];
+{ await again(); const it = partItem(_wp, 0);
   const had = programs(), gone = () => it.b.mesh.geometry.attributes.aGone.getX(it.i);
   at(it.x, it.y, it.z, 0.6); out.parts = { mine: step(), shown: _wp.shown.size, picture: gone() };
   await until(() => !_ahAsked.size && !_ahQueue.length, 'the parts');
-  out.parts.then = [step(), _wp.shown.size > 0, _wp.shown.has(_wp.items.indexOf(it)), gone()];
+  out.parts.then = [step(), _wp.shown.size > 0, _wp.shown.has(0), gone()];
   renderer.render(scene, camera); out.parts.programs = programs() - had; }
 
 // 5. A picture for somebody has them all, and so has a page without threads.

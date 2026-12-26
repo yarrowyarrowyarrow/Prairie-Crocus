@@ -32,7 +32,7 @@
 // once, as is whatever is asked of permaSetScene itself (a test, a still).
 
 const STANDS = {
-  hurry: 20,                // ms of a frame for a month that is waited for; and no less than all else in a frame takes,
+  hurry: 40,                // ms of a frame for a month that is waited for; and no less than all else in a frame takes,
   lively: 9,                // so half of a slow machine's time. Less while somebody moves the view, and half as much as the rest
   most: 1200,               // but never more than this
   asks: 60,                 // of its meshes whose programs are asked for at once (28ga-links.js),
@@ -63,6 +63,7 @@ const _ST_OWN = [
   [() => _streetRun, (v) => { _streetRun = v; }, () => 0],
   [() => groundShade.canvas, (v) => { groundShade.canvas = v; }, () => null],
   [() => HAND_ASKS.by, (v) => { HAND_ASKS.by = v; }, () => new Set()],   // what it is drawn with (15id-handgeo.js)
+  [() => _wears, (v) => { _wears = v; }, () => []],                      // and which pictures, those among them that are not there yet (28o-late.js)
   // What it says of itself (05-flowers.js sceneSays).
   [() => lastSceneObj, (v) => { lastSceneObj = v; }, () => null],
   [() => lastOrigin, (v) => { lastOrigin = v; }, () => null],
@@ -99,9 +100,12 @@ function _stPut(s) {
   for (const [m, r, g, b] of s.looks) { m.color.r = r; m.color.g = g; m.color.b = b; }
 }
 function _stFresh() { return { own: _ST_OWN.map(([, , fresh]) => fresh()), told: _stTold().map(([, fresh]) => fresh()), looks: [] }; }
-const _ST_AT = { group: 0, detail: 1, by: _ST_OWN.findIndex(([get]) => /\.by$/.test(String(get).trim())) };
+const _stIs = (what) => _ST_OWN.findIndex(([get]) => what.test(String(get).trim()));
+const _ST_AT = { group: 0, detail: 1, by: _stIs(/\.by$/), wears: _stIs(/_wears$/), parts: _stIs(/_wp$/) };
 function _stGroup(st) { return st.state.own[_ST_AT.group]; }
 function _stBy(st) { return st.state.own[_ST_AT.by]; }
+function _stWearsOf(st) { return st.state.own[_ST_AT.wears]; }
+function _stParts(st) { return st.state.own[_ST_AT.parts]; }
 function _stDetail(st) { return st.state.own[_ST_AT.detail]; }
 // Whether `st`, which does not stand, is `sc`'s month in the Detail that is wanted.
 function standIs(st, sc) { return sameMonth(st.sc, sc) && _stDetail(st) === DETAIL.wanted; }
@@ -119,31 +123,40 @@ function _stAs(st, fn) {
 }
 
 // ── one put together ────────────────────────────────────────────────────────
-// {sc, state, steps: what is still to be done, meshes, asked, warm: how many of them have been so far, since, met, spent: ms,
+// {sc, state, steps: what is still to be done, same: and then, what it has the same as another month, meshes, asked, warm: how many of them have been so far, since, met, spent: ms,
 //  at, took: when it last had a turn and how long that was, rests: and the time between, turn: whether this frame is one, failed,
-//  lit: the light its programs were asked for in, quiet: nobody waits for it, want: and how much it is wanted all the same (28k-kept.js)}
+//  lit: the light its programs were asked for in, quiet: nobody waits for it, want: and how much it is wanted all the same (28k-kept.js),
+//  late: it may stand before its pictures are there, dress: and is being given them (28o-late.js)}
 let _stNow = null;                       // the one that is being put together
 let _stTaken = null;                     // the one that is about to take its place (05-flowers.js permaSetScene)
 let _stStood = null;                     // the one that stands, where it was put together so
 
-const _stNew = (sc, state) => ({ sc: sc, state: state, steps: null, meshes: null, asked: 0, warm: 0, since: 0, met: false, spent: 0, at: 0, took: 0, rests: [],
-                                 turn: false, failed: false, lit: '', quiet: false, want: 0 });
+const _stNew = (sc, state) => ({ sc: sc, state: state, steps: null, same: null, meshes: null, asked: 0, warm: 0, since: 0, met: false, spent: 0, at: 0, took: 0, rests: [],
+                                 turn: false, failed: false, lit: '', quiet: false, want: 0, late: false, dress: false });
 function standBegin(sc) {
-  if (_stNow) standDrop(_stNow);
+  _stAside();
   const st = _stNew(sc, _stFresh());
   st.steps = (function* () { sceneSays(sc); yield* sceneSteps(sc); })();
   return (_stNow = st);
 }
+// What is under way makes room for another. (One that was only being given its pictures is kept as it is: 28o-late.js.)
+function _stAside() {
+  const st = _stNow;
+  if (!st || !lateLeaves(st)) { standDrop(st); return; }
+  _stNow = null;
+  keepAside(st, st.want);
+}
 // The one of this month: under way already, or kept as it stood, or else begun. `want`: nobody waits for it, and
-// how much it is wanted all the same.
-function standFor(sc, want) {
+// how much it is wanted all the same. `late`: it may stand before its pictures are there (28o-late.js).
+function standFor(sc, want, late) {
   const kept = keptOf(sc);
   if (kept && !standHanded(kept)) {      // (it stood where nobody saw it: there is some of it to be handed over)
-    if (_stNow) standDrop(_stNow);
+    _stAside();
     keptOut(kept); _stNow = kept;
   }
   const st = kept || (_stNow && !_stNow.failed && standIs(_stNow, sc) ? _stNow : standBegin(sc));
-  return Object.assign(st, { sc: sc, quiet: !!want, want: want || 0 });
+  if (!want) lateLeaves(st);
+  return Object.assign(st, { sc: sc, quiet: !!want, want: want || 0, late: st.late || !!late });
 }
 // Nobody waits for it any more, for `sc` is to stand, or does: it may be wanted all the same.
 function standLater(st, sc) {
@@ -154,7 +167,7 @@ function standLater(st, sc) {
 function _stMeshes(st) {
   const out = [], there = new Set();
   if (designGroup) designGroup.traverse((o) => { if (o.geometry && !o.isInstancedMesh) there.add(o.geometry); });
-  _stGroup(st).traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && o.geometry && !there.has(o.geometry)) out.push(o); });
+  _stGroup(st).traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints) && o.geometry && !there.has(o.geometry) && !o.userData.waits) out.push(o); });
   return out;
 }
 // (three.js works it out in the first frame it is seen in, from every one of its plants.)
@@ -190,8 +203,9 @@ function _stStep(st, late) {
     if (st.steps) return false;
   }
   if (!st.meshes) {
-    st.meshes = _stMeshes(st);
-    if (late()) return false;
+    st.same = st.same || partsShared(_stParts(st), [_wp].concat(_kpAll.map(_stParts)));                    // 22kb-partlist.js
+    do if (st.same.next().done) { st.same = null; standsStill(_stGroup(st)); st.meshes = _stMeshes(st); break; } while (!late());
+    if (!st.meshes || late()) return false;
   }
   while (st.asked < st.meshes.length) {
     const some = st.meshes.slice(st.asked, st.asked + STANDS.asks);
@@ -298,6 +312,7 @@ function _stWears(group) {
   const all = new Set();
   group.traverse((o) => {
     const g = o.geometry;
+    if (o.isInstancedMesh) for (const a of [o.instanceMatrix, o.instanceColor]) if (a) all.add(a);
     if (g) { all.add(g); if (g.index) all.add(g.index); for (const name in g.attributes) all.add(g.attributes[name]); }
     for (const m of [].concat(o.material || [])) all.add(m);
   });
@@ -321,10 +336,10 @@ function _stApart(st) {
 function standsWear(c) {                 // (15id-handgeo.js handStands)
   return !!(_stUnder && _stUnder.own[_ST_AT.by].has(c)) || !!(_stNow && _stBy(_stNow).has(c));
 }
-// From the loop, each frame.
-function stepStands() {
+// From the loop, each frame. `dragged`: a slider is being moved (28h-quick.js), and what was set aside can be weighed after.
+function stepStands(dragged) {
   if (_stNow && !_stNow.quiet && _stGoing.length < 3) return;            // (after the one that is waited for, unless they pile up)
-  if (!_stGoing.length) { stepKept(); return; }
+  if (!_stGoing.length) { if (!dragged) stepKept(); return; }
   const t0 = performance.now();
   do if (_stGoing[0].steps.next().done) _stGoing.shift(); while (_stGoing.length && performance.now() - t0 < STANDS.apart);
 }

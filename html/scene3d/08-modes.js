@@ -128,10 +128,10 @@ function buildCritterObstacles() {
   critterObstacles = [];
   const sc = lastSceneObj;
   if (!sc) return;
-  for (const p of (sc.plants || []).filter(standing)) {
-    const h = p.height_m || 0;
-    if (p.plant_type === 'tree') critterObstacles.push({ x: p.x, z: -p.y, r: 0.32, top: Math.max(1, h) });
-    else if (p.plant_type === 'shrub' && h > 1.2) critterObstacles.push({ x: p.x, z: -p.y, r: 0.3, top: h });
+  for (const p of sc.plants || []) {
+    const h = p.height_m || 0, tree = p.plant_type === 'tree';
+    if ((!tree && (p.plant_type !== 'shrub' || h <= 1.2)) || !standing(p)) continue;
+    critterObstacles.push(tree ? { x: p.x, z: -p.y, r: 0.32, top: Math.max(1, h) } : { x: p.x, z: -p.y, r: 0.3, top: h });
   }
   for (const b of sc.buildings || []) {
     const ring = b.ring || [];

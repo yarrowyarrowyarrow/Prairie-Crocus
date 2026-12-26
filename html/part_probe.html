@@ -386,14 +386,14 @@ async function run(w, job) {
     row.frames = w.eval('lastSceneObj').plants.map((p) => { const h = w.vineHostOf(p); return h ? [h.x, h.gy, h.z, h.sxz, h.sy, h.rotY] : null; });
     // The layer's own year against the fruit layer's, month by month.
     for (let k = 1; k <= 12; k++) row.year.push(w.woodyYear(p0, k).held === (w.fruitInSeason(p0, k) === 'held'));
-    if (S && S.items.length) {
-      const it = S.items[0], at = [it.x, it.y, it.z], q = Math.max(1, Math.min(2, w.eval('QUALITY')));
+    if (S && S.n) {
+      const parts = w.eval('partItems(_wp)'), it = parts[0], at = [it.x, it.y, it.z], q = Math.max(1, Math.min(2, w.eval('QUALITY')));
       look(w, at, [it.x + 0.3, it.y + 0.15, it.z + 0.4]);
       row.near = near(w);
       row.picture = w.permaSnapshot({ width: 160, height: 120, alone: true }).length;   // a shader that will not compile is an error here
       // 12 m off; and off a tree, whose crown is as wide as that, as much further that way as leaves every part 6 m clear.
       let k = 1;
-      while (S.items.some((o) => Math.hypot(o.x - it.x - 7 * k, o.y - it.y - 2 * k, o.z - it.z - 9.5 * k) < 6)) k += 0.25;
+      while (parts.some((o) => Math.hypot(o.x - it.x - 7 * k, o.y - it.y - 2 * k, o.z - it.z - 9.5 * k) < 6)) k += 0.25;
       look(w, at, [it.x + 7 * k, it.y + 2 * k, it.z + 9.5 * k]);
       row.far = near(w);
       // The wind, a metre and a bit off, at two moments: strong, and on a tall
@@ -402,7 +402,7 @@ async function run(w, job) {
       // The part it is read at is the one nearest seven tenths of the way up:
       // the sway goes by the square of the height, and a low one hardly stirs.
       const tall = w.vineHostOf(it.p).sy, blowing = 12 * Math.min(1, Math.pow(6 / Math.max(1, tall), 2)) * Math.pow(Math.max(1, 1.5 / tall), 1.5);
-      const up7 = (o) => Math.abs(o.y / tall - 0.7), high = S.items.filter((o) => o.p === it.p).reduce((m, o) => (up7(o) < up7(m) ? o : m), it);
+      const up7 = (o) => Math.abs(o.y / tall - 0.7), high = parts.filter((o) => o.p === it.p).reduce((m, o) => (up7(o) < up7(m) ? o : m), it);
       look(w, [high.x, high.y, high.z], [high.x + 0.7, high.y + 0.2, high.z + 0.95]);
       row.wind = { up: high.y / tall, first: it.y / tall };
       for (const kind of ['leaf', 'picture', 'part']) {

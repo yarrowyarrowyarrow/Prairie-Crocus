@@ -287,7 +287,9 @@ console.log(JSON.stringify({ far: on(0, 2.4, 0.9), tree: on(1, 2.6, 0.9), trunk:
         and the whole one near the eye takes the light one's matrix."""
         code = _js("15j-byhand.js")
         body = code[code.index("function buildHandLayer("):code.index("// The whole plants of one bucket")]
-        self.assertIn("for (const mesh of [...Object.values(b.far), b.card]) if (mesh) _hdLean(mesh, idx, over);", body)
+        self.assertIn("if (over) for (const mesh of Object.values(b.far)) _hdLean(mesh, idx, over);", body)
+        self.assertIn("card.instanceMatrix.array.set(b.ref.instanceMatrix.array);", _js("15ia-handcards.js"),
+                      "the picture, which may come later (V4.95), leans as the light one does")
         kinds = code[code.index("function handBuckets("):code.index("function buildHandLayer(")]       # (which a thread is asked by too: V4.86)
         self.assertLess(kinds.index("p = handLaid(p)"), kinds.index("model.stage(p, month)"),
                         "it is laid down before its stage is chosen")

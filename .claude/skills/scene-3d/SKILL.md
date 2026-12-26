@@ -410,6 +410,8 @@ anything you add to it:
     named among the joints**, or it stands still; and nothing changes a
     piece's colour afterwards. See-through and two-sided, of one colour:
     `forceSinglePass: true`, or three.js draws it twice in every frame.
+  - **An animal like one made before is a copy of it** (V4.95): whatever decides
+    how one looks is in the key in `critterFigure`, and nobody recolours one.
   - **A look that comes with a door is made once and kept** (its `dispose` does
     nothing), and is named in `askFigures` (`28ga-links.js`), so that the card
     has its program before anybody waits. A `ShaderMaterial` made anew is
@@ -457,6 +459,17 @@ anything you add to it:
   - **What the eye comes near is made by the threads** (V4.90, `28m-near.js`)
     and stays its picture until it has come. A picture for somebody calls
     `handNearNow()` and `woodyPartsNow()`, which wait for nobody.
+  - **A month stands before its photographs** (V4.95, `28o-late.js`): what is
+    drawn until they are there is the light plant, another month's leaves in this
+    month's colour, no flowers on a shrub. A new kind of picture goes into
+    `_LT_OF`, or every month waits for it. An opening, another Detail, a still and
+    whatever is built at once wait for everything, as they did.
+  - **Two months share the rows that are the same** (V4.95, `22kb-partlist.js`):
+    whoever writes into a plant's rows puts them back as they were before
+    another month takes its place.
+  - **Nothing that can wait is begun while a slider is dragged** (V4.95,
+    `QUICK.hand`), and nothing is made anew at a step that was made before: 64 MB
+    of new arrays and the browser goes through all it has, on the page's thread.
   - **A yard that is opened fills in** (V4.93, `28n-waves.js`): kind by kind, as
     what each is drawn with is there. So a thing asked for in `_ahNeeds` says
     for which plants (`lotFor`); what keeps clear of a plant asks
@@ -735,7 +748,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size) and, with `--all`, `tests/test_hand_models_drawn.py` (each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |
-| how a scene comes to stand (`28g-ahead.js` to `28i-stands.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_detail.py` (with `--all`, another Detail made beside the one that stands), `tests/test_near.py` (with `--all`, what the eye comes near), `tests/test_waves.py` (with `--all`, a yard that fills in as it is opened, and all that may come in the middle of it), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
+| how a scene comes to stand (`28g-ahead.js` to `28o-late.js`, `22kb-partlist.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_detail.py` (with `--all`, another Detail made beside the one that stands), `tests/test_near.py` (with `--all`, what the eye comes near), `tests/test_waves.py` (with `--all`, a yard that fills in as it is opened, and all that may come in the middle of it), `tests/test_kept_months.py` and `tests/test_late_pictures.py` (with `--all`, months that are kept, and the month that stands before its pictures), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation

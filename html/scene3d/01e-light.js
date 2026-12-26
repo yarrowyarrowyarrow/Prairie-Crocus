@@ -106,22 +106,29 @@ function relight() {
   applyLight(alt, sceneNight);
 }
 
+// The corners of all that stands in the yard: x, how high, y, one after the other. (A row of numbers since V4.95: a
+// park's were ten thousand lists of three, at every step of a slider.)
+let _shadowRow = new Float64Array(0);
 function shadowPoints(sc, f, tH) {
-  const pts = [];
+  const houses = sc.buildings || [], plants = sc.plants || [];
+  const most = 3 * (4 + houses.reduce((n, b) => n + (b.ring || []).length, 0) + 4 * plants.length);
+  const row = _shadowRow = _shadowRow.length < most ? new Float64Array(most) : _shadowRow;
+  let n = 0;
+  const put = (x, h, y) => { row[n++] = x; row[n++] = h; row[n++] = y; };
   for (const [x, y] of [[f.min_x, f.min_y], [f.max_x, f.min_y],
                         [f.max_x, f.max_y], [f.min_x, f.max_y]]) {
-    pts.push([x, tH(x, y), y]);
+    put(x, tH(x, y), y);
   }
-  for (const b of sc.buildings || []) {
-    for (const [x, y] of b.ring || []) pts.push([x, tH(x, y) + (b.height_m || 0), y]);
+  for (const b of houses) {
+    for (const [x, y] of b.ring || []) put(x, tH(x, y) + (b.height_m || 0), y);
   }
-  for (const p of sc.plants || []) {
+  for (const p of plants) {
     if (p.gone && p.gone !== 'coming') continue;                         // (the light is laid for the whole yard from the start: 28n-waves.js)
     const r = (p.canopy_m || 0) / 2, h = tH(p.x, p.y) + (p.height_m || 0);
-    pts.push([p.x - r, h, p.y - r], [p.x + r, h, p.y + r],
-             [p.x - r, h, p.y + r], [p.x + r, h, p.y - r]);
+    put(p.x - r, h, p.y - r); put(p.x + r, h, p.y + r);
+    put(p.x - r, h, p.y + r); put(p.x + r, h, p.y - r);
   }
-  return pts;
+  return row.subarray(0, n);
 }
 
 // The sun's shadow map over what casts and receives in the yard (``sc.focus``,
@@ -153,8 +160,8 @@ function fitShadowToYard(sc, moved) {
   const inv = _shadowEye.matrixWorldInverse, v = new THREE.Vector3();
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   let z0 = Infinity, z1 = -Infinity;
-  for (const [x, h, y] of pts) {
-    v.set(x, h, -y).applyMatrix4(inv);
+  for (let i = 0; i < pts.length; i += 3) {
+    v.set(pts[i], pts[i + 1], -pts[i + 2]).applyMatrix4(inv);
     x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
     y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
     z0 = Math.min(z0, -v.z); z1 = Math.max(z1, -v.z);

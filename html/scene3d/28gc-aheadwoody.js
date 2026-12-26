@@ -115,13 +115,14 @@ function aheadTwigs(b, month, leaves, wood) {
 // The picture a crown wears in `month` (woodySprigLook): `name`, for the page, once what it is
 // taken of is there. That is its four branch ends, and then the blossom, the berries or the
 // catkins they carry, which are not known before.
-function aheadCrown(plan, name, geo, b, month) {
+function aheadCrown(plan, name, geo, b, month) { _ahLag(plan, () => _awCrown(plan, name, geo, b, month)); }
+function _awCrown(plan, name, geo, b, month) {
   const p = b.items[0], sp = geo.userData.sprig, S = _spState(sp, p, month), how = _spHow(S), key = _spEndsKey(sp, how);
   const look = (after) => _ahPage(plan, name, () => {
     const cut = woodySprigLook(geo, p, month);
     if (cut) soonDrawn(geo, crownMaterial(b, cut), cut);
   }, () => cameraReady('sprig') && cameraReady('plant') && (!after || after.every(_ahMade)));
-  if (_SPRIG_LOOKS.has(S.look)) { look(); return; }
+  if (_SPRIG_LOOKS.has(S.look)) { handAsked(_SPRIG_LOOKS.get(S.look)); look(); return; }
   const keep = (four) => {
     for (const old of _SP_ENDS.keys()) { if (_SP_ENDS.size < 48) break; _SP_ENDS.delete(old); }        // (of scenes that never came)
     _SP_ENDS.set(key, four);

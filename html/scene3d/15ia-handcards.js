@@ -647,6 +647,42 @@ function handCardsFor(b, leafCol) {
   return handAsked(c);                                           // 15id-handgeo.js
 }
 
+// The card of the plants of `b`, a bucket of `H` (15j-byhand.js), whose light plants stand: each has its picture where that
+// one is, as tall, as wide and turned the same. From then on the light one is only its shadow and the handle (castsOnly,
+// 01f-still.js), but for those of `H.shown`, which are drawn whole and show neither.
+function handCardOn(H, b, c) {
+  const n = b.count, geo = _hdOwn(c.geo, n, 0, b.crowd), card = b.card = new THREE.InstancedMesh(geo, c.mat, n);
+  card.castShadow = false; card.receiveShadow = true;
+  card.userData.part = 'hand_card';
+  card.userData.pick = b.ref.userData.pick; card.userData.pickId = b.ref.userData.pickId;      // so the year slider grows it and a click finds it
+  b.over = c.shape.over;
+  card.instanceMatrix.array.set(b.ref.instanceMatrix.array);
+  for (let i = 0; i < n; i++) card.setColorAt(i, H.items[b.from + i].pigCol);
+  _hdDrawnBy(H, b);
+  for (const part of HAND_PARTS) if (b.far[part]) castsOnly(b.far[part]);
+  handCardsTurn([b], camera.position, 0, true);
+  if (typeof brushToo === 'function') brushToo(card, b.ref);             // 20c-brush.js: it leans with it
+  H.group.add(card);
+  const all = H.group.children, last = HAND_PARTS.map((part) => b.far[part]).filter(Boolean).pop();
+  all.splice(all.indexOf(last) + 1, 0, all.pop());                       // (after its light plants, whenever it comes)
+  return card;
+}
+function handCardOff(H, b) {
+  const card = b.card, own = card.geometry;
+  b.card = null;
+  H.group.remove(card);
+  if (b.crowd) own.deleteAttribute('aCrowd');                            // (the light plants')
+  card.dispose(); own.dispose();
+  _hdDrawnBy(H, b);
+  for (const part of HAND_PARTS) if (b.far[part]) { delete b.far[part].onAfterRender; b.far[part].layers.set(0); }
+}
+// Which of its plants the light ones of `b` leave to its card, and either to the whole ones.
+function _hdDrawnBy(H, b) {
+  const all = HAND_PARTS.map((part) => b.far[part]).concat(b.card).filter(Boolean);
+  for (const mesh of all) { const gone = mesh.geometry.attributes.aGone; gone.array.fill(b.card && mesh !== b.card ? 1 : 0); gone.needsUpdate = true; }
+  for (const i of H.shown) if (H.items[i].b === b) for (const mesh of all) mesh.geometry.attributes.aGone.setX(H.items[i].i, 1);
+}
+
 // At the end of a build (15j-byhand.js buildHandLayer), and of looking ahead: 15id-handgeo.js handGoing.
 function handCardsTrim(dear) {
   for (const c of handGoing([..._HAND_CARDS.values()], HAND_CARD.keep, dear)) {

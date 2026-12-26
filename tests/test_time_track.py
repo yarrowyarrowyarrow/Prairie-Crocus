@@ -174,7 +174,8 @@ class TheWindow(unittest.TestCase):
         from src.onboarding import build_example_project
         from src.scene_contract import build_scene
         scene = build_scene(build_example_project()[0], year=5)
-        W._lay_month_track(win, scene)
+        from src.scene3d_make_flow import Made
+        W._lay_month_track(win, Made(0, (5, 7), scene).kinds)
         widths = [win._month.track().count(m) for m in range(1, 13)]
         # October two wide since V4.15's re-planting, whose Smooth Aster
         # covers it.

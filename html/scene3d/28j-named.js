@@ -28,7 +28,7 @@
 
 const NAMED = {
   read: 6, quiet: 3,        // ms of reading at a time, and then the page has its turn; and of one that nobody waits for
-  kept: 24e6,               // letters of the scenes kept as they were read: what the window keeps of them too (KEPT_BYTES)
+  kept: 24e6,               // letters of the scenes kept as they were read, five of a park's: one that has stood is kept as it stood, with its scene (28k-kept.js)
 };
 const _nmKept = new Map();               // address -> {sc, size}, the longest unasked for first
 let _nmOf = null;                        // the state of the design they are of

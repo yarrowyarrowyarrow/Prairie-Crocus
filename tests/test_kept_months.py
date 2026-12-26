@@ -9,7 +9,8 @@ wrong with that, and is held here:
     now, mesh for mesh and dot for dot, with what was near the eye chosen again
     and what somebody brushed by upright;
   * **too much kept**: each cache keeps so many megabytes, by the machine's
-    memory, and when it lets go of a picture the months drawn with it go too;
+    memory. Months lose a picture that it lets go of, and stay (V4.95,
+    28o-late.js); with a body or a light plant they go too;
   * **something left behind**: on the graphics card, or of another state of the
     design, another detail, other bodies, a card that was taken away.
 """
@@ -73,7 +74,7 @@ console.log(JSON.stringify([far([5, 7], [5, 8]), far([5, 12], [5, 1]), far([5, 1
     def test_what_is_wanted_as_much_is_not_let_go_for_another(self):
         """While one month is made ready, the pictures of a nearer one stay; and
         whoever is let go takes the months that wear it with it."""
-        got = run_node(_part("15id-handgeo.js", "const HAND_ASKS = ", "function handStands(", "function handSoon(", "function handDearest(", "const HAND_NIGH", "function handOldest(",
+        got = run_node(_part("15id-handgeo.js", "const HAND_ASKS = ", "function handStands(", "function handSoon(", "const HAND_NIGH", "function handOldest(",
                              "function handGoing(") + """
 let told = 0; globalThis.keptWithout = (go) => { told += go.length; };
 HAND_ASKS.build = 4;
@@ -88,12 +89,12 @@ console.log(JSON.stringify([go(0), go(0, 0.25), go(130, 0.25), go(1000), told]))
         self.assertEqual(got[4], 9)
 
 
-#: The viewer as the app opens it, with the window's word for which month is which.
-_KEPT = _BUILT + """
+#: The viewer as the app opens it, with the window's word for which month is which (``all``), and what may be asked of it.
+LIVE = _BUILT + """
 const out = {}, gl = renderer.getContext(), told = [];
 _bridge = { sceneShown: () => {}, sceneForeseen: (room) => told.push(room) };
-const all = {}; for (const name of ['july', 'august', 'august_night', 'october', 'july_7']) { all[name] = await get(name); all[name].of = 1; }
-const there = (sc, what) => until(() => lastSceneObj === sc && !permaQuick().waiting && !programsWanted(), what);
+const all = {}; for (const name of MONTHS) { all[name] = await get(name); all[name].of = 1; }
+const there = (sc, what) => until(() => lastSceneObj === sc && !permaQuick().waiting && !programsWanted() && !lateDue(), what);
 const kept = () => keptNow().map((k) => [k.year, k.month, k.whole]).sort();
 let turns = 0; const each = stepStands; stepStands = function () { turns++; return each.apply(this, arguments); };
 // (Of the frames meanwhile two are drawn: each is a sixth of a second in software, and nothing is read off them.)
@@ -128,6 +129,9 @@ const beside = async (sc) => {
   const now = built();
   return { meshes: was.length, other: was.filter((m, i) => m !== now[i]).length + Math.abs(was.length - now.length), pixels: other(looks, views()), light: light.filter((r, i) => r !== lit()[i]) };
 };
+"""
+
+_KEPT = LIVE.replace("MONTHS", "['july', 'august', 'august_night', 'october', 'july_7']") + """
 permaOfferScene(all.july); await there(all.july, 'July');
 permaShowView('street');
 
@@ -162,7 +166,7 @@ AHEAD.still = 0; told.length = 0;
 let looked = steps;
 permaForesee(Object.assign({}, all.october)); permaForesee(Object.assign({}, all.july_7));
 await until(() => told.length === 2 && !_stNow, 'October and the seventh year put together'); await settled();
-out.ahead = { room: told.slice(), kept: keptNow().map((k) => [k.year, k.month, k.want.toFixed(3), k.whole]), steps: steps - looked, stands: lastSceneObj.month };
+out.ahead = { room: told.slice(), kept: keptNow().map((k) => [k.year, k.month, k.want.toFixed(3), k.whole]).sort(), steps: steps - looked, stands: lastSceneObj.month };
 permaForesee(Object.assign({}, all.october)); await until(() => told.length === 3, 'October looked at again');
 out.ahead.again = steps - looked - 2;
 AHEAD.still = 1e9;
@@ -212,6 +216,7 @@ const gone = async (what, act, undo) => {
   if (undo) undo();
 };
 await gone('a picture let go', () => { const was = HAND_CARD.keep; HAND_CARD.keep = 0; handTrims(); HAND_CARD.keep = was; });
+await gone('a light plant let go', () => { const was = HAND_KEEP.mb; HAND_KEEP.mb = 0; handTrims(); HAND_KEEP.mb = was; });
 await gone('too many', () => { KEPT.most = 1; }, () => { KEPT.most = 24; });
 const mb = KEPT.mb;
 await gone('too much', () => { KEPT.mb = 0.01; }, () => { KEPT.mb = mb; });
@@ -314,7 +319,7 @@ class ComesBackAsItWas(unittest.TestCase):
 
     def test_they_go_when_they_must(self):
         gone = self.got["gone"]
-        for what, left in (("a picture let go", 0), ("too much", 0), ("the same scene again", 0), ("another state of the design", 0), ("too many", 1)):
+        for what, left in (("a picture let go", 2), ("a light plant let go", 0), ("too much", 0), ("the same scene again", 0), ("another state of the design", 0), ("too many", 1)):
             with self.subTest(what):
                 self.assertEqual(gone[what]["had"], 2)
                 self.assertEqual(len(gone[what]["left"]), left, gone[what])
