@@ -287,6 +287,24 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15zzv-pondlilies.js',
   // What grows in it and lies just under the top: milfoil's feathers, the combed pondweed, the bladderwort's yellow lips (V4.96, F369).
   'scene3d/15zzw-underwater.js',
+  // Leaves at the root and a bare stalk of flowers: saline shooting star, pink pyrola, round-leaved sundew (V5.01, F369).
+  'scene3d/15zzx-rosettes.js',
+  // Twinflower, a mat of runners with a forked stalk and two bells (V5.01, F369).
+  'scene3d/15zzy-twinflower.js',
+  // Blue-eyed grass: flat fans of leaves, flat stems, six-pointed stars (V5.01, F369).
+  'scene3d/15zzz-blueeyedgrass.js',
+  // The western wood lily's cups and the yellow lady's slipper's pouch (V5.01, F369).
+  'scene3d/15zzza-lilies.js',
+  // White geranium: cut leaves, white petals veined purple, beaked fruit (V5.01, F369).
+  'scene3d/15zzzb-geranium.js',
+  // Leaves in threes over the forest floor: red baneberry and wild sarsaparilla (V5.01, F369).
+  'scene3d/15zzzc-baneberry.js',
+  // Upright and leafy, flowers at the top: northern gentian, yellow owl clover, seneca snakeroot, bastard toadflax (V5.01, F369).
+  'scene3d/15zzzd-gentian.js',
+  // Wet ground and water: water arum, water smartweed, american brooklime (V5.01, F369).
+  'scene3d/15zzze-waterarum.js',
+  // Palmate-leaved coltsfoot, whose flowers come before its leaves (V5.01, F369).
+  'scene3d/15zzzf-coltsfoot.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.
