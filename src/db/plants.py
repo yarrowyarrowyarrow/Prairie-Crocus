@@ -2541,6 +2541,7 @@ def search_plants(
     pet_safe_only: bool = False,
     kid_safe_only: bool = False,
     well_behaved_only: bool = False,
+    not_highly_poisonous: bool = False,
     max_unit_price: Optional[float] = None,
     common_only: bool = False,
     availability_in: Optional[list] = None,
@@ -2556,9 +2557,8 @@ def search_plants(
     stock_in: Optional[list] = None,
     stock_region: str = "",
 ) -> list[dict]:
-    """
-    Return plants matching all supplied filters.
-    Empty string / None values for a filter means "no restriction".
+    """Return plants matching all supplied filters; an empty string, ``None`` or
+    ``False`` restricts nothing.
 
     ``native_near`` is a place with a local list ("edmonton", F220): only the
     species native around it, by ``src.native_here``. Applied in Python, after
@@ -2752,11 +2752,11 @@ def search_plants(
     # caveat in the UI (see src/design_goals.py).
     if pet_safe_only:
         sql += " AND COALESCE(toxicity_pets,'') NOT IN ('low','high')"
-
     if kid_safe_only:
         sql += (" AND COALESCE(toxicity_humans,'') NOT IN ('low','high')"
                 " AND COALESCE(has_thorns,0) = 0")
-
+    if not_highly_poisonous:     # what a plan leaves out (src/plan_leaves_out.py)
+        sql += " AND COALESCE(toxicity_humans,'') != 'high'"
     if well_behaved_only:
         sql += (" AND COALESCE(spread_habit,'') NOT IN "
                 "('aggressive_rhizomatous','self_seeding')")

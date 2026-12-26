@@ -125,6 +125,9 @@ def main():
         """The main window, made once, whichever of its two callers comes first."""
         if "window" not in built:
             built["window"] = MainWindow()
+            # Where it was left, and on a screen it fits (V5.05, F412).
+            from src import window_place
+            window_place.install(built["window"])
             # The 3D view of somebody who uses it is begun before they ask (V4.88, F397).
             from src import scene3d_early_flow
             scene3d_early_flow.install(built["window"], app)

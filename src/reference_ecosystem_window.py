@@ -45,7 +45,7 @@ from PyQt6.QtWidgets import (
 from src.map3d_widget import Map3DWidget
 from src import reference_edit_flow as edit_flow
 from src import scene3d_edit_flow
-from src import walk_cards
+from src import walk_cards, window_place
 from src.scene3d_toolbar import Scene3DToolBar
 from src.branding import APP_NAME
 
@@ -88,7 +88,7 @@ class ReferenceEcosystemWindow(QWidget):
         # for a dark window and sat on light grey, nearly invisible.
         from src.ui_style import WINDOW_STYLE
         self.setStyleSheet(WINDOW_STYLE)
-        self.resize(960, 700)
+        window_place.fit(self, 960, 700)
         self._center = center or (51.05, -114.07)
         self._project: dict = {}
         self._community = ""

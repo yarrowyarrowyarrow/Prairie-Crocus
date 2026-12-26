@@ -35,7 +35,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from src.db import polycultures
+from src import window_place
 from src.filter_widgets import make_multi_combo
 from src.member_colors import plant_color
 
@@ -123,7 +123,7 @@ class _CommunityMixDropGroupBox(QGroupBox):
             e.acceptProposedAction()
         else:
             super().dropEvent(e)
-from src.db import plants as plants_db
+from src.db import plants as plants_db, polycultures
 from src.placement_controls import _QTY_SPIN_STYLE
 
 
@@ -460,7 +460,7 @@ class PolycultureBuilderDialog(QDialog):
         self._polyculture_id = polyculture_id
         self.setWindowTitle("Plant Community Builder" if polyculture_id is None
                             else "Edit Plant Community")
-        self.setMinimumSize(820, 560)
+        window_place.fit(self, 820, 560, least=True)
         self._all_plants = plants_db.get_all_plants()
         self._build_ui()
         if polyculture_id is not None:

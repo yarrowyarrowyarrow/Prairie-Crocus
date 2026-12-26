@@ -784,11 +784,13 @@ class PlansMadeWithIt(unittest.TestCase):
         words = {w for v in BC.WHY.values() for w in v}
         said = sum(1 for f in self.front[1]
                    if words & set(f["properties"].get("why_here") or []))
-        # Said only where the plant's height and its spot agree (``why``):
-        # 28% of this plan's plants with no heights to read, 34% with the
-        # City's; a mixed stand, a community, a shade or rust trade and the
-        # fill's knitting kinds say their own reasons instead (the plan).
-        self.assertGreater(said, len(self.front[1]) // 4)
+        # Said only where the plant's height and its spot agree (``why``); a
+        # mixed stand, a community, a shade or rust trade and the fill's
+        # knitting kinds say their own reasons instead. How many is chance:
+        # 14% to 42% over 36 plain yards, the same before V5.05 left the
+        # poisonous kinds out and after (26% on average), and in this plan 28%
+        # before and 22% after.
+        self.assertGreater(said, len(self.front[1]) // 8)
         from src import plan_notes
         s = plan_notes.summary(made, made["properties"]["generation_notes"],
                                setting="front", get_plant=self.get_plant)

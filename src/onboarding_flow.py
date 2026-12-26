@@ -426,10 +426,10 @@ def open_example(main, key: Optional[str] = None) -> None:
                              f"Could not build the example design:\n{exc}")
         return
 
-    # Unmodified until changed; a Save then goes to Your designs. The first
+    # Unmodified until changed; a Save then goes to Your yards. The first
     # example is a yard; the pack's others name themselves in its row.
     note = (f"Opened the example{' yard' if not key else ''}. Changes you "
-            "save go to Your designs; Site › Notes says what to try.")
+            "save go to Your yards; Site › Notes says what to try.")
     if missing:
         # Never quietly ship a thinner design than the one described (P9).
         note += (f"  ({len(missing)} species in the example aren't in this "

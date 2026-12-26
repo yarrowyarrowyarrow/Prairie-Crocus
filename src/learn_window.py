@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
+from src import window_place
 from src.app_mode import LESSONS, QUIZZES
 from src.branding import APP_NAME
 from src.ui_style import BASE_SURFACE
@@ -48,7 +49,7 @@ class LearnStudioWindow(QWidget):
         self.page = page if page in TITLES else LESSONS
         name = f"{APP_NAME}: {TITLES[self.page]}"
         self.setWindowTitle(f"{name} — {title}" if title else name)
-        self.resize(560, 760)
+        window_place.fit(self, 560, 760)
         self.setStyleSheet(BASE_SURFACE)
 
         lay = QVBoxLayout(self)

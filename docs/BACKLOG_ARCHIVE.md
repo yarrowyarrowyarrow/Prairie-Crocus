@@ -439,6 +439,17 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.05
+
+*Group AD, before the app is shared (the V5.04 review); the rest of it is open in the backlog. [The plan](plans/V5.05-four-fixes-before-it-is-shared.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F410**~~ | ✅ **Shipped in V5.05** ([plan](plans/V5.05-four-fixes-before-it-is-shared.md)). No plan full of a poisonous plant. Plan My Yard leaves out what is rated highly poisonous to people, wherever the pin is, at every step that picks a plant; every *leave out* box now holds inside a community too, which it had never done; a chosen Monarch keeps its milkweed; and a plan and its printout name what is poisonous (`src/plan_leaves_out.py`, `src/poison_words.py`). 33 of 35 plans of V5.04's held something refused, none now. A printed plan too long for its sheet, and its map's key, go on to another: the example park's had stopped at 75 of 106 kinds. Left: the spread of the twenty whose own notes say it, which is F246's | M | Low | P9, P13 |
+| ~~**F411**~~ | ✅ **Shipped in V5.05** ([plan](plans/V5.05-four-fixes-before-it-is-shared.md)). The price first said is the plan's. `plan_cover.estimate` measured again on 141 plans, to the planner's own ceiling of 300: half the plans within 5% of the count said, nine in ten within 20% under and 40% over. Where one plan cannot fill the ground the window says so | S | Low | P9 |
+| ~~**F412**~~ | ✅ **Shipped in V5.05** ([plan](plans/V5.05-four-fixes-before-it-is-shared.md)). A window that fits the screen, and comes back as it was left (`src/window_place.py`): the main window, and the nine others that opened taller than a laptop's screen | S | Low | — |
+| ~~**F413**~~ | ✅ **Shipped in V5.05** ([plan](plans/V5.05-four-fixes-before-it-is-shared.md)). The public pages say only what is so: README, `INSTALL.md`, both release workflows, the guide and the user guide, whose filters, communities, drawing tools and 3D window were some sixty releases old; three pictures of the app on the README; all held by `tests/test_public_pages.py`. Left: the privacy words, drafted in the plan for the owner to approve | S | Low | P9 |
+
 ### Shipped in V4.38
 
 *F339, F296, F340 and F342. [The plan](plans/V4.38-the-planner-sees-the-lot.md).*

@@ -93,6 +93,9 @@ MAX_COMMUNITIES = 3
 COMMUNITY_POINTS = {"goal": 2, "region": 3, "all_sold": 1, "some_rare": -1,
                     "many_rare": -2}
 MANY_RARE = 1 / 3
+#: The most of a community's plants a plan may leave out and still plant it
+#: (V5.05, F410).
+MAX_LEFT_OUT = 1 / 3
 #: The plantable capacity, in anchor cells, at which one community is placed
 #: twice and a mix of them gets a pocket more, and two more at the second
 #: (about four of the 6 m anchor cells to a pocket); and the most pockets one
@@ -283,6 +286,7 @@ MODULES = {
     "plan_layers": "src.plan_layers",
     "bed_composition": "src.bed_composition",
     "plan_cover": "src.plan_cover",
+    "plan_leaves_out": "src.plan_leaves_out",
     "sight_lines": "src.sight_lines",
     "street_band": "src.street_band",
     "open_ground": "src.open_ground",
@@ -315,7 +319,24 @@ RULES: tuple = (
          "could never get one.",
          also=("llm_design._site_filters", "llm_design._native_default",
                "llm_design._without_superseded_native",
-               "llm_design._with_local")),
+               "plan_leaves_out.refusals")),
+    Rule("left_out", "What is offered",
+         "A plan leaves out every plant rated highly poisonous to people, "
+         "and everything a ticked box says to leave out (poisonous to pets "
+         "or people at all, known to spread, hard to buy), at every step "
+         "that chooses a plant, communities and repairs included. Only an "
+         "animal the person chose, whose young eat nothing else here, lifts "
+         "the first; nothing lifts a box.",
+         "The boxes since V1.44, and at every step since V5.05 (F410), with "
+         "the plan's own rule",
+         "All seven default plans the V5.04 review made of 106 m² or more "
+         "held Spreading Dogbane, up to 36 of it, and none said what it is; "
+         "with the people's box ticked a plan still held Golden Bean, "
+         "brought by a community nobody had checked. The rating decides, not "
+         "a list of names. Most plants have no record either way and are "
+         "kept: a blank is not a promise (P9).",
+         also=("plan_leaves_out.OWN_RULE", "plan_leaves_out.BOXES",
+               "plan_leaves_out.needed")),
     Rule("order", "What is offered",
          "Plants come in the plant list's own order. When the pin is in a "
          "region pack's area its bands come first: top picks, good picks, "
@@ -373,6 +394,20 @@ RULES: tuple = (
          "recorded",
          "A community is placed whole, so one rare member is a plant the "
          "owner cannot buy; availability alone never picks one."),
+    Rule("communities_offered", "What is offered",
+         "A community is offered when every plant in it is native here and "
+         "its centre plant fits the ground. It is planted without the plants "
+         "the plan leaves out, while its centre plant stays and no more than "
+         "{rules.MAX_LEFT_OUT:.0%} of its plants go; past that it is not "
+         "planted at all.",
+         "Native since V2.85 (F154) and V3.12 (F220); the plants left out "
+         "since V5.05 (F410)",
+         "Refusing a community for any one plant cost the default plan both "
+         "its flower borders, over three Blanketflowers, and put a berry "
+         "hedge in their place. Planting one however much it lost gave a "
+         "Peavine & Aster Thicket with no peavine in it.",
+         also=("plan_leaves_out.communities_for_site",
+               "plan_leaves_out.still_itself")),
     # ── How many ──
     Rule("cover", "How many",
          "A plan aims to cover a share of the ground it plants, once grown: "
@@ -493,7 +528,7 @@ RULES: tuple = (
          "The owner's answer to V3.77's decisions.",
          also=("rust_hosts.GENERA",)),
     Rule("communities", "Variety",
-         "A community is extra kinds, placed whole and kept out of the "
+         "A community is extra kinds, placed as one and kept out of the "
          "drifts: planned only where some bed has room for it, all of them "
          "at most {plan_layers.COMMUNITY_SHARE:.0%} of the plants, and none "
          "whose one pocket would be more than "

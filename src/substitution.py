@@ -221,7 +221,11 @@ def substitutes(plant_id: int, *, limit: int = DEFAULT_LIMIT,
     then by how many species it adds. Native plants are preferred over
     non-natives at equal standing, because a native-habitat app substituting
     away from a native would be working against itself.
+
+    Never one rated highly poisonous to people (F410, V5.05): the Overview
+    offered Spreading Dogbane for two dozen plants and did not say so.
     """
+    from src.plan_leaves_out import rated_high
     if get_plant is None:
         from src.db.plants import get_plant as get_plant
     if all_plants is None:
@@ -242,6 +246,8 @@ def substitutes(plant_id: int, *, limit: int = DEFAULT_LIMIT,
         if cid is None or int(cid) == int(plant_id):
             continue
         if native_only and not counts_native(cand):
+            continue
+        if rated_high(cand):
             continue
         if _layer_of(cand) != layer or not layer:
             continue

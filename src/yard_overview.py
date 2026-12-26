@@ -351,7 +351,9 @@ FILL_SPACING_M = 0.6
 
 def _fillers(project: dict, get_plant, place: str) -> list:
     """Up to two low plants to fill with: the design's own, most numerous
-    first; else the region's two best-ranked grasses or sedges (PR-1)."""
+    first; else the region's two best-ranked grasses or sedges (PR-1). Never
+    one rated highly poisonous to people (F410, V5.05)."""
+    from src.plan_leaves_out import rated_high
     from src.project_store import ProjectStore
     counts: dict = {}
     for p in ProjectStore(project).placed_plants:
@@ -359,6 +361,8 @@ def _fillers(project: dict, get_plant, place: str) -> list:
     own = []
     for pid, n in sorted(counts.items(), key=lambda kv: -kv[1]):
         row = get_plant(pid) or {}
+        if rated_high(row):
+            continue
         try:
             tall = float(row.get("mature_height_meters") or 9)
         except (TypeError, ValueError):

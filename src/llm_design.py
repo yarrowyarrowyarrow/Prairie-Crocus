@@ -26,7 +26,9 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
+from src import plan_leaves_out
 from src.errors import LLMError
+from src.plan_leaves_out import communities_for_site as _communities_for_site
 from src.pond_planting import seat_water, split_water
 from src.projection import M_PER_DEG_LAT
 
@@ -116,31 +118,6 @@ def _site_filters(site_config: Optional[dict]) -> dict:
         if prov:
             out["native_province"] = prov
     return out
-
-
-def _with_local(site_filters: dict, goals, site_config=None) -> dict:
-    """``site_filters`` plus the local list when its goal is ticked (F220,
-    V3.12): the pin's pack's list since V3.24 (ED-3, EDF-3), and none for a
-    pin outside every pack, where Edmonton's list had applied wherever the
-    pin was.
-
-    Folded in once, here, because ``site_filters`` already reaches every step
-    that chooses a plant: the pool, the communities and the critic's
-    repairs. V2.85 had to make the province reach each of those
-    separately, after Bur Oak arrived by community and a Saskatchewan yard's
-    April bloom by repair.
-    """
-    from src.design_goals import filters_for_goals
-    near = (filters_for_goals(goals, site_config) or {}).get("native_near")
-    return {**(site_filters or {}), "native_near": near} if near else (
-        site_filters or {})
-
-
-def _local_only(site_filters: dict) -> dict:
-    """The Edmonton list alone, for the last-resort searches that drop every
-    other site filter: widening must not undo the user's own choice (F220)."""
-    near = (site_filters or {}).get("native_near")
-    return {"native_near": near} if near else {}
 
 
 def _native_default(site_filters: dict) -> dict:
@@ -1173,56 +1150,6 @@ def _planned_elsewhere(plant_mixes, community_groups, community_mixes) -> int:
     return n
 
 
-def _communities_for_site(communities: list, site_filters: dict,
-                          area_m2: float) -> list:
-    """Seeded communities this site can take (V2.85, F154).
-
-    A community is a bundle of plants, so it has to pass what a single plant
-    passes: every member native to the yard's province, and a centre plant that
-    fits the ground. Until V2.85 the offline generator's third pick for an
-    Edmonton yard was the "Bur Oak Community" -- Saskatchewan's oak, arriving by
-    community after the province filter had kept it out of the plant pool.
-    With no province and no area this returns the list unchanged.
-
-    "Edmonton natives only" (F220, ``native_near``) adds the same rule one
-    scale down: every member on the local list. Unlike the province, an
-    empty result stays empty, because the user asked for exactly this.
-    """
-    prov = (site_filters or {}).get("native_province")
-    near = (site_filters or {}).get("native_near")
-    if not prov and not area_m2 and not near:
-        return communities
-    from src.db.plants import get_plant
-    from src.db.polycultures import get_polyculture_by_id
-    from src.nativity import provinces as province_codes
-    local = None
-    if near:
-        from src.native_here import native_names
-        local = native_names(near)
-
-    kept = []
-    for c in communities or []:
-        try:
-            full = get_polyculture_by_id(int(c.get("id"))) or {}
-        except Exception:  # noqa: BLE001
-            kept.append(c)
-            continue
-        rows = [get_plant(m.get("plant_id")) or {}
-                for m in full.get("members") or []]
-        if prov and any(prov not in province_codes(r.get("native_provinces"))
-                        for r in rows if r):
-            continue
-        if local is not None and any(
-                (r.get("scientific_name") or "").strip() not in local
-                for r in rows if r):
-            continue
-        centre = get_plant(full.get("center_plant_id")) or {}
-        if centre and _too_big_for(centre, area_m2):
-            continue
-        kept.append(c)
-    return kept if (kept or local is not None) else communities
-
-
 def _soil_ph(site_config: Optional[dict]):
     """The site's soil pH, which ranks and never filters (F201, V3.79)."""
     ph = (site_config or {}).get("soil_ph")
@@ -1237,20 +1164,20 @@ def _site_scoped_query(query_plants, site_filters: dict, area_m2: float = 0.0,
     catalogue with their own filters -- ``native_only=True`` among them -- and
     so added a Saskatchewan yard's April bloom from an Alberta-only phlox after
     the main selection had been made province-aware. This wraps the search so
-    those steps get the same three rules the selection does: native to the
-    yard's province, nothing too big for the ground, recorded-nearby first;
+    those steps get the same rules the selection does: native to the yard's
+    province, nothing the plan leaves out (``plan_leaves_out``, V5.05),
+    nothing too big for the ground, recorded-nearby first;
     and since V3.79 a plant that grows at the site's soil pH ``ph`` before
     one that may not (F201), which is never hidden.
     """
     prov = (site_filters or {}).get("native_province")
-    near = (site_filters or {}).get("native_near")
+    refused = plan_leaves_out.only(site_filters)
 
     def scoped(**filters):
         if prov:
             filters = _without_superseded_native(
                 {"native_province": prov, **filters})
-        if near:        # F220: the user's own choice; nothing overrides it
-            filters = {**filters, "native_near": near}
+        filters = {**filters, **refused}   # nothing overrides these (F410)
         rows = _fits_the_area(query_plants(**filters) or [], area_m2)
         # A plant rarely sold at all comes last (V3.14), then nearby first.
         from src.site_fit import locality_rank
@@ -1469,7 +1396,8 @@ def _place_within_boundary(project, plant_items, community_groups,
                            plant_mixes: Optional[list] = None,
                            variant: int = 0,
                            units_first: bool = False,
-                           composer=None) -> None:
+                           composer=None,
+                           left_out=frozenset()) -> None:
     """Place plants (in their requested LAYOUT pattern) and communities so
     everything lands inside the boundary, avoids keep-out zones (existing
     trees/buildings/water structures), and spreads to use the space. (The
@@ -2008,7 +1936,8 @@ def _place_within_boundary(project, plant_items, community_groups,
                     and is_clear(anchor[0], anchor[1], keepout, radius)
                     and (sight is None or sight(anchor))):
                 before = why_here.feature_count(project)
-                project.place_polyculture(cid, anchor[0], anchor[1])
+                project.place_polyculture(cid, anchor[0], anchor[1],
+                                          without=left_out)
                 name = (get_polyculture_by_id(cid) or {}).get("name") or "a"
                 why_here.stamp(project, why_here.feature_count(project) - before,
                                [why_here.COMMUNITY.format(name=name)])
@@ -2671,9 +2600,9 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
     if done["added"]:
         from src import why_here
         why_here.stamp(project, done["added"], [why_here.FILL])
-    # A whole point short: never "about 70% cover, short of 70%".
+    # By as much as the window would have said (V5.05), never by a point.
     if (done["stopped"] != plan_cover.STOP_TARGET
-            and round(done["cover"] * 100) < round(target * 100)):
+            and target - done["cover"] >= plan_cover.SHORT_BY):
         reason = ("the most plants a plan holds"
                   if done["stopped"] == plan_cover.STOP_LIMIT
                   else "no open ground left for the plants it uses")
@@ -3030,7 +2959,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
 
     # Bind selection to the measured site (zone/ecoregion/soil pH) on top of the
     # goal filters so the offline design is site-appropriate too (V1.48).
-    site_filters = _with_local(_site_filters(site_config), goals, site_config)
+    # And what the plan leaves out (V5.05, F410), folded in once, here,
+    # because these filters reach every step that chooses a plant.
+    site_filters = {**_site_filters(site_config),
+                    **plan_leaves_out.refusals(goals, site_config)}
     # The native requirement no longer depends on whether a goal was ticked
     # (V2.85, F154): `filters_for_goals(goals) or {"native_only": True}` meant
     # any goal with a filter of its own -- pollinators, pet-safe -- dropped it.
@@ -3051,7 +2983,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     if not plants:
         try:
             plants = query_plants(native_only=True,
-                                  **_local_only(site_filters))
+                                  **plan_leaves_out.only(site_filters))
         except Exception:  # noqa: BLE001
             plants = []
     # Grasses, a minority, in a pollinator plan (V3.80, the owner): the goal's
@@ -3075,18 +3007,20 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # If the user picked target wildlife, lead with plants that support it
     # (intersected with the goals where possible), then fill with the rest so
     # the capped selection still serves the chosen species.
+    needed: dict = {}
     if fauna_ids:
+        needed = plan_leaves_out.needed(query_plants, fauna_ids, site_filters)
         chosen: list = []
         seen: set = set()
         for fid in fauna_ids:
             try:
                 hits = (query_plants(supports_fauna_id=int(fid), **goal_filters)
                         or query_plants(supports_fauna_id=int(fid),
-                                        **_local_only(site_filters)))
+                                        **plan_leaves_out.only(site_filters)))
             except Exception:  # noqa: BLE001
                 hits = []
-            for pl in _rank_offline_plants(_fits_the_area(hits, area_m2),
-                                           site=center):
+            for pl in needed.get(int(fid), []) + _rank_offline_plants(
+                    _fits_the_area(hits, area_m2), site=center):
                 if pl["id"] not in seen:
                     seen.add(pl["id"]); chosen.append(pl)
         for pl in plants:
@@ -3106,8 +3040,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     from src.layout import default_layout_for
     from src import plan_cover
 
+    left_out = plan_leaves_out.left_out_ids(site_filters) - {
+        r["id"] for rows in needed.values() for r in rows}
     communities = _communities_for_site(list_polycultures(), site_filters,
-                                        area_m2)
+                                        area_m2, left_out)
     # D2: place a couple of site/goal-fit communities as grouped units, not a
     # single default — scored by goal + ecoregion name match.
     community_ids = _select_offline_communities(
@@ -3158,7 +3094,9 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     c_groups, c_mixes = _with_room(*_offline_community_plan(
         community_ids, _boundary_capacity(boundary, keepout, fills)),
         boundary, keepout, fills)
-    in_comms = _community_rows(_kept_communities(c_groups, c_mixes), in_mix)
+    in_comms = [r for r in _community_rows(
+        _kept_communities(c_groups, c_mixes), in_mix)
+        if r["id"] not in left_out]
     chosen, aim, woody = _kinds_and_aim(plants, in_mix, in_comms, area_m2,
                                         target_cover,
                                         _growing(existing_features))
@@ -3211,14 +3149,15 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                            cell_env_map=cell_env_map, fill_regions=fills,
                            community_mixes=c_mixes, plant_mixes=p_mixes,
                            variant=variant, units_first=True,
-                           composer=composer)
+                           composer=composer, left_out=left_out)
     if composer is not None:
         _add_warning(project, "Each bed was graded from the side it is seen "
                      "from: low plants along its front, taller ones behind "
                      "them or in its middle, each kind in drifts sized by its "
                      "height and run along the bed.", "graded")
     for msg in seat_water(project, water, pond_comms,
-                          _pond_seats(project, existing_features)):
+                          _pond_seats(project, existing_features),
+                          left_out=left_out):
         _add_warning(project, msg, _water_code(msg))
     scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
                                 _soil_ph(site_config))
@@ -3243,8 +3182,13 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     _apply_goal_feedback(project, goals, scoped, center, boundary,
                          site_config=site_config,
                          spot=ground.spot_for, pond=ponds)
-    _apply_fauna_feedback(project, fauna_ids, scoped, center, boundary,
-                          spot=ground.spot_for, pond=ponds)
+    _apply_fauna_feedback(
+        project, fauna_ids, lambda supports_fauna_id: needed.get(
+            supports_fauna_id) or scoped(supports_fauna_id=supports_fauna_id),
+        center, boundary, spot=ground.spot_for, pond=ponds)
+    for msg in plan_leaves_out.went_without(query_plants, fauna_ids,
+                                            site_filters, _fauna_names):
+        _add_warning(project, msg, "animal_left_out")
     refuse = None
     if setting == "front":
         refuse = _street_band(project, boundary, site_config, street_side,

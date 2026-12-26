@@ -401,9 +401,11 @@ def split_water(p_items, p_mixes, c_groups, c_mixes, *,
 
 def seat_water(project, water, pond_communities, seats: PondSeats, *,
                row_of: Optional[Callable] = None,
-               community_of: Optional[Callable] = None) -> list:
+               community_of: Optional[Callable] = None,
+               left_out=frozenset()) -> list:
     """Seat the spec's water plants and pond communities in the design's ponds
-    (``seats``). Returns the design notes: what was left out, and why."""
+    (``seats``), less the plants this plan leaves out (V5.05). Returns the
+    design notes: what did not fit, and why."""
     row_of = row_of or _catalogue_row
     community_of = community_of or _community
     if not water and not pond_communities:
@@ -427,6 +429,8 @@ def seat_water(project, water, pond_communities, seats: PondSeats, *,
         name, members = community_of(cid)
         for _ in range(max(0, int(count))):
             for row in members:
+                if row.get("id") in left_out:
+                    continue
                 spot = seats.seat(row)
                 if spot is None:
                     short.append((row.get("common_name") or "plant", 0, 1))

@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
 
+from src import window_place
 from src.branding import APP_NAME
 
 
@@ -153,7 +154,7 @@ def show_data_sources(parent=None):
     """Open the data-provenance dialog."""
     dlg = QDialog(parent)
     dlg.setWindowTitle(f"Where {APP_NAME}'s data comes from")
-    dlg.resize(680, 620)
+    window_place.fit(dlg, 680, 620)
 
     body = QLabel(_body_html())
     body.setWordWrap(True)

@@ -54,6 +54,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
 
 ## Install and update
 
+- [ ] **In a browser, open [the README of this release](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/blob/V5.05/README.md), then the page it says to download from.**
+  - Should see: three pictures of the example yard under the first paragraphs (in 3D, its Overview, its printed plan), sharp, and the words under them in one line; and the download link opening one release, not a list.
+  - Wrong if: a picture is missing or its writing cannot be read. The front page itself shows this only once `main` is brought up to it, and the download link opens V3.96 until a newer one is promoted.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F413)
 - [ ] **After the six checks above, on the release's page on GitHub: Edit → untick "Set as a pre-release" → tick "Set as the latest release" → Update release. Then in an installed older copy: Help → Check for Updates….**
   - Should see: the older copy offers the version you just promoted.
   - Wrong if: it says it is up to date. Installs see only promoted releases, and a later push to the same version turns it back into a pre-release.
@@ -1069,9 +1073,17 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: five rows: Look at an example yard, Look at an example park, Walk a wild landscape, Lessons, Quizzes. The park opens with twenty raised beds in a half circle round the fire.
   - Wrong if: "Look at the park, version 3" is still a row, or the park that opens has no half circle of beds.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F374)
+- [ ] **Your own yard open → Overview → Plan my yard → write down the number of plants and the price it says → press Plan my yard at the window's foot → read the line above the map that begins "Your plan:".**
+  - Should see: about the number it said (nine plans in ten came within 20% under and 40% over), and its price within the range or close to it.
+  - Wrong if: the plan holds twice or half what was said. Write down the yard's size and which answers you chose: the figure was measured on made-up yards.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F411)
 
 ## The PDF and printing
 
+- [ ] **Example park → File → Export PDF (plan + planting map)… → print the three pages titled "Planting Plan".**
+  - Should see: the list carried on from one sheet to the next, down to Yellow Avens, then the total. Under it, "Poisonous to people and pets if eaten:" with the Oval-leaf Milkweed, and pets with the two cherries, each readable at arm's length and none cut at the margin.
+  - Wrong if: a sheet ends partway through a row, a line runs into the one under it, or no sheet has the total.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F410)
 - [ ] **Example park → File → Export PDF (plan + planting map)… → on "The plan, keyed" find every number from the key on the drawing, and find one place whose name is long.**
   - Should see: every number of the key at least once on the drawing; places first, numbered from the top left as a page is read; trees already standing drawn as crowns and not numbered; a long name cut with "…" in the key and whole on the map.
   - Wrong if: a number in the key is nowhere on the drawing, numbers are hidden under one another, or the page looks different from the screen once printed from Windows or from a Mac.
@@ -1093,7 +1105,20 @@ at 150%. Every measurement in the plans was made at 100%.
 - [ ] **On the laptop alone, no second screen → start the app → Look at an example park → do not maximise the window.**
   - Should see: the panel's last tab, *Share*, at the right; at the panel's foot the tick-box *Advanced tools*; and the status bar under the map.
   - Wrong if: any of them is past the edge of the screen or under the taskbar. Expected until F412 is built, on any screen that leaves less than 1400 × 860, though Windows may trim the window; say what your display's size and scale are, so the mending is tried at yours.
-  - From: [V5.04](plans/V5.04-plainer-names-and-a-review.md) (F412)
+  - Since V5.05 (F412) it is built: the window fills a screen too small for it, so nothing should be past an edge at any scale. It was tried on made-up screens of this size, never on Windows.
+  - From: [V5.04](plans/V5.04-plainer-names-and-a-review.md) (F412), [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
+- [ ] **Start the app → make its window smaller and move it → drag the side panel wider → close the app → start it again.**
+  - Should see: the window where you left it, the same size, the panel as wide as you made it. The same if you close it filling the screen.
+  - Wrong if: it opens at its first size, partly off the screen, or with the panel at its old width.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
+- [ ] **With a second monitor: leave the app's window on it → close the app → unplug the monitor → start the app.**
+  - Should see: the whole window on the screen you have.
+  - Wrong if: the app runs and no window can be found.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
+- [ ] **At 150% on the laptop alone, open each of these: Help → How to Plan Your Yard; Help → Where This Data Came From…; start screen → Lessons; Design → Overview → See it in 3D.**
+  - Should see: each window whole, its last button in view above the taskbar.
+  - Wrong if: a window's foot is under the taskbar or below the screen.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
 - [ ] **Example yard → 3D window at the size it opens → look at the two rows of the strip, then narrow the window until the doors become signs.**
   - Should see: every door and tool readable and whole; narrow, the doors keep their signs and the rest goes under ».
   - Wrong if: a button's words are cut, rows wrap or overlap, or a tool vanishes with no » to find it under.

@@ -52,12 +52,21 @@ MIN_GAIN = 0.10
 _MISSES = 4
 
 STOP_TARGET, STOP_LIMIT, STOP_FULL = "target", "limit", "full"
+#: A plan this far under the cover it aims for is said to be, before it is
+#: made and after (V5.05). "About 69%, not 70%" is nobody's shortfall.
+SHORT_BY = 0.05
 
-#: What the dialog's estimate assumes of a plan's plants, measured on the
-#: probe yard (``scripts/probe_plan_my_yard.py``, V3.28): a plant's grown
-#: spread covers about 0.7 m² and costs about $9-$19.
-TYPICAL_CANOPY_M2 = 0.7
-TYPICAL_PRICE = (9.0, 19.0)
+#: What the window says of a plan before it is made, read off 141 plans of
+#: plain yards and beds, 3 to 5,000 m² (F411, V5.05). A plan holds about
+#: ``6.2 x cover x area^0.85`` plants, to the ceiling: a bigger yard has room
+#: for wider ones.
+PLANTS_PER_COVER, PLANTS_BY_AREA = 6.2, 0.85
+#: Its low price: a flat sum, so much a plant, and so much a square metre, for
+#: the trees and shrubs that come with the ground. The high is twice it.
+PRICE_FLAT, PRICE_A_PLANT, PRICE_A_M2 = 60.0, 8.4, 0.6
+#: At the ceiling the plants chosen are wider, so the cover falls more slowly
+#: than their share of the plants it would take, and stops falling at last.
+CEILING_POWER, CEILING_FLOOR = 0.65, 0.46
 
 
 def target_for(density: str = "", cover: Optional[float] = None) -> float:
@@ -68,23 +77,24 @@ def target_for(density: str = "", cover: Optional[float] = None) -> float:
 
 
 def estimate(area_m2: float, target: float) -> dict:
-    """``{"plants", "low", "high"}``: about how many plants a plan for
-    ``area_m2`` at ``target`` cover places and what they cost, before the plan
-    is made (07 §4.3), so the dialog can say *about*.
+    """``{"plants", "low", "high", "cover"}``: about how many plants a plan for
+    ``area_m2`` at ``target`` cover places, what they cost, and the cover they
+    reach, before the plan is made (07 §4.3), so the dialog can say *about*.
 
-    Plants overlap as they grow, so cover rises as ``1 - exp(-n a / A)``, not
-    in proportion to the count: ``n = -ln(1 - target) A / a``. On the probe
-    yard it says about 260 and 110 where the plans placed 248 and 92; in one
-    18 m² bed about 30 and 13 where they placed 20 to 74 and 11 to 34, by
-    the plants they chose. Rounded (P9)."""
-    import math
+    ``cover`` is ``target`` until the plant ceiling, less past it. Until V5.05
+    there was no ceiling here and the count rose with the area itself: 400 m²
+    was quoted 690 plants at $6,200 to $13,100, and planned with 300 at $2,700
+    to $5,500. Rounded (P9)."""
+    from src.planting_rules import MAX_GENERATED_PLANTS as most
     if area_m2 <= 0 or target <= 0:
-        return {"plants": 0, "low": 0, "high": 0}
-    n = -math.log(1.0 - min(target, 0.95)) * area_m2 / TYPICAL_CANOPY_M2
-    n = max(1, _round(n))
-    lo, hi = TYPICAL_PRICE
-    return {"plants": n, "low": _round(n * lo, money=True),
-            "high": _round(n * hi, money=True)}
+        return {"plants": 0, "low": 0, "high": 0, "cover": 0.0}
+    wanted = PLANTS_PER_COVER * target * area_m2 ** PLANTS_BY_AREA
+    n = max(1, min(most, _round(wanted)))
+    low = PRICE_FLAT + PRICE_A_PLANT * n + PRICE_A_M2 * area_m2
+    cover = target * (1.0 if wanted <= most else
+                      max(CEILING_FLOOR, (most / wanted) ** CEILING_POWER))
+    return {"plants": n, "low": _round(low, money=True),
+            "high": _round(2 * low, money=True), "cover": cover}
 
 
 def _round(x: float, money: bool = False) -> int:
@@ -105,6 +115,7 @@ def fillers(project, pool: list, get_plant: Callable, *,
     ``step`` (V3.80) is how many times the fill found no room: each takes the
     next :data:`FILLER_KINDS` narrower, so gaps too small for the widest are
     filled with smaller plants rather than left. ``[]`` past the narrowest."""
+    from src.plan_leaves_out import rated_high
     from src.zoning import needs_standing_water
     counts: dict = {}
     for p in project.placed_plants:
@@ -112,7 +123,7 @@ def fillers(project, pool: list, get_plant: Callable, *,
     out, seen = [], set()
 
     def take(row):
-        if (not row or row.get("id") in seen
+        if (not row or row.get("id") in seen or rated_high(row)
                 or (row.get("plant_type") or "") not in FILLER_TYPES
                 or needs_standing_water(row)):
             return
@@ -193,12 +204,17 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
 
     # Grasses stay a minority in a pollinator plan (V3.80, ``grass_share``,
     # src/plan_layers.py): the widest fillers are often grasses, and a fill of
-    # them made half a plan grass. So do tall plants, and each kind (V3.88).
-    from src.plan_layers import both, grass_room, kind_room, tall_room
+    # them made half a plan grass. So do tall plants, and each kind (V3.88);
+    # and a plant rated highly poisonous, in a plan only for an animal the
+    # person chose, is never what a plan fills with (V5.05, F410).
+    from src.plan_layers import (both, grass_room, kind_room, share_room,
+                                 tall_room)
+    from src.plan_leaves_out import rated_high
     rows_now = [get_plant(p.get("plant_id")) or {}
                 for p in project.placed_plants]
     room = both(grass_room(rows_now, grass_share),
-                tall_room(rows_now, tall_share), kind_room(rows_now))
+                tall_room(rows_now, tall_share), kind_room(rows_now),
+                share_room(rows_now, 0.0, rated_high))
     comp = getattr(ground, "composer", None)
     need, wide, rows = (comp.filling(
         project, pool, get_plant, target - share(), total,

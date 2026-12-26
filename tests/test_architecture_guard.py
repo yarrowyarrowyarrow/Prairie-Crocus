@@ -95,7 +95,7 @@ class TestStructuralCeilings(unittest.TestCase):
     #: The files over ``LINE_LIMIT``, at their size on V3.93. Only down.
     OVER_THE_LIMIT = {
         "src/db/plants.py": 3154,
-        "src/llm_design.py": 3402,
+        "src/llm_design.py": 3346,
         "src/db/polycultures.py": 2509,
         "src/polyculture_panel.py": 2502,
         "src/site_panel.py": 2429,
@@ -104,7 +104,7 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/controllers/map_events.py": 1904,
         "src/terrain.py": 1548,
         "src/plant_panel.py": 1446,
-        "src/pdf_export.py": 1367,
+        "src/pdf_export.py": 1232,
         "src/map_widget.py": 1242,
         "src/tree_detect.py": 1220,
         "src/yard_kinds.py": 1020,

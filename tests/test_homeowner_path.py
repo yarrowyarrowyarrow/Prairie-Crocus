@@ -275,6 +275,10 @@ class TheSevenTasks(unittest.TestCase):
             self.app.processEvents()
         view = win._scene3d_window
         self.assertIsNotNone(view, "See it in 3D opened nothing")
+        # A laptop's window. It opens inside its screen (V5.05), and a test's
+        # is 800 wide, where the strip folds some of these away.
+        view.resize(960, 700)
+        self.app.processEvents()
         try:
             self.assertTrue(view.isVisible())
             self.assertFalse(advanced_tools.is_on(),

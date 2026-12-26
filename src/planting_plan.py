@@ -29,6 +29,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from src.branding import APP_NAME
+from src import poison_words
 from src import sourcing
 from src import planting_spacing
 from src import succession
@@ -449,6 +450,8 @@ def render_plan_text(plan: PlantingPlan, sources=None,
         f"({price_words(site_config)})"
     )
     lines.append("")
+    said = poison_words.lines(it.plant_id for it in plan.items)   # F410
+    lines += said + [""] if said else []
 
     lines.append("WHEN TO PLANT  (phased — work top to bottom)")
     lines.append("")

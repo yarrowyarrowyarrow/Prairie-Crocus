@@ -226,9 +226,11 @@ class Project:
                             polyculture_name=polyculture_name, quantity=quantity)
 
     def place_polyculture(self, polyculture_id: int,
-                          center_lat: float, center_lng: float) -> None:
+                          center_lat: float, center_lng: float, *,
+                          without=()) -> None:
         """Place an entire plant community centred at ``(center_lat,
-        center_lng)``; each member lands at its stored offset.
+        center_lng)``; each member lands at its stored offset. Plants whose
+        ids are in ``without`` are left out (V5.05).
 
         Raises:
             PolycultureNotFoundError: if ``polyculture_id`` doesn't exist.
@@ -238,7 +240,8 @@ class Project:
             raise PolycultureNotFoundError(
                 f"No polyculture with id {polyculture_id}"
             )
-        self._gen.add_polyculture(polyculture_id, center_lat, center_lng)
+        self._gen.add_polyculture(polyculture_id, center_lat, center_lng,
+                                  without=without)
 
     def place_structure(self, struct_id: str, lat: float, lng: float) -> None:
         """Place a habitat structure (by catalogue id) at ``(lat, lng)``."""

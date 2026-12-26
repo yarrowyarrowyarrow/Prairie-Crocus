@@ -235,10 +235,12 @@ def export_pdf(
         except Exception:
             plan = None
         if plan is not None:
-            _draw_planting_plan(painter, w, h, plan, dpi_scale, sources=sources,
-                                heading=heading,
-                                site_config=(project.get("properties") or {})
-                                .get("site_config"))
+            from src import pdf_planting_plan
+            pdf_planting_plan.draw(painter, w, h, plan, dpi_scale,
+                                   sources=sources, heading=heading,
+                                   site_config=(project.get("properties")
+                                                or {}).get("site_config"),
+                                   new_page=printer.newPage)
         else:
             _draw_plant_list(painter, w, h, placed_plants, dpi_scale,
                              sources=sources, heading=heading)
@@ -259,7 +261,8 @@ def export_pdf(
             pmap = None
         if pmap is not None and pmap.placements:
             printer.newPage()
-            _draw_planting_map(painter, w, h, pmap, dpi_scale)
+            _draw_planting_map(painter, w, h, pmap, dpi_scale,
+                               new_page=printer.newPage)
         elif placed_plants:
             # Say why, rather than silently drop the page (V2.37).
             printer.newPage()
@@ -563,153 +566,6 @@ def _wrap(text: str, width: int) -> list[str]:
     if cur:
         out.append(cur)
     return out
-
-
-def _plan_total_lines(plan, site_config=None) -> list:
-    """The planting plan page's total (V3.78, F287), the text plan's own
-    figures (``render_plan_text``): the parts that are there, then the total
-    and what a cost range is. The V3.69 review found the page never added its
-    lines up."""
-    from src.sourcing import format_cost as fc
-    from src.planting_plan import price_words
-    parts = [f"Plants {fc(plan.plants_low, plan.plants_high)}"]
-    if plan.structures_detail:
-        parts.append(f"Structures {fc(plan.struct_low, plan.struct_high)}")
-    if plan.bed_area_m2 > 0:
-        parts.append(f"Mulch {fc(plan.mulch_low, plan.mulch_high)}")
-    words = price_words(site_config)
-    return ["   ·   ".join(parts),
-            f"Estimated total: {fc(plan.grand_low, plan.grand_high)}",
-            words[:1].upper() + words[1:] + "."]
-
-
-def _draw_plan_total(painter: QPainter, w: float, h: float, y: float,
-                     s: float, plan, site_config=None) -> float:
-    if not plan.items or y > h - 60 * s:
-        return y
-    parts, total, words = _plan_total_lines(plan, site_config)
-    painter.setPen(QPen(QColor(RULE), 1))
-    painter.drawLine(int(15 * s), int(y), int(w - 15 * s), int(y))
-    y += 5 * s
-    painter.setFont(_font(8 * s))
-    painter.setPen(QColor(INK))
-    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
-                     Qt.AlignmentFlag.AlignLeft, parts)
-    y += 12 * s
-    painter.setFont(_font(9 * s, bold=True))
-    painter.setPen(QColor(HEAD))
-    painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                     Qt.AlignmentFlag.AlignLeft, total)
-    y += 14 * s
-    painter.setFont(_font(7 * s))
-    painter.setPen(QColor(MUTED))
-    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
-                     Qt.AlignmentFlag.AlignLeft, words)
-    return y + 16 * s
-
-
-def _draw_planting_plan(painter: QPainter, w: float, h: float, plan, s: float,
-                        sources=None, heading: str = "Where to buy",
-                        site_config=None) -> float:
-    """Draw the buy-it / plant-it Planting Plan page (F40): species grouped by
-    nursery source with form / qty / spacing / when / price, then a phased
-    planting schedule and the nursery footer. Returns final Y."""
-    from src.sourcing import format_cost
-    from src.planting_plan import PHASES
-
-    # Title bar
-    painter.fillRect(QRectF(0, 0, w, 35 * s), QColor(BAR))
-    painter.setPen(QColor(BAR_TEXT))
-    painter.setFont(_font(14 * s, bold=True))
-    painter.drawText(QRectF(15 * s, 8 * s, w, 25 * s),
-                     Qt.AlignmentFlag.AlignLeft, "Planting Plan")
-
-    y = 45 * s
-    # 'When' carries a phrase ('Late spring, after the last frost'), so it
-    # gets the slack the narrow Price column was hoarding.
-    col_x = [15 * s, 195 * s, 275 * s, 315 * s, 375 * s, 570 * s]
-    headers = ["Species", "Form", "Qty", "Space", "When", "Price"]
-    sections = [
-        ("native_woody", "Native trees & shrubs"),
-        ("native_herb", "Native herbaceous & groundcover"),
-        ("cultivated", "Cultivated / non-native"),
-    ]
-
-    for bucket, label in sections:
-        items = plan.items_by_source(bucket)
-        if not items or y > h - 60 * s:
-            continue
-        painter.setFont(_font(9 * s, bold=True))
-        painter.setPen(QColor(HEAD))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                         Qt.AlignmentFlag.AlignLeft, label)
-        y += 15 * s
-
-        painter.setFont(_font(7 * s, bold=True))
-        painter.setPen(QColor(MUTED))
-        for i, head in enumerate(headers):
-            painter.drawText(QRectF(col_x[i], y, 120 * s, 12 * s),
-                             Qt.AlignmentFlag.AlignLeft, head)
-        y += 11 * s
-        painter.setPen(QPen(QColor(RULE), 1))
-        painter.drawLine(int(15 * s), int(y), int(w - 15 * s), int(y))
-        y += 4 * s
-
-        painter.setFont(_font(7 * s))
-        painter.setPen(QColor(INK))
-        for it in items:
-            if y > h - 40 * s:
-                break
-            vals = [
-                it.common_name,
-                it.form,
-                str(it.qty),
-                spacing_words(it.spacing_m),
-                it.planting_window,
-                format_cost(it.ext_low, it.ext_high),
-            ]
-            for i, val in enumerate(vals):
-                cw = (col_x[i + 1] - col_x[i] - 4 * s) if i + 1 < len(col_x) else 120 * s
-                painter.drawText(QRectF(col_x[i], y, max(40 * s, cw), 12 * s),
-                                 Qt.AlignmentFlag.AlignLeft, val)
-            y += 11 * s
-        y += 8 * s
-
-    y = _draw_plan_total(painter, w, h, y, s, plan, site_config)
-
-    # Phased planting schedule
-    if y < h - 90 * s:
-        painter.setFont(_font(9 * s, bold=True))
-        painter.setPen(QColor(HEAD))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                         Qt.AlignmentFlag.AlignLeft,
-                         "Phased planting (work top to bottom)")
-        y += 15 * s
-        for phase, season in PHASES:
-            pit = plan.items_by_phase(phase)
-            if not pit or y > h - 40 * s:
-                continue
-            painter.setFont(_font(7 * s, bold=True))
-            painter.setPen(QColor(HEAD))
-            painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
-                             Qt.AlignmentFlag.AlignLeft, f"{phase}  ·  {season}")
-            y += 11 * s
-            painter.setFont(_font(7 * s))
-            painter.setPen(QColor(INK))
-            names = ", ".join(f"{it.common_name} ×{it.qty}" for it in pit)
-            for line in _wrap(names, 95):
-                if y > h - 30 * s:
-                    break
-                painter.drawText(QRectF(25 * s, y, w - 45 * s, 12 * s),
-                                 Qt.AlignmentFlag.AlignLeft, line)
-                y += 11 * s
-            y += 3 * s
-
-    # Where to buy: the same directory list the order file reads (EDF-1).
-    if y < h - 45 * s:
-        y = _draw_sources(painter, w, h, y + 6 * s, s, sources, heading)
-
-    return y
 
 
 def _draw_conversion_schedule(painter: QPainter, w: float, h: float,
@@ -1112,7 +968,7 @@ def _legend_plants() -> str:
 
 
 def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
-                       s: float) -> float:
+                       s: float, new_page=None) -> float:
     """A scale plan drawing with numbered positions and a key.
 
     Deliberately a drawing rather than the page-1 satellite capture: this is the
@@ -1189,7 +1045,8 @@ def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
     painter.drawText(QRectF(nx - 10 * s, bar_y + 5 * s, 20 * s, 12 * s),
                      Qt.AlignmentFlag.AlignCenter, "N")
 
-    # Key — two columns so a 20-species design still fits one page.
+    # Key: two columns, and on to the next sheet when it is long (V5.05; the
+    # example park's had stopped at 54 of its 106 kinds).
     y = bar_y + 24 * s
     painter.setPen(QColor("#1b5e20"))
     painter.setFont(_font(10 * s, bold=True))
@@ -1200,26 +1057,34 @@ def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
     painter.setPen(QColor("#333333"))
     painter.setFont(_font(8 * s))
     col_w = (w - 30 * s) / 2.0
-    rows_per_col = max(1, int((h - y - 20 * s) / (11 * s)))
     sw = 7 * s                                          # a key row's swatch
-    for i, entry in enumerate(pmap.key):
-        col, row = divmod(i, rows_per_col)
-        if col > 1:
+    left = list(pmap.key)
+    while left:
+        rows = max(1, int((h - y - 20 * s) / (11 * s)))
+        for i, entry in enumerate(left[:2 * rows]):
+            col, row = divmod(i, rows)
+            ky = y + row * 11 * s
+            if entry.color:
+                _swatch(painter, 15 * s + col * col_w, ky + 1.5 * s, sw,
+                        entry.color)
+            text = (f"{entry.number}.  {entry.common_name}  "
+                    f"×{entry.qty}"
+                    # The plant page's spacing in the plant page's words
+                    # (V3.19, QF-9): ".1f" printed 0.25 m as "0.2".
+                    + (f"  ·  {spacing_words(entry.spacing_m)} apart"
+                       if entry.spacing_m else ""))
+            indent = (sw + 4 * s) if entry.color else 0.0
+            painter.drawText(QRectF(15 * s + col * col_w + indent, ky,
+                                    col_w - 10 * s - indent, 11 * s),
+                             Qt.AlignmentFlag.AlignLeft, text)
+        left = left[2 * rows:]
+        if not left or new_page is None:
             break
-        ky = y + row * 11 * s
-        if entry.color:
-            _swatch(painter, 15 * s + col * col_w, ky + 1.5 * s, sw,
-                    entry.color)
-        text = (f"{entry.number}.  {entry.common_name}  "
-                f"×{entry.qty}"
-                # The plant page's spacing in the plant page's words (V3.19,
-                # QF-9): ".1f" printed 0.25 m as "0.2" and 0.45 m as "0.5".
-                + (f"  ·  {spacing_words(entry.spacing_m)} apart"
-                   if entry.spacing_m else ""))
-        indent = (sw + 4 * s) if entry.color else 0.0
-        painter.drawText(QRectF(15 * s + col * col_w + indent, ky,
-                                col_w - 10 * s - indent, 11 * s),
-                         Qt.AlignmentFlag.AlignLeft, text)
+        new_page()
+        y = _page_title(painter, w, s, "Planting Map (continued)",
+                        "The key, continued.")
+        painter.setPen(QColor("#333333"))
+        painter.setFont(_font(8 * s))
     return h
 
 

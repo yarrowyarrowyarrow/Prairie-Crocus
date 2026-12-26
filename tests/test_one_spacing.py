@@ -172,7 +172,7 @@ class TestWildBergamotAgrees(unittest.TestCase):
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
     def test_the_pdf_key_and_buy_list(self):
         _app()
-        from src import pdf_export
+        from src import pdf_export, pdf_planting_plan
         from src.planting_map import build_planting_map
         from src.planting_plan import build_planting_plan
         project, placed = _example()
@@ -188,7 +188,7 @@ class TestWildBergamotAgrees(unittest.TestCase):
         self.assertTrue(key[0].endswith(f"×{n}  ·  0.3 m apart"), key)
 
         page = _Recorder()
-        pdf_export._draw_planting_plan(page, 600.0, 800.0, plan, 1.0)
+        pdf_planting_plan.draw(page, 600.0, 800.0, plan, 1.0)
         at = page.texts.index("Wild Bergamot")
         # Species, Form, Qty, then Space.
         self.assertEqual(page.texts[at + 3], "0.3 m")

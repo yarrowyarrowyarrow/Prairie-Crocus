@@ -371,7 +371,9 @@ def zone_at(ring: list, lat: float, lng: float) -> Optional[str]:
 def fill_rows(project: dict, get_plant: Callable, place: str) -> dict:
     """``{FLOOR: rows, RIM: rows}`` for the Overview's *Fill the gaps* inside a
     rain garden: the design's own plants there, most numerous first, else the
-    region's best-ranked natives that suit each zone."""
+    region's best-ranked natives that suit each zone; none rated highly
+    poisonous to people (F410, V5.05)."""
+    from src.plan_leaves_out import rated_high
     from src.project_store import ProjectStore
     counts: dict = {}
     for p in ProjectStore(project).placed_plants:
@@ -379,7 +381,8 @@ def fill_rows(project: dict, get_plant: Callable, place: str) -> dict:
     out = {FLOOR: [], RIM: []}
     for pid, _n in sorted(counts.items(), key=lambda kv: -kv[1]):
         row = get_plant(pid) or {}
-        if suits(row) and len(out[zone_of(row)]) < 2:
+        if (suits(row) and not rated_high(row)
+                and len(out[zone_of(row)]) < 2):
             out[zone_of(row)].append(row)
     if out[FLOOR] and out[RIM]:
         return out
@@ -388,7 +391,8 @@ def fill_rows(project: dict, get_plant: Callable, place: str) -> dict:
     names = native_here.native_names(place)
     pool = plant_priority.rank([r for r in get_all_plants()
                                 if r.get("scientific_name") in names
-                                and suits(r) and _width(r) <= 1.0],
+                                and suits(r) and _width(r) <= 1.0
+                                and not rated_high(r)],
                                place=place)
     for row in pool:
         z = zone_of(row)

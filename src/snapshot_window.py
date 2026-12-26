@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
     QGridLayout, QLabel, QVBoxLayout, QWidget,
 )
 
+from src import window_place
 from src.branding import APP_NAME
 
 _BG_COLOR = "#0d160d"
@@ -131,7 +132,7 @@ class SnapshotWindow(QWidget):
         super().__init__(None)   # top-level window
         self._main = main
         self.setWindowTitle(f"{APP_NAME}: Growth Snapshots")
-        self.resize(720, 700)
+        window_place.fit(self, 720, 700)
         # Dark like the app (F209), and no Refresh button: it follows the
         # design (src/follow_design.py, V3.08).
         from src.ui_style import WINDOW_STYLE

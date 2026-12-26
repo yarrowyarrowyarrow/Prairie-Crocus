@@ -278,7 +278,7 @@ stems on a mature plant, and how far the bloom sits above the foliage.
 | `food_producing` | ✅ | hard filter `edible_only=True` (`plants.edible_parts`) |
 | `flowers_all_season` | ⛅ hint only | `bloom_period` is free text, not month-queryable |
 | `pet_friendly` | ✅ denylist (chunk 2) | hard filter `pet_safe_only=True` excludes `toxicity_pets ∈ {low,high}`; unassessed pass (caveat) |
-| `kid_friendly` | ✅ denylist (chunk 2) | hard filter `kid_safe_only=True` excludes `toxicity_humans ∈ {low,high}` or `has_thorns` |
+| `kid_friendly` | ✅ denylist (chunk 2) | hard filter `kid_safe_only=True` excludes `toxicity_humans ∈ {low,high}` or `has_thorns`. Every plan, ticked or not, leaves out `high` (V5.05, `src/plan_leaves_out.py`) |
 | `well_behaved` | ✅ denylist (chunk 2) | hard filter `well_behaved_only=True` excludes aggressive `spread_habit` |
 | `low_cost` | ✅ filter (V1.45) | hard filter `common_only=True` (excludes seed-only/rare) + the dialog Budget field caps the estimated total |
 | `year_round_interest` | ⛅ hint only | `deciduous_evergreen` / `fruit_period` exist but aren't filterable |

@@ -269,6 +269,44 @@ class TestTheFourQuestions(unittest.TestCase):
         self.assertNotEqual(dlg._full["now"].text(), bed)
         dlg.deleteLater()
 
+    def test_ground_one_plan_cannot_fill(self):
+        """Said once, under the choice made, and only where it is so."""
+        def said(dlg):
+            return {key: note.text() for key, note in dlg._ceiling.items()
+                    if not note.isHidden()}
+        dlg = _dialog(areas={"beds": 0, "beds_m2": 0.0, "yard_m2": 106.0})
+        self.assertEqual(said(dlg), {})
+        dlg.deleteLater()
+        dlg = _dialog(areas={"beds": 2, "beds_m2": 230.0, "yard_m2": 400.0})
+        most = "The most one plan holds: about "
+        self.assertEqual(said(dlg), {
+            "now": most + "50% of this ground once grown."})
+        dlg._where["yard"].setChecked(True)
+        self.assertEqual(said(dlg), {
+            "now": most + "40% of this ground once grown. Draw beds to choose "
+            "where they go."})
+        dlg._full["summers"].setChecked(True)
+        self.assertEqual(list(said(dlg)), ["summers"])
+        self.assertIn("about 30% of this ground", said(dlg)["summers"])
+        dlg._where["beds"].setChecked(True)
+        self.assertEqual(said(dlg), {})
+        # Each stands under its own choice.
+        col = dlg._full["now"].parentWidget().layout()
+        for key, note in dlg._ceiling.items():
+            self.assertEqual(col.indexOf(note),
+                             col.indexOf(dlg._full[key]) + 1, key)
+        dlg.deleteLater()
+
+    def test_a_plan_of_berries_holds_fewer(self):
+        dlg = _dialog(preselected=["food_producing"])
+        self.assertTrue(dlg._full["now"].text().startswith(
+            "Fill it now: up to "))
+        self.assertIn("plants, up to $", dlg._full["now"].text())
+        dlg._musts["food_producing"].setChecked(False)
+        self.assertTrue(dlg._full["now"].text().startswith(
+            "Fill it now: about "))
+        dlg.deleteLater()
+
     def test_must_haves_word_for_word(self):
         dlg = _dialog(place="Edmonton",
                       preselected=["well_behaved", "low_cost"])
@@ -334,12 +372,18 @@ class TestTheEstimate(unittest.TestCase):
         self.assertLess(now["low"], now["high"])
         self.assertEqual(estimate(0, 0.7)["plants"], 0)
 
-    def test_it_is_near_what_the_probe_yard_placed(self):
-        """248 and 92 plants were placed on the probe's 150 m² (V3.29;
-        267 and 95 in V3.28, before the fill took the widest plants)."""
-        from src.plan_cover import estimate
-        self.assertLess(abs(estimate(150, 0.70)["plants"] - 248), 248 * 0.25)
-        self.assertLess(abs(estimate(150, 0.40)["plants"] - 92), 92 * 0.25)
+    def test_it_never_promises_more_than_a_plan_holds(self):
+        """400 m² was quoted 690 plants at $6,200 to $13,100 (F411); what the
+        plans hold is ``tests/test_first_price.py``'s."""
+        from src.plan_cover import COVER_TARGETS, estimate
+        from src.planting_rules import MAX_GENERATED_PLANTS
+        for target in COVER_TARGETS.values():
+            said = [estimate(m2, target) for m2 in range(5, 3000, 35)]
+            plants = [e["plants"] for e in said]
+            self.assertEqual(plants, sorted(plants))
+            self.assertEqual(max(plants), MAX_GENERATED_PLANTS)
+            self.assertEqual(said[0]["cover"], target)
+            self.assertLess(said[-1]["cover"], target)
 
 
 if __name__ == "__main__":

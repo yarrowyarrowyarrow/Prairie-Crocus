@@ -68,7 +68,7 @@ from src import catalogue_reads
 from src import scene_text
 from src import scene3d_creatures as creatures
 from src import scene3d_stops as stops
-from src import time_track
+from src import time_track, window_place
 from src.step_slider import StepSlider
 # V4.03 (F327): the three doors (Look, Walk, Fly) over the viewer, and the
 # short list of creatures the Fly door offers.
@@ -155,7 +155,7 @@ class Scene3DWindow(QWidget):
         self._push_timer.setInterval(PUSH_EVERY_MS)
         self._push_timer.timeout.connect(self._on_push_interval)
         self.setWindowTitle(f"{APP_NAME}: 3D Preview")
-        self.resize(960, 700)
+        window_place.fit(self, 960, 700)
         # The app's dark surface (F209, V3.08): a top-level window inherits
         # nothing from the main window's stylesheet.
         from src.ui_style import WINDOW_STYLE

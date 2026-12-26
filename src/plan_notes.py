@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from src import poison_words
+
 #: Codes whose note becomes a *What I could not do* line: ``code: words``, the
 #: words formatted with the note's fields.
 COULD_NOT = {
@@ -77,6 +79,7 @@ ADVANCED_ONLY = {
     "companion": "companion spacing, an advanced tool",
     "for_animal": "the wildlife picker is an advanced tool",
     "water_only": "the wildlife picker is an advanced tool",
+    "animal_left_out": "the wildlife picker is an advanced tool",     # F410
     "unbacked": "a goal no data backs is not offered",
     "caveat": "said beside the box in the dialog",
     "goal_added": "said on the plant's page",
@@ -185,6 +188,10 @@ def summary(project: dict, notes: list, *, where: str = "",
         lines.append(items.item_flowers(d).lines[0])
         lines.append(items.item_food(d).lines[0])
         lines.append(_cost_line(d))
+        # What a person must be told comes before what the plan did, so the
+        # limit of lines never cuts it (V5.05, F410).
+        lines += [said for said in [poison_words.line(d.ids, d.get_plant)]
+                  if said]
         lines += could_not(notes, DID)
     return {"heading": heading, "lines": lines[:MAX_LINES],
             "could_not": could_not(notes)}

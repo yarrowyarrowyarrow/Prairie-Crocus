@@ -36,6 +36,7 @@ from src import scene3d_creature_card as card
 from src import scene3d_creatures as creatures
 from src import scene3d_picker as picker
 from src import scene3d_settle_flow as settle_flow
+from src import window_place
 
 #: The last entry's data: not a creature, the way to all of them.
 MORE = "more"
@@ -298,7 +299,7 @@ class AllCreatures(QDialog):
         self._photos = card.cached_photos(
             c.get("fid") for _l, c in rows if c is not None)
         self.setWindowTitle("Fly as…")
-        self.resize(780, 560)
+        window_place.fit(self, 780, 560)
         outer = QHBoxLayout(self)
         left = QWidget()
         lay = QVBoxLayout(left)

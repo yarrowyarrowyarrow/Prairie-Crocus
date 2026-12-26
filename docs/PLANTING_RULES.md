@@ -7,7 +7,10 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 ## What is offered
 
 - **A plan offers native plants only: native to the province the pin is in, where the catalogue records the province, else those the catalogue's own native flag marks. With the region's natives-only goal ticked, only those its pack lists as native near the pin. When the yard and the goals leave no plant, the goals are let go first, then the yard's other filters but that list; a native rule holds at every step.**
-  Before V2.85 a goal with a filter of its own (pollinators, pet-safe) dropped the native requirement, and one province's flag was read wherever the pin was: a yard could be handed a plant native only to the next province (Bur Oak was), and a yard there could never get one. *The province since V2.85 (F154); the region's list since V3.12 (F220), the pin's own pack's since V3.24. In `llm_design._site_filters`, `llm_design._native_default`, `llm_design._without_superseded_native`, `llm_design._with_local`.*
+  Before V2.85 a goal with a filter of its own (pollinators, pet-safe) dropped the native requirement, and one province's flag was read wherever the pin was: a yard could be handed a plant native only to the next province (Bur Oak was), and a yard there could never get one. *The province since V2.85 (F154); the region's list since V3.12 (F220), the pin's own pack's since V3.24. In `llm_design._site_filters`, `llm_design._native_default`, `llm_design._without_superseded_native`, `plan_leaves_out.refusals`.*
+
+- **A plan leaves out every plant rated highly poisonous to people, and everything a ticked box says to leave out (poisonous to pets or people at all, known to spread, hard to buy), at every step that chooses a plant, communities and repairs included. Only an animal the person chose, whose young eat nothing else here, lifts the first; nothing lifts a box.**
+  All seven default plans the V5.04 review made of 106 m² or more held Spreading Dogbane, up to 36 of it, and none said what it is; with the people's box ticked a plan still held Golden Bean, brought by a community nobody had checked. The rating decides, not a list of names. Most plants have no record either way and are kept: a blank is not a promise (P9). *The boxes since V1.44, and at every step since V5.05 (F410), with the plan's own rule. In `plan_leaves_out.OWN_RULE`, `plan_leaves_out.BOXES`, `plan_leaves_out.needed`.*
 
 - **Plants come in the plant list's own order. When the pin is in a region pack's area its bands come first: top picks, good picks, little recorded, then plants for a pond and plants not native around the pin. Within a band a plant recorded near the yard comes first, then what a plant feeds (its Impact), then a plant a local seller lists.**
   The owner: the plants "should focus on and lead with those making the greatest impact ecologically and most feasibly to plant". Until V3.26 every list a beginner saw first was A to Z. *Since V3.26 (the bands, PR-6); recorded near since V2.85. In `plant_priority.assess`, `plant_priority.BANDS`, `llm_design._priority`, `site_fit.locality_rank`.*
@@ -23,6 +26,9 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 
 - **Up to 3 seeded communities are chosen for how they fit: +2 for each goal their name or description answers, +3 once for the region's own words; and among those that fit, +1 when every member is sold, -1 with one rarely sold, -2 with more than 33% rarely sold.**
   A community is placed whole, so one rare member is a plant the owner cannot buy; availability alone never picks one. *What can be bought since V3.14; the scores' first release is not recorded. In `planting_rules.MAX_COMMUNITIES`, `planting_rules.COMMUNITY_POINTS`, `planting_rules.MANY_RARE`.*
+
+- **A community is offered when every plant in it is native here and its centre plant fits the ground. It is planted without the plants the plan leaves out, while its centre plant stays and no more than 33% of its plants go; past that it is not planted at all.**
+  Refusing a community for any one plant cost the default plan both its flower borders, over three Blanketflowers, and put a berry hedge in their place. Planting one however much it lost gave a Peavine & Aster Thicket with no peavine in it. *Native since V2.85 (F154) and V3.12 (F220); the plants left out since V5.05 (F410). In `planting_rules.MAX_LEFT_OUT`, `plan_leaves_out.communities_for_site`, `plan_leaves_out.still_itself`.*
 
 ## How many
 
@@ -61,7 +67,7 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 - **A plan never holds both a juniper and a saskatoon or hawthorn. Junipers carry a rust that spots saskatoon and hawthorn leaves and berries, and its spores travel hundreds of metres, so one yard cannot keep them apart.**
   The owner's answer to V3.77's decisions. *Since V3.79 (F169). In `rust_hosts.RISK`, `rust_hosts.GENERA`.*
 
-- **A community is extra kinds, placed whole and kept out of the drifts: planned only where some bed has room for it, all of them at most 30% of the plants, and none whose one pocket would be more than 50% of the plan. One community is placed twice where the ground holds 24 anchors; a mix of them goes in a pocket each, one more at 24 anchors and two more at 48, at most 12.**
+- **A community is extra kinds, placed as one and kept out of the drifts: planned only where some bed has room for it, all of them at most 30% of the plants, and none whose one pocket would be more than 50% of the plan. One community is placed twice where the ground holds 24 anchors; a mix of them goes in a pocket each, one more at 24 anchors and two more at 48, at most 12.**
   A community counted but never fitted left a back bed two kinds; on the whole lot's anchors three pockets were planned in one front bed, and placed last none fitted. *Pockets since V2.23; the room and the shares since V3.80. In `plan_layers.COMMUNITY_SHARE`, `plan_layers.COMMUNITY_MAX_SHARE`, `planting_rules.MIX_ROOM`, `planting_rules.MAX_MIX_POCKETS`.*
 
 ## Layers

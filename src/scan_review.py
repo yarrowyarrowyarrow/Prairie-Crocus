@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import (
     QListWidget, QListWidgetItem, QVBoxLayout, QWidget,
 )
 
-from src import existing_trees, scan_review_map
+from src import existing_trees, scan_review_map, window_place
 from src.sun_shade import describe_feature
 
 INTRO = ("Each find is numbered on the map. Click a row, or a number on the "
@@ -109,7 +109,7 @@ class ScanReview(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         lay.addWidget(buttons)
-        self.resize(460, 580)
+        window_place.fit(self, 460, 580)
         self._run_js(scan_review_map.show(self._spots))
         if clicks is not None:
             clicks.connect(self.choose_at)

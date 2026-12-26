@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.design_goals import GOALS, LOCAL_KEY
-from src.plan_cover import COVER_TARGETS, estimate
+from src.plan_cover import COVER_TARGETS, SHORT_BY, estimate
 
 TITLE = "Plan my yard"
 
@@ -70,9 +70,11 @@ _MUST_TIPS = {
     "pet_friendly": ("Most plants have no record either way, so this leaves "
                      "out only the ones known to be poisonous to cats and "
                      "dogs. It does not promise the rest are safe."),
-    "kid_friendly": ("Most plants have no record either way, so this leaves "
-                     "out only the ones known to be poisonous to people, and "
-                     "thorny ones. It does not promise the rest are safe."),
+    # Every plan leaves out what is rated highly poisonous (F410, V5.05).
+    "kid_friendly": ("Every plan leaves out the most poisonous. This leaves "
+                     "out all that is recorded as poisonous to people, and "
+                     "thorny plants. Most plants have no record either way, "
+                     "so it does not promise the rest are safe."),
 }
 
 #: How full (§4.3, decision Y3): ``(key, density for the main pass)``. The
@@ -116,12 +118,16 @@ def must_have_words(place: str = "") -> list:
     return out
 
 
-def fullness_words(key: str, area_m2: float) -> str:
-    """A How-full choice with its estimate (§4.3): "Fill it now: about 260
-    plants, about $2,300–$4,900"."""
+def fullness_words(key: str, area_m2: float, *, at_most: bool = False) -> str:
+    """A How-full choice with its estimate (§4.3): "Fill it now: about 230
+    plants, about $2,100–$4,100". ``at_most`` for a plan of berries alone,
+    which has fewer kinds to fill with: up to that many, and often half."""
     est = estimate(area_m2, COVER_TARGETS[key])
-    n = f"about {est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
-    cost = f"about ${est['low']:,}–${est['high']:,}"
+    n = f"{est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
+    if at_most:
+        n, cost = f"up to {n}", f"up to ${est['high']:,}"
+    else:
+        n, cost = f"about {n}", f"about ${est['low']:,}–${est['high']:,}"
     if key == "now":
         return f"Fill it now: {n}, {cost}"
     if key == "summers":
@@ -129,6 +135,18 @@ def fullness_words(key: str, area_m2: float) -> str:
     share = f"{COVER_TARGETS[key]:.0%}"
     name = "Sparse" if key == "sparse" else "Balanced"
     return f"{name}: {share} covered once grown, {n}"
+
+
+def ceiling_words(key: str, area_m2: float, *, in_beds: bool = False) -> str:
+    """What the choice comes to on ground one plan cannot fill (F411, V5.05),
+    or ``""`` on ground it can. The app had promised to fill any yard, at a
+    price for plants no plan would hold."""
+    reach = estimate(area_m2, COVER_TARGETS[key])["cover"]
+    if COVER_TARGETS[key] - reach < SHORT_BY:
+        return ""
+    return (f"The most one plan holds: about {round(reach, 1):.0%} of this "
+            "ground once grown."
+            + ("" if in_beds else " Draw beds to choose where they go."))
 
 
 def _area_words(m2: float) -> str:
@@ -165,6 +183,7 @@ class GenerateDesignDialog(QDialog):
         self._match_site_check: QCheckBox | None = None
         self._where: dict = {}
         self._full: dict = {}
+        self._ceiling: dict = {}
         self._musts: dict = {}
         self._yard: dict = {}
         self._street: QComboBox | None = None
@@ -350,10 +369,17 @@ class GenerateDesignDialog(QDialog):
             group.addButton(r)
             col.addWidget(r)
             self._full[key] = r
+            # Under the choice it is said of, while that one is ticked.
+            note = self._ceiling[key] = QLabel()
+            note.setWordWrap(True)
+            note.setIndent(24)
+            col.addWidget(note)
         self._full["now"].setChecked(True)
         self._full["summers"].setToolTip(
             "Fewer plants now, which fill in as they grow. Mulch the ground "
             "between them meanwhile.")
+        for r in self._full.values():
+            r.toggled.connect(self._say_fullness)
         self._say_fullness()
         layout.addWidget(box)
 
@@ -361,8 +387,15 @@ class GenerateDesignDialog(QDialog):
         if not self._full:
             return
         m2 = self.area_m2()
+        berries = self._musts.get("food_producing")
         for key, r in self._full.items():
-            r.setText(fullness_words(key, m2))
+            r.setText(fullness_words(
+                key, m2,
+                at_most=berries is not None and berries.isChecked()))
+            said = r.isChecked() and ceiling_words(
+                key, m2, in_beds=self.where() == "beds")
+            self._ceiling[key].setText(said or "")
+            self._ceiling[key].setVisible(bool(said))
 
     def _build_musts(self, layout, place: str) -> None:
         box = QGroupBox("Anything it must do?")
@@ -377,6 +410,9 @@ class GenerateDesignDialog(QDialog):
                 cb.setToolTip(_MUST_TIPS[key])
             col.addWidget(cb)
             self._musts[key] = cb
+            if key == "food_producing":
+                cb.toggled.connect(self._say_fullness)
+        self._say_fullness()
         layout.addWidget(box)
 
     def _build_budget(self, layout) -> None:

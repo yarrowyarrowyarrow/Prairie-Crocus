@@ -1,0 +1,106 @@
+"""
+tests/test_first_price.py: the price said before a plan is made is the plan's
+(F411, V5.05).
+
+Plan My Yard says how many plants and how much before anything is planted. The
+review of V5.04 found 400 m² quoted at 690 plants and $6,200 to $13,100, and
+planned with 300 at $2,700 to $5,500; a smaller yard was quoted too little. So
+this plans whole yards, as the window opens, and holds its words to them.
+"""
+
+import math
+import os
+import re
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import temp_db  # noqa: E402
+
+temp_db()
+
+from src import sourcing, yard_overview  # noqa: E402
+from src.llm_design import (  # noqa: E402
+    _fill_to_cover, generate_design_offline)
+from src.plan_cover import COVER_TARGETS, estimate  # noqa: E402
+
+LAT, LNG = 53.5461, -113.4938
+SITE = {"latitude": LAT, "longitude": LNG, "hardiness_zone": 3}
+AS_IT_OPENS = ["local_native", "pollinator", "well_behaved", "low_cost"]
+#: A bed, three yards, and a lot past what one plan can fill.
+YARDS = ((20, "now", "back"), (60, "summers", "front"), (106, "now", "front"),
+         (150, "summers", "back"), (400, "now", "back"))
+
+
+def plan(area_m2, key, setting, goals=AS_IT_OPENS):
+    """``(plants, low, high, cover)`` of a plan of a plain yard, half as wide
+    again as it is deep."""
+    w = math.sqrt(area_m2 * 1.5)
+    dlat = area_m2 / w / 111_320
+    dlng = w / (111_320 * math.cos(math.radians(LAT)))
+    made = generate_design_offline(
+        site_config=SITE, goals=goals, setting=setting,
+        cover=COVER_TARGETS[key],
+        boundary=[(LAT, LNG), (LAT, LNG + dlng), (LAT + dlat, LNG + dlng),
+                  (LAT + dlat, LNG)])
+    low, high = sourcing.estimate_cost(made.placed_plants)
+    return (len(made.placed_plants), low, high,
+            yard_overview.cover(made.as_dict())["share"])
+
+
+class TestTheFirstPriceIsThePlans(unittest.TestCase):
+
+    def test_plants_price_and_cover(self):
+        """Nine in ten of 117 plans came within 20% under and 40% over; these
+        five within 30% of what was said."""
+        for area, key, setting in YARDS:
+            with self.subTest(area=area, key=key, setting=setting):
+                said = estimate(area, COVER_TARGETS[key])
+                plants, low, high, cover = plan(area, key, setting)
+                self.assertLess(abs(plants / said["plants"] - 1), 0.30,
+                                (plants, said))
+                self.assertLess(abs(low / said["low"] - 1), 0.30, (low, said))
+                self.assertLess(abs(high / said["high"] - 1), 0.30,
+                                (high, said))
+                self.assertLess(abs(cover - said["cover"]), 0.08,
+                                (cover, said))
+
+    def test_berries_alone_never_come_to_more(self):
+        """*Food for people* leaves a plan few kinds to fill with, and the
+        words say *up to*."""
+        for area in (60, 200):
+            plants, _low, high, _cover = plan(
+                area, "now", "back", AS_IT_OPENS + ["food_producing"])
+            said = estimate(area, COVER_TARGETS["now"])
+            with self.subTest(area):
+                self.assertLessEqual(plants, said["plants"])
+                self.assertLessEqual(high, said["high"])
+
+    def test_a_point_or_two_is_no_shortfall(self):
+        """A plan says it fell short where the window would have: "about 69%,
+        not 70%" stood under *What I could not do* until V5.05."""
+        for reached, said in ((0.69, False), (0.66, False), (0.64, True),
+                              (0.27, True)):
+            with mock.patch("src.plan_cover.fill_to_cover", return_value={
+                    "added": 0, "cover": reached, "stopped": "limit"}), \
+                    mock.patch("src.llm_design._add_warning") as warn:
+                _fill_to_cover(None, [], None, [], "", 0.70, None)
+            self.assertEqual(warn.called, said, reached)
+
+    def test_the_words_carry_these_figures(self):
+        try:
+            import PyQt6                                     # noqa: F401
+        except ImportError:
+            self.skipTest("PyQt6 not installed in this env")
+        from src.generate_design_dialog import fullness_words
+        said = estimate(400, COVER_TARGETS["now"])
+        self.assertEqual(
+            [int(n.replace(",", "")) for n in
+             re.findall(r"\d[\d,]*", fullness_words("now", 400))],
+            [said["plants"], said["low"], said["high"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

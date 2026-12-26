@@ -101,6 +101,20 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(self._win.windowTitle(),
                          window_title(version=running_version()))
 
+    def test_where_it_was_left_is_remembered(self):
+        """``src/window_place.py`` asks the real window for its panel and the
+        splitter (F412, V5.05); how it comes back is
+        ``tests/test_window_place.py``'s, on a window without a map."""
+        import tempfile
+        from PyQt6.QtCore import QSettings
+        from src import window_place
+        kept = QSettings(os.path.join(tempfile.mkdtemp(), "s.ini"),
+                         QSettings.Format.IniFormat)
+        window_place.remember(self._win, kept)
+        self.assertTrue(kept.value(window_place.KEY_PLACE))
+        self.assertEqual(kept.value(window_place.KEY_PANEL),
+                         " ".join(map(str, self._win._splitter.sizes())))
+
     def test_initial_project_state(self):
         self.assertEqual(self._win._project["type"], "FeatureCollection")
         self.assertEqual(self._win._project["features"], [])

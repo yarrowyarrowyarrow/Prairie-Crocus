@@ -170,10 +170,11 @@ class TestTheCommunityLibrary(unittest.TestCase):
 class TestTheGenerator(unittest.TestCase):
 
     def test_the_goal_reaches_the_site_filters(self):
-        self.assertEqual(llm._with_local({"zone": 4}, ["edmonton_native"]),
-                         {"zone": 4, "native_near": "edmonton"})
-        self.assertEqual(llm._with_local({"zone": 4}, ["native_only"]),
-                         {"zone": 4})
+        """With whatever else a plan leaves out (V5.05, F410)."""
+        from src.plan_leaves_out import refusals
+        self.assertEqual(refusals(["edmonton_native"]).get("native_near"),
+                         "edmonton")
+        self.assertNotIn("native_near", refusals(["native_only"]))
 
     def test_communities_follow_the_list(self):
         kept = llm._communities_for_site(

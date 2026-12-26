@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from tests._support import qapp  # noqa: E402
+from tests._support import qapp, temp_db  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -400,11 +400,11 @@ class TheStatusWordsAndTheTotal(unittest.TestCase):
         from src.planting_plan import build_planting_plan, render_plan_text
         from src.project_store import ProjectStore
         from src.sourcing import format_cost
-        from src import pdf_export as pe
+        from src import pdf_planting_plan as page
         project, _missing = build_example_project()
         placed = list(ProjectStore(project).placed_plants)
         plan = build_planting_plan(placed, bed_area_m2=40.0)
-        parts, total, words = pe._plan_total_lines(plan)
+        parts, total, words = page.total_lines(plan)
         grand = format_cost(plan.grand_low, plan.grand_high)
         self.assertEqual(total, f"Estimated total: {grand}")
         self.assertIn(grand, render_plan_text(plan))
@@ -432,3 +432,107 @@ class TheStatusWordsAndTheTotal(unittest.TestCase):
         self.assertIn("prices vary by nursery and year.", flat)
         # The status words are still there, now in their own colour.
         self.assertIn("Looks good", flat)
+
+
+@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
+class TestALongListTakesAnotherSheet(unittest.TestCase):
+    """V5.05: the example park's planting plan stopped at 75 of its 106 kinds,
+    with no total, no word of its poisonous plants and no order of work; its
+    numbered map's key stopped at 54."""
+
+    W, H = 750.0, 900.0
+
+    @classmethod
+    def setUpClass(cls):
+        temp_db(prefix="permadesign_pdf_long_")
+        from src.db.plants import get_all_plants, init_db
+        init_db()
+        rows = sorted(get_all_plants(), key=lambda r: r["common_name"])
+        cls.placed = [{"plant_id": r["id"], "common_name": r["common_name"],
+                       "lat": 53.5461 + i * 2e-5, "lng": -113.4938}
+                      for i, r in enumerate(rows)]
+        cls._app = qapp()
+
+    def _sheets(self, draw):
+        """What ``draw(painter, new_page)`` puts on each sheet, as
+        ``[(top, words)]``."""
+        sheets = [[]]
+
+        class Paper:
+            def drawText(self, *args):
+                sheets[-1].append((args[0].top(), str(args[-1])))
+
+            def __getattr__(self, _name):
+                return lambda *a, **k: None
+
+        draw(Paper(), lambda: sheets.append([]))
+        return sheets
+
+    def _plan(self, kinds):
+        from src.planting_plan import build_planting_plan
+        return build_planting_plan(self.placed[:kinds])
+
+    def test_the_plan_prints_every_kind_and_what_follows_them(self):
+        from src import pdf_planting_plan
+        from src.pdf_planting_plan import total_lines
+        plan = self._plan(120)
+        sources = [("A nursery", "Edmonton", "")] * 5
+        sheets = self._sheets(lambda paper, turn: pdf_planting_plan.draw(
+            paper, self.W, self.H, plan, 1.0, sources=sources, new_page=turn))
+        self.assertGreater(len(sheets), 1)
+        self.assertEqual([sheet[0][1] for sheet in sheets],
+                         ["Planting Plan"]
+                         + ["Planting Plan (continued)"] * (len(sheets) - 1))
+        words = [text for sheet in sheets for _top, text in sheet]
+        for item in plan.items:
+            self.assertEqual(words.count(item.common_name), 1,
+                             item.common_name)
+        after = [total_lines(plan)[1], "Phased planting (work top to bottom)",
+                 "Where to buy"]
+        self.assertEqual([t for t in words if t in after], after)
+        poison = [t for t in words if t.startswith("Poisonous to")]
+        self.assertTrue(poison)
+        self.assertLess(words.index(after[0]), words.index(poison[0]))
+        self.assertLess(words.index(poison[0]), words.index(after[1]))
+        self.assertEqual(words.count("A nursery · Edmonton"), 5)
+        # A sheet that carries a table on says whose, over its columns again.
+        for sheet in sheets:
+            tops = [t for t, text in sheet if text == "Species"]
+            rows = [t for t, text in sheet if text in ("container",
+                                                       "plug or seed")]
+            if rows:
+                self.assertLess(min(tops), min(rows))
+
+    def test_nothing_runs_off_the_foot(self):
+        from src import pdf_planting_plan
+        for kinds in range(30, 121, 5):
+            plan = self._plan(kinds)
+            sheets = self._sheets(lambda paper, turn: pdf_planting_plan.draw(
+                paper, self.W, self.H, plan, 1.0, new_page=turn))
+            for sheet in sheets:
+                self.assertLessEqual(max(t for t, _text in sheet),
+                                     self.H - 20, kinds)
+
+    def test_a_short_plan_is_one_sheet(self):
+        from src import pdf_planting_plan
+        plan = self._plan(20)
+        self.assertEqual(len(self._sheets(
+            lambda paper, turn: pdf_planting_plan.draw(
+                paper, self.W, self.H, plan, 1.0, new_page=turn))), 1)
+
+    def test_the_maps_key_names_every_number(self):
+        from src.pdf_export import _draw_planting_map
+        from src.planting_map import build_planting_map
+        placed = self.placed[:120]
+        pmap = build_planting_map(placed, {"features": [], "properties": {}},
+                                  plan=self._plan(120))
+        self.assertEqual(len(pmap.key), 120)
+        sheets = self._sheets(lambda paper, turn: _draw_planting_map(
+            paper, self.W, self.H, pmap, 1.0, new_page=turn))
+        self.assertGreater(len(sheets), 1)
+        self.assertEqual(sheets[1][0][1], "Planting Map (continued)")
+        named = [text.split(".")[0] for sheet in sheets for _top, text in sheet
+                 if "×" in text]
+        self.assertEqual(named, [str(n) for n in range(1, 121)])
+        for sheet in sheets:
+            self.assertLessEqual(max(t for t, _text in sheet), self.H - 20)

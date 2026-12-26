@@ -120,6 +120,14 @@ and the owner's reasons.
 - **Rust hosts**: `src/rust_hosts.py` (`part`) keeps one plan from holding
   both junipers and saskatoons or hawthorns (spacing cannot separate them),
   and says which it left out.
+- **What a plan leaves out** (V5.05): `src/plan_leaves_out.py`. What is rated
+  highly poisonous to people, and what each ticked box refuses, are folded into
+  `site_filters` once (`refusals`), so the pool, the repairs and the top-ups
+  search by it; a community goes in short of a plant or two, or not at all
+  (`still_itself`), and `place_polyculture(without=)` places it. **A step that
+  picks from rows instead of searching asks `rated_high` itself.** Only an
+  animal the person chose, whose young eat nothing else here, lifts the rule
+  (`needed`); nothing lifts a box. A new *leave out* goal goes in `BOXES`.
 - **What is offered at all**: nativity is the pin's region's rule
   (`native_near`, read through `src/native_here.py`; never type a place's name
   or read `native_to_alberta` here), the order is `src/plant_priority.py` then
