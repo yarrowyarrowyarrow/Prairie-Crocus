@@ -176,10 +176,10 @@ function buildGround(group, sc) {
     }
   }
   geo.computeVertexNormals();
-  // Pale where nothing is recorded (a yard, the owner's D3: 02c-site.js);
-  // meadow for a walk and for any scene that does not say.
-  const pale = typeof sitePaleGround === 'function' ? sitePaleGround(sc) : null;
-  const mesh = new THREE.Mesh(geo, stageGround(pale || groundMatFor(sc.month), b));
+  // A quiet lawn round a yard (02c-site.js); meadow for a walk and for any scene
+  // that does not say.
+  const quiet = typeof siteQuietLawn === 'function' ? siteQuietLawn(sc) : null;
+  const mesh = new THREE.Mesh(geo, stageGround(quiet || groundMatFor(sc.month), b));
   mesh.name = 'ground';
   mesh.renderOrder = GROUND_ORDER;           // under what is painted on it (02c-site.js)
   mesh.receiveShadow = true;

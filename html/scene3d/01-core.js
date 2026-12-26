@@ -476,8 +476,12 @@ function updateAtmosphere(altDeg) {
   sun.color.copy(_ATM.sunLow).lerp(_ATM.sunNoon, t);
   sun.intensity = 1.5 + 0.9 * t;                       // softer key when low
   hemi.intensity = 0.55 + 0.35 * t;
-  scene.fog.color.copy(skyU.uHorizon.value);           // ground melts into haze
+  _hazeOfSky();                                        // ground melts into haze
 }
+// The dome writes its colours as they are and all else through the screen's own
+// curve, so the haze in the sky's colour came out lighter than the sky: a white
+// band along the horizon, seen since the ground there is a lawn (V4.97).
+function _hazeOfSky() { scene.fog.color.copy(skyU.uHorizon.value).convertSRGBToLinear(); }
 
 // ── Night (V2.12) ────────────────────────────────────────────────────────────
 // A moonlit render for when the sun is down: a deep sky, a moon disc high in the

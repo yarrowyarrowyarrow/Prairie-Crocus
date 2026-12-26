@@ -32,6 +32,7 @@
 // piece by piece (stonesLaid).
 const GROUND_LOOK = {
   lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.13, 0.16, 0.5], shine: 0.05, glow: 0.5 },
+  quiet_lawn:  { of: 'lawn', asleep: 'lawn_asleep', tint: [1.78, 1.53, 1.94], vary: [0.07, 0.1, 0.25], shine: 0.03, glow: 0.35, stage: true },      // round the yard, out to the haze
   bed:         { of: 'bed', vary: [0.12, 0.2, 0], shine: 0, glow: 0 },
   mulch:       { of: 'mulch', vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   road:        { of: 'road', vary: [0.05, 0.12, 0], shine: 0.05, glow: 0, run: 1 },
@@ -146,6 +147,15 @@ float gdReach( vec2 at, float high, vec3 l, float lod ) {
 `;
 
 const _GD_MAP = `
+#ifdef GD_STAGE
+// Under the yard's own lawn, the street or the snow nothing of it is seen (groundShade): nothing is worked out.
+if ( texture2D( uGdShade, ( vec2( vGdW.x, - vGdW.z ) - uGdShadeBox.xy ) * uGdShadeBox.zw ).b < 0.004 ) {
+  gl_FragColor = vec4( diffuse * uGdMid * RECIPROCAL_PI * ambientLightColor, 1.0 );
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+  return;
+}
+#endif
 vec3 gdV = cameraPosition - vGdW; float gdFar = length( gdV ); gdV /= gdFar;
 vec3 gdN = inverseTransformDirection( normalize( vNormal ), viewMatrix );
 #ifdef GD_FACE
@@ -187,14 +197,25 @@ if ( gdClose > 0.0 ) {
   gdReached = gdReach( gdAt, gdHigh, gdRay, lod );
 }
 #endif
+#ifdef GD_STAGE
+// It fills half of every picture, and is quiet: one reading, as fine as the pixel is wide and not as it is
+// long. (Read along its length as the yard's own is, this was half of the frame.)
+float gdLodOut = max( lod - 0.25, max( gdFoot.x, gdFoot.y ) + log2( uGdSize.w ) - 1.25 );
+vec4 gdColour = textureLod( map, gdAt, gdLodOut );
+#else
 vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy );
+#endif
 #ifdef GD_FLAT
 // Thin things fade as they are averaged: kept as wide as they are. Seen edge on a picture
 // is nothing. And where there is nothing, nothing more is asked.
 gdColour.a *= ( 1.0 + 0.3 * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
 if ( gdColour.a < alphaTest ) discard;
 #endif
+#ifdef GD_STAGE
+vec4 gdFace = textureLod( uGdFace, gdAt, gdLodOut );
+#else
 vec4 gdFace = textureGrad( uGdFace, gdAt, gdDx, gdDy );
+#endif
 vec3 gdTilt = vec3( gdFace.xy * 2.0 - 1.0, 0.0 ); gdTilt.z = sqrt( max( 0.02, 1.0 - dot( gdTilt.xy, gdTilt.xy ) ) );
 #ifdef GD_FLAT
 // From behind, what leaned to one side leans to the other, and what faced up faces down.
@@ -427,6 +448,15 @@ function* groundShadeSteps(sc) {
   // Lifted at the dark end only: open ground stays as it was.
   const v = Math.round(255 * GROUND_LEAST);
   g.globalCompositeOperation = 'screen'; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, N, N);
+  // And in its blue, what of the open ground lies under something that hides it whole: none there.
+  // (A lawn lies three centimetres over it, and along its near edge the eye sees under that far.)
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = g.strokeStyle = '#00f'; g.fillRect(0, 0, N, N);
+  const hides = (draw) => { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff0'; draw(); };
+  if (typeof snowDeep === 'function' && snowDeep(sc) > 0.01) hides(() => g.fillRect(2, 2, N - 4, N - 4));
+  else for (const s of sc.surfaces || []) if (s.base && s.ring && s.ring.length > 2) {
+    g.beginPath(); s.ring.forEach((q, k) => (k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.closePath(); hides(() => g.fill());
+    g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineWidth = 1.8 * Math.max(sx, sy); g.stroke();
+  }
   let t = GROUND_U.uGdShade.value;
   if (!t || !t.isCanvasTexture) { t = GROUND_U.uGdShade.value = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
   t.needsUpdate = true; GROUND_U.uGdShadeBox.value.set(x0, y0, 1 / w, 1 / h);

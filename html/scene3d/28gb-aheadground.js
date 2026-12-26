@@ -82,7 +82,7 @@ function yardMaterials(sc) {
     if (lines.includes('hedge')) uprightMat('sprig_other', 'sprigs', null, snow);
     if (litterTime(sc)) litterMat();
   } finally { _gdStandIn = null; }
-  const out = lastSceneObj ? [] : [stageGround(sitePaleGround(sc) || groundMatFor(m), sc.bounds)];     // (round it, kept as it is)
+  const out = lastSceneObj ? [] : [stageGround(siteQuietLawn(sc) || groundMatFor(m), sc.bounds)];     // (round it, kept as it is)
   for (const k in SITE_MATS) {
     const mat = SITE_MATS[k];
     if (!had.has(k) && (mat.map === _agNothing || mat.userData.water)) { mat.userData.nothing = true; out.push(mat); delete SITE_MATS[k]; }

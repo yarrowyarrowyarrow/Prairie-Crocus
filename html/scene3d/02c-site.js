@@ -82,10 +82,12 @@ const SURFACE_LOOK = {
   deck:         { rank: 6, tile: 1.4, base: '#9c7a5b', hard: true, pattern: 'boards',
                   blobs: [[16, 14, 30, ['132,102,74', '170,136,104'], 0.12, 0.16]] },
   custom:       { rank: 7, tile: 1, soft: true },   // the person's own colour
-  // Not surfaces of the design: the ground where nothing is recorded, and the
-  // street. Pale, plain, and under everything.
-  pale:         { rank: 0, tile: 9, base: '#bfc3b2', soft: true,
-                  blobs: [[26, 24, 56, ['178,184,166', '204,206,192'], 0.12, 0.14]] },
+  // Not surfaces of the design: the ground where nothing is recorded, which is a
+  // quiet lawn (V4.97), and the street. Under everything.
+  quiet_lawn:   { rank: 0, tile: 9, base: '#a9bc88', soft: true, turns: true,
+                  blobs: [[26, 24, 56, ['158,178,124', '186,200,152'], 0.12, 0.14]],
+                  asleep: { base: '#c2bd9a',
+                    blobs: [[26, 24, 56, ['186,182,146', '172,176,138'], 0.12, 0.14]] } },
   sidewalk:     { rank: 0, tile: 1.5, base: '#d6d4cc', hard: true, joints: 1 },
   road:         { rank: 0, tile: 4, base: '#a9a9a5', hard: true,
                   specks: [400, 'rgba(120,120,116,0.4)', 0.4, 1.0] },
@@ -182,7 +184,7 @@ function siteMat(kind, month, raised) {
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
-                   depthWrite: !!raised || kind === 'pale' };      // 'pale' is the ground itself
+                   depthWrite: !!raised || kind === 'quiet_lawn' };      // which is the ground itself
     if (!opts.depthWrite) Object.assign(opts, _sitePulled());
     mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
       : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
@@ -212,12 +214,13 @@ function siteMat(kind, month, raised) {
   return mat;
 }
 
-// The ground where nothing is drawn (the owner's D3): pale for a yard. A scene
-// that does not say (the probes, the sprite gallery, anything from before
-// V3.45) and a walk through a wild community keep the meadow.
-function sitePaleGround(sc) {
-  return sc && sc.ground === 'pale' && !_winter(sc.month)
-    ? siteMat('pale', sc.month) : null;
+// The ground where nothing is drawn: a quiet lawn round a yard (the owner, 26
+// December 2026; pale until V4.97, their D3 of November). A scene that does not
+// say (the probes, the sprite gallery, anything from before V3.45) and a walk
+// through a wild community keep the meadow.
+function siteQuietLawn(sc) {
+  return sc && sc.ground === 'quiet_lawn' && !_winter(sc.month)
+    ? siteMat('quiet_lawn', sc.month) : null;
 }
 
 // ── draped polygons ─────────────────────────────────────────────────────────

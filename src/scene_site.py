@@ -43,7 +43,7 @@ from typing import Optional
 
 from src import yard_kinds
 
-GROUND_PALE = "pale"
+GROUND_QUIET = "quiet_lawn"
 GROUND_MEADOW = "meadow"
 
 # ── surfaces ────────────────────────────────────────────────────────────────
@@ -157,7 +157,7 @@ def is_walk(project: dict) -> bool:
 
 
 def ground_kind(project: dict) -> str:
-    return GROUND_MEADOW if is_walk(project) else GROUND_PALE
+    return GROUND_MEADOW if is_walk(project) else GROUND_QUIET
 
 
 def surface_kind(shape_type: str) -> str:
