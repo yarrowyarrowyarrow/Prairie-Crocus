@@ -146,8 +146,11 @@ draws it. The rules for anything you add there:
   that grows in it. Only a raised bed's soil is solid. Give nothing on the ground
   a depth of its own, and nothing that stands a `renderOrder` below 0
   (`tests/test_drawn_ground.py`).
-- **What is not the design is pale.** The ground outside the outline (the
-  owner's D3; the sidewalk and the road were too, until V4.81). Houses are massing: light walls, a
+- **What is not the design is quiet.** The ground outside the outline is a
+  lawn paler and greyer than the yard's own (`ground: 'quiet_lawn'`; the owner,
+  26 December 2026: "Quiet lawn outside", which takes back half of their D3;
+  pale until V4.97). It says nothing about what grows there: draw nothing on it
+  that nobody recorded, and count nothing from it. Houses are massing: light walls, a
   darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)
   windows by rule (`src/scene_house.py`), never from a photograph or a
   record, and an eavestrough on every gable. Since V4.17 (F331) **your own
@@ -335,10 +338,13 @@ anything you add to it:
   in `scene.lines` of those kinds 0.4 m or taller is a run of segments in
   `walkObstacles`. Past the stage (bounds and 8 m) `keepOnStage` draws the
   walker and the flyer back; the flyer also has `stageCeiling()`.
-- **The pale ground and the street fade into the fog past the stage**
+- **The ground round the yard and the street fade into the fog past the stage**
   (`stageGround`, 02-plants.js, F313): one shader patch with shared uniforms
   and its own program key. A new ground-like material outside the yard goes
-  through it, or it will stand out as a hard edge through the haze.
+  through it, or it will stand out as a hard edge through the haze. The fog's
+  colour is the sky's at the horizon, turned (`_hazeOfSky`, 01-core.js): three
+  mixes it in after the tone mapping and the sky dome does not go through that
+  step, so the same number was a white line along the horizon until V4.97.
 - **A scene push is cheap only because of two rules.** `build_scene(...,
   memo=self._memo)` keeps the shade simulation between pushes (a year already
   shown costs about 0.02 s, not 0.2 to 0.9 s; `src/scene_memo.py` says what is
