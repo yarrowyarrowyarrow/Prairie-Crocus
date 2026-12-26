@@ -40,7 +40,7 @@
     for (const e of whole ? [1, 0.985, 0.93, 0.8, 0.62, 0.42, 0.22, 0.06] : [1, 0.75, 0.2]) edge.push([q.wid * Math.pow(1 - Math.pow(e, 1.8), 0.62), q.len * e]);
     for (const e of whole ? [0.14, 0.32, 0.52, 0.72, 0.88, 0.97] : [0.5]) edge.push([q.wid + (q.splay - q.wid) * e + 0.16 * q.wid * Math.sin(Math.PI * Math.pow(e, 0.8)), -q.lobe * Math.pow(e, 1.05)]);
     edge.push([q.splay, -q.lobe]); if (whole) edge.push([q.splay * 0.9, -q.lobe * 1.02]);      // (as blunt as a thumb)
-    for (const t of whole ? [0.9, 0.7, 0.45, 0.22] : [0.45]) edge.push([q.splay * (0.42 * t + 0.58 * t * t * t), -q.lobe * (0.06 * t + 0.94 * Math.pow(t, 1.25))]);
+    for (const t of whole ? [0.9, 0.7, 0.45, 0.22] : [0.45]) edge.push([q.splay * (0.26 * t + 0.6 * t * t * t), -q.lobe * (0.06 * t + 0.94 * Math.pow(t, 1.25))]);
     const put = (px, py, s, lift) => {
       const k = py > 0 ? py / q.len : 0, e = py < 0 ? -py / q.lobe : 0, h = px * q.fold - q.nod * q.len * k * k - 0.2 * q.lobe * e * e + px * (0.07 * Math.sin(ph + py / q.len * 6 + 2 * s) + 0.05 * Math.sin(2.3 * ph + py / q.len * 14 + s)) + (lift || 0);
       return add(add(add(at, mul(x, px * s)), mul(y, py)), mul(z, h));
@@ -92,7 +92,7 @@
   function arrowhead(B, o) {
     const { rnd, H, W, stage } = o, dead = stage === 'rest', crowns = 5, small = stage === 'leaf' ? 0.85 : 1, s = Math.min(1, H / 0.5);
     for (let c = 0; c < crowns; c++) {
-      const a0 = c * GOLD + 0.5 * rnd(), foot = [Math.cos(a0) * W * 0.26 * Math.sqrt((c + 0.2) / crowns), 0, Math.sin(a0) * W * 0.26 * Math.sqrt((c + 0.2) / crowns)], n = B.n(7, 4);
+      const a0 = c * GOLD + 0.5 * rnd(), foot = [Math.cos(a0) * W * 0.26 * Math.sqrt((c + 0.2) / crowns), 0, Math.sin(a0) * W * 0.26 * Math.sqrt((c + 0.2) / crowns)], n = B.n(6, 4);
       if (dead) { collapsed(B, foot, 5, H, W, rnd); continue; }
       for (let i = 0; i < n; i++) {
         // The first leaves lie out low, narrow, on weak stalks; the later stand up and are broader.
@@ -100,7 +100,7 @@
         line(B.leaf, pts, 0.0042 * s, 0.0023 * s, B.n(5, 3), [1.12, 1.06, 0.95]);
         const l = (0.08 + 0.028 * k) * (0.85 + 0.3 * rnd()) * s, broad = 0.36 + 0.18 * k + 0.06 * rnd(), el = i % 3 ? 0.85 + 0.4 * rnd() : 0.1 + 0.3 * rnd(), roll = 0.7 * (rnd() - 0.5), t = 0.88 + 0.26 * rnd();
         const dir = handDir(az + 0.4 * (rnd() - 0.5), el), face = _hdTurn(handDir(az, el + 1.5708), dir, roll);
-        arrow(B, tip, dir, face, { len: l, wid: l * broad, lobe: l * (0.62 + 0.25 * rnd()), splay: l * (broad * 0.9 + 0.1 + 0.1 * rnd()), fold: 0.1 + 0.08 * rnd(), nod: 0.08 + 0.1 * rnd() }, (y, u) => [t * (0.96 + 0.05 * u), t * (0.98 + 0.03 * u), t * 0.97], rnd);
+        arrow(B, tip, dir, face, { len: l, wid: l * broad, lobe: l * (0.56 + 0.2 * rnd()), splay: l * (broad * 0.82 + 0.08 * rnd()), fold: 0.03 + 0.06 * rnd(), nod: 0.08 + 0.1 * rnd() }, (y, u) => [t * (0.96 + 0.05 * u), t * (0.98 + 0.03 * u), t * 0.97], rnd);
       }
       if (stage === 'leaf' || c === 4) continue;
       // The flower stalk: threes, one above another; the lowest set seed first, the top is still in bud.
@@ -137,8 +137,10 @@
         const k = i / (n - 1), az = a0 + i * GOLD, yellow = stage === 'seed' ? rnd() < 0.55 : rnd() < 0.08, stalk = (0.13 + 0.13 * k) * s * (0.85 + 0.3 * rnd()), lean = 0.75 - 0.5 * k + 0.12 * rnd(), pts = handPath(foot, handDir(az, 1.5708 - lean * 0.5), handDir(az, 1.5708 - lean), stalk, B.n(4, 2), 1), tip = pts[pts.length - 1];
         line(B.pig, pts, 0.0044 * s, 0.0022 * s, B.n(5, 3), own(i % 3 ? '#8aa060' : '#94705a', 0.25));
         const l = (0.105 + 0.05 * k) * s * (0.85 + 0.25 * rnd()), t = 0.88 + 0.24 * rnd(), tint = yellow ? [1.75 * t, 1.12 * t, 0.62 * t] : [t, t, t];
-        handSheet(B.leaf, tip, handDir(az + 0.3 * (rnd() - 0.5), 1.5708 - lean - 0.1), handDir(az, 3.1416 - lean - 0.1), { len: l, wid: l * (0.44 + 0.1 * rnd()), rows: B.n(9, 3), cols: B.n(4, 2), uv: 'par', cup: 0.42, bend: (x) => -0.75 * x * x,
-          profile: (x) => x < 0.34 ? Math.pow(Math.sin(1.5708 * (0.1 + 0.9 * x / 0.34)), 0.62) : Math.pow(Math.max(0, Math.cos(1.5708 * (x - 0.34) / 0.66)), 0.86), wave: { amp: 0.05, k: 1.4, ph: rnd() * 6 }, col: (x, u) => tint.map((v) => v * (0.95 + 0.08 * Math.abs(u))) });
+        const v0 = B.leaf.uv.length;
+        handSheet(B.leaf, tip, handDir(az + 0.3 * (rnd() - 0.5), 1.5708 - lean - 0.1), handDir(az, 3.1416 - lean - 0.1), { len: l, wid: l * (0.44 + 0.1 * rnd()), rows: B.n(9, 3), cols: B.n(8, 2), uv: 'par', cup: 0.42, bend: (x) => -0.75 * x * x,
+          profile: (x) => x < 0.34 ? Math.pow(Math.sin(1.5708 * (0.1 + 0.9 * x / 0.34)), 0.62) : Math.pow(Math.max(0, Math.cos(1.5708 * (x - 0.34) / 0.66)), 0.86), wave: { amp: 0.05, k: 1.4, ph: rnd() * 6 }, col: (x, u) => tint.map((v) => v * (Math.round(4 * Math.abs(u)) % 2 ? 0.95 : 1.04)) });
+        for (let j = v0; j < B.leaf.uv.length; j += 2) B.leaf.uv[j] = 9;
       }
       if (stage === 'leaf') continue;
       // Its top: a stalk with tier on tier of branches, each branching in whorls again.
@@ -181,6 +183,6 @@
       return ph < 0 ? 'leaf' : ph < 0.01 && buds ? 'bud' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : 'seed';
     };
   }
-  HAND_MODELS['sagittaria cuneata'] = { key: 'sagittaria cuneata', variants: 2, leaf: '#4f8152', stage: stages(7, 8, false, false), rises: { leaf: true }, card: { texel: 0.0022 }, build: arrowhead };
+  HAND_MODELS['sagittaria cuneata'] = { key: 'sagittaria cuneata', variants: 2, leaf: '#588a68', stage: stages(7, 8, false, false), rises: { leaf: true }, card: { texel: 0.0022 }, build: arrowhead };
   HAND_MODELS['alisma triviale'] = { key: 'alisma triviale', variants: 2, leaf: '#74a553', skin: 'matte', stage: stages(6, 8, true, true), rises: { leaf: true }, card: { texel: 0.0022 }, build: plantain };
 })();

@@ -115,6 +115,12 @@
         for (let j = 0; j < m; j++) { const w = handRing(d, turn + j / m * 6.2832, 1.5708); handSliver(B[own], _hdAdd(p, _hdMul(w.r, out)), d, _hdCross(w.r, d), tall, 6.2832 * out / m * 0.62, 0, c, c); }
       }
       if (T.few) stem.splice(1, 1);
+      if (T.mud && S[i] < S[n] * T.mud) {
+        const k = S[i] / (S[n] * T.mud), wet = handLit(_hdLerp(handRgb('#3a3222'), handRgb('#8a9a48'), Math.pow(k, 1.5)), 0.12), dim = handLit(_hdLerp(handRgb('#52482f'), handRgb('#93a552'), Math.pow(k, 1.5)), 0.12);
+        for (const ring of sheath) ring[2] = dim;
+        for (const ring of stem) ring[2] = wet;
+        rings(B.pig, T.sides, turn, sheath, false); rings(B.pig, T.sides, turn, stem, false); continue;
+      }
       if (T.olive) for (const ring of stem) ring[2] = [ring[2][0] * 1.35, ring[2][1] * 1.08, ring[2][2] * 0.9];
       rings(B.leaf, T.sides, turn, stem, T.ribs);
     }
@@ -184,15 +190,15 @@
       cone: { len: 0.031, rad: 0.0044, rings: 10, wide: 0.0021, broad: 0.72, tall: 0.56, hat: 0.45, low: 0.24, high: 0.93, stalk: 0.6, core: '#e3b498', face: '#c4705a', edge: '#d98f74', sacs: '#f0dcc6' },
     },
     'equisetum fluviatile': {
-      leaf: '#6ca654', joint: 'close', sides: 4, ribs: true, sheath: 1.25, rad: [0.0042, 0.0013], stems: [54, 18], foot: 0.5, lean: [0.012, 0.09], tall: [0.6, 1], n: 21, long: 0.5, mud: 0.4, bears: 0.26,
+      leaf: '#83aa45', joint: 'close', sides: 4, ribs: true, sheath: 1.25, rad: [0.0042, 0.0013], stems: [62, 20], foot: 0.52, lean: [0.012, 0.09], tall: [0.55, 1], n: 21, long: 0.5, mud: 0.36, bears: 0.2,
       cone: { len: 0.0185, rad: 0.0043, rings: 10, wide: 0.0022, tall: 0.62, low: 0.2, high: 0.93, stalk: 0.96, core: '#e8d49a', face: '#1b1610', edge: '#4e3f24' },
     },
     'equisetum hyemale': {
       leaf: '#4b6b49', joint: 'ash', sides: 5, ribs: true, sheath: 1.35, rad: [0.0034, 0.0024], stems: [112, 30], foot: 0.41, lean: [0.015, 0.11], tall: [0.72, 1], n: 15, long: 0.4, bears: 0.36,
-      cone: { len: 0.0165, rad: 0.0046, rings: 8, wide: 0.003, broad: 0.46, tall: 0.8, low: 0.26, high: 0.97, stalk: 0.95, core: '#b99468', face: '#1d1712', edge: '#3a2d21', point: 0.0024, tip: '#15110d' },
+      cone: { len: 0.0165, rad: 0.0044, rings: 8, wide: 0.0028, broad: 0.55, tall: 0.96, low: 0.26, high: 0.97, stalk: 0.95, core: '#a5815a', face: '#17120e', edge: '#2e241b', point: 0.0024, tip: '#15110d' },
     },
     'equisetum variegatum': {
-      leaf: '#507049', joint: 'pied', sides: 4, sheath: 2, rad: [0.00108, 0.00078], stems: [300, 80], foot: 0.36, lean: [0.02, 0.24], tall: [0.5, 1], n: 9, long: 0.42, bears: 0.14,
+      leaf: '#507049', joint: 'pied', sides: 4, sheath: 2.3, rad: [0.00132, 0.00098], stems: [280, 80], foot: 0.36, lean: [0.02, 0.24], tall: [0.5, 1], n: 9, long: 0.42, bears: 0.14,
       cone: { len: 0.0062, rad: 0.0016, rings: 5, wide: 0.0014, tall: 0.86, low: 0.3, high: 0.97, stalk: 0.96, core: '#6f5a44', face: '#17120f', edge: '#2b2119', point: 0.0014, tip: '#15110d' },
     },
   };
@@ -230,11 +236,11 @@
       for (let j = whole ? 2 : 3; j < n - 1; j += whole ? 1 : 2) {
         const k = S[j] / len, m = whole ? Math.round(8 + 4 * rnd()) : 5, [p, d] = at(S[j] + 0.0008), turn = rnd() * 6.283, r = rad(k);
         // The longest a third of the way up and arching over, and shorter to the tip, where one is as long as the stretch of stem above it.
-        const reach = 0.098 * Math.min(1, H / 0.4) * Math.min(1, W / 0.3) * (0.3 + 0.7 * size) * (k < 0.34 ? 0.66 + 0.34 * k / 0.34 : 0.2 + 0.8 * Math.pow(1 - (k - 0.34) / 0.66, 1.5));
+        const reach = 0.114 * Math.min(1, H / 0.4) * Math.min(1, W / 0.3) * (0.3 + 0.7 * size) * (k < 0.34 ? 0.66 + 0.34 * k / 0.34 : 0.2 + 0.8 * Math.pow(1 - (k - 0.34) / 0.66, 1.5));
         for (let b = 0; b < m; b++) {
-          const w = handRing(d, turn + (b + 0.7 * rnd()) / m * 6.283, (k < 0.5 ? 0.78 : 1.28) + 0.3 * rnd()), l = reach * (0.62 + 0.5 * rnd());
-          const up = handRing(d, turn + b / m * 6.283, 0.16).t, out = _hdUnit(_hdAdd(w.r, [0, -0.2 - 1.1 * rnd(), 0]));
-          if (whole) branch(B, _hdAdd(p, _hdMul(w.r, r)), w.t, _hdLerp(up, out, lax * Math.max(0.12, 1.1 - 1.4 * k)), l, 0.00082, Math.max(4, Math.min(8, Math.round(l / 0.011))), tone * (0.92 + 0.2 * rnd()), rnd, 0.26);
+          const w = handRing(d, turn + (b + 0.7 * rnd()) / m * 6.283, (k < 0.5 ? 0.9 : 1.2) + 0.4 * rnd()), l = reach * (0.6 + 0.55 * rnd());
+          const up = handRing(d, turn + b / m * 6.283, 0.2 + 0.5 * rnd()).t, out = _hdUnit(_hdAdd(w.r, [0, -0.2 - 1.1 * rnd(), 0]));
+          if (whole) branch(B, _hdAdd(p, _hdMul(w.r, r)), w.t, _hdLerp(up, out, lax * Math.max(0.12, 1.1 - 1.4 * k)), l, 0.00064, Math.max(4, Math.min(8, Math.round(l / 0.011))), tone * (0.92 + 0.2 * rnd()), rnd, 0.26);
           else handSliver(B.leaf, p, _hdUnit(_hdAdd(w.t, _hdMul(w.r, 0.4))), _hdCross(d, w.r), l * 0.95, 0.0016, 0, g(1), g(1));
         }
       }
@@ -290,20 +296,20 @@
       } else {                                               // a stem without one ends in the closed teeth of its last joint
         const r = rad(1);
         rings(T.joint === 'pied' ? B.pig : B.leaf, T.joint === 'pied' ? 6 : 5, 0, T.joint === 'pied'      // (a spindle striped black and white lengthwise, 247984787)
-          ? [[at(len - 0.0008), r * 1.15, col('#1a1a16')], [at(len + 0.0022), r * 1.75, col('#bfbcae', 0.2), 0, col('#1d1b17')], [at(len + 0.0046), r * 1.2, col('#bfbcae', 0.2), 0, col('#1d1b17')], [at(len + 0.0074), 0.0002, col('#3d392f')]]
+          ? [[at(len - 0.0008), r * 1.15, col('#1a1a16')], [at(len + 0.0022), r * 1.5, col('#bfbcae', 0.2), 0, col('#1d1b17')], [at(len + 0.0046), r * 1.05, col('#bfbcae', 0.2), 0, col('#1d1b17')], [at(len + 0.0074), 0.0002, col('#3d392f')]]
           : [[at(len - 0.001), r * 1.05, g(0.2, 0.12, 0.2)], [at(len + r * 2), r * 0.9, g(0.5, 0.36, 0.4)], [at(len + r * 5), 0.0002, g(0.2, 0.12, 0.2)]]);
       }
       if (!swamp || bears || i % 4 === 1) continue;
       // Three in four of the rest are whorled from a third of the way up nearly to the tip, longest below.
-      const from = 0.24 + 0.14 * rnd(), to = 0.94 + 0.05 * rnd(), long = len / T.n * (0.85 + 0.35 * rnd()) * Math.min(1, W / 0.3);
+      const from = 0.32 + 0.12 * rnd(), to = 0.95 + 0.04 * rnd(), long = len / T.n * (0.85 + 0.35 * rnd()) * Math.min(1, W / 0.3);
       for (let j = 1; j < S.length - 1; j++) {
         const k = S[j] / len;
         if (k < from || k > to) continue;
-        const [c, e] = at(S[j] + 0.0006), m = Math.round(10 + 3 * rnd()), turn = rnd() * 6.283, l = long * (1.1 - 0.72 * (k - from) / (to - from));
+        const [c, e] = at(S[j] + 0.0006), m = Math.round(9 + 2 * rnd()), turn = rnd() * 6.283, l = long * (1.05 - 0.8 * (k - from) / (to - from));
         for (let b = 0; b < m; b++) {
           if (rnd() < 0.08) continue;
           const w = handRing(e, turn + (b + 0.25 * rnd()) / m * 6.283, 1.05 + 0.2 * rnd()), u = handRing(e, turn + b / m * 6.283, 0.55).t;
-          branch(B, _hdAdd(c, _hdMul(w.r, rad(k))), w.t, u, l * (0.8 + 0.3 * rnd()), 0.00075, l > 0.024 ? 2 : 1, tone * 1.05, rnd, 0.1);
+          branch(B, _hdAdd(c, _hdMul(w.r, rad(k))), w.t, u, l * (0.8 + 0.3 * rnd()), 0.00075, l > 0.032 ? 2 : 1, tone * 1.05, rnd, 0.1);
         }
       }
     }

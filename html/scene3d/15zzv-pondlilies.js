@@ -100,10 +100,10 @@
   // the foot; in the middle, nearly level with the rim, a flat disc with lines on it like a clock's; and between the two a thick ring
   // of stamens, three deep, straps that arch out and curl back: gold in one flower (209565795), maroon with gold sides in the next (397167).
   function cup(B, c, d, r, open, rnd) {
-    const turn = rnd() * TAU, Y = handRgb('#fbb604'), Y2 = handRgb('#ffc91c'), G = handRgb('#3f6420'), R = handRgb('#6e1712');
+    const turn = rnd() * TAU, Y = handRgb('#f0a206'), Y2 = handRgb('#f9b914'), G = handRgb('#3f6420'), R = handRgb('#6e1712');
     for (let i = 0; i < 6; i++) {
       const outer = i % 2 === 0, q = handRing(d, turn + i / 6 * TAU, 1.5), len = r * (outer ? 1.5 : 1.74), curl = (outer ? 1.62 : 2.0) - open;
-      handSheet(B.pig, add(c, add(mul(q.r, r * (outer ? 0.13 : 0.1)), mul(d, outer ? 0 : r * 0.04))), q.t, q.n, { len: len, wid: len * (outer ? 0.92 : 1.02), rows: B.n(12, 3), cols: B.n(8, 2), profile: SEPAL, bend: (x) => curl * Math.pow(x, 0.8), cup: 0.95, wave: { amp: 0.02, k: 0.8, ph: rnd() * 6 },
+      handSheet(B.pig, add(c, add(mul(q.r, r * (outer ? 0.13 : 0.1)), mul(d, outer ? 0 : r * 0.04))), q.t, q.n, { len: len, wid: len * (outer ? 0.92 : 1.02), rows: B.n(12, 3), cols: B.n(8, 2), profile: SEPAL, bend: (x) => curl * Math.pow(x, 0.8), cup: 1.3, wave: { amp: 0.02, k: 0.8, ph: rnd() * 6 },
         col: (x, u) => lit(mix(R, mix(Y, Y2, x), Math.min(1, Math.max(0, (x - 0.4 + 0.12 * Math.abs(u)) * 5))), 0.45), back: (x, u) => mix(G, mix(Y, Y2, x), Math.max(0, Math.min(1, ((x - (outer ? 0.72 : 0.2)) + 0.24 * Math.abs(u)) * 4.5))) });
     }
     if (!B.whole()) { handLathe(B.pig, c, d, [[r * 0.1, r * 0.55], [r * 0.6, r * 0.5], [r * 0.66, 0.0004]], 6, () => own('#eeb322', 0.3)); return; }
@@ -113,7 +113,7 @@
       handSheet(B.pig, add(add(c, mul(q.r, r * (0.4 - 0.02 * ring))), mul(d, r * (0.5 + 0.12 * ring))), q.t, q.n, { len: r * (0.36 - 0.02 * ring) * (0.88 + 0.24 * rnd()), wid: r * 0.13, rows: 4, cols: 2, cup: 0.7, profile: (x) => 0.9 + 0.1 * x, bend: (x) => -(1.35 + 0.4 * ring) * Math.pow(x, 1.3),
         col: (x, u) => lit(mul(gold ? mix(handRgb('#c98a1f'), handRgb('#f0b840'), 0.35 + 0.65 * x * (1 - 0.5 * Math.abs(u))) : mix(handRgb(Math.abs(u) > 0.5 ? '#c8791f' : '#6a2616'), handRgb('#3d1711'), Math.min(1, 1.3 * x)), t), 0.3) });
     }
-    const face = handRgb('#fbc820'), ray = handRgb('#d79a1c');
+    const face = handRgb('#f6b91c'), ray = handRgb('#d79a1c');
     handLathe(B.pig, c, d, [[0.05, 0.1], [0.5, 0.33], [0.78, 0.37], [0.92, 0.46], [0.98, 0.45], [0.985, 0.35], [0.965, 0.18], [0.94, 0.02]].map((q) => [q[0] * r, q[1] * r]), 30, (k, a) => lit(mix(face, ray, k > 0.6 && Math.round(a / TAU * 30) % 2 ? 0.75 : k < 0.45 ? 0.5 : 0.08), 0.3));
   }
   // Shut: a ball green at its foot and yellow above, a dark seam where each of the three outer sepals laps the next.
@@ -146,12 +146,12 @@
       const a = i * 2.399 * 1.7 + 0.9 + 0.4 * rnd(), r = R * (0.24 + 0.56 * ((i * 0.7549 + 0.15) % 1)), lean = kind === 'flask' ? 0.5 + 0.7 * rnd() : 0.12 + 0.3 * rnd(), foot = on.gap(Math.cos(a) * r, Math.sin(a) * r, W * 0.44), tall = Math.min(H * 0.62, s * (kind === 'flask' ? 0.035 + 0.02 * rnd() : 0.065 + 0.055 * rnd())), az = a + 2 * rnd();
       const pts = handPath(foot, handDir(az, 1.5708 - lean * 0.3), handDir(az, 1.5708 - lean), tall, B.n(6, 2), 1), e = handAlong(pts, 1);
       line(B.pig, pts, 0.0046 * s, 0.0036 * s, B.n(10, 4), own('#87a048', 0.2));
-      if (kind === 'cup') cup(B, e.at, e.dir, 0.0235 * s * (0.92 + 0.16 * rnd()), 0.3 + 0.45 * rnd(), rnd); else if (kind === 'ball') ball(B, e.at, e.dir, 0.0145 * s * (0.8 + 0.4 * rnd()), 0.35 + 0.65 * rnd()); else flask(B, e.at, e.dir, 0.0185 * s, rnd);
+      if (kind === 'cup') cup(B, e.at, e.dir, 0.0235 * s * (0.92 + 0.16 * rnd()), 0.04 + 0.3 * rnd(), rnd); else if (kind === 'ball') ball(B, e.at, e.dir, 0.0145 * s * (0.8 + 0.4 * rnd()), 0.35 + 0.65 * rnd()); else flask(B, e.at, e.dir, 0.0185 * s, rnd);
     });
   }
 
   // ── The floating marsh-marigold ──────────────────────────────────────────
-  const KIDNEY = { a: 0.44, b: 0.5, c: 0.17, shut: 2.96, round: 0.5, rings: 3, side: 13, teeth: 0.036, sweep: 0, vein: [0.3, 0.008, 2], dish: 0.05, wave: 0.045, sick: 0.35, crease: 0.013, odd: 0.04, edge: 0.3 };
+  const KIDNEY = { a: 0.44, b: 0.5, c: 0.17, shut: 2.68, round: 0.34, rings: 3, side: 13, teeth: 0.024, sweep: 0, vein: [0.3, 0.008, 2], dish: 0.05, wave: 0.045, sick: 0.35, crease: 0.013, odd: 0.04, edge: 0.3 };
   // A flower a centimetre across: five white spoons that do not touch, a green pincushion, a ring of yellow anthers.
   function white(B, c, d, r, rnd) {
     const turn = rnd() * TAU, W = handRgb('#fbfbf5'), G = handRgb('#dfe8bc');
@@ -188,7 +188,7 @@
       const lone = !rest && i > n - 15, end = runs[(n - 1 - i) % 14][20], r = lone ? Math.hypot(end[0], end[2]) : R * Math.pow((i + 0.4) / n, 0.54) * (0.9 + 0.2 * rnd()), a = lone ? Math.atan2(end[2], end[0]) : i * GOLD + 0.4 * rnd(), L = s * (0.026 + 0.022 * rnd()) * (rest ? 0.8 : 1), az = a + 2.4 * (rnd() - 0.5), up = raised(i) && r < R * 0.85, t = 0.84 + 0.32 * rnd(), warm = old && rnd() < 0.5 ? 0.9 : rnd() < 0.08 ? 0.7 : 0;
       const tint = rest ? [1.0, 0.6, 0.5] : [t * (stage === 'leaf' ? 0.78 : 0.96 + 0.75 * warm), t * (1 + 0.14 * warm), t * (0.9 - 0.2 * warm)], tall = up ? Math.min(H * 0.5, s * (0.008 + 0.012 * rnd())) : 0.0036, at = [Math.cos(a) * r, tall, Math.sin(a) * r];
       if (!lone && !rest && bays.some((b) => Math.hypot(at[0] - b[0], at[2] - b[1]) < b[2])) continue;
-      pad(B, at, ...(up ? lifted(az, -0.12 + 0.3 * rnd(), 0.4 * (rnd() - 0.5)) : lifted(az, 0.05 * (rnd() - 0.5), 0.12 * (rnd() - 0.5))), L, Object.assign({}, KIDNEY, up ? { dish: 0.16, wave: 0.06 } : null, old ? { sick: 1 } : null), tint, on, rnd);
+      pad(B, at, ...(up ? lifted(az, -0.12 + 0.3 * rnd(), 0.4 * (rnd() - 0.5)) : lifted(az, 0.05 * (rnd() - 0.5), 0.12 * (rnd() - 0.5))), L, Object.assign({}, KIDNEY, up ? { dish: 0.16, wave: 0.06 } : null, old ? { sick: 1 } : null), tint, up ? { low: on.low } : on, rnd);
     }
     if (rest || stage === 'leaf') return;
     // Its flowers stand a few centimetres clear, two or three to a stalk, a small leaf where each parts from it.
@@ -213,5 +213,5 @@
     return ph < 0 ? 'leaf' : ph < 0.3 ? 'flower' : ph < 0.9 || (ph <= 1 && !late) ? 'full' : ph <= 1 ? 'late' : 'seed';
   };
   HAND_MODELS['nuphar variegata'] = { key: 'nuphar variegata', variants: 2, leaf: '#4a7337', under: ['#8b6a4c', 0.55], skin: 'glossy', stage: stage(6, 8, true), afloat: true, build: lily };
-  HAND_MODELS['caltha natans'] = { key: 'caltha natans', variants: 2, leaf: '#618c3a', under: ['#93a86a', 0.5], skin: 'glossy', stage: stage(6, 7, false), afloat: true, build: marigold };
+  HAND_MODELS['caltha natans'] = { key: 'caltha natans', variants: 2, leaf: '#5b8834', under: ['#93a86a', 0.5], skin: 'glossy', stage: stage(6, 7, false), afloat: true, build: marigold };
 })();

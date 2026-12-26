@@ -27,7 +27,7 @@
     handSheet(part, p, d, n, { len: len, wid: wid, rows: len > 0.011 ? 3 : 2, cols: 1, bend: (x) => turn * x * x, uv: 'par', profile: (x) => (x > 0.99 ? 0.5 : 0.86 + 0.14 * Math.sin(3 * x)), col: (x) => mix(c0, c1, x) });
   }
   function build(B, o) {
-    const { rnd, H, W, stage } = o, whole = B.whole(), n = B.n(24, 16), R = W * 0.42, rest = stage === 'rest', half = stage === 'leaf' ? 0.85 : 1;
+    const { rnd, H, W, stage } = o, whole = B.whole(), n = B.n(31, 16), R = W * 0.42, rest = stage === 'rest', half = stage === 'leaf' ? 0.85 : 1;
     for (let i = 0; i < n; i++) {
       const r = R * Math.sqrt((i + 0.4) / n) * (0.85 + 0.3 * rnd()), a = i * GOLD + 0.7 * rnd(), foot = [Math.cos(a) * r, 0, Math.sin(a) * r];
       const len = H * (rest ? 0.12 + 0.3 * rnd() : (0.42 + 0.56 * Math.pow(rnd(), 0.7)) * half), az = a + 2 * (rnd() - 0.5), pts = handPath(foot, handDir(az, 1.42 - 0.1 * rnd()), handDir(az + 1, 1.5), len, B.n(7, 2), 0.7);
@@ -47,8 +47,8 @@
         if (s > len - 0.0022) { s = len; last = true; }      // the last ring closes over the tip
         const k = s / len, t = (len - s) / len, q = handAlong(pts, k), grow = Math.min(1, 0.24 + (len - s) / 0.085), l = long * grow * (k < 0.3 ? 0.75 + k : 1), at0 = rnd() * TAU, open = last ? 0.3 : 1.66 - 1.3 * (1 - grow) + 0.6 * Math.max(0, 1 - (s - bare) / 0.05);
         for (let j = 0; j < many; j++) {
-          const v = handRing(q.dir, at0 + (j + 0.25 * rnd()) / many * TAU, open + 0.16 * (rnd() - 0.5)), g = tone * (0.92 + 0.16 * rnd()), y = (1 - grow) * 1.25, c = [(0.72 + 0.62 * y) * g, (0.8 + 0.42 * y) * g, (0.84 - 0.1 * y) * g];
-          strap(B.leaf, add(q.at, mul(v.r, 0.002 * (1 - 0.5 * k))), v.t, v.n, l * (0.85 + 0.3 * rnd()), 0.0028 * (0.6 + 0.4 * grow), 0.62 + 0.3 * rnd() - 0.5 * (1 - grow), c, mul(c, 1.16));
+          const v = handRing(q.dir, at0 + (j + 0.08 * rnd()) / many * TAU, open + 0.05 * (rnd() - 0.5)), g = tone * (0.92 + 0.16 * rnd()), y = (1 - grow) * 1.25, c = [(0.72 + 0.62 * y) * g, (0.8 + 0.42 * y) * g, (0.84 - 0.1 * y) * g];
+          strap(B.leaf, add(q.at, mul(v.r, 0.002 * (1 - 0.5 * k))), v.t, v.n, l * (0.85 + 0.3 * rnd()), 0.0028 * (0.6 + 0.4 * grow), 0.8 + 0.12 * rnd() - 0.5 * (1 - grow), c, mul(c, 1.16));
         }
         // The flowers have no petals: one dark red anther on the crook of a leaf, then a green nutlet.
         if ((stage === 'flower' || stage === 'seed') && s > Math.max(bare + 0.03, len * 0.42) && len - s > 0.026) for (let j = 0; j < many; j += stage === 'flower' ? 2 : 3) {
@@ -67,7 +67,7 @@
     return ph < 0 ? 'leaf' : ph <= 1 ? 'flower' : 'seed';
   };
   HAND_MODELS['hippuris vulgaris'] = {
-    key: 'hippuris vulgaris', variants: 2, leaf: '#638a55', under: ['#a6bd9c', 0.5], skin: 'matte', stage: stage,
+    key: 'hippuris vulgaris', variants: 2, leaf: '#6c8c4c', under: ['#a6bd9c', 0.5], skin: 'matte', stage: stage,
     rises: { leaf: true }, card: { texel: 0.0016 }, build: build,
   };
 })();

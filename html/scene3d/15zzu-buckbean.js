@@ -28,9 +28,11 @@
   // A leaf: three smooth leaflets from the end of one stalk, shut upward when young and laid open when old.
   function leaf(B, at, d, az, len, shut, tone, rnd) {
     for (let j = 0; j < 3; j++) {
-      const q = handRing(d, az + (j - 1) * 1.85 + (j ? 0 : 0.1) + 0.2 * (rnd() - 0.5), 0.86 - 0.6 * shut + 0.34 * rnd()),      // (they stand, and are not spread to the sun)
+      const q = handRing(d, az + (j - 1) * 1.85 + (j ? 0 : 0.1) + 0.2 * (rnd() - 0.5), 0.66 - 0.5 * shut + 0.36 * rnd()),      // (they stand, and are not spread to the sun)
          l = len * (j === 1 ? 1.08 : 0.96) * (0.92 + 0.16 * rnd()), t = tone * (0.92 + 0.16 * rnd()), ph = rnd() * 6;
-      handSheet(B.leaf, at, q.t, q.n, { len: l, wid: l * (0.52 + 0.06 * rnd()), rows: B.n(8, 3), cols: B.n(4, 2), uv: 'leaf', profile: EGG, cup: 0.3 + 0.5 * shut, bend: [0.18 * shut, -0.28 + 0.1 * rnd()], wave: { amp: 0.055, k: 2.4, ph: ph }, col: (x, u) => [t * (0.95 + 0.07 * Math.abs(u)), t * (0.97 + 0.04 * Math.abs(u)), t * 0.96] });
+      const v0 = B.leaf.uv.length;
+      handSheet(B.leaf, at, q.t, q.n, { len: l, wid: l * (0.52 + 0.06 * rnd()), rows: B.n(12, 3), cols: B.n(6, 2), uv: 'leaf', profile: EGG, cup: 0.2 + 0.5 * shut, bend: [0.18 * shut, -0.28 + 0.1 * rnd()], wave: { amp: 0.055, k: 2.4, ph: ph }, col: (x, u) => { const e = t * (Math.abs(u) < 0.1 ? 1.2 : 0.94 + 0.08 * Math.abs(u)); return [e, e, e * 0.94]; } });
+      for (let i = v0; i < B.leaf.uv.length; i += 2) B.leaf.uv[i] = 9;      // (smooth: a pale midrib and no more)
     }
   }
   // Which way a leaf at `off` from the flower stalk is turned: near it, with the wide gap between its two side leaflets
@@ -112,6 +114,6 @@
     return ph < 0 ? 'leaf' : ph < 0.5 ? 'bud' : ph <= 1 ? 'flower' : 'seed';
   };
   HAND_MODELS['menyanthes trifoliata'] = {
-    key: 'menyanthes trifoliata', variants: 2, leaf: '#5f9a3d', skin: 'glossy', stage: stage, rises: { leaf: true }, card: { texel: 0.0016 }, build: build,
+    key: 'menyanthes trifoliata', variants: 2, leaf: '#649a37', stage: stage, rises: { leaf: true }, card: { texel: 0.0016 }, build: build,
   };
 })();
