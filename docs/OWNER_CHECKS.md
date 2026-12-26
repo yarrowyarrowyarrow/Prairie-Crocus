@@ -317,6 +317,30 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
 
+### The elms and the oak (V5.02)
+
+The example park: start screen → Learn → Look at an example park → View → 3D Preview… →
+⚙ → Detail: Lifelike. The larger elm stands by the road on its south-west side, the other in
+the wood north-east of the paths, and the bur oak by the road, slim, some fifteen metres from the first
+elm. Each is as tall and as wide as the City measured it.
+
+- [ ] **🚶 Walk to the elm by the road and stand under it. Season: July, then January.**
+  - Should see: one stout ridged trunk that divides at about twice your height into a few great arms, steep and arching, with fine twigs that hang from them, and a flat-topped crown over it all. Compare with [the sheet](plans/V5.02/the-park.jpg).
+  - Wrong if: black poles, a limb with a sharp corner in it, an arm that starts beside the trunk and not in it, dark rings round the trunk, or leaves that flicker as you walk.
+  - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
+- [ ] **The same elm in April, close and from across the road; then May.**
+  - Should see: in April a russet haze over the bare crown, and close by small rust-red bunches along the twigs; in May pale green winged seeds before the leaves are out.
+  - Wrong if: bunches hang in the air off their twigs, or the crown is plain grey from across the road.
+  - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
+- [ ] **Walk to the oak by the road. Season: May, July, September, January.**
+  - Should see: a slim young oak: dark lobed leaves in wheels at the ends of stout crooked twigs, yellow-green tassels in May, a few fringed acorns in September, gold and russet in fall.
+  - Wrong if: it is a pole with twigs on it, its leaves are paddles with no lobes, or acorns float.
+  - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
+- [ ] **Do they look like the elms and the bur oaks you know in Edmonton?** Say what is off: the shape, the bark, how high it divides, the green.
+  - Should see: a street elm, and a bur oak.
+  - Wrong if: you would not have named them from across the street.
+  - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
+
 ### Trees that start small and take their time (V4.99)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview… →

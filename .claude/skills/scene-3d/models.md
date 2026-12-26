@@ -165,7 +165,8 @@ by where the eye is:**
 - **how it branches is a row in `HABITS`** (V4.67, `22h-habit.js`): a skeleton grown from its leafy ends
   back to the ground, forking wherever its wood divides, each length as thick as what it carries. A
   species with no row takes its genus's or its growth form's; a mat, a conifer and a plant `by_rule` keep
-  the older skeleton;
+  the older skeleton. A tree whose trunk divides low into arms as good as trunks says so (`split`, V5.02:
+  the American Elm);
 - **a conifer's needles are a row in `22g-conifers.js`** (V4.65), built into the same pieces, so its
   pictures and its light are the leaves'. The same row says how its limbs are borne: in tiers clothed
   along their length (`tier`), or low along the ground (`low`, a juniper). Four conifers with no read
