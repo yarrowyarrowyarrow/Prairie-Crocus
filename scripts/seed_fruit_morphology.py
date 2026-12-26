@@ -69,13 +69,17 @@ FIELD = "fruit_form"
 # scientific_name -> fruit_form
 FRUIT_FORM = {
     # ── round single berries ────────────────────────────────────────────
-    "Actaea rubra":                "berry",   # glossy red, stalked cluster
+    # V5.07: three herbs whose berries no field recorded; their colours, and
+    # the photographs they were read off, are in FRUIT_COLOR_FIX below.
+    "Aralia nudicaulis":           "berry",   # in round umbels under the leaf
+    "Calla palustris":             "berry",   # packed into one upright head
+    "Comandra umbellata":          "berry",   # one or two, the calyx on top
     "Arctostaphylos uva-ursi":     "berry",   # dull red mealy drupe
     "Lonicera dioica":             "berry",   # paired orange-red
     "Lonicera involucrata":        "berry",   # paired black in red bracts
     "Mahonia repens":              "berry",   # blue, glaucous
     "Maianthemum canadense":       "berry",
-    "Maianthemum racemosum":       "berry",
+    "Maianthemum amplexicaule":    "berry",   # M. racemosum until its rename
     "Maianthemum stellatum":       "berry",
     "Ribes oxyacanthoides":        "berry",   # gooseberry: single, not a strig
     "Shepherdia argentea":         "berry",
@@ -99,6 +103,9 @@ FRUIT_FORM = {
     "Ribes triste":                "strig",
     # ── the confusable cherries ─────────────────────────────────────────
     "Prunus virginiana":           "raceme",  # chokecherry: drooping raceme
+    # V3.67 read the baneberry again, a stalked cluster above the leaves; this
+    # table still said "berry" until V5.07, so running it undid the reading.
+    "Actaea rubra":                "raceme",  # glossy red
     "Prunus pensylvanica":         "cherry",  # pin cherry: long-stalked bunches
     # ── pomes with a calyx eye ──────────────────────────────────────────
     "Amelanchier alnifolia":       "pome",
@@ -144,6 +151,12 @@ FRUIT_COLOR_FIX = {
     # Fruit nothing recorded, which is what these two are in winter.
     "Juniperus communis":    "#4a5a7a",   # dusty blue berry-cones
     "Elaeagnus commutata":   "#b5b6a4",   # silvery mealy drupes
+    # V5.07 (docs/plans/V5.07-five-colours-from-their-photographs.md): berries
+    # nothing recorded, measured on iNaturalist photographs. The ripe colour,
+    # as everywhere here.
+    "Aralia nudicaulis":     "#2b2536",   # purple-black: 539890885 (Edmonton), 112488, 697513970, 700205406
+    "Calla palustris":       "#cc3f33",   # red: 244181498 and 308254883 (Alberta), 422120846
+    "Comandra umbellata":    "#9a6447",   # chestnut: 96610239 (Alberta, 11 August); green through July
 }
 
 

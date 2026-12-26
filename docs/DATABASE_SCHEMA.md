@@ -12,7 +12,7 @@ seeded reference data every project draws from.
   [`recipes.py`](../src/db/recipes.py),
   [`structures.py`](../src/db/structures.py),
   [`fauna.py`](../src/db/fauna.py)
-- **Current schema version:** `115` (`src/db/plants.py:_SCHEMA_VERSION` — the
+- **Current schema version:** `118` (`src/db/plants.py:_SCHEMA_VERSION` — the
   authoritative value; this doc's narrative may lag, the code wins). It sat at
   `75` here through nine bumps, which is what the parenthesis above is for and
   is also why it is worth re-reading it whenever you bump.
@@ -265,14 +265,16 @@ prints the actual heuristic, which for them is still true.
 
 ### `plants.flower_colour_source` (schema v64, V2.48)
 
-Where a species' `flower_color` hex came from. One column, three values, and it
-exists because the hex was **seeded per genus** and nothing said so.
+Where a species' `flower_color` hex came from. One column, and it exists because
+the hex was **seeded per genus** and nothing said so.
 
 ```sql
 plants.flower_colour_source TEXT DEFAULT ''
   -- 'name'      the accepted common name states it ("Yellow Columbine")
   -- 'epithet'   the Latin states it (flavescens, candida, ochroleucus)
   -- 'estimated' the genus default, i.e. not observed for this species
+  -- 'flora'     read from a published flora (V2.80)
+  -- 'photo'     read off photographs (V3.34; data/flower_colour_checks.json)
   -- ''          no colour recorded at all
 ```
 

@@ -13394,7 +13394,7 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/93441711/medium.jpg",
     "image_attribution": "(c) desertnaturalist, some rights reserved (CC BY), uploaded by desertnaturalist",
     "image_license": "cc-by",
-    "flower_color": "#e58fb0",
+    "flower_color": "#a886cb",
     "flower_form": "bell",
     "native_provinces": "AB,SK",
     "leaf_shape": "lanceolate",
@@ -13416,7 +13416,7 @@
     "flower_data_citation": "iNaturalist photographs 555831513, 541562662, 542581878, 516075502, 93441711, 303362525, 88154258, 4194582 (read V3.48)",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,purple",
+    "flower_colours": "purple,pink",
     "stem_leaf_nodes": 7,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 555831513, 541562662, 542581878, 516075502, 93441711, 303362525, 88154258, 4194582 (read V3.48)",
@@ -18276,7 +18276,7 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/78311234/medium.jpg",
     "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
     "image_license": "cc-by",
-    "flower_color": "#e58fb0",
+    "flower_color": "#c855c0",
     "flower_form": "cluster",
     "native_provinces": "AB,SK",
     "leaf_shape": "spatulate",
@@ -24207,7 +24207,9 @@
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
     "flower_colours": "",
-    "leaf_color": "#4f8a3e"
+    "leaf_color": "#4f8a3e",
+    "fruit_form": "berry",
+    "fruit_color": "#cc3f33"
   },
   {
     "common_name": "Water Birch",
@@ -26673,7 +26675,9 @@
     "flower_diameter_cm": 0.5,
     "flower_height_frac": 0.7,
     "flower_data_source": "photo",
-    "flower_data_citation": "iNaturalist photographs 173029851, 677169040, 697513975, 415940536, 151109116, 197429284, 79372359, 391887753 (read V3.67b)"
+    "flower_data_citation": "iNaturalist photographs 173029851, 677169040, 697513975, 415940536, 151109116, 197429284, 79372359, 391887753 (read V3.67b)",
+    "fruit_form": "berry",
+    "fruit_color": "#2b2536"
   },
   {
     "common_name": "Wild Strawberry",
@@ -28701,7 +28705,9 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/14053/medium.jpg",
     "image_attribution": "(c) Frank Mayfield, some rights reserved (CC BY-SA)",
     "image_license": "cc-by-sa",
-    "leaf_color": "#7a9474"
+    "leaf_color": "#7a9474",
+    "fruit_form": "berry",
+    "fruit_color": "#9a6447"
   },
   {
     "common_name": "White Prairie Aster",

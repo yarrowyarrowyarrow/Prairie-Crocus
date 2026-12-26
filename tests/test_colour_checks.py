@@ -134,6 +134,72 @@ class TheAnswers(unittest.TestCase):
         by["Ratibida columnifera"]["flower_colours"] = ""
         self.assertTrue(cc.agrees(rows, checks), "a hand edit is caught")
 
+    def test_a_colour_of_its_own(self):
+        """V5.07: one bucket runs from pale pink to magenta and has one
+        swatch, so a check may hold the plant's own colour. A fold keeps it."""
+        sci, magenta = "Geum triflorum", "#c855c0"
+        rows = json.loads(json.dumps(ROWS))
+        geum = next(r for r in rows if r["scientific_name"] == sci)
+        checks = cc.record({sci: {"colours": ["pink", "purple"]}},
+                           made="2026-10-19", rows=rows)
+        cc.apply(rows, checks)
+        self.assertEqual(geum["flower_color"], cc.HEX["pink"])
+
+        geum["flower_color"] = magenta
+        self.assertTrue(cc.agrees(rows, checks),
+                        "typed into the catalogue alone, the next fold undoes it")
+        checks[sci]["hex"] = magenta
+        cc.apply(rows, checks)
+        self.assertEqual((geum["flower_color"], geum["flower_colours"]),
+                         (magenta, "pink,purple"))
+        self.assertEqual(cc.agrees(rows, checks), [])
+
+        def answered(colour):
+            return cc.record({sci: {"colours": [colour]}}, made="2027-01-01",
+                             existing=checks, rows=rows)[sci]
+        self.assertEqual(answered("pink")["hex"], magenta)
+        self.assertNotIn("hex", answered("white"))
+
+        checks[sci]["hex"] = cc.HEX["purple"]
+        cc.apply(rows, checks)
+        self.assertIn("is not pink", cc.agrees(rows, checks)[0])
+
+
+class TheFiveOfV507(unittest.TestCase):
+    """The owner, 26 December 2026: "Correct the colours". Two flowers wore
+    one pale pink, and three plants bore berries of no recorded colour."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = {r["scientific_name"]: r for r in cc.load_master()}
+
+    def _drawn(self, sci, row):
+        """The colour a card's months are drawn in, which is what is seen."""
+        from src.card_months import plant_rows
+        return next(r["color"] for r in plant_rows(self.rows[sci])
+                    if r["row"] == row)
+
+    def test_the_two_flowers(self):
+        star, gentian = "Primula pauciflora", "Gentianella amarella"
+        self.assertEqual(flower_colour.colours(self.rows[star]),
+                         ("pink", "purple"))
+        self.assertEqual(flower_colour.colours(self.rows[gentian]),
+                         ("purple", "pink"))
+        hue, strength, _v = flower_colour._hsv(self._drawn(star, "bloom"))
+        self.assertTrue(300 <= hue <= 318 and strength > 0.45, "magenta")
+        hue, strength, _v = flower_colour._hsv(self._drawn(gentian, "bloom"))
+        self.assertTrue(255 <= hue <= 290 and strength > 0.25, "violet")
+
+    def test_the_three_fruits(self):
+        for sci, reads in (("Calla palustris", "red"),
+                           ("Comandra umbellata", "brown"),
+                           ("Aralia nudicaulis", "purple")):
+            drawn = self._drawn(sci, "fruit")
+            self.assertEqual(drawn, self.rows[sci].get("fruit_color"), sci)
+            self.assertEqual(flower_colour.classify_hex(drawn), reads, sci)
+        self.assertLess(flower_colour._hsv(
+            self._drawn("Aralia nudicaulis", "fruit"))[2], 0.25, "near black")
+
 
 class TheCatalogueAgrees(unittest.TestCase):
 

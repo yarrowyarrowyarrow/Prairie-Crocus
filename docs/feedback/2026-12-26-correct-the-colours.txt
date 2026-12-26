@@ -1,0 +1,22 @@
+The owner on five plants' recorded colours, 26 December 2026
+============================================================
+Word for word, about 22:34 UTC:
+
+"Correct the colours"
+
+It answers the question V5.01's reply ended with, word for word:
+
+  "The catalogue disagrees with the photographs on five plants, and I left it
+  alone because you'd see the change in the app:
+
+  - Flowers: Saline Shooting Star and Northern Gentian are recorded as the
+    same pink, but the photographs show magenta and violet.
+  - Fruit: Wild Sarsaparilla (purple-black), Water Arum (red) and Bastard
+    Toadflax (green, then brown) have no fruit colour recorded.
+
+  Want me to correct those five plants' colours in the catalogue?"
+
+So it is a yes to those five. The backlog's table holds more colours of the
+same kind, from the batches before; they were not in the question.
+
+The plan is docs/plans/V5.07-five-colours-from-their-photographs.md.

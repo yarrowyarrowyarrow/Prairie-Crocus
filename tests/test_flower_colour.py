@@ -133,8 +133,10 @@ class TestTheClassifierAgainstTheShippedData(unittest.TestCase):
     #: 343, 25 blanks gained one and duckweed's guess was cleared; each answer
     #: with the observations shown is in `data/flower_colour_checks.json`.
     #: Blue -12 is the largest move: most "blue" flowers look purple.
+    #: V5.07: pink -1, purple +1, the Northern Gentian (violet in all ten
+    #: photographs measured; the owner's word).
     EXPECTED = {
-        "straw": 78, "yellow": 85, "white": 85, "purple": 43, "pink": 46,
+        "straw": 78, "yellow": 85, "white": 85, "purple": 44, "pink": 45,
         "blue": 16, "cream": 14, "red": 13, "green": 5, "orange": 5, "brown": 7,
     }
 

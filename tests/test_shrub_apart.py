@@ -109,6 +109,13 @@ class TheCatalogue(unittest.TestCase):
             rows = json.load(fh)
         applied, missing, recoloured = sfm.apply(rows, check=True)
         self.assertEqual(recoloured, 0, "a fruit colour fix is not in the catalogue")
+        self.assertEqual(missing, [], "a row names a plant that is not in the catalogue")
+        self.assertEqual(applied, sum(1 for r in rows if r.get("fruit_color")))
+        # Running it changes nothing, shapes included: until V5.07 it would
+        # have turned the Red Baneberry's cluster back into single berries.
+        after = json.loads(json.dumps(rows))
+        sfm.apply(after)
+        self.assertEqual([a["common_name"] for a, b in zip(after, rows) if a != b], [])
 
 
 class TheBlock(unittest.TestCase):

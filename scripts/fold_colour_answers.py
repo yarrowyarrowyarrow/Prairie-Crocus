@@ -15,8 +15,9 @@ problems are listed.
 ``--write`` then lays the answers over ``data/flower_colour_checks.json`` (the
 record: each plant's colours or verdict, what it was before, the observations
 the page showed) and writes the matching rows of ``data/plants_master.json``:
-the bucket's hex, the colour list, and ``photo`` as the source. Run it again
-with the same file and nothing changes.
+the bucket's hex (or the plant's own, where its check holds one, V5.07), the
+colour list, and ``photo`` as the source. Run it again with the same file and
+nothing changes.
 
 After writing: bump ``_SCHEMA_VERSION`` in ``src/db/plants.py`` so installed
 copies reseed and pick the colours up, and run the tests.

@@ -1963,10 +1963,33 @@
     42931793
    ],
    "colours": [
-    "pink",
-    "purple"
+    "purple",
+    "pink"
    ],
-   "was": "flora"
+   "was": "flora",
+   "hex": "#a886cb",
+   "corrected": {
+    "made": "2026-12-26",
+    "was": {
+     "hex": "#e58fb0",
+     "colours": [
+      "pink",
+      "purple"
+     ]
+    },
+    "photos": [
+     88154258,
+     314219601,
+     303362525,
+     461755754,
+     464441373,
+     541562662,
+     542581878,
+     542581883,
+     4194582,
+     93441711
+    ]
+   }
   },
   "Geranium richardsonii": {
    "made": "2026-10-19",
@@ -3651,7 +3674,29 @@
     "pink",
     "purple"
    ],
-   "was": "flora"
+   "was": "flora",
+   "hex": "#c855c0",
+   "corrected": {
+    "made": "2026-12-26",
+    "was": {
+     "hex": "#e58fb0",
+     "colours": [
+      "pink",
+      "purple"
+     ]
+    },
+    "photos": [
+     197377759,
+     46351011,
+     282364683,
+     366706943,
+     135652978,
+     78311234,
+     38438030,
+     142754868,
+     201779383
+    ]
+   }
   },
   "Prosartes trachycarpa": {
    "made": "2026-10-19",

@@ -439,6 +439,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.07
+
+*The owner's yes to the question V5.01 ended on: "Correct the colours". [The plan](plans/V5.07-five-colours-from-their-photographs.md).*
+
+| Row | What shipped |
+|---|---|
+| ~~**The last eighteen's five colours**~~ (from *Waiting on the owner*) | ✅ All five corrected in the catalogue: the Saline Shooting Star magenta, the Northern Gentian lilac-violet and purple first, the Wild Sarsaparilla's berries purple-black, the Water Arum's red, the Bastard Toadflax's fruit chestnut. *As it stood:* **What the catalogue records of three of the last eighteen that their photographs do not show** ([the list](plans/V5.01-the-last-eighteen.md#where-the-catalogue-and-the-photographs-disagree)). **The Saline Shooting Star's and the Northern Gentian's flowers** are both recorded the same pink: the photographs' are magenta to violet, and violet. **No fruit colour** is recorded for the Wild Sarsaparilla (purple-black berries), the Water Arum (red) or the Bastard Toadflax (green, then brown). The models use the photographs', and none was changed |
+| **F373** (part) | Three of the berries nobody had recorded: the Wild Sarsaparilla's, the Water Arum's and the Bastard Toadflax's. The row in the backlog is cut to what is left |
+
 ### Shipped in V5.06
 
 *Group AD, before the app is shared: the words V5.05 drafted, approved the same day. [The plan](plans/V5.06-the-privacy-words.md).*
