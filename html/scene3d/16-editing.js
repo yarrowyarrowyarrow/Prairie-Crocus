@@ -170,6 +170,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // the mechanism (see 17-anim.js). Every branch must reach its bridge call on
   // every path, or the edit is silently dropped.
 
+  // Both his hands are on his knees (V4.98): up first.
+  if (_editMode === 'net' && typeof benchOn === 'function' && benchOn()) {
+    viewerSay('🪑 He is sitting down. Press <b>E</b> to get up, then swing the net.', 5000);
+    return;
+  }
+
   if (_editMode === 'net') {
     // V2.46c — YOU SWING THE NET, you do not click the animal.
     //

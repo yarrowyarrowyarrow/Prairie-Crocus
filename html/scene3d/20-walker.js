@@ -166,7 +166,7 @@ function netMeshMaterial() {
 // be set while the window is still in the orbit view.
 function setWalkerNet(on) {
   if (!walkAvatar || !walkAvatar.userData.net) return;
-  walkAvatar.userData.net.visible = !!on;
+  walkAvatar.userData.net.visible = !!on && !(typeof benchOn === 'function' && benchOn());          // (both his hands are free on a bench)
 }
 
 function walkerHasNet() {

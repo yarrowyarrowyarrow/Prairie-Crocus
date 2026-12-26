@@ -43,18 +43,18 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const read = (m) => { const px = new Uint8Array(m.width * m.height * 4); renderer.readRenderTargetPixels(m, 0, 0, m.width, m.height, px); return new Uint32Array(px.buffer); };
 const nobody = new THREE.PerspectiveCamera(50, 1, 0.01, 0.011); nobody.position.set(0, 900, 0); nobody.updateMatrixWorld();
 let whole = null, last = '';
-// One frame of the loop's; and then every shadow drawn afresh, into another map. [what the frame did, dots of the two that differ, whether anything stands in it]
+// One frame of the loop's; and then every shadow drawn afresh, into another map. [what the frame did, dots of the two that differ, whether anything stands in it, dots where only one of them has a shadow]
 const look = (ms) => {
   const had = Object.assign({}, _cs.frames); t += ms || 100; viewLoop(t);
   const how = Object.keys(had).filter((k) => _cs.frames[k] !== had[k]).join('+') || 'not drawn';
   const mine = read(sun.shadow.map), keep = sun.shadow.map, stale = _cs.stale, size = sun.shadow.mapSize;
   if (!whole || whole.width !== size.x) whole = new THREE.WebGLRenderTarget(size.x, size.y, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   CASTS.on = false; sun.shadow.map = whole; renderer.render(scene, nobody); sun.shadow.map = keep; CASTS.on = true; _cs.stale = stale;
-  const fresh = read(whole); let other = 0, drawn = 0;
-  for (let i = 0; i < fresh.length; i++) { if (fresh[i] !== mine[i]) other++; if (fresh[i] !== 0xffffffff) drawn++; }
-  last = hash(mine); return [how, other, drawn > 2000];
+  const fresh = read(whole); let other = 0, drawn = 0, edge = 0;
+  for (let i = 0; i < fresh.length; i++) { if (fresh[i] !== mine[i]) { other++; if ((fresh[i] === 0xffffffff) !== (mine[i] === 0xffffffff)) edge++; } if (fresh[i] !== 0xffffffff) drawn++; }
+  last = hash(mine); return [how, other, drawn > 2000, edge];
 };
-const run = (n, ms, each) => { const rows = []; for (let i = 0; i < n; i++) { if (each) each(i); rows.push(look(ms)); } return { how: rows.map((r) => r[0]), other: Math.max(...rows.map((r) => r[1])), there: rows.every((r) => r[2]), map: last }; };
+const run = (n, ms, each) => { const rows = []; for (let i = 0; i < n; i++) { if (each) each(i); rows.push(look(ms)); } return { how: rows.map((r) => r[0]), other: Math.max(...rows.map((r) => r[1])), there: rows.every((r) => r[2]), edge: Math.max(...rows.map((r) => r[3])), map: last }; };
 // Is everything of the design where its own numbers say? [whether there is much of it, who works its place out in every frame, the farthest that one is off]
 const places = () => {
   const own = new THREE.Matrix4(), world = new THREE.Matrix4(); let n = 0, off = 0; const auto = [];
@@ -93,8 +93,8 @@ CASTS.sure = 0; out.sure = run(2); CASTS.sure = 1e9; out.sure.after = sure;
   out.light = { bodies: light.length, parts: [...new Set(light.map((o) => o.isInstancedMesh && o.userData.part))].sort(), apart: await apart(as, drawn), as_before: String(found) === String(before), missed: found.filter((k, i) => k !== without[i]).length, click: !!hit && hit.key === found[click] };
   permaShowView('street'); await put(null, 'its programs'); }
 
-// 3. A walk: his own figure breathes, and what he brushes by leans. (Each frame a twentieth of a second.)
-permaSetWalkMode(true); run(2, 50);
+// 3. A walk: his own figure goes, and what he brushes by leans. (Each frame a twentieth of a second. His shadow is laid again however little he stirs.)
+const stirs = MAN.still; MAN.still = 0; permaSetWalkMode(true); await until(() => walkAvatar.userData.man, 'the walker'); run(2, 50);
 { const kinds = new Map(); for (const e of _brushIndex().plants) if (!kinds.has(e.p.common_name)) kinds.set(e.p.common_name, e);
   const by = [...kinds.values()].slice(0, 4), one = by[0]; let leant = 0;
   out.walks = run(24, 50, (i) => { const p = by[i >> 3 & 3 % by.length].p; walkAvatar.position.x = p.x + 0.25; walkAvatar.position.z = -p.y; leant = Math.max(leant, _brush.plants.filter((e) => e.moving).length); });
@@ -114,12 +114,14 @@ permaSetWalkMode(true); run(2, 50);
   walkAvatar.position.x += 300; run(1, 50); for (let i = 0; i < 160; i++) { t += 50; stepBrush(t); }
   out.gone = run(2, 50); await wait(CASTS.again + 200); out.rested = run(2, 50); out.moving = _cs.moving.length && _cs.moving.every((o) => { let p = o; while (p && p !== walkAvatar) p = p.parent; return p === walkAvatar; }); }
 out.places.walk = places();
+// Standing there he only breathes: his shadow is laid again when that would show in it, and nobody else's is.
+MAN.still = stirs; walkAvatar.position.set(-4, 0, 6); for (let i = 0; i < 40; i++) { t += 50; walkStep(t); } run(2, 50); out.breathes = run(40, 50); out.never = _cs.rec.get(walkAvatar.userData.man.body).moves;
 permaSetWalkMode(false); run(1); out.back = run(3);
 
 // 4. A thing that comes, is moved, is cut, is hidden, and goes.
 { const box = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshStandardMaterial({ color: 0x884422 })), at = out.box = {}; box.castShadow = true; box.position.set(0, 9, 0);
   designGroup.add(box); at.comes = run(2);
-  box.position.x += 2; at.moved = run(2);
+  at.moved = run(2, 100, () => { box.position.x += 1; }); at.stays = run(2);
   box.geometry = new THREE.BoxGeometry(1, 5, 1); at.cut = run(2); await wait(CASTS.again + 200); at.rests = run(2);
   box.geometry.attributes.position.setX(0, 4); box.geometry.attributes.position.needsUpdate = true; at.written = run(1); await wait(CASTS.again + 200); run(1);
   box.visible = false; at.hidden = run(2); box.visible = true; at.shown = run(2); designGroup.remove(box); at.goes = run(2); }
@@ -223,6 +225,16 @@ class AYardThatStandsStill(unittest.TestCase):
         self.assertGreater(self.got["walks"]["how"].count("over"), 16)
         self.assertTrue(self.got["moving"], "what he brushed by goes on being drawn in every frame")
 
+    def test_a_man_who_only_breathes(self):
+        """V4.98, F406. He is never quite still, and a map laid for every breath
+        would be one laid in every frame that somebody stands and looks."""
+        row = self.got["breathes"]
+        self.assertGreater(row["how"].count("kept"), 28, row["how"])
+        self.assertGreater(row["how"].count("over"), 0, "his shadow never follows him")
+        self.assertNotIn("still", row["how"], "all the others are drawn again for him")
+        self.assertTrue(self.got["never"], "he was put among what stands still: the next breath draws all of them again")
+        self.assertLess(row["edge"], 25, "it shows that his shadow is an old one")
+
     def test_only_what_he_is_near_is_asked_and_only_what_moves_is_written(self):
         self.assertEqual(self.got["asked"], [True] * len(self.got["asked"]))
         leans, wrote = self.got["settled"]
@@ -240,12 +252,16 @@ class AYardThatStandsStill(unittest.TestCase):
         self.assertEqual(box["goes"]["map"], self.got["back"]["map"], "something of it stayed")
         self.assertEqual(box["comes"]["how"], ["still", "kept"])
         self.assertEqual(box["moved"]["how"], ["still", "over"], "what moves is drawn by itself, over the rest")
+        self.assertEqual((box["stays"]["how"], box["stays"]["map"]), (["kept", "kept"], box["moved"]["map"]), "it has stopped: nothing is drawn")
 
     def test_another_sun_and_another_yard(self):
-        for name in ("evening", "august", "pulled", "flies"):
+        for name in ("evening", "august", "pulled"):
             with self.subTest(name):
                 self._right(self.got[name], name)
                 self.assertEqual(self.got[name]["how"][-1], "kept")
+        flies = self.got["flies"]                      # (there he stands, for scale, and breathes)
+        self.assertEqual((flies["how"][-1], flies["there"]), ("kept", True))
+        self.assertLess(flies["edge"], 25)
         maps = [self.got[n]["map"] for n in ("back", "evening", "august", "pulled")]
         self.assertEqual(len(set(maps)), 4)
 

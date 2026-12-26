@@ -48,6 +48,7 @@ const _bn = {
   from: 0, by: 0,          // the heading a turn began at, and how far it goes
   view: null, dist: 0,     // the view's move that is going on; how far out of him it is
   out: false,              // he is looked at, not looked out of
+  held: new Set(),         // the keys that were down when he was sent there
   asked: null, took: null, said: false,
   of: null, all: [],       // the benches of this scene
 };
@@ -144,12 +145,12 @@ function benchGo(b, along) {
   const p = walkAvatar.position, dx = p.x - b.x, dz = p.z - b.z, to = _bnPoint(b, along, BENCH.stand);
   if (Math.hypot(to[0] - p.x, to[1] - p.z) > BENCH.far) { benchTake(b, along); return; }
   const mine = dx * b.side[0] + dz * b.side[1], ahead = dx * b.front[0] + dz * b.front[1];
-  _bn.on = b; _bn.along = along; _bn.way = [to]; _bn.phase = 'go'; _bn.at = 0; _bn.least = Infinity; _bn.slow = 0; _bn.out = true;
+  _bn.on = b; _bn.along = along; _bn.way = [to]; _bn.phase = 'go'; _bn.at = 0; _bn.least = Infinity; _bn.slow = 0; _bn.out = true; _bn.held = new Set(walkKeys);
   if (ahead < 0.35) _bn.way.unshift(_bnPoint(b, (mine < 0 ? -1 : 1) * (b.long / 2 + 0.5), 0.3));                // from behind it, round its nearer end
 }
 // He is sitting on it already: from Look, or one that is far off. The view goes there from wherever it is.
 function benchTake(b, along) {
-  _bn.on = b; _bn.along = _bnAlong(b, along); _bn.way = [];
+  _bn.on = b; _bn.along = _bnAlong(b, along); _bn.way = []; _bn.held = new Set(walkKeys);
   _bnSeated();
   _bnLook(false, BENCH.eyes + BENCH.fly * Math.min(1, camera.position.distanceTo(walkAvatar.position) / 20));
 }
@@ -189,6 +190,9 @@ function benchLeave() {
   _setCameraRange(_ORBIT_NEAR, _ORBIT_FAR);
   const man = walkAvatar.userData.man;
   if (man) { man.stood = 0; manStep(man, { stand: 1 }, 1); }
+  if (!walkMode) return;
+  setWalkerNet(window.__permaEditVerb === 'net');
+  setWalkHintUI(true);
 }
 // The Walk door has just been opened (enterWalkMode): for a bench that was clicked in Look?
 function benchEnter() {
@@ -199,18 +203,30 @@ function benchEnter() {
 }
 
 // ── a frame ─────────────────────────────────────────────────────────────────
+// Is he walked by a key? Not by one that was held already when he was sent to the bench, until it has been let go.
 const _BENCH_WALKS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-function _bnKeys() { return _BENCH_WALKS.some((c) => walkKeys.has(c)); }
+function _bnKeys() {
+  for (const c of _bn.held) if (!walkKeys.has(c)) _bn.held.delete(c);
+  return _BENCH_WALKS.some((c) => walkKeys.has(c) && !_bn.held.has(c));
+}
 
 // The way he is to go this frame, on his way to a bench: {x, z, left}, a direction and how many metres of it; null when a person walks him.
+// What is round and in the way, the fire pit in a ring of benches, he goes past on the side he is nearer to.
 function benchWay() {
   if (_bn.phase !== 'go') return null;
-  const p = walkAvatar.position, [x, z] = _bn.way[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1e-6;
-  return { x: dx / d, z: dz / d, left: d };
+  const p = walkAvatar.position, [x, z] = _bn.way[0], d = Math.hypot(x - p.x, z - p.z) || 1e-6;
+  let ux = (x - p.x) / d, uz = (z - p.z) / d, by = null, soon = Infinity;
+  for (const o of walkObstacles) {
+    if (o.x == null) continue;
+    const ox = o.x - p.x, oz = o.z - p.z, on = ox * ux + oz * uz, off = oz * ux - ox * uz, r = o.r + _WALKER_R + 0.12;       // (`off`: to his right)
+    if (on > 0 && on < Math.min(d, r + 1.5) && Math.abs(off) < r && on < soon) { soon = on; by = [ox + uz * (off < 0 ? -r : r), oz - ux * (off < 0 ? -r : r)]; }
+  }
+  if (by) { const l = Math.hypot(by[0], by[1]) || 1e-6; ux = by[0] / l; uz = by[1] / l; }
+  return { x: ux, z: uz, left: d };
 }
 // From walkStep, before anything of its own. True when this frame of him, and of the view, is done.
 function benchStep(t, dt) {
-  if (_bn.of !== lastSceneObj) _bnAgain();
+  if (_bn.on && !benches().includes(_bn.on)) _bnAgain();
   if (!_bn.on) { _bnSay(); return false; }
   const b = _bn.on, man = walkAvatar.userData.man;
   if (_bn.phase === 'go') {
@@ -219,10 +235,12 @@ function benchStep(t, dt) {
     if (w.left < _bn.least - 0.12) { _bn.least = w.left; _bn.slow = 0; } else _bn.slow += dt;
     if (w.left < 0.05 && _bn.way.length > 1) { _bn.way.shift(); _bn.least = Infinity; _bn.slow = 0; return false; }
     if (w.left >= 0.05 && _bn.slow < BENCH.stuck) return false;                    // walkStep takes him on
+    if (w.left > 0.6 || _bn.way.length > 1) { benchTake(b, _bn.along); return benchStep(t, dt); }          // no way there on foot: he is there, then
     _bn.from = walkFacing; _bn.by = _bnWrap(_bnHeading(b) - walkFacing);
     _bnLook(true, 1.0);                                                            // (the view is this chunk's from here on)
     _bnPhase(Math.abs(_bn.by) > 0.35 ? 'turn' : 'down');
   }
+  if ((_bn.phase === 'turn' || _bn.phase === 'down' || _bn.phase === 'sit') && _bnKeys()) { benchUp(); if (!_bn.on) return false; }
   _bn.at += dt;
   const p = walkAvatar.position, [x, z] = _bnPoint(b, _bn.along, BENCH.stand), k = 1 - Math.exp(-6 * dt);
   p.x += (x - p.x) * k; p.z += (z - p.z) * k;
@@ -249,7 +267,6 @@ function benchStep(t, dt) {
       if (s >= 1) { if (man) man.at.sit = 0; _bnPhase('sit'); }
     } else if (_bn.phase === 'sit') {
       p.y = b.y;
-      if (_bnKeys()) benchUp();
       if (man) { manOn(man, 'sit', dt); manOn(man, 'rest', dt); }
       // Looked at from outside he makes himself comfortable; what he looks out of himself with is kept still.
       wants[_bn.out && _bn.at > BENCH.rest ? 'rest' : 'sit'] = 1;
@@ -271,13 +288,10 @@ function benchStep(t, dt) {
 }
 // The bench of the scene that stands which `was` is, in one that stood before.
 function _bnSame(was) { return benches().find((b) => Math.hypot(b.x - was.x, b.z - was.z) < 0.02 && Math.abs(_bnWrap(b.turn - was.turn)) < 0.02) || null; }
-// Another scene: the same bench in it, or he gets up.
+// Another scene: the same bench in it, or he is on his feet.
 function _bnAgain() {
-  const was = _bn.on;
-  benches();
-  if (!was) return;
-  const same = _bnSame(was);
-  if (same) _bn.on = same; else { const p = walkAvatar.position.clone(); benchLeave(); walkAvatar.position.copy(p); setWalkHintUI(walkMode); }
+  const same = _bnSame(_bn.on);
+  if (same) _bn.on = same; else { const p = walkAvatar.position.clone(); benchLeave(); walkAvatar.position.copy(p); }
 }
 
 // ── the view ────────────────────────────────────────────────────────────────

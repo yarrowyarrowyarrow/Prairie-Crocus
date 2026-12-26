@@ -60,7 +60,7 @@ def _run(scene, tail, extra=""):
         "var lastSceneObj = %s;" % json.dumps(scene),
         "var walkObstacles = [];",
         "const _WALKER_R = %r;" % _walker_radius(),
-        _consts("_WALK_LINES", "_WALK_LINE_MIN_M"),
+        _consts("_WALK_LINES", "_WALK_LINE_MIN_M", "_WALK_THINGS"),
         extra,
         _function("standing", "01-core.js"),
         _function("takesRoom", "01-core.js"),
@@ -244,6 +244,39 @@ class AFenceAndAHedgeAreWalls(unittest.TestCase):
         x, z = _run(scene, "console.log(JSON.stringify(roomToStand(2.0, 17.0)));")
         self.assertGreaterEqual(abs(x - 2.0), 0.6 + _walker_radius() - 1e-6)
         self.assertLess(math.hypot(x - 2.0, z - 17.0), 1.5)
+
+
+def _things():
+    return json.loads(re.sub(r"(\w+):", r'"\1":', re.search(r"const _WALK_THINGS = (\{.*?\});", (_JS / "08-modes.js").read_text(encoding="utf-8")).group(1)))
+
+
+@skip_without_node
+class WhatStandsInAYardIsNotWalkedThrough(unittest.TestCase):
+    """V4.98: he waded across the example park's fire pit."""
+
+    def test_he_stops_at_the_fire_pit(self):
+        pit = {"struct_id": "fire_pit", "x": 3.0, "y": 4.0, "size_m": 2.0}
+        x, y = _resolve({"plants": [], "buildings": [], "structures": [pit]}, 3.2, 4.0)
+        # Its ring is half as wide as the footprint on the map, and has a lip (02e-furniture.js).
+        self.assertAlmostEqual(math.hypot(x - 3.0, y - 4.0), 0.56 + _walker_radius(), places=3)
+
+    def test_what_hangs_on_a_wall_is_the_walls(self):
+        spigot = {"struct_id": "bee_hotel", "x": 3.0, "y": 4.0, "size_m": 0.6, "on_wall": True}
+        self.assertEqual(_resolve({"plants": [], "buildings": [], "structures": [spigot]}, 3.1, 4.0), (3.1, 4.0))
+
+    def test_the_list_is_the_yards_own(self):
+        """Every object of src/yard_kinds.py that nothing is planted in,
+        but for a door, which is a wall's; the bench is
+        html/scene3d/20d-bench.js's."""
+        from src import yard_kinds
+        solid = {s for k in yard_kinds.KINDS if k.verb == yard_kinds.OBJECT and k.planting == yard_kinds.KEEP_OUT
+                 for s in k.struct_ids}
+        self.assertIn("fire_pit", solid)
+        self.assertEqual(set(_things()), solid - {"bench", "door"})
+
+    def test_none_is_wider_to_him_than_the_map_draws_it(self):
+        for name, share in _things().items():
+            self.assertTrue(0.2 <= share <= 0.5, name)
 
 
 def _stage(x, y, seconds):

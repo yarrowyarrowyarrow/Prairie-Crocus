@@ -56,6 +56,7 @@ async function picture(w) {
       for (const k in job.look) {
         const [from, to] = job.look[k];
         camera.position.set(...from); controls.target.set(...to); controls.update(); camera.updateMatrixWorld(); await picture(w);
+        await sleep(3000);                             // (a plant that has come near goes over into its near self in half a second: on a slow machine it was photographed on the way, V4.98)
         shots[k + how] = await picture(w);
         if (how === 'now') {
           const rows = [0, 0.25, 0.75, 1].map((u) => { const v = camera.position.clone().set(to[0], u * job.tall, to[2]).project(camera); return Math.round((0.5 - 0.5 * v.y) * H); });

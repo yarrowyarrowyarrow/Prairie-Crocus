@@ -56,8 +56,16 @@ function buildWalkObstacles() {
     for (let i = 1; i < pts.length; i++)
       walkObstacles.push({ seg: [pts[i - 1][0], -pts[i - 1][1], pts[i][0], -pts[i][1]], r });
   }
+  // Nor does he walk through what stands in a yard (V4.98): he waded across the fire pit.
+  for (const s of sc.structures || []) {
+    const wide = !s.on_wall && _WALK_THINGS[s.struct_id];
+    if (wide) walkObstacles.push({ x: s.x, z: -s.y, r: wide * (s.size_m || 1) });
+  }
   if (typeof benchWalls === 'function') walkObstacles.push(...benchWalls());          // V4.98, 20d-bench.js
 }
+// How far each reaches from its middle, over the size the map gives it, as it is drawn (V4.98). The things of
+// src/yard_kinds.py that nothing is planted in; a bench is its own chunk's. tests/test_walk_walls.py holds the list to it.
+const _WALK_THINGS = { bee_hotel: 0.4, native_bee_log: 0.35, snag: 0.25, brush_pile: 0.4, compost_bin: 0.5, rain_barrel: 0.45, fire_pit: 0.28 };
 const _WALK_LINES = new Set(['fence', 'wall', 'hedge']);
 const _WALK_LINE_MIN_M = 0.4;
 

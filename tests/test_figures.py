@@ -4,7 +4,8 @@ joints, and look as they did (V4.92, F400; html/scene3d/07d-figures.js).
 A graphics card is kept waiting by the number of drawings it is told of. The
 twenty-three animals of the example yard were 236 of the 319 of a frame, ten
 or more to a bee, and the walker a hundred with sixty-eight more for his
-shadow. What could go wrong with joining them, and is held here, is the
+shadow (he is out of a file since V4.98, in two drawings, and his net in two
+more). What could go wrong with joining them, and is held here, is the
 picture: a piece in another place, a colour, a shine or a glow of its
 neighbour's, a face turned inside out where a wing or an ear was mirrored, a
 wing that no longer beats, an animal that a click does not find, a shadow that
@@ -96,16 +97,20 @@ const looks = _figureLooks.size; let disposed = 0; for (const m of _figureLooks.
   for (const p of mine()) { p.usedTimes = 1; } _lnBeside = () => true; _lnFigures = false; _qkWatch = null; const had = mine().length; for (let i = 0; i < 3; i++) stepOffer(performance.now()); out.asked = [had, mine().length];
   beeKind = 'bee'; beeApp = Object.assign({}, LIST[0].app, { real_size: LIST[0].size }); beeAvatarKind = ''; ensureAvatar(); camera.remove(beeAvatar); const spots = LIST.map((l, i) => ({ pos: new THREE.Vector3(i / 4, 1, 0), phase: i, visited: false }));
   const flight = () => { const group = flyMarkers(spots, spots), n = of(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); return n; };
-  out.door = [of(makeWalker()), of(beeAvatar), flight(), flight()]; _lnBeside = beside; }
+  const him = makeWalker(); await until(() => him.userData.man, 'the walker'); him.userData.net.visible = true;
+  out.door = [of(him), of(beeAvatar), flight(), flight()]; _lnBeside = beside; }
 
 // The walker: standing, in his stride, at a run, and with his net out.
 const POSES = [['stands', 0, false, false, false], ['walks', 1.2, true, false, false], ['runs', 4.0, true, true, false], ['net', 2.0, true, false, true]];
-const men = both(() => { const him = makeWalker(); scene.add(him); him.position.set(2, terrainHeightAt(2, -3, lastTerrain), 3); him.rotation.y = 0.4; const shots = {}, mid = him.position.clone().setY(him.position.y + 0.95);
-  for (const [tag, stride, moving, running, net] of POSES) { him.userData.net.visible = net; for (let i = 0; i < 30; i++) poseWalker(him, stride, moving, running, 0.05, 4000 + i * 50);
-    shots[tag] = [draw(mid, 3.4, [0.3, 0.25, -1]), draw(mid, 3.4, [-0.9, 0.2, 0.5]), draw(mid.clone().setY(mid.y + 0.7), 0.8, [0.4, 0, -1])]; }
-  him.userData.net.visible = false; const is = [pieces(him), casts(him)]; scene.remove(him); return { shots, is }; });
-for (const [tag] of POSES) out.walker[tag] = Math.max(...[0, 1, 2].map((v) => other(men[0].shots[tag][v], men[1].shots[tag][v], 3)));
-out.strides = other(men[1].shots.walks[1], men[1].shots.runs[1], 3); out.man = [men[0].is, men[1].is];
+{ const him = makeWalker(); await until(() => him.userData.man, 'the walker'); scene.add(him); him.position.set(2, terrainHeightAt(2, -3, lastTerrain), 3); him.rotation.y = 0.4; const mid = him.position.clone().setY(him.position.y + 0.95);
+  const shoot = () => [draw(mid, 3.4, [0.3, 0.25, -1]), draw(mid, 3.4, [-0.9, 0.2, 0.5])], shots = {}, nobody = (him.visible = false, shoot()); him.visible = true;
+  for (const [tag, stride, moving, running, net] of POSES) { him.userData.net.visible = net; for (let i = 0; i < 30; i++) poseWalker(him, stride, moving, running, 0.05, 4000 + i * 50); shots[tag] = shoot(); }
+  out.walker = { there: other(nobody[0], shots.stands[0], 3), walks: other(shots.stands[1], shots.walks[1], 3), runs: other(shots.walks[1], shots.runs[1], 3), with_net: [pieces(him), casts(him)] };
+  // His net hangs from his hand, and is one drawing and its bag's: as it is, and as it was built.
+  const net = him.userData.net; let held = net; while (held && held !== him.userData.man.bones.R_Hand) held = held.parent; out.walker.held = !!held;
+  net.visible = false; out.walker.without = [pieces(him), casts(him)]; scene.remove(him);
+  const nets = both(() => { const n = makeNet(); n.position.set(2, 1, 3); scene.add(n); const got = [draw(n.position, 2.2, [0.4, 0.5, -1]), draw(n.position, 2.2, [-0.9, 0.3, 0.5])], is = [pieces(n), casts(n)]; scene.remove(n); return { got, is }; });
+  out.walker.net = [Math.max(other(nets[0].got[0], nets[1].got[0], 3), other(nets[0].got[1], nets[1].got[1], 3)), nets[0].is, nets[1].is]; }
 
 // A thing mirrored, one inside another that is turned and stretched, and one with no numbered corners: none of the figures has them today.
 const odd = both(() => { const g = new THREE.Group(), left = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.7, 5), _cmat('#c04030', { flat: true })), on = new THREE.Mesh(new THREE.SphereGeometry(0.12, 9, 7), _cmat('#3050c0'));
@@ -156,11 +161,11 @@ class WhereItIsCalled(unittest.TestCase):
     def test_every_figure_is_joined_once_it_is_finished(self):
         """Its colours, its size and the night's light go into its points, so
         whatever changes one of them comes before."""
-        wild, fly, man = _js("07-wildlife.js"), _js("06-fly.js"), _js("20b-gardener.js")
+        wild, fly, kit = _js("07-wildlife.js"), _js("06-fly.js"), _js("20-walker.js")
         for before in ("scaleCritterToLife(obj, spec.size);", "m.emissiveIntensity = Math.min(1.5"):
             self.assertLess(wild.index(before), wild.index("figureJoined(obj,"))
         self.assertLess(fly.index("  _sizeAvatarToLife();\n"), fly.index("figureJoined(beeAvatar,"))
-        self.assertLess(man.index("right.hand.add(net);"), man.index("figureJoined(g, turns)"))
+        self.assertLess(kit.index("net.add(handle, butt, ferrule, hoop, bag);"), kit.index("figureJoined(net, [])"))
         names = _chunks()
         self.assertIn("07d-figures.js", names)
         self.assertLess(names.index("01-core.js"), names.index("07d-figures.js"))
@@ -212,15 +217,18 @@ class TheSamePicture(unittest.TestCase):
                     self.assertGreater(row["beats"], 150)
 
     def test_the_walker(self):
-        for pose, off in self.got["walker"].items():
-            with self.subTest(pose):
-                self.assertLessEqual(off, 6)
-        self.assertGreater(self.got["strides"], 600, "he does not move his limbs")
-        (was, cast), (now, casts_now) = self.got["man"]
-        self.assertGreater(was, 90)
-        self.assertLessEqual(now, 28)
-        self.assertLessEqual(casts_now, 18)
-        self.assertGreater(cast, 60)
+        him = self.got["walker"]
+        self.assertGreater(him["there"], 1500, "nobody is there")
+        self.assertGreater(him["walks"], 600, "he does not move his limbs")
+        self.assertGreater(him["runs"], 600, "he runs as he walks")
+        self.assertEqual((him["without"], him["with_net"]), ([2, 2], [5, 3]), "his skins, and his net's solid parts and its bag, whose two sides are two drawings")
+        self.assertTrue(him["held"], "the net does not hang from his hand")
+
+    def test_his_net(self):
+        off, (was, cast), (now, casts_now) = self.got["walker"]["net"]
+        self.assertLessEqual(off, 6, "it looks another than it did in pieces")
+        self.assertEqual((was, now), (6, 3))
+        self.assertEqual((cast, casts_now), (4, 1))
 
     def test_whoever_enters_a_door_waits_for_no_program(self):
         had, asked = self.got["asked"]

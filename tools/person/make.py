@@ -413,7 +413,7 @@ def main():
     ap.add_argument("--who", default="m11")
     ap.add_argument("--ring", default="", help="the head at the brow: x, z, half-width, half-length, height (cm)")
     a = ap.parse_args()
-    man, tex = Man(json.loads(Path(a.read).read_text())), Path(a.textures)
+    man, tex = Man(json.loads(Path(a.read).read_text(encoding="utf-8"))), Path(a.textures)
     first = {k: (v if v[0] in man.moves else ("m_idle_neutral_01", "loop")) for k, v in MOVES.items()}
     stand = man.moves[first["stand"][0]]
     at = man.stands(stand["q"][0], stand["p"][0])

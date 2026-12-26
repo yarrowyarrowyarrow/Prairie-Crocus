@@ -439,14 +439,13 @@ class TestTheNetIsHeld(unittest.TestCase):
         self.assertIn("function makeNet", code)
         self.assertIn("g.userData.net", code,
                       "the net is not attached to the walker")
-        # Since V4.14 (F328) the arm has an elbow and a glove, and the net is
-        # held in the glove: the hand hangs off the elbow, the elbow off the
-        # shoulder pivot, so the walk cycle still carries it for free.
-        self.assertIn("right.hand.add(net)", code,
+        # Since V4.98 (F406) he is a man out of a file, and the net hangs from
+        # the bone of his right hand, so his arm carries it for free (that it
+        # does is seen in tests/test_figures.py and tests/test_bench.py).
+        self.assertIn("const hand = man.bones.R_Hand;", code)
+        self.assertIn("hand.add(net);", code,
                       "the net must be held in the hand, at the end of the "
                       "arm's chain, so the walk cycle carries it for free")
-        self.assertIn("elbow.add(hand)", code)
-        self.assertIn("shoulder.add(elbow)", code)
 
     def test_it_has_a_reach_and_the_miss_is_reported(self):
         """A held net has a reach — that is the whole difference between a net

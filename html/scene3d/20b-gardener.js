@@ -35,6 +35,7 @@ const MAN = {
   ease: 8,                   // how quickly one movement goes over into the next, a second
   look: { first: 8, again: 19 },           // s he stands until he looks about him, and until he does again
   arm: 50,                   // how much more his arm heeds the net than the rest of him
+  still: 0.012,              // m that one of his ends moves before his shadow is laid again (01f-still.js): a man who stands only breathes
   shade: 0.6,                // m: what is nearer than this to him, toward the sun, throws no shadow on him: that is he himself,
                              // and the yard's shadow map is too coarse for a sleeve. A tree does.
 };
@@ -82,6 +83,7 @@ function _manMade(file) {
     if (clip.name !== 'hold') { man.has[clip.name] = 0; man.at[clip.name] = 0; }
   }
   man.has.stand = 1;
+  man.ends = ['Head', 'L_Hand', 'R_Hand', 'L_Calf', 'R_Calf', 'L_Foot', 'R_Foot'].filter((n) => man.bones[n]).map((n) => ({ bone: man.bones[n], at: new THREE.Vector3(NaN, NaN, NaN) }));
   return man;
 }
 
@@ -157,7 +159,18 @@ function manStep(man, wants, dt, ease) {
   if (man.acts.hold) man.acts.hold.setEffectiveWeight(man.hold < 2e-3 ? 0 : man.hold / (1 - man.hold + 1 / MAN.arm));
   man.mixer.update(0);
   _manSun.value.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(MAN.shade);
-  for (const o of man.skins) o.skeleton.turns = (o.skeleton.turns || 0) + 1;      // (01f-still.js: his shadow is another now)
+  if (_manStirs(man)) for (const o of man.skins) o.skeleton.turns = (o.skeleton.turns || 0) + 1;
+}
+// Has he moved, in himself, since his shadow was last laid? (Where his bones are, as they were last drawn, in his own frame.)
+function _manStirs(man) {
+  let far = !MAN.still;
+  _mnA.copy(man.root.matrixWorld).invert();
+  for (const o of man.ends) {
+    _mnV.setFromMatrixPosition(o.bone.matrixWorld).applyMatrix4(_mnA);
+    far = far || !(_mnV.distanceToSquared(o.at) < MAN.still * MAN.still);
+  }
+  if (far) for (const o of man.ends) o.at.setFromMatrixPosition(o.bone.matrixWorld).applyMatrix4(_mnA);
+  return far;
 }
 // A movement that goes round and round is `dt` further on.
 function manOn(man, name, dt) { man.at[name] = (man.at[name] + dt) % man.long[name]; }

@@ -41,9 +41,10 @@ far(); await until(() => !_ahAsked.size && !_ahQueue.length && !_lnSoon.length, 
   _lnAsk = (walk) => { const had = new Set(renderer.info.programs), n = ask(walk); asked++; for (const p of renderer.info.programs) if (!had.has(p)) p.isReady = () => there; return n; };
   scene.add(box);
   const outside = []; const frames = async (n) => { const was = seen.length; await until(() => { outside.push(box.layers.mask); return seen.length >= was + n; }, 'a few frames'); };
+  const come = LINKS.come; LINKS.come = 1e9;            // (however long four frames take: on a slow machine they took longer than anything is waited for)
   await frames(4); const hid = seen.slice(-3); there = true; await frames(3); const shown = seen.slice(-2);
   // One whose program never comes is drawn all the same, as it always was: then the frame waits.
-  const other = new THREE.Mesh(box.geometry, new THREE.MeshPhongMaterial({ color: 0x996633 })), how = []; there = false; const come = LINKS.come; LINKS.come = 60;
+  const other = new THREE.Mesh(box.geometry, new THREE.MeshPhongMaterial({ color: 0x996633 })), how = []; there = false; LINKS.come = 60;
   scene.add(other); renderer.render = function (s, c) { if (s === scene && !renderer.getRenderTarget()) how.push(other.layers.mask); return drawn.call(this, s, c); };
   await until(() => how.length > 2 && how[how.length - 1] === 1, 'the one that never comes', 20000);
   out.newcomer = { hid: hid, shown: shown, outside: [...new Set(outside)], asked: asked, never: [how[0], how[how.length - 1]] };

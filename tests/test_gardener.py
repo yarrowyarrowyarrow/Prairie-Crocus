@@ -1,17 +1,20 @@
 """
 tests/test_gardener.py — the gardener, his walk, and the garden answering
-him (V4.14, F328).
+him (V4.14, F328; the man himself V4.98, F406).
 
-``html/scene3d/20b-gardener.js``'s gait and ``html/scene3d/20c-brush.js``'s
-leaning plants and lifting insects, run under Node word for word. The
-figure's look, the lean on the worked example and a bee lifting off and
-settling were measured in the real viewer (the plan's pictures and numbers).
+He is a file, ``html/assets/people/gardener.glb``: what the viewer needs of it
+(html/scene3d/20b-gardener.js, 20d-bench.js) is read out of it here, without a
+browser. That he goes, sits and is seen is tests/test_bench.py's and
+tests/test_figures.py's. ``html/scene3d/20c-brush.js``'s leaning plants and
+lifting insects run under Node word for word.
 """
 
 import json
 import math
 import os
 import pathlib
+import re
+import struct
 import sys
 import unittest
 
@@ -29,13 +32,6 @@ def _between(path, start, end):
     return code[i:code.index(end, i)]
 
 
-def _gait():
-    return (_between("20b-gardener.js", "const GARDENER = {",
-                     "// The pose the net is held in")
-            + _between("20b-gardener.js", "const GAIT = {",
-                       "function poseWalker"))
-
-
 def _brush():
     return _between("20c-brush.js", "const BRUSH = {", "function _brushIndex")
 
@@ -48,55 +44,101 @@ const THREE = { Vector3: V3 };
 """
 
 
-@skip_without_node
-class TheWalk(unittest.TestCase):
+_PEOPLE = _ROOT / "html" / "assets" / "people"
 
-    def _angles(self, phases, running=False):
-        return run_node(_gait() + "console.log(JSON.stringify(%s.map((p) => "
-                        "gaitAngles(p, 1, %s))));"
-                        % (json.dumps(phases), "true" if running else "false"))
 
-    def test_the_hips_swing_evenly_each_way(self):
-        a = self._angles([math.pi / 2, 3 * math.pi / 2])
-        self.assertAlmostEqual(a[0]["hip"], -a[1]["hip"])
-        self.assertAlmostEqual(a[0]["hip"], 0.4, places=3)
+def _file():
+    """What the file says: its JSON, and a reader of its numbers."""
+    raw = (_PEOPLE / "gardener.glb").read_bytes()
+    magic, _version, length = struct.unpack("<4sII", raw[:12])
+    assert magic == b"glTF" and length == len(raw), "not a whole GLB"
+    many = struct.unpack("<I", raw[12:16])[0]
+    said = json.loads(raw[20:20 + many].decode("utf-8"))
+    rest = raw[20 + many + 8:]
 
-    def test_the_knee_folds_one_way_most_in_the_swing(self):
-        """A knee does not bend backwards: never above zero, deepest in
-        mid-swing (the hip moving forward fastest), near straight as the
-        heel comes down."""
-        phases = [i * math.pi / 12 for i in range(24)]
-        a = self._angles(phases)
-        knees = [x["knee"] for x in a]
-        self.assertTrue(all(k <= 0 for k in knees))
-        self.assertEqual(knees.index(min(knees)), 0, "deepest at mid-swing")
-        heel = a[6]["knee"]                          # the leg at its forward-most
-        self.assertGreater(heel, -0.1, "near straight at the heel strike")
-        self.assertLess(min(knees), -0.9, "folded about 60 degrees")
+    def numbers(n):
+        a = said["accessors"][n]
+        view = said["bufferViews"][a["bufferView"]]
+        kind, size = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}[a["componentType"]]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
+        at, step = view.get("byteOffset", 0) + a.get("byteOffset", 0), view.get("byteStride") or size * wide
+        return [struct.unpack_from("<%d%s" % (wide, kind), rest, at + i * step) for i in range(a["count"])]
+    return said, numbers
 
-    def test_a_run_is_bigger_than_a_walk(self):
-        walk = self._angles([0.0])[0]
-        run = self._angles([0.0], running=True)[0]
-        self.assertLess(run["knee"], walk["knee"])
+
+class HisFile(unittest.TestCase):
+    """The man is a file, made by tools/person/ from Microsoft's Rocketbox."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.said, cls.numbers = _file()[0], staticmethod(_file()[1])
+        cls.moves = {a["name"]: a for a in cls.said["animations"]}
+        cls.code = (_S3D / "20b-gardener.js").read_text(encoding="utf-8")
+
+    def _long(self, name):
+        return max(self.said["accessors"][s["input"]]["max"][0] for s in self.moves[name]["samplers"])
+
+    def test_every_movement_that_the_viewer_plays_is_in_it(self):
+        bench = (_S3D / "20d-bench.js").read_text(encoding="utf-8")
+        played = set(re.findall(r"\bat\.(\w+) = ", self.code + bench)) | set(re.findall(r"wants\.(\w+) = 1", bench))
+        self.assertLessEqual({"walk", "run", "look", "sitdown", "standup", "sit"}, played, "the reading of the chunks is at fault")
+        self.assertLessEqual(played | {"stand", "left", "right", "rest", "hold"}, set(self.moves))
+        for name in set(self.moves) - {"hold"}:
+            self.assertGreater(self._long(name), 0.5, name)
+
+    def test_the_bones_it_is_asked_for_are_there(self):
+        there = {n.get("name") for n in self.said["nodes"]}
+        for bone in ("R_Hand", "R_UpperArm", "Head", "LEye", "REye", "L_Hand", "L_Calf", "R_Calf", "L_Foot", "R_Foot"):
+            self.assertIn(bone, there)
+        self.assertEqual(sorted(m["name"] for m in self.said["meshes"]), ["body", "head"],
+                         "his head is a mesh of its own: the view from his eyes leaves it out")
 
     def test_the_feet_keep_pace_with_the_ground(self):
-        """walkStep advances the phase by distance over the stride, so a
-        step's length is what the legs reach: about 1.4 m a cycle walking."""
-        out = run_node(_gait() + "console.log(JSON.stringify("
-                       "[strideOf(false), strideOf(true)]));")
-        self.assertAlmostEqual(out[0], 1.42, places=1)
-        self.assertGreater(out[1], out[0])
+        """walkStep advances his step by the ground he has covered over the
+        ground its recording covered: another number and his feet skate."""
+        says = self.said["scenes"][0]["extras"]["moves"]
+        said = re.search(r"stride: \{ walk: ([\d.]+), run: ([\d.]+) \}", self.code)
+        self.assertEqual([float(v) for v in said.groups()], [says["walk"]["m"], says["run"]["m"]])
         modes = (_S3D / "08-modes.js").read_text(encoding="utf-8")
         self.assertIn("strideOf(running)", modes)
         self.assertIn("poseWalker(walkAvatar", modes)
         self.assertIn("typeof poseWalker === 'function'", modes)
+        # So many steps a minute at the speed he is walked at: a person's brisk walk, not a shuffle nor a scurry.
+        speed = float(re.search(r"running \? [\d.]+ : ([\d.]+)", modes).group(1))
+        self.assertTrue(110 < 120 * speed / says["walk"]["m"] < 145, 120 * speed / says["walk"]["m"])
 
-    def test_he_is_a_persons_height(self):
-        out = run_node(_gait() + "console.log(JSON.stringify(GARDENER));")
-        self.assertEqual(out["height"], 1.75)
-        legs = out["thigh"] + out["shin"]
-        self.assertAlmostEqual(out["hip"], legs + 0.08, places=2,
-                               msg="the hip at the legs' length over the boot")
+    def test_a_turn_begins_at_nothing_and_ends_all_the_way_round(self):
+        for name in ("left", "right"):
+            turns = self.said["scenes"][0]["extras"]["moves"][name]["turns"]
+            self.assertAlmostEqual(turns[0], 0, delta=0.02)
+            self.assertAlmostEqual(turns[-1], 1, delta=0.02)
+            self.assertTrue(all(b >= a - 0.03 for a, b in zip(turns, turns[1:])), name)
+
+    def test_he_sits_as_high_as_a_bench(self):
+        """He is made to sit on the seat that 02e-furniture.js draws."""
+        tool = (_ROOT / "tools" / "person" / "make.py").read_text(encoding="utf-8")
+        seat = float(re.search(r"^SEAT_M = ([\d.]+)", tool, re.M).group(1))
+        drawn = re.search(r"bench: \{[^}]*seat_m: ([\d.]+)", (_S3D / "02e-furniture.js").read_text(encoding="utf-8"))
+        self.assertEqual(seat, float(drawn.group(1)))
+
+    def test_he_is_not_heavy(self):
+        """He is in every install, and is read before anybody walks."""
+        self.assertLess((_PEOPLE / "gardener.glb").stat().st_size, 2_000_000)
+        faces = sum(self.said["accessors"][p["indices"]]["count"] // 3 for m in self.said["meshes"] for p in m["primitives"])
+        self.assertLess(faces, 12_000)
+        self.assertLessEqual(len(self.said["images"]), 6)
+        for image in self.said["images"]:
+            self.assertIn("bufferView", image, "a picture outside the file: the page may not fetch it")
+
+    def test_whose_he_is_goes_with_him(self):
+        """The library is Microsoft's, under the MIT licence: its notice goes
+        with every copy, so it lies beside him and in the file."""
+        notice = (_PEOPLE / "LICENSE.txt").read_text(encoding="utf-8")
+        self.assertIn("Copyright (c) 2020 Microsoft", notice)
+        self.assertIn("The above copyright notice and this permission notice shall be included in all", notice)
+        self.assertIn("Copyright (c) 2020 Microsoft", self.said["asset"]["copyright"])
+        for doc in ("docs/3D_ASSETS.md", "docs/REFERENCES.md"):
+            self.assertIn("Rocketbox", (_ROOT / doc).read_text(encoding="utf-8"), doc)
 
 
 @skip_without_node
@@ -256,6 +298,8 @@ class TheWiring(unittest.TestCase):
         self.assertLess(at("05b-grow.js"), at("20c-brush.js"))
         self.assertLess(at("07-wildlife.js"), at("20c-brush.js"))
         self.assertLess(at("20-walker.js"), at("20b-gardener.js"))
+        self.assertLess(at("20b-gardener.js"), at("20d-bench.js"))
+        self.assertLess(at("02e-furniture.js"), at("20d-bench.js"))
 
     def test_the_loop_calls_it_after_the_creatures_move(self):
         modes = (_S3D / "08-modes.js").read_text(encoding="utf-8")
