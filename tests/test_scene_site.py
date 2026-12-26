@@ -6,10 +6,10 @@ The V3.43 review, findings 2 and 3: a bed, mulch, a lawn, a path, a patio and
 a pond were all one meadow texture running to the horizon; a hedge or a fence
 was not in the scene; there was no street; a house was a tan box. These hold
 the fields that say otherwise to their rules: one vocabulary of surfaces with
-the tools that draw them, lawn inside the outline and pale outside (the
-owner's D3), a street only where its side is known, and a roof that never
-makes a building taller than it is recorded. Pure: no Qt, no database, no
-browser.
+the tools that draw them, lawn inside the outline (the owner's D3) and a
+quiet lawn outside it (theirs too, V4.97), a street only where its side is
+known, and a roof that never makes a building taller than it is recorded.
+Pure: no Qt, no database, no browser.
 """
 
 import json
