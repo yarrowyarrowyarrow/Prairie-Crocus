@@ -100,9 +100,9 @@
 
   // ── Yellow Owl Clover ──────────────────────────────────────────────────────
   // A bract: broad, cut into three points, the middle one longest; dished round the stem. Half its outline, foot to tip (the tip is the midrib's).
-  const TRI = [[0.12, 0], [0.36, 0.22], [0.5, 0.45], [0.6, 0.72], [0.36, 0.62], [0.2, 0.62], [0.15, 0.8]];
+  const TRI = [[0.14, 0], [0.4, 0.2], [0.52, 0.42], [0.55, 0.68], [0.41, 0.57], [0.3, 0.62], [0.2, 0.82]];
   function bract(B, at, d, out, len, tint, tip) {
-    const side = unit(_hdCross(d, out)), P = B.pig, b = P.pos.length / 3, whole = B.whole(), put = (x, y) => { const c = 1.25 * x, up = 0.42 * len; _hdVert(P, add(add(at, mul(d, y * len)), add(mul(side, up * 0.95 * Math.sin(c * 1.15)), mul(out, len * (0.05 + 0.2 * y * y) - up * (Math.cos(c * 1.15) < 0.2 ? 0.8 : 1 - Math.cos(c * 1.15)) * 0.75))), lit(mul(y > 0.6 && tip ? mix(tint, tip, (y - 0.6) * 2) : tint, 0.86 + 0.2 * y + (Math.abs(x) < 0.05 ? 0.07 : 0)), 0.5), 9, 0); };
+    const side = unit(_hdCross(d, out)), P = B.pig, b = P.pos.length / 3, whole = B.whole(), put = (x, y) => { const c = 1.25 * x, up = 0.42 * len; _hdVert(P, add(add(at, mul(d, y * len)), add(mul(side, up * 0.95 * Math.sin(c * 1.15)), mul(out, len * (0.05 + 0.1 * y * y) - up * (Math.cos(c * 1.15) < 0.2 ? 0.8 : 1 - Math.cos(c * 1.15)) * 0.75))), lit(mul(y > 0.6 && tip ? mix(tint, tip, (y - 0.6) * 2) : tint, 0.86 + 0.2 * y + (Math.abs(x) < 0.05 ? 0.07 : 0)), 0.5), 9, 0); };
     if (!whole) { put(0, 0); put(-0.5, 0.6); put(0, 1); put(0.5, 0.6); P.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); return; }
     const mid = [0, 0.22, 0.45, 0.7, 1];
     // Left and right of the midrib, which has corners of its own shared by both.
@@ -129,7 +129,7 @@
     if (!part) return;
     const len = part * tall * (main ? 1 : 1), nb = B.n(Math.round(len / (0.0021 * s)), 11), Lb = (main ? 0.0175 : 0.0145) * s, tipc = red > 0.55;
     for (let i = 0; i < nb; i++) {
-      const k = i / nb, q = handAlong(pts, from + part * (0.985 * k)), az = a0 + i * GOLD, shut = Math.max(0, k - 0.74) / 0.26, g = handRing(q.dir, az, 0.6 - 0.46 * shut + (ripe || dead ? 0.12 : 0)), l = Lb * (1 - 0.42 * shut) * (0.88 + 0.2 * rnd()), t = 0.9 + 0.2 * rnd(), old = 1 - k;
+      const k = i / nb, q = handAlong(pts, from + part * (0.985 * k)), az = a0 + i * GOLD, shut = Math.max(0, k - 0.74) / 0.26, g = handRing(q.dir, az, 0.4 - 0.3 * shut + (ripe || dead ? 0.16 : 0)), l = Lb * (1 - 0.42 * shut) * (0.88 + 0.2 * rnd()), t = 0.9 + 0.2 * rnd(), old = 1 - k;
       const tint = mul(dead ? mix(hex('#8d7350'), hex('#a08a5f'), old) : ripe ? mix(hex('#a8a349'), hex('#b8955a'), old) : mix(hex('#9aac3a'), hex('#b9c23c'), k), t);
       bract(B, add(q.at, mul(g.r, 0.0008 * s)), g.t, mul(g.n, -1), l, tint, tipc && !dead ? mix(tint, hex('#8a4a52'), 0.55) : null);
       if (ripe || dead) continue;

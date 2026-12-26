@@ -403,6 +403,18 @@ Read this before step 3. Each cost a round of pictures at least once.
   joint or a head in a table is an arrow function, and a stride round a list is guarded
   (`i * (list.length % 7 ? 7 : 1)`). Three modules failed on form alone (V4.96): run the whole
   suite at the first stage commit, not at the last.
+- **An outline drawn from memory.** The Water Arum's leaf was an arrowhead and its hood a
+  teardrop through three rounds of "nearly". Read half the outline off the sharpest
+  photograph at a dozen heights, in shares of its length, and give the model that table
+  (`HEART`, `HOOD`, `15zzze-waterarum.js`, V5.01): it is quicker than the second round.
+- **A table on a pole.** A blade held level on an upright stalk is what no plant does. Fan the
+  stalks out of their tuft, and let each blade go on the way its stalk was going (V5.01).
+- **White dashes on a leaf.** A ribbon laid on a face as a vein is wound as that face is, or
+  its pale back is what shows, in pieces. A rib is a tenth lighter than its leaf, no more
+  (`handRays`, `15zzx-rosettes.js`, V5.01; the pond-lily's were the same in V4.96).
+- **Seen from behind.** A bract or a leaf that hugs its stem shows its under side, which the
+  shader draws dark: the owl clover's spike was a black cob. Draw such a part in `B.pig`,
+  half lit from within (`lit(colour, 0.5)`, V5.01).
 - **A month number in a chunk.** The season is the scene's
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.

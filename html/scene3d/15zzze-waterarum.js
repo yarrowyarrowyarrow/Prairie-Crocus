@@ -46,19 +46,20 @@
 
   // ── Water Arum ─────────────────────────────────────────────────────────────
   // Half a heart, from the tip round to the notch at the stalk: [across, along] of its length, the stalk's end at [0, 0].
-  const HEART = [[0, 0.87], [0.02, 0.8], [0.055, 0.73], [0.11, 0.655], [0.175, 0.575], [0.24, 0.49], [0.3, 0.395], [0.35, 0.295], [0.385, 0.19], [0.4, 0.085], [0.392, -0.015], [0.36, -0.095], [0.3, -0.15], [0.225, -0.175], [0.15, -0.165],
-    [0.085, -0.125], [0.035, -0.065], [0, -0.01]];
+  const HEART = [[0, 0.86], [0.011, 0.82], [0.038, 0.775], [0.1, 0.725], [0.19, 0.665], [0.267, 0.59], [0.327, 0.51], [0.372, 0.42], [0.398, 0.32], [0.404, 0.22], [0.39, 0.11], [0.355, 0.01], [0.3, -0.07], [0.23, -0.125], [0.155, -0.14],
+    [0.085, -0.115], [0.03, -0.06], [0, -0.01]];
   function heart(B, at, dir, up, L, tint, curl, rnd) {
     const edge = (B.whole() ? HEART : HEART.filter((_, i) => i % 4 === 0 || i === 17)).map(([x, y]) => [x * L * (0.95 + 0.06 * rnd()), y * L]), ph = rnd() * 6;
-    handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(5, 1), wide: 0.0006, veins: B.whole() ? [[0, 0, 1.6], [3, 0.12, 0.8], [5, 0.17, 0.85], [7, 0.2, 0.85], [10, 0.16, 0.8], [13, 0.06, 0.7]] : null, veinTint: mul(tint, 1.2),
+    handRays(B, B.leaf, at, dir, up, { edge: edge, rings: B.n(5, 1), wide: 0.0006, veins: B.whole() ? [[0, 0, 1.6], [2, 0.2, 0.7], [4, 0.24, 0.8], [6, 0.24, 0.85], [8, 0.2, 0.85], [10, 0.14, 0.8], [13, 0.05, 0.7]] : null, veinTint: mul(tint, 1.2),
       rise: (x, y) => { const u = Math.abs(x) / L, v = y / L; return L * (curl * u * u * 2.2 + 0.09 * u - 0.24 * Math.max(0, v) * v + 0.018 * Math.sin(ph + v * 7 + x * 40) * u * 3); },
       tint: (x, y, f) => mul(tint, 0.95 + 0.07 * f + 0.035 * Math.cos(Math.atan2(Math.abs(x), y + 0.12 * L) * 22)) });
   }
   function arum(B, o) {
     const { rnd, H, W, stage } = o, s = Math.min(1.15, H / 0.3), P = B.pig, rest = stage === 'rest', young = stage === 'leaf', late = stage === 'late';
     // The root: a jointed green rod half sunk in the mud. Its end, and each branch's, turns up in a tuft of leaves.
-    const rod = (a, x, L) => { const c = [Math.cos(a) * x, 0.0028 * s, Math.sin(a) * x], pts = handPath(c, handDir(a + 0.5, 0), handDir(a - 0.4, 0.01), L, B.n(9, 2), 1); handTube(P, pts, (k) => (0.0056 + (Math.round(k * 9) % 2 ? 0.0007 : 0)) * s, B.n(7, 3), own(rest ? '#76704a' : '#87894f', 0.1), 1); return pts; };
-    const tufts = [rod(0.4, -W * 0.02, W * 0.13), rod(2.6, W * 0.03, W * 0.16), rod(4.6, W * 0.03, W * 0.17)];
+    const root = own(rest ? '#76704a' : '#7f8149', 0.1), rod = (a, L) => { const pts = handPath([0, 0.0008 * s, 0], handDir(a + 0.5, 0), handDir(a - 0.4, 0.02), L, B.n(9, 2), 1); handTube(P, pts, (k) => (0.0046 + (Math.round(k * 9) % 2 ? 0.0006 : 0)) * s, B.n(7, 3), root, 1); return pts; };
+    const tufts = [rod(0.4, W * 0.14), rod(2.6, W * 0.17), rod(4.6, W * 0.18)];
+    handLathe(P, [0, -0.003 * s, 0], [0, 1, 0], [[0, 0.007 * s], [0.0055 * s, 0.0062 * s], [0.0085 * s, 0.003 * s], [0.009 * s, 0]], B.n(8, 4), () => root);
     if (rest) { tufts.forEach((r) => { const e = handAlong(r, 1); handLathe(P, e.at, unit(add(e.dir, [0, 0.8, 0])), handEgg(0.026 * s, 0.0048 * s, B.n(5, 2), 0.9, 0.9), B.n(7, 3), (h) => own(h > 0.6 ? '#9aa25c' : '#7f8a4c', 0.2)); }); return; }
     tufts.forEach((r, c) => {
       const e0 = handAlong(r, 0.96), out0 = Math.atan2(e0.at[2], e0.at[0]), n = B.n(young ? 4 : 6, 3);
@@ -78,11 +79,13 @@
       }
     });
   }
+  // Half the hood's width, foot to tip: round shoulders, then a sudden thin roll an eighth of its length.
+  const HOOD = [[0, 0.13], [0.06, 0.4], [0.15, 0.7], [0.25, 0.88], [0.38, 0.98], [0.48, 1], [0.6, 0.95], [0.7, 0.85], [0.77, 0.73], [0.82, 0.58], [0.855, 0.38], [0.88, 0.16], [0.9, 0.06], [1, 0.025]];
   function hood(B, c, d, az, s, old, rnd) {
-    const P = B.pig, white = hex(old ? '#e9efd2' : '#fdfdf7'), green = hex('#a9bd72'), L = 0.054 * s, back = mix(hex('#dfe6c4'), white, 0.5), wav = rnd() * 6, dir = unit(add(mul(handDir(az, 0), -0.12), [0, 1, 0])), face = unit(add(handDir(az, 0), [0, 0.18, 0]));
+    const P = B.pig, white = hex(old ? '#e9efd2' : '#fdfbf1'), green = hex('#a9bd72'), L = 0.054 * s, back = mix(hex('#dfe6c4'), white, 0.5), wav = rnd() * 6, dir = unit(add(mul(handDir(az, 0), -0.12), [0, 1, 0])), face = unit(add(handDir(az, 0), [0, 0.18, 0]));
     // An oval cup behind the club, narrowed to a thin green roll at its tip.
-    const shape = (x) => (x < 0.86 ? Math.max(0.035, Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(0.02 + 0.98 * x / 0.88, 0.68))), 0.72)) : 0.035 * (1 - (x - 0.86) / 0.16)), at = handSurface(sub(c, mul(d, 0.002 * s)), dir, face, { len: L * 1.2, wid: 0.044 * s, profile: shape, cup: (x) => 1.5 - 1.05 * Math.min(1, x * 1.25), bend: (x) => -0.45 + 0.75 * x - 0.5 * x * x, relief: (x, u) => (0.1 * Math.sin(wav + x * 6 + (u > 0 ? 1.7 : 0)) - 0.12) * u * u * u * u + 0.012 * Math.cos(u * 21) * Math.min(1, 6 * (0.8 - x)) });
-    handSkin(P, at, B.n(18, 4), B.n(14, 2), (x, u) => lit(mul(mix(white, green, x > 0.86 ? 0.9 : Math.max(0, 0.5 - 2.6 * x) + 0.05 + 0.05 * Math.cos(u * 21)), 0.9 + 0.1 * Math.min(1, Math.abs(u) + x)), 0.42), (x, u) => mix(back, green, x > 0.86 ? 0.9 : x < 0.16 ? 0.6 : 0.16 * Math.abs(Math.cos(u * 8))));
+    const shape = (x) => { let i = 1; while (i < HOOD.length - 1 && HOOD[i][0] < x) i++; const [x0, y0] = HOOD[i - 1], [x1, y1] = HOOD[i], k = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); return y0 + (y1 - y0) * k; }, at = handSurface(sub(c, mul(d, 0.002 * s)), dir, face, { len: L * 1.2, wid: 0.044 * s, profile: shape, cup: (x) => 1.5 - 1.05 * Math.min(1, x * 1.25), bend: (x) => -0.45 + 0.75 * x - 0.5 * x * x, relief: (x, u) => (0.1 * Math.sin(wav + x * 6 + (u > 0 ? 1.7 : 0)) - 0.12) * u * u * u * u + 0.012 * Math.cos(u * 21) * Math.min(1, 6 * (0.8 - x)) });
+    handSkin(P, at, B.n(24, 5), B.n(12, 2), (x, u) => lit(mul(mix(white, green, x > 0.88 ? 0.9 : Math.max(0, 0.5 - 2.6 * x) + 0.05 + 0.05 * Math.cos(u * 21)), 0.9 + 0.1 * Math.min(1, Math.abs(u) + x)), 0.42), (x, u) => mix(back, green, x > 0.86 ? 0.9 : x < 0.16 ? 0.6 : 0.16 * Math.abs(Math.cos(u * 8))));
     club(B, c, unit(add(d, mul(handDir(az, 0), 0.22))), 0.0215 * s, 0.0044 * s, old, s, rnd);
   }
   // The club: knobs in a sunflower's order up a short rod; white threads out between them.
@@ -208,14 +211,15 @@
   }
 
   const died = (p, month) => typeof diedBack === 'function' && diedBack(p, month), little = (p) => (p.opacity == null ? 1 : p.opacity) < 0.25;
-  const year = (start, end, late, up, bare, over) => (p, month) => {
+  const year = (start, end, late, up, rests, over) => (p, month) => {
+    const bare = rests ? 'rest' : 'dry';            // both names here: the suite builds the stages it reads in this function
     if (died(p, month)) return bare;
     if (little(p)) return 'leaf';
     const ph = handPhase(month, p.bloom_start || start, p.bloom_end || end);
     return ph < -up || ph > (over || 4.5) ? bare : ph < 0 ? 'leaf' : ph < 0.99 ? 'flower' : ph <= 1 ? 'full' : ph > late ? 'late' : 'seed';
   };
   const model = (key, row) => Object.assign({ key: key, variants: 2, rises: { leaf: true }, card: { texel: 0.0025 } }, row);
-  HAND_MODELS['calla palustris'] = model('calla palustris', { leaf: '#5c9a3c', skin: 'glossy', stage: year(6, 7, 2.5, 2.5, 'rest'), build: arum });
-  HAND_MODELS['persicaria amphibia'] = model('persicaria amphibia', { leaf: '#5f9148', stage: year(6, 9, 9, 2.5, 'dry', 2.5), build: smartweed });
-  HAND_MODELS['veronica americana'] = model('veronica americana', { leaf: '#5f9c46', stage: year(6, 8, 2.5, 2.5, 'dry'), build: brooklime });
+  HAND_MODELS['calla palustris'] = model('calla palustris', { leaf: '#5c9a3c', skin: 'glossy', stage: year(6, 7, 2.5, 2.5, true), build: arum });
+  HAND_MODELS['persicaria amphibia'] = model('persicaria amphibia', { leaf: '#5f9148', stage: year(6, 9, 9, 2.5, false, 2.5), build: smartweed });
+  HAND_MODELS['veronica americana'] = model('veronica americana', { leaf: '#5f9c46', stage: year(6, 8, 2.5, 2.5, false), build: brooklime });
 })();
