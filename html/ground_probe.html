@@ -65,7 +65,7 @@ function surfaces(w) {
     if (!o.isMesh || !/^(surface:|street:|mulch-rings|fringe)/.test(o.name)) continue;
     const row = { look: o.material.userData.look, own: !!o.material.userData.ground, depth: o.material.depthWrite,
                   clear: o.material.transparent, colour: ['r', 'g', 'b'].map((k) => +o.material.color[k].toFixed(3)) };
-    if (o.name === 'fringe') {
+    if (o.name.startsWith('fringe')) {
       const p = o.geometry.attributes.position, at = [];
       for (let i = 0; i < p.count; i += 4) at.push([+p.getX(i).toFixed(2), +(-p.getZ(i)).toFixed(2)]);
       row.pieces = o.geometry.index.count / 6; row.at = at;
@@ -73,6 +73,49 @@ function surfaces(w) {
     for (const a of areas(o)) rows.push(Object.assign({ name: a.name, order: a.order }, row));
   }
   return rows;
+}
+
+// The open ground, and the yard's own lawn: the colour each is, as light.
+function grounds(w) {
+  const all = w.eval('designGroup').children, own = all.find((o) => o.name === 'surface:lawn'), open = all.find((o) => o.name === 'ground'), out = { look: open.material.userData.look || '' };
+  for (const [name, o] of [['own', own], ['open', open]]) {
+    const u = o && o.material.userData.ground, c = o && o.material.color;
+    out[name] = u ? ['r', 'g', 'b'].map((k, i) => +(c[k] * u.uGdMid.value.toArray()[i]).toFixed(4)) : null;
+  }
+  return out;
+}
+
+// The darkest thing in the middle of a picture.
+async function darkest(w, at, to) {
+  w.camera.position.set(...at); w.controls.target.set(...to); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 400, height: 400, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 400; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(80, 80, 240, 240).data; let least = 255; for (let i = 0; i < d.length; i += 4) least = Math.min(least, Math.max(d[i], d[i + 1], d[i + 2]));
+  return least;
+}
+
+// The picture of the yard from above, read along its border and at places on it: how much
+// sky (red), and whether the open ground is seen there at all (blue).
+function above(w, scene, places) {
+  w.groundShade(scene);
+  const box = w.eval('GROUND_U').uGdShadeBox.value, cv = w.groundShade.canvas, g = cv.getContext('2d'), N = cv.width, at = (x, y) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)];
+  let rim = 255; for (let i = 0; i < N; i++) for (const [x, y] of [[i, 0], [i, N - 1], [0, i], [N - 1, i]]) rim = Math.min(rim, at(x, y)[0]);
+  return { rim, at: places.map(([x, y]) => at(Math.round((x - box.x) * box.z * N), Math.round((1 - (y - box.y) * box.w) * N))) };
+}
+
+// Which squares a scene is built with, and which it had said it would want (28gb-aheadground.js): from none.
+function wants(w, scene) {
+  w.eval('for (const k in GROUND_SQUARES) delete GROUND_SQUARES[k]; for (const k in SITE_MATS) delete SITE_MATS[k];');
+  w.permaSetScene(scene);
+  return { made: w.eval('Object.keys(GROUND_SQUARES)'), wanted: w.groundWants(scene).map((k) => w.groundSize(k).key) };
+}
+
+// Down a picture through the horizon, where the open ground runs into the sky: its reds.
+async function horizon(w) {
+  w.camera.position.set(0, 1.65, 60); w.controls.target.set(0, 1.65, 160); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 240, height: 480, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
+  const c = document.createElement('canvas'); c.width = 240; c.height = 480; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  return Array.from({ length: 80 }, (_, i) => g.getImageData(20, 200 + i, 1, 1).data[0]);
 }
 
 // The picture of the yard from above, read at a place on it (`groundShade`).
@@ -112,10 +155,10 @@ async function stripes(w, at, to) {
     if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && w.permaModelsReady(), 60000)) throw new Error('the viewer did not start');
     w.permaAdaptHold(); w.permaSetQuality(1);
     const r = w.eval('renderer'), state = () => JSON.stringify([r.getRenderTarget() === null, r.autoClear, r.getClearAlpha(), r.getClearColor(new w.THREE.Color()).getHexString(), r.shadowMap.autoUpdate]);
-    const got = { squares: {}, scenes: {}, levels: {}, plain: {} }, was = state();
+    const got = { squares: {}, scenes: {}, grounds: {}, levels: {}, plain: {} }, was = state();
     for (const kind of job.squares) got.squares[kind] = square(w, kind);
     got.renderer = state() === was;
-    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.scenes[name] = surfaces(w); }
+    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.scenes[name] = surfaces(w); got.grounds[name] = grounds(w); }
     w.permaSetScene(job.scenes.july);
     w.eval('camera').near = 0.1; w.camera = w.eval('camera'); w.controls = w.eval('controls');
     const near = w.eval('GROUND_U').uGdNear;
@@ -126,6 +169,13 @@ async function stripes(w, at, to) {
     }
     const about = [[0, 0], [0.4, 0], [-0.4, 0.2], [0.2, -0.4], [0, 0.5], [-0.3, -0.3]];
     got.sky = { open: sky(w, job.scenes.july, about, 6, 6), one: sky(w, job.scenes.july, [[0, 0]], 0, 0), six: sky(w, job.scenes.july, about, 0, 0) };
+    // An old spruce on the outline: its shade reaches further than the picture does.
+    const tree = { x: 8, y: 2, plant_type: 'tree', height_m: 18, canopy_m: 14, foliage_type: 'evergreen', category: 'native_garden' };
+    got.above = above(w, Object.assign({}, job.scenes.july, { plants: [tree], buildings: [], lines: [], month: 7 }), [[0, 5], [-7.9, 5], [-9.5, 5], [10, 2]]);
+    w.permaSetScene(job.scenes.january); got.crack = await darkest(w, [-3.1, 1.65, 12], [-3.1, 0, 8]);
+    w.permaSetScene(Object.assign({}, job.scenes.july, { is_night: true })); got.night = await horizon(w);
+    w.permaSetScene(job.scenes.july); got.horizon = await horizon(w);
+    got.wants = {}; for (const name of ['open', 'april', 'empty']) got.wants[name] = wants(w, job.scenes[name]);
     if (job.wall) { w.permaSetScene(job.wall.scene); got.wall = await stripes(w, job.wall.at, job.wall.to); }
     w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = surfaces(w);
     // A machine that cannot be photographed on: every square is asked for again.

@@ -491,8 +491,8 @@ for (const m of ['august', 'september', 'october']) { permaOfferScene(all[m]); a
 await done;
 out.dragged = { builds: HAND_ASKS.build - from, month: lastSceneObj.month };
 out.looks = looks; programsToCome = plainly;
-{ const sc = lastSceneObj; out.fringe = { kept: fringe() === grass && fringeOf(sc) === grass && !freed };      // (and another yard's is another)
-  out.fringe.another = fringeOf(Object.assign({}, sc, { surfaces: sc.surfaces.slice(1) })) !== grass && freed === 1; fringeOf(sc); }
+{ const sc = lastSceneObj; out.fringe = { kept: fringe() === grass && fringeOf(sc).lawn === grass && !freed };      // (and another yard's is another)
+  out.fringe.another = fringeOf(Object.assign({}, sc, { surfaces: sc.surfaces.slice(1) })).lawn !== grass && freed === 1; fringeOf(sc); }
 out.counted = Number.isFinite(quickBusyAt());
 
 // 3. Another hour of it: the light, and nothing is built.

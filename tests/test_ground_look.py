@@ -164,7 +164,7 @@ class TheYardForTheOwner(unittest.TestCase):
         project = load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson"))
         self.assertEqual(project["properties"]["site_config"]["street_side"], "south")
         there = {yard_kinds.look_of(f) for f in project["features"] if f["geometry"]["type"] == "Polygon"}
-        want = set(_tables()["look"]) - {"road", "sidewalk", "lawn"} - SNOW               # the street, what lies under all of it, and over it
+        want = set(_tables()["look"]) - {"road", "sidewalk", "lawn", "quiet_lawn"} - SNOW     # the street, what lies under and round all of it, and over it
         # a planted meadow, a seeded one and a rain garden's floor are seasons or parts of these
         self.assertEqual(want - there - {"young_meadow", "seeded", "rain_floor"}, set(), "run python tools/ground_walk.py")
 
@@ -196,7 +196,12 @@ class InTheViewer(unittest.TestCase):
         july, january = ry.scene(yard, 5, 7, 13), ry.scene(yard, 5, 1, 13)
         for s in (july, january):
             s["mulch_rings"] = [[6.5, 5, 0.6]]
-        bare = {**july, "surfaces": [s for s in july["surfaces"] if s["kind"] != "lawn"], "mulch_rings": []}
+        april, october = ry.scene(yard, 5, 4, 13), ry.scene(yard, 5, 10, 13)
+        #: The same with no lawn of its own: round it a lawn, as round any yard, and a meadow.
+        open_ = {**july, "surfaces": [s for s in july["surfaces"] if s["kind"] != "lawn"], "mulch_rings": []}
+        bare = {**open_, "ground": "meadow"}
+        #: Plants on a map, with nothing drawn and no street.
+        empty = {**open_, "surfaces": [], "street": None, "lines": [], "buildings": []}
         cls.kinds = re.findall(r"^  (\w+): \{ make: '(?!fringe)", (JS / "02g-ground.js").read_text(encoding="utf-8"), re.M)
         #: A look down at each from a person's height, a metre and a half ahead.
         levels = [[k, [x, 1.65, y + 1.5], [x, 0, y]] for k, x, y in (("lawn", 6, 0), ("bed", -4.4, 2.6), ("mulch", 3.5, 2.6), ("road", 0, 16))]
@@ -206,7 +211,7 @@ class InTheViewer(unittest.TestCase):
         wall = {"scene": ry.scene(load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson")), 5, 7, 16),
                 "at": [3, 2.2, -0.2], "to": [3, 2.2, -6.2]}
         srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "wall": wall,
-                                              "scenes": {"july": july, "january": january, "bare": bare}}})
+                                              "scenes": {"july": july, "april": april, "october": october, "january": january, "open": open_, "bare": bare, "empty": empty}}})
         try:
             dom = ry.run_probe(srv.url("ground_probe.html?job=/__yard/job.json"), budget_ms=240000)
         finally:
@@ -265,13 +270,74 @@ class InTheViewer(unittest.TestCase):
     def test_grass_hangs_over_an_edge_only_from_a_lawn(self):
         fringe = self._rows("july")["fringe"]
         self.assertGreater(fringe["pieces"], 60)
-        self.assertGreater(fringe["order"], max(r["order"] for r in self.got["scenes"]["july"] if r["name"] != "fringe"))
+        self.assertGreater(fringe["order"], max(r["order"] for r in self.got["scenes"]["july"] if not r["name"].startswith("fringe")))
         (x0, y0), (x1, y1) = PATH[0], PATH[2]
         for x, y in fringe["at"]:                       # never in the middle of the path, where it crosses the bed
             self.assertFalse(x0 + 0.2 < x < x1 - 0.2 and y0 + 0.2 < y < y1 - 0.2, (x, y))
         across = [(x, y) for x, y in fringe["at"] if x0 + 0.2 < x < x1 - 0.2 and -4.2 < y < -0.8]
         self.assertEqual(across, [], "grass along a bed's edge under a path")
-        self.assertNotIn("fringe", self._rows("bare"), "blades from a lawn that is not there")
+        for name in self._rows("bare"):
+            self.assertFalse(name.startswith("fringe"), "blades from a lawn that is not there")
+
+    def test_grass_hangs_over_the_street_from_both_sides(self):
+        """The yard's own lawn over the walk's near edge, and over its far one
+        and the curb the lawn that is round the yard (V4.97)."""
+        rows = self._rows("july")
+        own, quiet = rows["fringe"]["at"], rows["fringe:quiet_lawn"]["at"]
+        walk = [y for x, y in own if y < -7.5 and abs(x) < 7]
+        self.assertGreater(len(walk), 20, "none over the walk's edge at the yard")
+        self.assertGreater(len([y for x, y in quiet if y < -9 and abs(x) < 7]), 40, "none past the walk")
+        self.assertEqual([(x, y) for x, y in quiet if abs(x) < 7.5 and abs(y) < 7.5], [], "the lawn round the yard grows inside it")
+        self.assertLess(max(abs(x) for x, _ in quiet), 40, "it goes on where nobody sees it")
+        end = [(x, y) for x, y in own + quiet if PATH[0][0] + 0.3 < x < PATH[1][0] - 0.3 and -8.3 < y < -7.7]
+        self.assertEqual(end, [], "grass across the path where it meets the walk")
+        self.assertGreater(self._rows("open")["fringe:quiet_lawn"]["pieces"], 60, "a bed on the open ground has a cut edge")
+        self.assertNotIn("fringe", self._rows("open"))
+
+    def test_the_lawn_outside_is_the_yards_own_and_paler_in_every_month(self):
+        """One tint over the green square and the sleeping one was salmon in
+        April: each season has its own (GROUND_TINT.quiet_lawn)."""
+        light = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        for month in ("april", "july", "october"):
+            with self.subTest(month):
+                g = self.got["grounds"][month]
+                self.assertEqual(g["look"], "quiet_lawn")
+                own, out = g["own"], g["open"]
+                self.assertTrue(1.25 < light(out) / light(own) < 1.7, (own, out))
+                self.assertLess(abs(out[0] / out[1] - 1), abs(own[0] / own[1] - 1) + 0.03, f"another hue than the yard's: {own}, {out}")
+        self.assertEqual(self.got["grounds"]["january"]["look"], "field")
+        self.assertEqual(self.got["grounds"]["bare"]["look"], "")
+
+    def test_a_yards_shade_ends_with_it(self):
+        """What is on the picture's border goes on outward for ever: a tree on
+        the outline laid a dark band across the neighbours' lawns (V4.97)."""
+        above = self.got["above"]
+        self.assertEqual(above["rim"], 255)
+        lawn, rim, outside, crown = above["at"]
+        self.assertLess(lawn[2], 2, "the open ground is worked out under the yard's own lawn")
+        self.assertEqual([rim[2], outside[2]], [255, 255], "a gap round the yard where the ground is not drawn")
+        self.assertLess(crown[0], 230, "the crown past the outline shades nothing")
+
+    def test_the_ground_is_there_where_snow_was_shovelled(self):
+        """What is not worked out is a flat colour, and it had been black: a black
+        line where a cleared path meets the cleared walk (V4.97)."""
+        self.assertGreater(self.got["crack"], 60)
+
+    def test_what_a_yard_is_drawn_with_was_asked_for_ahead(self):
+        """One it had not said is built while the window waits (28gb-aheadground.js)."""
+        for name, got in self.got["wants"].items():
+            with self.subTest(name):
+                self.assertGreater(len(got["made"]), 0 if name == "empty" else 5)
+                self.assertEqual(set(got["made"]) - set(got["wanted"]), set())
+
+    def test_the_ground_runs_into_the_sky(self):
+        """The haze was lighter than the sky it was meant for: a white line
+        along the horizon, seen as soon as the ground below it was a lawn (V4.97)."""
+        for when, reds in (("day", self.got["horizon"]), ("night", self.got["night"])):
+            with self.subTest(when):
+                self.assertGreater(max(reds) - min(reds), 5, f"not looking at the horizon: {reds}")
+                steps = [abs(b - a) for a, b in zip(reds, reds[1:])]
+                self.assertLess(max(steps), 5, f"an edge where the ground meets the sky: {reds}")
 
     def test_near_and_far_are_as_bright(self):
         for kind, (followed, mean) in self.got["levels"].items():
@@ -295,7 +361,7 @@ class InTheViewer(unittest.TestCase):
             with self.subTest(how):
                 rows = self.got["plain"][how]
                 self.assertGreater(len(rows), 4)
-                self.assertEqual([r["name"] for r in rows if r["own"] or r["name"] == "fringe"], [])
+                self.assertEqual([r["name"] for r in rows if r["own"] or r["name"].startswith("fringe")], [])
 
 
 if __name__ == "__main__":

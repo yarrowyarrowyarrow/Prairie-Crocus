@@ -156,8 +156,8 @@ class TheGroundOnASlope(unittest.TestCase):
         self.assertTrue(any(ring["tilt"] < 0.9999 for ring in rings),
                         "no ring is tilted with the slope it lies on")
 
-    def test_a_yard_has_pale_ground_where_nothing_is_drawn(self):
-        self.assertEqual(self.m["ground"]["look"], "pale")
+    def test_a_yard_has_a_quiet_lawn_where_nothing_is_drawn(self):
+        self.assertEqual(self.m["ground"]["look"], "quiet_lawn")
 
     def test_a_structure_box_stands_on_the_ground(self):
         s = self.m["structure"]

@@ -184,7 +184,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: the half second feels sluggish or jerky at your frame rate, the camera passes through the house, or R does nothing after a click in the picture.
   - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
 - [ ] **3D window → 👁 Look → From above, then zoom out with the wheel; then From the street and look along the curb and the front walk.**
-  - Should see: the pale ground past the lot fading into the haze with no hard edge, and the road and sidewalk fading with it. Curbs, walks and the ground meet cleanly.
+  - Should see: the pale ground past the lot (a quiet lawn since V4.97) fading into the haze with no hard edge, and the road and sidewalk fading with it. Curbs, walks and the ground meet cleanly.
   - Wrong if: the ground ends in a hard line, its texture repeats as a visible pattern, or surfaces flicker where a walk or a curb lies on the ground.
   - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md), [V3.98](plans/V3.98-the-3d-polish-review.md)
 - [ ] **3D window → 👁 Look → From the street → look at your house and the neighbours' houses.**
@@ -255,7 +255,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: he faces the wrong way when walking east or west, his feet skate, or the walk looks hurried at your frame rate.
   - From: [V4.14](plans/V4.14-a-gardener-in-the-garden.md), [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
 - [ ] **🚶 Walk → walk into a fence, a hedge and a house wall, then keep walking out past the edge of the lot.**
-  - Should see: fences, walls and hedges stop him. Past the stage's edge a held key slows and he is drawn back; he never ends up far out on the pale ground. He starts where a neighbour would stand, not inside a hedge or a trunk.
+  - Should see: fences, walls and hedges stop him. Past the stage's edge a held key slows and he is drawn back; he never ends up far out on the pale ground (a quiet lawn since V4.97). He starts where a neighbour would stand, not inside a hedge or a trunk.
   - Wrong if: he walks through a fence or hedge, or sticks to a wall and cannot leave it.
   - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
 - [ ] **🚶 Walk → walk slowly through a bed of wildflowers with insects on them.**
@@ -316,6 +316,28 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Should see: at most a second longer to open than V4.79 took, once each time the app runs, and a frame rate near what it was. Drawn in software it was 2.5 s longer, and a yard with nothing in it took nearly three times as long a frame.
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
+
+### The lawn round the yard (V4.97)
+
+The example yard: start screen → Learn → Look at an example yard → View → 3D Preview… →
+⚙ → Detail: Lifelike.
+
+- [ ] **👁 Look → the whole yard, then From above.**
+  - Should see: a lawn all round the yard and across the road, paler and greyer than your own, running into the sky's colour far off with no line between them. Compare with [the sheet](plans/V4.97/round-the-yard.jpg).
+  - Wrong if: you cannot tell at a glance which lawn is the yard's, a white line stands along the horizon, or the lawn round it shows rows, stripes or a grid.
+  - From: [V4.97](plans/V4.97-a-quiet-lawn-round-the-yard.md)
+- [ ] **🚶 Walk → out to the sidewalk, then along it for twenty metres, looking ahead and then down at its edges.**
+  - Should see: grass on both sides that hangs a little over the sidewalk and the curb, single blades at your feet and an even green beyond.
+  - Wrong if: the lawn far off shimmers or crawls as you walk, grass stands in the middle of the sidewalk, or the two lawns have a gap or a dark line between them.
+  - From: [V4.97](plans/V4.97-a-quiet-lawn-round-the-yard.md)
+- [ ] **Same yard → Season: April, October and January in turn, from the whole yard and from the street.**
+  - Should see: straw, a dull green, and snow, each the pale brother of the yard's own. On a low winter sun the far ground is a warm tan, as the sky over it is.
+  - Wrong if: one of them is another colour than the yard's own lawn made paler, or a black or dark line shows where the cleared path meets the cleared sidewalk.
+  - From: [V4.97](plans/V4.97-a-quiet-lawn-round-the-yard.md)
+- [ ] **Same yard → Ctrl+Shift+F → the whole yard, then walking on the sidewalk, and read the frame rate each time.**
+  - Should see: a frame rate near what V4.95 gave you. Drawn in software the widest views take a tenth to a third longer.
+  - Wrong if: it is clearly lower, or the box says "Plainer ground" where it did not before. Send a screenshot of the box.
+  - From: [V4.97](plans/V4.97-a-quiet-lawn-round-the-yard.md)
 
 ### The sidewalk, the benches and the planted bed (V4.94)
 

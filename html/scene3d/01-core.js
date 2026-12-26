@@ -476,8 +476,13 @@ function updateAtmosphere(altDeg) {
   sun.color.copy(_ATM.sunLow).lerp(_ATM.sunNoon, t);
   sun.intensity = 1.5 + 0.9 * t;                       // softer key when low
   hemi.intensity = 0.55 + 0.35 * t;
-  scene.fog.color.copy(skyU.uHorizon.value);           // ground melts into haze
+  _hazeOfSky();                                        // ground melts into haze
 }
+// The dome writes its colours as they are and all else through the screen's own
+// curve, so the haze in the sky's colour came out lighter than the sky: a white
+// band along the horizon by day and a blue one by night, seen since the ground
+// there is a lawn (V4.97).
+function _hazeOfSky() { scene.fog.color.copy(skyU.uHorizon.value).convertSRGBToLinear(); }
 
 // ── Night (V2.12) ────────────────────────────────────────────────────────────
 // A moonlit render for when the sun is down: a deep sky, a moon disc high in the
@@ -487,7 +492,7 @@ let sceneNight = false;
 let moonMesh = null, starField = null;
 const _NIGHT = {
   zen: new THREE.Color(0x0b1430), hor: new THREE.Color(0x243a5a),
-  moon: new THREE.Color(0xdfe6f2), fog: new THREE.Color(0x1a2740),
+  moon: new THREE.Color(0xdfe6f2),
 };
 function ensureNightSky() {
   if (starField) return;
@@ -536,7 +541,7 @@ function setNight() {
   skyU.uSunDir.value.copy(moonDir);       // the "sun" glow becomes the moon glow
   skyU.uSunGlow.value.copy(_NIGHT.moon);
   skyU.uGlowAmt.value = 0.12;
-  scene.fog.color.copy(_NIGHT.fog);
+  _hazeOfSky();
   // Dim, cool moonlight from the moon's direction — enough to read the foliage
   // as silhouettes with a hint of colour, but unmistakably night.
   sun.color.set(0xaec4ee); sun.intensity = 0.6;

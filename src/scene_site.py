@@ -14,8 +14,8 @@ house was a tan box. The plants had years of care and the yard round them none.
 This module decides, once, what the viewer then only draws (the V2.88 lesson),
 as additive fields of the scene (:func:`src.scene_contract.build_scene`):
 
-* ``ground``: ``"pale"`` for a yard, ``"meadow"`` for a walk through a wild
-  community (:data:`GROUND_PALE`, :data:`GROUND_MEADOW`).
+* ``ground``: ``"quiet_lawn"`` for a yard, ``"meadow"`` for a walk through a wild
+  community (:data:`GROUND_QUIET`, :data:`GROUND_MEADOW`).
 * ``surfaces``: the outline's inside as lawn, what reaches across a gap that no
   mower fits (``src/scene_seams.py``), then every drawn area by kind.
 * ``lines``: hedges, fences, living fences and windbreaks.
@@ -23,9 +23,12 @@ as additive fields of the scene (:func:`src.scene_contract.build_scene`):
   where the street side is known.
 * a ``roof`` hint on each building.
 
-**The owner's D3** (13 November 2026): where nothing is recorded, lawn inside
-the outline and pale neutral ground outside it; houses as plain massing, no
-invented windows or colours.
+**Where nothing is recorded** there is lawn inside the outline (the owner's D3,
+13 November 2026) and a quiet lawn outside it, paler than the yard's own (26
+December 2026; it was a pale neutral ground until V4.97, and beside a real lawn
+it read as empty space). It says "a street", not "this is what is there": no
+neighbour's bed, tree or fence is drawn that nobody recorded. Houses are plain
+massing.
 
 **Nothing here is measured that the design does not hold.** A line's height,
 a road's width, a sidewalk's place and a roof's pitch are not recorded
@@ -43,7 +46,7 @@ from typing import Optional
 
 from src import yard_kinds
 
-GROUND_PALE = "pale"
+GROUND_QUIET = "quiet_lawn"
 GROUND_MEADOW = "meadow"
 
 # ── surfaces ────────────────────────────────────────────────────────────────
@@ -157,7 +160,7 @@ def is_walk(project: dict) -> bool:
 
 
 def ground_kind(project: dict) -> str:
-    return GROUND_MEADOW if is_walk(project) else GROUND_PALE
+    return GROUND_MEADOW if is_walk(project) else GROUND_QUIET
 
 
 def surface_kind(shape_type: str) -> str:

@@ -444,7 +444,7 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > **Until V3.45 that picture was plants
 > on one meadow running to the horizon**: the bed, the lawn, the path and the house's roof are
 > drawn now, and what nobody recorded (the ground outside the outline, a street whose side is only
-> assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until
+> assumed) is a quiet lawn that claims nothing, or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until
 > V3.88 a plan's heights had no relation to where it is seen from** (a rank correlation of
 > about 0, two in five plants 90 cm or taller): every plan is graded now from the side a person
 > stands on, low plants in front and tall ones a few of many

@@ -388,17 +388,19 @@ class TheWholeYard(unittest.TestCase):
     def test_a_custom_shape_keeps_the_persons_colour(self):
         self.assertEqual(self._surface("custom")["colour"], [255, 136, 0])
 
-    def test_lawn_inside_the_outline_and_pale_outside(self):
-        """The owner's D3: where nothing is drawn."""
+    def test_lawn_inside_the_outline_and_a_quiet_one_outside(self):
+        """Where nothing is drawn: the owner's D3 inside, and since 26 December
+        2026 a lawn outside too, paler and greyer than the yard's own, so that
+        the yard is still seen for what it is."""
         ground = self.got["site"]["ground"]
-        self.assertEqual(ground["look"], "pale")
-        lawn = self._surface("lawn")["colour"]
-        self.assertGreater(self._apart(ground["colour"], lawn), 30,
+        self.assertEqual(ground["look"], "quiet_lawn")
+        lawn, out = self._surface("lawn")["colour"], ground["colour"]
+        self.assertGreater(self._apart(out, lawn), 20,
                            "the yard does not stand out from the ground round it")
-        r, g, b = ground["colour"]
-        self.assertLess(max(r, g, b) - min(r, g, b), 30,
-                        f"the ground outside is not neutral: {ground['colour']}")
-        self.assertGreater(min(r, g, b), 150, "the ground outside is not pale")
+        self.assertGreater(sum(out), sum(lawn) + 60, "it is not paler than the yard's")
+        self.assertEqual(max(out), out[1], f"the lawn outside is not green: {out}")
+        grey = lambda c: (max(c) - min(c)) / max(c)
+        self.assertLess(grey(out), grey(lawn), "it is not the quieter of the two")
 
     def test_a_path_lies_over_a_bed_and_a_bed_over_the_lawn(self):
         """The path crosses the bed in this yard. Each kind has its place in
@@ -423,7 +425,8 @@ class TheWholeYard(unittest.TestCase):
                             f"{row['name']} has a colour of its own")
         road, walk = (sum(s_["colour"]) / 3 for s_ in sorted(self.got["site"]["street"], key=lambda s_: s_["name"]))
         self.assertGreater(walk, road + 40, "the walk does not stand out from the road")
-        self.assertGreater(sum(self.got["site"]["ground"]["colour"]) / 3, road + 40, "the road is lost in the ground round it")
+        road = next(s_["colour"] for s_ in self.got["site"]["street"] if s_["name"] == "street:road")
+        self.assertGreater(self._apart(self.got["site"]["ground"]["colour"], road), 40, "the road is lost in the ground round it")
 
     def test_a_house_has_a_roof_inside_its_recorded_height(self):
         """Plain massing: light walls, a darker roof, and never taller than
@@ -536,7 +539,7 @@ class TheWholeYard(unittest.TestCase):
         self.assertGreater(snow["snow"]["top"], 0.1)
         self.assertGreater(snow["bed-snow"]["top"], 0.45, "none on the raised bed")
         self.assertGreater(snow["roof-snow"]["top"], winter["roofs"]["top"], "none on the roof")
-        self.assertNotEqual(winter["ground"]["look"], "pale")
+        self.assertEqual(winter["ground"]["look"], "field")
         self.assertEqual(self.got["site"]["snow"], {}, "snow in July")
 
     def test_a_scene_from_before_keeps_its_meadow_and_its_boxes(self):

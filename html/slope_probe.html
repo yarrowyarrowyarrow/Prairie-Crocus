@@ -58,7 +58,7 @@ function scene(terrain) {
     structures: [{ x: 5, y: 5, size_m: 1, height_m: 1 }],    // no struct_id: the box
     terrain: terrain, plants: PLANTS.map(plant),
     // V3.45: what lies on the ground (src/scene_site.py's fields).
-    ground: 'pale',
+    ground: 'quiet_lawn',
     surfaces: [{ kind: 'lawn', base: true, ring: [[-9, -9], [9, -9], [9, 9], [-9, 9]] },
                { kind: 'bed', ring: [[1, -8], [8, -8], [8, -1], [4, 1], [1, -1]] }],
     lines: [{ kind: 'fence', points: [[-9, -9], [9, -9], [9, 2]], width_m: 0.1, height_m: 1.2 },
