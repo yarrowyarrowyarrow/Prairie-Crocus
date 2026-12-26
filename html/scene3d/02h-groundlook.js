@@ -59,6 +59,8 @@ const GROUND_LOOK = {
 const GROUND_TINT = {
   lawn: { dormant: [1.22, 0.93, 0.86], waking: [0.98, 0.97, 1.16] },      // October: yellowing, still green
   meadow: { dormant: [0.95, 0.78, 0.66], waking: [0.9, 0.82, 0.74] },     // cured, then flattened
+  // Round the yard: the yard's own that month, a third of the way to a pale green, or in spring to straw.
+  quiet_lawn: { dormant: [1.0, 0.85, 0.96], waking: [0.72, 0.87, 0.9] },
 };
 
 // Shared by every ground: whether the near is followed (28-adapt.js turns it off
@@ -148,8 +150,10 @@ float gdReach( vec2 at, float high, vec3 l, float lod ) {
 
 const _GD_MAP = `
 #ifdef GD_STAGE
-// Under the yard's own lawn, the street or the snow nothing of it is seen (groundShade): nothing is worked out.
-if ( texture2D( uGdShade, ( vec2( vGdW.x, - vGdW.z ) - uGdShadeBox.xy ) * uGdShadeBox.zw ).b < 0.004 ) {
+// Under the yard's own lawn or the snow nothing of it is seen (groundShade): nothing is worked out.
+// (Windows' compiler goes on regardless and takes this colour: it is spared the loops below.)
+bool gdHidden = texture2D( uGdShade, ( vec2( vGdW.x, - vGdW.z ) - uGdShadeBox.xy ) * uGdShadeBox.zw ).b < 0.004;
+if ( gdHidden ) {
   gl_FragColor = vec4( diffuse * uGdMid * RECIPROCAL_PI * ambientLightColor, 1.0 );
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -188,6 +192,9 @@ vec2 gdDx = dFdx( gdAt ), gdDy = dFdy( gdAt );
 // Near is where a pixel is finer than a blade: how wide it is on the ground, and in the picture.
 vec2 gdFoot = 0.5 * log2( max( vec2( dot( gdDx, gdDx ), dot( gdDy, gdDy ) ), 1e-12 ) ) - log2( uGdSize.x );
 float gdWide = 0.5 * ( gdFoot.x + gdFoot.y ), lod = max( 0.0, gdWide + log2( uGdSize.w ) ), gdClose = uGdNear * ( 1.0 - smoothstep( 0.7, 2.9, gdWide + 9.966 ) ), gdHigh = 0.5, gdReached = 1.0;
+#ifdef GD_STAGE
+if ( gdHidden ) gdClose = 0.0;
+#endif
 #ifdef GD_FLAT
 gdClose = 0.0;
 #elif ! defined( GD_EDGE )
@@ -241,7 +248,15 @@ gdColour.rgb = mix( gdColour.rgb, uGdMid, ( 1.0 - gdClose ) * ( 1.0 - gdEye.z ) 
 gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 #endif
 // Slow changes, over whatever it is.
-vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), gdWideB = texture2D( uGdWide, gdTurn( gdM, 0.956, - 0.292 ) / 2.9 );
+#ifdef GD_STAGE
+// What comes again every thirteen metres is not seen in a yard; out to the haze it is a field
+// of rows. So two that never fall in step, each only where a third and wider one says.
+vec4 gdWideA = mix( texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), texture2D( uGdWide, gdTurn( gdM, 0.383, 0.924 ) / 31.0 + 0.37 ),
+  smoothstep( 0.3, 0.7, texture2D( uGdWide, gdTurn( gdM, 0.96, - 0.28 ) / 157.0 ).r ) );
+#else
+vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 );
+#endif
+vec4 gdWideB = texture2D( uGdWide, gdTurn( gdM, 0.956, - 0.292 ) / 2.9 );
 gdColour.rgb *= 1.0 + uGdVary.x * ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
 gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
 float gdShineBy = 1.0;
@@ -359,7 +374,8 @@ function groundLit(mat, made, look, run, edge) {
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 } };
   mat.map = made.map; mat.userData.ground = own;
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: QUALITY > 1 ? 28 : 16, GD_SHADE_STEPS: QUALITY > 1 ? 6 : 4, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
+  const half = look.stage ? 1 : 0;         // round the yard half the steps: the picture is the same (V4.97)
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: (QUALITY > 1 ? 28 : 16) >> half, GD_SHADE_STEPS: (QUALITY > 1 ? 6 : 4) >> half, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -402,7 +418,7 @@ function _gdBlend() {
 }
 // A lawn turns with its year; what hangs over its edge turns with it.
 function groundTurn(mat, ground, kind) {
-  const own = GROUND_LOOK[kind] && GROUND_LOOK[kind].tint || [1, 1, 1], turned = (/meadow/.test(kind) ? GROUND_TINT.meadow : GROUND_TINT.lawn)[ground] || [1, 1, 1];
+  const own = GROUND_LOOK[kind] && GROUND_LOOK[kind].tint || [1, 1, 1], turned = (GROUND_TINT[/meadow/.test(kind) ? 'meadow' : kind] || GROUND_TINT.lawn)[ground] || [1, 1, 1];
   mat.color.setRGB(own[0] * turned[0], own[1] * turned[1], own[2] * turned[2]);
 }
 
@@ -424,7 +440,10 @@ function groundShade(sc) { atOnce(groundShadeSteps(sc)); }        // 04-quality.
 function* groundShadeSteps(sc) {
   const b = sc && (sc.focus || sc.bounds);
   if (!b || typeof document === 'undefined') return;
-  const N = 512, pad = 3, x0 = b.min_x - pad, y0 = b.min_y - pad, w = b.max_x - b.min_x + 2 * pad, h = b.max_y - b.min_y + 2 * pad;
+  // As far round the yard as its crowns reach, and at the border none: what is on the border goes on outward for ever.
+  let pad = 3; for (const p of sc.plants || []) { const r = (p.canopy_m || 0) * 0.8 + 1.5; pad = Math.max(pad, b.min_x - p.x + r, p.x - b.max_x + r, b.min_y - p.y + r, p.y - b.max_y + r); }
+  pad = Math.min(8, pad);
+  const N = 512, x0 = b.min_x - pad, y0 = b.min_y - pad, w = b.max_x - b.min_x + 2 * pad, h = b.max_y - b.min_y + 2 * pad;
   let cv = groundShade.canvas; if (!cv) { cv = groundShade.canvas = document.createElement('canvas'); cv.width = cv.height = N; }
   const g = cv.getContext('2d'), sx = N / w, sy = N / h, X = (x) => (x - x0) * sx, Y = (y) => N - (y - y0) * sy;
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'multiply';
@@ -445,6 +464,11 @@ function* groundShadeSteps(sc) {
   };
   for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, s.height_m || 3, true);
   for (const s of sc.lines || []) if (s.kind !== 'strip' && (s.points || []).length > 1 && (s.kind !== 'fence' || s.fence_kind === 'board')) along(s.points, s.height_m || 1.2, false);
+  g.globalCompositeOperation = 'source-over';
+  for (const [ax, ay, bx, by] of [[0, 0, 1.4 * sx, 0], [N, 0, N - 1.4 * sx, 0], [0, 0, 0, 1.4 * sy], [0, N, 0, N - 1.4 * sy]]) {
+    const out = g.createLinearGradient(ax, ay, bx, by); out.addColorStop(0, 'rgba(255,255,255,1)'); out.addColorStop(0.15, 'rgba(255,255,255,1)'); out.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = out; g.fillRect(0, 0, N, N);
+  }
   // Lifted at the dark end only: open ground stays as it was.
   const v = Math.round(255 * GROUND_LEAST);
   g.globalCompositeOperation = 'screen'; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, N, N);
@@ -525,27 +549,31 @@ function stonesLaid(ring, terrain, up, size) {
 // ── grass over an edge ──────────────────────────────────────────────────────
 
 // Which drawn surface is seen at a place, by the order they are painted; none
-// under a building. `lies`: a scene's surfaces, the last painted first, and its
-// buildings, each with the box it is in: a park has three hundred outlines, and
-// was asked for every hand's breadth of every edge (V4.86).
+// under a building, and where nothing is drawn the open ground, if that is a lawn.
+// `lies`: a scene's surfaces, the last painted first, and its buildings, each with
+// the box it is in: a park has three hundred outlines, and was asked for every
+// hand's breadth of every edge (V4.86).
 function _gdLies(sc) {
   const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, ring, r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
   const tops = (sc.surfaces || []).map((s, i) => (s.ring && s.ring.length > 2 ? boxed(s.kind, s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3) : null)).filter((b) => b && b.r > -1);
-  return { tops: tops.sort((a, b) => b.r - a.r), roofs: (sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0)) };
+  if (sc.ground === 'quiet_lawn') for (const [kind, ring] of _gdStreet(sc)) tops.push(boxed(kind, ring, 0));
+  return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: tops.sort((a, b) => b.r - a.r), roofs: (sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0)) };
 }
 function _gdTopAt(lies, x, y) {
   const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && _inRing(x, y, b.ring), top = lies.tops.find(over);
-  return top && !lies.roofs.some(over) ? top.kind : null;
+  return (top || lies.open) && !lies.roofs.some(over) ? (top ? top.kind : lies.open) : null;
 }
+function _gdStreet(sc) { const s = sc.street || {}; return [['road', s.road], ['sidewalk', s.sidewalk]].filter(([, ring]) => ring && ring.length > 2); }
 
-// What the strip below is drawn with, kept as the surfaces' own are.
-function fringeMat(asleep) {
+// What the strip below is drawn with, kept as the surfaces' own are: `lawn` the yard's
+// own or the quiet one round it, in one program (it ends well before the haze begins).
+function fringeMat(asleep, kind = 'lawn') {
   const made = groundSquare(asleep ? 'lawn_asleep_edge' : 'lawn_edge'), lawn = groundSquare(asleep ? 'lawn_asleep' : 'lawn');
   if (!made || !lawn) return null;
-  const key = 'fringe' + (asleep ? '|d' : '') + QUALITY;
+  const key = 'fringe' + (kind === 'lawn' ? '' : '|' + kind) + (asleep ? '|d' : '') + QUALITY;
   let mat = SITE_MATS[key];
   if (!mat) {
-    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), GROUND_LOOK.lawn, 0, true);
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), Object.assign({}, GROUND_LOOK[kind], { stage: false }), 0, true);
     mat.userData.look = 'fringe';
   }
   return mat;
@@ -553,37 +581,41 @@ function fringeMat(asleep) {
 // A bed cut into a lawn, a path across it: along every edge that has lawn on its
 // far side, a strip of grass hanging over it, laid last. It is paint like what
 // it lies on: no depth, and drawn before anything that stands. Round a pond it
-// hangs over the stones, whose far side is not the pond's own edge.
+// hangs over the stones, whose far side is not the pond's own edge. The street's
+// edges are such edges too, as far as the yard's own stage goes (V4.97).
 //
 // Where it lies is the yard's and not the month's, so the strip itself is kept
 // for as long as nothing it lies along has changed: a park has two hundred
 // outlines, and they were walked again for every step of a slider (V4.86).
-let _FRINGE = { key: '', geo: null };
-function siteSharedGeos() { return _FRINGE.geo ? [_FRINGE.geo] : []; }      // (what a rebuild must not free: 05-flowers.js)
+let _FRINGE = { key: '', geos: {} };         // geos: by the lawn that hangs over
+function siteSharedGeos() { return Object.values(_FRINGE.geos); }      // (what a rebuild must not free: 05-flowers.js)
 function fringeOf(sc) {
-  const key = JSON.stringify([(sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), sc.mulch_rings || 0, sc.terrain || 0]);
+  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [_gdStreet(sc), sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), sc.mulch_rings || 0, sc.terrain || 0]);
   if (key !== _FRINGE.key) {
-    if (_FRINGE.geo) _FRINGE.geo.dispose();
-    _FRINGE = { key: key, geo: _fringeLaid(sc) };
+    for (const geo of siteSharedGeos()) geo.dispose();
+    _FRINGE = { key: key, geos: _fringeLaid(sc) };
   }
-  return _FRINGE.geo;
+  return _FRINGE.geos;
 }
 function buildFringe(group, sc) {
   const m = sc.month;
-  if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !(sc.surfaces || []).length) return;
-  const mat = fringeMat(seasonGround(m) === 'waking');
-  if (!mat) return;
-  groundTurn(mat, seasonGround(m), 'lawn');
-  const geo = fringeOf(sc);
-  if (!geo) return;
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'fringe'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + _SITE_UP - 0.5;     // over every painted surface, under a raised bed
-  group.add(mesh);
+  if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !hasFringe(sc)) return;
+  const geos = fringeOf(sc);
+  for (const kind in geos) {
+    const mat = fringeMat(seasonGround(m) === 'waking', kind);
+    if (!mat) return;
+    groundTurn(mat, seasonGround(m), kind);
+    const mesh = new THREE.Mesh(geos[kind], mat);
+    mesh.name = 'fringe' + (kind === 'lawn' ? '' : ':' + kind); mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + _SITE_UP - 0.5;     // over every painted surface, under a raised bed
+    group.add(mesh);
+  }
 }
-// Its strips, all in one; null where no edge has lawn beyond it.
+// Whether a scene has edges at all that grass could hang over.
+function hasFringe(sc) { return !!((sc.surfaces || []).length || (sc.ground === 'quiet_lawn' && sc.street)); }
+// Its strips, all of one lawn in one: {lawn, quiet_lawn}, each where there are any.
 function _fringeLaid(sc) {
-  const t = sc.terrain || null, pos = [], edge = [], idx = [], of = GROUND_OF.lawn_edge, lies = _gdLies(sc);
-  const strip = (ring, rank) => {
+  const t = sc.terrain || null, of = GROUND_OF.lawn_edge, lies = _gdLies(sc), laid = { lawn: [[], [], []], quiet_lawn: [[], [], []] };
+  const strip = (ring, rank, within) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
     const pts = _stops((area > 0 ? ring : ring.slice().reverse()).concat([area > 0 ? ring[0] : ring[ring.length - 1]]), 0.35), n = pts.length - 1;   // the inside on its left
     if (n < 3) return;
@@ -593,8 +625,9 @@ function _fringeLaid(sc) {
     const up = _SITE_LIFT_M * (rank + 1) + 0.002; let along = Math.abs(ring[0][0] * 3.7 + ring[0][1] * 1.3) % 1;
     for (let i = 0; i < n; i++) {
       const [ux, uy, l] = ways[i], mx = (pts[i][0] + pts[i + 1][0]) / 2 + uy * 0.05, my = (pts[i][1] + pts[i + 1][1]) / 2 - ux * 0.05;
-      if (_gdTopAt(lies, mx, my) === 'lawn') {
-        const v0 = pos.length / 3;
+      const on = !within || within(mx, my) ? laid[_gdTopAt(lies, mx, my)] : null;
+      if (on) {
+        const [pos, edge, idx] = on, v0 = pos.length / 3;
         for (const [j, s] of [[i, 0], [i, 1], [i + 1, 0], [i + 1, 1]]) {
           const d = of.from + s * of.tall, x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;
           pos.push(x, groundHeightAt(x, y, t) + up, -y); edge.push(along + (j > i ? l : 0), s, ux, uy);
@@ -607,9 +640,17 @@ function _fringeLaid(sc) {
   for (const s of sc.surfaces) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
   if (typeof ringOut === 'function') for (const s of sc.surfaces) if (s.shore_m > 0 && s.ring && s.ring.length > 2) strip(ringOut(s.ring, s.shore_m * 0.42), SURFACE_LOOK.shore.rank);
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
-  if (!idx.length) return null;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 4));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  return geo;
+  if (lies.open) {
+    const b = sc.bounds, near = (x, y) => x > b.min_x - 12 && x < b.max_x + 12 && y > b.min_y - 12 && y < b.max_y + 12;
+    for (const [, ring] of _gdStreet(sc)) strip(ring, 0, near);
+  }
+  const out = {};
+  for (const kind in laid) {
+    const [pos, edge, idx] = laid[kind];
+    if (!idx.length) continue;
+    const geo = out[kind] = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 4));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  }
+  return out;
 }

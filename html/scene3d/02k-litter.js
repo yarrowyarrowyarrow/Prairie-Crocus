@@ -30,7 +30,7 @@ const LITTER = {
   // Of what comes down on it, the share that stays. A walk, a patio, a deck is
   // swept, and they blow off it; a lawn is raked before spring.
   keeps: { bed: 1, mulch: 1, meadow: 0.95, young_meadow: 0.95, rain_garden: 1, rain_floor: 1, seeded: 0.8, lawn: 0.68, gravel: 0.6, stepping_stones: 0.6, water: 0.3, road: 0.2, sidewalk: 0.22 },
-  hard: 0.28, raked: 0.1, pale: 0.5,
+  hard: 0.28, raked: 0.1,
   // Where the wind drops them: how far from it, and what stays there.
   wall: [0.45, 0.95], fence: [0.5, 1], curb: [0.6, 1],
   old: 0x7b6650,               // a winter on
@@ -109,7 +109,7 @@ function litterYard(sc) {
   }
   // What is under them keeps them or not.
   const ringOn = (g, ring) => { g.beginPath(); ring.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.closePath(); g.fill(); };
-  const ground = sheet(); ground.fillStyle = grey(LITTER.pale * (old ? 0.35 : 1)); ground.fillRect(0, 0, N, N);
+  const ground = sheet(); ground.fillStyle = grey(LITTER.keeps.lawn * (old ? LITTER.raked : 1)); ground.fillRect(0, 0, N, N);      // round it is a lawn too (V4.97)
   const keeps = (kind) => { const look = SURFACE_LOOK[kind], q = kind in LITTER.keeps ? LITTER.keeps[kind] : look && look.hard ? LITTER.hard : 0.7; return old && kind === 'lawn' ? q * LITTER.raked : q; };
   function grey(q) { const v = Math.round(255 * q); return `rgb(${v},${v},${v})`; }
   for (const s of (sc.surfaces || []).map((s, i) => [s, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3]).sort((p, q) => p[1] - q[1]).map((p) => p[0])) if (s.ring && s.ring.length > 2) { ground.fillStyle = grey(keeps(s.kind)); ringOn(ground, s.ring); }

@@ -186,12 +186,12 @@ function buildGround(group, sc) {
   group.add(mesh);
 }
 
-// The ground past the stage fades into the haze (V3.99, F313). The pale
+// The ground past the stage fades into the haze (V3.99, F313). The open
 // ground was one 9 m tile repeated to the fog at 1.5 km, and the fog is
 // opaque only there, so from every view a person uses the yard sat on a flat
-// table that went on for ever. Nothing is added past the lot (the owner's D3:
-// pale outside, plain massing): only a little grain at two sizes, so the tile
-// does not repeat as a pattern, and a fade into the fog's own colour from the
+// table that went on for ever. Nothing is added past the lot but the quiet lawn
+// (V4.97): only a little grain at two sizes, so the painted tile does
+// not repeat as a pattern, and a fade into the fog's own colour from the
 // stage's edge to STAGE_FADE_TO stages out, so it follows the sun and the
 // night as the horizon does. The ground's materials are only the ground's
 // (02c-site.js copies their textures, never the materials), so they are

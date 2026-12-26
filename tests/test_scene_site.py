@@ -165,7 +165,7 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
         looks |= set(re.findall(r"^\s{2}(\w+):\s+\{", more, re.M))
         self.assertTrue(set(S.KINDS) <= looks, set(S.KINDS) - looks)
         # ... and for what is not the design: the ground and the street.
-        self.assertTrue({"pale", "sidewalk", "road"} <= looks)
+        self.assertTrue({S.GROUND_QUIET, "sidewalk", "road"} <= looks)
 
     def test_gravel_is_not_drawn_as_concrete(self):
         """V4.28 (F347): gravel was a pale grey a step from concrete's, its
@@ -202,10 +202,13 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
 
 class TheGround(unittest.TestCase):
 
-    def test_lawn_inside_the_outline_and_pale_outside(self):
-        """The owner's D3."""
+    def test_lawn_inside_the_outline_and_a_quiet_one_outside(self):
+        """The owner's D3 for the inside, and their answer of 26 December 2026
+        for the outside. The outside is a word for the whole ground and never a
+        surface: nothing out there is anybody's lawn to count."""
         scene = _scene(_project(_outline()))
-        self.assertEqual(scene["ground"], S.GROUND_PALE)
+        self.assertEqual(scene["ground"], S.GROUND_QUIET)
+        self.assertNotIn(S.GROUND_QUIET, [s["kind"] for s in scene["surfaces"]])
         base = scene["surfaces"][0]
         self.assertEqual((base["kind"], base.get("base")), ("lawn", True))
         self.assertEqual(base["ring"], scene["boundary"])
@@ -215,7 +218,7 @@ class TheGround(unittest.TestCase):
         """A pin and a bed: nothing says where the yard ends, so nothing is
         lawn but what was drawn as lawn."""
         scene = _scene(_project(_shape("Garden Bed", (0, 0, 4, 3))))
-        self.assertEqual(scene["ground"], S.GROUND_PALE)
+        self.assertEqual(scene["ground"], S.GROUND_QUIET)
         self.assertEqual([s["kind"] for s in scene["surfaces"]], ["bed"])
         self.assertNotIn("base", scene["surfaces"][0])
 

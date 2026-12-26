@@ -32,7 +32,8 @@ function groundWants(sc) {
     if (s.shore_m) lies('shore');
     if (s.floor) lies('rain_floor');
   }
-  if (surfaces.length && !snow) want(seasonGround(m) === 'waking' ? 'lawn_asleep_edge' : 'lawn_edge');
+  if (sc.ground === 'quiet_lawn' && !snow) lies('quiet_lawn');                 // round the yard (V4.97)
+  if (hasFringe(sc) && !snow) want(seasonGround(m) === 'waking' ? 'lawn_asleep_edge' : 'lawn_edge');
   if (sc.street) { lies('road'); lies('sidewalk'); }
   if ((sc.mulch_rings || []).length) lies('mulch');
   for (const ln of sc.lines || []) {
@@ -77,12 +78,13 @@ function yardMaterials(sc) {
   try {
     for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [SURFACE_LOOK[s.kind] ? s.kind : 'custom', s.shore_m && 'shore', s.floor && 'rain_floor']),
       ...(sc.street ? ['road', 'sidewalk'] : [])])) if (kind) siteMat(kind, m);
-    if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if ((sc.surfaces || []).length) fringeMat(false);
+    siteQuietLawn(sc);
+    if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if (hasFringe(sc)) fringeMat(false);
     if (lines.some((k) => k !== 'strip')) uprightMat('boards', 'boards', null, snow);
     if (lines.includes('hedge')) uprightMat('sprig_other', 'sprigs', null, snow);
     if (litterTime(sc)) litterMat();
   } finally { _gdStandIn = null; }
-  const out = lastSceneObj ? [] : [stageGround(siteQuietLawn(sc) || groundMatFor(m), sc.bounds)];     // (round it, kept as it is)
+  const out = lastSceneObj || sc.ground === 'quiet_lawn' ? [] : [stageGround(groundMatFor(m), sc.bounds)];     // (a meadow round it, kept as it is)
   for (const k in SITE_MATS) {
     const mat = SITE_MATS[k];
     if (!had.has(k) && (mat.map === _agNothing || mat.userData.water)) { mat.userData.nothing = true; out.push(mat); delete SITE_MATS[k]; }

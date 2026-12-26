@@ -12,9 +12,10 @@
 //   * TEXTURE, NEVER GEOMETRY (V2.29). A surface is a flat polygon with a quiet
 //     procedural texture. No blades of grass, no chips of mulch: invented
 //     ground cover "muddles the real plants from these fake ones".
-//   * WHAT IS NOT THE DESIGN IS PALE (the owner's D3). The ground outside the
-//     outline, the sidewalk and the road are pale and plain; houses are massing
-//     with windows by rule (V4.15, the owner's YD4 reopening D3), and no colour
+//   * WHAT IS NOT THE DESIGN IS QUIET. The ground outside the outline is a lawn
+//     paler than the yard's own (the owner, 26 December 2026; until V4.97 it was
+//     bare and pale, their D3), with nothing on it nobody recorded; houses are
+//     massing with windows by rule (V4.15, the owner's YD4), and no colour
 //     nobody recorded.
 //   * ANYTHING LYING ON THE GROUND ASKS THE GROUND (V3.04; groundHeightAt since
 //     V3.73, terrainHeightAt being what stands on a raised bed). A surface is

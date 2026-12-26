@@ -116,11 +116,11 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   "hip_m"?} (as the LiDAR saw it, V4.17)
                                        #   on a clean four-corner house, ridge
                                        #   AT height_m; else {"form": "flat"}
-      "ground": "pale" | "meadow",     # V3.45 (src/scene_site.py, the owner's
-                                       #   D3): what the ground is where nothing
-                                       #   is drawn. pale for a yard, meadow for
-                                       #   a walk through a wild community. A
-                                       #   scene without it draws meadow
+      "ground": "quiet_lawn" | "meadow",
+                                       # V3.45 (src/scene_site.py): where
+                                       #   nothing is drawn. A paler lawn round
+                                       #   a yard; meadow for a walk in the wild
+                                       #   and for a scene that does not say
       "surfaces": [{kind, ring: [[x, y], ...], color?, label?, base?}, ...],
                                        # the ground's surfaces, bottom first:
                                        #   the outline's inside as lawn (base),
