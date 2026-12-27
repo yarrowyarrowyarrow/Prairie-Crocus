@@ -120,6 +120,7 @@ class _Main(SimpleNamespace):
             site_panel=SimpleNamespace(
                 set_pin=mock.MagicMock(),
                 info_page=SimpleNamespace(parentWidget=lambda: None)),
+            plant_panel=mock.MagicMock(),       # the old place's soil goes
             _mark_modified=mock.MagicMock(),
             _set_mode_label=mock.MagicMock(),
             _start_pin_reverse_geocode=mock.MagicMock(),
@@ -152,9 +153,9 @@ class TestWhoAsksForIt(unittest.TestCase):
         self.assertEqual(main.zooms(), [])
 
     def test_not_the_pin_coming_back_from_the_page(self):
-        """The page reports every pin it draws: a drag, an open, an undo and
-        the reverse lookup's label all arrive here, and none of them is a
-        person asking to go to the yard."""
+        """The page reports a pin it is given: a drag, an undo and the
+        reverse lookup's label all arrive here, and none of them is a person
+        asking to go to the yard."""
         main = _Main()
         router = MapEventRouter(main)
         router._on_site_pin_placed(53.52, -113.49, "")
@@ -220,8 +221,11 @@ class TestARedrawPutsItBack(unittest.TestCase):
         self.assertFalse(self._drawn(known=(53.60, -113.49)))
         self.assertFalse(self._drawn(known=None))
 
-    def test_a_design_just_opened_asks_for_its_site(self):
-        self.assertFalse(self._drawn(known=(53.52, -113.49), fit_view=True))
+    def test_nor_is_a_design_just_opened(self):
+        """Its own pin came back as one just put down, and marked every design
+        changed by opening it (V5.09, F416; tests/test_opened_design.py)."""
+        self.assertTrue(self._drawn(known=None, fit_view=True))
+        self.assertTrue(self._drawn(known=(53.60, -113.49), fit_view=True))
 
 
 if __name__ == "__main__":

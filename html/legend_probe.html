@@ -134,7 +134,7 @@ async function run() {
                 stroke_color: '#5d4037', fill_opacity: 0.4,
                 points: [[LAT + D * 0.2, LNG - D * 1.4], [LAT + D * 0.2, LNG - D * 1.1],
                          [LAT + D * 0.5, LNG - D * 1.1], [LAT + D * 0.5, LNG - D * 1.4]] });
-  w.loadShape({ shape_id: 's2', shape_type: 'Building (OSM)', label: 'Building (OSM)',
+  w.loadShape({ shape_id: 's2', shape_type: 'Building (OSM)', label: 'House',
                 fill_color: '#90a4ae', stroke_color: '#546e7a', height_m: 6,
                 points: [[LAT - D * 0.9, LNG - D * 1.4], [LAT - D * 0.9, LNG - D * 1.0],
                          [LAT - D * 0.6, LNG - D * 1.0], [LAT - D * 0.6, LNG - D * 1.4]] });
@@ -143,6 +143,9 @@ async function run() {
   w.loadMeasurement('m1', [[LAT, LNG - D], [LAT, LNG + D]]);
   await settle();
   out.everything = legend();
+  // What the map calls the shed and the house (V5.09): never its height.
+  out.shape_labels = Array.from(w.document.querySelectorAll('.shape-label'))
+    .map(el => el.textContent.trim()).sort();
   w.setMeasureVisible(false);
   await settle();
   out.measure_hidden = (legend().other || []).indexOf('Measurement') >= 0;

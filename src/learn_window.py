@@ -47,8 +47,6 @@ class LearnStudioWindow(QWidget):
                  page: str = LESSONS):
         super().__init__(None)          # top-level window
         self.page = page if page in TITLES else LESSONS
-        name = f"{APP_NAME}: {TITLES[self.page]}"
-        self.setWindowTitle(f"{name} — {title}" if title else name)
         window_place.fit(self, 560, 760)
         self.setStyleSheet(BASE_SURFACE)
 
@@ -58,11 +56,6 @@ class LearnStudioWindow(QWidget):
         from src.learn_panel import LearnPanel
         self.panel = LearnPanel(self)
         lay.addWidget(self.panel)
-        # The lessons' first landscape is the walk planted in, not "your
-        # design" (V3.41).
-        self.panel._lesson_track.set_here_label(
-            f"The walk you planted in: {title}" if title
-            else "The walk you planted in")
         from src.quiz_topics import WALKED
         self.panel._field_study.set_landscape_words(WALKED)
         # One page, chosen at the door: no tab bar to switch to the other.
@@ -73,7 +66,19 @@ class LearnStudioWindow(QWidget):
             if tabs.widget(i).isAncestorOf(shown):
                 tabs.setCurrentIndex(i)
         tabs.tabBar().hide()
-        self.set_plants(plants or [])
+        self.set_walk(plants or [], title)
+
+    def set_walk(self, plants: list, title: str = "") -> None:
+        """The walk last visited: ``plants`` are what stands in it once it has
+        been planted in, and ``title`` its name. The lessons' first landscape
+        is that walk, not "your design" (V3.41); with nothing planted there is
+        no such landscape, and they talk about the walk as it grows (V5.09)."""
+        name = f"{APP_NAME}: {TITLES[self.page]}"
+        self.setWindowTitle(f"{name} — {title}" if title else name)
+        planted = ("The walk you planted in" + (f": {title}" if title else "")
+                   if plants else "")
+        self.panel._lesson_track.set_here(planted, walk=title)
+        self.set_plants(plants)
 
     def set_plants(self, plants: list) -> None:
         """Point the lessons at a landscape. Never raises: an empty or

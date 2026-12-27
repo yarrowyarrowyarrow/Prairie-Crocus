@@ -765,7 +765,7 @@ def restore(main, before: dict, page: Page | None, example_path: str) -> None:
         pass
     # Let a background fetch an undo restarted (the site pin's) finish, so its
     # status lines do not land on the next control's record.
-    wait_for(lambda: "fetching" not in main._sb_mode.text().lower(), 8)
+    wait_for(lambda: "finding your yard" not in main._sb_mode.text().lower(), 8)
     if page is not None:
         select(page.chain)
 
@@ -825,7 +825,7 @@ def main_run(args) -> dict:
         say("opening the example")
         onboarding_flow.open_example(main)
         pump(1500)
-        wait_for(lambda: "fetching" not in main._sb_mode.text().lower(), 15)
+        wait_for(lambda: "finding your yard" not in main._sb_mode.text().lower(), 15)
         example = onboarding_flow.example_path()
         meta["example_plants"] = len(main._placed_plants)
     shots = os.path.join(args.out, "shots")

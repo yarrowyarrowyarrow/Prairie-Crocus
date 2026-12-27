@@ -57,8 +57,8 @@ class FirstStepBar(QWidget):
 
         row.addStretch(1)
 
-        # Lowest-priority element in the strip: it may be cut on a narrow
-        # window, which is why the same sentence is on each chip's tooltip.
+        # Lowest-priority element in the strip: it goes on a narrow window,
+        # which is why the same sentences are on each chip's tooltip.
         self._detail = QLabel("")
         self._detail.setStyleSheet("color: #a5c8a5; font-size: 12px;")
         self._detail.setTextFormat(Qt.TextFormat.PlainText)
@@ -132,30 +132,23 @@ class FirstStepBar(QWidget):
         self._detail_text = "" if current.get("complete") \
             else current.get("detail", "")
         self._detail.setToolTip(self._detail_text)
-        self._elide_detail()
+        self._fit_detail()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self._elide_detail()
+        self._fit_detail()
 
-    def _elide_detail(self):
-        """Cut the detail with an ellipsis rather than mid-word.
-
-        A QLabel clipped by the layout looks like a rendering bug; an elided
-        one looks like a deliberate summary — and the full sentence is a
-        hover away on both the label and the live chip.
-        """
+    def _fit_detail(self):
+        """As many whole sentences of the detail as there is room for, or none
+        (V5.09, F418): on a 1366 px screen it read "Click around …". The live
+        chip says the step, and its tooltip all of the detail."""
         text = getattr(self, "_detail_text", "")
-        if not text:
-            self._detail.setText("")
-            return
-        width = max(0, self._detail.width() - 2)
-        if width < 40:              # no useful room — the chips say enough
-            self._detail.setText("")
-            return
-        self._detail.setText(
-            self._detail.fontMetrics().elidedText(
-                text, Qt.TextElideMode.ElideRight, width))
+        room = max(0, self._detail.width() - 2)
+        metrics = self._detail.fontMetrics()
+        while text and metrics.horizontalAdvance(text) > room:
+            text = text.rpartition(". ")[0]
+            text += "." if text else ""
+        self._detail.setText(text)
 
     @staticmethod
     def _chip_style(done: bool, live: bool) -> str:

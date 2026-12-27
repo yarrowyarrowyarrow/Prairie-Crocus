@@ -49,6 +49,16 @@ class TheParts(unittest.TestCase):
                              bloom_period="May")
         self.assertEqual(grass["season"], 0, "wind-pollinated")
 
+    def test_who_depends_on_it_reads_as_a_sentence(self):
+        """V5.09: a plant's page said "Food that Monarch depend on"."""
+        for names, said in (
+                (["Monarch"], "Food that the Monarch depends on"),
+                (["Mining Bees"], "Food that Mining Bees depend on"),
+                (["Yellow Warbler", "Mining Bees"],
+                 "Food that Mining Bees and Yellow Warbler depend on")):
+            a = pp.assess(_row(), {1: pp.Record(specialist=names)})
+            self.assertIn(said, a.reasons)
+
     def test_a_hummingbird_is_nectar_not_berries(self):
         a = pp.assess(_row(), {1: pp.Record(nectar_birds={1})})
         self.assertIn("Nectar for hummingbirds", a.reasons)

@@ -605,7 +605,7 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
         buildings.append({
             "kind": "building", "lat": lat, "lng": lng, "height_m": top,
             "radius_m": round(math.sqrt(area / math.pi), 1),
-            "footprint": ring, "label": "Building (LiDAR)",
+            "footprint": ring, "label": "Building",
             "source": "lidar", "height_measured": True,
             **(roof_shape(nd, roof, planar, cell) or {})})
     # Walls, eaves, parapets and what stands on a roof are no tree.
@@ -625,7 +625,7 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
         trees.append({
             "kind": "tree", "lat": lat, "lng": lng,
             "height_m": crown["height_m"], "radius_m": r,
-            "label": "Tree (LiDAR)", "source": "lidar",
+            "label": "Tree", "source": "lidar",
             "foliage": _foliage(crown["cells"], classes),
             "detect_confidence": "measured (LiDAR)",
             "dedupe_m": max(2.0, 0.8 * r), "seed": crown["seed"]})

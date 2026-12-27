@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
 
 from src.design_goals import GOALS, LOCAL_KEY
 from src.plan_cover import COVER_TARGETS, SHORT_BY, estimate
+from src.poison_words import CHECK_FIRST
 
 TITLE = "Plan my yard"
 
@@ -48,7 +49,7 @@ FIRST_LINES = {
 NEXT_STEPS = {
     NEEDS_PIN: (("Find my yard", "site"),),
     NEEDS_OUTLINE: (("Outline my yard", "draw"),
-                    ("Draw a bed", "yard:bed")),
+                    ("Draw a bed", "draw:bed")),
 }
 
 #: What :meth:`exec` returns when a next-step button closed the dialog.
@@ -75,6 +76,8 @@ _MUST_TIPS = {
                      "out all that is recorded as poisonous to people, and "
                      "thorny plants. Most plants have no record either way, "
                      "so it does not promise the rest are safe."),
+    "food_producing": ("Plants recorded as having fruit, berries or nuts "
+                       f"people eat. {CHECK_FIRST}"),
 }
 
 #: How full (§4.3, decision Y3): ``(key, density for the main pass)``. The

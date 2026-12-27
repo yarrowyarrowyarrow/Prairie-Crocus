@@ -22,6 +22,8 @@ saved by any earlier version into that form, **at the outline the map showed**
   that height, and any other shape given a height (not a tree's crown) a
   building, which is what the shade map already took it for;
 * every other drawn area and line gains the ``kind`` it already was;
+* a scanned tree's or building's label loses where it was read from ("Tree
+  (LiDAR)", V5.09): ``source`` keeps that, and the label is what the map says;
 * an area of the Lawn conversion group (retired in V3.82) becomes a bed: *Lawn
   — to convert* a bed on lawn, the Year 1, Year 3 and Established stages a
   bed on bare ground; *Existing remnant* is *Wild ground to keep*;
@@ -40,6 +42,7 @@ definition), network-free. ``tests/test_yard_upgrade.py`` holds each rule.
 from __future__ import annotations
 
 import math
+import re
 import uuid
 from typing import Optional
 
@@ -257,6 +260,20 @@ def _upgrade_line(f: dict) -> bool:
     return True
 
 
+#: What a scan adds, and what it wrote after a label until V5.09.
+_SCANNED = ("canopy_footprint", "existing_tree", "existing_building")
+_READ_FROM = re.compile(
+    r" \((?:OSM|LiDAR|detected|canopy map|canopy height)\)$")
+
+
+def _plain_label(props: dict) -> bool:
+    label = props.get("label")
+    if not isinstance(label, str) or not _READ_FROM.search(label):
+        return False
+    props["label"] = _READ_FROM.sub("", label)
+    return True
+
+
 def upgrade_feature(f: dict) -> tuple:
     """``(feature, changed)``: ``f`` as the Yard palette stores it. A placed
     structure that has an outline comes back as a new feature; anything else
@@ -266,7 +283,12 @@ def upgrade_feature(f: dict) -> tuple:
     if et == "structure":
         new = _area_from_structure(f) or _line_from_structure(f)
         return (new, True) if new is not None else (f, False)
-    if et in ("custom_shape", "canopy_footprint"):
+    if et in _SCANNED:
+        did = _plain_label(props)
+        if et != "canopy_footprint":
+            return f, did
+        return f, _upgrade_shape(f) or did
+    if et == "custom_shape":
         return f, _upgrade_shape(f)
     if et == "hedgerow":
         return f, _upgrade_line(f)

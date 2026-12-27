@@ -193,7 +193,7 @@ class TestTheMenus(unittest.TestCase):
                         plain(item) in items
                         # "Advanced tools" is the switch's own name.
                         or plain(item) == "advanced tools"
-                        # The README's "Export PDF…", the menu's "(plan + …)".
+                        # A page may leave off what is in the brackets.
                         or any(i.startswith(plain(item) + " (")
                                for i in items))
         self.assertGreater(named, 12)

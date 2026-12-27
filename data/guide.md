@@ -6,7 +6,7 @@
 2. **Outline a bed.** On the **Placement** tab, open **Yard**, choose **Bed**, press **Draw on the map**, click the bed's corners and click the first corner again to close it.
 3. **Plan my yard.** Press **Plan my yard** in the strip above the map. It fills the bed with plants native to your area, and **Try another** gives a different plan.
 4. **Look at the overview.** **Design → Overview** says what the plan feeds, when it flowers, how full it is and what it will take.
-5. **Print the plan.** **Share → Export → Export PDF…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
+5. **Print the plan.** **Share → Export → Print the plan (PDF)…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
 
 ## If something goes wrong
 
@@ -24,7 +24,7 @@ The photographs and descriptions help you choose what to plant. Check a plant's 
 
 ## What leaves your computer
 
-The address you type goes to OpenStreetMap's address search when you press Find. A yard you click on the map goes there too, to look up its address. Your yard's pin goes to Open-Meteo and SoilGrids, for its climate, wind and soil. A box around your yard goes to the City of Edmonton or Natural Resources Canada, for the height of its ground. The map's tile servers see the part of the map on screen, and iNaturalist's photo store sees which photographs you are shown. **Scan this area** also sends the box to OpenFreeMap (or to Overpass, when that does not answer), and to Meta's canopy map where the City has no survey. **Check for Updates** asks GitHub for the newest version. Nothing else is sent: there is no account, no analytics, and feedback goes only when you send it. A photograph you add has its location removed. **Help → Where This Data Came From** credits every service.
+The address you type goes to OpenStreetMap's address search when you press Find. A yard you click on the map goes there too, to look up its address. Your yard's pin goes to Open-Meteo and SoilGrids, for its climate, wind and soil. A box around your yard goes to the City of Edmonton, Natural Resources Canada or Open-Meteo, for the height of its ground. The map's tile servers see the part of the map on screen, and iNaturalist's photo store sees which photographs you are shown. **Scan this area** also sends the box to OpenFreeMap (or to Overpass, when that does not answer), and to Meta's canopy map and Esri's satellite photos where the City has no survey. **Check for Updates** asks GitHub for the newest version. Nothing else is sent: there is no account, no analytics, and feedback goes only when you send it. A photograph you add has its location removed. **Help → Where This Data Came From** credits every service.
 
 ## Feedback
 

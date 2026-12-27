@@ -89,7 +89,7 @@ def import_site_photo(main, path: str) -> bool:
     center = _placement_center(main)
     if center is None:
         main.statusBar().showMessage(
-            "Drop a property pin or pan the map first, then add a site photo.",
+            "Put your yard's pin on the map, or move the map to your yard, first.",
             5000)
         return False
     import os

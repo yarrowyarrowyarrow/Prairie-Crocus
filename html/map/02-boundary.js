@@ -362,14 +362,14 @@
         }),
         { label: 'Name…', action: function() { askBoundaryName([id], b.name); } },
         'sep',
-        { label: 'Remove Boundary', action: function() {
+        { label: 'Remove Outline', action: function() {
           if (boundaryEditId === id) exitBoundaryEditMode();
           _removeBoundaryEntry(id);
           if (bridge) bridge.onBoundaryRemoved(id);
         } },
         'sep',
         // Last: showContextMenu adds the swatches after the final item, and
-        // until V3.11 they sat under Remove Boundary, away from this label.
+        // until V3.11 they sat under the removal, away from this label.
         { label: 'Color:', action: function() {} }
       ];
       items._colorTarget = b.color;

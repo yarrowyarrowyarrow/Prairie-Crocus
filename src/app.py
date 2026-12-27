@@ -23,8 +23,7 @@ from typing import Optional
 
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QSplitter,
-    QStatusBar, QLabel, QMessageBox, QFileDialog, QSizePolicy,
-    QTabWidget, QDialog,
+    QMessageBox, QFileDialog, QTabWidget, QDialog,
 )
 from PyQt6.QtCore import Qt, QTimer, QThread, QEvent
 from PyQt6.QtGui import QAction, QKeySequence, QShortcut
@@ -39,7 +38,6 @@ from src.planning_panel   import PlanningPanel
 from src.learn_panel      import LearnPanel
 from src.site_panel       import SitePanel
 from src.toolbar          import MainToolbar
-from src.climate          import zone_label
 from src.collapsible_panel import CollapsibleSidebar
 import src.project as project_io
 from src.controllers.update_flow import UpdateFlowController
@@ -52,9 +50,8 @@ from src.project_store import ProjectStore
 from src import accessible_names, data_sources_flow, feedback_flow, keyboard_help, tree_edit_flow
 from src import selection_move, tree_details
 from src import indicator_style, target_size
-from src import month_tasks, onboarding_flow, start_flow
+from src import month_tasks, onboarding_flow, start_flow, status_line
 from src.yard_overview import bed_area_m2
-from src.elided_label import ElidedLabel
 from src.scene3d_window import open_3d_view as _open_3d_view
 from src.ui_style import APP_STYLE as _APP_STYLE
 from src import scene3d_dock as _scene3d_dock
@@ -290,29 +287,11 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(self._splitter)
 
-        # Status bar labels
-        self._sb_coords  = QLabel("Lat: — , Lng: —")
-        self._sb_zone    = QLabel("Zone: —")
-        self._sb_mode    = QLabel("Mode: Ready")
-
-        self._sb_coords.setMinimumWidth(220)
-        self._sb_zone.setMinimumWidth(100)
-
-        # This month's jobs for the design's own plants, or nothing (V3.19,
-        # QF-12): src/month_tasks.py, refreshed wherever the plants change.
-        # Cut to fit rather than widening the window (src/elided_label.py).
-        self._sb_tasks = ElidedLabel("")
-        self._sb_tasks.setStyleSheet("color: #a5d6a7; font-size: 12px;")
+        # The status bar (src/status_line.py), and in it this month's jobs for
+        # the design's own plants, or nothing (V3.19, QF-12): src/month_tasks.py,
+        # refreshed wherever the plants change.
+        self.setStatusBar(status_line.build(self))
         month_tasks.refresh(self)
-
-        sb = QStatusBar(self)
-        sb.addWidget(self._sb_coords)
-        sb.addWidget(_vsep())
-        sb.addWidget(self._sb_zone)
-        sb.addWidget(_vsep())
-        sb.addWidget(self._sb_tasks, 1)
-        sb.addPermanentWidget(self._sb_mode)
-        self.setStatusBar(sb)
 
         # Menu bar
         self._build_menu()
@@ -462,7 +441,7 @@ class MainWindow(QMainWindow):
         # or the north arrow on page 4 — a tester asked for "a printable 2-D map
         # of a design with legend" that had shipped in V2.31 and was simply
         # unfindable (V2.37).
-        act_pdf = file_menu.addAction("Export &PDF (plan + planting map)…")
+        act_pdf = file_menu.addAction("Pr&int the Plan (PDF)…")
         act_pdf.setStatusTip(
             "Export the whole design as a PDF — site prep, buy list, and a "
             "numbered planting map drawn to scale with a key, scale bar and "
@@ -470,7 +449,7 @@ class MainWindow(QMainWindow):
         act_pdf.triggered.connect(self._on_export_pdf)
 
         # F92 — the order file. The PDF is what a client reads; this is what a
-        # nursery is sent. Beside Export PDF because it is the same act (getting
+        # nursery is sent. Beside the PDF because it is the same act (getting
         # the design out of the app) aimed at a different reader.
         act_order = file_menu.addAction("Export &order file (CSV)…")
         act_order.setStatusTip(
@@ -1065,7 +1044,7 @@ class MainWindow(QMainWindow):
 
     def _set_zone_display(self, zone):
         self._current_zone = zone
-        self._sb_zone.setText(zone_label(zone))
+        status_line.show_zone(self, zone)
         self._project["properties"]["hardiness_zone"] = zone
         self.plant_panel.set_zone(zone)
 
@@ -1529,7 +1508,7 @@ class MainWindow(QMainWindow):
         from src.placement_footprint import community_footprint
         self.map_widget.set_polyculture_mode(community_footprint(polyculture_data))
         self._set_mode_label(
-            f"Placing plant community: {polyculture_data.get('name', '?')} — click map to place centre"
+            f"Placing {polyculture_data.get('name') or 'a community'} — click where its middle goes"
         )
         try:
             self.map_widget.bridge.map_clicked.disconnect(self._on_polyculture_click)
@@ -1754,7 +1733,7 @@ class MainWindow(QMainWindow):
     def _enter_site_pin_mode(self):
         """Manual pin-drop: next map click places the pin."""
         self._site_pin_mode = True
-        self._set_mode_label("Click the map to drop the property pin")
+        self._set_mode_label("Click your yard on the map")
         # Visual affordance — switch the map cursor to a crosshair so the
         # user can see that the next click is going to drop a point.
         self.map_widget.set_site_pin_drop_mode(True)
@@ -1864,7 +1843,7 @@ class MainWindow(QMainWindow):
         # Renders of the old design must not reach the new one's PDF (V3.05).
         self._presentation_still = self._before_after = (None, "")
         self._current_zone = None
-        self._sb_zone.setText("Zone: —")
+        status_line.show_zone(self, None)
         self.map_widget.clear_all()
         # clearAll leaves the map's notes and measurements, and until V3.11
         # a new design kept the last one's on the map.
@@ -1943,48 +1922,12 @@ class MainWindow(QMainWindow):
         # snapshot restore — see PersistenceController.render_project_to_map.
         self._persistence.render_project_to_map(fit_view=True)
 
-        # Replay the panel's cached site data (the map pin itself is placed by
-        # the re-render above). No network hit when the cache is present.
-        sc = proj.get("properties", {}).get("site_config") or {}
-        plat, plng = sc.get("latitude"), sc.get("longitude")
-        if plat is not None and plng is not None:
-            label = sc.get("pin_label", "")
-            has_cache = any(sc.get(k) for k in
-                            ("rainfall", "soil", "elevation", "hardiness"))
-            self.site_panel.set_pin(plat, plng, label, fetch=not has_cache)
-            for key, slot in (
-                ("hardiness", self.site_panel._on_hardiness),
-                ("elevation", self.site_panel._on_elevation),
-                ("rainfall",  self.site_panel._on_rainfall),
-                ("soil",      self.site_panel._on_soil),
-                ("winter",    self.site_panel._on_winter),
-            ):
-                if sc.get(key):
-                    slot(sc[key])
-            if has_cache:       # the wind too, from its cache (V3.07)
-                from src import wind_flow
-                wind_flow.show_cached(self, plat, plng)
-        # The soil-pH constraint from cached site data, or none: a design with no
-        # pin kept the last design's until V3.01, and its chip said "Your soil".
-        self.plant_panel.set_soil_ph(sc.get("soil_ph") if plat is not None
-                                     and plng is not None else None)
-
-        # Load notes
-        notes = proj.get("properties", {}).get("notes", "")
-        self.planning_panel.set_notes(notes)
-
-        # Site-walk field notes (F6). The site photo overlay (F24) is already
-        # restored by render_project_to_map above (shared with undo/redo).
-        from src import field_notes as _field_notes
-        self.site_panel.set_field_notes(_field_notes.get_field_notes(proj))
-
         name = proj.get("properties", {}).get("project_name", "Design")
         self.setWindowTitle(window_title(name, version=running_version()))
-
-        self._sync_planning_panel()
-        # A load bypasses _mark_modified (the project is clean), so the
-        # getting-started strip is refreshed here explicitly (F44).
-        onboarding_flow.refresh(self)
+        # The pages beside the map: the Site page's readings, the notes and
+        # every page that counts plants, with the design as saved as it was.
+        from src import opened_design
+        opened_design.show(self)
 
     def _on_save(self):
         # Shim → PersistenceController; see src/controllers/persistence.py.
@@ -2036,7 +1979,7 @@ class MainWindow(QMainWindow):
         # (F43) → buy it (F40) → dig it in the right places (F41) → phase it
         # (F17) → keep it alive (F42). Each section is best-effort: a section
         # that can't be built must never cost the user the rest of the sheet.
-        from src import planting_plan_export
+        from src import plain_messages, planting_plan_export
         text = planting_plan_export.assemble(
             self._project, self._placed_plants, structs, plan,
             bed_area_m2=bed_area)
@@ -2051,8 +1994,8 @@ class MainWindow(QMainWindow):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
             self.statusBar().showMessage(f"Planting plan saved: {path}", 3000)
-        except Exception as exc:
-            QMessageBox.critical(self, "Export failed", str(exc))
+        except Exception:                                  # noqa: BLE001
+            plain_messages.tell_export_failed(self, os.path.basename(path))
 
     # ── Undo / Redo ────────────────────────────────────────────────────────
 
@@ -2064,12 +2007,12 @@ class MainWindow(QMainWindow):
         return order_file_flow.on_export_order_file(self)
 
     def _on_export_pdf(self):
-        from src import map_furniture_flow
+        from src import map_furniture_flow, plain_messages
         # The map picture leaves out the line that says the map needs a
         # connection; the save box gives the page time to redraw (V3.19, QF-6).
         with map_furniture_flow.offline_notice_held(self):
             path, _ = QFileDialog.getSaveFileName(
-                self, "Export PDF", "design.pdf",
+                self, "Save the plan as a PDF", "design.pdf",
                 "PDF Files (*.pdf);;All Files (*)"
             )
             pixmap = self.map_widget.grab() if path else None
@@ -2113,9 +2056,9 @@ class MainWindow(QMainWindow):
                        still_pixmap=still, still_caption=still_caption,
                        before_after=ba_panels,
                        before_after_caption=ba_caption)
-            self.statusBar().showMessage(f"PDF exported: {path}", 3000)
-        except Exception as exc:
-            QMessageBox.critical(self, "PDF Export Failed", str(exc))
+            self.statusBar().showMessage(f"Open {path} to print the plan", 9000)
+        except Exception:                                  # noqa: BLE001
+            plain_messages.tell_export_failed(self, os.path.basename(path))
 
     # ── Design notes (V4) ────────────────────────────────────────────────
 
@@ -2390,11 +2333,3 @@ def _fmt_time(decimal_hour: float) -> str:
     ampm = "AM" if h < 12 else "PM"
     h12 = h % 12 or 12
     return f"{h12}:{m:02d} {ampm}"
-
-
-def _vsep() -> QWidget:
-    """Thin vertical separator widget for the status bar."""
-    w = QWidget()
-    w.setFixedWidth(1)
-    w.setStyleSheet("background: #37474f;")
-    return w

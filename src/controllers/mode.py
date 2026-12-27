@@ -20,6 +20,8 @@ shims, the others stay native.
 
 from __future__ import annotations
 
+from src import status_line
+
 
 class ModeController:
     """Status-bar label + simple drawing-mode toggles.
@@ -33,13 +35,14 @@ class ModeController:
         self._main = main_window
 
     def _set_mode_label(self, text: str):
-        self._main._sb_mode.setText(f"Mode: {text}")
+        status_line.show_mode(self._main, text)
 
     def _enter_boundary_mode(self):
         self._main._current_mode = 'boundary'
         self._main.map_widget.set_mode('boundary')
         self._set_mode_label(
-            "Drawing boundary — click to add points, double-click or click first point to close"
+            "Drawing an outline — click its corners; double-click or click "
+            "the first corner to close it"
         )
 
     def _enter_measure_mode(self):
@@ -130,5 +133,7 @@ def shape_mode_words(cfg: dict) -> str:
     if cfg.get("place") == "circle":
         return (f"Placing a circle {_m('place_across_m')} m across — click to "
                 "put it down; Esc to stop")
-    return ("Drawing an outline — click its corners; double-click or click "
-            "the first corner to close it")
+    # Named by the Yard list's own word (V5.09): *Draw a bed* said "Drawing
+    # an outline", which is the yard's.
+    return (f"{cfg.get('kind_words') or 'Shape'} — click its corners on the "
+            "map; double-click or click the first corner to close it")

@@ -21,6 +21,9 @@ from __future__ import annotations
 
 from typing import Callable
 
+from src.poison_words import edible_parts
+
+
 def _tokens(plant: dict, column: str) -> list:
     """A comma-delimited column as a clean list. Several columns hold a set
     rather than a value (a plant that tolerates sun *and* part shade)."""
@@ -185,7 +188,7 @@ def _photo(plant: dict) -> list:
 
 
 def _edible(plant: dict) -> list:
-    return ["edible"] if (plant.get("edible_parts") or "").strip() else []
+    return ["edible"] if edible_parts(plant) else []
 
 
 #: A plant's recorded tier, and the *other* shelves it should also appear on.

@@ -261,7 +261,7 @@ with **View → Advanced tools**.
 - **Notes** (Site tab) — the site walk's ten questions and *Anything else you noticed
   on site*, then the **design journal** (with **+ Add Timestamp** and **+ Section**) and
   the **notes pinned on the map** (click one to frame it), then the site photo underlay.
-- **Share** — **Export**: *Export PDF…*, *Planting plan…* and *Order file…*, with **Where to
+- **Share** — **Export**: *Print the plan (PDF)…*, *Planting plan…* and *Order file…*, with **Where to
   buy** near your pin beside them; and with Advanced tools on *Growth Snapshots…*,
   *Presentation still…* and *Before / after…* (the last two open the 3D preview, where
   they are drawn).
@@ -311,7 +311,7 @@ A creature appears only if a relationship is recorded between it and a plant you
 
 ## 12. Getting the design out
 
-- **File → Export PDF (plan + planting map)…** — the whole document: site prep, the buy list,
+- **File → Print the Plan (PDF)…** — the whole document: site prep, the buy list,
   and a **numbered planting map drawn to scale** with a key, a scale bar and a north arrow.
   That map page is what you take outside with a tape measure. (The edge on it is your property's
   outline. With none drawn it has only the plants and the scale; the page after it, *Heights, once

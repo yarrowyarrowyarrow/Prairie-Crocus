@@ -28,17 +28,20 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import outline_check, shade_words
-from src.climate import get_zone, zone_label
+from src import outline_check, shade_words, site_data_flow, status_line
+from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
 
 # The zoom a pin a person sets is shown at (V3.19, QF-2, R7): about 160 m
 # across a laptop's map at Edmonton's latitude, a yard and its neighbours, so
 # the next step, drawing the outline, starts at the yard; and the deepest zoom
-# the street map has its own tiles for. Only a Pin Drop click and a chosen
+# the street map has its own tiles for. Only a click on the yard and a chosen
 # address ask for it; an open, an undo or a dragged pin never moves the map.
 PIN_ZOOM = 19
+
+# What the sun and the shade say with nowhere to work out.
+PIN_FIRST = "Put your yard's pin on the map, or outline your yard, first."
 
 
 def _when_from_config(config: dict):
@@ -134,11 +137,10 @@ class MapEventRouter:
 
         self._main._mark_modified()
         self._main.toolbar.reset_draw_buttons()
-        self._main._set_mode_label(
-            f"Boundary added ({color}) — " + zone_label(self._main._current_zone)
-        )
+        self._main._set_mode_label("Ready")
+        self._main.statusBar().showMessage("Outline added", 2500)
 
-    @undoable("edit boundary")
+    @undoable("edit outline")
     def _on_boundary_geom_changed(self, bid: str, coords: list):
         """Update geometry of an existing boundary after vertex/move/scale drag.
         A corner dragged across another side is refused and put back
@@ -158,7 +160,7 @@ class MapEventRouter:
                 break
         self._main._mark_modified()
 
-    @undoable("edit boundary")
+    @undoable("edit outline")
     def _on_boundary_props_changed(self, bid: str, color: str,
                                     show_lengths: bool, show_area: bool,
                                     show_handles: bool = True):
@@ -174,23 +176,22 @@ class MapEventRouter:
                 break
         self._main._mark_modified()
 
-    @undoable("name boundary")
+    @undoable("name outline")
     def _on_boundary_name_requested(self, ids: list, current: str):
         """Ask for the name the legend shows for these boundaries (F217,
         V3.11): from a line of the legend, which can stand for several
         boundaries of one colour, or from one boundary's menu. A cancelled
         dialog changes nothing, so it leaves no undo step."""
-        from PyQt6.QtWidgets import QInputDialog
+        from src.plain_messages import ask_words
         many = len(ids) > 1
-        name, ok = QInputDialog.getText(
-            self._main, "Name boundary",
-            (f"Name these {len(ids)} boundaries in the legend:" if many
-             else "Name this boundary in the legend:")
-            + "\n(Leave it empty to show it as “Boundary”.)",
-            text=current or "")
-        if not ok:
+        name = ask_words(
+            self._main, "Name this outline",
+            (f"The name of these {len(ids)} outlines in the legend:" if many
+             else "Its name in the legend:")
+            + "\n(Leave it empty to show it as “Outline”.)", current or "")
+        if name is None:
             return
-        name = " ".join(name.split())[:60]
+        name = name[:60]
         if name_boundaries(self._main._project, ids, name):
             self._main.map_widget.set_boundary_names(ids, name)
             self._main._mark_modified()
@@ -239,7 +240,7 @@ class MapEventRouter:
         if gone.get("sunpath"):
             self._on_sun_path_removed()
 
-    @undoable("remove boundary")
+    @undoable("remove outline")
     def _on_boundary_removed(self, bid: str):
         """Remove a boundary from the project."""
         self._main._project["features"] = [
@@ -398,7 +399,7 @@ class MapEventRouter:
         self._main.statusBar().showMessage(f"Line drawn: {length_m:.1f} m",
                                            3000)
 
-    @undoable("remove hedgerow")
+    @undoable("remove line")
     def _on_hedgerow_removed(self, hedge_id: str, points_json: str):
         self._main._project["features"] = [
             f for f in self._main._project["features"]
@@ -462,10 +463,11 @@ class MapEventRouter:
             "geometry": {"type": "Polygon", "coordinates": [ring]},
             "properties": props,
         })
+        what = label or cfg.get("kind_words") or shape_type
         self._main._push_undo({
             "action": "place_custom_shape",
             "shape_id": shape_id,
-            "label": label,
+            "label": what,
             "shape_type": shape_type,
         })
         self._main._mark_modified()
@@ -475,7 +477,7 @@ class MapEventRouter:
         # A lawn zone's "converted so far" line went with the zones (V3.82,
         # F292): a bed says whether it is on lawn now.
         self._main.statusBar().showMessage(
-            f"Shape placed: {label or shape_type} ({area_str}{extra})", 3000
+            f"{what} added ({area_str}{extra})", 3000
         )
         if casts_shade:
             self._refresh_shade_if_active()   # new caster updates a live overlay
@@ -593,11 +595,9 @@ class MapEventRouter:
 
     @undoable("add note")
     def _on_annotate_requested(self, lat: float, lng: float):
-        from PyQt6.QtWidgets import QInputDialog
-        text, ok = QInputDialog.getText(
-            self._main, "Add Note", "Note text:", text=""
-        )
-        if not ok or not text.strip():
+        from src.plain_messages import ask_words
+        text = ask_words(self._main, "Add Note", "Note text:")
+        if not text:
             return
         ann_id = f"ann_{int(lat*1e6)}_{int(lng*1e6)}_{id(self._main)}"
         self._main.map_widget.place_annotation(ann_id, lat, lng, text.strip())
@@ -686,7 +686,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved polyculture group ({len(originals)} plants)", 2000
+            f"Moved the community ({len(originals)} plants)", 2000
         )
 
     def _on_selection_moved(self, originals_json: str, moved_json: str):
@@ -734,7 +734,7 @@ class MapEventRouter:
         self._main._set_mode_label("Ready")
 
     def _on_mouse_moved(self, lat: float, lng: float):
-        self._main._sb_coords.setText(f"Lat: {lat:.5f} , Lng: {lng:.5f}")
+        status_line.show_pointer(self._main, lat, lng)
 
     # ── Sun-path anchor handlers ─────────────────────────────────────────────
 
@@ -777,6 +777,8 @@ class MapEventRouter:
         # Persist coordinates immediately; site data fills in when fetcher returns.
         sc = self._main._project["properties"].setdefault("site_config", {})
         moved = (sc.get("latitude"), sc.get("longitude")) != (lat, lng)
+        if moved:                 # another place, with its own soil and wind
+            site_data_flow.forget(self._main, sc)
         sc["latitude"]  = lat
         sc["longitude"] = lng
         if label:
@@ -792,20 +794,18 @@ class MapEventRouter:
             # wrong place on the printed plan (V3.18).
             sc.pop("pin_label", None)
         self._main._mark_modified()
-        self._main._set_mode_label("Property pin set — fetching site data")
+        self._main._set_mode_label(site_data_flow.ASKING)
 
     @undoable("remove pin")
     def _on_site_pin_removed(self):
         self._main.site_panel.clear_pin()
         sc = self._main._project["properties"].setdefault("site_config", {})
-        for key in ("latitude", "longitude", "pin_label",
-                    "rainfall", "soil", "soil_ph", "soil_texture", "elevation",
-                    "hardiness", "data_fetched_at"):
+        for key in ("latitude", "longitude", "pin_label"):
             sc.pop(key, None)
-        # The pin's soil filtered Browse until V3.01 after the pin was gone.
-        self._main.plant_panel.set_soil_ph(None)
+        site_data_flow.forget(self._main, sc)
         self._main._mark_modified()
-        self._main._set_mode_label("Property pin removed")
+        self._main._set_mode_label("Ready")
+        self._main.statusBar().showMessage("Pin removed", 2500)
 
     # ── Plant placement / removal handlers ──────────────────────────────────
 
@@ -1202,7 +1202,7 @@ class MapEventRouter:
         boundary = self._project_boundary_latlng()
         if boundary is None and sc.get("latitude") is None:
             self._main.statusBar().showMessage(
-                "Drop a property pin or draw a boundary first.", 4000)
+                PIN_FIRST, 4000)
             return
 
         when = _when_from_config(config)    # (month, day, hour[, minute]) local
@@ -1309,7 +1309,7 @@ class MapEventRouter:
         boundary = self._project_boundary_latlng()
         if boundary is None and sc.get("latitude") is None:
             self._main.analysis_panel.set_shade_zone_status(
-                "Drop a property pin or draw a boundary first.")
+                PIN_FIRST)
             return
 
         self._main.analysis_panel.set_shade_zone_status("Classifying planting zones…")
@@ -1502,8 +1502,8 @@ class MapEventRouter:
             # Nothing to centre on yet — say so rather than silently opening a
             # click mode the user didn't ask for.
             self._main.statusBar().showMessage(
-                "Drop a property pin or draw a boundary first — or use "
-                "‘Move…’ to click the centre yourself.", 5000)
+                f"{PIN_FIRST} Or press ‘Move…’ and click the centre "
+                "yourself.", 5000)
             return
 
         self._main._pending_sun_config = config
@@ -1610,36 +1610,8 @@ class MapEventRouter:
         self._main.map_widget.place_site_pin(lat, lng, label)
 
     def _on_site_data_updated(self, result: dict):
-        """SitePanel finished fetching; persist results into project state."""
-        from src.project import _utc_now_iso
-        sc = self._main._project["properties"].setdefault("site_config", {})
-        # "winter" (snow-cover + survival metrics) is cached here because — unlike
-        # the DB-cached climate summary — it has no other persistence; this keeps
-        # it with the saved project so it survives reload without a refetch.
-        for key in ("rainfall", "soil", "elevation", "hardiness", "winter"):
-            if result.get(key) is not None:
-                sc[key] = result[key]
-        # Make soil actionable: pH/texture → flat site_config + plant matching.
-        from src import soil_flow
-        soil_flow.apply_soil_site_fields(self._main, result.get("soil"))
-        sc["data_fetched_at"] = _utc_now_iso()
-        # The Water page's rainfall is the site's own once fetched (OV-7).
-        self._main.planning_panel.set_site_config(sc)
-
-        # Mirror the auto-filled hardiness zone into the existing
-        # top-level project field so the rest of the app picks it up.
-        hard = result.get("hardiness") or {}
-        zone = hard.get("zone")
-        if zone is not None:
-            self._main._set_zone_display(zone)
-
-        self._main._mark_modified()
-        # Not "ready" for a pin outside the provinces (V3.25, ED-8).
-        from src import region
-        outside = region.coverage(sc.get("latitude"), sc.get(
-            "longitude")).kind == region.OUTSIDE
-        self._main._set_mode_label("Site data: what this pin allows"
-                                   if outside else "Site data ready")
+        """The Site page finished asking about the pin's place."""
+        site_data_flow.arrived(self._main, result)
 
     # ── Growth timeline ──────────────────────────────────────────────────────
 
@@ -1712,11 +1684,11 @@ class MapEventRouter:
         self._main._mark_modified()
         self._main._sync_planning_panel()
         self._main._set_mode_label(
-            f"Placed plant community '{poly_name}'. Click again for another, "
-            f"or press Esc to finish."
+            f"Placing {poly_name} — click again for another, or press Esc "
+            "to finish"
         )
         self._main.statusBar().showMessage(
-            f"Placed plant community '{poly_name}' with {len(members)} members", 2500
+            f"Placed {poly_name}: {len(members)} plants", 2500
         )
 
     # ── Pattern placement (Burst / Row / Grid / Circle, including mixes
@@ -1890,13 +1862,11 @@ class MapEventRouter:
         if assignments is not None:
             n_species = len({s["id"] for s in poly["species"]})
             self._main.statusBar().showMessage(
-                f"Placed {len(positions)} plants — "
-                f"{n_species}-species plant community ({pattern_kind})", 3000
+                f"Placed {len(positions)} plants of {n_species} kinds "
+                f"({pattern_kind})", 3000
             )
             self._main._set_mode_label(
-                f"Placed plant community ({pattern_kind}). Click again for another, "
-                f"or press Esc to finish."
-            )
+                "Click again for another, or press Esc to finish")
         else:
             self._main.statusBar().showMessage(
                 f"Placed {len(positions)} {common_name} ({pattern_kind})", 2500

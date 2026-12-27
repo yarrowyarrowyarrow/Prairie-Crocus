@@ -53,6 +53,7 @@ from src.flower_colour import COLOUR_LABELS as _COLOUR_LABELS
 from src.native_here import (PROVINCE_NAMES, around_tip as _around_tip,  # noqa: F401
                              native_in, native_tip)
 from src.plant_facets import _MONTH_LABELS, _TYPE_LABELS
+from src.poison_words import CHECK_FIRST
 from src import local_stock as _stock
 
 
@@ -162,8 +163,7 @@ QUALITIES: tuple = (
             "plants", "supports_specialist", "Recorded as food for at least "
             "one animal that eats only a few kinds of plant."),
     Quality("fruit_to_pick", "Fruit or nuts to pick", "fruit_to_pick",
-            "Fruit, berries or nuts recorded as food for people. Check a "
-            "plant with a book or a person before you eat it."),
+            f"Fruit, berries or nuts recorded as food for people. {CHECK_FIRST}"),
     Quality("kid_safe_only", "Not known to harm people", "kid_safe_only",
             "No recorded poison for people and no thorns. Same caveat."),
 )

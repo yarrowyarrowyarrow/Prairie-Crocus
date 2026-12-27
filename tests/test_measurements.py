@@ -314,13 +314,13 @@ class TestUndo(unittest.TestCase):
         self.assertEqual(sorted(self._kinds()), ["hedgerow", "property_boundary"])
 
     def test_naming_is_one_step_and_a_cancel_is_none(self):
-        from PyQt6.QtWidgets import QInputDialog
+        from src import plain_messages
         self.main._project["features"] += [_boundary("b1"), _boundary("b2")]
-        with mock.patch.object(QInputDialog, "getText", return_value=("", False)):
+        with mock.patch.object(plain_messages, "ask_words", return_value=None):
             self.router._on_boundary_name_requested(["b1", "b2"], "")
         self.assertEqual(self.main._undo_stack, [])
-        with mock.patch.object(QInputDialog, "getText",
-                               return_value=("  City   park land ", True)):
+        with mock.patch.object(plain_messages, "ask_words",
+                               return_value="City park land"):
             self.router._on_boundary_name_requested(["b1", "b2"], "")
         self.assertEqual(len(self.main._undo_stack), 1)
         names = [f["properties"].get("name") for f in self.main._project["features"]]
@@ -425,7 +425,7 @@ class OnTheMap(unittest.TestCase):
     def test_the_boundary_menu_has_the_switch_and_the_name(self):
         labels = [re.sub(r"^✓", "", t) for t in self.m["menu"]["labels"] if t]
         self.assertEqual(labels, ["Edge Labels", "Area Label", "Corner Handles",
-                                  "Name…", "Remove Boundary", "Color:"])
+                                  "Name…", "Remove Outline", "Color:"])
         self.assertTrue(self.m["menu"]["swatches_follow_colour"],
                         "the colour swatches are not under their label")
 

@@ -10,12 +10,14 @@ MainWindow.
 
 from __future__ import annotations
 
+import os
+
 
 def on_export_order_file(main) -> None:
     """Ask where to put it, build the lines, write the CSV."""
     from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
-    from src import order_file
+    from src import order_file, plain_messages
 
     placed = list(getattr(main, "_placed_plants", []) or [])
     if not placed:
@@ -36,8 +38,8 @@ def on_export_order_file(main) -> None:
     try:
         lines = order_file.build_order_lines(placed, main._project)
         order_file.write_order_file(path, lines, main._project)
-    except Exception as exc:                               # noqa: BLE001
-        QMessageBox.critical(main, "Order File Failed", str(exc))
+    except Exception:                                      # noqa: BLE001
+        plain_messages.tell_export_failed(main, os.path.basename(path))
         return
 
     qty, low, high = order_file.order_totals(lines)

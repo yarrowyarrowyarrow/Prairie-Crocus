@@ -202,12 +202,8 @@ def _cost_line(d) -> str:
     pack = region.for_site(d.site) or region.default()
     note = ((pack.overview or {}).get("price_note") or "").strip()
     lo, hi = sourcing.estimate_cost(d.placed, get_plant=d.get_plant)
-    return f"About {items_dollars(lo, hi)}" + (f" {note}." if note else ".")
-
-
-def items_dollars(lo: float, hi: float) -> str:
-    from src.yard_overview_items import _dollars
-    return _dollars(lo, hi)
+    return (f"About {sourcing.about_cost(lo, hi)}"
+            + (f" {note}." if note else "."))
 
 
 def as_text(s: dict) -> str:

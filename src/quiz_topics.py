@@ -64,6 +64,10 @@ TOPIC_WORDS = {key: words for _g, _gw, topics in GROUPS
                for key, words in topics}
 #: The topics that ask about a photograph, and so need photos on this computer.
 PHOTO_TOPICS = frozenset({"wildflowers", "grasses", "woody", "any_plant"})
+#: What a quiz opens on: naming any plant from its photograph, or, until enough
+#: photographs have come, when a plant flowers, which needs none (V5.09, F421).
+NAMING = "any_plant"
+WITHOUT_PHOTOS = "flowering"
 LENGTHS = (5, 10, 20)
 
 #: Which plant types each kind of plant covers. "Any plant" is all of them.
@@ -207,6 +211,16 @@ def photo_status(topic: str, focus: str, plants: list[dict],
     """``(on this computer, with a photograph)`` for a topic and focus."""
     pool = photo_plants(topic, focus, plants)
     return sum(1 for p in pool if image_ok(p["image_url"])), len(pool)
+
+
+def first_topic(focus: str, n: int, plants: list[dict],
+                image_ok: Callable[[str], bool]) -> str:
+    """The topic a quiz of ``n`` questions opens on: :data:`NAMING` once this
+    computer has a photograph for each question, else
+    :data:`WITHOUT_PHOTOS`. A new install has none, and its first quiz said so
+    instead of asking anything."""
+    have, _total = photo_status(NAMING, focus, plants, image_ok)
+    return NAMING if have >= n else WITHOUT_PHOTOS
 
 
 # ── question builders ────────────────────────────────────────────────────────

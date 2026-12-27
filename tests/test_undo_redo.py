@@ -459,15 +459,12 @@ class TestSnapshotUndoExhaustive(unittest.TestCase):
     # ── annotations ──────────────────────────────────────────────────────
 
     def test_annotation_add_round_trip(self):
-        from PyQt6 import QtWidgets
-        orig = QtWidgets.QInputDialog.getText
-        QtWidgets.QInputDialog.getText = staticmethod(
-            lambda *a, **k: ("Wet corner", True))
-        try:
-            n = len(self._features())
+        from unittest import mock
+        from src import plain_messages
+        n = len(self._features())
+        with mock.patch.object(plain_messages, "ask_words",
+                               return_value="Wet corner"):
             self.w._map_events._on_annotate_requested(53.5, -113.5)
-        finally:
-            QtWidgets.QInputDialog.getText = orig
         self._reversal_round_trip(n, n + 1)
 
     def test_annotation_remove_round_trip(self):

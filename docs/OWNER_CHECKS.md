@@ -34,7 +34,7 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the first undo puts the plant back where it was placed, the second removes it; the two redos bring it back and move it again. Undo and Redo grey out when there is nothing left.
   - Wrong if: an undo does nothing, undoes two steps at once, or the plant on the map and the count on Design → Planted disagree afterwards. The whole-window undo tests do not run in a session's usual command or in CI, so your hand is the check.
   - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V4.04](plans/V4.04-beside-the-map.md)
-- [ ] **Open the example park → File → Export PDF (plan + planting map)… → save it → open the PDF → print the page titled "The plan, keyed".**
+- [ ] **Open the example park → File → Print the Plan (PDF)… → save it → open the PDF → print the page titled "The plan, keyed".**
   - Should see: the lot from above with a number on each place, and a key beside it that gives each place's size, how many plants of how many kinds stand in it, and the three placed most. The park has 32 entries on one page.
   - Wrong if: the printed page is cropped at an edge, the numbers are too small to read on paper, or the key's text runs off the page. A name longer than a third of the page ending in "…" is intended.
   - From: [V4.31](plans/V4.31-the-plan-keyed.md)
@@ -123,7 +123,7 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: the cards flash as empty slivers before filling (seen once here in a picture taken one event after the click), a card's text is cut off, Show on the map selects nothing, or Move says nothing is selected while plants are yellow.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F378)
 
-- [ ] **Open the example park (start screen → Look at an example park) → View → tick Advanced tools → right panel → Site tab → Slope → Area: Use property boundary → tick Water flow (runoff & accumulation) → Generate (internet on).**
+- [ ] **Open the example park (start screen → Look at an example park) → View → tick Advanced tools → right panel → Site tab → Slope → Area: My yard's outline → tick Water flow (runoff & accumulation) → Generate (internet on).**
   - Should see: within a few seconds the first time (the City's survey tiles are read once, then kept on your PC), the lot in the slope colours over a relief shading lit from the north-west; the park's outline and its lengths drawn over the colours (before V4.38 the colours covered them); green contour lines, every fifth labelled; blue dots in lines that grow where more water gathers; the shallow hollow at the bend in cyan, with the line from the south fence running north to it. The status line begins "Source: The City of Edmonton's LiDAR, bare ground flown June 2025, slope sampled every 0.4 m". Measured here: max 87.5% and mean 15.0% (the rectangle round the outline takes in the ravine's bank in its north-east corner), aspect NE, 26 contour levels. Press Generate again: quicker, from the kept tiles.
   - Wrong if: with the internet on the source names contours or HRDEM (the ground was not read; the ⚠ part of the line should say why); the colours hide the outline; the dots lie in straight parallel rows across the flat lawn; the window stops answering while it works, or it takes much longer than a few seconds.
   - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
@@ -1084,20 +1084,20 @@ No session can time a graphics card, so the numbers that count are the ones your
 
 ## The PDF and printing
 
-- [ ] **Example park → File → Export PDF (plan + planting map)… → print the three pages titled "Planting Plan".**
+- [ ] **Example park → File → Print the Plan (PDF)… → print the three pages titled "Planting Plan".**
   - Should see: the list carried on from one sheet to the next, down to Yellow Avens, then the total. Under it, "Poisonous to people and pets if eaten:" with the Oval-leaf Milkweed, and pets with the two cherries, each readable at arm's length and none cut at the margin.
   - Wrong if: a sheet ends partway through a row, a line runs into the one under it, or no sheet has the total.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F410)
-- [ ] **Example park → File → Export PDF (plan + planting map)… → on "The plan, keyed" find every number from the key on the drawing, and find one place whose name is long.**
+- [ ] **Example park → File → Print the Plan (PDF)… → on "The plan, keyed" find every number from the key on the drawing, and find one place whose name is long.**
   - Should see: every number of the key at least once on the drawing; places first, numbered from the top left as a page is read; trees already standing drawn as crowns and not numbered; a long name cut with "…" in the key and whole on the map.
   - Wrong if: a number in the key is nowhere on the drawing, numbers are hidden under one another, or the page looks different from the screen once printed from Windows or from a Mac.
   - From: [V4.31](plans/V4.31-the-plan-keyed.md)
-- [ ] **Example yard → 3D window → 👁 Look → 🖼 Save a picture → ⏳ Before / after… → then File → Export PDF (plan + planting map)… and find the before / after page.**
+- [ ] **Example yard → 3D window → 👁 Look → 🖼 Save a picture → ⏳ Before / after… → then File → Print the Plan (PDF)… and find the before / after page.**
   - Should see: three panels (before, after, in five years) all taken from the same viewpoint.
   - Wrong if: the first panel is from a different camera than the other two (V4.23 fixed a glide still running when the first picture was taken; the PDF page itself was not looked at), or the page is missing.
   - From: [V4.23](plans/V4.23-where-the-features-meet.md)
-- [ ] **Right panel → Share tab → Export → Export PDF… → open the PDF it saves.**
-  - Should see: the same PDF as File → Export PDF, opening in your PDF reader with every page drawn.
+- [ ] **Right panel → Share tab → Export → Print the plan (PDF)… → open the PDF it saves.**
+  - Should see: the same PDF as File → Print the Plan (PDF)…, opening in your PDF reader with every page drawn.
   - Wrong if: the button does nothing, or pages are blank.
   - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
 
@@ -1166,7 +1166,7 @@ at 150%. Every measurement in the plans was made at 100%.
   - Should see: every row whole, its title and its line beneath, the screen not taller than the display.
   - Wrong if: a row is cut off or the screen needs scrolling.
   - From: [V4.27](plans/V4.27-the-parks-second-version.md), [V4.24](plans/V4.24-an-example-park.md)
-- [ ] **On the Mac: File → Export PDF (plan + planting map)… → print "The plan, keyed".**
+- [ ] **On the Mac: File → Print the Plan (PDF)… → print "The plan, keyed".**
   - Should see: the page as on Windows.
   - Wrong if: it prints cropped or with missing text.
   - From: [V4.31](plans/V4.31-the-plan-keyed.md)

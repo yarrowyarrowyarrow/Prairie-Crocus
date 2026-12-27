@@ -121,7 +121,7 @@
         // One line for any number of boundaries, a swatch per colour in use.
         return [{ swatches: _uniqBy(list, function (b) { return b.colour; })
                     .map(function (b) { return { kind: 'area', colour: b.colour }; }),
-                  label: 'Boundary' }];
+                  label: 'Outline' }];
       }
       // A line per colour and name; a click on one names every boundary on it.
       var lines = {}, order = [];
@@ -129,7 +129,7 @@
         var k = b.colour + '|' + (b.name || '');
         if (!lines[k]) {
           lines[k] = { swatch: { kind: 'area', colour: b.colour },
-                       label: b.name || 'Boundary', name: b.name || '', ids: [] };
+                       label: b.name || 'Outline', name: b.name || '', ids: [] };
           order.push(k);
         }
         lines[k].ids.push(b.id);
@@ -159,7 +159,7 @@
         out.push(s);
       }
       add('plants', 'Plants', _plantItems(snap, detail.plants), true);
-      add('boundaries', 'Boundaries', _boundaryItems(snap.boundaries || [], detail.boundaries), true);
+      add('boundaries', 'Outlines', _boundaryItems(snap.boundaries || [], detail.boundaries), true);
       add('structures', 'Structures', _uniqBy(snap.structures || [], function (s) {
         return s.icon + s.name + '|' + s.fill + '|' + s.stroke;
       }).map(function (s) {

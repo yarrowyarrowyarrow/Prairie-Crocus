@@ -186,6 +186,15 @@ class TheSixPages(_InTheWindow):
                 self.assertGreaterEqual(control.height(), 24,
                                         f"{name}: {said}")
 
+    def test_what_there_is_to_pick_comes_with_its_caution(self):
+        """V5.09 (F425): the year's shelf of what to harvest offered parts to
+        eat with no word about checking first."""
+        from src.poison_words import CHECK_FIRST
+        from src.year_cards import YearCards
+        shelf = self._show("year").widget().findChild(YearCards).harvest
+        self.assertEqual(shelf.why.toolTip(), CHECK_FIRST)
+        self.assertIn("eating these", shelf.why.accessibleName())
+
     def test_a_picture_says_itself(self):
         from src.pictures import Picture
         for name, page in self.pages.items():

@@ -85,6 +85,7 @@ def estimate(area_m2: float, target: float) -> dict:
     there was no ceiling here and the count rose with the area itself: 400 m²
     was quoted 690 plants at $6,200 to $13,100, and planned with 300 at $2,700
     to $5,500. Rounded (P9)."""
+    from src import sourcing
     from src.planting_rules import MAX_GENERATED_PLANTS as most
     if area_m2 <= 0 or target <= 0:
         return {"plants": 0, "low": 0, "high": 0, "cover": 0.0}
@@ -93,16 +94,13 @@ def estimate(area_m2: float, target: float) -> dict:
     low = PRICE_FLAT + PRICE_A_PLANT * n + PRICE_A_M2 * area_m2
     cover = target * (1.0 if wanted <= most else
                       max(CEILING_FLOOR, (most / wanted) ** CEILING_POWER))
-    return {"plants": n, "low": _round(low, money=True),
-            "high": _round(2 * low, money=True), "cover": cover}
+    return {"plants": n, "low": sourcing.about(low),
+            "high": sourcing.about(2 * low), "cover": cover}
 
 
-def _round(x: float, money: bool = False) -> int:
-    """To 1 under 20, 5 under 100, 10 under 1,000, else 50 (money: 10, 50,
-    100)."""
-    steps = ((100, 10), (1000, 50), (float("inf"), 100)) if money else \
-        ((20, 1), (100, 5), (1000, 10), (float("inf"), 50))
-    for top, step in steps:
+def _round(x: float) -> int:
+    """To 1 under 20, 5 under 100, 10 under 1,000, else 50."""
+    for top, step in ((20, 1), (100, 5), (1000, 10), (float("inf"), 50)):
         if x < top:
             return int(round(x / step) * step)
     return int(x)

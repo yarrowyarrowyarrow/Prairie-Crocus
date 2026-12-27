@@ -155,7 +155,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         # text after the call.
         self._win._set_mode_label("BoundaryProbe")
         self.assertTrue(hasattr(self._win, "_sb_mode"))
-        self.assertEqual(self._win._sb_mode.text(), "Mode: BoundaryProbe")
+        self.assertEqual(self._win._sb_mode.text(), "BoundaryProbe")
 
     def test_required_mode_methods_exist(self):
         for name in (
@@ -596,7 +596,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(win._current_mode, "none")
         self.assertFalse(panel._armed)
         self.assertEqual(win.placement_bar.source, "")
-        self.assertEqual(win._sb_mode.text(), "Mode: Ready")
+        self.assertEqual(win._sb_mode.text(), "")      # no tool: nothing
 
     def test_a_community_pattern_steps_at_community_spacing(self):
         """It stepped at its preview member's own spacing: a 4.65 m row laid 16
@@ -919,7 +919,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         # Well outside the 7 m square drawn above.
         win._map_events._on_plant_placed(shrub["id"], shrub["common_name"],
                                          lat0 + 0.001, lng0 + 0.001)
-        self.assertEqual(bar.note_text(), "It landed outside the boundary.")
+        self.assertEqual(bar.note_text(), "It landed outside your outline.")
         self.assertTrue(bar._undo.isVisibleTo(bar))
         bar._undo.click()                                  # the real undo
         self.assertEqual(len(win._placed_plants), 0)
@@ -1175,7 +1175,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertFalse(win.site_panel.info_page.isAncestorOf(
             win.site_panel._nursery_box))
         with mock.patch.object(win, "_on_export_pdf") as pdf:
-            share.buttons["Export PDF…"].click()
+            share.buttons["Print the plan (PDF)…"].click()
         pdf.assert_called_once()
 
     def test_a_community_opens_its_page_and_placing_closes_it(self):

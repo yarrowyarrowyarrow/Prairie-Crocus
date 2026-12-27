@@ -146,17 +146,58 @@ class TheOverviewPage(unittest.TestCase):
         self.assertEqual(picker.combos["bloom_months"].checked_keys(), ["10"])
         picker.set_facet("bloom_months", [])
 
-    def test_draw_a_mown_strip_opens_the_yard_tab_on_lawn(self):
-        # The example has all four signs of care since V3.54, so its card has
-        # no step; the action a missing mown strip gives is run as its button
-        # would. It opened Draw › Shape until V3.72.
+    def test_a_button_that_says_draw_draws(self):
+        """F417 (V5.09): *Draw a bed* and the street card's *Draw…* opened the
+        Yard list on the kind, and the map did nothing when it was clicked.
+        The example has all four signs of care since V3.54, so its card has no
+        step; every action a missing one gives is run as its button would."""
         from src import yard_overview_flow
+        from src.generate_design_dialog import NEXT_STEPS
+        from src.yard_overview_items import _CUES
+        words = [(cue[2], cue[3]) for cue in _CUES.values() if cue[2]]
+        words += [step for steps in NEXT_STEPS.values() for step in steps]
+        drawn = {w: t for w, t in words if w.startswith("Draw ")}
+        self.assertEqual(sorted(drawn), ["Draw a bed", "Draw a mown strip",
+                                         "Draw a path", "Draw the bed's edge"])
+        self.addCleanup(self.win._cancel_draw)
+        palette = self.win.yard_palette
+        for label, target in drawn.items():
+            with self.subTest(button=label):
+                self.win._cancel_draw()
+                yard_overview_flow.run_action(self.win, target)
+                self._app.processEvents()
+                self.assertEqual(palette.kind().key, target.partition(":")[2])
+                self.assertTrue(palette.isVisibleTo(self.win))
+                self.assertTrue(palette.is_placing())
+                self.assertIn(self.win._current_mode, ("shape", "hedgerow"))
+
+    def test_every_draw_target_is_a_kind_of_the_yard_list_or_the_outline(self):
+        """The Overview's *Outline my yard* was ``draw:boundary``, which is no
+        kind: written ``draw``, it starts the outline."""
+        import re
+        from pathlib import Path
+        from src import yard_kinds, yard_overview_flow
+        src = Path(yard_overview_flow.__file__).parent
+        found = {t for path in src.glob("*.py") for t in re.findall(
+            r"""["']draw:([a-z_]+)["']""", path.read_text(encoding="utf-8"))}
+        self.assertEqual(found, {"bed", "lawn", "path"})
+        self.assertLessEqual(found, {k.key for k in yard_kinds.KINDS})
+        self.win._cancel_draw()
+        self.addCleanup(self.win._cancel_draw)
+        yard_overview_flow.run_action(self.win, "draw")
+        self.assertEqual(self.win._current_mode, "boundary")
+
+    def test_a_button_that_names_a_thing_opens_the_list_on_it(self):
+        """Habitat's and Water's: a pond's size is chosen before it is drawn."""
+        from src import yard_overview_flow
+        self.win._cancel_draw()
         yard_overview_flow.run_action(self.win, "yard:lawn")
         self._app.processEvents()
         palette = self.win.yard_palette
         self.assertEqual(palette.kind().key, "lawn")
         self.assertTrue(palette.isVisibleTo(self.win))
         self.assertTrue(palette._verb.isEnabled())
+        self.assertEqual(self.win._current_mode, "none")
 
     def test_print_calls_export(self):
         with mock.patch.object(self.win, "_on_export_pdf") as export:

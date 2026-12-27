@@ -218,11 +218,11 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
             pm.boundary.append(pm.boundary[0])
         if len(rings) > 1:
             pm.caveats.append(
-                f"{len(rings)} boundaries are drawn; the plan shows the first. "
+                f"{len(rings)} outlines are drawn; the plan shows the first. "
                 f"Plant positions are all shown regardless.")
     else:
         pm.caveats.append(
-            "No property boundary drawn, so the plan has no outline — only the "
+            "No outline is drawn on the map, so the plan shows only the "
             "planted positions and the scale.")
 
     numbers = _numbering(placed_plants, plan, get_plant)
@@ -247,7 +247,7 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
         entry.color = colours.get(entry.plant_id, "")
     pm.caveats.append(
         "Positions are where the plants sit on the map, to about a "
-        "centimetre — but the map is only as right as your boundary. Measure "
+        "centimetre — but the map is only as right as your outline. Measure "
         "from a fixed edge (a fence, a wall, the sidewalk), not from the "
         "drawing's corner.")
     return pm

@@ -2996,8 +2996,8 @@ def get_calendar(plant_id: int) -> list[dict]:
 def get_month_tasks(plant_ids, month: int) -> list[dict]:
     """
     The planting-calendar rows of ``month`` for these plants only, as
-    ``{plant_id, common_name, status, edible_parts}``, dormant and growing
-    left out (they are not jobs). No ids, no rows.
+    ``{plant_id, common_name, status, edible_parts, toxicity_humans}``,
+    dormant and growing left out (they are not jobs). No ids, no rows.
 
     Until V3.19 this was ``get_current_month_tasks()``, which took no plants
     and so answered for the whole catalogue: the status bar named "the first
@@ -3011,7 +3011,7 @@ def get_month_tasks(plant_ids, month: int) -> list[dict]:
     try:
         rows = conn.execute(
             f"""SELECT p.id AS plant_id, p.common_name, p.edible_parts,
-                       c.status
+                       p.toxicity_humans, c.status
                 FROM planting_calendar c
                 JOIN plants p ON p.id = c.plant_id
                 WHERE c.month = ? AND c.plant_id IN ({marks})

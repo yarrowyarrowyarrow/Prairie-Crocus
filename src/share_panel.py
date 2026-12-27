@@ -74,7 +74,8 @@ def snapshots_gives(project) -> str:
 #: depends on it.
 EXPORTS = (
     ("Take it outside", (
-        ("Export PDF…", "the whole plan: prep, buy list, planting map, care",
+        ("Print the plan (PDF)…",
+         "the whole plan: prep, buy list, planting map, care",
          lambda main: main._on_export_pdf()),
         ("Planting plan…", "what to buy and where it goes, as text",
          lambda main: main._on_export_shopping_list()),
@@ -149,7 +150,6 @@ class SharePanel(QWidget):
                 row = QHBoxLayout()
                 btn = QPushButton(words)
                 btn.setStyleSheet(_PRIMARY)
-                btn.setMinimumWidth(150)
                 btn.clicked.connect(lambda _c=False, a=action: a(self._main))
                 row.addWidget(btn)
                 note = QLabel("")
@@ -164,6 +164,12 @@ class SharePanel(QWidget):
                 self.buttons[words] = btn
                 self.notes[words] = note
         self.pictures = self.sections["Pictures"]
+        # One width, so what each gives lines up beside it (V5.09).
+        for btn in self.buttons.values():
+            btn.ensurePolished()
+        width = max(b.sizeHint().width() for b in self.buttons.values())
+        for btn in self.buttons.values():
+            btn.setMinimumWidth(width)
         self.refresh_lines()
         # Where to buy arrives here from Site Info (src/side_panel_layout.py).
         self._export_layout = lay

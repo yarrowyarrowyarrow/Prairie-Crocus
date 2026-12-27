@@ -2039,8 +2039,8 @@ def _place_within_boundary(project, plant_items, community_groups,
         _add_warning(project,
                      f"Skipped {skipped_comms} plant communit"
                      + ("ies" if skipped_comms != 1 else "y")
-                     + " that did not fit inside the boundary or clear an "
-                     "existing feature.", "communities_skipped")
+                     + " that did not fit inside the outline or clear what is "
+                     "already there.", "communities_skipped")
 
     # ── Companion proximity check (post-placement warnings only) ───────────
     try:

@@ -11,7 +11,8 @@ replaced the Report card, retired in V3.55 (F270).
 
 :func:`run_action` turns a card's target into what its words say: a filter set
 on the plant list, Placement › Yard opened on the right kind (Draw › Shape
-until V3.72), the fill and swap
+until V3.72), **its drawing begun when the words say *Draw*** (``draw:bed``,
+V5.09, F417: the map had waited, unsaid, for one press more), the fill and swap
 dialogs (``src/yard_overview_dialogs.py``), Export PDF, Plan My Yard. A *More
 detail* link (MD-4) turns the Advanced tools on and shows the page that
 explains the item, and says once a session how to turn them off. The street
@@ -142,7 +143,8 @@ def _plants(main, arg: str) -> None:
 
 def _yard(main, key: str) -> None:
     """Placement › Yard, with the kind ``key`` chosen (V3.72; it was Draw ›
-    Shape's menu): its Draw on the map is one click away."""
+    Shape's menu), for a button that names a thing: its size or its kind may
+    be chosen before it goes on the map."""
     from src.keyboard_help import show_panel
     show_panel(main.yard_palette)
     main.yard_palette.choose(key)
@@ -156,8 +158,14 @@ def _site(main, _arg: str) -> None:
     main.site_panel.focus_address_search()
 
 
-def _draw(main, _arg: str) -> None:
-    main._enter_boundary_mode()
+def _draw(main, key: str) -> None:
+    """The yard's outline, or a kind of the Yard list: the next click on the
+    map is its first corner, as the button says."""
+    if not key:
+        main._enter_boundary_mode()
+        return
+    _yard(main, key)
+    main.yard_palette.start()
 
 
 def _plan(main, _arg: str) -> None:

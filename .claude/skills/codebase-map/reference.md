@@ -11,7 +11,7 @@ added; trust the source over this list).
 |---|---|
 | `main.py` | Prairie Crocus entry point |
 | `src/app.py` | Main application window for Prairie Crocus |
-| `src/toolbar.py` | The Draw row (Boundary, Shape, Measure, Note, Select, Undo/Redo/Cancel) and the View row's layer toggles |
+| `src/toolbar.py` | The Draw row (Outline, Shape, Measure, Note, Select, Undo/Redo/Cancel) and the View row's layer toggles |
 | `src/ui_style.py` | shared Qt stylesheet snippets so panels look consistent |
 | `src/collapsible_panel.py` | Reusable header-with-chevron panel widget |
 | `src/fill_tab_widget.py` | a QTabWidget whose tabs stretch to fill the full strip |

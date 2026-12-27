@@ -148,8 +148,23 @@ def trim_to_budget(items, budget, get_plant=None) -> tuple[list, int]:
 
 
 def format_cost(low: float, high: float) -> str:
-    """Compact ``$low–$high`` (whole-dollar) for UI/CLI display."""
+    """Compact ``$low–$high`` (whole-dollar) for UI/CLI display, where it is a
+    list's own total. In a sentence that says *about*, :func:`about_cost`."""
     return f"${low:,.0f}–${high:,.0f}"
+
+
+def about(amount: float) -> int:
+    """A price as a sentence says it (P9): to $10 under $100, to $50 under
+    $1,000, else to $100."""
+    step = 10 if amount < 100 else 50 if amount < 1000 else 100
+    return int(round(amount / step) * step)
+
+
+def about_cost(low: float, high: float) -> str:
+    """``format_cost`` for a sentence that says *about* (V5.09, F418): Plan my
+    yard said "about $4,600–$9,500" and the plan's own note, a minute later,
+    "About $4,567–$9,544"."""
+    return format_cost(about(low), about(high))
 
 
 # ── Whole-design costing (C1) ────────────────────────────────────────────────

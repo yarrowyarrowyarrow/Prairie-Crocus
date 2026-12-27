@@ -1,6 +1,7 @@
 """
 poison_words.py — the plants of a design that are rated poisonous, named (F410,
-V5.05; docs/plans/V5.05-four-fixes-before-it-is-shared.md).
+V5.05; docs/plans/V5.05-four-fixes-before-it-is-shared.md), and what is said
+beside a part people eat (F425, V5.09).
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -11,6 +12,14 @@ rated at all, and say that the rest are not checked (:func:`lines`). A design
 with nothing rated is said nothing about. The words are the plant pages' own
 ("Poisonous to pets if eaten", "Low poison risk to people", "Not checked for
 poison"), so a person meets one wording.
+
+**A part to eat** is read through :func:`edible_parts` and told with
+:data:`CHECK_FIRST`, everywhere: the plant page, the website, a community's
+members, the year's harvest. Until V5.09, 96 of the 233 plants a person is
+offered said "Not checked for poison" and then listed parts to eat, with
+nothing to say check first, and two milkweeds said "Poisonous to people if
+eaten" and then listed theirs. The records are as they were: this is what a
+page may say of them.
 
 What a plan leaves out is ``src/plan_leaves_out.py``'s. Qt-free.
 """
@@ -23,6 +32,27 @@ from typing import Callable, Iterable, Optional
 RATINGS = (("toxicity_humans", "people"), ("toxicity_pets", "pets"))
 #: Said after the names in print. A blank is not a promise (P9).
 REST = "The rest are not checked for poison."
+#: Said wherever a part people eat is named, and by the picker's *Fruit or
+#: nuts to pick*: the records say what has been eaten, not what is safe.
+CHECK_FIRST = "Check a plant with a book or a person before you eat it."
+
+
+def edible_parts(row: Optional[dict]) -> list:
+    """The parts of ``row`` (a catalogue row, or a page's entry) that may be
+    named as food: none of a plant rated highly poisonous to people."""
+    row = row or {}
+    if row.get("toxicity_humans") == "high":
+        return []
+    listed = str(row.get("edible_parts") or "")
+    listed = listed.replace(";", ",").replace("_", " ")
+    return [part.strip() for part in listed.split(",") if part.strip()]
+
+
+def edible_words(row: Optional[dict]) -> str:
+    """"fruit, leaves. Check a plant with a book or a person before you eat
+    it.", or ``""`` for a plant with nothing to name."""
+    parts = edible_parts(row)
+    return f"{', '.join(parts)}. {CHECK_FIRST}" if parts else ""
 
 
 def _join(words: list) -> str:

@@ -68,8 +68,8 @@ def on_before_after(win) -> None:
             return
         win._main._before_after = (captured, ba.page_caption(panels))
         win._main.statusBar().showMessage(
-            f"{len(captured)} panels ready — included in your next PDF export "
-            f"(File → Export PDF).", 8000)
+            f"{len(captured)} pictures ready: they will be in the plan you "
+            f"print next (File → Print the Plan).", 8000)
 
     capture_panels(win, panels, _done)
 

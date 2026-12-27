@@ -226,23 +226,17 @@ def top_tab_stylesheet() -> str:
     with the selected tab lifted into the panel's background colour so it looks
     joined to the content below it rather than underlined like a sub-tab.
 
-    Measured, not guessed. `FillTabWidget(allow_shrink=True)` gives every tab an
-    EQUAL share when they'd overflow, so the binding constraint is the widest
-    label, not the sum: full labels need `widest × 6`. At 11px that is 456px
-    here, against 426px for the pre-V2.37 style — i.e. **the top strip has
-    always elided at the sidebar's minimum width**, and the old comment claiming
-    300px was sufficient was wrong. ElideRight makes that degrade gracefully and
-    the 480px maximum shows everything.
-
-    So the hierarchy is carried by things that cost no width — a darker ground,
+    The hierarchy is carried by things that cost no width — a darker ground,
     and the selected tab lifting into the pane colour instead of being
-    underlined like a sub-tab — plus bold on the SELECTED tab only. Bolding all
-    six, or going to 12px, would have pushed the threshold to 500px+.
+    underlined like a sub-tab — plus bold on the SELECTED tab only.
+
+    ``QTabBar`` has the tabs' font size here and in the two below, because Qt
+    cuts a label by the bar's font (``src/fill_tab_widget.py``).
     """
     return (
         "QTabWidget::pane { border: 1px solid #2e4a2e; background: #1e2a1e; "
         "top: -1px; }"
-        "QTabBar { background: #0f1a10; }"
+        "QTabBar { background: #0f1a10; font-size: 12px; }"
         "QTabBar::tab { background: #0f1a10; color: #8aa08d; "
         "padding: 7px 4px; font-size: 12px; "
         "border: 1px solid transparent; border-bottom: none; }"
@@ -258,6 +252,7 @@ def inner_tab_stylesheet() -> str:
     green underline-on-select look used by the Plants and Site panels."""
     return (
         "QTabWidget::pane { border: none; background: #1e2a1e; }"
+        "QTabBar { font-size: 12px; }"
         "QTabBar::tab { background: #15251a; color: #90a4ae; "
         "padding: 4px 10px; font-size: 12px; "
         "border-bottom: 2px solid transparent; }"
@@ -278,6 +273,7 @@ def leaf_tab_stylesheet() -> str:
     """
     return (
         "QTabWidget::pane { border: none; background: #1e2a1e; }"
+        "QTabBar { font-size: 12px; }"
         "QTabBar::tab { background: transparent; color: #90a4ae; "
         "padding: 4px 9px; font-size: 12px; "
         "border-bottom: 1px solid transparent; }"

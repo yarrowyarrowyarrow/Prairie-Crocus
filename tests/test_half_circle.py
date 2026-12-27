@@ -267,6 +267,15 @@ class WithinTheCircleOption(unittest.TestCase):
         self.assertIn("half circle 8 m across", words)
         self.assertIn("R turns it", words)
 
+    def test_the_status_line_names_what_is_drawn(self):
+        """V5.09 (F418): *Draw a bed* said "Drawing an outline", which is the
+        yard's, and then "Shape placed: Garden Bed"."""
+        from src import yard_kinds
+        from src.controllers.mode import shape_mode_words
+        bed = yard_kinds.BY_KEY["bed"]
+        self.assertTrue(shape_mode_words({"kind_words": bed.words}).startswith(
+            "Bed — click its corners on the map"))
+
 
 if __name__ == "__main__":
     unittest.main()

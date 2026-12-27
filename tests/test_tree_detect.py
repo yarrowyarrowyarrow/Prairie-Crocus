@@ -213,7 +213,7 @@ class TestDetection(unittest.TestCase):
             self.assertLess(best["radius_m"], truth_r * 1.4)
             self.assertGreaterEqual(best["height_m"], 3.0)
             self.assertLessEqual(best["height_m"], 18.0)
-            self.assertEqual(best["label"], "Tree (detected)")
+            self.assertEqual(best["label"], "Tree")
             self.assertEqual(best["source"], "imagery")
             self.assertEqual(best["kind"], "tree")
 
@@ -523,7 +523,7 @@ class TestImportTail(unittest.TestCase):
         self.assertEqual(out["found"], 2)
         self.assertEqual(out["kept"], 1)
         self.assertEqual(out["added"], 1)
-        self.assertIn("inside your boundary", out["message"])
+        self.assertIn("inside your outline", out["message"])
 
     def test_dedupes_against_existing_tree(self):
         project = {"features": []}
@@ -625,11 +625,11 @@ class TestAddFeaturesOverrides(unittest.TestCase):
         project = {"features": []}
         n = add_features_to_project(
             [{"kind": "tree", "lat": _LAT, "lng": _LNG, "radius_m": 3.0,
-              "height_m": 8.0, "label": "Tree (detected)",
+              "height_m": 8.0, "label": "Tree",
               "source": "imagery", "foliage": "evergreen"}], project)
         self.assertEqual(n, 1)
         props = project["features"][0]["properties"]
-        self.assertEqual(props["label"], "Tree (detected)")
+        self.assertEqual(props["label"], "Tree")
         self.assertEqual(props["source"], "imagery")
         self.assertEqual(props["tree_foliage"], "evergreen")
         self.assertEqual(props["element_type"], "existing_tree")
@@ -640,7 +640,7 @@ class TestAddFeaturesOverrides(unittest.TestCase):
             [{"kind": "tree", "lat": _LAT, "lng": _LNG,
               "radius_m": 3.0, "height_m": 7.0}], project)
         props = project["features"][0]["properties"]
-        self.assertEqual(props["label"], "Tree (OSM)")
+        self.assertEqual(props["label"], "Tree")
         self.assertEqual(props["source"], "osm")
         self.assertNotIn("tree_foliage", props)
 

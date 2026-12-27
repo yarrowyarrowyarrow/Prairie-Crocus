@@ -35,6 +35,13 @@ def save_failed_text(name: str) -> str:
             "open; try Save As… to a different folder.")
 
 
+def export_failed_text(name: str) -> str:
+    """The printed plan's, the planting plan's and the order file's (V5.09):
+    a file open in its reader cannot be written on Windows."""
+    return (f"Couldn't save \"{name}\". If it is open in another program, "
+            "close it there and try again, or give it another name.")
+
+
 def plan_failed_text(detail: str = "") -> str:
     """The plan's failure in words, by its cause. The generator's own
     message goes to the log; these are the two failures a person can act on,
@@ -122,6 +129,13 @@ def tell_save_failed(parent, name: str) -> None:
               details=details_text()))
 
 
+def tell_export_failed(parent, name: str) -> None:
+    """Call from the ``except`` block of a failed export."""
+    log.exception("could not export %s", name)
+    _run(_box(parent, "Couldn't save", export_failed_text(name),
+              details=details_text()))
+
+
 def tell_plan_failed(parent, detail: str) -> None:
     log.warning("the plan failed: %s", detail)
     _run(_box(parent, "Couldn't make a plan", plan_failed_text(detail),
@@ -179,11 +193,22 @@ def ask_design_name(parent, *, title: str = "Save design",
     """A name for a design, or ``""`` if the person cancelled or gave none
     (V3.23: asked at the first save only when the address has not named the
     design, ST-5, and by File › Rename Design…, ST-7)."""
-    from PyQt6.QtWidgets import QInputDialog
+    return ask_words(parent, title, label, suggested) or ""
+
+
+#: The line a person types in, wide enough for a street address (V5.09,
+#: F418): Qt opens its question box 200 px wide, and only its line can widen it.
+ASK_WIDTH = 396
+
+
+def ask_words(parent, title: str, label: str, suggested: str = ""):
+    """One line of words, its spaces tidied, or None when the person cancels."""
+    from PyQt6.QtWidgets import QInputDialog, QLineEdit
     box = QInputDialog(parent)
     box.setWindowTitle(title)
     box.setLabelText(label)
     box.setTextValue(suggested)
+    box.findChild(QLineEdit).setMinimumWidth(ASK_WIDTH)
     if not _run(box):
-        return ""
+        return None
     return " ".join((box.textValue() or "").split())

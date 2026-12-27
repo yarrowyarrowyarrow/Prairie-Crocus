@@ -140,21 +140,26 @@ class WhatTheScreensSay(unittest.TestCase):
         self.assertEqual(dlg.findChild(QLabel, "plan_coverage").text(),
                          f"{region.default().name}.")
 
-    def test_site_info_names_the_coverage_and_never_says_ready_outside(self):
+    def test_site_info_names_the_coverage_and_what_stays_blank_outside(self):
         from src.site_panel import SitePanel
         panel = SitePanel()
         self.addCleanup(panel.close)
         panel.set_pin(TORONTO["latitude"], TORONTO["longitude"], fetch=False)
         self.assertTrue(panel._lbl_coverage.text().startswith(
             "This pin is outside Alberta and Saskatchewan."))
-        panel._set_status("Site data ready.")
-        self.assertNotIn("ready", panel._lbl_status.text().lower())
+        panel._on_finished({})
+        self.assertEqual(panel._lbl_status.text(), SitePanel.BLANKS_TEXT)
         from src.site_panel import _DASH
         self.assertEqual(panel._pack_frost(), _DASH)
         panel.set_pin(DOWNTOWN["latitude"], DOWNTOWN["longitude"], fetch=False)
         self.assertEqual(panel._lbl_coverage.text(), f"{region.default().name}.")
-        panel._set_status("Site data ready.")
-        self.assertEqual(panel._lbl_status.text(), "Site data ready.")
+        self.assertEqual(panel._lbl_status.text(), "")
+        # The four lines say it: "Site data ready." stood under the pin in a
+        # warning's orange (V5.09, F418).
+        panel._say("Finding your yard's climate and soil…")
+        panel._on_finished({})
+        self.assertEqual(panel._lbl_status.text(), "")
+        self.assertTrue(panel._lbl_status.isHidden())
         self.assertIn("May 15", panel._pack_frost())
 
     def test_the_search_box_and_contours_come_from_the_pack(self):

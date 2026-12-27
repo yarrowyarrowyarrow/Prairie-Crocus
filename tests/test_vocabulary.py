@@ -77,15 +77,12 @@ SIMPLE_MODULES = (
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.
 KNOWN = {
-    ('controllers/map_events.py', 'polyculture'): 1,
     ('controllers/persistence.py', '.perma.geojson'): 1,
-    ('controllers/persistence.py', 'polyculture'): 2,
     ('db/polycultures.py', 'Alberta native'): 2,
     ('db/polycultures.py', 'guild'): 15,
     ('db/polycultures.py', 'polyculture'): 5,
     ('design_goals.py', 'pet friendly'): 2,
     ('feedback_flow.py', 'project'): 1,
-    ('landing_check.py', 'boundary'): 3,
     ('occurrence_points.py', 'project'): 2,
     ('plant_filters.py', 'canopy'): 1,
     ('plant_filters.py', 'early successional'): 1,
@@ -95,14 +92,19 @@ KNOWN = {
     ('polyculture.py', 'polyculture'): 1,
     ('range_map.py', 'spec'): 1,
     ('saves.py', 'project'): 1,
-    ('site_panel.py', 'project'): 1,
-    ('species_page.py', 'species'): 2,
     # The file dialog's filter, moved from app.py with the dialog (V3.37).
     ('start_flow.py', '.perma.geojson'): 1,
 }
 
-_SQL = re.compile(r"^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|"
-                  r"PRAGMA|WITH)\b|\bFROM\b.*\bWHERE\b", re.I)
+#: Statements, in capitals as this code writes them. Until V5.09 any sentence
+#: that began with one of the words passed as SQL, and "Drop a property pin or
+#: draw a boundary first" was never read.
+_SQL = re.compile(
+    r"^\s*(SELECT\b|INSERT\s+(OR\s+\w+\s+)?INTO\b|UPDATE\s+\w+\s+SET\b|"
+    r"DELETE\s+FROM\b|CREATE\s+(TEMP\s+|UNIQUE\s+|VIRTUAL\s+)*"
+    r"(TABLE|INDEX|TRIGGER|VIEW)\b|DROP\s+(TABLE|INDEX|TRIGGER|VIEW)\b|"
+    r"ALTER\s+TABLE\b|PRAGMA\b|WITH\s+(RECURSIVE\s+)?\w+(\([^)]*\))?\s+AS\b)|"
+    r"\bFROM\b.*\bWHERE\b", re.S)
 _LOG = {"debug", "info", "warning", "error", "exception", "critical", "log"}
 
 
@@ -151,7 +153,51 @@ def counts() -> Counter:
     return out
 
 
+#: Where "boundary" is not the yard's outline: a map's or a region's edge, an
+#: ordinary word in a community's own text, or an error a script reads.
+NOT_THE_OUTLINE = {
+    "cues_to_care.py", "db/polycultures.py", "design_api.py",
+    "ecoregion_map.py", "glossary.py",
+}
+
+
 class TheGlossaryHolds(unittest.TestCase):
+
+    def test_a_yard_has_an_outline_and_never_a_boundary(self):
+        """V5.09 (F418): the button said *Boundary* and the steps above it
+        *Outline*; the map's menu, its legend, the undo line and the printed
+        plan each had their own of the two."""
+        word = re.compile(r"\bboundar(y|ies)\b", re.I)
+        said = {}
+        for path in sorted(_SRC.rglob("*.py")):
+            name = path.relative_to(_SRC).as_posix()
+            if name in EXEMPT or name.startswith(EXEMPT_PREFIXES):
+                continue
+            hits = [t for t in prose(path) if word.search(t)
+                    # what a script is told, not a person
+                    and "pass a boundary or site_config" not in t]
+            if hits:
+                said[name] = hits
+        self.assertEqual({k: v for k, v in said.items()
+                          if k not in NOT_THE_OUTLINE}, {})
+        html = _SRC.parent / "html" / "map"
+        labels = re.compile(r"""(?:label:|title:|\|\||')\s*'[^']*\bBoundar""")
+        for path in sorted(html.glob("*.js")):
+            self.assertIsNone(labels.search(path.read_text(encoding="utf-8")),
+                              path.name)
+
+    def test_a_sentence_that_starts_like_sql_is_read(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.py"
+            p.write_text('A = "Drop a pin or draw a boundary first."\n'
+                         'B = "SELECT id, name FROM plants"\n'
+                         'C = "Select a species from the list"\n'
+                         'D = "DROP TABLE IF EXISTS plants"\n',
+                         encoding="utf-8")
+            self.assertEqual(list(prose(p)),
+                             ["Drop a pin or draw a boundary first.",
+                              "Select a species from the list"])
 
     def test_the_table_is_what_09_says(self):
         self.assertIn("polyculture", vocabulary.NEVER)

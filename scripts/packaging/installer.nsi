@@ -87,6 +87,11 @@ Var UpdateMode
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION OpenAppAsUser
 !insertmacro MUI_PAGE_FINISH
+; Said before anything is removed (V5.09, F418): until then this page named the
+; folder and said nothing of the designs, which stay. It names no path: run
+; with another account's password, $APPDATA would be that account's. The page
+; has room for three lines.
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Your designs, notes and photographs stay on this computer: install Prairie Crocus again and they will be there. Click Uninstall to remove the program."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"

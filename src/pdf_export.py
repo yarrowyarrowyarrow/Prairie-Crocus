@@ -792,9 +792,9 @@ def _draw_missing_map_note(painter, w, h, s, project) -> None:
     has_boundary = any(
         (f.get("properties") or {}).get("element_type") == "property_boundary"
         for f in (project.get("features") or []))
-    reason = ("This design has plants but no property boundary, and the "
-              "planting map is a scale drawing — it needs the property outline "
-              "to measure from."
+    reason = ("This design has plants but no outline, and the planting map "
+              "is a scale drawing — it needs the yard's outline to measure "
+              "from."
               if not has_boundary else
               "The planting map could not be built for this design.")
     painter.setPen(QColor("#333333"))
@@ -809,8 +809,7 @@ def _draw_missing_map_note(painter, w, h, s, project) -> None:
         painter.setPen(QColor("#2e7d32"))
         painter.drawText(
             QRectF(15 * s, y, w - 30 * s, 15 * s), Qt.AlignmentFlag.AlignLeft,
-            "To get it: draw your property boundary on the map, then export "
-            "again.")
+            "To get it: outline your yard on the map, then export again.")
 
 
 def _draw_site_walk(painter: QPainter, w: float, h: float, s: float,

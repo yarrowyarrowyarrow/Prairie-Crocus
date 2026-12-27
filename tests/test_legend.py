@@ -230,15 +230,15 @@ class TestBoundaries(unittest.TestCase):
     def test_simple_is_one_line_with_a_swatch_per_colour(self):
         _, sections = _model({"boundaries": self._B})
         items = sections[0]["items"]
-        self.assertEqual([i["label"] for i in items], ["Boundary"])
+        self.assertEqual([i["label"] for i in items], ["Outline"])
         self.assertEqual([s["colour"] for s in items[0]["swatches"]], ["#4caf50", "#2196f3"])
         self.assertNotIn("ids", items[0])
 
     def test_named_is_a_line_per_colour_and_name_naming_every_boundary_on_it(self):
         _, sections = _model({"boundaries": self._B}, boundaries="named")
         self.assertEqual([(i["label"], i["ids"]) for i in sections[0]["items"]],
-                         [("Boundary", ["b1"]), ("Private lot", ["b2", "b3"]),
-                          ("Boundary", ["b4"])])
+                         [("Outline", ["b1"]), ("Private lot", ["b2", "b3"]),
+                          ("Outline", ["b4"])])
 
     def test_each_section_carries_its_switch(self):
         _, sections = _model({"plants": _PLANTS, "boundaries": self._B},
@@ -342,9 +342,14 @@ class OnTheMap(unittest.TestCase):
     def test_everything_drawn_is_named(self):
         self.assertEqual(self.m["everything"], {
             "plants": ["Tree", "Wildflower", "Prairie Smoke"],
-            "boundaries": ["Boundary"],
+            "boundaries": ["Outline"],
             "structures": ["💧 Pond", "🌲 Existing tree, coniferous"],
-            "other": ["Fence", "Shed", "Building (OSM), casts shade", "Measurement"]})
+            "other": ["Fence", "Shed", "House, casts shade", "Measurement"]})
+
+    def test_a_house_is_called_a_house(self):
+        """V5.09 (F418): the map called it "🏠 6m", the height that casts its
+        shade, which its tooltip says."""
+        self.assertEqual(self.m["shape_labels"], ["Shed", "🏠 House"])
 
     def test_hidden_with_the_view_bar_it_leaves_the_legend(self):
         self.assertFalse(self.m["boundaries_hidden"])
@@ -353,7 +358,7 @@ class OnTheMap(unittest.TestCase):
         self.assertEqual((self.m["canopy_on"], self.m["canopy_off"]), (1, 0))
 
     def test_simple_boundaries(self):
-        self.assertEqual(self.m["boundaries_simple"], {"lines": ["Boundary"], "swatches": 2})
+        self.assertEqual(self.m["boundaries_simple"], {"lines": ["Outline"], "swatches": 2})
 
     def test_species_numbered_on_the_map_and_remembered(self):
         s = self.m["species"]
@@ -405,7 +410,7 @@ class OnTheMap(unittest.TestCase):
 
     def test_named_boundaries(self):
         n = self.m["named"]
-        self.assertEqual(n["lines"], ["Boundary", "Boundary"])
+        self.assertEqual(n["lines"], ["Outline", "Outline"])
         self.assertEqual(n["told"], ["species", "named"])
         self.assertEqual(n["after"], ["City park land", "Private lot"])
         self.assertEqual(n["asked"], [[["b2"], "Private lot"]])
@@ -419,7 +424,7 @@ class OnTheMap(unittest.TestCase):
         b = self.m["back"]
         self.assertEqual(b["detail"], {"plants": "type", "boundaries": "simple"})
         self.assertEqual(b["plants"], ["Tree", "Wildflower", "Prairie Smoke"])
-        self.assertEqual(b["boundaries"], ["Boundary"])
+        self.assertEqual(b["boundaries"], ["Outline"])
         self.assertEqual(b["numbers"], 0)
 
 

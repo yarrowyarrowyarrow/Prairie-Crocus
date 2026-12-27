@@ -221,6 +221,10 @@ class TestThePanelSaysWhich(unittest.TestCase):
             self.assertLessEqual(text.count(". "), 1, text)     # two sentences
             for word in ("failed", "error", "Nominatim", "URLError", "("):
                 self.assertNotIn(word, text)
+            # The way through, by the name on the button itself (V5.09: both
+            # said "Use Pin Drop…", which no button had said since V3.30).
+            self.assertIn(f"press “{SitePanel.DROP_BUTTON}”", text)
+        self.assertEqual(self._panel()._btn_drop.text(), SitePanel.DROP_BUTTON)
 
     def test_an_exception_in_the_search_is_a_failure_not_a_crash(self):
         from src.site_panel import _GeocodeWorker

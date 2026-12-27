@@ -326,7 +326,8 @@ class TestFirstStepBar(unittest.TestCase):
         bar._chips[2].click()
         self.assertEqual(got, ["plants"])
 
-    def test_detail_is_elided_not_clipped(self):
+    def test_the_detail_is_whole_sentences_or_nothing(self):
+        """V5.09 (F418): at 1366 px it was cut to "Click around …"."""
         bar = self._bar()
         bar.resize(300, 30)
         # Shown, so the layout gives the label its real share of the 300 px:
@@ -335,17 +336,26 @@ class TestFirstStepBar(unittest.TestCase):
         bar.show()
         self.addCleanup(bar.close)
         self._app.processEvents()
-        # Any detail too long for its room (V3.30's are short enough to fit).
-        current = dict(onboarding.first_step(_project()),
-                       detail="Type your address, or click your yard on the "
-                              "map, and the climate and soil fill in below "
-                              "once the fetch has finished.")
+        first = "Click around your yard, or around one bed."
+        full = first + " Click the first point again to finish."
+        current = dict(onboarding.first_step(_project()), detail=full)
         bar.set_progress(onboarding.steps_progress(_project()), current)
-        shown = bar._detail.text()
-        full = current["detail"]
-        self.assertNotEqual(shown, full)
+        self.assertEqual(bar._detail.text(), "")
         self.assertEqual(bar._detail.toolTip(), full,
                          "the full sentence must survive as a tooltip")
+        metrics = bar._detail.fontMetrics()
+        # Wide enough for one sentence, then for both. The label takes two
+        # parts in three of what is over (the stretch beside it the third).
+        shown = []
+        for text in (first, full):
+            need = metrics.horizontalAdvance(text) + 4
+            width = 300
+            while bar._detail.width() < need and width < 6000:
+                width += 20
+                bar.resize(width, 30)
+                self._app.processEvents()
+            shown.append(bar._detail.text())
+        self.assertEqual(shown, [first, full])
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
@@ -400,8 +410,12 @@ class TestWiringContract(unittest.TestCase):
                       self._src("src/controllers/persistence.py"))
         app = self._src("src/app.py")
         self.assertGreaterEqual(
-            app.count("onboarding_flow.refresh(self)"), 3,
-            "expected refresh on construction, on load, and on new project")
+            app.count("onboarding_flow.refresh(self)"), 2,
+            "expected refresh on construction and on new project")
+        # A design just opened (V5.09, F416).
+        self.assertIn("opened_design.show(self)", app)
+        self.assertIn("onboarding_flow.refresh(main)",
+                      self._src("src/opened_design.py"))
 
     def test_generate_is_reachable_without_opening_a_menu(self):
         # F44's point stands — the easiest path out of a blank map must not be

@@ -137,6 +137,30 @@ class TestTheInstallerAndTheAppAgree(unittest.TestCase):
             self.assertNotRegex(s, r'^RMDir\s+/r\s+"\$INSTDIR"$')
         self.assertIn('RMDir "$INSTDIR"', self.lines)
 
+    def test_the_uninstaller_says_the_designs_stay(self):
+        """V5.09 (F418): it kept them and said nothing, on the one page a
+        person reads before pressing Uninstall."""
+        said = [i for i, s in enumerate(self.lines)
+                if s.startswith("!define MUI_UNCONFIRMPAGE_TEXT_TOP ")]
+        self.assertEqual(len(said), 1)
+        self.assertEqual(self.lines[said[0] + 1],
+                         "!insertmacro MUI_UNPAGE_CONFIRM",
+                         "the words are read by the page after them")
+        words = self.lines[said[0]].split('"')[1]
+        self.assertIn("Your designs, notes and photographs stay", words)
+        self.assertNotIn("&", words, "the page would underline what follows")
+        # 300 by 30 dialog units: three lines of about 60 letters or more.
+        self.assertLess(len(words), 180)
+        self.assertNotIn("$\\n", words)
+        # And they do stay: nothing outside the program's folder, its menu
+        # entries and its keys is removed.
+        gone = [s for s in self.text.split('Section "Uninstall"', 1)[1]
+                .split("SectionEnd", 1)[0].splitlines()
+                if s.strip().startswith(("Delete ", "RMDir "))]
+        self.assertGreater(len(gone), 5)
+        for s in gone:
+            self.assertRegex(s, r'"\$(INSTDIR|SMPROGRAMS|DESKTOP)\b')
+
 
 class TestTheInstallerCompiles(unittest.TestCase):
     """Built the way the release workflow builds it, against a stand-in

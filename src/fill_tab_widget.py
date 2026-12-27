@@ -11,10 +11,16 @@ By default the bar only ever *widens* tabs to fill the strip (never below a
 label's natural width). A panel with many wide tabs that genuinely overflow a
 narrow strip (e.g. the Planning panel's six sub-tabs) can opt into *shrink-to-fit*
 with ``FillTabWidget(allow_shrink=True)`` — pair that with
-``setElideMode(ElideRight)`` so crowded labels elide cleanly. Shrink is opt-in
-because nested/short strips (e.g. the 3-tab "On This Design" strip nested several
-FillTabWidgets deep) can be handed a tiny transient width during layout, and
-shrinking then would squash their labels below readability.
+``setElideMode(ElideRight)`` so crowded labels elide cleanly: the longest gives
+way first (:func:`shared_out`). Shrink is opt-in because nested/short strips
+(e.g. the 3-tab "On This Design" strip nested several FillTabWidgets deep) can
+be handed a tiny transient width during layout, and shrinking then would squash
+their labels below readability.
+
+**Give the bar its tabs' own font size** in the stylesheet (``QTabBar { font-size:
+… }`` beside ``QTabBar::tab``). Qt cuts a label by the *bar's* font and draws it
+in the tab's: with the app's 13 px on the bar and 12 px on the tabs, five of the
+Design tab's six page names were cut ("Habi…") with room for every one (V5.09).
 """
 
 from __future__ import annotations
@@ -22,10 +28,34 @@ from __future__ import annotations
 from PyQt6.QtWidgets import QTabWidget, QTabBar
 
 
+#: The least a crowded label is cut to while another still has room to give:
+#: about five letters and the dots.
+LEAST = 48
+
+
+def shared_out(natural: list, room: int) -> list:
+    """Widths that add up to ``room`` for labels that want more, cutting as few
+    names as it can: the longest gives way first, down to :data:`LEAST`, then
+    the next longest. With no room even for that, all come down to one level."""
+    out, over = list(natural), sum(natural) - room
+    longest_first = sorted(range(len(out)), key=lambda i: -natural[i])
+    if sum(min(w, LEAST) for w in natural) <= room:
+        for i in longest_first:
+            give = max(0, min(over, out[i] - LEAST))
+            out[i] -= give
+            over -= give
+        return out
+    left = room
+    for k, i in enumerate(reversed(longest_first)):
+        out[i] = min(natural[i], left // (len(out) - k))
+        left -= out[i]
+    return out
+
+
 class _FillTabBar(QTabBar):
     """Tab bar that spreads its tabs across the whole bar width. With
-    ``allow_shrink=True`` it also shrinks tabs to an equal share when their
-    natural widths would overflow, so none hide behind a scroll chevron."""
+    ``allow_shrink=True`` it also shrinks tabs when their natural widths would
+    overflow, so none hide behind a scroll chevron."""
 
     def __init__(self, parent=None, *, allow_shrink: bool = False):
         super().__init__(parent)
@@ -53,12 +83,9 @@ class _FillTabBar(QTabBar):
             last = extra - share * n if index == n - 1 else 0
             hint.setWidth(nat[index] + share + last)
         elif self._allow_shrink:
-            # Crowded + opted in: shrink in proportion to the labels, so a
-            # short one gives up as much as a long one rather than keeping an
-            # equal share it does not need.
-            widths = [w * bar_w // nat_sum for w in nat]
-            last = bar_w - sum(widths) if index == n - 1 else 0
-            hint.setWidth(widths[index] + last)
+            # Crowded + opted in. In proportion to the labels until V5.09,
+            # which cut all six of Design's names where one would do.
+            hint.setWidth(shared_out(nat, bar_w)[index])
         # else: crowded but shrink not allowed → keep natural width (widen-only),
         # which is the safe default for short/nested strips.
         return hint

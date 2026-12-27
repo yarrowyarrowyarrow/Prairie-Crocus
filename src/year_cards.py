@@ -45,6 +45,7 @@ from src.photo_tiles import (
     TileGrid, animal_rows, animal_tile, plant_rows, plant_tile,
 )
 from src.pictures import Picture
+from src.poison_words import CHECK_FIRST
 from src.season_picture import season
 
 #: The page's cards, in reading order (the look-up is ``food_page``'s).
@@ -200,7 +201,9 @@ class YearCards(QWidget):
             ps.INK, ps.STATUS["look"]))
         self.flowers = card.add(self._shelf(ps.FLOWER, rows=2))
         self.fruit = self._shelf(ps.FRUIT, least=80, lines=3)
-        self.harvest = self._shelf(ps.HARVEST, least=80, lines=3)
+        self.harvest = self._shelf(ps.HARVEST, why="eating these", least=80,
+                                   lines=3)
+        self.harvest.why.set_words(CHECK_FIRST)              # F425, V5.09
         self._foods = card.add(Pair(self.fruit, self.harvest, wide=520,
                                     gap=14))
         self.eating = card.add(self._shelf(why="who is eating here", least=88,

@@ -347,7 +347,7 @@ class TheSixItems(unittest.TestCase):
         _plant(p, row["id"], row["common_name"], 1, 1)
         by = {it.key: it for it in yi.overview(p)}
         self.assertEqual(by["native"].target, "site:pin")
-        self.assertEqual(by["cover"].target, "draw:boundary")
+        self.assertEqual(by["cover"].target, "draw")
 
 
 if __name__ == "__main__":

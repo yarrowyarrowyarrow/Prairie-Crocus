@@ -285,19 +285,25 @@ class TheParksAnswersDoNotChange(unittest.TestCase):
         ahead did nothing."""
         from src import scene_memo
         years = (1, 2, 3, 4, 5, 7, 10, 15, 20)
-        took = {}
+        took = {False: [], True: []}
         scenes = {}
-        for ahead in (False, True):
-            memo = {}
-            build_scene(self.project, year=10, when=_WHEN, memo=memo)
-            if ahead:
-                self.assertFalse(scene_memo.work_ahead(memo, years, 600.0))
-            scenes[ahead], took[ahead] = _timed(lambda: build_scene(
-                self.project, year=15, when=_WHEN, memo=memo))
+        # The best of three each, turn about, as ``_best_new_year`` is: one
+        # reading of each came to 0.501 on GitHub (V5.08's first run), where
+        # it is 0.24 to 0.32 here.
+        for _turn in range(3):
+            for ahead in (False, True):
+                memo = {}
+                build_scene(self.project, year=10, when=_WHEN, memo=memo)
+                if ahead:
+                    self.assertFalse(scene_memo.work_ahead(memo, years, 600.0))
+                scenes[ahead], spent = _timed(lambda: build_scene(
+                    self.project, year=15, when=_WHEN, memo=memo))
+                took[ahead].append(spent)
         self.assertEqual(_as_json(scenes[True]), _as_json(scenes[False]))
-        self.assertLess(took[True], 0.5 * took[False],
-                        f"the step took {took[True]:.3f} s with the years "
-                        f"worked ahead and {took[False]:.3f} s without")
+        with_it, without = min(took[True]), min(took[False])
+        self.assertLess(with_it, 0.5 * without,
+                        f"the step took {with_it:.3f} s with the years "
+                        f"worked ahead and {without:.3f} s without")
 
     def test_a_year_tick_takes_well_under_what_it_took(self):
         """The best of three year ticks, the window's own step, against the

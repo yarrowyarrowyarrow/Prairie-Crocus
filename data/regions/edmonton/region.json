@@ -1603,7 +1603,7 @@
       {
         "kind": "existing_tree",
         "props": {
-          "label": "Tree (canopy map)",
+          "label": "Tree",
           "height_m": 8.0,
           "canopy_radius_m": 3.5,
           "tree_foliage": "evergreen"
@@ -1629,7 +1629,7 @@
       {
         "kind": "existing_tree",
         "props": {
-          "label": "Tree (canopy map)",
+          "label": "Tree",
           "height_m": 11.0,
           "canopy_radius_m": 3.5,
           "tree_foliage": "deciduous"
@@ -1642,7 +1642,7 @@
       {
         "kind": "existing_tree",
         "props": {
-          "label": "Tree (canopy map)",
+          "label": "Tree",
           "height_m": 10.0,
           "canopy_radius_m": 3.8,
           "tree_foliage": "deciduous"
@@ -29889,7 +29889,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.6,
             "canopy_radius_m": 4.3,
             "tree_foliage": "deciduous"
@@ -29902,7 +29902,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.8,
             "canopy_radius_m": 1.2,
             "tree_foliage": "deciduous"
@@ -29915,7 +29915,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.5,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -29928,7 +29928,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 19.2,
             "canopy_radius_m": 4.9,
             "tree_foliage": "deciduous"
@@ -29941,7 +29941,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.3,
             "canopy_radius_m": 4.2,
             "tree_foliage": "deciduous"
@@ -29954,7 +29954,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.9,
             "canopy_radius_m": 4.0,
             "tree_foliage": "deciduous"
@@ -29981,7 +29981,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.0,
             "canopy_radius_m": 2.6,
             "tree_foliage": "deciduous"
@@ -30008,7 +30008,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.3,
             "canopy_radius_m": 5.5,
             "tree_foliage": "deciduous"
@@ -30021,7 +30021,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.3,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -30034,7 +30034,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.7,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -30060,7 +30060,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 6.5,
             "canopy_radius_m": 3.0,
             "tree_foliage": "deciduous"
@@ -30087,7 +30087,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.4,
             "canopy_radius_m": 3.3,
             "tree_foliage": "deciduous"
@@ -30100,7 +30100,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.2,
             "canopy_radius_m": 4.6,
             "tree_foliage": "deciduous"
@@ -30113,7 +30113,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.0,
             "canopy_radius_m": 6.1,
             "tree_foliage": "deciduous"
@@ -30126,7 +30126,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 6.0,
             "canopy_radius_m": 2.0,
             "tree_foliage": "deciduous"
@@ -30139,7 +30139,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.1,
             "canopy_radius_m": 4.1,
             "tree_foliage": "deciduous"
@@ -30152,7 +30152,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.6,
             "canopy_radius_m": 4.1,
             "tree_foliage": "deciduous"
@@ -30165,7 +30165,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.5,
             "canopy_radius_m": 2.8,
             "tree_foliage": "deciduous"
@@ -30178,7 +30178,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.4,
             "canopy_radius_m": 5.0,
             "tree_foliage": "deciduous"
@@ -30191,7 +30191,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 25.3,
             "canopy_radius_m": 6.3,
             "tree_foliage": "evergreen"
@@ -30204,7 +30204,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 23.6,
             "canopy_radius_m": 5.1,
             "tree_foliage": "evergreen"
@@ -30217,7 +30217,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 23.0,
             "canopy_radius_m": 3.3,
             "tree_foliage": "evergreen"
@@ -30230,7 +30230,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 23.0,
             "canopy_radius_m": 3.5,
             "tree_foliage": "evergreen"
@@ -30243,7 +30243,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 22.7,
             "canopy_radius_m": 6.5,
             "tree_foliage": "deciduous"
@@ -30256,7 +30256,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 21.9,
             "canopy_radius_m": 6.8,
             "tree_foliage": "evergreen"
@@ -30269,7 +30269,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 21.1,
             "canopy_radius_m": 3.8,
             "tree_foliage": "evergreen"
@@ -30282,7 +30282,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 24.0,
             "canopy_radius_m": 4.2,
             "tree_foliage": "evergreen"
@@ -30295,7 +30295,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 21.6,
             "canopy_radius_m": 3.5,
             "tree_foliage": "evergreen"
@@ -30308,7 +30308,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 20.9,
             "canopy_radius_m": 8.5,
             "tree_foliage": "deciduous"
@@ -30321,7 +30321,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 20.9,
             "canopy_radius_m": 5.5,
             "tree_foliage": "evergreen"
@@ -30334,7 +30334,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 20.1,
             "canopy_radius_m": 5.5,
             "tree_foliage": "evergreen"
@@ -30347,7 +30347,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 20.1,
             "canopy_radius_m": 4.0,
             "tree_foliage": "evergreen"
@@ -30360,7 +30360,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 22.1,
             "canopy_radius_m": 2.9,
             "tree_foliage": "evergreen"
@@ -30373,7 +30373,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 20.3,
             "canopy_radius_m": 4.5,
             "tree_foliage": "evergreen"
@@ -30386,7 +30386,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 18.9,
             "canopy_radius_m": 7.3,
             "tree_foliage": "evergreen"
@@ -30399,7 +30399,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 18.8,
             "canopy_radius_m": 3.5,
             "tree_foliage": "evergreen"
@@ -30412,7 +30412,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 26.0,
             "canopy_radius_m": 3.2,
             "tree_foliage": "deciduous"
@@ -30425,7 +30425,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 18.7,
             "canopy_radius_m": 6.2,
             "tree_foliage": "evergreen"
@@ -30438,7 +30438,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 17.9,
             "canopy_radius_m": 5.5,
             "tree_foliage": "deciduous"
@@ -30451,7 +30451,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 18.1,
             "canopy_radius_m": 4.2,
             "tree_foliage": "deciduous"
@@ -30464,7 +30464,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 17.2,
             "canopy_radius_m": 6.9,
             "tree_foliage": "deciduous"
@@ -30477,7 +30477,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 18.1,
             "canopy_radius_m": 3.7,
             "tree_foliage": "evergreen"
@@ -30490,7 +30490,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 19.5,
             "canopy_radius_m": 2.6,
             "tree_foliage": "evergreen"
@@ -30503,7 +30503,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 17.6,
             "canopy_radius_m": 4.7,
             "tree_foliage": "deciduous"
@@ -30516,7 +30516,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.9,
             "canopy_radius_m": 3.6,
             "tree_foliage": "evergreen"
@@ -30529,7 +30529,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.9,
             "canopy_radius_m": 7.2,
             "tree_foliage": "deciduous"
@@ -30542,7 +30542,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.6,
             "canopy_radius_m": 6.7,
             "tree_foliage": "deciduous"
@@ -30555,7 +30555,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 22.9,
             "canopy_radius_m": 7.1,
             "tree_foliage": "deciduous"
@@ -30568,7 +30568,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.2,
             "canopy_radius_m": 8.2,
             "tree_foliage": "deciduous"
@@ -30581,7 +30581,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.2,
             "canopy_radius_m": 3.7,
             "tree_foliage": "evergreen"
@@ -30594,7 +30594,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.3,
             "canopy_radius_m": 6.9,
             "tree_foliage": "deciduous"
@@ -30607,7 +30607,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.9,
             "canopy_radius_m": 3.4,
             "tree_foliage": "deciduous"
@@ -30620,7 +30620,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.4,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -30633,7 +30633,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.6,
             "canopy_radius_m": 4.0,
             "tree_foliage": "deciduous"
@@ -30646,7 +30646,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.1,
             "canopy_radius_m": 5.5,
             "tree_foliage": "deciduous"
@@ -30659,7 +30659,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 16.4,
             "canopy_radius_m": 3.1,
             "tree_foliage": "evergreen"
@@ -30672,7 +30672,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.0,
             "canopy_radius_m": 2.4,
             "tree_foliage": "evergreen"
@@ -30685,7 +30685,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.7,
             "canopy_radius_m": 3.9,
             "tree_foliage": "deciduous"
@@ -30698,7 +30698,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 15.5,
             "canopy_radius_m": 4.0,
             "tree_foliage": "deciduous"
@@ -30711,7 +30711,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.2,
             "canopy_radius_m": 6.8,
             "tree_foliage": "deciduous"
@@ -30724,7 +30724,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.9,
             "canopy_radius_m": 4.7,
             "tree_foliage": "deciduous"
@@ -30737,7 +30737,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.1,
             "canopy_radius_m": 6.4,
             "tree_foliage": "deciduous"
@@ -30750,7 +30750,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.1,
             "canopy_radius_m": 6.5,
             "tree_foliage": "deciduous"
@@ -30763,7 +30763,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.0,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -30776,7 +30776,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.6,
             "canopy_radius_m": 6.6,
             "tree_foliage": "deciduous"
@@ -30789,7 +30789,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.8,
             "canopy_radius_m": 6.7,
             "tree_foliage": "deciduous"
@@ -30802,7 +30802,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.4,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -30815,7 +30815,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.2,
             "canopy_radius_m": 3.3,
             "tree_foliage": "evergreen"
@@ -30828,7 +30828,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.9,
             "canopy_radius_m": 1.7,
             "tree_foliage": "evergreen"
@@ -30841,7 +30841,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.2,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -30854,7 +30854,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.3,
             "canopy_radius_m": 4.2
           },
@@ -30866,7 +30866,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.9,
             "canopy_radius_m": 6.3,
             "tree_foliage": "deciduous"
@@ -30879,7 +30879,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.0,
             "canopy_radius_m": 4.6,
             "tree_foliage": "deciduous"
@@ -30892,7 +30892,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 14.1,
             "canopy_radius_m": 2.9,
             "tree_foliage": "evergreen"
@@ -30905,7 +30905,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.5,
             "canopy_radius_m": 5.2,
             "tree_foliage": "deciduous"
@@ -30918,7 +30918,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.7,
             "canopy_radius_m": 4.1,
             "tree_foliage": "evergreen"
@@ -30931,7 +30931,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.9,
             "canopy_radius_m": 3.1,
             "tree_foliage": "deciduous"
@@ -30944,7 +30944,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.3,
             "canopy_radius_m": 3.5,
             "tree_foliage": "deciduous"
@@ -30957,7 +30957,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.6,
             "canopy_radius_m": 5.1,
             "tree_foliage": "deciduous"
@@ -30970,7 +30970,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.3,
             "canopy_radius_m": 5.9,
             "tree_foliage": "deciduous"
@@ -30983,7 +30983,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.9,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -30996,7 +30996,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.1,
             "canopy_radius_m": 4.0,
             "tree_foliage": "deciduous"
@@ -31009,7 +31009,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 13.8,
             "canopy_radius_m": 1.9,
             "tree_foliage": "deciduous"
@@ -31022,7 +31022,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.6,
             "canopy_radius_m": 5.6,
             "tree_foliage": "deciduous"
@@ -31035,7 +31035,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.9,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -31048,7 +31048,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.3,
             "canopy_radius_m": 5.6,
             "tree_foliage": "deciduous"
@@ -31061,7 +31061,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.3,
             "canopy_radius_m": 5.1,
             "tree_foliage": "deciduous"
@@ -31074,7 +31074,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.9,
             "canopy_radius_m": 5.9,
             "tree_foliage": "deciduous"
@@ -31087,7 +31087,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.0,
             "canopy_radius_m": 4.2,
             "tree_foliage": "deciduous"
@@ -31100,7 +31100,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.7,
             "canopy_radius_m": 5.4,
             "tree_foliage": "deciduous"
@@ -31113,7 +31113,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.4,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -31126,7 +31126,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.8,
             "canopy_radius_m": 4.4,
             "tree_foliage": "deciduous"
@@ -31139,7 +31139,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.4,
             "canopy_radius_m": 2.8,
             "tree_foliage": "deciduous"
@@ -31152,7 +31152,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.5,
             "canopy_radius_m": 3.4,
             "tree_foliage": "deciduous"
@@ -31165,7 +31165,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.1,
             "canopy_radius_m": 1.7,
             "tree_foliage": "deciduous"
@@ -31178,7 +31178,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.0,
             "canopy_radius_m": 4.1,
             "tree_foliage": "deciduous"
@@ -31191,7 +31191,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.8,
             "canopy_radius_m": 3.8,
             "tree_foliage": "deciduous"
@@ -31204,7 +31204,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 12.4,
             "canopy_radius_m": 2.3,
             "tree_foliage": "evergreen"
@@ -31217,7 +31217,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.7,
             "canopy_radius_m": 2.5,
             "tree_foliage": "deciduous"
@@ -31230,7 +31230,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.8,
             "canopy_radius_m": 4.5,
             "tree_foliage": "deciduous"
@@ -31243,7 +31243,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.4,
             "canopy_radius_m": 3.8,
             "tree_foliage": "deciduous"
@@ -31256,7 +31256,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.9,
             "canopy_radius_m": 5.0,
             "tree_foliage": "deciduous"
@@ -31269,7 +31269,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 11.8,
             "canopy_radius_m": 1.3
           },
@@ -31281,7 +31281,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.8,
             "canopy_radius_m": 3.9,
             "tree_foliage": "deciduous"
@@ -31294,7 +31294,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.4,
             "canopy_radius_m": 5.0,
             "tree_foliage": "deciduous"
@@ -31307,7 +31307,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 10.1,
             "canopy_radius_m": 3.8,
             "tree_foliage": "deciduous"
@@ -31320,7 +31320,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.3,
             "canopy_radius_m": 4.2,
             "tree_foliage": "deciduous"
@@ -31333,7 +31333,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.4,
             "canopy_radius_m": 4.3,
             "tree_foliage": "deciduous"
@@ -31346,7 +31346,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.7,
             "canopy_radius_m": 3.6,
             "tree_foliage": "evergreen"
@@ -31359,7 +31359,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.6,
             "canopy_radius_m": 4.4,
             "tree_foliage": "deciduous"
@@ -31372,7 +31372,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.1,
             "canopy_radius_m": 3.4,
             "tree_foliage": "deciduous"
@@ -31385,7 +31385,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.6,
             "canopy_radius_m": 3.5,
             "tree_foliage": "deciduous"
@@ -31398,7 +31398,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.6,
             "canopy_radius_m": 3.9,
             "tree_foliage": "deciduous"
@@ -31411,7 +31411,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.4,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -31424,7 +31424,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.5,
             "canopy_radius_m": 2.4,
             "tree_foliage": "deciduous"
@@ -31437,7 +31437,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.1,
             "canopy_radius_m": 3.2,
             "tree_foliage": "deciduous"
@@ -31450,7 +31450,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.3,
             "canopy_radius_m": 2.1,
             "tree_foliage": "deciduous"
@@ -31463,7 +31463,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.5,
             "canopy_radius_m": 3.2,
             "tree_foliage": "deciduous"
@@ -31476,7 +31476,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.2,
             "canopy_radius_m": 3.5,
             "tree_foliage": "deciduous"
@@ -31489,7 +31489,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.2,
             "canopy_radius_m": 2.7,
             "tree_foliage": "deciduous"
@@ -31502,7 +31502,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.7,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -31515,7 +31515,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.9,
             "canopy_radius_m": 3.6,
             "tree_foliage": "deciduous"
@@ -31528,7 +31528,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.5,
             "canopy_radius_m": 2.1,
             "tree_foliage": "deciduous"
@@ -31541,7 +31541,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.8,
             "canopy_radius_m": 2.8,
             "tree_foliage": "deciduous"
@@ -31554,7 +31554,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.3,
             "canopy_radius_m": 3.3,
             "tree_foliage": "deciduous"
@@ -31567,7 +31567,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.9,
             "canopy_radius_m": 3.5,
             "tree_foliage": "deciduous"
@@ -31580,7 +31580,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.0,
             "canopy_radius_m": 2.1,
             "tree_foliage": "deciduous"
@@ -31593,7 +31593,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.8,
             "canopy_radius_m": 2.3,
             "tree_foliage": "deciduous"
@@ -31606,7 +31606,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.6,
             "canopy_radius_m": 1.4,
             "tree_foliage": "deciduous"
@@ -31619,7 +31619,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.4,
             "canopy_radius_m": 2.8,
             "tree_foliage": "deciduous"
@@ -31632,7 +31632,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.5,
             "canopy_radius_m": 3.2,
             "tree_foliage": "deciduous"
@@ -31645,7 +31645,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.3,
             "canopy_radius_m": 2.6,
             "tree_foliage": "deciduous"
@@ -31658,7 +31658,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 7.2,
             "canopy_radius_m": 3.4,
             "tree_foliage": "deciduous"
@@ -31671,7 +31671,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 6.8,
             "canopy_radius_m": 3.5,
             "tree_foliage": "deciduous"
@@ -31684,7 +31684,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 6.9,
             "canopy_radius_m": 3.1,
             "tree_foliage": "deciduous"
@@ -31697,7 +31697,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 6.5,
             "canopy_radius_m": 2.6,
             "tree_foliage": "deciduous"
@@ -31710,7 +31710,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 6.3,
             "canopy_radius_m": 2.3,
             "tree_foliage": "deciduous"
@@ -31723,7 +31723,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 5.8,
             "canopy_radius_m": 2.1,
             "tree_foliage": "deciduous"
@@ -31736,7 +31736,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 8.0,
             "canopy_radius_m": 1.7,
             "tree_foliage": "deciduous"
@@ -31749,7 +31749,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 5.6,
             "canopy_radius_m": 1.5,
             "tree_foliage": "deciduous"
@@ -31762,7 +31762,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 4.5,
             "canopy_radius_m": 1.8,
             "tree_foliage": "deciduous"
@@ -31775,7 +31775,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 5.8,
             "canopy_radius_m": 2.1,
             "tree_foliage": "deciduous"
@@ -31788,7 +31788,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 5.0,
             "canopy_radius_m": 2.8,
             "tree_foliage": "deciduous"
@@ -31801,7 +31801,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 5.4,
             "canopy_radius_m": 1.4,
             "tree_foliage": "deciduous"
@@ -31814,7 +31814,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 4.1,
             "canopy_radius_m": 2.1,
             "tree_foliage": "deciduous"
@@ -31827,7 +31827,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 4.2,
             "canopy_radius_m": 1.8,
             "tree_foliage": "deciduous"
@@ -31840,7 +31840,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 4.5,
             "canopy_radius_m": 1.6,
             "tree_foliage": "deciduous"
@@ -31853,7 +31853,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 3.2,
             "canopy_radius_m": 1.1,
             "tree_foliage": "deciduous"
@@ -31866,7 +31866,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 3.2,
             "canopy_radius_m": 1.5,
             "tree_foliage": "deciduous"
@@ -31879,7 +31879,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 2.8,
             "canopy_radius_m": 1.3
           },
@@ -31891,7 +31891,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 2.4,
             "canopy_radius_m": 1.4
           },
@@ -31903,7 +31903,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 3.8,
             "canopy_radius_m": 0.8,
             "tree_foliage": "deciduous"
@@ -31916,7 +31916,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 5.8,
             "canopy_radius_m": 1.4,
             "tree_foliage": "deciduous"
@@ -31929,7 +31929,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 20.0,
             "canopy_radius_m": 6.2,
             "tree_foliage": "deciduous"
@@ -31942,7 +31942,7 @@
         {
           "kind": "existing_tree",
           "props": {
-            "label": "Ravine forest (LiDAR)",
+            "label": "Ravine forest",
             "height_m": 9.4,
             "canopy_radius_m": 2.6,
             "tree_foliage": "deciduous"

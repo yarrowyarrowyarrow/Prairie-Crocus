@@ -11,7 +11,6 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._support import qapp  # noqa: E402
@@ -84,23 +83,29 @@ class TestTheWindFlow(unittest.TestCase):
         self.assertTrue(rose.get("approximate"))
         self.assertIn("Regional approximation", rose.get("source", ""))
 
-    def test_opening_a_design_shows_the_cached_rose_and_changes_nothing(self):
+    def _opened(self, rose, **saved):
         from src import wind_flow
         main = _Recorder()
-        with mock.patch("src.db.plants.get_cached_wind", return_value=_rose()):
-            wind_flow.show_cached(main, 53.5, -113.5)
-        (rose, _current), = main.told("set_wind_data")
-        self.assertTrue(rose["cached"])
-        self.assertEqual(main.modified, 0)
-        self.assertNotIn("wind_prevailing_deg",
-                         main._project["properties"]["site_config"])
+        sc = main._project["properties"]["site_config"]
+        sc.update(saved)
+        main.site_panel.opening = True
+        wind_flow.on_site_wind(main, rose)
+        self.assertTrue(main.told("set_wind_data"), "the Wind page is filled")
+        self.assertEqual(main.modified, 0, "opening a design changed it")
+        return sc
 
-    def test_nothing_cached_shows_nothing(self):
-        from src import wind_flow
-        main = _Recorder()
-        with mock.patch("src.db.plants.get_cached_wind", return_value=None):
-            wind_flow.show_cached(main, 53.5, -113.5)
-        self.assertEqual(main.calls, [])
+    def test_opening_a_design_shows_the_rose_and_is_no_change(self):
+        """One saved without its wind takes it, and is still as saved as it
+        was (V5.09, F416)."""
+        self.assertEqual(self._opened(_rose())["wind_prevailing_deg"], 292.5)
+
+    def test_a_design_keeps_the_wind_it_was_saved_with(self):
+        """Offline, the region's approximation would have replaced it."""
+        for rose in (_rose(), None):
+            sc = self._opened(rose, wind_prevailing_deg=180.0,
+                              wind_mean_kmh=9.0)
+            self.assertEqual((sc["wind_prevailing_deg"], sc["wind_mean_kmh"]),
+                             (180.0, 9.0))
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")

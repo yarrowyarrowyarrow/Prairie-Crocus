@@ -373,7 +373,7 @@ class TheSevenTasks(unittest.TestCase):
                                return_value=(pdf, "")), \
                 mock.patch.object(app_mod.QMessageBox, "critical",
                                   side_effect=AssertionError):
-            share.buttons["Export PDF…"].click()
+            share.buttons["Print the plan (PDF)…"].click()
         self.assertGreater(os.path.getsize(pdf), 10_000)
         with mock.patch.object(QFileDialog, "getSaveFileName",
                                return_value=(order, "")):

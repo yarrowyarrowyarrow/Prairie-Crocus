@@ -20,6 +20,7 @@ _TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
 
 from src import plant_page_sections as pps  # noqa: E402
+from src.poison_words import CHECK_FIRST  # noqa: E402
 
 try:
     from PyQt6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: F401 (is Qt here?)
@@ -34,7 +35,8 @@ _FORBIDDEN = ("VASCAN", "records, high confidence", "Estimate (",
               "Why it matters", "Toxicity not assessed", "(read V",
               "Where these numbers came from", "iNaturalist photographs")
 #: The words a page may run to (V3.56: the design details came onto it;
-#: the median plant is about 100, the longest about 170).
+#: the median plant is about 100, the longest about 170). What is said beside a
+#: part to eat (F425, V5.09) is a warning and is not counted.
 _MOST_WORDS = 180
 
 
@@ -87,8 +89,10 @@ class TheSimplePage(unittest.TestCase):
                          ["Why this plant", "Good to know",
                           "Growing it", pps.SEASON, "Buying it",
                           "Native around Edmonton."])
-        self.assertLessEqual(pps.word_count(sections), _MOST_WORDS)
         good = dict(sections)["Good to know"]
+        self.assertTrue(good.endswith("Edible parts: fruit. " + CHECK_FIRST))
+        self.assertLessEqual(
+            pps.word_count(sections) - len(CHECK_FIRST.split()), _MOST_WORDS)
         self.assertIn("Poisonous to pets if eaten", good)
         self.assertNotIn("Not checked for poison", good)   # said once
         self.assertIn("Hardy to zone", dict(sections)["Growing it"])

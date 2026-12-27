@@ -16,7 +16,6 @@ from PyQt6.QtWidgets import (
     QFrame,
     QGroupBox,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -2108,6 +2107,7 @@ class PolyculturePanel(QWidget):
                 _SUN_LABELS, _WATER_LABELS, _USE_LABELS,
             )
             from src.plant_list_view import labels_csv
+            from src.poison_words import edible_words
             zmin = plant.get("hardiness_zone_min")
             zmax = plant.get("hardiness_zone_max")
             if zmin and zmax:
@@ -2122,7 +2122,7 @@ class PolyculturePanel(QWidget):
             height = plant.get("mature_height_meters")
             bloom = plant.get("bloom_period") or "—"
             fruit = plant.get("fruit_period") or "—"
-            edible = plant.get("edible_parts") or "—"
+            edible = edible_words(plant) or "—"
             uses_raw = plant.get("permaculture_uses") or ""
             uses = ", ".join(
                 _USE_LABELS.get(u.strip(), u.strip())

@@ -676,6 +676,11 @@ class YardPalette(QWidget):
                 out["place_half"] = True
         return out
 
+    def start(self) -> None:
+        """Put the chosen thing on the map, as its own button does: a button
+        elsewhere that says *Draw a bed* means it (V5.09, F417)."""
+        self._on_verb()
+
     def _on_verb(self) -> None:
         key = self.row_key()
         if key == "scan":

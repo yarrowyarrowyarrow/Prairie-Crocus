@@ -28,6 +28,7 @@ from typing import Callable, Optional
 
 from src.habitat_score import parse_month_range
 from src.maintenance_calendar import says_prune
+from src.poison_words import edible_parts
 
 _MONTH_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -78,7 +79,7 @@ def _distinct_plants(placed_plants: list[dict],
             if rec["fruit_period"] is None:
                 rec["fruit_period"] = row.get("fruit_period")
             if rec["edible_parts"] is None:
-                rec["edible_parts"] = row.get("edible_parts") or ""
+                rec["edible_parts"] = ", ".join(edible_parts(row))
         seen[pid] = rec
     return list(seen.values())
 

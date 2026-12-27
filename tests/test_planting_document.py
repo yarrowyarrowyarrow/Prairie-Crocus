@@ -225,7 +225,7 @@ class TestPlantingMap(unittest.TestCase):
                                          get_plant=lambda _p: {})
         self.assertTrue(pm.placements)
         self.assertEqual(pm.boundary, [])
-        self.assertIn("No property boundary",
+        self.assertIn("No outline is drawn",
                       " ".join(pm.caveats))
 
     def test_empty_design_is_well_formed(self):

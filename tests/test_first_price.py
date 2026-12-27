@@ -67,6 +67,18 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
                 self.assertLess(abs(cover - said["cover"]), 0.08,
                                 (cover, said))
 
+    def test_the_plans_own_note_says_it_the_same_way(self):
+        """V5.09 (F418): the window said "about $4,600–$9,500" and the note a
+        minute later "About $4,567–$9,544"."""
+        from src import plan_notes
+        with mock.patch.object(sourcing, "estimate_cost",
+                               return_value=(4567.0, 9544.0)):
+            said = plan_notes._cost_line(mock.Mock(site=SITE, placed=[]))
+        self.assertTrue(said.startswith("About $4,600–$9,500"), said)
+        self.assertEqual(
+            [sourcing.about(n) for n in (0, 43, 96, 212, 961, 1049, 4567)],
+            [0, 40, 100, 200, 950, 1000, 4600])
+
     def test_berries_alone_never_come_to_more(self):
         """*Food for people* leaves a plan few kinds to fill with, and the
         words say *up to*."""

@@ -73,7 +73,7 @@ def _cancel(dialog, col) -> None:
 # ── Fill the gaps (OV-9) ────────────────────────────────────────────────────
 
 def fill_dialog(main, plan: dict) -> QDialog:
-    from src.sourcing import format_cost
+    from src.sourcing import about_cost
     dialog, col = _dialog(main, "Fill the gaps")
     col.addWidget(_label("Fill the gaps", _HEAD))
     col.addWidget(_label(
@@ -87,7 +87,7 @@ def fill_dialog(main, plan: dict) -> QDialog:
                 f"Plant low plants "
                 f"{round(100 * plan.get('spacing_m', 0.6))} cm apart: "
                 f"about {n} more plants "
-                f"({names}), {format_cost(*plan['cost'])} at nursery prices. "
+                f"({names}), {about_cost(*plan['cost'])} at nursery prices. "
                 "They fill in over two or three summers.",
                 "Plant them", "plant")
     _choice(dialog, col,
@@ -112,7 +112,7 @@ def fill_gaps(main) -> str:
             main._area_fill._place_plant_records(plan["records"])
     elif dialog.answer == "outline":
         from src.yard_overview_flow import run_action
-        run_action(main, "yard:bed")
+        run_action(main, "draw:bed")
     return dialog.answer
 
 

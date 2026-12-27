@@ -29,6 +29,7 @@ from typing import Callable, Iterable, Optional
 
 from src.log import get_logger
 from src.maintenance_calendar import says_prune
+from src.poison_words import edible_parts
 
 _log = get_logger(__name__)
 
@@ -98,7 +99,7 @@ def jobs_for(plant_ids: Iterable[int], month: int, *,
     by_status: dict = {}
     for row in fetch(ids, int(month)) or []:
         status = row.get("status")
-        if status == "harvest" and not (row.get("edible_parts") or "").strip():
+        if status == "harvest" and not edible_parts(row):
             continue
         if status == "pruning" and not says_prune(month):
             continue

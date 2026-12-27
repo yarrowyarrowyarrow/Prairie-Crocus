@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
 #: Single keys the map answers to while it has focus: ``(key, action, words)``.
 #: ``action`` names what the window does; the window maps it to a method.
 MAP_LETTERS: tuple = (
-    ("B", "boundary", "Draw the property boundary"),
+    ("B", "boundary", "Outline your yard, or one bed"),
     ("M", "measure", "Measure a distance"),
     ("N", "note", "Pin a note"),
     ("L", "legend", "Show or hide the map legend"),
@@ -64,7 +64,7 @@ MAP_KEYS: tuple = (
     ("+  and  −", "Zoom in and out"),
     ("Enter", "With a tool chosen, act at the centre of the map: place, add a "
               "corner, measure, pin a note"),
-    ("Shift+Enter", "Finish a boundary, hedgerow, shape, fill area or contour"),
+    ("Shift+Enter", "Finish an outline, hedge, shape, fill area or contour"),
     ("Esc", "Stop placing or drawing"),
     ("Delete, Backspace", "Delete what is selected on the map"),
 )

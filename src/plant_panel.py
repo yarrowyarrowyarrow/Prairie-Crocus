@@ -1015,15 +1015,11 @@ class PlantPanel(QWidget):
         return out
 
     def _prompt_unique_community_name(self, default: str) -> Optional[str]:
-        from PyQt6.QtWidgets import QInputDialog, QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
         from src.db import polycultures
-        name, ok = QInputDialog.getText(
-            self, "Save Plant Community",
-            "Name for the new plant community:", text=default,
-        )
-        if not ok:
-            return None
-        name = name.strip()
+        from src.plain_messages import ask_words
+        name = ask_words(self, "Save Plant Community",
+                         "Name for the new plant community:", default)
         if not name:
             return None
         if polycultures.get_polyculture_by_name(name) is not None:

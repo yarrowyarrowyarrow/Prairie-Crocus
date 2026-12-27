@@ -80,6 +80,7 @@ ADVANCED_CONTROLS: tuple = (
     "polyculture_panel._builder_rows",
     "polyculture_panel._mix_community_box",
     "share_panel.pictures",           # rank 7: Share's presentation pictures
+    "_sb_coords",                     # the pointer's latitude and longitude
 )
 
 #: Objects told the switch's state, for what is not a widget to hide: the

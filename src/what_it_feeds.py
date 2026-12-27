@@ -36,6 +36,7 @@ from __future__ import annotations
 from typing import Callable, Iterable, Optional
 
 from src.habitat_score import GROWING_SEASON_MONTHS, parse_month_range
+from src.poison_words import edible_parts
 
 #: Edge kinds that are food, in the order a row names them.
 FOOD_KINDS = ("nectar", "pollen", "larval_host", "fruit_food", "seed_food")
@@ -244,7 +245,7 @@ def _plant_rows(plant_ids, connect) -> dict:
         rows = conn.execute(
             f"SELECT id, common_name, scientific_name, plant_type, flower_form, "
             f"bloom_period, fruit_period, fruit_held_until, edible_parts, "
-            f"native_provinces "
+            f"toxicity_humans, native_provinces "
             f"FROM plants "
             f"WHERE id IN ({ph})",
             ids).fetchall()
@@ -531,7 +532,7 @@ def month_by_month(plant_ids: Iterable[int], *,
                 months[m - 1]["pollinators"].append(name)
         for m in fruit:
             months[m - 1]["birds"].append(name)
-        part = (p.get("edible_parts") or "").strip()
+        part = ", ".join(edible_parts(p))
         if part:
             for m in sorted(harvest.get(pid) or fruit):
                 months[m - 1]["people"].append((name, part))

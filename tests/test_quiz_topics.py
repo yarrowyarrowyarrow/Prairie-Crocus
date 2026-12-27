@@ -213,6 +213,20 @@ class FocusLengthAndHonesty(unittest.TestCase):
         self.assertEqual(Q.photo_status("flowering", Q.ALL, PLANTS,
                                         lambda url: True), (0, 0))
 
+    def test_a_quiz_opens_on_what_it_can_ask(self):
+        """V5.09 (F421): naming plants once there is a photograph for each
+        question; the twelve plants here have one each."""
+        every = lambda url: True  # noqa: E731
+        self.assertEqual(Q.first_topic(Q.ALL, 12, PLANTS, every), Q.NAMING)
+        self.assertEqual(Q.first_topic(Q.ALL, 13, PLANTS, every),
+                         Q.WITHOUT_PHOTOS)
+        self.assertEqual(Q.first_topic(Q.ALL, 1, PLANTS, lambda url: False),
+                         Q.WITHOUT_PHOTOS)
+        self.assertIn(Q.NAMING, Q.PHOTO_TOPICS)
+        self.assertNotIn(Q.WITHOUT_PHOTOS, Q.PHOTO_TOPICS)
+        self.assertEqual(len(_quiz(Q.WITHOUT_PHOTOS, n=5,
+                                   image_ok=lambda url: False)), 5)
+
     def test_an_unknown_topic_is_refused(self):
         with self.assertRaises(ValueError):
             _quiz("nonsense")

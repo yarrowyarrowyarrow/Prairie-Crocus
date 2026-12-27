@@ -24,6 +24,8 @@ from __future__ import annotations
 
 from typing import Mapping, Optional
 
+from src.poison_words import edible_words
+
 #: The section the season bar goes under: the colours and the form in words,
 #: then the months drawn (the long page wrote the months out over the bar).
 SEASON = "Looks like"
@@ -126,8 +128,9 @@ def simple(entry: Mapping, row: Optional[Mapping] = None, *,
     a = plant_priority.assess(row, plant_priority.records_near(home.key),
                               place=home.key)
     good = list(a.cautions) + _safety(row)
-    if entry.get("edible_parts"):
-        good.append("Edible parts: " + ", ".join(_tokens(entry["edible_parts"])))
+    eat = edible_words(entry)           # never without *check first* (F425)
+    if eat:
+        good.append("Edible parts: " + eat)
     # No band line since V3.58 (the owner: a grade implies the rest are not
     # good). A pond plant's need is the first caution; an off-list plant's
     # band is said by the last line.

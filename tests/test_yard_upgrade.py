@@ -222,6 +222,52 @@ class EachDrawnShapeAndLine(unittest.TestCase):
             self.assertEqual(after["shape_type"], st)
             self.assertEqual(after["height_m"], 6.0)
 
+    def test_a_scanned_label_loses_where_it_was_read(self):
+        """V5.09 (F418): the map said "Tree (canopy map)" and "Building
+        (LiDAR)". ``source`` keeps where it was read."""
+        for label, plain in (("Tree (LiDAR)", "Tree"),
+                             ("Tree (canopy map)", "Tree"),
+                             ("Tree (detected)", "Tree"),
+                             ("Ravine forest (LiDAR)", "Ravine forest"),
+                             ("Tree next door", "Tree next door"),
+                             ("Elm (planted 1962)", "Elm (planted 1962)")):
+            tree = {"type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [-113.5, 53.5]},
+                    "properties": {"element_type": "existing_tree",
+                                   "label": label, "source": "lidar",
+                                   "height_m": 9.0}}
+            project = {"features": [tree]}
+            U.upgrade(project)
+            props = project["features"][0]["properties"]
+            self.assertEqual((props["label"], props["source"]),
+                             (plain, "lidar"))
+            self.assertEqual(U.upgrade(project), 0, label)
+        house = _upgraded(_canopy("Building (OSM)", _rect(6, 6, 8, 10), 6.0,
+                                  label="Building (OSM)"))["properties"]
+        self.assertEqual((house["label"], house["shape_type"]),
+                         ("Building", "Building (OSM)"))
+
+    def test_no_pack_s_yard_or_example_says_where_a_label_was_read(self):
+        import json
+        from pathlib import Path
+        packs = Path(U.__file__).resolve().parent.parent / "data" / "regions"
+        found = []
+
+        def walk(node):
+            if isinstance(node, dict):
+                label = node.get("label")
+                if isinstance(label, str) and U._READ_FROM.search(label):
+                    found.append(label)
+                for v in node.values():
+                    walk(v)
+            elif isinstance(node, list):
+                for v in node:
+                    walk(v)
+
+        for path in packs.glob("*/region.json"):
+            walk(json.loads(path.read_text(encoding="utf-8")))
+        self.assertEqual(found, [])
+
     def test_a_tree_crown_and_an_imported_footprint_are_left(self):
         crown = _canopy("Tree canopy", _rect(6, 6, 6, 6), 8.0,
                         caster_kind="tree")

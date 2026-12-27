@@ -224,8 +224,10 @@ def assess(plant: Mapping, records: Optional[dict] = None, *,
         reasons.append(f"{_KEYSTONE_WORDS[genus]} feed more kinds of "
                        "caterpillar than almost any other plant")
     if rec.specialist:
-        reasons.append("Food that " + _join(sorted(set(rec.specialist))[:2])
-                       + " depend on")
+        who_needs = sorted(set(rec.specialist))[:2]
+        reasons.append(f"Food that {_join(who_needs)} depend on"
+                       if len(who_needs) > 1 or who_needs[0].endswith("s")
+                       else f"Food that the {who_needs[0]} depends on")
     if rec.birds:
         food = {"fruit": "Berries", "seed": "Seed"}.get(rec.bird_food,
                                                          "Berries or seed")

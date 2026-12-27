@@ -97,12 +97,11 @@ class AnalysisPanel(QWidget):
         self._tabs.tabBar().setUsesScrollButtons(False)
         self._tabs.tabBar().setExpanding(True)
         self._tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
-        # Tighter horizontal padding than the stock sub-tab style: this strip
-        # has to fit the side panel's 300px minimum on macOS too, whose system
-        # font renders wider than Windows/Linux at the same 11px (same trick
-        # as the top-level strip in app.py).
+        # Tighter horizontal padding than the stock sub-tab style: six names in
+        # a panel of 320 to 480 px. It is the least a name keeps, not what it
+        # gets: the bar shares out whatever room is left (V5.09, F426).
         self._tabs.setStyleSheet(inner_tab_stylesheet()
-                                 + "QTabBar::tab { padding: 4px 6px; }")
+                                 + "QTabBar::tab { padding: 4px 3px; }")
 
         self._build_sun_tab()
         # Manual contour drawing moved to Site → Slope analysis (it's

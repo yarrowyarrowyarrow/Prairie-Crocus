@@ -539,16 +539,66 @@ class TestTheLearnScreens(_TempDataDir):
         read as unclear. The first landscape is named for what it is, and a
         walk can be chosen instead."""
         from src.learn_window import LearnStudioWindow
-        win = LearnStudioWindow([], title="Aspen Parkland grove")
+        win = LearnStudioWindow([{"plant_id": 1, "common_name": "Yarrow"}],
+                                title="Aspen Parkland grove")
         w = win.panel._lesson_track
         self.assertEqual(w._about.itemText(0),
                          "The walk you planted in: Aspen Parkland grove")
+        self.assertEqual(w._about.currentIndex(), 0)
         walk = next(i for i in range(w._about.count())
                     if w._about.itemData(i) == ("walk", "boreal_mixedwood"))
         w._about.setCurrentIndex(walk)
         self.assertTrue(w._readout.isVisibleTo(w))
         self.assertIn("Boreal Mixedwood", w._readout.text())
         self.assertIn("caterpillar", w._readout.text())
+        win.close()
+
+    def test_the_first_lesson_is_about_a_walk_with_plants_in_it(self):
+        """F421 (V5.09): on a new install it was about "The walk you planted
+        in: Nothing is planted here yet." """
+        from src.learn_window import LearnStudioWindow
+        win = LearnStudioWindow([], "")
+        w = win.panel._lesson_track
+        words = [w._about.itemText(i) for i in range(w._about.count())]
+        self.assertFalse([x for x in words if "planted in" in x], words)
+        self.assertEqual(w._about.currentData(), ("walk", "aspen_parkland"))
+        self.assertIn("The walk: Aspen Parkland grove", w._readout.text())
+        self.assertNotIn("Nothing is planted", w._readout.text())
+        win.close()
+
+    def test_a_walk_visited_and_not_planted_in_is_talked_about(self):
+        from src.learn_window import LearnStudioWindow
+        win = LearnStudioWindow([], "Boreal Mixedwood")
+        w = win.panel._lesson_track
+        self.assertEqual(w._about.currentData(), ("walk", "boreal_mixedwood"))
+        self.assertEqual(win.windowTitle(),
+                         "Prairie Crocus: Lessons — Boreal Mixedwood")
+        win.close()
+
+    def test_the_walk_planted_in_comes_and_goes_with_its_plants(self):
+        """The window is kept and raised again (V3.42), so a walk planted in
+        since it opened has to come onto the list, and a reset one go."""
+        from src.learn_window import LearnStudioWindow
+        plants = [{"plant_id": 1, "common_name": "Yarrow"}]
+        win = LearnStudioWindow([], "")
+        w = win.panel._lesson_track
+
+        def offered():
+            return [w._about.itemData(i) for i in range(w._about.count())]
+        w._about.setCurrentIndex(offered().index(("walk", "riparian")))
+        win.set_walk([], "Wet Meadow / Marsh")             # nothing has changed
+        self.assertEqual(w._about.currentData(), ("walk", "riparian"))
+        win.set_walk(plants, "Boreal Mixedwood")
+        self.assertEqual(w._about.currentText(),
+                         "The walk you planted in: Boreal Mixedwood")
+        self.assertEqual(win.windowTitle(),
+                         "Prairie Crocus: Lessons — Boreal Mixedwood")
+        w._about.setCurrentIndex(offered().index(("walk", "riparian")))
+        win.set_walk(plants, "Boreal Mixedwood")           # nor has it here
+        self.assertEqual(w._about.currentData(), ("walk", "riparian"))
+        win.set_walk([], "Boreal Mixedwood")
+        self.assertEqual(w._about.currentData(), ("walk", "boreal_mixedwood"))
+        self.assertNotIn(("here", ""), offered())
         win.close()
 
     def test_the_lessons_door_opens_its_window(self):

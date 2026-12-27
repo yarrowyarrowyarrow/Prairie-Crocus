@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src import glossary, ui_style
+from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
 #: Appended to each explained widget's stylesheet so the widget's own `color:`
 #: cannot reach its tooltip. Light card, dark text, a little padding — legible
@@ -129,130 +130,6 @@ def _safe_is_running(thread) -> bool:
         return thread.isRunning()
     except RuntimeError:
         return False
-
-
-# ── Background fetcher ───────────────────────────────────────────────────────
-
-class _SiteFetchWorker(QObject):
-    """Runs in its own QThread; emits a signal per dataset as it completes."""
-
-    progress      = pyqtSignal(str)           # status message
-    rainfall      = pyqtSignal(object)        # dict | None
-    soil          = pyqtSignal(object)
-    elevation     = pyqtSignal(object)
-    hardiness     = pyqtSignal(object)
-    climate       = pyqtSignal(object)        # GDD / frost-window summary
-    winter        = pyqtSignal(object)        # snow-cover + survival metrics
-    ecoregion     = pyqtSignal(object)        # auto-detected AB ecoregion
-    wind          = pyqtSignal(object)        # seasonal wind rose (V2.13)
-    fast_ready    = pyqtSignal()              # fast batch done — climate may still be loading
-    finished      = pyqtSignal(dict)          # combined result dict
-
-    def __init__(self, lat: float, lng: float):
-        super().__init__()
-        self.lat, self.lng = lat, lng
-        self._cancelled = False
-
-    @pyqtSlot()
-    def run(self):
-        """V1.37: run the five fast fetches *concurrently* via a thread
-        pool, then declare "site data ready" as soon as they're all
-        in. Total perceived latency drops from ~sum-of-latencies
-        (sequential) to ~max-of-latencies (parallel) — typically
-        SoilGrids and Open-Meteo elevation run in 0.5-1.5 s and
-        used to stack, now they overlap. The slower climate fetch
-        still runs as a tail step so the GDD row updates from "—"
-        when its result arrives separately.
-
-        Cancellation is best-effort: in-flight HTTP requests can't
-        be interrupted, but no further work happens once cancel()
-        is called."""
-        from concurrent.futures import ThreadPoolExecutor
-        from src.property_data import (
-            fetch_rainfall, fetch_soil, fetch_elevation, fetch_hardiness,
-            fetch_climate, fetch_winter, fetch_ecoregion,
-        )
-        out = {"lat": self.lat, "lng": self.lng}
-
-        fast_steps = [
-            ("ecoregion", "Detecting ecoregion…",             fetch_ecoregion, self.ecoregion),
-            ("hardiness", "Looking up hardiness zone…",       fetch_hardiness, self.hardiness),
-            ("elevation", "Sampling Copernicus DEM…",         fetch_elevation, self.elevation),
-            ("rainfall",  "Computing ERA5-Land rainfall…",    fetch_rainfall,  self.rainfall),
-            ("soil",      "Querying SoilGrids…",              fetch_soil,      self.soil),
-        ]
-
-        def _run_step(fn):
-            try:
-                return fn(self.lat, self.lng)
-            except Exception:
-                return None
-
-        # Five concurrent HTTP / local-lookup calls. Sequential total
-        # was ~5 seconds; parallel runs in whatever the slowest single
-        # fetch takes (usually SoilGrids at ~1-2 s).
-        self.progress.emit("Fetching site data…")
-        with ThreadPoolExecutor(max_workers=len(fast_steps)) as pool:
-            future_to_step = {
-                pool.submit(_run_step, fn): (key, sig)
-                for key, _msg, fn, sig in fast_steps
-            }
-            # As each future completes, surface its result via the
-            # matching signal — the panel updates incrementally instead
-            # of waiting for the whole batch.
-            from concurrent.futures import as_completed
-            for future in as_completed(future_to_step):
-                if self._cancelled:
-                    break
-                key, sig = future_to_step[future]
-                value = future.result()
-                out[key] = value
-                sig.emit(value)
-
-        # Fast batch is in — flip the user-visible status to ready
-        # immediately. The climate signal will still arrive later.
-        self.fast_ready.emit()
-
-        if not self._cancelled:
-            # Prevailing wind for the Climate-context row (V2.13). Instant on
-            # a wind_cache hit; one Open-Meteo archive call otherwise. The
-            # rose is deliberately NOT added to `out` — it lives in the DB
-            # cache, and `out` is persisted into the project JSON.
-            self.progress.emit("Reading wind history…")
-            try:
-                from src.wind import get_wind_summary
-                wind_value = get_wind_summary(self.lat, self.lng)
-            except Exception:
-                wind_value = None
-            self.wind.emit(wind_value)
-
-        if not self._cancelled:
-            self.progress.emit("Computing growing-degree days…")
-            try:
-                value = fetch_climate(self.lat, self.lng)
-            except Exception:
-                value = None
-            out["climate"] = value
-            self.climate.emit(value)
-
-        if not self._cancelled:
-            # Winter snow-cover + survival metrics (insulation half of the snow
-            # story) — a second archive call, run after climate; modelled in
-            # src/snow.py.
-            self.progress.emit("Modelling winter snow cover…")
-            try:
-                wvalue = fetch_winter(self.lat, self.lng)
-            except Exception:
-                wvalue = None
-            out["winter"] = wvalue
-            self.winter.emit(wvalue)
-            # Clear the progress line once the slow tail fetches are done.
-            self.progress.emit("Site data ready.")
-
-        self.finished.emit(out)
-
-    def cancel(self):
-        self._cancelled = True
 
 
 # ── Geocode worker (Nominatim, Alberta-bounded) ─────────────────────────────
@@ -404,6 +281,10 @@ class SitePanel(QWidget):
     #: "Print this sheet" on Notes (F32): the prompts as a page.
     print_field_sheet_requested = pyqtSignal()
 
+    #: The button that puts the pin on the map by hand, which the address
+    #: search names when it cannot help.
+    DROP_BUTTON = "Click my yard on the map"
+
     # Site photo overlay (F24, P11). Import a yard/drone photo as a map underlay,
     # adjust its on-map width + opacity, toggle it, or remove it.
     site_photo_import_requested = pyqtSignal(str)     # image file path
@@ -470,10 +351,10 @@ class SitePanel(QWidget):
         tabs.tabBar().setUsesScrollButtons(False)
         tabs.tabBar().setExpanding(True)
         tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
-        # Tighter tab padding than the stock sub-tab style: four labels have
-        # to fit the panel's 300 px minimum (same trick as the Analysis strip).
+        # Tighter tab padding than the stock sub-tab style, as the Design
+        # strip's: the least a name keeps, not what it gets.
         tabs.setStyleSheet(inner_tab_stylesheet()
-                           + "QTabBar::tab { padding: 4px 5px; }")
+                           + "QTabBar::tab { padding: 4px 3px; }")
         outer.addWidget(tabs)
         # Kept, with two of the pages, so pages can be put beside them and a
         # jump can open Site Info whatever page is in front.
@@ -562,15 +443,17 @@ class SitePanel(QWidget):
         # Existing pin label / coords readout.
         pin_form = QFormLayout()
         pin_form.setContentsMargins(0, 0, 0, 0)
-        self._lbl_label = QLabel("—")
+        self._lbl_label = QLabel("")
         self._lbl_label.setWordWrap(True)
         self._lbl_coords = QLabel("—")
         pin_form.addRow("Location:", self._lbl_label)
         pin_layout.addLayout(pin_form)
+        self._pin_form = pin_form
+        self._show_address()
 
         # Action buttons (manual pin drop / refresh / clear).
         btn_row = QHBoxLayout()
-        self._btn_drop = QPushButton("Click my yard on the map")
+        self._btn_drop = QPushButton(self.DROP_BUTTON)
         self._btn_drop.setToolTip(
             "Then click your yard on the map to put its pin there.")
         self._btn_drop.setStyleSheet(_BTN_PRIMARY)
@@ -584,19 +467,17 @@ class SitePanel(QWidget):
 
         self._btn_refresh = QPushButton("Refresh data")
         self._btn_refresh.setToolTip(
-            "Re-fetch this site's climate, soil, elevation and frost dates.\n"
-            "Results are cached with the project, so this is only needed if\n"
-            "you moved the pin or were offline the first time."
-        )
+            "Ask again for your yard's climate, soil and height. They are\n"
+            "saved with your design, so you need this only if you were\n"
+            "offline the first time.")
         self._btn_refresh.setStyleSheet(_BTN_SECONDARY)
         self._btn_refresh.clicked.connect(self._refresh_clicked)
         btn_row.addWidget(self._btn_refresh)
 
         self._btn_clear = QPushButton("Clear pin")
         self._btn_clear.setToolTip(
-            "Remove the property pin and the site data fetched for it.\n"
-            "Your boundary and plants are not affected."
-        )
+            "Take the pin off the map, and what was found for it.\n"
+            "Your outline and plants stay.")
         self._btn_clear.setStyleSheet(_BTN_SECONDARY)
         self._btn_clear.clicked.connect(self.pin_clear_requested.emit)
         btn_row.addWidget(self._btn_clear)
@@ -615,10 +496,8 @@ class SitePanel(QWidget):
 
         self._lbl_status = QLabel("")
         self._lbl_status.setWordWrap(True)
-        self._lbl_status.setStyleSheet(
-            "color: #ffcc80; font-size: 12px; padding: 2px 4px;"
-        )
         layout.addWidget(self._lbl_status)
+        self._say("")
 
         # ── Four lines, then Details (V3.30, WD-2; decision W5) ───────
         # Where, Cold, Rain and Soil in plain words (src/site_summary.py);
@@ -803,7 +682,7 @@ class SitePanel(QWidget):
         self._lbl_rain_note.setVisible(False)
         self._rain_form = rl
         rl.addRow("Annual mean:", self._lbl_rain_annual)
-        rl.addRow("Monthly mm:",  self._lbl_rain_monthly)
+        rl.addRow("Each month, mm:", self._lbl_rain_monthly)
         rl.addRow("Growing rain:", self._lbl_rain_growing)
         rl.addRow("Snow → melt:",  self._lbl_rain_snow)
         rl.addRow("",             self._lbl_rain_note)
@@ -1197,7 +1076,7 @@ class SitePanel(QWidget):
         self._auto_area_source.addItems([
             "Current map view",
             "Drag rectangle on map…",
-            "Use property boundary",
+            "My yard's outline",
         ])
         self._auto_area_source.setToolTip(
             "Where to compute slope. 'Drag rectangle' lets you pick a "
@@ -1297,7 +1176,7 @@ class SitePanel(QWidget):
         btn_auto = QPushButton("Generate")
         btn_auto.setToolTip(
             "Download elevation data for this area and draw contour lines +\n"
-            "a slope map. Needs a property pin (or a boundary) first."
+            "a slope map. Needs your yard's pin, or an outline, first."
         )
         btn_auto.setStyleSheet(_BTN_PRIMARY)
         btn_auto.clicked.connect(self._on_auto_terrain_generate)
@@ -1403,26 +1282,48 @@ class SitePanel(QWidget):
     def set_pin(self, lat: float, lng: float, label: str = "", fetch: bool = True):
         """Set the active property pin.
 
-        ``fetch=True`` (the default) starts a background data fetch.
-        Pass ``fetch=False`` when restoring a saved project so the cached
-        results aren't immediately overwritten by a network round-trip.
+        ``fetch=True`` (the default) starts a background data fetch; a
+        design's own pin comes through :meth:`show_saved`, which does not.
         """
-        self._lat, self._lng, self._label = lat, lng, label or self._label
+        # A pin put somewhere else has no address until the lookup answers
+        # (never, offline): it kept the last place's (V5.09, F418).
+        here = (self._lat, self._lng) == (lat, lng)
+        self._lat, self._lng = lat, lng
+        self._label = label or (self._label if here else "")
         self._lbl_coords.setText(f"{lat:.5f}, {lng:.5f}")
         self._facts = {"lat": lat, "lng": lng, "label": self._label}
         self._show_coverage()
         # Nurseries are local (no network) — fill immediately on pin.
         self._update_nurseries(lat, lng)
-        if self._label:
-            self._lbl_label.setText(self._label)
-        else:
-            self._lbl_label.setText("(custom pin)")
+        self._show_address()
         self._reset_data_rows()
         self._refresh_summary()
+        self._say("")
         if fetch:
             self._start_fetch()
-        else:
-            self._lbl_status.setText("Showing cached data — click Refresh to update.")
+
+    def _show_address(self):
+        """The pin's address, on a line that is there once one is known."""
+        self._lbl_label.setText(self._label)
+        self._pin_form.setRowVisible(self._lbl_label, bool(self._label))
+
+    def show_saved(self, lat: float, lng: float, label: str, readings: dict):
+        """A design just opened (V5.09, F416): its pin, the ``readings`` it was
+        saved with (``site_fetch.saved``), and a question only for what it was
+        saved without. The answers say they are an opening's
+        (``site_data_updated``'s ``opening``, :attr:`opening`), so nobody takes
+        them for a change to the design."""
+        self._cancel_thread()
+        self._label = ""            # the last design's, else, on a bare pin
+        self.set_pin(lat, lng, label, fetch=False)
+        for key, slot in (("hardiness", self._on_hardiness),
+                          ("elevation", self._on_elevation),
+                          ("rainfall",  self._on_rainfall),
+                          ("soil",      self._on_soil),
+                          ("winter",    self._on_winter)):
+            if key in readings:
+                slot(readings[key])
+        self._start_fetch(opening=readings)
 
     def clear_pin(self):
         """Forget the pin and reset the panel."""
@@ -1522,8 +1423,8 @@ class SitePanel(QWidget):
 
     def _refresh_clicked(self):
         if not self.has_pin():
-            self._lbl_status.setText(
-                "Find your yard first: type your address above.")
+            self._say("Find your yard first: type your address above.",
+                      warn=True)
             return
         self._reset_data_rows()
         self._start_fetch()
@@ -1541,22 +1442,24 @@ class SitePanel(QWidget):
             f"color: {'#ffcc80' if cov.kind != region.REGION else '#c8e6c9'};"
             " font-size: 13px; padding: 2px 4px;")
 
-    def _set_status(self, text: str):
-        """The fetch's progress line. "Site data ready." is not said for a pin
-        outside the provinces, where most of it cannot be (V3.25, ED-8)."""
-        if getattr(self, "_outside", False) and text.startswith("Site data ready"):
-            text = ("Done. What no source covers for this pin is left "
-                    "blank.")
+    def _say(self, text: str, warn: bool = False):
+        """The line under the pin: what is being asked for, or, in a
+        warning's orange, why a search could not help; gone when empty (it
+        said "Site data ready." in that orange for good, V5.09, F418)."""
+        self._lbl_status.setStyleSheet(
+            f"color: {'#ffcc80' if warn else '#a5d6a7'}; font-size: 12px; "
+            "padding: 2px 4px;")
         self._lbl_status.setText(text)
+        self._lbl_status.setVisible(bool(text))
 
     def _set_empty_state(self):
         self._outside = False
         if hasattr(self, "_lbl_coverage"):
             self._lbl_coverage.setText("")
             self._lbl_coverage.setVisible(False)
-        self._lbl_label.setText(_DASH)
+        self._show_address()
         self._lbl_coords.setText(_DASH)
-        self._lbl_status.setText("")
+        self._say("")
         self._facts = {}
         self._refresh_summary()
         self._reset_data_rows()
@@ -1595,18 +1498,27 @@ class SitePanel(QWidget):
         self._lbl_soil_depth.setText(_DASH)
         self._lbl_soil_src.setText("")
 
-    def _start_fetch(self):
+    #: Whether the answers now arriving fill in a design just opened, rather
+    #: than a pin a person put down (V5.09).
+    opening = False
+
+    def _start_fetch(self, opening=None):
         self._cancel_thread()
+        self.opening = opening is not None
         if self._lat is None or self._lng is None:
             return
-        self._lbl_status.setText("Fetching site data…")
+        # Only what is worth waiting for is said: a design with its readings
+        # has nothing to wait for.
+        if not opening:
+            self._say(ASKING)
 
         thread = QThread(self)
-        worker = _SiteFetchWorker(self._lat, self._lng)
+        worker = _SiteFetchWorker(self._lat, self._lng, opening)
         worker.moveToThread(thread)
 
         thread.started.connect(worker.run)
-        worker.progress.connect(self._set_status)
+        if not opening:
+            worker.progress.connect(self._say)
         worker.hardiness.connect(self._on_hardiness)
         worker.elevation.connect(self._on_elevation)
         worker.rainfall.connect(self._on_rainfall)
@@ -1615,7 +1527,6 @@ class SitePanel(QWidget):
         worker.winter.connect(self._on_winter)
         worker.ecoregion.connect(self._on_ecoregion)
         worker.wind.connect(self._on_wind)
-        worker.fast_ready.connect(self._on_fast_ready)
         worker.finished.connect(self._on_finished)
 
         # Auto-teardown chain: when the worker emits finished, quit the
@@ -1652,7 +1563,7 @@ class SitePanel(QWidget):
                 pass
             for sig_name in ("progress", "hardiness", "elevation",
                              "rainfall", "soil", "climate", "winter",
-                             "ecoregion", "fast_ready", "finished"):
+                             "ecoregion", "wind", "finished"):
                 try:
                     getattr(worker, sig_name).disconnect()
                 except (TypeError, RuntimeError):
@@ -1662,12 +1573,6 @@ class SitePanel(QWidget):
                 thread.quit()
             except RuntimeError:
                 pass
-
-    def _cleanup_thread(self):
-        # Retained for backward-compat with any external callers; the
-        # auto-teardown chain in _start_fetch now handles deletion.
-        self._worker = None
-        self._thread = None
 
     # ── Slot handlers (UI thread) ───────────────────────────────────────────
 
@@ -1888,9 +1793,9 @@ class SitePanel(QWidget):
         )
         months = data.get("monthly_mm") or []
         if len(months) == 12:
-            names = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-            row = "  ".join(f"{n}:{int(round(v))}" for n, v in zip(names, months))
-            self._lbl_rain_monthly.setText(row)
+            names = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+            self._lbl_rain_monthly.setText("  ".join(
+                f"{n}\u00a0{v:.0f}" for n, v in zip(names, months)))
         self._lbl_rain_src.setText(data.get("source", ""))
         self._show_precip_timing(data)
         self._fact("rain", data)
@@ -1956,18 +1861,15 @@ class SitePanel(QWidget):
         self._lbl_soil_src.setText(data.get("source", ""))
         self._fact("soil", data)
 
-    def _on_fast_ready(self):
-        """The non-climate fetches are in — flip the user-visible status
-        to ready immediately, even though the slower climate call is
-        still running in the worker. The climate row will update from
-        '—' when its signal arrives."""
-        self._set_status("Site data ready.")
+    #: Said once the answers are in, for a pin outside the provinces: most of
+    #: it cannot be (V3.25, ED-8). Inside them the four lines say it.
+    BLANKS_TEXT = "What no source covers for this pin is left blank."
 
     def _on_finished(self, result: dict):
-        """The worker has finished every step including the slower
-        climate fetch. The status text is already 'ready' from
-        ``_on_fast_ready``; this signal just propagates the full
-        result dict to the rest of the app."""
+        """Every question is answered, the slow ones too: the line that said
+        so goes, and the whole result goes to the rest of the app."""
+        self._say(self.BLANKS_TEXT
+                  if self._outside and not self.opening else "")
         self.site_data_updated.emit(result)
 
     # ── Auto-generated slope analysis ───────────────────────────────────────
@@ -2104,9 +2006,9 @@ class SitePanel(QWidget):
         marg_row = QHBoxLayout()
         marg_lbl = QLabel("Neighbours within:")
         marg_lbl.setToolTip(
-            "Buildings/trees outside your boundary but within this distance "
+            "Buildings/trees outside your outline but within this distance "
             "are kept too — their shade falls on your site. Set 0 to import "
-            "only what's inside the boundary.")
+            "only what's inside the outline.")
         marg_row.addWidget(marg_lbl)
         self._osm_margin = QDoubleSpinBox()
         marg_lbl.setBuddy(self._osm_margin)
@@ -2319,7 +2221,7 @@ class SitePanel(QWidget):
         q = self._addr_input.text().strip()
         if not q:
             return
-        self._lbl_status.setText("Searching…")
+        self._say("Searching…")
         self._run_geocode(q)
 
     def _run_geocode(self, query: str):
@@ -2351,41 +2253,41 @@ class SitePanel(QWidget):
 
     # What the address search says when it cannot help (V3.19, QF-3, R6).
     # F45: a dead end is where a beginner gives up, so each names the way
-    # through. Offline, Pin Drop is not a workaround but the supported path.
+    # through, by the button's own words (V5.09: both named "Use Pin Drop…",
+    # which had not been on it since V3.30). Offline, that is not a workaround
+    # but the supported path.
     # The search covers Saskatchewan too since V2.14, so "No Alberta results"
     # was wrong twice over: it blamed the address when the connection failed.
     # A miss is a miss across both provinces: a search near the map's view
     # that finds nothing asks again across both (_GeocodeWorker).
     NO_MATCH_TEXT = (
         "No address found in Alberta or Saskatchewan. Try a nearby "
-        "intersection or town name, or click “Use Pin Drop…” and then "
-        "your yard on the map.")
+        f"intersection or town name, or press “{DROP_BUTTON}”.")
     # Not "needs an internet connection": the same answer comes back when
     # the search service is busy or refuses (an HTTP 429, 403 or 503), and
     # then a connected person is sent to check a connection that works
     # (V3.19, QF-3 review). Which one it was goes to the log.
     COULD_NOT_SEARCH_TEXT = (
         "Couldn't search for addresses just now. Check your internet "
-        "connection and try again, or click “Use Pin Drop…” and then your "
-        "yard on the map.")
+        f"connection and try again, or press “{DROP_BUTTON}”.")
 
     def _on_geocode_failed(self, _reason: str = ""):
         self._addr_results.clear()
         self._addr_results.setVisible(False)
-        self._lbl_status.setText(self.COULD_NOT_SEARCH_TEXT)
+        self._say(self.COULD_NOT_SEARCH_TEXT, warn=True)
 
     def _on_geocode_results(self, hits: list):
         self._addr_results.clear()
         if not hits:
             self._addr_results.setVisible(False)
-            self._lbl_status.setText(self.NO_MATCH_TEXT)
+            self._say(self.NO_MATCH_TEXT, warn=True)
             return
         for h in hits:
             item = QListWidgetItem(h["label"])
             item.setData(Qt.ItemDataRole.UserRole, (h["lat"], h["lng"]))
             self._addr_results.addItem(item)
         self._addr_results.setVisible(True)
-        self._lbl_status.setText("")
+        self._say("")
 
     def _on_address_pick(self, item):
         data = item.data(Qt.ItemDataRole.UserRole)

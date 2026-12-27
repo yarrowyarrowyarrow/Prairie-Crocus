@@ -236,7 +236,7 @@ def detect_treetops(chm, gt: tuple, to_lnglat: Callable, *,
             "lat": float(lat), "lng": float(lng),
             "height_m": round(h, 1),
             "radius_m": round(crown_r_m, 1),
-            "label": "Tree (detected)",
+            "label": "Tree",
             "source": "canopy-height",
             "foliage": None,      # no spectral data in a height map
             "detect_confidence": "high (canopy-height map)",
@@ -318,7 +318,7 @@ def import_chm_result(res: Optional[dict], project_dict: dict, *,
            f"{'s' if len(items) != 1 else ''} taller than "
            f"{res.get('min_height_m', _MIN_TREE_HEIGHT_M):.0f} m")
     if boundary and len(boundary) >= 3:
-        msg += (f"; kept {len(kept)} ({n_inside} inside your boundary + "
+        msg += (f"; kept {len(kept)} ({n_inside} inside your outline + "
                 f"{n_neigh} neighbour{'s' if n_neigh != 1 else ''} within "
                 f"{margin_m:.0f} m)")
     elif area_note:

@@ -227,7 +227,7 @@ def caster_line_html(text: str, colour: str) -> str:
 # ── The list Sun & Shade › Existing features shows (V3.37) ───────────────────
 
 def describe_feature(feature: dict) -> str:
-    """A row's first words: "Tree (canopy height) · crown 6 m · 11 m tall".
+    """A row's first words: "Tree · a conifer · crown 6 m · 11 m tall".
     Shared with the scan's review list (``features_scan_flow``)."""
     props = feature.get("properties") or {}
     tree = is_tree(props)
@@ -274,7 +274,7 @@ def _offset_m(point, middle) -> tuple[float, float]:
 def where_from(point, middle) -> str:
     """"12 m north-west": from the yard's middle to ``point``, both
     ``(lat, lng)``; "in the middle" within 2 m; "" when either is unknown.
-    Rows that would otherwise read alike (four "Tree (detected)") differ by
+    Rows that would otherwise read alike (four "Tree") differ by
     where they are, which is how a person tells them apart."""
     if not point or not middle:
         return ""

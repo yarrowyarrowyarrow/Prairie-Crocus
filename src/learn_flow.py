@@ -68,7 +68,7 @@ def open_studio(main, page: str = LESSONS) -> None:
         if win is None:
             win = windows[page] = LearnStudioWindow(plants, title, page=page)
         else:
-            win.set_plants(plants)
+            win.set_walk(plants, title)
         win.show()
         win.raise_()
         win.activateWindow()

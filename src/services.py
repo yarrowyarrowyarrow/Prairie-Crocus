@@ -156,8 +156,8 @@ NOT_ASKED: dict = {
 #: The title of the words below, wherever they stand.
 PRIVACY_TITLE = "What leaves your computer"
 
-#: What leaves the computer, as the owner approved it, word for word, on
-#: 26 December 2026 (docs/feedback/2026-12-26-use-the-privacy-words.txt). It is
+#: What leaves the computer, as the owner approved it, word for word, on 26 and
+#: 27 December 2026 (docs/feedback/2026-12-27-make-the-seven-fixes.txt). It is
 #: their promise: ask before changing a word of it, and change every copy with
 #: it (the README, data/guide.md, both release workflows). In Markdown, as the
 #: copies are, so that they can be the same.
@@ -166,14 +166,15 @@ PRIVACY = (
     "press Find. A yard you click on the map goes there too, to look up its "
     "address. Your yard's pin goes to Open-Meteo and SoilGrids, for its "
     "climate, wind and soil. A box around your yard goes to the City of "
-    "Edmonton or Natural Resources Canada, for the height of its ground. The "
-    "map's tile servers see the part of the map on screen, and iNaturalist's "
-    "photo store sees which photographs you are shown. **Scan this area** "
-    "also sends the box to OpenFreeMap (or to Overpass, when that does not "
-    "answer), and to Meta's canopy map where the City has no survey. **Check "
-    "for Updates** asks GitHub for the newest version. Nothing else is sent: "
-    "there is no account, no analytics, and feedback goes only when you send "
-    "it. A photograph you add has its location removed.")
+    "Edmonton, Natural Resources Canada or Open-Meteo, for the height of "
+    "its ground. The map's tile servers see the part of the map on screen, "
+    "and iNaturalist's photo store sees which photographs you are shown. "
+    "**Scan this area** also sends the box to OpenFreeMap (or to Overpass, "
+    "when that does not answer), and to Meta's canopy map and Esri's "
+    "satellite photos where the City has no survey. **Check for Updates** "
+    "asks GitHub for the newest version. Nothing else is sent: there is no "
+    "account, no analytics, and feedback goes only when you send it. A "
+    "photograph you add has its location removed.")
 
 
 def privacy_html() -> str:

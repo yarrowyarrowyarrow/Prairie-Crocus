@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from src import citations
 from src.nativity import provinces
+from src.poison_words import edible_words
 from src.site_share import photo_card as share_photo
 from src.sourcing import describe as sourcing_text
 from src.static_site import _first_photo, hub_slug
@@ -341,7 +342,7 @@ def _wildlife_section(entry: dict, model: dict, depth: int) -> str:
 def _extras_section(entry: dict, include_notes: bool = False) -> str:
     parts = []
     fields = [("Safety", entry.get("safety")),
-              ("Edible parts", _tokens(entry.get("edible_parts")))]
+              ("Edible parts", _tokens(edible_words(entry)))]
     # `notes` is unaudited free text and ~43 rows of it describe traditional
     # medicinal and plant-use practice. Publishing that to the open web is a
     # different act from showing it in a desktop panel: indexed, scraped,

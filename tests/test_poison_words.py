@@ -1,9 +1,12 @@
 """
 tests/test_poison_words.py: what a design holds that is rated poisonous, in
-*About this plan*, the printed plan and its text (F410, V5.05).
+*About this plan*, the printed plan and its text (F410, V5.05); and a part to
+eat, never named without *check first*, nor on a plant rated highly poisonous
+to people (F425, V5.09).
 """
 
 import os
+import re
 import sys
 import unittest
 
@@ -67,6 +70,105 @@ class TestTheWords(unittest.TestCase):
         self.assertIn("Poisonous to pets if eaten", cautions)
         self.assertTrue(poison_words.line([row["id"]]).startswith(
             "Poisonous to pets if eaten"))
+
+
+class TestAPartToEat(unittest.TestCase):
+    """Until V5.09, 96 of the 233 plants a person is offered said "Not checked
+    for poison" and listed parts to eat, with nothing to say check first."""
+
+    @classmethod
+    def setUpClass(cls):
+        from src.db.plants import get_all_plants
+        cls.rows = get_all_plants()
+        cls.listed = [r for r in cls.rows if r.get("edible_parts")]
+        cls.high = [r for r in cls.listed if r["toxicity_humans"] == "high"]
+
+    def test_the_words(self):
+        said = poison_words.edible_words
+        self.assertEqual(
+            said({"edible_parts": "fruit,young_shoots; seeds (roasted)"}),
+            "fruit, young shoots, seeds (roasted). Check a plant with a book "
+            "or a person before you eat it.")
+        self.assertEqual(said({"edible_parts": "fruit",
+                               "toxicity_humans": "low",
+                               "toxicity_pets": "high"}),
+                         "fruit. " + poison_words.CHECK_FIRST)
+        for row in ({"edible_parts": "shoots", "toxicity_humans": "high"},
+                    {"edible_parts": ""}, {"edible_parts": None}, {}, None):
+            self.assertEqual(said(row), "")
+            self.assertEqual(poison_words.edible_parts(row), [])
+
+    def test_the_records_are_as_they_were(self):
+        """What a page may say changed, and no record did."""
+        self.assertEqual(sorted(r["common_name"] for r in self.high),
+                         ["Oval-leaf Milkweed", "Showy Milkweed"])
+        self.assertGreater(len(self.listed), 150)
+
+    def test_every_plant_page(self):
+        from src import plant_page_sections as pps
+        from src.plant_directory import species_entry
+        named = 0
+        for row in self.rows:
+            page = dict(pps.simple(species_entry(row["id"]), row,
+                                   place="edmonton"))
+            good = page.get("Good to know", "")
+            with self.subTest(plant=row["common_name"]):
+                self.assertEqual("Edible parts: " in good,
+                                 good.endswith(poison_words.CHECK_FIRST))
+                self.assertNotIn("_", good)
+                if row["toxicity_humans"] == "high":
+                    self.assertNotIn("Edible parts", good)
+                    self.assertNotIn("Harvest in", page["Growing it"])
+            named += "Edible parts: " in good
+        self.assertEqual(named, len(self.listed) - len(self.high))
+
+    def test_the_website(self):
+        from src.site_facet_values import _edible
+        from src.static_site_species import _extras_section
+        self.assertIn("<h3>Edible parts</h3><p>Fruit, leaves. "
+                      + poison_words.CHECK_FIRST + "</p>",
+                      _extras_section({"edible_parts": "fruit,leaves"}))
+        self.assertNotIn("Edible", _extras_section({"edible_parts": ""}))
+        self.assertEqual([_edible(r) for r in self.high], [[], []])
+        self.assertEqual(_edible({"edible_parts": "fruit"}), ["edible"])
+
+    def test_no_poisonous_plant_is_ever_to_harvest(self):
+        from src import month_tasks, phenology, what_it_feeds
+        berry = next(r for r in self.rows
+                     if r["common_name"] == "Saskatoon Berry")
+        ids = [r["id"] for r in self.high] + [berry["id"]]
+        year = what_it_feeds.month_by_month(ids)["months"]
+        self.assertEqual({n for m in year for n, _p in m["people"]},
+                         {"Saskatoon Berry"})
+        jobs = {n for m in range(1, 13)
+                for words, names in month_tasks.jobs_for(ids, m)
+                if words == "harvest" for n in names}
+        self.assertEqual(jobs, {"Saskatoon Berry"})
+        dash = phenology.build_phenology([{"plant_id": i} for i in ids])
+        self.assertEqual({t["name"] for m in dash["months"]
+                          for t in m["tasks"] if t["status"] == "harvest"},
+                         {"Saskatoon Berry"})
+
+    def test_nothing_reads_the_record_another_way(self):
+        """A page that read the column itself could forget the warning."""
+        src = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "src")
+        reads = re.compile(r"""\.get\(["']edible_parts["']\)|"""
+                           r"""\[["']edible_parts["']\](?!\s*=)""")
+        found = set()
+        for folder, _dirs, files in os.walk(src):
+            for name in files:
+                path = os.path.join(folder, name)
+                if name.endswith(".py"):
+                    with open(path, encoding="utf-8") as fh:
+                        if reads.search(fh.read()):
+                            found.add(os.path.relpath(path, src)
+                                      .replace(os.sep, "/"))
+        self.assertEqual(found, {
+            "poison_words.py",
+            "plant_page_sections.py",     # whether to say *Harvest in*
+            "phenology.py",               # what it filled from the rule
+        })
 
 
 class TestWhereTheyAre(unittest.TestCase):

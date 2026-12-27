@@ -75,17 +75,17 @@ STRIP = tuple(range(4, 11))
 SEE_3D = ("See it in 3D", "view3d:street")
 
 #: The street cues: (what is there, the next step, the action, its target).
-#: Only a drawn kind has an action, which opens Placement › Yard on it (V3.72;
-#: it opened Draw › Shape); the order is ``cues_to_care``'s.
+#: Only a drawn kind has an action, which begins drawing it (V5.09, F417; it
+#: opened Placement › Yard on it); the order is ``cues_to_care``'s.
 _CUES = {
     "mown_edge": ("a mown strip", "a mown strip about a metre wide along the "
-                  "street", "Draw a mown strip", "yard:lawn"),
+                  "street", "Draw a mown strip", "draw:lawn"),
     "crisp_border": ("a clear edge", "a clear edge around the bed",
-                     "Draw the bed's edge", "yard:bed"),
+                     "Draw the bed's edge", "draw:bed"),
     "height_graded": ("tall plants at the back", "the tallest plants toward "
                       "the back", "", ""),
     "visible_path": ("a path", "a path or a way in", "Draw a path",
-                     "yard:path"),
+                     "draw:path"),
     "showy_repeat": ("a repeated showy flower", "one showy flower repeated "
                      "three or more times", "", ""),
 }
@@ -304,7 +304,7 @@ def item_cover(d: Design) -> Item:
         return Item("cover", title, LOOK,
                     ["Outline your yard, or the beds you are planting, to see "
                      "how much of it the plants will cover."],
-                    "Outline my yard", "draw:boundary")
+                    "Outline my yard", "draw")
     words = yo.share_words(c["share"])
     line = (f"Once grown, the plants will cover {words} of the area you "
             f"outlined ({c['covered_m2']:.0f} of {c['area_m2']:.0f} m²).")
@@ -426,7 +426,7 @@ def item_cost(d: Design) -> Item:
               "litres": water_budget.round_litres(litres) if litres else "",
               "caveat": " ".join(lines[:2])}
     return Item("cost", "What it will take", PLAN, lines,
-                "Print the shopping list and care plan", "export:pdf",
+                "Print the plan (PDF)", "export:pdf",
                 ("See the hours", "advanced:over_time"), figure=figure)
 
 

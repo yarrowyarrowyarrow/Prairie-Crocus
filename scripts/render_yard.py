@@ -295,7 +295,7 @@ def _tree(east, north, height, radius, foliage):
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
             "properties": {"element_type": "existing_tree", "height_m": height,
                            "canopy_radius_m": radius,
-                           "label": "Tree (canopy map)",
+                           "label": "Tree",
                            "struct_id": "existing_tree", "source": "canopy",
                            "tree_foliage": foliage}}
 

@@ -420,19 +420,17 @@
         areaM2.toFixed(1) + ' m²' :
         (areaM2 / 10000).toFixed(2) + ' ha';
 
-      // Centre label. A shade caster shows a compact badge — a house/tree icon
-      // (by what it represents) plus the height, e.g. "🏠 5m" / "🌳 5m" —
-      // instead of the busier "<label> ☀ 5m". A flat area shape keeps its text
-      // label. Hidden together with the shape via the "Structures" view toggle.
+      // Centre label. A shade caster's has a house's or a tree's icon before
+      // its name; its height is in the tooltip (until V5.09 the label was the
+      // height, and a house was called "🏠 5.5m"). A flat area shape keeps its
+      // text label. Hidden with the shape by the "Structures" view toggle.
       var center = polygon.getBounds().getCenter();
       if (label || shapeType !== 'Custom' || castsShade) {
-        var displayLabel;
-        if (castsShade) {
-          var treeCaster = /tree/i.test(shapeType) || cfg.caster_kind === 'tree';
-          displayLabel = (treeCaster ? '🌳 ' : '🏠 ') + heightM + 'm';
-        } else {
-          displayLabel = label || cfg.kind_words || shapeType || 'Shape';
-        }
+        var treeCaster = /tree/i.test(shapeType) || cfg.caster_kind === 'tree';
+        var displayLabel = !castsShade
+          ? label || cfg.kind_words || shapeType || 'Shape'
+          : treeCaster ? '🌳 ' + (label || 'Tree')
+          : '🏠 ' + (label || cfg.kind_words || 'Building');
         var labelIcon = L.divIcon({
           className: 'shape-label',
           html: escH(displayLabel),

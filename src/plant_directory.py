@@ -38,6 +38,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.nativity import SOURCE_FIELD
+from src.poison_words import edible_parts
 
 # ── The filter vocabulary ────────────────────────────────────────────────────
 #
@@ -168,7 +169,8 @@ def species_entry(plant_id: int, *,
         "morphology": _morphology(plant),
         "safety": _safety_notes(plant),
         "sourcing": _sourcing(plant),
-        "edible_parts": plant.get("edible_parts") or "",
+        # None of a plant rated highly poisonous to people (F425, V5.09).
+        "edible_parts": ", ".join(edible_parts(plant)),
         "notes": plant.get("notes") or "",
         "image_url": plant.get("image_url") or "",
         "image_attribution": plant.get("image_attribution") or "",

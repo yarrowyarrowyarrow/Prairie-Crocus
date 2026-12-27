@@ -657,7 +657,7 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
         "properties": {
             "element_type": "canopy_footprint",
             "shape_id": f"shape_osm_{uuid.uuid4().hex[:12]}",
-            "label": item.get("label") or "Building (OSM)",
+            "label": item.get("label") or "Building",
             "shape_type": "Building (OSM)",
             "fill_color": "#8d6e63",
             "stroke_color": "#5d4037",
@@ -741,8 +741,7 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
                 _DEFAULT_TREE_RADIUS_M if etype == "existing_tree"
                 else 4.0)),
             "label": item.get("label") or (
-                "Tree (OSM)" if etype == "existing_tree"
-                else "Building (OSM)"),
+                "Tree" if etype == "existing_tree" else "Building"),
             "struct_id": etype,
             "source": item.get("source") or "osm",
         }
@@ -786,7 +785,7 @@ def bbox_with_area_note(boundary, site_config: dict,
         raw = {"north": max(lats), "south": min(lats),
                "east": max(lngs), "west": min(lngs)}
         return (pad_bbox(raw, pad_m) if pad_m > 0 else raw,
-                f"your boundary + {pad_m:.0f} m margin")
+                f"your outline + {pad_m:.0f} m margin")
     lat, lng = site_config.get("latitude"), site_config.get("longitude")
     if lat is None or lng is None:
         return None, ""
@@ -795,8 +794,8 @@ def bbox_with_area_note(boundary, site_config: dict,
     dlng = radius_m / (M_PER_DEG_LAT * cos_lat)
     return ({"north": lat + dlat, "south": lat - dlat,
              "east": lng + dlng, "west": lng - dlng},
-            f"≈{radius_m:.0f} m around the pin — draw a property boundary "
-            "to control the area")
+            f"≈{radius_m:.0f} m around the pin — draw an outline to control "
+            "the area")
 
 
 def bbox_from_boundary_or_pin(boundary, site_config: dict,
@@ -907,7 +906,7 @@ def import_osm_result(res: Optional[dict], project_dict: dict, *,
         pass
     msg = f"Found {len(feats)} nearby; "
     if boundary and len(boundary) >= 3:
-        msg += (f"kept {len(kept)} ({n_inside} inside your boundary + "
+        msg += (f"kept {len(kept)} ({n_inside} inside your outline + "
                 f"{n_neigh} neighbour{'s' if n_neigh != 1 else ''} within "
                 f"{margin_m:.0f} m); ")
     elif area_note:

@@ -138,7 +138,7 @@ class TestBboxHelpers(unittest.TestCase):
         # ~30 m in degrees latitude.
         self.assertAlmostEqual(53.5000 - bbox["south"], 30.0 / 111320.0,
                                places=6)
-        self.assertIn("boundary", note)
+        self.assertIn("outline", note)
         self.assertIn("30 m", note)
 
     def test_pin_fallback_note_and_size(self):
@@ -147,7 +147,7 @@ class TestBboxHelpers(unittest.TestCase):
         self.assertAlmostEqual(bbox["north"] - bbox["south"],
                                2 * 60.0 / 111320.0, places=6)
         self.assertIn("around the pin", note)
-        self.assertIn("boundary", note)      # tells the user how to control it
+        self.assertIn("outline", note)       # tells the user how to control it
 
     def test_no_boundary_no_pin(self):
         bbox, note = osm.bbox_with_area_note(None, {})
@@ -469,7 +469,7 @@ class TestImportOsmResult(unittest.TestCase):
         self.assertEqual(out["found"], 2)
         self.assertEqual(out["kept"], 1)
         self.assertEqual(out["added"], 1)
-        self.assertIn("1 inside your boundary", out["message"])
+        self.assertIn("1 inside your outline", out["message"])
         self.assertIn("Delete", out["message"])
 
     def test_genuinely_empty_result(self):

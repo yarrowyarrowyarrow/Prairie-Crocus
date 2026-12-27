@@ -89,6 +89,21 @@ class ThePrivacyWords(unittest.TestCase):
                         "say in said_as what the privacy words call it; if "
                         "they do not name it, the owner has to approve that")
 
+    def test_who_measures_the_ground_and_who_a_scan_asks(self):
+        """V5.09: the words of V5.06 left out two the app asks a second thing:
+        Open-Meteo, for the height of the ground (every pin), and Esri, for
+        the satellite photo a scan tells the evergreens from."""
+        said = re.split(r"(?<=\.) ", services.PRIVACY.replace("**", ""))
+        ground = [s for s in said if "the height of its ground" in s]
+        scan = [s for s in said if s.startswith("Scan this area")]
+        self.assertEqual((len(ground), len(scan)), (1, 1))
+        for name in ("City of Edmonton", "Natural Resources Canada",
+                     "Open-Meteo"):
+            self.assertIn(name, ground[0])
+        for name in ("OpenFreeMap", "Overpass", "Meta's canopy map",
+                     "Esri's satellite photos"):
+            self.assertIn(name, scan[0])
+
     def test_a_word_changes_only_with_the_owners_yes(self):
         """The words as they stand are quoted in a note of the owner's."""
         words = f"**{services.PRIVACY_TITLE}.** {services.PRIVACY}"

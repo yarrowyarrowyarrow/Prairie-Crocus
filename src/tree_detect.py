@@ -780,7 +780,7 @@ def detect_trees(bbox: dict, *,
 
         {"trees": [{"kind": "tree", "lat", "lng", "radius_m", "height_m",
                     "foliage": "evergreen"|"deciduous"|None,
-                    "detect_confidence": str, "label": "Tree (detected)",
+                    "detect_confidence": str, "label": "Tree",
                     "source": "imagery", "dedupe_m": …}, …],
          "zoom": int, "m_per_px": float,
          "tiles_ok": int, "tiles_failed": int, "capped": bool,
@@ -1059,7 +1059,7 @@ def detect_trees(bbox: dict, *,
             "lat": lat, "lng": lng,
             "radius_m": round(radius_m, 1),
             "height_m": round(height_m, 1),
-            "label": "Tree (detected)",
+            "label": "Tree",
             "source": "imagery",
             "foliage": foliage,
             "detect_confidence": confidence,
@@ -1118,7 +1118,7 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
     msg = (f"Scanned the satellite photo at {res.get('m_per_px', 0):.2f} m/px; "
            f"spotted {len(items)} tree crown{'s' if len(items) != 1 else ''}")
     if boundary and len(boundary) >= 3:
-        msg += (f"; kept {len(kept)} ({n_inside} inside your boundary + "
+        msg += (f"; kept {len(kept)} ({n_inside} inside your outline + "
                 f"{n_neigh} neighbour{'s' if n_neigh != 1 else ''} within "
                 f"{margin_m:.0f} m)")
     elif area_note:
@@ -1128,7 +1128,7 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
         msg += (f" ({res['tiles_failed']} imagery tile(s) didn't load — "
                 "part of the area wasn't scanned.)")
     if res.get("partial"):
-        msg += (" (The boundary is larger than one scan covers — only the "
+        msg += (" (The outline is larger than one scan covers — only the "
                 "central area was scanned.)")
     if res.get("capped"):
         msg += (" (Very busy photo — kept only the strongest reads at the "

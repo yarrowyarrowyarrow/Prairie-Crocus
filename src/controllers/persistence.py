@@ -316,6 +316,8 @@ class PersistenceController:
             m._project_path = source if source and os.path.exists(source) else None
             m._modified = True         # recovered work is unsaved by definition
             self.render_project_to_map(fit_view=True)
+            from src import opened_design
+            opened_design.show(m)
             m.setWindowTitle(
                 window_title(name, version=running_version()) + " *")
             m.statusBar().showMessage("Recovered autosaved design", 5000)
@@ -697,13 +699,15 @@ class PersistenceController:
         sc = proj.get("properties", {}).get("site_config") or {}
         plat, plng = sc.get("latitude"), sc.get("longitude")
         if plat is not None and plng is not None:
-            # News in a design just opened, and where an undo moved it. Else the
-            # Site page has it: told again, it came forward and asked for the
-            # site's data, after every undo and every edit in 3D (V4.90).
+            # News only where an undo moved it. Else the Site page has it: told
+            # again, it came forward and asked for the site's data, after every
+            # undo and every edit in 3D (V4.90). Nor in a design just opened,
+            # whose own readings are shown by ``opened_design`` (V5.09): the
+            # report had marked every design changed by opening it.
             m.map_widget.place_site_pin(
                 plat, plng, sc.get("pin_label", ""),
-                quiet=not fit_view
-                and m.site_panel.current_coords() == (plat, plng))
+                quiet=fit_view
+                or m.site_panel.current_coords() == (plat, plng))
         # Site photo underlay (F24) — same story: redraw from the project so
         # undo of an import that added/removed it stays in sync.
         from src import site_photo_flow
@@ -790,7 +794,7 @@ class PersistenceController:
                        == "property_boundary"
                        and f["properties"].get("boundary_id") == bid),
             single=False)
-        m.statusBar().showMessage("Undo: removed boundary", 2000)
+        m.statusBar().showMessage("Undo: removed outline", 2000)
 
     def _redo_place_boundary(self, entry):
         m = self._main
@@ -806,7 +810,7 @@ class PersistenceController:
                 "showLengths": props.get("show_lengths", True),
                 "showArea": props.get("show_area", True),
             })
-        m.statusBar().showMessage("Redo: placed boundary", 2000)
+        m.statusBar().showMessage("Redo: placed outline", 2000)
 
     def _undo_place_contour(self, entry):
         m = self._main
@@ -845,7 +849,7 @@ class PersistenceController:
             entry,
             lambda f: f.get("properties", {}).get("hedge_id") == hid,
             single=False)
-        m.statusBar().showMessage("Undo: removed hedgerow", 2000)
+        m.statusBar().showMessage("Undo: removed line", 2000)
 
     def _redo_place_hedgerow(self, entry):
         m = self._main
@@ -853,7 +857,7 @@ class PersistenceController:
             line = project_io.feature_to_hedgerow(f)
             if line:
                 m.map_widget.load_hedgerow(line)
-        m.statusBar().showMessage("Redo: placed hedgerow", 2000)
+        m.statusBar().showMessage("Redo: placed line", 2000)
 
     def _undo_place_custom_shape(self, entry):
         m = self._main
@@ -917,12 +921,12 @@ class PersistenceController:
     def _undo_move_plant_group(self, entry):
         n = self._move_group(entry, forward=False)
         self._main.statusBar().showMessage(
-            f"Undo: polyculture move ({n} plants)", 2000)
+            f"Undo: community move ({n} plants)", 2000)
 
     def _redo_move_plant_group(self, entry):
         n = self._move_group(entry, forward=True)
         self._main.statusBar().showMessage(
-            f"Redo: polyculture move ({n} plants)", 2000)
+            f"Redo: community move ({n} plants)", 2000)
 
     def _undo_move_selection(self, entry):
         n = self._move_group(entry, forward=False)

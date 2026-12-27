@@ -131,14 +131,12 @@ def on_selection_staged(main, payload: dict) -> int:
 def card_words(row) -> tuple:
     """``(heading, what is under it, all of what goes in)`` for a year: the
     middle one names the two largest of each and counts the rest. Qt-free."""
-    from src.sourcing import format_cost
-    lo, hi = row.cost
+    from src.sourcing import about_cost
     head = f"Year {row.year}: {row.plants:,} plant{'s' if row.plants != 1 else ''}"
     body = planting_years.row_words(row, places=2, built=2)
     if row.plants:
         head += f" of {row.kinds} kind{'s' if row.kinds != 1 else ''}"
-        cost = format_cost(lo, hi) if round(lo) != round(hi) else f"${lo:,.0f}"
-        body = f"About {cost}. {body}"
+        body = f"About {about_cost(*row.cost)}. {body}"
     return head, body, planting_years.row_words(row)
 
 

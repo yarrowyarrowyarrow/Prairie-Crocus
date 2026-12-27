@@ -157,7 +157,7 @@ class SpeciesPage(QWidget):
             self._mix_btn.setObjectName("speciesPageMix")
             self._mix_btn.setToolTip(
                 "Add this plant to the mix under the plant list, to place "
-                "several species together in a row, grid, circle or area.")
+                "several plants together in a row, grid, circle or area.")
             self._mix_btn.setStyleSheet(
                 "QPushButton { background: #1e2e1e; color: #a5d6a7; "
                 "border: 1px solid #5a8a5a; border-radius: 4px; "
@@ -186,7 +186,7 @@ class SpeciesPage(QWidget):
         self._col.setContentsMargins(0, 4, 6, 8)
         self._col.setSpacing(6)
         self._scroll = QScrollArea()
-        self._scroll.setAccessibleName("Species page")   # a Tab stop (V3.02)
+        self._scroll.setAccessibleName("Plant page")   # a Tab stop (V3.02)
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(

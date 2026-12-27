@@ -39,6 +39,7 @@ from typing import Callable, Optional
 
 from src import card_months
 from src.nativity import SOURCE_FIELD as _NATIVITY_SOURCE
+from src.poison_words import edible_parts
 from src.what_it_feeds import counted, yard_records
 
 # Relationship → how it reads on the card, from the plant's side and the
@@ -275,7 +276,7 @@ def _plant_entry(plant: dict, edges: list, only_source: list,
         # No free-text notes (V3.38): the plant page dropped them in V3.26
         # (L8, P12), because about 43 seeded notes describe traditional plant
         # use, and the card is shown in the Learn walk too now.
-        "edible_parts": plant.get("edible_parts") or "",
+        "edible_parts": ", ".join(edible_parts(plant)),
         # The works behind the wildlife rows above, deduped and in full (F12).
         "sources": _source_block(edges),
     }

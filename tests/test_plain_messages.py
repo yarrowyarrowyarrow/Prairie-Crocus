@@ -47,6 +47,15 @@ class TestTheWords(unittest.TestCase):
         self.assertIn("still open", text)
         self.assertIn("Save As", text)
 
+    def test_a_printed_plan_open_in_its_reader_says_what_to_do(self):
+        """V5.09 (F418): it showed Windows' own "[Errno 13] Permission
+        denied"."""
+        text = pm.export_failed_text("design.pdf")
+        self.assertTrue(text.startswith("Couldn't save \"design.pdf\"."), text)
+        self.assertIn("open in another program", text)
+        self.assertIn("give it another name", text)
+        self.assertNotIn("Errno", text)
+
     def test_a_plan_failure_is_worded_by_its_cause(self):
         self.assertIn("no plants matched everything you asked for",
                       pm.plan_failed_text(
@@ -130,6 +139,52 @@ class TestTheBoxes(unittest.TestCase):
             self.assertTrue(pm.ask_discard_for_new(None, "Yard"))
         self.assertEqual(self.shown[-1].defaultButton(),
                          self.shown[-1].button(B.Cancel))
+
+    def test_a_question_has_room_for_an_address(self):
+        """V5.09 (F418): Rename opened 200 px wide, with a third of an address
+        showing. Qt takes no width for the box itself, only for its line."""
+        from PyQt6.QtWidgets import QInputDialog
+        widths = []
+
+        def run(box):
+            self.assertIsInstance(box, QInputDialog)
+            box.show()
+            self.app.processEvents()
+            widths.append(box.width())
+            box.close()
+            return True
+        with mock.patch.object(pm, "_run", run):
+            self.assertEqual(pm.ask_design_name(
+                None, title="Rename design", label="New name:",
+                suggested="  4823   Ravine Drive "), "4823 Ravine Drive")
+            self.assertEqual(pm.ask_words(None, "Add Note", "Note text:"), "")
+        self.assertGreaterEqual(min(widths), pm.ASK_WIDTH)
+        with self._answer(0):
+            self.assertIsNone(pm.ask_words(None, "Add Note", "Note text:", "x"))
+            self.assertEqual(pm.ask_design_name(None, suggested="x"), "")
+
+    def test_nothing_asks_a_question_another_way(self):
+        import re
+        src = os.path.dirname(os.path.abspath(pm.__file__))
+        found = []
+        for folder, _dirs, files in os.walk(src):
+            for name in files:
+                if name.endswith(".py"):
+                    path = os.path.join(folder, name)
+                    with open(path, encoding="utf-8") as fh:
+                        if re.search(r"QInputDialog\.getText", fh.read()):
+                            found.append(os.path.relpath(path, src))
+        self.assertEqual(found, [], "ask with plain_messages.ask_words")
+
+    def test_a_failed_export_says_what_to_try(self):
+        with self._answer(), self.assertLogs("sitepattern", level="ERROR"):
+            try:
+                raise PermissionError(13, "Permission denied", "C:\\plan.pdf")
+            except PermissionError:
+                pm.tell_export_failed(None, "plan.pdf")
+        self.assertEqual(self.shown[0].text(), pm.export_failed_text("plan.pdf"))
+        self.assertIn("open in another program", self.shown[0].text())
+        self.assertNotIn("Errno", self.shown[0].text())
 
 
 def _main_window_class():

@@ -4,7 +4,7 @@ legend_flow.py — how far down the map's legend goes, remembered (F217, V3.11).
 The legend (``html/map/12-legend.js``) names only what is on the map, and two
 of its sections have a switch: plants by **type** (Tree, Shrub, …) or by
 **species**, numbered as the printed planting plan numbers them, and boundaries
-**simple** (one line, "Boundary") or **named** (one line per colour and name,
+**simple** (one line, "Outline") or **named** (one line per colour and name,
 "City park land", "Private lot"). The switches are the page's; this module
 keeps what they say between sessions and tells the page, now if it has loaded
 and again on every load, since a reloaded page starts bare. The pattern is
