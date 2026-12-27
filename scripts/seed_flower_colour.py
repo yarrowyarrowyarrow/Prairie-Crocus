@@ -149,8 +149,8 @@ CORRECTIONS: dict = {
 #: ``scientific_name -> (hex, source, why)``: a grass, a sedge or a rush whose
 #: head in flower was recorded in a colour no photograph of it shows (V5.08). A
 #: photograph check cannot hold one: its answers are the groups a person filters
-#: by, and these are filed under straw whatever they are. The hex is the one the
-#: 3D card draws its months in, and a picture's small sign.
+#: by, and these are filed under straw whatever they are. The hex is what the 3D
+#: card's months are drawn in, its dot in the 3D's list, and its small sign.
 HEADS: dict = {
     "Eleocharis palustris":   ("#e8dabc", "photo",
                                "cream threads over a green and brown spikelet: "
