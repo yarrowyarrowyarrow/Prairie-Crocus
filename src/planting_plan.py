@@ -322,6 +322,8 @@ def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0
     design's site: "native" is counted for its pin (``src.design_native``,
     V3.25)."""
     from src import design_native
+    from src.design_plants import told_apart
+    placed_plants = told_apart(placed_plants)
     counts_native = design_native.rule(site_config)
     if get_plant is None:
         from src.db.plants import get_plant as _gp

@@ -13,6 +13,9 @@ that outline in. A person stands at the front, for the size of it.
 The shapes are plain ones (a crown, a dome, a tuft, a stem with its flower): it
 is a picture of sizes and of when, and the 3D preview is where a plant looks
 like itself.
+
+It is drawn in one of two lights: :data:`SCREEN`, the app's dark one, and
+:data:`PAPER`, for the printed plan's *Year by year* (:func:`on_paper`, V5.11).
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from __future__ import annotations
 import functools
 import math
 import zlib
+from typing import NamedTuple
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import (
@@ -32,26 +36,37 @@ from src import growth_picture as gp
 from src import picture_style as ps
 from src.pictures import Picture
 
-_SKY = ("#1d2f33", "#263c36")
-_GROUND, _EDGE = "#2b3f2b", "#3c5a3e"
-#: The whole of it full grown, behind, in green; what already stands there, in
-#: grey: trees, walls and roofs.
-_TO_COME, _THERE = "#3a604b", "#46544f"
-_WALL, _ROOF = "#56645f", "#4a5854"
+
+class Light(NamedTuple):
+    """The colours of everything that is not a plant's own."""
+    sky: tuple                  # at the top, and at the ground
+    ground: str
+    edge: str
+    to_come: str                # the whole of it full grown, behind, in green
+    there: str                  # what already stands there, in grey: trees,
+    wall: str                   # walls
+    roof: str                   # and roofs
+    person: str
+
+
+SCREEN = Light(("#1d2f33", "#263c36"), "#2b3f2b", "#3c5a3e", "#3a604b",
+               "#46544f", "#56645f", "#4a5854", "#b7c9ba")
+PAPER = Light(("#e3eef3", "#f6faf6"), "#e2e8d3", "#b9c6a6", "#d3e2cf",
+              "#cdd3cf", "#d5d6d1", "#bcbfb9", "#5b6a60")
 _LEAF = {"conifer": "#3f7d55", "tree": "#5fa657", "shrub": "#6cae5c",
          "grass": "#a9b36a", "mat": "#5d9a55", "flower": "#6aa45c"}
 _TRUNK = "#8a7a66"
-#: The person, in metres and in colour.
-_PERSON_M, _PERSON = 1.7, "#b7c9ba"
+#: How tall the person is, in metres.
+_PERSON_M = 1.7
 #: Under this many pixels a plant is its leaf and a dot of its colour.
 _SMALL_PX = 8.0
 
 
 @functools.lru_cache(maxsize=None)
-def _shade(colour: str, far: int, luck: int, least: float) -> QColor:
-    """``colour`` paler the farther back (``far`` of 8), a little lighter or
-    darker by ``luck`` (of 8)."""
-    out = ps.mix(colour, _SKY[1], 1.0 - least * far / 8)
+def _shade(colour: str, sky: str, far: int, luck: int, least: float) -> QColor:
+    """``colour`` nearer the ``sky``'s the farther back (``far`` of 8), a little
+    lighter or darker by ``luck`` (of 8)."""
+    out = ps.mix(colour, sky, 1.0 - least * far / 8)
     return QColor(ps.mix(out, "#ffffff" if luck > 4 else "#000000",
                          1.0 - 0.02 * abs(luck - 4)))
 
@@ -68,8 +83,9 @@ class GrowthPicture(Picture):
     TOP, FOOT, LIFT = 10, 12, 36
     LEAST, MOST = 120, 236
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, light: Light = SCREEN):
         super().__init__(parent)
+        self._light = light
         self._side, self._year = gp.Side(), 0
         self._plants: list = []
         self._full: list = []
@@ -94,8 +110,9 @@ class GrowthPicture(Picture):
 
     def key(self) -> list:
         """What the picture's colours are, for a ``pictures.Key``."""
-        return ([(ps.LEAF, "that year"), (_TO_COME, "full grown")]
-                + ([(_WALL, "already there")] if self._side.blocks else []))
+        return ([(ps.LEAF, "that year"), (self._light.to_come, "full grown")]
+                + ([(self._light.wall, "already there")]
+                   if self._side.blocks else []))
 
     def show_year(self, year: int) -> None:
         self._year, self._drawn = int(year), None
@@ -223,13 +240,13 @@ class GrowthPicture(Picture):
         _k, lift = self._scale(w)
         line = h - self.FOOT - lift - 3
         sky = QLinearGradient(0, 0, 0, line)
-        sky.setColorAt(0, QColor(_SKY[0]))
-        sky.setColorAt(1, QColor(_SKY[1]))
+        sky.setColorAt(0, QColor(self._light.sky[0]))
+        sky.setColorAt(1, QColor(self._light.sky[1]))
         p.fillRect(QRectF(0, 0, w, line + 1), sky)
-        p.fillRect(QRectF(0, line, w, h - line), QColor(_GROUND))
-        p.setPen(QPen(QColor(_EDGE), 1))
+        p.fillRect(QRectF(0, line, w, h - line), QColor(self._light.ground))
+        p.setPen(QPen(QColor(self._light.edge), 1))
         p.drawLine(QPointF(0, line), QPointF(w, line))
-        there, to_come = QColor(_THERE), QColor(_TO_COME)
+        there, to_come = QColor(self._light.there), QColor(self._light.to_come)
         things = ([(b.back, 0, b) for b in self._side.blocks]
                   + [(g.stand.back, 1, g) for g in self._full])
         for _back, planted, it in sorted(things, key=lambda t: -t[0]):
@@ -238,7 +255,8 @@ class GrowthPicture(Picture):
                 _shape(p, it.stand.look, x, y, it.wide * k, it.tall * k,
                        to_come)
             elif it.look == "building":
-                self._block(p, it, QColor(_WALL), QColor(_ROOF))
+                self._block(p, it, QColor(self._light.wall),
+                            QColor(self._light.roof))
             else:
                 self._block(p, it, there)
 
@@ -273,8 +291,9 @@ class GrowthPicture(Picture):
         far = int(8 * s.back / max(0.1, self._side.deep_m))
         w, h = max(1.4, g.wide * k), max(1.4, g.tall * k)
         luck = _luck(s)
-        leaf = _shade(_LEAF[s.look], far, int(luck * 8), 0.38)
-        colour = (_shade(s.colour, far, 4, 0.25)
+        sky = self._light.sky[1]
+        leaf = _shade(_LEAF[s.look], sky, far, int(luck * 8), 0.38)
+        colour = (_shade(s.colour, sky, far, 4, 0.25)
                   if s.colour and self._year > 0 else None)
         if h < _SMALL_PX and w < 3 * _SMALL_PX:
             _small(p, x, y, w, h, leaf, colour)
@@ -298,7 +317,7 @@ class GrowthPicture(Picture):
         h = _PERSON_M * k
         y += 4
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(_PERSON))
+        p.setBrush(QColor(self._light.person))
         p.drawEllipse(QPointF(x, y - h * 0.925), h * 0.07, h * 0.075)
         body = QPainterPath()
         body.addRoundedRect(QRectF(x - h * 0.105, y - h * 0.83, h * 0.21,
@@ -308,6 +327,27 @@ class GrowthPicture(Picture):
                                        h * 0.5), h * 0.03, h * 0.03)
         body.setFillRule(Qt.FillRule.WindingFill)
         p.drawPath(body)
+
+
+def on_paper(side: gp.Side, years, width: int, height: int,
+             ratio: float = 3.0) -> list:
+    """``side`` in each of ``years``, as pictures ``width`` by ``height`` of
+    :data:`PAPER`'s light, ``ratio`` dots to a pixel."""
+    picture = GrowthPicture(light=PAPER)
+    picture.MOST = height
+    picture.resize(width, height)
+    picture.show_side(side, 0)
+    out = []
+    for year in years:
+        picture.show_year(year)
+        pix = picture._paper(ratio)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        picture._draw(p, ratio)
+        p.end()
+        out.append(pix)
+    picture.deleteLater()
+    return out
 
 
 def _name(plant_id) -> str:

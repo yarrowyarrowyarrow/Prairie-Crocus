@@ -391,7 +391,10 @@ Knowledge lives in hands, soil, wind, and direct observation — not only in abs
 > screenshot is unusable in a yard with a tape measure, and a keyed plan at a stated scale is what
 > you can lay out from. V3.05 printed the walk itself: Field Notes' ten questions on one page with
 > room to write (`src/field_sheet_flow.py`, roadmap F32), alone or as the design PDF's first job,
-> so the questions only the ground can answer no longer need a laptop carried into the yard. The
+> so the questions only the ground can answer no longer need a laptop carried into the yard. Since
+> V5.11 the whole plan is written to be read there: no type under 9 points, a photograph of each
+> plant to buy, and every bed drawn large on its own, measured from its own corner, with each plant
+> found by its number ([`planting_places.py`](../src/planting_places.py), F415). The
 > remaining reach: pinning individual observations to map points and feeding them back into
 > generation as soft constraints (the "pinned" slice of F6).
 

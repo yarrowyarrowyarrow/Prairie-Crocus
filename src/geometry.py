@@ -122,6 +122,27 @@ def signed_area(points) -> float:
                for p, q in zip(pts, pts[1:] + pts[:1])) / 2.0
 
 
+def ring_within(points, width: float, height: float) -> list:
+    """The part of a ring that lies in the frame ``(0, 0, width, height)``, as
+    points; nothing where none of it does. For a drawing's own corner of a
+    larger thing (``plan_drawing``), so a concave ring cut in two comes back as
+    one joined along the frame's edge."""
+    out = [(float(x), float(y)) for x, y in points]
+    if len(out) > 1 and out[0] == out[-1]:
+        out.pop()
+    for axis, edge, keep in ((0, 0.0, 1), (0, width, -1),
+                             (1, 0.0, 1), (1, height, -1)):
+        ring, out = out, []
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            in_a, in_b = ((p[axis] - edge) * keep >= 0 for p in (a, b))
+            if in_a:
+                out.append(a)
+            if in_a != in_b:
+                t = (edge - a[axis]) / (b[axis] - a[axis])
+                out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+    return out if len(out) >= 3 else []
+
+
 def join_lines(segments) -> list:
     """Pieces ``((name, point), (name, point))`` joined into whole lines of
     points wherever their ends share a name, whichever way each runs; a ring

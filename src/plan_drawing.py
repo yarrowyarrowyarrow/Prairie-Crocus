@@ -13,9 +13,15 @@ plants, so the two pages agree); this numbers what the person named.
   rule for its names (V4.30).
 * **Places first, then things placed**, each in reading order from the
   north-west, so a number is found where the eye expects it.
+* **Every number in the key is on the drawing** (V5.11). A house next door that
+  shows as a strip at the lot's edge has its number on the strip, and what lies
+  past the drawing's edge has neither: the example yard's key began "1 House
+  next door" and "11 Garage next door" with no 1 and no 11 to find.
 * **The key counts; it does not describe.** An area's size, and the plants and
   kinds placed inside it, counted from the design. The sketch's hand-written
-  lines were the author's; the app does not pretend to write them.
+  lines were the author's; the app does not pretend to write them. **A plant is
+  counted once**, in the bed ``planting_places.homes`` says it is planted in, so
+  a bed's number of plants is the same here and on its own drawing.
 
 Qt-free: ``pdf_plan_drawing`` draws it, so a test reads the model directly.
 """
@@ -25,7 +31,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import Callable, NamedTuple, Optional
 
 #: How near two marks of one number may stand (m): the map's said-once rule.
 REACH_M = 15.0
@@ -43,12 +49,15 @@ class KeyEntry:
     plants: int = 0
     kinds: int = 0
     most: list = field(default_factory=list)   # up to three, most placed first
+    bed: bool = False        # somewhere to plant, so worth saying when empty
 
 
 @dataclass
 class PlanDrawing:
     under: object = None                       # height_map.HeightMap
     marks: list = field(default_factory=list)  # [(number, [(x, y)])]
+    pieces: dict = field(default_factory=dict)  # number: every piece's (x, y),
+                                               # for one with no room at its first
     key: list = field(default_factory=list)    # [KeyEntry]
     trees: int = 0                             # trees already standing
 
@@ -57,6 +66,7 @@ def build_plan_drawing(project: dict, *, get_plant: Optional[Callable] = None
                        ) -> PlanDrawing:
     """The keyed plan of ``project``, in the height map's metres."""
     from src.height_map import build_height_map
+    from src.planting_places import homes
     from src.project_store import ProjectStore
     from src.projection import Projector
     project = project or {}
@@ -75,23 +85,38 @@ def build_plan_drawing(project: dict, *, get_plant: Optional[Callable] = None
               for p in ProjectStore(project).placed_plants
               if p.get("lat") is not None and p.get("lng") is not None]
     groups: dict = {}
+    beds: list = []                            # every bed's ring, named or not
     for f in project.get("features") or []:
-        pd.trees += _piece(f, at, groups)
-    entries = [_entry(what, name, pieces, plants)
+        pd.trees += _piece(f, at, (hm.width_m, hm.height_m), groups, beds)
+    home = homes([where for where, _name in plants], beds)
+    entries = [_entry(what, name, pieces, plants, home)
                for (what, name), pieces in groups.items()]
     entries.sort(key=lambda e: (e[0].what != "area", _reading(e[1][0])))
-    for number, (entry, marks) in enumerate(entries, start=1):
+    for number, (entry, marks, every) in enumerate(entries, start=1):
         entry.number = number
         pd.key.append(entry)
         pd.marks.append((number, marks))
+        pd.pieces[number] = every
     return pd
 
 
-def _piece(f: dict, at, groups: dict) -> int:
-    """File ``f`` under its name in ``groups``; 1 for a tree already standing."""
+class _Piece(NamedTuple):
+    """One drawn thing of a name: where its number goes, its ring where it is
+    an area, and which of the beds it is."""
+    area: float
+    mark: tuple
+    ring: Optional[list] = None
+    bed: Optional[int] = None
+
+
+def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
+    """File ``f`` under its name in ``groups``, if the drawing (``frame``, its
+    size) shows any of it, and its ring in ``beds`` if it is one; 1 for a tree
+    already standing."""
     from src import yard_kinds
-    from src.geometry import signed_area
+    from src.geometry import ring_within, signed_area
     from src.height_map import _inside
+    from src.planting_places import is_bed
     props = f.get("properties") or {}
     et = props.get("element_type")
     geom = f.get("geometry") or {}
@@ -100,12 +125,11 @@ def _piece(f: dict, at, groups: dict) -> int:
     if et == "existing_tree":
         return 1
     name = str(props.get("label") or props.get("name") or "").strip()
-    if not name:
-        return 0
     if et == "structure" and geom.get("type") == "Point":
         lng, lat = geom["coordinates"][:2]
-        groups.setdefault(("object", name), []).append((0.0, at(lat, lng),
-                                                        None))
+        x, y = at(lat, lng)
+        if name and 0 <= x <= frame[0] and 0 <= y <= frame[1]:
+            groups.setdefault(("object", name), []).append(_Piece(0.0, (x, y)))
         return 0
     if geom.get("type") != "Polygon" or yard_kinds.kind_of(f) is None:
         return 0
@@ -113,35 +137,44 @@ def _piece(f: dict, at, groups: dict) -> int:
     if not ring or len(ring) < 4:
         return 0
     xy = [at(c[1], c[0]) for c in ring]
-    groups.setdefault(("area", name), []).append(
-        (abs(signed_area(xy)), _inside(xy), xy))
+    bed = None
+    if is_bed(f):
+        bed = len(beds)
+        beds.append(xy)
+    seen = ring_within(xy, *frame)
+    if name and seen:
+        groups.setdefault(("area", name), []).append(
+            _Piece(abs(signed_area(xy)), _inside(seen), xy, bed))
     return 0
 
 
-def _entry(what: str, name: str, pieces: list, plants: list) -> tuple:
+def _entry(what: str, name: str, pieces: list, plants: list,
+           home: list) -> tuple:
     """A key entry (numbered later) and its marks, said once within reach."""
-    from src.geometry import in_ring
-    pieces = sorted(pieces, key=lambda p: -p[0])
+    from src.geometry import in_ring, ring_box
+    pieces = sorted(pieces, key=lambda p: -p.area)
     inside: set = set()
-    for _area, _pt, xy in pieces:
-        if xy is None:
-            continue
-        xs, ys = [p[0] for p in xy], [p[1] for p in xy]
-        lo_x, hi_x, lo_y, hi_y = min(xs), max(xs), min(ys), max(ys)
-        for i, ((px, py), _name) in enumerate(plants):
-            if (lo_x <= px <= hi_x and lo_y <= py <= hi_y
-                    and in_ring(px, py, xy)):
-                inside.add(i)
+    for piece in pieces:
+        if piece.bed is not None:
+            inside |= {i for i, n in enumerate(home) if n == piece.bed}
+        elif piece.ring:
+            # On a lawn or in a court, and in no bed that lies on it.
+            lo_x, lo_y, hi_x, hi_y = ring_box(piece.ring)
+            inside |= {i for i, ((x, y), _name) in enumerate(plants)
+                       if home[i] is None and lo_x <= x <= hi_x
+                       and lo_y <= y <= hi_y and in_ring(x, y, piece.ring)}
     counts = Counter(plants[i][1] for i in inside)
     marks: list = []
-    for _area, pt, _xy in pieces:
+    for piece in pieces:
+        pt = piece.mark
         if all(math.dist(pt, m) >= REACH_M for m in marks):
             marks.append((round(pt[0], 3), round(pt[1], 3)))
     entry = KeyEntry(0, name, what, len(pieces),
-                     area_m2=round(sum(p[0] for p in pieces), 1),
+                     area_m2=round(sum(p.area for p in pieces), 1),
                      plants=len(inside), kinds=len(counts),
-                     most=[n for n, _c in counts.most_common(3) if n])
-    return entry, marks
+                     most=[n for n, _c in counts.most_common(3) if n],
+                     bed=any(p.bed is not None for p in pieces))
+    return entry, marks, [p.mark for p in pieces]
 
 
 def _reading(pt: tuple) -> tuple:
@@ -158,7 +191,7 @@ def key_lines(e: KeyEntry) -> tuple:
     size = (f"{e.area_m2:.0f} m²" if e.area_m2 >= 10 else
             f"{e.area_m2:.1f} m²")
     if not e.plants:
-        return name, f"{size}, nothing planted", ""
+        return name, f"{size}, nothing planted" if e.bed else size, ""
     plants = "1 plant" if e.plants == 1 else f"{e.plants:,} plants"
     kinds = "1 kind" if e.kinds == 1 else f"{e.kinds} kinds"
     return (name, f"{size}, {plants} of {kinds}",

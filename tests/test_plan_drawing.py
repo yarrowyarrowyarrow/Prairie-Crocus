@@ -8,12 +8,11 @@ placed; an unnamed shape and a tree already standing get no number.
 """
 
 import os
-import shutil
-import subprocess
-import tempfile
+import re
 import unittest
+from dataclasses import replace
 
-from tests._support import parsed, qapp, temp_db
+from tests._support import faults, printed, qapp, section, temp_db
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -123,8 +122,11 @@ class TheKey(unittest.TestCase):
         self.assertEqual(key_lines(self.by_name["Bed"]),
                          ("Bed (×3)", "48 m², 3 plants of 2 kinds",
                           "Most: Wild Bergamot, Blue Grama"))
-        self.assertEqual(key_lines(self.by_name["Gravel court"])[1],
-                         "400 m², nothing planted")
+        # A path with nothing in it is a path; an empty bed is a job (V5.11).
+        self.assertEqual(key_lines(self.by_name["Gravel court"])[1], "400 m²")
+        self.assertEqual(key_lines(replace(
+            self.by_name["Bed"], plants=0, kinds=0, most=[]))[1],
+            "48 m², nothing planted")
         self.assertEqual(key_lines(self.by_name["Bench"]),
                          ("Bench (×2)", "", ""))
 
@@ -139,36 +141,76 @@ class TheKey(unittest.TestCase):
 
 class ThePage(unittest.TestCase):
 
-    def test_the_pdf_draws_the_page_before_the_planting_map(self):
-        src = parsed("src/pdf_export.py")[0]
-        self.assertIn("plan_page(painter, printer, w, h, project, dpi_scale)",
-                      src)
-        self.assertLess(src.index("plan_page(painter"),
-                        src.index("build_planting_map(placed_plants"))
+    TITLE = "Your yard, place by place"
 
-    def test_the_page_is_in_the_pdf_with_its_key(self):
+    @classmethod
+    def setUpClass(cls):
         try:
-            self._app = qapp()       # held: a dropped one is destroyed
-        except ImportError:
-            self.skipTest("PyQt6 not installed")
-        if not shutil.which("pdftotext"):
-            self.skipTest("pdftotext not installed")
+            import PyQt6.QtPrintSupport                    # noqa: F401
+        except ImportError:                                # pragma: no cover
+            raise unittest.SkipTest("PyQt6 not installed")
+        cls._app = qapp()            # held: a dropped one is destroyed
         temp_db()
         from src.db.plants import get_all_plants, init_db
         init_db()
         rows = get_all_plants()[:2]
-        project = _lot(plants=[(r["id"], r["common_name"]) for r in rows])
-        from src.pdf_export import export_pdf
-        from src.project_store import ProjectStore
-        out = os.path.join(tempfile.mkdtemp(prefix="plan_drawing_"), "p.pdf")
-        export_pdf(out, project, list(ProjectStore(project).placed_plants),
-                   [], notes="")
-        text = " ".join(subprocess.run(
-            ["pdftotext", out, "-"], capture_output=True, text=True,
-            encoding="utf-8").stdout.split())
-        for words in ("The plan, keyed", "Bed (×3)", "Gravel court",
-                      "Bench (×2)", "Trees already standing (1)"):
+        cls.project = _lot(plants=[(r["id"], r["common_name"]) for r in rows])
+        cls.said = printed(cls.project)
+
+    def test_the_page_is_in_the_pdf_with_its_key(self):
+        text = section(self.said, self.TITLE)
+        for words in ("Bed (×3)", "Gravel court", "Bench (×2)",
+                      "Trees already standing (1)"):
             self.assertIn(words, text)
+
+    def test_it_comes_before_the_drawings_of_the_beds(self):
+        at = [s.words for s in self.said]
+        self.assertLess(at.index(self.TITLE),
+                        at.index("Where each plant goes"))
+
+    def test_every_number_of_the_key_is_on_the_drawing(self):
+        """The example yard's key read "1 House next door" with no 1 to find:
+        that house is over the edge of the drawing, and so was its number."""
+        from src.onboarding import build_example_project
+        from src.pdf_sheet import SECTION
+        example, _missing = build_example_project()
+        for project in (self.project, example):
+            said = printed(project)
+            self.assertEqual(faults(said), [])
+            title = next(s for s in said if s.words == self.TITLE)
+            below = min((s.y for s in said if s.page == title.page
+                         and s.y > title.y and s.points == SECTION.points),
+                        default=1e9)
+            numbers = [int(s.words) for s in said if s.page == title.page
+                       and title.y < s.y < below
+                       and re.fullmatch(r"\d+", s.words)]
+            key = _real(project).key
+            self.assertGreater(len(key), 2)
+            for e in key:                       # in the key, and on the drawing
+                self.assertGreaterEqual(numbers.count(e.number), 2, e.name)
+
+    def test_a_beds_count_is_the_one_on_its_own_drawing(self):
+        """Two plants stood a hand's width outside the example yard's front bed
+        and were in no bed's count."""
+        from collections import Counter
+        from src import planting_places
+        from src.onboarding import build_example_project
+        from src.planting_map import build_planting_map
+        from src.project_store import ProjectStore
+        project, _missing = build_example_project()
+        placed = ProjectStore(project).placed_plants
+        drawn = Counter()
+        for place in planting_places.places(
+                project, build_planting_map(placed, project), placed):
+            drawn[re.sub(r" \d+$", "", place.name)] += len(place.here)
+        key = {e.name: e.plants for e in _real(project).key if e.plants}
+        self.assertEqual(key, dict(drawn))
+
+
+def _real(project):
+    """The keyed plan with the catalogue's own rows, as it is printed."""
+    from src.plan_drawing import build_plan_drawing
+    return build_plan_drawing(project)
 
 
 if __name__ == "__main__":

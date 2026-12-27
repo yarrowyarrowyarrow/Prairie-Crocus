@@ -34,10 +34,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the first undo puts the plant back where it was placed, the second removes it; the two redos bring it back and move it again. Undo and Redo grey out when there is nothing left.
   - Wrong if: an undo does nothing, undoes two steps at once, or the plant on the map and the count on Design → Planted disagree afterwards. The whole-window undo tests do not run in a session's usual command or in CI, so your hand is the check.
   - From: [V4.03](plans/V4.03-the-three-doors-built.md), [V4.04](plans/V4.04-beside-the-map.md)
-- [ ] **Open the example park → File → Print the Plan (PDF)… → save it → open the PDF → print the page titled "The plan, keyed".**
-  - Should see: the lot from above with a number on each place, and a key beside it that gives each place's size, how many plants of how many kinds stand in it, and the three placed most. The park has 32 entries on one page.
-  - Wrong if: the printed page is cropped at an edge, the numbers are too small to read on paper, or the key's text runs off the page. A name longer than a third of the page ending in "…" is intended.
-  - From: [V4.31](plans/V4.31-the-plan-keyed.md)
+- [ ] **Open the example park → File → Print the Plan (PDF)… → save it → open the PDF → print the page titled "Your yard, place by place" and the one after it.**
+  - Should see: the lot from above with a number on each place, and under it and on the next page a key that gives each place's size, how many plants of how many kinds stand in it, and the three placed most. The park has 32.
+  - Wrong if: the printed page is cropped at an edge, the numbers are too small to read on paper, or the key's text runs off the page.
+  - From: [V4.31](plans/V4.31-the-plan-keyed.md), [V5.11](plans/V5.11-a-plan-to-read-outdoors.md)
 - [ ] **Open the example yard → click "© OpenStreetMap" in the map's bottom corner (and then "Leaflet" beside it).**
   - Should see: the website opens in your own browser, and the map in the app stays exactly as it was.
   - Wrong if: the website loads inside the map's own panel and the map is gone until a restart (what happened before V4.32), or nothing opens at all.
@@ -1121,6 +1121,29 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: a star appears, or it asks to save a design you did not touch. It was tried here with no answers from the climate and soil services, which a session cannot reach.
   - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F416)
 
+## The printed plan (V5.11)
+
+- [ ] **On Windows, with the internet on: open the example yard → File → Print the Plan (PDF)… → save it → open the PDF.**
+  - Should see: a small box counting photographs in, for a few seconds and only the first time; then 11 pages: the yard in flower from above and how it is doing, Walk your yard, Your yard place by place, Get the ground ready, What to buy (two), Where each plant goes (two), Year by year, Looking after it, and Heights once grown. Every plant on *What to buy* has its photograph.
+  - Wrong if: the box stays more than 15 seconds, a plant has a drawn flower with the internet on, words run over each other or off a page, or a page is blank. The spacing was measured with a Linux machine's copy of Arial.
+  - From: [V5.11](plans/V5.11-a-plan-to-read-outdoors.md) (F415)
+- [ ] **Print those 11 pages on paper, on Letter, at actual size, and take them outside.**
+  - Should see: every word readable at arm's length, the smallest too, in the light you garden in. In black and white every plant still has its number.
+  - Wrong if: you have to bring a page closer to read it, an edge is cut off, or the grey words are too pale. Say which page.
+  - From: [V5.11](plans/V5.11-a-plan-to-read-outdoors.md) (F415)
+- [ ] **Your own yard: outline one bed → Plan my yard → print the plan → take *Where each plant goes* to that bed with a tape measure, and find three of its plants.**
+  - Should see: the bed's own shape with its edge drawn, on a grid of metres; from the corner marked 0, a plant is where the grid says it is.
+  - Wrong if: you cannot tell which corner of the bed the 0 is, the small plan at the top right does not help, or a plant is somewhere else.
+  - From: [V5.11](plans/V5.11-a-plan-to-read-outdoors.md) (F415)
+- [ ] **Take *What to buy* to a nursery, or show it to someone who works at one.**
+  - Should see: they can fill the order from it without asking you what a line means.
+  - Wrong if: they ask for something it does not say.
+  - From: [V5.11](plans/V5.11-a-plan-to-read-outdoors.md) (F415)
+- [ ] **Turn the Wi-Fi off → open a yard whose plants you have not looked at before → print it.**
+  - Should see: the plan within a few seconds, a drawn flower for each photograph this computer does not have, and the line at the foot of the window saying how many could not be fetched.
+  - Wrong if: it waits 15 seconds or stops with an error.
+  - From: [V5.11](plans/V5.11-a-plan-to-read-outdoors.md) (F415)
+
 ## The PDF and printing
 
 - [ ] **On Windows: example yard → File → Print the Plan (PDF)… → save it → open it in Adobe Reader or Word and leave it open → print the plan again to the same name.**
@@ -1128,14 +1151,14 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Wrong if: it shows an error code, or says nothing.
   - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F418)
 
-- [ ] **Example park → File → Print the Plan (PDF)… → print the three pages titled "Planting Plan".**
-  - Should see: the list carried on from one sheet to the next, down to Yellow Avens, then the total. Under it, "Poisonous to people and pets if eaten:" with the Oval-leaf Milkweed, and pets with the two cherries, each readable at arm's length and none cut at the margin.
-  - Wrong if: a sheet ends partway through a row, a line runs into the one under it, or no sheet has the total.
-  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F410)
-- [ ] **Example park → File → Print the Plan (PDF)… → on "The plan, keyed" find every number from the key on the drawing, and find one place whose name is long.**
-  - Should see: every number of the key at least once on the drawing; places first, numbered from the top left as a page is read; trees already standing drawn as crowns and not numbered; a long name cut with "…" in the key and whole on the map.
+- [ ] **Example park → File → Print the Plan (PDF)… → print the five pages titled "What to buy".**
+  - Should see: a card for each of its 106 kinds, carried on from one sheet to the next with trees, shrubs and vines first, then the total. Beside the total, "Poisonous to people and pets if eaten:" with the Oval-leaf Milkweed, and pets with the two cherries, each readable at arm's length and none cut at the margin.
+  - Wrong if: a card is cut in two by the foot of a sheet, a line runs into the one under it, or no sheet has the total.
+  - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F410), [V5.11](plans/V5.11-a-plan-to-read-outdoors.md)
+- [ ] **Example park → File → Print the Plan (PDF)… → on "Your yard, place by place" find every number from the key on the drawing, and find one place whose name is long.**
+  - Should see: every number of the key at least once on the drawing; places first, numbered from the top left as a page is read; trees already standing drawn as crowns and not numbered; a long name whole, on as many lines as it takes.
   - Wrong if: a number in the key is nowhere on the drawing, numbers are hidden under one another, or the page looks different from the screen once printed from Windows or from a Mac.
-  - From: [V4.31](plans/V4.31-the-plan-keyed.md)
+  - From: [V4.31](plans/V4.31-the-plan-keyed.md), [V5.11](plans/V5.11-a-plan-to-read-outdoors.md)
 - [ ] **Example yard → 3D window → 👁 Look → 🖼 Save a picture → ⏳ Before / after… → then File → Print the Plan (PDF)… and find the before / after page.**
   - Should see: three panels (before, after, in five years) all taken from the same viewpoint.
   - Wrong if: the first panel is from a different camera than the other two (V4.23 fixed a glide still running when the first picture was taken; the PDF page itself was not looked at), or the page is missing.
@@ -1214,10 +1237,10 @@ at 150%. Every measurement in the plans was made at 100%.
   - Should see: every row whole, its title and its line beneath, the screen not taller than the display.
   - Wrong if: a row is cut off or the screen needs scrolling.
   - From: [V4.27](plans/V4.27-the-parks-second-version.md), [V4.24](plans/V4.24-an-example-park.md)
-- [ ] **On the Mac: File → Print the Plan (PDF)… → print "The plan, keyed".**
-  - Should see: the page as on Windows.
-  - Wrong if: it prints cropped or with missing text.
-  - From: [V4.31](plans/V4.31-the-plan-keyed.md)
+- [ ] **On the Mac: File → Print the Plan (PDF)… → open it in Preview → print "Your yard, place by place" and "Where each plant goes".**
+  - Should see: the pages as on Windows, the plants' numbers in the middle of their circles.
+  - Wrong if: they print cropped or with missing text, or a number sits off its circle.
+  - From: [V4.31](plans/V4.31-the-plan-keyed.md), [V5.11](plans/V5.11-a-plan-to-read-outdoors.md)
 
 ## Screen reader and keyboard
 

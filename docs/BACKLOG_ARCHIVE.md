@@ -439,6 +439,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.11
+
+*Group AD, before the app is shared: the printed plan and the aspen's photograph, by the owner's "Printed plan & aspen". [The plan](plans/V5.11-a-plan-to-read-outdoors.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F415**~~ | ✅ **Shipped in V5.11** ([plan](plans/V5.11-a-plan-to-read-outdoors.md)). A printed plan to read outdoors: no type under 9 points, the yard drawn on the first page, a card with its photograph for each plant to buy, and every bed drawn large on its own with its edge, a grid of metres from its corner and each plant's number (`src/planting_places.py`). The photographs it needs are fetched as it is printed | M | Low | P11 |
+| ~~**F427**~~ | ✅ **Shipped in V5.11** ([plan](plans/V5.11-a-plan-to-read-outdoors.md#the-aspen-f427)). The Trembling Aspen is shown by its round leaves, its catkins second | S | Low | P13 |
+
 ### Shipped in V5.10
 
 *Group AD, before the app is shared: photographs in the Placement tab's lists, by the owner's "Add the photos". [The plan](plans/V5.10-the-lists-in-photographs.md).*

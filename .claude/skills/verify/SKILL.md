@@ -137,11 +137,13 @@ read them. `--no-photos` builds without the photographs. Never pass
 
 ### PDF or printout change
 
-Export one and read it. `tests/test_pdf_export.py` shows how to call
-`src/pdf_export.py`'s `export_pdf(path, project, placed_plants, structures)`
-offscreen with a sample design; write to a scratch folder and read the pages.
-A PDF that was written is not a PDF that is right: look at the planting map,
-the legend and the page breaks. How it prints on paper is the owner's to tick.
+Print one and look at every page (`pdftoppm -r 100 -png plan.pdf page`).
+`export_pdf(path, project, placed_plants)` returns the paper, whose `said` is
+every word on it with its page, place and size: `tests/_support.py`'s `faults`
+reads that for type under 9 points, words off a page and words over words. Try
+it on more than the example yard: a first plan with one bed and no outline, the
+example park, a long narrow lot, one plant, and a bed of a hundred kinds. How it
+prints on paper is the owner's to tick.
 
 ### Agent / API / CLI / MCP change
 

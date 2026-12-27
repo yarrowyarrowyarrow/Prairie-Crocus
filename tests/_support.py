@@ -62,6 +62,9 @@ The other shared pieces
 - ``words_on(page)``: how many words a page shows, for the pages the owner
   asked to say less (V3.55, V5.03).
 - ``windows_opened(app)``: what opens as a window of its own meanwhile (V5.10).
+- ``printed(project)``: every word of a design's printed plan as it is drawn,
+  with its page, its place, its size and its ink; ``section`` reads one part of
+  it, and ``faults`` says what is wrong on the paper (V5.11).
 
 ``tests/test_suite_setup.py`` counts the modules that still write their own
 database redirection or ``QApplication``, and that count only falls: a module
@@ -399,3 +402,62 @@ def pixels_changed(one: bytes, two: bytes) -> float:
     assert len(a) == len(b) and a, "two pictures of one size"
     apart = [abs(a[i] - b[i]) + abs(a[i + 1] - b[i + 1]) + abs(a[i + 2] - b[i + 2]) for i in range(0, len(a), 4)]
     return sum(v > 60 for v in apart) / len(apart)
+
+
+def printed(project: dict, placed=None, **more) -> list:
+    """What ``pdf_export.export_pdf`` writes for ``project``, as
+    ``pdf_sheet.Said``s. Read as it is drawn and not out of the file: that takes
+    pdftotext, which GitHub's test machine does not have. The caller holds
+    ``qapp()`` and has pointed the catalogue somewhere (``temp_db``)."""
+    from src.pdf_export import export_pdf
+    from src.project_store import ProjectStore
+    if placed is None:
+        placed = list(ProjectStore(project).placed_plants)
+    folder = tempfile.mkdtemp(prefix="printed_plan_")
+    try:
+        return export_pdf(os.path.join(folder, "plan.pdf"), project, placed,
+                          **more).said
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def section(said: list, title: str = "") -> str:
+    """The words of the part of a printed plan under ``title`` (the first page
+    without one), in the order they were written, as one line."""
+    from src.pdf_sheet import SECTION
+    out, on = [], not title
+    for s in said:
+        if s.points == SECTION.points:
+            on = s.words == title
+        if on:
+            out.append(s.words)
+    return " ".join(" ".join(out).split())
+
+
+def faults(said: list) -> list:
+    """What is wrong on a printed plan's paper: type too small to read
+    outdoors, words off the edge of a page, words over other words."""
+    from src.pdf_sheet import FOOT_MM, LEAST_PT, MARGIN_MM, Paper
+    across, down = Paper.ACROSS, 279.4 - 2 * MARGIN_MM
+    out, pages = [], {}
+    for s in said:
+        pages.setdefault(s.page, []).append(s)
+        if s.points < LEAST_PT:
+            out.append(f"p{s.page} {s.words!r} is {s.points:.1f} point")
+        if not (-0.3 <= s.x and s.x + s.width <= across + 0.3
+                and -0.5 <= s.y and s.y + s.height <= down + 0.5):
+            out.append(f"p{s.page} {s.words!r} runs off the page")
+        elif s.y + s.height > down - FOOT_MM + 0.5 and s.y < down - FOOT_MM:
+            out.append(f"p{s.page} {s.words!r} runs into the foot")
+    for page, words in pages.items():
+        words.sort(key=lambda s: s.y)
+        for n, a in enumerate(words):
+            for b in words[n + 1:]:
+                if b.y > a.y + a.height:
+                    break
+                # The letters themselves stand in the middle of their line.
+                if (a.x + 0.3 < b.x + b.width and b.x + 0.3 < a.x + a.width
+                        and a.y + 0.28 * a.height < b.y + 0.72 * b.height
+                        and b.y + 0.28 * b.height < a.y + 0.72 * a.height):
+                    out.append(f"p{page} {a.words!r} is over {b.words!r}")
+    return out

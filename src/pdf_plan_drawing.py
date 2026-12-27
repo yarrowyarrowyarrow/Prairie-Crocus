@@ -1,9 +1,10 @@
 """
-pdf_plan_drawing.py — the design PDF's keyed plan page (V4.31, F351).
+pdf_plan_drawing.py — the design PDF's keyed plan (V4.31, F351; on ``pdf_sheet``
+since V5.11, F415).
 
 Design principle P5 — see docs/DESIGN_PHILOSOPHY.md.
 
-Draws ``plan_drawing.PlanDrawing`` before the numbered planting map: the lot
+Draws ``plan_drawing.PlanDrawing`` ahead of the ground's preparation: the lot
 from above with its paths, beds and things placed, each plant a dot in a green
 as dark as it grows tall, the trees already standing as crowns, a number on
 each named place, a scale bar, a north arrow, a legend and the key. The model
@@ -13,11 +14,18 @@ to the next, so nothing is cut off.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFontMetricsF, QPen, QPolygonF
+import math
 
-TITLE = "The plan, keyed"
-SUBTITLE = "North is up. Each number is named in the key below the drawing."
+from PyQt6.QtCore import QPointF
+from PyQt6.QtGui import QColor, QPen
+
+from src.pdf_height_map import OVER, SCALE, framed, scale_for, under
+from src.pdf_sheet import (
+    BODY, INK, MARK, SMALL, STRONG, Block, Paper, scale_and_north, wide,
+)
+
+TITLE = "Your yard, place by place"
+NOTE = "North is up. Each number is named {where} the drawing."
 #: The plants' greens, light to dark by how tall they grow, as the park's
 #: hand-drawn sheet coloured them; white for a height not recorded.
 GREENS = {"low": "#b4d99b", "mid": "#6aab4f", "tall": "#2f6b25",
@@ -30,163 +38,185 @@ AREA_LOOK = {"building": ("#d0d0d0", "#6f6f6f"),
              "water": ("#d7e7ee", "#7fa3b3"),
              "other": ("#e6e6e6", "#8c8c8c"),
              "canopy": ("#e2edd9", "#9fb98f")}
-_COLS = 3
+_COLUMNS, _GUTTER = 3, 6.0
+#: Half a number's white circle (mm).
+_ROUND = 2.7
+#: The drawing stops above its key where that leaves it this tall (mm); a key
+#: too long for that runs on to the next page, and the drawing takes this share
+#: of its own.
+LEAST, _ALONE = 105.0, 0.78
+#: A lot much taller than it is wide stands down the left of the page with its
+#: key at its right, in columns this wide (mm), where it is this much larger so.
+_COLUMN, _LARGER = 56.0, 1.2
 
 
-def plan_page(painter, printer, w: float, h: float, project: dict,
-              s: float) -> bool:
-    """The keyed plan, on a new page, when the design names anything;
-    ``False`` when it is left out."""
-    try:
-        from src.plan_drawing import build_plan_drawing
-        pd = build_plan_drawing(project)
-    except Exception:                                      # noqa: BLE001
-        from src.log import get_logger
-        get_logger(__name__).warning("The keyed plan was left out",
-                                     exc_info=True)
-        return False
+def draw(paper: Paper, project: dict) -> bool:
+    """The keyed plan, when the design names anything; ``False`` when it is
+    left out."""
+    from src.plan_drawing import build_plan_drawing
+    pd = build_plan_drawing(project)
     if not pd.key:
         return False
-    printer.newPage()
-    draw_plan_drawing(painter, w, h, pd, s, new_page=printer.newPage)
+    hm = pd.under
+    key = [_named(e) for e in pd.key]
+    tall = SCALE + 9.0 + paper.measure(key, _COLUMNS, _GUTTER)
+
+    def scale(room: float) -> float:
+        """Above its key where that leaves it tall enough to read; else the key
+        runs on to the next page, and this one is the drawing's."""
+        beneath = room - tall
+        return scale_for(paper, hm, beneath if beneath >= min(
+            LEAST, scale_for(paper, hm, room) * hm.height_m)
+            else (room - SCALE) * _ALONE)
+    best = scale(paper.height - OVER)
+    k, columns = _beside(paper, pd, key, paper.height - OVER)
+    if k > _LARGER * best:
+        paper.section(TITLE, NOTE.format(where="beside"), sheet=True)
+        top, over = paper.y, hm.width_m * k + 1.5 * _GUTTER
+        foot = _drawn(paper, pd, k, 0.0)
+        paper.y = top
+        _legend(paper, pd, over)
+        paper.y += 4.0
+        paper.flow(key, columns, _GUTTER, over, paper.width - over)
+        paper.y = max(paper.y, foot)
+        return True
+    paper.section(TITLE, NOTE.format(where="below"),
+                  need=OVER + 0.85 * best * hm.height_m + 20 + min(tall, 40.0))
+    paper.y = _drawn(paper, pd, scale(paper.left()), None) - 1.4
+    _legend(paper, pd)
+    paper.y += 4.0
+    paper.flow(key, _COLUMNS, _GUTTER)
     return True
 
 
-def draw_plan_drawing(painter, w: float, h: float, pd, s: float,
-                      new_page=None) -> float:
-    """Draw ``pd`` from the top of the page; returns ``h``."""
-    from src.height_map import LINE_LOOK
-    from src.pdf_export import _page_title
-    from src.pdf_height_map import _scale_and_north
+def _beside(paper: Paper, pd, key: list, room: float) -> tuple:
+    """``(mm to the metre, columns)``: the largest the drawing can be down the
+    left of a page with its whole key at its right; ``(0, 0)`` where it cannot
+    be."""
     hm = pd.under
-    y = _page_title(painter, w, s, TITLE, SUBTITLE)
-    row_h = 30 * s
-    rows = -(-len(pd.key) // _COLS)
-    frame_w = w - 40 * s
-    frame_h = max(h * 0.42, h - y - (82 * s) - rows * row_h)
-    plot_w, plot_h = max(hm.width_m, 0.001), max(hm.height_m, 0.001)
-    scale = min(frame_w / plot_w, frame_h / plot_h)        # page units / m
-    draw_w, draw_h = plot_w * scale, plot_h * scale
-    ox, oy = 20 * s + (frame_w - draw_w) / 2.0, y + draw_h
-
-    def page(x, yy):
-        return QPointF(ox + x * scale, oy - yy * scale)
-
-    painter.save()
-    painter.setClipRect(QRectF(ox, y, draw_w, draw_h))
-    painter.fillRect(QRectF(ox, y, draw_w, draw_h), QColor("#fdfdfb"))
-    thin = max(1.0, 0.8 * s)
-    for look, xy in hm.areas:
-        fill, edge = AREA_LOOK.get(look, AREA_LOOK["other"])
-        painter.setPen(QPen(QColor(edge), thin))
-        painter.setBrush(QColor(fill))
-        painter.drawPolygon(QPolygonF([page(*p) for p in xy]))
-    for look, pts in hm.lines:
-        painter.setPen(QPen(QColor(LINE_LOOK.get(look, "#9a9a9a")),
-                            max(1.5, 2.2 * s)))
-        painter.drawPolyline(QPolygonF([page(*p) for p in pts]))
-    if len(hm.boundary) >= 3:
-        painter.setPen(QPen(QColor("#444444"), max(1.2, 1.5 * s)))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPolygon(QPolygonF([page(*p) for p in hm.boundary]))
-    for x, yy, r, band in hm.discs:          # biggest first
-        rad = max(1.1 * s, min(r, 2.0) * scale * 0.55)
-        painter.setPen(QPen(QColor("#555555") if band == "unknown"
-                            else QColor("#ffffff"), max(0.4, 0.4 * s)))
-        painter.setBrush(QColor(GREENS.get(band, "#ffffff")))
-        painter.drawEllipse(page(x, yy), rad, rad)
-    _marks(painter, pd, page, s)
-    painter.restore()
-
-    y = _scale_and_north(painter, ox, oy, draw_w, scale, s)
-    y = _legend(painter, w, y + 4 * s, pd, s)
-    _key(painter, w, h, y + 6 * s, pd, s, row_h, new_page)
-    return h
+    k = (room - SCALE) / hm.height_m
+    while k * hm.height_m > LEAST:
+        width = paper.width - 1.5 * _GUTTER - k * hm.width_m
+        columns = int((width + _GUTTER) // (_COLUMN + _GUTTER))
+        if columns > 0 and 4.0 + _legend(paper, pd, 0.0, width, write=False) + (
+                paper.measure(key, columns, _GUTTER, width)) <= room:
+            return k, columns
+        k *= 0.97
+    return 0.0, 0
 
 
-def _mark(painter, centre: QPointF, number: int, s: float) -> None:
+def _drawn(paper: Paper, pd, k: float, left) -> float:
+    """The lot at ``k``, its plants and its numbers, with its scale and the way
+    north under it. Returns how far down the page that came."""
+    hm = pd.under
+    at = framed(paper, hm, k, left)
+    under(paper, hm, at, AREA_LOOK)
+    p = paper.painter
+    for x, y, r, band in hm.discs:                         # biggest first
+        p.setPen(QPen(QColor("#555555" if band == "unknown" else "#ffffff"),
+                      0.1))
+        p.setBrush(QColor(GREENS.get(band, "#ffffff")))
+        rad = max(0.3, min(r, 2.0) * k * 0.55)
+        p.drawEllipse(at(x, y), rad, rad)
+    _marks(paper, pd, at)
+    p.restore()
+    foot = paper.y + hm.height_m * k + 1.6
+    scale_and_north(paper, paper.width if left is None
+                    else max(hm.width_m * k, 50.0), foot, k)
+    return foot + SCALE - 1.6
+
+
+def _mark(paper: Paper, x: float, y: float, number: int) -> None:
     """A number in a white circle, readable over any fill."""
-    from src.pdf_export import INK, _font
-    r = 5.6 * s
-    painter.setPen(QPen(QColor(INK), max(0.8, 0.9 * s)))
-    painter.setBrush(QColor("#ffffff"))
-    painter.drawEllipse(centre, r, r)
-    painter.setFont(_font(6.5 * s, bold=True))
-    painter.drawText(QRectF(centre.x() - r, centre.y() - r, 2 * r, 2 * r),
-                     Qt.AlignmentFlag.AlignCenter, str(number))
+    p = paper.painter
+    p.setPen(QPen(QColor(INK), 0.25))
+    p.setBrush(QColor("#ffffff"))
+    r = max(_ROUND, wide(str(number), MARK) / 2 + 0.7)
+    p.drawEllipse(QPointF(x, y), r, _ROUND)
+    paper.middle(x, y, str(number), MARK)
 
 
-def _marks(painter, pd, page, s: float) -> None:
-    """Every number once, then its other pieces' where there is room."""
-    gap = (2 * 5.6 + 1.5) * s
+def _marks(paper: Paper, pd, at) -> None:
+    """Every number once, on the first of its pieces with room for it, else
+    just beside its first; then on its other pieces where there is room."""
     placed: list = []
+    hm, edge = pd.under, _ROUND + 0.3
+    a, b = at(0, hm.height_m), at(hm.width_m, 0)
 
-    def free(p):
-        return all((p.x() - q.x()) ** 2 + (p.y() - q.y()) ** 2 >= gap * gap
-                   for q in placed)
+    def inside(q) -> QPointF:
+        """``q``, with its whole circle on the drawing: the house next door
+        shows by its near wall alone."""
+        return QPointF(min(max(q.x(), a.x() + edge), b.x() - edge),
+                       min(max(q.y(), a.y() + edge), b.y() - edge))
+
+    def free(q) -> bool:
+        return all(math.dist((q.x(), q.y()), (r.x(), r.y()))
+                   >= 2 * _ROUND + 0.5 for r in placed)
+
+    def beside(q):
+        """Spots round ``q``, nearest first: a fire pit stands in the middle of
+        the fire circle, and each has a number."""
+        for far in (1.1, 1.6, 2.2):
+            for n in range(12):
+                a = n / 12 * math.tau
+                yield inside(QPointF(q.x() + far * 2 * _ROUND * math.cos(a),
+                                     q.y() + far * 2 * _ROUND * math.sin(a)))
 
     for number, pts in pd.marks:
-        placed.append(page(*pts[0]))
-        _mark(painter, placed[-1], number, s)
+        pieces = [inside(at(*pt))
+                  for pt in (pts[0], *pd.pieces.get(number, ()))]
+        placed.append(next(filter(free, pieces), None)
+                      or next(filter(free, beside(pieces[0])), pieces[0]))
+        _mark(paper, placed[-1].x(), placed[-1].y(), number)
     for number, pts in pd.marks:
         for pt in pts[1:]:
-            p = page(*pt)
-            if free(p):
-                placed.append(p)
-                _mark(painter, p, number, s)
+            q = inside(at(*pt))
+            if free(q):
+                placed.append(q)
+                _mark(paper, q.x(), q.y(), number)
 
 
-def _legend(painter, w: float, y: float, pd, s: float) -> float:
-    """One line: the plants' greens with their heights and counts, and the
-    trees already standing."""
-    from src.pdf_export import INK, _font
-    painter.setFont(_font(8 * s))
-    fm = QFontMetricsF(painter.font())
-    x = 20 * s
+def _legend(paper: Paper, pd, left: float = 0.0, width: float = 0.0, *,
+            write: bool = True) -> float:
+    """The plants' greens with their heights and counts, and the trees already
+    standing, along a line, or as many as ``width`` needs. Returns how tall it
+    is; ``write`` off only measures it."""
     items = [(GREENS[b], f"{words} ({n:,})") for b, words, n in
              pd.under.key if n]
     if pd.trees:
         items.append((AREA_LOOK["canopy"][0],
                       f"Trees already standing ({pd.trees:,})"))
+    x = y = 0.0
+    width = width or paper.width - left
+    how = SMALL._replace(ink=INK)
     for colour, words in items:
-        painter.setPen(QPen(QColor("#555555"), max(0.5, 0.5 * s)))
-        painter.setBrush(QColor(colour))
-        painter.drawEllipse(QPointF(x + 4 * s, y + 6 * s), 4 * s, 4 * s)
-        painter.setPen(QColor(INK))
-        painter.drawText(QPointF(x + 11 * s, y + 9 * s), words)
-        x += 11 * s + fm.horizontalAdvance(words) + 12 * s
-        if x > w - 120 * s:
-            x, y = 20 * s, y + 14 * s
-    return y + 16 * s
+        need = 4.6 + wide(words, how)
+        if x > 0 and x + need > width:
+            x, y = 0.0, y + how.leading + 0.6
+        if write:
+            p = paper.painter
+            p.setPen(QPen(QColor("#555555"), 0.14))
+            p.setBrush(QColor(colour))
+            p.drawEllipse(QPointF(left + x + 1.7,
+                                  paper.y + y + how.leading / 2), 1.5, 1.5)
+            paper.write(left + x + 4.6, paper.y + y, words, how)
+        x += need + 5.0
+    tall = y + how.leading if items else 0.0
+    if write:
+        paper.y += tall
+    return tall
 
 
-def _key(painter, w, h, y, pd, s, row_h, new_page) -> None:
-    """The key in columns, top to bottom then across; a key too long for the
-    page goes on to the next."""
-    from src.pdf_export import INK, MUTED, _font, _page_title
+def _named(e) -> Block:
+    """One place: its number, its name, its size and what is planted in it."""
     from src.plan_drawing import key_lines
-    col_w = (w - 40 * s) / _COLS
-    entries = list(pd.key)
-    while entries:
-        fit = max(1, int((h - 15 * s - y) // row_h))
-        chunk, entries = entries[:fit * _COLS], entries[fit * _COLS:]
-        rows = -(-len(chunk) // _COLS)
-        for i, e in enumerate(chunk):
-            cx = 20 * s + (i // rows) * col_w
-            cy = y + (i % rows) * row_h
-            _mark(painter, QPointF(cx + 5.6 * s, cy + 6 * s), e.number, s)
-            tx, tw = cx + 15 * s, col_w - 19 * s
-            for j, line in enumerate(key_lines(e)):
-                if not line:
-                    continue
-                painter.setFont(_font(8 * s, bold=(j == 0)))
-                painter.setPen(QColor(INK if j == 0 else MUTED))
-                text = QFontMetricsF(painter.font()).elidedText(
-                    line, Qt.TextElideMode.ElideRight, tw)
-                painter.drawText(QPointF(tx, cy + (9 + 9.5 * j) * s), text)
-        if entries and new_page is not None:
-            new_page()
-            y = _page_title(painter, w, s, TITLE + " (continued)",
-                            "The key, continued.") + 4 * s
-        elif entries:
-            break
+    name, holds, most = key_lines(e)
+
+    def mark(paper, x, y, _w):
+        _mark(paper, x + _ROUND + 0.4, y + 2.6, e.number)
+    block = Block(after=2.6).draw(0.0, mark).add(name, STRONG, indent=7.6)
+    if holds:
+        block.add(holds, SMALL._replace(ink=INK), indent=7.6)
+    if most:
+        block.add(most, SMALL, indent=7.6)
+    return block

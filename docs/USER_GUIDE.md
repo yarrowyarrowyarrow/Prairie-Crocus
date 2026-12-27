@@ -37,8 +37,8 @@ Two of its sections have a switch on their title (remembered between sessions):
   until every plant has its own. Numbers never cover each other; when there is no
   room for some, the legend says *Zoom in for 3 more numbers*. Point at a species in
   the legend to ring its plants on the map, or click it to keep them ringed (click
-  again to let go). The numbers are the ones the PDF's planting map and the buy list
-  use, so a 7 is the same plant on screen and on paper.
+  again to let go). The numbers are the ones on the printed plan's shopping list and its
+  drawings of the beds, so a 7 is the same plant on screen and on paper.
 - **Outlines: Simple | Named.** *Simple* is one line, "Outline". *Named* gives a line
   to each colour and name; click a line to name it (say "City park land" for the blue
   ones and "Private lot" for the green), or right-click an outline → **Name…** to name
@@ -313,11 +313,17 @@ A creature appears only if a relationship is recorded between it and a plant you
 
 ## 12. Getting the design out
 
-- **File → Print the Plan (PDF)…** — the whole document: site prep, the buy list,
-  and a **numbered planting map drawn to scale** with a key, a scale bar and a north arrow.
-  That map page is what you take outside with a tape measure. (The edge on it is your property's
-  outline. With none drawn it has only the plants and the scale; the page after it, *Heights, once
-  grown*, has your beds' edges.)
+- **File → Print the Plan (PDF)…** — the plan to take outside, in the order the work happens:
+  your yard from above and how it is doing, *Walk your yard*, *Your yard, place by place*, *Get the
+  ground ready*, *What to buy*, *Where each plant goes*, *Year by year*, *Looking after it* and
+  *Heights, once grown*.
+  - **What to buy** is the sheet for the nursery: every plant with its photograph, how many, how far
+    apart and what it may cost, then the total and anything poisonous.
+  - **Where each plant goes** is the one to kneel beside with a tape measure: each bed drawn large on
+    its own, on a grid of metres. Measure in from the corner marked 0. A plant's number is its number
+    on the shopping list.
+  - The first time you print, the app gets the photographs it does not have yet, which takes a few
+    seconds and needs the internet. *Print without them* uses a drawn flower instead.
 - **File → Export Planting Plan…** — the same content as text.
 - **File → Export order file (CSV)…** — the shopping list as a spreadsheet, grouped by where
   each plant can be bought, for a nursery.

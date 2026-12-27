@@ -414,6 +414,21 @@ class TheNativesPhotographs(unittest.TestCase):
         lead = from_review.build()["answers"]["Betula papyrifera"]["picks"][0]
         self.assertEqual(lead["slot"], "habit")
 
+    def test_the_photograph_the_owner_chose_stands_for_the_plant(self):
+        """F427: the aspen's catkins read as a spider in the lists, so its
+        leaves lead. Folding the review again keeps them there, and loses none
+        of its other photographs."""
+        import picks_from_model_review as from_review
+        answers = from_review.build()["answers"]
+        for sci, photo in from_review.LEADS.items():
+            picks = answers[sci]["picks"]
+            self.assertEqual(picks[0]["photo"], photo, sci)
+            self.assertEqual(len({p["photo"] for p in picks}), len(picks), sci)
+        aspen = answers["Populus tremuloides"]["picks"]
+        self.assertEqual([p["slot"] for p in aspen],
+                         ["leaf", "flower", "habit", "fruit", "winter",
+                          "bark_stem"])
+
 
 if __name__ == "__main__":
     unittest.main()

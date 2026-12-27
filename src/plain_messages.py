@@ -42,6 +42,15 @@ def export_failed_text(name: str) -> str:
             "close it there and try again, or give it another name.")
 
 
+def printed_without_text(name: str, lacking: list) -> str:
+    """The printed plan was saved, but a part of it could not be drawn (V5.11):
+    said, because a person would find out at the nursery."""
+    said = (lacking[0] if len(lacking) == 1
+            else f"{', '.join(lacking[:-1])} and {lacking[-1]}")
+    return (f"\"{name}\" was saved without {said}, which could not be drawn. "
+            "Your design is safe. Try printing it again.")
+
+
 def plan_failed_text(detail: str = "") -> str:
     """The plan's failure in words, by its cause. The generator's own
     message goes to the log; these are the two failures a person can act on,
@@ -134,6 +143,12 @@ def tell_export_failed(parent, name: str) -> None:
     log.exception("could not export %s", name)
     _run(_box(parent, "Couldn't save", export_failed_text(name),
               details=details_text()))
+
+
+def tell_printed_without(parent, name: str, lacking: list) -> None:
+    """The log has why already (``pdf_sheet.Paper.without``)."""
+    _run(_box(parent, "Part of the plan is missing",
+              printed_without_text(name, lacking), details=details_text()))
 
 
 def tell_plan_failed(parent, detail: str) -> None:

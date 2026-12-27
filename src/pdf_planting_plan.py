@@ -1,22 +1,52 @@
 """
-pdf_planting_plan.py — the PDF's Planting Plan page: what to buy, what it
-comes to, what of it is poisonous, and the order it goes in (F40).
+pdf_planting_plan.py — the printed plan's *What to buy*: a card for every kind,
+with its photograph, how many and what they may cost; the total; what of it is
+poisonous; and where to buy it (F40, F415).
 
-Split out of ``pdf_export`` in V5.05, when the page gained its line about
-poison (F410, ``src/poison_words.py``). The printer, the page order and the
-fonts and colours stay there.
+Design principle P11 — see docs/DESIGN_PHILOSOPHY.md.
 
-A long list goes on to another sheet (V5.05). It had stopped at the foot of the
-first: the example park printed 75 of its 106 kinds, and no total, no line
-about poison and no order of work.
+It is the sheet a person takes to the nursery. Until V5.11 it was a table of
+six columns in 5-point type, then the same plants a second time in a paragraph
+by phase. The cards stand in the order they are planted, a heading to each
+phase saying when and in what form they are sold, so the list is told once. A
+card says what a nursery needs: the plant's face, its two names, how many, how
+far apart and the price. Its number is the one on the beds' drawings.
+
+A long list goes on to another sheet (V5.05): it had stopped at the foot of the
+first, and the example park printed 75 of its 106 kinds and no total.
 """
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from collections import Counter
 
+from PyQt6.QtCore import QRectF
+
+from src import pdf_photos
+from src.pdf_sheet import (
+    BODY, CARE, HEAD, HEADING, INK, LATIN, NAME, SMALL, STRONG, WASH, Block,
+    Paper, Type, fitted, folded, whole, wide,
+)
 from src.planting_spacing import spacing_words
+
+TITLE = "What to buy"
+AMOUNT = Type(13, True)
+TOTAL = Type(13, True, HEAD)
+OTHER = Type(9)                          # a second name, in brackets
+_PHOTO_W, _PHOTO_H, _GAP = 22.8, 15.2, 2.5
+
+#: ``planting_plan.PHASES`` in the order the plants go in: what each is called
+#: here, the first by what is in it. The words after are the plants' own
+#: (:func:`_when`).
+_CALLED = ("First: {woody}", "Next: flowers and grasses",
+           "Last: plants that spread to fill the gaps")
+_WOODY = (("tree", "trees"), ("shrub", "shrubs"), ("vine", "vines"))
+_SOLD = {"container": "Sold in pots.",
+         "plug or seed": "Sold as small plants (plugs) or seed.",
+         "bulb / tuber": "Sold as bulbs or tubers."}
+
+
+_APART = "   ·   "
 
 
 def total_lines(plan, site_config=None) -> list:
@@ -26,205 +56,198 @@ def total_lines(plan, site_config=None) -> list:
     lines up."""
     from src.sourcing import format_cost as fc
     from src.planting_plan import price_words
-    parts = [f"Plants {fc(plan.plants_low, plan.plants_high)}"]
+    parts = ([f"Plants {fc(plan.plants_low, plan.plants_high)}"]
+             if plan.items else [])
     if plan.structures_detail:
         parts.append(f"Structures {fc(plan.struct_low, plan.struct_high)}")
     if plan.bed_area_m2 > 0:
         parts.append(f"Mulch {fc(plan.mulch_low, plan.mulch_high)}")
     words = price_words(site_config)
-    return ["   ·   ".join(parts),
+    return [_APART.join(parts),
             f"Estimated total: {fc(plan.grand_low, plan.grand_high)}",
             words[:1].upper() + words[1:] + "."]
 
 
-class _Sheet:
-    """How far down the paper the page has got, and the next sheet when this
-    one is full. Lengths are in the page's own units, before ``s``."""
-
-    def __init__(self, painter: QPainter, w: float, h: float, s: float,
-                 new_page=None):
-        self.painter, self.w, self.h, self.s = painter, w, h, s
-        self.new_page = new_page
-        self._bar("Planting Plan")
-
-    def _bar(self, title: str) -> None:
-        from src.pdf_export import BAR, BAR_TEXT, _font
-        p, s = self.painter, self.s
-        p.fillRect(QRectF(0, 0, self.w, 35 * s), QColor(BAR))
-        p.setPen(QColor(BAR_TEXT))
-        p.setFont(_font(14 * s, bold=True))
-        p.drawText(QRectF(15 * s, 8 * s, self.w, 25 * s),
-                   Qt.AlignmentFlag.AlignLeft, title)
-        self.y = 45 * s
-
-    def fits(self, need: float) -> bool:
-        return self.y + need * self.s <= self.h - 15 * self.s
-
-    def room(self, need: float, again=None) -> bool:
-        """Whether ``need`` more goes on, on a new sheet if this one is full.
-        ``again()`` draws what the new sheet repeats, such as a table's column
-        heads. ``False`` only where no sheet can be added."""
-        if self.fits(need):
-            return True
-        if self.new_page is None:
-            return False
-        pen, font = self.painter.pen(), self.painter.font()
-        self.new_page()
-        self._bar("Planting Plan (continued)")
-        if again is not None:
-            again()
-        self.painter.setPen(pen)
-        self.painter.setFont(font)
-        return True
-
-    def text(self, words: str, tall: float, left: float = 15) -> None:
-        """One line across the page, and down past it."""
-        s = self.s
-        self.painter.drawText(
-            QRectF(left * s, self.y, self.w - (left + 15) * s, 14 * s),
-            Qt.AlignmentFlag.AlignLeft, words)
-        self.y += tall * s
-
-    def rule(self) -> None:
-        from src.pdf_export import RULE
-        s = self.s
-        self.painter.setPen(QPen(QColor(RULE), 1))
-        self.painter.drawLine(int(15 * s), int(self.y),
-                              int(self.w - 15 * s), int(self.y))
+def _most(words) -> str:
+    """The one most of them say, the first of equals."""
+    return Counter(words).most_common(1)[0][0]
 
 
-#: The table's columns: where each starts, and its head. "When" carries a
-#: phrase ("Late spring, after the last frost"), so it has the most room.
-_COLUMNS = ((15, "Species"), (195, "Form"), (275, "Qty"), (315, "Space"),
-            (375, "When"), (570, "Price"))
-_SECTIONS = (("native_woody", "Native trees & shrubs"),
-             ("native_herb", "Native herbaceous & groundcover"),
-             ("cultivated", "Cultivated / non-native"))
+def _when(items) -> str:
+    """When a phase's plants go in and how they are sold, from most of them."""
+    window = _most(it.planting_window for it in items)
+    if window.startswith(("Spring", "Late")):              # not "May"
+        window = window[0].lower() + window[1:]
+    sold = _SOLD.get(_most(it.form for it in items), "")
+    return f"Plant in {window}. {sold}".strip()
 
 
-def _draw_table(sheet: _Sheet, items, label: str) -> None:
-    """One nursery source's plants, a row each."""
-    from src.pdf_export import HEAD, INK, MUTED, _font
+def _named(name: str, room: float) -> list:
+    """A plant's name on its card, ``[(line, how it is written)]``: what it is
+    called, and a second name in brackets beneath it, smaller."""
+    head, bracket, other = name.partition(" (")
+    out = [(line, NAME) for line in folded(head, NAME, room)]
+    if bracket:
+        out.append((fitted("(" + other, OTHER, room), OTHER))
+    return out
+
+
+# ── A card ──────────────────────────────────────────────────────────────────
+
+def _facts(it, items) -> str:
+    """A card's last line: how far apart, and whatever is not so of the rest of
+    its phase."""
+    said = [f"{spacing_words(it.spacing_m)} apart"] if it.spacing_m else []
+    if it.planting_window != _most(i.planting_window for i in items):
+        said.append(_plant_when(it.planting_window))
+    if it.form != _most(i.form for i in items):
+        said.append({"container": "in pots",
+                     "plug or seed": "plugs or seed"}.get(it.form, it.form))
+    if it.source_bucket == "cultivated":
+        said.append("at a garden centre")
+    return ", ".join(said)
+
+
+def _plant_when(window: str) -> str:
+    """``planting_plan.planting_window``'s words, short enough for a card."""
+    _before, about, rest = window.partition("(about ")
+    if about:
+        return f"plant after about {rest.split(')')[0]}"
+    if window.startswith("Spring"):
+        return "plant in spring or early fall"
+    return f"plant in {window}"
+
+
+def _card(paper: Paper, it, number: int, row: dict, items, width: float,
+          printed: list) -> Block:
+    from src.pdf_places import number_mark
     from src.sourcing import format_cost
-    p, s = sheet.painter, sheet.s
+    left = _PHOTO_W + 3.0
+    many, price = f"×{it.qty}", format_cost(it.ext_low, it.ext_high)
+    side = max(wide(many, AMOUNT), wide(price, SMALL)) + 2.5
+    room = width - left - side
+    name = _named(it.common_name, room)
+    latin = fitted(it.scientific_name, LATIN, room if len(name) == 1
+                   else width - left)
+    facts = folded(_facts(it, items), SMALL, width - left)
+    tall = max(_PHOTO_H, sum(how.leading for _line, how in name)
+               + LATIN.leading + len(facts) * SMALL.leading - 1.0)
 
-    def heads(words=label):
-        p.setFont(_font(9 * s, bold=True))
-        p.setPen(QColor(HEAD))
-        sheet.text(words, 15)
-        p.setFont(_font(7 * s, bold=True))
-        p.setPen(QColor(MUTED))
-        for x, head in _COLUMNS:
-            p.drawText(QRectF(x * s, sheet.y, 120 * s, 12 * s),
-                       Qt.AlignmentFlag.AlignLeft, head)
-        sheet.y += 11 * s
-        sheet.rule()
-        sheet.y += 4 * s
-
-    if not sheet.room(41):
-        return
-    heads()
-    p.setFont(_font(7 * s))
-    p.setPen(QColor(INK))
-    ends = [x for x, _head in _COLUMNS[1:]] + [_COLUMNS[-1][0] + 124]
-    for it in items:
-        if not sheet.room(11, lambda: heads(f"{label} (continued)")):
-            break
-        row = (it.common_name, it.form, str(it.qty),
-               spacing_words(it.spacing_m), it.planting_window,
-               format_cost(it.ext_low, it.ext_high))
-        for (x, _head), end, val in zip(_COLUMNS, ends, row):
-            p.drawText(QRectF(x * s, sheet.y, max(40, end - x - 4) * s, 12 * s),
-                       Qt.AlignmentFlag.AlignLeft, val)
-        sheet.y += 11 * s
-    sheet.y += 8 * s
+    def draw(paper: Paper, x: float, y: float, w: float) -> None:
+        if pdf_photos.draw(paper, QRectF(x, y, _PHOTO_W, _PHOTO_H), row):
+            printed.append((number, row))
+        number_mark(paper, x + 3.6, y + 3.5, number,
+                    row.get("_colour") or "#66bb6a")
+        at = y - 0.6
+        for line, how in name:
+            paper.write(x + left, at, line, how)
+            at += how.leading
+        paper.write(x + left, at, latin, LATIN)
+        at += LATIN.leading
+        for line in facts:
+            paper.write(x + left, at, line, SMALL)
+            at += SMALL.leading
+        paper.write(x + w - wide(many, AMOUNT), y - 1.0, many, AMOUNT)
+        paper.write(x + w - wide(price, SMALL), y + 4.9, price,
+                    SMALL._replace(ink=INK))
+    return Block(after=_GAP).draw(tall, draw)
 
 
-def _draw_total(sheet: _Sheet, plan, site_config=None) -> None:
-    from src.pdf_export import HEAD, INK, MUTED, _font
-    if not plan.items or not sheet.room(47):
-        return
-    p, s = sheet.painter, sheet.s
-    parts, total, words = total_lines(plan, site_config)
-    sheet.rule()
-    sheet.y += 5 * s
-    p.setFont(_font(8 * s))
-    p.setPen(QColor(INK))
-    sheet.text(parts, 12)
-    p.setFont(_font(9 * s, bold=True))
-    p.setPen(QColor(HEAD))
-    sheet.text(total, 14)
-    p.setFont(_font(7 * s))
-    p.setPen(QColor(MUTED))
-    sheet.text(words, 16)
+# ── The section ─────────────────────────────────────────────────────────────
 
-
-def _draw_poison(sheet: _Sheet, plan) -> None:
-    """What the plan holds that is recorded as poisonous (V5.05, F410), under
-    its total. Nothing when none of it is rated."""
-    from src import poison_words
-    from src.pdf_export import INK, _font, _wrap
-    said = [part for text in poison_words.lines(it.plant_id for it in plan.items)
-            for part in _wrap(text, 165)]
-    sheet.painter.setFont(_font(7 * sheet.s))
-    sheet.painter.setPen(QColor(INK))
-    for line in said:
-        if not sheet.room(11):
-            break
-        sheet.text(line, 11)
-    if said:
-        sheet.y += 6 * sheet.s
-
-
-def _draw_order(sheet: _Sheet, plan) -> None:
-    """The order the plants go in, a phase at a time."""
-    from src.pdf_export import HEAD, INK, _font, _wrap
+def draw(paper: Paper, plan, *, site_config=None, sources=None,
+         heading: str = "Where to buy", colours=None) -> list:
+    """The whole list, from the top of a sheet of its own. ``sources`` is
+    ``planting_plan.sources_near``'s; ``colours`` the colour each plant is drawn
+    in on the beds, by id. Returns ``[(number, row)]`` of the photographs
+    printed, for their credits at the document's end."""
+    from src.photo_tiles import plant_rows
     from src.planting_plan import PHASES
-    p, s = sheet.painter, sheet.s
-    phases = [(phase, season, plan.items_by_phase(phase))
-              for phase, season in PHASES]
-    phases = [entry for entry in phases if entry[2]]
-    if not phases or not sheet.room(75):
-        return
-    p.setFont(_font(9 * s, bold=True))
-    p.setPen(QColor(HEAD))
-    sheet.text("Phased planting (work top to bottom)", 15)
-    for phase, season, items in phases:
-        if not sheet.room(22):
-            break
-        p.setFont(_font(7 * s, bold=True))
-        p.setPen(QColor(HEAD))
-        sheet.text(f"{phase}  ·  {season}", 11)
-        p.setFont(_font(7 * s))
-        p.setPen(QColor(INK))
-        for line in _wrap(", ".join(f"{it.common_name} ×{it.qty}"
-                                    for it in items), 95):
-            if not sheet.room(11):
-                break
-            sheet.text(line, 11, left=25)
-        sheet.y += 3 * s
+    many, kinds = plan.total_plants, plan.species_count
+    paper.section(TITLE, f"{many:,} plant{'' if many == 1 else 's'} of {kinds} "
+                  f"kind{'' if kinds == 1 else 's'}" if many else "", sheet=True)
+    rows = plant_rows(it.plant_id for it in plan.items)
+    numbers = {it.plant_id: n for n, it in enumerate(plan.items, 1)}
+    printed: list = []
+    width = (paper.width - 8.0) / 2
+    for (phase, _season), called in zip(PHASES, _CALLED):
+        items = plan.items_by_phase(phase)
+        if not items:
+            continue
+        paper.need(30)
+        paper.write(0, paper.y, called.format(woody=_woody(items)), HEADING)
+        paper.y += HEADING.leading
+        paper.para(_when(items), SMALL._replace(ink=INK))
+        paper.y += 2.4
+        cards = []
+        for it in items:
+            row = dict(rows.get(it.plant_id) or {})
+            row["_colour"] = (colours or {}).get(it.plant_id) or ""
+            cards.append(_card(paper, it, numbers[it.plant_id], row, items,
+                               width, printed))
+        paper.flow(cards)
+        paper.y += 4.5
+    boxes = [_total(plan, site_config)] + _poison(plan)
+    paper.flow(boxes, columns=len(boxes))
+    paper.y += 5.5
+    _sources(paper, sources, heading)
+    return printed
 
 
-def draw(painter: QPainter, w: float, h: float, plan, s: float,
-         sources=None, heading: str = "Where to buy",
-         site_config=None, new_page=None) -> float:
-    """Draw the page: the plants grouped by nursery source with form, quantity,
-    spacing, when and price; the total; what is recorded as poisonous among
-    them; the order they go in; and where to buy. ``new_page()`` turns to
-    another sheet; without it the page stops where the paper does. Returns
-    final Y."""
-    from src.pdf_export import _draw_sources
-    sheet = _Sheet(painter, w, h, s, new_page)
-    for bucket, label in _SECTIONS:
-        items = plan.items_by_source(bucket)
-        if items:
-            _draw_table(sheet, items, label)
-    _draw_total(sheet, plan, site_config)
-    _draw_poison(sheet, plan)
-    _draw_order(sheet, plan)
-    # Where to buy: the same directory list the order file reads (EDF-1).
-    # Kept whole, on a sheet of its own if it must be.
-    if sheet.room(19 + 11 * max(1, len(sources or ()))) or sheet.fits(30):
-        sheet.y = _draw_sources(painter, w, h, sheet.y + 6 * s, s, sources,
-                                heading)
-    return sheet.y
+def _woody(items: list) -> str:
+    """"trees, shrubs and vines", of the ones among ``items``."""
+    types = {(it.plant_type or "").strip().lower() for it in items}
+    there = [words for kind, words in _WOODY if kind in types]
+    if len(there) < 2:
+        return there[0] if there else "trees and shrubs"
+    return f"{', '.join(there[:-1])} and {there[-1]}"
+
+
+#: Beside the heading of where to buy, and its columns.
+STOCK = "Stock is seasonal and often grown to order: check before you go."
+_SHOPS = 3
+
+
+def _total(plan, site_config) -> Block:
+    parts, total, words = total_lines(plan, site_config)
+    parts = _APART.join(whole(p) for p in parts.split(_APART))
+    return (Block(tint=WASH, after=4.0).add(total, TOTAL)
+            .add(parts, BODY, above=0.6).add(words, SMALL, above=0.4))
+
+
+def _poison(plan) -> list:
+    """What the plan holds that is recorded as poisonous (V5.05, F410), beside
+    the total. Nothing when none of it is rated."""
+    from src import poison_words
+    said = poison_words.lines(it.plant_id for it in plan.items)
+    if not said:
+        return []
+    block = Block(tint=CARE, after=4.0).add("Poisonous plants", HEADING)
+    for line in said:
+        block.add(line, BODY, above=0.5)
+    return [block]
+
+
+def _sources(paper: Paper, sources, heading: str) -> None:
+    """Where to buy: the same directory list the order file reads (EDF-1), all
+    of it on one page."""
+    from src.planting_plan import NO_PIN_SOURCES
+    blocks = []
+    for name, reach, url in sources or ():
+        block = Block(after=2.4).add(name, STRONG)
+        if reach:
+            block.add(reach, SMALL._replace(ink=INK))
+        if url:
+            block.add(url, SMALL)
+        blocks.append(block)
+    paper.need(HEADING.leading + 0.8 + max(
+        12.0, paper.measure(blocks, _SHOPS, 6.0)))
+    paper.write(0, paper.y, heading, HEADING)
+    if blocks and wide(heading, HEADING) + wide(STOCK, SMALL) + 6 < paper.width:
+        paper.write(paper.width - wide(STOCK, SMALL), paper.y + 0.9, STOCK,
+                    SMALL)
+    paper.y += HEADING.leading + 0.8
+    if blocks:
+        paper.flow(blocks, _SHOPS, 6.0)
+    else:
+        paper.para(NO_PIN_SOURCES, BODY)

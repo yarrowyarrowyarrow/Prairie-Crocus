@@ -73,8 +73,7 @@ class YardSketch(Picture):
 
     def _show(self, at: Sketch, hoses: tuple, words: str) -> None:
         self._at, self._hoses, self._kept = at, hoses, None
-        self.say(words)
-        self.setToolTip(words)
+        self.tell(words)
         show_with_page(self, not at.empty)
         self.updateGeometry()
         self.update()

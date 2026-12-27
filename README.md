@@ -8,7 +8,7 @@ Prairie Crocus is a free desktop app for Windows and macOS. It needs no account,
 
 <p align="center">
   <img src="docs/img/readme/example-yard-overview.jpg" width="43%" alt="The Overview: what flowers from March to October, and 455 kinds of wildlife recorded as eating the yard's plants">
-  <img src="docs/img/readme/example-yard-printed-plan.png" width="55%" alt="A page of the printed plan: the lot drawn to scale, with a key to its beds and how tall their plants grow">
+  <img src="docs/img/readme/example-yard-printed-plan.png" width="55%" alt="A page of the printed plan: the front bed drawn to scale on a grid of metres, its plants numbered, with a key to what each number is">
 </p>
 
 *The example yard, which the start screen opens: in 3D, on the Overview, and on paper.*
@@ -26,7 +26,7 @@ Prairie Crocus is a free desktop app for Windows and macOS. It needs no account,
 - **What your yard feeds.** The Overview tells you which bees, butterflies, moths and birds the plan supports, drawn from over 4,600 documented links between these plants and the animals that use them. It also shows what flowers month by month, how full the beds are, and how much work the yard will take.
 - **A 3D preview.** Walk around the design in 3D, lit by the sun for the month and hour you pick, and grown to the year you choose. Each of the 233 plants is modelled from its photographs.
 - **Plant communities.** Ready-made groups of Edmonton natives that grow well together, placed as one and turnable to fit your bed.
-- **A plan you can print.** The PDF holds the overview, ground preparation, a shopping list, a planting map, a height map and a care calendar.
+- **A plan to take outside.** The PDF has a shopping list with a photograph of each plant, every bed drawn to scale with its plants numbered, how to get the ground ready, and each year's work.
 - **Learn as you go.** An example yard, a wild landscape you can walk through and plant in, short lessons and quizzes.
 
 The simple app covers the path from address to printed plan. **View → Advanced tools** shows everything else.

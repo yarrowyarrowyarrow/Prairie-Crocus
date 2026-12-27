@@ -1,0 +1,37 @@
+The owner on the printed plan and the aspen's photograph, 27 December 2026
+==========================================================================
+Word for word, to the reply that handed over V5.10:
+
+"Printed plan & aspen"
+
+It answers the question that reply ended with, word for word: "Shall I rework the printed plan next,
+as V5.11, and swap the aspen's photo for its leaves in the same release?"
+
+What that reply had said of the two, under Next:
+
+  "The biggest job left is the printed plan. Most of its type is 5 to 7.5 point, and eight of the
+  example yard's ten pages are more than a third empty."
+
+  "A smaller one is the Trembling Aspen, which comes first in three of the top four communities. Its
+  photo, the catkins you picked in December, looks like a spider at this size. The app already has a
+  photo of its leaves, shown beside it in the last picture above. Swapping them would also change the
+  aspen's page and the website."
+
+What the owner had said of the printed plan before, and what of it still holds:
+
+  * 6 December 2026 (V3.89), of the drawing of the yard by how tall each plant grows: "I like the
+    height map. Maybe lets include this in the pdf export document as another map/visual." Holds: it
+    keeps a place of its own.
+  * 18 December 2026 (V4.31), of the park's hand-drawn sheet: "I quite liked the sketch up you did
+    before hand and would love if there was an option in the app to generate something like that."
+    Holds: the plan with each place numbered and named stays.
+  * October 2026 (V3.11), of photographs: "Maybe a simple thin border can remain for the ones that
+    have a picture so its clear which type of plant it is." Holds on paper too.
+  * 26 December 2026 (V5.03), of the Design tab, and the reason for this one: it "is still not laying
+    out the information beautifully and rather it is overwhelming, especially with text. Consider what
+    visuals might look better than what is currently there or how the data could be laid out more
+    succinctly and beautifully."
+
+A tester, of the first printouts (USER_FEEDBACK.md, 10, 19 and 21): "A printable 2-d Map of a design with
+legend would go a long way." "Report is nice. Would be nice to utilize colour better." "Planting plan
+portion could benefit from a sum total for cost."

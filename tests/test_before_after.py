@@ -5,11 +5,10 @@ The one image that makes people act: the user's yard now, the design at year 1,
 the design at year 5, on one page. Every ingredient existed for three releases
 and had never been assembled.
 
-Three layers here, and the third is the interesting one:
+Two layers here, and the second is the interesting one (the printed page is in
+``tests/test_pdf_export.py``, ``ThePicturesFromThe3DWindow``):
 
 * the **spec builder**, Qt-free, like ``presentation_still``;
-* the **page geometry**, split out of the painter so it can be checked without
-  rendering anything;
 * the **capture chain**, driven against a stub viewer. Real rendering needs a
   GPU this container does not have — but the *sequencing* is where the bugs
   live (a stale run interleaving, a photo panel sent to the renderer, panels
@@ -188,35 +187,6 @@ class TestRenderRequests(unittest.TestCase):
         self.assertEqual(len(set(years)), len(years),
                          "two panels would render the same year — the page "
                          "would show the same picture twice")
-
-
-@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
-class TestPageGeometry(unittest.TestCase):
-    """Split out of the painter because the failure it prevents — panels off
-    the bottom of the page, or a caption running under the next panel — is
-    invisible until somebody prints it."""
-
-    def test_panels_fit_the_page(self):
-        from src.pdf_export import before_after_layout
-        w, h, s = 2550.0, 3300.0, 3.0
-        for n in (2, 3):
-            with self.subTest(panels=n):
-                lay = before_after_layout(w, h, s, n)
-                self.assertEqual(len(lay["xs"]), n)
-                right = lay["xs"][-1] + lay["col_w"]
-                self.assertLessEqual(round(right, 3), w,
-                                     "the last panel runs off the page")
-                bottom = (lay["top"] + lay["img_h"] + lay["caption_h"]
-                          + lay["footer_h"])
-                self.assertLessEqual(round(bottom, 3), h,
-                                     "the row runs off the bottom")
-
-    def test_columns_do_not_overlap(self):
-        from src.pdf_export import before_after_layout
-        lay = before_after_layout(2550.0, 3300.0, 3.0, 3)
-        for a, b in zip(lay["xs"], lay["xs"][1:]):
-            self.assertGreaterEqual(b - a, lay["col_w"],
-                                    "columns overlap — captions would collide")
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")

@@ -18,7 +18,8 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.geometry import (  # noqa: E402
-    in_ring, join_lines, point_in_polygon, point_in_ring, signed_area)
+    in_ring, join_lines, point_in_polygon, point_in_ring, ring_within,
+    signed_area)
 
 _SRC = Path(__file__).resolve().parent.parent / "src"
 
@@ -184,6 +185,26 @@ class NoCopyGrowsBack(unittest.TestCase):
         loop = next(n for n in ast.walk(ast.parse(copy))
                     if isinstance(n, ast.For))
         self.assertTrue(_straddles(loop) and _toggles(loop))
+
+
+class ThePartInAFrame(unittest.TestCase):
+    """``ring_within`` (V5.11): the corner of a larger thing that a drawing's
+    frame holds. The keyed plan named the house next door and put its number
+    where the paper does not reach."""
+
+    def test_all_of_it_some_of_it_none_of_it(self):
+        square = [(1, 1), (3, 1), (3, 3), (1, 3), (1, 1)]
+        self.assertAlmostEqual(abs(signed_area(ring_within(square, 9, 9))), 4)
+        self.assertAlmostEqual(abs(signed_area(ring_within(square, 2, 9))), 2)
+        self.assertAlmostEqual(abs(signed_area(ring_within(square, 2, 2))), 1)
+        self.assertEqual(ring_within([(5, 5), (6, 5), (6, 6)], 4, 4), [])
+
+    def test_a_ring_round_the_whole_frame_is_the_frame(self):
+        around = [(-5, -5), (20, -5), (20, 20), (-5, 20)]
+        inside = ring_within(around, 6, 4)
+        self.assertAlmostEqual(abs(signed_area(inside)), 24)
+        for x, y in inside:
+            self.assertTrue(0 <= x <= 6 and 0 <= y <= 4)
 
 
 if __name__ == "__main__":

@@ -143,6 +143,24 @@ class ThroughAnUpdate(unittest.TestCase):
         self.assertEqual(design_plants.repoint(data), [])
         self.assertEqual(data, want)
 
+    def test_two_kinds_taken_out_are_two_kinds(self):
+        """Both are number 0 in the design, and what went by number listed
+        "Goodland Apple ×5" for three cherries and two apples (V5.11)."""
+        from src.order_file import build_order_lines
+        from src.planting_map import build_planting_map
+        from src.planting_plan import build_planting_plan
+        placed = [{"plant_id": 0, "common_name": name, "lat": 53.5 + n * 1e-5, "lng": -113.5}
+                  for n, name in enumerate(["Evans Cherry"] * 3 + ["Goodland Apple"] * 2)]
+        want = [("Evans Cherry", 3), ("Goodland Apple", 2)]
+        plan = build_planting_plan(placed)
+        self.assertEqual([(i.common_name, i.qty) for i in plan.items], want)
+        for given in (plan, None):
+            pmap = build_planting_map(placed, plan=given)
+            self.assertEqual([(e.common_name, e.qty) for e in pmap.key], want)
+            self.assertEqual([p.number for p in pmap.placements], [1, 1, 1, 2, 2])
+        self.assertEqual([(o.common_name, o.qty) for o in build_order_lines(placed)], want)
+        self.assertEqual({p["plant_id"] for p in placed}, {0}, "the design itself is as it was")
+
 
 class WithNoCatalogue(unittest.TestCase):
     def test_a_file_read_by_itself_is_left_as_it_is(self):

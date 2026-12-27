@@ -75,7 +75,7 @@ def snapshots_gives(project) -> str:
 EXPORTS = (
     ("Take it outside", (
         ("Print the plan (PDF)…",
-         "the whole plan: prep, buy list, planting map, care",
+         "what to buy, a drawing of every bed, and each year's work",
          lambda main: main._on_export_pdf()),
         ("Planting plan…", "what to buy and where it goes, as text",
          lambda main: main._on_export_shopping_list()),

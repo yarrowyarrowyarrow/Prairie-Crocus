@@ -130,10 +130,11 @@ class Design:
 
 
 def _gather(project: dict, get_plant: Optional[Callable]) -> Design:
+    from src.design_plants import told_apart
     from src.project_store import ProjectStore
     if get_plant is None:
         from src.db.plants import get_plant                   # noqa: PLC0415
-    placed = list(ProjectStore(project).placed_plants)
+    placed = told_apart(ProjectStore(project).placed_plants)
     rows: dict = {}
     for p in placed:
         pid = p.get("plant_id")
@@ -259,36 +260,40 @@ def item_native(d: Design) -> Item:
                     "Find my address", "site:pin")
     is_native = design_native.rule(d.site)
     where = design_native.words(d.site)
-    names = {pid: (r.get("common_name") or "") for pid, r in d.rows.items()}
-    away = sorted((pid for pid, r in d.rows.items() if not is_native(r)),
+    names = {p.get("plant_id"): str(p.get("common_name") or "A plant")
+             for p in d.placed}
+    names.update((pid, r.get("common_name") or "")
+                 for pid, r in d.rows.items() if r)
+    away = sorted((pid for pid, r in d.rows.items() if r and not is_native(r)),
                   key=lambda pid: names[pid].lower())
+    # A plant the catalogue does not have is not known to be anything (P9): it
+    # goes by its design's name, and is never said to come from elsewhere.
+    lost = sorted((names[pid] for pid, r in d.rows.items() if not r),
+                  key=str.lower)
     total = len(d.rows)
-    kinds = _kinds(total, "kind of plant", "kinds of plant")
-    figure = {"native": total - len(away), "kinds": total, "where": where,
-              "away": [names[p] for p in away]}
+    native = total - len(away) - len(lost)
     # Junipers beside saskatoons or hawthorns (F169, V3.79): said, never
     # refused, with a swap for the juniper.
     from src import rust_hosts
     rust = rust_hosts.risk(d.rows.values())
-    if not away:
-        line = (f"The one kind of plant is {where}." if total == 1
-                else f"All {kinds} are {where}.")
-        if rust:
-            juniper = next(pid for pid, r in sorted(d.rows.items())
-                           if rust_hosts.side(r) == rust_hosts.JUNIPER)
-            return Item("native", title, LOOK, [line, rust],
-                        f"Swap {names[juniper]}", f"swap:{juniper}",
-                        figure=dict(figure, rust=rust))
-        return Item("native", title, GOOD, [line],
-                    "See the plant list", "page:planted", figure=figure)
-    shown = [names[p] for p in away[:3]]
-    more = len(away) - len(shown)
-    tail = _and(shown + ([f"{more} more"] if more else []))
-    line = (f"{total - len(away)} of {kinds} are {where}. {tail} "
-            f"{'is' if len(away) == 1 else 'are'} not.")
-    return Item("native", title, LOOK, [line] + ([rust] if rust else []),
-                f"Swap {names[away[0]]}", f"swap:{away[0]}",
-                figure=dict(figure, rust=rust))
+    figure = {"native": native, "kinds": total, "where": where,
+              "away": [names[p] for p in away], "lost": lost, "rust": rust}
+    kinds = _kinds(total, "kind of plant", "kinds of plant")
+    line = (f"{native} of {kinds} are {where}." if native < total
+            else f"All {kinds} are {where}." if total != 1
+            else f"The one kind of plant is {where}.")
+    for some, what in ((figure["away"], "not"),
+                       (lost, "not in the catalogue")):
+        if some:
+            more = len(some) - 3
+            tail = _and(some[:3] + ([f"{more} more"] if more > 0 else []))
+            line += f" {tail} {'is' if len(some) == 1 else 'are'} {what}."
+    swap = away or [pid for pid, r in sorted(d.rows.items())
+                    if rust and rust_hosts.side(r) == rust_hosts.JUNIPER]
+    do = ((f"Swap {names[swap[0]]}", f"swap:{swap[0]}") if swap
+          else ("See the plant list", "page:planted"))
+    return Item("native", title, GOOD if native == total and not rust else LOOK,
+                [line] + ([rust] if rust else []), *do, figure=figure)
 
 
 # ── 4. How full it will be ──────────────────────────────────────────────────
@@ -444,8 +449,9 @@ def overview(project: dict, *, get_plant: Optional[Callable] = None) -> list:
 
 def heading(project: dict) -> str:
     """"Example — Front Yard · 19 plants, 14 kinds"."""
+    from src.design_plants import told_apart
     from src.project_store import ProjectStore
-    placed = list(ProjectStore(project).placed_plants)
+    placed = told_apart(ProjectStore(project).placed_plants)
     props = (project or {}).get("properties") or {}
     name = (props.get("project_name") or "").strip()
     kinds = len({p.get("plant_id") for p in placed})

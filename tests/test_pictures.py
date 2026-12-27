@@ -258,6 +258,27 @@ class Drawn(unittest.TestCase):
                            self._pixels(image, ps.WELL))
         self.assertEqual(steps.accessibleName(), "a fair likeness")
 
+    def test_the_pointer_is_shown_words_and_never_markup(self):
+        """A picture may name a plant as the design's writer named it, and Qt
+        reads a tooltip that has a tag in it as markup (V4.32, V5.11)."""
+        from src.pictures import Dial, Meter, Shares, Steps, plain
+        from src.yard_sketch import Sketch
+        from src.yard_sketch_view import YardSketch
+        words = "<img src=x>Evans Cherry & 2 more"
+        shown = plain(words)
+        self.assertEqual(shown, "<p>&lt;img src=x&gt;Evans Cherry &amp; 2 more</p>")
+        self.assertEqual(plain("Ash & Elm\nmore"), "Ash & Elm\nmore")
+        for made, show in (
+                (Dial(), lambda p: p.show_figure(0.5, "1", "of 2", words)),
+                (Meter(), lambda p: p.show_share(0.5, words)),
+                (Steps(), lambda p: p.show_step(1, words)),
+                (Shares(), lambda p: p.show_parts([], words)),
+                (YardSketch(), lambda p: p.show_cover(Sketch(), words))):
+            with self.subTest(made=type(made).__name__):
+                show(made)
+                self.assertEqual(made.toolTip(), shown)
+                self.assertEqual(made.accessibleName(), words)
+
     def test_a_picture_with_nothing_to_show_draws(self):
         from src.month_chart import MonthChart
         from src.pictures import Columns, Key, RangeBars, Shares

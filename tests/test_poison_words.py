@@ -207,32 +207,17 @@ class TestWhereTheyAre(unittest.TestCase):
             self.project.placed_plants[1:2])))
 
     def test_the_printed_plan(self):
-        """Read as the page is drawn and not out of the file: that takes
-        pdftotext, which GitHub's test machine does not have."""
         try:
-            from PyQt6.QtWidgets import QApplication        # noqa: F401
-        except ImportError:
+            import PyQt6.QtPrintSupport                    # noqa: F401
+        except ImportError:                                # pragma: no cover
             self.skipTest("PyQt6 not installed in this env")
-        import tempfile
-        from unittest import mock
-        from tests._support import qapp
+        from tests._support import printed, qapp, section
         app = qapp()                       # kept, or the painter aborts
-        from src.pdf_export import export_pdf
-        from src.pdf_planting_plan import _Sheet
-        drawn, text = [], _Sheet.text
-
-        def spy(sheet, words, *args, **kwargs):
-            drawn.append(words)
-            text(sheet, words, *args, **kwargs)
-
-        out = os.path.join(tempfile.mkdtemp(prefix="poison_"), "plan.pdf")
-        with mock.patch.object(_Sheet, "text", spy):
-            export_pdf(out, self.project.as_dict(),
-                       self.project.placed_plants, [], notes="")
-        said = " ".join(drawn)
+        said = section(printed(self.project.as_dict(),
+                               self.project.placed_plants), "What to buy")
+        self.assertIn("Poisonous plants", said)
         self.assertIn("Poisonous to pets if eaten: Chokecherry.", said)
         self.assertIn("The rest are not checked for poison.", said)
-        self.assertGreater(os.path.getsize(out), 1000)
         del app
 
 

@@ -273,12 +273,13 @@ class OverviewPage(Page):
         words = text(f"kinds {fig['where']}", "body")
         words.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         card.add(words)
-        away = [name for name in fig["away"] if name]
-        if away:
-            shown = away[:3]
-            more = len(away) - len(shown)
-            card.add(text("Not: " + ", ".join(shown)
-                          + (f" and {more} more" if more else ""), "note"))
+        for some, what in ((fig["away"], "Not"),
+                           (fig["lost"], "Not in the catalogue")):
+            if some:
+                more = len(some) - 3
+                card.add(text(f"{what}: " + ", ".join(some[:3])
+                              + (f" and {more} more" if more > 0 else ""),
+                              "note"))
         if fig.get("rust"):
             card.add(text(fig["rust"], "note"))
         card.col.addStretch(2)

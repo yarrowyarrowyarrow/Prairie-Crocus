@@ -391,28 +391,5 @@ class TestDocumentAssembly(unittest.TestCase):
         self.assertIn("WHAT TO BUY", text)
 
 
-class TestPdfFontSizing(unittest.TestCase):
-    """The PDF export sized fonts in POINTS from a device-pixel figure.
-
-    On a 1200-DPI PDF printer that made a "9 pt" body font 112 pt — about
-    2,100 device pixels tall, drawn into a rect 175 pixels high — so Qt clipped
-    it and every text page came out blank while the rules and boxes around it
-    drew fine. Guarded as source structure because reproducing it needs a real
-    QPrinter.
-    """
-
-    def test_no_point_sized_fonts_survive(self):
-        src = _read("src/pdf_export.py")
-        self.assertNotIn("_safe_size", src,
-                         "the point-size clamp is the bug's fingerprint")
-        self.assertNotIn('QFont("Arial",', src,
-                         "fonts must go through _font(), which sets a PIXEL "
-                         "size")
-
-    def test_font_helper_uses_pixel_size(self):
-        src = _read("src/pdf_export.py")
-        self.assertIn("setPixelSize", src)
-
-
 if __name__ == "__main__":
     unittest.main()

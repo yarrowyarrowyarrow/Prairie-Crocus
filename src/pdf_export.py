@@ -1,328 +1,256 @@
 """
-pdf_export.py — Export the current design as a presentation-quality PDF.
+pdf_export.py — the printed plan: what is in it, and in what order (F415, V5.11;
+docs/plans/V5.11-a-plan-to-read-outdoors.md).
 
-Uses QPrinter/QPainter to render the map view, legend, plant list, and
-title block into a PDF document. No external PDF libraries required.
+Design principle P11 — see docs/DESIGN_PHILOSOPHY.md.
+
+The document reads in the order the work happens: the yard and how it is doing,
+the walk, the yard place by place, the ground, what to buy, where each plant
+goes, the years after, the upkeep, and how tall it all stands once grown. The
+three that are carried away by themselves (the walk, the shopping list, the
+drawings of the beds) start on a sheet of their own; everything else follows on.
+
+This module decides which parts there are and hands each what it needs. Each
+part is drawn by a module of its own on ``pdf_sheet``'s paper, which holds how
+small type may be and that nothing runs off a page. **A part that cannot be
+drawn is left out, and said** (``Paper.without``): a person who asked for their
+plan gets the rest of it, and is told what it is without.
 """
 
 from __future__ import annotations
 
-import os
-from datetime import datetime
-from collections import Counter
+import functools
+from typing import Iterator
 
-from PyQt6.QtCore import Qt, QMarginsF, QPointF, QRectF, QSizeF
-from PyQt6.QtGui import (
-    QPainter, QColor, QFont, QFontMetricsF, QPen, QPageLayout, QPageSize,
-)
-from PyQt6.QtPrintSupport import QPrinter
-
-from src.branding import APP_NAME
-from src.planting_spacing import spacing_words
-from src.yard_overview import bed_area_m2
-
-# ── The print palette (V3.18, first-pass review R1) ─────────────────────────
-#
-# Until V3.18 the body of every text page was drawn in the desktop app's
-# dark-theme greens on white paper: table rows in #c8e6c9 (1.34:1 against
-# white) and headings in #a5d6a7 (1.64:1), so the buy list and the phased plan
-# all but vanished when printed. Text on the page now uses INK, HEAD and MUTED,
-# each at least 4.5:1 on white (tests/test_pdf_export.py measures them); the
-# pale greens survive only on the dark title bars, where they read at 7.7:1.
-BAR = "#1b3a1b"          # the dark bar each page title sits on
-BAR_TEXT = "#a5d6a7"     # a title on the bar (7.7:1)
-BAR_SUBTEXT = "#c8e6c9"  # a subtitle on the bar (9.4:1)
-INK = "#1f2a22"          # body text on the page (14.9:1)
-HEAD = "#1b5e20"         # section headings on the page (7.9:1)
-MUTED = "#4a5a4f"        # column heads, footnotes (7.3:1)
-RULE = "#2e4a2e"         # dividers under table heads
-# The Overview's status words on paper, in the screen's colours deepened for
-# white (V3.78, F287): the screen's pale #a5d6a7 / #ffcc80 / #b0bec5 are 1.6 to
-# 1.9:1 on paper. All three clear 4.5:1 (5.1, 6.0, 5.4).
-STATUS_INK = {"good": "#2e7d32", "look": "#9a4f00", "plan": "#546e7a"}
+from src.pdf_sheet import SMALL, Paper
 
 
-def _font(px, bold: bool = False, family: str = "Arial") -> QFont:
-    """A font sized in DEVICE PIXELS, not points.
+def export_pdf(path: str, project: dict, placed_plants: list,
+               structures: list = (), notes: str = "", map_pixmap=None,
+               still_pixmap=None, still_caption: str = "", before_after=None,
+               before_after_caption: str = "", seen=None) -> Paper:
+    """Write ``project`` to ``path`` as a document to print. Returns its paper,
+    closed: how many pages it has (``page``), the words on them (``said``) and
+    what could not be drawn (``lacking``).
 
-    Every layout figure in this module is ``N * dpi_scale`` — a device-pixel
-    measurement, because the page is designed at 96 DPI and scaled up to the
-    printer's. Feeding that same number to ``QFont(family, pointSize)`` was a
-    category error: a point size is *physical*, so Qt scaled it by the device
-    DPI a second time. On a 1200-DPI PDF printer (``dpi_scale`` = 12.5) a
-    "9 pt" body font became 112 pt — about 2,100 device pixels tall, drawn into
-    a rect 175 pixels high. Qt clipped it, and every text page of the export
-    came out blank while the boxes and rules around it drew correctly.
-
-    ``setPixelSize`` takes device pixels, which is exactly what the call sites
-    already compute, so the intended 96-DPI design renders at any resolution.
-    """
-    f = QFont(family)
-    f.setPixelSize(max(1, int(px)))
-    f.setBold(bold)
-    return f
-
-
-def export_pdf(
-    path: str,
-    project: dict,
-    placed_plants: list[dict],
-    structures: list[dict],
-    notes: str = "",
-    map_pixmap=None,
-    still_pixmap=None,
-    still_caption: str = "",
-    before_after=None,
-    before_after_caption: str = "",
-) -> None:
-    """
-    Export the current design to a PDF file.
-
-    Parameters
-    ----------
-    path : str
-        Output file path.
-    project : dict
-        The full project dict (GeoJSON FeatureCollection).
-    placed_plants : list[dict]
-        List of placed plant dicts with plant_id, common_name.
-    structures : list[dict]
-        List of placed structure dicts.
-    notes : str
-        Design notes text.
-    map_pixmap : QPixmap or None
-        Screenshot of the current map view (if available).
-    still_pixmap : QPixmap or None
-        A presentation still rendered by the 3D window (F69), or None. Optional
-        because export is synchronous while the viewer's capture is a callback,
-        so a caller that has no still simply omits the page.
-    still_caption : str
-        Caption for that still.
-    before_after : list[tuple] or None
-        ``[(title, pixmap, caption), …]`` — the before / year 1 / year 5 panels
-        (F76), rendered by the 3D window and passed in for the same reason
-        ``still_pixmap`` is. None or fewer than two panels omits the page: one
-        panel is not a comparison.
-    before_after_caption : str
-        The line under the row of panels.
-    """
-    printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-    printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
-    printer.setOutputFileName(path)
-    printer.setPageSize(QPageSize(QPageSize.PageSizeId.Letter))
-    printer.setPageMargins(QMarginsF(20, 20, 20, 20), QPageLayout.Unit.Millimeter)
-
-    painter = QPainter()
-    if not painter.begin(printer):
-        raise RuntimeError(f"Could not open {path} for writing")
-
+    ``map_pixmap`` is the map as the screen shows it, used only where the design
+    has nothing on it to draw. ``still_pixmap`` (F69) and ``before_after`` (F76,
+    ``[(title, pixmap, caption), …]``, two at least: one panel compares nothing)
+    are the 3D window's, rendered before this is called: drawing the document is
+    one call and the viewer answers later. ``seen`` is the Overview's items
+    where the caller has worked them out, and ``structures`` what stands in the
+    yard (``yard_kinds.structure_defs``); without them the project is asked."""
+    props = project.get("properties") or {}
+    paper = Paper(path, props.get("project_name") or "Untitled Design")
+    document = _Document(paper, project, placed_plants or [], notes,
+                         map_pixmap, (still_pixmap, still_caption),
+                         (before_after, before_after_caption), seen,
+                         [sd for sd in structures or () if sd])
     try:
-        page_rect = printer.pageRect(QPrinter.Unit.DevicePixel)
-        w = page_rect.width()
-        h = page_rect.height()
-        dpi_scale = printer.resolution() / 96.0
+        for what, draw in document.parts():
+            try:
+                draw()
+            except Exception:                              # noqa: BLE001
+                paper.without(what)
+    finally:
+        paper.close()
+    return paper
 
-        project_name = project.get("properties", {}).get("project_name", "Untitled Design")
-        zone = project.get("properties", {}).get("hardiness_zone")
-        created = project.get("properties", {}).get("created", "")
 
-        # ── Page 1: Title + Map ───────────────────────────────────────────
-        site_config = project.get("properties", {}).get("site_config")
-        place = place_line(site_config)
-        try:
-            from src.planting_plan import buy_heading, sources_near
-            sources = sources_near(site_config)
-            heading = buy_heading(site_config)
-        except Exception:                                  # noqa: BLE001
-            sources, heading = [], "Where to buy"
-        y = _draw_title_block(painter, w, project_name, zone, created, dpi_scale,
-                              place=place)
+def export_field_sheet(path: str, project: dict) -> None:
+    """The walk's sheet alone, for a walk before there is any design (F32): the
+    same sheet as the whole document's, from the same rows."""
+    from src import pdf_work
+    from src.field_notes import get_field_notes, walk_sheet
+    name = (project.get("properties") or {}).get("project_name") or ""
+    paper = Paper(path, name)
+    try:
+        pdf_work.walk(paper, walk_sheet(get_field_notes(project)))
+    finally:
+        paper.close()
 
-        # Map screenshot
-        if map_pixmap and not map_pixmap.isNull():
-            map_h = h * 0.55
-            scaled = map_pixmap.scaled(
-                int(w - 40 * dpi_scale), int(map_h),
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation
-            )
-            x_offset = (w - scaled.width()) / 2
-            painter.drawPixmap(int(x_offset), int(y + 10 * dpi_scale), scaled)
-            y += scaled.height() + 20 * dpi_scale
-        else:
-            # Placeholder
-            painter.setPen(QPen(QColor("#546e7a")))
-            painter.setFont(_font(10 * dpi_scale))
-            painter.drawText(
-                QRectF(0, y, w, 30 * dpi_scale),
-                Qt.AlignmentFlag.AlignCenter,
-                "(Map screenshot not available)"
-            )
-            y += 40 * dpi_scale
 
-        # The first page's summary is the overview (V3.27, OV-12): the same
-        # six items, in the same words, as Design › Overview. No score (O1).
-        y = _draw_overview(painter, printer, w, h, y, dpi_scale, project)
+class _Document:
+    """The design, and its parts in order. What several parts read is worked out
+    once, when the first of them asks."""
 
-        # ── Presentation still (F69) ──────────────────────────────────────
-        # The design as a picture, at the year it has become itself. A map
-        # screenshot says where things go; this says what it will look like,
-        # and it is the page a client, a spouse or a board actually reads
-        # (P13 — a native planting has to be loved to survive). Rendered by
-        # the 3D window and passed in, because export is synchronous and the
-        # viewer's capture is a callback.
-        if still_pixmap is not None and not still_pixmap.isNull():
-            printer.newPage()
-            _draw_presentation_still(painter, w, h, dpi_scale, still_pixmap,
-                                     still_caption)
+    def __init__(self, paper, project, placed, notes, map_pixmap, still,
+                 before_after, seen, things):
+        from src.design_plants import told_apart
+        self.paper, self.project = paper, project
+        self.placed = told_apart(placed)
+        self.notes, self.map_pixmap = notes or "", map_pixmap
+        self.still, self.before_after, self.seen = still, before_after, seen
+        self.site = (project.get("properties") or {}).get("site_config") or {}
+        self.given = things
+        #: ``[(what it is called or its number, row)]`` of every photograph.
+        self.photographs: list = []
 
-        # ── Before / after / in five years (F76) ──────────────────────────
-        # Directly after the single still, because it makes the argument the
-        # still cannot: a planting is judged on what it becomes, and one image
-        # of the finished thing does not show the journey to it (P4). Same
-        # pass-the-pixmap contract as above and for the same reason.
-        panels = [p for p in (before_after or [])
+    def parts(self) -> Iterator[tuple]:
+        """``(what it is, its drawing)``, in the document's order."""
+        yield "its first page", self._cover
+        yield "the 3D picture", self._still
+        yield "the before and after", self._before_after
+        yield "the walk", self._walk
+        yield "the yard place by place", self._keyed
+        yield "the ground", self._ground
+        yield "the shopping list", self._buy
+        yield "the drawings of the beds", self._beds
+        yield "the years", self._years
+        yield "the upkeep", self._upkeep
+        yield "the heights", self._heights
+        yield "the notes", self._notes
+        yield "the photographs' credits", self._credits
+
+    # ── What more than one part reads ────────────────────────────────────
+
+    @functools.cached_property
+    def lawn(self) -> dict:
+        from src.lawn_zones import conversion_summary
+        return conversion_summary(self.project.get("features") or [])
+
+    @functools.cached_property
+    def things(self) -> list:
+        """What stands in the yard; a drawn pond is bought as a pond (V3.71)."""
+        from src.yard_kinds import structure_defs
+        return self.given or [sd for sd in structure_defs(self.project) if sd]
+
+    @functools.cached_property
+    def bed_area(self) -> float:
+        from src.mulch_rings import mulch_area_m2       # rings too (V3.76)
+        return mulch_area_m2(self.project)
+
+    @functools.cached_property
+    def plan(self):
+        """The buy-it, plant-it plan (F40)."""
+        from src.planting_plan import build_planting_plan
+        return build_planting_plan(
+            self.placed, structures=self.things, bed_area_m2=self.bed_area,
+            site_config=self.site)
+
+    @functools.cached_property
+    def numbered(self):
+        """Every plant with its kind's number and colour (F41), coloured as the
+        map's legend is set: by type, or by species (V3.85, F287)."""
+        from src.planting_map import build_planting_map
+        return build_planting_map(self.placed, self.project, plan=self.plan,
+                                  colour_by=_legend_plants())
+
+    # ── The parts ────────────────────────────────────────────────────────
+
+    def _cover(self) -> None:
+        from src import pdf_cover
+        props = self.project.get("properties") or {}
+        self.photographs += pdf_cover.draw(
+            self.paper, self.project, self.placed,
+            zone=props.get("hardiness_zone"), place=place_line(self.site),
+            map_pixmap=self.map_pixmap, seen=self.seen)
+
+    def _still(self) -> None:
+        """The design as a picture, at the year it has become itself: the page a
+        spouse or a board reads (F69, P13)."""
+        pixmap, caption = self.still
+        if pixmap is not None and not pixmap.isNull():
+            from src import pdf_work
+            pdf_work.picture(self.paper, pixmap, caption or "")
+
+    def _before_after(self) -> None:
+        panels = [p for p in (self.before_after[0] or [])
                   if p and p[1] is not None and not p[1].isNull()]
         if len(panels) >= 2:
-            printer.newPage()
-            _draw_before_after(painter, w, h, dpi_scale, panels,
-                               before_after_caption)
+            from src import pdf_work
+            pdf_work.before_after(self.paper, panels, self.before_after[1]
+                                  or "")
 
-        # ── Walk the site (F32, V3.05) ────────────────────────────────────
-        # The first job of all, before the ground is prepared: the ten field
-        # prompts with room to write, carrying anything already noted. P11:
-        # the site knows things the screen does not.
+    def _walk(self) -> None:
+        """The first job of all (F32): the site knows things the screen does
+        not."""
+        from src import pdf_work
         from src.field_notes import get_field_notes, walk_sheet
-        printer.newPage()
-        _draw_site_walk(painter, w, h, dpi_scale,
-                        walk_sheet(get_field_notes(project)))
+        pdf_work.walk(self.paper, walk_sheet(get_field_notes(self.project)))
 
-        # ── Page 2: Site prep (F43) ───────────────────────────────────────
-        # Ahead of the buy list on purpose: this is the work that happens
-        # first, and a document ordered by module history rather than by the
-        # order of the job is a document people read out of order.
-        try:
-            from src.lawn_zones import conversion_summary
-            from src.site_prep import build_site_prep
-            from src.mulch_rings import mulch_area_m2   # rings too (V3.76)
-            prep_bed_area = mulch_area_m2(project)
-            prep = build_site_prep(
-                project.get("properties", {}).get("site_config") or {},
-                placed_plants, bed_area_m2=prep_bed_area,
-                lawn_summary=conversion_summary(project.get("features", [])))
-        except Exception:
-            prep = None
-        if prep is not None and prep.steps:
-            printer.newPage()
-            _draw_site_prep(painter, w, h, prep, dpi_scale)
+    def _keyed(self) -> None:
+        from src import pdf_plan_drawing
+        pdf_plan_drawing.draw(self.paper, self.project)
 
-        # ── Page 3: Planting Plan ─────────────────────────────────────────
-        # The buy-it / plant-it plan (F40) — quantities, form, spacing, when, and
-        # cost, plus a phased schedule. Falls back to the bare plant list if the
-        # plan can't be built for any reason.
-        printer.newPage()
-        try:
-            from src.planting_plan import build_planting_plan
-            # A drawn pond is bought as a pond (V3.71, yard_kinds).
-            from src.yard_kinds import structure_defs
-            structs = [sd for sd in structure_defs(project) if sd]
-            from src.mulch_rings import mulch_area_m2   # rings too (V3.76)
-            plan_bed_area = mulch_area_m2(project)
-            plan = build_planting_plan(
-                placed_plants, structures=structs, bed_area_m2=plan_bed_area,
-                site_config=(project.get("properties") or {}).get(
-                    "site_config"))
-        except Exception:
-            plan = None
-        if plan is not None:
-            from src import pdf_planting_plan
-            pdf_planting_plan.draw(painter, w, h, plan, dpi_scale,
-                                   sources=sources, heading=heading,
-                                   site_config=(project.get("properties")
-                                                or {}).get("site_config"),
-                                   new_page=printer.newPage)
-        else:
-            _draw_plant_list(painter, w, h, placed_plants, dpi_scale,
-                             sources=sources, heading=heading)
+    def _ground(self) -> None:
+        """Ahead of the shopping list on purpose: this work comes first."""
+        from src import pdf_work
+        from src.site_prep import build_site_prep
+        prep = build_site_prep(self.site, self.placed,
+                               bed_area_m2=self.bed_area,
+                               lawn_summary=self.lawn)
+        if prep.steps:
+            pdf_work.ground(self.paper, prep)
 
-        # ── Page 3b: The plan, keyed (V4.31, F351): what each place is ────
-        from src.pdf_plan_drawing import plan_page
-        plan_page(painter, printer, w, h, project, dpi_scale)
+    def _buy(self) -> None:
+        from src import pdf_planting_plan
+        from src.planting_plan import buy_heading, sources_near
+        if self.plan.items or self.plan.structures_detail:
+            self.photographs += pdf_planting_plan.draw(
+                self.paper, self.plan, site_config=self.site,
+                sources=sources_near(self.site),
+                heading=buy_heading(self.site),
+                colours={e.plant_id: e.color for e in self.numbered.key})
 
-        # ── Page 4: The numbered planting map (F41) ───────────────────────
-        # A scale drawing to take outside with a tape measure (not page 1's).
-        try:
-            from src.planting_map import build_planting_map
-            # Coloured as the map's legend is set (V3.85, F287): by type, or
-            # by species when the legend lists species.
-            pmap = build_planting_map(placed_plants, project, plan=plan,
-                                      colour_by=_legend_plants())
-        except Exception:
-            pmap = None
-        if pmap is not None and pmap.placements:
-            printer.newPage()
-            _draw_planting_map(painter, w, h, pmap, dpi_scale,
-                               new_page=printer.newPage)
-        elif placed_plants:
-            # Say why, rather than silently drop the page (V2.37).
-            printer.newPage()
-            _draw_missing_map_note(painter, w, h, dpi_scale, project)
+    def _beds(self) -> None:
+        """The drawings that go outside with a tape measure."""
+        from src import pdf_places, planting_places
+        found = planting_places.places(self.project, self.numbered,
+                                       self.placed)
+        if found:
+            pdf_places.draw(self.paper, found, self.numbered)
 
-        # ── Page 4b: Heights, once grown (V3.89, F303) ────────────────────
-        # The plants as wide as they grow, shaded by how tall ("height map").
-        try:
-            from src.height_map import build_height_map
-            hmap = build_height_map(project)
-        except Exception:                                  # noqa: BLE001
-            import logging
-            logging.getLogger(__name__).warning(
-                "The height page was left out", exc_info=True)
-            hmap = None
-        if hmap is not None and hmap.discs:
-            from src.pdf_height_map import draw_height_map
-            printer.newPage()
-            draw_height_map(painter, w, h, hmap, dpi_scale)
+    def _years(self) -> None:
+        from src import pdf_work
+        from src.conversion_plan import build_conversion_schedule
+        schedule = build_conversion_schedule(self.placed, summary=self.lawn)
+        if self.placed or schedule.has_zones:
+            pdf_work.years(self.paper, schedule, self.project)
 
-        # ── Page 5: Phased conversion schedule (F17) ──────────────────────
-        # Year-by-year "remove this / plant that, when" — only when there is a
-        # design (or drawn lawn zones) to schedule.
-        try:
-            from src.conversion_plan import build_conversion_schedule
-            from src.lawn_zones import conversion_summary
-            schedule = build_conversion_schedule(
-                placed_plants, summary=conversion_summary(project.get("features", [])))
-        except Exception:
-            schedule = None
-        if schedule is not None and (placed_plants or schedule.has_zones):
-            printer.newPage()
-            _draw_conversion_schedule(painter, w, h, schedule, dpi_scale)
+    def _upkeep(self) -> None:
+        from src import pdf_work
+        from src.maintenance_calendar import (
+            build_maintenance_calendar, ground_of,
+        )
+        if self.placed:
+            pdf_work.upkeep(self.paper, build_maintenance_calendar(
+                self.placed, self.things, ground=ground_of(self.project)))
 
-        # ── Page 6: Maintenance calendar (F42) ────────────────────────────
-        try:
-            from src.maintenance_calendar import (build_maintenance_calendar,
-                                                  ground_of)
-            from src.yard_kinds import structure_defs
-            structs_for_cal = [sd for sd in structure_defs(project) if sd]
-            cal = build_maintenance_calendar(placed_plants, structs_for_cal,
-                                             ground=ground_of(project))
-        except Exception:
-            cal = None
-        if cal is not None and placed_plants:
-            printer.newPage()
-            _draw_maintenance(painter, w, h, cal, dpi_scale)
+    def _heights(self) -> None:
+        from src import pdf_height_map
+        from src.height_map import build_height_map
+        hm = build_height_map(self.project)
+        if hm.discs:
+            pdf_height_map.draw(self.paper, hm)
 
-        # ── Page 7: Notes (if any) ────────────────────────────────────────
-        if notes.strip():
-            printer.newPage()
-            _draw_notes_page(painter, w, h, notes, dpi_scale,
-                             new_page=printer.newPage)
+    def _notes(self) -> None:
+        if self.notes.strip():
+            from src import pdf_work
+            pdf_work.notes(self.paper, self.notes)
 
-    finally:
-        painter.end()
+    def _credits(self) -> None:
+        """Whose the photographs are, said once, at the end."""
+        from src import pdf_photos
+        said = pdf_photos.credits(self.photographs)
+        if said:
+            self.paper.section("Photographs", "Each number is a plant on the "
+                               "shopping list.", need=30)
+            self.paper.para(said, SMALL)
+
+
+def _legend_plants() -> str:
+    """"type" or "species": how the map's legend lists plants (View ›
+    Legend, ``legend_flow``), which the drawings of the beds follow."""
+    try:
+        from src import legend_flow
+        return legend_flow.state()[0]
+    except Exception:                                      # noqa: BLE001
+        return "type"
 
 
 def place_line(site_config) -> str:
-    """Where the design is, for the PDF's subtitle (V3.18, EDF-2).
+    """Where the design is, for the PDF's first page (V3.18, EDF-2).
 
     Until V3.18 every PDF said "Edmonton, Alberta", wherever the pin was. Now
     it is the design's own pin: its address as the pin's reverse lookup or
@@ -348,884 +276,3 @@ def place_line(site_config) -> str:
         return region.place_line(sc.get("latitude"), sc.get("longitude"))
     except (TypeError, ValueError):
         return ""
-
-
-def _draw_title_block(painter: QPainter, w: float, name: str,
-                      zone, created: str, s: float, place: str = "") -> float:
-    """Draw the title block at the top. Returns the Y position after."""
-    # Background bar
-    painter.fillRect(QRectF(0, 0, w, 60 * s), QColor(BAR))
-
-    # Title
-    painter.setPen(QColor(BAR_TEXT))
-    painter.setFont(_font(18 * s, bold=True))
-    painter.drawText(QRectF(15 * s, 8 * s, w - 30 * s, 30 * s),
-                     Qt.AlignmentFlag.AlignLeft, f"{APP_NAME} — {name}")
-
-    # Subtitle
-    painter.setFont(_font(9 * s))
-    painter.setPen(QColor(BAR_SUBTEXT))
-    zone_str = f"Zone {zone}" if zone else "Zone: —"
-    date_str = datetime.now().strftime("%Y-%m-%d")
-    subtitle = f"{zone_str}  |  Exported: {date_str}"
-    if place:
-        subtitle += f"  |  {place}"
-    painter.drawText(
-        QRectF(15 * s, 38 * s, w - 30 * s, 20 * s),
-        Qt.AlignmentFlag.AlignLeft,
-        subtitle
-    )
-
-    return 65 * s
-
-
-def _draw_overview(painter: QPainter, printer, w: float, h: float, y: float,
-                   s: float, project: dict) -> float:
-    """How your yard is doing: the overview's items, each a bold title with
-    its status word, then its lines, wrapped. A block that would run off the
-    page starts the next one."""
-    from src import yard_overview_items as yi
-    try:
-        items = yi.overview(project)
-    except Exception:                                      # noqa: BLE001
-        return y
-    flags = int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap)
-    width = w - 40 * s
-
-    def height(text, font):
-        painter.setFont(font)
-        return painter.boundingRect(QRectF(0, 0, width, 10000), flags,
-                                    text).height()
-
-    head = _font(12 * s, bold=True)
-    title, body = _font(10 * s, bold=True), _font(9 * s)
-    painter.setPen(QColor(HEAD))
-    painter.setFont(head)
-    painter.drawText(QRectF(15 * s, y, w, 20 * s), Qt.AlignmentFlag.AlignLeft,
-                     yi.TITLE)
-    y += 22 * s
-    for it in items:
-        word = it.status_word if it.key != "empty" else ""
-        top = it.title + (f"  ·  {word}" if word else "")
-        lines = list(it.lines)
-        if it.strip:
-            lines.append("   ".join(f"{m} {n}" for m, n in it.strip))
-        need = height(top, title) + sum(height(t, body) for t in lines)
-        if y + need > h - 10 * s:
-            printer.newPage()
-            y = 20 * s
-        painter.setFont(title)
-        hh = height(top, title)
-        _draw_titled_status(painter, QRectF(20 * s, y, width, hh), flags,
-                            it.title, word, STATUS_INK.get(it.status, HEAD))
-        y += hh + 2 * s
-        painter.setPen(QColor(INK))
-        for text in lines:
-            hh = height(text, body)
-            painter.setFont(body)
-            painter.drawText(QRectF(20 * s, y, width, hh), flags, text)
-            y += hh + 1 * s
-        y += 6 * s
-    return y
-
-
-def _draw_titled_status(painter: QPainter, rect: QRectF, flags: int,
-                        title: str, word: str, colour: str) -> None:
-    """An Overview item's title in the heading green and its status word after
-    it in the status's own colour (V3.78, F287), as the screen shows them.
-    A title too long for one line with its word is drawn whole in the heading
-    green, wrapped, as before."""
-    from PyQt6.QtGui import QFontMetricsF
-    sep = "  ·  "
-    fm = QFontMetricsF(painter.font(), painter.device())
-    if not word or fm.horizontalAdvance(title + sep + word) > rect.width():
-        painter.setPen(QColor(HEAD))
-        painter.drawText(rect, flags, title + (sep + word if word else ""))
-        return
-    painter.setPen(QColor(HEAD))
-    painter.drawText(rect, int(Qt.AlignmentFlag.AlignLeft), title + sep)
-    painter.setPen(QColor(colour))
-    left = rect.adjusted(fm.horizontalAdvance(title + sep), 0, 0, 0)
-    painter.drawText(left, int(Qt.AlignmentFlag.AlignLeft), word)
-
-
-def _draw_plant_list(painter: QPainter, w: float, h: float,
-                     plants: list[dict], s: float, sources=None,
-                     heading: str = "Where to buy") -> float:
-    """Draw a detailed plant list table. Returns final Y."""
-    # Title
-    painter.fillRect(QRectF(0, 0, w, 35 * s), QColor(BAR))
-    painter.setPen(QColor(BAR_TEXT))
-    painter.setFont(_font(14 * s, bold=True))
-    painter.drawText(QRectF(15 * s, 8 * s, w, 25 * s),
-                     Qt.AlignmentFlag.AlignLeft, "Plant List")
-
-    y = 45 * s
-
-    # Count plants
-    counts: Counter = Counter()
-    names: dict[int, str] = {}
-    types: dict[int, str] = {}
-    for p in plants:
-        pid = p.get("plant_id", 0)
-        counts[pid] += 1
-        names[pid] = p.get("common_name", "?")
-        types[pid] = p.get("plant_type", "herb")
-
-    # Enrich with DB data
-    try:
-        from src.db.plants import get_plant
-    except Exception:
-        get_plant = lambda pid: None
-
-    # Table header
-    painter.setFont(_font(8 * s, bold=True))
-    painter.setPen(QColor(HEAD))
-    col_x = [15 * s, 200 * s, 350 * s, 430 * s, 510 * s]
-    headers = ["Plant", "Scientific Name", "Type", "Qty", "Water"]
-    for i, header in enumerate(headers):
-        if i < len(col_x):
-            painter.drawText(QRectF(col_x[i], y, 180 * s, 14 * s),
-                             Qt.AlignmentFlag.AlignLeft, header)
-    y += 16 * s
-
-    # Divider
-    painter.setPen(QPen(QColor(RULE), 1))
-    painter.drawLine(int(15 * s), int(y), int(w - 15 * s), int(y))
-    y += 4 * s
-
-    # Rows
-    painter.setFont(_font(8 * s))
-    painter.setPen(QColor(INK))
-
-    sorted_pids = sorted(counts.keys(), key=lambda pid: names.get(pid, ""))
-    for pid in sorted_pids:
-        if y > h - 40 * s:
-            break  # Don't overflow page
-
-        plant = get_plant(pid) if pid else None
-        name = names.get(pid, "?")
-        sci = (plant or {}).get("scientific_name", "") or ""
-        ptype = (plant or {}).get("plant_type", types.get(pid, "")) or ""
-        # water_needs may be comma-delimited (V1.84); render each value titled.
-        from src.plant_conditions import condition_tokens
-        water = ", ".join(t.replace("_", " ").title()
-                          for t in condition_tokens((plant or {}).get("water_needs")))
-        qty = str(counts[pid])
-
-        values = [name, sci, ptype.title(), qty, water]
-        for i, val in enumerate(values):
-            if i < len(col_x):
-                painter.drawText(QRectF(col_x[i], y, 180 * s, 14 * s),
-                                 Qt.AlignmentFlag.AlignLeft, val)
-        y += 14 * s
-
-    # Where to buy: the same directory list the order file reads (EDF-1).
-    if y < h - 50 * s:
-        y = _draw_sources(painter, w, h, y + 14 * s, s, sources, heading)
-
-    return y
-
-
-def _draw_sources(painter: QPainter, w: float, h: float, y: float, s: float,
-                  sources, heading: str = "Where to buy") -> float:
-    """The suppliers nearest the design's pin (V3.18, EDF-1), or a line saying
-    to set the pin. Until V3.18 this printed four Calgary-area names, two of
-    them in no directory, whatever the yard. Returns the Y after it."""
-    from src.planting_plan import NO_PIN_SOURCES
-    painter.setFont(_font(7 * s, bold=True))
-    painter.setPen(QColor(HEAD))
-    painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
-                     Qt.AlignmentFlag.AlignLeft,
-                     heading if sources else "Where to buy")
-    y += 13 * s
-    painter.setFont(_font(7 * s))
-    painter.setPen(QColor(MUTED))
-    lines = ([" · ".join(x for x in (nm, where, url) if x)
-              for nm, where, url in sources]
-             if sources else [NO_PIN_SOURCES])
-    for line in lines:
-        if y > h - 20 * s:
-            break
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
-                         Qt.AlignmentFlag.AlignLeft, line)
-        y += 11 * s
-    return y
-
-
-def _wrap(text: str, width: int) -> list[str]:
-    """Greedy word-wrap to ``width`` characters (for the phased summary)."""
-    out: list[str] = []
-    cur = ""
-    for word in text.split(" "):
-        if cur and len(cur) + 1 + len(word) > width:
-            out.append(cur)
-            cur = word
-        else:
-            cur = word if not cur else f"{cur} {word}"
-    if cur:
-        out.append(cur)
-    return out
-
-
-def _draw_conversion_schedule(painter: QPainter, w: float, h: float,
-                              schedule, s: float) -> float:
-    """Draw the year-by-year phased conversion schedule page (F17): each
-    restoration band as a heading with its tasks. Returns final Y."""
-    # Title bar
-    painter.fillRect(QRectF(0, 0, w, 35 * s), QColor(BAR))
-    painter.setPen(QColor(BAR_TEXT))
-    painter.setFont(_font(14 * s, bold=True))
-    painter.drawText(QRectF(15 * s, 8 * s, w, 25 * s),
-                     Qt.AlignmentFlag.AlignLeft, "Phased Conversion")
-
-    y = 45 * s
-    if schedule.has_zones:
-        from src.conversion_plan import _area_str
-        sub = f"Converting ~{_area_str(schedule.target_m2)} of lawn to habitat"
-        if schedule.converted_m2 > 0:
-            sub += f" ({_area_str(schedule.converted_m2)} already underway)"
-        painter.setFont(_font(8 * s))
-        painter.setPen(QColor(MUTED))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 12 * s),
-                         Qt.AlignmentFlag.AlignLeft, sub + ".")
-        y += 16 * s
-
-    for st in schedule.stages:
-        if y > h - 50 * s:
-            break
-        painter.setFont(_font(9 * s, bold=True))
-        painter.setPen(QColor(HEAD))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                         Qt.AlignmentFlag.AlignLeft, f"{st.year_label} · {st.stage}")
-        y += 14 * s
-        painter.setFont(_font(7 * s))
-        painter.setPen(QColor(INK))
-        for task in st.tasks:
-            for i, line in enumerate(_wrap(task, 95)):
-                if y > h - 30 * s:
-                    break
-                prefix = "•  " if i == 0 else "   "
-                painter.drawText(QRectF(25 * s, y, w - 45 * s, 12 * s),
-                                 Qt.AlignmentFlag.AlignLeft, prefix + line)
-                y += 10 * s
-        y += 6 * s
-
-    return y
-
-
-def wrap_line(line: str, fits) -> list:
-    """One line of the notes as the lines it prints as. ``fits(text)`` says
-    whether a line is narrow enough; a word too long for any line is printed
-    alone rather than split. A line's indent is kept, and a wrapped bullet
-    hangs under its first word."""
-    words = line.lstrip(" ").split()
-    if not words:
-        return [""]
-    indent = " " * (len(line) - len(line.lstrip(" ")))
-    hang = indent + ("  " if words[0] in ("•", "-", "*") else "")
-    out, cur = [], indent + words[0]
-    for word in words[1:]:
-        if fits(f"{cur} {word}"):
-            cur = f"{cur} {word}"
-        else:
-            out.append(cur)
-            cur = hang + word
-    out.append(cur)
-    return out
-
-
-def _draw_notes_page(painter: QPainter, w: float, h: float,
-                     notes: str, s: float, new_page=None):
-    """Draw the design notes, as many pages as they take.
-
-    Until V3.18 each line of the notes was drawn once and cut off at the
-    page's right edge, and whatever ran past the bottom was dropped: the
-    worked example's own second paragraph printed as "...carries from sprin".
-    """
-    def header(title):
-        painter.fillRect(QRectF(0, 0, w, 35 * s), QColor(BAR))
-        painter.setPen(QColor(BAR_TEXT))
-        painter.setFont(_font(14 * s, bold=True))
-        painter.drawText(QRectF(15 * s, 8 * s, w, 25 * s),
-                         Qt.AlignmentFlag.AlignLeft, title)
-        painter.setFont(_font(8 * s, family="Consolas"))
-        painter.setPen(QColor(INK))
-        return 45 * s
-
-    y = header("Design Notes")
-    width = w - 30 * s
-    metrics = QFontMetricsF(painter.font(), painter.device())
-    for line in notes.split("\n"):
-        for part in wrap_line(line,
-                              lambda t: metrics.horizontalAdvance(t) <= width):
-            if y > h - 30 * s:
-                if new_page is None:
-                    return
-                new_page()
-                y = header("Design Notes (continued)")
-            painter.drawText(QRectF(15 * s, y, width, 14 * s),
-                             Qt.AlignmentFlag.AlignLeft, part)
-            y += 12 * s
-
-
-# ── Site prep (F43) ─────────────────────────────────────────────────────────
-
-def _page_title(painter: QPainter, w: float, s: float, title: str,
-                subtitle: str = "") -> float:
-    """Shared page header. Returns the Y to start the body at."""
-    painter.fillRect(QRectF(0, 0, w, 35 * s), QColor(BAR))
-    painter.setPen(QColor(BAR_TEXT))
-    painter.setFont(_font(14 * s, bold=True))
-    painter.drawText(QRectF(15 * s, 8 * s, w, 25 * s),
-                     Qt.AlignmentFlag.AlignLeft, title)
-    if subtitle:
-        painter.setFont(_font(8 * s))
-        painter.drawText(QRectF(15 * s, 8 * s, w - 30 * s, 25 * s),
-                         Qt.AlignmentFlag.AlignRight, subtitle)
-    return 48 * s
-
-
-def _draw_presentation_still(painter, w, h, s, pixmap, caption):
-    """A full-page render of the design, with its caption underneath."""
-    y = _page_title(painter, w, s, "What it will look like",
-                    caption.split(".")[0][:90] if caption else "")
-    avail_h = h - y - 70 * s
-    scaled = pixmap.scaled(
-        int(w), int(avail_h),
-        Qt.AspectRatioMode.KeepAspectRatio,
-        Qt.TransformationMode.SmoothTransformation)
-    painter.drawPixmap(int((w - scaled.width()) / 2), int(y), scaled)
-    y += scaled.height() + 14 * s
-    if caption:
-        painter.setPen(QPen(QColor("#37474f")))
-        painter.setFont(_font(9 * s))
-        for line in _wrap(caption, 105)[:4]:
-            painter.drawText(QRectF(0, y, w, 14 * s),
-                             Qt.AlignmentFlag.AlignLeft, line)
-            y += 13 * s
-
-
-def before_after_layout(w: float, h: float, s: float, n: int) -> dict:
-    """Where the panels go. Split out and Qt-free so the geometry is testable.
-
-    A row of ``n`` panels across the page with a gutter between them, each
-    captioned underneath. Returns the column width, the image box height and the
-    x of each column. The arithmetic is here rather than inline because the
-    failure it prevents — panels running off the bottom of the page, or
-    overlapping once a caption wraps — is invisible until someone prints it.
-    """
-    n = max(1, int(n))
-    gutter = 10.0 * s
-    top = 48.0 * s                      # below _page_title
-    caption_h = 46.0 * s                # title line + up to three caption lines
-    footer_h = 34.0 * s                 # the page caption under the row
-    col_w = (w - gutter * (n - 1)) / n
-    avail_h = h - top - caption_h - footer_h
-    # Keep each panel in a sane aspect even on a wide page: never taller than
-    # the column is wide, so three panels stay a row of landscape stills.
-    img_h = max(0.0, min(avail_h, col_w * 0.75))
-    return {
-        "top": top, "col_w": col_w, "img_h": img_h, "gutter": gutter,
-        "caption_h": caption_h, "footer_h": footer_h,
-        "xs": [i * (col_w + gutter) for i in range(n)],
-    }
-
-
-def _draw_before_after(painter, w, h, s, panels, caption: str) -> None:
-    """Before / year 1 / year 5, side by side on one page (F76).
-
-    The argument this page makes is P4's: a native planting is judged on what it
-    becomes, not on the day it goes in. Three panels in a row make that in a
-    form somebody can be handed, which a year slider cannot.
-    """
-    _page_title(painter, w, s, "Before, and in five years",
-                caption.split(".")[0][:90] if caption else "")
-    lay = before_after_layout(w, h, s, len(panels))
-    y = lay["top"]
-
-    for i, (title, pixmap, cap) in enumerate(panels):
-        x = lay["xs"][i]
-        scaled = pixmap.scaled(
-            int(lay["col_w"]), int(lay["img_h"]),
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation)
-        # Centre each image in its column so panels of differing aspect — a
-        # phone photo beside a 16:10 render — still line up as a row.
-        painter.drawPixmap(int(x + (lay["col_w"] - scaled.width()) / 2),
-                           int(y), scaled)
-        ty = y + lay["img_h"] + 6 * s
-        painter.setPen(QPen(QColor("#1b3a1b")))
-        painter.setFont(_font(10 * s, bold=True))
-        painter.drawText(QRectF(x, ty, lay["col_w"], 14 * s),
-                         Qt.AlignmentFlag.AlignLeft, title)
-        ty += 14 * s
-        painter.setPen(QPen(QColor("#37474f")))
-        painter.setFont(_font(8 * s))
-        # Wrapped to the COLUMN, not the page — the single-still page can wrap
-        # to 105 characters because it owns the full width; a third of a page
-        # cannot, and unwrapped text here would run under the next panel.
-        for line in _wrap(cap, max(18, int(34 * (lay["col_w"] / (w / 3)))))[:3]:
-            painter.drawText(QRectF(x, ty, lay["col_w"], 12 * s),
-                             Qt.AlignmentFlag.AlignLeft, line)
-            ty += 11 * s
-
-    if caption:
-        fy = h - lay["footer_h"] + 6 * s
-        painter.setPen(QPen(QColor("#37474f")))
-        painter.setFont(_font(9 * s))
-        for line in _wrap(caption, 105)[:2]:
-            painter.drawText(QRectF(0, fy, w, 13 * s),
-                             Qt.AlignmentFlag.AlignLeft, line)
-            fy += 12 * s
-
-
-def _draw_missing_map_note(painter, w, h, s, project) -> None:
-    """Say why the planting map is absent instead of dropping the page.
-
-    The map is a scale drawing, so it needs a property boundary to be drawn to
-    scale *within*. Without one there is nothing to measure from — but that is a
-    thing the user can fix in about thirty seconds, and they can only fix it if
-    someone tells them.
-    """
-    y = _page_title(painter, w, s, "Planting map — not drawn")
-    has_boundary = any(
-        (f.get("properties") or {}).get("element_type") == "property_boundary"
-        for f in (project.get("features") or []))
-    reason = ("This design has plants but no outline, and the planting map "
-              "is a scale drawing — it needs the yard's outline to measure "
-              "from."
-              if not has_boundary else
-              "The planting map could not be built for this design.")
-    painter.setPen(QColor("#333333"))
-    painter.setFont(_font(9.5 * s))
-    for line in _wrap(reason, 95):
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 15 * s),
-                         Qt.AlignmentFlag.AlignLeft, line)
-        y += 15 * s
-    if not has_boundary:
-        y += 8 * s
-        painter.setFont(_font(9 * s))
-        painter.setPen(QColor("#2e7d32"))
-        painter.drawText(
-            QRectF(15 * s, y, w - 30 * s, 15 * s), Qt.AlignmentFlag.AlignLeft,
-            "To get it: outline your yard on the map, then export again.")
-
-
-def _draw_site_walk(painter: QPainter, w: float, h: float, s: float,
-                    rows: list) -> float:
-    """The site-walk sheet (F32): a box, the question, what is already noted,
-    and ruled lines to write on, for each field prompt. Taken outside on a
-    clipboard; what is written goes back in under Site › Notes."""
-    y = _page_title(painter, w, s, "Walk the site",
-                    "Write what you notice; enter it in Site › Notes after")
-    left, right = 15 * s, w - 15 * s
-    # The ruling fills the page: as wide as narrow-ruled paper (about 6 mm)
-    # when it can be, never so tight a pencil cannot use it, and every
-    # question always on the page.
-    n_lines = sum(3 if r["key"] == "free_text" else 2 for r in rows)
-    fixed = sum((16 + (15 if r["note"] else 0) + 10) * s for r in rows)
-    pitch = max(12 * s, min(24 * s, (h - y - 10 * s - fixed) / max(1, n_lines)))
-    for row in rows:
-        lines = 3 if row["key"] == "free_text" else 2
-        if row["key"] != "free_text":
-            box = QRectF(left, y + 2 * s, 10 * s, 10 * s)
-            painter.setPen(QPen(QColor("#33691e"), 1.2 * s))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRect(box)
-            if row["checked"]:
-                painter.drawLine(box.topLeft(), box.bottomRight())
-                painter.drawLine(box.topRight(), box.bottomLeft())
-        painter.setPen(QColor("#1b3a1b"))
-        painter.setFont(_font(10 * s, bold=True))
-        painter.drawText(QRectF(left + 16 * s, y, right - left - 16 * s, 16 * s),
-                         Qt.AlignmentFlag.AlignLeft, row["question"])
-        y += 16 * s
-        if row["note"]:
-            painter.setPen(QColor("#37474f"))
-            painter.setFont(_font(9 * s))
-            painter.drawText(QRectF(left + 16 * s, y, right - left - 16 * s,
-                                    14 * s), Qt.AlignmentFlag.AlignLeft,
-                             row["note"][:140])
-            y += 15 * s
-        painter.setPen(QPen(QColor("#b0bec5"), 0.8 * s))
-        for _ in range(lines):
-            y += pitch
-            painter.drawLine(QPointF(left + 16 * s, y), QPointF(right, y))
-        y += 10 * s
-    return y
-
-
-def export_field_sheet(path: str, project: dict) -> None:
-    """The site-walk sheet alone, for a walk before there is any design (F32).
-    Same page as the full export's, from the same rows."""
-    from src.field_notes import get_field_notes, walk_sheet
-    printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-    printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
-    printer.setOutputFileName(path)
-    printer.setPageSize(QPageSize(QPageSize.PageSizeId.Letter))
-    printer.setPageMargins(QMarginsF(20, 20, 20, 20), QPageLayout.Unit.Millimeter)
-    painter = QPainter()
-    if not painter.begin(printer):
-        raise RuntimeError(f"Could not open {path} for writing")
-    try:
-        page_rect = printer.pageRect(QPrinter.Unit.DevicePixel)
-        _draw_site_walk(painter, page_rect.width(), page_rect.height(),
-                        printer.resolution() / 96.0,
-                        walk_sheet(get_field_notes(project)))
-    finally:
-        painter.end()
-
-
-def _draw_site_prep(painter: QPainter, w: float, h: float, prep, s: float) -> float:
-    """Do-this-first page (F43): the soil reading, the numbered prep steps, and
-    an explicit statement of how much the soil figures can be trusted."""
-    y = _page_title(painter, w, s, "Site Prep — do this first")
-
-    painter.setPen(QColor("#333333"))
-    painter.setFont(_font(9 * s))
-    head = f"Soil: {prep.soil_line}"
-    if prep.ph_line:
-        head += f"   ·   {prep.ph_line}"
-    if prep.lawn_line:
-        head += f"   ·   {prep.lawn_line}"
-    painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                     Qt.AlignmentFlag.AlignLeft, head)
-    y += 18 * s
-    if prep.mulch_m3_low:
-        painter.drawText(
-            QRectF(15 * s, y, w - 30 * s, 14 * s), Qt.AlignmentFlag.AlignLeft,
-            f"Mulch to buy: {prep.mulch_m3_low:.1f}–{prep.mulch_m3_high:.1f} m³ "
-            f"of wood chip")
-        y += 18 * s
-    y += 4 * s
-
-    for step in prep.steps:
-        if y > h - 70 * s:
-            break
-        painter.setPen(QColor("#1b5e20"))
-        painter.setFont(_font(10 * s, bold=True))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                         Qt.AlignmentFlag.AlignLeft,
-                         f"{step.order}.  {step.title}")
-        y += 14 * s
-        painter.setPen(QColor("#333333"))
-        painter.setFont(_font(8.5 * s))
-        for line in _wrap(step.detail, 96):
-            if y > h - 60 * s:
-                break
-            painter.drawText(QRectF(28 * s, y, w - 45 * s, 12 * s),
-                             Qt.AlignmentFlag.AlignLeft, line)
-            y += 11 * s
-        if step.when:
-            painter.setPen(QColor("#666666"))
-            painter.drawText(QRectF(28 * s, y, w - 45 * s, 12 * s),
-                             Qt.AlignmentFlag.AlignLeft, f"When: {step.when}")
-            y += 11 * s
-        y += 6 * s
-
-    # The honesty block gets its own tinted box — it is the part a user is most
-    # likely to skip and most likely to need (P9).
-    if prep.caveats and y < h - 40 * s:
-        box_top = y
-        painter.setPen(QColor("#333333"))
-        painter.setFont(_font(8 * s))
-        lines = []
-        for caveat in prep.caveats:
-            lines.extend(_wrap(caveat, 104))
-            lines.append("")
-        box_h = min((len(lines) + 2) * 10 * s, h - box_top - 15 * s)
-        painter.fillRect(QRectF(15 * s, box_top, w - 30 * s, box_h),
-                         QColor("#fff8e1"))
-        yy = box_top + 8 * s
-        painter.setPen(QColor("#5d4037"))
-        painter.setFont(_font(8.5 * s, bold=True))
-        painter.drawText(QRectF(22 * s, yy, w - 44 * s, 12 * s),
-                         Qt.AlignmentFlag.AlignLeft, "How sure is this?")
-        yy += 12 * s
-        painter.setFont(_font(8 * s))
-        for line in lines:
-            if yy > box_top + box_h - 8 * s:
-                break
-            painter.drawText(QRectF(22 * s, yy, w - 44 * s, 11 * s),
-                             Qt.AlignmentFlag.AlignLeft, line)
-            yy += 10 * s
-        y = box_top + box_h + 10 * s
-    return y
-
-
-# ── The numbered planting map (F41) ─────────────────────────────────────────
-
-def _legend_plants() -> str:
-    """"type" or "species": how the map's legend lists plants (View ›
-    Legend, ``legend_flow``), which the PDF's planting map follows."""
-    try:
-        from src import legend_flow
-        return legend_flow.state()[0]
-    except Exception:                                      # noqa: BLE001
-        return "type"
-
-
-def _draw_planting_map(painter: QPainter, w: float, h: float, pmap,
-                       s: float, new_page=None) -> float:
-    """A scale plan drawing with numbered positions and a key.
-
-    Deliberately a drawing rather than the page-1 satellite capture: this is the
-    page that goes outside. Numbers key straight to the buy list on the Planting
-    Plan page — every plant of one species carries the same number.
-    """
-    y = _page_title(painter, w, s, "Planting Map",
-                    pmap.north_note)
-
-    # Frame: fit the plot into the upper ~55% of the page, preserving aspect.
-    frame_x, frame_y = 20 * s, y
-    frame_w = w - 40 * s
-    frame_h = h * 0.52
-    plot_w = max(pmap.width_m, 0.001)
-    plot_h = max(pmap.height_m, 0.001)
-    scale = min(frame_w / plot_w, frame_h / plot_h)     # page units per metre
-    draw_w, draw_h = plot_w * scale, plot_h * scale
-    ox = frame_x + (frame_w - draw_w) / 2.0
-    oy = frame_y + draw_h                                # y grows downward
-
-    def to_page(x_m, y_m):
-        return (ox + x_m * scale, oy - y_m * scale)
-
-    painter.fillRect(QRectF(ox, frame_y, draw_w, draw_h), QColor("#fbfdf9"))
-
-    # Boundary.
-    if len(pmap.boundary) >= 3:
-        painter.setPen(QPen(QColor("#2e7d32"), max(1.0, 1.5 * s)))
-        prev = None
-        for pt in pmap.boundary:
-            cur = to_page(*pt)
-            if prev is not None:
-                painter.drawLine(int(prev[0]), int(prev[1]),
-                                 int(cur[0]), int(cur[1]))
-            prev = cur
-
-    # Numbered positions. Radius is fixed on the page, not scaled with the
-    # plot — a legible marker matters more than a true-to-scale dot. In their
-    # colours since V3.85 (F287): every plant had been one pale green, the
-    # type colours and a person's own ignored. The number stays, in black or
-    # white to suit the fill, so the page reads in greyscale too.
-    r = max(4.0, 7 * s)
-    painter.setFont(_font(7 * s, bold=True))
-    for mp in pmap.placements:
-        cx, cy = to_page(mp.x_m, mp.y_m)
-        fill = QColor(mp.color or "#dcedc8")
-        painter.setPen(QPen(fill.darker(160), max(1.0, 1.0 * s)))
-        painter.setBrush(fill)
-        painter.drawEllipse(QRectF(cx - r, cy - r, r * 2, r * 2))
-        painter.setPen(QColor(number_ink(fill.name())))
-        painter.drawText(QRectF(cx - r, cy - r, r * 2, r * 2),
-                         Qt.AlignmentFlag.AlignCenter, str(mp.number))
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-
-    # Scale bar + north arrow — what makes this usable with a tape measure.
-    bar_m = pmap.scale_bar_m()
-    bar_px = bar_m * scale
-    bar_y = frame_y + draw_h + 12 * s
-    painter.setPen(QPen(QColor("#333333"), max(1.0, 1.2 * s)))
-    painter.drawLine(int(ox), int(bar_y), int(ox + bar_px), int(bar_y))
-    painter.drawLine(int(ox), int(bar_y - 4 * s), int(ox), int(bar_y + 4 * s))
-    painter.drawLine(int(ox + bar_px), int(bar_y - 4 * s),
-                     int(ox + bar_px), int(bar_y + 4 * s))
-    painter.setFont(_font(8 * s))
-    painter.drawText(QRectF(ox, bar_y + 5 * s, bar_px, 12 * s),
-                     Qt.AlignmentFlag.AlignCenter, f"{bar_m} m")
-
-    nx = ox + draw_w - 14 * s
-    painter.drawLine(int(nx), int(bar_y + 2 * s), int(nx), int(bar_y - 12 * s))
-    painter.drawLine(int(nx), int(bar_y - 12 * s),
-                     int(nx - 3 * s), int(bar_y - 7 * s))
-    painter.drawLine(int(nx), int(bar_y - 12 * s),
-                     int(nx + 3 * s), int(bar_y - 7 * s))
-    painter.drawText(QRectF(nx - 10 * s, bar_y + 5 * s, 20 * s, 12 * s),
-                     Qt.AlignmentFlag.AlignCenter, "N")
-
-    # Key: two columns, and on to the next sheet when it is long (V5.05; the
-    # example park's had stopped at 54 of its 106 kinds).
-    y = bar_y + 24 * s
-    painter.setPen(QColor("#1b5e20"))
-    painter.setFont(_font(10 * s, bold=True))
-    painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                     Qt.AlignmentFlag.AlignLeft, "Key")
-    y += 16 * s
-    y = _draw_colour_key(painter, w, y, pmap, s)
-    painter.setPen(QColor("#333333"))
-    painter.setFont(_font(8 * s))
-    col_w = (w - 30 * s) / 2.0
-    sw = 7 * s                                          # a key row's swatch
-    left = list(pmap.key)
-    while left:
-        rows = max(1, int((h - y - 20 * s) / (11 * s)))
-        for i, entry in enumerate(left[:2 * rows]):
-            col, row = divmod(i, rows)
-            ky = y + row * 11 * s
-            if entry.color:
-                _swatch(painter, 15 * s + col * col_w, ky + 1.5 * s, sw,
-                        entry.color)
-            text = (f"{entry.number}.  {entry.common_name}  "
-                    f"×{entry.qty}"
-                    # The plant page's spacing in the plant page's words
-                    # (V3.19, QF-9): ".1f" printed 0.25 m as "0.2".
-                    + (f"  ·  {spacing_words(entry.spacing_m)} apart"
-                       if entry.spacing_m else ""))
-            indent = (sw + 4 * s) if entry.color else 0.0
-            painter.drawText(QRectF(15 * s + col * col_w + indent, ky,
-                                    col_w - 10 * s - indent, 11 * s),
-                             Qt.AlignmentFlag.AlignLeft, text)
-        left = left[2 * rows:]
-        if not left or new_page is None:
-            break
-        new_page()
-        y = _page_title(painter, w, s, "Planting Map (continued)",
-                        "The key, continued.")
-        painter.setPen(QColor("#333333"))
-        painter.setFont(_font(8 * s))
-    return h
-
-
-def number_ink(fill: str) -> str:
-    """Black or white for a number on ``fill``, whichever reads better
-    (WCAG relative luminance, V3.85)."""
-    def channel(c: int) -> float:
-        c /= 255.0
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    def lum(colour: str) -> float:
-        h = colour.lstrip("#")
-        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
-    fill_l, dark_l = lum(fill or "#dcedc8"), lum("#111111")
-    # Weigh the ink actually drawn (#111111), not pure black.
-    on_dark = (fill_l + 0.05) / (dark_l + 0.05)
-    on_white = 1.05 / (fill_l + 0.05)
-    return "#111111" if on_dark >= on_white else "#ffffff"
-
-
-def _swatch(painter: QPainter, x: float, y: float, size: float,
-            colour: str) -> None:
-    fill = QColor(colour)
-    painter.save()
-    painter.setPen(QPen(fill.darker(160), 1.0))
-    painter.setBrush(fill)
-    painter.drawEllipse(QRectF(x, y, size, size))
-    painter.restore()
-
-
-def _draw_colour_key(painter: QPainter, w: float, y: float, pmap,
-                     s: float) -> float:
-    """The kinds' colours in one line above the numbered key (by type), and
-    the note when not every plant has a colour of its own (V3.85, F287).
-    Returns where the numbered key starts."""
-    font = _font(8 * s)
-    painter.setFont(font)
-    painter.setPen(QColor("#333333"))
-    x, sw = 15 * s, 7 * s
-    metrics = QFontMetricsF(font, painter.device())   # the font set, not read back
-    for words, colour in getattr(pmap, "type_key", None) or []:
-        need = sw + 4 * s + metrics.horizontalAdvance(words) + 12 * s
-        if x + need > w - 15 * s:
-            x, y = 15 * s, y + 11 * s
-        _swatch(painter, x, y + 1.5 * s, sw, colour)
-        painter.drawText(QRectF(x + sw + 4 * s, y, need, 11 * s),
-                         Qt.AlignmentFlag.AlignLeft, words)
-        x += need
-    if getattr(pmap, "type_key", None):
-        y += 13 * s
-    note = getattr(pmap, "colour_note", "")
-    if note:
-        painter.setPen(QColor("#555555"))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 11 * s),
-                         Qt.AlignmentFlag.AlignLeft, note)
-        y += 13 * s
-    return y
-
-
-# ── Maintenance calendar (F42) ──────────────────────────────────────────────
-
-def _draw_maintenance(painter: QPainter, w: float, h: float, cal,
-                      s: float) -> float:
-    """Year-by-year cadence, with the hours falling as the natives establish."""
-    y = _page_title(painter, w, s, "Maintenance — year by year")
-
-    for band in cal.bands:
-        if y > h - 70 * s:
-            break
-        painter.setPen(QColor("#1b5e20"))
-        painter.setFont(_font(10 * s, bold=True))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                         Qt.AlignmentFlag.AlignLeft,
-                         f"{band.label} — {band.headline}")
-        painter.setPen(QColor("#666666"))
-        painter.setFont(_font(8 * s))
-        painter.drawText(
-            QRectF(15 * s, y, w - 30 * s, 14 * s),
-            Qt.AlignmentFlag.AlignRight,
-            f"{band.hours_low:.0f}–{band.hours_high:.0f} h/yr  ·  {band.stage}")
-        y += 15 * s
-        painter.setPen(QColor("#333333"))
-        painter.setFont(_font(8.5 * s))
-        for task in band.tasks:
-            for i, line in enumerate(_wrap(task, 100)):
-                if y > h - 60 * s:
-                    break
-                painter.drawText(
-                    QRectF(24 * s, y, w - 40 * s, 12 * s),
-                    Qt.AlignmentFlag.AlignLeft,
-                    ("•  " if i == 0 else "    ") + line)
-                y += 10.5 * s
-        y += 6 * s
-
-    # The habitat features' yearly jobs (F256, V3.79): a bee hotel's tubes.
-    care = getattr(cal, "structure_care", None) or []
-    from src.maintenance_calendar import _MONTH_NAME      # noqa: PLC0415
-    if care and y < h - 60 * s:
-        painter.setPen(QColor("#1b5e20"))
-        painter.setFont(_font(10 * s, bold=True))
-        painter.drawText(QRectF(15 * s, y, w - 30 * s, 14 * s),
-                         Qt.AlignmentFlag.AlignLeft, "Every year")
-        y += 15 * s
-        painter.setPen(QColor("#333333"))
-        painter.setFont(_font(8.5 * s))
-        for entry in care:
-            text = f"{_MONTH_NAME[entry['month']]}: {entry['task']}."
-            for i, line in enumerate(_wrap(text, 100)):
-                if y > h - 60 * s:
-                    break
-                painter.drawText(QRectF(24 * s, y, w - 40 * s, 12 * s),
-                                 Qt.AlignmentFlag.AlignLeft,
-                                 ("•  " if i == 0 else "    ") + line)
-                y += 10.5 * s
-        y += 6 * s
-
-    # The spring-cut-back note, boxed, because it is the instruction most often
-    # got backwards and the one that costs the most habitat when it is.
-    if y < h - 50 * s:
-        lines = _wrap(cal.overwintering_note, 104)
-        if cal.overwintering_species:
-            shown = ", ".join(cal.overwintering_species[:8])
-            lines.append("")
-            lines.extend(_wrap(
-                f"In this design, documented nesting or cover: {shown}.", 104))
-        box_h = min((len(lines) + 2) * 10.5 * s, h - y - 15 * s)
-        painter.fillRect(QRectF(15 * s, y, w - 30 * s, box_h),
-                         QColor("#e8f5e9"))
-        yy = y + 8 * s
-        painter.setPen(QColor("#1b5e20"))
-        painter.setFont(_font(9 * s, bold=True))
-        painter.drawText(QRectF(22 * s, yy, w - 44 * s, 12 * s),
-                         Qt.AlignmentFlag.AlignLeft,
-                         "Cut back in spring, not fall")
-        yy += 13 * s
-        painter.setPen(QColor("#333333"))
-        painter.setFont(_font(8 * s))
-        for line in lines:
-            if yy > y + box_h - 8 * s:
-                break
-            painter.drawText(QRectF(22 * s, yy, w - 44 * s, 11 * s),
-                             Qt.AlignmentFlag.AlignLeft, line)
-            yy += 10 * s
-        y += box_h + 8 * s
-    return y

@@ -134,3 +134,15 @@ def repoint(data: dict) -> list:
     if missing:
         _log.warning("this catalogue has no plant called %s", ", ".join(missing))
     return missing
+
+
+def told_apart(placed) -> list:
+    """``placed`` (placed-plant dicts) with a number of its own, below nought,
+    for each kind this catalogue does not have: a list that goes by number read
+    "Goodland Apple ×5" for three cherries and two apples, all of them 0
+    (V5.11). The same plants in the same order get the same numbers, so a list
+    and a drawing made apart agree."""
+    own: dict = {}
+    return [dict(p, plant_id=own.setdefault(_key(p["common_name"]), -1 - len(own)))
+            if p.get("plant_id") == 0 and p.get("common_name") else p
+            for p in placed or []]

@@ -437,15 +437,13 @@ class MainWindow(QMainWindow):
         act_shopping.triggered.connect(self._on_export_shopping_list)
 
         # Name what is in it. "Export as a presentation-quality PDF" told the
-        # user nothing about the numbered planting map, the key, the scale bar
-        # or the north arrow on page 4 — a tester asked for "a printable 2-D map
-        # of a design with legend" that had shipped in V2.31 and was simply
-        # unfindable (V2.37).
+        # user nothing about the drawings with their numbers, key, scale and
+        # north arrow: a tester asked for "a printable 2-D map of a design with
+        # legend" that had shipped in V2.31 and was unfindable (V2.37).
         act_pdf = file_menu.addAction("Pr&int the Plan (PDF)…")
         act_pdf.setStatusTip(
-            "Export the whole design as a PDF — site prep, buy list, and a "
-            "numbered planting map drawn to scale with a key, scale bar and "
-            "north arrow")
+            "The whole plan on paper: what to buy, with photographs; every "
+            "bed drawn to scale with its plants numbered; and each year's work")
         act_pdf.triggered.connect(self._on_export_pdf)
 
         # F92 — the order file. The PDF is what a client reads; this is what a
@@ -455,7 +453,7 @@ class MainWindow(QMainWindow):
         act_order.setStatusTip(
             "Export the buy list as a spreadsheet grouped by where you can get "
             "each plant — botanical names, quantities and price ranges, "
-            "numbered to match the planting map")
+            "numbered as they are on the printed plan")
         act_order.triggered.connect(self._on_export_order_file)
 
         file_menu.addSeparator()
@@ -2007,58 +2005,8 @@ class MainWindow(QMainWindow):
         return order_file_flow.on_export_order_file(self)
 
     def _on_export_pdf(self):
-        from src import map_furniture_flow, plain_messages
-        # The map picture leaves out the line that says the map needs a
-        # connection; the save box gives the page time to redraw (V3.19, QF-6).
-        with map_furniture_flow.offline_notice_held(self):
-            path, _ = QFileDialog.getSaveFileName(
-                self, "Save the plan as a PDF", "design.pdf",
-                "PDF Files (*.pdf);;All Files (*)"
-            )
-            pixmap = self.map_widget.grab() if path else None
-        if not path:
-            return
-        if not path.endswith(".pdf"):
-            path += ".pdf"
-
-        try:
-            from src.pdf_export import export_pdf
-
-            # Enrich placed plants with type info for the PDF
-            enriched = []
-            for p in self._placed_plants:
-                entry = dict(p)
-                try:
-                    from src.db.plants import get_plant
-                    plant_data = get_plant(p["plant_id"])
-                    if plant_data:
-                        entry["plant_type"] = plant_data.get("plant_type", "herb")
-                except Exception:
-                    pass
-                enriched.append(entry)
-
-            # The structures, a drawn pond as a pond (V3.71, yard_kinds).
-            from src.yard_kinds import structure_defs
-            structs = structure_defs(self._project)
-
-            notes = self.planning_panel.get_notes()
-
-            # Before / after / in five years (F76), if the 3D window has
-            # rendered it. Passed through rather than re-rendered here: export
-            # is synchronous and the viewer's capture is a chain of callbacks.
-            ba_panels, ba_caption = getattr(self, "_before_after", (None, ""))
-            # F69's still, which never reached the PDF until F123 (V3.05):
-            # kept by the 3D window when one is rendered.
-            still, still_caption = getattr(self, "_presentation_still",
-                                           (None, ""))
-
-            export_pdf(path, self._project, enriched, structs, notes, pixmap,
-                       still_pixmap=still, still_caption=still_caption,
-                       before_after=ba_panels,
-                       before_after_caption=ba_caption)
-            self.statusBar().showMessage(f"Open {path} to print the plan", 9000)
-        except Exception:                                  # noqa: BLE001
-            plain_messages.tell_export_failed(self, os.path.basename(path))
+        from src import print_flow
+        print_flow.print_plan(self)
 
     # ── Design notes (V4) ────────────────────────────────────────────────
 

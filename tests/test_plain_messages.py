@@ -56,6 +56,17 @@ class TestTheWords(unittest.TestCase):
         self.assertIn("give it another name", text)
         self.assertNotIn("Errno", text)
 
+    def test_a_plan_printed_without_a_part_names_it(self):
+        """V5.11 (F415): one page that cannot be drawn does not cost the rest,
+        and a person is told before they stand at the nursery without a list."""
+        self.assertEqual(
+            pm.printed_without_text("plan.pdf", ["the shopping list"]),
+            "\"plan.pdf\" was saved without the shopping list, which could not "
+            "be drawn. Your design is safe. Try printing it again.")
+        self.assertIn("without the walk, the ground and the heights, which",
+                      pm.printed_without_text("plan.pdf", [
+                          "the walk", "the ground", "the heights"]))
+
     def test_a_plan_failure_is_worded_by_its_cause(self):
         self.assertIn("no plants matched everything you asked for",
                       pm.plan_failed_text(

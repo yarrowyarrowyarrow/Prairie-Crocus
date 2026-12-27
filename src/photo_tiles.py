@@ -229,12 +229,11 @@ class Photos(QObject):
         for key in keys:
             if key in self._scaled:
                 return self._scaled[key]
+        want = QSize(max(1, round(size.width() * ratio)),
+                     max(1, round(size.height() * ratio)))
         for key in keys:
-            path = image_cache.get_cached_image(key[0])
-            cut = _cropped(path, QSize(max(1, round(size.width() * ratio)),
-                                       max(1, round(size.height() * ratio)))
-                           ) if path else QPixmap()
-            if cut.isNull():
+            cut = on_disk((key[0],), want)
+            if cut is None:
                 continue
             cut.setDevicePixelRatio(ratio)
             if len(self._scaled) >= self.KEEP:
@@ -258,6 +257,17 @@ class Photos(QObject):
                 emit_if_alive(self, "landed", url)
 
         image_cache.fetches.ask(url, attribution, licence, came)
+
+
+def on_disk(urls: Iterable[str], want: QSize) -> Optional[QPixmap]:
+    """The photograph cropped to ``want`` pixels, from the first of its addresses
+    that is on this computer; ``None`` with none of them. Never the network."""
+    for url in urls:
+        path = image_cache.get_cached_image(url)
+        cut = _cropped(path, want) if path else QPixmap()
+        if not cut.isNull():
+            return cut
+    return None
 
 
 def _cropped(path: str, want: QSize) -> QPixmap:

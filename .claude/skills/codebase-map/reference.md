@@ -273,7 +273,10 @@ them; the app never does, and the installer leaves them out.
 | `src/footprint_ndsm.py` | nDSM height-raster → footprint polygons + heights |
 | `src/site_photo.py` | site/drone photo map underlay (F24) |
 | `src/site_photo_flow.py` | map-side wiring for the site photo overlay (F24) |
-| `src/pdf_export.py` | Export the current design as a presentation-quality PDF |
+| `src/pdf_export.py` | The printed plan: which parts are in it, and in what order (V5.11) |
+| `src/pdf_sheet.py` | The paper every printed page is written on: 9-point type at least, wrapped by width |
+| `src/planting_places.py` | Each bed on its own, to plant from: which bed a plant is in, and its number |
+| `src/print_flow.py` | *Print the Plan (PDF)…*: asks where, gets the photographs, says how many pages |
 
 ## Agent / scripting / release
 

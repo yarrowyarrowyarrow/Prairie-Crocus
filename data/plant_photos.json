@@ -11309,13 +11309,24 @@
  },
  {
   "scientific_name": "Populus tremuloides",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/678951973/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-06-13",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus tremuloides",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/492512289/medium.jpeg",
   "attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
   "license": "cc-by",
   "source": "inaturalist",
   "taken_on": "2025-04-25",
-  "rank": 0,
+  "rank": 1,
   "notes": ""
  },
  {
@@ -11326,7 +11337,7 @@
   "license": "cc-by",
   "source": "inaturalist",
   "taken_on": "2022-05-11",
-  "rank": 1,
+  "rank": 2,
   "notes": ""
  },
  {
@@ -11337,7 +11348,7 @@
   "license": "cc0",
   "source": "inaturalist",
   "taken_on": "2026-05-24",
-  "rank": 2,
+  "rank": 3,
   "notes": ""
  },
  {
@@ -11348,17 +11359,6 @@
   "license": "cc-by",
   "source": "inaturalist",
   "taken_on": "2007-12-26",
-  "rank": 3,
-  "notes": ""
- },
- {
-  "scientific_name": "Populus tremuloides",
-  "slot": "leaf",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/678951973/medium.jpg",
-  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
-  "license": "cc-by",
-  "source": "inaturalist",
-  "taken_on": "2026-06-13",
   "rank": 4,
   "notes": ""
  },

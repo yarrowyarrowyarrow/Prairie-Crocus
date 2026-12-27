@@ -20,6 +20,7 @@ picture shows figures it is handed and works none out.
 
 from __future__ import annotations
 
+import html
 from typing import NamedTuple, Optional
 
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
@@ -100,6 +101,15 @@ def bar(painter: QPainter, rect: QRectF, colour, radius: float = 4.0,
     painter.drawPath(path)
 
 
+def plain(words: str) -> str:
+    """``words`` for the pointer to show. Qt reads a tooltip that has a tag in it
+    as markup, and a picture may name a plant or a bed as a design's writer
+    named it: words, never markup (V4.32, V5.11)."""
+    if "<" not in words:
+        return words
+    return f"<p>{html.escape(words)}</p>".replace("\n", "<br>")
+
+
 class Picture(QWidget):
     """Something drawn that can say itself (see the module notes)."""
 
@@ -113,6 +123,11 @@ class Picture(QWidget):
         """What a screen reader is given for the whole picture."""
         self.setAccessibleName(words)
 
+    def tell(self, words: str) -> None:
+        """The same words for a screen reader and for the pointer."""
+        self.say(words)
+        self.setToolTip(plain(words))
+
     def words_at(self, pos) -> str:
         for rect, words in reversed(self._zones):
             if words and rect.contains(QPointF(pos)):
@@ -121,7 +136,7 @@ class Picture(QWidget):
 
     def event(self, event):                              # noqa: D102 (Qt)
         if event.type() == QEvent.Type.ToolTip:
-            words = self.words_at(event.pos()) or self.toolTip()
+            words = plain(self.words_at(event.pos())) or self.toolTip()
             if words:
                 QToolTip.showText(event.globalPos(), words, self)
             else:
@@ -161,8 +176,7 @@ class Meter(Picture):
         self._high = max(self._share, min(1.0, float(high)))
         self._mark, self._rest = mark, rest
         self._colour = colour or self._colour
-        self.say(words)
-        self.setToolTip(words)
+        self.tell(words)
         self.update()
 
     def paintEvent(self, _event):                        # noqa: N802 (Qt)
@@ -379,8 +393,7 @@ class Shares(Picture):
         pointer over a part reads "12 well recorded", or a fourth item's own
         words."""
         self._parts = [p for p in parts if p[1] > 0]
-        self.say(words)
-        self.setToolTip(words)
+        self.tell(words)
         self.update()
 
     def parts(self) -> list:
@@ -498,8 +511,7 @@ class Dial(Picture):
         self._share = max(0.0, min(1.0, float(share)))
         self._figure, self._under = figure, under
         self._colour = colour or self._colour
-        self.say(words)
-        self.setToolTip(words)
+        self.tell(words)
         self.update()
 
     def paintEvent(self, _event):                        # noqa: N802 (Qt)
@@ -539,8 +551,7 @@ class Steps(Picture):
     def show_step(self, at: int, words: str, colour: str = "") -> None:
         self._at = max(0, min(self._of, int(at)))
         self._colour = colour or self._colour
-        self.say(words)
-        self.setToolTip(words)
+        self.tell(words)
         self.update()
 
     def paintEvent(self, _event):                        # noqa: N802 (Qt)

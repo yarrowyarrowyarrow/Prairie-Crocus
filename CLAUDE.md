@@ -322,7 +322,7 @@ commit.
 | Growth and time | `src/woody_growth.py` (a tree's or a shrub's size in any summer), `src/succession_engine.py`, `src/timeline_growth.py`, `src/growth_sources.py` (`data/growth_sources.json`), `src/scene_timeline.py` |
 | A real lot read from outside data | `src/osm_features.py`, `src/lidar_features.py`, `src/city_lidar.py`, `src/scan_sources.py`, `src/tree_detect.py` |
 | What a file or a page may do | `src/design_safety.py` (a design is checked at `load_project`), `src/map_js.py` (`_num`), `src/web_page.py` (`GuardedPage`), `src/web_assets.py` (the loopback server) |
-| The PDF and printouts | `src/pdf_export.py`, `src/planting_plan_export.py`, `src/planting_map.py`, `src/height_map.py`, `src/plan_drawing.py` and `src/pdf_plan_drawing.py` |
+| The printed plan | `src/print_flow.py`, `src/pdf_export.py` (its parts, in order), `src/pdf_sheet.py` (the paper: 9-point type at least), a `src/pdf_*.py` for each part, `src/planting_places.py` (each bed to plant from), `src/planting_map.py`, `src/height_map.py`, `src/plan_drawing.py`; as text, `src/planting_plan_export.py` |
 | The side panel | `src/side_panel_layout.py`, `src/advanced_tools.py` (the one switch), `src/vocabulary.py` (the words) |
 | The website | `src/static_site.py` and `src/static_site_*.py`, `src/site_facets.py`, `html/site/` (`python -m src.cli build-site <dir>`) |
 | Scripting | `src/permadesign_api.py`, `src/cli.py`, `src/mcp_server.py` (a frozen contract) |

@@ -184,6 +184,8 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
     a number on the buy list are the same number. Without one, the same ordering
     (by common name) is reproduced locally.
     """
+    from src.design_plants import told_apart
+    placed_plants = told_apart(placed_plants)       # numbered as the list is
     pm = PlantingMap()
     points = [(float(p["lat"]), float(p["lng"]))
               for p in (placed_plants or [])

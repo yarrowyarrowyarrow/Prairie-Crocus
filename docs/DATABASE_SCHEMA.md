@@ -9,10 +9,9 @@ seeded reference data every project draws from.
   loaded on every `init_db`)
 - **Access layer:** [`src/db/plants.py`](../src/db/plants.py),
   [`polycultures.py`](../src/db/polycultures.py),
-  [`recipes.py`](../src/db/recipes.py),
   [`structures.py`](../src/db/structures.py),
   [`fauna.py`](../src/db/fauna.py)
-- **Current schema version:** `120` (`src/db/plants.py:_SCHEMA_VERSION` — the
+- **Current schema version:** `121` (`src/db/plants.py:_SCHEMA_VERSION` — the
   authoritative value; this doc's narrative may lag, the code wins). It sat at
   `75` here through nine bumps, which is what the parenthesis above is for and
   is also why it is worth re-reading it whenever you bump.

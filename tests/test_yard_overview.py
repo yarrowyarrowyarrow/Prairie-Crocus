@@ -282,6 +282,31 @@ class TheSixItems(unittest.TestCase):
         self.assertRegex(self.by_key["cost"].lines[1],
                          r"^First year: \d{2,3}–\d{2,3} hours of work")
 
+    def test_a_plant_the_catalogue_has_lost_keeps_its_name(self):
+        """An old design may hold kinds that have left the list
+        (``design_plants``), and read "19 of 20 kinds are native around
+        Edmonton. is not.", on the Overview and on paper (V5.11). What the
+        app has no record of is not said to come from elsewhere (P9), and is
+        not offered a swap that would find nothing."""
+        project = _project()
+        _plant(project, 0, "Goodland Apple", 1, 1)
+        _plant(project, 0, "Evans Cherry", 2, 1)
+        item = next(it for it in yi.overview(project) if it.key == "native")
+        self.assertRegex(
+            item.lines[0], r"^0 of 2 kinds of plant are native around \w+\. "
+            r"Evans Cherry and Goodland Apple are not in the catalogue\.$")
+        self.assertEqual((item.status, item.target), (yi.LOOK, "page:planted"))
+        self.assertEqual(item.figure["away"], [])
+
+        from src import design_native
+        here = design_native.rule(project["properties"]["site_config"])
+        away = next(r for r in _plants.get_all_plants() if not here(r))
+        _plant(project, away["id"], away["common_name"], 3, 1)
+        item = next(it for it in yi.overview(project) if it.key == "native")
+        self.assertIn(f"{away['common_name']} is not. Evans Cherry and "
+                      "Goodland Apple are not in the catalogue.", item.lines[0])
+        self.assertEqual(item.target, f"swap:{away['id']}")
+
     def test_the_street_item_leads_to_the_3d_preview(self):
         """The owner's M2 (V3.44): one door from the Overview to the 3D
         preview, on the item that asks how it will look from the street,

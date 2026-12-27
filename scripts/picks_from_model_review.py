@@ -16,7 +16,9 @@ This writes them in the picking page's format, for ``fold_photo_picks.py`` to
 check and fold: at most six a plant, one of each kind in turn (flower, whole
 plant, fruit, winter, leaves, bark) in the order the review kept them, so the
 flower leads (V3.35's D2). A tree, shrub or vine the colour review found has no
-showy flower leads with the whole plant instead of a catkin. A CC0 photograph's
+showy flower leads with the whole plant instead of a catkin. Where the owner has
+said which photograph stands for a plant, it leads and the rest follow in that
+order (``LEADS``). A CC0 photograph's
 credit, "no rights reserved", gets the uploader's iNaturalist login, as the
 older single photographs had. No network; nothing is written but ``picks.json``.
 """
@@ -39,6 +41,10 @@ FETCHED = ROOT / "data" / "fetched"
 KINDS = (("flower", "flower"), ("habit", "habit"), ("fruit", "fruit"),
          ("winter", "winter"), ("leaf", "leaf"), ("bark", "bark_stem"))
 WOODY = ("tree", "shrub", "vine")
+#: The photograph the owner chose to stand for a plant, whatever it shows.
+#: The aspen's catkins, dark on a blue sky, read as a spider in the lists of
+#: V5.10; its round leaves read as a tree's at a glance (F427, V5.11).
+LEADS = {"Populus tremuloides": 678951973}
 
 
 def _order(row: dict, check: dict) -> tuple:
@@ -94,6 +100,8 @@ def build() -> dict:
         picks = picks_for(review[sci]["refs"], candidates[sci]["groups"],
                           _order(master[sci], checks.get(sci, {})))
         if picks:
+            lead = LEADS.get(sci)
+            picks.sort(key=lambda p: p["photo"] != lead)     # keeps the rest
             answers[sci] = {"picks": picks}
     return {"about": "V3.48's model references as display photographs "
                      "(V3.55, the owner's choice)", "answers": answers}
