@@ -230,7 +230,9 @@ class PlanningPanel(QWidget):
 
         # ── Notes pinned on the map (Draw → 📝 Note) ─────────────────────────
         # The journal above and the on-map observations are one record: every
-        # map note is listed here, and clicking one frames it on the map.
+        # map note is listed here, and clicking one frames it on the map. The
+        # button that pins one is an advanced tool, so the simple app's page
+        # has nothing here until there is one (set_advanced_tools).
         self._map_notes_header = QLabel("Notes pinned on the map")
         self._map_notes_header.setStyleSheet(
             "color: #a5d6a7; font-size: 12px; font-weight: bold; "
@@ -253,6 +255,21 @@ class PlanningPanel(QWidget):
         # Site › Notes since V3.08, beside the site walk's questions.
         self._notes_page = tab
         self._tabs.addTab(tab, "Notes")
+        self._show_map_notes_words()
+
+    #: Whether 📝 Note is on the Draw row.
+    _can_pin_notes = False
+
+    def set_advanced_tools(self, on: bool) -> None:
+        """Told by the switch (``advanced_tools.ADVANCED_HOOKS``). Until V5.09
+        the simple app's page said to use 📝 Note, a button it hides (F418)."""
+        self._can_pin_notes = on
+        self._show_map_notes_words()
+
+    def _show_map_notes_words(self) -> None:
+        some = self._map_notes_list.count() > 0
+        self._map_notes_header.setVisible(some or self._can_pin_notes)
+        self._map_notes_hint.setVisible(self._can_pin_notes and not some)
 
     def set_map_notes(self, notes: list[dict]):
         """Render the map-note list (``[{id, text, lat, lng}]``) in the Notes
@@ -266,9 +283,7 @@ class PlanningPanel(QWidget):
             w = item.widget()
             if w is not None:
                 w.deleteLater()
-        notes = notes or []
-        self._map_notes_hint.setVisible(not notes)
-        for n in notes:
+        for n in notes or []:
             btn = QPushButton("📍 " + (n.get("text") or "(no text)"))
             btn.setToolTip("Show this note on the map")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -283,6 +298,7 @@ class PlanningPanel(QWidget):
                     lambda _=False, a=float(lat), b=float(lng):
                     self.map_note_focus_requested.emit(a, b))
             lst.addWidget(btn)
+        self._show_map_notes_words()
 
     def _insert_timestamp(self):
         ts = datetime.now().strftime("\n--- %Y-%m-%d %H:%M ---\n")

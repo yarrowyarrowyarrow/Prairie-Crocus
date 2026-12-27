@@ -1160,6 +1160,12 @@ class TestMainWindowSmoke(unittest.TestCase):
         walk = win.site_panel._fn_free
         journal = win.planning_panel._notes_edit
         pins = win.planning_panel._map_notes_header
+        # The simple app lists the map's notes once there is one: the button
+        # that pins them is an advanced tool (V5.09).
+        self.addCleanup(win.planning_panel.set_map_notes, [])
+        win.planning_panel.set_map_notes(
+            [{"id": "a", "text": "A wet spot", "lat": 53.5, "lng": -113.5}])
+        self._app.processEvents()
         for w in (walk, journal, pins):
             self.assertTrue(page.isAncestorOf(w))
             self.assertTrue(w.isVisible(), type(w).__name__)

@@ -340,6 +340,14 @@ def _gap_phrase(gap_months: list[int]) -> str:
     return ", ".join(names[:-1]) + " & " + names[-1]
 
 
+def _in_the_filters(role: str) -> str:
+    """The way to the plants with ``role``, in the filter's own words: the
+    tips had said *Role: Keystone Species* since V3.57 renamed both (V5.09)."""
+    from src.plant_filters import facet
+    does = facet("use")
+    return f"Placement → Plants → Filters → {does.label}: {does.values[role]}"
+
+
 def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
     """The 'what would help most' half of the habitat readout (P6, P9).
 
@@ -396,10 +404,11 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
     n_key = len(getattr(score, "keystone_species", []) or [])
     if n_key < 5:
         head = 15.0 - (getattr(score, "score_keystone", 0.0) or 0.0)
-        add(head, f"Only {n_key} keystone species so far — these carry the most "
-                  "of the food web; a few more add up to "
-                  f"+{int(round(head))} pts (Placement → Plants → Filters → "
-                  "Role: Keystone Species).",
+        add(head, f"{f'Only {n_key}' if n_key else 'No'} keystone species so "
+                  "far — these carry the most of the food web; "
+                  f"a few {'more ' if n_key else ''}add up to "
+                  f"+{int(round(head))} pts "
+                  f"({_in_the_filters('keystone_species')}).",
             "keystone", f"Keystone plants: {n_key} of 5 kinds",
             "plants:use=keystone_species")
 
@@ -410,8 +419,7 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         add(head, f"{n_host} caterpillar-host plant"
                   f"{'s' if n_host != 1 else ''} — hosts make the caterpillars "
                   "most songbirds feed their young; more add up to "
-                  f"+{int(round(head))} pts (Placement → Plants → Filters → "
-                  "Role: Larval Host).",
+                  f"+{int(round(head))} pts ({_in_the_filters('host_plant')}).",
             "host", f"Caterpillar food plants: {n_host} of 10 kinds",
             "plants:use=host_plant")
 
@@ -421,8 +429,8 @@ def habitat_nudges(score: "HabitatScore", *, limit: int = 3) -> list[dict]:
         head = 10.0 - (getattr(score, "score_bird", 0.0) or 0.0)
         add(head, f"{n_bird} bird-food plant{'s' if n_bird != 1 else ''} — "
                   "seed and fruit producers extend the design into fall/winter "
-                  f"(up to +{int(round(head))} pts, Placement → Plants → "
-                  "Filters → Role: Bird Food).",
+                  f"(up to +{int(round(head))} pts, "
+                  f"{_in_the_filters('bird_food')}).",
             "bird_food", f"Food for birds: {n_bird} of 10 kinds",
             "plants:use=bird_food")
 

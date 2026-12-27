@@ -132,7 +132,7 @@ class TestTheSitePanelPassesItOn(unittest.TestCase):
         from src.analysis_panel import AnalysisPanel
         panel = AnalysisPanel()
         self.addCleanup(panel.deleteLater)
-        self.assertIn("site pin", panel._wind_status_lbl.text())
+        self.assertIn("your yard's pin", panel._wind_status_lbl.text())
         panel.set_site_location(53.5, -113.5)
         self.assertIn("arrives with the site's data",
                       panel._wind_status_lbl.text())

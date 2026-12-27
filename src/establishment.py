@@ -74,8 +74,8 @@ def establishment_for_design(placed_plants: list,
         return _empty(ecoregion, "Nothing is placed yet.")
     if not ecoregion:
         return _empty(ecoregion,
-                      "No ecoregion for this site yet — drop a property pin on "
-                      "the Site tab and this fills in.")
+                      "No ecoregion for this yard yet: put its pin on the "
+                      "map, and this fills in.")
 
     if ranges_for is None:
         from src.db.plants import ecoregion_ranges_for_ids     # noqa: PLC0415

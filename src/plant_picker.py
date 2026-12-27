@@ -435,8 +435,8 @@ class PlantPicker(QWidget):
                 item.setEnabled(self._site is not None)
                 if self._site is None:
                     item.setToolTip(wrapped(
-                        "Drop a pin on your site to rank plants by what has "
-                        "been recorded near it."))
+                        "Put your yard's pin on the map to rank plants by "
+                        "what has been recorded near it."))
         idx = self.order_combo.findData(self._order)
         self.order_combo.blockSignals(True)
         self.order_combo.setCurrentIndex(max(0, idx))

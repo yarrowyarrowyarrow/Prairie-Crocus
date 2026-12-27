@@ -241,7 +241,8 @@ class CommunityPage(QWidget):
             b.setMinimumHeight(tallest)
         n = len(seen)
         self._members_head.setText(
-            f"The plants ({n} species)" if n else "No plants in it yet")
+            f"The plants ({n} kind{'s' if n > 1 else ''})" if n
+            else "No plants in it yet")
 
     def _plant(self, plant_id: int) -> dict:
         fn = self._plant_fn

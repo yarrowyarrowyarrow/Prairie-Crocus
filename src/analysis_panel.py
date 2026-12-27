@@ -521,7 +521,7 @@ class AnalysisPanel(QWidget):
         # comes with the pin's site data (src/wind_flow.py).
         if not getattr(self, "_wind_fetched", False):
             self.set_wind_status(
-                "No wind yet: it comes with the site pin (Site Info)."
+                "No wind yet: it comes with your yard's pin (Site Info)."
                 if lat is None else "No wind for this pin yet: it arrives with "
                 "the site's data, or press Refresh wind data.")
 
@@ -655,7 +655,7 @@ class AnalysisPanel(QWidget):
 
         info = QLabel(
             "Where the wind comes from, and which parts of the site it misses. "
-            "The rose comes with the site pin."
+            "The rose comes with your yard's pin."
         )
         info.setWordWrap(True)
         info.setStyleSheet("color: #90a4ae; font-size: 12px;")
@@ -691,7 +691,7 @@ class AnalysisPanel(QWidget):
         dg.addWidget(self._wind_current_lbl)
 
         self._wind_status_lbl = QLabel(
-            "No wind yet: it comes with the site pin (Site Info).")
+            "No wind yet: it comes with your yard's pin (Site Info).")
         self._wind_status_lbl.setWordWrap(True)
         self._wind_status_lbl.setStyleSheet("color: #90a4ae; font-size: 12px;")
         dg.addWidget(self._wind_status_lbl)

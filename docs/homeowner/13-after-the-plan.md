@@ -80,7 +80,8 @@ Checked in the code:
 
 ## 5. Rough edges in the simple app (found in V3.32's screen walk)
 
-Most important first. Each is small.
+Most important first. Each is small. V5.09 did 1, 3 and 5, the pin's name in 4
+and the status line in 8.
 
 1. **"⬡ Boundary" is on the toolbar** in the simple app, and drawing says
    "Drawing boundary…". The glossary says *yard outline*. (Only the View row's

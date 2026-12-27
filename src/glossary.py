@@ -107,7 +107,7 @@ _ENTRIES = (
         "You can always override the filter by hand."),
     Entry(
         ELEVATION, "Elevation",
-        "Height above sea level at the property pin. It feeds the slope and "
+        "Height above sea level at your yard's pin. It feeds the slope and "
         "shade calculations, and it is a climate fact in its own right — air "
         "cools roughly 0.6 °C for every 100 m you go up."),
     Entry(

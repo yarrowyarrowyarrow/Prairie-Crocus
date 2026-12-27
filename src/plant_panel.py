@@ -610,8 +610,8 @@ class PlantPanel(QWidget):
             "QPushButton:disabled { color: #455a64; border-color: #2e4a2e; }"
         )
         self._mix_save_btn.setToolTip(
-            "Hex-pack the current stack into a disc and save it as a "
-            "named Plant Community (appears in the Plant Community tab)."
+            "Save these plants, set out in a circle, as a community of your\n"
+            "own. It is listed under Placement → Communities."
         )
         self._mix_save_btn.clicked.connect(self._on_save_stack_as_community)
         self._mix_save_btn.setEnabled(False)
@@ -1060,8 +1060,8 @@ class PlantPanel(QWidget):
         self.communityCreated.emit()
         QMessageBox.information(
             self, "Saved",
-            f"Plant community '{name}' saved with {len(members)} "
-            f"members. Find it under the Plant Community tab."
+            f"“{name}” is saved, with {len(members)} plants. "
+            "It is under Placement → Communities."
         )
 
     def _on_open_stack_in_builder(self):

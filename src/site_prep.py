@@ -427,9 +427,9 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
             "and organic matter together.")
     elif basis == "unknown":
         prep.caveats.append(
-            "No soil data for this site yet. Drop a property pin on the Site "
-            "tab to fetch an estimate, and do the jar test — texture is the "
-            "one fact that changes everything above.")
+            "No soil data for this yard yet. Put your yard's pin on the map "
+            "for an estimate, and do the jar test — texture is the one fact "
+            "that changes everything above.")
     else:
         prep.caveats.append(
             "Soil figures are sampled from the Gridded Soil Landscapes of "

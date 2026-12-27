@@ -96,7 +96,7 @@ class TestStructuralCeilings(unittest.TestCase):
     OVER_THE_LIMIT = {
         "src/db/plants.py": 3154,
         "src/llm_design.py": 3346,
-        "src/db/polycultures.py": 2509,
+        "src/db/polycultures.py": 2486,
         "src/polyculture_panel.py": 2502,
         "src/site_panel.py": 2331,
         "src/data_quality.py": 2422,

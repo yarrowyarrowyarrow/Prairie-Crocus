@@ -98,7 +98,7 @@ def check(data: Any) -> Any:
     if isinstance(site, dict):
         for key in _PIN_KEYS:
             if site.get(key) is not None and not is_number(site[key]):
-                raise UnsafeDesign(f"the site pin's {key} is not a number")
+                raise UnsafeDesign(f"the pin's {key} is not a number")
     for i, feat in enumerate(features):
         where = f"feature {i}"
         if not isinstance(feat, dict):

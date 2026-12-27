@@ -271,7 +271,7 @@ STRUCTURES: list[dict] = [
         "color": "#78909c",
         "fill_color": "#90a4ae",
         "fill_opacity": 0.40,
-        "description": "Fence, wall, or windbreak. A native hedgerow is usually a better choice for habitat — see the Hedgerow tab.",
+        "description": "Fence, wall, or windbreak. A native hedge is usually a better choice for habitat: Placement → Communities has several.",
         "maintenance_hours_year": 4,
     },
     {

@@ -78,9 +78,6 @@ SIMPLE_MODULES = (
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.
 KNOWN = {
     ('controllers/persistence.py', '.perma.geojson'): 1,
-    ('db/polycultures.py', 'Alberta native'): 2,
-    ('db/polycultures.py', 'guild'): 15,
-    ('db/polycultures.py', 'polyculture'): 5,
     ('design_goals.py', 'pet friendly'): 2,
     ('feedback_flow.py', 'project'): 1,
     ('occurrence_points.py', 'project'): 2,
@@ -122,6 +119,15 @@ def prose(path: Path):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in _LOG):
             skip.update(id(n) for n in ast.walk(node))
+    # An f-string whole, a figure for each value: in pieces, "The plants (" and
+    # " species)" were each too short to read (V5.09).
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr) and id(node) not in skip:
+            text = "".join(v.value if isinstance(v, ast.Constant) else "7"
+                           for v in node.values)
+            skip.update(id(v) for v in node.values)
+            if " " in text.strip() and not _SQL.search(text):
+                yield text
     for node in ast.walk(tree):
         if (isinstance(node, ast.Constant) and isinstance(node.value, str)
                 and id(node) not in skip and " " in node.value.strip()
@@ -186,6 +192,18 @@ class TheGlossaryHolds(unittest.TestCase):
             self.assertIsNone(labels.search(path.read_text(encoding="utf-8")),
                               path.name)
 
+    def test_the_pin_has_one_name_and_is_put_on_the_map(self):
+        """V5.09 (F418): "your yard's pin", which the button *Click my yard
+        on the map* puts there. Ten sentences said *site pin* or *property
+        pin*, and told a person to drop one, for a button gone since V3.30."""
+        old = re.compile(r"\b(site|property)[ -]pin\b"
+                         r"|\b(re-?)?drop\b[^.]{0,24}\bpin\b", re.I)
+        said = [(path.relative_to(_SRC).as_posix(), t)
+                for path in sorted(_SRC.rglob("*.py"))
+                if path.relative_to(_SRC).as_posix() not in EXEMPT
+                for t in prose(path) if old.search(t)]
+        self.assertEqual(said, [])
+
     def test_a_sentence_that_starts_like_sql_is_read(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
@@ -198,6 +216,16 @@ class TheGlossaryHolds(unittest.TestCase):
             self.assertEqual(list(prose(p)),
                              ["Drop a pin or draw a boundary first.",
                               "Select a species from the list"])
+
+    def test_a_sentence_in_pieces_is_read_whole(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.py"
+            p.write_text('A = f"The plants ({n} species)"\n'
+                         'B = f"{n} species"\n'
+                         'C = f"{n}m"\n', encoding="utf-8")
+            self.assertEqual(list(prose(p)),
+                             ["The plants (7 species)", "7 species"])
 
     def test_the_table_is_what_09_says(self):
         self.assertIn("polyculture", vocabulary.NEVER)

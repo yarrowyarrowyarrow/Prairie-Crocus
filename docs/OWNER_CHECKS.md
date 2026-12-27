@@ -1142,7 +1142,7 @@ at 150%. Every measurement in the plans was made at 100%.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md), [V5.06](plans/V5.06-the-privacy-words.md)
 - [ ] **Example yard → tick *Advanced tools* at the panel's foot → Design → read the six names over its pages, the panel at the width it opens at.**
   - Should see: Overview, Through the year, Planted, Habitat, Over time and Water, each whole.
-  - Wrong if: one ends in "…". They were whole here in this container's font and in one 12% wider than Windows' own.
+  - Wrong if: one ends in "…". They were whole here in this container's font and in one 12% wider than Windows' own. On a laptop 1366 wide at 125% *Through the year* alone may be cut, as it was here: there is not the room for six.
   - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F426)
 - [ ] **Example yard → 3D window at the size it opens → look at the two rows of the strip, then narrow the window until the doors become signs.**
   - Should see: every door and tool readable and whole; narrow, the doors keep their signs and the rest goes under ».

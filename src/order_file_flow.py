@@ -17,7 +17,7 @@ def on_export_order_file(main) -> None:
     """Ask where to put it, build the lines, write the CSV."""
     from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
-    from src import order_file, plain_messages
+    from src import order_file, plain_messages, sourcing
 
     placed = list(getattr(main, "_placed_plants", []) or [])
     if not placed:
@@ -43,10 +43,10 @@ def on_export_order_file(main) -> None:
         return
 
     qty, low, high = order_file.order_totals(lines)
-    groups = len(order_file.group_by_channel(lines))
     # Say what is in the file, not just that a file happened: the counts are
     # what tell a designer whether it is the design they meant to price.
     main.statusBar().showMessage(
-        f"Order file exported: {len(lines)} species, {qty} plants, "
-        f"{groups} sourcing channels, ${low:,.0f}–${high:,.0f} — {path}",
-        8000)
+        f"Order file saved: {qty} plant{'s' if qty != 1 else ''} of "
+        f"{len(lines)} kind{'s' if len(lines) != 1 else ''}, about "
+        f"{sourcing.about_cost(low, high)}, grouped by where to buy them — "
+        f"{path}", 8000)

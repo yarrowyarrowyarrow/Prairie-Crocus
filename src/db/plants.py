@@ -594,8 +594,8 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # bird is about, which `what_it_feeds.out_in` asks (YD19); a new table, no
 # migration. Reseeds: v112 (V4.07) and v113 (V4.39), the birds, Speyeria (F333)
 # and F384's communities; v114 and v115 (V4.47), birds' 2nd run, animal photos;
-# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118 (V5.07), 5 colours
-_SCHEMA_VERSION = 119  # V5.08: nine more colours read off photographs (F373)
+# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118, v119, 14 colours
+_SCHEMA_VERSION = 120  # V5.09: what the communities say of themselves (F418)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

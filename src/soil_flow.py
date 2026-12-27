@@ -46,8 +46,8 @@ def start_soil_download(main) -> None:
 
     def _finished(n):
         main.site_panel.set_soil_download_status(
-            f"Soil pack ready — {n} layer(s) cached offline. Re-drop the pin "
-            "to use it.", busy=False)
+            "The soil map is on this computer now. Press Refresh data to "
+            "use it.", busy=False)
 
     def _error(msg):
         main.site_panel.set_soil_download_status(msg, busy=False)
