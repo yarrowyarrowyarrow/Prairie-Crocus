@@ -148,6 +148,10 @@ class _Main:
         self.modified = 0
         self.names = []
         self.map_widget = mock.Mock()
+        self.bar = mock.Mock()
+
+    def statusBar(self):                                    # noqa: N802
+        return self.bar
 
     def _mark_modified(self):
         self.modified += 1
@@ -191,6 +195,8 @@ class TestTheHandlers(unittest.TestCase):
                 for f in main._project["features"]]
         self.assertEqual(left, ["b2"])
         main.map_widget.clear_sun_path.assert_called_once()
+        # In passing: it stayed on the tool's line until V5.09.
+        main.bar.showMessage.assert_called_once_with("Sun path removed", 2500)
 
     def test_a_payload_it_cannot_read_does_nothing(self):
         main = _Main([_boundary("b1")])
