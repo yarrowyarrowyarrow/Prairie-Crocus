@@ -22,8 +22,14 @@ from __future__ import annotations
 
 
 def show(main) -> None:
-    """Fill the pages from ``main._project``, just read."""
+    """Fill the pages from ``main._project``, just read and drawn."""
     props = main._project.get("properties") or {}
+    # Its own hardiness zone, or none: a design with no pin and no outline
+    # kept the last one's on the bottom line.
+    from src import status_line
+    zone = props.get("hardiness_zone")
+    main._current_zone = zone if isinstance(zone, (int, str)) else None
+    status_line.show_zone(main, main._current_zone)
     site(main, props.get("site_config") or {})
     main.planning_panel.set_notes(props.get("notes") or "")
     from src import field_notes, onboarding_flow

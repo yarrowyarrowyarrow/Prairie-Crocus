@@ -439,6 +439,20 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.09
+
+*Group AD, before the app is shared: the seven small fixes left after V5.06, by the owner's "Make the seven fixes". [The plan](plans/V5.09-seven-small-fixes.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F416**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). Opening a design changes nothing. Its own pin comes back quietly, one function fills the pages of a design just opened (`src/opened_design.py`), what an outside service said is kept and not asked for again (`site_fetch.kept`), and a pin that moves or goes takes its readings with it (`site_data_flow.forget`) | S | Low | — |
+| ~~**F417**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). *Draw a bed* starts the drawing, as do the Overview's buttons that say *Draw*; the bottom line says how to finish | S | Low | P11 |
+| ~~**F418**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). The words that named what is gone or read as a machine's: the failed search's button, a bottom line that is silent until it has something to say (`src/status_line.py`), the map's labels, *Outline* for *Boundary*, one name for the printed plan and one way to say a price, a PDF that is open elsewhere, boxes wide enough to type in, whole hints, and an uninstaller that says the designs stay. Left: what wants a design and not a word, on its row in the backlog | M | Low | P5 |
+| ~~**F421**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). The first quiz asks when plants flower, which needs no photograph, about the plants native around Edmonton; the first lesson is about a walk as it grows. The line that says why there is no quiz wraps | S | Low | — |
+| ~~**F423**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). The rest of it: Open-Meteo for the height of the ground and Esri's satellite photos for a scan, in the privacy words and every copy (the owner's yes, recorded in [the note](feedback/2026-12-27-make-the-seven-fixes.txt)) | S | Low | P9 |
+| ~~**F425**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). Every list of parts to eat says to check with a book or a person first, and a plant rated highly poisonous to people lists none (`poison_words.edible_words`); no record changed | S | Low | P9 |
+| ~~**F426**~~ | ✅ **Shipped in V5.09** ([plan](plans/V5.09-seven-small-fixes.md)). The Design tab's six page names whole: Qt cut them by the bar's font and drew them in the tabs'. Where a strip is too narrow the longest gives way first (`fill_tab_widget.shared_out`) | S | Low | — |
+
 ### Shipped in V5.08
 
 *The owner's yes to the question V5.07 ended on: "Correct nine colours". [The plan](plans/V5.08-nine-more-colours.md).*

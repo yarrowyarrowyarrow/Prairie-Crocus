@@ -29,7 +29,7 @@ reaches nobody until you have tried it.
    `-Setup.exe`, install it over a copy you already have, and:
    - open the example (start screen → *Look at an example yard*),
    - plan a yard (find an Edmonton address, draw a bed, *Plan my yard*),
-   - print it (Share → Export → *Export PDF…*), and open the PDF.
+   - print it (Share → Export → *Print the plan (PDF)…*), and open the PDF.
    If anything there is wrong, fix it on the next V-branch; do not promote.
 4. **Promote it.** On the release page: *Edit* → untick *Set as a pre-release* →
    tick *Set as the latest release* → *Update release*. Installed copies offer it

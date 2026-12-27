@@ -25,7 +25,7 @@ against the yard. A plant in a community is coloured the same way, and a plant y
 gave its own colour keeps it. With **🌳 Canopy** on, a dashed light-green ring shows
 each plant's mature spread. Click **Legend** in the map's lower-left corner, or press
 **L** with the map focused, for the key. It names only what is on the map, and only
-while it is shown: hide the boundaries with the View bar and "Boundary" leaves it.
+while it is shown: hide the outlines with the View bar and "Outline" leaves it.
 Two of its sections have a switch on their title (remembered between sessions):
 
 - **Plants: Type | Species.** *Type* lists the kinds of plant on the map (Tree,
@@ -39,18 +39,18 @@ Two of its sections have a switch on their title (remembered between sessions):
   the legend to ring its plants on the map, or click it to keep them ringed (click
   again to let go). The numbers are the ones the PDF's planting map and the buy list
   use, so a 7 is the same plant on screen and on paper.
-- **Boundaries: Simple | Named.** *Simple* is one line, "Boundary". *Named* gives a line
+- **Outlines: Simple | Named.** *Simple* is one line, "Outline". *Named* gives a line
   to each colour and name; click a line to name it (say "City park land" for the blue
-  ones and "Private lot" for the green), or right-click a boundary → **Name…** to name
+  ones and "Private lot" for the green), or right-click an outline → **Name…** to name
   just that one.
 
 ---
 
 ## 2. Draw your property first
 
-Click **⬡ Boundary** in the toolbar, then click on the map to add corner points. **Double-click** (or click the first point again) to close the polygon. The hardiness zone is auto-detected from the boundary and shown in the status bar.
+Click **⬡ Outline** in the toolbar, then click on the map to add corner points. **Double-click** (or click the first point again) to close it. The hardiness zone is found from the outline and shown at the foot of the window.
 
-You can edit a boundary later by clicking it, anywhere inside it or on its line (a plant, shape or structure inside it keeps its own click). Drag a blue handle to move that corner, an orange one (on the box around it) to resize, or the inside to move the whole boundary. The handles stay until you click outside the boundary or press **Esc**, so you can drag one corner after another. Right-click inside it for **Edge Labels**, **Area Label**, **Corner Handles**, **Name…**, Remove Boundary and its colour. With **Corner Handles** off, clicking the boundary shows no handles, so it cannot be dragged out of shape by accident; switch it back on and they appear straight away. Each boundary remembers its own switches.
+You can edit an outline later by clicking it, anywhere inside it or on its line (a plant, shape or structure inside it keeps its own click). Drag a blue handle to move that corner, an orange one (on the box around it) to resize, or the inside to move the whole outline. The handles stay until you click outside the outline or press **Esc**, so you can drag one corner after another. Right-click inside it for **Edge Labels**, **Area Label**, **Corner Handles**, **Name…**, Remove Outline and its colour. With **Corner Handles** off, clicking the outline shows no handles, so it cannot be dragged out of shape by accident; switch it back on and they appear straight away. Each outline remembers its own switches.
 
 ---
 
@@ -174,7 +174,7 @@ grid, circle or area:
 
 ## 7. Selection & multi-delete
 
-- **Shift+drag** on empty map → marquee-selects every plant, boundary, structure, shape, measurement and sun path inside the rectangle (a measurement when an end or its length label is inside).
+- **Shift+drag** on empty map → marquee-selects every plant, outline, structure, shape, measurement and sun path inside the rectangle (a measurement when an end or its length label is inside).
 - **Delete** removes the whole selection as one step, so one **Ctrl+Z** brings all of it back.
 - **Shift+click** an item to toggle its membership in the selection.
 - **Ctrl+Shift+drag** = additive marquee (extends instead of replaces).
@@ -199,13 +199,13 @@ With **Advanced tools** on, the toolbar also has:
 - **📝 Note** — click to pin a text note you can drag. Right-click it to remove it. Every map
   note is also listed under **Site → Notes**; click one there to go to it on the map.
 
-The View bar shows or hides a layer without deleting anything: 🛰 Satellite and ✿ Plants, and with Advanced tools on ⬡ Boundary, 📏 Measurement, **#** Grid, 🌳 Canopy and 🏗 Structures. The Grid action's ▾ menu picks the base size (1×1, 5×5, 10×10, 100×100 m) plus opacity and colour. How far the mouse wheel zooms is in **View → Map Settings…**, with Advanced tools on.
+The View bar shows or hides a layer without deleting anything: 🛰 Satellite and ✿ Plants, and with Advanced tools on ⬡ Outline, 📏 Measurement, **#** Grid, 🌳 Canopy and 🏗 Structures. The Grid action's ▾ menu picks the base size (1×1, 5×5, 10×10, 100×100 m) plus opacity and colour. How far the mouse wheel zooms is in **View → Map Settings…**, with Advanced tools on.
 
 ---
 
 ## 9. Sun, shade and wind (Site tab)
 
-- **What casts the shade: Placement → Yard → Already here → Scan this area** — buildings from OpenStreetMap (or your downloaded building pack) and trees from the free canopy-height map, in one click (it needs a pin or a boundary, and the internet). What it finds goes onto the map as one undo step, and a list opens beside it. **Each find is numbered on the map, and its row carries the same number**: click a row and its tree or building is ringed in yellow, rest the pointer on a row and its find is ringed lightly, and click a number on the map to choose its row. Untick anything that is not really there (a felled tree, a shrub read as a tree, a bridge's deck) and it leaves the map at once; tick it again and it comes back. Switch on 🛰 Satellite to check. Beside the list, say what a tree is, how tall and how wide its crown is across, or how tall a building is, and press **Keep the ticked**: the unticked go and what you said is kept, as one more undo step. With Advanced tools on, *▸ Scan settings* under the button holds the rest, closed until you open it: how far around the yard the scan looks, the shortest tree it counts, an offline copy of the buildings, your own survey, and lining the satellite photo up with the map. When OpenStreetMap's map tiles do not answer, the buildings are asked of its query servers instead; when that fails too, the line under the button says why (busy, too slow, a certificate, offline) and what each server said.
+- **What casts the shade: Placement → Yard → Already here → Scan this area** — buildings from OpenStreetMap (or your downloaded building pack) and trees from the free canopy-height map, in one click (it needs a pin or an outline, and the internet). What it finds goes onto the map as one undo step, and a list opens beside it. **Each find is numbered on the map, and its row carries the same number**: click a row and its tree or building is ringed in yellow, rest the pointer on a row and its find is ringed lightly, and click a number on the map to choose its row. Untick anything that is not really there (a felled tree, a shrub read as a tree, a bridge's deck) and it leaves the map at once; tick it again and it comes back. Switch on 🛰 Satellite to check. Beside the list, say what a tree is, how tall and how wide its crown is across, or how tall a building is, and press **Keep the ticked**: the unticked go and what you said is kept, as one more undo step. With Advanced tools on, *▸ Scan settings* under the button holds the rest, closed until you open it: how far around the yard the scan looks, the shortest tree it counts, an offline copy of the buildings, your own survey, and lining the satellite photo up with the map. When OpenStreetMap's map tiles do not answer, the buildings are asked of its query servers instead; when that fails too, the line under the button says why (busy, too slow, a certificate, offline) and what each server said.
   **In Edmonton the scan is measured**: the buildings come off OpenStreetMap's map tiles in about a second, and the City's own LiDAR survey of June 2025 gives each building its roof's real height (not a flat 5 m), adds sheds and garages no map has, and finds each tree's crown, its height and its width. A tree the City looks after (a boulevard or park tree) is named from the City's inventory, and the City's canopy map says which trees keep their needles. A first scan in a neighbourhood takes a few seconds; the survey's pieces are kept in your data folder (about 20 MB a neighbourhood), so another there takes under one. Scanning again where an older scan left guessed trees replaces them with measured ones (any you named stay) and measures the buildings it left at 5 m. Click a tree in the scan's list (or right-click it on the map → *Tree details…*) to read what the City's record says of it, whether its height was measured or estimated from its trunk, and whose its conifer-or-broadleaf class is. A bridge's deck stands as high over a ravine as a roof over a lawn, so where the map tiles draw a bridge across a roof the survey found, it is not taken for a building. The line under the button says what was measured, and when the LiDAR could not be read, why, and that the trees came from the canopy-height map instead.
 - **Which of them cast the shade: Site → Sun & Shade → Existing features ▸** — closed until you open it: every tree and building on the site, ticked while it casts shade. Untick one (a neighbour's tree coming down, a shrub read as a tree) and the shade map, the planting zones and Plan My Yard leave it out; it stays in your design. *Scan this area* is there too.
 - **Sun & Shade** — pick a date (Summer Solstice, Equinox, Today, …) and a time of day, and press **Show shade** for the shade your trees, buildings and planting cast then. The time slider spans that date's daylight, from sunrise to sunset. With Advanced tools on, **Show sun path** draws the sun's arc over the yard, and **Move…** centres it on a bed or a tree. The shade on the map is drawn for any sun above the horizon: when it is low the status line says how low, because each shadow is drawn to 60 m at most and the real ones run further. When nothing is drawn, the status line says why: nothing here casts, the sun is down at that time, or the shade could not be worked out (the app's log says why).
@@ -303,7 +303,7 @@ What the picture follows:
 - **The sun and its shadows** come from the same sums as the shade map. After dusk there
   are moths and bats in place of the day's bees and butterflies.
 - **The ground follows the slope** where the site's heights could be fetched. Past the
-  boundary it keeps the height at the edge rather than guess at the hill.
+  outline it keeps the height at the edge rather than guess at the hill.
 
 A creature appears only if a relationship is recorded between it and a plant you placed.
 
@@ -349,7 +349,7 @@ while you use the keyboard; it goes away when you use the mouse.
 | Esc | Cancel current drawing / exit placement mode |
 | Shift+drag | Marquee-select |
 | Shift+click | Toggle an item in the selection |
-| Right-click, or the Menu key | Context menu (markers, boundaries, plant rows) |
+| Right-click, or the Menu key | Context menu (markers, outlines, plant rows) |
 | Mouse wheel | Zoom (how far each step goes: View → Map Settings…) |
 
 **On the map, while it has focus** (click it, Tab to it, or press F6):
@@ -358,9 +358,9 @@ while you use the keyboard; it goes away when you use the mouse.
 |-----|--------|
 | Arrow keys, + and − | Pan and zoom |
 | Enter | With a tool chosen, act at the map's centre (the yellow cross): place, add a corner, measure, pin a note |
-| Shift+Enter | Finish a boundary, hedgerow, shape, fill area or contour |
+| Shift+Enter | Finish an outline, hedge, shape, fill area or contour |
 | Delete, Backspace | Delete what is selected |
-| B · L | Draw the boundary · show or hide the legend |
+| B · L | Outline your yard, or one bed · show or hide the legend |
 | M · N | Measure · pin a note (with Advanced tools on) |
 | P · G · Y · D | Go to Placement: Plants · Communities · Yard · Design |
 | R | Turn the community or area being placed, or the object under the pointer |
@@ -373,7 +373,7 @@ at the next free spot and **Delete** in Members removes one.
 
 ## 15. Tips that aren't obvious
 
-- **Click a boundary's area label** to cycle units (m² → ha → acres → km²).
+- **Click an outline's area label** to cycle units (m² → ha → acres → km²).
 - On a plant's page, the twelve-month bar has a **Flowers** row and a **Fruit** row; the line under it names any months to sow or prune.
 - **Mix stays armed** across pattern clicks until **Esc** — you can drop ten mixed beds in a row with one click each.
 - **Fill (hex) circles** need a **Total** cap or they'll generate thousands of markers on big radii.

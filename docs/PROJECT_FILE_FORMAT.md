@@ -86,10 +86,10 @@ carries.
 }
 ```
 Multiple boundaries are allowed; each needs a unique `boundary_id`.
-`show_handles` (default `true`) is the boundary menu's **Corner Handles**:
+`show_handles` (default `true`) is the outline menu's **Corner Handles**:
 off, pressing the boundary shows no handles, so it cannot be reshaped by
-accident. `name` is what the map's legend shows for it when its Boundaries
-section is set to Named; absent or empty, it reads "Boundary". Both
+accident. `name` is what the map's legend shows for it when its Outlines
+section is set to Named; absent or empty, it reads "Outline". Both
 default when missing, so a file from before 1.10 loads unchanged.
 
 ### `plant` — Point

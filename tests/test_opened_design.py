@@ -221,6 +221,15 @@ class OpeningADesignChangesNothing(unittest.TestCase):
         self.assertEqual(self._kept["elevation"], READ["elevation"])
         self.assertEqual(self._kept["hardiness"]["zone"], self.win._current_zone)
 
+    def test_one_with_no_place_says_no_zone(self):
+        """The bottom line kept the last design's."""
+        from src.project import new_project
+        self._open(self._design(latitude=HERE[0], longitude=HERE[1], **READ))
+        self.assertTrue(self.win._sb_zone.text().startswith("Zone 3"))
+        self._open(new_project("Nowhere yet"))
+        self.assertEqual(self.win._sb_zone.text(), "")
+        self.assertIsNone(self.win._current_zone)
+
     def test_one_with_no_pin_does_not_keep_the_last_ones(self):
         """Its address, its soil and its region stayed on the page."""
         self._open(self._design(latitude=HERE[0], longitude=HERE[1],

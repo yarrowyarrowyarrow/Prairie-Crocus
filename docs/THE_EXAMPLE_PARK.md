@@ -10,8 +10,8 @@ planting were made. Every figure is measured from the design as it ships, or
 quoted from the plan of the release that made it
 ([V4.27](plans/V4.27-the-parks-second-version.md),
 [V4.28](plans/V4.28-the-parks-third-version.md)). The numbers in the first
-column are the ones File → Export PDF prints on the page titled *The plan,
-keyed*, so this can be read beside that page.
+column are the ones File → Print the Plan (PDF)… prints on the page titled
+*The plan, keyed*, so this can be read beside that page.
 
 It is a worked example, not a plan the City has adopted.
 

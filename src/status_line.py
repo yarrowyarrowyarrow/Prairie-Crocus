@@ -19,6 +19,7 @@ line: that line is an instruction, and stays as long as the tool does.
 
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QStatusBar
 
 from src.climate import zone_label
@@ -39,6 +40,8 @@ def build(main) -> QStatusBar:
     main._sb_coords = QLabel("")
     main._sb_zone = QLabel("")
     main._sb_mode = QLabel("")
+    for label in (main._sb_zone, main._sb_mode):     # a design file's words
+        label.setTextFormat(Qt.TextFormat.PlainText)
     # Cut to fit rather than widening the window (src/elided_label.py).
     main._sb_tasks = ElidedLabel("")
     main._sb_tasks.setStyleSheet("color: #a5d6a7; font-size: 12px;")

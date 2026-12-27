@@ -66,6 +66,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the satellite or street map with the example's shapes and plant markers on it.
   - Wrong if: the map panel is empty and grey with no error. That is what a newer Qt did before V4.04 fixed it; the fix was measured on Qt 6.14 and 6.11, and V4.32's changes ran only on Qt 6.12, never on the Qt inside the installers.
   - From: [V4.04](plans/V4.04-beside-the-map.md), [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
+- [ ] **In an installed copy with a design saved: Windows Settings → Apps → Installed apps → Prairie Crocus → Uninstall, and read the first page. Press Cancel, or uninstall, install again and open the app.**
+  - Should see: "Your designs, notes and photographs stay on this computer…", whole, in three lines at most; and, installed again, your design under *Your yards*.
+  - Wrong if: the last words are cut off, or a design is gone.
+  - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F418)
 
 ## The map
 
@@ -1085,8 +1089,17 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: about the number it said (nine plans in ten came within 20% under and 40% over), and its price within the range or close to it.
   - Wrong if: the plan holds twice or half what was said. Write down the yard's size and which answers you chose: the figure was measured on made-up yards.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F411)
+- [ ] **Start screen → open a design you saved before → wait half a minute → look at the window's title, then close the app.**
+  - Should see: no star after the design's name, the app closing without a question, and the page you were on still in front. Site Info says the soil and the rain it said when you saved it.
+  - Wrong if: a star appears, or it asks to save a design you did not touch. It was tried here with no answers from the climate and soil services, which a session cannot reach.
+  - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F416)
 
 ## The PDF and printing
+
+- [ ] **On Windows: example yard → File → Print the Plan (PDF)… → save it → open it in Adobe Reader or Word and leave it open → print the plan again to the same name.**
+  - Should see: "Couldn't save "design.pdf". If it is open in another program, close it there and try again, or give it another name."
+  - Wrong if: it shows an error code, or says nothing.
+  - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F418)
 
 - [ ] **Example park → File → Print the Plan (PDF)… → print the three pages titled "Planting Plan".**
   - Should see: the list carried on from one sheet to the next, down to Yellow Avens, then the total. Under it, "Poisonous to people and pets if eaten:" with the Oval-leaf Milkweed, and pets with the two cherries, each readable at arm's length and none cut at the margin.
@@ -1123,10 +1136,14 @@ at 150%. Every measurement in the plans was made at 100%.
   - Should see: the whole window on the screen you have.
   - Wrong if: the app runs and no window can be found.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md)
-- [ ] **At 150% on the laptop alone, open each of these: Help → About / Version (longer since V5.06); Help → How to Plan Your Yard; Help → Where This Data Came From…; start screen → Lessons; Design → Overview → See it in 3D.**
+- [ ] **At 150% on the laptop alone, open each of these: Help → About / Version (longer since V5.06, and by a line in V5.09); Help → How to Plan Your Yard; Help → Where This Data Came From…; start screen → Lessons; Design → Overview → See it in 3D.**
   - Should see: each window whole, its last button in view above the taskbar.
   - Wrong if: a window's foot is under the taskbar or below the screen.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md), [V5.06](plans/V5.06-the-privacy-words.md)
+- [ ] **Example yard → tick *Advanced tools* at the panel's foot → Design → read the six names over its pages, the panel at the width it opens at.**
+  - Should see: Overview, Through the year, Planted, Habitat, Over time and Water, each whole.
+  - Wrong if: one ends in "…". They were whole here in this container's font and in one 12% wider than Windows' own.
+  - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F426)
 - [ ] **Example yard → 3D window at the size it opens → look at the two rows of the strip, then narrow the window until the doors become signs.**
   - Should see: every door and tool readable and whole; narrow, the doors keep their signs and the rest goes under ».
   - Wrong if: a button's words are cut, rows wrap or overlap, or a tool vanishes with no » to find it under.

@@ -233,6 +233,14 @@ class TestTheGuidesNames(unittest.TestCase):
         from src import yard_kinds
         self._in_bold([name for name, _kinds in yard_kinds.PALETTE])
 
+    def test_the_outline(self):
+        """The guide's first step told people to press *Boundary* after the
+        button said *Outline* (V5.09)."""
+        button = re.search(r'_act_boundary = QAction\("([^"]+)"',
+                           read("src/toolbar.py")).group(1)
+        self.assertIn(f"Click **{button}** in the toolbar", self.text)
+        self.assertNotRegex(self.text, "(?i)boundar")
+
     def test_the_maps_letters(self):
         from src import keyboard_help
         said = re.findall(r"\| ([A-Z](?: · [A-Z])*) \|", self.text)

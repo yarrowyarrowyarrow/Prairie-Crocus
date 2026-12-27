@@ -131,13 +131,13 @@ def install(main, menu) -> None:
     arrow = menu.addAction("&North Arrow")
     arrow.setCheckable(True)
     arrow.setChecked(st["north_arrow"])
-    arrow.setStatusTip("Show an arrow pointing north on the map, and in the "
-                       "map picture Export PDF takes")
+    arrow.setStatusTip("Show an arrow pointing north on the map, and on the "
+                       "printed plan's")
     scale = menu.addAction("Scale &Bar")
     scale.setCheckable(True)
     scale.setChecked(st["scale_bar"])
-    scale.setStatusTip("Show a scale bar at the bottom of the map, and in the "
-                       "map picture Export PDF takes")
+    scale.setStatusTip("Show a scale bar at the bottom of the map, and on the "
+                       "printed plan's")
     units = menu.addMenu("Scale &Units")
     # Behind View → Advanced tools (V3.21): its menu action, by name.
     units.menuAction().setObjectName("view_scale_units")

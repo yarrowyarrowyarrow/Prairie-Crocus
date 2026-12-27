@@ -99,7 +99,7 @@ class MapEventRouter:
         if kept is None:
             m.map_widget.undo_boundary(bid)
             m.toolbar.reset_draw_buttons()
-            m._set_mode_label("Outline not kept: it crosses itself")
+            m._set_mode_label("Ready")            # the box says why
         else:
             ring = (kept.get("geometry") or {}).get("coordinates") or [[]]
             m.map_widget.restore_boundary(
@@ -749,7 +749,8 @@ class MapEventRouter:
     def _on_sun_path_removed(self):
         self._main.map_widget.clear_sun_path()
         self._main._active_sun_state = None
-        self._main._set_mode_label("Sun path removed")
+        self._main._set_mode_label("Ready")
+        self._main.statusBar().showMessage("Sun path removed", 2500)
 
     def _on_anchor_cancelled(self, mode: str):
         self._main.toolbar.reset_draw_buttons()
