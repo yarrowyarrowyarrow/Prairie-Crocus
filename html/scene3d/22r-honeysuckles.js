@@ -62,8 +62,8 @@
 //     grey in patches, two to a node or one, on the bare twig all winter.
 //   Each head is given the leaf it stands in the axil of: a branch's own leaves
 //   are on its picture's shoots, and from a hand's breadth the heads stood on a
-//   bare stick before it. The catalogue records it red in flower: the photographs
-//   show yellow tubes, and the red is the bracts'. It records it in flower and in
+//   bare stick before it. The catalogue recorded it red in flower until V5.08: the
+//   photographs show yellow tubes, and the red is the bracts'. It records it in flower and in
 //   fruit in July, and both are there.
 //
 // **The Western Snowberry**, *Symphoricarpos occidentalis*, the common one's kin,
@@ -86,8 +86,8 @@
 // Estimates, stated (P9): what share of a shrub's shoots carries a cluster, how
 // much of its fruit is left by midwinter and by March (four fifths and just over
 // half of what a cluster held, on fewer clusters), and every colour, read by eye
-// off the photographs and the owner's clicks. The catalogue's own flower and
-// fruit colours are not changed.
+// off the photographs and the owner's clicks. Making them changed none of the
+// catalogue's own flower and fruit colours.
 
 (function () {
   // What differs from kind to kind. len, wid: the box a shoot's end is built in

@@ -12,7 +12,7 @@ seeded reference data every project draws from.
   [`recipes.py`](../src/db/recipes.py),
   [`structures.py`](../src/db/structures.py),
   [`fauna.py`](../src/db/fauna.py)
-- **Current schema version:** `118` (`src/db/plants.py:_SCHEMA_VERSION` — the
+- **Current schema version:** `119` (`src/db/plants.py:_SCHEMA_VERSION` — the
   authoritative value; this doc's narrative may lag, the code wins). It sat at
   `75` here through nine bumps, which is what the parenthesis above is for and
   is also why it is worth re-reading it whenever you bump.
@@ -274,7 +274,8 @@ plants.flower_colour_source TEXT DEFAULT ''
   -- 'epithet'   the Latin states it (flavescens, candida, ochroleucus)
   -- 'estimated' the genus default, i.e. not observed for this species
   -- 'flora'     read from a published flora (V2.80)
-  -- 'photo'     read off photographs (V3.34; data/flower_colour_checks.json)
+  -- 'photo'     read off photographs (V3.34; data/flower_colour_checks.json, and
+  --             for a grass, sedge or rush seed_flower_colour.py's HEADS, V5.08)
   -- ''          no colour recorded at all
 ```
 

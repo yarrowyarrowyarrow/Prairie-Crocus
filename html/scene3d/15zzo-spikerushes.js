@@ -27,7 +27,7 @@
 // In flower (401237651, 401237505, 499246042, 384104354) it opens from the foot
 // up: cream anthers 2.6 mm long hang out every way below, thin white stigmas
 // stand above them, and the scales are olive with cream edges. The catalogue
-// calls the flower red (#d6453a): no photograph shows red, and none is drawn.
+// called the flower red until V5.08: no photograph shows red, and none is drawn.
 //
 // Needle Spike-rush (Eleocharis acicularis). A carpet, never a tuft (309467845
 // a sod, 546949230 a mat with tan spikelets, 571855956 on mud): some 2,200

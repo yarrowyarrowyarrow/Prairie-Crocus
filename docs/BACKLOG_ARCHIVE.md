@@ -439,6 +439,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.08
+
+*The owner's yes to the question V5.07 ended on: "Correct nine colours". [The plan](plans/V5.08-nine-more-colours.md).*
+
+| Row | What shipped |
+|---|---|
+| ~~**Nine more colours to correct, or not**~~ (from *Waiting on the owner*) | ✅ All nine corrected in the catalogue. **Flowers:** the Western Canada Violet white then pink, the Common Alumroot yellow-green then red, the Bracted Honeysuckle yellow then red, the Tall Cinquefoil cream then white, the Creeping Spikerush cream. **Fruit:** the Black Hawthorn's black, the Rough-fruited Fairy Bells' orange-red, the Strawberry Spinach's crimson, the Creeping Juniper's pale blue. *As it stood:* **Nine more colours to correct, or not** ([measured in V5.07](plans/V5.07-five-colours-from-their-photographs.md#nine-more-measured-and-not-changed); a sheet of them went to you that day). **Flowers:** Western Canada Violet, recorded pink (white, as your note says; some flushed pink), Common Alumroot, red (yellow-green with a red tip, as your note says), Bracted Honeysuckle, red (yellow, in red bracts), Tall Cinquefoil, yellow (cream-white with a yellow middle), Creeping Spikerush, red (cream and green, then brown; it shows on its 3D card alone [not so: in the 3D's *In this garden* and its small sign too]). A search for white flowers misses the first and the fourth. **Fruit:** Black Hawthorn, red (black), and three with none recorded: Rough-fruited Fairy Bells (orange, then red), Strawberry Spinach (crimson), Creeping Juniper (blue under a white bloom). **The other flowers in the rows below are in the group you answered in October, and mostly fit the photographs you answered from**: they want a shade of their own in place of their group's one, and no other group |
+| **F373** (part) | A colour for the last three of the region's natives with a fleshy fruit that colours as it ripens and none recorded: the Rough-fruited Fairy Bells, the Strawberry Spinach and the Creeping Juniper. The row in the backlog is cut to what is left |
+
 ### Shipped in V5.07
 
 *The owner's yes to the question V5.01 ended on: "Correct the colours". [The plan](plans/V5.07-five-colours-from-their-photographs.md).*

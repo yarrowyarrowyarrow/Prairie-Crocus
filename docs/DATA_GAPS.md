@@ -71,12 +71,16 @@ python scripts/fetch_flower_colour.py --from-review data/fetched/flower_colour_r
 The middle one writes a spreadsheet with one editable column and the quote
 beside it, uncertain rows sorted to the top. Checking a row costs reading a
 sentence rather than looking a species up. A colour outside the catalogue's
-eleven buckets is refused before anything is written.
+eleven buckets is refused before anything is written, and a plant whose colour
+has been read off photographs since is left alone (V5.08: until then the third
+command would have written over the owner's answers).
 
 Two things the parser deliberately will not do: pick between "white or
 pinkish" (real variation, and the catalogue stores one hex, so a person
 chooses), and read a colour from a sentence with no flower word in it — *red
-osier dogwood* is named for its winter stems and has white flowers.
+osier dogwood* is named for its winter stems and has white flowers. One got
+through the second: the Creeping Spikerush was red for its "creeping, reddish
+rhizomes" until V5.08.
 
 ### Where Budd's ran out (V2.80)
 
