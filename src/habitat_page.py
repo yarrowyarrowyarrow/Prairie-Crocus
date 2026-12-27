@@ -44,6 +44,7 @@ from src.photo_tiles import (
     PhotoCredits, TileGrid, animal_rows, animal_tile, plant_rows, plant_tile,
 )
 from src.pictures import Dial, Key, RangeBars, Shares, Span, Steps
+from src.qt_safety import put_away
 
 #: The records' four shares: one green, darker as there are fewer, and for
 #: nothing known the empty bar itself.
@@ -268,8 +269,7 @@ class HabitatPage(Page):
             words="Its seven parts. " + ". ".join(p.words for p in parts))
         while self._raises.count():
             w = self._raises.takeAt(0).widget()
-            w.setParent(None)
-            w.deleteLater()
+            put_away(w)
         self.raises = habitat_nudges(r, limit=3)
         self.raise_head.setVisible(bool(self.raises))
         for n in self.raises:

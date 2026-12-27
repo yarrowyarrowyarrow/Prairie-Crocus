@@ -38,6 +38,7 @@ from src.plant_list_view import (  # noqa: F401  (re-exports)
     _PLANT_MIME,
 )
 from src.filter_widgets import CheckableComboBox  # noqa: F401  (re-export)
+from src.qt_safety import put_away
 from src.plant_facets import (  # noqa: E402,F401  (re-export, not a use)
     _TYPE_LABELS, _DECIDUOUS_LABELS, _LIFECYCLE_LABELS, _MONTH_LABELS,
     _ECOREGION_CHOICES, _ECOREGION_DISPLAY, _AB_ECOREGION_CHOICES,
@@ -221,6 +222,7 @@ class PlantPanel(QWidget):
         self.picker = PlantPicker(self, draggable=True,
                                   scope=catalogue_scope())
         self.picker.results_changed.connect(self._on_results)
+        self.color_changed.connect(self.picker.model.recolour)
         self._results_list = self.picker.view
         self._results_model = self.picker.model
         self._search_box = self.picker.search_box
@@ -805,8 +807,7 @@ class PlantPanel(QWidget):
             item = self._mix_rows_layout.takeAt(0)
             w = item.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
 
         n = len(self._mix_species)
         self._mix_place_btn.setEnabled(n >= 2)

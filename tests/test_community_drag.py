@@ -68,14 +68,14 @@ class TestCommunityDrag(unittest.TestCase):
         return None
 
     def test_tree_is_draggable_with_id_payload(self):
-        from src.polyculture_panel import _CommunityTree, _COMMUNITY_MIME
+        from src.community_rows import COMMUNITY_MIME, CommunityTree
         tree = self._panel.polyculture_tree
-        self.assertIsInstance(tree, _CommunityTree)
+        self.assertIsInstance(tree, CommunityTree)
         self.assertTrue(tree.dragEnabled())
         if tree.topLevelItemCount() == 0:
             self.skipTest("no communities seeded")
         md = tree.mimeData([tree.topLevelItem(0)])
-        self.assertTrue(md.hasFormat(_COMMUNITY_MIME))
+        self.assertTrue(md.hasFormat(COMMUNITY_MIME))
 
     def test_drop_adds_to_mix_and_shows_it(self):
         """The mix strip is always in the column since V2.98 (it was inside a

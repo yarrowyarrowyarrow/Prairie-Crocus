@@ -43,6 +43,7 @@ from src.photo_tiles import (
     PhotoCredits, TileGrid, animal_rows, animal_tile,
 )
 from src.pictures import Dial, Key, Picture, RangeBars, Span, face
+from src.qt_safety import put_away
 from src.yard_sketch_view import YardSketch
 
 #: The signs of care, in as few words as say them (``cues_to_care``).
@@ -131,9 +132,7 @@ class OverviewPage(Page):
             item = self.col.takeAt(0)
             w = item.widget()
             if w is not None:
-                w.hide()
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
         self.cards, self.buttons, self.links = {}, {}, {}
         self.animals = None
 

@@ -35,8 +35,8 @@ from PyQt6.QtWidgets import (
 )
 
 from src import planted_rows as rows_of
-from src.design_cards import Fold, text
-from src.photo_tiles import credit, credits, plant_rows, plant_tile
+from src.design_cards import text
+from src.photo_tiles import PhotoCredits, credit, plant_rows, plant_tile
 from src.plant_list_view import _RESULTS_LIST_STYLE
 
 #: The rows draw their own padding (``planted_rows``).
@@ -81,6 +81,16 @@ class OnThisDesignPanel(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        # Latest enriched snapshot, as set_design_data last had it.
+        self._latest_enriched: list[dict] = []
+        # What each plant feeds (src/what_it_feeds.py), by plant id, and what
+        # each community's members feed between them, by their ids: neither
+        # changes while the app runs, and these lists redraw on every edit.
+        self._food_of: dict = {}
+        self._group_food: dict = {}
+        self._row_of: dict = {}          # plant id -> its catalogue row
+        self._counts: dict = {}
+
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(2)
@@ -123,9 +133,9 @@ class OnThisDesignPanel(QWidget):
             self._plants_list, "flowers above, fruit below")
         pl.addWidget(self._months)
         pl.addWidget(self._plants_list, 1)
-        self._credits = Fold("Photo credits")
-        self._build_credits()
-        self._credits.toggled.connect(lambda _on: self._fill_credits())
+        self._credits = PhotoCredits(
+            lambda: [plant_tile(self._row_of[p]) for p in self._counts
+                     if self._row_of.get(p)], high=140)
         pl.addWidget(self._credits)
         # "Species", not "Plants" — see the note in app.py's inner tab strip.
         self._tabs.addTab(plants_widget, "Species")
@@ -149,16 +159,6 @@ class OnThisDesignPanel(QWidget):
         cl.addWidget(self._communities_list, 1)
         self._tabs.addTab(communities_widget, "Communities")
         self._show_strip(False)
-
-        # Latest enriched snapshot, as set_design_data last had it.
-        self._latest_enriched: list[dict] = []
-        # What each plant feeds (src/what_it_feeds.py), by plant id, and what
-        # each community's members feed between them, by their ids: neither
-        # changes while the app runs, and these lists redraw on every edit.
-        self._food_of: dict = {}
-        self._group_food: dict = {}
-        self._row_of: dict = {}          # plant id -> its catalogue row
-        self._counts: dict = {}
 
     def _show_strip(self, on: bool) -> None:
         """Two lists only where there are two: a design with no community in
@@ -184,25 +184,6 @@ class OnThisDesignPanel(QWidget):
         view.setSizePolicy(QSizePolicy.Policy.Expanding,
                            QSizePolicy.Policy.Expanding)
         return view
-
-    def _build_credits(self) -> None:
-        """Whose the photographs are: a credit is the licence's condition."""
-        from PyQt6.QtWidgets import QFrame, QScrollArea
-        self._credit_words = text("", "note")
-        area = QScrollArea()
-        area.setWidgetResizable(True)
-        area.setFrameShape(QFrame.Shape.NoFrame)
-        area.setMaximumHeight(140)
-        area.setAccessibleName("Photo credits")
-        area.setWidget(self._credit_words)
-        box = QVBoxLayout(self._credits.body)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.addWidget(area)
-
-    def _fill_credits(self) -> None:
-        self._credit_words.setText(
-            credits(plant_tile(self._row_of[p]) for p in self._counts
-                    if self._row_of.get(p)) or "No photographs yet.")
 
     def _eater_lines(self, plant_ids) -> dict:
         """``{plant_id: "feeds 12: … · flowers Jul–Aug"}`` (V3.08: the
@@ -248,8 +229,8 @@ class OnThisDesignPanel(QWidget):
         counts = self._counts
         self._plants_list.clear()
         self._sort.setEnabled(len(counts) > 1)
-        self._credits.setVisible(bool(counts))
         if not counts:
+            self._credits.fill()
             self._plants_count_label.setText("None placed yet")
             return
         self._rows_for(counts)
@@ -276,8 +257,7 @@ class OnThisDesignPanel(QWidget):
         self._plants_count_label.setText(
             f"{total:,} plant{'s' if total != 1 else ''} of "
             f"{len(counts)} kind{'s' if len(counts) != 1 else ''}")
-        if self._credits.is_open():
-            self._fill_credits()
+        self._credits.fill()
 
     # ── Row interactions (V2.13) ──────────────────────────────────────
 

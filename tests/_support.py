@@ -61,6 +61,7 @@ The other shared pieces
   reads it.
 - ``words_on(page)``: how many words a page shows, for the pages the owner
   asked to say less (V3.55, V5.03).
+- ``windows_opened(app)``: what opens as a window of its own meanwhile (V5.10).
 
 ``tests/test_suite_setup.py`` counts the modules that still write their own
 database redirection or ``QApplication``, and that count only falls: a module
@@ -70,6 +71,7 @@ moves here when it is touched.
 from __future__ import annotations
 
 import ast
+import contextlib
 import functools
 import gc
 import json
@@ -179,6 +181,28 @@ def qapp():
     ``test_architecture_guard``'s ``…_with_an_empty_argv``)."""
     from PyQt6.QtWidgets import QApplication
     return QApplication.instance() or QApplication(["prairie-crocus-tests"])
+
+
+@contextlib.contextmanager
+def windows_opened(app):
+    """``with windows_opened(app) as seen:`` lists the class of each widget
+    that opens as a window of its own meanwhile. One told to show itself before
+    it is on its page is a window, for an instant (V5.10)."""
+    from PyQt6.QtCore import QEvent, QObject
+    seen: list = []
+
+    class _Watch(QObject):
+        def eventFilter(self, what, event):               # noqa: N802 (Qt)
+            if (event.type() == QEvent.Type.Show and what.isWidgetType()
+                    and what.isWindow()):
+                seen.append(type(what).__name__)
+            return False
+    watch = _Watch()
+    app.installEventFilter(watch)
+    try:
+        yield seen
+    finally:
+        app.removeEventFilter(watch)
 
 
 def in_the_widest_font(app) -> str:

@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src import picture_style as ps
+from src.pictures import face, show_with_page, width_of
 
 #: The words' styles, by what they are. Every label is clear: the app's own
 #: background drew a darker block behind each line on a card.
@@ -241,7 +242,7 @@ class Why(QAbstractButton):
     def set_words(self, words: str) -> None:
         self.setToolTip(words)
         self.setAccessibleDescription(words)
-        self.setVisible(bool(words))
+        show_with_page(self, bool(words))
 
     def _say(self) -> None:
         from PyQt6.QtWidgets import QToolTip
@@ -249,7 +250,6 @@ class Why(QAbstractButton):
                           self.toolTip(), self)
 
     def paintEvent(self, _event):                        # noqa: N802 (Qt)
-        from src.pictures import face
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         ink = QColor(ps.INK if self.underMouse() or self.hasFocus()
@@ -280,20 +280,15 @@ class Status(QWidget):
     def show_status(self, status: str, words: str) -> None:
         self._status, self._words = status, words
         self.setAccessibleName(words)
-        if not words:
-            self.hide()
-        elif self.parentWidget() is not None:      # or it is a window
-            self.show()
+        show_with_page(self, bool(words))
         self.updateGeometry()
         self.update()
 
     def sizeHint(self) -> QSize:                         # noqa: N802 (Qt)
-        from src.pictures import face, width_of
         return QSize(int(width_of(face(self, ps.SMALL, True), self._words))
                      + 26, 22)
 
     def paintEvent(self, _event):                        # noqa: N802 (Qt)
-        from src.pictures import face
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         ink = QColor(ps.STATUS.get(self._status, ps.MUTED))

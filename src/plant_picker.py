@@ -44,16 +44,16 @@ from PyQt6.QtWidgets import (
 
 from src import plant_filters as pf
 from src.filter_area import FilterArea
-from src.filter_status import DIM as _DIM, FilterLine, WhyEmpty, wrapped
+from src.filter_status import (
+    DIM as _DIM, SEARCH, FilterLine, WhyEmpty, wrapped,
+)
 from src.filter_widgets import COMBO_STYLE
+from src.list_photos import STEP
+from src.photo_tiles import PhotoCredits, plant_tile
 from src.plant_list_view import (
     _PLANT_OBJ_ROLE, _RESULTS_LIST_STYLE, PlantListModel, PlantRowDelegate,
+    PlantRows,
 )
-
-_SEARCH = ("QLineEdit { background: #16241a; border: 1px solid #5a8a5a; "
-           "border-radius: 4px; padding: 5px 8px; color: #c8e6c9; "
-           "font-size: 13px; }"
-           "QLineEdit:focus { border: 2px solid #ffe082; }")
 
 
 class PlantPicker(QWidget):
@@ -107,7 +107,7 @@ class PlantPicker(QWidget):
             "Search plants by name…")
         self.search_box.setAccessibleName("Search plants")
         self.search_box.setClearButtonEnabled(True)
-        self.search_box.setStyleSheet(_SEARCH)
+        self.search_box.setStyleSheet(SEARCH)
         self.search_box.setText(self._criteria.get("query") or "")
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
@@ -150,17 +150,19 @@ class PlantPicker(QWidget):
         col.addWidget(self.why_empty)
 
         self.model = PlantListModel(self)
-        self.view = QListView()
+        self.view = PlantRows()
         self.view.setAccessibleName("Plants")
         self.delegate = PlantRowDelegate(self.view)
         self.view.setModel(self.model)
         self.view.setItemDelegate(self.delegate)
         self.view.setSelectionMode(QListView.SelectionMode.SingleSelection)
-        self.view.setUniformItemSizes(False)
-        # A long name's row is one line or two by the list's width, asked
-        # again when that changes (V5.03).
+        # One height for every row since a row is its photograph (V5.10); the
+        # list's width decides only how a long name is folded inside it.
+        self.view.setUniformItemSizes(True)
         self.view.setResizeMode(QListView.ResizeMode.Adjust)
+        self.view.viewport().setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         self.view.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
+        self.view.verticalScrollBar().setSingleStep(STEP)
         self.view.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.view.setStyleSheet(_RESULTS_LIST_STYLE)
@@ -168,8 +170,14 @@ class PlantPicker(QWidget):
             self.view.setDragEnabled(True)
             self.view.setDragDropMode(QListView.DragDropMode.DragOnly)
             self.view.setDefaultDropAction(Qt.DropAction.CopyAction)
+        # Whose the photographs are, of every plant the list holds now.
+        self.credits = PhotoCredits(lambda: map(plant_tile, self._rows),
+                                    high=140)
+        self.results_changed.connect(self.credits.fill)
+        self.delegate.place = self.model.place = self.place()
         if not list_apart:
             col.addWidget(self.view, 1)
+            col.addWidget(self.credits)
 
     # ── The filter line and the filters ─────────────────────────────────────
 
@@ -389,19 +397,15 @@ class PlantPicker(QWidget):
         return province_at(*self._site[:2]) if self._site else ""
 
     def set_advanced_tools(self, on: bool) -> None:
-        """The simple app's rows show the band's chip (PR-3, V3.26)."""
+        """The simple app's first screen is a mix of kinds (PR-3, V3.26)."""
         self._simple = not on
         self._follow_province(self.province())
-        self._reorder()                 # the first screen's mix (PR-3)
-        self.view.scheduleDelayedItemsLayout()      # the chip's width
+        self._reorder()
 
     def _follow_province(self, before: str) -> None:
         """Native and the row badge name the pin's province (F200, V3.05)."""
         shown = self.province() or "AB"
         self.delegate.province = self.model.province = shown
-        # The band's chip on every row in both apps since V3.57: the zone
-        # chip read Z2-7 down a whole list of natives, and AB on every row of
-        # a list already filtered to natives.
         self.delegate.place = self.model.place = self.place()
         self.filter_area.describe("native_only", pf.native_tip(shown))
         if self.province() != before and self._criteria.get("native_only"):

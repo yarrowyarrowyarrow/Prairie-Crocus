@@ -44,6 +44,7 @@ from src import plant_page_sections as pps
 from src.month_tasks import month_runs as _month_runs  # noqa: F401
 from src.month_tasks import page_line as _calendar_tasks  # noqa: F401
 from src.month_tasks import _MONTHS
+from src.qt_safety import put_away
 
 _HEAD = "color: #e8f5e9; font-size: 18px; font-weight: bold;"
 _SCI = "color: #8fb98f; font-size: 13px; font-style: italic;"
@@ -78,12 +79,10 @@ class SpeciesPage(QWidget):
 
     def __init__(self, parent=None, *, actions: bool = False,
                  closable: bool = False,
-                 entry_fn: Optional[Callable] = None,
-                 photo_warmer: Optional[Callable] = None):
+                 entry_fn: Optional[Callable] = None):
         super().__init__(parent)
         self.setObjectName("speciesPage")
         self._entry_fn = entry_fn
-        self._photo_warmer = photo_warmer
         self._photo_shown: dict = {}        # {scientific name: thumbnail}
         self._row: dict = {}
         self._entry: dict = {}
@@ -249,20 +248,9 @@ class SpeciesPage(QWidget):
         same = self.shown_id() == int(row.get("id") or 0)
         self._row, self._entry = dict(row), entry
         self._placed, self._in_mix = int(placed or 0), bool(in_mix)
-        if self._photo_warmer is not None:
-            # The list warms a photo only when asked. Ask for this one now; the
-            # owner calls refresh_photo when it lands.
-            self._photo_warmer(row)
         self._render()
         if not same:
             self._scroll.verticalScrollBar().setValue(0)
-
-    def refresh_photo(self, plant_id: int):
-        """A photo finished downloading: redraw if it is this plant's."""
-        if self._entry and int(plant_id) == self.shown_id():
-            keep = self._scroll.verticalScrollBar().value()
-            self._render()
-            self._scroll.verticalScrollBar().setValue(keep)
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape and self._close is not None:
@@ -415,8 +403,7 @@ class SpeciesPage(QWidget):
             item = self._col.takeAt(0)
             w = item.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
 
     def _section(self, heading: str, body: str, *, dim: bool = False,
                  rich: bool = False) -> Optional[QLabel]:

@@ -1,12 +1,13 @@
 """
-qt_safety.py — emitting from a worker thread without crashing the app (V2.37).
+qt_safety.py — emitting from a worker thread without crashing the app (V2.37),
+and taking a widget off its page without it opening as a window (V5.10).
 
-Several panels warm photos on `QThreadPool.globalInstance()` and signal the UI
-when one lands. The fetch outlives the widget whenever the user closes a panel,
-switches tabs, or quits while it is in flight — and a signal emitted on a
-QObject whose C++ half has already been destroyed is a use-after-free, which
-shows up as a segfault with no traceback rather than an exception anyone can
-catch.
+Photographs are fetched on threads of their own (`image_cache.Fetches`; the
+quiz's, on Qt's pool), which signal the UI when one lands. The fetch outlives
+the widget whenever the user closes a panel, switches tabs, or quits while it
+is in flight — and a signal emitted on a QObject whose C++ half has already
+been destroyed is a use-after-free, which shows up as a segfault with no
+traceback rather than an exception anyone can catch.
 
 Python-side `try/except` is not enough on its own: it catches the RuntimeError
 PyQt raises when the *wrapper* knows the object is gone, but not the case where
@@ -52,6 +53,20 @@ def emit_if_alive(owner, signal_name: str, *args) -> bool:
         # The object went away between the check and the emit, which is exactly
         # the race this exists for — losing the update is the correct outcome.
         return False
+
+
+def put_away(widget) -> None:
+    """Take ``widget`` out of the window now, and delete it when Qt can: how a
+    page is emptied to be filled again.
+
+    **Hidden first.** What a page is given Qt shows a moment later, and it does
+    so even when the page has been emptied by then. With no page to be on it
+    opens as a window of its own, for an instant, and takes the keyboard with
+    it: a plant's page filled twice in one go opened its every line (V5.10).
+    """
+    widget.hide()
+    widget.setParent(None)
+    widget.deleteLater()
 
 
 def stop_threads(owner, timeout_ms: int = 5000) -> list[str]:

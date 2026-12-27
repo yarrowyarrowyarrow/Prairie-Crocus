@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import QSizePolicy
 
 from src import glyphs
 from src import picture_style as ps
-from src.pictures import Picture
+from src.pictures import Picture, show_with_page
 from src.yard_sketch import Sketch, from_taps
 
 #: What is drawn on the lot, by ``height_map``'s looks: fill and edge.
@@ -75,7 +75,7 @@ class YardSketch(Picture):
         self._at, self._hoses, self._kept = at, hoses, None
         self.say(words)
         self.setToolTip(words)
-        self.setVisible(not at.empty)
+        show_with_page(self, not at.empty)
         self.updateGeometry()
         self.update()
 

@@ -2116,7 +2116,6 @@ class SitePanel(QWidget):
         from src import region
         home = region.default()
         self._contour_place = home.short
-        box.setVisible(bool(home.elevation.get("municipal_contours")))
         vl = QVBoxLayout(box)
         vl.setSpacing(6)
 
@@ -2160,7 +2159,8 @@ class SitePanel(QWidget):
         btn_row.addWidget(self._terrain_cancel_btn)
         vl.addLayout(btn_row)
 
-        layout.addWidget(box)
+        layout.addWidget(box)          # on its page first, or it is a window
+        box.setVisible(bool(home.elevation.get("municipal_contours")))
         self._refresh_terrain_status()
 
     def _on_download_clicked(self):

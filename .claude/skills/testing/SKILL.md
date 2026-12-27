@@ -235,6 +235,13 @@ to the snapshot the test defends.
   `processEvents()` with `sendPostedEvents()` (`tests/test_design_tab.py`:
   `_settle`). A picture of wind or water names the `moment` it is held at
   (`html/yard_probe.html`). Run a new module several times before the push.
+- **GitHub's letters are wider than a session's**: DejaVu Sans there, Inter
+  here. V5.03's Tests job went red for two pages some 10 px too wide, and a
+  V5.10 test would have for a name that folds elsewhere. After changing a
+  widget's size or words, run its modules that way too:
+  `FONTCONFIG_FILE=$PWD/tests/fonts/dejavu.conf python scripts/run_tests.py
+  tests.test_list_photos`. A test asks its own lettering how much room a word
+  needs (`QFontMetrics`) and never assumes a number.
 - **Don't add a real network call to a test.** The slow tests are a known
   tax; new tests must stub the fetch (see `external-data` for how existing
   tests inject a fake `fetch_json`).

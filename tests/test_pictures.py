@@ -10,6 +10,7 @@ picture of what is still bare said nothing to them.
 
 import os
 import sys
+import time
 import unittest
 from unittest import mock
 
@@ -570,6 +571,7 @@ class Photographs(unittest.TestCase):
     def test_one_that_did_not_come_is_asked_for_again_later(self):
         """The connection dropped as a page opened, and its photographs
         stayed drawings until the app was started again."""
+        from src.image_cache import fetches
         from src.photo_tiles import Photos
         store = Photos()
         self.addCleanup(store.deleteLater)
@@ -578,7 +580,8 @@ class Photographs(unittest.TestCase):
 
         def want():
             store.want("https://x/1.jpg")
-            store._pool.waitForDone()
+            while fetches.busy():
+                time.sleep(0.005)
             self._app.processEvents()
         with mock.patch("src.image_cache.resolve_image",
                         side_effect=lambda url, *_: asked.append(url)
@@ -594,6 +597,7 @@ class Photographs(unittest.TestCase):
         self.assertEqual((len(asked), landed), (3, ["https://x/1.jpg"]))
 
     def test_every_photograph_shown_is_credited(self):
+        from PyQt6.QtWidgets import QVBoxLayout, QWidget
         from src.photo_tiles import PhotoCredits, Tile
         tiles: list = []
         credits = PhotoCredits(lambda: tiles)
@@ -603,12 +607,22 @@ class Photographs(unittest.TestCase):
                           attribution="(c) A. Person, some rights reserved "
                                       "(CC BY)", licence="cc-by"))
         tiles.append(Tile("plant:2", "Willow"))
+        # It is filled before its page has it, and shown with its page: on
+        # its own it would be a window (V5.10).
         credits.fill()
-        self.assertFalse(credits.isHidden())
+        self.assertFalse(credits.isVisible())
+        page = QWidget()
+        self.addCleanup(page.deleteLater)
+        QVBoxLayout(page).addWidget(credits)
+        page.show()
+        self.assertTrue(credits.isVisible())
         credits.open()
         self.assertIn("© A. Person, CC BY", credits.words.text())
         self.assertIn("Aspen", credits.words.text())
         self.assertNotIn("Willow", credits.words.text())
+        del tiles[0]
+        credits.fill()
+        self.assertFalse(credits.isVisible())
 
 
 if __name__ == "__main__":

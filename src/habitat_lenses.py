@@ -28,6 +28,7 @@ from src.design_cards import (
     Card, Fold, Pair, clear, let_wheel_through, marked, text,
 )
 from src.habitat_words import pulled
+from src.qt_safety import put_away
 
 #: The web's filters: ``(key, its words, its tip, on at first, the edge kinds
 #: it turns on)``. Grouped rather than listed one a kind: seven boxes are a
@@ -224,8 +225,7 @@ class PullAPlant(Card):
         self.score.setText(score)
         while self._lost.count():
             w = self._lost.takeAt(0).widget()
-            w.setParent(None)
-            w.deleteLater()
+            put_away(w)
         for taxon, words in gone:
             row = marked(lambda p, r, t=taxon: glyphs.animal(
                 p, r, t, ps.STATUS["look"], ps.CARD), words)

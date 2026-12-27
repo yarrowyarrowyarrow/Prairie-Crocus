@@ -185,6 +185,33 @@ Segoe UI's own widths.
   - Wrong if: for a blink it says something untrue ("Nothing in flower.", "Place plants…"), or its cards are squashed and spring open. Looked at here frame by frame on Linux since V5.04; Windows draws in its own time.
   - From: [V5.04](plans/V5.04-plainer-names-and-a-review.md)
 
+## The Placement tab's lists (V5.10)
+
+- [ ] **On Windows, with the internet on: open the example yard → right panel → Placement → Plants → roll the wheel quickly to the foot of the list and back, then stop.**
+  - Should see: a photograph on every row within a second or two of stopping, sharp, with a thin coloured line round it; beside it the name in bold, and under that *Shrub* or *Wildflower* and the Latin name. The list moves smoothly, about two rows to a notch of the wheel.
+  - Wrong if: a drawn flower is still on a row a quarter of a minute after you stopped, the list stutters, a photograph is blurred, or a name is cut through a letter.
+  - From: [V5.10](plans/V5.10-the-lists-in-photographs.md) (F414)
+- [ ] **Same panel → Communities → hold the pointer still over a photograph in any row, then click the row.**
+  - Should see: a photograph of every plant in the community on one line under its name (or *+2* at its end, where the window is small); the plant's name by the pointer; and beside the list a page with the same photographs, larger, ending in *Photo credits*.
+  - Wrong if: photographs run off the right of the list, or the page shows a plain block of colour.
+  - From: [V5.10](plans/V5.10-the-lists-in-photographs.md) (F414)
+- [ ] **View → tick Advanced tools → Placement → Communities → New Community.**
+  - Should see: a window that fits your screen, with at least three plants whole in the list at its left, *Layer* on one line and the five functions two across under it, and nothing lying over the grid in the middle.
+  - Wrong if: any part of the window is off the screen, or the list shows less than three plants.
+  - From: [V5.10](plans/V5.10-the-lists-in-photographs.md)
+- [ ] **With Advanced tools still on, Placement → Plants → press on a plant's row, drag it down to *Drag or right-click plants here to build a mix*, and let go.**
+  - Should see: the plant's photograph following the pointer, a little below it and to its right, with that line still to be read; then the plant in the mix.
+  - Wrong if: nothing follows the pointer, or what does covers the line.
+  - From: [V5.10](plans/V5.10-the-lists-in-photographs.md#what-a-second-reading-found)
+- [ ] **Close the app and start it again, watching the screen as it opens.**
+  - Should see: the start screen, and nothing before it.
+  - Wrong if: an empty box or a scrap of a window flashes first. One of 640 × 480 opened and shut at every start until V5.10, too quickly to be seen here.
+  - From: [V5.10](plans/V5.10-the-lists-in-photographs.md#what-a-second-reading-found)
+- [ ] **Turn the Wi-Fi off → open the example yard → Placement → Communities → turn the Wi-Fi on → wait a minute → roll the wheel.**
+  - Should see: a drawn flower for each plant whose photograph this computer has not fetched before, and then the photographs.
+  - Wrong if: any row is empty with the Wi-Fi off, or flowers stay after that minute and a roll of the wheel.
+  - From: [V5.10](plans/V5.10-the-lists-in-photographs.md)
+
 ## The 3D preview
 
 Walk it in this order: open it, Look, the moment's controls, Walk, Fly, then

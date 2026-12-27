@@ -16,9 +16,9 @@ photograph wherever it used to list a name.
   :func:`credits` gives a page its whole list for a fold at its foot (a credit
   is the licence's condition).
 * **Nothing waits.** A photograph already here is drawn at once; one that is
-  not is fetched off the UI thread (:class:`Photos`) and drawn when it lands,
-  and until then, or with no internet, the tile holds the plant's own flower or
-  the animal's sign (``glyphs``).
+  not is fetched in the background (``image_cache.Fetches``) and drawn when it
+  lands, and until then, or with no internet, the tile holds the plant's own
+  flower or the animal's sign (``glyphs``).
 * **A tile is a button**: the keyboard reaches it, a screen reader reads its
   name and its note, and pressing it says ``pressed(key)``. A note that names
   something of its own (*nectar from Wild Bergamot* under a bee) is a second
@@ -33,20 +33,22 @@ import time
 from typing import Iterable, NamedTuple, Optional
 
 from PyQt6.QtCore import (
-    QObject, QRectF, QRunnable, QSize, Qt, QThreadPool, pyqtSignal,
+    QObject, QPointF, QRectF, QSize, Qt, pyqtSignal, pyqtSlot,
 )
 from PyQt6.QtGui import (
-    QColor, QFontMetricsF, QPainter, QPainterPath, QPen, QPixmap,
-    QTextLayout, QTextOption,
+    QColor, QFontMetricsF, QImageReader, QPainter, QPainterPath, QPen,
+    QPixmap, QTextLayout, QTextOption,
 )
 from PyQt6.QtWidgets import (
-    QAbstractButton, QApplication, QSizePolicy, QWidget,
+    QAbstractButton, QApplication, QFrame, QScrollArea, QSizePolicy, QWidget,
 )
 
-from src import glyphs
+from src import glyphs, image_cache
 from src import picture_style as ps
 from src.design_cards import Fold, text
-from src.pictures import face
+from src.photo_picks import OPEN_DATA_HOST
+from src.pictures import face, show_with_page
+from src.qt_safety import emit_if_alive, is_alive, put_away
 
 
 class Tile(NamedTuple):
@@ -109,11 +111,19 @@ def animal_rows(ids: Iterable[int]) -> dict:
 
 
 def plant_rows(ids: Iterable[int]) -> dict:
-    """The same for plants, with what draws one: ``flower_form``,
-    ``flower_color``, and the two more ``flower_colour`` reads a colour from
-    (without its type a pale grass was a white flower)."""
-    return _rows("plants", "plant_type, flower_form, flower_color, "
-                 "flower_colours", ids)
+    """The same for plants, with what draws one: the colour a person gave it,
+    ``flower_form``, ``flower_color``, and the two more ``flower_colour``
+    reads a colour from (without its type a pale grass was a white flower)."""
+    return _rows("plants", "plant_type, marker_color, flower_form, "
+                 "flower_color, flower_colours", ids)
+
+
+def light(url: str) -> str:
+    """The same photograph 240 px long rather than 500, for a list to ask for:
+    iNaturalist's open store keeps each at several sizes, and a list's first
+    screen is some thirty (34 KB each where the page's own are 116; V5.10
+    measured all 233). An address that is not the store's stays as it is."""
+    return url.replace("/medium.", "/small.") if OPEN_DATA_HOST in url else url
 
 
 def short_credit(attribution: str, licence: str) -> str:
@@ -140,9 +150,8 @@ def credit(tile: Tile) -> str:
         return f"{given.group(1).strip()}, CC0"
     if tile.attribution.strip().lower() == "no rights reserved":
         return "no rights reserved, CC0"
-    from src.image_cache import credit_line
     return (short_credit(tile.attribution, tile.licence)
-            or credit_line(tile.attribution, tile.licence))
+            or image_cache.credit_line(tile.attribution, tile.licence))
 
 
 def credits(tiles: Iterable[Tile]) -> str:
@@ -157,31 +166,40 @@ def credits(tiles: Iterable[Tile]) -> str:
 
 
 class PhotoCredits(Fold):
-    """A page's last line: whose every photograph on it is. ``tiles()`` is
-    asked when it is opened, and by :meth:`fill` when the page changes; a page
-    with no photograph has no such line."""
+    """A page's or a list's last line: whose every photograph on it is, which
+    is the licence's condition. ``tiles()`` is asked when it is opened, and by
+    :meth:`fill` when the page changes; one with no photograph has no such
+    line. ``high`` gives the names a box of that many pixels to scroll in: a
+    list of two hundred then takes no more room than one of ten."""
 
-    def __init__(self, tiles, parent=None):
+    def __init__(self, tiles, parent=None, *, high: int = 0):
         self.words = text("", "note")
         self.words.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse)
-        super().__init__("Photo credits", self.words, parent)
+        body = self.words
+        if high:
+            body = QScrollArea()
+            body.setWidgetResizable(True)
+            body.setFrameShape(QFrame.Shape.NoFrame)
+            body.setMaximumHeight(high)
+            body.setAccessibleName("Photo credits")
+            body.setWidget(self.words)
+        super().__init__("Photo credits", body, parent)
         self._tiles = tiles
         self.toggled.connect(lambda _on: self.fill())
-        if not credits(tiles()):
-            self.hide()
+        self.fill()
 
     def fill(self) -> None:
-        said = credits(self._tiles())
-        self.setVisible(bool(said))
-        self.words.setText(said if self.is_open() else "")
+        tiles = list(self._tiles())
+        show_with_page(self, any(credit(t) for t in tiles))
+        self.words.setText(credits(tiles) if self.is_open() else "")
 
 
 # ── Fetching ────────────────────────────────────────────────────────────────
 
 class Photos(QObject):
-    """The photographs, scaled and kept, and fetched off the UI thread. One
-    for the app (:func:`photos`)."""
+    """The photographs, scaled and kept, and those asked for that are not
+    here. One for the app (:func:`photos`)."""
 
     landed = pyqtSignal(str)
     #: Scaled photographs kept in memory: a screen of tiles is some 40.
@@ -194,45 +212,37 @@ class Photos(QObject):
         super().__init__(parent)
         self._scaled: dict = {}
         self._asked: dict = {}            # url → not again before this time
-        # A pool of its own: a page of photographs never holds up the map's
-        # work, and what is still waiting when the app closes is dropped.
-        self._pool = QThreadPool(self)
-        self._pool.setMaxThreadCount(4)
         app = QApplication.instance()
         if app is not None:
-            app.aboutToQuit.connect(self._pool.clear)
+            app.aboutToQuit.connect(image_cache.fetches.forget)
 
-    def pixmap(self, url: str, size: QSize, ratio: float) -> Optional[QPixmap]:
-        """The photograph cropped to ``size``, if it is on this computer."""
-        if not url or size.isEmpty():
+    def pixmap(self, urls: tuple, size: QSize,
+               ratio: float) -> Optional[QPixmap]:
+        """The photograph cropped to ``size``, from the first of its addresses
+        that is on this computer. What is in memory is looked for at them all
+        before the disk is: a list with the lighter copy asked the disk for the
+        other at every painting (V5.10)."""
+        if size.isEmpty():
             return None
-        key = (url, size.width(), size.height(), round(ratio, 2))
-        kept = self._scaled.get(key)
-        if kept is not None:
-            return kept
-        try:
-            from src.image_cache import get_cached_image
-            path = get_cached_image(url)
-        except Exception:                                  # noqa: BLE001
-            path = None
-        whole = QPixmap(path) if path else QPixmap()
-        if whole.isNull():
-            return None
-        want = QSize(max(1, round(size.width() * ratio)),
-                     max(1, round(size.height() * ratio)))
-        big = whole.scaled(want, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                           Qt.TransformationMode.SmoothTransformation)
-        # A flower or an animal is a little above the middle more often than
-        # below it: a tall photograph is cropped a third from its top.
-        cut = big.copy((big.width() - want.width()) // 2,
-                       (big.height() - want.height()) // 3,
-                       want.width(), want.height())
-        cut.setDevicePixelRatio(ratio)
-        if len(self._scaled) >= self.KEEP:
-            for old in list(self._scaled)[:self.KEEP // 4]:
-                self._scaled.pop(old, None)
-        self._scaled[key] = cut
-        return cut
+        keys = [(url, size.width(), size.height(), round(ratio, 2))
+                for url in urls if url]
+        for key in keys:
+            if key in self._scaled:
+                return self._scaled[key]
+        for key in keys:
+            path = image_cache.get_cached_image(key[0])
+            cut = _cropped(path, QSize(max(1, round(size.width() * ratio)),
+                                       max(1, round(size.height() * ratio)))
+                           ) if path else QPixmap()
+            if cut.isNull():
+                continue
+            cut.setDevicePixelRatio(ratio)
+            if len(self._scaled) >= self.KEEP:
+                for old in list(self._scaled)[:self.KEEP // 4]:
+                    self._scaled.pop(old, None)
+            self._scaled[key] = cut
+            return cut
+        return None
 
     def want(self, url: str, attribution: str = "", licence: str = "") -> None:
         """Fetch a photograph that is not here; :attr:`landed` says when it
@@ -241,18 +251,38 @@ class Photos(QObject):
         if not url or time.monotonic() < self._asked.get(url, 0.0):
             return
         self._asked[url] = math.inf       # on its way
-        owner = self
 
-        class _Fetch(QRunnable):
-            def run(self):
-                from src.image_cache import resolve_image
-                from src.qt_safety import emit_if_alive
-                came = resolve_image(url, attribution, licence)
-                owner._asked[url] = time.monotonic() + owner.AGAIN
-                if came:
-                    emit_if_alive(owner, "landed", url)
+        def came(path: Optional[str]) -> None:
+            self._asked[url] = time.monotonic() + self.AGAIN
+            if path:
+                emit_if_alive(self, "landed", url)
 
-        self._pool.start(_Fetch())
+        image_cache.fetches.ask(url, attribution, licence, came)
+
+
+def _cropped(path: str, want: QSize) -> QPixmap:
+    """The photograph at ``path`` filling ``want`` pixels, or a null one. It
+    is read at the size it is drawn, which a JPEG does in half the time of
+    reading it whole: a list scrolls past dozens (V5.10)."""
+    reader = QImageReader(path)
+    full = reader.size()
+    if full.isValid():
+        by = max(want.width() / full.width(), want.height() / full.height())
+        if by < 1:
+            reader.setScaledSize(QSize(
+                max(want.width(), round(full.width() * by)),
+                max(want.height(), round(full.height() * by))))
+    big = QPixmap.fromImage(reader.read())
+    if big.isNull():
+        return big
+    if big.width() < want.width() or big.height() < want.height():
+        big = big.scaled(want, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                         Qt.TransformationMode.SmoothTransformation)
+    # A flower or an animal is a little above the middle more often than below
+    # it: a tall photograph is cropped a third from its top.
+    return big.copy((big.width() - want.width()) // 2,
+                    (big.height() - want.height()) // 3,
+                    want.width(), want.height())
 
 
 _photos: Optional[Photos] = None
@@ -261,29 +291,34 @@ _photos: Optional[Photos] = None
 def photos() -> Photos:
     """The app's one :class:`Photos`."""
     global _photos
-    from src.qt_safety import is_alive
     if not is_alive(_photos):
         _photos = Photos(QApplication.instance())
     return _photos
 
 
 def draw_photo(p: QPainter, rect: QRectF, tile: Tile, radius: float = 8.0,
-               ground: str = ps.CARD) -> bool:
+               kept: Optional[QSize] = None) -> bool:
     """``tile``'s photograph in ``rect`` with round corners, or its flower or
-    sign where it has none here yet. True when the photograph was drawn."""
+    sign where it has none here yet. True when the photograph was drawn.
+    ``kept`` is a list's: a wider size to keep it at, of which ``rect`` shows
+    the middle, so a plant in rows of several widths is read once for all of
+    them; and one not here yet is asked for at its :func:`light` size."""
     store = photos()
-    size = QSize(round(rect.width()), round(rect.height()))
-    pix = store.pixmap(tile.url, size, p.device().devicePixelRatioF())
+    size = kept or QSize(round(rect.width()), round(rect.height()))
+    urls = (tile.url, light(tile.url)) if kept else (tile.url,)
+    pix = store.pixmap(urls, size, p.device().devicePixelRatioF())
     shape = QPainterPath()
     shape.addRoundedRect(rect, radius, radius)
     p.save()
     p.setClipPath(shape)
     if pix is not None:
-        p.drawPixmap(rect.topLeft(), pix)
+        # On whole pixels: a picture half a pixel along is a soft one.
+        left = math.floor(rect.center().x() - size.width() / 2)
+        p.drawPixmap(QPointF(left, rect.top()) if kept else rect.topLeft(),
+                     pix)
         p.restore()
         return True
-    if tile.url:
-        store.want(tile.url, tile.attribution, tile.licence)
+    store.want(urls[-1], tile.attribution, tile.licence)
     p.fillPath(shape, QColor(ps.WELL))
     side = min(rect.width(), rect.height()) * 0.66
     at = QRectF(rect.center().x() - side / 2, rect.center().y() - side / 2,
@@ -543,9 +578,7 @@ class TileGrid(QWidget):
     def _build(self) -> None:
         for b in (*self._buttons, *self._links.values(), self._more):
             if b is not None:
-                b.hide()
-                b.setParent(None)
-                b.deleteLater()
+                put_away(b)
         self._buttons, self._links, self._more = [], {}, None
         for t in self._all:
             b = PhotoTile(t, self, lines=self._lines)
@@ -637,6 +670,7 @@ class TileGrid(QWidget):
         super().resizeEvent(event)
         self._place()
 
+    @pyqtSlot(str)
     def _landed(self, url: str) -> None:
         for b in self._buttons:
             if b.tile.url == url:

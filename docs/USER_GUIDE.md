@@ -82,9 +82,10 @@ Open **Placement → Plants**.
 - **Order.** The list starts with the plants that feed the most local wildlife, those a
   local seller lists first among equals. You can also put it in order by **Name**, by
   **Kind**, or **Tallest first**. Nothing is hidden by any of them.
-- Hover over a row to learn what its marks mean: the coloured dot is the plant's type,
-  **Z3–7** its hardiness zones, **AB** that it is native to Alberta, and **[1×]** how many
-  are already in this design.
+- Each row is a plant's photograph, its name, its kind and its Latin name. The colour round
+  the photograph is its kind's, or the one you gave it, as it is on the map, and **×3** means
+  three are already in this design. With no internet a drawn flower stands in for a
+  photograph you have not seen before. **Photo credits**, under the list, says who took each.
 - **Click a plant to read about it.** Its page opens beside the list, over the right edge
   of the map: photo, why it matters, roles, conditions, size, when it flowers and fruits,
   where it has been recorded, the animals it feeds, what grows well with it and where to
@@ -151,9 +152,10 @@ Settings, in the bar:
 
 ## 6. Plant communities, and a mix of your own
 
-**Placement → Communities** lists ready-made groups of plants that grow well together.
-Click one (or move to it with the arrow keys) and its page opens beside the list, over the
-map: what it is (*8 plants · Full Sun · Mesic*), **Place this community**, its plants as
+**Placement → Communities** lists ready-made groups of plants that grow well together, each
+with a photograph of every plant in it. Hold the pointer over a photograph for that plant's
+name. Click a community (or move to it with the arrow keys) and its page opens beside the
+list, over the map: what it is (*8 plants · Full Sun · Mesic*), **Place this community**, its plants as
 small photographs, and its description. Click a plant's photograph for that plant's page;
 **◀ Back to …** above it returns to the community. **✕** or **Esc** closes it, and it closes
 when you start placing.

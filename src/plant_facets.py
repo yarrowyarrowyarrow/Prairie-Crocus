@@ -51,6 +51,10 @@ KIND_LABELS: dict = {
     "vine": "Vines", "herb": "Herbs & foliage", "fern": "Ferns",
     "aquatic": "Water plants"}
 KIND_TYPES: dict = {"grass_like": ("grass", "sedge", "rush")}
+#: One plant's kind in a word, as the filter says it of many: what the plant
+#: list says beside a photograph (V5.10). A row said it only as a dot's colour,
+#: and its tip "Aquatic / Wetland".
+KIND_WORD: dict = {**_TYPE_LABELS, "herb": "Herb", "aquatic": "Water plant"}
 #: What the "What it does" filter offers (V3.57), in plain words: the roles
 #: a yard is planted for. Left out: roles nearly every native has (Wildlife
 #: Habitat, 209 of 250), none has (Canopy Layer), the Kind filter's own

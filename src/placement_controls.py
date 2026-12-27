@@ -238,7 +238,8 @@ class PlacementControlsWidget(QWidget):
         )
         self._fill_spacing_unit = labelled_unit("Spacing", self._fill_spacing,
                                             "Fill spacing")
-        self._fill_spacing_unit.setVisible(show_fill_spacing)
+        if not show_fill_spacing:
+            self._fill_spacing_unit.hide()
         self._fill_matrix = QCheckBox("Matrix planting")
         self._fill_matrix.setToolTip(
             "Rainer/West matrix planting: the ground-layer species (grasses / "

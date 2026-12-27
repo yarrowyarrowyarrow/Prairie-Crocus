@@ -439,6 +439,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.10
+
+*Group AD, before the app is shared: photographs in the Placement tab's lists, by the owner's "Add the photos". [The plan](plans/V5.10-the-lists-in-photographs.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F414**~~ | ✅ **Shipped in V5.10** ([plan](plans/V5.10-the-lists-in-photographs.md)) for *Plants* and *Communities*. A plant's row is its photograph in its kind's colour, its name, its kind in a word and its Latin name; a community's is its name over a photograph of every plant in it; both lists and a community's page say whose the photographs are. *Yard* and the soil's filter keep the row in the backlog | L | Med | P5, P13 |
+| ~~**F418**~~ | ✅ **Shipped in V5.10** ([plan](plans/V5.10-the-lists-in-photographs.md#the-community-builder)): the Community Builder's controls no longer stand over its own grid | S | Low | P5 |
+
 ### Shipped in V5.09
 
 *Group AD, before the app is shared: the seven small fixes left after V5.06, by the owner's "Make the seven fixes". [The plan](plans/V5.09-seven-small-fixes.md).*

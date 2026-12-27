@@ -1198,6 +1198,37 @@ class TestMainWindowSmoke(unittest.TestCase):
         win.polyculture_panel.armedChanged.emit({"armed": True})
         self.assertTrue(fly.isHidden())
 
+    def test_a_colour_picked_in_the_bar_is_in_both_lists(self):
+        """V5.10: *Colour* gives a plant's marker a colour of its own, and the
+        line round its photograph is its marker's colour."""
+        from unittest import mock
+        from PyQt6.QtGui import QColor
+        from src.community_rows import PLANTS_ROLE
+        from src.db.plants import get_plant, update_marker_color
+        win = self._win
+        panel, tree = win.plant_panel, win.polyculture_panel.polyculture_tree
+
+        def in_both(pid):
+            return ({p.get("marker_color") for p in panel.picker.model.plants()
+                     if p["id"] == pid},
+                    {p.get("marker_color")
+                     for i in range(tree.topLevelItemCount())
+                     for p in tree.topLevelItem(i).data(0, PLANTS_ROLE) or ()
+                     if p["id"] == pid})
+        pid = tree.topLevelItem(0).data(0, PLANTS_ROLE)[0]["id"]
+
+        def as_it_was(armed=panel._armed_plant):
+            panel._armed_plant = armed
+            update_marker_color(pid, None)
+            panel.color_changed.emit(pid, None)
+        self.addCleanup(as_it_was)
+        self.assertEqual(in_both(pid), ({None}, {None}))
+        panel._armed_plant = get_plant(pid)
+        with mock.patch("src.plant_panel.QColorDialog.getColor",
+                        return_value=QColor("#ff00ff")):
+            panel._on_color_pick()
+        self.assertEqual(in_both(pid), ({"#ff00ff"}, {"#ff00ff"}))
+
     def test_a_click_after_placing_opens_the_page_and_stops_placing(self):
         """V3.60, the owner: "No page opens". After Place the map stays ready
         to place more, and a click in the list had only changed what the
@@ -1233,7 +1264,7 @@ class TestMainWindowSmoke(unittest.TestCase):
     def test_no_community_name_is_cut_at_a_laptops_width(self):
         """V3.19 (QF-10, R21): at 1366 px Placement › Communities cut every
         name to about twelve characters ("Boreal Conifer…", "Boreal
-        Peavin…"); names and facts now fold onto a second line instead."""
+        Peavin…"); a name has the whole line now, and folds onto a second."""
         from src.keyboard_help import show_panel
         from tests._cell_fit import cut_cells
         win = self._win
@@ -1247,7 +1278,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         tree = win.polyculture_panel.polyculture_tree
         self.assertTrue(tree.isVisible())
         self.assertGreater(tree.topLevelItemCount(), 20)
-        self.assertEqual(cut_cells(tree, columns=(0, 1)), [])
+        self.assertEqual(cut_cells(tree), [])
 
     def test_a_jump_opens_its_page_from_anywhere(self):
         """Every jump goes by the page, through every level it is in: three

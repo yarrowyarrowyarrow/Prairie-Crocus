@@ -35,6 +35,7 @@ accident.
 import ast
 import inspect
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -97,7 +98,7 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/db/plants.py": 3154,
         "src/llm_design.py": 3346,
         "src/db/polycultures.py": 2486,
-        "src/polyculture_panel.py": 2502,
+        "src/polyculture_panel.py": 2447,
         "src/site_panel.py": 2331,
         "src/data_quality.py": 2422,
         "src/app.py": 2335,
@@ -123,6 +124,14 @@ class TestStructuralCeilings(unittest.TestCase):
             if (path.suffix in (".js", ".html")
                     and "vendor" not in path.relative_to(html).parts):
                 yield path
+
+    def test_a_page_is_emptied_in_one_way(self):
+        """``qt_safety.put_away``: a widget taken off a page that Qt has not
+        shown yet opens as a window of its own unless it is hidden first."""
+        pair = re.compile(r"(\w+)\.setParent\(None\)\s+\1\.deleteLater\(\)")
+        self.assertEqual(
+            [p.name for p in sorted(_SRC.rglob("*.py"))
+             if pair.search(p.read_text(encoding="utf-8"))], ["qt_safety.py"])
 
     def test_no_file_grows_past_its_limit(self):
         root = _SRC.parent

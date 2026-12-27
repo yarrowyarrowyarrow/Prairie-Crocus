@@ -101,10 +101,13 @@ downgraded or used anyway.
 **What we owe:** attribution. CC BY and CC BY-SA both require the photographer be
 credited wherever the photo appears. Every photo carries an `attribution` string
 verbatim from iNaturalist, and it is rendered by one shared formatter —
-`src/image_cache.py:credit_line` — at every call site
-(`plant_list_view.py`, `analysis_panel.py`, `scene_dossier.py`). The formatter
-exists precisely because three call sites once built that string separately and
-one of them dropped the licence.
+`src/image_cache.py:credit_line` — under a photograph shown on its own (a plant's
+page, the 3D card, a shared page, the website), or in its short form,
+`src/photo_tiles.py:credit` ("© the photographer, CC BY"), where many share a
+page. Such a page ends in one *Photo credits* that names every photograph on it:
+the Design tab's since V5.03, and the plant list, the community list and a
+community's page since V5.10. The formatter exists precisely because three call
+sites once built that string separately and one of them dropped the licence.
 
 **Enforced, not just intended:** `src/data_quality.py` fails validation if any
 non-CC0 photo has an empty attribution — for plant photos

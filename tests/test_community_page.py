@@ -50,8 +50,8 @@ class TestCommunityPage(unittest.TestCase):
         self.assertEqual(set(page._tiles), self._species())
         self.assertTrue(page._about.text())
         for pid, tile in page._tiles.items():
-            # A photograph or, until one is cached, the type's colour: never
-            # an empty box.
+            # A photograph or, until one is cached, its flower: never an
+            # empty box.
             self.assertFalse(tile.icon().isNull(), pid)
             self.assertTrue(tile.accessibleName())
 
@@ -103,8 +103,12 @@ class TestCommunityPage(unittest.TestCase):
         # pictures. Maybe a simple thin border can remain".
         from unittest import mock
         from PyQt6.QtGui import QColor, QImage
-        from src.community_page import FRAME, TILE, CommunityPage
+        from src.community_page import TILE, CommunityPage
+        from src.list_photos import FRAME
         from src.member_colors import plant_color
+        from src.photo_tiles import photos
+        photos()._scaled.clear()
+        self.addCleanup(photos()._scaled.clear)
         photo = os.path.join(_TMP, "blue.png")
         img = QImage(240, 160, QImage.Format.Format_RGB32)
         img.fill(QColor("#0000ff"))
@@ -114,20 +118,41 @@ class TestCommunityPage(unittest.TestCase):
         self.addCleanup(page.close)
         with mock.patch("src.image_cache.get_cached_image",
                         return_value=photo):
-            pix = page._tile_pixmap(7, {"plant_id": 7})
+            page.show_community({"name": "One", "members": [
+                {"plant_id": 7, "common_name": "Aspen"}]})
+            pix = page._tile_pixmap(7)
         out = pix.toImage()
         self.assertEqual((out.width(), out.height()),
                          (TILE.width(), TILE.height()))
         frame = QColor(plant_color(plant)).name()
-        self.assertEqual(out.pixelColor(0, 0).name(), frame)
+        self.assertEqual(out.pixelColor(TILE.width() // 2, 0).name(), frame)
         self.assertEqual(out.pixelColor(TILE.width() - 1,
                                         TILE.height() // 2).name(), frame)
-        self.assertEqual(out.pixelColor(FRAME + 2, FRAME + 2).name(), "#0000ff")
+        self.assertEqual(out.pixelColor(FRAME + 4, FRAME + 4).name(), "#0000ff")
         self.assertEqual(out.pixelColor(TILE.width() // 2,
                                         TILE.height() // 2).name(), "#0000ff")
 
+    def test_a_photograph_that_lands_is_drawn(self):
+        """Its page opens beside a list that has just asked for the same
+        photographs; until V5.10 it asked again for its own, and stood in
+        blocks of colour while they came."""
+        from unittest import mock
+        from src.community_page import CommunityPage
+        from src.photo_tiles import light, photos
+        page = CommunityPage()
+        self.addCleanup(page.close)
+        page.show_community(self.community)
+        pid = next(iter(page._tiles))
+        url = light(page._row_of[pid]["image_url"])
+        with mock.patch.object(page, "_tile_pixmap",
+                               wraps=page._tile_pixmap) as drawn:
+            photos().landed.emit("https://x/another.jpg")
+            self.assertEqual(drawn.call_count, 0)
+            photos().landed.emit(url)
+            drawn.assert_called_once_with(pid)
+
     def test_a_name_wraps_to_two_lines_before_it_is_cut(self):
-        from src.community_page import two_lines
+        from src.list_photos import two_lines
 
         class _Metrics:                     # 8 px a character, for certainty
             def horizontalAdvance(self, text):

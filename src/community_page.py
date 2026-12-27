@@ -26,20 +26,20 @@ import html
 
 from typing import Callable, Optional
 
-from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
-    QToolButton, QVBoxLayout, QWidget,
+    QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
+
+from src.list_photos import framed, two_lines
+from src.photo_tiles import PhotoCredits, light, photos, plant_tile
+from src.qt_safety import put_away
 
 #: A member's photograph: small, so most communities fit on one screen.
 TILE = QSize(96, 64)
 COLUMNS = 3
-#: The type's colour round a photograph, so a photo still says what kind of
-#: plant it is (the owner, V3.11: the colours "disappear with the plants that
-#: have pictures").
-FRAME = 3
 
 _HEAD = "color: #e8f5e9; font-size: 16px; font-weight: bold;"
 _DIM = "color: #90a4ae; font-size: 12px;"
@@ -65,15 +65,14 @@ class CommunityPage(QWidget):
     #: A related community named in the description (its id).
     community_requested = pyqtSignal(int)
 
-    def __init__(self, parent=None, *,
-                 photo_warmer: Optional[Callable] = None,
-                 plant_fn: Optional[Callable] = None):
+    def __init__(self, parent=None, *, plant_fn: Optional[Callable] = None):
         super().__init__(parent)
         self.setObjectName("communityPage")
-        self._photo_warmer = photo_warmer
         self._plant_fn = plant_fn
         self._community: dict = {}
         self._tiles: dict = {}          # plant id -> its QToolButton
+        self._row_of: dict = {}         # plant id -> its catalogue row
+        photos().landed.connect(self._landed)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(14, 10, 10, 8)
@@ -132,6 +131,8 @@ class CommunityPage(QWidget):
         self._grid = QGridLayout(grid_holder)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(4)
+        for i in range(COLUMNS):         # all as wide, whatever their names
+            self._grid.setColumnStretch(i, 1)
         col.addWidget(grid_holder)
         # F220 (V3.12): whether its plants are native around Edmonton, naming
         # the ones that are not, which is why "Edmonton natives only" hides it.
@@ -153,6 +154,10 @@ class CommunityPage(QWidget):
         self._about.setOpenExternalLinks(False)
         self._about.linkActivated.connect(self._on_link)
         col.addWidget(self._about)
+        # Until V5.10 the page said whose none of its photographs were.
+        self.credits = PhotoCredits(
+            lambda: [plant_tile(self._row_of[p]) for p in self._tiles])
+        col.addWidget(self.credits)
         col.addStretch()
         outer.addWidget(self._scroll, 1)
 
@@ -190,11 +195,12 @@ class CommunityPage(QWidget):
             self._about.setText(_description_html(self._community,
                                                   card=self._advanced))
 
-    def refresh_photo(self, plant_id: int) -> None:
-        """A photograph finished downloading: draw it if it is a member's."""
-        btn = self._tiles.get(int(plant_id))
-        if btn is not None:
-            btn.setIcon(QIcon(self._tile_pixmap(int(plant_id))))
+    def _landed(self, url: str) -> None:
+        """A photograph has come: draw it if it is one of these plants'."""
+        for pid, btn in self._tiles.items():
+            of = self._row_of[pid].get("image_url") or ""
+            if of and url in (of, light(of)):
+                btn.setIcon(QIcon(self._tile_pixmap(pid)))
 
     def keyPressEvent(self, event):                       # noqa: N802
         if event.key() == Qt.Key.Key_Escape:
@@ -208,8 +214,7 @@ class CommunityPage(QWidget):
             item = self._grid.takeAt(0)
             w = item.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
         self._tiles = {}
         seen = []
         for m in self.members():
@@ -217,10 +222,13 @@ class CommunityPage(QWidget):
             if pid is None or int(pid) in self._tiles:
                 continue        # a community lists a species once per spot
             pid = int(pid)
+            self._row_of[pid] = {**m, **self._plant(pid)}
             btn = QToolButton()
             btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             btn.setIconSize(TILE)
-            btn.setIcon(QIcon(self._tile_pixmap(pid, m)))
+            btn.setSizePolicy(QSizePolicy.Policy.Expanding,
+                              QSizePolicy.Policy.Preferred)
+            btn.setIcon(QIcon(self._tile_pixmap(pid)))
             name = m.get("common_name") or f"Plant #{pid}"
             btn.setStyleSheet(_TILE_STYLE)
             btn.ensurePolished()        # measure in the tile's own font
@@ -243,6 +251,7 @@ class CommunityPage(QWidget):
         self._members_head.setText(
             f"The plants ({n} kind{'s' if n > 1 else ''})" if n
             else "No plants in it yet")
+        self.credits.fill()
 
     def _plant(self, plant_id: int) -> dict:
         fn = self._plant_fn
@@ -253,43 +262,19 @@ class CommunityPage(QWidget):
         except Exception:                                  # noqa: BLE001
             return {}
 
-    def _tile_pixmap(self, plant_id: int, member: Optional[dict] = None
-                     ) -> QPixmap:
-        """The plant's photograph cropped to a tile, or, until one is cached,
-        its type's colour (and the photograph asked for)."""
-        plant = self._plant(plant_id)
-        url = plant.get("image_url") or ""
-        path = None
-        if url:
-            try:
-                from src.image_cache import get_cached_image
-                path = get_cached_image(url)
-            except Exception:                              # noqa: BLE001
-                path = None
-        from src.member_colors import plant_color
-        colour = QColor(plant_color({**(member or {}), **plant}))
-        pix = QPixmap(path) if path else QPixmap()
-        if not pix.isNull():
-            scaled = pix.scaled(TILE, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                                Qt.TransformationMode.SmoothTransformation)
-            x = max(0, (scaled.width() - TILE.width()) // 2)
-            y = max(0, (scaled.height() - TILE.height()) // 2)
-            photo = scaled.copy(x, y, TILE.width(), TILE.height())
-            painter = QPainter(photo)
-            w, h = TILE.width(), TILE.height()
-            for x, y, fw, fh in ((0, 0, w, FRAME), (0, h - FRAME, w, FRAME),
-                                 (0, 0, FRAME, h), (w - FRAME, 0, FRAME, h)):
-                painter.fillRect(x, y, fw, fh, colour)
-            painter.end()
-            return photo
-        if url and self._photo_warmer is not None:
-            try:
-                self._photo_warmer(plant)
-            except Exception:                              # noqa: BLE001
-                pass
-        swatch = QPixmap(TILE)
-        swatch.fill(colour)
-        return swatch
+    def _tile_pixmap(self, plant_id: int) -> QPixmap:
+        """The plant's photograph as the list beside this page draws it, at a
+        tile's size: its flower until there is one, never a plain block."""
+        ratio = self.devicePixelRatioF()
+        pix = QPixmap(TILE * ratio)
+        pix.setDevicePixelRatio(ratio)
+        pix.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        framed(p, QRectF(0, 0, TILE.width(), TILE.height()),
+               self._row_of[plant_id], TILE)
+        p.end()
+        return pix
 
     def _on_link(self, href: str) -> None:
         if href.startswith("community:"):
@@ -297,39 +282,6 @@ class CommunityPage(QWidget):
                 self.community_requested.emit(int(href.split(":", 1)[1]))
             except ValueError:
                 pass
-
-
-def fold_parts(text: str, sep: str = " ") -> list:
-    """Where ``text`` may break: between words, but never after "&", so a
-    name folds as "Wet Meadow / Aster & Monkeyflower", not "Aster & /
-    Monkeyflower" (V3.19 review of QF-10)."""
-    if sep != " ":
-        return text.split(sep)
-    words = text.split()
-    for i in range(len(words) - 2, -1, -1):
-        if words[i] == "&":
-            words[i:i + 2] = [f"& {words[i + 1]}"]
-    return words
-
-
-def two_lines(name: str, metrics, width: int, sep: str = " ") -> str:
-    """A tile's name on up to two lines of ``width`` px, cut only when it will
-    not fit in two ("Northern Bedstraw" read "Northern Bed…" on one, V3.09).
-    ``sep`` breaks somewhere other than between words: the community list's
-    facts break between " · " parts, never inside "Partial Shade" (V3.19,
-    QF-10)."""
-    words = fold_parts(name, sep)
-    first = ""
-    while words and metrics.horizontalAdvance(
-            (first + sep + words[0]) if first else words[0]) <= width:
-        first = (first + sep + words.pop(0)) if first else words.pop(0)
-    if not first:                    # one word longer than the tile
-        return metrics.elidedText(name, Qt.TextElideMode.ElideRight, width)
-    rest = sep.join(words)
-    if not rest:
-        return first
-    return first + "\n" + metrics.elidedText(rest, Qt.TextElideMode.ElideRight,
-                                             width)
 
 
 def around_line(members: list, place: str = "") -> str:

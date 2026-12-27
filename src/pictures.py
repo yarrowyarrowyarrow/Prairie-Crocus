@@ -43,6 +43,18 @@ def face(widget: QWidget, px: int, bold: bool = False) -> QFont:
     return font
 
 
+def show_with_page(widget: QWidget, on: bool) -> None:
+    """``setVisible``, for a widget that may not be on its page yet. One with
+    no parent is a window of its own, and told to show itself it opened as
+    one, for an instant, at every edit: five of them on the Overview (V5.10).
+    It is shown with the page it is put on."""
+    if on and widget.parentWidget() is None:
+        widget.setAttribute(
+            Qt.WidgetAttribute.WA_WState_ExplicitShowHide, False)
+    else:
+        widget.setVisible(on)
+
+
 def width_of(font: QFont, words: str) -> float:
     return QFontMetricsF(font).horizontalAdvance(words)
 
@@ -411,7 +423,7 @@ class Key(Picture):
     def show_key(self, entries: list, words: str = "") -> None:
         self._entries = list(entries)
         self.say(words or ", ".join(w for _c, w in entries))
-        self.setVisible(bool(entries))
+        show_with_page(self, bool(entries))
         self.updateGeometry()
         self.update()
 

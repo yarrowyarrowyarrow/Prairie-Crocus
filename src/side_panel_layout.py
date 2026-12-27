@@ -40,6 +40,8 @@ from PyQt6.QtWidgets import (
     QScrollArea, QStackedWidget, QTabWidget, QWidget,
 )
 
+from src.qt_safety import put_away
+
 #: The top-level tabs, in order.
 TOP_TABS = ("Site", "Placement", "Design", "Share", "Learn")
 
@@ -78,8 +80,7 @@ def _discard(widget: QWidget) -> None:
     removed page stays its old stack's child until it is deleted, and the
     window's walks (``accessible_names``, the guards) would still find it."""
     take_page(widget)
-    widget.setParent(None)
-    widget.deleteLater()
+    put_away(widget)
 
 
 def move_page(page: QWidget, to: QTabWidget, index: int,

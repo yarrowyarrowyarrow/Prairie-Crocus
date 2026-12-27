@@ -9,22 +9,30 @@ the attribution + license travel with the cached file in a small JSON sidecar so
 the citation can always be shown beside the photo.
 
 The UI should call :func:`get_cached_image` on the paint path (cache-only, never
-blocks) and :func:`resolve_image` off the paint path (e.g. when a row expands) to
-populate the cache.
+blocks) and :data:`fetches` to have a photograph fetched in the background.
 """
 
 from __future__ import annotations
 
 import hashlib
+import heapq
+import http.client
+import itertools
 import json
 import os
 import pathlib
 import re
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
-from typing import Optional
+from typing import Callable, Optional
+
+from src.http_utils import _USER_AGENT  # one identity (V3.31, FN-6)
+from src.log import get_logger
+
+_log = get_logger("image_cache")
 
 _CACHE_DIRNAME = "image_cache"
 _META_FILENAME = "image_metadata.json"
@@ -51,6 +59,10 @@ _EXT_BY_CTYPE = {
 # `_META_LOCK` serialises writes within the process and `os.replace` makes each
 # one atomic for readers, so a reader now sees either the old file or the new
 # one and never a torn one.
+#
+# **Only a writer takes the lock** (V5.10). It is held while the file is synced
+# to the disk, and a list being scrolled looks up every photograph it paints:
+# on a disk that took 50 ms, one painting waited a quarter of a second.
 _META_LOCK = threading.RLock()
 
 # Parsed metadata memoised against (path, mtime, size). Reads outnumber writes
@@ -58,9 +70,11 @@ _META_LOCK = threading.RLock()
 # plant?" for every plant in the catalogue, which was ~1,900 full parses of a
 # 76 KB file on the UI thread, about half a second of blocking work that grew as
 # the cache filled. Keying on the path (not just the stamp) keeps tests that
-# redirect the data dir from reading each other's index.
-_meta_cache: Optional[dict] = None
-_meta_stamp: Optional[tuple] = None
+# redirect the data dir from reading each other's index. The stamp and the index
+# are one tuple, put in place in one step, so a reader with no lock never has
+# the one without the other.
+_NOTHING_READ: tuple = (None, None)
+_memo: tuple = _NOTHING_READ
 
 # Directories we have already created this process, so the read path stops
 # issuing a mkdir syscall per lookup alongside the parse it no longer does.
@@ -98,16 +112,15 @@ def _load_meta() -> dict:
     Callers must treat the result as read-only — it may be the shared memo.
     Use :func:`_remember` to add an entry.
     """
-    global _meta_cache, _meta_stamp
+    global _memo
     p = _meta_path()
     stamp = _meta_key(p)
     if stamp is None:
-        with _META_LOCK:
-            _meta_cache, _meta_stamp = None, None
+        _memo = _NOTHING_READ
         return {}
-    with _META_LOCK:
-        if _meta_stamp == stamp and _meta_cache is not None:
-            return _meta_cache
+    kept_stamp, kept = _memo
+    if kept_stamp == stamp:
+        return kept
     try:
         with open(p, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -120,14 +133,13 @@ def _load_meta() -> dict:
         return {}
     if not isinstance(data, dict):
         return {}
-    with _META_LOCK:
-        _meta_cache, _meta_stamp = data, stamp
+    _memo = (stamp, data)
     return data
 
 
 def _write_meta_locked(meta: dict) -> None:
     """Replace the index atomically. Caller holds ``_META_LOCK``."""
-    global _meta_cache, _meta_stamp
+    global _memo
     p = _meta_path()
     tmp = ""
     try:
@@ -147,7 +159,7 @@ def _write_meta_locked(meta: dict) -> None:
                 os.unlink(tmp)
             except OSError:
                 pass
-    _meta_cache, _meta_stamp = meta, _meta_key(p)
+    _memo = (_meta_key(p), meta)
 
 
 def _remember(url: str, entry: dict) -> None:
@@ -248,8 +260,43 @@ def get_cached_image(url: str) -> Optional[str]:
     return None
 
 
-def fetch_and_cache_image(url: str, attribution: str = "", license_str: str = "",
-                          timeout: float = 10.0) -> Optional[str]:
+#: Seconds a connection may say nothing, the first time and the second. One
+#: photograph in four thousand hung here where the next answered in a fifth of
+#: a second (V5.10), and one that does not come is a minute's wait.
+WAITS = (4.0, 10.0)
+#: There is no second time when the first took longer than this. The photo store
+#: has eight addresses, each is tried for as long as a wait, and where none
+#: answers the two together were nearly two minutes.
+LONG = 2 * WAITS[0]
+
+
+def _download(url: str) -> Optional[tuple[bytes, str]]:
+    """``(the file, its type)``, or ``None``. A connection that hangs or drops
+    part way is tried once more; one refused, or not there, is not."""
+    # A descriptive User-Agent: some hosts (incl. iNaturalist) reject the
+    # default urllib agent with HTTP 403.
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    except ValueError:
+        return None
+    began = time.monotonic()
+    for wait in WAITS:
+        if time.monotonic() - began > LONG:
+            return None
+        try:
+            with urllib.request.urlopen(req, timeout=wait) as resp:
+                return resp.read(), resp.headers.get("Content-Type") or ""
+        except http.client.HTTPException:
+            continue                              # it dropped part way
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            if not isinstance(getattr(exc, "reason", exc),
+                              (TimeoutError, ConnectionResetError)):
+                return None
+    return None
+
+
+def fetch_and_cache_image(url: str, attribution: str = "",
+                          license_str: str = "") -> Optional[str]:
     """Download ``url`` to the cache and record its attribution/license. Returns
     the local path, or ``None`` on any failure. A local file path is returned
     as-is. Already-cached URLs are served from cache."""
@@ -260,19 +307,10 @@ def fetch_and_cache_image(url: str, attribution: str = "", license_str: str = ""
     cached = get_cached_image(url)
     if cached:
         return cached
-    try:
-        # A descriptive User-Agent — some hosts (incl. iNaturalist) reject the
-        # default urllib agent with HTTP 403.
-        req = urllib.request.Request(
-            url, headers={"User-Agent": "PermaDesign (native habitat design app)"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = resp.read()
-            ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip()
-    except (urllib.error.URLError, urllib.error.HTTPError,
-            TimeoutError, ValueError, OSError):
-        return None
+    data, ctype = _download(url) or (b"", "")
     if not data:
         return None
+    ctype = ctype.split(";")[0].strip()
     ext = _EXT_BY_CTYPE.get(ctype.lower(), os.path.splitext(url)[1] or ".jpg")
     filename = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16] + ext
     try:
@@ -293,3 +331,74 @@ def resolve_image(url: str, attribution: str = "", license_str: str = "",
     if cached or not fetch_if_missing:
         return cached
     return fetch_and_cache_image(url, attribution, license_str)
+
+
+class Fetches:
+    """Photographs fetched in the background, a few at a time.
+
+    * **The latest asked for comes first**, and one painting's in the order
+      they were drawn: someone who has scrolled past two hundred is looking at
+      the last eight.
+    * **Closing the app never waits for one.** These are daemon threads, not
+      Qt's pool, which is waited for at exit: on a network where nothing
+      answered, the app was still running nearly two minutes after its window
+      had gone (V5.10), and an update cannot install over an app that is
+      running."""
+
+    AT_ONCE = 4
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._waiting: list = []          # a heap: (when, nth, what to fetch)
+        self._nth = itertools.count()
+        self._working = 0
+        self._round = 0                   # goes up at every ``forget``
+
+    def ask(self, url: str, attribution: str, license_str: str,
+            then: Callable[[Optional[str]], None]) -> None:
+        """Fetch ``url``, and call ``then`` with where it is on this computer,
+        or ``None``. ``then`` is called on the thread that fetched it, and
+        must not raise."""
+        when = -int(time.monotonic() * 4)
+        with self._lock:
+            heapq.heappush(self._waiting, (
+                when, next(self._nth), (url, attribution, license_str, then)))
+            if self._working >= self.AT_ONCE:
+                return
+            self._working += 1
+        threading.Thread(target=self._work, name="photographs",
+                         daemon=True).start()
+
+    def forget(self) -> None:
+        """The app is closing: fetch no more, and say nothing of what is still
+        on its way."""
+        with self._lock:
+            self._waiting.clear()
+            self._round += 1
+
+    def busy(self) -> bool:
+        """True while one is being fetched, or waits to be."""
+        return bool(self._working)
+
+    def _work(self) -> None:
+        while True:
+            with self._lock:
+                if not self._waiting:
+                    self._working -= 1
+                    return
+                url, attribution, license_str, then = heapq.heappop(
+                    self._waiting)[-1]
+                asked = self._round
+            came = None
+            try:
+                came = resolve_image(url, attribution, license_str)
+            except Exception:                              # noqa: BLE001
+                _log.warning("Could not keep the photograph at %s", url,
+                             exc_info=True)
+            if asked == self._round:
+                then(came)
+
+
+#: The app's one, for every photograph but those the quiz and the 3D view fetch
+#: one after another (``src/photo_warm.py``, which has a way to be stopped).
+fetches = Fetches()

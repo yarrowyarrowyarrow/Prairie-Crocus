@@ -67,7 +67,9 @@ added; trust the source over this list).
 | Module | One line |
 |---|---|
 | `src/plant_panel.py` | Plants → Browse: the shared picker, Place, and the mix (V3.00) |
-| `src/plant_list_view.py` | The plant list every picker shows: model + row delegate, per-badge tooltips |
+| `src/plant_list_view.py` | The plant list every picker shows: model + row delegate (photograph, name, kind, Latin name), a tooltip for each part |
+| `src/list_photos.py` | What the plant list, the community list and a community's page draw alike: a photograph framed in its kind's colour, and a name folded onto two lines (V5.10) |
+| `src/community_rows.py` | The community list: a name over a photograph of every plant in it (V5.10) |
 | `src/plant_picker.py` | Search, filters, order and list as one widget: Browse, the Directory, the builder |
 | `src/plant_filters.py` | Qt-free: the one filter vocabulary, criteria → search kwargs, the orders, what a filter reads and what emptied a result |
 | `src/filter_status.py` | The picker's chips (one per filter that is on, each removable) and its empty state (V3.01) |
@@ -208,7 +210,7 @@ added; trust the source over this list).
 | `src/tile_store.py` | Shared primitives for the offline SQLite tile packs |
 | `src/http_utils.py` | Shared stdlib JSON-over-HTTP helper |
 | `src/ssl_bootstrap.py` | point Python's SSL stack at a usable CA bundle |
-| `src/image_cache.py` | local cache + resolver for flora/fauna photos (I1) |
+| `src/image_cache.py` | the flora/fauna photographs kept on this computer, and what fetches them in the background (I1) |
 | `src/timeline_growth.py` | the map's growth timeline at a year: sizes, succession fade, spread, the growth sources' rings and the summary; Qt-free (V4.21, F29; moved out of the map controller) |
 | `src/growth_sources.py` | the one reader of `data/growth_sources.json`: a plant's USDA growth facts, the slow/expected/fast band where the USDA and the catalogue disagree, and the sentence naming the source; Qt-free (V4.20, F326) |
 | `src/geometry.py` | The one point-in-polygon test (`in_ring`, any axis order; `point_in_ring`/`point_in_polygon` for GeoJSON) and the one ring area (`signed_area`); Qt-free, no deps (V3.93); `ring_box`, the padded box to test before a ring when many points meet many rings (V4.25); `join_lines`, the one joiner of contour pieces into whole lines, by the names of their ends (V4.43) |

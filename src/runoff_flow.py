@@ -31,6 +31,7 @@ from PyQt6.QtWidgets import (QDoubleSpinBox, QHBoxLayout, QLabel, QPushButton,
                              QVBoxLayout, QWidget)
 
 from src import runoff, yard_kinds
+from src.qt_safety import emit_if_alive, put_away
 
 #: How long after an edit the water is followed again, ms.
 DELAY_MS = 800
@@ -77,7 +78,6 @@ class _Worker(QObject):
 
     @pyqtSlot()
     def run(self):
-        from src.qt_safety import emit_if_alive
         from src import site_heights
         try:
             pts = [(la, ln) for _k, la, ln, _p in
@@ -283,8 +283,7 @@ class RunoffPanel(QWidget):
         while self._col.count():
             w = self._col.takeAt(0).widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
         self.buttons = {}
         self.barrel_buttons = {}
         self.extensions = {}

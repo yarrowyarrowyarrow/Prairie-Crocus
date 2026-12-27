@@ -20,7 +20,7 @@ from __future__ import annotations
 import html
 from typing import Callable, Optional
 
-from PyQt6.QtCore import QRunnable, QSize, Qt, QThreadPool, pyqtSignal
+from PyQt6.QtCore import QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QToolButton,
                              QVBoxLayout, QWidget)
@@ -114,11 +114,19 @@ class PhotoStrip(QWidget):
 
     # ── Drawing ─────────────────────────────────────────────────────────────
 
-    def _paint(self):
+    @staticmethod
+    def _here(url: str) -> Optional[str]:
+        """Where a photograph is on this computer: itself, or until it comes
+        the lighter copy a list has. The page said "not downloaded yet" beside
+        the row that showed it (V5.10, before it shipped)."""
         from src.image_cache import get_cached_image             # noqa: PLC0415
+        from src.photo_tiles import light                        # noqa: PLC0415
+        return get_cached_image(url) or get_cached_image(light(url))
+
+    def _paint(self):
         for i, btn in enumerate(self._thumbs):
             btn.setChecked(i == self._selected)
-            path = get_cached_image(self._photos[i]["url"])
+            path = self._here(self._photos[i]["url"])
             pix = QPixmap(path) if path else QPixmap()
             if not pix.isNull():
                 btn.setIcon(QIcon(pix.scaled(
@@ -133,7 +141,7 @@ class PhotoStrip(QWidget):
             self._credit.hide()
             return
         photo = self._photos[self._selected]
-        path = get_cached_image(photo["url"])
+        path = self._here(photo["url"])
         pix = QPixmap(path) if path else QPixmap()
         credit = credit_for(photo)
         if pix.isNull():
@@ -172,30 +180,14 @@ class PhotoStrip(QWidget):
     def _warm(self):
         """Start caching every photograph not yet on disk; each one that
         lands redraws the strip."""
-        try:
-            from src.image_cache import get_cached_image          # noqa: PLC0415
-        except Exception:                                         # noqa: BLE001
-            return
-        owner = self
+        from src.image_cache import (                    # noqa: PLC0415
+            fetches, get_cached_image)
+        from src.qt_safety import emit_if_alive          # noqa: PLC0415
         for photo in self._photos:
             url = photo["url"]
             if get_cached_image(url):
                 continue
-            attribution = photo.get("attribution") or ""
-            licence = photo.get("license") or ""
-
-            class _Fetch(QRunnable):
-                def run(self, url=url, attribution=attribution,
-                        licence=licence):
-                    try:
-                        from src.image_cache import resolve_image  # noqa: PLC0415
-                        from src.qt_safety import emit_if_alive    # noqa: PLC0415
-                        if resolve_image(url, attribution, licence):
-                            emit_if_alive(owner, "photo_ready", url)
-                    except Exception:                             # noqa: BLE001
-                        pass
-
-            try:
-                QThreadPool.globalInstance().start(_Fetch())
-            except Exception:                                     # noqa: BLE001
-                pass
+            fetches.ask(url, photo.get("attribution") or "",
+                        photo.get("license") or "",
+                        lambda path, url=url: path and emit_if_alive(
+                            self, "photo_ready", url))

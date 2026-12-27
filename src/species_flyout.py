@@ -43,8 +43,7 @@ _WATCHED = (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show,
 class SpeciesFlyout(QFrame):
     """A :class:`SpeciesPage` in a frame over the right edge of ``anchor``."""
 
-    def __init__(self, parent: QWidget, anchor: QWidget, *,
-                 photo_warmer=None):
+    def __init__(self, parent: QWidget, anchor: QWidget):
         super().__init__(parent)
         self.setObjectName("speciesFlyout")
         self.setAccessibleName("Plant page")
@@ -56,8 +55,7 @@ class SpeciesFlyout(QFrame):
         self._anchor = anchor
         col = QVBoxLayout(self)
         col.setContentsMargins(1, 1, 1, 1)
-        self.page = SpeciesPage(self, actions=True, closable=True,
-                                photo_warmer=photo_warmer)
+        self.page = SpeciesPage(self, actions=True, closable=True)
         col.addWidget(self.page)
         self.hide()
         anchor.installEventFilter(self)
@@ -102,9 +100,7 @@ def install(main) -> None:
     from src import community_flyout
     holder = main.map_widget.parentWidget()
     panel = main.plant_panel
-    fly = community_flyout.CommunityFlyout(
-        holder, anchor=main.map_widget,
-        photo_warmer=panel.picker.model.warm_photo)
+    fly = community_flyout.CommunityFlyout(holder, anchor=main.map_widget)
     main.species_flyout = fly
     panel.page_requested.connect(lambda info: _on_page_requested(main, info))
     panel.page_closed.connect(fly.hide)
@@ -113,8 +109,6 @@ def install(main) -> None:
     fly.page.mix_requested.connect(panel.add_to_mix)
     fly.page.swap_requested.connect(lambda row: _swap(main, row))
     fly.page.place_fn = panel.picker.place       # the region it speaks for
-    # The list fetches photos on a worker thread; the page asked for this one.
-    panel.picker.model.imageReady.connect(fly.page.refresh_photo)
     # A plant on the map opens its page too (F19, V3.05): until now a click
     # on a placed plant showed nothing about it, in a window whose whole
     # argument is what each plant is for. A drag ends in a click as well, so a

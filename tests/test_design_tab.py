@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from tests._support import (  # noqa: E402
-    in_the_widest_font, qapp, temp_db, words_on,
+    in_the_widest_font, qapp, temp_db, windows_opened, words_on,
 )
 _TMP = temp_db("design_tab.db")
 
@@ -56,7 +56,8 @@ class _InTheWindow(unittest.TestCase):
                                     return_value=True)
         cls._on.start()
         from src.app import MainWindow
-        cls.win = MainWindow()
+        with windows_opened(cls._app) as cls.at_start:
+            cls.win = MainWindow()
         cls.win.resize(1366, 768)
         cls.win.show()
         cls.example, _missing = onboarding.build_example_project(
@@ -166,6 +167,26 @@ class TheSixPages(_InTheWindow):
                 first = cards(self.pages[name])
                 self._show(name)        # filled again, with every turn it wants
                 self.assertEqual(first, cards(self.pages[name]))
+
+    def test_no_page_opens_a_window_of_its_own_as_it_fills(self):
+        """A widget told to show itself before it is on its page is a window.
+        Fourteen opened and shut again as the app started, one of them 640 x
+        480, and five at every edit, too quick for most to see (V5.10)."""
+        from src.project_store import store_for
+        self.assertEqual(self.at_start, [])
+        with windows_opened(self._app) as seen:
+            for name in self.pages:
+                self._show(name)
+                self.assertEqual(seen, [], name)
+            # And again when a plant is added with the Overview open.
+            self._show("overview")
+            placed = self.win._placed_plants[0]
+            self.addCleanup(self._open, self.example)
+            store_for(self.win).add_plant(placed["plant_id"], "One more",
+                                          placed["lat"], placed["lng"])
+            self.win._overview_live.fill_now()
+            self._settle()
+        self.assertEqual(seen, [])
 
     def test_everything_that_can_be_pressed_has_a_name(self):
         from PyQt6.QtWidgets import (

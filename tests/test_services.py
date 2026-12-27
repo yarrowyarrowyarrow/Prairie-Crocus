@@ -145,7 +145,7 @@ class TheAppSaysWhoItIs(unittest.TestCase):
         self.assertTrue(ua.startswith("PrairieCrocus/"), ua)
         self.assertIn(http_utils.APP_URL, ua)
         for name in ("osm_features", "tree_detect", "canopy_tiff",
-                     "soil_downloader", "terrain_downloader"):
+                     "soil_downloader", "terrain_downloader", "image_cache"):
             mod = __import__(f"src.{name}", fromlist=["_USER_AGENT"])
             self.assertEqual(mod._USER_AGENT, http_utils._USER_AGENT, name)
 
@@ -157,7 +157,9 @@ class TheAppSaysWhoItIs(unittest.TestCase):
                 if name.endswith(".py") and name != "http_utils.py":
                     with open(os.path.join(dirpath, name),
                               encoding="utf-8") as fh:
-                        self.assertNotIn("PermaDesign/1.0", fh.read(), name)
+                        said = fh.read()
+                    self.assertNotIn("PermaDesign/1.0", said, name)
+                    self.assertNotIn('"User-Agent": "', said, name)
 
     def test_the_address_search_is_asked_once_per_query(self):
         from unittest import mock

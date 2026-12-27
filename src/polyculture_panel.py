@@ -1,11 +1,10 @@
 import json
 
 from PyQt6.QtCore import (
-    Qt, pyqtSignal, QPointF, QRectF, QSettings, QMimeData, QByteArray, QTimer,
+    Qt, pyqtSignal, QPointF, QSettings, QTimer,
 )
 from PyQt6.QtGui import QPainter, QColor, QPen, QBrush, QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
-    QAbstractItemView,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -14,6 +13,7 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QFrame,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -28,25 +28,16 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
     QTextBrowser,
     QToolButton,
-    QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 from src import window_place
+from src.community_rows import COMMUNITY_MIME, CommunityTree
 from src.filter_widgets import make_multi_combo
 from src.member_colors import plant_color
-
-
-# Drag a community from the library tree → drop on the "Plant Communities Mix"
-# (V1.87, mirrors the plant drag-to-mix on the Plant Library tab).
-_COMMUNITY_MIME = "application/x-sap-community-id"
-
-
-#: The facts column's grey: V3.03's one muted text colour, 5.5:1 or better
-#: on the panels' grounds.
-_FACTS_GREY = "#90a4ae"
+from src.qt_safety import put_away
 
 
 def community_facts(entry: dict) -> str:
@@ -72,25 +63,6 @@ def community_facts(entry: dict) -> str:
     return " · ".join(parts)
 
 
-class _CommunityTree(QTreeWidget):
-    """Library tree whose rows can be dragged (carrying the community id)."""
-
-    def mimeTypes(self):
-        return [_COMMUNITY_MIME]
-
-    def supportedDragActions(self):
-        return Qt.DropAction.CopyAction
-
-    def mimeData(self, items):
-        md = QMimeData()
-        for it in items:
-            pid = it.data(0, Qt.ItemDataRole.UserRole)
-            if pid:
-                md.setData(_COMMUNITY_MIME, QByteArray(str(int(pid)).encode()))
-                break
-        return md
-
-
 class _CommunityMixDropGroupBox(QGroupBox):
     """The 'Plant Communities Mix' box, made a drop target so a community can be
     dragged from the library straight in. ``on_drop`` receives the community id."""
@@ -101,21 +73,21 @@ class _CommunityMixDropGroupBox(QGroupBox):
         self.setAcceptDrops(True)
 
     def dragEnterEvent(self, e):
-        if e.mimeData().hasFormat(_COMMUNITY_MIME):
+        if e.mimeData().hasFormat(COMMUNITY_MIME):
             e.acceptProposedAction()
         else:
             super().dragEnterEvent(e)
 
     def dragMoveEvent(self, e):
-        if e.mimeData().hasFormat(_COMMUNITY_MIME):
+        if e.mimeData().hasFormat(COMMUNITY_MIME):
             e.acceptProposedAction()
         else:
             super().dragMoveEvent(e)
 
     def dropEvent(self, e):
-        if e.mimeData().hasFormat(_COMMUNITY_MIME):
+        if e.mimeData().hasFormat(COMMUNITY_MIME):
             try:
-                pid = int(bytes(e.mimeData().data(_COMMUNITY_MIME)).decode())
+                pid = int(bytes(e.mimeData().data(COMMUNITY_MIME)).decode())
             except (ValueError, TypeError):
                 return
             self._on_drop(pid)
@@ -126,21 +98,17 @@ from src.db import plants as plants_db, polycultures
 from src.placement_controls import _QTY_SPIN_STYLE
 
 
-# Community-tree height bounds. With nothing selected the tree fills the panel
-# (uncapped) so the user sees as many communities as fit; once a community is
-# selected it shrinks to ~7 rows and hands the room to the members list +
-# description card below. _TREE_EXPANDED_MAX is Qt's QWIDGETSIZE_MAX; the
-# collapsed height is computed from the live row height × _TREE_COLLAPSED_ROWS.
+# Community-tree height bounds. The tree fills the panel (uncapped) so the user
+# sees as many communities as fit. In a panel with no page beside it, choosing
+# one shrinks it to _TREE_COLLAPSED_ROWS and hands the room to the members list
+# + description card below. _TREE_EXPANDED_MAX is Qt's QWIDGETSIZE_MAX. Both
+# counts are of rows of photographs since V5.10 (they were 10 and 6 of names).
 _TREE_EXPANDED_MAX = 16_777_215
-# Raised from 7 in V2.30. The cap hands room to the members list + description
-# card, which is right — but it was also the binding constraint once the mix
-# stopped stealing space, so the library showed seven rows of sixty on a tall
-# window for no reason.
-_TREE_COLLAPSED_ROWS = 10
+_TREE_COLLAPSED_ROWS = 4
 # ...and a FLOOR, which the panel never had. The tree was the only stretch
 # child with no minimum height, so it was the only widget in the column that
 # could be squeezed, and everything that grew below it grew at its expense.
-_TREE_MIN_ROWS = 6
+_TREE_MIN_ROWS = 2
 # The community mix scrolls past this many rows instead of growing without end.
 _MIX_ROWS_VISIBLE = 4
 
@@ -459,7 +427,8 @@ class PolycultureBuilderDialog(QDialog):
         self._polyculture_id = polyculture_id
         self.setWindowTitle("Plant Community Builder" if polyculture_id is None
                             else "Edit Plant Community")
-        window_place.fit(self, 820, 560, least=True)
+        window_place.fit(self, 860, 610, least=True)
+        window_place.fit(self, 1040, 720)       # where the screen has room
         self._all_plants = plants_db.get_all_plants()
         self._build_ui()
         if polyculture_id is not None:
@@ -537,8 +506,11 @@ class PolycultureBuilderDialog(QDialog):
         self.picker.setMinimumWidth(240)
         picker_col.addWidget(self.picker, 1)
 
+        # Beside its box, and the functions two across, so that the list above
+        # them has room for its photographs (V5.10).
+        layer_row = QHBoxLayout()
         layer_label = QLabel("<b>Layer</b>")
-        picker_col.addWidget(layer_label)
+        layer_row.addWidget(layer_label)
         self.layer_combo = QComboBox()
         layer_label.setBuddy(self.layer_combo)   # read with it (V3.02)
         self.layer_combo.setAccessibleName("Layer")
@@ -548,7 +520,8 @@ class PolycultureBuilderDialog(QDialog):
         self.layer_combo.setToolTip(
             "Vegetation layer — the plant's physical position in the canopy."
         )
-        picker_col.addWidget(self.layer_combo)
+        layer_row.addWidget(self.layer_combo, 1)
+        picker_col.addLayout(layer_row)
 
         picker_col.addWidget(QLabel("<b>Functions</b>"))
         functions_box = QFrame()
@@ -556,15 +529,15 @@ class PolycultureBuilderDialog(QDialog):
             "QFrame { background: #18241a; border: 1px solid #2e4a2e; "
             "border-radius: 3px; }"
         )
-        fl = QVBoxLayout(functions_box)
+        fl = QGridLayout(functions_box)
         fl.setContentsMargins(6, 4, 6, 4)
         fl.setSpacing(2)
         self.function_checks: dict[str, QCheckBox] = {}
-        for fn in FUNCTIONS:
+        for i, fn in enumerate(FUNCTIONS):
             cb = QCheckBox(fn.replace("_", " ").title())
             cb.setStyleSheet("QCheckBox { color: #c8e6c9; font-size: 12px; }")
             self.function_checks[fn] = cb
-            fl.addWidget(cb)
+            fl.addWidget(cb, i // 2, i % 2)
         functions_box.setToolTip(
             "Ecological functions — what this plant does in the community.\n"
             "Multiple functions per plant are fine (e.g. understory + windbreak + pollinator)."
@@ -1014,6 +987,7 @@ class PolyculturePanel(QWidget):
         self._rearm_timer = rearm_timer(self, self._rearm)
         self._build_ui()
         self._refresh_polyculture_list()
+        self._apply_tree_floor()
 
     def _build_ui(self):
         # One column that scrolls when it cannot fit, rather than squeezing
@@ -1047,27 +1021,10 @@ class PolyculturePanel(QWidget):
         self._sort_by = self._filters.order()
         layout.addWidget(self._filters)
 
-        # Polyculture tree (parent polycultures + variations as children)
-        self.polyculture_tree = _CommunityTree()
-        self.polyculture_tree.setAccessibleName("Plant communities")
-        self.polyculture_tree.setHeaderHidden(True)
-        # F196 (V3.05): each row carries its facts, so 61 communities can be
-        # compared by eye: until now size, sun and moisture came only after a
-        # click, one community at a time.
-        self.polyculture_tree.setColumnCount(2)
-        # V3.19 (QF-10, R21): the facts took the width they needed first and
-        # cut every name to about twelve characters at 1366 px. Names and
-        # facts now share the row and fold onto a second line before either
-        # is cut (src/two_line_rows.py).
-        from src.two_line_rows import TwoLineRows
-        self._rows = TwoLineRows(self.polyculture_tree)
-        self.polyculture_tree.setIndentation(16)
-        self.polyculture_tree.setMouseTracking(True)
-        # Drag a community out of the library onto the "Plant Communities Mix"
-        # box (V1.87).
-        self.polyculture_tree.setDragEnabled(True)
-        self.polyculture_tree.setDragDropMode(
-            QAbstractItemView.DragDropMode.DragOnly)
+        # Each community and the plants in it, in photographs, its variations
+        # under its arrow; a row can be dragged onto the "Plant Communities
+        # Mix" box (src/community_rows.py, V5.10).
+        self.polyculture_tree = CommunityTree()
         # Selecting shows the community; Enter, a double-click, the Place
         # button or the context menu place it (V2.99, src/place_action.py).
         self.polyculture_tree.currentItemChanged.connect(self._on_polyculture_selected)
@@ -1081,16 +1038,12 @@ class PolyculturePanel(QWidget):
         self.polyculture_tree.customContextMenuRequested.connect(
             self._on_tree_context_menu
         )
-        # Height is dynamic (see _on_polyculture_selected): with nothing
-        # selected the tree fills the panel (stretch 1, uncapped) so the user
-        # sees as many communities as fit; once a community is selected it
-        # shrinks to ~7 rows and the members list + description card take over.
+        # Height is dynamic (see _on_polyculture_selected).
         self.polyculture_tree.setMaximumHeight(_TREE_EXPANDED_MAX)
-        # A real floor: whatever else the panel wants to show, the library keeps
-        # at least this many rows. Applied again after the first layout pass in
-        # _apply_tree_floor(), when sizeHintForRow() finally knows the metrics.
-        self.polyculture_tree.setMinimumHeight(_TREE_MIN_ROWS * 19)
         layout.addWidget(self.polyculture_tree, 1)
+        from src.photo_tiles import PhotoCredits
+        self.credits = PhotoCredits(self.polyculture_tree.tiles, high=140)
+        layout.addWidget(self.credits)
 
         # Community-mix stack — populated by right-click → "Add to Mix".
         # When ≥2 communities are in the mix, Row/Grid/Circle placement
@@ -1213,6 +1166,8 @@ class PolyculturePanel(QWidget):
         self._members_layout.setSpacing(1)
         self._members_layout.addStretch(1)
         self._members_scroll.setWidget(self.members_container)
+        # With no community's members in it this held 72 px of the list's.
+        self._members_scroll.setVisible(False)
         layout.addWidget(self._members_scroll)
 
         # ── Pattern description card ─────────────────────────────────────
@@ -1411,8 +1366,7 @@ class PolyculturePanel(QWidget):
             it = self._mix_community_layout.takeAt(0)
             w = it.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
         n = len(self._mix_communities)
         self._mix_community_actions.setVisible(n > 0)
         # An armed mix follows its rows, like an armed species list does; with
@@ -1476,17 +1430,15 @@ class PolyculturePanel(QWidget):
         self._apply_tree_floor()
 
     def _apply_tree_floor(self):
-        """Hold the community list to _TREE_MIN_ROWS of real rows.
+        """Hold the community list to _TREE_MIN_ROWS of real rows: whatever
+        else the panel wants to show, the library keeps that many."""
+        self.polyculture_tree.setMinimumHeight(
+            self._tree_row() * _TREE_MIN_ROWS + 4)
 
-        Derived from the live row height rather than a fixed pixel count, the
-        same way the collapsed maximum is — before the first layout pass
-        sizeHintForRow() returns 0, hence the 19 px fallback the build-time call
-        also uses.
-        """
+    def _tree_row(self) -> int:
+        """A row's height, off the list; before it has one, a row's as drawn."""
         row_h = self.polyculture_tree.sizeHintForRow(0)
-        if row_h <= 0:
-            row_h = 19
-        self.polyculture_tree.setMinimumHeight(row_h * _TREE_MIN_ROWS + 4)
+        return row_h if row_h > 0 else 78
 
     def _build_community_mix_row(self, idx: int, community: dict) -> QFrame:
         row = QFrame()
@@ -1672,13 +1624,14 @@ class PolyculturePanel(QWidget):
                 if hidden else "")
 
         filtering = bool(search or facet_filters or native_near or regions)
+        self.polyculture_tree.know(index.values())
         built = [(cid, self._make_community_item(index, cid, passed[cid],
                                                  filtering))
                  for cid in ordered]
 
         if group_by == "none":
-            for _cid, item in built:
-                self.polyculture_tree.addTopLevelItem(item)
+            self.polyculture_tree.addTopLevelItems([i for _cid, i in built])
+            self.credits.fill()
             return
 
         # Grouped: bucket communities under bold, unselectable category nodes.
@@ -1712,6 +1665,7 @@ class PolyculturePanel(QWidget):
             for item in buckets[label]:
                 group_node.addChild(item)
             group_node.setExpanded(True)
+        self.credits.fill()
 
     def _native_near(self) -> str:
         """The region's key when its list is the catalogue (V3.58), else
@@ -1746,14 +1700,11 @@ class PolyculturePanel(QWidget):
         variations nested. When the parent only got in because a variation
         matched, just the matching variations are shown (and expanded)."""
         entry = index[cid]
-        # Names only since V3.60 (the owner: the facts beside the names were
-        # "not very useful/necessary for selecting them"); they stay on the
-        # community's page and in the tooltip, and sun is a filter. The empty
-        # second column takes a few pixels (two_line_rows.fit).
-        item = QTreeWidgetItem([entry["name"], ""])
-        item.setData(0, Qt.ItemDataRole.UserRole, cid)
-        item.setToolTip(0, self._community_tooltip(entry))
-        item.setForeground(1, QColor(_FACTS_GREY))
+        # No facts beside a name since V3.60 (the owner: "not very
+        # useful/necessary for selecting them"): they are on the community's
+        # page and in the tooltip, and sun is a filter.
+        tree = self.polyculture_tree
+        item = tree.item(entry, self._community_tooltip(entry))
 
         child_ids = (entry["children"] if (not filtering or passinfo["self"])
                      else passinfo["children"])
@@ -1762,11 +1713,8 @@ class PolyculturePanel(QWidget):
             child_ids = [k for k in child_ids
                          if not index[k]["not_around"].get(near)]
         for kid in child_ids:
-            child_item = QTreeWidgetItem([index[kid]["name"], ""])
-            child_item.setForeground(1, QColor(_FACTS_GREY))
-            child_item.setData(0, Qt.ItemDataRole.UserRole, kid)
-            child_item.setToolTip(0, self._community_tooltip(index[kid]))
-            item.addChild(child_item)
+            item.addChild(tree.item(index[kid],
+                                    self._community_tooltip(index[kid])))
         if child_ids:
             # Expand when the user has globally enabled variation display, or
             # the active filters hit a variation under this parent.
@@ -1968,14 +1916,10 @@ class PolyculturePanel(QWidget):
                 return
         else:
             # A community is selected: shrink the tree to _TREE_COLLAPSED_ROWS
-            # so the members list + description card get the room. Derive the
-            # height from the live row height (+4 for the frame) rather than a
-            # fixed px so it tracks the actual row metrics.
-            row_h = self.polyculture_tree.sizeHintForRow(0)
-            if row_h <= 0:
-                row_h = 19  # fallback before first layout
+            # so the members list + description card get the room (+4 for the
+            # frame).
             self.polyculture_tree.setMaximumHeight(
-                row_h * _TREE_COLLAPSED_ROWS + 4)
+                self._tree_row() * _TREE_COLLAPSED_ROWS + 4)
             self._apply_tree_floor()
 
         polyculture = polycultures.get_polyculture_by_id(current_id)
@@ -2033,8 +1977,7 @@ class PolyculturePanel(QWidget):
             it = layout.takeAt(0)
             w = it.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
         for m in members:
             row = self._build_member_row(m)
             layout.insertWidget(layout.count() - 1, row)
@@ -2044,6 +1987,7 @@ class PolyculturePanel(QWidget):
         # (~26 px/row + padding); sizeHint() is unreliable here because the
         # container layout isn't activated yet right after insertWidget.
         n = len(members)
+        self._members_scroll.setVisible(n > 0)
         ceiling = 300
         desired = min(ceiling, n * 26 + 6) if n else 0
         self._members_scroll.setMaximumHeight(desired)

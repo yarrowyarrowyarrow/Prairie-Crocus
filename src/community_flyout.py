@@ -27,8 +27,8 @@ from src.species_flyout import SpeciesFlyout
 class CommunityFlyout(SpeciesFlyout):
     """The plant frame, able to show a community and drop into its members."""
 
-    def __init__(self, parent, anchor, *, photo_warmer=None):
-        super().__init__(parent, anchor, photo_warmer=photo_warmer)
+    def __init__(self, parent, anchor):
+        super().__init__(parent, anchor)
         col = self.layout()
         # The way back to the community a member's page was opened from.
         self._back = QPushButton("◀ Back")
@@ -44,7 +44,7 @@ class CommunityFlyout(SpeciesFlyout):
         self._back.clicked.connect(self.back_to_community)
         self._back.hide()
         col.insertWidget(0, self._back)
-        self.community = CommunityPage(self, photo_warmer=photo_warmer)
+        self.community = CommunityPage(self)
         self.community.hide()
         col.addWidget(self.community)
         self.community.member_requested.connect(self._open_member)
@@ -108,7 +108,8 @@ def wire(main, fly: CommunityFlyout) -> None:
         and fly.hide())
     fly.community.close_requested.connect(lambda: _on_close(main))
     fly.community.place_requested.connect(communities.place_by_id)
-    main.plant_panel.picker.model.imageReady.connect(fly.community.refresh_photo)
+    main.plant_panel.color_changed.connect(
+        communities.polyculture_tree.recolour)
     fly.placed_of = lambda pid: sum(
         1 for p in (getattr(main, "_placed_plants", None) or [])
         if p.get("plant_id") == pid)
