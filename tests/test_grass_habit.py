@@ -78,11 +78,16 @@ class TheDecision(unittest.TestCase):
         self.assertFalse(cotton["holds"], "the cotton blows away; it does not stand the winter")
 
     def test_the_head_colour_is_never_the_flower_colour_field(self):
-        """A seed head's colour is read into its own column; flower colours
-        are the owner's answers and were not touched."""
+        """A seed head's colour is read into its own column, and the flower's
+        in its. The spikerush's flower was the red of its underground stems
+        until V5.08; its ripe head's brown did not move with it."""
+        import seed_flower_colour
         spike = next(r for r in ROWS if r["common_name"] == "Creeping Spikerush")
-        self.assertEqual(spike["flower_color"], "#d6453a")
+        self.assertEqual(spike["flower_color"],
+                         seed_flower_colour.HEADS["Eleocharis palustris"][0])
         self.assertEqual(spike["head_color"], "#7a5a3a")
+        self.assertEqual(GH.drawn_block(spike, GH.form_for(spike))["head_color"],
+                         "#7a5a3a")
 
 
 class TheTwoSidesAgree(unittest.TestCase):

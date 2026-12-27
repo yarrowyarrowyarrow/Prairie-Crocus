@@ -52,7 +52,7 @@ version is older than `_SCHEMA_VERSION` (or the plant count is `< 100`), so
 without a bump existing installs never pick up your rows. Do the bump and add a
 one-line changelog comment above the constant (the file's history is full of
 "no DDL — reseed to pick up …" entries). See the `schema-change` skill for the
-full protocol. The value today: `_SCHEMA_VERSION = 118`.
+full protocol. The value today: `_SCHEMA_VERSION = 119`.
 
 **Nativity is the weakest claim in the seed data, and V2.75 retired the thing
 that generated it.** `native_provinces` was written by
@@ -216,9 +216,11 @@ reason each one is already correct. **A flower in
 `data/flower_colour_checks.json` (every showy one, since V3.34) is corrected
 there and not in the script**, which skips it: its `colours`, primary first,
 and a `hex` of its own where its group's swatch is far from it, then
-`colour_checks.apply` (V5.07). A fruit's colour and shape are rows of
-`scripts/seed_fruit_morphology.py`, which a test runs over the catalogue and
-expects to change nothing.
+`colour_checks.apply` (V5.07). **A grass, a sedge or a rush is the exception**:
+no check can hold one, being filed under straw whatever its colour, so one whose
+recorded colour is wrong is a row of `HEADS` in the script (V5.08). A fruit's
+colour and shape are rows of `scripts/seed_fruit_morphology.py`. A test runs
+both scripts over the catalogue and expects them to change nothing.
 
 The three `*_fallback_prairie.json` files are **offline regional approximations**
 read at runtime by nearest-centroid lookup, not reseeded into the DB. Editing

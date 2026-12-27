@@ -76,8 +76,8 @@
 // two) and the flowers of a wand (seven); that an alumroot's wands outlast
 // the autumn; the width of a petal's threads (a sixth of a millimetre); and
 // every colour, read off the photographs by eye and by the owner's clicks.
-// The catalogue has the alumroot's flower red (#d6453a) and the bishop's
-// cap's white (#f2f2ea); the photographs and the owner say yellow-green with
+// The catalogue had the alumroot's flower red until V5.08, and has the
+// bishop's cap's white (#f2f2ea); the photographs and the owner say yellow-green with
 // a red tip, and grey-green with a green centre, and the models follow those.
 // Neither is drawn with the hairs its stalks carry.
 

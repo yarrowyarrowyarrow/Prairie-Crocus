@@ -90,9 +90,9 @@
 // stalks), a Western Canada violet's clump (six stems of six leaves, nine
 // leaves at the ground, two flowers a stem), the size of a leaf where the
 // catalogue's one number is its largest, and every colour, read off the
-// photographs by eye and by the owner's clicks. The catalogue has the
-// Western Canada violet's flower pink (#e58fb0) and the marsh violet's the
-// early blue violet's purple (#8e6fc4); the photographs and the owner say
+// photographs by eye and by the owner's clicks. The catalogue had the
+// Western Canada violet's flower pink until V5.08, and has the marsh violet's
+// the early blue violet's purple (#8e6fc4); the photographs and the owner say
 // white and the palest lilac, and the models follow those.
 
 (function () {

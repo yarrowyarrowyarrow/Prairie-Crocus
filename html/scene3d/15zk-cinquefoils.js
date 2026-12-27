@@ -123,7 +123,7 @@
 //     points just parting (217234912).
 //
 // **Tall Cinquefoil**, *Drymocallis arguta*. Not reviewed. Cream-white, where
-// the catalogue records yellow.
+// the catalogue recorded yellow until V5.08.
 //
 //   * **the flower** (286034378, 135538, 529068598): five cream petals, about
 //     as wide as long and apart from each other, five pointed green sepals

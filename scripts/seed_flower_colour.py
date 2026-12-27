@@ -51,7 +51,8 @@ the audit does not "fix" them back.
 
 The wind-pollinated families are never given a bloom colour here at all: see
 ``src/flower_colour.py`` for why a grass, sedge or rush is filed under straw
-whatever its hex says.
+whatever its hex says. Its hex is still drawn in a few places, so one that its
+photographs contradict is put right in HEADS below (V5.08).
 """
 
 from __future__ import annotations
@@ -145,6 +146,20 @@ CORRECTIONS: dict = {
                                "which covers Alberta. Not a flora read"),
 }
 
+#: ``scientific_name -> (hex, source, why)``: a grass, a sedge or a rush whose
+#: head in flower was recorded in a colour no photograph of it shows (V5.08). A
+#: photograph check cannot hold one: its answers are the groups a person filters
+#: by, and these are filed under straw whatever they are. The hex is what the 3D
+#: card's months are drawn in, its dot in the 3D's list, and its small sign.
+HEADS: dict = {
+    "Eleocharis palustris":   ("#e8dabc", "photo",
+                               "cream threads over a green and brown spikelet: "
+                               "iNaturalist photographs 499246042, 44878197 and "
+                               "205409175; ripe and brown, 169132999. It was "
+                               "red, out of Budd's 'creeping, reddish "
+                               "rhizomes': its underground stems"),
+}
+
 #: ``scientific_name -> why the obvious 'correction' is wrong``. These all trip
 #: a naive name-versus-hex audit and all of them are already right.
 KEEP: dict = {
@@ -209,6 +224,17 @@ def apply(rows: list) -> tuple:
             row["flower_colour_source"] = source
             colours += 1
 
+    for sci, (head, source, _why) in HEADS.items():
+        targets = by_sci.get(sci)
+        if not targets:
+            missing.append(sci)
+            continue
+        for row in targets:
+            row["flower_color"] = head
+            row["flower_colours"] = ""
+            row["flower_colour_source"] = source
+            colours += 1
+
     for sci, (ptype, _why) in TYPE_FIXES.items():
         targets = by_sci.get(sci)
         if not targets:
@@ -245,7 +271,7 @@ def main() -> int:
 
     print(f"{len(rows)} rows")
     print(f"  {colours} colour corrections across "
-          f"{len(CORRECTIONS)} named species")
+          f"{len(CORRECTIONS) + len(HEADS)} named species")
     print(f"  {types} plant_type corrections")
     print(f"  {len(KEEP)} audit trips deliberately left alone")
     if missing:

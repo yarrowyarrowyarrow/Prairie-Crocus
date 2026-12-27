@@ -350,7 +350,7 @@ def apply_review(path: Path, write: bool) -> int:
         print("\n(report only. Add --apply to write.)")
         return 0
 
-    changed = 0
+    changed = kept = 0
     for name in ("plants_master.json", "garden_plants.json"):
         path_j = PROJECT_ROOT / "data" / name
         try:
@@ -362,6 +362,12 @@ def apply_review(path: Path, write: bool) -> int:
                 continue
             keys = wanted.get(row.get("scientific_name", ""))
             if not keys:
+                continue
+            # What was read off photographs since outranks a sentence: the
+            # owner's 343 answers (V3.34), and a sedge this very sheet made red
+            # out of its "reddish rhizomes" (V5.08).
+            if row.get("flower_colour_source") == "photo":
+                kept += 1
                 continue
             # The primary hex stays a single colour, because the 3D viewer and
             # every swatch draw one. The list is the whole answer.
@@ -385,6 +391,8 @@ def apply_review(path: Path, write: bool) -> int:
     ranges = sum(1 for k in wanted.values() if len(k) > 1)
     print(f"\nWrote {changed} colours as flower_colour_source='flora', "
           f"{ranges} of them a range.")
+    if kept:
+        print(f"Left {kept} alone: read off photographs since.")
     print("Now: bump _SCHEMA_VERSION, then validate-data, then the suite.")
     return 0
 
