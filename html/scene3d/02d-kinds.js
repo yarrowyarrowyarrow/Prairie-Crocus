@@ -12,7 +12,7 @@
 //     terrainHeightAt (02-plants.js) adds to the bare ground, so plants,
 //     flowers, fruit, animals and the walker are lifted and nothing else;
 //   * a pond's shore, a rain garden's and a swale's floor, a rock garden's
-//     rocks (buildKindExtras), and a board or chain link fence (buildFenceKind).
+//     rocks (kindExtrasSteps), and a board or chain link fence (buildFenceKind).
 //
 // Every size is one stated estimate in Python, and no depth is said of any water
 // (P9). Since V5.12 (F431) a rain garden and a swale lie lower than what is round
@@ -169,6 +169,26 @@ function _inRing(x, y, ring) {
   }
   return hit;
 }
+// (x, y) -> those of `list` whose box, `[x0, y0, x1, y1]` by `boxOf`, reaches the metre that place is in: worked out once
+// for each metre somebody asks about. A park has two hundred areas, and every length of grass asked all of them (V5.12).
+function byMetre(list, boxOf) {
+  const boxes = list.map(boxOf), kept = new Map();
+  return (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), key = i * 65536 + j; let some = kept.get(key);
+    if (!some) kept.set(key, some = list.filter((_, n) => { const b = boxes[n]; return b[0] <= i + 1 && b[2] >= i && b[1] <= j + 1 && b[3] >= j; }));
+    return some;
+  };
+}
+// (x, y) -> whether it is in `ring`: _inRing's own answer, asked only of the stretches a line due east from that metre crosses.
+function inRingOf(ring) {
+  const kept = new Map();
+  return (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), key = i * 65536 + j; let some = kept.get(key), hit = false;
+    if (!some) { some = []; for (let q = 0, p = ring.length - 1; q < ring.length; p = q++) { const [xi, yi] = ring[q], [xj, yj] = ring[p]; if (Math.max(xi, xj) > i - 1e-6 && Math.max(yi, yj) >= j - 1e-6 && Math.min(yi, yj) <= j + 1 + 1e-6) some.push([xi, yi, xj, yj]); } kept.set(key, some); }
+    for (const [xi, yi, xj, yj] of some) if ((yi > y) !== (yj > y) && x < xi + (y - yi) * (xj - xi) / (yj - yi)) hit = !hit;
+    return hit;
+  };
+}
 
 // How far a raised bed's soil stands over the ground at (x, y): 0 elsewhere.
 function siteRiseAt(x, y) {
@@ -200,7 +220,7 @@ function _rock(x, y, r, terrain) {
   return geo;
 }
 
-function buildKindExtras(group, sc) {
+function* kindExtrasSteps(group, sc) {
   const t = sc.terrain || null, m = sc.month, rocks = [], lies = typeof buildDamp === 'function' && QUALITY > 0;
   for (const s of sc.surfaces || []) {
     if (s.shore_m && s.ring && s.ring.length >= 3 && !(typeof buildShore === 'function' && buildShore(group, s, t, m)))      // V4.83
@@ -213,9 +233,13 @@ function buildKindExtras(group, sc) {
   }
   _mulchRings(group, sc.mulch_rings, t, m);       // V3.76
   if (typeof buildScorch === 'function') buildScorch(group, sc);     // V5.12, 02n-lie.js
+  yield;
   if (typeof buildTufts === 'function') buildTufts(group, sc);       // V5.12, 02p-tufts.js
+  yield;
   if (typeof buildBlades === 'function') buildBlades(group, sc);     // V5.12, 02r-blades.js
+  yield;
   if (typeof buildLoose === 'function') buildLoose(group, sc);       // V5.12, 02s-loose.js
+  yield;
   for (const ln of sc.lines || [])
     if (ln.kind === 'strip' && ln.floor_m && !(group.userData.dug && group.userData.dug.has(ln)))
       for (const ring of _ribbonRings(ln.points || [], ln.floor_m))

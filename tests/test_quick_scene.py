@@ -125,11 +125,11 @@ console.log(JSON.stringify([of('achillea borealis', 'bloom'), of('geum triflorum
 
     def test_what_is_seen_at_a_place_is_asked_of_everything(self):
         """The lawn's fringe asks what is painted at each hand's breadth of every
-        edge. Each outline's box is asked first; the plain question, of every
-        outline in the order they are painted, is written here."""
+        edge. Only what reaches the metre it lies in is asked; the plain question,
+        of every outline in the order they are painted, is written here."""
         look = _js("02h-groundlook.js")
         got = run_node(_NUMBERS + "const SURFACE_LOOK = { lawn: { rank: 0 }, bed: { rank: 2 }, path: { rank: 5 }, custom: { rank: 1 }, under: { rank: -3 } };\n"
-                       + _function(_js("02d-kinds.js"), "_inRing") + _function(look, "_gdLies") + _function(look, "_gdTopAt") + """
+                       + "".join(_function(_js("02d-kinds.js"), n) for n in ("_inRing", "byMetre", "inRingOf")) + _function(look, "_gdLies") + _function(look, "_gdTopAt") + """
 const ring = (x, y, r, n) => Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n, k = r * (0.5 + chance()); return [x + k * Math.cos(a), y + k * Math.sin(a)]; });
 const kinds = ['lawn', 'bed', 'path', 'nobody knows', 'under'], at = () => 20 * chance() - 10;
 const surfaces = Array.from({ length: 60 }, (_, i) => ({ kind: kinds[i % 5], ring: ring(at(), at(), 1 + 3 * chance(), 3 + i % 9) })), buildings = [{ kind: 'house', ring: ring(1, 1, 3, 6) }, { kind: 'canopy', ring: ring(-4, -4, 3, 6) }];
@@ -405,7 +405,7 @@ const hash = (a) => { let h = 2166136261 >>> 0; const v = new Uint8Array(a.buffe
 const built = () => {
   const out = [];
   designGroup.traverse((m) => {
-    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near|blades)$/.test(m.userData.part || m.name || '')) return;
+    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near|blades|loose:\w+)$/.test(m.userData.part || m.name || '')) return;
     const g = m.geometry, row = [m.userData.part || m.name || m.type, m.count || 1, m.renderOrder, m.castShadow, m.receiveShadow, m.position.toArray().join()];
     if (g.index) row.push('index ' + hash(g.index.array));
     for (const n of Object.keys(g.attributes).sort()) if (n !== 'aGone' && n !== 'aView') row.push(n + ' ' + hash(g.attributes[n].array || g.attributes[n].data.array));

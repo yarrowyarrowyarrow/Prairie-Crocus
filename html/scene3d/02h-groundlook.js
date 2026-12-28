@@ -590,14 +590,15 @@ function stonesLaid(ring, terrain, up, size) {
 // the box it is in: a park has three hundred outlines, and was asked for every
 // hand's breadth of every edge (V4.86).
 function _gdLies(sc) {
-  const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, ring, r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
+  const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, in: inRingOf(ring), r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
   const tops = (sc.surfaces || []).map((s, i) => (s.ring && s.ring.length > 2 ? boxed(s.kind, s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3) : null)).filter((b) => b && b.r > -1);
   if (sc.ground === 'quiet_lawn') for (const [kind, ring] of _gdStreet(sc)) tops.push(boxed(kind, ring, 0));
-  return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: tops.sort((a, b) => b.r - a.r), roofs: (sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0)) };
+  const by = (list) => byMetre(list, (b) => [b.x0, b.y0, b.x1, b.y1]);
+  return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: by(tops.sort((a, b) => b.r - a.r)), roofs: by((sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0))) };
 }
 function _gdTopAt(lies, x, y) {
-  const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && _inRing(x, y, b.ring), top = lies.tops.find(over);
-  return (top || lies.open) && !lies.roofs.some(over) ? (top ? top.kind : lies.open) : null;
+  const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && b.in(x, y), top = lies.tops(x, y).find(over);
+  return (top || lies.open) && !lies.roofs(x, y).some(over) ? (top ? top.kind : lies.open) : null;
 }
 function _gdStreet(sc) { const s = sc.street || {}; return [['road', s.road], ['sidewalk', s.sidewalk]].filter(([, ring]) => ring && ring.length > 2); }
 
@@ -609,7 +610,7 @@ function fringeMat(asleep, kind = 'lawn') {
   const key = 'fringe' + (kind === 'lawn' ? '' : '|' + kind) + (asleep ? '|d' : '') + QUALITY;
   let mat = SITE_MATS[key];
   if (!mat) {
-    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), Object.assign({}, GROUND_LOOK[kind], { stage: false }), 0, true);
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1 }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), Object.assign({}, GROUND_LOOK[kind], { stage: false }), 0, true);
     mat.userData.look = 'fringe';
   }
   return mat;
@@ -626,7 +627,7 @@ function fringeMat(asleep, kind = 'lawn') {
 let _FRINGE = { key: '', geos: {} };         // geos: by the lawn that hangs over
 function siteSharedGeos() { return Object.values(_FRINGE.geos); }      // (what a rebuild must not free: 05-flowers.js)
 function fringeOf(sc) {
-  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [_gdStreet(sc), sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), sc.mulch_rings || 0, sc.terrain || 0]);
+  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [_gdStreet(sc), sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).filter((l) => l.sunk_m), sc.mulch_rings || 0, sc.terrain || 0]);
   if (key !== _FRINGE.key) {
     for (const geo of siteSharedGeos()) geo.dispose();
     _FRINGE = { key: key, geos: _fringeLaid(sc) };

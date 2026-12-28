@@ -186,7 +186,8 @@ function siteMat(kind, month, raised) {
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
                    depthWrite: !!raised || kind === 'quiet_lawn' };      // which is the ground itself
-    if (!opts.depthWrite) Object.assign(opts, _sitePulled());
+    // Paint has one side: over the lip of a dip, what goes down out of sight showed through the lawn in thin lines (V5.12).
+    if (!opts.depthWrite) Object.assign(opts, _sitePulled(), { side: THREE.FrontSide });
     mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
       : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
         : kind !== 'water' ? groundMaterial('snow', false, opts) : null;
@@ -280,10 +281,11 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
-  const mesh = new THREE.Mesh(mat.defines && mat.defines.GD_PLACED      // stepping stones, whole ones (V4.81)
-    ? stonesLaid(ring, terrain, up, 1 / mat.userData.ground.uGdSize.value.x)
-    : mat.defines && mat.defines.GD_SHORE && typeof softSurface === 'function' ? softSurface(ring, terrain, up, look.tile, (GROUND_LOOK[mat.userData.look] || {}).soft)
-    : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile), mat);      // V5.12: down a dip, over a mound
+  const has = mat.defines || {}, size = has.GD_PLACED && mat.userData.ground.uGdSize.value.x, soft = !has.GD_PLACED && has.GD_SHORE && typeof softSurface === 'function', wide = soft && (GROUND_LOOK[mat.userData.look] || {}).soft;
+  const lay = () => (size ? stonesLaid(ring, terrain, up, 1 / size)      // stepping stones, whole ones (V4.81)
+    : soft ? softSurface(ring, terrain, up, look.tile, wide)
+      : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile));      // V5.12: down a dip, over a mound
+  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
   if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
@@ -464,11 +466,12 @@ function* siteSteps(group, sc) {
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.
       mat = new THREE.MeshStandardMaterial(Object.assign({ color: s.color || '#9e9e9e',
-        roughness: 1, side: THREE.DoubleSide }, s.lift_m > 0 ? {} : _sitePulled()));
+        roughness: 1, side: s.lift_m > 0 ? THREE.DoubleSide : THREE.FrontSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
     _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.base);
     if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
+    yield;
   }
   for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
     if (ln.kind === 'strip' && SURFACE_LOOK[ln.look]) {
@@ -478,7 +481,7 @@ function* siteSteps(group, sc) {
   yield;
   buildLines(group, sc.lines, t, m);
   yield;
-  buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
+  yield* kindExtrasSteps(group, sc);        // shores, floors, rocks (V3.73)
   if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
   yield;
   if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83

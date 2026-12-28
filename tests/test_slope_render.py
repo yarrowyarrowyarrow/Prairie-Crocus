@@ -209,7 +209,7 @@ class TheSourceAsksTheGround(unittest.TestCase):
     browser. Each names the one function it is about."""
 
     def test_the_ground_is_built_from_terrain_height(self):
-        body = _fn("02-plants.js", "buildGround")
+        body = _fn("02-plants.js", "buildGround") + _fn("02-plants.js", "_groundLaid")
         # The bare ground since V3.73: terrainHeightAt adds a raised bed's soil.
         self.assertIn("groundHeightAt(", body)
         self.assertNotIn("apron", body, "a separate flat apron is back")

@@ -179,7 +179,7 @@ function litterMat() {
   const made = groundSquare('litter'); if (!made) return null;
   _gdWide();
   const its = { uLtFace: { value: made.face }, uLtSize: { value: new THREE.Vector4(1 / made.size, made.map.image.width / made.size, 0, 0) } };      // (one Detail's is not the other's)
-  mat = SITE_MATS[key] = new THREE.MeshLambertMaterial(Object.assign({ map: made.map, side: THREE.DoubleSide }, _gdBlend(), _sitePulled()));
+  mat = SITE_MATS[key] = new THREE.MeshLambertMaterial(Object.assign({ map: made.map }, _gdBlend(), _sitePulled()));
   mat.userData.look = 'litter';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, _LT, its);

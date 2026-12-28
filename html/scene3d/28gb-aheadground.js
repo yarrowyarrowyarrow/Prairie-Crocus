@@ -108,7 +108,8 @@ function yardPieces(sc) {
   if (looks.length) out.push(Object.assign(new THREE.Mesh(lnPiece('stem'), thingMat(looks[0])), { castShadow: true }));
   if (own) out.push(new THREE.Mesh(lnPiece('stem'), _hsGlass()));
   if (hasFringe(sc) && !seasonSnow(sc.month || 6)) out.push(new THREE.Mesh(lnPiece(), _blMat()));
-  if ((sc.surfaces || []).some((s) => LOOSE.of[s.kind])) out.push(_lnMany(lnPiece(), _lsMat()));
+  const lies = new Set((sc.surfaces || []).flatMap((s) => (LOOSE.of[s.kind] || []).map((row) => (row.as === 'lump' ? 'lump' : 'flat'))));
+  for (const as of lies) out.push(_lnMany(lnPiece(), _lsMat(as)));
   return out;
 }
 // The looks of all that: what each thing is made of, stones, and a house's trim. (A door's panes are the windows'.)

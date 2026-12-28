@@ -38,20 +38,20 @@ const _tuftBox = (ring, reach) => { const xs = ring.map((p) => p[0]), ys = ring.
 // Where nothing of `s` is seen, for something else lies or stands there: (x, y) -> whether.
 function _tuftTaken(sc, s) {
   const rank = (k) => (SURFACE_LOOK[k] || SURFACE_LOOK.custom).rank, mine = rank(s.kind), over = _tuftLines(sc);
-  const rings = [...(sc.surfaces || []).filter((o) => o !== s && rank(o.kind) >= mine && o.ring && o.ring.length > 2).map((o) => o.ring), ...(sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length > 2).map((b) => b.ring)].map((r) => [r, _tuftBox(r, 0)]);
-  const things = (sc.structures || []).map((o) => [o.x, o.y, Math.max(o.size_m || 0.3, o.width_m || 0) * 0.55 + 0.04]);
+  const rings = [...(sc.surfaces || []).filter((o) => o !== s && rank(o.kind) >= mine && o.ring && o.ring.length > 2).map((o) => o.ring), ...(sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length > 2).map((b) => b.ring)].map((r) => [inRingOf(r), _tuftBox(r, 0)]);
+  const things = (sc.structures || []).map((o) => [o.x, o.y, Math.max(o.size_m || 0.3, o.width_m || 0) * 0.55 + 0.04]), near = byMetre(rings, ([, b]) => b);
   return (x, y) => {
-    for (const [r, b] of rings) if (x > b[0] && y > b[1] && x < b[2] && y < b[3] && _inRing(x, y, r)) return true;
+    for (const [has, b] of near(x, y)) if (x > b[0] && y > b[1] && x < b[2] && y < b[3] && has(x, y)) return true;
     for (const [a, b, r] of things) if (Math.hypot(x - a, y - b) < r) return true;
     return over(x, y);
   };
 }
 // Or a path, a fence, a wall, or the mulch round a tree.
 function _tuftLines(sc) {
-  const lines = (sc.lines || []).filter((l) => (l.points || []).length > 1).map((l) => [l.points, (l.kind === 'strip' ? l.width_m || 1.2 : l.width_m || 0.12) / 2 + 0.05]).map(([p, w]) => [p, w, _tuftBox(p, w)]), rounds = sc.mulch_rings || [];
+  const lines = (sc.lines || []).filter((l) => (l.points || []).length > 1).map((l) => [l.points, (l.kind === 'strip' ? l.width_m || 1.2 : l.width_m || 0.12) / 2 + 0.05]).map(([p, w]) => [p, w, _tuftBox(p, w)]), runs = byMetre(lines, ([, , b]) => b), rounds = byMetre(sc.mulch_rings || [], ([a, b, r]) => [a - r, b - r, a + r, b + r]);
   return (x, y) => {
-    for (const [a, b, r] of rounds) if (Math.hypot(x - a, y - b) < r) return true;
-    for (const [p, w, b] of lines) if (x > b[0] && y > b[1] && x < b[2] && y < b[3]) for (let i = 0; i + 1 < p.length; i++) {
+    for (const [a, b, r] of rounds(x, y)) if (Math.hypot(x - a, y - b) < r) return true;
+    for (const [p, w, b] of runs(x, y)) if (x > b[0] && y > b[1] && x < b[2] && y < b[3]) for (let i = 0; i + 1 < p.length; i++) {
       const dx = p[i + 1][0] - p[i][0], dy = p[i + 1][1] - p[i][1], t = Math.max(0, Math.min(1, ((x - p[i][0]) * dx + (y - p[i][1]) * dy) / (dx * dx + dy * dy || 1)));
       if (Math.hypot(x - p[i][0] - dx * t, y - p[i][1] - dy * t) < w) return true;
     }
@@ -198,14 +198,14 @@ function tuftsAtFeet(sc) {
 
 function buildTufts(group, sc) {
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || typeof uprightMat !== 'function') return 0;
-  const all = (sc.surfaces || []).filter((s) => TUFTS[s.kind] && TUFTS[s.kind].of && s.ring && s.ring.length > 2), want = all.reduce((n, s) => n + _tuftArea(s.ring) * TUFTS[s.kind].per, 0), share = Math.min(1, TUFTS.most[QUALITY] / Math.max(1, want)), by = {}; let n = 0;
-  for (const s of all) { const of = tuftsOf(s.kind, sc.month); (by[of] = by[of] || { kind: s.kind, tufts: [] }).tufts.push(...tuftsIn(sc, s, share)); }
-  for (const of in by) {
-    const { kind, tufts } = by[of], ground = seasonGround(sc.month), turned = seasonSnow(sc.month) ? null : GROUND_TINT.meadow[ground], tint = seasonSnow(sc.month) ? TUFTS[kind].cured : TUFTS[kind].light.map((v, i) => v * (turned ? turned[i] : 1)), mat = tufts.length && uprightMat(of, 'sprigs', tint, false);
+  const all = (sc.surfaces || []).filter((s) => TUFTS[s.kind] && TUFTS[s.kind].of && s.ring && s.ring.length > 2), want = all.reduce((n, s) => n + _tuftArea(s.ring) * TUFTS[s.kind].per, 0), share = Math.min(1, TUFTS.most[QUALITY] / Math.max(1, want)); let n = 0;
+  for (const kind of new Set(all.map((s) => s.kind))) {
+    const of = tuftsOf(kind, sc.month), { cards, count } = lieKept('tufts|' + of + '|' + QUALITY, () => { const tufts = all.filter((s) => s.kind === kind).flatMap((s) => tuftsIn(sc, s, share)); return { cards: tuftCards(tufts, GROUND_OF[of], sc.terrain || null), count: tufts.length }; });
+    const ground = seasonGround(sc.month), turned = seasonSnow(sc.month) ? null : GROUND_TINT.meadow[ground], tint = seasonSnow(sc.month) ? TUFTS[kind].cured : TUFTS[kind].light.map((v, i) => v * (turned ? turned[i] : 1)), mat = count && uprightMat(of, 'sprigs', tint, false);
     if (!mat) continue;
-    const mesh = new THREE.Mesh(tuftCards(tufts, GROUND_OF[of], sc.terrain || null), mat);
-    mesh.name = 'tufts:' + kind; mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.userData.count = tufts.length;
-    group.add(mesh); n += tufts.length;
+    const mesh = new THREE.Mesh(cards.clone(), mat);
+    mesh.name = 'tufts:' + kind; mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.userData.count = count;
+    group.add(mesh); n += count;
   }
   return n;
 }

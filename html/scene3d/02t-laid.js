@@ -147,17 +147,18 @@ function courseLaid(group, s, terrain, month) {
   const P = turn > 0 ? ring : ring.slice().reverse(), way = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1e-6; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l, l]; });
   // In from corner i by the row's width along both its sides.
   const inn = P.map(([x, y], i) => { const a = way[(i + n - 1) % n], b = way[i], nx = -(a[1] + b[1]), ny = a[0] + b[0], k = 2 * W / Math.max(0.5, nx * nx + ny * ny); return [x + nx * k, y + ny * k]; });
-  const square = (i) => { const p = way[i], q = way[(i + 1) % n]; return Math.abs(p[0] * q[0] + p[1] * q[1]) < 0.06 && p[0] * q[1] - p[1] * q[0] > 0 && p[2] > 3 * W && q[2] > 3 * W; };
+  // (1: a square corner of it, -1: one that goes in, 0: neither, and there they meet along a slant.)
+  const square = (i) => { const p = way[i], q = way[(i + 1) % n]; return Math.abs(p[0] * q[0] + p[1] * q[1]) < 0.06 && p[2] > 3 * W && q[2] > 3 * W ? Math.sign(p[0] * q[1] - p[1] * q[0]) : 0; };
   const up = _SITE_LIFT_M * (SURFACE_LOOK.pavers.rank + 1) + (s.lift_m || 0) + 0.004, pos = [], nor = [], face = [], tan = [], ix = [];
   for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, [dx, dy, l] = way[i], a = P[i], b = P[j], c = inn[j], d = inn[i], h = (i + n - 1) % n, long = l > 3 * W;
+    const j = (i + 1) % n, [dx, dy, l] = way[i], a = P[i], b = P[j], c = inn[j], d = inn[i], h = (i + n - 1) % n, one = square(h), two = square(i);
     // At a square corner one side's bricks run on to the end and the other's begin beside them, as they are laid: cut to
     // meet along a slant, the last ones were slivers.
-    const from = long && square(h) ? W : (d[0] - a[0]) * dx + (d[1] - a[1]) * dy, to = long && square(i) ? l : (c[0] - a[0]) * dx + (c[1] - a[1]) * dy, first = long && square(h) ? W : 0;
+    const from = one ? Math.max(0, one) * W : (d[0] - a[0]) * dx + (d[1] - a[1]) * dy, last = two < 0 ? l + W : l, to = two ? last : (c[0] - a[0]) * dx + (c[1] - a[1]) * dy, first = one > 0 ? W : 0;
     if (l < 0.02 || to <= from) continue;
     const many = Math.max(1, Math.round(l / COURSE.wide)), k = many * COURSE.wide / l, cuts = Math.max(1, Math.ceil(l / 0.8)), col = (i % 6) * W;
     const put = (x, y, u, v) => { pos.push(x, groundHeightAt(x, y, terrain) + up, -y); nor.push(0, 1, 0); face.push(col + 0.001 + u * 0.99, v * k + i * 0.3, 0.02, 0); tan.push(-dy, 0, -dx); };
-    for (let q = 0; q <= cuts; q++) { const t = q / cuts, o = first + (l - first) * t, e = from + (to - from) * t; put(a[0] + dx * o, a[1] + dy * o, 0, o); put(a[0] + dx * e - dy * W, a[1] + dy * e + dx * W, W, e); if (q) { const z = pos.length / 3 - 4; ix.push(z, z + 2, z + 1, z + 1, z + 2, z + 3); } }
+    for (let q = 0; q <= cuts; q++) { const t = q / cuts, o = first + (last - first) * t, e = from + (to - from) * t; put(a[0] + dx * o, a[1] + dy * o, 0, o); put(a[0] + dx * e - dy * W, a[1] + dy * e + dx * W, W, e); if (q) { const z = pos.length / 3 - 4; ix.push(z, z + 2, z + 1, z + 1, z + 2, z + 3); } }
   }
   const geo = new THREE.BufferGeometry(), set = (name, all, size) => geo.setAttribute(name, new THREE.Float32BufferAttribute(all, size));
   set('position', pos, 3); set('normal', nor, 3); set('uv', new Float32Array(pos.length / 3 * 2), 2); set('aFace', face, 4); set('aTan', tan, 3); geo.setIndex(ix);

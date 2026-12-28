@@ -191,6 +191,7 @@ function buildBlades(group, sc) {
 
 const _BL_MS = 3;                                          // of a frame, for metres the eye has not been near before
 function stepBlades(t, still) {
+  if (typeof stepLoose === 'function') stepLoose(still);    // and what lies loose there (02s-loose.js)
   const B = _blades; if (!B) return;
   const near = QUALITY > 0 && GROUND_U.uGdNear.value > 0, e = camera.position, reach = BLADES.reach[QUALITY], up = e.y - groundHeightAt(e.x, -e.z, B.terrain), at_ = (r) => (near && up < r ? Math.sqrt(r * r - Math.max(0, up) ** 2) : 0), round = at_(reach), feet = B.ground.feet.length ? at_(reach * BLADES.feet) : 0;
   if (!(round > 0 || feet > 0)) { B.mesh.visible = false; _BL.last = null; return; }
@@ -230,4 +231,4 @@ function stepBlades(t, still) {
   _BL.geo.instanceCount = n; B.mesh.visible = n > 0; B.mesh.userData.count = n;
   _BL.last = { of: B, done, eye: Array.from(eye), fov: camera.fov };
 }
-function bladesNow() { if (_blades) stepBlades(performance.now(), true); }
+function bladesNow() { stepBlades(performance.now(), true); }
