@@ -14,8 +14,9 @@ house was a tan box. The plants had years of care and the yard round them none.
 This module decides, once, what the viewer then only draws (the V2.88 lesson),
 as additive fields of the scene (:func:`src.scene_contract.build_scene`):
 
-* ``ground``: ``"quiet_lawn"`` for a yard, ``"meadow"`` for a walk through a wild
-  community (:data:`GROUND_QUIET`, :data:`GROUND_MEADOW`).
+* ``ground``: ``"quiet_lawn"`` for a yard (:data:`GROUND_QUIET`), and for a walk
+  through a wild community that community's own (``src/wild_ground.py``, V5.14,
+  which says what lies on it too).
 * ``surfaces``: the outline's inside as lawn, what reaches across a gap that no
   mower fits (``src/scene_seams.py``), then every drawn area by kind.
 * ``lines``: hedges, fences, living fences and windbreaks.
@@ -48,7 +49,6 @@ from typing import Optional
 from src import scene_roads, yard_kinds
 
 GROUND_QUIET = "quiet_lawn"
-GROUND_MEADOW = "meadow"
 
 # ── surfaces ────────────────────────────────────────────────────────────────
 
@@ -166,7 +166,10 @@ def is_walk(project: dict) -> bool:
 
 
 def ground_kind(project: dict) -> str:
-    return GROUND_MEADOW if is_walk(project) else GROUND_QUIET
+    if not is_walk(project):
+        return GROUND_QUIET
+    from src import wild_ground
+    return wild_ground.wild_of(project).ground
 
 
 def surface_kind(shape_type: str) -> str:
@@ -636,11 +639,12 @@ def add_roofs(buildings: list) -> None:
 
 
 def site_fields(project: dict, proj, boundary_xy: Optional[list],
-                buildings: list) -> dict:
+                buildings: list, plants: Optional[list] = None) -> dict:
     """The scene's ``ground``, ``surfaces``, ``lines`` and ``street``, and a
     ``roof`` and ``windows`` on each of ``buildings`` (in place; the
     windows by rule since V4.15, ``src/scene_house.py``; whose each is and
-    your house's paint since V4.17)."""
+    your house's paint since V4.17). ``plants`` are the scene's: under a walk's
+    trees lies what came down from them."""
     add_roofs(buildings)
     from src import scene_house
     scene_house.dress(buildings, project, proj, boundary_xy)
@@ -654,6 +658,9 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
     if areas and areas[0].get("base"):
         # What was meant to meet does (V4.94): over the lawn, and under all that is drawn.
         areas[1:1] = scene_seams.seams(areas, boundary_xy, buildings, runs)
+    if is_walk(project):
+        from src import wild_ground
+        areas = wild_ground.surfaces(project, plants) + areas
     return {
         "ground": ground_kind(project),
         "surfaces": areas,

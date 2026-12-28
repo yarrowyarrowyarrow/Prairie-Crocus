@@ -961,7 +961,7 @@ def build_scene(project: dict, *, year: int = 0,
 
     # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
     # the street where its side is known, and a roof hint on each building.
-    site = scene_site.site_fields(project, proj, boundary_xy, buildings)
+    site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants)
 
     # What the years took, said where and which (V3.46, F263, decision D4):
     # the shade model's own results, by the drawn area the plants are in.
