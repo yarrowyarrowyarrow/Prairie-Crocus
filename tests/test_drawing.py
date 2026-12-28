@@ -91,6 +91,23 @@ class DrawingOnTheMap(unittest.TestCase):
         self.assertEqual(self.m["esc"], [1, 1, "none", True])
         self.assertEqual(self.m["turn"], 0)
 
+    def test_the_wheel_zooms_over_a_tree_as_anywhere(self):
+        """F455: it made the tree wider instead and said nothing, over a crown
+        the City's LiDAR had measured. ``[the map zoomed, metres of radius]``."""
+        self.assertEqual(self.m["wheel"], {"alone": [True, 0],
+                                           "shift": [False, 0.5]})
+
+    def test_what_a_press_would_do_is_said_only_when_it_would(self):
+        """With a tool in the hand a press draws. The house's card said "Click
+        to edit outline" over the ground a bed was being drawn on."""
+        self.assertIn("Click to edit outline", self.m["tips"].pop("idle"))
+        self.assertEqual(self.m["tips"],
+                         {"bed": False, "outline": False, "fence": False})
+
+    def test_no_frame_round_what_the_mouse_pressed(self):
+        self.assertEqual(self.m["frame"]["mouse"], "none")
+        self.assertNotEqual(self.m["frame"]["keyboard"], "none")
+
 
 @skip_without_node
 class TheSameToolAgain(unittest.TestCase):

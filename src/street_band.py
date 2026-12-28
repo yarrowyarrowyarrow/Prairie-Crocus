@@ -13,9 +13,10 @@ behind it.
 
 The street side is the person's answer, else the measured one, else south
 (:func:`side_for`, which ``frontage`` also reads). The band is the planting
-ground within :data:`DEPTH_M` of the outline's street-most extent along that
-bearing: exact for a rectangular lot, and for any lot the strip a passer-by
-sees first.
+ground within :data:`DEPTH_M` of the outline's street-most extent, square to
+the lot's own side toward it (``frontage.side_toward``, V5.13, F454): the word
+is one of eight, and along the word itself the metre of a lot that stands
+turned from the compass was a wedge in one corner of it.
 
 Qt-free; needs shapely for the band (none without it).
 """
@@ -83,7 +84,10 @@ class Band:
             return
         ring = Polygon([self.proj.to_xy(la, ln) for la, ln in pts])
         ring = ring if ring.is_valid else ring.buffer(0)
-        b = math.radians(SIDES[self.side])
+        from src.frontage import side_toward
+        b = math.radians(side_toward(ring.exterior.coords, SIDES[self.side])
+                         if ring.geom_type == "Polygon"
+                         else SIDES[self.side])
         self.ux, self.uy = math.sin(b), math.cos(b)    # toward the street
         far = max(x * self.ux + y * self.uy
                   for x, y in ring.exterior.coords)

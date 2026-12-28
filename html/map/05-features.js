@@ -82,9 +82,12 @@
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + 'm' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
-        (structDef.category === 'Existing' ? '<br>Right-click to remove'
-         : '<br>Drag to move · R or right-click to turn') + '</span>',
-        { className: 'plant-marker-label' }
+        (structDef.id === 'existing_tree' ?
+           '<br>Drag to move · right-click to change it' :
+         structDef.category === 'Existing' ?
+           '<br>Drag to move · right-click to remove' :
+           '<br>Drag to move · R or right-click to turn') + '</span>',
+        { className: 'plant-marker-label tip-acts' }
       );
 
       // Store metadata
@@ -146,7 +149,8 @@
       structureMarkers[id] = group;
 
       // Existing tree/building marks are editable like plants (V2.26): drag
-      // to the real spot, scroll to match the crown size. An object moves and
+      // to the real spot, Shift and the wheel for the crown's size. An object
+      // moves and
       // turns by 05b-yard.js's makeObjectEditable (V3.72), and is not resized
       // by the wheel: its Size is chosen in the Yard tab.
       if (structDef.category === 'Existing') {
@@ -183,9 +187,9 @@
                                         foliage);
     }
 
-    // ── Editable existing features (drag + scroll-resize, V2.26) ─────────────
-    // Detected/marked trees & buildings can be dragged to their true spot and
-    // scroll-resized to match the satellite photo. Persisted via the bridge
+    // ── Editable existing features (drag, and Shift with the wheel, V2.26) ───
+    // Detected/marked trees & buildings can be dragged to their true spot, and
+    // a tree's crown made to match the satellite photo. Persisted via the bridge
     // (src/tree_edit_flow.py); the marker itself moves/resizes live here.
     var _existingWheelReady = false;
     var _existingResizeTimer = null, _existingResizePending = null;
@@ -240,18 +244,22 @@
       _initExistingWheel();
     }
 
-    // One container-level wheel handler resizes the existing-feature circle
-    // under the cursor (instead of zooming). When the cursor isn't over one,
-    // it does nothing and Leaflet zooms as normal.
+    // One container-level wheel handler: Shift and the wheel over a tree change
+    // how wide its crown is. The wheel alone zooms, over a tree as anywhere
+    // (V5.13, F455): until then it changed the tree, without a word, and after
+    // a scan of 27 trees that was half the map. Tree details… has Crown across.
     function _initExistingWheel() {
       if (_existingWheelReady) return;
       _existingWheelReady = true;
       map.getContainer().addEventListener('wheel', function(ev) {
+        if (!ev.shiftKey || (currentMode !== 'none' && currentMode !== 'select'))
+          return;
         var st = _existingCircleUnderCursor(ev);
         if (!st) return;                        // not over a tree → zoom
         ev.preventDefault(); ev.stopPropagation();
+        // (With Shift held some systems turn the wheel into a sideways one.)
         var newR = Math.max(0.5, st.layer.getRadius() +
-                            (ev.deltaY < 0 ? 0.5 : -0.5));
+                            ((ev.deltaY || ev.deltaX) < 0 ? 0.5 : -0.5));
         st.layer.setRadius(newR);
         st.sizeM = newR * 2;
         _existingResizePending = st;
@@ -401,7 +409,7 @@
         '<b>' + escH(label || cfg.kind_words || shapeType) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(areaStr)
           + shadeLine + '</span>',
-        { className: 'plant-marker-label' }
+        { className: 'plant-marker-label tip-acts' }
       );
 
       // Metadata

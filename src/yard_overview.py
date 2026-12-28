@@ -309,17 +309,20 @@ def fill_points(project: dict, spacing_m: float = 0.6, *,
 # ── Front and back (PY-12, the owner's L3) ──────────────────────────────────
 
 def _house(project: dict, proj):
-    """The largest building footprint, in local metres, or ``None``."""
-    best = None
-    for f in (project or {}).get("features", []) or []:
-        props = f.get("properties", {}) or {}
-        if yard_kinds.is_building_footprint(props):
-            ring = _ring(f)
-            if ring is not None:
-                shape = _poly(proj, ring)
-                if best is None or shape.area > best.area:
-                    best = shape
-    return best
+    """The lot's own house, in local metres, or ``None``
+    (``frontage.house_of``: a scan brings the neighbours' too)."""
+    from src.frontage import house_of
+    from shapely.geometry import Polygon
+
+    def metres(ring):
+        return [proj.to_xy(p[1], p[0]) for p in ring]
+    lots = _parts(project)[0]
+    walls = [metres(ring) for ring in
+             (_ring(f) for f in (project or {}).get("features", []) or []
+              if yard_kinds.is_building_footprint(f.get("properties") or {}))
+             if ring is not None]
+    house = house_of(metres(lots[0]) if lots else None, walls)
+    return Polygon(house).buffer(0) if house else None
 
 
 def yard_parts(project: dict) -> Optional[dict]:

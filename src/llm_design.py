@@ -3131,7 +3131,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     refuse = None
     if setting == "front":
         refuse = _street_band(project, boundary, site_config, street_side,
-                              plants, keepout, fills, composer)
+                              plants, keepout, fills, composer,
+                              existing_features)
     refuse = _with_rain_gardens(existing_features, refuse)
     trade, pool = _with_depths(refuse, composer), plants + company
 
@@ -3199,7 +3200,7 @@ def _plan_rain_gardens_only(name, site_config, boundary, existing_features,
 
 
 def _street_band(project, boundary, site_config, street_side, pool, keepout,
-                 fills, composer=None):
+                 fills, composer=None, existing_features=None):
     """A front yard's street edge (PY-7): clear the band of anything tall or
     spreading and plant it with repeated short plants. Returns the fill's
     ``refuse``, which keeps the band short. ``None`` without shapely. A tall
@@ -3210,9 +3211,8 @@ def _street_band(project, boundary, site_config, street_side, pool, keepout,
         from src.db.plants import get_plant
         from src.exclusion import is_clear
         from src.geometry import point_in_ring
-        side = street_side or street_band.side_for(site_config,
-                                                   project.as_dict())
-        band = street_band.Band(boundary, side)
+        band = street_band.Band(boundary, street_side or street_band.side_for(
+            site_config, {"features": existing_features or []}))
     except ImportError:
         return None
 

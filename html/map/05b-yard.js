@@ -161,7 +161,7 @@
         (numPlants ? '~' + Number(numPlants) + ' plants · ' : '') +
         totalLen.toFixed(1) + 'm<br>Click to pick it, again to move its corners' +
         ' · drag it once picked · right-click for more</span>';
-      mainLine.bindTooltip(tooltipText, { className: 'plant-marker-label' });
+      mainLine.bindTooltip(tooltipText, { className: 'plant-marker-label tip-acts' });
 
       // Store metadata
       mainLine._hedge = {

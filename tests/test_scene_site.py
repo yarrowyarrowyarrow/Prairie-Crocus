@@ -398,7 +398,8 @@ class TheStreet(unittest.TestCase):
             (x0, y0), (x1, y1) = street[key][:2]
             self.assertAlmostEqual(math.degrees(math.atan2(y1 - y0, x1 - x0)) % 180,
                                    math.degrees(math.atan2(3.12, 14.68)), delta=0.3)
-        self.assertEqual(street["bearing"], 180.0, "what was told is kept")
+        # (Until V5.13 the word itself, 180: twelve degrees off this yard's side.)
+        self.assertAlmostEqual(street["bearing"], 168.0, delta=0.3)
 
     def test_it_follows_the_side_the_person_names(self):
         street = _scene(_project(_outline(), street_side="east"))["street"]
@@ -422,6 +423,19 @@ class TheStreet(unittest.TestCase):
         self.assertIn("sidewalk", street)        # its edge 7.7 m off: a street's
         self.assertAlmostEqual(max(p[1] for p in street["sidewalk"]), LOT[1], places=1)
 
+    def test_a_told_side_keeps_its_recorded_street(self):
+        """F454: the plan's window offers what the roads say, and leaving the
+        answer as it is drew a made-up street in place of the real one."""
+        road = _road([(-80, -30), (80, -30)])
+        lane = _road([(-80, 23), (80, 23)], "service", "")
+        for told, real in (("", True), ("south", True), ("north", False)):
+            with self.subTest(told):
+                site = {"street_side": told} if told else {}
+                street = _scene(_project(_outline(), road, lane, **site))["street"]
+                self.assertEqual("roads" in street, real)
+                self.assertEqual("road" in street, not real)
+                self.assertIn("sidewalk", street)
+
     def test_no_sidewalk_where_the_road_is_far_off(self):
         """An acreage stands back from its road: nobody walks along its edge."""
         road = _road([(-80, -60), (80, -60)])
@@ -433,7 +447,7 @@ class TheStreet(unittest.TestCase):
         """A line's own points may be far to either side, and a lane behind the
         yard is no street."""
         front = _road([(-80, -26), (80, -26)])
-        lane = _road([(-80, 24), (80, 24)], name="The lane")
+        lane = _road([(-80, 24), (80, 24)], "service", "The lane")
         slant = _road([(-90, -10), (90, -42)])
         self.assertIn("sidewalk", _scene(_project(_outline(), front, lane))["street"])
         self.assertIn("sidewalk", _scene(_project(_outline(), slant))["street"])

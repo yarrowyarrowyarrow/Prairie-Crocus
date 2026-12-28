@@ -137,7 +137,7 @@ class MapBridge(QObject):
     # Structure signals
     structure_placed = pyqtSignal(str, str, float, float, float)  # structId, name, lat, lng, sizeM
     structure_removed = pyqtSignal(str, str, float, float)        # markerId, structId, lat, lng
-    # Existing tree/building marks are draggable + scroll-resizable (V2.26).
+    # Existing tree/building marks can be dragged and resized (V2.26).
     existing_feature_moved = pyqtSignal(str, str, float, float, float, float)
         # markerId, structId, oldLat, oldLng, newLat, newLng
     existing_feature_resized = pyqtSignal(str, str, float, float, float)

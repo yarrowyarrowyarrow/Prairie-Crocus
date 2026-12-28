@@ -268,6 +268,12 @@
        Leaflet's default pointer, so hovering one still reads as "click to
        place here". Idle mode keeps the pointer. */
     .leaflet-container.placing .leaflet-interactive { cursor: crosshair !important; }
+    /* Nor does it say then what a press on a house or a tree would do (V5.13):
+       a press draws, and the words lay over the ground being drawn on. */
+    .leaflet-container.placing .tip-acts { display: none; }
+    /* What was pressed with the mouse wears no frame (V5.13): a thing with a
+       tip takes the browser's focus, and its orange box stayed round the house. */
+    .leaflet-container:not(.sp-keyboard) path.leaflet-interactive:focus { outline: none; }
     /* Idle, over a boundary: it can be pressed to edit it (boundaryHover,
        V3.11). Not while the map is being dragged, which keeps its own hand. */
     body:not(.leaflet-dragging) .leaflet-container.sp-over-boundary { cursor: pointer; }

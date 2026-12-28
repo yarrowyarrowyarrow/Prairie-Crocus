@@ -308,45 +308,14 @@ def lines(project: dict, proj) -> list:
 
 # ── the street ──────────────────────────────────────────────────────────────
 
-def _facing(ring: list, bearing: float) -> Optional[tuple]:
-    """Which way the yard's own street edge faces, as ``(east, north)``: the
-    direction square to the line that most of the street side of ``ring`` runs
-    along. ``None`` for a ring that nothing can be read from.
-
-    The street is told as one of eight compass sides, or measured to a road's
-    nearest point, and a lot stands as it stands: a street drawn square to the
-    compass runs into one corner of a lot that is turned ten degrees and four
-    metres off the other. So it is drawn along the edge that is there.
-    """
-    b = math.radians(bearing)
-    toward = (math.sin(b), math.cos(b))
-    turn = 1.0 if _signed_area(ring) > 0 else -1.0        # the outside is on the right of a ring that goes round to the left
-    edges = []
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-        run = math.hypot(x1 - x0, y1 - y0)
-        if run > 1e-6:
-            out = (turn * (y1 - y0) / run, -turn * (x1 - x0) / run)
-            edges.append((run, out, out[0] * toward[0] + out[1] * toward[1]))
-    best = None
-    for _run, way, square in edges:
-        if square < math.cos(math.radians(STREET_FACES_DEG)):
-            continue
-        like = [(r, o) for r, o, _ in edges
-                if o[0] * way[0] + o[1] * way[1] >= math.cos(math.radians(_ONE_LINE_DEG))]
-        much = square * sum(r for r, _ in like)
-        if best is None or much > best[0] + 1e-9:
-            best = (much, like)
-    if best is None:
-        return toward if edges else None
-    # (By the square of its length: the long edge says which way, not the short one beside it.)
-    x, y = (sum(r * r * o[i] for r, o in best[1]) for i in (0, 1))
-    return (x / math.hypot(x, y), y / math.hypot(x, y))
-
-
-def _signed_area(ring: list) -> float:
-    """Twice the ring's area, more than nothing where it goes round to the left."""
-    return sum(x0 * y1 - x1 * y0
-               for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]))
+def _facing(ring: list, bearing: float) -> tuple:
+    """Which way the yard's own street side faces, as ``(east, north)``:
+    square to the side that is there (``frontage.side_toward``), for a street
+    drawn square to the compass runs into one corner of a lot that is turned
+    ten degrees and four metres off the other."""
+    from src.frontage import side_toward
+    b = math.radians(side_toward(ring, bearing))
+    return (math.sin(b), math.cos(b))
 
 
 class _Along:
@@ -448,10 +417,11 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
     the street's side is only assumed: a road in the picture would state as
     fact what the Overview says in words is "taken to be the south side".
 
-    Told by the person (Plan My Yard's front-yard question): a sidewalk along
-    the yard's street edge, a boulevard and a road, all schematic. Measured
-    from the road lines kept with the design: those lines, as wide as their
-    class, and the sidewalk only where it lies clear of them.
+    Told by the person (Plan My Yard's front-yard question), and no recorded
+    road past that side: a sidewalk along the yard's street edge, a boulevard
+    and a road, all schematic. With the road lines kept with the design: those
+    lines, as wide as their class, and the sidewalk only where it lies clear
+    of them (since V5.13, F454, where the side was told as well).
     """
     if not boundary_xy or len(boundary_xy) < 3 or is_walk(project):
         return None
@@ -466,10 +436,9 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
     ring = [(float(p[0]), float(p[1])) for p in boundary_xy]
     if ring[0] == ring[-1]:
         ring = ring[:-1]
-    d = _facing(ring, front.bearing) if len(ring) > 2 else None
-    if d is None:
+    if len(ring) < 3:
         return None
-    yard = _Along(ring, d)
+    yard = _Along(ring, _facing(ring, front.bearing))
 
     out = {"bearing": round(float(front.bearing) % 360.0, 1),
            "how": "told" if front.told else "measured"}

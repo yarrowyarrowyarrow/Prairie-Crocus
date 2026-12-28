@@ -374,7 +374,7 @@
       line.bindTooltip(
         '<b>Contour: ' + elevation.toFixed(1) + 'm</b>' +
         '<br><span style="color:#b0bec5;font-size:12px">Right-click to remove</span>',
-        { className: 'plant-marker-label' }
+        { className: 'plant-marker-label tip-acts' }
       );
       line.on('contextmenu', function(e) {
         L.DomEvent.stop(e);

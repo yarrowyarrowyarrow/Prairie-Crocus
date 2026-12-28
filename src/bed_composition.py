@@ -152,8 +152,6 @@ MAX_SAMPLES = 900
 #: Edge pieces are classified at most this long (m).
 PIECE_M = 1.0
 
-_SIDES = {"north": 0.0, "east": 90.0, "south": 180.0, "west": 270.0}
-
 
 def height_of(row: dict) -> float:
     try:
@@ -747,7 +745,8 @@ def _sources(proj, lot: list, features: list, setting: str,
             buildings.append(xy)
         else:
             fronts.append(LineString(xy))
-    house = (max(buildings, key=lambda r: abs(signed_area(r)))
+    from src.frontage import house_of
+    house = (house_of(lot, buildings)
              if buildings and setting == "back" else None)
     for xy in buildings:
         (fronts if xy is house else backs).append(LineString(xy))
@@ -784,16 +783,16 @@ def street_bearing_for(setting: str, street_side: str, site_config,
                        project: dict) -> Optional[float]:
     """Toward the street, when the plan knows it: the side passed or told,
     else the one measured from the roads; a front yard takes the assumed
-    side, as its street band does. ``None`` otherwise."""
-    side = (street_side or "").strip().lower()
-    if side in _SIDES:
-        return _SIDES[side]
-    told = ((site_config or {}).get("street_side") or "").strip().lower()
-    if told in _SIDES:
-        return _SIDES[told]
+    side, as its street band does. ``None`` otherwise.
+
+    One answer with everything else that reads it (``frontage``, V5.13, F454).
+    Until then this knew four of the eight words the plan's window offers, and
+    a street told to the south-west was looked for in the roads, lane and
+    all."""
+    from src import frontage
+    told = street_side or (site_config or {}).get("street_side") or ""
     try:
-        from src import frontage
-        f = frontage.frontage_for_project(project or {})
+        f = frontage.frontage_for_project(project or {}, told=told)
     except Exception:                                      # noqa: BLE001
         return 180.0 if setting == "front" else None
     if f.known or setting == "front":

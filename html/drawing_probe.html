@@ -197,6 +197,47 @@ async function run() {
   w._areaBearing = 90;
   w.forgetLastDesign();
   out.turn = w._areaBearing;
+
+  // A tree and a house that are here already, as a scan lays them down. The
+  // wheel over the tree, alone and with Shift; then what a pointer over the
+  // house is told, with nothing in the hand and with a tool; and the frame
+  // round what was pressed.
+  fresh();
+  const near = (e, n) => [LAT + n / 111320, LNG + e / (111320 * Math.cos(LAT * Math.PI / 180))];
+  w.loadStructure({ id: 'existing_tree', category: 'Existing', name: 'Tree', icon: 'T', size_m: 10,
+                    shape: 'circle' }, LAT, LNG);
+  w.loadShape({ shape_id: 'house', shape_type: 'Building', kind: 'building', stroke_color: '#90a4ae',
+                height_m: 5, points: [near(9, -4), near(17, -4), near(17, 4), near(9, 4)] });
+  const px = (e, n) => { const q = w.map.latLngToContainerPoint(near(e, n)); return at(q.x, q.y); };
+  const tree = Object.values(w.structureMarkers)[0]._pdExisting;
+  const wheel = async shift => {
+    const zoom = w.map.getZoom(), was = tree.layer.getRadius(), p = px(0, 0);
+    under(p).dispatchEvent(new w.WheelEvent('wheel', { bubbles: true, cancelable: true, view: w,
+      clientX: p.x, clientY: p.y, deltaY: -120, shiftKey: shift }));
+    await wait(200);
+    return [w.map.getZoom() > zoom, +(tree.layer.getRadius() - was).toFixed(2)];
+  };
+  out.wheel = { shift: await wheel(true), alone: await wheel(false) };
+  w.map.setZoom(20, { animate: false });
+  const told = () => {
+    const el = under(px(13, 0));
+    send(el, 'mouseout', px(13, 0)); send(el, 'mouseover', px(13, 0));
+    const tip = w.document.querySelector('.leaflet-tooltip');
+    const shown = !!tip && w.getComputedStyle(tip).display !== 'none' && tip.textContent;
+    send(el, 'mouseout', px(13, 0));
+    return shown;
+  };
+  out.tips = { idle: told() };
+  for (const name of ['bed', 'outline', 'fence']) { TOOLS[name](); out.tips[name] = told(); w.setMode('none'); }
+  const wall = under(px(13, 0));
+  wall.setAttribute('tabindex', '-1');                 // (as a press leaves it)
+  const frame = () => { wall.blur(); wall.focus();
+    return w.document.activeElement === wall && w.getComputedStyle(wall).outlineStyle; };
+  w.focus();
+  out.frame = { mouse: frame() };
+  w.map.getContainer().classList.add('sp-keyboard');
+  out.frame.keyboard = frame();
+  w.map.getContainer().classList.remove('sp-keyboard');
 }
 
 run().catch(e => { out.error = String(e && e.stack || e); }).finally(() => {
