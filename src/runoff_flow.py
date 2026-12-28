@@ -196,6 +196,31 @@ def facing_words(props: dict) -> str:
     return f"Downspout facing {_DIRS[int((float(facing) + 22.5) // 45) % 8]}"
 
 
+def names_of(spouts: list) -> dict:
+    """``{key: its name}`` for ``runoff.downspouts``' rows: which way each
+    faces and, of several that face the same way, which one it is by where it
+    stands. Two on one wall had the same name and different water (V5.13)."""
+    from src.projection import Projector
+    names = {k: facing_words(p) for k, _la, _ln, p in spouts}
+    for words in set(names.values()):
+        same = [(k, la, ln) for k, la, ln, _p in spouts if names[k] == words]
+        if len(same) < 2:
+            continue
+        proj = Projector(same[0][1], same[0][2])
+        at = [(k, *proj.to_xy(la, ln)) for k, la, ln in same]
+        across, up = (max(p[i] for p in at) - min(p[i] for p in at)
+                      for i in (1, 2))
+        first, last = ("north", "south") if up >= across else ("east", "west")
+        at.sort(key=lambda p: -(p[2] if up >= across else p[1]))
+        between = ["middle one"] if len(at) == 3 else [
+            f"{('2nd', '3rd')[n] if n < 2 else f'{n + 2}th'} from the {first}"
+            for n in range(len(at) - 2)]
+        for (k, *_xy), which in zip(
+                at, [f"{first}ern one", *between, f"{last}ern one"]):
+            names[k] = f"{words}, the {which}"
+    return names
+
+
 def _downspout_props(main, key: str):
     """The stored properties of the downspout ``key``, or ``None``."""
     for k, _la, _ln, props in runoff.downspouts(
@@ -356,7 +381,7 @@ class RunoffPanel(QWidget):
         return "\n".join(lab.text() for lab in self.findChildren(QLabel)
                          if lab.text())
 
-    def _extension_row(self, key: str, props: dict) -> QWidget:
+    def _extension_row(self, key: str, props: dict, name: str) -> QWidget:
         """*Extension* and a box in metres: how far out the downspout's
         water is led (V3.87). A change is one undo step."""
         row = QWidget()
@@ -373,8 +398,7 @@ class RunoffPanel(QWidget):
         box.setSuffix(" m")
         box.setKeyboardTracking(False)       # a typed number when finished
         box.setValue(runoff.lead_of(props))
-        box.setAccessibleName(
-            f"Extension for the {facing_words(props).lower()}, in metres")
+        box.setAccessibleName(f"Extension for the {name.lower()}, in metres")
         box.setToolTip("A pipe or splash pad that carries the water this far "
                        "from the wall before it reaches the ground.")
         box.valueChanged.connect(
@@ -413,8 +437,9 @@ class RunoffPanel(QWidget):
             self._room.verticalScrollBar().setValue(at)
 
     def _fill(self, results: list) -> None:
-        props = {k: p for k, _la, _ln, p in runoff.downspouts(
-            (self._main._project or {}).get("features"))}
+        spouts = runoff.downspouts((self._main._project or {}).get("features"))
+        props = {k: p for k, _la, _ln, p in spouts}
+        names = names_of(spouts)
         if not results:
             self._col.addWidget(self._label(
                 "Place a downspout on the house's wall and this says where "
@@ -424,32 +449,30 @@ class RunoffPanel(QWidget):
         if unknown:                                 # once, not once for each
             self._col.addWidget(self._label(unknown))
         for r in results:
-            self._col.addWidget(self._one(r, props.get(r.key) or {}))
+            self._col.addWidget(self._one(
+                r, props.get(r.key) or {}, names.get(r.key, "Downspout")))
         if any(r.spot is not None for r in results):
             self._col.addWidget(self._label(
                 "Have buried lines marked before you dig.",
                 "color: #a5bfa8; font-size: 12px;"))
 
-    def _one(self, r, spout: dict) -> QWidget:
+    def _one(self, r, spout: dict, name: str) -> QWidget:
         """One downspout: its name and its litres, a line or two, its
         extension, and what can be added for it."""
         block = QWidget()
         col = QVBoxLayout(block)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(3)
-        name = facing_words(spout)
         head = QHBoxLayout()
         head.setSpacing(6)
         title = self._label(
             name, "color: #a5d6a7; font-weight: bold; font-size: 12px;")
-        title.setWordWrap(False)
-        head.addWidget(title)
+        head.addWidget(title, 1)             # a long name wraps, the litres not
         litres = runoff_words.litres_words(r)
         if litres:
             much = self._label(litres, "color: #a5bfa8; font-size: 12px;")
             much.setWordWrap(False)
-            head.addWidget(much)
-        head.addStretch(1)
+            head.addWidget(much, 0, Qt.AlignmentFlag.AlignTop)
         why = Why(f"the {name.lower()}", "\n\n".join(filter(None, (
             " ".join(runoff_words.words(r)), runoff_words.barrel_words(r),
             runoff_words.GUIDANCE if r.spot is not None else ""))))
@@ -460,7 +483,7 @@ class RunoffPanel(QWidget):
         if lines:
             col.addWidget(self._label(" ".join(lines)))
         if spout.get("facing_deg") is not None:
-            col.addWidget(self._extension_row(r.key, spout))
+            col.addWidget(self._extension_row(r.key, spout, name))
         # Or a rain barrel at its foot (V3.86): the other half of what V3.69
         # asked for, kept for a dry week.
         offers = []

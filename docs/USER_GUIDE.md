@@ -240,6 +240,10 @@ The View bar shows or hides a layer without deleting anything: 🛰 Satellite an
   equal height, and with *Water flow* ticked shows where rain gathers and where it would stand.
   Where only coarse heights are to be had it says so, and says nothing of one yard.
 
+The slope, the shade, the planting zones and the wind each colour the whole yard, so **the map
+shows one of them at a time**: the one you asked for last. Open a page again to see its own
+picture again. The others are kept, and go on following what you change.
+
 The **Learn** tab comes with Advanced tools:
 
 - **Field Study** — a five-question recall quiz built from your design and the plant catalogue: photo ID (only plants whose photo is actually downloaded), specialist relationships, and spot-the-gap questions about your own food web.
@@ -284,8 +288,8 @@ with **View → Advanced tools**.
 - **Water** — *A dry week*: the litres your plants want in a week without a good rain, in the
   first summer and from year 3. *What a hose reaches*: which plants a 15 m or a 23 m hose
   gets to from your spigots. *Rain and the roof*: the summer's rain by month, what the roof
-  sheds, and where each downspout's share goes. The garden's area and the roof start from the
-  design and can be set by hand.
+  sheds, and where each downspout's share goes. The garden's area starts from your outline and
+  the roof from your own buildings; both can be set by hand.
 - **Notes** (Site tab) — the site walk's ten questions and *Anything else you noticed
   on site*, then the **design journal** (with **+ Add Timestamp** and **+ Section**) and
   the **notes pinned on the map** (click one to frame it), then the site photo underlay.

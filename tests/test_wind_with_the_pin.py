@@ -83,6 +83,23 @@ class TestTheWindFlow(unittest.TestCase):
         self.assertTrue(rose.get("approximate"))
         self.assertIn("Regional approximation", rose.get("source", ""))
 
+    def test_a_refresh_owns_up_to_what_did_not_come(self):
+        """The page looked the same after a Refresh whether the service had
+        answered or not (V5.13)."""
+        from src import wind_flow
+        said = {}
+        for case, rose, now in (
+                ("all", _rose(), {"speed": 9.0}),
+                ("not now", _rose(), None),
+                ("nothing", dict(_rose(), approximate=True), None)):
+            main = _Recorder()
+            wind_flow._refreshed(main, {"rose": rose, "current": now})
+            self.assertTrue(main.told("set_wind_data"))
+            said[case] = [a[0] for a in main.told("add_wind_status")]
+        self.assertEqual(said["all"], [])
+        self.assertIn("about the wind now", said["not now"][0])
+        self.assertIn("region's wind and not your yard's", said["nothing"][0])
+
     def _opened(self, rose, **saved):
         from src import wind_flow
         main = _Recorder()

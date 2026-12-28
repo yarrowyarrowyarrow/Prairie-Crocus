@@ -37,7 +37,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src import design_cards as dc
-from src import ui_style, yard_slope
+from src import ground_picture, ui_style, yard_slope
 
 #: The areas a slope map can be made for, the yard's own first.
 AREAS = (("My yard's outline", "boundary"),
@@ -279,6 +279,7 @@ def show(main, result: dict, drew_water: bool) -> None:
         from src import water_flow
         result["water_words"] = water_flow.water_words(result)
     main._slope_drawn = result
+    ground_picture.choose(main, ground_picture.SLOPE)
     _say(panel, stats.get("yard"), "The heights came back. Draw your yard's "
          "outline to read which way it falls.")
     _show_key(panel, stats.get("yard"), bool(result.get("slope_png_bytes")))

@@ -419,7 +419,7 @@ class AnalysisPanel(QWidget):
         zrow.addWidget(self._zones_show_cb)
         legend = QLabel(
             '<span style="color:#ffd54f">■</span> Full sun&nbsp;&nbsp;'
-            '<span style="color:#fb8c00">■</span> Partial&nbsp;&nbsp;'
+            '<span style="color:#fb8c00">■</span> Part shade&nbsp;&nbsp;'
             '<span style="color:#5c6bc0">■</span> Full shade')
         legend.setStyleSheet("font-size: 12px;")
         zrow.addWidget(legend)
@@ -618,11 +618,11 @@ class AnalysisPanel(QWidget):
         sc = ((project_dict or {}).get("properties") or {}).get("site_config")
         self.shade_features.refresh(project_dict, sc)
 
-    def mark_zones_shown(self):
-        """Re-check the 'Show on map' box (without re-emitting) after a classify
-        run draws the zones, so the toggle reflects what's on the map."""
+    def tick_zones(self, on: bool):
+        """'Show on map' says whether the zones are on it (without re-emitting),
+        whoever put them there or took them off (src/ground_picture.py)."""
         self._zones_show_cb.blockSignals(True)
-        self._zones_show_cb.setChecked(True)
+        self._zones_show_cb.setChecked(on)
         self._zones_show_cb.blockSignals(False)
 
     def set_shade_zone_status(self, text: str):
@@ -833,6 +833,9 @@ class AnalysisPanel(QWidget):
             "words": self._dir_text(self.wind_from()),
         })
 
+    def wind_arrows_on(self) -> bool:
+        return self._wind_arrows.isChecked()
+
     def wind_arrows_again(self) -> None:
         if self._wind_arrows.isChecked():
             self._on_wind_arrows(True)
@@ -848,6 +851,10 @@ class AnalysisPanel(QWidget):
 
     def set_wind_status(self, text: str):
         self._wind_status_lbl.setText(text)
+
+    def add_wind_status(self, text: str):
+        """Said before what is there, where it is read first."""
+        self.set_wind_status(f"{text}\n{self._wind_status_lbl.text()}")
 
     def set_wind_advice(self, text: str):
         self._wind_advice_lbl.setText(text or "")

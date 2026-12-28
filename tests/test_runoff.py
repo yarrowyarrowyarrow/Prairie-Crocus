@@ -502,6 +502,47 @@ class TheWindowsSide(unittest.TestCase):
         self.assertEqual(runoff_flow.facing_words({"facing_deg": 90}),
                          "Downspout facing east")
 
+    def test_two_that_face_the_same_way_are_told_apart(self):
+        """A bungalow's four, one at each corner: two said "Downspout facing
+        south-east", with different water (V5.13)."""
+        from src.projection import Projector
+        from src.runoff_flow import names_of
+        proj = Projector(53.55, -113.45)
+
+        def rows(*spots):
+            return [(name, *proj.to_latlng(x, y),
+                     {} if faces is None else {"facing_deg": faces})
+                    for name, x, y, faces in spots]
+        got = names_of(rows(("a", 6, 4, 160), ("b", -2, -5, 160),
+                            ("c", -6, 4, 340), ("d", 3, 3, 90)))
+        self.assertEqual(got, {
+            "a": "Downspout facing south, the northern one",
+            "b": "Downspout facing south, the southern one",
+            "c": "Downspout facing north", "d": "Downspout facing east"})
+        # Along a wall that runs east and west, and more than two of them.
+        got = names_of(rows(("a", -9, 0, 180), ("b", 0, 1, 180), ("c", 9, 0, 180)))
+        self.assertEqual([got[k].split(", ")[1] for k in "abc"],
+                         ["the western one", "the middle one", "the eastern one"])
+        got = names_of(rows(*((str(n), 0, -n, None) for n in range(5))))
+        self.assertEqual([got[str(n)] for n in range(5)], [
+            f"Downspout, the {w}" for w in (
+                "northern one", "2nd from the north", "3rd from the north",
+                "4th from the north", "southern one")])
+
+    def test_the_panel_uses_those_names(self):
+        """In its headings and for a reader that says the controls."""
+        main, panel, _r = self._main()
+        spout = next(f for f in main._project["features"]
+                     if (f["properties"].get("element_type")) == "structure")
+        (lng, lat) = spout["geometry"]["coordinates"][:2]
+        twin = {**spout, "geometry": {"type": "Point", "coordinates": [
+            lng, lat - 0.00004]}}
+        main._project["features"].append(twin)
+        panel.show_results(list(main._runoff))
+        self.assertIn(", the northern one", panel.said())
+        (box,) = panel.extensions.values()
+        self.assertIn(", the northern one, in metres", box.accessibleName())
+
     def test_one_click_adds_the_rain_barrel_as_one_step(self):
         main, panel, results = self._main()
         (btn,) = panel.barrel_buttons.values()

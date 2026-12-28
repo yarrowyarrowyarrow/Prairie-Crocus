@@ -23,6 +23,7 @@ species numbers are laid out at every zoom by ``html/map/13-species-numbers.js``
 import json
 import os
 import pathlib
+import re
 import sys
 import unittest
 
@@ -98,6 +99,21 @@ class TestOnlyWhatIsDrawn(unittest.TestCase):
             "analysis": ["Sun path", "Contour",
                          "Out of the wind (darker is calmer)",
                          "Snow drifts (darker is deeper)"]})
+
+    def test_the_planting_zones_in_their_own_three_colours(self):
+        """They were one grey "Shadow", like the shade at an hour (V5.13,
+        F460)."""
+        overlays = (_MAP / "06-overlays.js").read_text(encoding="utf-8")
+        table = re.search(r"var SHADE_ZONE_COLORS = \{.*?\};", overlays,
+                          re.S).group(0)
+        got = _run(table + " out.s = legendModel({analysis: {zones: true}}, "
+                   "legendDetail); out.t = SHADE_ZONE_COLORS;")
+        self.assertEqual([s["title"] for s in got["s"]], ["Planting zones"])
+        self.assertEqual({i["label"]: i["swatch"]["colour"]
+                          for i in got["s"][0]["items"]},
+                         {"Full sun": got["t"]["full_sun"],
+                          "Part shade": got["t"]["partial_shade"],
+                          "Full shade": got["t"]["full_shade"]})
 
     def test_the_old_fixed_entries_are_gone_from_the_page(self):
         page = (_ROOT / "html" / "map.html").read_text(encoding="utf-8")

@@ -419,9 +419,14 @@ class TestThePagesFillThemselves(unittest.TestCase):
         self.assertEqual(panel._rain_barrels.value(), 1)
         self.assertEqual(panel._has_swale.value(), 0)
         self.assertAlmostEqual(panel._garden_area.value(), 88.0)
-        # No boundary: the area keeps what it had rather than reading 0.
+        # What a person types holds until the outline itself changes.
+        panel._garden_area.setValue(60.0)
+        panel.set_site_area(88.0)
+        self.assertAlmostEqual(panel._garden_area.value(), 60.0)
+        # No boundary: it does not read 0, and does not go on saying the size
+        # of the last design's (V5.13; until then it kept that).
         panel.set_site_area(0.0)
-        self.assertAlmostEqual(panel._garden_area.value(), 88.0)
+        self.assertAlmostEqual(panel._garden_area.value(), 200.0)
 
     def test_notes_count_what_was_loaded(self):
         from src.planning_panel import PlanningPanel

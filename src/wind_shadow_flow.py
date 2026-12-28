@@ -27,6 +27,8 @@ undo of a turned dial goes back to), None while it is off.
 
 from __future__ import annotations
 
+from src import ground_picture
+
 #: After the last edit, before the layers are worked out again.
 DELAY_MS = 400
 
@@ -70,6 +72,7 @@ def enable(main, on: bool) -> None:
     main._wind_shadow_on = bool(on)
     main.analysis_panel.show_wind_shadow_on(bool(on))
     if on:
+        ground_picture.choose(main, ground_picture.WIND)
         main.map_widget.set_wind_angle_live(angle(main))
         main.map_widget.set_wind_shadow_visible(True)
         recompute(main)

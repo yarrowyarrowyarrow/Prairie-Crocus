@@ -122,6 +122,20 @@ def on_site_wind(main, rose) -> None:
                             and sc.get("wind_prevailing_deg") is not None))
 
 
+def _refreshed(main, result: dict) -> None:
+    """What a Refresh brought, and what it could not: it had looked the same
+    whether the service had answered or not (V5.13)."""
+    _apply(main, result)
+    rose = result.get("rose") or {}
+    if rose.get("approximate"):
+        main.analysis_panel.add_wind_status(
+            "The weather service did not answer, so this is still the "
+            "region's wind and not your yard's own. Try again later.")
+    elif rose and not result.get("current"):
+        main.analysis_panel.add_wind_status(
+            "The weather service did not answer about the wind now.")
+
+
 def fetch_wind_for_site(main) -> None:
     """Fetch the wind rose + current reading for the site, off-thread, and push
     them into the Wind tab. No-op with a status note when no location is set."""
@@ -146,7 +160,7 @@ def fetch_wind_for_site(main) -> None:
         main._wind_thread = None
 
     thread.started.connect(worker.run)
-    worker.done.connect(lambda result: _apply(main, result))
+    worker.done.connect(lambda result: _refreshed(main, result))
     worker.done.connect(thread.quit)
     thread.finished.connect(_done)
     thread.start()

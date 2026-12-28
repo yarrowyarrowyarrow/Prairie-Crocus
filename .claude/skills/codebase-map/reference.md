@@ -169,6 +169,7 @@ added; trust the source over this list).
 | `src/terrain.py` | Auto-generate slope contour lines and slope-ramp overlays |
 | `src/yard_slope.py` | Qt-free: which way a yard falls, front and back and beside the house, and the words and colours for how steep (F458, V5.13) |
 | `src/slope_page.py` | Site › Slope: the page, what it says of the yard, its key, and what a reopened design and an undo bring back (V5.13) |
+| `src/ground_picture.py` | which one coloured picture of the ground is on the map: slope, shade, planting zones or wind (F460, V5.13) |
 | `src/hrdem.py` | NRCan HRDEM (High Resolution Digital Elevation Model) elevation |
 | `src/terrain_shade.py` | DEM horizon ray-march for terrain self-shadowing (V1.55) |
 | `src/terrain_store.py` | SQLite-backed store for offline terrain data |

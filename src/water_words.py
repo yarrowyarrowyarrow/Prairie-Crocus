@@ -42,6 +42,8 @@ class Given(NamedTuple):
     barrels: int = 0
     swales: int = 0
     ponds: int = 0
+    #: How many roofs of the yard's own ``roof_m2`` is, 0 for the box's own.
+    roofs: int = 0
 
 
 def litres_words(litres: float) -> str:
@@ -89,13 +91,23 @@ def roof_litres(roof: dict, given: Given, season_mm: float) -> float:
 
 def roof_line(roof: dict, given: Given, season_mm: float) -> str:
     """What the roof sheds. Until a downspout says which roof is meant it is
-    the box's, 80 m² to begin with, and said as that: a park with no house in
-    it was told what "the roof" sheds."""
+    the yard's own, all of it (V5.13); with none drawn the box's, 80 m² to
+    begin with, and said as that: a park with no house in it was told what
+    "the roof" sheds."""
     litres = roof_litres(roof, given, season_mm)
-    whose = ("The roof" if roof["downspouts"]
-             else f"A roof of {given.roof_m2:,.0f} m²")
-    return (f"{whose} sheds about {wb.round_litres(litres)} L of it."
+    whose = ("The roof sheds" if roof["downspouts"] else
+             f"{_roofs(given)} shed" if given.roofs > 1 else
+             f"{_roofs(given)} sheds")
+    return (f"{whose} about {wb.round_litres(litres)} L of it."
             if litres > 0 else "")
+
+
+def _roofs(given: Given) -> str:
+    """Whose roof the number is of, as a sentence begins with it."""
+    area = f"{given.roof_m2:,.0f} m²"
+    if given.roofs > 1:
+        return f"Your {given.roofs} roofs, {area} together,"
+    return f"Your roof, {area}," if given.roofs else f"A roof of {area}"
 
 
 def fates(roof: dict) -> list:
@@ -171,11 +183,15 @@ def numbers_html(demand: dict, given: Given, rain: tuple, roof: dict) -> str:
     if roof["downspouts"]:
         rows, said = roof["rows"], wb.roof_words(roof)
     else:
-        rows = [(f"Off a roof of {given.roof_m2:,.0f} m² (the box above)",
+        area = f"{given.roof_m2:,.0f} m²"
+        rows = [(f"Off your {given.roofs} roofs, {area}" if given.roofs > 1
+                 else f"Off your roof, {area}" if given.roofs
+                 else f"Off a roof of {area} (the box above)",
                  roof_litres(roof, given, season_mm))]
         said = ("Put the downspouts on the house's walls (Placement › Yard › "
-                "Water › Downspout) and this counts your roof's water and "
-                "says where it goes.")
+                "Water › Downspout) and this "
+                + ("" if given.roofs else "counts your roof's water and ")
+                + "says where it goes.")
     sheds = rt.table(
         rt.head("The roof's water, May–Sep", ""),
         rt.note(_safe(said), 2) if said else "",

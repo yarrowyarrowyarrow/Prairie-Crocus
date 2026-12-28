@@ -166,13 +166,17 @@ class WaterPage(Page):
             part.setVisible(on)
 
     def show_water(self, plants: list, *, site_config=None, reach=None,
-                   roof_results=None) -> None:
+                   roof_results=None, roofs: list = ()) -> None:
         """The design's water: its plants as the panel is handed them, the
         site's own data, each plant's distance to a spigot
-        (``wb.tap_reach``) and the downspouts' water (``src/runoff.py``)."""
-        given = ww.Given(self.garden_m2.value(), self.roof_m2.value(),
+        (``wb.tap_reach``), the downspouts' water (``src/runoff.py``) and the
+        yard's own ``roofs`` (``frontage.roofs_in``), which the box holds
+        until a person types another."""
+        roof_m2 = self.roof_m2.value()
+        given = ww.Given(self.garden_m2.value(), roof_m2,
                          self.barrel_count.value(), self.swales.value(),
-                         self.ponds.value())
+                         self.ponds.value(),
+                         len(roofs) if round(sum(roofs), 1) == roof_m2 else 0)
         demand = wb.demand_by_type(plants)
         rain = wb.rainfall(site_config)
         roof = wb.roof_water(roof_results or [], sum(rain[0][4:9]))

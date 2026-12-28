@@ -1064,6 +1064,9 @@ class MapWidget(QWebEngineView):
     def clear_shade_zones(self):
         self.run_js(map_js.clear_shade_zones())
 
+    def show_ground_picture(self, name: str):
+        self.run_js(map_js.show_ground_picture(name))
+
     def draw_shadow_polygons(self, polygons: list, bbox: dict, opacity: float):
         """Render true-shape shadows as vector polygons (V1.54)."""
         self.run_js(map_js.draw_shadow_polygons(polygons, bbox, opacity))

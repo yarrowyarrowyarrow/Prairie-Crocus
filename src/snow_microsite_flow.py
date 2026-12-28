@@ -18,6 +18,8 @@ Design principle P3 / P7 / P11 — see docs/DESIGN_PHILOSOPHY.md.
 
 from __future__ import annotations
 
+from src import ground_picture
+
 NO_WIND = ("Snow catch needs your yard's wind: put its pin on the map, or press "
            "Refresh wind data.")
 
@@ -29,6 +31,7 @@ def enable(main, on: bool) -> None:
         main.map_widget.set_snow_catch_visible(False)
         _say(main, "")
         return
+    ground_picture.choose(main, ground_picture.WIND)
     recompute(main)
     main.map_widget.set_snow_catch_visible(True)
 

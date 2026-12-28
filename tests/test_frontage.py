@@ -257,6 +257,33 @@ class TestTheLotHasSides(unittest.TestCase):
                 self.assertEqual(fr.side_toward(ring, 200.0), 200.0)
 
 
+class TestTheYardsOwnRoofs(unittest.TestCase):
+    """What the Water page starts from (V5.13, F459)."""
+
+    LOT = [(-8, -20), (8, -20), (8, 20), (-8, 20)]
+    HOUSE = [(-6, -10), (6, -10), (6, 0), (-6, 0)]
+    GARAGE = [(-7, 12), (-1, 12), (-1, 18), (-7, 18)]
+    NEXT_DOOR = [(12, -12), (28, -12), (28, 6), (12, 6)]
+
+    def test_the_neighbours_shed_nothing_on_it(self):
+        p = _lot(self.LOT, buildings=(self.NEXT_DOOR, self.GARAGE, self.HOUSE))
+        self.assertEqual([round(m2) for m2 in fr.roofs_in(p)], [120, 36])
+
+    def test_a_yard_with_no_building_of_its_own(self):
+        self.assertEqual(fr.roofs_in(_lot(self.LOT)), [])
+        self.assertEqual(
+            fr.roofs_in(_lot(self.LOT, buildings=(self.NEXT_DOOR,))), [])
+        self.assertEqual(fr.roofs_in(None), [])
+
+    def test_with_no_outline_nobody_says_whose_they_are(self):
+        def without(*buildings):
+            p = _lot(self.LOT, buildings=buildings)
+            p["features"] = p["features"][1:]
+            return [round(m2) for m2 in fr.roofs_in(p)]
+        self.assertEqual(without(self.HOUSE), [120])
+        self.assertEqual(without(self.HOUSE, self.NEXT_DOOR), [])
+
+
 class TestEveryoneIsGivenTheSameAnswer(unittest.TestCase):
     """The street's side is read by the plan, the neat edge, the front and the
     back of the yard, the water run, the 3D street and its first view."""

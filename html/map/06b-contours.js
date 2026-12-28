@@ -101,7 +101,7 @@ var _contourLabelPayload = null;
 
 function clearContourLabels() {
   if (contourLabelLayer) {
-    map.removeLayer(contourLabelLayer);
+    groundOff('slope', contourLabelLayer);
     contourLabelLayer = null;
   }
   _contourLabelPayload = null;
@@ -130,9 +130,9 @@ function _contourLabelAreas(payload) {
 
 function layoutContourLabels() {
   var payload = _contourLabelPayload;
-  if (contourLabelLayer) { map.removeLayer(contourLabelLayer); contourLabelLayer = null; }
+  if (contourLabelLayer) { groundOff('slope', contourLabelLayer); contourLabelLayer = null; }
   if (!payload || payload.show_labels === false || !payload.contours) return;
-  contourLabelLayer = L.layerGroup().addTo(map);
+  contourLabelLayer = groundOn('slope', L.layerGroup());   // 06c-one-picture.js
   var interval = payload.interval_m || contourStep(
     payload.contours.map(function (c) { return c.elevation_m; }));
   var areas = _contourLabelAreas(payload);

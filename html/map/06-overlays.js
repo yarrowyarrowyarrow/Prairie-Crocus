@@ -506,7 +506,7 @@
       //           color: hex, show_labels: bool, interval_m?: m,
       //           bbox?: {south, north, west, east}, the area asked for}
       if (autoContourLayer) {
-        map.removeLayer(autoContourLayer);
+        groundOff('slope', autoContourLayer);
         autoContourLayer = null;
       }
       if (!payload || !payload.contours || payload.contours.length === 0) {
@@ -526,7 +526,7 @@
       console.log('[dbg] drawAutoContours: ' + payload.contours.length +
                   ' contours, ' + _segCount + ' segments, ' +
                   _vertCount + ' vertices');
-      autoContourLayer = L.layerGroup().addTo(map);
+      autoContourLayer = groundOn('slope', L.layerGroup());   // 06c-one-picture.js
 
       var color = payload.color || '#5d4037';
       // Every 5th line counted from round heights is an index line, drawn a
@@ -557,16 +557,16 @@
       // payload: {image: data-url, bbox: {south, north, west, east}, opacity: 0..1,
       //           key: [{colour, label}, …], what the legend says of it (F458)}
       if (slopeOverlayLayer) {
-        map.removeLayer(slopeOverlayLayer);
+        groundOff('slope', slopeOverlayLayer);
         slopeOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
       var bnds = L.latLngBounds([b.south, b.west], [b.north, b.east]);
-      slopeOverlayLayer = L.imageOverlay(payload.image, bnds, {
+      slopeOverlayLayer = groundOn('slope', L.imageOverlay(payload.image, bnds, {
         opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.6,
         interactive: false, pane: 'terrainPane'
-      }).addTo(map);
+      }));
       slopeOverlayLayer._key = payload.key || [];
       // Under the outline and the design, over the tiles (01-core.js, F342).
     }
@@ -579,16 +579,16 @@
 
     function clearAutoTerrain() {
       if (autoContourLayer) {
-        map.removeLayer(autoContourLayer);
+        groundOff('slope', autoContourLayer);
         autoContourLayer = null;
       }
       clearContourLabels();                          // 06b-contours.js
       if (slopeOverlayLayer) {
-        map.removeLayer(slopeOverlayLayer);
+        groundOff('slope', slopeOverlayLayer);
         slopeOverlayLayer = null;
       }
       if (waterOverlayLayer) {
-        map.removeLayer(waterOverlayLayer);
+        groundOff('slope', waterOverlayLayer);
         waterOverlayLayer = null;
       }
     }
@@ -602,12 +602,12 @@
       // payload: {image: data-url, bbox: {south,north,west,east},
       //   opacity: 0..1, arrows: [{lat,lng,bearing,strength}, …], stands: bool}
       if (waterOverlayLayer) {
-        map.removeLayer(waterOverlayLayer);
+        groundOff('slope', waterOverlayLayer);
         waterOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
-      waterOverlayLayer = L.layerGroup().addTo(map);
+      waterOverlayLayer = groundOn('slope', L.layerGroup());
       waterOverlayLayer._stands = !!payload.stands;
       L.imageOverlay(payload.image,
         L.latLngBounds([b.south, b.west], [b.north, b.east]),
@@ -646,22 +646,22 @@
     }
 
     // ── Shade overlay (V1.51) — a SEPARATE image layer from the slope
-    // overlay so the two can be shown at once. Mirrors drawSlopeOverlay.
+    // overlay's (one is shown at a time since V5.13). Mirrors drawSlopeOverlay.
     var shadeOverlayLayer = null;
 
     function drawShadeOverlay(payload) {
       // payload: {image: data-url, bbox: {south, north, west, east}, opacity}
       if (shadeOverlayLayer) {
-        map.removeLayer(shadeOverlayLayer);
+        groundOff('shade', shadeOverlayLayer);
         shadeOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
       var bnds = L.latLngBounds([b.south, b.west], [b.north, b.east]);
-      shadeOverlayLayer = L.imageOverlay(payload.image, bnds, {
+      shadeOverlayLayer = groundOn('shade', L.imageOverlay(payload.image, bnds, {
         opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.5,
         interactive: false
-      }).addTo(map);
+      }));
     }
 
     function setShadeOverlayOpacity(opacity) {
@@ -672,7 +672,7 @@
 
     function clearShadeOverlay() {
       if (shadeOverlayLayer) {
-        map.removeLayer(shadeOverlayLayer);
+        groundOff('shade', shadeOverlayLayer);
         shadeOverlayLayer = null;
       }
     }
@@ -732,17 +732,17 @@
             interactive: false, renderer: canvasRenderer }
         ).addTo(shadeZonesLayer);
       });
-      shadeZonesLayer.addTo(map);
+      groundOn('zones', shadeZonesLayer);
     }
 
     function setShadeZonesVisible(visible) {
       if (!shadeZonesLayer) return;
-      if (visible) { shadeZonesLayer.addTo(map); }
-      else { map.removeLayer(shadeZonesLayer); }
+      if (visible) { groundOn('zones', shadeZonesLayer); }
+      else { groundOff('zones', shadeZonesLayer); }
     }
 
     function clearShadeZones() {
-      if (shadeZonesLayer) { map.removeLayer(shadeZonesLayer); shadeZonesLayer = null; }
+      if (shadeZonesLayer) { groundOff('zones', shadeZonesLayer); shadeZonesLayer = null; }
     }
 
     // ── Vector shadow overlay (true-shape polygons) ─────────────────────────
@@ -771,7 +771,7 @@
         // treats trailing rings as holes.
         L.polygon(rings, _shadowStyle(opacity)).addTo(shadowPolyLayer);
       });
-      shadowPolyLayer.addTo(map);
+      groundOn('shade', shadowPolyLayer);
     }
 
     function setShadowPolygonOpacity(opacity) {
@@ -783,7 +783,7 @@
 
     function clearShadowPolygons() {
       if (shadowPolyLayer) {
-        map.removeLayer(shadowPolyLayer);
+        groundOff('shade', shadowPolyLayer);
         shadowPolyLayer = null;
       }
     }
@@ -805,9 +805,9 @@
     function clearWindOverlay() { _windArrows = null; _drawWindArrows(); }
 
     function _drawWindArrows() {
-      if (windLayer) { map.removeLayer(windLayer); windLayer = null; }
+      if (windLayer) { groundOff('wind', windLayer); windLayer = null; }
       if (!_windArrows) return;
-      windLayer = L.layerGroup().addTo(map);
+      windLayer = groundOn('wind', L.layerGroup());
       var size = map.getSize(), to = (_windArrows.direction_from + 180) * Math.PI / 180;
       var level = { 'Light': 1, 'Moderate': 2, 'Strong': 3, 'Very Strong': 4 }[
         _windArrows.speed_label] || 2;
@@ -985,7 +985,7 @@
           });
         });
       });
-      if (_windShadowOn && !map.hasLayer(windGhostLayer)) windGhostLayer.addTo(map);
+      if (_windShadowOn) groundOn('wind', windGhostLayer);
     }
 
     function setWindCasters(list) { _windCasters = list || []; }
@@ -994,7 +994,7 @@
       _windAngle = deg;
       if (!_windShadowOn) return;
       // Live: show the fast ghost, hide the now-stale merged shape.
-      if (windShadowLayer && map.hasLayer(windShadowLayer)) map.removeLayer(windShadowLayer);
+      groundOff('wind', windShadowLayer);
       _drawWindGhost();
     }
 
@@ -1011,17 +1011,17 @@
       if (typeof payload.wind_from_deg === 'number') _windAngle = payload.wind_from_deg;
       // Authoritative result in — drop the ghost, show the clean merged layer.
       if (windGhostLayer) windGhostLayer.clearLayers();
-      if (_windShadowOn && !map.hasLayer(windShadowLayer)) windShadowLayer.addTo(map);
+      if (_windShadowOn) groundOn('wind', windShadowLayer);
     }
 
     function setWindShadowVisible(v) {
       _windShadowOn = !!v;
       if (_windShadowOn) {
-        if (windShadowLayer && windShadowLayer.getLayers().length) windShadowLayer.addTo(map);
+        if (windShadowLayer && windShadowLayer.getLayers().length) groundOn('wind', windShadowLayer);
         else _drawWindGhost();
       } else {
-        if (windShadowLayer) map.removeLayer(windShadowLayer);
-        if (windGhostLayer) map.removeLayer(windGhostLayer);
+        groundOff('wind', windShadowLayer);
+        groundOff('wind', windGhostLayer);
       }
     }
 
@@ -1053,16 +1053,16 @@
             .addTo(snowCatchLayer);
         });
       });
-      if (!map.hasLayer(snowCatchLayer)) snowCatchLayer.addTo(map);
+      groundOn('wind', snowCatchLayer);
     }
 
     function setSnowCatchVisible(v) {
       if (!snowCatchLayer) return;
-      if (v) { snowCatchLayer.addTo(map); } else { map.removeLayer(snowCatchLayer); }
+      if (v) { groundOn('wind', snowCatchLayer); } else { groundOff('wind', snowCatchLayer); }
     }
 
     function clearSnowCatch() {
-      if (snowCatchLayer) { snowCatchLayer.clearLayers(); map.removeLayer(snowCatchLayer); }
+      if (snowCatchLayer) { snowCatchLayer.clearLayers(); groundOff('wind', snowCatchLayer); }
     }
 
     // Called from the plant drag handler (03-plants.js) so dragged plants'
@@ -1083,7 +1083,7 @@
         });
         if (best) _windDrag.push({ c: best, markerId: o.markerId });
       });
-      if (windShadowLayer && map.hasLayer(windShadowLayer)) map.removeLayer(windShadowLayer);
+      groundOff('wind', windShadowLayer);
     }
 
     function windShadowApplyDrag(currentByMarkerId) {

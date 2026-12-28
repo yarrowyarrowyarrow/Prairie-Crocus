@@ -883,12 +883,12 @@ class MainWindow(QMainWindow):
         self.site_panel.site_photo_clear_requested.connect(
             lambda: site_photo_flow.clear_site_photo(self))
 
-        # The sun path's and the relationship web's switches are offered only
-        # while their overlay is drawn (V3.19, QF-19; MainWindow is at its
-        # method ceiling), and the Wind page's act at once (V1.68, V5.13).
-        from src import overlay_switches, wind_shadow_flow
+        # Switches offered only while their overlay is drawn (V3.19, QF-19), the
+        # Wind page's (V1.68, V5.13), and one picture of the ground at a time.
+        from src import ground_picture, overlay_switches, wind_shadow_flow
         overlay_switches.install(self)
         wind_shadow_flow.install(self)
+        ground_picture.install(self)
         # "What the bee sees" (F37): the Bees tab drives the map recolour direct
         # (payload is built panel-side, so no new MainWindow method is needed).
         self.analysis_panel.bee_map_overlay_requested.connect(
@@ -2009,8 +2009,7 @@ class MainWindow(QMainWindow):
         self.plant_panel.set_site_area(boundary_area_m2(self._project))
         from src.maintenance_calendar import ground_of   # the hours (V3.80)
         self.planning_panel.set_ground(lambda: ground_of(self._project))
-        from src.water_budget import tap_reach        # city water (V3.76)
-        self.planning_panel.set_tap_reach(tap_reach(self._project))
+        self.planning_panel.set_water_from(self._project)   # taps, roofs
         self.planning_panel.set_site_config(
             self._project.get("properties", {}).get("site_config") or {})
 

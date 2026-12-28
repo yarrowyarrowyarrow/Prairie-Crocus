@@ -122,6 +122,7 @@ class TestJsEntryPointsExist(unittest.TestCase):
         "drawWaterOverlay", "clearAutoTerrain",
         "drawShadeOverlay", "setShadeOverlayOpacity", "clearShadeOverlay",
         "drawShadeZones", "setShadeZonesVisible", "clearShadeZones",
+        "showGroundPicture",                 # V5.13, F460
         "drawSitePhotoOverlay", "setSitePhotoVisible", "setSitePhotoOpacity",
         "clearSitePhoto",
         "drawSnowCatch", "setSnowCatchVisible", "clearSnowCatch",
@@ -166,6 +167,11 @@ class TestJsEntryPointsExist(unittest.TestCase):
 # ── Builder behaviour ───────────────────────────────────────────────────────
 
 class TestModeBuilders(unittest.TestCase):
+
+    def test_which_picture_of_the_ground_is_in_front(self):
+        self.assertEqual(mj.show_ground_picture("slope"),
+                         'showGroundPicture("slope");')
+        self.assertEqual(mj.show_ground_picture(""), 'showGroundPicture("");')
 
     def test_set_mode_simple(self):
         self.assertEqual(mj.set_mode("sun_anchor"),

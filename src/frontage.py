@@ -385,6 +385,29 @@ def house_of(ring_xy: Optional[list], buildings_xy: list) -> Optional[list]:
 def house_in(project: dict) -> Optional[dict]:
     """The feature of a design that is the lot's own house
     (:func:`house_of`), or ``None`` with no building."""
+    lot, walls = _walls(project)
+    house = house_of(lot, [ring for ring, _f in walls])
+    return next((f for ring, f in walls if ring is house), None)
+
+
+def roofs_in(project: dict) -> list:
+    """The area of each roof of the yard's own, m², the largest first (V5.13,
+    F459): the house, the garage, the shed, and not the neighbours' that a scan
+    brings for their shade. With no outline to say whose is whose, the one
+    building there is, and of several none."""
+    from src.geometry import in_ring, signed_area
+    lot, walls = _walls(project)
+    if len(lot) >= 3:
+        walls = [(ring, f) for ring, f in walls
+                 if in_ring(sum(p[0] for p in ring) / len(ring),
+                            sum(p[1] for p in ring) / len(ring), lot)]
+    elif len(walls) > 1:
+        return []
+    return sorted((abs(signed_area(ring)) for ring, _f in walls), reverse=True)
+
+
+def _walls(project: dict) -> tuple:
+    """``(the outline, [(a building's ring, its feature), …])``, in metres."""
     from src import yard_kinds
     from src.projection import Projector
     walls = []
@@ -394,15 +417,14 @@ def house_in(project: dict) -> Optional[dict]:
             if ring:
                 walls.append((ring, f))
     if not walls:
-        return None
+        return [], []
     lng0, lat0 = walls[0][0][0][:2]
     proj = Projector(lat0, lng0)
 
     def metres(ring):
         return [proj.to_xy(p[1], p[0]) for p in ring]
-    flat = [metres(ring) for ring, _f in walls]
-    house = house_of(metres(boundary_ring(project)), flat)
-    return next((f for r, (_ring, f) in zip(flat, walls) if r is house), None)
+    return (metres(boundary_ring(project)),
+            [(metres(ring), f) for ring, f in walls])
 
 
 def lane_behind(project: dict, front: Frontage) -> bool:

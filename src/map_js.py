@@ -742,6 +742,12 @@ def clear_shade_zones() -> str:
     return "clearShadeZones();"
 
 
+def show_ground_picture(name: str) -> str:
+    """Which coloured picture of the ground is in front (V5.13, F460): "slope",
+    "shade", "zones" or "wind"; "" shows all there are."""
+    return f"showGroundPicture({_jsstr(name)});"
+
+
 def draw_shadow_polygons(polygons: list, bbox: dict, opacity: float) -> str:
     """Render true-shape shadows as vector polygons (V1.54). ``polygons`` is a
     list of rings-lists of ``[lat, lng]`` pairs (exterior first, then holes)."""

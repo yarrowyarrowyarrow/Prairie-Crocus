@@ -458,7 +458,8 @@ class TestThePage(unittest.TestCase):
         self.assertEqual(got[0]["interval_m"], 0.5)
 
     def _main(self):
-        main = mock.Mock(site_panel=self.panel, _slope_drawn=None)
+        main = mock.Mock(site_panel=self.panel, _slope_drawn=None,
+                         _ground_picture="", _ground_recent=None, _zones=None)
         main._map_events._project_boundary_latlng.return_value = None
         return main
 

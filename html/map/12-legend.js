@@ -29,6 +29,8 @@
       plants: [['type', 'Type'], ['species', 'Species']],
       boundaries: [['simple', 'Simple'], ['named', 'Named']]
     };
+    var _ZONE_WORDS = [['full_sun', 'Full sun'], ['partial_shade', 'Part shade'],
+                       ['full_shade', 'Full shade']];
     var _HEDGE_WORDS = { hedge: 'Hedge', fence: 'Fence',
                          living_fence: 'Living fence', windbreak: 'Windbreak' };
 
@@ -146,7 +148,7 @@
     //   shapes      [{label, stroke, fill, dashed, casts}]
     //   measurements  how many are shown
     //   analysis    {slope ([{colour, label}, …], as its picture was sent),
-    //               water, stands, sun, shade, contour (its colour),
+    //               water, stands, sun, shade, zones, contour (its colour),
     //               wind (the arrows), calm (the ground out of it), snow}
     // Sections in order, each {key, title, items, options?, value?}; empty ones
     // are left out, so nothing is named that is not drawn.
@@ -188,12 +190,18 @@
       add('slope', 'How steep the ground is', (a.slope || []).map(function (k) {
         return { swatch: { kind: 'solid', colour: k.colour }, label: k.label };
       }));
+      // And the planting zones' three (F460): they were "Shadow", in grey.
+      add('zones', 'Planting zones', (a.zones ? _ZONE_WORDS : []).map(function (z) {
+        return { swatch: { kind: 'solid', colour: SHADE_ZONE_COLORS[z[0]] }, label: z[1] };
+      }));
       if (a.water) an.push({ swatch: { kind: 'dot', colour: '#1565c0' },
                              label: 'Where rain gathers (bigger is more)' });
       if (a.stands) an.push({ swatch: { kind: 'solid', colour: '#00e5ff' },
                               label: 'Where rain would stand' });
       if (a.sun) an.push({ swatch: { kind: 'dot', colour: '#ffb300' }, label: 'Sun path' });
-      if (a.shade) an.push({ swatch: { kind: 'dot', colour: '#455a64' }, label: 'Shadow' });
+      // As it looks over a light map; the layer's own indigo was near black here.
+      if (a.shade) an.push({ swatch: { kind: 'solid', colour: '#9fa8da' },
+                             label: 'Shade at the chosen hour' });
       if (a.contour) an.push({ swatch: { kind: 'line', colour: a.contour }, label: 'Contour' });
       if (a.wind) an.push({ swatch: { kind: 'line', colour: '#0d47a1' }, label: 'Wind direction' });
       if (a.calm) an.push({ swatch: { kind: 'dot', colour: '#5fa3c4' },
@@ -349,7 +357,7 @@
         water: _shown(waterOverlayLayer),
         stands: _shown(waterOverlayLayer) && !!waterOverlayLayer._stands,
         sun: _shown(sunPathLayer),
-        shade: _shown(shadeOverlayLayer) || _shown(shadowPolyLayer) || _shown(shadeZonesLayer),
+        shade: _shown(shadeOverlayLayer) || _shown(shadowPolyLayer), zones: _shown(shadeZonesLayer),
         contour: contour,
         wind: _shown(windLayer), snow: _shown(snowCatchLayer),
         calm: _shown(windShadowLayer) || _shown(windGhostLayer)

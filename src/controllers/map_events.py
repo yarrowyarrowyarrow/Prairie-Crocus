@@ -28,8 +28,8 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import (outline_check, shade_words, site_data_flow, slope_page,
-                 status_line)
+from src import (ground_picture, outline_check, shade_words, site_data_flow,
+                 slope_page, status_line)
 from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
@@ -1326,8 +1326,7 @@ class MapEventRouter:
             d_lat = self._grid_spacing([r["centroid_lat"] for r in rows]) or 0.00004
             d_lng = self._grid_spacing([r["centroid_lng"] for r in rows]) or 0.00006
             if cells:
-                self._main.map_widget.draw_shade_zones(cells, d_lat, d_lng)
-                self._main.analysis_panel.mark_zones_shown()
+                ground_picture.show_zones(self._main, cells, d_lat, d_lng)
         except Exception:  # noqa: BLE001 — visualisation is best-effort
             pass
         self._main.statusBar().showMessage("Planting zones classified.", 3000)

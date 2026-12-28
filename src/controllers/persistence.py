@@ -28,7 +28,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 import src.project as project_io
-from src import drawing_flow
+from src import drawing_flow, ground_picture
 from src.app_version import running_version
 from src.branding import window_title
 from src.log import get_logger
@@ -498,6 +498,7 @@ class PersistenceController:
                 "angle": getattr(m, "_wind_shadow_angle", None),
             },
             "sun": getattr(m, "_active_sun_state", None),
+            "ground": ground_picture.state(m),
             "pin": {"lat": sc.get("latitude"), "lng": sc.get("longitude"),
                     "label": sc.get("pin_label")},
         }
@@ -592,6 +593,7 @@ class PersistenceController:
         else:
             m.map_widget.clear_sun_path()
             m._active_sun_state = None
+        ground_picture.restore(m, target.get("ground"))      # last: it orders them
 
     def _redraw_shade(self, payload, opacity):
         """Redraw a cached shade overlay synchronously (no worker) — raster or

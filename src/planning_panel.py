@@ -122,6 +122,8 @@ class PlanningPanel(QWidget):
         self._garden_area, self._roof_area = page.garden_m2, page.roof_m2
         self._rain_barrels = page.barrel_count
         self._has_swale, self._has_pond = page.swales, page.ponds
+        self._own_roofs: list = []             # each its m² (frontage.roofs_in)
+        self._box_starts: dict = {}            # a box → [as built, last given]
         self._water_answer, self._water_results = page.answer, page.results
         page.changed.connect(self._poke)
         self._tabs.addTab(page, "Water")
@@ -137,25 +139,46 @@ class PlanningPanel(QWidget):
             self._placed_plants,
             site_config=getattr(self, "_site_config", None),
             reach=getattr(self, "_tap_reach", None),
-            roof_results=getattr(self, "_roof_results", None))
+            roof_results=getattr(self, "_roof_results", None),
+            roofs=self._own_roofs)
 
-    def set_tap_reach(self, reach: dict) -> None:
-        """Each plant's distance to the nearest spigot (V3.76,
-        ``water_budget.tap_reach``), for the page's city-water line."""
-        self._tap_reach = dict(reach or {})
+    def set_water_from(self, project: dict) -> None:
+        """What the page takes from the design itself: each plant's distance to
+        the nearest spigot (V3.76), and the yard's own roofs (V5.13, F459)."""
+        from src.frontage import roofs_in
+        from src.water_budget import tap_reach
+        self._tap_reach = tap_reach(project)
+        self._own_roofs = roofs_in(project)
+        self._start_roof()
         self._poke()
 
     def set_roof_water(self, results: list) -> None:
         """Each downspout's water as ``src/runoff.py`` followed it (V3.86,
-        F281), for the page's roof table; the roof box starts from the roof
-        the downspouts drain, as the garden area starts from the outline."""
+        F281), for the page's roof table."""
         self._roof_results = list(results or [])
-        roof = sum(r.roof_m2 or 0.0 for r in self._roof_results)
-        if roof > 0:
-            self._roof_area.blockSignals(True)
-            self._roof_area.setValue(round(roof, 1))
-            self._roof_area.blockSignals(False)
+        self._start_roof()
         self._poke()
+
+    def _start_roof(self) -> None:
+        """The roof the downspouts drain, else the yard's own. Until V5.13 it
+        was 80 m² until there were downspouts, beside a house the scan had
+        measured at 137."""
+        drained = sum(r.roof_m2 or 0.0
+                      for r in getattr(self, "_roof_results", None) or [])
+        self._start_box(self._roof_area, drained or sum(self._own_roofs))
+
+    def _start_box(self, box, value: float) -> None:
+        """A box starts from the design, and holds what a person types over it
+        until the design's own number changes. With nothing of its kind in the
+        design it is back where it began, and not at the last design's."""
+        begun, last = self._box_starts.setdefault(box, [box.value(), 0.0])
+        value = round(float(value or 0.0), 1)
+        if value == last:
+            return
+        self._box_starts[box][1] = value
+        box.blockSignals(True)
+        box.setValue(value or begun)
+        box.blockSignals(False)
 
     def set_site_config(self, site_config: dict) -> None:
         """The site's fetched data, for the Water page's rainfall (V3.20)."""
@@ -368,13 +391,10 @@ class PlanningPanel(QWidget):
         return ground
 
     def set_site_area(self, area_m2: float) -> None:
-        """The Water page's garden area starts from the drawn boundary (V3.05);
-        with no boundary it keeps whatever it held."""
-        if area_m2 and area_m2 > 0:
-            self._garden_area.blockSignals(True)
-            self._garden_area.setValue(round(float(area_m2), 1))
-            self._garden_area.blockSignals(False)
-            self._poke()
+        """The Water page's garden area starts from the drawn boundary
+        (V3.05)."""
+        self._start_box(self._garden_area, area_m2)
+        self._poke()
 
     def set_notes(self, text: str):
         """Load notes from project (called on project open)."""
