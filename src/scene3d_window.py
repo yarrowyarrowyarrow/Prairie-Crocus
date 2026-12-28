@@ -80,8 +80,8 @@ from src import scene3d_edit_flow as edit_flow
 from src import scene3d_tour_flow as tour_flow
 from src import scene3d_ahead_flow as ahead_flow
 from src import scene3d_garden_flow as garden_flow
-from src import scene3d_rain_flow as rain_flow
 from src import scene3d_make_flow as make_flow
+from src import scene3d_flyover_flow as flyover_flow
 from src import scene3d_settle_flow as settle_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
@@ -163,6 +163,7 @@ class Scene3DWindow(QWidget):
 
         self.viewer = Map3DWidget(self)
         make_flow.attach(self)        # the sliders' scenes, beside the window (V4.86, F396)
+        flyover_flow.attach(self)     # after it: whether the page is busy is what it reads
         settle_flow.attach(self)      # what follows the picture (V4.86, F396)
         ahead_flow.attach(self)       # and what is next, while it rests (F340)
 
@@ -691,68 +692,16 @@ class Scene3DWindow(QWidget):
     def _advance_tour_month(self):
         tour_flow.advance(self)
 
-    # ── Cinematic "Flyover" (V2.13) ───────────────────────────────────────
+    # ── Cinematic "Flyover" (V2.13; src/scene3d_flyover_flow.py) ──────────
 
     def _on_flyover(self, on: bool):
-        """Start/stop the cinematic flyover. Turns off the interactive modes,
-        enables the viewer's auto-orbit, and steps the storyboard on a timer."""
-        from PyQt6.QtCore import QTimer
-        if on:
-            for mode in (self._flying, self._walking):
-                if mode.isChecked():
-                    mode.setChecked(False)
-            self.viewer.set_cinematic(True)
-            # The Flyover is the presentation mode (V4.18, F308): the strip
-            # goes, the picture has the window and the keys, and carries
-            # its own way out (Esc, or the letterbox's Leave).
-            self.doors.setVisible(False)
-            self.viewer.setFocus()
-            # A shower after the seasons when there is roof water to show
-            # (V4.16: a beat of the tour, never a button of its own).
-            self._fly_frames = stops.flyover_storyboard(
-                rain=rain_flow.has_downspouts(self))
-            self._fly_idx = 0
-            if self._fly_timer is None:
-                self._fly_timer = QTimer(self)
-                self._fly_timer.timeout.connect(self._advance_flyover)
-            self._advance_flyover()               # show the first beat at once
-            self._fly_timer.start(2200)
-        else:
-            if self._fly_timer is not None:
-                self._fly_timer.stop()
-            self.viewer.set_cinematic(False)
-            self.viewer.show_rain(False)
-            self.doors.setVisible(True)
+        flyover_flow.turn(self, on)
 
     def _on_flyover_paused(self, paused: bool):
-        """Hold or go on with the Flyover's storyboard (Space in the picture).
-        A pause after the Flyover was switched off changes nothing."""
-        if self._fly_timer is None or not self._fly_btn.isChecked():
-            return
-        if paused:
-            self._fly_timer.stop()
-        else:
-            self._fly_timer.start(2200)
+        flyover_flow.hold(self, paused)
 
     def _advance_flyover(self):
-        """Apply the next storyboard keyframe (looping), pushing the scene once
-        and updating the caption."""
-        if not self._fly_frames:
-            return
-        year, month, hour, big, sub = self._fly_frames[self._fly_idx]
-        self._fly_idx = (self._fly_idx + 1) % len(self._fly_frames)
-        # Set all three sliders without three separate scene pushes.
-        for w, v in ((self._year, year), (self._month, month), (self._hour, hour)):
-            w.blockSignals(True); w.setValue(v); w.blockSignals(False)
-        self._update_labels()
-        self.viewer.set_cinematic_caption(big, sub)
-        make_flow.slide(self)
-        # The shower is held while it falls; every other beat is 2.2 s.
-        rain = (year, month, hour, big, sub) == stops.RAIN_BEAT
-        if rain:                     # (after its scene: another month ends a shower)
-            make_flow.after(self, lambda: rain_flow.play(self))
-        if self._fly_timer is not None and self._fly_timer.isActive():
-            self._fly_timer.setInterval(stops.RAIN_HOLD_MS if rain else 2200)
+        flyover_flow.advance(self)
 
     def follow_design(self):
         """The design changed (``src/follow_design.py``): rebuild the scene,

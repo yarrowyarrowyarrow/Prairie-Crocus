@@ -99,7 +99,7 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/llm_design.py": 3346,
         "src/db/polycultures.py": 2486,
         "src/polyculture_panel.py": 2447,
-        "src/site_panel.py": 2331,
+        "src/site_panel.py": 2242,
         "src/data_quality.py": 2422,
         "src/app.py": 2283,
         "src/controllers/map_events.py": 1877,

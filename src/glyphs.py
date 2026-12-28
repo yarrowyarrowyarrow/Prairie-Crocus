@@ -488,6 +488,20 @@ def drop(p: QPainter, rect: QRectF, colour: str = ps.WATER) -> None:
     p.restore()
 
 
+def flake(p: QPainter, rect: QRectF, colour: str = ps.SNOW) -> None:
+    """A snowflake: six arms, a pair of barbs on each (V5.13)."""
+    p.save()
+    _box(p, rect)
+    _line(p, colour, 6.5)
+    p.translate(50, 50)
+    for _arm in range(6):
+        p.drawLine(QPointF(0, 0), QPointF(0, -42))
+        for side in (-1, 1):
+            p.drawLine(QPointF(0, -23), QPointF(side * 13, -34))
+        p.rotate(60)
+    p.restore()
+
+
 # ── The jobs of a year (``conversion_plan``) ────────────────────────────────
 
 def _dry(p, c) -> None:

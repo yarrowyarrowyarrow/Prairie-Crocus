@@ -198,7 +198,7 @@ class TheRainInTheViewer(unittest.TestCase):
     def _js(self):
         return ("const _esc = (s) => String(s);\n"
                 + _between("28e-rain.js", "// Downspouts that say the same",
-                           "// On whatever is there"))
+                           "// ── the sky closes"))
 
     def test_downspouts_that_say_the_same_are_said_once(self):
         html = run_node(self._js() + "console.log(JSON.stringify(rainNoteHtml(["

@@ -403,6 +403,7 @@ vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdSky;');
     if (run && run < 3 || look.stage) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
+    if (typeof groundWets === 'function') f = groundWets(shader, f, made.of);   // rain (28e-rain.js, V5.13)
     shader.fragmentShader = _GD_PARS + f;
   };
   mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;

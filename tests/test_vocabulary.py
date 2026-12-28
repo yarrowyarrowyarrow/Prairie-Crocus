@@ -73,6 +73,8 @@ SIMPLE_MODULES = (
     "scene3d_creature_list.py", "scene3d_picker.py", "scene3d_tour_flow.py",
     # V4.18 (F282): a creature's card beside the Fly as… list.
     "scene3d_creature_card.py",
+    # V5.13 (F435): the year's rain and snow, under Site Info's four lines.
+    "rain_picture.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.

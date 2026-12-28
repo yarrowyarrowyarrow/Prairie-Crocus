@@ -84,7 +84,7 @@ class Colours(unittest.TestCase):
 
     def test_a_mark_can_be_seen_on_its_card(self):
         for mark in (ps.FLOWER, ps.FRUIT, ps.HARVEST, ps.LEAF, ps.WATER,
-                     ps.HOURS, ps.BARE, ps.FAR):
+                     ps.SNOW, ps.HOURS, ps.BARE, ps.FAR):
             self.assertGreaterEqual(contrast(mark, ps.CARD), 3.0, mark)
 
     def _told_apart(self, colours, least=8.0, plain=15.0):
@@ -98,6 +98,7 @@ class Colours(unittest.TestCase):
     def test_colours_drawn_together_are_told_apart_by_everybody(self):
         self._told_apart((ps.FLOWER, ps.FRUIT, ps.HARVEST))
         self._told_apart((ps.LEAF, ps.BARE))
+        self._told_apart((ps.WATER, ps.SNOW, ps.LEAF))       # the year's rain
 
     def test_where_the_roofs_water_goes_is_told_apart(self):
         from src.water_words import FATE_INK

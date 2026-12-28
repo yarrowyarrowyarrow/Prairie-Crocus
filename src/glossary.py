@@ -59,11 +59,7 @@ ECOREGION = "ecoregion"
 ELEVATION = "elevation"
 ASPECT = "aspect"
 PREVAILING_WIND = "prevailing_wind"
-RAIN_ANNUAL = "rain_annual"
-RAIN_MONTHLY = "rain_monthly"
-RAIN_GROWING = "rain_growing"
-RAIN_SNOW = "rain_snow"
-RAIN_SOURCE = "rain_source"
+RAIN = "rain"
 SNOW_COVER = "snow_cover"
 THAW_STRESS = "thaw_stress"
 SOIL_PH = "soil_ph"
@@ -124,30 +120,15 @@ _ENTRIES = (
         "its place. The full seasonal rose is in Site → Wind, with "
         "Advanced tools on."),
     Entry(
-        RAIN_ANNUAL, "Annual mean rainfall",
-        "Total precipitation in an average year, as liquid water. Useful for "
-        "comparing against a plant's water needs — but the annual total hides "
-        "*when* the water arrives, which is what the rows below are for."),
-    Entry(
-        RAIN_MONTHLY, "Monthly rainfall",
-        "The same yearly total broken out month by month, so you can see "
-        "whether the water comes while plants are actively growing or arrives "
-        "in one spring pulse and then stops."),
-    Entry(
-        RAIN_GROWING, "Growing-season rain",
-        "The share of the year's water that falls while roots can actually use "
-        "it. This, rather than the annual total, is the number that decides "
-        "whether a planting will need watering to establish."),
-    Entry(
-        RAIN_SNOW, "Snow, as melt water",
-        "Winter precipitation expressed as the liquid water it becomes when it "
-        "melts. It is shown separately because it waters differently: it "
-        "arrives as one pulse at spring melt rather than spread through the "
-        "season."),
-    Entry(
-        RAIN_SOURCE, "Where the rainfall came from",
-        "Which dataset these climate normals were read from, and over what "
-        "period they were averaged."),
+        RAIN, "Rain and snow",
+        "Each column is the water an average month brings, in millimetres: "
+        "1 mm is a litre on every square metre. Snow is counted as the water "
+        "it melts to.\n\n"
+        "Rain while plants are growing is what a new planting drinks, and it "
+        "decides how much you will have to water. The melt comes nearly all "
+        "at once: it soaks in deep, where trees and shrubs draw on it through "
+        "the summer, and some of it runs off ground that is still frozen, or "
+        "that slopes."),
     Entry(
         SNOW_COVER, "Snow cover",
         "How reliably snow lies here, and how deep. Snow is insulation, not "

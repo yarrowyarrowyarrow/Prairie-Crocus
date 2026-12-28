@@ -120,7 +120,7 @@ class ThePresentation(unittest.TestCase):
         self.assertIsNotNone(rule, "one rule over the page's overlays")
         kept = set(re.findall(r":not\(([^)]*)\)", rule.group(0)))
         self.assertEqual(kept, {"canvas", ".cine-bar", "#cine-cap",
-                                "#rain-tint", "#rain-note", "#offline",
+                                "#rain-note", "#offline",
                                 "script", "style"})
 
     def test_the_way_out_is_in_the_letterbox(self):

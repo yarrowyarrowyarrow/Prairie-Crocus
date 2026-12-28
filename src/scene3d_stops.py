@@ -154,7 +154,7 @@ RAIN_BEAT = (25, 6, 15, "A summer shower", "where the roof's water goes")
 #: The shower's length and its fade, s: the viewer's own (``RAIN`` in
 #: html/scene3d/28e-rain.js), held to these by tests/test_scene3d_stops.py.
 RAIN_SECONDS = 15
-RAIN_FADE_S = 1.2
+RAIN_FADE_S = 2.4
 #: How long the Flyover holds on it, ms: the shower, its fade and a moment
 #: over (V4.23). Held for the 15 s alone, the next beat's scene stopped the
 #: rain (a new scene ends it, 28e-rain.js) the moment it began to fade: cut.

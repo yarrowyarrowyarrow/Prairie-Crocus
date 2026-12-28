@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src import glossary, ui_style
+from src.rain_picture import RainCard
 from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
 #: Appended to each explained widget's stylesheet so the widget's own `color:`
@@ -526,6 +527,9 @@ class SitePanel(QWidget):
         self._summary_empty.setWordWrap(True)
         sum_col.addWidget(self._summary_empty)
         layout.addWidget(self._summary_box)
+        # The year's water, drawn (F435, V5.13), with a pin that has normals.
+        self._rain_card = RainCard()
+        layout.addWidget(self._rain_card)
 
         self._details_btn = QPushButton("Details ▸")
         self._details_btn.setCheckable(True)
@@ -553,7 +557,7 @@ class SitePanel(QWidget):
         layout.addLayout(coords_row)
 
         # ── Hardiness + climate ──────────────────────────────────────
-        # Order: zone → GDD → frost window → rainfall → soil sit directly
+        # Order: zone → GDD → frost window → soil sit directly
         # under the pin so the most-asked-for site stats are visible
         # without scrolling. GDD/frost rows are V1.35 additions — they
         # show "—" until the climate fetch completes (Open-Meteo
@@ -653,46 +657,6 @@ class SitePanel(QWidget):
         _explain(cl, self._lbl_info_aspect, glossary.ASPECT)
         _explain(cl, self._lbl_info_wind,   glossary.PREVAILING_WIND)
         layout.addWidget(self._climate_box)
-
-        # ── Rainfall (moved up under pin/zone) ──────────────────────
-        self._rain_box = QGroupBox("Rainfall (climate normal)")
-        self._rain_box.setStyleSheet(_GROUP_STYLE)
-        rl = QFormLayout(self._rain_box)
-        self._lbl_rain_annual  = QLabel("—")
-        self._lbl_rain_monthly = QLabel("—")
-        self._lbl_rain_monthly.setWordWrap(True)
-        self._lbl_rain_monthly.setStyleSheet(
-            "color: #90caf9; font-family: monospace; font-size: 12px;"
-        )
-        self._lbl_rain_src = QLabel("")
-        self._lbl_rain_src.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        self._lbl_rain_src.setWordWrap(True)
-        # Rain/snow timing (precip_split): what the total hides is *when* the
-        # water arrives — growing-season rain infiltrates now; snow is a delayed
-        # spring-melt pulse. Both are liquid-water equivalent (no depth figure).
-        self._lbl_rain_growing = QLabel("—")
-        self._lbl_rain_growing.setStyleSheet("color: #a5d6a7; font-size: 12px;")
-        self._lbl_rain_growing.setWordWrap(True)
-        self._lbl_rain_snow = QLabel("—")
-        self._lbl_rain_snow.setStyleSheet("color: #90caf9; font-size: 12px;")
-        self._lbl_rain_snow.setWordWrap(True)
-        self._lbl_rain_note = QLabel("")
-        self._lbl_rain_note.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        self._lbl_rain_note.setWordWrap(True)
-        self._lbl_rain_note.setVisible(False)
-        self._rain_form = rl
-        rl.addRow("Annual mean:", self._lbl_rain_annual)
-        rl.addRow("Each month, mm:", self._lbl_rain_monthly)
-        rl.addRow("Growing rain:", self._lbl_rain_growing)
-        rl.addRow("Snow → melt:",  self._lbl_rain_snow)
-        rl.addRow("",             self._lbl_rain_note)
-        rl.addRow("Source:",      self._lbl_rain_src)
-        _explain(rl, self._lbl_rain_annual,  glossary.RAIN_ANNUAL)
-        _explain(rl, self._lbl_rain_monthly, glossary.RAIN_MONTHLY)
-        _explain(rl, self._lbl_rain_growing, glossary.RAIN_GROWING)
-        _explain(rl, self._lbl_rain_snow,    glossary.RAIN_SNOW)
-        _explain(rl, self._lbl_rain_src,     glossary.RAIN_SOURCE)
-        layout.addWidget(self._rain_box)
 
         # ── Winter cover & survival (snow as insulation) ─────────────
         self._winter_box = QGroupBox("Winter cover && survival")
@@ -1486,10 +1450,7 @@ class SitePanel(QWidget):
         self._lbl_slope.setText(_DASH)
         self._lbl_aspect.setText(_DASH)
         self._lbl_elev_src.setText("")
-        self._lbl_rain_annual.setText(_DASH)
-        self._lbl_rain_monthly.setText(_DASH)
-        self._lbl_rain_src.setText("")
-        self._show_precip_timing(None)
+        self._rain_card.show_rain(None)
         if hasattr(self, "_winter_box"):
             self._winter_box.setVisible(False)
         self._lbl_soil_ph.setText(_DASH)
@@ -1783,59 +1744,9 @@ class SitePanel(QWidget):
         self._lbl_info_aspect.setText(self._lbl_aspect.text())
 
     def _on_rainfall(self, data):
-        if not data:
-            self._lbl_rain_annual.setText("Unavailable")
-            self._show_precip_timing(None)
-            return
-        years = data.get("years_used", "?")
-        self._lbl_rain_annual.setText(
-            f"{data['annual_mm']:.0f} mm  (over {years} years)"
-        )
-        months = data.get("monthly_mm") or []
-        if len(months) == 12:
-            names = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
-            self._lbl_rain_monthly.setText("  ".join(
-                f"{n}\u00a0{v:.0f}" for n, v in zip(names, months)))
-        self._lbl_rain_src.setText(data.get("source", ""))
-        self._show_precip_timing(data)
-        self._fact("rain", data)
-
-    def _show_precip_timing(self, data):
-        """Surface what the precipitation total hides — *when* the water is
-        available (precip_split). Growing-season rain infiltrates during the
-        season; snow is delayed spring-melt water (and much can run off frozen
-        or sloped ground). Both are liquid-water equivalent. Rows hide when the
-        split isn't present."""
-        form = getattr(self, "_rain_form", None)
-        if form is None:
-            return
-        grow = (data or {}).get("growing_season_rain_mm")
-        snow = (data or {}).get("annual_snow_mm")
-        have = data is not None and grow is not None and snow is not None
-        try:
-            form.setRowVisible(self._lbl_rain_growing, have)
-            form.setRowVisible(self._lbl_rain_snow, have)
-            form.setRowVisible(self._lbl_rain_note, have)
-        except Exception:
-            pass
-        if not have:
-            self._lbl_rain_note.setVisible(False)
-            return
-        estimated = "estimated" in (data.get("snow_split_source") or "")
-        approx = "≈" if estimated else ""
-        # Rooting-depth framing: in-season rain feeds shallow/new plantings now;
-        # the snowmelt pulse is the deep-profile recharge woody plants draw on
-        # through summer (P9/P11).
-        self._lbl_rain_growing.setText(
-            f"{approx}{grow:.0f} mm  (Apr–Oct rain — feeds herbaceous & new "
-            f"plantings now)")
-        self._lbl_rain_snow.setText(
-            f"{approx}{snow:.0f} mm water  (spring-melt pulse — deep recharge "
-            f"for trees & shrubs)")
-        self._lbl_rain_note.setText(
-            "Amounts are liquid-water equivalent; melt can run off frozen or "
-            "sloped ground, so effective recharge is often less.")
-        self._lbl_rain_note.setVisible(True)
+        self._rain_card.show_rain(data)
+        if data:
+            self._fact("rain", data)
 
     def _on_soil(self, data):
         if not data:

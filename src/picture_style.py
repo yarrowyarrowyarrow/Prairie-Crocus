@@ -46,6 +46,8 @@ FRUIT = "#d28e05"
 HARVEST = "#338ced"
 LEAF = "#57a85c"
 WATER = "#338ced"
+#: Snow on the year's rain (V5.13): white, and softer than the figures over it.
+SNOW = "#cfe2f1"
 HOURS = "#b0a45a"
 #: Ground nothing will cover, and what a hose does not reach.
 BARE = "#9b683c"

@@ -187,7 +187,7 @@ class TheFlyover(unittest.TestCase):
         fade = float(re.search(r"\bfade:\s*([\d.]+)", rain).group(1))
         self.assertEqual((seconds, fade), (S.RAIN_SECONDS, S.RAIN_FADE_S))
         self.assertGreater(S.RAIN_HOLD_MS, (seconds + fade) * 1000)
-        self.assertIn("left < -RAIN.fade", js, "the shower ends after its fade")
+        self.assertIn("if (age > RAIN.seconds + RAIN.fade)", js, "the shower ends after its fade")
 
     def test_every_frame_is_a_moment_and_two_captions(self):
         for year, month, hour, big, sub in S.flyover_storyboard():

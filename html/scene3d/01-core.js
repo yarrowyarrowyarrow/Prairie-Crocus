@@ -433,6 +433,10 @@ const skyU = {
   uSunDir:  { value: new THREE.Vector3(0, 1, 0) },
   uSunGlow: { value: new THREE.Color(0xfff2cc) },
   uGlowAmt: { value: 0.3 },
+  // A shower's cloud, how far it has closed, and where it has blown to (28e-rain.js, V5.13).
+  uClouds:  { value: 0 },
+  uCloudMap: { value: null },
+  uCloudGo: { value: new THREE.Vector2() },
 };
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(2600, 32, 15),
@@ -450,12 +454,19 @@ const skyDome = new THREE.Mesh(
       'varying vec3 vDir;',
       'uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunGlow;',
       'uniform vec3 uSunDir; uniform float uGlowAmt;',
+      'uniform float uClouds; uniform sampler2D uCloudMap; uniform vec2 uCloudGo;',
       'void main() {',
       '  float h = clamp(vDir.y, 0.0, 1.0);',
       '  float t = pow(1.0 - h, 2.2);',                 // haze thickens low
       '  vec3 col = mix(uZenith, uHorizon, t);',
       '  float s = clamp(dot(normalize(vDir), normalize(uSunDir)), 0.0, 1.0);',
       '  col += uSunGlow * (pow(s, 350.0) * 1.1 + pow(s, 24.0) * uGlowAmt);',
+      '  if (uClouds > 0.0) {',                          // a low ceiling, its folds closer together toward the horizon
+      '    vec2 p = normalize(vDir).xz / (h + 0.16);',
+      '    vec4 broad = texture2D(uCloudMap, p * 0.034 + uCloudGo), fold = texture2D(uCloudMap, p * 0.11 + uCloudGo * 1.8);',
+      '    float heavy = smoothstep(0.28, 0.78, broad.r * 0.62 + fold.r * 0.26 + fold.b * 0.12);',
+      '    col *= 1.0 + uClouds * smoothstep(0.02, 0.3, h) * mix(0.2, -0.25, heavy);',
+      '  }',
       '  gl_FragColor = vec4(col, 1.0);',
       '}',
     ].join('\n'),
@@ -696,46 +707,112 @@ function witherColor(col, health) {
   return col.clone().lerp(new THREE.Color(0x8a7a3c), (0.85 - h) / 0.85 * 0.9);
 }
 
-// ── Precipitation: falling snow in winter (V2.24) ────────────────────────────
-// Matches the snow ground: a single-moment WINTER view of a prairie yard is
-// snowy, so showing snow then is honest (P9). Rain is weather, not season —
-// without a real "it's raining now" signal we don't invent it, but the system
-// below would drive it the day that signal exists. A camera-followed box of
-// ~1400 point flakes falling straight down; drawn behind the design, hidden
-// outside winter and before any scene has been pushed.
-let precipGroup = null, _precipLast = 0;
-const _PRECIP = { half: 46, yTop: 34, yBot: -16, n: 1400 };
-
-function _makeFlakeTexture() {
-  const s = 32, cv = document.createElement('canvas'); cv.width = cv.height = s;
-  const g = cv.getContext('2d');
-  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grd.addColorStop(0, 'rgba(255,255,255,0.95)');
-  grd.addColorStop(0.45, 'rgba(255,255,255,0.5)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, s, s);
-  return new THREE.CanvasTexture(cv);
+// ── What falls (V2.24; redrawn V5.13, F434) ─────────────────────────────────
+// Snow through the winter months, and rain while a shower lasts (28e-rain.js).
+//
+// Snow matches the snowy ground: a single-moment WINTER view of a prairie yard is
+// snowy, so showing snow then is honest (P9). Rain is weather, not season: it falls
+// in the Flyover's shower, which says what it is, and nowhere else.
+//
+// What is seen of either in the air is its depth: a few drops near the eye, large,
+// soft and quick across the view, and behind them more and more, finer and fainter,
+// until they are a haze. So each falls in three depths (`FALLS`, and RAIN's), and each
+// depth is a box of drops ahead of the eye. The box goes with the eye, and the drops do
+// not: one left behind at this side comes in at that one, so whoever walks or turns goes
+// through them. The graphics card moves them all; the page says how far they have
+// fallen and nothing more. (Until V5.13 it moved 1,400 flakes itself, one to
+// every three hundred cubic metres, and carried them about with the camera.)
+//
+//   fallingDepth(d)                 one depth: d.n drops in a box d.box [across, high] m,
+//                                   d.wide m across, never under d.least pixels
+//   fallingGoes(mesh, by, much, t)  each frame: `by` [x, y, z] m farther, `much` of them (0 to 1)
+const FALLS = {
+  snow: {
+    fall: 0.95, sway: 0.16,            // metres a second, and to either side as it comes
+    depths: [
+      { n: 1400, box: [13, 9], wide: 0.03, least: 2, most: 18, alpha: 0.6 },
+      { n: 11000, box: [40, 24], wide: 0.045, least: 2, most: 8, alpha: 0.9 },
+      { n: 16000, box: [120, 60], wide: 0.09, least: 1.8, most: 4, alpha: 0.85 },
+    ],
+  },
+};
+const _FALL_VERT = `attribute vec4 aDrop;
+uniform vec3 uMid, uBox, uGone, uLong; uniform vec2 uView; uniform float uWide, uLeast, uMost, uMuch, uSway, uNow, uFocal;
+varying vec2 vAt; varying float vMuch, vSky;
+void main() {
+  // Each has a pace of its own, and stands in the world: the box is what goes with the eye.
+  float own = fract( aDrop.w * 13.7 ), turn = 6.2832 * fract( aDrop.w * 57.3 );
+  vec3 p = aDrop.xyz * uBox + uGone * ( 0.8 + 0.4 * own );
+  p = mod( p - uMid + 0.5 * uBox, uBox ) + uMid - 0.5 * uBox;
+  vec3 edge = abs( p - uMid ) / ( 0.5 * uBox );
+  p.xz += uSway * vec2( sin( uNow * ( 0.7 + own ) + turn ), cos( uNow * ( 0.55 + 0.8 * own ) + turn * 1.7 ) );
+  vec4 a = viewMatrix * vec4( p, 1.0 ), b = viewMatrix * vec4( p - uLong * ( 0.75 + 0.5 * own ), 1.0 );
+  vMuch = step( aDrop.w, uMuch ) * ( 1.0 - smoothstep( 0.78, 1.0, max( edge.x, max( edge.y, edge.z ) ) ) );
+  vAt = vec2( position.x, position.y ); vSky = normalize( p - cameraPosition ).y;
+  if ( vMuch <= 0.0 || a.z > - 0.35 || b.z > - 0.35 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+  vec4 A = projectionMatrix * a, B = projectionMatrix * b;
+  float half_ = uWide * uFocal / A.w, drawn = clamp( half_, uLeast, uMost );
+  // One finer than a pixel is drawn a pixel wide and as much fainter.
+  vMuch *= sqrt( min( 1.0, half_ / drawn ) ) * smoothstep( 0.35, 1.4, A.w );
+  vec2 run = B.xy / B.w * uView - A.xy / A.w * uView; float long_ = length( run );
+  vec2 up = long_ > 0.01 ? run / long_ : vec2( 0.0, 1.0 ), side = vec2( - up.y, up.x );
+  vec4 at = mix( A, B, position.y );
+#ifdef FALLS_ROUND
+  at = A; at.xy += ( side * position.x + up * ( position.y * 2.0 - 1.0 ) ) * drawn / uView * A.w;
+  vMuch *= 0.78 + 0.22 * sin( uNow * ( 2.0 + 3.0 * own ) + turn );            // it turns over as it comes
+#else
+  at.xy += ( side * position.x * drawn + up * ( position.y * 2.0 - 1.0 ) * uLeast ) / uView * at.w;
+#endif
+  gl_Position = at;
+}`;
+const _FALL_FRAG = `uniform vec3 uTint; uniform float uAlpha;
+varying vec2 vAt; varying float vMuch, vSky;
+void main() {
+#ifdef FALLS_ROUND
+  float there = smoothstep( 1.0, 0.25, length( vec2( vAt.x, vAt.y * 2.0 - 1.0 ) ) );
+  vec3 col = uTint * mix( 1.0, 0.86, smoothstep( 0.0, 0.2, vSky ) );          // against the sky a flake is the darker of the two
+#else
+  float there = ( 1.0 - vAt.x * vAt.x ) * smoothstep( 0.0, 0.3, vAt.y ) * smoothstep( 1.0, 0.35, vAt.y );
+  vec3 col = uTint;
+#endif
+  gl_FragColor = vec4( col, there * vMuch * uAlpha );
+}`;
+const _fallAhead = new THREE.Vector3();
+function fallingDepth(d, round) {
+  const geo = new THREE.InstancedBufferGeometry(), rng = mulberry32(7001 + d.n);
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.setAttribute('aDrop', new THREE.InstancedBufferAttribute(Float32Array.from({ length: d.n * 4 }, () => rng()), 4));
+  geo.instanceCount = d.n;
+  const u = { uMid: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(d.box[0], d.box[1], d.box[0]) }, uGone: { value: new THREE.Vector3() },
+    uLong: { value: new THREE.Vector3() }, uView: { value: new THREE.Vector2(1, 1) }, uFocal: { value: 1 }, uWide: { value: d.wide / 2 }, uLeast: { value: d.least / 2 }, uMost: { value: d.most / 2 },
+    uMuch: { value: 1 }, uSway: { value: 0 }, uNow: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uAlpha: { value: d.alpha } };
+  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: _FALL_VERT, fragmentShader: _FALL_FRAG,
+    defines: round ? { FALLS_ROUND: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false; mesh.renderOrder = 60;          // over all that stands
+  mesh.raycast = () => {};
+  mesh.userData = { u, box: d.box, on: d.n };
+  return mesh;
+}
+function fallingGoes(mesh, by, much, t) {
+  const { u, box } = mesh.userData, el = renderer.domElement;
+  // Ahead of the eye, but for a little of it: what is behind is not seen.
+  camera.getWorldDirection(_fallAhead);
+  u.uMid.value.copy(camera.position).addScaledVector(_fallAhead, 0.42 * Math.min(box[0], box[1] * 1.6));
+  u.uGone.value.x += by[0]; u.uGone.value.y += by[1]; u.uGone.value.z += by[2];
+  if (u.uGone.value.lengthSq() > 4e8) u.uGone.value.set(0, 0, 0);         // (after six hours of it)
+  u.uView.value.set(el.width / 2, el.height / 2);
+  u.uFocal.value = el.height / 2 * camera.projectionMatrix.elements[5];
+  u.uNow.value = (t / 1000) % 3600; u.uMuch.value = much;
+  mesh.visible = much > 0;
 }
 
+let precipGroup = null, _precipLast = 0;
 function ensurePrecip() {
   if (precipGroup) return precipGroup;
-  const n = _PRECIP.n, pos = new Float32Array(n * 3), spd = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    pos[i * 3]     = (Math.random() - 0.5) * 2 * _PRECIP.half;
-    pos[i * 3 + 1] = _PRECIP.yBot + Math.random() * (_PRECIP.yTop - _PRECIP.yBot);
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 2 * _PRECIP.half;
-    spd[i] = 0.9 + Math.random() * 1.5;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.userData.spd = spd;
-  // Small, and never more than a few pixels: one passing the eye was a soft white
-  // ball forty across (V4.83).
-  const mat = clampPointSize(new THREE.PointsMaterial({
-    map: _makeFlakeTexture(), size: 0.14, transparent: true, depthWrite: false,
-    opacity: 0.9, sizeAttenuation: true }), 6 * renderer.getPixelRatio());
-  precipGroup = new THREE.Points(geo, mat);
-  precipGroup.frustumCulled = false;
+  precipGroup = new THREE.Group();
+  precipGroup.name = 'falling-snow';
+  for (const d of FALLS.snow.depths) precipGroup.add(fallingDepth(d, true));
   precipGroup.visible = false;
   scene.add(precipGroup);
   return precipGroup;
@@ -747,18 +824,16 @@ function updatePrecip(t) {
   const snowing = (typeof lastSceneObj !== 'undefined' && lastSceneObj)
     && seasonSnow(sceneMonth);                 // 01d-season.js
   if (!snowing) { if (precipGroup) precipGroup.visible = false; return; }
-  const p = ensurePrecip();
-  p.visible = true;
-  p.position.copy(camera.position);            // the flurry follows the camera
-  const dt = _precipLast ? Math.min(0.05, (t - _precipLast) / 1000) : 0.016;
+  const group = ensurePrecip(), S = FALLS.snow;
+  group.visible = true;
+  const dt = _precipLast ? Math.min(0.1, Math.max(0, t - _precipLast) / 1000) : 0.016;
   _precipLast = t;
-  const pos = p.geometry.attributes.position, spd = p.geometry.userData.spd;
-  const span = _PRECIP.yTop - _PRECIP.yBot;
-  for (let i = 0; i < spd.length; i++) {
-    let y = pos.getY(i) - spd[i] * dt * 0.7;     // about a metre a second, as a flake falls (V4.83)
-    if (y < _PRECIP.yBot) y += span;           // wrap back to the top
-    pos.setY(i, y);
+  // It goes the way the wind does, as far as the design says there is one (windUniforms).
+  const w = windUniforms.uWindDir.value, amp = 0.35 * Math.min(1.6, windUniforms.uWindAmp.value) * dt;
+  for (const mesh of group.children) {
+    const u = mesh.userData.u;
+    u.uSway.value = S.sway;
+    u.uTint.value.setRGB(...(sceneNight ? [0.5, 0.56, 0.68] : [0.98, 0.99, 1]));
+    fallingGoes(mesh, [w.x * amp, -S.fall * dt, w.y * amp], 1, t);
   }
-  pos.needsUpdate = true;
 }
-

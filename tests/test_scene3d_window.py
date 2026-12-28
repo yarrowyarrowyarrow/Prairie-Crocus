@@ -635,15 +635,55 @@ class TestScene3DWindow(unittest.TestCase):
         win._fly_idx = win._fly_frames.index(stops.RAIN_BEAT)
         captured.clear()
         win._advance_flyover()
+        self.assertFalse(any("permaRain(true)" in js for js in captured),
+                         "June is on its way: it may not rain on the month before")
+        win.viewer.bridge.sceneShown()            # June stands (V5.13, F433)
         self.assertTrue(any("permaRain(true)" in js for js in captured))
         self.assertTrue(any("permaSetWater" in js for js in captured))
         self.assertEqual(win._fly_timer.interval(), stops.RAIN_HOLD_MS)
         win._advance_flyover()                    # the evening: 2.2 s again
+        win.viewer.bridge.sceneShown()
         self.assertEqual(win._fly_timer.interval(), 2200)
         captured.clear()
         win._fly_btn.click()
         self.assertTrue(any("permaRain(false)" in js for js in captured))
         self.assertFalse(hasattr(win, "_rain_btn"))
+
+    def test_a_beats_words_wait_for_its_picture(self):
+        """V5.13 (F433): a scene is offered and stands when it is ready
+        (V4.86), so "May, first blooms" was up over brown April, and each
+        beat's time ran while its picture was on its way."""
+        from src import scene3d_flyover_flow as flow
+        win, captured = self._window()
+        win.refresh()
+        said = lambda: [js for js in captured if "CineCaption" in js or "permaSetCinematicCaption" in js]  # noqa: E731
+        win._fly_btn.click()
+        self.assertEqual((said(), win._fly_timer.interval()), ([], flow.WAIT_MS))
+        win.viewer.bridge.sceneShown()
+        self.assertEqual((len(said()), win._fly_timer.interval()), (1, flow.BEAT_MS))
+        self.assertIn(win._fly_frames[0][3], said()[0])
+        win._advance_flyover()
+        self.assertEqual(len(said()), 1, "the second year is on its way")
+        # Held meanwhile (Space): its picture comes and is named, and its time
+        # does not run until it goes on.
+        win.viewer.bridge.flyoverPaused(True)
+        win.viewer.bridge.sceneShown()
+        self.assertEqual((len(said()), win._fly_timer.isActive()), (2, False))
+        win.viewer.bridge.flyoverPaused(False)
+        self.assertEqual((win._fly_timer.isActive(), win._fly_timer.interval()), (True, flow.BEAT_MS))
+        # A page that never answers holds it for so long and no longer.
+        win._advance_flyover()
+        self.assertEqual((len(said()), win._fly_timer.interval()), (2, flow.WAIT_MS))
+        win._fly_timer.timeout.emit()
+        self.assertEqual((len(said()), win._fly_timer.interval()), (3, flow.BEAT_MS))
+        # And what is made ready while it plays is its own next two scenes.
+        here = (win._year.value(), win._month.value())
+        self.assertEqual(flow.to_come(win), [(5, 7), (7, 7)])
+        self.assertEqual(here, (3, 7))
+        win._fly_btn.click()
+        self.assertIsNone(flow.to_come(win))
+        win.viewer.bridge.sceneShown()            # one that comes after it was switched off
+        self.assertEqual((len(said()), win._fly_timer.isActive()), (3, False))
 
     def test_the_flyover_is_the_presentation_mode(self):
         """V4.18 (F308): while the Flyover plays the strip is hidden, so the
