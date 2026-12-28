@@ -10,6 +10,7 @@ footprint: the real script, not a description of it.
 
 import pathlib
 import unittest
+from src import map_js  # noqa: E402
 from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -188,13 +189,29 @@ class TestTheMapsFocusRing(unittest.TestCase):
         self.assertTrue(got["out"]["ring"])
         self.assertEqual(got["out"]["mark"], "block")     # a tool is chosen
 
+    def test_a_press_never_frames_the_map(self):
+        """Leaflet gives the map the focus from a script as it is pressed, and
+        :focus-visible holds for that: the first click on the map drew a frame
+        round it, and every dialog that closed drew it again (V5.13)."""
+        got = _run("mouse(); container.focus();"
+                   " out.on = !!container.classes['sp-keyboard'];"
+                   " out.css = document.head.children.map("
+                   "function (c) { return c.textContent; }).join(' ');")
+        self.assertFalse(got["out"]["on"])
+        self.assertNotIn(":focus-visible", got["out"]["css"])
+
+    def test_tab_from_a_control_on_the_map_brings_the_ring(self):
+        got = _run("mouse(); key('Tab', true, other);"
+                   " out.on = container.classes['sp-keyboard'];")
+        self.assertTrue(got["out"]["on"])
+        self.assertEqual(map_js.reached_by_tab(), "_setKeyboardInUse(true);")
+
     def test_it_is_drawn_inside_the_edge_and_over_everything(self):
         got = _run("out.css = document.head.children.map("
                    "function (c) { return c.textContent; }).join(' ');")
         css = got["out"]["css"]
-        self.assertIn(".leaflet-container:focus-visible::after", css)
         self.assertIn(".leaflet-container.sp-keyboard:focus::after", css)
-        rule = css[css.index(".leaflet-container:focus-visible::after"):]
+        rule = css[css.index(".leaflet-container.sp-keyboard:focus::after"):]
         # Inset 0 on every side: Leaflet's own outline sits outside and is lost.
         for side in ("left: 0", "top: 0", "right: 0", "bottom: 0"):
             self.assertIn(side, rule)

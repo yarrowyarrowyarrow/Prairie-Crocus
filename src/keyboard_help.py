@@ -25,6 +25,8 @@ from PyQt6.QtWidgets import (
     QTabWidget, QVBoxLayout, QWidget,
 )
 
+from src import focus_ring, map_js
+
 #: Single keys the map answers to while it has focus: ``(key, action, words)``.
 #: ``action`` names what the window does; the window maps it to a method.
 MAP_LETTERS: tuple = (
@@ -124,8 +126,13 @@ class PaneSwitch(QObject):
             QShortcut(QKeySequence(key), window).activated.connect(self.switch)
 
     def _remember(self, _old, new):
-        if new is not None and self._panel.isAncestorOf(new):
+        if new is None:
+            return
+        if self._panel.isAncestorOf(new):
             self._last = new
+        elif ((new is self._map or self._map.isAncestorOf(new))
+                and focus_ring.reached_by_tab()):
+            self._map.run_js(map_js.reached_by_tab())
 
     def switch(self) -> None:
         if not map_has_focus(self._map) or QApplication.focusWidget() is None:

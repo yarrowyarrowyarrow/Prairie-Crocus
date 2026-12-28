@@ -221,7 +221,40 @@ class TheWaterForTheRain(unittest.TestCase):
         self.assertEqual(w["spout"], [0.0, 0.0])
         self.assertEqual(len(w["path"]), 2)
         self.assertAlmostEqual(w["path"][1][1], -22.2, delta=0.3)
-        self.assertTrue(w["words"].startswith("Its water runs about 23 m"))
+        self.assertEqual(w["words"], "23 m south, out of the yard")
+
+    def test_the_words_over_the_shower_are_few(self):
+        """Four downspouts' sentences covered the house whose water it was
+        (V5.13): a few words each, and nothing the sentence does not say."""
+        from src import runoff, runoff_words as rw
+        path = [(0.0, 0.0), (0.0002, 0.0)]
+        for ends, more, said, alike in (
+                (runoff.LEAVES, {"exit": "street"}, "23 m north, to the street",
+                 "toward the street"),
+                (runoff.LEAVES, {"exit": "back"}, "23 m north, out the back",
+                 "out the back"),
+                (runoff.LEAVES, {"exit": "east"},
+                 "23 m north, onto the neighbour's yard",
+                 "onto the neighbour's yard"),
+                (runoff.POOLS, {}, "23 m north, to a low spot, where it pools",
+                 "pools in a low spot"),
+                (runoff.AGAINST, {"against": "the garage"},
+                 "23 m north, to the garage, where it stands",
+                 "stands against the garage"),
+                (runoff.CAUGHT, {"caught_by": "rain garden"},
+                 "23 m north, into the rain garden", "into the rain garden"),
+                (runoff.FLAT, {}, "too flat to say", "too flat"),
+                (runoff.UNKNOWN, {"why_unknown": "coarse"},
+                 "not known, the map has no fine heights here", "no heights")):
+            r = _runoff(ends, path=path)
+            for key, value in more.items():
+                setattr(r, key, value)
+            self.assertEqual(rw.brief(r), said)
+            self.assertIn(alike, rw.route(r))
+            self.assertLessEqual(len(said), 45)
+        near = _runoff(runoff.CAUGHT)
+        near.length_m, near.caught_by = 0.0, "rain garden"
+        self.assertEqual(rw.brief(near), "into the rain garden")
 
     def test_no_path_is_invented_where_the_ground_is_too_flat(self):
         from src import runoff, scene_water

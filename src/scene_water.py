@@ -12,8 +12,9 @@ lets it fall and run along them.
 Nothing is worked out here: ``build_scene`` may not reach the network, and
 the heights are a network fetch, so the window hands over the results the
 Water page already has. A downspout whose path is not known (too flat, no
-heights) is drawn as water pooling where it lands, with the Water page's own
-words, never with an invented path (P9).
+heights) is drawn as water pooling where it lands, and said to be, never
+with an invented path (P9). The words are a few over the picture
+(``runoff_words.brief``); the Water page's sentences are the Yard tab's.
 
 Qt-free, DB-free and network-free.
 """
@@ -24,18 +25,6 @@ from typing import Optional
 
 from src import runoff, runoff_words
 from src.projection import Projector
-
-#: The Water page's sentence about where the water goes starts one of these.
-_ROUTE = ("Its water", "The ground round it", "The ground's heights",
-          "The map has no heights")
-
-
-def route_words(r) -> str:
-    """The Water page's sentence on where ``r``'s water goes."""
-    for line in runoff_words.words(r):
-        if line.startswith(_ROUTE):
-            return line
-    return ""
 
 
 def for_scene(results, origin: Optional[dict]) -> list:
@@ -59,7 +48,7 @@ def for_scene(results, origin: Optional[dict]) -> list:
                 if r.ends not in (runoff.FLAT, runoff.UNKNOWN) else []
             out.append({"spout": spout, "start": xy(r.start), "path": path,
                         "ends": r.ends, "barrels": int(r.barrels or 0),
-                        "words": route_words(r)})
+                        "words": runoff_words.brief(r)})
         except (TypeError, ValueError, KeyError, AttributeError):
             continue
     return out

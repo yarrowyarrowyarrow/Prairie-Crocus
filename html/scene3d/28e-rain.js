@@ -93,7 +93,7 @@ function _rainDom() {
   document.body.appendChild(note);
 }
 
-// What the note says: one line a downspout, in the Water page's words
+// What the note says: a few words a downspout, src/runoff_words.py's `brief`
 // (_esc is 06-fly.js's).
 // Downspouts that say the same are said once, with their numbers.
 function rainNoteHtml(items) {
@@ -102,7 +102,7 @@ function rainNoteHtml(items) {
            'is not shown: place a downspout on a wall of the house.';
   const said = new Map();
   items.forEach((w, i) => {
-    const words = w.words || 'Where it runs is not known.';
+    const words = w.words || 'not known';
     if (!said.has(words)) said.set(words, []);
     said.get(words).push(i + 1);
   });
@@ -446,6 +446,7 @@ function startRain(on) {
   document.getElementById('rain-note').innerHTML = rainNoteHtml(WATER);
   document.body.classList.add('raining');
   _rain = { group, flecks, items, t0: null, was: null };
+  if (typeof cineRain === 'function') cineRain(true);                    // (29-camera.js: the Flyover goes to where its water is seen)
 }
 
 // At once: nothing of it is left but the ground, which dries as ground does (stepRain).
@@ -463,6 +464,7 @@ function stopRain() {
   _rain = null;
   _clouds(0);
   document.body.classList.remove('raining');
+  if (typeof cineRain === 'function') cineRain(false);
 }
 
 const _easeRain = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };

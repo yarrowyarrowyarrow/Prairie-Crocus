@@ -42,6 +42,15 @@ def _room(items, opts=None):
     return run_node(script)
 
 
+def _asides(items, taken):
+    """What shows round the boxes ``taken``, and how far each label steps."""
+    return run_node("\n".join([
+        (_MAP / "11c-label-room.js").read_text(encoding="utf-8"),
+        f"const items = {json.dumps(items)};",
+        f"const how = labelRoom(items, {{ taken: {json.dumps(taken)} }});",
+        "console.log(JSON.stringify([how, items.map(it => it.aside)]));"]))
+
+
 def _area(text, x, y, bw, bh, w=80, h=20, inside=True):
     return {"kind": "area", "text": text, "x": x, "y": y, "w": w, "h": h,
             "bw": bw, "bh": bh, "size": bw * bh, "inside": inside}
@@ -112,6 +121,41 @@ class TheRule(unittest.TestCase):
         side = {"kind": "edge", "text": "30 m", "x": 10, "y": 0, "w": 40, "h": 18, "span": 200}
         meadow = _area("Meadow", 0, 10, 300, 300)
         self.assertEqual(_room([meadow, side, lot]), ["none", "none", "name"])
+
+    def test_the_outlines_area_steps_out_from_under_the_pin(self):
+        """The pin of a house lot stands about the lot's middle, on the figure
+        a person drew the outline for (V5.13)."""
+        lot = {"kind": "lot", "text": "⬡ 389 m²", "w": 74, "h": 24}
+        pin = [-12, -41, 13, 0]                      # its point at 0, 0
+        for x, y in ((0, 0), (14, -6), (-30, -20), (8, -44), (40, -20)):
+            it = dict(lot, x=x, y=y)
+            how, aside = _asides([it], [pin])
+            self.assertEqual(how, ["name"], (x, y))
+            dx, dy = aside[0]
+            self.assertTrue(not dx or not dy, "straight across or straight along")
+            box = [x + dx - 37, y + dy - 12, x + dx + 37, y + dy + 12]
+            self.assertTrue(box[2] <= pin[0] or pin[2] <= box[0]
+                            or box[3] <= pin[1] or pin[3] <= box[1], (x, y, dx, dy))
+            self.assertLessEqual(abs(dx) + abs(dy), 41, (x, y, dx, dy))
+        self.assertEqual(_asides([dict(lot, x=0, y=0)], [pin])[1], [[0, 14]],
+                         "just under its point")
+        self.assertEqual(_asides([dict(lot, x=0, y=60)], [pin])[1], [[0, 0]])
+
+    def test_an_areas_name_steps_aside_only_on_its_own_ground(self):
+        pin = [-12, -41, 13, 0]
+        ring = [{"x": -60, "y": -40}, {"x": 60, "y": -40},
+                {"x": 60, "y": 40}, {"x": -60, "y": 40}]
+        self.assertEqual(_asides([dict(_area("Bed", 0, 0, 120, 80), ring=ring)], [pin]),
+                         [["name"], [[0, 12]]])
+        low = [dict(p, y=min(p["y"], 6)) for p in ring]
+        how, aside = _asides([dict(_area("Bed", 0, 0, 120, 46), ring=low)], [pin])
+        self.assertEqual((how, aside), (["none"], [[0, 0]]), "nowhere of its own to go")
+
+    def test_a_name_under_a_scans_number_waits(self):
+        tag = [-13, -13, 13, 13]
+        self.assertEqual(_asides([_object("🌳 Tree", 0, 0, 90),
+                                  _object("🌳 Tree", 400, 0, 90)], [tag])[0],
+                         ["none", "name"])
 
     def test_every_item_gets_an_answer_in_its_place(self):
         items = [_object("💺 Bench", 0, 0, 2), _area("Meadow", 500, 0, 200, 80),
@@ -249,6 +293,19 @@ class OnTheMap(unittest.TestCase):
 
     def test_a_tree_switched_to_evergreen_keeps_its_room(self):
         self.assertEqual(self.m["switched"], "name")
+
+    def test_the_pin_does_not_stand_on_the_outlines_area(self):
+        """Set down on the label's middle, dragged off it, and taken away."""
+        got = self.m["pin"]
+        self.assertEqual(got["set"], {"how": "name", "covered": False, "off": got["set"]["off"]})
+        self.assertGreater(got["set"]["off"], 5)
+        self.assertEqual(got["dragged"], {"how": "name", "covered": False, "off": 0})
+        self.assertEqual(got["gone"]["off"], 0)
+
+    def test_the_words_under_a_scans_numbers_wait_until_it_closes(self):
+        self.assertEqual(self.m["scan"]["before"], ["name", "name"])
+        self.assertEqual(self.m["scan"]["open"], ["none", "none"])
+        self.assertEqual(self.m["scan"]["closed"], ["name", "name"])
 
     def test_a_name_taken_away_passes_to_a_piece_nearby(self):
         self.assertTrue(self.m["named_after"])

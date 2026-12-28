@@ -4,8 +4,8 @@ runoff_words.py — what is said of a downspout's water (split out of
 
 Three surfaces say it: the Yard tab under *Downspout* and *Rain garden*
 (:func:`short`, a line or two, with :func:`words`, how it was worked out, behind
-the ⓘ), the 3D's rain (``src/scene_water.py``: :func:`route`) and the panel's
-foot. Every number is ``src/runoff.py``'s.
+the ⓘ), the 3D's rain (``src/scene_water.py``: :func:`brief`, a few words over a
+picture) and the panel's foot. Every number is ``src/runoff.py``'s.
 
 **The short thing first (V5.13).** The panel was every sentence for every
 downspout: two on one house were cut off at the foot of a laptop's window, and
@@ -90,6 +90,31 @@ def route(r: Runoff) -> str:
         return UNKNOWN_WORDS.get(r.why_unknown, UNKNOWN_WORDS["coarse"])
     return _run_line(r.path, r.length_m, "Its water", r.ends, r.caught_by,
                      r.against, r.exit)
+
+
+def brief(r: Runoff) -> str:
+    """Where it goes in a few words, for the line over the 3D's shower
+    (V5.13, F470): "8 m south, to the street". The sentences of four
+    downspouts had covered the house whose water it was."""
+    if r.ends == FLAT:
+        return "too flat to say"
+    if r.ends == UNKNOWN:
+        return ("not known, the ground's heights did not come"
+                if r.why_unknown == "unreachable" else
+                "not known, the map has no fine heights here")
+    end = {
+        LEAVES: {_ground.TO_STREET: "to the street",
+                 _ground.OUT_BACK: "out the back",
+                 "": "out of the yard"}.get(r.exit or "",
+                                            "onto the neighbour's yard"),
+        POOLS: "to a low spot, where it pools",
+        AGAINST: f"to {r.against}, where it stands",
+        CAUGHT: f"into the {r.caught_by}",
+        RUNS_ON: f"and on past {MAX_PATH_M:.0f} m",
+    }.get(r.ends, "")
+    where = _direction(r.path)
+    return (f"{r.length_m:.0f} m {where}, {end}"
+            if r.length_m >= 1 and where else end)
 
 
 #: Why nobody can say where it runs, by ``site_heights``' reason.

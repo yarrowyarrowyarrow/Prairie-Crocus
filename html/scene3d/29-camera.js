@@ -106,7 +106,7 @@ controls.addEventListener('end', () => {
   if (cinematic && typeof cineHandOff === 'function') cineHandOff();
 });
 
-// ── The Flyover's way round the yard (V5.13, F452) ──────────────────────────
+// ── The Flyover's way round the yard (V5.13, F452, F470) ────────────────────
 //
 // It was a turntable: round the middle of the lot at thirty degrees, as far off
 // as a long lot needs from its end (57 m for a yard of 46 by 19), begun from the
@@ -114,19 +114,27 @@ controls.addEventListener('end', () => {
 // each round, with the garden small behind it, and Year 1 and Year 25 looked
 // much alike.
 //
-// Now it goes as somebody would who flew it by hand. `cineCourse` looks, from
-// every ten degrees and four heights, at how much of the planting an eye there
-// would see past the houses and the trees already here, and keeps the best height
-// for each: low where the garden lies open, higher to look over a roof. Each is as
-// near as the whole yard, and the trees in it, allow between the two dark bars: as
-// they grow the camera makes room. It begins where the years, which are most of
-// the tour's story, are seen best, lingers where there is much to see, and passes
-// a neighbour's roof quickly.
+// Now it goes as somebody would who flew it by hand. `cineCourse` asks, from
+// every ten degrees, what would fill the picture best: the whole yard, or the
+// half of it or the bed on that side (`_cineHolds`), and from which of four
+// heights: how much of its planting an eye there would see past the houses and
+// the trees already here, and how large. So it is close to the front garden
+// while it is before the house, and to the back one behind it; it goes higher to
+// look over a roof, over the ones it crosses (`_cineOver`), lingers where there
+// is much to see and is quickly past what hides it. It begins where the years,
+// which are most of the tour's story, are seen best, and is on the other side of
+// the house by the time the seasons have turned. As the trees grow it makes room
+// for them.
+//
+// While the summer shower falls it stands where most of the roof's water is seen
+// (`cineRain`), and goes back after: on a real lot of eleven metres the shower had
+// come as it passed behind the neighbour's roofs, with the downspouts on the
+// other side of them.
 const CINE = {
-  half: 50,                                // seconds for half the way round: the front and the back, in the tour's minute
-  linger: 0.65, hurry: 1.7,                // its pace where most is seen, and where least
+  half: 36,                                // seconds for half the way round: the years and the seasons on a quick computer, 24 and 11
+  linger: 0.65, hurry: 2.4,                // its pace where most is seen, and where least
   step: 10,                                // degrees between two places looked from
-  ups: [30, 36, 42, 48],                   // how high the eye stands over the yard, degrees
+  ups: [30, 36, 42, 48],                   // how high the eye stands over what it looks at, degrees
   low: 0.01,                               // what a degree more must earn: a garden is prettiest from low
   over: 0.5,                               // what a plant seen over a roof is worth: the roof is in the picture too
   years: 7,                                // the places passed while it grows
@@ -134,18 +142,52 @@ const CINE = {
   tree: 4,                                 // metres: as tall as this it hides what is behind it
   tall: 2.5, crown: 0.55,                  // metres over the yard that stay in the picture, and how much of a tree
   wide: 0.93, high: 0.78,                  // the part of the picture it fills: the bars, and a little air
+  near: 15,                                // metres: no nearer than this, so that a small bed is seen in its yard
+  apart: 4, some: 0.1,                     // metres between two beds looked at by themselves, and how much of the planting one is
+  roof: 2.5, most: 26,                     // metres it keeps over a roof, and the highest it climbs to look over one
+  cross: 6, sway: 11,                      // seconds to the shower's water and back; degrees it moves to either side there
+  stay: 0.3,                               // what the far side of the house must show more of, to be gone to for it
 };
 let _course = null;                        // what cineCourse worked out, and where on it we are
 
-// What is to be seen, what stands in the way, and what must stay in the picture
-// (`hold`: from the middle of the box, x east, y up, z south), in metres. All that
-// stands in the way is in a circle, `r` about `x, y`: a crown, of a tree already
-// here or of a plant that has grown as tall, fills it, from its bare trunk up; a
-// house has its `ring` in it, from the ground.
+// What may fill the picture: a box of the ground with what stands in it, as the
+// points that must stay between the bars (`pts`: from its middle at x, y; x east,
+// y up, z south) and the `spots` looked for in it, each [x, y, height, worth].
+function _cineHold(b, spots, trees, tall) {
+  const x = (b.min_x + b.max_x) / 2, y = (b.min_y + b.max_y) / 2, w = (b.max_x - b.min_x) / 2, d = (b.max_y - b.min_y) / 2, pts = [];
+  for (const sx of [-w, w]) for (const sz of [-d, d]) pts.push([sx, 0, sz], [sx, tall, sz]);
+  for (const t of trees) if (Math.abs(t[0] - x) <= w && Math.abs(t[1] - y) <= d) pts.push([t[0] - x, t[2], y - t[1]]);
+  return { x, y, long: Math.max(w, d), pts, spots };
+}
+const _cineBox = (spots, air) => ({ min_x: Math.min(...spots.map((s) => s[0])) - air, max_x: Math.max(...spots.map((s) => s[0])) + air,
+                                    min_y: Math.min(...spots.map((s) => s[1])) - air, max_y: Math.max(...spots.map((s) => s[1])) + air });
+// All of it; a long yard's two halves; and every bed, or clump of them, that
+// stands apart from the others.
+function _cineHolds(box, spots, trees, tall) {
+  const holds = [_cineHold(box, spots, trees, tall)], part = (some) => {
+    if (some.length && some.length >= CINE.some * spots.length) holds.push(_cineHold(_cineBox(some, 1), some, trees, tall));
+  };
+  const w = box.max_x - box.min_x, d = box.max_y - box.min_y, k = d > w ? 1 : 0, mid = k ? (box.min_y + box.max_y) / 2 : (box.min_x + box.max_x) / 2;
+  if (Math.max(w, d) > 1.4 * Math.min(w, d)) for (const side of [1, -1]) part(spots.filter((s) => (s[k] - mid) * side > 0));
+  const left = new Set(spots), beds = [];
+  while (left.size) {
+    const bed = [left.values().next().value];
+    left.delete(bed[0]);
+    for (let i = 0; i < bed.length; i++) for (const s of left) {
+      if (Math.hypot(s[0] - bed[i][0], s[1] - bed[i][1]) < CINE.apart) { bed.push(s); left.delete(s); }
+    }
+    beds.push(bed);
+  }
+  beds.sort((a, b) => b.length - a.length).slice(0, 4).forEach(part);
+  return holds;
+}
+
+// What is to be seen and what stands in the way, in metres. All that stands in the
+// way is in a circle, `r` about `x, y`: a crown, of a tree already here or of a
+// plant that has grown as tall, fills it, from its bare trunk up; a house has its
+// `ring` in it, from the ground.
 function _cineYard(box) {
-  const s = lastSceneObj || {}, w = (box.max_x - box.min_x) / 2, d = (box.max_y - box.min_y) / 2;
-  const cx = (box.min_x + box.max_x) / 2, cy = (box.min_y + box.max_y) / 2, hold = [], walls = [], low = [];
-  for (const x of [-w, w]) for (const z of [-d, d]) hold.push([x, 0, z], [x, CINE.tall, z]);
+  const s = lastSceneObj || {}, walls = [], low = [], trees = [];
   for (const b of s.buildings || []) {
     if ((b.ring || []).length < 3) continue;
     const g = terrainHeightAt(b.ring[0][0], b.ring[0][1], lastTerrain), n = b.ring.length;
@@ -156,12 +198,26 @@ function _cineYard(box) {
   for (const p of s.plants || []) {
     if (!isFinite(p.x) || !isFinite(p.y) || !standing(p)) continue;
     const g = terrainHeightAt(p.x, p.y, lastTerrain), h = p.height_m || 0.5, r = (p.canopy_m || 0) / 2;
-    if (h < CINE.tree) { low.push([p.x, p.y, g + h / 2]); continue; }
+    if (h < CINE.tree) { low.push([p.x, p.y, g + h / 2, 1]); continue; }
     walls.push({ x: p.x, y: p.y, r, foot: g + h * (p.crown_clear > 0 ? p.crown_clear : 0.2), top: g + h * 0.95 });
-    if (Math.abs(p.x - cx) <= w && Math.abs(p.y - cy) <= d) hold.push([p.x - cx, h * CINE.crown, cy - p.y]);
+    trees.push([p.x, p.y, h * CINE.crown]);
   }
   const each = Math.max(1, Math.ceil(low.length / CINE.spots));
-  return { hold, walls, spots: low.filter((_p, i) => i % each === 0) };
+  return { walls, holds: _cineHolds(box, low.filter((_p, i) => i % each === 0), trees, CINE.tall) };
+}
+// The roof's water instead (28e-rain.js): each pipe and every step of its run, a
+// short run's counting for as much as a long one's.
+function _cineWater(walls) {
+  const spots = [];
+  for (const w of WATER) {
+    const pts = waterRoute(w), run = pts.slice(0, 1);
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 0.8));
+      for (let k = 1; k <= n; k++) run.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+    }
+    run.forEach(([x, y], i) => spots.push([x, y, terrainHeightAt(x, y, lastTerrain) + (i ? 0.05 : 1.5), 1 / run.length]));
+  }
+  return { walls, holds: spots.length ? _cineHolds(_cineBox(spots, 1), spots, [], 3) : [] };
 }
 
 // Is a plant seen: 1 in the open, CINE.over over a roof or a tree, 0 behind it.
@@ -197,62 +253,87 @@ function _cineSeen(ex, ey, eh, spot, walls) {
 }
 
 // Where the eye stands at an azimuth (degrees from the south, towards the east)
-// and a height over the yard, so that all it is to `hold` is in the picture: how
-// `far` it is from the point it looks at, and how far `on` from the yard's middle
-// that point lies, away from the eye. The nearest such place there is.
-function cineFit(box, hold, az, up, aspect) {
+// and a height, so that all a hold has is in the picture: how `far` it is from the
+// point it looks at, `x, y`, which lies on the line through the hold's middle, on
+// or off towards the eye. The nearest such place there is, CINE.near at the least.
+function cineFit(hold, az, up, aspect) {
   const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(up);
   const v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * CINE.high;
   const h = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.3, aspect) * CINE.wide;
   const sa = Math.sin(a), ca = Math.cos(a), se = Math.sin(e), ce = Math.cos(e);
-  const long = Math.max(box.max_x - box.min_x, box.max_y - box.min_y) / 2;
   let best = null;
-  for (let i = -8; i <= 8; i++) {
-    const on = i / 20 * long;                                  // the look point, away from the eye
-    let far = 6;
-    for (const [px, py, pz] of hold) {
+  for (let i = 0; i <= 16; i++) {
+    const on = (i % 2 ? 1 : -1) * Math.ceil(i / 2) / 20 * hold.long;   // the look point, away from the eye: the middle first
+    let far = CINE.near;
+    for (const [px, py, pz] of hold.pts) {
       const x = px + sa * on, z = pz + ca * on;                // seen from the look point
       const near = (x * sa + z * ca) * ce + py * se;           // towards the eye
       const side = Math.abs(x * ca - z * sa), rise = Math.abs(py * ce - (x * sa + z * ca) * se);
       far = Math.max(far, near + side / h, near + rise / v);
     }
-    if (!best || far < best.far) best = { up, far, on };
+    if (!best || far < best.far - 1e-6) best = { up, far, x: hold.x - sa * on, y: hold.y + ca * on };
   }
   return best;
 }
-function _cinePlace(box, az, p) {                              // {eye, look} of a place on the course
-  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(p.up);
-  const cx = (box.min_x + box.max_x) / 2, cz = -(box.min_y + box.max_y) / 2;
-  const x = cx - Math.sin(a) * p.on, z = cz - Math.cos(a) * p.on;
-  const look = new THREE.Vector3(x, terrainHeightAt(x, -z, lastTerrain), z);
-  const flat = Math.cos(e) * p.far;
-  return { look, eye: new THREE.Vector3(x + Math.sin(a) * flat, look.y + Math.sin(e) * p.far, z + Math.cos(a) * flat) };
+function _cinePlace(az, p) {                                   // {eye, look} of a place on the course
+  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(p.up), flat = Math.cos(e) * p.far;
+  const look = new THREE.Vector3(p.x, terrainHeightAt(p.x, p.y, lastTerrain), -p.y);
+  return { look, eye: new THREE.Vector3(look.x + Math.sin(a) * flat, look.y + Math.sin(e) * p.far + (p.lift || 0), look.z + Math.cos(a) * flat) };
+}
+// How much higher the eye has to be, to go over the roofs and not through them, and
+// to see over them what it looks at: a roof crossed low is all there is to see.
+function _cineLift(eye, look, walls) {
+  const x = eye.x, y = -eye.z, dx = look.x - x, dy = -look.z - y, len = dx * dx + dy * dy || 1;
+  let need = -Infinity;
+  for (const w of walls) {
+    const ring = w.ring, far = ring && ((w.x - x) * dy - (w.y - y) * dx) ** 2 / len;
+    if (!ring || (far > (w.r + 7) ** 2)) continue;
+    let off = _inRing(x, y, ring) ? 0 : Infinity;              // 02d-kinds.js
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, ay] = ring[j], ex = ring[i][0] - ax, ey = ring[i][1] - ay, den = dx * ey - dy * ex;
+      const t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+      off = Math.min(off, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+      if (!den) continue;
+      const u = ((ax - x) * dy - (ay - y) * dx) / den, s = ((ax - x) * ey - (ay - y) * ex) / den;
+      if (u >= 0 && u <= 1 && s > 0 && s < 0.98) need = Math.max(need, Math.min(look.y + CINE.most, (w.top + 0.5 - look.y * s) / (1 - s)));
+    }
+    need = Math.max(need, w.top + CINE.roof - 1.3 * Math.max(0, off - 1));
+  }
+  return Math.max(0, need - eye.y);
 }
 
-// The whole course: what is seen from each place, at the height that shows most,
-// eased from one to the next; and where it is best to begin, and which way round.
-function cineCourse(box, aspect) {
-  const { hold, spots, walls } = _cineYard(box), n = 360 / CINE.step;
-  const worth = (az, up) => {
-    const { eye } = _cinePlace(box, az, cineFit(box, hold, az, up, aspect));
+// The whole course: what fills the picture at each place, at the height that shows
+// most of it, eased from one to the next; and where it is best to begin, and which
+// way round. `falls`: how much less a thing is worth farther off (the water is to
+// be seen to its end more than it is to be seen large).
+function cineCourse(yard, aspect, falls = 2) {
+  const { holds, walls } = yard, n = 360 / CINE.step;
+  const worth = (hold, az, up) => {
+    const { eye } = _cinePlace(az, cineFit(hold, az, up, aspect));
     let seen = 0;
-    for (const s of spots) {
-      seen += _cineSeen(eye.x, -eye.z, eye.y, s, walls)
-        / ((eye.x - s[0]) ** 2 + (eye.z + s[1]) ** 2 + (eye.y - s[2]) ** 2);
+    for (const s of hold.spots) {
+      seen += s[3] * _cineSeen(eye.x, -eye.z, eye.y, s, walls)
+        / ((eye.x - s[0]) ** 2 + (eye.z + s[1]) ** 2 + (eye.y - s[2]) ** 2) ** (falls / 2);
     }
     // The sun of a summer's midday is in the south: from there the flowers face it.
     return seen * (1 - CINE.low * (up - CINE.ups[0])) * (1 + 0.08 * Math.cos(THREE.MathUtils.degToRad(az)));
   };
-  const at = [];
-  for (let i = 0; i < n; i++) {
+  const round = (list, i, of) => [-2, -1, 0, 1, 2].reduce((s, k) => s + of(list[(i + k + n) % n]), 0) / 5;
+  const each = holds.map((hold) => Array.from({ length: n }, (_x, i) => {
     let best = { up: CINE.ups[0], v: 0 };
-    for (const up of CINE.ups) { const v = worth(i * CINE.step, up); if (v > best.v * 1.02) best = { up, v }; }
-    at.push(best);
-  }
-  const eased = (of) => at.map((_p, i) => [-2, -1, 0, 1, 2].reduce((s, k) => s + of(at[(i + k + n) % n]), 0) / 5);
+    for (const up of CINE.ups) { const v = worth(hold, i * CINE.step, up); if (v > best.v * 1.02) best = { up, v }; }
+    return best;
+  }));
+  // (By what five places together show, or it would go in to a bed and out again.)
+  const at = each[0].map((_p, i) => each.map((list, h) => ({ h, up: list[i].up, v: round(list, i, (p) => p.v) }))
+    .reduce((a, b) => b.v > a.v * 1.05 ? b : a));
   const mean = at.reduce((s, p) => s + p.v, 0) / n || 1;
-  const pace = eased((p) => Math.min(CINE.hurry, Math.max(CINE.linger, mean / (p.v || 1e-9))));
-  const places = eased((p) => p.up).map((up, i) => Object.assign(cineFit(box, hold, i * CINE.step, up, aspect), { pace: pace[i] }));
+  const fits = at.map((p, i) => cineFit(holds[p.h], i * CINE.step, round(at, i, (q) => q.up), aspect));
+  const places = fits.map((p, i) => ({ up: p.up, x: round(fits, i, (q) => q.x), y: round(fits, i, (q) => q.y), far: round(fits, i, (q) => q.far),
+    pace: round(at, i, (q) => Math.min(CINE.hurry, Math.max(CINE.linger, mean / (q.v || 1e-9)))) }));
+  const lifts = places.map((p, i) => { const { eye, look } = _cinePlace(i * CINE.step, p); return _cineLift(eye, look, walls); });
+  const lifted = lifts.map((_v, i) => Math.max(lifts[(i + n - 1) % n], lifts[i], lifts[(i + 1) % n]));
+  places.forEach((p, i) => { p.lift = round(lifted, i, (v) => v); });
   let begin = { v: -1, i: 0, way: 1 };
   for (let i = 0; i < n; i++) for (const way of [1, -1]) {
     let v = 0;
@@ -261,17 +342,17 @@ function cineCourse(box, aspect) {
   }
   let secs = 0;                                                // half the way round, at a degree a second
   for (let k = 0; k < n / 2; k++) secs += CINE.step / places[(begin.i + begin.way * k + n) % n].pace;
-  return { of: lastSceneObj, box, aspect, places, az: begin.i * CINE.step, way: begin.way, turn: secs / CINE.half };
+  return { of: lastSceneObj, walls, aspect, places, az: begin.i * CINE.step, way: begin.way, turn: secs / CINE.half, seen: at.map((p) => p.v) };
 }
 // Where it is now on its course, between two of the places.
 function _cineHere(c) {
   const f = (((c.az % 360) + 360) % 360) / CINE.step, i = Math.floor(f) % c.places.length, k = f - Math.floor(f);
   const p = c.places[i], q = c.places[(i + 1) % c.places.length], mix = (key) => p[key] + (q[key] - p[key]) * k;
-  return Object.assign(_cinePlace(c.box, c.az, { up: mix('up'), far: mix('far'), on: mix('on') }), { pace: mix('pace') });
+  return Object.assign(_cinePlace(c.az, { up: mix('up'), far: mix('far'), x: mix('x'), y: mix('y'), lift: mix('lift') }), { pace: mix('pace') });
 }
 function cineOpen() {
   const box = frameBox();
-  _course = box ? cineCourse(box, camera.aspect) : null;
+  _course = box ? cineCourse(_cineYard(box), camera.aspect) : null;
   if (!_course) return;
   const { eye, look } = _cineHere(_course);
   camera.position.copy(eye); controls.target.copy(look);
@@ -285,25 +366,51 @@ function cineFromHere() {
   _course.hand = { look: controls.target.clone(), flat: Math.max(1, Math.hypot(d.x, d.z)), y: d.y };
   _course.az = THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z));
 }
+// The shower begins, or has ended (28e-rain.js): to where most of its water is seen,
+// and back to where the tour was. Not from under somebody's hand.
+function cineRain(on) {
+  if (!cinematic || !_course || _course.hand) return;
+  const water = on && WATER.length ? _cineWater(_course.walls) : null;
+  if (water && water.holds.length) {
+    const c = _course.rain = cineCourse(water, camera.aspect, 1);
+    const worth = c.seen.map((v, i) => v * (1 - CINE.stay * (1 - Math.cos(THREE.MathUtils.degToRad(i * CINE.step - _course.az))) / 2));
+    c.az = c.mid = worth.indexOf(Math.max(...worth)) * CINE.step;
+  } else if (_course.rain) _course.rain = null;
+  else return;
+  // The way there, in one arc over the roofs between.
+  const go = _course.go = { eye: camera.position.clone(), look: controls.target.clone(), done: 0, arc: 0 }, to = _cineHere(_course.rain || _course);
+  for (let w = 0.1; w < 0.95; w += 0.1) {
+    const eye = go.eye.clone().lerp(to.eye, w), look = go.look.clone().lerp(to.look, w);
+    go.arc = Math.max(go.arc, _cineLift(eye, look, _course.walls) / (4 * w * (1 - w)));
+  }
+  go.arc = Math.min(go.arc, CINE.most);
+}
 // One frame of it (08-modes.js, cineStep). It breathes a little, in and out, so
 // that it never feels like a turntable.
 function cineGo(t, dt) {
   if (!_course) return;
   // Another year stands, with taller trees; or the window has another shape.
   if (!_course.hand && (_course.of !== lastSceneObj || Math.abs(camera.aspect - _course.aspect) > 0.02)) {
-    const { az, way, turn } = _course;
-    _course = Object.assign(cineCourse(frameBox() || _course.box, camera.aspect), { az, way, turn });
+    const { az, way, turn, rain, go } = _course, box = frameBox();
+    if (box) _course = Object.assign(cineCourse(_cineYard(box), camera.aspect), { az, way, turn, rain, go });
   }
-  const k = 1 - Math.exp(-1.6 * dt), breath = 1.03 + 0.03 * Math.sin(t * 0.00035), h = _course.hand;
+  const k = 1 - Math.exp(-1.6 * dt), breath = 1.03 + 0.03 * Math.sin(t * 0.00035), c = _course, h = c.hand;
   let to;
   if (h) {
-    const a = THREE.MathUtils.degToRad(_course.az);
+    const a = THREE.MathUtils.degToRad(c.az);
     to = { pace: 1, look: h.look, eye: new THREE.Vector3(h.look.x + Math.sin(a) * h.flat, h.look.y + h.y, h.look.z + Math.cos(a) * h.flat) };
   } else {
-    to = _cineHere(_course);
+    to = _cineHere(c.rain || c);
     to.eye.sub(to.look).multiplyScalar(breath).add(to.look);
+    if (c.go) {
+      const g = c.go, w = THREE.MathUtils.smoothstep(g.done += dt / CINE.cross, 0, 1);
+      to.eye.lerpVectors(g.eye, to.eye, w); to.look.lerpVectors(g.look, to.look, w);
+      to.eye.y += g.arc * 4 * w * (1 - w);
+      if (g.done >= 1) c.go = null;
+    }
   }
-  _course.az += _course.turn * to.pace * _course.way * dt;
+  if (c.rain) c.rain.az = c.rain.mid + CINE.sway * Math.sin((c.rain.age = (c.rain.age || 0) + dt) * 0.33);
+  else c.az += c.turn * to.pace * c.way * dt;
   camera.position.lerp(to.eye, k);
   controls.target.lerp(to.look, k);
 }

@@ -173,6 +173,45 @@ async function run() {
   await settle();
   out.switched = shown()['🌲 Bur oak'] || null;
 
+  // The pin, set down on the outline's own label: the label steps out from
+  // under it, goes back when the pin is dragged off, and stays when it is gone.
+  const lot = () => {
+    const m = w.boundaries[0].areaLabel, el = m.getElement(), r = el.getBoundingClientRect();
+    const box = w.map.getContainer().getBoundingClientRect();
+    const p = w.map.latLngToContainerPoint(m.getLatLng());
+    const s = w.sitePinMarker && w.sitePinMarker.getElement().getBoundingClientRect();
+    return { how: el.style.display === 'none' ? 'none' : 'name',
+             covered: !!s && s.left < r.right - 0.5 && r.left < s.right - 0.5 &&
+                      s.top < r.bottom - 0.5 && r.top < s.bottom - 0.5,
+             off: Math.round(Math.hypot((r.left + r.right) / 2 - box.left - p.x,
+                                        (r.top + r.bottom) / 2 - box.top - p.y)) };
+  };
+  const at = w.boundaries[0].areaLabel.getLatLng();
+  w.placeSitePin(at.lat, at.lng, 'A yard', true);
+  await settle();
+  out.pin = { set: lot() };
+  w.sitePinMarker.setLatLng(ll(50, 5));
+  await settle();
+  out.pin.dragged = lot();
+  w.clearSitePin(false);
+  await settle();
+  out.pin.gone = lot();
+
+  // A scan under review: its numbers stand on what it found, whose own words
+  // wait until it closes.
+  await zoomTo(25);
+  const words = () => [shown()['🏠 Shed'], shown()['🌲 Bur oak']];
+  shedLabel.setLatLng(ll(8, 30));
+  await settle();
+  out.scan = { before: words() };
+  w.scanReviewShow([{ n: 1, lat: ll(8, 30)[0], lng: ll(8, 30)[1], struct_id: 'shed', radius: 2 },
+                    { n: 2, lat: ll(25, 17)[0], lng: ll(25, 17)[1], struct_id: 'existing_tree', radius: 6 }]);
+  await settle();
+  out.scan.open = words();
+  w.scanReviewClear();
+  await settle();
+  out.scan.closed = words();
+
   // The court's piece that was named goes: the next of its pieces takes its name.
   await zoomTo(25);
   const named = () => ['gc1', 'gc2', 'gc3'].filter(id => {

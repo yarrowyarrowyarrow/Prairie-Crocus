@@ -446,6 +446,20 @@ class TestScanThenReview(unittest.TestCase):
         self.addCleanup(review.close)
         return review, found, sent
 
+    def test_a_long_row_goes_on_beneath_itself(self):
+        """A tree that has a name has the longest row, and it went on past the
+        edge of the list with a bar to follow it (V5.13)."""
+        from PyQt6.QtCore import Qt
+        review, _found, _sent = self._of_a_yard()
+        review.show()
+        review.list.item(1).setText("2.  " + "Freeman's Maple · broadleaf · " * 5)
+        self._app.processEvents()
+        self.assertEqual(review.list.horizontalScrollBarPolicy(),
+                         Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        one, long = (review.list.visualItemRect(review.list.item(r)).height()
+                     for r in (2, 1))
+        self.assertGreaterEqual(long, 1.9 * one)
+
     def test_my_own_yard_comes_first_and_my_house_by_name(self):
         """F457: 49 rows for one bungalow, all "Building" and "Tree"."""
         from src import scan_review

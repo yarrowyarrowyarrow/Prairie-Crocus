@@ -211,6 +211,11 @@ def focus_by_keyboard() -> str:
     return "focusMapByKeyboard();"
 
 
+def reached_by_tab() -> str:
+    """The keyboard is in use: the map's own frame shows (09-keyboard.js)."""
+    return "_setKeyboardInUse(true);"
+
+
 # ── Map view ────────────────────────────────────────────────────────────────
 
 def set_view(lat: float, lng: float, zoom: int = 14) -> str:

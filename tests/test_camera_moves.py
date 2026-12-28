@@ -154,13 +154,13 @@ class TheCameraMoves(unittest.TestCase):
         self.assertAlmostEqual(share, 1.0, delta=0.02)
         self.assertAlmostEqual(risen, 0.0, delta=0.05)
 
-    def test_the_flyover_has_all_of_the_yard_and_is_nearer(self):
+    def test_the_flyover_has_all_of_the_flowers_and_is_nearer(self):
         """V5.13 (F452): a turntable 1.24 times the lot's length away, with a
         neighbour's wall before the garden for half of each round."""
         c = self.m["course"]
         for key in ("open", "beside_a_house"):
             self.assertLessEqual(c[key]["out"], 1.0,
-                                 "a corner of the yard is behind a bar")
+                                 "a flower is behind a bar")
             self.assertLess(c[key]["far"], c["turntable_m"] * 0.85, key)
 
     def test_the_flyover_looks_over_a_house_and_does_not_begin_there(self):
@@ -173,6 +173,33 @@ class TheCameraMoves(unittest.TestCase):
         self.assertGreaterEqual(off, 40, house["az"])
         self.assertGreater(house["up"][0], free["up"][0] + 3)
         self.assertGreater(house["pace"][0], house["pace"][house["az"] // 10])
+
+    def test_between_close_houses_it_goes_in_to_each_bed(self):
+        """V5.13 (F470): on a real lot of eleven metres the whole yard was
+        held from thirty metres off, and from the sides that is a street of
+        roofs with the garden at the edge of it."""
+        n = self.m["narrow"]
+        self.assertLess(n["start"]["far"], 20)
+        self.assertEqual(n["start"]["front"], 1, "it begins on a whole bed")
+        self.assertGreater(n["years"]["front"], 0.95, "the years, from there")
+        self.assertGreater(n["seasons"]["shown"], 0.85, n["seasons"])
+        # The shower stood before the house, and the tour went on where it was.
+        self.assertGreater(n["night"]["back"], 0.95, "it never came to the "
+                           "back garden in the tour's own minute")
+
+    def test_it_goes_over_the_roofs_and_not_through_them(self):
+        n = self.m["narrow"]
+        for part in ("years", "seasons", "way", "swaying", "again", "night"):
+            self.assertEqual(n[part]["inside"], 0, (part, "through a house"))
+            self.assertLess(n[part]["quickest"], 20, part)
+
+    def test_the_shower_is_seen_from_where_its_water_is(self):
+        """It came as the camera passed behind the neighbour's roofs, with its
+        words over the house (F470)."""
+        rain = self.m["narrow"]["rain"]
+        self.assertGreater(rain["water"], 0.8, "most of the front's water")
+        self.assertLess(rain["say"], 140, "sentences over the picture")
+        self.assertLess(rain["after_m"], 0.5, "it leaps when the rain is over")
 
     def test_from_above_the_words_lie_on_none_of_the_yard(self):
         """V5.13: they stand at the picture's top left, and lay on the back

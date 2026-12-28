@@ -742,7 +742,9 @@ window.permaSetCinematicCaption = function (big, sub) {
 // starting the Flyover, or taking it up again after a hand or a pause, never
 // jumps.
 function cineStep(t) {
-  const dt = _cinePrevT ? Math.min(0.1, (t - _cinePrevT) / 1000) : 0.016;
+  // (A slow computer's frames are long: held to a tenth of a second each, the way
+  // round fell behind the years and seasons it is flown for. V5.13, F470.)
+  const dt = _cinePrevT ? Math.min(0.5, (t - _cinePrevT) / 1000) : 0.016;
   _cinePrevT = t;
   if (_cinePaused) return;
   if (_cineHand) {

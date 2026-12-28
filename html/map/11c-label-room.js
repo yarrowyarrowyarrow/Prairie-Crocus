@@ -21,6 +21,10 @@
 //     the benches round the fire, as a plan drawing labels one of a kind;
 //   - no label covers another: the outline's area first, then its sides, then
 //     areas, lines and objects, each kind by the size of what it names;
+//   - the pin and the numbers of a scan under review stand over the labels and
+//     have their room first (V5.13): the outline's area steps out from under
+//     the pin, an area's name as far as its own ground goes, and any other
+//     name there waits. The pin stood on the "389 m²" of every house lot;
 //   - every name stays a pointer away, in the tooltip of what it names, and a
 //     side's length comes back on a closer zoom.
 // The layout is worked out in the map's layer pixels, so a pan changes nothing.
@@ -28,9 +32,41 @@
     var LABEL_REACH_PX = 280;   // a name is said once within this
     var LABEL_ICON_PX = 14;     // an object this wide on screen shows its icon
     var LABEL_GAP_PX = 2;       // kept between two labels
+    var LABEL_ASIDE_PX = 90;    // the farthest a label steps from under the pin
     var _LABEL_RANK = { lot: 0, edge: 1, area: 2, line: 3, object: 4 };
     var _labelRoomQueued = null;  // the frame, and the timer in case none is drawn
     var _labelRoomLast = '';    // what the last pass showed, to tell a change
+
+    // The shortest way, across or along, that takes a label out from under
+    // what stands over the map (`taken`, boxes in pixels): [dx, dy] in whole
+    // pixels, or [0, 0] where nothing covers it or no way that short is clear.
+    // A label with a ring stays inside it, corners and all.
+    function labelAside(it, taken, gap) {
+      var w = it.w / 2 + gap, h = it.h / 2 + gap, ways = [];
+      function clear(way) {
+        var x = it.x + way[0], y = it.y + way[1];
+        return taken.every(function (b) {
+          return x + w <= b[0] || b[2] <= x - w || y + h <= b[1] || b[3] <= y - h;
+        });
+      }
+      if (clear([0, 0])) return [0, 0];
+      taken.forEach(function (b) {
+        ways.push([0, Math.ceil(b[3] + h - it.y)], [0, Math.floor(b[1] - h - it.y)],
+                  [Math.ceil(b[2] + w - it.x), 0], [Math.floor(b[0] - w - it.x), 0]);
+      });
+      function far(way) { return Math.abs(way[0] + way[1]); }
+      function atHome(way) {
+        return !it.ring || [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(function (c) {
+          return _roomInside({ x: it.x + way[0] + c[0] * it.w / 2,
+                               y: it.y + way[1] + c[1] * it.h / 2 }, it.ring);
+        });
+      }
+      ways = ways.filter(function (way) {
+        return far(way) <= LABEL_ASIDE_PX && clear(way) && atHome(way);
+      });
+      ways.sort(function (a, b) { return far(a) - far(b); });
+      return ways[0] || [0, 0];
+    }
 
     // Which labels show, and how. `items`, one per label: {kind, text, x, y,
     // w, h, size}, x/y the label's centre and w/h its box in pixels, size what
@@ -38,8 +74,9 @@
     // fit: an area's box (bw, bh) and whether the label's centre is inside the
     // area (inside); a side's or a line's length, or an object's longer side
     // (span); and an object's icon alone (iw, ih). An area's size is its area
-    // on screen, which its label may not exceed. Returns a word per item, in
-    // its order: 'name', 'icon' or 'none'.
+    // on screen, which its label may not exceed. `opts.taken`: the boxes no
+    // label may lie under. Returns a word per item, in its order: 'name',
+    // 'icon' or 'none', and leaves in each item how far it steps (aside).
     function labelRoom(items, opts) {
       opts = opts || {};
       var reach = opts.reachPx || LABEL_REACH_PX;
@@ -52,10 +89,13 @@
         return (items[b].size || 0) - (items[a].size || 0) || a - b;
       });
       var out = items.map(function () { return 'none'; });
-      var boxes = [], said = {};
+      var taken = opts.taken || [], boxes = taken.slice(), said = {};
+      items.forEach(function (it) {
+        it.aside = it.kind === 'lot' || it.kind === 'area' ? labelAside(it, taken, gap) : [0, 0];
+      });
       function box(it, w, h) {
-        return [it.x - w / 2 - gap, it.y - h / 2 - gap,
-                it.x + w / 2 + gap, it.y + h / 2 + gap];
+        var x = it.x + it.aside[0], y = it.y + it.aside[1];
+        return [x - w / 2 - gap, y - h / 2 - gap, x + w / 2 + gap, y + h / 2 + gap];
       }
       function free(b) {
         for (var i = 0; i < boxes.length; i++) {
@@ -178,7 +218,7 @@
         var k = _roomPxPerM(label.getLatLng());
         add(label, { kind: 'area', size: (poly._shape.areaM2 || 0) * k * k,
                      bw: Math.max.apply(null, xs) - Math.min.apply(null, xs),
-                     bh: Math.max.apply(null, ys) - Math.min.apply(null, ys),
+                     bh: Math.max.apply(null, ys) - Math.min.apply(null, ys), ring: ring,
                      inside: _roomInside(map.latLngToLayerPoint(label.getLatLng()), ring) });
       });
       Object.keys(hedgerowLayers).forEach(function (id) {
@@ -203,6 +243,25 @@
         add(label, { kind: 'object', size: len * (+s.widthM || +s.sizeM || 0) * k, span: len });
       });
       return items;
+    }
+
+    // What stands over the labels: the pin (06-overlays.js), and the numbers
+    // of a scan under review (14-scan-review.js).
+    function _labelRoomTaken() {
+      var over = [];
+      if (typeof sitePinMarker !== 'undefined' && sitePinMarker) over.push(sitePinMarker);
+      if (typeof _scanTags !== 'undefined') {
+        Object.keys(_scanTags).forEach(function (n) { over.push(_scanTags[n]); });
+      }
+      return over.filter(function (m) { return map.hasLayer(m); }).map(function (m) {
+        if (!m._roomMoves) {
+          m._roomMoves = true;
+          m.on('move', scheduleLabelRoom);
+        }
+        var icon = m.options.icon.options, p = map.latLngToLayerPoint(m.getLatLng());
+        var x = p.x - icon.iconAnchor[0], y = p.y - icon.iconAnchor[1];
+        return [x, y, x + icon.iconSize[0], y + icon.iconSize[1]];
+      });
     }
 
     // Each label's box, measured once, while it is shown, and again only when
@@ -233,12 +292,14 @@
       if (!map) return false;
       var items = _labelRoomItems();
       _labelRoomMeasure(items);
-      var how = labelRoom(items);
+      var how = labelRoom(items, { taken: _labelRoomTaken() });
       items.forEach(function (it, i) {
         it.el.style.display = how[i] === 'none' ? 'none' : '';
         it.el.classList.toggle('label-icon-only', how[i] === 'icon');
+        it.el.style.translate = it.aside[0] || it.aside[1]
+          ? 'calc(-50% + ' + it.aside[0] + 'px) calc(-50% + ' + it.aside[1] + 'px)' : '';
       });
-      var now = how.join(',');
+      var now = items.map(function (it, i) { return how[i] + it.aside; }).join(' ');
       if (now === _labelRoomLast) return false;
       _labelRoomLast = now;
       return true;

@@ -32,7 +32,8 @@ as a dark panel.
 
 The map is not ringed here: focus inside it moves between the page's own
 controls, which Qt cannot see, so the page draws its focus itself
-(``html/map/09-keyboard.js``).
+(``html/map/09-keyboard.js``). The page cannot see how the focus came to it:
+:func:`reached_by_tab` tells ``keyboard_help.PaneSwitch``, which tells the page.
 """
 
 from __future__ import annotations
@@ -120,6 +121,7 @@ class FocusRing(QObject):
     def __init__(self, app: QApplication):
         super().__init__(app)
         self._keyboard = False
+        self._tabbed = False
         self._frame: Optional[QFocusFrame] = None
         app.installEventFilter(self)
         app.focusChanged.connect(self._on_focus_changed)
@@ -129,12 +131,14 @@ class FocusRing(QObject):
     def eventFilter(self, obj, event):  # noqa: N802 (Qt override)
         kind = event.type()
         if kind == QEvent.Type.KeyPress:
+            self._tabbed = event.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab)
             if not self._keyboard and _gets_about(event.key(),
                                                   event.modifiers()):
                 self._keyboard = True
                 self._ring(QApplication.focusWidget())
         elif kind in (QEvent.Type.MouseButtonPress,
                       QEvent.Type.MouseButtonDblClick):
+            self._tabbed = False
             if self._keyboard:
                 self._keyboard = False
                 self._ring(None)
@@ -145,6 +149,11 @@ class FocusRing(QObject):
 
     def keyboard_in_use(self) -> bool:
         return self._keyboard
+
+    def tabbed(self) -> bool:
+        """Whether Tab is the last key or button that was pressed: the focus
+        came by it to where it has just come."""
+        return self._tabbed
 
     # ── The frame ───────────────────────────────────────────────────────────
 
@@ -194,6 +203,13 @@ def _wants_ring(widget: QWidget) -> bool:
 
 
 _installed: Optional[FocusRing] = None
+
+
+def reached_by_tab() -> bool:
+    """What has the focus now was reached with Tab, and not by a press, a key
+    that closed a dialog, or the window coming back."""
+    return (_installed is not None and not sip.isdeleted(_installed)
+            and _installed.tabbed())
 
 
 def install(app: Optional[QApplication] = None) -> FocusRing:

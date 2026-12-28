@@ -8,7 +8,8 @@
 // being able to select which to keep is not yet useful." While *What the scan
 // found* is open (src/features_scan_flow.py, the calls src/scan_review_map.py
 // writes):
-//   - every find carries its row's number;
+//   - every find carries its row's number, and the words under a number wait
+//     (11c-label-room.js, V5.13: "Tree" and "Building" lay beneath them);
 //   - the chosen row's find is ringed, the one under the pointer lightly;
 //   - an unticked find is off the map until the review closes;
 //   - a click on a number is the map's own click at the find's middle

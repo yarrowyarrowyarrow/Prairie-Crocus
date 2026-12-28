@@ -88,6 +88,11 @@ class ScanReview(QDialog):
         self.list = QListWidget()
         self.list.setAccessibleName("Buildings and trees the scan found")
         self.list.setMouseTracking(True)
+        # A tree that has a name has the longest row: it went on past the edge,
+        # with a bar to follow it (V5.13).
+        self.list.setWordWrap(True)
+        self.list.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         for i in range(len(self._found)):
             if mine and i in (0, self._n_mine):
                 self._heading(OTHERS if i else MINE)

@@ -333,6 +333,32 @@ class TestTheShortcutTable(unittest.TestCase):
         self._app.processEvents()
         self.assertIs(QApplication.focusWidget(), the_map)
 
+    def test_the_map_is_told_when_tab_brought_the_focus_to_it(self):
+        """The page draws the map's frame and cannot see how the focus came:
+        Tab brings the frame, a press or a dialog that closes does not."""
+        from unittest import mock
+        from src import focus_ring
+        from src.keyboard_help import PaneSwitch
+
+        class _Map(QWidget):
+            sent = []
+
+            def run_js(self, js):
+                _Map.sent.append(js)
+
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        the_map, panel, inside = _Map(window), QTabWidget(window), None
+        inside = QWidget(the_map)
+        switch = PaneSwitch(window, the_map, panel)
+        for tabbed, now, sent in ((False, inside, 0), (True, panel, 0),
+                                  (True, None, 0), (True, inside, 1),
+                                  (True, the_map, 2)):
+            with mock.patch.object(focus_ring, "reached_by_tab", lambda: tabbed):
+                switch._remember(None, now)
+            self.assertEqual(len(_Map.sent), sent, (tabbed, now))
+        self.assertEqual(set(_Map.sent), {"_setKeyboardInUse(true);"})
+
     def test_containers_are_named_after_the_tab_they_sit_in(self):
         from PyQt6.QtWidgets import QScrollArea
         from src.accessible_names import name_containers

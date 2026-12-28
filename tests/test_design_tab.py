@@ -428,7 +428,7 @@ class OverTimeAndWater(_InTheWindow):
             page.place_tap.click()
             page.place_spout.click()
         asked = [call.args[1] for call in run.call_args_list]
-        self.assertEqual(asked, ["yard:spigot", "yard:downspout"])
+        self.assertEqual(asked, ["draw:spigot", "draw:downspout"])
 
     def test_the_boxes_start_from_the_design_and_can_be_set(self):
         page = self._show("water")

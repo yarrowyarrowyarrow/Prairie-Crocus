@@ -73,6 +73,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
 
 ## The map
 
+- [ ] **V5.13 or later: your own yard with a pin and an outline → click about on the map → then press Tab until the keyboard reaches it.**
+  - Should see: the yard's area reading beside the pin and never under it; no frame round the map after a click; a pale frame round it once the keyboard gets there.
+  - Wrong if: a frame stays after you clicked with the mouse, or none comes with the keyboard. Windows and macOS hand the keyboard to the map in their own ways, and it was seen on Linux only.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F464)
 - [ ] **Help → About / Version: … → read the line that starts "3D drawn by:" and write here what follows it.**
   - Should see: either "as Chromium chooses" or words saying the graphics card's block was lifted. Which one it is decides the next step for the grey triangle you reported over the satellite map.
   - Wrong if: there is no such line. The page reports what drew the 3D view last, so open the 3D window once first.
@@ -187,6 +191,7 @@ Segoe UI's own widths.
   - Should see: under the five months of rain, one bar in up to five parts, saying where the roof's water goes: caught, staying in the yard, standing against a wall (amber), running on, leaving.
   - Wrong if: there is no bar with the internet on, or a part is said to stand against a wall where yours runs away from it. The ground's heights could not be fetched here, so this bar was seen only with made-up heights.
   - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
+  - Since V5.13 (F469) the same page's *Place the downspouts ▸* puts one in your hand: click each corner of the house where a pipe comes down, then Esc.
 - [ ] **Design → Through the year → press a tall month in the chart, then a photograph under it.**
   - Should see: the month opening below the chart with photographs of what is in flower, in fruit and who is eating; the photograph opening that plant's page.
   - Wrong if: photographs are still missing after a minute with the internet on, or the photograph and the name are not the same plant.
@@ -291,7 +296,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: two dark bars above and below, a caption, and the hint "Press Space to pause · drag with the right button to look around". The yard grows, the seasons turn, then a caption beginning "A summer shower" with rain for about 15 seconds and water running from the downspouts, then an evening. The rain fades out; it is not cut.
   - Wrong if: the rain stops dead at the change of beat, no shower comes on the example (it has downspouts since V4.15), the rain costs so many frames that the picture stutters (2,200 streaks, never judged on a card), or the same happens with Advanced tools unticked.
   - From: [V4.16](plans/V4.16-fewer-buttons.md), [V4.15](plans/V4.15-the-house-working.md), [V4.23](plans/V4.23-where-the-features-meet.md), [V4.18](plans/V4.18-the-flyover-presents.md)
-  - Since V5.13 (F434, F452) the shower is another one: 19,800 drops at three depths, a sky that closes, wet ground; and the camera goes round the garden and not round the lot. So the stutter to watch for is this shower's.
+  - Since V5.13 (F434, F452, F470) the shower is another one: 19,800 drops at three depths, a sky that closes, wet ground; and the camera goes round the garden and not round the lot, and to where the roof's water is seen while it rains. So the stutter to watch for is this shower's.
 - [ ] **During the Flyover: click in the picture → press Space → press Space again → drag with the right button → press Esc. Then start it again and close the 3D window while it plays, and open the window again.**
   - Should see: Space holds the picture and the months, and Space again goes on; a right drag takes the camera and the orbit picks up again a few seconds later; Esc ends it and the strip comes back (the button "Leave the Flyover (Esc)" does the same). After closing mid-Flyover the window opens again as normal.
   - Wrong if: Space or Esc does nothing after a click in the picture (the key has to travel from Qt's web view to the page, which was never tried on a desktop), or the reopened window is frozen.
@@ -314,9 +319,9 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: it goes to the middle of the yard, jumps, or ends under the ground or inside the house. Try it with a trackpad's two fingers as well.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F439)
 - [ ] **Your own yard → 3D window → 👁 Look → 🎬 Flyover → one whole turn round the yard.**
-  - Should see: it begins where the most of your planting is in sight, stays near, lingers there, and passes the back of the house higher and quicker.
-  - Wrong if: it hurries, it makes you giddy, or it spends its time on a roof. The pace was judged from pictures, never from watching it move.
-  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F452)
+  - Should see: it begins close to the garden you see most of and stays there while it grows; goes up and over the roofs as the seasons turn; stands where most of your downspouts' water is seen for the shower, with a few words for each; and is at the garden on the other side of the house for the evening.
+  - Wrong if: it hurries, it makes you giddy (over the roofs is the quickest part, about 15 m in a second), it goes through a roof, or it spends its time on one. The pace was judged from pictures, never from watching it move.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F452, F470)
 
 ### The moment: the lists, ⚙ and 🌼 In this garden
 

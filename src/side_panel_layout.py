@@ -141,14 +141,15 @@ def over_time_page(main) -> QScrollArea:
 
 
 def water_page(main) -> QWidget:
-    """Design › Water, told where the design is and how to open Placement ›
-    Yard on what it asks for."""
+    """Design › Water, told where the design is and how to put what it asks
+    for in the hand: *Place the downspouts* had opened Placement › Yard on the
+    downspout, and the clicks on the house that followed placed none (F469)."""
     from src import yard_kinds, yard_overview_flow
     page = main.planning_panel._water_page
     page.project = lambda: main._project
     of = {k.water: k.key for k in yard_kinds.KINDS if k.water}
     page.place_asked.connect(
-        lambda asks: yard_overview_flow.run_action(main, f"yard:{of[asks]}"))
+        lambda asks: yard_overview_flow.run_action(main, f"draw:{of[asks]}"))
     return page
 
 

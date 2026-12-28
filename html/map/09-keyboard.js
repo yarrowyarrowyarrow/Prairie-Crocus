@@ -27,7 +27,9 @@
 // fills the page, so it was clipped to nothing: on V3.02's first build the
 // map was the one Tab stop with no visible focus. The window's ring
 // (src/focus_ring.py) leaves the map alone, because focus moves between the
-// page's own controls inside it and Qt sees one widget throughout.
+// page's own controls inside it and Qt sees one widget throughout. The page in
+// turn cannot see how the focus came to it, so the window says when Tab brought
+// it (keyboard_help.PaneSwitch), and F6 says so itself.
 
     // Leaflet makes every marker a tab stop and, to a screen reader, a
     // "button" (keyboard: true by default), interactive or not, and this map
@@ -122,8 +124,10 @@
         '#sp-centre-mark::before { left: 14px; top: 0; width: 2px; height: 30px; }' +
         '#sp-centre-mark::after { top: 14px; left: 0; width: 30px; height: 2px; }' +
         // The focus ring: over the panes (z 400) and the controls (z 1000),
-        // inside the edge, two tones like the window's ring.
-        '.leaflet-container:focus-visible::after, ' +
+        // inside the edge, two tones like the window's ring. While the keyboard
+        // is in use, and not on :focus-visible, which a map given the focus by
+        // a script matches: Leaflet does that on a press, so until V5.13 the
+        // first click framed the map, and so did every dialog that closed.
         '.leaflet-container.sp-keyboard:focus::after { content: ""; ' +
         '  position: absolute; left: 0; top: 0; right: 0; bottom: 0; ' +
         '  border: 2px solid #ffe082; box-shadow: inset 0 0 0 1px #1a2a1a; ' +
@@ -131,6 +135,7 @@
       document.head.appendChild(style);
 
       document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Tab') _setKeyboardInUse(true);   // to the map, from a control on it
         if (document.activeElement !== container) return;
         // The page keeps Backspace to itself, so the window never heard it, and
         // on a Mac it is the key marked delete (V5.13). Delete goes to the

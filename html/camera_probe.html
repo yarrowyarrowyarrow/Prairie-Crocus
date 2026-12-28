@@ -21,7 +21,7 @@ const NEEDS = ['permaSetScene', 'permaShowView', 'permaResetView', 'moveCamera',
                'permaSetCinematic', 'cineStep', 'cinePaused', 'permaSetWalkMode',
                'resolveWalkCollision', 'keepOnStage', 'easeMs',
                'permaLookAtPlant', 'permaSetCameraPreset', 'eyeTo', 'stepTip',
-               'cineCourse', '_cinePlace'];
+               'cineCourse', '_cinePlace', 'cineRain'];
 
 function plant(id, x, y, h, type) {
   return {
@@ -54,6 +54,24 @@ const SCENE = {
   plants: [plant(1, -3, -6, 0.8, 'forb'), plant(2, 0, -8, 0.9, 'forb'),
            plant(3, 3, -5, 0.7, 'forb'), plant(4, -6, 0, 6, 'tree')],
 };
+
+// F470: a lot of eleven metres in a row of tall houses, a bed before its own and
+// one behind it, and a downspout at each of its corners.
+const HOUSE = (x) => ({ kind: 'building', height_m: 8.5, ring: [[x - 4.5, -8], [x + 4.5, -8], [x + 4.5, 8], [x - 4.5, 8]] });
+const NARROW = Object.assign({}, SCENE, {
+  focus: { min_x: -5.5, min_y: -18, max_x: 5.5, max_y: 18 },
+  boundary: [[-5.5, -18], [5.5, -18], [5.5, 18], [-5.5, 18]],
+  buildings: [-23, -11.5, 0, 11.5, 23].map(HOUSE), lines: [],
+  surfaces: [{ kind: 'lawn', base: true, ring: [[-5.5, -18], [5.5, -18], [5.5, 18], [-5.5, 18]] }],
+  plants: [].concat(...[-17, -15.5, -14, -12.5, -11].map((y, i) => [-4.5, -3, -1.5].map((x, k) => plant(100 + i * 3 + k, x, y, 0.8, 'forb'))),
+                    [-4, -2, 0, 2, 4].map((x, i) => [14, 16].map((y, k) => plant(200 + i * 2 + k, x, y, 0.8, 'forb'))).flat()),
+});
+const NARROW_WATER = [
+  { spout: [-4.5, -8.1], start: [-4.6, -9], path: [[-4.6, -9], [-4.6, -18]], ends: 'leaves', words: '9 m south, to the street' },
+  { spout: [4.5, -8.1], start: [4.6, -9], path: [[4.6, -9], [4.8, -18]], ends: 'leaves', words: '9 m south, to the street' },
+  { spout: [-4.6, 8], start: [-5, 9], path: [], ends: 'flat', words: 'too flat to say' },
+  { spout: [4.6, 8], start: [5, 8], path: [[5, 8], [5, -18]], ends: 'leaves', words: '26 m south, to the street' },
+];
 
 const v3 = (p) => [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)];
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -214,29 +232,71 @@ function measure(w) {
   r.above = { words: [Math.round(words.right), Math.round(words.bottom)], nw: nw.map(Math.round), se: se.map(Math.round),
               page: [w.innerWidth, w.innerHeight] };
 
-  // F452: the way round. From every place on it the whole yard stands between
-  // the two bars, nearer than the turntable it was; and with a tall house beside
+  // F452: the way round. From every place on it the flowers stand between the
+  // two bars, nearer than on the turntable it was; and with a tall house beside
   // the yard it begins where that is not in the way, goes higher to look over it
   // and passes it quicker.
   const eye = new w.THREE.PerspectiveCamera(cam.fov, 1.6, 0.1, 4000), yard = w.frameBox();
   const course = () => {
-    const c = w.cineCourse(yard, 1.6);
+    const c = w.cineCourse(w._cineYard(yard), 1.6), up = [];
     let out = 0;
     c.places.forEach((p, i) => {
-      const at = w._cinePlace(yard, i * 10, p);
+      const at = w._cinePlace(i * 10, p);
       eye.position.copy(at.eye); eye.lookAt(at.look); eye.updateMatrixWorld();
-      for (const x of [yard.min_x, yard.max_x]) for (const y of [yard.min_y, yard.max_y]) {
-        const q = new w.THREE.Vector3(x, 0, -y).project(eye);
+      up.push(Math.round(Math.atan2(at.eye.y - at.look.y, Math.hypot(at.eye.x - at.look.x, at.eye.z - at.look.z)) * 180 / Math.PI));
+      for (const f of SCENE.plants.slice(0, 3)) {
+        const q = new w.THREE.Vector3(f.x, 0.4, -f.y).project(eye);
         out = Math.max(out, Math.abs(q.x), Math.abs(q.y) / 0.83);
       }
     });
-    return { az: c.az, out: +out.toFixed(3), up: c.places.map((p) => Math.round(p.up)), far: +(c.places.reduce((s, p) => s + p.far, 0) / 36).toFixed(1),
+    return { az: c.az, out: +out.toFixed(3), up, far: +(c.places.reduce((s, p) => s + p.far, 0) / 36).toFixed(1),
              pace: c.places.map((p) => +p.pace.toFixed(2)) };
   };
   r.course = { open: course(), turntable_m: +(Math.max(yard.max_x - yard.min_x, yard.max_y - yard.min_y) * 0.75 * Math.hypot(0.9, 0.85, 1.1)).toFixed(1) };
   w.permaSetScene(Object.assign({}, SCENE, { buildings: SCENE.buildings.concat([
     { kind: 'building', height_m: 7, ring: [[-9, -26], [9, -26], [9, -16], [-9, -16]] }]) }));
   r.course.beside_a_house = course();
+
+  // F470: the tour of a narrow lot, a frame at a time. What of the planting is
+  // in the picture and not hidden, whether the eye is ever in a house, and
+  // whether it sees what it looks at.
+  w.permaSetScene(NARROW); w.permaSetWater(NARROW_WATER);
+  w.permaSetCinematic(true); w.stepTweens(1e12);
+  const walls = w._cineYard(w.frameBox()).walls, looks = E('controls').target;
+  const inPicture = (pts) => { cam.lookAt(looks); cam.updateMatrixWorld(); return pts.filter((p) => {
+    const q = new w.THREE.Vector3(p[0], p[2], -p[1]).project(cam);
+    return Math.abs(q.x) <= 1 && Math.abs(q.y) <= 0.83 && w._cineSeen(cam.position.x, -cam.position.z, cam.position.y, p, walls) > 0; }).length / pts.length; };
+  const front = NARROW.plants.slice(0, 15).map((p) => [p.x, p.y, 0.4]), back = NARROW.plants.slice(15).map((p) => [p.x, p.y, 0.4]);
+  let clock = w.performance.now() + 1e6;
+  const fly = (secs) => {
+    const got = { frames: 0, shown: 0, front: 0, back: 0, inside: 0, quickest: 0 };
+    for (let i = 0; i < secs * 30; i++) {
+      const was = cam.position.clone();
+      w.cineStep(clock += 1000 / 30);
+      const f = inPicture(front), b = inPicture(back), x = cam.position.x, y = -cam.position.z;
+      got.frames++; got.shown += Math.max(f, b) >= 0.6; got.front += f >= 0.6; got.back += b >= 0.6;
+      got.inside += walls.some((h) => h.ring && w._inRing(x, y, h.ring) && cam.position.y < h.top + 0.5);
+      got.quickest = Math.max(got.quickest, near(cam.position, was) * 30);
+    }
+    for (const k of ['shown', 'front', 'back']) got[k] = +(got[k] / got.frames).toFixed(2);
+    got.quickest = +got.quickest.toFixed(1);
+    return got;
+  };
+  w.cineStep(clock);
+  r.narrow = { start: { far: +near(cam.position, looks).toFixed(1), front: inPicture(front) }, years: fly(24), seasons: fly(12) };
+  // The shower: where its water is seen, and back to where the tour was.
+  const water = w._cineWater(walls).holds[0].spots.filter((p) => p[1] < -8);
+  w.permaRain(true);
+  r.narrow.way = fly(8);
+  r.narrow.rain = { water: +inPicture(water).toFixed(2), say: w.document.getElementById('rain-note').innerText.length };
+  r.narrow.swaying = fly(7);
+  w.permaRain(false);
+  const stood = cam.position.clone();
+  w.cineStep(clock += 1000 / 30);
+  r.narrow.rain.after_m = +near(cam.position, stood).toFixed(2);
+  r.narrow.again = fly(8);
+  r.narrow.night = fly(6);
+  w.permaSetCinematic(false); w.permaSetWater([]);
   w.permaSetScene(SCENE);
 
   // F310: a fence and a hedge are walls; the stage has an edge.

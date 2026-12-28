@@ -351,9 +351,12 @@ anything you add to it:
   sheets and every probe place the camera and read it back at once. R is
   Reset view and Space pauses the Flyover, on the page, never while typing.
 - **The Flyover goes round the garden** (V5.13, F452; `29-camera.js`, *The
-  Flyover's way round the yard*): `cineCourse` works out how near, how high and
-  how fast at each bearing from what can be seen past the houses, `cineOpen`
-  begins where most is, `cineFromHere` goes on as a hand left it. Leaving it
+  Flyover's way round the yard*): `cineCourse` works out what fills the picture,
+  how near, how high and how fast at each bearing from what can be seen past the
+  houses, `cineOpen` begins where most is, `cineFromHere` goes on as a hand left
+  it, and `cineRain` stands at the roof's water while the shower falls (F470).
+  Judge a change of it on a real narrow lot between two-storey houses, not on the
+  example alone. Leaving it
   gives back the year, season and hour it was started from
   (`scene3d_flyover_flow._go_home`), unless Space holds it.
 - **The wheel goes to what the pointer is on** (V5.13, F439), and another
