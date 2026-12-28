@@ -313,7 +313,7 @@ OWNERS = {"src/yard_kinds.py", "src/db/structures.py", "src/lawn_zones.py",
 KNOWN = {
     "src/bee_habitat.py": 5,        # which structures a bee nests in
     "src/bird_body_plan.py": 1,     # a duck stands on a pond
-    "src/llm_design.py": 2,         # the back yard's two structures (Y5)
+    "src/plan_structures.py": 2,    # the back yard's two structures (Y5)
     "src/plan_notes.py": 2,         # their words in a plan's notes
     "src/pond_habit.py": 1,         # the pond's water surface
     "src/pond_planting.py": 1,      # a pond is the pond kind

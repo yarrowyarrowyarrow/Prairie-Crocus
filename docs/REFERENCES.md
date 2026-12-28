@@ -119,6 +119,21 @@ gave them.*
 - Beverley Gray — *The Boreal Herbal* (2011)
 - Kristin Ohlson — *The Soil Will Save Us* (2014)
 - Judith Schwartz — *Water in Plain Sight* (2016)
+- Cooperative Extension — *Ask Extension: Planting Common Lilac and Foundations* —
+  <https://ask.extension.org/kb/faq.php?id=757266>. A shrub's width is measured from
+  its middle, so a stem nearer the lot line than half of it hangs over the neighbour's
+  yard: the rule a plan's trees and shrubs keep since V5.13 (`src/lot_line.py`).
+
+### Wind and shelter
+- University of Nebraska — *How Windbreaks Work* — <https://nfs.unl.edu/how-windbreaks-work>
+  and EC1763 (2006): a windbreak is to be ten times as long as it is tall before its lee
+  reaches as far as the tables say.
+- Utah State University Extension — *Windbreak Benefits and Design* —
+  <https://extension.usu.edu/forestry/publications/utah-forest-facts/005-windbreak-benefits-and-design.php>
+- University of Florida, IFAS Extension — FR289 — <https://ask.ifas.ufl.edu/publication/fr289>:
+  wind comes round the ends of a short one.
+  All three are why a single shrub or a house shelters only as far as it is wide on the
+  Wind page since V5.13 (`src/wind_shadow.py`), not as a shelterbelt does.
 
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)

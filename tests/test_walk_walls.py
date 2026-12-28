@@ -246,6 +246,77 @@ class AFenceAndAHedgeAreWalls(unittest.TestCase):
         self.assertLess(math.hypot(x - 2.0, z - 17.0), 1.5)
 
 
+def _walked(scene, x, y, way, seconds, kinds="fence"):
+    """Where he is after ``seconds`` of walking one way from scene (x, y), and
+    what he was told. ``way`` is (east, north), a unit vector."""
+    script = """
+      var said = [];
+      function viewerSay(words) { said.push(words); }
+      var walkAvatar = { position: { x: %r, y: 0, z: %r } };
+      const p = walkAvatar.position, way = { x: %r, z: %r }, dt = 1 / 30;
+      for (let i = 0; i < %d; i++) {
+        p.x += way.x * 2.0 * dt; p.z += way.z * 2.0 * dt;
+        [p.x, p.z] = resolveWalkCollision(p.x, p.z);
+        fenceStep(way, dt);
+      }
+      console.log(JSON.stringify([p.x, -p.z, said,
+        walkObstacles.some((o) => o.open)]));""" % (
+        x, -y, way[0], -way[1], round(seconds * 30))
+    return _run(scene, script, extra="\n".join([
+        re.search(r"^const FENCE_OPENS_S = [^\n]*;$", _WALKER, re.M).group(0),
+        re.search(r"^let _fenceFor = [^\n]*;$", _WALKER, re.M).group(0),
+        _function("_toFence", "20-walker.js"),
+        _function("fenceStep", "20-walker.js")]))
+
+
+_WALKER = (_JS / "20-walker.js").read_text(encoding="utf-8")
+#: A back yard fenced on three sides, from one corner of the house round to the
+#: other (V5.13).
+BACK_FENCE = {"kind": "fence", "width_m": 0.1, "height_m": 1.8,
+              "points": [[-7.0, 2.7], [-7.0, 18.0], [7.0, 18.0], [7.0, 2.7]]}
+SIDES = [dict(BACK_FENCE, points=[[-7.0, 2.7], [-5.4, 2.7]]),
+         dict(BACK_FENCE, points=[[5.4, 2.7], [7.0, 2.7]])]
+
+
+@skip_without_node
+class AFenceIsWalkedThroughOnPurpose(unittest.TestCase):
+    """V5.13 (F445): no fence on the map has a gate, so a fenced back yard
+    could not be walked into."""
+
+    YARD = {"plants": [], "buildings": [HOUSE], "lines": [BACK_FENCE] + SIDES}
+
+    def test_whoever_goes_on_walking_at_it_is_through(self):
+        x, y, said, open_ = _walked(self.YARD, -6.2, -4.0, (0.0, 1.0), 6.0)
+        self.assertAlmostEqual(x, -6.2, places=2)
+        self.assertGreater(y, 5.0)
+        self.assertEqual(len(said), 1)
+        self.assertIn("Keep walking", said[0])
+        self.assertFalse(open_, "it stands open behind him")
+
+    def test_he_is_held_for_a_moment_first(self):
+        # A second and a half to the fence at 2 m/s, and a quarter at it.
+        _x, y, _said, _open = _walked(self.YARD, -6.2, -0.7, (0.0, 1.0), 1.8)
+        self.assertLess(y, 2.7)
+
+    def test_walking_along_it_does_not_open_it(self):
+        # North, half a body from the west fence, for four seconds.
+        x, y, said, _open = _walked(self.YARD, -6.6, 4.0, (-0.3, 0.954), 4.0)
+        self.assertGreater(x, -7.0)
+        self.assertEqual(said, [])
+        self.assertGreater(y, 10.0)
+
+    def test_a_wall_a_hedge_and_a_house_stay_shut(self):
+        for line in (dict(FENCE, kind="wall"), dict(FENCE, kind="hedge")):
+            _x, y, said, _open = _walked(
+                {"plants": [], "buildings": [], "lines": [line]},
+                0.0, 15.0, (0.0, 1.0), 8.0)
+            self.assertLess(y, 20.0, line["kind"])
+            self.assertEqual(said, [])
+        _x, y, _said, _open = _walked({"plants": [], "buildings": [HOUSE]},
+                                      0.0, -14.0, (0.0, 1.0), 8.0)
+        self.assertLess(y, -9.3)
+
+
 def _things():
     return json.loads(re.sub(r"(\w+):", r'"\1":', re.search(r"const _WALK_THINGS = (\{.*?\});", (_JS / "08-modes.js").read_text(encoding="utf-8")).group(1)))
 

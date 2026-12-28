@@ -39,6 +39,7 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
+from src.lot_line import LotLine
 from src.projection import Projector
 
 #: The candidate grid is this fine, coarsened on a large lot so that one search
@@ -89,6 +90,7 @@ class OpenGround:
         from src.exclusion import as_keepout, keepout_areas
         self._project = project
         self._poly = _polygon(boundary)
+        self._line = LotLine(boundary)
         self._keepout = (as_keepout(keepout)
                          + keepout_areas(project.as_dict()))
         self._fills = [r for r in (fills or []) if r and len(r) >= 3]
@@ -124,6 +126,8 @@ class OpenGround:
                 return seat
         own = self._spacing(row.get("id"))
         cands = self._clear(self._grid(placed, own), own)
+        # A crown stays inside the lot line (F446, V5.13).
+        cands = self._line.roomiest(row, cands)
         if ok is not None:
             cands = [c for c in cands if ok(*c)]
             if not cands:

@@ -91,7 +91,7 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
   Canopy trees anchor first so the rest fill the spaces round them; the drip-line is the most productive zone under a canopy tree. *Since V1.51. In `planting_rules.CANOPY_TREE_M`, `planting_rules.DRIPLINE_RING`, `planting_rules.DRIPLINE_BONUS`, `planting_rules.LAYER_ORDER`.*
 
 - **A back yard's plan adds a brush pile and a bee hotel, each where the plan is most open: the spot farthest from any plant or structure.**
-  Decision Y5 (docs/homeowner/07): at most two. *Since V3.29 (PY-7). In `llm_design.BACK_YARD_STRUCTURES`.*
+  Decision Y5 (docs/homeowner/07): at most two. *Since V3.29 (PY-7). In `plan_structures.BACK_YARD`.*
 
 ## Where a plant stands
 
@@ -115,6 +115,9 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 
 - **From a path, patio, deck or lawn a person drew, a plant may be 0.2 m tall at the edge and 0.67 m taller for each metre farther in.**
   The owner, V3.89: "So the height is considered for these vantage points." Extension guides put a border's tallest plant at two thirds of its width. *Since V3.89 (F304). In `sight_lines.BASE_M`, `sight_lines.SIGHT`.*
+
+- **A tree or a shrub stands half its grown width inside the lot line, so its crown stays in the yard. Where the bed is not deep enough for that it stands in the middle of it, in the deepest part there is. A stem moved in keeps 0.7 of its spacing from the next.**
+  On four Edmonton lots two thirds of the plans' big shrubs stood with their crowns over the line, by up to 2 m: through the fence, and the neighbour's to cut. Half the grown width is what extension services answer when they are asked. *Since V5.13 (F446). In `lot_line.APART`, `lot_line.WOODY`, `lot_line.NEAR_M`.*
 
 - **A front yard keeps a 1 m band along the street for plants no taller than 0.6 m that stay where they are put, in drifts of 3 at 0.45 m. Then each plant 1.2 m or taller in the street's half trades places with a short one in the back half, the tallest nearest the street first, so a passer-by sees the whole planting.**
   A front yard is read from the sidewalk, and a planting there survives when it looks meant (Nassauer's cues to care). *Since V3.29 (PY-7). In `street_band.DEPTH_M`, `street_band.MAX_HEIGHT_M`, `street_band.DRIFT`, `street_band.SPACING_M`, `street_band.TALL_M`.*

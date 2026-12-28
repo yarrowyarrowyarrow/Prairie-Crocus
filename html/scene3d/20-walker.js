@@ -279,6 +279,38 @@ function viewerSay(html, ms) {
 }
 window.permaSay = function (text) { viewerSay(_esc(String(text || ''))); };
 
+// ── Through a fence (V5.13, F445) ───────────────────────────────────────────
+//
+// A yard in town is fenced all round its back, and a fence on the map has no gate: nobody is asked where
+// theirs is. So the half of the yard where most of the planting is could not be walked into at all (a use test
+// of four Edmonton lots). No gate is drawn, for nobody said where it is; but whoever goes on walking at a fence
+// is through it in the time it takes to open one. A wall and a hedge stop him as before.
+const FENCE_OPENS_S = 0.6;
+let _fenceFor = 0, _fenceTold = false;
+// How far (x, z) is from the middle of a run of fence, and the way to it.
+function _toFence(o, x, z) {
+  const [ax, az, bx, bz] = o.seg, ex = bx - ax, ez = bz - az;
+  const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
+  const dx = ax + ex * t - x, dz = az + ez * t - z, d = Math.hypot(dx, dz) || 1e-6;
+  return { d, x: dx / d, z: dz / d };
+}
+// From walkStep, once he has been held off all that stops him. `way`: where he is walking, a unit vector, or null.
+function fenceStep(way, dt) {
+  const p = walkAvatar.position, at = [];
+  for (const o of walkObstacles) {
+    if (!o.fence) continue;
+    const to = _toFence(o, p.x, p.z), clear = o.r + _WALKER_R;
+    if (o.open) { if (to.d >= clear) o.open = false; continue; }          // he is past it: it shuts behind him
+    if (way && to.d < clear + 0.03 && way.x * to.x + way.z * to.z > 0.6) at.push(o);
+  }
+  if (!at.length) { _fenceFor = 0; return; }
+  if (!_fenceFor && !_fenceTold) viewerSay('🚪 Keep walking: you go through the fence, as by a gate.', 2500);
+  _fenceFor += dt;
+  if (_fenceFor < FENCE_OPENS_S) return;
+  for (const o of at) o.open = true;
+  _fenceFor = 0; _fenceTold = true;
+}
+
 // ── The one the ring is on, not "whatever is in reach right now" ────────────
 //
 //     *"I caught a bird once but often the circle shows up and I click to swing

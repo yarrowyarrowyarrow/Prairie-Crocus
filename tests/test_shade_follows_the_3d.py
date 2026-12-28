@@ -219,7 +219,7 @@ class APlanSurvivesItsOwnObjects(unittest.TestCase):
     shade fit counts the plan's objects and looks again at what it swapped."""
 
     def test_objects_are_seated_clear_of_plants_already_there(self):
-        from src.llm_design import _seat_structures
+        from src import plan_structures
 
         class _Plan:
             def __init__(self):
@@ -240,7 +240,7 @@ class APlanSurvivesItsOwnObjects(unittest.TestCase):
                 f["geometry"]["coordinates"][1] = _LAT + n / ky
                 before.append(f)
         plan = _Plan()
-        _seat_structures(plan, ("bee_hotel",), ring, [], [], before)
+        plan_structures.seat(plan, ("bee_hotel",), ring, [], [], before)
         (_sid, lat, lng), = plan.seated
         nearest = min(math.hypot((lat - f["geometry"]["coordinates"][1]) * ky,
                                  (lng - f["geometry"]["coordinates"][0]) * kx)
@@ -248,7 +248,7 @@ class APlanSurvivesItsOwnObjects(unittest.TestCase):
         self.assertGreaterEqual(nearest, 2.5)
         # Without them, nothing was taken and the first cell won.
         plan = _Plan()
-        _seat_structures(plan, ("bee_hotel",), ring, [], [], [])
+        plan_structures.seat(plan, ("bee_hotel",), ring, [], [], [])
         self.assertEqual(len(plan.seated), 1)
 
     def test_the_fit_counts_the_plan_s_own_objects(self):

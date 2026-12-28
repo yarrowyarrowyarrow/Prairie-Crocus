@@ -209,7 +209,7 @@ class AStructureIsSeatedWhole(unittest.TestCase):
 
     def test_the_most_open_corner_is_not_over_the_lot_line(self):
         import math
-        from src.llm_design import BACK_YARD_STRUCTURES, _seat_structures
+        from src import plan_structures
         lat0, lng0 = 53.5, -113.5
         kx = 111320.0 * math.cos(math.radians(lat0))
 
@@ -225,8 +225,8 @@ class AStructureIsSeatedWhole(unittest.TestCase):
             def place_structure(self, sid, lat, lng):
                 placed.append((sid, lat, lng))
         boundary = [ll(0, 0), ll(10, 0), ll(10, 10), ll(0, 10)]
-        self.assertEqual(_seat_structures(Plan(), BACK_YARD_STRUCTURES,
-                                          boundary, [], None), 2)
+        self.assertEqual(plan_structures.seat(
+            Plan(), plan_structures.BACK_YARD, boundary, [], None), 2)
         reach = {"brush_pile": 1.25, "bee_hotel": math.hypot(0.6, 0.3) / 2}
         for sid, lat, lng in placed:
             e, n = (lng - lng0) * kx, (lat - lat0) * 111320.0

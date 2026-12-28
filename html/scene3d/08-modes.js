@@ -15,7 +15,7 @@ let walkFacing = 0;                       // avatar heading (eased toward motion
 const walkKeys = new Set();
 let walkDragging = false, walkLastX = 0, walkLastY = 0;
 let walkPrevT = 0, walkStride = 0;
-let walkObstacles = [];                    // {x, z, r} trunks, {ring} building walls
+let walkObstacles = [];                    // {x, z, r} trunks, {ring} building walls, {seg, r} lines
 // How far behind the walker the camera follows. The wheel moves it (V3.38,
 // F255): walk mode turns OrbitControls off, which is what owned the wheel,
 // and this was a constant, so the owner's "use the scroll wheel to zoom out
@@ -54,7 +54,7 @@ function buildWalkObstacles() {
     if (!_WALK_LINES.has(ln.kind) || !((ln.height_m || 0) >= _WALK_LINE_MIN_M)) continue;
     const r = Math.max(0.05, (ln.width_m || 0.1) / 2), pts = ln.points || [];
     for (let i = 1; i < pts.length; i++)
-      walkObstacles.push({ seg: [pts[i - 1][0], -pts[i - 1][1], pts[i][0], -pts[i][1]], r });
+      walkObstacles.push({ seg: [pts[i - 1][0], -pts[i - 1][1], pts[i][0], -pts[i][1]], r, fence: ln.kind === 'fence' });
   }
   // Nor does he walk through what stands in a yard (V4.98): he waded across the fire pit.
   for (const s of sc.structures || []) {
@@ -211,6 +211,7 @@ function clearOfCrowns(x, z) {
 function resolveWalkCollision(x, z) {
   for (let pass = 0; pass < 2; pass++) {
     for (const o of walkObstacles) {
+      if (o.open) continue;            // a fence he is on his way through (fenceStep, 20-walker.js)
       if (o.seg) {                     // a fence, wall or hedge: off to its side
         const [ax, az, bx, bz] = o.seg, ex = bx - ax, ez = bz - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
@@ -535,6 +536,7 @@ function walkStep(t) {
   keepOnStage(walkAvatar.position, dt);
   const [sx, sz] = resolveWalkCollision(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.position.x = sx; walkAvatar.position.z = sz;
+  if (typeof fenceStep === 'function') fenceStep(moving ? move : null, dt);
   walkAvatar.position.y = groundAt(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.rotation.y = walkerTurn(walkFacing);
   // The walk: hips, knees, arms, the bob and the net's swing (V4.14, F328),

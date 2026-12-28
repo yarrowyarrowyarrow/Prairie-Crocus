@@ -26,7 +26,7 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
-from src import plan_leaves_out
+from src import lot_line, plan_leaves_out, plan_structures
 from src.errors import LLMError
 from src.plan_leaves_out import communities_for_site as _communities_for_site
 from src.pond_planting import seat_water, split_water
@@ -771,6 +771,11 @@ class ScoredPositioner:
     def _pop_unused(self, lst: list):
         return self._fallback._pop_unused(lst)
 
+    def free(self, accept=None) -> list:
+        """The cells nothing is anchored at, of those ``accept`` allows."""
+        return [c for c in self._all if c not in self._used
+                and (accept is None or accept(c))]
+
     def note_anchor(self, cell: Optional[tuple], plant: dict) -> None:
         """Record an anchored group so later ``take_best`` calls can score
         bed cohesion and same-species rhythm against it."""
@@ -1402,7 +1407,7 @@ def _place_within_boundary(project, plant_items, community_groups,
     everything lands inside the boundary, avoids keep-out zones (existing
     trees/buildings/water structures), and spreads to use the space. (The
     structures a back yard's plan adds are seated afterwards, where the plan
-    is most open: :func:`_seat_structures`.)
+    is most open: :mod:`src.plan_structures`.)
 
     V1.51: Plants are placed in ecological layer order (trees first,
     groundcover last) using scored cell selection when terrain data is
@@ -1629,6 +1634,12 @@ def _place_within_boundary(project, plant_items, community_groups,
     from src.vine_habit import holds_vines
     from src.vine_seating import VineSeats, crown_m_of
     seats = VineSeats(lambda la, ln: bool(_clip_keepout([(la, ln)])))
+    # A tree's or a shrub's crown stays in its own yard (F446, V5.13).
+    WOODY = lot_line.WOODY
+    line, woody_spots = lot_line.LotLine(boundary), []
+
+    def in_bed(la, ln):
+        return bool(_clip_keepout([(la, ln)]))
 
     def _plant_groups() -> None:
         # ── Plant groups: layer-ordered, ecologically scored ───────────────────
@@ -1698,8 +1709,16 @@ def _place_within_boundary(project, plant_items, community_groups,
             if composer is not None and composer.target(plant_row) is not None:
                 accept = (lambda c, r=plant_row:
                           not composer.forward(r, c[0], c[1]))
-            anchor = positioner.take_best(plant_row, zone, accept=accept,
-                                          room_m=room_m)
+
+            def best(ok, r=plant_row, z=zone, room=room_m,
+                     woody=plant_type in WOODY):
+                # A tree or a shrub where its bed is deep enough for its
+                # crown, or the deepest there is (F446, V5.13).
+                if woody and line:
+                    ok = line.deepest(r, positioner.free(ok),
+                                      in_bed).__contains__
+                return positioner.take_best(r, z, accept=ok, room_m=room)
+            anchor = best(accept)
             # The cells held back near the drifts placed come back where
             # this drift's plants would not be on top of one (V3.88).
             if anchor is None and accept is not None:
@@ -1707,13 +1726,11 @@ def _place_within_boundary(project, plant_items, community_groups,
                 if positioner.reopen(lambda c, on=on: not on(c[0], c[1]),
                                      [(p["lat"], p["lng"])
                                       for p in project.placed_plants]):
-                    anchor = positioner.take_best(plant_row, zone,
-                                                  accept=accept,
-                                                  room_m=room_m)
+                    anchor = best(accept)
             if anchor is None and accept is not None:
                 if plant_type != "shrub":
                     continue
-                anchor = positioner.take_best(plant_row, zone, room_m=room_m)
+                anchor = best(None)
             if anchor is None:
                 break
             positioner.note_anchor(anchor, plant_row)
@@ -1751,6 +1768,11 @@ def _place_within_boundary(project, plant_items, community_groups,
             if not positions:
                 # The pattern fell outside / onto keep-out — fall back to the anchor.
                 positions = [anchor]
+            if plant_type in WOODY:
+                positions = line.off(
+                    plant_row, positions, standing=woody_spots,
+                    apart_m=spacing, fits=in_bed)
+                woody_spots.extend(positions)
             for la, ln in positions:
                 project.place_plant(plant_id, la, ln, quantity=1)
             why = (getattr(positioner, "last_why", None)
@@ -3166,8 +3188,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                         target_cover, variant)
 
     if setting == "back":
-        _seat_structures(project, BACK_YARD_STRUCTURES, boundary, keepout,
-                         fills, existing_features)
+        plan_structures.seat(project, plan_structures.BACK_YARD, boundary,
+                             keepout, fills, existing_features)
         keepout = keepout + keepout_areas(project.as_dict())
 
     # The deterministic critic runs offline too (V1.62): score the placed
@@ -3244,80 +3266,13 @@ def _plan_rain_gardens_only(name, site_config, boundary, existing_features,
     return project
 
 
-#: What a back-yard plan may add (Y5: at most two).
-BACK_YARD_STRUCTURES = ("brush_pile", "bee_hotel")
-
-
-def _seat_structures(project, ids, boundary, keepout, fills,
-                     existing_features=None) -> int:
-    """Seat a back yard's structures (PY-7) where the plan is most open: the
-    1 m cell farthest from any plant or structure, inside the planting ground
-    and clear of keep-out. The main pass's anchors are spent by then. Returns
-    how many.
-
-    The plants already in the design count as taken too (V3.81): a bee hotel
-    had been seated 0.35 m from a plant an earlier plan put there, which it
-    shades once objects cast (F293)."""
-    from src.exclusion import is_clear
-    from src.geometry import point_in_ring
-    cells = [c for c in positions_in_boundary(boundary, 10_000, None, 1.0)
-             if is_clear(c[0], c[1], keepout, 1.0)
-             and (not fills or any(point_in_ring(c[0], c[1], r)
-                                   for r in fills))]
-    taken = [(p["lat"], p["lng"]) for p in project.placed_plants]
-    for f in existing_features or ():
-        if (f.get("properties") or {}).get("element_type") == "plant":
-            lng, lat = ((f.get("geometry") or {}).get("coordinates")
-                        or (None, None))[:2]
-            if lat is not None:
-                taken.append((lat, lng))
-    n = 0
-    for sid in ids:
-        fit = _seat_cells(cells, sid, boundary, keepout)
-        if not fit:
-            continue                      # a smaller one may still fit
-        best = max(fit, key=lambda c: min(
-            (_cell_dist_m(c, t) for t in taken), default=0.0))
-        if taken and min(_cell_dist_m(best, t) for t in taken) < 1.0:
-            break                         # no open ground worth a structure
-        project.place_structure(sid, best[0], best[1])
-        taken.append(best)
-        n += 1
-    return n
-
-
-def _seat_cells(cells, sid, boundary, keepout) -> list:
-    """The cells where structure ``sid`` stands whole: its footprint inside
-    the outline and clear of keep-out, not its centre alone. A brush pile
-    2.5 m across had hung a quarter to nearly half over the lot line in 7 of
-    10 back-yard plans (V3.89). Without shapely, the centre alone."""
-    from src.db.structures import get_structure
-    from src.exclusion import is_clear
-    s = get_structure(sid) or {}
-    size = float(s.get("size_m") or 1.0)
-    reach = (size / 2.0 if s.get("shape") in ("circle", "ellipse")
-             else math.hypot(size, float(s.get("width_m") or size)) / 2.0)
-    try:
-        from shapely.geometry import Point, Polygon
-        from src.projection import Projector
-        proj = Projector(sum(p[0] for p in boundary) / len(boundary),
-                         sum(p[1] for p in boundary) / len(boundary))
-        inner = Polygon([proj.to_xy(p[0], p[1]) for p in boundary]
-                        ).buffer(0).buffer(-reach)
-    except Exception:                                      # noqa: BLE001
-        inner = None
-    return [c for c in cells
-            if (inner is None or inner.covers(Point(*proj.to_xy(*c[:2]))))
-            and is_clear(c[0], c[1], keepout, max(1.0, reach))]
-
-
 def _street_band(project, boundary, site_config, street_side, pool, keepout,
                  fills, composer=None):
     """A front yard's street edge (PY-7): clear the band of anything tall or
     spreading and plant it with repeated short plants. Returns the fill's
-    ``refuse``, which keeps the band short. ``None`` without shapely. In a
-    composed plan a tall plant steps back only to a spot not in front of its
-    depth in its bed (V3.88)."""
+    ``refuse``, which keeps the band short. ``None`` without shapely. A tall
+    plant steps back only to a spot that holds its crown (V5.13) and, in a
+    composed plan, is not in front of its depth in its bed (V3.88)."""
     try:
         from src import street_band
         from src.db.plants import get_plant
@@ -3334,9 +3289,10 @@ def _street_band(project, boundary, site_config, street_side, pool, keepout,
                 and (not fills or any(point_in_ring(la, ln, r)
                                       for r in fills)))
 
+    line = lot_line.LotLine(boundary)
     street_band.grade(project, band, get_plant, fits=(
-        None if composer is None
-        else lambda row, la, ln: not composer.forward(row, la, ln)))
+        lambda row, la, ln: line.holds(row, la, ln) and not (
+            composer is not None and composer.forward(row, la, ln))))
     done = street_band.plant_band(project, band, pool, get_plant=get_plant,
                                   keep=keep)
     if done["added"]:

@@ -287,7 +287,9 @@ MODULES = {
     "bed_composition": "src.bed_composition",
     "plan_cover": "src.plan_cover",
     "plan_leaves_out": "src.plan_leaves_out",
+    "plan_structures": "src.plan_structures",
     "sight_lines": "src.sight_lines",
+    "lot_line": "src.lot_line",
     "street_band": "src.street_band",
     "open_ground": "src.open_ground",
     "rust_hosts": "src.rust_hosts",
@@ -613,7 +615,7 @@ RULES: tuple = (
          "structure.",
          "Since V3.29 (PY-7)",
          "Decision Y5 (docs/homeowner/07): at most two.",
-         also=("llm_design.BACK_YARD_STRUCTURES",)),
+         also=("plan_structures.BACK_YARD",)),
     # ── Where a plant stands ──
     Rule("composed", "Where a plant stands",
          "A plant its bed gives a depth (in a plan with an outline, every "
@@ -699,6 +701,18 @@ RULES: tuple = (
          "The owner, V3.89: \"So the height is considered for these vantage "
          "points.\" Extension guides put a border's tallest plant at two "
          "thirds of its width."),
+    Rule("lot_line", "Where a plant stands",
+         "A tree or a shrub stands half its grown width inside the lot line, "
+         "so its crown stays in the yard. Where the bed is not deep enough "
+         "for that it stands in the middle of it, in the deepest part there "
+         "is. A stem moved in keeps {lot_line.APART:g} of its spacing from "
+         "the next.",
+         "Since V5.13 (F446)",
+         "On four Edmonton lots two thirds of the plans' big shrubs stood "
+         "with their crowns over the line, by up to 2 m: through the fence, "
+         "and the neighbour's to cut. Half the grown width is what extension "
+         "services answer when they are asked.",
+         also=("lot_line.WOODY", "lot_line.NEAR_M")),
     Rule("street_band", "Where a plant stands",
          "A front yard keeps a {street_band.DEPTH_M:g} m band along the "
          "street for plants no taller than {street_band.MAX_HEIGHT_M:g} m "
