@@ -20,7 +20,8 @@ as additive fields of the scene (:func:`src.scene_contract.build_scene`):
   mower fits (``src/scene_seams.py``), then every drawn area by kind.
 * ``lines``: hedges, fences, living fences and windbreaks.
 * ``street``: a sidewalk against the yard's own street edge and a road, only
-  where the street side is known.
+  where the street side is known; of a scanned yard the recorded streets, as one
+  piece of asphalt, and the sidewalk going on along them (``src/scene_roads.py``).
 * a ``roof`` hint on each building.
 
 **Where nothing is recorded** there is lawn inside the outline (the owner's D3,
@@ -44,7 +45,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-from src import yard_kinds
+from src import scene_roads, yard_kinds
 
 GROUND_QUIET = "quiet_lawn"
 GROUND_MEADOW = "meadow"
@@ -390,10 +391,13 @@ class _Along:
                 best = (much, run)
         return best[1]
 
-    def road_at(self, roads: list) -> Optional[float]:
+    def road_at(self, roads: list, circles: tuple = ()) -> Optional[float]:
         """How far out the near edge of the nearest recorded road comes, along
-        the yard's own width; ``None`` where none of them passes in front."""
-        near = None
+        the yard's own width, or of a circle that one ends in; ``None`` where
+        none of them passes in front."""
+        round_ = [self.to(x + r * math.cos(k / 16 * math.pi), y + r * math.sin(k / 16 * math.pi))
+                  for x, y, r in circles for k in range(32)]
+        near = min((t for t, s in round_ if self.lo <= s <= self.hi and t > self.edge), default=None)
         for road in roads:
             for (x0, y0), (x1, y1) in zip(road["points"], road["points"][1:]):
                 steps = max(1, int(math.hypot(x1 - x0, y1 - y0)))
@@ -403,11 +407,11 @@ class _Along:
                         near = min(t - road["width_m"] / 2.0, near if near is not None else math.inf)
         return near
 
-    def walk(self) -> list:
-        """The sidewalk: along the yard's own street edge, and straight on past
-        both its ends. Its street side is one line, first in the ring; its other
-        side is the outline, corner for corner, so that whatever leads out of
-        the yard leads onto it."""
+    def walk(self, on: bool = True) -> list:
+        """The sidewalk: along the yard's own street edge, and straight ``on``
+        past both its ends. Its street side is one line, first in the ring; its
+        other side is the outline, corner for corner, so that whatever leads out
+        of the yard leads onto it."""
         far = max(self.edge + SIDEWALK_WIDTH_M, self.most + SIDEWALK_LEAST_M)
         deep = self.most - SIDEWALK_FILLS_M
         near = []
@@ -417,15 +421,16 @@ class _Along:
                 cut.append((deep, s0 + (s1 - s0) * (deep - t0) / (t1 - t0)))
             near += [p for p in sorted(cut, key=lambda p: p[1]) if p not in near]
         # Past an end the walk goes on as wide as it is there, or along the yard's line where a corner is cut.
-        lo, hi = self.lo - STREET_RUN_M, self.hi + STREET_RUN_M
         ends = [(t if abs(t - self.edge) <= SIDEWALK_LEAST_M else self.edge, s)
                 for t, s in (near[0], near[-1])] if near else [(self.edge, self.lo), (self.edge, self.hi)]
+        lo, hi = (self.lo - STREET_RUN_M, self.hi + STREET_RUN_M) if on else (ends[0][1], ends[1][1])
         side = [(ends[0][0], lo), ends[0], *near, ends[1], (ends[1][0], hi)]
         side = [p for i, p in enumerate(side) if not i or p != side[i - 1]]
         return [self.at(far, lo), self.at(far, hi)] + [self.at(t, s) for t, s in reversed(side)]
 
 
-def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
+def street(project: dict, proj, boundary_xy: Optional[list],
+           buildings: Optional[list] = None) -> Optional[dict]:
     """The street beside the yard, or ``None``.
 
     ``None`` without an outline (nothing says where the yard ends) and where
@@ -437,6 +442,14 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
     and a road, all schematic. With the road lines kept with the design: those
     lines, as wide as their class, and the sidewalk only where it lies clear
     of them (since V5.13, F454, where the side was told as well).
+
+    What the recorded lines are on the ground (V5.13, F476, additive):
+    ``asphalt`` (rings, no holes), ``kerbs`` (its outlines, closed, asphalt on
+    their left) and ``tracks`` (``[{points, width_m}]``, where the wheels run),
+    all by :mod:`src.scene_roads`; ``sidewalk`` is then the yard's own stretch
+    and ``walks`` (``[{points, width_m}]``, lines) how it goes on past it. Until
+    then it was one straight strip 150 m each way, through whatever stood there
+    (as it still is where there is no ``asphalt``).
     """
     if not boundary_xy or len(boundary_xy) < 3 or is_walk(project):
         return None
@@ -460,30 +473,35 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
 
     roads = []
     for road in roads_in_project(project) if front.measured else []:
-        pts = []
-        for pt in road.get("line") or []:
-            x, y = proj.to_xy(pt[1], pt[0])
-            if math.hypot(x, y) <= ROAD_REACH_M:
-                pts.append([round(x, 2), round(y, 2)])
-            elif len(pts) >= 2:
-                break
-            else:
-                pts = []
-        if len(pts) >= 2:
-            roads.append({"points": pts,
+        line = [proj.to_xy(pt[1], pt[0]) for pt in road.get("line") or []]
+        for pts in scene_roads.within(line, ROAD_REACH_M):
+            roads.append({"points": [[round(x, 2), round(y, 2)] for x, y in pts],
                           "width_m": ROAD_CLASS_WIDTH_M.get(
                               road.get("highway") or "", 8.0),
                           "name": road.get("name") or ""})
     walk = yard.walk()
     far = yard.to(*walk[0])[0]                     # where it ends, toward the street
+    streets = None
     if roads:
+        streets = scene_roads.Streets(
+            roads, ring, [b["ring"] for b in buildings or [] if b.get("kind") != "canopy"],
+            SIDEWALK_WIDTH_M + BOULEVARD_LEAST_M, ROAD_REACH_M)
         out["roads"] = roads
-        road_at = yard.road_at(roads)
+        out.update(streets.fields())
+        road_at = yard.road_at(roads, streets.turnings)
     else:
         road_at = max(yard.edge + ROAD_NEAR_M, far + BOULEVARD_LEAST_M)
         out["road"] = yard.strip(road_at, road_at + ROAD_WIDTH_M)
     if road_at is not None and far + BOULEVARD_LEAST_M <= road_at + 1e-6 <= yard.edge + SIDEWALK_ROAD_M:
         out["sidewalk"] = walk
+        if "asphalt" in out:
+            own = yard.walk(on=False)
+            (_t, lo), (_t, hi) = yard.to(*own[0]), yard.to(*own[1])
+            mid = far - SIDEWALK_WIDTH_M / 2.0
+            out["sidewalk"] = own
+            out["walks"] = streets.walks_on(
+                [(yard.at(mid, lo), (-yard.n[0], -yard.n[1])), (yard.at(mid, hi), yard.n)],
+                SIDEWALK_WIDTH_M, STREET_RUN_M)
     return out
 
 
@@ -640,7 +658,7 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
         "ground": ground_kind(project),
         "surfaces": areas,
         "lines": runs,
-        "street": street(project, proj, boundary_xy),
+        "street": street(project, proj, boundary_xy, buildings),
         # A ring of mulch under a plant that asked for one (V3.76).
         "mulch_rings": mulch_rings.scene_rings(project, proj),
     }

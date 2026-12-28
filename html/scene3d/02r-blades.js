@@ -174,7 +174,7 @@ function buildBlades(group, sc) {
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || seasonSnow(sc.month) || typeof groundSquare !== 'function') return;
   const waking = seasonGround(sc.month) === 'waking', square = groundSquare(waking ? 'lawn_asleep' : 'lawn');
   if (!square || !square.mean) return;
-  const key = JSON.stringify([QUALITY, sc.ground, sc.ground === 'quiet_lawn' && _gdStreet(sc), (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).map((l) => [l.kind, l.width_m, l.points]), (sc.structures || []).map((s) => [s.struct_id, s.x, s.y, s.size_m, s.bearing_deg, s.facing_deg]), !!(typeof THINGS !== 'undefined' && THINGS.told), sc.mulch_rings || 0, treesByFoot(sc), sc.terrain || 0]);
+  const key = JSON.stringify([QUALITY, sc.ground, sc.ground === 'quiet_lawn' && sc.street, (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).map((l) => [l.kind, l.width_m, l.points]), (sc.structures || []).map((s) => [s.struct_id, s.x, s.y, s.size_m, s.bearing_deg, s.facing_deg]), !!(typeof THINGS !== 'undefined' && THINGS.told), sc.mulch_rings || 0, treesByFoot(sc), sc.terrain || 0]);
   if (key !== _BL_GROUND.key) _BL_GROUND = { key, tiles: new Map(), at: _blAt(sc), feet: _blFeet(sc, sc.terrain || null) };
   const mesh = new THREE.Mesh(_BL.geo || (_BL.geo = _blClump()), _blMat());
   mesh.name = 'blades'; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.raycast = () => {};

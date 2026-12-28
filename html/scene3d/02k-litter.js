@@ -113,14 +113,20 @@ function litterYard(sc) {
   const keeps = (kind) => { const look = SURFACE_LOOK[kind], q = kind in LITTER.keeps ? LITTER.keeps[kind] : look && look.hard ? LITTER.hard : 0.7; return old && kind === 'lawn' ? q * LITTER.raked : q; };
   function grey(q) { const v = Math.round(255 * q); return `rgb(${v},${v},${v})`; }
   for (const s of (sc.surfaces || []).map((s, i) => [s, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3]).sort((p, q) => p[1] - q[1]).map((p) => p[0])) if (s.ring && s.ring.length > 2) { ground.fillStyle = grey(keeps(s.kind)); ringOn(ground, s.ring); }
-  const street = sc.street || {}, roads = [street.road, ...(street.roads || []).flatMap((r) => _ribbonRings(r.points || [], r.width_m || 8))].filter((r) => r && r.length > 2);
-  if (street.sidewalk && street.sidewalk.length > 2) { ground.fillStyle = grey(keeps('sidewalk')); ringOn(ground, street.sidewalk); }
+  const lies = streetLies(sc), roads = lies.filter(([kind]) => kind === 'road').map(([, ring]) => ring);        // 02u-street.js
+  ground.fillStyle = grey(keeps('sidewalk')); for (const [kind, ring] of lies) if (kind === 'sidewalk') ringOn(ground, ring);
   // They blow until something stops them: a wall, a fence or a hedge, a curb.
   ground.lineJoin = 'round';
   const along = (pts, [far, share], shut) => { ground.strokeStyle = grey(share); ground.lineWidth = 2 * far * Math.max(sx, sy); ground.beginPath(); pts.forEach(([x, y], i) => (i ? ground.lineTo(X(x), Y(y)) : ground.moveTo(X(x), Y(y)))); if (shut) ground.closePath(); ground.stroke(); };
   for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, LITTER.wall, true);
   for (const s of sc.lines || []) if (s.kind !== 'strip' && s.kind !== 'frame' && (s.points || []).length > 1) along(s.points, LITTER.fence);
-  for (const ring of roads) { ground.save(); ground.fillStyle = grey(keeps('road')); ringOn(ground, ring); ground.clip(); along(ring, LITTER.curb, true); ground.restore(); }
+  // (Along the curb and on the road's side of it: under each kerb the road is what is in hand.)
+  ground.fillStyle = grey(keeps('road')); for (const ring of roads) ringOn(ground, ring);
+  if (roads.length) {
+    ground.save(); ground.beginPath(); for (const ring of roads) { ring.forEach(([x, y], i) => (i ? ground.lineTo(X(x), Y(y)) : ground.moveTo(X(x), Y(y)))); ground.closePath(); } ground.clip();
+    for (const ring of streetKerbs(sc)) along(ring, LITTER.curb, true);
+    ground.restore();
+  }
   much.globalCompositeOperation = 'multiply'; much.drawImage(ground.canvas, 0, 0); much.globalCompositeOperation = 'source-over';
   // A patch of leaves somebody left is a ground of its own (GROUND_OF.drift): here are the few that blew off it, where no more lie.
   much.globalCompositeOperation = 'lighten';

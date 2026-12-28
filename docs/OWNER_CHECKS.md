@@ -585,6 +585,15 @@ The example yard: start screen → Learn → Look at an example yard → View �
   - Wrong if: it is clearly lower, or the box says "Plainer ground" where it did not before. Send a screenshot of the box.
   - From: [V4.97](plans/V4.97-a-quiet-lawn-round-the-yard.md)
 
+- [ ] **V5.13 or later: open a yard you have scanned, best on a crescent or a cul-de-sac → 3D window → 👁 Look → From above, then the whole yard, then 🚶 Walk along the street.**
+  - Should see: the street going round its bends in one piece, one kerb and gutter round its outside and none across it, a round end where it stops among houses, and the sidewalk following it. Compare with [the sheet](plans/V5.13/the-street.jpg), old above and new below.
+  - Wrong if: grass stands on the road, a kerb lies across a junction, the sidewalk runs through a house, or the street flickers or steps as you walk on it. The turning circle is an estimate (11 m, measured on 660 streets of the city): say so if yours is much larger or smaller.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F476)
+- [ ] **The same yard → Season: Winter → along the sidewalk and round the bend.**
+  - Should see: two wheel tracks in each lane that go round with the street, and a bank of snow with a clean edge along each side of the shovelled sidewalk.
+  - Wrong if: the tracks break or jump at a bend, or snow lies in teeth along the walk's edge or hangs out over it.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F476)
+
 ### The sidewalk, the benches and the planted bed (V4.94)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview…

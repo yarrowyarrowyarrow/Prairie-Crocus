@@ -171,7 +171,8 @@ draws it. The rules for anything you add there:
 - **Never draw what is only assumed.** `street` is `None` unless the street's
   side was told or measured; a roof never makes a building taller than its
   recorded height. A line's height, a road's width and a roof's pitch are
-  estimates stated in the module, not measurements.
+  estimates stated in the module, not measurements. Where the street lies is
+  `streetLies(sc)` (`02u-street.js`, V5.13), never a field of `street`.
 - **Use `drapedShape` for anything flat on the ground.** Where there is terrain it
   is cut along the ground's own squares and lies on their flat halves
   (`shapedSurface`, V5.13, F461), so the ground never stands through it: with

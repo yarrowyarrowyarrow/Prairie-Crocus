@@ -39,7 +39,7 @@ const SNOW_SWEPT = {
   sidewalk:  { look: 'sidewalk', left: 0.42 },
   road:      { look: 'road', left: 0.62 },
 };
-const SNOW_LIES = { step: 0.28, most: 15000, beyond: 14, fade: 6, steep: 0.07, under: 0.05 };
+const SNOW_LIES = { step: 0.28, most: 15000, beyond: 14, walk: 1.6, fade: 6, steep: 0.07, under: 0.05 };
 const _snowSmooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
 // ── how deep, where ─────────────────────────────────────────────────────────
@@ -65,13 +65,22 @@ function _snowEdge(rings, x, y, reach) {
     for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
       const [ax, ay] = q[j], [bx, by] = q[i], ex = bx - ax, ey = by - ay;
       if ((ay > y) !== (by > y) && x < ex * (y - ay) / ey + ax) odd = !odd;
+      if (r.goesOn && r.goesOn[i]) continue;
       const t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1))), px = ax + ex * t, py = ay + ey * t, d = Math.hypot(x - px, y - py);
       if (!best || d < best.d) best = { d, px, py };
     }
     inside = inside || odd;
   }
   if (best) best.inside = inside;
-  return best;
+  return best || (inside ? { d: Infinity, px: x, py: y, inside } : null);
+}
+// A street is shovelled in pieces, and where one goes on in the next there is no edge, nor a bank (V5.13).
+function _snowGoesOn(rings) {
+  const has = (r, x, y) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1 && _inRing(x, y, r.ring);
+  for (const r of rings) {
+    const q = r.ring, way = q.reduce((s, p, i) => { const n = q[(i + 1) % q.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0) > 0 ? 1 : -1;
+    r.goesOn = q.map((b, i) => { const a = q[(i || q.length) - 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, x = (a[0] + b[0]) / 2 + way * dy / l * 0.03, y = (a[1] + b[1]) / 2 - way * dx / l * 0.03; return rings.some((o) => o !== r && has(o, x, y)); });
+  }
 }
 function _snowRing(ring) {
   const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
@@ -83,11 +92,7 @@ function snowSwept(sc) {
   const out = [], add = (ring) => { if (ring && ring.length > 2) out.push(_snowRing(ring)); };
   for (const s of sc.surfaces || []) if (SNOW_SWEPT[s.kind] && !(s.lift_m > 0)) add(s.ring);
   if (typeof doorSteps === 'function') doorSteps(sc).forEach(add);
-  const street = sc.street;
-  if (street) {
-    add(street.road); add(street.sidewalk);
-    for (const r of street.roads || []) _ribbonRings(r.points || [], r.width_m || 8).forEach(add);
-  }
+  for (const [, ring] of streetLies(sc)) add(ring);           // 02u-street.js
   return out;
 }
 
@@ -150,6 +155,21 @@ function snowTopAt(x, y) {
 
 // ── the layer ───────────────────────────────────────────────────────────────
 
+// Whether any of what is shovelled reaches into a square.
+function _snowReached(rings, x0, y0, x1, y1) {
+  return rings.some((r) => {
+    if (x1 < r.x0 || x0 > r.x1 || y1 < r.y0 || y0 > r.y1) return false;
+    const q = r.ring; let odd = false;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+      const [ax, ay] = q[j], dx = q[i][0] - ax, dy = q[i][1] - ay, over = (d, lo, hi) => (d ? [Math.min(lo / d, hi / d), Math.max(lo / d, hi / d)] : lo <= 0 && hi >= 0 ? [0, 1] : [1, 0]);
+      const u = over(dx, x0 - ax, x1 - ax), v = over(dy, y0 - ay, y1 - ay);
+      if (Math.max(0, u[0], v[0]) <= Math.min(1, u[1], v[1])) return true;
+      if ((ay > y0) !== (q[i][1] > y0) && x0 < dx * (y0 - ay) / dy + ax) odd = !odd;
+    }
+    return odd;
+  });
+}
+
 // Where its corners stand along one axis: even over the yard, then wider and wider.
 function _snowLines(a, b, step, lo, hi) {
   const out = [], n = Math.max(1, Math.round((b - a) / step));
@@ -169,17 +189,35 @@ function* snowSteps(group, sc) {
   if (!mat) return null;
   const swept = snowSwept(sc), s = _snow = { deep, swept, waves: [groundWave(91, 17), groundWave(92, 29)], field: yield* snowFieldSteps(sc, deep) };
   const L = SNOW_LIES, step = s.field.step, t = sc.terrain || null;
-  const xs = _snowLines(b.min_x - 1, b.max_x + 1, step, b.min_x - L.beyond, b.max_x + L.beyond), ys = _snowLines(b.min_y - 1, b.max_y + 1, step, b.min_y - L.beyond, b.max_y + L.beyond);
-  const nx = xs.length, ny = ys.length, pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2), gone = new Uint8Array(nx * ny), idx = [];
+  // Even squares as far as the yard's own walk goes along it (V5.13): the bank there is cut to it.
+  const to = sc.street && sc.street.sidewalk ? (sc.street.bearing || 0) * Math.PI / 180 : null, by = (v) => 1 + (to === null ? 0 : L.walk * Math.max(0, v));
+  const xs = _snowLines(b.min_x - by(-Math.sin(to)), b.max_x + by(Math.sin(to)), step, b.min_x - L.beyond, b.max_x + L.beyond), ys = _snowLines(b.min_y - by(-Math.cos(to)), b.max_y + by(Math.cos(to)), step, b.min_y - L.beyond, b.max_y + L.beyond);
+  // Past them the squares grow wider than a walk is, and a bank cut out of those is a saw. So none lies in a square that
+  // the street reaches into: it comes down to it, and the ground there is white as well.
+  const nx = xs.length, ny = ys.length, wide = (at, i) => i < 0 || i + 1 >= at.length || at[i + 1] - at[i] > step * 1.1, near = swept.filter((r) => r.x1 > xs[0] && r.x0 < xs[nx - 1] && r.y1 > ys[0] && r.y0 < ys[ny - 1]);
+  _snowGoesOn(near);
+  const bare = new Uint8Array(nx * ny), low = new Uint8Array(nx * ny);
+  if (near.length) for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+    if (!(wide(xs, i) || wide(ys, j)) || !_snowReached(near, xs[i], ys[j], xs[i + 1], ys[j + 1])) continue;
+    const k = j * nx + i; bare[k] = low[k] = low[k + 1] = low[k + nx] = low[k + nx + 1] = 1;
+  }
+  yield;
+  const pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2), gone = new Uint8Array(nx * ny), idx = [];
   for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) {
     if (!i && j % 6 === 0) yield;
     let x = xs[i], y = ys[j], high, downX = 0, downY = 0;
     const cell = Math.max(xs[Math.min(nx - 1, i + 1)] - xs[Math.min(nx - 2, i)], ys[Math.min(ny - 1, j + 1)] - ys[Math.min(ny - 2, j)]), rim = Math.min(i, j, nx - 1 - i, ny - 1 - j) === 0;
-    const e = swept.length ? _snowEdge(swept, x, y, cell + 1.2) : null, close = e && e.d < cell * 0.95;
-    if (e && e.inside) {
+    const own = !((wide(xs, i) && wide(xs, i - 1)) || (wide(ys, j) && wide(ys, j - 1)));                // a corner of one of the even ones
+    const e = near.length ? _snowEdge(near, x, y, cell + 1.2) : null;
+    let close = own && e && e.d < cell * 0.95;
+    // Across an edge that runs aslant the next corner in is up to a square's own diagonal from it, and left where it was
+    // the bank lay out over the walk (V5.13). Not in a path so narrow that it is as near to the other side.
+    if (own && !close && e && e.inside && e.d < cell * 1.45) { const g = cell * 1.45 / e.d, o = _snowEdge(near, x + (x - e.px) * g, y + (y - e.py) * g, 0.01); close = !!(o && o.inside); }
+    if (low[k] && !close && !(own && e && e.inside)) high = -L.under;
+    else if (e && e.inside) {
       // Under what is shovelled; the last ones close in to the edge, so that it is steep.
       gone[k] = 1; high = -L.under;
-      if (close && e.d > 1e-6) {
+      if (close && e.d > 1e-6 && e.d < Infinity) {
         const g = L.steep / e.d, face = (_snowLying(s, e.px, e.py) + L.under) / L.steep;
         downX = (x - e.px) * g * face; downY = (y - e.py) * g * face;             // how far down its face, and which way that is
         x = e.px + (x - e.px) * g; y = e.py + (y - e.py) * g;
@@ -195,7 +233,7 @@ function* snowSteps(group, sc) {
   }
   for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
     const a = j * nx + i, c = a + nx;
-    if (gone[a] && gone[a + 1] && gone[c] && gone[c + 1]) continue;
+    if (bare[a] || (gone[a] && gone[a + 1] && gone[c] && gone[c + 1])) continue;
     // Cut along the shorter way across, or a bank running aslant is a saw.
     const far = (p, q) => Math.hypot(pos[p * 3] - pos[q * 3], pos[p * 3 + 1] - pos[q * 3 + 1], pos[p * 3 + 2] - pos[q * 3 + 2]);
     if (far(a, c + 1) < far(a + 1, c)) idx.push(a, a + 1, c + 1, a, c + 1, c); else idx.push(a, a + 1, c, a + 1, c + 1, c);

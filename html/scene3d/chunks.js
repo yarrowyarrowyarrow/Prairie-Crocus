@@ -65,6 +65,9 @@ window.SCENE3D_CHUNKS = [
   // kind and stray past its edge. Shapes under a light like anything that stands.
   'scene3d/02s-loose.js',
   'scene3d/02t-laid.js',
+  // V5.13 (F476): a scanned yard's street, one piece of asphalt with one gutter round
+  // it. After 02h-groundlook.js, whose marks it says the places of.
+  'scene3d/02u-street.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

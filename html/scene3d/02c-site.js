@@ -259,7 +259,7 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   return mesh;
 }
 
-// A road line as wide quads, one per stretch, each a polygon of its own.
+// A line as wide quads, one per stretch, each a polygon of its own.
 function _ribbonRings(points, width) {
   const out = [], h = width / 2;
   for (let i = 0; i + 1 < points.length; i++) {
@@ -416,20 +416,7 @@ function* siteSteps(group, sc) {
   if (typeof groundShade === 'function' && QUALITY > 0) yield* groundShadeSteps(sc);       // V4.81
   yield;
   if (typeof buildWater === 'function') buildWater(sc);                        // V4.83
-  const street = sc.street || null;
-  if (street) {
-    _streetRun = 0;
-    // The street runs 150 m each way, past the stage: it fades into the haze
-    // with the ground (V3.99, F313, 02-plants.js), or it stood out of it as
-    // a hard strip. Its looks are only the street's, so they are patched.
-    const road = stageGround(siteMat('road', m), sc.bounds);
-    const walk = stageGround(siteMat('sidewalk', m), sc.bounds);
-    for (const r of street.roads || [])
-      for (const ring of _ribbonRings(r.points || [], r.width_m || 8))
-        _surfaceMesh(group, ring, 'road', road, t, 'street:road');
-    _surfaceMesh(group, street.road, 'road', road, t, 'street:road');
-    _surfaceMesh(group, street.sidewalk, 'sidewalk', walk, t, 'street:sidewalk');
-  }
+  if (sc.street) yield* streetSteps(group, sc);                // 02u-street.js (V5.13)
   for (const s of sc.surfaces || []) {
     const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
     let mat = siteMat(kind, m, s.lift_m > 0);

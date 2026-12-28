@@ -344,9 +344,9 @@ float gdTrod = gdWideB.r * 0.5 + gdWideA.a * 0.2 + texture2D( uGdWide, gdTurn( g
 #if defined( GD_RUN ) && GD_RUN < 3
 // Along a street everything that was dragged, driven or trodden is long and narrow.
 vec4 gdLong = texture2D( uGdWide, vec2( vGdRun.x / 31.0, vGdRun.y / 3.1 ) ), gdFine = texture2D( uGdWide, vec2( vGdRun.x / 7.3, vGdRun.y / 1.3 ) );
-gdTrod = gdLong.r * 0.34 + gdLong.a * 0.26 + gdFine.a * 0.22 + gdTrod * 0.18 + 0.4 * smoothstep( 0.9, 0.1, vGdRun.z - abs( vGdRun.y ) );      // more along each side
+gdTrod = gdLong.r * 0.34 + gdLong.a * 0.26 + gdFine.a * 0.22 + gdTrod * 0.18 + 0.4 * step( 0.0, vGdRun.z ) * smoothstep( 0.9, 0.1, vGdRun.z - abs( vGdRun.y ) );      // more along each side
 #if GD_RUN == 1
-gdWheels = exp( - pow( ( abs( abs( vGdRun.y ) - vGdRun.z * 0.46 + 0.3 * ( gdLong.b - 0.5 ) ) - 0.78 ) / 0.3, 2.0 ) );
+gdWheels = exp( - pow( ( abs( abs( vGdRun.y ) - abs( vGdRun.z ) * 0.46 + 0.3 * ( gdLong.b - 0.5 ) ) - 0.78 ) / 0.3, 2.0 ) );
 gdTrod -= 0.42 * gdWheels;                                    // and little under the wheels
 #endif
 #endif
@@ -404,7 +404,7 @@ gdShine = uGdVary.w * gdShineBy * pow( max( 0.0, dot( gdTilt, normalize( gdEye +
 // road: the tar at its joints, the wheels' tracks, a concrete gutter and the
 // top of its curb. The sidewalk: a slab a metre and a half, each its own tone.
 const _GD_STREET = {
-  1: `float gdAcross = abs( vGdRun.y ), gdHalf = vGdRun.z, gdEdgeAt = gdHalf - gdAcross;
+  1: `float gdAcross = abs( vGdRun.y ), gdHalf = abs( vGdRun.z ), gdEdgeAt = gdHalf - gdAcross;
 float gdLane = abs( gdAcross - gdHalf * 0.46 ), gdWheel = exp( - pow( ( gdLane - 0.78 ) / 0.3, 2.0 ) );
 gdColour.rgb *= 1.0 + 0.1 * gdWheel - 0.1 * exp( - pow( gdLane / 0.34, 2.0 ) );
 float gdCell = floor( vGdRun.x / 8.0 ), gdTar = 9.0;
@@ -414,10 +414,10 @@ for ( float k = - 1.0; k <= 1.0; k += 1.0 ) {
   gdTar = min( gdTar, abs( vGdRun.x - where - ( wob.r - 0.5 ) * 0.9 - ( wob.a - 0.5 ) * 0.16 ) + step( 0.7, gdHash( c + 0.9 ) ) * 9.0 );
 }
 vec4 gdSeam = texture2D( uGdWide, vec2( vGdRun.x * 0.021, 0.71 ) );
-gdTar = min( gdTar, abs( vGdRun.y - ( gdSeam.r - 0.5 ) * 0.22 ) + 0.012 );
+gdTar = min( gdTar, abs( vGdRun.y - ( gdSeam.r - 0.5 ) * 0.22 ) + 0.012 ) + 9.0 * step( 50.0, gdHalf );      // (a turning circle, a corner, a gutter alone: 02u-street.js)
 float gdWet = 1.0 - smoothstep( 0.018, 0.03 + fwidth( gdTar ), gdTar ); gdWet *= min( 1.0, 0.035 / max( fwidth( gdTar ), 0.001 ) );
 gdColour.rgb = mix( gdColour.rgb, vec3( 0.018 ), 0.85 * gdWet ); gdShineBy = 1.0 + 0.6 * gdWet;
-if ( gdHalf > 2.6 ) {
+if ( vGdRun.z > 2.6 ) {
   float w = fwidth( gdEdgeAt ), in_ = 1.0 - smoothstep( 0.42 - w, 0.42 + w, gdEdgeAt );
   float grain = dot( gdColour.rgb, vec3( 0.3333 ) );
   vec3 kerb = vec3( 0.33, 0.32, 0.29 ) * ( 0.8 + 1.6 * grain ) * ( 0.94 + 0.12 * gdHash( floor( vGdRun.x / 3.0 ) ) );
@@ -653,7 +653,7 @@ function stonesLaid(ring, terrain, up, size) {
 function _gdLies(sc) {
   const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, in: inRingOf(ring), r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
   const tops = (sc.surfaces || []).map((s, i) => (s.ring && s.ring.length > 2 ? boxed(s.kind, s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3) : null)).filter((b) => b && b.r > -1);
-  if (sc.ground === 'quiet_lawn') for (const [kind, ring] of _gdStreet(sc)) tops.push(boxed(kind, ring, 0));
+  if (sc.ground === 'quiet_lawn') for (const [kind, ring] of streetLies(sc)) tops.push(boxed(kind, ring, 0));       // 02u-street.js
   const by = (list) => byMetre(list, (b) => [b.x0, b.y0, b.x1, b.y1]);
   return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: by(tops.sort((a, b) => b.r - a.r)), roofs: by((sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0))) };
 }
@@ -661,7 +661,6 @@ function _gdTopAt(lies, x, y) {
   const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && b.in(x, y), top = lies.tops(x, y).find(over);
   return (top || lies.open) && !lies.roofs(x, y).some(over) ? (top ? top.kind : lies.open) : null;
 }
-function _gdStreet(sc) { const s = sc.street || {}; return [['road', s.road], ['sidewalk', s.sidewalk]].filter(([, ring]) => ring && ring.length > 2); }
 
 // What the strip below is drawn with, kept as the surfaces' own are: `lawn` the yard's
 // own or the quiet one round it, in one program (it ends well before the haze begins).
@@ -688,7 +687,7 @@ function fringeMat(asleep, kind = 'lawn') {
 let _FRINGE = { key: '', geos: {} };         // geos: by the lawn that hangs over
 function siteSharedGeos() { return Object.values(_FRINGE.geos); }      // (what a rebuild must not free: 05-flowers.js)
 function fringeOf(sc) {
-  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [_gdStreet(sc), sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).filter((l) => l.sunk_m), sc.mulch_rings || 0, sc.terrain || 0]);
+  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [sc.street, sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).filter((l) => l.sunk_m), sc.mulch_rings || 0, sc.terrain || 0]);
   if (key !== _FRINGE.key) {
     for (const geo of siteSharedGeos()) geo.dispose();
     _FRINGE = { key: key, geos: _fringeLaid(sc) };
@@ -755,7 +754,7 @@ function _fringeLaid(sc) {
   for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank, null, 'mulch');
   if (lies.open) {
     const b = sc.bounds, near = (x, y) => x > b.min_x - 12 && x < b.max_x + 12 && y > b.min_y - 12 && y < b.max_y + 12;
-    for (const [, ring] of _gdStreet(sc)) strip(ring, 0, near);
+    for (const [, ring] of streetLies(sc)) { const q = _tuftBox(ring, 12); if (q[0] < b.max_x && q[2] > b.min_x && q[1] < b.max_y && q[3] > b.min_y) strip(ring, 0, near); }
   }
   const out = {};
   if (cut[2].length) {

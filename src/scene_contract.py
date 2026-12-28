@@ -164,8 +164,8 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        # a pale sidewalk and road on the street
                                        #   side, ONLY where that side is known
                                        #   (None where it is assumed, and with
-                                       #   no outline). roads: the recorded
-                                       #   lines, where there are any
+                                       #   no outline). roads: the recorded lines,
+                                       #   and how they lie: scene_site.street
       "structures": [{x, y, struct_id, name, size_m, height_m,
                       width_m?, bearing_deg?}, ...],  # V3.70: a rectangle's
                                        #   short side and the bearing of its
