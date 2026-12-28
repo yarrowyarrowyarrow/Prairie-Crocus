@@ -342,6 +342,24 @@ class TheShoppingList(Printed):
         self.assertNotIn("Structures", parts)
         self.assertTrue(words[0].isupper() and words.endswith("."))
 
+    def test_what_costs_nothing_is_no_part_of_the_total(self):
+        """V5.13: a yard whose only structures are the doors already in its
+        house was told "Structures $0–$0"."""
+        from src import pdf_planting_plan as page
+        from src.planting_plan import build_planting_plan, render_plan_text
+        for free, paid in (([{"id": "door", "name": "Door"}], False),
+                           ([{"id": "bee_hotel", "name": "Bee hotel"}], True)):
+            for placed in (self.placed, []):
+                with self.subTest(free[0]["name"], plants=len(placed)):
+                    plan = build_planting_plan(placed, structures=free)
+                    self.assertEqual(len(plan.structures_detail), 1)
+                    self.assertEqual("Structures" in page.total_lines(plan)[0],
+                                     paid)
+                    self.assertEqual("Structures: " in render_plan_text(plan),
+                                     paid)
+                    words = [part[0] for part in page._total(plan, None)._parts]
+                    self.assertNotIn("", words)
+
     def test_the_page_carries_the_total_and_what_a_price_is(self):
         self.assertRegex(self.words, r"Estimated total: \$[\d,]+–\$[\d,]+")
         self.assertIn("prices vary by nursery and year.", self.words)

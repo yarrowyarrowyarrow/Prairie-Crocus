@@ -443,7 +443,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
         f"— {plan.native_count} native, {plan.cultivated_count} cultivated"
     )
     lines.append(f"Plants:           {fc(plan.plants_low, plan.plants_high)}")
-    if plan.structures_detail:
+    if plan.struct_high > 0:             # a door already there costs nothing
         lines.append(f"Structures:       {fc(plan.struct_low, plan.struct_high)}")
     if plan.bed_area_m2 > 0:
         lines.append(f"Mulch:            {fc(plan.mulch_low, plan.mulch_high)}")

@@ -334,6 +334,22 @@ anything you add to it:
   it (`map3d_js`'s `ease=True`): a still, the before/after page, the contact
   sheets and every probe place the camera and read it back at once. R is
   Reset view and Space pauses the Flyover, on the page, never while typing.
+- **The Flyover goes round the garden** (V5.13, F452; `29-camera.js`, *The
+  Flyover's way round the yard*): `cineCourse` works out how near, how high and
+  how fast at each bearing from what can be seen past the houses, `cineOpen`
+  begins where most is, `cineFromHere` goes on as a hand left it. Leaving it
+  gives back the year, season and hour it was started from
+  (`scene3d_flyover_flow._go_home`), unless Space holds it.
+- **The wheel goes to what the pointer is on** (V5.13, F439), and another
+  design starts the window over (`scene3d_doors_flow.start_over`): whatever a
+  door or a view remembers of a yard is put away there.
+- **A fence opens to somebody who keeps walking at it** (V5.13, F445;
+  `fenceStep`, `FENCE_OPENS_S`). A wall, a hedge and a house do not.
+- **Rain and snow fall at three depths** (V5.13, F434; `fallingDepth` in
+  `01-core.js`, `28e-rain.js`), and most of a shower is its light and the wet
+  ground (`groundWets`, one seam in `02h-groundlook.js`). A shower is asked for
+  with its month and waits for it: **anything played on a scene waits for that
+  scene to stand** (F433; it had not rained in the Flyover since V4.86).
 - **Fences, walls and hedges are the walker's walls** (V3.99, F310): a line
   in `scene.lines` of those kinds 0.4 m or taller is a run of segments in
   `walkObstacles`. Past the stage (bounds and 8 m) `keepOnStage` draws the

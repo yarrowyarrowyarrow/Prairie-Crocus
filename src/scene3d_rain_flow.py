@@ -10,10 +10,11 @@ What the water does is the Water page's (``src/runoff.py`` in
 ``src/runoff_flow.py``'s worker, kept as ``main._runoff``); what the 3D is
 handed is ``src/scene_water.py``; how the rain falls is
 ``html/scene3d/28e-rain.js``. This is the glue: the Flyover's shower
-(:func:`play`, from ``Scene3DWindow._advance_flyover`` on
-``scene3d_stops.RAIN_BEAT``), the water handed over on every scene push and whenever the Water page's traces
-come back, and a trace asked for when the design has downspouts and none has
-been made yet.
+(:func:`play`, from ``scene3d_flyover_flow.begin`` on
+``scene3d_stops.RAIN_BEAT``, once the month it falls in has been asked for;
+the page waits for that month to stand, F433), the water handed over on every
+scene push and whenever the Water page's traces come back, and a trace asked
+for when the design has downspouts and none has been made yet.
 """
 
 from __future__ import annotations

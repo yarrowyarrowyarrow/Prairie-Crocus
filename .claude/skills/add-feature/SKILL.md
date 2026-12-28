@@ -53,13 +53,14 @@ Exemplar to copy — the wind feature (V1.67/68):
 - `src/wind_rose_widget.py` — a small QPainter widget; `set_block(dict)` +
   `paintEvent`. No network, no math beyond bearing→angle.
 - Wiring in `src/app.py` `_connect_signals`:
-  `self.analysis_panel.wind_data_requested.connect(self._map_events._on_fetch_wind_requested)`
+  `page.wind_data_requested.connect(events._on_fetch_wind_requested)`
   — and that controller method is 2 lines: import `wind_flow`, delegate.
 - JS-overlay variant: `src/wind_shadow.py` (shapely geometry, Qt-free) +
   `src/wind_shadow_flow.py` (pushes casters/angle to the map; live scrub is
-  JS-only, Python recomputes the authoritative merge on commit) — wired from
-  `app.py` **straight to the flow via lambdas** because both MainWindow and
-  `src/controllers/map_events.py` were full at the time.
+  JS-only, Python recomputes the authoritative merge on commit). Since V5.13
+  the flow **wires itself**: `install(main)` holds every connection of its page
+  and `app.py` has the one line that calls it, because both MainWindow and
+  `src/controllers/map_events.py` are full.
 - Tests: `tests/test_wind.py` (temp-DB + monkeypatched `wind._http_get_json`),
   `tests/test_wind_shadow.py`.
 
@@ -127,14 +128,17 @@ Exemplar to copy — the wind feature (V1.67/68):
   lambda, not a method — existing comment in `src/app.py`: *"Lambda (not a
   MainWindow method) on purpose: the window manages itself in
   src/scene3d_window.py and the architecture guard's method ceiling"*.
-- **Signals**: add to `MainWindow._connect_signals`. Three sanctioned shapes,
-  all present around the wind wiring in `src/app.py`:
+- **Signals**: in the feature's own `install(main)`, called once from
+  `MainWindow._connect_signals`. Three sanctioned shapes, all in
+  `src/wind_shadow_flow.py:install` and `src/follow_design.py`:
   1. panel signal → existing controller method:
-     `…wind_data_requested.connect(self._map_events._on_fetch_wind_requested)`
+     `page.wind_data_requested.connect(events._on_fetch_wind_requested)`
   2. panel signal → lambda → flow function:
-     `…wind_angle_changed_live.connect(lambda d: wind_shadow_flow.on_angle_live(self, d))`
-  3. map bridge signal → flow reaction:
-     `b.plant_moved.connect(lambda *a: wind_shadow_flow.on_plants_changed(self))`
+     `page.wind_angle_changed_live.connect(lambda d: on_angle_live(main, d))`
+  3. any edit → flow reaction: a call in `src/follow_design.py`, which hears
+     every change to the design, however it was made
+     (`wind_shadow_flow.request(main)`); not a map signal of your own, which
+     hears only a dragged plant
 - **New map JS?** Add the function in the right `html/map/0*.js` file, a typed
   builder in `src/map_js.py`, and a thin method on `src/map_widget.py`. Never
   format JS strings inline elsewhere (see the `map-frontend` skill).

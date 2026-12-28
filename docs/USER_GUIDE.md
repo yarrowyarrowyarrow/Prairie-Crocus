@@ -48,9 +48,26 @@ Two of its sections have a switch on their title (remembered between sessions):
 
 ## 2. Draw your property first
 
-Click **⬡ Outline** in the toolbar, then click on the map to add corner points. **Double-click** (or click the first point again) to close it. The hardiness zone is found from the outline and shown at the foot of the window.
+Click **⬡ Outline** in the toolbar, then click on the map to add corner points. **Double-click** (or click the first point again) to close it. While you draw, the length of the side you are on and the area so far stand beside the pointer, and **Ctrl+Z** or **Backspace** takes back the last corner. The hardiness zone is found from the outline and shown at the foot of the window.
 
 You can edit an outline later by clicking it, anywhere inside it or on its line (a plant, shape or structure inside it keeps its own click). Drag a blue handle to move that corner, an orange one (on the box around it) to resize, or the inside to move the whole outline. The handles stay until you click outside the outline or press **Esc**, so you can drag one corner after another. Right-click inside it for **Edge Labels**, **Area Label**, **Corner Handles**, **Name…**, Remove Outline and its colour. With **Corner Handles** off, clicking the outline shows no handles, so it cannot be dragged out of shape by accident; switch it back on and they appear straight away. Each outline remembers its own switches.
+
+### Plan my yard
+
+Once there is a pin and an outline or a bed, **Plan my yard** in the strip over the map (**File → Plan My
+Yard**, Ctrl+G) makes a whole planting for you. It asks:
+
+- **Where:** in the beds you drew, or anywhere in the outline. **Draw your house and a bed first.** If either
+  is missing the window says so, with a button that starts drawing it: plants go where an undrawn house stands,
+  and in a lawn they look like weeds where in a bed they look like a garden.
+- **Front yard or back yard:** a front has a neat edge and shorter plants along the street; a back has room for
+  a wilder look.
+- **How full:** *Fill it now*, or *Over two or three summers* with fewer plants, and about what each costs.
+- **Anything it must do:** leave out plants known to spread or to be poisonous, keep to what is easy to buy,
+  grow berries (flowers fill the ground between them), or keep to a budget.
+
+The strip then says how many plants of how many kinds, with **See it in 3D**, **Try another** (a different plan
+as good), **About this plan** (what it did, and what it could not do) and **Undo**.
 
 ---
 
@@ -192,7 +209,12 @@ rain gardens, swales, barrels, downspouts, spigots), **For wildlife** (brush pil
 hotels, bare ground for bees and more) and **Around the yard**. Choose one, set what it
 asks, and press **Draw on the map**: click the corners of an area and the first corner
 again to close it, or click along a line and double-click to finish. An object goes where
-you click. **Esc** stops.
+you click. **Esc** stops. A building, a bed, a patio or a deck can also be typed: **Place it as: Rectangle**
+takes its length and width, and **R** turns it before you click.
+
+A **Downspout** goes on the house's wall. It says how much water the roof sends down it and where that water
+goes, and offers a rain garden of the right size, an extension or a barrel. Water that runs into a rain garden
+counts as caught.
 
 With **Advanced tools** on, the toolbar also has:
 
@@ -210,8 +232,8 @@ The View bar shows or hides a layer without deleting anything: 🛰 Satellite an
 - **What casts the shade: Placement → Yard → Already here → Scan this area** — buildings from OpenStreetMap (or your downloaded building pack) and trees from the free canopy-height map, in one click (it needs a pin or an outline, and the internet). What it finds goes onto the map as one undo step, and a list opens beside it. **Each find is numbered on the map, and its row carries the same number**: click a row and its tree or building is ringed in yellow, rest the pointer on a row and its find is ringed lightly, and click a number on the map to choose its row. Untick anything that is not really there (a felled tree, a shrub read as a tree, a bridge's deck) and it leaves the map at once; tick it again and it comes back. Switch on 🛰 Satellite to check. Beside the list, say what a tree is, how tall and how wide its crown is across, or how tall a building is, and press **Keep the ticked**: the unticked go and what you said is kept, as one more undo step. With Advanced tools on, *▸ Scan settings* under the button holds the rest, closed until you open it: how far around the yard the scan looks, the shortest tree it counts, an offline copy of the buildings, your own survey, and lining the satellite photo up with the map. When OpenStreetMap's map tiles do not answer, the buildings are asked of its query servers instead; when that fails too, the line under the button says why (busy, too slow, a certificate, offline) and what each server said.
   **In Edmonton the scan is measured**: the buildings come off OpenStreetMap's map tiles in about a second, and the City's own LiDAR survey of June 2025 gives each building its roof's real height (not a flat 5 m), adds sheds and garages no map has, and finds each tree's crown, its height and its width. A tree the City looks after (a boulevard or park tree) is named from the City's inventory, and the City's canopy map says which trees keep their needles. A first scan in a neighbourhood takes a few seconds; the survey's pieces are kept in your data folder (about 20 MB a neighbourhood), so another there takes under one. Scanning again where an older scan left guessed trees replaces them with measured ones (any you named stay) and measures the buildings it left at 5 m. Click a tree in the scan's list (or right-click it on the map → *Tree details…*) to read what the City's record says of it, whether its height was measured or estimated from its trunk, and whose its conifer-or-broadleaf class is. A bridge's deck stands as high over a ravine as a roof over a lawn, so where the map tiles draw a bridge across a roof the survey found, it is not taken for a building. The line under the button says what was measured, and when the LiDAR could not be read, why, and that the trees came from the canopy-height map instead.
 - **Which of them cast the shade: Site → Sun & Shade → Existing features ▸** — closed until you open it: every tree and building on the site, ticked while it casts shade. Untick one (a neighbour's tree coming down, a shrub read as a tree) and the shade map, the planting zones and Plan My Yard leave it out; it stays in your design. *Scan this area* is there too.
-- **Sun & Shade** — pick a date (Summer Solstice, Equinox, Today, …) and a time of day, and press **Show shade** for the shade your trees, buildings and planting cast then. The time slider spans that date's daylight, from sunrise to sunset. With Advanced tools on, **Show sun path** draws the sun's arc over the yard, and **Move…** centres it on a bed or a tree. The shade on the map is drawn for any sun above the horizon: when it is low the status line says how low, because each shadow is drawn to 60 m at most and the real ones run further. When nothing is drawn, the status line says why: nothing here casts, the sun is down at that time, or the shade could not be worked out (the app's log says why).
-- **Wind** (with Advanced tools on) — three steps in one page: **1** the site's wind rose, which arrives with your yard's pin (Open-Meteo history, kept for offline use); *Refresh wind data* fetches it again with a reading of the wind right now; **2** check the prevailing-direction dial (set automatically from the data — drag it to test other directions); **3** overlay the map: live wind shadow (sheltered zones behind trees/shrubs), snow catch, and the arrows + windbreak shelter-zone overlay via *Show Wind Overlay*.
+- **Sun & Shade** — pick a date (Summer Solstice, Equinox, Today, …) and a time of day, and press **Show shade** for the shade your trees, buildings and planting cast then. The time slider spans that date's daylight, from sunrise to sunset. With Advanced tools on, **Show sun path** draws the sun's arc over the yard, and **Move…** centres it on a bed or a tree. The shade on the map is drawn for any sun above the horizon: when it is low the status line says how low, because each shadow is drawn to 60 m at most and the real ones run further. **Classify planting zones** calls each spot of the yard full sun, part shade or full shade over the growing year and says how much there is of each; it needs no internet. When nothing is drawn, the status line says why: nothing here casts, the sun is down at that time, or the shade could not be worked out (the app's log says why).
+- **Wind** (with Advanced tools on) — where the wind comes from through the year, which arrives with your yard's pin (Open-Meteo history, kept for offline use; *Refresh wind data* fetches it again with a reading of the wind right now), and a dial set to it. Turn the dial to try another wind. Three ticks draw it on the map, and follow the dial and whatever you change in the yard: **Live wind shadow**, the ground your house, fences, hedges and trees shelter; **Snow catch**, where the winter's snow will drift; and **Wind direction arrows**.
 - **Slope** (with Advanced tools on) — how high the ground is at your pin and how steep, and *Generate* for a map of an area: contour lines, colours for how steep it is, and where water runs.
 
 The **Learn** tab comes with Advanced tools:
@@ -282,13 +304,18 @@ choose another year, season or time of day. **⚙** has sliders for any year, mo
 and **Detail**, to lower if the view is slow. **🌼 In this garden** lists what is in flower
 that month and who is out: point at a name to light its plants.
 
+**From the house** stands outside the wall your planting is nearest to, or at the door if you have placed one
+(*Placement → Yard → Already here → Door*): put one on the back wall to look out over the back yard.
+
 Three doors, each with its own tools:
 
 - **👁 Look** — the yard from the street, from the house or from above, the **Flyover** (about
-  a minute, hands off: the design grows, the seasons turn, night falls), and **Save a
-  picture**.
-- **🚶 Walk** — walk through the yard. **Look closer** at a plant, plant one, take one out, or
-  catch an insect.
+  a minute, hands off: round the garden while the design grows, the seasons turn, it snows, a
+  summer shower shows where your roof's water goes, and night falls), and **Save a picture**.
+  **Esc** leaves the Flyover and gives back the year and season you were looking at; **Space**
+  holds it. The mouse wheel goes to what the pointer is on.
+- **🚶 Walk** — walk through the yard. A fence opens if you keep walking at it, as by a gate.
+  **Look closer** at a plant, plant one, take one out, or catch an insect.
 - **🐝 Fly** — fly as a bee, butterfly or moth and find the flowers it drinks from. **Tour its
   year** flies it for you, and **Show its plants** lights up what feeds it in your design.
 
@@ -312,6 +339,8 @@ A creature appears only if a relationship is recorded between it and a plant you
 ---
 
 ## 12. Getting the design out
+
+Each of these opens in your Documents folder, or where the last one went, with your design's name on it.
 
 - **File → Print the Plan (PDF)…** — the plan to take outside, in the order the work happens:
   your yard from above and how it is doing, *Walk your yard*, *Your yard, place by place*, *Get the

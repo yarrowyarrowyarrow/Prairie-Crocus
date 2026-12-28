@@ -152,6 +152,18 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the basemap and the satellite photo as in the release before; the legend opening on Legend and closing on its ×; no line containing `csp:` (no release before V4.44 wrote one, and the file's lines carry a time but no date). Since V4.44 the map may load only from the app itself and from Esri's, OpenStreetMap's and Mapbox's tile servers, so script in it could send what it holds nowhere else.
   - Wrong if: the map or the satellite stays grey (look for a `csp:` line naming the host that was refused, and send it), Legend or its × does nothing, or any `csp:` line appears. Windows may keep the pages with a different line ending; this release reads both, but only a real Windows copy shows it.
   - From: [V4.44](plans/V4.44-a-policy-for-the-pages.md) (F388)
+- [ ] **On the computer you use, with its mouse and again with a trackpad: a new yard with a pin → Placement → Yard → Beds and ground → Bed → Draw on the map → click ten corners at your ordinary speed → finish by clicking the first one again.**
+  - Should see: every one of the ten corners, a line that follows the pointer, and beside it this side's length and the bed's area so far. Ctrl+Z in the middle takes back the last corner and nothing else.
+  - Wrong if: a corner you clicked is not there, the bed closes before you meant it to, or the length sits under the pointer where you want to look. Before V5.13 a hand that slipped one pixel lost about half of them.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F436)
+- [ ] **Site → Site Info → hold the pointer over an ⓘ, then press it; do the same on two cards of the Design tab.**
+  - Should see: a small light card of a few short lines, wholly on the screen.
+  - Wrong if: it is one long line, runs off the screen's edge, or its words cannot be read on your theme. Tips are drawn by Windows and macOS in their own way, and were seen on Linux only.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F441)
+- [ ] **Site → Site Info, a yard with a pin → the card *Rain and snow*, at the panel's usual width and again with the panel dragged narrow.**
+  - Should see: twelve columns, blue with white standing on them in the cold months, a figure over each and none touching another; the growing months marked; two lines under it.
+  - Wrong if: a figure lies on a column or on another figure, or the snow cannot be told from the rain.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F435)
 
 ## The Design tab (V5.03)
 
@@ -270,10 +282,12 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: two dark bars above and below, a caption, and the hint "Press Space to pause · drag with the right button to look around". The yard grows, the seasons turn, then a caption beginning "A summer shower" with rain for about 15 seconds and water running from the downspouts, then an evening. The rain fades out; it is not cut.
   - Wrong if: the rain stops dead at the change of beat, no shower comes on the example (it has downspouts since V4.15), the rain costs so many frames that the picture stutters (2,200 streaks, never judged on a card), or the same happens with Advanced tools unticked.
   - From: [V4.16](plans/V4.16-fewer-buttons.md), [V4.15](plans/V4.15-the-house-working.md), [V4.23](plans/V4.23-where-the-features-meet.md), [V4.18](plans/V4.18-the-flyover-presents.md)
+  - Since V5.13 (F434, F452) the shower is another one: 19,800 drops at three depths, a sky that closes, wet ground; and the camera goes round the garden and not round the lot. So the stutter to watch for is this shower's.
 - [ ] **During the Flyover: click in the picture → press Space → press Space again → drag with the right button → press Esc. Then start it again and close the 3D window while it plays, and open the window again.**
   - Should see: Space holds the picture and the months, and Space again goes on; a right drag takes the camera and the orbit picks up again a few seconds later; Esc ends it and the strip comes back (the button "Leave the Flyover (Esc)" does the same). After closing mid-Flyover the window opens again as normal.
   - Wrong if: Space or Esc does nothing after a click in the picture (the key has to travel from Qt's web view to the page, which was never tried on a desktop), or the reopened window is frozen.
   - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md), [V4.03](plans/V4.03-the-three-doors-built.md), [V4.23](plans/V4.23-where-the-features-meet.md)
+  - Since V5.13 (F452) Esc also gives back the year, the season and the hour the Flyover was started from. Held with Space first, the picture stays at the moment you held it.
 - [ ] **3D window → 👁 Look → ◫ Beside the map → drag the handle between the map and the 3D → edit something on the map → click ⧉, then ◫ again, then ✕.**
   - Should see: the 3D, with its doors, to the right of the map and still drawing. The map keeps its centre and zoom. An edit on the map shows in the 3D. Narrow, the doors shrink to their signs and tools go under ». ⧉ puts it back in a window the size it was; ✕ closes it.
   - Wrong if: the moved picture is black or frozen (the one thing the container could not show), the strip's buttons are cut off with no », or ◫ still shows while the view is already beside the map.
@@ -282,6 +296,18 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the 3D drawing as before, each card opening, and a photograph on the cards that have one (they fill in over the first minute); no line containing `csp:` (no release before V4.44 wrote one, and the file's lines carry a time but no date). Since V4.44 the 3D may load nothing from outside the app at all.
   - Wrong if: the window stays on "3D view — loading…" or says "3D viewer couldn't start" (the policy refused one of its own scripts: send the `csp:` lines), no card ever shows a photograph, the line over the picture says "3D viewer error", or any `csp:` line appears. If the window offers "Try the graphics card anyway", that button must still restart the app as before.
   - From: [V4.44](plans/V4.44-a-policy-for-the-pages.md) (F388)
+- [ ] **Example yard → 3D window → Season: Winter → look from the street and from the house for half a minute → Ctrl+Shift+F for the frame rate.**
+  - Should see: snow falling near you, among the plants and far off over the street, softly and at an easy pace, and a picture that keeps moving.
+  - Wrong if: it looks like dots on the glass, falls like rain, or the frame rate drops by more than a third against Summer (28,400 flakes, never drawn on a card).
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F434)
+- [ ] **3D window → put the pointer on a plant at the back of the yard → turn the wheel toward it, then away.**
+  - Should see: the picture going to that plant, and back out.
+  - Wrong if: it goes to the middle of the yard, jumps, or ends under the ground or inside the house. Try it with a trackpad's two fingers as well.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F439)
+- [ ] **Your own yard → 3D window → 👁 Look → 🎬 Flyover → one whole turn round the yard.**
+  - Should see: it begins where the most of your planting is in sight, stays near, lingers there, and passes the back of the house higher and quicker.
+  - Wrong if: it hurries, it makes you giddy, or it spends its time on a roof. The pace was judged from pictures, never from watching it move.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F452)
 
 ### The moment: the lists, ⚙ and 🌼 In this garden
 
@@ -325,6 +351,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: fences, walls and hedges stop him. Past the stage's edge a held key slows and he is drawn back; he never ends up far out on the pale ground (a quiet lawn since V4.97). He starts where a neighbour would stand, not inside a hedge or a trunk.
   - Wrong if: he walks through a fence or hedge, or sticks to a wall and cannot leave it.
   - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
+  - Since V5.13 (F445) a fence opens when he keeps walking at it for about half a second, and the window says so once. A wall, a hedge and a house still stop him.
 - [ ] **🚶 Walk → walk slowly through a bed of wildflowers with insects on them.**
   - Should see: soft plants tipping away from his legs and springing back upright after he passes; woody plants barely moving; an insect resting within about a metre lifting off, staying up while he is near, then settling on the same flower.
   - Wrong if: a plant stays bent, an insect drifts away and never comes back, or the first step after the picture changes stalls the window (the lean indexes every plant once a scene).
@@ -350,6 +377,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: a person. A body that narrows at the waist and widens at the shoulders, trousers that taper to the boots with a knee that bends as one leg (no gap of daylight at the knee or elbow), a face under the straw hat with eyes, brows, a nose and a mouth, gloved hands with fingers, a shirt with buttons and a pocket, and his shadow on the ground under him.
   - Wrong if: any part is missing or black, the eyes are white rings with no iris, the hat covers his eyes from a level view, the shoulders stand up as two square pads, there is no shadow under him, or the picture stutters when he first appears and did not before.
   - From: [V4.34](plans/V4.34-closer-to-life.md)
+- [ ] **A yard with a fence all the way round the back → 3D window → 🚶 Walk → walk from the street along the house to the fence and keep the key held.**
+  - Should see: he stops at the fence, and about half a second later goes through and stands in the back yard; the window says once that a fence opens as a gate would.
+  - Wrong if: he sticks in the boards, goes through a wall or a hedge, or the half second reads as a fault and not as a gate.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F445)
 
 ### The ground underfoot (V4.81)
 
@@ -1150,6 +1181,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: "Couldn't save "design.pdf". If it is open in another program, close it there and try again, or give it another name."
   - Wrong if: it shows an error code, or says nothing.
   - From: [V5.09](plans/V5.09-seven-small-fixes.md) (F418)
+  - Since V5.13 (F440) the box opens in Documents and offers the yard's own name, so the message names that file and not "design.pdf".
 
 - [ ] **Example park → File → Print the Plan (PDF)… → print the five pages titled "What to buy".**
   - Should see: a card for each of its 106 kinds, carried on from one sheet to the next with trees, shrubs and vines first, then the total. Beside the total, "Poisonous to people and pets if eaten:" with the Oval-leaf Milkweed, and pets with the two cherries, each readable at arm's length and none cut at the margin.
@@ -1167,6 +1199,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the same PDF as File → Print the Plan (PDF)…, opening in your PDF reader with every page drawn.
   - Wrong if: the button does nothing, or pages are blank.
   - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
+- [ ] **An installed copy, on Windows and on the Mac if you have one → a saved yard → File → Print the Plan (PDF)…, then Export Planting Plan…, then in 3D *Save a picture*.**
+  - Should see: each box opening in Documents the first time and after that where the last file went, offering a name like "Bungalow on a lane - plan.pdf"; each file saved there.
+  - Wrong if: it opens in the program's own folder, the name is "design", or Windows refuses the place.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F440)
 
 ## Windows display scaling (125% and 150%)
 

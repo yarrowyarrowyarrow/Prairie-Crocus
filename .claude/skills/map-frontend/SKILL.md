@@ -233,11 +233,13 @@ any interactive overlay:
 3. **Qt-free geometry** — `src/wind_shadow.py` (`merged_shelter`,
    `casters_from_project`) computes the authoritative shapely-merged bands.
 4. **Flow module** — `src/wind_shadow_flow.py`: free functions taking `main`
-   (`enable`, `on_angle_live`, `on_angle_commit`, `on_plants_changed`,
-   `recompute_merged`). It exists *because* `MainWindow` and
-   `MapEventRouter` had no room — wiring goes from `src/app.py`
-   straight to these functions via lambdas. Copy this pattern when the
-   controller has no headroom.
+   (`enable`, `on_angle_live`, `on_angle_commit`, `recompute`, and `request`,
+   which `src/follow_design.py` calls after any edit). It exists *because*
+   `MainWindow` and `MapEventRouter` had no room: `install(main)` holds its
+   wiring (V5.13), called once from `src/app.py`. Copy this pattern when the
+   controller has no headroom. **What an overlay remembers of a design is put
+   away by `src/opened_design.py:put_away`** (V5.13), or it lies on the next
+   one's map.
 5. **Tests** — `tests/test_wind_shadow.py` (geometry),
    `tests/test_map_js.py:TestWindShadowBuilders` (builders).
 
@@ -245,6 +247,12 @@ Key judgment split: **interaction-rate updates stay in JS** (no Python
 round-trip per drag frame — push data once via `setWindCasters`, re-orient in
 JS); **authoritative geometry is Python-computed on commit** (dial release,
 plant placed/moved). Follow the same split for anything drag- or slider-driven.
+
+**Whatever moves with the pointer is moved, never made anew, and takes no
+clicks** (V5.13, F436; `html/map/05i-drawing.js`). If what a press landed on is
+taken off the map before the release, Chromium sends no click at all: the
+drawing tools lost about half the corners of a hand that slips one pixel, for a
+hundred releases, and a mouse driven by a script never slips.
 
 ## Adding a simple image/vector overlay (non-interactive)
 

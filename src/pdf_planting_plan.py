@@ -58,7 +58,7 @@ def total_lines(plan, site_config=None) -> list:
     from src.planting_plan import price_words
     parts = ([f"Plants {fc(plan.plants_low, plan.plants_high)}"]
              if plan.items else [])
-    if plan.structures_detail:
+    if plan.struct_high > 0:             # a door already there costs nothing
         parts.append(f"Structures {fc(plan.struct_low, plan.struct_high)}")
     if plan.bed_area_m2 > 0:
         parts.append(f"Mulch {fc(plan.mulch_low, plan.mulch_high)}")
@@ -210,9 +210,11 @@ _SHOPS = 3
 
 def _total(plan, site_config) -> Block:
     parts, total, words = total_lines(plan, site_config)
-    parts = _APART.join(whole(p) for p in parts.split(_APART))
-    return (Block(tint=WASH, after=4.0).add(total, TOTAL)
-            .add(parts, BODY, above=0.6).add(words, SMALL, above=0.4))
+    block = Block(tint=WASH, after=4.0).add(total, TOTAL)
+    if parts:
+        block.add(_APART.join(whole(p) for p in parts.split(_APART)), BODY,
+                  above=0.6)
+    return block.add(words, SMALL, above=0.4)
 
 
 def _poison(plan) -> list:

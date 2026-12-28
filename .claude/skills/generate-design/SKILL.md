@@ -104,7 +104,16 @@ and the owner's reasons.
   target asks for (`plan_layers.plants_for_cover`, `woody_counts`).
 - **How full**: the dialog's answer is a cover target
   (`plan_cover.target_for`, `COVER_TARGETS`), and after placement
-  `plan_cover.fill_to_cover` adds low fillers until the plan reaches it.
+  `plan_cover.fill_to_cover` adds low fillers until the plan reaches it,
+  a dozen of its ranked list at a time and down the whole of it (V5.13).
+- **Inside the lot line**: a tree or a shrub stands half its grown width in
+  from it (`src/lot_line.py`, F446), or in the middle of a bed too shallow.
+- **The shade last**: `llm_design._fit_to_shade` trades what the preview would
+  kill (`src/plan_shade.py`), and where that bares 5 points of cover or more
+  the ground is planted again by the light there is (`Light`, F448). Choosing
+  the whole planting by its shade is F382, the owner's.
+- **Berries**: *Food for people* keeps its fruit, and flowers fill what it
+  leaves, never a poisonous one (`src/plan_food.py`, F447).
 - **Depth in the bed and the backdrop**: `bed_composition.Composer`
   (`Composer.for_plan`) knows where each bed is seen from and gives a plant a
   target depth by its height (`fit`, `role_of`, `drift_sizes`). A composed
@@ -250,7 +259,10 @@ plan* (`src/plan_about.py`, beside the map, never modal), which shows the
 summary from `src/plan_notes.py` and, with the Advanced tools on, these
 warnings. **This is
 the P9 honesty channel — when your change alters or drops something the
-user asked for, append a warning; never adjust silently.**
+user asked for, append a warning; never adjust silently.** Leave it with
+`plan_notes.leave(project, message, code, **fields)`, its code in that
+module's table, and **make the reason true of this plan**: "no open ground
+left" was said of a bed a third bare, and under a spruce (V5.13, F449).
 
 ## Habitat Value Score (`src/habitat_score.py`)
 
