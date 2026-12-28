@@ -711,6 +711,82 @@ class TestSceneWind(unittest.TestCase):
                              when=datetime(2025, 7, 21, 15, 0))
         self.assertAlmostEqual(sc["wind"]["from_deg"], 250.0)
 
+    # ── a yard with something in it (V5.13, F438) ────────────────────────────
+
+    def _a_yard(self):
+        """The wind from the west; a house, a spruce in the open, and a shrub
+        6 m behind the house."""
+        import math
+        lat, lng, k = 51.05, -114.07, 111320.0
+        kx = k * math.cos(math.radians(lat))
+
+        def at(x, y):
+            return [lng + x / kx, lat + y / k]
+        project = self._project(wind_prevailing_deg=270.0, wind_mean_kmh=17.0)
+        ring = [at(-4, -8), at(4, -8), at(4, 8), at(-4, 8), at(-4, -8)]
+        project["features"] = [
+            {"type": "Feature", "geometry": {"type": "Polygon",
+                                             "coordinates": [ring]},
+             "properties": {"element_type": "canopy_footprint",
+                            "caster_kind": "building", "height_m": 6.0}},
+            {"type": "Feature", "geometry": {"type": "Point",
+                                             "coordinates": at(0, 18)},
+             "properties": {"element_type": "plant", "plant_id": 1,
+                            "common_name": "White Spruce"}},
+            {"type": "Feature", "geometry": {"type": "Point",
+                                             "coordinates": at(10, 0)},
+             "properties": {"element_type": "plant", "plant_id": 2,
+                            "common_name": "Saskatoon"}}]
+        rows = {1: {"id": 1, "common_name": "White Spruce",
+                    "plant_type": "tree", "mature_height_meters": 12.0,
+                    "mature_canopy_m": 5.0, "deciduous_evergreen": "Evergreen"},
+                2: {"id": 2, "common_name": "Saskatoon", "plant_type": "shrub",
+                    "mature_height_meters": 3.0, "mature_canopy_m": 2.0}}
+        from unittest import mock
+        with mock.patch("src.db.plants.get_plant", rows.get):
+            return build_scene(project)
+
+    @staticmethod
+    def _sway(scene, x, y):
+        """How much of its sway a plant keeps where it stands, 0 to 1: the
+        cell the viewer's shader reads."""
+        g = scene["wind"]["shelter"]
+        col = int((x - g["min_x"]) / (g["max_x"] - g["min_x"]) * g["cols"])
+        row = int((y - g["min_y"]) / (g["max_y"] - g["min_y"]) * g["rows"])
+        return g["keep"][row * g["cols"] + col] / 255.0
+
+    def test_a_yard_with_a_tree_in_it_has_its_wind_too(self):
+        """From V2.33 to V5.13 only an empty yard did: the shelter grid failed
+        on the first polygon, and a failure here is no wind at all."""
+        from unittest import mock
+        from src import wind_scene
+        sc = self._a_yard()
+        self.assertAlmostEqual(sc["wind"]["from_deg"], 270.0)
+        self.assertIn("shelter", sc["wind"])
+        # Whatever else goes wrong with it, the wind itself is not lost.
+        with mock.patch.object(wind_scene, "_grid",
+                               side_effect=ValueError("a bad ring")):
+            self.assertAlmostEqual(self._a_yard()["wind"]["from_deg"], 270.0)
+
+    def test_what_stands_behind_the_house_sways_less(self):
+        sc = self._a_yard()
+        by_name = {p["common_name"]: p for p in sc["plants"]}
+        shrub, spruce = by_name["Saskatoon"], by_name["White Spruce"]
+        self.assertLess(self._sway(sc, shrub["x"], shrub["y"]), 0.5)
+        self.assertEqual(self._sway(sc, spruce["x"], spruce["y"]), 1.0)
+        # Downwind is east: as far off to the west it is as windy as it was.
+        self.assertEqual(self._sway(sc, shrub["x"] - 20.0, shrub["y"]), 1.0)
+
+    def test_the_same_yard_is_worked_out_once(self):
+        """A drag along the Season slider builds a scene at every tick."""
+        from unittest import mock
+        from src import wind_shadow
+        self._a_yard()
+        with mock.patch.object(wind_shadow, "merged_shelter") as work:
+            again = self._a_yard()
+        work.assert_not_called()
+        self.assertIn("shelter", again["wind"])
+
     def test_viewer_reads_the_block(self):
         """A contract test, not a style one: the scene can carry wind all day
         and change nothing if the viewer never applies it."""

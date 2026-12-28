@@ -51,7 +51,7 @@ class AnalysisPanel(QWidget):
     shade_zones_visible_changed = pyqtSignal(bool)  # show/hide the zone grid
 
     # A4: Wind/windbreak
-    wind_requested = pyqtSignal(dict)       # {direction, speed_label, show_shelter}
+    wind_requested = pyqtSignal(dict)   # {direction_from, speed_label, words}: the arrows
     wind_cleared = pyqtSignal()
     wind_data_requested = pyqtSignal()      # fetch real wind data for the site
     # Live wind-shadow overlay (V1.68).
@@ -519,11 +519,11 @@ class AnalysisPanel(QWidget):
         # The Wind tab's empty state asked for a pin that was already down
         # (V3.05 audit); say what is actually missing. Since V3.07 the rose
         # comes with the pin's site data (src/wind_flow.py).
-        if not getattr(self, "_wind_fetched", False):
+        if self._wind_shown is None:
             self.set_wind_status(
-                "No wind yet: it comes with your yard's pin (Site Info)."
-                if lat is None else "No wind for this pin yet: it arrives with "
-                "the site's data, or press Refresh wind data.")
+                self._NO_WIND_YET if lat is None else
+                "No wind for this pin yet: it arrives with the site's data, or "
+                "press Refresh wind data.")
 
     def _reclamp_time_to_date(self):
         from src import sun_shade
@@ -641,6 +641,8 @@ class AnalysisPanel(QWidget):
         "left: 6px; padding: 0 3px; }"
     )
 
+    _NO_WIND_YET = "No wind yet: it comes with your yard's pin (Site Info)."
+
     def _build_wind_tab(self):
         # Scrollable page — three grouped steps stack taller than the panel
         # at small window heights.
@@ -688,10 +690,11 @@ class AnalysisPanel(QWidget):
 
         self._wind_current_lbl = QLabel("")
         self._wind_current_lbl.setStyleSheet("color: #b3e5fc; font-size: 12px;")
+        self._wind_current_lbl.hide()             # it has a line when it has words
         dg.addWidget(self._wind_current_lbl)
 
-        self._wind_status_lbl = QLabel(
-            "No wind yet: it comes with your yard's pin (Site Info).")
+        self._wind_shown: dict | None = None      # the rose the page shows
+        self._wind_status_lbl = QLabel(self._NO_WIND_YET)
         self._wind_status_lbl.setWordWrap(True)
         self._wind_status_lbl.setStyleSheet("color: #90a4ae; font-size: 12px;")
         dg.addWidget(self._wind_status_lbl)
@@ -731,16 +734,6 @@ class AnalysisPanel(QWidget):
         dial_hint.setWordWrap(True)
         dial_hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
         dial_text.addWidget(dial_hint)
-        speed_row = QHBoxLayout()
-        speed_label = QLabel("Typical strength:")
-        speed_row.addWidget(speed_label)
-        self._wind_speed = QComboBox()
-        speed_label.setBuddy(self._wind_speed)
-        self._wind_speed.addItems(["Light", "Moderate", "Strong", "Very Strong"])
-        self._wind_speed.setCurrentIndex(1)
-        speed_row.addWidget(self._wind_speed)
-        speed_row.addStretch()
-        dial_text.addLayout(speed_row)
         dial_text.addStretch()
         dial_row.addLayout(dial_text, 1)
         rg.addLayout(dial_row)
@@ -759,12 +752,13 @@ class AnalysisPanel(QWidget):
         og = QVBoxLayout(overlay_group)
         og.setSpacing(6)
 
-        # Live wind shadow (V1.68): per-plant sheltered zones that update as
-        # you turn the dial or drag a plant.
+        # Each acts at once and follows the design (V5.13, F438; wired in
+        # src/wind_shadow_flow.py). What one is still waiting for is said below.
         self._wind_shadow_chk = QCheckBox("Live wind shadow (sheltered zones)")
         self._wind_shadow_chk.setToolTip(
-            "Show the leeward shelter of trees/shrubs, merged and porosity-aware. "
-            "Turn the dial or drag a plant to see it update live.")
+            "The ground that the house, fences, hedges, trees and shrubs keep "
+            "the wind off, with your plants fully grown: the darker, the "
+            "calmer. It follows the dial and every change to the design.")
         self._wind_shadow_chk.toggled.connect(self.wind_shadow_toggled.emit)
         og.addWidget(self._wind_shadow_chk)
 
@@ -772,45 +766,25 @@ class AnalysisPanel(QWidget):
         # windbreaks — deeper-insulated, moister, slightly warmer planting spots.
         self._snow_catch_chk = QCheckBox("Snow catch (winter drifts in lee)")
         self._snow_catch_chk.setToolTip(
-            "Show where winter snow drifts into the shelter of trees, shrubs and "
-            "structures — insulated, moister microsites. Uses the prevailing "
-            "winter wind from the fetched wind rose.")
+            "Where winter snow drifts behind the house, fences, trees and "
+            "shrubs — insulated, moister microsites. Uses the wind of the "
+            "yard's winter, not the dial's.")
         self._snow_catch_chk.toggled.connect(self.snow_catch_toggled.emit)
         og.addWidget(self._snow_catch_chk)
 
         self._wind_arrows = QCheckBox("Wind direction arrows")
-        self._wind_arrows.setChecked(True)
         self._wind_arrows.setToolTip(
-            "Arrows across the map showing which way the prevailing wind blows.")
+            "Arrows across the map showing which way the wind on the dial "
+            "blows.")
+        self._wind_arrows.toggled.connect(self._on_wind_arrows)
         og.addWidget(self._wind_arrows)
 
-        self._wind_shelter = QCheckBox("Shelter zones behind windbreaks")
-        self._wind_shelter.setChecked(True)
-        self._wind_shelter.setToolTip(
-            "Hedgerows and windbreak structures show a\n"
-            "sheltered zone (10× height) on the leeward side")
-        og.addWidget(self._wind_shelter)
-
-        btn_row = QHBoxLayout()
-        btn_show = QPushButton("Show Wind Overlay")
-        btn_show.setToolTip(
-            "Draw the arrows and windbreak shelter zones for the direction on "
-            "the dial. Once it is drawn, the switches above change it at "
-            "once.")
-        btn_show.setStyleSheet(BTN_PRIMARY)
-        btn_show.clicked.connect(self._on_show_wind)
-        btn_row.addWidget(btn_show)
-
-        btn_clear = QPushButton("Clear")
-        btn_clear.setToolTip("Remove the arrows + windbreak shelter overlay.")
-        btn_clear.setStyleSheet(
-            "QPushButton { background: #37474f; color: #b0bec5; border: 1px solid #546e7a; "
-            "border-radius: 4px; padding: 6px; }"
-            "QPushButton:hover { background: #455a64; }"
-        )
-        btn_clear.clicked.connect(self.wind_cleared.emit)
-        btn_row.addWidget(btn_clear)
-        og.addLayout(btn_row)
+        self._wind_needs: dict = {}
+        self._wind_need_lbl = QLabel("")
+        self._wind_need_lbl.setWordWrap(True)
+        self._wind_need_lbl.setStyleSheet("color: #ffcc80; font-size: 12px;")
+        self._wind_need_lbl.hide()
+        og.addWidget(self._wind_need_lbl)
 
         layout.addWidget(overlay_group)
 
@@ -825,13 +799,50 @@ class AnalysisPanel(QWidget):
         from src.wind import dir_label
         return f"Wind from {dir_label(deg)} ({deg % 360}°)"
 
-    def _on_show_wind(self):
+    # What the page's switches say and are told (src/wind_shadow_flow.py).
+
+    def wind_from(self) -> int:
+        """Where the wind on the page is from, in degrees: the dial."""
+        return self._wind_dial.value()
+
+    def wind_rose(self) -> dict | None:
+        """The rose the page shows, or None before there is one."""
+        return self._wind_shown
+
+    def show_wind_from(self, deg) -> None:
+        """Turn the dial without its layers being asked again."""
+        blocked = self._wind_dial.blockSignals(True)
+        self._wind_dial.setValue(int(deg) % 360)
+        self._wind_dial.blockSignals(blocked)
+        self._wind_dial_lbl.setText(self._dir_text(int(deg)))
+
+    def show_wind_shadow_on(self, on: bool) -> None:
+        blocked = self._wind_shadow_chk.blockSignals(True)
+        self._wind_shadow_chk.setChecked(on)
+        self._wind_shadow_chk.blockSignals(blocked)
+
+    def _on_wind_arrows(self, on: bool) -> None:
+        if not on:
+            self.wind_cleared.emit()
+            return
+        from src.wind import speed_category
+        annual = (self._wind_shown or {}).get("annual") or {}
         self.wind_requested.emit({
-            "direction_from": self._wind_dial.value(),
-            "speed_label": self._wind_speed.currentText(),
-            "show_shelter": self._wind_shelter.isChecked(),
-            "show_arrows": self._wind_arrows.isChecked(),
+            "direction_from": self.wind_from(),
+            "speed_label": speed_category(annual.get("mean_speed")),
+            "words": self._dir_text(self.wind_from()),
         })
+
+    def wind_arrows_again(self) -> None:
+        if self._wind_arrows.isChecked():
+            self._on_wind_arrows(True)
+
+    def set_wind_need(self, layer: str, words: str) -> None:
+        """What a ticked layer is still waiting for, under the switches."""
+        self._wind_needs[layer] = words
+        said = "\n".join(dict.fromkeys(w for w in self._wind_needs.values() if w))
+        self._wind_need_lbl.setText(said)
+        self._wind_need_lbl.setVisible(bool(said))
 
     # ── Real wind data (V1.67) ──────────────────────────────────────────────
 
@@ -843,13 +854,15 @@ class AnalysisPanel(QWidget):
 
     def _on_wind_dial(self, value: int):
         self._wind_dial_lbl.setText(self._dir_text(value))
+        self.wind_arrows_again()
         self.wind_angle_changed_live.emit(value)
 
     def set_wind_data(self, rose: dict, current: dict | None):
         """Populate the Wind tab from a fetched rose + current reading: draw the
-        rose, set the prevailing-direction/speed controls to the data, and show
-        the live reading. Also surfaces a windbreak hint via the design hook in
-        the controller (which reads the same rose from the cache)."""
+        rose, turn the dial to its prevailing direction, and show the live
+        reading. Also surfaces a windbreak hint via the design hook in the
+        controller (which reads the same rose from the cache)."""
+        self._wind_shown = rose or None
         if not rose:
             self.set_wind_status(
                 "Wind data unavailable (offline and nothing cached).")
@@ -857,19 +870,11 @@ class AnalysisPanel(QWidget):
             return
         annual = rose.get("annual") or {}
         self._wind_rose.set_block(annual)
-        self._wind_fetched = True
 
-        from src.wind import speed_category
         prevailing = annual.get("prevailing_deg")
         if prevailing is not None:
-            blocked = self._wind_dial.blockSignals(True)
-            self._wind_dial.setValue(int(prevailing) % 360)
-            self._wind_dial.blockSignals(blocked)
-            self._wind_dial_lbl.setText(self._dir_text(int(prevailing)))
-        cat = speed_category(annual.get("mean_speed"))
-        idx = self._wind_speed.findText(cat)
-        if idx >= 0:
-            self._wind_speed.setCurrentIndex(idx)
+            self.show_wind_from(prevailing)
+        self.wind_arrows_again()
 
         if current:
             self._wind_current_lbl.setText(
@@ -878,15 +883,31 @@ class AnalysisPanel(QWidget):
                    else ""))
         else:
             self._wind_current_lbl.setText("")
+        self._wind_current_lbl.setVisible(bool(current))
 
         label = annual.get("prevailing_label") or "—"
         mean = annual.get("mean_speed")
-        calm = annual.get("calm_pct")
+        # A region's wind is one direction and one speed: nobody counted its
+        # calm hours, and "calm 0%" was said of them all the same (P9).
+        calm = "" if rose.get("approximate") else (
+            f" · calm {annual.get('calm_pct') or 0:.0f}%")
         src = rose.get("source", "")
         self.set_wind_status(
-            f"Prevailing {label} · mean {mean:.0f} km/h · calm {calm:.0f}%  "
-            f"({src}). The dial below is set to match — step 3 draws it "
-            f"on the map.")
+            f"Prevailing {label} · mean {mean:.0f} km/h{calm}  "
+            f"({src}). The dial below is set to match, and step 3 shows on "
+            f"the map what it does.")
+
+    def forget_wind(self) -> None:
+        """Another design takes this one's place, with a wind of its own."""
+        for box in (self._wind_shadow_chk, self._snow_catch_chk,
+                    self._wind_arrows):
+            box.setChecked(False)
+        self._wind_shown = None
+        self._wind_rose.set_block(None)
+        self._wind_current_lbl.hide()
+        self.show_wind_from(270)
+        self.set_wind_status(self._NO_WIND_YET)
+        self.set_wind_advice("")
 
     # ── Habitat and Through the year ─────────────────────────────────────
 

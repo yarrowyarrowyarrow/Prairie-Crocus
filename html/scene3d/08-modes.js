@@ -674,7 +674,7 @@ window.permaSetCinematic = function (on) {
   if (want === cinematic) return;
   cinematic = want;
   document.body.classList.toggle('cinematic', cinematic);
-  const tip = document.getElementById('plant-tip'); if (tip) tip.style.display = 'none';
+  showTip('');
   _cineHand = 0; _cinePaused = false; _cinePrevT = 0;
   if (cinematic) {
     // Into the overview, as a move; the orbit blends in from there.
@@ -872,6 +872,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
     // skipped them would drop the user's action, not just its animation.
     if (typeof stepTweens === 'function') stepTweens(t);
     updatePrecip(t);                // falling snow in winter (no-op otherwise)
+    stepTip();                      // the name beside the pointer, while it is still true (V5.13)
     if (typeof stepPrograms === 'function' && stepPrograms(performance.now())) return;   // V4.86, 28ga-links.js: its programs are on their way
   } catch (err) {
     _loopFault(err);

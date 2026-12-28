@@ -496,8 +496,8 @@ class Scene3DWindow(QWidget):
         ones the app already knows how to narrate — "the design at year 12, in
         August, from the sidewalk" — rather than a bare year/month/camera form.
         """
-        from PyQt6.QtWidgets import QFileDialog, QInputDialog
-        from src import presentation_still as ps
+        from PyQt6.QtWidgets import QInputDialog
+        from src import export_place, presentation_still as ps
 
         stills = ps.presentation_stills(self._main._project)
         cover = ps.cover_still(self._main._project)
@@ -517,9 +517,10 @@ class Scene3DWindow(QWidget):
         if not ok:
             return
         spec = specs[options.index(choice)]
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Save presentation still",
-            f"design-year{spec['year']}.png", "PNG image (*.png)")
+        path = export_place.ask(
+            self, "Save presentation still", export_place.file_name(
+                self._main._project, f"year {spec['year']}", ".png"),
+            "PNG image (*.png)", ".png")
         if not path:
             return
         self._render_still(spec, path)

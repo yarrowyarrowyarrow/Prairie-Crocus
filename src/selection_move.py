@@ -160,13 +160,6 @@ def set_line_corners(project: dict, hedge_id: str, points: list) -> bool:
 def _after_edit(main, *, plants: bool) -> None:
     main._mark_modified()
     main._sync_planning_panel()          # the notes list, the plant counts
-    if plants:
-        try:
-            from src import snow_microsite_flow, wind_shadow_flow
-            wind_shadow_flow.on_plants_changed(main)
-            snow_microsite_flow.on_plants_changed(main)
-        except Exception:                # pragma: no cover - optional overlays
-            pass
     refresh = getattr(getattr(main, "_map_events", None),
                       "_refresh_shade_if_active", None)
     if refresh:

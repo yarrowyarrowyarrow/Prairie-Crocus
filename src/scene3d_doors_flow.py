@@ -155,6 +155,26 @@ def back_to_look(win) -> None:
     enter(win, LOOK)
 
 
+def start_over(win) -> None:
+    """Another design takes the last one's place (``opened_design.put_away``):
+    the window is as it opens, in Look and at the opening moment (D5: the fifth
+    summer, July, mid-afternoon). Until V5.13 only the camera was put back, and
+    only where Look was open: a design made after an autumn afternoon in the
+    last one opened in the autumn, or with the walker behind its back fence."""
+    from src import scene3d_stops as stops
+    back_to_look(win)
+    for slider, what in ((win._year, "year"), (win._month, "month"),
+                         (win._hour, "hour")):
+        was = slider.blockSignals(True)      # its scene is asked for by who shows it
+        slider.setValue(stops.OPENING[what])
+        slider.blockSignals(was)
+    win._pushed_year = None                  # nothing grows from the last one's year
+    win._shown_origin = None                 # the same place again opens afresh too
+    win._update_labels()
+    from src import follow_design            # Sun & Shade says which year it counts
+    follow_design.plants_year_moved(win._main)
+
+
 def _off(control) -> None:
     if control.isChecked():
         control.setChecked(False)

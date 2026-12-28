@@ -145,7 +145,8 @@
     //   hedgerows   [{label, colour, dashed}]
     //   shapes      [{label, stroke, fill, dashed, casts}]
     //   measurements  how many are shown
-    //   analysis    {sun, shade, contour (its colour), wind}
+    //   analysis    {sun, shade, contour (its colour), wind (the arrows),
+    //               calm (the ground out of it), snow}
     // Sections in order, each {key, title, items, options?, value?}; empty ones
     // are left out, so nothing is named that is not drawn.
     function legendModel(snap, detail) {
@@ -184,7 +185,11 @@
       if (a.sun) an.push({ swatch: { kind: 'dot', colour: '#ffb300' }, label: 'Sun path' });
       if (a.shade) an.push({ swatch: { kind: 'dot', colour: '#455a64' }, label: 'Shadow' });
       if (a.contour) an.push({ swatch: { kind: 'line', colour: a.contour }, label: 'Contour' });
-      if (a.wind) an.push({ swatch: { kind: 'dot', colour: '#42a5f5' }, label: 'Wind' });
+      if (a.wind) an.push({ swatch: { kind: 'line', colour: '#0d47a1' }, label: 'Wind direction' });
+      if (a.calm) an.push({ swatch: { kind: 'dot', colour: '#5fa3c4' },
+                            label: 'Out of the wind (darker is calmer)' });
+      if (a.snow) an.push({ swatch: { kind: 'area', colour: '#90caf9', edge: '#1976d2' },
+                            label: 'Snow drifts (darker is deeper)' });
       add('analysis', 'Analysis', an);
       return out;
     }
@@ -331,7 +336,8 @@
         sun: _shown(sunPathLayer),
         shade: _shown(shadeOverlayLayer) || _shown(shadowPolyLayer) || _shown(shadeZonesLayer),
         contour: contour,
-        wind: _shown(windLayer) || _shown(windShadowLayer) || _shown(windGhostLayer)
+        wind: _shown(windLayer), snow: _shown(snowCatchLayer),
+        calm: _shown(windShadowLayer) || _shown(windGhostLayer)
       };
       return s;
     }

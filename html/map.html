@@ -250,6 +250,19 @@
       font-size: 12px;
     }
 
+    /* Beside the pointer while something is drawn corner by corner: how long
+       this side is, and how to finish (map/05i-drawing.js, V5.13). */
+    #sp-draw-say {
+      position: absolute; left: 0; top: 0; z-index: 700; display: none;
+      pointer-events: none; white-space: nowrap;
+      background: rgba(20, 34, 20, 0.92); border: 1px solid #66bb6a;
+      border-radius: 4px; padding: 3px 8px; font-size: 12px; line-height: 1.4;
+      color: #c8e6c9;
+    }
+    #sp-draw-say b { font-size: 14px; color: #ffffff; }
+    #sp-draw-say span { display: block; }
+    #sp-draw-say b:empty, #sp-draw-say span:empty { display: none; }
+
     /* While a placement tool is armed (setMode adds .placing), keep the
        crosshair over interactive layers — shapes, markers — instead of
        Leaflet's default pointer, so hovering one still reads as "click to
@@ -293,6 +306,7 @@
   <script src="map/05f-yardpatterns.js"></script>
   <script src="map/05g-runoff.js"></script>
   <script src="map/05h-planted-areas.js"></script>
+  <script src="map/05i-drawing.js"></script>
   <script src="map/06-overlays.js"></script>
   <script src="map/06b-contours.js"></script>
   <script src="map/07-network.js"></script>

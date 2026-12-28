@@ -83,6 +83,8 @@ def _apply(main, result: dict, *, persist: bool = True,
             main.site_panel.show_wind(rose)
         except Exception:  # noqa: BLE001 — a panel without the row
             pass
+    from src import wind_shadow_flow
+    wind_shadow_flow.follow(main)          # the layers on the map, if any are on
     advice = wind.windbreak_advice(rose) if rose else None
     if rose and persist:
         a = rose.get("annual") or {}

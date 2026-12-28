@@ -536,20 +536,22 @@
         positions = _rowFn(a[0], a[1], cursorLatLng.lat, cursorLatLng.lng,
                            ref, overlap, pp.count);
         framing = L.polyline([a, [cursorLatLng.lat, cursorLatLng.lng]],
-                              { color: '#fdd835', weight: 2, dashArray: '4 4', opacity: 0.7 });
+                              { color: '#fdd835', weight: 2, dashArray: '4 4', opacity: 0.7,
+                                interactive: false });
       } else if (pat.kind === 'grid' && _patternAnchors.length === 1 && cursorLatLng) {
         var a = _patternAnchors[0];
         positions = _gridPositions(a[0], a[1], cursorLatLng.lat, cursorLatLng.lng,
                                    ref, overlap, pp.rows, pp.cols, pp.stagger);
         var bnds = L.latLngBounds([a, [cursorLatLng.lat, cursorLatLng.lng]]);
         framing = L.rectangle(bnds, { color: '#fdd835', weight: 2, dashArray: '4 4',
-                                       fill: false, opacity: 0.7 });
+                                       fill: false, opacity: 0.7, interactive: false });
       } else if (pat.kind === 'circle' && _patternAnchors.length === 1 && cursorLatLng) {
         var c = _patternAnchors[0];
         var radiusM = _haversineM(c, [cursorLatLng.lat, cursorLatLng.lng]);
         positions = _circlePositions(c[0], c[1], radiusM, ref, overlap, pp.count, pp.fill);
         framing = L.circle(c, { radius: radiusM, color: '#fdd835', weight: 2,
-                                 dashArray: '4 4', fill: false, opacity: 0.7 });
+                                 dashArray: '4 4', fill: false, opacity: 0.7,
+                                 interactive: false });   // 05i's rule (V5.13)
       }
 
       var preview = L.layerGroup();

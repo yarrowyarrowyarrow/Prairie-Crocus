@@ -15,9 +15,9 @@ import os
 
 def on_export_order_file(main) -> None:
     """Ask where to put it, build the lines, write the CSV."""
-    from PyQt6.QtWidgets import QFileDialog, QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
 
-    from src import order_file, plain_messages, sourcing
+    from src import export_place, order_file, plain_messages, sourcing
 
     placed = list(getattr(main, "_placed_plants", []) or [])
     if not placed:
@@ -27,13 +27,12 @@ def on_export_order_file(main) -> None:
             "use to a nursery.")
         return
 
-    path, _ = QFileDialog.getSaveFileName(
-        main, "Export order file", "plant-order.csv",
-        "CSV for spreadsheets and nurseries (*.csv);;All Files (*)")
+    path = export_place.ask(
+        main, "Export order file",
+        export_place.file_name(main._project, "plant order", ".csv"),
+        "CSV for spreadsheets and nurseries (*.csv);;All Files (*)", ".csv")
     if not path:
         return
-    if not path.lower().endswith(".csv"):
-        path += ".csv"
 
     try:
         lines = order_file.build_order_lines(placed, main._project)

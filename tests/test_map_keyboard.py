@@ -44,9 +44,12 @@ function onMapClick(e) { calls.push(['click', e.latlng.lat, e.latlng.lng]); }
 function onMapMouseMove(e) { calls.push(['move', e.latlng.lat, e.latlng.lng]); }
 function finishDrawing() { calls.push(['finish']); }
 function hideCursorFootprint() { calls.push(['hide']); }
-function key(k, shift, on) {
+var corners = 0;
+function takeBackCorner() { calls.push(['back']); return corners-- > 0; }
+function deleteSelected() { calls.push(['delete']); }
+function key(k, shift, on, ctrl) {
   document.activeElement = on || container;
-  var ev = {key: k, shiftKey: !!shift, prevented: false,
+  var ev = {key: k, shiftKey: !!shift, ctrlKey: !!ctrl, prevented: false,
             preventDefault: function () { this.prevented = true; }};
   document.listeners.keydown.forEach(function (fn) { fn(ev); });
   return ev.prevented;
@@ -110,7 +113,34 @@ class TestEnterActsAtTheCentre(unittest.TestCase):
 
 
 @skip_without_node
+class TestBackspace(unittest.TestCase):
+    """Chromium keeps it, so the window never heard it, and on a Mac it is the
+    key marked delete: what is selected stayed on the map (V5.13)."""
+
+    def test_it_takes_back_a_corner_or_deletes_what_is_selected(self):
+        got = _run("corners = 1; out.prevented = key('Backspace');")
+        self.assertEqual(got["calls"], [["back"]])
+        self.assertTrue(got["out"]["prevented"], "the window would hear it too")
+        got = _run("key('Backspace');")
+        self.assertEqual(got["calls"], [["back"], ["delete"]])
+
+    def test_not_from_a_control_inside_the_map(self):
+        self.assertEqual(_run("key('Backspace', false, other);")["calls"], [])
+
+
+@skip_without_node
 class TestTheCentreMark(unittest.TestCase):
+
+    def test_a_key_beside_the_mouse_does_not_bring_it_in(self):
+        """Ctrl+Z for a corner and R for a turn moved what was being drawn to
+        the middle of the map, from under the pointer (V5.13)."""
+        for press in ("key('Control'); key('z', false, null, true)", "key('r')",
+                      "key('R')", "key('Shift', true)", "key('Escape')",
+                      "key('Backspace')", "key('Delete')"):
+            with self.subTest(press):
+                got = _run(f"currentMode = 'shape'; {press}; out.mark = mark();")
+                self.assertIn(got["out"]["mark"], ("absent", "none"))
+                self.assertNotIn("move", [c[0] for c in got["calls"]])
 
     def test_the_mark_shows_while_the_keyboard_drives_a_tool(self):
         got = _run("currentMode = 'plant'; out.before = mark(); key('ArrowLeft');"

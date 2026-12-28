@@ -20,7 +20,7 @@ const NEEDS = ['permaSetScene', 'permaShowView', 'permaResetView', 'moveCamera',
                'stepTweens', 'permaSetBeeTargets', 'permaSetBeeMode',
                'permaSetCinematic', 'cineStep', 'cinePaused', 'permaSetWalkMode',
                'resolveWalkCollision', 'keepOnStage', 'easeMs',
-               'permaLookAtPlant', 'permaSetCameraPreset'];
+               'permaLookAtPlant', 'permaSetCameraPreset', 'eyeTo', 'stepTip'];
 
 function plant(id, x, y, h, type) {
   return {
@@ -140,6 +140,41 @@ function measure(w) {
   r.r_in_a_field_moves = tw.length > m;
   input.remove();
   r.ease_ms = [w.easeMs(0), w.easeMs(10), w.easeMs(200)];
+
+  // V5.13 (F439): the wheel goes to what the pointer is on. Turned over plant 3
+  // and over the sky: how far off that is, how much the first notch turned the
+  // picture, how near thirty bring the eye, and where thirty back leave it.
+  const el = E('renderer').domElement, V = w.THREE.Vector3;
+  const notch = (x, y, dy, n) => { for (let i = 0; i < n; i++) el.dispatchEvent(new w.WheelEvent(
+    'wheel', { clientX: x, clientY: y, deltaY: dy, bubbles: true, cancelable: true })); };
+  const look = () => { cam.updateMatrixWorld(); return cam.getWorldDirection(new V()); };
+  const wheelAt = (x, y) => {
+    const from = cam.position.clone(), way = look(), far = w.eyeTo(x, y);
+    const aim = E('_wheelRay').ray.at(far, new V());       // the spot itself: near by, the
+    E('_wheel').at = -1e9;                                 // pointer may look between two leaves
+    notch(x, y, -100, 1);
+    const turned = look().angleTo(way), one = near(cam.position, from);
+    notch(x, y, -100, 29); cam.updateMatrixWorld();
+    const left = near(cam.position, aim), follows = E('controls').zoomToCursor;
+    notch(x, y, 100, 30);
+    return { far: +far.toFixed(3), one: +one.toFixed(3), turned: +turned.toFixed(6),
+             left: +left.toFixed(3), follows, back: +near(cam.position, from).toFixed(4) };
+  };
+  w.permaShowView('street'); cam.updateMatrixWorld();
+  const box = el.getBoundingClientRect(), at = new V(3, 0.35, 5).project(cam);
+  const px = box.left + (at.x + 1) / 2 * box.width, py = box.top + (1 - at.y) / 2 * box.height;
+  r.wheel = { plant: wheelAt(px, py), true_far: +near(cam.position, new V(3, 0.35, 5)).toFixed(3) };
+  w.permaShowView('street');
+  r.wheel.sky = wheelAt(box.left + box.width / 2, box.top + 4);
+
+  // The name beside the pointer goes when the picture moves on under it.
+  const tip = w.document.getElementById('plant-tip'), up = () => tip.style.display === 'block';
+  w.showTip('Wild Bergamot'); w.stepTip();
+  r.tip = { up: up() };
+  w.permaShowView('above'); w.stepTip();
+  r.tip.moved_on = up();
+  w.showTip('Wild Bergamot'); w.permaSetScene(SCENE); w.stepTip();
+  r.tip.another_yard = up();
 
   // F309: the Flyover says its keys, pauses on Space, waits for a hand, and
   // leaves the camera where it is.

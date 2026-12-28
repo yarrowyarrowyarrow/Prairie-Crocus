@@ -28,7 +28,7 @@ from __future__ import annotations
 import os
 
 from PyQt6.QtCore import QEventLoop, QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QFileDialog, QProgressDialog
+from PyQt6.QtWidgets import QApplication, QProgressDialog
 
 #: Longest wait for the photographs (seconds), and how many must fail, with none
 #: come, before the connection is taken to be down.
@@ -37,16 +37,15 @@ WITHOUT = "Print without them"
 
 
 def print_plan(main) -> None:
-    from src import image_cache, map_furniture_flow, plain_messages
+    from src import export_place, image_cache, map_furniture_flow, plain_messages
     with map_furniture_flow.offline_notice_held(main):
-        path, _ = QFileDialog.getSaveFileName(
-            main, "Save the plan as a PDF", "design.pdf",
-            "PDF Files (*.pdf);;All Files (*)")
+        path = export_place.ask(
+            main, "Save the plan as a PDF",
+            export_place.file_name(main._project, "plan", ".pdf"),
+            "PDF Files (*.pdf);;All Files (*)", ".pdf")
         pixmap = main.map_widget.grab() if path else None
     if not path:
         return
-    if not path.lower().endswith(".pdf"):
-        path += ".pdf"
     try:
         from src.pdf_export import export_pdf
         from src.yard_kinds import structure_defs

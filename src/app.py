@@ -23,7 +23,7 @@ from typing import Optional
 
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QSplitter,
-    QMessageBox, QFileDialog, QTabWidget, QDialog,
+    QMessageBox, QTabWidget, QDialog,
 )
 from PyQt6.QtCore import Qt, QTimer, QThread, QEvent
 from PyQt6.QtGui import QAction, QKeySequence, QShortcut
@@ -47,7 +47,8 @@ from src.controllers.map_events import MapEventRouter
 from src.controllers.generation import GenerationController
 from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
-from src import accessible_names, data_sources_flow, feedback_flow, keyboard_help, tree_edit_flow
+from src import accessible_names, data_sources_flow, drawing_flow, feedback_flow
+from src import keyboard_help, tree_edit_flow
 from src import selection_move, tree_details
 from src import indicator_style, target_size
 from src import month_tasks, onboarding_flow, start_flow, status_line
@@ -782,6 +783,7 @@ class MainWindow(QMainWindow):
             lambda spec: yard_pattern_flow.arm_fill(self, spec))
         from src import runoff_flow                     # V3.83, F281
         runoff_flow.install(self, b)
+        drawing_flow.install(self)      # Ctrl+Z takes back a corner (V5.13)
         b.structure_turned.connect(                     # V3.72: an object turned
             lambda *a: tree_edit_flow.on_structure_turned(self, *a))
         b.hedgerow_complete.connect(self._on_hedgerow_complete)
@@ -881,44 +883,12 @@ class MainWindow(QMainWindow):
         self.site_panel.site_photo_clear_requested.connect(
             lambda: site_photo_flow.clear_site_photo(self))
 
-        self.analysis_panel.wind_requested.connect(self._on_wind_requested)
-        self.analysis_panel.wind_cleared.connect(self.map_widget.clear_wind_overlay)
-        # The sun path's, the wind overlay's and the relationship web's
-        # switches are offered only while their overlay is drawn (V3.19,
-        # QF-19; MainWindow is at its method ceiling).
-        from src import overlay_switches
+        # The sun path's and the relationship web's switches are offered only
+        # while their overlay is drawn (V3.19, QF-19; MainWindow is at its
+        # method ceiling), and the Wind page's act at once (V1.68, V5.13).
+        from src import overlay_switches, wind_shadow_flow
         overlay_switches.install(self)
-        # Straight to the controller (MainWindow is at its method ceiling).
-        self.analysis_panel.wind_data_requested.connect(
-            self._map_events._on_fetch_wind_requested)
-        # Live wind shadow (V1.68) — wired straight to the flow module (both
-        # MainWindow and the map-events controller are at their guard ceilings).
-        from src import wind_shadow_flow
-        # Toggle + committed-angle go through checkpointed controller handlers
-        # so they're undoable; the live scrub stays a direct (non-undoable) call.
-        self.analysis_panel.wind_shadow_toggled.connect(
-            self._map_events._on_wind_shadow_toggled)
-        self.analysis_panel.wind_angle_changed_live.connect(
-            lambda d: wind_shadow_flow.on_angle_live(self, d))
-        self.analysis_panel.wind_shadow_commit.connect(
-            self._map_events._on_wind_angle_commit)
-        # Snow-catch overlay (Step 3) — winter drifts in the lee of windbreaks;
-        # straight to the flow module (MainWindow is at its method ceiling).
-        from src import snow_microsite_flow
-        self.analysis_panel.snow_catch_toggled.connect(
-            lambda on: snow_microsite_flow.enable(self, on))
-        # Extra slot on the existing plant-move signals → rebuild the shelter +
-        # the snow-catch zones (both depend on where the sheltering plants are).
-        b.plant_moved.connect(lambda *a: wind_shadow_flow.on_plants_changed(self))
-        b.plant_group_moved.connect(
-            lambda *a: wind_shadow_flow.on_plants_changed(self))
-        b.selection_moved.connect(
-            lambda *a: wind_shadow_flow.on_plants_changed(self))
-        b.plant_moved.connect(lambda *a: snow_microsite_flow.on_plants_changed(self))
-        b.plant_group_moved.connect(
-            lambda *a: snow_microsite_flow.on_plants_changed(self))
-        b.selection_moved.connect(
-            lambda *a: snow_microsite_flow.on_plants_changed(self))
+        wind_shadow_flow.install(self)
         # "What the bee sees" (F37): the Bees tab drives the map recolour direct
         # (payload is built panel-side, so no new MainWindow method is needed).
         self.analysis_panel.bee_map_overlay_requested.connect(
@@ -1379,10 +1349,6 @@ class MainWindow(QMainWindow):
     def _on_dl_thread_done(self):
         return self._map_events._on_dl_thread_done()
 
-    def _on_wind_requested(self, config: dict):
-        # Shim → MapEventRouter; see src/controllers/map_events.py.
-        return self._map_events._on_wind_requested(config)
-
     # ── Draw-then-fill plant placement (F3) ──────────────────────────────────
 
     def _start_fill(self, members, spacing_m, name, matrix=False):
@@ -1840,28 +1806,8 @@ class MainWindow(QMainWindow):
         self._clear_undo()
         # Renders of the old design must not reach the new one's PDF (V3.05).
         self._presentation_still = self._before_after = (None, "")
-        self._current_zone = None
-        status_line.show_zone(self, None)
-        self.map_widget.clear_all()
-        # clearAll leaves the map's notes and measurements, and until V3.11
-        # a new design kept the last one's on the map.
-        self.map_widget.clear_annotations()
-        self.map_widget.clear_measure()
-        self.map_widget.clear_site_pin()
-        self.site_panel.clear_pin()
-        self.plant_panel.clear_placed()
-        self.plant_panel.set_zone(None)
-        self.plant_panel.set_autodetected_ecoregion("")   # drop the pin's region
-        self.plant_panel.set_soil_ph(None)                # and its soil (V3.01)
-        self.planning_panel.set_notes("")
-        self.planning_panel.set_placed_plants([])
-        self.planning_panel.set_structures([])
-        self.analysis_panel.set_placed_plants([])
-        self.analysis_panel.set_structures([])
-        # Reset site-walk field notes (F6) and clear any site photo (F24).
-        self.site_panel.set_field_notes({})
-        from src import site_photo_flow
-        site_photo_flow.restore_site_photo(self)
+        from src import opened_design
+        opened_design.empty(self)       # the map, and every page beside it
         self.setWindowTitle(window_title(name, version=running_version()))
         self._set_mode_label("Ready")
         # Back to an empty project — step 1 again (F44), no jobs (QF-12) and
@@ -1918,13 +1864,14 @@ class MainWindow(QMainWindow):
         # plants, structures, hedgerows, shapes, contours, annotations,
         # auto-terrain, site pin). Shared with undo/redo's
         # snapshot restore — see PersistenceController.render_project_to_map.
+        from src import opened_design
+        opened_design.put_away(self)
         self._persistence.render_project_to_map(fit_view=True)
 
         name = proj.get("properties", {}).get("project_name", "Design")
         self.setWindowTitle(window_title(name, version=running_version()))
         # The pages beside the map: the Site page's readings, the notes and
         # every page that counts plants, with the design as saved as it was.
-        from src import opened_design
         opened_design.show(self)
 
     def _on_save(self):
@@ -1977,15 +1924,15 @@ class MainWindow(QMainWindow):
         # (F43) → buy it (F40) → dig it in the right places (F41) → phase it
         # (F17) → keep it alive (F42). Each section is best-effort: a section
         # that can't be built must never cost the user the rest of the sheet.
-        from src import plain_messages, planting_plan_export
+        from src import export_place, plain_messages, planting_plan_export
         text = planting_plan_export.assemble(
             self._project, self._placed_plants, structs, plan,
             bed_area_m2=bed_area)
 
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Export Planting Plan", "planting_plan.txt",
-            "Text Files (*.txt);;CSV (*.csv);;All Files (*)"
-        )
+        path = export_place.ask(
+            self, "Export Planting Plan",
+            export_place.file_name(self._project, "planting plan", ".txt"),
+            "Text Files (*.txt);;CSV (*.csv);;All Files (*)", ".txt", ".csv")
         if not path:
             return
         try:
@@ -2246,7 +2193,8 @@ class MainWindow(QMainWindow):
             super().keyPressEvent(event)
             return
         if key in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
-            self.map_widget.delete_selected()
+            if not drawing_flow.take_back(self):     # as 09-keyboard.js's does
+                self.map_widget.delete_selected()
             return
         show = keyboard_help.show_panel
         act = {

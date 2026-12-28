@@ -116,11 +116,12 @@ def _start(main) -> None:
             main._runoff_again = True           # once this one is back
             return
         boundary = main._map_events._project_boundary_latlng()
-        worker = _Worker(features, boundary, street_bearing(main._project))
+        project = main._project
+        worker = _Worker(features, boundary, street_bearing(project))
         thread = QThread(main)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
-        worker.done.connect(lambda out: _arrived(main, out))
+        worker.done.connect(lambda out: _arrived(main, out, project))
         worker.done.connect(thread.quit)
         thread.finished.connect(thread.deleteLater)
         main._runoff_job = (worker, thread)
@@ -129,12 +130,21 @@ def _start(main) -> None:
         main._runoff_job = None
 
 
-def _arrived(main, out) -> None:
+def _arrived(main, out, project) -> None:
     main._runoff_job = None
-    _show(main, out)
+    if project is main._project:          # else another design is on the map
+        _show(main, out)
     if getattr(main, "_runoff_again", False):
         main._runoff_again = False
         request(main)
+
+
+def forget(main) -> None:
+    """Another design is taking this one's place (V5.13): a new yard kept the
+    last one's runs until its first edit, and an opened one drew them before its
+    own were followed."""
+    _show(main, [])
+    request(main)
 
 
 def _show(main, results: list) -> None:

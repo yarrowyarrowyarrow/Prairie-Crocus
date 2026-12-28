@@ -260,7 +260,7 @@ class ThePageEscapesWhatAFileWrote(unittest.TestCase):
     def test_the_3d_tip_writes_text_not_markup(self):
         text = (_ROOT / "html" / "scene3d" / "01-core.js").read_text(encoding="utf-8")
         start = text.index("const hit = scenePick(ev.clientX, ev.clientY);")
-        tip = text[start:text.index("tip.innerHTML = html;", start)]
+        tip = text[start:text.index("showTip(html);", start)]
         for raw in ("+ info.name +", "' ' + info.on ", "+ info.beat +",
                     "+ info.size +", "html = hit.name"):
             self.assertNotIn(raw, tip)

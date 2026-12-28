@@ -290,6 +290,21 @@ function pickingRay() { const r = new THREE.Raycaster(); r.layers.enable(CASTS_O
 const _ray = pickingRay();
 const _ptr = new THREE.Vector2();
 let _lastPick = 0;
+// The name beside the pointer is of what was under it when it last moved. Where
+// the picture moves on under a pointer that rests, it goes: another design's 3D
+// had "Shrubby Cinquefoil" in the middle of every view (V5.13). stepTip, from
+// the loop, sees a camera that moved and a yard that was swapped.
+const _tip = { up: false, from: new THREE.Vector3(), turned: new THREE.Quaternion(), yard: null };
+function showTip(html) {
+  const tip = document.getElementById('plant-tip');
+  if (tip) { if (html) tip.innerHTML = html; tip.style.display = html ? 'block' : 'none'; }
+  _tip.up = !!(tip && html);
+  if (_tip.up) { _tip.from.copy(camera.position); _tip.turned.copy(camera.quaternion); _tip.yard = designGroup; }
+}
+function stepTip() {
+  if (_tip.up && (_tip.yard !== designGroup || _tip.from.distanceToSquared(camera.position) > 4e-4
+      || _tip.turned.angleTo(camera.quaternion) > 0.004)) showTip('');
+}
 // Forward-declared here (the FIRST chunk) though it's built in 07-wildlife.js:
 // the pointermove handler just below reads wildlifeGroup, and can fire while
 // chunks 02–07 are still async-loading. Declaring it in 07 left a window where
@@ -401,13 +416,9 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   } else if (hit) {
     html = esc(hit.name);   // a design file's own words: text, never markup (V4.32)
   }
-  tip.innerHTML = html;
-  tip.style.display = html ? 'block' : 'none';
+  showTip(html);
 });
-renderer.domElement.addEventListener('pointerleave', () => {
-  const tip = document.getElementById('plant-tip');
-  if (tip) tip.style.display = 'none';
-});
+renderer.domElement.addEventListener('pointerleave', () => showTip(''));
 
 const hemi = new THREE.HemisphereLight(0xdfeefc, 0x5d6e51, 0.9);
 scene.add(hemi);

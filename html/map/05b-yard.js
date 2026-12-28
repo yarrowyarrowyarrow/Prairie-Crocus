@@ -22,62 +22,23 @@
       // an area's first point takes.
       // A double-click's second click lands on the last point too: it is left
       // to the double-click, which finishes the line without zooming the map.
-      var n = hedgerowPoints.length, now = Date.now();
-      var quick = now - _lineClickAt < LINE_DOUBLE_MS;
-      _lineClickAt = now;
+      var n = hedgerowPoints.length, quick = quickPress();     // 05i-drawing.js
       if (n >= 2 && _nearPx(hedgerowPoints[n - 1], lat, lng)) {
-        if (!quick) finishHedgerow();
+        if (!quick) { finishedByClick(); finishHedgerow(); }
         return;
       }
       if (n >= 3 && _nearPx(hedgerowPoints[0], lat, lng)) {
         hedgerowPoints.push(hedgerowPoints[0].slice());
+        finishedByClick();
         finishHedgerow();
         return;
       }
       hedgerowPoints.push([lat, lng]);
-
-      // Draw vertex marker
-      L.circleMarker([lat, lng], {
-        radius: 4,
-        color: currentHedgerow ? currentHedgerow.color : '#4caf50',
-        fillColor: currentHedgerow ? currentHedgerow.color : '#4caf50',
-        fillOpacity: 1
-      }).addTo(drawnItems);
-
-      refreshHedgerowPolyline();
-    }
-
-    var _lineClickAt = 0, LINE_DOUBLE_MS = 400;
-
-    function _nearPx(pt, lat, lng) {
-      var a = map.latLngToContainerPoint(L.latLng(pt));
-      var b = map.latLngToContainerPoint(L.latLng(lat, lng));
-      return Math.hypot(a.x - b.x, a.y - b.y) < 12;
-    }
-
-    function refreshHedgerowPolyline() {
-      if (hedgerowPreview) { map.removeLayer(hedgerowPreview); hedgerowPreview = null; }
-      if (hedgerowPoints.length >= 2) {
-        var color = currentHedgerow ? currentHedgerow.color : '#4caf50';
-        hedgerowPreview = L.polyline(hedgerowPoints, {
-          color: color, weight: 3, opacity: 0.7, dashArray: '6 4'
-        }).addTo(map);
-      }
-    }
-
-    function updateHedgerowPreview(latlng) {
-      if (hedgerowPreview) { map.removeLayer(hedgerowPreview); }
-      var color = currentHedgerow ? currentHedgerow.color : '#4caf50';
-      var pts = hedgerowPoints.concat([[latlng.lat, latlng.lng]]);
-      hedgerowPreview = L.polyline(pts, {
-        color: color, weight: 3, opacity: 0.5, dashArray: '4 4'
-      }).addTo(map);
+      showCorners();
     }
 
     function finishHedgerow() {
       if (hedgerowPoints.length < 2) return;
-      if (hedgerowPreview) { map.removeLayer(hedgerowPreview); hedgerowPreview = null; }
-      drawnItems.clearLayers();
 
       var cfg = currentHedgerow || {};
       // A saved line keeps the id the design knows it by (V3.72), so a
@@ -241,10 +202,10 @@
       // Notify Python of a line just drawn, never of a saved one being drawn
       // again (V3.72): that told Python a line had been drawn, so every open
       // added a copy of each hedge and fence and asked to be saved.
-      if (bridge && !cfg._suppressBridge)
+      if (cfg._suppressBridge) return;          // loadHedgerow's: no tool's doing
+      if (bridge)
         bridge.onHedgerowComplete(id, JSON.stringify(hedgerowPoints.slice()), species, style, totalLen, numPlants);
 
-      hedgerowPoints = [];
       setMode('none');
     }
 
@@ -259,13 +220,14 @@
 
     // Load a hedgerow from saved project
     function loadHedgerow(hedgeDef) {
+      var inHand = [hedgerowPoints, currentHedgerow];    // as loadShape does
       hedgerowPoints = hedgeDef.points || [];
       currentHedgerow = Object.assign({}, hedgeDef, { _suppressBridge: true });
       if (hedgerowPoints.length >= 2) {
         finishHedgerow();
       }
-      hedgerowPoints = [];
-      currentHedgerow = null;
+      hedgerowPoints = inHand[0];
+      currentHedgerow = inHand[1];
     }
 
     // ── Objects: drawn turned, dragged, and turned 45° (V3.72) ──────────────

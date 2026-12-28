@@ -1,6 +1,6 @@
 """
 opened_design.py — what a design brings to the pages beside the map when it
-opens (V5.09, F416).
+opens (V5.09, F416), and what the last one left there (V5.13, F437).
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -16,9 +16,62 @@ again, came forward over whatever was open, and marked the design changed, so
 closing asked about saving a design nobody had touched. Now the pin comes back
 quietly, the readings are shown as they were saved, and only what a design was
 saved without is asked for (``site_fetch.kept``).
+
+**And nothing of the last design stays.** A new yard had kept the last one's
+downspout runs on its map, with a dashed rain garden to click, until something
+was drawn; its house's shade and its lee, lying over the new yard's grass; the
+address typed for it; the quarter turn its garage was given, so
+the next yard's house came down sideways; the bottom line of a tool put down
+long before; and, in 3D, the moment and the door it was left in, so that a new
+garden opened on its last October, or behind its own back fence. :func:`put_away`
+clears all of it, for New (:func:`empty`) and for Open alike.
 """
 
 from __future__ import annotations
+
+
+def put_away(main) -> None:
+    """What the last design leaves when another takes its place."""
+    from src import drawing_flow, runoff_flow, wind_shadow_flow
+    drawing_flow.put_down(main)
+    runoff_flow.forget(main)
+    main._shade_overlay_active, main._last_shade_payload = False, None
+    main.map_widget.clear_shade_overlay()
+    main.map_widget.clear_shadow_polygons()
+    wind_shadow_flow.put_away(main)
+    main.site_panel.forget_search()
+    main.analysis_panel.set_shade_zone_status("")
+    win = getattr(main, "_scene3d_window", None)
+    if win is not None:
+        from src import scene3d_doors_flow
+        scene3d_doors_flow.start_over(win)
+
+
+def empty(main) -> None:
+    """File › New: the map and every page beside it, with nothing in them."""
+    from src import site_photo_flow, status_line
+    put_away(main)
+    main._current_zone = None
+    status_line.show_zone(main, None)
+    main.map_widget.clear_all()
+    # clearAll leaves the map's notes and measurements, and until V3.11 a new
+    # design kept the last one's on the map.
+    main.map_widget.clear_annotations()
+    main.map_widget.clear_measure()
+    main.map_widget.clear_site_pin()
+    main.site_panel.clear_pin()
+    main.plant_panel.clear_placed()
+    main.plant_panel.set_zone(None)
+    main.plant_panel.set_autodetected_ecoregion("")   # drop the pin's region
+    main.plant_panel.set_soil_ph(None)                # and its soil (V3.01)
+    main.planning_panel.set_notes("")
+    main.planning_panel.set_placed_plants([])
+    main.planning_panel.set_structures([])
+    main.analysis_panel.set_placed_plants([])
+    main.analysis_panel.set_structures([])
+    # The site walk's field notes (F6), and any site photo (F24).
+    main.site_panel.set_field_notes({})
+    site_photo_flow.restore_site_photo(main)
 
 
 def show(main) -> None:

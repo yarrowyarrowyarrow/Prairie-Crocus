@@ -204,8 +204,8 @@ class PrintingIt(unittest.TestCase):
 
     def _print(self, chosen, paper=None, wanted=(), **export):
         paper = paper or types.SimpleNamespace(page=11, said=[], lacking=[])
-        with mock.patch.object(print_flow.QFileDialog, "getSaveFileName",
-                               return_value=(chosen, "")), \
+        with mock.patch("PyQt6.QtWidgets.QFileDialog.getSaveFileName",
+                        return_value=(chosen, "")) as self.asked, \
                 mock.patch("src.map_furniture_flow.offline_notice_held",
                            side_effect=lambda _m: nullcontext()), \
                 mock.patch.object(print_flow, "missing",

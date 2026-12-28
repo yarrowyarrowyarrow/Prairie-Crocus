@@ -82,7 +82,7 @@ def on_armed(main, source: str, info: dict) -> None:
 
 
 def on_map_mode(main, mode: str, seq: int) -> None:
-    """The map entered ``mode``. Follow it out of placing; nothing else.
+    """The map entered ``mode``. Follow it out of a tool; nothing else.
 
     ``seq`` is the stamp of the last mode change Python had sent when the map
     made this one. Python and the map can cross: Esc pressed a moment after you
@@ -101,14 +101,17 @@ def on_map_mode(main, mode: str, seq: int) -> None:
         return
     if mode in PLACING_MODES:
         return
-    was_placing = getattr(main, "_current_mode", "none") in PLACING_MODES
+    had_a_tool = getattr(main, "_current_mode", "none") != "none"
     stand_down(main)
-    if mode == "none" and was_placing:
-        # The map stopped placing on its own (Esc in the map, a finished fill):
-        # say so everywhere Python keeps it.
+    if mode == "none" and had_a_tool:
+        # The map put its tool down on its own (Esc in the map, a finished
+        # fill): say so everywhere Python keeps it. Every tool since V5.13:
+        # a bench, a bed or a fence given up with Esc left "Placing: …, Esc to
+        # cancel" on the bottom line, and the next click placed nothing.
         main._current_mode = "none"
         try:
-            main._set_mode_label("Ready")
+            if not getattr(main, "_site_pin_mode", False):   # it has its own line
+                main._set_mode_label("Ready")
             main.toolbar.reset_draw_buttons()
         except (AttributeError, RuntimeError):
             pass

@@ -1,0 +1,206 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">drawing…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// Drawing corner by corner (dev page + the harness behind tests/test_drawing.py,
+// V5.13, F436). A use test lost corners: what lay under the press was taken off
+// the map before the release, and then a browser sends no click. A page cannot
+// send itself a real press, so this one keeps the browser's own rule: the click
+// goes to what the press and the release have in common, and to nobody when what
+// was pressed is no longer in the page. The hand moves one pixel in between.
+//
+// Results go into document.title as JSON, as boundary_probe.html's do.
+
+const LAT = 53.5461, LNG = -113.4938;
+const out = {};
+let w, calls = [];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const calledWith = name => calls.filter(c => c[0] === name);
+const under = p => w.document.elementFromPoint(p.x, p.y);
+
+function send(el, type, p, detail) {
+  el.dispatchEvent(new w.MouseEvent(type, {
+    bubbles: true, cancelable: true, view: w, clientX: p.x, clientY: p.y,
+    detail: detail || 0, button: 0, buttons: type === 'mousedown' ? 1 : 0 }));
+}
+function move(p) { send(under(p), 'mousemove', p); }
+// One press at p, let go `slip` pixels to its right; the nth of a double-click.
+function press(p, slip, nth) {
+  const q = { x: p.x + (slip || 0), y: p.y };
+  move({ x: p.x - 40, y: p.y - 20 });
+  move(p);
+  const down = under(p);
+  send(down, 'mousedown', p, nth || 1);
+  if (slip) move(q);
+  const up = under(q);
+  send(up, 'mouseup', q, nth || 1);
+  if (!down.isConnected) return false;             // the browser sends no click
+  let both = up;
+  while (both && !both.contains(down)) both = both.parentNode;
+  send(both || up, 'click', q, nth || 1);
+  return true;
+}
+const at = (x, y) => ({ x: x, y: y });
+const SEVEN = [at(300, 120), at(700, 120), at(700, 420), at(300, 420), at(300, 300),
+               at(420, 300), at(420, 200)];
+const FOUR = [at(300, 120), at(700, 120), at(700, 420), at(300, 420)];
+const TOOLS = {
+  bed: () => w.setMode('shape', { kind: 'bed', shape_type: 'Bed', stroke_color: '#2e7d32',
+                                  fill_color: '#66bb6a', fill_opacity: 0.3 }),
+  outline: () => w.setMode('boundary'),
+  fence: () => w.setMode('hedgerow', { style: 'fence', kind: 'fence', color: '#6d4c41' }),
+  fill: () => w.setMode('fill'),
+  contour: () => w.setMode('contour', { elevation_m: 1 }),
+};
+const said = () => {
+  const el = w.document.getElementById('sp-draw-say');
+  const shown = el && w.getComputedStyle(el);
+  return el && shown.display !== 'none'
+    ? { says: el.firstChild.textContent, hint: el.lastChild.textContent,
+        size: Math.min(parseFloat(w.getComputedStyle(el.firstChild).fontSize),
+                       parseFloat(w.getComputedStyle(el.lastChild).fontSize)),
+        takes: shown.pointerEvents } : null;
+};
+function fresh() {
+  w.clearAll();
+  w.setMode('none');
+  w.map.stop();
+  w.map.setView([LAT, LNG], 20, { animate: false });
+  calls = [];
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  // A closed outline is fitted with a zoom that begins a frame later, which is
+  // sometimes in the middle of the next case.
+  w.map._zoomAnimated = false;
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  fresh();
+
+  // Seven corners, the hand moving a pixel in each press.
+  out.kept = {};
+  out.takes_clicks = [];
+  for (const name of Object.keys(TOOLS)) {
+    fresh();
+    TOOLS[name]();
+    SEVEN.forEach(p => press(p, 1));
+    out.kept[name] = w.drawnCorners().length;
+    move(at(420, 250));
+    if (under(at(420, 250)).closest('.leaflet-interactive')) out.takes_clicks.push(name);
+  }
+
+  // How each area closes, and what it leaves armed. `sent` is the corners of
+  // what Python was told; `editing` whether the yard's outline under it opened.
+  const DONE = { bed: 'onShapeComplete', outline: 'onBoundaryComplete', fill: 'onFillAreaComplete' };
+  out.closes = {};
+  for (const name of Object.keys(DONE)) {
+    out.closes[name] = {};
+    for (const how of ['first corner', 'slow second', 'quick second', 'double-click',
+                       'double-click on the first']) {
+      fresh();
+      if (name !== 'outline') {
+        w._addBoundaryToMap('yard', [[LAT - 0.001, LNG - 0.001], [LAT - 0.001, LNG + 0.001],
+          [LAT + 0.001, LNG + 0.001], [LAT + 0.001, LNG - 0.001]], 'green', true, true);
+      }
+      await wait(420);                    // or the last case's press is this one's double
+      TOOLS[name]();
+      FOUR.forEach(p => press(p, 1));
+      if (how === 'first corner') press(at(303, 122), 1);
+      if (how === 'slow second') { await wait(420); press(FOUR[3], 1); }
+      if (how === 'quick second') press(FOUR[3], 1, 2);
+      if (how === 'double-click') { press(FOUR[3], 1, 2); send(under(FOUR[3]), 'dblclick', FOUR[3], 2); }
+      const zoom = w.map.getZoom();
+      if (how === 'double-click on the first') {
+        press(at(303, 122), 1);
+        press(at(303, 122), 1, 2);
+        send(under(at(303, 122)), 'dblclick', at(303, 122), 2);
+      }
+      const told = calledWith(DONE[name]);
+      out.closes[name][how] = {
+        sent: told.map(c => JSON.parse(name === 'fill' ? c[1] : c[2]).length),
+        mode: w.currentMode, corners: (w.drawnCorners() || []).length,
+        editing: w.boundaryEditId !== null || w.shapeEditId !== null,
+        zoomed: name !== 'outline' && w.map.getZoom() !== zoom,
+        left: w.drawnItems.getLayers().length };
+    }
+  }
+
+  // The words beside the pointer: 0 to 3 corners, on the first one, and a line.
+  fresh();
+  out.words = [];
+  const say = () => out.words.push(said());
+  TOOLS.bed();
+  move(at(300, 120)); say();
+  press(at(300, 120), 0); move(at(700, 120)); say();
+  press(at(700, 120), 0); move(at(700, 420)); say();
+  press(at(700, 420), 0); move(at(300, 420)); say();
+  move(at(302, 121)); say();
+  out.metres = {
+    side: w.haversineMeters(w.shapePoints[0], w.shapePoints[1]),
+    three: w.calcPolygonAreaM2(w.shapePoints) };
+  fresh();
+  TOOLS.fence();
+  press(at(300, 120), 0); press(at(700, 120), 0); move(at(700, 420));
+  out.line = said();
+  w.setMode('none');
+  out.after = said();
+
+  // Ctrl+Z, a redraw and the tool's button pressed again, half way round.
+  fresh();
+  TOOLS.bed();
+  SEVEN.slice(0, 3).forEach(p => press(p, 1));
+  const back = [w.takeBackCorner(), w.shapePoints.length, w.drawnItems.getLayers().length];
+  out.told = calledWith('onCornersDown').map(c => c[1]);
+  w.clearAll();
+  w.loadShape({ shape_id: 's1', shape_type: 'Pond', kind: 'pond', stroke_color: '#1565c0',
+    points: [[LAT, LNG], [LAT, LNG + 1e-5], [LAT + 1e-5, LNG]] });
+  w.loadHedgerow({ hedge_id: 'h1', style: 'fence', points: [[LAT, LNG], [LAT, LNG + 1e-5]] });
+  const redrawn = [w.currentMode, w.shapePoints.length, (w.currentShape || {}).kind];
+  TOOLS.bed();
+  const again = w.shapePoints.length;
+  w.setMode('shape', { kind: 'pond', shape_type: 'Pond', stroke_color: '#1565c0' });
+  out.half_way = { back: back, redrawn: redrawn, again: again, other: w.shapePoints.length,
+                   dots: w.drawnItems.getLayers().length, nothing: w.takeBackCorner() };
+
+  // An outline's colour: the first that none on the map has, red last of all.
+  fresh();
+  const ring = i => [[LAT, LNG + i * 1e-3], [LAT, LNG + i * 1e-3 + 1e-4], [LAT + 1e-4, LNG + i * 1e-3]];
+  out.colours = [];
+  for (let i = 0; i < 12; i++) {
+    const c = w._nextBoundaryColor();
+    out.colours.push(c);
+    w._addBoundaryToMap('b' + i, ring(i), c, true, true);
+  }
+  fresh();
+  out.next_design = w._nextBoundaryColor();
+
+  // A pattern's guide line lies under the pointer too.
+  w.setMode('plant', { id: 1, common_name: 'x', spacing_m: 0.5, plant_type: 'herb',
+                       pattern: { kind: 'row', params: {} } });
+  press(at(300, 120), 0);
+  move(at(500, 200));
+  out.row_takes_clicks = !!under(at(500, 200)).closest('.leaflet-interactive');
+
+  // Esc in the two tools that wait for one press, and the next design.
+  fresh();
+  const esc = () => w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+  w.setMode('terrain_rect'); esc();
+  w.setMode('sun_anchor'); esc();
+  out.esc = [calledWith('onTerrainBboxCancelled').length, calledWith('onAnchorCancelled').length,
+             w.currentMode, w.map.dragging.enabled()];
+  w._areaBearing = 90;
+  w.forgetLastDesign();
+  out.turn = w._areaBearing;
+}
+
+run().catch(e => { out.error = String(e && e.stack || e); }).finally(() => {
+  document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+  document.title = 'MEASURED ' + JSON.stringify(out);
+});
+</script></body></html>

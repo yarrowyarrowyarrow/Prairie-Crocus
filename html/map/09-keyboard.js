@@ -84,6 +84,15 @@
       map.getContainer().focus();
     }
 
+    // The keys somebody with a hand on the mouse presses too: Ctrl+Z for the
+    // last corner, R to turn what is being placed, Shift for the selection box.
+    // Until V5.13 each of them brought in the mark at the map's centre, and the
+    // line being drawn leapt to it from under the pointer.
+    function _besideTheMouse(ev) {
+      return ev.ctrlKey || ev.metaKey || ev.altKey ||
+        /^(Control|Shift|Alt|Meta|Backspace|Delete|Escape|r)$/i.test(ev.key);
+    }
+
     // Enter's work, apart from the key: act at the centre with the active tool.
     // Returns whether anything was done.
     function actAtMapCentre() {
@@ -123,7 +132,15 @@
 
       document.addEventListener('keydown', function (ev) {
         if (document.activeElement !== container) return;
-        _setKeyboardInUse(true);
+        // The page keeps Backspace to itself, so the window never heard it, and
+        // on a Mac it is the key marked delete (V5.13). Delete goes to the
+        // window (MainWindow.keyPressEvent), which does the same.
+        if (ev.key === 'Backspace') {
+          ev.preventDefault();
+          if (!takeBackCorner()) deleteSelected();
+          return;
+        }
+        if (!_besideTheMouse(ev)) _setKeyboardInUse(true);
         if (ev.key !== 'Enter') return;
         ev.preventDefault();
         if (ev.shiftKey) {

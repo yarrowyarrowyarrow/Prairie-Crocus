@@ -89,6 +89,16 @@ def cancel_draw() -> str:
     return "cancelDraw();"
 
 
+def take_back_corner() -> str:
+    """Ctrl+Z while something is being drawn (05i-drawing.js, V5.13)."""
+    return "takeBackCorner();"
+
+
+def forget_last_design() -> str:
+    """Another design is on the map (05i-drawing.js, V5.13)."""
+    return "forgetLastDesign();"
+
+
 def stamp_mode(seq: int) -> str:
     """Prefix for a mode change: the stamp the map echoes back with its mode
     report, so Python can ignore a report that crossed a newer change (V2.98)."""

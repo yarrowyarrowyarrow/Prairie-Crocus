@@ -316,65 +316,17 @@
     function handleShapeClick(lat, lng) {
       // A rectangle or circle of the size typed goes down whole (05c-areas.js).
       if (typeof placeAreaAt === 'function' && placeAreaAt(lat, lng)) return;
-      // Close polygon if clicking near first point
-      if (shapePoints.length >= 3) {
-        var first = shapePoints[0];
-        var firstPx = map.latLngToContainerPoint(L.latLng(first));
-        var clickPx = map.latLngToContainerPoint(L.latLng(lat, lng));
-        var dist = Math.sqrt(Math.pow(firstPx.x - clickPx.x, 2) + Math.pow(firstPx.y - clickPx.y, 2));
-        if (dist < 12) {
-          if (currentMode === 'fill') { finishFillArea(); } else { finishShape(); }
-          return;
-        }
+      var quick = quickPress();
+      if (closesArea(shapePoints, lat, lng, quick)) {          // 02-boundary.js
+        if (currentMode === 'fill') { finishFillArea(); } else { finishShape(); }
+      } else if (!_onLastCorner(shapePoints, lat, lng)) {
+        shapePoints.push([lat, lng]);
+        showCorners();                                        // 05i-drawing.js
       }
-
-      shapePoints.push([lat, lng]);
-
-      // Draw vertex marker
-      var strokeColor = currentShape ? currentShape.stroke_color : '#2e7d32';
-      L.circleMarker([lat, lng], {
-        radius: 4, color: strokeColor,
-        fillColor: strokeColor, fillOpacity: 1
-      }).addTo(drawnItems);
-
-      // Show close indicator on first point
-      if (shapePoints.length === 1) {
-        L.circleMarker([lat, lng], {
-          radius: 6, color: strokeColor,
-          fillColor: strokeColor, fillOpacity: 0.5
-        }).addTo(drawnItems);
-      }
-
-      refreshShapePolyline();
-    }
-
-    function refreshShapePolyline() {
-      if (shapePreview) { map.removeLayer(shapePreview); shapePreview = null; }
-      if (shapePoints.length >= 2) {
-        var color = currentShape ? currentShape.stroke_color : '#2e7d32';
-        shapePreview = L.polyline(shapePoints, {
-          color: color, weight: 2, opacity: 0.7, dashArray: '6 4'
-        }).addTo(map);
-      }
-    }
-
-    function updateShapePreview(latlng) {
-      if (shapePreview) { map.removeLayer(shapePreview); }
-      var color = currentShape ? currentShape.stroke_color : '#2e7d32';
-      var pts = shapePoints.concat([[latlng.lat, latlng.lng]]);
-      // Close preview polygon
-      if (pts.length >= 3) {
-        pts.push(pts[0]);
-      }
-      shapePreview = L.polyline(pts, {
-        color: color, weight: 2, opacity: 0.5, dashArray: '4 4'
-      }).addTo(map);
     }
 
     function finishShape() {
       if (shapePoints.length < 3) return;
-      if (shapePreview) { map.removeLayer(shapePreview); shapePreview = null; }
-      drawnItems.clearLayers();
 
       var cfg = currentShape || {};
       // Reuse an existing id when re-drawing in place (height edit) or loading a
@@ -481,18 +433,13 @@
           if (!isNaN(newH) && newH > 0) {
             if (bridge) bridge.onShapeHeightChanged(id, newH);
             // Redraw in place with the new height.
-            map.removeLayer(group);
-            delete shapeLayers[id];
-            currentShape = {
-              shape_id: id,
-              points: shapePoints.length ? shapePoints : polygon._shape.points,
+            loadShape({
+              shape_id: id, points: polygon._shape.points.slice(),
               shape_type: shapeType, label: label,
               fill_color: fillColor, stroke_color: strokeColor,
               fill_opacity: fillOpacity, dash_array: dashArray,
-              height_m: newH, _suppressBridge: true
-            };
-            shapePoints = polygon._shape.points.slice();
-            finishShape();
+              height_m: newH
+            });
             return;
           }
         }
@@ -532,11 +479,11 @@
       // Notify Python (trailing heightM; >0 promotes this to a shade caster).
       // _suppressBridge avoids a duplicate append when re-drawing in place
       // (height edit) or loading a saved shape.
-      if (bridge && !(currentShape && currentShape._suppressBridge)) {
+      if (cfg._suppressBridge) return;             // loadShape's: no tool's doing
+      if (bridge) {
         bridge.onShapeComplete(id, JSON.stringify(shapePoints.slice()), label, shapeType, fillColor, strokeColor, fillOpacity, dashArray, areaM2, heightM);
       }
 
-      shapePoints = [];
       setMode('none');
     }
 
@@ -546,9 +493,6 @@
     function finishFillArea() {
       if (shapePoints.length < 3) return;
       var pts = shapePoints.slice();
-      if (shapePreview) { map.removeLayer(shapePreview); shapePreview = null; }
-      drawnItems.clearLayers();   // remove the temporary vertex/preview artifacts
-      shapePoints = [];
       setMode('none');
       if (bridge && bridge.onFillAreaComplete) {
         bridge.onFillAreaComplete(JSON.stringify(pts));
@@ -568,12 +512,15 @@
     function loadShape(shapeDef) {
       var pts = shapeDef.points || [];
       if (pts.length < 3) return;
-      shapePoints = pts;
       // Rendering a saved shape must not notify Python (the feature already
-      // exists in the project); suppress the bridge for this redraw.
+      // exists in the project), nor put down the tool in hand and the corners
+      // drawn with it: until V5.13 every redraw did.
+      var inHand = [shapePoints, currentShape];
+      shapePoints = pts;
       currentShape = Object.assign({}, shapeDef, { _suppressBridge: true });
       finishShape();
-      shapePoints = [];
+      shapePoints = inHand[0];
+      currentShape = inHand[1];
     }
 
     // Approximate polygon area in m² using the Shoelace formula
@@ -611,7 +558,10 @@
     // src/app.py:_on_polyculture_click. (The old SVG-batch path lived here.)
     // ── Mode control (called from Python) ────────────────────────────────────
     function setMode(mode, data) {
-      var wasMode  = currentMode;
+      // The same tool again keeps the corners down; any other starts with none
+      // (05i-drawing.js, V5.13).
+      if (!sameToolAgain(currentMode, currentShape || currentHedgerow, mode, data))
+        dropDrawing();
       currentMode  = mode;
       currentPlant = null;
       currentCommunity = null;
@@ -626,9 +576,6 @@
       switch (mode) {
         case 'boundary':
           map.getContainer().style.cursor = 'crosshair';
-          drawingPolygon = false;
-          polygonPoints  = [];
-          drawnItems.clearLayers();
           break;
         case 'plant':
           currentPlant = data || null;
@@ -647,8 +594,6 @@
           // Box-select mode: a plain drag draws the marquee (see _marqueeOnDown),
           // no Shift needed. A crosshair signals "drag to select".
           map.getContainer().style.cursor = 'crosshair';
-          drawingPolygon = false;
-          polygonPoints  = [];
           break;
         case 'structure':
           currentStructure = data || null;
@@ -665,12 +610,10 @@
           break;
         case 'hedgerow':
           currentHedgerow = data || null;
-          hedgerowPoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'shape':
           currentShape = data || null;
-          shapePoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'fill':
@@ -678,13 +621,10 @@
           // finishFillArea() → onFillAreaComplete (scatters plants, makes no shape).
           currentShape = {stroke_color: '#66bb6a', fill_color: '#66bb6a',
                           fill_opacity: 0.12, _fillMode: true};
-          // Re-arming a fill mid-drawing swaps the plants, not the corners.
-          if (wasMode !== 'fill') shapePoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'contour':
           currentContour = data || null;
-          contourPoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'sun_anchor':
@@ -704,21 +644,10 @@
           break;
         default:
           map.getContainer().style.cursor = '';
-          if (polygonPolyline) { map.removeLayer(polygonPolyline); polygonPolyline = null; }
-          if (polygonPreview)  { map.removeLayer(polygonPreview);  polygonPreview  = null; }
-          if (hedgerowPreview) { map.removeLayer(hedgerowPreview); hedgerowPreview = null; }
-          if (shapePreview)    { map.removeLayer(shapePreview);    shapePreview    = null; }
-          if (contourPreview)  { map.removeLayer(contourPreview);  contourPreview  = null; }
           if (_anchorPreviewMarker) { map.removeLayer(_anchorPreviewMarker); _anchorPreviewMarker = null; }
           if (_terrainRectPreview) { map.removeLayer(_terrainRectPreview); _terrainRectPreview = null; }
           _terrainRectStart = null;
-          drawingPolygon = false;
-          polygonPoints  = [];
-          hedgerowPoints = [];
-          shapePoints    = [];
-          contourPoints  = [];
           _resetPatternState();
-          drawnItems.clearLayers();
       }
       // Keep the placement crosshair over interactive layers (shapes,
       // markers, …) instead of Leaflet's default pointer, so hovering one
@@ -970,7 +899,7 @@
       clearWindOverlay();
       clearShadeZones();
       clearSitePin(false);
-      drawnItems.clearLayers();
+      showCorners();      // a redraw leaves what is half drawn (05i-drawing.js)
       clearSelection();   // its badge and Edit › Delete go too (V3.19, QF-15)
     }
 

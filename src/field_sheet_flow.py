@@ -21,14 +21,15 @@ from __future__ import annotations
 
 def export(main) -> str:
     """Ask where, save the sheet, say so. Returns the path, or ``""``."""
-    from PyQt6.QtWidgets import QFileDialog, QMessageBox
-    path, _ = QFileDialog.getSaveFileName(
-        main, "Save the site-walk sheet", "site-walk.pdf",
-        "PDF Files (*.pdf);;All Files (*)")
+    from PyQt6.QtWidgets import QMessageBox
+
+    from src import export_place
+    path = export_place.ask(
+        main, "Save the site-walk sheet",
+        export_place.file_name(main._project, "site walk", ".pdf"),
+        "PDF Files (*.pdf);;All Files (*)", ".pdf")
     if not path:
         return ""
-    if not path.lower().endswith(".pdf"):
-        path += ".pdf"
     try:
         from src.pdf_export import export_field_sheet
         export_field_sheet(path, main._project)

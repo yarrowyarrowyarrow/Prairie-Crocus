@@ -2365,11 +2365,12 @@ class PolyculturePanel(QWidget):
         if not data:
             return
 
-        path, _ = QFileDialog.getSaveFileName(
+        from src import export_place, saves
+        path = export_place.ask(
             self, "Export Plant Community",
-            f"{data['name']}.plant-community.json",
-            "Plant Community Files (*.plant-community.json *.polyculture.json)"
-        )
+            saves.slugify(data["name"]) + ".plant-community.json",
+            "Plant Community Files (*.plant-community.json *.polyculture.json)",
+            ".plant-community.json", ".polyculture.json")
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)

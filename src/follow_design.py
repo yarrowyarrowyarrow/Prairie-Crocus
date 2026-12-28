@@ -64,8 +64,12 @@ def request_sync(main) -> None:
     live = getattr(main, "_overview_live", None)
     if live is not None:
         live.poke()
-    # The shade on the map, while it is shown (V3.78).
+    # The shade on the map, while it is shown (V3.78), and the ground out of
+    # the wind (V5.13).
     _follow_shade(main)
+    if getattr(main, "analysis_panel", None) is not None:
+        from src import wind_shadow_flow
+        wind_shadow_flow.request(main)
     # The 3D view of somebody who uses it, made ready before they ask (V4.88).
     early = getattr(main, "_early_3d", None)
     if early is not None:

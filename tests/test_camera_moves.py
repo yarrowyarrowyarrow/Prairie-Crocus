@@ -111,6 +111,32 @@ class TheCameraMoves(unittest.TestCase):
         self.assertEqual((lo, hi), (450, 650))
         self.assertTrue(lo < mid < hi)
 
+    def test_the_wheel_goes_to_what_the_pointer_is_on(self):
+        """V5.13 (F439): it went to the middle of the yard, and the pan is on
+        the middle button. The picture does not turn, a notch is the same
+        share of the way whatever is pointed at, and it never goes through."""
+        p = self.m["wheel"]["plant"]
+        self.assertTrue(p["follows"], p)
+        self.assertAlmostEqual(p["far"], self.m["wheel"]["true_far"], delta=0.6)
+        self.assertLess(p["turned"], 1e-4, "the picture turned")
+        self.assertAlmostEqual(p["one"] / p["far"], 0.05, delta=0.012)
+        self.assertLess(p["left"], p["far"] * 0.35, p)
+        self.assertGreater(p["left"], 0.3, p)
+        self.assertLess(p["back"], 0.05, "the way back is another way")
+
+    def test_over_the_sky_the_wheel_goes_to_the_middle_as_it_did(self):
+        s = self.m["wheel"]["sky"]
+        self.assertEqual(s["far"], 0)
+        self.assertFalse(s["follows"])
+        self.assertLess(s["turned"], 1e-4)
+        self.assertGreater(s["one"], 0.1)
+
+    def test_a_name_goes_when_the_picture_moves_on_under_the_pointer(self):
+        """A new design's 3D had the last one's "Shrubby Cinquefoil" in the
+        middle of every view, until the pointer was moved over it (V5.13)."""
+        self.assertEqual(self.m["tip"], {"up": True, "moved_on": False,
+                                         "another_yard": False})
+
     def test_the_flyover_says_its_keys_pauses_and_waits_for_a_hand(self):
         c = self.m["cine"]
         self.assertIn("Space", c["hint"])

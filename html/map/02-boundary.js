@@ -22,41 +22,32 @@
         .distanceTo(map.latLngToContainerPoint(L.latLng(b)));
     }
 
+    // The corners, the lines through them and the lengths beside the pointer
+    // are 05i-drawing.js's, shared with the areas and the lines (V5.13).
     function handleBoundaryClick(lat, lng) {
-      // If clicking near the first point, close the polygon
-      if (polygonPoints.length >= 3 && _pxApart(polygonPoints[0], [lat, lng]) < 12) {
-        finishBoundaryPolygon();
-        return;
-      }
-      var last = polygonPoints[polygonPoints.length - 1];
-      if (last && _pxApart(last, [lat, lng]) < _SAME_CORNER_PX) return;
-
-      polygonPoints.push([lat, lng]);
-      drawingPolygon = true;
-      refreshPolygonPolyline();
-    }
-
-    function refreshPolygonPolyline() {
-      if (polygonPolyline) { map.removeLayer(polygonPolyline); }
-      if (polygonPoints.length >= 2) {
-        polygonPolyline = L.polyline(polygonPoints, {
-          color: '#66bb6a', weight: 2, dashArray: '6 4', opacity: 0.9
-        }).addTo(map);
-      }
-      // Draw a circle on first point so user knows they can close it
-      if (polygonPoints.length === 1) {
-        L.circleMarker(polygonPoints[0], {
-          radius: 6, color: '#66bb6a', fillColor: '#66bb6a', fillOpacity: 0.7
-        }).addTo(drawnItems);
+      var quick = quickPress();
+      if (closesArea(polygonPoints, lat, lng, quick)) finishBoundaryPolygon();
+      else if (!_onLastCorner(polygonPoints, lat, lng)) {
+        polygonPoints.push([lat, lng]);
+        showCorners();
       }
     }
 
-    function updatePolygonPreview(latlng) {
-      if (polygonPreview) { map.removeLayer(polygonPreview); }
-      var pts = polygonPoints.concat([[latlng.lat, latlng.lng]]);
-      polygonPreview = L.polyline(pts, {
-        color: '#66bb6a', weight: 2, dashArray: '4 4', opacity: 0.5
-      }).addTo(map);
+    function _onLastCorner(pts, lat, lng) {
+      var last = pts[pts.length - 1];
+      return !!last && _pxApart(last, [lat, lng]) < _SAME_CORNER_PX;
+    }
+
+    // Whether this press closes the area through `pts`: on its first corner, or
+    // a second time on its last, as a line has finished since V3.75 (until
+    // V5.13 an area took it for one more corner, on the same spot). A
+    // double-click's own second press is left to the double-click.
+    function closesArea(pts, lat, lng, quick) {
+      if (pts.length < 3) return false;
+      var first = _nearPx(pts[0], lat, lng);
+      if (!first && (quick || !_onLastCorner(pts, lat, lng))) return false;
+      finishedByClick();
+      return true;
     }
 
     // ── Boundary length labels ────────────────────────────────────────────────
@@ -110,11 +101,6 @@
     function finishBoundaryPolygon() {
       if (polygonPoints.length < 3) return;
 
-      // Cleanup drawing helpers
-      if (polygonPolyline) { map.removeLayer(polygonPolyline); polygonPolyline = null; }
-      if (polygonPreview)  { map.removeLayer(polygonPreview);  polygonPreview  = null; }
-      drawnItems.clearLayers();
-
       var bid   = _makeBoundaryId();
       var color = _nextBoundaryColor();
       _addBoundaryToMap(bid, polygonPoints, color, true, true);
@@ -130,8 +116,6 @@
         bridge.onBoundaryComplete(bid, JSON.stringify(polygonPoints), color);
       }
 
-      drawingPolygon = false;
-      polygonPoints  = [];
       setMode('none');
     }
 

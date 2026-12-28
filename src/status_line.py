@@ -46,6 +46,7 @@ def build(main) -> QStatusBar:
     main._sb_tasks = ElidedLabel("")
     main._sb_tasks.setStyleSheet("color: #a5d6a7; font-size: 12px;")
     main._sb_coords.setMinimumWidth(220)     # or it breathes with the pointer
+    main._sb_mode.setContentsMargins(0, 0, 8, 0)     # clear of the window's edge
     bar = QStatusBar(main)
     # An empty label is no patch of the panels' colour on the bar's.
     bar.setStyleSheet("QLabel { background: transparent; }")

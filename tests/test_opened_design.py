@@ -1,6 +1,6 @@
 """
 tests/test_opened_design.py — opening a design changes nothing in it (V5.09,
-F416).
+F416), and nothing of the last one stays (V5.13, F437).
 
 The owner's review of V5.04, item 5: a saved design was marked changed a second
 or two after it was opened, so closing asked about saving a design nobody had
@@ -84,8 +84,9 @@ class WhatIsKeptOfASavedDesign(unittest.TestCase):
         main.plant_panel.set_soil_ph.assert_called_once_with(None)
 
 
-@unittest.skipUnless(_HAVE_QT, "PyQt6 and PyQt6-WebEngine needed")
-class OpeningADesignChangesNothing(unittest.TestCase):
+class _TheWindow(unittest.TestCase):
+    """The real window with the map's page loaded, and a place nobody answers
+    questions about."""
 
     @classmethod
     def setUpClass(cls):
@@ -137,6 +138,13 @@ class OpeningADesignChangesNothing(unittest.TestCase):
         end = time.monotonic() + 0.3
         self._until(lambda: time.monotonic() > end, "")
 
+    def _page_says(self, expression: str):
+        """The value of ``expression`` in the map's page."""
+        back = []
+        self.win.map_widget.page().runJavaScript(expression, back.append)
+        self._until(lambda: back, "the map's page did not answer")
+        return back[0]
+
     def _design(self, **site):
         from src.project import new_project
         project = new_project("A saved yard")
@@ -168,6 +176,10 @@ class OpeningADesignChangesNothing(unittest.TestCase):
         self._page_has_spoken()
         return arrived
 
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 and PyQt6-WebEngine needed")
+class OpeningADesignChangesNothing(_TheWindow):
+
     def _is_as_it_was(self):
         self.assertFalse(self.win._modified, "opening it changed it")
         self.assertNotIn("*", self.win.windowTitle())
@@ -182,13 +194,13 @@ class OpeningADesignChangesNothing(unittest.TestCase):
         show_panel(self.win.plant_panel)
         page = self.win._side_tabs.currentWidget()
         self._open(self._design(latitude=HERE[0], longitude=HERE[1],
-                                pin_label="10423 81 Avenue NW, Edmonton",
+                                pin_label="1 Example Street NW, Edmonton",
                                 soil_ph=7.4, soil_texture="Clay loam", **READ))
         self._is_as_it_was()
         for key in ("elevation", "winter", "soil"):
             self.assertEqual(self._kept[key], READ[key])
         said = self.win.site_panel.summary_text()
-        self.assertIn("10423 81 Avenue NW", said)
+        self.assertIn("1 Example Street NW", said)
         self.assertIn("Clay loam", said)
         self.assertEqual(self.win.site_panel._lbl_info_elev.text(), "671 m")
         self.assertEqual(self.win.plant_panel.picker.soil_ph(), 7.4)
@@ -280,6 +292,95 @@ class OpeningADesignChangesNothing(unittest.TestCase):
                          "The hose bib leaks.")
         self.assertIn("Clay loam", self.win.site_panel.summary_text())
         self.assertTrue(self.win._modified, "recovered work is not on disk")
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 and PyQt6-WebEngine needed")
+class NothingOfTheLastDesignStays(_TheWindow):
+    """A use test started its second yard with the first one's water running
+    over the map and its garage's quarter turn."""
+
+    def _half_a_bed(self):
+        self.win._enter_shape_mode({"kind": "bed", "shape_type": "Bed",
+                                    "stroke_color": "#2e7d32"})
+        # A hundred pixels apart: a window nobody sees frames its yard small.
+        self.win.map_widget.run_js(
+            "[[0, 0], [100, 0], [100, 100]].forEach(function (p) {"
+            " var at = map.containerPointToLatLng(p);"
+            " handleShapeClick(at.lat, at.lng); });")
+        self._until(lambda: self.win._corners_down == 3,
+                    "the page never told of its corners")
+
+    def test_undo_takes_back_the_last_corner_first(self):
+        self._open(self._design())
+        self.assertFalse(self.win._act_undo.isEnabled())
+        self._half_a_bed()
+        self.assertTrue(self.win._act_undo.isEnabled())
+        self.win._do_undo()
+        self.assertEqual(self.win._corners_down, 2)
+        self._page_has_spoken()
+        self.assertEqual(self._page_says("shapePoints.length"), 2)
+        self.win._do_undo()
+        self.win._do_undo()
+        self.assertFalse(self.win._act_undo.isEnabled())
+        self._page_has_spoken()
+        self.assertEqual(self._page_says("[shapePoints.length, currentMode]"),
+                         [0, "shape"], "the tool went with its corners")
+        self.assertEqual(len(self.win._project["features"]), 1,
+                         "undo took the outline, not the corner")
+
+    def test_esc_in_the_page_says_so_whatever_was_in_hand(self):
+        self._open(self._design())
+        self._half_a_bed()
+        self.assertIn("click its corners", self.win._sb_mode.text())
+        self.win.map_widget.run_js("setMode('none');")       # what its Esc does
+        self._until(lambda: self.win._current_mode == "none",
+                    "the window still held the tool")
+        self.assertEqual(self.win._sb_mode.text(), "")
+        self.assertEqual(self.win._corners_down, 0)
+
+    def _left_behind(self):
+        """Half a bed, a run of water, a quarter turn and an address typed."""
+        self._half_a_bed()
+        self.win.site_panel._addr_input.setText("1 Example Street")
+        self.win._runoff = [SimpleNamespace(as_map=lambda: {
+            "key": "d1", "path": [list(HERE), [HERE[0], HERE[1] + 1e-4]]})]
+        from src import runoff_flow
+        runoff_flow.redraw(self.win)
+        self.win.map_widget.run_js("_areaBearing = 90;")
+
+    def _is_clean(self):
+        self._page_has_spoken()
+        self.assertEqual(self._page_says(
+            "[shapePoints.length, currentMode, runoffItems().length, _areaBearing,"
+            " drawnItems.getLayers().length]"), [0, "none", 0, 0, 0])
+        self.assertEqual(self.win._runoff, [])
+        self.assertEqual(self.win._corners_down, 0)
+        self.assertEqual(self.win._sb_mode.text(), "")
+        self.assertEqual(self.win.site_panel._addr_input.text(), "")
+
+    def test_a_new_one(self):
+        self._open(self._design())
+        self._left_behind()
+        self.win._modified = False
+        self.assertTrue(self.win._on_new())
+        self._is_clean()
+
+    def test_an_opened_one(self):
+        self._open(self._design())
+        self._left_behind()
+        self._open(self._design())
+        self._is_clean()
+
+    def test_water_still_being_followed_for_the_last_one_is_not_drawn(self):
+        from src import runoff_flow
+        self._open(self._design())
+        was = self.win._project
+        self._open(self._design())
+        with mock.patch.object(runoff_flow, "_show") as show:
+            runoff_flow._arrived(self.win, ["its water"], was)
+            show.assert_not_called()
+            runoff_flow._arrived(self.win, ["its own"], self.win._project)
+            show.assert_called_once_with(self.win, ["its own"])
 
 
 if __name__ == "__main__":

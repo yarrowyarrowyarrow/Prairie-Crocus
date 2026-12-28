@@ -96,6 +96,7 @@ class TestJsEntryPointsExist(unittest.TestCase):
     JS_NAMES = [
         "setMode", "_pyModeSeq",
         "cancelDraw", "clearMeasure", "clearAll", "clearSelection",
+        "takeBackCorner", "forgetLastDesign",
         "deleteSelected", "toggleLegend",
         "setSatelliteVisible", "setBoundaryVisible", "setMeasureVisible",
         "setPlantsVisible", "setLabelsVisible", "setCanopyVisible",

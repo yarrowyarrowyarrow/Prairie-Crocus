@@ -45,13 +45,11 @@
     // Hedgerow state
     var hedgerowLayers  = {};   // id -> L.layerGroup
     var hedgerowPoints  = [];   // points being drawn
-    var hedgerowPreview = null; // preview polyline
     var currentHedgerow = null; // hedgerow config when drawing
 
     // Custom shape state
     var shapeLayers     = {};   // id -> L.layerGroup
     var shapePoints     = [];   // points being drawn
-    var shapePreview    = null; // preview polyline
     var currentShape    = null; // shape config when drawing
 
     // Measurement state
@@ -488,11 +486,8 @@
       _refreshSelectionVisuals();
     }
 
-    // Polygon drawing state (manual mode)
-    var drawingPolygon  = false;
+    // The outline being drawn (its line and dots are 05i-drawing.js's)
     var polygonPoints   = [];
-    var polygonPolyline = null;
-    var polygonPreview  = null;
 
     // ── Map init ─────────────────────────────────────────────────────────────
     function initMap() {
@@ -640,19 +635,7 @@
 
       // Right-click cancels anchor-placement modes; suppress native browser menu
       map.on('contextmenu', function(e) {
-        if (currentMode === 'terrain_rect') {
-          L.DomEvent.stop(e);
-          setMode('none');
-          map.dragging.enable();
-          if (bridge) bridge.onTerrainBboxCancelled();
-          return;
-        }
-        if (currentMode === 'sun_anchor') {
-          L.DomEvent.stop(e);
-          setMode('none');
-          if (bridge) bridge.onAnchorCancelled(currentMode);
-          return;
-        }
+        if (_cancelAnchor()) { L.DomEvent.stop(e); return; }
         // Cancel a pattern placement in progress (after first click)
         if (currentMode === 'plant' && currentPlant && currentPlant.pattern
             && currentPlant.pattern.kind !== 'single' && _patternStage >= 1) {
@@ -671,7 +654,7 @@
             exitShapeEditMode();
           } else if (boundaryEditId !== null) {
             exitBoundaryEditMode();
-          } else if (currentMode !== 'none') {
+          } else if (!_cancelAnchor() && currentMode !== 'none') {
             setMode('none');
           }
         }
@@ -682,7 +665,9 @@
       // background ends an outline edit (shape and plant clicks stop
       // propagation, so they never arrive here).
       map.on('click', function(e) {
-        if (currentMode !== 'none') return;
+        // Nor the click that finished what was drawn (V5.13): closing a bed
+        // opened the yard's outline under it, and the next drag moved that.
+        if (currentMode !== 'none' || (_toolClick && _toolClick === e.originalEvent)) return;
         if (boundaryClicked(e)) return;
         if (shapeEditId !== null) {
           exitShapeEditMode();
@@ -717,6 +702,8 @@
       // Shift+drag marquee selection (replaces Leaflet's box-zoom).
       _initMarqueeHandlers();
 
+      if (typeof initDrawing === 'function') initDrawing();    // 05i-drawing.js
+
       // Enter acts at the centre, Shift+Enter finishes (V3.02).
       if (typeof initMapKeyboard === 'function') initMapKeyboard();
       // The labels are given room by rule (V4.30, 11c-label-room.js), first,
@@ -724,6 +711,19 @@
       if (typeof initLabelRoom === 'function') initLabelRoom();
       // The legend follows what is drawn (V3.11, 12-legend.js).
       if (typeof initLegend === 'function') initLegend();
+    }
+
+    // The two tools that wait for one press on the map (a slope's area, the
+    // sun path's centre) are given up by a right-click and, since V5.13, by
+    // Esc: it left "Drag a rectangle…" on the bottom line with nothing armed.
+    function _cancelAnchor() {
+      var was = currentMode;
+      if (was !== 'terrain_rect' && was !== 'sun_anchor') return false;
+      setMode('none');
+      map.dragging.enable();
+      if (bridge && was === 'terrain_rect') bridge.onTerrainBboxCancelled();
+      else if (bridge) bridge.onAnchorCancelled(was);
+      return true;
     }
 
     // Emit the current view centre to Python — wired to map.moveend
@@ -739,6 +739,7 @@
 
     // ── Click / move handlers ────────────────────────────────────────────────
     function onMapClick(e) {
+      _toolClick = currentMode === 'none' ? null : e.originalEvent || null;
       var lat = e.latlng.lat;
       var lng = e.latlng.lng;
 
@@ -803,18 +804,7 @@
       if (bridge) {
         bridge.onMouseMove(e.latlng.lat, e.latlng.lng);
       }
-      if (currentMode === 'boundary' && drawingPolygon && polygonPoints.length > 0) {
-        updatePolygonPreview(e.latlng);
-      }
-      if (currentMode === 'hedgerow' && hedgerowPoints.length > 0) {
-        updateHedgerowPreview(e.latlng);
-      }
-      if ((currentMode === 'shape' || currentMode === 'fill') && shapePoints.length > 0) {
-        updateShapePreview(e.latlng);
-      }
-      if (currentMode === 'contour' && contourPoints.length > 0) {
-        updateContourPreview(e.latlng);
-      }
+      elasticTo(e.latlng);           // what is being drawn (05i-drawing.js)
       if (currentMode === 'sun_anchor' && _anchorPreviewMarker) {
         _anchorPreviewMarker.setLatLng(e.latlng);
       }
@@ -840,7 +830,7 @@
     // What a double-click finishes, and Shift+Enter on the map (V3.02,
     // html/map/09-keyboard.js).
     function finishDrawing() {
-      if (currentMode === 'boundary' && drawingPolygon) {
+      if (currentMode === 'boundary') {
         finishBoundaryPolygon();
       } else if (currentMode === 'hedgerow' && hedgerowPoints.length >= 2) {
         finishHedgerow();
@@ -868,11 +858,16 @@
       'lightgreen': { stroke: '#8bc34a', fill: '#8bc34a' },
       'grey':       { stroke: '#9e9e9e', fill: '#9e9e9e' }
     };
-    var _nextBoundaryColor = (function() {
-      var _colorNames = Object.keys(BOUNDARY_COLORS);
-      var _idx = 0;
-      return function() { return _colorNames[_idx++ % _colorNames.length]; };
-    })();
+    // The colour of the outline just drawn: the first that none on the map
+    // has. Until V5.13 it counted up for the whole session, so the second
+    // design's outline was red, which reads as an error: red is last now.
+    var _OUTLINE_ORDER = ['green', 'blue', 'orange', 'purple', 'yellow', 'lightblue',
+                          'brown', 'magenta', 'lightgreen', 'grey', 'black', 'red'];
+    function _nextBoundaryColor() {
+      var taken = boundaries.map(function(b) { return b.color; });
+      return _OUTLINE_ORDER.filter(function(c) { return taken.indexOf(c) < 0; })[0]
+        || _OUTLINE_ORDER[boundaries.length % _OUTLINE_ORDER.length];
+    }
 
     // ── Context menu ─────────────────────────────────────────────────────────
     function showContextMenu(x, y, items) {

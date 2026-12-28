@@ -52,10 +52,8 @@ def _err(msg: str) -> None:
 
 
 class MapBridge(QObject):
-    """
-    Python ↔ JS bridge. Slots are callable from JS; signals notify Python
-    listeners (primarily MainWindow / AppWindow).
-    """
+    """Python ↔ JS bridge: the page calls the slots, the window hears the
+    signals."""
 
     # Emitted when the JS map finishes initialising
     map_ready = pyqtSignal()
@@ -200,6 +198,8 @@ class MapBridge(QObject):
     # had sent (V2.98). The map leaves placing on its own (Esc, a finished
     # fill) and Python has to follow; see src/placement_bar_flow.py.
     mode_changed = pyqtSignal(str, int)                   # mode, python_seq
+    # How many corners are down in what is being drawn (src/drawing_flow.py)
+    corners_down = pyqtSignal(int)
 
     # A click on the scale bar switched its units ("km" or "m", F205).
     scale_unit_changed = pyqtSignal(str)
@@ -485,17 +485,15 @@ class MapBridge(QObject):
     def onContourComplete(self, points_json: str, elevation: float, color: str):
         self.contour_complete.emit(points_json, elevation, color)
 
+    @pyqtSlot(str, float, str)
+    def onContourRemoved(self, points_json: str, elevation: float, color: str):
+        self.contour_removed.emit(points_json, elevation, color)
+
     # ── Polyculture slots ───────────────────────────────────────────────────────────
 
     @pyqtSlot(str, float, float)
     def onPolycultureRemoved(self, polyculture_name: str, center_lat: float, center_lng: float):
         self.polyculture_removed.emit(polyculture_name, center_lat, center_lng)
-
-    # ── Contour removal slot ──────────────────────────────────────────────────
-
-    @pyqtSlot(str, float, str)
-    def onContourRemoved(self, points_json: str, elevation: float, color: str):
-        self.contour_removed.emit(points_json, elevation, color)
 
     # ── Terrain bbox slots ────────────────────────────────────────────────────
 
@@ -512,6 +510,10 @@ class MapBridge(QObject):
     @pyqtSlot(str, int)
     def onModeChanged(self, mode: str, python_seq: int):
         self.mode_changed.emit(mode or "none", int(python_seq))
+
+    @pyqtSlot(int)
+    def onCornersDown(self, n: int):
+        self.corners_down.emit(int(n))
 
     @pyqtSlot(str)
     def onScaleUnitChanged(self, unit: str):
@@ -539,11 +541,8 @@ class _LoggingPage(GuardedPage):
 
 
 class MapWidget(QWebEngineView):
-    """
-    QWebEngineView subclass that hosts the Leaflet map defined in
-    html/map.html.  Provides helper methods for every JS function so that
-    callers never have to format JS strings themselves.
-    """
+    """The Leaflet map of html/map.html, with a method for each thing asked of
+    it, so that callers never format JS strings themselves."""
 
     #: An analysis overlay was drawn or cleared (V3.19, QF-19): the switches
     #: that change one are offered only while it is on the map
@@ -619,10 +618,9 @@ class MapWidget(QWebEngineView):
     def _on_load_started(self):
         self.is_ready = False
         self._note_overlay("sun_path", False)       # a new page draws none
-        self._note_overlay("wind", False)
 
     def overlay_shown(self, name: str) -> bool:
-        """Whether the overlay ``"sun_path"`` or ``"wind"`` is drawn now."""
+        """Whether the overlay ``"sun_path"`` is drawn now."""
         return name in self._shown_overlays
 
     def _note_overlay(self, name: str, shown: bool) -> None:
@@ -727,9 +725,8 @@ class MapWidget(QWebEngineView):
 
     def clear_all(self):
         self.run_js(map_js.clear_all())
-        # clearAll takes the sun path and the wind overlay with it (V3.19).
+        # clearAll takes the sun path with it (V3.19).
         self._note_overlay("sun_path", False)
-        self._note_overlay("wind", False)
 
     def set_satellite_visible(self, visible: bool):
         self.run_js(map_js.set_satellite_visible(visible))
@@ -1081,13 +1078,11 @@ class MapWidget(QWebEngineView):
         self.run_js(map_js.clear_auto_terrain())
 
     def draw_wind_overlay(self, data: dict):
-        """Draw wind direction arrows and shelter zones."""
+        """Arrows for the wind's direction, over whatever the map shows."""
         self.run_js(map_js.draw_wind_overlay(data))
-        self._note_overlay("wind", True)
 
     def clear_wind_overlay(self):
         self.run_js(map_js.clear_wind_overlay())
-        self._note_overlay("wind", False)
 
     # ── North arrow and scale bar (F205, V3.06) ──────────────────────────────
 

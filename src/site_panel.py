@@ -1244,11 +1244,8 @@ class SitePanel(QWidget):
     # ── Public API (called from MainWindow) ─────────────────────────────────
 
     def set_pin(self, lat: float, lng: float, label: str = "", fetch: bool = True):
-        """Set the active property pin.
-
-        ``fetch=True`` (the default) starts a background data fetch; a
-        design's own pin comes through :meth:`show_saved`, which does not.
-        """
+        """Set the property pin and, with ``fetch``, ask for its readings; a
+        design's own pin comes through :meth:`show_saved`, which does not."""
         # A pin put somewhere else has no address until the lookup answers
         # (never, offline): it kept the last place's (V5.09, F418).
         here = (self._lat, self._lng) == (lat, lng)
@@ -1296,13 +1293,15 @@ class SitePanel(QWidget):
         self._label = ""
         self._set_empty_state()
 
+    def forget_search(self):
+        """The address typed for another design, and its matches (V5.13)."""
+        self._addr_input.clear()
+
     def has_pin(self) -> bool:
         return self._lat is not None and self._lng is not None
 
     def current_coords(self) -> Optional[tuple[float, float]]:
-        if self._lat is None or self._lng is None:
-            return None
-        return self._lat, self._lng
+        return (self._lat, self._lng) if self.has_pin() else None
 
     # ── Internals ───────────────────────────────────────────────────────────
 

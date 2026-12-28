@@ -351,6 +351,9 @@ class TestTheRedrawAndANewDesign(unittest.TestCase):
         src = (_ROOT / "src" / "app.py").read_text(encoding="utf-8")
         body = src[src.index("self._project      = project_io.new_project(name)"):]
         body = body[:body.index("self.setWindowTitle(")]
+        self.assertIn("opened_design.empty(self)", body)
+        src = (_ROOT / "src" / "opened_design.py").read_text(encoding="utf-8")
+        body = src[src.index("def empty(main)"):]
         self.assertIn("clear_measure()", body)
         self.assertIn("clear_annotations()", body)
 

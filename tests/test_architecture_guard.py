@@ -101,15 +101,14 @@ class TestStructuralCeilings(unittest.TestCase):
         "src/polyculture_panel.py": 2447,
         "src/site_panel.py": 2242,
         "src/data_quality.py": 2422,
-        "src/app.py": 2283,
+        "src/app.py": 2231,
         "src/controllers/map_events.py": 1877,
         "src/terrain.py": 1548,
         "src/plant_panel.py": 1446,
         "src/map_widget.py": 1242,
         "src/tree_detect.py": 1220,
         "src/yard_kinds.py": 1020,
-        "html/map/06-overlays.js": 1290,
-        "html/map/05-features.js": 1029,
+        "html/map/06-overlays.js": 1220,
     }
 
     @staticmethod

@@ -369,7 +369,7 @@ class TheSevenTasks(unittest.TestCase):
         order = os.path.join(_TMP, "order.csv")
         import src.app as app_mod
         from PyQt6.QtWidgets import QFileDialog
-        with mock.patch.object(app_mod.QFileDialog, "getSaveFileName",
+        with mock.patch.object(QFileDialog, "getSaveFileName",
                                return_value=(pdf, "")), \
                 mock.patch.object(app_mod.QMessageBox, "critical",
                                   side_effect=AssertionError):

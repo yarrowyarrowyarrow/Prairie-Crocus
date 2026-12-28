@@ -89,12 +89,15 @@ class TestOnlyWhatIsDrawn(unittest.TestCase):
                 "shapes": [{"label": "Building (OSM)", "stroke": "#546e7a",
                             "fill": "#90a4ae", "dashed": True, "casts": True}],
                 "measurements": 3,
-                "analysis": {"sun": True, "shade": False, "contour": "#44cc00", "wind": False}}
+                "analysis": {"sun": True, "shade": False, "contour": "#44cc00", "wind": False,
+                             "calm": True, "snow": True}}
         labels, _ = _model(snap)
         self.assertEqual(labels, {
             "structures": ["💧 Pond"],                       # two ponds, one line
             "other": ["Fence", "Building (OSM), casts shade", "Measurement"],
-            "analysis": ["Sun path", "Contour"]})
+            "analysis": ["Sun path", "Contour",
+                         "Out of the wind (darker is calmer)",
+                         "Snow drifts (darker is deeper)"]})
 
     def test_the_old_fixed_entries_are_gone_from_the_page(self):
         page = (_ROOT / "html" / "map.html").read_text(encoding="utf-8")

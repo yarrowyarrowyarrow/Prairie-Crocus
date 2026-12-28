@@ -28,6 +28,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 import src.project as project_io
+from src import drawing_flow
 from src.app_version import running_version
 from src.branding import window_title
 from src.log import get_logger
@@ -187,8 +188,14 @@ class PersistenceController:
         self._save_to_path(saves.unique_save_path(name, directory))
 
     def _on_save_as(self):
+        from src import saves
+        # Where it is saved now, under its own name; a design that is not yet
+        # goes where Save would put it (V5.13: it began in the program's own
+        # folder, with no name).
+        where = self._main._project_path or saves.unique_save_path(
+            self._main._project.get("properties", {}).get("project_name") or "")
         path, _ = QFileDialog.getSaveFileName(
-            self._main, "Save Design", "",
+            self._main, "Save Design", where,
             "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson)"
         )
         if path:
@@ -342,7 +349,8 @@ class PersistenceController:
 
     def _do_undo(self):
         m = self._main
-        if not m._undo_stack:
+        # The last corner of what is being drawn goes first (V5.13).
+        if drawing_flow.take_back(m) or not m._undo_stack:
             return
         entry = m._undo_stack.pop()
         pair = self._HANDLERS.get(entry["action"])
@@ -370,7 +378,8 @@ class PersistenceController:
         """Reflect the undo/redo stacks on both the Edit-menu actions and the
         toolbar buttons, so each greys out when its stack is empty."""
         m = self._main
-        has_undo, has_redo = bool(m._undo_stack), bool(m._redo_stack)
+        has_undo = bool(m._undo_stack or drawing_flow.corners(m))
+        has_redo = bool(m._redo_stack)
         m._act_undo.setEnabled(has_undo)
         m._act_redo.setEnabled(has_redo)
         tb = getattr(m, "toolbar", None)
@@ -565,9 +574,7 @@ class PersistenceController:
 
         tw = target.get("wind") or {}
         import src.wind_shadow_flow as wind_shadow_flow
-        if tw.get("angle") is not None:            # None → keep the flow default
-            m._wind_shadow_angle = tw.get("angle")
-        wind_shadow_flow.enable(m, bool(tw.get("on")))
+        wind_shadow_flow.restore(m, tw)
 
         ts = target.get("shade") or {}
         m._shade_overlay_active = bool(ts.get("active"))

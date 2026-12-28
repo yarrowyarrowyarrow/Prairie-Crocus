@@ -105,6 +105,52 @@ controls.addEventListener('end', () => {
   if (cinematic && typeof cineHandOff === 'function') cineHandOff();
 });
 
+// ── The wheel goes to what the pointer is on (V5.13, F439) ──────────────────
+//
+// It went to the middle of the yard, whatever was pointed at, and the pan that
+// would have brought a flower there is on the middle button, which few people
+// try and no trackpad has. OrbitControls can follow the pointer, but goes a
+// share of the way to its *pivot*: past a plant that is nearer, and for ever
+// short of one that is farther off. So where a turn of the wheel begins, the
+// pivot is first set as far off as what the pointer is on, along the line the
+// eye already looks: nothing in the picture moves, and each notch then takes
+// the eye the same share of the way there, never through it. Turning the view
+// afterwards goes round that plant. Over the sky it is the middle, as it was.
+const WHEEL_REST_MS = 350, WHEEL_SAME_PX = 12;
+const _wheel = { at: -1e9, x: 0, y: 0 };
+const _wheelRay = new THREE.Raycaster(), _wheelTo = new THREE.Vector3();
+
+// How far off what is seen at a point of the picture is, in metres: a plant, a
+// house or a fence, the ground. 0 for the sky.
+function eyeTo(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect(), stands = [];
+  _wheelRay.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1), camera);
+  const walk = (o) => {
+    if (o === plantsGroup || !o.visible) return;
+    if (o.isMesh && !o.isInstancedMesh) stands.push(o);
+    for (const c of o.children) walk(c);
+  };
+  if (designGroup) walk(designGroup);
+  const plant = scenePick(clientX, clientY), solid = _wheelRay.intersectObjects(stands, false)[0];
+  const at = typeof groundPointAt === 'function' && groundPointAt(clientX, clientY);
+  let d = Math.min(plant && plant.d > 0 ? plant.d : Infinity, solid ? solid.distance : Infinity);
+  if (at) d = Math.min(d, camera.position.distanceTo(_wheelTo.set(at.x, at.h, -at.y)));
+  return d < 400 ? d : 0;
+}
+
+renderer.domElement.addEventListener('wheel', (e) => {
+  if (!controls.enabled || walkMode || beeMode) return;      // theirs is the walker's distance
+  const now = performance.now(), moved = Math.hypot(e.clientX - _wheel.x, e.clientY - _wheel.y);
+  if (now - _wheel.at > WHEEL_REST_MS || moved > WHEEL_SAME_PX) {
+    const d = cinematic ? 0 : eyeTo(e.clientX, e.clientY);   // (the Flyover's orbit is round the yard)
+    controls.zoomToCursor = d > 0;
+    if (d > 0) controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(_wheelTo), d);
+    _wheel.x = e.clientX; _wheel.y = e.clientY;
+  }
+  _wheel.at = now;
+}, { capture: true, passive: true });                        // before OrbitControls' own
+
 function _typingIn(target) {
   const tag = (target && target.tagName) || '';
   return /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !!(target && target.isContentEditable);

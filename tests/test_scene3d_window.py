@@ -208,6 +208,31 @@ class TestScene3DWindow(unittest.TestCase):
         win.refresh()
         self.assertEqual([j for j in captured if "permaShowView" in j], [])
 
+    def test_another_design_starts_the_window_over(self):
+        """V5.13 (F439): left on a night in October of the twentieth summer,
+        walking, the window opened the next design there, with the walker
+        behind its back fence. ``opened_design.put_away`` starts it over."""
+        from src import scene3d_doors_flow as doors_flow
+        win, captured = self._window(self._yard_main())
+        win.refresh()
+        win._year.setValue(20)
+        win._month.setValue(10)
+        win._hour.setValue(22)
+        win.doors.door_buttons["walk"].click()
+        del captured[:]
+        doors_flow.start_over(win)
+        self.assertEqual(
+            (win._year.value(), win._month.value(), win._hour.value()),
+            (5, 7, 15))
+        said = [box.currentText() for box, _e in win.when_bar._lists.values()]
+        self.assertEqual(said, ["Fifth summer", "Summer", "Afternoon"])
+        self.assertEqual(win._door, "look")
+        self.assertFalse(win._walking.isChecked())
+        self.assertEqual([j for j in captured if "OfferScene" in j], [],
+                         "the design that is going was drawn once more")
+        win.refresh()                        # the same place, opened again
+        self.assertIn('permaShowView("street")', "".join(captured))
+
     # ── V4.03 (F327): three doors, each with only what it needs ────────────
 
     #: What each door shows, besides the first row's (the doors, the moment,
