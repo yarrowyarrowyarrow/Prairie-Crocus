@@ -474,6 +474,7 @@ class TheWholeYard(unittest.TestCase):
         self.assertAlmostEqual(lines["walls"]["top"], 1.2, delta=0.02)
         r, g, b = lines["walls"]["colour"]
         self.assertLess(max(r, g, b) - min(r, g, b), 30, "a wall is coloured")
+        self.assertLess(max(r, g, b), 200, "white: its stones were not read")
         self.assertLess(lines["strip"]["top"], 0.05, "a swale stands up")
         beds = [s_ for s_ in self.got["site"]["surfaces"]
                 if s_["name"] == "surface:bed"]

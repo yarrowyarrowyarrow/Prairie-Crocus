@@ -57,6 +57,8 @@ async function push(w, sc, quality) {
   // The baked models arrive on their own and rebuild the scene when they do.
   await until(() => w.permaModelsReady(), 60000);
   await sleep(400);
+  // A picture that has come is put on when it is unpacked, and how long that takes is the computer's (V5.12).
+  if (typeof w.thingsNow === 'function') w.thingsNow();
 }
 
 // ── measuring ───────────────────────────────────────────────────────────────
@@ -103,12 +105,16 @@ function camera(w) {
 // ── what the ground is (V3.45) ──────────────────────────────────────────────
 
 // A material's colour as a person sees it, [r, g, b] in 0–255: its texture's
-// average where it has one, times its own colour.
-function seen(w, mat) {
-  let rgb = [255, 255, 255];
-  const img = mat.map && mat.map.image;
+// average where it has one, times its own colour, and times its points' own where it
+// is of stones or boards that each have one (`geo`, V5.12: 02m-things.js).
+function seen(w, mat, geo) {
+  let rgb = [255, 255, 255], img = mat.map && mat.map.image;
   if (!img) return [0, 2, 4].map((i) => parseInt(mat.color.getHexString().slice(i, i + 2), 16));
-  if (img && (img.getContext || img.data)) {        // painted on a canvas, or built and photographed (V4.81)
+  if (img.naturalWidth) {                            // a picture from a file
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    c.getContext('2d').drawImage(img, 0, 0, 128, 128); img = c;
+  }
+  if (img.getContext || img.data) {        // painted on a canvas, or built and photographed (V4.81)
     const d = img.data || img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
     const sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4 * 97) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
@@ -116,6 +122,10 @@ function seen(w, mat) {
     rgb = sum.map((v) => v / n);
   }
   const c = [mat.color.r, mat.color.g, mat.color.b];            // light, not a screen's numbers
+  if (geo && mat.userData.thing) {
+    const own = geo.attributes.color, n = own.count;
+    for (let k = 0; k < 3; k++) { let sum = 0; for (let i = 0; i < n; i++) sum += own.array[4 * i + k]; c[k] *= 2 * sum / n / 255; }
+  }
   return rgb.map((v, i) => Math.min(255, Math.round(255 * Math.pow(Math.pow(v / 255, 2.2) * c[i], 1 / 2.2))));
 }
 function box(w, o) {
@@ -155,7 +165,7 @@ function site(w) {
     // fence kinds since V3.73.
     else if (/^(fences|walls|frames)$/.test(o.name)
              || /^(hedges|fences|fence-panels):/.test(o.name))
-      out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material),
+      out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material, o.geometry),
                                                      see_through: !!o.material.transparent });
     else if (o.name === 'wall-tops') tops = box(w, o).top;         // the flat stones a wall is finished with (V5.12)
     // A pond's shore, a wet kind's floor, a rock garden's rocks (V3.73).
@@ -163,7 +173,7 @@ function site(w) {
       (out.extras[o.name] = out.extras[o.name] || []).push(row(areas(o)[0]));
     else if (o.name === 'rocks')
       out.extras.rocks = Object.assign(box(w, o), { count: o.userData.count,
-                                                    colour: seen(w, o.material) });
+                                                    colour: seen(w, o.material, o.geometry) });
     // Mulch rings, and a door, a downspout and a spigot on a wall (V3.76).
     else if (o.name === 'mulch-rings')
       out.extras.mulch = Object.assign(box(w, o), { count: o.userData.count,
