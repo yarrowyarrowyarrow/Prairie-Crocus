@@ -368,13 +368,27 @@ def fire_pit():
     R, H, th = 0.5, 0.36, 0.006
     q = np.linspace(0, np.pi * 1.5, 10)
     roll = np.stack([R + 0.019 + 0.019 * np.cos(np.pi - q), H - 0.019 + 0.019 * np.sin(np.pi - q) * 1.0], 1)
-    ys, around = np.linspace(0.0, H - 0.036, 12), np.linspace(0, TAU, 73)
+    ys, sides = np.linspace(0.0, H - 0.036, 15), 144
+    around = np.linspace(0, TAU, sides + 1)
     lick = sum(a * np.cos(k * around + rng.uniform(0, TAU)) for k, a in ((2, 0.030), (3, 0.034), (5, 0.028), (7, 0.022), (11, 0.016), (17, 0.010)))
-    soot = np.clip((ys[:, None] + lick[None] - 0.175) / 0.13, 0, 1) ** 1.4
-    damp = np.exp(-ys[:, None] / 0.028)
-    skin = (1 - 0.70 * soot)[..., None] * (1 - soot[..., None] * np.array([0.10, 0.04, 0.0])) * (1 - 0.30 * damp)[..., None]
-    t.turned([(R, y) for y in ys], "rust", 72, S["rust"], tint=skin.reshape(-1, 3))
-    t.turned(np.vstack([[(R - th, H - 0.016)], roll]), "rust", 72, S["rust"], tint=np.array([0.50, 0.50, 0.52]), sharp=1.2, flip=True)
+    soot = np.clip((ys[:, None] + lick[None] - 0.185) / 0.10, 0, 1) ** 1.3
+    # The paint it came in is long gone and the steel under it has gone two ways: orange where the wet stands, grey
+    # and scaled where the fire was against it; and from its lip the rain has run down, each run as far as it got.
+    hot = np.clip((ys[:, None] + 1.4 * lick[None] - 0.225) / 0.07, 0, 1) * (0.55 + 0.45 * np.cos(around * 1.0 - 0.6))[None]
+    runs = np.zeros((len(ys), sides + 1))
+    for _ in range(46):
+        a, w, far, k = rng.uniform(0, TAU), rng.uniform(0.012, 0.042), rng.uniform(0.09, 0.33), rng.uniform(0.35, 1.0)
+        side = np.abs(np.angle(np.exp(1j * (around - a)))) / w
+        runs = np.maximum(runs, k * np.clip(1.6 - side, 0, 1)[None] * np.clip((ys[:, None] - (ys[-1] - far)) / 0.05, 0, 1))
+    damp = np.exp(-ys[:, None] / 0.045) * (0.6 + 0.4 * np.cos(3 * around + 1.0)[None])
+    lay = lambda c, of, share: c * (1 - share[..., None]) + c * np.asarray(of, float) * share[..., None]
+    skin = np.tile(np.array([1.34, 1.16, 0.98]), (len(ys), sides + 1, 1))
+    skin = lay(skin, (1.24, 0.96, 0.62), np.clip(damp, 0, 1))
+    skin = lay(skin, (0.34, 0.37, 0.43), soot * 0.92)
+    skin = lay(skin, (1.75, 1.95, 2.25), hot * soot * 0.55)
+    skin = lay(skin, (0.58, 0.50, 0.44), runs * 0.72)
+    t.turned([(R, y) for y in ys], "rust", sides, S["rust"], tint=skin.reshape(-1, 3))
+    t.turned(np.vstack([[(R - th, H - 0.016)], roll]), "rust", 72, S["rust"], tint=np.array([0.80, 0.74, 0.72]), sharp=1.2, flip=True)
     t.turned([(R - th, H - 0.016), (R - th, 0.24), (R - th, 0.12), (R - th, 0.0)], "rust", 72, S["rust"], tint=np.array([0.24, 0.26, 0.30]), flip=False)
     # Where it is welded, and the feet it stands on.
     y = np.linspace(0.004, H - 0.034, 24)
@@ -640,7 +654,7 @@ def door():
     return t
 
 
-def section(w, d, ribs=3, deep=0.0035):
+def section(w, d, ribs=3, deep=0.0062):
     """Round a rainwater pipe: a box with its corners rounded and its faces pressed into ribs."""
     c, out = 0.010, []
     for (ax, ay), (bx, by), n in (((-w / 2 + c, d / 2), (w / 2 - c, d / 2), (0, 1)), ((w / 2, d / 2 - c), (w / 2, -d / 2 + c), (1, 0)), ((w / 2 - c, -d / 2), (-w / 2 + c, -d / 2), (0, -1)), ((-w / 2, -d / 2 + c), (-w / 2, d / 2 - c), (-1, 0))):
@@ -649,7 +663,7 @@ def section(w, d, ribs=3, deep=0.0035):
         for i in range(k + 1):
             f = i / k
             r = ribs if far > 0.045 else ribs - 1
-            press = deep * (0.5 - 0.5 * np.cos(TAU * r * f)) ** 1.6
+            press = deep * (0.5 - 0.5 * np.cos(TAU * r * f)) ** 2.2
             out.append((ax + (bx - ax) * f - n[0] * press, ay + (by - ay) * f - n[1] * press))
         q = np.pi / 4
         mx, my = {(0, 1): (w / 2 - c, d / 2 - c), (1, 0): (w / 2 - c, -d / 2 + c), (0, -1): (-w / 2 + c, -d / 2 + c), (-1, 0): (-w / 2 + c, d / 2 - c)}[n]
@@ -658,8 +672,9 @@ def section(w, d, ribs=3, deep=0.0035):
     return np.array(out)
 
 
-def sweep(t, path, sec, look, up, tint=1.0, group=None, sheet=None, scale=None):
-    """`sec` (across, out) carried along `path`; mitred where it bends."""
+def sweep(t, path, sec, look, up, tint=1.0, group=None, sheet=None, scale=None, soil=None):
+    """`sec` (across, out) carried along `path`; mitred where it bends. `soil`: what the rain has left on it, a
+    colour for each point round it (n, 3), and a share of it for each place along it."""
     path = np.asarray(path, float)
     sheet = sheet or S[look]
     n = len(path)
@@ -683,7 +698,11 @@ def sweep(t, path, sec, look, up, tint=1.0, group=None, sheet=None, scale=None):
         nor.append(nn[:, :1] * x + nn[:, 1:] * o)
         uv.append(np.stack([np.full(k, run[i] / sheet), v / sheet], 1))
     tri = [q for i in range(n - 1) for j in range(k - 1) for q in ((i * k + j, i * k + j + 1, i * k + k + j), (i * k + j + 1, i * k + k + j + 1, i * k + k + j))]
-    t.add(look, np.vstack(pos), np.vstack(nor), np.vstack(uv), tri, tint, group)
+    col = tint
+    if soil is not None:
+        of, share = np.vstack([soil[0], soil[0][:1]]), np.asarray(soil[1], float)
+        col = np.concatenate([np.asarray(tint, float) * (1 + (of - 1) * s) for s in share])
+    t.add(look, np.vstack(pos), np.vstack(nor), np.vstack(uv), tri, col, group)
 
 
 def downspout():
@@ -694,14 +713,20 @@ def downspout():
     tone = np.array([0.80, 0.79, 0.755])
     sec = section(0.080, 0.058)
     z = 0.040
-    sweep(t, [(0, 0.27, z), (0, 0.283, z), (0, 0.30, z), (0, 0.36, z), (0, 0.77, z), (0, 1.24, z), (0, 1.27, z)], sec, "paint", (0, 0, 1), tone, "pipe")
+    # How far each point round it lies down in a groove: there the dust stays.
+    r = np.max(np.abs(sec) / np.array([0.040, 0.029]), axis=1)
+    low = np.clip((1 - r) / 0.10, 0, 1)[:, None] * (np.abs(sec[:, :1]) < 0.033)
+    dust = 1 - low * np.array([0.11, 0.125, 0.15])
+    streak = 1 - (0.07 * (0.5 + 0.5 * np.sin(np.arange(len(sec)) * 0.9 + 0.7)))[:, None] * np.array([0.9, 1.0, 1.15])
+    grime = dust * streak
+    sweep(t, [(0, 0.27, z), (0, 0.283, z), (0, 0.30, z), (0, 0.36, z), (0, 0.77, z), (0, 1.24, z), (0, 1.27, z)], sec, "paint", (0, 0, 1), tone, "pipe", soil=(grime, [1.5, 1.45, 1.4, 1.25, 1.0, 1.0, 1.0]))
     # The elbow at the foot, crimped, and the length that carries the water out.
     a = np.linspace(0, 1, 9) * np.pi * 0.42
     bend = np.stack([0 * a, 0.205 - 0.070 * np.sin(a), z + 0.070 * (1 - np.cos(a))], 1)
     e = unit(bend[-1] - bend[-2])
     path = np.vstack([[[0, 0.292, z]], bend, [bend[-1] + e * 0.03, bend[-1] + e * 0.31]])
-    crimp = np.r_[1.05, 1.04, 0.975, 1.03, 0.975, 1.03, 0.975, 1.03, 0.975, 1.03, 1.0, 1.0]
-    sweep(t, path, sec, "paint", (0, 1, 1), tone, "foot", scale=crimp)
+    crimp = np.r_[1.05, 1.045, 0.955, 1.04, 0.955, 1.04, 0.955, 1.04, 0.955, 1.04, 1.0, 1.0]
+    sweep(t, path, sec, "paint", (0, 1, 1), tone, "foot", scale=crimp, soil=(grime * np.array([0.97, 0.95, 0.915]), np.where(crimp < 1, 1.7, 1.25)))
     # Its mouth: the inside of its last few centimetres, dark, and nothing behind the rest of its skin.
     at = lambda q, k: np.array([q + np.array([1, 0, 0]) * p[0] * k + unit(np.cross([1.0, 0, 0], e)) * -p[1] * k for p in sec])
     lip, deep = at(path[-1], 0.965), at(path[-1] - e * 0.05, 0.93)
@@ -713,15 +738,22 @@ def downspout():
     t.add("paint", np.vstack([rim, lip]), np.tile(e, (2 * m, 1)), np.vstack([rim, lip])[:, :2] / S["paint"],
           [q for j in range(m) for q in ((j, (j + 1) % m, m + j), ((j + 1) % m, m + (j + 1) % m, m + j))], tone * 0.8, "foot")
     t.end(deep, e, "iron", tint=0.10, group="foot")
-    for y in (0.0, ):
-        box(t, (-0.052, y - 0.0125, z - 0.031), (0.052, y + 0.0125, z + 0.0330), "paint", tone * 0.97, 0.002, "strap")
-        for s in (-1, 1):
-            box(t, (min(s * 0.044, s * 0.078), y - 0.0125, -0.002), (max(s * 0.044, s * 0.078), y + 0.0125, 0.0045), "paint", tone * 0.97, 0.001, "strap")
-            head(t, (s * 0.066, y, 0.0045), (0, 0, 1), "zinc", 0.0048, 0.0026, 0.8, 6, "strap")
+    # What holds it: a band a thumb and a half wide, folded out flat onto the wall and screwed there. And under it
+    # the end of the upper length, slipped into the lower one, whose mouth stands out round it with a line of shade.
+    b = 0.019
+    box(t, (-0.0455, -b, z - 0.034), (0.0455, b, z + 0.0345), "paint", tone * 0.93, 0.003, "strap")
+    for s in (-1, 1):
+        box(t, (min(s * 0.041, s * 0.086), -b, -0.002), (max(s * 0.041, s * 0.086), b, 0.0050), "paint", tone * 0.93, 0.0012, "strap")
+        head(t, (s * 0.070, 0.0, 0.0050), (0, 0, 1), "zinc", 0.0072, 0.0040, 0.62, 8, "strap")
+    head(t, (0.0, 0.0, z + 0.0345), (0, 0, 1), "zinc", 0.0052, 0.0028, 0.62, 8, "strap")
+    sweep(t, [(0, -0.142, z), (0, -0.139, z), (0, -0.074, z), (0, -0.071, z)], sec, "paint", (0, 0, 1), tone * 0.97, "strap", scale=np.r_[1.005, 1.075, 1.075, 1.045], soil=(grime, [1.2, 1.0, 1.0, 1.6]))
+    sweep(t, [(0, -0.0712, z), (0, -0.0640, z)], sec, "paint", (0, 0, 1), tone * 0.42, "strap", scale=np.r_[1.045, 1.004])
+    for s in (-1, 1):
+        head(t, (s * 0.0135, -0.106, z + 0.0312), (0, 0, 1), "zinc", 0.0046, 0.0024, 0.6, 8, "strap")
     # Its head: up from the pipe, out under the eave, and up into the trough.
     zo = 0.45
     q = [(0, -0.03, z), (0, 0.02, z), (0, 0.045, z + 0.008), (0, 0.066, z + 0.030), (0, 0.255, zo - 0.030), (0, 0.276, zo - 0.008), (0, 0.300, zo), (0, 0.42, zo)]
-    sweep(t, q, sec * 1.02, "paint", (0, 0, 1), tone, "head", scale=np.r_[1.04, 1.0, 1.03, 1.0, 1.0, 1.03, 1.0, 1.0])
+    sweep(t, q, sec * 1.02, "paint", (0, 0, 1), tone, "head", scale=np.r_[1.04, 1.0, 1.04, 0.985, 1.0, 1.04, 0.985, 1.0], soil=(grime, [1.0, 1.0, 1.5, 1.5, 1.0, 1.5, 1.5, 1.0]))
     # The splash block: a trough of concrete, open at the far end.
     n = 11
     zz = np.linspace(0.10, 0.70, n)

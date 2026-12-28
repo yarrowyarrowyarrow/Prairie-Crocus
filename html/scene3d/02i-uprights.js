@@ -61,7 +61,9 @@ GROUND_OF.hedge_bare = { make: 'stems', laid: true, alone: true, size: 1.6, px: 
 GROUND_OF.sprig_bare = { make: 'sprigs', laid: true, alone: true, size: 2 * _UP_SPRIG, px: 512, deep: 0.05, through: 0.35 };
 
 // Half a leaf's width along it, base to tip, as a share of its widest.
-const _UP_FORM = { oval: [0.12, 0.76, 1, 0.74, 0.04], heart: [0.46, 0.96, 1, 0.86, 0.6, 0.3, 0.02], leaflet: [0.35, 0.95, 0.9, 0.3] };
+const _UP_FORM = { oval: [0.12, 0.76, 1, 0.74, 0.04], heart: [0.46, 0.96, 1, 0.86, 0.6, 0.3, 0.02], leaflet: [0.35, 0.95, 0.9, 0.3],
+  // (Fallen ones, V5.12: nearly round as an aspen's, lobed as an oak's, cut deep as a maple's.)
+  round: [0.42, 0.92, 1, 0.9, 0.6, 0.06], lobed: [0.1, 0.36, 0.2, 0.66, 0.36, 0.98, 0.52, 1, 0.5, 0.6, 0.12], cut: [0.3, 0.9, 0.4, 1, 0.32, 0.68, 0.24, 0.3, 0.02] };
 
 // ── the pieces ──────────────────────────────────────────────────────────────
 
@@ -258,7 +260,8 @@ function uprightMat(square, look, tint, snow) {
   const made = groundSquare(square);
   if (!made) return null;
   // Only what faces from the sun casts: what faces it is not in its own shade.
-  const how = UPRIGHT_LOOK[look], opts = Object.assign({ shadowSide: THREE.BackSide }, how.flat ? { alphaTest: 0.42, side: THREE.DoubleSide } : {});
+  // (Shoots are cut out; grass, `fine`, is there by the share of a pixel it covers, as the plants' own cards are: 15ia-handcards.js.)
+  const how = UPRIGHT_LOOK[look], opts = Object.assign({ shadowSide: THREE.BackSide }, how.flat ? Object.assign({ side: THREE.DoubleSide }, how.fine ? { alphaToCoverage: _hdCardSoft() } : { alphaTest: 0.42 }) : {});
   const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1 }, opts)), made, how, 0, false);
   mat.userData.ground.uGdSnow = { value: snow ? 1 : 0 };
   mat.userData.look = square;
@@ -503,7 +506,9 @@ function hedgeShoots(shape, size, per, seed, into, above) {
       const cell = Math.floor(rng() * 4), foot = _upAdd(at, go, -c * k * into), i0 = out.length / 3, lit = _upUnit([N[0] * 0.7 + n[0], N[1] * 0.7 + n[1] + 0.1, N[2] * 0.7 + n[2]]);
       for (const [p, q] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
         const w = _upAdd(_upAdd(foot, T, p * c * k), go, q * c * k);
-        out.push(...w); nrm.push(...lit); tan.push(...T); face.push((cell % 2 + 0.5 + p * 0.98) * c, ((cell >> 1) + 0.01 + q * 0.98) * c, face0[idx[t] * 4 + 2] + 0.1, _UP_AMONG);
+        // (One that stands up out of the top is in the open sun, and lit as grass that stands is: lit as the hedge's side they were black cut-outs.)
+        const up = n[1] > 0.6;
+        out.push(...w); nrm.push(...lit); tan.push(...T); face.push((cell % 2 + 0.5 + p * 0.98) * c, ((cell >> 1) + 0.01 + q * 0.98) * c, up ? 0.72 + 0.28 * q : face0[idx[t] * 4 + 2] + 0.1, up ? 1.8 : _UP_AMONG);
       }
       ix.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
     }

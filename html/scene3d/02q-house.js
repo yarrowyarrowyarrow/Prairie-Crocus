@@ -33,7 +33,7 @@ Object.assign(GROUND_OF, {
               tones: ['#c4c0bb', '#bcb8b2', '#b4afa9', '#c0bab2', '#aca7a1', '#c8c3bb', '#b8b2ae'] },
 });
 Object.assign(UPRIGHT_LOOK, {
-  laps: { vary: [0.02, 0.06, 0.05], shine: 0.03, glow: 0, face: true },
+  laps: { vary: [0.02, 0.06, 0.05], shine: 0.03, glow: 0, face: true, lap: [0.18, 0.0135] },
   shingles: { vary: [0.05, 0.12, 0.06], shine: 0.03, glow: 0, face: true },
   concrete: { vary: [0.05, 0.14, 0.05], shine: 0.02, glow: 0, face: true },
 });
@@ -220,11 +220,15 @@ function _hsTrough(e, tone) {
   g.applyMatrix4(m); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
-// A board along a sloping edge from q to r, `h` deep, standing `t` out toward (ox, oz).
-function _hsRake(q, r, ox, oz, h, t, tone) {
-  const P = [], at = (p, up, out) => [p.x + ox * out, p.y + up, p.z + oz * out], quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d), s = (r.x - q.x) * oz - (r.z - q.z) * ox > 0;
-  const [a, b] = s ? [q, r] : [r, q];
-  quad(at(a, -h, t), at(b, -h, t), at(b, 0, t), at(a, 0, t)); quad(at(a, 0, t), at(b, 0, t), at(b, 0, -0.01), at(a, 0, -0.01)); quad(at(a, -h, -0.01), at(b, -h, -0.01), at(b, -h, t), at(a, -h, t)); quad(at(b, -h, -0.01), at(a, -h, -0.01), at(a, 0, -0.01), at(b, 0, -0.01));
+// A board along a sloping edge from q to r, `h` deep, standing `t` out toward (ox, oz). `tail`: how deep it is at its foot, where
+// it is sawn off level behind the eavestrough's end: as deep as the rest of it, a tongue of it hung out under the trough.
+function _hsRake(q, r, ox, oz, h, t, tone, tail) {
+  const P = [], at = (p, up, out) => [p.x + ox * out, p.y + up, p.z + oz * out], s = (r.x - q.x) * oz - (r.z - q.z) * ox > 0, [a, b] = s ? [q, r] : [r, q], low = a.y < b.y ? a : b, high = low === a ? b : a;
+  const k = tail && tail < h ? (h - tail) / Math.max(1e-6, high.y - low.y) : 1, saw = k < 0.9 ? low.clone().lerp(high, k) : null;      // where its lower edge comes down to the cut
+  // Its outline, from outside and against the clock: [where along it, how far under its top].
+  const line = [[a, 0], ...(saw && low === a ? [[a, -tail], [saw, -h]] : [[a, -h]]), ...(saw && low === b ? [[saw, -h], [b, -tail]] : [[b, -h]]), [b, 0]], put = (i, out) => at(line[i][0], line[i][1], out), n_ = line.length;
+  for (let i = 1; i + 1 < n_; i++) { P.push(...put(0, t), ...put(i, t), ...put(i + 1, t)); P.push(...put(0, -0.01), ...put(i + 1, -0.01), ...put(i, -0.01)); }
+  for (let i = 0; i < n_; i++) { const j = (i + 1) % n_; P.push(...put(i, t), ...put(i, -0.01), ...put(j, -0.01), ...put(i, t), ...put(j, -0.01), ...put(j, t)); }
   const g = new THREE.BufferGeometry(), n = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
   const uv = new Float32Array(n * 2), col = new Float32Array(n * 4); for (let i = 0; i < n; i++) { uv[2 * i] = Math.hypot(P[3 * i] - a.x, P[3 * i + 2] - a.z); uv[2 * i + 1] = P[3 * i + 1]; col.set([...tone, 0.95], i * 4); }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
@@ -313,7 +317,7 @@ function houseDressed(group, look, parts, snow) {
         // The board stands in under the shingles' edge, which is seen past it: the other way about, the far gable's
         // board showed over the roof as a row of white dots.
         const in_ = (v) => new THREE.Vector3(v.x - o.x * 0.036, v.y - 0.008, v.z - o.z * 0.036);
-        wood.push(_hsRake(in_(p), in_(q), o.x, o.z, 0.17, 0.024, trim), _hsRake(p.clone().setY(p.y - 0.001), q.clone().setY(q.y - 0.001), o.x, o.z, 0.011, 0.001, dark));
+        wood.push(_hsRake(in_(p), in_(q), o.x, o.z, 0.17, 0.024, trim, 0.098), _hsRake(p.clone().setY(p.y - 0.001), q.clone().setY(q.y - 0.001), o.x, o.z, 0.011, 0.001, dark));
       } else if (n.dot(other) < 0.98) for (const m of [n, other]) {
         // A cap down each side of it, its courses across the ridge.
         const d = new THREE.Vector3().crossVectors(e, m).normalize(); if (d.y > 0) d.negate();

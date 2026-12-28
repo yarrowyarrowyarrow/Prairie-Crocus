@@ -37,6 +37,15 @@
       if (!w.permaBootError && !d.startsWith('failed to load qrc:')) note('viewer', d);
       return shown(detail);
     };
+    // A shader that the driver refuses throws nothing: three.js says so on the
+    // console, and what it was for is not drawn. (V5.12: all the grass of a
+    // meadow was gone that way, and every page here would have passed.)
+    const said = w.console.error;
+    w.console.error = function (...of) {
+      const d = String(of[0]);
+      if (/^THREE\.WebGLProgram: Shader Error/.test(d)) note('viewer', 'a shader was refused: ' + (d.match(/ERROR: [^\n]*/g) || ['it does not link']).slice(0, 3).join('; '));
+      return said.apply(w.console, of);
+    };
   })();
 
   // What a page measures is drawn at the detail it asked for, however slow the
@@ -49,6 +58,16 @@
     if (!w || typeof w.permaAdaptHold !== 'function') { setTimeout(hold, 20); return; }
     w.permaAdaptHold();
   })();
+
+  // three.js looks whether a program was refused when it is first drawn with, so
+  // what is behind the camera is not looked at. everyShader(w) asks it of all
+  // that stands: how many there are.
+  window.everyShader = (w) => {
+    const r = w.eval('renderer');
+    r.compile(w.eval('scene'), w.eval('camera'));
+    for (const p of r.info.programs) p.getUniforms();
+    return r.info.programs.length;
+  };
 
   // A page that waits out seconds of page time has the viewer draw every frame
   // of them, sixty a second while an animal is in view, and where there is no

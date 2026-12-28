@@ -378,9 +378,15 @@ function buildLines(group, lines, terrain, month) {
       const posts = _stops(pts, 2.4);
       const box = wood ? uprightBox : _boxBetween;
       posts.forEach(([x, y], i) => fence.push(box(x - 0.05, y, x + 0.05, y, terrain, 0, h + 0.08, 0.1, !!wood, i * 0.33)));
-      for (let i = 0; i + 1 < posts.length; i++)
-        [0.2, 0.5, 0.8].forEach((up, k) => fence.push(box(posts[i][0], posts[i][1], posts[i + 1][0],      // the top rail under the posts' tops
-          posts[i + 1][1], terrain, up * h, 0.12 * h, 0.03, false, wood ? i * 3 + k : 0)));
+      // The rails are nailed to one face of the posts, end to end on them, with the post's shade behind and a line between
+      // two (V5.12: let into the middle of each, they grew out of it). At a bend one runs on to where it meets the next.
+      const thick = 0.026, off = 0.05 + thick / 2, way = posts.slice(1).map((q, i) => { const dx = q[0] - posts[i][0], dy = q[1] - posts[i][1], l = Math.hypot(dx, dy) || 1e-6; return [dx / l, dy / l]; });
+      const bend = (i) => { const a = way[i - 1], b = way[i]; if (!a || !b) return a || b ? 0.05 : 0; const t = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); return Math.max(-0.12, Math.min(0.12, off * Math.tan(Math.max(-2.4, Math.min(2.4, t)) / 2))) - 0.0015; };
+      way.forEach(([ux, uy], i) => {
+        const a = bend(i), b = bend(i + 1), nx = uy * off, ny = -ux * off, p = posts[i], q = posts[i + 1];
+        [0.2, 0.5, 0.8].forEach((up, k) => fence.push(box(p[0] + nx - ux * a, p[1] + ny - uy * a, q[0] + nx + ux * b, q[1] + ny + uy * b,      // the top rail under the posts' tops
+          terrain, up * h, 0.12 * h, thick, false, wood ? i * 3 + k : 0)));
+      });
     } else {
       // An existing hedge (V3.75), at its height and width, in its kind's
       // green (HEDGE_LOOK, 02d-kinds.js).

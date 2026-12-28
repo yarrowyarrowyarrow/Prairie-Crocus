@@ -169,7 +169,7 @@ function copingLaid(group, walls, terrain) {
       const [ax, ay] = pts[i], [bx, by] = pts[i + 1], l = Math.hypot(bx - ax, by - ay), from = start[i], to = l - start[i + 1]; if (to - from < 0.12) continue;
       const cuts = [from]; while (cuts[cuts.length - 1] < to) cuts.push(cuts[cuts.length - 1] + 0.34 + 0.3 * rng());
       const k = (to - from) / (cuts[cuts.length - 1] - from), ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain), turn = new THREE.Matrix4().makeRotationY(way[i]).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(gb - ga, l)));
-      for (let c = 0; c + 1 < cuts.length; c++) { const a = from + (cuts[c] - from) * k, b = from + (cuts[c + 1] - from) * k, m = (a + b) / 2 / l; lay(rng, ax + (bx - ax) * m, ay + (by - ay) * m, ga + (gb - ga) * m, h, w, b - a - 0.007, turn); }
+      for (let c = 0; c + 1 < cuts.length; c++) { const a = from + (cuts[c] - from) * k, b = from + (cuts[c + 1] - from) * k, m = (a + b) / 2 / l; lay(rng, ax + (bx - ax) * m, ay + (by - ay) * m, ga + (gb - ga) * m, h, w, b - a + 0.016, turn); }      // (their ends are hewn and not cut: up against each other, or the lawn is seen between two)
     }
   }
   const [mesh] = thingsJoined(group, all); mesh.name = 'wall-tops';
@@ -179,12 +179,20 @@ function copingLaid(group, walls, terrain) {
 // All of them, one mesh to a look. userData.areas: whose each stretch of its corners is.
 // `size`: how large a thing of stone is, whose grain stays what it was; `tone`: its own stone's;
 // `foot`: [the ground's height, how far up from it less of the sky is seen].
+// What a pane tells the windows' own glass (_hsPane, 02q-house.js): that nothing hangs behind it, how wide and high it is, and how
+// far along it each point lies, in metres. Until it did, a door's three panes had a beige blind drawn right down over them.
+const _TG_GLASS_M = 0.3;                                    // (its sheet's side: tools/yard_things/made.py)
+function _tgPane(p, from, uv, pane) {
+  let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+  for (let i = 0; i < p.n; i++) { u0 = Math.min(u0, p.uv[2 * i]); u1 = Math.max(u1, p.uv[2 * i]); v0 = Math.min(v0, p.uv[2 * i + 1]); v1 = Math.max(v1, p.uv[2 * i + 1]); }
+  for (let i = 0; i < p.n; i++) { uv[2 * (from + i)] = (p.uv[2 * i] - u0) * _TG_GLASS_M; uv[2 * (from + i) + 1] = (p.uv[2 * i + 1] - v0) * _TG_GLASS_M; pane.set([0.99, (u1 - u0) * _TG_GLASS_M, (v1 - v0) * _TG_GLASS_M, 0], 4 * (from + i)); }
+}
 function thingsJoined(group, all) {
   const by = new Map(), out = [];
   for (const t of all) { if (!by.has(t.part.look)) by.set(t.part.look, []); by.get(t.part.look).push(t); }
   for (const [look, list] of by) {
     const n = list.reduce((a, t) => a + t.part.n, 0), m = list.reduce((a, t) => a + t.part.idx.length, 0);
-    const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), uv = new Float32Array(2 * n), col = new Uint8Array(4 * n), dry = new Uint8Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), areas = [];
+    const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), uv = new Float32Array(2 * n), col = new Uint8Array(4 * n), dry = new Uint8Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), areas = [], pane = look === 'glass' ? new Float32Array(4 * n) : null;
     let v = 0, f = 0;
     for (const t of list) {
       const p = t.part, e = t.at.elements, q = new THREE.Matrix3().getNormalMatrix(t.at).elements;
@@ -201,10 +209,11 @@ function thingsJoined(group, all) {
         const up = Math.min(1, Math.max(0, (pos[3 * i + 1] - t.foot[0]) / t.foot[1])); col[4 * i + 3] *= 0.45 + 0.55 * up * (2 - up);
       }
       for (let i = 0; i < p.idx.length; i++) idx[f + i] = p.idx[i] + v;
+      if (pane) _tgPane(p, v, uv, pane);
       areas.push({ id: t.id, group: p.group, from: v, to: v + p.n });
       v += p.n; f += p.idx.length;
     }
-    const geo = new THREE.BufferGeometry();
+    const geo = new THREE.BufferGeometry(); if (pane) geo.setAttribute('aPane', new THREE.BufferAttribute(pane, 4));
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(dry, 1, true));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));

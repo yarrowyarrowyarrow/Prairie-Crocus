@@ -23,7 +23,9 @@ iframe{width:640px;height:480px;border:0;display:block}
 //   * `panes`: every window of the yard's own buildings: where, and which it is of all
 //     (0.99 hangs no cloth, 02q-house.js);
 //   * `shade`: how dark what lies under the plants is, and how many of each;
-//   * `sun`: how many dots the sun's shadow map has.
+//   * `sun`: how many dots the sun's shadow map has;
+//   * `shaders`: how many programs draw it. One that is refused is among the page's errors (probe_watch.js),
+//     and `refused`, once, is what is said of one that is wrong on purpose.
 // The result goes into document.title as "MEASURED {...}".
 
 const out = document.getElementById('out');
@@ -57,7 +59,7 @@ function report(w, scene, at, along) {
       for (let i = a.from; i < a.to; i++) { const x = p.getX(i), y = -p.getZ(i), up = p.getY(i); t.low = Math.min(t.low, up); t.high = Math.max(t.high, up); t.box = [Math.min(t.box[0], x), Math.min(t.box[1], y), Math.max(t.box[2], x), Math.max(t.box[3], y)]; }
     }
     const pane = o.geometry.attributes.aPane;
-    if (pane) for (let i = 0; i < p.count; i += 4) got.panes.push([round(p.getX(i)), round(-p.getZ(i)), round(pane.getX(i))]);
+    if (pane && !/^thing:/.test(o.name)) for (let i = 0; i < p.count; i += 4) got.panes.push([round(p.getX(i)), round(-p.getZ(i)), round(pane.getX(i))]);
   });
   w.eval('plantsGroup').traverse((o) => { if (o.name === 'contact-shadows') got.shade.push([round(o.material.opacity), o.count]); });
   for (const k in at) got.at[k] = [round(w.groundHeightAt(...at[k], terrain)), round(w.snowTopAt(...at[k]))];
@@ -77,7 +79,12 @@ function report(w, scene, at, along) {
       const f = job.scenes[name].focus; w.eval('camera').position.set((f.min_x + f.max_x) / 2, 1.6, -(f.min_y + 2)); w.eval('controls').target.set((f.min_x + f.max_x) / 2, 0.6, -(f.min_y + 6)); w.eval('controls').update();
       w.bladesNow(); got.runs[name + ' ' + detail] = report(w, job.scenes[name], job.at, job.along || {});
       const b = w.eval('designGroup').getObjectByName('blades'); got.runs[name + ' ' + detail].blades = b ? (b.geometry.instanceCount || b.count || 0) : 0;
+      got.runs[name + ' ' + detail].shaders = everyShader(w);
     }
+    // And whether a refused one would have been said at all (probe_watch.js).
+    const box = document.getElementById('probe-errors'), was = box.textContent, T = w.eval('THREE');
+    const bad = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ fragmentShader: 'void main() { gl_FragColor = vec4( nothingOfThatName ); }' }));
+    w.eval('scene').add(bad); everyShader(w); w.eval('scene').remove(bad); got.refused = box.textContent.slice(was.length); box.textContent = was;
     const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
     document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
   } catch (e) {

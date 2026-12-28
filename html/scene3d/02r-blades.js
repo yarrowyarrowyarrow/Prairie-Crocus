@@ -89,7 +89,7 @@ vBlC *= mix( vec3( 1.0 ), blWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.8
 // No two of a colour: one yellower, one bluer, and here and there one that is last year's.
 float blOwn = fract( aRoot.z * 7.37 + blRnd * 31.7 ), blDry = max( blStalk, step( fract( aRoot.z * 3.1 + blRnd * 91.3 ), uBlHow[ blK ].y ) );
 vBlC *= mix( vec3( 0.80, 0.90, 0.78 ), vec3( 1.24, 1.14, 1.12 ), blOwn ) * ( 0.88 + 0.24 * fract( blRnd * 17.9 ) );
-vBlC = mix( vBlC, dot( vBlC, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.68, 1.40, 0.86 ), blDry );
+vBlC = mix( vBlC, dot( vBlC, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.50, 1.42, 0.90 ), blDry );
 `;
 const _BL_PARS = `varying vec3 vBlC, vBlN, vBlW; varying float vBlUp;
 uniform sampler2D uBlMean, uGdShade; uniform vec4 uGdShadeBox; uniform float uBlGlow;
@@ -135,11 +135,11 @@ function bladesShared() { return _BL.geo ? [_BL.geo] : []; }        // (what a r
 
 // (x, y) -> which grass is seen there, or -1: the topmost ground, where no path, wall or ring of mulch lies over it.
 function _blAt(sc) {
-  const lies = _gdLies(sc), over = _tuftLines(sc), swales = (sc.lines || []).some((l) => l.look === 'swale');
+  const lies = _gdLies(sc), over = _tuftLines(sc), stones = flagsOver(sc), swales = (sc.lines || []).some((l) => l.look === 'swale');
   const low = (sc.structures || []).filter((s) => /fire_pit|downspout/.test(s.struct_id || '')).map((s) => [s.x, s.y, s.struct_id === 'fire_pit' ? (s.size_m || 2) * 0.33 : 0.3]);
   return (x, y) => {
     const k = _BL_KINDS.indexOf(_gdTopAt(lies, x, y));
-    if (k < 0 || over(x, y)) return -1;
+    if (k < 0 || over(x, y) || stones && stones(x, y)) return -1;
     for (const [a, b, r] of low) if (Math.hypot(x - a, y - b) < r) return -1;
     if (swales && k === 0 && siteShapeAt(x, y) < -0.12) return -1;                 // (its stones)
     return k;
@@ -181,8 +181,9 @@ function buildBlades(group, sc) {
   group.add(mesh);
   const year = seasonGround(sc.month), lies = new Set([sc.ground, ...(sc.surfaces || []).map((s) => s.kind)]);      // (a square is made for grass that is there)
   _blades = { mesh, ground: _BL_GROUND, terrain: sc.terrain || null, mean: square.mean, glow: waking ? 0.2 : GROUND_LOOK.lawn.glow, rows: _BL_KINDS.map((k) => {
-    const look = GROUND_LOOK[k], made = lies.has(k) && groundSquare(waking ? look.asleep : look.of), own = look.tint || [1, 1, 1], turned = (GROUND_TINT[/meadow/.test(k) ? 'meadow' : k] || GROUND_TINT.lawn)[year] || [1, 1, 1];
-    return { col: (made || square).mid.toArray().map((v, c) => v * own[c] * turned[c]), vary: look.vary, how: [BLADES.kinds[k].lean, waking ? 0.45 : year === 'dormant' ? BLADES.kinds[k].dry + 0.2 : BLADES.kinds[k].dry, waking ? 0 : BLADES.kinds[k].seed, 0] };
+    const look = GROUND_LOOK[k], made = lies.has(k) && groundSquare(waking ? look.asleep : look.of), own = look.tint || [1, 1, 1], turned = (GROUND_TINT[/meadow/.test(k) ? 'meadow' : k] || GROUND_TINT.lawn)[year] || [1, 1, 1], among = typeof TUFTS !== 'undefined' && TUFTS[k] ? TUFTS[k].light : [1, 1, 1];
+    // (Among grass that stands in bunches they are as light as those, or each is a dark tick against them: 02p-tufts.js.)
+    return { col: (made || square).mid.toArray().map((v, c) => v * own[c] * turned[c] * among[c]), vary: look.vary, how: [BLADES.kinds[k].lean, waking ? 0.45 : year === 'dormant' ? BLADES.kinds[k].dry + 0.2 : BLADES.kinds[k].dry, waking ? 0 : BLADES.kinds[k].seed, 0] };
   }) };
   _BL.last = null;
 }

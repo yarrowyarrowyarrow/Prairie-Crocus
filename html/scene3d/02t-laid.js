@@ -20,9 +20,9 @@
 // pictures they were (02g-ground.js, 02i-uprights.js).
 
 // `each`: how far from the middle of one flag to the next; `joint`: between two; `proud`: how far over their bed they lie.
-const FLAG = { each: 0.47, joint: 0.03, proud: [0.003, 0.011], edge: 0.0055, most: 1000, tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585', '#b1a18d', '#aca596'] };
+const FLAG = { each: 0.47, joint: 0.03, proud: [0.003, 0.011], edge: 0.0034, most: 1000, tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585', '#b1a18d', '#aca596'] };
 const COURSE = { long: 0.2, wide: 0.1 };                // a paver on its end, and beside the next
-const WALL = { rows: [0.1, 0.19], long: [0.2, 0.46], gap: 0.006, most: 1100, tones: ['#9a958c', '#8b867d', '#aba596', '#7f7b74', '#a39b8b', '#918f8a', '#a08f7e'] };
+const WALL = { rows: [0.1, 0.19], long: [0.2, 0.46], gap: 0.006, bond: 0.09, most: 1100, tones: ['#9a958c', '#8b867d', '#aba596', '#7f7b74', '#a39b8b', '#918f8a', '#a08f7e'] };
 
 GROUND_LOOK.flag_bed = { of: 'grit', vary: [0.08, 0.16, 0.1], shine: 0.01, glow: 0, cut: true, shore: true };
 SURFACE_LOOK.flag_bed = Object.assign({}, SURFACE_LOOK.gravel, { base: '#847660' });
@@ -121,10 +121,10 @@ function flagsLaid(group, s, terrain) {
     const put = (x, y, z, nx, ny, nz, l, sees, ex, ey) => { const h = Math.hypot(nx, ny, nz), p = x - (ex || 0) * z, q = y - (ey || 0) * z; pos.push(x, g + (x - mx) * sx + (y - my) * sy + z, -y); nor.push(nx / h, nz / h, -ny / h); uv.push(p * ca - q * sa + du, p * sa + q * ca + dv); col.push(Math.min(255, tone[0] * light * l), Math.min(255, tone[1] * light * l), Math.min(255, tone[2] * light * l), 255 * sees); };
     put(mx, my, 0.002 * rng(), -sx, -sy, 1, 1.03, 1);
     const wave = [rng() * 6.28, rng() * 6.28];
-    // Its face, its worn edge, its side, and what is down in the grit.
-    for (const [share, inn, z, out, l, sees] of [[0.62, 0, 0.0012, 0, 1.02, 1], [1, FLAG.edge, 0, 0.3, 0.98, 0.98], [1, 0, -FLAG.edge * 0.75, 1.1, 0.84, 0.66], [1, -0.004, -0.032, 3, 0.5, 0.22]]) ring.forEach(([x, y], i) => {
+    // Its face, flat to within a finger of its rim (turned down from two thirds out, each was a cushion); its worn edge, its side, and what is down in the grit.
+    for (const [share, inn, z, out, l, sees] of [[1, 0.017, 0.0007, 0.02, 1.02, 1], [1, FLAG.edge, 0, 0.34, 0.97, 0.97], [1, 0, -FLAG.edge * 0.9, 1.6, 0.8, 0.6], [1, -0.003, -0.032, 3, 0.46, 0.2]]) ring.forEach(([x, y], i) => {
       const [px, py] = ring[(i + n - 1) % n], [qx, qy] = ring[(i + 1) % n], w = Math.hypot(qx - px, qy - py) || 1, ox = (qy - py) / w, oy = -(qx - px) / w, k = share, side = (x - mx) * ox + (y - my) * oy > 0 ? 1 : -1;
-      put(mx + (x - mx) * k - ox * side * inn, my + (y - my) * k - oy * side * inn, z + (k < 1 ? 0.0016 * Math.sin(i * 0.9 + wave[0]) : 0), ox * side * out - sx + 0.03 * Math.sin(i * 1.7 + wave[1]), oy * side * out - sy + 0.03 * Math.cos(i * 1.3 + wave[0]), 1, l, sees, ox * side, oy * side);       // the sheet goes on down over the edge
+      put(mx + (x - mx) * k - ox * side * inn, my + (y - my) * k - oy * side * inn, z + (inn > 0.01 ? 0.0009 * Math.sin(i * 0.9 + wave[0]) : 0), ox * side * out - sx + 0.03 * Math.sin(i * 1.7 + wave[1]), oy * side * out - sy + 0.03 * Math.cos(i * 1.3 + wave[0]), 1, l, sees, ox * side, oy * side);       // the sheet goes on down over the edge
     });
     const turn = (() => { let t = 0; for (let i = 0; i < n; i++) { const p = ring[i], q = ring[(i + 1) % n]; t += p[0] * q[1] - q[0] * p[1]; } return t > 0; })(), tri = (p, q, r) => (turn ? ix.push(p, q, r) : ix.push(p, r, q));
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(v0, v0 + 1 + i, v0 + 1 + j); for (let k = 0; k < 3; k++) { const o = v0 + 1 + k * n; tri(o + i, o + n + i, o + j); tri(o + j, o + n + i, o + n + j); } }
@@ -174,7 +174,7 @@ const _LD_CORE = (() => { const g = new THREE.BoxGeometry(1, 1, 1), n = g.attrib
 // too many. Laid course on course, no joint over a joint, each course's end stone running out past the other's at a corner by turns.
 function wallSet(walls) {
   const set = QUALITY > 0 && typeof THINGS !== 'undefined' && THINGS.told ? (THINGS.made.get('rocks') || []).filter((p) => p.group[0] === 'w') : [];
-  return set.length && walls.reduce((n, [p, h]) => n + p.slice(1).reduce((l, q, i) => l + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0) * h / (0.145 * 0.33), 0) <= WALL.most ? set : null;
+  return set.length && walls.reduce((n, [p, h]) => n + p.slice(1).reduce((l, q, i) => l + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0) * h / (0.145 * 0.28), 0) <= WALL.most ? set : null;
 }
 function wallLaid(walls, terrain) {
   const set = wallSet(walls), all = [];
@@ -193,13 +193,35 @@ function wallLaid(walls, terrain) {
       // square, each course by turns goes all the way through and the other's comes up to it.
       const reach = (k, q) => { const t = turns[(i + q) % (shut ? n : n + 1)]; if (t === null) return 0; const r = w / 2 * Math.tan(Math.min(2, Math.abs(t)) / 2); return Math.abs(t) > 1.1 && (k + q) % 2 === 0 ? -r : r; };
       const c0 = turns[i] === null ? 0.045 : 0, c1 = turns[(i + 1) % (shut ? n : n + 1)] === null ? 0.045 : 0; put(_LD_CORE, (l + c0 - c1) / 2, h / 2 - 0.01, l - c0 - c1 + 0.001, h - 0.01, w - 0.07, [1, 0.94, 0.86], 0, false);
-      let up = -0.012, was = [];
-      rows.forEach((r, k) => {
-        const high = r * (h + 0.012) / sum, a = -reach(k, 0), b = l + reach(k, 1), cuts = [a];
-        while (cuts[cuts.length - 1] < b - WALL.long[0] * 0.75) { let c = 0; for (let q = 0; q < 5; q++) { c = cuts[cuts.length - 1] + _gdBetween(rng, WALL.long); if (!was.some((p) => Math.abs(p - c) < 0.05)) break; } cuts.push(c); }
-        const f = (b - a) / (cuts[cuts.length - 1] - a); was = cuts.map((c) => a + (c - a) * f);
-        for (let c = 0; c + 1 < was.length; c++) { const long = was[c + 1] - was[c] - WALL.gap, part = set[Math.floor(rng() * set.length)]; if (long > 0.03) put(part, (was[c] + was[c + 1]) / 2, up + high / 2, long / 0.34, (high - WALL.gap) / 0.145, w / 0.2 * (0.96 + 0.07 * rng()), _ldLit(tones[Math.floor(rng() * tones.length)], 0.84 + 0.26 * rng()), (rng() - 0.5) * 0.014, rng() < 0.5, (rng() - 0.5) * 0.024); }
-        up += high;
+      let up = -0.012, was = [], and = [], through = [];
+      const highs = rows.map((r) => r * (h + 0.012) / sum), least = WALL.long[0] * 0.75, off = (list, c) => list.reduce((d, p) => Math.min(d, Math.abs(p - c)), 1);
+      const stone = (x0, x1, y0, tall) => { const long = x1 - x0 - WALL.gap; if (long > 0.03) put(set[Math.floor(rng() * set.length)], (x0 + x1) / 2, y0 + tall / 2, long / 0.34, (tall - WALL.gap) / 0.145, w / 0.2 * (0.95 + 0.09 * rng()), _ldLit(tones[Math.floor(rng() * tones.length)], 0.82 + 0.3 * rng()), (rng() - 0.5) * 0.018, rng() < 0.5, (rng() - 0.5) * 0.03); };
+      // Joints from x0 to x1. Of a few lengths the next stone could have, the one whose joint comes farthest from those in
+      // the two courses under it: five centimetres off the last one only, and a seam wandered up the whole wall.
+      const joints = (x0, x1) => {
+        const cuts = [x0];
+        while (x1 - cuts[cuts.length - 1] > WALL.long[0] + least) {
+          const last = cuts[cuts.length - 1]; let best = 0, far = -1;
+          for (let q = 0; q < 7 && far < WALL.bond; q++) { const c = last + Math.min(_gdBetween(rng, WALL.long), x1 - last - least), d = Math.min(off(was, c), 2 * off(and, c)); if (d > far) { far = d; best = c; } }
+          cuts.push(best);
+        }
+        cuts.push(x1); return cuts;
+      };
+      // Nobody sorts a heap of stones into courses that run level from end to end (V5.12: that was a wall of bricks): here
+      // and there one is as high as two courses, and there two or three thin ones make up the height of one.
+      highs.forEach((high, k) => {
+        const a = -reach(k, 0), b = l + reach(k, 1), stands = through, all_ = []; through = []; let from = a;
+        for (const [x0, x1] of [...stands, [b, b]]) {
+          const cuts = x0 - from > 0.03 ? joints(from, x0) : []; all_.push(...cuts);
+          for (let c = 0; c + 1 < cuts.length; c++) {
+            const p = cuts[c], q = cuts[c + 1], long = q - p, ends = p < a + 0.01 || q > b - 0.01, luck = rng(), after = through.length ? p - through[through.length - 1][1] : 1;
+            if (!ends && luck < 0.2 && k + 1 < highs.length && long > 0.17 && long < 0.4 && after > 0.35) { stone(p, q, up, high + highs[k + 1]); through.push([p, q]); }
+            else if (luck > 0.74 && high > 0.115 && long > 0.2) { const t = high * (0.4 + 0.2 * rng()), m = p + long * (0.36 + 0.28 * rng()), low = rng() < 0.5; for (const [y0, tall, two] of [[up, t, low], [up + t, high - t, !low]]) if (two && long > 0.26) { stone(p, m, y0, tall); stone(m, q, y0, tall); } else stone(p, q, y0, tall); }
+            else stone(p, q, up, high);
+          }
+          from = x1;
+        }
+        and = was; was = all_; up += high;
       });
     }
   }

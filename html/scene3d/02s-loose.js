@@ -41,13 +41,15 @@ const _LS = { geo: {}, mat: {} };
 
 // ── the pieces, a unit long along x ─────────────────────────────────────────
 
-// A leaf: folded a little along its middle, curled up at its sides or its ends as it dried, no two edges alike. `own` which.
+// A leaf: folded a little along its middle, curled up at its sides or its ends as it dried, no two edges alike. `own`
+// which: long, round, lobed, cut deep, and one torn half away (V5.12: all of one oval, they were cut out with a punch).
+const _LS_LEAVES = [['oval', 0.35, 0.55, 0.25, 0.95], ['round', -0.12, 1.25, -0.35, 1.25], ['lobed', 0.7, 0.3, 0.5, 0.78], ['cut', 0.5, 0.9, -0.2, 1.3], ['round', 0.9, 0.7, 0.6, 1.15]];
 function _lsLeaf(own) {
-  const rng = mulberry32(0x51ea + own * 977), n = 7, m = 5, pos = [], col = [], ix = [], ends = [0.35, -0.12, 0.7][own], sides = [0.55, 1.25, 0.3][own], twist = [0.25, -0.35, 0.5][own];
+  const [form, ends, sides, twist, fat] = _LS_LEAVES[own], w = _UP_FORM[form], n = Math.max(7, w.length), m = 5, rng = mulberry32(0x51ea + own * 977), pos = [], col = [], ix = [];
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), half = 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.97 + 0.015), 0.78)), 0.8), u = t - 0.5, sway = 0.05 * Math.sin(t * 5 + own);
+    const t = i / (n - 1), k = t * (w.length - 1), a = Math.min(w.length - 2, Math.floor(k)), half = 0.5 * fat * (w[a] + (w[a + 1] - w[a]) * (k - a)), u = t - 0.5, sway = 0.05 * Math.sin(t * 5 + own);
     for (let j = 0; j < m; j++) {
-      const v = j / 2 - 1, e = Math.abs(v), rag = e === 1 ? 1 - 0.13 * rng() : 1, y = sides * 0.32 * half * e * e + ends * 1.1 * u * u * (0.5 + 0.5 * e) + twist * u * v * half + 0.03 * half * (1 - e) + 0.02 * (rng() - 0.5) * e;
+      const v = j / 2 - 1, e = Math.abs(v), torn = own === 4 && v > 0 && t > 0.3 ? 0.18 + 0.5 * rng() * (1 - t) : 1, rag = (e === 1 ? 1 - 0.13 * rng() : 1) * torn, y = sides * 0.32 * half * e * e + ends * 1.1 * u * u * (0.5 + 0.5 * e) + twist * u * v * half + 0.03 * half * (1 - e) + 0.02 * (rng() - 0.5) * e;
       pos.push(u, y, v * half * rag * (1 - 0.18 * sides * e) + sway);
       const l = (j === 2 ? 0.8 : e === 1 ? 0.88 : 1.04) * (0.94 + 0.12 * rng()); col.push(l, l * (e === 1 ? 0.93 : 1), l * (e === 1 ? 0.84 : 1));
     }
@@ -81,7 +83,7 @@ function _lsLump() {
 function _lsGeo(pos, col, ix) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
-const _LS_MAKE = { leaf0: () => _lsLeaf(0), leaf1: () => _lsLeaf(1), leaf2: () => _lsLeaf(2), chip: _lsChip, lump: _lsLump };
+const _LS_MAKE = { ...Object.fromEntries(_LS_LEAVES.map((_, i) => ['leaf' + i, () => _lsLeaf(i)])), chip: _lsChip, lump: _lsLump };
 const _lsShape = (name) => _LS.geo[name] || (_LS.geo[name] = _LS_MAKE[name]());
 // A pebble is lit half as the ground it lies on: from the street, toward the sun, only its shaded side is seen, and what
 // the lit ground round it throws back at that is not worked out here. Without it a gravel path was peppered with black.
@@ -128,7 +130,7 @@ function _lsAll(sc) {
   const share = Math.min(1, LOOSE.all / Math.max(1, want)), by = {}, out = {}, t = sc.terrain || null, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), at = new THREE.Vector3(), big = new THREE.Vector3(), c = new THREE.Color();
   for (const [s, row] of all) {
     const rng = mulberry32((Math.round(s.ring[0][0] * 100) * 7919) ^ Math.round(s.ring[0][1] * 100) ^ (row.as.length * 131 + row.per)), tones = _lsTones(row.tones), lift = s.lift_m || 0;
-    for (const p of _lsLaid(sc, s, row, share, rng)) { const as = row.as === 'leaf' ? 'leaf' + Math.floor(rng() * 3) : row.as; (by[as] = by[as] || []).push([p, row, tones[Math.floor(rng() * tones.length)], row.light * (0.8 + 0.4 * rng()), rng(), rng(), lift]); }
+    for (const p of _lsLaid(sc, s, row, share, rng)) { const as = row.as === 'leaf' ? 'leaf' + Math.floor(rng() * _LS_LEAVES.length) : row.as; (by[as] = by[as] || []).push([p, row, tones[Math.floor(rng() * tones.length)], row.light * (0.8 + 0.4 * rng()), rng(), rng(), lift]); }
   }
   for (const as in by) {
     const list = by[as], lump = as === 'lump', flat = /^leaf/.test(as), of = out[as] = { count: list.length, at: new Float32Array(list.length * 16), col: new Float32Array(list.length * 3), long: new Float32Array(list.length) };

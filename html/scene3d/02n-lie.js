@@ -345,6 +345,10 @@ function deckEdge(ring, lift, terrain, snow) {
   const past = (pts, w) => pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], t = Math.atan2((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])), k = t > 0 ? w / 2 * Math.tan(Math.min(2, t) / 2) : 0; return t > 1.05 ? [k + 0.0015, -k] : [k, k]; });
   const side = (at, up, h, w, from) => at.forEach((s, i) => { const e = at[(i + 1) % n], l = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, run = past(at, w), ux = (e[0] - s[0]) / l, uy = (e[1] - s[1]) / l, u = run[i][1], v = run[(i + 1) % n][0], p = [s[0] - ux * u, s[1] - uy * u], q = [e[0] + ux * v, e[1] + uy * v]; if (l > w) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, i * 3 + from) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w)); });
   side(inset(0.02), top - thick - 0.001, thick, 0.04, 1);             // the ends of its floor
-  side(inset(0.052), 0, top - thick - 0.012, 0.03, 2);                // and the board under them, in their shade
+  // And the board under them, in their shade: clear of the wet ground, with the dark under the deck below it (V5.12: it
+  // ran straight down into the turf). What closes that dark stands well back.
+  const clear = Math.min(0.045, top * 0.25);
+  side(inset(0.052), clear, top - thick - 0.012 - clear, 0.03, 2);
+  side(inset(0.15), 0, clear + 0.05, 0.02, 3);
   return { geos: out, mat };
 }

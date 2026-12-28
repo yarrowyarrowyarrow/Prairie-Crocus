@@ -69,12 +69,12 @@ def iron(px=512, seed=91, mm=0.6):
     s = (px, px)
     sand = field(s, seed, 0.75, 1.0, 12)
     big = field(s, seed + 1, 1.6, 1.0, 0, 10)
-    c = rgb("#2e3130")[None, None] * (1 + 0.05 * sand + 0.09 * big)[..., None]
-    c = mix(c, rgb("#6a6a64"), step(0.6, 2.4, field(s, seed + 2, 1.4, 1.0, 0, 20)) * 0.32)
-    chip = step(2.75, 3.1, field(s, seed + 3, 1.0, 1.0, 6, 60) + 0.7 * big)
-    c = mix(c, rgb("#6d4630"), chip * 0.85)
+    c = rgb("#3a3e3d")[None, None] * (1 + 0.06 * sand + 0.10 * big)[..., None]
+    c = mix(c, rgb("#7d7d76"), step(0.4, 2.3, field(s, seed + 2, 1.4, 1.0, 0, 20)) * 0.40)
+    chip = step(2.35, 2.8, field(s, seed + 3, 1.0, 1.0, 6, 60) + 0.7 * big)
+    c = mix(c, rgb("#7a4c31"), chip * 0.85)
     rel = 0.11 * sand + 0.10 * big - 0.14 * chip
-    return c, rel, np.clip(0.58 + 0.07 * sand + 0.05 * big + 0.30 * chip, 0.25, 1)
+    return c, rel, np.clip(0.50 + 0.07 * sand + 0.06 * big + 0.36 * chip, 0.25, 1)
 
 
 def brass(px=256, seed=101, mm=0.4):

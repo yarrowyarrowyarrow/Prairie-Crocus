@@ -35,12 +35,12 @@ Object.assign(GROUND_OF, {
            tones: ['#a88a62', '#8d6c49', '#c3a67a', '#7a5a40', '#b7925c', '#9b7a52', '#cdb78f', '#6c5342', '#a3673a', '#8a7a66', '#b38a4a'] },
   crust: { make: 'crust', size: 1.4, px: 1024, deep: 0.022, grains: 6400, clods: 520, stones: 620, bits: 90, cracks: 16, base: '#a3907a', heap: [260, 130, 70],
            tones: ['#b7a58d', '#94826c', '#c6b69d', '#857360', '#a99a86'], pebbles: ['#b3aca0', '#9b9184', '#c5bba9', '#8f8881', '#b89d86', '#a6a29b'] },
-  // The same grasses as they stand, a length of them from the side at a time, `cols` by `rows` to a square: what breaks the
-  // flat of it (02p-tufts.js). `fat`: half a blade beside how tall they are; `heads`: stalks gone to seed in each.
-  sward_bunch: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 6, px: 1024, deep: 0.05, through: 0.5, of: 'bunch', blades: 250, fat: 0.0066, spread: 0.55, heads: 5 },
-  sward_bunch_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 6, px: 1024, deep: 0.05, through: 0.4, of: 'bunch_asleep', blades: 230, fat: 0.0062, spread: 0.85, heads: 4 },
-  sward_prairie: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, deep: 0.05, through: 0.5, of: 'prairie', blades: 210, fat: 0.0046, spread: 0.48, heads: 9 },
-  sward_prairie_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'prairie_asleep', blades: 190, fat: 0.0044, spread: 0.75, heads: 8 },
+  // The same grasses as they stand, a bunch of them from the side at a time, `cols` by `rows` to a square: what breaks the
+  // flat of it (02p-tufts.js). `fat`: half a blade beside how tall they are; `heads`: the most stalks gone to seed in each.
+  sward_bunch: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 6, rows: 6, px: 1024, deep: 0.05, through: 0.5, of: 'bunch', blades: 170, fat: 0.0052, spread: 0.7, heads: 2 },
+  sward_bunch_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 6, rows: 6, px: 1024, deep: 0.05, through: 0.4, of: 'bunch_asleep', blades: 160, fat: 0.005, spread: 0.92, heads: 2 },
+  sward_prairie: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.5, of: 'prairie', blades: 190, fat: 0.0042, spread: 0.55, heads: 5 },
+  sward_prairie_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'prairie_asleep', blades: 175, fat: 0.004, spread: 0.78, heads: 5 },
   shreds: { make: 'chips', size: 1.1, px: 1024, deep: 0.045, chips: 6600, long: [0.014, 0.1], wide: [0.0018, 0.0068], base: '#3c2d22',
             tones: ['#775a43', '#8a6b51', '#674b37', '#9a7a5d', '#54402f', '#a78a6c', '#6f5441'], heap: [260, 110, 50] },
   river: { make: 'cobbles', size: 1.6, px: 1024, deep: 0.07, stones: 330, small: 1500, base: '#5f574b', heap: [150, 90, 56], radii: [[0.006, 0.017], [0.022, 0.066]],
@@ -49,8 +49,8 @@ Object.assign(GROUND_OF, {
 
 Object.assign(GROUND_LOOK, {
   rock:         { of: 'scree', vary: [0.05, 0.11, 0.07], shine: 0.03, glow: 0 },
-  young_meadow: { of: 'bunch', asleep: 'bunch_asleep', vary: [0.13, 0.2, 0.5], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.6, rag: 0.8 },
-  meadow:       { of: 'prairie', asleep: 'prairie_asleep', vary: [0.16, 0.24, 0.6], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.8, rag: 0.8 },
+  young_meadow: { of: 'bunch', asleep: 'bunch_asleep', vary: [0.13, 0.2, 0.5], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.6, rag: 0.8, turf: [4.4, 0.09, 1.2, 0.24] },
+  meadow:       { of: 'prairie', asleep: 'prairie_asleep', vary: [0.16, 0.24, 0.6], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.8, rag: 0.8, turf: [6, 0.2, 1.5, 0.5] },
   rain_garden:  { of: 'shreds', vary: [0.1, 0.16, 0], shine: 0.02, glow: 0 },
   // Its floor, where the rain stands and what it carried settles: damp, and as it nears the sides only what stands highest.
   rain_floor:   { of: 'shreds', tint: [0.62, 0.62, 0.64], vary: [0.1, 0.16, 0], shine: 0.05, glow: 0, cut: true, shore: true },
@@ -76,6 +76,10 @@ function _wgBlade(P, x, y, z, a, len, half, bend, from, to, light) {
     if (py < y + 0.001) py = y + 0.001;
   }
 }
+
+// How much of a bunch's picture is left empty round it, a share of its side: seen from across a yard, what lies beside
+// it on the square is mixed into it, and the feet of the one above were a line along its top.
+const SWARD_GAP = 0.06;
 
 Object.assign(GROUND_MAKE, {
   scree: (P, of, rng) => {
@@ -132,37 +136,44 @@ Object.assign(GROUND_MAKE, {
     for (let i = 0; i < of.crumbs; i++) _gdLump(P, rng() * S, rng() * S, 0.001, 0.002 + rng() * 0.005, 0.7, tones[3 + Math.floor(rng() * 5)], 0.5 + rng() * 0.3, rng, 5);
     P.grain = [0, 0, 0.35];
     for (let i = 0; i < side * side; i++) {
-      const [x, y] = _gdPlace((i * 7919) % (side * side), side, S, rng), kind = rng(), big = 0.65 + 0.75 * rng();
-      const [form, len, half] = kind < 0.42 ? ['oval', 0.056, 0.0175] : kind < 0.7 ? ['heart', 0.05, 0.021] : kind < 0.84 ? ['leaflet', 0.05, 0.018] : ['oval', 0.07, 0.0095];
+      // Off more than one tree, as they blow in from: no two beside each other of a size or a shape.
+      const [x, y] = _gdPlace((i * 7919) % (side * side), side, S, rng), kind = rng(), big = 0.6 + 0.8 * rng();
+      const [form, len, half] = kind < 0.2 ? ['oval', 0.056, 0.0175] : kind < 0.46 ? ['round', 0.049, 0.0225] : kind < 0.58 ? ['heart', 0.052, 0.021] : kind < 0.74 ? ['lobed', 0.088, 0.024] : kind < 0.88 ? ['cut', 0.064, 0.029] : ['oval', 0.074, 0.0088];
       _ltLeaf(P, x, y, 0.002 + of.deep * 0.78 * i / (side * side), rng() * 6.283, len * big, half * big, form, (rng() - 0.2) * 1.5, (rng() - 0.3) * 2.0, (rng() - 0.5) * 0.6, 0.74 + rng() * 0.42, tones[Math.floor(rng() * tones.length)]);
     }
   },
-  // A length of it from the side, standing on its cell's lower edge: no bunch begins or ends in it, so that one before
-  // another they are a sward and not a row of tufts. Fine blades of every height leaning every way, a little all one way;
-  // some of them last year's; and over the rest the stalks that have gone to seed.
+  // A bunch of it from the side, standing on its cell's lower edge, for that is how these grasses grow: out of one foot and
+  // falling away from it every way, highest in its middle; beside some a lesser one, and round all of them what is low.
+  // (Three times as long as high and even from end to end, each was a brush laid on the ground to an eye looking down at
+  // it.) Fine blades; some of them last year's; and over the rest the stalks that have gone to seed.
   sward: (P, of, rng) => {
     const its = GROUND_OF[of.of], cw = of.size / of.cols, ch = of.size / of.rows, low = _gdRgb(its.low), high = its.high.map(_gdRgb), straw = [_gdRgb('#cdbd90'), _gdRgb('#b7a67a'), _gdRgb('#98855d'), _gdRgb('#a98d62')], fat = ch * of.fat;
     P.grain = [0, 0, 0.4];
     for (let i = 0; i < of.cols * of.rows; i++) {
-      const x0 = (i % of.cols) * cw, y0 = Math.floor(i / of.cols) * ch + ch * 0.008, wind = (rng() - 0.5) * 0.5, own = Math.floor(rng() * high.length), dead = its.straw * (0.5 + 1.1 * rng()), a1 = rng() * 6.28, a2 = rng() * 6.28;
-      // How high it stands along its length: never level, and lower to either end.
-      const tall = (u) => (0.66 + 0.2 * Math.sin(u * 9 + a1) + 0.14 * Math.sin(u * 21 + a2)) * Math.min(1, 0.42 + 3.4 * Math.min(u, 1 - u));
+      const x0 = (i % of.cols) * cw, y0 = Math.floor(i / of.cols) * ch + ch * SWARD_GAP, wind = (rng() - 0.5) * 0.5, own = Math.floor(rng() * high.length), dead = its.straw * (0.5 + 1.1 * rng());
+      // [middle, half as wide as its top is, how high].
+      const bunches = [[0.5 + (rng() - 0.5) * 0.14, 0.4 + 0.08 * rng(), 0.82 + 0.18 * rng()]]; if (rng() < 0.45) bunches.push([rng() < 0.5 ? 0.24 : 0.76, 0.2, 0.42 + 0.26 * rng()]);
+      // Its blades hang in locks, as hair does, [which way, how high, how light, which green]: what is still seen of it across a yard.
+      const locks = Array.from({ length: 9 }, (_, j) => [Math.max(-1, Math.min(1, (j - 4) / 4.3 + (rng() - 0.5) * 0.34)), 0.7 + 0.36 * rng(), 0.78 + 0.38 * rng(), Math.floor(rng() * high.length)]);
       const lay = (u, h, a, bend, half, z, from, to, light) => {
         // Kept within its own length, bent back rather than cut.
         const reach = (k) => { let x = 0, y = 0, w = a * k; for (let q = 0; q < 6; q++) { x += Math.sin(w) / 6; y += Math.cos(w) / 6; w += bend * k * (0.4 + 1.2 * q / 6) / 6; } return [x, y]; };
         const up = ch * 0.16 * Math.pow(rng(), 2.2); h -= up;
         let k = 1, x = x0 + u * cw, [dx, dy] = reach(1), len = h / Math.max(0.35, dy);
-        while (k > 0.05 && (x + dx * len < x0 + 0.012 * cw || x + dx * len > x0 + 0.988 * cw)) { k *= 0.6; [dx, dy] = reach(k); len = h / Math.max(0.35, dy); }
+        while (k > 0.05 && (x + dx * len < x0 + SWARD_GAP * cw || x + dx * len > x0 + (1 - SWARD_GAP) * cw)) { k *= 0.6; [dx, dy] = reach(k); len = h / Math.max(0.35, dy); }
         _wgBlade(P, x, y0 + up, z, a * k, len, half, bend * k, from, to, light);
         return [x, a * k, len, bend * k, y0 + up];
       };
       for (let k = 0; k < of.blades; k++) {
-        const u = 0.02 + 0.96 * rng(), near = rng(), q = 2 * rng() - 1, a = wind + of.spread * q * (0.55 + 0.7 * Math.abs(q)), h = ch * 0.97 * Math.min(0.97, tall(u) * (0.3 + 0.75 * Math.pow(rng(), 0.75))), dry = rng() < dead;
-        const tone = dry ? straw[Math.floor(rng() * 4)] : high[rng() < 0.45 ? own : Math.floor(rng() * high.length)];
-        lay(u, h, a, (Math.sign(a - wind) || 1) * (0.15 + 1.15 * rng() * rng()), fat * (0.55 + 0.75 * rng()), 0.014 + 0.018 * near, dry ? straw[2] : low, tone, (0.8 + 0.28 * near) * (0.88 + 0.26 * rng()));
+        const lock = locks[Math.floor(rng() * 9)], near = rng(), q = Math.max(-1, Math.min(1, lock[0] + (rng() - 0.5) * 0.24)), b = bunches[rng() < 0.3 ? bunches.length - 1 : 0], low_ = rng() < 0.14, u = Math.min(0.96, Math.max(0.04, low_ ? 0.04 + 0.92 * rng() : b[0] + b[1] * 0.4 * q)), dry = rng() < dead;
+        // The farther from the middle of its bunch the more it falls away from it and the shorter it stands; and most are
+        // short and few are long, so that a bunch thins out upward and has no top: with one it was a small cabbage.
+        const a = wind + of.spread * (low_ ? q : 1.25 * q + 0.35 * (rng() - 0.5)) * (0.55 + 0.7 * Math.abs(q)), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, (low_ ? 0.3 : b[2] * (1 - 0.5 * q * q) * lock[1]) * (0.26 + 0.78 * Math.pow(rng(), 1.7)));
+        const tone = dry ? straw[Math.floor(rng() * 4)] : high[rng() < 0.35 ? own : rng() < 0.7 ? lock[3] : Math.floor(rng() * high.length)];
+        lay(u, h, a, (Math.sign(a - wind) || 1) * (0.15 + 1.15 * rng() * rng()), fat * (0.55 + 0.75 * rng()), 0.014 + 0.018 * near, dry ? straw[2] : low, tone, (0.8 + 0.28 * near) * (0.88 + 0.26 * rng()) * lock[2]);
       }
-      for (let k = 0; k < of.heads; k++) {
-        const u = 0.08 + 0.84 * rng(), h = ch * Math.min(0.97, tall(u) * (1.0 + 0.35 * rng())), form = Math.floor(rng() * 3), col = straw[rng() < 0.6 ? 1 : 3], pale = straw[rng() < 0.5 ? 0 : 1], light = 0.94 + 0.2 * rng();
+      for (let k = Math.floor(rng() * (of.heads + 1)); k--;) {
+        const b = bunches[0], u = Math.min(0.9, Math.max(0.1, b[0] + b[1] * 0.5 * (rng() - 0.5))), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, b[2] * (1.0 + 0.35 * rng())), form = Math.floor(rng() * 3), col = straw[rng() < 0.6 ? 1 : 3], pale = straw[rng() < 0.5 ? 0 : 1], light = 0.94 + 0.2 * rng();
         const [x, a, len, bend, foot] = lay(u, h, wind * 0.7 + (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.5, fat * 0.42, 0.034, straw[2], col, light);
         const at = (t) => { let px = x, py = foot, w = a; for (let q = 0; q < 12; q++) { const e = Math.min(1, Math.max(0, t * 12 - q)); px += Math.sin(w) * len * e / 12; py += Math.cos(w) * len * e / 12; w += bend * (0.4 + 1.2 * q / 12) / 12 * e; } return [px, py, w]; };
         // A spike of two ranks, a spray of thin branches, or a plume.

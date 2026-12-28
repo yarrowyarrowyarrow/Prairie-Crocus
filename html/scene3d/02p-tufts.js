@@ -5,7 +5,7 @@
 //
 // Native lawn and wild ground are not mown: from across a yard what says so is that they
 // stand, and that their edge is blades and not a line. So over the photographed ground
-// stand lengths of the same grass, cut-out pictures as a hedge's shoots are (`sprigs`,
+// stand bunches of the same grass, cut-out pictures as a hedge's shoots are (`sprigs`,
 // 02i-uprights.js), each at its own turn and before another, so that what is seen is one
 // sward: higher here and lower there, lowest at its edge, and none where something else
 // lies over the ground or stands on it.
@@ -21,14 +21,20 @@
 // cut once a year or never; a knee for ground left wild. No kind of grass is named
 // by it, and nothing counts them. Stylised has none.
 
-// `tall`: the least and most a length stands; `per` to a square metre; `past`: how far outside its line the last of it stands;
+// `tall`: the least and most a bunch stands; `per` to a square metre; `past`: how far outside its line the last of it stands;
+// `deep`: how much of the light the rest of it keeps from its foot;
 // `light` what a card that faces the sky by no part of it lacks beside the ground it stands on, `cured` the same over snow;
 // `most` in a yard, or a big meadow would be all that is drawn: past that they stand farther apart.
 const TUFTS = {
-  young_meadow: { of: 'sward_bunch', tall: [0.065, 0.18], per: 46, past: 0.3, light: [1.12, 1.24, 1.1], cured: [0.9, 0.9, 0.92] },
-  meadow: { of: 'sward_prairie', tall: [0.18, 0.5], per: 22, past: 0.45, light: [1.06, 1.18, 1.08], cured: [1.16, 1.18, 1.42] },
-  most: [0, 4200, 10000],
+  young_meadow: { of: 'sward_bunch', tall: [0.065, 0.19], per: 150, past: 0.3, deep: 0.3, light: [1.26, 1.35, 1.2], cured: [0.9, 0.9, 0.92] },
+  meadow: { of: 'sward_prairie', tall: [0.18, 0.52], per: 46, past: 0.45, deep: 0.85, light: [1.36, 1.46, 1.34], cured: [1.16, 1.18, 1.42] },
+  most: [0, 9000, 20000],
 };
+// How it takes the light, as UPRIGHT_LOOK's rows: another green by the clump, as no two seeds are the same.
+Object.assign(UPRIGHT_LOOK, {
+  young_meadow: { vary: [0.3, 0.24, 0.75], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true },
+  meadow: { vary: [0.32, 0.28, 0.85], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true },
+});
 // The ground's own two: asleep from the frost until it greens up (_siteAsleep, 02c-site.js).
 const tuftsOf = (kind, month) => TUFTS[kind] && TUFTS[kind].of + (seasonSnow(month) || /dormant|waking/.test(seasonGround(month)) ? '_asleep' : '');
 
@@ -59,7 +65,8 @@ function _tuftLines(sc) {
   };
 }
 
-// Every length of `s`: [x, y, how tall, which way it runs, which of the pictures, how far it goes back from there and on (shares of its half)].
+// Every bunch of `s`: [x, y, how tall, which way it runs, which of the pictures, how far it goes back from there and on (shares
+// of its half), how much of the light its neighbours keep from its foot].
 function tuftsIn(sc, s, share) {
   const row = TUFTS[s.kind], as = GROUND_OF[row.of], ring = s.ring, taken = _tuftTaken(sc, s), rng = mulberry32((Math.round(ring[0][0] * 100) * 7919) ^ Math.round(ring[0][1] * 100) ^ 0x5a17), out = [], many = as.cols * as.rows, wide = as.rows / as.cols;
   const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
@@ -70,7 +77,7 @@ function tuftsIn(sc, s, share) {
     const tall = (row.tall[0] + (row.tall[1] - row.tall[0]) * Math.min(1, 0.25 + 0.75 * patch(x, y)) * (0.55 + 0.45 * rng())) * big, half = tall * wide / 2, dx = Math.cos(a), dy = Math.sin(a);
     // As far each way as nothing else lies or stands.
     const goes = (way) => { for (let k = 1; k <= 4; k++) { const d = way * half * k / 4; if (taken(x + dx * d, y + dy * d)) return (k - 1) / 4 + 0.1; } return 1; };
-    out.push([x, y, tall, a, Math.floor(rng() * many), goes(-1), goes(1)]);
+    out.push([x, y, tall, a, Math.floor(rng() * many), goes(-1), goes(1), row.deep * Math.min(1, 0.2 + 1.4 * (big - 0.42))]);
   };
   // Even enough that no bare patch is left, and not a grid: each in a cell of its own. Toward its edge it is lower, and
   // past it, for `past` metres, there is less and less: where what was sown ends nothing ends in a line.
@@ -83,15 +90,15 @@ function tuftsIn(sc, s, share) {
   return out;
 }
 
-// Their cards: one to a length, as wide as its picture is to its height; half of them the other way about.
+// Their cards: one to a bunch, as wide as its picture is to its height; half of them the other way about.
 function tuftCards(tufts, of, terrain) {
   const n = tufts.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), tan = new Float32Array(n * 12), face = new Float32Array(n * 16), ix = new Uint32Array(n * 6), cw = of.size / of.cols, ch = of.size / of.rows, wide = of.rows / of.cols; let k = 0;
-  for (const [x, y, tall, a, own, back, on] of tufts) {
+  for (const [x, y, tall, a, own, back, on, deep] of tufts) {
     const tx = Math.cos(a), tz = -Math.sin(a), half = tall * wide / 2, turn = k % 2 ? -1 : 1, u0 = (own % of.cols + 0.5) * cw, v0 = Math.floor(own / of.cols) * ch, at = (d) => groundHeightAt(x + tx * d, y - tz * d, terrain) - tall * 0.03, ga = at(-half * back), gb = at(half * on);
     for (const [q, p, g, c] of [[0, -back, ga, 0], [0, on, gb, 1], [1, on, gb, 2], [1, -back, ga, 3]]) {
       const v = k * 4 + c;
       pos.set([x + tx * p * half, g + q * tall, -y + tz * p * half], v * 3); nor.set([-tz, 0.05, tx], v * 3); tan.set([tx * turn, 0, tz * turn], v * 3);
-      face.set([u0 + turn * p * cw * 0.49, v0 + (0.004 + q * 0.988) * ch, q * tall + 0.1, 1.65], v * 4);
+      face.set([u0 + turn * p * cw * (0.5 - SWARD_GAP * 0.7), v0 + (SWARD_GAP * 0.9 + q * (1 - 1.7 * SWARD_GAP)) * ch, 1 - deep * (1 - q), 1.78], v * 4);
     }
     ix.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6); k++;
   }
@@ -130,16 +137,27 @@ function _tuftFoot(part) {
   return part.foot = new Float32Array(out);
 }
 
-// Places along `ring` and a little in from it, thick here and thin there.
+// Places along `ring` and a little in from it, thick here and thin there, [x, y, how tall of what it may be].
 function _tuftRim(ring, rng) {
   const out = []; let run = 0;
   for (let i = 0; i < ring.length; i++) {
     const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay) || 1e-6; let nx = (by - ay) / l, ny = -(bx - ax) / l;
     if (!_inRing((ax + bx) / 2 + nx * 0.02, (ay + by) / 2 + ny * 0.02, ring)) { nx = -nx; ny = -ny; }
-    for (let t = 0.05 * rng(); t < l; t += 0.012 + 0.09 * rng() * (1.15 + Math.sin((run + t) * 3.1 + 1.3 * Math.sin((run + t) * 0.9)))) { const d = -0.09 + 0.42 * Math.pow(rng(), 2.4); out.push([ax + (bx - ax) * t / l + nx * d, ay + (by - ay) * t / l + ny * d]); }
+    const put = (t, d, big) => out.push([ax + (bx - ax) * t / l + nx * d, ay + (by - ay) * t / l + ny * d, big]), deep = (t) => 0.03 + 0.1 * Math.pow(0.5 + 0.5 * Math.sin((run + t) * 3.7 + 1.9 * Math.sin((run + t) * 1.3)), 2);
+    // The lawn's own edge, that comes in over the line here and there; and past it, now and then, a tuft that has
+    // seeded itself. (One blade here and one there, all over it alike, stood in it as pins do.)
+    for (let t = 0.02 * rng(); t < l; t += 0.008 + 0.026 * rng()) { const u = rng(); put(t, deep(t) * u - 0.05, 0.75 - 0.45 * u); }
+    for (let t = 0.3 * rng(); t < l; t += 0.18 + 0.75 * rng()) { const at = 0.06 + 0.34 * Math.pow(rng(), 1.6), many = 3 + Math.floor(rng() * 9), wide = 0.012 + 0.0045 * many; for (let k = 0; k < many; k++) { const a = rng() * 6.283, r = wide * Math.sqrt(rng()); put(t + r * Math.cos(a), at + r * Math.sin(a), 0.35 + 0.5 * (1 - r / wide)); } }
     run += l;
   }
   return out;
+}
+
+// Whether one of a path's stones lies at (x, y) or so near that a clump there would come up through it, where they lie as
+// themselves (02t-laid.js); null where none does.
+function flagsOver(sc) {
+  const flags = (sc.surfaces || []).filter((s) => typeof flagsLie === 'function' && flagsLie(s, sc.month)).flatMap((s) => flagsIn(s.ring)).map((f) => { const r = typeof ringOut === 'function' ? ringOut(f, 0.034) : f; return [inRingOf(r), _tuftBox(r, 0)]; }), near = flags.length ? byMetre(flags, ([, b]) => b) : null;
+  return near && ((x, y) => near(x, y).some(([has, b]) => x > b[0] && y > b[1] && x < b[2] && y < b[3] && has(x, y)));
 }
 
 // Places along the outside of everything that is laid, `each` metres apart on the whole and never evenly, [x, y, x and y a
@@ -148,12 +166,14 @@ function _tuftEdges(sc, rng) {
   // (A pond's stones end in no line either: there it is spread wider.)
   const laid = (sc.surfaces || []).filter((s) => (EDGED.test(s.kind) || s.shore_m > 0) && s.ring && s.ring.length > 2).map((s) => (s.shore_m > 0 && typeof ringOut === 'function' ? { ring: ringOut(s.ring, s.shore_m * 0.44), wide: 0.2 } : { ring: s.ring, wide: 0.028 })), out = [];
   const round = laid.reduce((n, s) => n + s.ring.reduce((l, p, i) => l + Math.hypot(p[0] - s.ring[(i + 1) % s.ring.length][0], p[1] - s.ring[(i + 1) % s.ring.length][1]), 0), 0), each = Math.max(0.042, round / EDGE_MOST);
+  // (A path's stones lie out over the line it was drawn to, by up to a hand at its ends: there it stands beside the stone.)
+  const on = flagsOver(sc), past = (p) => { if (on) for (let k = 0; k < 12 && on(p[0], p[1]); k++) { p[0] += p[5] * 0.014; p[1] += p[6] * 0.014; } return p; };
   for (const { ring, wide } of laid) {
     let run = 0;
     for (let i = 0; i < ring.length; i++) {
       const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay) || 1e-6; let nx = (by - ay) / l, ny = -(bx - ax) / l;
       if (_inRing((ax + bx) / 2 + nx * 0.02, (ay + by) / 2 + ny * 0.02, ring)) { nx = -nx; ny = -ny; }
-      for (let t = each * rng(); t < l; t += each * (0.35 + 1.3 * rng())) { const d = wide * rng() - 0.2 * wide, x = ax + (bx - ax) * t / l, y = ay + (by - ay) * t / l; out.push([x + nx * d, y + ny * d, x + nx * 0.07, y + ny * 0.07, run + t]); }
+      for (let t = each * rng(); t < l; t += each * (0.35 + 1.3 * rng())) { const d = wide * rng() - 0.2 * wide, x = ax + (bx - ax) * t / l, y = ay + (by - ay) * t / l; out.push(past([x + nx * d, y + ny * d, x + nx * 0.07, y + ny * 0.07, run + t, nx, ny])); }
       run += l;
     }
   }
@@ -192,7 +212,7 @@ function tuftsAtFeet(sc) {
   }
   for (const [x, y, ox, oy, run] of _tuftEdges(sc, rng)) { const p = 0.5 + 0.5 * Math.sin(run * 2.3 + 1.9 * Math.sin(run * 0.8)); if (_gdTopAt(lies, ox, oy) === 'lawn' && rng() < 0.45 + 0.55 * p) out.push([x, y, tall(0.12 + 0.5 * p)]); }
   // And what comes up at the edge of ground that is kept bare: grass has no line it stops at.
-  for (const s of sc.surfaces || []) if (s.kind === 'bare' && s.ring && s.ring.length > 2) for (const [x, y] of _tuftRim(s.ring, rng)) out.push([x, y, tall(0.55)]);
+  for (const s of sc.surfaces || []) if (s.kind === 'bare' && s.ring && s.ring.length > 2) for (const [x, y, big] of _tuftRim(s.ring, rng)) out.push([x, y, tall(big)]);
   return out.length > FEET.most ? out.filter((_, i) => Math.floor(i * FEET.most / out.length) !== Math.floor((i + 1) * FEET.most / out.length)) : out;
 }
 
@@ -201,7 +221,7 @@ function buildTufts(group, sc) {
   const all = (sc.surfaces || []).filter((s) => TUFTS[s.kind] && TUFTS[s.kind].of && s.ring && s.ring.length > 2), want = all.reduce((n, s) => n + _tuftArea(s.ring) * TUFTS[s.kind].per, 0), share = Math.min(1, TUFTS.most[QUALITY] / Math.max(1, want)); let n = 0;
   for (const kind of new Set(all.map((s) => s.kind))) {
     const of = tuftsOf(kind, sc.month), { cards, count } = lieKept('tufts|' + of + '|' + QUALITY, () => { const tufts = all.filter((s) => s.kind === kind).flatMap((s) => tuftsIn(sc, s, share)); return { cards: tuftCards(tufts, GROUND_OF[of], sc.terrain || null), count: tufts.length }; });
-    const ground = seasonGround(sc.month), turned = seasonSnow(sc.month) ? null : GROUND_TINT.meadow[ground], tint = seasonSnow(sc.month) ? TUFTS[kind].cured : TUFTS[kind].light.map((v, i) => v * (turned ? turned[i] : 1)), mat = count && uprightMat(of, 'sprigs', tint, false);
+    const ground = seasonGround(sc.month), turned = seasonSnow(sc.month) ? null : GROUND_TINT.meadow[ground], tint = seasonSnow(sc.month) ? TUFTS[kind].cured : TUFTS[kind].light.map((v, i) => v * (turned ? turned[i] : 1)), mat = count && uprightMat(of, kind, tint, false);
     if (!mat) continue;
     const mesh = new THREE.Mesh(cards.clone(), mat);
     mesh.name = 'tufts:' + kind; mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.userData.count = count;

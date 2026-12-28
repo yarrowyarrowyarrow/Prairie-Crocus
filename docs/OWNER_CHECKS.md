@@ -212,6 +212,11 @@ Segoe UI's own widths.
   - Wrong if: any row is empty with the Wi-Fi off, or flowers stay after that minute and a roll of the wheel.
   - From: [V5.10](plans/V5.10-the-lists-in-photographs.md)
 
+- [ ] **On Windows: open the example yard → right panel → Placement → Yard. Leave the headings closed and look at them; then press a picture under one.**
+  - Should see: under each closed heading a row of small pictures of what is inside it, sharp; a press on one opens that group with that thing chosen, and its name and its *Place on the map* or *Draw on the map* under the list. Each row inside has its own picture beside its name, and *Custom* a pencil.
+  - Wrong if: a picture is blurred, cut off or beside the wrong name, one shows something you would not have called that, or the list jumps when a group opens.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F414)
+
 ## The 3D preview
 
 Walk it in this order: open it, Look, the moment's controls, Walk, Fly, then
@@ -240,7 +245,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: the window freezes for more than a second a step, or the notes over the picture lag a stop behind the slider.
   - From: [V4.25](plans/V4.25-a-big-designs-year-tick.md)
 - [ ] **Example park → 3D window → walk or look along a gravel path, at the benches round the fire, and at the fire ring.**
-  - Should see: paths that read as gravel with visible stones, not concrete; six benches as benches (cedar slats on dark steel frames) facing the fire with their backs to the beds; a rust-brown steel ring with a cooking grate on a post.
+  - Should see: paths that read as gravel with visible stones, not concrete; six benches as benches (wood slats on dark iron ends, since V5.12) facing the fire with their backs to the beds; a rust-brown steel ring with a cooking grate on a post.
   - Wrong if: the gravel shimmers or smears to a flat grey when seen at a low angle (it depends on your card's filtering), the ring is near black, or a bench is a plain box.
   - From: [V4.28](plans/V4.28-the-parks-third-version.md), [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
 
@@ -383,6 +388,58 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Should see: at most a second longer to open than V4.79 took, once each time the app runs, and a frame rate near what it was. Drawn in software it was 2.5 s longer, and a yard with nothing in it took nearly three times as long a frame.
   - Wrong if: it is several seconds slower to open, or walking stutters while you look down. "Plainer ground" in the readout or in the line at the bottom of the picture means your card could not keep up: send a screenshot of the readout, which names the card.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
+
+### The things in a yard (V5.12)
+
+One yard holds one of everything on the Yard list:
+[`walks/the-yards-things.perma.geojson`](walks/the-yards-things.perma.geojson). Save it to your
+computer, then File → Open… → Browse… → choose it → View → 3D Preview… → ⚙ → Detail:
+Lifelike → 🚶 Walk. A flagstone path runs from the street to the door. Along its left: a stone wall, a
+tree, a bee log and a patch of bare ground, a bee hotel, a pond, a mulched bed, a bench, the deck, and
+beyond them a hedge, wild ground, a brush pile and a snag. Along its right: a native lawn, a rock garden,
+a rain garden with a swale running into it, a bed, a fire ring, a patio, a compost bin and a shed, with
+the downspout and the rain barrel at the corner of the house.
+
+- [ ] **Walk up the path and round each side, and stop two steps from each thing.**
+  - Should see: each of them the thing it is, without having to think. Compare with [the sheet](plans/V5.12/the-things.jpg).
+  - Wrong if: you have to ask what one is, or one is at once a drawing: say which, and what gives it away. That is worth more than anything measured here. The marks two readers gave each are [in the plan](plans/V5.12-the-yards-things-made-real.md#how-it-was-judged).
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Go right up to the bench, the fire ring, the rain barrel and the tap on the house, and turn the view round each.**
+  - Should see: grain and knots in the wood, rust that is not one brown, bands and brass with the sky in them, screws and joints, and dark in the corners.
+  - Wrong if: one is flat colour with no grain (its pictures did not come), black, or shines like plastic; or its edges crawl as you move.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Stand on the lawn and look at your feet, then three to six metres ahead, then walk slowly with your eyes on one spot.**
+  - Should see: blades that stand up round your feet, tufts beyond them, and an even green farther off, one going into the next. Longer grass at the foot of the bench, the fence and the tree, and a low cut edge where a bed meets the lawn.
+  - Wrong if: a ring goes along with you, blades jump up or sink as you come, the tufts slide over the ground like a loose carpet, or the lawn gets darker or paler as you walk away from it.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **The native lawn at the front right and the wild ground at the left: from the path, from right beside them, and then 👁 Look → From above.**
+  - Should see: bunches of standing grass, fine at their tops, ankle-high in the one and near knee-high in the other; from above a patch of rougher ground with no rows in it.
+  - Wrong if: you can see that the grass is on flat cards (straight strips, or ones that turn with you), or it flickers. On a graphics card its edges should be soft; drawn without one they are fine dots.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Walk straight through the rain garden, along the swale, over the rock garden, and onto the deck.**
+  - Should see: the ground going down, and up, and he with it; one step up onto the boards.
+  - Wrong if: he wades or floats, a thin bright line runs along the lip of a dip, or lawn comes up through the middle of one.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Same walk → Season: October, January, April.**
+  - Should see: leaves lying where they fell and bleaching grass; snow on whatever faces the sky, a cap on the barrel and the bee hotel's roof, a swept doorstep, the tops of the wild grass through the snow; in April grass like straw.
+  - Wrong if: snow hangs in the air, lies inside the shed or covers the doorstep, or a thing stands in a hole in the snow.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Look up at the house: the roof, the wall, a window, the eavestrough. Then walk round it.**
+  - Should see: shingles in courses, lapped boards down to a strip of concrete, glass with the sky and trees in it and now and then a blind or a curtain, a trough with a lip.
+  - Wrong if: the boards or the shingles crawl into moving stripes from across the street, or a window is black.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Ctrl+Shift+F → read the frame rate in this yard, in your own, and in the example park, standing on the lawn and then walking; first at Balanced and then at Lifelike.**
+  - Should see: near what V5.11 gave you. Drawn in software here a frame takes up to a third longer, and most of that is the shadow, which is three times finer.
+  - Wrong if: it is clearly lower, or the readout says "plainer shadows" or "plainer ground" where it did not before. Send a screenshot of the box, which names the card.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **In a yard of your own: draw a pond with six or seven clicks, and a bed with four square corners → 3D.**
+  - Should see: the pond with a smooth shore and the bed with its corners. On the map both are as you clicked them, and no area in the app has changed.
+  - Wrong if: a bed you meant square is rounded, a corner that lay against a path has come away from it, or a figure for an area is another than in V5.11.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
+- [ ] **Do the bench, the fire ring, the deck and the snag look like the ones you know?** Say what is off: the size, the colour of the wood, how it is put together.
+  - Should see: a park bench of slats on iron ends, a steel ring with a grate on a post, a deck one step up, a dead trunk that has lost its bark.
+  - Wrong if: you would not have one like it in Edmonton.
+  - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 
 ### The elms and the oak (V5.02)
 

@@ -439,6 +439,16 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.12
+
+*The owner's "You can add pics to the yard list but I want the features to be improved in realism aiming for that 9.8/10 standard. Then the new visuals can be used for the pictures." [The plan](plans/V5.12-the-yards-things-made-real.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F431**~~ | ✅ **Shipped in V5.12** ([plan](plans/V5.12-the-yards-things-made-real.md)). The things in a yard made real in 3D: what is set down (a bee hotel, a snag, a barrel, a bench, a door) as models of how each is put together; dips, mounds and heaped beds; laid stone and a deck's boards; grass that stands; shingles, lapped boards and glass on your own house. Marked before and after by readers who had built none of it, and the plan says what still falls short of 9.8 | XL | Med | P13, P9 |
+| ~~**F414**~~ | ✅ **Shipped in V5.12** ([plan](plans/V5.12-the-yards-things-made-real.md#the-pictures-f414)) for *Yard*: each thing's picture beside its name, taken from the 3D itself, and under a closed heading the pictures of what is in it. The soil's filter keeps the row in the backlog | S | Low | P5, P13 |
+| ~~**F432**~~ | ✅ **Shipped in V5.12** ([plan](plans/V5.12-the-yards-things-made-real.md)). A rock garden keeps its rocks once it is planted | S | Low | P1 |
+
 ### Shipped in V5.11
 
 *Group AD, before the app is shared: the printed plan and the aspen's photograph, by the owner's "Printed plan & aspen". [The plan](plans/V5.11-a-plan-to-read-outdoors.md).*

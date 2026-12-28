@@ -1,8 +1,13 @@
 """deadwood.py: what is left of trees: the bee log, the snag and the brush pile."""
 from __future__ import annotations
 
-import numpy as np
+from functools import lru_cache
 
+import numpy as np
+from scipy import ndimage
+
+import wood
+from fields import blur
 from looks import size_m
 from mesh import Thing, unit
 
@@ -27,6 +32,21 @@ class Waves:
 def _uv(look, reps, twist=0.0, u0=0.0, v0=0.0):
     """A sheet along a stem (metres) and `reps` times round it, its grain winding by `twist` turns a metre."""
     return lambda u, v: np.stack([u0 + u / S[look], v0 + (v / TAU + twist * u) * reps], 1)
+
+
+@lru_cache(None)
+def _plates():
+    """The bark sheet's own relief, metres about its middle, softened to what a mesh can follow."""
+    rel = blur(wood.bark()[1], 7)
+    return (rel - rel.mean()) / 1000
+
+
+def plates(uv):
+    """How far old bark stands out at a place on its sheet: so the plates that are painted there are thick, and the
+    furrows between them are deep, in what the thing is made of too."""
+    rel = _plates()
+    px = len(rel)
+    return ndimage.map_coordinates(rel, [((1 - uv[:, 1]) % 1) * px, (uv[:, 0] % 1) * px], order=1, mode="grid-wrap")
 
 
 # ── the bee log ───────────────────────────────────────────────────────────────
@@ -105,11 +125,14 @@ def bee_log():
         t.drilled(rim, put_, lambda q, d, x0=x0, s=s: (np.stack([np.full(len(q), x0) - s * d, q[:, 1], q[:, 0]], 1), np.tile([float(s), 0, 0], (len(q), 1))), "cut", 0.03,
                   uv=lambda q, mid=mid, c=c, reach=reach, spin=spin: mid + (np.asarray(q) - c) @ spin * (0.235 / reach), tint=1.30, sides=9, plug=lambda _: seal())
     # The bark, a finger thick, ragged where it has come away.
-    thick = lambda u, v: 0.0105 + 0.0030 * np.clip(tear(u, v) / 0.16, -1.2, 1.2)
-    us2, vs2 = np.linspace(-L / 2 + 0.004, L / 2 - 0.004, 76), np.linspace(-np.pi, np.pi, 81)
+    sheet = _uv("bark", 2, 0.0, 0.3, 0.1)
+    stands = lambda u, v: plates(sheet(u, v))
+    thick = lambda u, v: 0.0185 + 1.35 * stands(u, v)
+    us2, vs2 = np.linspace(-L / 2 + 0.004, L / 2 - 0.004, 122), np.linspace(-np.pi, np.pi, 113)
     ends = Waves(rng, 0.016, (2, 9), (0.0, 0.1), 10)
-    keep = lambda u, v: np.minimum(has_bark(u, v), (L / 2 - 0.012 - np.abs(u) + ends(u * 0, v)) * 30)
-    t.skin(lambda u, v: at(u, v, thick(u, v)), us2, vs2, "bark", _uv("bark", 2, 0.0, 0.3, 0.1), keep, lambda u, v: at(u, v, -0.002), tint=0.95, rim=0.55)
+    # (It comes away along its furrows, a plate at a time.)
+    keep = lambda u, v: np.minimum(has_bark(u, v) + 46 * stands(u, v), (L / 2 - 0.012 - np.abs(u) + ends(u * 0, v)) * 30)
+    t.skin(lambda u, v: at(u, v, thick(u, v)), us2, vs2, "bark", sheet, keep, lambda u, v: at(u, v, -0.002), tint=lambda u, v: (1.0 + 22 * np.clip(stands(u, v), -0.012, 0.006))[:, None] * np.array([1.0, 0.98, 0.95]), rim=0.42)
     # What it lies on: two lengths of branch, a notch cut in each.
     for x in (-0.36, 0.34):
         z = np.linspace(-0.195, 0.195, 7)
@@ -128,7 +151,7 @@ def snag():
     H = 3.235                                      # its tallest splinter is at the three and a half metres the catalogue says
     big, mid_, fine = Waves(rng, 0.012, (1, 3), (0.1, 0.8)), Waves(rng, 0.0055, (3, 7), (0.2, 1.2), 18), Waves(rng, 0.0024, (9, 19), (0.3, 2.0), 26)
     wind = 0.16                                    # turns the grain makes in a metre
-    limbs = [(1.02, 0.5, 0.036, 0.12, 0.6), (1.55, 2.55, 0.046, 0.46, 0.55), (1.93, 4.4, 0.040, 0.36, 0.45), (2.28, 1.35, 0.034, 0.24, 0.65), (2.55, 3.4, 0.030, 0.17, 0.55), (1.30, 5.35, 0.030, 0.07, 0.3)]
+    limbs = [(1.02, 0.5, 0.036, 0.07, 0.35), (1.55, 2.55, 0.050, 0.21, 0.42), (1.93, 4.4, 0.042, 0.30, 0.30), (2.28, 1.35, 0.036, 0.10, 0.50), (2.55, 3.4, 0.030, 0.13, 0.45), (1.30, 5.35, 0.032, 0.04, 0.2)]
     holes = [(2.02, 0.12, 0.030, 0.036), (2.42, -0.42, 0.020, 0.023), (1.72, 0.62, 0.013, 0.016), (2.62, 0.35, 0.012, 0.013), (1.36, -0.25, 0.010, 0.012)]
     roots = rng.uniform(0, TAU, 5) + np.arange(5) * TAU / 5 * 0.0 + np.arange(5) * TAU / 5
 
@@ -218,17 +241,18 @@ def snag():
         q = np.linspace(0, 1, n)
         crook = np.cumsum(rng.normal(0, 0.010, (n, 3)), 0) * q[:, None]
         path = base + np.outer(q * (far + 0.07), out) + crook + np.outer(q ** 2 * far * 0.18, [0, 1, 0])
-        rr = r0 * (1.18 - 0.30 * q) * (1 + 0.08 * np.sin(q * 9 + y0))
-        t.pole(path, rr, "bare", 12, S["bare"], S["bare"] / 2, caps=(False, False), rough=0.09, seam="fit", tint=silver(np.array([y0]), np.array([v0]))[0])
+        rr = r0 * (1.22 - 0.30 * q) * (1 + 0.10 * np.sin(q * 9 + y0))
+        t.pole(path, rr, "bare", 14, S["bare"], S["bare"] / 2, caps=(False, False), rough=0.15, seam="fit", tint=silver(np.array([y0]), np.array([v0]))[0])
         _snapped(t, path[-1], unit(path[-1] - path[-2]), rr[-1], silver(np.array([y0]), np.array([v0]))[0])
     # The bark that still holds, thick and in tongues, highest on the north.
-    tear, plates = Waves(rng, 0.20, (2, 7), (0.6, 3.0), 24), Waves(rng, 0.0035, (5, 13), (2.0, 8.0), 24)
+    tear, sheet = Waves(rng, 0.20, (2, 7), (0.6, 3.0), 24), _uv("bark", 2, 0.0, 0.2, 0.4)
+    stands = lambda y, v: plates(sheet(y, v))
     top = lambda v: 0.56 + 0.42 * np.cos(turn_(v, 2.9)) + 0.20 * np.cos(3 * v + 1.0)
     patch = lambda y, v: np.maximum(top(v) - y, 0.24 - np.sqrt(((y - 1.62) / 2.0) ** 2 + (0.13 * turn_(v, 3.3) * 1.9) ** 2) * 1.5)
-    keep = lambda y, v: patch(y, v) + tear(y, v) * 0.75
-    yb = np.r_[-0.03, 0.0, 0.03, 0.06, np.linspace(0.1, 2.2, 66)]
-    vb = np.linspace(-np.pi, np.pi, 73)
-    t.skin(lambda y, v: at(y, v, 0.0135 + plates(y, v) + 0.006 * np.exp(-np.maximum(keep(y, v), 0) / 0.05)), yb, vb, "bark", _uv("bark", 2, 0.0, 0.2, 0.4), keep, lambda y, v: at(y, v, -0.002), tint=lambda y, v: (0.80 + 0.2 * np.clip(y / 0.4, 0, 1))[:, None] * np.ones(3), rim=0.5, flip=True)
+    keep = lambda y, v: patch(y, v) + tear(y, v) * 0.75 + 22 * stands(y, v)
+    yb = np.r_[-0.03, 0.0, 0.02, 0.04, 0.06, 0.08, np.linspace(0.1, 2.2, 88)]
+    vb = np.linspace(-np.pi, np.pi, 81)
+    t.skin(lambda y, v: at(y, v, 0.0165 + 1.25 * stands(y, v) + 0.006 * np.exp(-np.maximum(keep(y, v), 0) / 0.05)), yb, vb, "bark", sheet, keep, lambda y, v: at(y, v, -0.002), tint=lambda y, v: (0.80 + 0.2 * np.clip(y / 0.4, 0, 1))[:, None] * np.ones(3), rim=0.5, flip=True)
     # Bark that has come down, lying about its foot.
     for _ in range(11):
         a, d = rng.uniform(0, TAU), rng.uniform(0.24, 0.47)
@@ -237,15 +261,18 @@ def snag():
 
 
 def _snapped(t, at, way, r, tint):
-    """The broken end of a limb: torn, a little hollow, one side longer."""
+    """The broken end of a limb: torn, a little hollow, one side longer, and splinters standing out of it."""
     rng = t.rng
     from mesh import frame
     rot, _ = frame((0, 0, 0), way)
-    n = 12
+    n = 18
     q = np.linspace(0, TAU, n + 1)[:-1]
-    far = r * (0.22 + 0.62 * np.clip(np.cos(q - rng.uniform(0, TAU)), 0, 1) + rng.uniform(0, 0.26, n))
+    side = np.clip(np.cos(q - rng.uniform(0, TAU)), 0, 1)
+    far = r * (0.10 + 0.55 * side + rng.uniform(0, 0.20, n))
+    long_ = rng.permutation(n)[:7]
+    far[long_] += r * rng.uniform(0.5, 1.9, 7) * (0.35 + 0.65 * side[long_])
     low = np.stack([0 * q, np.cos(q) * r, np.sin(q) * r], 1)
-    high = np.stack([far, np.cos(q) * r * 0.82, np.sin(q) * r * 0.82], 1)
+    high = np.stack([far, np.cos(q) * r * 0.80, np.sin(q) * r * 0.80], 1)
     mid = np.array([[r * 0.10, 0, 0]])
     P = np.vstack([low, high, high, mid]) @ rot.T + at
     out = np.stack([0 * q, np.cos(q), np.sin(q)], 1)
