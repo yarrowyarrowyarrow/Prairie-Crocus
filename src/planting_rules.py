@@ -729,6 +729,23 @@ RULES: tuple = (
          "and the neighbour's to cut. Half the grown width is what extension "
          "services answer when they are asked.",
          also=("lot_line.WOODY", "lot_line.NEAR_M")),
+    Rule("the_beds", "Where a plant stands",
+         "With beds drawn, a plan plants them and nothing beside them, "
+         "however narrow: where its grid has no spot in a bed it looks "
+         "again, to every {exclusion.SPOT_STEPS_M[2]:g} m. A lawn gives way "
+         "to a bed drawn on it, and paving to a raised bed; a path through a "
+         "bed stays a path, and a patch of lawn left in a bed stays lawn. A "
+         "bed that reaches past the outline by {exclusion.OUTSIDE_M2:g} m² or "
+         "more (a boulevard's garden) is planted too. Beds with no open "
+         "ground at all are said to have none. Nobody is taken to stand in a "
+         "bed to look at it, nor on a strip of lawn under "
+         "{sight_lines.STAND_M:g} m wide between it and its fence.",
+         "V3.28 (PY-2); small beds, beds on a lawn and beds past the outline "
+         "V5.13 (F467, F468)",
+         "In a strip 40 cm wide 12 plants of 18 stood out on the lawn. A bed "
+         "in the middle of a drawn lawn was read as lawn: a plan put 6 kinds "
+         "in 40 m², nearly all under 20 cm, where it now puts 15.",
+         also=("exclusion.SPOT_STEPS_M",)),
     Rule("under_trees", "Where a plant stands",
          "The ground under a tree already in the yard is planted by a rule of "
          "its own, before the rest: with herbaceous plants "

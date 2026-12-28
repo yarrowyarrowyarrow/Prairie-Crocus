@@ -83,6 +83,69 @@ def fill_regions(project_dict: dict) -> list:
     return out
 
 
+#: A bed reaches out of the outline when this much of it does, m²: a hand that
+#: drew a bed a little over the line has drawn a bed on the line.
+OUTSIDE_M2 = 1.0
+
+
+def around(boundary, project_dict: dict):
+    """The outline a plan looks for its places on, ``[[lat, lng], …]``: the
+    yard's own; with none, the box round its beds (V3.28, PY-10: a bed alone
+    is enough to plan); and with a bed past it, both together (F467, V5.13): a
+    boulevard's garden is drawn beyond the lot line, and was left bare."""
+    from src.geometry import hull
+    rings = fill_regions(project_dict) + [
+        ring for ring, _rule, _f in own_planted(project_dict)]
+    if not boundary:
+        lats = [p[1] for r in rings for p in r]
+        lngs = [p[0] for r in rings for p in r]
+        return ([[min(lats), min(lngs)], [min(lats), max(lngs)],
+                 [max(lats), max(lngs)], [max(lats), min(lngs)]]
+                if rings else None)
+    step = SPOT_STEPS_M[0]
+    past = [p for ring in rings for p in _spots(ring, step)
+            if not in_ring(p[0], p[1], boundary)]
+    if len(past) * step * step < OUTSIDE_M2:
+        return boundary
+    return hull([(float(p[0]), float(p[1])) for p in boundary]
+                + [(p[1], p[0]) for r in rings for p in r])
+
+
+def _spots(ring, step: float) -> list:
+    """``[(lat, lng)]`` every ``step`` metres over a GeoJSON ring."""
+    lats, lngs = [p[1] for p in ring], [p[0] for p in ring]
+    dlat = step / _M_PER_DEG
+    dlng = dlat / (math.cos(math.radians(lats[0])) or 1e-9)
+    return [(la, ln)
+            for la in (min(lats) + (j + 0.5) * dlat
+                       for j in range(int((max(lats) - min(lats)) / dlat) + 1))
+            for ln in (min(lngs) + (i + 0.5) * dlng
+                       for i in range(int((max(lngs) - min(lngs)) / dlng) + 1))
+            if in_ring(ln, la, ring)]
+
+
+#: How far apart :func:`open_spots` looks, metres, from the widest step to the
+#: narrowest it goes down to.
+SPOT_STEPS_M = (0.5, 0.25, 0.12)
+
+
+def open_spots(rings: list, keepout) -> list:
+    """``[(lat, lng)]`` on the open ground of a plan's beds (``rings`` as
+    :func:`fill_regions` gives them), as near together as it takes to find
+    some; ``[]`` when they hold none, a bed wholly under a spruce.
+
+    F467 (V5.13): a plan starts its drifts from a grid laid over the yard, a
+    metre and more apart, and a strip 40 cm wide lay between two of its lines.
+    The plan then took the whole yard for its bed, and 12 plants of 18 went out
+    on the lawn."""
+    for step in SPOT_STEPS_M:
+        out = [p for ring in rings or [] for p in _spots(ring, step)
+               if is_clear(p[0], p[1], keepout)]
+        if out:
+            return out
+    return []
+
+
 def own_planted(project_dict: dict) -> list:
     """``(ring, rule, feature)`` for each area planted by a rule of its own
     (V3.83, F281: a rain garden, drawn or placed): ground the plan plants, but
@@ -105,9 +168,10 @@ class _Shape:
     near the shape, a ray cast and a distance to its edges: plain arithmetic on
     a handful of vertices, with no geometry library in the scoring loop."""
 
-    __slots__ = ("lat0", "lng0", "kx", "pts", "box")
+    __slots__ = ("lat0", "lng0", "kx", "pts", "box", "beds")
 
-    def __init__(self, ring):
+    def __init__(self, ring, beds=()):
+        self.beds = list(beds)      # rings the shape gives way to (F468)
         self.lat0, self.lng0 = float(ring[0][1]), float(ring[0][0])
         self.kx = _M_PER_DEG * (math.cos(math.radians(self.lat0)) or 1e-9)
         pts = [((float(p[0]) - self.lng0) * self.kx,
@@ -120,7 +184,11 @@ class _Shape:
 
     def blocks(self, lat: float, lng: float, margin: float = 0.0) -> bool:
         """True when ``(lat, lng)`` is inside the shape or within ``margin``
-        metres of its edge."""
+        metres of its edge, and in no bed that is on top of it."""
+        return self._reaches(lat, lng, margin) and not any(
+            in_ring(lng, lat, bed) for bed in self.beds)
+
+    def _reaches(self, lat: float, lng: float, margin: float) -> bool:
         x = (lng - self.lng0) * self.kx
         y = (lat - self.lat0) * _M_PER_DEG
         x0, y0, x1, y1 = self.box
@@ -175,7 +243,11 @@ class KeepOut:
         for s in self.shapes:
             ring = Polygon([proj.to_xy(s.lat0 + y / _M_PER_DEG,
                                        s.lng0 + x / s.kx) for x, y in s.pts])
-            parts.append(ring if ring.is_valid else ring.buffer(0))
+            ring = ring if ring.is_valid else ring.buffer(0)
+            for bed in s.beds:
+                ring = ring.difference(Polygon(
+                    [proj.to_xy(p[1], p[0]) for p in bed]).buffer(0))
+            parts.append(ring)
         return unary_union(parts) if parts else None
 
     def __repr__(self) -> str:
@@ -226,11 +298,49 @@ def as_keepout(value) -> KeepOut:
     return KeepOut(circles=list(value or []))
 
 
-def _keepout_items(project_dict: dict, under: bool = False):
+def _lies_in(ring, bed) -> bool:
+    """Whether a lawn lies in a bed, a patch of it left in a bigger bed: every
+    corner of it does, taken a tenth of the way to its middle."""
+    mid = [sum(p[i] for p in ring) / len(ring) for i in (0, 1)]
+    return all(in_ring(p[0] + 0.1 * (mid[0] - p[0]),
+                       p[1] + 0.1 * (mid[1] - p[1]), bed) for p in ring)
+
+
+def beds_on(features, gardens=()):
+    """``(feature, ring) -> [rings]``: the beds a drawn surface gives way to
+    (F468, V5.13), as the map and the 3D draw the two.
+
+    **A lawn gives way to a bed drawn on it**, which is how a bed is made: the
+    whole back yard drawn as lawn, then a bed in the middle of it. Until V5.13
+    that bed was lawn to a plan: its drifts and shrubs found no place in it,
+    ten plants of 61 went outside, and what stood there was under 20 cm, as
+    beside a lawn (``sight_lines``, which asks here too). A patch of lawn left
+    in a bigger bed stays lawn. **Paving gives way to a raised bed**, which
+    stands on it, and to no other: a path through a bed stays a path."""
+    beds, raised = [list(r) for r in gardens], []
+    for f in features:
+        if yard_kinds.is_fill(f):
+            ring = yard_kinds.footprint_ring(f)
+            if ring and len(ring) >= 3:
+                beds.append(ring)
+                if yard_kinds.blocks_water(f):       # built up in a frame
+                    raised.append(ring)
+
+    def on(f, ring) -> list:
+        cue = getattr(yard_kinds.kind_of(f), "cue", "")
+        if cue == "lawn":
+            return [b for b in beds if not _lies_in(ring, b)]
+        return raised if cue == "path" else []
+    return on
+
+
+def _keepout_items(project_dict: dict, under: bool = False, gardens=()):
     """Each keep-out in a project, as ``("circle", (lat, lng, r))`` or
-    ``("shape", ring, (lat, lng, r))``, the circle being the coarse view of
-    the shape. ``under``: a tree :func:`planted_under` is its trunk alone."""
+    ``("shape", ring, beds on it, (lat, lng, r))``, the circle being the coarse
+    view of the shape. ``under``: a tree :func:`planted_under` is its trunk
+    alone; ``gardens``: more rings a lawn gives way to."""
     from src.osm_features import ring_centroid, ring_radius_m   # ring helpers
+    on = beds_on((project_dict or {}).get("features", []) or [], gardens)
     for f in (project_dict or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
         et = props.get("element_type")
@@ -245,8 +355,9 @@ def _keepout_items(project_dict: dict, under: bool = False):
             for ring in yard_kinds.footprint_rings(f):
                 c = ring_centroid(ring)
                 if c is not None:
-                    yield ("shape", ring, (float(c[0]), float(c[1]),
-                                           max(0.5, ring_radius_m(ring, c))))
+                    yield ("shape", ring, on(f, ring), (
+                        float(c[0]), float(c[1]),
+                        max(0.5, ring_radius_m(ring, c))))
             continue
         if geom.get("type") != "Point":
             # canopy_footprint Polygons (OSM buildings, hand-drawn building/canopy
@@ -265,7 +376,7 @@ def _keepout_items(project_dict: dict, under: bool = False):
                 if la is not None and ln is not None and r:
                     circle = (float(la), float(ln), max(0.5, float(r)))
                     if ring and len(ring) >= 3:
-                        yield ("shape", ring, circle)
+                        yield ("shape", ring, (), circle)
                     else:
                         yield ("circle", circle)
             continue
@@ -288,17 +399,20 @@ def _keepout_items(project_dict: dict, under: bool = False):
                 # The footprint the map draws (V3.71): a swale is its 10 x
                 # 1.5 m strip, not a circle 10 m across.
                 ring = yard_kinds.footprint_ring(f)
-                yield ("shape", ring, circle) if ring else ("circle", circle)
+                yield (("shape", ring, on(f, ring), circle) if ring
+                       else ("circle", circle))
 
 
-def keepout_areas(project_dict: dict, under: bool = False) -> KeepOut:
+def keepout_areas(project_dict: dict, under: bool = False,
+                  gardens=()) -> KeepOut:
     """What the generator keeps planting out of: points as circles, drawn
-    areas and footprints as the polygons they are (V3.18). With ``under``,
+    areas and footprints as the polygons they are (V3.18), a lawn without the
+    beds drawn on it (F468) or the ``gardens`` a caller names. With ``under``,
     what the low plants under a tree already here keep out of (F463)."""
     keep = KeepOut()
-    for item in _keepout_items(project_dict, under):
+    for item in _keepout_items(project_dict, under, gardens):
         if item[0] == "shape":
-            keep.shapes.append(_Shape(item[1]))
+            keep.shapes.append(_Shape(item[1], item[2]))
         else:
             keep.circles.append(item[1])
     return keep

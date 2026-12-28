@@ -53,7 +53,7 @@ def printed_without_text(name: str, lacking: list) -> str:
 
 def plan_failed_text(detail: str = "") -> str:
     """The plan's failure in words, by its cause. The generator's own
-    message goes to the log; these are the two failures a person can act on,
+    message goes to the log; these are the failures a person can act on,
     and the plan's general advice for the rest."""
     d = (detail or "").lower()
     if "no plants or communities" in d:
@@ -64,6 +64,10 @@ def plan_failed_text(detail: str = "") -> str:
         return ("Couldn't make a plan: the design has no yard outline or "
                 "address yet. Draw your yard or find its address, then try "
                 "again.")
+    if "no open ground" in d:
+        return ("Couldn't make a plan: there is no open ground in your bed. "
+                "An evergreen tree, a patio, a path or a building covers all "
+                "of it. Draw a bed in the open, then try again.")
     return ("Couldn't make a plan. Check that your yard outline or bed is "
             "closed, then try again.")
 

@@ -956,23 +956,6 @@ def _too_big_for(plant: dict, area_m2: float) -> bool:
             or height > _MAX_HEIGHT_PER_SIDE * math.sqrt(area_m2))
 
 
-def _beds_box(existing_features) -> Optional[list]:
-    """``[[lat, lng], ...]``: the box around the drawn beds (and since V3.71 a
-    placed raised bed or rock garden's footprint), or ``None``."""
-    from src import yard_kinds
-    pts = []
-    for f in existing_features or []:
-        props = f.get("properties") or {}
-        if (props.get("element_type") in ("custom_shape", "structure")
-                and yard_kinds.is_fill(f)):
-            pts += yard_kinds.footprint_ring(f) or []
-    if len(pts) < 3:
-        return None
-    lngs, lats = [p[0] for p in pts], [p[1] for p in pts]
-    return [[min(lats), min(lngs)], [min(lats), max(lngs)],
-            [max(lats), max(lngs)], [max(lats), min(lngs)]]
-
-
 def _plantable_m2(boundary, existing_features=None) -> float:
     """The ground a plan may plant, in m^2: the drawn beds when there are any,
     else the outline less lawn, paths, patios, water and buildings, as the
@@ -1376,26 +1359,23 @@ def _place_within_boundary(project, plant_items, community_groups,
         if zpos:
             zpos = {z: [p for p in pts if is_clear(p[0], p[1], keepout)]
                     for z, pts in zpos.items()}
-    # Steer planting INTO drawn restoration / lawn-conversion zones when any are
-    # present (F5): restrict the anchor pool to cells inside those rings. Guarded
-    # so a tiny/empty zone set never starves placement — fall back to the whole
-    # boundary if the restriction leaves nothing.
+    # Steer planting INTO drawn beds and lawn-conversion zones when any are
+    # present (F5): the anchors, and every member (V3.28, PY-2: a drift around
+    # an anchor near the bed's edge spilled onto the lawn). A bed between two
+    # of the grid's lines is looked over closer, and never left (V5.13, F467).
     inside_fill = None
     if fill_regions:
+        from src.exclusion import open_spots
         from src.geometry import point_in_ring
 
-        def _in_fill(la, ln):
+        def inside_fill(la, ln):
             return any(point_in_ring(la, ln, r) for r in fill_regions)
 
-        ff = [p for p in flat if _in_fill(p[0], p[1])]
-        if ff:
-            flat = ff
-            # And every member, not only the anchor (V3.28, PY-2): a drift
-            # around an anchor near the bed's edge spilled onto the lawn.
-            inside_fill = _in_fill
-            if zpos:
-                zpos = {z: [p for p in pts if _in_fill(p[0], p[1])]
-                        for z, pts in zpos.items()}
+        flat = ([p for p in flat if inside_fill(p[0], p[1])]
+                or open_spots(fill_regions, keepout))
+        if zpos:
+            zpos = {z: [p for p in pts if inside_fill(p[0], p[1])]
+                    for z, pts in zpos.items()}
 
     # V3.88 (F301): with a composer every kind is scored by where it
     # belongs in its bed, at the plan's own group spacing.
@@ -2844,14 +2824,20 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
 
     Raises:
         LLMError: if no site location (``boundary`` or ``site_config`` lat/lng)
-            is supplied — placed geometry needs an anchor.
+            is supplied — placed geometry needs an anchor; and if the beds
+            asked for have no open ground.
     """
     from src.permadesign_api import Project, query_plants, list_polycultures
     from src.design_goals import filters_for_goals
 
-    # Beds and no outline (V3.28, PY-10): the beds' box is the outline, so a
-    # bed alone is enough to plan; around the pin the plan had placed 4.
-    boundary = boundary or _beds_box(existing_features)
+    from src.exclusion import (around, fill_regions, keepout_areas,
+                               open_spots, own_planted)
+
+    # The ground the plan looks for its places on: the outline, or what its
+    # beds ask for with none, or past it.
+    _ctx = {"features": existing_features or []}
+    boundary, outline = around(boundary, _ctx), boundary
+    outline = outline or boundary
     center = _design_center(boundary, site_config)
     if center is None:
         raise LLMError(
@@ -2942,8 +2928,15 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                 seen.add(pl["id"]); chosen.append(pl)
         plants = chosen
 
+    # What the person's own drawing says (F5): keep out of what stands, water,
+    # paving and lawn; fill the beds, and only them (F467).
+    keepout, fills = keepout_areas(_ctx), fill_regions(_ctx)
+    if fills and not under and not open_spots(fills, keepout):
+        if not own_planted(_ctx):
+            raise LLMError("no open ground in the beds")
+        own_only = True
     if own_only or (under and under.open_m2 < under_trees.MIN_PIECE_M2):
-        return _plan_own_ground_only(name, site_config, boundary,
+        return _plan_own_ground_only(name, site_config, outline,
                                      existing_features, plants + company,
                                      site_filters, area_m2, center, density,
                                      cover, variant, under, budget)
@@ -2963,18 +2956,11 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     community_ids = _select_offline_communities(
         communities, goals, site_config, budget, variant=variant)
 
-    project = Project.create(name, site_config=site_config, boundary=boundary)
+    project = Project.create(name, site_config=site_config, boundary=outline)
     elev, zones, pzone, cell_env_map = _zone_context(
         boundary, site_config, project.as_dict() if match_site else None,
         existing_features)
     plan_notes.note_heights(project, elev, zones, boundary)
-    # F5: the user's existing drawn layer steers placement — keep out of
-    # existing-remnant zones / hardscape / existing trees & buildings, and fill
-    # into drawn restoration / lawn-conversion zones.
-    from src.exclusion import keepout_areas, fill_regions
-    _ctx = {"features": existing_features or []}
-    keepout = keepout_areas(project.as_dict()) + keepout_areas(_ctx)
-    fills = fill_regions(_ctx)
 
     # V2.23: the full placement vocabulary. A matrix-grass + forbs meadow
     # mix replaces those species' stand-alone drifts (sized by the site's

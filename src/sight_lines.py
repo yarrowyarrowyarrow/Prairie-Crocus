@@ -108,13 +108,26 @@ class Views:
         return height_m <= tallest(d) + 1e-9
 
 
-def views_for(proj, features: Iterable[dict]) -> Views:
-    """The drawn viewpoints among ``features``, projected by ``proj``
-    (``src.projection.Projector``)."""
+#: Lawn left beside a bed that was drawn on it is somewhere to stand from this
+#: width (m): the sliver between a bed and the fence behind it is not.
+STAND_M = 0.4
+
+
+def standing_ground(proj, features: Iterable[dict]) -> list:
+    """``[(polygon, noun)]``: the ground a person stands on to look, as drawn,
+    projected by ``proj`` (``src.projection.Projector``); a lawn without the
+    beds drawn on it (V5.13, F468, ``exclusion.beds_on``)."""
     from shapely.geometry import Polygon
+    from shapely.ops import unary_union
     from src import yard_kinds
-    shapes = []
-    for f in features or ():
+    from src.exclusion import beds_on
+
+    def polygon(ring):
+        shape = Polygon([proj.to_xy(p[1], p[0]) for p in ring])
+        return shape if shape.is_valid else shape.buffer(0)
+    features = list(features or ())
+    on, out = beds_on(features), []
+    for f in features:
         if yard_kinds.bed_edge(f) != "front":
             continue
         ring = yard_kinds.footprint_ring(f)
@@ -123,13 +136,21 @@ def views_for(proj, features: Iterable[dict]) -> Views:
         kind = yard_kinds.kind_of(f)
         noun = NOUNS.get(kind.key if kind is not None else "", "path")
         try:
-            shape = Polygon([proj.to_xy(p[1], p[0]) for p in ring])
-            shape = shape if shape.is_valid else shape.buffer(0)
+            shape, beds = polygon(ring), [polygon(b) for b in on(f, ring)]
+            if any(shape.intersects(b) for b in beds):
+                shape = shape.difference(unary_union(beds)).buffer(
+                    -STAND_M / 2, join_style=2).buffer(STAND_M / 2,
+                                                       join_style=2)
         except Exception:                                  # noqa: BLE001
             continue
         if not shape.is_empty and shape.area > 0:
-            shapes.append((shape, noun))
-    return Views(shapes)
+            out.append((shape, noun))
+    return out
+
+
+def views_for(proj, features: Iterable[dict]) -> Views:
+    """The drawn viewpoints among ``features``, projected by ``proj``."""
+    return Views(standing_ground(proj, features))
 
 
 def beside(noun: str) -> str:

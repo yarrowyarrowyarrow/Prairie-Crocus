@@ -337,14 +337,14 @@ class OpenGround:
         return out
 
     def _in_fills(self, cands: list) -> list:
-        """Inside the drawn restoration zones when any spot is, as the main
-        pass steers its anchors (never down to nothing)."""
+        """Inside the drawn beds, as the main pass steers its anchors: a
+        closer look where the grid has no spot in them, and never the ground
+        beside them (V5.13, F467)."""
         if not self._fills:
             return cands
-        from src.geometry import point_in_ring
-        inside = [c for c in cands
-                  if any(point_in_ring(c[0], c[1], r) for r in self._fills)]
-        return inside or cands
+        from src.exclusion import open_spots
+        return ([c for c in cands if self._in_fill(*c)]
+                or open_spots(self._fills, self._keepout) or cands)
 
     def _in_fill(self, lat: float, lng: float) -> bool:
         """Inside a drawn restoration zone, when there are any."""

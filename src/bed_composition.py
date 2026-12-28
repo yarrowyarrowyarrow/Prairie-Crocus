@@ -737,14 +737,12 @@ def _sources(proj, lot: list, features: list, setting: str,
             if len(xy) >= 2:
                 backs.append(LineString(xy))          # a fence, wall, hedge
             continue
-        ring = yard_kinds.footprint_ring(f) if edge else None
-        if not ring or len(ring) < 4:
-            continue
-        xy = [proj.to_xy(p[1], p[0]) for p in ring]
-        if edge == "back":
-            buildings.append(xy)
-        else:
-            fronts.append(LineString(xy))
+        ring = yard_kinds.footprint_ring(f) if edge == "back" else None
+        if ring and len(ring) >= 4:
+            buildings.append([proj.to_xy(p[1], p[0]) for p in ring])
+    from src.sight_lines import standing_ground
+    fronts += [shape.boundary for shape, _noun in standing_ground(
+        proj, features)]
     from src.frontage import house_of
     house = (house_of(lot, buildings)
              if buildings and setting == "back" else None)

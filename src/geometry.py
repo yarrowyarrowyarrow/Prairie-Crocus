@@ -21,6 +21,8 @@ V1.48, it backs everything that asks now.
   ``[lng, lat]`` ring to metres first is the caller's (``src/projection.py``,
   or ``yard_kinds.ring_area_m2``), because one of them must match the map's
   own JavaScript.
+- :func:`hull` is the convex outline round some points (V5.13), without
+  shapely: a yard's outline and the bed drawn past it.
 - :func:`join_lines` joins pieces into whole lines wherever their ends share
   a name, whichever way each runs (V4.43, F387): every contour the app draws,
   the City's bare ground's and the coarse heights' alike, is joined by it.
@@ -82,6 +84,25 @@ def ring_box(ring, pad: float = RING_BOX_PAD
     a = [p[0] for p in ring]
     b = [p[1] for p in ring]
     return (min(a) - pad, min(b) - pad, max(a) + pad, max(b) + pad)
+
+
+def hull(points) -> list:
+    """The convex outline round ``points``, pairs in any one plane, as a list
+    of them (Andrew's two chains, along ``a`` and back)."""
+    pts = sorted(set((float(a), float(b)) for a, b in points))
+    if len(pts) < 3:
+        return pts
+
+    def chain(run) -> list:
+        out: list = []
+        for p in run:
+            while len(out) > 1 and (
+                    (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1])
+                    - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0])) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    return chain(pts) + chain(pts[::-1])
 
 
 def point_in_ring(lat: float, lng: float, ring: list[list[float]]) -> bool:

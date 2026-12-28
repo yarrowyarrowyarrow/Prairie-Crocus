@@ -324,7 +324,8 @@ def plant(project, existing_features, pool: Iterable[dict], target: float, *,
     if not rings:
         return []
     others = keepout_areas({"features": [
-        f for f in feats if not yard_kinds.own_planting_of(f)]})
+        f for f in feats if not yard_kinds.own_planting_of(f)]},
+        gardens=rings)
     pool = list(pool or [])
     notes, names, bare = [], [], 0
     for k, ring in enumerate(rings):
