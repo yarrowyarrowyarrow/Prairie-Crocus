@@ -147,8 +147,9 @@ class OverlaySwitches(unittest.TestCase):
         for box in (sp._auto_want_contours, sp._auto_want_slope,
                     sp._auto_want_water, sp._auto_show_labels):
             self.assertTrue(box.isEnabled(), box.text())
-            self.assertIn("Applies when you press Generate", box.toolTip(),
-                          box.text())
+            for words in ("applies when you press Generate",
+                          "A map already drawn changes at once"):
+                self.assertIn(words, box.toolTip(), box.text())
 
 
 if __name__ == "__main__":

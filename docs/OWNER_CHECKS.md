@@ -135,6 +135,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: within a few seconds the first time (the City's survey tiles are read once, then kept on your PC), the lot in the slope colours over a relief shading lit from the north-west; the park's outline and its lengths drawn over the colours (before V4.38 the colours covered them); green contour lines, every fifth labelled; blue dots in lines that grow where more water gathers; the shallow hollow at the bend in cyan, with the line from the south fence running north to it. The status line begins "Source: The City of Edmonton's LiDAR, bare ground flown June 2025, slope sampled every 0.4 m". Measured here: max 87.5% and mean 15.0% (the rectangle round the outline takes in the ravine's bank in its north-east corner), aspect NE, 26 contour levels. Press Generate again: quicker, from the kept tiles.
   - Wrong if: with the internet on the source names contours or HRDEM (the ground was not read; the ⚠ part of the line should say why); the colours hide the outline; the dots lie in straight parallel rows across the flat lawn; the window stops answering while it works, or it takes much longer than a few seconds.
   - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
+- [ ] **Your own yard in Edmonton, with an outline, your house and a downspout on it, internet on → Site → Slope → tick Water flow → Generate → then untick and tick *Water flow* again → then Placement → Yard → Downspout, and look at both on the map.**
+  - Should see: the ticks acting by themselves, with no second Generate; and the downspout's dashed line running the way the blue dots beside it run. Go outside in the next good rain and see whether the water agrees.
+  - Wrong if: the dashes cross the dots or run uphill of them, or water is said to go where you know it does not. Say when your house was built: the ground is as it was flown in June 2025.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F386, F475)
 - [ ] **Same page → Area: Drag rectangle on map… → Generate → drag a rectangle about a kilometre across over Edmonton.**
   - Should see: the old map, drawn from the City's 0.5 m contours, and the status line ending "⚠ the City of Edmonton's LiDAR is read for areas up to about 460 m across: drag a smaller rectangle for its finer ground".
   - Wrong if: nothing is drawn, the warning is missing, or the app freezes.
@@ -1200,6 +1204,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: a plan lands on the map with a line above it beginning "Your plan:", and See it in 3D opens the 3D window on it.
   - Wrong if: anything in these steps fails. They are the runbook's try-out before promoting, and no session has clicked them in an installed copy.
   - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
+- [ ] **Change something in a design and do not save → wait six minutes → end the app from the Task Manager (on a Mac: Force Quit) → start it again → click *Restore unsaved changes*.**
+  - Should see: your yard as you left it, with no further question.
+  - Wrong if: an empty map opens, it asks again, or the change is not there.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F474)
 - [ ] **Help → How to Plan Your Yard.**
   - Should see: a window of its own with the five steps from your address to a printed plan, its words matching what the app's controls are called (Placement → Yard, and so on).
   - Wrong if: the window is blank, or a step names a control you cannot find. The words are held to the source by a test; the window itself was never opened.

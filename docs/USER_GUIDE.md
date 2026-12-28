@@ -245,7 +245,8 @@ The View bar shows or hides a layer without deleting anything: 🛰 Satellite an
   your back yard fall and how steeply, and whether the ground beside the house falls toward it.
   The map colours your yard by how steep it is (the legend names the colours), draws lines of
   equal height, and with *Water flow* ticked shows where rain gathers and where it would stand.
-  Where only coarse heights are to be had it says so, and says nothing of one yard.
+  Once a map is drawn the ticks change it at once. Where only coarse heights are to be had it says so,
+  and says nothing of one yard.
 
 The slope, the shade, the planting zones and the wind each colour the whole yard, so **the map
 shows one of them at a time**: the one you asked for last. Open a page again to see its own
@@ -296,7 +297,8 @@ with **View → Advanced tools**.
   first summer and from year 3. *What a hose reaches*: which plants a 15 m or a 23 m hose
   gets to from your spigots. *Rain and the roof*: the summer's rain by month, what the roof
   sheds, and where each downspout's share goes. The garden's area starts from your outline and
-  the roof from your own buildings; both can be set by hand.
+  the roof from your own buildings; both can be set by hand. The roof's part is there before
+  anything is planted.
 - **Notes** (Site tab) — the site walk's ten questions and *Anything else you noticed
   on site*, then the **design journal** (with **+ Add Timestamp** and **+ Section**) and
   the **notes pinned on the map** (click one to frame it), then the site photo underlay.

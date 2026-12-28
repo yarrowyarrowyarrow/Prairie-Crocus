@@ -38,9 +38,11 @@ from src.qt_safety import emit_if_alive, is_alive, put_away
 
 #: How long after an edit the water is followed again, ms.
 DELAY_MS = 800
-#: The heights read, by the box they cover: ``(elev, why, source)``. A box
-#: whose fetch failed is not kept, so it is asked again.
+#: The heights read, by the box they cover and the outline in it: ``(elev,
+#: why, source)``, the last :data:`KEPT` of them. A box whose fetch failed is
+#: not kept, so it is asked again.
 _GRIDS: dict = {}
+KEPT = 6
 _DIRS = runoff._DIRS
 
 
@@ -58,15 +60,20 @@ def _box(key: tuple) -> dict:
             "west": key[2] * q, "east": key[3] * q}
 
 
-def heights_for(bbox: dict) -> tuple:
-    """``(elev, why, source)`` for ``bbox``, read once (network-bound)."""
+def heights_for(bbox: dict, lot=None) -> tuple:
+    """``(elev, why, source)`` for ``bbox`` round the yard ``lot``, read once
+    (network-bound), as finely as the Slope page reads them for its water."""
     from src import site_heights
-    key = _box_key(bbox)
+    box = _box_key(bbox)
+    key = (box, tuple((round(a, 6), round(b, 6)) for a, b in lot or ()))
     if key in _GRIDS:
         return _GRIDS[key]
-    elev, said, _res = site_heights.fine_grid(_box(key))
+    elev, said, _res = site_heights.fine_grid(_box(box), lot=lot,
+                                              for_water=True)
     got = (elev, "", said) if elev is not None else (None, said, "")
     if elev is not None or said == "coarse":
+        while len(_GRIDS) >= KEPT:
+            _GRIDS.pop(next(iter(_GRIDS)), None)
         _GRIDS[key] = got
     return got
 
@@ -87,8 +94,8 @@ class _Worker(QObject):
                    runoff.downspouts(self._features)] + list(
                        self._boundary or [])
             bbox = site_heights.bbox_round(pts)
-            elev, why, _source = heights_for(bbox) if bbox else (
-                None, "coarse", "")
+            elev, why, _source = heights_for(
+                bbox, self._boundary) if bbox else (None, "coarse", "")
             out = runoff.follow(self._features, self._boundary, elev, why,
                                 street=self._street)
         except Exception:                                  # noqa: BLE001

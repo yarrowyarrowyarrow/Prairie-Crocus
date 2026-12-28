@@ -324,10 +324,9 @@ has the maps and what they were made of.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
-| **F386** | **The fine heights stand on the City's bare ground too.** Since V4.38 (F342) the Slope page reads the City's 2025 bare ground (`src/city_ground.py`), but `site_heights`, under the downspouts' traces, Plan My Yard's wet and dry zones and the 3D's ground, still reads the 0.5 m contours on a 3 m grid, so the page can show a hollow the traces and the 3D do not have. Read the ground there through `city_lidar.read(..., layers=(GROUND,))`, kept in the data folder as the page keeps it, with the contours as the fallback. Mind the 3D's box, which reaches the trees round the outline, against the read's cap of about 460 m, and that everything downstream is held to its numbers ([V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app)) | M | Med (three features read these heights) | P9 |
 | **F344** | **A deck can be raised.** The park's overlook, which raised it, left the park on 18 December (V4.28); the feature stands for any deck. The park's overlook is a deck, drawn as boards on the ground: the design records no deck height, so `02d-kinds.js` draws none (P9). A height on the deck kind, as a raised bed has `raised_cm` (the Yard palette's option, one stated default): in the 3D on posts with a fascia, a railing past a stated height, and the walker stepping up onto it as onto a raised bed's soil (`siteRiseAt`). The park's overlook raised at the top of the bank | M | Low | P13 |
 
-*F346, the park's third version, shipped in V4.28, and F343 and F345, the walker and the benches, in V4.29 with the fire pit as a steel fire ring (F348); the map's labels given room (F349) in V4.30; the plan, keyed (F351) in V4.31; the slope and water maps (F342) in V4.38, which found F386 and F387; the contours joined whole (F387) in V4.43; all but F386 moved to the archive.*
+*F346, the park's third version, shipped in V4.28, and F343 and F345, the walker and the benches, in V4.29 with the fire pit as a steel fire ring (F348); the map's labels given room (F349) in V4.30; the plan, keyed (F351) in V4.31; the slope and water maps (F342) in V4.38, which found F386 and F387; the contours joined whole (F387) in V4.43; the fine heights on the City's bare ground (F386) in V5.13; all in the archive.*
 
 ## AA · Found by the whole-repo review (V4.32)
 
@@ -387,13 +386,12 @@ recommended; the owner's own steps are in the table at the top.*
 ## AE · Found by using the app on Edmonton yards (V5.13)
 
 *The owner, 28 December 2026: "A true use test by you before I reach out to humans to use it." The
-[report](USE_TEST_2026-12.md) says what each feature is worth; what was plainly broken was mended in V5.13 (F436 to
-F452). What is left, in the order recommended; the owner's own questions are in the table at the top.
+[report](USE_TEST_2026-12.md) says what each feature is worth; what was plainly broken was mended in V5.13 (from
+F436 on). What is left, in the order recommended; the owner's own questions are in the table at the top.
 IDs are given when a row is taken up.*
 
 | What | Effort | Risk | P |
 |------|--------|------|---|
-| **The Slope page answers the question people ask**: which way does my yard fall, how much, and does the water go to my house? One picture and three lines first, the engineer's form behind *Details*. Everything it needs is worked out already (`src/runoff.py`, `src/terrain.py`) | M | Low | P5 |
 | **The addresses of the towns round Edmonton** (St. Albert, Sherwood Park, Spruce Grove, Leduc, Beaumont and the rest). F453 put every address of the city in the app; a yard next door is still looked for at OpenStreetMap, which knows fewer than half of the houses by number. What was found: St. Albert's parcels are on the City of Edmonton's portal, from 2019 and with no licence stated, so they were left out. The province's own address layer, if one is open, would do all of them at once. `scripts/build_address_list.py` takes another list as a second source | S | Low | P5 |
 | **The yard's outline typed as length by width**, as a building's is: a person holds a lot plan that says 15.2 by 38.1 | S | Low | P5 |
 | **What stands on an Edmonton lot**: a driveway (the largest hard surface of a new one, and it sheds water), a concrete path, a front door offered with the house, and among the trees Green Ash, blue spruce, crabapple and mayday. In `yard_kinds.py`, which V5.12 is working in | M | Low | P5 |

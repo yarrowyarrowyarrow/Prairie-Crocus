@@ -501,6 +501,21 @@ class TheHouseIsCalledOne(unittest.TestCase):
             self._named(_roof(53.5, -113.52, 6, label="The old place")),
             [(None, "The old place")], "it has a name")
 
+    def test_the_map_says_so_at_once(self):
+        """It said "Building" until the design was saved and opened again: what
+        a scan had just added was of no kind."""
+        from src.osm_features import add_features_to_project
+        from src.project import feature_to_shape
+        project = {"features": [self.LOT]}
+        ring = _roof(53.5, -113.52, 6)["geometry"]["coordinates"][0]
+        add_features_to_project([{"kind": "building", "lat": 53.5,
+                                  "lng": -113.52, "footprint": ring}],
+                                project)
+        ss.name_the_house(project)
+        shape = feature_to_shape(project["features"][1])
+        self.assertEqual((shape["label"], shape["kind"], shape["kind_words"]),
+                         ("", "building", "House"))
+
     def test_a_scan_does_it(self):
         house = _roof(53.5, -113.52, 6)
         project = {"features": [self.LOT, house]}

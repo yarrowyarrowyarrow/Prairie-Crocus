@@ -247,6 +247,21 @@ class WhereTheWaterGoes(unittest.TestCase):
                       " ".join(W.words(r)))
         self.assertIn("overflow", r.as_map())
 
+    def test_what_it_spills_next_door_is_said_as_that(self):
+        """The Yard tab warned about the neighbour under "Its water runs into
+        the rain garden", and did not say what of (V5.13)."""
+        from dataclasses import replace
+        r = follow([area("rain_garden", 14, 10, 17, 14)])
+        self.assertEqual(r.ends, R.CAUGHT)
+        aside = replace(r, overflow=dict(r.overflow, exit="north"))
+        said = " ".join(W.short(aside))
+        self.assertIn("When it fills in a heavy rain, the overflow leaves "
+                      "onto the neighbour's yard to the north", said)
+        self.assertNotIn(W.NEIGHBOUR, said)
+        self.assertIn(W.NEIGHBOUR, W.words(aside))
+        street = replace(r, overflow=dict(r.overflow, exit="street"))
+        self.assertNotIn("neighbour", " ".join(W.short(street)))
+
     def test_over_paving_it_is_said(self):
         r = follow([area("patio", 12, 9, 16, 15, surface="concrete")])
         self.assertEqual(r.crosses, ["the patio"])

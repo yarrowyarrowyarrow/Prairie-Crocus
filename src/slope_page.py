@@ -17,6 +17,9 @@ had no key to its colours anywhere.
   ``only``); with no outline it is what the map shows (:func:`area`).
 * How a map is drawn (its interval, its labels, its line's colour, how strong the
   colours are) is in a fold: chosen once, if ever.
+* **A map already drawn follows its ticks** (F475): with the heights here it takes
+  a tenth of a second, and *Water flow* ticked beside a drawn map had drawn
+  nothing and said nothing until *Generate* was pressed again (:func:`_again`).
 * **What was said stays with the design**: the picture is drawn anew by
   *Generate*, the words are made from the numbers kept beside it
   (:func:`show_saved`), and an undo in the same sitting has its picture back.
@@ -30,7 +33,7 @@ from __future__ import annotations
 
 import html
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout,
     QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
@@ -57,6 +60,8 @@ SOURCES = ("Heights are a city's own survey where it publishes one, else "
            "which cannot show how one yard falls. The line under the buttons "
            "says which it was.")
 NOT_KEPT = "The coloured map is not kept: press Generate to draw it again."
+#: Two ticks, or an arrow held down, are one map and one step to undo.
+SETTLE_MS = 250
 
 
 # ── The page ─────────────────────────────────────────────────────────────────
@@ -93,12 +98,12 @@ def build(panel, layout) -> None:
         "bigger area.")
     form.addRow("Area:", panel._auto_area_source)
 
-    # What Generate draws, not switches on a drawn map: a click changes nothing
-    # until Generate is pressed, so each says so (V3.19, QF-19, R27). Disabled
-    # until a map existed, Water flow, off by default, could never be asked for
-    # the first time.
-    later = ("\nApplies when you press Generate; to change a map already "
-             "drawn, press Generate again.")
+    # What Generate draws, and what a drawn map shows (V5.13, F475). Each says
+    # when it applies (V3.19, QF-19, R27). Disabled until a map existed, Water
+    # flow, off by default, could never be asked for the first time.
+    panel._slope_up, panel._slope_timer = False, None
+    later = ("\nA map already drawn changes at once. Until there is one, it "
+             "applies when you press Generate.")
 
     def tick(words: str, on: bool, tip: str) -> QCheckBox:
         box_ = QCheckBox(words)
@@ -203,7 +208,9 @@ def _at_pin(panel) -> QGroupBox:
 
 
 def show_colour(panel) -> None:
-    """The contour line's colour, on its button."""
+    """The contour line's colour, on its button, and on a map already drawn."""
+    if panel._slope_timer is not None:
+        panel._slope_timer.start()
     panel._auto_color_btn.setStyleSheet(
         f"background: {panel._auto_color}; border: 1px solid #4a7a4a; "
         "border-radius: 4px;")
@@ -239,9 +246,41 @@ def asked(main, config: dict) -> dict:
     the house, the street's side (``yard_slope.place_of``), and the ring to
     keep to where the yard is the area."""
     place = yard_slope.place_of(main._project)
+    main._slope_area = config.get("area_source", "viewport")
     return {"yard": place,
             "only": place["ring"] if config.get("area_source") == "boundary"
             else []}
+
+
+def _live(main) -> None:
+    """There is a map: what is chosen on the page changes it from now on."""
+    panel = main.site_panel
+    panel._slope_up = True
+    if panel._slope_timer is not None:
+        return
+    timer = panel._slope_timer = QTimer(panel)
+    timer.setSingleShot(True)
+    timer.setInterval(SETTLE_MS)
+    timer.timeout.connect(lambda: _again(main))
+    for box in (panel._auto_want_slope, panel._auto_want_contours,
+                panel._auto_want_water, panel._auto_show_labels):
+        box.toggled.connect(lambda _on: timer.start())
+    panel._auto_interval.valueChanged.connect(lambda _v: timer.start())
+
+
+def _again(main) -> None:
+    """The map that is drawn, drawn as the page says now: the yard's outline
+    as it is now, another area where it was."""
+    panel, last = main.site_panel, getattr(main, "_slope_drawn", None)
+    if not panel._slope_up or not last:
+        return
+    config = dict(wanted(panel),
+                  area_source=getattr(main, "_slope_area", "viewport"))
+    if config["area_source"] == "boundary":
+        main._map_events._on_auto_terrain_requested(config)
+    else:
+        main._pending_terrain_config = config
+        main._map_events._on_terrain_bbox_ready(dict(last["bbox"]))
 
 
 # ── Saying ───────────────────────────────────────────────────────────────────
@@ -278,7 +317,12 @@ def show(main, result: dict, drew_water: bool) -> None:
     if drew_water:
         from src import water_flow
         result["water_words"] = water_flow.water_words(result)
-    main._slope_drawn = result
+    # A picture this map leaves out is kept for an undo to have again.
+    last = getattr(main, "_slope_drawn", None) or {}
+    same = last.get("bbox") and last["bbox"] == result.get("bbox")
+    main._slope_drawn = dict(last if same else {},
+                             **{k: v for k, v in result.items() if v})
+    _live(main)
     ground_picture.choose(main, ground_picture.SLOPE)
     _say(panel, stats.get("yard"), "The heights came back. Draw your yard's "
          "outline to read which way it falls.")
@@ -307,13 +351,23 @@ def show_saved(main, data: dict) -> None:
     """A design drawn again from what it holds (opened, or an undo): its words,
     and its picture where this sitting drew it."""
     slope, water = data.get("slope_overlay"), data.get("water_overlay")
-    panel = main.site_panel
-    if not slope and not water:
+    panel, lines = main.site_panel, data.get("auto_contours")
+    last = getattr(main, "_slope_drawn", None) or {}
+    if not slope and not water and not (lines and last):
         clear(panel)
         return
-    last = getattr(main, "_slope_drawn", None) or {}
     said = ((slope or {}).get("stats") or {}).get("yard")
-    if last and (slope or water)["bbox"] == last.get("bbox"):
+    mine = last and (slope or water or last)["bbox"] == last.get("bbox")
+    panel._slope_up = bool(mine)
+    if mine:
+        said = said or (last.get("stats") or {}).get("yard")
+        for box, on in ((panel._auto_want_slope, bool(slope)),
+                        (panel._auto_want_water, bool(water)),
+                        (panel._auto_want_contours, bool(lines)
+                         or panel._auto_want_contours.isChecked())):
+            box.blockSignals(True)          # it says what is drawn, and asks
+            box.setChecked(on)              # for nothing
+            box.blockSignals(False)
         if slope:
             draw(main, last, panel._auto_opacity_slider.value() / 100.0)
         if water:
@@ -330,6 +384,7 @@ def show_saved(main, data: dict) -> None:
 
 def clear(panel) -> None:
     """Nothing read: the page as it opens."""
+    panel._slope_up = False
     _say(panel, None)
     _show_key(panel, None, False)
     panel._auto_status.setText("")

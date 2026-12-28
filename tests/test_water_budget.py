@@ -228,6 +228,24 @@ class TheRoofOnThePage(unittest.TestCase):
             {"downspouts": 0}, ww.Given(200.0, 137.4, roofs=1), 300.0),
             "Your roof, 137 m², sheds about 32,980 L of it.")
 
+    def test_a_roof_needs_no_plants_to_shed_rain(self):
+        """With water found running to the wall, a person's next page was blank
+        until something was planted (V5.13, F475)."""
+        from src.planning_panel import PlanningPanel
+        panel = PlanningPanel()
+        self.addCleanup(panel.close)
+        page = panel._water_page
+        panel._calc_water()
+        self.assertTrue(page.sky.isHidden())           # no roof, nothing to say
+        with mock.patch("src.frontage.roofs_in", return_value=[137.4]):
+            panel.set_water_from({})
+        panel._calc_water()
+        self.assertFalse(page.sky.isHidden() or page.empty.isHidden())
+        self.assertIn("Your roof, 137 m², sheds about", page.rain.text())
+        self.assertFalse(page.place_spout.isHidden())
+        for part in (page.pair, page.given, page.numbers):
+            self.assertTrue(part.isHidden())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -426,6 +426,12 @@ class TestTheLegendsKey(unittest.TestCase):
             {"stats": {"n_ponding": 7, "standing_m2": 5.4}})[1],
             "It would stand on about 5 m², in cyan.")
         self.assertIn("nowhere", water_flow.water_words({"stats": {}})[1])
+        # The picture goes on past the outline and the figure does not.
+        lot = {"n_ponding": 9, "standing_m2": 1.2, "yard": {"yard": True}}
+        self.assertIn("about 1 m² of your yard, in cyan",
+                      water_flow.water_words({"stats": lot})[1])
+        self.assertIn("nowhere in your yard", water_flow.water_words(
+            {"stats": dict(lot, n_ponding=0, standing_m2=0)})[1])
         coarse = water_flow.water_words({"stats": {"water_dem_coarse": True,
                                                    "n_ponding": 3}})
         self.assertEqual(len(coarse), 1)
@@ -500,6 +506,62 @@ class TestThePage(unittest.TestCase):
         main.map_widget.draw_slope_overlay.assert_not_called()
         self.assertIn("toward the street", self.panel._slope_said.text())
         self.assertEqual(self.panel._auto_status.text(), slope_page.NOT_KEPT)
+        slope_page.put_away(main)
+
+    def test_a_drawn_map_follows_its_ticks(self):
+        """*Water flow* ticked beside a drawn map drew nothing and said nothing
+        until *Generate* was pressed again (V5.13, F475)."""
+        from src import slope_page
+        p, main = self.panel, self._main()
+        bbox = {"south": 1, "north": 2, "west": 3, "east": 4}
+        main._slope_area = "viewport"
+        slope_page.show(main, {"bbox": bbox, "stats": {"yard": self.SAID},
+                               "slope_png_bytes": b"png", "slope_bbox": bbox},
+                        False)
+        p._auto_want_water.setChecked(True)
+        self.assertTrue(p._slope_timer.isActive())
+        p._slope_timer.stop()
+        slope_page._again(main)
+        main._map_events._on_terrain_bbox_ready.assert_called_once_with(bbox)
+        self.assertTrue(main._pending_terrain_config["want_water"])
+        # The yard's outline is read as it is now, not as it was then.
+        main._slope_area = "boundary"
+        slope_page._again(main)
+        asked = main._map_events._on_auto_terrain_requested.call_args.args[0]
+        self.assertEqual((asked["area_source"], asked["want_water"]),
+                         ("boundary", True))
+
+        # The water comes, and the undo of it takes its tick with it.
+        slope_page.show(main, {"bbox": bbox, "stats": {"yard": self.SAID},
+                               "slope_png_bytes": b"png", "slope_bbox": bbox,
+                               "water_png_bytes": b"wet", "water_bbox": bbox},
+                        True)
+        slope = {"bbox": bbox, "stats": {"yard": self.SAID}}
+        slope_page.show_saved(main, {"slope_overlay": slope})
+        self.assertFalse(p._auto_want_water.isChecked())
+        self.assertFalse(p._slope_timer.isActive())      # it asks for nothing
+        slope_page.show_saved(main, {"slope_overlay": slope,
+                                     "water_overlay": {"bbox": bbox}})
+        self.assertTrue(p._auto_want_water.isChecked())
+
+        # The colours off: the lines and the words stay, and so do the colours
+        # for an undo.
+        slope_page.show(main, {"bbox": bbox, "stats": {"yard": self.SAID}},
+                        False)
+        slope_page.show_saved(main, {"auto_contours": [{}]})
+        self.assertIn("toward the street", p._slope_said.text())
+        self.assertFalse(p._auto_want_slope.isChecked())
+        main.map_widget.reset_mock()
+        slope_page.show_saved(main, {"slope_overlay": slope})
+        main.map_widget.draw_slope_overlay.assert_called_once()
+
+        # Cleared, or another design: a tick is for Generate again.
+        slope_page.clear(p)
+        main._map_events.reset_mock()
+        slope_page._again(main)
+        main._map_events._on_auto_terrain_requested.assert_not_called()
+        p._auto_want_water.setChecked(False)
+        p._slope_timer.stop()
         slope_page.put_away(main)
 
     def test_with_no_outline_it_reads_what_the_map_shows(self):

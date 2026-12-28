@@ -24,10 +24,10 @@ drawn (``MapWidget.overlay_shown``, ``overlays_changed``), whatever drew or
 cleared them: a button, undo, an open, the map's own right-click menu.
 
 The four **Slope** options are not in this table on purpose. They are what
-*Generate* reads (``SitePanel._on_auto_terrain_generate``): they choose what
-the next slope map draws, and they act on nothing already drawn. Disabled
-until a slope map existed, *Water flow*, which starts unticked, could never be
-asked for on the first Generate. Their tooltips say when they apply instead.
+*Generate* reads (``SitePanel._on_auto_terrain_generate``), and since V5.13 what
+a map already drawn follows (``slope_page._again``). Disabled until a slope map
+existed, *Water flow*, which starts unticked, could never be asked for on the
+first Generate. Their tooltips say when they apply instead.
 
 Wired from ``MainWindow._connect_signals`` (MainWindow is at its method
 ceiling).

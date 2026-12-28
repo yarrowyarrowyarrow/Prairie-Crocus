@@ -16,7 +16,8 @@ app. On the coarse model wetness is a *relative* terrain signal (low ground +
 local depressions), not a hydrology model — enough to steer placement, honest
 about its limits.
 
-**On the fine heights (V3.86, F295)** — the City of Edmonton's LiDAR contours,
+**On the fine heights (V3.86, F295)** — the City of Edmonton's bare ground
+(V5.13, F386; its LiDAR contours until then, and where that does not answer),
 or NRCan's HRDEM where it is read — Plan My Yard's grid is
 :func:`plan_elevation_grid`'s, and a cell is wet where the ground's water
 gathers (``src/hydrology.py``: a basin it stands in, or a draw that gathers
@@ -127,7 +128,7 @@ def plan_elevation_grid(boundary, site_config) -> Optional[dict]:
         else:
             bbox = _pin_bbox(site_config)
         if bbox is not None:
-            elev, source, res = site_heights.fine_grid(bbox)
+            elev, source, res = site_heights.fine_grid(bbox, lot=boundary)
             if elev is not None:
                 return dict(elev, fine=True, source=source, resolution_m=res)
     except Exception:  # noqa: BLE001 — zoning is best-effort
@@ -221,7 +222,7 @@ def scene_elevation_grid(boundary, site_config, around=()) -> Optional[dict]:
         from src import site_heights
         box = scene_box(boundary, site_config, around)
         if box is not None:
-            elev, source, res = site_heights.fine_grid(box)
+            elev, source, res = site_heights.fine_grid(box, lot=boundary)
             if elev is not None:
                 return dict(elev, fine=True, source=source, resolution_m=res)
     except Exception:  # noqa: BLE001 — the ground is best-effort

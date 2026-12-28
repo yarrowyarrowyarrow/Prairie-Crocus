@@ -13,7 +13,8 @@ gives, so the page is three cards:
 * **What a hose reaches**: the yard from above, each plant by the hose it
   takes from the nearest spigot.
 * **Rain and the roof**: the summer's rain month by month, and where the
-  roof's share of it goes.
+  roof's share of it goes. A house needs no plants to shed rain, so with a roof
+  in the yard this card is there before the first one (V5.13, F475).
 
 The five numbers a person can set, and the tables, are a fold away each.
 **No balance of rain against need is drawn or said** (R38). The words and the
@@ -155,10 +156,16 @@ class WaterPage(Page):
 
     # ── What it shows ────────────────────────────────────────────────────
 
-    def show_nothing(self) -> None:
+    def show_nothing(self, *, site_config=None, roof_results=None,
+                     roofs: list = ()) -> None:
+        """Nothing planted: what the plants need is not said, and what the
+        yard's own roofs shed still is."""
         self.answer.setText("")
         self.results.setText("No plants placed yet.")
         self._show_cards(False)
+        if roofs or roof_results:
+            self._show_sky(site_config, roof_results, roofs)
+            self.sky.setVisible(True)
 
     def _show_cards(self, on: bool) -> None:
         self.empty.setVisible(not on)
@@ -172,20 +179,25 @@ class WaterPage(Page):
         (``wb.tap_reach``), the downspouts' water (``src/runoff.py``) and the
         yard's own ``roofs`` (``frontage.roofs_in``), which the box holds
         until a person types another."""
+        demand = wb.demand_by_type(plants)
+        rain, roof, given = self._show_sky(site_config, roof_results, roofs)
+        self.answer.setText(ww.answer_html(plants, reach))
+        self.results.setText(ww.numbers_html(demand, given, rain, roof))
+        self._say_week(plants, demand)
+        self._say_reach(reach or {})
+        self._show_cards(True)
+
+    def _show_sky(self, site_config, roof_results, roofs: list) -> tuple:
+        """The rain and the roof, by the boxes as they stand."""
         roof_m2 = self.roof_m2.value()
         given = ww.Given(self.garden_m2.value(), roof_m2,
                          self.barrel_count.value(), self.swales.value(),
                          self.ponds.value(),
                          len(roofs) if round(sum(roofs), 1) == roof_m2 else 0)
-        demand = wb.demand_by_type(plants)
         rain = wb.rainfall(site_config)
         roof = wb.roof_water(roof_results or [], sum(rain[0][4:9]))
-        self.answer.setText(ww.answer_html(plants, reach))
-        self.results.setText(ww.numbers_html(demand, given, rain, roof))
-        self._say_week(plants, demand)
-        self._say_reach(reach or {})
         self._say_sky(rain, roof, given)
-        self._show_cards(True)
+        return rain, roof, given
 
     def _say_week(self, plants: list, demand: dict) -> None:
         first = wb.first_summer_weekly_litres(plants)

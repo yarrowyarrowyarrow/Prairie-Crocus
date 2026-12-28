@@ -656,6 +656,9 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
         "geometry": {"type": "Polygon", "coordinates": [coords]},
         "properties": {
             "element_type": "canopy_footprint",
+            # What it is, said at once: a design had it from its next opening
+            # (yard_upgrade), and until then nothing had a word for it (V5.13).
+            "kind": "building",
             "shape_id": f"shape_osm_{uuid.uuid4().hex[:12]}",
             "label": item.get("label") or "Building",
             "shape_type": "Building (OSM)",

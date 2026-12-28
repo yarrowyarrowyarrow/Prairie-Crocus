@@ -34,6 +34,14 @@ the survey leaves a hole in the box, :func:`generate` gives back nothing but
 its reason, and ``terrain.generate_terrain`` goes on as before: the City's
 contours, NRCan's HRDEM, the coarse model (P9: ground is never invented).
 
+**Everything that reads fine heights reads this ground (V5.13, F386)**, through
+:func:`elevation_grid` and ``site_heights.fine_grid``: the downspouts' water,
+Plan My Yard's wet and dry ground and the 3D's. The contours were drawn before
+the newer suburbs were: on 40 random house lots they were 0.25 m out on the
+older ones and 0.6 m, up to 1.6, on those built since, and they sent 112 of 160
+downspouts' water another way. A yard the survey flew while it was dug up for
+building (:func:`dug_up`) is the one place they are the better ground.
+
 Qt-free; numpy. The network only through ``city_lidar.read`` (the City's
 open-data server, credited in ``src/services.py``), and only on the terrain
 worker's thread: what it fetched is kept in the data folder, so a second
@@ -114,6 +122,12 @@ BY_THE_LOT_M = 3.0
 #: cannot leave a grid but at its lowest edge, so it runs along the others: a
 #: false stream down each side of the picture.
 ROUTE_ROUND_M = 4.0
+#: A closed hollow this deep, over this much of a yard (m, m²), was dug for a
+#: building when the survey was flown, and is not the yard's ground now: stated
+#: estimates. Of 40 random house lots two have one, 1.2 and 1.7 m deep, and no
+#: other has a hollow of 0.3 m anywhere in it (V5.13).
+DUG_DEEP_M, DUG_WIDE_M2 = 0.5, 40.0
+DUG = "dug"
 #: The water's colours: its blue, and cyan where it stands.
 WATER_RGBA = (21, 101, 192, 235)
 STANDING_RGBA = (0, 229, 255, 190)
@@ -144,6 +158,9 @@ def why_words(reason: str, survey) -> str:
                 "for its finer ground")
     if reason == "hole":
         return f"{survey.name} does not cover all of this area"
+    if reason == DUG:
+        return (f"{survey.name} was flown ({survey.flown}) while this yard "
+                "was dug up for building, so older contour lines are read")
     return city_lidar.reason_words(reason, survey)
 
 
@@ -511,6 +528,60 @@ def _source(survey) -> str:
     return f"{name}, bare ground flown {survey.flown}"
 
 
+def _read(bbox: dict, survey, stream, cache_dir) -> tuple:
+    """``(the survey's bare ground over bbox, "")`` or ``(None, reason)``."""
+    if stream is None and cache_dir is None:
+        cache_dir = city_lidar.cache_dir()
+    return city_lidar.read_why(bbox, survey, cache_dir=cache_dir,
+                               stream=stream, margin_m=MARGIN_M,
+                               layers=(city_lidar.GROUND,))
+
+
+def dug_up(heights, bbox: dict, lot) -> bool:
+    """Whether the yard, ``lot`` (``[(lat, lng)]``), was dug up for building
+    when it was flown: ground :data:`DUG_DEEP_M` below any way out for water,
+    over :data:`DUG_WIDE_M2` of it."""
+    if not lot or len(lot) < 3:
+        return False
+    from src import hydrology
+    try:
+        elev = _grid(heights, bbox, 3.0, 1.5)
+    except _Hole:
+        return False
+    depth = hydrology.flow_accumulation(elev)["depth"]
+    ring = [[p[1], p[0]] for p in lot]
+    deep = sum(1 for r, c in hydrology.cells_in_ring(elev, ring)
+               if depth[r][c] >= DUG_DEEP_M)
+    width_m, height_m = terrain.bbox_size_m(bbox)
+    return deep * (width_m / max(1, elev["cols"] - 1)) * (
+        height_m / max(1, elev["rows"] - 1)) >= DUG_WIDE_M2
+
+
+def elevation_grid(bbox: dict, step_m: Optional[float] = None, *, lot=None,
+                   survey=None, stream: Optional[Callable] = None,
+                   cache_dir: Optional[str] = None) -> tuple:
+    """``(elev, "")``: the bare ground over ``bbox`` as ``terrain``'s
+    elevation grid, every ``step_m`` metres and smoothed over half of it, with
+    its ``source`` and ``resolution_m``; with no step, the one the Slope
+    page's water is routed at, so the two read the same ground. ``(None,
+    reason)`` where it cannot be read, does not cover the box, or flew the
+    yard (``lot``) while it was :func:`dug_up`."""
+    survey = survey if survey is not None else survey_here(bbox)
+    if survey is None or not _HAVE_NUMPY:
+        return None, city_lidar.NOT_COVERED
+    heights, why = _read(bbox, survey, stream, cache_dir)
+    if heights is None:
+        return None, why
+    step = float(step_m or routing_step(bbox, heights.cell))
+    try:
+        elev = _grid(heights, bbox, step, 0.5 * step)
+    except _Hole:
+        return None, "hole"
+    if dug_up(heights, bbox, lot):
+        return None, DUG
+    return dict(elev, source=_source(survey), resolution_m=step), ""
+
+
 def generate(bbox: dict, options: dict, *, survey=None,
              stream: Optional[Callable] = None,
              cache_dir: Optional[str] = None) -> dict:
@@ -524,11 +595,9 @@ def generate(bbox: dict, options: dict, *, survey=None,
     survey = survey if survey is not None else survey_here(bbox)
     if survey is None:
         return {"ok": False, "warnings": []}
-    if stream is None and cache_dir is None:
-        cache_dir = city_lidar.cache_dir()
-    heights, why = city_lidar.read_why(bbox, survey, cache_dir=cache_dir,
-                                       stream=stream, margin_m=MARGIN_M,
-                                       layers=(city_lidar.GROUND,))
+    heights, why = _read(bbox, survey, stream, cache_dir)
+    if heights is not None and dug_up(heights, bbox, options.get("boundary")):
+        heights, why = None, DUG
     if heights is None:
         return {"ok": False, "warnings": [why_words(why, survey)]}
     try:

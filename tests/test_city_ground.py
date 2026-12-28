@@ -497,6 +497,99 @@ class ThePage(unittest.TestCase):
 
 
 @unittest.skipIf(np is None, "numpy is missing")
+def dug(deep_m, side_m=11.0):
+    """An even slope with a pit ``deep_m`` deep and ``side_m`` across dug in
+    the middle of the survey."""
+    def height(xx, yy):
+        z = plane(xx, yy)
+        half = side_m / 2.0
+        return np.where((np.abs(xx - 25.6) < half)
+                        & (np.abs(yy - 25.6) < half), z - deep_m, z)
+    return height
+
+
+class WhoeverAsksForFineHeights(unittest.TestCase):
+    """F386 (V5.13): the downspouts, the plan and the 3D read the ground the
+    Slope page draws, and not the older contours."""
+    YARD = (13.0, 10.0, 38.0, 41.0)
+    BOX = (7.0, 7.0, 44.0, 44.0)
+
+    def _yard(self, fake):
+        x0, y0, x1, y1 = self.YARD
+        return [fake.survey.map_latlng(fake.west + x, fake.south + y)
+                for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+
+    def _ask(self, fake, step=None, lot=None):
+        return cg.elevation_grid(fake.bbox(*self.BOX), step, lot=lot,
+                                 survey=fake.survey, stream=fake.stream)
+
+    def test_the_bare_ground_on_the_grid_asked_for(self):
+        fake = FakeGround(plane)
+        elev, why = self._ask(fake, 3.0, self._yard(fake))
+        self.assertEqual(why, "")
+        self.assertEqual(elev["resolution_m"], 3.0)
+        self.assertIn("bare ground flown June 2025", elev["source"])
+        from src import zoning
+        for r, c in ((2, 2), (elev["rows"] // 2, 5), (elev["rows"] - 3, 9)):
+            self.assertAlmostEqual(
+                elev["grid"][r][c], fake.at(*zoning.cell_latlng(elev, r, c)),
+                delta=0.02)
+
+    def test_the_water_is_read_as_finely_as_the_page_routes_it(self):
+        fake = FakeGround(plane)
+        elev, _why = self._ask(fake)
+        self.assertEqual(elev["resolution_m"], cg.routing_step(
+            elev["bbox"], fake.read(elev["bbox"]).cell))
+
+    def test_a_yard_flown_while_it_was_dug_up_is_not_its_ground(self):
+        fake = FakeGround(dug(2.0))                  # a basement's hole
+        lot = self._yard(fake)
+        self.assertEqual(self._ask(fake, 3.0, lot), (None, cg.DUG))
+        self.assertEqual(self._ask(fake, None, lot), (None, cg.DUG))
+        # The pit next door is next door's.
+        away = [(lat, lng + 0.0006) for lat, lng in lot]
+        self.assertIsNotNone(self._ask(fake, 3.0, away)[0])
+        self.assertIsNotNone(self._ask(fake, 3.0)[0])
+        got = cg.generate(fake.bbox(*self.BOX), {"boundary": lot},
+                          survey=fake.survey, stream=fake.stream)
+        self.assertFalse(got["ok"])
+        self.assertIn("while this yard was dug up", got["warnings"][0])
+        self.assertIn("June 2025", got["warnings"][0])
+
+    def test_a_hollow_a_yard_may_have_is_read(self):
+        for height in (dug(0.4), dug(1.2, side_m=4.0)):
+            fake = FakeGround(height)
+            elev, why = self._ask(fake, 3.0, self._yard(fake))
+            self.assertIsNotNone(elev, why)
+
+    def test_the_contours_only_where_it_does_not_answer(self):
+        from src import site_heights
+        box = {"south": 53.517, "north": 53.518, "west": -113.476,
+               "east": -113.474}
+        lot = [(53.5172, -113.4757), (53.5178, -113.4757),
+               (53.5178, -113.4743)]
+        ground = {"grid": [[670.0, 670.1]] * 2, "rows": 2, "cols": 2,
+                  "bbox": box, "source": "the survey", "resolution_m": 3.0}
+        with mock.patch.object(cg, "elevation_grid",
+                               return_value=(ground, "")) as asked, \
+                mock.patch.object(terrain, "fetch_edmonton_contours") as old:
+            self.assertEqual(site_heights.fine_grid(box, lot=lot),
+                             (ground, "the survey", 3.0))
+            asked.assert_called_with(box, terrain.CONTOUR_GRID_M, lot=lot)
+            site_heights.fine_grid(box, lot=lot, for_water=True)
+            asked.assert_called_with(box, None, lot=lot)
+        old.assert_not_called()
+        lines = [{"elevation_m": 670.0 + 0.5 * i, "coords": [
+            [box["south"] + i * 0.00025, box["west"]],
+            [box["south"] + i * 0.00025, box["east"]]]} for i in range(5)]
+        with mock.patch.object(cg, "elevation_grid",
+                               return_value=(None, cg.DUG)), \
+                mock.patch.object(terrain, "fetch_edmonton_contours",
+                                  return_value=lines):
+            _elev, source, _res = site_heights.fine_grid(box, lot=lot)
+        self.assertEqual(source, terrain.CONTOUR_GRID_SOURCE)
+
+
 class TheSlopePage(unittest.TestCase):
     """``terrain.generate_terrain`` asks the city's ground first."""
 

@@ -154,7 +154,12 @@ def short(r: Runoff) -> list:
     elif r.ends == AGAINST or r.along:
         out.append("Lead it further out: a longer extension, or a swale.")
     if _onto_neighbour(r):
-        out.append(NEIGHBOUR)
+        # What was led into a rain garden is no longer sent next door: what
+        # the garden spills is, and the City's sentence alone did not say so.
+        out.append(NEIGHBOUR if r.ends != CAUGHT else
+                   "When it fills in a heavy rain, the overflow leaves onto "
+                   f"the neighbour's yard to the {r.overflow['exit']}: lead "
+                   "that toward the street or out the back.")
     if r.reach_m is not None:
         out.append(_reach_words(r))
     elif r.ends != CAUGHT and r.no_room:

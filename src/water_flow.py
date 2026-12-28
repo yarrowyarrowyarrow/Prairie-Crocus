@@ -70,7 +70,12 @@ def water_words(result: dict) -> list[str]:
         return ["⚠ The water is read off heights 30 m apart: the broad way "
                 "the land drains, not a yard's."]
     m2 = stats.get("standing_m2", n * cell * cell)
+    # The picture goes on past the outline (a neighbour's wall in cyan beside
+    # it); the figure does not, where the area is the yard's (V5.13).
+    yours = (" of your yard" if "standing_m2" in stats
+             and (stats.get("yard") or {}).get("yard") else "")
     return ["Blue dots show where rain gathers as it runs downhill, bigger "
             "where there is more of it.",
-            f"It would stand on about {max(1, round(m2))} m², in cyan."
-            if n else "It would stand nowhere here."]
+            f"It would stand on about {max(1, round(m2))} m²{yours}, in cyan."
+            if n else "It would stand nowhere " + ("in your yard." if yours
+                                                  else "here.")]

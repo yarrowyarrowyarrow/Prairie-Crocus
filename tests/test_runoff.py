@@ -402,6 +402,24 @@ class TheHeights(unittest.TestCase):
         self.assertEqual(got[:2], (None, "unreachable"))
         self.assertEqual(runoff_flow._GRIDS, {})
 
+    def test_the_downspouts_read_what_the_slope_page_draws(self):
+        """F386: the yard goes with the question (its ground may have been
+        dug up when it was flown), and the water's own step is asked for."""
+        from src import runoff_flow, site_heights
+        b = site_heights.bbox_round([pt(0, 0), pt(10, 10)])
+        runoff_flow._GRIDS.clear()
+        self.addCleanup(runoff_flow._GRIDS.clear)
+        with mock.patch.object(site_heights, "fine_grid", return_value=(
+                {"grid": [[1.0]]}, "City", 0.4)) as asked:
+            runoff_flow.heights_for(b, LOT)
+            runoff_flow.heights_for(b, LOT)              # read once
+            asked.assert_called_once()
+            self.assertEqual(asked.call_args.kwargs,
+                             {"lot": LOT, "for_water": True})
+            for k in range(runoff_flow.KEPT + 3):
+                runoff_flow.heights_for(b, [pt(k, 0), pt(9, 9), pt(0, 9)])
+        self.assertEqual(len(runoff_flow._GRIDS), runoff_flow.KEPT)
+
 
 try:
     from PyQt6.QtWidgets import QApplication  # noqa: F401 (is Qt here?)

@@ -342,8 +342,11 @@
           var sh = l._shape;
           if (!sh) return;
           var casts = sh.heightM > 0;
-          s.shapes.push({ label: sh.label || (sh.shapeType && sh.shapeType !== 'Custom'
-                                              ? sh.shapeType : 'Shape'),
+          // Its name, else what it is, as the map writes on it: a scanned
+          // building was "Building (OSM)" here until V5.13.
+          s.shapes.push({ label: sh.label || sh.words
+                            || (sh.shapeType && sh.shapeType !== 'Custom'
+                                ? sh.shapeType : 'Shape'),
                           stroke: sh.strokeColor, fill: sh.fillColor, casts: casts,
                           dashed: casts || !!sh.dashArray });
         });

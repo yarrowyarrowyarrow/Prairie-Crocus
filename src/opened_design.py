@@ -70,6 +70,7 @@ def empty(main) -> None:
     main.planning_panel.set_notes("")
     main.planning_panel.set_placed_plants([])
     main.planning_panel.set_structures([])
+    main.planning_panel.set_water_from({})            # nor its taps and roofs
     main.analysis_panel.set_placed_plants([])
     main.analysis_panel.set_structures([])
     # The site walk's field notes (F6), and any site photo (F24).

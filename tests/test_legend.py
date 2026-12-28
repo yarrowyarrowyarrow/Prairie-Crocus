@@ -363,12 +363,15 @@ class OnTheMap(unittest.TestCase):
             "plants": ["Tree", "Wildflower", "Prairie Smoke"],
             "boundaries": ["Outline"],
             "structures": ["💧 Pond", "🌲 Existing tree, coniferous"],
-            "other": ["Fence", "Shed", "House, casts shade", "Measurement"]})
+            # The scan's own word for a neighbour's was "Building (OSM)" (V5.13).
+            "other": ["Fence", "Shed", "Building, casts shade",
+                      "House, casts shade", "Measurement"]})
 
     def test_a_house_is_called_a_house(self):
         """V5.09 (F418): the map called it "🏠 6m", the height that casts its
         shade, which its tooltip says."""
-        self.assertEqual(self.m["shape_labels"], ["Shed", "🏠 House"])
+        self.assertEqual(self.m["shape_labels"],
+                         ["Shed", "🏠 Building", "🏠 House"])
 
     def test_hidden_with_the_view_bar_it_leaves_the_legend(self):
         self.assertFalse(self.m["boundaries_hidden"])

@@ -408,7 +408,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### Z · The owner's notes on the example park (the V4.27 plan)
 
-*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) and the fine heights on the bare ground (F386) stay open in the backlog; the slope and water maps (F342) shipped in V4.38 and are under its heading; the contours joined whole (F387), which those maps found, shipped in V4.43 and are below.*
+*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) stays open in the backlog; the fine heights on the bare ground (F386) shipped in V5.13 and are under its heading; the slope and water maps (F342) shipped in V4.38 and are under its heading; the contours joined whole (F387), which those maps found, shipped in V4.43 and are below.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
@@ -438,6 +438,17 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
+
+### Shipped in V5.13
+
+*The owner, 28 December 2026: "A true use test by you before I reach out to humans to use it." What the test found
+broken had no rows and is told in [the plan](plans/V5.13-a-use-test-and-the-rain.md) and in [the report](USE_TEST_2026-12.md);
+these two had.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F386**~~ | ✅ **Shipped in V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)). The fine heights stand on the City's bare ground too: the downspouts' water, Plan My Yard's wet and dry ground and the 3D's read what the Slope page reads (`city_ground.elevation_grid`, through `site_heights.fine_grid`). Seen on a lot at the top of a ravine, where the page's water ran to the street and a downspout's over the neighbour's line. On 40 random house lots 112 of 160 downspouts send their water another way than the contours had said; the contours are older than the newer suburbs, by up to 1.6 m of ground. A yard dug up for building when the survey was flown falls back to them, and says so | M | Med | P9 |
+| ~~**F458**~~ | ✅ **Shipped in V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)). The Slope page answers the question people ask: which way the front and the back fall, how steeply, and whether the ground beside the house falls toward it, in a sentence each, with a key to the picture's colours (`src/yard_slope.py`, `src/slope_page.py`) | M | Low | P5 |
 
 ### Shipped in V5.12
 

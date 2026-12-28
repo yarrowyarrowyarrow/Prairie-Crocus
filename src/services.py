@@ -96,9 +96,9 @@ SERVICES: tuple = (
             "Natural Resources Canada"),
     Service("City of Edmonton Open Data",
             ("data.edmonton.ca", "api.us.socrata.com"),
-            "the height of the ground in Edmonton: 0.5 m contours, and for "
-            "the slope and water maps the bare ground of the City's LiDAR "
-            "survey of June 2025; for Scan this area, the same survey (roof "
+            "the height of the ground in Edmonton: the bare ground of the "
+            "City's LiDAR survey of June 2025, and its older 0.5 m contours "
+            "where that does not answer; for Scan this area, the same survey (roof "
             "heights, tree crowns), its tree inventory (names) and its tree "
             "canopy map (evergreen or not). Its list of addresses comes with "
             "the app, so an address in it is found without asking anyone",

@@ -417,7 +417,7 @@
         id: id,
         points: shapePoints.slice(),
         shapeType: shapeType,
-        label: label,
+        label: label, words: cfg.kind_words || '',    // "House", for the legend
         fillColor: fillColor,
         strokeColor: strokeColor,
         fillOpacity: fillOpacity,
@@ -446,7 +446,7 @@
               shape_type: shapeType, label: label,
               fill_color: fillColor, stroke_color: strokeColor,
               fill_opacity: fillOpacity, dash_array: dashArray,
-              height_m: newH
+              kind_words: cfg.kind_words, height_m: newH
             });
             return;
           }

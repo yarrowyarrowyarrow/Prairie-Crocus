@@ -265,8 +265,10 @@ class PersistenceController:
 
     def maybe_offer_autosave_recovery(self):
         """If the last session left an autosave behind, offer to restore it.
-        One-shot per launch; the file is consumed (deleted) either way —
-        declining means the user chose the on-disk version."""
+        One-shot per launch, and asked once: *Restore unsaved changes* on the
+        start screen is the answer, and until V5.13 it was asked again, with a
+        No that deleted the work. A No keeps it among the designs now, as every
+        other row of that screen does (S13)."""
         if getattr(self, "_recovery_checked", False):
             return
         if getattr(self, "_wrote_autosave", False):
@@ -310,25 +312,28 @@ class PersistenceController:
         except Exception:                                  # noqa: BLE001
             pass
         self._recovery_checked = True
-        r = QMessageBox.question(
-            self._main, "Restore autosaved design?",
-            f"Prairie Crocus closed without saving last time.\n\n"
-            f"An autosaved copy of “{name}” was recovered"
-            + (f" (last saved to:\n{source})" if source else "")
-            + ".\n\nRestore it now?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        if r == QMessageBox.StandardButton.Yes:
-            m = self._main
-            m._project = data          # → ProjectStore.set_project
-            m._project_path = source if source and os.path.exists(source) else None
-            m._modified = True         # recovered work is unsaved by definition
-            self.render_project_to_map(fit_view=True)
-            from src import opened_design
-            opened_design.show(m)
-            m.setWindowTitle(
-                window_title(name, version=running_version()) + " *")
-            m.statusBar().showMessage("Recovered autosaved design", 5000)
-            _log.info("restored autosave (source=%s)", source or "unsaved")
+        m = self._main
+        if not getattr(self, "_recovery_from_menu", False):
+            r = QMessageBox.question(
+                m, "Restore autosaved design?",
+                f"Prairie Crocus closed without saving last time.\n\n"
+                f"An autosaved copy of “{name}” was recovered"
+                + (f" (last saved to:\n{source})" if source else "")
+                + ".\n\nRestore it now? If not, it is kept among your designs.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if r != QMessageBox.StandardButton.Yes:
+                from src.start_flow import keep_passed_autosave
+                keep_passed_autosave()
+                return
+        m._project = data          # → ProjectStore.set_project
+        m._project_path = source if source and os.path.exists(source) else None
+        m._modified = True         # recovered work is unsaved by definition
+        self.render_project_to_map(fit_view=True)
+        from src import opened_design
+        opened_design.show(m)
+        m.setWindowTitle(window_title(name, version=running_version()) + " *")
+        m.statusBar().showMessage("Recovered autosaved design", 5000)
+        _log.info("restored autosave (source=%s)", source or "unsaved")
         self.clear_autosave()
 
     # ── Undo / redo ───────────────────────────────────────────────────────────

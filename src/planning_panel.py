@@ -132,15 +132,15 @@ class PlanningPanel(QWidget):
         """The design's water, by ``src/water_budget.py`` (V3.20, OV-7): a row
         for every type, the site's own rainfall when fetched, and the weekly
         rule where a seasonal "surplus" was (R4, R38)."""
+        yard = {"site_config": getattr(self, "_site_config", None),
+                "roof_results": getattr(self, "_roof_results", None),
+                "roofs": self._own_roofs}
         if not self._placed_plants:
-            self._water_page.show_nothing()
+            self._water_page.show_nothing(**yard)
             return
         self._water_page.show_water(
-            self._placed_plants,
-            site_config=getattr(self, "_site_config", None),
-            reach=getattr(self, "_tap_reach", None),
-            roof_results=getattr(self, "_roof_results", None),
-            roofs=self._own_roofs)
+            self._placed_plants, reach=getattr(self, "_tap_reach", None),
+            **yard)
 
     def set_water_from(self, project: dict) -> None:
         """What the page takes from the design itself: each plant's distance to
