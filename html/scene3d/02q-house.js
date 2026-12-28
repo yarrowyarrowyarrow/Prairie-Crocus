@@ -30,7 +30,7 @@ Object.assign(GROUND_OF, {
   laps: { make: 'laps', laid: true, size: 2.16, px: 1024, deep: 0.024, each: 0.18, tones: ['#e4e4e2', '#e0e0de', '#e8e8e6'] },
   // Fourteen courses of laminated shingles: a strap, and tabs of every width on it.
   shingles: { make: 'shingles', laid: true, size: 2, px: 1024, deep: 0.016, each: 2 / 14, tab: [0.07, 0.24], gap: [0.03, 0.17],
-              tones: ['#c4c0bb', '#bcb8b2', '#b4afa9', '#c0bab2', '#aca7a1', '#c8c3bb', '#b8b2ae'] },
+              tones: ['#c0bbb5', '#bcb8b2', '#b5b0aa', '#beb8b0', '#b0aba5', '#c2bdb6', '#b9b3ae'] },
 });
 Object.assign(UPRIGHT_LOOK, {
   laps: { vary: [0.02, 0.06, 0.05], shine: 0.03, glow: 0, face: true, lap: [0.18, 0.0135] },
@@ -63,7 +63,10 @@ Object.assign(GROUND_MAKE, {
     // A piece of felt lying from its lower edge up under the next course.
     const lay = (x0, x1, y, foot, head, tone, light, thick) => {
       const n0 = P.n, t0 = P.t, e = 0.0012 * (rng() - 0.5), tilt = (foot - head) / w, y0 = y + e, lip = 0.0045, c = (xx, yy, z, nx, ny, nz, l) => P.at(xx, yy, z, nx, ny, nz, tone, l, xx, yy);
-      let i = c(x0, y0 + lip, foot, 0, tilt, 1, light); c(x1, y0 + lip, foot, 0, tilt, 1, light); c(x1, y + w, head, 0, tilt, 1, light * 0.95); c(x0, y + w, head, 0, tilt, 1, light * 0.95); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3);
+      let i = P.n; const ym = y + w * 0.8, mid = foot + (head - foot) * 0.8;
+      // The shade of the course above it lies along its head: at a street's distance that is what says it is laid in rows.
+      for (const [yy, z, l] of [[y0 + lip, foot, light], [ym, mid, light * 0.97], [y + w, head, light * 0.52]]) { c(x0, yy, z, 0, tilt, 1, l); c(x1, yy, z, 0, tilt, 1, l); }
+      for (const k of [i, i + 2]) { P.tri(k, k + 1, k + 3); P.tri(k, k + 3, k + 2); }
       // Its edge toward the eave, and its two sides.
       i = c(x0, y0, foot - thick, 0, -1, 0.25, light * 0.42); c(x1, y0, foot - thick, 0, -1, 0.25, light * 0.42); c(x1, y0 + lip, foot, 0, -1, 0.7, light * 0.7); c(x0, y0 + lip, foot, 0, -1, 0.7, light * 0.7); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3);
       for (const [x, s] of [[x0, -1], [x1, 1]]) { i = c(x, y0, foot, s, 0, 0.4, light * 0.6); c(x + s * 0.0025, y0, foot - thick, s, 0, 0.2, light * 0.45); c(x + s * 0.0025, y + w, head - thick, s, 0, 0.2, light * 0.45); c(x, y + w, head, s, 0, 0.4, light * 0.6); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3); }
@@ -72,7 +75,7 @@ Object.assign(GROUND_MAKE, {
     P.grain = [0, 0, 4.7];
     for (let b = 0; b < n; b++) {
       const y = b * w;
-      for (let x = 0; x < S - 0.001; x += S / 4) lay(x, x + S / 4, y, d * 0.6, d * 0.12, tones[Math.floor(rng() * tones.length)], 0.82 + rng() * 0.08, d * 0.5);
+      for (let x = 0; x < S - 0.001; x += S / 4) lay(x, x + S / 4, y, d * 0.6, d * 0.12, tones[Math.floor(rng() * tones.length)], 0.86 + rng() * 0.07, d * 0.5);
       // Tabs and the gaps between them come out even at the square's side.
       const run = []; let sum = 0; while (sum < S - of.tab[0]) { const t = _gdBetween(rng, of.tab), g = _gdBetween(rng, of.gap); run.push([t, g]); sum += t + g; }
       let x = rng() * S; for (const [t, g] of run) { const k = S / sum; lay(x, x + t * k, y, d * 0.98, d * 0.5, tones[Math.floor(rng() * tones.length)], 0.95 + rng() * 0.09, d * 0.38); x += (t + g) * k; if (x > S) x -= S; }
@@ -326,7 +329,7 @@ function houseDressed(group, look, parts, snow) {
       }
     }
     add([_hsCourses(slopes, null)], felt, 'roofs');
-    if (caps.pos.length) add([caps.geo()], felt, 'roof-caps', false);
+    if (caps.pos.length) add([caps.geo()], uprightMat('shingles', 'shingles', linear(look.roof, 'shingles').map((v) => v * 1.22), snow) || felt, 'roof-caps', false);      // bleached a little: it lies the flattest to the sun
     // Seen from below, and what casts: the slopes themselves are lit from above and would shade themselves.
     for (const [v, n] of slopes) for (const p of v.slice().reverse()) under.push(p.x - n.x * 0.02, p.y - 0.03, p.z - n.z * 0.02);
     const g = new THREE.BufferGeometry(), n = under.length / 3, uv = new Float32Array(n * 2), col = new Float32Array(n * 4); g.setAttribute('position', new THREE.Float32BufferAttribute(under, 3)); g.computeVertexNormals();

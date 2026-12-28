@@ -20,7 +20,7 @@
 // pictures they were (02g-ground.js, 02i-uprights.js).
 
 // `each`: how far from the middle of one flag to the next; `joint`: between two; `proud`: how far over their bed they lie.
-const FLAG = { each: 0.47, joint: 0.03, proud: [0.003, 0.011], edge: 0.0034, most: 1000, tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585', '#b1a18d', '#aca596'] };
+const FLAG = { each: 0.47, joint: 0.03, proud: [0, 0.005], edge: 0.0034, most: 1000, tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585', '#b1a18d', '#aca596'] };
 const COURSE = { long: 0.2, wide: 0.1 };                // a paver on its end, and beside the next
 const WALL = { rows: [0.1, 0.19], long: [0.2, 0.46], gap: 0.006, bond: 0.09, most: 1100, tones: ['#9a958c', '#8b867d', '#aba596', '#7f7b74', '#a39b8b', '#918f8a', '#a08f7e'] };
 
@@ -122,7 +122,7 @@ function flagsLaid(group, s, terrain) {
     put(mx, my, 0.002 * rng(), -sx, -sy, 1, 1.03, 1);
     const wave = [rng() * 6.28, rng() * 6.28];
     // Its face, flat to within a finger of its rim (turned down from two thirds out, each was a cushion); its worn edge, its side, and what is down in the grit.
-    for (const [share, inn, z, out, l, sees] of [[1, 0.017, 0.0007, 0.02, 1.02, 1], [1, FLAG.edge, 0, 0.34, 0.97, 0.97], [1, 0, -FLAG.edge * 0.9, 1.6, 0.8, 0.6], [1, -0.003, -0.032, 3, 0.46, 0.2]]) ring.forEach(([x, y], i) => {
+    for (const [share, inn, z, out, l, sees] of [[1, 0.017, 0.0007, 0.02, 1.02, 1], [1, FLAG.edge, 0, 0.34, 0.97, 0.97], [1, 0, -FLAG.edge * 0.9, 1.6, 0.8, 0.6], [1, -0.002, -0.0125, 3, 0.52, 0.3]]) ring.forEach(([x, y], i) => {
       const [px, py] = ring[(i + n - 1) % n], [qx, qy] = ring[(i + 1) % n], w = Math.hypot(qx - px, qy - py) || 1, ox = (qy - py) / w, oy = -(qx - px) / w, k = share, side = (x - mx) * ox + (y - my) * oy > 0 ? 1 : -1;
       put(mx + (x - mx) * k - ox * side * inn, my + (y - my) * k - oy * side * inn, z + (inn > 0.01 ? 0.0009 * Math.sin(i * 0.9 + wave[0]) : 0), ox * side * out - sx + 0.03 * Math.sin(i * 1.7 + wave[1]), oy * side * out - sy + 0.03 * Math.cos(i * 1.3 + wave[0]), 1, l, sees, ox * side, oy * side);       // the sheet goes on down over the edge
     });
@@ -195,7 +195,7 @@ function wallLaid(walls, terrain) {
       const c0 = turns[i] === null ? 0.045 : 0, c1 = turns[(i + 1) % (shut ? n : n + 1)] === null ? 0.045 : 0; put(_LD_CORE, (l + c0 - c1) / 2, h / 2 - 0.01, l - c0 - c1 + 0.001, h - 0.01, w - 0.07, [1, 0.94, 0.86], 0, false);
       let up = -0.012, was = [], and = [], through = [];
       const highs = rows.map((r) => r * (h + 0.012) / sum), least = WALL.long[0] * 0.75, off = (list, c) => list.reduce((d, p) => Math.min(d, Math.abs(p - c)), 1);
-      const stone = (x0, x1, y0, tall) => { const long = x1 - x0 - WALL.gap; if (long > 0.03) put(set[Math.floor(rng() * set.length)], (x0 + x1) / 2, y0 + tall / 2, long / 0.34, (tall - WALL.gap) / 0.145, w / 0.2 * (0.95 + 0.09 * rng()), _ldLit(tones[Math.floor(rng() * tones.length)], 0.82 + 0.3 * rng()), (rng() - 0.5) * 0.018, rng() < 0.5, (rng() - 0.5) * 0.03); };
+      const stone = (x0, x1, y0, tall) => { const long = x1 - x0 - WALL.gap; if (long > 0.03) put(set[Math.floor(rng() * set.length)], (x0 + x1) / 2, y0 + tall / 2, long / 0.34, (tall - WALL.gap) / 0.145, (w * 0.975 + (rng() - 0.5) * 0.034) / 0.2, _ldLit(tones[Math.floor(rng() * tones.length)], 0.82 + 0.3 * rng()), (rng() - 0.5) * 0.052, rng() < 0.5, (rng() - 0.5) * 0.03); };
       // Joints from x0 to x1. Of a few lengths the next stone could have, the one whose joint comes farthest from those in
       // the two courses under it: five centimetres off the last one only, and a seam wandered up the whole wall.
       const joints = (x0, x1) => {
@@ -230,8 +230,8 @@ function wallLaid(walls, terrain) {
 
 // ── a deck's floor ──────────────────────────────────────────────────────────
 
-// `wide`: a board; `gap`: between two; `joist`: from one joist to the next, where boards end and screws go in; `long`: the lengths they come in.
-const BOARD = { look: 'cedar', wide: 0.138, gap: 0.0054, joist: 0.4, long: [1.6, 3.9], most: 1500, tones: ['#a08469', '#a98e72', '#917760', '#a58f79', '#9a8068', '#8e7c69', '#ab9076'] };
+// `wide`: a board; `gap`: between two; `joist`: from one joist to the next, where boards end and screws go in; `long`: the lengths they are sold in, so a deck no longer than the last has no joint at all.
+const BOARD = { look: 'cedar', wide: 0.138, gap: 0.0054, joist: 0.4, long: [2.4, 3.6, 4.8], most: 1500, tones: ['#a08469', '#a98e72', '#917760', '#a58f79', '#9a8068', '#8e7c69', '#ab9076'] };
 function boardsLie(s, month) { return !!(s.kind === 'deck' && s.ring && s.ring.length > 2 && QUALITY > 0 && !seasonSnow(month || 6) && typeof THINGS !== 'undefined' && THINGS.told && THINGS.told.looks[BOARD.look]); }
 
 // Where they lie: `{way, from, rows: [{v0, v1, pieces: [[[va, u at its start, u at its end], [vb, …]], starts at a joint, ends at one, its number]}]}`,
@@ -242,11 +242,12 @@ function boardsIn(ring) {
   const [dx, dy] = way, P = ring.map(([x, y]) => [(x - from[0]) * dx + (y - from[1]) * dy, (y - from[1]) * dx - (x - from[0]) * dy]), us = P.map((p) => p[0]), vs = P.map((p) => p[1]);
   const lo = Math.min(...vs), hi = Math.max(...vs), a = Math.min(...us), b = Math.max(...us), many = Math.max(1, Math.round((hi - lo) / (BOARD.wide + BOARD.gap))), pitch = (hi - lo) / many, rng = mulberry32((Math.round(from[0] * 100) * 7919) ^ Math.round(from[1] * 100) ^ 0xb0a), rows = [];
   const cross = (c) => { const out = []; for (let i = 0; i < n; i++) { const [ua, va] = P[i], [ub, vb] = P[(i + 1) % n]; if ((va > c) !== (vb > c)) out.push(ua + (c - va) * (ub - ua) / (vb - va)); } return out.sort((p, q) => p - q); };
-  let was = [];
+  let first = -1;
   for (let r = 0; r < many; r++) {
     const v0 = lo + r * pitch, v1 = v0 + pitch, joints = [], pieces = [], at = [v0, v1];
-    for (let u = a + BOARD.joist * Math.round((0.4 + rng() * BOARD.long[1]) / BOARD.joist); u < b - 0.7; u += BOARD.joist * Math.round(_gdBetween(rng, BOARD.long) / BOARD.joist)) { if (was.some((w) => Math.abs(w - u) < 0.1)) u += BOARD.joist; if (u < b - 0.7) joints.push(u); }
-    was = joints;
+    // Each row begins with another length than the one beside it, and goes on with the longest.
+    first = first < 0 ? Math.floor(rng() * 3) : (first + 1 + Math.floor(rng() * 2)) % 3;
+    if (b - a > BOARD.long[2] + 0.1) for (let u = a + BOARD.long[first]; u < b - 0.7; u += BOARD.long[2]) joints.push(u);
     // Cut across wherever its outline turns, or meets a joint, so that what lies between two cuts has four straight sides.
     P.forEach(([ua, va], i) => { const [ub, vb] = P[(i + 1) % n]; at.push(va); for (const j of joints) if ((ua < j) !== (ub < j)) at.push(va + (j - ua) * (vb - va) / (ub - ua)); });
     const cuts = at.filter((v) => v >= v0 && v <= v1).sort((p, q) => p - q).filter((v, i, all) => !i || v - all[i - 1] > 1e-4), ends = [-1e9, ...joints, 1e9];
@@ -304,6 +305,7 @@ float bdGap = max( bdShare( bdS, ${f(BOARD.gap / 2)}, bdF ), bdShare( bdE, 0.001
 float bdA = bdE < 0.06 ? abs( bdE - 0.019 ) : abs( mod( vTgB.z + ${f(BOARD.joist / 2)}, ${f(BOARD.joist)} ) - ${f(BOARD.joist / 2)} );
 float bdR = length( vec2( bdA, bdS - ${f(BOARD.gap / 2 + 0.024)} ) ), bdP = max( bdF, bdL ), bdScrew = ( 1.0 - smoothstep( 0.0040 - 0.5 * bdP, 0.0044 + 0.5 * bdP, bdR ) ) * min( 1.0, 0.00006 / ( bdP * bdP ) );
 diffuseColor.rgb *= ( 1.0 - 0.94 * bdGap ) * ( 1.0 - 0.14 * exp( - bdE * 30.0 ) ) * ( 1.0 - 0.10 * exp( - max( bdS, 0.0 ) * 160.0 ) );
+diffuseColor.rgb *= 1.0 - 0.34 * exp( - bdR * bdR * 4200.0 );       // cedar goes dark round a screw
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.075, 0.07, 0.065 ), 0.8 * bdScrew );
 tgSees *= 1.0 - 0.9 * bdGap;`).replace('normal = normalize( tbn * mapN );', `normal = normalize( tbn * mapN );
 { vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), ra = cross( py, normal ), rb = cross( normal, px ); vec3 g = ( dFdx( vTgB.x ) * ra + dFdy( vTgB.x ) * rb ) * sign( dot( px, ra ) );

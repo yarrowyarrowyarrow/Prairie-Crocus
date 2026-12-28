@@ -153,7 +153,7 @@ vec4 ltLay( vec2 at, vec2 dx, vec2 dy, vec2 m, float much, float far, out vec2 t
 `;
 const _LT_MAP = `
 vec2 ltM = vec2( vLtW.x, - vLtW.z ), ltIn = ( ltM - uLtBox.xy ) * uLtBox.zw;
-float ltMuch = texture2D( uLtYard, ltIn ).a; if ( ltMuch < 0.012 ) discard;
+float ltMuch = texture2D( uLtYard, ltIn ).a; if ( ltMuch < 0.012 || max( abs( ltIn.x - 0.5 ), abs( ltIn.y - 0.5 ) ) > 0.5 ) discard;
 // They gather in drifts, and leave places bare; but not where they were left on purpose.
 ltMuch *= mix( clamp( 0.45 + 1.1 * texture2D( uGdWide, ltM / 3.7 ).r + 0.5 * ( texture2D( uGdWide, ltM / 1.3 + 0.31 ).b - 0.5 ), 0.0, 1.4 ), 1.0, smoothstep( 0.88, 0.95, ltMuch ) );
 vec2 ltA = ltM * uLtSize.x, ltB = vec2( 0.62 * ltM.x - 0.785 * ltM.y, 0.785 * ltM.x + 0.62 * ltM.y ) * uLtSize.x * 1.13 + 0.37;
@@ -202,9 +202,11 @@ function buildLitter(group, sc) {
   if (!t) { t = _LT.uLtYard.value = new THREE.DataTexture(yard.data, yard.N, yard.N, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; }
   t.image = { data: yard.data, width: yard.N, height: yard.N }; t.needsUpdate = true;
   _LT.uLtBox.value.set(...yard.box); _LT.uLtOld.value = yard.old;
-  // Over the grass on an edge; and once more on each raised bed's soil, over that.
+  // Over the grass on an edge, and with the ground wherever it goes down or up (V5.12: on level, they were a lid on a rain
+  // garden and went under a heaped bed); and once more on each raised bed's soil, over that.
   const lay = (ring, lift, order) => {
-    const mesh = new THREE.Mesh(drapedShape(ring, sc.terrain || null, lift + _SITE_LIFT_M * 9, 1), mat);
+    const up = lift + _SITE_LIFT_M * 9, on = !lift && typeof shapedOver === 'function' ? shapedOver([...ring[0], ...ring[2]]) : null, mesh = new THREE.Mesh(on || drapedShape(ring, sc.terrain || null, up, 1), mat);
+    if (on) mesh.position.y = up + 0.02;
     mesh.name = 'litter'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + order;
     group.add(mesh);
   };

@@ -195,6 +195,8 @@ def _yard() -> dict:
                             "Boreal Yarrow", "Prairie Crocus"], 6.6, 4.6, 0.62)
     x, y = at["rock_garden"]
     p.draw_area("rock_garden", _round(x, y, 3.4, 2.4))
+    # (Its rocks are laid by the area's id: this one has a big one at either end.)
+    p._gen.project["features"][-1]["properties"]["shape_id"] = "rock garden 9"
     planted("rock_garden", ["Harebell", "Blue Grama Grass", "Blanketflower",
                             "Ball Cactus"], 2.6, 1.7, 0.7)
     x, y = at["remnant"]

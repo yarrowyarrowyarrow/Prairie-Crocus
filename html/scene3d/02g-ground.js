@@ -49,8 +49,8 @@ const GROUND_OF = {
   // Grass over the edge of what is not grass: a strip a metre long, from 6 cm in the lawn to 14 cm past it.
   lawn_edge: { make: 'fringe', like: 'lawn', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.45, blades: 2300 },
   lawn_asleep_edge: { make: 'fringe', like: 'lawn_asleep', size: 1.0, px: 1024, from: -0.06, tall: 0.2, tpx: 208, deep: 0.06, through: 0.3, blades: 2000 },
-  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.058, clods: 330, base: '#665a50',
-         tones: ['#6d6157', '#645850', '#776b61', '#5f5349', '#74675a'], stones: 16, bits: 170, waves: 0.024, heap: [500, 200, 80] },
+  bed: { make: 'soil', size: 1.2, px: 1024, deep: 0.074, clods: 420, lumps: 46, base: '#665a50',
+         tones: ['#6d6157', '#645850', '#776b61', '#5f5349', '#74675a'], stones: 9, bits: 170, waves: 0.03, damp: 0.66, heap: [500, 200, 80] },
   mulch: { make: 'chips', size: 1.0, px: 1024, deep: 0.045, chips: 7600, long: [0.01, 0.062], wide: [0.004, 0.017],
            base: '#483629', tones: ['#8a664a', '#9c7759', '#76533a', '#ab8768', '#61432f', '#b69679', '#826450', '#986f4c', '#a2968a', '#8c8276', '#5a3f2e'], heap: [260, 110, 50] },
   road: { make: 'asphalt', size: 1.2, px: 1024, deep: 0.004, stones: 15000, base: '#6b6b6d',
@@ -290,16 +290,23 @@ const GROUND_MAKE = {
   soil: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), a = groundWave(5, 5), b = groundWave(6, 14), w = of.waves;
     const z = (u, v) => w * (0.62 * a(u, v) + 0.38 * b(u, v));
+    // What stands up dries out and goes pale, and a hollow stays damp and dark.
+    const dry = (h) => of.damp + (1.28 - of.damp) * Math.min(1, Math.max(0, h / w));
     P.grain = [0, 0, 3];                                        // crumbs, all over
-    _gdFloor(P, 96, z, _gdRgb(of.base), () => 1);
+    _gdFloor(P, 96, z, _gdRgb(of.base), dry);
     P.grain = [0, 0, 4];                                        // the same crumbs, held together
-    // Clods, many small and few large, as anything that breaks.
+    // Clods, many small and few large, as anything that breaks; and those a rake goes over, that can be told from the path.
     for (let i = 0; i < of.clods; i++) {
-      const x = rng() * S, y = rng() * S, r = 0.004 + 0.022 * Math.pow(rng(), 3.6);
-      _gdLump(P, x, y, z(x / S, y / S) + r * 0.1, r, 0.4 + rng() * 0.4, tones[Math.floor(rng() * tones.length)], 0.9 + rng() * 0.25, rng, 7);
+      const x = rng() * S, y = rng() * S, r = 0.004 + 0.022 * Math.pow(rng(), 3.0), h = z(x / S, y / S);
+      _gdLump(P, x, y, h + r * 0.1, r, 0.4 + rng() * 0.4, tones[Math.floor(rng() * tones.length)], (0.9 + rng() * 0.25) * dry(h + r), rng, 7);
+    }
+    for (let i = 0; i < of.lumps; i++) {
+      const x = rng() * S, y = rng() * S, r = 0.013 + 0.024 * Math.pow(rng(), 1.8), h = z(x / S, y / S), col = _gdRgb(i % 3 ? of.base : of.tones[3]), light = 0.82 + rng() * 0.3;
+      // Broken, not round: a few pieces that hold together, none of them in the middle.
+      for (let k = 3 + Math.floor(rng() * 3), a = rng() * 6.28; k > 0; k--, a += 1.1 + rng() * 1.6) { const q = r * (0.42 + rng() * 0.38), far = r * (0.25 + rng() * 0.5); _gdLump(P, x + Math.cos(a) * far, y + Math.sin(a) * far, h + r * (rng() * 0.4 - 0.05), q, 0.55 + rng() * 0.5, col, light * (0.9 + rng() * 0.2), rng, 7); }
     }
     P.grain = [0, 0, 1];
-    const straw = [_gdRgb('#a8946a'), _gdRgb('#7d6847'), _gdRgb('#5b4732')], stone = [_gdRgb('#9a9388'), _gdRgb('#857b6d'), _gdRgb('#aaa294')];
+    const straw = [_gdRgb('#a8946a'), _gdRgb('#7d6847'), _gdRgb('#5b4732')], stone = [_gdRgb('#867e73'), _gdRgb('#776d60'), _gdRgb('#968d80')];
     for (let i = 0; i < of.stones; i++) { const x = rng() * S, y = rng() * S, r = 0.003 + rng() * rng() * 0.012; _gdLump(P, x, y, z(x / S, y / S) + 0.003, r, 0.6, stone[i % 3], 0.8 + rng() * 0.3, rng, 9); }
     for (let i = 0; i < of.bits; i++) { const x = rng() * S, y = rng() * S; _gdStraw(P, x, y, z(x / S, y / S) + 0.006 + rng() * 0.005, rng() * 6.28, 0.008 + rng() * rng() * 0.05, 0.0005 + rng() * 0.0011, 0, (rng() - 0.5) * 0.7, straw[i % 3], 0.7 + rng() * 0.4); }
   },

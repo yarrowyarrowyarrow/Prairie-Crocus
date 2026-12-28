@@ -33,7 +33,7 @@
 const GROUND_LOOK = {
   lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.14, 0.1, 0.42], shine: 0.05, glow: 0.5, turf: [1.72, 0.03, 1] },
   quiet_lawn:  { of: 'lawn', asleep: 'lawn_asleep', tint: [1.78, 1.53, 1.94], vary: [0.07, 0.1, 0.25], shine: 0.03, glow: 0.35, stage: true },      // round the yard, out to the haze
-  bed:         { of: 'bed', vary: [0.12, 0.2, 0], shine: 0, glow: 0 },
+  bed:         { of: 'bed', vary: [0.18, 0.28, 0], shine: 0, glow: 0 },
   mulch:       { of: 'mulch', vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   road:        { of: 'road', vary: [0.05, 0.12, 0], shine: 0.05, glow: 0, run: 1 },
   sidewalk:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 2 },
@@ -711,7 +711,9 @@ function buildFringe(group, sc) {
 }
 // Where a spade went down along a lawn there is a step, a hand wide, that little light gets into: how dark, by what lies
 // on its far side (V5.12; a bed lay in the lawn like a carpet).
-const CUT = { wide: 0.085, dark: { bed: 0.62, mulch: 0.6, rain_garden: 0.45, rock: 0.45, gravel: 0.42, wood_chips: 0.55, flagstone: 0.3, pavers: 0.34, concrete: 0.34 }, row: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.085, 0]] };
+const CUT = { wide: 0.085, dark: { bed: 0.62, mulch: 0.6, rain_garden: 0.45, rock: 0.45, gravel: 0.42, wood_chips: 0.55, flagstone: 0.3, pavers: 0.34, concrete: 0.34 }, row: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.085, 0]],
+  // What was dug is damp along its edge, a foot in, and dry on its crown; and nobody holds a spade to a line.
+  dug: /^(bed|mulch|rain_garden)$/, damp: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.08, 0.42], [0.2, 0.2], [0.42, 0]] };
 function cutMat() { return SITE_MATS.cut || (SITE_MATS.cut = new THREE.MeshBasicMaterial(Object.assign({ color: 0x0c0805, vertexColors: true }, _gdBlend(), _sitePulled()))); }
 // Whether a scene has edges at all that grass could hang over.
 function hasFringe(sc) { return !!((sc.surfaces || []).length || (sc.ground === 'quiet_lawn' && sc.street)); }
@@ -732,15 +734,15 @@ function _fringeLaid(sc) {
       if (on) {
         const [pos, edge, idx] = on, v0 = pos.length / 3;
         for (const [j, s] of [[i, 0], [i, 1], [i + 1, 0], [i + 1, 1]]) {
-          const d = of.from + s * of.tall, x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;
+          const d = of.from + s * of.tall * (CUT.dug.test(kind) ? 0.92 + 0.2 * Math.sin(pts[j][0] * 3.9 + pts[j][1] * 5.3 + 1.8 * Math.sin(pts[j][0] * 2.3 - pts[j][1] * 1.9)) : 1), x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;
           pos.push(x, groundHeightAt(x, y, t) + up, -y); edge.push(along + (j > i ? l : 0), s, ux, uy);
         }
         idx.push(v0, v0 + 2, v0 + 1, v0 + 1, v0 + 2, v0 + 3);
         const dark = CUT.dark[kind];
         if (dark) {
-          const [cp, cc, ci] = cut, c0 = cp.length / 3, n = CUT.row.length;
+          const [cp, cc, ci] = cut, c0 = cp.length / 3, row = CUT.dug.test(kind) ? CUT.damp : CUT.row, n = row.length;
           // Deeper here and shallower there, as a spade goes.
-          for (const j of [i, i + 1]) for (const [d, a] of CUT.row) { const deep = 0.8 + 0.35 * Math.sin(pts[j][0] * 5.1 + 1.7 * Math.sin(pts[j][1] * 4.3)), x = pts[j][0] + across[j][0] * d * deep, y = pts[j][1] + across[j][1] * d * deep; cp.push(x, groundHeightAt(x, y, t) + up - 0.001, -y); cc.push(1, 1, 1, a * dark * (0.75 + 0.25 * deep)); }
+          for (const j of [i, i + 1]) for (const [d, a] of row) { const deep = 0.8 + 0.35 * Math.sin(pts[j][0] * 5.1 + 1.7 * Math.sin(pts[j][1] * 4.3)), x = pts[j][0] + across[j][0] * d * deep, y = pts[j][1] + across[j][1] * d * deep; cp.push(x, groundHeightAt(x, y, t) + up - 0.001, -y); cc.push(1, 1, 1, a * dark * (0.75 + 0.25 * deep)); }
           for (let q = 0; q + 1 < n; q++) ci.push(c0 + q, c0 + n + q, c0 + q + 1, c0 + q + 1, c0 + n + q, c0 + n + q + 1);
         }
       }

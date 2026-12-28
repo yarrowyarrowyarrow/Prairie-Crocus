@@ -47,21 +47,21 @@ def zinc(px=512, seed=71, mm=0.7, tone="#a9adaf", dull=0.55):
     return c, rel, np.clip(dull + 0.07 * own + 0.18 * white + 0.04 * fine, 0.2, 1)
 
 
-def paint(px=512, seed=81, mm=0.9, tone="#ffffff", grain=0.0, dirt=0.10, sheen=0.42):
+def paint(px=512, seed=81, mm=0.9, tone="#ffffff", grain=0.0, dirt=0.045, sheen=0.42):
     """Paint on something smooth: all but even, a little dust, fine marks. White, so that what
     wears it may be any colour. `grain`: of the wood pressed into it, along x."""
     s = (px, px)
     big = field(s, seed, 1.7, 1.0, 0, 8)
     fine = field(s, seed + 1, 0.8, 1.0, 10)
     dust = step(0.3, 2.2, field(s, seed + 2, 1.3, 0.6, 0, 24))
-    c = rgb(tone)[None, None] * (0.965 + 0.014 * big + 0.008 * fine)[..., None]
+    c = rgb(tone)[None, None] * (0.965 + 0.005 * big + 0.008 * fine)[..., None]
     c = mix(c, rgb("#9c9384"), dust * dirt)
     rel = 0.015 * fine + 0.05 * big
     if grain:
         g = field(s, seed + 3, 0.7, 26.0, 4, 120)
         rel = rel + grain * 0.10 * g
         c = c * (1 + 0.012 * g * grain)[..., None]
-    return c, rel, np.clip(sheen + 0.05 * fine + 0.2 * dust, 0.1, 1)
+    return c, rel, np.clip(sheen + 0.05 * fine + 0.08 * dust, 0.1, 1)
 
 
 def iron(px=512, seed=91, mm=0.6):

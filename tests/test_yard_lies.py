@@ -357,7 +357,9 @@ out.past = TUFTS.meadow.past;""" % json.dumps([self.LAWN, self.MEADOW, path]))
             self.assertGreater(len(tufts), 300)
             self.assertFalse([t for t in tufts if in_ring(t[0], t[1], path["ring"])], "grass grows on the path")
             out = [_off(x, y, ring) for x, y, _t in tufts if not in_ring(x, y, ring)]
-            self.assertGreater(len(out), 20, "it ends at its line")
+            # One to a metre of its line and more, or it is ruled; asleep, half as far out and half as many.
+            line = sum(math.dist(p, q) for p, q in zip(ring, ring[1:] + ring[:1]))
+            self.assertGreater(len(out), line * (1 if month == "7" else 0.5), "it ends at its line")
             far[month] = max(out)
             near, last = (sum(1 for d in out if a <= d < a + far[month] / 3) for a in (0, 2 * far[month] / 3))
             self.assertGreater(near, last, "it does not thin out")
@@ -365,6 +367,7 @@ out.past = TUFTS.meadow.past;""" % json.dumps([self.LAWN, self.MEADOW, path]))
             edge = [t for x, y, t in tufts if not in_ring(x, y, ring)]
             self.assertGreater(sum(inner) / len(inner), 1.4 * sum(edge) / len(edge), "as tall at its edge as in it")
         self.assertLessEqual(far["7"], got["past"])
+        self.assertLess(got["past"], 0.2, "where a mower goes, tufts stand about on the lawn")
         self.assertLess(far["10"], 0.75 * far["7"], "asleep it stands as far out as in July")
 
 

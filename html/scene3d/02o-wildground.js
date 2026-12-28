@@ -49,8 +49,8 @@ Object.assign(GROUND_OF, {
 
 Object.assign(GROUND_LOOK, {
   rock:         { of: 'scree', vary: [0.05, 0.11, 0.07], shine: 0.03, glow: 0 },
-  young_meadow: { of: 'bunch', asleep: 'bunch_asleep', vary: [0.13, 0.2, 0.5], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.6, rag: 0.8, turf: [4.4, 0.09, 1.2, 0.24] },
-  meadow:       { of: 'prairie', asleep: 'prairie_asleep', vary: [0.16, 0.24, 0.6], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.8, rag: 0.8, turf: [6, 0.2, 1.5, 0.5] },
+  young_meadow: { of: 'bunch', asleep: 'bunch_asleep', vary: [0.13, 0.2, 0.5], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.26, rag: 0.7, turf: [4.4, 0.09, 1.2, 0.24] },
+  meadow:       { of: 'prairie', asleep: 'prairie_asleep', vary: [0.16, 0.24, 0.6], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.36, rag: 0.7, turf: [6, 0.2, 1.5, 0.5] },
   rain_garden:  { of: 'shreds', vary: [0.1, 0.16, 0], shine: 0.02, glow: 0 },
   // Its floor, where the rain stands and what it carried settles: damp, and as it nears the sides only what stands highest.
   rain_floor:   { of: 'shreds', tint: [0.62, 0.62, 0.64], vary: [0.1, 0.16, 0], shine: 0.05, glow: 0, cut: true, shore: true },
@@ -59,8 +59,8 @@ Object.assign(GROUND_LOOK, {
   leaves:       { of: 'drift', vary: [0.08, 0.14, 0.25], shine: 0.02, glow: 0.08, cut: true, shore: true },
   // Nothing lives in it that nobody has seen there: no burrow is drawn (P9).
   bare:         { of: 'crust', tint: [0.68, 0.7, 0.72], vary: [0.13, 0.2, 0.06], shine: 0.01, glow: 0, cut: true, shore: true },
-  scorch:       { of: 'crust', tint: [0.24, 0.25, 0.27], vary: [0.1, 0.16, 0.03], shine: 0.01, glow: 0, cut: true, shore: true },       // (round a fire: 02n-lie.js)
-  dead_grass:   { of: 'lawn_asleep', tint: [0.62, 0.56, 0.5], vary: [0.12, 0.2, 0.2], shine: 0.02, glow: 0.1, cut: true, shore: true },
+  scorch:       { of: 'crust', tint: [0.36, 0.37, 0.39], vary: [0.16, 0.22, 0.03], shine: 0.01, glow: 0, cut: true, shore: true, rag: 0.6 },       // (round a fire: 02n-lie.js)
+  dead_grass:   { of: 'lawn_asleep', tint: [0.92, 0.9, 0.78], vary: [0.14, 0.2, 0.12], shine: 0.02, glow: 0.1, cut: true, shore: true, soft: 0.34, rag: 0.9 },
   river:        { of: 'river', vary: [0.05, 0.12, 0.05], shine: 0.05, glow: 0, cut: true, shore: true },
 });
 

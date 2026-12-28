@@ -421,15 +421,15 @@ the downspout and the rain barrel at the corner of the house.
   - Wrong if: he wades or floats, a thin bright line runs along the lip of a dip, or lawn comes up through the middle of one.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **Same walk → Season: October, January, April.**
-  - Should see: leaves lying where they fell and bleaching grass; snow on whatever faces the sky, a cap on the barrel and the bee hotel's roof, a swept doorstep, the tops of the wild grass through the snow; in April grass like straw.
-  - Wrong if: snow hangs in the air, lies inside the shed or covers the doorstep, or a thing stands in a hole in the snow.
+  - Should see: leaves lying where they fell, down in the rain garden's dip and over the beds, and bleaching grass; snow on whatever faces the sky, a cap on the barrel and the bee hotel's roof, a swept doorstep, the tops of the wild grass through the snow; in April grass like straw.
+  - Wrong if: a bare band crosses a bed in October or the leaves lie flat over a dip like a lid; snow hangs in the air, lies inside the shed or covers the doorstep; or a thing stands in a hole in the snow.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **Look up at the house: the roof, the wall, a window, the eavestrough. Then walk round it.**
   - Should see: shingles in courses, lapped boards down to a strip of concrete, glass with the sky and trees in it and now and then a blind or a curtain, a trough with a lip.
   - Wrong if: the boards or the shingles crawl into moving stripes from across the street, or a window is black.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **Ctrl+Shift+F → read the frame rate in this yard, in your own, and in the example park, standing on the lawn and then walking; first at Balanced and then at Lifelike.**
-  - Should see: near what V5.11 gave you. Drawn in software here a frame takes up to a third longer, and most of that is the shadow, which is three times finer.
+  - Should see: near what V5.11 gave you. Drawn in software here a frame takes a fifth longer in a yard, a third in the park, and half in a yard of many heaped beds.
   - Wrong if: it is clearly lower, or the readout says "plainer shadows" or "plainer ground" where it did not before. Send a screenshot of the box, which names the card.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **In a yard of your own: draw a pond with six or seven clicks, and a bed with four square corners → 3D.**

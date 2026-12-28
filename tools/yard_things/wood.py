@@ -275,4 +275,4 @@ def char(px=512, seed=41, mm=0.6):
     c = mix(c, rgb("#9b958e"), np.clip(ash * (0.5 - 0.15 * dome), 0, 0.7))
     c = mix(c, rgb("#4a3526"), step(0.9, 2.4, field(shape, seed + 4, 1.6, 2.0, 0, 9)) * 0.5)
     dark = hollow(rel, mm, (2.0, 5.0), 0.8)
-    return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.62 + 0.1 * line * 0.5 + 0.28 * ash, 0.3, 1)
+    return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.93 + 0.05 * line * 0.5 + 0.06 * ash, 0.8, 1)

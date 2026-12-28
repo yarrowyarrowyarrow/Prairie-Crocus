@@ -538,7 +538,7 @@ def bench():
             t.bar(np.stack([np.full(len(q), x), q[:, 1], q[:, 0]], 1), wide, thick, "iron", up=up, soft=0.004, sheet=S["iron"], group=group, **k)
         # The front leg, down from the seat to a foot turned out; the back one, up into the back.
         bar([(0.262, 0.408), (0.254, 0.33), (0.206, 0.20), (0.212, 0.09), (0.262, 0.012)], np.interp(np.linspace(0, 1, 26), [0, 0.3, 0.8, 1], [0.030, 0.026, 0.021, 0.018]))
-        bar([(-0.283, 0.012), (-0.232, 0.10), (-0.198, 0.22), (-0.166, 0.36), (-0.176, 0.455), (-0.200, 0.565), (-0.231, 0.710), (-0.262, 0.838)], np.interp(np.linspace(0, 1, 40), [0, 0.3, 0.5, 1], [0.018, 0.023, 0.028, 0.016]), n=40)
+        bar([(-0.283, 0.012), (-0.232, 0.10), (-0.198, 0.22), (-0.166, 0.36), (-0.176, 0.455), (-0.200, 0.565), (-0.231, 0.710), (-0.248, 0.782), (-0.263, 0.816), (-0.286, 0.826), (-0.303, 0.811), (-0.297, 0.791), (-0.281, 0.792)], np.interp(np.linspace(0, 1, 56), [0, 0.26, 0.44, 0.84, 1], [0.018, 0.023, 0.028, 0.017, 0.010]), n=56)          # and over, rolled back on itself, as iron is finished
         bar(np.stack([seat[:, 0], seat[:, 1] - 0.012], 1)[::4], 0.024)
         # Between the legs, a bow with a ring in it.
         bar([(0.206, 0.205), (0.12, 0.285), (0.01, 0.315), (-0.10, 0.295), (-0.196, 0.225)], 0.015, w * 0.8)
@@ -635,7 +635,7 @@ def door():
     t.put()
     t.pole([(hx, hy, zp + 0.008), (hx, hy, zp + 0.050)], 0.0098, "zinc", 14, S["zinc"], 0.1, caps=(False, True), cap="zinc", group="lock")
     t.pole([(hx, hy, zp + 0.045), (hx - 0.020, hy, zp + 0.047), (hx - 0.075, hy - 0.001, zp + 0.047), (hx - 0.108, hy - 0.003, zp + 0.045)], [0.0100, 0.0092, 0.0082, 0.0068], "zinc", 14, S["zinc"], 0.1, caps=(True, True), cap="zinc", group="lock")
-    piece(x0 + 0.03, x1 - 0.03, y0 + 0.022, y0 + 0.185, zp + 0.0018, zp - 0.002, 0.95, "zinc", 0.0008)
+    piece(x0 + 0.03, x1 - 0.03, y0 + 0.022, y0 + 0.185, zp + 0.0018, zp - 0.002, np.array([0.36, 0.36, 0.345]), "paint", 0.0008)
     for x in (x0 + 0.045, x0 + 0.24, mid, x1 - 0.24, x1 - 0.045):
         for y in (y0 + 0.034, y0 + 0.173):
             head(t, (x, y, zp + 0.0018), (0, 0, 1), "zinc", 0.0040, 0.0014, 0.8, 8, "leaf")
@@ -716,8 +716,8 @@ def downspout():
     # How far each point round it lies down in a groove: there the dust stays.
     r = np.max(np.abs(sec) / np.array([0.040, 0.029]), axis=1)
     low = np.clip((1 - r) / 0.10, 0, 1)[:, None] * (np.abs(sec[:, :1]) < 0.033)
-    dust = 1 - low * np.array([0.11, 0.125, 0.15])
-    streak = 1 - (0.07 * (0.5 + 0.5 * np.sin(np.arange(len(sec)) * 0.9 + 0.7)))[:, None] * np.array([0.9, 1.0, 1.15])
+    dust = 1 - low * np.array([0.06, 0.07, 0.085])
+    streak = 1 - (0.045 * (0.5 + 0.5 * np.sin(np.arange(len(sec)) * 0.9 + 0.7)))[:, None] * np.array([0.9, 1.0, 1.15])
     grime = dust * streak
     sweep(t, [(0, 0.27, z), (0, 0.283, z), (0, 0.30, z), (0, 0.36, z), (0, 0.77, z), (0, 1.24, z), (0, 1.27, z)], sec, "paint", (0, 0, 1), tone, "pipe", soil=(grime, [1.5, 1.45, 1.4, 1.25, 1.0, 1.0, 1.0]))
     # The elbow at the foot, crimped, and the length that carries the water out.
@@ -744,12 +744,12 @@ def downspout():
     box(t, (-0.0455, -b, z - 0.034), (0.0455, b, z + 0.0345), "paint", tone * 0.93, 0.003, "strap")
     for s in (-1, 1):
         box(t, (min(s * 0.041, s * 0.086), -b, -0.002), (max(s * 0.041, s * 0.086), b, 0.0050), "paint", tone * 0.93, 0.0012, "strap")
-        head(t, (s * 0.070, 0.0, 0.0050), (0, 0, 1), "zinc", 0.0072, 0.0040, 0.62, 8, "strap")
-    head(t, (0.0, 0.0, z + 0.0345), (0, 0, 1), "zinc", 0.0052, 0.0028, 0.62, 8, "strap")
+        head(t, (s * 0.070, 0.0, 0.0050), (0, 0, 1), "paint", 0.0062, 0.0030, tone * 0.86, 8, "strap")
+    head(t, (0.0, 0.0, z + 0.0345), (0, 0, 1), "paint", 0.0050, 0.0024, tone * 0.86, 8, "strap")
     sweep(t, [(0, -0.142, z), (0, -0.139, z), (0, -0.074, z), (0, -0.071, z)], sec, "paint", (0, 0, 1), tone * 0.97, "strap", scale=np.r_[1.005, 1.075, 1.075, 1.045], soil=(grime, [1.2, 1.0, 1.0, 1.6]))
-    sweep(t, [(0, -0.0712, z), (0, -0.0640, z)], sec, "paint", (0, 0, 1), tone * 0.42, "strap", scale=np.r_[1.045, 1.004])
+    sweep(t, [(0, -0.0712, z), (0, -0.0640, z)], sec, "paint", (0, 0, 1), tone * 0.62, "strap", scale=np.r_[1.045, 1.004])
     for s in (-1, 1):
-        head(t, (s * 0.0135, -0.106, z + 0.0312), (0, 0, 1), "zinc", 0.0046, 0.0024, 0.6, 8, "strap")
+        head(t, (s * 0.0135, -0.106, z + 0.0312), (0, 0, 1), "paint", 0.0044, 0.0020, tone * 0.84, 8, "strap")
     # Its head: up from the pipe, out under the eave, and up into the trough.
     zo = 0.45
     q = [(0, -0.03, z), (0, 0.02, z), (0, 0.045, z + 0.008), (0, 0.066, z + 0.030), (0, 0.255, zo - 0.030), (0, 0.276, zo - 0.008), (0, 0.300, zo), (0, 0.42, zo)]

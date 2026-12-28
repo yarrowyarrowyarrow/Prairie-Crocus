@@ -22,12 +22,12 @@
 // by it, and nothing counts them. Stylised has none.
 
 // `tall`: the least and most a bunch stands; `per` to a square metre; `past`: how far outside its line the last of it stands;
-// `deep`: how much of the light the rest of it keeps from its foot;
+// `rim`: the share of its height that it has there; `deep`: how much of the light the rest of it keeps from its foot;
 // `light` what a card that faces the sky by no part of it lacks beside the ground it stands on, `cured` the same over snow;
 // `most` in a yard, or a big meadow would be all that is drawn: past that they stand farther apart.
 const TUFTS = {
-  young_meadow: { of: 'sward_bunch', tall: [0.065, 0.19], per: 150, past: 0.3, deep: 0.3, light: [1.26, 1.35, 1.2], cured: [0.9, 0.9, 0.92] },
-  meadow: { of: 'sward_prairie', tall: [0.18, 0.52], per: 46, past: 0.45, deep: 0.85, light: [1.36, 1.46, 1.34], cured: [1.16, 1.18, 1.42] },
+  young_meadow: { of: 'sward_bunch', tall: [0.075, 0.2], per: 150, past: 0.1, rim: 0.72, deep: 0.68, light: [1.26, 1.35, 1.2], cured: [0.9, 0.9, 0.92] },
+  meadow: { of: 'sward_prairie', tall: [0.18, 0.52], per: 46, past: 0.16, rim: 0.6, deep: 0.85, light: [1.36, 1.46, 1.34], cured: [1.16, 1.18, 1.42] },
   most: [0, 9000, 20000],
 };
 // How it takes the light, as UPRIGHT_LOOK's rows: another green by the clump, as no two seeds are the same.
@@ -79,13 +79,13 @@ function tuftsIn(sc, s, share) {
     const goes = (way) => { for (let k = 1; k <= 4; k++) { const d = way * half * k / 4; if (taken(x + dx * d, y + dy * d)) return (k - 1) / 4 + 0.1; } return 1; };
     out.push([x, y, tall, a, Math.floor(rng() * many), goes(-1), goes(1), row.deep * Math.min(1, 0.2 + 1.4 * (big - 0.42))]);
   };
-  // Even enough that no bare patch is left, and not a grid: each in a cell of its own. Toward its edge it is lower, and
-  // past it, for `past` metres, there is less and less: where what was sown ends nothing ends in a line.
+  // Even enough that no bare patch is left, and not a grid: each in a cell of its own. It stands right up to its line, for a
+  // mower goes along it, and for a hand beyond there is less and less: a third of a metre out, it was tufts pasted round it.
   const cell = Math.sqrt(1 / (row.per * share)), past = row.past * (/asleep/.test(tuftsOf(s.kind, sc.month)) ? 0.5 : 1), nx = Math.ceil((w + 2 * past) / cell), ny = Math.ceil((h + 2 * past) / cell);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = x0 - past + (i + rng()) * cell, y = y0 - past + (j + rng()) * cell, a = rng() * Math.PI, luck = rng(), in_ = _inRing(x, y, ring), off = _lieOff(ring, x, y, true) * (in_ ? -1 : 1);
     if (off > past * (0.25 + 0.75 * patch(x * 1.7, y * 1.7)) || off > 0 && luck < 0.35 + 0.6 * off / past) continue;
-    put(x, y, off < -0.7 ? 1 : 0.42 + 0.58 * Math.max(0, (past * 0.4 - off) / (0.7 + past * 0.4)), a);
+    put(x, y, off < -0.35 ? 1 : row.rim + (1 - row.rim) * Math.min(1, Math.max(0, (past - off) / (0.35 + past))), a);
   }
   return out;
 }

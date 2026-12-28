@@ -19,7 +19,8 @@ iframe{width:640px;height:480px;border:0;display:block}
 //     the ground: how many of each and how many are drawn, whether they write depth,
 //     their order, and how high they come;
 //   * `mirror`: how many things a pond shows upside down;
-//   * `line`: how far the yard's outline is over what lies there, at its lowest.
+//   * `line`: how far the yard's outline is over what lies there, at its lowest;
+//   * `over`: how far over the ground the leaves lie, and at how many places where it dips or rises.
 // And of a picture from each place in `look`, the mean colour of its middle and how
 // much it varies. The result goes into document.title as "MEASURED {...}".
 
@@ -58,6 +59,15 @@ function report(w, scene, at) {
       }
     }
   });
+  // The leaves over the yard lie on the ground wherever it goes down a dip or up a heap (V5.12).
+  const sheet = group.getObjectByName('litter');
+  if (sheet) {
+    const p = sheet.geometry.attributes.position, over = got.over = { least: 9, most: -9, bent: 0 };
+    for (const i of new Set(sheet.geometry.index.array)) {
+      const x = p.getX(i), y = -p.getZ(i), h = p.getY(i) + sheet.position.y - w.groundHeightAt(x, y, scene.terrain || null);
+      over.least = Math.min(over.least, +h.toFixed(4)); over.most = Math.max(over.most, +h.toFixed(4)); if (Math.abs(w.siteShapeAt(x, y)) > 0.02) over.bent++;
+    }
+  }
   const line = group.getObjectByName('boundary'), p = line && line.geometry.attributes.position; let low = 9;
   for (let i = 0; p && i < p.count; i++) low = Math.min(low, p.getY(i) - w.snowTopAt(p.getX(i), -p.getZ(i)));
   got.line = +low.toFixed(3);

@@ -138,7 +138,7 @@ function rocksLaid(group, rocks, terrain) {
   const all = rocks.map(([x, y, r]) => {
     const rng = mulberry32((Math.round(x * 100) * 7919) ^ Math.round(y * 100)), kind = of[r > 0.19 ? 'b' : r > 0.075 ? 'c' : 'd'], part = kind[Math.floor(rng() * kind.length)], s = 2 * r / 0.92, tall = s * (0.78 + rng() * 0.34);
     const g = groundHeightAt(x, y, terrain), lean = (rng() - 0.5) * 0.3;
-    const at = new THREE.Matrix4().makeTranslation(x, g + tall * (0.09 + 0.1 * rng()), -y).multiply(new THREE.Matrix4().makeRotationY(rng() * Math.PI * 2)).multiply(new THREE.Matrix4().makeRotationX(lean)).multiply(new THREE.Matrix4().makeScale(s * (0.94 + rng() * 0.12), tall, s * (0.94 + rng() * 0.12)));
+    const at = new THREE.Matrix4().makeTranslation(x, g + tall * (0.01 + 0.09 * rng()), -y).multiply(new THREE.Matrix4().makeRotationY(rng() * Math.PI * 2)).multiply(new THREE.Matrix4().makeRotationX(lean)).multiply(new THREE.Matrix4().makeScale(s * (0.94 + rng() * 0.12), tall, s * (0.94 + rng() * 0.12)));
     return { part, at, along: 1, id: 'rocks', size: s, tone: _TG_STONE[Math.floor(rng() * _TG_STONE.length)], foot: [g, 0.3 * tall] };
   });
   return thingsJoined(group, all)[0];

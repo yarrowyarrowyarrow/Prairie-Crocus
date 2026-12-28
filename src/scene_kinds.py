@@ -59,9 +59,9 @@ MOUND_M = 0.26
 MOUND_SHARE = 0.2
 # Soil that was dug lies higher than the lawn it was cut from, and is raked up
 # to its middle: by a hand's breadth at the most.
-HEAP_M = 0.1
-HEAP_SHARE = 0.09
-HEAP_SIDE_M = 0.6
+HEAP_M = 0.12
+HEAP_SHARE = 0.13
+HEAP_SIDE_M = 0.42
 #: A deck's floor over the ground, one step up, where nobody said how high.
 DECK_M = 0.17
 #: A rock garden's rocks (V5.12, F431), as people set them: in groups, about one
@@ -406,7 +406,7 @@ def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
     elif k.look in HEAPED and not row.get("lift_m"):
         half = _width(ring) / 2
         row["mound_m"] = round(min(HEAP_M, HEAP_SHARE * half), 3)
-        row["bank_m"] = round(min(HEAP_SIDE_M, 0.9 * half), 2)
+        row["bank_m"] = round(min(HEAP_SIDE_M, 0.75 * half), 2)
     elif k.look == "deck" and not row.get("lift_m"):
         row["lift_m"], row["edge"] = DECK_M, "boards"
     return row

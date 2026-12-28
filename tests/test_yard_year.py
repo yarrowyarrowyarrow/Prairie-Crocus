@@ -208,6 +208,14 @@ class InTheViewer(unittest.TestCase):
         self.assertEqual(litter["many"], 2, "one over the yard, and one on the raised bed's soil")
         self.assertNotIn("litter", self.got["year"]["january"]["meshes"])
 
+    def test_they_lie_on_the_ground_where_it_goes_up_and_down(self):
+        """They were laid on level (V5.12): a lid on a rain garden's dip, and under
+        the shoulder of a bed heaped a hand high, which was bare in a band across it."""
+        over = self.got["year"]["october"]["over"]
+        self.assertGreater(over["bent"], 100, "nothing of this yard goes up or down")
+        self.assertGreater(over["least"], 0.02)
+        self.assertLess(over["most"], 0.05)
+
     # ── water ──
     def test_a_pond_is_water(self):
         year = self.got["year"]

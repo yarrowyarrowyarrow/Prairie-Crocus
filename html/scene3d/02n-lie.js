@@ -216,6 +216,17 @@ function shapedCells(box, terrain, lift, uAt) {
   return geo;
 }
 
+// What lies over a whole yard (its fallen leaves), on the ground's own squares as far as `box`: down a dip and over a heap
+// with it. It is where the ground is, 2 cm under what is laid (02-plants.js). Null where the ground is level.
+function shapedOver(box) {
+  const of = SITE_SHAPES.length && SITE_LINES && SITE_SHAPES.made && SITE_SHAPES.made.get('ground'); if (!of) return null;
+  const { xs, ys } = SITE_LINES, w = xs.length, h = ys.length, idx = [], geo = new THREE.BufferGeometry();
+  for (let r = 0; r + 1 < h; r++) if (ys[h - 1 - r] > box[1] && ys[h - 2 - r] < box[3]) for (let c = 0; c + 1 < w; c++) if (xs[c + 1] > box[0] && xs[c] < box[2]) { const a = r * w + c, b = a + w; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  for (const k of ['position', 'normal', 'uv']) geo.setAttribute(k, of.attributes[k]);
+  geo.setIndex(idx);
+  return geo;
+}
+
 // A drawn area whose edge is its own stuff, `soft` metres of it, a third outside the line it was drawn with. Grass that
 // is let grow has more (`soft` in its row of GROUND_LOOK): it thins out into what lies round it and has no line at all.
 const LIE_SOFT = 0.26;
@@ -315,7 +326,7 @@ function edgeStones(sc) {
 // shade under it does.
 SURFACE_LOOK.scorch = { rank: 4, tile: 1.4, base: '#4b463f', soft: true };
 SURFACE_LOOK.dead_grass = { rank: 3, tile: 3.2, base: '#9b8a5c', soft: true };
-const _SCORCH = { dead_grass: [0.75, 0.05], scorch: [0.575, 0.03] };       // how far out each is, of a ring a metre across, and how far that wavers
+const _SCORCH = { dead_grass: [0.84, 0.08], scorch: [0.66, 0.05] };       // how far out each is, of a ring a metre across, and how far that wavers
 function firesOnLawn(sc) {
   const lies = _gdLies(sc);
   return (sc.structures || []).filter((s) => s.struct_id === 'fire_pit' && s.x != null && _gdTopAt(lies, s.x, s.y) === 'lawn').map((s) => [s.x, s.y, (s.size_m || 2) / 2]);
