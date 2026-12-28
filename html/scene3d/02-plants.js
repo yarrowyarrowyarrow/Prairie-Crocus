@@ -178,10 +178,10 @@ function buildGround(group, sc) {
     xs = shapedLines(xs, 'x'); ys = shapedLines(ys, 'y'); SITE_LINES = { xs, ys };
   }
   const geo = typeof lieKept === 'function' ? lieKept('ground', () => _groundLaid(xs, ys, t)) : _groundLaid(xs, ys, t);
-  // A quiet lawn round a yard (02c-site.js); meadow for a walk and for any scene
-  // that does not say.
-  const quiet = typeof siteQuietLawn === 'function' ? siteQuietLawn(sc) : null;
-  const mesh = new THREE.Mesh(geo, stageGround(quiet || groundMatFor(sc.month), b));
+  // A quiet lawn round a yard, a wild community's own in a walk (02c-site.js); the
+  // painted meadow for any scene that does not say.
+  const open = typeof siteOpenGround === 'function' ? siteOpenGround(sc) : null;
+  const mesh = new THREE.Mesh(geo, stageGround(open || groundMatFor(sc.month), b));
   mesh.name = 'ground';
   mesh.renderOrder = GROUND_ORDER;           // under what is painted on it (02c-site.js)
   mesh.receiveShadow = true;

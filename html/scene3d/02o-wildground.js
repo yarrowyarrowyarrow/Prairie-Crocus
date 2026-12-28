@@ -81,6 +81,22 @@ function _wgBlade(P, x, y, z, a, len, half, bend, from, to, light) {
 // it on the square is mixed into it, and the feet of the one above were a line along its top.
 const SWARD_GAP = 0.06;
 
+// The bunches of a grass, one to a cell of `each` metres, on ground that lies `z(x, y)` high; `some`: the share of the
+// cells that have one.
+const _WG_OLD = ['#c0b082', '#a59368', '#8d7b56'];
+function _wgBunches(P, of, rng, straw, z) {
+  const S = of.size, low = _gdRgb(of.low), high = of.high.map(_gdRgb), top = of.deep * 0.98, side = Math.round(S / of.each);
+  for (let i = 0; i < side * side; i++) {
+    if (of.some && rng() > of.some) continue;
+    // A bunch: old and wide, or young; each a little its own green, some more straw than leaf.
+    const [x, y] = _gdPlace(i, side, S, rng), size = 0.55 + 0.6 * Math.pow(rng(), 0.8), own = Math.floor(rng() * high.length), dead = of.straw * (0.3 + 1.6 * rng()), n = Math.round(of.blades * size * (0.7 + rng() * 0.5)), toward = rng() * 6.28, foot = of.each * 0.17 * size, at = z(x, y);
+    for (let k = 0; k < n; k++) {
+      const a = rng() * 6.283, r = foot * Math.sqrt(rng()), dry = rng() < dead, az = a + (rng() - 0.5) * 1.5 + 0.35 * Math.sin(toward - a), out = 0.3 + 0.7 * rng(), tone = dry ? straw[Math.floor(rng() * 3)] : high[rng() < 0.6 ? own : Math.floor(rng() * high.length)];
+      _gdBlade(P, x + r * Math.cos(a), y + r * Math.sin(a), at + 0.003, az, _gdBetween(rng, of.long) * size, _gdBetween(rng, of.wide) / 2, of.lean[0] + (of.lean[1] - of.lean[0]) * out * (0.35 + 0.65 * r / foot), _gdBetween(rng, of.bend), top, dry ? straw[2] : low, tone, 0.8 + rng() * 0.38, (rng() - 0.5) * 0.9);
+    }
+  }
+}
+
 Object.assign(GROUND_MAKE, {
   scree: (P, of, rng) => {
     const S = of.size, tones = of.tones.map(_gdRgb), a = groundWave(41, 4), b = groundWave(42, 11), z = (u, v) => of.deep * (0.2 * a(u, v) + 0.12 * b(u, v));
@@ -147,7 +163,7 @@ Object.assign(GROUND_MAKE, {
   // (Three times as long as high and even from end to end, each was a brush laid on the ground to an eye looking down at
   // it.) Fine blades; some of them last year's; and over the rest the stalks that have gone to seed.
   sward: (P, of, rng) => {
-    const its = GROUND_OF[of.of], cw = of.size / of.cols, ch = of.size / of.rows, low = _gdRgb(its.low), high = its.high.map(_gdRgb), straw = [_gdRgb('#cdbd90'), _gdRgb('#b7a67a'), _gdRgb('#98855d'), _gdRgb('#a98d62')], fat = ch * of.fat;
+    const its = GROUND_OF[of.of], cw = of.size / of.cols, ch = of.size / of.rows, low = _gdRgb(its.low), high = its.high.map(_gdRgb), straw = (of.old || ['#cdbd90', '#b7a67a', '#98855d', '#a98d62']).map(_gdRgb), fat = ch * of.fat;
     P.grain = [0, 0, 0.4];
     for (let i = 0; i < of.cols * of.rows; i++) {
       const x0 = (i % of.cols) * cw, y0 = Math.floor(i / of.cols) * ch + ch * SWARD_GAP, wind = (rng() - 0.5) * 0.5, own = Math.floor(rng() * high.length), dead = its.straw * (0.5 + 1.1 * rng());
@@ -173,7 +189,7 @@ Object.assign(GROUND_MAKE, {
         lay(u, h, a, (Math.sign(a - wind) || 1) * (0.15 + 1.15 * rng() * rng()), fat * (0.55 + 0.75 * rng()), 0.014 + 0.018 * near, dry ? straw[2] : low, tone, (0.8 + 0.28 * near) * (0.88 + 0.26 * rng()) * lock[2]);
       }
       for (let k = Math.floor(rng() * (of.heads + 1)); k--;) {
-        const b = bunches[0], u = Math.min(0.9, Math.max(0.1, b[0] + b[1] * 0.5 * (rng() - 0.5))), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, b[2] * (1.0 + 0.35 * rng())), form = Math.floor(rng() * 3), col = straw[rng() < 0.6 ? 1 : 3], pale = straw[rng() < 0.5 ? 0 : 1], light = 0.94 + 0.2 * rng();
+        const b = bunches[0], u = Math.min(0.9, Math.max(0.1, b[0] + b[1] * 0.5 * (rng() - 0.5))), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, b[2] * (1.0 + 0.35 * rng())), form = of.forms ? of.forms[Math.floor(rng() * of.forms.length)] : Math.floor(rng() * 3), col = straw[rng() < 0.6 ? 1 : 3], pale = straw[rng() < 0.5 ? 0 : 1], light = 0.94 + 0.2 * rng();
         const [x, a, len, bend, foot] = lay(u, h, wind * 0.7 + (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.5, fat * 0.42, 0.034, straw[2], col, light);
         const at = (t) => { let px = x, py = foot, w = a; for (let q = 0; q < 12; q++) { const e = Math.min(1, Math.max(0, t * 12 - q)); px += Math.sin(w) * len * e / 12; py += Math.cos(w) * len * e / 12; w += bend * (0.4 + 1.2 * q / 12) / 12 * e; } return [px, py, w]; };
         // A spike of two ranks, a spray of thin branches, or a plume.
@@ -187,7 +203,8 @@ Object.assign(GROUND_MAKE, {
     }
   },
   bunch: (P, of, rng) => {
-    const S = of.size, low = _gdRgb(of.low), high = of.high.map(_gdRgb), straw = [_gdRgb('#c0b082'), _gdRgb('#a59368'), _gdRgb('#8d7b56')], soil = _gdRgb('#43382a'), top = of.deep * 0.98;
+    const S = of.size, high = of.high.map(_gdRgb), straw = (of.old || _WG_OLD).map(_gdRgb), soil = _gdRgb(of.soil || '#43382a');
+    if (of.heap) P.grain = [0, 0, 3];
     _gdFloor(P, 24, () => 0, soil, () => 0.9);
     P.grain = [0, 0, 0.4];
     for (let i = 0; i < of.thatch; i++)
@@ -198,15 +215,7 @@ Object.assign(GROUND_MAKE, {
       for (let k = 0; k < n; k++) { const a = turn + k / n * 6.283, up = 0.25 + rng() * 0.4, d = _upUnit([Math.cos(a), Math.sin(a), up]), m = _upUnit([-Math.cos(a) * up, -Math.sin(a) * up, 1]); _upLeaf(P, [x, y, 0.012 + rng() * 0.02], d, m, big * (1.3 + rng() * 0.8), big * 0.34, 'oval', tone, light, 0.25); }
       P.wrap(n0, t0, x, y, big * 2.4);
     }
-    const side = Math.round(S / of.each);
-    for (let i = 0; i < side * side; i++) {
-      // A bunch: old and wide, or young; each a little its own green, some more straw than leaf.
-      const [x, y] = _gdPlace(i, side, S, rng), size = 0.55 + 0.6 * Math.pow(rng(), 0.8), own = Math.floor(rng() * high.length), dead = of.straw * (0.3 + 1.6 * rng()), n = Math.round(of.blades * size * (0.7 + rng() * 0.5)), toward = rng() * 6.28, foot = of.each * 0.17 * size;
-      for (let k = 0; k < n; k++) {
-        const a = rng() * 6.283, r = foot * Math.sqrt(rng()), dry = rng() < dead, az = a + (rng() - 0.5) * 1.5 + 0.35 * Math.sin(toward - a), out = 0.3 + 0.7 * rng(), tone = dry ? straw[Math.floor(rng() * 3)] : high[rng() < 0.6 ? own : Math.floor(rng() * high.length)];
-        _gdBlade(P, x + r * Math.cos(a), y + r * Math.sin(a), 0.003, az, _gdBetween(rng, of.long) * size, _gdBetween(rng, of.wide) / 2, of.lean[0] + (of.lean[1] - of.lean[0]) * out * (0.35 + 0.65 * r / foot), _gdBetween(rng, of.bend), top, dry ? straw[2] : low, tone, 0.8 + rng() * 0.38, (rng() - 0.5) * 0.9);
-      }
-    }
+    _wgBunches(P, of, rng, straw, () => 0);
     // Here and there a stalk that has gone to seed, lying over.
     for (let i = 0; i < (of.seeds || 0); i++) {
       const x = rng() * S, y = rng() * S, az = rng() * 6.28, len = 0.05 + rng() * 0.06, h = of.deep * (0.6 + 0.35 * rng());

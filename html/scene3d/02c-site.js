@@ -85,7 +85,7 @@ const SURFACE_LOOK = {
   custom:       { rank: 7, tile: 1, soft: true },   // the person's own colour
   // Not surfaces of the design: the ground where nothing is recorded, which is a
   // quiet lawn (V4.97), and the street. Under everything.
-  quiet_lawn:   { rank: 0, tile: 9, base: '#a9bc88', soft: true, turns: true,
+  quiet_lawn:   { rank: 0, tile: 9, base: '#a9bc88', soft: true, turns: true, open: true,
                   blobs: [[26, 24, 56, ['158,178,124', '186,200,152'], 0.12, 0.14]],
                   asleep: { base: '#c2bd9a',
                     blobs: [[26, 24, 56, ['186,182,146', '172,176,138'], 0.12, 0.14]] } },
@@ -183,7 +183,7 @@ function siteMat(kind, month, raised) {
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
-                   depthWrite: !!raised || kind === 'quiet_lawn' };      // which is the ground itself
+                   depthWrite: !!raised || !!look.open };      // which is the ground itself
     // Paint has one side: over the lip of a dip, what goes down out of sight showed through the lawn in thin lines (V5.12).
     if (!opts.depthWrite) Object.assign(opts, _sitePulled(), { side: THREE.FrontSide });
     mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
@@ -215,12 +215,17 @@ function siteMat(kind, month, raised) {
 }
 
 // The ground where nothing is drawn: a quiet lawn round a yard (the owner, 26
-// December 2026; pale until V4.97, their D3 of November). A scene that does not
-// say (the probes, the sprite gallery, anything from before V3.45) and a walk
-// through a wild community keep the meadow.
-function siteQuietLawn(sc) {
-  return sc && sc.ground === 'quiet_lawn' && !_winter(sc.month)
-    ? siteMat('quiet_lawn', sc.month) : null;
+// December 2026; pale until V4.97, their D3 of November), and in a walk through a
+// wild community that community's own (V5.14, 02w-wildwalk.js), which is built of its
+// pieces and so has none at Stylised. Null for a scene that does not say (the probes,
+// the sprite gallery, anything from before V3.45): it keeps the painted meadow.
+function openGround(sc) {
+  const kind = sc && sc.ground, look = SURFACE_LOOK[kind];
+  return look && look.open && (kind === 'quiet_lawn' || QUALITY > 0) ? kind : null;
+}
+function siteOpenGround(sc) {
+  const kind = openGround(sc);
+  return kind && !_winter(sc.month) ? siteMat(kind, sc.month) : null;
 }
 
 // ── draped polygons ─────────────────────────────────────────────────────────
@@ -419,6 +424,7 @@ function* siteSteps(group, sc) {
   if (sc.street) yield* streetSteps(group, sc);                // 02u-street.js (V5.13)
   for (const s of sc.surfaces || []) {
     const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
+    if (_winter(m) && (SURFACE_LOOK[kind] || {}).wild) continue;       // a wood's floor under snow is snow (V5.14)
     let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.

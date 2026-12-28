@@ -65,7 +65,7 @@ function _blClump() {
 }
 
 const _BL_VERT = `attribute vec3 aRoot; attribute vec3 aWay; attribute vec4 aAt; attribute vec4 aBe;
-uniform float uBlReach, uBlPixel; uniform vec3 uBlCol[ 4 ], uBlVary[ 4 ]; uniform vec4 uBlHow[ 4 ]; uniform sampler2D uGdWide;
+uniform float uBlReach, uBlPixel; uniform vec3 uBlCol[ BL_KINDS ], uBlVary[ BL_KINDS ]; uniform vec4 uBlHow[ BL_KINDS ]; uniform sampler2D uGdWide;
 varying vec3 vBlC, vBlN, vBlW; varying float vBlUp;
 vec2 blTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
 `;
@@ -116,7 +116,7 @@ function _blMat() {
   const vec = (n) => Array.from({ length: _BL_KINDS.length }, () => (n === 4 ? new THREE.Vector4() : new THREE.Vector3()));
   _BL.u = { uBlReach: { value: 1 }, uBlPixel: { value: 0.001 }, uBlCol: { value: vec(3) }, uBlVary: { value: vec(3) }, uBlHow: { value: vec(4) }, uBlMean: { value: null }, uBlGlow: { value: 0.5 } };
   const mat = _BL.mat = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
-  mat.name = 'blades'; mat.defines = Object.assign(mat.defines || {}, { BL_MEAN: GROUND_MEAN.toFixed(1), BL_FEET: BLADES.feet.toFixed(2) });
+  mat.name = 'blades'; mat.defines = Object.assign(mat.defines || {}, { BL_KINDS: _BL_KINDS.length, BL_MEAN: GROUND_MEAN.toFixed(1), BL_FEET: BLADES.feet.toFixed(2) });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, _BL.u);
     shader.vertexShader = _BL_VERT + shader.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', _BL_AT);
@@ -146,14 +146,22 @@ function _blAt(sc) {
   };
 }
 
+// A grass that grows in bunches (V5.14): (x, y) drawn in to the foot of the one it belongs to, `each` metres apart.
+function _blBunch(x, y, each) {
+  const i = Math.floor(x / each), j = Math.floor(y / each), h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const cx = (i + 0.25 + 0.5 * h(i, j)) * each, cy = (j + 0.25 + 0.5 * h(j + 71.3, i)) * each; return [cx + (x - cx) * 0.42, cy + (y - cy) * 0.42];
+}
+
 // The clumps of one square metre, those that are seen from farthest first: [x, up, -y, turn] and [tall, wide, own, kind] of each.
 function _blTile(i, j, ground, terrain) {
   const rng = mulberry32((i * 73856093) ^ (j * 19349663) ^ 0x2b1d), per = BLADES.per[QUALITY], side = Math.ceil(Math.sqrt(per)), out = [];
   for (let n = 0; n < side * side; n++) {
-    const x = (i + ((n % side) + rng()) / side) * _BL_TILE, y = (j + (Math.floor(n / side) + rng()) / side) * _BL_TILE, a = rng(), b = rng(), c = rng(), k = ground.at(x, y);
+    let x = (i + ((n % side) + rng()) / side) * _BL_TILE, y = (j + (Math.floor(n / side) + rng()) / side) * _BL_TILE; const a = rng(), b = rng(), c = rng(), k = ground.at(x, y);
     if (k < 0) continue;
-    const of = BLADES.kinds[_BL_KINDS[k]], patch = 0.5 + 0.25 * (Math.sin(x * 2.1 + 1.3 * Math.sin(y * 1.7)) + Math.sin(y * 2.6 + 0.9 * Math.sin(x * 1.3)));
-    out.push([x, groundHeightAt(x, y, terrain), -y, a * 6.283, of.tall[0] + (of.tall[1] - of.tall[0]) * Math.pow(b, 1.5) * (0.55 + 0.7 * patch), of.wide * (0.75 + 0.5 * a), c, k]);
+    const of = BLADES.kinds[_BL_KINDS[k]]; if (of.some && (a * 97.13) % 1 > of.some) continue;
+    if (of.each) [x, y] = _blBunch(x, y, of.each);
+    const patch = 0.5 + 0.25 * (Math.sin(x * 2.1 + 1.3 * Math.sin(y * 1.7)) + Math.sin(y * 2.6 + 0.9 * Math.sin(x * 1.3)));
+    out.push([x, groundHeightAt(x, y, terrain), -y, a * 6.283, Math.min(ground.low ? ground.low(x, y) : 9, of.tall[0] + (of.tall[1] - of.tall[0]) * Math.pow(b, 1.5) * (0.55 + 0.7 * patch)), of.wide * (0.75 + 0.5 * a), c, k]);
   }
   out.sort((p, q) => q[6] - p[6]);
   const at = new Float32Array(out.length * 4), be = new Float32Array(out.length * 4);
@@ -172,16 +180,16 @@ function _blFeet(sc, terrain) {
 function buildBlades(group, sc) {
   _blades = null;
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || seasonSnow(sc.month) || typeof groundSquare !== 'function') return;
-  const waking = seasonGround(sc.month) === 'waking', square = groundSquare(waking ? 'lawn_asleep' : 'lawn');
+  const waking = seasonGround(sc.month) === 'waking', open = openGround(sc), wild = open && open !== 'quiet_lawn' && BLADES.kinds[open] ? open : null, square = groundSquare(wild ? siteSquare(wild, sc.month) : waking ? 'lawn_asleep' : 'lawn');      // (no lawn is made for a walk: V5.14)
   if (!square || !square.mean) return;
-  const key = JSON.stringify([QUALITY, sc.ground, sc.ground === 'quiet_lawn' && sc.street, (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).map((l) => [l.kind, l.width_m, l.points]), (sc.structures || []).map((s) => [s.struct_id, s.x, s.y, s.size_m, s.bearing_deg, s.facing_deg]), !!(typeof THINGS !== 'undefined' && THINGS.told), sc.mulch_rings || 0, treesByFoot(sc), sc.terrain || 0]);
-  if (key !== _BL_GROUND.key) _BL_GROUND = { key, tiles: new Map(), at: _blAt(sc), feet: _blFeet(sc, sc.terrain || null) };
+  const key = JSON.stringify([QUALITY, sc.ground, sc.ground === 'quiet_lawn' && sc.street, (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).map((l) => [l.kind, l.width_m, l.points]), (sc.structures || []).map((s) => [s.struct_id, s.x, s.y, s.size_m, s.bearing_deg, s.facing_deg]), !!(typeof THINGS !== 'undefined' && THINGS.told), sc.mulch_rings || 0, treesByFoot(sc), sc.terrain || 0, wild && _wwLows(sc)]);
+  if (key !== _BL_GROUND.key) _BL_GROUND = { key, tiles: new Map(), at: _blAt(sc), feet: _blFeet(sc, sc.terrain || null), low: wild ? wildLow(sc) : null };
   const mesh = new THREE.Mesh(_BL.geo || (_BL.geo = _blClump()), _blMat());
   mesh.name = 'blades'; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.raycast = () => {};
   group.add(mesh);
   const year = seasonGround(sc.month), lies = new Set([sc.ground, ...(sc.surfaces || []).map((s) => s.kind)]);      // (a square is made for grass that is there)
   _blades = { mesh, ground: _BL_GROUND, terrain: sc.terrain || null, mean: square.mean, glow: waking ? 0.2 : GROUND_LOOK.lawn.glow, rows: _BL_KINDS.map((k) => {
-    const look = GROUND_LOOK[k], made = lies.has(k) && groundSquare(waking ? look.asleep : look.of), own = look.tint || [1, 1, 1], turned = (GROUND_TINT[/meadow/.test(k) ? 'meadow' : k] || GROUND_TINT.lawn)[year] || [1, 1, 1], among = typeof TUFTS !== 'undefined' && TUFTS[k] ? TUFTS[k].light : [1, 1, 1];
+    const look = GROUND_LOOK[k], made = lies.has(k) && groundSquare(k === wild ? siteSquare(k, sc.month) : waking ? look.asleep : look.of), own = look.tint || [1, 1, 1], turned = groundTints(k)[year] || [1, 1, 1], among = typeof TUFTS !== 'undefined' && TUFTS[k] ? TUFTS[k].light : [1, 1, 1];
     // (Among grass that stands in bunches they are as light as those, or each is a dark tick against them: 02p-tufts.js.)
     return { col: (made || square).mid.toArray().map((v, c) => v * own[c] * turned[c] * among[c]), vary: look.vary, how: [BLADES.kinds[k].lean, waking ? 0.45 : year === 'dormant' ? BLADES.kinds[k].dry + 0.2 : BLADES.kinds[k].dry, waking ? 0 : BLADES.kinds[k].seed, 0] };
   }) };

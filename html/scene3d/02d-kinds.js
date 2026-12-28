@@ -235,6 +235,7 @@ function* kindExtrasSteps(group, sc) {
   if (typeof buildScorch === 'function') buildScorch(group, sc);     // V5.12, 02n-lie.js
   yield;
   if (typeof buildTufts === 'function') buildTufts(group, sc);       // V5.12, 02p-tufts.js
+  if (typeof buildWildSward === 'function') buildWildSward(group, sc);       // V5.14, 02w-wildwalk.js
   yield;
   if (typeof buildBlades === 'function') buildBlades(group, sc);     // V5.12, 02r-blades.js
   yield;

@@ -68,6 +68,10 @@ window.SCENE3D_CHUNKS = [
   // V5.13 (F476): a scanned yard's street, one piece of asphalt with one gutter round
   // it. After 02h-groundlook.js, whose marks it says the places of.
   'scene3d/02u-street.js',
+  // V5.14 (F477): what the ground of each wild landscape is built of, and how it lies and
+  // stands. After 02o-wildground.js, whose bunches of grass it is made of, and 02r-blades.js.
+  'scene3d/02v-wildsquares.js',
+  'scene3d/02w-wildwalk.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count
@@ -488,7 +492,7 @@ window.SCENE3D_CHUNKS = [
 window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
   const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
   const one = (...names) => names.some((n) => i === at(n));
-  return one('/01b-surface.js') || from('/02f-bark.js', '/02m-things.js') || one('/02o-wildground.js', '/02q-house.js', '/03-herbs.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
+  return one('/01b-surface.js') || from('/02f-bark.js', '/02m-things.js') || one('/02o-wildground.js', '/02q-house.js', '/02v-wildsquares.js', '/03-herbs.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
     || one('/15ia-handcards.js', '/15ib-handdepth.js', '/15id-handgeo.js') || from('/15j-byhand.js', '/16-editing.js')
     || one('/22c-leafrows.js', '/22d-woodysprays.js', '/22g-conifers.js', '/22h-habit.js', '/22e-woodybark.js')
     || from('/22k-woodyparts.js', '/23-pond.js') || one('/28gc-aheadwoody.js');

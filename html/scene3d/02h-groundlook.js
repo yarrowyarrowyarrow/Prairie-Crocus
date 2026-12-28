@@ -498,9 +498,11 @@ function groundMaterial(kind, asleep, opts, left) {
 function _gdBlend() {
   return { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 }
+// What the year does to a grass: its own row, a yard's meadows the meadow's, any other a lawn's.
+const groundTints = (kind) => GROUND_TINT[kind] || (/meadow/.test(kind) ? GROUND_TINT.meadow : GROUND_TINT.lawn);
 // A lawn turns with its year; what hangs over its edge turns with it.
 function groundTurn(mat, ground, kind) {
-  const own = GROUND_LOOK[kind] && GROUND_LOOK[kind].tint || [1, 1, 1], turned = (GROUND_TINT[/meadow/.test(kind) ? 'meadow' : kind] || GROUND_TINT.lawn)[ground] || [1, 1, 1];
+  const own = GROUND_LOOK[kind] && GROUND_LOOK[kind].tint || [1, 1, 1], turned = groundTints(kind)[ground] || [1, 1, 1];
   mat.color.setRGB(own[0] * turned[0], own[1] * turned[1], own[2] * turned[2]);
 }
 
@@ -655,7 +657,7 @@ function _gdLies(sc) {
   const tops = (sc.surfaces || []).map((s, i) => (s.ring && s.ring.length > 2 ? boxed(s.kind, s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3) : null)).filter((b) => b && b.r > -1);
   if (sc.ground === 'quiet_lawn') for (const [kind, ring] of streetLies(sc)) tops.push(boxed(kind, ring, 0));       // 02u-street.js
   const by = (list) => byMetre(list, (b) => [b.x0, b.y0, b.x1, b.y1]);
-  return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: by(tops.sort((a, b) => b.r - a.r)), roofs: by((sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0))) };
+  return { open: openGround(sc), tops: by(tops.sort((a, b) => b.r - a.r)), roofs: by((sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0))) };
 }
 function _gdTopAt(lies, x, y) {
   const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && b.in(x, y), top = lies.tops(x, y).find(over);
@@ -716,7 +718,8 @@ const CUT = { wide: 0.085, dark: { bed: 0.62, mulch: 0.6, rain_garden: 0.45, roc
   dug: /^(bed|mulch|rain_garden)$/, damp: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.08, 0.42], [0.2, 0.2], [0.42, 0]] };
 function cutMat() { return SITE_MATS.cut || (SITE_MATS.cut = new THREE.MeshBasicMaterial(Object.assign({ color: 0x0c0805, vertexColors: true }, _gdBlend(), _sitePulled()))); }
 // Whether a scene has edges at all that grass could hang over.
-function hasFringe(sc) { return !!((sc.surfaces || []).length || (sc.ground === 'quiet_lawn' && sc.street)); }
+// (A walk has no lawn, and nothing cut into one: V5.14.)
+function hasFringe(sc) { const open = openGround(sc); return !(open && open !== 'quiet_lawn') && !!((sc.surfaces || []).length || (sc.ground === 'quiet_lawn' && sc.street)); }
 // Its strips, all of one lawn in one: {lawn, quiet_lawn}, each where there are any.
 function _fringeLaid(sc) {
   const t = sc.terrain || null, of = GROUND_OF.lawn_edge, lies = _gdLies(sc), laid = { lawn: [[], [], []], quiet_lawn: [[], [], []] }, cut = [[], [], []];
