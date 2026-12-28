@@ -52,6 +52,19 @@ def fit(window, width: int, height: int, *, least: bool = False) -> None:
     window.resize(size)
 
 
+def over_panel(window) -> None:
+    """Put a window that is read beside the map at the main window's right,
+    over the side panel. In the middle, where Qt puts one, *What the scan
+    found* lay over the very yard it asks about (V5.13)."""
+    main = window.parentWidget()
+    if main is None:
+        return
+    side = main.geometry()
+    free = (main.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+    x = min(side.right(), free.right()) - window.width() - FRAME.width()
+    window.move(max(free.left(), x), max(free.top(), side.top() + FRAME.height()))
+
+
 def install(window, settings: Optional[QSettings] = None) -> None:
     """Place the main window before it is first shown: where it was left, or
     the first size, or filling a screen too small for that. And remember it

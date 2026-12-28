@@ -236,7 +236,7 @@ class TestTheScanRunsOnItsThreads(unittest.TestCase):
     def setUpClass(cls):
         cls._app = qapp()
 
-    def _scan(self, *, survey, measured):
+    def _scan(self, *, survey, measured, mode="none"):
         from PyQt6.QtCore import QEventLoop, QObject, QTimer, pyqtSignal
         from src import features_scan_flow as scan
 
@@ -247,6 +247,10 @@ class TestTheScanRunsOnItsThreads(unittest.TestCase):
                 self._map_events._project_boundary_latlng = lambda: None
                 self.site_panel.osm_neighbour_margin = lambda: 30.0
                 self.site_panel.tree_min_height = lambda: 3.0
+                self._current_mode, self.cancelled = mode, []
+
+            def _cancel_draw(self):
+                self.cancelled.append(True)
 
         asked = []
 
@@ -293,6 +297,15 @@ class TestTheScanRunsOnItsThreads(unittest.TestCase):
             poll.stop()
         self.assertIsNone(main._scan_jobs, "the scan never finished")
         return asked, applied, main
+
+    def test_the_tool_in_hand_is_put_down(self):
+        """F457: the line below went on saying "House — click its corners"
+        through a scan and after it."""
+        _asked, _applied, main = self._scan(survey=None, measured=False,
+                                            mode="shape")
+        self.assertEqual(main.cancelled, [True])
+        _asked, _applied, main = self._scan(survey=None, measured=False)
+        self.assertEqual(main.cancelled, [])
 
     def test_measured_by_the_lidar(self):
         class Survey:
@@ -396,9 +409,92 @@ class TestScanThenReview(unittest.TestCase):
         self.assertEqual(len(main._project["features"]), 2)
         self.assertEqual(review.list.count(), 2)
         self.assertIn("1 building and 1 tree", main.status[-1])
-        # A row frames its find on the map.
+        # A row brings its find into sight on the map.
         review.list.setCurrentRow(1)
-        self.assertTrue(main.framed)
+        self.assertEqual(_js_args(main.js[-1])[1:], ["chosen", True])
+
+    def _of_a_yard(self):
+        """The review of a scan of a yard 20 by 40 m: the neighbour's house
+        (the largest, and the first the scan gave), a neighbour's tree, my
+        garage, my tree, my house."""
+        from src.projection import Projector
+        from src.scan_review import ScanReview
+        proj = Projector(53.55, -113.45)
+
+        def at(x, y):
+            lat, lng = proj.to_latlng(x, y)
+            return [lng, lat]
+
+        def walls(x, y, w, d, height):
+            ring = [at(x, y), at(x + w, y), at(x + w, y + d), at(x, y + d)]
+            return {"type": "Feature", "geometry": {
+                        "type": "Polygon", "coordinates": [ring + ring[:1]]},
+                    "properties": {"element_type": "canopy_footprint",
+                                   "shape_type": "Building (OSM)",
+                                   "shape_id": f"s{x}", "height_m": height}}
+        yard = {"type": "Feature", "geometry": {
+                    "type": "Polygon", "coordinates": [
+                        [at(-10, -20), at(10, -20), at(10, 20), at(-10, 20),
+                         at(-10, -20)]]},
+                "properties": {"element_type": "property_boundary"}}
+        found = [walls(14, -10, 16, 20, 7.0), _tree(*at(30, 25)),
+                 walls(-8, 12, 6, 6, 3.0), _tree(*at(4, 15)),
+                 walls(-6, -8, 10, 12, 5.0)]
+        project = {"features": [yard] + found}
+        sent = []
+        review = ScanReview(found, run_js=sent.append, project=project)
+        self.addCleanup(review.close)
+        return review, found, sent
+
+    def test_my_own_yard_comes_first_and_my_house_by_name(self):
+        """F457: 49 rows for one bungalow, all "Building" and "Tree"."""
+        from src import scan_review
+        review, found, sent = self._of_a_yard()
+        words = [review.list.item(r).text() for r in range(review.list.count())]
+        self.assertEqual((words[0], words[4]),
+                         (scan_review.MINE, scan_review.OTHERS))
+        self.assertEqual(words[1], "1.  Your house · 5 m tall · 120 m²")
+        self.assertRegex(words[2], r"^2\.  Building · 3 m tall · 36 m²$")
+        self.assertRegex(words[3], r"^3\.  Tree .* 11 m tall$")
+        self.assertRegex(words[5], r"^4\.  Building · 7 m tall · 2\d m east$")
+        self.assertRegex(words[6], r"^5\.  Tree .* · 39 m north-east$")
+        # The numbers on the map are the rows'.
+        self.assertEqual([s["n"] for s in _js_args(sent[0])[0]],
+                         [1, 2, 3, 4, 5])
+        self.assertEqual(_js_args(sent[0])[0][0]["shape_id"],
+                         found[4]["properties"]["shape_id"])
+
+    def test_nothing_is_chosen_until_a_person_does(self):
+        """Qt makes the first row current as the list takes the focus, and the
+        map went to a neighbour's house."""
+        review, _found, sent = self._of_a_yard()
+        review.show()
+        review.activateWindow()
+        review.list.setFocus()
+        self._app.processEvents()
+        self.assertEqual(review.list.selectedItems(), [])
+        self.assertFalse(any("scanReviewRing" in js for js in sent))
+
+    def test_unticking_under_the_headings(self):
+        from PyQt6.QtCore import Qt
+        review, found, sent = self._of_a_yard()
+        review.list.item(5).setCheckState(Qt.CheckState.Unchecked)
+        self.assertEqual(_js_args(sent[-1])[0]["n"], 4)
+        self.assertEqual(review.unticked(), [found[0]])
+        review.list.itemEntered.emit(review.list.item(4))      # a heading
+        self.assertEqual(sent[-1], 'scanReviewRing(null, "hover");')
+
+    def test_it_opens_clear_of_the_map(self):
+        from PyQt6.QtWidgets import QWidget
+        from src.scan_review import ScanReview
+        main = QWidget()
+        main.setGeometry(0, 0, 780, 700)
+        main.show()
+        self.addCleanup(main.close)
+        review = ScanReview([_tree(-113.5, 53.5)], main)
+        self.addCleanup(review.close)
+        self.assertGreater(review.x(), 780 - 460 - 40)
+        self.assertLessEqual(review.x() + review.width(), 780)
 
     def test_keep_the_ticked_takes_out_the_rest_as_one_undo_step(self):
         from PyQt6.QtCore import Qt
@@ -427,7 +523,7 @@ class TestScanThenReview(unittest.TestCase):
         review = self._apply(main)
         tree = _row(review, "Tree")
         review.list.setCurrentRow(tree)
-        spot, how = _js_args(main.js[-1])
+        spot, how, _show = _js_args(main.js[-1])
         self.assertEqual((spot["struct_id"], how),
                          ("existing_tree", "chosen"))
         review.list.itemEntered.emit(review.list.item(_row(review,
@@ -458,7 +554,8 @@ class TestScanThenReview(unittest.TestCase):
         self.assertEqual(clicks.slots, [review.choose_at])
         clicks.emit(53.5003, -113.5003)              # the tree's middle
         self.assertEqual(review.list.currentRow(), _row(review, "Tree"))
-        self.assertEqual(main.framed, [])      # it is on screen already
+        # It is on screen already: ringed, and the map stays where it is.
+        self.assertEqual(_js_args(main.js[-1])[1:], ["chosen"])
         clicks.emit(53.6, -113.6)                    # nothing there
         self.assertEqual(review.list.currentRow(), _row(review, "Tree"))
         review.reject()

@@ -245,6 +245,21 @@ class OnTheRealMap(unittest.TestCase):
         self.assertIn("leaflet-overlay-pane", self.m["in_crown"]["pane"])
         self.assertIn("leaflet-overlay-pane", self.m["in_outline"]["pane"])
 
+    def test_the_yard_stays_in_the_picture(self):
+        """F457: choosing a row took the map to that find, and it stayed at a
+        neighbour's house when the review had closed."""
+        v = self.m["view"]
+        home = {"off": 0, "zoom": 20, "yard": True, "far": False}
+        self.assertEqual(v["near"], home)
+        self.assertTrue(v["far"]["yard"] and v["far"]["far"], v["far"])
+        self.assertLess(v["far"]["zoom"], 20)
+        self.assertEqual(v["clicked"], v["far"], "a click moved the map")
+        self.assertEqual(v["back"], home)
+        self.assertEqual(v["far_again"], v["far"])
+        self.assertEqual(v["closed"], home)
+        before, after = v["by_hand"]
+        self.assertEqual(before, after, "the person's own view was taken away")
+
     def test_unticked_off_the_map_and_all_back_when_it_closes(self):
         self.assertEqual(self.m["hidden"], [False, False])
         self.assertEqual(self.m["ticked_again"], [True, False])

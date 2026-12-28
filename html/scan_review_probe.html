@@ -97,6 +97,30 @@ async function run() {
   w.scanReviewClear();
   out.closed = { tree: w.map.hasLayer(treeLayer()), house: w.map.hasLayer(w.shapeLayers.shape_b1),
                  pane: inPane() };
+
+  // Where the map stands (V5.13). Chosen in sight: it stays. Out of sight: drawn
+  // back until the yard and the find are both in it; the next in sight of the
+  // yard: back at the yard; closed: back at the yard. Moved by hand since: left.
+  const FAR = { n: 3, lat: LAT + 9 * D, lng: LNG + 12 * D, struct_id: 'existing_tree', radius: 3.0 };
+  const stands = () => { const c = w.map.getCenter(), b = w.map.getBounds();
+    return { off: Math.round(w.map.distance(c, [LAT, LNG + D])), zoom: w.map.getZoom(),
+             yard: b.contains([TREE.lat, TREE.lng]) && b.contains(HOUSE_DEF.points),
+             far: b.contains([FAR.lat, FAR.lng]) }; };
+  const step = async f => { f(); await wait(60); return stands(); };
+  w.map._zoomAnimated = false;       // (a zoom begins a frame later, and frames are few here)
+  w.scanReviewShow([TREE, HOUSE, FAR]);
+  out.view = {
+    near: await step(() => w.scanReviewRing(TREE, 'chosen', true)),
+    far: await step(() => w.scanReviewRing(FAR, 'chosen', true)),
+    clicked: await step(() => w.scanReviewRing(TREE, 'chosen')),
+    back: await step(() => w.scanReviewRing(HOUSE, 'chosen', true)),
+    far_again: await step(() => w.scanReviewRing(FAR, 'chosen', true)),
+    closed: await step(() => w.scanReviewClear()) };
+  w.scanReviewShow([TREE, HOUSE, FAR]);
+  await step(() => w.scanReviewRing(FAR, 'chosen', true));
+  await step(() => w.map.panBy([200, 0], { animate: false }));
+  const mine = stands();
+  out.view.by_hand = [mine, await step(() => w.scanReviewClear())];
 }
 
 function report(obj) {

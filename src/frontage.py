@@ -380,6 +380,29 @@ def house_of(ring_xy: Optional[list], buildings_xy: list) -> Optional[list]:
     return min(rings, key=lambda r: (round(off(r)), -size(r)))
 
 
+def house_in(project: dict) -> Optional[dict]:
+    """The feature of a design that is the lot's own house
+    (:func:`house_of`), or ``None`` with no building."""
+    from src import yard_kinds
+    from src.projection import Projector
+    walls = []
+    for f in (project or {}).get("features", []) or []:
+        if yard_kinds.is_building_footprint(f.get("properties") or {}):
+            ring = yard_kinds.footprint_ring(f)
+            if ring:
+                walls.append((ring, f))
+    if not walls:
+        return None
+    lng0, lat0 = walls[0][0][0][:2]
+    proj = Projector(lat0, lng0)
+
+    def metres(ring):
+        return [proj.to_xy(p[1], p[0]) for p in ring]
+    flat = [metres(ring) for ring, _f in walls]
+    house = house_of(metres(_boundary_ring(project)), flat)
+    return next((f for r, (_ring, f) in zip(flat, walls) if r is house), None)
+
+
 def _boundary_ring(project: dict) -> list:
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties") or {}

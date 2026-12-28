@@ -9,6 +9,13 @@ click on a crown or an outline keeps its own job: moving it, or editing its
 corners). The owner could not tell which row was which find, so choosing which
 to keep was guesswork.
 
+**My yard's finds come first (V5.13, F457).** A scan reads the houses and the
+trees round a yard too, for their shade and the 3D view: 49 rows for one
+bungalow, every one "Building" or "Tree", and the map had gone to a neighbour's
+house before anything was pressed. ``in_order`` puts what stands inside the
+outline first and says which is the house, and a chosen find that is out of
+sight brings the map back only as far as shows it and the yard both.
+
 This is the Qt-free half: what a find is on the map (``spot``), which find a
 click is in (``spot_at``), and the calls the page is sent. The page finds a
 building's layer by its ``shape_id`` and a tree's (or an outline-less
@@ -22,7 +29,7 @@ from typing import Optional
 
 from src.geometry import point_in_ring
 from src.projection import Projector
-from src.sun_shade import feature_centre
+from src.sun_shade import default_anchor, feature_centre, is_tree
 
 #: A crown too small to click is ringed and clicked at this, metres.
 MIN_RADIUS_M = 1.0
@@ -47,6 +54,43 @@ def spot(feature: dict, n: int) -> Optional[dict]:
         out["struct_id"] = props.get("element_type") or ""
         out["radius"] = radius_of(props)
     return out
+
+
+def in_order(found: list, project: Optional[dict]) -> tuple:
+    """``(mine, others, house)``: the finds inside the outline, the house
+    first; the rest; and the one that is the house, or ``None``. Buildings
+    before trees in each, a yard's own the largest first and the others the
+    nearest first. Without an outline all are ``others``."""
+    from src import frontage
+    ring = frontage._boundary_ring(project)
+    middle = default_anchor(project, None)
+    house = frontage.house_in(project) if middle else None
+
+    def off(f) -> float:
+        at = feature_centre(f)
+        if at is None or middle is None:
+            return 0.0
+        return Projector(*middle).distance_m(*middle, *at)
+    mine, others = [], []
+    for f in found:
+        at = feature_centre(f)
+        inside = (middle is not None and at is not None
+                  and point_in_ring(at[0], at[1], ring))
+        (mine if inside or f is house else others).append(f)
+    mine.sort(key=lambda f: (f is not house, is_tree(f.get("properties") or {}),
+                             -(area_m2(f) or 0.0), off(f)))
+    others.sort(key=lambda f: (is_tree(f.get("properties") or {}), off(f)))
+    return mine, others, next((f for f in found if f is house), None)
+
+
+def area_m2(feature: dict) -> Optional[float]:
+    """How much ground an outline takes, or ``None`` for a point."""
+    from src.yard_kinds import ring_area_m2
+    geom = feature.get("geometry") or {}
+    ring = (geom.get("coordinates") or [[]])[0]
+    if geom.get("type") != "Polygon" or len(ring) < 4:
+        return None
+    return ring_area_m2(ring)
 
 
 def radius_of(props: dict) -> float:
@@ -81,10 +125,13 @@ def show(spots: list) -> str:
     return f"scanReviewShow({json.dumps([s for s in spots if s])});"
 
 
-def ring(found: Optional[dict], how: str = "chosen") -> str:
+def ring(found: Optional[dict], how: str = "chosen", *,
+         show: bool = False) -> str:
     """Ring a find (``how``: ``"chosen"`` or ``"hover"``), or take the ring
-    away (``found`` ``None``)."""
-    return f"scanReviewRing({json.dumps(found)}, {json.dumps(how)});"
+    away (``found`` ``None``). ``show`` brings one that is out of sight into
+    it, the yard still in the picture."""
+    tail = ", true" if show and found else ""
+    return f"scanReviewRing({json.dumps(found)}, {json.dumps(how)}{tail});"
 
 
 def hide(found: dict, hidden: bool) -> str:
