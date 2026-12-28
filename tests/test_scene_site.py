@@ -493,9 +493,14 @@ class TheRoof(unittest.TestCase):
         self.assertEqual(S.roof_for(self.HOUSE, 2.4)["form"], "flat",
                          "too low for walls and a roof")
 
-    def test_only_a_clean_four_corner_footprint(self):
+    def test_one_ridge_only_on_a_clean_four_corner_footprint(self):
+        """An L is roofed in parts since V5.13 (tests/test_scene_roofs.py);
+        what is no house's outline stays flat."""
         ell = [[0, 0], [10, 0], [10, 6], [5, 6], [5, 10], [0, 10]]
-        self.assertEqual(S.roof_for(ell, 6.5), {"form": "flat"})
+        roof = S.roof_for(ell, 6.5)
+        self.assertEqual(roof["form"], "gable")
+        self.assertNotIn("ridge", roof)
+        self.assertTrue(roof["faces"] and roof["ends"] and roof["eaves"])
         kite = [[0, 0], [10, 1], [11, 9], [-2, 7]]
         self.assertEqual(S.roof_for(kite, 6.5), {"form": "flat"})
         triangle = [[0, 0], [8, 0], [4, 7]]

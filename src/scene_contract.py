@@ -111,11 +111,12 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   continuous year-by-year spread)
       "buildings": [{ring, height_m, kind, roof?, windows?, own?, paint?}],
                                        # kind: "building" | "canopy"
-                                       # roof (V3.45), on a building: {"form":
-                                       #   "gable" | "hip", "ridge", "rise_m",
-                                       #   "hip_m"?} (as the LiDAR saw it, V4.17)
-                                       #   on a clean four-corner house, ridge
-                                       #   AT height_m; else {"form": "flat"}
+                                       # roof, on a building: {"form": "gable" |
+                                       #   "hip", "ridge", "rise_m", "hip_m"?}, its
+                                       #   ridge AT height_m; over several parts
+                                       #   "faces" (src/scene_roofs.py, V5.13), the
+                                       #   highest ridge AT height_m; else
+                                       #   {"form": "flat"}
       "ground": "quiet_lawn" | "meadow",
                                        # V3.45 (src/scene_site.py): where
                                        #   nothing is drawn. A paler lawn round

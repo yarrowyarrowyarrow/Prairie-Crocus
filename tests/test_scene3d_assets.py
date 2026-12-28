@@ -58,6 +58,25 @@ class SharedGlobalDeclarationTest(unittest.TestCase):
                 "it in 01-core.js (see SharedGlobalDeclarationTest docstring)")
 
 
+    def test_no_two_scripts_declare_one_function(self):
+        """A second `let` of a name stops the page, and says so. A second
+        `function` quietly takes the first one's place, in every script: a
+        roof's height for the rain (V5.13) stood for the flyer's, and it flew
+        through the houses."""
+        for folder in (_SCENE3D_DIR, os.path.join(_ROOT, "html", "map")):
+            seen = {}
+            for fn in sorted(os.listdir(folder)):
+                if not fn.endswith(".js"):
+                    continue
+                for name in re.findall(
+                        r"^(?:async )?function\s*\*?\s*([\w$]+)|^var\s+([\w$]+)",
+                        _read(os.path.join(folder, fn)), re.M):
+                    seen.setdefault("".join(name), []).append(fn)
+            self.assertGreater(len(seen), 50, folder)
+            twice = {n: f for n, f in seen.items() if len(f) > 1}
+            self.assertEqual(twice, {}, folder)
+
+
 class SceneViewerAssetsTest(unittest.TestCase):
     def setUp(self):
         self.html = _read(_SCENE3D)

@@ -10,9 +10,10 @@ with YD4: windows and doors drawn **by rule** on every house, never from a
 photograph or from anything recorded about it.
 
 So nothing here says where a real window is. The rule puts a window where a
-house of this size would have one: a storey for every 2.7 m of wall, a window
-1.2 m wide every 3 m along a wall, none within 0.9 m of a corner, and none
-over a door the design has (``wall_objects``: a door is a person's to place).
+house of this size would have one: a storey for every 2.7 m of wall (each its
+share of a taller one), a window 1.2 m wide every 3 m along a wall, none within
+0.9 m of a corner, and none over a door the design has (``wall_objects``: a door
+is a person's to place).
 A building too small to be a house (an outbuilding, under 75 m² and 3.5 m to
 its eaves: a double garage is 50 to 65) gets one small window every 4 m of its
 longest wall without a door, and as low as a shed's walls ask (V5.12, F431: a
@@ -88,8 +89,12 @@ def wall_top(bld: dict) -> float:
 def storeys(top: float) -> int:
     """How many storeys walls this tall hold. The upper one may stand partly in
     the roof (V5.12): a house off the map is 6 m to its ridge for two storeys
-    (``osm_features``), and its walls 4.8 m; it had one row of windows."""
-    return max(1, int((top + 0.8) // STOREY_M))
+    (``osm_features``), and its walls 4.8 m; it had one row of windows. A
+    third asks for its whole height (V5.13, F465): two storeys over a raised
+    main floor are 7.0 to 7.4 m to the eaves in the City's survey, and had
+    three rows, like a block of flats."""
+    n = int((top + 0.8) // STOREY_M)
+    return max(1, n if n < 3 else max(2, int((top + 0.3) // STOREY_M)))
 
 
 def doors(project: Optional[dict], proj) -> list:
@@ -180,8 +185,10 @@ def windows_for(bld: dict, door_list: list) -> list:
                 break
         return out
 
-    for level in range(storeys(top)):
-        floor = FLOOR_M + level * STOREY_M
+    levels = storeys(top)
+    each = max(STOREY_M, (top - FLOOR_M) / levels)
+    for level in range(levels):
+        floor = FLOOR_M + level * each
         head = min(floor + HEAD_M, top - 0.25)
         if head - (floor + SILL_M) < 0.6:
             continue

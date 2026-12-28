@@ -295,16 +295,27 @@ def roof_height(nd, inside, planar) -> Optional[float]:
     return round(top, 1) if top >= MIN_HEIGHT_M else None
 
 
-#: A roof's form (V4.17, F331): flat when its planar cells span less than
-#: this from low to high; its ridge is the cells within this share of the
-#: span from the top; a gable when the ridge runs at least this share of the
-#: roof's length along it (a hip's stops short by its hips).
-ROOF_FLAT_SPAN_M = 0.6
+#: A roof's form (V4.17, F331): flat when it falls less than this, metres a
+#: metre (V5.13, F465: it went by how far its cells span from low to high, under
+#: 0.6 m, and a single garage at an ordinary 4 in 12 spans 0.5); its ridge is
+#: the cells within this share of the span from the top; a gable when the ridge
+#: runs at least this share of the roof's length along it (a hip's stops short
+#: by its hips).
+ROOF_FLAT_SLOPE = 0.12
 ROOF_RIDGE_SHARE = 0.2
 ROOF_GABLE_RUN = 0.75
 #: Its fields, kept on the building (``osm_features``, ``scan_sources``) and
 #: read by the 3D (``scene_site.roof_for``).
 ROOF_KEYS = ("roof_form", "roof_ridge_deg", "roof_rise_m")
+
+
+def _slope(z, on, cell: float) -> float:
+    """How steep the surface is over the cells ``on``, metres a metre: the
+    middle one of them, each read across the two beside it."""
+    rows, cols = np.gradient(z, cell)
+    whole = on & (_box_mean(on, 1) > 1 - 1e-9)     # none on the roof's own edge
+    return float(np.median(np.hypot(rows, cols)[whole if whole.sum() >= 8
+                                                else on]))
 
 
 def roof_shape(nd, inside, planar, cell: float) -> Optional[dict]:
@@ -321,7 +332,7 @@ def roof_shape(nd, inside, planar, cell: float) -> Optional[dict]:
     vals = z[on]
     low, top = (float(v) for v in np.percentile(vals, [5, 95]))
     span = top - low
-    if span < ROOF_FLAT_SPAN_M:
+    if _slope(z, on, cell) < ROOF_FLAT_SLOPE:
         return {"roof_form": "flat", "roof_rise_m": round(max(span, 0.0), 1)}
     rr, cc = np.nonzero(on & (z >= top - ROOF_RIDGE_SHARE * span))
     if len(rr) < 3:

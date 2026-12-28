@@ -163,7 +163,8 @@ draws it. The rules for anything you add there:
   that nobody recorded, and count nothing from it. Houses are massing: light walls, a
   darker roof, and no colour nobody recorded. Since V4.15 (YD4 reopened D3)
   windows by rule (`src/scene_house.py`), never from a photograph or a
-  record, and an eavestrough on every gable. Since V4.17 (F331) **your own
+  record, and an eavestrough on every gable. A house of several parts has a
+  roof over each since V5.13 (F465, `src/scene_roofs.py`). Since V4.17 (F331) **your own
   house** (inside the outline) is painted by rule and **the neighbours' go
   quiet**; with no outline nobody's is known and all stay plain. Never a
   button or a setting for any of it (the owner, V4.16: "less options").

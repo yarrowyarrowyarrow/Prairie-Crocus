@@ -97,6 +97,19 @@ class WindowsByRule(unittest.TestCase):
         heads = {w[6] for w in self.h.windows_for(tall, [])}
         self.assertEqual(len(heads), 2)
 
+    def test_two_storeys_over_a_raised_floor_are_not_three(self):
+        """A street of the newer suburbs, 7.0 to 7.4 m to its eaves in the
+        City's survey, had three rows of windows and four, like blocks of
+        flats (V5.13)."""
+        for top, n in ((2.4, 1), (3.3, 1), (4.8, 2), (7.0, 2), (7.4, 2),
+                       (8.2, 3), (11.0, 4)):
+            self.assertEqual(self.h.storeys(top), n, top)
+        tall = dict(_HOUSE, height_m=7.4, roof={"form": "flat"})
+        sills = sorted({w[5] for w in self.h.windows_for(tall, [])})
+        self.assertEqual(len(sills), 2)
+        self.assertGreater(sills[1] - sills[0], self.h.STOREY_M + 0.3,
+                           "the upper row half way up a tall wall")
+
     def test_an_outbuilding_gets_small_windows_on_its_longest_wall(self):
         """One every four metres since V5.12: one alone on eight metres of wall
         was the first thing two readers said of it."""

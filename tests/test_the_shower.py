@@ -16,6 +16,7 @@ picture, is with the Flyover's other tests (``tests/test_scene3d_window.py``).
 
 from __future__ import annotations
 
+import json
 import pathlib
 import unittest
 
@@ -52,17 +53,31 @@ class TheRules(unittest.TestCase):
 
     def test_a_drop_lands_on_the_roof_the_scene_says(self):
         """As high over a gable's ridge as the building is, lower toward its
-        eaves, and nothing where there is no building."""
-        rain = _js("28e-rain.js")
+        eaves, on every part of a house that is more than one rectangle, and
+        nothing where there is no building."""
+        from src import scene_site
+        ell = [[20, 0], [32, 0], [32, 8], [25, 8], [25, 13], [20, 13]]
         got = run_node(_piece(_js("02d-kinds.js"), "function _inRing(", "\n}\n") + "\n}\n"
-                       + _piece(rain, "function roofAt(", "function _flecks(") + """
-const ring = [[0, 0], [10, 0], [10, 8], [0, 8]], house = { ring, height_m: 5.5, roof: { form: 'gable', ridge: [[0, 4], [10, 4]], rise_m: 2.4 } };
-console.log(JSON.stringify([roofAt(house, 5, 4), roofAt(house, 5, 6), roofAt(house, 5, 7.999), roofAt(house, 5, 9),
-  roofAt({ ring, height_m: 3, roof: { form: 'flat' } }, 5, 6), roofAt({ ring, kind: 'canopy', height_m: 3 }, 5, 6)]));""")
-        self.assertAlmostEqual(got[0], 5.5)
-        self.assertAlmostEqual(got[1], 4.3)
-        self.assertAlmostEqual(got[2], 3.1, 2)
-        self.assertEqual(got[3:], [None, 3, None])
+                       + _piece(_js("02c-site.js"), "function roofFacesAt(", "\n}\n") + "\n}\n"
+                       + _piece(_js("08-modes.js"), "let _flySolidsFor", "// Keep the flyer out")
+                       + _piece(_js("28e-rain.js"), "function _rainOnRoof(", "function _flecks(") + """
+const groundHeightAt = () => 1, lastTerrain = null;
+const ring = [[0, 0], [10, 0], [10, 8], [0, 8]], on = (b, x, y) => { lastSceneObj = { buildings: [b] }; return _rainOnRoof(x, y); };
+let lastSceneObj = null;
+const house = { ring, height_m: 5.5, roof: { form: 'gable', ridge: [[0, 4], [10, 4]], rise_m: 2.4 } }, parts = %s;
+console.log(JSON.stringify([on(house, 5, 4), on(house, 5, 6), on(house, 5, 7.999), on(house, 5, 9),
+  on({ ring, height_m: 3, roof: { form: 'flat' } }, 5, 6), on({ ring, kind: 'canopy', height_m: 3 }, 5, 6),
+  on(parts, 28, 4), on(parts, 22.5, 12), on(parts, 28, 10)]));"""
+                       % json.dumps({"ring": ell, "height_m": 6.0,
+                                     "roof": scene_site.roof_for(ell, 6.0)}))
+        # One metre up the ground it stands on.
+        self.assertAlmostEqual(got[0], 6.5)
+        self.assertAlmostEqual(got[1], 5.3)
+        self.assertAlmostEqual(got[2], 4.1, 2)
+        self.assertEqual(got[3:6], [None, 4, None])
+        self.assertAlmostEqual(got[6], 7.0, 2)              # its main ridge
+        self.assertAlmostEqual(got[7], 7.0 - 0.42 * 1.5, 2)      # its wing's, lower
+        self.assertIsNone(got[8], "beside the wing")
 
     def test_a_shower_waits_for_the_month_it_was_asked_for_with(self):
         """The window asks for June and for rain in one breath, and June comes

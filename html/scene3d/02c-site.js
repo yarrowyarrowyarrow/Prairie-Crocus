@@ -493,8 +493,9 @@ function buildBoundary(group, ring, terrain) {
 // eaves, whose lines a downspout climbs to (_EAVES, read by 02d-kinds.js). The
 // roof is the scene's hint (src/scene_site.py:roof_for): a gable on a clean
 // four-corner footprint, its ridge AT the recorded height with the walls
-// stopping lower, so a house is never taller than the shade map's; flat on
-// anything else, and on a scene that carries no hint. Since V4.17 (F331) the
+// stopping lower, so a house is never taller than the shade map's; over a house
+// of several parts its faces (V5.13, _roofLaid); flat on anything else, and on
+// a scene that carries no hint. Since V4.17 (F331) the
 // hint follows the City's LiDAR where a scan measured the roof (flat, a gable
 // whichever way its ridge ran, or a hip), and your own house is painted by
 // rule while the neighbours' go quiet (below, _lookOf).
@@ -555,6 +556,41 @@ function _gable(ring, roof, wallTop, ridgeY, walls, roofs, gutters) {
     _EAVES.push({ ax: ax + gx, ay: ay + gy, bx: bx + gx, by: by + gy, h: eave - _TROUGH / 2,
                   wx: vx * side * half, wy: vy * side * half });
   }
+}
+
+// A roof over a house of several parts (V5.13, F465): its faces as src/scene_roofs.py worked them out, [x, y, height over
+// the walls' top] at each corner, every one a flat polygon drawn from its middle, so that two that meet share whole edges;
+// the walls up its gables; and an eavestrough along each of its eaves.
+function _roofLaid(roof, wallTop, walls, roofs, gutters) {
+  const at = ([x, y, h]) => [x, wallTop + h, -y], tris = [];
+  for (const f of roof.faces) {
+    const m = at([0, 1, 2].map((k) => f.reduce((s, p) => s + p[k], 0) / f.length));
+    f.forEach((p, i) => tris.push([m, at(p), at(f[(i + 1) % f.length])]));
+  }
+  roofs.push(_faces(tris));
+  for (const end of roof.ends || []) walls.push(_faces([end.map(at)]));
+  const h = wallTop + roof.eave_m - _TROUGH / 2;
+  for (const [ax, ay, bx, by, nx, ny] of roof.eaves || []) {
+    const e = { ax: ax + nx * _DRIP, ay: ay + ny * _DRIP, bx: bx + nx * _DRIP, by: by + ny * _DRIP, h, wx: nx, wy: ny };
+    if (gutters) gutters.push(_trough(e.ax, e.ay, e.bx, e.by, h));
+    _EAVES.push(e);
+  }
+}
+// How high such a roof is over its walls' top at (x, y), or null off it: scene_roofs.height_at.
+function roofFacesAt(faces, x, y) {
+  let best = null;
+  for (const f of faces) {
+    const [mx, my, mh] = [0, 1, 2].map((k) => f.reduce((s, p) => s + p[k], 0) / f.length);
+    f.forEach((a, i) => {
+      const b = f[(i + 1) % f.length], det = (a[0] - mx) * (b[1] - my) - (b[0] - mx) * (a[1] - my);
+      if (Math.abs(det) < 1e-12) return;
+      const s = ((x - mx) * (b[1] - my) - (b[0] - mx) * (y - my)) / det, t = ((a[0] - mx) * (y - my) - (x - mx) * (a[1] - my)) / det;
+      if (s < -1e-9 || t < -1e-9 || s + t > 1 + 1e-9) return;
+      const h = mh + s * (a[2] - mh) + t * (b[2] - mh);
+      if (best === null || h > best) best = h;
+    });
+  }
+  return best;
 }
 
 // ── eavestroughs and windows (V4.15, F330) ─────────────────────────────────
@@ -716,6 +752,10 @@ function buildBuildings(group, buildings, terrain, month) {
       walls.push(_extruded(ring, lo, wallTop - lo));
       if (roof.form === 'hip') _hip(ring, roof, wallTop, top, b.roofs, b.gutters);
       else _gable(ring, roof, wallTop, top, walls, b.roofs, b.gutters);
+    } else if (roof.faces && roof.faces.length) {
+      wallTop = top - roof.rise_m;
+      walls.push(_extruded(ring, lo, wallTop - lo));
+      _roofLaid(roof, wallTop, walls, b.roofs, b.gutters);
     } else if (roof.form === 'flat' && height > 1) {
       // A slab a little wider than the walls, about the footprint's middle.
       const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);

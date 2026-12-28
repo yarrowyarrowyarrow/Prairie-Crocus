@@ -343,7 +343,8 @@ function frontOfYard() {
 
 // Each building as the flyer meets it, in scene metres: its ring, its walls'
 // height and its top, and a gable's ridge line (a point and the normal to it)
-// with its half-width, as 02c-site.js draws them. Built once a scene.
+// with its half-width, or a roof of several parts' faces, as 02c-site.js draws
+// them. Built once a scene. The rain lands on them too (28e-rain.js).
 let _flySolidsFor = null, _flySolids = [];
 function flySolids() {
   const sc = lastSceneObj;
@@ -365,6 +366,8 @@ function flySolids() {
       if (roof.form === 'hip')
         s.hip = [(ax + bx) / 2, (ay + by) / 2, (bx - ax) / len, (by - ay) / len, len / 2,
                  Math.min(roof.hip_m || s.half, len / 2)];
+    } else if (roof.faces && roof.faces.length) {       // several parts (V5.13)
+      s.wall = s.top - roof.rise_m; s.faces = roof.faces;
     }
     _flySolids.push(s);
   }
@@ -373,6 +376,7 @@ function flySolids() {
 // How high a building's roof is over (x, y): across a gable the ridge falls
 // to the walls; anywhere else it is the top.
 function roofAt(s, x, y) {
+  if (s.faces) return s.wall + Math.max(0, roofFacesAt(s.faces, x, y) || 0);
   if (!s.ridge) return s.top;
   const [ax, ay, vx, vy] = s.ridge, off = Math.abs((x - ax) * vx + (y - ay) * vy);
   let h = s.top - (s.top - s.wall) * off / (s.half || 1);

@@ -335,21 +335,17 @@ function askRain() {
 function _onGround(x, y, up) {
   return new THREE.Vector3(x, terrainHeightAt(x, y, lastTerrain) + up, -y);
 }
-// How high a building's roof is over (x, y), by the shape the scene says it has (02c-site.js); null off it.
-function roofAt(b, x, y) {
-  if (!b.ring || b.kind === 'canopy' || !_inRing(x, y, b.ring)) return null;
-  const roof = b.roof || {}, top = b.height_m || 3;
-  if (!roof.ridge || !(roof.rise_m > 0)) return top;
-  const [[ax, ay], [bx, by]] = roof.ridge, l = Math.hypot(bx - ax, by - ay) || 1, off = (px, py) => Math.abs((px - ax) * (by - ay) - (py - ay) * (bx - ax)) / l;
-  return top - roof.rise_m * Math.min(1, off(x, y) / Math.max(0.5, ...b.ring.map((p) => off(p[0], p[1]))));
+// On a roof: as high as the flyer finds it there (flySolids and roofAt, 08-modes.js). Null off every building.
+function _rainOnRoof(x, y) {
+  for (const s of typeof flySolids === 'function' ? flySolids() : []) if (_inRing(x, y, s.ring)) return roofAt(s, x, y);
+  return null;
 }
 function _flecks(sc) {
   const b = (sc && (sc.focus || sc.bounds)) || lastBounds, n = RAIN.flecks, rng = mulberry32(4177), pos = new Float32Array(n * 3), beat = new Float32Array(n * 4);
-  const houses = (sc && sc.buildings) || [], hard = sc && typeof snowSwept === 'function' ? snowSwept(sc) : [];       // what is shovelled in winter (02j-snow.js)
+  const hard = sc && typeof snowSwept === 'function' ? snowSwept(sc) : [];       // what is shovelled in winter (02j-snow.js)
   const x0 = b.min_x - RAIN.round, y0 = b.min_y - RAIN.round, w = b.max_x + RAIN.round - x0, h = b.max_y + RAIN.round - y0;
   for (let i = 0, tries = 0; i < n; tries++) {
-    const x = x0 + rng() * w, y = y0 + rng() * h; let up = null;
-    for (const one of houses) if ((up = roofAt(one, x, y)) !== null) { up += landHeightAt(one.ring[0][0], one.ring[0][1], lastTerrain); break; }
+    const x = x0 + rng() * w, y = y0 + rng() * h, up = _rainOnRoof(x, y);
     const on = up !== null ? 0.6 : hard.some((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1 && _inRing(x, y, r.ring)) ? 1 : 0.35;
     if (on === 0.35 && tries < n * 12 && rng() > 0.1) continue;          // among leaves and grass it is hardly seen
     pos[i * 3] = x; pos[i * 3 + 1] = up === null ? terrainHeightAt(x, y, lastTerrain) : up; pos[i * 3 + 2] = -y;

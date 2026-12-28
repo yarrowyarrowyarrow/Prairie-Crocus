@@ -275,6 +275,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: your house (the building inside the yard's outline) in one of six quiet palettes with lap siding, trim, windows, a door and an eavestrough along each eave; the neighbours paler, with glass nearly the wall's colour.
   - Wrong if: the palette reads too dark or too cold against the planting (say which house; it is one line to change), or your own house is drawn grey like a neighbour's.
   - From: [V4.17](plans/V4.17-houses-by-rule.md), [V4.15](plans/V4.15-the-house-working.md)
+- [ ] **V5.13 or later: open a yard you have scanned (a front garage, or an L, is best) → 3D window → 👁 Look → Reset view → From above → then 🐝 Fly → a chickadee → fly at a roof.**
+  - Should see: a pitched roof over each part of every house, meeting in hips and valleys, with eavestroughs under the low edges; two rows of windows on a house of two storeys; the chickadee going over the roof and never through it.
+  - Wrong if: a house that has a pitched roof in life is a flat block, a gable shows sky through its wall, a roof's edge flickers against the one beside it, or your own house's roof has another shape than the real one (say which; a garage one storey high is known to be drawn too tall).
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F465)
 - [ ] **3D window → 👁 Look → watch the bees and butterflies for a minute → click one → drag the picture with the left button.**
   - Should see: a faint trail of about two and a half seconds behind each creature; clicking one opens its card, the camera follows it, and the card lists the plants on its round with the one it is at marked. A left drag of more than a few pixels, Esc, or the card's ✕ lets go of it.
   - Wrong if: the trails cannot be seen at all on your screen (the lines are one pixel wide whatever is asked), they clutter the picture, or the camera keeps following after you drag.

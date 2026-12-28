@@ -271,6 +271,13 @@ function _hsInset(ring, d) {
   return ring.map(([x, y], i) => { const a = away[(i + n - 1) % n], b = away[i], k = d / Math.max(0.4, 1 + a[0] * b[0] + a[1] * b[1]); return [x - (a[0] + b[0]) * k, y - (a[1] + b[1]) * k]; });
 }
 
+// Whether a wall's sheet (its corners, and the way it is wound to face) looks into the house: a gable's end may be wound
+// either way. One that rises out of another part's roof has the house on both sides of it, and is wound as it faces.
+function _hsFacesIn(v, n, ring) {
+  const x = (v[0].x + v[1].x + v[2].x) / 3, z = (v[0].z + v[1].z + v[2].z) / 3, inside = (d) => _inRing(x + n.x * d, -(z + n.z * d), ring);
+  return inside(0.05) && !inside(-0.05);
+}
+
 // `look`: _lookOf's (02c-site.js). `parts`: {walls, roofs} as they are shaped there, `eaves` this look's of _EAVES, and
 // `houses`, [{ring, lo, hi, top, small, windows}] each. Every name is the one its plain mesh has.
 function houseDressed(group, look, parts, snow) {
@@ -288,9 +295,7 @@ function houseDressed(group, look, parts, snow) {
   for (const h of parts.houses) {
     const base = h.hi + (h.small ? _HS_SMALL : _HS_FOUND), high = (p) => p.y - h.lo, side = _hsTris(h.walls, (n) => Math.abs(n.y) < 0.5, false), out = [];
     for (const [v, n] of side) {
-      // Which way is out: a sheet of a gable's end may be wound either way.
-      const mx = (v[0].x + v[1].x + v[2].x) / 3 + n.x * 0.05, mz = (v[0].z + v[1].z + v[2].z) / 3 + n.z * 0.05;
-      if (_inRing(mx, -mz, h.ring)) { v.reverse(); n.negate(); }
+      if (_hsFacesIn(v, n, h.ring)) { v.reverse(); n.negate(); }
       out.push([v.map((p) => new THREE.Vector3(p.x, Math.max(h.pitched && Math.abs(p.y - h.wallTop) < 0.02 ? h.wallTop - 0.02 : p.y, base), p.z)), n]);
     }
     walls.push(_hsCourses(out, base, high));
@@ -321,7 +326,7 @@ function houseDressed(group, look, parts, snow) {
         // board showed over the roof as a row of white dots.
         const in_ = (v) => new THREE.Vector3(v.x - o.x * 0.036, v.y - 0.008, v.z - o.z * 0.036);
         wood.push(_hsRake(in_(p), in_(q), o.x, o.z, 0.17, 0.024, trim, 0.098), _hsRake(p.clone().setY(p.y - 0.001), q.clone().setY(q.y - 0.001), o.x, o.z, 0.011, 0.001, dark));
-      } else if (n.dot(other) < 0.98) for (const m of [n, other]) {
+      } else if (n.dot(other) < 0.98 && new THREE.Vector3().subVectors(third, p).dot(other) < 0) for (const m of [n, other]) {      // (a valley, where two slopes rise from their edge, has none: V5.13)
         // A cap down each side of it, its courses across the ridge.
         const d = new THREE.Vector3().crossVectors(e, m).normalize(); if (d.y > 0) d.negate();
         const lift = m.clone().multiplyScalar(0.009), a = p.clone().add(lift), b = q.clone().add(lift), a2 = a.clone().addScaledVector(d, 0.15), b2 = b.clone().addScaledVector(d, 0.15), up = new THREE.Vector3().crossVectors(m, d), at = (v) => [v.dot(d) + 0.4, v.dot(up)];

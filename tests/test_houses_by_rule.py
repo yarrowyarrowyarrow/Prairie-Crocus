@@ -80,6 +80,17 @@ class TheSurveysRoofs(unittest.TestCase):
         self.assertEqual(got["roof_form"], "flat")
         self.assertNotIn("roof_ridge_deg", got)
 
+    def test_a_low_garage_is_no_flat_roof(self):
+        """A roof is flat by how it slopes, and not by how high it comes: over
+        six metres of garage the City's low hips rise half a metre, and were
+        all flat (V5.13). One that falls 5 cm in a metre, for the rain, is."""
+        low = self.lf.roof_shape(*_roof("hip", rows=12, cols=12, rise=0.55),
+                                 CELL)
+        self.assertEqual(low["roof_form"], "hip")
+        rain = self.lf.roof_shape(*_roof("gable", rows=24, cols=34, rise=0.3),
+                                  CELL)
+        self.assertEqual(rain["roof_form"], "flat")
+
     def test_a_gable_and_which_way_its_ridge_runs(self):
         got = self.lf.roof_shape(*_roof("gable"), CELL)
         self.assertEqual(got["roof_form"], "gable")
@@ -186,6 +197,23 @@ class TheRoofDrawn(unittest.TestCase):
         square = S.roof_for([[0, 0], [8, 0], [8, 8], [0, 8]], 6.0,
                             {"roof_form": "hip", "roof_ridge_deg": 90.0})
         self.assertEqual(square["hip_m"], 4.0, "comes to a point")
+
+    def test_a_hips_ridge_runs_the_long_way_whatever_was_read(self):
+        """A house of 8.2 m by 15 in a real street was flat: its ridge was read
+        at 128 degrees, which made it 15 m across (V5.13)."""
+        for deg in (0.0, 90.0, 128.0):
+            roof = S.roof_for([[0, 0], [8.2, 0], [8.2, 15], [0, 15]], 8.7,
+                              {"roof_form": "hip", "roof_ridge_deg": deg,
+                               "roof_rise_m": 1.6})
+            self.assertEqual((roof["form"], roof["hip_m"]), ("hip", 4.1), deg)
+            self.assertEqual(sorted(roof["ridge"]), [[4.1, 0.0], [4.1, 15.0]])
+
+    def test_a_wide_house_the_survey_saw_pitched_is_pitched(self):
+        ring = [[0, 0], [17, 0], [17, 16], [0, 16]]
+        self.assertEqual(S.roof_for(ring, 7.0)["form"], "flat")
+        self.assertEqual(S.roof_for(ring, 7.0, {
+            "roof_form": "hip", "roof_ridge_deg": 0.0,
+            "roof_rise_m": 2.4})["form"], "hip")
 
     def test_walls_stop_under_a_hip_as_under_a_gable(self):
         bld = {"height_m": 6.0, "roof": {"form": "hip", "rise_m": 2.0}}

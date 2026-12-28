@@ -140,8 +140,9 @@ ROAD_REACH_M = 250.0
 
 # ── roofs ───────────────────────────────────────────────────────────────────
 
-#: A gable goes on a clean four-corner footprint of house size only.
-GABLE_MAX_SHORT_SIDE_M = 14.0
+#: A part of a building wider than this is no house's: its roof is flat. One the
+#: survey saw pitched may be this wide.
+GABLE_MAX_SHORT_SIDE_M, MEASURED_MAX_SHORT_SIDE_M = 14.0, 20.0
 GABLE_MIN_SIDE_M = 3.0
 _SQUARE_WITHIN_DEG = 12.0
 #: Rise over half the short side: about a 5-in-12 roof. Nothing records a
@@ -491,21 +492,28 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
 def roof_for(ring: list, height_m: float,
              measured: Optional[dict] = None, shed: bool = False) -> dict:
     """The roof a building is drawn with: ``{"form": "gable", "ridge": [[x, y],
-    [x, y]], "rise_m": r}``, ``{"form": "hip", ..., "hip_m": inset}`` or
-    ``{"form": "flat"}``.
+    [x, y]], "rise_m": r}``, ``{"form": "hip", ..., "hip_m": inset}``, the
+    faces of a roof over several parts (below) or ``{"form": "flat"}``.
 
-    A pitched roof only on a clean four-corner footprint of house size: four
-    corners, each within a few degrees of square, neither side short of a shed
-    nor the gable end wider than a house. Its ridge runs through the middle
-    **at the recorded height**; the walls stop ``rise_m`` lower. So the
-    building is never taller than the shade map's, only narrower at the top.
+    A clean four-corner footprint of house size (four corners, each within a
+    few degrees of square, neither side short of a shed nor the gable end wider
+    than a house) has one ridge through its middle **at the recorded height**;
+    the walls stop ``rise_m`` lower. So the building is never taller than the
+    shade map's, only narrower at the top. **A house with its garage in front,
+    or any other of square corners, is roofed in parts** (V5.13, F465:
+    :mod:`src.scene_roofs`), its highest ridge at the recorded height. Until
+    then it was flat, and so were three in four of the houses in Edmonton
+    (39,093 of 52,696 outlines of house size round forty sample lots).
 
     **What the City's LiDAR saw comes first** (V4.17, F331): ``measured``, a
     building's ``roof_form``, ``roof_ridge_deg`` and ``roof_rise_m``
-    (``lidar_features.roof_shape``). A roof it saw flat is flat; its ridge
-    picks the pair of sides the ridge runs between, its rise is the rise
-    (within the same limits) and a hip is drawn as one. With nothing measured,
-    a gable the long way at :data:`GABLE_PITCH`, as since V3.45.
+    (``lidar_features.roof_shape``). A roof it saw flat is flat; a gable's
+    ridge picks the pair of sides the ridge runs between, its rise is the rise
+    (within the same limits) and a hip is drawn as one, its ridge the long way
+    whatever bearing was read: one pitch all round leaves it no other, and a
+    ridge that stops short says little of its way (V5.13: a house 8 m by 15 was
+    flat for it). With nothing measured, a gable the long way at
+    :data:`GABLE_PITCH`, as since V3.45.
 
     ``shed``: the person says it is one (V5.12): the same roof at a shed's
     size, its edge ``over_m`` past the walls.
@@ -516,9 +524,14 @@ def roof_for(ring: list, height_m: float,
     measured = measured or {}
     form = measured.get("roof_form")
     pts = [(float(p[0]), float(p[1])) for p in ring or []]
-    if (form == "flat" or len(pts) != 4
+    if (form == "flat" or len(pts) < 4
             or float(height_m or 0) < least_wall + (0.3 if shed else 0.5)):
         return flat
+    most = min(float(height_m) * GABLE_MAX_SHARE, float(height_m) - least_wall)
+    widest = (MEASURED_MAX_SHORT_SIDE_M if form in ("gable", "hip")
+              else GABLE_MAX_SHORT_SIDE_M)
+    if len(pts) != 4 or not _square_corners(pts):
+        return flat if shed else _in_parts(pts, measured, most, widest)
     sides = []
     for i in range(4):
         (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % 4]
@@ -526,12 +539,6 @@ def roof_for(ring: list, height_m: float,
     lengths = [math.hypot(dx, dy) for dx, dy in sides]
     if min(lengths) < least_side:
         return flat
-    for i in range(4):
-        (ax, ay), (bx, by) = sides[i], sides[(i + 1) % 4]
-        cos = (ax * bx + ay * by) / (lengths[i] * lengths[(i + 1) % 4])
-        if abs(math.degrees(math.asin(max(-1.0, min(1.0, cos))))) \
-                > _SQUARE_WITHIN_DEG:
-            return flat
     # The two pairs of opposite sides: the ridge joins one pair's middles, the
     # gable ends. Unmeasured, the short pair; measured, the pair across the
     # ridge the survey saw.
@@ -539,14 +546,14 @@ def roof_for(ring: list, height_m: float,
     b = (lengths[1] + lengths[3]) / 2.0
     first = 0 if a <= b else 1
     ridge_deg = measured.get("roof_ridge_deg")
-    if form in ("gable", "hip") and ridge_deg is not None:
+    if form == "gable" and ridge_deg is not None:
         rx, ry = (math.sin(math.radians(float(ridge_deg))),
                   math.cos(math.radians(float(ridge_deg))))
         along = [abs(sides[i][0] * rx + sides[i][1] * ry) / lengths[i]
                  for i in (0, 1)]
         first = 0 if along[1] >= along[0] else 1
     across, run = (a, b) if first == 0 else (b, a)
-    if across > GABLE_MAX_SHORT_SIDE_M:
+    if across > widest:
         return flat
 
     def mid(i):
@@ -556,8 +563,7 @@ def roof_for(ring: list, height_m: float,
     want = across / 2.0 * GABLE_PITCH
     if form in ("gable", "hip") and measured.get("roof_rise_m"):
         want = float(measured["roof_rise_m"])
-    rise = min(want, float(height_m) * GABLE_MAX_SHARE,
-               float(height_m) - least_wall)
+    rise = min(want, most)
     if rise < (0.25 if shed else 0.3):
         return flat
     out = {"form": "gable", "ridge": [mid(first), mid(first + 2)],
@@ -569,6 +575,32 @@ def roof_for(ring: list, height_m: float,
     if shed:
         out["over_m"] = SHED_OVERHANG_M
     return out
+
+
+def _square_corners(pts: list) -> bool:
+    """Whether each of four corners is within a few degrees of square."""
+    for i in range(4):
+        (ax, ay), (bx, by), (cx, cy) = (pts[(i + k) % 4] for k in range(3))
+        ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
+        run = math.hypot(ux, uy) * math.hypot(vx, vy)
+        if run < 1e-9 or abs(math.degrees(math.asin(max(-1.0, min(
+                1.0, (ux * vx + uy * vy) / run))))) > _SQUARE_WITHIN_DEG:
+            return False
+    return True
+
+
+def _in_parts(pts: list, measured: dict, most_rise_m: float,
+              widest_m: float) -> dict:
+    """The roof over a house of more than one rectangle, as the survey saw it
+    or, unmeasured, gabled at :data:`GABLE_PITCH`; flat over what is none."""
+    from src import scene_roofs
+    form = measured.get("roof_form")
+    rise = measured.get("roof_rise_m") if form in ("gable", "hip") else None
+    return scene_roofs.over(
+        pts, form="hip" if form == "hip" else "gable",
+        pitch=None if rise else GABLE_PITCH, rise_m=rise,
+        ridge_deg=measured.get("roof_ridge_deg"), most_rise_m=most_rise_m,
+        widest_m=widest_m) or {"form": "flat"}
 
 
 def add_roofs(buildings: list) -> None:
