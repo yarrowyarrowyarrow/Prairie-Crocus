@@ -197,8 +197,7 @@ class ThePlanReadsTheZones(unittest.TestCase):
                          0.5)
 
     def test_the_design_notes_say_which_heights(self):
-        from src import llm_design as llm
-        from src.plan_notes import ADVANCED_ONLY
+        from src.plan_notes import ADVANCED_ONLY, note_heights
 
         class _P:
             def __init__(self):
@@ -208,7 +207,7 @@ class ThePlanReadsTheZones(unittest.TestCase):
                 return self.d
         p = _P()
         boundary = [pt(5, 5), pt(55, 5), pt(55, 55), pt(5, 55)]
-        llm._note_heights(p, DIP, zoning.classify_zones(DIP), boundary)
+        note_heights(p, DIP, zoning.classify_zones(DIP), boundary)
         (note,) = p.d["properties"]["generation_notes"]
         self.assertEqual(note["code"], "heights_fine")
         self.assertGreater(note["wet"], 0)
@@ -217,14 +216,14 @@ class ThePlanReadsTheZones(unittest.TestCase):
         q = _P()
         level = dict(site_heights.level_grid(EVEN["bbox"], 670.0, 3.0),
                      fine=True)
-        llm._note_heights(q, level, {}, boundary)
+        note_heights(q, level, {}, boundary)
         self.assertEqual(q.d["properties"]["generation_notes"][0]["code"],
                          "heights_level")
         self.assertIn("heights_fine", ADVANCED_ONLY)
         self.assertIn("heights_level", ADVANCED_ONLY)
         r = _P()
-        llm._note_heights(r, {k: v for k, v in DIP.items() if k != "fine"},
-                          {}, boundary)
+        note_heights(r, {k: v for k, v in DIP.items() if k != "fine"}, {},
+                     boundary)
         self.assertNotIn("generation_notes", r.d["properties"])
 
 

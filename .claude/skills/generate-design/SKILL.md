@@ -73,7 +73,9 @@ src/llm_design.py  generate_design_offline(…)
   │    (src/placement_score.py build_cell_env_map)
   │ 2. rank the site's plants, pick the kinds by layer, communities and a
   │    meadow mix; budget trim BEFORE placement (_trim_spec_to_budget)
-  │ 3. split_water: water plants and pond communities wait for a drawn pond
+  │ 3. split_water: water plants and pond communities wait for a drawn pond;
+  │    the ground under the yard's own leafy trees is planted by its own
+  │    rule (src/under_trees.py), which everything after it keeps out of
   │ 4. _place_within_boundary: layer-ordered (_LAYER_ORDER: trees first,
   │    groundcover last), ScoredPositioner picks best-scoring free cells,
   │    dripline bonus pulls understory to new canopy, keep-out + fill-region
@@ -159,7 +161,7 @@ without a tree or a vine in the plan.
 - The anchor pool is `grid_cells_in_boundary` at `_SPACING_M` = 6 m
   (row-major from the NW corner — see the spread rule below for why that
   ordering must never drive selection). Anchors inside keep-out circles
-  (existing trees/buildings/water, `src/exclusion.py:keepout_circles`)
+  (existing trees/buildings/water, `src/exclusion.py:keepout_areas`)
   are removed; when the user drew restoration/lawn-conversion fill
   zones, the pool is restricted to them (`fill_regions`) — guarded so an
   empty restriction falls back to the whole boundary rather than
@@ -355,6 +357,7 @@ a filter that silently matches nothing —
 | `src/habitat_score.py` | The 0–100 Habitat Value Score + nudges (shared GUI/critic/API). |
 | `src/design_goals.py` | The `Goal` registry (single source for dialog/CLI/offline). |
 | `src/layout.py` / `src/zoning.py` / `src/exclusion.py` | Patterns; wet/dry/shaded micro-zones; keep-out + fill regions. |
+| `src/rain_garden_planting.py`, `src/pond_planting.py`, `src/under_trees.py` | Ground planted by a rule of its own: a rain garden, a pond, under a leafy tree already there. |
 | `src/sourcing.py` | Price estimates + `trim_to_budget`. |
 | `src/controllers/generation.py` + `src/generate_worker.py` + `src/generate_design_dialog.py` | Qt orchestration (dialog → thread → render). |
 | `src/design_api.py` | `DesignGenerator` — the programmatic builder the facade wraps. |

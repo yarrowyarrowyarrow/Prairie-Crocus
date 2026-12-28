@@ -39,10 +39,11 @@ except ImportError:                                        # pragma: no cover
 def _emitted_codes() -> tuple:
     """``(codes, uncoded)``: every code the planner can give a note, read from
     its source: the third argument or ``code=`` of each ``_add_warning`` call
-    of ``llm_design`` and each ``leave`` of ``plan_notes`` (V5.13), the codes
-    in the goal feedback's ``(message, code)`` pairs, and ``_water_code``'s."""
+    of ``llm_design`` and each ``leave`` of ``plan_notes`` and
+    ``under_trees`` (V5.13), the codes in the goal feedback's ``(message,
+    code)`` pairs, and ``_water_code``'s."""
     codes, uncoded = set(), []
-    for module, call in (("plan_notes", "leave"),
+    for module, call in (("plan_notes", "leave"), ("under_trees", "leave"),
                          ("llm_design", "_add_warning")):
         with open(os.path.join(ROOT, "src", f"{module}.py"),
                   encoding="utf-8") as fh:
@@ -89,7 +90,7 @@ class TheNotesTable(unittest.TestCase):
         self.assertTrue({"cover_short", "vine_alone", "repair",
                          "no_pond", "pond_full", "soil_misfit",
                          "berries_and_bees", "shade_swap", "rust_left",
-                         "hard_to_find"} <= codes, codes)
+                         "under_tree", "hard_to_find"} <= codes, codes)
         self.assertEqual(codes - plan_notes.known_codes(), set())
 
     def test_could_not_lines(self):

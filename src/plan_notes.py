@@ -75,6 +75,10 @@ DID = {
     "rain_garden_planted": "It planted the rain garden with {names}: they "
                            "take a soaking after a storm and dry weeks after "
                            "it.",
+    # F463 (V5.13).
+    "under_tree": "Under {where} it planted {names}: low plants that take "
+                  "{whose} shade. Set them between the roots, and add no "
+                  "soil.",
 }
 
 #: Codes said in the summary's first line, not as a line of their own
@@ -239,6 +243,27 @@ def leave(project, message: str, code: str = "", **fields) -> None:
         dict(fields, code=code or "note"))
 
 
+def note_heights(project, elev, zones, boundary) -> None:
+    """Say in the Design notes which heights the wet and dry ground was read
+    from, when they were the fine ones (V3.86, F295)."""
+    if not elev or not elev.get("fine"):
+        return
+    from src import site_heights, zoning
+    if elev.get("flat") or elev.get("source") == site_heights.FLAT_SOURCE:
+        leave(project, f"The ground's heights ({elev.get('source')}) put this "
+              "yard within half a metre of level, so no spot was planted as "
+              "wet or dry by its height.", "heights_level")
+        return
+    pos = zoning.zone_positions(elev, zones or {}, boundary)
+    wet, dry = len(pos.get(zoning.WET) or []), len(pos.get(zoning.DRY) or [])
+    res = elev.get("resolution_m")
+    leave(
+        project, f"Wet and dry ground read from {elev.get('source')}"
+        + (f" every {res:g} m" if res else "") + f": {wet} spots where "
+        f"water stands or gathers, {dry} on a steep high slope.",
+        "heights_fine", wet=wet, dry=dry)
+
+
 def note_cover(project, done: Optional[dict], target: float) -> None:
     """A plan that stopped short of its cover says so, and why: by as much as
     the window would have said (V5.05), never by a point. ``done`` is
@@ -263,6 +288,26 @@ def note_cover(project, done: Optional[dict], target: float) -> None:
     leave(project, f"The plan stops at about {cover}% cover, short of {aim}%: "
                    f"{reason}.", "cover_short", cover=cover, target=aim,
           reason=reason)
+
+
+def note_budget(project, budget: Optional[float], dropped: int = 0) -> None:
+    """What the whole design costs beside the ``budget`` given, its communities
+    and its fill included, and how many plants the trim took out. Nothing
+    without a budget."""
+    if not budget or budget <= 0:
+        return
+    from src.sourcing import estimate_cost, format_cost
+    low, high = estimate_cost(project.placed_plants)
+    over, cost = (low + high) / 2.0 > budget, format_cost(low, high)
+    said = (f"Estimated plant cost {cost} CAD (Alberta retail estimate) — "
+            f"{'above' if over else 'within'} your ${budget:.0f} budget")
+    if dropped:
+        said += (f"; trimmed {dropped} plant" + ("s" if dropped != 1 else "")
+                 + " to reduce cost")
+    if over:
+        leave(project, said, "over_budget", cost=cost)
+    else:
+        leave(project, said, "budget")
 
 
 def note_berries(project, names: list) -> None:

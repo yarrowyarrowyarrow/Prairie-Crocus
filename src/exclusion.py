@@ -21,7 +21,11 @@ Qt-free, no deps. Distance uses the same local cos-lat metric projection as
 clipping (≈1 % error under ~2 km, well within planting tolerance).
 
 Feature sources (project FeatureCollection):
-  * ``existing_tree``     → canopy_radius_m (fallback size_m/2).
+  * ``existing_tree``     → canopy_radius_m (fallback size_m/2): the whole
+    crown, which trees, shrubs, the plan's drifts and its structures keep out
+    of. The ground under a crown is planted by a rule of its own since V5.13
+    (F463, ``src/under_trees.py``), which asks with ``under=True`` and is
+    given only the trunk's circle of a tree a plan plants under.
   * ``existing_building`` → canopy_radius_m (footprint half-width).
   * ``canopy_footprint`` Polygons (OSM buildings, hand-drawn building/canopy
     perimeters, nDSM-extracted footprints) → canopy_radius_m + a centroid
@@ -161,9 +165,58 @@ class KeepOut:
     def __bool__(self) -> bool:
         return bool(self.circles or self.shapes)
 
+    def geometry(self, proj):
+        """All of it as one shapely shape in ``proj``'s metres, or ``None``
+        when empty (F463). Needs shapely, which no pass here does."""
+        from shapely.geometry import Point, Polygon
+        from shapely.ops import unary_union
+        parts = [Point(*proj.to_xy(la, ln)).buffer(r, 24)
+                 for la, ln, r in self.circles]
+        for s in self.shapes:
+            ring = Polygon([proj.to_xy(s.lat0 + y / _M_PER_DEG,
+                                       s.lng0 + x / s.kx) for x, y in s.pts])
+            parts.append(ring if ring.is_valid else ring.buffer(0))
+        return unary_union(parts) if parts else None
+
     def __repr__(self) -> str:
         return (f"KeepOut({len(self.circles)} circles, "
                 f"{len(self.shapes)} shapes)")
+
+
+#: How near the trunk of a tree already here a plan plants (F463, V5.13): no
+#: nearer than this share of the crown's radius, and never than this. The
+#: tree's thickest roots leave it there. (Penn State Extension plants from a
+#: foot out, Prairie Nursery from three.)
+TRUNK_SHARE, TRUNK_MIN_M = 0.15, 0.6
+
+
+def crown_radius_m(props: dict) -> float:
+    """The crown a tree (or the footprint a building) already here keeps
+    planting out of, from its middle, metres."""
+    r = props.get("canopy_radius_m")
+    if not r:
+        r = float(props.get("size_m", 6.0)) / 2.0
+    return max(0.5, float(r))
+
+
+def trunk_radius_m(crown_m: float) -> float:
+    """What is kept clear round the trunk under a crown of this radius."""
+    return max(TRUNK_MIN_M, TRUNK_SHARE * crown_m)
+
+
+#: A tree already here under this height has its branches at the ground:
+#: nothing is planted under it.
+UNDER_FROM_M = 2.5
+
+
+def planted_under(props: dict) -> bool:
+    """Whether a plan plants the ground under a tree already here (F463): not
+    under one known for a conifer, nor one too low to plant under. Nobody
+    having said what a tree is does not make it a conifer (P9)."""
+    props = props or {}
+    return (props.get("element_type") == "existing_tree"
+            and (props.get("tree_foliage") or "").lower() != "evergreen"
+            and float(props.get("height_m") or UNDER_FROM_M) >= UNDER_FROM_M)
 
 
 def as_keepout(value) -> KeepOut:
@@ -173,10 +226,10 @@ def as_keepout(value) -> KeepOut:
     return KeepOut(circles=list(value or []))
 
 
-def _keepout_items(project_dict: dict):
+def _keepout_items(project_dict: dict, under: bool = False):
     """Each keep-out in a project, as ``("circle", (lat, lng, r))`` or
     ``("shape", ring, (lat, lng, r))``, the circle being the coarse view of
-    the shape."""
+    the shape. ``under``: a tree :func:`planted_under` is its trunk alone."""
     from src.osm_features import ring_centroid, ring_radius_m   # ring helpers
     for f in (project_dict or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
@@ -222,10 +275,10 @@ def _keepout_items(project_dict: dict):
         lng, lat = coords[0], coords[1]
 
         if et in ("existing_tree", "existing_building"):
-            r = props.get("canopy_radius_m")
-            if not r:
-                r = float(props.get("size_m", 6.0)) / 2.0
-            yield ("circle", (lat, lng, max(0.5, float(r))))
+            r = crown_radius_m(props)
+            if under and planted_under(props):
+                r = trunk_radius_m(r)
+            yield ("circle", (lat, lng, r))
         elif et == "structure":
             sid = _struct_id_of(props)
             if sid in EXCLUDING_STRUCTURE_IDS:
@@ -238,11 +291,12 @@ def _keepout_items(project_dict: dict):
                 yield ("shape", ring, circle) if ring else ("circle", circle)
 
 
-def keepout_areas(project_dict: dict) -> KeepOut:
+def keepout_areas(project_dict: dict, under: bool = False) -> KeepOut:
     """What the generator keeps planting out of: points as circles, drawn
-    areas and footprints as the polygons they are (V3.18)."""
+    areas and footprints as the polygons they are (V3.18). With ``under``,
+    what the low plants under a tree already here keep out of (F463)."""
     keep = KeepOut()
-    for item in _keepout_items(project_dict):
+    for item in _keepout_items(project_dict, under):
         if item[0] == "shape":
             keep.shapes.append(_Shape(item[1]))
         else:

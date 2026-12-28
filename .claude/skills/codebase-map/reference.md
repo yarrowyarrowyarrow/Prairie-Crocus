@@ -123,6 +123,7 @@ added; trust the source over this list).
 | `src/placement_score.py` | Ecological cell-scoring for design generation (V1.51) |
 | `src/layout.py` | Plant-group layout patterns for the design generator (V1.50) |
 | `src/exclusion.py` | Keep-out zones for the design generator (V1.50) |
+| `src/under_trees.py` | What a plan plants under a tree already in the yard, and where (V5.13) |
 | `src/area_fill.py` | fill a drawn polygon with plants (N3′) |
 | `src/zoning.py` | Derive wet / dry / shaded micro-zones for a property (V1.48) |
 | `src/design_goals.py` | Registry mapping user-facing "design goals" to the |

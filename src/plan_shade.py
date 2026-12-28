@@ -129,7 +129,7 @@ def _height(row: dict) -> float:
         return 0.0
 
 
-def _takes(row: dict, shade: float) -> bool:
+def takes(row: dict, shade: float) -> bool:
     """Whether a plant's recorded sun needs take ``shade``. A plant whose needs
     are not recorded is never chosen to stand in shade: the engine gives it a
     forgiving limit so as not to invent a death, which is not a reason to plant
@@ -182,7 +182,7 @@ def choose(original: dict, shade: float, candidates: Iterable[dict], *,
     for strict in (True, False):
         for row in candidates:
             if (row.get("id") == original.get("id")
-                    or _layer_of(row) != layer or not _takes(row, shade)):
+                    or _layer_of(row) != layer or not takes(row, shade)):
                 continue
             if strict and not _fits_size(row, original):
                 continue

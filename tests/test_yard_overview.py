@@ -140,6 +140,27 @@ class CoverOnceGrown(unittest.TestCase):
             self.assertGreater(math.hypot(x - 1, y - 1.5), 0.99)
             self.assertTrue(0 <= x <= 4 and 0 <= y <= 3)
 
+    def test_filling_leaves_a_trunk_and_a_conifer_alone(self):
+        """F463 (V5.13): it put a grass on a tree's trunk and all through the
+        ground under a spruce, where a plan plants nothing."""
+        def tree(x, y, foliage):
+            lat, lng = _at(x, y)
+            return {"type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [lng, lat]},
+                    "properties": {"element_type": "existing_tree",
+                                   "canopy_radius_m": 2.0, "height_m": 9.0,
+                                   "tree_foliage": foliage}}
+        p = _project(_feature("property_boundary", _square(0, 0, 10, 5)),
+                     tree(2.5, 2.5, "deciduous"), tree(7.5, 2.5, "evergreen"))
+        off = {2.5: [], 7.5: []}
+        for lat, lng in yo.fill_points(p, 0.4, get_plant=_rows()):
+            x, y = (lng - _LNG) * _M_LNG, (lat - _LAT) * _M_LAT
+            for middle, far in off.items():
+                far.append(math.hypot(x - middle, y - 2.5))
+        self.assertGreater(min(off[7.5]), 1.95)
+        self.assertGreater(min(off[2.5]), 0.59)
+        self.assertLess(min(off[2.5]), 1.0, "nor is it left bare")
+
 
 @unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
 class WhatIsBuiltHere(unittest.TestCase):

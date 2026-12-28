@@ -309,6 +309,17 @@ def kind_room(placed_rows: Iterable[dict],
     return ok
 
 
+def but_not(ids: Iterable[int]) -> Callable[[dict], bool]:
+    """``row -> bool``: any kind but these (F463, V5.13: the fill does not
+    grow what a plan put under a tree out into the bed's sun)."""
+    ids = frozenset(ids)
+
+    def ok(row: dict) -> bool:
+        return row.get("id") not in ids
+    ok.note = lambda row: None                      # type: ignore[attr-defined]
+    return ok
+
+
 def share_room(placed_rows: Iterable[dict], share: Optional[float],
                counts: Callable[[dict], bool]) -> Callable[[dict], bool]:
     """``row -> bool``: whether one more of ``row`` keeps the plants that

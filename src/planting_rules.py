@@ -293,6 +293,8 @@ MODULES = {
     "sight_lines": "src.sight_lines",
     "lot_line": "src.lot_line",
     "street_band": "src.street_band",
+    "exclusion": "src.exclusion",
+    "under_trees": "src.under_trees",
     "open_ground": "src.open_ground",
     "rust_hosts": "src.rust_hosts",
     "design_critic": "src.design_critic",
@@ -727,6 +729,27 @@ RULES: tuple = (
          "and the neighbour's to cut. Half the grown width is what extension "
          "services answer when they are asked.",
          also=("lot_line.WOODY", "lot_line.NEAR_M")),
+    Rule("under_trees", "Where a plant stands",
+         "The ground under a tree already in the yard is planted by a rule of "
+         "its own, before the rest: with herbaceous plants "
+         "{under_trees.MAX_HEIGHT_M:g} m tall or less that take the shade "
+         "there and ground that dries, those recorded for full shade first; "
+         "about one kind to {under_trees.M2_PER_KIND:g} m², "
+         "{under_trees.MAX_KINDS} at most, each in patches of about "
+         "{under_trees.M2_PER_PATCH:g} m², to the cover asked for. The trunk "
+         "keeps clear {exclusion.TRUNK_SHARE:.0%} of the crown's radius, and "
+         "{exclusion.TRUNK_MIN_M:g} m at least. Trees, shrubs and the drifts "
+         "of the rest of the plan keep out of the whole crown. Under a "
+         "conifer, or a tree lower than {exclusion.UNDER_FROM_M:g} m, "
+         "nothing is planted.",
+         "Since V5.13 (F463)",
+         "A bed round the front yard's own tree came back with a bare circle "
+         "as wide as its crown. The caterpillars a tree feeds drop to pupate "
+         "in the leaf litter and low plants under it. Small plants between "
+         "the roots do an established tree no harm; a shrub's hole does. A "
+         "conifer is best left its low branches and its ground.",
+         also=("under_trees.PER_PATCH", "under_trees.MIN_PIECE_M2",
+               "under_trees.EDGE_M", "under_trees.TIGHTEN")),
     Rule("street_band", "Where a plant stands",
          "A front yard keeps a {street_band.DEPTH_M:g} m band along the "
          "street for plants no taller than {street_band.MAX_HEIGHT_M:g} m "

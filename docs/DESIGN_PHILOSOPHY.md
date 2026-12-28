@@ -279,7 +279,9 @@ Kintsugi philosophy, Cradle to Cradle design, regenerative landscaping, and myco
 > each downspout's water is followed over the ground on the City's LiDAR heights
 > (`src/runoff.py`, `src/site_heights.py`), a rain garden is offered where it runs, and a rain
 > garden is planted with what takes a soaking and dry weeks (`src/rain_garden_planting.py`), not
-> kept out of. **State: strong.**
+> kept out of. Since V5.13 (F463) so is the ground under a leafy tree already in the yard
+> (`src/under_trees.py`): low woodland plants between its roots, where the caterpillars it feeds
+> drop to pupate. **State: strong.**
 
 ### 9. Uncertainty is a feature, not a bug
 

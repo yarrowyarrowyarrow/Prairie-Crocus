@@ -190,15 +190,17 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
                   *, limit: int, get_plant: Optional[Callable] = None,
                   refuse: Optional[Callable] = None,
                   grass_share: Optional[float] = None,
-                  tall_share: Optional[float] = None) -> dict:
-    """Add plants to ``project`` until its cover reaches ``target``.
+                  tall_share: Optional[float] = None,
+                  leave=frozenset()) -> dict:
+    """Add plants to ``project`` until its cover reaches ``target``, none of
+    the kinds ``leave`` names.
 
     ``ground`` is the design's ``OpenGround``; ``pool`` the ranked catalogue
     rows the plan chose from; ``refuse(lat, lng, row)`` turns a spot down (a
     front yard's street band, for a plant too tall for it). Returns
     ``{"added", "cover", "stopped"}`` and, where it stopped with ground left,
-    ``"under"``: the share of the ground under the trees already here, where
-    nothing is planted."""
+    ``"under"``: the share of the ground under trees already here with nothing
+    planted under them."""
     from shapely.geometry import Point
     from src import yard_overview
     if get_plant is None:
@@ -220,14 +222,14 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
     # them made half a plan grass. So do tall plants, and each kind (V3.88);
     # and a plant rated highly poisonous, in a plan only for an animal the
     # person chose, is never what a plan fills with (V5.05, F410).
-    from src.plan_layers import (both, grass_room, kind_room, share_room,
-                                 tall_room)
+    from src.plan_layers import (both, but_not, grass_room, kind_room,
+                                 share_room, tall_room)
     from src.plan_leaves_out import rated_high
     rows_now = [get_plant(p.get("plant_id")) or {}
                 for p in project.placed_plants]
     room = both(grass_room(rows_now, grass_share),
                 tall_room(rows_now, tall_share), kind_room(rows_now),
-                share_room(rows_now, 0.0, rated_high))
+                share_room(rows_now, 0.0, rated_high), but_not(leave))
     comp = getattr(ground, "composer", None)
     need, wide, rows = (comp.filling(
         project, pool, get_plant, target - share(), total,
@@ -275,7 +277,8 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         if comp is None or streak >= comp.run(row):
             turn, streak = turn + 1, 0
     return {"added": added, "cover": share(), "stopped": stopped,
-            "under": (_under_trees(proj, area, existing_features)
+            "under": (_under_trees(proj, area, existing_features,
+                                   project.placed_plants)
                       if stopped == STOP_FULL else 0.0)}
 
 
@@ -289,15 +292,17 @@ def falls_short(project, existing_features, reached: float) -> bool:
     return bool(now) and reached - now["share"] >= SHORT_BY
 
 
-def _under_trees(proj, area, existing_features) -> float:
-    """The share of ``area`` under the trees already here, where a plan puts
-    nothing (``src.exclusion``)."""
+def _under_trees(proj, area, existing_features, placed=()) -> float:
+    """The share of ``area`` under the trees already here that the plan put
+    nothing under: a conifer, or a crown too low (``src.exclusion``)."""
     from shapely.geometry import Point
     from shapely.ops import unary_union
     from src.succession_engine import static_casters_from_project
+    stand = [Point(*proj.to_xy(p["lat"], p["lng"])) for p in placed]
     crowns = [Point(*proj.to_xy(c["lat"], c["lng"])).buffer(c["radius_m"], 24)
               for c in static_casters_from_project(
                   {"features": list(existing_features or [])})
               if c.get("kind") == "tree" and c.get("radius_m")]
+    crowns = [c for c in crowns if not any(c.contains(p) for p in stand)]
     return (unary_union(crowns).intersection(area).area / area.area
             if crowns else 0.0)

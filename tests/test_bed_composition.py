@@ -718,13 +718,13 @@ class PlansMadeWithIt(unittest.TestCase):
         cls.get_plant = staticmethod(get_plant)
         front = lot.SCANNED + lot.LINES + lot.FRONT + lot.BACK
 
-        def plan(site, boundary, feats, setting="", street=""):
+        def plan(site, boundary, feats, setting="", street="", variant=0):
             site = dict(site, yard_setting=setting) if setting else site
             made = llm_design.generate_design_offline(
                 site_config=site, boundary=boundary,
                 goals=list(FIRST_RUN_GOALS), density="balanced", cover=0.70,
                 existing_features=list(feats), setting=setting,
-                street_side=street, variant=0).as_dict()
+                street_side=street, variant=variant).as_dict()
             plants_ = [f for f in made["features"]
                        if (f.get("properties") or {}).get("plant_id")]
             bearing = BC.street_bearing_for(setting, street, {},
@@ -738,9 +738,12 @@ class PlansMadeWithIt(unittest.TestCase):
             return made, plants_, BC.measure(plants_, comp, get_plant), comp
 
         cls.front = plan(lot.SITE, lot.BOUNDARY, front, "front", "south")
+        second = plan(lot.SITE, lot.BOUNDARY, front, "front", "south", 1)
         with mock.patch.object(llm_design, "_composer_for",
                                return_value=None):
             cls.plain = plan(lot.SITE, lot.BOUNDARY, front, "front", "south")
+            third = plan(lot.SITE, lot.BOUNDARY, front, "front", "south", 1)
+        cls.two = ([cls.front[2], second[2]], [cls.plain[2], third[2]])
         cls.open = plan(probe.SITE, probe.BOUNDARY, [])
 
     @classmethod
@@ -749,9 +752,13 @@ class PlansMadeWithIt(unittest.TestCase):
         plants._DATA_DIR, plants._DB_PATH = cls._saved
 
     def test_heights_rise_from_the_street(self):
-        composed, plain = self.front[2], self.plain[2]
+        """Two plans with the grammar beside two without: a plan without it
+        now and then comes out layered by luck (of four, -0.02 to 0.41 beside
+        0.43 to 0.63 with it, V5.13)."""
+        composed, plain = ({k: sum(m[k] for m in two) / 2 for k in
+                            ("layering", "tall_front")} for two in self.two)
         self.assertGreater(composed["layering"], plain["layering"] + 0.15,
-                           (composed, plain))
+                           self.two)
         self.assertLessEqual(composed["tall_front"], plain["tall_front"])
         self.assertGreater(self.open[2]["layering"], 0.4, self.open[2])
 

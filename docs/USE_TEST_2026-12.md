@@ -96,7 +96,7 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
   of the Overview. (You decided the View menu keeps it for *Advanced tools*. I would look at that again.)
 - **Strawberries and other mats stay separate tufts in 3D**, so a bed the plan calls 70% covered looks half
   bare in its fifth summer.
-- **The Overview calls the ground under an old tree "bare"** and offers to fill it.
+- **The Overview counts the ground under a spruce as "bare"**, though a plan is right to plant nothing there.
 - **A plan does not remember** *Over two or three summers* when you plan again.
 - **A tree's card on the map says "American Elm · 11m"**: that is its crown's width, and reads as its height.
 - **Twelve months of rain add up to 472 mm** where the year beside them says 456, in the figures the app ships

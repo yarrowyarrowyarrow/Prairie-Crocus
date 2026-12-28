@@ -27,7 +27,7 @@ import math
 from typing import Callable, Optional
 
 from src import (lot_line, plan_food, plan_leaves_out, plan_notes, plan_shade,
-                 plan_structures)
+                 plan_structures, under_trees)
 from src.errors import LLMError
 from src.plan_leaves_out import communities_for_site as _communities_for_site
 from src.plan_notes import leave as _add_warning
@@ -419,28 +419,6 @@ def _moisture_from_zones(cell_env_map: dict, elev: dict, zones: dict,
                else 0.5)
         out[(lat, lng)] = replace(env, elevation_pct=pct)
     return out
-
-
-def _note_heights(project, elev, zones, boundary) -> None:
-    """Say in the Design notes which heights the wet and dry ground was read
-    from, when they were the fine ones (V3.86, F295)."""
-    if not elev or not elev.get("fine"):
-        return
-    from src import site_heights, zoning
-    if elev.get("flat") or elev.get("source") == site_heights.FLAT_SOURCE:
-        _add_warning(project, f"The ground's heights ({elev.get('source')}) "
-                     "put this yard within half a metre of level, so no spot "
-                     "was planted as wet or dry by its height.",
-                     "heights_level")
-        return
-    pos = zoning.zone_positions(elev, zones or {}, boundary)
-    wet, dry = len(pos.get(zoning.WET) or []), len(pos.get(zoning.DRY) or [])
-    res = elev.get("resolution_m")
-    _add_warning(
-        project, f"Wet and dry ground read from {elev.get('source')}"
-        + (f" every {res:g} m" if res else "") + f": {wet} spots where "
-        f"water stands or gathers, {dry} on a steep high slope.",
-        "heights_fine", wet=wet, dry=dry)
 
 
 def _water_code(message: str) -> str:
@@ -2522,8 +2500,7 @@ def _fauna_names(fauna_ids) -> list:
 
 
 def _fill_to_cover(project, existing_features, ground, pool, density, cover,
-                   budget, refuse=None, grass_share=None,
-                   tall_share=None) -> Optional[dict]:
+                   budget, refuse=None, **shares) -> Optional[dict]:
     """PY-4 (V3.28): plants until the planted area's mature cover reaches the
     target (:mod:`src.plan_cover`, whose answer it returns). Not with a budget,
     which the trim has already spent; not without shapely, which the overview
@@ -2535,8 +2512,7 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
         done = plan_cover.fill_to_cover(
             project, existing_features, ground, pool,
             plan_cover.target_for(density, cover),
-            limit=_MAX_GENERATED_PLANTS, refuse=refuse,
-            grass_share=grass_share, tall_share=tall_share)
+            limit=_MAX_GENERATED_PLANTS, refuse=refuse, **shares)
     except ImportError:
         return None
     if done["added"]:
@@ -2642,6 +2618,22 @@ def _plant_rain_gardens(project, existing_features, pool, wider, target,
     for code, fields in notes:
         _add_warning(project, rain_garden_planting.words(code, fields), code,
                      **fields)
+
+
+def _plant_under_trees(project, under, existing_features, rows, wider, target,
+                       variant, most, budget=None, composer=None):
+    """F463 (V5.13): the ground under the leafy trees already here
+    (:mod:`src.under_trees`), at most ``most`` plants and its share of the
+    ``budget`` by its size. Returns what is left of the budget for the rest of
+    the plan."""
+    from src.sourcing import estimate_cost
+    share = under.area_m2 / (under.area_m2 + max(0.0, under.open_m2))
+    under_trees.plant(
+        project, under, existing_features, rows, target, wider=wider,
+        composer=composer, variant=variant, most=most,
+        budget=budget * share if budget else None)
+    low, high = estimate_cost(project.placed_plants)
+    return max(1.0, budget - (low + high) / 2.0) if budget else budget
 
 
 def _with_rain_gardens(existing_features, refuse=None):
@@ -2813,31 +2805,6 @@ def _apply_goal_feedback(project, goals, query_plants,
         _add_warning(project, msg, code)
 
 
-def _record_budget_note(project, placed, budget,
-                        dropped: int = 0) -> None:
-    """Append an estimated-cost note (and any budget-trim message) to the
-    project's ``generation_warnings``. ``placed`` is the project's placed-plant
-    list, so the estimate covers the whole design (individual plants plus any
-    community-expanded ones). No-op unless a budget was given."""
-    if not budget or budget <= 0:
-        return
-    from src.sourcing import estimate_cost, format_cost
-    low, high = estimate_cost(placed)
-    mid = (low + high) / 2.0
-    status = (f"within your ${budget:.0f} budget" if mid <= budget
-              else f"above your ${budget:.0f} budget")
-    msg = (f"Estimated plant cost {format_cost(low, high)} CAD "
-           f"(Alberta retail estimate) — {status}")
-    if dropped:
-        msg += (f"; trimmed {dropped} plant" + ("s" if dropped != 1 else "")
-                + " to reduce cost")
-    if mid > budget:
-        _add_warning(project, msg, "over_budget",
-                     cost=format_cost(low, high))
-    else:
-        _add_warning(project, msg, "budget")
-
-
 def generate_design_offline(*, site_config: Optional[dict] = None,
                             boundary: Optional[list] = None,
                             name: str = "Generated Design",
@@ -2921,7 +2888,15 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                   **plan_leaves_out.only(site_filters))
         except Exception:  # noqa: BLE001
             plants = []
+    # The ground under a leafy tree already here is planted by a rule of its
+    # own (F463, V5.13); the main pass is sized on the rest.
+    under = (None if own_only else
+             under_trees.ground(boundary, existing_features))
     area_m2 = _plantable_m2(boundary, existing_features)
+    if under:       # the plants a plan may hold are shared by the ground
+        area_m2 = max(1.0, area_m2 - under.crowns_m2)
+        beneath = int(_MAX_GENERATED_PLANTS * under.area_m2
+                      / (under.area_m2 + area_m2))
 
     def ranked(rows, filters):
         # Grasses, a minority, in a pollinator plan (V3.80, the owner): the
@@ -2967,11 +2942,11 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                 seen.add(pl["id"]); chosen.append(pl)
         plants = chosen
 
-    if own_only:
-        return _plan_rain_gardens_only(name, site_config, boundary,
-                                       existing_features, plants, site_filters,
-                                       area_m2, center, density, cover,
-                                       variant)
+    if own_only or (under and under.open_m2 < under_trees.MIN_PIECE_M2):
+        return _plan_own_ground_only(name, site_config, boundary,
+                                     existing_features, plants + company,
+                                     site_filters, area_m2, center, density,
+                                     cover, variant, under, budget)
 
     # (plant_id, qty, layout) with a habit-based default layout. Which kinds
     # is decided below, by
@@ -2992,7 +2967,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     elev, zones, pzone, cell_env_map = _zone_context(
         boundary, site_config, project.as_dict() if match_site else None,
         existing_features)
-    _note_heights(project, elev, zones, boundary)
+    plan_notes.note_heights(project, elev, zones, boundary)
     # F5: the user's existing drawn layer steers placement — keep out of
     # existing-remnant zones / hardscape / existing trees & buildings, and fill
     # into drawn restoration / lawn-conversion zones.
@@ -3039,6 +3014,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     chosen, aim, woody = _kinds_and_aim(plants, in_mix, in_comms, area_m2,
                                         target_cover,
                                         _growing(existing_features))
+    if aim and under:
+        aim = min(aim, _MAX_GENERATED_PLANTS - beneath)
     if aim:
         c_groups, c_mixes = _within_share(c_groups, c_mixes, aim)
     grass_in_mix = tall_in_mix = 0
@@ -3064,8 +3041,18 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     from src.plan_layers import TALL_SHARE
     tall_share = TALL_SHARE if composer is not None else None
 
+    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
+                                _soil_ph(site_config))
+
+    def wider():
+        return scoped(**_native_default(site_filters))
+    money = budget
+    if under:
+        money = _plant_under_trees(
+            project, under, existing_features, chosen + plants + company,
+            wider, target_cover, variant, beneath, budget, composer)
     plant_items, p_mixes, c_groups, c_mixes, budget_dropped = \
-        _trim_spec_to_budget(plant_items, p_mixes, c_groups, c_mixes, budget)
+        _trim_spec_to_budget(plant_items, p_mixes, c_groups, c_mixes, money)
 
     if not plant_items and not c_groups and not p_mixes and not c_mixes:
         raise LLMError(
@@ -3098,10 +3085,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                           _pond_seats(project, existing_features),
                           left_out=left_out):
         _add_warning(project, msg, _water_code(msg))
-    scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
-                                _soil_ph(site_config))
-    _plant_rain_gardens(project, existing_features, plants,
-                        lambda: scoped(**_native_default(site_filters)),
+    _plant_rain_gardens(project, existing_features, plants, wider,
                         target_cover, variant)
 
     if setting == "back":
@@ -3136,10 +3120,12 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     refuse = _with_rain_gardens(existing_features, refuse)
     trade, pool = _with_depths(refuse, composer), plants + company
 
+    leave = (under.kinds - {r["id"] for r in chosen}) if under else ()
+
     def fill(where):
         return _fill_to_cover(project, existing_features, where, pool, density,
                               cover, budget, refuse, grass_share=grass_share,
-                              tall_share=tall_share)
+                              tall_share=tall_share, leave=leave)
     done = fill(ground)
     shaded = [_fit_to_shade(project, existing_features, pool, trade)]
     # What the shade took of the cover is planted again, by the light there is
@@ -3156,7 +3142,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     plan_notes.note_shade(project, *shaded)
     plan_notes.note_rust(project, _part_rust_hosts(
         project, existing_features, pool, trade))
-    _record_budget_note(project, project.placed_plants, budget, budget_dropped)
+    plan_notes.note_budget(project, budget, budget_dropped)
     plan_notes.note_vines(project, existing_features)
     plan_notes.note_hard_to_find(project)
     plan_notes.note_soil(project, _soil_ph(site_config))
@@ -3177,21 +3163,29 @@ def _with_depths(refuse, composer):
     return either
 
 
-def _plan_rain_gardens_only(name, site_config, boundary, existing_features,
-                            plants, site_filters, area_m2, center, density,
-                            cover, variant):
-    """The plan when the only beds asked for are rain gardens (V3.83): each
-    planted by its own rule, fitted to the shade, nothing else added."""
+def _plan_own_ground_only(name, site_config, boundary, existing_features,
+                          plants, site_filters, area_m2, center, density,
+                          cover, variant, under=None, budget=None):
+    """The plan when all the ground asked for has a rule of its own: rain
+    gardens (V3.83), or beds wholly under trees already here (V5.13). Each is
+    planted by its rule, fitted to the shade, nothing else added."""
     from src.permadesign_api import Project, query_plants
     from src import plan_cover
     project = Project.create(name, site_config=site_config, boundary=boundary)
     scoped = _site_scoped_query(query_plants, site_filters, area_m2, center,
                                 _soil_ph(site_config))
-    _plant_rain_gardens(project, existing_features, plants,
-                        lambda: scoped(**_native_default(site_filters)),
-                        plan_cover.target_for(density, cover), variant)
+    target = plan_cover.target_for(density, cover)
+
+    def wider():
+        return scoped(**_native_default(site_filters))
+    if under:
+        _plant_under_trees(project, under, existing_features, plants, wider,
+                           target, variant, _MAX_GENERATED_PLANTS, budget)
+    _plant_rain_gardens(project, existing_features, plants, wider, target,
+                        variant)
     if not project.placed_plants:
-        raise LLMError("nothing that grows here suits the rain garden")
+        raise LLMError("nothing that grows here suits " + (
+            "the shade there" if under else "the rain garden"))
     plan_notes.note_shade(project, _fit_to_shade(
         project, existing_features, plants,
         _with_rain_gardens(existing_features)))
@@ -3221,10 +3215,10 @@ def _street_band(project, boundary, site_config, street_side, pool, keepout,
                 and (not fills or any(point_in_ring(la, ln, r)
                                       for r in fills)))
 
-    line = lot_line.LotLine(boundary)
+    line = lot_line.LotLine(boundary)          # nor under a tree's crown (F463)
     street_band.grade(project, band, get_plant, fits=(
-        lambda row, la, ln: line.holds(row, la, ln) and not (
-            composer is not None and composer.forward(row, la, ln))))
+        lambda row, la, ln: line.holds(row, la, ln) and is_clear(la, ln, keepout)
+        and not (composer is not None and composer.forward(row, la, ln))))
     done = street_band.plant_band(project, band, pool, get_plant=get_plant,
                                   keep=keep)
     if done["added"]:

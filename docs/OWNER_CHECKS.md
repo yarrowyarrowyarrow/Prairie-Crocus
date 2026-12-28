@@ -1204,6 +1204,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: about the number it said (nine plans in ten came within 20% under and 40% over), and its price within the range or close to it.
   - Wrong if: the plan holds twice or half what was said. Write down the yard's size and which answers you chose: the figure was measured on made-up yards.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F411)
+- [ ] **A yard with a leafy tree in it (Placement → Yard → Tree, or Scan this area) → draw a bed round the tree → Plan my yard → See it in 3D → From the street, then walk up to the tree.**
+  - Should see: low plants in patches between the roots, right up to a hand's width or two from the trunk, and nothing tall or woody under the crown. About this plan says "Under the tree already here it planted …". Mark the same tree as an evergreen and plan again: the ground under it stays bare.
+  - Wrong if: a bare circle of soil lies round a leafy tree, the plants there stand in rows, or a shrub stands under the crown.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F463)
 - [ ] **Start screen → open a design you saved before → wait half a minute → look at the window's title, then close the app.**
   - Should see: no star after the design's name, the app closing without a question, and the page you were on still in front. Site Info says the soil and the rain it said when you saved it.
   - Wrong if: a star appears, or it asks to save a design you did not touch. It was tried here with no answers from the climate and soil services, which a session cannot reach.

@@ -287,11 +287,21 @@ def bare_ground(project: dict, *, get_plant=None) -> tuple:
 def fill_points(project: dict, spacing_m: float = 0.6, *,
                 get_plant=None) -> list:
     """``[(lat, lng)]`` on a staggered grid ``spacing_m`` apart over the bare
-    ground: where Fill the gaps plants (OV-9)."""
+    ground: where Fill the gaps plants (OV-9), off a tree's trunk and out from
+    under a conifer, as a plan is (V5.13, F463)."""
     from shapely.geometry import Point
     from shapely.prepared import prep
+    from src.exclusion import keepout_areas
     proj, bare = bare_ground(project, get_plant=get_plant)
     if bare is None or spacing_m <= 0:
+        return []
+    keep = keepout_areas({"features": [
+        f for f in (project or {}).get("features") or []
+        if (f.get("properties") or {}).get("element_type") == "existing_tree"
+    ]}, under=True).geometry(proj)
+    if keep is not None:
+        bare = bare.difference(keep)
+    if bare.is_empty:
         return []
     inside = prep(bare)
     x0, y0, x1, y1 = bare.bounds
