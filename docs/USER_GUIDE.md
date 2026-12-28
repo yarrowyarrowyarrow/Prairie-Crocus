@@ -48,6 +48,11 @@ Two of its sections have a switch on their title (remembered between sessions):
 
 ## 2. Draw your property first
 
+**Find it.** On the **Site** tab, type your address and press Enter. Every address in Edmonton is in the app, so
+one there is found on your own computer, with or without the internet. If several fit, click yours in the list. If
+only your street is found, the map goes there and asks you to click your own yard. **Click my yard on the map**
+does without an address.
+
 Click **⬡ Outline** in the toolbar, then click on the map to add corner points. **Double-click** (or click the first point again) to close it. While you draw, the length of the side you are on and the area so far stand beside the pointer, and **Ctrl+Z** or **Backspace** takes back the last corner. The hardiness zone is found from the outline and shown at the foot of the window.
 
 You can edit an outline later by clicking it, anywhere inside it or on its line (a plant, shape or structure inside it keeps its own click). Drag a blue handle to move that corner, an orange one (on the box around it) to resize, or the inside to move the whole outline. The handles stay until you click outside the outline or press **Esc**, so you can drag one corner after another. Right-click inside it for **Edge Labels**, **Area Label**, **Corner Handles**, **Name…**, Remove Outline and its colour. With **Corner Handles** off, clicking the outline shows no handles, so it cannot be dragged out of shape by accident; switch it back on and they appear straight away. Each outline remembers its own switches.

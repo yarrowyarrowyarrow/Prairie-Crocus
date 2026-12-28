@@ -100,8 +100,10 @@ SERVICES: tuple = (
             "the slope and water maps the bare ground of the City's LiDAR "
             "survey of June 2025; for Scan this area, the same survey (roof "
             "heights, tree crowns), its tree inventory (names) and its tree "
-            "canopy map (evergreen or not)",
-            "City of Edmonton Open Data Licence",
+            "canopy map (evergreen or not). Its list of addresses comes with "
+            "the app, so an address in it is found without asking anyone",
+            "Contains information licensed under the Open Government Licence "
+            "– City of Edmonton",
             "a box around the yard (for the LiDAR, which 512 m square of the "
             "survey holds it)",
             "City of Edmonton"),

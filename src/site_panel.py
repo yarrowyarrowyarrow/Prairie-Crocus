@@ -20,10 +20,9 @@ from __future__ import annotations
 
 import html
 
-import time
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QObject, QSettings, QThread, QTimer, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import Qt, QSettings, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
@@ -32,7 +31,8 @@ from PyQt6.QtWidgets import (
     QListWidget, QListWidgetItem, QProgressBar, QTabWidget, QTextEdit,
 )
 
-from src import glossary, slope_page, ui_style
+from src import address_book, glossary, slope_page, ui_style
+from src.address_flow import GeocodeWorker as _GeocodeWorker
 from src.rain_picture import RainCard
 from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
@@ -130,62 +130,6 @@ def _safe_is_running(thread) -> bool:
         return False
 
 
-# ── Geocode worker (Nominatim, Alberta-bounded) ─────────────────────────────
-
-class _GeocodeWorker(QObject):
-    """Runs a single forward-geocode request off the UI thread."""
-
-    results = pyqtSignal(list)        # list[{label, lat, lng}]; [] = no match
-    failed  = pyqtSignal(str)         # the search could not be made
-
-    #: Nominatim's usage policy allows one request a second, so the second
-    #: search, across both provinces, waits out the rest of that second.
-    WIDEN_AFTER_S = 1.0
-
-    def __init__(self, query: str,
-                 near: "tuple[float, float] | None" = None):
-        super().__init__()
-        self._query = query
-        self._near  = near
-        self._cancelled = False
-
-    def cancel(self):
-        """A newer search replaced this one: ask nothing more."""
-        self._cancelled = True
-
-    @pyqtSlot()
-    def run(self):
-        """``geocode_address`` answers ``None`` when it could not ask, and
-        that is a failure here, not an empty list (V3.19, QF-3, R6). What
-        went wrong goes to the log; the panel's words say what to do."""
-        try:
-            from src.property_data import geocode_address
-            started = time.monotonic()
-            hits = geocode_address(self._query, near=self._near)
-            if hits == [] and self._near is not None:
-                hits = self._across_both_provinces(geocode_address, started)
-        except Exception as exc:  # noqa: BLE001 — a search never takes the panel down
-            from src.log import get_logger
-            get_logger(__name__).warning("address search failed: %s", exc)
-            hits = None
-        if hits is None:
-            self.failed.emit("unreachable")
-        else:
-            self.results.emit(list(hits))
-
-    def _across_both_provinces(self, geocode, started: float):
-        """Nothing near the map's view: ask once more across Alberta and
-        Saskatchewan (V3.19, QF-3 review). The view only biases the search,
-        and the map opens on Edmonton, so "Calgary" or a Saskatoon address
-        found nothing within 50 km and was then told no such address exists
-        in either province. One more request, only on a miss, and none for a
-        search the next keystroke has already replaced."""
-        time.sleep(max(0.0, self.WIDEN_AFTER_S - (time.monotonic() - started)))
-        if self._cancelled:
-            return []
-        return geocode(self._query)
-
-
 class _QuestionWords(QLabel):
     """A Field Notes question, wrapping beside the box it ticks (V3.03).
 
@@ -232,6 +176,9 @@ class SitePanel(QWidget):
     # selected a result; MainWindow places the pin on the map and the
     # usual site_pin_placed flow then fills in site data.
     address_resolved = pyqtSignal(float, float, str)   # lat, lng, label
+    # …or only its street or its town is known: the map goes there and the
+    # next click on it is the yard (V5.13). The address that was typed, or "".
+    street_found = pyqtSignal(float, float, str)
 
     # Auto-generated slope contours / ramp overlay (formerly on Analysis tab).
     # Lives here because it's site-scale terrain analysis, alongside the
@@ -436,6 +383,7 @@ class SitePanel(QWidget):
             "QListWidget::item:selected { background: #2e7d32; color: #ffffff; }"
         )
         self._addr_results.itemClicked.connect(self._on_address_pick)
+        self._addr_results.itemActivated.connect(self._on_address_pick)  # Enter
         pin_layout.addWidget(self._addr_results)
 
         # Existing pin label / coords readout.
@@ -1988,29 +1936,52 @@ class SitePanel(QWidget):
         self._addr_results.setVisible(False)
         self._say(self.COULD_NOT_SEARCH_TEXT, warn=True)
 
+    #: Above more than one answer, which stood there without a word (V5.13).
+    WHICH_TEXT = "Which of these is yours?"
+    STREET_TEXT = ("That house number was not found. Here is its street: now "
+                   "click your own yard on the map.")
+    CLICK_TEXT = "Now click your own yard on the map."
+
     def _on_geocode_results(self, hits: list):
         self._addr_results.clear()
+        self._addr_results.setVisible(False)
         if not hits:
-            self._addr_results.setVisible(False)
             self._say(self.NO_MATCH_TEXT, warn=True)
+            return
+        if len(hits) == 1 and hits[0].get("match") in (address_book.HOUSE,
+                                                       address_book.NEAR):
+            self._take(hits[0])              # nothing to choose from
             return
         for h in hits:
             item = QListWidgetItem(h["label"])
-            item.setData(Qt.ItemDataRole.UserRole, (h["lat"], h["lng"]))
+            item.setData(Qt.ItemDataRole.UserRole, h)
             self._addr_results.addItem(item)
         self._addr_results.setVisible(True)
-        self._say("")
+        self._say(self.WHICH_TEXT)
 
     def _on_address_pick(self, item):
-        data = item.data(Qt.ItemDataRole.UserRole)
-        if not data:
-            return
-        lat, lng = data
-        label = item.text()
-        self._addr_input.setText(label)
+        if not self._addr_results.isHidden():    # a click can activate as well
+            self._take(item.data(Qt.ItemDataRole.UserRole))
+
+    def _take(self, hit: dict):
+        """A house gets the pin; a street gets the map, and the next click on
+        it is the yard (``address_book``'s ``near``)."""
+        place = float(hit["lat"]), float(hit["lng"])
+        self._addr_input.setText(hit["label"])
         self._addr_results.clear()
         self._addr_results.setVisible(False)
-        self.address_resolved.emit(float(lat), float(lng), label)
+        if hit.get("match") == address_book.NEAR:
+            address = hit.get("address") or ""
+            self._say(self.STREET_TEXT if address else self.CLICK_TEXT)
+            self.street_found.emit(*place, address)
+        else:
+            self._say("")
+            self.address_resolved.emit(*place, hit["label"])
+
+    def click_given_up(self):
+        """Esc: the line that asked for a click asks for nothing now."""
+        if self._lbl_status.text() in (self.STREET_TEXT, self.CLICK_TEXT):
+            self._say("")
 
     def _cancel_geocode(self):
         """Detach the in-flight geocode worker without blocking — see

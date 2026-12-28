@@ -166,6 +166,28 @@ def validate(doc: Mapping, folder_key: str) -> list[str]:
         errs.extend(examples_errors(doc["examples"]))
     if "scan" in doc:
         errs.extend(scan_errors(doc["scan"]))
+    if "addresses" in (doc.get("address_search") or {}):
+        errs.extend(addresses_errors(doc["address_search"]["addresses"]))
+    return errs
+
+
+#: What a pack's own address list must say of itself (V5.13, F453): the file,
+#: the town it is of, whose it is, and what the script that makes it reads.
+ADDRESSES_NEED = ("file", "town", "province", "source", "licence", "url",
+                  "columns")
+
+
+def addresses_errors(block) -> list[str]:
+    """What is wrong with ``address_search.addresses``, as sentences."""
+    if not isinstance(block, Mapping):
+        return ["address_search.addresses must be an object"]
+    errs = []
+    missing = [k for k in ADDRESSES_NEED if not block.get(k)]
+    if missing:
+        errs.append(f"address_search.addresses is missing "
+                    f"{', '.join(missing)}")
+    if block.get("url") and not str(block["url"]).startswith("https://"):
+        errs.append("address_search.addresses.url must be an https address")
     return errs
 
 
@@ -397,6 +419,11 @@ def animal_records_path(key: str) -> str:
     """How often each animal is recorded near the pack's place and across its
     province (``src.fauna_fit``, V3.37)."""
     return os.path.join(_data_dir(), "regions", key, "animal_records.json")
+
+
+def addresses_path(key: str, name: str) -> str:
+    """The pack's own list of addresses (``src.address_book``, V5.13)."""
+    return os.path.join(_data_dir(), "regions", key, os.path.basename(name))
 
 
 def _distance(a, b) -> float:

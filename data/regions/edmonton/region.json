@@ -24,7 +24,23 @@
   },
   "address_search": {
     "placeholder": "Search an address in the Edmonton region",
-    "margin_km": 20
+    "margin_km": 20,
+    "addresses": {
+      "file": "addresses.txt.gz",
+      "town": "Edmonton",
+      "province": "Alberta",
+      "source": "City of Edmonton Open Data, Parcel Addresses",
+      "licence": "Contains information licensed under the Open Government Licence – City of Edmonton",
+      "url": "https://data.edmonton.ca/resource/ut27-nrpn.csv",
+      "columns": {
+        "number": "house_number",
+        "street": "street_name",
+        "lat": "latitude",
+        "lng": "longitude",
+        "kind": "object_type",
+        "whole": "PARCEL"
+      }
+    }
   },
   "climate": {
     "station": "Edmonton City Centre A",

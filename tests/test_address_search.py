@@ -9,6 +9,9 @@ for a search that could not be made, and the panel says which happened.
 
 The suite is offline (tests/__init__.py raises ``URLError`` for anything past
 the machine), so the real offline path is the one a test takes by default.
+
+Since V5.13 (F453) the pack's own list is asked first, and a street or a town
+is somewhere to go and look, not where the yard is.
 """
 
 import os
@@ -37,6 +40,10 @@ except Exception:                                          # noqa: BLE001
     _HAVE_QT = False
 
 _ADDRESS = "10423 Saskatchewan Drive NW, Edmonton"
+#: One that no pack's list has, for what only the outside search can answer.
+_ELSEWHERE = "10423 Main Street, Vegreville"
+#: The City's own: on the pack's list, and nobody's home.
+_CITY_HALL = "1 Sir Winston Churchill Square"
 
 _PLACE = {"lat": "53.5232", "lon": "-113.4935", "importance": 0.4,
           "display_name": "10423, Saskatchewan Drive NW, Edmonton, Alberta",
@@ -115,7 +122,7 @@ class TestThePanelSaysWhich(unittest.TestCase):
         self.addCleanup(panel.deleteLater)
         return panel
 
-    def _search(self, panel, query=_ADDRESS, timeout=20.0):
+    def _search(self, panel, query=_ELSEWHERE, timeout=20.0):
         """Press Find as a person does, then wait for the answer: the search
         runs on its own thread and answers through the event loop."""
         panel._addr_input.blockSignals(True)       # no typeahead timer
@@ -170,7 +177,7 @@ class TestThePanelSaysWhich(unittest.TestCase):
         """The review's other case: the map opens on Edmonton, the search is
         biased to 50 km round the view, and "Calgary" found nothing there. It
         is asked again across both provinces before the panel says no."""
-        from src.site_panel import _GeocodeWorker
+        from src.site_panel import SitePanel, _GeocodeWorker
         panel = self._panel()
         panel.attach_map_widget(mock.Mock(last_center=(53.5461, -113.4938)))
         calgary = dict(_PLACE, lat="51.0447", lon="-114.0719",
@@ -186,7 +193,7 @@ class TestThePanelSaysWhich(unittest.TestCase):
                 mock.patch.object(property_data, "_http_get_json",
                                   side_effect=nominatim):
             said = self._search(panel, "Calgary")
-        self.assertEqual(said, "")
+        self.assertEqual(said, SitePanel.WHICH_TEXT)
         self.assertEqual(panel._addr_results.count(), 1)
         self.assertIn("Calgary", panel._addr_results.item(0).text())
         self.assertEqual(len(asked), 2)
@@ -200,12 +207,105 @@ class TestThePanelSaysWhich(unittest.TestCase):
         self.assertNotIn("internet", said)
 
     def test_a_match_is_listed(self):
+        """…with a question over it: a list stood there without a word."""
+        from src.site_panel import SitePanel
         panel = self._panel()
         with mock.patch.object(property_data, "_http_get_json",
                                return_value=[_PLACE]):
             said = self._search(panel)
-        self.assertEqual(said, "")
+        self.assertEqual(said, SitePanel.WHICH_TEXT)
         self.assertEqual(panel._addr_results.count(), 1)
+
+    # ── the pack's own list first (F453, V5.13) ─────────────────────────────
+
+    def _heard(self, panel):
+        heard = []
+        panel.address_resolved.connect(lambda *a: heard.append(("pin",) + a))
+        panel.street_found.connect(lambda *a: heard.append(("street",) + a))
+        return heard
+
+    def test_a_house_on_the_list_gets_the_pin_and_nobody_is_asked(self):
+        panel = self._panel()
+        heard = self._heard(panel)
+        with mock.patch.object(property_data, "_http_get_json",
+                               side_effect=AssertionError("asked")) as asked:
+            self._search(panel, _CITY_HALL)
+        asked.assert_not_called()
+        self.assertEqual([h[0] for h in heard], ["pin"])
+        self.assertEqual(heard[0][3], "1 Sir Winston Churchill Square NW, "
+                                      "Edmonton, Alberta")
+        self.assertTrue(panel._addr_results.isHidden(), "nothing to choose")
+        self.assertEqual(panel._addr_input.text(), heard[0][3])
+
+    def test_a_house_nobody_knows_is_its_street_and_a_click(self):
+        """The street got the pin before, in the middle of the road, and the
+        design its name."""
+        from src.site_panel import SitePanel
+        panel = self._panel()
+        heard = self._heard(panel)
+        with mock.patch.object(property_data, "_http_get_json",
+                               return_value=[]):
+            said = self._search(panel, "5 Sir Winston Churchill Square")
+        self.assertEqual(said, SitePanel.STREET_TEXT)
+        self.assertEqual([h[0] for h in heard], ["street"])
+        self.assertEqual(heard[0][3], "5 Sir Winston Churchill Square NW, "
+                                      "Edmonton, Alberta")
+
+    def test_offline_the_street_is_still_found(self):
+        panel = self._panel()
+        heard = self._heard(panel)
+        self._search(panel, "5 Sir Winston Churchill Square")
+        self.assertEqual([h[0] for h in heard], ["street"])
+
+    def test_a_street_of_another_town_keeps_the_number_typed(self):
+        from src.site_panel import SitePanel
+        street = {"lat": "53.4951", "lon": "-112.0520", "place_rank": 26,
+                  "display_name": "Main Street, Vegreville, Alberta, "
+                                  "T9C 1A1, Canada",
+                  "address": {"state": "Alberta"}}
+        panel = self._panel()
+        heard = self._heard(panel)
+        with mock.patch.object(property_data, "_http_get_json",
+                               return_value=[street]):
+            said = self._search(panel)
+        self.assertEqual(said, SitePanel.STREET_TEXT)
+        self.assertEqual(heard, [("street", 53.4951, -112.0520,
+                                  "10423 Main Street, Vegreville, Alberta")])
+
+    def test_a_town_asks_for_a_click_and_names_nothing(self):
+        from src.site_panel import SitePanel
+        town = {"lat": "53.4951", "lon": "-112.0520", "place_rank": 16,
+                "display_name": "Vegreville, Alberta, Canada",
+                "address": {"state": "Alberta"}}
+        panel = self._panel()
+        heard = self._heard(panel)
+        with mock.patch.object(property_data, "_http_get_json",
+                               return_value=[town]):
+            said = self._search(panel, "Vegreville")
+        self.assertEqual(said, SitePanel.CLICK_TEXT)
+        self.assertEqual(heard, [("street", 53.4951, -112.0520, "")])
+
+    def test_a_row_is_taken_by_a_click_or_by_enter_and_once(self):
+        panel = self._panel()
+        heard = self._heard(panel)
+        panel._on_geocode_results([
+            {"label": "1 A Street", "lat": 53.5, "lng": -113.5},
+            {"label": "1 B Street", "lat": 53.6, "lng": -113.6}])
+        row = panel._addr_results.item(1)
+        panel._addr_results.itemActivated.emit(row)
+        self.assertEqual(heard, [("pin", 53.6, -113.6, "1 B Street")])
+        panel._on_address_pick(None)              # the click that came with it
+        self.assertEqual(len(heard), 1)
+
+    def test_a_click_given_up_asks_for_nothing(self):
+        from src.site_panel import SitePanel
+        panel = self._panel()
+        panel._say(SitePanel.STREET_TEXT)
+        panel.click_given_up()
+        self.assertEqual(panel._lbl_status.text(), "")
+        panel._say("Something else")
+        panel.click_given_up()
+        self.assertEqual(panel._lbl_status.text(), "Something else")
 
     def test_a_failure_clears_the_last_search_s_matches(self):
         panel = self._panel()
@@ -217,6 +317,9 @@ class TestThePanelSaysWhich(unittest.TestCase):
     def test_the_words_are_plain(self):
         """What happened and what to do, no error text (09-words.md §1)."""
         from src.site_panel import SitePanel
+        for text in (SitePanel.STREET_TEXT, SitePanel.CLICK_TEXT,
+                     SitePanel.WHICH_TEXT):
+            self.assertLessEqual(text.count(". "), 1, text)
         for text in (SitePanel.COULD_NOT_SEARCH_TEXT, SitePanel.NO_MATCH_TEXT):
             self.assertLessEqual(text.count(". "), 1, text)     # two sentences
             for word in ("failed", "error", "Nominatim", "URLError", "("):
@@ -228,7 +331,7 @@ class TestThePanelSaysWhich(unittest.TestCase):
 
     def test_an_exception_in_the_search_is_a_failure_not_a_crash(self):
         from src.site_panel import _GeocodeWorker
-        worker = _GeocodeWorker(_ADDRESS)
+        worker = _GeocodeWorker(_ELSEWHERE)
         failed, results = [], []
         worker.failed.connect(failed.append)
         worker.results.connect(results.append)
@@ -254,8 +357,8 @@ class TestAMissNearTheViewAsksBothProvinces(unittest.TestCase):
     def _run(self, answers, near=_EDMONTON, *, on_first=None):
         """Run a worker against a stubbed Nominatim that answers ``answers``
         in turn; return (what it emitted, the URLs it asked, its sleeps)."""
-        from src import site_panel
-        worker = site_panel._GeocodeWorker("Calgary", near=near)
+        from src import address_flow
+        worker = address_flow.GeocodeWorker("Calgary", near=near)
         out = []
         worker.results.connect(lambda hits: out.append(("results", hits)))
         worker.failed.connect(lambda why: out.append(("failed", why)))
@@ -269,7 +372,7 @@ class TestAMissNearTheViewAsksBothProvinces(unittest.TestCase):
 
         with mock.patch.object(property_data, "_http_get_json",
                                side_effect=nominatim), \
-                mock.patch.object(site_panel.time, "sleep") as sleep:
+                mock.patch.object(address_flow.time, "sleep") as sleep:
             worker.run()
         return out, asked, [c.args[0] for c in sleep.call_args_list]
 

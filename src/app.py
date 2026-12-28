@@ -47,8 +47,8 @@ from src.controllers.map_events import MapEventRouter
 from src.controllers.generation import GenerationController
 from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
-from src import accessible_names, data_sources_flow, drawing_flow, feedback_flow
-from src import keyboard_help, tree_edit_flow
+from src import accessible_names, address_flow, data_sources_flow, drawing_flow
+from src import feedback_flow, keyboard_help, tree_edit_flow
 from src import selection_move, tree_details
 from src import indicator_style, target_size
 from src import month_tasks, onboarding_flow, start_flow, status_line
@@ -990,6 +990,9 @@ class MainWindow(QMainWindow):
         # Address search → drop pin on map (the bridge then notifies us
         # back via site_pin_placed and the usual fetch flow runs).
         self.site_panel.address_resolved.connect(self._on_address_resolved)
+        # …or a street, whose houses it does not know: the next click is the yard.
+        self.site_panel.street_found.connect(
+            lambda *place: address_flow.ask_for_a_click(self, *place))
         # Manual contour drawing controls live on the Site tab now.
         self.site_panel.contour_requested.connect(self._on_contour_requested)
         self.site_panel.contour_cleared.connect(self._on_contour_cleared)
@@ -1560,15 +1563,7 @@ class MainWindow(QMainWindow):
         self.map_widget.cancel_draw()
         # Also bail out of an armed manual pin-drop, since Esc / Cancel
         # is the user's universal "back out" gesture.
-        if getattr(self, "_site_pin_mode", False):
-            self._site_pin_mode = False
-            self.map_widget.set_site_pin_drop_mode(False)
-            try:
-                self.map_widget.bridge.map_clicked.disconnect(
-                    self._on_site_pin_click
-                )
-            except (TypeError, RuntimeError):
-                pass
+        address_flow.given_up(self)
         self._set_mode_label("Ready")
         self.toolbar.reset_draw_buttons()
         # Drop any in-flight polyculture recipe — the user explicitly
@@ -1696,81 +1691,15 @@ class MainWindow(QMainWindow):
 
     def _enter_site_pin_mode(self):
         """Manual pin-drop: next map click places the pin."""
-        self._site_pin_mode = True
-        self._set_mode_label("Click your yard on the map")
-        # Visual affordance — switch the map cursor to a crosshair so the
-        # user can see that the next click is going to drop a point.
-        self.map_widget.set_site_pin_drop_mode(True)
-        # One-shot connection to map_clicked
-        try:
-            self.map_widget.bridge.map_clicked.disconnect(self._on_site_pin_click)
-        except Exception:
-            pass
-        self.map_widget.bridge.map_clicked.connect(self._on_site_pin_click)
+        address_flow.ask_for_it(self)
 
     def _on_site_pin_click(self, lat: float, lng: float):
         # Shim → MapEventRouter; see src/controllers/map_events.py.
         return self._map_events._on_site_pin_click(lat, lng)
 
     def _start_pin_reverse_geocode(self, lat: float, lng: float):
-        """Look up the actual address for a manually-dropped pin.
-
-        Runs Nominatim's reverse geocode off the UI thread; if it
-        succeeds we re-place the pin with the resolved label so the Site
-        panel shows a real address instead of just lat/lng.
-        """
-        # Cancel any prior reverse-geocode worker first.
-        prev_worker = getattr(self, "_revgeo_worker", None)
-        prev_thread = getattr(self, "_revgeo_thread", None)
-        self._revgeo_worker = None
-        self._revgeo_thread = None
-        if prev_worker is not None:
-            try:
-                prev_worker.results.disconnect()
-            except (TypeError, RuntimeError):
-                pass
-        # Use the same safe-isRunning pattern as site_panel — calling
-        # isRunning() on a QThread whose C++ side has been deleteLater'd
-        # raises RuntimeError, which used to crash the app on rapid
-        # consecutive pin actions.
-        from src.site_panel import _safe_is_running as _safe_is_running_thread
-        if _safe_is_running_thread(prev_thread):
-            try:
-                prev_thread.quit()
-            except RuntimeError:
-                pass
-
-        from PyQt6.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
-
-        class _RevGeoWorker(QObject):
-            results = pyqtSignal(float, float, str)  # lat, lng, label ("" on fail)
-
-            def __init__(self, lat: float, lng: float):
-                super().__init__()
-                self._lat = lat
-                self._lng = lng
-
-            @pyqtSlot()
-            def run(self):
-                try:
-                    from src.property_data import reverse_geocode
-                    label = reverse_geocode(self._lat, self._lng) or ""
-                except Exception:
-                    label = ""
-                self.results.emit(self._lat, self._lng, label)
-
-        thread = QThread(self)
-        worker = _RevGeoWorker(lat, lng)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.results.connect(self._on_pin_reverse_geocode_done)
-        # Auto-teardown chain (same pattern as site_panel._start_fetch).
-        worker.results.connect(thread.quit)
-        worker.results.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-        self._revgeo_worker = worker
-        self._revgeo_thread = thread
-        thread.start()
+        """Look up the actual address for a manually-dropped pin."""
+        address_flow.look_up(self, lat, lng)
 
     def _on_pin_reverse_geocode_done(self, lat: float, lng: float, label: str):
         # Shim → MapEventRouter; see src/controllers/map_events.py.

@@ -28,7 +28,7 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import (ground_picture, outline_check, shade_words, site_data_flow,
+from src import (address_flow, ground_picture, outline_check, shade_words, site_data_flow,
                  slope_page, status_line)
 from src.climate import get_zone
 from src.controllers.undo_support import undoable
@@ -1549,24 +1549,7 @@ class MapEventRouter:
         self._main.map_widget.zoom_to_site_pin(lat, lng, PIN_ZOOM)
 
     def _on_site_pin_click(self, lat: float, lng: float):
-        if not getattr(self._main, "_site_pin_mode", False):
-            return
-        self._main._site_pin_mode = False
-        self._main.map_widget.set_site_pin_drop_mode(False)
-        try:
-            self._main.map_widget.bridge.map_clicked.disconnect(
-                self._main._on_site_pin_click
-            )
-        except Exception:
-            pass
-        # Drop the pin immediately with just coordinates so the user gets
-        # instant feedback, then resolve the actual address in the
-        # background and refresh the pin label once we have it.
-        self._main.map_widget.place_site_pin(lat, lng, "")
-        # The map stayed at city scale, seven zoom levels from the yard the
-        # next step draws round (V3.19, QF-2, R7).
-        self._main.map_widget.zoom_to_site_pin(lat, lng, PIN_ZOOM)
-        self._main._start_pin_reverse_geocode(lat, lng)
+        address_flow.clicked(self._main, lat, lng)
 
     def _on_pin_reverse_geocode_done(self, lat: float, lng: float,
                                        label: str):

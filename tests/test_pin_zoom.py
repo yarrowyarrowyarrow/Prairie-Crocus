@@ -152,6 +152,59 @@ class TestWhoAsksForIt(unittest.TestCase):
         MapEventRouter(main)._on_site_pin_click(53.52, -113.49)
         self.assertEqual(main.zooms(), [])
 
+    def test_a_yard_whose_house_nobody_knows(self):
+        """F453 (V5.13): the search knew the street. The map goes there, no
+        pin does, and the click that follows keeps the address typed."""
+        from src import address_flow
+        main = _Main()
+        main._site_pin_mode = False
+        address_flow.ask_for_a_click(main, 53.52, -113.49, "12 Elise Close")
+        self.assertEqual(main.zooms(), [mock.call(53.52, -113.49, PIN_ZOOM)])
+        main.map_widget.place_site_pin.assert_not_called()
+        self.assertTrue(main._site_pin_mode)
+        main.map_widget.bridge.map_clicked.connect.assert_called_once_with(
+            main._on_site_pin_click)
+        MapEventRouter(main)._on_site_pin_click(53.5201, -113.4902)
+        main.map_widget.place_site_pin.assert_called_once_with(
+            53.5201, -113.4902, "12 Elise Close")
+        main._start_pin_reverse_geocode.assert_not_called()
+        # …once: the next pin put down by hand is looked up again.
+        address_flow.ask_for_it(main)
+        MapEventRouter(main)._on_site_pin_click(53.53, -113.50)
+        main._start_pin_reverse_geocode.assert_called_once_with(53.53, -113.50)
+
+    def test_esc_before_the_click(self):
+        from src import address_flow
+        main = _Main()
+        main.site_panel.click_given_up = mock.MagicMock()
+        address_flow.ask_for_it(main, "12 Elise Close")
+        address_flow.given_up(main)
+        self.assertFalse(main._site_pin_mode)
+        main.site_panel.click_given_up.assert_called_once_with()
+        MapEventRouter(main)._on_site_pin_click(53.53, -113.50)
+        main.map_widget.place_site_pin.assert_not_called()
+        address_flow.given_up(main)              # nothing to give up
+        main.site_panel.click_given_up.assert_called_once_with()
+
+    def test_the_address_under_a_click(self):
+        """The pack's own list first; OpenStreetMap only for the rest."""
+        from src import address_book, address_flow
+        with mock.patch.object(address_book, "at", return_value="1 A Street"), \
+                mock.patch("src.property_data.reverse_geocode") as asked:
+            self.assertEqual(address_flow.address_of(53.5, -113.5),
+                             "1 A Street")
+            asked.assert_not_called()
+        with mock.patch.object(address_book, "at", return_value=""), \
+                mock.patch("src.property_data.reverse_geocode",
+                           return_value="12, Main Street, Leduc, Alberta, "
+                                        "T9E 1A1, Canada"):
+            self.assertEqual(address_flow.address_of(53.26, -113.55),
+                             "12 Main Street, Leduc, Alberta")
+        with mock.patch.object(address_book, "at", return_value=""), \
+                mock.patch("src.property_data.reverse_geocode",
+                           return_value=None):
+            self.assertEqual(address_flow.address_of(53.26, -113.55), "")
+
     def test_not_the_pin_coming_back_from_the_page(self):
         """The page reports a pin it is given: a drag, an undo and the
         reverse lookup's label all arrive here, and none of them is a person

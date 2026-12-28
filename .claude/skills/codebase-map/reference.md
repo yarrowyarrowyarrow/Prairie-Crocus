@@ -194,6 +194,8 @@ added; trust the source over this list).
 | `src/climate.py` | Hardiness zone lookup + growing-degree-day stats |
 | `src/ecoregion.py` | Point-in-polygon lookup of Alberta ecoregions (V1.36) |
 | `src/property_data.py` | Auto-fill site data for a property pin |
+| `src/address_book.py` | The addresses a region pack carries, searched on this computer; Qt-free, sends nothing (V5.13) |
+| `src/address_flow.py` | The address search's worker, and the click that says which yard when only its street is known (V5.13) |
 
 ## Buildings / OSM / shared plumbing
 

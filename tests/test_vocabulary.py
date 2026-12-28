@@ -76,6 +76,8 @@ SIMPLE_MODULES = (
     "scene3d_creature_card.py",
     # V5.13 (F435): the year's rain and snow, under Site Info's four lines.
     "rain_picture.py",
+    # V5.13 (F453): a yard found by its address, or by a click.
+    "address_flow.py", "address_book.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.

@@ -176,7 +176,7 @@ names them, and still a change every install gets with the next build.
 
 | File | Read by |
 |---|---|
-| `data/regions/<key>/` (for Edmonton: `region.json`, `local_flora.json`, `local_flora_rulings.json`, `stock.json`, `animal_records.json`, `lidar_index.json`) | `src/region.py` and the modules behind it (`src/local_flora.py`, `src/local_stock.py`, `src/fauna_fit.py`, `src/city_lidar.py`). **What is true of one place lives here**, never in a module (`tests/test_region_guard.py`). |
+| `data/regions/<key>/` (for Edmonton: `region.json`, `local_flora.json`, `local_flora_rulings.json`, `stock.json`, `animal_records.json`, `lidar_index.json`, `addresses.txt.gz`) | `src/region.py` and the modules behind it (`src/local_flora.py`, `src/local_stock.py`, `src/fauna_fit.py`, `src/city_lidar.py`, `src/address_book.py`). The address list is written by `scripts/build_address_list.py` and never by hand. **What is true of one place lives here**, never in a module (`tests/test_region_guard.py`). |
 | `data/edition.json` | `src/region.py`, `src/native_here.py` |
 | `data/growth_sources.json` | `src/growth_sources.py` |
 | `data/plant_ranges.json` | `src/site_fit.py`, the website |

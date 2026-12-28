@@ -792,6 +792,7 @@ def geocode_address(query: str, limit: int = 6,
             "lat": lat,
             "lng": lng,
             "house_number": house_number,
+            "rank": it.get("place_rank"),    # a street is 26, a house 30
         }))
 
     out.sort()
