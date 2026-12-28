@@ -29,6 +29,9 @@ it never knew about the vines F181 seats.
   by one plant from its edge, the way a planted bed fills in.
 * **With no free spot, the least crowded one.**
 * **A vine at the foot of a tree or shrub** when one has room (F181's seats).
+* **In the light the plant takes**, for the fill that makes good what the shade
+  took (F448, V5.13): with ``light`` (``plan_shade.Light``) a spot the house or
+  a tree already here shades more than the plant bears is passed over.
 
 Ties go to the candidate grid's row-major order, so a design always comes out
 the same way.
@@ -86,7 +89,7 @@ class OpenGround:
     def __init__(self, project, boundary=None, center=None, *,
                  keepout=None, fills=None, cell_env_map=None,
                  spacing_of: Optional[Callable[[int], float]] = None,
-                 composer=None):
+                 composer=None, light=None):
         from src.exclusion import as_keepout, keepout_areas
         self._project = project
         self._poly = _polygon(boundary)
@@ -97,6 +100,7 @@ class OpenGround:
         self._env = dict(cell_env_map or {})
         self._spacing_of = spacing_of or _generator_spacing
         self.composer = composer
+        self._light = light
         self._rows: dict = {}
         self._spacings: dict = {}
         ring = self._poly[0] if self._poly else []
@@ -128,6 +132,7 @@ class OpenGround:
         cands = self._clear(self._grid(placed, own), own)
         # A crown stays inside the lot line (F446, V5.13).
         cands = self._line.roomiest(row, cands)
+        cands = [c for c in cands if self._lit(row, *c)] or cands
         if ok is not None:
             cands = [c for c in cands if ok(*c)]
             if not cands:
@@ -165,10 +170,10 @@ class OpenGround:
         alone; starting each run there, a fifth to a half still did."""
         comp = self.composer
         if comp is None:
-            return self.spot_for(row)
+            return self.spot_for(row, ok=lambda la, ln: self._lit(row, la, ln))
 
         def refuse(la: float, ln: float) -> bool:
-            return comp.misplaced(row, la, ln)
+            return comp.misplaced(row, la, ln) or not self._lit(row, la, ln)
 
         placed = self._project.placed_plants
         last = placed[-1] if placed else None
@@ -204,7 +209,8 @@ class OpenGround:
         knit = pid in comp.matrix
         if not mine:
             return self.seed_spot(row) or (self._knit(row) if knit else None)
-        best = self._bud(row, mine, lambda la, ln: comp.astray(row, la, ln))
+        best = self._bud(row, mine, lambda la, ln: (
+            comp.astray(row, la, ln) or not self._lit(row, la, ln)))
         return best if best is not None or not knit else self._knit(row)
 
     def _bud(self, row: dict, around: list, refuse: Callable,
@@ -256,7 +262,8 @@ class OpenGround:
         """:meth:`spot_for`'s gap for a kind that knits, unless it is astray
         of the kind's depth (V3.88): the gaps at each depth are its own."""
         spot = self.spot_for(row)
-        return None if self.composer.astray(row, *spot) else spot
+        return (None if self.composer.astray(row, *spot)
+                or not self._lit(row, *spot) else spot)
 
     def seed_spot(self, row: dict) -> Optional[tuple[float, float]]:
         """Where a kind the plan has none of starts a drift (V3.88, the wide
@@ -276,8 +283,9 @@ class OpenGround:
         for la, ln in self._grid(placed, own):
             x, y = self._proj.to_xy(la, ln)
             room = _room(x, y, *near)
-            if room < SEED_ROOM or (comp is not None and (
-                    comp.astray(row, la, ln) or comp.misplaced(row, la, ln))):
+            if room < SEED_ROOM or not self._lit(row, la, ln) or (
+                    comp is not None and (comp.astray(row, la, ln)
+                                          or comp.misplaced(row, la, ln))):
                 continue
             if self._keepout and not is_clear(la, ln, self._keepout,
                                               own / 2.0):
@@ -289,6 +297,10 @@ class OpenGround:
             if best_key is None or key > best_key + 1e-9:
                 best, best_key = (la, ln), key
         return best
+
+    def _lit(self, row: dict, lat: float, lng: float) -> bool:
+        """Whether ``row`` takes the light there (no ``light``: it does)."""
+        return self._light is None or self._light.suits(row, lat, lng)
 
     # ── Candidates ──────────────────────────────────────────────────────────
 

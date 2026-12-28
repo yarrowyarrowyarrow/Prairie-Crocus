@@ -288,6 +288,8 @@ MODULES = {
     "plan_cover": "src.plan_cover",
     "plan_leaves_out": "src.plan_leaves_out",
     "plan_structures": "src.plan_structures",
+    "plan_food": "src.plan_food",
+    "plan_shade": "src.plan_shade",
     "sight_lines": "src.sight_lines",
     "lot_line": "src.lot_line",
     "street_band": "src.street_band",
@@ -468,16 +470,28 @@ RULES: tuple = (
          "and middle plants and the best-ranked dry plants of its pool, "
          "herbaceous only and the widest first: {plan_cover.FILLER_KINDS} "
          "kinds taking turns, from the {plan_cover.POOL_FILLERS} "
-         "best-ranked, passing over a plant that spreads less than "
-         "{plan_cover.MIN_SPREAD_M:g} m once grown while bigger ones are on "
-         "offer. A spot that adds less than "
+         "best-ranked and, where those find no more room, from the next "
+         "{plan_cover.POOL_FILLERS} and so on, passing over a plant that "
+         "spreads less than {plan_cover.MIN_SPREAD_M:g} m once grown while "
+         "bigger ones are on offer. A spot that adds less than "
          "{plan_cover.MIN_GAIN:.0%} of a plant's own spread in new cover is "
          "not open ground.",
-         "Since V3.28 (PY-4); the widest first since V3.29",
+         "Since V3.28 (PY-4); the widest first since V3.29, down the whole "
+         "list since V5.13",
          "A fill that could take shrubs filled a yard with 4.5 m "
          "chokecherries; 64 violets, 22 cm each, added 2 m² to a 150 m² "
-         "yard.",
+         "yard. A dozen that were all tall, or all at their share, left a "
+         "third of a bed bare with sixty more plants on the list.",
          also=("plan_cover.FILLER_TYPES",)),
+    Rule("berries", "How many",
+         "A plan asked for berries chooses only plants with fruit or nuts to "
+         "pick. What the fill adds to them comes from the yard's other "
+         "plants too, none of them recorded as poisonous to people.",
+         "Since V5.13 (F447)",
+         "Few berries are low enough to fill a bed: with every box ticked a "
+         "plan was 68 strawberries and a third of the bed bare. A berry "
+         "needs a bee to set fruit, and somebody will be picking there.",
+         also=("plan_food.FRUIT", "plan_food.PICKED_AMONG")),
     # ── Variety ──
     Rule("kinds", "Variety",
          "One kind of plant for about every {plan_layers.M2_PER_KIND:g} m² "
@@ -708,7 +722,7 @@ RULES: tuple = (
          "is. A stem moved in keeps {lot_line.APART:g} of its spacing from "
          "the next.",
          "Since V5.13 (F446)",
-         "On four Edmonton lots two thirds of the plans' big shrubs stood "
+         "On four city lots two thirds of the plans' big shrubs stood "
          "with their crowns over the line, by up to 2 m: through the fence, "
          "and the neighbour's to cut. Half the grown width is what extension "
          "services answer when they are asked.",
@@ -775,6 +789,22 @@ RULES: tuple = (
          "none, plants flowering in months nothing else does.",
          "Since V1.62",
          "The critic mends gaps; it does not take over the design (P8)."),
+    Rule("shade_trade", "Mending",
+         "A plant that would stand in more shade from a building or a tree "
+         "already there than its recorded needs take becomes a kind of the "
+         "same layer that takes it, where it stands: the plan's own kinds "
+         "first, and at most {plan_shade.TALLER_TIMES:g} times as tall or "
+         "{plan_shade.TALLER_M:g} m taller where one is to be had. Where "
+         "nothing takes it the plant is left out. If that bares "
+         "{plan_cover.SHORT_BY:.0%} of the ground or more, it is filled "
+         "again, each plant in light that it takes.",
+         "Since V3.52 (F264); filled again since V5.13 (F448)",
+         "Sun plants put where the house shades the ground most of the day "
+         "were gone by the fifth summer in the app's own 3D view. The kinds "
+         "that take shade are fewer and narrower: a narrow lot between two "
+         "tall houses fell from 70% cover to 50.",
+         also=("plan_shade.SHORTER_SHARE", "plan_shade.PASSES",
+               "plan_shade.JUDGED_YEAR", "plan_shade.SPOT_M")),
 )
 
 

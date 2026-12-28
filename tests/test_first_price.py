@@ -21,9 +21,8 @@ from tests._support import temp_db  # noqa: E402
 
 temp_db()
 
-from src import sourcing, yard_overview  # noqa: E402
-from src.llm_design import (  # noqa: E402
-    _fill_to_cover, generate_design_offline)
+from src import plan_notes, sourcing, yard_overview  # noqa: E402
+from src.llm_design import generate_design_offline  # noqa: E402
 from src.plan_cover import COVER_TARGETS, estimate  # noqa: E402
 
 LAT, LNG = 53.5461, -113.4938
@@ -79,27 +78,29 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
             [sourcing.about(n) for n in (0, 43, 96, 212, 961, 1049, 4567)],
             [0, 40, 100, 200, 950, 1000, 4600])
 
-    def test_berries_alone_never_come_to_more(self):
-        """*Food for people* leaves a plan few kinds to fill with, and the
-        words say *up to*."""
-        for area in (60, 200):
-            plants, _low, high, _cover = plan(
-                area, "now", "back", AS_IT_OPENS + ["food_producing"])
+    def test_a_plan_of_berries_comes_to_as_much(self):
+        """*Food for people* left a plan few kinds to fill with, and the words
+        said *up to*. Flowers fill the ground the berries leave since V5.13
+        (F447): 24 such plans held 0.7 to 1.2 of the plants said, at 0.7 to
+        1.4 of the price."""
+        for area in (60, 150):
+            plants, _low, high, cover = plan(
+                area, "now", "front", AS_IT_OPENS + ["food_producing"])
             said = estimate(area, COVER_TARGETS["now"])
             with self.subTest(area):
-                self.assertLessEqual(plants, said["plants"])
-                self.assertLessEqual(high, said["high"])
+                self.assertLess(abs(plants / said["plants"] - 1), 0.30)
+                self.assertLess(abs(high / said["high"] - 1), 0.30)
+                self.assertLess(abs(cover - said["cover"]), 0.08)
 
     def test_a_point_or_two_is_no_shortfall(self):
         """A plan says it fell short where the window would have: "about 69%,
         not 70%" stood under *What I could not do* until V5.05."""
         for reached, said in ((0.69, False), (0.66, False), (0.64, True),
                               (0.27, True)):
-            with mock.patch("src.plan_cover.fill_to_cover", return_value={
-                    "added": 0, "cover": reached, "stopped": "limit"}), \
-                    mock.patch("src.llm_design._add_warning") as warn:
-                _fill_to_cover(None, [], None, [], "", 0.70, None)
-            self.assertEqual(warn.called, said, reached)
+            with mock.patch("src.plan_notes.leave") as leave:
+                plan_notes.note_cover(None, {
+                    "added": 0, "cover": reached, "stopped": "limit"}, 0.70)
+            self.assertEqual(leave.called, said, reached)
 
     def test_the_words_carry_these_figures(self):
         try:

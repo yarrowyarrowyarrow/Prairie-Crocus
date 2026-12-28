@@ -76,8 +76,11 @@ _MUST_TIPS = {
                      "out all that is recorded as poisonous to people, and "
                      "thorny plants. Most plants have no record either way, "
                      "so it does not promise the rest are safe."),
+    # F447 (V5.13).
     "food_producing": ("Plants recorded as having fruit, berries or nuts "
-                       f"people eat. {CHECK_FIRST}"),
+                       "people eat come first. Flowers fill the ground they "
+                       "leave: those are for the bees, not for eating. "
+                       f"{CHECK_FIRST}"),
 }
 
 #: How full (§4.3, decision Y3): ``(key, density for the main pass)``. The
@@ -121,16 +124,13 @@ def must_have_words(place: str = "") -> list:
     return out
 
 
-def fullness_words(key: str, area_m2: float, *, at_most: bool = False) -> str:
+def fullness_words(key: str, area_m2: float) -> str:
     """A How-full choice with its estimate (§4.3): "Fill it now: about 230
-    plants, about $2,100–$4,100". ``at_most`` for a plan of berries alone,
-    which has fewer kinds to fill with: up to that many, and often half."""
+    plants, about $2,100–$4,100". A plan of berries said "up to" until V5.13,
+    when flowers began to fill the ground they leave (F447)."""
     est = estimate(area_m2, COVER_TARGETS[key])
-    n = f"{est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
-    if at_most:
-        n, cost = f"up to {n}", f"up to ${est['high']:,}"
-    else:
-        n, cost = f"about {n}", f"about ${est['low']:,}–${est['high']:,}"
+    n = f"about {est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
+    cost = f"about ${est['low']:,}–${est['high']:,}"
     if key == "now":
         return f"Fill it now: {n}, {cost}"
     if key == "summers":
@@ -390,11 +390,8 @@ class GenerateDesignDialog(QDialog):
         if not self._full:
             return
         m2 = self.area_m2()
-        berries = self._musts.get("food_producing")
         for key, r in self._full.items():
-            r.setText(fullness_words(
-                key, m2,
-                at_most=berries is not None and berries.isChecked()))
+            r.setText(fullness_words(key, m2))
             said = r.isChecked() and ceiling_words(
                 key, m2, in_beds=self.where() == "beds")
             self._ceiling[key].setText(said or "")
@@ -413,9 +410,6 @@ class GenerateDesignDialog(QDialog):
                 cb.setToolTip(_MUST_TIPS[key])
             col.addWidget(cb)
             self._musts[key] = cb
-            if key == "food_producing":
-                cb.toggled.connect(self._say_fullness)
-        self._say_fullness()
         layout.addWidget(box)
 
     def _build_budget(self, layout) -> None:

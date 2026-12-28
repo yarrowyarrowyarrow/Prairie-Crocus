@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.db.plants as _plants_mod  # noqa: E402
 
+from src import yard_kinds  # noqa: E402
+
 _TMP = tempfile.mkdtemp(prefix="permadesign_plan_shade_test_")
 
 LAT0, LNG0 = 53.5232, -113.5263
@@ -215,6 +217,45 @@ class FitTradesWhereItStands(unittest.TestCase):
                              get_plant=_get), {})
 
 
+class TheLightThereIs(unittest.TestCase):
+    """F448, V5.13: the same question, asked of a spot before anything is
+    planted in it."""
+
+    def _light(self, *feats):
+        from src.plan_shade import Light
+        return Light(_Project(_yard((5, 5)).project), list(feats))
+
+    def test_it_answers_as_the_trade_does(self):
+        from src.plan_shade import misfits
+        from src.succession_engine import static_casters_from_project
+        light = self._light(HOUSE)
+        statics = static_casters_from_project({"features": [HOUSE]})
+        seen = set()
+        for n in (0.25, 1.0, 2.0, 3.5, 5.0, 7.0, 9.5):
+            for pid in (1, 2):
+                store = _yard((5, n), pid=pid)
+                p = store.placed_plants[0]
+                fits = not misfits(store.placed_plants, statics, _get)
+                self.assertEqual(light.suits(ROWS[pid], p["lat"], p["lng"]),
+                                 fits, (pid, n))
+                seen.add((pid, fits))
+        self.assertEqual(seen, {(1, True), (1, False), (2, True)})
+
+    def test_an_open_yard_asks_nothing(self):
+        light = self._light()
+        with mock.patch("src.succession_engine.SuccessionEngine",
+                        side_effect=AssertionError("asked")):
+            self.assertTrue(light.suits(ROWS[1], LAT0, LNG0))
+
+    def test_a_spot_is_worked_out_once(self):
+        light = self._light(HOUSE)
+        lat, lng = LAT0 + 1 / KY, LNG0 + 5 / KX
+        first = light.shade(lat, lng)
+        with mock.patch("src.succession_engine.SuccessionEngine",
+                        side_effect=AssertionError("asked again")):
+            self.assertEqual(light.shade(lat, lng), first)
+
+
 class ThePlanSaysWhatItDid(unittest.TestCase):
 
     def test_a_swap_is_a_line_and_a_plant_left_out_is_could_not(self):
@@ -230,8 +271,8 @@ class ThePlanSaysWhatItDid(unittest.TestCase):
              "chose plants that take shade: Dwarf Raspberry and Lindley's "
              "Aster."])
         self.assertEqual(plan_notes.could_not(notes),
-                         ["Nothing that grows here takes the shade of a "
-                          "building, so A and B were left out there."])
+                         ["The shade of a building is too deep for A and B, "
+                          "so they were left out there."])
 
 
 class PlanMyYardReadsTheShade(unittest.TestCase):
@@ -264,6 +305,46 @@ class PlanMyYardReadsTheShade(unittest.TestCase):
         self.assertIn("shade_swap", codes)
         self.assertTrue(any("Shaded by a building" in w
                             for p in placed for w in p.get("why_here") or []))
+
+    def test_what_the_shade_took_is_planted_again(self):
+        """F448: a front bed facing north between two tall houses. The trade
+        left it at half the cover it was asked for, and nobody was told."""
+        from src import plan_cover, yard_overview
+        from src.llm_design import generate_design_offline
+        from src.plan_shade import misfits
+        from src.project_store import ProjectStore
+        from src.succession_engine import static_casters_from_project
+        from src.db.plants import get_plant
+        house = [_building(1.2, 6, 6.4, 22, 8.9), _building(-7, 4, -1, 20, 8.5),
+                 _building(8.6, 4, 14.6, 20, 8.5)]
+        lot = [_ll(e, n)[::-1] for e, n in ((0, 0), (7.6, 0), (7.6, 30),
+                                            (0, 30))]
+        bed = {"type": "Feature",
+               "geometry": {"type": "Polygon", "coordinates": [
+                   [_ll(e, n) for e, n in ((0.4, 22.6), (7.2, 22.6),
+                                           (7.2, 29.4), (0.4, 29.4),
+                                           (0.4, 22.6))]]},
+               "properties": yard_kinds.drawn_props("bed")}
+        feats = house + [bed]
+
+        def plan():
+            made = generate_design_offline(
+                site_config=SITE, boundary=lot, existing_features=feats,
+                goals=["local_native", "pollinator", "well_behaved",
+                       "low_cost"], setting="front", street_side="north",
+                cover=plan_cover.COVER_TARGETS["now"]).as_dict()
+            made["features"] = list(made["features"]) + feats
+            return made, yard_overview.cover(made)["share"]
+        with mock.patch("src.plan_cover.falls_short", return_value=False):
+            _made, left = plan()
+        made, filled = plan()
+        self.assertLess(left, 0.62, "the shade takes too little here: the "
+                                    "test proves nothing")
+        self.assertGreater(filled, 0.65)
+        # By the light there is: the second look finds nothing to trade away.
+        placed = ProjectStore(made).placed_plants
+        self.assertEqual(misfits(placed, static_casters_from_project(
+            {"features": house}), get_plant), [])
 
     def test_an_open_yard_plans_what_it_planned_before(self):
         def spots(project):

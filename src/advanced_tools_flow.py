@@ -199,8 +199,9 @@ class AdvancedBar(QFrame):
         row.addWidget(self.label, 1)
         self.show_btn = QPushButton("Show them")
         self.show_btn.setStyleSheet(
-            "QPushButton { background: #2e4a2e; color: #e8f5e9; border: none; "
-            "border-radius: 4px; padding: 3px 12px; font-size: 13px; }"
+            "QPushButton { background: #2e4a2e; color: #e8f5e9; "
+            "border: 2px solid transparent; "
+            "border-radius: 4px; padding: 1px 10px; font-size: 13px; }"
             "QPushButton:focus { border: 2px solid #ffe082; }")
         self.show_btn.clicked.connect(lambda: _show_them(main))
         row.addWidget(self.show_btn)

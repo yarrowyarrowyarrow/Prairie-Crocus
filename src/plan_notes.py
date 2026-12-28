@@ -11,7 +11,8 @@ line show, and ``generation_notes``, a code for each with what it needs
 code to the simple app's words: a code in :data:`COULD_NOT` becomes a *What I
 could not do* line, a code in :data:`ADVANCED_ONLY` stays in the Design notes.
 A test reads every code the generator can leave and fails on one this table
-does not know.
+does not know. :func:`leave` writes a note down, and the ``note_…`` functions
+under it are the ones a plan ends with (in ``llm_design`` until V5.13).
 
 :func:`summary` is *About this plan*: at most six lines and two *could not*
 lines, in the Overview's voice, its numbers computed by the functions the
@@ -39,11 +40,17 @@ COULD_NOT = {
                     "on it.",
     "cover_short": "It covers about {cover}% of the ground once grown, not "
                    "{target}%: {reason}.",
+    # F449 (V5.13).
+    "soil_misfit": "{names} is recorded in more {side} soil than the app "
+                   "estimates here (about pH {ph:g}). Test yours before you "
+                   "buy.",
     "over_budget": "It is over your budget: plants about {cost}.",
     "no_goal_plant": "No plant does everything you asked at once, so it may "
                      "not do all of it.",
-    "shade_left": "Nothing that grows here takes the shade of {what}, so "
-                  "{names} was left out there.",
+    # Until V5.13 "Nothing that grows here takes the shade of a building",
+    # beside a line that named what the plan had put in it.
+    "shade_left": "The shade of {what} is too deep for {names}, so it was "
+                  "left out there.",
     # F169 (V3.79): junipers and the saskatoons and hawthorns their rust spots.
     "rust_left": "{names} was left out: junipers carry a rust that spots "
                  "saskatoon and hawthorn berries.",
@@ -62,6 +69,9 @@ DID = {
                   "chose plants that take shade: {names}.",
     "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
                  "that spots saskatoon and hawthorn berries.",
+    # F447 (V5.13).
+    "berries_and_bees": "Berries came first. Flowers fill the ground they "
+                        "leave, for the bees that berries need: {names}.",
     "rain_garden_planted": "It planted the rain garden with {names}: they "
                            "take a soaking after a storm and dry weeks after "
                            "it.",
@@ -125,12 +135,16 @@ def could_not(notes: list, table: Optional[dict] = None) -> list:
         if "names" in fields:
             fields["names"] = _names(fields["names"])
             if len(set(note.get("names") or [])) > 1:
-                words = words.replace("so it lies", "so they lie")
+                words = words.replace("so it lies", "so they lie").replace(
+                    "so it was left", "so they were left")
             if "{names} is" in words and len(set(note.get("names") or [])) > 1:
                 words = words.replace("is rarely sold", "are rarely sold") \
                     .replace("on it", "on them")
             if "{names} was" in words and len(set(note.get("names") or [])) > 1:
                 words = words.replace("{names} was", "{names} were")
+            if ("{names} is recorded" in words
+                    and len(set(note.get("names") or [])) > 1):
+                words = words.replace("is recorded", "are recorded")
         if isinstance(fields.get("old"), list):
             fields["old"] = _names(fields["old"])
         try:
@@ -211,3 +225,146 @@ def as_text(s: dict) -> str:
     if s["could_not"]:
         out += ["", "What I could not do"] + [f"• {c}" for c in s["could_not"]]
     return "\n".join(out)
+
+
+# ── Leaving a note ──────────────────────────────────────────────────────────
+
+def leave(project, message: str, code: str = "", **fields) -> None:
+    """Append a one-off message to ``properties.generation_warnings``, and its
+    ``code`` with the fields its simple words need to ``generation_notes``
+    (V3.29, PY-8)."""
+    props = project.as_dict().setdefault("properties", {})
+    props.setdefault("generation_warnings", []).append(message)
+    props.setdefault("generation_notes", []).append(
+        dict(fields, code=code or "note"))
+
+
+def note_cover(project, done: Optional[dict], target: float) -> None:
+    """A plan that stopped short of its cover says so, and why: by as much as
+    the window would have said (V5.05), never by a point. ``done`` is
+    ``plan_cover.fill_to_cover``'s answer, ``None`` for a plan never filled.
+
+    The reason was "no open ground left for the plants it uses" whatever had
+    stopped it (V5.13, F448). On a pie lot it was a spruce: nothing is planted
+    under one, a quarter of the beds were, and the rest was as full as asked."""
+    from src import plan_cover
+    if (not done or done["stopped"] == plan_cover.STOP_TARGET
+            or target - done["cover"] < plan_cover.SHORT_BY):
+        return
+    under = done.get("under") or 0.0
+    if done["stopped"] == plan_cover.STOP_LIMIT:
+        reason = "the most plants a plan holds"
+    elif done["cover"] >= (target - plan_cover.SHORT_BY) * (1.0 - under):
+        reason = (f"about {max(5, 5 * round(under * 20))}% of it is under a "
+                  "tree already here, where nothing was planted")
+    else:
+        reason = "none of the plants that do what you asked fits what is left"
+    cover, aim = round(done["cover"] * 100), round(target * 100)
+    leave(project, f"The plan stops at about {cover}% cover, short of {aim}%: "
+                   f"{reason}.", "cover_short", cover=cover, target=aim,
+          reason=reason)
+
+
+def note_berries(project, names: list) -> None:
+    """What fills the ground berries leave (F447, :mod:`src.plan_food`)."""
+    if names:
+        leave(project, "Berries came first; the ground they leave was filled "
+                       "with plants that feed the bees berries need: "
+                       + ", ".join(names) + ".", "berries_and_bees",
+              names=names)
+
+
+def note_soil(project, ph) -> None:
+    """The plan's plants whose recorded pH range does not reach the yard's
+    (F449, V5.13). They come last in every list and are never left out (F201),
+    so one can still be planted: eight blueberries of peat soil, in clay the
+    app puts at pH 6.5, and nobody said so. Both figures are estimates (P9),
+    and a soil test is the person's to make (P11)."""
+    if not isinstance(ph, (int, float)):
+        return
+    from src.db.plants import get_plant
+    from src.site_fit import soil_fits
+    sides: dict = {}
+    try:
+        for pid in dict.fromkeys(p.get("plant_id") for p in
+                                 project.placed_plants):
+            row = get_plant(pid) or {}
+            if row and not soil_fits(row, ph):
+                sour = float(row.get("soil_ph_max") or 14.0) < float(ph)
+                sides.setdefault("acidic" if sour else "alkaline", []).append(
+                    row.get("common_name") or "")
+    except Exception:  # noqa: BLE001 — a note must never break a design
+        return
+    for side, names in sides.items():
+        leave(project, f"Recorded in more {side} soil than the estimate here "
+                       f"(about pH {ph:g}): " + ", ".join(names) + ".",
+              "soil_misfit", names=names, side=side, ph=round(float(ph), 1))
+
+
+def note_shade(project, *done) -> None:
+    """One note for every ``plan_shade.fit`` of a plan."""
+    from src import plan_shade
+    fields = plan_shade.note_fields(plan_shade.merged(*done))
+    if fields["names"]:
+        leave(project,
+              f"Where {fields['what']} shades the ground for much of the day, "
+              "plants that take shade were chosen instead: "
+              + ", ".join(fields["names"]) + ".",
+              "shade_swap", what=fields["what"], names=fields["names"])
+    if fields["left"]:
+        leave(project,
+              f"Left out where {fields['what']} shades the ground: "
+              + ", ".join(fields["left"]) + " (nothing of the same layer "
+              "takes that much shade in its place).",
+              "shade_left", what=fields["what"], names=fields["left"])
+
+
+def note_rust(project, done: dict) -> None:
+    """The notes for ``rust_hosts.part``."""
+    if not done:
+        return
+    from src.rust_hosts import RISK
+    if done.get("swapped"):
+        old, new = list(done["swapped"]), sorted(set(done["swapped"].values()))
+        leave(project, f"{RISK}: {', '.join(new)} planted instead of "
+              f"{', '.join(old)}.", "rust_swap", names=new, old=old)
+    if done.get("dropped"):
+        leave(project, f"{RISK}: {', '.join(done['dropped'])} left out "
+              "(nothing of the same size took its place).", "rust_left",
+              names=done["dropped"])
+    if done.get("kept"):
+        leave(project, f"{' and '.join(done['kept'])}, both yours, are in one "
+              f"yard. {RISK}.", "rust_kept", names=done["kept"])
+
+
+def note_vines(project, existing_features=None) -> None:
+    """The owner's option (c) for F181 (V2.90): a vine with nothing to climb is
+    placed anyway and the design notes say so. Runs last, after every step that
+    can add a plant, and asks the 3D scene rather than re-deriving the rule."""
+    try:
+        from src.vine_seating import climb_note, vines_with_nothing_to_climb
+        names = vines_with_nothing_to_climb(project.as_dict(),
+                                            existing_features or [])
+    except Exception:  # noqa: BLE001 — a note must never break a design
+        return
+    if names:
+        leave(project, climb_note(names), "vine_alone", names=names)
+
+
+def note_hard_to_find(project) -> None:
+    """Name the plants in the design that are rarely sold at all (V3.14). The
+    generator ranks them last, but one can still arrive with a community the
+    site matched, and a plan with a plant nobody sells should say so."""
+    try:
+        from src.db.plants import get_plant
+        from src.sourcing import hard_to_find
+        names = sorted({p.get("common_name") or "" for p in
+                        project.placed_plants
+                        if hard_to_find(get_plant(p.get("plant_id")) or {})})
+    except Exception:  # noqa: BLE001 — a note must never break a design
+        return
+    if names:
+        leave(project, "Rarely sold, even by native nurseries: "
+              + ", ".join(names) + ". Ask a nursery before you count on "
+              + ("it." if len(names) == 1 else "them."),
+              "hard_to_find", names=names)

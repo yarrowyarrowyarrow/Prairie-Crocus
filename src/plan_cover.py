@@ -106,6 +106,14 @@ def _round(x: float) -> int:
     return int(x)
 
 
+def _fills(row: dict) -> bool:
+    """Whether a plan may fill with ``row`` at all."""
+    from src.plan_leaves_out import rated_high
+    from src.zoning import needs_standing_water
+    return ((row.get("plant_type") or "") in FILLER_TYPES
+            and not rated_high(row) and not needs_standing_water(row))
+
+
 def fillers(project, pool: list, get_plant: Callable, *,
             step: int = 0) -> list:
     """The rows the fill takes turns with: the design's own fillable plants,
@@ -113,20 +121,15 @@ def fillers(project, pool: list, get_plant: Callable, *,
     ``step`` (V3.80) is how many times the fill found no room: each takes the
     next :data:`FILLER_KINDS` narrower, so gaps too small for the widest are
     filled with smaller plants rather than left. ``[]`` past the narrowest."""
-    from src.plan_leaves_out import rated_high
-    from src.zoning import needs_standing_water
     counts: dict = {}
     for p in project.placed_plants:
         counts[p.get("plant_id")] = counts.get(p.get("plant_id"), 0) + 1
     out, seen = [], set()
 
     def take(row):
-        if (not row or row.get("id") in seen or rated_high(row)
-                or (row.get("plant_type") or "") not in FILLER_TYPES
-                or needs_standing_water(row)):
-            return
-        seen.add(row["id"])
-        out.append(row)
+        if row and row.get("id") not in seen and _fills(row):
+            seen.add(row["id"])
+            out.append(row)
 
     for pid, _n in sorted(counts.items(), key=lambda kv: -kv[1]):
         take(get_plant(pid))
@@ -153,24 +156,34 @@ def fill_spacing(fillers: list, widest: float) -> float:
     return max(MIN_SPREAD_M, min(widest, min(canopy_m(r) for r in fillers)))
 
 
-def _narrower(project, pool, get_plant, step: int) -> tuple:
-    """``(rows, misses, step)`` for the next narrower fillers (V3.80)."""
-    step += 1
-    return fillers(project, pool, get_plant, step=step), 0, step
-
-
-def _next_rows(project, pool, get_plant, step: int, comp, fits,
-               need=MIN_SPREAD_M, wide=()) -> tuple:
-    """``(rows, misses, step, growing)`` once the current rows find no room:
-    a composed plan's next drifts ``need`` wide, then its ``wide`` kinds
-    (V3.88), then the widest fillers, then narrower ones."""
-    if comp is not None and step >= 0:
-        rows = comp.growing(project, get_plant, need, FILLER_TYPES,
-                            step + 1, fits, wide, MIN_SPREAD_M)
-        if rows:
-            return rows, 0, step + 1, True
-        return fillers(project, pool, get_plant), 0, -1, False
-    return (*_narrower(project, pool, get_plant, max(step, 0)), False)
+def _rounds(project, pool: list, get_plant: Callable, comp, fits: Callable,
+            need: float, wide: list, first: list):
+    """``(rows, growing)``, the kinds the fill takes turns with, one list
+    after another as each finds no more room. A composed plan's drifts first,
+    then its ``wide`` kinds (V3.88); then the widest fillers and narrower ones
+    (V3.80); and last what comes after them in the ranked ``pool``, a dozen at
+    a time (V5.13). A plan of berries had one low plant and five tall ones to
+    fill with, all six at their share, and stopped at 64% of a bed with sixty
+    good flowers farther down its list."""
+    from src.yard_overview import canopy_m
+    rows, step = first, 0
+    while rows:
+        yield rows, True
+        step += 1
+        rows = comp.growing(project, get_plant, need, FILLER_TYPES, step,
+                            fits, wide, MIN_SPREAD_M)
+    rows, step = fillers(project, pool, get_plant), 0
+    while rows:
+        yield rows, False
+        step += 1
+        rows = fillers(project, pool, get_plant, step=step)
+    for i in range(POOL_FILLERS, len(pool), POOL_FILLERS):
+        rows = sorted((r for r in pool[i:i + POOL_FILLERS]
+                       if _fills(r) and fits(r)
+                       and canopy_m(r) >= MIN_SPREAD_M),
+                      key=lambda r: -canopy_m(r))
+        for j in range(0, len(rows), FILLER_KINDS):
+            yield rows[j:j + FILLER_KINDS], False
 
 
 def fill_to_cover(project, existing_features, ground, pool: list, target: float,
@@ -183,7 +196,9 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
     ``ground`` is the design's ``OpenGround``; ``pool`` the ranked catalogue
     rows the plan chose from; ``refuse(lat, lng, row)`` turns a spot down (a
     front yard's street band, for a plant too tall for it). Returns
-    ``{"added", "cover", "stopped"}``."""
+    ``{"added", "cover", "stopped"}`` and, where it stopped with ground left,
+    ``"under"``: the share of the ground under the trees already here, where
+    nothing is planted."""
     from shapely.geometry import Point
     from src import yard_overview
     if get_plant is None:
@@ -218,8 +233,8 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         project, pool, get_plant, target - share(), total,
         limit - len(project.placed_plants), MIN_SPREAD_M, FILLER_TYPES, room)
         if comp else (MIN_SPREAD_M, [], []))
-    growing, step = bool(rows), (0 if rows else -1)
-    rows = rows or fillers(project, pool, get_plant)
+    rounds = _rounds(project, pool, get_plant, comp, room, need, wide, rows)
+    rows, growing = next(rounds, ([], False))
     added, misses, turn, streak = 0, 0, 0, 0
     stopped = STOP_FULL
     while rows:
@@ -248,9 +263,7 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
             misses, turn, streak = misses + 1, turn + 1, 0
             # A drift that cannot grow cannot until another does: one round.
             if misses >= (1 if growing else _MISSES) * len(rows):
-                rows, misses, step, growing = _next_rows(
-                    project, pool, get_plant, step, comp if growing else None,
-                    room, need, wide)
+                (rows, growing), misses = next(rounds, ([], False)), 0
             continue
         misses = 0
         project.place_plant(row["id"], lat, lng, quantity=1)
@@ -261,4 +274,30 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         streak += 1
         if comp is None or streak >= comp.run(row):
             turn, streak = turn + 1, 0
-    return {"added": added, "cover": share(), "stopped": stopped}
+    return {"added": added, "cover": share(), "stopped": stopped,
+            "under": (_under_trees(proj, area, existing_features)
+                      if stopped == STOP_FULL else 0.0)}
+
+
+def falls_short(project, existing_features, reached: float) -> bool:
+    """Whether the plan now covers less than the ``reached`` share by
+    :data:`SHORT_BY` or more, measured as the overview does."""
+    from src import yard_overview
+    now = yard_overview.cover(
+        {"features": list(project.as_dict().get("features") or [])
+         + list(existing_features or [])})
+    return bool(now) and reached - now["share"] >= SHORT_BY
+
+
+def _under_trees(proj, area, existing_features) -> float:
+    """The share of ``area`` under the trees already here, where a plan puts
+    nothing (``src.exclusion``)."""
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    from src.succession_engine import static_casters_from_project
+    crowns = [Point(*proj.to_xy(c["lat"], c["lng"])).buffer(c["radius_m"], 24)
+              for c in static_casters_from_project(
+                  {"features": list(existing_features or [])})
+              if c.get("kind") == "tree" and c.get("radius_m")]
+    return (unary_union(crowns).intersection(area).area / area.area
+            if crowns else 0.0)

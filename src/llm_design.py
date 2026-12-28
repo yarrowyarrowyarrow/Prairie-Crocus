@@ -26,9 +26,11 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
-from src import lot_line, plan_leaves_out, plan_structures
+from src import (lot_line, plan_food, plan_leaves_out, plan_notes, plan_shade,
+                 plan_structures)
 from src.errors import LLMError
 from src.plan_leaves_out import communities_for_site as _communities_for_site
+from src.plan_notes import leave as _add_warning
 from src.pond_planting import seat_water, split_water
 from src.projection import M_PER_DEG_LAT
 
@@ -441,16 +443,6 @@ def _note_heights(project, elev, zones, boundary) -> None:
         "heights_fine", wet=wet, dry=dry)
 
 
-def _add_warning(project, message: str, code: str = "", **fields) -> None:
-    """Append a one-off message to ``properties.generation_warnings``, and its
-    ``code`` with the fields its simple words need to ``generation_notes``
-    (V3.29, PY-8: :mod:`src.plan_notes` is the table of codes)."""
-    props = project.as_dict().setdefault("properties", {})
-    props.setdefault("generation_warnings", []).append(message)
-    props.setdefault("generation_notes", []).append(
-        dict(fields, code=code or "note"))
-
-
 def _water_code(message: str) -> str:
     """``seat_water``'s two notes: nothing to seat them in, or no room."""
     return "no_pond" if message.startswith("Left out") else "pond_full"
@@ -460,32 +452,14 @@ def _fit_to_shade(project, existing_features, pool, refuse=None) -> dict:
     """F264 (V3.52): a plant the house or a tree already here would shade out
     becomes a kind that takes the shade, where it stands
     (:mod:`src.plan_shade`, which asks the 3D preview's own shade model).
-    Returns what it did, for :func:`_note_shade`; ``{}`` on any failure."""
+    Returns what it did, for ``plan_notes.note_shade``; ``{}`` on any
+    failure."""
     try:
-        from src import plan_shade
         return plan_shade.fit(project, existing_features,
                               pool() if callable(pool) else pool,
                               refuse=refuse)
     except Exception:  # noqa: BLE001 — shade-fitting must never break a design
         return {}
-
-
-def _note_shade(project, *done) -> None:
-    """One note for every :func:`_fit_to_shade` of a plan."""
-    from src import plan_shade
-    fields = plan_shade.note_fields(plan_shade.merged(*done))
-    if fields["names"]:
-        _add_warning(project,
-                     f"Where {fields['what']} shades the ground for much of "
-                     "the day, plants that take shade were chosen instead: "
-                     + ", ".join(fields["names"]) + ".",
-                     "shade_swap", what=fields["what"], names=fields["names"])
-    if fields["left"]:
-        _add_warning(project,
-                     f"Left out where {fields['what']} shades the ground: "
-                     + ", ".join(fields["left"]) + " (nothing that grows here "
-                     "takes that much shade in its place).",
-                     "shade_left", what=fields["what"], names=fields["left"])
 
 
 def _part_rust_hosts(project, existing_features, pool, refuse=None) -> dict:
@@ -499,58 +473,6 @@ def _part_rust_hosts(project, existing_features, pool, refuse=None) -> dict:
                                refuse=refuse)
     except Exception:  # noqa: BLE001 — the rule must never break a design
         return {}
-
-
-def _note_rust(project, done: dict) -> None:
-    """The notes for :func:`_part_rust_hosts`."""
-    if not done:
-        return
-    from src.rust_hosts import RISK
-    if done.get("swapped"):
-        old, new = list(done["swapped"]), sorted(set(done["swapped"].values()))
-        _add_warning(project, f"{RISK}: {', '.join(new)} planted instead of "
-                     f"{', '.join(old)}.", "rust_swap", names=new, old=old)
-    if done.get("dropped"):
-        _add_warning(project, f"{RISK}: {', '.join(done['dropped'])} left "
-                     "out (nothing of the same size took its place).",
-                     "rust_left", names=done["dropped"])
-    if done.get("kept"):
-        _add_warning(project, f"{' and '.join(done['kept'])}, both yours, are "
-                     f"in one yard. {RISK}.", "rust_kept",
-                     names=done["kept"])
-
-
-def _note_vines_without_support(project, existing_features=None) -> None:
-    """The owner's option (c) for F181 (V2.90): a vine with nothing to climb is
-    placed anyway and the design notes say so. Runs last, after every step that
-    can add a plant, and asks the 3D scene rather than re-deriving the rule."""
-    try:
-        from src.vine_seating import climb_note, vines_with_nothing_to_climb
-        names = vines_with_nothing_to_climb(project.as_dict(),
-                                            existing_features or [])
-    except Exception:  # noqa: BLE001 — a note must never break a design
-        return
-    if names:
-        _add_warning(project, climb_note(names), "vine_alone", names=names)
-
-
-def _note_hard_to_find(project) -> None:
-    """Name the plants in the design that are rarely sold at all (V3.14). The
-    generator ranks them last, but one can still arrive with a community the
-    site matched, and a plan with a plant nobody sells should say so."""
-    try:
-        from src.db.plants import get_plant
-        from src.sourcing import hard_to_find
-        names = sorted({p.get("common_name") or "" for p in
-                        project.placed_plants
-                        if hard_to_find(get_plant(p.get("plant_id")) or {})})
-    except Exception:  # noqa: BLE001 — a note must never break a design
-        return
-    if names:
-        _add_warning(project, "Rarely sold, even by native nurseries: "
-                     + ", ".join(names) + ". Ask a nursery before you count "
-                     "on " + ("it." if len(names) == 1 else "them."),
-                     "hard_to_find", names=names)
 
 
 def _cell_dist_m(a: tuple, b: tuple) -> float:
@@ -2601,52 +2523,43 @@ def _fauna_names(fauna_ids) -> list:
 
 def _fill_to_cover(project, existing_features, ground, pool, density, cover,
                    budget, refuse=None, grass_share=None,
-                   tall_share=None) -> None:
+                   tall_share=None) -> Optional[dict]:
     """PY-4 (V3.28): plants until the planted area's mature cover reaches the
-    target (:mod:`src.plan_cover`). Not with a budget, which the trim has
-    already spent; not without shapely, which the overview needs too."""
+    target (:mod:`src.plan_cover`, whose answer it returns). Not with a budget,
+    which the trim has already spent; not without shapely, which the overview
+    needs too: ``None``."""
     if budget:
-        return
+        return None
     try:
         from src import plan_cover
-    except ImportError:
-        return
-    target = plan_cover.target_for(density, cover)
-    try:
         done = plan_cover.fill_to_cover(
-            project, existing_features, ground, pool, target,
+            project, existing_features, ground, pool,
+            plan_cover.target_for(density, cover),
             limit=_MAX_GENERATED_PLANTS, refuse=refuse,
             grass_share=grass_share, tall_share=tall_share)
     except ImportError:
-        return
+        return None
     if done["added"]:
         from src import why_here
         why_here.stamp(project, done["added"], [why_here.FILL])
-    # By as much as the window would have said (V5.05), never by a point.
-    if (done["stopped"] != plan_cover.STOP_TARGET
-            and target - done["cover"] >= plan_cover.SHORT_BY):
-        reason = ("the most plants a plan holds"
-                  if done["stopped"] == plan_cover.STOP_LIMIT
-                  else "no open ground left for the plants it uses")
-        _add_warning(project, f"The plan stops at about "
-                              f"{round(done['cover'] * 100)}% cover, short of "
-                              f"{round(target * 100)}%: {reason}.",
-                     "cover_short", cover=round(done["cover"] * 100),
-                     target=round(target * 100), reason=reason)
+    return done
 
 
 def _open_ground(project, boundary, center: tuple[float, float],
-                 keepout=None, fills=None, cell_env_map=None, composer=None):
+                 keepout=None, fills=None, cell_env_map=None, composer=None,
+                 light=None):
     """Where the follow-up steps plant what they add (F183, V2.91): open
     ground, read from the plants actually placed, by the main pass's rules
     (:mod:`src.open_ground`). Until V2.91 every addition went on the
     boundary's first 6 m grid cell, so the critic's three repairs and the
     top-ups stood on one point. With a ``composer`` (V3.88) each leans
-    toward its depth in its bed and its own kind."""
+    toward its depth in its bed and its own kind, and with ``light`` (V5.13)
+    stands where the plant takes the shade."""
     from src.open_ground import OpenGround
     return OpenGround(project, boundary, center, keepout=keepout,
                       fills=fills, cell_env_map=cell_env_map,
-                      spacing_of=_plant_spacing_m, composer=composer)
+                      spacing_of=_plant_spacing_m, composer=composer,
+                      light=light)
 
 
 def _composer_for(boundary, fills, existing_features, setting: str,
@@ -3008,23 +2921,27 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                   **plan_leaves_out.only(site_filters))
         except Exception:  # noqa: BLE001
             plants = []
-    # Grasses, a minority, in a pollinator plan (V3.80, the owner): the goal's
-    # filter is "recorded as pollinator food", which no grass is, so no plan
-    # the simple app made held one.
-    if goal_filters.get("pollinator_only"):
-        plants = _with_grasses(plants, query_plants, goal_filters)
-
-    # Rank the pool ecologically before capping — pre-V2.20 the cap took the
-    # first N rows in catalogue (alphabetical) order, which led generic yards
-    # with "B..." wetland specialists (Bog Cranberry, Buckbean, ...).
-    # Too big for the site, then nearest-recorded first (V2.85).
     area_m2 = _plantable_m2(boundary, existing_features)
-    plants = _rank_offline_plants(_fits_the_area(plants, area_m2), site=center,
-                                  variant=variant)
-    # The soil pH ranks, never filters (F201, V3.79): a plant that may not grow
-    # at it waits behind every one that does.
-    from src.site_fit import soil_first
-    plants = soil_first(plants, _soil_ph(site_config))
+
+    def ranked(rows, filters):
+        # Grasses, a minority, in a pollinator plan (V3.80, the owner): the
+        # goal's filter is "recorded as pollinator food", which no grass is,
+        # so no plan the simple app made held one.
+        if filters.get("pollinator_only"):
+            rows = _with_grasses(rows, query_plants, filters)
+        # Rank the pool ecologically before capping — pre-V2.20 the cap took
+        # the first N rows in catalogue (alphabetical) order, which led generic
+        # yards with "B..." wetland specialists (Bog Cranberry, Buckbean, ...).
+        # Too big for the site, then nearest-recorded first (V2.85).
+        rows = _rank_offline_plants(_fits_the_area(rows, area_m2), site=center,
+                                    variant=variant)
+        # The soil pH ranks, never filters (F201, V3.79): a plant that may not
+        # grow at it waits behind every one that does.
+        from src.site_fit import soil_first
+        return soil_first(rows, _soil_ph(site_config))
+    plants = ranked(plants, goal_filters)
+    # What fills the ground berries leave open (F447, V5.13).
+    company = plan_food.company(query_plants, goal_filters, ranked)
 
     # If the user picked target wildlife, lead with plants that support it
     # (intersected with the goals where possible), then fill with the rest so
@@ -3216,17 +3133,32 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         refuse = _street_band(project, boundary, site_config, street_side,
                               plants, keepout, fills, composer)
     refuse = _with_rain_gardens(existing_features, refuse)
-    _fill_to_cover(project, existing_features, ground, plants, density, cover,
-                   budget, refuse, grass_share=grass_share,
-                   tall_share=tall_share)
-    refuse = _with_depths(refuse, composer)
-    _note_shade(project, _fit_to_shade(project, existing_features, plants,
-                                       refuse))
-    _note_rust(project, _part_rust_hosts(project, existing_features, plants,
-                                         refuse))
+    trade, pool = _with_depths(refuse, composer), plants + company
+
+    def fill(where):
+        return _fill_to_cover(project, existing_features, where, pool, density,
+                              cover, budget, refuse, grass_share=grass_share,
+                              tall_share=tall_share)
+    done = fill(ground)
+    shaded = [_fit_to_shade(project, existing_features, pool, trade)]
+    # What the shade took of the cover is planted again, by the light there is
+    # (F448, V5.13).
+    if done and shaded[0] and plan_cover.falls_short(
+            project, existing_features, done["cover"]):
+        done = fill(_open_ground(
+            project, boundary, center, keepout, fills, cell_env_map, composer,
+            plan_shade.Light(project, existing_features)))
+        shaded.append(_fit_to_shade(project, existing_features, pool, trade))
+    plan_notes.note_cover(project, done, target_cover)
+    plan_notes.note_berries(project,
+                            plan_food.flowers(project, plants, company))
+    plan_notes.note_shade(project, *shaded)
+    plan_notes.note_rust(project, _part_rust_hosts(
+        project, existing_features, pool, trade))
     _record_budget_note(project, project.placed_plants, budget, budget_dropped)
-    _note_vines_without_support(project, existing_features)
-    _note_hard_to_find(project)
+    plan_notes.note_vines(project, existing_features)
+    plan_notes.note_hard_to_find(project)
+    plan_notes.note_soil(project, _soil_ph(site_config))
     return project
 
 
@@ -3259,10 +3191,10 @@ def _plan_rain_gardens_only(name, site_config, boundary, existing_features,
                         plan_cover.target_for(density, cover), variant)
     if not project.placed_plants:
         raise LLMError("nothing that grows here suits the rain garden")
-    _note_shade(project, _fit_to_shade(
+    plan_notes.note_shade(project, _fit_to_shade(
         project, existing_features, plants,
         _with_rain_gardens(existing_features)))
-    _note_hard_to_find(project)
+    plan_notes.note_hard_to_find(project)
     return project
 
 

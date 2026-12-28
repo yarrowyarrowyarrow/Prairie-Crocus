@@ -24,6 +24,13 @@ layer (``substitution.SUBSTITUTION_GROUPS``), of a similar height, from the
 plan's own kinds first and then the site's ranked list the plan was drawn from,
 never a plant of standing water, never one the street band refuses.
 
+**What the trade takes of the cover is planted again** (F448, V5.13), and
+:class:`Light` is the same question asked of a spot before anything is put in
+it. The kinds that take shade are fewer and narrower than those they stand in
+for: a narrow lot between two tall houses went from the 70% cover it was asked
+for to 50, with 14 of its 114 plants left out, and the plan said nothing of it.
+That the whole planting should choose by the shade is F382, the owner's call.
+
 Shade from the plan's own plants is left alone: tall wildflowers slowly
 crowding a short one over ten years is a thing that happens, and the preview
 says so. Where nothing takes the shade, the plant is left out and the plan
@@ -37,7 +44,10 @@ Qt-free.
 
 from __future__ import annotations
 
+import math
 from typing import Callable, Iterable, Optional
+
+from src.projection import M_PER_DEG_LAT
 
 #: Plants are judged at their first summer, when they are smallest and the most
 #: casters overtop them: shade from a building never falls as a plant grows,
@@ -59,6 +69,57 @@ PASSES = 3
 WHY = "Shaded by {what} for much of the day: a kind that takes shade"
 WHAT = {"building": "a building", "tree": "a tree already here",
         "both": "a building or a tree already here"}
+
+
+#: A spot's shade is worked out once for each square this wide: a shadow's
+#: edge moves farther than that in the course of a day.
+SPOT_M = 0.25
+#: What stands in a spot nobody has planted yet: a plant's first summer.
+_YOUNG = {"plant_type": "wildflower", "mature_height_meters": 0.3,
+          "spacing_meters": 0.4}
+
+
+def fixed_casters(project, existing_features: Optional[list]) -> list:
+    """What does not grow and casts: the buildings and trees already here, and
+    the plan's own objects (V3.81, F293): a bee hotel or a brush pile is drawn
+    casting a shadow in 3D, and the map's shade and the timeline count it, so
+    a plant set in its shadow is fitted."""
+    from src.succession_engine import static_casters_from_project
+    own = [f for f in project.as_dict().get("features", [])
+           if (f.get("properties") or {}).get("element_type") == "structure"]
+    return static_casters_from_project(
+        {"features": list(existing_features or []) + own})
+
+
+class Light:
+    """How much shade :func:`fixed_casters` lay on a spot, and whether a plant
+    takes it, by :func:`misfits`' own rule. An open yard answers yes at once."""
+
+    def __init__(self, project, existing_features: Optional[list] = None):
+        self._statics = fixed_casters(project, existing_features)
+        self._kept: dict = {}
+
+    def shade(self, lat: float, lng: float) -> float:
+        """The share of the growing season's light taken at ``lat, lng``."""
+        if not self._statics:
+            return 0.0
+        across = M_PER_DEG_LAT * math.cos(math.radians(lat))
+        key = (round(lat * M_PER_DEG_LAT / SPOT_M),
+               round(lng * across / SPOT_M))
+        if key not in self._kept:
+            from src.succession_engine import SuccessionEngine
+            self._kept[key] = SuccessionEngine(
+                [{"plant_id": 0, "lat": lat, "lng": lng}],
+                get_plant=lambda _id: _YOUNG, static_casters=self._statics,
+                fixed_only=True).experienced_shade(0, JUDGED_YEAR)
+        return self._kept[key]
+
+    def suits(self, row: dict, lat: float, lng: float) -> bool:
+        """Whether ``row`` lives in the shade there."""
+        from src.succession_engine import shade_ceiling
+        shade = self.shade(lat, lng)
+        return shade <= 0.0 or shade <= shade_ceiling(
+            row.get("sun_requirement"))
 
 
 def _height(row: dict) -> float:
@@ -140,18 +201,10 @@ def fit(project, existing_features: Optional[list], pool: list, *,
     ``{"swapped": {old_name: new_name}, "dropped": [names], "what": key}``,
     empty when nothing needed it."""
     from src.project_store import ProjectStore
-    from src.succession_engine import static_casters_from_project
     if get_plant is None:
         from src.db.plants import get_plant
-    plan = project.as_dict()
-    # The plan's own objects cast too (V3.81, F293): a bee hotel or a brush
-    # pile is drawn casting a shadow in 3D, and the map's shade and the
-    # timeline count it from V3.81, so a plant set in its shadow is fitted.
-    own = [f for f in plan.get("features", [])
-           if (f.get("properties") or {}).get("element_type") == "structure"]
-    statics = static_casters_from_project(
-        {"features": list(existing_features or []) + own})
-    store = ProjectStore(plan)
+    statics = fixed_casters(project, existing_features)
+    store = ProjectStore(project.as_dict())
     rows: dict = {}
 
     def row_of(pid):

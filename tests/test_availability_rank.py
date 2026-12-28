@@ -210,7 +210,7 @@ class TestTheLibrary(unittest.TestCase):
 
     def test_a_design_names_what_nobody_sells(self):
         import src.db.plants as plants
-        from src.llm_design import _note_hard_to_find
+        from src.plan_notes import note_hard_to_find
         conn = plants.get_connection()
         try:
             rare, common = (conn.execute(
@@ -230,13 +230,13 @@ class TestTheLibrary(unittest.TestCase):
                 return self.doc
 
         with_rare = Project([rare, common])
-        _note_hard_to_find(with_rare)
+        note_hard_to_find(with_rare)
         notes = with_rare.doc["properties"]["generation_warnings"]
         self.assertEqual(len(notes), 1)
         self.assertIn(rare[1], notes[0])
         self.assertNotIn(common[1], notes[0])
         without = Project([common])
-        _note_hard_to_find(without)
+        note_hard_to_find(without)
         self.assertNotIn("properties", without.doc)
 
     def test_easiest_to_buy_sorts_them_first(self):

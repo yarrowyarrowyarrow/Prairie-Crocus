@@ -23,8 +23,11 @@ from __future__ import annotations
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
 
-_BUTTON = ("QPushButton { background: #2e4a2e; color: #e8f5e9; border: none; "
-           "border-radius: 4px; padding: 3px 12px; font-size: 13px; }"
+# A clear border at rest: with none, the focused button's took two pixels off
+# each end of its words (V5.13).
+_BUTTON = ("QPushButton { background: #2e4a2e; color: #e8f5e9; "
+           "border: 2px solid transparent; "
+           "border-radius: 4px; padding: 1px 10px; font-size: 13px; }"
            "QPushButton:disabled { color: #9fb59f; }"
            "QPushButton:focus { border: 2px solid #ffe082; }")
 

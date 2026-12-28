@@ -47,8 +47,11 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 - **Groups are anchored on a grid of 6 m. On ground smaller than 36 such cells the grid tightens, never below 2.5 m; in drawn beds it is laid fine enough for 2 anchors to each of the plan's groups, never below 1.25 m. A plant with no spacing recorded is given 6 m.**
   The 6 m grid suits acreage and starved a yard: a 216 m² front yard was six cells, and a plan placed two plants. *Since V2.85 (small lots) and V3.28 (beds). In `planting_rules.ANCHOR_SPACING_M`, `planting_rules.SMALL_LOT_ANCHORS`, `planting_rules.MIN_ANCHOR_SPACING_M`, `planting_rules.BED_ANCHORS_PER_GROUP`, `planting_rules.MIN_BED_ANCHOR_SPACING_M`.*
 
-- **Short of its cover after placing, a plan fills with its own low and middle plants and the best-ranked dry plants of its pool, herbaceous only and the widest first: 4 kinds taking turns, from the 12 best-ranked, passing over a plant that spreads less than 0.4 m once grown while bigger ones are on offer. A spot that adds less than 10% of a plant's own spread in new cover is not open ground.**
-  A fill that could take shrubs filled a yard with 4.5 m chokecherries; 64 violets, 22 cm each, added 2 m² to a 150 m² yard. *Since V3.28 (PY-4); the widest first since V3.29. In `plan_cover.FILLER_KINDS`, `plan_cover.POOL_FILLERS`, `plan_cover.MIN_SPREAD_M`, `plan_cover.MIN_GAIN`, `plan_cover.FILLER_TYPES`.*
+- **Short of its cover after placing, a plan fills with its own low and middle plants and the best-ranked dry plants of its pool, herbaceous only and the widest first: 4 kinds taking turns, from the 12 best-ranked and, where those find no more room, from the next 12 and so on, passing over a plant that spreads less than 0.4 m once grown while bigger ones are on offer. A spot that adds less than 10% of a plant's own spread in new cover is not open ground.**
+  A fill that could take shrubs filled a yard with 4.5 m chokecherries; 64 violets, 22 cm each, added 2 m² to a 150 m² yard. A dozen that were all tall, or all at their share, left a third of a bed bare with sixty more plants on the list. *Since V3.28 (PY-4); the widest first since V3.29, down the whole list since V5.13. In `plan_cover.FILLER_KINDS`, `plan_cover.POOL_FILLERS`, `plan_cover.MIN_SPREAD_M`, `plan_cover.MIN_GAIN`, `plan_cover.FILLER_TYPES`.*
+
+- **A plan asked for berries chooses only plants with fruit or nuts to pick. What the fill adds to them comes from the yard's other plants too, none of them recorded as poisonous to people.**
+  Few berries are low enough to fill a bed: with every box ticked a plan was 68 strawberries and a third of the bed bare. A berry needs a bee to set fruit, and somebody will be picking there. *Since V5.13 (F447). In `plan_food.FRUIT`, `plan_food.PICKED_AMONG`.*
 
 ## Variety
 
@@ -117,7 +120,7 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
   The owner, V3.89: "So the height is considered for these vantage points." Extension guides put a border's tallest plant at two thirds of its width. *Since V3.89 (F304). In `sight_lines.BASE_M`, `sight_lines.SIGHT`.*
 
 - **A tree or a shrub stands half its grown width inside the lot line, so its crown stays in the yard. Where the bed is not deep enough for that it stands in the middle of it, in the deepest part there is. A stem moved in keeps 0.7 of its spacing from the next.**
-  On four Edmonton lots two thirds of the plans' big shrubs stood with their crowns over the line, by up to 2 m: through the fence, and the neighbour's to cut. Half the grown width is what extension services answer when they are asked. *Since V5.13 (F446). In `lot_line.APART`, `lot_line.WOODY`, `lot_line.NEAR_M`.*
+  On four city lots two thirds of the plans' big shrubs stood with their crowns over the line, by up to 2 m: through the fence, and the neighbour's to cut. Half the grown width is what extension services answer when they are asked. *Since V5.13 (F446). In `lot_line.APART`, `lot_line.WOODY`, `lot_line.NEAR_M`.*
 
 - **A front yard keeps a 1 m band along the street for plants no taller than 0.6 m that stay where they are put, in drifts of 3 at 0.45 m. Then each plant 1.2 m or taller in the street's half trades places with a short one in the back half, the tallest nearest the street first, so a passer-by sees the whole planting.**
   A front yard is read from the sidewalk, and a planting there survives when it looks meant (Nassauer's cues to care). *Since V3.29 (PY-7). In `street_band.DEPTH_M`, `street_band.MAX_HEIGHT_M`, `street_band.DRIFT`, `street_band.SPACING_M`, `street_band.TALL_M`.*
@@ -140,3 +143,6 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 
 - **Once placed, a plan is mended at most 3 times, each on open ground: a keystone species if it has none, a caterpillar host if it has none, plants flowering in months nothing else does.**
   The critic mends gaps; it does not take over the design (P8). *Since V1.62. In `design_critic._MAX_REPAIRS`.*
+
+- **A plant that would stand in more shade from a building or a tree already there than its recorded needs take becomes a kind of the same layer that takes it, where it stands: the plan's own kinds first, and at most 2 times as tall or 0.5 m taller where one is to be had. Where nothing takes it the plant is left out. If that bares 5% of the ground or more, it is filled again, each plant in light that it takes.**
+  Sun plants put where the house shades the ground most of the day were gone by the fifth summer in the app's own 3D view. The kinds that take shade are fewer and narrower: a narrow lot between two tall houses fell from 70% cover to 50. *Since V3.52 (F264); filled again since V5.13 (F448). In `plan_shade.TALLER_TIMES`, `plan_shade.TALLER_M`, `plan_cover.SHORT_BY`, `plan_shade.SHORTER_SHARE`, `plan_shade.PASSES`, `plan_shade.JUDGED_YEAR`, `plan_shade.SPOT_M`.*

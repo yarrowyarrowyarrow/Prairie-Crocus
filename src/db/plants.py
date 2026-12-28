@@ -594,8 +594,8 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # bird is about, which `what_it_feeds.out_in` asks (YD19); a new table, no
 # migration. Reseeds: v112 (V4.07) and v113 (V4.39), the birds, Speyeria (F333)
 # and F384's communities; v114 and v115 (V4.47), birds' 2nd run, animal photos;
-# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118-v120, 14 colours, F418
-_SCHEMA_VERSION = 121  # V5.11: the aspen's leaves stand for it, not its catkins (F427)
+# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118-v120, 14 colours, F418; v121 (V5.11), the aspen's leaves (F427)
+_SCHEMA_VERSION = 122  # V5.13: Canada Anemone's poison rating, lost in a rename (F450)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

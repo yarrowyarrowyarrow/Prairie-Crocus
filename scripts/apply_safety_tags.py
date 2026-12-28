@@ -71,6 +71,7 @@ _TOXIC_BY_GENUS = {
     "Symphoricarpos": ("low", "low", "Snowberry: saponins in berries, mildly toxic"),
     "Ranunculus":  ("low",  "low",  "Buttercup: protoanemonin, irritant (poison-control)"),
     "Anemone":     ("low",  "low",  "Anemone: protoanemonin, irritant to skin/GI (poison-control)"),
+    "Anemonastrum": ("low", "low",  "Canada anemone (Anemonastrum, formerly Anemone): protoanemonin, irritant to skin/GI (poison-control)"),
     "Pulsatilla":  ("low",  "low",  "Prairie crocus: protoanemonin, irritant (poison-control)"),
     "Caltha":      ("low",  "low",  "Marsh marigold: protoanemonin, toxic raw (poison-control)"),
     "Lathyrus":    ("low",  "low",  "Peavine: lathyrogens in seeds, toxic in quantity (poison-control)"),
@@ -109,15 +110,23 @@ _SPREAD_BY_GENUS = {
     "Fragaria":  "slow_spreader",
 }
 _SPREAD_BY_SPECIES = {
-    "Anemone canadensis":    "aggressive_rhizomatous",
     "Solidago canadensis":   "aggressive_rhizomatous",
     "Glycyrrhiza lepidota":  "aggressive_rhizomatous",
     "Maianthemum canadense": "aggressive_rhizomatous",
     "Tanacetum vulgare":     "aggressive_rhizomatous",
-    "Achillea borealis":  "self_seeding",
     "Gaillardia aristata":   "self_seeding",
     "Cornus sericea":        "slow_spreader",
     "Monarda fistulosa":     "slow_spreader",
+}
+#: Two this list has named since V1.44 whose tag the catalogue no longer has:
+#: each was filed under a newer name (*Anemone canadensis*, *Achillea
+#: millefolium*) and the tag stayed behind. Found in V5.13 (F450), when the
+#: anemone's poison rating, lost the same way, was put back. Whether a plant is
+#: called a spreader is the owner's to say (F246), so this is read by nobody
+#: and written nowhere until they do.
+_SPREAD_WAITING = {
+    "Anemonastrum canadense": "aggressive_rhizomatous",
+    "Achillea borealis":      "self_seeding",
 }
 
 

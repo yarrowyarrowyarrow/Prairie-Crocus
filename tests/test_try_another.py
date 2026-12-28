@@ -36,26 +36,27 @@ except ImportError:                                        # pragma: no cover
     _HAVE_SHAPELY = False
 
 
-def _emitted_codes() -> set:
-    """Every code ``llm_design`` can give a note, read from its source: the
-    third argument or ``code=`` of each ``_add_warning`` call, the codes in
-    the goal feedback's ``(message, code)`` pairs, and ``_water_code``'s."""
-    with open(os.path.join(ROOT, "src", "llm_design.py"),
-              encoding="utf-8") as fh:
-        src = fh.read()
-    tree = ast.parse(src)
+def _emitted_codes() -> tuple:
+    """``(codes, uncoded)``: every code the planner can give a note, read from
+    its source: the third argument or ``code=`` of each ``_add_warning`` call
+    of ``llm_design`` and each ``leave`` of ``plan_notes`` (V5.13), the codes
+    in the goal feedback's ``(message, code)`` pairs, and ``_water_code``'s."""
     codes, uncoded = set(), []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        name = getattr(node.func, "id", "")
-        if name == "_add_warning" and node.lineno:
+    for module, call in (("plan_notes", "leave"),
+                         ("llm_design", "_add_warning")):
+        with open(os.path.join(ROOT, "src", f"{module}.py"),
+                  encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if (not isinstance(node, ast.Call)
+                    or getattr(node.func, "id", "") != call):
+                continue
             arg = (node.args[2] if len(node.args) > 2 else next(
                 (k.value for k in node.keywords if k.arg == "code"), None))
             if isinstance(arg, ast.Constant):
                 codes.add(arg.value)
             elif arg is None:
-                uncoded.append(node.lineno)
+                uncoded.append(f"{module}:{node.lineno}")
     for node in ast.walk(tree):
         if (isinstance(node, ast.Tuple) and len(node.elts) == 2
                 and isinstance(node.elts[1], ast.Constant)
@@ -86,7 +87,9 @@ class TheNotesTable(unittest.TestCase):
     def test_every_code_is_in_the_table(self):
         codes, _ = _emitted_codes()
         self.assertTrue({"cover_short", "vine_alone", "repair",
-                         "no_pond", "pond_full"} <= codes, codes)
+                         "no_pond", "pond_full", "soil_misfit",
+                         "berries_and_bees", "shade_swap", "rust_left",
+                         "hard_to_find"} <= codes, codes)
         self.assertEqual(codes - plan_notes.known_codes(), set())
 
     def test_could_not_lines(self):

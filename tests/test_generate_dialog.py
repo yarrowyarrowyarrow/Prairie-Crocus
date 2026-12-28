@@ -300,14 +300,16 @@ class TestTheFourQuestions(unittest.TestCase):
                              col.indexOf(dlg._full[key]) + 1, key)
         dlg.deleteLater()
 
-    def test_a_plan_of_berries_holds_fewer(self):
+    def test_a_plan_of_berries_is_priced_as_any_other(self):
+        """It said "up to" until V5.13: berries alone left ground open, and
+        flowers fill it now (F447), which the box's own tip says."""
         dlg = _dialog(preselected=["food_producing"])
-        self.assertTrue(dlg._full["now"].text().startswith(
-            "Fill it now: up to "))
-        self.assertIn("plants, up to $", dlg._full["now"].text())
+        said = dlg._full["now"].text()
+        self.assertTrue(said.startswith("Fill it now: about "), said)
         dlg._musts["food_producing"].setChecked(False)
-        self.assertTrue(dlg._full["now"].text().startswith(
-            "Fill it now: about "))
+        self.assertEqual(dlg._full["now"].text(), said)
+        self.assertIn("Flowers fill the ground they leave",
+                      dlg._musts["food_producing"].toolTip())
         dlg.deleteLater()
 
     def test_must_haves_word_for_word(self):

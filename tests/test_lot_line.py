@@ -16,8 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from src import lot_line as LL  # noqa: E402
 from tests._support import temp_db  # noqa: E402
+_TMP_DIR = temp_db()
+
+from src import lot_line as LL  # noqa: E402
 
 try:
     import shapely  # noqa: F401
@@ -189,8 +191,6 @@ class PlansOnALotWithBorders(unittest.TestCase):
     def setUpClass(cls):
         import src.db.plants as plants
         from src import llm_design, yard_kinds
-        cls._saved = (plants._DATA_DIR, plants._DB_PATH)
-        temp_db()
         plants.init_db()
         cls.plants = plants
         bed = yard_kinds.drawn_props("bed")
@@ -209,10 +209,6 @@ class PlansOnALotWithBorders(unittest.TestCase):
                     site_config=site, boundary=cls.lot, goals=goals,
                     existing_features=feats, setting="back",
                     street_side="south", variant=variant))
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.plants._DATA_DIR, cls.plants._DB_PATH = cls._saved
 
     def _shrubs(self):
         line = LL.LotLine(self.lot)
