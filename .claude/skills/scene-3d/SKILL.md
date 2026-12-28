@@ -136,14 +136,24 @@ draws it. The rules for anything you add there:
   row in `SURFACE_KINDS` and its kind a look in `SURFACE_LOOK` (a `rank`, a
   `tile`, a base colour); `tests/test_scene_site.py` fails on either half
   missing. A type nobody mapped keeps the person's colour.
-- **Texture, never geometry.** A surface is a flat polygon. No blades of grass
-  and no chips of mulch in the scene (V2.29): since V4.81 they are built once,
-  photographed from above, and the photograph is laid down
-  (`html/scene3d/02g-ground.js`, `02h-groundlook.js`; their row in `modules.md`
-  has the rules, and `tests/test_ground_look.py` holds them).
+- **Texture, never geometry, but at the eye.** A surface is a polygon with a
+  picture on it. No blades of grass and no chips of mulch are laid over a yard
+  (V2.29): since V4.81 they are built once, photographed from above, and the
+  photograph is laid down (`html/scene3d/02g-ground.js`, `02h-groundlook.js`;
+  their row in `modules.md` has the rules, and `tests/test_ground_look.py` holds
+  them). Since V5.12 a few thousand blades and loose pieces stand within a few
+  steps of the eye and follow it (`02r-blades.js`, `02s-loose.js`), and wild
+  grass stands in bunches (`02p-tufts.js`).
+- **The ground bends (V5.12).** A dip, a mound or a bed's heap is inside
+  `groundHeightAt` and `terrainHeightAt` both (`02n-lie.js`), so ask those and
+  you need not know of it. How deep and how high is `src/scene_kinds.py`'s. Work
+  on where things lie is kept from month to month (`lieKept`): the name it is
+  kept under says all it goes by but the yard. Ask *which area is here* for many
+  places through `byMetre` and `inRingOf`, never area by area.
 - **A drawn surface is paint (V4.76).** Drawn after the ground and before all that
   stands (`GROUND_ORDER`, `SITE_ORDER`), it writes no depth, so it hides nothing
-  that grows in it. Only a raised bed's soil is solid. Give nothing on the ground
+  that grows in it. Only a raised bed's soil, a deck's floor and laid stones are
+  solid, and paint has one side. Give nothing on the ground
   a depth of its own, and nothing that stands a `renderOrder` below 0
   (`tests/test_drawn_ground.py`).
 - **What is not the design is quiet.** The ground outside the outline is a
@@ -734,6 +744,14 @@ Rules that keep it green:
 - Structures (`glbStructure`, consumed in 05-flowers.js buildStructures)
   are the one family that KEEPS its GLB materials — real-metre assets,
   cloned per placement, footprint-scaled by size_m; box fallback stays.
+  **Since V5.12 they are the fallback**: `buildStructures` asks `thingFor`
+  (`02m-things.js`) first, whose models and sheets are `html/assets/things/`,
+  made by `tools/yard_things/` (its README is the procedure). After changing how
+  one is drawn, take its picture for the Yard list again
+  (`scripts/make_yard_pictures.py`).
+- **A shader the browser refuses is not drawn, and nothing throws.** A probe
+  page that loads `html/probe_watch.js` says so and its test fails; call
+  `everyShader(w)` to ask every program of a scene (V5.12).
 - The generator lives in `scripts/blender/assetlib` (headless + Blender-MCP,
   one shared build path); contract + regen commands: `docs/3D_ASSETS.md` and
   `scripts/blender/README.md`. Smoke probe: `html/model_probe.html`
@@ -770,6 +788,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | `src/scene3d_window.py` / `src/map3d_widget.py` | `tests/test_scene3d_window.py`, `tests/test_map3d_widget.py` (Qt-gated; self-skip headless); the bridge or anything the page calls on it: `tests/test_scene3d_round_trip.py` (slow tier: the real page in a real window) |
 | `src/scene_dossier.py` / `html/scene3d/10-inspect.js` | `tests/test_scene_dossier.py` + `tests/test_bridge_contract.py`; visual check via `scripts/make_inspect_probe.py` + `html/inspect_probe.html` |
 | the ground, or anything drawn lying on it (`02-plants.js` `buildGround`/`onGround`, contact shadows, boundary, buildings, `16-editing.js` `groundPointAt`, the orbit) | `tests/test_slope_render.py` (the real viewer in headless Chromium on a 6 m slope: everything that lies on the ground must agree with `terrainHeightAt`, V3.04) + `tests/test_terrain_height.py` |
+| the things that stand in a yard, how the ground lies, standing grass, blades, loose pieces, laid stone, your own house (`02m-things.js` to `02t-laid.js`, `src/scene_kinds.py`, `tools/yard_things/`) | `tests/test_yard_things.py` and `tests/test_yard_lies.py` (files and sums, seconds), and with `--all` `tests/test_yard_things_drawn.py` (one yard with one of everything, `html/things_probe.html`); `tests/test_yard_render.py`, `tests/test_drawn_ground.py`, `tests/test_slope_render.py`; then photograph it from standing height and from six metres, and take the list's pictures again |
 | what a hedge, a fence, a wall or a raised bed's frame is made of (`02i-uprights.js`) | `tests/test_uprights.py` (the shapes under Node in two seconds, the rest in the viewer through `html/upright_probe.html`), `tests/test_existing_hedge.py`, `tests/test_yard_render.py`, `tests/test_slope_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of them |
 | what a ground is made of or how it takes the light (`02g-ground.js`, `02h-groundlook.js`), a new ground | `tests/test_ground_look.py` (`html/ground_probe.html` measures tone, contrast, relief and the time to build; Balanced and Lifelike), `tests/test_drawn_ground.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of every ground |
 | snow, fallen leaves, a pond's water or its stones (`02j-snow.js`, `02k-litter.js`, `02l-water.js`), or a season fact they read | `tests/test_yard_year.py` (the owner's yard in four months in the real viewer through `html/year_probe.html`, a minute), `tests/test_scene_season.py`, `tests/test_ground_look.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py` if the yard itself changed, and look at January, April and October from standing height |

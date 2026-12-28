@@ -181,9 +181,9 @@ def _yard() -> dict:
     p.draw_area("pond", _round(x, y, 3.4, 2.4))
     x, y = at["rain_garden"]
     p.draw_area("rain_garden", _round(x, y, 4.2, 2.8))
-    planted("rain_garden", ["Western Blue Iris", "Meadow Blazingstar",
-                            "Tufted Hairgrass", "Canada Anemone"],
-            3.0, 1.8, 0.6)
+    planted("rain_garden", ["Joe-Pye Weed", "Bebb's Sedge", "Canada Anemone",
+                            "Leafy Arnica", "Wire Rush",
+                            "Ledingham's False Dragonhead"], 3.3, 2.0, 0.5)
     x, y = at["swale"]
     p.draw_line("swale", [_ll(x - 6, y - 1.4), _ll(x - 2.4, y + 0.1),
                           _ll(x + 0.6, y - 0.2), _ll(x + 6, y + 1.2)],
@@ -195,12 +195,15 @@ def _yard() -> dict:
                             "Boreal Yarrow", "Prairie Crocus"], 6.6, 4.6, 0.62)
     x, y = at["rock_garden"]
     p.draw_area("rock_garden", _round(x, y, 3.4, 2.4))
-    planted("rock_garden", ["Moss Phlox", "Cut-leaved Anemone",
-                            "Ball Cactus", "Blue Grama Grass"], 2.6, 1.7, 0.7)
+    # (Its rocks are laid by the area's id: this one has a big one at either end.)
+    p._gen.project["features"][-1]["properties"]["shape_id"] = "rock garden 9"
+    planted("rock_garden", ["Harebell", "Blue Grama Grass", "Blanketflower",
+                            "Ball Cactus"], 2.6, 1.7, 0.7)
     x, y = at["remnant"]
     p.draw_area("remnant", _round(x, y, 9.0, 6.0))
-    planted("remnant", ["Wild Bergamot", "Blue Grama Grass", "Blanketflower",
-                        "Little Bluestem"], 7.0, 4.4, 0.95)
+    planted("remnant", ["Rough Fescue", "Prairie Sage",
+                        "Western Porcupine Grass", "Northern Bedstraw",
+                        "Blue Grama Grass", "Wild Bergamot"], 7.0, 4.4, 0.95)
     x, y = at["leaf_litter"]
     p.draw_area("leaf_litter", _round(x, y, 2.9, 2.0))
     x, y = at["bare_ground"]

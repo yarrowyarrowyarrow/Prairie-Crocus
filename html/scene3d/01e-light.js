@@ -175,5 +175,31 @@ function fitShadowToYard(sc, moved) {
   cam.bottom = y0 - pad; cam.top = y1 + pad;
   cam.near = Math.max(1, z0 - 50); cam.far = z1 + 50;
   cam.updateProjectionMatrix();
+  shadowFine(Math.max(x1 - x0, y1 - y0) + 2 * pad, cam.far - cam.near);
   return true;
+}
+
+// How fine that map is (V5.12, F431). It was 1024 across for a whole yard, so a
+// dot of it was 5 cm in the example yard and 11 in the park, and everything's shade
+// began that far behind it: a tap hung off its wall, a fence's shade was a smear, the
+// eaves' had teeth. A dot is half as wide now at Balanced and a third at Lifelike, and
+// no finer than SHADOW_DOT, which only a small yard comes near.
+// It is drawn again only when something that casts has moved (01f-still.js), but
+// where somebody walks it is copied in every frame: so it is not finer than is
+// seen, and it is the first thing a slow machine gives up (28-adapt.js).
+const SHADOW_MAP = [1024, 2048, 3072], SHADOW_DOT = 0.012;           // by Detail; metres
+let SHADOW_MOST = Infinity;
+// `wide` is what the map covers and `deep` how far its light goes through, in metres.
+function shadowFine(wide, deep) {
+  const q = typeof QUALITY === 'undefined' ? 0 : QUALITY, s = sun.shadow, asks = Math.max(1024, Math.ceil(wide / SHADOW_DOT / 512) * 512);
+  const px = Math.min(asks, SHADOW_MAP[q], SHADOW_MOST, renderer.capabilities.maxTextureSize);
+  if (s.mapSize.x !== px) {
+    s.mapSize.set(px, px);
+    if (s.map) { s.map.dispose(); s.map = null; }
+  }
+  // Lifted off its own face by as much as the map's pixels blur it, a surface does not shade itself, however the
+  // light falls on it; and what is that near it still does. The old one's numbers were for a pixel of 5 cm and more.
+  const cell = wide / px;
+  if (q === 0 || px <= 1024) { s.normalBias = 0.02; s.bias = -0.0003; }
+  else { s.normalBias = Math.min(0.045, 1.6 * cell); s.bias = -0.15 * cell / deep; }
 }

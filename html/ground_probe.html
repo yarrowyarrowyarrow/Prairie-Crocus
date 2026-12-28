@@ -23,7 +23,7 @@ iframe{width:640px;height:480px;border:0;display:block}
 //   * `levels`: a surface photographed from standing height with its blades
 //     followed one by one and with their mean: how bright each is. Where one
 //     gives way to the other nothing may change;
-//   * `wall`: how striped a house wall is that the sun only grazes;
+//   * `wall`: how striped a house wall is that the sun only grazes, and the same with no shadows;
 //   * `sky`: how much sky the ground is said to see, in the open, at the foot of
 //     one shrub and under six grown into each other;
 //   * `plain`: the same scene at Stylised, and where no picture can be taken.
@@ -176,7 +176,10 @@ async function stripes(w, at, to) {
     w.permaSetScene(Object.assign({}, job.scenes.july, { is_night: true })); got.night = await horizon(w);
     w.permaSetScene(job.scenes.july); got.horizon = await horizon(w);
     got.wants = {}; for (const name of ['open', 'april', 'empty']) got.wants[name] = wants(w, job.scenes[name]);
-    if (job.wall) { w.permaSetScene(job.wall.scene); got.wall = await stripes(w, job.wall.at, job.wall.to); }
+    if (job.wall) {             // as it is lit, and with no shadow at all: what its boards are by themselves (V5.12)
+      const sun = w.eval('sun'); w.permaSetScene(job.wall.scene); got.wall = [await stripes(w, job.wall.at, job.wall.to)];
+      sun.castShadow = false; got.wall.push(await stripes(w, job.wall.at, job.wall.to)); sun.castShadow = true;
+    }
     w.permaSetQuality(0); w.permaSetScene(job.scenes.july); got.plain.stylised = surfaces(w);
     // A machine that cannot be photographed on: every square is asked for again.
     w.permaSetQuality(1); w.eval('for (const k in GROUND_SQUARES) delete GROUND_SQUARES[k]; for (const k in SITE_MATS) delete SITE_MATS[k];');

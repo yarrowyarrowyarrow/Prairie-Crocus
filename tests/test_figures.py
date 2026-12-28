@@ -53,7 +53,7 @@ const LIST = %s.map(([kind, app, m], i) => ({ kind, app: Object.assign({ kind, s
   seed: 1000 + 977 * i, x: 6 + 1.3 * i, y: 4, h: app.anim === 'walk' ? 0 : 0.5, route: [[6 + 1.3 * i, 4, app.anim === 'walk' ? 0 : 0.5]], stops: [] }));
 const out = { animals: {}, night: {}, walker: {}, flyer: {} }, W = 240, H = 180;
 permaSetQuality(1); permaAdaptHold(); renderer.setAnimationLoop(null);
-const yard = await get('july'); yard.plants = []; permaSetScene(yard);
+const yard = await get('july'); yard.plants = []; permaSetScene(yard); await until(() => permaModelsReady(), 'what stands in it'); thingsNow();      // (its wood and its paint come when they are first worn, V5.12)
 const kept = new THREE.WebGLRenderTarget(W, H), eye = new THREE.PerspectiveCamera(40, W / H, 0.004, 900);
 const draw = (at, far, from) => { eye.position.set(at.x + far * from[0], at.y + far * from[1], at.z + far * from[2]); eye.lookAt(at); eye.updateMatrixWorld(); castsAgain();
   renderer.setRenderTarget(kept); renderer.render(scene, eye); renderer.setRenderTarget(null); const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(kept, 0, 0, W, H, px); return px; };

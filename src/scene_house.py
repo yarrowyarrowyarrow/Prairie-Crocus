@@ -13,9 +13,10 @@ So nothing here says where a real window is. The rule puts a window where a
 house of this size would have one: a storey for every 2.7 m of wall, a window
 1.2 m wide every 3 m along a wall, none within 0.9 m of a corner, and none
 over a door the design has (``wall_objects``: a door is a person's to place).
-A building too small to be a house (an outbuilding, under 75 m²: a
-double garage is 50 to 65) gets one small window on its longest wall
-without a door. A building whose walls are
+A building too small to be a house (an outbuilding, under 75 m² and 3.5 m to
+its eaves: a double garage is 50 to 65) gets one small window every 4 m of its
+longest wall without a door, and as low as a shed's walls ask (V5.12, F431: a
+shed's roof is pitched since, and its walls under 2 m). A house whose walls are
 under 2.2 m gets none.
 
 :func:`dress` adds ``windows`` to each building record ``build_scene`` makes
@@ -52,13 +53,16 @@ WINDOW_W, SILL_M, HEAD_M = 1.2, 0.9, 2.1
 PITCH_M = 3.0
 #: No window this close to a corner, metres.
 CORNER_M = 0.9
-#: Walls lower than this get no window (a shed, a carport's roof).
-MIN_WALL_M = 2.2
+#: Walls lower than this get no window (a carport's roof), and an outbuilding's
+#: lower than its own (a shed's walls are 1.8 to 2 m).
+MIN_WALL_M, SMALL_MIN_WALL_M = 2.2, 1.75
 #: Smaller than this is an outbuilding (a garage, a shed), m²: **a stated
-#: estimate**; the smallest bungalows are about 80.
-OUTBUILDING_M2 = 75.0
-#: An outbuilding's one window: width, sill and head above the ground.
-SMALL_W, SMALL_SILL, SMALL_HEAD = 0.6, 1.3, 1.9
+#: estimate**; the smallest bungalows are about 80. But not with walls taller
+#: than this, metres (V5.12): a narrow house of two storeys had a shed's windows.
+OUTBUILDING_M2, OUTBUILDING_WALL_M = 75.0, 3.5
+#: An outbuilding's window: width, height, and its head above the ground (less
+#: under low eaves), metres; and one every so far along the wall.
+SMALL_W, SMALL_H, SMALL_HEAD, SMALL_PITCH_M = 0.6, 0.6, 1.9, 4.0
 #: A door this close to a wall's line is on it, metres (it stands out by
 #: half its doorstep, ``wall_objects``).
 DOOR_ON_WALL_M = 1.5
@@ -82,8 +86,10 @@ def wall_top(bld: dict) -> float:
 
 
 def storeys(top: float) -> int:
-    """How many storeys walls this tall hold."""
-    return max(1, int((top + 0.3) // STOREY_M))
+    """How many storeys walls this tall hold. The upper one may stand partly in
+    the roof (V5.12): a house off the map is 6 m to its ridge for two storeys
+    (``osm_features``), and its walls 4.8 m; it had one row of windows."""
+    return max(1, int((top + 0.8) // STOREY_M))
 
 
 def doors(project: Optional[dict], proj) -> list:
@@ -147,7 +153,11 @@ def windows_for(bld: dict, door_list: list) -> list:
     """The windows on one building record, by the rule above."""
     ring = bld.get("ring") or []
     top = wall_top(bld)
-    if bld.get("kind") == "canopy" or len(ring) < 3 or top < MIN_WALL_M:
+    if bld.get("kind") == "canopy" or len(ring) < 3:
+        return []
+    small = (abs(signed_area(ring)) < OUTBUILDING_M2
+             and top < OUTBUILDING_WALL_M)
+    if top < (SMALL_MIN_WALL_M if small else MIN_WALL_M):
         return []
     walls = list(_walls(ring))
     out = []
@@ -158,12 +168,15 @@ def windows_for(bld: dict, door_list: list) -> list:
                     round(nx, 3), round(ny, 3), w, round(sill, 2),
                     round(head, 2)])
 
-    if abs(signed_area(ring)) < OUTBUILDING_M2:
+    if small:
+        head = min(SMALL_HEAD, top - 0.42)         # clear of the gutter
         for wall in sorted(walls, key=lambda w: -w[6]):
-            on = _doors_on(wall, door_list)
-            t = wall[6] / 2.0
-            if wall[6] >= SMALL_W + 2 * CORNER_M and not on:
-                add(wall, t, SMALL_W, SMALL_SILL, min(SMALL_HEAD, top - 0.2))
+            if (wall[6] >= SMALL_W + 2 * CORNER_M
+                    and not _doors_on(wall, door_list)):
+                n = max(1, int(wall[6] // SMALL_PITCH_M))
+                for i in range(n):
+                    add(wall, wall[6] * (i + 0.5) / n, SMALL_W,
+                        head - SMALL_H, head)
                 break
         return out
 

@@ -117,10 +117,10 @@ function measure(w) {
   out.ground.reaches_fog = far.every(Boolean);
 
   // 2. The contact shadows: on the ground under each plant, tilted with it.
-  const shadowMat = E('MATS.shadow');
-  const sh = plantsGroup.children.find(o => o.isInstancedMesh && o.material === shadowMat);
-  out.shadows = { count: sh ? sh.count : 0, worst_m: 0, worst_dot: 1 };
-  if (sh) {
+  // (Those of the trees that stand on a trunk are lighter, and a mesh of their own: V5.12.)
+  out.shadows = { count: 0, worst_m: 0, worst_dot: 1 };
+  for (const sh of plantsGroup.children.filter(o => o.isInstancedMesh && o.name === 'contact-shadows')) {
+    out.shadows.count += sh.count;
     const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(),
           s = new THREE.Vector3(), n = new THREE.Vector3(), want = new THREE.Vector3();
     for (let i = 0; i < sh.count; i++) {

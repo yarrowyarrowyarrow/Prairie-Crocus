@@ -122,8 +122,10 @@ function litterYard(sc) {
   for (const s of sc.lines || []) if (s.kind !== 'strip' && s.kind !== 'frame' && (s.points || []).length > 1) along(s.points, LITTER.fence);
   for (const ring of roads) { ground.save(); ground.fillStyle = grey(keeps('road')); ringOn(ground, ring); ground.clip(); along(ring, LITTER.curb, true); ground.restore(); }
   much.globalCompositeOperation = 'multiply'; much.drawImage(ground.canvas, 0, 0); much.globalCompositeOperation = 'source-over';
-  // A patch of leaves somebody left is a ground of its own (GROUND_OF.drift): here are the few that blew off it.
-  for (const s of left) for (const [far, q] of [[0.75, 0.13], [0.42, 0.3]]) for (const [g, tone] of [[hue, brown], [much, grey(q)]]) { g.strokeStyle = tone; run(g, s.ring.concat([s.ring[0]]), far); }
+  // A patch of leaves somebody left is a ground of its own (GROUND_OF.drift): here are the few that blew off it, where no more lie.
+  much.globalCompositeOperation = 'lighten';
+  for (const s of left) for (const [far, q] of [[0.75, 0.13], [0.42, 0.3]]) { much.strokeStyle = grey(q); run(much, s.ring.concat([s.ring[0]]), far); }
+  much.globalCompositeOperation = 'source-over';
   const c = hue.getImageData(0, 0, N, N).data, m = much.getImageData(0, 0, N, N).data; let most = 0;
   for (let i = 0; i < c.length; i += 4) { c[i + 3] = m[i]; if (m[i] > most) most = m[i]; }
   return most < 6 ? null : { data: new Uint8Array(c.buffer), N, box: [x0, y0, 1 / w, 1 / h], ring: [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], old: old ? 0.75 : 0.3 };
@@ -151,7 +153,7 @@ vec4 ltLay( vec2 at, vec2 dx, vec2 dy, vec2 m, float much, float far, out vec2 t
 `;
 const _LT_MAP = `
 vec2 ltM = vec2( vLtW.x, - vLtW.z ), ltIn = ( ltM - uLtBox.xy ) * uLtBox.zw;
-float ltMuch = texture2D( uLtYard, ltIn ).a; if ( ltMuch < 0.012 ) discard;
+float ltMuch = texture2D( uLtYard, ltIn ).a; if ( ltMuch < 0.012 || max( abs( ltIn.x - 0.5 ), abs( ltIn.y - 0.5 ) ) > 0.5 ) discard;
 // They gather in drifts, and leave places bare; but not where they were left on purpose.
 ltMuch *= mix( clamp( 0.45 + 1.1 * texture2D( uGdWide, ltM / 3.7 ).r + 0.5 * ( texture2D( uGdWide, ltM / 1.3 + 0.31 ).b - 0.5 ), 0.0, 1.4 ), 1.0, smoothstep( 0.88, 0.95, ltMuch ) );
 vec2 ltA = ltM * uLtSize.x, ltB = vec2( 0.62 * ltM.x - 0.785 * ltM.y, 0.785 * ltM.x + 0.62 * ltM.y ) * uLtSize.x * 1.13 + 0.37;
@@ -177,7 +179,7 @@ function litterMat() {
   const made = groundSquare('litter'); if (!made) return null;
   _gdWide();
   const its = { uLtFace: { value: made.face }, uLtSize: { value: new THREE.Vector4(1 / made.size, made.map.image.width / made.size, 0, 0) } };      // (one Detail's is not the other's)
-  mat = SITE_MATS[key] = new THREE.MeshLambertMaterial(Object.assign({ map: made.map, side: THREE.DoubleSide }, _gdBlend(), _sitePulled()));
+  mat = SITE_MATS[key] = new THREE.MeshLambertMaterial(Object.assign({ map: made.map }, _gdBlend(), _sitePulled()));
   mat.userData.look = 'litter';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, _LT, its);
@@ -200,9 +202,11 @@ function buildLitter(group, sc) {
   if (!t) { t = _LT.uLtYard.value = new THREE.DataTexture(yard.data, yard.N, yard.N, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; }
   t.image = { data: yard.data, width: yard.N, height: yard.N }; t.needsUpdate = true;
   _LT.uLtBox.value.set(...yard.box); _LT.uLtOld.value = yard.old;
-  // Over the grass on an edge; and once more on each raised bed's soil, over that.
+  // Over the grass on an edge, and with the ground wherever it goes down or up (V5.12: on level, they were a lid on a rain
+  // garden and went under a heaped bed); and once more on each raised bed's soil, over that.
   const lay = (ring, lift, order) => {
-    const mesh = new THREE.Mesh(drapedShape(ring, sc.terrain || null, lift + _SITE_LIFT_M * 9, 1), mat);
+    const up = lift + _SITE_LIFT_M * 9, on = !lift && typeof shapedOver === 'function' ? shapedOver([...ring[0], ...ring[2]]) : null, mesh = new THREE.Mesh(on || drapedShape(ring, sc.terrain || null, up, 1), mat);
+    if (on) mesh.position.y = up + 0.02;
     mesh.name = 'litter'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + order;
     group.add(mesh);
   };

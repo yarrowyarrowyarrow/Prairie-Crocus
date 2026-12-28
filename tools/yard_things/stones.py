@@ -1,6 +1,7 @@
 """stones.py: the boulders and cobbles of a rock garden: what the ice left on the prairie, granite and
 gneiss, broken once and rounded since. Each is about a metre through; the viewer sizes, turns and
-beds them (html/scene3d/02m-things.js, rocksLaid)."""
+beds them (html/scene3d/02m-things.js, rocksLaid). And the split sandstone of a garden wall: the
+blocks it is built of and the flat ones on top (02t-laid.js, wallLaid; copingLaid)."""
 from __future__ import annotations
 
 import numpy as np
@@ -95,12 +96,64 @@ def capstone(t, name, seed, size=(0.5, 0.062, 0.26)):
         f = F[ax == a]
         used, at = np.unique(f, return_inverse=True)
         u, v = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[a]
-        t.add("granite", P[used], N[used], P[used][:, [u, v]] / S + rng.uniform(0, 1, 2), at.reshape(-1, 3), 1.0, name)
+        t.add("flag", P[used], N[used], P[used][:, [u, v]] / size_m("flag") + rng.uniform(0, 1, 2), at.reshape(-1, 3), 1.0, name)
+
+
+def block(t, name, seed, size=(0.34, 0.145, 0.2)):
+    """A stone of a garden wall, as deep as the wall is: its two faces split and bulging, its beds nearly
+    flat. A box cut in rows, closer together toward its corners, which are worn."""
+    rng = np.random.default_rng(seed)
+    cuts = [np.array([-1, -0.84, -0.3, 0.32, 0.86, 1.0]), np.array([-1, -0.72, 0.05, 0.74, 1.0]), np.array([-1, -0.7, 0.72, 1.0])]
+    pts, F = [], []
+    for a in range(3):                                        # the six sides, each its own rows
+        u, v = [(2, 1), (0, 2), (0, 1)][a]
+        for s in (-1, 1):
+            o, nu, nv = len(pts), len(cuts[u]), len(cuts[v])
+            for p in cuts[u]:
+                for q in cuts[v]:
+                    c = [0.0, 0.0, 0.0]
+                    c[a], c[u], c[v] = s, p, q
+                    pts.append(c)
+            for i in range(nu - 1):
+                for j in range(nv - 1):
+                    k = o + i * nv + j
+                    F += [[k, k + nv, k + nv + 1], [k, k + nv + 1, k + 1]]
+    c = np.array(pts)
+    half = np.asarray(size) / 2
+    # Its corners worn round by so many metres, whatever its shape.
+    worn = rng.uniform(0.006, 0.013)
+    core = np.clip(c * half, -(half - worn), half - worn)
+    P = core + unit(c * half - core + 1e-9 * c) * worn
+    d = unit(c)
+    deep = np.abs(c[:, 2]) >= 0.99
+    # Split faces: a belly, and flakes gone from it; the beds and the ends only a little uneven.
+    belly = (1 - 0.75 * c[:, 0] ** 2) * (1 - 0.8 * c[:, 1] ** 2)
+    out = 0.0025 * lumps(d, rng, 5) + 0.0015 * lumps(d, rng, 11)
+    out = out + deep * (rng.uniform(0.004, 0.013) * belly + 0.0055 * lumps(d, rng, 4) + 0.003 * lumps(d, rng, 9))
+    P = P + np.where(deep[:, None], [[0, 0, 1.0]], d) * np.where(deep, np.sign(c[:, 2]), 1)[:, None] * out[:, None]
+    F = np.array(F)
+    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    fn = np.where(((fn * P[F].mean(1)).sum(1) < 0)[:, None], -fn, fn)
+    # One corner of the stone is several of its sides': they face one way there.
+    _, same = np.unique(np.round(c, 4), axis=0, return_inverse=True)
+    same = same.reshape(-1)
+    N = np.zeros((same.max() + 1, 3))
+    for k in range(3):
+        np.add.at(N, same[F[:, k]], fn)
+    N = unit(N)[same]
+    ax = np.abs(fn).argmax(1)
+    for a in range(3):
+        f = F[ax == a]
+        used, at = np.unique(f, return_inverse=True)
+        u, v = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[a]
+        # What is in the joint is in its shade, whoever its neighbour is.
+        in_ = np.clip(1 - (half[:2] - np.abs(P[used][:, :2])).min(1) / 0.02, 0, 1) * (np.abs(P[used][:, 2]) < half[2] + 0.004)
+        t.add("flag", P[used], N[used], P[used][:, [u, v]] / size_m("flag") + rng.uniform(0, 1, 2), at.reshape(-1, 3), 1 - 0.30 * in_, name)
 
 
 def rocks():
-    """Six boulders, four cobbles, four pebbles, and four flat stones a wall is topped with, all standing
-    at the same place: a set, not a heap."""
+    """Six boulders, four cobbles, four pebbles, four flat stones a wall is topped with and five it is
+    built of, all standing at the same place: a set, not a heap."""
     t = Thing(131)
     for k, (seed, planes, corner, squash) in enumerate(((3, 11, 13, (1.0, 0.66, 0.80)), (8, 9, 16, (1.0, 0.56, 0.90)), (17, 13, 11, (1.0, 0.74, 0.72)), (21, 10, 15, (1.0, 0.50, 0.68)), (34, 12, 10, (1.0, 0.70, 0.95)), (40, 8, 18, (1.0, 0.62, 0.78)))):
         boulder(t, f"b{k}", seed, 3, planes, corner, squash, 0.030)
@@ -111,4 +164,6 @@ def rocks():
         boulder(t, f"d{k}", seed, 1, planes, corner, squash, 0.012)
     for k, seed in enumerate((111, 118, 124, 137)):
         capstone(t, f"s{k}", seed)
+    for k, seed in enumerate((151, 163, 172, 186, 199)):
+        block(t, f"w{k}", seed)
     return t

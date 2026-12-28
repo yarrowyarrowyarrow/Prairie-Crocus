@@ -69,12 +69,13 @@ function _tgPart(o) {
 // [{part, at: Matrix4, along}] for the record `s`, in the scene's own axes; null for what
 // has no such model. `along`: how much longer it is than it was made, for a grain that runs
 // along x to stay the size it is.
+const _TG_SETTLED = 0.007;                                  // what stands on a lawn has sunk in a little
 function thingFor(s) {
   const spec = THINGS.told && s && THINGS.told.things[s.struct_id], parts = spec && THINGS.made.get(s.struct_id);
   if (!parts) return null;
   if (spec.scale === 'wall') return _tgOnWall(s, spec, parts);
   const stand = new THREE.Matrix4().makeRotationY(s.bearing_deg != null ? (90 - s.bearing_deg) * Math.PI / 180 : 0);
-  stand.setPosition(s.x, terrainHeightAt(s.x, s.y, lastTerrain), -s.y);
+  stand.setPosition(s.x, terrainHeightAt(s.x, s.y, lastTerrain) - _TG_SETTLED, -s.y);
   const kx = Math.max(0.05, (s.size_m || spec.size_m) / spec.size_m), kz = spec.width_m && s.width_m ? Math.max(0.05, s.width_m / spec.width_m) : kx;
   const out = [], put = (part, m, along) => out.push({ part: part, at: stand.clone().multiply(m), along: along || 1, id: s.struct_id });
   if (spec.scale === 'bench') {
@@ -137,7 +138,7 @@ function rocksLaid(group, rocks, terrain) {
   const all = rocks.map(([x, y, r]) => {
     const rng = mulberry32((Math.round(x * 100) * 7919) ^ Math.round(y * 100)), kind = of[r > 0.19 ? 'b' : r > 0.075 ? 'c' : 'd'], part = kind[Math.floor(rng() * kind.length)], s = 2 * r / 0.92, tall = s * (0.78 + rng() * 0.34);
     const g = groundHeightAt(x, y, terrain), lean = (rng() - 0.5) * 0.3;
-    const at = new THREE.Matrix4().makeTranslation(x, g + tall * (0.09 + 0.1 * rng()), -y).multiply(new THREE.Matrix4().makeRotationY(rng() * Math.PI * 2)).multiply(new THREE.Matrix4().makeRotationX(lean)).multiply(new THREE.Matrix4().makeScale(s * (0.94 + rng() * 0.12), tall, s * (0.94 + rng() * 0.12)));
+    const at = new THREE.Matrix4().makeTranslation(x, g + tall * (0.01 + 0.09 * rng()), -y).multiply(new THREE.Matrix4().makeRotationY(rng() * Math.PI * 2)).multiply(new THREE.Matrix4().makeRotationX(lean)).multiply(new THREE.Matrix4().makeScale(s * (0.94 + rng() * 0.12), tall, s * (0.94 + rng() * 0.12)));
     return { part, at, along: 1, id: 'rocks', size: s, tone: _TG_STONE[Math.floor(rng() * _TG_STONE.length)], foot: [g, 0.3 * tall] };
   });
   return thingsJoined(group, all)[0];
@@ -152,7 +153,7 @@ function copingLaid(group, walls, terrain) {
   if (!set || !set.length || !walls.length) return null;
   const lay = (rng, x, y, g, h, w, long, turn) => {
     const part = set[Math.floor(rng() * set.length)], thick = 0.92 + 0.16 * rng();
-    all.push({ part, along: long / 0.5, id: 'wall', tone: _TG_STONE[Math.floor(rng() * _TG_STONE.length)].map((v) => 0.55 + 0.45 * v), foot: [-1e3, 1],
+    all.push({ part, along: long / 0.5, id: 'wall', tone: wallTone(rng), foot: [-1e3, 1],
       at: new THREE.Matrix4().makeTranslation(x, g + h - COPING_M / 2 - 0.003, -y).multiply(turn).multiply(new THREE.Matrix4().makeRotationY((rng() < 0.5 ? Math.PI : 0) + (rng() - 0.5) * 0.02)).multiply(new THREE.Matrix4().makeRotationX((rng() - 0.5) * 0.02)).multiply(new THREE.Matrix4().makeScale(long / 0.5, thick * COPING_M / 0.062, (w + 0.06) / 0.26)) });
   };
   for (const [pts, h, w] of walls) {
@@ -168,7 +169,7 @@ function copingLaid(group, walls, terrain) {
       const [ax, ay] = pts[i], [bx, by] = pts[i + 1], l = Math.hypot(bx - ax, by - ay), from = start[i], to = l - start[i + 1]; if (to - from < 0.12) continue;
       const cuts = [from]; while (cuts[cuts.length - 1] < to) cuts.push(cuts[cuts.length - 1] + 0.34 + 0.3 * rng());
       const k = (to - from) / (cuts[cuts.length - 1] - from), ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain), turn = new THREE.Matrix4().makeRotationY(way[i]).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(gb - ga, l)));
-      for (let c = 0; c + 1 < cuts.length; c++) { const a = from + (cuts[c] - from) * k, b = from + (cuts[c + 1] - from) * k, m = (a + b) / 2 / l; lay(rng, ax + (bx - ax) * m, ay + (by - ay) * m, ga + (gb - ga) * m, h, w, b - a - 0.007, turn); }
+      for (let c = 0; c + 1 < cuts.length; c++) { const a = from + (cuts[c] - from) * k, b = from + (cuts[c + 1] - from) * k, m = (a + b) / 2 / l; lay(rng, ax + (bx - ax) * m, ay + (by - ay) * m, ga + (gb - ga) * m, h, w, b - a + 0.016, turn); }      // (their ends are hewn and not cut: up against each other, or the lawn is seen between two)
     }
   }
   const [mesh] = thingsJoined(group, all); mesh.name = 'wall-tops';
@@ -178,12 +179,20 @@ function copingLaid(group, walls, terrain) {
 // All of them, one mesh to a look. userData.areas: whose each stretch of its corners is.
 // `size`: how large a thing of stone is, whose grain stays what it was; `tone`: its own stone's;
 // `foot`: [the ground's height, how far up from it less of the sky is seen].
+// What a pane tells the windows' own glass (_hsPane, 02q-house.js): that nothing hangs behind it, how wide and high it is, and how
+// far along it each point lies, in metres. Until it did, a door's three panes had a beige blind drawn right down over them.
+const _TG_GLASS_M = 0.3;                                    // (its sheet's side: tools/yard_things/made.py)
+function _tgPane(p, from, uv, pane) {
+  let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+  for (let i = 0; i < p.n; i++) { u0 = Math.min(u0, p.uv[2 * i]); u1 = Math.max(u1, p.uv[2 * i]); v0 = Math.min(v0, p.uv[2 * i + 1]); v1 = Math.max(v1, p.uv[2 * i + 1]); }
+  for (let i = 0; i < p.n; i++) { uv[2 * (from + i)] = (p.uv[2 * i] - u0) * _TG_GLASS_M; uv[2 * (from + i) + 1] = (p.uv[2 * i + 1] - v0) * _TG_GLASS_M; pane.set([0.99, (u1 - u0) * _TG_GLASS_M, (v1 - v0) * _TG_GLASS_M, 0], 4 * (from + i)); }
+}
 function thingsJoined(group, all) {
   const by = new Map(), out = [];
   for (const t of all) { if (!by.has(t.part.look)) by.set(t.part.look, []); by.get(t.part.look).push(t); }
   for (const [look, list] of by) {
     const n = list.reduce((a, t) => a + t.part.n, 0), m = list.reduce((a, t) => a + t.part.idx.length, 0);
-    const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), uv = new Float32Array(2 * n), col = new Uint8Array(4 * n), dry = new Uint8Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), areas = [];
+    const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), uv = new Float32Array(2 * n), col = new Uint8Array(4 * n), dry = new Uint8Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), areas = [], pane = look === 'glass' ? new Float32Array(4 * n) : null;
     let v = 0, f = 0;
     for (const t of list) {
       const p = t.part, e = t.at.elements, q = new THREE.Matrix3().getNormalMatrix(t.at).elements;
@@ -200,14 +209,15 @@ function thingsJoined(group, all) {
         const up = Math.min(1, Math.max(0, (pos[3 * i + 1] - t.foot[0]) / t.foot[1])); col[4 * i + 3] *= 0.45 + 0.55 * up * (2 - up);
       }
       for (let i = 0; i < p.idx.length; i++) idx[f + i] = p.idx[i] + v;
+      if (pane) _tgPane(p, v, uv, pane);
       areas.push({ id: t.id, group: p.group, from: v, to: v + p.n });
       v += p.n; f += p.idx.length;
     }
-    const geo = new THREE.BufferGeometry();
+    const geo = new THREE.BufferGeometry(); if (pane) geo.setAttribute('aPane', new THREE.BufferAttribute(pane, 4));
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(dry, 1, true));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const mesh = new THREE.Mesh(geo, thingMat(look));
+    const mesh = new THREE.Mesh(geo, look === 'glass' && QUALITY > 0 && typeof _hsGlass === 'function' ? _hsGlass() : thingMat(look));      // (a door's panes are the windows')
     mesh.name = 'thing:' + look; mesh.userData.areas = areas;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh); out.push(mesh);
@@ -244,9 +254,11 @@ function _tgWear(look) {
   const come = THINGS.come.get(look);
   if (!come) return;
   THINGS.come.delete(look);
-  const mat = THINGS.mats[look];
-  mat.map.dispose(); mat.normalMap.dispose();
-  mat.map = _tgSheet(come[0], true); mat.normalMap = _tgSheet(come[1], false); mat.needsUpdate = true;
+  const own = _tgSheet(come[0], true), fine = _tgSheet(come[1], false);
+  for (const key in THINGS.mats) {
+    const mat = THINGS.mats[key]; if (mat.userData.look !== look || key.endsWith('|0') || mat.userData.worn) continue;
+    mat.map.dispose(); mat.normalMap.dispose(); mat.map = own; mat.normalMap = fine; mat.needsUpdate = mat.userData.worn = true;
+  }
 }
 function thingsNow() { for (const look of [...THINGS.come.keys()]) _tgWear(look); }
 
@@ -264,16 +276,21 @@ vec3 tgSky( vec3 d, float r, vec3 ground ) {
 `;
 
 // One material to a look. A second would be another drawing, and another program.
-function thingMat(look) {
-  const plain = QUALITY === 0, key = look + (plain ? '|0' : '');
+// `how`: a second patch over the first, for what is laid of a look and not built of it (02t-laid.js `_TG_HOW`).
+function thingMat(look, how) {
+  const plain = QUALITY === 0, key = look + (how ? '|' + how : '') + (plain ? '|0' : '');
   if (THINGS.mats[key]) return THINGS.mats[key];
   const of = (THINGS.told && THINGS.told.looks[look]) || {}, mean = of.mean || [140, 130, 118];
   const mat = THINGS.mats[key] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: of.metal || 0,
     map: _tgDot(mean[0], mean[1], mean[2], true), normalMap: _tgDot(128, 128, of.rough || 215) });
   mat.name = 'thing:' + look; mat.userData.look = look; mat.userData.thing = true;
-  mat.onBeforeCompile = _tgPatch;
-  mat.customProgramCacheKey = () => 'thing';
-  if (!plain) {
+  const also = how && _TG_HOW[how];
+  if (how === 'low') { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -6; }
+  mat.onBeforeCompile = also ? (shader) => { _tgPatch(shader); also(shader); } : _tgPatch;
+  mat.customProgramCacheKey = () => 'thing' + (also ? '|' + how : '');
+  const worn = plain ? null : Object.values(THINGS.mats).find((m) => m.userData.look === look && m.userData.worn), asked = Object.keys(THINGS.mats).some((k) => k !== key && THINGS.mats[k].userData.look === look && !k.endsWith('|0'));
+  if (worn) { mat.map.dispose(); mat.normalMap.dispose(); mat.map = worn.map; mat.normalMap = worn.normalMap; mat.userData.worn = true; }
+  if (!plain && !asked) {
     THINGS.waiting++;
     Promise.all([_tgPicture(look + '.webp'), _tgPicture(look + '_n.jpg')]).then((both) => {
       THINGS.come.set(look, both); THINGS.waiting--;

@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A yard with one of everything on the Yard list, read back from the real viewer
+// (V5.12): the gate behind tests/test_yard_things_drawn.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, runs: [[name, detail]], at: {name: [x, y]},
+//                         along: {name: [[x, y], [x, y]]}}
+//
+// For each run it reports, under "name detail":
+//   * `meshes`: everything drawn by its name: how many, how many of it (instances, or
+//     points), how low and how high over the ground as it lies, where it reaches
+//     (west, south, east, north), whether anything of it is seen;
+//   * `things`: what each placed thing wears, and the box it is in;
+//   * `at`: how high the ground lies at each place, and what snow lies on it;
+//   * `cut`: how many points of a bed's cut edge lie along each line of `along`;
+//   * `panes`: every window of the yard's own buildings: where, and which it is of all
+//     (0.99 hangs no cloth, 02q-house.js);
+//   * `shade`: how dark what lies under the plants is, and how many of each;
+//   * `sun`: how many dots the sun's shadow map has;
+//   * `shaders`: how many programs draw it. One that is refused is among the page's errors (probe_watch.js),
+//     and `refused`, once, is what is said of one that is wrong on purpose.
+// The result goes into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+const round = (v) => +v.toFixed(3);
+
+function off([a, b], x, y) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+}
+
+function report(w, scene, at, along) {
+  const got = { meshes: {}, things: {}, at: {}, panes: [], shade: [], cut: Object.fromEntries(Object.keys(along).map((k) => [k, 0])), sun: w.eval('sun').shadow.mapSize.x }, terrain = scene.terrain || null;
+  w.eval('designGroup').traverse((o) => {
+    if (!o.isMesh || !o.name) return;
+    const p = o.geometry.attributes.position, m = got.meshes[o.name] = got.meshes[o.name] || { many: 0, of: 0, low: 99, high: -99, box: [99, 99, -99, -99], seen: 0, depth: o.material.depthWrite };
+    m.many++; m.of += o.isInstancedMesh ? o.count : p.count; if (o.visible) m.seen++;
+    if (o.isInstancedMesh || o.name === 'blades') return;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = -p.getZ(i), up = p.getY(i) - w.groundHeightAt(x, y, terrain);
+      m.low = Math.min(m.low, up); m.high = Math.max(m.high, up); m.box = [Math.min(m.box[0], x), Math.min(m.box[1], y), Math.max(m.box[2], x), Math.max(m.box[3], y)];
+      if (o.name === 'cut-edge') for (const k in along) if (off(along[k], x, y) < 0.08) got.cut[k]++;
+    }
+    if (/^thing:/.test(o.name)) for (const a of o.userData.areas || []) {
+      const t = got.things[a.id] = got.things[a.id] || { wears: [], box: [99, 99, -99, -99], low: 99, high: -99 };
+      if (!t.wears.includes(o.name.slice(6))) t.wears.push(o.name.slice(6));
+      for (let i = a.from; i < a.to; i++) { const x = p.getX(i), y = -p.getZ(i), up = p.getY(i); t.low = Math.min(t.low, up); t.high = Math.max(t.high, up); t.box = [Math.min(t.box[0], x), Math.min(t.box[1], y), Math.max(t.box[2], x), Math.max(t.box[3], y)]; }
+    }
+    const pane = o.geometry.attributes.aPane;
+    if (pane && !/^thing:/.test(o.name)) for (let i = 0; i < p.count; i += 4) got.panes.push([round(p.getX(i)), round(-p.getZ(i)), round(pane.getX(i))]);
+  });
+  w.eval('plantsGroup').traverse((o) => { if (o.name === 'contact-shadows') got.shade.push([round(o.material.opacity), o.count]); });
+  for (const k in at) got.at[k] = [round(w.groundHeightAt(...at[k], terrain)), round(w.snowTopAt(...at[k]))];
+  for (const set of [got.meshes, got.things]) for (const k in set) for (const q of ['low', 'high']) set[k][q] = round(set[k][q]);
+  return got;
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = document.getElementById('v').contentWindow;
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaAdaptHold === 'function' && typeof w.moveCamera === 'function' && typeof w.bladesNow === 'function' && typeof w.permaModelsReady === 'function' && w.permaModelsReady(), 90000)) throw new Error('the viewer or its models never came');
+    w.permaAdaptHold(); w.eval('camera').near = 0.1;
+    const got = { runs: {} };
+    for (const [name, detail] of job.runs) {
+      w.permaSetQuality(detail); w.permaSetScene(job.scenes[name]);
+      if (!await until(() => w.permaModelsReady() && w.thingsWaiting() === 0, 60000)) throw new Error('the looks never came');
+      const f = job.scenes[name].focus; w.eval('camera').position.set((f.min_x + f.max_x) / 2, 1.6, -(f.min_y + 2)); w.eval('controls').target.set((f.min_x + f.max_x) / 2, 0.6, -(f.min_y + 6)); w.eval('controls').update();
+      w.bladesNow(); got.runs[name + ' ' + detail] = report(w, job.scenes[name], job.at, job.along || {});
+      const b = w.eval('designGroup').getObjectByName('blades'); got.runs[name + ' ' + detail].blades = b ? (b.geometry.instanceCount || b.count || 0) : 0;
+      got.runs[name + ' ' + detail].shaders = everyShader(w);
+    }
+    // And whether a refused one would have been said at all (probe_watch.js).
+    const box = document.getElementById('probe-errors'), was = box.textContent, T = w.eval('THREE');
+    const bad = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ fragmentShader: 'void main() { gl_FragColor = vec4( nothingOfThatName ); }' }));
+    w.eval('scene').add(bad); everyShader(w); w.eval('scene').remove(bad); got.refused = box.textContent.slice(was.length); box.textContent = was;
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) {
+    document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e).slice(0, 600) }); out.textContent = String(e);
+  }
+})();
+</script></body></html>

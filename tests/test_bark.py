@@ -291,8 +291,10 @@ class WhereItIsWired(unittest.TestCase):
         self.assertIn("branch.renderOrder = WOOD_ORDER;", quality)
         self.assertIn("sh.renderOrder = WOOD_ORDER - 1;", quality)
         # The shadow is blended among the solid things or its order means nothing.
-        shadow = quality[quality.index("shadow:  new THREE.MeshBasicMaterial("):]
-        self.assertIn("transparent: false,", shadow[:shadow.index("}),")])
+        soft = quality[quality.index("const softShadow = (opacity) => new THREE.MeshBasicMaterial("):]
+        self.assertIn("transparent: false,", soft[:soft.index("});")])
+        for which in ("shadow: softShadow(", "shade: softShadow("):
+            self.assertIn(which, quality)
         # What has no place on its stems keeps the class's old lookup: a baked tree, and all of Stylised.
         self.assertIn("if (!geo || !geo.getAttribute('aWood')) return surfaceMaterial(MAT_PRESETS.bark, cls, vc);", own)
 

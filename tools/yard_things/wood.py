@@ -46,14 +46,17 @@ def _cracks(shape, seed, count, long, wide, path, wave_px=2.0):
     return out
 
 
-def board(length, width, seed, mm=1.0, ring=2.4, pith=(18, 70), knots=0, wander=5.0):
+def board(length, width, seed, mm=1.0, ring=2.4, pith=(18, 70), knots=0, wander=5.0, aside=(0, 0)):
     """One sawn face, `width` by `length` pixels of `mm`: its rings, the mm its knots reach, and how
-    far its grain wanders (pixels, for its cracks to follow)."""
+    far its grain wanders (pixels, for its cracks to follow). `aside`: how far to one side of it the pith
+    lay (mm): a board sawn toward the pith has straight, fine lines and no arches."""
     rng = np.random.default_rng(seed)
     y = (np.arange(width)[:, None] - width / 2) * mm
     x = np.arange(length)[None, :] * mm
     deep = rng.uniform(*pith) + wander * 2.2 * wave(length, seed + 1, 2, 1.2)[None, :]
     side = rng.uniform(-0.35, 0.35) * width * mm + wander * wave(length, seed + 2, 3)[None, :]
+    if aside[1]:
+        side = side + rng.choice([-1, 1]) * rng.uniform(*aside)
     push = 1.6 * field((width, length), seed + 3, 1.7, 9.0, 0, 30)
     knot = np.zeros((width, length))
     core = np.full((width, length), np.inf)
@@ -74,7 +77,7 @@ def board(length, width, seed, mm=1.0, ring=2.4, pith=(18, 70), knots=0, wander=
 
 def boards(px=1024, strips=6, seed=11, mm=1.0, ring=2.4, early="#cda774", late="#8f5f35", grey=0.0, old="#a39d92",
            oldlate="#7f766b", knots=(0, 2), cracks=5, eaten=0.22, fibre=0.055, pores=0.0, shine=None, tones=None, across=0.0,
-           pith=(18, 70), stain="#3e342b"):
+           pith=(18, 70), stain="#3e342b", aside=(0, 0), wander=5.0):
     """A sheet of `strips` boards, one over another, each its own tree: colour, relief (mm), roughness.
     `grey`: how weathered, 0 to 1. `eaten`: mm the weather has taken of the soft wood. `pores`: oak's.
     `across`: the marks a saw or a planer left."""
@@ -84,7 +87,7 @@ def boards(px=1024, strips=6, seed=11, mm=1.0, ring=2.4, early="#cda774", late="
     for s in range(strips):
         a, b = s * h, (s + 1) * h if s < strips - 1 else px
         n = b - a
-        hard, year, knot, core, path = board(px, n, seed * 100 + s, mm, ring * rng.uniform(0.8, 1.25), pith, rng.integers(knots[0], knots[1] + 1))
+        hard, year, knot, core, path = board(px, n, seed * 100 + s, mm, ring * rng.uniform(0.8, 1.25), pith, rng.integers(knots[0], knots[1] + 1), wander, aside)
         own = rng.uniform(-1, 1, 3)
         tone = (1 + 0.075 * own[0]) * np.array([1 + 0.02 * own[1], 1, 1 - 0.03 * own[1]])
         streak = field((n, px), seed * 7 + s, 0.55, 45.0)
@@ -116,7 +119,7 @@ def boards(px=1024, strips=6, seed=11, mm=1.0, ring=2.4, early="#cda774", late="
         c = c * tone
         dark = hollow(height, mm, (1.5, 4.0), 1.5)
         c = mix(c, rgb(stain), np.clip((1 - dark) * 1.15, 0, 0.85)) * (0.82 + 0.18 * dark)[..., None]
-        c = mix(c, rgb(stain) * 0.55, ck * 0.9)
+        c = mix(c, rgb(stain) * (0.55 + 0.25 * min(1, grey)), ck * (0.9 - 0.2 * min(1, grey)))
         col[a:b], rel[a:b] = c, height
         base = (0.86 if shine is None else shine)
         rough[a:b] = np.clip(base - 0.05 * hard + 0.03 * streak + 0.12 * ck, 0.05, 1)
@@ -272,4 +275,4 @@ def char(px=512, seed=41, mm=0.6):
     c = mix(c, rgb("#9b958e"), np.clip(ash * (0.5 - 0.15 * dome), 0, 0.7))
     c = mix(c, rgb("#4a3526"), step(0.9, 2.4, field(shape, seed + 4, 1.6, 2.0, 0, 9)) * 0.5)
     dark = hollow(rel, mm, (2.0, 5.0), 0.8)
-    return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.62 + 0.1 * line * 0.5 + 0.28 * ash, 0.3, 1)
+    return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.93 + 0.05 * line * 0.5 + 0.06 * ash, 0.8, 1)

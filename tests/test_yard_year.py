@@ -108,7 +108,8 @@ class InTheViewer(unittest.TestCase):
         front = min(p[1] for p in house)
         #: Lawn with nothing near it, between the walk and the drive.
         lawn = [walk[0] + 3.4, front - 6.4]
-        cls.at = {"lawn": lawn, "walk": walk, "spruce": where["White Spruce"], "birch": where["Paper Birch"], "dogwood": where["Red Osier Dogwood"],
+        # (Under the birch on its far side: a patch of leaves somebody kept begins a step from it, and a few blow off that, V5.12.)
+        cls.at = {"lawn": lawn, "walk": walk, "spruce": where["White Spruce"], "birch": [where["Paper Birch"][0], where["Paper Birch"][1] + 0.6], "dogwood": where["Red Osier Dogwood"],
                   "wall": [walk[0] + 2.2, front - 0.12], "bed": middle(beds[-1]), "pond": pond, "patch": middle(by["leaves"]),
                   "road": middle(scenes["july"]["street"]["road"]), "hedge": middle(cotoneaster), "cedar": middle(cedar)}
         eye = lambda at, dx, dy, up: [[at[0] + dx, up, -(at[1] + dy)], [at[0], 0.0, -at[1]]]          # noqa: E731
@@ -187,8 +188,11 @@ class InTheViewer(unittest.TestCase):
         self.assertLess(got["cedar"][3], 25)
 
     def test_none_lie_in_july_but_what_was_left_on_purpose(self):
+        """And that is a ground of its own since V5.12: of the sheet that lies over
+        the yard it has only the few that blew off it."""
         got = self.got["year"]["july"]["leaves"]
-        self.assertGreater(got["patch"][3], 200)
+        self.assertIn("surface:leaves", self.got["year"]["july"]["meshes"])
+        self.assertLess(got["patch"][3], 80)
         for place in ("birch", "dogwood", "lawn", "walk", "bed", "hedge"):
             with self.subTest(place):
                 self.assertLess(got[place][3], 6)
@@ -203,6 +207,14 @@ class InTheViewer(unittest.TestCase):
         self.assertLess(litter["order"], 0)
         self.assertEqual(litter["many"], 2, "one over the yard, and one on the raised bed's soil")
         self.assertNotIn("litter", self.got["year"]["january"]["meshes"])
+
+    def test_they_lie_on_the_ground_where_it_goes_up_and_down(self):
+        """They were laid on level (V5.12): a lid on a rain garden's dip, and under
+        the shoulder of a bed heaped a hand high, which was bare in a band across it."""
+        over = self.got["year"]["october"]["over"]
+        self.assertGreater(over["bent"], 100, "nothing of this yard goes up or down")
+        self.assertGreater(over["least"], 0.02)
+        self.assertLess(over["most"], 0.05)
 
     # ── water ──
     def test_a_pond_is_water(self):

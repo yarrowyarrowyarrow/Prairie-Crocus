@@ -167,6 +167,17 @@ function buildGround(group, sc) {
     setSiteShapes(sc);
     xs = shapedLines(xs, 'x'); ys = shapedLines(ys, 'y'); SITE_LINES = { xs, ys };
   }
+  const geo = typeof lieKept === 'function' ? lieKept('ground', () => _groundLaid(xs, ys, t)) : _groundLaid(xs, ys, t);
+  // A quiet lawn round a yard (02c-site.js); meadow for a walk and for any scene
+  // that does not say.
+  const quiet = typeof siteQuietLawn === 'function' ? siteQuietLawn(sc) : null;
+  const mesh = new THREE.Mesh(geo, stageGround(quiet || groundMatFor(sc.month), b));
+  mesh.name = 'ground';
+  mesh.renderOrder = GROUND_ORDER;           // under what is painted on it (02c-site.js)
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+function _groundLaid(xs, ys, t) {
   const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, ys.length - 1);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   // PlaneGeometry's row 0 is its +y edge, which is north: the contract's
@@ -180,14 +191,7 @@ function buildGround(group, sc) {
     }
   }
   geo.computeVertexNormals();
-  // A quiet lawn round a yard (02c-site.js); meadow for a walk and for any scene
-  // that does not say.
-  const quiet = typeof siteQuietLawn === 'function' ? siteQuietLawn(sc) : null;
-  const mesh = new THREE.Mesh(geo, stageGround(quiet || groundMatFor(sc.month), b));
-  mesh.name = 'ground';
-  mesh.renderOrder = GROUND_ORDER;           // under what is painted on it (02c-site.js)
-  mesh.receiveShadow = true;
-  group.add(mesh);
+  return geo;
 }
 
 // The ground past the stage fades into the haze (V3.99, F313). The open

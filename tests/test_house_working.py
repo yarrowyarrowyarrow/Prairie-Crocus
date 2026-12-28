@@ -97,10 +97,49 @@ class WindowsByRule(unittest.TestCase):
         heads = {w[6] for w in self.h.windows_for(tall, [])}
         self.assertEqual(len(heads), 2)
 
-    def test_an_outbuilding_gets_one_small_window(self):
-        wins = self.h.windows_for(dict(_GARAGE), [])
-        self.assertEqual(len(wins), 1)
-        self.assertEqual(wins[0][4], self.h.SMALL_W)
+    def test_an_outbuilding_gets_small_windows_on_its_longest_wall(self):
+        """One every four metres since V5.12: one alone on eight metres of wall
+        was the first thing two readers said of it."""
+        for long, n in ((3.0, 1), (6.7, 1), (8.0, 2), (12.0, 3)):
+            ring = [[0, 0], [long, 0], [long, 2.8], [0, 2.8]]
+            wins = self.h.windows_for(dict(_GARAGE, ring=ring), [])
+            self.assertEqual(len(wins), n, long)
+            self.assertEqual({w[4] for w in wins}, {self.h.SMALL_W})
+            self.assertEqual(len({(w[2], w[3]) for w in wins}), 1)
+            for w in wins:
+                self.assertTrue(0.9 < w[0] < long - 0.9, w)
+
+    def test_a_narrow_house_is_not_an_outbuilding(self):
+        """A house off the map is six metres to its ridge for two storeys, and
+        one of 12 m by 5.8 is under 75 m²: it had a shed's windows, in one row."""
+        from src import scene_site
+        ring = [[0, 0], [12, 0], [12, 5.8], [0, 5.8]]
+        house = {"ring": ring, "height_m": 6.0, "roof": scene_site.roof_for(ring, 6.0)}
+        self.assertGreater(self.h.wall_top(house), self.h.OUTBUILDING_WALL_M)
+        wins = self.h.windows_for(house, [])
+        self.assertEqual({w[4] for w in wins}, {self.h.WINDOW_W})
+        self.assertEqual(len({w[5] for w in wins}), 2, "one row of windows on a house of two storeys")
+        self.assertLess(max(w[6] for w in wins), self.h.wall_top(house) + 0.01)
+        # The same walls at a garage's height are a garage.
+        garage = {"ring": ring, "height_m": 3.4, "roof": scene_site.roof_for(ring, 3.4)}
+        self.assertEqual({w[4] for w in self.h.windows_for(garage, [])}, {self.h.SMALL_W})
+
+    def test_a_shed_keeps_its_window_under_its_own_low_eaves(self):
+        """Its roof is pitched since V5.12, which leaves its walls under two
+        metres: too low for a house's window, and it lost the one it had."""
+        from src import scene_site
+        for height, long, deep in ((2.4, 3.0, 2.4), (2.6, 4.2, 3.2)):
+            ring = [[0, 0], [long, 0], [long, deep], [0, deep]]
+            roof = scene_site.roof_for(ring, height, None, shed=True)
+            shed = {"ring": ring, "height_m": height, "roof": roof}
+            top = self.h.wall_top(shed)
+            self.assertLess(top, self.h.MIN_WALL_M)
+            wins = self.h.windows_for(shed, [])
+            self.assertEqual(len(wins), 1, (height, top))
+            sill, head = wins[0][5:7]
+            self.assertAlmostEqual(head - sill, self.h.SMALL_H, places=2)
+            self.assertLessEqual(head, top - 0.4, "it is behind the gutter")
+            self.assertGreater(sill, 0.85)
 
     def test_low_walls_and_tree_crowns_get_none(self):
         shed = dict(_HOUSE, height_m=2.0, roof={"form": "flat"})

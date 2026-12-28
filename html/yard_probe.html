@@ -57,6 +57,8 @@ async function push(w, sc, quality) {
   // The baked models arrive on their own and rebuild the scene when they do.
   await until(() => w.permaModelsReady(), 60000);
   await sleep(400);
+  // A picture that has come is put on when it is unpacked, and how long that takes is the computer's (V5.12).
+  if (typeof w.thingsNow === 'function') w.thingsNow();
 }
 
 // ── measuring ───────────────────────────────────────────────────────────────
@@ -82,21 +84,37 @@ function inRing(x, y, ring) {
   }
   return inside;
 }
+// The ground at a place as it lies: a bed is heaped and a rain garden dug (V5.12), so what is said of a height is how far
+// over that it is.
+function under(w, x, y) { return w.groundHeightAt ? w.groundHeightAt(x, y, w.eval('lastTerrain')) : 0; }
+// How high the first bed that is heaped lies in its own middle, on the path across it, a hand from that path's edge, and
+// under the frame that stands in it.
+function heap(w, sc) {
+  const box = (s) => { const xs = s.ring.map((p) => p[0]), ys = s.ring.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const all = sc.surfaces || [], bed = all.find((s) => s.kind === 'bed' && s.mound_m), path = all.find((s) => s.kind === 'path'), frame = all.find((s) => s.kind === 'bed' && s.lift_m);
+  if (!bed || !path || !frame) return null;
+  const b = box(bed), p = box(path), f = box(frame), y = (b[1] + b[3]) / 2, at = (x, y_) => +under(w, x, y_).toFixed(4);
+  return { bed: at(b[0] + 0.25 * (b[2] - b[0]), y), path: at((p[0] + p[2]) / 2, y), beside: at(p[2] + 0.08, y), frame: at((f[0] + f[2]) / 2, (f[1] + f[3]) / 2) };
+}
 function camera(w) {
   const c = w.eval('camera.position'), t = w.eval('controls.target');
   const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
-  return { at: r(c), looks_at: r(t), far: +c.distanceTo(t).toFixed(2) };
+  return { at: r(c), looks_at: r(t), far: +c.distanceTo(t).toFixed(2), over: +(c.y - under(w, c.x, -c.z)).toFixed(2) };
 }
 
 // ── what the ground is (V3.45) ──────────────────────────────────────────────
 
 // A material's colour as a person sees it, [r, g, b] in 0–255: its texture's
-// average where it has one, times its own colour.
-function seen(w, mat) {
-  let rgb = [255, 255, 255];
-  const img = mat.map && mat.map.image;
+// average where it has one, times its own colour, and times its points' own where it
+// is of stones or boards that each have one (`geo`, V5.12: 02m-things.js).
+function seen(w, mat, geo) {
+  let rgb = [255, 255, 255], img = mat.map && mat.map.image;
   if (!img) return [0, 2, 4].map((i) => parseInt(mat.color.getHexString().slice(i, i + 2), 16));
-  if (img && (img.getContext || img.data)) {        // painted on a canvas, or built and photographed (V4.81)
+  if (img.naturalWidth) {                            // a picture from a file
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    c.getContext('2d').drawImage(img, 0, 0, 128, 128); img = c;
+  }
+  if (img.getContext || img.data) {        // painted on a canvas, or built and photographed (V4.81)
     const d = img.data || img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
     const sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4 * 97) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
@@ -104,6 +122,10 @@ function seen(w, mat) {
     rgb = sum.map((v) => v / n);
   }
   const c = [mat.color.r, mat.color.g, mat.color.b];            // light, not a screen's numbers
+  if (geo && mat.userData.thing) {
+    const own = geo.attributes.color, n = own.count;
+    for (let k = 0; k < 3; k++) { let sum = 0; for (let i = 0; i < n; i++) sum += own.array[4 * i + k]; c[k] *= 2 * sum / n / 255; }
+  }
   return rgb.map((v, i) => Math.min(255, Math.round(255 * Math.pow(Math.pow(v / 255, 2.2) * c[i], 1 / 2.2))));
 }
 function box(w, o) {
@@ -121,14 +143,15 @@ function site(w) {
   const snow = typeof w.ensureGroundSnowMat === 'function' ? w.ensureGroundSnowMat().map : null;
   const out = { surfaces: [], street: [], lines: {}, ground: null, roofs: null, walls: null,
                 extras: {}, snow: {} };
+  const things = {}; let tops = null;
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh) continue;
-    const row = (a) => ({ name: a.name, look: o.material.userData.look || '',
+    const P = o.geometry.attributes.position, row = (a) => ({ name: a.name, look: o.material.userData.look || '',
                          colour: seen(w, o.material), order: a.order,
                          solid: o.material.depthWrite,           // hides what is behind it (V4.76)
                          snow: !!snow && o.material.map === snow,
                          shown: o.visible,                       // not buried (V4.83)
-                         lift: +o.geometry.attributes.position.getY(a.from).toFixed(4) });
+                         lift: +(P.getY(a.from) - under(w, P.getX(a.from), -P.getZ(a.from))).toFixed(4) });
     if (o.name === 'ground') out.ground = row(areas(o)[0]);
     // The layer of it, and what lies on a raised bed and a roof (02j-snow.js, V4.83).
     else if (/^(snow|bed-snow|roof-snow)$/.test(o.name)) out.snow[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material) });
@@ -142,14 +165,15 @@ function site(w) {
     // fence kinds since V3.73.
     else if (/^(fences|walls|frames)$/.test(o.name)
              || /^(hedges|fences|fence-panels):/.test(o.name))
-      out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material),
+      out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material, o.geometry),
                                                      see_through: !!o.material.transparent });
+    else if (o.name === 'wall-tops') tops = box(w, o).top;         // the flat stones a wall is finished with (V5.12)
     // A pond's shore, a wet kind's floor, a rock garden's rocks (V3.73).
     else if (o.name === 'shore' || o.name === 'floor')
       (out.extras[o.name] = out.extras[o.name] || []).push(row(areas(o)[0]));
     else if (o.name === 'rocks')
       out.extras.rocks = Object.assign(box(w, o), { count: o.userData.count,
-                                                    colour: seen(w, o.material) });
+                                                    colour: seen(w, o.material, o.geometry) });
     // Mulch rings, and a door, a downspout and a spigot on a wall (V3.76).
     else if (o.name === 'mulch-rings')
       out.extras.mulch = Object.assign(box(w, o), { count: o.userData.count,
@@ -160,8 +184,18 @@ function site(w) {
       out.extras[o.name] = Object.assign(box(w, o),
         { x: +c.x.toFixed(2), y: +(-c.z).toFixed(2) });
     }
+    // Things of one look are one mesh (thingsJoined, scene3d/02m-things.js, V5.12): each by its own id.
+    else if (/^thing:/.test(o.name)) for (const a of o.userData.areas || []) {
+      const b = things[a.id] = things[a.id] || new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+    }
     else if (o.name === 'roofs') out.roofs = Object.assign(box(w, o), { colour: seen(w, o.material) });
     else if (o.name === 'buildings') out.walls = Object.assign(box(w, o), { colour: seen(w, o.material) });
+  }
+  if (out.lines.walls && tops !== null) out.lines.walls.top = Math.max(out.lines.walls.top, tops);
+  for (const id of ['door', 'downspout', 'spigot']) if (things[id]) {
+    const b = things[id], c = b.getCenter(new w.THREE.Vector3());
+    out.extras['wall:' + id] = { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3), x: +c.x.toFixed(2), y: +(-c.z).toFixed(2) };
   }
   const put = (a) => a.order - Math.floor(a.order);             // (as they were put down: `_surfaceMesh`)
   out.surfaces.sort((a, b) => put(a) - put(b));
@@ -179,7 +213,7 @@ function bodies(w, id) {
     if (i < 0) return;
     o.getMatrixAt(i, m); m.decompose(p, q, s);
     if (o.instanceColor) o.getColorAt(i, c); else c.set(0xffffff);
-    rows.push({ tall: +s.y.toFixed(4), base: +p.y.toFixed(3),
+    rows.push({ tall: +s.y.toFixed(4), base: +(p.y - under(w, p.x, -p.z)).toFixed(3),
                 rgb: [+c.r.toFixed(3), +c.g.toFixed(3), +c.b.toFixed(3)] });
   });
   return rows;
@@ -197,7 +231,7 @@ function timeline(w) {
   const rings = [], m = new w.THREE.Matrix4(), p = new w.THREE.Vector3();
   for (const o of group ? group.children : []) for (let i = 0; i < o.count; i++) {
     o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-    rings.push([+p.x.toFixed(2), +(-p.z).toFixed(2), +p.y.toFixed(3), o.userData.note]);
+    rings.push([+p.x.toFixed(2), +(-p.z).toFixed(2), +(p.y - under(w, p.x, -p.z)).toFixed(3), o.userData.note]);
   }
   const px = (el) => parseFloat(doc.defaultView.getComputedStyle(el).fontSize);
   const rows = panel ? Array.from(panel.querySelectorAll('button')) : [];
@@ -314,6 +348,7 @@ async function measure(w, job) {
   res.street = camera(w);
   w.permaSetCameraPreset('walk');
   res.in_yard = camera(w);
+  res.heap = heap(w, sc);
 
   // 8. Walk the garden: where he starts, which way he faces, and the walls.
   w.permaSetWalkMode(true);

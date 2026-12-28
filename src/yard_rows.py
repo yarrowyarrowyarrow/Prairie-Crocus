@@ -147,8 +147,13 @@ class YardRows(QStyledItemDelegate):
                    - 2 * self.PAD - self.GAP)
 
     def _lines(self, index) -> list:
-        return folded(index.data(WORDS_ROLE) or "", QFontMetrics(self._font),
-                      self._name_room())
+        """The name on one line or two; on three where the list is narrow or
+        the lettering wide, for a row is tall enough to hold them."""
+        name, metrics = index.data(WORDS_ROLE) or "", QFontMetrics(self._font)
+        lines = folded(name, metrics, self._name_room())
+        if len(lines) == 2 and "…" in lines[1] and name.startswith(lines[0]):
+            lines[1:] = folded(name[len(lines[0]):], metrics, self._name_room())
+        return lines
 
     def initStyleOption(self, option, index) -> None:          # noqa: N802
         """The name as it is drawn: ``tests/_cell_fit.py`` reads it."""
@@ -160,7 +165,10 @@ class YardRows(QStyledItemDelegate):
 
     def sizeHint(self, option, index) -> QSize:                # noqa: N802
         if not self._is_heading(index):
-            return QSize(0, PHOTO.height() + 2 * self.PAD)
+            words = (len(self._lines(index))
+                     * QFontMetrics(self._font).lineSpacing())
+            return QSize(0, max(PHOTO.height() + 2 * self.PAD,
+                                words + self.PAD))
         if self._tree.isExpanded(index) or not self._keys(index):
             return QSize(0, self.LINE_H + 2)
         return QSize(0, self.LINE_H + self.UNDER + PHOTO.height() + self.FOOT)

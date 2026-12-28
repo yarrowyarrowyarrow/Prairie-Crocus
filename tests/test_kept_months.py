@@ -114,7 +114,7 @@ const go = async (sc, what) => { const s = steps; frames = 0; wanted = sc; perma
 const views = () => {
   const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight), got = [], t = lastSceneObj.plants.find((p) => p.common_name === 'Creeping Juniper');
   landLight(); windUniforms.uTime.value = 1.25; HAND_CLOCK.value = 1e5;
-  const take = () => { controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
+  const take = () => { controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); bladesNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
     gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); got.push(px.slice()); };
   for (const v of ['above', 'street', 'whole']) { permaShowView(v); take(); }
   controls.target.set(t.x, 0.2, -t.y); camera.position.set(t.x + 0.9, 1, -t.y + 0.9); take();
@@ -142,7 +142,7 @@ out.kept = { months: kept(), mb: keptNow()[0].mb, own: scene.children.includes(d
 // What July alone is drawn with, and how much the caches think that wanted.
 { const alone = [..._stBy(_kpAll[0])].filter((c) => !HAND_ASKS.by.has(c)); out.kept.alone = alone.length; out.kept.wanted = [...new Set(alone.map((c) => +handSoon(c).toFixed(6)))]; }
 const t = all.august.plants.find((p) => p.common_name === 'Creeping Juniper');
-controls.target.set(t.x, 0.2, -t.y); camera.position.set(t.x - 0.7, 0.8, -t.y - 0.6); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow();
+controls.target.set(t.x, 0.2, -t.y); camera.position.set(t.x - 0.7, 0.8, -t.y - 0.6); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); bladesNow();
 const upright = built();
 { const touched = new Set(); for (const e of _brushIndex().plants.slice(0, 9)) { e.moving = true; e.sx.a = 0.4; e.sy.a = -0.2; _applyLean(e, touched); }
   out.leaned = built().filter((m, i) => m !== upright[i]).length; }

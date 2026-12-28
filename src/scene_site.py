@@ -197,6 +197,11 @@ def _flat_areas(project: dict, proj):
             yield f, ring
 
 
+def _closed(ring: Optional[list]) -> list:
+    """An outline as something an area may lie against (scene_kinds.against)."""
+    return [([*ring, ring[0]], 0.0)] if ring and len(ring) >= 3 else []
+
+
 def pond_rings(project: dict, proj) -> list:
     """The drawn ponds' outlines: where what floats is on water, and not on the
     ground (``src/pond_habit.py``, V4.75)."""
@@ -205,9 +210,11 @@ def pond_rings(project: dict, proj) -> list:
             if yard_kinds.look_of(f) == "water"]
 
 
-def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
+def surfaces(project: dict, proj, boundary_xy: Optional[list],
+             beside=()) -> list:
     """The ground's surfaces, bottom first: ``[{kind, ring, color?, label?,
-    base?}]``.
+    base?}]``. ``beside`` is what else a drawn area may lie against, a house or a
+    fence: ``(points, half its width)`` each.
 
     The outline's inside comes first, as lawn (``base``: where nothing else is
     drawn, D3). Then every drawn area that lies flat, in the order it was
@@ -218,7 +225,11 @@ def surfaces(project: dict, proj, boundary_xy: Optional[list]) -> list:
                     "base": True})
     from src import scene_kinds
     planted = None                       # where the plants stand, once
-    for f, ring in _flat_areas(project, proj):
+    # Their outlines as soil and plants make one (V5.12): a curve through the
+    # points, where nobody built a corner and nothing lies against it.
+    areas = list(_flat_areas(project, proj))
+    rings = scene_kinds.outlines(areas, proj, [*beside, *_closed(boundary_xy)])
+    for (f, _drawn), ring in zip(areas, rings):
         props = f.get("properties") or {}
         # By the feature's kind (V3.72): a deck or a rock garden is stored with
         # an older copy's shape type.
@@ -265,6 +276,9 @@ def lines(project: dict, proj) -> list:
             # its width (V3.72), in that look until V3.73 draws it.
             width = float(props.get("width_m") or LINE_WIDTH_M)
             deep, bank = scene_kinds.dip(width)          # V5.12 (F431)
+            pts = scene_kinds.soft(pts, False, scene_kinds.against(
+                [thing for _f, ring in _flat_areas(project, proj)
+                 for thing in _closed(ring)], width / 2))
             out.append({"kind": "strip", "look": k.look, "points": pts,
                         "sunk_m": deep, "bank_m": bank,
                         "height_m": 0.0, "width_m": round(width, 2),
@@ -581,7 +595,12 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
     from src import scene_house
     scene_house.dress(buildings, project, proj, boundary_xy)
     from src import mulch_rings, scene_seams
-    areas, runs = surfaces(project, proj, boundary_xy), lines(project, proj)
+    runs = lines(project, proj)
+    areas = surfaces(
+        project, proj, boundary_xy,
+        [thing for b in buildings if b.get("kind") != "canopy"
+         for thing in _closed(b.get("ring"))]
+        + [(ln["points"], ln["width_m"] / 2) for ln in runs])
     if areas and areas[0].get("base"):
         # What was meant to meet does (V4.94): over the lawn, and under all that is drawn.
         areas[1:1] = scene_seams.seams(areas, boundary_xy, buildings, runs)

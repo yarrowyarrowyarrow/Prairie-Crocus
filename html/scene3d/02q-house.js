@@ -30,10 +30,10 @@ Object.assign(GROUND_OF, {
   laps: { make: 'laps', laid: true, size: 2.16, px: 1024, deep: 0.024, each: 0.18, tones: ['#e4e4e2', '#e0e0de', '#e8e8e6'] },
   // Fourteen courses of laminated shingles: a strap, and tabs of every width on it.
   shingles: { make: 'shingles', laid: true, size: 2, px: 1024, deep: 0.016, each: 2 / 14, tab: [0.07, 0.24], gap: [0.03, 0.17],
-              tones: ['#cfccc8', '#c0bcb7', '#b3aea8', '#c8c2b9', '#a5a09b', '#d6d2ca', '#b9b3b0'] },
+              tones: ['#c0bbb5', '#bcb8b2', '#b5b0aa', '#beb8b0', '#b0aba5', '#c2bdb6', '#b9b3ae'] },
 });
 Object.assign(UPRIGHT_LOOK, {
-  laps: { vary: [0.02, 0.06, 0.05], shine: 0.03, glow: 0, face: true },
+  laps: { vary: [0.02, 0.06, 0.05], shine: 0.03, glow: 0, face: true, lap: [0.18, 0.0135] },
   shingles: { vary: [0.05, 0.12, 0.06], shine: 0.03, glow: 0, face: true },
   concrete: { vary: [0.05, 0.14, 0.05], shine: 0.02, glow: 0, face: true },
 });
@@ -63,7 +63,10 @@ Object.assign(GROUND_MAKE, {
     // A piece of felt lying from its lower edge up under the next course.
     const lay = (x0, x1, y, foot, head, tone, light, thick) => {
       const n0 = P.n, t0 = P.t, e = 0.0012 * (rng() - 0.5), tilt = (foot - head) / w, y0 = y + e, lip = 0.0045, c = (xx, yy, z, nx, ny, nz, l) => P.at(xx, yy, z, nx, ny, nz, tone, l, xx, yy);
-      let i = c(x0, y0 + lip, foot, 0, tilt, 1, light); c(x1, y0 + lip, foot, 0, tilt, 1, light); c(x1, y + w, head, 0, tilt, 1, light * 0.95); c(x0, y + w, head, 0, tilt, 1, light * 0.95); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3);
+      let i = P.n; const ym = y + w * 0.8, mid = foot + (head - foot) * 0.8;
+      // The shade of the course above it lies along its head: at a street's distance that is what says it is laid in rows.
+      for (const [yy, z, l] of [[y0 + lip, foot, light], [ym, mid, light * 0.97], [y + w, head, light * 0.52]]) { c(x0, yy, z, 0, tilt, 1, l); c(x1, yy, z, 0, tilt, 1, l); }
+      for (const k of [i, i + 2]) { P.tri(k, k + 1, k + 3); P.tri(k, k + 3, k + 2); }
       // Its edge toward the eave, and its two sides.
       i = c(x0, y0, foot - thick, 0, -1, 0.25, light * 0.42); c(x1, y0, foot - thick, 0, -1, 0.25, light * 0.42); c(x1, y0 + lip, foot, 0, -1, 0.7, light * 0.7); c(x0, y0 + lip, foot, 0, -1, 0.7, light * 0.7); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3);
       for (const [x, s] of [[x0, -1], [x1, 1]]) { i = c(x, y0, foot, s, 0, 0.4, light * 0.6); c(x + s * 0.0025, y0, foot - thick, s, 0, 0.2, light * 0.45); c(x + s * 0.0025, y + w, head - thick, s, 0, 0.2, light * 0.45); c(x, y + w, head, s, 0, 0.4, light * 0.6); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3); }
@@ -72,10 +75,10 @@ Object.assign(GROUND_MAKE, {
     P.grain = [0, 0, 4.7];
     for (let b = 0; b < n; b++) {
       const y = b * w;
-      for (let x = 0; x < S - 0.001; x += S / 4) lay(x, x + S / 4, y, d * 0.6, d * 0.12, tones[Math.floor(rng() * tones.length)], 0.82 + rng() * 0.08, d * 0.5);
+      for (let x = 0; x < S - 0.001; x += S / 4) lay(x, x + S / 4, y, d * 0.6, d * 0.12, tones[Math.floor(rng() * tones.length)], 0.86 + rng() * 0.07, d * 0.5);
       // Tabs and the gaps between them come out even at the square's side.
       const run = []; let sum = 0; while (sum < S - of.tab[0]) { const t = _gdBetween(rng, of.tab), g = _gdBetween(rng, of.gap); run.push([t, g]); sum += t + g; }
-      let x = rng() * S; for (const [t, g] of run) { const k = S / sum; lay(x, x + t * k, y, d * 0.98, d * 0.5, tones[Math.floor(rng() * tones.length)], 0.9 + rng() * 0.17, d * 0.38); x += (t + g) * k; if (x > S) x -= S; }
+      let x = rng() * S; for (const [t, g] of run) { const k = S / sum; lay(x, x + t * k, y, d * 0.98, d * 0.5, tones[Math.floor(rng() * tones.length)], 0.95 + rng() * 0.09, d * 0.38); x += (t + g) * k; if (x > S) x -= S; }
     }
   },
 });
@@ -151,7 +154,7 @@ function _hsBox(w, h, d, x, y, z, tone, sees) {
   return g;
 }
 // A window, [x, y, nx, ny, width, sill, head] from src/scene_house.py: its casing and sash, and its glass.
-function _hsWindow(w, lo, trim, wood, glass) {
+function _hsWindow(w, lo, trim, wood, glass, bare) {
   const [x, y, nx, ny, wide, sill, head] = w, h = head - sill, c = 0.085, s = 0.042, two = wide >= 1, put = (g) => { g.rotateY(Math.atan2(nx, -ny)); g.translate(x, lo + sill, -y); return g; };
   const bar = (a, b, x0, y0, z0, z1, sees = 1) => wood.push(put(_hsBox(a, b, z1 - z0, x0, y0, (z0 + z1) / 2, trim, sees)));
   for (const e of [-1, 1]) { bar(c, h + 0.01, e * (wide / 2 + c / 2), h / 2, 0, 0.062); bar(s, h, e * (wide / 2 - s / 2), h / 2, 0, 0.044, 0.8); }
@@ -159,17 +162,41 @@ function _hsWindow(w, lo, trim, wood, glass) {
   bar(wide + 2 * c + 0.08, 0.036, 0, -0.018, 0, 0.115); bar(wide + 2 * c, 0.06, 0, -0.066, 0, 0.05);                                    // its sill, and the board under it
   bar(wide - 2 * s, s, 0, h - s / 2, 0, 0.044, 0.7); bar(wide - 2 * s, s * 1.3, 0, s * 0.65, 0, 0.044, 0.9);
   if (two) bar(0.06, h - 2 * s, 0, h / 2, 0, 0.05, 0.9);
-  glass.push(put(_hsBox(wide - s, h - s, 0.004, 0, h / 2, 0.026, [0.5, 0.5, 0.5], 1)));
+  glass.push(put(_hsPane(wide - s, h - s, h / 2, 0.028, bare ? 0.99 : Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1)));
+}
+// A pane, and what its shader asks: which one of all windows it is, how wide, how high; and on it, metres from its lower left.
+function _hsPane(w, h, y, z, own) {
+  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, n = uv.count, of = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h); of.set([own, w, h, 0], i * 4); }
+  g.setAttribute('aPane', new THREE.BufferAttribute(of, 4)); g.translate(0, y, z);
+  return g;
 }
 // What a window shows from outside: what is in front of it, over a dark room. The sky's own two colours, a line of
 // trees and the ground, as a thing's varnish has (_TG_SKY), but as much of them as two panes send back.
+// And behind it, a hand in, what hangs there: in some a blind let down a way, in some curtains, in some nothing, and in a shed's never. By rule, as
+// the windows themselves are; every one the same black (until this) was a house with nobody in it.
 function _hsGlass() {
   const key = 'house-glass'; if (SITE_MATS[key]) return SITE_MATS[key];
   const mat = SITE_MATS[key] = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.06, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTgSnow: SNOW_ON, uTgZen: skyU.uZenith, uTgHor: skyU.uHorizon });
-    shader.vertexShader = 'varying vec3 vTgW; varying vec3 vTgN;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTgN = normalize( mat3( modelMatrix ) * objectNormal ); vTgW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    shader.fragmentShader = _TG_SKY + shader.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    shader.vertexShader = 'varying vec3 vTgW; varying vec3 vTgN; attribute vec4 aPane; varying vec4 vHsPane; varying vec2 vHsAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHsPane = aPane; vHsAt = uv; vTgN = normalize( mat3( modelMatrix ) * objectNormal ); vTgW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    shader.fragmentShader = 'varying vec4 vHsPane; varying vec2 vHsAt;\n' + _TG_SKY + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 hsN = normalize( vTgN ), hsV = normalize( cameraPosition - vTgW ), hsT = normalize( cross( vec3( 0.0, 1.0, 0.0 ), hsN ) );
+  float hsOwn = vHsPane.x, hsHangs = 0.0, hsFold = 1.0, hsTone = fract( hsOwn * 91.7 );
+  vec2 hsPx = fwidth( vHsAt ), hsAt = vHsAt - vec2( dot( hsV, hsT ), hsV.y ) / max( dot( hsV, hsN ), 0.15 ) * 0.06;
+  if ( hsOwn < 0.42 ) {
+    float hsFoot = vHsPane.z * ( 0.86 - 0.5 * fract( hsOwn * 37.7 ) ), hsSlat = fract( hsAt.y / 0.026 );
+    hsHangs = smoothstep( hsFoot - hsPx.y, hsFoot + hsPx.y, hsAt.y );
+    hsFold = mix( 0.7 + 0.42 * hsSlat, 0.91, clamp( hsPx.y / 0.013, 0.0, 1.0 ) ) * ( 1.0 - 0.3 * smoothstep( 0.03 + hsPx.y, 0.02, hsAt.y - hsFoot ) );
+  } else if ( hsOwn < 0.84 ) {
+    float hsWide = vHsPane.y * ( 0.13 + 0.13 * fract( hsOwn * 53.1 ) ), hsSide = min( hsAt.x, vHsPane.y - hsAt.x ) + 0.014 * sin( hsAt.y * 4.0 + hsOwn * 40.0 );
+    hsHangs = 1.0 - smoothstep( hsWide - hsPx.x, hsWide + hsPx.x, hsSide );
+    hsFold = mix( 0.7 + 0.3 * sin( hsSide / 0.0135 + 1.5 * sin( hsSide * 29.0 + hsOwn * 9.0 ) ), 0.7, clamp( hsPx.x / 0.03, 0.0, 1.0 ) );
+  }
+  vec3 hsCloth = hsTone < 0.4 ? vec3( 0.46, 0.44, 0.39 ) : hsTone < 0.75 ? vec3( 0.47, 0.47, 0.46 ) : vec3( 0.33, 0.34, 0.35 );
+  // The light that gets in lies on the floor: a room is darkest above.
+  diffuseColor.rgb = mix( mix( vec3( 0.045, 0.047, 0.045 ), vec3( 0.012, 0.014, 0.016 ), smoothstep( 0.0, 0.75, hsAt.y / vHsPane.z ) ), hsCloth * hsFold, hsHangs ); }`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
 { vec3 hsV = normalize( cameraPosition - vTgW ), hsN = normalize( vTgN );
   // No pane is quite flat: what is in it bends a little.
   hsN = normalize( hsN + 0.006 * vec3( sin( vTgW.y * 9.0 + vTgW.x * 3.0 ), sin( vTgW.x * 7.0 + vTgW.z * 7.0 ), sin( vTgW.y * 8.0 + 1.0 ) ) );
@@ -178,7 +205,7 @@ function _hsGlass() {
   float hsFar = clamp( vTgW.y / max( - hsR.y, 0.02 ), 0.0, 40.0 ); vec2 hsAt = vTgW.xz + hsR.xz * hsFar;
   float hsMix = 0.5 + 0.25 * sin( hsAt.x * 1.3 + 1.7 * sin( hsAt.y * 0.7 ) ) + 0.25 * sin( hsAt.y * 1.9 + 1.3 * sin( hsAt.x * 0.9 + 2.0 ) );
   vec3 hsLand = ( hemisphereLights[ 0 ].groundColor * 0.13 + hemisphereLights[ 0 ].skyColor * vec3( 0.026, 0.034, 0.02 ) ) * mix( 0.62, 1.3, mix( hsMix, 0.55, smoothstep( 3.0, 11.0, hsFar ) ) );
-  reflectedLight.indirectSpecular += hsF * 1.9 * tgSky( hsR, 0.12, hsLand ); }`);
+  reflectedLight.indirectSpecular += hsF * 1.9 * tgSky( normalize( hsR + vec3( 0.0, 0.05, 0.0 ) ), 0.12, hsLand ); }`);
   };
   mat.customProgramCacheKey = () => 'house-glass';
   return mat;
@@ -196,14 +223,42 @@ function _hsTrough(e, tone) {
   g.applyMatrix4(m); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
-// A board along a sloping edge from q to r, `h` deep, standing `t` out toward (ox, oz).
-function _hsRake(q, r, ox, oz, h, t, tone) {
-  const P = [], at = (p, up, out) => [p.x + ox * out, p.y + up, p.z + oz * out], quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d), s = (r.x - q.x) * oz - (r.z - q.z) * ox > 0;
-  const [a, b] = s ? [q, r] : [r, q];
-  quad(at(a, -h, t), at(b, -h, t), at(b, 0, t), at(a, 0, t)); quad(at(a, 0, t), at(b, 0, t), at(b, 0, -0.01), at(a, 0, -0.01)); quad(at(a, -h, -0.01), at(b, -h, -0.01), at(b, -h, t), at(a, -h, t)); quad(at(b, -h, -0.01), at(a, -h, -0.01), at(a, 0, -0.01), at(b, 0, -0.01));
+// A board along a sloping edge from q to r, `h` deep, standing `t` out toward (ox, oz). `tail`: how deep it is at its foot, where
+// it is sawn off level behind the eavestrough's end: as deep as the rest of it, a tongue of it hung out under the trough.
+function _hsRake(q, r, ox, oz, h, t, tone, tail) {
+  const P = [], at = (p, up, out) => [p.x + ox * out, p.y + up, p.z + oz * out], s = (r.x - q.x) * oz - (r.z - q.z) * ox > 0, [a, b] = s ? [q, r] : [r, q], low = a.y < b.y ? a : b, high = low === a ? b : a;
+  const k = tail && tail < h ? (h - tail) / Math.max(1e-6, high.y - low.y) : 1, saw = k < 0.9 ? low.clone().lerp(high, k) : null;      // where its lower edge comes down to the cut
+  // Its outline, from outside and against the clock: [where along it, how far under its top].
+  const line = [[a, 0], ...(saw && low === a ? [[a, -tail], [saw, -h]] : [[a, -h]]), ...(saw && low === b ? [[saw, -h], [b, -tail]] : [[b, -h]]), [b, 0]], put = (i, out) => at(line[i][0], line[i][1], out), n_ = line.length;
+  for (let i = 1; i + 1 < n_; i++) { P.push(...put(0, t), ...put(i, t), ...put(i + 1, t)); P.push(...put(0, -0.01), ...put(i + 1, -0.01), ...put(i, -0.01)); }
+  for (let i = 0; i < n_; i++) { const j = (i + 1) % n_; P.push(...put(i, t), ...put(i, -0.01), ...put(j, -0.01), ...put(i, t), ...put(j, -0.01), ...put(j, t)); }
   const g = new THREE.BufferGeometry(), n = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
   const uv = new Float32Array(n * 2), col = new Float32Array(n * 4); for (let i = 0; i < n; i++) { uv[2 * i] = Math.hypot(P[3 * i] - a.x, P[3 * i + 2] - a.z); uv[2 * i + 1] = P[3 * i + 1]; col.set([...tone, 0.95], i * 4); }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  return g;
+}
+
+// The boards on the corner at `ring[i]`, one on each wall, nailed over the siding: from the foundation to where the roof
+// comes down over them. One piece, or the wall behind it showed in a line down the corner. (Until V5.12 a post stood on
+// every corner, half in and half out, and hung in the air under the wall.)
+const _HS_BOARD = 0.095, _HS_PROUD = 0.024;
+function _hsCorner(ring, i, from, to, tone) {
+  const n = ring.length, p = ring[i], turns = ring.reduce((a, c, k) => { const d = ring[(k + 1) % n]; return a + c[0] * d[1] - d[0] * c[1]; }, 0) > 0 ? 1 : -1;
+  const way = [ring[(i + n - 1) % n], ring[(i + 1) % n]].map((c) => { const l = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1; return [(c[0] - p[0]) / l, (c[1] - p[1]) / l]; });
+  // Out of the wall that comes here, and out of the one that goes on.
+  const off = [[-turns * way[0][1], turns * way[0][0]], [turns * way[1][1], -turns * way[1][0]]], in_ = way[0][0] * off[1][0] + way[0][1] * off[1][1] > 0.2;
+  const k = 1 / Math.max(0.35, 1 + off[0][0] * off[1][0] + off[0][1] * off[1][1]), t = _HS_PROUD, b = in_ ? 0.05 : _HS_BOARD, at = (a, u, c, v) => [p[0] + a[0] * u + c[0] * v, p[1] + a[1] * u + c[1] * v];
+  // Seen from above, from one wall round to the other.
+  const line = [at(way[0], b, off[0], 0), at(way[0], b, off[0], t), [p[0] + (off[0][0] + off[1][0]) * t * k, p[1] + (off[0][1] + off[1][1]) * t * k], at(way[1], b, off[1], t), at(way[1], b, off[1], 0), p];
+  const pos = [], uv = [], put = (q, h, u, v) => { pos.push(q[0], h, -q[1]); uv.push(u, v); };
+  let run = i * 0.61;
+  for (let e = 0; e < 4; e++) {
+    let q = line[e], r = line[e + 1]; const l = Math.hypot(r[0] - q[0], r[1] - q[1]); if (turns < 0) [q, r] = [r, q];
+    put(q, from, run, from); put(r, from, run + l, from); put(r, to, run + l, to); put(q, from, run, from); put(r, to, run + l, to); put(q, to, run, to); run += l;
+  }
+  for (const [a, c, d] of [[0, 1, 2], [0, 2, 5], [5, 2, 3], [5, 3, 4]]) for (const q of turns < 0 ? [a, c, d] : [a, d, c]) put(line[q], from, line[q][0], line[q][1]);      // its foot
+  const g = new THREE.BufferGeometry(), m = pos.length / 3, col = new Float32Array(m * 4); for (let c = 0; c < m; c++) col.set([...tone, 1], c * 4);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.computeVertexNormals();
   return g;
 }
 
@@ -223,7 +278,7 @@ function houseDressed(group, look, parts, snow) {
   const linear = (hex, of) => { const c = new THREE.Color(hex), t = GROUND_OF[of].tones.map((x) => new THREE.Color(x)).reduce((a, q) => a.add(q), new THREE.Color(0, 0, 0)).multiplyScalar(1 / GROUND_OF[of].tones.length); return [c.r / t.r, c.g / t.g, c.b / t.b]; };
   const laps = uprightMat('laps', 'laps', linear(look.siding, 'laps'), snow), felt = uprightMat('shingles', 'shingles', linear(look.roof, 'shingles'), snow), stone = uprightMat('sidewalk', 'concrete', [0.92, 0.9, 0.86], snow);
   if (!laps || !felt || !stone) return false;
-  const paint = thingMat('paint'), trim = _hsTone(look.trim, 'paint'), wood = [], glass = [], add = (geos, mat, name, casts = true) => {
+  const paint = thingMat('paint'), trim = _hsTone(look.trim, 'paint'), dark = _hsTone(look.roof, 'paint').map((v) => v * 0.6), wood = [], glass = [], add = (geos, mat, name, casts = true) => {
     if (!geos.length) return null;
     const plain = geos.map((g) => (g.index ? g.toNonIndexed() : g)), mesh = new THREE.Mesh(plain.length === 1 ? plain[0] : mergeGeometries(plain, false), mat);
     mesh.name = name; mesh.castShadow = casts; mesh.receiveShadow = true; group.add(mesh);
@@ -244,16 +299,15 @@ function houseDressed(group, look, parts, snow) {
     for (let i = 0; i < under.length; i++) {
       const [ax, ay] = under[i], [bx, by] = under[(i + 1) % under.length], l = Math.hypot(bx - ax, by - ay); if (l < 1e-6) continue;
       let nx = (by - ay) / l, ny = -(bx - ax) / l; if (_inRing((ax + bx) / 2 + nx * 0.05, (ay + by) / 2 + ny * 0.05, h.ring)) { nx = -nx; ny = -ny; }
-      const V = (x, y, z) => new THREE.Vector3(x, z, -y), n = new THREE.Vector3(nx, 0, -ny), t = new THREE.Vector3().crossVectors(_HS_UP, n), f = new _HsFaces(), q = [V(ax, ay, h.lo - 0.1), V(bx, by, h.lo - 0.1), V(bx, by, base), V(ax, ay, base)];
+      const V = (x, y, z) => new THREE.Vector3(x, z, -y), n = new THREE.Vector3(nx, 0, -ny), t = new THREE.Vector3().crossVectors(_HS_UP, n), f = new _HsFaces(), q = [V(ax, ay, h.lo - 0.1), V(bx, by, h.lo - 0.1), V(bx, by, base + 0.1), V(ax, ay, base + 0.1)];      // (up behind the siding: the light came in between)
       if (t.x * (bx - ax) + t.z * -(by - ay) < 0) q.splice(0, 4, q[1], q[0], q[3], q[2]);
       const at = (p) => [p.dot(t) * 1, p.y - h.lo]; f.tri([q[0], q[1], q[2]], n, [at(q[0]), at(q[1]), at(q[2])], t, high); f.tri([q[0], q[2], q[3]], n, [at(q[0]), at(q[2]), at(q[3])], t, high);
       found.push(f.geo());
     }
-    // A board at every corner, from the foundation to where the roof comes down over it.
-    for (const [x, y] of h.ring) wood.push(_hsBox(0.115, h.wallTop - 0.05 - base, 0.115, 0, 0, 0, trim, 1).translate(x, (h.wallTop - 0.05 + base) / 2, -y));
-    for (const w of h.windows || []) _hsWindow(w, h.hi, trim, wood, glass);
+    for (let i = 0; i < h.ring.length; i++) wood.push(_hsCorner(h.ring, i, base - 0.015, h.wallTop - 0.05, trim));
+    for (const w of h.windows || []) _hsWindow(w, h.hi, trim, wood, glass, h.small);
   }
-  add(walls, laps, 'buildings'); add(found, stone, 'foundations', false);
+  add(walls, laps, 'buildings'); add(found, stone, 'foundations');
   // The roofs: their slopes, their caps and their boards; the flat ones a skin of the road's own felt.
   const slopes = _hsTris(parts.roofs, (n) => n.y > 0.2 && n.y < 0.995, true), slabs = parts.roofs.filter((g) => g.type === 'ExtrudeGeometry');
   if (slopes.length) {
@@ -263,7 +317,10 @@ function houseDressed(group, look, parts, snow) {
       if (!other) {
         if (Math.abs(e.y) < 0.05) continue;                                           // an eave: its trough covers it
         const o = new THREE.Vector3(e.z, 0, -e.x).normalize(); if (o.dot(new THREE.Vector3().subVectors(third, p)) > 0) o.negate();
-        wood.push(_hsRake(p.clone().setY(p.y - 0.006), q.clone().setY(q.y - 0.006), o.x, o.z, 0.17, 0.024, trim));
+        // The board stands in under the shingles' edge, which is seen past it: the other way about, the far gable's
+        // board showed over the roof as a row of white dots.
+        const in_ = (v) => new THREE.Vector3(v.x - o.x * 0.036, v.y - 0.008, v.z - o.z * 0.036);
+        wood.push(_hsRake(in_(p), in_(q), o.x, o.z, 0.17, 0.024, trim, 0.098), _hsRake(p.clone().setY(p.y - 0.001), q.clone().setY(q.y - 0.001), o.x, o.z, 0.011, 0.001, dark));
       } else if (n.dot(other) < 0.98) for (const m of [n, other]) {
         // A cap down each side of it, its courses across the ridge.
         const d = new THREE.Vector3().crossVectors(e, m).normalize(); if (d.y > 0) d.negate();
@@ -272,11 +329,13 @@ function houseDressed(group, look, parts, snow) {
       }
     }
     add([_hsCourses(slopes, null)], felt, 'roofs');
-    if (caps.pos.length) add([caps.geo()], felt, 'roof-caps', false);
+    if (caps.pos.length) add([caps.geo()], uprightMat('shingles', 'shingles', linear(look.roof, 'shingles').map((v) => v * 1.22), snow) || felt, 'roof-caps', false);      // bleached a little: it lies the flattest to the sun
     // Seen from below, and what casts: the slopes themselves are lit from above and would shade themselves.
     for (const [v, n] of slopes) for (const p of v.slice().reverse()) under.push(p.x - n.x * 0.02, p.y - 0.03, p.z - n.z * 0.02);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(under, 3)); g.computeVertexNormals();
-    add([g], new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.9, shadowSide: THREE.DoubleSide }), 'roof-under');
+    const g = new THREE.BufferGeometry(), n = under.length / 3, uv = new Float32Array(n * 2), col = new Float32Array(n * 4); g.setAttribute('position', new THREE.Float32BufferAttribute(under, 3)); g.computeVertexNormals();
+    for (let i = 0; i < n; i++) { uv[2 * i] = under[3 * i] + under[3 * i + 2]; uv[2 * i + 1] = under[3 * i + 1]; col.set([Math.min(1, trim[0] * 1.5), Math.min(1, trim[1] * 1.32), Math.min(1, trim[2] * 1.75), 0.9], i * 4); }      // (all its light comes up off a lawn, and white paint does not look green for it)
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    add([g], paint, 'roof-under');
   }
   if (slabs.length) {
     // Its two faces cast as one thing: what is under a slab was lit through its own edge. (Drawn once before it is only its

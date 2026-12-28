@@ -186,7 +186,8 @@ function siteMat(kind, month, raised) {
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
                    depthWrite: !!raised || kind === 'quiet_lawn' };      // which is the ground itself
-    if (!opts.depthWrite) Object.assign(opts, _sitePulled());
+    // Paint has one side: over the lip of a dip, what goes down out of sight showed through the lawn in thin lines (V5.12).
+    if (!opts.depthWrite) Object.assign(opts, _sitePulled(), { side: THREE.FrontSide });
     mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
       : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
         : kind !== 'water' ? groundMaterial('snow', false, opts) : null;
@@ -280,10 +281,11 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
-  const mesh = new THREE.Mesh(mat.defines && mat.defines.GD_PLACED      // stepping stones, whole ones (V4.81)
-    ? stonesLaid(ring, terrain, up, 1 / mat.userData.ground.uGdSize.value.x)
-    : mat.defines && mat.defines.GD_SHORE && typeof softSurface === 'function' ? softSurface(ring, terrain, up, look.tile)
-    : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile), mat);      // V5.12: down a dip, over a mound
+  const has = mat.defines || {}, size = has.GD_PLACED && mat.userData.ground.uGdSize.value.x, soft = !has.GD_PLACED && has.GD_SHORE && typeof softSurface === 'function', wide = soft && (GROUND_LOOK[mat.userData.look] || {}).soft;
+  const lay = () => (size ? stonesLaid(ring, terrain, up, 1 / size)      // stepping stones, whole ones (V4.81)
+    : soft ? softSurface(ring, terrain, up, look.tile, wide)
+      : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile));      // V5.12: down a dip, over a mound
+  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
   if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
@@ -349,11 +351,15 @@ function buildLines(group, lines, terrain, month) {
   const real = typeof uprightMat === 'function', snow = seasonSnow(month);
   const any = (kind) => real && (lines || []).some((ln) => ln.kind === kind && !_FENCE_KIND[ln.fence_kind] && (ln.points || []).length > 1);
   const wood = any('fence') ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
-  const made = { wall: any('wall') ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
-  const topped = made.wall && typeof copingLaid === 'function' && copingLaid(group, lines.filter((ln) => ln.kind === 'wall' && (ln.points || []).length > 1).map((ln) => [ln.points, ln.height_m || 1.2, ln.width_m || 0.2]), terrain);      // V5.12, 02m-things.js
+  // A wall built of blocks, each its own stone, where that can be (V5.12, 02t-laid.js), and flat ones on top of it: all of a yard's walls, or none.
+  const walls = !any('wall') ? [] : lines.filter((ln) => ln.kind === 'wall' && (ln.points || []).length > 1).map((ln) => [ln.points, ln.height_m || 1.2, ln.width_m || 0.2]);
+  const blocks = walls.length && typeof wallLaid === 'function' && wallLaid(walls.map(([p, h, w]) => [p, h - COPING_M, w]), terrain);
+  if (blocks) thingsJoined(group, blocks)[0].name = 'walls';
+  const made = { wall: walls.length && !blocks ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
+  const topped = (blocks || made.wall) && typeof copingLaid === 'function' && copingLaid(group, walls, terrain);
   for (const ln of lines || []) {
     const pts = ln.points || [];
-    if (pts.length < 2) continue;
+    if (pts.length < 2 || (blocks && ln.kind === 'wall')) continue;
     const h = ln.height_m || 1.2;
     if (ln.kind === 'strip') continue;        // on the ground: buildSite
     if (_LINE_SOLID[ln.kind]) {
@@ -372,9 +378,15 @@ function buildLines(group, lines, terrain, month) {
       const posts = _stops(pts, 2.4);
       const box = wood ? uprightBox : _boxBetween;
       posts.forEach(([x, y], i) => fence.push(box(x - 0.05, y, x + 0.05, y, terrain, 0, h + 0.08, 0.1, !!wood, i * 0.33)));
-      for (let i = 0; i + 1 < posts.length; i++)
-        [0.2, 0.5, 0.8].forEach((up, k) => fence.push(box(posts[i][0], posts[i][1], posts[i + 1][0],      // the top rail under the posts' tops
-          posts[i + 1][1], terrain, up * h, 0.12 * h, 0.03, false, wood ? i * 3 + k : 0)));
+      // The rails are nailed to one face of the posts, end to end on them, with the post's shade behind and a line between
+      // two (V5.12: let into the middle of each, they grew out of it). At a bend one runs on to where it meets the next.
+      const thick = 0.026, off = 0.05 + thick / 2, way = posts.slice(1).map((q, i) => { const dx = q[0] - posts[i][0], dy = q[1] - posts[i][1], l = Math.hypot(dx, dy) || 1e-6; return [dx / l, dy / l]; });
+      const bend = (i) => { const a = way[i - 1], b = way[i]; if (!a || !b) return a || b ? 0.05 : 0; const t = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); return Math.max(-0.12, Math.min(0.12, off * Math.tan(Math.max(-2.4, Math.min(2.4, t)) / 2))) - 0.0015; };
+      way.forEach(([ux, uy], i) => {
+        const a = bend(i), b = bend(i + 1), nx = uy * off, ny = -ux * off, p = posts[i], q = posts[i + 1];
+        [0.2, 0.5, 0.8].forEach((up, k) => fence.push(box(p[0] + nx - ux * a, p[1] + ny - uy * a, q[0] + nx + ux * b, q[1] + ny + uy * b,      // the top rail under the posts' tops
+          terrain, up * h, 0.12 * h, thick, false, wood ? i * 3 + k : 0)));
+      });
     } else {
       // An existing hedge (V3.75), at its height and width, in its kind's
       // green (HEDGE_LOOK, 02d-kinds.js).
@@ -455,24 +467,27 @@ function* siteSteps(group, sc) {
     _surfaceMesh(group, street.sidewalk, 'sidewalk', walk, t, 'street:sidewalk');
   }
   for (const s of sc.surfaces || []) {
-    const kind = SURFACE_LOOK[s.kind] ? s.kind : 'custom';
+    const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
     let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.
       mat = new THREE.MeshStandardMaterial(Object.assign({ color: s.color || '#9e9e9e',
-        roughness: 1, side: THREE.DoubleSide }, s.lift_m > 0 ? {} : _sitePulled()));
+        roughness: 1, side: s.lift_m > 0 ? THREE.DoubleSide : THREE.FrontSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
     _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.base);
+    if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
+    yield;
   }
   for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
-    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look] && !(ln.laid = typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m)))
-      for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5))
-        _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look]) {
+      if (typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m)) (group.userData.dug = group.userData.dug || new Set()).add(ln);
+      else for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5)) _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+    }
   yield;
   buildLines(group, sc.lines, t, m);
   yield;
-  buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
+  yield* kindExtrasSteps(group, sc);        // shores, floors, rocks (V3.73)
   if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
   yield;
   if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83

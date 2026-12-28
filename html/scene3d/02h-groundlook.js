@@ -31,9 +31,9 @@
 // is marked on it, `cut` one that lets what is under it show, and `placed` one laid
 // piece by piece (stonesLaid).
 const GROUND_LOOK = {
-  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.13, 0.16, 0.5], shine: 0.05, glow: 0.5 },
+  lawn:        { of: 'lawn', asleep: 'lawn_asleep', vary: [0.14, 0.1, 0.42], shine: 0.05, glow: 0.5, turf: [1.72, 0.03, 1] },
   quiet_lawn:  { of: 'lawn', asleep: 'lawn_asleep', tint: [1.78, 1.53, 1.94], vary: [0.07, 0.1, 0.25], shine: 0.03, glow: 0.35, stage: true },      // round the yard, out to the haze
-  bed:         { of: 'bed', vary: [0.12, 0.2, 0], shine: 0, glow: 0 },
+  bed:         { of: 'bed', vary: [0.18, 0.28, 0], shine: 0, glow: 0 },
   mulch:       { of: 'mulch', vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
   road:        { of: 'road', vary: [0.05, 0.12, 0], shine: 0.05, glow: 0, run: 1 },
   sidewalk:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 2 },
@@ -43,8 +43,8 @@ const GROUND_LOOK = {
   // What else is laid or left in a yard, of the same few squares and four more.
   concrete:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 3 },
   flagstone:   { of: 'flagstone', vary: [0.04, 0.1, 0.06], shine: 0.03, glow: 0 },
-  pavers:      { of: 'pavers', vary: [0.04, 0.12, 0.06], shine: 0.02, glow: 0 },
-  deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0 },
+  pavers:      { of: 'pavers', vary: [0.07, 0.2, 0.08], shine: 0.02, glow: 0 },
+  deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0, sunk: 0.2 },      // a gap is narrower than one step of the eye's way down: straight, by its colour (V5.12)
   gravel:      { of: 'gravel', vary: [0.06, 0.12, 0.04], shine: 0.02, glow: 0 },
   stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true, placed: true },
   wood_chips:  { of: 'mulch', tint: [1.4, 1.7, 2.0], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
@@ -58,14 +58,14 @@ const GROUND_LOOK = {
 // What a lawn and a meadow turn to as their year goes, over their own squares'.
 const GROUND_TINT = {
   lawn: { dormant: [1.22, 0.93, 0.86], waking: [0.98, 0.97, 1.16] },      // October: yellowing, still green
-  meadow: { green: [0.74, 0.86, 0.7], dormant: [1.02, 0.9, 0.74], waking: [0.92, 0.85, 0.76] },     // duller than a watered lawn; cured, then flattened
+  meadow: { green: [0.74, 0.86, 0.7], dormant: [0.94, 0.89, 0.9], waking: [1.0, 0.94, 1.1] },     // duller than a watered lawn; cured, then bleached by its winter
   // Round the yard: the yard's own that month, a third of the way to a pale green, or in spring to straw.
   quiet_lawn: { dormant: [1.0, 0.85, 0.96], waking: [0.72, 0.87, 0.9] },
 };
 
 // Shared by every ground: whether the near is followed (28-adapt.js turns it off
 // on a machine that cannot keep up), the slow changes, and the yard's shade.
-const GROUND_U = { uGdNear: { value: 1 }, uGdWide: { value: null }, uGdShade: { value: null }, uGdShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
+const GROUND_U = { uGdNear: { value: 1 }, uGdWide: { value: null }, uGdTurf: { value: null }, uGdShade: { value: null }, uGdShadeBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
 
 // Slow changes, four of them in one picture that repeats: patches, hue, what is
 // between, and tufts.
@@ -76,6 +76,17 @@ function _gdWide() {
   const four = [oct(601, 4, 5), oct(631, 3, 4), oct(661, 9, 4), oct(691, 18, 3)];
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) for (const f of four) data[i++] = Math.max(0, Math.min(255, 127.5 + (f((x + 0.5) / N, (y + 0.5) / N) - 0.5) * 420));
   GROUND_U.uGdWide.value = _gdTexture(data, N, N, false, true);
+  GROUND_U.uGdTurf.value = _gdTurf();
+}
+// A grass's tufts from above: how high each place stands, which way it slopes, its tone.
+function _gdTurf() {
+  const N = 256, w = [groundWave(711, 72), groundWave(712, 36), groundWave(713, 11)], own = groundWave(714, 40), h = new Float32Array(N * N), data = new Uint8Array(N * N * 4), byte = (v) => Math.max(0, Math.min(255, Math.round(255 * v)));
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const u = (x + 0.5) / N, v = (y + 0.5) / N; h[i] = Math.max(0, Math.min(1, (0.52 * w[0](u, v) + 0.34 * w[1](u, v) + 0.14 * w[2](u, v) - 0.5) * 1.9 + 0.5)); }
+  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+    data[i * 4] = byte(h[i]); data[i * 4 + 1] = byte(0.5 + (h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N]) * 1.1); data[i * 4 + 2] = byte(0.5 + (h[(y + 1) % N * N + x] - h[(y + N - 1) % N * N + x]) * 1.1);
+    data[i * 4 + 3] = byte((own((x + 0.5) / N, (y + 0.5) / N) - 0.5) * 1.5 + 0.5);
+  }
+  return _gdTexture(data, N, N, false, true);
 }
 
 // ── the shader ──────────────────────────────────────────────────────────────
@@ -92,9 +103,9 @@ attribute vec4 aFace; attribute vec3 aTan; varying vec4 vGdFace; varying vec3 vG
 #endif
 `;
 const _GD_PARS = `varying vec3 vGdW;
-uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade;
+uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade, uGdTurf;
 uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let through, texels a metre; vary: tufts, patches, hue, shine
-uniform float uGdNear, uGdGlow, uGdLeft; uniform vec3 uGdMid;
+uniform float uGdNear, uGdGlow, uGdLeft, uGdRag; uniform vec3 uGdMid; uniform vec4 uGdTuft;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
 #if defined( GD_STAGE ) || defined( GD_RUN ) && GD_RUN < 3
@@ -109,7 +120,7 @@ varying vec4 vGdEdge;                            // where on the square: metres 
 #endif
 #ifdef GD_FACE
 varying vec4 vGdFace; varying vec3 vGdTan;       // where on the square, metres; how high over the ground; whether inside; and which way it runs (02i-uprights.js)
-uniform float uGdSnow;
+uniform float uGdSnow; uniform vec2 uGdLap;      // how high a course of lapped boards is, and how far one stands out over the next; none, 0
 #endif
 `;
 
@@ -212,6 +223,35 @@ if ( gdClose > 0.0 ) {
   gdReached = gdReach( gdAt, gdHigh, gdRay, lod );
 }
 #endif
+vec2 gdOver = vec2( 0.0 ), gdYard = gdM; float gdTurfBy = 1.0;
+#ifdef GD_FLAT
+if ( vGdFace.w > 1.01 ) gdYard = vec2( vGdW.x, - vGdW.z );      // standing grass is another green where it stands, not where it lies on its picture
+#endif
+#ifdef GD_TURF
+// Past where a blade is a blade a lawn is still tufts, each in front of the ones behind it. So there too the eye's line
+// is followed down, among those: laid flat, their light and dark were smears along the ground (V5.12).
+float gdLat = exp2( min( gdFoot.x, gdFoot.y ) ), gdStand = uGdNear * ( 1.0 - gdClose ) * smoothstep( 0.0163, 0.007, gdLat * uGdTuft.x );
+if ( gdStand > 0.0 ) {
+  float lodT = max( 0.0, log2( gdLat * uGdTuft.x * 256.0 ) ), each = 1.0 / float( GD_TURF ), z = 1.0, was = 1.0, h = 0.0, hWas = 1.0;
+  vec2 back = vec2( gdV.x, - gdV.z ) * ( uGdTuft.y / max( gdV.y, 0.09 ) ), at = gdM + back;
+  for ( int i = 0; i <= GD_TURF; i ++ ) {
+    h = textureLod( uGdTurf, at * uGdTuft.x, lodT ).r;
+    if ( h >= z ) break;
+    was = z; hWas = h; z -= each; at -= back * each;
+  }
+  float over = max( h - z, 0.0 ), k = over / max( over + max( was - hWas, 0.0 ), 1e-4 ); z += each * k; at += back * each * k;
+  vec4 tuft = textureLod( uGdTurf, at * uGdTuft.x, lodT );
+  gdOver = at - gdM;
+  // Its tip has the sky and its foot has not, one side the sun and the other not; and as light on the whole as it was.
+  gdTurfBy = 1.0 + gdStand * uGdTuft.z * ( 0.5 * ( z - 0.49 - 0.07 * max( 0.0, 1.0 - gdV.y / 0.45 ) ) - 0.28 * dot( tuft.gb * 2.0 - 1.0, vec2( gdL.x, - gdL.z ) ) + 0.22 * ( tuft.a - 0.5 ) );
+}
+// Under what stands on it, seen between that: dark. From above it is what is seen.
+gdTurfBy *= 1.0 - uGdTuft.w * uGdNear * smoothstep( 0.8, 0.35, gdV.y )
+#ifdef GD_SHORE
+  * smoothstep( 0.5, 0.05, abs( vMapUv.x ) )
+#endif
+  ;
+#endif
 #ifdef GD_STAGE
 // It fills half of every picture, and is quiet: one reading, as fine as the pixel is wide and not as it is
 // long. (Read along its length as the yard's own is, this was half of the frame.)
@@ -223,8 +263,18 @@ vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy );
 #ifdef GD_FLAT
 // Thin things fade as they are averaged: kept as wide as they are. Seen edge on a picture
 // is nothing. And where there is nothing, nothing more is asked.
-gdColour.a *= ( 1.0 + 0.3 * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
+gdColour.a *= ( 1.0 + GD_FLAT * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
+// Standing grass from overhead is what is seen of it from there, which is the ground's own picture: a card is a line.
+gdColour.a *= mix( 1.0, smoothstep( 0.9, 0.55, gdV.y ), step( 1.0, vGdFace.w ) );
+#ifndef GD_FINE
 if ( gdColour.a < alphaTest ) discard;
+#elif defined( ALPHA_TO_COVERAGE )
+// Fine grass is there by the share of each pixel that it covers, and not wholly or not at all (V5.12):
+if ( gdColour.a < 0.02 ) discard;
+#else
+// as dots, as often, where the canvas keeps one sample of each.
+if ( gdColour.a < 0.02 + 0.96 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;
+#endif
 #endif
 #ifdef GD_STAGE
 vec4 gdFace = textureLod( uGdFace, gdAt, gdLodOut );
@@ -262,16 +312,26 @@ gdColour.rgb *= mix( gdMean.b * 2.0, 1.0, gdClose );
 vec4 gdWideA = mix( texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 ), texture2D( uGdWide, gdTurn( gdM, 0.383, 0.924 ) / 31.0 + 0.37 ),
   smoothstep( 0.3, 0.7, texture2D( uGdWide, gdTurn( gdM, 0.96, - 0.28 ) / 157.0 ).r ) );
 #else
-vec4 gdWideA = texture2D( uGdWide, gdTurn( gdM, 0.857, 0.515 ) / 13.0 );
+vec4 gdWideA = texture2D( uGdWide, gdTurn( gdYard, 0.857, 0.515 ) / 13.0 );
 #endif
-vec4 gdWideB = texture2D( uGdWide, gdTurn( gdM, 0.956, - 0.292 ) / 2.9 );
-gdColour.rgb *= 1.0 + uGdVary.x * ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
+vec4 gdWideB = texture2D( uGdWide, gdTurn( gdYard, 0.956, - 0.292 ) / 2.9 );
+#ifdef GD_STAGE
+float gdTuft = 0.0;
+#else
+// And by the tuft, a hand across and less: what the eye has at five steps, where blades are no longer blades (V5.12).
+vec4 gdWideC = texture2D( uGdWide, gdTurn( gdYard + gdOver, 0.829, 0.559 ) / 0.71 );      // (never textureGrad: two of those were a seventh of a frame)
+float gdTuft = gdWideC.r + gdWideC.a - 1.0;
+#endif
+gdColour.rgb *= gdTurfBy;
+gdColour.rgb *= 1.0 + uGdVary.x * ( ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + gdTuft * 0.8 ) + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
 gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
 float gdShineBy = 1.0;
 #ifdef GD_SHORE
 // A band of stones ends at its stones: toward either side only the taller ones are left
 // (02l-water.js), and those that stand in the water are wet.
-gdColour.a *= smoothstep( - 0.05, 0.05, gdFace.a - mix( - 0.2, 0.86, smoothstep( 0.3, 1.0, abs( vMapUv.x ) ) ) - 3.0 * max( 0.0, abs( vMapUv.x ) - 1.0 ) );
+// Grass let grow comes and goes along its edge, by the step and by the hand (uGdRag).
+float gdBand = abs( vMapUv.x ); gdBand += uGdRag * ( gdWideB.b + gdWideC.r - 1.0 ) * smoothstep( 0.0, 0.3, gdBand );
+gdColour.a *= smoothstep( - 0.05, 0.05, gdFace.a - mix( - 0.2, 0.86, smoothstep( 0.3, 1.0, gdBand ) ) - 3.0 * max( 0.0, gdBand - 1.0 ) ) * smoothstep( 1.0, 0.94, abs( vMapUv.x ) );
 gdColour.rgb *= 1.0 - 0.5 * smoothstep( - 0.25, - 0.6, vMapUv.x ) * smoothstep( 0.75, 0.45, gdFace.a );
 #endif
 #ifdef GD_RUN
@@ -298,6 +358,9 @@ gdSun = mix( gdSun, max( gdRay.z, 0.0 ), gdSnowy ); gdSky = mix( gdSky, 1.0, gdS
 #endif
 #ifdef GD_FACE
 // A face turned from the sun has none of it, and near its foot there is less sky.
+#ifdef GD_FLAT
+if ( vGdFace.w < 1.01 )
+#endif
 gdSky *= 1.0 - 0.45 * exp( - max( vGdFace.z, 0.0 ) / 0.16 );
 #ifdef GD_FLAT
 // A leaf alone: the sun on it, or through it from behind. A stem inside a thicket is
@@ -306,8 +369,16 @@ gdSun = max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 );
 gdSun = mix( gdSun, length( gdL.xz ) * mix( uGdSize.z, 0.8, 0.5 + 0.5 * dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) ), min( vGdFace.w, 1.0 ) );
 gdSun = mix( gdSun, max( gdL.y, 0.0 ), max( vGdFace.w - 1.0, 0.0 ) );      // grass that stands in its own kind: that much of it lit as they are together, by how high the sun is (02p-tufts.js)
 gdSun *= 0.35 + 0.65 * gdFace.b; gdSky *= 0.5 + 0.5 * gdFace.b;
+if ( vGdFace.w > 1.01 ) { float deep = 1.0 - vGdFace.z; gdSun *= 1.0 - 0.66 * smoothstep( 0.12, 0.95, deep ); gdSky *= 1.0 - 0.5 * deep; }      // and the deeper in it the darker
 #else
 gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
+// Each board stands out over the top of the one under it, and in the sun its shadow lies along there: longer the higher
+// the sun is, and where a pixel is wider than it, as much of it as that pixel holds (V5.12: a wall was ruled lines).
+if ( uGdLap.x > 0.0 ) {
+  float lapOf = min( 0.45, uGdLap.y * max( gdRay.y, 0.0 ) / max( gdRay.z, 0.15 ) / uGdLap.x ), lapW = max( fwidth( vGdFace.y ) / uGdLap.x, 0.01 ), lapA = vGdFace.y / uGdLap.x + 0.5 * lapW, lapB = lapA - lapW;
+  float lapIn = ( floor( lapA ) - floor( lapB ) ) * lapOf + max( 0.0, fract( lapA ) - 1.0 + lapOf ) - max( 0.0, fract( lapB ) - 1.0 + lapOf );
+  gdSun *= 1.0 - 0.94 * clamp( lapIn / lapW, 0.0, 1.0 );
+}
 #endif
 #elif ! defined( GD_HIGH )
 gdSky *= texture2D( uGdShade, ( gdM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
@@ -323,8 +394,9 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.8, 0.83, 0.88 ), gdWhite ); gd
 #endif
 gdNormal = normalize( mix( gdN, gdT * gdTilt.x + gdB * gdTilt.y + gdN * gdTilt.z, 0.35 + 0.4 * gdClose ) );
 // Toward the sun a blade is seen against it: what it lets by is yellower than what it sends back.
+// (From overhead none is seen against it: what it lets by goes on down.)
 float gdAhead = max( 0.0, - dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) );
-gdThrough = uGdGlow * gdAhead * gdAhead * ( 1.0 - 0.55 * gdEye.z ) * ( 1.0 - 0.5 * gdRay.z ) * mix( 0.6, gdHigh * gdReached, gdClose ) * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
+gdThrough = uGdGlow * gdAhead * gdAhead * ( 1.0 - gdEye.z * gdEye.z ) * ( 1.0 - 0.5 * gdRay.z ) * mix( 0.6, gdHigh * gdReached, gdClose ) * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
 gdShine = uGdVary.w * gdShineBy * pow( max( 0.0, dot( gdTilt, normalize( gdEye + gdRay ) ) ), 18.0 ) * mix( 0.7, gdReached, gdClose );
 `;
 
@@ -380,11 +452,11 @@ void RE_Direct_Ground( const in IncidentLight directLight, const in vec3 geometr
 // a uniform, so there are three programs for all of them.
 function groundLit(mat, made, look, run, edge) {
   _gdWide();
-  const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
-    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 } };
+  const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep * (look.sunk || 1), made.of.through || 0, made.map.image.width / made.size) },
+    uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 }, uGdRag: { value: look.rag || 0 }, uGdLap: { value: new THREE.Vector2(...(look.lap || [0, 0])) }, uGdTuft: { value: look.turf ? new THREE.Vector4(1 / look.turf[0], look.turf[1], look.turf[2], look.turf[3] || 0) : new THREE.Vector4() } };
   mat.map = made.map; mat.userData.ground = own;
   const half = look.stage ? 1 : 0;         // round the yard half the steps: the picture is the same (V4.97)
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: (QUALITY > 1 ? 28 : 16) >> half, GD_SHADE_STEPS: (QUALITY > 1 ? 6 : 4) >> half, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.flat ? { GD_FLAT: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: (QUALITY > 1 ? 28 : 16) >> half, GD_SHADE_STEPS: (QUALITY > 1 ? 6 : 4) >> half, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.turf ? { GD_TURF: QUALITY > 1 ? 8 : 6 } : {}, look.flat ? { GD_FLAT: look.fine ? '0.12' : '0.3' } : {}, look.fine ? { GD_FINE: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -406,7 +478,7 @@ vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
     if (typeof groundWets === 'function') f = groundWets(shader, f, made.of);   // rain (28e-rain.js, V5.13)
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.flat ? '|flat' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.turf ? '|turf' : '') + (look.flat ? '|flat' : '') + (look.fine ? '|fine' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
   return mat;
 }
 
@@ -474,6 +546,7 @@ function* groundShadeSteps(sc) {
   };
   for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, s.height_m || 3, true);
   for (const s of sc.lines || []) if (s.kind !== 'strip' && (s.points || []).length > 1 && (s.kind !== 'fence' || s.fence_kind === 'board')) along(s.points, s.height_m || 1.2, false);
+  for (const s of sc.surfaces || []) if (s.edge === 'boards' && s.lift_m > 0 && s.ring) along(s.ring, 0.6, true);       // a deck (V5.12)
   // What stands or lies on it by itself, and down in a dip (V5.12).
   const spot = (x, y, r, k) => { const px = X(x), py = Y(y), R = r * sx, grd = g.createRadialGradient(px, py, 0, px, py, R), c = (q) => { const v = Math.round(255 * (1 - k * q)); return `rgb(${v},${v},${v})`; }; grd.addColorStop(0, c(1)); grd.addColorStop(0.62, c(0.85)); grd.addColorStop(1, c(0)); g.fillStyle = grd; g.fillRect(px - R, py - R, 2 * R, 2 * R); };
   for (const s of sc.structures || []) if (s.facing_deg == null) spot(s.x, s.y, 0.12 + 0.62 * Math.max(0.14, s.size_m || 0.6), 0.42);
@@ -578,14 +651,15 @@ function stonesLaid(ring, terrain, up, size) {
 // the box it is in: a park has three hundred outlines, and was asked for every
 // hand's breadth of every edge (V4.86).
 function _gdLies(sc) {
-  const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, ring, r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
+  const boxed = (kind, ring, r) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { kind, in: inRingOf(ring), r, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; };
   const tops = (sc.surfaces || []).map((s, i) => (s.ring && s.ring.length > 2 ? boxed(s.kind, s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank + i * 1e-3) : null)).filter((b) => b && b.r > -1);
   if (sc.ground === 'quiet_lawn') for (const [kind, ring] of _gdStreet(sc)) tops.push(boxed(kind, ring, 0));
-  return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: tops.sort((a, b) => b.r - a.r), roofs: (sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0)) };
+  const by = (list) => byMetre(list, (b) => [b.x0, b.y0, b.x1, b.y1]);
+  return { open: sc.ground === 'quiet_lawn' ? 'quiet_lawn' : null, tops: by(tops.sort((a, b) => b.r - a.r)), roofs: by((sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length).map((b) => boxed(b.kind, b.ring, 0))) };
 }
 function _gdTopAt(lies, x, y) {
-  const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && _inRing(x, y, b.ring), top = lies.tops.find(over);
-  return (top || lies.open) && !lies.roofs.some(over) ? (top ? top.kind : lies.open) : null;
+  const over = (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && b.in(x, y), top = lies.tops(x, y).find(over);
+  return (top || lies.open) && !lies.roofs(x, y).some(over) ? (top ? top.kind : lies.open) : null;
 }
 function _gdStreet(sc) { const s = sc.street || {}; return [['road', s.road], ['sidewalk', s.sidewalk]].filter(([, ring]) => ring && ring.length > 2); }
 
@@ -597,7 +671,7 @@ function fringeMat(asleep, kind = 'lawn') {
   const key = 'fringe' + (kind === 'lawn' ? '' : '|' + kind) + (asleep ? '|d' : '') + QUALITY;
   let mat = SITE_MATS[key];
   if (!mat) {
-    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, side: THREE.DoubleSide }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), Object.assign({}, GROUND_LOOK[kind], { stage: false }), 0, true);
+    mat = SITE_MATS[key] = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1 }, _gdBlend(), _sitePulled())), Object.assign({}, made, { mean: lawn.mean }), Object.assign({}, GROUND_LOOK[kind], { stage: false }), 0, true);
     mat.userData.look = 'fringe';
   }
   return mat;
@@ -614,7 +688,7 @@ function fringeMat(asleep, kind = 'lawn') {
 let _FRINGE = { key: '', geos: {} };         // geos: by the lawn that hangs over
 function siteSharedGeos() { return Object.values(_FRINGE.geos); }      // (what a rebuild must not free: 05-flowers.js)
 function fringeOf(sc) {
-  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [_gdStreet(sc), sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), sc.mulch_rings || 0, sc.terrain || 0]);
+  const key = JSON.stringify([sc.ground === 'quiet_lawn' && [_gdStreet(sc), sc.bounds], (sc.surfaces || []).map((s) => [s.kind, s.lift_m, s.shore_m, s.ring]), (sc.buildings || []).map((b) => [b.kind, b.ring]), (sc.lines || []).filter((l) => l.sunk_m), sc.mulch_rings || 0, sc.terrain || 0]);
   if (key !== _FRINGE.key) {
     for (const geo of siteSharedGeos()) geo.dispose();
     _FRINGE = { key: key, geos: _fringeLaid(sc) };
@@ -625,7 +699,9 @@ function buildFringe(group, sc) {
   const m = sc.month;
   if (typeof QUALITY === 'undefined' || QUALITY === 0 || _winter(m) || !hasFringe(sc)) return;
   const geos = fringeOf(sc);
+  if (geos.cut) { const mesh = new THREE.Mesh(geos.cut, cutMat()); mesh.name = 'cut-edge'; mesh.renderOrder = SITE_ORDER + _SITE_UP - 0.6; group.add(mesh); }
   for (const kind in geos) {
+    if (kind === 'cut') continue;
     const mat = fringeMat(seasonGround(m) === 'waking', kind);
     if (!mat) return;
     groundTurn(mat, seasonGround(m), kind);
@@ -634,12 +710,18 @@ function buildFringe(group, sc) {
     group.add(mesh);
   }
 }
+// Where a spade went down along a lawn there is a step, a hand wide, that little light gets into: how dark, by what lies
+// on its far side (V5.12; a bed lay in the lawn like a carpet).
+const CUT = { wide: 0.085, dark: { bed: 0.62, mulch: 0.6, rain_garden: 0.45, rock: 0.45, gravel: 0.42, wood_chips: 0.55, flagstone: 0.3, pavers: 0.34, concrete: 0.34 }, row: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.085, 0]],
+  // What was dug is damp along its edge, a foot in, and dry on its crown; and nobody holds a spade to a line.
+  dug: /^(bed|mulch|rain_garden)$/, damp: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.08, 0.42], [0.2, 0.2], [0.42, 0]] };
+function cutMat() { return SITE_MATS.cut || (SITE_MATS.cut = new THREE.MeshBasicMaterial(Object.assign({ color: 0x0c0805, vertexColors: true }, _gdBlend(), _sitePulled()))); }
 // Whether a scene has edges at all that grass could hang over.
 function hasFringe(sc) { return !!((sc.surfaces || []).length || (sc.ground === 'quiet_lawn' && sc.street)); }
 // Its strips, all of one lawn in one: {lawn, quiet_lawn}, each where there are any.
 function _fringeLaid(sc) {
-  const t = sc.terrain || null, of = GROUND_OF.lawn_edge, lies = _gdLies(sc), laid = { lawn: [[], [], []], quiet_lawn: [[], [], []] };
-  const strip = (ring, rank, within) => {
+  const t = sc.terrain || null, of = GROUND_OF.lawn_edge, lies = _gdLies(sc), laid = { lawn: [[], [], []], quiet_lawn: [[], [], []] }, cut = [[], [], []];
+  const strip = (ring, rank, within, kind) => {
     const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
     const pts = _stops((area > 0 ? ring : ring.slice().reverse()).concat([area > 0 ? ring[0] : ring[ring.length - 1]]), 0.35), n = pts.length - 1;   // the inside on its left
     if (n < 3) return;
@@ -653,22 +735,33 @@ function _fringeLaid(sc) {
       if (on) {
         const [pos, edge, idx] = on, v0 = pos.length / 3;
         for (const [j, s] of [[i, 0], [i, 1], [i + 1, 0], [i + 1, 1]]) {
-          const d = of.from + s * of.tall, x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;
+          const d = of.from + s * of.tall * (CUT.dug.test(kind) ? 0.92 + 0.2 * Math.sin(pts[j][0] * 3.9 + pts[j][1] * 5.3 + 1.8 * Math.sin(pts[j][0] * 2.3 - pts[j][1] * 1.9)) : 1), x = pts[j][0] + across[j][0] * d, y = pts[j][1] + across[j][1] * d;
           pos.push(x, groundHeightAt(x, y, t) + up, -y); edge.push(along + (j > i ? l : 0), s, ux, uy);
         }
         idx.push(v0, v0 + 2, v0 + 1, v0 + 1, v0 + 2, v0 + 3);
+        const dark = CUT.dark[kind];
+        if (dark) {
+          const [cp, cc, ci] = cut, c0 = cp.length / 3, row = CUT.dug.test(kind) ? CUT.damp : CUT.row, n = row.length;
+          // Deeper here and shallower there, as a spade goes.
+          for (const j of [i, i + 1]) for (const [d, a] of row) { const deep = 0.8 + 0.35 * Math.sin(pts[j][0] * 5.1 + 1.7 * Math.sin(pts[j][1] * 4.3)), x = pts[j][0] + across[j][0] * d * deep, y = pts[j][1] + across[j][1] * d * deep; cp.push(x, groundHeightAt(x, y, t) + up - 0.001, -y); cc.push(1, 1, 1, a * dark * (0.75 + 0.25 * deep)); }
+          for (let q = 0; q + 1 < n; q++) ci.push(c0 + q, c0 + n + q, c0 + q + 1, c0 + q + 1, c0 + n + q, c0 + n + q + 1);
+        }
       }
       along += l;
     }
   };
-  for (const s of sc.surfaces || []) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank);
+  for (const s of sc.surfaces || []) if (!/^(lawn|meadow|young_meadow|seeded|stepping_stones)$/.test(s.kind) && !(s.lift_m > 0) && !(s.shore_m > 0) && s.ring && s.ring.length > 2) strip(s.ring, (SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom).rank, null, s.kind);
   if (typeof ringOut === 'function') for (const s of sc.surfaces) if (s.shore_m > 0 && s.ring && s.ring.length > 2) strip(ringOut(s.ring, s.shore_m * 0.42), SURFACE_LOOK.shore.rank);
-  for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank);
+  for (const [x, y, r] of sc.mulch_rings || []) strip(Array.from({ length: 20 }, (_, i) => [x + r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]), SURFACE_LOOK.mulch.rank, null, 'mulch');
   if (lies.open) {
     const b = sc.bounds, near = (x, y) => x > b.min_x - 12 && x < b.max_x + 12 && y > b.min_y - 12 && y < b.max_y + 12;
     for (const [, ring] of _gdStreet(sc)) strip(ring, 0, near);
   }
   const out = {};
+  if (cut[2].length) {
+    const geo = out.cut = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(cut[0], 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cut[1], 4)); geo.setIndex(cut[2]);
+  }
   for (const kind in laid) {
     const [pos, edge, idx] = laid[kind];
     if (!idx.length) continue;

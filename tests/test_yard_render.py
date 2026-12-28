@@ -367,7 +367,9 @@ class TheWholeYard(unittest.TestCase):
         self.assertEqual(drawn, ["surface:" + s_["kind"]
                                  for s_ in self.scene["surfaces"]])
         for row in self.got["site"]["surfaces"]:
-            self.assertEqual("surface:" + row["look"], row["name"])
+            # (Flagstones are laid one by one since V5.12: that look is of what is under them.)
+            look = "flagstone" if row["look"] == "flag_bed" else row["look"]
+            self.assertEqual("surface:" + look, row["name"])
 
     def test_a_bed_is_not_lawn_coloured(self):
         lawn, bed = self._surface("lawn")["colour"], self._surface("bed")["colour"]
@@ -448,7 +450,8 @@ class TheWholeYard(unittest.TestCase):
     def test_a_drawn_surface_is_paint_on_the_ground(self):
         """V4.76: it is laid before anything stands on it, over the ground and
         by rank, and writes no depth, so nothing that grows in it is hidden by
-        it. Only a raised bed's soil is a thing to stand behind."""
+        it. Only a raised bed's soil is a thing to stand behind, and a deck's
+        floor since that is a step up (V5.12)."""
         site = self.got["site"]
         self.assertTrue(site["ground"]["solid"])
         laid = site["surfaces"] + site["street"] + site["extras"]["shore"] + site["extras"]["floor"]
@@ -457,11 +460,11 @@ class TheWholeYard(unittest.TestCase):
             with self.subTest(row["name"], lift=row["lift"]):
                 self.assertGreater(row["order"], site["ground"]["order"])
                 self.assertLess(row["order"], 0)
-                self.assertEqual(row["solid"], row["lift"] > 0.3)
+                self.assertEqual(row["solid"], row["lift"] > 0.1)
         flat = [row["order"] for row in laid if not row["solid"]]
         raised = [row["order"] for row in laid if row["solid"]]
-        self.assertEqual(len(raised), 1)
-        self.assertGreater(raised[0], max(flat))
+        self.assertEqual(len(raised), 2)
+        self.assertGreater(min(raised), max(flat))
 
     def test_a_raised_bed_a_wall_and_a_swale(self):
         """V3.72: what had only a model before the Yard palette drew it at its
@@ -471,6 +474,7 @@ class TheWholeYard(unittest.TestCase):
         self.assertAlmostEqual(lines["walls"]["top"], 1.2, delta=0.02)
         r, g, b = lines["walls"]["colour"]
         self.assertLess(max(r, g, b) - min(r, g, b), 30, "a wall is coloured")
+        self.assertLess(max(r, g, b), 200, "white: its stones were not read")
         self.assertLess(lines["strip"]["top"], 0.05, "a swale stands up")
         beds = [s_ for s_ in self.got["site"]["surfaces"]
                 if s_["name"] == "surface:bed"]
@@ -481,6 +485,17 @@ class TheWholeYard(unittest.TestCase):
         self.assertLess(max(low), 0.05)
         deck = self._surface("deck")["colour"]
         self.assertGreater(deck[0], deck[2], "a deck is not wood-coloured")
+
+    def test_a_path_goes_through_a_bed_and_not_over_its_heap(self):
+        """V5.12: the bed is heaped a hand's breadth; the path across it and
+        the frame that stands in it are on the ground the heap is on."""
+        bed = next(s_ for s_ in self.scene["surfaces"]
+                   if s_["kind"] == "bed" and s_.get("mound_m"))
+        got = self.got["heap"]
+        self.assertAlmostEqual(got["bed"], bed["mound_m"], delta=0.01)
+        self.assertAlmostEqual(got["path"], 0, delta=0.002)
+        self.assertAlmostEqual(got["frame"], 0, delta=0.002)
+        self.assertLess(got["beside"], 0.03, "the heap ends in a step at the path")
 
     def test_the_drawn_kinds_at_their_outlines(self):
         """V3.73: each kind's own look, from what was chosen."""
@@ -793,7 +808,7 @@ class TheWholeYard(unittest.TestCase):
         at = self.got["in_yard"]["at"]
         self.assertAlmostEqual(math.hypot(at[0] - lx, -at[2] - ly), 3.0,
                                delta=0.1)
-        self.assertAlmostEqual(at[1], 1.65, delta=0.02)
+        self.assertAlmostEqual(self.got["in_yard"]["over"], 1.65, delta=0.02)
 
     def test_a_scene_with_no_street_view_keeps_the_old_preset(self):
         self.assertGreater(self.got["legacy"]["street"]["at"][2], 30)
@@ -904,7 +919,8 @@ class TheWholeYard(unittest.TestCase):
         door, pipe, tap = ex["wall:door"], ex["wall:downspout"], ex["wall:spigot"]
         # The door on the back wall (y = 2.7), a person's height.
         self.assertAlmostEqual(door["y"], 2.7, delta=0.6)
-        self.assertAlmostEqual(door["top"], 2.2, delta=0.1)
+        # (With its casing, over a doorstep: V5.12.)
+        self.assertAlmostEqual(door["top"], 2.3, delta=0.1)
         # The downspout from near the eave down to its splash block.
         self.assertAlmostEqual(pipe["low"], 0.0, delta=0.05)
         self.assertGreater(pipe["top"], 3.0)

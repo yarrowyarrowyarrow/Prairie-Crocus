@@ -155,6 +155,7 @@ class TheExamplePark(unittest.TestCase):
             [list(cls.proj.to_xy(p[1], p[0])) for p in f["geometry"]["coordinates"][0][:-1]]
             for f in project["features"] if (f.get("properties") or {}).get("element_type") == "property_boundary")
         cls.site = scene_site.site_fields(project, cls.proj, cls.outline, [])
+        cls.areas = list(scene_site._flat_areas(project, cls.proj))
         cls.drawn = scene_site.surfaces(project, cls.proj, cls.outline)
 
     def left(self, rows):
@@ -166,6 +167,19 @@ class TheExamplePark(unittest.TestCase):
         before, after = self.left(self.drawn[1:]).area, self.left(rows[1:]).area
         self.assertGreater(before, 25)
         self.assertLess(after, 4, "what is left is lawn that is wide enough to be one")
+
+    def test_its_corners_stay_where_they_were_drawn(self):
+        """What soil and water make is a curve since V5.12 (``scene_kinds.soft``),
+        but for a corner that lies against something, and here nearly all do."""
+        from src import scene_kinds
+        from src.geometry import signed_area
+        self.assertGreater(len(self.areas), 80)
+        corners = kept = 0
+        for (_f, ring), got in zip(self.areas, scene_kinds.outlines(self.areas, self.proj)):
+            self.assertGreater(abs(signed_area(got)), 0.97 * abs(signed_area(ring)))
+            there = {(round(x, 2), round(y, 2)) for x, y in got}
+            corners, kept = corners + len(ring), kept + sum((round(x, 2), round(y, 2)) in there for x, y in ring)
+        self.assertGreater(kept / corners, 0.95)
 
     def test_every_drawn_area_is_as_it_was(self):
         rows = self.site["surfaces"]

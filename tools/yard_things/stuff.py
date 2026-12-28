@@ -18,12 +18,11 @@ def rust(px=1024, seed=61, mm=0.7, soot=0.0):
     pit = field(s, seed, 0.75, 1.0, 14)
     grit = field(s, seed + 1, 0.25, 1.0, 60)
     big = field(s, seed + 2, 1.7, 1.6, 0, 10)
-    mid = field(s, seed + 3, 1.2, 1.2, 4, 60)
-    run = field(s, seed + 4, 1.1, 0.12, 6, 90)
-    c = mix(rgb("#5a3d2d"), rgb("#83543a"), np.clip(0.5 + 0.3 * mid + 0.1 * pit, 0, 1))
-    c = mix(c, rgb("#a4693f"), step(0.5, 2.1, mid + 0.5 * big + 0.25 * run) * 0.8)
-    c = mix(c, rgb("#4a3a33"), step(0.2, 1.9, -big + 0.4 * run) * 0.75)
-    c = mix(c, rgb("#8d7f78"), step(1.2, 2.5, field(s, seed + 5, 1.2, 2.0, 3, 50)) * 0.4)
+    mid = field(s, seed + 3, 0.85, 1.2, 14, 160)
+    run = field(s, seed + 4, 0.9, 0.09, 10, 200)
+    c = mix(rgb("#533a2d"), rgb("#775038"), np.clip(0.5 + 0.17 * mid + 0.19 * pit + 0.13 * run + 0.05 * big, 0, 1))
+    c = mix(c, rgb("#94623d"), step(0.9, 2.6, 0.75 * mid + 0.75 * pit + 0.35 * run) * 0.6)
+    c = mix(c, rgb("#46362f"), step(0.5, 2.2, 0.9 * run - 0.25 * big - 0.3 * mid) * 0.45)
     spots = step(1.9, 2.8, pit)
     c = mix(c, rgb("#30231d"), spots * 0.7)
     c = c * (1 + 0.075 * grit + 0.05 * pit)[..., None]
@@ -48,21 +47,21 @@ def zinc(px=512, seed=71, mm=0.7, tone="#a9adaf", dull=0.55):
     return c, rel, np.clip(dull + 0.07 * own + 0.18 * white + 0.04 * fine, 0.2, 1)
 
 
-def paint(px=512, seed=81, mm=0.9, tone="#ffffff", grain=0.0, dirt=0.10, sheen=0.42):
+def paint(px=512, seed=81, mm=0.9, tone="#ffffff", grain=0.0, dirt=0.045, sheen=0.42):
     """Paint on something smooth: all but even, a little dust, fine marks. White, so that what
     wears it may be any colour. `grain`: of the wood pressed into it, along x."""
     s = (px, px)
     big = field(s, seed, 1.7, 1.0, 0, 8)
     fine = field(s, seed + 1, 0.8, 1.0, 10)
     dust = step(0.3, 2.2, field(s, seed + 2, 1.3, 0.6, 0, 24))
-    c = rgb(tone)[None, None] * (0.965 + 0.014 * big + 0.008 * fine)[..., None]
+    c = rgb(tone)[None, None] * (0.965 + 0.005 * big + 0.008 * fine)[..., None]
     c = mix(c, rgb("#9c9384"), dust * dirt)
     rel = 0.015 * fine + 0.05 * big
     if grain:
         g = field(s, seed + 3, 0.7, 26.0, 4, 120)
         rel = rel + grain * 0.10 * g
         c = c * (1 + 0.012 * g * grain)[..., None]
-    return c, rel, np.clip(sheen + 0.05 * fine + 0.2 * dust, 0.1, 1)
+    return c, rel, np.clip(sheen + 0.05 * fine + 0.08 * dust, 0.1, 1)
 
 
 def iron(px=512, seed=91, mm=0.6):
@@ -70,12 +69,12 @@ def iron(px=512, seed=91, mm=0.6):
     s = (px, px)
     sand = field(s, seed, 0.75, 1.0, 12)
     big = field(s, seed + 1, 1.6, 1.0, 0, 10)
-    c = rgb("#2e3130")[None, None] * (1 + 0.05 * sand + 0.09 * big)[..., None]
-    c = mix(c, rgb("#6a6a64"), step(0.6, 2.4, field(s, seed + 2, 1.4, 1.0, 0, 20)) * 0.32)
-    chip = step(2.75, 3.1, field(s, seed + 3, 1.0, 1.0, 6, 60) + 0.7 * big)
-    c = mix(c, rgb("#6d4630"), chip * 0.85)
+    c = rgb("#3a3e3d")[None, None] * (1 + 0.06 * sand + 0.10 * big)[..., None]
+    c = mix(c, rgb("#7d7d76"), step(0.4, 2.3, field(s, seed + 2, 1.4, 1.0, 0, 20)) * 0.40)
+    chip = step(2.35, 2.8, field(s, seed + 3, 1.0, 1.0, 6, 60) + 0.7 * big)
+    c = mix(c, rgb("#7a4c31"), chip * 0.85)
     rel = 0.11 * sand + 0.10 * big - 0.14 * chip
-    return c, rel, np.clip(0.44 + 0.05 * sand + 0.35 * chip, 0.15, 1)
+    return c, rel, np.clip(0.50 + 0.07 * sand + 0.06 * big + 0.36 * chip, 0.25, 1)
 
 
 def brass(px=256, seed=101, mm=0.4):
@@ -94,12 +93,28 @@ def concrete(px=512, seed=111, mm=1.0, tone="#aaa69c"):
     big = field(s, seed, 1.7, 1.0, 0, 8)
     fine = field(s, seed + 1, 0.55, 1.0, 14)
     hole = step(2.5, 3.0, field(s, seed + 2, 0.5, 1.0, 18, 70))
-    stain = step(0.3, 2.2, field(s, seed + 3, 1.4, 0.8, 0, 14))
-    c = rgb(tone)[None, None] * (1 + 0.045 * big + 0.045 * fine)[..., None]
-    c = mix(c, rgb("#7b7264"), stain * 0.35)
+    stain = step(0.7, 2.6, 0.75 * field(s, seed + 3, 1.0, 0.8, 5, 60) + 0.6 * field(s, seed + 4, 0.6, 1.0, 20, 160))
+    c = rgb(tone)[None, None] * (1 + 0.028 * big + 0.055 * fine)[..., None]
+    c = mix(c, rgb("#7b7264"), stain * 0.30)
     rel = 0.12 * fine + 0.25 * big - 1.1 * hole
     dark = hollow(rel, mm, (2.0, 5.0), 1.0)
     return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.92 + 0.03 * fine, 0, 1)
+
+
+def _lichen(c, rel, mid, pit, wide, seed, many, strong):
+    """Rounds that began at a place and grew outward: lobed at the rim, crazed in the middle."""
+    s = mid.shape
+    yy, xx = np.mgrid[0:s[0], 0:s[1]].astype(float)
+    dd, ii, m = cells(s, many, seed + 7, 1.0, 1.0, at=(yy + 5.0 * mid + 1.6 * pit, xx + 5.0 * wide + 1.6 * pit))
+    r = np.random.default_rng(seed + 8).gamma(1.4, 9.0, m)[ii[..., 0]]
+    tone = np.random.default_rng(seed + 9).choice(5, m, p=[0.34, 0.20, 0.16, 0.03, 0.27])[ii[..., 0]]
+    pal = np.stack([rgb(t) for t in ("#aeb0a1", "#979a87", "#4f5049", "#b08a4c", "#aeb0a1")])
+    f = dd[..., 0] / np.maximum(r, 1)
+    inside = step(1.0, 0.86, f + 0.16 * mid + 0.08 * pit) * (tone != 4)
+    crazed = step(1.4, 0.2, np.abs(field(s, seed + 12, 1.0, 1.0, 40, 140)) * 6) * step(0.75, 0.4, f)
+    rim = 0.90 + 0.16 * step(0.62, 0.92, f) - 0.16 * crazed
+    c = mix(c, pal[tone] * rim[..., None] * (1 + 0.05 * pit)[..., None], inside * np.where(tone == 2, 0.55, 0.72) * strong)
+    return c, rel + 0.32 * inside + 0.10 * inside * pit
 
 
 def granite(px=1024, seed=121, mm=0.9, tones=("#c6bfb4", "#b0a89c", "#9c958b", "#b7a08d", "#77726c", "#55514d"),
@@ -127,19 +142,35 @@ def granite(px=1024, seed=121, mm=0.9, tones=("#c6bfb4", "#b0a89c", "#9c958b", "
     seam = step(0.030, 0.0, np.abs(field(s, seed + 5, 1.5, 3.0, 0, 8)))
     rel = rel - 0.9 * seam * step(0.3, 1.2, field(s, seed + 6, 1.4, 1.0, 0, 7))
     if lichen:
-        # Rounds that began at a place and grew outward: lobed at the rim, crazed in the middle.
-        dd, ii, m = cells(s, 150, seed + 7, 1.0, 1.0, at=(yy + 5.0 * mid + 1.6 * pit, xx + 5.0 * wide + 1.6 * pit))
-        r = np.random.default_rng(seed + 8).gamma(1.4, 9.0, m)[ii[..., 0]]
-        tone = np.random.default_rng(seed + 9).choice(5, m, p=[0.34, 0.20, 0.16, 0.03, 0.27])[ii[..., 0]]
-        pal = np.stack([rgb(t) for t in ("#aeb0a1", "#979a87", "#4f5049", "#b08a4c", "#aeb0a1")])
-        f = dd[..., 0] / np.maximum(r, 1)
-        inside = step(1.0, 0.86, f + 0.16 * mid + 0.08 * pit) * (tone != 4)
-        crazed = step(1.4, 0.2, np.abs(field(s, seed + 12, 1.0, 1.0, 40, 140)) * 6) * step(0.75, 0.4, f)
-        rim = 0.90 + 0.16 * step(0.62, 0.92, f) - 0.16 * crazed
-        c = mix(c, pal[tone] * rim[..., None] * (1 + 0.05 * pit)[..., None], inside * np.where(tone == 2, 0.55, 0.72) * lichen)
-        rel = rel + 0.32 * inside + 0.10 * inside * pit
+        c, rel = _lichen(c, rel, mid, pit, wide, seed, 150, lichen)
     dark = hollow(rel, mm, (1.5, 4.0, 11.0), 1.0)
     return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.86 + 0.05 * pit, 0, 1)
+
+
+def flag(px=1024, seed=211, mm=0.9):
+    """Sandstone split along its bed, for a path and a garden wall: shallow terraces with ragged edges where
+    it parted a layer lower, a warm grey that the iron and the damp have clouded, fine sand all through."""
+    s = (px, px)
+    big, wide = field(s, seed, 1.9, 1.0, 0, 6), field(s, seed + 1, 1.5, 1.0, 2, 24)
+    mid, pit = field(s, seed + 2, 1.2, 1.0, 5, 70), field(s, seed + 4, 0.8, 1.0, 22)
+    grit = field(s, seed + 3, 0.35, 1.0, 60)
+    hill = 0.95 * big + 0.5 * wide + 0.16 * mid + 0.04 * pit
+    bed = np.floor(hill)
+    part = hill - bed
+    riser = step(0.62, 1.0, part)
+    own = np.random.default_rng(seed).uniform(-1, 1, 64)
+    layer = own[(bed.astype(int)) % 64] * (1 - riser) + own[(bed.astype(int) + 1) % 64] * riser
+    c = mix(rgb("#b3a68f"), rgb("#9f9482"), np.clip(0.5 + 0.28 * wide + 0.10 * mid, 0, 1))
+    c = c * (1 + 0.055 * layer + 0.035 * mid + 0.022 * pit + 0.026 * grit)[..., None]
+    c = mix(c, rgb("#a5855c"), step(0.5, 2.4, wide + 0.55 * big + 0.2 * mid) * 0.40)       # iron in it
+    c = mix(c, rgb("#7b776d"), step(0.6, 2.3, 0.4 * mid - wide) * 0.42)                     # where it stays damp
+    fleck = step(2.0, 2.9, field(s, seed + 6, 0.7, 1.0, 30, 200))
+    c = mix(c, rgb("#5d574d"), fleck * 0.4)
+    rel = 1.0 * (bed + riser) + 0.26 * mid + 0.12 * pit + 0.05 * grit + 0.12 * part
+    rel = rel - 0.7 * step(1.7, 2.6, field(s, seed + 7, 1.0, 1.0, 14, 110))
+    c, rel = _lichen(c, rel, mid, pit, wide, seed, 60, 0.4)
+    dark = hollow(rel, mm, (1.5, 4.0, 11.0), 1.0)
+    return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.88 + 0.04 * pit, 0, 1)
 
 
 def _scatter(px, seed, layers, base):
