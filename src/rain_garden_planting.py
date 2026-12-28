@@ -41,7 +41,7 @@ from __future__ import annotations
 import math
 from typing import Callable, Iterable, Optional
 
-from src import why_here, yard_kinds
+from src import plan_budget, why_here, yard_kinds
 from src.projection import M_PER_DEG_LAT
 
 FLOOR, RIM = "floor", "rim"
@@ -306,11 +306,20 @@ def gardens(features) -> list:
             if rule == yard_kinds.WET_AND_DRY]
 
 
+def area_m2(features) -> float:
+    """The ground of every rain garden in ``features``."""
+    return sum(whole.area for _f, whole, *_rest in map(zones,
+                                                       gardens(features))
+               if whole is not None)
+
+
 def plant(project, existing_features, pool: Iterable[dict], target: float, *,
-          get_plant: Optional[Callable] = None, variant: int = 0) -> list:
+          get_plant: Optional[Callable] = None, variant: int = 0,
+          budget: Optional[float] = None) -> list:
     """Plant every rain garden in the design and in ``existing_features``
     with :func:`choose`'s kinds laid out by :func:`lay_out`, to ``target``
-    cover. Returns the plan's notes: ``[(code, fields)]``."""
+    cover, or as much of it as each one's share of ``budget`` buys (F466,
+    V5.13). Returns the plan's notes: ``[(code, fields)]``."""
     if get_plant is None:
         from src.db.plants import get_plant                   # noqa: PLC0415
     try:
@@ -328,6 +337,8 @@ def plant(project, existing_features, pool: Iterable[dict], target: float, *,
         gardens=rings)
     pool = list(pool or [])
     notes, names, bare = [], [], 0
+    money = plan_budget.split(budget, *(area_m2([f]) for f in feats
+                                        if gardens([f])))
     for k, ring in enumerate(rings):
         here = [(la, ln, (get_plant(pid) or {})) for la, ln, pid
                 in _plants_in(project.as_dict().get("features")) + _plants_in(
@@ -336,10 +347,15 @@ def plant(project, existing_features, pool: Iterable[dict], target: float, *,
         if whole is None:
             continue
         kinds = choose(pool, whole.area, width, has_rim=rim is not None)
-        spots = lay_out(ring, kinds, target,
-                        taken=[(la, ln, _width(r)) for la, ln, r in here],
-                        clear=lambda la, ln: is_clear(la, ln, others),
-                        turn=(variant * 1.3 + k * 0.7) % math.tau)
+
+        def laid(share, ring=ring, kinds=kinds, here=here, k=k):
+            out = lay_out(ring, kinds, share * target,
+                          taken=[(la, ln, _width(r)) for la, ln, r in here],
+                          clear=lambda la, ln: is_clear(la, ln, others),
+                          turn=(variant * 1.3 + k * 0.7) % math.tau)
+            return out, plan_budget.middle([(r["id"], 1) for r, *_z in out],
+                                           get_plant)
+        (spots, _cost), _edge = plan_budget.afford(laid, money[k])
         if not spots:
             bare += 1
             continue

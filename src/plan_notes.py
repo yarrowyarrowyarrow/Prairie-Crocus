@@ -279,6 +279,8 @@ def note_cover(project, done: Optional[dict], target: float) -> None:
     under = done.get("under") or 0.0
     if done["stopped"] == plan_cover.STOP_LIMIT:
         reason = "the most plants a plan holds"
+    elif done["stopped"] == plan_cover.STOP_MONEY:
+        reason = "that is what your budget buys"
     elif done["cover"] >= (target - plan_cover.SHORT_BY) * (1.0 - under):
         reason = (f"about {max(5, 5 * round(under * 20))}% of it is under a "
                   "tree already here, where nothing was planted")

@@ -69,13 +69,16 @@ def fits(row: dict) -> bool:
 
 
 class Band:
-    """The band for an outline (``[[lat, lng], …]``) and a street side."""
+    """The band for an outline (``[[lat, lng], …]``) and a street side.
+    ``keep(lat, lng)`` says whether a spot of it is open ground."""
 
     def __init__(self, boundary, side: str = "south",
-                 depth_m: float = DEPTH_M):
+                 depth_m: float = DEPTH_M,
+                 keep: Callable = lambda la, ln: True):
         import math
         from shapely.geometry import Polygon
         from src.projection import Projector
+        self.keep = keep
         self.side = side if side in SIDES else "south"
         pts = [(float(p[0]), float(p[1])) for p in boundary or []]
         self.proj = Projector.for_positions(pts) if len(pts) >= 3 else None
@@ -131,6 +134,20 @@ class Band:
             t += spacing_m
         return out
 
+    def drifts(self, most: Optional[int] = None) -> list:
+        """The seats on open ground, :data:`DRIFT` at a time:
+        ``[[(lat, lng), …], …]`` along the street. With ``most`` plants to
+        spend (a budget, F466, V5.13) as many whole drifts as they make, spread
+        along all of the edge: planted from one end of it, the same plants
+        would read as a bed that ran out."""
+        seats = self.seats()
+        whole = [[s for s in seats[i:i + DRIFT] if self.keep(*s)]
+                 for i in range(0, len(seats), DRIFT)]
+        if most is None or most >= sum(len(d) for d in whole):
+            return whole
+        whole = [d for d in whole if d]
+        n = min(len(whole), int(round(max(0, most) / DRIFT)))
+        return [whole[int((k + 0.5) * len(whole) / n)] for k in range(n)]
 
     def toward_street(self, lat: float, lng: float) -> float:
         """How far toward the street, in metres along the bearing."""
@@ -213,13 +230,17 @@ def _coords(geom) -> list:
     return []
 
 
+def chosen(pool: list) -> list:
+    """The band's plants: the first one or two showy ones of ``pool`` that
+    fit it."""
+    return _showy_first([r for r in pool if fits(r)])[:2]
+
+
 def plant_band(project, band: Band, pool: list, *,
-               get_plant: Callable, keep: Callable = lambda la, ln: True
-               ) -> dict:
+               get_plant: Callable, most: Optional[int] = None) -> dict:
     """Clear the band of plants that do not fit, then plant it with repeated
-    drifts of the pool's first one or two showy plants that do (``keep``
-    says whether a seat is open ground). Returns ``{"removed", "added",
-    "names"}``."""
+    :meth:`Band.drifts` of its :func:`chosen` plants, about ``most`` of them.
+    Returns ``{"removed", "added", "names"}``."""
     from src.project_store import ProjectStore
     if band.poly is None or band.poly.is_empty:
         return {"removed": 0, "added": 0, "names": []}
@@ -228,14 +249,11 @@ def plant_band(project, band: Band, pool: list, *,
            if band.contains(p["lat"], p["lng"])
            and not fits(get_plant(p["plant_id"]) or {})]
     store.remove_plants_batch(out)
-    low = _showy_first([r for r in pool if fits(r)])[:2]
+    low = chosen(pool)
     added = 0
-    if low:
-        for i, (lat, lng) in enumerate(band.seats()):
-            if not keep(lat, lng):
-                continue
-            row = low[(i // DRIFT) % len(low)]
-            project.place_plant(row["id"], lat, lng, quantity=1)
+    for i, drift in enumerate(band.drifts(most) if low else []):
+        for lat, lng in drift:
+            project.place_plant(low[i % len(low)]["id"], lat, lng, quantity=1)
             added += 1
     return {"removed": len(out), "added": added,
             "names": [r.get("common_name") or "" for r in low]}

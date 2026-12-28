@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.design_goals import GOALS, LOCAL_KEY
-from src.plan_cover import COVER_TARGETS, SHORT_BY, estimate
+from src.plan_cover import COVER_TARGETS, SHORT_BY, estimate, plants_for
 from src.poison_words import CHECK_FIRST
 
 TITLE = "Plan my yard"
@@ -167,6 +167,17 @@ def ceiling_words(key: str, area_m2: float) -> str:
             "ground once grown.")
 
 
+def budget_words(key: str, area_m2: float, budget: float | None) -> str:
+    """What a budget buys of the choice ticked (F466, V5.13), or ``""`` with
+    none, or one that buys it all: said here, so a plan of eight plants for
+    $100 surprises nobody."""
+    n = plants_for(area_m2, COVER_TARGETS[key], budget)
+    if not n:
+        return ""
+    whole = estimate(area_m2, COVER_TARGETS[key])["plants"]
+    return f"Your ${budget:,.0f} buys about {n:,} of the {whole:,} plants."
+
+
 def _area_words(m2: float) -> str:
     from src.yard_overview import about_m2
     return about_m2(m2) if m2 > 0 else "size not known"
@@ -202,6 +213,7 @@ class GenerateDesignDialog(QDialog):
         self._where: dict = {}
         self._full: dict = {}
         self._ceiling: dict = {}
+        self._buys: QLabel | None = None
         self._musts: dict = {}
         self._yard: dict = {}
         self._street: QComboBox | None = None
@@ -442,6 +454,15 @@ class GenerateDesignDialog(QDialog):
             said = r.isChecked() and ceiling_words(key, m2)
             self._ceiling[key].setText(said or "")
             self._ceiling[key].setVisible(bool(said))
+        self._say_budget()
+
+    def _say_budget(self, *_args) -> None:
+        if self._buys is None:
+            return
+        key = next((k for k, r in self._full.items() if r.isChecked()), "now")
+        said = budget_words(key, self.area_m2(), self.budget())
+        self._buys.setText(said)
+        self._buys.setVisible(bool(said))
 
     def _build_musts(self, layout, place: str) -> None:
         box = QGroupBox("Anything it must do?")
@@ -468,11 +489,16 @@ class GenerateDesignDialog(QDialog):
         self._budget.setSpecialValueText("no limit")  # shown at value 0
         self._budget.setAccessibleName("Budget for plants, optional")
         self._budget.setToolTip(
-            "About how much to spend on plants. The priciest are left out to "
+            "About how much to spend on plants. The plan is made smaller to "
             "fit. Prices are estimates, not quotes.")
         row.addWidget(self._budget)
         row.addStretch(1)
         layout.addLayout(row)
+        self._buys = QLabel()
+        self._buys.setIndent(24)
+        self._buys.setVisible(False)
+        layout.addWidget(self._buys)
+        self._budget.valueChanged.connect(self._say_budget)
         # A ring of mulch round each plant (V3.76, the owner's Q4): off until
         # ticked, remembered with the design.
         self._mulch_check = QCheckBox("A ring of mulch round each plant")

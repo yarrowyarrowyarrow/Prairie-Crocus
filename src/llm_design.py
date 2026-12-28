@@ -26,8 +26,8 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
-from src import (lot_line, plan_food, plan_leaves_out, plan_notes, plan_shade,
-                 plan_structures, under_trees)
+from src import (lot_line, plan_budget, plan_food, plan_leaves_out, plan_notes,
+                 plan_shade, plan_structures, under_trees)
 from src.errors import LLMError
 from src.plan_leaves_out import communities_for_site as _communities_for_site
 from src.plan_notes import leave as _add_warning
@@ -160,56 +160,9 @@ def _expected_mix_counts(members: list[tuple[int, int]],
 
 
 def _trim_spec_to_budget(p_items, p_mixes, c_groups, c_mixes, budget):
-    """The plan's one money rule.
-
-    Keeps the design within budget *before* placement (no project-removal
-    API needed): cost the atomic communities first (every repeat and every
-    expected mix pocket), dropping community groups/mixes lowest-ranked-
-    first when they alone blow the budget (only while plants remain to
-    carry the design); then trim individual plants; then drop whole plant
-    mixes (never trim inside one — that would skew its ratios) until the
-    remainder fits. Returns ``(p_items, p_mixes, c_groups, c_mixes,
-    n_dropped)``."""
-    if not budget or budget <= 0:
-        return p_items, p_mixes, c_groups, c_mixes, 0
-    from src.sourcing import estimate_cost, polyculture_cost, trim_to_budget
-
-    def _communities_mid_cost() -> float:
-        expanded = [g["id"] for g in c_groups for _ in range(g["count"])]
-        for mix in c_mixes:
-            for cid, n in _expected_mix_counts(
-                    mix["members"], mix["count"]).items():
-                expanded.extend([cid] * n)
-        lo, hi = polyculture_cost(expanded)
-        return (lo + hi) / 2.0
-
-    dropped = 0
-    cmid = _communities_mid_cost()
-    while cmid > budget and (p_items or p_mixes) and (c_groups or c_mixes):
-        if c_mixes:
-            c_mixes = c_mixes[:-1]      # drop lowest-priority first
-        else:
-            c_groups = c_groups[:-1]
-        dropped += 1
-        cmid = _communities_mid_cost()
-    if cmid > budget and (p_items or p_mixes):
-        c_groups, c_mixes = [], []
-        cmid = 0.0
-
-    p_items, n = trim_to_budget(p_items, max(budget - cmid, 0.0))
-    dropped += n
-    plo, phi = estimate_cost([(pid, q) for pid, q, *_ in p_items])
-    remaining = max(budget - cmid - (plo + phi) / 2.0, 0.0)
-    while p_mixes:
-        pairs = [(pid, n) for mix in p_mixes
-                 for pid, n in _expected_mix_counts(
-                     mix["members"], mix["quantity"]).items()]
-        mlo, mhi = estimate_cost(pairs)
-        if (mlo + mhi) / 2.0 <= remaining:
-            break
-        p_mixes = p_mixes[:-1]          # drop whole mixes, newest first
-        dropped += 1
-    return p_items, p_mixes, c_groups, c_mixes, dropped
+    """``plan_budget.trim_spec``, with this module's count of a mix."""
+    return plan_budget.trim_spec(p_items, p_mixes, c_groups, c_mixes, budget,
+                                 _expected_mix_counts)
 
 
 def _design_center(boundary, site_config) -> Optional[tuple[float, float]]:
@@ -2396,12 +2349,12 @@ def _within_share(c_groups: list, c_mixes: list, aim: int) -> tuple:
     return groups, mixes
 
 
-def _fewer_kinds(chosen: list, room: int, woody: Optional[dict] = None
-                 ) -> list:
+def _fewer_kinds(chosen: list, room: int, woody: Optional[dict] = None,
+                 fewest: int = FEWEST_KINDS) -> list:
     """``chosen`` cut from the end until each kind has a drift's worth of the
     ``room`` the meadow and communities leave (``plan_layers.MIN_DRIFT`` a
     herbaceous kind, a woody one as many as ``woody`` sized it), keeping at
-    least four."""
+    least ``fewest``."""
     from src.plan_layers import MIN_DRIFT
     kept = list(chosen)
     woody = woody or {}
@@ -2410,7 +2363,7 @@ def _fewer_kinds(chosen: list, room: int, woody: Optional[dict] = None
         return sum(woody.get(r.get("id"), 1)
                    if (r.get("plant_type") or "") in _WOODY_TYPES
                    else MIN_DRIFT for r in rows)
-    while len(kept) > FEWEST_KINDS and need(kept) > max(0, room):
+    while len(kept) > fewest and need(kept) > max(0, room):
         kept.pop()
     return kept
 
@@ -2482,17 +2435,15 @@ def _fauna_names(fauna_ids) -> list:
 def _fill_to_cover(project, existing_features, ground, pool, density, cover,
                    budget, refuse=None, **shares) -> Optional[dict]:
     """PY-4 (V3.28): plants until the planted area's mature cover reaches the
-    target (:mod:`src.plan_cover`, whose answer it returns). Not with a budget,
-    which the trim has already spent; not without shapely, which the overview
-    needs too: ``None``."""
-    if budget:
-        return None
+    target or the ``budget`` is spent (:mod:`src.plan_cover`, whose answer it
+    returns). Not without shapely, which the overview needs too: ``None``."""
     try:
         from src import plan_cover
         done = plan_cover.fill_to_cover(
             project, existing_features, ground, pool,
             plan_cover.target_for(density, cover),
-            limit=_MAX_GENERATED_PLANTS, refuse=refuse, **shares)
+            limit=_MAX_GENERATED_PLANTS, refuse=refuse, budget=budget,
+            **shares)
     except ImportError:
         return None
     if done["added"]:
@@ -2573,7 +2524,7 @@ def _pond_seats(project, existing_features=None):
 
 
 def _plant_rain_gardens(project, existing_features, pool, wider, target,
-                        variant: int = 0) -> None:
+                        variant: int = 0, budget=None) -> None:
     """F281 (V3.83): plant every rain garden, drawn or placed, with what takes
     a soaking and dry weeks (:mod:`src.rain_garden_planting`), from ``pool``
     (the plan's own ranked list) and then ``wider()`` (the site's natives,
@@ -2592,7 +2543,8 @@ def _plant_rain_gardens(project, existing_features, pool, wider, target,
         pass
     try:
         notes = rain_garden_planting.plant(project, existing_features, rows,
-                                           target, variant=variant)
+                                           target, variant=variant,
+                                           budget=budget)
     except Exception:  # noqa: BLE001 — never let it break a design
         return
     for code, fields in notes:
@@ -2927,6 +2879,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
             if pl["id"] not in seen:
                 seen.add(pl["id"]); chosen.append(pl)
         plants = chosen
+    plants = plan_budget.cheap_only(plants, budget)
 
     # What the person's own drawing says (F5): keep out of what stands, water,
     # paving and lawn; fill the beds, and only them (F467).
@@ -2953,8 +2906,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                                         area_m2, left_out)
     # D2: place a couple of site/goal-fit communities as grouped units, not a
     # single default — scored by goal + ecoregion name match.
+    target_cover = plan_cover.target_for(density, cover)
+    tight = budget and budget < plan_budget.whole(area_m2, target_cover)
     community_ids = _select_offline_communities(
-        communities, goals, site_config, budget, variant=variant)
+        communities, goals, site_config, tight, variant=variant)
 
     project = Project.create(name, site_config=site_config, boundary=outline)
     elev, zones, pzone, cell_env_map = _zone_context(
@@ -2985,27 +2940,54 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     by_id = {p["id"]: p for p in plants}
     in_mix = [by_id[pid] for pid, _ in (meadow or {}).get("members", [])
               if pid in by_id]
-    target_cover = plan_cover.target_for(density, cover)
     # The communities are sized on the ground the plan plants (the beds, when
     # there are any), kept only where one has room, and take at most their
     # share of the aim (V3.80): on the whole lot's anchors three pockets were
     # planned in one front bed, and placed last none fitted. Their kinds are
     # extra variety: kept out of the drifts, not counted against them.
-    c_groups, c_mixes = _with_room(*_offline_community_plan(
-        community_ids, _boundary_capacity(boundary, keepout, fills)),
-        boundary, keepout, fills)
-    in_comms = [r for r in _community_rows(
-        _kept_communities(c_groups, c_mixes), in_mix)
-        if r["id"] not in left_out]
-    chosen, aim, woody = _kinds_and_aim(plants, in_mix, in_comms, area_m2,
-                                        target_cover,
-                                        _growing(existing_features))
+    pockets = _boundary_capacity(boundary, keepout, fills)
+    from src.plan_layers import COMMUNITY_MAX_SHARE
+
+    def sized(share: float) -> tuple:
+        """The communities, the meadow's kinds, the others, the aim and what
+        they cost, planned to ``share`` of the cover asked for (F466: what a
+        budget buys of it)."""
+        groups, mixes = _with_room(*_offline_community_plan(
+            community_ids, int(pockets * share)), boundary, keepout, fills)
+        mix = in_mix
+        while True:
+            comms = [r for r in _community_rows(
+                _kept_communities(groups, mixes), mix)
+                if r["id"] not in left_out]
+            kinds, n, trees = _kinds_and_aim(
+                plants if share == 1.0 else shorter, mix, comms, area_m2,
+                share * target_cover, _growing(existing_features))
+            few = n if n and share < 1.0 else float("inf")
+            if mix and _MEADOW_SHARE * few < MEADOW_PLANTS[0]:
+                mix = []                # too few plants for a meadow
+            elif comms and (_planned_elsewhere([], groups, mixes)
+                            > COMMUNITY_MAX_SHARE * few):
+                groups, mixes = [], []  # nor for a community, placed whole
+            else:
+                return (groups, mixes, mix, comms, kinds, n, trees,
+                        plan_budget.main_cost(kinds, n, trees, mix + comms,
+                                              _density_ceiling(frac)))
+    purse = plan_budget.Purse(budget, area_m2, under, existing_features)
+    street = (_street_edge(boundary, site_config, street_side,
+                           existing_features, keepout, fills)
+              if setting == "front" else None)
+    each = plan_budget.edge_plant(plants) if budget and street else 0.0
+    whole_edge = each * sum(map(len, street.drifts())) if each else 0.0
+    shorter = plan_budget.not_too_tall(plants, purse.main) if tight else plants
+    (c_groups, c_mixes, in_mix, in_comms, chosen, aim, woody, _cost), edge = (
+        tight and plan_budget.few(plants, purse.main, whole_edge)
+        or plan_budget.afford(sized, purse.main, whole_edge))
     if aim and under:
         aim = min(aim, _MAX_GENERATED_PLANTS - beneath)
     if aim:
         c_groups, c_mixes = _within_share(c_groups, c_mixes, aim)
     grass_in_mix = tall_in_mix = 0
-    if meadow:
+    if in_mix:
         meadow = _offline_plant_mix(plants[:MEADOW_POOL], capacity,
                                     frac, grass_parts=grassy, aim=aim,
                                     reserve=reserve)
@@ -3014,9 +2996,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         from src.bed_composition import is_tall
         tall_in_mix = _meadow_grass(meadow, by_id, is_tall)
     if aim:
-        chosen = _fewer_kinds(
-            chosen, aim - _planned_elsewhere(p_mixes, c_groups, c_mixes),
-            woody)
+        spare = aim - _planned_elsewhere(p_mixes, c_groups, c_mixes)
+        chosen = _fewer_kinds(chosen, spare, woody,
+                              plan_budget.fewest(spare) if tight
+                              else FEWEST_KINDS)
     plant_items = [(p["id"], woody.get(p["id"], 1) if aim else 1,
                     default_layout_for(p.get("plant_type", "")))
                    for p in chosen]
@@ -3032,13 +3015,17 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
 
     def wider():
         return scoped(**_native_default(site_filters))
-    money = budget
+
+    def handy(rows):
+        return plan_budget.cheap_first(rows, budget)
+    money = purse.yard
     if under:
         money = _plant_under_trees(
             project, under, existing_features, chosen + plants + company,
-            wider, target_cover, variant, beneath, budget, composer)
+            wider, target_cover, variant, beneath, money, composer)
     plant_items, p_mixes, c_groups, c_mixes, budget_dropped = \
-        _trim_spec_to_budget(plant_items, p_mixes, c_groups, c_mixes, money)
+        _trim_spec_to_budget(plant_items, p_mixes, c_groups, c_mixes,
+                             max(1.0, money - edge) if budget else None)
 
     if not plant_items and not c_groups and not p_mixes and not c_mixes:
         raise LLMError(
@@ -3072,7 +3059,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                           left_out=left_out):
         _add_warning(project, msg, _water_code(msg))
     _plant_rain_gardens(project, existing_features, plants, wider,
-                        target_cover, variant)
+                        target_cover, variant, purse.garden)
 
     if setting == "back":
         plan_structures.seat(project, plan_structures.BACK_YARD, boundary,
@@ -3085,24 +3072,26 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     ponds = _pond_seats(project, existing_features)
     ground = _open_ground(project, boundary, center, keepout, fills,
                           cell_env_map, composer)
-    for msg in apply_repairs(project, scoped, ground.spot_for):
+    for msg in apply_repairs(project, lambda **kw: handy(scoped(**kw)),
+                             ground.spot_for,
+                             **(plan_budget.repairs(project) if tight else {})):
         _add_warning(project, msg, "repair")
 
-    _apply_goal_feedback(project, goals, scoped, center, boundary,
-                         site_config=site_config,
+    _apply_goal_feedback(project, goals, lambda **kw: handy(scoped(**kw)),
+                         center, boundary, site_config=site_config,
                          spot=ground.spot_for, pond=ponds)
     _apply_fauna_feedback(
-        project, fauna_ids, lambda supports_fauna_id: needed.get(
-            supports_fauna_id) or scoped(supports_fauna_id=supports_fauna_id),
+        project, fauna_ids, lambda supports_fauna_id: handy(needed.get(
+            supports_fauna_id) or scoped(supports_fauna_id=supports_fauna_id)),
         center, boundary, spot=ground.spot_for, pond=ponds)
     for msg in plan_leaves_out.went_without(query_plants, fauna_ids,
                                             site_filters, _fauna_names):
         _add_warning(project, msg, "animal_left_out")
     refuse = None
-    if setting == "front":
-        refuse = _street_band(project, boundary, site_config, street_side,
-                              plants, keepout, fills, composer,
-                              existing_features)
+    if street:
+        refuse = _street_band(project, street, boundary, plants, keepout,
+                              composer, int(edge / each + 0.01)
+                              if each else None)
     refuse = _with_rain_gardens(existing_features, refuse)
     trade, pool = _with_depths(refuse, composer), plants + company
 
@@ -3112,6 +3101,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         return _fill_to_cover(project, existing_features, where, pool, density,
                               cover, budget, refuse, grass_share=grass_share,
                               tall_share=tall_share, leave=leave)
+    budget_dropped += plan_budget.keep_to(project, budget)
     done = fill(ground)
     shaded = [_fit_to_shade(project, existing_features, pool, trade)]
     # What the shade took of the cover is planted again, by the light there is
@@ -3128,6 +3118,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     plan_notes.note_shade(project, *shaded)
     plan_notes.note_rust(project, _part_rust_hosts(
         project, existing_features, pool, trade))
+    budget_dropped += plan_budget.keep_to(project, budget)
     plan_notes.note_budget(project, budget, budget_dropped)
     plan_notes.note_vines(project, existing_features)
     plan_notes.note_hard_to_find(project)
@@ -3164,11 +3155,12 @@ def _plan_own_ground_only(name, site_config, boundary, existing_features,
 
     def wider():
         return scoped(**_native_default(site_filters))
+    purse = plan_budget.Purse(budget, 0.0, under, existing_features)
     if under:
         _plant_under_trees(project, under, existing_features, plants, wider,
-                           target, variant, _MAX_GENERATED_PLANTS, budget)
+                           target, variant, _MAX_GENERATED_PLANTS, purse.yard)
     _plant_rain_gardens(project, existing_features, plants, wider, target,
-                        variant)
+                        variant, purse.garden)
     if not project.placed_plants:
         raise LLMError("nothing that grows here suits " + (
             "the shade there" if under else "the rain garden"))
@@ -3179,34 +3171,39 @@ def _plan_own_ground_only(name, site_config, boundary, existing_features,
     return project
 
 
-def _street_band(project, boundary, site_config, street_side, pool, keepout,
-                 fills, composer=None, existing_features=None):
-    """A front yard's street edge (PY-7): clear the band of anything tall or
-    spreading and plant it with repeated short plants. Returns the fill's
-    ``refuse``, which keeps the band short. ``None`` without shapely. A tall
-    plant steps back only to a spot that holds its crown (V5.13) and, in a
-    composed plan, is not in front of its depth in its bed (V3.88)."""
+def _street_edge(boundary, site_config, street_side, existing_features,
+                 keepout, fills):
+    """A front yard's street band (PY-7), which knows its open ground.
+    ``None`` without shapely."""
     try:
         from src import street_band
-        from src.db.plants import get_plant
         from src.exclusion import is_clear
         from src.geometry import point_in_ring
-        band = street_band.Band(boundary, street_side or street_band.side_for(
-            site_config, {"features": existing_features or []}))
+        return street_band.Band(
+            boundary, street_side or street_band.side_for(
+                site_config, {"features": existing_features or []}),
+            keep=lambda la, ln: is_clear(la, ln, keepout) and (
+                not fills or any(point_in_ring(la, ln, r) for r in fills)))
     except ImportError:
         return None
 
-    def keep(la, ln):
-        return (is_clear(la, ln, keepout)
-                and (not fills or any(point_in_ring(la, ln, r)
-                                      for r in fills)))
 
+def _street_band(project, band, boundary, pool, keepout, composer=None,
+                 most=None):
+    """A front yard's street edge (PY-7): clear the ``band`` of anything tall
+    or spreading and plant it with repeated short plants, at most ``most``.
+    Returns the fill's ``refuse``, which keeps the band short. A tall plant
+    steps back only to a spot that holds its crown (V5.13) and, in a composed
+    plan, is not in front of its depth in its bed (V3.88)."""
+    from src import street_band
+    from src.db.plants import get_plant
+    from src.exclusion import is_clear
     line = lot_line.LotLine(boundary)          # nor under a tree's crown (F463)
     street_band.grade(project, band, get_plant, fits=(
         lambda row, la, ln: line.holds(row, la, ln) and is_clear(la, ln, keepout)
         and not (composer is not None and composer.forward(row, la, ln))))
     done = street_band.plant_band(project, band, pool, get_plant=get_plant,
-                                  keep=keep)
+                                  most=most)
     if done["added"]:
         from src import why_here
         why_here.stamp(project, done["added"], [why_here.STREET])

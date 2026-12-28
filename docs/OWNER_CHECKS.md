@@ -1208,6 +1208,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: low plants in patches between the roots, right up to a hand's width or two from the trunk, and nothing tall or woody under the crown. About this plan says "Under the tree already here it planted …". Mark the same tree as an evergreen and plan again: the ground under it stays bare.
   - Wrong if: a bare circle of soil lies round a leafy tree, the plants there stand in rows, or a shrub stands under the crown.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F463)
+- [ ] **Draw the back yard as a lawn (Placement → Yard → Lawn) → draw a bed on it → Plan my yard, *in the beds I drew*, type 300 in Budget → read the line under the budget → press Plan my yard → About this plan.**
+  - Should see: a line such as "Your $300 buys about 20 of the 80 plants."; about that many planted, all of them inside the bed, in groups of two or more for the most part, taller ones at the back; and *About this plan* naming a cost whose middle is within $300. Take the budget off and *Try another* plan: the bed fills.
+  - Wrong if: a plant stands on the lawn beside the bed, the bed is a flat carpet of creeping plants, nearly every plant is the only one of its kind, or the cost named is well over what you typed.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F466, F467, F468)
 - [ ] **Start screen → open a design you saved before → wait half a minute → look at the window's title, then close the app.**
   - Should see: no star after the design's name, the app closing without a question, and the page you were on still in front. Site Info says the soil and the rain it said when you saved it.
   - Wrong if: a star appears, or it asks to save a design you did not touch. It was tried here with no answers from the climate and soil services, which a session cannot reach.

@@ -52,6 +52,8 @@ MIN_GAIN = 0.10
 _MISSES = 4
 
 STOP_TARGET, STOP_LIMIT, STOP_FULL = "target", "limit", "full"
+#: The budget is spent (F466, V5.13).
+STOP_MONEY = "money"
 #: A plan this far under the cover it aims for is said to be, before it is
 #: made and after (V5.05). "About 69%, not 70%" is nobody's shortfall.
 SHORT_BY = 0.05
@@ -96,6 +98,16 @@ def estimate(area_m2: float, target: float) -> dict:
                       max(CEILING_FLOOR, (most / wanted) ** CEILING_POWER))
     return {"plants": n, "low": sourcing.about(low),
             "high": sourcing.about(2 * low), "cover": cover}
+
+
+def plants_for(area_m2: float, target: float, budget: Optional[float]) -> int:
+    """About how many plants of :func:`estimate`'s ``budget`` buys, or 0 with
+    none, or one that buys them all (F466, V5.13)."""
+    est = estimate(area_m2, target)
+    whole = (est["low"] + est["high"]) / 2.0
+    if not budget or budget <= 0 or budget >= whole:
+        return 0
+    return max(1, _round(est["plants"] * budget / whole))
 
 
 def _round(x: float) -> int:
@@ -191,9 +203,9 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
                   refuse: Optional[Callable] = None,
                   grass_share: Optional[float] = None,
                   tall_share: Optional[float] = None,
-                  leave=frozenset()) -> dict:
+                  leave=frozenset(), budget: Optional[float] = None) -> dict:
     """Add plants to ``project`` until its cover reaches ``target``, none of
-    the kinds ``leave`` names.
+    the kinds ``leave`` names, while a ``budget`` buys them (F466, V5.13).
 
     ``ground`` is the design's ``OpenGround``; ``pool`` the ranked catalogue
     rows the plan chose from; ``refuse(lat, lng, row)`` turns a spot down (a
@@ -222,14 +234,16 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
     # them made half a plan grass. So do tall plants, and each kind (V3.88);
     # and a plant rated highly poisonous, in a plan only for an animal the
     # person chose, is never what a plan fills with (V5.05, F410).
+    from src import plan_budget
     from src.plan_layers import (both, but_not, grass_room, kind_room,
                                  share_room, tall_room)
     from src.plan_leaves_out import rated_high
     rows_now = [get_plant(p.get("plant_id")) or {}
                 for p in project.placed_plants]
+    purse = plan_budget.room(rows_now, budget, filter(_fills, pool))
     room = both(grass_room(rows_now, grass_share),
                 tall_room(rows_now, tall_share), kind_room(rows_now),
-                share_room(rows_now, 0.0, rated_high), but_not(leave))
+                share_room(rows_now, 0.0, rated_high), but_not(leave), purse)
     comp = getattr(ground, "composer", None)
     need, wide, rows = (comp.filling(
         project, pool, get_plant, target - share(), total,
@@ -245,6 +259,9 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
             break
         if len(project.placed_plants) >= limit:
             stopped = STOP_LIMIT
+            break
+        if purse.out():
+            stopped = STOP_MONEY
             break
         row = rows[turn % len(rows)]
         # A composed plan's drifts grow from their edges (V3.88).

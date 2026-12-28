@@ -286,6 +286,7 @@ MODULES = {
     "plan_layers": "src.plan_layers",
     "bed_composition": "src.bed_composition",
     "plan_cover": "src.plan_cover",
+    "plan_budget": "src.plan_budget",
     "plan_leaves_out": "src.plan_leaves_out",
     "plan_structures": "src.plan_structures",
     "plan_food": "src.plan_food",
@@ -485,6 +486,28 @@ RULES: tuple = (
          "yard. A dozen that were all tall, or all at their share, left a "
          "third of a bed bare with sixty more plants on the list.",
          also=("plan_cover.FILLER_TYPES",)),
+    Rule("budget", "How many",
+         "A plan given a budget costs no more than it, at the middle of its "
+         "plants' price ranges. The money goes by size to the open ground, "
+         "the ground under trees already there and a rain garden; a front "
+         "yard's street edge takes at most {plan_budget.EDGE_SHARE:.0%} of "
+         "the open ground's. The open ground is planned to the largest share "
+         "of its cover the money buys: fewer kinds, two at least, still in "
+         "groups, and none of which one plant costs more than "
+         "{plan_budget.ONE_PLANT_SHARE:.0%} of the budget while others are "
+         "on offer. Money for fewer than {plan_layers.MIN_KINDS} groups of "
+         "{plan_layers.MIN_DRIFT} goes on low flowers and a groundcover. The "
+         "plan's review adds at most a plant for each "
+         "{plan_budget.PLANTS_A_REPAIR}, and what the last steps add past "
+         "the budget comes back out of the biggest groups. A budget that "
+         "covers the plan changes nothing.",
+         "Since V5.13 (F466)",
+         "One plant of each kind was held to the budget and its groups were "
+         "not: $100 for a large yard came back as 202 plants at about "
+         "$2,450. A plan with any budget was never filled, so $5,000 bought "
+         "28 plants for a bed that gets 55 with none.",
+         also=("plan_budget.afford", "plan_budget.few",
+               "plan_budget.keep_to")),
     Rule("berries", "How many",
          "A plan asked for berries chooses only plants with fruit or nuts to "
          "pick. What the fill adds to them comes from the yard's other "

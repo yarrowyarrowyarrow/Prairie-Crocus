@@ -22,7 +22,7 @@ app's *Plan my yard*, `python -m src.cli generate` and the MCP
 `generate_design` tool all call it. It ranks the catalogue against the yard
 (`_rank_offline_plants`, `plan_layers`), picks communities and a meadow mix
 (`_select_offline_communities`, `_offline_community_plan`,
-`_offline_plant_mix`), trims to budget (`_trim_spec_to_budget`) and hands the
+`_offline_plant_mix`), sizes them to the budget (`src/plan_budget.py`) and hands the
 pieces to the placement engine. No model and no randomness; the ground's
 heights are read over the network when they can be (cached), and the plan
 is made without them when they cannot.
@@ -72,7 +72,8 @@ src/llm_design.py  generate_design_offline(…)
   │    keep-out areas + fill regions (src/exclusion.py), scored cell map
   │    (src/placement_score.py build_cell_env_map)
   │ 2. rank the site's plants, pick the kinds by layer, communities and a
-  │    meadow mix; budget trim BEFORE placement (_trim_spec_to_budget)
+  │    meadow mix, all to the share of the cover the budget buys
+  │    (plan_budget.afford)
   │ 3. split_water: water plants and pond communities wait for a drawn pond;
   │    the ground under the yard's own leafy trees is planted by its own
   │    rule (src/under_trees.py), which everything after it keeps out of
@@ -163,9 +164,10 @@ without a tree or a vine in the plan.
   ordering must never drive selection). Anchors inside keep-out circles
   (existing trees/buildings/water, `src/exclusion.py:keepout_areas`)
   are removed; when the user drew restoration/lawn-conversion fill
-  zones, the pool is restricted to them (`fill_regions`) — guarded so an
-  empty restriction falls back to the whole boundary rather than
-  starving placement.
+  zones, the pool is restricted to them (`fill_regions`), and a bed the
+  grid misses is searched at finer steps (`exclusion.open_spots`, F467,
+  V5.13). Nothing falls back to the whole boundary: that had planted the
+  lawn beside a narrow bed. No open ground in any bed is said in words.
 - **Anchors spread by farthest-point sampling (V2.20).** Each anchor
   after the first prefers the free cell farthest from everything
   already placed. In `ScoredPositioner.take_best` this is a 20% score
@@ -322,10 +324,13 @@ a filter that silently matches nothing —
 - **Determinism is load-bearing.** *Try another* is a different
   `variant`, the same every time it is asked for; the tests compare
   placements coordinate for coordinate.
-- **Budget trims before placement**, not after — there is deliberately
-  no "remove placed plant" API in the generator. A community that alone
-  blows the budget is dropped only when individual plants remain to
-  carry the design.
+- **The budget sizes the plan before placement** (`src/plan_budget.py`,
+  F466, V5.13): the cover, the number of kinds, the communities and the
+  street's edge are what the money buys, and `trim_spec` stays as a check of
+  what is about to be placed. What the later steps add past it (a repair, a
+  goal's plant) `keep_to` takes back out of the biggest drifts. A step that
+  adds plants asks what is left; a budget that covers the plan changes
+  nothing, to the last plant.
 - **Everything degrades**: zone context, critic evaluation, fauna
   are all wrapped in broad try/excepts that fall back to
   simpler behaviour. A bug here often *looks* like "planner works but
@@ -359,6 +364,7 @@ a filter that silently matches nothing —
 | `src/layout.py` / `src/zoning.py` / `src/exclusion.py` | Patterns; wet/dry/shaded micro-zones; keep-out + fill regions. |
 | `src/rain_garden_planting.py`, `src/pond_planting.py`, `src/under_trees.py` | Ground planted by a rule of its own: a rain garden, a pond, under a leafy tree already there. |
 | `src/sourcing.py` | Price estimates + `trim_to_budget`. |
+| `src/plan_budget.py` | What a budget buys, and keeping to it. |
 | `src/controllers/generation.py` + `src/generate_worker.py` + `src/generate_design_dialog.py` | Qt orchestration (dialog → thread → render). |
 | `src/design_api.py` | `DesignGenerator` — the programmatic builder the facade wraps. |
 | `src/pattern_language.py`, `src/succession.py`, `src/planting_spacing.py`, `src/lawn_zones.py`, `src/conversion_plan.py`, `src/polyculture.py` | Sibling Qt-free cores the generator draws on. |

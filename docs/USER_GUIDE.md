@@ -69,7 +69,8 @@ Yard**, Ctrl+G) makes a whole planting for you. It asks:
   a wilder look.
 - **How full:** *Fill it now*, or *Over two or three summers* with fewer plants, and about what each costs.
 - **Anything it must do:** leave out plants known to spread or to be poisonous, keep to what is easy to buy,
-  grow berries (flowers fill the ground between them), or keep to a budget.
+  grow berries (flowers fill the ground between them), or keep to a budget. A smaller budget makes a smaller plan;
+  the window says about how many plants the money buys.
 
 The strip then says how many plants of how many kinds, with **See it in 3D**, **Try another** (a different plan
 as good), **About this plan** (what it did, and what it could not do) and **Undo**.
