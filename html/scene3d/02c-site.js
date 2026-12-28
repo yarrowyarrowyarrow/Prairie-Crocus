@@ -97,12 +97,10 @@ const _SITE_LIFT_M = 0.004;      // per rank, over the ground
 const GROUND_ORDER = -20;        // drawn first: the ground,
 const SITE_ORDER = -10;          // then what is painted on it, by rank, a raised bed's soil last,
 const _SITE_UP = 8;              // and then all that stands
-// How many pixels toward the eye a surface is tried against the ground: on a
-// slope the two are cut into different triangles, and a hump of the ground came
-// through a bed as a patch of lawn. Nothing but the ground is there to be tried.
+// How many pixels toward the eye a surface is tried against the ground: it lies
+// where the ground lies (V5.13), 2 cm over it and less, and far off a card's depth
+// cannot tell the two. Nothing but the ground is there to be tried.
 const _SITE_PULL = 8;
-const _SITE_EDGE_M = 1.5;        // a draped surface's longest edge, on terrain
-const _SITE_MAX_CUTS = 5;
 
 function _siteTexture(look, seed) {
   const s = 256, cv = document.createElement('canvas');
@@ -227,52 +225,18 @@ function siteQuietLawn(sc) {
 
 // ── draped polygons ─────────────────────────────────────────────────────────
 
-// A ring ([[x, y], …], scene metres) as a mesh lying `lift` metres over the
-// ground. Where there is terrain each triangle is cut in four, the same way
-// for every triangle so neighbours share their new corners and no crack opens,
-// until none is longer than about a metre and a half.
+// A ring ([[x, y], …], scene metres) as a mesh lying `lift` metres over the ground:
+// where there is terrain, cut along the ground's own squares and lying on them
+// (02n-lie.js). Until V5.13 it was cut into triangles of its own, a metre and a half
+// to a side, and the ground stood through them wherever a real yard is not smooth.
 function drapedShape(ring, terrain, lift, tile) {
-  const flat = new THREE.ShapeGeometry(
-    new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1]))));
-  const src = flat.attributes.position, pts = [];
-  for (let i = 0; i < src.count; i++) pts.push([src.getX(i), src.getY(i)]);
-  let tris = Array.from(flat.index.array);
-  flat.dispose();
-  let xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
-  const span = Math.max(Math.max(...xs) - Math.min(...xs),
-                        Math.max(...ys) - Math.min(...ys));
-  const cuts = terrain ? Math.max(0, Math.min(_SITE_MAX_CUTS,
-    Math.ceil(Math.log2(Math.max(1, span) / _SITE_EDGE_M)))) : 0;
-  for (let c = 0; c < cuts; c++) {
-    const made = new Map(), out = [];
-    const mid = (a, b) => {
-      const k = a < b ? a * 1e6 + b : b * 1e6 + a;
-      let i = made.get(k);
-      if (i === undefined) {
-        i = pts.length;
-        pts.push([(pts[a][0] + pts[b][0]) / 2, (pts[a][1] + pts[b][1]) / 2]);
-        made.set(k, i);
-      }
-      return i;
-    };
-    for (let i = 0; i < tris.length; i += 3) {
-      const a = tris[i], b = tris[i + 1], c2 = tris[i + 2];
-      const ab = mid(a, b), bc = mid(b, c2), ca = mid(c2, a);
-      out.push(a, ab, ca, ab, b, bc, ca, bc, c2, ab, bc, ca);
-    }
-    tris = out;
+  if (terrain && SITE_LINES) return shapedSurface(ring, terrain, lift, tile, null, true);
+  const geo = new THREE.ShapeGeometry(new THREE.Shape(ring.map((p) => new THREE.Vector2(p[0], p[1]))));
+  const pos = geo.attributes.position, uv = geo.attributes.uv, nor = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setXYZ(i, x, lift, -y); uv.setXY(i, x / tile, y / tile); nor.setXYZ(i, 0, 1, 0);
   }
-  const pos = new Float32Array(pts.length * 3), uv = new Float32Array(pts.length * 2);
-  pts.forEach(([x, y], i) => {
-    pos[i * 3] = x; pos[i * 3 + 1] = landHeightAt(x, y, terrain) + lift;
-    pos[i * 3 + 2] = -y;
-    uv[i * 2] = x / tile; uv[i * 2 + 1] = y / tile;
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(tris);
-  geo.computeVertexNormals();
   return geo;
 }
 

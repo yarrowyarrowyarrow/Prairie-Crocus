@@ -171,10 +171,15 @@ draws it. The rules for anything you add there:
   side was told or measured; a roof never makes a building taller than its
   recorded height. A line's height, a road's width and a roof's pitch are
   estimates stated in the module, not measurements.
-- **Use `drapedShape` for anything flat on the ground.** It follows a slope
-  (cut in four, uniformly, so no crack opens) and `tests/test_slope_render.py`
-  reads it back on 6 m of relief. Give a new look a `rank`: it orders
-  overlapping surfaces and is the depth offset that stops them flickering.
+- **Use `drapedShape` for anything flat on the ground.** Where there is terrain it
+  is cut along the ground's own squares and lies on their flat halves
+  (`shapedSurface`, V5.13, F461), so the ground never stands through it: with
+  triangles of its own, a tenth of a real yard's lawn was under shards of the
+  grass round it. **Read a real yard's heights, not a smooth slope, before saying
+  a surface lies right**: every synthetic slope passed. `tests/test_paint_on_the_ground.py`
+  measures it under Node in a fifth of a second, `tests/test_slope_render.py` on
+  6 m of relief. Give a new look a `rank`: it orders overlapping surfaces and is
+  the depth offset that stops them flickering.
 - **Winter is a layer over the ground, not a look of it** (V4.83,
   `html/scene3d/02j-snow.js`; at Stylised it is still paint, `siteMat`). Whatever
   you lay or walk on the ground adds `snowTopAt(x, y)`, or it is buried; whatever

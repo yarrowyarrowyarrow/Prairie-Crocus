@@ -137,6 +137,13 @@ function shapedLines(lines, axis) {
   return kept;
 }
 
+// What of an outline lies where `side(p)`, which is straight, is not under 0.
+function _lieHalf(pts, side) {
+  const out = [];
+  pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], a = side(p), b = side(q); if (a >= 0) out.push(p); if ((a > 0 && b < 0) || (a < 0 && b > 0)) { const t = a / (a - b); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
+  return out.filter((p, k) => { const q = out[(k + 1) % out.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
+}
+
 // Whether a surface lies over any of them.
 function shapesUnder(ring) {
   if (!SITE_SHAPES.length || !SITE_LINES || !ring || ring.length < 3) return false;
@@ -145,16 +152,19 @@ function shapesUnder(ring) {
 }
 
 // A ring as a mesh cut along the ground's own lines, `lift` over it. `uvAt(x, y)`: what goes
-// with each corner where that is not its place on the picture.
-function shapedSurface(ring, terrain, lift, tile, uvAt) {
+// with each corner where that is not its place on the picture. `land`: on the land as surveyed,
+// over whatever was dug in it or heaped on it. It lies on the ground's own flat halves wherever
+// it is, so nothing of the ground ever stands through it: with triangles of its own, 13% of a real
+// yard's lawn was under the grass round it (V5.13, F461).
+function shapedSurface(ring, terrain, lift, tile, uvAt, land) {
   const { xs, ys } = SITE_LINES, rx = ring.map((p) => p[0]), ry = ring.map((p) => p[1]), pos = [], nor = [], uv = [], idx = [], seen = new Map(), e = 0.05;
-  const from = (all, lo) => { let i = 0; while (i + 2 < all.length && all[i + 1] <= lo) i++; return i; }, h = (x, y) => groundHeightAt(x, y, terrain);
-  const put = (x, y) => {
+  const from = (all, lo) => { let i = 0; while (i + 2 < all.length && all[i + 1] <= lo) i++; return i; }, h = (x, y) => (land ? landHeightAt : groundHeightAt)(x, y, terrain);
+  const put = (x, y, z) => {
     const key = Math.round(x * 5e3) + ',' + Math.round(y * 5e3); let i = seen.get(key);
     if (i === undefined) {
       i = pos.length / 3; seen.set(key, i);
       const nx = (h(x - e, y) - h(x + e, y)) / (2 * e), ny = (h(x, y + e) - h(x, y - e)) / (2 * e), l = Math.hypot(nx, 1, ny), at = uvAt ? uvAt(x, y) : [x / tile, y / tile];
-      pos.push(x, h(x, y) + lift, -y); nor.push(nx / l, 1 / l, ny / l); uv.push(at[0], at[1]);
+      pos.push(x, (z === undefined ? h(x, y) : z) + lift, -y); nor.push(nx / l, 1 / l, ny / l); uv.push(at[0], at[1]);
     }
     return i;
   };
@@ -178,10 +188,16 @@ function shapedSurface(ring, terrain, lift, tile, uvAt) {
         const a = put(xs[i], ys[j + 1]), b = put(xs[i], ys[j]), c = put(xs[i + 1], ys[j]), d = put(xs[i + 1], ys[j + 1]);
         idx.push(a, b, d, b, c, d);
       } else {
-        const own = piece.map((p) => put(p[0], p[1]));
-        for (const t of THREE.ShapeUtils.triangulateShape(piece.map((p) => new THREE.Vector2(p[0], p[1])), [])) {
-          const [p, q, r] = t.map((k) => piece[k]), turn = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
-          if (Math.abs(turn) > 1e-9) idx.push(own[t[0]], own[t[turn > 0 ? 1 : 2]], own[t[turn > 0 ? 2 : 1]]);
+        // Part of a square: on the square's two halves, and cut where they meet wherever that is a crease.
+        const x0 = xs[i], y0 = ys[j], w = xs[i + 1] - x0, d = ys[j + 1] - y0, h0 = h(x0, y0), hx = h(xs[i + 1], y0), hy = h(x0, ys[j + 1]), h1 = h(xs[i + 1], ys[j + 1]);
+        const over = (p) => (p[0] - x0) / w - (p[1] - y0) / d, on = ([x, y]) => { const u = (x - x0) / w, v = (y - y0) / d; return h0 + (u > v ? u * (hx - h0) + v * (h1 - hx) : v * (hy - h0) + u * (h1 - hy)); };
+        for (const part of Math.abs(h0 + h1 - hx - hy) < 0.002 ? [piece] : [_lieHalf(piece, over), _lieHalf(piece, (p) => -over(p))]) {
+          if (part.length < 3) continue;
+          const own = part.map((p) => put(p[0], p[1], on(p)));
+          for (const t of THREE.ShapeUtils.triangulateShape(part.map((p) => new THREE.Vector2(p[0], p[1])), [])) {
+            const [p, q, r] = t.map((k) => part[k]), turn = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
+            if (Math.abs(turn) > 1e-9) idx.push(own[t[0]], own[t[turn > 0 ? 1 : 2]], own[t[turn > 0 ? 2 : 1]]);
+          }
         }
       }
     }

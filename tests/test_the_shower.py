@@ -113,6 +113,10 @@ const out = {};
 window.permaSetScene(await yard('september'));
 await until(() => !programsWanted() && designGroup, 'September'); await rest(300);
 const start = startRain; let before = null, paint = null;
+// A quarter of a second of it to a frame, however long this machine takes over one, and looked at after each: beside three
+// other modules the whole shower went by between two looks.
+const step = stepRain; let clock = 0, each = null; window.stepRain = () => { step(clock += 250); if (each) each(); };
+const atFrame = (what, why) => new Promise((ok, no) => { let left = 400; each = () => { if (what()) { each = null; ok(); } else if (!--left) { each = null; no(new Error('never: ' + why)); } }; });
 window.startRain = (on) => { if (on !== false && !before) { before = light(); paint = paints(); } return start(on); };
 window.permaSetWater([{ spout: [0, 0], start: [1, 0], path: [[1, 0], [3, 1], [5, 1]], ends: 'pools', barrels: 0, words: 'Its water runs 4 m.' }]);
 // (Every ground of this yard is a photographed square: a path nobody gave a covering is only painted.)
@@ -122,7 +126,7 @@ window.permaRain(true);
 out.asked = { month: lastSceneObj.month, rains: !!_rain };
 await until(() => _rain, 'the shower');
 out.begun = { month: lastSceneObj.month, comes: quickNow().waiting };
-await until(() => _rain && _cloudK === 1 && RAIN_WET.uRnWet.value > 0.05, 'its middle');
+await atFrame(() => _rain && _cloudK === 1 && RAIN_WET.uRnWet.value > 0.05, 'its middle');
 out.middle = { month: lastSceneObj.month, dimmed: sun.intensity < JSON.parse(before)[5] * 0.3, near: scene.fog.near, note: document.body.classList.contains('raining'),
   painted: _painted.length, darker: _painted.every(([m, dry, twin]) => m.material === twin && twin.color.r < dry.color.r), group: _rain.group.children.length, run: _rain.items[0].run.material.uniforms.uReach.value >= 0 };
 window.permaSetScene(lastSceneObj);                       // the same made again: another Detail, or other bodies

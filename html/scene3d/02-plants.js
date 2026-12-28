@@ -145,6 +145,15 @@ function groundMatFor(month) {
 // disagree, out to where the fog has taken it, so no edge of the world shows.
 // Drawn 2 cm under, as the apron was, so nothing lying on it z-fights.
 const _GROUND_REACH_M = 1500;              // 01-core.js: the fog is opaque at 1500 m
+// How many lines the ground's mesh has along one axis where the heights as read have `n`: a square
+// to about a metre. Between those heights the ground is smooth (landHeightAt), and a square of the
+// mesh is two flat halves: over the City's, 3 m apart, the two were up to 13 cm from each other on a
+// real yard, and what grows or lies there goes by the first (V5.13, F461).
+const _GROUND_CELL_M = 1, _GROUND_MOST = 240;
+function _groundFiner(a, b, n) {
+  const each = Math.max(1, Math.round((b - a) / (n - 1) / _GROUND_CELL_M));
+  return (n - 1) * Math.min(each, Math.max(1, Math.floor(_GROUND_MOST / (n - 1)))) + 1;
+}
 // Vertex positions along one axis: the grid's own from a to b, and then wider and
 // wider out to the reach. As one square 3 km wide (flat ground until V4.76), its
 // depth near the eye was worked out from corners 1.5 km off, and from some places
@@ -161,8 +170,9 @@ function buildGround(group, sc) {
     ? sc.terrain : null;
   const cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2;
   const flat = (lo, hi, mid) => _groundLines(mid, lo, hi, 2 + Math.min(40, Math.ceil((hi - lo) / 8)));
-  let xs = t ? _groundLines(cx, t.min_x, t.max_x, t.cols) : flat(b.min_x, b.max_x, cx);
-  let ys = t ? _groundLines(cy, t.min_y, t.max_y, t.rows) : flat(b.min_y, b.max_y, cy);
+  const read = (lo, hi, mid, n) => _groundLines(mid, lo, hi, _groundFiner(lo, hi, n));
+  let xs = t ? read(t.min_x, t.max_x, cx, t.cols) : flat(b.min_x, b.max_x, cx);
+  let ys = t ? read(t.min_y, t.max_y, cy, t.rows) : flat(b.min_y, b.max_y, cy);
   if (typeof setSiteShapes === 'function') {     // a dip, a mound (V5.12, 02n-lie.js)
     setSiteShapes(sc);
     xs = shapedLines(xs, 'x'); ys = shapedLines(ys, 'y'); SITE_LINES = { xs, ys };
