@@ -286,6 +286,7 @@ MODULES = {
     "plan_layers": "src.plan_layers",
     "bed_composition": "src.bed_composition",
     "plan_cover": "src.plan_cover",
+    "bed_shares": "src.bed_shares",
     "plan_budget": "src.plan_budget",
     "plan_leaves_out": "src.plan_leaves_out",
     "plan_structures": "src.plan_structures",
@@ -486,6 +487,17 @@ RULES: tuple = (
          "yard. A dozen that were all tall, or all at their share, left a "
          "third of a bed bare with sixty more plants on the list.",
          also=("plan_cover.FILLER_TYPES",)),
+    Rule("each_bed", "How many",
+         "Of several drawn beds none is planted past the cover asked for "
+         "while another is short of it and has room, and a plan is not done "
+         "while one of them is short by {plan_cover.SHORT_BY:.0%} of its "
+         "ground and takes more.",
+         "Since V5.13 (F477)",
+         "A plan stopped when its ground as a whole had enough. Planned for "
+         "Over two or three summers, a yard of six beds had 101 of its 127 "
+         "plants in the two at the front, and 5% of its side strip and 4% of "
+         "its back bed covered.",
+         also=("bed_shares.BedShares",)),
     Rule("budget", "How many",
          "A plan given a budget costs no more than it, at the middle of its "
          "plants' price ranges. The money goes by size to the open ground, "

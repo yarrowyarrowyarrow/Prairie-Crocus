@@ -472,3 +472,20 @@ def _short_note(short: list) -> str:
         merged[name] = (p + placed, a + asked)
     parts = [f"{p} of the {a} {n}" for n, (p, a) in merged.items()]
     return f"The pond had room for {_names(parts)}."
+
+
+def water_only_note(animal: str, supporters: list) -> str:
+    """The design note for a chosen animal whose every recorded plant grows in
+    standing water, which the follow-up steps never add (F183, V2.91)."""
+    names = [p.get("common_name") for p in supporters if p.get("common_name")]
+    if not names:
+        return (f"No plant was added for {animal}: every plant recorded "
+                f"supporting it grows in standing water.")
+    if len(names) == 1:
+        return (f"No plant was added for {animal}: the only plant recorded "
+                f"supporting it, {names[0]}, grows in standing water. Where "
+                f"you have a pond or wet ground, plant it there by hand.")
+    listed = ", ".join(names[:-1]) + " and " + names[-1]
+    return (f"No plant was added for {animal}: the plants recorded supporting "
+            f"it ({listed}) all grow in standing water. Where you have a pond "
+            f"or wet ground, plant one there by hand.")
