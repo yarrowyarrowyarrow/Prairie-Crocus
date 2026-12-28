@@ -30,6 +30,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from src import picture_style as ps
+from src.tips import wrapped
 
 _LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 _RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
@@ -138,7 +139,7 @@ class Picture(QWidget):
         if event.type() == QEvent.Type.ToolTip:
             words = plain(self.words_at(event.pos())) or self.toolTip()
             if words:
-                QToolTip.showText(event.globalPos(), words, self)
+                QToolTip.showText(event.globalPos(), wrapped(words), self)
             else:
                 QToolTip.hideText()
                 event.ignore()

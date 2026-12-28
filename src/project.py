@@ -169,7 +169,7 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         # What the map writes on it (V3.72): the kind's words, since a drawn
         # kind keeps an older shape type for older copies of the app.
         "kind": props.get("kind") or "",
-        "kind_words": _kind_words(feature),
+        "kind_words": kind_words(feature),
         # Ground the plants stand in, which View → Planted Areas takes off
         # the map (V4.37, F379).
         "planted": _is_planted_area(feature),
@@ -181,7 +181,11 @@ def _is_planted_area(feature: dict) -> bool:
     return is_planted_area(feature)
 
 
-def _kind_words(feature: dict) -> str:
+def kind_words(feature: dict) -> str:
+    """What the map writes on a drawn area with no name of its own: "House",
+    "Raised bed, 30 cm", "Path: flagstone". Asked for one still being drawn too
+    (``controllers/mode.py``), which had said "Building" until the map was next
+    drawn afresh (V5.13)."""
     from src import yard_kinds
     k = yard_kinds.kind_of(feature)
     if k is None:

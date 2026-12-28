@@ -392,8 +392,9 @@ class TestClassifyZoneTags(unittest.TestCase):
                                 "height_m": 12.0, "canopy_radius_m": 4.0}},
             ]}
             rows = shade.classify_zone_tags(project, None, {})
-            self.assertIsNotNone(rows)
-            self.assertEqual(len(rows), _N * _N)
+            # The spots' own grid, not the heights' (V5.13,
+            # tests/test_sun_spots.py).
+            self.assertGreater(len(rows), _N * _N)
             valid = {"full_sun", "partial_shade", "full_shade"}
             for row in rows:
                 self.assertIn(row["shade_tag"], valid)

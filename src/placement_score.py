@@ -485,52 +485,64 @@ def check_shade_matches(placed_plants: list, project_key: str) -> list:
 
     ``placed_plants``: dicts with ``plant_id``/``lat``/``lng`` and optionally
     ``common_name`` and ``sun_requirement`` (looked up from the catalogue when
-    absent). One warning per plant species (deduped)."""
+    absent). One line a kind and a light, the kind with the most plants there
+    first, saying how many of its plants it is about (V5.13)."""
     if not placed_plants:
         return []
     try:
         from src.db import shade_zones
-        if not shade_zones.has_tags(project_key):
+        spots = shade_zones.Spots(project_key)
+        if not spots:
             return []
     except Exception:  # noqa: BLE001 — matching is best-effort
         return []
 
-    # Resolve sun requirement + display name per plant_id, catalogue-backed.
+    # Resolve sun requirement + display name once a kind, catalogue-backed.
+    known: dict = {}
+
     def _plant_meta(p):
         sun = p.get("sun_requirement")
         name = p.get("common_name")
         if sun is None or name is None:
-            try:
-                from src.db.plants import get_plant
-                row = get_plant(p.get("plant_id")) or {}
-                sun = sun if sun is not None else row.get("sun_requirement")
-                name = name if name is not None else row.get("common_name")
-            except Exception:  # noqa: BLE001
-                pass
+            pid = p.get("plant_id")
+            if pid not in known:
+                try:
+                    from src.db.plants import get_plant
+                    known[pid] = get_plant(pid) or {}
+                except Exception:  # noqa: BLE001
+                    known[pid] = {}
+            row = known[pid]
+            sun = sun if sun is not None else row.get("sun_requirement")
+            name = name if name is not None else row.get("common_name")
         return (sun or ""), (name or str(p.get("plant_id")))
 
-    warnings: list = []
-    seen: set = set()
+    wrong: dict = {}
+    of_kind: dict = {}
     for p in placed_plants:
         try:
             lat, lng = float(p["lat"]), float(p["lng"])
         except (KeyError, TypeError, ValueError):
             continue
         sun_req, name = _plant_meta(p)
-        tag = shade_zones.tag_at(project_key, lat, lng)
+        of_kind[p.get("plant_id")] = of_kind.get(p.get("plant_id"), 0) + 1
+        tag = spots.tag_at(lat, lng)
         if not tag or shade_tag_matches_plant(sun_req, tag):
             continue
         key = (p.get("plant_id"), tag)
-        if key in seen:
-            continue
-        seen.add(key)
-        want = _TAG_LABEL.get(sun_req, sun_req or "different light")
+        n = wrong[key][0] if key in wrong else 0
+        wrong[key] = (n + 1, name, sun_req)
+    out = []
+    for (pid, tag), (n, name, sun_req) in sorted(
+            wrong.items(), key=lambda kv: (-kv[1][0], str(kv[1][1]))):
+        want = " or ".join(_TAG_LABEL[t] for t in condition_tokens(sun_req)
+                           if t in _TAG_LABEL) or "different light"
         got = _TAG_LABEL.get(tag, tag)
-        warnings.append(
-            f"{name} wants {want} but is placed in a {got} spot — "
-            "consider moving it or choosing a shade-matched plant."
-        )
-    return warnings
+        many = of_kind[pid]
+        who = ("it stands" if many == 1 else
+               f"all {many} stand" if n == many else
+               f"{n} of {many} stand" + ("s" if n == 1 else ""))
+        out.append(f"{name} wants {want}; {who} in {got}.")
+    return out
 
 
 # ── Companion relationship graph ──────────────────────────────────────────────

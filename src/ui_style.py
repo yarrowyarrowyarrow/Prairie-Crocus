@@ -21,6 +21,15 @@ these instead (site_panel.py migrated in V2.13).
 from __future__ import annotations
 
 
+#: A tip: a light card, dark words, a little room. Site Info's since V2.58, when
+#: a value's own colour had reached its tip and left it pale on pale; every
+#: tip's since V5.13 (the rest were the system's yellow line). Each window
+#: carries it, for a tip takes its look from the widget it is about.
+TIP = (
+    " QToolTip { color: #10200f; background-color: #f2f7ef;"
+    " border: 1px solid #6c8f6c; padding: 6px 8px;"
+    " font-size: 13px; font-weight: normal; }")
+
 # The app's base surface — dark green ground, pale text. It normally reaches a
 # widget by inheritance from `APP_STYLE` below, which is set on the MainWindow.
 # A window that opens *before* the MainWindow exists (the V2.40 start menu) has
@@ -31,7 +40,7 @@ from __future__ import annotations
 BASE_SURFACE = (
     "QWidget { background-color: #1a2a1a; color: #c8e6c9; "
     "font-family: 'Segoe UI', 'Arial', sans-serif; font-size: 13px; }"
-)
+) + TIP
 
 GROUP_STYLE = (
     "QGroupBox { border: 1px solid #2e4a2e; border-radius: 4px; "
@@ -173,7 +182,7 @@ QScrollBar::add-line, QScrollBar::sub-line {
 QScrollBar::add-page, QScrollBar::sub-page {
     background: none;
 }
-"""
+""" + TIP
 
 # A window of its own (the 3D preview, Growth Snapshots) inherits nothing from
 # the MainWindow: it is top-level, so until V3.08 it opened in the platform's

@@ -30,6 +30,8 @@ from PyQt6.QtWidgets import (
     QLineEdit, QRadioButton, QSlider, QWidget,
 )
 
+from src import tips
+
 try:
     from PyQt6 import sip
 except ImportError:                                         # pragma: no cover
@@ -105,12 +107,17 @@ def _floor(widget: QWidget, dim: str) -> None:
 
 
 class TargetSize(QObject):
-    """Install with :func:`install`."""
+    """Install with :func:`install`. Every event of the app comes through
+    here, so a tip is broken into lines here too (``src/tips.py``, V5.13): a
+    filter of its own would be asked as often again."""
 
     def eventFilter(self, obj, event):  # noqa: N802 (Qt override)
-        if (event.type() in (QEvent.Type.Polish, QEvent.Type.Show)
+        kind = event.type()
+        if (kind in (QEvent.Type.Polish, QEvent.Type.Show)
                 and isinstance(obj, CONTROLS)):
             fit(obj)
+        elif kind == QEvent.Type.ToolTip:
+            return tips.say(obj, event)
         return False
 
 

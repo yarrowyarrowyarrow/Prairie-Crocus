@@ -830,38 +830,15 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
 
 def classify_zone_tags(project_dict: dict, boundary, site_config,
                        plants_year: Optional[int] = None) -> Optional[list]:
-    """Qt-free: compute the season-average shade grid for the site and turn each
-    cell into a shade-tag row for the SQLite cache (``src/db/shade_zones.py``).
-
-    Returns a list of dicts ``{zone_id, shade_tag, shade_frac, centroid_lat,
-    centroid_lng}`` (one per grid cell, ``zone_id = "r{r}c{c}"``), or ``None``
-    when no elevation grid is available. The tag mapping lives in
-    ``shade_zones.tag_for_fraction`` so it stays the single source of truth.
-    Geometry is NOT returned — only the derived per-cell tag and its centroid —
-    keeping project geometry out of the global DB per CLAUDE.md."""
+    """The season-average shade of the yard spot by spot, as rows for the
+    SQLite cache (``src/db/shade_zones.py``): ``src/sun_spots.py`` says where
+    the spots are, heights or none (F443, V5.13). ``None`` when nothing says
+    where the yard is. No geometry is returned, only each spot's tag and
+    middle: a project's geometry stays out of the shared database."""
     try:
-        from src import zoning
-        from src.db.shade_zones import tag_for_fraction
-        elev = zoning.site_elevation_grid(boundary, site_config)
-        if not elev:
-            return None
-        grid = shade_grid_for_design(project_dict, elev,   # season average
-                                     plants_year=plants_year)
-        rows = elev.get("rows", len(grid))
-        cols = elev.get("cols", len(grid[0]) if grid else 0)
-        out: list = []
-        for r in range(rows):
-            for c in range(cols):
-                frac = grid[r][c]
-                clat, clng = zoning.cell_latlng(elev, r, c)
-                out.append({
-                    "zone_id": f"r{r}c{c}",
-                    "shade_tag": tag_for_fraction(frac),
-                    "shade_frac": frac,
-                    "centroid_lat": clat,
-                    "centroid_lng": clng,
-                })
-        return out
+        from src import sun_spots
+        return sun_spots.tags(project_dict, boundary, site_config,
+                              plants_year=plants_year)
     except Exception:  # noqa: BLE001 — classification is best-effort
         return None
 

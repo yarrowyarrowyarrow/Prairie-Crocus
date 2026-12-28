@@ -37,12 +37,9 @@ from src.rain_picture import RainCard
 from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
 #: Appended to each explained widget's stylesheet so the widget's own `color:`
-#: cannot reach its tooltip. Light card, dark text, a little padding — legible
-#: whichever half of the row you happen to hover (V2.58).
-_TOOLTIP_CSS = (
-    " QToolTip { color: #10200f; background-color: #f2f7ef;"
-    " border: 1px solid #6c8f6c; border-radius: 4px; padding: 6px 8px;"
-    " font-size: 12px; font-weight: normal; }")
+#: cannot reach its tooltip, whichever half of the row you happen to hover
+#: (V2.58).
+_TOOLTIP_CSS = ui_style.TIP
 
 
 def _explain(form: QFormLayout, value: QWidget, key: str, **ctx) -> None:

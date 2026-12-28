@@ -1,6 +1,6 @@
 # The feature ID ledger
 
-**Next free ID: F441.** Take it from here, never from memory, and move this pointer in
+**Next free ID: F445.** Take it from here, never from memory, and move this pointer in
 the same commit that claims it. Feature IDs are one sequence across the whole project
 (F1 on) so "let's do F70" means one thing.
 
@@ -300,6 +300,10 @@ is derived from it.
 | **F438** | The wind meets the house: shelter behind buildings, fences and trees already there, three live switches, and a wind in every yard's 3D | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
 | **F439** | In 3D the wheel goes to what the pointer is on, and a name tag goes when its plant does | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
 | **F440** | A save box opens in Documents, or where the last file went, with the yard's name in it | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F441** | A tip is a small card of a few lines, not one line across the map | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F442** | The downspouts' panel fits its column, one short answer to a downspout, and water led into a rain garden is caught | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F443** | *Classify planting zones* reads a yard in spots of 1.5 m, with heights or without, and says how much of it is in each light | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F444** | A house is called a house from the first click, not "Building" until the map is next drawn afresh | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
 | **F394** | Snow, fallen leaves and a pond's water in 3D, made to look like what they are; from F393, for the rest of the year | ✅ **V4.83** ([plan](plans/V4.83-five-more-of-their-own-kinds.md#the-soil-the-snow-the-leaves-and-the-water-f393-f394)): snow a solid layer over the ground, shovelled off what people walk on (`html/scene3d/02j-snow.js`); leaves where they fell, in their own shrub's or hedge's colour (`02k-litter.js`); water that is dark near and a mirror far, in a band of stones (`02l-water.js`). Left: snow along the top of a fence and a wall, and drifts by the wind (`src/snow_microsite.py` knows where); pads and reeds on a pond made by hand; leaves coming off a few at a time |
 | **F393** | The lawn, the beds and the road in 3D, made to look like what they are: the owner, 23 December 2026, "Lawn, beds and road" | ✅ **V4.81** ([plan](plans/V4.81-lawn-beds-and-road.md)): each ground built of its own pieces and photographed once a session (`html/scene3d/02g-ground.js`), lit near and far (`02h-groundlook.js`), with grass over its edges. **V4.82** ([plan](plans/V4.82-daisies-and-mints.md)): raised beds' boards, fences, walls and hedges by the same means (`html/scene3d/02i-uprights.js`). **V4.83** ([plan](plans/V4.83-five-more-of-their-own-kinds.md#the-soil-the-snow-the-leaves-and-the-water-f393-f394)): soil under shrubs that overlap, black since V4.81, set by photographs. Left: a lilac or a caragana hedge in flower, rock, a plain path or patio. The ground outside the outline is F405 |
 | **F181** | The design generator has no rule that seats a vine beside a tree or shrub, so under V2.89's rule a generated vine climbs only by chance | ✅ **V2.90** — each vine seated at the base of a tree or shrub the generator planted, sunny side first; with none, placed anyway and named in the design notes (the owner's option c), the check being the 3D scene's own answer |

@@ -1322,8 +1322,7 @@ class MapEventRouter:
 
     def _on_shade_zones_ready(self, rows):
         if not rows:
-            self._main.analysis_panel.set_shade_zone_status(
-                "Couldn't classify — no terrain grid for this site yet.")
+            self._main.analysis_panel.set_shade_zone_status(PIN_FIRST)
             return
         from src.db import shade_zones
         pk = shade_zones.project_key_for(getattr(self._main, "_project_path", None))

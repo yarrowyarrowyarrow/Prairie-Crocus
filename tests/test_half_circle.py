@@ -276,6 +276,32 @@ class WithinTheCircleOption(unittest.TestCase):
         self.assertTrue(shape_mode_words({"kind_words": bed.words}).startswith(
             "Bed — click its corners on the map"))
 
+    def test_a_house_is_a_house_from_the_first_click(self):
+        """V5.13: it was "Building" on the map, and in the line that said it
+        was added, until the map was next drawn afresh from the design."""
+        from unittest import mock
+        from src import yard_kinds
+        from src.controllers.mode import ModeController
+        from src.project import feature_to_shape
+        for key, options, words in (
+                ("building", {"building": "house"}, "House"),
+                ("building", {"building": "garage"}, "Garage"),
+                ("bed", {}, "Bed")):
+            main = mock.MagicMock()
+            props = yard_kinds.drawn_props(key, **options)
+            stored = dict(props)
+            props.pop("element_type")
+            ModeController(main)._enter_shape_mode(dict(
+                props, kind_words=yard_kinds.BY_KEY[key].words))
+            (cfg,), _ = main.map_widget.set_shape_mode.call_args
+            self.assertEqual(cfg["kind_words"], words)
+            self.assertEqual(main._area_config["kind_words"], words)
+            again = feature_to_shape({
+                "type": "Feature", "properties": stored,
+                "geometry": {"type": "Polygon", "coordinates": [
+                    [[0, 0], [1, 0], [1, 1], [0, 0]]]}})
+            self.assertEqual(again["kind_words"], words)
+
 
 if __name__ == "__main__":
     unittest.main()

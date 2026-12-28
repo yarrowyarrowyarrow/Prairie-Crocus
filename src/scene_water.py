@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from src import runoff
+from src import runoff, runoff_words
 from src.projection import Projector
 
 #: The Water page's sentence about where the water goes starts one of these.
@@ -32,7 +32,7 @@ _ROUTE = ("Its water", "The ground round it", "The ground's heights",
 
 def route_words(r) -> str:
     """The Water page's sentence on where ``r``'s water goes."""
-    for line in runoff.words(r):
+    for line in runoff_words.words(r):
         if line.startswith(_ROUTE):
             return line
     return ""

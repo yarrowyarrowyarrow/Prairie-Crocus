@@ -34,6 +34,7 @@ from PyQt6.QtWidgets import (
 
 from src import picture_style as ps
 from src.pictures import face, show_with_page, width_of
+from src.tips import wrapped
 
 #: The words' styles, by what they are. Every label is clear: the app's own
 #: background drew a darker block behind each line on a card.
@@ -247,7 +248,7 @@ class Why(QAbstractButton):
     def _say(self) -> None:
         from PyQt6.QtWidgets import QToolTip
         QToolTip.showText(self.mapToGlobal(self.rect().bottomLeft()),
-                          self.toolTip(), self)
+                          wrapped(self.toolTip()), self)
 
     def paintEvent(self, _event):                        # noqa: N802 (Qt)
         p = QPainter(self)

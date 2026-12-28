@@ -21,6 +21,7 @@ shims, the others stay native.
 from __future__ import annotations
 
 from src import status_line
+from src.project import kind_words
 
 
 class ModeController:
@@ -109,6 +110,11 @@ class ModeController:
         self._main._tree_canopy_foliage = shape_config.get("tree_foliage")
         # The Yard palette's kind and options (V3.72), stored on the area when
         # it is finished; anything else draws as it always did.
+        if shape_config.get("kind"):
+            shape_config = dict(shape_config, kind_words=kind_words(
+                {"properties": dict(shape_config,
+                                    element_type="custom_shape")})
+                or shape_config.get("kind_words"))
         self._main._area_config = (dict(shape_config)
                                    if shape_config.get("kind") else {})
         self._main.map_widget.set_shape_mode(shape_config)

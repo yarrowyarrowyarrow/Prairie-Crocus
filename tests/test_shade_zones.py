@@ -156,11 +156,14 @@ class TestShadeZoneCache(unittest.TestCase):
     def test_format_classification_status(self):
         counts = {"full_sun": 5, "partial_shade": 2, "full_shade": 1}
         s = sz.format_classification_status(8, counts)
-        self.assertIn("8 spots", s)
-        self.assertIn("5 full sun", s)
-        self.assertNotIn("mismatch", s)
+        self.assertEqual(s, "Of the ground round your buildings, 62% is in "
+                            "full sun, 25% in part shade and 12% in full "
+                            "shade.")
+        self.assertNotIn("wrong light", s)
+        s1 = sz.format_classification_status(8, counts, ["A wants X"])
+        self.assertIn("1 kind stands in the wrong light:\n• A wants X", s1)
         s2 = sz.format_classification_status(8, counts, ["A wants X", "B wants Y"])
-        self.assertIn("2 shade mismatch", s2)
+        self.assertIn("2 kinds stand in the wrong light:", s2)
         # More than 3 mismatches → truncates with a "+N more".
         s3 = sz.format_classification_status(
             8, counts, [f"w{i}" for i in range(5)])

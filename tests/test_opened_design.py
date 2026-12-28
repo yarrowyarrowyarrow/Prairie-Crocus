@@ -382,6 +382,21 @@ class NothingOfTheLastDesignStays(_TheWindow):
             runoff_flow._arrived(self.win, ["its own"], self.win._project)
             show.assert_called_once_with(self.win, ["its own"])
 
+    def test_the_3d_window_starts_over(self):
+        """It had opened on the last design's autumn, or with the walker
+        behind its back fence (``tests/test_scene3d_window.py`` holds what
+        starting over is)."""
+        from src import scene3d_doors_flow
+        self._open(self._design())
+        was = getattr(self.win, "_scene3d_window", None)
+        self.win._scene3d_window = there = mock.MagicMock()
+        try:
+            with mock.patch.object(scene3d_doors_flow, "start_over") as again:
+                self._open(self._design())
+                again.assert_called_once_with(there)
+        finally:
+            self.win._scene3d_window = was
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -26,12 +26,15 @@ from __future__ import annotations
 import math
 import uuid
 
-from PyQt6.QtCore import QObject, QThread, QTimer, pyqtSignal, pyqtSlot
-from PyQt6.QtWidgets import (QDoubleSpinBox, QHBoxLayout, QLabel, QPushButton,
+from PyQt6.QtCore import (QEvent, QObject, QSize, Qt, QThread, QTimer,
+                          pyqtSignal, pyqtSlot)
+from PyQt6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel,
+                             QPushButton, QScrollArea, QSizePolicy,
                              QVBoxLayout, QWidget)
 
-from src import runoff, yard_kinds
-from src.qt_safety import emit_if_alive, put_away
+from src import runoff, runoff_words, yard_kinds
+from src.design_cards import Pair, Why, let_wheel_through
+from src.qt_safety import emit_if_alive, is_alive, put_away
 
 #: How long after an edit the water is followed again, ms.
 DELAY_MS = 800
@@ -274,19 +277,70 @@ def accept_barrel(main, key: str) -> bool:
     return True
 
 
+class _Room(QScrollArea):
+    """As tall as what is in it, up to :data:`MOST_PX`, and scrolled from
+    there: the advice for two downspouts had pushed the Yard tab's list to one
+    row and was cut at the foot of a laptop's window (V5.13)."""
+
+    MOST_PX, LEAST_PX = 300, 120
+
+    def __init__(self, body: QWidget):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding,
+                           QSizePolicy.Policy.Maximum)
+        self.setWidget(body)
+
+    def _tall(self, most: int) -> int:
+        wide = max(120, self.viewport().width())
+        body = self.widget()
+        tall = (body.heightForWidth(wide) if body.hasHeightForWidth()
+                else body.sizeHint().height())
+        return max(0, min(most, tall))
+
+    def sizeHint(self) -> QSize:                         # noqa: N802 (Qt)
+        return QSize(240, self._tall(self.MOST_PX))
+
+    def minimumSizeHint(self) -> QSize:                  # noqa: N802 (Qt)
+        return QSize(120, self._tall(self.LEAST_PX))
+
+    def resizeEvent(self, event):                        # noqa: N802 (Qt)
+        super().resizeEvent(event)
+        if event.oldSize().width() != event.size().width():
+            self.updateGeometry()               # its words wrap otherwise now
+
+    def eventFilter(self, obj, event) -> bool:           # noqa: N802 (Qt)
+        # Qt asks a scroll area once how tall it would be; this one's answer
+        # is what has just been put in it.
+        if event.type() == QEvent.Type.LayoutRequest and obj is self.widget():
+            self.updateGeometry()
+        return super().eventFilter(obj, event)
+
+
 class RunoffPanel(QWidget):
-    """Under the Yard tab's Downspout and Rain garden rows: each downspout's
-    water in words, with *Add the rain garden* where one would catch it."""
+    """Under the Yard tab's Downspout and Rain garden rows: each downspout,
+    how much comes down it, where that goes and what to do about it, a line
+    each, with *Add a rain garden* where one would catch it. How any of it was
+    worked out is behind the downspout's ⓘ (V5.13)."""
 
     def __init__(self, main, parent=None):
         super().__init__(parent)
         self._main = main
-        self._col = QVBoxLayout(self)
+        body = QWidget()
+        self._col = QVBoxLayout(body)
         self._col.setContentsMargins(0, 4, 0, 0)
-        self._col.setSpacing(4)
+        self._col.setSpacing(6)
+        self._room = _Room(body)
+        around = QVBoxLayout(self)
+        around.setContentsMargins(0, 0, 0, 0)
+        around.addWidget(self._room)
         self.buttons: dict = {}
         self.barrel_buttons: dict = {}
         self.extensions: dict = {}
+        self.whys: dict = {}
         self.show_results([])
 
     def _clear(self) -> None:
@@ -294,9 +348,13 @@ class RunoffPanel(QWidget):
             w = self._col.takeAt(0).widget()
             if w is not None:
                 put_away(w)
-        self.buttons = {}
-        self.barrel_buttons = {}
-        self.extensions = {}
+        self.buttons, self.barrel_buttons = {}, {}
+        self.extensions, self.whys = {}, {}
+
+    def said(self) -> str:
+        """Every word in sight, for a test and for a screen that shows none."""
+        return "\n".join(lab.text() for lab in self.findChildren(QLabel)
+                         if lab.text())
 
     def _extension_row(self, key: str, props: dict) -> QWidget:
         """*Extension* and a box in metres: how far out the downspout's
@@ -304,7 +362,9 @@ class RunoffPanel(QWidget):
         row = QWidget()
         line = QHBoxLayout(row)
         line.setContentsMargins(0, 0, 0, 0)
-        line.addWidget(self._label("Extension, leading its water out"))
+        words = self._label("Extension, leading its water out")
+        words.setWordWrap(False)
+        line.addWidget(words)
         box = QDoubleSpinBox()
         lo, hi = runoff.LEAD_RANGE_M
         box.setRange(lo, hi)
@@ -319,6 +379,7 @@ class RunoffPanel(QWidget):
                        "from the wall before it reaches the ground.")
         box.valueChanged.connect(
             lambda v, k=key: set_extension(self._main, k, v))
+        let_wheel_through(box)
         line.addWidget(box)
         line.addStretch(1)
         self.extensions[key] = box
@@ -333,15 +394,23 @@ class RunoffPanel(QWidget):
 
     def show_results(self, results: list) -> None:
         # The panel is rebuilt after every change: an extension box being
-        # changed from the keyboard keeps the focus (V3.87).
+        # changed from the keyboard keeps the focus (V3.87), and the panel
+        # stays where it was scrolled to.
         held = next((k for k, box in self.extensions.items()
                      if box.hasFocus()), None)
+        at = self._room.verticalScrollBar().value()
         self._clear()
         try:
             self._fill(results)
         finally:
             if held in self.extensions:
                 self.extensions[held].setFocus()
+        if at:
+            QTimer.singleShot(0, lambda: self._scroll_to(at))
+
+    def _scroll_to(self, at: int) -> None:
+        if is_alive(self):
+            self._room.verticalScrollBar().setValue(at)
 
     def _fill(self, results: list) -> None:
         props = {k: p for k, _la, _ln, p in runoff.downspouts(
@@ -351,39 +420,71 @@ class RunoffPanel(QWidget):
                 "Place a downspout on the house's wall and this says where "
                 "its water runs, and where a rain garden would catch it."))
             return
+        unknown = runoff_words.unknown_line(results)
+        if unknown:                                 # once, not once for each
+            self._col.addWidget(self._label(unknown))
         for r in results:
-            self._col.addWidget(self._label(
-                facing_words(props.get(r.key) or {}),
-                "color: #a5d6a7; font-weight: bold; font-size: 12px;"))
-            self._col.addWidget(self._label(" ".join(runoff.words(r))))
-            spout = props.get(r.key) or {}
-            if spout.get("facing_deg") is not None:
-                self._col.addWidget(self._extension_row(r.key, spout))
-            if r.spot is not None:
-                btn = QPushButton("Add the rain garden")
-                btn.setAccessibleName(
-                    f"Add the rain garden for the "
-                    f"{facing_words(props.get(r.key) or {}).lower()}")
-                btn.clicked.connect(lambda _c=False, k=r.key: accept(
-                    self._main, k))
-                self._col.addWidget(btn)
-                self.buttons[r.key] = btn
-            # Or a rain barrel at its foot (V3.86): the other half of what
-            # V3.69 asked for, kept for a dry week.
-            barrel = runoff.barrel_words(r)
-            if barrel:
-                self._col.addWidget(self._label(barrel))
-                btn = QPushButton("Add a rain barrel")
-                btn.setAccessibleName(
-                    f"Add a rain barrel at the "
-                    f"{facing_words(props.get(r.key) or {}).lower()}")
-                btn.clicked.connect(lambda _c=False, k=r.key: accept_barrel(
-                    self._main, k))
-                self._col.addWidget(btn)
-                self.barrel_buttons[r.key] = btn
+            self._col.addWidget(self._one(r, props.get(r.key) or {}))
         if any(r.spot is not None for r in results):
             self._col.addWidget(self._label(
-                runoff.GUIDANCE, "color: #90a4ae; font-size: 12px;"))
+                "Have buried lines marked before you dig.",
+                "color: #a5bfa8; font-size: 12px;"))
+
+    def _one(self, r, spout: dict) -> QWidget:
+        """One downspout: its name and its litres, a line or two, its
+        extension, and what can be added for it."""
+        block = QWidget()
+        col = QVBoxLayout(block)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(3)
+        name = facing_words(spout)
+        head = QHBoxLayout()
+        head.setSpacing(6)
+        title = self._label(
+            name, "color: #a5d6a7; font-weight: bold; font-size: 12px;")
+        title.setWordWrap(False)
+        head.addWidget(title)
+        litres = runoff_words.litres_words(r)
+        if litres:
+            much = self._label(litres, "color: #a5bfa8; font-size: 12px;")
+            much.setWordWrap(False)
+            head.addWidget(much)
+        head.addStretch(1)
+        why = Why(f"the {name.lower()}", "\n\n".join(filter(None, (
+            " ".join(runoff_words.words(r)), runoff_words.barrel_words(r),
+            runoff_words.GUIDANCE if r.spot is not None else ""))))
+        self.whys[r.key] = why
+        head.addWidget(why)
+        col.addLayout(head)
+        lines = runoff_words.short(r)
+        if lines:
+            col.addWidget(self._label(" ".join(lines)))
+        if spout.get("facing_deg") is not None:
+            col.addWidget(self._extension_row(r.key, spout))
+        # Or a rain barrel at its foot (V3.86): the other half of what V3.69
+        # asked for, kept for a dry week.
+        offers = []
+        if r.spot is not None:
+            offers.append(self._offer(
+                f"Add a rain garden, {r.area_m2:.0f} m²",
+                f"Add the rain garden for the {name.lower()}",
+                accept, self.buttons, r.key))
+        if not r.barrels and r.barrel_spot is not None:
+            offers.append(self._offer(
+                f"Add a rain barrel, {runoff.BARREL_L:.0f} L",
+                f"Add a rain barrel at the {name.lower()}",
+                accept_barrel, self.barrel_buttons, r.key))
+        if offers:
+            col.addWidget(offers[0] if len(offers) == 1
+                          else Pair(*offers, wide=330, gap=6))
+        return block
+
+    def _offer(self, words: str, name: str, add, kept: dict, key: str):
+        btn = QPushButton(words)
+        btn.setAccessibleName(name)
+        btn.clicked.connect(lambda _c=False, k=key: add(self._main, k))
+        kept[key] = btn
+        return btn
 
 
 def install(main, bridge=None) -> RunoffPanel:

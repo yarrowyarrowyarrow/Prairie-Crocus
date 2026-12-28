@@ -156,7 +156,7 @@ class TheGridThePlanReads(unittest.TestCase):
                              (None, "coarse", None))
 
     def test_the_downspouts_say_level_ground_is_too_flat(self):
-        from src import runoff
+        from src import runoff, runoff_words
         house = {"type": "Feature", "geometry": {
             "type": "Polygon", "coordinates": [[
                 [pt(e, n)[1], pt(e, n)[0]] for e, n in
@@ -171,7 +171,7 @@ class TheGridThePlanReads(unittest.TestCase):
         level = site_heights.level_grid(EVEN["bbox"], 670.0, 3.0)
         (r,) = runoff.follow([house, spout], None, level)
         self.assertEqual(r.ends, runoff.FLAT)
-        self.assertIn("too flat", " ".join(runoff.words(r)))
+        self.assertIn("too flat", " ".join(runoff_words.words(r)))
 
 
 class ThePlanReadsTheZones(unittest.TestCase):
