@@ -1974,8 +1974,8 @@ class MainWindow(QMainWindow):
             # Lawn-to-habitat conversion tally (N2): the Habitat tab's
             # lawn-equivalent counterfactual (F10) and the phased conversion
             # plan (F17) read it.
-            from src.lawn_zones import conversion_summary
-            _conv = conversion_summary(self._project.get("features", []))
+            from src.lawn_zones import summary_of
+            _conv = summary_of(self._project)
             self.analysis_panel.set_lawn_conversion(_conv)
             # Year-by-year conversion schedule (F17) in the planning Timeline tab.
             try:

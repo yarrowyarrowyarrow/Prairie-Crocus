@@ -92,10 +92,11 @@ def _line_latlng(feature) -> list:
 def thing_words(feature) -> str:
     """What a thing the water goes round is called: "the house", "the garage
     next door", "the wall", "the compost bin"."""
+    from src.project import scans_word
     props = (feature or {}).get("properties") or {}
     if yard_kinds.is_building_footprint(props):
         label = (props.get("label") or "").strip()
-        if label and not label.startswith("Building"):   # the scan's word
+        if label and not scans_word(props):
             return "the " + label.lower()
         kind = props.get("building")
         named = dict(yard_kinds.BUILDINGS).get(kind)

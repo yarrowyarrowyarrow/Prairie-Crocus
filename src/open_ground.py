@@ -112,6 +112,7 @@ class OpenGround:
         self._center = tuple(center) if center else origin
         self._proj = Projector(origin[0], origin[1])
         self._base: Optional[list] = None
+        self._kept: dict = {}       # margin -> the grid's spots clear by it
         self._env_cells: Optional[dict] = None
         self._env_step = 0.0
 
@@ -359,11 +360,15 @@ class OpenGround:
         if not self._keepout:
             return cands
         from src.exclusion import is_clear
+        # Neither the outline's grid nor the keep-out changes: asked once a
+        # margin. A scanned street's houses and trees made a fill 14 seconds.
+        known = self._kept if cands is self._base else {}
         for margin in (own / 2.0, 0.0):
-            ok = [c for c in cands
-                  if is_clear(c[0], c[1], self._keepout, margin)]
-            if ok:
-                return ok
+            if margin not in known:
+                known[margin] = [c for c in cands if is_clear(
+                    c[0], c[1], self._keepout, margin)]
+            if known[margin]:
+                return known[margin]
         return cands
 
     def _inside(self, lat: float, lng: float) -> bool:

@@ -337,8 +337,30 @@ def apply_to_project(project: dict, gathered: dict, *, bbox: dict,
     kept, _i, _n = filter_to_boundary(gathered.get("trees") or [], boundary,
                                       margin_m)
     added = add_features_to_project(kept, project)
+    name_the_house(project)
     return {"osm": osm, "updated": updated, "moved": moved,
             "replaced": replaced, "trees_added": added}
+
+
+def name_the_house(project: dict) -> None:
+    """The scan calls every roof "Building", the person's own among fourteen:
+    theirs is a House, as one they drew would be (V5.13). Only a scanned one
+    the size of a house, standing in the outline, that nobody has named."""
+    from src import frontage, yard_kinds
+    from src.geometry import point_in_ring
+    from src.project import scans_word
+    from src.sun_shade import feature_centre
+    from src.yard_overview import HOUSE_M2
+    lot, house = frontage.boundary_ring(project), frontage.house_in(project)
+    at = feature_centre(house) if house else None
+    if at is None or len(lot) < 3 or not point_in_ring(at[0], at[1], lot):
+        return
+    props = house.get("properties") or {}
+    ring = yard_kinds.footprint_ring(house) or []
+    if (props.get("building") or not scans_word(props)
+            or len(ring) < 4 or yard_kinds.ring_area_m2(ring) < HOUSE_M2):
+        return
+    props["building"], props["label"] = yard_kinds.BUILDINGS[0][0], ""
 
 
 def words(gathered: dict, *, updated: int = 0, replaced: int = 0) -> str:

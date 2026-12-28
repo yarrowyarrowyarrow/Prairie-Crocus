@@ -340,6 +340,26 @@ class TestTheFourQuestions(unittest.TestCase):
         self.assertNotEqual(dlg._full["now"].text(), bed)
         dlg.deleteLater()
 
+    def test_the_estimate_is_for_the_ground_that_is_open(self):
+        """F471 (V5.13): less of a bed is open under a spruce, and more plants
+        go to the same ground in the shade; the area said is the bed's."""
+        from src.plan_cover import Ground
+
+        def plants(*bed):
+            dlg = _dialog(areas={"beds": 1, "beds_m2": 40.0, "yard_m2": 0.0,
+                                 "ground": {"beds": Ground(*bed)} if bed
+                                 else {}}, has_boundary=False)
+            said = dlg._full["now"].text()
+            self.assertIn("about 40 m²", " ".join(_texts(dlg)))
+            dlg.deleteLater()
+            return int(said.split("about ")[1].split()[0])
+        plain = plants(40.0, 40.0)
+        self.assertLess(plants(40.0, 20.0), plain)
+        self.assertGreater(plants(40.0, 40.0, 1.0), 1.4 * plain)
+        # Not known, or none of it open: the ground as drawn, never "0 plants".
+        self.assertEqual(plants(), plain)
+        self.assertEqual(plants(40.0, 0.0), plain)
+
     def test_ground_one_plan_cannot_fill(self):
         """Said once, under the choice made, and only where it is so."""
         def said(dlg):

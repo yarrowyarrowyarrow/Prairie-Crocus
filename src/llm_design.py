@@ -909,22 +909,22 @@ def _too_big_for(plant: dict, area_m2: float) -> bool:
             or height > _MAX_HEIGHT_PER_SIDE * math.sqrt(area_m2))
 
 
-def _plantable_m2(boundary, existing_features=None) -> float:
-    """The ground a plan may plant, in m^2: the drawn beds when there are any,
-    else the outline less lawn, paths, patios, water and buildings, as the
-    Overview measures it (V3.28, PY-2). Sizing a plant against the whole
-    outline put a 4.5 m Pin Cherry in a 6 x 3 m bed. The outline's own area
-    without shapely or a measurable area."""
+def _plantable_m2(boundary, existing_features=None, own_only=False) -> float:
+    """The ground a plan may plant, in m^2: the beds, else the outline less
+    what is not for planting, as the Overview measures it (V3.28, PY-2). Sizing
+    a plant against the whole outline put a 4.5 m Pin Cherry in a 6 x 3 m bed.
+    The outline's own area without shapely or a measurable area."""
     whole = _boundary_area_m2(boundary)
     if not existing_features or whole <= 0:
         return whole
     try:
-        from src.yard_overview import bed_area_m2
+        from src.yard_overview import bed_area_m2, for_a_plan
         ring = [[float(p[1]), float(p[0])] for p in boundary]
         bound = {"type": "Feature",
                  "geometry": {"type": "Polygon", "coordinates": [ring]},
                  "properties": {"element_type": "property_boundary"}}
-        area = bed_area_m2({"features": [bound] + list(existing_features)})
+        area = bed_area_m2({"features": [bound] + (
+            list if own_only else for_a_plan)(existing_features)})
     except Exception:                                      # noqa: BLE001
         return whole
     return area if area > 0 else whole
@@ -1545,11 +1545,11 @@ def _place_within_boundary(project, plant_items, community_groups,
 
             def best(ok, r=plant_row, z=zone, room=room_m,
                      woody=plant_type in WOODY):
-                # A tree or a shrub where its bed is deep enough for its
-                # crown, or the deepest there is (F446, V5.13).
+                # Where its bed holds its crown, or the deepest left (F446).
                 if woody and line:
-                    ok = line.deepest(r, positioner.free(ok),
-                                      in_bed).__contains__
+                    ok = line.deepest(
+                        r, positioner.free(ok), in_bed, woody_spots,
+                        _plant_spacing_m(r["id"])).__contains__
                 return positioner.take_best(r, z, accept=ok, room_m=room)
             anchor = best(accept)
             # The cells held back near the drifts placed come back where
@@ -2783,11 +2783,13 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     from src.design_goals import filters_for_goals
 
     from src.exclusion import (around, fill_regions, keepout_areas,
-                               open_spots, own_planted)
+                               open_spots, own_planted, with_ways)
 
-    # The ground the plan looks for its places on: the outline, or what its
-    # beds ask for with none, or past it.
-    _ctx = {"features": existing_features or []}
+    # The ground the plan looks for its places on: the outline, or its beds'.
+    existing_features = with_ways(not own_only and boundary, existing_features)
+    _ctx = {"features": existing_features}
+    own_only = own_only or bool(    # a rain garden and no yard round it
+        not boundary and own_planted(_ctx) and not fill_regions(_ctx))
     boundary, outline = around(boundary, _ctx), boundary
     outline = outline or boundary
     center = _design_center(boundary, site_config)
@@ -2797,8 +2799,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
             "'latitude' and 'longitude'"
         )
 
-    # Bind selection to the measured site (zone/ecoregion/soil pH) on top of the
-    # goal filters so the offline design is site-appropriate too (V1.48).
+    # Bind selection to the measured site (zone, ecoregion, soil pH) as well.
     # And what the plan leaves out (V5.05, F410), folded in once, here,
     # because these filters reach every step that chooses a plant.
     site_filters = {**_site_filters(site_config),
@@ -2830,7 +2831,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # own (F463, V5.13); the main pass is sized on the rest.
     under = (None if own_only else
              under_trees.ground(boundary, existing_features))
-    area_m2 = _plantable_m2(boundary, existing_features)
+    area_m2 = _plantable_m2(boundary, existing_features, own_only)
     if under:       # the plants a plan may hold are shared by the ground
         area_m2 = max(1.0, area_m2 - under.crowns_m2)
         beneath = int(_MAX_GENERATED_PLANTS * under.area_m2
@@ -3087,11 +3088,9 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     for msg in plan_leaves_out.went_without(query_plants, fauna_ids,
                                             site_filters, _fauna_names):
         _add_warning(project, msg, "animal_left_out")
-    refuse = None
-    if street:
-        refuse = _street_band(project, street, boundary, plants, keepout,
-                              composer, int(edge / each + 0.01)
-                              if each else None)
+    refuse = _street_band(project, street, boundary, plants, keepout, composer,
+                          int(edge / each + 0.01) if each else None
+                          ) if street else None
     refuse = _with_rain_gardens(existing_features, refuse)
     trade, pool = _with_depths(refuse, composer), plants + company
 
@@ -3121,6 +3120,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     budget_dropped += plan_budget.keep_to(project, budget)
     plan_notes.note_budget(project, budget, budget_dropped)
     plan_notes.note_vines(project, existing_features)
+    plan_notes.note_ways(project, existing_features)
     plan_notes.note_hard_to_find(project)
     plan_notes.note_soil(project, _soil_ph(site_config))
     return project

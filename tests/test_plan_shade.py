@@ -268,8 +268,8 @@ class ThePlanSaysWhatItDid(unittest.TestCase):
         self.assertEqual(
             plan_notes.could_not(notes, plan_notes.DID),
             ["Where a building shades the ground for much of the day, it "
-             "chose plants that take shade: Dwarf Raspberry and Lindley's "
-             "Aster."])
+             "chose plants recorded for part shade or more: Dwarf Raspberry "
+             "and Lindley's Aster."])
         self.assertEqual(plan_notes.could_not(notes),
                          ["The shade of a building is too deep for A and B, "
                           "so they were left out there."])

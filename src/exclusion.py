@@ -306,6 +306,136 @@ def _lies_in(ring, bed) -> bool:
                        p[1] + 0.1 * (mid[1] - p[1]), bed) for p in ring)
 
 
+#: A drawn bed as a plan for anywhere in the outline is handed it (F471).
+OPENED = "opened_bed"
+
+
+def opened(features, is_bed) -> list:
+    """``features`` for a plan for anywhere in the outline (F471, V5.13): a bed
+    is no longer the only ground to plant, and a lawn still gives way to it.
+    With the beds only taken out, a bed in the middle of a lawn was lawn, and
+    the back yard of a real lot was left bare."""
+    out = []
+    for f in features or []:
+        if not is_bed(f):
+            out.append(f)
+        elif ring := yard_kinds.footprint_ring(f):
+            out.append({"type": "Feature", "geometry": {
+                "type": "Polygon", "coordinates": [ring]}, "properties": {
+                    "element_type": OPENED,
+                    "raised": yard_kinds.blocks_water(f)}})
+    return out
+
+
+def opened_rings(features) -> list:
+    """The rings of the beds :func:`opened` handed over."""
+    return [f["geometry"]["coordinates"][0] for f in features or []
+            if (f.get("properties") or {}).get("element_type") == OPENED]
+
+
+#: The way past a building, left open by a plan for anywhere (F472, V5.13).
+WAY = "way_past"
+#: Ground beside a building no wider than this is the way past it, metres. Of
+#: 576 real lots 98 in 100 have a side as narrow, and half the sides are
+#: under 1.6 m (the use test of December 2026).
+SIDE_M = 3.0
+#: What is left open of it along the wall, enough for a person and a barrow;
+#: and all of it, where less than a row of plants would be left beside that.
+WAY_M, ROW_M = 0.9, 0.7
+#: A way is at least this long, metres: less is a corner.
+WAY_LONG_M = 3.0
+
+
+def ways_past(boundary, features) -> list:
+    """The ways past the buildings of a yard, as features (F472): along a
+    building's wall, where the ground between it and the lot line or another
+    building is narrow (:data:`SIDE_M`). ``boundary`` is ``[(lat, lng), ...]``.
+
+    A plan for anywhere in the outline filled them: 130 of 300 plants stood in
+    the two metres beside a house, which was the only way to the back yard,
+    and a plan lays no path. None where a path is drawn, for the person has
+    said where they walk; and none where they would be most of the ground,
+    for then they are the garden. Needs shapely; without it there are none."""
+    try:
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
+    except ImportError:
+        return []
+    from src.projection import Projector
+    pts = [(float(p[0]), float(p[1])) for p in boundary or [] if p]
+    built, walks = [], []
+    for f in features or []:
+        ring = yard_kinds.footprint_ring(f)
+        if not ring or len(ring) < 4:
+            continue
+        if yard_kinds.is_building_footprint(f.get("properties") or {}):
+            built.append((ring, f))
+        elif getattr(yard_kinds.kind_of(f), "cue", "") == "path":
+            walks.append(ring)
+    if len(pts) < 3 or not built:
+        return []
+    from src.yard_overview import HOUSE_M2
+    proj = Projector.for_positions(pts)
+
+    def shape(ring):
+        poly = Polygon([proj.to_xy(p[1], p[0]) for p in ring])
+        return poly if poly.is_valid else poly.buffer(0)
+    lot = shape([(p[1], p[0]) for p in pts])
+    built = [(s, f) for s, f in ((shape(r).intersection(lot), f)
+                                 for r, f in built) if s.area > 1.0]
+    walls = unary_union([s for s, _f in built])
+    ground = lot.difference(walls)
+    names = [(f.get("properties") or {}).get("building") for _s, f in built]
+    big = max([s.area for s, _f in built] + [HOUSE_M2])
+    if yard_kinds.BUILDINGS[0][0] not in names:     # the biggest is the house
+        names = [n or (yard_kinds.BUILDINGS[0][0] if s.area >= big else "")
+                 for n, (s, _f) in zip(names, built)]
+
+    def narrow(m):
+        """The ground a square of ``m`` metres does not get into."""
+        return ground.difference(ground.buffer(-m / 2, join_style=2).buffer(
+            m / 2 + 0.01, join_style=2))
+    ways = narrow(SIDE_M).intersection(
+        walls.buffer(WAY_M, join_style=2)).union(narrow(WAY_M + ROW_M))
+    walked = unary_union([shape(r) for r in walks])
+    out, taken = [], 0.0
+    for piece in getattr(ways, "geoms", [ways]):
+        beside = [f"the {n}" if n else "a building"
+                  for n, (s, _f) in zip(names, built)
+                  if s.distance(piece) < 0.05]
+        half = piece.length / 2.0           # its length and its width
+        if (piece.geom_type != "Polygon" or not beside
+                or half + math.sqrt(max(0.0, half * half - 4.0 * piece.area))
+                < 2.0 * WAY_LONG_M
+                or walked.intersection(piece).area > 0.2 * piece.area):
+            continue
+        taken += piece.area
+        out.append({"type": "Feature", "geometry": {
+            "type": "Polygon", "coordinates": [[
+                list(reversed(proj.to_latlng(x, y)))
+                for x, y in piece.exterior.coords]]}, "properties": {
+                    "element_type": WAY, "past": beside}})
+    return out if taken < ground.area / 2.0 else []
+
+
+def with_ways(boundary, features) -> list:
+    """``features`` and, for a plan for anywhere in the outline, the ways
+    past its buildings. With beds drawn a plan goes nowhere else."""
+    features = list(features or [])
+    if not boundary or any(yard_kinds.is_fill(f)
+                           and not yard_kinds.own_planting_of(f)
+                           for f in features):
+        return features
+    return features + ways_past(boundary, features)
+
+
+def way_rings(bounds, features) -> list:
+    """The rings of the ways past the buildings inside each of ``bounds``
+    (rings of ``[lng, lat]``)."""
+    return [w["geometry"]["coordinates"][0] for b in bounds
+            for w in ways_past([(p[1], p[0]) for p in b], features)]
+
+
 def beds_on(features, gardens=()):
     """``(feature, ring) -> [rings]``: the beds a drawn surface gives way to
     (F468, V5.13), as the map and the 3D draw the two.
@@ -319,14 +449,17 @@ def beds_on(features, gardens=()):
     stands on it, and to no other: a path through a bed stays a path."""
     beds, raised = [list(r) for r in gardens], []
     for f in features:
-        if yard_kinds.is_fill(f):
+        props = f.get("properties") or {}
+        if yard_kinds.is_fill(f) or props.get("element_type") == OPENED:
             ring = yard_kinds.footprint_ring(f)
             if ring and len(ring) >= 3:
-                beds.append(ring)
-                if yard_kinds.blocks_water(f):       # built up in a frame
+                beds.append(ring)                    # raised: built in a frame
+                if yard_kinds.blocks_water(f) or props.get("raised"):
                     raised.append(ring)
 
     def on(f, ring) -> list:
+        if (f.get("properties") or {}).get("element_type") == WAY:
+            return beds                     # a bed drawn there is planted
         cue = getattr(yard_kinds.kind_of(f), "cue", "")
         if cue == "lawn":
             return [b for b in beds if not _lies_in(ring, b)]
@@ -348,10 +481,10 @@ def _keepout_items(project_dict: dict, under: bool = False, gardens=()):
         # Drawn "existing remnant" / hardscape areas, and since V3.72 a swale
         # drawn as a line (its strip) → keep planting out. A building's
         # outline is kept out of below, by its stored radius.
-        if (et in _AREA_TYPES + ("hedgerow",)
-                and (yard_kinds.is_keep_out(f)
-                     or yard_kinds.own_planting_of(f))
-                and not yard_kinds.is_building_footprint(props)):
+        if et == WAY or (et in _AREA_TYPES + ("hedgerow",)
+                         and (yard_kinds.is_keep_out(f)
+                              or yard_kinds.own_planting_of(f))
+                         and not yard_kinds.is_building_footprint(props)):
             for ring in yard_kinds.footprint_rings(f):
                 c = ring_centroid(ring)
                 if c is not None:

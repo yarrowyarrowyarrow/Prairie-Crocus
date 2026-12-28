@@ -181,6 +181,12 @@ def _is_planted_area(feature: dict) -> bool:
     return is_planted_area(feature)
 
 
+def scans_word(props: dict) -> bool:
+    """Whether a building's label is the word the scan writes on every roof,
+    "Building", and no name anybody gave it."""
+    return ((props or {}).get("label") or "").startswith("Building")
+
+
 def kind_words(feature: dict) -> str:
     """What the map writes on a drawn area with no name of its own: "House",
     "Raised bed, 30 cm", "Path: flagstone". Asked for one still being drawn too

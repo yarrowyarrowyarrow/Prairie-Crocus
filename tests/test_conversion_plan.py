@@ -129,6 +129,30 @@ class TestLawnArea(unittest.TestCase):
         self.assertNotIn("smother", y0)
 
 
+    def test_a_plan_for_the_whole_yard_clears_all_of_it(self):
+        """V5.13: a printed plan had 115 m² to clear on one page and 60 m² of
+        turf to lift on another, the beds being the only lawn anybody had
+        told it of."""
+        beds = conversion_summary([_zone("lawn_remaining", 60.0)])
+        sched = cp.build_conversion_schedule(
+            _placed(), summary=dict(beds, ground_m2=115.0),
+            get_plant=_get_plant)
+        self.assertEqual(sched.said(), "Planting about 115 m² of your yard, "
+                                       "60 m² of it lawn now.")
+        self.assertEqual(sched.stages[0].jobs[0].words, "Clear 115 m² of "
+                                                        "ground")
+        self.assertIn("115 m²", sched.stages[0].tasks[0])
+        self.assertIn(sched.said(), cp.render_schedule_text(sched))
+        bare = cp.build_conversion_schedule(
+            _placed(), summary={"ground_m2": 115.0}, get_plant=_get_plant)
+        self.assertEqual(bare.said(), "Planting about 115 m² of your yard.")
+        same = cp.build_conversion_schedule(
+            _placed(), summary=dict(beds, ground_m2=0.0),
+            get_plant=_get_plant)
+        self.assertEqual(same.said(),
+                         "Turning about 60 m² of lawn into habitat.")
+
+
 class TestRender(unittest.TestCase):
     def test_text_contains_sections(self):
         summary = conversion_summary([_zone("lawn_remaining", 100.0)])
@@ -138,7 +162,7 @@ class TestRender(unittest.TestCase):
         self.assertIn("PHASED CONVERSION", text)
         self.assertIn("Year 0", text)
         self.assertIn("Year 10+", text)
-        self.assertIn("of lawn to habitat", text)
+        self.assertIn("of lawn into habitat", text)
         self.assertIn("•", text)
 
 

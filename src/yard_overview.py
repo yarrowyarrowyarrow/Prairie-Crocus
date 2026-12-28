@@ -24,6 +24,10 @@ The planting area, as part 06 §5.1 defines it:
     Water Feature, an existing remnant and building footprints;
   * nothing, with neither.
 
+**A plan made for the whole outline is measured on it** (F471, V5.13), beds or
+none (:func:`whole_yard`): 27 plants across a yard were "6 of 138 m²", the
+ground of the beds they had not been asked to keep to.
+
 Qt-free. Geometry through shapely (a hard requirement) in local metres from
 ``src.projection.Projector``; without shapely, the same rule by the shapes'
 stored areas, which is what the map labels them with, overlaps counted twice.
@@ -48,6 +52,11 @@ BED_SHAPES = yard_kinds.shape_types(planting=yard_kinds.FILL)
 #: pond, rain garden, native lawn patch, shed or object is one too.
 NOT_PLANTED = yard_kinds.shape_types(planting=yard_kinds.KEEP_OUT)
 
+#: Where each plan was asked for, among the design's properties: ``{the plan's
+#: run: "beds" or "yard"}``. The last few are kept: an undo, or *Add to it
+#: instead*, has more than the last of them standing.
+WHERE, WHERE_KEPT = "plan_where", 12
+
 
 def _ring(feature) -> Optional[list]:
     geom = (feature or {}).get("geometry") or {}
@@ -59,6 +68,7 @@ def _ring(feature) -> Optional[list]:
 
 def _parts(project: dict) -> tuple:
     """``(boundaries, beds, holes)``: the rings (``[lng, lat]``) of each."""
+    from src.exclusion import WAY
     bounds, beds, holes = [], [], []
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties", {}) or {}
@@ -74,7 +84,7 @@ def _parts(project: dict) -> tuple:
         # native lawn, stored with an older copy's shape type, is what it is.
         elif et == "custom_shape" and yard_kinds.is_fill(f):
             beds.append(ring)
-        elif et == "custom_shape" and yard_kinds.is_keep_out(f):
+        elif et == WAY or (et == "custom_shape" and yard_kinds.is_keep_out(f)):
             holes.append(ring)
     # A placed structure is what its kind is (V3.71): a raised bed or a rock
     # garden is a bed, a pond or a shed is not planted, at the footprint the
@@ -90,22 +100,88 @@ def _parts(project: dict) -> tuple:
     return bounds, beds, holes
 
 
+def _asked(project: dict) -> dict:
+    said = ((project or {}).get("properties") or {}).get(WHERE)
+    return said if isinstance(said, dict) else {}
+
+
+def where_asked(project: dict, run: str) -> str:
+    """Where plan ``run`` was asked for (Plan My Yard's *Where*): ``"beds"``,
+    ``"yard"``, or ``""`` when the design does not say."""
+    said = _asked(project).get(run) if isinstance(run, str) else ""
+    return said if said in ("beds", "yard") else ""
+
+
+def keep_where(project: dict, run: str, where: str) -> None:
+    """Write down that plan ``run`` was asked for ``where``."""
+    others = [(k, v) for k, v in _asked(project).items() if k != run]
+    project.setdefault("properties", {})[WHERE] = dict(
+        others[1 - WHERE_KEPT:] + [(run, where)])
+
+
+def whole_yard(project: dict) -> bool:
+    """Whether a plan that stands in the design was asked for anywhere in the
+    outline: taken back, or replaced by one in the beds, it no longer is."""
+    if "yard" not in _asked(project).values():
+        return False
+    return any(where_asked(project, (f.get("properties") or {}).get(
+        "plan_run")) == "yard" for f in project.get("features") or [])
+
+
+def _grounds(project: dict) -> tuple:
+    """``(rings, holes, beds)`` of the planting area: the beds alone, or the
+    outline, what comes off it (for a plan that was asked for anywhere the
+    ways past the buildings too, F472), and the beds drawn on that."""
+    from src.exclusion import opened_rings, way_rings
+    bounds, beds, holes = _parts(project)
+    whole = bool(bounds) and whole_yard(project)
+    if beds and not whole:
+        return beds, [], []
+    feats = (project or {}).get("features") or []
+    return (bounds, holes + (way_rings(bounds, feats) if whole else []),
+            beds + opened_rings(feats))
+
+
+def _ground(proj, rings, holes=(), beds=()):
+    """``rings`` less ``holes``, but for the ``beds`` drawn on those, as one
+    shape in ``proj``'s metres."""
+    from shapely.ops import unary_union
+
+    def joined(some):
+        return unary_union([_poly(proj, r) for r in some])
+    whole = area = joined(rings)
+    if holes:
+        area = whole.difference(joined(holes))
+        if beds:
+            area = area.union(joined(beds).intersection(whole))
+    return area
+
+
 def local_area(project: dict) -> tuple:
     """``(projector, planting area)``: the area as a shapely geometry in local
     metres (east, north of the rings' centroid) and the projector that put it
     there, or ``(None, None)`` with nothing to plant in. Needs shapely."""
-    from shapely.ops import unary_union
     from src.projection import Projector
-    bounds, beds, holes = _parts(project)
-    rings = beds or bounds
+    rings, holes, beds = _grounds(project)
     if not rings:
         return None, None
     proj = Projector.for_positions(
         [(p[1], p[0]) for r in rings for p in r])
-    area = unary_union([_poly(proj, r) for r in rings])
-    if not beds and holes:
-        area = area.difference(unary_union([_poly(proj, r) for r in holes]))
+    area = _ground(proj, rings, holes, beds)
     return (None, None) if area.is_empty else (proj, area)
+
+
+def for_a_plan(features) -> list:
+    """``features`` as a plan that is not of the rain gardens alone measures
+    its ground: they are the planting area when a bed is, and with no other
+    drawn part of the outline (F471, V5.13). One of four square metres had
+    been all the ground there was: a plan for anywhere in a yard of 500 chose
+    seven kinds that fit it, and stopped at 27 plants when it was full."""
+    features = list(features or [])
+    if any(yard_kinds.is_fill(f) and not yard_kinds.own_planting_of(f)
+           for f in features):
+        return features
+    return [f for f in features if not yard_kinds.own_planting_of(f)]
 
 
 def _poly(proj, ring):
@@ -147,13 +223,14 @@ def where_areas(project: dict) -> dict:
     """What Plan My Yard's *Where* question offers (V3.28, PY-1): ``{"beds":
     how many beds, "beds_m2": their area, "yard_m2": the outline less what
     is not for planting, "house": whether one is drawn}``; an area is ``0.0``
-    when there is none. Needs shapely for an area; without it every area is
-    ``0.0``."""
+    when there is none. ``"ground"`` is what its figures are worked out on
+    (F471, V5.13): ``{"beds" or "yard": plan_cover.Ground}``. Needs shapely for
+    an area; without it every area is ``0.0``."""
     bounds, beds, holes = _parts(project)
-    out = {"beds": len(beds), "beds_m2": 0.0, "yard_m2": 0.0,
+    out = {"beds": len(beds), "beds_m2": 0.0, "yard_m2": 0.0, "ground": {},
            "house": yard_kinds.BUILDINGS[0][0] in buildings_here(project)}
     try:
-        from shapely.ops import unary_union
+        import shapely  # noqa: F401
         from src.projection import Projector
     except ImportError:
         return out
@@ -161,14 +238,17 @@ def where_areas(project: dict) -> dict:
     if not rings:
         return out
     proj = Projector.for_positions([(p[1], p[0]) for r in rings for p in r])
-    if beds:
-        out["beds_m2"] = float(unary_union(
-            [_poly(proj, r) for r in beds]).area)
-    if bounds:
-        yard = unary_union([_poly(proj, r) for r in bounds])
-        if holes:
-            yard = yard.difference(unary_union([_poly(proj, r) for r in holes]))
-        out["yard_m2"] = float(yard.area)
+    from src.exclusion import way_rings                       # noqa: PLC0415
+    from src.plan_cover import ground_for                     # noqa: PLC0415
+    feats = [f for f in project.get("features") or []
+             if (f.get("properties") or {}).get("element_type") != "plant"]
+    holes = holes + way_rings(bounds, feats)
+    for key, ground in (("beds", beds and _ground(proj, beds)),
+                        ("yard", bounds and _ground(proj, bounds, holes,
+                                                    beds))):
+        if ground:
+            out[key + "_m2"] = float(ground.area)
+            out["ground"][key] = ground_for(proj, ground, feats)
     return out
 
 
@@ -179,11 +259,9 @@ def bed_area_m2(project: dict) -> float:
         import shapely  # noqa: F401
     except ImportError:
         from src.project import _ring_area_m2
-        bounds, beds, holes = _parts(project)
-        if beds:                         # overlaps count twice without shapely
-            return sum(_ring_area_m2(r) for r in beds)
-        return max(0.0, sum(_ring_area_m2(r) for r in bounds)
-                   - sum(_ring_area_m2(r) for r in holes) if bounds else 0.0)
+        rings, holes, _ = _grounds(project)  # overlaps count twice without it
+        return max(0.0, sum(_ring_area_m2(r) for r in rings)
+                   - sum(_ring_area_m2(r) for r in holes) if rings else 0.0)
     area = planting_area(project)
     return float(area.area) if area is not None else 0.0
 

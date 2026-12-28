@@ -19,8 +19,10 @@ the lawn instead.
 
 The planner asks in two places: where it lays a kind's own plants
 (``llm_design``, before anything is planted round them) and where the design
-review adds one (``open_ground``). Nothing is planted, left out or counted
-differently for it: a stem moves, by less than the width of its plant.
+review adds one (``open_ground``). A stem moves, by less than the width of its
+plant. Where another shrub stands in the place it would move to, it goes
+elsewhere, and one of a group that finds nowhere is left out: of sixty plans
+for a whole outline ten had a shrub with its stem nearly on the fence (F471).
 
 Qt-free, and plain arithmetic: no geometry library.
 """
@@ -42,6 +44,9 @@ NEAR_M = 0.25
 #: Two plants of one group stay this share of their spacing apart when one of
 #: them is moved (``bed_composition.CROWD`` is the same number, for the same).
 APART = 0.7
+#: A crown may hang over the line by this share of its reach, where another
+#: shrub stands in the way of it stepping in; with more, it is not planted.
+HANG = 0.5
 
 
 def reach_m(row: dict) -> float:
@@ -127,8 +132,9 @@ class LotLine:
         ``standing``: the woody plants already in the design, and ``apart_m``
         the spacing this kind is planted at: a spot that would come too near
         one of them, or another of its own group, is tried a little to either
-        side along the line, and is left where it was when there is no room
-        there either.
+        side along the line. With no room there either it is left where it
+        was, or left out where more than :data:`HANG` of its crown would be
+        over the line and its group has another.
 
         The view from a drawn lawn or patio (``sight_lines``) is not asked.
         It sends the tallest shrub to the farthest corner of the lot, and a
@@ -141,21 +147,26 @@ class LotLine:
         taken = [self._proj.to_xy(la, ln) for la, ln in standing]
         least = APART * apart_m
         out = []
-        for lat, lng in spots:
+        for i, (lat, lng) in enumerate(spots):
             x, y = self._proj.to_xy(lat, lng)
-            found = (lat, lng)
+            found, kept_out = (lat, lng), 0.0
             if fits(lat, lng) and self._nearest(x, y)[0] < reach:
                 was = self._nearest(x, y)[0]
                 for nx, ny in self._tries(x, y, reach, apart_m, fits):
-                    if self._nearest(nx, ny)[0] < was + 1e-9:
+                    room = self._nearest(nx, ny)[0]
+                    if room < was + 1e-9:
                         continue
                     if any(math.hypot(nx - tx, ny - ty) < least
                            for tx, ty in taken):
+                        kept_out = max(kept_out, room - was)
                         continue
                     place = self._proj.to_latlng(nx, ny)
                     if fits(*place):
-                        found = place
+                        found, kept_out = place, 0.0
                         break
+                if (kept_out > NEAR_M and was < (1.0 - HANG) * reach
+                        and (out or i + 1 < len(spots))):
+                    continue
             taken.append(self._proj.to_xy(*found))
             out.append(found)
         return out
@@ -181,19 +192,26 @@ class LotLine:
             if not apart_m:
                 return
 
-    def deepest(self, row: dict, cells: Iterable, fits: Callable) -> set:
+    def deepest(self, row: dict, cells: Iterable, fits: Callable,
+                standing: Iterable = (), apart_m: float = 0.0) -> set:
         """Of the places a group of ``row`` could be anchored at, those where
         its crown ends with the most room once it has stepped in: the deep
         part of a border that narrows, and near enough to it for the rest of
-        the rules to have a choice (:data:`NEAR_M`)."""
+        the rules to have a choice (:data:`NEAR_M`). ``standing`` and
+        ``apart_m`` as in :meth:`off`: nothing steps in to where another
+        shrub stands."""
         cells, reach = list(cells), reach_m(row)
         if not self._ring or reach <= 0:
             return set(cells)
-        rooms = {}
+        taken = [self._proj.to_xy(la, ln) for la, ln in standing]
+        least, rooms = APART * apart_m, {}
         for c in cells:
             x, y = self._proj.to_xy(c[0], c[1])
             if self._nearest(x, y)[0] < reach:
-                x, y = self._in_from(x, y, reach, fits, NEAR_M)
+                nx, ny = self._in_from(x, y, reach, fits, NEAR_M)
+                if not any(math.hypot(nx - tx, ny - ty) < least
+                           for tx, ty in taken):
+                    x, y = nx, ny
             rooms[c] = min(reach, self._nearest(x, y)[0])
         need = max(rooms.values(), default=0.0) - NEAR_M
         return {c for c, r in rooms.items() if r >= need}

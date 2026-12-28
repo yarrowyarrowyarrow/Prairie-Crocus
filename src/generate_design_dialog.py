@@ -139,11 +139,11 @@ def must_have_words(place: str = "") -> list:
     return out
 
 
-def fullness_words(key: str, area_m2: float) -> str:
+def fullness_words(key: str, ground) -> str:
     """A How-full choice with its estimate (§4.3): "Fill it now: about 230
     plants, about $2,100–$4,100". A plan of berries said "up to" until V5.13,
     when flowers began to fill the ground they leave (F447)."""
-    est = estimate(area_m2, COVER_TARGETS[key])
+    est = estimate(ground, COVER_TARGETS[key])
     n = f"about {est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
     cost = f"about ${est['low']:,}–${est['high']:,}"
     if key == "now":
@@ -155,26 +155,26 @@ def fullness_words(key: str, area_m2: float) -> str:
     return f"{name}: {share} covered once grown, {n}"
 
 
-def ceiling_words(key: str, area_m2: float) -> str:
+def ceiling_words(key: str, ground) -> str:
     """What the choice comes to on ground one plan cannot fill (F411, V5.05),
     or ``""`` on ground it can. The app had promised to fill any yard, at a
     price for plants no plan would hold. That a bed says where they go is
     :data:`NOT_DRAWN`'s to say, above (V5.13)."""
-    reach = estimate(area_m2, COVER_TARGETS[key])["cover"]
+    reach = estimate(ground, COVER_TARGETS[key])["cover"]
     if COVER_TARGETS[key] - reach < SHORT_BY:
         return ""
     return (f"The most one plan holds: about {round(reach, 1):.0%} of this "
             "ground once grown.")
 
 
-def budget_words(key: str, area_m2: float, budget: float | None) -> str:
+def budget_words(key: str, ground, budget: float | None) -> str:
     """What a budget buys of the choice ticked (F466, V5.13), or ``""`` with
     none, or one that buys it all: said here, so a plan of eight plants for
     $100 surprises nobody."""
-    n = plants_for(area_m2, COVER_TARGETS[key], budget)
+    n = plants_for(ground, COVER_TARGETS[key], budget)
     if not n:
         return ""
-    whole = estimate(area_m2, COVER_TARGETS[key])["plants"]
+    whole = estimate(ground, COVER_TARGETS[key])["plants"]
     return f"Your ${budget:,.0f} buys about {n:,} of the {whole:,} plants."
 
 
@@ -448,10 +448,10 @@ class GenerateDesignDialog(QDialog):
     def _say_fullness(self, *_args) -> None:
         if not self._full:
             return
-        m2 = self.area_m2()
+        ground = self.ground()
         for key, r in self._full.items():
-            r.setText(fullness_words(key, m2))
-            said = r.isChecked() and ceiling_words(key, m2)
+            r.setText(fullness_words(key, ground))
+            said = r.isChecked() and ceiling_words(key, ground)
             self._ceiling[key].setText(said or "")
             self._ceiling[key].setVisible(bool(said))
         self._say_budget()
@@ -460,7 +460,7 @@ class GenerateDesignDialog(QDialog):
         if self._buys is None:
             return
         key = next((k for k, r in self._full.items() if r.isChecked()), "now")
-        said = budget_words(key, self.area_m2(), self.budget())
+        said = budget_words(key, self.ground(), self.budget())
         self._buys.setText(said)
         self._buys.setVisible(bool(said))
 
@@ -612,6 +612,13 @@ class GenerateDesignDialog(QDialog):
     def area_m2(self) -> float:
         return float(self._areas.get(
             "beds_m2" if self.where() == "beds" else "yard_m2", 0.0) or 0.0)
+
+    def ground(self):
+        """The ground asked for, as its figures read it (F471, V5.13):
+        ``plan_cover.Ground``, or its m² as drawn where that is not known or
+        nothing of it is open."""
+        found = (self._areas.get("ground") or {}).get(self.where())
+        return found if found and found.open_m2 > 0 else self.area_m2()
 
     def _fullness(self) -> str:
         for key, r in self._full.items():

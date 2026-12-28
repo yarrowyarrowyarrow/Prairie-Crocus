@@ -133,7 +133,8 @@ def ground(boundary, existing_features: Optional[list]) -> Optional[Ground]:
     proj, area = yard_overview.local_area({"features": [{
         "type": "Feature", "properties": {"element_type": "property_boundary"},
         "geometry": {"type": "Polygon", "coordinates": [
-            [[float(p[1]), float(p[0])] for p in boundary]]}}] + feats})
+            [[float(p[1]), float(p[0])] for p in boundary]]}}]
+        + yard_overview.for_a_plan(feats)})
     if area is None or area.area <= 0:
         return None
     # Ground nobody has said the tree of is darker than a known broadleaf's:

@@ -64,7 +64,8 @@ Yard**, Ctrl+G) makes a whole planting for you. It asks:
 
 - **Where:** in the beds you drew, or anywhere in the outline. **Draw your house and a bed first.** If either
   is missing the window says so, with a button that starts drawing it: plants go where an undrawn house stands,
-  and in a lawn they look like weeds where in a bed they look like a garden.
+  and in a lawn they look like weeds where in a bed they look like a garden. A plan for anywhere in the outline
+  leaves room to walk past the house, the garage and the shed; draw a bed there if you would rather have plants.
 - **Front yard or back yard:** a front has a neat edge and shorter plants along the street; a back has room for
   a wilder look.
 - **How full:** *Fill it now*, or *Over two or three summers* with fewer plants, and about what each costs.

@@ -256,5 +256,75 @@ class WholePlans(unittest.TestCase):
         self.assertEqual(_outside(plan, garden), 0)
 
 
+@unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
+class AnywhereInTheYard(unittest.TestCase):
+    """F471 (V5.13). A plan for anywhere in the outline is handed the drawn
+    ground less the beds, and a rain garden stays, for it is planted by a rule
+    of its own. It counts as planted ground, so its four square metres were
+    all the ground such a plan measured: it chose the few kinds that fit them
+    and stopped when they were full, at 20 plants for a yard of 150 m2."""
+
+    GARDEN = _area("Custom", 4, 3, 6, 5, kind="rain_garden")
+
+    def test_the_yard_is_planted_and_the_garden_too(self):
+        without, plan = _plan(), _plan(self.GARDEN)
+        self.assertGreater(len(plan.placed_plants),
+                           0.8 * len(without.placed_plants))
+        self.assertGreater(len({r["id"] for r in _rows(plan)}), 15)
+        inside = len(plan.placed_plants) - _outside(plan, self.GARDEN)
+        self.assertGreaterEqual(inside, 4)
+
+    def test_what_a_plan_measures(self):
+        from src.yard_overview import for_a_plan
+        bed, lawn = _bed(1, 1, 4, 4), _lawn(8, 1, 14, 9)
+        self.assertEqual(for_a_plan([bed, self.GARDEN, lawn]),
+                         [bed, self.GARDEN, lawn])
+        self.assertEqual(for_a_plan([self.GARDEN, lawn]), [lawn])
+        self.assertEqual(for_a_plan(None), [])
+
+    def test_a_bed_drawn_on_a_lawn_is_planted_too(self):
+        """The beds were taken out of what such a plan is handed, and the
+        lawn a bed is drawn on stayed lawn: a real yard's back bed was left
+        bare by a plan for the whole of the yard."""
+        lawn, bed = _lawn(1, 1, 14, 9), _bed(4, 3, 9, 7)
+        self.assertEqual(
+            len(_plan(*[f for f in (lawn, bed) if f is lawn]).placed_plants)
+            - _outside(_plan(lawn), bed), 0, "with no bed the lawn is lawn")
+        ground = exclusion.opened([lawn, bed], lambda f: f is bed)
+        self.assertNotIn(bed, ground)
+        self.assertEqual(exclusion.opened_rings(ground),
+                         bed["geometry"]["coordinates"])
+        plan = _plan(*ground)
+        inside = len(plan.placed_plants) - _outside(plan, bed)
+        self.assertGreater(inside, 20)
+        self.assertGreater(_outside(plan, bed), 20, "and the ground round it")
+        for p in plan.placed_plants:
+            on_lawn = point_in_ring(p["lat"], p["lng"],
+                                    lawn["geometry"]["coordinates"][0])
+            self.assertTrue(not on_lawn or point_in_ring(
+                p["lat"], p["lng"], bed["geometry"]["coordinates"][0]))
+        kinds = {(f.get("properties") or {}).get("element_type")
+                 for f in plan.as_dict()["features"]}
+        self.assertNotIn(exclusion.OPENED, kinds, "a note to the planner")
+
+    def test_paving_gives_way_to_a_raised_one_alone(self):
+        deck = _area("Patio / Deck", 1, 1, 14, 9)
+        for raised in (False, True):
+            bed = _bed(4, 3, 9, 7, kind="bed", raised_cm=45 * raised)
+            keep = exclusion.keepout_areas({"features": exclusion.opened(
+                [deck, bed], lambda f, b=bed: f is b)})
+            self.assertEqual(exclusion.is_clear(*P.to_latlng(6.5, 5), keep),
+                             raised)
+
+    def test_a_garden_and_no_outline_is_a_plan_of_it_alone(self):
+        from src.llm_design import generate_design_offline
+        garden = _area("Custom", 4, 3, 8, 6, kind="rain_garden")
+        plan = generate_design_offline(
+            site_config=SITE, boundary=None, match_site=False,
+            existing_features=[garden], cover=0.7)
+        self.assertGreater(len(plan.placed_plants), 8)
+        self.assertEqual(_outside(plan, garden), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

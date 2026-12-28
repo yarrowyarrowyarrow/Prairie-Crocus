@@ -27,7 +27,8 @@ Qt-free.
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+import math
+from typing import Callable, NamedTuple, Optional, Union
 
 #: The cover a plan aims for, by the answer given (O3, Y3; §4.7).
 COVER_TARGETS = {"now": 0.70, "summers": 0.40,
@@ -58,14 +59,24 @@ STOP_MONEY = "money"
 #: made and after (V5.05). "About 69%, not 70%" is nobody's shortfall.
 SHORT_BY = 0.05
 
-#: What the window says of a plan before it is made, read off 141 plans of
-#: plain yards and beds, 3 to 5,000 m² (F411, V5.05). A plan holds about
-#: ``6.2 x cover x area^0.85`` plants, to the ceiling: a bigger yard has room
-#: for wider ones.
-PLANTS_PER_COVER, PLANTS_BY_AREA = 6.2, 0.85
+#: What the window says of a plan before it is made (F411, V5.05; read again in
+#: V5.13 off 840 plans: plain yards of 20 to 400 m², lots with a house, beds of
+#: every shape beside houses, between them and under trees, F471). A plan holds
+#: about ``6.8 x cover^1.1 x area^0.85`` plants, to the ceiling: a bigger yard
+#: has room for wider ones, and a fuller one overlaps more.
+PLANTS_PER_COVER, PLANTS_BY_COVER, PLANTS_BY_AREA = 6.8, 1.1, 0.85
+#: The cover asked for is of all the ground, so a bed that loses some of it to
+#: a spruce is planted the closer on what is left, to this much of it at most.
+CLOSEST = 0.78
+#: Narrow plants fill ground that loses more than this share of its light, and
+#: ground under a leafy tree (F463): where all of it is such, a plan holds this
+#: many more. A bed along a north wall was quoted 55 plants and held 100.
+DEEP_SHADE, MORE_NARROW = 0.70, 0.6
+#: How many spots the light is read at to say so, and the least between two.
+LIGHT_SPOTS, LIGHT_STEP_M = 150, 0.5
 #: Its low price: a flat sum, so much a plant, and so much a square metre, for
 #: the trees and shrubs that come with the ground. The high is twice it.
-PRICE_FLAT, PRICE_A_PLANT, PRICE_A_M2 = 60.0, 8.4, 0.6
+PRICE_FLAT, PRICE_A_PLANT, PRICE_A_M2 = 60.0, 8.2, 0.6
 #: At the ceiling the plants chosen are wider, so the cover falls more slowly
 #: than their share of the plants it would take, and stops falling at last.
 CEILING_POWER, CEILING_FLOOR = 0.65, 0.46
@@ -78,10 +89,53 @@ def target_for(density: str = "", cover: Optional[float] = None) -> float:
     return COVER_TARGETS.get((density or "balanced").lower(), 0.45)
 
 
-def estimate(area_m2: float, target: float) -> dict:
+class Ground(NamedTuple):
+    """The ground a first figure is for (F471, V5.13): its ``m2`` as drawn, how
+    much of it a plan finds open, and the share of that for narrow plants."""
+    m2: float
+    open_m2: float
+    narrow: float = 0.0
+
+
+def ground_for(proj, area, features) -> Ground:
+    """The :class:`Ground` of ``area``, a shape in ``proj``'s metres: open where
+    nothing stands and no conifer does, narrow where the light is short or a
+    leafy tree is overhead. The figures had been for the ground as drawn."""
+    from shapely.geometry import Point
+    from shapely.prepared import prep
+    from src import yard_kinds
+    from src.exclusion import keepout_areas
+    from src.plan_shade import Light
+    stands = {"features": [f for f in features or []
+                           if not yard_kinds.own_planting_of(f)]}
+    clear, bare = area, area              # less a trunk, and less its crown
+    for under in (True, False):
+        keep = keepout_areas(stands, under=under).geometry(proj)
+        if keep is not None:
+            clear, bare = ((area.difference(keep), bare) if under else
+                           (clear, area.difference(keep)))
+    if clear.is_empty:
+        return Ground(float(area.area), 0.0)
+    light, inside, sky = Light(None, features), prep(clear), prep(bare)
+    step = max(LIGHT_STEP_M, math.sqrt(clear.area / LIGHT_SPOTS))
+    x0, y0, x1, y1 = clear.bounds
+    spots = narrow = 0
+    for i in range(int((x1 - x0) / step) + 1):
+        for j in range(int((y1 - y0) / step) + 1):
+            spot = Point(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step)
+            if inside.contains(spot):
+                spots += 1
+                narrow += not sky.contains(spot) or light.shade(
+                    *proj.to_latlng(spot.x, spot.y)) > DEEP_SHADE
+    return Ground(float(area.area), float(clear.area),
+                  narrow / spots if spots else 0.0)
+
+
+def estimate(ground: Union[Ground, float], target: float) -> dict:
     """``{"plants", "low", "high", "cover"}``: about how many plants a plan for
-    ``area_m2`` at ``target`` cover places, what they cost, and the cover they
-    reach, before the plan is made (07 §4.3), so the dialog can say *about*.
+    ``ground`` (a :class:`Ground`, or m² of plain ground) at ``target`` cover
+    places, what they cost, and the cover they reach, before the plan is made
+    (07 §4.3), so the dialog can say *about*.
 
     ``cover`` is ``target`` until the plant ceiling, less past it. Until V5.05
     there was no ceiling here and the count rose with the area itself: 400 m²
@@ -89,21 +143,26 @@ def estimate(area_m2: float, target: float) -> dict:
     to $5,500. Rounded (P9)."""
     from src import sourcing
     from src.planting_rules import MAX_GENERATED_PLANTS as most
-    if area_m2 <= 0 or target <= 0:
+    m2, open_m2, narrow = (ground if isinstance(ground, Ground)
+                           else Ground(ground, ground))
+    if open_m2 <= 0 or target <= 0:
         return {"plants": 0, "low": 0, "high": 0, "cover": 0.0}
-    wanted = PLANTS_PER_COVER * target * area_m2 ** PLANTS_BY_AREA
+    closer = min(target * m2 / open_m2, max(target, CLOSEST))
+    wanted = (PLANTS_PER_COVER * closer ** PLANTS_BY_COVER
+              * open_m2 ** PLANTS_BY_AREA * (1.0 + MORE_NARROW * narrow))
     n = max(1, min(most, _round(wanted)))
-    low = PRICE_FLAT + PRICE_A_PLANT * n + PRICE_A_M2 * area_m2
+    low = PRICE_FLAT + PRICE_A_PLANT * n + PRICE_A_M2 * open_m2
     cover = target * (1.0 if wanted <= most else
                       max(CEILING_FLOOR, (most / wanted) ** CEILING_POWER))
     return {"plants": n, "low": sourcing.about(low),
             "high": sourcing.about(2 * low), "cover": cover}
 
 
-def plants_for(area_m2: float, target: float, budget: Optional[float]) -> int:
+def plants_for(ground: Union[Ground, float], target: float,
+               budget: Optional[float]) -> int:
     """About how many plants of :func:`estimate`'s ``budget`` buys, or 0 with
     none, or one that buys them all (F466, V5.13)."""
-    est = estimate(area_m2, target)
+    est = estimate(ground, target)
     whole = (est["low"] + est["high"]) / 2.0
     if not budget or budget <= 0 or budget >= whole:
         return 0
@@ -217,8 +276,9 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
     from src import yard_overview
     if get_plant is None:
         from src.db.plants import get_plant                   # noqa: PLC0415
-    whole = {"features": list(project.as_dict().get("features") or [])
-             + list(existing_features or [])}
+    whole = {"features": yard_overview.for_a_plan(
+        list(project.as_dict().get("features") or [])
+        + list(existing_features or []))}
     proj, area = yard_overview.local_area(whole)
     if area is None or area.area <= 0:
         return {"added": 0, "cover": 0.0, "stopped": STOP_FULL}
@@ -303,9 +363,9 @@ def falls_short(project, existing_features, reached: float) -> bool:
     """Whether the plan now covers less than the ``reached`` share by
     :data:`SHORT_BY` or more, measured as the overview does."""
     from src import yard_overview
-    now = yard_overview.cover(
-        {"features": list(project.as_dict().get("features") or [])
-         + list(existing_features or [])})
+    now = yard_overview.cover({"features": yard_overview.for_a_plan(
+        list(project.as_dict().get("features") or [])
+        + list(existing_features or []))})
     return bool(now) and reached - now["share"] >= SHORT_BY
 
 

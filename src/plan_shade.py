@@ -66,7 +66,8 @@ _TIER = 0.70
 #: How many times the fit looks again at what it swapped (V3.81).
 PASSES = 3
 
-WHY = "Shaded by {what} for much of the day: a kind that takes shade"
+WHY = ("Shaded by {what} for much of the day: a kind recorded for part "
+       "shade or more")
 WHAT = {"building": "a building", "tree": "a tree already here",
         "both": "a building or a tree already here"}
 
@@ -85,7 +86,8 @@ def fixed_casters(project, existing_features: Optional[list]) -> list:
     casting a shadow in 3D, and the map's shade and the timeline count it, so
     a plant set in its shadow is fitted."""
     from src.succession_engine import static_casters_from_project
-    own = [f for f in project.as_dict().get("features", [])
+    made = project.as_dict().get("features", []) if project else []
+    own = [f for f in made
            if (f.get("properties") or {}).get("element_type") == "structure"]
     return static_casters_from_project(
         {"features": list(existing_features or []) + own})
@@ -93,7 +95,8 @@ def fixed_casters(project, existing_features: Optional[list]) -> list:
 
 class Light:
     """How much shade :func:`fixed_casters` lay on a spot, and whether a plant
-    takes it, by :func:`misfits`' own rule. An open yard answers yes at once."""
+    takes it, by :func:`misfits`' own rule. An open yard answers yes at once.
+    ``project`` is the plan, or ``None`` before there is one."""
 
     def __init__(self, project, existing_features: Optional[list] = None):
         self._statics = fixed_casters(project, existing_features)

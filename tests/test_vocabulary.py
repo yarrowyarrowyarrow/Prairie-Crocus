@@ -83,7 +83,7 @@ SIMPLE_MODULES = (
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.
 KNOWN = {
     ('controllers/persistence.py', '.perma.geojson'): 1,
-    ('design_goals.py', 'pet friendly'): 2,
+    ('design_goals.py', 'pet friendly'): 1,
     ('feedback_flow.py', 'project'): 1,
     ('occurrence_points.py', 'project'): 2,
     ('plant_filters.py', 'canopy'): 1,

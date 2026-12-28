@@ -1221,6 +1221,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: a line such as "Your $300 buys about 20 of the 80 plants."; about that many planted, all of them inside the bed, in groups of two or more for the most part, taller ones at the back; and *About this plan* naming a cost whose middle is within $300. Take the budget off and *Try another* plan: the bed fills.
   - Wrong if: a plant stands on the lawn beside the bed, the bed is a flat carpet of creeping plants, nearly every plant is the only one of its kind, or the cost named is well over what you typed.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F466, F467, F468)
+- [ ] **Your own yard, outlined and scanned → Plan my yard → *Anywhere in my yard outline* → Plan my yard → See it in 3D → 🚶 Walk → walk from the street to the back yard past the house.**
+  - Should see: bare ground about a door's width along the house's wall, with the plants on the fence's side of it, and none at all where the gap is a narrow one. *About this plan* begins "In your yard outline, with room left to walk past the house". On the map your own house says House and the neighbours' say Building.
+  - Wrong if: plants stand against the wall all the way along, the open strip runs through the middle of the front or the back yard, or another house than yours is called House.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F472, F473)
 - [ ] **Start screen → open a design you saved before → wait half a minute → look at the window's title, then close the app.**
   - Should see: no star after the design's name, the app closing without a question, and the page you were on still in front. Site Info says the soil and the rain it said when you saved it.
   - Wrong if: a star appears, or it asks to save a design you did not touch. It was tried here with no answers from the climate and soil services, which a session cannot reach.

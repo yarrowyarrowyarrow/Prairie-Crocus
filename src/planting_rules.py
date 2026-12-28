@@ -745,7 +745,8 @@ RULES: tuple = (
          "so its crown stays in the yard. Where the bed is not deep enough "
          "for that it stands in the middle of it, in the deepest part there "
          "is. A stem moved in keeps {lot_line.APART:g} of its spacing from "
-         "the next.",
+         "the next; one of a group that finds no such place is left out where "
+         "more than {lot_line.HANG:.0%} of its reach would be over the line.",
          "Since V5.13 (F446)",
          "On four city lots two thirds of the plans' big shrubs stood "
          "with their crowns over the line, by up to 2 m: through the fence, "
@@ -769,6 +770,18 @@ RULES: tuple = (
          "in the middle of a drawn lawn was read as lawn: a plan put 6 kinds "
          "in 40 m², nearly all under 20 cm, where it now puts 15.",
          also=("exclusion.SPOT_STEPS_M",)),
+    Rule("the_way", "Where a plant stands",
+         "A plan for anywhere in the yard leaves the way past a building "
+         "open. Where the ground beside its wall is {exclusion.SIDE_M:g} m "
+         "wide or less, {exclusion.WAY_M:g} m along the wall stays clear, and "
+         "all of it where less than {exclusion.ROW_M:g} m would be left "
+         "beside that. Not where it is under {exclusion.WAY_LONG_M:g} m long, "
+         "nor where a path is drawn, nor where it would be half of the open "
+         "ground. A bed drawn there is planted.",
+         "V5.13 (F472)",
+         "A plan lays no path, and 130 of the 300 plants of one stood in the "
+         "two metres beside a house, the only way to its back yard. Of 576 "
+         "real lots 98 in 100 have a side of 3 m or less."),
     Rule("under_trees", "Where a plant stands",
          "The ground under a tree already in the yard is planted by a rule of "
          "its own, before the rest: with herbaceous plants "

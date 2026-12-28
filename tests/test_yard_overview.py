@@ -13,6 +13,7 @@ import shutil
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -196,6 +197,140 @@ class WhatIsBuiltHere(unittest.TestCase):
         self.assertFalse(yo.where_areas(_project(lot))["house"])
         self.assertTrue(yo.where_areas(_project(lot, house))["house"])
         self.assertFalse(yo.where_areas(_project())["house"])
+
+    def test_what_is_open_in_it_and_how_dark(self):
+        """F471: the window's figures were for the ground as drawn: a bed a
+        quarter under a spruce, or along a house's north wall, as any other."""
+        lot = _feature("property_boundary", _square(0, 0, 15, 30))
+        house = _feature("canopy_footprint", _square(2, 10, 11, 9))
+        house["properties"].update(kind="building", caster_kind="building",
+                                   building="house", height_m=6.0)
+        north = _feature("custom_shape", _square(3, 19.3, 8, 2), "Garden Bed")
+        south = _feature("custom_shape", _square(3, 2, 8, 2), "Garden Bed")
+        got = yo.where_areas(_project(lot, house, north))["ground"]
+        self.assertAlmostEqual(got["beds"].open_m2, 16.0, delta=0.2)
+        self.assertGreater(got["beds"].narrow, 0.8)
+        self.assertLess(got["yard"].narrow, 0.4)
+        self.assertEqual(yo.where_areas(
+            _project(lot, house, south))["ground"]["beds"].narrow, 0.0)
+        lat, lng = _at(7, 3)
+        for foliage, open_m2, narrow in (("evergreen", (7, 13), 0.0),
+                                         ("deciduous", (14, 16), 0.4)):
+            tree = {"type": "Feature",
+                    "properties": {"element_type": "existing_tree",
+                                   "canopy_radius_m": 2.0, "height_m": 9.0,
+                                   "tree_foliage": foliage},
+                    "geometry": {"type": "Point", "coordinates": [lng, lat]}}
+            got = yo.where_areas(_project(lot, south, tree))
+            self.assertAlmostEqual(got["beds_m2"], 16.0, delta=0.2)
+            bed = got["ground"]["beds"]
+            self.assertAlmostEqual(bed.m2, 16.0, delta=0.2)
+            self.assertGreater(bed.open_m2, open_m2[0])
+            self.assertLess(bed.open_m2, open_m2[1])
+            self.assertAlmostEqual(bed.narrow, narrow, delta=0.12)
+        self.assertEqual(yo.where_areas(_project())["ground"], {})
+
+
+@unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
+class APlanForTheWholeYard(unittest.TestCase):
+    """F471 (V5.13): a plan asked for anywhere in the outline is measured on
+    the outline, whatever beds are drawn. The Overview had said "6 of 138 m2"
+    of one that stood all over the yard."""
+
+    def setUp(self):
+        self.project = _project(
+            _feature("property_boundary", _square(0, 0, 20, 10)),
+            _feature("custom_shape", _square(1, 1, 5, 4), "Garden Bed"),
+            _feature("custom_shape", _square(10, 1, 5, 4), "Lawn Area"))
+
+    def _stand(self, run):
+        self.project["features"].append(
+            {"type": "Feature",
+             "properties": {"element_type": "plant", "plant_id": 1,
+                            "plan_run": run},
+             "geometry": {"type": "Point", "coordinates": [_LNG, _LAT]}})
+
+    def _m2(self):
+        return round(yo.bed_area_m2(self.project))
+
+    def test_as_long_as_it_stands(self):
+        self.assertEqual(self._m2(), 20, "the beds, with no plan")
+        yo.keep_where(self.project, "one", "yard")
+        self.assertEqual(self._m2(), 20, "nothing of it stands")
+        self._stand("one")
+        self.assertTrue(yo.whole_yard(self.project))
+        self.assertEqual(self._m2(), 180, "the outline less the lawn")
+        self.assertAlmostEqual(
+            yo.cover(self.project, get_plant=_rows((1, 2.0)))["area_m2"],
+            180, delta=1)
+        first = list(self.project["features"])
+        # Replaced by one in the beds, and that undone.
+        self.project["features"].pop()
+        self._stand("two")
+        yo.keep_where(self.project, "two", "beds")
+        self.assertEqual(self._m2(), 20)
+        self.project["features"][:] = first
+        self.assertEqual(self._m2(), 180, "an undo has its answer again")
+        # Added beside it instead: the first still stands all over.
+        self._stand("two")
+        self.assertEqual(self._m2(), 180)
+
+    def test_what_there_is_to_clear(self):
+        """The printed plan's years say the same ground as its page for it."""
+        from src.lawn_zones import summary_of
+        self.assertEqual(summary_of(self.project)["ground_m2"], 0,
+                         "the beds alone, whose lawn says it")
+        yo.keep_where(self.project, "one", "yard")
+        self._stand("one")
+        self.assertAlmostEqual(summary_of(self.project)["ground_m2"], 180,
+                               delta=1)
+        self.assertEqual(summary_of(None)["ground_m2"], 0)
+
+    def test_a_bed_drawn_on_the_lawn_is_planted_ground(self):
+        self.project["features"].append(_feature(
+            "custom_shape", _square(12, 2, 2, 2), "Garden Bed"))
+        self._stand("one")
+        self.assertEqual(self._m2(), 24, "the beds")
+        yo.keep_where(self.project, "one", "yard")
+        self.assertEqual(self._m2(), 184,
+                         "the outline less the lawn, but for the bed on it")
+        said = yo.where_areas(self.project)
+        self.assertEqual(round(said["yard_m2"]), 184)
+        self.assertEqual(round(said["ground"]["yard"].m2), 184)
+        # One drawn past the outline is no part of the yard.
+        self.project["features"].append(_feature(
+            "custom_shape", _square(30, 2, 2, 2), "Garden Bed"))
+        self.assertEqual(self._m2(), 184)
+        self.assertEqual(round(yo.where_areas(self.project)["yard_m2"]), 184)
+
+    def test_what_the_design_says(self):
+        for n in range(yo.WHERE_KEPT + 5):
+            yo.keep_where(self.project, f"run{n}", "yard")
+        said = self.project["properties"][yo.WHERE]
+        self.assertEqual(len(said), yo.WHERE_KEPT)
+        last = f"run{yo.WHERE_KEPT + 4}"
+        self.assertEqual(list(said)[-1], last)
+        self.assertEqual(yo.where_asked(self.project, last), "yard")
+        self.assertEqual(yo.where_asked(self.project, "run0"), "")
+
+    def test_a_file_that_says_anything_else(self):
+        for said in (None, "yard", ["yard"], {"one": ["yard"]}, {"one": 1}):
+            with self.subTest(said):
+                self.project["properties"][yo.WHERE] = said
+                self._stand(["one"])
+                self._stand("one")
+                self.assertFalse(yo.whole_yard(self.project))
+                yo.keep_where(self.project, "one", "yard")
+                self.assertTrue(yo.whole_yard(self.project))
+                del self.project["features"][-2:]
+
+    def test_without_shapely(self):
+        yo.keep_where(self.project, "one", "yard")
+        self._stand("one")
+        with mock.patch.dict(sys.modules, {"shapely": None}):
+            self.assertAlmostEqual(yo.bed_area_m2(self.project), 180, delta=1)
+            self.project["features"].pop()
+            self.assertAlmostEqual(yo.bed_area_m2(self.project), 20, delta=1)
 
 
 class FrontAndBack(unittest.TestCase):

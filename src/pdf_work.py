@@ -218,16 +218,12 @@ def years(paper: Paper, schedule, project: dict) -> None:
     """What the yard looks like and what it asks of you, stage by stage (F17):
     the stages and the jobs of *Design › Over time*, and the plants each job is
     about."""
-    from src.conversion_plan import MILESTONES, _area_str
+    from src.conversion_plan import MILESTONES
     side = _side(paper, project)
     paper.section(YEARS, f"The yard {side.seen}, in front of a pale outline of "
                   "it full grown." if side else "", need=100)
     if schedule.has_zones:
-        said = (f"Turning about {_area_str(schedule.target_m2)} of lawn into "
-                "habitat")
-        if schedule.converted_m2 > 0:
-            said += f", {_area_str(schedule.converted_m2)} of it already begun"
-        paper.para(said + ".", BODY)
+        paper.para(schedule.said(), BODY)
         paper.y += 2.4
     seen: list = []
     if side:

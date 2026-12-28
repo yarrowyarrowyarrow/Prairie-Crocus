@@ -77,10 +77,21 @@ class ConversionSchedule:
     converted_m2: float    # of that, the area already underway
     species_count: int
     total_plants: int
+    ground_m2: float = 0.0  # what a plan for the whole yard clears (V5.13)
 
     @property
     def has_zones(self) -> bool:
-        return self.target_m2 > 0
+        return self.target_m2 > 0 or self.ground_m2 > 0
+
+    def said(self) -> str:
+        """What the years turn into habitat, in a sentence."""
+        lawn = _area_str(self.target_m2)
+        if self.ground_m2 > self.target_m2:
+            return (f"Planting about {_area_str(self.ground_m2)} of your yard"
+                    + (f", {lawn} of it lawn now." if self.target_m2 else "."))
+        begun = (f", {_area_str(self.converted_m2)} of it already begun"
+                 if self.converted_m2 > 0 else "")
+        return f"Turning about {lawn} of lawn into habitat{begun}."
 
 
 def _names(names: list[str], cap: int = _NAME_CAP) -> str:
@@ -164,8 +175,9 @@ def build_conversion_schedule(placed_plants, summary=None,
     """Build the year-by-year conversion schedule.
 
     ``placed_plants`` are placed-plant dicts (carrying ``plant_id``); ``summary``
-    is an optional ``lawn_zones.conversion_summary`` result (its ``by_stage``
-    gives the lawn area being converted). ``get_plant`` is injectable for tests.
+    is an optional ``lawn_zones.summary_of`` result (its ``by_stage`` gives the
+    lawn area being converted, its ``ground_m2`` what a plan for the whole yard
+    clears). ``get_plant`` is injectable for tests.
     The schedule is always built — even with no drawn zones the plant-driven
     cadence is useful — but the lawn-removal step only appears when there is lawn
     ground to convert."""
@@ -177,6 +189,7 @@ def build_conversion_schedule(placed_plants, summary=None,
     lawn = float(by_stage.get("lawn", 0.0))
     converted = float(by_stage.get("converted", 0.0))
     target = lawn + converted
+    ground = float((summary or {}).get("ground_m2") or 0.0)
 
     groups = _classify(placed_plants, get_plant)
     woody, pioneer = groups["woody"], groups["pioneer"]
@@ -196,7 +209,11 @@ def build_conversion_schedule(placed_plants, summary=None,
     # ── Year 0 — site prep & planting ─────────────────────────────────────
     y0: list[str] = []
     j0: list[Job] = []
-    if target > 0:
+    if ground > target:
+        y0.append(f"Clear the ground you plant, ~{_area_str(ground)} "
+                  "(sheet-mulch in fall, or strip / solarize in spring).")
+        j0.append(Job("clear", f"Clear {_area_str(ground)} of ground"))
+    elif target > 0:
         y0.append(
             f"Remove or smother the turf over ~{_area_str(target)} "
             f"(sheet-mulch in fall, or strip / solarize in spring)."
@@ -276,6 +293,7 @@ def build_conversion_schedule(placed_plants, summary=None,
         converted_m2=round(converted, 1),
         species_count=len(distinct),
         total_plants=total_plants,
+        ground_m2=round(ground, 1),
     )
 
 
@@ -284,10 +302,7 @@ def render_schedule_text(schedule: ConversionSchedule) -> str:
     export and the planning panel."""
     lines = ["PHASED CONVERSION  (year by year)", ""]
     if schedule.has_zones:
-        head = f"Converting ~{_area_str(schedule.target_m2)} of lawn to habitat"
-        if schedule.converted_m2 > 0:
-            head += f" ({_area_str(schedule.converted_m2)} already underway)"
-        lines.append(head + ".")
+        lines.append(schedule.said())
         lines.append("")
     for st in schedule.stages:
         lines.append(f"{st.year_label} · {st.stage}")

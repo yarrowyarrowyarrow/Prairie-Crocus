@@ -231,7 +231,8 @@ def describe_feature(feature: dict) -> str:
     Shared with the scan's review list (``features_scan_flow``)."""
     props = feature.get("properties") or {}
     tree = is_tree(props)
-    label = props.get("label") or ("Tree" if tree else "Building")
+    label = props.get("label") or ("Tree" if tree else str(
+        props.get("building") or "Building").capitalize())
     height = float(props.get("height_m") or 0)
     bits = [label]
     if tree:

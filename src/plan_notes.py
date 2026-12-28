@@ -66,7 +66,7 @@ COULD_NOT = {
 #: summary's own lines.
 DID = {
     "shade_swap": "Where {what} shades the ground for much of the day, it "
-                  "chose plants that take shade: {names}.",
+                  "chose plants recorded for part shade or more: {names}.",
     "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
                  "that spots saskatoon and hawthorn berries.",
     # F447 (V5.13).
@@ -82,9 +82,11 @@ DID = {
 }
 
 #: Codes said in the summary's first line, not as a line of their own
-#: (V3.88, F301: a composed plan's beds are graded).
+#: (V3.88, F301: a composed plan's beds are graded; V5.13, F472: a plan for
+#: anywhere leaves the way past a building open).
 FIRST_LINE = {"graded": "graded from low plants where you see it to taller "
-                        "ones further away"}
+                        "ones further away",
+              "way_past": "room left to walk past {names}"}
 
 #: Codes that stay in the advanced Design notes, with why.
 ADVANCED_ONLY = {
@@ -187,19 +189,22 @@ def summary(project: dict, notes: list, *, where: str = "",
     heading = (f"Your plan: {n} plant{'s' if n != 1 else ''} of "
                f"{kinds} kind{'s' if kinds != 1 else ''}")
     lines = []
-    parts = [{"beds": "In your beds", "yard": "In your yard outline"}.get(
-        where, "")]
+    said = {(n or {}).get("code"): n for n in notes or []}
+    made = []
+    if "way_past" in said:
+        past = said["way_past"].get("names") or []
+        made.append(FIRST_LINE["way_past"].format(
+            names=past[0] if len(past) == 1 else "the buildings"))
     if setting == "front":
-        parts.append("with shorter plants along the street")
+        made.append("shorter plants along the street")
     elif setting == "back":
-        made = [STRUCTURE_WORDS.get(s.get("id"), "")
-                or "a " + (s.get("name") or "").lower()
-                for s in d.structures if s.get("id") or s.get("name")]
-        if made:
-            parts.append(f"with {_names(made)}")
-    codes = {(n or {}).get("code") for n in notes or []}
-    parts += [w for c, w in FIRST_LINE.items() if c in codes]
-    first = ", ".join(p for p in parts if p)
+        made += [STRUCTURE_WORDS.get(s.get("id"), "")
+                 or "a " + (s.get("name") or "").lower()
+                 for s in d.structures if s.get("id") or s.get("name")]
+    first = ", ".join(p for p in (
+        {"beds": "In your beds", "yard": "In your yard outline"}.get(where),
+        f"with {_names(made)}" if made else "",
+        FIRST_LINE["graded"] if "graded" in said else "") if p)
     if first:
         lines.append(first[0].upper() + first[1:] + ".")
     if n:
@@ -355,7 +360,7 @@ def note_shade(project, *done) -> None:
     if fields["names"]:
         leave(project,
               f"Where {fields['what']} shades the ground for much of the day, "
-              "plants that take shade were chosen instead: "
+              "plants recorded for part shade or more were chosen instead: "
               + ", ".join(fields["names"]) + ".",
               "shade_swap", what=fields["what"], names=fields["names"])
     if fields["left"]:
@@ -382,6 +387,16 @@ def note_rust(project, done: dict) -> None:
     if done.get("kept"):
         leave(project, f"{' and '.join(done['kept'])}, both yours, are in one "
               f"yard. {RISK}.", "rust_kept", names=done["kept"])
+
+
+def note_ways(project, features) -> None:
+    """Say which ways past a building a plan for anywhere left open (F472)."""
+    names = list(dict.fromkeys(
+        n for f in features or []
+        for n in (f.get("properties") or {}).get("past") or []))
+    if names:
+        leave(project, f"Left open to walk through: the way past "
+              f"{_names(names)}.", "way_past", names=names)
 
 
 def note_vines(project, existing_features=None) -> None:

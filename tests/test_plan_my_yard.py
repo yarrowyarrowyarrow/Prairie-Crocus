@@ -260,6 +260,51 @@ class TestRunningItTwice(unittest.TestCase):
         self.assertEqual(before, first)       # undo restores exactly this
         self.assertNotEqual(after, first)
 
+    def test_each_plan_keeps_where_it_was_asked_for(self):
+        """F471 (V5.13): the Overview, the mulch and the printed plan measure
+        the ground a plan was asked for, a design opened again too."""
+        from src import yard_overview
+        self.ctl._answers = {"where": "yard"}
+        self._run(0.0, replace=False)
+        first = json.loads(json.dumps(self.main._project["features"]))
+        self.assertTrue(yard_overview.whole_yard(self.main._project))
+        self.ctl._answers = {"where": "beds"}
+        self._run(0.001, replace=True)
+        self.assertFalse(yard_overview.whole_yard(self.main._project))
+        run, _n = last_plan(self.main._project["features"])
+        self.assertEqual(
+            yard_overview.where_asked(self.main._project, run), "beds")
+        self.main._project["features"][:] = first              # an undo
+        self.assertTrue(yard_overview.whole_yard(self.main._project))
+        # *About this plan* asks the design first, not the last run's answers.
+        with mock.patch("src.plan_notes.summary") as summary, \
+                mock.patch("src.plan_about.AboutPlan"):
+            self.ctl.show_about()
+        self.assertEqual(summary.call_args.kwargs["where"], "yard")
+
+    def test_anywhere_opens_the_beds_and_a_plan_for_them_does_not(self):
+        """F471 (V5.13). Taken out of what the planner is handed, a bed drawn
+        on a lawn was lawn to it, and stayed bare."""
+        from src import exclusion
+        lawn = _drawn("Lawn Area", 0, 0, 9, 9)
+        bed, garden = _drawn("Garden Bed", 2, 2, 6, 5), _drawn(
+            "Custom", 7, 7, 9, 9)
+        garden["properties"]["kind"] = "rain_garden"
+        self.main._project["features"] += [lawn, bed, garden]
+        for where in ("yard", "beds"):
+            with mock.patch.object(self.ctl, "_start") as start:
+                self.ctl._run({"where": where, "goals": []})
+            said = start.call_args.kwargs
+            self.assertNotIn("where", said)
+            self.assertFalse(said["own_only"])
+            given = said["existing_features"]
+            self.assertIn(lawn, given)
+            self.assertIn(garden, given, "planted by a rule of its own")
+            self.assertEqual(bed in given, where == "beds")
+            self.assertEqual(exclusion.opened_rings(given), (
+                [] if where == "beds" else bed["geometry"]["coordinates"]))
+        self.assertIn(bed, self.main._project["features"])
+
     def test_an_empty_result_replaces_nothing(self):
         self._run(0.0, replace=False)
         kept = json.dumps(self.main._project["features"], sort_keys=True)

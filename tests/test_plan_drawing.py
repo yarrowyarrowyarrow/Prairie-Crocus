@@ -117,6 +117,19 @@ class TheKey(unittest.TestCase):
                                                 "Gravel court"])
         self.assertEqual(self.pd.trees, 1)
 
+    def test_the_scans_word_is_no_name(self):
+        """V5.13: the key had begun "Building (x3), 460 m2", of which two were
+        neighbours' and a hand's width of each showed."""
+        lot = _lot()
+        roof = {"element_type": "canopy_footprint", "kind": "building",
+                "shape_type": "Building (OSM)", "source": "osm"}
+        lot["features"] += [
+            _square(24, 5, 9, label="Building", **roof),
+            _square(39, 5, 9, label="Building", **roof),
+            _square(24, 18, 5, label="The old barn", **roof)]
+        self.assertEqual(sorted(e.name for e in _build(lot).key),
+                         ["Bed", "Bench", "Gravel court", "The old barn"])
+
     def test_the_words(self):
         from src.plan_drawing import key_lines
         self.assertEqual(key_lines(self.by_name["Bed"]),

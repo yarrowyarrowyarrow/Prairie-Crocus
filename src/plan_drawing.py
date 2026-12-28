@@ -11,6 +11,9 @@ plants, so the two pages agree); this numbers what the person named.
 * **Pieces that share a name share a number** (22 "Garden court" pieces are one
   entry), said once within :data:`REACH_M`, largest piece first: the map's own
   rule for its names (V4.30).
+* **The scan's "Building" is no name** (V5.13): the key had begun "Building
+  (×3), 460 m²", a person's house and two neighbours' of which a hand's width
+  shows. A house reads as a house; one with a name of its own is numbered.
 * **Places first, then things placed**, each in reading order from the
   north-west, so a number is found where the eye expects it.
 * **Every number in the key is on the drawing** (V5.11). A house next door that
@@ -117,6 +120,7 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
     from src.geometry import ring_within, signed_area
     from src.height_map import _inside
     from src.planting_places import is_bed
+    from src.project import scans_word
     props = f.get("properties") or {}
     et = props.get("element_type")
     geom = f.get("geometry") or {}
@@ -125,6 +129,8 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
     if et == "existing_tree":
         return 1
     name = str(props.get("label") or props.get("name") or "").strip()
+    if et == "canopy_footprint" and scans_word(props):
+        name = ""
     if et == "structure" and geom.get("type") == "Point":
         lng, lat = geom["coordinates"][:2]
         x, y = at(lat, lng)

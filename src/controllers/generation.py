@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import QDialog, QMessageBox
 import src.project as project_io
 from src.controllers.undo_support import undoable
 from src.project_store import last_plan, store_for, without_plan
+from src.yard_overview import keep_where, where_asked
 
 
 class GenerationController:
@@ -140,8 +141,8 @@ class GenerationController:
         if answers.get("where") == "yard":
             # Anywhere in the outline: the beds stop being the only ground. A
             # rain garden is still one, planted by its own rule (V3.83).
-            existing_features = [f for f in existing_features
-                                 if not _is_bed(f)]
+            from src.exclusion import opened
+            existing_features = opened(existing_features, _is_bed)
         else:
             from src import yard_kinds
             # The beds asked for, and every one a rain garden: plant only them.
@@ -175,7 +176,7 @@ class GenerationController:
         answers = self._answers or {}
         summary = plan_notes.summary(
             main._project, props.get("generation_notes") or [],
-            where=answers.get("where", ""),
+            where=where_asked(main._project, run) or answers.get("where", ""),
             setting=answers.get("setting", ""), plan_run=run)
         notes = (props.get("generation_warnings") or []
                  if advanced_tools.is_on() else [])
@@ -353,6 +354,10 @@ class GenerationController:
             _draw_on_map(main.map_widget, feature)
             placed_structures += 1
 
+        # The ground it was asked for goes with it: the Overview, the mulch and
+        # the printed plan measure that ground (F471, V5.13).
+        keep_where(main._project, group_id,
+                   (self._answers or {}).get("where", ""))
         main.plant_panel.on_plants_placed_batch(batch)
         main._mark_modified()
         main._sync_planning_panel()

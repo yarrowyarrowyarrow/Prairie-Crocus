@@ -127,6 +127,21 @@ def conversion_summary(features) -> dict:
     }
 
 
+def summary_of(project: dict) -> dict:
+    """:func:`conversion_summary` of a design, with ``ground_m2``: what a plan
+    asked for anywhere in the yard clears, which is all the open ground and not
+    the beds alone (V5.13, F471). One printed plan had 115 m² to clear on its
+    page for the ground and 60 m² of turf to lift on its page for the years. 0
+    for a plan in the beds, whose lawn says it."""
+    from src.yard_overview import bed_area_m2, whole_yard
+    project = project or {}
+    out = conversion_summary(project.get("features"))
+    ground = (bed_area_m2(project) - out["bare_beds_m2"]
+              if whole_yard(project) else 0.0)
+    out["ground_m2"] = round(max(0.0, ground), 1)
+    return out
+
+
 # A conventional turf-grass lawn supports essentially none of the specialist
 # insects and the birds that depend on them (Tallamy, Nature's Best Hope): its
 # Habitat Value is ~0 on the same 0–100 scale the design is scored on.

@@ -106,8 +106,8 @@ class _Document:
 
     @functools.cached_property
     def lawn(self) -> dict:
-        from src.lawn_zones import conversion_summary
-        return conversion_summary(self.project.get("features") or [])
+        from src.lawn_zones import summary_of
+        return summary_of(self.project)
 
     @functools.cached_property
     def things(self) -> list:

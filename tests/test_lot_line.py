@@ -138,6 +138,31 @@ class AStemSteppedIn(unittest.TestCase):
             self._off(CHERRY, [(10, 0.5)], fits, apart_m=3.0,
                       standing=[_ll(10, 2.25)]), [(10, 0.5)])
 
+    def test_one_of_a_group_with_nowhere_to_go_is_left_out(self):
+        # Shrubs stand every two metres where it would step in to (F471): the
+        # second of a pair stayed with its stem on the fence.
+        row = [_ll(e, 2.25) for e in range(2, 20, 2)]
+        out = self._off(CHERRY, [(10, 6.5), (10, 0.3)], _in(0, 0, 20, 7),
+                        apart_m=3.0, standing=row)
+        self.assertEqual(out, [(10, 6.5)])
+        # The group's first is weighed like the others, and its last is kept.
+        out = self._off(CHERRY, [(10, 0.3), (10, 6.5)], _in(0, 0, 20, 7),
+                        apart_m=3.0, standing=row)
+        self.assertEqual(out, [(10, 6.5)])
+        self.assertEqual(self._off(CHERRY, [(10, 0.3)], _in(0, 0, 20, 7),
+                                   apart_m=3.0, standing=row), [(10, 0.3)])
+
+    def test_with_less_than_half_its_crown_over_it_stays(self):
+        row = [_ll(e, 2.25) for e in range(2, 20, 2)]
+        out = self._off(CHERRY, [(10, 6.5), (10, 1.3)], _in(0, 0, 20, 7),
+                        apart_m=3.0, standing=row)
+        self.assertEqual(out, [(10, 6.5), (10, 1.3)])
+
+    def test_a_bed_too_shallow_for_it_leaves_nothing_out(self):
+        out = self._off(CHERRY, [(4, 0.4), (10, 0.4)], _in(0, 0, 20, 1.0),
+                        apart_m=3.0, standing=[_ll(10, 0.6)])
+        self.assertEqual(len(out), 2)
+
     def test_no_outline_no_line(self):
         for none in (None, [], [_ll(0, 0), _ll(1, 0)]):
             line = LL.LotLine(none)
@@ -162,6 +187,21 @@ class WhichPlaceToAnchorAt(unittest.TestCase):
         self.assertTrue(got and min(got) >= 12, got)
         # A plant with no crown is not asked.
         self.assertEqual(self.line.deepest(ASTER, cells, fits), set(cells))
+
+    def test_not_where_another_stands_already(self):
+        # F471: a hazelnut was anchored behind a shrub it could not pass.
+        cells = [_ll(e, 0.5) for e in range(1, 20)]
+        fits = _in(0, 0, 20, 5)
+        everywhere = self.line.deepest(CHERRY, cells, fits)
+        self.assertIn(_ll(10, 0.5), everywhere)
+        got = {round(_en(*c)[0]) for c in self.line.deepest(
+            CHERRY, cells, fits, standing=[_ll(10, 2.25)], apart_m=3.0)}
+        self.assertTrue(got)
+        self.assertFalse(got & {8, 9, 10, 11, 12}, got)
+        # Where every place is taken, the roomiest as it stands.
+        row = [_ll(e, 2.25) for e in range(1, 20)]
+        self.assertTrue(self.line.deepest(CHERRY, cells, fits, standing=row,
+                                          apart_m=3.0))
 
     def test_the_review_takes_the_places_that_hold_it(self):
         spots = [_ll(10, n) for n in (0.2, 1.0, 2.0, 2.4, 6.0)]

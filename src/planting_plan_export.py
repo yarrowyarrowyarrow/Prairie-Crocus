@@ -39,13 +39,13 @@ def _section(build) -> str:
 
 def site_prep_section(project: dict, placed_plants: list,
                       bed_area_m2: float = 0.0) -> str:
-    from src.lawn_zones import conversion_summary
+    from src.lawn_zones import summary_of
     from src.site_prep import build_site_prep, render_prep_text
     site_config = ((project or {}).get("properties") or {}).get(
         "site_config") or {}
     prep = build_site_prep(
         site_config, placed_plants, bed_area_m2=bed_area_m2,
-        lawn_summary=conversion_summary((project or {}).get("features", [])))
+        lawn_summary=summary_of(project))
     return render_prep_text(prep)
 
 
@@ -58,10 +58,9 @@ def planting_map_section(project: dict, placed_plants: list, plan) -> str:
 def conversion_section(project: dict, placed_plants: list) -> str:
     from src.conversion_plan import (build_conversion_schedule,
                                      render_schedule_text)
-    from src.lawn_zones import conversion_summary
+    from src.lawn_zones import summary_of
     return render_schedule_text(build_conversion_schedule(
-        placed_plants,
-        summary=conversion_summary((project or {}).get("features", []))))
+        placed_plants, summary=summary_of(project)))
 
 
 def maintenance_section(placed_plants: list, structures: list,
