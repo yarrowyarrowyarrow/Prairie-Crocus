@@ -119,7 +119,7 @@ def boards(px=1024, strips=6, seed=11, mm=1.0, ring=2.4, early="#cda774", late="
         c = c * tone
         dark = hollow(height, mm, (1.5, 4.0), 1.5)
         c = mix(c, rgb(stain), np.clip((1 - dark) * 1.15, 0, 0.85)) * (0.82 + 0.18 * dark)[..., None]
-        c = mix(c, rgb(stain) * 0.55, ck * 0.9)
+        c = mix(c, rgb(stain) * (0.55 + 0.25 * min(1, grey)), ck * (0.9 - 0.2 * min(1, grey)))
         col[a:b], rel[a:b] = c, height
         base = (0.86 if shine is None else shine)
         rough[a:b] = np.clip(base - 0.05 * hard + 0.03 * streak + 0.12 * ck, 0.05, 1)

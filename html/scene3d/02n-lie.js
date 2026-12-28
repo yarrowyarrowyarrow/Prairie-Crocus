@@ -30,9 +30,14 @@ function setSiteShapes(sc) {
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), out = more.half || 0;
     SITE_SHAPES.push(Object.assign({ up, bank: Math.max(0.05, bank || 0.5), x0: Math.min(...xs) - out, x1: Math.max(...xs) + out, y0: Math.min(...ys) - out, y1: Math.max(...ys) + out }, more));
   };
+  // What is laid is laid level: a path across a bed goes through its heap and not over it, and a frame or a pool in
+  // one stands on the ground the heap is on.
+  const flat = ((sc && sc.surfaces) || []).filter((s) => s.ring && s.ring.length > 2 && !s.mound_m && (s.lift_m > 0 || s.shore_m > 0 || (SURFACE_LOOK[s.kind] || {}).hard)).map((s) => ({ ring: s.ring, box: _tuftBox(s.ring, 0) }));
   for (const s of (sc && sc.surfaces) || []) {
     const up = (s.mound_m || 0) - (s.sunk_m || 0);
-    if (up && s.ring && s.ring.length > 2) add(s.ring, up, s.bank_m, { ring: s.ring });
+    if (!up || !s.ring || s.ring.length < 3) continue;
+    const b = _tuftBox(s.ring, 0);
+    add(s.ring, up, s.bank_m, { ring: s.ring, cut: up > 0 ? flat.filter((f) => f.ring !== s.ring && f.box[0] < b[2] && f.box[2] > b[0] && f.box[1] < b[3] && f.box[3] > b[1]) : [] });
   }
   for (const s of (sc && sc.lines) || []) if (s.kind === 'strip' && s.sunk_m > 0 && (s.points || []).length > 1) add(s.points, -s.sunk_m, s.bank_m, { line: s.points, half: (s.width_m || 1.5) / 2 });
 }
@@ -49,7 +54,10 @@ function _lieOff(pts, x, y, round) {
 // How far in from its edge a place is; not over 0 outside it.
 function _lieIn(s, x, y) {
   if (x <= s.x0 || x >= s.x1 || y <= s.y0 || y >= s.y1) return 0;
-  return s.line ? s.half - _lieOff(s.line, x, y, false) : _inRing(x, y, s.ring) ? _lieOff(s.ring, x, y, true) : 0;
+  if (s.line) return s.half - _lieOff(s.line, x, y, false);
+  let d = _inRing(x, y, s.ring) ? _lieOff(s.ring, x, y, true) : 0;
+  for (const { ring, box } of s.cut || []) if (d > 0 && x > box[0] - d && x < box[2] + d && y > box[1] - d && y < box[3] + d) d = _inRing(x, y, ring) ? 0 : Math.min(d, _lieOff(ring, x, y, true));
+  return d;
 }
 function siteShapeAt(x, y) {
   let down = 0, up = 0;
@@ -156,10 +164,11 @@ function shapedCells(box, terrain, lift, uAt) {
   return geo;
 }
 
-// A drawn area whose edge is its own stuff, `soft` metres of it, a third outside the line it was drawn with.
+// A drawn area whose edge is its own stuff, `soft` metres of it, a third outside the line it was drawn with. Grass that
+// is let grow has more (`soft` in its row of GROUND_LOOK): it thins out into what lies round it and has no line at all.
 const LIE_SOFT = 0.26;
-function softSurface(ring, terrain, lift, tile) {
-  const soft = LIE_SOFT, xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+function softSurface(ring, terrain, lift, tile, wide) {
+  const soft = wide || LIE_SOFT, xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
   if (shapesUnder(ring)) return shapedCells([Math.min(...xs) - soft, Math.min(...ys) - soft, Math.max(...xs) + soft, Math.max(...ys) + soft], terrain, lift, (x, y) => Math.max(0, 0.66 - (_inRing(x, y, ring) ? 1 : -1) * _lieOff(ring, x, y, true) / soft));
   const at = _waterRing(ring), n = at.length, out = [], in_ = [];
   for (const [x, y, nx, ny] of at) {

@@ -18,11 +18,11 @@ def rust(px=1024, seed=61, mm=0.7, soot=0.0):
     pit = field(s, seed, 0.75, 1.0, 14)
     grit = field(s, seed + 1, 0.25, 1.0, 60)
     big = field(s, seed + 2, 1.7, 1.6, 0, 10)
-    mid = field(s, seed + 3, 1.2, 1.2, 4, 60)
-    run = field(s, seed + 4, 1.1, 0.12, 6, 90)
-    c = mix(rgb("#553a2c"), rgb("#7c4f36"), np.clip(0.5 + 0.20 * mid + 0.17 * pit + 0.08 * run, 0, 1))
-    c = mix(c, rgb("#96603a"), step(0.5, 2.4, 0.75 * mid + 0.6 * pit + 0.3 * big + 0.35 * run) * 0.6)
-    c = mix(c, rgb("#48372f"), step(0.3, 2.0, 0.7 * run - 0.6 * big - 0.3 * mid) * 0.5)
+    mid = field(s, seed + 3, 0.85, 1.2, 14, 160)
+    run = field(s, seed + 4, 0.9, 0.09, 10, 200)
+    c = mix(rgb("#533a2d"), rgb("#775038"), np.clip(0.5 + 0.17 * mid + 0.19 * pit + 0.13 * run + 0.05 * big, 0, 1))
+    c = mix(c, rgb("#94623d"), step(0.9, 2.6, 0.75 * mid + 0.75 * pit + 0.35 * run) * 0.6)
+    c = mix(c, rgb("#46362f"), step(0.5, 2.2, 0.9 * run - 0.25 * big - 0.3 * mid) * 0.45)
     spots = step(1.9, 2.8, pit)
     c = mix(c, rgb("#30231d"), spots * 0.7)
     c = c * (1 + 0.075 * grit + 0.05 * pit)[..., None]
@@ -74,7 +74,7 @@ def iron(px=512, seed=91, mm=0.6):
     chip = step(2.75, 3.1, field(s, seed + 3, 1.0, 1.0, 6, 60) + 0.7 * big)
     c = mix(c, rgb("#6d4630"), chip * 0.85)
     rel = 0.11 * sand + 0.10 * big - 0.14 * chip
-    return c, rel, np.clip(0.44 + 0.05 * sand + 0.35 * chip, 0.15, 1)
+    return c, rel, np.clip(0.58 + 0.07 * sand + 0.05 * big + 0.30 * chip, 0.25, 1)
 
 
 def brass(px=256, seed=101, mm=0.4):
@@ -93,9 +93,9 @@ def concrete(px=512, seed=111, mm=1.0, tone="#aaa69c"):
     big = field(s, seed, 1.7, 1.0, 0, 8)
     fine = field(s, seed + 1, 0.55, 1.0, 14)
     hole = step(2.5, 3.0, field(s, seed + 2, 0.5, 1.0, 18, 70))
-    stain = step(0.3, 2.2, field(s, seed + 3, 1.4, 0.8, 0, 14))
-    c = rgb(tone)[None, None] * (1 + 0.045 * big + 0.045 * fine)[..., None]
-    c = mix(c, rgb("#7b7264"), stain * 0.35)
+    stain = step(0.7, 2.6, 0.75 * field(s, seed + 3, 1.0, 0.8, 5, 60) + 0.6 * field(s, seed + 4, 0.6, 1.0, 20, 160))
+    c = rgb(tone)[None, None] * (1 + 0.028 * big + 0.055 * fine)[..., None]
+    c = mix(c, rgb("#7b7264"), stain * 0.30)
     rel = 0.12 * fine + 0.25 * big - 1.1 * hole
     dark = hollow(rel, mm, (2.0, 5.0), 1.0)
     return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.92 + 0.03 * fine, 0, 1)

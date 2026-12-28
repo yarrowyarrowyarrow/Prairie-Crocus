@@ -485,6 +485,17 @@ class TheWholeYard(unittest.TestCase):
         deck = self._surface("deck")["colour"]
         self.assertGreater(deck[0], deck[2], "a deck is not wood-coloured")
 
+    def test_a_path_goes_through_a_bed_and_not_over_its_heap(self):
+        """V5.12: the bed is heaped a hand's breadth; the path across it and
+        the frame that stands in it are on the ground the heap is on."""
+        bed = next(s_ for s_ in self.scene["surfaces"]
+                   if s_["kind"] == "bed" and s_.get("mound_m"))
+        got = self.got["heap"]
+        self.assertAlmostEqual(got["bed"], bed["mound_m"], delta=0.01)
+        self.assertAlmostEqual(got["path"], 0, delta=0.002)
+        self.assertAlmostEqual(got["frame"], 0, delta=0.002)
+        self.assertLess(got["beside"], 0.03, "the heap ends in a step at the path")
+
     def test_the_drawn_kinds_at_their_outlines(self):
         """V3.73: each kind's own look, from what was chosen."""
         site = self.got["site"]
@@ -796,7 +807,7 @@ class TheWholeYard(unittest.TestCase):
         at = self.got["in_yard"]["at"]
         self.assertAlmostEqual(math.hypot(at[0] - lx, -at[2] - ly), 3.0,
                                delta=0.1)
-        self.assertAlmostEqual(at[1], 1.65, delta=0.02)
+        self.assertAlmostEqual(self.got["in_yard"]["over"], 1.65, delta=0.02)
 
     def test_a_scene_with_no_street_view_keeps_the_old_preset(self):
         self.assertGreater(self.got["legacy"]["street"]["at"][2], 30)

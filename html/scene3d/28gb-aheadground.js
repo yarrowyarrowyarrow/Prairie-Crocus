@@ -104,6 +104,7 @@ function yardMaterials(sc) {
 function yardPieces(sc) {
   const out = [], own = _agOwn(sc).length > 0, looks = THINGS.told ? _agWorn(sc, own) : [];
   for (const look of looks) thingMat(look);                 // (and its sheets are on their way)
+  if ((sc.surfaces || []).some((s) => boardsLie(s, sc.month))) out.push(new THREE.Mesh(lnPiece('stem'), thingMat(BOARD.look, 'boards')));
   if (looks.length) out.push(Object.assign(new THREE.Mesh(lnPiece('stem'), thingMat(looks[0])), { castShadow: true }));
   if (own) out.push(new THREE.Mesh(lnPiece('stem'), _hsGlass()));
   if (hasFringe(sc) && !seasonSnow(sc.month || 6)) out.push(new THREE.Mesh(lnPiece(), _blMat()));
@@ -115,6 +116,7 @@ function _agWorn(sc, own) {
   const out = new Set(own ? ['paint'] : []), of = (id) => { for (const p of THINGS.made.get(id) || []) if (p.look !== 'glass') out.add(p.look); };
   for (const s of sc.structures || []) of(s.struct_id);
   if ((sc.surfaces || []).some((s) => (s.rocks || []).length || s.shore_m || /flagstone|stepping|pavers/.test(s.kind)) || (sc.lines || []).some((l) => l.kind === 'wall' || l.look === 'swale')) of('rocks');
+  if ((sc.surfaces || []).some((s) => boardsLie(s, sc.month))) out.add(BOARD.look);
   return [...out];
 }
 // Whether that is all there, so that the yard can stand on it before its plants do (28h-quick.js).

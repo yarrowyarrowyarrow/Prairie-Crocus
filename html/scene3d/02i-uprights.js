@@ -331,7 +331,7 @@ function uprightWall(pts, terrain, h, w) {
 
 // What the app's own wood colours are to the boards as they were built: a raised
 // bed's frame, a board fence and its posts, a rail fence gone grey.
-const UP_WOOD = { frame: [0.9, 0.81, 0.7], panel: [0.82, 0.8, 0.75], post: [0.7, 0.67, 0.61], rail: [1.25, 1.5, 1.7], deck: [0.98, 0.95, 0.87] };
+const UP_WOOD = { frame: [0.9, 0.81, 0.7], panel: [0.82, 0.8, 0.75], post: [0.7, 0.67, 0.61], rail: [1.25, 1.5, 1.7], deck: [0.92, 0.87, 0.81] };
 
 // ── a chain link fence ──────────────────────────────────────────────────────
 

@@ -16,7 +16,8 @@ viewer (``html/scene3d/02d-kinds.js``) only draws it
   (``shore_m``); for wet ground that is not water a dip (``sunk_m`` deep in its
   middle, its sides ``bank_m`` wide) and its floor (``floor``, the outline
   inset); for dry ground a low mound (``mound_m``) and rocks (``rocks``, by
-  rule); a deck's floor a step up (``lift_m``, with ``edge`` for its boards).
+  rule); for a bed and for mulch the heap dug soil lies in, lower still; a
+  deck's floor a step up (``lift_m``, with ``edge`` for its boards).
 * :func:`fence_height`: a fence's height by its kind.
 
 A kind is read by **its answers in the table** (``src/yard_kinds.py``: its
@@ -56,6 +57,11 @@ DIP_SIDE = 2.7
 #: half its width: rocks are set in ground that drains.
 MOUND_M = 0.26
 MOUND_SHARE = 0.2
+# Soil that was dug lies higher than the lawn it was cut from, and is raked up
+# to its middle: by a hand's breadth at the most.
+HEAP_M = 0.1
+HEAP_SHARE = 0.09
+HEAP_SIDE_M = 0.6
 #: A deck's floor over the ground, one step up, where nobody said how high.
 DECK_M = 0.17
 #: A rock garden's rocks (V5.12, F431), as people set them: in groups, about one
@@ -83,6 +89,7 @@ SQUARE_DEG = (78.0, 102.0)
 SQUARE_SIDE = 0.4
 SOFT_CUT = 0.05
 SOFT_CUT_M = (0.18, 0.6)
+HEAPED = ("bed", "mulch")          # what is dug, by its look
 BUILT = ("patio", "deck", "custom")
 #: And a corner this near to something else drawn lies against it: the widest
 #: gap that is the drawing's and not the yard's (``scene_seams.SEAM_M``).
@@ -374,8 +381,8 @@ def dip(width: float) -> tuple:
 def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
     """Add a drawn area's extras to its surface ``row`` (in place, and
     returned): by its kind's answers, a shore for water; for wet ground a dip
-    and its floor; for dry ground a mound and rocks; for a deck its floor one
-    step up."""
+    and its floor; for dry ground a mound and rocks; for a bed or mulch the
+    slight heap of what was dug; for a deck its floor one step up."""
     k = yard_kinds.kind_of(feature)
     if k is None or len(ring) < 3:
         return row
@@ -396,6 +403,10 @@ def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
         if not row.get("lift_m"):
             row["mound_m"] = round(min(MOUND_M, MOUND_SHARE * half), 2)
             row["bank_m"] = round(0.95 * half, 2)
+    elif k.look in HEAPED and not row.get("lift_m"):
+        half = _width(ring) / 2
+        row["mound_m"] = round(min(HEAP_M, HEAP_SHARE * half), 3)
+        row["bank_m"] = round(min(HEAP_SIDE_M, 0.9 * half), 2)
     elif k.look == "deck" and not row.get("lift_m"):
         row["lift_m"], row["edge"] = DECK_M, "boards"
     return row

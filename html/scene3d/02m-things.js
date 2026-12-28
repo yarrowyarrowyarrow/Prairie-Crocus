@@ -69,12 +69,13 @@ function _tgPart(o) {
 // [{part, at: Matrix4, along}] for the record `s`, in the scene's own axes; null for what
 // has no such model. `along`: how much longer it is than it was made, for a grain that runs
 // along x to stay the size it is.
+const _TG_SETTLED = 0.007;                                  // what stands on a lawn has sunk in a little
 function thingFor(s) {
   const spec = THINGS.told && s && THINGS.told.things[s.struct_id], parts = spec && THINGS.made.get(s.struct_id);
   if (!parts) return null;
   if (spec.scale === 'wall') return _tgOnWall(s, spec, parts);
   const stand = new THREE.Matrix4().makeRotationY(s.bearing_deg != null ? (90 - s.bearing_deg) * Math.PI / 180 : 0);
-  stand.setPosition(s.x, terrainHeightAt(s.x, s.y, lastTerrain), -s.y);
+  stand.setPosition(s.x, terrainHeightAt(s.x, s.y, lastTerrain) - _TG_SETTLED, -s.y);
   const kx = Math.max(0.05, (s.size_m || spec.size_m) / spec.size_m), kz = spec.width_m && s.width_m ? Math.max(0.05, s.width_m / spec.width_m) : kx;
   const out = [], put = (part, m, along) => out.push({ part: part, at: stand.clone().multiply(m), along: along || 1, id: s.struct_id });
   if (spec.scale === 'bench') {
@@ -244,9 +245,11 @@ function _tgWear(look) {
   const come = THINGS.come.get(look);
   if (!come) return;
   THINGS.come.delete(look);
-  const mat = THINGS.mats[look];
-  mat.map.dispose(); mat.normalMap.dispose();
-  mat.map = _tgSheet(come[0], true); mat.normalMap = _tgSheet(come[1], false); mat.needsUpdate = true;
+  const own = _tgSheet(come[0], true), fine = _tgSheet(come[1], false);
+  for (const key in THINGS.mats) {
+    const mat = THINGS.mats[key]; if (mat.userData.look !== look || key.endsWith('|0') || mat.userData.worn) continue;
+    mat.map.dispose(); mat.normalMap.dispose(); mat.map = own; mat.normalMap = fine; mat.needsUpdate = mat.userData.worn = true;
+  }
 }
 function thingsNow() { for (const look of [...THINGS.come.keys()]) _tgWear(look); }
 
@@ -264,16 +267,21 @@ vec3 tgSky( vec3 d, float r, vec3 ground ) {
 `;
 
 // One material to a look. A second would be another drawing, and another program.
-function thingMat(look) {
-  const plain = QUALITY === 0, key = look + (plain ? '|0' : '');
+// `how`: a second patch over the first, for what is laid of a look and not built of it (02t-laid.js `_TG_HOW`).
+function thingMat(look, how) {
+  const plain = QUALITY === 0, key = look + (how ? '|' + how : '') + (plain ? '|0' : '');
   if (THINGS.mats[key]) return THINGS.mats[key];
   const of = (THINGS.told && THINGS.told.looks[look]) || {}, mean = of.mean || [140, 130, 118];
   const mat = THINGS.mats[key] = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: of.metal || 0,
     map: _tgDot(mean[0], mean[1], mean[2], true), normalMap: _tgDot(128, 128, of.rough || 215) });
   mat.name = 'thing:' + look; mat.userData.look = look; mat.userData.thing = true;
-  mat.onBeforeCompile = _tgPatch;
-  mat.customProgramCacheKey = () => 'thing';
-  if (!plain) {
+  const also = how && _TG_HOW[how];
+  if (how === 'low') { mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -6; }
+  mat.onBeforeCompile = also ? (shader) => { _tgPatch(shader); also(shader); } : _tgPatch;
+  mat.customProgramCacheKey = () => 'thing' + (also ? '|' + how : '');
+  const worn = plain ? null : Object.values(THINGS.mats).find((m) => m.userData.look === look && m.userData.worn), asked = Object.keys(THINGS.mats).some((k) => k !== key && THINGS.mats[k].userData.look === look && !k.endsWith('|0'));
+  if (worn) { mat.map.dispose(); mat.normalMap.dispose(); mat.map = worn.map; mat.normalMap = worn.normalMap; mat.userData.worn = true; }
+  if (!plain && !asked) {
     THINGS.waiting++;
     Promise.all([_tgPicture(look + '.webp'), _tgPicture(look + '_n.jpg')]).then((both) => {
       THINGS.come.set(look, both); THINGS.waiting--;

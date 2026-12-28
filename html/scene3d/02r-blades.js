@@ -29,8 +29,8 @@
 const BLADES = {
   reach: [0, 3.6, 5.6], per: [0, 170, 380], most: [0, 5000, 20000], feet: 2.7,
   kinds: {
-    lawn: { tall: [0.018, 0.046], wide: 1, lean: 1.1, dry: 0.07, seed: 0 },
-    quiet_lawn: { tall: [0.018, 0.046], wide: 1, lean: 1.1, dry: 0.1, seed: 0 },
+    lawn: { tall: [0.018, 0.046], wide: 1, lean: 1.1, dry: 0.05, seed: 0 },
+    quiet_lawn: { tall: [0.018, 0.046], wide: 1, lean: 1.1, dry: 0.07, seed: 0 },
     young_meadow: { tall: [0.05, 0.17], wide: 1.15, lean: 1.15, dry: 0.16, seed: 0.12 },
     meadow: { tall: [0.12, 0.4], wide: 1.5, lean: 1.0, dry: 0.24, seed: 0.3 },
   },
@@ -83,13 +83,13 @@ if ( blGrow <= 0.0 ) transformed = aAt.xyz - vec3( 0.0, 1.0, 0.0 );
 vBlW = transformed; vBlUp = position.y;
 vec2 blN2 = blTurn( normal.xz, blC, blS ); vBlN = vec3( blN2.x, normal.y, blN2.y );
 vec2 blM = vec2( aAt.x, - aAt.z );
-vec4 blWideA = textureLod( uGdWide, blTurn( blM, 0.857, 0.515 ) / 13.0, 0.0 ), blWideB = textureLod( uGdWide, blTurn( blM, 0.956, - 0.292 ) / 2.9, 0.0 );
-vBlC = uBlCol[ blK ] * ( 1.0 + uBlVary[ blK ].x * ( blWideB.a + blWideB.b - 1.0 ) * 1.2 + uBlVary[ blK ].y * ( blWideA.r + 0.5 * blWideA.b - 0.75 ) * 1.6 );
+vec4 blWideA = textureLod( uGdWide, blTurn( blM, 0.857, 0.515 ) / 13.0, 0.0 ), blWideB = textureLod( uGdWide, blTurn( blM, 0.956, - 0.292 ) / 2.9, 0.0 ), blWideC = textureLod( uGdWide, blTurn( blM, 0.829, 0.559 ) / 0.71, 0.0 );
+vBlC = uBlCol[ blK ] * ( 1.0 + uBlVary[ blK ].x * ( ( blWideB.a + blWideB.b - 1.0 ) * 1.2 + ( blWideC.r + blWideC.a - 1.0 ) * 0.8 ) + uBlVary[ blK ].y * ( blWideA.r + 0.5 * blWideA.b - 0.75 ) * 1.6 );
 vBlC *= mix( vec3( 1.0 ), blWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uBlVary[ blK ].z * abs( blWideA.g - 0.5 ) * 2.0 );
 // No two of a colour: one yellower, one bluer, and here and there one that is last year's.
 float blOwn = fract( aRoot.z * 7.37 + blRnd * 31.7 ), blDry = max( blStalk, step( fract( aRoot.z * 3.1 + blRnd * 91.3 ), uBlHow[ blK ].y ) );
 vBlC *= mix( vec3( 0.80, 0.90, 0.78 ), vec3( 1.24, 1.14, 1.12 ), blOwn ) * ( 0.88 + 0.24 * fract( blRnd * 17.9 ) );
-vBlC = mix( vBlC, dot( vBlC, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.75, 1.28, 0.66 ), blDry );
+vBlC = mix( vBlC, dot( vBlC, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.68, 1.40, 0.86 ), blDry );
 `;
 const _BL_PARS = `varying vec3 vBlC, vBlN, vBlW; varying float vBlUp;
 uniform sampler2D uBlMean, uGdShade; uniform vec4 uGdShadeBox; uniform float uBlGlow;
@@ -107,7 +107,7 @@ gdSun = blMean.r * ( 0.6 + 1.5 * abs( blFace ) * ( blOver > 0.0 ? 1.0 : 0.66 ) )
 gdSky = blMean.g * mix( 0.6, 1.3, vBlUp ) * texture2D( uGdShade, ( vec2( vBlW.x, - vBlW.z ) - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;
 diffuseColor.rgb = vBlC * blMean.b * 2.0 * mix( vec3( 0.86, 0.84, 0.92 ), vec3( 1.05, 1.06, 0.98 ), vBlUp );
 float blAhead = max( 0.0, - dot( normalize( blV.xz + 1e-5 ), normalize( blL.xz + 1e-5 ) ) );
-gdThrough = uBlGlow * blAhead * blAhead * ( 1.0 - 0.55 * blV.y ) * ( 1.0 - 0.5 * blL.y ) * vBlUp * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
+gdThrough = uBlGlow * blAhead * blAhead * ( 1.0 - blV.y * blV.y ) * ( 1.0 - 0.5 * blL.y ) * vBlUp * pow( max( diffuseColor.rgb, 0.0 ), vec3( 0.8 ) ) * vec3( 1.15, 1.1, 0.4 );
 gdShine = 0.05 * vBlUp * pow( max( 0.0, abs( dot( blN, normalize( blV + blL ) ) ) ), 14.0 );
 `;
 

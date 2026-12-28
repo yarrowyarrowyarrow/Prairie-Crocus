@@ -21,13 +21,13 @@
 // cut once a year or never; a knee for ground left wild. No kind of grass is named
 // by it, and nothing counts them. Stylised has none.
 
-// `tall`: the least and most a length stands; `per` to a square metre; `rim` between one and the next along the edge;
+// `tall`: the least and most a length stands; `per` to a square metre; `past`: how far outside its line the last of it stands;
 // `light` what a card that faces the sky by no part of it lacks beside the ground it stands on, `cured` the same over snow;
 // `most` in a yard, or a big meadow would be all that is drawn: past that they stand farther apart.
 const TUFTS = {
-  young_meadow: { of: 'sward_bunch', tall: [0.065, 0.18], per: 30, rim: 0.12, light: [1.12, 1.24, 1.1], cured: [0.9, 0.9, 0.92] },
-  meadow: { of: 'sward_prairie', tall: [0.18, 0.5], per: 13, rim: 0.2, light: [1.06, 1.18, 1.08], cured: [1.16, 1.18, 1.42] },
-  most: [0, 3600, 7200],
+  young_meadow: { of: 'sward_bunch', tall: [0.065, 0.18], per: 46, past: 0.3, light: [1.12, 1.24, 1.1], cured: [0.9, 0.9, 0.92] },
+  meadow: { of: 'sward_prairie', tall: [0.18, 0.5], per: 22, past: 0.45, light: [1.06, 1.18, 1.08], cured: [1.16, 1.18, 1.42] },
+  most: [0, 4200, 10000],
 };
 // The ground's own two: asleep from the frost until it greens up (_siteAsleep, 02c-site.js).
 const tuftsOf = (kind, month) => TUFTS[kind] && TUFTS[kind].of + (seasonSnow(month) || /dormant|waking/.test(seasonGround(month)) ? '_asleep' : '');
@@ -63,23 +63,22 @@ function _tuftLines(sc) {
 function tuftsIn(sc, s, share) {
   const row = TUFTS[s.kind], as = GROUND_OF[row.of], ring = s.ring, taken = _tuftTaken(sc, s), rng = mulberry32((Math.round(ring[0][0] * 100) * 7919) ^ Math.round(ring[0][1] * 100) ^ 0x5a17), out = [], many = as.cols * as.rows, wide = as.rows / as.cols;
   const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-  // Higher here and lower there, by the step.
-  const patch = (x, y) => 0.5 + 0.28 * Math.sin(x * 1.9 + 1.4 * Math.sin(y * 1.3 + 0.5)) + 0.22 * Math.sin(y * 3.1 + 1.1 * Math.sin(x * 2.3));
+  // Higher here and lower there, by the step and by the hand, and in no pattern (V5.12: two waves crossing were combed rows).
+  const slow = groundWave(77, 16), quick = groundWave(78, 16), patch = (x, y) => Math.min(1, Math.max(0, 0.5 + 1.5 * (0.62 * slow(x / 19.2, y / 19.2) + 0.38 * quick((x + 0.6 * y) / 6.1, (y - 0.6 * x) / 6.1) - 0.5)));
   const put = (x, y, big, a) => {
     if (taken(x, y)) return;
     const tall = (row.tall[0] + (row.tall[1] - row.tall[0]) * Math.min(1, 0.25 + 0.75 * patch(x, y)) * (0.55 + 0.45 * rng())) * big, half = tall * wide / 2, dx = Math.cos(a), dy = Math.sin(a);
-    // As far each way as its own ground goes, and a hand past it.
-    const goes = (way) => { for (let k = 1; k <= 4; k++) { const d = way * half * k / 4, px = x + dx * d, py = y + dy * d; if (!_inRing(px - way * dx * 0.06, py - way * dy * 0.06, ring) || taken(px, py)) return (k - 1) / 4 + 0.1; } return 1; };
+    // As far each way as nothing else lies or stands.
+    const goes = (way) => { for (let k = 1; k <= 4; k++) { const d = way * half * k / 4; if (taken(x + dx * d, y + dy * d)) return (k - 1) / 4 + 0.1; } return 1; };
     out.push([x, y, tall, a, Math.floor(rng() * many), goes(-1), goes(1)]);
   };
-  // Even enough that no bare patch is left, and not a grid: each in a cell of its own.
-  const cell = Math.sqrt(1 / (row.per * share)), nx = Math.ceil(w / cell), ny = Math.ceil(h / cell);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + rng()) * cell, y = y0 + (j + rng()) * cell; if (_inRing(x, y, ring)) put(x, y, 1, rng() * Math.PI); }
-  // Along its edge, closer and lower and running with it, some past it: where what was sown ends nothing ends in a line.
-  const step = row.rim / Math.max(0.25, share);
-  for (let i = 0; i < ring.length; i++) {
-    const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay) || 1e-6, along = Math.atan2(by - ay, bx - ax);
-    for (let t = step * rng(); t < l; t += step * (0.5 + rng())) { const off = (rng() - 0.5) * 0.24; put(ax + (bx - ax) * t / l - (by - ay) / l * off, ay + (by - ay) * t / l + (bx - ax) / l * off, 0.45 + 0.4 * rng(), along + (rng() - 0.5) * 1.1); }
+  // Even enough that no bare patch is left, and not a grid: each in a cell of its own. Toward its edge it is lower, and
+  // past it, for `past` metres, there is less and less: where what was sown ends nothing ends in a line.
+  const cell = Math.sqrt(1 / (row.per * share)), past = row.past * (/asleep/.test(tuftsOf(s.kind, sc.month)) ? 0.5 : 1), nx = Math.ceil((w + 2 * past) / cell), ny = Math.ceil((h + 2 * past) / cell);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 - past + (i + rng()) * cell, y = y0 - past + (j + rng()) * cell, a = rng() * Math.PI, luck = rng(), in_ = _inRing(x, y, ring), off = _lieOff(ring, x, y, true) * (in_ ? -1 : 1);
+    if (off > past * (0.25 + 0.75 * patch(x * 1.7, y * 1.7)) || off > 0 && luck < 0.35 + 0.6 * off / past) continue;
+    put(x, y, off < -0.7 ? 1 : 0.42 + 0.58 * Math.max(0, (past * 0.4 - off) / (0.7 + past * 0.4)), a);
   }
   return out;
 }
@@ -104,10 +103,13 @@ function tuftCards(tufts, of, terrain) {
 
 // ── the grass at a thing's foot ─────────────────────────────────────────────
 
-// `low`: what of a thing is lower than this is its foot; `cell`: how near one clump comes to the next; `most` in a yard.
-const FEET = { tall: [0.035, 0.1], low: 0.09, cell: 0.05, most: 7000 };
+// `tall`: along a line, `foot`: round a leg, a post or a trunk; `low`: what of a thing is lower than this is its foot; `cell`: how near one
+// clump comes to the next; `most` in a yard.
+const FEET = { tall: [0.035, 0.1], foot: [0.05, 0.16], low: 0.09, cell: 0.05, most: 8000 };
+// What a mower's wheel goes along and its blade does not reach: grass stands there, and leans over the edge.
+const EDGED = /^(flagstone|pavers|concrete|gravel|deck)$/, EDGE_MOST = 2600;
 // Whether a yard has any: something of ours standing, a fence, a wall or bare ground, with a lawn drawn round it.
-const hasFeet = (sc) => (sc.surfaces || []).some((s) => s.kind === 'lawn') && ((sc.structures || []).length || (sc.lines || []).some((l) => l.kind === 'fence' || l.kind === 'wall') || sc.surfaces.some((s) => s.kind === 'bare') || treesByFoot(sc).length);
+const hasFeet = (sc) => (sc.surfaces || []).some((s) => s.kind === 'lawn') && ((sc.structures || []).length || sc.surfaces.some((s) => EDGED.test(s.kind) || s.shore_m > 0) || (sc.lines || []).some((l) => l.floor_m > 0) || (sc.lines || []).some((l) => l.kind === 'fence' || l.kind === 'wall') || sc.surfaces.some((s) => s.kind === 'bare') || treesByFoot(sc).length);
 // The trees with a trunk to mow round, [x, y, how far out its foot is]: as thick as its height makes it (03e-crowns.js), and it flares.
 const treesByFoot = (sc) => (sc.plants || []).filter((p) => p.plant_type === 'tree' && p.height_m > 2.5 && standing(p)).map((p) => [p.x, p.y, 1.5 * TRUNK_PIPE * Math.round(p.height_m)]);
 
@@ -140,17 +142,35 @@ function _tuftRim(ring, rng) {
   return out;
 }
 
+// Places along the outside of everything that is laid, `each` metres apart on the whole and never evenly, [x, y, x and y a
+// hand's breadth out from there]: what grows there is asked of that second place.
+function _tuftEdges(sc, rng) {
+  // (A pond's stones end in no line either: there it is spread wider.)
+  const laid = (sc.surfaces || []).filter((s) => (EDGED.test(s.kind) || s.shore_m > 0) && s.ring && s.ring.length > 2).map((s) => (s.shore_m > 0 && typeof ringOut === 'function' ? { ring: ringOut(s.ring, s.shore_m * 0.44), wide: 0.2 } : { ring: s.ring, wide: 0.028 })), out = [];
+  const round = laid.reduce((n, s) => n + s.ring.reduce((l, p, i) => l + Math.hypot(p[0] - s.ring[(i + 1) % s.ring.length][0], p[1] - s.ring[(i + 1) % s.ring.length][1]), 0), 0), each = Math.max(0.042, round / EDGE_MOST);
+  for (const { ring, wide } of laid) {
+    let run = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay) || 1e-6; let nx = (by - ay) / l, ny = -(bx - ax) / l;
+      if (_inRing((ax + bx) / 2 + nx * 0.02, (ay + by) / 2 + ny * 0.02, ring)) { nx = -nx; ny = -ny; }
+      for (let t = each * rng(); t < l; t += each * (0.35 + 1.3 * rng())) { const d = wide * rng() - 0.2 * wide, x = ax + (bx - ax) * t / l, y = ay + (by - ay) * t / l; out.push([x + nx * d, y + ny * d, x + nx * 0.07, y + ny * 0.07, run + t]); }
+      run += l;
+    }
+  }
+  return out;
+}
+
 // Every clump at every foot, [x, y, how tall]: beside what touches the ground, where a lawn is what is seen there. More of
 // it on one side than on the other and none at some feet: a hedge of it round every post is a border and not neglect.
 function tuftsAtFeet(sc) {
   if (!hasFeet(sc) || typeof thingFor !== 'function') return [];
-  const lies = _gdLies(sc), rng = mulberry32(0x3f17), out = [], c = FEET.cell, tall = (big) => FEET.tall[0] + (FEET.tall[1] - FEET.tall[0]) * big * Math.pow(rng(), 1.5);
-  const put = (x, y, big) => { if (_gdTopAt(lies, x, y) === 'lawn') out.push([x, y, tall(big)]); }, patch = (x, y) => 0.5 + 0.5 * Math.sin(x * 5.3 + 2.1 * Math.sin(y * 3.7)) * Math.sin(y * 4.9 + 1.7 * Math.sin(x * 2.9));
+  const lies = _gdLies(sc), rng = mulberry32(0x3f17), out = [], c = FEET.cell, tall = (big, of = FEET.tall) => of[0] + (of[1] - of[0]) * big * Math.pow(rng(), 1.5);
+  const put = (x, y, big, of) => { if (_gdTopAt(lies, x, y) === 'lawn') out.push([x, y, tall(big, of)]); }, patch = (x, y) => 0.5 + 0.5 * Math.sin(x * 5.3 + 2.1 * Math.sin(y * 3.7)) * Math.sin(y * 4.9 + 1.7 * Math.sin(x * 2.9));
   for (const s of sc.structures || []) {
     const list = s.struct_id === 'fire_pit' || s.on_wall ? null : thingFor(s), on = new Set(), by = new Set();      // (nothing grows against a fire, nor on a doorstep)
     for (const t of list || []) { const e = t.at.elements, f = _tuftFoot(t.part); for (let i = 0; i < f.length; i += 2) on.add(Math.floor((e[0] * f[i] + e[8] * f[i + 1] + e[12]) / c) + ',' + Math.floor(-(e[2] * f[i] + e[10] * f[i + 1] + e[14]) / c)); }
     for (const k of on) { const [i, j] = k.split(',').map(Number); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const q = (i + a) + ',' + (j + b); if (!on.has(q)) by.add(q); } }
-    for (const k of by) { const [i, j] = k.split(',').map(Number), x = (i + 0.1 + 0.8 * rng()) * c, y = (j + 0.1 + 0.8 * rng()) * c, p = patch(x, y); if (rng() < 0.35 + 0.65 * p) put(x, y, 0.35 + 0.65 * p); }
+    for (const k of by) { const [i, j] = k.split(',').map(Number), x = (i + 0.1 + 0.8 * rng()) * c, y = (j + 0.1 + 0.8 * rng()) * c, p = patch(x, y); if (rng() < 0.5 + 0.5 * p) for (let q = 1 + Math.round(p); q--;) put(x + 0.02 * q, y - 0.02 * q, 0.4 + 0.6 * p, FEET.foot); }
   }
   for (const l of sc.lines || []) if (l.kind === 'fence' || l.kind === 'wall' || l.kind === 'hedge') for (let i = 0; i + 1 < (l.points || []).length; i++) {
     const [ax, ay] = l.points[i], dx = l.points[i + 1][0] - ax, dy = l.points[i + 1][1] - ay, long = Math.hypot(dx, dy) || 1, half = (l.width_m || 0.1) / 2 * (l.kind === 'hedge' ? 0.84 : 1);
@@ -159,11 +179,18 @@ function tuftsAtFeet(sc) {
       if (rng() < 0.2 + 0.8 * p) put(x, y, 0.25 + 0.75 * p);
     }
   }
+  for (const l of sc.lines || []) if (l.kind === 'fence' && (l.points || []).length > 1) for (const [x, y] of _stops(l.points, 2.4)) for (let i = 0; i < 18; i++) { const a = rng() * 6.283, d = 0.055 + 0.05 * rng(); put(x + d * Math.cos(a), y + d * Math.sin(a), 0.4 + 0.6 * rng(), FEET.foot); }
   const mulched = (sc.mulch_rings || []);
   for (const [x, y, r] of treesByFoot(sc)) if (_gdTopAt(lies, x, y) === 'lawn' && !mulched.some((m) => Math.hypot(m[0] - x, m[1] - y) < 0.3)) for (let i = 0, n = 50 + 400 * r; i < n; i++) {
-    const a = rng() * 6.283, d = r + 0.13 * rng() * rng(), px = x + d * Math.cos(a), py = y + d * Math.sin(a), p = patch(px * 2, py * 2); if (rng() < 0.4 + 0.6 * p) put(px, py, 0.4 + 0.7 * p);
+    const a = rng() * 6.283, d = r + 0.13 * rng() * rng(), px = x + d * Math.cos(a), py = y + d * Math.sin(a), p = patch(px * 2, py * 2); if (rng() < 0.4 + 0.6 * p) put(px, py, 0.4 + 0.6 * p, FEET.foot);
   }
   for (const [x, y, k] of firesOnLawn(sc)) for (let i = 0; i < 190; i++) { const a = rng() * 6.283, d = k * (0.6 + 0.24 * rng()), px = x + d * Math.cos(a), py = y + d * Math.sin(a); if (rng() < 0.25 + 0.75 * patch(px, py)) put(px, py, 0.5 * patch(px, py)); }
+  // Down in a swale no mower gets near the stones.
+  for (const l of sc.lines || []) if (l.kind === 'strip' && l.floor_m > 0) for (let i = 0; i + 1 < (l.points || []).length; i++) {
+    const [ax, ay] = l.points[i], dx = l.points[i + 1][0] - ax, dy = l.points[i + 1][1] - ay, long = Math.hypot(dx, dy) || 1;
+    for (let t = 0.05 * rng(); t < long; t += 0.02 + 0.07 * rng()) { const off = (rng() < 0.5 ? -1 : 1) * (l.floor_m / 2 - 0.06 + 0.2 * rng()), x = ax + (dx * t - dy * off) / long, y = ay + (dy * t + dx * off) / long, p = patch(x * 0.6, y * 0.6); if (rng() < 0.3 + 0.7 * p) out.push([x, y, tall(0.2 + 0.7 * p)]); }
+  }
+  for (const [x, y, ox, oy, run] of _tuftEdges(sc, rng)) { const p = 0.5 + 0.5 * Math.sin(run * 2.3 + 1.9 * Math.sin(run * 0.8)); if (_gdTopAt(lies, ox, oy) === 'lawn' && rng() < 0.45 + 0.55 * p) out.push([x, y, tall(0.12 + 0.5 * p)]); }
   // And what comes up at the edge of ground that is kept bare: grass has no line it stops at.
   for (const s of sc.surfaces || []) if (s.kind === 'bare' && s.ring && s.ring.length > 2) for (const [x, y] of _tuftRim(s.ring, rng)) out.push([x, y, tall(0.55)]);
   return out.length > FEET.most ? out.filter((_, i) => Math.floor(i * FEET.most / out.length) !== Math.floor((i + 1) * FEET.most / out.length)) : out;

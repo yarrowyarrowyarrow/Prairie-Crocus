@@ -138,8 +138,8 @@ class WindowsByRule(unittest.TestCase):
             self.assertEqual(len(wins), 1, (height, top))
             sill, head = wins[0][5:7]
             self.assertAlmostEqual(head - sill, self.h.SMALL_H, places=2)
-            self.assertLessEqual(head, top - 0.15)
-            self.assertGreater(sill, 0.9)
+            self.assertLessEqual(head, top - 0.4, "it is behind the gutter")
+            self.assertGreater(sill, 0.85)
 
     def test_low_walls_and_tree_crowns_get_none(self):
         shed = dict(_HOUSE, height_m=2.0, roof={"form": "flat"})

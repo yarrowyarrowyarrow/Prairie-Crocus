@@ -282,7 +282,7 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
   const mesh = new THREE.Mesh(mat.defines && mat.defines.GD_PLACED      // stepping stones, whole ones (V4.81)
     ? stonesLaid(ring, terrain, up, 1 / mat.userData.ground.uGdSize.value.x)
-    : mat.defines && mat.defines.GD_SHORE && typeof softSurface === 'function' ? softSurface(ring, terrain, up, look.tile)
+    : mat.defines && mat.defines.GD_SHORE && typeof softSurface === 'function' ? softSurface(ring, terrain, up, look.tile, (GROUND_LOOK[mat.userData.look] || {}).soft)
     : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile), mat);      // V5.12: down a dip, over a mound
   if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
@@ -468,7 +468,7 @@ function* siteSteps(group, sc) {
       mat.userData.look = 'custom';
     }
     _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.base);
-    if (flags) flagsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
+    if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
   }
   for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
     if (ln.kind === 'strip' && SURFACE_LOOK[ln.look]) {

@@ -484,6 +484,12 @@ const MAT_PRESETS = {
             detailAmount: 0.30 },
 };
 
+// (Blended in the opaque pass, after the ground and before the wood that stands in
+// it: it lies 3 cm up, and cut a dark band across every stem's foot until V4.63.)
+const softShadow = (opacity) => new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  depthWrite: false, color: 0x2b3a20, opacity });
+
 function ensurePlantMats() {
   if (MATS) return;
   if (!SHADOW_TEX) SHADOW_TEX = makeShadowTexture();
@@ -519,13 +525,10 @@ function ensurePlantMats() {
     simple:  plantMaterial({ roughness: 0.9, wind: 0.06 }),
     ground:  plantMaterial({ roughness: 0.95, wind: 0.02, vertexColors: true }),
     // Slightly lighter than pre-V2.12 — ACES tone mapping deepens darks.
-    // (Blended in the opaque pass, after the ground and before the wood that
-    // stands in it: it lies 3 cm up, and cut a dark band across every stem's foot
-    // until V4.63.)
-    shadow:  new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: false,
-               blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor,
-               blendDst: THREE.OneMinusSrcAlphaFactor,
-               depthWrite: false, color: 0x2b3a20, opacity: 0.7 }),
+    shadow: softShadow(0.7),
+    // Under a crown on a trunk there is less sky and as much sun: as dark as a shrub's
+    // it was a second shadow beside the tree's own (V5.12).
+    shade: softShadow(0.2),
   };
 }
 
@@ -922,9 +925,11 @@ function* plantsSteps(group, plants, month, year, terrain) {
   const shadowed = byKind.tree
     .concat(byKind.shrub.filter(p => (p.height_m || 0) > 1.2))
     .filter(p => (p.opacity ?? 1) >= 0.2);
-  if (shadowed.length && !(typeof snowLies === 'function' && snowLies())) {      // (on snow a flat disc is half under it: 02j-snow.js)
-    const sh = instancedMesh(GEO.shadow, shadowed.length, MATS.shadow, false);
-    shadowed.forEach((p, i) => {
+  const clear = (p) => p.plant_type === 'tree' && p.foliage_type !== 'evergreen';
+  for (const [under, mat] of [[shadowed.filter((p) => !clear(p)), MATS.shadow], [shadowed.filter(clear), MATS.shade]]) {
+    if (!under.length || (typeof snowLies === 'function' && snowLies())) continue;      // (on snow a flat disc is half under it: 02j-snow.js)
+    const sh = instancedMesh(GEO.shadow, under.length, mat, false);
+    under.forEach((p, i) => {
       const c = Math.max(0.4, p.canopy_m) * 1.35;
       onGround(p.x, p.y, terrain, 0.03); _s.set(c, 1, c);   // sets _v and _q
       _m.compose(_v, _q, _s);

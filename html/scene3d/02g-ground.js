@@ -37,7 +37,7 @@
 const GROUND_OF = {
   lawn: { make: 'grass', size: 1.0, px: 1024, deep: 0.05, through: 0.45, blades: 19000,
           long: [0.04, 0.085], wide: [0.0018, 0.0042], lean: [0.05, 0.75], bend: [0.35, 1.5], cut: 0.049,
-          low: '#66764a', high: ['#7a9c5c', '#668f55', '#8aa763', '#588653'], straw: 0.07, thatch: 2600 },
+          low: '#66764a', high: ['#7a9c5c', '#668f55', '#8aa763', '#588653', '#93aa6b', '#5d895d'], straw: 0.05, thatch: 2600 },
   // Waking in April: last year's blades, bleached, the new ones just showing.
   lawn_asleep: { make: 'grass', size: 1.0, px: 1024, deep: 0.045, through: 0.3, blades: 17000,
           long: [0.035, 0.08], wide: [0.0016, 0.0036], lean: [0.35, 1.15], bend: [0.3, 1.1], cut: 0.045,

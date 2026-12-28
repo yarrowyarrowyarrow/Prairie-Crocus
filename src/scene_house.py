@@ -169,7 +169,7 @@ def windows_for(bld: dict, door_list: list) -> list:
                     round(head, 2)])
 
     if small:
-        head = min(SMALL_HEAD, top - 0.3)
+        head = min(SMALL_HEAD, top - 0.42)         # clear of the gutter
         for wall in sorted(walls, key=lambda w: -w[6]):
             if (wall[6] >= SMALL_W + 2 * CORNER_M
                     and not _doors_on(wall, door_list)):

@@ -37,7 +37,7 @@ def bee_log():
     t = Thing(11)
     rng = t.rng
     L, R, cy = 1.14, 0.158, 0.262
-    big, fine = Waves(rng, 0.010, (1, 3), (0.2, 1.4)), Waves(rng, 0.0022, (4, 9), (1.0, 5.0))
+    big, fine = Waves(rng, 0.0062, (1, 3), (0.2, 1.4)), Waves(rng, 0.0022, (4, 9), (1.0, 5.0))
     burl = lambda u, v, u0, v0, h, w: h * np.exp(-((u - u0) ** 2 + (R * np.angle(np.exp(1j * (v - v0)))) ** 2) / (2 * w * w))
 
     def rad(u, v):
@@ -45,7 +45,7 @@ def bee_log():
 
     def at(u, v, up=0.0):                    # v: 0 faces the front (+z), a quarter turn is the top
         r = rad(u, v) + up
-        bend = 0.012 * np.sin(u / L * np.pi * 0.9)
+        bend = 0.010 * np.cos(u / L * np.pi * 0.9)      # a little up in the middle, as a trunk seldom is straight
         return np.stack([u, cy + bend + r * np.sin(v), r * np.cos(v)], 1)
 
     nv, nu = 32, 30
@@ -54,7 +54,8 @@ def bee_log():
     uv = _uv("bare", 1, 0.10)
     # Where the bark still holds: along its back and over its top, coming away toward the front.
     rag, tear = Waves(rng, 0.34, (1, 4), (0.4, 2.2)), Waves(rng, 0.16, (3, 9), (2.0, 9.0), 20)
-    has_bark = lambda u, v: np.abs(np.angle(np.exp(1j * (v - 2.62)))) * -1 + 1.42 + rag(u, v) + tear(u, v)
+    # (Not under it: its lower edge, seen from in front, was scraps hanging in the air.)
+    has_bark = lambda u, v: np.abs(np.angle(np.exp(1j * (v - 2.40)))) * -1 + 1.20 + rag(u, v) + tear(u, v)
     front = lambda v: (v > -0.72) & (v < 1.0)
     # The drilled side, laid out in small panels, each with a hole or none.
     P0 = lambda u, v: at(np.asarray(u, float), np.asarray(v, float))

@@ -49,8 +49,8 @@ Object.assign(GROUND_OF, {
 
 Object.assign(GROUND_LOOK, {
   rock:         { of: 'scree', vary: [0.05, 0.11, 0.07], shine: 0.03, glow: 0 },
-  young_meadow: { of: 'bunch', asleep: 'bunch_asleep', vary: [0.13, 0.2, 0.5], shine: 0.04, glow: 0.42, cut: true, shore: true },
-  meadow:       { of: 'prairie', asleep: 'prairie_asleep', vary: [0.16, 0.24, 0.6], shine: 0.04, glow: 0.42, cut: true, shore: true },
+  young_meadow: { of: 'bunch', asleep: 'bunch_asleep', vary: [0.13, 0.2, 0.5], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.6, rag: 0.8 },
+  meadow:       { of: 'prairie', asleep: 'prairie_asleep', vary: [0.16, 0.24, 0.6], shine: 0.04, glow: 0.42, cut: true, shore: true, soft: 0.8, rag: 0.8 },
   rain_garden:  { of: 'shreds', vary: [0.1, 0.16, 0], shine: 0.02, glow: 0 },
   // Its floor, where the rain stands and what it carried settles: damp, and as it nears the sides only what stands highest.
   rain_floor:   { of: 'shreds', tint: [0.62, 0.62, 0.64], vary: [0.1, 0.16, 0], shine: 0.05, glow: 0, cut: true, shore: true },

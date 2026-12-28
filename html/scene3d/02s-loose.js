@@ -27,7 +27,7 @@ const LOOSE = {
     mulch: [{ as: 'chip', per: 34, rim: 30, out: 0.16, long: [0.018, 0.066], wide: [0.16, 0.34], lie: 0.4, up: 0.006, tones: 'mulch', light: 0.92 }],
     wood_chips: [{ as: 'chip', per: 34, rim: 34, out: 0.18, long: [0.018, 0.066], wide: [0.16, 0.34], lie: 0.4, up: 0.006, tones: 'mulch', light: 1.5 }],
     rain_garden: [{ as: 'chip', per: 26, rim: 26, out: 0.14, long: [0.03, 0.1], wide: [0.07, 0.16], lie: 0.35, up: 0.005, tones: 'shreds', light: 0.95 }],
-    bed: [{ as: 'lump', per: 34, rim: 26, out: 0.07, long: [0.008, 0.042], wide: [0.7, 1], lie: 3, up: 0.2, tones: 'bed', light: 0.82 }],
+    bed: [{ as: 'lump', per: 40, rim: 9, out: 0.05, long: [0.008, 0.042], wide: [0.7, 1], lie: 3, up: 0.16, tones: 'bed', light: 1.12 }],        // (what stands clear of the soil dries first)
     bare: [{ as: 'lump', per: 9, rim: 5, out: 0.05, long: [0.006, 0.024], wide: [0.7, 1], lie: 3, up: 0.22, tones: 'crust', light: 0.7 },
            { as: 'lump', per: 7, rim: 4, out: 0.09, long: [0.008, 0.034], wide: [0.66, 0.95], lie: 0.4, up: 0.1, tones: 'pebbles', light: 0.86 }],
     gravel: [{ as: 'lump', per: 10, rim: 64, out: 0.13, long: [0.009, 0.026], wide: [0.7, 1], lie: 3, up: 0.25, tones: 'gravel', light: 0.95 }],
@@ -89,7 +89,7 @@ const _lsTones = (of) => (of === 'pebbles' ? GROUND_OF.crust.pebbles : GROUND_OF
 // Every piece of `s` of one sort: [x, y, how long, how wide beside it, which way, how it leans, its share of the way out].
 function _lsLaid(sc, s, row, share, rng) {
   const ring = s.ring, taken = _tuftTaken(sc, s), box = _tuftBox(ring, 0), out = [], cell = Math.sqrt(1 / (row.per * share)), size = () => row.long[0] + (row.long[1] - row.long[0]) * Math.pow(rng(), row.as === 'leaf' ? 0.9 : 2.2);
-  const put = (x, y, off) => { if (!taken(x, y)) out.push([x, y, size() * (1 - 0.35 * off), row.wide[0] + (row.wide[1] - row.wide[0]) * rng(), rng() * 6.283, off]); };
+  const put = (x, y, off) => { if (!taken(x, y)) out.push([x, y, size() * (1 - (row.as === 'lump' ? 0.65 : 0.35) * off), row.wide[0] + (row.wide[1] - row.wide[0]) * rng(), rng() * 6.283, off]); };
   for (let y = box[1]; y < box[3]; y += cell) for (let x = box[0]; x < box[2]; x += cell) { const a = x + rng() * cell, b = y + rng() * cell; if (_inRing(a, b, ring)) put(a, b, 0); }
   // Past its edge, in drifts: many here, hardly any there.
   let run = rng() * 9; const step = 1 / (row.rim * share);

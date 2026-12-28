@@ -169,7 +169,9 @@ def scrap(t, at, up, kind):
         t.add("paint", P - d * 0.0005, -d, uv, [q[::-1] for q in tri], lit(0.84, 0.81, 0.76) * 0.9)
         return
     if kind == "leaf":
-        leaf(t, at, unit(np.asarray(up) + rng.normal(0, 0.25, 3)), rng.uniform(0.09, 0.15), lit([[0.50, 0.60, 0.33], [0.62, 0.68, 0.43], [0.42, 0.53, 0.29]])[rng.integers(3)])
+        # A cabbage's outer leaf, gone limp and torn: smaller scraps of it, no two facing one way.
+        for _ in range(3):
+            leaf(t, np.asarray(at) + rng.normal(0, 0.018, 3) * [1, 0.15, 1], unit(np.asarray(up) + rng.normal(0, 0.55, 3)), rng.uniform(0.028, 0.062), lit([[0.40, 0.47, 0.25], [0.50, 0.52, 0.31], [0.34, 0.41, 0.21]])[rng.integers(3)])
         return
     long, wide, turn_, tone = (rng.uniform(0.07, 0.12), 0.013, rng.uniform(1.5, 3.2), lit(0.86, 0.50, 0.16)) if kind == "peel" else (rng.uniform(0.05, 0.10), 0.0065, rng.uniform(0.6, 1.8), lit(0.80, 0.45, 0.18))
     n = 9
@@ -282,8 +284,8 @@ def rain_barrel():
         lo, hi = max(0.0, y - h / 2), min(H, y + h / 2)
         a, b = float(rr(lo)) + 0.0026, float(rr(hi)) + 0.0026
         t.put(None, (0, y0, 0))
-        tone = rng.uniform(0.62, 0.78)
-        t.turned([(a - 0.0026, lo), (a, lo + 0.0004), ((a + b) / 2 + 0.0004, (lo + hi) / 2), (b, hi - 0.0004), (b - 0.0026, hi)], "zinc", 60, S["zinc"], tint=tone * np.array([1.0, 0.97, 0.93]))
+        tone = rng.uniform(0.44, 0.54)
+        t.turned([(a - 0.0026, lo), (a, lo + 0.0004), ((a + b) / 2 + 0.0004, (lo + hi) / 2), (b, hi - 0.0004), (b - 0.0026, hi)], "zinc", 60, S["zinc"], tint=tone * np.array([1.0, 0.92, 0.82]))
         v = rng.uniform(1.1, 2.1)
         t.turned([(a, lo + 0.001), (a + 0.0022, lo + 0.0014), (b + 0.0022, hi - 0.0014), (b, hi - 0.001)], "zinc", 5, S["zinc"], tint=tone * 0.95, arc=(v, v + 0.17))
         t.put()
@@ -304,8 +306,9 @@ def rain_barrel():
     t.pole([p, p + d * 0.050], 0.0135, "brass", 14, S["brass"], 0.1, caps=(False, False), tint=0.9)
     # And from it a hose down its side and away over the grass.
     e = np.array([-d[2], 0, d[0]])
-    way = [d * (r + 0.026) + [0, yo, 0], d * (r + 0.062) + [0, yo - 0.004, 0], d * (r + 0.094) + [0, yo - 0.040, 0], d * (r + 0.101) + e * 0.004 + [0, yo - 0.12, 0], d * (rb + 0.062) + e * 0.014 + [0, yo - 0.40, 0],
-           d * (rb + 0.050) + e * 0.030 + [0, 0.30, 0], d * (rb + 0.064) + e * 0.046 + [0, 0.10, 0], d * (rb + 0.115) + e * 0.075 + [0, 0.026, 0], d * (rb + 0.22) + e * 0.13 + [0, 0.0155, 0], d * (rb + 0.35) + e * 0.24 + [0, 0.0155, 0], d * (rb + 0.43) + e * 0.40 + [0, 0.0155, 0]]
+    way = [d * (r + 0.026) + [0, yo, 0], d * (r + 0.070) + [0, yo - 0.003, 0], d * (r + 0.112) + [0, yo - 0.036, 0], d * (r + 0.132) + e * 0.010 + [0, yo - 0.12, 0], d * (rb + 0.112) + e * 0.034 + [0, yo - 0.36, 0],
+           d * (rb + 0.088) + e * 0.062 + [0, 0.40, 0], d * (rb + 0.096) + e * 0.082 + [0, 0.17, 0], d * (rb + 0.140) + e * 0.110 + [0, 0.040, 0], d * (rb + 0.220) + e * 0.170 + [0, 0.011, 0], d * (rb + 0.285) + e * 0.270 + [0, 0.009, 0],
+           d * (rb + 0.270) + e * 0.385 + [0, 0.009, 0], d * (rb + 0.315) + e * 0.490 + [0, 0.010, 0]]
     hose = lit(0.22, 0.34, 0.25)
     t.pole(curve(way, 54), 0.0150, "paint", 10, S["paint"], 0.1, caps=(False, True), cap="iron", tint=hose)
     t.pole([p + d * 0.030, p + d * 0.044], 0.0172, "zinc", 14, S["zinc"], 0.1, caps=(True, True), cap="zinc", tint=0.8)
@@ -699,10 +702,17 @@ def downspout():
     path = np.vstack([[[0, 0.292, z]], bend, [bend[-1] + e * 0.03, bend[-1] + e * 0.31]])
     crimp = np.r_[1.05, 1.04, 0.975, 1.03, 0.975, 1.03, 0.975, 1.03, 0.975, 1.03, 1.0, 1.0]
     sweep(t, path, sec, "paint", (0, 1, 1), tone, "foot", scale=crimp)
-    sweep(t, path[-2:], sec * 0.93, "paint", (0, 1, 1), 0.10, "foot")
-    end = path[-1]
-    ring = np.array([end + np.array([1, 0, 0]) * p[0] * 0.95 + unit(np.cross([1.0, 0, 0], e)) * -p[1] * 0.95 - e * 0.012 for p in sec])
-    t.end(ring, e, "iron", tint=0.12, group="foot")
+    # Its mouth: the inside of its last few centimetres, dark, and nothing behind the rest of its skin.
+    at = lambda q, k: np.array([q + np.array([1, 0, 0]) * p[0] * k + unit(np.cross([1.0, 0, 0], e)) * -p[1] * k for p in sec])
+    lip, deep = at(path[-1], 0.965), at(path[-1] - e * 0.05, 0.93)
+    m = len(sec)
+    inward = unit(np.vstack([path[-1] - lip, path[-1] - e * 0.05 - deep]))
+    t.add("paint", np.vstack([lip, deep]), inward, np.vstack([lip, deep])[:, :2] / S["paint"],
+          [q for j in range(m) for q in ((j, (j + 1) % m, m + j), ((j + 1) % m, m + (j + 1) % m, m + j))], 0.12, "foot")
+    rim = at(path[-1], 1.0)
+    t.add("paint", np.vstack([rim, lip]), np.tile(e, (2 * m, 1)), np.vstack([rim, lip])[:, :2] / S["paint"],
+          [q for j in range(m) for q in ((j, (j + 1) % m, m + j), ((j + 1) % m, m + (j + 1) % m, m + j))], tone * 0.8, "foot")
+    t.end(deep, e, "iron", tint=0.10, group="foot")
     for y in (0.0, ):
         box(t, (-0.052, y - 0.0125, z - 0.031), (0.052, y + 0.0125, z + 0.0330), "paint", tone * 0.97, 0.002, "strap")
         for s in (-1, 1):
@@ -723,7 +733,9 @@ def downspout():
     N = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)))
     N *= np.where(N[..., 1:2] < -0.2, -1, 1)
     tri = [q for i in range(n - 1) for j in range(m - 1) for q in ((i * m + j, i * m + j + 1, i * m + m + j), (i * m + j + 1, i * m + m + j + 1, i * m + m + j))]
-    t.add("concrete", P.reshape(-1, 3), N.reshape(-1, 3), np.stack([P[..., 0], P[..., 2] + P[..., 1]], -1).reshape(-1, 2) / S["concrete"], tri, 1.0, "foot")
+    # (Its sheet goes round it, up one side and down the other: laid from above it ran down the sides in streaks.)
+    over = np.concatenate([np.zeros((n, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1)
+    t.add("concrete", P.reshape(-1, 3), N.reshape(-1, 3), np.stack([over, P[..., 2]], -1).reshape(-1, 2) / S["concrete"], tri, 1.0, "foot")
     for i, s in ((0, -1), (n - 1, 1)):
         q = P[i]
         low = q * [1, 0, 1]

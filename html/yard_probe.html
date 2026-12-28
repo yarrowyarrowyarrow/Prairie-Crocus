@@ -82,10 +82,22 @@ function inRing(x, y, ring) {
   }
   return inside;
 }
+// The ground at a place as it lies: a bed is heaped and a rain garden dug (V5.12), so what is said of a height is how far
+// over that it is.
+function under(w, x, y) { return w.groundHeightAt ? w.groundHeightAt(x, y, w.eval('lastTerrain')) : 0; }
+// How high the first bed that is heaped lies in its own middle, on the path across it, a hand from that path's edge, and
+// under the frame that stands in it.
+function heap(w, sc) {
+  const box = (s) => { const xs = s.ring.map((p) => p[0]), ys = s.ring.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const all = sc.surfaces || [], bed = all.find((s) => s.kind === 'bed' && s.mound_m), path = all.find((s) => s.kind === 'path'), frame = all.find((s) => s.kind === 'bed' && s.lift_m);
+  if (!bed || !path || !frame) return null;
+  const b = box(bed), p = box(path), f = box(frame), y = (b[1] + b[3]) / 2, at = (x, y_) => +under(w, x, y_).toFixed(4);
+  return { bed: at(b[0] + 0.25 * (b[2] - b[0]), y), path: at((p[0] + p[2]) / 2, y), beside: at(p[2] + 0.08, y), frame: at((f[0] + f[2]) / 2, (f[1] + f[3]) / 2) };
+}
 function camera(w) {
   const c = w.eval('camera.position'), t = w.eval('controls.target');
   const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
-  return { at: r(c), looks_at: r(t), far: +c.distanceTo(t).toFixed(2) };
+  return { at: r(c), looks_at: r(t), far: +c.distanceTo(t).toFixed(2), over: +(c.y - under(w, c.x, -c.z)).toFixed(2) };
 }
 
 // ── what the ground is (V3.45) ──────────────────────────────────────────────
@@ -124,12 +136,12 @@ function site(w) {
   const things = {}; let tops = null;
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh) continue;
-    const row = (a) => ({ name: a.name, look: o.material.userData.look || '',
+    const P = o.geometry.attributes.position, row = (a) => ({ name: a.name, look: o.material.userData.look || '',
                          colour: seen(w, o.material), order: a.order,
                          solid: o.material.depthWrite,           // hides what is behind it (V4.76)
                          snow: !!snow && o.material.map === snow,
                          shown: o.visible,                       // not buried (V4.83)
-                         lift: +o.geometry.attributes.position.getY(a.from).toFixed(4) });
+                         lift: +(P.getY(a.from) - under(w, P.getX(a.from), -P.getZ(a.from))).toFixed(4) });
     if (o.name === 'ground') out.ground = row(areas(o)[0]);
     // The layer of it, and what lies on a raised bed and a roof (02j-snow.js, V4.83).
     else if (/^(snow|bed-snow|roof-snow)$/.test(o.name)) out.snow[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material) });
@@ -191,7 +203,7 @@ function bodies(w, id) {
     if (i < 0) return;
     o.getMatrixAt(i, m); m.decompose(p, q, s);
     if (o.instanceColor) o.getColorAt(i, c); else c.set(0xffffff);
-    rows.push({ tall: +s.y.toFixed(4), base: +p.y.toFixed(3),
+    rows.push({ tall: +s.y.toFixed(4), base: +(p.y - under(w, p.x, -p.z)).toFixed(3),
                 rgb: [+c.r.toFixed(3), +c.g.toFixed(3), +c.b.toFixed(3)] });
   });
   return rows;
@@ -209,7 +221,7 @@ function timeline(w) {
   const rings = [], m = new w.THREE.Matrix4(), p = new w.THREE.Vector3();
   for (const o of group ? group.children : []) for (let i = 0; i < o.count; i++) {
     o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-    rings.push([+p.x.toFixed(2), +(-p.z).toFixed(2), +p.y.toFixed(3), o.userData.note]);
+    rings.push([+p.x.toFixed(2), +(-p.z).toFixed(2), +(p.y - under(w, p.x, -p.z)).toFixed(3), o.userData.note]);
   }
   const px = (el) => parseFloat(doc.defaultView.getComputedStyle(el).fontSize);
   const rows = panel ? Array.from(panel.querySelectorAll('button')) : [];
@@ -326,6 +338,7 @@ async function measure(w, job) {
   res.street = camera(w);
   w.permaSetCameraPreset('walk');
   res.in_yard = camera(w);
+  res.heap = heap(w, sc);
 
   // 8. Walk the garden: where he starts, which way he faces, and the walls.
   w.permaSetWalkMode(true);

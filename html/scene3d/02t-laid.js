@@ -1,4 +1,4 @@
-// html/scene3d/02t-laid.js — stone and brick that somebody laid (V5.12, F431).
+// html/scene3d/02t-laid.js — stone, brick and boards that somebody laid (V5.12, F431).
 //
 // Part of the Prairie Crocus 3D viewer: a classic script sharing the global
 // scope with its siblings (see any chunk's header). No ES import or export.
@@ -13,19 +13,20 @@
 //   flagsLaid(group, …)    those, on a bed of grit: a surface of its own (`flag_bed`, 02c-site.js asks)
 //   courseLaid(group, …)   a row of whole pavers round the ones that are cut
 //   wallLaid(group, …)     a wall of blocks, each as deep as the wall is (tools/yard_things/stones.py)
+//   boardsLaid(group, …)   a deck's floor, board by board, along its longest side
 //
 // Which stone lies where is nobody's record and is not drawn as one: a path is of the
 // size and the kind it was drawn with. Under snow, and at Stylised, they are the
 // pictures they were (02g-ground.js, 02i-uprights.js).
 
 // `each`: how far from the middle of one flag to the next; `joint`: between two; `proud`: how far over their bed they lie.
-const FLAG = { each: 0.47, joint: 0.03, proud: [0.009, 0.019], edge: 0.008, most: 1000, tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585', '#b1a18d', '#aca596'] };
+const FLAG = { each: 0.47, joint: 0.03, proud: [0.003, 0.011], edge: 0.0055, most: 1000, tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585', '#b1a18d', '#aca596'] };
 const COURSE = { long: 0.2, wide: 0.1 };                // a paver on its end, and beside the next
 const WALL = { rows: [0.1, 0.19], long: [0.2, 0.46], gap: 0.006, most: 1100, tones: ['#9a958c', '#8b867d', '#aba596', '#7f7b74', '#a39b8b', '#918f8a', '#a08f7e'] };
 
 GROUND_LOOK.flag_bed = { of: 'grit', vary: [0.08, 0.16, 0.1], shine: 0.01, glow: 0, cut: true, shore: true };
 SURFACE_LOOK.flag_bed = Object.assign({}, SURFACE_LOOK.gravel, { base: '#847660' });
-UPRIGHT_LOOK.course = { vary: [0.04, 0.12, 0.06], shine: 0.02, glow: 0, face: true };
+UPRIGHT_LOOK.course = { vary: [0.07, 0.2, 0.08], shine: 0.02, glow: 0, face: true };
 
 // ── where a path's stones lie ───────────────────────────────────────────────
 
@@ -111,7 +112,7 @@ function wallTone(rng) { return _ldLit(_ldTone('flag', WALL.tones[Math.floor(rng
 function _ldLit(tone, k) { return tone.map((v) => v * k); }
 
 function flagsLaid(group, s, terrain) {
-  const flags = flagsIn(s.ring), look = SURFACE_LOOK.flagstone, up = _SITE_LIFT_M * (look.rank + 1) + (s.lift_m || 0), S = THINGS.told.looks.flag.m, tones = FLAG.tones.map((h) => _ldTone('flag', h)), pos = [], nor = [], uv = [], col = [], ix = [];
+  const flags = flagsIn(s.ring), up = 0.004 + (s.lift_m || 0), S = THINGS.told.looks.flag.m, tones = FLAG.tones.map((h) => _ldTone('flag', h)), pos = [], nor = [], uv = [], col = [], ix = [];
   if (!flags.length) return 0;
   flags.forEach((ring, f) => {
     const rng = mulberry32((Math.round(ring[0][0] * 1000) * 7919) ^ Math.round(ring[0][1] * 1000)), n = ring.length, mx = ring.reduce((a, p) => a + p[0], 0) / n, my = ring.reduce((a, p) => a + p[1], 0) / n;
@@ -131,7 +132,7 @@ function flagsLaid(group, s, terrain) {
   const geo = new THREE.BufferGeometry(), v = pos.length / 3;
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(new Uint8Array(v), 1, true)); geo.setIndex(ix);
-  const mesh = new THREE.Mesh(geo, thingMat('flag'));
+  const mesh = new THREE.Mesh(geo, thingMat('flag', 'low'));
   mesh.name = 'flagstones'; mesh.receiveShadow = true; mesh.userData.count = flags.length;
   group.add(mesh);
   return flags.length;
@@ -146,13 +147,17 @@ function courseLaid(group, s, terrain, month) {
   const P = turn > 0 ? ring : ring.slice().reverse(), way = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1e-6; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l, l]; });
   // In from corner i by the row's width along both its sides.
   const inn = P.map(([x, y], i) => { const a = way[(i + n - 1) % n], b = way[i], nx = -(a[1] + b[1]), ny = a[0] + b[0], k = 2 * W / Math.max(0.5, nx * nx + ny * ny); return [x + nx * k, y + ny * k]; });
+  const square = (i) => { const p = way[i], q = way[(i + 1) % n]; return Math.abs(p[0] * q[0] + p[1] * q[1]) < 0.06 && p[0] * q[1] - p[1] * q[0] > 0 && p[2] > 3 * W && q[2] > 3 * W; };
   const up = _SITE_LIFT_M * (SURFACE_LOOK.pavers.rank + 1) + (s.lift_m || 0) + 0.004, pos = [], nor = [], face = [], tan = [], ix = [];
   for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, [dx, dy, l] = way[i], a = P[i], b = P[j], c = inn[j], d = inn[i], from = (d[0] - a[0]) * dx + (d[1] - a[1]) * dy, to = (c[0] - a[0]) * dx + (c[1] - a[1]) * dy;
+    const j = (i + 1) % n, [dx, dy, l] = way[i], a = P[i], b = P[j], c = inn[j], d = inn[i], h = (i + n - 1) % n, long = l > 3 * W;
+    // At a square corner one side's bricks run on to the end and the other's begin beside them, as they are laid: cut to
+    // meet along a slant, the last ones were slivers.
+    const from = long && square(h) ? W : (d[0] - a[0]) * dx + (d[1] - a[1]) * dy, to = long && square(i) ? l : (c[0] - a[0]) * dx + (c[1] - a[1]) * dy, first = long && square(h) ? W : 0;
     if (l < 0.02 || to <= from) continue;
     const many = Math.max(1, Math.round(l / COURSE.wide)), k = many * COURSE.wide / l, cuts = Math.max(1, Math.ceil(l / 0.8)), col = (i % 6) * W;
     const put = (x, y, u, v) => { pos.push(x, groundHeightAt(x, y, terrain) + up, -y); nor.push(0, 1, 0); face.push(col + 0.001 + u * 0.99, v * k + i * 0.3, 0.02, 0); tan.push(-dy, 0, -dx); };
-    for (let q = 0; q <= cuts; q++) { const t = q / cuts, o = l * t, e = from + (to - from) * t; put(a[0] + dx * o, a[1] + dy * o, 0, o); put(a[0] + dx * e - dy * W, a[1] + dy * e + dx * W, W, e); if (q) { const z = pos.length / 3 - 4; ix.push(z, z + 2, z + 1, z + 1, z + 2, z + 3); } }
+    for (let q = 0; q <= cuts; q++) { const t = q / cuts, o = first + (l - first) * t, e = from + (to - from) * t; put(a[0] + dx * o, a[1] + dy * o, 0, o); put(a[0] + dx * e - dy * W, a[1] + dy * e + dx * W, W, e); if (q) { const z = pos.length / 3 - 4; ix.push(z, z + 2, z + 1, z + 1, z + 2, z + 3); } }
   }
   const geo = new THREE.BufferGeometry(), set = (name, all, size) => geo.setAttribute(name, new THREE.Float32BufferAttribute(all, size));
   set('position', pos, 3); set('normal', nor, 3); set('uv', new Float32Array(pos.length / 3 * 2), 2); set('aFace', face, 4); set('aTan', tan, 3); geo.setIndex(ix);
@@ -199,3 +204,86 @@ function wallLaid(walls, terrain) {
   }
   return all;
 }
+
+// ── a deck's floor ──────────────────────────────────────────────────────────
+
+// `wide`: a board; `gap`: between two; `joist`: from one joist to the next, where boards end and screws go in; `long`: the lengths they come in.
+const BOARD = { look: 'cedar', wide: 0.138, gap: 0.0054, joist: 0.4, long: [1.6, 3.9], most: 1500, tones: ['#a08469', '#a98e72', '#917760', '#a58f79', '#9a8068', '#8e7c69', '#ab9076'] };
+function boardsLie(s, month) { return !!(s.kind === 'deck' && s.ring && s.ring.length > 2 && QUALITY > 0 && !seasonSnow(month || 6) && typeof THINGS !== 'undefined' && THINGS.told && THINGS.told.looks[BOARD.look]); }
+
+// Where they lie: `{way, from, rows: [{v0, v1, pieces: [[[va, u at its start, u at its end], [vb, …]], starts at a joint, ends at one, its number]}]}`,
+// u along them and v across, metres. Whole boards from one side to the other; no joint beside another; each joint on a joist.
+function boardsIn(ring) {
+  const n = ring.length; let best = 0, way = [1, 0], from = ring[0];
+  ring.forEach((p, i) => { const q = ring[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > best + 0.02) { best = l; way = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; from = p; } });
+  const [dx, dy] = way, P = ring.map(([x, y]) => [(x - from[0]) * dx + (y - from[1]) * dy, (y - from[1]) * dx - (x - from[0]) * dy]), us = P.map((p) => p[0]), vs = P.map((p) => p[1]);
+  const lo = Math.min(...vs), hi = Math.max(...vs), a = Math.min(...us), b = Math.max(...us), many = Math.max(1, Math.round((hi - lo) / (BOARD.wide + BOARD.gap))), pitch = (hi - lo) / many, rng = mulberry32((Math.round(from[0] * 100) * 7919) ^ Math.round(from[1] * 100) ^ 0xb0a), rows = [];
+  const cross = (c) => { const out = []; for (let i = 0; i < n; i++) { const [ua, va] = P[i], [ub, vb] = P[(i + 1) % n]; if ((va > c) !== (vb > c)) out.push(ua + (c - va) * (ub - ua) / (vb - va)); } return out.sort((p, q) => p - q); };
+  let was = [];
+  for (let r = 0; r < many; r++) {
+    const v0 = lo + r * pitch, v1 = v0 + pitch, joints = [], pieces = [], at = [v0, v1];
+    for (let u = a + BOARD.joist * Math.round((0.4 + rng() * BOARD.long[1]) / BOARD.joist); u < b - 0.7; u += BOARD.joist * Math.round(_gdBetween(rng, BOARD.long) / BOARD.joist)) { if (was.some((w) => Math.abs(w - u) < 0.1)) u += BOARD.joist; if (u < b - 0.7) joints.push(u); }
+    was = joints;
+    // Cut across wherever its outline turns, or meets a joint, so that what lies between two cuts has four straight sides.
+    P.forEach(([ua, va], i) => { const [ub, vb] = P[(i + 1) % n]; at.push(va); for (const j of joints) if ((ua < j) !== (ub < j)) at.push(va + (j - ua) * (vb - va) / (ub - ua)); });
+    const cuts = at.filter((v) => v >= v0 && v <= v1).sort((p, q) => p - q).filter((v, i, all) => !i || v - all[i - 1] > 1e-4), ends = [-1e9, ...joints, 1e9];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const e = Math.min(1e-5, (cuts[k + 1] - cuts[k]) / 4), p = cross(cuts[k] + e), q = cross(cuts[k + 1] - e);
+      for (let i = 0; i + 1 < Math.min(p.length, q.length); i += 2) for (let j = 0; j + 1 < ends.length; j++) {
+        const [s, t] = [ends[j], ends[j + 1]], c = (x) => Math.min(t, Math.max(s, x)), pa = c(p[i]), pb = c(p[i + 1]), qa = c(q[i]), qb = c(q[i + 1]);
+        if (pb - pa > 1e-3 || qb - qa > 1e-3) pieces.push([[cuts[k], pa, pb], [cuts[k + 1], qa, qb], s > -1e8 && pa <= s + 1e-6 && qa <= s + 1e-6 ? s : null, t < 1e8 && pb >= t - 1e-6 && qb >= t - 1e-6 ? t : null, j]);
+      }
+    }
+    rows.push({ v0, v1, pieces });
+  }
+  return { way, from, at: a, rows };
+}
+
+function boardsLaid(group, s, terrain) {
+  const { way: [dx, dy], from, at, rows } = boardsIn(s.ring), S = THINGS.told.looks[BOARD.look].m, up = _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1) + s.lift_m + 0.003, tones = BOARD.tones.map((h) => _ldTone(BOARD.look, h)), pos = [], nor = [], uv = [], col = [], board = [], ends = [], ix = [];
+  if (rows.length > BOARD.most) return 0;
+  let many = 0;
+  rows.forEach(({ v0, v1, pieces }, r) => {
+    const own = new Map();
+    for (const [p, q, start, end, j] of pieces) {
+      if (!own.has(j)) { const rng = mulberry32((r * 7919) ^ (j * 104729) ^ 0x5b), tone = tones[Math.floor(rng() * tones.length)]; own.set(j, { tone: _ldLit(tone, 0.9 + 0.22 * rng()), strip: Math.floor(rng() * 6), side: 0.003 + 0.02 * rng(), run: rng(), turn: rng() < 0.5 ? -1 : 1, high: 0.0024 * (rng() - 0.5), lean: 0.03 * (rng() - 0.5), dip: 0.012 * (rng() - 0.5) }); many++; }
+      const o = own.get(j), cuts = terrain ? Math.max(1, Math.ceil(Math.max(p[2] - p[1], q[2] - q[1]) / 0.8)) : 1, first = pos.length / 3;
+      for (let c = 0; c <= cuts; c++) for (const [v, ua, ub] of [p, q]) {
+        const u = ua + (ub - ua) * c / cuts, x = from[0] + u * dx - v * dy, y = from[1] + u * dy + v * dx, off = v - (v0 + v1) / 2;
+        pos.push(x, groundHeightAt(x, y, terrain) + up + o.high + o.lean * off, -y); nor.push(o.dip * dx + o.lean * dy, 1, -(o.dip * dy - o.lean * dx));
+        uv.push(o.turn * u / S + o.run, 1 - o.strip / 6 - (o.side + v - v0) / S); col.push(...o.tone.map((k) => Math.min(255, k)), 255); board.push(off, (v1 - v0) / 2, u - at, 0); ends.push(start === null ? 9 : u - start, end === null ? 9 : end - u);
+      }
+      for (let c = 0; c < cuts; c++) { const k = first + 2 * c; ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
+  });
+  const geo = new THREE.BufferGeometry(), v = pos.length / 3, set = (name, all, size) => geo.setAttribute(name, new THREE.Float32BufferAttribute(all, size));
+  set('position', pos, 3); set('normal', nor, 3); set('uv', uv, 2); set('aBoard', board, 4); set('aEnds', ends, 2);
+  geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(new Uint8Array(v), 1, true)); geo.setIndex(ix);
+  const mesh = new THREE.Mesh(geo, thingMat(BOARD.look, 'boards'));
+  mesh.name = 'deck_floor'; mesh.receiveShadow = true; mesh.userData.count = many;
+  group.add(mesh);
+  return many;
+}
+
+// The gap between two boards, its eased edges and their screws are drawn by how much of a dot each fills: a line five millimetres
+// wide that is drawn or not drawn breaks into dashes as soon as somebody steps back.
+const _TG_HOW = {
+  low: null,          // as it is, and pulled a little toward the eye: it lies a finger over the ground (thingMat)
+  boards(shader) {
+    const f = (v) => v.toFixed(5);
+    shader.vertexShader = 'attribute vec4 aBoard;\nattribute vec2 aEnds;\nvarying vec4 vTgB; varying vec2 vTgE;\n' + shader.vertexShader.replace('vTgDry = aDry;', 'vTgDry = aDry; vTgB = aBoard; vTgE = aEnds;');
+    shader.fragmentShader = `varying vec4 vTgB; varying vec2 vTgE;
+float bdShare( float s, float h, float f ) { return ( clamp( s + 0.5 * f, - h, h ) - clamp( s - 0.5 * f, - h, h ) ) / f; }
+` + shader.fragmentShader.replace('float tgSees = vColor.a;', `float tgSees = vColor.a;
+float bdF = max( length( vec2( dFdx( vTgB.x ), dFdy( vTgB.x ) ) ), 1e-5 ), bdL = max( length( vec2( dFdx( vTgB.z ), dFdy( vTgB.z ) ) ), 1e-5 );
+float bdS = vTgB.y - abs( vTgB.x ), bdE = min( vTgE.x, vTgE.y );
+float bdGap = max( bdShare( bdS, ${f(BOARD.gap / 2)}, bdF ), bdShare( bdE, 0.0011, bdL ) ), bdEase = max( 0.0, bdShare( bdS, ${f(BOARD.gap / 2 + 0.0042)}, bdF ) - bdGap );
+float bdA = bdE < 0.06 ? abs( bdE - 0.019 ) : abs( mod( vTgB.z + ${f(BOARD.joist / 2)}, ${f(BOARD.joist)} ) - ${f(BOARD.joist / 2)} );
+float bdR = length( vec2( bdA, bdS - ${f(BOARD.gap / 2 + 0.024)} ) ), bdP = max( bdF, bdL ), bdScrew = ( 1.0 - smoothstep( 0.0040 - 0.5 * bdP, 0.0044 + 0.5 * bdP, bdR ) ) * min( 1.0, 0.00006 / ( bdP * bdP ) );
+diffuseColor.rgb *= ( 1.0 - 0.94 * bdGap ) * ( 1.0 - 0.14 * exp( - bdE * 30.0 ) ) * ( 1.0 - 0.10 * exp( - max( bdS, 0.0 ) * 160.0 ) );
+diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.075, 0.07, 0.065 ), 0.8 * bdScrew );
+tgSees *= 1.0 - 0.9 * bdGap;`).replace('normal = normalize( tbn * mapN );', `normal = normalize( tbn * mapN );
+{ vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), ra = cross( py, normal ), rb = cross( normal, px ); vec3 g = ( dFdx( vTgB.x ) * ra + dFdy( vTgB.x ) * rb ) * sign( dot( px, ra ) );
+  normal = normalize( normal + g / max( length( g ), 1e-9 ) * sign( vTgB.x ) * bdEase * 0.85 ); }`);
+  },
+};

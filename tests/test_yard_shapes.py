@@ -168,12 +168,26 @@ class DipsAndMounds(unittest.TestCase):
         self.assertGreater(rain["sunk_m"], 0.1)
         self.assertGreater(rain["bank_m"], 0.3)
         self.assertGreater(rock["mound_m"], 0.1)
-        for kind in ("bed", "water"):
-            row = _row(scene, kind)
-            self.assertFalse({"sunk_m", "mound_m", "bank_m"} & set(row), kind)
+        # Soil that was dug is heaped a little, far less than a rock garden.
+        bed = _row(scene, "bed")
+        self.assertNotIn("sunk_m", bed)
+        self.assertGreater(bed["mound_m"], 0.05)
+        self.assertLessEqual(bed["mound_m"], K.HEAP_M)
+        self.assertLess(bed["mound_m"], rock["mound_m"] / 2)
+        self.assertLessEqual(bed["bank_m"], 1.5, "it does not meet in a ridge")
+        # The top of water is level.
+        self.assertFalse({"sunk_m", "mound_m", "bank_m"}
+                         & set(_row(scene, "water")))
         ditch = next(ln for ln in scene["lines"] if ln.get("look") == "swale")
         self.assertGreater(ditch["sunk_m"], 0.1)
         self.assertLess(ditch["floor_m"], ditch["width_m"])
+
+    def test_a_raised_bed_is_level_in_its_frame(self):
+        scene = _scene(_project(_outline(), _clicked(
+            [(-2, -1), (2, -1), (2, 1), (-2, 1)], "bed", raised_cm=45)))
+        row = _row(scene, "bed")
+        self.assertGreater(row["lift_m"], 0.3)
+        self.assertFalse({"sunk_m", "mound_m", "bank_m"} & set(row))
 
     def test_a_deck_is_one_step_up_with_boards_round_it(self):
         deck = _row(_scene(_project(_outline(), _clicked([(-2, -2), (2, -2), (2, 1), (-2, 1)], "deck"))), "deck")
