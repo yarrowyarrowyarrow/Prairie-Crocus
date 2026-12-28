@@ -44,7 +44,8 @@ Object.assign(GROUND_MAKE, {
       }
     };
     P.grain = [0, 0, 3]; _gdFloor(P, 8, () => 0, _gdRgb(of.base), () => 0.8);
-    lay(of.small, 0.006, 0.016, 0.02, 0.2); lay(of.stones, 0.018, 0.05, 0.12, 0.34);
+    const [s0, b0] = of.radii || [[0.006, 0.016], [0.018, 0.05]];
+    lay(of.small, ...s0, 0.02, 0.2); lay(of.stones, ...b0, 0.12, 0.34);
   },
 });
 // A rounded stone: a low dome, longer than wide.

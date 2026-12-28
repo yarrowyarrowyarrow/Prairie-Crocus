@@ -1,0 +1,283 @@
+// html/scene3d/02q-house.js — what your own house is made of (V5.12, F431).
+//
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
+// scope with its siblings (see any chunk's header). No ES import or export.
+//
+// 02c-site.js says what shape a building has: its walls, its roof, its windows by
+// rule (src/scene_house.py), its eavestroughs. Until V5.12 it was drawn in that shape
+// alone: a brown sheet for a roof, stripes for siding, a flat blue square for glass.
+// A building inside the outline now wears what a building wears, in its own paint:
+//
+//   * its roof is shingles, laid in courses from the eave up, with caps along the
+//     ridge, a board along each gable and an underside;
+//   * its walls are lapped boards down to a strip of foundation;
+//   * a window is a casing with a sill, a sash set back in it, and glass, which has
+//     the sky and the trees in it as the door's does (thingMat, 02m-things.js);
+//   * an eavestrough is a trough.
+//
+// Boards and shingles are squares built and photographed as every ground is
+// (02g-ground.js) and laid on the faces with their depth followed near the eye
+// (`GD_FACE`, as a hedge and a wall: 02i-uprights.js). No more is said of the house
+// than was: nothing here is a record of anybody's (P9). A neighbour's stays quiet and a
+// house with no outline round it plain (F331), and Stylised keeps the plain one of all.
+//
+//   houseDressed(group, look, parts, snow)   false where it cannot be, and the caller draws it plain
+//
+// The squares are arithmetic alone, so that a background thread can build them (chunks.js, SCENE3D_THREAD).
+
+Object.assign(GROUND_OF, {
+  // Twelve courses to a square. White, near enough: each house tints it.
+  laps: { make: 'laps', laid: true, size: 2.16, px: 1024, deep: 0.024, each: 0.18, tones: ['#e4e4e2', '#e0e0de', '#e8e8e6'] },
+  // Fourteen courses of laminated shingles: a strap, and tabs of every width on it.
+  shingles: { make: 'shingles', laid: true, size: 2, px: 1024, deep: 0.016, each: 2 / 14, tab: [0.07, 0.24], gap: [0.03, 0.17],
+              tones: ['#cfccc8', '#c0bcb7', '#b3aea8', '#c8c2b9', '#a5a09b', '#d6d2ca', '#b9b3b0'] },
+});
+Object.assign(UPRIGHT_LOOK, {
+  laps: { vary: [0.02, 0.06, 0.05], shine: 0.03, glow: 0, face: true },
+  shingles: { vary: [0.05, 0.12, 0.06], shine: 0.03, glow: 0, face: true },
+  concrete: { vary: [0.05, 0.14, 0.05], shine: 0.02, glow: 0, face: true },
+});
+Object.assign(GROUND_MAKE, {
+  laps: (P, of, rng) => {
+    const S = of.size, n = Math.round(S / of.each), w = S / n, high = of.deep * 0.96, low = of.deep * 0.3, tones = of.tones.map(_gdRgb), lip = 0.0035;
+    const slab = (x0, x1, y, tone, light) => {
+      // Its face leans out toward its foot, and is not quite true along its length.
+      const cut = 10, i0 = P.n, wob = Array.from({ length: cut + 1 }, () => (rng() - 0.5) * 0.0012);
+      for (let k = 0; k <= cut; k++) {
+        const x = x0 + (x1 - x0) * k / cut, z = high + wob[k], tilt = (high - low) / w;
+        P.at(x, y + lip, z, 0, tilt, 1, tone, light, x, y); P.at(x, y + w, low, 0, tilt, 1, tone, light * 1.02, x, y + w);
+        P.at(x, y + lip, z, 0, -1.6, 1, tone, light * 0.86, x, y); P.at(x, y, z - 0.004, 0, -1, 0.1, tone, light * 0.5, x, y);
+      }
+      for (let k = 0; k < cut; k++) { const a = i0 + k * 4, b = a + 4; P.tri(a, b, a + 1); P.tri(a + 1, b, b + 1); P.tri(a + 3, b + 3, a + 2); P.tri(a + 2, b + 3, b + 2); }
+    };
+    P.grain = [0, 0, 0.16];
+    for (let b = 0; b < n; b++) {
+      // Two courses in the square end a board somewhere along it.
+      const y = b * w, at = b % 6 === 1 ? S * (0.15 + 0.7 * rng()) : S, tone = () => tones[Math.floor(rng() * tones.length)];
+      slab(0, at, y, tone(), 0.98 + rng() * 0.04);
+      if (at < S) { slab(at, S, y, tone(), 0.98 + rng() * 0.04); const i = P.at(at - 0.0012, y, high + 0.001, 0, 0, 1, tones[1], 0.42, 0, 0); P.at(at + 0.0012, y, high + 0.001, 0, 0, 1, tones[1], 0.42, 0, 0); P.at(at + 0.0012, y + w, low + 0.001, 0, 0, 1, tones[1], 0.42, 0, 0); P.at(at - 0.0012, y + w, low + 0.001, 0, 0, 1, tones[1], 0.42, 0, 0); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3); }
+    }
+  },
+  shingles: (P, of, rng) => {
+    const S = of.size, n = Math.round(S / of.each), w = S / n, d = of.deep, tones = of.tones.map(_gdRgb);
+    // A piece of felt lying from its lower edge up under the next course.
+    const lay = (x0, x1, y, foot, head, tone, light, thick) => {
+      const n0 = P.n, t0 = P.t, e = 0.0012 * (rng() - 0.5), tilt = (foot - head) / w, y0 = y + e, lip = 0.0045, c = (xx, yy, z, nx, ny, nz, l) => P.at(xx, yy, z, nx, ny, nz, tone, l, xx, yy);
+      let i = c(x0, y0 + lip, foot, 0, tilt, 1, light); c(x1, y0 + lip, foot, 0, tilt, 1, light); c(x1, y + w, head, 0, tilt, 1, light * 0.95); c(x0, y + w, head, 0, tilt, 1, light * 0.95); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3);
+      // Its edge toward the eave, and its two sides.
+      i = c(x0, y0, foot - thick, 0, -1, 0.25, light * 0.42); c(x1, y0, foot - thick, 0, -1, 0.25, light * 0.42); c(x1, y0 + lip, foot, 0, -1, 0.7, light * 0.7); c(x0, y0 + lip, foot, 0, -1, 0.7, light * 0.7); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3);
+      for (const [x, s] of [[x0, -1], [x1, 1]]) { i = c(x, y0, foot, s, 0, 0.4, light * 0.6); c(x + s * 0.0025, y0, foot - thick, s, 0, 0.2, light * 0.45); c(x + s * 0.0025, y + w, head - thick, s, 0, 0.2, light * 0.45); c(x, y + w, head, s, 0, 0.4, light * 0.6); P.tri(i, i + 1, i + 2); P.tri(i, i + 2, i + 3); }
+      P.wrap(n0, t0, (x0 + x1) / 2, y + w / 2, Math.max(w, (x1 - x0) / 2) + 0.01);
+    };
+    P.grain = [0, 0, 4.7];
+    for (let b = 0; b < n; b++) {
+      const y = b * w;
+      for (let x = 0; x < S - 0.001; x += S / 4) lay(x, x + S / 4, y, d * 0.6, d * 0.12, tones[Math.floor(rng() * tones.length)], 0.82 + rng() * 0.08, d * 0.5);
+      // Tabs and the gaps between them come out even at the square's side.
+      const run = []; let sum = 0; while (sum < S - of.tab[0]) { const t = _gdBetween(rng, of.tab), g = _gdBetween(rng, of.gap); run.push([t, g]); sum += t + g; }
+      let x = rng() * S; for (const [t, g] of run) { const k = S / sum; lay(x, x + t * k, y, d * 0.98, d * 0.5, tones[Math.floor(rng() * tones.length)], 0.9 + rng() * 0.17, d * 0.38); x += (t + g) * k; if (x > S) x -= S; }
+    }
+  },
+});
+
+// ── faces that know their place ─────────────────────────────────────────────
+
+const _hsKey = (v) => Math.round(v.x * 200) + ',' + Math.round(v.y * 200) + ',' + Math.round(v.z * 200);
+// Every triangle of `geos` (sheets, or boxes: 02c-site.js) that `keep(normal)` keeps, a sheet turned to face up:
+// [[three corners], normal].
+function _hsTris(geos, keep, up) {
+  const out = [], e = new THREE.Vector3();
+  for (const geo of geos) {
+    const p = geo.attributes.position, idx = geo.index, count = idx ? idx.count : p.count;
+    for (let i = 0; i < count; i += 3) {
+      const v = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k)), n = new THREE.Vector3().subVectors(v[1], v[0]).cross(e.subVectors(v[2], v[0]));
+      if (n.lengthSq() < 1e-10) continue;
+      n.normalize(); if (up && n.y < 0) { v.reverse(); n.negate(); }
+      if (keep(n)) out.push([v, n]);
+    }
+  }
+  return out;
+}
+class _HsFaces {
+  constructor() { this.pos = []; this.nor = []; this.face = []; this.tan = []; }
+  // Three corners, which way they face, where each lies on the square, which way its x runs, how high over the ground.
+  tri(v, n, at, t, high) { v.forEach((p, k) => { this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.face.push(at[k][0], at[k][1], high ? high(p) : 9, 0); this.tan.push(t.x, t.y, t.z); }); }
+  geo() {
+    const g = new THREE.BufferGeometry(), n = this.pos.length / 3;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute('aFace', new THREE.Float32BufferAttribute(this.face, 4)); g.setAttribute('aTan', new THREE.Float32BufferAttribute(this.tan, 3));
+    return g;
+  }
+}
+const _HS_UP = new THREE.Vector3(0, 1, 0);
+
+// Courses that run level on a slope and up it from its own eave; on a wall, up from `base`.
+function _hsCourses(tris, base, high) {
+  const out = new _HsFaces(), planes = new Map();
+  for (const [v, n] of tris) {
+    const key = n.toArray().map((q) => Math.round(q * 50)).join() + '|' + (base == null ? Math.round(n.dot(v[0]) * 10) : ''), a = new THREE.Vector3().crossVectors(_HS_UP, n);
+    if (a.lengthSq() < 1e-4) a.set(1, 0, 0); a.normalize();
+    const b = new THREE.Vector3().crossVectors(n, a);
+    if (!planes.has(key)) planes.set(key, { a, b, n, tris: [], low: Infinity, off: planes.size * 0.77 });
+    const pl = planes.get(key); pl.tris.push(v); if (base == null) for (const p of v) pl.low = Math.min(pl.low, p.dot(b)); else pl.low = base;
+  }
+  for (const { a, b, n, tris: t, low, off } of planes.values()) for (const v of t) out.tri(v, n, v.map((p) => [p.dot(a) + off, base == null ? p.dot(b) - low : p.y - low]), a, high);
+  return out.geo();
+}
+
+// The edges of a roof: those of one sheet alone, and those where two slopes meet, [from, to, normal, the other's normal].
+function _hsEdges(tris) {
+  const sides = new Map();
+  for (const [v, n] of tris) for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
+    const key = [_hsKey(v[i]), _hsKey(v[j])].sort().join('|'), had = sides.get(key);
+    if (had) had.push(n); else sides.set(key, [v[i], v[j], v[k], n]);
+  }
+  return [...sides.values()];
+}
+
+// ── the parts ───────────────────────────────────────────────────────────────
+
+const _HS_FOUND = 0.24, _HS_SMALL = 0.1, _HS_OUT = 0.02;            // the foundation a house shows, and a shed; how far the siding stands over it: estimates
+// A flat colour through a sheet of the things': what to multiply it by.
+function _hsTone(hex, look) {
+  const of = (THINGS.told && THINGS.told.looks[look]) || {}, m = of.mean || [200, 200, 200], c = new THREE.Color(hex), w = new THREE.Color(m[0] / 255, m[1] / 255, m[2] / 255).convertSRGBToLinear();
+  return [c.r / w.r / 2, c.g / w.g / 2, c.b / w.b / 2].map((v) => Math.min(1, v));
+}
+// Boxes as the things' materials want them: a sheet laid in metres on every side, and a colour whose fourth is the sky it sees.
+function _hsBox(w, h, d, x, y, z, tone, sees) {
+  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, n = uv.count, col = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const s = i >> 2, [a, b] = s < 2 ? [d, h] : s < 4 ? [w, d] : [w, h]; uv.setXY(i, uv.getX(i) * a + x * 1.7, uv.getY(i) * b + y); col.set([...tone, sees], i * 4); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.translate(x, y, z);
+  return g;
+}
+// A window, [x, y, nx, ny, width, sill, head] from src/scene_house.py: its casing and sash, and its glass.
+function _hsWindow(w, lo, trim, wood, glass) {
+  const [x, y, nx, ny, wide, sill, head] = w, h = head - sill, c = 0.085, s = 0.042, two = wide >= 1, put = (g) => { g.rotateY(Math.atan2(nx, -ny)); g.translate(x, lo + sill, -y); return g; };
+  const bar = (a, b, x0, y0, z0, z1, sees = 1) => wood.push(put(_hsBox(a, b, z1 - z0, x0, y0, (z0 + z1) / 2, trim, sees)));
+  for (const e of [-1, 1]) { bar(c, h + 0.01, e * (wide / 2 + c / 2), h / 2, 0, 0.062); bar(s, h, e * (wide / 2 - s / 2), h / 2, 0, 0.044, 0.8); }
+  bar(wide + 2 * c + 0.03, c + 0.02, 0, h + c / 2 + 0.01, 0, 0.066); bar(wide + 2 * c + 0.07, 0.018, 0, h + c + 0.028, 0, 0.09);      // its head, and the drip cap on it
+  bar(wide + 2 * c + 0.08, 0.036, 0, -0.018, 0, 0.115); bar(wide + 2 * c, 0.06, 0, -0.066, 0, 0.05);                                    // its sill, and the board under it
+  bar(wide - 2 * s, s, 0, h - s / 2, 0, 0.044, 0.7); bar(wide - 2 * s, s * 1.3, 0, s * 0.65, 0, 0.044, 0.9);
+  if (two) bar(0.06, h - 2 * s, 0, h / 2, 0, 0.05, 0.9);
+  glass.push(put(_hsBox(wide - s, h - s, 0.004, 0, h / 2, 0.026, [0.5, 0.5, 0.5], 1)));
+}
+// What a window shows from outside: what is in front of it, over a dark room. The sky's own two colours, a line of
+// trees and the ground, as a thing's varnish has (_TG_SKY), but as much of them as two panes send back.
+function _hsGlass() {
+  const key = 'house-glass'; if (SITE_MATS[key]) return SITE_MATS[key];
+  const mat = SITE_MATS[key] = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.06, metalness: 0 });
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uTgSnow: SNOW_ON, uTgZen: skyU.uZenith, uTgHor: skyU.uHorizon });
+    shader.vertexShader = 'varying vec3 vTgW; varying vec3 vTgN;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTgN = normalize( mat3( modelMatrix ) * objectNormal ); vTgW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    shader.fragmentShader = _TG_SKY + shader.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{ vec3 hsV = normalize( cameraPosition - vTgW ), hsN = normalize( vTgN );
+  // No pane is quite flat: what is in it bends a little.
+  hsN = normalize( hsN + 0.012 * vec3( sin( vTgW.y * 9.0 + vTgW.x * 3.0 ), sin( vTgW.x * 7.0 + vTgW.z * 7.0 ), sin( vTgW.y * 8.0 + 1.0 ) ) );
+  vec3 hsR = reflect( - hsV, hsN ); float hsF = 0.16 + 0.84 * pow( 1.0 - clamp( dot( hsV, hsN ), 0.0, 1.0 ), 5.0 );
+  vec3 hsLand = reflectedLight.directDiffuse * 0.0 + hemisphereLights[ 0 ].groundColor * 0.5 + hemisphereLights[ 0 ].skyColor * vec3( 0.07, 0.11, 0.04 );
+  reflectedLight.indirectSpecular += hsF * 1.9 * tgSky( hsR, 0.12, hsLand ); }`);
+  };
+  mat.customProgramCacheKey = () => 'house-glass';
+  return mat;
+}
+// An eavestrough along one of _EAVES (02c-site.js): a trough, open above.
+const _HS_TROUGH = [[-0.06, 0.06], [-0.06, -0.05], [0.018, -0.05], [0.042, -0.022], [0.05, 0.022], [0.06, 0.044], [0.06, 0.06], [0.051, 0.06], [0.05, 0.046], [0.041, 0.024], [0.034, -0.016], [0.014, -0.041], [-0.051, -0.041], [-0.051, 0.06]];
+const _HS_TROUGH_END = [[-0.06, 0.06], [-0.06, -0.05], [0.018, -0.05], [0.042, -0.022], [0.05, 0.022], [0.06, 0.044], [0.06, 0.06]];
+function _hsTrough(e, tone) {
+  const run = Math.hypot(e.bx - e.ax, e.by - e.ay) || 0.01, l = Math.hypot(e.wx, e.wy) || 1, ox = e.wx / l, oz = -e.wy / l, ax = (e.bx - e.ax) / run, az = -(e.by - e.ay) / run;
+  const along = (outline, from, to) => { const q = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))), { depth: to - from, bevelEnabled: false }); q.translate(0, 0, from); return q.index ? q.toNonIndexed() : q; };
+  const g = mergeGeometries([along(_HS_TROUGH, 0, run), along(_HS_TROUGH_END, -0.004, 0), along(_HS_TROUGH_END, run, run + 0.004)], false), n = g.attributes.position.count, col = new Float32Array(n * 4);
+  // Its shape's x is out from the house and what it is drawn along runs from one end to the other; mirrored where those two are left-handed.
+  const flip = oz * ax - ox * az > 0 ? 1 : -1, m = new THREE.Matrix4().set(ox, 0, flip * ax, flip > 0 ? e.ax : e.bx, 0, 1, 0, e.h, oz, 0, flip * az, -(flip > 0 ? e.ay : e.by), 0, 0, 0, 1);
+  const p = g.attributes.position; for (let i = 0; i < n; i++) col.set([...tone, p.getX(i) < 0.045 && p.getX(i) > -0.055 && p.getY(i) > -0.045 ? 0.35 : 1], i * 4);
+  g.applyMatrix4(m); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  return g;
+}
+// A board along a sloping edge from q to r, `h` deep, standing `t` out toward (ox, oz).
+function _hsRake(q, r, ox, oz, h, t, tone) {
+  const P = [], at = (p, up, out) => [p.x + ox * out, p.y + up, p.z + oz * out], quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d), s = (r.x - q.x) * oz - (r.z - q.z) * ox > 0;
+  const [a, b] = s ? [q, r] : [r, q];
+  quad(at(a, -h, t), at(b, -h, t), at(b, 0, t), at(a, 0, t)); quad(at(a, 0, t), at(b, 0, t), at(b, 0, -0.01), at(a, 0, -0.01)); quad(at(a, -h, -0.01), at(b, -h, -0.01), at(b, -h, t), at(a, -h, t)); quad(at(b, -h, -0.01), at(a, -h, -0.01), at(a, 0, -0.01), at(b, 0, -0.01));
+  const g = new THREE.BufferGeometry(), n = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+  const uv = new Float32Array(n * 2), col = new Float32Array(n * 4); for (let i = 0; i < n; i++) { uv[2 * i] = Math.hypot(P[3 * i] - a.x, P[3 * i + 2] - a.z); uv[2 * i + 1] = P[3 * i + 1]; col.set([...tone, 0.95], i * 4); }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  return g;
+}
+
+// ── the whole of it ─────────────────────────────────────────────────────────
+
+// `look`: _lookOf's (02c-site.js). `parts`: {walls, roofs} as they are shaped there, `eaves` this look's of _EAVES, and
+// `houses`, [{ring, lo, hi, top, small, windows}] each. Every name is the one its plain mesh has.
+function houseDressed(group, look, parts, snow) {
+  if (typeof QUALITY === 'undefined' || QUALITY === 0 || !look.lap || !THINGS.told || typeof uprightMat !== 'function') return false;
+  const linear = (hex, of) => { const c = new THREE.Color(hex), t = GROUND_OF[of].tones.map((x) => new THREE.Color(x)).reduce((a, q) => a.add(q), new THREE.Color(0, 0, 0)).multiplyScalar(1 / GROUND_OF[of].tones.length); return [c.r / t.r, c.g / t.g, c.b / t.b]; };
+  const laps = uprightMat('laps', 'laps', linear(look.siding, 'laps'), snow), felt = uprightMat('shingles', 'shingles', linear(look.roof, 'shingles'), snow), stone = uprightMat('sidewalk', 'concrete', [0.92, 0.9, 0.86], snow);
+  if (!laps || !felt || !stone) return false;
+  const paint = thingMat('paint'), trim = _hsTone(look.trim, 'paint'), wood = [], glass = [], add = (geos, mat, name, casts = true) => {
+    if (!geos.length) return null;
+    const plain = geos.map((g) => (g.index ? g.toNonIndexed() : g)), mesh = new THREE.Mesh(plain.length === 1 ? plain[0] : mergeGeometries(plain, false), mat);
+    mesh.name = name; mesh.castShadow = casts; mesh.receiveShadow = true; group.add(mesh);
+    return mesh;
+  };
+  const walls = [], found = [];
+  for (const h of parts.houses) {
+    const base = h.hi + (h.small ? _HS_SMALL : _HS_FOUND), high = (p) => p.y - h.lo, side = _hsTris(h.walls, (n) => Math.abs(n.y) < 0.5, false), out = [];
+    for (const [v, n] of side) {
+      // Which way is out: a sheet of a gable's end may be wound either way.
+      const mx = (v[0].x + v[1].x + v[2].x) / 3 + n.x * 0.05, mz = (v[0].z + v[1].z + v[2].z) / 3 + n.z * 0.05;
+      if (_inRing(mx, -mz, h.ring)) { v.reverse(); n.negate(); }
+      out.push([v.map((p) => new THREE.Vector3(p.x + n.x * _HS_OUT, Math.max(h.pitched && Math.abs(p.y - h.wallTop) < 0.02 ? h.wallTop - 0.02 : p.y, base), p.z + n.z * _HS_OUT)), n]);
+    }
+    walls.push(_hsCourses(out, base, high));
+    for (let i = 0; i < h.ring.length; i++) {
+      const [ax, ay] = h.ring[i], [bx, by] = h.ring[(i + 1) % h.ring.length], l = Math.hypot(bx - ax, by - ay); if (l < 1e-6) continue;
+      let nx = (by - ay) / l, ny = -(bx - ax) / l; if (_inRing((ax + bx) / 2 + nx * 0.05, (ay + by) / 2 + ny * 0.05, h.ring)) { nx = -nx; ny = -ny; }
+      const V = (x, y, z) => new THREE.Vector3(x, z, -y), n = new THREE.Vector3(nx, 0, -ny), t = new THREE.Vector3().crossVectors(_HS_UP, n), f = new _HsFaces(), q = [V(ax, ay, h.lo - 0.1), V(bx, by, h.lo - 0.1), V(bx, by, base), V(ax, ay, base)];
+      if (t.x * (bx - ax) + t.z * -(by - ay) < 0) q.splice(0, 4, q[1], q[0], q[3], q[2]);
+      const at = (p) => [p.dot(t) * 1, p.y - h.lo]; f.tri([q[0], q[1], q[2]], n, [at(q[0]), at(q[1]), at(q[2])], t, high); f.tri([q[0], q[2], q[3]], n, [at(q[0]), at(q[2]), at(q[3])], t, high);
+      found.push(f.geo());
+    }
+    // A board at every corner, from the foundation to where the roof comes down over it.
+    for (const [x, y] of h.ring) wood.push(_hsBox(0.115, h.wallTop - 0.05 - base, 0.115, 0, 0, 0, trim, 1).translate(x, (h.wallTop - 0.05 + base) / 2, -y));
+    for (const w of h.windows || []) _hsWindow(w, h.lo, trim, wood, glass);
+  }
+  add(walls, laps, 'buildings'); add(found, stone, 'foundations', false);
+  // The roofs: their slopes, their caps and their boards; the flat ones a skin of the road's own felt.
+  const slopes = _hsTris(parts.roofs, (n) => n.y > 0.2 && n.y < 0.995, true), slabs = parts.roofs.filter((g) => g.type === 'ExtrudeGeometry');
+  if (slopes.length) {
+    const caps = new _HsFaces(), under = [];
+    for (const [p, q, third, n, other] of _hsEdges(slopes)) {
+      const e = new THREE.Vector3().subVectors(q, p), l = e.length(); if (l < 0.02) continue; e.normalize();
+      if (!other) {
+        if (Math.abs(e.y) < 0.05) continue;                                           // an eave: its trough covers it
+        const o = new THREE.Vector3(e.z, 0, -e.x).normalize(); if (o.dot(new THREE.Vector3().subVectors(third, p)) > 0) o.negate();
+        wood.push(_hsRake(p.clone().setY(p.y - 0.006), q.clone().setY(q.y - 0.006), o.x, o.z, 0.17, 0.024, trim));
+      } else if (n.dot(other) < 0.98) for (const m of [n, other]) {
+        // A cap down each side of it, its courses across the ridge.
+        const d = new THREE.Vector3().crossVectors(e, m).normalize(); if (d.y > 0) d.negate();
+        const lift = m.clone().multiplyScalar(0.009), a = p.clone().add(lift), b = q.clone().add(lift), a2 = a.clone().addScaledVector(d, 0.15), b2 = b.clone().addScaledVector(d, 0.15), up = new THREE.Vector3().crossVectors(m, d), at = (v) => [v.dot(d) + 0.4, v.dot(up)];
+        for (let t of [[a, b, b2], [a, b2, a2]]) { if (new THREE.Vector3().subVectors(t[1], t[0]).cross(new THREE.Vector3().subVectors(t[2], t[0])).dot(m) < 0) t = t.slice().reverse(); caps.tri(t, m, t.map(at), d); }
+      }
+    }
+    add([_hsCourses(slopes, null)], felt, 'roofs');
+    if (caps.pos.length) add([caps.geo()], felt, 'roof-caps', false);
+    // Seen from below, and what casts: the slopes themselves are lit from above and would shade themselves.
+    for (const [v, n] of slopes) for (const p of v.slice().reverse()) under.push(p.x - n.x * 0.02, p.y - 0.03, p.z - n.z * 0.02);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(under, 3)); g.computeVertexNormals();
+    add([g], new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.9, shadowSide: THREE.DoubleSide }), 'roof-under');
+  }
+  if (slabs.length) {
+    // Its two faces cast as one thing: what is under a slab was lit through its own edge.
+    const cast = new THREE.Mesh(slabs.length === 1 ? slabs[0].clone() : mergeGeometries(slabs.map((g) => g.clone()), false), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));
+    cast.name = 'roof-shade'; cast.castShadow = true; group.add(castsOnly(cast) || cast);
+    const top = _hsTris(slabs, (n) => n.y > 0.5, false), rim = _hsTris(slabs, (n) => n.y <= 0.5, false), flat = uprightMat('road', 'concrete', linearRoad(look.roof), snow), g = new _HsFaces();
+    if (flat) add([_hsCourses(top, null)], flat, slopes.length ? 'roofs-flat' : 'roofs');
+    const tone = trim; for (const [v, n] of rim) g.tri(v, n, v.map(() => [0, 0]), _HS_UP);
+    const sheet = g.geo(), n = sheet.attributes.position.count, col = new Float32Array(n * 4), p = sheet.attributes.position, uv = sheet.attributes.uv; for (let i = 0; i < n; i++) { col.set([...tone, sheet.attributes.normal.getY(i) < -0.5 ? 0.6 : 1], i * 4); uv.setXY(i, p.getX(i) + p.getZ(i), p.getY(i)); }
+    sheet.deleteAttribute('aFace'); sheet.deleteAttribute('aTan'); sheet.setAttribute('color', new THREE.BufferAttribute(col, 4)); wood.push(sheet);
+  }
+  add((parts.eaves || []).map((e) => _hsTrough(e, trim)), paint, 'eavestroughs');
+  add(wood, paint, 'window-trim'); add(glass, _hsGlass(), 'windows', false);
+  return true;
+}
+function linearRoad(hex) { const c = new THREE.Color(hex), t = new THREE.Color('#7d7a77'); return [c.r / t.r, c.g / t.g, c.b / t.b]; }

@@ -47,8 +47,10 @@ LEAST_M2 = 0.004
 #: A lawn is there already, and a gap beside one that was drawn is its edge.
 LAWNS = ("lawn",)
 #: What stays where it was drawn: a lawn, water, what lies on something else,
-#: and a colour a person chose. (And soil at a raised bed's top.)
-STAYS = LAWNS + ("water", "leaves", "bare", "custom")
+#: a colour a person chose, and what is drawn as a line (a swale, whose run is
+#: taken out below). (And soil at a raised bed's top.)
+STAYS = LAWNS + ("water", "leaves", "bare", "custom") + tuple(
+    k.look for k in yard_kinds.KINDS if k.verb == yard_kinds.LINE and k.look)
 
 
 def _reaching() -> tuple:

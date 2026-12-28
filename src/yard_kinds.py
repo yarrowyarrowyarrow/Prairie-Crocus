@@ -158,6 +158,7 @@ FENCE_KINDS = (("rail", "Rail"), ("board", "Board"),
 #: box beside it is theirs to change.
 BUILDING_HEIGHT_M = {"house": 6.0, "garage": 4.0, "shed": 2.4}
 BUILDINGS = (("house", "House"), ("garage", "Garage"), ("shed", "Shed"))
+SHED = BUILDINGS[2][0]      # the 3D gives one a shed's own roof (V5.12)
 
 
 #: A hedge already growing in the yard (V3.75, the owner: "most likely
@@ -359,7 +360,7 @@ KINDS: tuple = (
     # A line with a look lies on the ground as a strip at its width (V3.72).
     Kind("swale", "Swale", LINE, struct_ids=("swale",), line_styles=("swale",),
          planting=KEEP_OUT, ground=WET, habitat=True, water="swales",
-         drawn_twin="swale", look="rain_garden",
+         drawn_twin="swale", look="swale",
          about="A shallow ditch along the slope that slows rain and soaks "
                "it in. Draw it along the slope's contour.",
          options=(Option("width_m", "Width", default=1.5, unit="m", lo=0.5,

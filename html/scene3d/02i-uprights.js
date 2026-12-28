@@ -301,9 +301,37 @@ function uprightRun(pts, terrain, h, w) {
   return out;
 }
 
+// A stone wall is one wall where it turns (V5.12): its faces meet in a line at each corner and
+// its courses go on round it, where two boxes left a notch.
+function uprightWall(pts, terrain, h, w) {
+  const n = pts.length, shut = n > 3 && Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < 0.01, P = (shut ? pts.slice(0, -1) : pts).filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-4), m = P.length, runs = shut ? m : m - 1;
+  const way = Array.from({ length: runs }, (_, i) => { const a = P[i], b = P[(i + 1) % m], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), g = P.map((p) => groundHeightAt(p[0], p[1], terrain));
+  // Where the face on side `s` (1 the left of the way it runs) stands at corner i: the two sides' normals, mitred.
+  const at = (i, s) => { const u = way[shut ? (i + m - 1) % m : Math.max(0, i - 1)], v = way[shut ? i : Math.min(runs - 1, i)], nx = -(u[1] + v[1]), ny = u[0] + v[0], k = w * s / Math.max(0.5, nx * nx + ny * ny); return [P[i][0] + nx * k, P[i][1] + ny * k]; };
+  const pos = [], nor = [], face = [], tan = [], ix = [];
+  // Four corners from the foot round to the top, the way x runs on the square, and where each lies on it.
+  const quad = (c, nv, t, f) => { const o = pos.length / 3; c.forEach((q, k) => { pos.push(q[0], q[2], -q[1]); nor.push(...nv); face.push(f[k][0], f[k][1], f[k][2], 0); tan.push(...t); }); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  for (const s of [1, -1]) {
+    let along = s * 0.6;
+    for (let i = 0; i < runs; i++) {
+      const j = (i + 1) % m, a = at(i, s), b = at(j, s), l = Math.hypot(b[0] - a[0], b[1] - a[1]), [dx, dy] = way[i], [p, q, gp, gq] = s > 0 ? [b, a, g[j], g[i]] : [a, b, g[i], g[j]], x0 = s > 0 ? -(along + l) : along, L = Math.hypot(l, gq - gp) || 1e-6;
+      quad([[...p, gp - 0.02], [...q, gq - 0.02], [...q, gq + h], [...p, gp + h]], [-dy * s, 0, -dx * s], [(q[0] - p[0]) / L, (gq - gp) / L, -(q[1] - p[1]) / L], [[x0, 0, 0], [x0 + l, 0, 0], [x0 + l, h, h], [x0, h, h]]);
+      along += l;
+    }
+  }
+  for (let i = 0; i < runs; i++) { const j = (i + 1) % m, a = at(i, -1), b = at(j, -1), c = at(j, 1), d = at(i, 1), [dx, dy] = way[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); quad([[...a, g[i] + h], [...b, g[j] + h], [...c, g[j] + h], [...d, g[i] + h]], [0, 1, 0], [dx, 0, -dy], [[i, 0.3, h], [i + l, 0.3, h], [i + l, 0.3 + w, h], [i, 0.3 + w, h]]); }
+  if (!shut) for (const [i, s] of [[0, 1], [m - 1, -1]]) {
+    const [dx, dy] = way[i ? runs - 1 : 0], a = at(i, s), b = at(i, -s);
+    quad([[...a, g[i] - 0.02], [...b, g[i] - 0.02], [...b, g[i] + h], [...a, g[i] + h]], [-dx * s, 0, dy * s], [(b[0] - a[0]) / w, 0, -(b[1] - a[1]) / w], [[0.37, 0, 0], [0.37 + w, 0, 0], [0.37 + w, h, h], [0.37, h, h]]);
+  }
+  const geo = new THREE.BufferGeometry(), put = (name, all, size) => geo.setAttribute(name, new THREE.Float32BufferAttribute(all, size));
+  put('position', pos, 3); put('normal', nor, 3); put('uv', new Float32Array(pos.length / 3 * 2), 2); put('aFace', face, 4); put('aTan', tan, 3); geo.setIndex(ix);
+  return geo;
+}
+
 // What the app's own wood colours are to the boards as they were built: a raised
 // bed's frame, a board fence and its posts, a rail fence gone grey.
-const UP_WOOD = { frame: [0.9, 0.81, 0.7], panel: [0.82, 0.8, 0.75], post: [0.7, 0.67, 0.61], rail: [1.25, 1.5, 1.7] };
+const UP_WOOD = { frame: [0.9, 0.81, 0.7], panel: [0.82, 0.8, 0.75], post: [0.7, 0.67, 0.61], rail: [1.25, 1.5, 1.7], deck: [1.02, 0.92, 0.8] };
 
 // ── a chain link fence ──────────────────────────────────────────────────────
 

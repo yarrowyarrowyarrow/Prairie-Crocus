@@ -58,7 +58,7 @@ const GROUND_LOOK = {
 // What a lawn and a meadow turn to as their year goes, over their own squares'.
 const GROUND_TINT = {
   lawn: { dormant: [1.22, 0.93, 0.86], waking: [0.98, 0.97, 1.16] },      // October: yellowing, still green
-  meadow: { dormant: [0.95, 0.78, 0.66], waking: [0.9, 0.82, 0.74] },     // cured, then flattened
+  meadow: { dormant: [1.02, 0.9, 0.74], waking: [0.92, 0.85, 0.76] },     // cured, then flattened
   // Round the yard: the yard's own that month, a third of the way to a pale green, or in spring to straw.
   quiet_lawn: { dormant: [1.0, 0.85, 0.96], waking: [0.72, 0.87, 0.9] },
 };
@@ -271,7 +271,7 @@ float gdShineBy = 1.0;
 #ifdef GD_SHORE
 // A band of stones ends at its stones: toward either side only the taller ones are left
 // (02l-water.js), and those that stand in the water are wet.
-gdColour.a *= smoothstep( - 0.05, 0.05, gdFace.a - mix( - 0.2, 0.86, smoothstep( 0.3, 1.0, abs( vMapUv.x ) ) ) );
+gdColour.a *= smoothstep( - 0.05, 0.05, gdFace.a - mix( - 0.2, 0.86, smoothstep( 0.3, 1.0, abs( vMapUv.x ) ) ) - 3.0 * max( 0.0, abs( vMapUv.x ) - 1.0 ) );
 gdColour.rgb *= 1.0 - 0.5 * smoothstep( - 0.25, - 0.6, vMapUv.x ) * smoothstep( 0.75, 0.45, gdFace.a );
 #endif
 #ifdef GD_RUN
@@ -303,7 +303,8 @@ gdSky *= 1.0 - 0.45 * exp( - max( vGdFace.z, 0.0 ) / 0.16 );
 // A leaf alone: the sun on it, or through it from behind. A stem inside a thicket is
 // round, and what is seen of it is lit by where the sun is from the eye.
 gdSun = max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 );
-gdSun = mix( gdSun, length( gdL.xz ) * mix( uGdSize.z, 0.8, 0.5 + 0.5 * dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) ), vGdFace.w );
+gdSun = mix( gdSun, length( gdL.xz ) * mix( uGdSize.z, 0.8, 0.5 + 0.5 * dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) ), min( vGdFace.w, 1.0 ) );
+gdSun = mix( gdSun, max( gdL.y, 0.0 ), max( vGdFace.w - 1.0, 0.0 ) );      // grass that stands in its own kind: that much of it lit as they are together, by how high the sun is (02p-tufts.js)
 gdSun *= 0.35 + 0.65 * gdFace.b; gdSky *= 0.5 + 0.5 * gdFace.b;
 #else
 gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
@@ -472,6 +473,20 @@ function* groundShadeSteps(sc) {
   };
   for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, s.height_m || 3, true);
   for (const s of sc.lines || []) if (s.kind !== 'strip' && (s.points || []).length > 1 && (s.kind !== 'fence' || s.fence_kind === 'board')) along(s.points, s.height_m || 1.2, false);
+  // What stands or lies on it by itself, and down in a dip (V5.12).
+  const spot = (x, y, r, k) => { const px = X(x), py = Y(y), R = r * sx, grd = g.createRadialGradient(px, py, 0, px, py, R), c = (q) => { const v = Math.round(255 * (1 - k * q)); return `rgb(${v},${v},${v})`; }; grd.addColorStop(0, c(1)); grd.addColorStop(0.62, c(0.85)); grd.addColorStop(1, c(0)); g.fillStyle = grd; g.fillRect(px - R, py - R, 2 * R, 2 * R); };
+  for (const s of sc.structures || []) if (s.facing_deg == null) spot(s.x, s.y, 0.12 + 0.62 * Math.max(0.14, s.size_m || 0.6), 0.42);
+  for (const s of sc.surfaces || []) for (const [x, y, r] of s.rocks || []) if (r > 0.1) spot(x, y, r * 1.35, 0.5);
+  if (typeof SITE_SHAPES !== 'undefined') for (const s of SITE_SHAPES) if (s.up < 0) {
+    g.lineJoin = g.lineCap = 'round'; const pts = s.line || s.ring, deep = Math.min(1, -s.up / 0.24);
+    if (s.ring) { g.save(); g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); g.closePath(); g.clip(); g.fillStyle = 'rgb(196,196,196)'; g.fill(); g.globalCompositeOperation = 'screen'; }
+    for (let i = 1; i <= 5; i++) {
+      const v = Math.round(s.ring ? 14 * deep : 255 - 14 * deep); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2 * sx * (s.ring ? s.bank * (1.1 - i * 0.18) : s.half * (1.02 - i * 0.16));
+      g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])))); if (s.ring) g.closePath(); g.stroke();
+    }
+    if (s.ring) g.restore();
+    g.globalCompositeOperation = 'multiply';
+  }
   g.globalCompositeOperation = 'source-over';
   for (const [ax, ay, bx, by] of [[0, 0, 1.4 * sx, 0], [N, 0, N - 1.4 * sx, 0], [0, 0, 0, 1.4 * sy], [0, N, 0, N - 1.4 * sy]]) {
     const out = g.createLinearGradient(ax, ay, bx, by); out.addColorStop(0, 'rgba(255,255,255,1)'); out.addColorStop(0.15, 'rgba(255,255,255,1)'); out.addColorStop(1, 'rgba(255,255,255,0)');

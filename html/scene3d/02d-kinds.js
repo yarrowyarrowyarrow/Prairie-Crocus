@@ -14,8 +14,9 @@
 //   * a pond's shore, a rain garden's and a swale's floor, a rock garden's
 //     rocks (buildKindExtras), and a board or chain link fence (buildFenceKind).
 //
-// Every size is one stated estimate in Python, and nothing is drawn that the
-// design does not record (P9): no depth for water, no deck height.
+// Every size is one stated estimate in Python, and no depth is said of any water
+// (P9). Since V5.12 (F431) a rain garden and a swale lie lower than what is round
+// them, a rock garden a little higher (02n-lie.js), and a deck is one step up.
 
 Object.assign(SURFACE_LOOK, {
   flagstone:       { rank: 5, tile: 2.0, base: '#8a857a', hard: true, pattern: 'flags',
@@ -41,6 +42,10 @@ Object.assign(SURFACE_LOOK, {
   rain_floor:      { rank: 4, tile: 2.0, base: '#4a4834', soft: true,
                      blobs: [[26, 8, 20, ['70,72,48', '58,60,42'], 0.2, 0.3]],
                      specks: [300, 'rgba(110,130,80,0.45)', 0.5, 1.2] },
+  // V5.12 (F431): a swale is mown like the lawn it is dug in, with stones where the water runs.
+  swale:           Object.assign({}, SURFACE_LOOK.lawn, { rank: 3 }),
+  river:           { rank: 4, tile: 1.0, base: '#8f877b', hard: true, pattern: 'pebbles',
+                     stones: ['#b3aa9c', '#857d72', '#a49b8d', '#c2baad', '#7b7975'] },
 });
 
 // ── the painters ────────────────────────────────────────────────────────────
@@ -196,27 +201,41 @@ function _rock(x, y, r, terrain) {
 }
 
 function buildKindExtras(group, sc) {
-  const t = sc.terrain || null, m = sc.month, rocks = [];
+  const t = sc.terrain || null, m = sc.month, rocks = [], lies = typeof buildDamp === 'function' && QUALITY > 0;
   for (const s of sc.surfaces || []) {
     if (s.shore_m && s.ring && s.ring.length >= 3 && !(typeof buildShore === 'function' && buildShore(group, s, t, m)))      // V4.83
       for (const ring of _ribbonRings(s.ring.concat([s.ring[0]]), s.shore_m))
         _surfaceMesh(group, ring, 'shore', siteMat('shore', m), t, 'shore');
-    if (s.floor)
+    if (s.floor && !(lies && buildDamp(group, s, t, m)))
       _surfaceMesh(group, s.floor, 'rain_floor', siteMat('rain_floor', m), t, 'floor');
-    for (const [x, y, r] of s.rocks || []) rocks.push(_rock(x, y, r, t));
+    if (s.edge === 'boards' && s.lift_m > 0 && s.ring && s.ring.length >= 3 && typeof deckEdge === 'function') _deckBoards(group, s, t, m);      // V5.12
+    rocks.push(...(s.rocks || []));
   }
   _mulchRings(group, sc.mulch_rings, t, m);       // V3.76
+  if (typeof buildTufts === 'function') buildTufts(group, sc);       // V5.12, 02p-tufts.js
   for (const ln of sc.lines || [])
-    if (ln.kind === 'strip' && ln.floor_m)
+    if (ln.kind === 'strip' && ln.floor_m && !ln.laid)
       for (const ring of _ribbonRings(ln.points || [], ln.floor_m))
-        _surfaceMesh(group, ring, 'rain_floor', siteMat('rain_floor', m), t, 'floor');
+        _surfaceMesh(group, ring, ln.look === 'swale' ? 'river' : 'rain_floor', siteMat(ln.look === 'swale' ? 'river' : 'rain_floor', m), t, 'floor');
+  const edge = typeof edgeStones === 'function' ? edgeStones(sc) : [];
+  const laid = typeof rocksLaid === 'function' ? rocksLaid(group, rocks.concat(edge), t) : null;           // V5.12, 02m-things.js
+  if (laid && !rocks.length) laid.name = 'stones';
   if (!rocks.length) return;
-  const mesh = new THREE.Mesh(rocks.length === 1 ? rocks[0] : mergeGeometries(rocks, false),
+  const geos = laid ? null : rocks.map(([x, y, r]) => _rock(x, y, r, t));
+  const mesh = laid || new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false),
     new THREE.MeshStandardMaterial({ color: seasonSnow(m) ? 0xd8dbe0 : 0x6f6a62,
                                      roughness: 0.95, flatShading: true }));
   mesh.name = 'rocks';
   mesh.userData.count = rocks.length;
+  if (laid) return;
   mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+}
+function _deckBoards(group, s, terrain, month) {
+  const { geos, mat } = deckEdge(s.ring, s.lift_m, terrain, seasonSnow(month));
+  if (!geos.length) return;
+  const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat || new THREE.MeshStandardMaterial({ color: 0x8a6a4c, roughness: 1 }));
+  mesh.name = 'deck_edge'; mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 }
 

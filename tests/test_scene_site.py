@@ -162,7 +162,7 @@ class OneVocabularyOfSurfaces(unittest.TestCase):
             kinds_js = fh.read()
         more = kinds_js[kinds_js.index("Object.assign(SURFACE_LOOK, {"):
                         kinds_js.index("\n});\n")]
-        looks |= set(re.findall(r"^\s{2}(\w+):\s+\{", more, re.M))
+        looks |= set(re.findall(r"^\s{2}(\w+):\s+(?:\{|Object\.assign\()", more, re.M))
         self.assertTrue(set(S.KINDS) <= looks, set(S.KINDS) - looks)
         # ... and for what is not the design: the ground and the street.
         self.assertTrue({S.GROUND_QUIET, "sidewalk", "road"} <= looks)

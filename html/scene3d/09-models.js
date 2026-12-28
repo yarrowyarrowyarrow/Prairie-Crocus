@@ -170,6 +170,9 @@ function _glbLoadStruct(loader, key, spec) {
       for (const [key, spec] of Object.entries(mf.structures || {}))
         jobs.push(_glbLoadStruct(loader, key, spec)
           .catch((e) => console.info('[models] structure ' + key + ' skipped: ' + e.message)));
+      // What stands in a yard as it is (V5.12, 02m-things.js).
+      if (typeof thingsLoad === 'function')
+        jobs.push(thingsLoad(loader).catch((e) => console.info('[models] things skipped: ' + e.message)));
       return Promise.allSettled(jobs);
     })
     .then(() => {

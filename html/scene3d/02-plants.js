@@ -161,8 +161,12 @@ function buildGround(group, sc) {
     ? sc.terrain : null;
   const cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2;
   const flat = (lo, hi, mid) => _groundLines(mid, lo, hi, 2 + Math.min(40, Math.ceil((hi - lo) / 8)));
-  const xs = t ? _groundLines(cx, t.min_x, t.max_x, t.cols) : flat(b.min_x, b.max_x, cx);
-  const ys = t ? _groundLines(cy, t.min_y, t.max_y, t.rows) : flat(b.min_y, b.max_y, cy);
+  let xs = t ? _groundLines(cx, t.min_x, t.max_x, t.cols) : flat(b.min_x, b.max_x, cx);
+  let ys = t ? _groundLines(cy, t.min_y, t.max_y, t.rows) : flat(b.min_y, b.max_y, cy);
+  if (typeof setSiteShapes === 'function') {     // a dip, a mound (V5.12, 02n-lie.js)
+    setSiteShapes(sc);
+    xs = shapedLines(xs, 'x'); ys = shapedLines(ys, 'y'); SITE_LINES = { xs, ys };
+  }
   const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, ys.length - 1);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   // PlaneGeometry's row 0 is its +y edge, which is north: the contract's
@@ -281,7 +285,12 @@ function terrainHeightAt(sceneX, sceneY, terrain) {
 // Sample terrain height (world Y) at a scene position (sceneX, sceneY).
 // Uses bilinear interpolation over the terrain grid; returns 0 when no terrain.
 // terrain.heights[r][c]: r=0 is north edge (max sceneY), r=rows-1 is south (min sceneY).
+// The ground as it lies: the land, and what was dug in it or heaped on it (V5.12, 02n-lie.js).
 function groundHeightAt(sceneX, sceneY, terrain) {
+  return landHeightAt(sceneX, sceneY, terrain)
+    + (typeof siteShapeAt === 'function' && SITE_SHAPES.length ? siteShapeAt(sceneX, sceneY) : 0);
+}
+function landHeightAt(sceneX, sceneY, terrain) {
   if (!terrain || terrain.rows < 2 || terrain.cols < 2) return 0;
   const t = terrain;
   const col = (sceneX - t.min_x) / (t.max_x - t.min_x) * (t.cols - 1);

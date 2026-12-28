@@ -469,8 +469,10 @@ function lightBlooms() {
 // this out with the splat code it sat between, and every scene push threw here,
 // after the plants and before the sun, the shadows and the camera (V3.37).
 function buildStructures(group, structures, month) {
-  const own = [];
+  const own = [], things = [];
   for (const s of structures || []) {
+    const thing = typeof thingFor === 'function' && thingFor(s);  // 02m-things.js, V5.12
+    if (thing) { things.push(...thing); continue; }
     if (s.on_wall && buildWallObject(group, s, month)) continue;  // 02d, V3.76
     // A bench and the fire pit are drawn by the viewer (02e-furniture.js,
     // V4.29), the rest from their Blender models (09-models.js), and a box as
@@ -495,6 +497,7 @@ function buildStructures(group, structures, month) {
     group.add(mesh);
   }
   if (own.length) furnitureJoined(group, own);                 // V4.92, 02e-furniture.js
+  if (things.length) thingsJoined(group, things);
 }
 
 // Winter on a structure (V3.70): its water ices and its soft or flat parts take
@@ -548,6 +551,7 @@ window.permaSnapshot = function (opts) {
   if (typeof nearBloomsNow === 'function') nearBloomsNow();
   if (typeof handNearNow === 'function') handNearNow();       // 15j-byhand.js (V4.48)
   if (typeof woodyPartsNow === 'function') woodyPartsNow();   // 22k-woodyparts.js (V4.57)
+  if (typeof thingsNow === 'function') thingsNow();           // 02m-things.js (V5.12)
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);
@@ -581,7 +585,7 @@ window.permaSnapshot = function (opts) {
 // 'undefined'. try/catch is the honest guard.
 window.permaModelsReady = function () {
   try {
-    return MODEL_STATE !== 'loading';
+    return MODEL_STATE !== 'loading' && !(typeof thingsWaiting === 'function' && thingsWaiting());
   } catch (e) {
     return false;                 // 09-models.js has not evaluated yet
   }
@@ -616,6 +620,7 @@ function buildersKeep() {
   }
   mat.add(GROUND_MAT); mat.add(GROUND_SNOW_MAT); mat.add(GROUND_DORMANT_MAT);      // the meadow's texture lives on, and its winter's and October's
   for (const m of siteSharedMats()) mat.add(m);    // 02c-site.js (V3.45)
+  if (typeof thingsShared === 'function') for (const m of thingsShared()) mat.add(m);      // 02m-things.js (V5.12)
   return { geo: geo, mat: mat };
 }
 // The same some meshes at a time (04-quality.js atOnce), beside months that go on being drawn.

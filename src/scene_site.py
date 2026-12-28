@@ -151,6 +151,10 @@ GABLE_PITCH = 0.42
 #: this share of the building's height.
 GABLE_MIN_WALL_M = 2.2
 GABLE_MAX_SHARE = 0.45
+#: A building the person says is a shed (V5.12): smaller than a house may be and
+#: lower in the wall, and its roof runs less far past it. A garden shed's own
+#: sizes, estimates as the house's are.
+SHED_MIN_SIDE_M, SHED_MIN_WALL_M, SHED_OVERHANG_M = 1.5, 1.75, 0.15
 
 
 def is_walk(project: dict) -> bool:
@@ -260,7 +264,9 @@ def lines(project: dict, proj) -> list:
             # A line with a look (a swale) lies on the ground as a strip at
             # its width (V3.72), in that look until V3.73 draws it.
             width = float(props.get("width_m") or LINE_WIDTH_M)
+            deep, bank = scene_kinds.dip(width)          # V5.12 (F431)
             out.append({"kind": "strip", "look": k.look, "points": pts,
+                        "sunk_m": deep, "bank_m": bank,
                         "height_m": 0.0, "width_m": round(width, 2),
                         # Its floor down the middle (V3.73).
                         "floor_m": round(width * scene_kinds.SWALE_FLOOR_SHARE,
@@ -500,7 +506,7 @@ def street(project: dict, proj, boundary_xy: Optional[list]) -> Optional[dict]:
 # ── roofs ───────────────────────────────────────────────────────────────────
 
 def roof_for(ring: list, height_m: float,
-             measured: Optional[dict] = None) -> dict:
+             measured: Optional[dict] = None, shed: bool = False) -> dict:
     """The roof a building is drawn with: ``{"form": "gable", "ridge": [[x, y],
     [x, y]], "rise_m": r}``, ``{"form": "hip", ..., "hip_m": inset}`` or
     ``{"form": "flat"}``.
@@ -517,20 +523,25 @@ def roof_for(ring: list, height_m: float,
     picks the pair of sides the ridge runs between, its rise is the rise
     (within the same limits) and a hip is drawn as one. With nothing measured,
     a gable the long way at :data:`GABLE_PITCH`, as since V3.45.
+
+    ``shed``: the person says it is one (V5.12): the same roof at a shed's
+    size, its edge ``over_m`` past the walls.
     """
     flat = {"form": "flat"}
+    least_side, least_wall = ((SHED_MIN_SIDE_M, SHED_MIN_WALL_M) if shed
+                              else (GABLE_MIN_SIDE_M, GABLE_MIN_WALL_M))
     measured = measured or {}
     form = measured.get("roof_form")
     pts = [(float(p[0]), float(p[1])) for p in ring or []]
     if (form == "flat" or len(pts) != 4
-            or float(height_m or 0) < GABLE_MIN_WALL_M + 0.5):
+            or float(height_m or 0) < least_wall + (0.3 if shed else 0.5)):
         return flat
     sides = []
     for i in range(4):
         (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % 4]
         sides.append((x1 - x0, y1 - y0))
     lengths = [math.hypot(dx, dy) for dx, dy in sides]
-    if min(lengths) < GABLE_MIN_SIDE_M:
+    if min(lengths) < least_side:
         return flat
     for i in range(4):
         (ax, ay), (bx, by) = sides[i], sides[(i + 1) % 4]
@@ -563,8 +574,8 @@ def roof_for(ring: list, height_m: float,
     if form in ("gable", "hip") and measured.get("roof_rise_m"):
         want = float(measured["roof_rise_m"])
     rise = min(want, float(height_m) * GABLE_MAX_SHARE,
-               float(height_m) - GABLE_MIN_WALL_M)
-    if rise < 0.3:
+               float(height_m) - least_wall)
+    if rise < (0.25 if shed else 0.3):
         return flat
     out = {"form": "gable", "ridge": [mid(first), mid(first + 2)],
            "rise_m": round(rise, 2)}
@@ -572,6 +583,8 @@ def roof_for(ring: list, height_m: float,
         # Equal pitch all round: each hip runs in half the gable end's width,
         # and a square roof comes to a point.
         out.update(form="hip", hip_m=round(min(across / 2.0, run / 2.0), 2))
+    if shed:
+        out["over_m"] = SHED_OVERHANG_M
     return out
 
 
@@ -582,10 +595,11 @@ def add_roofs(buildings: list) -> None:
     from src.lidar_features import ROOF_KEYS
     for bld in buildings or []:
         measured = {k: bld.pop(k) for k in ROOF_KEYS if k in bld}
+        shed = bool(bld.pop("small_roof", False))
         if bld.get("kind") == "canopy":
             continue
         bld["roof"] = roof_for(bld.get("ring") or [], bld.get("height_m") or 0,
-                               measured)
+                               measured, shed)
 
 
 def site_fields(project: dict, proj, boundary_xy: Optional[list],

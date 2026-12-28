@@ -217,6 +217,18 @@ function measure(w) {
       rec.parts[m.name] = m.material.color.getHex(); });
     out[o.userData.structId] = rec;
   });
+  // Those remade in V5.12 are joined by what they wear (02m-things.js): each is
+  // a run of points in every mesh it has something in.
+  const boxes = {};
+  w.eval('designGroup').traverse((o) => {
+    for (const a of (o.isMesh && o.name.startsWith('thing:') && o.userData.areas) || []) {
+      if (!a.id) continue;
+      const b = boxes[a.id] = boxes[a.id] || new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+    }
+  });
+  for (const id of Object.keys(boxes)) out[id] = { ew: +(boxes[id].max.x - boxes[id].min.x).toFixed(3),
+    ns: +(boxes[id].max.z - boxes[id].min.z).toFixed(3), up: +(boxes[id].max.y - boxes[id].min.y).toFixed(3), parts: {} };
   return out;
 }
 (async function () {

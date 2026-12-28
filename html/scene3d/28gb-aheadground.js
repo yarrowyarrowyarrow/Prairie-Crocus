@@ -31,20 +31,26 @@ function groundWants(sc) {
     lies(SURFACE_LOOK[s.kind] ? s.kind : 'custom');
     if (s.shore_m) lies('shore');
     if (s.floor) lies('rain_floor');
+    if (s.edge === 'boards') want('boards');
+    if (typeof tuftsOf === 'function' && TUFTS[s.kind]) want(tuftsOf(s.kind, m));
   }
   if (sc.ground === 'quiet_lawn' && !snow) lies('quiet_lawn');                 // round the yard (V4.97)
   if (hasFringe(sc) && !snow) want(seasonGround(m) === 'waking' ? 'lawn_asleep_edge' : 'lawn_edge');
   if (sc.street) { lies('road'); lies('sidewalk'); }
   if ((sc.mulch_rings || []).length) lies('mulch');
   for (const ln of sc.lines || []) {
-    if (ln.kind === 'strip') { if (SURFACE_LOOK[ln.look]) lies(ln.look); if (ln.floor_m) lies('rain_floor'); }
+    if (ln.kind === 'strip') { if (SURFACE_LOOK[ln.look]) lies(ln.look); if (ln.floor_m) lies(ln.look === 'swale' ? 'river' : 'rain_floor'); }
     else if (ln.kind === 'wall') want('stones');
     else if (ln.kind === 'frame' || ln.kind === 'fence') { if (ln.fence_kind !== 'chain_link') want('boards'); }
     else { const of = hedgeOf(HEDGE_LOOK[ln.hedge_kind] ? ln.hedge_kind : 'other', m); want('hedge_' + of); want('sprig_' + of); }
   }
   if (litterTime(sc)) want('litter');
+  const own = _agOwn(sc);
+  if (own.length) { want('laps'); want('shingles'); want('sidewalk'); if (own.some((b) => !/gable|hip/.test((b.roof || {}).form))) want('road'); }
   return [...out];
 }
+// What houseDressed (02q-house.js, V5.12) will dress: your own house, garage and shed.
+function _agOwn(sc) { return (sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.own && b.paint && (b.ring || []).length > 2); }
 
 // A square's key -> the reading of its picture, from when the picture is asked for until it is read.
 const _agShots = new Map();
@@ -80,8 +86,8 @@ function yardMaterials(sc) {
       ...(sc.street ? ['road', 'sidewalk'] : [])])) if (kind) siteMat(kind, m);
     siteQuietLawn(sc);
     if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if (hasFringe(sc)) fringeMat(false);
-    if (lines.some((k) => k !== 'strip')) uprightMat('boards', 'boards', null, snow);
-    if (lines.includes('hedge')) uprightMat('sprig_other', 'sprigs', null, snow);
+    if (lines.some((k) => k !== 'strip') || _agOwn(sc).length) uprightMat('boards', 'boards', null, snow);
+    if (lines.includes('hedge') || (sc.surfaces || []).some((s) => TUFTS[s.kind])) uprightMat('sprig_other', 'sprigs', null, snow);
     if (litterTime(sc)) litterMat();
   } finally { _gdStandIn = null; }
   const out = lastSceneObj || sc.ground === 'quiet_lawn' ? [] : [stageGround(groundMatFor(m), sc.bounds)];     // (a meadow round it, kept as it is)

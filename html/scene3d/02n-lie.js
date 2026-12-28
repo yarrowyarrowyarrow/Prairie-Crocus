@@ -1,0 +1,258 @@
+// html/scene3d/02n-lie.js — how the ground lies: a dip, a mound, a floor a step up (V5.12, F431).
+//
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
+// scope with its siblings (see any chunk's header). No ES import or export.
+//
+// A rain garden is "a shallow dip" and a swale "a shallow ditch" in the app's own words,
+// and both were a dark patch on a lawn as flat as a table; a rock garden was grey paint.
+// Now the ground itself goes down and up: how far, and how wide the sides are, is
+// src/scene_kinds.py's to say (`sunk_m`, `mound_m`, `bank_m`: stated estimates, as a
+// rock's size is), and this only lays it.
+//
+//   siteShapeAt(x, y)     metres the ground there is over (or under) the land as surveyed.
+//                         groundHeightAt (02-plants.js) adds it, so whatever stands, walks
+//                         or lies there goes with it.
+//   shapedLines(lines)    the ground's own mesh is cut finer where it bends,
+//   shapedSurface(ring)   and so is what is laid there, along the same lines, so that the
+//                         one never comes through the other;
+//   shapedCells(box, u)   or whole squares of it, for what ends where its own pieces do;
+//   softSurface(ring)     the same on ground that is level: grass is not cut with a knife.
+//
+// The yard's own lawn runs on level over a dip, unseen: whatever is seen through its mouth
+// is the dip, painted after it. Over a mound the ground itself hides it.
+
+const LIE = { step: [0.12, 0.3], most: 260 };      // m between two lines where it bends, and how many lines there may be each way
+let SITE_SHAPES = [], SITE_LINES = null;
+
+function setSiteShapes(sc) {
+  SITE_SHAPES = [];
+  const add = (pts, up, bank, more) => {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), out = more.half || 0;
+    SITE_SHAPES.push(Object.assign({ up, bank: Math.max(0.05, bank || 0.5), x0: Math.min(...xs) - out, x1: Math.max(...xs) + out, y0: Math.min(...ys) - out, y1: Math.max(...ys) + out }, more));
+  };
+  for (const s of (sc && sc.surfaces) || []) {
+    const up = (s.mound_m || 0) - (s.sunk_m || 0);
+    if (up && s.ring && s.ring.length > 2) add(s.ring, up, s.bank_m, { ring: s.ring });
+  }
+  for (const s of (sc && sc.lines) || []) if (s.kind === 'strip' && s.sunk_m > 0 && (s.points || []).length > 1) add(s.points, -s.sunk_m, s.bank_m, { line: s.points, half: (s.width_m || 1.5) / 2 });
+}
+
+// From a place to the nearest of a line's stretches; `round`: and back to its first point.
+function _lieOff(pts, x, y, round) {
+  let best = Infinity;
+  for (let i = round ? 0 : 1, j = round ? pts.length - 1 : 0; i < pts.length; j = i++) {
+    const ax = pts[j][0], ay = pts[j][1], ex = pts[i][0] - ax, ey = pts[i][1] - ay, t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+    best = Math.min(best, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+  }
+  return best;
+}
+// How far in from its edge a place is; not over 0 outside it.
+function _lieIn(s, x, y) {
+  if (x <= s.x0 || x >= s.x1 || y <= s.y0 || y >= s.y1) return 0;
+  return s.line ? s.half - _lieOff(s.line, x, y, false) : _inRing(x, y, s.ring) ? _lieOff(s.ring, x, y, true) : 0;
+}
+function siteShapeAt(x, y) {
+  let down = 0, up = 0;
+  for (const s of SITE_SHAPES) {
+    const d = _lieIn(s, x, y);
+    if (!(d > 0)) continue;
+    const t = Math.min(1, d / s.bank), z = s.up * t * t * (3 - 2 * t);
+    if (z < 0) down = Math.min(down, z); else up = Math.max(up, z);
+  }
+  return down + up;
+}
+
+// A mesh's lines along one axis, with more of them across each dip and mound.
+function shapedLines(lines, axis) {
+  if (!SITE_SHAPES.length) return lines;
+  const a = axis + '0', b = axis + '1', each = (s) => Math.min(LIE.step[1], Math.max(LIE.step[0], s.bank / 4));
+  const wider = Math.max(1, SITE_SHAPES.reduce((n, s) => n + (s[b] - s[a]) / each(s), 0) / LIE.most), out = lines.slice();
+  for (const s of SITE_SHAPES) { const n = Math.ceil((s[b] - s[a]) / (each(s) * wider)); for (let i = 0; i <= n; i++) out.push(s[a] + (s[b] - s[a]) * i / n); }
+  out.sort((p, q) => p - q);
+  const own = new Set(lines), kept = [];
+  for (const v of out) {
+    // Two side by side are one: the ground's own where it is one of them.
+    if (kept.length && v - kept[kept.length - 1] < 0.045) { if (own.has(v) && !own.has(kept[kept.length - 1])) kept[kept.length - 1] = v; else if (own.has(v)) kept.push(v); } else kept.push(v);
+  }
+  return kept;
+}
+
+// Whether a surface lies over any of them.
+function shapesUnder(ring) {
+  if (!SITE_SHAPES.length || !SITE_LINES || !ring || ring.length < 3) return false;
+  const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return SITE_SHAPES.some((s) => s.x0 < x1 && s.x1 > x0 && s.y0 < y1 && s.y1 > y0);
+}
+
+// A ring as a mesh cut along the ground's own lines, `lift` over it. `uvAt(x, y)`: what goes
+// with each corner where that is not its place on the picture.
+function shapedSurface(ring, terrain, lift, tile, uvAt) {
+  const { xs, ys } = SITE_LINES, rx = ring.map((p) => p[0]), ry = ring.map((p) => p[1]), pos = [], nor = [], uv = [], idx = [], seen = new Map(), e = 0.05;
+  const from = (all, lo) => { let i = 0; while (i + 2 < all.length && all[i + 1] <= lo) i++; return i; }, h = (x, y) => groundHeightAt(x, y, terrain);
+  const put = (x, y) => {
+    const key = Math.round(x * 5e3) + ',' + Math.round(y * 5e3); let i = seen.get(key);
+    if (i === undefined) {
+      i = pos.length / 3; seen.set(key, i);
+      const nx = (h(x - e, y) - h(x + e, y)) / (2 * e), ny = (h(x, y + e) - h(x, y - e)) / (2 * e), l = Math.hypot(nx, 1, ny), at = uvAt ? uvAt(x, y) : [x / tile, y / tile];
+      pos.push(x, h(x, y) + lift, -y); nor.push(nx / l, 1 / l, ny / l); uv.push(at[0], at[1]);
+    }
+    return i;
+  };
+  // What of the outline lies on one side of a line; the parts of a square cut by it are its corners in turn.
+  const cut = (pts, k, at, over) => {
+    const out = [], in_ = (p) => (over ? p[k] >= at : p[k] <= at);
+    pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], a = in_(p), b = in_(q); if (a) out.push(p); if (a !== b) { const t = (at - p[k]) / (q[k] - p[k]), r = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; r[k] = at; out.push(r); } });
+    return out;
+  };
+  const i1 = Math.max(...rx), j1 = Math.max(...ry);
+  for (let j = from(ys, Math.min(...ry)); j + 1 < ys.length && ys[j] < j1; j++) {
+    const row = cut(cut(ring, 1, ys[j], true), 1, ys[j + 1], false);
+    if (row.length < 3) continue;
+    for (let i = from(xs, Math.min(...rx)); i + 1 < xs.length && xs[i] < i1; i++) {
+      const piece = cut(cut(row, 0, xs[i], true), 0, xs[i + 1], false).filter((p, k, all) => { const q = all[(k + 1) % all.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
+      if (piece.length < 3) continue;
+      const area = piece.reduce((s, p, k) => { const q = piece[(k + 1) % piece.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2, whole = (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]);
+      if (Math.abs(area) < 1e-6) continue;
+      if (Math.abs(area) > 0.9999 * whole) {
+        // Along the same way across as the ground's (THREE.PlaneGeometry), or one stands over the other between two lines.
+        const a = put(xs[i], ys[j + 1]), b = put(xs[i], ys[j]), c = put(xs[i + 1], ys[j]), d = put(xs[i + 1], ys[j + 1]);
+        idx.push(a, b, d, b, c, d);
+      } else {
+        const own = piece.map((p) => put(p[0], p[1]));
+        for (const t of THREE.ShapeUtils.triangulateShape(piece.map((p) => new THREE.Vector2(p[0], p[1])), [])) {
+          const [p, q, r] = t.map((k) => piece[k]), turn = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
+          if (Math.abs(turn) > 1e-9) idx.push(own[t[0]], own[t[turn > 0 ? 1 : 2]], own[t[turn > 0 ? 2 : 1]]);
+        }
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return geo;
+}
+
+// Squares of the ground's own, wherever `uAt(x, y)` is under 1.1: 0 within, and from there to 1
+// only what stands highest of the stuff is left (GD_SHORE, 02h-groundlook.js). `box`: [x0, y0, x1, y1].
+function shapedCells(box, terrain, lift, uAt) {
+  const { xs, ys } = SITE_LINES, pos = [], nor = [], uv = [], idx = [], seen = new Map(), e = 0.05, h = (x, y) => groundHeightAt(x, y, terrain);
+  const at = (i, j) => {
+    const key = i * 4096 + j; let v = seen.get(key);
+    if (v === undefined) {
+      const x = xs[i], y = ys[j], nx = (h(x - e, y) - h(x + e, y)) / (2 * e), ny = (h(x, y + e) - h(x, y - e)) / (2 * e), l = Math.hypot(nx, 1, ny);
+      v = pos.length / 3; seen.set(key, v); pos.push(x, h(x, y) + lift, -y); nor.push(nx / l, 1 / l, ny / l); uv.push(uAt(x, y), 0);
+    }
+    return v;
+  };
+  for (let i = 0; i + 1 < xs.length; i++) if (xs[i + 1] > box[0] && xs[i] < box[2]) for (let j = 0; j + 1 < ys.length; j++) if (ys[j + 1] > box[1] && ys[j] < box[3]) {
+    const mx = (xs[i] + xs[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2;
+    if (Math.min(uAt(mx, my), uAt(xs[i], ys[j]), uAt(xs[i + 1], ys[j]), uAt(xs[i], ys[j + 1]), uAt(xs[i + 1], ys[j + 1])) > 1.1) continue;
+    const a = at(i, j + 1), b = at(i, j), c = at(i + 1, j), d = at(i + 1, j + 1);
+    idx.push(a, b, d, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return geo;
+}
+
+// A drawn area whose edge is its own stuff, `soft` metres of it, a third outside the line it was drawn with.
+const LIE_SOFT = 0.26;
+function softSurface(ring, terrain, lift, tile) {
+  const soft = LIE_SOFT, xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+  if (shapesUnder(ring)) return shapedCells([Math.min(...xs) - soft, Math.min(...ys) - soft, Math.max(...xs) + soft, Math.max(...ys) + soft], terrain, lift, (x, y) => Math.max(0, 0.66 - (_inRing(x, y, ring) ? 1 : -1) * _lieOff(ring, x, y, true) / soft));
+  const at = _waterRing(ring), n = at.length, out = [], in_ = [];
+  for (const [x, y, nx, ny] of at) {
+    out.push([x + nx * soft * 0.34, y + ny * soft * 0.34]);
+    // In as far as there is room for: a narrow place, a corner.
+    let q = [x, y]; for (const k of [1, 0.7, 0.45, 0.25]) { const d = soft * 0.66 * k, p = [x - nx * d, y - ny * d]; if (_inRing(p[0], p[1], ring) && _lieOff(ring, p[0], p[1], true) > 0.8 * d) { q = p; break; } }
+    in_.push(q);
+  }
+  const mid = drapedShape(in_, terrain, lift, tile); mid.attributes.uv.array.fill(0);
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) { for (const [q, u] of [[in_[i % n], 0], [out[i % n], 1]]) { pos.push(q[0], groundHeightAt(q[0], q[1], terrain) + lift, -q[1]); uv.push(u, 0); } if (i < n) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); }
+  const band = new THREE.BufferGeometry();
+  band.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); band.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  band.setIndex(idx); band.computeVertexNormals();
+  const geo = mergeGeometries([mid, band], false); mid.dispose(); band.dispose();
+  return geo;
+}
+
+// ── a swale, and what lies in a dip ─────────────────────────────────────────
+
+// Painted at `rank`, as what `kind` is drawn with.
+function _lieMesh(group, geo, kind, month, rank, name) {
+  const mesh = new THREE.Mesh(geo, siteMat(kind, month)); mesh.name = name; mesh.receiveShadow = true;
+  mesh.renderOrder = SITE_ORDER + rank + Math.min(0.4, group.children.length * 1e-3); group.add(mesh);
+  return mesh;
+}
+// How the stones' edge wanders, a hand's breadth in and out: from the place, so it stays where it is.
+const _lieWaver = (x, y) => 0.5 * Math.sin(x * 2.9 + 1.7 * Math.sin(y * 1.3)) + 0.5 * Math.sin(y * 3.7 + 1.1 * Math.sin(x * 2.1) + 2.0);
+// A swale is mown like the lawn it is dug in, so it is the lawn, going down and up again, with
+// stones along its bottom, where the water runs. False where that cannot be drawn.
+function buildSwale(group, ln, terrain, month) {
+  const pts = ln.points || [], half = (ln.width_m || 1.5) / 2, stones = siteMat('river', month), soft = stones.defines && stones.defines.GD_SHORE;
+  if (!SITE_LINES || !(ln.sunk_m > 0) || pts.length < 2 || !soft) return false;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), box = [Math.min(...xs) - half, Math.min(...ys) - half, Math.max(...xs) + half, Math.max(...ys) + half], up = (rank) => _SITE_LIFT_M * (rank + 1);
+  _lieMesh(group, shapedCells(box, terrain, up(3), (x, y) => _lieOff(pts, x, y, false) / half), 'lawn', month, 3, 'strip');
+  const wide = (ln.floor_m || 0.4 * half * 2) / 2;
+  _lieMesh(group, shapedCells(box, terrain, up(4), (x, y) => { const d = _lieOff(pts, x, y, false) / (wide * (1.12 + 0.22 * _lieWaver(x, y))); return d < 0.45 ? 0 : (d - 0.45) / 0.55; }), 'river', month, 4, 'floor');
+  return true;
+}
+// A rain garden's floor: the damp of it, in from its sides, in no line anybody drew.
+function buildDamp(group, s, terrain, month) {
+  const mat = siteMat('rain_floor', month);
+  if (!SITE_LINES || !(s.sunk_m > 0) || !(mat.defines && mat.defines.GD_SHORE)) return false;
+  const xs = s.ring.map((p) => p[0]), ys = s.ring.map((p) => p[1]), from = (s.bank_m || 0.5) * 0.5, over = Math.max(0.2, (s.bank_m || 0.5) * 0.6);
+  _lieMesh(group, shapedCells([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], terrain, _SITE_LIFT_M * (SURFACE_LOOK.rain_floor.rank + 1),
+    (x, y) => (_inRing(x, y, s.ring) ? Math.max(0, 1 - (_lieOff(s.ring, x, y, true) * (1 + 0.16 * _lieWaver(x, y)) - from) / over) : 9)), 'rain_floor', month, SURFACE_LOOK.rain_floor.rank, 'floor');
+  return true;
+}
+
+// Stones along an edge, big ones among small, as they are set to hold it: `[x, y, r]` each, the same
+// every time. `side`: how far from the line each may lie, [least, most]; `sizes`: [least, most].
+function _lieStones(pts, side, sizes, step) {
+  const total = pts.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0), rng = mulberry32((Math.round(pts[0][0] * 100) * 7919) ^ Math.round(pts[0][1] * 100) ^ Math.round(side[1] * 1000)), out = [];
+  const each = Math.max(step, total / 70); let next = each * rng();
+  for (let i = 0, run = 0; i + 1 < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1], l = Math.hypot(bx - ax, by - ay) || 1e-6, ux = (bx - ax) / l, uy = (by - ay) / l;
+    while (next < run + l) {
+      const t = next - run, off = side[0] + (side[1] - side[0]) * rng(), r = sizes[0] + (sizes[1] - sizes[0]) * Math.pow(rng(), 2.2);
+      out.push([ax + ux * t - uy * off, ay + uy * t + ux * off, r]);
+      next += Math.max(each * (0.35 + 1.3 * rng()), r * 1.6);
+    }
+    run += l;
+  }
+  return out;
+}
+// What lies along a swale's stream of stones and round a pond (02d-kinds.js lays them with a rock garden's).
+function edgeStones(sc) {
+  const out = [];
+  for (const ln of sc.lines || []) if (ln.kind === 'strip' && ln.look === 'swale' && ln.sunk_m > 0 && (ln.points || []).length > 1) {
+    const w = (ln.floor_m || 0.6) / 2;
+    for (const s of [1, -1]) out.push(..._lieStones(ln.points, s > 0 ? [0.72 * w, 1.12 * w] : [-0.72 * w, -1.12 * w], [0.035, 0.115], 0.3));
+  }
+  for (const s of sc.surfaces || []) if (s.shore_m && s.ring && s.ring.length > 2) {
+    const area = s.ring.reduce((a, p, i) => { const q = s.ring[(i + 1) % s.ring.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? s.ring : s.ring.slice().reverse();
+    out.push(..._lieStones(way.concat([way[0]]), [-0.4 * s.shore_m, 0.22 * s.shore_m], [0.05, 0.19], 0.34));
+  }
+  return out;
+}
+
+// ── a deck's boards at its edge ─────────────────────────────────────────────
+
+// A deck is one step up (src/scene_kinds.py, DECK_M): its floor stands a little past the
+// boards that close it in, which are nailed round what carries it.
+function deckEdge(ring, lift, terrain, snow) {
+  const mat = typeof uprightMat === 'function' ? uprightMat('boards', 'boards', UP_WOOD.deck, snow) : null, out = [], thick = 0.028, top = lift + _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1);
+  const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? ring : ring.slice().reverse(), n = way.length;
+  const inset = (by) => way.map((p, i) => {
+    const a = way[(i + n - 1) % n], b = way[(i + 1) % n], one = (q, r) => { const dx = r[0] - q[0], dy = r[1] - q[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; };
+    const u = one(a, p), v = one(p, b), mx = u[0] + v[0], my = u[1] + v[1], l = Math.hypot(mx, my) || 1, k = Math.min(1.5, 1 / Math.max(0.4, (mx * v[0] + my * v[1]) / l));
+    return [p[0] - mx / l * k * by, p[1] - my / l * k * by];
+  });
+  const side = (pts, up, h, w, from) => pts.forEach((p, i) => { const q = pts[(i + 1) % n]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) > w) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, i * 3 + from) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w)); });
+  side(inset(0.02), top - thick - 0.001, thick, 0.04, 1);             // the ends of its floor
+  side(inset(0.052), 0, top - thick - 0.012, 0.03, 2);                // and the board under them, in their shade
+  return { geos: out, mat };
+}

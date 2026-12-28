@@ -263,7 +263,7 @@ function drapedShape(ring, terrain, lift, tile) {
   }
   const pos = new Float32Array(pts.length * 3), uv = new Float32Array(pts.length * 2);
   pts.forEach(([x, y], i) => {
-    pos[i * 3] = x; pos[i * 3 + 1] = groundHeightAt(x, y, terrain) + lift;
+    pos[i * 3] = x; pos[i * 3 + 1] = landHeightAt(x, y, terrain) + lift;
     pos[i * 3 + 2] = -y;
     uv[i * 2] = x / tile; uv[i * 2 + 1] = y / tile;
   });
@@ -276,12 +276,14 @@ function drapedShape(ring, terrain, lift, tile) {
 }
 
 let _streetRun = 0;          // how far along its street a stretch begins (V4.81)
-function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
+function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
   const mesh = new THREE.Mesh(mat.defines && mat.defines.GD_PLACED      // stepping stones, whole ones (V4.81)
-    ? stonesLaid(ring, terrain, up, 1 / mat.userData.ground.uGdSize.value.x) : drapedShape(ring, terrain, up, look.tile), mat);
+    ? stonesLaid(ring, terrain, up, 1 / mat.userData.ground.uGdSize.value.x)
+    : mat.defines && mat.defines.GD_SHORE && typeof softSurface === 'function' ? softSurface(ring, terrain, up, look.tile)
+    : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile), mat);      // V5.12: down a dip, over a mound
   if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
@@ -348,6 +350,7 @@ function buildLines(group, lines, terrain, month) {
   const any = (kind) => real && (lines || []).some((ln) => ln.kind === kind && !_FENCE_KIND[ln.fence_kind] && (ln.points || []).length > 1);
   const wood = any('fence') ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
   const made = { wall: any('wall') ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
+  const topped = made.wall && typeof copingLaid === 'function' && copingLaid(group, lines.filter((ln) => ln.kind === 'wall' && (ln.points || []).length > 1).map((ln) => [ln.points, ln.height_m || 1.2, ln.width_m || 0.2]), terrain);      // V5.12, 02m-things.js
   for (const ln of lines || []) {
     const pts = ln.points || [];
     if (pts.length < 2) continue;
@@ -355,7 +358,8 @@ function buildLines(group, lines, terrain, month) {
     if (ln.kind === 'strip') continue;        // on the ground: buildSite
     if (_LINE_SOLID[ln.kind]) {
       // A wall, and a raised bed's frame (V3.72): slabs along the line.
-      if (made[ln.kind]) slabs[ln.kind].push(...uprightRun(pts, terrain, h, ln.width_m || 0.2));
+      if (made[ln.kind] && ln.kind === 'wall') slabs.wall.push(uprightWall(pts, terrain, topped ? h - COPING_M : h, ln.width_m || 0.2));
+      else if (made[ln.kind]) slabs[ln.kind].push(...uprightRun(pts, terrain, h, ln.width_m || 0.2));
       else for (let i = 0; i + 1 < pts.length; i++)
         slabs[ln.kind].push(_boxBetween(
           pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], terrain, 0, h,
@@ -459,10 +463,10 @@ function* siteSteps(group, sc) {
         roughness: 1, side: THREE.DoubleSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
-    _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m);
+    _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.base);
   }
-  for (const ln of sc.lines || [])        // a swale: a strip at its width
-    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look])
+  for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
+    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look] && !(ln.laid = typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m)))
       for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5))
         _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
   yield;
@@ -547,7 +551,7 @@ function _gable(ring, roof, wallTop, ridgeY, walls, roofs, gutters) {
   // Half the short side: how far the corners stand off the ridge line.
   const half = ring.reduce((s, [x, y]) =>
     s + Math.abs((x - r0x) * vx + (y - r0y) * vy), 0) / ring.length;
-  const o = _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
+  const o = roof.over_m || _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
   // The two gable ends, in the walls' own colour: each short side, up to the
   // ridge end that sits over its middle.
   for (let i = 0; i < ring.length; i++) {
@@ -664,7 +668,7 @@ function _hip(ring, roof, wallTop, ridgeY, roofs, gutters) {
   const ux = (r1x - r0x) / len, uy = (r1y - r0y) / len, vx = -uy, vy = ux;
   const half = ring.reduce((s, [x, y]) =>
     s + Math.abs((x - r0x) * vx + (y - r0y) * vy), 0) / ring.length;
-  const o = _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
+  const o = roof.over_m || _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
   const cx = (r0x + r1x) / 2, cy = (r0y + r1y) / 2, L = len / 2;
   const hip = Math.min(roof.hip_m || half, L);
   const R0 = P(cx - ux * (L - hip), cy - uy * (L - hip), ridgeY);
@@ -687,7 +691,8 @@ function _hip(ring, roof, wallTop, ridgeY, roofs, gutters) {
 }
 
 // Corner boards: a trim-coloured post at every corner of the walls.
-function _corners(ring, lo, wallTop, trims) {
+function _corners(ring, lo, top, trims) {
+  const wallTop = top - 0.05;                       // the roof comes down over it (its head stood out through one until V5.12)
   for (const [x, y] of ring) {
     const geo = new THREE.BoxGeometry(_CORNER_M, wallTop - lo, _CORNER_M);
     geo.translate(x, (lo + wallTop) / 2, -y);
@@ -715,7 +720,7 @@ function buildBuildings(group, buildings, terrain, month) {
   const canopies = [], looks = {};
   _EAVES = [];
   const bucket = (look) => looks[look.key] || (looks[look.key] = {
-    look, walls: [], roofs: [], gutters: [], trims: [], panes: [] });
+    look, walls: [], roofs: [], gutters: [], trims: [], panes: [], houses: [], eaves: [] });
   for (const bld of buildings || []) {
     const ring = bld.ring || [];
     if (ring.length < 3) continue;
@@ -724,7 +729,7 @@ function buildBuildings(group, buildings, terrain, month) {
     const height = Math.max(0.3, bld.height_m || 3), top = hi + height;
     if (bld.kind === 'canopy') { canopies.push(_extruded(ring, lo, top - lo)); continue; }
     const look = _lookOf(bld), b = bucket(look);
-    const walls = [], roof = bld.roof || {};
+    const walls = [], roof = bld.roof || {}, eaves = _EAVES.length;
     let wallTop = top;
     if ((roof.form === 'gable' || roof.form === 'hip') && roof.ridge && roof.rise_m > 0) {
       wallTop = top - roof.rise_m;
@@ -748,6 +753,7 @@ function buildBuildings(group, buildings, terrain, month) {
     // The extrusions' UVs are metres; the gable ends get the same.
     for (const w of walls) b.walls.push(look.lap ? (w.attributes.uv ? w : _lapUV(w, lo)) : w);
     if (look.corners) _corners(ring, lo, wallTop, b.trims);
+    b.houses.push({ ring, lo, hi, wallTop, walls, windows: bld.windows, small: top - hi < 3.4, pitched: wallTop < top - _FLAT_ROOF_M - 0.01 }); b.eaves.push(..._EAVES.slice(eaves));
     for (const w of bld.windows || []) _window(w, lo, b.trims, b.panes);
   }
   const add = (geos, mat, name, keepUV) => {
@@ -766,7 +772,8 @@ function buildBuildings(group, buildings, terrain, month) {
   };
   const snow = _winter(month);
   if (snow && typeof snowOnRoofs === 'function') snowOnRoofs(group, Object.values(looks).flatMap((b) => b.roofs));      // V4.83
-  for (const { look, walls, roofs, gutters, trims, panes } of Object.values(looks)) {
+  for (const { look, walls, roofs, gutters, trims, panes, houses, eaves } of Object.values(looks)) {
+    if (typeof houseDressed === 'function' && houseDressed(group, look, { roofs, houses, eaves }, snow)) continue;      // V5.12, 02q-house.js
     // Yours and an unknown's keep the names they had ('buildings', 'roofs', …;
     // the two never share a scene: an unknown is one with no outline), a
     // neighbour's are marked quiet.

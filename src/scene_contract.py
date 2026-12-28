@@ -824,6 +824,7 @@ def build_scene(project: dict, *, year: int = 0,
                 buildings.append(dict(     # V4.17: a roof the LiDAR saw
                     {k: props[k] for k in ROOF_KEYS if k in props}, ring=ring,
                     height_m=float(props.get("height_m")),
+                    small_roof=props.get("building") == yard_kinds.SHED,
                     kind="canopy" if crown else "building"))
 
         elif etype == "structure" and geom.get("type") == "Point":

@@ -47,6 +47,17 @@ window.SCENE3D_CHUNKS = [
   // A pond's water, and its stones (V4.83, F394). After 02j-snow.js, whose way of
   // measuring to an edge it uses.
   'scene3d/02l-water.js',
+  // V5.12 (F431): what is placed in a yard, as it is put together, and the sheets of
+  // wood, bark, steel and stone it wears. After 02j-snow.js, whose snow lies on it.
+  'scene3d/02m-things.js',
+  // V5.12 (F431): gravel round rocks, native grass, shredded bark, river stone. After
+  // 02i-uprights.js and 02l-water.js, whose leaf and pebble they are built of.
+  'scene3d/02o-wildground.js',
+  // And how the ground lies (V5.12, F431): a dip, a mound. Asked by 02-plants.js and
+  // 02c-site.js at build, through typeof guards.
+  'scene3d/02n-lie.js',
+  'scene3d/02p-tufts.js',
+  'scene3d/02q-house.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count
@@ -467,7 +478,7 @@ window.SCENE3D_CHUNKS = [
 window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
   const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
   const one = (...names) => names.some((n) => i === at(n));
-  return one('/01b-surface.js') || from('/02f-bark.js', '/03b-trees.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
+  return one('/01b-surface.js') || from('/02f-bark.js', '/02m-things.js') || one('/02o-wildground.js', '/02q-house.js', '/03-herbs.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
     || one('/15ia-handcards.js', '/15ib-handdepth.js', '/15id-handgeo.js') || from('/15j-byhand.js', '/16-editing.js')
     || one('/22c-leafrows.js', '/22d-woodysprays.js', '/22g-conifers.js', '/22h-habit.js', '/22e-woodybark.js')
     || from('/22k-woodyparts.js', '/23-pond.js') || one('/28gc-aheadwoody.js');

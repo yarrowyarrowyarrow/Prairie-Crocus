@@ -35,24 +35,24 @@ const LITTER = {
   wall: [0.45, 0.95], fence: [0.5, 1], curb: [0.6, 1],
   old: 0x7b6650,               // a winter on
 };
-GROUND_LOOK.leaves = { of: 'bed', tint: [1.75, 1.5, 1.2], vary: [0.1, 0.16, 0], shine: 0, glow: 0 };      // under them, what they turn to
 GROUND_OF.litter = { make: 'litter', laid: true, chance: true, size: LITTER.size, px: LITTER.px, deep: LITTER.deep };
 
 // A leaf lying where it fell: curled along itself and across, whichever side up.
-function _ltLeaf(P, x, y, z, az, len, half, form, curl, cup, tip, light) {
+// (`col`: its own; else white, for a sheet that colours each: uLtYard.)
+function _ltLeaf(P, x, y, z, az, len, half, form, curl, cup, tip, light, col = [1, 1, 1]) {
   const n0 = P.n, t0 = P.t, w = _UP_FORM[form], n = w.length - 1, c = Math.cos(az), s = Math.sin(az); let was = -1;
   for (let k = 0; k <= n; k++) {
     const t = k / n, u = t - 0.5, b = half * w[k], rise = curl * 4 * u * u * len * 0.32 + tip * u * len, slope = curl * 8 * u * 0.32 + tip;
     const put = (e, l) => {
       const px = u * len, py = e * b, h = rise + cup * e * e * b * 0.9, sy = cup * 1.8 * e, nx = -slope, ny = -sy;
-      return P.at(x + px * c - py * s, y + px * s + py * c, Math.max(0.0005, z + h), nx * c - ny * s, nx * s + ny * c, 1, [1, 1, 1], light * l, t, e);
+      return P.at(x + px * c - py * s, y + px * s + py * c, Math.max(0.0005, z + h), nx * c - ny * s, nx * s + ny * c, 1, col, light * l, t, e);
     };
     const i = put(-1, 0.94); put(-0.02, 1); put(0.02, 1); put(1, 0.96);
     if (was >= 0) for (const j of [0, 1, 2]) { P.tri(was + j, i + j, was + j + 1); P.tri(was + j + 1, i + j, i + j + 1); }
     was = i;
   }
   // Its stalk.
-  const q = [x - 0.5 * len * c, y - 0.5 * len * s], i = P.at(q[0] - s * 0.0006, q[1] + c * 0.0006, z + 0.002, -s, c, 0.6, [1, 1, 1], light * 0.8, 0, 0); P.at(q[0] + s * 0.0006, q[1] - c * 0.0006, z + 0.002, s, -c, 0.6, [1, 1, 1], light * 0.8, 0, 0); P.at(q[0] - c * len * 0.4, q[1] - s * len * 0.4, z + 0.002, 0, 0, 1, [1, 1, 1], light * 0.8, 0, 0);
+  const q = [x - 0.5 * len * c, y - 0.5 * len * s], i = P.at(q[0] - s * 0.0006, q[1] + c * 0.0006, z + 0.002, -s, c, 0.6, col, light * 0.8, 0, 0); P.at(q[0] + s * 0.0006, q[1] - c * 0.0006, z + 0.002, s, -c, 0.6, col, light * 0.8, 0, 0); P.at(q[0] - c * len * 0.4, q[1] - s * len * 0.4, z + 0.002, 0, 0, 1, col, light * 0.8, 0, 0);
   P.tri(i, i + 1, i + 2);
   P.wrap(n0, t0, x, y, len);
 }
@@ -122,8 +122,8 @@ function litterYard(sc) {
   for (const s of sc.lines || []) if (s.kind !== 'strip' && s.kind !== 'frame' && (s.points || []).length > 1) along(s.points, LITTER.fence);
   for (const ring of roads) { ground.save(); ground.fillStyle = grey(keeps('road')); ringOn(ground, ring); ground.clip(); along(ring, LITTER.curb, true); ground.restore(); }
   much.globalCompositeOperation = 'multiply'; much.drawImage(ground.canvas, 0, 0); much.globalCompositeOperation = 'source-over';
-  // A patch of leaves somebody left: the design's own, thick and brown whatever the month.
-  for (const s of left) { hue.fillStyle = brown; ringOn(hue, s.ring); much.fillStyle = grey(0.96); ringOn(much, s.ring); }
+  // A patch of leaves somebody left is a ground of its own (GROUND_OF.drift): here are the few that blew off it.
+  for (const s of left) for (const [far, q] of [[0.75, 0.13], [0.42, 0.3]]) for (const [g, tone] of [[hue, brown], [much, grey(q)]]) { g.strokeStyle = tone; run(g, s.ring.concat([s.ring[0]]), far); }
   const c = hue.getImageData(0, 0, N, N).data, m = much.getImageData(0, 0, N, N).data; let most = 0;
   for (let i = 0; i < c.length; i += 4) { c[i + 3] = m[i]; if (m[i] > most) most = m[i]; }
   return most < 6 ? null : { data: new Uint8Array(c.buffer), N, box: [x0, y0, 1 / w, 1 / h], ring: [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], old: old ? 0.75 : 0.3 };
@@ -144,6 +144,8 @@ vec4 ltLay( vec2 at, vec2 dx, vec2 dy, vec2 m, float much, float far, out vec2 t
   vec3 hue = textureLod( uLtYard, ( m + blew * 2.6 - uLtBox.xy ) * uLtBox.zw, 0.0 ).rgb;
   float gone = mix( step( 1.0 - uLtOld, fract( own * 57.1 ) ), uLtOld, far ), tone = mix( 0.66 + 0.68 * fract( own * 23.9 ), 1.0, far );
   tilt = f.xy * 2.0 - 1.0;
+  // No two of one brown: a little redder, a little greyer.
+  hue *= mix( mix( vec3( 1.22, 0.94, 0.66 ), vec3( 0.88, 0.98, 1.12 ), fract( own * 71.3 ) ), vec3( 1.0 ), far );
   return vec4( c.rgb * mix( hue, vec3( 0.17, 0.115, 0.07 ), gone * 0.8 ) * tone * 1.5, there );
 }
 `;

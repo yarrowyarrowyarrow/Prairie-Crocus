@@ -13,8 +13,10 @@ viewer (``html/scene3d/02d-kinds.js``) only draws it
 (``docs/plans/V3.73-drawn-kinds-in-3d.md``):
 
 * :func:`dress`: a drawn area's extras on its surface row: a shore for water
-  (``shore_m``), a floor for wet ground that is not water (``floor``, the
-  outline inset), rocks for dry ground (``rocks``, by rule).
+  (``shore_m``); for wet ground that is not water a dip (``sunk_m`` deep in its
+  middle, its sides ``bank_m`` wide) and its floor (``floor``, the outline
+  inset); for dry ground a low mound (``mound_m``) and rocks (``rocks``, by
+  rule); a deck's floor a step up (``lift_m``, with ``edge`` for its boards).
 * :func:`fence_height`: a fence's height by its kind.
 
 A kind is read by **its answers in the table** (``src/yard_kinds.py``: its
@@ -43,14 +45,33 @@ FLOOR_SHARE = 0.2
 FLOOR_MIN_M = 0.3
 #: A swale's floor down its middle, as a share of its width.
 SWALE_FLOOR_SHARE = 0.4
-#: A rock garden's rocks: about one per this many square metres, this big
-#: (radius), never within this far of the edge, of each other or of a plant
-#: (whose own reach is taken as ``PLANT_REACH_M``), and at most this many.
-ROCK_EVERY_M2 = 4.0
-ROCK_R_M = (0.25, 0.55)
-ROCK_CLEAR_M = 0.3
-PLANT_REACH_M = 0.3
-ROCK_MAX = 40
+#: How deep a dip is in its middle, at most (a rain garden, a swale: "a shallow
+#: dip", "a shallow ditch"), never more than this share of half its width, and
+#: how far its sides run for each metre they fall (V5.12, F431).
+DIP_M = 0.24
+DIP_SHARE = 0.28
+DIP_SIDE = 2.7
+#: How high a rock garden is heaped in its middle, at most, and as a share of
+#: half its width: rocks are set in ground that drains.
+MOUND_M = 0.26
+MOUND_SHARE = 0.2
+#: A deck's floor over the ground, one step up, where nobody said how high.
+DECK_M = 0.17
+#: A rock garden's rocks (V5.12, F431), as people set them: in groups, about one
+#: to this many square metres and at most so many, each a big stone with a few
+#: against it and cobbles about its foot; and cobbles strewn over the rest, this
+#: many to a square metre. Sizes are radii. None nearer than this to the edge or
+#: to a plant's middle, none smaller than the least, and at most so many in all.
+ROCK_GROUP_M2 = 2.6
+ROCK_GROUPS = 24
+ROCK_BIG_M = (0.26, 0.45)
+ROCK_MID_M = (0.12, 0.22)
+ROCK_COBBLE_M = (0.045, 0.095)
+ROCK_STREWN_M2 = 1.6
+ROCK_EDGE_M = 0.05
+ROCK_PLANT_M = 0.11
+ROCK_LEAST_M = 0.04
+ROCK_MAX = 220
 #: A fence's height by its kind: ``yard_kinds``'s since V3.74, so the shade
 #: map casts a board fence at the height the 3D draws it.
 FENCE_HEIGHT_M = yard_kinds.FENCE_HEIGHT_M
@@ -95,41 +116,108 @@ def _width(ring: list) -> float:
 
 # ── the rules ───────────────────────────────────────────────────────────────
 
+def _wished_rocks(ring: list, rng: random.Random) -> list:
+    """Where rocks would lie if nothing grew there, ``[(x, y, r), …]``, the big
+    ones first. It knows nothing of the plants, so planting one moves no rock
+    but the one it stands on."""
+    area = abs(signed_area(ring))
+    xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+    most = 0.2 * _width(ring)
+
+    def anywhere() -> Optional[tuple]:
+        for _ in range(60):
+            x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
+            if in_ring(x, y, ring):
+                return x, y
+        return None
+
+    groups = max(1, min(ROCK_GROUPS, round(area / ROCK_GROUP_M2)))
+    middles, big, mid, small = [], [], [], []
+    for _ in range(groups):
+        # Of a few places, the one farthest from the edge and from the others.
+        may = [p for p in (anywhere() for _ in range(14)) if p]
+        if not may:
+            return []
+        middles.append(max(may, key=lambda p: min(
+            [2.0 * _edge_distance(p[0], p[1], ring)]
+            + [math.hypot(p[0] - x, p[1] - y) for x, y in middles])))
+    for x, y in middles:
+        r = min(most, rng.uniform(*ROCK_BIG_M))
+        big.append((x, y, r))
+        turn = rng.uniform(0, 2 * math.pi)
+        for k in range(rng.choice((2, 2, 3))):
+            q = min(0.6 * r, rng.uniform(*ROCK_MID_M))
+            a = turn + 1.9 * k + rng.uniform(-0.4, 0.4)
+            far = r + q * rng.uniform(0.75, 1.3)
+            mid.append((x + far * math.cos(a), y + far * math.sin(a), q))
+        for _ in range(rng.randint(4, 7)):
+            a, far = rng.uniform(0, 2 * math.pi), r + rng.uniform(0.08, 0.6)
+            small.append((x + far * math.cos(a), y + far * math.sin(a),
+                          rng.uniform(*ROCK_COBBLE_M)))
+    for _ in range(min(ROCK_MAX // 3, round(area * ROCK_STREWN_M2))):
+        at = anywhere()
+        if at:
+            small.append((*at, rng.uniform(*ROCK_COBBLE_M)))
+    return big + mid + small
+
+
 def rocks(ring: list, seed: str, plants_xy=()) -> list:
-    """A rock garden's rocks, ``[[x, y, r], …]``: about one per
-    :data:`ROCK_EVERY_M2`, laid by a seed from the area's id (the same design
-    draws the same rocks), each wholly inside with :data:`ROCK_CLEAR_M` to
-    spare from the edge, the others and every plant."""
-    if len(ring) < 3:
-        return []
-    want = min(ROCK_MAX, int(round(abs(signed_area(ring)) / ROCK_EVERY_M2)))
-    if want <= 0:
+    """A rock garden's rocks, ``[[x, y, r], …]``, big ones first, laid by a seed
+    from the area's id: the same design draws the same rocks.
+
+    What stands in the way of one moves it a little, or it is a smaller one, and
+    it is left out only where there is no room at all (F432: until V5.12 a rock
+    kept 0.6 m clear of every plant, so that a small rock garden lost every rock
+    it had once it was planted)."""
+    if len(ring) < 3 or abs(signed_area(ring)) < 0.3:
         return []
     rng = random.Random(zlib.crc32(str(seed).encode("utf-8")))
     xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+    near = [(x, y) for x, y in plants_xy
+            if min(xs) - 1 < x < max(xs) + 1 and min(ys) - 1 < y < max(ys) + 1]
     out: list = []
-    for _ in range(want * 40):
-        if len(out) >= want:
+
+    def room(x: float, y: float) -> float:
+        """How big a rock may lie at a place."""
+        if not in_ring(x, y, ring):
+            return 0.0
+        free = _edge_distance(x, y, ring) - ROCK_EDGE_M
+        for px, py in near:
+            free = min(free, math.hypot(x - px, y - py) - ROCK_PLANT_M)
+        for ox, oy, r in out:                 # (they lean on one another)
+            free = min(free, (math.hypot(x - ox, y - oy) - 0.82 * r) / 0.82)
+        return free
+
+    for x, y, r in _wished_rocks(ring, rng):
+        if len(out) >= ROCK_MAX:
             break
-        r = rng.uniform(*ROCK_R_M)
-        x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
-        if (not in_ring(x, y, ring)
-                or _edge_distance(x, y, ring) < r + ROCK_CLEAR_M):
-            continue
-        if any(math.hypot(x - ox, y - oy) < r + orr + ROCK_CLEAR_M
-               for ox, oy, orr in out):
-            continue
-        if any(math.hypot(x - px, y - py) < r + PLANT_REACH_M + ROCK_CLEAR_M
-               for px, py in plants_xy):
-            continue
-        out.append([round(x, 2), round(y, 2), round(r, 2)])
+        best = (0.0, x, y)
+        for far in (0.0, 0.12, 0.25, 0.4, 0.55):
+            for k in range(8 if far else 1):
+                a = 2 * math.pi * k / 8
+                q = (x + far * math.cos(a), y + far * math.sin(a))
+                best = max(best, (min(r, room(*q)) - 0.05 * far, *q))
+            if best[0] >= 0.9 * r:
+                break
+        size = min(r, room(best[1], best[2]))
+        if size >= max(ROCK_LEAST_M, 0.3 * r):
+            out.append([round(best[1], 2), round(best[2], 2),
+                        math.floor(size * 100) / 100])
     return out
+
+
+def dip(width: float) -> tuple:
+    """How deep a dip this wide is in its middle, and how wide its sides are."""
+    half = width / 2
+    deep = min(DIP_M, DIP_SHARE * half)
+    return round(deep, 2), round(min(0.9 * half, DIP_SIDE * deep), 2)
 
 
 def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
     """Add a drawn area's extras to its surface ``row`` (in place, and
-    returned): by its kind's answers, a shore for water, a floor for wet
-    ground, rocks for dry ground."""
+    returned): by its kind's answers, a shore for water; for wet ground a dip
+    and its floor; for dry ground a mound and rocks; for a deck its floor one
+    step up."""
     k = yard_kinds.kind_of(feature)
     if k is None or len(ring) < 3:
         return row
@@ -139,11 +227,19 @@ def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
         floor = inset(ring, max(FLOOR_MIN_M, FLOOR_SHARE * _width(ring)))
         if floor:
             row["floor"] = floor
+        if not row.get("lift_m"):
+            row["sunk_m"], row["bank_m"] = dip(_width(ring))
     elif k.ground == yard_kinds.DRY:
         props = feature.get("properties") or {}
         seed = props.get("shape_id") or ",".join(
             f"{x:.1f}:{y:.1f}" for x, y in ring)
         row["rocks"] = rocks(ring, seed, plants_xy)
+        half = _width(ring) / 2
+        if not row.get("lift_m"):
+            row["mound_m"] = round(min(MOUND_M, MOUND_SHARE * half), 2)
+            row["bank_m"] = round(0.95 * half, 2)
+    elif k.look == "deck" and not row.get("lift_m"):
+        row["lift_m"], row["edge"] = DECK_M, "boards"
     return row
 
 

@@ -105,9 +105,10 @@ class TestPortMatchesTheJs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         src = _JS.read_text(encoding="utf-8")
-        # The bilinear sample is groundHeightAt since V3.73; terrainHeightAt
-        # adds a raised bed's soil to it (02d-kinds.js, siteRiseAt).
-        start = src.index("function groundHeightAt(")
+        # The bilinear sample is landHeightAt since V5.12; groundHeightAt adds
+        # the yard's own dips and rises to it (02n-lie.js, siteShapeAt) and
+        # terrainHeightAt a raised bed's soil (02d-kinds.js, siteRiseAt).
+        start = src.index("function landHeightAt(")
         cls.fn = src[start:src.index("\n}", start)]
 
     def test_both_fractions_are_clamped(self):
@@ -130,7 +131,7 @@ class TestPortMatchesTheJs(unittest.TestCase):
         callers = [p.name for p in sorted(base.glob("*.js"))
                    if "terrainHeightAt(" in p.read_text(encoding="utf-8")]
         self.assertGreaterEqual(len(callers), 5, callers)
-        for fn in ("terrainHeightAt", "groundHeightAt"):
+        for fn in ("terrainHeightAt", "groundHeightAt", "landHeightAt"):
             defs = [p.name for p in sorted(base.glob("*.js"))
                     if f"function {fn}(" in p.read_text(encoding="utf-8")]
             self.assertEqual(defs, ["02-plants.js"],
