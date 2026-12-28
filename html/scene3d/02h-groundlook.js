@@ -58,7 +58,7 @@ const GROUND_LOOK = {
 // What a lawn and a meadow turn to as their year goes, over their own squares'.
 const GROUND_TINT = {
   lawn: { dormant: [1.22, 0.93, 0.86], waking: [0.98, 0.97, 1.16] },      // October: yellowing, still green
-  meadow: { dormant: [1.02, 0.9, 0.74], waking: [0.92, 0.85, 0.76] },     // cured, then flattened
+  meadow: { green: [0.74, 0.86, 0.7], dormant: [1.02, 0.9, 0.74], waking: [0.92, 0.85, 0.76] },     // duller than a watered lawn; cured, then flattened
   // Round the yard: the yard's own that month, a third of the way to a pale green, or in spring to straw.
   quiet_lawn: { dormant: [1.0, 0.85, 0.96], waking: [0.72, 0.87, 0.9] },
 };

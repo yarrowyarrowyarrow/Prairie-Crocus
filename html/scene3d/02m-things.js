@@ -26,7 +26,8 @@
 //     rays when the model was made (its colour's fourth number);
 //   * metal and varnish have a sky, a line of trees and the ground to reflect
 //     (_TG_SKY): the sky's own two colours, so it follows the hour;
-//   * snow lies on whatever faces up and sees the sky, a little thick.
+//   * snow lies on whatever faces up and sees the sky, a little thick, and not on what hangs on a
+//     wall, under its eaves (`dry`). A doorstep is swept (doorSteps, for 02j-snow.js).
 
 const THINGS = { told: null, made: new Map(), mats: {}, waiting: 0, come: new Map() };
 const _TG_AT = './assets/things/';
@@ -96,7 +97,7 @@ function _tgOnWall(s, spec, parts) {
   const f = (s.facing_deg != null ? s.facing_deg : 0) * Math.PI / 180, ox = Math.sin(f), oy = Math.cos(f), back = (s.width_m || 0.3) / 2;
   const wx = s.x - ox * back, wy = s.y - oy * back, g0 = groundHeightAt(wx, wy, lastTerrain);
   const stand = new THREE.Matrix4().makeRotationY(Math.atan2(ox, -oy)).setPosition(wx, g0, -wy);
-  const out = [], put = (part, x, y, z, kx, ky, kz, along) => out.push({ part: part, along: along || 1, id: s.struct_id,
+  const out = [], put = (part, x, y, z, kx, ky, kz, along) => out.push({ part: part, along: along || 1, id: s.struct_id, dry: 1,
     at: stand.clone().multiply(new THREE.Matrix4().makeScale(kx || 1, ky || 1, kz || 1).setPosition(x || 0, y || 0, z || 0)) });
   if (s.struct_id === 'door') {
     // As wide as it is drawn: its leaf and what goes across it are stretched, its casing and its lock are not.
@@ -115,6 +116,14 @@ function _tgOnWall(s, spec, parts) {
     }
   } else for (const p of parts) put(p);
   return out;
+}
+
+// The ring round each door's step, which people keep clear of snow: its own size and a boot's width.
+function doorSteps(sc) {
+  return (sc.structures || []).filter((s) => s.struct_id === 'door').map((s) => {
+    const f = (s.facing_deg || 0) * Math.PI / 180, ox = Math.sin(f), oy = Math.cos(f), back = (s.width_m || 0.3) / 2, w = Math.max(0.6, s.size_m || 0.9) / 2 + 0.3;
+    return [[-0.05, -w], [1.15, -w], [1.15, w], [-0.05, w]].map(([out, side]) => [s.x + ox * (out - back) + oy * side, s.y + oy * (out - back) - ox * side]);
+  });
 }
 
 // A rock garden's rocks, `[x, y, r]` each (src/scene_kinds.py), as one mesh, or null before their
@@ -174,7 +183,7 @@ function thingsJoined(group, all) {
   for (const t of all) { if (!by.has(t.part.look)) by.set(t.part.look, []); by.get(t.part.look).push(t); }
   for (const [look, list] of by) {
     const n = list.reduce((a, t) => a + t.part.n, 0), m = list.reduce((a, t) => a + t.part.idx.length, 0);
-    const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), uv = new Float32Array(2 * n), col = new Uint8Array(4 * n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), areas = [];
+    const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), uv = new Float32Array(2 * n), col = new Uint8Array(4 * n), dry = new Uint8Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), areas = [];
     let v = 0, f = 0;
     for (const t of list) {
       const p = t.part, e = t.at.elements, q = new THREE.Matrix3().getNormalMatrix(t.at).elements;
@@ -185,7 +194,7 @@ function thingsJoined(group, all) {
         nor[b] = nx / l; nor[b + 1] = ny / l; nor[b + 2] = nz / l;
         uv[2 * (v + i)] = p.uv[2 * i] * t.along * (t.size || 1); uv[2 * (v + i) + 1] = p.uv[2 * i + 1] * (t.size || 1);
       }
-      col.set(p.col, 4 * v);
+      col.set(p.col, 4 * v); if (t.dry) dry.fill(255 * t.dry, v, v + p.n);
       if (t.tone) for (let i = v; i < v + p.n; i++) {
         for (let k = 0; k < 3; k++) col[4 * i + k] = Math.min(255, col[4 * i + k] * t.tone[k]);
         const up = Math.min(1, Math.max(0, (pos[3 * i + 1] - t.foot[0]) / t.foot[1])); col[4 * i + 3] *= 0.45 + 0.55 * up * (2 - up);
@@ -196,7 +205,7 @@ function thingsJoined(group, all) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(dry, 1, true));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const mesh = new THREE.Mesh(geo, thingMat(look));
     mesh.name = 'thing:' + look; mesh.userData.areas = areas;
@@ -243,7 +252,7 @@ function thingsNow() { for (const look of [...THINGS.come.keys()]) _tgWear(look)
 
 const _TG_SKY = `
 uniform vec3 uTgZen; uniform vec3 uTgHor; uniform float uTgSnow;
-varying vec3 vTgW; varying vec3 vTgN;
+varying vec3 vTgW; varying vec3 vTgN; varying float vTgDry;
 vec3 tgSky( vec3 d, float r, vec3 ground ) {
   float soft = 0.05 + 0.9 * r, az = atan( d.z, d.x );
   vec3 sky = pow( mix( uTgHor, uTgZen, pow( clamp( d.y, 0.0, 1.0 ), 0.55 ) ), vec3( 2.2 ) ) * 1.05;
@@ -276,9 +285,10 @@ function thingMat(look) {
 
 function _tgPatch(shader) {
   Object.assign(shader.uniforms, { uTgSnow: SNOW_ON, uTgZen: skyU.uZenith, uTgHor: skyU.uHorizon });
-  shader.vertexShader = 'uniform float uTgSnow;\nvarying vec3 vTgW; varying vec3 vTgN;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  shader.vertexShader = 'attribute float aDry;\nuniform float uTgSnow;\nvarying vec3 vTgW; varying vec3 vTgN; varying float vTgDry;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vTgN = normalize( mat3( modelMatrix ) * objectNormal );
-transformed.y += uTgSnow * ${(_TG_THICK / 0.8).toFixed(4)} * smoothstep( 0.55, 0.95, vTgN.y ) * smoothstep( 0.45, 0.8, color.a );
+vTgDry = aDry;
+transformed.y += ( 1.0 - aDry ) * uTgSnow * ${(_TG_THICK / 0.8).toFixed(4)} * smoothstep( 0.55, 0.95, vTgN.y ) * smoothstep( 0.45, 0.8, color.a );
 vTgW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;`);
   shader.fragmentShader = _TG_SKY + shader.fragmentShader
     .replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb * 2.0;\nfloat tgSees = vColor.a;')
@@ -287,7 +297,7 @@ float roughnessFactor = roughness * tgFine.b;
 float tgLies = 0.0;
 if ( uTgSnow > 0.0 ) {
   float grain = fract( sin( dot( floor( vTgW.xz * 90.0 ), vec2( 12.99, 78.23 ) ) ) * 43758.5 );
-  tgLies = smoothstep( 0.42, 0.66, normalize( vTgN ).y + 0.10 * ( grain - 0.5 ) + 0.16 * ( tgFine.y - 0.5 ) ) * smoothstep( 0.38, 0.62, tgSees ) * min( 1.0, uTgSnow * 1.25 );
+  tgLies = smoothstep( 0.42, 0.66, normalize( vTgN ).y + 0.10 * ( grain - 0.5 ) + 0.16 * ( tgFine.y - 0.5 ) ) * smoothstep( 0.38, 0.62, tgSees ) * min( 1.0, uTgSnow * 1.25 ) * ( 1.0 - vTgDry );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.89, 0.93 ), tgLies );
   roughnessFactor = mix( roughnessFactor, 0.82, tgLies );
 }`)

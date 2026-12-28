@@ -38,6 +38,8 @@ Object.assign(GROUND_OF, {
   // The same grasses as they stand, four bunches from the side: what breaks the flat of it (02p-tufts.js).
   tuft_bunch: { make: 'tufts', laid: true, alone: true, size: 0.48, px: 512, deep: 0.05, through: 0.5, of: 'bunch', blades: 92, spread: 0.95, seeds: 2 },
   tuft_bunch_asleep: { make: 'tufts', laid: true, alone: true, size: 0.48, px: 512, deep: 0.05, through: 0.4, of: 'bunch_asleep', blades: 84, spread: 1.15, seeds: 2 },
+  tuft_lawn: { make: 'tufts', laid: true, alone: true, size: 0.4, px: 512, deep: 0.05, through: 0.5, of: 'lawn', blades: 74, spread: 0.8, seeds: 0 },
+  tuft_lawn_asleep: { make: 'tufts', laid: true, alone: true, size: 0.4, px: 512, deep: 0.05, through: 0.4, of: 'lawn_asleep', blades: 70, spread: 1.05, seeds: 0 },
   tuft_prairie: { make: 'tufts', laid: true, alone: true, size: 0.96, px: 512, deep: 0.05, through: 0.5, of: 'prairie', blades: 104, spread: 0.8, seeds: 4 },
   tuft_prairie_asleep: { make: 'tufts', laid: true, alone: true, size: 0.96, px: 512, deep: 0.05, through: 0.4, of: 'prairie_asleep', blades: 92, spread: 1.05, seeds: 4 },
   shreds: { make: 'chips', size: 1.1, px: 1024, deep: 0.045, chips: 6600, long: [0.014, 0.1], wide: [0.0018, 0.0068], base: '#3c2d22',
@@ -57,7 +59,7 @@ Object.assign(GROUND_LOOK, {
   // Leaves left where they fell, a winter's worth (02k-litter.js lays the few that blew off it).
   leaves:       { of: 'drift', vary: [0.08, 0.14, 0.25], shine: 0.02, glow: 0.08, cut: true, shore: true },
   // Nothing lives in it that nobody has seen there: no burrow is drawn (P9).
-  bare:         { of: 'crust', vary: [0.07, 0.13, 0.04], shine: 0.01, glow: 0 },
+  bare:         { of: 'crust', tint: [0.68, 0.7, 0.72], vary: [0.13, 0.2, 0.06], shine: 0.01, glow: 0, cut: true, shore: true },
   river:        { of: 'river', vary: [0.05, 0.12, 0.05], shine: 0.05, glow: 0, cut: true, shore: true },
 });
 

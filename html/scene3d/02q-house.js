@@ -137,7 +137,7 @@ function _hsEdges(tris) {
 
 // ── the parts ───────────────────────────────────────────────────────────────
 
-const _HS_FOUND = 0.24, _HS_SMALL = 0.1, _HS_OUT = 0.02;            // the foundation a house shows, and a shed; how far the siding stands over it: estimates
+const _HS_FOUND = 0.24, _HS_SMALL = 0.1, _HS_IN = 0.02;             // the foundation a house shows, and a shed; how far it stands back under the siding: estimates
 // A flat colour through a sheet of the things': what to multiply it by.
 function _hsTone(hex, look) {
   const of = (THINGS.told && THINGS.told.looks[look]) || {}, m = of.mean || [200, 200, 200], c = new THREE.Color(hex), w = new THREE.Color(m[0] / 255, m[1] / 255, m[2] / 255).convertSRGBToLinear();
@@ -172,9 +172,12 @@ function _hsGlass() {
     shader.fragmentShader = _TG_SKY + shader.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
 { vec3 hsV = normalize( cameraPosition - vTgW ), hsN = normalize( vTgN );
   // No pane is quite flat: what is in it bends a little.
-  hsN = normalize( hsN + 0.012 * vec3( sin( vTgW.y * 9.0 + vTgW.x * 3.0 ), sin( vTgW.x * 7.0 + vTgW.z * 7.0 ), sin( vTgW.y * 8.0 + 1.0 ) ) );
+  hsN = normalize( hsN + 0.006 * vec3( sin( vTgW.y * 9.0 + vTgW.x * 3.0 ), sin( vTgW.x * 7.0 + vTgW.z * 7.0 ), sin( vTgW.y * 8.0 + 1.0 ) ) );
   vec3 hsR = reflect( - hsV, hsN ); float hsF = 0.16 + 0.84 * pow( 1.0 - clamp( dot( hsV, hsN ), 0.0, 1.0 ), 5.0 );
-  vec3 hsLand = reflectedLight.directDiffuse * 0.0 + hemisphereLights[ 0 ].groundColor * 0.5 + hemisphereLights[ 0 ].skyColor * vec3( 0.07, 0.11, 0.04 );
+  // What lies before the house, where the ray comes down on it: dim in a pane, and never one flat tone.
+  float hsFar = clamp( vTgW.y / max( - hsR.y, 0.02 ), 0.0, 40.0 ); vec2 hsAt = vTgW.xz + hsR.xz * hsFar;
+  float hsMix = 0.5 + 0.25 * sin( hsAt.x * 1.3 + 1.7 * sin( hsAt.y * 0.7 ) ) + 0.25 * sin( hsAt.y * 1.9 + 1.3 * sin( hsAt.x * 0.9 + 2.0 ) );
+  vec3 hsLand = ( hemisphereLights[ 0 ].groundColor * 0.13 + hemisphereLights[ 0 ].skyColor * vec3( 0.026, 0.034, 0.02 ) ) * mix( 0.62, 1.3, mix( hsMix, 0.55, smoothstep( 3.0, 11.0, hsFar ) ) );
   reflectedLight.indirectSpecular += hsF * 1.9 * tgSky( hsR, 0.12, hsLand ); }`);
   };
   mat.customProgramCacheKey = () => 'house-glass';
@@ -206,6 +209,13 @@ function _hsRake(q, r, ox, oz, h, t, tone) {
 
 // ── the whole of it ─────────────────────────────────────────────────────────
 
+// `ring` drawn in by `d`, its corners mitred.
+function _hsInset(ring, d) {
+  const n = ring.length, out = ring.reduce((a, p, i) => { const q = ring[(i + 1) % n]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+  const away = ring.map((p, i) => { const q = ring[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [out * (q[1] - p[1]) / l, -out * (q[0] - p[0]) / l]; });
+  return ring.map(([x, y], i) => { const a = away[(i + n - 1) % n], b = away[i], k = d / Math.max(0.4, 1 + a[0] * b[0] + a[1] * b[1]); return [x - (a[0] + b[0]) * k, y - (a[1] + b[1]) * k]; });
+}
+
 // `look`: _lookOf's (02c-site.js). `parts`: {walls, roofs} as they are shaped there, `eaves` this look's of _EAVES, and
 // `houses`, [{ring, lo, hi, top, small, windows}] each. Every name is the one its plain mesh has.
 function houseDressed(group, look, parts, snow) {
@@ -226,11 +236,13 @@ function houseDressed(group, look, parts, snow) {
       // Which way is out: a sheet of a gable's end may be wound either way.
       const mx = (v[0].x + v[1].x + v[2].x) / 3 + n.x * 0.05, mz = (v[0].z + v[1].z + v[2].z) / 3 + n.z * 0.05;
       if (_inRing(mx, -mz, h.ring)) { v.reverse(); n.negate(); }
-      out.push([v.map((p) => new THREE.Vector3(p.x + n.x * _HS_OUT, Math.max(h.pitched && Math.abs(p.y - h.wallTop) < 0.02 ? h.wallTop - 0.02 : p.y, base), p.z + n.z * _HS_OUT)), n]);
+      out.push([v.map((p) => new THREE.Vector3(p.x, Math.max(h.pitched && Math.abs(p.y - h.wallTop) < 0.02 ? h.wallTop - 0.02 : p.y, base), p.z)), n]);
     }
     walls.push(_hsCourses(out, base, high));
-    for (let i = 0; i < h.ring.length; i++) {
-      const [ax, ay] = h.ring[i], [bx, by] = h.ring[(i + 1) % h.ring.length], l = Math.hypot(bx - ax, by - ay); if (l < 1e-6) continue;
+    // (The siding is the wall as it is drawn on the map: a door and a tap stand against it. Under it the foundation stands back.)
+    const under = _hsInset(h.ring, _HS_IN);
+    for (let i = 0; i < under.length; i++) {
+      const [ax, ay] = under[i], [bx, by] = under[(i + 1) % under.length], l = Math.hypot(bx - ax, by - ay); if (l < 1e-6) continue;
       let nx = (by - ay) / l, ny = -(bx - ax) / l; if (_inRing((ax + bx) / 2 + nx * 0.05, (ay + by) / 2 + ny * 0.05, h.ring)) { nx = -nx; ny = -ny; }
       const V = (x, y, z) => new THREE.Vector3(x, z, -y), n = new THREE.Vector3(nx, 0, -ny), t = new THREE.Vector3().crossVectors(_HS_UP, n), f = new _HsFaces(), q = [V(ax, ay, h.lo - 0.1), V(bx, by, h.lo - 0.1), V(bx, by, base), V(ax, ay, base)];
       if (t.x * (bx - ax) + t.z * -(by - ay) < 0) q.splice(0, 4, q[1], q[0], q[3], q[2]);
@@ -239,7 +251,7 @@ function houseDressed(group, look, parts, snow) {
     }
     // A board at every corner, from the foundation to where the roof comes down over it.
     for (const [x, y] of h.ring) wood.push(_hsBox(0.115, h.wallTop - 0.05 - base, 0.115, 0, 0, 0, trim, 1).translate(x, (h.wallTop - 0.05 + base) / 2, -y));
-    for (const w of h.windows || []) _hsWindow(w, h.lo, trim, wood, glass);
+    for (const w of h.windows || []) _hsWindow(w, h.hi, trim, wood, glass);
   }
   add(walls, laps, 'buildings'); add(found, stone, 'foundations', false);
   // The roofs: their slopes, their caps and their boards; the flat ones a skin of the road's own felt.
@@ -267,8 +279,9 @@ function houseDressed(group, look, parts, snow) {
     add([g], new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.9, shadowSide: THREE.DoubleSide }), 'roof-under');
   }
   if (slabs.length) {
-    // Its two faces cast as one thing: what is under a slab was lit through its own edge.
-    const cast = new THREE.Mesh(slabs.length === 1 ? slabs[0].clone() : mergeGeometries(slabs.map((g) => g.clone()), false), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));
+    // Its two faces cast as one thing: what is under a slab was lit through its own edge. (Drawn once before it is only its
+    // shadow, castsOnly, 01f-still.js: so it draws nothing, or a flat roof was white in a picture taken at once.)
+    const cast = new THREE.Mesh(slabs.length === 1 ? slabs[0].clone() : mergeGeometries(slabs.map((g) => g.clone()), false), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, colorWrite: false, depthWrite: false }));
     cast.name = 'roof-shade'; cast.castShadow = true; group.add(castsOnly(cast) || cast);
     const top = _hsTris(slabs, (n) => n.y > 0.5, false), rim = _hsTris(slabs, (n) => n.y <= 0.5, false), flat = uprightMat('road', 'concrete', linearRoad(look.roof), snow), g = new _HsFaces();
     if (flat) add([_hsCourses(top, null)], flat, slopes.length ? 'roofs-flat' : 'roofs');

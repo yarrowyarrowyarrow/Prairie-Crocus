@@ -598,7 +598,8 @@ function _trough(ax, ay, bx, by, h) {
 }
 
 // One window: its trim and its glass, [x, y, nx, ny, width, sill, head] from
-// src/scene_house.py, its sill and head above the building's base `lo`.
+// src/scene_house.py, its sill and head above the building's floor `lo`: the
+// highest ground it stands on, or on a slope they were in its foundation (V5.12).
 function _window(w, lo, trims, panes) {
   const [x, y, nx, ny, width, sill, head] = w;
   const h = head - sill, turn = Math.atan2(nx, -ny);      // local +z, out
@@ -754,7 +755,7 @@ function buildBuildings(group, buildings, terrain, month) {
     for (const w of walls) b.walls.push(look.lap ? (w.attributes.uv ? w : _lapUV(w, lo)) : w);
     if (look.corners) _corners(ring, lo, wallTop, b.trims);
     b.houses.push({ ring, lo, hi, wallTop, walls, windows: bld.windows, small: top - hi < 3.4, pitched: wallTop < top - _FLAT_ROOF_M - 0.01 }); b.eaves.push(..._EAVES.slice(eaves));
-    for (const w of bld.windows || []) _window(w, lo, b.trims, b.panes);
+    for (const w of bld.windows || []) _window(w, hi, b.trims, b.panes);
   }
   const add = (geos, mat, name, keepUV) => {
     if (!geos.length) return;

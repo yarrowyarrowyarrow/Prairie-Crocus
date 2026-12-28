@@ -34,6 +34,7 @@ function groundWants(sc) {
     if (s.edge === 'boards') want('boards');
     if (typeof tuftsOf === 'function' && TUFTS[s.kind]) want(tuftsOf(s.kind, m));
   }
+  if (typeof hasFeet === 'function' && hasFeet(sc) && feetOf(m)) want(feetOf(m));
   if (sc.ground === 'quiet_lawn' && !snow) lies('quiet_lawn');                 // round the yard (V4.97)
   if (hasFringe(sc) && !snow) want(seasonGround(m) === 'waking' ? 'lawn_asleep_edge' : 'lawn_edge');
   if (sc.street) { lies('road'); lies('sidewalk'); }
@@ -87,7 +88,7 @@ function yardMaterials(sc) {
     siteQuietLawn(sc);
     if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if (hasFringe(sc)) fringeMat(false);
     if (lines.some((k) => k !== 'strip') || _agOwn(sc).length) uprightMat('boards', 'boards', null, snow);
-    if (lines.includes('hedge') || (sc.surfaces || []).some((s) => TUFTS[s.kind])) uprightMat('sprig_other', 'sprigs', null, snow);
+    if (lines.includes('hedge') || (sc.surfaces || []).some((s) => TUFTS[s.kind]) || (hasFeet(sc) && feetOf(m))) uprightMat('sprig_other', 'sprigs', null, snow);
     if (litterTime(sc)) litterMat();
   } finally { _gdStandIn = null; }
   const out = lastSceneObj || sc.ground === 'quiet_lawn' ? [] : [stageGround(groundMatFor(m), sc.bounds)];     // (a meadow round it, kept as it is)

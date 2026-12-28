@@ -23,10 +23,12 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QColorDialog, QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QLabel,
-    QLineEdit, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QLineEdit, QPushButton, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from src import yard_kinds as yk
+from src.list_photos import GROUND
+from src.yard_rows import YardTree, words_of
 
 #: How an area is put on the map (V3.75): drawn corner by corner, or placed
 #: whole as a rectangle or a circle of the size typed.
@@ -36,17 +38,11 @@ PLACE_AS = (("outline", "Outline"), ("rectangle", "Rectangle"),
 #: The areas that can also be drawn as a line along their middle (V3.82, F291).
 PLACE_AS_LINE = ("path",)
 
-#: Every row highlights the same way, hovered or chosen. Until V3.75 the
-#: alternate rows' colour was declared after the chosen one's, so it won on
-#: every second row (the owner: "only every 2nd item highlights").
-LIST_STYLE = (
-    "QTreeWidget { background: #1a2a1a; border: 1px solid #2e4a2e; "
-    "show-decoration-selected: 1; }"
-    "QTreeWidget::item { padding: 5px 4px; }"
-    "QTreeWidget::item:hover, QTreeWidget::branch:hover "
-    "{ background: #24402a; }"
-    "QTreeWidget::item:selected, QTreeWidget::branch:selected "
-    "{ background: #2e6a36; color: #f1f8e9; }")
+#: The list round its rows, which ``yard_rows`` paints: every one highlights the
+#: same way, hovered or chosen (V3.75, the owner: "only every 2nd item
+#: highlights").
+LIST_STYLE = (f"QTreeWidget {{ background: {GROUND}; "
+              "border: 1px solid #2e4a2e; }")
 
 
 #: A tree marked by hand starts at these (m): a usual yard tree, the person's
@@ -93,11 +89,7 @@ class YardPalette(QWidget):
 
         # Seven groups, closed until opened (V3.75, the owner: "the list is a
         # bit messy ... some collapsing groupings").
-        self._list = QTreeWidget()
-        self._list.setAccessibleName("Things in a yard")
-        self._list.setHeaderHidden(True)
-        self._list.setRootIsDecorated(True)
-        self._list.setIndentation(14)
+        self._list = YardTree()          # a picture of each (V5.12)
         self._list.setStyleSheet(LIST_STYLE)
         self._list.currentItemChanged.connect(self._on_chosen)
         self._list.itemClicked.connect(self._on_clicked)
@@ -170,10 +162,9 @@ class YardPalette(QWidget):
             head = QTreeWidgetItem([f"{heading} ({len(kinds)})"])
             head.setFlags(Qt.ItemFlag.ItemIsEnabled)
             head.setData(0, Qt.ItemDataRole.AccessibleTextRole, heading)
-            font = head.font(0)
-            font.setBold(True)
-            head.setFont(0, font)
-            head.setForeground(0, QColor("#a5d6a7"))
+            head.setData(0, Qt.ItemDataRole.AccessibleDescriptionRole,
+                         ", ".join(words_of(k if isinstance(k, str) else k.key)
+                                   for k in kinds))
             self._list.addTopLevelItem(head)
             for k in kinds:
                 if isinstance(k, str):                  # an action (V3.81)
@@ -199,9 +190,12 @@ class YardPalette(QWidget):
                 for i in range(self._list.topLevelItemCount())]
 
     def _on_clicked(self, item, _column=0) -> None:
-        """A click on a group opens or closes it."""
+        """A click on a group opens or closes it; one on a picture under a
+        closed one chooses that thing (V5.12)."""
         if item is not None and item.parent() is None:
-            item.setExpanded(not item.isExpanded())
+            key = self._list.pressed_key(item)
+            if not key or not self.choose(key):
+                item.setExpanded(not item.isExpanded())
 
     def _on_double(self, item, _column=0) -> None:
         if item is not None and item.parent() is not None:

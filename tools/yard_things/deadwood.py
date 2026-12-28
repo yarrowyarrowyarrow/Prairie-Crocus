@@ -313,6 +313,8 @@ def brush_pile():
     t = Thing(31)
     rng = t.rng
     G = Ground()
+    # A heap settles: what would stand over a metre is pressed down to it.
+    settle = lambda y: np.where(y > 0.74, 0.74 + 0.35 * (1 - np.exp(-(y - 0.74) / 0.35)), y)
 
     def stick(x0, z0, way, long, r0, r1, look, sides, crook=0.05, sag=0.0, steps=None, tint=1.0, caps=(True, True), twigs=0):
         n = steps or max(5, int(long / 0.11))
@@ -326,6 +328,7 @@ def brush_pile():
         y, slope = G.lay(x, z, float(r.mean()), sag)
         up = Waves(rng, crook * long * 0.45, (0, 0), (0.4, 1.5), 5)
         y = np.maximum(y + np.abs(up(q, 0 * q)) * (0.3 + np.abs(q)), r)
+        y = settle(y)
         path = np.stack([x, y, z], 1)
         fine = 0.62 if look == "bark" else 1.0       # a branch's bark is finer than a trunk's
         t.pole(path, r, look, sides, S[look] * fine, S[look] * fine if r0 > 0.02 else 0.128, caps=caps, rough=0.07 if sides > 6 else 0.0, seam="fit" if look == "bark" else "mirror", tint=tint, capsize=0.10 if r0 > 0.03 else 0.05)
@@ -343,7 +346,7 @@ def brush_pile():
             way3 = unit(d * rng.uniform(0.5, 1.3) + side)
             way3[1] *= np.clip(1.15 - p[1] / 0.85, -0.2, 0.8)
             pp = p + np.outer(f * far, way3) + np.outer(f ** 2 * far * 0.25, rng.normal(0, 0.6, 3)) + np.cumsum(rng.normal(0, 0.006, (m, 3)), 0)
-            pp[:, 1] = np.maximum(pp[:, 1], 0.004)
+            pp[:, 1] = settle(np.maximum(pp[:, 1], 0.004))
             rr = np.interp(r0 + (r1 - r0) * k, [0, 0.03], [0.0018, 0.0085]) * (1 - 0.72 * f)
             t.pole(pp, rr, "twig", 5 if rr[0] > 0.005 else 4, S["twig"], 0.128, caps=(False, False), tint=tint, seam="mirror")
             if far > 0.24:
@@ -351,7 +354,7 @@ def brush_pile():
                     a = pp[int(g * (m - 1))]
                     w2 = unit(way3 + rng.normal(0, 0.6, 3))
                     b = np.stack([a, a + w2 * far * 0.22, a + (w2 + [0, 0.1, 0]) * far * 0.42])
-                    b[:, 1] = np.maximum(b[:, 1], 0.004)
+                    b[:, 1] = settle(np.maximum(b[:, 1], 0.004))
                     t.pole(b, rr[2] * np.array([0.75, 0.5, 0.2]), "twig", 3, S["twig"], 0.128, caps=(False, False), tint=tint)
 
     tone = lambda lo=0.8, hi=1.1: rng.uniform(lo, hi) * np.array([1.0, rng.uniform(0.96, 1.0), rng.uniform(0.90, 1.0)])

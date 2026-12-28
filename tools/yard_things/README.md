@@ -63,6 +63,6 @@ the 3D no longer does.
   and `thingFor` in the viewer says what is done with it.
 - **Say nothing that nobody recorded** (P9): no name on a barrel, no bird on the
   snag, no nest in the log.
-- **Keep it under about 25,000 triangles and 1 MB.** A yard may have a dozen; what
+- **Keep it under 36,000 triangles and 1 MB** (`tests/test_yard_things.py`). A yard may have a dozen; what
   one look is worn by is one drawing, so a thing that uses the looks there are costs
   a graphics card less than one that brings its own.

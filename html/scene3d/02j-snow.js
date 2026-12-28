@@ -78,10 +78,11 @@ function _snowRing(ring) {
   return { ring, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
-// What is shovelled: the walks and drives of the yard, and the street.
+// What is shovelled: the walks and drives of the yard, its doorsteps, and the street.
 function snowSwept(sc) {
   const out = [], add = (ring) => { if (ring && ring.length > 2) out.push(_snowRing(ring)); };
   for (const s of sc.surfaces || []) if (SNOW_SWEPT[s.kind] && !(s.lift_m > 0)) add(s.ring);
+  if (typeof doorSteps === 'function') doorSteps(sc).forEach(add);
   const street = sc.street;
   if (street) {
     add(street.road); add(street.sidewalk);

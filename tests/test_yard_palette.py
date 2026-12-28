@@ -237,7 +237,9 @@ class TheYardTab(unittest.TestCase):
 
     def test_every_row_highlights_alike(self):
         """The owner: "only every 2nd item on the yard list highlights". The
-        alternate rows' colour had been declared after the chosen one's."""
+        alternate rows' colour had been declared after the chosen one's. The
+        colour is the plant and community lists' own since V5.12."""
+        from src.list_photos import CHOSEN
         from src.yard_palette import LIST_STYLE
         self.assertNotIn("alternate", LIST_STYLE)
         self.assertFalse(self.p._list.alternatingRowColors())
@@ -253,7 +255,7 @@ class TheYardTab(unittest.TestCase):
             colours.append(image.pixelColor(rect.right() - 6,
                                             rect.center().y()).name())
         self.assertEqual(len(set(colours)), 1, colours)
-        got, want = QColor(colours[0]), QColor("#2e6a36")
+        got, want = QColor(colours[0]), QColor(CHOSEN)
         for a, b in ((got.red(), want.red()), (got.green(), want.green()),
                      (got.blue(), want.blue())):
             self.assertLessEqual(abs(a - b), 3, colours[0])

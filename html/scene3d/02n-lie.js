@@ -234,7 +234,9 @@ function edgeStones(sc) {
   }
   for (const s of sc.surfaces || []) if (s.shore_m && s.ring && s.ring.length > 2) {
     const area = s.ring.reduce((a, p, i) => { const q = s.ring[(i + 1) % s.ring.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? s.ring : s.ring.slice().reverse();
-    out.push(..._lieStones(way.concat([way[0]]), [-0.4 * s.shore_m, 0.22 * s.shore_m], [0.05, 0.19], 0.34));
+    // The biggest of them as the pond is: round a tub's worth of water a stone 40 cm across was the whole of it.
+    const most = Math.min(0.19, 0.075 * Math.sqrt(Math.abs(area) / 2) + 0.02);
+    out.push(..._lieStones(way.concat([way[0]]), [-0.4 * s.shore_m, 0.22 * s.shore_m], [Math.min(0.05, 0.5 * most), most], 0.1 + 1.26 * most));
   }
   return out;
 }
