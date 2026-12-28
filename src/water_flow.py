@@ -14,24 +14,31 @@ from __future__ import annotations
 import base64
 
 
-def render_water_overlay(main, result: dict) -> bool:
-    """Draw the water overlay from a terrain-worker result and persist its
-    marker feature (PNG regenerated on demand, like the slope overlay).
-    Returns True when an overlay was drawn."""
-    water_png = result.get("water_png_bytes")
-    water_bbox = result.get("water_bbox")
-    if not water_png or not water_bbox:
+def draw(main, result: dict) -> bool:
+    """The water's picture on the map, from a terrain worker's result."""
+    png, bbox = result.get("water_png_bytes"), result.get("water_bbox")
+    if not png or not bbox:
         return False
-    data_url = ("data:image/png;base64,"
-                + base64.b64encode(water_png).decode("ascii"))
     main.map_widget.draw_water_overlay({
-        "image":   data_url,
-        "bbox":    water_bbox,
+        "image":   "data:image/png;base64,"
+                   + base64.b64encode(png).decode("ascii"),
+        "bbox":    bbox,
         # The coarse picture's wash at 0.65; the city ground's dots say how
         # opaque they want to be (V4.38, F342).
         "opacity": float(result.get("water_opacity") or 0.65),
         "arrows":  result.get("water_arrows") or [],
+        "stands":  bool((result.get("stats") or {}).get("n_ponding")),
     })
+    return True
+
+
+def render_water_overlay(main, result: dict) -> bool:
+    """Draw the water overlay from a terrain-worker result and persist its
+    marker feature (PNG regenerated on demand, like the slope overlay).
+    Returns True when an overlay was drawn."""
+    if not draw(main, result):
+        return False
+    water_bbox = result["water_bbox"]
     ring = [
         [water_bbox["west"], water_bbox["south"]],
         [water_bbox["east"], water_bbox["south"]],
@@ -52,14 +59,18 @@ def render_water_overlay(main, result: dict) -> bool:
     return True
 
 
-def water_status_bits(stats: dict) -> list[str]:
-    """Status-line fragments for the terrain readout: ponding count plus the
-    coarse-DEM honesty caveat (P9)."""
-    bits = []
-    n_pond = stats.get("n_ponding", 0)
-    bits.append(f"Water: {n_pond} ponding cell(s)"
-                if n_pond else "Water: no ponding found")
+def water_words(result: dict) -> list[str]:
+    """What the water picture shows, for the line under the yard's own words:
+    what its dots are, how much ground rain would stand on, and the coarse
+    model's caveat (P9)."""
+    stats = result.get("stats") or {}
+    cell = float(result.get("resolution_m") or 0.0)
+    n = stats.get("n_ponding", 0)
     if stats.get("water_dem_coarse"):
-        bits.append("⚠ 30 m DEM — broad drainage patterns only, "
-                    "not yard-scale flow")
-    return bits
+        return ["⚠ The water is read off heights 30 m apart: the broad way "
+                "the land drains, not a yard's."]
+    m2 = stats.get("standing_m2", n * cell * cell)
+    return ["Blue dots show where rain gathers as it runs downhill, bigger "
+            "where there is more of it.",
+            f"It would stand on about {max(1, round(m2))} m², in cyan."
+            if n else "It would stand nowhere here."]

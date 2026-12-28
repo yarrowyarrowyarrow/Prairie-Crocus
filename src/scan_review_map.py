@@ -62,7 +62,7 @@ def in_order(found: list, project: Optional[dict]) -> tuple:
     before trees in each, a yard's own the largest first and the others the
     nearest first. Without an outline all are ``others``."""
     from src import frontage
-    ring = frontage._boundary_ring(project)
+    ring = frontage.boundary_ring(project)
     middle = default_anchor(project, None)
     house = frontage.house_in(project) if middle else None
 

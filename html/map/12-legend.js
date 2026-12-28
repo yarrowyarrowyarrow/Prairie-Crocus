@@ -145,8 +145,9 @@
     //   hedgerows   [{label, colour, dashed}]
     //   shapes      [{label, stroke, fill, dashed, casts}]
     //   measurements  how many are shown
-    //   analysis    {sun, shade, contour (its colour), wind (the arrows),
-    //               calm (the ground out of it), snow}
+    //   analysis    {slope ([{colour, label}, …], as its picture was sent),
+    //               water, stands, sun, shade, contour (its colour),
+    //               wind (the arrows), calm (the ground out of it), snow}
     // Sections in order, each {key, title, items, options?, value?}; empty ones
     // are left out, so nothing is named that is not drawn.
     function legendModel(snap, detail) {
@@ -182,6 +183,15 @@
       }
       add('other', 'Other', other);
       var a = snap.analysis || {}, an = [];
+      // The slope's colours, only those its picture has (V5.13, F458): it had
+      // been drawn since V1.40 and never named one of them.
+      add('slope', 'How steep the ground is', (a.slope || []).map(function (k) {
+        return { swatch: { kind: 'solid', colour: k.colour }, label: k.label };
+      }));
+      if (a.water) an.push({ swatch: { kind: 'dot', colour: '#1565c0' },
+                             label: 'Where rain gathers (bigger is more)' });
+      if (a.stands) an.push({ swatch: { kind: 'solid', colour: '#00e5ff' },
+                              label: 'Where rain would stand' });
       if (a.sun) an.push({ swatch: { kind: 'dot', colour: '#ffb300' }, label: 'Sun path' });
       if (a.shade) an.push({ swatch: { kind: 'dot', colour: '#455a64' }, label: 'Shadow' });
       if (a.contour) an.push({ swatch: { kind: 'line', colour: a.contour }, label: 'Contour' });
@@ -203,6 +213,8 @@
         cls += ' outline-only'; st = 'border-color:' + c;
       } else if (sw.kind === 'line') {
         cls += ' legend-line'; st = 'border-top:3px ' + line + ' ' + c;
+      } else if (sw.kind === 'solid') {
+        cls += ' legend-area'; st = 'background:' + c + ';border-color:' + c;
       } else if (sw.kind === 'area') {
         cls += ' legend-area';
         st = 'background:' + (/^#[0-9a-fA-F]{6}$/.test(c) ? c + '59' : c) +
@@ -333,6 +345,9 @@
       contourLayers.forEach(function (g) { if (!contour && _shown(g)) contour = _firstColour(g); });
       if (!contour && _shown(autoContourLayer)) contour = _firstColour(autoContourLayer) || '#44cc00';
       s.analysis = {
+        slope: _shown(slopeOverlayLayer) ? slopeOverlayLayer._key || [] : [],
+        water: _shown(waterOverlayLayer),
+        stands: _shown(waterOverlayLayer) && !!waterOverlayLayer._stands,
         sun: _shown(sunPathLayer),
         shade: _shown(shadeOverlayLayer) || _shown(shadowPolyLayer) || _shown(shadeZonesLayer),
         contour: contour,

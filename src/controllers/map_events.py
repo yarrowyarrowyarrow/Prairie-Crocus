@@ -28,7 +28,8 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import outline_check, shade_words, site_data_flow, status_line
+from src import (outline_check, shade_words, site_data_flow, slope_page,
+                 status_line)
 from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
@@ -892,8 +893,8 @@ class MapEventRouter:
 
     def _on_auto_terrain_requested(self, config: dict):
         """Stash config, then ask the JS map for the bbox to compute over."""
-        self._main._pending_terrain_config = dict(config)
-        area = config.get("area_source", "viewport")
+        config = self._main._pending_terrain_config = dict(config)
+        area = slope_page.area(self._main, config)
         if area == "viewport":
             self._main.map_widget.request_terrain_viewport()
         elif area == "boundary":
@@ -929,6 +930,7 @@ class MapEventRouter:
             # What the water goes round, and the lot (V3.87, F297).
             "features": list(self._main._project.get("features") or []),
             "boundary": self._project_boundary_latlng(),
+            **slope_page.asked(self._main, cfg),
         }
         prefs = {
             "color":       cfg.get("color", "#44cc00"),
@@ -1071,12 +1073,7 @@ class MapEventRouter:
 
         # Render slope ramp overlay.
         if png_bytes and slope_bbox:
-            import base64
-            data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
-            self._main.map_widget.draw_slope_overlay(
-                data_url, slope_bbox,
-                opacity=prefs.get("opacity", 0.6),
-            )
+            slope_page.draw(self._main, result, prefs.get("opacity", 0.6))
             # Persist a marker feature so projects re-open with overlay
             # information (the PNG itself is regenerated on demand).
             ring = [
@@ -1107,26 +1104,7 @@ class MapEventRouter:
         self._main._mark_modified()
         self._main._set_mode_label("Ready")
 
-        stats = result.get("stats", {})
-        from src.terrain import grid_words
-        bits = [f"Source: {result.get('source', '')}"
-                + grid_words(result.get("resolution_m"))]
-        if "max_slope_pct" in stats:
-            bits.append(
-                f"Max slope: {stats['max_slope_pct']:.1f}%, "
-                f"mean: {stats.get('mean_slope_pct', 0):.1f}%"
-            )
-        if "dominant_aspect" in stats:
-            share_pct = int(round(stats.get("dominant_aspect_share", 0) * 100))
-            bits.append(
-                f"Aspect: {stats['dominant_aspect']} ({share_pct}% of slope ≥2%)"
-            )
-        if drew_water:
-            bits.extend(water_flow.water_status_bits(stats))
-        bits.append(f"{len(contours)} contour level(s)")
-        for w in (result.get("warnings") or []):
-            bits.append("⚠ " + w)
-        self._main.site_panel.set_auto_terrain_status(" — ".join(bits))
+        slope_page.show(self._main, result, drew_water)
 
     def _on_terrain_failed(self, message: str):
         from PyQt6.QtWidgets import QMessageBox
@@ -1148,7 +1126,7 @@ class MapEventRouter:
                 ("auto_contour", "slope_overlay", "water_overlay")
         ]
         self._main._mark_modified()
-        self._main.site_panel.set_auto_terrain_status("")
+        slope_page.clear(self._main.site_panel)
 
     # ── Shade overlay (V1.51) ────────────────────────────────────────────────
 

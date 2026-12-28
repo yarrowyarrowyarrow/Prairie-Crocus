@@ -988,9 +988,10 @@ class MapWidget(QWebEngineView):
         self.run_js(map_js.draw_auto_contours(contours, color, show_labels,
                                               interval_m=interval_m, bbox=bbox))
 
-    def draw_slope_overlay(self, png_data_url: str, bbox: dict, opacity: float):
+    def draw_slope_overlay(self, png_data_url: str, bbox: dict, opacity: float,
+                           key: list = ()):
         """Render the slope ramp PNG as an ImageOverlay. Replaces any existing one."""
-        self.run_js(map_js.draw_slope_overlay(png_data_url, bbox, opacity))
+        self.run_js(map_js.draw_slope_overlay(png_data_url, bbox, opacity, key))
 
     def set_slope_overlay_opacity(self, opacity: float):
         self.run_js(map_js.set_slope_overlay_opacity(opacity))

@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
     QListWidget, QListWidgetItem, QProgressBar, QTabWidget, QTextEdit,
 )
 
-from src import glossary, ui_style
+from src import glossary, slope_page, ui_style
 from src.rain_picture import RainCard
 from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
@@ -360,7 +360,7 @@ class SitePanel(QWidget):
 
         self._build_info_page(self._add_scroll_page(tabs, "Site Info"))
         self.info_page = tabs.widget(tabs.count() - 1)
-        self._build_slope_page(self._add_scroll_page(tabs, "Slope"))
+        slope_page.build(self, self._add_scroll_page(tabs, "Slope"))
         self.slope_page = tabs.widget(tabs.count() - 1)
         # Site › Features retired in V3.81 (F278, the owner's D4): what is
         # already on the site is added on Placement › Yard › Already here,
@@ -982,187 +982,6 @@ class SitePanel(QWidget):
             self._fn_free.setPlainText(n["free_text"])
         finally:
             self._fn_loading = False
-
-    def _build_slope_page(self, layout):
-        """Slope sub-tab: single-point elevation/slope, auto contours + slope
-        colour ramp, and the offline terrain data download."""
-        # Single-point Elevation / slope readout (formerly its own box).
-        self._elev_box = QGroupBox("Elevation / slope (at pin)")
-        self._elev_box.setStyleSheet(_GROUP_STYLE)
-        el = QFormLayout(self._elev_box)
-        self._lbl_elev    = QLabel("—")
-        self._lbl_slope   = QLabel("—")
-        self._lbl_aspect  = QLabel("—")
-        self._lbl_elev_src = QLabel("")
-        self._lbl_elev_src.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        self._lbl_elev_src.setWordWrap(True)
-        el.addRow("Elevation:", self._lbl_elev)
-        el.addRow("Slope:",     self._lbl_slope)
-        el.addRow("Aspect:",    self._lbl_aspect)
-        el.addRow("Source:",    self._lbl_elev_src)
-
-        # ── Slope analysis (area) ───────────────────────────────────
-        # Auto-generated contour lines + slope colour-ramp for an
-        # area you choose. Pulls from City of Edmonton 0.5 m LiDAR
-        # when in Edmonton, otherwise Copernicus DEM (~30 m) via
-        # Open-Meteo. Job runs in the background; multiple Generate
-        # clicks queue up rather than being rejected.
-        self._slope_box = QGroupBox("Slope analysis")
-        self._slope_box.setStyleSheet(_GROUP_STYLE)
-        slope_layout = QVBoxLayout(self._slope_box)
-        slope_layout.setSpacing(6)
-
-        # Single-point readout sits at the top of the slope box.
-        slope_layout.addWidget(self._elev_box)
-
-        # Auto-generated contour / ramp section.
-        auto_header = QLabel("<b>Auto contours & slope ramp (area)</b>")
-        auto_header.setStyleSheet("color: #a5d6a7;")
-        slope_layout.addWidget(auto_header)
-
-        slope_info = QLabel(
-            "Choose an area, then Generate. Edmonton has the City's 0.5 m "
-            "LiDAR; elsewhere NRCan's LiDAR where it has been flown, else "
-            "30 m elevation. The status line says which, and how finely the "
-            "slope was sampled."
-        )
-        slope_info.setWordWrap(True)
-        slope_info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        slope_layout.addWidget(slope_info)
-
-        slope_form = QFormLayout()
-        slope_form.setContentsMargins(0, 0, 0, 0)
-
-        self._auto_area_source = QComboBox()
-        self._auto_area_source.addItems([
-            "Current map view",
-            "Drag rectangle on map…",
-            "My yard's outline",
-        ])
-        self._auto_area_source.setToolTip(
-            "Where to compute slope. 'Drag rectangle' lets you pick a "
-            "smaller area than the current view."
-        )
-        slope_form.addRow("Area:", self._auto_area_source)
-
-        self._auto_interval = QDoubleSpinBox()
-        self._auto_interval.setRange(0.1, 5.0)
-        self._auto_interval.setSingleStep(0.5)
-        self._auto_interval.setValue(0.5)
-        self._auto_interval.setSuffix(" m")
-        self._auto_interval.setToolTip("Vertical spacing between contour lines.")
-        slope_form.addRow("Interval:", self._auto_interval)
-
-        # No Slope grid box since V3.78 (F289, the owner's D1): it changed a
-        # yard's colour ramp from a 6 x 4 to a 9 x 6 picture and nothing else
-        # a person could see. The grid follows the elevation source
-        # (terrain.auto_resolution_m) and the status line says it.
-
-        # These four are what Generate draws, not switches on a drawn map:
-        # a click changes nothing until Generate is pressed, so each says so
-        # (V3.19, QF-19, R27). Disabled until a map existed, Water flow, off
-        # by default, could never be asked for the first time.
-        _on_generate = ("\nApplies when you press Generate; to change a map "
-                        "already drawn, press Generate again.")
-        self._auto_want_contours = QCheckBox("Show contour lines")
-        self._auto_want_contours.setChecked(True)
-        self._auto_want_contours.setToolTip(
-            "Draw lines joining ground of the same height." + _on_generate)
-        slope_form.addRow(self._auto_want_contours)
-
-        self._auto_want_slope = QCheckBox("Show slope colour ramp")
-        self._auto_want_slope.setChecked(True)
-        self._auto_want_slope.setToolTip(
-            "Colour the ground by how steep it is." + _on_generate)
-        slope_form.addRow(self._auto_want_slope)
-
-        # Water flow & accumulation overlay (V2.13): D8 routing over the same
-        # grid — where runoff concentrates (swale / rain-garden siting) and
-        # where it ponds. Off by default; it's a design lens, not a basemap.
-        self._auto_want_water = QCheckBox("Water flow (runoff && accumulation)")
-        self._auto_want_water.setChecked(False)
-        self._auto_want_water.setToolTip(
-            "Routes rain downhill across the elevation grid: blue shading "
-            "where runoff concentrates (swale and rain-garden candidates), "
-            "teal where it ponds, arrows showing direction.\n"
-            "Honesty note: Edmonton's 0.5 m LiDAR resolves yard-scale flow; "
-            "elsewhere the 30 m DEM shows broad drainage patterns only — "
-            "don't site a swale off a single 30 m cell." + _on_generate)
-        slope_form.addRow(self._auto_want_water)
-
-        self._auto_show_labels = QCheckBox("Label every 5th contour")
-        self._auto_show_labels.setChecked(True)
-        self._auto_show_labels.setToolTip(
-            "Write the height on every fifth contour line." + _on_generate)
-        slope_form.addRow(self._auto_show_labels)
-
-        # Contour colour
-        color_row = QHBoxLayout()
-        self._auto_color_btn = QPushButton()
-        self._auto_color_btn.setAccessibleName("Contour colour")
-        self._auto_color_btn.setFixedSize(28, 28)
-        self._auto_color_btn.setStyleSheet(
-            f"background: {self._auto_color}; border: 1px solid #4a7a4a; "
-            f"border-radius: 4px;"
-        )
-        self._auto_color_btn.clicked.connect(self._pick_auto_color)
-        color_row.addWidget(self._auto_color_btn)
-        color_row.addStretch()
-        slope_form.addRow("Color:", color_row)
-
-        slope_layout.addLayout(slope_form)
-
-        opa_row = QHBoxLayout()
-        opa_label = QLabel("Ramp opacity:")
-        opa_row.addWidget(opa_label)
-        self._auto_opacity_slider = QSlider(Qt.Orientation.Horizontal)
-        opa_label.setBuddy(self._auto_opacity_slider)
-        self._auto_opacity_slider.setRange(0, 100)
-        self._auto_opacity_slider.setValue(60)
-        self._auto_opacity_slider.setToolTip("Transparency of the slope colour ramp.")
-        self._auto_opacity_slider.valueChanged.connect(
-            lambda v: self.auto_terrain_opacity.emit(v / 100.0)
-        )
-        opa_row.addWidget(self._auto_opacity_slider)
-        slope_layout.addLayout(opa_row)
-
-        self._auto_status = QLabel("")
-        self._auto_status.setWordWrap(True)
-        self._auto_status.setStyleSheet(
-            "color: #ffcc80; font-size: 12px; padding: 2px;"
-        )
-        slope_layout.addWidget(self._auto_status)
-
-        slope_btn_row = QHBoxLayout()
-        btn_auto = QPushButton("Generate")
-        btn_auto.setToolTip(
-            "Download elevation data for this area and draw contour lines +\n"
-            "a slope map. Needs your yard's pin, or an outline, first."
-        )
-        btn_auto.setStyleSheet(_BTN_PRIMARY)
-        btn_auto.clicked.connect(self._on_auto_terrain_generate)
-        slope_btn_row.addWidget(btn_auto)
-
-        btn_auto_clear = QPushButton("Clear")
-        btn_auto_clear.setStyleSheet(_BTN_SECONDARY)
-        btn_auto_clear.clicked.connect(self.auto_terrain_cleared.emit)
-        slope_btn_row.addWidget(btn_auto_clear)
-        slope_layout.addLayout(slope_btn_row)
-
-        # The manual "Draw contour line" UI lived here pre-V1.37. It
-        # was removed (user feedback: "I'm not sure a scenario where
-        # the draw manually option would be useful"). The Auto-contour
-        # & slope ramp section above generates contours from the DEM
-        # for any chosen area — that covers every real workflow we
-        # could think of. The `contour_requested` / `contour_cleared`
-        # signals are still declared and connected but nothing emits
-        # them; the two no-op helpers kept beside them went in V3.91.
-
-        layout.addWidget(self._slope_box)
-
-        self._build_terrain_data_section(layout)
-
-        layout.addStretch()
 
     def _build_already_here_extras(self):
         """What Scan this area shows under it on Placement › Yard (V3.81,
@@ -1787,25 +1606,11 @@ class SitePanel(QWidget):
         )
         if color.isValid():
             self._auto_color = color.name()
-            self._auto_color_btn.setStyleSheet(
-                f"background: {self._auto_color}; "
-                f"border: 1px solid #4a7a4a; border-radius: 4px;"
-            )
+            slope_page.show_colour(self)
 
     def _on_auto_terrain_generate(self):
-        idx = self._auto_area_source.currentIndex()
-        area = ("viewport", "draw", "boundary")[idx]
-        self.auto_terrain_requested.emit({
-            "area_source":         area,
-            "interval_m":          self._auto_interval.value(),
-            "want_contours":       self._auto_want_contours.isChecked(),
-            "want_slope_overlay":  self._auto_want_slope.isChecked(),
-            "want_water":          self._auto_want_water.isChecked(),
-            "show_labels":         self._auto_show_labels.isChecked(),
-            "color":               self._auto_color,
-            "opacity":             self._auto_opacity_slider.value() / 100.0,
-        })
         self._auto_status.setText("Queued — preparing area selection…")
+        self.auto_terrain_requested.emit(slope_page.wanted(self))
 
     def set_auto_terrain_status(self, text: str):
         """Called from MainWindow with progress / queue / result info."""

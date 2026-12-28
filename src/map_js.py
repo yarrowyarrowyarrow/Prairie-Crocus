@@ -628,12 +628,12 @@ def draw_auto_contours(contours: list[dict], color: str,
     return f"drawAutoContours({_jsobj(payload)});"
 
 
-def draw_slope_overlay(png_data_url: str, bbox: dict, opacity: float) -> str:
-    payload = {
-        "image": png_data_url,
-        "bbox": bbox,
-        "opacity": float(opacity),
-    }
+def draw_slope_overlay(png_data_url: str, bbox: dict, opacity: float,
+                       key: list = ()) -> str:
+    """The slope's colours, and ``key`` for the legend: ``[{"colour",
+    "label"}, …]`` (V5.13, F458)."""
+    payload = {"image": png_data_url, "bbox": bbox, "opacity": float(opacity),
+               "key": list(key)}
     return f"drawSlopeOverlay({_jsobj(payload)});"
 
 

@@ -1487,7 +1487,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
         "slope_bbox": bbox if slope_png else None,
         "water_png_bytes": water_png,
         "water_bbox": bbox if water_png else None,
-        "water_arrows": water_arrows,
+        "water_arrows": water_arrows, "elev": elev,
         "stats": stats,
         "warnings": warnings,
         "interval_m": interval_m,
@@ -1521,8 +1521,7 @@ if _HAVE_QT:
             worker.moveToThread(thread)
             worker.ready.connect(on_terrain_ready)
             worker.failed.connect(on_terrain_error)
-            thread.started.connect(worker.run)
-            thread.start()
+            thread.started.connect(worker.run); thread.start()
         """
 
         ready    = pyqtSignal(dict)        # generate_terrain() result
@@ -1544,5 +1543,6 @@ if _HAVE_QT:
             if not result.get("ok"):
                 self.failed.emit(result.get("error") or "Unknown error")
             else:
-                self.ready.emit(result)
+                from src import yard_slope      # which way the yard falls (F458)
+                self.ready.emit(yard_slope.tell(result, self._options))
             self.finished.emit()

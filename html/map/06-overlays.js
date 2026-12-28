@@ -554,21 +554,20 @@
     }
 
     function drawSlopeOverlay(payload) {
-      // payload: {image: data-url, bbox: {south, north, west, east}, opacity: 0..1}
+      // payload: {image: data-url, bbox: {south, north, west, east}, opacity: 0..1,
+      //           key: [{colour, label}, …], what the legend says of it (F458)}
       if (slopeOverlayLayer) {
         map.removeLayer(slopeOverlayLayer);
         slopeOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
-      var bnds = L.latLngBounds(
-        [b.south, b.west],
-        [b.north, b.east]
-      );
+      var bnds = L.latLngBounds([b.south, b.west], [b.north, b.east]);
       slopeOverlayLayer = L.imageOverlay(payload.image, bnds, {
         opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.6,
         interactive: false, pane: 'terrainPane'
       }).addTo(map);
+      slopeOverlayLayer._key = payload.key || [];
       // Under the outline and the design, over the tiles (01-core.js, F342).
     }
 
@@ -601,7 +600,7 @@
 
     function drawWaterOverlay(payload) {
       // payload: {image: data-url, bbox: {south,north,west,east},
-      //           opacity: 0..1, arrows: [{lat,lng,bearing,strength}, ...]}
+      //   opacity: 0..1, arrows: [{lat,lng,bearing,strength}, …], stands: bool}
       if (waterOverlayLayer) {
         map.removeLayer(waterOverlayLayer);
         waterOverlayLayer = null;
@@ -609,6 +608,7 @@
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
       waterOverlayLayer = L.layerGroup().addTo(map);
+      waterOverlayLayer._stands = !!payload.stands;
       L.imageOverlay(payload.image,
         L.latLngBounds([b.south, b.west], [b.north, b.east]),
         { opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.65,

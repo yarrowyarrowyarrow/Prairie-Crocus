@@ -691,15 +691,10 @@ class PersistenceController:
                 color=auto_contours[0].get("color", "#44cc00"),
                 show_labels=True, interval_m=slope.get("interval_m"),
                 bbox=slope.get("bbox"))
-        if data.get("slope_overlay") or data.get("water_overlay"):
-            layers = []
-            if data.get("slope_overlay"):
-                layers.append("Slope ramp")
-            if data.get("water_overlay"):
-                layers.append("water overlay")
-            m.site_panel.set_auto_terrain_status(
-                " and ".join(layers)
-                + " not loaded — click Generate to recompute.")
+        # The words are made from the numbers kept with the design; the picture
+        # is this sitting's, or drawn again by Generate (F458).
+        from src import slope_page
+        slope_page.show_saved(m, data)
 
         # Site pin (clearAll wiped it), read from the project so an undo that
         # removed it clears it.

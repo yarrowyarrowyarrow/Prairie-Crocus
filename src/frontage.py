@@ -68,6 +68,8 @@ NARROW = 0.3
 LEAST_SIDE_M = 5.5
 #: How far the side a person means can stand from the word they chose.
 TOLD_DEG = 60.0
+#: How far behind a lot its own back lane runs, to the lane's middle.
+LANE_M = 12.0
 #: And the longest a cut corner is, which nobody means.
 CUT_CORNER_M = 10.0
 
@@ -326,7 +328,7 @@ def frontage_for_project(project: dict, roads: Optional[list] = None,
     """
     told = (told or (((project or {}).get("properties") or {}).get(
         "site_config") or {}).get("street_side") or "").strip().lower()
-    ring = _boundary_ring(project)
+    ring = boundary_ring(project)
     if roads is None:
         roads = roads_in_project(project)
     seen = frontage_from_roads(ring, roads)
@@ -399,11 +401,23 @@ def house_in(project: dict) -> Optional[dict]:
     def metres(ring):
         return [proj.to_xy(p[1], p[0]) for p in ring]
     flat = [metres(ring) for ring, _f in walls]
-    house = house_of(metres(_boundary_ring(project)), flat)
+    house = house_of(metres(boundary_ring(project)), flat)
     return next((f for r, (_ring, f) in zip(flat, walls) if r is house), None)
 
 
-def _boundary_ring(project: dict) -> list:
+def lane_behind(project: dict, front: Frontage) -> bool:
+    """Whether a recorded back lane runs past the side of the lot away from its
+    street (V5.13): what a back yard falls toward, or a gate opens on."""
+    ring, lines = _in_metres(boundary_ring(project), roads_in_project(project))
+    if not ring or not front.known:
+        return False
+    behind = [s for s in sides_of(ring) if _turn(s.faces, front.bearing) > 135.0]
+    lanes = [r for r in lines if (r.get("highway") or "") in LANES]
+    return any(d <= LANE_M and off <= SQUARE_DEG
+               for s in behind for d, off in (_past(s, r["xy"]) for r in lanes))
+
+
+def boundary_ring(project: dict) -> list:
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties") or {}
         if props.get("element_type") != "property_boundary":

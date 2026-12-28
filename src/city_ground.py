@@ -107,6 +107,13 @@ DOT_START = 0.18
 #: big box is drawn coarser, never bigger.
 WATER_PIXEL_M = 0.1
 WATER_MAX_PIXELS = 2048
+#: How far past a yard's outline its water is drawn: where it comes in, and
+#: where it goes (V5.13).
+BY_THE_LOT_M = 3.0
+#: How far round the box the water is routed, and cut away again (V5.13). Water
+#: cannot leave a grid but at its lowest edge, so it runs along the others: a
+#: false stream down each side of the picture.
+ROUTE_ROUND_M = 4.0
 #: The water's colours: its blue, and cyan where it stands.
 WATER_RGBA = (21, 101, 192, 235)
 STANDING_RGBA = (0, 229, 255, 190)
@@ -530,6 +537,87 @@ def generate(bbox: dict, options: dict, *, survey=None,
         return {"ok": False, "warnings": [why_words("hole", survey)]}
 
 
+def pixels_in(bbox: dict, rows: int, cols: int, ring: list):
+    """Which pixels of a picture over ``bbox`` have their middles inside
+    ``ring`` (``[lng, lat]``)."""
+    from src import hydrology
+    up = 0.5 * (bbox["north"] - bbox["south"]) / rows
+    side = 0.5 * (bbox["east"] - bbox["west"]) / cols
+    middles = {"rows": rows, "cols": cols, "bbox": {
+        "north": bbox["north"] - up, "south": bbox["south"] + up,
+        "west": bbox["west"] + side, "east": bbox["east"] - side}}
+    return _cells(middles, hydrology.cells_in_ring(middles, ring))
+
+
+def _cells(elev: dict, cells: set):
+    out = np.zeros((elev["rows"], elev["cols"]), dtype=bool)
+    if cells:
+        rr, cc = zip(*cells)
+        out[list(rr), list(cc)] = True
+    return out
+
+
+def lines_in(contours: list, ring: list) -> list:
+    """The contours inside ``ring`` (``[lng, lat]``), cut at it."""
+    from shapely.geometry import LineString, Polygon
+    lot = Polygon([(p[0], p[1]) for p in ring]).buffer(0)
+    out = []
+    for c in contours:
+        kept = []
+        for seg in c["segments"]:
+            if len(seg) < 2:
+                continue
+            cut = LineString([(p[1], p[0]) for p in seg]).intersection(lot)
+            for part in getattr(cut, "geoms", [cut]):
+                if part.geom_type == "LineString" and len(part.coords) > 1:
+                    kept.append([[y, x] for x, y in part.coords])
+        if kept:
+            out.append(dict(c, segments=kept))
+    return out
+
+
+def _water(heights, bbox: dict, options: dict, source: str) -> tuple:
+    """``(the picture over bbox, cells it would stand on, their m²)``. With an
+    outline to keep to, the water inside it and as it comes and goes over its
+    line, :data:`BY_THE_LOT_M` out, and what stands inside it."""
+    from src import hydrology, runoff
+    from src.osm_features import pad_bbox
+    step = routing_step(bbox, heights.cell)
+    for wide in (pad_bbox(bbox, ROUTE_ROUND_M), bbox):
+        z = ground_on(heights, wide, step, 0.5 * step)
+        if np.all(np.isfinite(z)):
+            break
+    elev = {"grid": _whole(z).tolist(), "rows": z.shape[0],
+            "cols": z.shape[1], "bbox": dict(wide), "source": source}
+    on, flow = runoff.water_for(elev, options.get("features"),
+                                options.get("boundary"))
+    n, s, e, w = (bbox[k] for k in ("north", "south", "east", "west"))
+    only = options.get("only")
+    inside = _cells(on, hydrology.cells_in_ring(
+        on, only or [[w, s], [e, s], [e, n], [w, n], [w, s]]))
+    stands = np.asarray(flow["ponding"], dtype=bool)
+    if only:
+        near = _cells(on, hydrology.cells_in_ring(on, only, BY_THE_LOT_M))
+        flow = dict(flow, ponding=stands & near,
+                    accum=np.where(near, np.asarray(flow["accum"]), 0.0))
+    picture, _px = water_picture(on, flow, wide)
+    high, across = picture.shape[:2]
+    up = int(round(high * (wide["north"] - n) / (wide["north"] - wide["south"])))
+    side = int(round(across * (w - wide["west"]) / (wide["east"] - wide["west"])))
+    width_m, height_m = terrain.bbox_size_m(wide)
+    cells = int((stands & inside).sum())
+    return (picture[up:high - up, side:across - side], cells,
+            cells * width_m / max(1, on["cols"] - 1)
+            * height_m / max(1, on["rows"] - 1))
+
+
+def _grid(heights, bbox: dict, step_m: float, smooth_m: float) -> dict:
+    """The ground as ``terrain``'s elevation grid."""
+    z = _whole(ground_on(heights, bbox, step_m, smooth_m))
+    return {"grid": z.tolist(), "rows": z.shape[0], "cols": z.shape[1],
+            "bbox": dict(bbox)}
+
+
 class _Hole(Exception):
     """The survey leaves part of the box without ground."""
 
@@ -547,6 +635,8 @@ def _draw(heights, bbox: dict, options: dict, survey) -> dict:
     asked = float(options.get("interval_m") or 0.5)
     cell = heights.cell
     width_m, height_m = terrain.bbox_size_m(bbox)
+    # The outline alone, where the area asked for is the yard's (V5.13, F458).
+    only = options.get("only") or []
     stats: dict = {}
     warnings: list = []
 
@@ -569,7 +659,13 @@ def _draw(heights, bbox: dict, options: dict, survey) -> dict:
     if want_slope:
         lit = light(_whole(ground_on(heights, bbox, cell, LIGHT_SMOOTH_M,
                                      centred=True)), dx, dy)
-        slope_png = png(slope_picture(slope, lit))
+        picture = slope_picture(slope, lit)
+        if only:
+            picture[~pixels_in(bbox, rows, cols, only)] = 0
+        for ring in (options.get("yard") or {}).get("built") or []:
+            # What lies under a roof is the survey's guess (V5.13).
+            picture[pixels_in(bbox, rows, cols, ring)] = 0
+        slope_png = png(picture)
 
     contours: list = []
     interval = asked
@@ -586,20 +682,14 @@ def _draw(heights, bbox: dict, options: dict, survey) -> dict:
         while vertices(contours) > MAX_VERTICES and tol < 2.0:
             tol *= 2.0
             contours = contour_lines(zc, levels, bbox, tolerance_m=tol)
+        if only:
+            contours = lines_in(contours, only)
 
     water_png = None
     if want_water:
-        from src import runoff
-        step = routing_step(bbox, cell)
-        elev = {"grid": _whole(ground_on(heights, bbox, step,
-                                         0.5 * step)).tolist(),
-                "bbox": dict(bbox), "source": _source(survey)}
-        elev["rows"], elev["cols"] = len(elev["grid"]), len(elev["grid"][0])
-        on, flow = runoff.water_for(elev, options.get("features"),
-                                    options.get("boundary"))
-        picture, _px = water_picture(on, flow, bbox)
+        picture, stands, m2 = _water(heights, bbox, options, _source(survey))
         water_png = png(picture)
-        stats["n_ponding"] = flow["n_ponding"]
+        stats["n_ponding"], stats["standing_m2"] = stands, round(m2, 1)
         stats["water_dem_coarse"] = False
 
     return {
@@ -612,6 +702,10 @@ def _draw(heights, bbox: dict, options: dict, survey) -> dict:
         "water_bbox": dict(bbox) if water_png else None,
         "water_arrows": [],
         "water_opacity": WATER_OPACITY,
+        # What yard_slope reads: the ground as the colours have it, and as it
+        # was flown for the first two metres beside a wall.
+        "elev": _grid(heights, bbox, cell, SLOPE_SMOOTH_M),
+        "elev_fine": _grid(heights, bbox, cell, 0.0),
         "stats": stats,
         "warnings": warnings,
         "interval_m": interval,

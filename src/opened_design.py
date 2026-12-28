@@ -32,9 +32,10 @@ from __future__ import annotations
 
 def put_away(main) -> None:
     """What the last design leaves when another takes its place."""
-    from src import drawing_flow, runoff_flow, wind_shadow_flow
+    from src import drawing_flow, runoff_flow, slope_page, wind_shadow_flow
     drawing_flow.put_down(main)
     runoff_flow.forget(main)
+    slope_page.put_away(main)
     main._shade_overlay_active, main._last_shade_payload = False, None
     main.map_widget.clear_shade_overlay()
     main.map_widget.clear_shadow_polygons()
