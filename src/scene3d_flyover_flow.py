@@ -43,6 +43,7 @@ def attach(win) -> None:
     """After ``scene3d_make_flow.attach``, whose word on the page this reads."""
     win._fly_waits = None                 # the beat whose picture is on its way
     win._fly_held = False                 # Space in the picture
+    win._fly_home = None                  # the year, month and hour it was started from
     win.viewer.bridge.scene_shown.connect(lambda: _shown(win))
 
 
@@ -54,6 +55,7 @@ def turn(win, on: bool) -> None:
         for mode in (win._flying, win._walking):
             if mode.isChecked():
                 mode.setChecked(False)
+        win._fly_home = _moment(win)
         win.viewer.set_cinematic(True)
         win.doors.setVisible(False)
         win.viewer.setFocus()
@@ -73,6 +75,34 @@ def turn(win, on: bool) -> None:
         win.viewer.set_cinematic(False)
         win.viewer.show_rain(False)
         win.doors.setVisible(True)
+        _go_home(win)
+
+
+def _moment(win) -> tuple:
+    return win._year.value(), win._month.value(), win._hour.value()
+
+
+def _go_to(win, moment) -> None:
+    """The three sliders at once, for one scene and not three."""
+    for slider, value in zip((win._year, win._month, win._hour), moment):
+        slider.blockSignals(True); slider.setValue(value); slider.blockSignals(False)
+    win._update_labels()
+    make_flow.slide(win)
+
+
+def _go_home(win) -> None:
+    """The moment it was started from. The tour goes round and round, so
+    whoever watched all of it and left was in the first summer again: the garden
+    they had opened in its fifth was bare earth and a few small plants, and Sun &
+    Shade still counted the fifth. Held on a moment (Space), that is the one
+    somebody wants to look round in, and it stays."""
+    home, win._fly_home = win._fly_home, None
+    if home is None:                      # another design (``doors_flow.start_over``)
+        return
+    if not win._fly_held and home != _moment(win):
+        _go_to(win, home)
+    from src import follow_design         # Sun & Shade says which year it counts
+    follow_design.plants_year_moved(win._main)
 
 
 def hold(win, paused: bool) -> None:
@@ -93,12 +123,8 @@ def advance(win) -> None:
         return
     beat = win._fly_frames[win._fly_idx]
     win._fly_idx = (win._fly_idx + 1) % len(win._fly_frames)
-    # Set all three sliders without three separate scene pushes.
-    for slider, value in zip((win._year, win._month, win._hour), beat):
-        slider.blockSignals(True); slider.setValue(value); slider.blockSignals(False)
-    win._update_labels()
     win._fly_waits = beat
-    make_flow.slide(win)
+    _go_to(win, beat)
     if win._maker.asked is None and not win._page_busy:
         begin(win)
     elif not win._fly_held:

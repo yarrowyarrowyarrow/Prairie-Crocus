@@ -358,6 +358,36 @@ class TheYardTab(unittest.TestCase):
         self.assertEqual((d["kind"], d["building"], d["height_m"]),
                          ("building", "house", 7.5))
 
+    def test_the_first_building_is_the_house(self):
+        """V5.13: the form had opened on a shed 2.4 m tall every time, and a
+        house placed as a rectangle had started at a shed's 3 x 2.4 m."""
+        here = set()
+        self.p.buildings_here = lambda: here
+        opens_on = []
+        for drawn in ("house", "garage", "shed", None):
+            self.p.choose("pond")
+            self.p.choose("building")
+            opens_on.append((self.p._inputs["building"].currentData(),
+                             self.p._inputs["height_m"].value(),
+                             self.p._shape["length"].value(),
+                             self.p._shape["width"].value()))
+            here.add(drawn)
+        self.assertEqual(opens_on, [("house", 6.0, 12.0, 8.0),
+                                    ("garage", 4.0, 6.0, 6.0),
+                                    ("shed", 2.4, 3.0, 2.4),
+                                    ("shed", 2.4, 3.0, 2.4)])
+
+    def test_a_buildings_sides_follow_what_it_is(self):
+        self.p.choose("building")
+        self.p.set_building("garage")
+        self.assertEqual([self.p._shape[k].value()
+                          for k in ("length", "width")], [6.0, 6.0])
+        self.p.set_building("palace")               # not one of ours
+        self.assertEqual(self.p._inputs["building"].currentData(), "garage")
+        self.p.choose("pond")
+        self.p.set_building("house")                # and a pond is not one
+        self.assertEqual(self.p.kind().key, "pond")
+
     def test_a_fence_draws_a_line_of_its_kind(self):
         self.p.choose("fence")
         box = self.p._inputs["fence_kind"]

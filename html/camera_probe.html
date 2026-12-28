@@ -20,7 +20,8 @@ const NEEDS = ['permaSetScene', 'permaShowView', 'permaResetView', 'moveCamera',
                'stepTweens', 'permaSetBeeTargets', 'permaSetBeeMode',
                'permaSetCinematic', 'cineStep', 'cinePaused', 'permaSetWalkMode',
                'resolveWalkCollision', 'keepOnStage', 'easeMs',
-               'permaLookAtPlant', 'permaSetCameraPreset', 'eyeTo', 'stepTip'];
+               'permaLookAtPlant', 'permaSetCameraPreset', 'eyeTo', 'stepTip',
+               'cineCourse', '_cinePlace'];
 
 function plant(id, x, y, h, type) {
   return {
@@ -197,10 +198,46 @@ function measure(w) {
   const inHand = cam.position.clone();
   for (let i = 1; i <= 30; i++) w.cineStep(now + 5000 + i * 33);
   r.cine.after_hand_moved_m = +near(cam.position, inHand).toFixed(3);
+  const off = (p) => Math.hypot(p.x - E('controls').target.x, p.z - E('controls').target.z);
+  r.cine.as_the_hand_left_it = [+(off(cam.position) / off(inHand)).toFixed(3), +(cam.position.y - inHand.y).toFixed(3)];
   const leaving = cam.position.clone();
   w.permaSetCinematic(false);
   r.cine.left_moved_m = +near(cam.position, leaving).toFixed(4);
   r.cine.hint_after = hint();
+
+  // From above the words over the picture lie on none of the yard.
+  w.permaShowView('above'); cam.updateMatrixWorld();
+  const words = w.document.getElementById('hud').getBoundingClientRect(), seen = w.frameBox();
+  const pixel = (x, y) => { const q = new w.THREE.Vector3(x, 0, -y).project(cam);
+    return [(q.x + 1) / 2 * w.innerWidth, (1 - q.y) / 2 * w.innerHeight]; };
+  const nw = pixel(seen.min_x, seen.max_y), se = pixel(seen.max_x, seen.min_y);
+  r.above = { words: [Math.round(words.right), Math.round(words.bottom)], nw: nw.map(Math.round), se: se.map(Math.round),
+              page: [w.innerWidth, w.innerHeight] };
+
+  // F452: the way round. From every place on it the whole yard stands between
+  // the two bars, nearer than the turntable it was; and with a tall house beside
+  // the yard it begins where that is not in the way, goes higher to look over it
+  // and passes it quicker.
+  const eye = new w.THREE.PerspectiveCamera(cam.fov, 1.6, 0.1, 4000), yard = w.frameBox();
+  const course = () => {
+    const c = w.cineCourse(yard, 1.6);
+    let out = 0;
+    c.places.forEach((p, i) => {
+      const at = w._cinePlace(yard, i * 10, p);
+      eye.position.copy(at.eye); eye.lookAt(at.look); eye.updateMatrixWorld();
+      for (const x of [yard.min_x, yard.max_x]) for (const y of [yard.min_y, yard.max_y]) {
+        const q = new w.THREE.Vector3(x, 0, -y).project(eye);
+        out = Math.max(out, Math.abs(q.x), Math.abs(q.y) / 0.83);
+      }
+    });
+    return { az: c.az, out: +out.toFixed(3), up: c.places.map((p) => Math.round(p.up)), far: +(c.places.reduce((s, p) => s + p.far, 0) / 36).toFixed(1),
+             pace: c.places.map((p) => +p.pace.toFixed(2)) };
+  };
+  r.course = { open: course(), turntable_m: +(Math.max(yard.max_x - yard.min_x, yard.max_y - yard.min_y) * 0.75 * Math.hypot(0.9, 0.85, 1.1)).toFixed(1) };
+  w.permaSetScene(Object.assign({}, SCENE, { buildings: SCENE.buildings.concat([
+    { kind: 'building', height_m: 7, ring: [[-9, -26], [9, -26], [9, -16], [-9, -16]] }]) }));
+  r.course.beside_a_house = course();
+  w.permaSetScene(SCENE);
 
   // F310: a fence and a hedge are walls; the stage has an edge.
   w.permaSetWalkMode(true);

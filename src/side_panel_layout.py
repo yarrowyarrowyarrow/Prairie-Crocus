@@ -107,6 +107,9 @@ def placement_tab(main) -> QWidget:
     # Yard (V3.72, the owner's Q1): everything else in a yard, which was
     # Structures here and Draw › Shape on the Draw row.
     inner.addTab(main.yard_palette, "Yard")
+    from src import yard_overview
+    main.yard_palette.buildings_here = (
+        lambda: yard_overview.buildings_here(main._project))
     main._placement_tabs = inner
     return inner
 

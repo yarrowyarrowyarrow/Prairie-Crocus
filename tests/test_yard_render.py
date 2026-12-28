@@ -938,7 +938,10 @@ class TheWholeYard(unittest.TestCase):
                            0.8, "the yard is a small part of the picture")
         self.assertAlmostEqual(above["at"][0], cx, delta=0.05)
         self.assertAlmostEqual(above["looks_at"][0], cx, delta=0.05)
-        self.assertAlmostEqual(above["looks_at"][2], -cy, delta=0.05)
+        # The yard's middle, or north of it by what keeps the yard clear of the
+        # words over the picture (V5.13; tests/test_camera_moves.py).
+        self.assertLess(above["looks_at"][2], -cy + 0.05)
+        self.assertGreater(above["looks_at"][2], -cy - 4)
         self.assertGreater(above["at"][1], 20, "it is not looking down")
         # A hair south of the centre (+z is south), so north is at the top.
         self.assertGreater(above["at"][2], above["looks_at"][2])

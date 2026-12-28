@@ -231,6 +231,74 @@ class TestWhatIsMissing(unittest.TestCase):
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
+class TestWhatIsNotDrawn(unittest.TestCase):
+    """V5.13: a plan that goes anywhere in the outline says what the map does
+    not hold, the house it would plant through and a bed, and leads to it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = qapp()
+
+    def _said(self, **areas):
+        dlg = _dialog(areas=areas)
+        self.addCleanup(dlg.deleteLater)
+        return dlg, ("" if dlg._not_drawn.isHidden() else
+                     [b.text() for b in dlg._draw_first])
+
+    def test_only_what_is_missing(self):
+        for areas, want in (
+                ({"beds": 0, "yard_m2": 380.0, "house": False},
+                 ["Draw my house", "Draw a bed"]),
+                ({"beds": 0, "yard_m2": 260.0, "house": True},
+                 ["Draw a bed"])):
+            dlg, said = self._said(**areas)
+            self.assertEqual(said, want)
+            from PyQt6.QtWidgets import QLabel
+            self.assertEqual(len(dlg._not_drawn.findChildren(QLabel)),
+                             len(want), "a line for each button")
+            self.assertEqual(
+                dlg.state, "ready", "said, and the plan is still theirs")
+
+    def test_beds_have_their_own_place(self):
+        """Nothing is said of a plan for the beds; "anywhere" with beds drawn
+        may still go through the house."""
+        dlg, said = self._said(beds=2, beds_m2=70.0, yard_m2=260.0,
+                               house=False)
+        self.assertEqual((dlg.where(), said), ("beds", ""))
+        dlg._where["yard"].setChecked(True)
+        self.assertFalse(dlg._not_drawn.isHidden())
+        self.assertEqual([b.text() for b in dlg._draw_first],
+                         ["Draw my house"])
+        dlg._where["beds"].setChecked(True)
+        self.assertTrue(dlg._not_drawn.isHidden())
+        _dlg, said = self._said(beds=2, beds_m2=70.0, yard_m2=260.0,
+                                house=True)
+        self.assertEqual(said, "")
+
+    def test_each_button_closes_with_its_step(self):
+        from src.generate_design_dialog import NEXT_STEP
+        for i, target in enumerate(("draw:building=house", "draw:bed")):
+            dlg, _said = self._said(beds=0, yard_m2=380.0, house=False)
+            dlg._draw_first[i].click()
+            self.assertEqual((dlg.result(), dlg.next_step),
+                             (NEXT_STEP, target))
+
+    def test_the_house_is_a_house_when_the_map_is_armed(self):
+        from unittest import mock
+        from src import yard_overview_flow
+        from src.yard_palette import YardPalette
+        main = mock.MagicMock()
+        main.yard_palette = p = YardPalette()
+        self.addCleanup(p.deleteLater)
+        sent = []
+        p.draw_area_requested.connect(sent.append)
+        with mock.patch("src.keyboard_help.show_panel"):
+            yard_overview_flow.run_action(main, "draw:building=house")
+        self.assertEqual((sent[0]["kind"], sent[0]["building"],
+                          sent[0]["height_m"]), ("building", "house", 6.0))
+
+
+@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
 class TestTheFourQuestions(unittest.TestCase):
     """§4.3, simple and advanced."""
 
@@ -286,8 +354,7 @@ class TestTheFourQuestions(unittest.TestCase):
             "now": most + "50% of this ground once grown."})
         dlg._where["yard"].setChecked(True)
         self.assertEqual(said(dlg), {
-            "now": most + "40% of this ground once grown. Draw beds to choose "
-            "where they go."})
+            "now": most + "40% of this ground once grown."})
         dlg._full["summers"].setChecked(True)
         self.assertEqual(list(said(dlg)), ["summers"])
         self.assertIn("about 30% of this ground", said(dlg)["summers"])

@@ -162,6 +162,7 @@ def start_over(win) -> None:
     only where Look was open: a design made after an autumn afternoon in the
     last one opened in the autumn, or with the walker behind its back fence."""
     from src import scene3d_stops as stops
+    win._fly_home = None                     # the last design's moment, were its Flyover on
     back_to_look(win)
     for slider, what in ((win._year, "year"), (win._month, "month"),
                          (win._hour, "hour")):

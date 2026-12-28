@@ -142,6 +142,41 @@ class CoverOnceGrown(unittest.TestCase):
 
 
 @unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
+class WhatIsBuiltHere(unittest.TestCase):
+    """V5.13: which buildings are on the map, for the Building form's first
+    choice and for what Plan My Yard says is not drawn."""
+
+    def test_by_name_and_a_nameless_one_by_its_size(self):
+        def of(*features):
+            return yo.buildings_here(_project(*features))
+        lot = _feature("property_boundary", _square(0, 0, 15, 30))
+        garage = _feature("canopy_footprint", _square(2, 25, 6, 6))
+        garage["properties"].update(kind="building", building="garage")
+        self.assertEqual(of(lot), set())
+        self.assertEqual(of(lot, garage), {"garage"})
+        house = _feature("canopy_footprint", _square(2, 10, 5, 5))
+        house["properties"].update(kind="building", building="house")
+        self.assertEqual(of(lot, garage, house), {"garage", "house"},
+                         "a small house that says so is one")
+        # A scan's outlines have no name.
+        self.assertEqual(of(_feature("canopy_footprint",
+                                     _square(2, 10, 11, 9),
+                                     "Building (OSM)")), {"house"})
+        self.assertEqual(of(_feature("canopy_footprint", _square(2, 25, 6, 6),
+                                     "Building (OSM)")), set())
+        tree = _feature("canopy_footprint", _square(2, 10, 11, 9))
+        tree["properties"]["caster_kind"] = "tree"
+        self.assertEqual(of(tree), set())
+
+    def test_the_plan_window_is_told(self):
+        lot = _feature("property_boundary", _square(0, 0, 15, 30))
+        house = _feature("canopy_footprint", _square(2, 10, 11, 9),
+                         "Building (OSM)")
+        self.assertFalse(yo.where_areas(_project(lot))["house"])
+        self.assertTrue(yo.where_areas(_project(lot, house))["house"])
+        self.assertFalse(yo.where_areas(_project())["house"])
+
+
 class FrontAndBack(unittest.TestCase):
     """PY-12: the yard either side of the house, the street to the south
     when no road is known."""

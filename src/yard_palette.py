@@ -50,6 +50,13 @@ LIST_STYLE = (f"QTreeWidget {{ background: {GROUND}; "
 TREE_HEIGHT_M = 8.0
 TREE_CROWN_M = 6.0
 
+#: What a building's rectangle starts at (m), by what it is: a bungalow of
+#: about a thousand square feet, a double garage, a garden shed. **Stated
+#: guesses**, the person's to change; the shed's is ``SHAPE_SIZE_M``'s, which a
+#: house had started at too (V5.13).
+BUILDING_SIZE_M = {"house": (12.0, 8.0), "garage": (6.0, 6.0),
+                   yk.SHED: yk.SHAPE_SIZE_M["building"]}
+
 #: The map's mode each verb arms (``mode.py``): what the map reports back while
 #: it is placing a kind chosen here.
 ARMS = {yk.OBJECT: "structure", yk.AREA: "shape", yk.LINE: "hedgerow"}
@@ -82,6 +89,9 @@ class YardPalette(QWidget):
         self._pattern: dict = {}
         self._shape: dict = {}
         self._place = "outline"         # kept from one area to the next
+        #: Asked as the Building form opens: the keys of the buildings on the
+        #: map (``yard_overview.buildings_here``). The app gives it.
+        self.buildings_here = None
         self._colours = {}
         root = QVBoxLayout(self)
         root.setContentsMargins(4, 4, 4, 4)
@@ -302,6 +312,7 @@ class YardPalette(QWidget):
         self._shape = {}
         for opt in kind.options:
             self._add_option(kind, opt)
+        self._on_building()             # its height, now that there is a box
         self._pattern = {}
         if kind.verb == yk.AREA:
             self._add_shape(kind)
@@ -383,7 +394,9 @@ class YardPalette(QWidget):
             w = QComboBox()
             for value, words in opt.choices:
                 w.addItem(words, value)
-            w.setCurrentIndex(max(0, w.findData(opt.default)))
+            first = (self._next_building() if opt.key == "building"
+                     else opt.default)
+            w.setCurrentIndex(max(0, w.findData(first)))
             if opt.key == "building":
                 w.currentIndexChanged.connect(self._on_building)
             if opt.key == "hedge_kind":
@@ -400,8 +413,6 @@ class YardPalette(QWidget):
         w.setAccessibleName(opt.words)
         self._inputs[opt.key] = w
         self._form.addRow(opt.words + ":", w)
-        if opt.key == "building":
-            self._on_building()
 
     def _add_shape(self, kind) -> None:
         """*Place it as* (V3.75): the outline drawn corner by corner, or a
@@ -415,7 +426,7 @@ class YardPalette(QWidget):
         if kind.key in PLACE_AS_LINE:
             place.addItem("A line, along its middle", "line")
         place.setAccessibleName("Place it as")
-        length, width = yk.SHAPE_SIZE_M.get(kind.key, (3.0, 2.0))
+        length, width = self._first_size(kind)
         from src.path_line import WIDTH_M
         self._shape = {"place": place,
                        "length": self._metres("Length", length),
@@ -545,11 +556,42 @@ class YardPalette(QWidget):
                 box.setValue(value)
 
     def _on_building(self, *_):
-        """A building's height follows what it is until changed by hand."""
+        """A building's height follows what it is until changed by hand, and
+        so do a rectangle's sides (V5.13)."""
         what = self._inputs.get("building")
         height = self._inputs.get("height_m")
-        if what is not None and height is not None:
-            height.setValue(yk.BUILDING_HEIGHT_M.get(what.currentData(), 2.4))
+        if what is None or height is None:
+            return
+        height.setValue(yk.BUILDING_HEIGHT_M.get(what.currentData(), 2.4))
+        for key, side in zip(("length", "width"),
+                             BUILDING_SIZE_M.get(what.currentData(), ())):
+            if key in self._shape:
+                self._shape[key].setValue(side)
+
+    def _next_building(self) -> str:
+        """What the Building form opens on (V5.13): the house until one is on
+        the map, then the garage, then a shed. It had opened on a shed 2.4 m
+        tall every time, and the first building anybody draws is their
+        house."""
+        if self.buildings_here is None:
+            return yk.SHED
+        here = self.buildings_here()
+        return next((b for b, _words in yk.BUILDINGS if b not in here),
+                    yk.SHED)
+
+    def set_building(self, what: str) -> None:
+        """Choose what the Building form's *It is a* says, for a button that
+        names one (Plan My Yard's *Draw my house*)."""
+        box = self._inputs.get("building")
+        if box is not None and box.findData(what) >= 0:
+            box.setCurrentIndex(box.findData(what))
+
+    def _first_size(self, kind) -> tuple:
+        """The length and width a rectangle of ``kind`` starts at (m)."""
+        what = self._inputs.get("building")
+        if what is not None and what.currentData() in BUILDING_SIZE_M:
+            return BUILDING_SIZE_M[what.currentData()]
+        return yk.SHAPE_SIZE_M.get(kind.key, (3.0, 2.0))
 
     def _add_size(self, kind) -> None:
         from src.db.structures import size_range, size_words

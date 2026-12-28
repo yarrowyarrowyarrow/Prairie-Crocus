@@ -609,12 +609,11 @@ window.permaSetWalkMode = function (on, ease) {
 };
 
 // ── Cinematic flyover (V2.13) ────────────────────────────────────────────────
-// A hands-free "watch the lawn become habitat" tour: a slow auto-orbit with a
-// gentle breathing dolly, letterbox bars and a lower-third caption, while the
-// host advances the growth year / season / time of day underneath it. Orbit
-// input is frozen; toggling off restores the free camera.
+// A hands-free "watch the lawn become habitat" tour: a slow way round the yard
+// (its course is worked out in 29-camera.js, V5.13), letterbox bars and a
+// lower-third caption, while the host advances the growth year / season / time
+// of day underneath it.
 let cinematic = false;
-let _cineBaseR = 0, _cinePrevAuto = false;
 // The Flyover gives the camera back (V3.99, F309). It used to hold the camera
 // until it was switched off, then snap to the overview. Now a hand on the
 // camera (a right drag, the wheel: 29-camera.js) holds the orbit while the
@@ -650,7 +649,7 @@ function cineLeave() {
   if (typeof _bridge !== 'undefined' && _bridge && _bridge.backToLook) _bridge.backToLook();
   else window.permaSetCinematic(false);
 }
-function cineHandOn() { _cineHand = Infinity; controls.autoRotate = false; }
+function cineHandOn() { _cineHand = Infinity; }
 function cineHandOff() {
   if (_cineHand === Infinity) _cineHand = performance.now() + CINE_HAND_MS;
 }
@@ -658,18 +657,10 @@ function cinePaused() { return _cinePaused; }
 function setCinePaused(on) {
   _cinePaused = !!on && cinematic;
   _cineHand = 0;
-  controls.autoRotate = cinematic && !_cinePaused;
-  if (!_cinePaused) _cineFromHere();
+  if (!_cinePaused) cineFromHere();                                // 29-camera.js
   if (typeof _bridge !== 'undefined' && _bridge && _bridge.flyoverPaused)
     _bridge.flyoverPaused(_cinePaused);
   cineHint();
-}
-// The orbit's size from where the camera is now, so taking it up again does
-// not pull the camera in or out.
-function _cineFromHere() {
-  const d = new THREE.Vector3().subVectors(camera.position, controls.target);
-  d.y = 0;
-  _cineBaseR = Math.max(1, d.length() / 0.92);
 }
 window.permaSetCinematic = function (on) {
   const want = !!on;
@@ -678,19 +669,8 @@ window.permaSetCinematic = function (on) {
   document.body.classList.toggle('cinematic', cinematic);
   showTip('');
   _cineHand = 0; _cinePaused = false; _cinePrevT = 0;
-  if (cinematic) {
-    // Into the overview, as a move; the orbit blends in from there.
-    const frame = () => {
-      if (lastBounds) frameCamera(frameBox());
-      _cineBaseR = camera.position.distanceTo(controls.target);
-    };
-    if (typeof moveCamera === 'function') moveCamera(frame, true); else frame();
-    _cinePrevAuto = controls.autoRotate;
-    controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
-  } else {
-    controls.autoRotate = _cinePrevAuto;
-    setCinematicCaption('', '');
-  }
+  // To where its course begins, as a move.
+  if (cinematic) moveCamera(cineOpen, true); else setCinematicCaption('', '');
   cineHint();
 };
 // The host sets the lower-third caption for the current beat ("Year 5", "October").
@@ -753,11 +733,10 @@ window.permaSetCameraPreset = function (name) {
 window.permaSetCinematicCaption = function (big, sub) {
   if (cinematic) setCinematicCaption(big, sub);
 };
-// A slow breathing dolly layered on the auto-orbit — pushes in/out and rises a
-// touch, so the shot never feels like a rigid turntable. Since V3.99 it
-// blends toward that pose (about a second to close most of the way) instead
-// of setting it, so starting the Flyover, or taking it up again after a hand
-// or a pause, never jumps.
+// Its step along the course. Since V3.99 it blends toward the place it should
+// be at (about a second to close most of the way) instead of being set there, so
+// starting the Flyover, or taking it up again after a hand or a pause, never
+// jumps.
 function cineStep(t) {
   const dt = _cinePrevT ? Math.min(0.1, (t - _cinePrevT) / 1000) : 0.016;
   _cinePrevT = t;
@@ -765,19 +744,9 @@ function cineStep(t) {
   if (_cineHand) {
     if (t < _cineHand) return;                  // held, or letting go
     _cineHand = 0;
-    _cineFromHere();
-    controls.autoRotate = true;
+    cineFromHere();
   }
-  const k = 1 - Math.exp(-1.6 * dt);
-  const breath = 1 + 0.08 * Math.sin(t * 0.00035);
-  const dir = new THREE.Vector3().subVectors(camera.position, controls.target);
-  dir.y = 0; const flat = dir.length() || 1;
-  const wantFlat = _cineBaseR * 0.92 * breath;
-  dir.multiplyScalar((flat + (wantFlat - flat) * k) / flat);
-  camera.position.x = controls.target.x + dir.x;
-  camera.position.z = controls.target.z + dir.z;
-  const wantY = controls.target.y + _cineBaseR * (0.55 + 0.08 * Math.sin(t * 0.0003 + 1.6));
-  camera.position.y += (wantY - camera.position.y) * k;
+  cineGo(t, dt);
 }
 
 addEventListener('resize', () => {

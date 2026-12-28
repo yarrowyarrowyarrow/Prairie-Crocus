@@ -144,10 +144,14 @@ def _plants(main, arg: str) -> None:
 def _yard(main, key: str) -> None:
     """Placement › Yard, with the kind ``key`` chosen (V3.72; it was Draw ›
     Shape's menu), for a button that names a thing: its size or its kind may
-    be chosen before it goes on the map."""
+    be chosen before it goes on the map. ``building=house`` says which building
+    as well."""
     from src.keyboard_help import show_panel
     show_panel(main.yard_palette)
+    key, _, what = key.partition("=")
     main.yard_palette.choose(key)
+    if what:
+        main.yard_palette.set_building(what)
 
 
 def _export(main, _arg: str) -> None:

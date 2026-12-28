@@ -52,6 +52,21 @@ NEXT_STEPS = {
                     ("Draw a bed", "draw:bed")),
 }
 
+#: What the map lacks for a plan that goes anywhere in the outline (V5.13):
+#: ``(words, button, target)``. Both were found by planning yards in the app.
+#: With no house drawn a plan plants through where it stands; with no bed its
+#: plants stand in the lawn, where in the 3D view they read as weeds, and with
+#: one the same plants are a garden. Said, never insisted on: a front lawn
+#: outlined by itself has no house in it.
+NOT_DRAWN = {
+    "house": ("Your house is not drawn. If it is inside the outline, draw it "
+              "first, or plants go where it stands.",
+              "Draw my house", "draw:building=house"),
+    "beds": ("No bed is drawn, so the plants would stand in your lawn, where "
+             "they can look like weeds. In a bed they look like a garden.",
+             "Draw a bed", "draw:bed"),
+}
+
 #: What :meth:`exec` returns when a next-step button closed the dialog.
 NEXT_STEP = 2
 
@@ -140,16 +155,16 @@ def fullness_words(key: str, area_m2: float) -> str:
     return f"{name}: {share} covered once grown, {n}"
 
 
-def ceiling_words(key: str, area_m2: float, *, in_beds: bool = False) -> str:
+def ceiling_words(key: str, area_m2: float) -> str:
     """What the choice comes to on ground one plan cannot fill (F411, V5.05),
     or ``""`` on ground it can. The app had promised to fill any yard, at a
-    price for plants no plan would hold."""
+    price for plants no plan would hold. That a bed says where they go is
+    :data:`NOT_DRAWN`'s to say, above (V5.13)."""
     reach = estimate(area_m2, COVER_TARGETS[key])["cover"]
     if COVER_TARGETS[key] - reach < SHORT_BY:
         return ""
     return (f"The most one plan holds: about {round(reach, 1):.0%} of this "
-            "ground once grown."
-            + ("" if in_beds else " Draw beds to choose where they go."))
+            "ground once grown.")
 
 
 def _area_words(m2: float) -> str:
@@ -321,13 +336,45 @@ class GenerateDesignDialog(QDialog):
             group.addButton(r)
             col.addWidget(r)
             r.toggled.connect(self._say_fullness)
+        self._not_drawn = QWidget()
+        self._build_not_drawn(self._not_drawn)
+        col.addWidget(self._not_drawn)
+        if yard:
+            self._where["yard"].toggled.connect(self._say_not_drawn)
         next(iter(self._where.values())).setChecked(True)
+        self._say_not_drawn()
         if len(self._where) == 1:
             # One place to plant: said, not asked.
             only = next(iter(self._where.values()))
             only.setEnabled(False)
             only.setToolTip("Draw a bed to plant only part of your yard.")
         layout.addWidget(box)
+
+    def _build_not_drawn(self, box: QWidget) -> None:
+        """:data:`NOT_DRAWN`, for what this map lacks: the words, then a button
+        for each thing."""
+        lacks = [key for key in NOT_DRAWN if not self._areas.get(key)]
+        col = QVBoxLayout(box)
+        col.setContentsMargins(24, 0, 0, 0)
+        row = QHBoxLayout()
+        self._draw_first = []
+        for key in lacks:
+            words, label, target = NOT_DRAWN[key]
+            said = QLabel(words)
+            said.setWordWrap(True)
+            col.addWidget(said)
+            b = QPushButton(label)
+            b.setAutoDefault(False)         # Return is still "Plan my yard"
+            b.clicked.connect(lambda _c=False, t=target: self._go(t))
+            row.addWidget(b)
+            self._draw_first.append(b)
+        row.addStretch(1)
+        col.addLayout(row)
+
+    def _say_not_drawn(self, *_args) -> None:
+        """Only of a plan that goes anywhere: beds have their own place."""
+        self._not_drawn.setVisible(bool(self._draw_first)
+                                   and self.where() == "yard")
 
     def _build_yard(self, layout, setting: str, street_side: str) -> None:
         """Front or back (PY-7, Y2): what a beginner can answer, where a
@@ -392,8 +439,7 @@ class GenerateDesignDialog(QDialog):
         m2 = self.area_m2()
         for key, r in self._full.items():
             r.setText(fullness_words(key, m2))
-            said = r.isChecked() and ceiling_words(
-                key, m2, in_beds=self.where() == "beds")
+            said = r.isChecked() and ceiling_words(key, m2)
             self._ceiling[key].setText(said or "")
             self._ceiling[key].setVisible(bool(said))
 

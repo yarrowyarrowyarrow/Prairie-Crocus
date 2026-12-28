@@ -401,6 +401,23 @@ class TheWholeYard(unittest.TestCase):
         for s in yard.spots:
             self.assertTrue(0 < s.x < yard.width_m and 0 < s.y < yard.height_m)
 
+    def test_each_building_says_which_it_is(self):
+        """V5.13: the house and the garage were both "Building", on the first
+        page and on the drawing of every bed beside them."""
+        def foot(x, y, side, **props):
+            f = box(x, y, side, side)
+            f["properties"] = {"element_type": "canopy_footprint",
+                               "shape_type": "Building", "kind": "building",
+                               "height_m": 5.0, **props}
+            return f
+        drawn = [lot(), foot(1, 1, 8, building="house"),
+                 foot(12, 1, 6, building="garage"),
+                 foot(22, 1, 3, building="shed"), foot(28, 1, 5),
+                 foot(1, 12, 5, building="house", label="Gran's flat")]
+        yard = self._yard(drawn, planted([(20, 15)]))
+        self.assertEqual([r.words for r in yard.around],
+                         ["House", "Garage", "Shed", "Building", "Gran's flat"])
+
     def test_nothing_drawn_is_no_picture(self):
         self.assertIsNone(self._yard([], []))
 

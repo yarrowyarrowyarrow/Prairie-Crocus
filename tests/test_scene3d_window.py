@@ -728,6 +728,44 @@ class TestScene3DWindow(unittest.TestCase):
         self.assertFalse(win.doors.isHidden())
         self.assertFalse(win._fly_btn.isChecked())
 
+    def test_the_flyover_gives_the_moment_back(self):
+        """V5.13 (F452): it goes round and round, so whoever watched it all and
+        left was in the first summer again, the garden they had opened in its
+        fifth bare earth. Held on a moment, that is the one that stays; and
+        another design is never sent to the last one's."""
+        from src import scene3d_doors_flow as doors_flow
+        from src import scene3d_stops as stops
+        win, _captured = self._window()
+        self._shown(win)
+        win.refresh()
+        opened = tuple(stops.OPENING[k] for k in ("year", "month", "hour"))
+        now = lambda: (win._year.value(), win._month.value(), win._hour.value())  # noqa: E731
+        self.assertEqual(now(), opened)
+        win._fly_btn.click()
+        self.assertEqual(now(), tuple(win._fly_frames[0][:3]))
+        self.assertNotEqual(now(), opened)
+        win._fly_btn.click()
+        self.assertEqual(now(), opened)
+        self.assertEqual(win._year_lbl.text(), f"year {opened[0]}")
+        # Held (Space), and left: somebody wants to look round there.
+        win._fly_btn.click()
+        win._advance_flyover()
+        held = now()
+        win.viewer.bridge.flyoverPaused(True)
+        doors_flow.back_to_look(win)
+        self.assertEqual(now(), held)
+        # Closed while it plays: it opens again where it was started from.
+        win._fly_btn.click()
+        self.assertNotEqual(now(), held)
+        win.close()
+        self.assertEqual(now(), held)
+        # Another design while it plays: that one's opening moment.
+        self._shown(win)
+        win._fly_btn.click()
+        doors_flow.start_over(win)
+        self.assertEqual(now(), opened)
+        self.assertFalse(win._fly_btn.isChecked())
+
     def test_the_whole_list_has_faces_and_a_card(self):
         """V4.18 (F282): a cached, credited photograph in a row, its credit as
         the row's second line; the list's creature's card beside it, the

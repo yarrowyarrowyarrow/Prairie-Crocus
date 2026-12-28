@@ -836,18 +836,19 @@ class Scene3DWindow(QWidget):
                 make_flow.changed(self)
 
     def closeEvent(self, event):
+        # The Flyover ends with the window (V4.23): its own handler stops the
+        # storyboard, takes the letterbox and the rain down, brings the strip
+        # back and the moment it was started from. Stopping the timer alone
+        # left the window, which is kept and shown again, frozen on one caption
+        # with no buttons.
+        if self._fly_btn.isChecked():
+            self._fly_btn.setChecked(False)
         self._push_timer.stop()
         make_flow.stop(self)
         settle_flow.stop(self)
         ahead_flow.stop(self)
         if self._tour_timer is not None:
             self._tour_timer.stop()
-        # The Flyover ends with the window (V4.23): its own handler stops the
-        # storyboard, takes the letterbox and the rain down and brings the
-        # strip back. Stopping the timer alone left the window, which is kept
-        # and shown again, frozen on one caption with no buttons.
-        if self._fly_btn.isChecked():
-            self._fly_btn.setChecked(False)
         if self._fly_timer is not None:
             self._fly_timer.stop()
         t = self._thread

@@ -147,6 +147,42 @@ class TheCameraMoves(unittest.TestCase):
         self.assertGreater(c["after_hand_moved_m"], 0.0,
                            "the orbit never took up again after the hand let go")
 
+    def test_after_a_hand_it_goes_on_as_the_hand_left_it(self):
+        """V5.13: as far off and as high as the person put it; until then it
+        was drawn back up to a height of its own."""
+        share, risen = self.m["cine"]["as_the_hand_left_it"]
+        self.assertAlmostEqual(share, 1.0, delta=0.02)
+        self.assertAlmostEqual(risen, 0.0, delta=0.05)
+
+    def test_the_flyover_has_all_of_the_yard_and_is_nearer(self):
+        """V5.13 (F452): a turntable 1.24 times the lot's length away, with a
+        neighbour's wall before the garden for half of each round."""
+        c = self.m["course"]
+        for key in ("open", "beside_a_house"):
+            self.assertLessEqual(c[key]["out"], 1.0,
+                                 "a corner of the yard is behind a bar")
+            self.assertLess(c[key]["far"], c["turntable_m"] * 0.85, key)
+
+    def test_the_flyover_looks_over_a_house_and_does_not_begin_there(self):
+        """Azimuths go from the south towards the east, ten degrees a place;
+        the tall house stands to the south, where the open yard is seen
+        best."""
+        c = self.m["course"]
+        free, house = c["open"], c["beside_a_house"]
+        off = min(house["az"], 360 - house["az"])
+        self.assertGreaterEqual(off, 40, house["az"])
+        self.assertGreater(house["up"][0], free["up"][0] + 3)
+        self.assertGreater(house["pace"][0], house["pace"][house["az"] // 10])
+
+    def test_from_above_the_words_lie_on_none_of_the_yard(self):
+        """V5.13: they stand at the picture's top left, and lay on the back
+        garden of a yard longer from north to south than from east to west."""
+        a = self.m["above"]
+        self.assertGreater(a["words"][1], 0, "no words over the picture")
+        self.assertTrue(a["nw"][1] >= a["words"][1] or a["nw"][0] >= a["words"][0], a)
+        self.assertLessEqual(a["se"][1], a["page"][1], "off the bottom")
+        self.assertGreaterEqual(a["nw"][0], 0)
+
     def test_leaving_the_flyover_leaves_the_camera_where_it_is(self):
         c = self.m["cine"]
         self.assertEqual(c["left_moved_m"], 0.0)

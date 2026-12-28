@@ -120,13 +120,38 @@ def planting_area(project: dict):
     return local_area(project)[1]
 
 
+#: A building with no name of its own (a scan's outline) is taken for a house
+#: from this size: a double garage is about 36 m².
+HOUSE_M2 = 40.0
+
+
+def buildings_here(project: dict) -> set:
+    """Which of ``yard_kinds.BUILDINGS`` are on the map, by key: what the
+    Building form opens on, and what Plan My Yard says is missing (V5.13)."""
+    from src.project import _ring_area_m2                    # noqa: PLC0415
+    out = set()
+    for f in (project or {}).get("features", []) or []:
+        props = f.get("properties", {}) or {}
+        ring = _ring(f)
+        if ring is None or not yard_kinds.is_building_footprint(props):
+            continue
+        named = props.get("building")
+        if named:
+            out.add(named)
+        elif _ring_area_m2(ring) >= HOUSE_M2:
+            out.add(yard_kinds.BUILDINGS[0][0])
+    return out
+
+
 def where_areas(project: dict) -> dict:
     """What Plan My Yard's *Where* question offers (V3.28, PY-1): ``{"beds":
     how many beds, "beds_m2": their area, "yard_m2": the outline less what
-    is not for planting}``; an area is ``0.0`` when there is none. Needs
-    shapely for an area; without it every area is ``0.0``."""
+    is not for planting, "house": whether one is drawn}``; an area is ``0.0``
+    when there is none. Needs shapely for an area; without it every area is
+    ``0.0``."""
     bounds, beds, holes = _parts(project)
-    out = {"beds": len(beds), "beds_m2": 0.0, "yard_m2": 0.0}
+    out = {"beds": len(beds), "beds_m2": 0.0, "yard_m2": 0.0,
+           "house": yard_kinds.BUILDINGS[0][0] in buildings_here(project)}
     try:
         from shapely.ops import unary_union
         from src.projection import Projector

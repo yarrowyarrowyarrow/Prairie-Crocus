@@ -168,6 +168,7 @@ def _drawn(project: dict, at: Callable) -> list:
     """Every drawn thing in the lot's metres (``height_map._look``'s looks)."""
     from src import yard_kinds
     from src.height_map import _look
+    from src.project import kind_words
     out = []
     for f in (project or {}).get("features") or []:
         props = f.get("properties") or {}
@@ -187,6 +188,8 @@ def _drawn(project: dict, at: Callable) -> list:
                 out.append(_Drawn(look, words, named, pts, False, 0.0, True))
             continue
         look = _look(f)
+        if look == "building" and not named:
+            words = kind_words(f)                # "House", "Garage" (V5.13)
         ring = yard_kinds.footprint_ring(f) if look else None
         if not ring or len(ring) < 4:
             continue
