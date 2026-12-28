@@ -20,7 +20,7 @@ img{max-width:100%;display:block;margin:8px 0}</style>
 //
 //   ?job=URL    one JSON {scene, legacy}: measure, and write
 //               "MEASURED {...}" into document.title, as slope_probe.html does.
-//   ?shots=URL  one JSON {width, height, still, once, hand, shots:[{name, scene, quality, view, moment}],
+//   ?shots=URL  one JSON {width, height, still, once, hand, grass, shots:[{name, scene, quality, view, moment}],
 //               sheets:[{name, title, sub, tiles:[{shot, caption}]}]}: render
 //               each shot through the viewer's own permaSnapshot, lay the
 //               sheets out, and leave them in the page as <img data-sheet>.
@@ -532,6 +532,9 @@ async function shots(w, job) {
   // software, a job of many shots took nine minutes in place of forty seconds
   // (V4.52's plan has the measurements).
   if (job.still) w.eval('renderer.setAnimationLoop(null)');
+  // `grass: false`: none that stands. A job of plants at Lifelike has some 370,000 triangles of it in every
+  // picture, more than half of what the picture takes in software, and looks at none of it (V5.12).
+  if (job.grass === false) w.eval('if (typeof BLADES !== "undefined") BLADES.reach = [0, 0, 0]');
   // And its detail is what each shot says, not what this machine can keep moving.
   if (typeof w.permaAdaptHold === 'function') w.permaAdaptHold();
   for (const s of job.shots) {

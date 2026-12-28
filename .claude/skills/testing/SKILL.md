@@ -228,6 +228,13 @@ to the snapshot the test defends.
   draws its whole window again after each one: five times the picture. A test
   that waits for the viewer to settle need not draw the frames meanwhile
   (`tests/test_kept_months.py`: `settled`; `tests/test_waves.py`: `looked`).
+- **The viewer's own loop draws only a corner on a test's page, and stops when
+  the title says what the page found** (V5.12, `html/probe_watch.js`, and `_PAGE`
+  in `tests/test_quick_scene.py`; those frames were half of what the 3D tests
+  took, and on some runs ten times a page's own work). **So a page draws what it
+  reads itself**: `permaSnapshot`, or `renderer.render` and the read in one go,
+  never what the loop left on the canvas. A page of plants says `grass: false`
+  (`html/yard_probe.html`): at Lifelike the lawn is 370,000 triangles a picture.
 - **A test that fails only sometimes waits for something it has not named**
   (V5.03, twice). Turning Qt's loop four times is not "settled" in a window
   that holds the map: Chromium's messages can take every turn, and a widget just
