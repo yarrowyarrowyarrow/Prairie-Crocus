@@ -1,0 +1,30 @@
+The owner on pictures in the Yard list, and on how real its things look, 28 December 2026
+=========================================================================================
+Word for word. First, to the reply that handed over V5.11, which had ended "Shall I put a picture of
+a finished yard on the start screen and pictures in the Yard list next, as V5.12?":
+
+"Explain to me these pics you want to add and how this is an improvement please"
+
+They were shown two mock-ups, each beside what is there now: one picture of the example yard on the
+start screen, and a picture of each thing on the Yard list, all drawn by the app's own 3D. The answer
+to that, whole:
+
+"Keep the opening screen as it is, I feel the rendering is slightly off putting and the simplistic
+aesthetic is nice. You can add pics to the yard list but I want the features to be improved in realism
+aiming for that 9.8/10 standard. Then the new visuals can be used for the pictures."
+
+What it settles:
+
+  * The start screen has no picture. Do not offer one again: "the simplistic aesthetic is nice".
+  * The Yard list gets a picture of each thing.
+  * Before that, the things themselves are to look real. The bar is the one the owner set for the
+    plants on 19 and 21 December: "9.8/10 realism", which docs/plans/V4.35-the-road-to-9.8-for-flowers.md
+    says how to read.
+  * The order is theirs: the features first, then their pictures from the new visuals.
+
+What the owner had said of this list before, and what of it still holds:
+
+  * V3.75: the list "is messy and wants collapsing groups". Its headings open closed. Holds.
+  * V3.77 (D7): "Lastly I think the emojis are useful in the context on the yard tab as it helps catch
+    the eye what you are looking for, lets fill in the gaps for the ones without emojis." A picture
+    takes a sign's place only where it does that job better.
