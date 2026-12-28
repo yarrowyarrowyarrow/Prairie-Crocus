@@ -60,8 +60,14 @@ const GROUND_OF = {
                tones: ['#b9ab93', '#a79f8e', '#c4b8a0', '#9d9585'] },
   pavers: { make: 'slabs', lay: 'bond', size: 1.2, px: 1024, deep: 0.02, joint: 0.0024, edge: 0.005, askew: 0.012, tone: 0.1, fill: '#6f6657', heap: [560, 240, 110], grain: 4.7,
             tones: ['#a3958a', '#978a7f', '#ab9e92', '#9f8d80'] },
-  deck: { make: 'slabs', lay: 'boards', size: 2.8, px: 1024, deep: 0.04, joint: 0.003, edge: 0.004, askew: 0.006, tone: 0.13, fill: '#2b231b', heap: [300, 120, 60], grain: 2.4,
-          tones: ['#9f7f60', '#977658', '#a58668', '#92725a'] },
+  // Pavers side by side, for a patio's edge, and the crushed stone a path's flags are bedded in (V5.12, 02t-laid.js).
+  course: { make: 'slabs', lay: 'soldier', size: 1.2, px: 1024, deep: 0.02, joint: 0.0024, edge: 0.005, askew: 0.012, tone: 0.1, fill: '#6f6657', heap: [560, 240, 110], grain: 4.7,
+            tones: ['#a3958a', '#978a7f', '#ab9e92', '#9f8d80'] },
+  grit: { make: 'gravel', size: 0.8, px: 1024, deep: 0.016, stones: 6400, radii: [0.0018, 0.0056], base: '#847660', heap: [190, 120, 74],
+          tones: ['#a69a84', '#93866f', '#7f735e', '#b6aa94', '#6f6452', '#9c8e76'] },
+  // Cedar a few summers old: gone towards grey, a gap between two, two screws to a joist.
+  deck: { make: 'slabs', lay: 'boards', size: 2.8, px: 1024, deep: 0.02, joint: 0.0042, edge: 0.004, askew: 0.006, tone: 0.075, fill: '#1d1813', heap: [300, 120, 60], grain: 2.4,
+          tones: ['#a08a72', '#99836c', '#a68f77', '#937e69'], screws: 0.4 },
   gravel: { make: 'gravel', size: 1.2, px: 1024, deep: 0.03, stones: 3600, base: '#a59678', heap: [190, 120, 74],
             tones: ['#cbbd9f', '#b3a385', '#9a8a6e', '#d9cdb3', '#857660', '#bfae8e'] },
   stepping_stones: { make: 'stepping', size: 1.6, px: 1024, deep: 0.03, askew: 0.02, tones: ['#aaa498', '#b8b0a1'], through: 0.2 },
@@ -330,9 +336,14 @@ const GROUND_MAKE = {
     } else if (of.lay === 'bond') {
       const rows = 12, per = 6, h = S / rows, w = S / per, j = of.joint;
       for (let r = 0; r < rows; r++) for (let b = 0; b < per; b++) { const x = b * w + (r % 2) * w / 2 + (rng() - 0.5) * 0.002, y = r * h + (rng() - 0.5) * 0.002; lay([[x + j, y + j], [x + w - j, y + j], [x + w - j, y + h - j], [x + j, y + h - j]], 0); }
+    } else if (of.lay === 'soldier') {
+      const rows = 12, per = 6, h = S / rows, w = S / per, j = of.joint;
+      for (let r = 0; r < rows; r++) for (let b = 0; b < per; b++) { const x = b * w, y = r * h + (rng() - 0.5) * 0.002; lay([[x + j, y + j], [x + w - j, y + j], [x + w - j, y + h - j], [x + j, y + h - j]], 0); }
     } else {
       const n = 20, w = S / n, j = of.joint;
       for (let b = 0; b < n; b++) { const cut = rng() * S; lay([[b * w + j, cut + 0.002], [b * w + w - j, cut + 0.002], [b * w + w - j, cut + S - 0.002], [b * w + j, cut + S - 0.002]], Math.PI / 2); }
+      const steel = _gdRgb('#4a4541'); P.grain = [0, 0, 0];
+      for (let b = 0; of.screws && b < n; b++) for (let k = 0; k < Math.round(S / of.screws); k++) for (const t of [0.24, 0.76]) _gdLump(P, (b + t) * w + (rng() - 0.5) * 0.005, k * of.screws + 0.1 + (rng() - 0.5) * 0.006, of.deep * 0.8, 0.0045, 0.15, steel, 0.8, rng, 7);
     }
   },
   // Stones let into a lawn, two to a square: only they are drawn, and the lawn shows.
@@ -348,7 +359,7 @@ const GROUND_MAKE = {
     const S = of.size, tones = of.tones.map(_gdRgb), side = Math.round(Math.sqrt(of.stones));
     P.grain = [0, 0, 3]; _gdFloor(P, 8, () => of.deep * 0.2, _gdRgb(of.base), () => 1);
     P.grain = [0, 0, 0.8];
-    for (let i = 0; i < side * side; i++) { const [x, y] = _gdPlace(i, side, S, rng), r = 0.0045 + 0.0095 * Math.pow(rng(), 1.8); _gdStone(P, x, y, of.deep * (0.2 + rng() * 0.3), r, r * (0.4 + rng() * 0.6), 0.9, tones[Math.floor(rng() * tones.length)], 0.8 + rng() * 0.32, rng, 5 + i % 2); }
+    for (let i = 0; i < side * side; i++) { const [x, y] = _gdPlace(i, side, S, rng), [small, large] = of.radii || [0.0045, 0.014], r = small + (large - small) * Math.pow(rng(), 1.8); _gdStone(P, x, y, of.deep * (0.2 + rng() * 0.3), r, r * (0.4 + rng() * 0.6), 0.9, tones[Math.floor(rng() * tones.length)], 0.8 + rng() * 0.32, rng, 5 + i % 2); }
   },
   snow: (P, of, rng) => {
     const S = of.size, a = groundWave(21, 5), b = groundWave(22, 13), c = groundWave(23, 37), white = _gdRgb(of.base), brown = [_gdRgb('#6b5540'), _gdRgb('#8a7355')];

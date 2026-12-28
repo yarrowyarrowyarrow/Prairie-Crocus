@@ -349,11 +349,15 @@ function buildLines(group, lines, terrain, month) {
   const real = typeof uprightMat === 'function', snow = seasonSnow(month);
   const any = (kind) => real && (lines || []).some((ln) => ln.kind === kind && !_FENCE_KIND[ln.fence_kind] && (ln.points || []).length > 1);
   const wood = any('fence') ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
-  const made = { wall: any('wall') ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
-  const topped = made.wall && typeof copingLaid === 'function' && copingLaid(group, lines.filter((ln) => ln.kind === 'wall' && (ln.points || []).length > 1).map((ln) => [ln.points, ln.height_m || 1.2, ln.width_m || 0.2]), terrain);      // V5.12, 02m-things.js
+  // A wall built of blocks, each its own stone, where that can be (V5.12, 02t-laid.js), and flat ones on top of it: all of a yard's walls, or none.
+  const walls = !any('wall') ? [] : lines.filter((ln) => ln.kind === 'wall' && (ln.points || []).length > 1).map((ln) => [ln.points, ln.height_m || 1.2, ln.width_m || 0.2]);
+  const blocks = walls.length && typeof wallLaid === 'function' && wallLaid(walls.map(([p, h, w]) => [p, h - COPING_M, w]), terrain);
+  if (blocks) thingsJoined(group, blocks)[0].name = 'walls';
+  const made = { wall: walls.length && !blocks ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
+  const topped = (blocks || made.wall) && typeof copingLaid === 'function' && copingLaid(group, walls, terrain);
   for (const ln of lines || []) {
     const pts = ln.points || [];
-    if (pts.length < 2) continue;
+    if (pts.length < 2 || (blocks && ln.kind === 'wall')) continue;
     const h = ln.height_m || 1.2;
     if (ln.kind === 'strip') continue;        // on the ground: buildSite
     if (_LINE_SOLID[ln.kind]) {
@@ -455,7 +459,7 @@ function* siteSteps(group, sc) {
     _surfaceMesh(group, street.sidewalk, 'sidewalk', walk, t, 'street:sidewalk');
   }
   for (const s of sc.surfaces || []) {
-    const kind = SURFACE_LOOK[s.kind] ? s.kind : 'custom';
+    const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
     let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.
@@ -464,11 +468,13 @@ function* siteSteps(group, sc) {
       mat.userData.look = 'custom';
     }
     _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.base);
+    if (flags) flagsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
   }
   for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
-    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look] && !(ln.laid = typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m)))
-      for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5))
-        _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look]) {
+      if (typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m)) (group.userData.dug = group.userData.dug || new Set()).add(ln);
+      else for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5)) _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+    }
   yield;
   buildLines(group, sc.lines, t, m);
   yield;

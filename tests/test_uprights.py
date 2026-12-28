@@ -311,11 +311,11 @@ class InTheViewer(unittest.TestCase):
         self.assertTrue(self.got["renderer"], "building a square left the renderer changed")
 
     def test_every_line_is_made_of_what_it_is(self):
-        want = {"frames": "boards", "fences": "boards", "fences:board": "boards", "fence-panels:board": "boards", "walls": "stones"}
+        want = {"frames": "boards", "fences": "boards", "fences:board": "boards", "fence-panels:board": "boards", "walls": "flag"}      # (a wall of blocks, each its own stone, since V5.12)
         rows = self._rows("july")
         for name, square in want.items():
             with self.subTest(name):
-                self.assertTrue(rows[name]["own"], "a plain block")
+                self.assertTrue(rows[name]["laid" if name == "walls" else "own"], "a plain block")
                 self.assertEqual(rows[name]["look"], square)
         self.assertTrue(rows["fence-panels:chain_link"]["clear"], "a mesh nobody sees through")
         self.assertAlmostEqual(rows["frames"]["high"], 0.9, delta=0.02)

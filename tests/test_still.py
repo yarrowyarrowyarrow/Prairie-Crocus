@@ -117,7 +117,7 @@ const stirs = MAN.still; MAN.still = 0; permaSetWalkMode(true); await until(() =
   out.gone = run(2, 50); out.rested = await laid(2, 50); out.moving = _cs.moving.length && _cs.moving.every((o) => { let p = o; while (p && p !== walkAvatar) p = p.parent; return p === walkAvatar; }); }
 out.places.walk = places();
 // Standing there he only breathes: his shadow is laid again when that would show in it, and nobody else's is.
-MAN.still = stirs; walkAvatar.position.set(-4, 0, 6); for (let i = 0; i < 40; i++) { t += 50; walkStep(t); } run(2, 50); out.breathes = run(40, 50); out.never = _cs.rec.get(walkAvatar.userData.man.body).moves;
+MAN.still = stirs; walkAvatar.position.set(-4, 0, 6); for (let i = 0; i < 40; i++) { t += 50; walkStep(t); } run(2, 50); out.breathes = run(40, 50); out.breathes.fine = sun.shadow.mapSize.x / 1024; out.never = _cs.rec.get(walkAvatar.userData.man.body).moves;
 permaSetWalkMode(false); run(1); out.back = run(3);
 
 // 4. A thing that comes, is moved, is cut, is hidden, and goes.
@@ -145,13 +145,14 @@ await put(all.august, 'August'); await settle(); out.august = run(3); out.places
   await put(Object.assign({}, all.august, { of: 2, plants: all.august.plants.filter((p) => p !== shrub) }), 'one pulled out'); await settle(); out.pulled = run(2); out.places.pulled = places(); }
 
 // 7. Lawns, beds and paths of one look are one drawing, and so are benches: and the picture is the same. (Two of each: one by itself, and one half over the first.)
-{ const site = surfacesJoined, chairs = furnitureJoined, seen = [], many = () => { let n = 0; designGroup.traverse((o) => { if (o.isMesh) n++; }); return n; };
+{ const site = surfacesJoined, chairs = furnitureJoined, things = thingsJoined, seen = [], many = (which) => { let n = 0; designGroup.traverse((o) => { if (o.isMesh && (!which || which.test(o.name))) n++; }); return n; };
   const lie = all.july.surfaces.flatMap((s) => [s].concat(/^(bed|mulch|gravel)$/.test(s.kind) ? [[11, 3], [0.6, 0.4]].map(([dx, dy]) => Object.assign({}, s, { ring: s.ring.map(([x, y]) => [x + dx, y + dy]) })) : []));
   const sc = Object.assign({}, all.july, { surfaces: lie, structures: [['bench', 3, 3, 40], ['bench', -4, 2, 130], ['fire_pit', 0, 6, 0], ['bench', 5, -3, 10]].map(([id, x, y, turn]) => ({ struct_id: id, name: id, x: x, y: y, size_m: id === 'bench' ? 1.8 : 1.2, height_m: 1, width_m: 0.6, bearing_deg: turn })) });
-  for (const joined of [true, false]) { if (!joined) { surfacesJoined = () => {}; furnitureJoined = (group, own) => own.forEach((o) => group.add(o)); }
-    permaSetScene(sc); const eyes = []; for (const v of [[0, 30, 26, 0, 0, 0], [3, 2.2, 12, 0, 0.5, 0], [-9, 5, -8, 0, 0, 0]]) { view(...v); renderer.render(scene, camera); eyes.push(picture()); } seen.push([many(), eyes, designGroup.children.filter((o) => /^surface:/.test(o.name)).length]); }
-  surfacesJoined = site; furnitureJoined = chairs;
-  out.joined = { meshes: [seen[0][0], seen[1][0]], surfaces: [seen[0][2], seen[1][2]], apart: [] }; for (let i = 0; i < 3; i++) out.joined.apart.push(await apart(seen[0][1][i], seen[1][1][i]));
+  for (const joined of [true, false]) { if (!joined) { surfacesJoined = () => {}; furnitureJoined = (group, own) => own.forEach((o) => group.add(o));
+      thingsJoined = (group, all) => { const by = new Map(); all.forEach((x, i) => { const k = x.at.elements.join(); (by.get(k) || by.set(k, []).get(k)).push(x); }); return [...by.values()].flatMap((own) => things(group, own)); }; }
+    permaSetScene(sc); await until(() => permaModelsReady(), 'what the benches wear'); thingsNow(); const eyes = []; for (const v of [[0, 30, 26, 0, 0, 0], [3, 2.2, 12, 0, 0.5, 0], [-9, 5, -8, 0, 0, 0]]) { view(...v); renderer.render(scene, camera); eyes.push(picture()); } seen.push([many(), eyes, many(/^surface:/), many(/^thing:/), new Set(designGroup.children.filter((o) => /^thing:/.test(o.name)).map((o) => o.name)).size]); }
+  surfacesJoined = site; furnitureJoined = chairs; thingsJoined = things;
+  out.joined = { meshes: [seen[0][0], seen[1][0]], surfaces: [seen[0][2], seen[1][2]], things: [seen[0][3], seen[1][3], seen[0][4]], apart: [] }; for (let i = 0; i < 3; i++) out.joined.apart.push(await apart(seen[0][1][i], seen[1][1][i]));
   // A lawn laid over a bed stays over it; one that touches nothing goes with its like.
   const mats = { lawn: new THREE.MeshBasicMaterial({ color: 0x559944, depthWrite: false }), bed: new THREE.MeshBasicMaterial({ color: 0x553322, depthWrite: false }) }, group = () => { const g = new THREE.Group();
     for (const [kind, x, w, order] of [['lawn', 0, 10, -9], ['bed', 0, 4, -7], ['lawn', 1, 2, -5], ['lawn', 20, 4, -4.9], ['bed', 20.5, 1, -4.8], ['bed', -20, 2, -4.7]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w).rotateX(-Math.PI / 2).translate(x, 0, 0), mats[kind]); m.name = 'surface:' + kind; m.renderOrder = order; g.add(m); } return g; };
@@ -235,7 +236,8 @@ class AYardThatStandsStill(unittest.TestCase):
         self.assertGreater(row["how"].count("over"), 0, "his shadow never follows him")
         self.assertNotIn("still", row["how"], "all the others are drawn again for him")
         self.assertTrue(self.got["never"], "he was put among what stands still: the next breath draws all of them again")
-        self.assertLess(row["edge"], 25, "it shows that his shadow is an old one")
+        # (Twenty-five dots of a map of 1,024: a finer one has as many more along the same edge, V5.12.)
+        self.assertLess(row["edge"], 25 * row["fine"], "it shows that his shadow is an old one")
 
     def test_only_what_he_is_near_is_asked_and_only_what_moves_is_written(self):
         self.assertEqual(self.got["asked"], [True] * len(self.got["asked"]))
@@ -299,7 +301,11 @@ class AYardThatStandsStill(unittest.TestCase):
     def test_surfaces_and_furniture_of_one_look(self):
         joined = self.got["joined"]
         self.assertLess(max(joined["apart"]), 5, "the picture is another: more than a dot or two at an edge")
-        self.assertLess(joined["meshes"][0], joined["meshes"][1] - 40)
+        # (A bench was twenty pieces until V5.12, and is two or three now: what is saved is one of each by each that is like it.)
+        self.assertLess(joined["meshes"][0], joined["meshes"][1] - 12)
+        together, apart, looks = joined["things"]
+        self.assertEqual(together, looks, "two drawings of one look")
+        self.assertGreater(apart, together + 4)
         self.assertEqual(joined["surfaces"], [13, 20])
         self.assertEqual(joined["over"], {"same": True, "are": [1, 1, 2, 2]})
 

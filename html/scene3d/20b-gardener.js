@@ -36,6 +36,7 @@ const MAN = {
   look: { first: 8, again: 19 },           // s he stands until he looks about him, and until he does again
   arm: 50,                   // how much more his arm heeds the net than the rest of him
   still: 0.012,              // m that one of his ends moves before his shadow is laid again (01f-still.js): a man who stands only breathes
+  dot: 0.4,                  // and less where the shadow's map is finer: no more than this much of a dot of it (V5.12, 01e-light.js)
   shade: 0.6,                // m: what is nearer than this to him, toward the sun, throws no shadow on him: that is he himself,
                              // and the yard's shadow map is too coarse for a sleeve. A tree does.
 };
@@ -163,11 +164,11 @@ function manStep(man, wants, dt, ease) {
 }
 // Has he moved, in himself, since his shadow was last laid? (Where his bones are, as they were last drawn, in his own frame.)
 function _manStirs(man) {
-  let far = !MAN.still;
+  const frame = sun.shadow.camera, still = Math.min(MAN.still, MAN.dot * (frame.right - frame.left) / sun.shadow.mapSize.x); let far = !still;
   _mnA.copy(man.root.matrixWorld).invert();
   for (const o of man.ends) {
     _mnV.setFromMatrixPosition(o.bone.matrixWorld).applyMatrix4(_mnA);
-    far = far || !(_mnV.distanceToSquared(o.at) < MAN.still * MAN.still);
+    far = far || !(_mnV.distanceToSquared(o.at) < still * still);
   }
   if (far) for (const o of man.ends) o.at.setFromMatrixPosition(o.bone.matrixWorld).applyMatrix4(_mnA);
   return far;

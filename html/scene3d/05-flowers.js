@@ -552,6 +552,7 @@ window.permaSnapshot = function (opts) {
   if (typeof handNearNow === 'function') handNearNow();       // 15j-byhand.js (V4.48)
   if (typeof woodyPartsNow === 'function') woodyPartsNow();   // 22k-woodyparts.js (V4.57)
   if (typeof thingsNow === 'function') thingsNow();           // 02m-things.js (V5.12)
+  if (typeof bladesNow === 'function') bladesNow();           // 02r-blades.js (V5.12)
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);
@@ -613,9 +614,10 @@ function buildersKeep() {
   // models-ready) rebuild clears the caches above, but the masters are re-served.
   if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) geo.add(g);
   if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) geo.add(g);      // 02h-groundlook.js
+  if (typeof bladesShared === 'function') for (const g of bladesShared()) geo.add(g);      // 02r-blades.js (V5.12)
   // The models made by hand and their materials (15j-byhand.js), and the pictures
   // of a woody plant's parts (22k-woodyparts.js, V4.57).
-  for (const own of [window.handShared ? window.handShared() : null, window.woodyPartsShared ? window.woodyPartsShared() : null]) {
+  for (const own of [window.handShared ? window.handShared() : null, window.woodyPartsShared ? window.woodyPartsShared() : null, typeof looseShared === 'function' ? looseShared() : null]) {
     if (own) { own.geos.forEach(g => geo.add(g)); own.mats.forEach(m => mat.add(m)); }
   }
   mat.add(GROUND_MAT); mat.add(GROUND_SNOW_MAT); mat.add(GROUND_DORMANT_MAT);      // the meadow's texture lives on, and its winter's and October's
@@ -753,6 +755,7 @@ function placeShadow(sc, moved) {
   sun.target.position.set(0, 0, 0);
   sun.position.copy(v).multiplyScalar(300);
   fitShadow(sc.bounds);
+  if (typeof shadowFine === 'function') { const c = sun.shadow.camera; shadowFine(c.right - c.left, c.far - c.near); }
 }
 
 // Detail / quality knob (V1.94): 0 Stylised · 1 Balanced · 2 Lifelike. Lets the

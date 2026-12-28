@@ -37,7 +37,7 @@ JS = ROOT / "html" / "scene3d"
 LAT, LNG, NORTH = 53.55, -113.5, 1 / 111320            # a degree of latitude, a metre
 EAST = NORTH / math.cos(math.radians(LAT))
 #: Laid stones, whose joints a square's edge may run along.
-LAID = {"flagstone", "pavers", "deck", "stepping_stones"}
+LAID = {"flagstone", "pavers", "course", "deck", "stepping_stones"}
 #: Looks of the snow and not of a surface (html/scene3d/02j-snow.js).
 SNOW = {"snow", "field", "roof"}
 
@@ -207,9 +207,11 @@ class InTheViewer(unittest.TestCase):
         levels = [[k, [x, 1.65, y + 1.5], [x, 0, y]] for k, x, y in (("lawn", 6, 0), ("bed", -4.4, 2.6), ("mulch", 3.5, 2.6), ("road", 0, 16))]
         from src.project import load_project
         #: The owner's yard at four on a July afternoon: the sun is all but along
-        #: the front of the house. From six metres, clear of its window.
-        wall = {"scene": ry.scene(load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson")), 5, 7, 16),
-                "at": [3, 2.2, -0.2], "to": [3, 2.2, -6.2]}
+        #: the front of the house. From six metres, and with no windows in it.
+        grazed = ry.scene(load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson")), 5, 7, 16)
+        for b in grazed["buildings"]:
+            b["windows"] = []
+        wall = {"scene": grazed, "at": [3, 2.2, -0.2], "to": [3, 2.2, -6.2]}
         srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "wall": wall,
                                               "scenes": {"july": july, "april": april, "october": october, "january": january, "open": open_, "bare": bare, "empty": empty}}})
         try:
@@ -353,8 +355,11 @@ class InTheViewer(unittest.TestCase):
 
     def test_a_wall_the_sun_grazes_is_not_striped(self):
         """Drawn two-sided it was in the shadow's own picture, and shaded itself
-        in stripes a few centimetres wide."""
-        self.assertLess(self.got["wall"], 0.008)      # 0.002; two-sided, 0.025
+        in stripes a few centimetres wide. (Its boards have a grain of their own
+        since V5.12: what they are with no shadow is no stripe.)"""
+        lit, unlit = self.got["wall"]
+        self.assertLess(lit - unlit, 0.004)           # 0.000; two-sided, 0.02
+        self.assertLess(unlit, 0.02, "boards that are striped by themselves")
 
     def test_it_is_painted_where_it_cannot_be_photographed(self):
         for how in ("stylised", "blind"):

@@ -56,6 +56,7 @@ const _ST_OWN = [
   [() => SITE_WATERS, (v) => { SITE_WATERS = v; }, () => []],
   [() => SITE_SHAPES, (v) => { SITE_SHAPES = v; }, () => []],            // its dips and mounds (02n-lie.js)
   [() => SITE_LINES, (v) => { SITE_LINES = v; }, () => null],
+  [() => _blades, (v) => { _blades = v; }, () => null],                  // the grass that stands near the eye (02r-blades.js)
   [() => VINE_HOSTS, (v) => { VINE_HOSTS = v; }, () => new Map()],       // where a thing stands that another sits on
   [() => VINE_ANCHORS, (v) => { VINE_ANCHORS = v; }, () => new Map()],
   [() => POND_ANCHORS, (v) => { POND_ANCHORS = v; }, () => new Map()],

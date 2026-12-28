@@ -34,9 +34,9 @@ _OF_THEM_ALL = "which months there are: a cache that lets go of a picture drops 
 _NOBODYS = {
     **dict.fromkeys(("DETAIL_TEX", "_leafNetTex", "GROUND_DORMANT_MAT", "GROUND_MAT", "GROUND_SNOW_MAT", "_sidingTex", "_gdPhoto", "_WIRE", "_TF_ICO",
                      "_TF_OCT", "ARCH", "MATS", "SHADOW_TEX", "FLOWER_QUAD", "FLOWER_TEX", "_nightQuad", "FRUIT_TEX", "_STAMEN_GEO", "_BACK_MAT",
-                     "_STALK_GEO", "_hdSamples", "_hdCardScene", "_hdHalver", "_hdReader", "_HAND_FUZZ", "_spCan", "BARK_VIEW", "_ltNone", "_ltBlank"), _MADE_ONCE),
+                     "_ldKept", "_STALK_GEO", "_hdSamples", "_hdCardScene", "_hdHalver", "_hdReader", "_HAND_FUZZ", "_spCan", "BARK_VIEW", "_ltNone", "_ltBlank"), _MADE_ONCE),
     "GROUND_U.uGdWide": _MADE_ONCE,
-    **dict.fromkeys(("_FRINGE", "_wtOf", "_WT.uWtFar", "_WT.uWtBox"), _THE_YARDS),
+    **dict.fromkeys(("_FRINGE", "_wtOf", "_WT.uWtFar", "_WT.uWtBox", "_BL_GROUND"), _THE_YARDS),
     **dict.fromkeys(("renderer", "_hdFloor", "_hdLeafy", "_hdRoomsOut", "_wpSheet", "_wpT"), _ONE_STEPS),
     **dict.fromkeys(("_stNow", "_kpAll", "_kpRows"), _OF_THEM_ALL),
 }
@@ -193,7 +193,7 @@ permaShowView('street');
 const views = () => {
   const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight), got = [], t = lastSceneObj.plants.find((p) => p.common_name === 'Creeping Juniper');
   landLight(); windUniforms.uTime.value = 1.25; HAND_CLOCK.value = 1e5;
-  const take = () => { controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
+  const take = () => { controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); bladesNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
     gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); got.push(px.slice()); };
   for (const v of ['above', 'street', 'whole']) { permaShowView(v); take(); }
   controls.target.set(t.x, 0.2, -t.y); camera.position.set(t.x + 0.9, 1, -t.y + 0.9); take();

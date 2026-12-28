@@ -58,6 +58,13 @@ window.SCENE3D_CHUNKS = [
   'scene3d/02n-lie.js',
   'scene3d/02p-tufts.js',
   'scene3d/02q-house.js',
+  // V5.12 (F431): grass that stands within a few steps of the eye, over its print. After
+  // 02h-groundlook.js, whose light and colours are its own. Stepped by the loop.
+  'scene3d/02r-blades.js',
+  // V5.12 (F431): leaves, chips, clods and pebbles that lie loose on the ground of their
+  // kind and stray past its edge. Shapes under a light like anything that stands.
+  'scene3d/02s-loose.js',
+  'scene3d/02t-laid.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

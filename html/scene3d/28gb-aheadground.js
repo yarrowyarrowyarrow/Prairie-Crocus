@@ -28,20 +28,21 @@ function groundWants(sc) {
   const lies = (kind) => want(siteSquare(kind, m));
   if (snow) want('snow');
   for (const s of surfaces) {
-    lies(SURFACE_LOOK[s.kind] ? s.kind : 'custom');
+    const flags = typeof flagsLie === 'function' && flagsLie(s, m); if (s.kind === 'pavers' && !snow) want('course');       // V5.12, 02t-laid.js
+    lies(flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom');
     if (s.shore_m) lies('shore');
     if (s.floor) lies('rain_floor');
     if (s.edge === 'boards') want('boards');
     if (typeof tuftsOf === 'function' && TUFTS[s.kind]) want(tuftsOf(s.kind, m));
   }
-  if (typeof hasFeet === 'function' && hasFeet(sc) && feetOf(m)) want(feetOf(m));
   if (sc.ground === 'quiet_lawn' && !snow) lies('quiet_lawn');                 // round the yard (V4.97)
   if (hasFringe(sc) && !snow) want(seasonGround(m) === 'waking' ? 'lawn_asleep_edge' : 'lawn_edge');
   if (sc.street) { lies('road'); lies('sidewalk'); }
   if ((sc.mulch_rings || []).length) lies('mulch');
+  if (!snow && typeof firesOnLawn === 'function' && firesOnLawn(sc).length) { lies('scorch'); lies('dead_grass'); }
   for (const ln of sc.lines || []) {
     if (ln.kind === 'strip') { if (SURFACE_LOOK[ln.look]) lies(ln.look); if (ln.floor_m) lies(ln.look === 'swale' ? 'river' : 'rain_floor'); }
-    else if (ln.kind === 'wall') want('stones');
+    else if (ln.kind === 'wall') { if (!(typeof wallSet === 'function' && wallSet((sc.lines || []).filter((l) => l.kind === 'wall').map((l) => [l.points || [], l.height_m || 1.2])))) want('stones'); }
     else if (ln.kind === 'frame' || ln.kind === 'fence') { if (ln.fence_kind !== 'chain_link') want('boards'); }
     else { const of = hedgeOf(HEDGE_LOOK[ln.hedge_kind] ? ln.hedge_kind : 'other', m); want('hedge_' + of); want('sprig_' + of); }
   }
@@ -84,11 +85,11 @@ function yardMaterials(sc) {
   _gdStandIn = _agNothing || (_agNothing = new THREE.DataTexture(new Uint8Array(4), 1, 1));
   try {
     for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [SURFACE_LOOK[s.kind] ? s.kind : 'custom', s.shore_m && 'shore', s.floor && 'rain_floor']),
-      ...(sc.street ? ['road', 'sidewalk'] : [])])) if (kind) siteMat(kind, m);
+      ...(sc.street ? ['road', 'sidewalk'] : []), ...(!snow && firesOnLawn(sc).length ? ['scorch', 'dead_grass'] : [])])) if (kind) siteMat(kind, m);
     siteQuietLawn(sc);
     if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if (hasFringe(sc)) fringeMat(false);
     if (lines.some((k) => k !== 'strip') || _agOwn(sc).length) uprightMat('boards', 'boards', null, snow);
-    if (lines.includes('hedge') || (sc.surfaces || []).some((s) => TUFTS[s.kind]) || (hasFeet(sc) && feetOf(m))) uprightMat('sprig_other', 'sprigs', null, snow);
+    if (lines.includes('hedge') || (sc.surfaces || []).some((s) => TUFTS[s.kind])) uprightMat('sprig_other', 'sprigs', null, snow);
     if (litterTime(sc)) litterMat();
   } finally { _gdStandIn = null; }
   const out = lastSceneObj || sc.ground === 'quiet_lawn' ? [] : [stageGround(groundMatFor(m), sc.bounds)];     // (a meadow round it, kept as it is)
@@ -97,6 +98,24 @@ function yardMaterials(sc) {
     if (!had.has(k) && (mat.map === _agNothing || mat.userData.water)) { mat.userData.nothing = true; out.push(mat); delete SITE_MATS[k]; }
   }
   return out;
+}
+// And what stands and lies on it since V5.12, each a piece in the one material all of its kind have, which is kept:
+// the things (02m-things.js, once it is known what they are made of), a house's glass, blades of grass, loose leaves.
+function yardPieces(sc) {
+  const out = [], own = _agOwn(sc).length > 0, looks = THINGS.told ? _agWorn(sc, own) : [];
+  for (const look of looks) thingMat(look);                 // (and its sheets are on their way)
+  if (looks.length) out.push(Object.assign(new THREE.Mesh(lnPiece('stem'), thingMat(looks[0])), { castShadow: true }));
+  if (own) out.push(new THREE.Mesh(lnPiece('stem'), _hsGlass()));
+  if (hasFringe(sc) && !seasonSnow(sc.month || 6)) out.push(new THREE.Mesh(lnPiece(), _blMat()));
+  if ((sc.surfaces || []).some((s) => LOOSE.of[s.kind])) out.push(_lnMany(lnPiece(), _lsMat()));
+  return out;
+}
+// The looks of all that: what each thing is made of, stones, and a house's trim. (A door's panes are the windows'.)
+function _agWorn(sc, own) {
+  const out = new Set(own ? ['paint'] : []), of = (id) => { for (const p of THINGS.made.get(id) || []) if (p.look !== 'glass') out.add(p.look); };
+  for (const s of sc.structures || []) of(s.struct_id);
+  if ((sc.surfaces || []).some((s) => (s.rocks || []).length || s.shore_m || /flagstone|stepping|pavers/.test(s.kind)) || (sc.lines || []).some((l) => l.kind === 'wall' || l.look === 'swale')) of('rocks');
+  return [...out];
 }
 // Whether that is all there, so that the yard can stand on it before its plants do (28h-quick.js).
 function aheadGroundMade(plan) {

@@ -1,0 +1,131 @@
+// html/scene3d/02s-loose.js — what lies loose on the ground (V5.12, F431).
+//
+// Part of the Prairie Crocus 3D viewer: a classic script sharing the global
+// scope with its siblings (see any chunk's header). No ES import or export.
+//
+// The ground is a photograph of what it is made of (02g-ground.js), and two people
+// who were shown it said the same of leaves, mulch and soil: "a flat print, with a
+// hard edge". What says otherwise in a yard is the piece on top of the others, which
+// stands up from them and has a shaded side, and the ones that have strayed: a leaf
+// a step out on the lawn, chips over the edge of a bed, a clod, a pebble. So some of
+// them lie here as themselves, curled leaves, splinters, lumps, over the picture of
+// the rest, thick on it and thinning past its rim.
+//
+//   buildLoose(group, sc)   all of a yard's, one mesh to a shape
+//
+// They are of what is under them and say nothing it does not: how many there are is an
+// estimate, nothing counts them, and none lies where something else does. Snow covers
+// them. Stylised has none.
+
+// `per`: how many lie on a square metre of it; `rim`: how many to a metre of its edge, and `out` how far past it they
+// stray; `long`: their length (m); `wide`: their width beside it; `lie`: how steeply they can lean; `up`: how much of it
+// shows; `tones`: whose colours (the ground's own maker's), lit as what stands clear of the rest is.
+const LOOSE = {
+  most: [0, 3500, 10000],
+  of: {
+    leaves: [{ as: 'leaf', per: 120, rim: 46, out: 0.75, long: [0.045, 0.098], wide: [0.5, 0.85], lie: 0.55, up: 0.012, tones: 'drift', light: 1.02 }],
+    mulch: [{ as: 'chip', per: 34, rim: 30, out: 0.16, long: [0.018, 0.066], wide: [0.16, 0.34], lie: 0.4, up: 0.006, tones: 'mulch', light: 0.92 }],
+    wood_chips: [{ as: 'chip', per: 34, rim: 34, out: 0.18, long: [0.018, 0.066], wide: [0.16, 0.34], lie: 0.4, up: 0.006, tones: 'mulch', light: 1.5 }],
+    rain_garden: [{ as: 'chip', per: 26, rim: 26, out: 0.14, long: [0.03, 0.1], wide: [0.07, 0.16], lie: 0.35, up: 0.005, tones: 'shreds', light: 0.95 }],
+    bed: [{ as: 'lump', per: 34, rim: 26, out: 0.07, long: [0.008, 0.042], wide: [0.7, 1], lie: 3, up: 0.2, tones: 'bed', light: 0.82 }],
+    bare: [{ as: 'lump', per: 9, rim: 5, out: 0.05, long: [0.006, 0.024], wide: [0.7, 1], lie: 3, up: 0.22, tones: 'crust', light: 0.7 },
+           { as: 'lump', per: 7, rim: 4, out: 0.09, long: [0.008, 0.034], wide: [0.66, 0.95], lie: 0.4, up: 0.1, tones: 'pebbles', light: 0.86 }],
+    gravel: [{ as: 'lump', per: 10, rim: 64, out: 0.13, long: [0.009, 0.026], wide: [0.7, 1], lie: 3, up: 0.25, tones: 'gravel', light: 0.95 }],
+  },
+};
+const _LS = { geo: {}, mat: null };
+
+// ── the pieces, a unit long along x ─────────────────────────────────────────
+
+// A leaf: folded a little along its middle, curled up at its sides or its ends as it dried, no two edges alike. `own` which.
+function _lsLeaf(own) {
+  const rng = mulberry32(0x51ea + own * 977), n = 7, m = 5, pos = [], col = [], ix = [], ends = [0.35, -0.12, 0.7][own], sides = [0.55, 1.25, 0.3][own], twist = [0.25, -0.35, 0.5][own];
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), half = 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.97 + 0.015), 0.78)), 0.8), u = t - 0.5, sway = 0.05 * Math.sin(t * 5 + own);
+    for (let j = 0; j < m; j++) {
+      const v = j / 2 - 1, e = Math.abs(v), rag = e === 1 ? 1 - 0.13 * rng() : 1, y = sides * 0.32 * half * e * e + ends * 1.1 * u * u * (0.5 + 0.5 * e) + twist * u * v * half + 0.03 * half * (1 - e) + 0.02 * (rng() - 0.5) * e;
+      pos.push(u, y, v * half * rag * (1 - 0.18 * sides * e) + sway);
+      const l = (j === 2 ? 0.8 : e === 1 ? 0.88 : 1.04) * (0.94 + 0.12 * rng()); col.push(l, l * (e === 1 ? 0.93 : 1), l * (e === 1 ? 0.84 : 1));
+    }
+  }
+  for (let i = 0; i + 1 < n; i++) for (let j = 0; j + 1 < m; j++) { const a = i * m + j; ix.push(a, a + 1, a + m, a + 1, a + m + 1, a + m); }
+  const s = pos.length / 3, q = [pos[6], pos[7], pos[8]]; pos.push(q[0], q[1], q[2] - 0.012, q[0], q[1], q[2] + 0.012, q[0] - 0.34, q[1] + 0.1, q[2] + 0.05); for (let k = 0; k < 9; k++) col.push(0.7);
+  ix.push(s, s + 1, s + 2);
+  return _lsGeo(pos, col, ix);
+}
+// A splinter: thicker at one end, broken across at both.
+function _lsChip() {
+  const rng = mulberry32(0xc41), pos = [], col = [], ix = [], ends = [[-0.5, 0.36, 0.05], [-0.18, 0.5, 0.075], [0.2, 0.44, 0.07], [0.5, 0.2, 0.03]];
+  for (const [x, w, h] of ends) for (const [z, y, l] of [[-w, 0, 0.62], [-w * 0.82, h, 1.02], [w * 0.8, h * 1.15, 1.08], [w, 0, 0.66]]) { pos.push(x + (rng() - 0.5) * 0.12, y, z); col.push(l, l, l); }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j; ix.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+  ix.push(0, 2, 1, 0, 3, 2, 12, 13, 14, 12, 14, 15);
+  const g = _lsGeo(pos, col, ix).toNonIndexed(); g.computeVertexNormals(); return g;
+}
+// A clod or a pebble.
+function _lsLump() {
+  const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position, at = new Map(), rng = mulberry32(0x10f), pos = [], col = [], ix = [];
+  for (let i = 0; i < p.count; i++) {
+    const q = [p.getX(i), p.getY(i), p.getZ(i)], k = q.map((v) => Math.round(v * 500)).join(); let v = at.get(k);
+    if (v === undefined) {
+      const r = 0.8 + 0.3 * rng(), l = 0.66 + 0.44 * Math.min(1, Math.max(0, q[1] / 0.4 + 0.55)); at.set(k, v = pos.length / 3);
+      pos.push(q[0] * r, q[1] * r * 0.78, q[2] * r); col.push(l, l, l);
+    }
+    ix.push(v);
+  }
+  g.dispose(); return _lsGeo(pos, col, ix);
+}
+function _lsGeo(pos, col, ix) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+const _LS_MAKE = { leaf0: () => _lsLeaf(0), leaf1: () => _lsLeaf(1), leaf2: () => _lsLeaf(2), chip: _lsChip, lump: _lsLump };
+const _lsShape = (name) => _LS.geo[name] || (_LS.geo[name] = _LS_MAKE[name]());
+function _lsMat() { return _LS.mat || (_LS.mat = Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }), { name: 'loose' })); }
+function looseShared() { return { geos: Object.values(_LS.geo), mats: _LS.mat ? [_LS.mat] : [] }; }          // (what a rebuild must not free: 05-flowers.js)
+
+// ── where they lie ──────────────────────────────────────────────────────────
+
+const _lsTones = (of) => (of === 'pebbles' ? GROUND_OF.crust.pebbles : GROUND_OF[of].tones).map((c) => new THREE.Color(c));
+
+// Every piece of `s` of one sort: [x, y, how long, how wide beside it, which way, how it leans, its share of the way out].
+function _lsLaid(sc, s, row, share, rng) {
+  const ring = s.ring, taken = _tuftTaken(sc, s), box = _tuftBox(ring, 0), out = [], cell = Math.sqrt(1 / (row.per * share)), size = () => row.long[0] + (row.long[1] - row.long[0]) * Math.pow(rng(), row.as === 'leaf' ? 0.9 : 2.2);
+  const put = (x, y, off) => { if (!taken(x, y)) out.push([x, y, size() * (1 - 0.35 * off), row.wide[0] + (row.wide[1] - row.wide[0]) * rng(), rng() * 6.283, off]); };
+  for (let y = box[1]; y < box[3]; y += cell) for (let x = box[0]; x < box[2]; x += cell) { const a = x + rng() * cell, b = y + rng() * cell; if (_inRing(a, b, ring)) put(a, b, 0); }
+  // Past its edge, in drifts: many here, hardly any there.
+  let run = rng() * 9; const step = 1 / (row.rim * share);
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay); if (l < 1e-6) continue;
+    let nx = (by - ay) / l, ny = -(bx - ax) / l; if (_inRing((ax + bx) / 2 + nx * 0.02, (ay + by) / 2 + ny * 0.02, ring)) { nx = -nx; ny = -ny; }
+    for (let t = step * rng(); t < l; t += step * (0.4 + 1.2 * rng())) {
+      if (rng() > 0.55 + 0.45 * Math.sin((run + t) * 2.3 + 1.4 * Math.sin((run + t) * 0.8))) continue;
+      const off = Math.pow(rng(), 1.9), d = row.out * off * 1.25 - 0.03; put(ax + (bx - ax) * t / l + nx * d, ay + (by - ay) * t / l + ny * d, Math.max(0.02, off));
+    }
+    run += l;
+  }
+  return out;
+}
+
+function buildLoose(group, sc) {
+  if (typeof QUALITY === 'undefined' || QUALITY === 0 || seasonSnow(sc.month || 6)) return 0;
+  const all = []; let want = 0;
+  for (const s of sc.surfaces || []) for (const row of LOOSE.of[s.kind] || []) if (s.ring && s.ring.length > 2) { all.push([s, row]); want += _tuftArea(s.ring) * row.per; }
+  if (!all.length) return 0;
+  const share = Math.min(1, LOOSE.most[QUALITY] / Math.max(1, want)), by = {}, t = sc.terrain || null, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), at = new THREE.Vector3(), big = new THREE.Vector3(), c = new THREE.Color(); let n = 0;
+  for (const [s, row] of all) {
+    const rng = mulberry32((Math.round(s.ring[0][0] * 100) * 7919) ^ Math.round(s.ring[0][1] * 100) ^ (row.as.length * 131 + row.per)), tones = _lsTones(row.tones), lift = s.lift_m || 0;
+    for (const p of _lsLaid(sc, s, row, share, rng)) { const as = row.as === 'leaf' ? 'leaf' + Math.floor(rng() * 3) : row.as; (by[as] = by[as] || []).push([p, row, tones[Math.floor(rng() * tones.length)], row.light * (0.8 + 0.4 * rng()), rng(), rng(), lift]); }
+  }
+  for (const as in by) {
+    const list = by[as], mesh = new THREE.InstancedMesh(_lsShape(as), _lsMat(), list.length);
+    list.forEach(([[x, y, long, wide, turn, off], row, tone, light, r1, r2, lift], i) => {
+      const lump = as === 'lump', over = lump && row.lie > 1 ? 6.283 : row.lie, flat = as === 'leaf0' || as === 'leaf1' || as === 'leaf2';
+      e.set((r1 - 0.5) * over, turn, (r2 - 0.5) * over); q.setFromEuler(e);
+      at.set(x, groundHeightAt(x, y, t) + lift + (lump ? row.up * long : row.up * (0.4 + 0.9 * r1)) + (off > 0 && !lump ? 0.008 : 0) + 0.004, -y);
+      big.set(long, flat ? long * (0.7 + 0.6 * r2) : lump ? long : long * 0.8, flat || lump ? long * wide : long * wide * 1.0);
+      mesh.setMatrixAt(i, m.compose(at, q, big)); mesh.setColorAt(i, c.copy(tone).multiplyScalar(light));
+    });
+    mesh.name = 'loose:' + as; mesh.receiveShadow = true; mesh.userData.count = list.length; mesh.frustumCulled = false;
+    group.add(mesh); n += list.length;
+  }
+  return n;
+}

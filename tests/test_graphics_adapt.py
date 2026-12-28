@@ -62,17 +62,20 @@ class TheRules(unittest.TestCase):
                          _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})" for n in names) + "]"))
 
     def test_the_ladder_in_order_each_rung_once(self):
-        ctx = {"ratio": 1.5, "soft": True, "ground": True, "quality": 2}
-        got = _node(f"[A.nextRung(10, {json.dumps(ctx)}, []),"
-                    f" A.nextRung(10, {json.dumps(ctx)}, ['pixels']),"
-                    f" A.nextRung(10, {json.dumps(ctx)}, ['pixels','shadows']),"
-                    f" A.nextRung(10, {json.dumps(ctx)},"
-                    f"   ['pixels','shadows','ground']),"
-                    f" A.nextRung(10, {json.dumps(ctx)},"
-                    f"   ['pixels','shadows','ground','fewer_pixels']),"
-                    f" A.nextRung(10, {json.dumps(ctx)}, A.RUNGS)]")
-        self.assertEqual(got, ["pixels", "shadows", "ground", "fewer_pixels",
-                               "detail", None])
+        ctx = {"ratio": 1.5, "soft": True, "map": 3072, "ground": True,
+               "quality": 2}
+        got = _node("[0,1,2,3,4,5,6].map((n) => A.nextRung(10, "
+                    f"{json.dumps(ctx)}, A.RUNGS.slice(0, n)))")
+        self.assertEqual(got, ["fine_shadows", "pixels", "shadows", "ground",
+                               "fewer_pixels", "detail", None])
+
+    def test_the_finer_shadow_is_the_first_to_go(self):
+        """V5.12 (F431) made the sun's shadow map two or three times as fine:
+        where that is too much for a machine it is as it was before anything
+        else is made plainer, and one that is as it was is not taken from."""
+        got = _node("[3072, 2048, 1024, 512].map((map) => A.nextRung(10, "
+                    "{ratio: 1, soft: true, map: map, ground: true, quality: 1}, []))")
+        self.assertEqual(got, ["fine_shadows", "fine_shadows", "shadows", "shadows"])
 
     def test_detail_waits_for_a_choppy_view(self):
         got = _node("[A.nextRung(18, {ratio: 0.75, soft: false, quality: 1},"

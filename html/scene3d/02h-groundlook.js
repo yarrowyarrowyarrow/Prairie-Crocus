@@ -44,7 +44,7 @@ const GROUND_LOOK = {
   concrete:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 3 },
   flagstone:   { of: 'flagstone', vary: [0.04, 0.1, 0.06], shine: 0.03, glow: 0 },
   pavers:      { of: 'pavers', vary: [0.04, 0.12, 0.06], shine: 0.02, glow: 0 },
-  deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0 },
+  deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0, sunk: 0.2 },      // a gap is narrower than one step of the eye's way down: straight, by its colour (V5.12)
   gravel:      { of: 'gravel', vary: [0.06, 0.12, 0.04], shine: 0.02, glow: 0 },
   stepping_stones: { of: 'stepping_stones', vary: [0.05, 0.08, 0.05], shine: 0.02, glow: 0, cut: true, placed: true },
   wood_chips:  { of: 'mulch', tint: [1.4, 1.7, 2.0], vary: [0.1, 0.14, 0], shine: 0.02, glow: 0 },
@@ -380,7 +380,7 @@ void RE_Direct_Ground( const in IncidentLight directLight, const in vec3 geometr
 // a uniform, so there are three programs for all of them.
 function groundLit(mat, made, look, run, edge) {
   _gdWide();
-  const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep, made.of.through || 0, made.map.image.width / made.size) },
+  const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep * (look.sunk || 1), made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 } };
   mat.map = made.map; mat.userData.ground = own;
   const half = look.stage ? 1 : 0;         // round the yard half the steps: the picture is the same (V4.97)
@@ -473,6 +473,7 @@ function* groundShadeSteps(sc) {
   };
   for (const s of sc.buildings || []) if (s.kind !== 'canopy' && s.ring && s.ring.length > 2) along(s.ring, s.height_m || 3, true);
   for (const s of sc.lines || []) if (s.kind !== 'strip' && (s.points || []).length > 1 && (s.kind !== 'fence' || s.fence_kind === 'board')) along(s.points, s.height_m || 1.2, false);
+  for (const s of sc.surfaces || []) if (s.edge === 'boards' && s.lift_m > 0 && s.ring) along(s.ring, 0.6, true);       // a deck (V5.12)
   // What stands or lies on it by itself, and down in a dip (V5.12).
   const spot = (x, y, r, k) => { const px = X(x), py = Y(y), R = r * sx, grd = g.createRadialGradient(px, py, 0, px, py, R), c = (q) => { const v = Math.round(255 * (1 - k * q)); return `rgb(${v},${v},${v})`; }; grd.addColorStop(0, c(1)); grd.addColorStop(0.62, c(0.85)); grd.addColorStop(1, c(0)); g.fillStyle = grd; g.fillRect(px - R, py - R, 2 * R, 2 * R); };
   for (const s of sc.structures || []) if (s.facing_deg == null) spot(s.x, s.y, 0.12 + 0.62 * Math.max(0.14, s.size_m || 0.6), 0.42);

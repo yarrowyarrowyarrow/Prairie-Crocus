@@ -159,7 +159,7 @@ function askFigures() {
 // What the ground of a yard on its way is drawn with (28gb-aheadground.js's yardMaterials).
 function askYard(sc) {
   if (!_lnBeside() || DETAIL.wanted === 0) return;
-  const mats = detailAs(DETAIL.wanted, () => yardMaterials(sc)), some = mats.map((mat) => new THREE.Mesh(lnPiece(), mat));
+  const mats = detailAs(DETAIL.wanted, () => yardMaterials(sc)), some = [...mats.map((mat) => new THREE.Mesh(lnPiece(), mat)), ...detailAs(DETAIL.wanted, () => yardPieces(sc))];
   _lnAsk((fn) => some.forEach(fn));      // (and held from here on, so its material can go)
   for (const mat of mats) if (mat.userData.nothing) mat.dispose();
 }

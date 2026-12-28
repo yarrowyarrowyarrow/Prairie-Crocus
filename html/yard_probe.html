@@ -121,6 +121,7 @@ function site(w) {
   const snow = typeof w.ensureGroundSnowMat === 'function' ? w.ensureGroundSnowMat().map : null;
   const out = { surfaces: [], street: [], lines: {}, ground: null, roofs: null, walls: null,
                 extras: {}, snow: {} };
+  const things = {}; let tops = null;
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh) continue;
     const row = (a) => ({ name: a.name, look: o.material.userData.look || '',
@@ -144,6 +145,7 @@ function site(w) {
              || /^(hedges|fences|fence-panels):/.test(o.name))
       out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material),
                                                      see_through: !!o.material.transparent });
+    else if (o.name === 'wall-tops') tops = box(w, o).top;         // the flat stones a wall is finished with (V5.12)
     // A pond's shore, a wet kind's floor, a rock garden's rocks (V3.73).
     else if (o.name === 'shore' || o.name === 'floor')
       (out.extras[o.name] = out.extras[o.name] || []).push(row(areas(o)[0]));
@@ -160,8 +162,18 @@ function site(w) {
       out.extras[o.name] = Object.assign(box(w, o),
         { x: +c.x.toFixed(2), y: +(-c.z).toFixed(2) });
     }
+    // Things of one look are one mesh (thingsJoined, scene3d/02m-things.js, V5.12): each by its own id.
+    else if (/^thing:/.test(o.name)) for (const a of o.userData.areas || []) {
+      const b = things[a.id] = things[a.id] || new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+    }
     else if (o.name === 'roofs') out.roofs = Object.assign(box(w, o), { colour: seen(w, o.material) });
     else if (o.name === 'buildings') out.walls = Object.assign(box(w, o), { colour: seen(w, o.material) });
+  }
+  if (out.lines.walls && tops !== null) out.lines.walls.top = Math.max(out.lines.walls.top, tops);
+  for (const id of ['door', 'downspout', 'spigot']) if (things[id]) {
+    const b = things[id], c = b.getCenter(new w.THREE.Vector3());
+    out.extras['wall:' + id] = { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3), x: +c.x.toFixed(2), y: +(-c.z).toFixed(2) };
   }
   const put = (a) => a.order - Math.floor(a.order);             // (as they were put down: `_surfaceMesh`)
   out.surfaces.sort((a, b) => put(a) - put(b));

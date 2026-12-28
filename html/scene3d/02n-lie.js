@@ -211,9 +211,9 @@ function buildDamp(group, s, terrain, month) {
 
 // Stones along an edge, big ones among small, as they are set to hold it: `[x, y, r]` each, the same
 // every time. `side`: how far from the line each may lie, [least, most]; `sizes`: [least, most].
-function _lieStones(pts, side, sizes, step) {
+function _lieStones(pts, side, sizes, step, most) {
   const total = pts.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0), rng = mulberry32((Math.round(pts[0][0] * 100) * 7919) ^ Math.round(pts[0][1] * 100) ^ Math.round(side[1] * 1000)), out = [];
-  const each = Math.max(step, total / 70); let next = each * rng();
+  const each = Math.max(step, total / (most || 70)); let next = each * rng();
   for (let i = 0, run = 0; i + 1 < pts.length; i++) {
     const [ax, ay] = pts[i], [bx, by] = pts[i + 1], l = Math.hypot(bx - ax, by - ay) || 1e-6, ux = (bx - ax) / l, uy = (by - ay) / l;
     while (next < run + l) {
@@ -231,14 +231,40 @@ function edgeStones(sc) {
   for (const ln of sc.lines || []) if (ln.kind === 'strip' && ln.look === 'swale' && ln.sunk_m > 0 && (ln.points || []).length > 1) {
     const w = (ln.floor_m || 0.6) / 2;
     for (const s of [1, -1]) out.push(..._lieStones(ln.points, s > 0 ? [0.72 * w, 1.12 * w] : [-0.72 * w, -1.12 * w], [0.035, 0.115], 0.3));
+    // And over all its bed the smaller ones, as they were tipped in: five lanes, each past the next.
+    for (let q = -2; q <= 2; q++) out.push(..._lieStones(ln.points, [(q - 0.8) * 0.42 * w, (q + 0.8) * 0.42 * w], [0.026, 0.072], 0.085, 100));
   }
   for (const s of sc.surfaces || []) if (s.shore_m && s.ring && s.ring.length > 2) {
     const area = s.ring.reduce((a, p, i) => { const q = s.ring[(i + 1) % s.ring.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? s.ring : s.ring.slice().reverse();
     // The biggest of them as the pond is: round a tub's worth of water a stone 40 cm across was the whole of it.
     const most = Math.min(0.19, 0.075 * Math.sqrt(Math.abs(area) / 2) + 0.02);
     out.push(..._lieStones(way.concat([way[0]]), [-0.4 * s.shore_m, 0.22 * s.shore_m], [Math.min(0.05, 0.5 * most), most], 0.1 + 1.26 * most));
+    // The smaller ones among them, out over the grass and down to the water.
+    const small = [Math.min(0.02, 0.3 * most), Math.min(0.062, 0.55 * most)];
+    for (const [a, b] of [[-0.62, -0.2], [-0.35, 0.1], [-0.05, 0.36], [0.2, 0.56]]) out.push(..._lieStones(way.concat([way[0]]), [a * s.shore_m, b * s.shore_m], small, 0.075 + small[1] * 0.4, 110));
   }
   return out;
+}
+
+// ── round a fire ────────────────────────────────────────────────────────────
+
+// Grass does not stand the heat of a steel ring, nor the feet round one: baked, sooty soil at the steel and dead grass a
+// hand's breadth past it, in no line, and only where what the ring stands on is a lawn. It goes with the thing, as the
+// shade under it does.
+SURFACE_LOOK.scorch = { rank: 4, tile: 1.4, base: '#4b463f', soft: true };
+SURFACE_LOOK.dead_grass = { rank: 3, tile: 3.2, base: '#9b8a5c', soft: true };
+const _SCORCH = { dead_grass: [0.75, 0.05], scorch: [0.575, 0.03] };       // how far out each is, of a ring a metre across, and how far that wavers
+function firesOnLawn(sc) {
+  const lies = _gdLies(sc);
+  return (sc.structures || []).filter((s) => s.struct_id === 'fire_pit' && s.x != null && _gdTopAt(lies, s.x, s.y) === 'lawn').map((s) => [s.x, s.y, (s.size_m || 2) / 2]);
+}
+function buildScorch(group, sc) {
+  if (typeof QUALITY === 'undefined' || QUALITY === 0 || seasonSnow(sc.month)) return;
+  for (const [x, y, k] of firesOnLawn(sc)) for (const kind in _SCORCH) {
+    const [far, waver] = _SCORCH[kind], ring = [];
+    for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * Math.PI, r = k * (far + waver * (0.6 * Math.sin(a * 3 + x) + 0.5 * Math.sin(a * 5 + y * 2) + 0.4 * Math.sin(a * 8 + x + y))); ring.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+    _surfaceMesh(group, ring, kind, siteMat(kind, sc.month), sc.terrain || null, 'scorch');
+  }
 }
 
 // ── a deck's boards at its edge ─────────────────────────────────────────────
@@ -253,7 +279,9 @@ function deckEdge(ring, lift, terrain, snow) {
     const u = one(a, p), v = one(p, b), mx = u[0] + v[0], my = u[1] + v[1], l = Math.hypot(mx, my) || 1, k = Math.min(1.5, 1 / Math.max(0.4, (mx * v[0] + my * v[1]) / l));
     return [p[0] - mx / l * k * by, p[1] - my / l * k * by];
   });
-  const side = (pts, up, h, w, from) => pts.forEach((p, i) => { const q = pts[(i + 1) % n]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) > w) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, i * 3 + from) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w)); });
+  // The outside closes at each corner: where it is near square one board runs past and the next comes up to it, else both to where they meet.
+  const past = (pts, w) => pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], t = Math.atan2((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])), k = t > 0 ? w / 2 * Math.tan(Math.min(2, t) / 2) : 0; return t > 1.05 ? [k + 0.0015, -k] : [k, k]; });
+  const side = (at, up, h, w, from) => at.forEach((s, i) => { const e = at[(i + 1) % n], l = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, run = past(at, w), ux = (e[0] - s[0]) / l, uy = (e[1] - s[1]) / l, u = run[i][1], v = run[(i + 1) % n][0], p = [s[0] - ux * u, s[1] - uy * u], q = [e[0] + ux * v, e[1] + uy * v]; if (l > w) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, i * 3 + from) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w)); });
   side(inset(0.02), top - thick - 0.001, thick, 0.04, 1);             // the ends of its floor
   side(inset(0.052), 0, top - thick - 0.012, 0.03, 2);                // and the board under them, in their shade
   return { geos: out, mat };

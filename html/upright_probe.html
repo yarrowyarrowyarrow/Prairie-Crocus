@@ -44,13 +44,15 @@ function square(w, name) {
 }
 
 function lines(w) {
-  const rows = [];
+  const rows = []; let tops = -9;                      // (the flat stones a wall is finished with, V5.12: they are its top)
   for (const o of w.eval('designGroup').children) {
+    if (o.name === 'wall-tops') { o.geometry.computeBoundingBox(); tops = +o.geometry.boundingBox.max.y.toFixed(3); }
     if (!o.isMesh || !/^(hedges|hedge-shoots|hedge-stems|fences|fence-panels|frames|walls)/.test(o.name) || o.name === 'walls' && !o.receiveShadow) continue;
     o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, own = o.material.userData.ground, c = o.material.color;
-    rows.push({ name: o.name, look: o.material.userData.look || null, own: !!own, clear: o.material.transparent, low: +b.min.y.toFixed(3), high: +b.max.y.toFixed(3),
+    rows.push({ name: o.name, look: o.material.userData.look || null, own: !!own, laid: !!o.material.userData.thing, clear: o.material.transparent, low: +b.min.y.toFixed(3), high: +b.max.y.toFixed(3),
                 casts: o.castShadow, snow: !!(own && own.uGdSnow && own.uGdSnow.value), tint: [c.r, c.g, c.b].map((v) => +v.toFixed(3)), corners: o.geometry.attributes.position.count });
   }
+  for (const r of rows) if (r.name === 'walls') r.high = Math.max(r.high, tops);
   return rows;
 }
 

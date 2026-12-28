@@ -20,10 +20,9 @@ def rust(px=1024, seed=61, mm=0.7, soot=0.0):
     big = field(s, seed + 2, 1.7, 1.6, 0, 10)
     mid = field(s, seed + 3, 1.2, 1.2, 4, 60)
     run = field(s, seed + 4, 1.1, 0.12, 6, 90)
-    c = mix(rgb("#5a3d2d"), rgb("#83543a"), np.clip(0.5 + 0.3 * mid + 0.1 * pit, 0, 1))
-    c = mix(c, rgb("#a4693f"), step(0.5, 2.1, mid + 0.5 * big + 0.25 * run) * 0.8)
-    c = mix(c, rgb("#4a3a33"), step(0.2, 1.9, -big + 0.4 * run) * 0.75)
-    c = mix(c, rgb("#8d7f78"), step(1.2, 2.5, field(s, seed + 5, 1.2, 2.0, 3, 50)) * 0.4)
+    c = mix(rgb("#553a2c"), rgb("#7c4f36"), np.clip(0.5 + 0.20 * mid + 0.17 * pit + 0.08 * run, 0, 1))
+    c = mix(c, rgb("#96603a"), step(0.5, 2.4, 0.75 * mid + 0.6 * pit + 0.3 * big + 0.35 * run) * 0.6)
+    c = mix(c, rgb("#48372f"), step(0.3, 2.0, 0.7 * run - 0.6 * big - 0.3 * mid) * 0.5)
     spots = step(1.9, 2.8, pit)
     c = mix(c, rgb("#30231d"), spots * 0.7)
     c = c * (1 + 0.075 * grit + 0.05 * pit)[..., None]
@@ -102,6 +101,22 @@ def concrete(px=512, seed=111, mm=1.0, tone="#aaa69c"):
     return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.92 + 0.03 * fine, 0, 1)
 
 
+def _lichen(c, rel, mid, pit, wide, seed, many, strong):
+    """Rounds that began at a place and grew outward: lobed at the rim, crazed in the middle."""
+    s = mid.shape
+    yy, xx = np.mgrid[0:s[0], 0:s[1]].astype(float)
+    dd, ii, m = cells(s, many, seed + 7, 1.0, 1.0, at=(yy + 5.0 * mid + 1.6 * pit, xx + 5.0 * wide + 1.6 * pit))
+    r = np.random.default_rng(seed + 8).gamma(1.4, 9.0, m)[ii[..., 0]]
+    tone = np.random.default_rng(seed + 9).choice(5, m, p=[0.34, 0.20, 0.16, 0.03, 0.27])[ii[..., 0]]
+    pal = np.stack([rgb(t) for t in ("#aeb0a1", "#979a87", "#4f5049", "#b08a4c", "#aeb0a1")])
+    f = dd[..., 0] / np.maximum(r, 1)
+    inside = step(1.0, 0.86, f + 0.16 * mid + 0.08 * pit) * (tone != 4)
+    crazed = step(1.4, 0.2, np.abs(field(s, seed + 12, 1.0, 1.0, 40, 140)) * 6) * step(0.75, 0.4, f)
+    rim = 0.90 + 0.16 * step(0.62, 0.92, f) - 0.16 * crazed
+    c = mix(c, pal[tone] * rim[..., None] * (1 + 0.05 * pit)[..., None], inside * np.where(tone == 2, 0.55, 0.72) * strong)
+    return c, rel + 0.32 * inside + 0.10 * inside * pit
+
+
 def granite(px=1024, seed=121, mm=0.9, tones=("#c6bfb4", "#b0a89c", "#9c958b", "#b7a08d", "#77726c", "#55514d"),
             share=(0.26, 0.26, 0.22, 0.13, 0.09, 0.04), grain=30000, lichen=1.0):
     """A field boulder's face: fine grains of white, grey, tan and black, long weathered: stained in clouds,
@@ -127,19 +142,35 @@ def granite(px=1024, seed=121, mm=0.9, tones=("#c6bfb4", "#b0a89c", "#9c958b", "
     seam = step(0.030, 0.0, np.abs(field(s, seed + 5, 1.5, 3.0, 0, 8)))
     rel = rel - 0.9 * seam * step(0.3, 1.2, field(s, seed + 6, 1.4, 1.0, 0, 7))
     if lichen:
-        # Rounds that began at a place and grew outward: lobed at the rim, crazed in the middle.
-        dd, ii, m = cells(s, 150, seed + 7, 1.0, 1.0, at=(yy + 5.0 * mid + 1.6 * pit, xx + 5.0 * wide + 1.6 * pit))
-        r = np.random.default_rng(seed + 8).gamma(1.4, 9.0, m)[ii[..., 0]]
-        tone = np.random.default_rng(seed + 9).choice(5, m, p=[0.34, 0.20, 0.16, 0.03, 0.27])[ii[..., 0]]
-        pal = np.stack([rgb(t) for t in ("#aeb0a1", "#979a87", "#4f5049", "#b08a4c", "#aeb0a1")])
-        f = dd[..., 0] / np.maximum(r, 1)
-        inside = step(1.0, 0.86, f + 0.16 * mid + 0.08 * pit) * (tone != 4)
-        crazed = step(1.4, 0.2, np.abs(field(s, seed + 12, 1.0, 1.0, 40, 140)) * 6) * step(0.75, 0.4, f)
-        rim = 0.90 + 0.16 * step(0.62, 0.92, f) - 0.16 * crazed
-        c = mix(c, pal[tone] * rim[..., None] * (1 + 0.05 * pit)[..., None], inside * np.where(tone == 2, 0.55, 0.72) * lichen)
-        rel = rel + 0.32 * inside + 0.10 * inside * pit
+        c, rel = _lichen(c, rel, mid, pit, wide, seed, 150, lichen)
     dark = hollow(rel, mm, (1.5, 4.0, 11.0), 1.0)
     return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.86 + 0.05 * pit, 0, 1)
+
+
+def flag(px=1024, seed=211, mm=0.9):
+    """Sandstone split along its bed, for a path and a garden wall: shallow terraces with ragged edges where
+    it parted a layer lower, a warm grey that the iron and the damp have clouded, fine sand all through."""
+    s = (px, px)
+    big, wide = field(s, seed, 1.9, 1.0, 0, 6), field(s, seed + 1, 1.5, 1.0, 2, 24)
+    mid, pit = field(s, seed + 2, 1.2, 1.0, 5, 70), field(s, seed + 4, 0.8, 1.0, 22)
+    grit = field(s, seed + 3, 0.35, 1.0, 60)
+    hill = 0.95 * big + 0.5 * wide + 0.16 * mid + 0.04 * pit
+    bed = np.floor(hill)
+    part = hill - bed
+    riser = step(0.62, 1.0, part)
+    own = np.random.default_rng(seed).uniform(-1, 1, 64)
+    layer = own[(bed.astype(int)) % 64] * (1 - riser) + own[(bed.astype(int) + 1) % 64] * riser
+    c = mix(rgb("#b3a68f"), rgb("#9f9482"), np.clip(0.5 + 0.28 * wide + 0.10 * mid, 0, 1))
+    c = c * (1 + 0.055 * layer + 0.035 * mid + 0.022 * pit + 0.026 * grit)[..., None]
+    c = mix(c, rgb("#a5855c"), step(0.5, 2.4, wide + 0.55 * big + 0.2 * mid) * 0.40)       # iron in it
+    c = mix(c, rgb("#7b776d"), step(0.6, 2.3, 0.4 * mid - wide) * 0.42)                     # where it stays damp
+    fleck = step(2.0, 2.9, field(s, seed + 6, 0.7, 1.0, 30, 200))
+    c = mix(c, rgb("#5d574d"), fleck * 0.4)
+    rel = 1.0 * (bed + riser) + 0.26 * mid + 0.12 * pit + 0.05 * grit + 0.12 * part
+    rel = rel - 0.7 * step(1.7, 2.6, field(s, seed + 7, 1.0, 1.0, 14, 110))
+    c, rel = _lichen(c, rel, mid, pit, wide, seed, 60, 0.4)
+    dark = hollow(rel, mm, (1.5, 4.0, 11.0), 1.0)
+    return c * (0.6 + 0.4 * dark)[..., None], rel, np.clip(0.88 + 0.04 * pit, 0, 1)
 
 
 def _scatter(px, seed, layers, base):

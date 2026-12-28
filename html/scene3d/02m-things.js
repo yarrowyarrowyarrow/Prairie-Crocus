@@ -152,7 +152,7 @@ function copingLaid(group, walls, terrain) {
   if (!set || !set.length || !walls.length) return null;
   const lay = (rng, x, y, g, h, w, long, turn) => {
     const part = set[Math.floor(rng() * set.length)], thick = 0.92 + 0.16 * rng();
-    all.push({ part, along: long / 0.5, id: 'wall', tone: _TG_STONE[Math.floor(rng() * _TG_STONE.length)].map((v) => 0.55 + 0.45 * v), foot: [-1e3, 1],
+    all.push({ part, along: long / 0.5, id: 'wall', tone: wallTone(rng), foot: [-1e3, 1],
       at: new THREE.Matrix4().makeTranslation(x, g + h - COPING_M / 2 - 0.003, -y).multiply(turn).multiply(new THREE.Matrix4().makeRotationY((rng() < 0.5 ? Math.PI : 0) + (rng() - 0.5) * 0.02)).multiply(new THREE.Matrix4().makeRotationX((rng() - 0.5) * 0.02)).multiply(new THREE.Matrix4().makeScale(long / 0.5, thick * COPING_M / 0.062, (w + 0.06) / 0.26)) });
   };
   for (const [pts, h, w] of walls) {
@@ -207,7 +207,7 @@ function thingsJoined(group, all) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(dry, 1, true));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const mesh = new THREE.Mesh(geo, thingMat(look));
+    const mesh = new THREE.Mesh(geo, look === 'glass' && QUALITY > 0 && typeof _hsGlass === 'function' ? _hsGlass() : thingMat(look));      // (a door's panes are the windows')
     mesh.name = 'thing:' + look; mesh.userData.areas = areas;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh); out.push(mesh);

@@ -58,7 +58,7 @@ def screw(t, at, out=(0, 0, 1), r=0.0042):
 
 def tube(t, x, y, r, z0, z1, wall=0.18, sides=9, shut=None, tone=1.0):
     """A cane lying along z, its open end at `z1`: the cut rim, the hole down it, and as much of its outside as shows."""
-    sides = 9 if r > 0.0095 else 7 if r > 0.006 else 6
+    sides = 11 if r > 0.0095 else 9 if r > 0.0072 else 8
     th = np.linspace(0, 2 * np.pi, sides + 1) + t.rng.uniform(0, 1)
     c = np.stack([np.cos(th), np.sin(th)], 1)
     ri = r * (1 - 2 * wall)
@@ -134,14 +134,15 @@ def bee_hotel():
             screw(t, (s * (W / 2 + th / 2 + 0.0004), y, 0.02), (s, 0, 0))
     seal = lambda p: (MUD if rng.random() < 0.72 else LEAF) if rng.random() < p else None
     face = zf - 0.022
+    pushed = lambda: 0.010 - 0.034 * rng.random() ** 2.2          # most stand level at the front, some went in farther
     # Bamboo below on the left, as big as a thumb and as small as a pencil.
     room = _box(-W / 2 + th / 2 + 0.001, cut - th * 0.4 - 0.001, y0 + th / 2, mid - th * 0.42)
-    for x, y, r in packed(rng, room, lambda: rng.uniform(0.0092, 0.0135) if rng.random() < 0.42 else rng.uniform(0.0055, 0.0085)):
-        tube(t, x, y, r, zb + 0.02, face + rng.uniform(-0.012, 0.010), 0.14, 10, seal(0.16), rng.uniform(0.86, 1.08))
+    for x, y, r in packed(rng, room, lambda: rng.uniform(0.0092, 0.0135) if rng.random() < 0.42 else rng.uniform(0.0064, 0.0088)):
+        tube(t, x, y, r, zb + 0.02, face + pushed(), 0.14, 10, seal(0.24), rng.uniform(0.78, 1.10))
     # Reeds above on the right.
     room = _box(cut2 + th * 0.4 + 0.001, W / 2 - th / 2 - 0.001, mid + th * 0.42, top - th * 0.42)
-    for x, y, r in packed(rng, room, lambda: rng.uniform(0.0050, 0.0074) if rng.random() < 0.8 else rng.uniform(0.0038, 0.0048)):
-        tube(t, x, y, r, zb + 0.05, face + rng.uniform(-0.010, 0.008), 0.15, 8, seal(0.14), rng.uniform(0.9, 1.15) * np.array([1.0, 0.97, 0.9]))
+    for x, y, r in packed(rng, room, lambda: rng.uniform(0.0076, 0.0104) if rng.random() < 0.8 else rng.uniform(0.0060, 0.0072)):
+        tube(t, x, y, r, zb + 0.05, face + pushed(), 0.15, 8, seal(0.22), rng.uniform(0.80, 1.15) * np.array([1.0, 0.97, 0.9]))
     # Drilled rounds of a branch below on the right, with small ones and canes between.
     room = _box(cut + th * 0.4 + 0.001, W / 2 - th / 2 - 0.001, y0 + th / 2, mid - th * 0.42)
     order = iter([0.056, 0.047, 0.051, 0.043, 0.036, 0.040, 0.030, 0.033, 0.026, 0.024, 0.021, 0.019, 0.022, 0.017])
@@ -164,8 +165,8 @@ def bee_hotel():
         room_ = (ridge - 0.012 - y) / (ridge - eave) * (W / 2)
         return y - r >= gable.box[2] and abs(x) + r / np.sin(np.pi / 2 - slope) * 1.02 <= room_
     gable.box = (-W / 2 + 0.03, W / 2 - 0.03, top + th * 0.42, ridge - 0.02)
-    for x, y, r in packed(rng, gable, lambda: rng.uniform(0.0090, 0.0128) if rng.random() < 0.5 else rng.uniform(0.0055, 0.0085), miss=160):
-        tube(t, x, y, r, zb + 0.03, face + rng.uniform(-0.010, 0.010), 0.14, 9, seal(0.14), rng.uniform(0.85, 1.08))
+    for x, y, r in packed(rng, gable, lambda: rng.uniform(0.0090, 0.0128) if rng.random() < 0.5 else rng.uniform(0.0064, 0.0088), miss=160):
+        tube(t, x, y, r, zb + 0.03, face + pushed(), 0.14, 9, seal(0.22), rng.uniform(0.80, 1.08))
     return t
 
 
@@ -249,7 +250,7 @@ THINGS = {
     "fire_pit": dict(make=made.fire_pit, size_m=2.0, height_m=0.45, scale="wide"),
     "bench": dict(make=made.bench, size_m=1.8, width_m=0.6, height_m=0.85, scale="bench", shade=dict(ghosts=("third",))),
     "door": dict(make=made.door, size_m=0.9, width_m=1.2, height_m=2.36, scale="wall"),
-    "downspout": dict(make=made.downspout, size_m=0.3, width_m=0.6, height_m=1.7, scale="wall"),
+    "downspout": dict(make=made.downspout, size_m=0.3, width_m=0.6, height_m=1.7, scale="wall", shade=dict(alone=True)),        # (its pipe is drawn out to the wall it is on)
     "rocks": dict(make=stones.rocks, size_m=1.0, height_m=0.6, scale="set", shade=dict(alone=True, ground=False)),
     "spigot": dict(make=made.spigot, size_m=0.3, width_m=0.3, height_m=0.56, scale="wall"),
 }

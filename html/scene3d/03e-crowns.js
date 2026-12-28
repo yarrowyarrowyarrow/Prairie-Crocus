@@ -242,8 +242,9 @@ function _crownPlan(d, quality, p) {
 // ── the skeleton ────────────────────────────────────────────────────────────
 
 // A round tapering stem through `pts`, `sides` faces round. `at(i, a)`: its
-// radius at a point and a turn, where that is not the plain taper.
-function _crTube(B, pts, r0, r1, sides, shade, at) {
+// radius at a point and a turn, where that is not the plain taper; `stain(i)`:
+// what it is darkened by there, red, green and blue.
+function _crTube(B, pts, r0, r1, sides, shade, at, stain) {
   const base = B.pos.length / 3, n = pts.length;
   let along = B.wd ? woodStart(B) : 0, was = r0;             // its bark's (02f-bark.js)
   for (let i = 0; i < n; i++) {
@@ -251,12 +252,13 @@ function _crTube(B, pts, r0, r1, sides, shade, at) {
     const u = _lbUnit(_lbCross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
     const v = _lbCross(d, u), r = at ? at(i) : r0 + (r1 - r0) * Math.pow(i / Math.max(1, n - 1), 0.8);
     if (B.wd && i) { along += woodGirths(pts[i - 1], pts[i], was, r); was = r; }
+    const S = stain && stain(i);
     for (let k = 0; k < sides; k++) {
       const a = k * 6.2832 / sides, ra = at ? at(i, a) : r, cs = Math.cos(a) * ra, sn = Math.sin(a) * ra;
       B.pos.push(pts[i][0] + u[0] * cs + v[0] * sn, pts[i][1] + u[1] * cs + v[1] * sn,
                  pts[i][2] + u[2] * cs + v[2] * sn);
       const c = shade * (0.85 + 0.15 * Math.cos(a));
-      B.col.push(c, c, c);
+      if (S) B.col.push(c * S[0], c * S[1], c * S[2]); else B.col.push(c, c, c);
       if (B.wd) B.wd.push(Math.cos(a), Math.sin(a), along, r);
     }
   }
@@ -290,8 +292,10 @@ const _crWide = (tr, t) => (tr.at ? tr.at(_wdClamp(t, 0, 1)) : _crTaper(tr.r, t)
 
 // A trunk: the path its limbs leave (`pts`, evenly up it) with a few rings
 // more at its foot, where it spreads into the ground on low uneven lobes. It
-// stood in the grass like a cut pipe until V4.63.
+// stood in the grass like a cut pipe until V4.63. Rain throws soil up it, and the
+// grass round it keeps the light off: white bark is not white down to the ground (V5.12).
 const TRUNK_FOOT = [[0, 1.62, 0.13], [0.7, 1.27, 0.08], [1.9, 1.09, 0.03], [4, 1, 0]];   // radii up, times as thick, lobes
+const FOOT_SOIL = [[0.24, 0.19, 0.14], [0.58, 0.51, 0.42], [0.88, 0.84, 0.78]];            // what each of the first of those is darkened by
 function _crTrunk(G, pts, r, rooted, own) {
   const len = pts[pts.length - 1][1] - pts[0][1], at = [], ts = pts.map((q, i) => i / (pts.length - 1));
   // (A short stout one's own next points are among those rings, and give way: until V5.02 it had no foot at all.)
@@ -302,7 +306,7 @@ function _crTrunk(G, pts, r, rooted, own) {
   _crTube(G.S, at.map(e => e.q), r, r * 0.1, r > 0.10 ? 14 : (r > 0.04 ? 10 : 7), 0.82, (i, a) => {
     const e = at[i], lobes = a === undefined ? 0 : e.lobe * (Math.cos(3 * a + turn) + 0.6 * Math.cos(5 * a + 2.1 * turn));
     return _crWide({ r, at: own }, e.t) * (e.wide + lobes);
-  });
+  }, foot && ((i) => FOOT_SOIL[i]));
 }
 
 // The trunks (and a rounded crown's leaders, which fork from one low down).

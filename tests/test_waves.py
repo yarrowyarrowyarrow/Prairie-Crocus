@@ -248,7 +248,7 @@ const making = (part) => until(() => _qkMaking && !!_qkMaking.part === part && _
 const views = (from) => {
   const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight), got = [];
   landLight(); windUniforms.uTime.value = 1.25;
-  const look = (v) => { permaShowView(v); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); HAND_CLOCK.value = 1e5; };
+  const look = (v) => { permaShowView(v); controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); bladesNow(); HAND_CLOCK.value = 1e5; };
   look('street');                        // (a far plant keeps its picture until the eye has moved enough, so where it was before would show)
   for (const v of from) {
     look(v); drawn.call(renderer, scene, camera);

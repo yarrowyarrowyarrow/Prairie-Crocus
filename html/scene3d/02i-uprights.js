@@ -146,7 +146,7 @@ Object.assign(GROUND_MAKE, {
     const S = of.size, n = Math.round(S / of.each), w = S / n, j = of.joint, tones = of.tones.map(_gdRgb), knot = _gdRgb('#5f4630');
     P.grain = [0, 0, 1]; _gdFloor(P, 4, () => 0, _gdRgb(of.fill), () => 1);
     for (let b = 0; b < n; b++) {
-      const y = b * w, e = 0.001, x = -S * (0.02 + 0.23 * rng()), tone = tones[Math.floor(rng() * tones.length)], light = 0.9 + rng() * 0.22;
+      const y = b * w, e = 0.001, x = 0 * rng(), tone = tones[Math.floor(rng() * tones.length)], light = 0.9 + rng() * 0.22;
       P.grain = [0, 0, 2.4];
       _gdSlab(P, [[x + e, y + j], [x + S - e, y + j], [x + S - e, y + w - j], [x + e, y + w - j]], of.deep * (0.8 + rng() * 0.12), 0.0045, 0, (rng() - 0.5) * 0.03, tone, light, 0);
       P.grain = [0, 0, 1];
@@ -283,7 +283,7 @@ function uprightBox(ax, ay, bx, by, terrain, up, h, w, stand, from) {
   for (let i = 0; i < n; i++) {
     const side = i >> 2, [wide, tall, u, v] = faces[side], a = uv.getX(i) * wide, b = uv.getY(i) * tall, on = stand && side !== 2 && side !== 3;
     const t = on ? v : u, foot = side < 2 || side > 3 ? up + b : side === 2 ? up + h : up;
-    face.set(on ? [b, f0 - a, foot, 0] : [a + f0 * 0.37, b + Math.round(f0) * 0.15 + (side === 5 ? 0.6 : 0), foot, 0], i * 4);
+    face.set(on ? [b, Math.round(f0 / 0.15) * 0.15 + Math.min(0, wide - 0.15) / 2 - a, foot, 0] : [a, b + Math.round(f0) * 0.15 + (side === 5 ? 0.6 : 0), foot, 0], i * 4);
     tan.set(t, i * 3);
   }
   geo.setAttribute('aFace', new THREE.BufferAttribute(face, 4)); geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
@@ -331,7 +331,7 @@ function uprightWall(pts, terrain, h, w) {
 
 // What the app's own wood colours are to the boards as they were built: a raised
 // bed's frame, a board fence and its posts, a rail fence gone grey.
-const UP_WOOD = { frame: [0.9, 0.81, 0.7], panel: [0.82, 0.8, 0.75], post: [0.7, 0.67, 0.61], rail: [1.25, 1.5, 1.7], deck: [1.02, 0.92, 0.8] };
+const UP_WOOD = { frame: [0.9, 0.81, 0.7], panel: [0.82, 0.8, 0.75], post: [0.7, 0.67, 0.61], rail: [1.25, 1.5, 1.7], deck: [0.98, 0.95, 0.87] };
 
 // ── a chain link fence ──────────────────────────────────────────────────────
 
@@ -367,7 +367,7 @@ function uprightWire(geo, long, tall) {
 // ── a hedge ─────────────────────────────────────────────────────────────────
 
 // Half its width at each height, both shares: clipped, and left to grow.
-const _HEDGE_CUT = [[1, 0], [0.98, 0.25], [0.95, 0.5], [0.91, 0.72], [0.87, 0.85], [0.8, 0.93], [0.68, 0.975], [0.45, 0.995], [0, 1]];
+const _HEDGE_CUT = [[0.86, 0], [0.95, 0.06], [1, 0.14], [0.98, 0.28], [0.95, 0.5], [0.91, 0.72], [0.87, 0.85], [0.8, 0.93], [0.68, 0.975], [0.45, 0.995], [0, 1]];
 const _HEDGE_WILD = [[0.74, 0], [0.9, 0.16], [0.99, 0.36], [1, 0.54], [0.94, 0.7], [0.82, 0.82], [0.63, 0.92], [0.36, 0.98], [0, 1]];
 const _HEDGE_GROWS = { caragana: 1, lilac: 1 };
 
@@ -389,7 +389,7 @@ function hedgeShape(pts, h, w, key, terrain, inset) {
   // The left side up to the ridge, then the ridge again and the right side down: on
   // both the leaves' picture stands the right way up.
   const wild = _HEDGE_GROWS[key], half = (wild ? _HEDGE_WILD : _HEDGE_CUT), H = half.length, ring = half.concat(half.slice().reverse().map(([a, b]) => [-a, b])), N = ring.length;
-  const end = _hedgeEnd(w), at = _hedgeStops(pts, end), n = at.length, wide = Math.max(0.12, w / 2 - inset), tall = Math.max(0.15, h - (inset > 0.1 ? inset : 0.015)), rough = wild ? 0.22 : 0.07;
+  const end = _hedgeEnd(w), at = _hedgeStops(pts, end), n = at.length, wide = Math.max(0.12, w / 2 - inset), tall = Math.max(0.15, h - (inset > 0.1 ? inset : 0.015)), rough = wild ? 0.22 : 0.1;
   const lump = groundWave(907, 9);
   const slow = groundWave(911, 4);
   const ways = at.slice(1).map((p, i) => { const l = Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) || 1; return [(p[0] - at[i][0]) / l, (p[1] - at[i][1]) / l, l]; });
@@ -484,7 +484,7 @@ function hedgeStems(shape, pts, w, terrain, size, seed) {
 // are looked into. Each is a card with one of the square's four, `into` of its length in
 // the hedge, leaning out of it and up. None lower than `above`, a share of the way up to
 // its ridge.
-const FACE_SHARE = 0.5;
+const FACE_SHARE = 0.5, _UP_AMONG = 0.6;        // and how far each is lit as the hedge is, whichever way its own card is turned (V5.12): edge on to the sun one was black
 function hedgeShoots(shape, size, per, seed, into, above) {
   const { pos, idx, nor, face: face0, side } = shape, rng = mulberry32(seed), out = [], nrm = [], face = [], tan = [], ix = [], c = size / 2;
   const V = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]]; let owed = 0;
@@ -503,7 +503,7 @@ function hedgeShoots(shape, size, per, seed, into, above) {
       const cell = Math.floor(rng() * 4), foot = _upAdd(at, go, -c * k * into), i0 = out.length / 3, lit = _upUnit([N[0] * 0.7 + n[0], N[1] * 0.7 + n[1] + 0.1, N[2] * 0.7 + n[2]]);
       for (const [p, q] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
         const w = _upAdd(_upAdd(foot, T, p * c * k), go, q * c * k);
-        out.push(...w); nrm.push(...lit); tan.push(...T); face.push((cell % 2 + 0.5 + p * 0.98) * c, ((cell >> 1) + 0.01 + q * 0.98) * c, face0[idx[t] * 4 + 2] + 0.1, 0);
+        out.push(...w); nrm.push(...lit); tan.push(...T); face.push((cell % 2 + 0.5 + p * 0.98) * c, ((cell >> 1) + 0.01 + q * 0.98) * c, face0[idx[t] * 4 + 2] + 0.1, _UP_AMONG);
       }
       ix.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
     }

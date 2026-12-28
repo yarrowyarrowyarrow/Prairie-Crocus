@@ -405,7 +405,7 @@ const hash = (a) => { let h = 2166136261 >>> 0; const v = new Uint8Array(a.buffe
 const built = () => {
   const out = [];
   designGroup.traverse((m) => {
-    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near)$/.test(m.userData.part || '')) return;
+    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near|blades)$/.test(m.userData.part || m.name || '')) return;
     const g = m.geometry, row = [m.userData.part || m.name || m.type, m.count || 1, m.renderOrder, m.castShadow, m.receiveShadow, m.position.toArray().join()];
     if (g.index) row.push('index ' + hash(g.index.array));
     for (const n of Object.keys(g.attributes).sort()) if (n !== 'aGone' && n !== 'aView') row.push(n + ' ' + hash(g.attributes[n].array || g.attributes[n].data.array));
@@ -570,7 +570,7 @@ permaSetScene(await get('november')); out.november = built(); out.after_a_night 
 const near = lastSceneObj.plants.filter((p) => p.common_name.startsWith('Creeping Juniper') || p.common_name.startsWith('Harebell'));
 out.order = [];
 for (const p of near) {
-  permaLookAtPlant(p, { ease: false }); camera.position.set(p.x + 1, 1, -p.y + 1); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow();
+  permaLookAtPlant(p, { ease: false }); camera.position.set(p.x + 1, 1, -p.y + 1); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); bladesNow();
   for (const b of _hand.buckets) for (const part of HAND_PARTS) for (const of of [b.far, b.near]) if (of && of[part]) out.order.push(['plant', part, of[part].renderOrder]);
   scene.traverse((m) => { if (/^part_(near|twig)$/.test(m.userData.part)) out.order.push(['part', m.userData.partBody || 'twig', m.renderOrder]); });
 }

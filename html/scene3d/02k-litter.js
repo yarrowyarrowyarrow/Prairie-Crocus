@@ -122,8 +122,10 @@ function litterYard(sc) {
   for (const s of sc.lines || []) if (s.kind !== 'strip' && s.kind !== 'frame' && (s.points || []).length > 1) along(s.points, LITTER.fence);
   for (const ring of roads) { ground.save(); ground.fillStyle = grey(keeps('road')); ringOn(ground, ring); ground.clip(); along(ring, LITTER.curb, true); ground.restore(); }
   much.globalCompositeOperation = 'multiply'; much.drawImage(ground.canvas, 0, 0); much.globalCompositeOperation = 'source-over';
-  // A patch of leaves somebody left is a ground of its own (GROUND_OF.drift): here are the few that blew off it.
-  for (const s of left) for (const [far, q] of [[0.75, 0.13], [0.42, 0.3]]) for (const [g, tone] of [[hue, brown], [much, grey(q)]]) { g.strokeStyle = tone; run(g, s.ring.concat([s.ring[0]]), far); }
+  // A patch of leaves somebody left is a ground of its own (GROUND_OF.drift): here are the few that blew off it, where no more lie.
+  much.globalCompositeOperation = 'lighten';
+  for (const s of left) for (const [far, q] of [[0.75, 0.13], [0.42, 0.3]]) { much.strokeStyle = grey(q); run(much, s.ring.concat([s.ring[0]]), far); }
+  much.globalCompositeOperation = 'source-over';
   const c = hue.getImageData(0, 0, N, N).data, m = much.getImageData(0, 0, N, N).data; let most = 0;
   for (let i = 0; i < c.length; i += 4) { c[i + 3] = m[i]; if (m[i] > most) most = m[i]; }
   return most < 6 ? null : { data: new Uint8Array(c.buffer), N, box: [x0, y0, 1 / w, 1 / h], ring: [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], old: old ? 0.75 : 0.3 };

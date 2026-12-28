@@ -82,7 +82,7 @@ for (const all of [TREE_CACHE, SHRUB_CACHE]) { const put = all.set; all.set = fu
 const views = () => {
   const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight), got = [], t = lastSceneObj.plants.find((p) => p.common_name === 'Creeping Juniper');
   landLight(); windUniforms.uTime.value = 1.25; HAND_CLOCK.value = 1e5;
-  const shot = () => { controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
+  const shot = () => { controls.update(); camera.updateMatrixWorld(); handNearNow(); woodyPartsNow(); bladesNow(); HAND_CLOCK.value = 1e5; drawn.call(renderer, scene, camera);
     gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); got.push(px.slice()); };
   for (const v of ['above', 'street']) { permaShowView(v); shot(); }
   controls.target.set(t.x, 0.2, -t.y); camera.position.set(t.x + 0.9, 1, -t.y + 0.9); shot();

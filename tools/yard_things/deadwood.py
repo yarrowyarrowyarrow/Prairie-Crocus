@@ -86,8 +86,23 @@ def bee_log():
     U, V = np.meshgrid(us, vs, indexing="ij")
     k = nv + 1
     t.add("bare", flat(G), flat(N), uv(U.ravel(), V.ravel()), [x for i, j in plain for x in ((i * k + j, i * k + j + 1, i * k + k + j + 1), (i * k + j, i * k + k + j + 1, i * k + k + j))], wood)
-    for e, s in ((0, -1), (-1, 1)):
-        t.end(G[e][:-1], (s, 0, 0), "cut", which=0 if s < 0 else 1, tint=1.02)
+    for e, s, k in ((0, -1, 0), (-1, 1, 1)):
+        rim, x0 = G[e][:-1][:, [2, 1]], G[e][0, 0]                      # (z, y)
+        c = rim.mean(0)
+        reach = np.linalg.norm(rim - c, axis=1).max()
+        put_ = []
+        for _ in range(400):
+            hr = float(rng.choice([0.0022, 0.0030, 0.0040, 0.0050]))
+            a, d = rng.uniform(0, TAU), reach * 0.80 * np.sqrt(rng.random())
+            q = c + [d * np.cos(a), d * np.sin(a)]
+            if all((q[0] - o[0]) ** 2 + (q[1] - o[1]) ** 2 > (hr + o[2] + 0.017) ** 2 for o in put_):
+                put_.append((q[0], q[1], hr))
+            if len(put_) >= 17:
+                break
+        mid, turn_ = np.array([0.25 + 0.5 * (k % 2), 0.25 + 0.5 * (k // 2)]), rng.uniform(0, TAU)
+        spin = np.array([[np.cos(turn_), np.sin(turn_)], [-np.sin(turn_), np.cos(turn_)]])
+        t.drilled(rim, put_, lambda q, d, x0=x0, s=s: (np.stack([np.full(len(q), x0) - s * d, q[:, 1], q[:, 0]], 1), np.tile([float(s), 0, 0], (len(q), 1))), "cut", 0.03,
+                  uv=lambda q, mid=mid, c=c, reach=reach, spin=spin: mid + (np.asarray(q) - c) @ spin * (0.235 / reach), tint=1.30, sides=9, plug=lambda _: seal())
     # The bark, a finger thick, ragged where it has come away.
     thick = lambda u, v: 0.0105 + 0.0030 * np.clip(tear(u, v) / 0.16, -1.2, 1.2)
     us2, vs2 = np.linspace(-L / 2 + 0.004, L / 2 - 0.004, 76), np.linspace(-np.pi, np.pi, 81)
@@ -112,7 +127,7 @@ def snag():
     H = 3.235                                      # its tallest splinter is at the three and a half metres the catalogue says
     big, mid_, fine = Waves(rng, 0.012, (1, 3), (0.1, 0.8)), Waves(rng, 0.0055, (3, 7), (0.2, 1.2), 18), Waves(rng, 0.0024, (9, 19), (0.3, 2.0), 26)
     wind = 0.16                                    # turns the grain makes in a metre
-    limbs = [(1.02, 0.5, 0.030, 0.13, 0.7), (1.55, 2.55, 0.036, 0.40, 0.62), (1.93, 4.4, 0.030, 0.30, 0.5), (2.28, 1.35, 0.026, 0.22, 0.75), (2.55, 3.4, 0.022, 0.16, 0.6), (1.30, 5.35, 0.024, 0.07, 0.3)]
+    limbs = [(1.02, 0.5, 0.036, 0.12, 0.6), (1.55, 2.55, 0.046, 0.46, 0.55), (1.93, 4.4, 0.040, 0.36, 0.45), (2.28, 1.35, 0.034, 0.24, 0.65), (2.55, 3.4, 0.030, 0.17, 0.55), (1.30, 5.35, 0.030, 0.07, 0.3)]
     holes = [(2.02, 0.12, 0.030, 0.036), (2.42, -0.42, 0.020, 0.023), (1.72, 0.62, 0.013, 0.016), (2.62, 0.35, 0.012, 0.013), (1.36, -0.25, 0.010, 0.012)]
     roots = rng.uniform(0, TAU, 5) + np.arange(5) * TAU / 5 * 0.0 + np.arange(5) * TAU / 5
 
@@ -121,7 +136,7 @@ def snag():
 
     def rad(y, v):
         w = v + wind * TAU * y
-        r = 0.158 - 0.018 * y + big(y, v) + mid_(y, w) + fine(y, w)
+        r = 0.182 - 0.020 * y + big(y, v) + mid_(y, w) + fine(y, w)
         r = r + 0.085 * np.exp(-y / 0.11) + sum(0.16 * np.exp(-y / 0.13) * np.exp(-(turn_(v, q) / 0.30) ** 2) for q in roots)
         for y0, v0, r0, *_ in limbs:
             r = r + 0.85 * r0 * np.exp(-(((y - y0) / 1.25) ** 2 + (0.13 * turn_(v, v0)) ** 2) / (2 * (r0 * 1.05) ** 2))
@@ -134,9 +149,17 @@ def snag():
     # How high the wood still stands, round the break: splinters, highest at the back.
     th = np.linspace(-np.pi, np.pi, 257)
     spikes = np.zeros_like(th)
-    for _ in range(46):
-        c, w, h = rng.uniform(-np.pi, np.pi), rng.uniform(0.05, 0.22), rng.uniform(0.04, 0.34)
-        spikes = np.maximum(spikes, h * np.clip(1 - np.abs(turn_(th, c)) / w, 0, 1) ** 1.25 * (0.55 + 0.45 * np.cos(turn_(th, 2.4))))
+    back = np.clip(0.5 + 1.25 * np.cos(turn_(th, 2.4)) + 0.28 * np.sin(3 * th + 1.0), 0, 1)
+    spikes = 0.15 * back * back * (3 - 2 * back)     # the half of it that held on longest
+    for _ in range(9):                               # slabs, each torn off across at its own height
+        c, w, h = rng.uniform(-np.pi, np.pi), rng.uniform(0.22, 0.55), rng.uniform(0.02, 0.10)
+        side = turn_(th, c) / w
+        spikes = spikes + h * np.clip((1 - np.abs(side)) * 5, 0, 1) * (1 + 0.45 * side) * (0.4 + 0.6 * back)
+    for _ in range(46):                              # and splinters all along it, a finger wide, no two as long
+        c, w, h = rng.uniform(-np.pi, np.pi), rng.uniform(0.05, 0.11), 0.012 + 0.075 * rng.random() ** 2.2
+        side = np.abs(turn_(th, c)) / w
+        spikes = spikes + h * np.clip((1 - side) * 2.2, 0, 1)
+    spikes *= 0.285 / spikes.max()                   # (as tall as it was: three and a half metres)
     spikes[-1] = spikes[0]
     rim_at = lambda v: H - 0.10 + 0.10 * np.cos(turn_(v, 2.4)) + np.interp(np.angle(np.exp(1j * np.asarray(v, float))), th, spikes)
 
@@ -152,20 +175,20 @@ def snag():
     def not_hole(y, v):
         d = np.full(len(y), 9.0)
         for y0, v0, a, b in holes:
-            d = np.minimum(d, np.sqrt(((y - y0) / b) ** 2 + (0.128 * turn_(v, v0) / a) ** 2) - 1)
+            d = np.minimum(d, np.sqrt(((y - y0) / b) ** 2 + (0.150 * turn_(v, v0) / a) ** 2) - 1)
         return d
 
     # A finer grid near the holes, so that they are round.
     extra = np.unique(np.round(np.concatenate([np.linspace(y0 - 1.5 * b, y0 + 1.5 * b, 9) for y0, v0, a, b in holes]), 4))
     ys = np.unique(np.r_[ys, extra])
-    side = np.unique(np.round(np.concatenate([np.linspace(v0 - 1.5 * a / 0.128, v0 + 1.5 * a / 0.128, 7) for y0, v0, a, b in holes]), 4))
+    side = np.unique(np.round(np.concatenate([np.linspace(v0 - 1.5 * a / 0.150, v0 + 1.5 * a / 0.150, 7) for y0, v0, a, b in holes]), 4))
     vs = np.unique(np.r_[vs, side])
     into = lambda y, v: at(y, v, -0.055)
     silver = lambda y, v: (np.clip(0.80 + 0.12 * np.clip(y / 0.5, 0, 1) + 0.09 * np.clip(mid_(y, v) / 0.0055, -1, 1), 0.6, 1.1)[:, None]) * np.array([1.0, 0.985, 0.96])
     t.skin(at, ys, vs, "bare", uv, not_hole, into, tint=silver, rim=0.45, flip=True)
     for y0, v0, a, b in holes:                      # the dark at the back of each hole
         q = np.linspace(0, TAU, 13)[:-1]
-        rim = at(y0 + 1.3 * b * np.sin(q), v0 + 1.3 * a / 0.128 * np.cos(q), -0.050)
+        rim = at(y0 + 1.3 * b * np.sin(q), v0 + 1.3 * a / 0.150 * np.cos(q), -0.050)
         t.end(rim, unit(at(np.array([y0]), np.array([v0]), 0.1)[0] - at(np.array([y0]), np.array([v0]))[0]), "bare", tint=0.10)
     # Above that the wood stops where it broke: up to the splinters, over them, and down inside.
     f = np.linspace(0, 1, 9)
@@ -185,14 +208,6 @@ def snag():
         return np.stack([ax + np.maximum(0.004, r) * np.sin(v), y, az + np.maximum(0.004, r) * np.cos(v)], 1)
     ins = np.r_[0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.65, 0.72, 0.78, 0.85, 0.92, 1.0]
     t.skin(inner, ins, vs, "bare", lambda f_, v: np.stack([(2.9 - 0.75 * f_) / S["bare"], v / TAU * 1.0], 1), tint=lambda f_, v: (1.0 - 0.28 * f_)[:, None] * np.array([1.02, 0.80, 0.58]))
-    # Shards that stand by themselves in the break.
-    for _ in range(9):
-        v0 = rng.uniform(-np.pi, np.pi)
-        y0, h = float(rim_at(np.array([v0]))[0]) - 0.20, rng.uniform(0.16, 0.40)
-        p = at(np.array([y0]), np.array([v0]), -0.022)[0]
-        lean = np.array([np.sin(v0) * 0.10 + rng.normal(0, 0.05), 1, np.cos(v0) * 0.10 + rng.normal(0, 0.05)])
-        q = np.linspace(0, 1, 5)
-        t.pole(p + np.outer(q * h, lean) + np.outer(q ** 2 * 0.03, rng.normal(0, 1, 3)), (1 - q) ** 0.8 * rng.uniform(0.006, 0.013) + 0.0008, "bare", 4, S["bare"], 0.25, caps=(False, False), tint=np.array([1.12, 1.0, 0.82]) * rng.uniform(0.85, 1.05), squash=0.45)
     # The limbs, snapped short.
     for y0, v0, r0, far, up in limbs:
         out = np.array([np.sin(v0), up, np.cos(v0)])
@@ -202,7 +217,7 @@ def snag():
         q = np.linspace(0, 1, n)
         crook = np.cumsum(rng.normal(0, 0.010, (n, 3)), 0) * q[:, None]
         path = base + np.outer(q * (far + 0.07), out) + crook + np.outer(q ** 2 * far * 0.18, [0, 1, 0])
-        rr = r0 * (1.18 - 0.42 * q) * (1 + 0.08 * np.sin(q * 9 + y0))
+        rr = r0 * (1.18 - 0.30 * q) * (1 + 0.08 * np.sin(q * 9 + y0))
         t.pole(path, rr, "bare", 12, S["bare"], S["bare"] / 2, caps=(False, False), rough=0.09, seam="fit", tint=silver(np.array([y0]), np.array([v0]))[0])
         _snapped(t, path[-1], unit(path[-1] - path[-2]), rr[-1], silver(np.array([y0]), np.array([v0]))[0])
     # The bark that still holds, thick and in tongues, highest on the north.
@@ -227,7 +242,7 @@ def _snapped(t, at, way, r, tint):
     rot, _ = frame((0, 0, 0), way)
     n = 12
     q = np.linspace(0, TAU, n + 1)[:-1]
-    far = r * (0.35 + 0.9 * np.clip(np.cos(q - rng.uniform(0, TAU)), 0, 1) + rng.uniform(0, 0.8, n))
+    far = r * (0.22 + 0.62 * np.clip(np.cos(q - rng.uniform(0, TAU)), 0, 1) + rng.uniform(0, 0.26, n))
     low = np.stack([0 * q, np.cos(q) * r, np.sin(q) * r], 1)
     high = np.stack([far, np.cos(q) * r * 0.82, np.sin(q) * r * 0.82], 1)
     mid = np.array([[r * 0.10, 0, 0]])
@@ -347,7 +362,7 @@ def brush_pile():
             way3[1] *= np.clip(1.15 - p[1] / 0.85, -0.2, 0.8)
             pp = p + np.outer(f * far, way3) + np.outer(f ** 2 * far * 0.25, rng.normal(0, 0.6, 3)) + np.cumsum(rng.normal(0, 0.006, (m, 3)), 0)
             pp[:, 1] = settle(np.maximum(pp[:, 1], 0.004))
-            rr = np.interp(r0 + (r1 - r0) * k, [0, 0.03], [0.0018, 0.0085]) * (1 - 0.72 * f)
+            rr = np.interp(r0 + (r1 - r0) * k, [0, 0.03], [0.0026, 0.0090]) * (1 - 0.55 * f)
             t.pole(pp, rr, "twig", 5 if rr[0] > 0.005 else 4, S["twig"], 0.128, caps=(False, False), tint=tint, seam="mirror")
             if far > 0.24:
                 for g in (0.45, 0.7):
@@ -355,7 +370,7 @@ def brush_pile():
                     w2 = unit(way3 + rng.normal(0, 0.6, 3))
                     b = np.stack([a, a + w2 * far * 0.22, a + (w2 + [0, 0.1, 0]) * far * 0.42])
                     b[:, 1] = settle(np.maximum(b[:, 1], 0.004))
-                    t.pole(b, rr[2] * np.array([0.75, 0.5, 0.2]), "twig", 3, S["twig"], 0.128, caps=(False, False), tint=tint)
+                    t.pole(b, rr[2] * np.array([0.80, 0.62, 0.42]), "twig", 3, S["twig"], 0.128, caps=(False, False), tint=tint)
 
     tone = lambda lo=0.8, hi=1.1: rng.uniform(lo, hi) * np.array([1.0, rng.uniform(0.96, 1.0), rng.uniform(0.90, 1.0)])
     # The logs: three one way, two or three across them.
@@ -363,22 +378,32 @@ def brush_pile():
     for d in (-0.52, 0.02, 0.50):
         stick(-np.sin(a0) * d, np.cos(a0) * d, a0 + rng.normal(0, 0.09), rng.uniform(1.35, 1.75), 0.088, 0.066, "bark", 16, 0.012, tint=tone(0.85, 1.05))
     for d in (-0.40, 0.32):
-        w = a0 + np.pi / 2 + rng.normal(0, 0.12)
+        w = a0 + np.pi / 2 + rng.normal(0, 0.16)
         stick(-np.sin(w) * d, np.cos(w) * d, w, rng.uniform(1.2, 1.55), 0.070, 0.052, "bark" if d < 0 else "bare", 14, 0.014, tint=tone(0.85, 1.05))
-    # Branches as thick as a wrist, then as a thumb, each lying where it falls.
-    for i in range(13):
+    # Branches as thick as a wrist, then as a thumb: dragged there and thrown down much the one way, some across.
+    fell = lambda: a0 + 0.55 + (rng.normal(0, 0.36) if (k := rng.random()) < 0.60 else np.pi / 2 + rng.normal(0, 0.42) if k < 0.88 else rng.uniform(0, np.pi)) + np.pi * rng.integers(2)
+    for i in range(15):
         r = rng.uniform(0.018, 0.036)
-        d = rng.uniform(0, 0.42) * (1 - i / 26)
+        d = rng.uniform(0.05, 0.62) * (1 - i / 30)
         a = rng.uniform(0, TAU)
-        stick(np.cos(a) * d, np.sin(a) * d, rng.uniform(0, TAU), rng.uniform(1.3, 2.15), r, r * 0.45, "bark" if r > 0.027 else "twig" if rng.random() < 0.65 else "bare", 9, 0.045, tint=tone(), twigs=rng.integers(2, 5))
-    for i in range(34):
-        r = rng.uniform(0.007, 0.016)
-        d = rng.uniform(0, 0.55) * (1 - i / 60)
+        stick(np.cos(a) * d, np.sin(a) * d, fell(), rng.uniform(1.2, 2.0), r, r * 0.5, "bark" if r > 0.027 else "twig" if rng.random() < 0.65 else "bare", 9, 0.045, tint=tone(), twigs=rng.integers(2, 5))
+    for i in range(44):
+        r = rng.uniform(0.008, 0.017)
+        d = 0.78 * np.sqrt(rng.random()) * (1 - i / 80)
         a = rng.uniform(0, TAU)
-        stick(np.cos(a) * d, np.sin(a) * d, rng.uniform(0, TAU), rng.uniform(0.9, 1.9), r, r * 0.35, "twig" if rng.random() < 0.8 else "bare", 6, 0.07, tint=tone(), twigs=rng.integers(4, 9))
-    for i in range(46):
-        r = rng.uniform(0.0028, 0.0062)
-        d = rng.uniform(0, 0.8)
+        stick(np.cos(a) * d, np.sin(a) * d, fell(), rng.uniform(0.8, 1.7), r, r * 0.45, "twig" if rng.random() < 0.8 else "bare", 6, 0.07, tint=tone(), twigs=rng.integers(4, 9))
+    for i in range(54):
+        r = rng.uniform(0.0040, 0.0078)
+        d = 0.88 * np.sqrt(rng.random())
         a = rng.uniform(0, TAU)
-        stick(np.cos(a) * d, np.sin(a) * d, rng.uniform(0, TAU), rng.uniform(0.45, 1.1), r, r * 0.4, "twig", 4, 0.09, steps=7, tint=tone(), caps=(False, False), twigs=rng.integers(1, 4))
+        stick(np.cos(a) * d, np.sin(a) * d, fell(), rng.uniform(0.45, 1.05), r, r * 0.5, "twig", 5, 0.09, steps=7, tint=tone(), caps=(False, False), twigs=rng.integers(1, 3))
+    # Last year's leaves, blown in and caught: most low down, some on what is under them.
+    from made import leaf
+    brown = np.array([[0.58, 0.42, 0.26], [0.66, 0.50, 0.30], [0.47, 0.33, 0.22], [0.72, 0.58, 0.37], [0.52, 0.39, 0.27]]) ** 2.2
+    for i in range(200):
+        a, d = rng.uniform(0, TAU), 1.02 * rng.random() ** 0.6
+        x, z = np.cos(a) * d, np.sin(a) * d
+        top = float(G.h[G.ij(np.array([x]), np.array([z]))][0])
+        y = settle(np.array([top]))[0] * (rng.random() ** 2.0 if top > 0.10 else 1.0) + 0.006
+        leaf(t, (x, y, z), unit(np.array([rng.normal(0, 0.45), 1.0, rng.normal(0, 0.45)])), rng.uniform(0.038, 0.075), brown[rng.integers(5)] * rng.uniform(0.65, 1.05))
     return t

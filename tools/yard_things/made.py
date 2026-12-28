@@ -10,6 +10,7 @@ from mesh import Thing, frame, turn, unit
 
 S = {k: size_m(k) for k in ("cedar", "oak", "slat", "deal", "bark", "twig", "cane", "zinc", "rust", "iron", "concrete", "compost", "ash", "char", "brass", "paint")}
 TAU = 2 * np.pi
+lit = lambda *c: np.asarray(c[0] if len(c) == 1 else c, float) ** 2.2            # a colour as a picture says it -> as light is counted
 
 
 def head(t, at, out, look="zinc", r=0.0042, h=0.0008, tint=0.62, sides=8, group=None):
@@ -95,7 +96,7 @@ def compost_bin():
         i, j = np.clip(int(round((x - xs[0]) / (xs[1] - xs[0]))), 0, nx - 1), np.clip(int(round((z - zz[0]) / (zz[1] - zz[0]))), 0, nz - 1)
         return Y[i, j], N[i, j]
     # Leaves, stalks and straw thrown on last.
-    brown = np.array([[0.62, 0.42, 0.22], [0.72, 0.52, 0.26], [0.50, 0.33, 0.20], [0.80, 0.64, 0.34], [0.42, 0.50, 0.24], [0.55, 0.60, 0.30], [0.66, 0.50, 0.33]])
+    brown = lit([[0.62, 0.44, 0.26], [0.70, 0.53, 0.31], [0.50, 0.35, 0.23], [0.74, 0.60, 0.37], [0.47, 0.50, 0.28], [0.56, 0.42, 0.29], [0.66, 0.51, 0.35]])
     for _ in range(150):
         x, z = rng.uniform(xs[0] + 0.05, xs[-1] - 0.05), rng.uniform(zz[0] + 0.05, zz[-1] - 0.03)
         y, n = on(x, z)
@@ -107,7 +108,84 @@ def compost_bin():
         py = np.array([on(u, v)[0] for u, v in zip(px, pz)]) + 0.005 + rng.uniform(0, 0.010, 4)
         straw = rng.random() < 0.7
         t.pole(np.stack([px, py, pz], 1), rng.uniform(0.0011, 0.0019) if straw else rng.uniform(0.002, 0.004), "cane" if straw else "twig", 4, S["cane"], 0.1, caps=(False, False), tint=rng.uniform(0.85, 1.25))
+    # A mower's worth of grass, tipped out over one corner and going yellow.
+    for _ in range(620):
+        a, d = rng.uniform(0, TAU), 0.25 * np.sqrt(rng.random())
+        x, z = np.clip(-0.27 + 1.25 * d * np.cos(a), xs[0] + 0.02, xs[-1] - 0.02), np.clip(0.12 + d * np.sin(a), zz[0] + 0.02, zz[-1] - 0.02)
+        y, n = on(x, z)
+        blade(t, (x, y + 0.006 + 0.016 * rng.random() * (1 - d / 0.26), z), n, rng.uniform(0.025, 0.060), lit([[0.42, 0.53, 0.24], [0.52, 0.58, 0.30], [0.66, 0.63, 0.38], [0.35, 0.45, 0.21]])[rng.integers(4)] * rng.uniform(0.75, 1.2))
+    # Three stalks out of a bed, stiff and lying on what is highest under them; then the kitchen's bucket: a
+    # cabbage's outer leaves, peel, and shells trodden to bits.
+    for x, z, a, L, r in ((0.17, 0.02, 0.35, 0.58, 0.0060), (0.05, -0.16, -0.22, 0.66, 0.0075), (0.29, -0.05, 1.05, 0.40, 0.0050)):
+        q = np.linspace(-0.5, 0.5, 6)
+        px, pz = np.clip(x + q * L * np.cos(a), xs[0], xs[-1]), np.clip(z + q * L * np.sin(a), zz[0], zz[-1])
+        py = np.array([on(u, v)[0] for u, v in zip(px, pz)])
+        flat = py[0] + (py[-1] - py[0]) * (q + 0.5)
+        t.pole(np.stack([px, flat + 0.75 * np.maximum(py - flat, 0).max() + r + rng.normal(0, 0.003, 6), pz + rng.normal(0, 0.004, 6)], 1), np.linspace(r, 0.62 * r, 6), "cane", 7, S["cane"], 0.1, cap="cane", tint=np.array([0.80, 0.74, 0.60]) * rng.uniform(0.72, 0.95))
+    some = lambda: (rng.normal(0.22, 0.13), rng.normal(0.27, 0.07))
+    for kind, many in (("peel", 8), ("carrot", 14), ("leaf", 6), ("shell", 26)):
+        for _ in range(many):
+            x, z = some()
+            x, z = np.clip(x, xs[0] + 0.05, xs[-1] - 0.05), np.clip(z, zz[0] + 0.05, zz[-1] - 0.03)
+            y, n = on(x, z)
+            scrap(t, (x, y + 0.007, z), n, kind)
     return t
+
+
+def blade(t, at, up, long, tint):
+    """A cut blade of grass, lying as it fell."""
+    rng = t.rng
+    way = unit(np.cross(up, rng.normal(0, 1, 3)))
+    side = np.cross(way, up) * rng.uniform(0.0012, 0.0022)
+    lift = np.asarray(up) * rng.uniform(-0.004, 0.012)
+    a, b = np.asarray(at) - way * long / 2, np.asarray(at) + way * long / 2 + lift
+    m = (a + b) / 2 + np.asarray(up) * rng.uniform(0.0, 0.006)
+    P = np.array([a - side * 0.6, a + side * 0.6, m - side, m + side, b])
+    t.add("paint", P, np.tile(unit(up + 0.3 * rng.normal(0, 1, 3)), (5, 1)), rng.uniform(0, 1, 2) + np.zeros((5, 2)), [[0, 1, 2], [1, 3, 2], [2, 3, 4]], tint)
+
+
+def scrap(t, at, up, kind):
+    """What a kitchen throws out: a curl of orange peel, a shaving of carrot, a cabbage leaf, half an egg's shell."""
+    rng = t.rng
+    x = unit(np.cross(up, rng.normal(0, 1, 3)))
+    z = np.cross(x, up)
+    if kind == "shell":
+        # A chip of one: a scrap of a small ball's skin, its rim as it broke, hollow side up or down.
+        r, n = rng.uniform(0.019, 0.023), 8
+        lean = unit(np.asarray(up) * rng.choice([-1, 1]) + rng.normal(0, 0.30, 3))
+        x = unit(np.cross(lean, x))
+        z = np.cross(x, lean)
+        th = np.linspace(0, TAU, n, endpoint=False) + rng.uniform(-0.25, 0.25, n)
+        far = rng.uniform(0.24, 0.62) * rng.uniform(0.62, 1.15, n)
+        rows = [(np.zeros(1), np.zeros(1)), (th, far * 0.55), (th, far)]
+        d = np.vstack([np.outer(np.sin(f) * np.cos(q), x) + np.outer(np.sin(f) * np.sin(q), z) + np.outer(np.cos(f), lean) for q, f in rows])
+        P = np.asarray(at) + (d - lean * 0.86) * r
+        tri = [[0, 1 + k, 1 + (k + 1) % n] for k in range(n)] + [q for k in range(n) for q in ([1 + k, 1 + n + k, 1 + n + (k + 1) % n], [1 + k, 1 + n + (k + 1) % n, 1 + (k + 1) % n])]
+        a, b, c = P[tri[0]]
+        if np.cross(b - a, c - a) @ d[0] < 0:
+            tri = [q[::-1] for q in tri]
+        uv = rng.uniform(0, 1, 2) + P[:, [0, 2]] / 0.3
+        t.add("paint", P, d, uv, tri, lit([0.84, 0.80, 0.73] if rng.random() < 0.55 else [0.72, 0.53, 0.40]) * rng.uniform(0.85, 1.05))
+        t.add("paint", P - d * 0.0005, -d, uv, [q[::-1] for q in tri], lit(0.84, 0.81, 0.76) * 0.9)
+        return
+    if kind == "leaf":
+        leaf(t, at, unit(np.asarray(up) + rng.normal(0, 0.25, 3)), rng.uniform(0.09, 0.15), lit([[0.50, 0.60, 0.33], [0.62, 0.68, 0.43], [0.42, 0.53, 0.29]])[rng.integers(3)])
+        return
+    long, wide, turn_, tone = (rng.uniform(0.07, 0.12), 0.013, rng.uniform(1.5, 3.2), lit(0.86, 0.50, 0.16)) if kind == "peel" else (rng.uniform(0.05, 0.10), 0.0065, rng.uniform(0.6, 1.8), lit(0.80, 0.45, 0.18))
+    n = 9
+    a = np.linspace(-0.5, 0.5, n) * turn_
+    r = long / turn_
+    mid = np.outer(np.sin(a) * r, x) + np.outer((1 - np.cos(a)) * r * 0.45, up) + np.outer((1 - np.cos(a)) * r * 0.6, z)
+    w = wide / 2 * np.sin(np.linspace(0.25, np.pi - 0.25, n)) ** 0.6
+    tilt = unit(z + np.asarray(up) * rng.uniform(-0.5, 0.5))
+    P = np.vstack([mid + np.outer(w, tilt), mid - np.outer(w, tilt)]) + at
+    nn = unit(np.cross(np.gradient(mid, axis=0), tilt))
+    nn *= np.where((nn @ np.asarray(up))[:, None] < 0, -1, 1)
+    N = np.vstack([nn, nn])
+    tri = [q for i in range(n - 1) for q in ((i, i + 1, n + i), (i + 1, n + i + 1, n + i))]
+    uv = rng.uniform(0, 1, 2) + P[:, [0, 2]] / 0.3
+    t.add("paint", P, N, uv, tri, tone * rng.uniform(0.85, 1.05))
+    t.add("paint", P - N * 0.0012, -N, uv, [q[::-1] for q in tri], lit(0.86, 0.79, 0.63) if kind == "peel" else tone * 0.8)
 
 
 def leaf(t, at, up, long, tint):
@@ -174,26 +252,31 @@ def rain_barrel():
         # Its top end, and what shows of its inside above the lid.
         q = np.array([a + 0.004, b - 0.004])
         ri = re - 0.026
-        P = np.array([[r * np.cos(x), y, r * np.sin(x)] for r, y in ((re - 0.005, y0 + H), (ri, y0 + H - 0.002), (ri - 0.002, y0 + H - 0.042)) for x in q])
+        P = np.array([[r * np.cos(x), y, r * np.sin(x)] for r, y in ((re - 0.005, y0 + H), (ri, y0 + H - 0.002), (ri - 0.002, y0 + H - 0.021)) for x in q])
         top, inn = np.array([0, 1.0, 0]), np.array([-np.cos(q.mean()), 0, -np.sin(q.mean())])
         e = rng.uniform(0.1, 0.35, 2)
         t.add("cut", P[:4], np.tile(top, (4, 1)), e + (P[:4][:, [0, 2]] - P[0][[0, 2]]) * 1.6, [[0, 1, 2], [1, 3, 2]], tone * 0.9)
         t.add("oak", P[2:], np.tile(inn, (4, 1)), np.array([[0, 0], [0, 0.06], [0.04, 0], [0.04, 0.06]]) + rng.uniform(0, 1, 2), [[0, 1, 2], [1, 3, 2]], tone * 0.85)
     # The lid, and the mouth in it.
-    yl = y0 + H - 0.040
+    yl = y0 + H - 0.019
     q = np.linspace(0, TAU, 49)[:-1]
     c = np.stack([np.cos(q), np.sin(q)], 1) * (re - 0.027)
     t.plate(c, lambda p, d: (np.stack([p[:, 0], np.full(len(p), yl - d), p[:, 1]], 1), np.tile([0, 1.0, 0], (len(p), 1))), 0.01, "oak", lambda p: np.stack([0.37 + p[:, 0] / S["oak"], 0.52 + p[:, 1] / S["oak"]], 1), 0.95)
-    mx, mz, mr = -0.05, 0.03, 0.088
+    mx, mz, mr = 0.0, 0.0, 0.112
     t.put(None, (mx, yl, mz))
-    t.turned([(mr + 0.014, 0.0), (mr + 0.014, 0.010), (mr + 0.010, 0.014), (mr, 0.014), (mr - 0.003, 0.004)], "zinc", 36, S["zinc"], tint=0.92)
+    t.turned([(mr + 0.024, 0.0), (mr + 0.024, 0.007), (mr + 0.006, 0.010), (mr + 0.004, 0.030), (mr + 0.007, 0.034), (mr + 0.004, 0.037), (mr, 0.034), (mr - 0.001, 0.004)], "zinc", 40, S["zinc"], tint=0.92)
     t.put()
+    for v in np.arange(4) * TAU / 4 + 0.4:
+        head(t, (mx + (mr + 0.015) * np.cos(v), yl + 0.0085, mz + (mr + 0.015) * np.sin(v)), (0, 1, 0), "zinc", 0.0045, 0.0022, 0.7, 6)
     q = np.linspace(0, TAU, 33)[:-1]
     t.end(np.stack([mx + mr * np.cos(q), np.full(32, yl + 0.002), mz + mr * np.sin(q)], 1), (0, 1, 0), "iron", tint=0.30)
-    for k in np.linspace(-1, 1, 23)[1:-1]:
+    # The mesh is a shallow dome: leaves slide off one, and lie on a flat one.
+    up_ = lambda x, z: yl + 0.034 + 0.026 * (1 - (x * x + z * z) / (mr * mr))
+    for k in np.linspace(-1, 1, 25)[1:-1]:
         h = mr * np.sqrt(1 - k * k)
-        for a, b in (((mx + k * mr, yl + 0.0085, mz - h), (mx + k * mr, yl + 0.0085, mz + h)), ((mx - h, yl + 0.0092, mz + k * mr), (mx + h, yl + 0.0092, mz + k * mr))):
-            t.pole([a, b], 0.0007, "zinc", 3, S["zinc"], 0.1, caps=(False, False), tint=0.85)
+        u = np.linspace(-h, h, 7)
+        for px, pz, y in ((np.full(7, k * mr), u, 0.0), (u, np.full(7, k * mr), 0.0009)):
+            t.pole(np.stack([mx + px, up_(px, pz) + y, mz + pz], 1), 0.0009, "zinc", 3, S["zinc"], 0.1, caps=(False, False), tint=0.85)
     # Six hoops of steel, each lapped and riveted.
     for y, h in ((0.022, 0.044), (0.150, 0.038), (0.285, 0.036), (H - 0.285, 0.036), (H - 0.150, 0.038), (H - 0.022, 0.044)):
         lo, hi = max(0.0, y - h / 2), min(H, y + h / 2)
@@ -212,12 +295,20 @@ def rain_barrel():
     t.put(None, (0, y0 + 0.085, r + 0.001))
     tap(t, wheel=False, scale=0.92)
     t.put()
-    a = -0.5
+    a = -0.62
     r = float(rr(H - 0.085))
     d = np.array([np.cos(a), 0, np.sin(a)])
-    p = d * (r - 0.01) + [0, y0 + H - 0.085, 0]
-    t.pole([p, p + d * 0.05], 0.0155, "brass", 14, S["brass"], 0.1, caps=(False, True), cap="iron", tint=0.9)
+    yo = y0 + H - 0.085
+    p = d * (r - 0.01) + [0, yo, 0]
     t.pole([p + d * 0.008, p + d * 0.020], 0.0245, "brass", 6, S["brass"], 0.1, caps=(True, True), cap="brass", tint=0.95)
+    t.pole([p, p + d * 0.050], 0.0135, "brass", 14, S["brass"], 0.1, caps=(False, False), tint=0.9)
+    # And from it a hose down its side and away over the grass.
+    e = np.array([-d[2], 0, d[0]])
+    way = [d * (r + 0.026) + [0, yo, 0], d * (r + 0.062) + [0, yo - 0.004, 0], d * (r + 0.094) + [0, yo - 0.040, 0], d * (r + 0.101) + e * 0.004 + [0, yo - 0.12, 0], d * (rb + 0.062) + e * 0.014 + [0, yo - 0.40, 0],
+           d * (rb + 0.050) + e * 0.030 + [0, 0.30, 0], d * (rb + 0.064) + e * 0.046 + [0, 0.10, 0], d * (rb + 0.115) + e * 0.075 + [0, 0.026, 0], d * (rb + 0.22) + e * 0.13 + [0, 0.0155, 0], d * (rb + 0.35) + e * 0.24 + [0, 0.0155, 0], d * (rb + 0.43) + e * 0.40 + [0, 0.0155, 0]]
+    hose = lit(0.22, 0.34, 0.25)
+    t.pole(curve(way, 54), 0.0150, "paint", 10, S["paint"], 0.1, caps=(False, True), cap="iron", tint=hose)
+    t.pole([p + d * 0.030, p + d * 0.044], 0.0172, "zinc", 14, S["zinc"], 0.1, caps=(True, True), cap="zinc", tint=0.8)
     return t
 
 
@@ -230,30 +321,37 @@ def tap(t, wheel=True, scale=1.0, group=None):
 
     def go(path, r, sides=16, tint=1.0, caps=(False, False), look="brass", cap="brass"):
         t.pole(np.asarray(path, float) * k, np.asarray(r, float) * k, look, sides, S[look], 0.12, caps=caps, cap=cap, tint=tint, group=group, capsize=0.3)
-    go([(0, 0, 0), (0, 0, 0.003), (0, 0, 0.007), (0, 0, 0.009)], [0.0290, 0.0290, 0.0265, 0.0150], 24, 0.95)
-    go([(0, 0, 0.008), (0, 0, 0.030)], [0.0118, 0.0118])
-    go([(0, 0, 0.028), (0, 0, 0.0285), (0, 0, 0.044), (0, 0, 0.0445)], [0.010, 0.0168, 0.0168, 0.010], 6, 1.02)      # the nut
-    go([(0, 0, 0.043), (0, 0, 0.055), (0, 0.001, 0.066), (0, 0, 0.078), (0, -0.003, 0.088)], [0.0125, 0.0150, 0.0165, 0.0150, 0.0125])      # its body
-    a = np.linspace(0, 1, 8) * np.pi * 0.44
-    path = np.stack([0 * a, -0.003 - 0.034 * (1 - np.cos(a)), 0.086 + 0.034 * np.sin(a)], 1)
-    go(np.vstack([path, [[0, path[-1][1] - 0.012, path[-1][2] + 0.002]]]), np.r_[np.linspace(0.0122, 0.0112, 8), 0.0112], 16)
-    e = path[-1] + [0, -0.012, 0.002]
-    y = np.linspace(0, 1, 15)
-    go(np.stack([0 * y + e[0], e[1] - y * 0.017, 0 * y + e[2] + 0.0004], 1), 0.0128 + 0.0012 * np.sign(np.sin(y * np.pi * 7)) * (y > 0.02), 16, 1.05, (False, True), cap="iron")
-    go([(0, 0.012, 0.066), (0, 0.022, 0.066), (0, 0.0225, 0.066), (0, 0.031, 0.066), (0, 0.0315, 0.066), (0, 0.041, 0.066)], [0.0105, 0.0105, 0.0128, 0.0128, 0.0048, 0.0048], 12)      # its neck
+    go([(0, 0, 0), (0, 0, 0.0025), (0, 0, 0.0060), (0, 0, 0.0085), (0, 0, 0.0100)], [0.0315, 0.0315, 0.0300, 0.0250, 0.0165], 28, 0.95)
+    go([(0, 0, 0.009), (0, 0, 0.021)], [0.0142, 0.0142], 18)
+    go([(0, 0, 0.0195), (0, 0, 0.0200), (0, 0, 0.0215), (0, 0, 0.0365), (0, 0, 0.0380), (0, 0, 0.0385)], [0.012, 0.0186, 0.0198, 0.0198, 0.0186, 0.012], 6, 1.02)      # the nut, its corners eased
+    # The body: a bulb round the valve's seat, drawn in where it meets the nut and the spout.
+    z = np.array([0.0375, 0.043, 0.049, 0.056, 0.064, 0.072, 0.079, 0.085, 0.091])
+    go(np.stack([0 * z, -0.0005 - 0.0020 * np.sin((z - 0.0375) / 0.0535 * np.pi), z], 1), [0.0140, 0.0158, 0.0190, 0.0216, 0.0224, 0.0214, 0.0188, 0.0160, 0.0146], 22)
+    a = np.linspace(0, 1, 9) * np.pi * 0.43
+    path = np.stack([0 * a, -0.0015 - 0.030 * (1 - np.cos(a)), 0.089 + 0.030 * np.sin(a)], 1)
+    go(np.vstack([path, [[0, path[-1][1] - 0.008, path[-1][2] + 0.0014]]]), np.r_[np.linspace(0.0148, 0.0132, 9), 0.0130], 20)
+    e = path[-1] + [0, -0.007, 0.0012]
+    go([e, e + [0, -0.0010, 0], e + [0, -0.0052, 0.0004], e + [0, -0.0062, 0.0004]], [0.0135, 0.0168, 0.0168, 0.0140], 20, 1.02)      # a bead where the threads begin
+    y = np.linspace(0, 1, 21)
+    go(np.stack([0 * y, e[1] - 0.006 - y * 0.0175, 0 * y + e[2] + 0.0008], 1), 0.0139 + 0.0010 * np.sin(y * np.pi * 9.5), 20, 1.05, (False, True), cap="iron")
+    # The bonnet: a neck out of the body, its nut, the packing nut on that, and the stem.
+    go([(0, 0.0165, 0.064), (0, 0.0235, 0.064)], [0.0150, 0.0138], 18)
+    go([(0, 0.0230, 0.064), (0, 0.0234, 0.064), (0, 0.0245, 0.064), (0, 0.0325, 0.064), (0, 0.0338, 0.064), (0, 0.0342, 0.064)], [0.011, 0.0160, 0.0170, 0.0170, 0.0160, 0.009], 6, 1.03)
+    go([(0, 0.0335, 0.064), (0, 0.0338, 0.064), (0, 0.0400, 0.064), (0, 0.0408, 0.064)], [0.008, 0.0112, 0.0112, 0.0070], 6, 0.98)
+    go([(0, 0.040, 0.064), (0, 0.054, 0.064)], [0.0046, 0.0046], 10, 0.95)
     if wheel:
-        m = np.array([0, 0.043, 0.066])
+        m = np.array([0, 0.054, 0.064])
         q = np.linspace(0, TAU, 25)
-        wob = 0.0265 + 0.0022 * np.cos(q * 6)
+        wob = 0.0300 + 0.0024 * np.cos(q * 6)
         red = np.array([0.62, 0.10, 0.075])
-        t.pole((m + np.stack([wob * np.cos(q), 0 * q, wob * np.sin(q)], 1)) * k, 0.0043 * k, "paint", 8, S["paint"], 0.1, caps=(False, False), tint=red, group=group)
+        t.pole((m + np.stack([wob * np.cos(q), 0 * q, wob * np.sin(q)], 1)) * k, 0.0050 * k, "paint", 9, S["paint"], 0.1, caps=(False, False), tint=red, group=group)
         for v in np.arange(6) * TAU / 6:
-            t.pole(np.array([m + [0, 0.001, 0], m + [0.025 * np.cos(v), 0, 0.025 * np.sin(v)]]) * k, 0.0030 * k, "paint", 6, S["paint"], 0.1, caps=(False, False), tint=red, group=group)
+            t.pole(np.array([m + [0, 0.001, 0], m + [0.0285 * np.cos(v), 0, 0.0285 * np.sin(v)]]) * k, 0.0034 * k, "paint", 7, S["paint"], 0.1, caps=(False, False), tint=red, group=group)
         go([m + [0, -0.004, 0], m + [0, 0.004, 0], m + [0, 0.0075, 0]], [0.0075, 0.0075, 0.0045], 10, 1.0, (False, True))
     else:
         q = np.linspace(0, 1, 6)
-        t.bar(np.stack([0 * q, 0.043 + 0.006 * np.sin(q * np.pi), 0.066 + q * 0.055], 1) * k, np.interp(q, [0, 0.4, 1], [0.011, 0.009, 0.014]) * k, 0.0045 * k, "brass", up=(1, 0, 0), soft=0.0015, sheet=S["brass"], group=group)
-        go([(0, 0.038, 0.066), (0, 0.048, 0.066)], [0.0085, 0.0070], 6, 1.0, (False, True))
+        t.bar(np.stack([0 * q, 0.0540 + 0.006 * np.sin(q * np.pi), 0.064 + q * 0.058], 1) * k, np.interp(q, [0, 0.4, 1], [0.011, 0.009, 0.014]) * k, 0.0045 * k, "brass", up=(1, 0, 0), soft=0.0015, sheet=S["brass"], group=group)
+        go([(0, 0.049, 0.064), (0, 0.059, 0.064)], [0.0085, 0.0070], 6, 1.0, (False, True))
     return t
 
 
@@ -267,9 +365,14 @@ def fire_pit():
     R, H, th = 0.5, 0.36, 0.006
     q = np.linspace(0, np.pi * 1.5, 10)
     roll = np.stack([R + 0.019 + 0.019 * np.cos(np.pi - q), H - 0.019 + 0.019 * np.sin(np.pi - q) * 1.0], 1)
-    t.turned(np.vstack([[(R, 0.0), (R, 0.10), (R, 0.22), (R, H - 0.036)]]), "rust", 72, S["rust"], tint=1.0)
-    t.turned(np.vstack([[(R - th, H - 0.016)], roll]), "rust", 72, S["rust"], tint=np.array([1.06, 1.0, 0.94]), sharp=1.2, flip=True)
-    t.turned([(R - th, H - 0.016), (R - th, 0.24), (R - th, 0.12), (R - th, 0.0)], "rust", 72, S["rust"], tint=np.array([0.36, 0.38, 0.42]), flip=False)
+    ys, around = np.linspace(0.0, H - 0.036, 12), np.linspace(0, TAU, 73)
+    lick = sum(a * np.cos(k * around + rng.uniform(0, TAU)) for k, a in ((2, 0.030), (3, 0.034), (5, 0.028), (7, 0.022), (11, 0.016), (17, 0.010)))
+    soot = np.clip((ys[:, None] + lick[None] - 0.175) / 0.13, 0, 1) ** 1.4
+    damp = np.exp(-ys[:, None] / 0.028)
+    skin = (1 - 0.70 * soot)[..., None] * (1 - soot[..., None] * np.array([0.10, 0.04, 0.0])) * (1 - 0.30 * damp)[..., None]
+    t.turned([(R, y) for y in ys], "rust", 72, S["rust"], tint=skin.reshape(-1, 3))
+    t.turned(np.vstack([[(R - th, H - 0.016)], roll]), "rust", 72, S["rust"], tint=np.array([0.50, 0.50, 0.52]), sharp=1.2, flip=True)
+    t.turned([(R - th, H - 0.016), (R - th, 0.24), (R - th, 0.12), (R - th, 0.0)], "rust", 72, S["rust"], tint=np.array([0.24, 0.26, 0.30]), flip=False)
     # Where it is welded, and the feet it stands on.
     y = np.linspace(0.004, H - 0.034, 24)
     v = 2.35
@@ -409,7 +512,7 @@ def bench():
     t = Thing(71)
     rng = t.rng
     L, w = 1.8, 0.042
-    seat = curve([(0.268, 0.418), (0.215, 0.4335), (0.10, 0.4235), (-0.03, 0.4115), (-0.145, 0.412)], 40)        # (z, y): under the slats
+    seat = curve([(0.246, 0.4195), (0.200, 0.4335), (0.09, 0.4235), (-0.035, 0.4115), (-0.148, 0.412)], 40)        # (z, y): under the slats
     back = curve([(-0.183, 0.445), (-0.205, 0.55), (-0.236, 0.70), (-0.268, 0.832)], 30)
 
     def frame_(x, arm, group):
@@ -417,7 +520,7 @@ def bench():
             q = curve(p, n) if len(p) > 2 else np.asarray(p, float)
             t.bar(np.stack([np.full(len(q), x), q[:, 1], q[:, 0]], 1), wide, thick, "iron", up=up, soft=0.004, sheet=S["iron"], group=group, **k)
         # The front leg, down from the seat to a foot turned out; the back one, up into the back.
-        bar([(0.244, 0.408), (0.247, 0.33), (0.205, 0.20), (0.212, 0.09), (0.262, 0.012)], np.interp(np.linspace(0, 1, 26), [0, 0.3, 0.8, 1], [0.030, 0.026, 0.021, 0.018]))
+        bar([(0.262, 0.408), (0.254, 0.33), (0.206, 0.20), (0.212, 0.09), (0.262, 0.012)], np.interp(np.linspace(0, 1, 26), [0, 0.3, 0.8, 1], [0.030, 0.026, 0.021, 0.018]))
         bar([(-0.283, 0.012), (-0.232, 0.10), (-0.198, 0.22), (-0.166, 0.36), (-0.176, 0.455), (-0.200, 0.565), (-0.231, 0.710), (-0.262, 0.838)], np.interp(np.linspace(0, 1, 40), [0, 0.3, 0.5, 1], [0.018, 0.023, 0.028, 0.016]), n=40)
         bar(np.stack([seat[:, 0], seat[:, 1] - 0.012], 1)[::4], 0.024)
         # Between the legs, a bow with a ring in it.
@@ -430,9 +533,9 @@ def bench():
             box(t, (x - 0.034, 0.0, z - 0.036), (x + 0.034, 0.012, z + 0.036), "iron", 1.0, 0.004, group)
             head(t, (x + 0.021, 0.012, z), (0, 1, 0), "zinc", 0.0075, 0.005, 0.6, 6, group)
         if arm:
-            bar([(-0.226, 0.655), (-0.12, 0.668), (0.02, 0.668), (0.14, 0.660), (0.218, 0.632), (0.252, 0.582), (0.236, 0.536), (0.204, 0.540), (0.204, 0.566)], np.r_[np.full(24, 0.017), np.linspace(0.017, 0.010, 12)], n=36)
-            bar([(0.244, 0.410), (0.262, 0.470), (0.236, 0.530), (0.222, 0.585), (0.232, 0.612)], 0.017, w * 0.85, n=18)
-    for x, arm, g in ((-L / 2 + 0.1, True, "left"), (L / 2 - 0.1, True, "right"), (0.0, False, "third")):
+            bar([(-0.232, 0.690), (-0.13, 0.697), (0.02, 0.694), (0.150, 0.683), (0.236, 0.651), (0.272, 0.598), (0.256, 0.550), (0.222, 0.552), (0.221, 0.580)], np.r_[np.full(24, 0.017), np.linspace(0.017, 0.010, 12)], n=36)
+            bar([(0.262, 0.408), (0.279, 0.470), (0.258, 0.530), (0.240, 0.590), (0.251, 0.632)], 0.017, w * 0.85, n=18)
+    for x, arm, g in ((-L / 2 + 0.052, True, "left"), (L / 2 - 0.052, True, "right"), (0.0, False, "third")):
         frame_(x, arm, g)
 
     def along(line, at):
@@ -445,18 +548,18 @@ def bench():
         n = np.array([-d[1], d[0]])                      # out of the slat's face
         n = n if n @ face > 0 else -n
         c = p + n * thick / 2
-        t.board((-L / 2, c[1] + rng.normal(0, 0.0008), c[0]), (L / 2, c[1] + rng.normal(0, 0.0008), c[0]), wide, thick, "slat", up=(0, n[1], n[0]), soft=0.0065, strips=12, ends="cut", tint=rng.uniform(0.94, 1.05), group="slats", lane=0.03, endtint=np.array([0.85, 0.62, 0.46]), seg=0.30)
-        for g, x in (("left", -L / 2 + 0.1), ("right", L / 2 - 0.1), ("third", 0.0)):
+        t.board((-L / 2, c[1] + rng.normal(0, 0.0008), c[0]), (L / 2, c[1] + rng.normal(0, 0.0008), c[0]), wide, thick, "slat", up=(0, n[1], n[0]), soft=0.0065, strips=8, sheet=S["slat"], ends="cut", tint=rng.uniform(0.84, 1.10) * np.array([1.0, rng.uniform(0.96, 1.01), rng.uniform(0.90, 1.0)]), group="slats", lane=0.03, endtint=np.array([0.72, 0.62, 0.54]), seg=0.30)
+        for g, x in (("left", -L / 2 + 0.052), ("right", L / 2 - 0.052), ("third", 0.0)):
             q = p + n * (thick - 0.0004)
             head(t, (x, q[1], q[0]), (0, n[1], n[0]), "zinc", 0.0085, 0.0034, 0.72, 10, g)
     _, _, far = along(seat, 0)
-    wide, gap = 0.0775, 0.0125
+    wide, gap = 0.0700, 0.0125
     for k in range(5):
-        p, d, _ = along(seat, 0.014 + wide / 2 + k * (wide + gap))
+        p, d, _ = along(seat, 0.004 + wide / 2 + k * (wide + gap))
         slat(p, d, wide, 0.030, np.array([0, 1.0]))
-    for k in range(3):
-        p, d, _ = along(back, 0.105 + k * 0.1055)
-        slat(p, d, 0.093, 0.027, np.array([1.0, 0.2]))
+    for at in (0.092, 0.192, 0.306):                     # (the arms go in between the second and the third)
+        p, d, _ = along(back, at)
+        slat(p, d, 0.088, 0.027, np.array([1.0, 0.2]))
     return t
 
 
@@ -588,7 +691,7 @@ def downspout():
     tone = np.array([0.80, 0.79, 0.755])
     sec = section(0.080, 0.058)
     z = 0.040
-    sweep(t, [(0, 0.27, z), (0, 0.77, z), (0, 1.27, z)], sec, "paint", (0, 0, 1), tone, "pipe")
+    sweep(t, [(0, 0.27, z), (0, 0.283, z), (0, 0.30, z), (0, 0.36, z), (0, 0.77, z), (0, 1.24, z), (0, 1.27, z)], sec, "paint", (0, 0, 1), tone, "pipe")
     # The elbow at the foot, crimped, and the length that carries the water out.
     a = np.linspace(0, 1, 9) * np.pi * 0.42
     bend = np.stack([0 * a, 0.205 - 0.070 * np.sin(a), z + 0.070 * (1 - np.cos(a))], 1)

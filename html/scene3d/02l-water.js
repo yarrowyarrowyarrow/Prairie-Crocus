@@ -165,6 +165,8 @@ vec3 wtSky( vec3 d ) {
   float s = clamp( dot( d, normalize( uSunDir ) ), 0.0, 1.0 );
   return mix( uZenith, uHorizon, pow( 1.0 - clamp( d.y, 0.0, 1.0 ), 2.2 ) ) + uSunGlow * ( pow( s, 350.0 ) * 1.1 + pow( s, 24.0 ) * uGlowAmt );
 }
+// How deep it is drawn at a place, by how far that is from the edge.
+float wtBottom( vec2 at ) { return WT_DEEP * ( 1.0 - exp( - texture2D( uWtFar, ( at - uWtBox.xy ) * uWtBox.zw ).r * WT_REACH / WT_SHELF * 1.3 ) ); }
 // Which way the surface leans: long low waves and short ones, over calm places.
 vec2 wtLean( vec2 m, float wide ) {
   vec4 slow = texture2D( uGdWide, m / 5.3 + uTime * vec2( 0.006, 0.004 ) ), quick = texture2D( uGdWide, m / 1.7 - uTime * vec2( 0.011, 0.017 ) );
@@ -172,8 +174,9 @@ vec2 wtLean( vec2 m, float wide ) {
   vec2 lean = vec2( 0.0 ), p = m + 0.06 * ( quick.gb - 0.5 );
   const float TAU = 6.2832;
   for ( int i = 0; i < 6; i ++ ) {
-    float f = float( i ), a = 0.6 + f * 2.4 + ( slow.g - 0.5 ) * 0.5, long_ = 0.62 * pow( 0.68, f ); vec2 d = vec2( cos( a ), sin( a ) );
-    lean += d * cos( TAU * ( dot( p, d ) / long_ + uTime * 0.4 / sqrt( long_ ) + 0.22 * quick.a ) ) * 0.016 * smoothstep( 0.5, 0.2, wide / long_ );
+    float f = float( i ), a = 0.6 + f * 2.4, long_ = 0.62 * pow( 0.68, f );      // (which way each runs is the same all over: turned by a map it is that map's contours, V5.12)
+    vec2 d = vec2( cos( a ), sin( a ) );
+    lean += d * cos( TAU * ( dot( p, d ) / long_ + uTime * 0.4 / sqrt( long_ ) + 0.22 * quick.a + ( slow.g - 0.5 ) * ( 0.7 + 0.35 * f ) ) ) * 0.016 * smoothstep( 0.5, 0.2, wide / long_ );
   }
   return lean * amp;
 }
@@ -214,12 +217,19 @@ vec3 wtRound( vec3 p, vec3 r, vec3 light, out float left ) {
 `;
 const _WT_MAP = `
 vec2 wtM = vec2( vWtW.x, - vWtW.z ); wtV = normalize( cameraPosition - vWtW );
-float wtWide = max( length( dFdx( wtM ) ), length( dFdy( wtM ) ) ), wtDist = texture2D( uWtFar, ( wtM - uWtBox.xy ) * uWtBox.zw ).r * WT_REACH;
+float wtWide = max( length( dFdx( wtM ) ), length( dFdy( wtM ) ) );
 vec2 wtSlope = wtLean( wtM, wtWide ); wtN = normalize( vec3( - wtSlope.x, 1.0, wtSlope.y ) );
 float wtCos = clamp( dot( wtN, wtV ), 0.02, 1.0 ); wtBack = 0.02 + 0.98 * pow( 1.0 - wtCos, 5.0 );
-// Down through it: bent toward the upright, so the bottom stands higher than it lies.
-float wtDeep = WT_DEEP * ( 1.0 - exp( - wtDist / WT_SHELF * 1.3 ) ), wtDown = sqrt( 1.0 - ( 1.0 - wtV.y * wtV.y ) / 1.777 );
-vec2 wtAt = wtM - vec2( wtV.x, - wtV.z ) / 1.333 / wtDown * wtDeep - wtSlope * wtDeep * 1.4;
+// Down through it: bent toward the upright, so the bottom stands higher than it lies; and on until it meets the bottom,
+// which rises toward every shore (by how deep it is right under the surface, the far bank was drawn out into streaks: V5.12).
+float wtDown = sqrt( 1.0 - ( 1.0 - wtV.y * wtV.y ) / 1.777 ), wtDeep = 0.0, wtOver = wtBottom( wtM ), wtWas = 0.0;
+vec2 wtGo = - vec2( wtV.x, - wtV.z ) / 1.333 / wtDown - wtSlope * 1.4;
+for ( int i = 1; i <= 9; i ++ ) {
+  float z = float( i ) / 9.0 * WT_DEEP, left = wtBottom( wtM + wtGo * z ) - z;
+  if ( left <= 0.0 ) { wtDeep = mix( wtWas, z, wtOver / max( wtOver - left, 1e-4 ) ); break; }
+  wtDeep = wtWas = z; wtOver = left;
+}
+vec2 wtAt = wtM + wtGo * wtDeep;
 vec3 wtStones = texture2D( uWtStones, wtAt * uWtStone ).rgb; float wtSilt = smoothstep( 0.05, 0.34, wtDeep + 0.16 * ( texture2D( uGdWide, wtAt / 1.1 ).a - 0.5 ) );
 vec3 wtFloor = mix( wtStones * vec3( 0.62, 0.6, 0.5 ), vec3( 0.075, 0.062, 0.036 ), wtSilt * 0.85 );
 vec3 wtLost = exp( - vec3( 3.4, 2.5, 3.7 ) * wtDeep * ( 1.0 / wtDown + 1.0 ) );

@@ -212,9 +212,12 @@ function buildKindExtras(group, sc) {
     rocks.push(...(s.rocks || []));
   }
   _mulchRings(group, sc.mulch_rings, t, m);       // V3.76
+  if (typeof buildScorch === 'function') buildScorch(group, sc);     // V5.12, 02n-lie.js
   if (typeof buildTufts === 'function') buildTufts(group, sc);       // V5.12, 02p-tufts.js
+  if (typeof buildBlades === 'function') buildBlades(group, sc);     // V5.12, 02r-blades.js
+  if (typeof buildLoose === 'function') buildLoose(group, sc);       // V5.12, 02s-loose.js
   for (const ln of sc.lines || [])
-    if (ln.kind === 'strip' && ln.floor_m && !ln.laid)
+    if (ln.kind === 'strip' && ln.floor_m && !(group.userData.dug && group.userData.dug.has(ln)))
       for (const ring of _ribbonRings(ln.points || [], ln.floor_m))
         _surfaceMesh(group, ring, ln.look === 'swale' ? 'river' : 'rain_floor', siteMat(ln.look === 'swale' ? 'river' : 'rain_floor', m), t, 'floor');
   const edge = typeof edgeStones === 'function' ? edgeStones(sc) : [];

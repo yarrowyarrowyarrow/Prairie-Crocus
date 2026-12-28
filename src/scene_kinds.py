@@ -32,6 +32,7 @@ from __future__ import annotations
 import math
 import random
 import zlib
+from functools import lru_cache
 from typing import Optional
 
 from src import yard_kinds
@@ -72,6 +73,20 @@ ROCK_EDGE_M = 0.05
 ROCK_PLANT_M = 0.11
 ROCK_LEAST_M = 0.04
 ROCK_MAX = 220
+#: An outline that soil, water or plants make is drawn as a curve through its
+#: points (``soft``, V5.12, F431). A corner this near square, at the end of a side
+#: at least this share of the outline's width, is meant, and stays: a round one
+#: clicked by hand has a square corner by chance, between two short sides. The
+#: curve cuts at most this share of the width off a corner, and never less nor
+#: more than so far. What somebody lays or builds keeps every corner.
+SQUARE_DEG = (78.0, 102.0)
+SQUARE_SIDE = 0.4
+SOFT_CUT = 0.05
+SOFT_CUT_M = (0.18, 0.6)
+BUILT = ("patio", "deck", "custom")
+#: And a corner this near to something else drawn lies against it: the widest
+#: gap that is the drawing's and not the yard's (``scene_seams.SEAM_M``).
+BESIDE_M = 0.3
 #: A fence's height by its kind: ``yard_kinds``'s since V3.74, so the shade
 #: map casts a board fence at the height the 3D draws it.
 FENCE_HEIGHT_M = yard_kinds.FENCE_HEIGHT_M
@@ -112,6 +127,149 @@ def inset(ring: list, by_m: float) -> Optional[list]:
 def _width(ring: list) -> float:
     xs, ys = [p[0] for p in ring], [p[1] for p in ring]
     return min(max(xs) - min(xs), max(ys) - min(ys))
+
+
+def soft(points: list, closed: bool = True, kept=None) -> list:
+    """``points`` with a curve at each corner nobody would have built (V5.12).
+
+    A person says where a pond or a bed goes round in half a dozen clicks, and
+    what they mean is the curve through them: in the picture the straight sides
+    of such an outline were the first thing that said *drawing*. So a corner is
+    rounded, from no more than half way along the side before it to no more than
+    half way along the one after. **A square corner at the end of a long side is
+    meant** and stays (:data:`SQUARE_DEG`), and so does a line that hardly turns,
+    and a corner that ``kept`` says lies against something. The curve keeps inside what was
+    drawn by :data:`SOFT_CUT` of its width at the most.
+
+    For the picture alone: every sum in the app is of the outline as drawn."""
+    n = len(points)
+    if n < 3:
+        return points
+    wide, out = _width(points), []
+    cut = max(SOFT_CUT_M[0], min(SOFT_CUT_M[1], SOFT_CUT * wide))
+    for i, (x, y) in enumerate(points):
+        if not closed and i in (0, n - 1):
+            out.append([x, y])
+            continue
+        (px, py), (qx, qy) = points[i - 1], points[(i + 1) % n]
+        before, after = math.hypot(x - px, y - py), math.hypot(qx - x, qy - y)
+        if min(before, after) < 1e-6:
+            continue
+        ax, ay = (x - px) / before, (y - py) / before
+        bx, by = (qx - x) / after, (qy - y) / after
+        turn = abs(math.degrees(math.atan2(ax * by - ay * bx, ax * bx + ay * by)))
+        reach = min(before / 2, after / 2,
+                    2 * cut / max(1e-6, math.sin(math.radians(turn / 2))))
+        if (turn < 4.0 or (SQUARE_DEG[0] <= turn <= SQUARE_DEG[1]
+                           and max(before, after) >= SQUARE_SIDE * wide)
+                or (kept and kept((x - reach * ax, y - reach * ay), (x, y),
+                                  (x + reach * bx, y + reach * by)))):
+            out.append([x, y])
+            continue
+        steps = max(2, min(9, math.ceil(turn / 9.0)))
+        for k in range(steps + 1):
+            t = k / steps
+            back, on = reach * (1 - t) ** 2, reach * t ** 2
+            p = [round(x - back * ax + on * bx, 3),
+                 round(y - back * ay + on * by, 3)]
+            if not out or math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 0.004:
+                out.append(p)
+    if closed and len(out) > 1 and math.hypot(out[0][0] - out[-1][0],
+                                              out[0][1] - out[-1][1]) <= 0.004:
+        out.pop()
+    return out if len(out) >= 3 else points
+
+
+def _apart(a, b, c, d) -> float:
+    """How far the length ``a`` to ``b`` is from ``c`` to ``d``."""
+    side = lambda p, q, r: ((q[0] - p[0]) * (r[1] - p[1])            # noqa: E731
+                            - (q[1] - p[1]) * (r[0] - p[0]))
+    if (side(a, b, c) > 0) != (side(a, b, d) > 0) and (
+            (side(c, d, a) > 0) != (side(c, d, b) > 0)):
+        return 0.0
+    return min(_edge_distance(*p, [q, r]) for p, q, r in (
+        (a, c, d), (b, c, d), (c, a, b), (d, a, b)))
+
+
+def against(things, wide: float = 0.0):
+    """:func:`soft`'s ``kept``: does the corner it would take off lie within
+    :data:`BESIDE_M` of any of ``things``, ``(points, half its width)`` each?
+    ``wide`` is half the width of what the corner is the middle of."""
+    boxed = [(min(p[0] for p in ps), min(p[1] for p in ps),
+              max(p[0] for p in ps), max(p[1] for p in ps), ps, half)
+             for ps, half in things if len(ps) > 1]
+
+    def kept(back, at, on) -> bool:
+        x0, x1 = min(back[0], at[0], on[0]), max(back[0], at[0], on[0])
+        y0, y1 = min(back[1], at[1], on[1]), max(back[1], at[1], on[1])
+        for a0, b0, a1, b1, points, half in boxed:
+            far = BESIDE_M + wide + half
+            if a0 > x1 + far or a1 < x0 - far or b0 > y1 + far or b1 < y0 - far:
+                continue
+            for c, d in zip(points, points[1:]):
+                if (min(c[0], d[0]) > x1 + far or max(c[0], d[0]) < x0 - far
+                        or min(c[1], d[1]) > y1 + far or max(c[1], d[1]) < y0 - far):
+                    continue
+                if min(_apart(back, at, c, d), _apart(at, on, c, d)) < far:
+                    return True
+        return False
+    return kept
+
+
+def outlines(areas: list, proj, beside=()) -> list:
+    """The outline each drawn area has in the picture, for ``areas`` as
+    ``(feature, ring)``: as it was drawn where somebody built it (:data:`BUILT`,
+    a raised bed), else :func:`soft`. A path drawn as a line (V3.82) is its
+    middle made a curve, at its width.
+
+    **What was drawn to meet goes on meeting**: a corner that lies
+    :func:`against` another of the areas, or anything in ``beside`` (a house, a
+    fence, the yard's own outline), is kept as it is. Rounded off, the example
+    park's beds were notched with lawn again where they lie side by side (V4.94,
+    ``src/scene_seams.py``)."""
+    rows = []
+    for f, ring in areas:
+        k, props = yard_kinds.kind_of(f), f.get("properties") or {}
+        middle, width = props.get("centre_line") or (), props.get("width_m")
+        built = k is None or k.key in BUILT or bool(props.get("raised_cm"))
+        line = (tuple(tuple(proj.to_xy(la, ln)) for la, ln in middle)
+                if width and len(middle) > 2 and not built else ())
+        rows.append(("built" if built else k.look, tuple(map(tuple, ring)), line,
+                     float(width) / 2 if line else 0.0))
+    return [[list(p) for p in ring] for ring in _outlines(
+        tuple(rows), tuple((tuple(map(tuple, ps)), half) for ps, half in beside))]
+
+
+@lru_cache(maxsize=8)
+def _outlines(rows: tuple, beside: tuple) -> tuple:
+    """:func:`outlines`, once for a design: no month and no year changes any.
+    (A lawn is no neighbour: what is left between it and a bed is lawn.)"""
+    lies = [(i, (ring + ring[:1], 0.0)) for i, (look, ring, _line, _half)
+            in enumerate(rows) if look != "lawn"]
+    out = []
+    for i, (look, ring, line, half) in enumerate(rows):
+        if look == "built":
+            out.append(ring)
+            continue
+        near = [thing for j, thing in lies if j != i] + list(beside)
+        made = line and _strip(soft([list(p) for p in line], False,
+                                    against(near, half)), 2 * half)
+        out.append(tuple(map(tuple, made or soft([list(p) for p in ring], True,
+                                                 against(near)))))
+    return tuple(out)
+
+
+def _strip(line: list, width: float) -> Optional[list]:
+    """The outline of a path ``width`` wide along ``line``, or ``None``."""
+    try:
+        from shapely.geometry import LineString
+    except ImportError:                                     # pragma: no cover
+        return None
+    shape = LineString(line).buffer(width / 2, cap_style="flat",
+                                    join_style="mitre")
+    if shape.geom_type != "Polygon" or shape.interiors:
+        return None
+    return [[round(x, 3), round(y, 3)] for x, y in shape.exterior.coords[:-1]]
 
 
 # ── the rules ───────────────────────────────────────────────────────────────
