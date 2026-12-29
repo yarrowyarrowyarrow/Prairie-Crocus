@@ -1,5 +1,5 @@
 """
-terrain_downloader.py — QThread worker that bulk-downloads the full
+terrain_downloader.py — the worker that bulk-downloads the full
 City of Edmonton LiDAR contour dataset into the local SQLite store.
 
 If the live Socrata API can't be reached or its schema can't be
@@ -31,6 +31,10 @@ from src.terrain import (
     _http_get_json,
 )
 from src.terrain_store import TerrainStore
+
+#: A page that does not come is asked for again after so many seconds: the
+#: whole is some thousands of them, and one lost answer is no reason to lose it.
+_ASK_AGAIN_S = (2, 5, 15)
 
 
 def _diag_fetch(url: str, timeout: float = 30.0) -> "tuple[bool, int | None, dict | list | None, str, str]":
@@ -94,10 +98,16 @@ def _load_seed(path: str) -> "dict | None":
         return None
 
 
+# After "Edmonton download failed: ".
+_NO_ANSWER = ("the City's open data did not answer. Check the internet "
+              "connection, or try again later.")
+_PUTTING_AWAY = "Putting the lines in order…"
+
+
 class EdmontonDownloadWorker(QObject):
     """
     Downloads all pages of the Edmonton contour dataset and writes them to
-    TerrainStore.  Move to a QThread before calling run().
+    TerrainStore.  Runs beside the window (``qt_safety.thread_for``).
 
     Signals:
       progress(features_stored, page_num, status_text)
@@ -117,20 +127,17 @@ class EdmontonDownloadWorker(QObject):
         self._cancel = True
 
     def _diag_log(self, msg: str) -> None:
-        """Print to stderr and surface via the progress signal so the
-        user sees diagnostic output both in the terminal and in the UI."""
+        """For the terminal alone: the page said it too until V5.13, and an
+        evening the City's site was down read as twenty lines of field names."""
         try:
             print(f"[edmonton-dl] {msg}", file=sys.stderr, flush=True)
-        except Exception:
-            pass
-        try:
-            self.progress.emit(0, 0, msg)
         except Exception:
             pass
 
     def run(self) -> None:
         store = TerrainStore()
-        store.clear_edmonton()
+        store.drop_unfinished_edmonton()
+        self.progress.emit(0, 0, "Asking the City for its contour lines…")
 
         # Phase 5 / Phase 2 diagnostic instrumentation — capture the
         # actual network behaviour before guessing at a fix.
@@ -237,26 +244,15 @@ class EdmontonDownloadWorker(QObject):
                     0, 0,
                     f"Importing bundled seed: {os.path.basename(seed_path)}…"
                 )
-                if self._import_local_seed(store, seed_path):
+                if self._import_local_seed(store, seed_path) or self._cancel:
                     return
                 # Fall through to the error if the seed didn't parse.
-            self.error.emit(
-                "Could not detect field names from the Edmonton dataset.\n"
-                "\n"
-                f"Metadata fetch: {err or 'ok'}\n"
-                "Sample-row sniffing: see [edmonton-dl] log lines above.\n"
-                "\n"
-                "Local seed at data/edmonton_contours.geojson(.gz)\n"
-                "is also accepted as a fallback.\n"
-                "\n"
-                "Check your internet connection, or drop a downloaded\n"
-                "GeoJSON of the Edmonton contour dataset at\n"
-                "data/edmonton_contours.geojson and retry."
-            )
+            self.error.emit(_NO_ANSWER)
             return
 
         total_stored = 0
         page_num     = 0
+        lost         = 0
 
         while not self._cancel:
             offset = page_num * 1000
@@ -284,20 +280,28 @@ class EdmontonDownloadWorker(QObject):
                     # Probe the same URL with the diagnostic helper so
                     # the user (and us) can see the real failure mode
                     # instead of just "no data".
-                    ok, status, payload, err = _diag_fetch(url, timeout=30)
+                    ok, status, _, err, _ = _diag_fetch(url, timeout=30)
                     self._diag_log(
                         f"Page-0 fetch: ok={ok} status={status} "
                         f"err={err or '-'} "
                         f"elapsed={time.monotonic() - t_page:.1f}s "
                         f"url={url}"
                     )
-                    self.error.emit(
-                        "No data received from the Edmonton Open Data API.\n"
-                        f"\nDiagnostic: status={status}, error={err or 'none'}.\n"
-                        "Check your internet connection and try again."
-                    )
+                    self.error.emit(_NO_ANSWER)
                     return
-                break  # empty last page or network blip after we have data
+                # Broken off. This ended the download as a finished one until
+                # V5.13: "offline ready" with a part of the city, and a yard in
+                # the rest of it was told there are no contours there.
+                if lost < len(_ASK_AGAIN_S):
+                    self._rest(_ASK_AGAIN_S[lost])
+                    lost += 1
+                    continue
+                store.drop_unfinished_edmonton()
+                self.error.emit(
+                    f"the connection was lost after {total_stored:,} lines, "
+                    "so nothing new was kept. Try again when it is back.")
+                return
+            lost = 0
 
             feats = page_data.get("features") or []
             if not feats:
@@ -311,24 +315,30 @@ class EdmontonDownloadWorker(QObject):
             self.progress.emit(
                 total_stored,
                 page_num,
-                f"Page {page_num} downloaded — {total_stored:,} features stored…",
+                f"{total_stored:,} lines so far…",
             )
 
             if len(feats) < 1000:
                 break  # last page
 
         if self._cancel:
-            # Leave the store in a partial state (has_edmonton_data() stays False)
+            store.drop_unfinished_edmonton()
             return
 
         try:
-            self.progress.emit(total_stored, page_num, "Merging tiles, please wait…")
+            self.progress.emit(total_stored, page_num, _PUTTING_AWAY)
             store.mark_edmonton_complete(total_stored)
         except Exception as exc:
             self.error.emit(f"Failed to finalise download: {exc}")
             return
 
         self.finished.emit(total_stored)
+
+    def _rest(self, seconds: float) -> None:
+        """Wait, and hear a *Cancel* while waiting."""
+        until = time.monotonic() + seconds
+        while time.monotonic() < until and not self._cancel:
+            time.sleep(0.1)
 
     def _import_local_seed(self, store: TerrainStore, path: str) -> bool:
         """Import a locally-bundled GeoJSON contour file in chunks.
@@ -385,15 +395,13 @@ class EdmontonDownloadWorker(QObject):
             self.progress.emit(
                 total_stored,
                 page_num,
-                f"Local seed: page {page_num} — {total_stored:,} features stored…",
+                f"{total_stored:,} lines so far…",
             )
 
         if total_stored == 0:
             return False
         try:
-            self.progress.emit(
-                total_stored, page_num, "Merging tiles, please wait…"
-            )
+            self.progress.emit(total_stored, page_num, _PUTTING_AWAY)
             store.mark_edmonton_complete(total_stored)
         except Exception as exc:
             self.error.emit(f"Failed to finalise local-seed import: {exc}")

@@ -124,15 +124,23 @@ you add one, add it to the reseed wipe list (see the `schema-change` skill).
 ## Off-thread fetching (the Qt worker pattern)
 
 Network fetches must not block the UI thread. `src/wind_flow.py` is the canonical
-`main`-taking flow: build a `QThread` + a `_WindFetchWorker(QObject)` with a
-`done = pyqtSignal(object)`, `moveToThread`, connect `started→run`,
-`done→apply`, `done→quit`, `finished→cleanup`, `start()`. The worker's `run`
-wraps each fetch in `try/except → None` and, when the live fetch yields nothing,
-falls back to the bundled regional approximation (`wind_flow._fallback_rose`
-reads `data/wind_fallback_prairie.json` by nearest centroid). Keep worker/thread
-state on `main` (`main._wind_thread`/`_wind_worker`) so it isn't GC'd. The flow
-lives **off** the controllers (the line limit). Copy this for any new
-off-thread source.
+`main`-taking flow: a `_WindFetchWorker(QObject)` with a `done = pyqtSignal(object)`
+and a `run`; connect `done` to what applies the answer, then
+`qt_safety.thread_for(worker, main).start()`. That is all of it: the thread keeps
+the worker while it runs, and both are let go of when it is over.
+
+**Always `thread_for`, never `moveToThread` or a `QThread` of your own**
+(`tests/test_qt_safety.py` fails on either). A Qt object that dies beside the
+window can stop the app for good (F505), and a *Cancel* button did not reach a
+worker that had been moved until its work was done. `run` calls nothing of Qt but
+its signals' `emit`. A worker that can be stopped has a `cancel()` that sets a
+flag, which `run` reads often.
+
+The worker's `run` wraps each fetch in `try/except → None` and, when the live
+fetch yields nothing, falls back to the bundled regional approximation
+(`wind_flow._fallback_rose` reads `data/wind_fallback_prairie.json` by nearest
+centroid). The flow lives **off** the controllers (the line limit). Copy this for
+any new off-thread source.
 
 ## `src/ssl_bootstrap.py` — HTTPS for frozen builds
 

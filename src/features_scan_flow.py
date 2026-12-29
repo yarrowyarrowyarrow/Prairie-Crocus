@@ -138,7 +138,7 @@ def scan_area(main) -> None:
         min_height_m=min_h, cache_dir=city_lidar.cache_dir(), survey=survey))
     where = dict(boundary=boundary, margin=margin, area_note=area_note,
                  bbox=bbox, outline_feats=outline_feats)
-    main._scan_jobs = ([worker], [])             # kept alive while it runs
+    main._scan_jobs = True                       # until all have answered
     waiting = Waiting(lidar=survey is not None)
 
     def _start_trees():
@@ -147,7 +147,6 @@ def scan_area(main) -> None:
         from src import tree_detect_flow
         trees = tree_detect_flow._TreeDetectWorker(
             bbox, tree_detect_flow._building_anchors(main._project), min_h)
-        main._scan_jobs[0].append(trees)
         _run(main, trees, trees.done, lambda p: _arrived("trees", p))
 
     def _arrived(name, payload):
@@ -155,7 +154,7 @@ def scan_area(main) -> None:
         if step == Waiting.TREES:
             _start_trees()
         elif step == Waiting.APPLY:
-            main._scan_jobs = None
+            main._scan_jobs = False
             _apply(main, waiting.results, **where)
 
     _run(main, worker, worker.done, lambda g: _arrived("gathered", g))
@@ -187,15 +186,9 @@ class Waiting:
 def _run(main, worker, signal, then) -> None:
     """Run a worker on a thread of its own and hand its answer to ``then``
     on the UI thread."""
-    from PyQt6.QtCore import QThread
-    thread = QThread(main)
-    worker.moveToThread(thread)
-    thread.started.connect(worker.run)
+    from src.qt_safety import thread_for
     signal.connect(then)
-    signal.connect(thread.quit)
-    thread.finished.connect(thread.deleteLater)
-    main._scan_jobs[1].append(thread)
-    thread.start()
+    thread_for(worker, main).start()
 
 
 class _ScanWorker(QObject):

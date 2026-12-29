@@ -47,7 +47,7 @@ Exemplar to copy — the wind feature (V1.67/68):
   with an injectable fetcher, and `wind_rose_geometry` which pre-computes
   wedges **so the widget stays dumb**.
 - `src/wind_flow.py` — free functions taking `main`: `fetch_wind_for_site`
-  spins a `QThread` + worker, applies results to `main.analysis_panel`,
+  has a worker fetch beside the window, applies results to `main.analysis_panel`,
   persists to `site_config`, falls back to `data/wind_fallback_prairie.json`
   offline. Note the `_HAVE_QT` guard so the module still imports Qt-free.
 - `src/wind_rose_widget.py` — a small QPainter widget; `set_block(dict)` +
@@ -83,10 +83,10 @@ Exemplar to copy — the wind feature (V1.67/68):
      (`tests/test_philosophy.py` validates the number is 1–13).
 4. **Write the flow module** `src/<feature>_flow.py` if the feature touches
    MainWindow state, threads, or multiple widgets. Free functions taking
-   `main` as first arg. Off-thread work = `QThread` + worker object with a
-   `done` signal (copy `src/wind_flow.py:_WindFetchWorker` verbatim, including
-   the deleteLater/quit cleanup and holding `main._<x>_thread` refs so the
-   thread isn't GC'd mid-flight).
+   `main` as first arg. Off-thread work = a worker object with a `run` and a
+   `done` signal (copy `src/wind_flow.py:_WindFetchWorker`), handed to
+   `qt_safety.thread_for(worker, main).start()`, which keeps it while it runs
+   and lets go of it after. Never `moveToThread` or a `QThread` of your own.
 5. **Write the widget/UI**, if any: a paint-only widget module, a new sub-tab
    on an existing panel (panels emit signals; they never reach into `main`),
    or a self-managing `src/<feature>_window.py` opened from the menu via
@@ -190,9 +190,9 @@ Exemplar to copy — the wind feature (V1.67/68):
 - **Qt import in a core module silently breaks headless tests + the agent
   API.** If a flow module must define a QObject worker, guard it like
   `src/wind_flow.py` (`try: from PyQt6… except ImportError`).
-- **Workers must be kept referenced** (`main._wind_thread = thread`) and
-  cleaned via `thread.finished` → `deleteLater`; otherwise Python GCs the
-  QThread mid-run and the app crashes intermittently.
+- **Work beside the window goes through `qt_safety.thread_for`** (F505). By
+  hand it has gone wrong both ways: a worker nobody kept was collected mid-run
+  and the app crashed, and one moved to its thread died there and froze the app.
 - **`_mark_modified()`** after every project mutation, or Save/autosave and
   the title-bar `*` silently stop reflecting the change.
 - **AnalysisPanel tabs:** every `_build_*_tab` must call `addTab` inside

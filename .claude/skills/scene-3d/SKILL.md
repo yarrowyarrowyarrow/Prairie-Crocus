@@ -632,7 +632,7 @@ button and the sprite gallery) — it has its own contract test.
 method ceiling is why). The window owns **no geometry**: sliders (year 0–25,
 month, hour 0–23 — past dusk = moonlit night scene) just call `_push_scene`,
 which calls `build_scene` and `viewer.offer_scene`. Terrain arrives
-cache-first on a worker QThread (`src/zoning.py:scene_elevation_grid`: since V4.26 the fine heights out to what stands round the outline, else the coarse model; read again when the design moves) and the
+cache-first, read beside the window (`qt_safety.thread_for`; `src/zoning.py:scene_elevation_grid`: since V4.26 the fine heights out to what stands round the outline, else the coarse model; read again when the design moves) and the
 scene is re-pushed when it lands — never fetch on the UI thread. Each push
 also recomputes ambient wildlife (`src/scene_wildlife.py:wildlife_for_scene`
 + `support_by_taxon`) — only creatures with a *documented* plant↔fauna edge to
@@ -692,7 +692,7 @@ each with a test:
   `resolve_image`: it runs while building a scene push and must not block.
   Photos that are not cached yet are simply absent.
 - **`src/photo_warm.py` fills the cache** (Qt-free, cancellable, resumable) on a
-  worker `QThread` started by `scene3d_window._start_photo_warm`, which re-pushes
+  thread beside the window, started by `scene3d_window._start_photo_warm`, which re-pushes
   the dossier every dozen photos so they appear as they land.
 
 Visual check: serve `inspect_probe.html` from the **app's own** server

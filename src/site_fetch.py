@@ -56,7 +56,8 @@ def kept(readings: dict) -> frozenset:
 
 
 class SiteFetchWorker(QObject):
-    """Runs in its own QThread; emits a signal per dataset as it completes."""
+    """Runs beside the window (``qt_safety.thread_for``); emits a signal per
+    dataset as it completes."""
 
     progress      = pyqtSignal(str)           # status message
     rainfall      = pyqtSignal(object)        # dict | None

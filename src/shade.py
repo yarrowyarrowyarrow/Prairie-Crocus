@@ -858,12 +858,11 @@ if _HAVE_QT:
         """Compute the shade overlay payload off the UI thread.
 
             worker = ShadeWorker(project_dict, boundary, site_config, when)
-            worker.moveToThread(thread); worker.ready.connect(on_ready)
-            thread.started.connect(worker.run); thread.start()
+            worker.ready.connect(on_ready)
+            qt_safety.thread_for(worker, window).start()
         """
 
         ready = pyqtSignal(object)   # payload dict, or None
-        finished = pyqtSignal()
 
         def __init__(self, project_dict, boundary, site_config, when=None,
                      parent=None, plants_year=None):
@@ -882,7 +881,6 @@ if _HAVE_QT:
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 payload = None
             self.ready.emit(payload)
-            self.finished.emit()
 
     class ShadowPolygonWorker(QObject):
         """Compute the true-shape vector shadow payload off the UI thread.
@@ -890,7 +888,6 @@ if _HAVE_QT:
         None) so the caller can fall back to the grid/PNG overlay."""
 
         ready = pyqtSignal(object)   # {"polygons", "bbox"} dict, or None
-        finished = pyqtSignal()
 
         def __init__(self, project_dict, boundary, site_config, when=None,
                      parent=None, plants_year=None):
@@ -914,21 +911,19 @@ if _HAVE_QT:
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 payload = None
             self.ready.emit(payload)
-            self.finished.emit()
 
     class ShadeZoneWorker(QObject):
         """Classify planting zones (full sun / partial / full shade) off the UI
         thread. Mirrors ShadeWorker — the elevation fetch can be slow.
 
             worker = ShadeZoneWorker(project_dict, boundary, site_config)
-            worker.moveToThread(thread); worker.ready.connect(on_ready)
-            thread.started.connect(worker.run); thread.start()
+            worker.ready.connect(on_ready)
+            qt_safety.thread_for(worker, window).start()
 
         ``ready`` carries the list of tag rows (or None) for the caller to
         persist via ``src/db/shade_zones.py``."""
 
         ready = pyqtSignal(object)   # list[row] dicts, or None
-        finished = pyqtSignal()
 
         def __init__(self, project_dict, boundary, site_config, parent=None,
                      plants_year=None):
@@ -946,4 +941,3 @@ if _HAVE_QT:
             except Exception:  # noqa: BLE001 — never crash the worker thread
                 rows = None
             self.ready.emit(rows)
-            self.finished.emit()

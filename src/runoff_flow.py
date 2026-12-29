@@ -26,15 +26,15 @@ from __future__ import annotations
 import math
 import uuid
 
-from PyQt6.QtCore import (QEvent, QObject, QSize, Qt, QThread, QTimer,
-                          pyqtSignal, pyqtSlot)
+from PyQt6.QtCore import (QEvent, QObject, QSize, Qt, QTimer, pyqtSignal,
+                          pyqtSlot)
 from PyQt6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel,
                              QPushButton, QScrollArea, QSizePolicy,
                              QVBoxLayout, QWidget)
 
 from src import runoff, runoff_words, yard_kinds
 from src.design_cards import Pair, Why, let_wheel_through
-from src.qt_safety import emit_if_alive, is_alive, put_away
+from src.qt_safety import emit_if_alive, is_alive, put_away, thread_for
 
 #: How long after an edit the water is followed again, ms.
 DELAY_MS = 800
@@ -128,14 +128,9 @@ def _start(main) -> None:
         boundary = main._map_events._project_boundary_latlng()
         project = main._project
         worker = _Worker(features, boundary, street_bearing(project))
-        thread = QThread(main)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
         worker.done.connect(lambda out: _arrived(main, out, project))
-        worker.done.connect(thread.quit)
-        thread.finished.connect(thread.deleteLater)
-        main._runoff_job = (worker, thread)
-        thread.start()
+        main._runoff_job = thread_for(worker, main)
+        main._runoff_job.start()
     except Exception:                                      # noqa: BLE001
         main._runoff_job = None
 

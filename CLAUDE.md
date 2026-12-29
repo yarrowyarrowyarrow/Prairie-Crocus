@@ -373,6 +373,9 @@ rule; its row in `modules.md` says why.
 - **A JavaScript copy of a Python function is held to it by a test** that runs
   the JS under Node (`run_node`), word for word: the two drift otherwise (the 3D
   size label had, V3.94).
+- **Work beside the window goes through `qt_safety.thread_for(worker, owner)`**,
+  never a `QThread` or a `moveToThread` of your own: that wiring froze the app
+  for good (V5.13, F505; `tests/test_qt_safety.py`).
 - **A widget over the map is the map's sibling, never a child of the web view.**
   A new map layer that takes clicks must stop them, or they read as the
   boundary's.

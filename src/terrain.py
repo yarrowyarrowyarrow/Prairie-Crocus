@@ -1518,15 +1518,13 @@ if _HAVE_QT:
         Run terrain generation off the UI thread.
 
             worker = TerrainWorker(bbox, options)
-            worker.moveToThread(thread)
             worker.ready.connect(on_terrain_ready)
             worker.failed.connect(on_terrain_error)
-            thread.started.connect(worker.run); thread.start()
+            qt_safety.thread_for(worker, window).start()
         """
 
         ready    = pyqtSignal(dict)        # generate_terrain() result
         failed   = pyqtSignal(str)         # error message
-        finished = pyqtSignal()
 
         def __init__(self, bbox: dict, options: dict, parent=None):
             super().__init__(parent)
@@ -1536,13 +1534,13 @@ if _HAVE_QT:
         def run(self):
             try:
                 result = generate_terrain(self._bbox, self._options)
+                if result.get("ok"):
+                    from src import yard_slope  # which way the yard falls (F458)
+                    result = yard_slope.tell(result, self._options)
             except Exception as exc:
                 self.failed.emit(f"Terrain generation failed: {exc}")
-                self.finished.emit()
                 return
-            if not result.get("ok"):
-                self.failed.emit(result.get("error") or "Unknown error")
+            if result.get("ok"):
+                self.ready.emit(result)
             else:
-                from src import yard_slope      # which way the yard falls (F458)
-                self.ready.emit(yard_slope.tell(result, self._options))
-            self.finished.emit()
+                self.failed.emit(result.get("error") or "Unknown error")

@@ -175,7 +175,7 @@ added; trust the source over this list).
 | `src/hrdem.py` | NRCan HRDEM (High Resolution Digital Elevation Model) elevation |
 | `src/terrain_shade.py` | DEM horizon ray-march for terrain self-shadowing (V1.55) |
 | `src/terrain_store.py` | SQLite-backed store for offline terrain data |
-| `src/terrain_downloader.py` | QThread worker that bulk-downloads the full |
+| `src/terrain_downloader.py` | the worker that bulk-downloads the City's contour lines, a thousand at a time |
 | `src/solar.py` | Solar position calculations for sun path overlay |
 | `src/shade.py` | Cast-shade estimation for the design grid (V1.48; polygon V1.53) |
 | `src/shadow_geometry.py` | Footprint-polygon shadow casting (V1.53) |

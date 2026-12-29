@@ -303,13 +303,16 @@ class TerrainStore:
         except Exception as exc:
             raise RuntimeError(f"mark_edmonton_complete failed: {exc}") from exc
 
-    def clear_edmonton(self) -> None:
+    def drop_unfinished_edmonton(self) -> None:
+        """Let go of what a download that was stopped, or broke off, had
+        brought. The finished contours stay until the next ones are whole and
+        take their place (:meth:`mark_edmonton_complete`): until V5.13 a second
+        download took them away as it began, and one that did not reach its end
+        left nothing."""
         try:
             with _connect() as conn:
                 _ensure_schema(conn)
-                conn.execute("DELETE FROM edmonton_tiles")
                 conn.execute("DELETE FROM edmonton_staging")
-                conn.execute("DELETE FROM metadata WHERE key LIKE 'edmonton_%'")
                 conn.commit()
         except Exception:
             pass

@@ -11,7 +11,7 @@ Workflow:
   4. ``site_data_updated`` is emitted when every fetch completes so the
      main window can persist the result into ``project.properties.site_config``.
 
-Network calls happen on a ``QThread`` so the UI never blocks. Errors
+Network calls happen beside the window's thread so the UI never blocks. Errors
 return ``None`` from the fetcher and the corresponding row shows
 "unavailable".
 """
@@ -22,7 +22,7 @@ import html
 
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QSettings, QThread, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QSettings, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 
 from src import address_book, glossary, slope_page, ui_style
 from src.address_flow import GeocodeWorker as _GeocodeWorker
+from src.qt_safety import thread_for
 from src.rain_picture import RainCard
 from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
@@ -106,28 +107,8 @@ _DASH = "<span style='color:#90a4ae;'>—</span>"
 SUMMARY_EMPTY = "Your yard's cold, rain and soil show here once it is found."
 NURSERIES_EMPTY = ("Native plant sellers near your yard show here once it is "
                    "found.")
-
-
-# ── QThread-lifecycle helper ─────────────────────────────────────────────────
-
-def _safe_is_running(thread) -> bool:
-    """Return True only if ``thread`` is a still-live QThread that's running.
-
-    The auto-teardown chain wired up in ``_start_fetch`` / ``_run_geocode``
-    deletes the underlying C++ QThread once it stops. Our Python proxy
-    can outlive that — calling any method on it (including
-    ``isRunning()``) then raises
-    ``RuntimeError: wrapped C/C++ object of type QThread has been deleted``,
-    which is what crashed the app on Clear pin. Treating that as
-    "not running" is the right semantics: if the C++ side is gone the
-    thread definitely isn't running anymore.
-    """
-    if thread is None:
-        return False
-    try:
-        return thread.isRunning()
-    except RuntimeError:
-        return False
+#: A download's *Cancel*, said at once: it ends with the part on its way.
+STOPPING = "Stopping…"
 
 
 class _QuestionWords(QLabel):
@@ -243,9 +224,7 @@ class SitePanel(QWidget):
         self._lat: Optional[float] = None
         self._lng: Optional[float] = None
         self._label: str = ""
-        self._thread: Optional[QThread] = None
         self._worker: Optional[_SiteFetchWorker] = None
-        self._geo_thread: Optional[QThread] = None
         self._geo_worker: Optional[_GeocodeWorker] = None
         self._auto_color = "#44cc00"
         self._contour_color = "#795548"
@@ -257,13 +236,13 @@ class SitePanel(QWidget):
         self._set_empty_state()
 
     def focus_address_search(self):
-        """Put the cursor in the address box (F44 — 'Start from my yard' and
-        the step-1 chip both land here), with Site Info in front: a cursor in
-        a page behind another is nowhere. Selects any existing text so typing
-        replaces it."""
+        """Put the cursor in the address box ('Start from my yard' and the
+        step-1 chip both land here), with Site Info in front and the box in
+        sight on it. What is in it is selected, so typing replaces it."""
         try:
             from src.keyboard_help import show_panel
             show_panel(self._addr_input)
+            self.info_page.verticalScrollBar().setValue(0)
             self._addr_input.setFocus(Qt.FocusReason.OtherFocusReason)
             self._addr_input.selectAll()
         except (AttributeError, RuntimeError):
@@ -661,6 +640,8 @@ class SitePanel(QWidget):
         self._soil_cancel_btn = QPushButton("Cancel")
         self._soil_cancel_btn.setStyleSheet(_BTN_SECONDARY)
         self._soil_cancel_btn.setVisible(False)
+        self._soil_cancel_btn.clicked.connect(
+            lambda: self._soil_dl_status.setText(STOPPING))
         soil_btn_row.addWidget(self._soil_cancel_btn)
         soil_dl_col.addLayout(soil_btn_row)
         self._soil_dl_status = QLabel("")
@@ -1236,11 +1217,7 @@ class SitePanel(QWidget):
         if not opening:
             self._say(ASKING)
 
-        thread = QThread(self)
         worker = _SiteFetchWorker(self._lat, self._lng, opening)
-        worker.moveToThread(thread)
-
-        thread.started.connect(worker.run)
         if not opening:
             worker.progress.connect(self._say)
         worker.hardiness.connect(self._on_hardiness)
@@ -1252,34 +1229,15 @@ class SitePanel(QWidget):
         worker.ecoregion.connect(self._on_ecoregion)
         worker.wind.connect(self._on_wind)
         worker.finished.connect(self._on_finished)
-
-        # Auto-teardown chain: when the worker emits finished, quit the
-        # thread's event loop, then both objects schedule themselves for
-        # deletion once the thread has actually stopped running. We never
-        # delete a thread synchronously while it could still be executing
-        # — that race is what crashed the app on Clear pin.
-        worker.finished.connect(thread.quit)
-        worker.finished.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-
-        self._thread = thread
         self._worker = worker
-        thread.start()
+        thread_for(worker, self).start()
 
     def _cancel_thread(self):
-        """Detach the in-flight site-data worker without blocking.
-
-        Sets the worker's cancelled flag, asks the thread's event loop to
-        quit, and drops our references. The auto-teardown chain wired in
-        ``_start_fetch`` finishes the cleanup once the worker actually
-        returns. Disconnecting the worker's signals beforehand stops the
-        cancelled run from clobbering the UI with stale results.
-        """
-        worker = self._worker
-        thread = self._thread
-        self._worker = None
-        self._thread = None
-
+        """Let go of the in-flight site-data worker without waiting for it: it
+        is told to stop, and its signals are disconnected so that a run nobody
+        wants does not write over what is there. Its thread ends by itself
+        (``qt_safety.thread_for``)."""
+        worker, self._worker = self._worker, None
         if worker is not None:
             try:
                 worker.cancel()
@@ -1292,11 +1250,6 @@ class SitePanel(QWidget):
                     getattr(worker, sig_name).disconnect()
                 except (TypeError, RuntimeError):
                     pass
-        if _safe_is_running(thread):
-            try:
-                thread.quit()
-            except RuntimeError:
-                pass
 
     # ── Slot handlers (UI thread) ───────────────────────────────────────────
 
@@ -1695,6 +1648,8 @@ class SitePanel(QWidget):
         self._bldg_cancel_btn = QPushButton("Cancel")
         self._bldg_cancel_btn.setStyleSheet(_BTN_SECONDARY)
         self._bldg_cancel_btn.setVisible(False)
+        self._bldg_cancel_btn.clicked.connect(
+            lambda: self.set_osm_status(STOPPING))
         bld_row.addWidget(self._bldg_cancel_btn)
         mv.addLayout(bld_row)
 
@@ -1811,6 +1766,8 @@ class SitePanel(QWidget):
         self._terrain_cancel_btn = QPushButton("Cancel")
         self._terrain_cancel_btn.setStyleSheet(_BTN_SECONDARY)
         self._terrain_cancel_btn.setVisible(False)
+        self._terrain_cancel_btn.clicked.connect(
+            lambda: self._terrain_status_lbl.setText(STOPPING))
         btn_row.addWidget(self._terrain_cancel_btn)
         vl.addLayout(btn_row)
 
@@ -1889,22 +1846,11 @@ class SitePanel(QWidget):
         near = None
         if self._map_widget is not None:
             near = getattr(self._map_widget, "last_center", None)
-        thread = QThread(self)
         worker = _GeocodeWorker(query, near=near)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
         worker.results.connect(self._on_geocode_results)
         worker.failed.connect(self._on_geocode_failed)
-        # Auto-teardown chain — see _start_fetch for why we don't delete
-        # threads synchronously.
-        worker.results.connect(thread.quit)
-        worker.failed.connect(thread.quit)
-        worker.results.connect(worker.deleteLater)
-        worker.failed.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-        self._geo_thread = thread
         self._geo_worker = worker
-        thread.start()
+        thread_for(worker, self).start()
 
     # What the address search says when it cannot help (V3.19, QF-3, R6).
     # F45: a dead end is where a beginner gives up, so each names the way
@@ -1979,12 +1925,8 @@ class SitePanel(QWidget):
             self._say("")
 
     def _cancel_geocode(self):
-        """Detach the in-flight geocode worker without blocking — see
-        ``_cancel_thread`` for the rationale."""
-        worker = self._geo_worker
-        thread = self._geo_thread
-        self._geo_worker = None
-        self._geo_thread = None
+        """The same for an address search (:meth:`_cancel_thread`)."""
+        worker, self._geo_worker = self._geo_worker, None
         if worker is not None:
             worker.cancel()     # no wider search for a replaced query (QF-3)
             for sig_name in ("results", "failed"):
@@ -1992,11 +1934,6 @@ class SitePanel(QWidget):
                     getattr(worker, sig_name).disconnect()
                 except (TypeError, RuntimeError):
                     pass
-        if _safe_is_running(thread):
-            try:
-                thread.quit()
-            except RuntimeError:
-                pass
 
 
 # ── Styling ──────────────────────────────────────────────────────────────────

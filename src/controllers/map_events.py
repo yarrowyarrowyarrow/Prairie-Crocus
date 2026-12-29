@@ -33,6 +33,7 @@ from src import (address_flow, ground_picture, naming_flow, outline_check, shade
 from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
+from src.qt_safety import thread_for
 
 # The zoom a pin a person sets is shown at (V3.19, QF-2, R7): about 160 m
 # across a laptop's map at Edmonton's latitude, a yard and its neighbours, so
@@ -853,8 +854,8 @@ class MapEventRouter:
     # Spans both MapBridge slots (bbox_cancelled / bbox_ready) and worker
     # signals (ready / failed / thread_done). All terrain-queue state
     # (_pending_terrain_config, _terrain_queue, _terrain_running,
-    # _terrain_render_prefs, _terrain_thread, _terrain_worker) lives on
-    # MainWindow; the controller pokes it through self._main.
+    # _terrain_render_prefs) lives on MainWindow; the controller pokes it
+    # through self._main.
 
     def _on_auto_terrain_requested(self, config: dict):
         """Stash config, then ask the JS map for the bbox to compute over."""
@@ -922,22 +923,15 @@ class MapEventRouter:
         options = job["options"]
         self._main._terrain_render_prefs = job["prefs"]
 
-        from PyQt6.QtCore import QThread
         from src.terrain import (TerrainWorker, grid_dims, auto_resolution_m,
                                  COARSE_GRID_M)
         self._main._terrain_running = True
-        self._main._terrain_thread = QThread(self._main)
-        self._main._terrain_worker = TerrainWorker(bbox, options)
-        self._main._terrain_worker.moveToThread(self._main._terrain_thread)
-        self._main._terrain_thread.started.connect(self._main._terrain_worker.run)
-        self._main._terrain_worker.ready.connect(self._on_terrain_ready)
-        self._main._terrain_worker.failed.connect(self._on_terrain_failed)
-        self._main._terrain_worker.finished.connect(self._main._terrain_thread.quit)
-        self._main._terrain_worker.finished.connect(
-            self._main._terrain_worker.deleteLater
-        )
-        self._main._terrain_thread.finished.connect(self._on_terrain_thread_done)
-        self._main._terrain_thread.start()
+        worker = TerrainWorker(bbox, options)
+        worker.ready.connect(self._on_terrain_ready)
+        worker.failed.connect(self._on_terrain_failed)
+        thread = thread_for(worker, self._main)
+        thread.finished.connect(self._on_terrain_thread_done)
+        thread.start()
 
         self._main._set_mode_label("Generating slope contours…")
         cols, rows = grid_dims(bbox, options["resolution_m"]
@@ -970,22 +964,9 @@ class MapEventRouter:
             )
 
     def _on_terrain_thread_done(self):
-        """Clear stale references after a TerrainWorker run finishes, then
-        start the next queued job (if any).
-
-        Connected to QThread.finished. Drops the Python references *before*
-        scheduling deleteLater on the thread, so the next Generate click
-        can't observe a half-deleted wrapper.
-        """
-        from PyQt6.QtCore import QTimer
-        thread = self._main._terrain_thread
-        self._main._terrain_thread = None
-        self._main._terrain_worker = None
+        """The heights are read, or could not be: the next job in the queue."""
         self._main._terrain_running = False
-        if thread is not None:
-            thread.deleteLater()
-        # Defer the next start so deleteLater settles cleanly.
-        QTimer.singleShot(0, self._maybe_start_next_terrain_job)
+        self._maybe_start_next_terrain_job()
 
     @undoable("generate terrain")
     def _on_terrain_ready(self, result: dict):
@@ -1109,20 +1090,13 @@ class MapEventRouter:
         return None
 
     def _run_worker(self, worker, on_ready, attr_prefix: str):
-        """Run a QObject worker (with ``run``/``ready``/``finished``) on its own
-        QThread and auto-tear-down. Keeps a ref on the main window under
-        ``_{attr_prefix}_thread``/``_worker`` so it isn't GC'd mid-flight.
-        Shared by the shade overlay + zone-classify flows."""
-        from PyQt6.QtCore import QThread
-        thread = QThread(self._main)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
+        """Have a worker (with ``run`` and ``ready``) work beside the window.
+        Its thread is kept as ``_{attr_prefix}_thread``, for whoever asks
+        whether it is still at it (``follow_design``). Shared by the shade
+        overlay + zone-classify flows."""
+        thread = thread_for(worker, self._main)
         worker.ready.connect(on_ready)
-        worker.finished.connect(thread.quit)
-        worker.finished.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
         setattr(self._main, f"_{attr_prefix}_thread", thread)
-        setattr(self._main, f"_{attr_prefix}_worker", worker)
         thread.start()
 
     def _on_shade_requested(self, config: dict):
@@ -1355,26 +1329,19 @@ class MapEventRouter:
                     self._main.map_widget.load_shape(sh)
 
     # ── Edmonton offline dataset download ────────────────────────────────────
-    # State on MainWindow: _dl_thread, _dl_worker.
+    # State on MainWindow: _dl_worker.
 
     def _on_download_edmonton_requested(self):
-        from PyQt6.QtCore import QThread
         from src.terrain_downloader import EdmontonDownloadWorker
-        self._main._dl_thread = QThread(self._main)
-        self._main._dl_worker = EdmontonDownloadWorker()
-        self._main._dl_worker.moveToThread(self._main._dl_thread)
-        self._main._dl_thread.started.connect(self._main._dl_worker.run)
-        self._main._dl_worker.progress.connect(self._on_edmonton_dl_progress)
-        self._main._dl_worker.finished.connect(self._on_edmonton_dl_finished)
-        self._main._dl_worker.error.connect(self._on_edmonton_dl_error)
-        self._main._dl_worker.finished.connect(self._main._dl_thread.quit)
-        self._main._dl_worker.error.connect(self._main._dl_thread.quit)
-        self._main._dl_thread.finished.connect(self._on_dl_thread_done)
+        worker = self._main._dl_worker = EdmontonDownloadWorker()
+        worker.progress.connect(self._on_edmonton_dl_progress)
+        worker.finished.connect(self._on_edmonton_dl_finished)
+        worker.error.connect(self._on_edmonton_dl_error)
         # Wire the Cancel button to the worker's cancel() slot
-        self._main.site_panel._terrain_cancel_btn.clicked.connect(
-            self._main._dl_worker.cancel
-        )
-        self._main._dl_thread.start()
+        self._main.site_panel._terrain_cancel_btn.clicked.connect(worker.cancel)
+        thread = thread_for(worker, self._main)
+        thread.finished.connect(self._on_dl_thread_done)
+        thread.start()
 
     def _on_edmonton_dl_progress(self, features_stored: int, page_num: int,
                                    text: str):
@@ -1386,7 +1353,7 @@ class MapEventRouter:
         self._main.site_panel.set_terrain_status()
         self._main.statusBar().showMessage(
             f"{self._main.site_panel._contour_place} terrain download "
-            f"complete — {total:,} features stored offline.",
+            f"complete: {total:,} contour lines kept on this computer.",
             8000,
         )
 
@@ -1404,14 +1371,9 @@ class MapEventRouter:
             )
         except Exception:
             pass
-        if (hasattr(self._main, "_dl_worker")
-                and self._main._dl_worker is not None):
-            self._main._dl_worker.deleteLater()
-            self._main._dl_worker = None
-        if (hasattr(self._main, "_dl_thread")
-                and self._main._dl_thread is not None):
-            self._main._dl_thread.deleteLater()
-            self._main._dl_thread = None
+        self._main._dl_worker = None
+        # A cancelled one says neither that it finished nor that it failed.
+        self._main.site_panel.set_terrain_status()
 
     def _on_download_buildings_requested(self):
         # Orchestration lives in src/building_flow.py (keeps this controller
@@ -1519,7 +1481,6 @@ class MapEventRouter:
     def _on_pin_reverse_geocode_done(self, lat: float, lng: float,
                                        label: str):
         self._main._revgeo_worker = None
-        self._main._revgeo_thread = None
         if not label:
             return
         # Re-place the pin with the resolved label so the marker tooltip
