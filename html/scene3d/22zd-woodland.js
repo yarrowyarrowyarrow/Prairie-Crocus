@@ -271,7 +271,8 @@
       const q = own(i + 1), y = 1 - 2 * (i + 0.5) / n, s = Math.sqrt(1 - y * y), a = turn + i * 2.39996, out = _hdUnit([Math.cos(a) * s, y * 0.9 + 0.12, Math.sin(a) * s]);
       const c = _hdAdd(mid, [Math.cos(a) * s * R, y * up, Math.sin(a) * s * R]), z = rad * (0.9 + 0.2 * q()), foot = _hdSub(c, _hdMul(out, z)), own1 = 0.86 + 0.26 * q();
       const top = rgb(C.top[Math.floor(q() * 3) % 3]), low = rgb(C.low), ph = q() * 6.283;
-      woodyBall(P, foot, out, 2 * z, z, B.n(8, 5), B.n(4, 2), (k, b) => handLit(_hdMul(handMix(low, top, clip(0.12 + 1.35 * k)), own1 * (0.93 + 0.1 * Math.sin(b * 3 + k * 9 + ph))), 0.2));
+      // (Further off a ball's dark foot is most of what is seen of it, and a bunch was one red flower: there it is lit nearly to the foot, and rounder.)
+      woodyBall(P, foot, out, 2 * z, z, B.n(8, 6), B.n(4, 2), (k, b) => handLit(_hdMul(handMix(low, top, clip(B.n(0.12, 0.45) + 1.35 * k)), own1 * (0.93 + 0.1 * Math.sin(b * 3 + k * 9 + ph))), 0.2));
       if (!B.whole()) continue;
       // The dry stub of its flower at its end, and here and there the stalk of one that has dropped.
       handKite(P, _hdAdd(c, _hdMul(out, z * 0.98)), _hdUnit(_hdAdd(out, [0.5 * (q() - 0.5), 0, 0.5 * (q() - 0.5)])), _hdPerp(out), 0.0011, 0.0009, 0.4, handLit(rgb(T.dry), 0.1), handLit(rgb(T.dry), 0.1));
@@ -315,7 +316,7 @@
       woodyBall(P, o, ax, g * 1.9, g * 0.86, B.n(8, 4), B.n(3, 1), (k, a) => handLit(_hdMul(handMix(_hdMul(rgb(T.shut), own), deep, 0.35 - 0.3 * Math.cos(a * 3 + turn + k * 2)), 1), 0.4));
       return;
     }
-    if (!B.whole()) { woodyBall(P, o, ax, g * 1.9, g * 1.25, 5, 1, (k) => handLit(k > 0.8 ? deep : yellow, 0.5)); return; }
+    if (!B.whole()) { woodyBall(P, o, ax, g * 1.7, g * 1.3, 5, 1, (k) => handLit(k > 0.8 ? deep : yellow, 0.5)); return; }
     const S = T.sepal;
     for (let j = 0; j < 3; j++) {
       const f = handRing(ax, turn + j * 2.0944 + 0.3 * (q() - 0.5), 1.35 + 0.45 * q());
@@ -337,14 +338,14 @@
     T.spikes[o.v % 5].forEach(([long, az, lean], s) => {
       const q0 = own(100 * s), out = [Math.cos(az), 0, Math.sin(az)], d0 = _hdUnit(_hdAdd(_hdMul(out, Math.sin(lean)), [0, Math.cos(lean), 0])), line = handPath([0, 0, 0], d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.4)), long, 5, 1);
       stalk(B, line, (k) => 0.0013 - 0.0008 * k, rgb(T.stem), rgb(T.stem2), 5);
-      const n = Math.round(0.86 * long / T.gap), few = B.whole() ? 1 : 2, turn = q0() * 6.283;
+      const n = Math.round(0.86 * long / T.gap), near = B.whole(), turn = q0() * 6.283;
       for (let i = 0; i < n; i++) {
         const q = own(100 * s + i + 1), k = 0.14 + 0.86 * (i + 0.5) / n, a = handAlong(line, k), f = handRing(a.dir, turn + i * 2.39996 + 0.3 * (q() - 0.5), span([1.35, 0.4], Math.pow(k, 1.8)) + 0.2 * (q() - 0.5));
         // They open from the foot up: the topmost are small, green and shut.
-        const age = clip((late ? 1.22 : 0.62) - k + 0.12 * (q() - 0.5)), ped = span([T.stalk[1], T.stalk[0]], clip(age * 2.4)), end = _hdAdd(a.at, _hdMul(f.t, ped));
-        if (i % few) continue;
+        const age = clip((late ? 1.22 : 0.62) - k + 0.12 * (q() - 0.5)), ped = span([T.stalk[1], T.stalk[0]], clip(age * 2.4)) * (near ? 1 : 0.82), end = _hdAdd(a.at, _hdMul(f.t, ped));
         const hang = _hdUnit(_hdAdd(f.t, [0, -0.55 * clip(age * 2), 0]));
-        if (B.whole()) { stalk(B, [a.at, end], 0.00042, rgb(T.stem2), rgb(T.stem2), 3); handKite(B.pig, a.at, _hdUnit(_hdAdd(f.t, a.dir)), _hdCross(a.dir, f.r), 0.0024, 0.0014, 0.4, handLit(rgb(T.bract), 0.3), handLit(rgb(T.bract), 0.3)); }
+        // Further off every flower is still there, held a little closer: half of them, and no stalks, was a cloud of loose beads.
+        if (near) { stalk(B, [a.at, end], 0.00042, rgb(T.stem2), rgb(T.stem2), 3); handKite(B.pig, a.at, _hdUnit(_hdAdd(f.t, a.dir)), _hdCross(a.dir, f.r), 0.0024, 0.0014, 0.4, handLit(rgb(T.bract), 0.3), handLit(rgb(T.bract), 0.3)); }
         if (age > 0.3) globe(B, end, hang, T, true, q);
         else if (age > 0.1) globe(B, end, hang, T, false, q);
         else woodyBall(B.pig, end, f.t, 0.0042, 0.0019, B.n(6, 4), B.n(2, 1), (t) => handLit(handMix(rgb(T.greenbud), rgb(T.shut), 0.3 + 0.6 * t), 0.4));
@@ -399,7 +400,7 @@
       sit: { share: (s) => (s === 'late' ? 0.2 : 0.28), most: 420, ends: (s) => (s === 'late' ? 0.22 : 0.3), how: 'along', back: 0.35 } }]);
   WOODY_MODELS['mahonia repens'] = model('mahonia repens', [
     { name: 'racemes', len: GRAPE.len, wid: GRAPE.wid, variants: 5, tile: 144, stage: racemeYear, build: (B, o) => racemes(B, o, GRAPE),
-      sit: { share: 0.5, most: 60, ends: 0.5, how: 'up', back: 0 } },
+      sit: { share: 0.5, most: 80, ends: 0.5, how: 'up', back: 0 } },
     { name: 'grapes', len: GRAPE.berries.len, wid: GRAPE.berries.wid, variants: 5, tile: 128, stage: berryYear(GRAPE.young), build: (B, o) => grapes(B, o, GRAPE),
-      sit: { share: (s) => (s === 'late' ? 0.25 : 0.4), most: 50, ends: (s) => (s === 'late' ? 0.25 : 0.4), how: 'up', back: 0 } }]);
+      sit: { share: (s) => (s === 'late' ? 0.25 : 0.42), most: 70, ends: (s) => (s === 'late' ? 0.25 : 0.42), how: 'up', back: 0 } }]);
 })();

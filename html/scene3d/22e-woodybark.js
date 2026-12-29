@@ -358,11 +358,11 @@ const WOODY_BARKS = {
     twig: ['#94806c', 0.0014, 0.0032],
     looks: [{ sheet: 'pores', face: ['#8f857b', '#6e655d'], under: '#a19589', mark: '#c0b3a4' }],
   },
-  // 141256123 and 239252107 (short yellow-brown stems, dark and lined where they are old).
+  // 141256123 and 239252107 (short brown stems, dark and lined where they are old), 630292752 (this year's red in the cold).
   'mahonia repens': {
     lift: 1.2,
-    twig: ['#8d7650', 0.0016, 0.0030],
-    looks: [{ sheet: 'stem', face: ['#85714f', '#62523d'], under: '#a58d62', mark: '#473c2e' }],
+    twig: ['#89675a', 0.0016, 0.0030],
+    looks: [{ sheet: 'stem', face: ['#806a5c', '#5f4e44'], under: '#9c8270', mark: '#453930' }],
   },
   // 448302325 (smooth, olive-grey, dotted with pale pores), 82337659 and 175472592 (stems grey, the year's shoots red-brown).
   'sorbus scopulina': {

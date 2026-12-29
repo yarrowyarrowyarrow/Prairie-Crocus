@@ -206,7 +206,7 @@ console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
                     self.assertIn(knob, told)
                     self.assertRegex(body, r"\bhb\.%s\b" % knob)
         # (These are a species' or a genus's own, and no growth form has them.)
-        own = {"stems", "pair", "open", "per", "roof", "stout", "arch", "split", "curve", "off"}
+        own = {"stems", "pair", "open", "per", "roof", "stout", "arch", "split", "curve", "off", "sky"}
         self.assertEqual(told - {k for r in self.forms.values() for k in r} - own, set(), "a knob no form has")
 
     def test_a_species_is_over_its_genus_over_its_form(self):

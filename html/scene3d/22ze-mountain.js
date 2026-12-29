@@ -80,6 +80,14 @@
     P.idx.push(at, at + 1, at + 2, at, at + 2, at + 3, at, at + 3, at + 4);
   }
 
+  // A small flower as the lighter build has it, square to `ax`: five corners and three triangles. (As a kite each, a head of
+  // them two steps away was a handful of paper squares.)
+  function plate(P, o, ax, turn, r, c0, c1) {
+    const u = _hdPerp(ax), v = _hdCross(ax, u), at = P.pos.length / 3;
+    for (let j = 0; j < 5; j++) _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(u, Math.cos(turn + j * 1.2566) * r), _hdMul(v, Math.sin(turn + j * 1.2566) * r))), j % 2 ? c1 : c0, 9, 0);
+    P.idx.push(at, at + 1, at + 2, at, at + 2, at + 3, at, at + 3, at + 4);
+  }
+
   // A broad head of many small ones at the end of a stem along `line`: `F.heads` rounded clumps over one low dome, each on a
   // ray that leaves the stem the lower the further out it goes, and in each clump its `n` ends share one point. The stalks are
   // drawn here. Back come the ends: where each is, the way it looks, how far out its clump is, and a number of its own.
@@ -129,8 +137,8 @@
     flower: { stem: 0.050, out: 0.045, up: 0.025, fall: 0.85, lean: 0.8, heads: 8, each: 0.0158, bulge: 0.0125, deep: 0.017, low: 0.42, n: [96, 84, 104, 90, 100] },
     fruit: { stem: 0.044, out: 0.036, up: 0.022, fall: 0.85, lean: 0.75, heads: 7, each: 0.0165, bulge: 0.011, deep: 0.015, low: 0.42, n: [58, 50, 64, 46, 60], set: [34, 24, 44, 19, 38] },
     tilt: [0.3, 0.05, 0.5, 0.2, 0.65], bow: [0.6, 0.95, 0.4, 0.75, 1.05], thick: 0.00062,
-    petal: [0.0036, 0.0036], stamens: 14, reach: [0.0044, 0.0064], shut: [0.0049, 0.0022], open: [0.86, 0.6, 0.94, 0.72, 0.9],
-    white: '#f8f3dc', shade: '#e0d8ae', eye: '#c3c070', thread: '#f4ecca', head: ['#d2a75e', '#e2c88c', '#bb8c46'], bud: '#f8f2d8', budlow: '#c6bd5e', stem: '#a9ab58', stem2: '#c0c070',
+    petal: [0.0041, 0.0041], stamens: 14, reach: [0.0046, 0.0066], shut: [0.0049, 0.0022], open: [0.86, 0.6, 0.94, 0.72, 0.9],
+    white: '#faf6e4', shade: '#ebe4c4', eye: '#c3c070', thread: '#f4ecca', head: ['#d2a75e', '#e2c88c', '#bb8c46'], bud: '#f8f2d8', budlow: '#c6bd5e', stem: '#a9ab58', stem2: '#c0c070',
     set: '#a3a55a', spent: '#9a6f40', berry: 0.0043,
     // By variant, what its bunches are: s scarlet, o orange, g green with a blush.
     ripe: ['s', 'o', 's', 'g', 's'], hue: { s: [['#dd2a22', '#c91f24', '#e2411f'], '#96111a'], o: [['#ee7f22', '#e8962c', '#e0601c'], '#b4481a'], g: [['#b9ab52', '#c69a4c', '#d08a48'], '#7f8040'] },
@@ -140,7 +148,7 @@
   // One flower: five round petals laid open, a green-yellow eye and a brush of stamens. `old`: its petals dropped, its threads tan.
   function ashFlower(B, e, T, old, q) {
     const P = B.pig, ax = e.dir, turn = e.a, z = 0.9 + 0.2 * e.r, white = handLit(_hdMul(rgb(T.white), 0.95 + 0.06 * q()), 0.7), shade = handLit(rgb(T.shade), 0.6);
-    if (!B.whole()) { const f = handRing(ax, turn, 1.35); handKite(P, _hdSub(e.at, _hdMul(f.t, 0.0042 * z)), f.t, _hdCross(ax, f.r), 0.0084 * z, 0.0084 * z, 0.5, old ? handLit(rgb(T.spent), 0.3) : shade, old ? handLit(rgb(T.set), 0.3) : white); return; }
+    if (!B.whole()) { plate(P, e.at, ax, turn, (old ? 0.0027 : 0.0047) * z, old ? handLit(rgb(T.spent), 0.3) : shade, old ? handLit(rgb(T.set), 0.3) : white); return; }
     for (let k = 0; !old && k < 5; k++) {
       const f = handRing(ax, turn + k * 1.2566 + 0.2 * (q() - 0.5), 1.42 + 0.35 * (q() - 0.4));
       petal(P, _hdAdd(e.at, _hdMul(f.r, 0.0007)), f.t, _hdCross(ax, f.r), f.n, T.petal[0] * z, T.petal[1] * z, 0.16, shade, white);
@@ -267,7 +275,7 @@
       if (cases || late) { fiveCases(B, e, T, late ? T.set[v % 2] : s === 'held' ? T.held[v] : T.ripe[v], s === 'held' ? 0.42 : 0.3, late ? 0.6 : s === 'held' ? 0.88 : 1, z, q); return; }
       if (e.r > T.open[v]) { woodyBall(P, _hdSub(e.at, _hdMul(e.dir, T.shut * 0.5)), e.dir, T.shut * 2 * z, T.shut * z, B.n(5, 3), B.n(2, 1), (k) => handLit(handMix(rgb(T.eye), rgb(T.bud), clip(k * 2)), 0.45)); return; }
       const white = handLit(_hdMul(rgb(T.white), 0.94 + 0.08 * q()), 0.7), shade = handLit(rgb(T.shade), 0.6);
-      if (!B.whole()) { const f = handRing(e.dir, e.a, 1.35); handKite(P, _hdSub(e.at, _hdMul(f.t, 0.0036 * z)), f.t, _hdCross(e.dir, f.r), 0.0072 * z, 0.0072 * z, 0.5, shade, white); return; }
+      if (!B.whole()) { plate(P, e.at, e.dir, e.a, 0.0034 * z, shade, white); return; }
       for (let k = 0; k < 5; k++) {
         const f = handRing(e.dir, e.a + k * 1.2566, 1.3 + 0.3 * (q() - 0.5));
         handKite(P, _hdAdd(e.at, _hdMul(f.r, 0.0004)), f.t, _hdCross(e.dir, f.r), T.petal[0] * z, T.petal[1] * z, 0.62, shade, white);
@@ -306,7 +314,7 @@
     // Its new shoot: how long, its pairs of leaves [how far up, how long a leaf, how far off the shoot it stands], and by stage how far
     // out it is and its leaves' colours, foot and tip.
     tip: { len: 0.046, wid: 0.042, stem: 0.029, pairs: [[0.12, 0.0150, 1.0], [0.42, 0.0178, 0.9], [0.72, 0.0170, 0.66], [1, 0.0135, 0.32]], broad: 0.62, stalk: '#a9ad58',
-           bud: [0.6, '#a3bf50', '#c4dc80'], flower: [1, '#8cb849', '#aed46c'], late: [1.04, '#749a4a', '#93b660'] },
+           bud: [0.6, '#a8c452', '#c8e082'], flower: [1, '#93c04c', '#b6da70'], late: [1.04, '#769d4a', '#96ba60'] },
   };
 
   // One of its young leaves: blunt, a few teeth on its upper half, hollow along a pale midrib. `o` its foot, `t` its way, `n` its face.
@@ -316,17 +324,24 @@
     handSheet(P, o, t, n, { len: L, wid: W, rows: 8, cols: 2, cup: 0.75, bend: [0.12, -0.3], profile: (x) => boxShape(x) * (x > 0.4 && Math.round(8 * x) % 2 === 0 ? 0.9 : 1),
       col: (x, u) => handLit(u ? handMix(c0, c1, 0.25 + 0.75 * x) : handMix(pale, c1, x), 0.6), back: (x) => _hdMul(handMix(c0, pale, 0.3 + 0.4 * x), 0.94) });
   }
+  // The same as the lighter build has it, six triangles: round-shouldered, and hollow along its midrib. (Two triangles made a
+  // kite of it, and the shoots at the top of a plant an arm's length off were cut paper.)
+  function boxPlain(P, o, t, n, L, W, c0, c1) {
+    const at = P.pos.length / 3, s = _hdUnit(_hdCross(t, n)), on = (x, y, z) => _hdAdd(o, _hdAdd(_hdAdd(_hdMul(s, x * W), _hdMul(t, y * L)), _hdMul(n, z * W)));
+    const foot = handLit(c0, 0.6), rim = handLit(c1, 0.6), rib = handLit(_hdMul(handMix(c0, c1, 0.5), 0.9), 0.6);
+    [[0, 0, 0, foot], [0, 0.55, 0, rib], [0.03, 1, 0.02, rim], [-0.5, 0.48, 0.17, rim], [-0.36, 0.84, 0.13, rim], [0.5, 0.48, 0.17, rim], [0.36, 0.84, 0.13, rim]].forEach((v) => _hdVert(P, on(v[0], v[1], v[2]), v[3], 9, 0));
+    P.idx.push(at, at + 3, at + 1, at + 3, at + 4, at + 1, at + 4, at + 2, at + 1, at, at + 1, at + 5, at + 5, at + 1, at + 6, at + 6, at + 1, at + 2);
+  }
   function boxTip(B, o, T) {
     const own = woodyOwn(o), r = own(0), K = T.tip, S = K[o.stage] || K.flower, z = S[0] * (0.88 + 0.24 * r()), P = B.pig, turn = r() * 6.283, sway = 0.24 * (r() - 0.5);
     const line = handPath([0, 0, 0], [0, 1, 0], _hdUnit([sway, 1, 0.22 * (r() - 0.3)]), K.stem * z, 3, 1), foot = rgb(S[1]), tip = rgb(S[2]);
     stalk(B, line, 0.00065, rgb(K.stalk), rgb(K.stalk));
     K.pairs.forEach(([y, L, off], i) => {
-      if (!B.whole() && i === 0) return;
       const at = handAlong(line, Math.min(0.99, y)), q = own(i + 1);
       for (let j = 0; j < 2; j++) {
         const f = handRing(at.dir, turn + i * 1.5708 + j * 3.1416 + 0.24 * (q() - 0.5), off + 0.2 * (q() - 0.5)), long = L * z * (0.9 + 0.2 * q()), own1 = 0.94 + 0.12 * q(), c0 = _hdMul(foot, own1), c1 = _hdMul(tip, own1);
         if (B.whole()) boxLeaf(P, at.at, f.t, f.n, long, long * K.broad, c0, c1);
-        else handKite(P, at.at, f.t, _hdUnit(_hdCross(f.t, f.n)), long, long * K.broad * 0.9, 0.6, handLit(c0, 0.6), handLit(c1, 0.6));
+        else boxPlain(P, at.at, f.t, f.n, long, long * K.broad, c0, c1);
       }
     });
   }
@@ -403,7 +418,7 @@
       sit: { share: (s) => (s === 'held' ? 0.55 : 0.74), most: 170, ends: (s) => (s === 'held' ? 0.45 : 0.66), how: 'up', back: 0 } }]);
   WOODY_MODELS['paxistima myrsinites'] = model('paxistima myrsinites', [
     { name: 'flowers', len: BOX.len, wid: BOX.wid, variants: 3 * SLOPES, slopes: woodySlopes(), tile: 176, stage: boxYear, build: (B, o) => boxFlowers(B, o, BOX),
-      sit: { share: 0.8, most: 420, ends: 0.5, how: 'along', back: 1.2, twig: 'beside' } },
+      sit: { share: 0.8, most: 420, ends: 0.36, how: 'along', back: 1.2, twig: 'beside' } },
     { name: 'tips', len: BOX.tip.len, wid: BOX.tip.wid, variants: 4, far: 'cross', tile: 128, stage: boxYear, build: (B, o) => boxTip(B, o, BOX),
-      sit: { share: 1, most: 420, ends: 0.55, how: 'along', back: 0.42 } }]);
+      sit: { share: 1, most: 480, ends: 0.66, how: 'along', back: 0.42 } }]);
 })();
