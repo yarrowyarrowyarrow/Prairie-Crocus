@@ -47,27 +47,27 @@
 
   const KINDS = {
     'ericameria nauseosa': {
-      build: plate, len: 0.085, wid: 0.072, young: 0.3, tile: 160, back: 0.28,
-      rays: [18, 24], few: [11, 14], fork: [0.3, 0.62], thick: 0.0013, ray: 0.00055, dome: 0.016, each: [1, 1], lean: 0.62, head: brushHead,
+      build: plate, len: 0.085, wid: 0.08, young: 0.3, tile: 160, back: 0.28,
+      rays: [18, 24], few: [16, 20], fork: [0.3, 0.62], thick: 0.0013, ray: 0.00055, dome: 0.016, each: [1, 1], lean: 0.62, head: brushHead,
       cup: [0.0082, 0.0015], floret: 0.0048, style: 0.0040,
-      stem: '#a3ad82', bract: '#a8ad58', keel: '#d6cf86', gold: '#efb916', deep: '#cf8a12', tip: '#f4d043', turned: '#c4862a', fluff: '#ece2c9', core: '#cdb98f',
-      dry: { stem: '#b3a88c', bract: '#c0a068', keel: '#dcc794' },
-      sit: { flower: [0.72, 420, 0.7], late: [0.72, 420, 0.7], fruit: [0.7, 420, 0.7], rest: [0.6, 360, 0.55] },
+      stem: '#adb791', bract: '#aeb35a', keel: '#ddd488', gold: '#f7c60f', deep: '#e3a013', tip: '#ffdf4a', turned: '#c98a2c', fluff: '#f1e9d6', core: '#d3c19a',
+      dry: { stem: '#aaa391', bract: '#a97f4c', keel: '#d0ad76' }, over: 0.3,
+      sit: { flower: [0.95, 460, 0.3], late: [0.95, 460, 0.3], fruit: [0.95, 460, 0.35], rest: [0.8, 380, 0.2] },
     },
     'gutierrezia sarothrae': {
       build: plate, len: 0.062, wid: 0.056, young: 0.3, tile: 128, back: 0.3,
       rays: [10, 14], few: [8, 10], fork: [0.22, 0.6], thick: 0.0009, ray: 0.00045, dome: 0.008, each: [2, 4], lean: 0.5, head: daisyHead,
       cup: [0.0034, 0.00125], rays8: [5, 8], petal: [0.0034, 0.0019],
       stem: '#8f9a5c', bract: '#9dab3c', keel: '#c3c25a', gold: '#f2c414', deep: '#d79a10', tip: '#f8dc52', turned: '#c79a34', fluff: '#d8c79c', core: '#a8925e',
-      dry: { stem: '#ab945f', bract: '#b39a62', keel: '#cdb884' },
-      sit: { flower: [0.8, 420, 0.8], late: [0.8, 420, 0.8], fruit: [0.75, 420, 0.7], rest: [0.65, 360, 0.6] },
+      dry: { stem: '#ab945f', bract: '#b39a62', keel: '#cdb884' }, over: 0.3,
+      sit: { flower: [0.95, 460, 0.5], late: [0.95, 460, 0.5], fruit: [0.95, 460, 0.5], rest: [0.85, 400, 0.4] },
     },
     'krascheninnikovia lanata': {
-      build: spike, len: 0.17, wid: 0.05, young: 0.35, tile: 192, back: 0.3, keeps: true,
-      nodes: [24, 14], leaf: [0.012, 0.022], blade: 0.0011, stem: '#cbc6b2', leafy: '#949e8c', pale: '#bfc4b2',
-      cream: '#e0daa4', anther: '#d6bd46', rose: '#c4504a', wool: '#e9e5d8', cotton: '#f0ebe0', blush: '#e6d2c4',
-      dry: { stem: '#cdbfa8', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#e3d4c2', blush: '#d2b9a4' },
-      sit: { flower: [0.7, 260, 0.75], green: [0.7, 260, 0.75], fruit: [0.72, 260, 0.75], held: [0.6, 220, 0.6] },
+      build: spike, len: 0.17, wid: 0.064, young: 0.35, tile: 192, back: 0.3, keeps: true,
+      nodes: [24, 18], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.25,
+      cream: '#eae5b4', anther: '#dcc552', rose: '#c4504a', wool: '#efede4', cotton: '#ffffff', blush: '#f1e4da',
+      dry: { stem: '#cdbfa8', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#efe5d8', blush: '#dcc6b3' },
+      sit: { flower: [0.9, 280, 0.5], green: [0.9, 280, 0.5], fruit: [0.9, 280, 0.4], held: [0.75, 240, 0.35] },
     },
   };
 
@@ -87,7 +87,10 @@
     const top = _hdAdd(at, _hdMul(ax, L)), full = L + (T.floret + 0.6 * T.style) * s;
     if (!B.whole()) {
       const a = _hdPerp(ax), b = _hdCross(ax, a), foot = handLit(handMix(bract, keel, 0.4), 0.3);
-      if (as === 'open' || as === 'over') for (const x of [-1, 1]) handKite(B.pig, at, _hdUnit(_hdAdd(ax, _hdMul(a, 0.16 * x))), x > 0 ? a : b, full, 0.0068 * s, 0.72, foot, handLit(gold, 0.5));
+      if (as === 'open' || as === 'over') {
+        handSliver(B.pig, at, ax, spin < 3 ? a : b, L * 1.12, 0.0034 * s, 1, foot, handLit(handMix(keel, gold, 0.5), 0.4));
+        for (let j = 0; j < 5; j++) { const f = handRing(ax, spin + j * 1.2566, 0.3 + 0.16 * q()); handSliver(B.pig, _hdSub(top, _hdMul(ax, 0.0014 * s)), f.t, _hdCross(f.t, f.n), (full - L) * (0.85 + 0.3 * q()), 0.0021 * s, j % 2, handLit(deep, 0.45), handLit(j % 2 ? gold : rgb(T.tip), 0.55)); }
+      }
       else if (as === 'fluff') for (const x of [-1, 1]) handKite(B.pig, at, _hdUnit(_hdAdd(ax, _hdMul(b, 0.2 * x))), x > 0 ? a : b, L + 0.0062 * s, 0.0105 * s, 0.66, foot, handLit(rgb(T.fluff), 0.7));
       else for (const x of [-1, 1]) handKite(B.pig, at, _hdUnit(_hdAdd(ax, _hdMul(a, 0.3 * x))), b, L * 1.05, 0.0046 * s, 0.75, foot, handLit(keel, 0.35));
       return;
@@ -143,7 +146,7 @@
 
   // ── a cluster: a stem up +y that parts in rays, a head or a few at the end of each, over a low dome ──
   function plate(B, o, T) {
-    const own = woodyOwn(o), r0 = own(0), C = over(o, T), st = o.stage, whole = B.whole(), H = o.H, tall = H * (0.9 + 0.08 * r0()), R = 0.5 * o.W * (0.62 + 0.2 * r0()), turn = r0() * 6.283;
+    const own = woodyOwn(o), r0 = own(0), C = over(o, T), st = o.stage, whole = B.whole(), H = o.H, tall = H * (0.9 + 0.08 * r0()), R = 0.5 * o.W * (0.6 + 0.16 * r0()), turn = r0() * 6.283;
     const n = Math.round(span(whole ? T.rays : T.few, r0())), stem = handLit(rgb(C.stem), 0.2), skew = [0.12 * (r0() - 0.5), 0.12 * (r0() - 0.5)];
     const line = handPath([0, 0, 0], [0, 1, 0], _hdUnit([skew[0], 1, skew[1]]), H * T.fork[1], B.n(4, 2), 1), reach = (T.cup[0] + (st === 'rest' ? 0 : 0.004)) * 1.1;
     handTube(B.pig, line, (k) => T.thick * (1 - 0.5 * k), B.n(5, 3), stem);
@@ -169,7 +172,7 @@
   function spike(B, o, T) {
     const own = woodyOwn(o), r0 = own(0), C = over(o, T), st = o.stage, whole = B.whole(), H = o.H, cotton = st === 'fruit' || st === 'held', bare = st === 'held' ? 0.62 : 1;
     const long = H * (0.8 + 0.12 * r0()), turn = r0() * 6.283, n = B.n(T.nodes[0], T.nodes[1]);
-    const line = handPath([0, 0, 0], _hdUnit([0.08 * (r0() - 0.5), 1, 0]), _hdUnit([0.2 * (r0() - 0.5), 1, 0.05 + 0.3 * r0()]), long, B.n(6, 3), 1);
+    const line = handPath([0, 0, 0], _hdUnit([0.08 * (r0() - 0.5), 1, 0]), _hdUnit([0.16 * (r0() - 0.5), 1, 0.04 + 0.14 * r0()]), long, B.n(6, 3), 1);
     handTube(B.pig, line, (k) => 0.0016 * (1 - 0.55 * k), B.n(5, 3), handLit(rgb(C.stem), 0.15), 1);
     for (let i = 0; i < n; i++) {
       const q = own(i + 1), k = (i + 0.25 + 0.4 * q()) / n, on = handAlong(line, 0.03 + 0.97 * k), az = turn + i * SPIN, f = handRing(on.dir, az, 0.7 + 0.4 * q()), l = span(T.leaf, q()) * (1 - 0.45 * k);
@@ -188,17 +191,16 @@
       }
     }
   }
-  // Cotton: a soft uneven ball, its hair standing off it.
+  // Cotton: tufts of it every way out of a small core, none of which shows an edge.
   function puff(B, at, g, r, C, q) {
-    const white = rgb(C.cotton), col = handMix(white, rgb(C.blush), 0.75 * q());
+    const col = handMix(rgb(C.cotton), rgb(C.blush), 0.7 * q()), lit = handLit(col, 0.9), foot = _hdSub(at, _hdMul(g.t, 0.5 * r));
     if (!B.whole()) {
-      const side = _hdCross(g.t, g.n), from = _hdSub(at, _hdMul(g.t, 1.3 * r));
-      handKite(B.pig, from, g.t, side, 3.4 * r, 3.3 * r, 0.52, handLit(_hdMul(col, 0.8), 0.6), handLit(col, 0.8));
-      handKite(B.pig, from, g.t, g.n, 3.2 * r, 3.0 * r, 0.52, handLit(_hdMul(col, 0.74), 0.6), handLit(col, 0.8));
+      handKite(B.pig, _hdSub(at, _hdMul(g.t, r)), g.t, g.n, 2 * r, 1.7 * r, 0.5, handLit(_hdMul(col, 0.8), 0.8), lit);
+      for (let j = 0; j < 3; j++) { const f = handRing(g.t, j * 2.0944 + 6 * q(), 0.75); handSheet(B.fuzz, foot, f.t, f.n, { len: 2.5 * r, wid: 3.2 * r, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit }); }
       return;
     }
-    handLathe(B.pig, _hdSub(at, _hdMul(g.t, r)), g.t, [[0, 0.2 * r], [0.55 * r, 0.86 * r], [1.25 * r, 0.8 * r], [1.85 * r, 0.15 * r]], 5, (k, a) => handLit(_hdMul(col, 0.7 + 0.22 * k + 0.08 * Math.sin(3 * a)), 0.7));
-    hair(B, at, g.t, 2.05 * r, 6, 1.75, handLit(col, 0.85), q);
+    handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.45 * r, 0.62 * r], [1.0 * r, 0.56 * r], [1.4 * r, 0.1 * r]], 4, (k) => handLit(_hdMul(col, 0.78 + 0.2 * k), 0.85));
+    hair(B, foot, g.t, 2.1 * r, 11, 1.7, lit, q);
   }
   // Flowers: a knot of small woolly cups with the anthers out of it; or, when they are over, the wool alone.
   function knot(B, at, g, r, T, C, q, shut) {
@@ -235,7 +237,7 @@
   for (const key in KINDS) {
     const T = KINDS[key], of = (i) => (s) => (T.sit[s] || [0, 0, 0])[i];
     WOODY_MODELS[key] = {
-      key: key, makes: { flowers: true, fruit: true },
+      key: key, makes: { flowers: true, fruit: true }, over: T.over,
       parts: [{
         name: T.keeps ? 'spike' : 'cluster', keeps: !!T.keeps, len: T.len, wid: T.wid, variants: 5, tile: T.tile, stage: T.keeps ? woolYear(T) : headYear(T),
         sit: { share: of(0), most: of(1), ends: of(2), how: 'along', back: T.back },

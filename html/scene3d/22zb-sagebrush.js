@@ -40,10 +40,10 @@
       sit: { flower: [0.62, 340, 0.5], late: [0.62, 340, 0.5], rest: [0.5, 280, 0.4] },
     },
     'artemisia tridentata': {
-      len: 0.3, wid: 0.07, young: 0.35, from: 0.12, sprays: [34, 26], heads: [3, 7], stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45,
-      leaf: [0.008, 0.02], stem: '#b3b39a', cup: '#a4aa84', wool: '#c9ccae', gold: '#d2c060', old: '#b98d45', blade: '#9aa390',
-      dry: { stem: '#a08c6c', cup: '#a68a5a', wool: '#b89c6a', gold: '#8f7446', blade: '#a59d88' },
-      sit: { flower: [0.5, 300, 0.5], late: [0.5, 300, 0.5], rest: [0.42, 260, 0.4] },
+      len: 0.3, wid: 0.085, young: 0.35, from: 0.12, sprays: [31, 26], heads: [3, 7], bow: 0.4, stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45,
+      leaf: [0.008, 0.02], stem: '#b9baa6', cup: '#b0b598', wool: '#d3d5be', gold: '#d8c566', old: '#b98d45', blade: '#a9b2a0', over: 0.42,
+      dry: { stem: '#a59275', cup: '#ab946c', wool: '#bfa980', gold: '#94805c', blade: '#aaa28f' },
+      sit: { flower: [0.75, 320, 0.14], late: [0.75, 320, 0.14], rest: [0.6, 260, 0.1] },
     },
   };
 
@@ -57,7 +57,7 @@
   // A wand up +y, turning toward the sky (+z) as it goes.
   function wand(B, o, T) {
     const own = woodyOwn(o), r0 = own(0), C = o.stage === 'rest' ? Object.assign({}, T, T.dry) : T, late = o.stage === 'late' ? 0.55 : 0, H = o.H;
-    const long = H * (0.72 + 0.24 * r0()), lean = 0.12 + 0.2 * r0(), n = B.n(T.sprays[0], T.sprays[1]), turn = r0() * 6.283;
+    const long = H * (0.72 + 0.24 * r0()), lean = (0.12 + 0.2 * r0()) * (T.bow || 1), n = B.n(T.sprays[0], T.sprays[1]), turn = r0() * 6.283;
     const line = handPath([0, 0, 0], _hdUnit([0.06 * (r0() - 0.5), 1, 0]), _hdUnit([0.1 * (r0() - 0.5), 1, lean]), long, B.n(6, 3), 1);
     handTube(B.pig, line, (k) => 0.0013 * (1 - 0.7 * k), B.n(5, 3), handLit(rgb(C.stem), 0.15), 1);
     for (let i = 0; i < n; i++) {
@@ -95,7 +95,7 @@
   for (const key in KINDS) {
     const T = KINDS[key];
     WOODY_MODELS[key] = {
-      key: key, makes: { flowers: true, fruit: true }, spread: 0.7,
+      key: key, makes: { flowers: true, fruit: true }, spread: 0.7, over: T.over,
       parts: [{
         name: 'wand', len: T.len, wid: T.wid, variants: 5, tile: 192, stage: wandYear(T),
         sit: { share: (s) => (T.sit[s] || [0])[0], most: (s) => (T.sit[s] || [0, 0])[1], ends: (s) => (T.sit[s] || [0, 0, 0])[2], how: 'along', back: 0.02 },

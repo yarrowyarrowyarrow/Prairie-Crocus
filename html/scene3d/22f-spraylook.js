@@ -67,7 +67,7 @@ function sprigSeason(p, month, early) {
   }
   if (look === 'turning') {
     return { state: 'turn', key: 'turn' + t + hex, ref: c, from: from,
-             to: new THREE.Color(p.fall_color || _FALL_GENERIC), turn: (p.fall_color ? 0.8 : 0.55) * t };
+             to: new THREE.Color(fallOf(p)[0]), turn: fallOf(p)[1] * t };                         // 01d-season.js
   }
   return { state: 'leaf', key: 'leaf' + hex, ref: c, from: from };
 }

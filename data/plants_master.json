@@ -1884,7 +1884,7 @@
     "flower_colours": "",
     "woody_stems": 5,
     "crown_shape": "rounded",
-    "crown_clear": 0.2,
+    "crown_clear": 0.3,
     "leaf_color": "#86907e",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 243209617, 437231170, 261097519, 110262286, 618599523, 618599454, 471518763, 629107290 (read V5.19)"
@@ -3547,7 +3547,7 @@
     "flower_colours": "",
     "woody_stems": 60,
     "crown_shape": "mound",
-    "crown_clear": 0.0,
+    "crown_clear": 0.1,
     "leaf_color": "#666d49",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 418361662, 11161005, 11723957, 747887019, 461174944, 99478639, 172514174, 358295999 (read V5.19)"
@@ -16903,7 +16903,7 @@
     "flower_colours": "",
     "woody_stems": 20,
     "crown_shape": "rounded",
-    "crown_clear": 0.05,
+    "crown_clear": 0.15,
     "leaf_color": "#7a8278",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 325399794, 566538352, 251213566, 618600859, 262345278, 326849487, 391413311, 699676593 (read V5.19)"
