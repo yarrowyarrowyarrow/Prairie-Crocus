@@ -59,7 +59,9 @@ chunk's header.
   `tools/hand_models/woody_shots.json`; `--by-rule` for the picture before,
   with `--like AFTER` to stand where the picture after stood;
   `sheets.py --woody` for the sheet;
-  `--detail 1` for the default Detail, `--kind male` for the other sex).
+  `--detail 1` for the default Detail, `--kind male` for the other sex; a row's
+  own `kind` says which sex its pictures are of when only one has the year to
+  show, as only a female clematis has the silk, V5.19).
   Male and female on separate plants are a model's `kinds`: a plant is one
   or the other by where it stands (the owner: "get both sexes made and mix
   them"); `html/scene3d/22n-willows.js` is the pattern, and names in

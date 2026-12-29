@@ -567,7 +567,9 @@ console.log(JSON.stringify(out));
                 with self.subTest(f"{key}, {look}"):
                     seed = [k for k in range(1, 13) if any(row[look][k - 1] in ("green", "fruit") for row in hers)]
                     self.assertTrue(seed, "she carries none")
-                    self.assertEqual(seed[0], self.months[key]["bloom_end"] % 12 + 1, "from the month after her flowers")
+                    # Counted from her last flowers and not from January: a clematis's silk outlasts the year.
+                    after = sorted((k - self.months[key]["bloom_end"] - 1) % 12 for k in seed)
+                    self.assertEqual(after, list(range(len(seed))), "from the month after her flowers, and without a gap")
         for name in two:
             months = self.months[name.split("|")[0]]
             with self.subTest(name):

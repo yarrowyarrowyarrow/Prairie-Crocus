@@ -39,7 +39,7 @@ from tests.test_woody_parts import _CORE, _MODULE, _catalogue, _js, _models  # n
 from tests.test_woody_sprays import _builder, _function  # noqa: E402
 
 #: The vines with a row of their own in TWINERS: (species, months it is drawn in below).
-VINES = {"Lonicera dioica": (6, 9, 1), "Clematis occidentalis": (5, 8)}
+VINES = {"Lonicera dioica": (6, 9, 1), "Clematis occidentalis": (5, 8), "Clematis ligusticifolia": (7, 9)}
 
 
 def _key(sci):
@@ -76,8 +76,8 @@ const plant = (species, more) => Object.assign({ species, genus: species.split('
 const host = { x: 2, z: -0.9, gy: 0.4, sxz: 1, sy: 3, rotY: 0, R: 1.5, geos: [] };
 const seat = { habit: 'climbing', height_m: 2.5, canopy_m: 1.5, support: { canopy_m: 3, toward: [0.95, -0.3] } };
 // A vine on `host`, built in the frame `W`; its leaves' corners and its sites as they stand in the yard.
-function climb(species, W, seed) {
-  const p = plant(species, { drawn: seat }), own = twinerFor(p), rng = mulberry32(seed);
+function climb(species, W, seed, leaf) {
+  const p = plant(species, Object.assign({ drawn: seat }, leaf)), own = twinerFor(p), rng = mulberry32(seed);
   const paths = _climbPaths(p, p.drawn, host, host.gy, rng, own.lay);
   paths.climbing = true;
   own.floor = host.gy + 0.3 * 2.5; own.top = 2.5;
@@ -141,11 +141,14 @@ class AVineOnAShrub(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        rows = _catalogue()
+        # Each with its own leaf: how many shoots cover a side follows from its size.
+        leaves = {_key(sci): {k: rows[_key(sci)][k] for k in ("leaf_size_cm", "leaf_shape", "leaf_arrangement")} for sci in VINES}
         cls.got = _run(_CLIMB + """
 const out = {};
-for (const sp of %s) out[sp] = { plain: climb(sp, Object.assign({}, host, { sy: 1 }), 5),
-                                 turned: climb(sp, Object.assign({}, host, { sxz: 1.7, sy: 3.1, rotY: 0.9 }), 5) };
-console.log(JSON.stringify(out));""" % json.dumps([_key(sci) for sci in VINES]))
+for (const [sp, leaf] of Object.entries(%s)) out[sp] = { plain: climb(sp, Object.assign({}, host, { sy: 1 }), 5, leaf),
+                                 turned: climb(sp, Object.assign({}, host, { sxz: 1.7, sy: 3.1, rotY: 0.9 }), 5, leaf) };
+console.log(JSON.stringify(out));""" % json.dumps(leaves))
 
     def test_it_is_the_same_vine_whatever_frame_its_host_was_drawn_in(self):
         """It is written in its host's units and placed by its host's matrix,
@@ -302,7 +305,7 @@ console.log(JSON.stringify({ far: on(0, 2.4, 0.9), tree: on(1, 2.6, 0.9), trunk:
                       "the host is found among the scene's own plants")
 
 
-@slow("the real viewer in headless Chromium, two vines on a shrub and on the ground")
+@slow("the real viewer in headless Chromium, three vines on a shrub and on the ground")
 class TheVinesInTheRealViewer(unittest.TestCase):
     got = None
 
@@ -319,6 +322,8 @@ class TheVinesInTheRealViewer(unittest.TestCase):
             """The vine on its dogwood and one on open ground. ``alone``: the
             dogwood drawn by rule, so that every part in the scene is a vine's."""
             scene = mr.scene_for(rows[sci], 0, month, by_rule=by_rule)
+            for plant in scene["plants"]:
+                plant["woody_kind"] = "female"      # (a vine of two sexes: the one whose silk outlasts the flowers)
             if alone:
                 scene["plants"][0]["by_rule"] = True
             scenes[name] = scene
