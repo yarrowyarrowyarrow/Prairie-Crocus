@@ -133,6 +133,18 @@ const HABITS = {
   // shrub of many straight stems spreading as they rise (198301783).
   'acer negundo': { pair: true, thick: 1.5, uneven: 0.7, limbs: 14, limb: [0.2, 0.8], top: 0.66, bole: 0.3, angle: 0.75, crook: 0.26, up: 0.5, droop: 0.35, clump: 0.13, jut: 0.28, sway: 0.02 },
   'acer glabrum': { pair: true, foot: 0.22, uneven: 0.7, rise: 0.3, share: [0.36, 0.48], angle: 0.5, crook: 0.08, up: 1, clump: 0.14, jut: 0.25, wand: 0.1 },
+  // V5.18. A thicket of slim canes, forked high if at all (317422173, 690217437); a low dome of crooked grey stems (532924496,
+  // 172993934); a patch of short stems with one tuft of leaves to each (295465757); a tall open vase (82337659, 175472592).
+  'rubus parviflorus': { stems: 1.4, foot: 0.7, uneven: 0.8, thick: 0.6, angle: 0.45, per: 3, roof: 0.42, open: 1.45 },
+  'rhus aromatica': { stems: 1.3, foot: 0.45, uneven: 0.5, thick: 0.8, rise: 0.2, first: 0.3, share: [0.34, 0.46], angle: 0.75, part: 0.5, crook: 0.18, up: 1.2, fill: 0.3, lobe: 0.28, clump: 0.16, jut: 0.22, wand: 0.03, open: 1.4 },
+  'mahonia repens': { stems: 1.4, foot: 0.45, uneven: 0.8, thick: 0.2, up: 0.8, fill: 0.2, lobe: 0.24, clump: 0.1, jut: 0.14, wand: 0.03, per: 2, open: 2.1 },
+  'sorbus scopulina': { foot: 0.26, uneven: 0.8, thick: 0.95, rise: 0.4, first: 0.36, share: [0.3, 0.42], angle: 0.6, part: 0.4, crook: 0.1, up: 0.9, fill: 0.5, lobe: 0.22, clump: 0.16, jut: 0.32, wand: 0.18, open: 0.72 },
+  // Long arching shoots off a bushy middle (41864569, 146781497); a stand of slim wands (92781087); a low bush of many crooked twigs
+  // (206763793, 475491550); and a close dome whose every shoot stands up (449334185, 187620436).
+  'endotropis alnifolia': { stems: 1.2, foot: 0.25, uneven: 0.6, thick: 0.85, rise: 0.3, share: [0.3, 0.42], angle: 0.75, crook: 0.12, up: 0.5, droop: 0.12, fill: 0.55, clump: 0.14, jut: 0.24, wand: 0.14 },
+  'spiraea betulifolia': { stems: 1.6, foot: 0.85, uneven: 0.6, thick: 0.5, angle: 0.4, per: 5, roof: 0.45 },
+  'vaccinium uliginosum': { stems: 1.4, foot: 0.58, uneven: 0.7, thick: 0.65, rise: 0.4, share: [0.34, 0.46], angle: 0.7, part: 0.5, crook: 0.2, up: 0.9, fill: 0.5, lobe: 0.24, clump: 0.17, jut: 0.28, wand: 0.1, open: 0.75 },
+  'paxistima myrsinites': { stems: 1.15, pair: true, foot: 0.6, uneven: 0.45, thick: 0.6, rise: 0.2, first: 0.28, share: [0.4, 0.5], angle: 0.65, crook: 0.1, up: 0.85, droop: 0.2, fill: 0.4, lobe: 0.2, clump: 0.14, jut: 0.14, wand: 0.05 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
 };
 

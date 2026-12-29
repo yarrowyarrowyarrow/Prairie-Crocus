@@ -220,6 +220,18 @@
            ripe: '#2f4568', bloom: '#6f92c2', rubbed: '#1d2844', green: '#93ad58', pink: '#a86a78', plum: '#4e3c5c', dish: '#1b2238', axis: '#8fa356' },
       sit: { flower: [0.34, 520, 0.26], late: [0.34, 520, 0.26], fruit: [0.32, 480, 0.24] },
     },
+    // The Bog Blueberry, Vaccinium uliginosum (V5.18): two to five little urns at the end of last year's twig, under its new
+    // leaves, white flushed with rose and most of it down the ribs, 4 to 5 mm long, out of a ring of brown bud scales (114556200,
+    // 64720729, and 49527980 beside a millimetre grid); one to four berries of 9 mm, powder blue all over with a dark ring at the
+    // end, on long pink-purple stalks, and a pale green one among them (56453133, 176323848).
+    'vaccinium uliginosum': {
+      len: 0.038, wid: 0.034,
+      F: { many: [2, 5], stem: [0.0028, 0.0045], stalk: [0.0042, 0.0070], bell: [0.0050, 0.0022], cup: [0.0013, 0.0013], tooth: [0.0009, 0.0011], mouth: 0.6,
+           rose: '#dd6d84', deep: '#c74c68', seam: '#f4ddd8', cream: '#f7ecdc', green: '#a9b27c', edge: '#c07f78', scale: '#a8684a', axis: '#b4645e' },
+      R: { many: [1, 4], stalk: [0.0046, 0.0072], r: 0.0046, flat: 0.97, crown: [0.0018, 0.0006],
+           ripe: '#4d72a0', bloom: '#93b5da', rubbed: '#2e466a', green: '#b7d088', pink: '#b08a94', plum: '#5e5478', dish: '#2b2a48', axis: '#92596c' },
+      sit: { flower: [0.45, 620, 0.36], late: [0.45, 620, 0.36], fruit: [0.4, 520, 0.32] },
+    },
   };
 
   // A bell from `at` along `ax`: its green cup and five teeth, the bell, and the

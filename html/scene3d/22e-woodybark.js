@@ -342,6 +342,58 @@ const WOODY_BARKS = {
     twig: ['#7d3f42', 0.0022, 0.0050],
     looks: [{ sheet: 'smooth', face: ['#98918a', '#777069'], under: '#a59d92', mark: '#4a423b' }],
   },
+  // V5.18. 317422173 and 172126289 (slim red-brown canes with no prickle), 14115563 and 488640869 (older ones, grey-brown,
+  // their thin bark coming away).
+  'rubus parviflorus': {
+    lift: 1.2,
+    twig: ['#8a7267', 0.0016, 0.0032],
+    looks: [
+      { sheet: 'stem', face: ['#836456', '#614a40'], under: '#93745f', mark: '#a98a70' },
+      { sheet: 'strips', from: [0.004, 0.009], face: ['#97806c', '#756252'], under: '#8a6450', mark: '#3c2f27' },
+    ],
+  },
+  // 31703355 and 24898749 (stiff grey-tan twigs with small pale pores), 172993934 (old wood weathered silver-grey).
+  'rhus aromatica': {
+    lift: 1.25,
+    twig: ['#94806c', 0.0014, 0.0032],
+    looks: [{ sheet: 'pores', face: ['#8f857b', '#6e655d'], under: '#a19589', mark: '#c0b3a4' }],
+  },
+  // 141256123 and 239252107 (short yellow-brown stems, dark and lined where they are old).
+  'mahonia repens': {
+    lift: 1.2,
+    twig: ['#8d7650', 0.0016, 0.0030],
+    looks: [{ sheet: 'stem', face: ['#85714f', '#62523d'], under: '#a58d62', mark: '#473c2e' }],
+  },
+  // 448302325 (smooth, olive-grey, dotted with pale pores), 82337659 and 175472592 (stems grey, the year's shoots red-brown).
+  'sorbus scopulina': {
+    lift: 1.25,
+    twig: ['#75534a', 0.0026, 0.0060],
+    looks: [{ sheet: 'pores', face: ['#8f8b7c', '#6c685c'], under: '#a19c8a', mark: '#c9c1ac' }],
+  },
+  // 41864569 and 8377177 (dark grey-brown stems and twigs).
+  'endotropis alnifolia': {
+    lift: 1.2,
+    twig: ['#6f6055', 0.0016, 0.0034],
+    looks: [{ sheet: 'pores', face: ['#7a736c', '#585149'], under: '#8d847a', mark: '#a99d8d' }],
+  },
+  // 92781087 (slim red-brown stems), the only photograph of one.
+  'spiraea betulifolia': {
+    lift: 1.2,
+    twig: ['#7d594b', 0.0010, 0.0020],
+    looks: [{ sheet: 'stem', face: ['#7f5a4a', '#5f4439'], under: '#977060', mark: '#3c2b24' }],
+  },
+  // 475491550 (a tangle of grey twigs, their ends red-brown and orange), 206763793.
+  'vaccinium uliginosum': {
+    lift: 1.2,
+    twig: ['#7d665c', 0.0010, 0.0021],
+    looks: [{ sheet: 'stem', face: ['#7c7170', '#5c5353'], under: '#968a84', mark: '#40372f' }],
+  },
+  // 665469095 and 705281308 (red-brown twigs, four fine ridges down each).
+  'paxistima myrsinites': {
+    lift: 1.2,
+    twig: ['#77554a', 0.0010, 0.0020],
+    looks: [{ sheet: 'stem', face: ['#77604f', '#57463b'], under: '#8f7460', mark: '#382c25' }],
+  },
   // The owner clicked #ba8669: red-brown, thin, coming off in long shreds.
   'juniperus communis': {
     lift: 1.2,
