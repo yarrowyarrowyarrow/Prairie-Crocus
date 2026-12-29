@@ -780,9 +780,7 @@ def open_3d_view(main, view: str = "", *,
     where the person left it. ``chosen=False`` is for a caller that places
     the camera itself, Share's still and before/after (V4.23)."""
     win = window_for(main)
-    win.show()
-    win.raise_()
-    win.activateWindow()
+    window_place.to_front(win)
     win.refresh()
     if view:
         win._show_view(view)

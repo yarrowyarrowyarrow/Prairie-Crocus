@@ -690,7 +690,7 @@ function* sceneSteps(sc) {
 }
 window.permaSetScene = function (sc) {
   if (!sc || !sc.bounds) return;
-  const groundWas = groundKey(lastTerrain);
+  const groundWas = lastTerrain;
   if (typeof HAND_ASKS !== 'undefined' && !sc.part) HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's (some of a yard's plants are on the way to it: 28n-waves.js)
   // One that has been put together already takes its place (28i-stands.js); any other is built, here and now.
   const stood = typeof standTake === 'function' && standTake(sc);
@@ -724,8 +724,8 @@ window.permaSetScene = function (sc) {
     // cinematic flyover — those modes own the camera.
     if (!beeMode && !walkMode && !cinematic) frameCamera(frameBox());
     framedOrigin = o ? { lat: o.lat, lng: o.lng } : { lat: 0, lng: 0 };
-  } else if (groundKey(lastTerrain) !== groundWas && !beeMode && !walkMode && !cinematic) {
-    settleOrbitOnGround();   // the terrain came after the first push (V3.04)
+  } else if (groundKey(lastTerrain) !== groundKey(groundWas) && !beeMode && !walkMode && !cinematic) {
+    settleOrbitOnGround(groundWas);   // the terrain came after the first push (V3.04)
   }
   // Re-place the bee's flower beacons against the freshly-built scene.
   if (beeMode) rebuildBeacons();

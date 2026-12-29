@@ -112,6 +112,7 @@ class TheWindow(unittest.TestCase):
 
     def _win(self):
         win = mock.Mock()
+        win.isMinimized.return_value = False
         win._scene = _scene()
         win._fly_btn = _Btn(True)
         return win

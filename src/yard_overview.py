@@ -222,13 +222,17 @@ def buildings_here(project: dict) -> set:
 
 def where_areas(project: dict) -> dict:
     """What Plan My Yard's *Where* question offers (V3.28, PY-1): ``{"beds":
-    how many beds, "beds_m2": their area, "yard_m2": the outline less what
-    is not for planting, "house": whether one is drawn}``; an area is ``0.0``
-    when there is none. ``"ground"`` is what its figures are worked out on
+    how many beds, "rain_gardens": how many of them are rain gardens, which
+    take plants of their own and no others (F508), "beds_m2": their area,
+    "yard_m2": the outline less what is not for planting, "house": whether one
+    is drawn}``; an area is ``0.0`` when there is none.
+    ``"ground"`` is what its figures are worked out on
     (F471, V5.13): ``{"beds" or "yard": plan_cover.Ground}``. Needs shapely for
     an area; without it every area is ``0.0``."""
+    from src.exclusion import own_planted, way_rings          # noqa: PLC0415
     bounds, beds, holes = _parts(project)
-    out = {"beds": len(beds), "beds_m2": 0.0, "yard_m2": 0.0, "ground": {},
+    out = {"beds": len(beds), "rain_gardens": len(own_planted(project)),
+           "beds_m2": 0.0, "yard_m2": 0.0, "ground": {},
            "house": yard_kinds.BUILDINGS[0][0] in buildings_here(project)}
     try:
         import shapely  # noqa: F401
@@ -239,7 +243,6 @@ def where_areas(project: dict) -> dict:
     if not rings:
         return out
     proj = Projector.for_positions([(p[1], p[0]) for r in rings for p in r])
-    from src.exclusion import way_rings                       # noqa: PLC0415
     from src.plan_cover import ground_for                     # noqa: PLC0415
     feats = [f for f in project.get("features") or []
              if (f.get("properties") or {}).get("element_type") != "plant"]

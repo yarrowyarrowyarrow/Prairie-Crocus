@@ -433,7 +433,5 @@ def open_reference_ecosystem(main, ecoregion: Optional[str] = None):
     # to read the property pin off and to raise. Set on every open, not just on
     # construction, so a window built before this existed still gets it.
     win._main = main
-    win.show()
-    win.raise_()
-    win.activateWindow()
+    window_place.to_front(win)
     return win

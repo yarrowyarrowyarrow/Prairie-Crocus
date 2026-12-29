@@ -49,7 +49,7 @@ def plan(area_m2, key, setting, goals=AS_IT_OPENS):
             yard_overview.cover(made.as_dict())["share"])
 
 
-def beside_a_house(bed, *trees):
+def beside_a_house(bed, *trees, setting="back", variant=0):
     """``(what the window says of the bed, the plan)`` of a bed on a lot 24 m
     by 26, a house of two storeys 10 to 18 m up it. Boxes in metres."""
     from src.projection import Projector
@@ -76,7 +76,7 @@ def beside_a_house(bed, *trees):
                      "geometry": {"type": "Point", "coordinates": [lng, lat]}})
     areas = yard_overview.where_areas({"features": [lot] + yard})
     made = generate_design_offline(
-        site_config=SITE, goals=AS_IT_OPENS, setting="back",
+        site_config=SITE, goals=AS_IT_OPENS, setting=setting, variant=variant,
         cover=COVER_TARGETS["now"], existing_features=yard,
         boundary=[(q[1], q[0])
                   for q in lot["geometry"]["coordinates"][0]])
@@ -98,6 +98,21 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
                                 (high, said))
                 self.assertLess(abs(cover - said["cover"]), 0.08,
                                 (cover, said))
+
+    def test_a_front_bed_of_a_usual_size(self):
+        """F509: a bed of 15 to 25 m², drawn in front of a house, cost a
+        quarter more than the window had said, and one in seven half as much
+        again: its shrubs are small and many. The bed and the two next plans of
+        *Try another* are read together, for one plan is not the next."""
+        paid = said = 0.0
+        for bed in ((4, 4, 9, 8), (4, 3, 10, 7.5)):
+            for variant in (0, 1, 2):
+                areas, made = beside_a_house(bed, setting="front",
+                                             variant=variant)
+                est = estimate(areas["ground"]["beds"], COVER_TARGETS["now"])
+                low, high = sourcing.estimate_cost(made.placed_plants)
+                paid, said = paid + low + high, said + est["low"] + est["high"]
+        self.assertLess(abs(paid / said - 1), 0.20, (paid / 6, said / 6))
 
     def test_the_plans_own_note_says_it_the_same_way(self):
         """V5.09 (F418): the window said "about $4,600–$9,500" and the note a

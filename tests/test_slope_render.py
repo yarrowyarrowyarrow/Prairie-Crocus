@@ -176,6 +176,21 @@ class TheGroundOnASlope(unittest.TestCase):
             msg="the orbit still turns about the site's lowest point, under the hill")
         self.assertTrue(o["view_kept"], "the camera was not carried with the pivot")
 
+    def test_who_stands_at_the_street_is_as_tall_when_the_ground_comes(self):
+        """F506 (V5.13). The window opens on the street, and a yard whose ground
+        is not on this computer gets it a second later. What the eye looks at was
+        put on that ground then, and the eye went down with it: as high as a tall
+        house's eaves are looked at, or a metre, and one lay in the grass."""
+        s = self.m["standing"]
+        self.assertGreater(s["slope_m"], 1.0,
+                           "the probe's ground is flat between the two")
+        for when in ("flat", "came", "gone", "glided"):
+            eye, looks_at = s[when]
+            self.assertAlmostEqual(eye, 1.65, delta=0.01, msg=(
+                f"{when}: the eye is {eye} m over the ground it stands on"))
+            self.assertAlmostEqual(looks_at, 2.5, delta=0.01, msg=(
+                f"{when}: it looks {looks_at} m over the ground there"))
+
     def test_the_orbit_camera_stays_out_of_the_hill(self):
         """Through the render loop where the browser draws frames; headless
         Chromium stops a few seconds in, and then the probe calls what the loop

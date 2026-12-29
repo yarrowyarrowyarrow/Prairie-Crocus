@@ -78,7 +78,10 @@ class TheKind(unittest.TestCase):
         from src.yard_overview import where_areas
         f = area("rain_garden", circle(0, 0, 1.5))
         got = where_areas({"features": [f]})
-        self.assertEqual(got["beds"], 1)
+        self.assertEqual((got["beds"], got["rain_gardens"]), (1, 1))
+        bed = area("bed", circle(10, 0, 1.5))
+        got = where_areas({"features": [f, bed]})
+        self.assertEqual((got["beds"], got["rain_gardens"]), (2, 1))
 
 
 class WhatGoesWhere(unittest.TestCase):

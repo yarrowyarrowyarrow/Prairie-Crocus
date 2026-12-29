@@ -104,8 +104,7 @@ def open_in_design(main, path: str) -> None:
     if callable(loader):
         loader(path)
     try:
-        main.show()
-        main.raise_()
-        main.activateWindow()
+        from src.window_place import to_front
+        to_front(main)
     except Exception:      # noqa: BLE001
         pass
