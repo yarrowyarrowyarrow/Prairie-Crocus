@@ -238,12 +238,16 @@ class WhatBothListsShare(unittest.TestCase):
     def test_a_list_that_has_gone_is_not_told_of_photographs(self):
         """The community builder makes a list each time it opens, and each
         left a listener behind."""
+        import gc
         from PyQt6.QtCore import QEvent
         from src.photo_tiles import TileGrid, photos
         from src.community_rows import CommunityTree
         from src.plant_picker import PlantPicker
 
         def listening():
+            # What earlier tests left goes first: Python clears it away when it
+            # likes, and on V5.21's run it did between the two counts (4, 1).
+            gc.collect()
             self._app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             _settle(self._app)
             return photos().receivers(photos().landed)
