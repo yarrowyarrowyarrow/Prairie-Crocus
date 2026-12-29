@@ -536,6 +536,10 @@ console.log(JSON.stringify(out));
                         self.assertTrue(_within(k, m["bloom_start"], m["bloom_end"]), f"month {k}")
                     if year[k - 1] == "held" and m["fruit_held_until"]:
                         self.assertTrue(_within(k, m["fruit_end"] % 12 + 1, m["fruit_held_until"]), f"month {k}")
+                    if year[k - 1] == "green" and m["fruit_start"] and "juniperus" not in name:
+                        # A dwarf birch's cones, ripe in August and September, were green again in October (V5.16).
+                        # (A juniper's berries take two years and more, and next year's are green all winter.)
+                        self.assertTrue(0 < (m["fruit_start"] - k) % 12 < 6, f"month {k}: green once its fruit months are past")
                 seen += 1
         self.assertGreater(seen, 0, "no conifer's cones among the models")
 
@@ -957,7 +961,8 @@ class TheTools(unittest.TestCase):
                 taken |= {f"m{int(month)}_{v}" for v in views}
             for key, caption in row.get("year") or []:
                 with self.subTest(f"{sci} {key}"):
-                    self.assertIn(key, taken)
+                    # (`_male`: the same view of the plant as that kind, shoot.py --kind.)
+                    self.assertIn(re.sub(r"_(fe)?male$", "", key), taken)
                     self.assertTrue(caption)
 
     def test_a_shrubs_cameras_stand_off_its_crown_not_in_it(self):

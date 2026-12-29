@@ -21,6 +21,7 @@ sys.path.insert(0, ROOT)
 from src import region_climate, scene_season, scene_wildlife  # noqa: E402
 from src.project_store import plant_feature                   # noqa: E402
 from src.scene_contract import build_scene                    # noqa: E402
+from tests._support import run_node, skip_without_node         # noqa: E402
 from tests.test_scene_contract import _FAKE_PLANTS            # noqa: E402
 
 _LAT, _LNG = 53.5, -113.5
@@ -327,6 +328,17 @@ class TheViewerAndTheAnimalsAgree(unittest.TestCase):
         self.assertIsNotNone(table, "01d-season.js: SEASON_LOOK moved")
         drawn = set(re.findall(r"^\s{2}(\w+):", table.group(1), re.M))
         self.assertEqual(drawn, set(scene_season.LOOKS))
+
+    @skip_without_node
+    def test_a_felted_leaf_hardly_bronzes_in_winter(self):
+        """Felt is dead hair, as grey in January as in July: a half-evergreen
+        with felted leaves (Silver Sagebrush, V5.16) keeps its grey."""
+        rule = re.search(r"^  held: (.+),$", _js("01d-season.js"), re.M).group(1)
+        plain, felted = run_node(
+            "const _HELD_BRONZE = 0, c = { lerp: (to, k) => k }, held = " + rule + ";"
+            "console.log(JSON.stringify([held(c, {}, {}), held(c, {}, { leaf_surface: 'pubescent' })]));")
+        self.assertGreater(plain, 0.4)
+        self.assertLess(felted, 0.3)
 
     def test_every_ground_python_decides_the_viewer_knows(self):
         src = _js("01d-season.js") + _js("02-plants.js") + _js("02c-site.js")

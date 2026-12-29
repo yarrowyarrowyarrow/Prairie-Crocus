@@ -116,12 +116,14 @@ def sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path
 
 
 def woody_sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path | None, was: str, now: str):
-    """The sheet for one tree, shrub or vine: three views of the month its row
-    shows first (its flowers), as they were over as they are, and its year."""
+    """The sheet for one tree, shrub or vine: up to four views of one month, as
+    they were over as they are, and its year. The month is the one its row
+    shows from the most places, its first (its flowers') where two are even: a
+    pine's June is one close picture, and says nothing of the tree (V5.16)."""
     from PIL import Image, ImageDraw
     import model_references as mr
     slug, size = mr.slug(sci), 440
-    month = next(iter(want["shots"]))
+    month = max(want["shots"], key=lambda m: sum(v in ("macro", "m1", "m4", "m10") for v in want["shots"][m]))
     views = [(v, say) for v, say in (("macro", "from 0.3 m"), ("near", "from 0.7 m"), ("m1", "from 1 m"),
                                      ("m4", "from 4 m"), ("m10", "from 10 m"))
              if (after / f"{slug}_m{month}_{v}.jpg").exists()]

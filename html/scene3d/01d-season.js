@@ -94,7 +94,9 @@ const SEASON_LOOK = {
     return c.lerp(_dryOf(p), 0.8 * t);
   },
   dry: (c, s, p) => c.lerp(_dryOf(p), 0.88),
-  held: (c) => c.lerp(_HELD_BRONZE, 0.55),
+  // Felt is dead hair, and as grey in January as in July (Silver Sagebrush
+  // 602392024, 168362271): a felted leaf hardly bronzes (V5.16).
+  held: (c, s, p) => c.lerp(_HELD_BRONZE, p.leaf_surface === 'pubescent' ? 0.18 : 0.55),
   bare: (c) => c,                    // nothing of this colour is drawn
 };
 function seasonColor(p, month) {

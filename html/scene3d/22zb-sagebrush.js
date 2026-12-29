@@ -28,7 +28,7 @@
   const rgb = woodyHue;
   const KINDS = {
     'artemisia cana': {
-      len: 0.2, wid: 0.075, young: 0.35, from: 0.1, sprays: [27, 13], heads: [3, 6], stalk: [0.004, 0.013], head: [0.0042, 0.0021], tuft: 0.0019,
+      len: 0.23, wid: 0.085, young: 0.35, from: 0.06, sprays: [26, 22], heads: [3, 6], stalk: [0.004, 0.013], head: [0.0052, 0.0027], tuft: 0.0026,
       leaf: [0.012, 0.03], stem: '#b9b8a2', cup: '#a6ad88', wool: '#c9ccb0', gold: '#e0bb35', old: '#c58a34', blade: '#a9b09c',
       dry: { stem: '#8d7a62', cup: '#8f7a5e', wool: '#a89478', gold: '#7d6348', blade: '#9c9484' },
       sit: { flower: [0.62, 340, 0.5], late: [0.62, 340, 0.5], rest: [0.5, 280, 0.4] },
@@ -59,7 +59,7 @@
       if (!B.whole()) {
         // A tuft of it: two leaning kites, wool at the foot and gold at the tip.
         const foot = handLit(rgb(C.cup), 0.25), tip = handLit(handMix(rgb(C.gold), rgb(C.old || C.gold), late), 0.4);
-        for (const x of [-1, 1]) handKite(B.pig, on.at, _hdUnit(_hdAdd(f.t, _hdMul(side, 0.45 * x))), x > 0 ? side : f.n, l + 0.0065, 0.0092, 0.6, foot, tip);
+        for (const x of [-1, 0, 1]) handKite(B.pig, on.at, _hdUnit(_hdAdd(f.t, _hdAdd(_hdMul(side, 0.62 * x), _hdMul(on.dir, 0.3 * x)))), x ? side : f.n, l + 0.0085, 0.0125, 0.58, foot, tip);
         continue;
       }
       handTube(B.pig, [on.at, end], 0.0004, 3, handLit(rgb(C.stem), 0.2));
@@ -86,7 +86,7 @@
       key: key, makes: { flowers: true, fruit: true }, spread: 0.7,
       parts: [{
         name: 'wand', len: T.len, wid: T.wid, variants: 5, tile: 192, stage: wandYear(T),
-        sit: { share: (s) => (T.sit[s] || [0])[0], most: (s) => (T.sit[s] || [0, 0])[1], ends: (s) => (T.sit[s] || [0, 0, 0])[2], how: 'along', back: 0.12 },
+        sit: { share: (s) => (T.sit[s] || [0])[0], most: (s) => (T.sit[s] || [0, 0])[1], ends: (s) => (T.sit[s] || [0, 0, 0])[2], how: 'along', back: 0.02 },
         build: (B, o) => wand(B, o, T),
       }],
     };

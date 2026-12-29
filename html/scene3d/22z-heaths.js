@@ -215,7 +215,7 @@
     'vaccinium myrtillus': {
       len: 0.024, wid: 0.024,
       F: { many: [1, 1], stem: [0.0012, 0.002], stalk: [0.0042, 0.0065], bell: [0.0062, 0.0031], cup: [0.0013, 0.0017], tooth: [0.0005, 0.0012], mouth: 0.46, bare: true,
-           rose: '#c4525a', deep: '#a83a44', seam: '#cf8f7c', cream: '#c3c07a', green: '#a9bd6a', edge: '#b5b070', scale: '#a8885a', axis: '#8fa356' },
+           rose: '#c64c66', deep: '#a5324e', seam: '#d39186', cream: '#c3c07a', green: '#a9bd6a', edge: '#b5b070', scale: '#a8885a', axis: '#8fa356' },
       R: { many: [1, 1], stalk: [0.0035, 0.005], r: 0.0039, flat: 0.92, crown: [0.0017, 0.0004],
            ripe: '#2f4568', bloom: '#6f92c2', rubbed: '#1d2844', green: '#93ad58', pink: '#a86a78', plum: '#4e3c5c', dish: '#1b2238', axis: '#8fa356' },
       sit: { flower: [0.34, 520, 0.26], late: [0.34, 520, 0.26], fruit: [0.32, 480, 0.24] },
