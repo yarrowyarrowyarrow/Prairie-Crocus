@@ -1,5 +1,5 @@
 """
-src/wild_ground.py — what the ground of a wild community is (V5.14, F482).
+src/wild_ground.py — what the ground of a wild community is (V5.14, F500).
 
 Design principle P2 (the best designs disappear into their context), P5
 (perception is constructed) and P9 (uncertainty is a feature: never false

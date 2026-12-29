@@ -68,7 +68,7 @@ window.SCENE3D_CHUNKS = [
   // V5.13 (F476): a scanned yard's street, one piece of asphalt with one gutter round
   // it. After 02h-groundlook.js, whose marks it says the places of.
   'scene3d/02u-street.js',
-  // V5.14 (F482): what the ground of each wild landscape is built of, and how it lies and
+  // V5.14 (F500): what the ground of each wild landscape is built of, and how it lies and
   // stands. After 02o-wildground.js, whose bunches of grass it is made of, and 02r-blades.js.
   'scene3d/02v-wildsquares.js',
   'scene3d/02w-wildwalk.js',
