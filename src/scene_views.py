@@ -33,7 +33,9 @@ from __future__ import annotations
 
 import math
 from typing import Optional
+
 from src.geometry import in_ring
+from src.scene_house import wall_top
 
 #: Metres added round the design's extent.
 FOCUS_PAD_M = 2.0
@@ -44,11 +46,27 @@ FOCUS_MIN_SPAN_M = 8.0
 #: sidewalk between them and the yard (``scene_site.street`` draws it against the
 #: yard's edge since V4.94, and the road from half a metre behind them).
 STREET_STANDOFF_M = 4.0
+#: ... or further out, to the middle of the road at most, to have what is
+#: planted on the boulevard this far before them and not behind (F480, V5.13).
+STREET_FARTHEST_M = 8.0
+_BOULEVARD_CLEAR_M = 2.5
+#: ... or a step or two back, where the eaves of the yard's own house come into
+#: the picture from there and not from the kerb (F480; :func:`_tilt`).
+_FOR_THE_ROOF_M = (4.0, 4.5, 5.0, 5.5, 6.0)
+_OVER_THE_EAVES_M = 0.5
+#: The eye and what it is turned to, over the ground, and half the picture's
+#: height: the viewer's own (``08-modes.js``, ``01-core.js``; a test holds them).
+EYE_UP_M, AIM_UP_M, HALF_PICTURE_DEG = 1.65, 1.0, 25.0
+#: The eye looks up no more than this, or the walls lean; and the yard's street
+#: edge stays this far inside the picture's foot, for the garden is what is shown.
+_MOST_UP_DEG, _FOOT_DEG = 5.0, 2.0
 #: Sideways steps tried, in order, when something stands in front of the lens.
 _SIDE_STEPS_M = (0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5, 6.0, -6.0)
 #: ... and then nearer the edge (in front of a boulevard tree) or further back
 #: from it, when no sideways step is clear.
 _BACK_STEPS_M = (0.0, -2.0, -3.0, 3.0, 6.0)
+#: ... further back first, for one who stands back for a reason.
+_BACK_FROM_THE_HOUSE_M = (0.0, 2.0, 4.0, -2.0, -3.0)
 #: A trunk nearer the eye than this is in the way wherever one looks.
 _EYE_CLEAR_M = 1.2
 #: Only what stands in the first part of the sight line is "in front of the
@@ -62,6 +80,11 @@ _TALL_SHRUB_M = 2.0
 #: The tangent of a little more than half the picture's width (the camera sees
 #: about 37 degrees either side at the window's shape).
 _OUT_OF_FRAME = 0.8
+#: Seen from further out than the kerb, over a boulevard with its trees, the
+#: same trunk this far off is part of the street, and has only to stand off the
+#: middle of the picture (F480).
+_TRUNK_FAR_M = 3.5
+_OFF_THE_MIDDLE = 0.25
 
 #: From the house: how far outside the wall the person stands (a doorstep),
 #: how near a corner they may stand, and the least distance looked across (a
@@ -141,7 +164,8 @@ def _clearance(eye, look, trunks, buildings, outside: float) -> float:
     between the first part of the sight line and a trunk. Less than zero when
     something is in the way: -2 with the eye inside a building, -1 when the
     line passes through one. A trunk within ``outside`` metres along the line
-    stands before the yard begins and must be out of the frame."""
+    stands before the yard begins and must be out of the frame, or off its
+    middle where the eye is out in the street and it is some way off."""
     ex, ey = eye
     dx, dy = look[0] - ex, look[1] - ey
     length = math.hypot(dx, dy) or 1.0
@@ -163,7 +187,9 @@ def _clearance(eye, look, trunks, buildings, outside: float) -> float:
             continue
         across = abs((tx - ex) * dy - (ty - ey) * dx) / length
         if along <= outside:
-            best = min(best, across - radius - along * _OUT_OF_FRAME)
+            street = outside > STREET_STANDOFF_M + 1.0 and along > _TRUNK_FAR_M
+            best = min(best, across - radius - along * (
+                _OFF_THE_MIDDLE if street else _OUT_OF_FRAME))
         else:
             best = min(best, across - radius - 0.5)
     return best
@@ -190,15 +216,39 @@ def _walls(buildings: list) -> list:
             if bld.get("kind") != "canopy" and len(bld.get("ring") or []) >= 3]
 
 
+def _tilt(out: float, off: float, wall: float, eaves: float
+          ) -> Optional[float]:
+    """How far the eye looks up (radians; less than zero is down) from ``out``
+    metres outside the street edge, for the eaves of a house ``wall`` metres
+    behind that edge to be in the picture. What is looked at is ``off`` metres
+    away. ``None`` where the eaves and the yard's edge are not both in it.
+
+    F480 (V5.13): a two-storey house six metres behind its lot line was a wall
+    without a roof from the kerb. Standing further back mended that and made
+    the garden small behind a wide boulevard; turning the eye up a few degrees
+    needs a metre and leaves the garden as it was."""
+    half = math.radians(HALF_PICTURE_DEG)
+    now = math.atan2(AIM_UP_M - EYE_UP_M, off)
+    need = math.atan2(eaves + _OVER_THE_EAVES_M - EYE_UP_M, out + wall) - half
+    most = min(math.radians(_MOST_UP_DEG),
+               half - math.radians(_FOOT_DEG) - math.atan2(EYE_UP_M, out))
+    if need <= now:
+        return now
+    return need if need <= most else None
+
+
 def street_view(boundary: Optional[list], plants: list, buildings: list,
-                bearing: float, *,
-                standoff: float = STREET_STANDOFF_M) -> Optional[dict]:
+                bearing: float, *, house: Optional[list] = None
+                ) -> Optional[dict]:
     """Where a neighbour stands and what they look at: ``{eye: [x, y],
     look: [x, y], bearing}`` in scene metres, or ``None`` without an outline.
 
-    The eye is ``standoff`` metres outside the outline's street edge, level
-    with the planting on the street side of the yard, moved sideways along the
-    frontage until no trunk stands in the first part of the sight line.
+    The eye is at the kerb outside the outline's street edge, level with the
+    planting on the street side of the yard, moved sideways along the frontage
+    until no trunk stands in the first part of the sight line. ``house`` (the
+    yard's own, :func:`house_ring`): the eye steps back a little and is turned
+    up to it where that shows its roof, and then the view has ``up``, how high
+    over the ground it is aimed (:data:`AIM_UP_M` without).
 
     **The same answer in every year.** The before/after page renders this view
     at three years and "a viewpoint change between two images reads as a
@@ -240,16 +290,30 @@ def street_view(boundary: Optional[list], plants: list, buildings: list,
 
     trunks = _trunks(plants)
     rings = _walls(buildings)
+    front = next(((t_edge - max(to_ts(*q)[0] for q in r), wall_top(bld))
+                  for bld in buildings or [] for r in _walls([bld])
+                  if r == house), None)
+    kerb = STREET_STANDOFF_M
+    if front:
+        aim = t_edge - to_ts(lx, ly)[0]
+        kerb = next((out for out in _FOR_THE_ROOF_M
+                     if _tilt(out, out + aim, *front) is not None), kerb)
+    beyond = [t - t_edge for t, s in (to_ts(p["x"], p["y"]) for p in placed)
+              if t > t_edge and s_lo - 2 <= s <= s_hi + 2]
+    if beyond:
+        kerb = max(kerb, min(max(beyond) + _BOULEVARD_CLEAR_M,
+                             STREET_FARTHEST_M))
 
     centre_s = min(max(s_look, s_lo + 0.5), s_hi - 0.5) if s_hi - s_lo > 1 \
         else (s_lo + s_hi) / 2.0
     best = None
-    for back in _BACK_STEPS_M:
+    for back in (_BACK_STEPS_M if kerb <= STREET_STANDOFF_M
+                 else _BACK_FROM_THE_HOUSE_M):
         for step in _SIDE_STEPS_M:
             s = min(max(centre_s + step, s_lo - 1.0), s_hi + 1.0)
-            t = t_edge + standoff + back
+            t = t_edge + kerb + back
             eye = (cx + d[0] * t + n[0] * s, cy + d[1] * t + n[1] * s)
-            gap = _clearance(eye, look, trunks, rings, standoff + back + 1.0)
+            gap = _clearance(eye, look, trunks, rings, kerb + back + 1.0)
             if best is None or gap > best[0]:
                 best = (gap, eye)
             if gap >= 0:
@@ -260,6 +324,11 @@ def street_view(boundary: Optional[list], plants: list, buildings: list,
     view = {"eye": [round(eye[0], 2), round(eye[1], 2)],
             "look": [round(look[0], 2), round(look[1], 2)],
             "bearing": round(float(bearing) % 360.0, 1)}
+    if front:
+        off = math.hypot(look[0] - eye[0], look[1] - eye[1])
+        tilt = _tilt(max(1.0, to_ts(*eye)[0] - t_edge), off, *front)
+        if tilt is not None and off * math.tan(tilt) > AIM_UP_M - EYE_UP_M + 0.01:
+            view["up"] = round(EYE_UP_M + off * math.tan(tilt), 2)
     if best[0] <= -1.0 or (placed and not street_half):
         # The planting is not on the street's side of things: a building
         # stands between it and every spot tried, or all of it is in the half

@@ -367,7 +367,7 @@
 
       // Main polygon
       var polygon = L.polygon(shapePoints, {
-        color: strokeColor,
+        color: castsShade ? strokeColor : photoEdge(strokeColor),
         weight: castsShade ? 3 : 2,
         fillColor: fillColor,
         fillOpacity: fillOpacity,
@@ -834,8 +834,22 @@
       _updateSatLayer();
     }
 
+    // The edge of what is drawn, as the map under it asks (V5.13, F481): over
+    // the photo a bed's dark green line lay on dark lawn and could not be found,
+    // so there an edge is its own colour most of the way to white. A building's
+    // keeps its dashes (01-core.js and 02-boundary.js ask here too).
+    function photoEdge(colour) {
+      var hex = _satVisible && /^#([0-9a-f]{6})$/i.exec(colour);
+      if (!hex) return colour;
+      return '#' + [0, 2, 4].map(function (i) {
+        var part = Math.round(0.3 * parseInt(hex[1].substr(i, 2), 16) + 0.7 * 255);
+        return part.toString(16).padStart(2, '0');
+      }).join('');
+    }
+
     function setSatelliteVisible(visible) {
       _satVisible = visible;
+      _refreshSelectionVisuals();                       // 01-core.js: every edge again
       if (visible) {
         osmLayer.remove();
         _updateSatLayer();

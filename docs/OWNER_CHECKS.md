@@ -106,6 +106,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: the app opens the file with a plant missing or at a wrong place, shows nothing at all, or offers the bad file again as the last design at the next start.
   - From: [V4.32](plans/V4.32-a-design-file-is-not-trusted.md)
 
+- [ ] **A yard with a bed drawn round a corner, a lawn and a patio → 🛰 Satellite → zoom to the yard, then click a bed.**
+  - Should see: a pale green line round the bed, the lawn and the yard, easy to find on the dark grass; the bed's name standing on the bed itself; the bed you clicked in yellow. Satellite off: the darker lines again.
+  - Wrong if: you have to look for the bed, a name stands beside the area it names, or a bed stays pale on the street map.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F481)
 - [ ] **Open the example park → click one raised bed → look at the yellow badge at the map's top right → press Whole group (+19) → press ↻ three times → press Ctrl+Z three times.**
   - Should see: the badge reads "1 selected · Delete · Clear · ↺ ↻ · Whole group (+19)"; after Whole group, all twenty beds outlined yellow; each ↻ turns the whole half circle of beds 15° about its middle, every bed keeping its place in the ring; each Ctrl+Z turns it back one step.
   - Wrong if: a bed turns on the spot instead of going round with the rest, the beds drift away from the paths after turning there and back, the badge's buttons are too small to press, or Ctrl+Z takes more than one press a turn.
@@ -269,6 +273,11 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: paths that read as gravel with visible stones, not concrete; six benches as benches (wood slats on dark iron ends, since V5.12) facing the fire with their backs to the beds; a rust-brown steel ring with a cooking grate on a post.
   - Wrong if: the gravel shimmers or smears to a flat grey when seen at a low angle (it depends on your card's filtering), the ring is near black, or a bench is a plain box.
   - From: [V4.28](plans/V4.28-the-parks-third-version.md), [V4.29](plans/V4.29-benches-a-fire-ring-and-the-walkers-way.md)
+
+- [ ] **A yard whose own house has two storeys and stands within about eight metres of the street (yours, scanned) → See it in 3D → 👁 Look → From the street.**
+  - Should see: the house with its eaves and some of its roof, and the front edge of the yard's bed at the picture's foot. With something planted on the boulevard you stand in the road and see that first.
+  - Wrong if: the house is a wall that goes out of the top of the picture with nothing above it, its corners lean, or the garden is small and far away. A house of three storeys close to the street still has no roof in it: no place on the street shows both.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F480)
 
 ### The Look door
 

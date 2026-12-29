@@ -133,6 +133,52 @@ async function run() {
   out.close = await look(8);
   out.closer = await look(25);
 
+  // The L is named on itself, and a drag of its outline takes the name along.
+  const nameOf = id => {
+    let m = null;
+    w.shapeLayers[id].eachLayer(l => { if (l instanceof w.L.Marker) m = l; });
+    const p = m.getLatLng();
+    return [(p.lng - LNG) / M_LNG, (p.lat - LAT) / M_LAT];
+  };
+  const ell = w._getShapePolygon('ell');
+  const drag = (dx, dy) => {
+    ell._shape.points = ell._shape.points.map(p => [p[0] + dy * M_LAT, p[1] + dx * M_LNG]);
+    ell.setLatLngs(ell._shape.points);
+    w._refreshShapeReadout(ell);
+  };
+  out.corner = { at: nameOf('ell') };
+  drag(6, 3);
+  await settle();
+  out.corner.dragged = nameOf('ell');
+  drag(-6, -3);
+  await settle();
+
+  // Over the satellite photo an edge is light, and off it as it was.
+  w.loadShape({ shape_id: 'garage', shape_type: 'Building', label: 'Garage', height_m: 4,
+                points: rect(50, 5, 57, 11), stroke_color: '#5d4037', fill_color: '#8d6e63' });
+  const edge = id => w._getShapePolygon(id).options.color;
+  const edges = () => [edge('ell'), w.boundaries[0].layer.options.color, edge('garage')];
+  out.photo = { map: edges() };
+  w.setSatelliteVisible(true);
+  out.photo.photo = edges();
+  shape('late', 'Late bed', rect(33, 32, 36, 34));
+  out.photo.drawn_on_it = edge('late');
+  w.selectedItems.push({ kind: 'shape', shapeId: 'ell' });
+  w._refreshSelectionVisuals();
+  out.photo.picked = edge('ell');
+  w.selectedItems.pop();
+  w.setSatelliteVisible(false);
+  out.photo.back = edges();
+  // A tree's crown off a survey, bent round nothing: named by nobody.
+  w.loadShape({ shape_id: 'crown', shape_type: 'Tree canopy', caster_kind: 'tree', height_m: 9,
+                label: 'Canopy', points: [ll(33, 30), ll(43, 30), ll(43, 32), ll(35, 32), ll(35, 39), ll(33, 39)] });
+  await settle();
+  out.crown = shown()['🌳 Canopy'];
+  w.undoCustomShapeById('crown');
+  w.undoCustomShapeById('late');
+  w.undoCustomShapeById('garage');
+  await settle();
+
   // A pan changes nothing: the layout is in the map's own pixels.
   await zoomTo(8);
   const before = JSON.stringify(shown());

@@ -50,6 +50,7 @@
       if (!poly || !poly._shape) return;
       var sh = poly._shape;
       sh.areaM2 = _polygonArea(sh.points);
+      nameTheAreaAgain(sh.id, poly);                    // 11c-label-room.js
       if (!poly.getTooltip()) return;
       var cast = sh.heightM > 0;
       var aStr = sh.areaM2 < 10000 ? sh.areaM2.toFixed(1) + ' m²'

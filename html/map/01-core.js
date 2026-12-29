@@ -178,7 +178,7 @@
         if (b.layer && b.layer.setStyle) {
           var palette = BOUNDARY_COLORS[b.color] || BOUNDARY_COLORS['green'];
           b.layer.setStyle({
-            color:  sel ? '#fdd835' : palette.stroke,
+            color:  sel ? '#fdd835' : photoEdge(palette.stroke),        // 05-features.js
             weight: sel ? 4 : 2
           });
         }
@@ -205,7 +205,8 @@
             var meta = lyr._shape;
             if (!meta || !lyr.setStyle) return;
             lyr.setStyle({
-              color:  sel ? '#fdd835' : (meta.strokeColor || '#2e7d32'),
+              color:  sel ? '#fdd835' : meta.heightM > 0 ? meta.strokeColor
+                : photoEdge(meta.strokeColor || '#2e7d32'),
               weight: sel ? 4 : ((meta.heightM > 0) ? 3 : 2)
             });
           });

@@ -177,7 +177,7 @@
       pts = boundaryCorners(pts);
       var c = BOUNDARY_COLORS[colorName] || BOUNDARY_COLORS['green'];
       var layer = L.polygon(pts, {
-        color: c.stroke, weight: 2,
+        color: photoEdge(c.stroke), weight: 2,
         fillColor: c.fill, fillOpacity: 0.18,
         // Not a click target itself: the map decides when a click is on it
         // (boundaryClicked below, V3.11), because the plants' canvas covers
@@ -392,7 +392,7 @@
       if (!b) return;
       b.color = newColor;
       var c = BOUNDARY_COLORS[newColor] || BOUNDARY_COLORS['green'];
-      b.layer.setStyle({ color: c.stroke, fillColor: c.fill });
+      b.layer.setStyle({ color: photoEdge(c.stroke), fillColor: c.fill });
       _refreshBoundaryLabels(id);
       _sendBoundaryProps(b);
     }
