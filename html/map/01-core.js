@@ -700,6 +700,7 @@
       });
 
       initPlantsFirst();                                    // 05j-plants-first.js
+      initHollows();                                        // 05k-hollows.js
       // Shift+drag marquee selection (replaces Leaflet's box-zoom).
       _initMarqueeHandlers();
 

@@ -39,9 +39,10 @@ _GUTTER = 8.0
 #: What is drawn on the lot: (fill, edge).
 LOOKS = {"building": ("#dcdcd7", "#8d8d86"), "path": ("#ece4d3", "#cdbf9f"),
          "lawn": ("#dfecd0", "#bcd0a4"), "bed": ("#efe5cf", "#cdb98c"),
+         "dug": ("#d3e7de", "#86b0a3"), "channel": ("#c9dee8", "#7f9fae"),
          "water": ("#cfe3ec", "#8db3c4"), "other": ("#e9e8e2", "#b5b3a9")}
 LINES = {"built": ("#85857d", 0.7), "hedge": ("#7da269", 1.6),
-         "line": ("#aeaea5", 0.45)}
+         "line": ("#aeaea5", 0.45), "tick": ("#8fa9b4", 0.14)}
 _LOT, _LOT_EDGE = "#f0f5ea", "#8fa583"
 #: A plant's leaves from above, by its kind.
 LEAVES = {"tree": "#77a468", "shrub": "#88b070", "vine": "#8fb68a",

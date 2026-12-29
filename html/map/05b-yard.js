@@ -61,22 +61,25 @@
         'hedge':       { weight: 8, opacity: 0.75, dashArray: null,  fillDots: false },
         'fence':       { weight: 3, opacity: 0.8, dashArray: '8 6',  fillDots: false },
         'wall':        { weight: 5, opacity: 0.85, dashArray: null,   fillDots: false },
-        'swale':       { weight: 9, opacity: 0.45, dashArray: '2 6', fillDots: false },
+        // The stones down its middle; its band and its ticks are 05k-hollows.js's.
+        'swale':       { weight: 5, opacity: 1, dashArray: '0.1 8', fillDots: false,
+                         color: '#78909c', pane: 'areasPane' },
         // A path drawn along its middle (V3.82): Python keeps its strip.
         'path':        { weight: 10, opacity: 0.5, dashArray: '8 4', fillDots: false }
       };
       var s = styleMap[style] || styleMap['hedge'];
 
       // Main polyline
+      var ink = s.color || color;
       var mainLine = L.polyline(hedgerowPoints, {
-        color: color,
+        color: ink, pane: s.pane || 'overlayPane',
         weight: s.weight,
         opacity: s.opacity,
         dashArray: s.dashArray,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(group);
-      mainLine._restStyle = { color: color, weight: s.weight, opacity: s.opacity };
+      mainLine._restStyle = { color: ink, weight: s.weight, opacity: s.opacity };
       group._lineMain = mainLine;
       group._lineCfg = Object.assign({}, cfg, { points: hedgerowPoints.slice(),
                                                 hedge_id: id });   // redrawLine
@@ -198,6 +201,10 @@
       });
 
       hedgerowLayers[id] = group;
+      if (style === 'swale') {
+        dressSwale(group, mainLine, +widthM || 1.5, color).layers[0]
+          .bindTooltip(tooltipText, { className: 'plant-marker-label tip-acts' });
+      }
 
       // Notify Python of a line just drawn, never of a saved one being drawn
       // again (V3.72): that told Python a line had been drawn, so every open

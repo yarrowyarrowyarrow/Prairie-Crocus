@@ -210,6 +210,17 @@ one before a number of it is leaned on harder than it is.*
   [Walmart](https://www.walmart.ca/en/c/kp/wooden-pergola) and Rona for prices;
   cabanas at [Rona](https://rona.ca/en/product/cedarshed-10-ft-x-8-ft-cedar-cabana-storage-shed-dutch-door-and-3-window-c108-330002506)
   and [Summerwood](https://www.summerwood.com/products/pool-cabanas/surfside/47781). Nobody to put it up is in them.
+- **A swale and a rain garden** (`src/scene_kinds.py`): a dry creek at least 15 cm deep, its soil heaped gently along both sides,
+  [University of California Master Gardeners](https://ucanr.edu/blog/real-dirt/article/creating-rain-garden-your-home-landscape);
+  sides of a wet swale no steeper than 3 to 1, [Minnesota Stormwater Manual](https://stormwater.pca.state.mn.us/design_criteria_for_wet_swale_wetland_channel);
+  small stone in the middle and larger along the sides, [Hunker](https://www.hunker.com/13728023/how-to-build-your-own-dry-creek-bed);
+  a rain garden shallower on clay, its overflow wide and on the downhill side,
+  [Alberta Clean Runoff Action Guide](https://www.alidp.org/assets/pdfs/CRAG-2020-FINAL-feb-21-Rain-Gardens.pdf);
+  25 to 45 cm of its own soil, [EPCOR](https://www.epcor.com/ca/en/ab/edmonton/conservation/home/rain-garden.html);
+  level, its long side across the slope, [City of Saskatoon](https://www.d10webprd.saskatoon.ca/sites/default/files/documents/corporate-performance/environmental-corporate-initiatives/community-environmental-programs/brochure_healthy_yards_rain_gardens.pdf).
+  **Not read, and it should be**: Edmonton's own
+  [Low Impact Development design guide](https://www.epcor.com/content/dam/epcor/documents/supporting-documents/low-impact-development-best-management-practices-design-guide.pdf),
+  which no session has been able to open.
 
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)

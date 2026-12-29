@@ -140,7 +140,8 @@ def under(paper: Paper, hm, at, look_of: dict) -> None:
         p.drawPolygon(QPolygonF([at(*q) for q in xy]))
     p.setBrush(Qt.BrushStyle.NoBrush)
     for look, pts in hm.lines:
-        p.setPen(QPen(QColor(LINE_LOOK.get(look, "#9a9a9a")), 0.6))
+        p.setPen(QPen(QColor(LINE_LOOK.get(look, "#9a9a9a")),
+                      0.2 if look == "tick" else 0.6))
         p.drawPolyline(QPolygonF([at(*q) for q in pts]))
     if len(hm.boundary) >= 3:
         p.setPen(QPen(QColor("#4c4c4c"), 0.4))

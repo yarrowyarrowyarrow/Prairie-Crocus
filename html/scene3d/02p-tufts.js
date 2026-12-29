@@ -54,10 +54,12 @@ function _tuftTaken(sc, s) {
     return over(x, y);
   };
 }
-// Or a path, a fence, a wall, or the mulch round a tree.
+// Or a path, a fence, a wall, the mulch round a tree, or a swale's stones: up its banks grows what grows round it (V5.21).
 function _tuftLines(sc) {
-  const lines = (sc.lines || []).filter((l) => (l.points || []).length > 1).map((l) => [l.points, (l.kind === 'strip' ? l.width_m || 1.2 : l.width_m || 0.12) / 2 + 0.05]).map(([p, w]) => [p, w, _tuftBox(p, w)]), runs = byMetre(lines, ([, , b]) => b), rounds = byMetre(sc.mulch_rings || [], ([a, b, r]) => [a - r, b - r, a + r, b + r]);
+  const stream = typeof onStreams === 'function' ? onStreams(sc) : null;
+  const lines = (sc.lines || []).filter((l) => (l.points || []).length > 1 && !(stream && l.look === 'swale' && l.sunk_m > 0)).map((l) => [l.points, (l.kind === 'strip' ? l.width_m || 1.2 : l.width_m || 0.12) / 2 + 0.05]).map(([p, w]) => [p, w, _tuftBox(p, w)]), runs = byMetre(lines, ([, , b]) => b), rounds = byMetre(sc.mulch_rings || [], ([a, b, r]) => [a - r, b - r, a + r, b + r]);
   return (x, y) => {
+    if (stream && stream(x, y)) return true;
     for (const [a, b, r] of rounds(x, y)) if (Math.hypot(x - a, y - b) < r) return true;
     for (const [p, w, b] of runs(x, y)) if (x > b[0] && y > b[1] && x < b[2] && y < b[3]) for (let i = 0; i + 1 < p.length; i++) {
       const dx = p[i + 1][0] - p[i][0], dy = p[i + 1][1] - p[i][1], t = Math.max(0, Math.min(1, ((x - p[i][0]) * dx + (y - p[i][1]) * dy) / (dx * dx + dy * dy || 1)));
@@ -114,7 +116,7 @@ function tuftCards(tufts, of, terrain) {
 
 // `tall`: along a line, `foot`: round a leg, a post or a trunk; `low`: what of a thing is lower than this is its foot; `cell`: how near one
 // clump comes to the next; `most` in a yard.
-const FEET = { tall: [0.035, 0.1], foot: [0.05, 0.16], low: 0.09, cell: 0.05, most: 8000 };
+const FEET = { tall: [0.035, 0.1], foot: [0.05, 0.16], stream: [0.05, 0.2], low: 0.09, cell: 0.05, most: 8000 };
 // What a mower's wheel goes along and its blade does not reach: grass stands there, and leans over the edge.
 const EDGED = /^(flagstone|pavers|concrete|gravel|deck)$/, EDGE_MOST = 2600;
 // Whether a yard has any: something of ours standing, a fence, a wall or bare ground, with a lawn drawn round it.
@@ -207,10 +209,10 @@ function tuftsAtFeet(sc) {
     const a = rng() * 6.283, d = r + 0.13 * rng() * rng(), px = x + d * Math.cos(a), py = y + d * Math.sin(a), p = patch(px * 2, py * 2); if (rng() < 0.4 + 0.6 * p) put(px, py, 0.4 + 0.6 * p, FEET.foot);
   }
   for (const [x, y, k] of firesOnLawn(sc)) for (let i = 0; i < 190; i++) { const a = rng() * 6.283, d = k * (0.6 + 0.24 * rng()), px = x + d * Math.cos(a), py = y + d * Math.sin(a); if (rng() < 0.25 + 0.75 * patch(px, py)) put(px, py, 0.5 * patch(px, py)); }
-  // Down in a swale no mower gets near the stones.
+  // Down in a swale no mower gets near the stones, and up its banks the grass stands long for a foot or so (V5.21).
   for (const l of sc.lines || []) if (l.kind === 'strip' && l.floor_m > 0) for (let i = 0; i + 1 < (l.points || []).length; i++) {
     const [ax, ay] = l.points[i], dx = l.points[i + 1][0] - ax, dy = l.points[i + 1][1] - ay, long = Math.hypot(dx, dy) || 1;
-    for (let t = 0.05 * rng(); t < long; t += 0.02 + 0.07 * rng()) { const off = (rng() < 0.5 ? -1 : 1) * (l.floor_m / 2 - 0.06 + 0.2 * rng()), x = ax + (dx * t - dy * off) / long, y = ay + (dy * t + dx * off) / long, p = patch(x * 0.6, y * 0.6); if (rng() < 0.3 + 0.7 * p) out.push([x, y, tall(0.2 + 0.7 * p)]); }
+    for (let t = 0.05 * rng(); t < long; t += 0.012 + 0.034 * rng()) { const far = Math.pow(rng(), 1.7), off = (rng() < 0.5 ? -1 : 1) * (l.floor_m / 2 - 0.04 + 0.42 * far), x = ax + (dx * t - dy * off) / long, y = ay + (dy * t + dx * off) / long, p = patch(x * 0.6, y * 0.6); if (rng() < 0.3 + 0.7 * p - 0.3 * far && _gdTopAt(lies, x, y) === 'lawn') out.push([x, y, tall((0.25 + 0.75 * p) * (1 - 0.6 * far), FEET.stream)]); }
   }
   for (const [x, y, ox, oy, run] of _tuftEdges(sc, rng)) { const p = 0.5 + 0.5 * Math.sin(run * 2.3 + 1.9 * Math.sin(run * 0.8)); if (_gdTopAt(lies, ox, oy) === 'lawn' && rng() < 0.45 + 0.55 * p) out.push([x, y, tall(0.12 + 0.5 * p)]); }
   // And what comes up at the edge of ground that is kept bare: grass has no line it stops at.

@@ -138,7 +138,7 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list,
     size) shows any of it, and its ring in ``beds`` if it is one; 1 for a tree
     already standing. ``called`` is what a bed nobody named goes by, ``turn``
     its place among the beds' own pages."""
-    from src import yard_kinds
+    from src import hollow, yard_kinds
     from src.geometry import ring_within, signed_area
     from src.height_map import _inside
     from src.planting_places import is_bed
@@ -162,14 +162,17 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list,
             groups.setdefault(("object", name), []).append(_Piece(0.0, (x, y)))
         return 0
     kind = yard_kinds.kind_of(f)
-    if geom.get("type") != "Polygon" or kind is None:
+    if geom.get("type") == "LineString" and yard_kinds.is_dug(f):
+        name = name or kind.words               # a swale is ground too (V5.21)
+        xy = hollow.drawn(f, [at(c[1], c[0]) for c in geom["coordinates"]])[0]
+    elif geom.get("type") != "Polygon" or kind is None:
         return 0
-    if not name and et == "custom_shape":
-        name = called or kind.words
-    ring = yard_kinds.footprint_ring(f)
-    if not ring or len(ring) < 4:
+    else:
+        if not name and et == "custom_shape":
+            name = called or kind.words
+        xy = [at(c[1], c[0]) for c in yard_kinds.footprint_ring(f) or []]
+    if len(xy) < 4:
         return 0
-    xy = [at(c[1], c[0]) for c in ring]
     bed = None
     if is_bed(f):
         bed = len(beds)

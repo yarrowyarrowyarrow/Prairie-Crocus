@@ -698,6 +698,9 @@ class YardPalette(QWidget):
                       "kind_words": kind.words,
                       # For the map alone: View → Planted Areas (V4.37, F379).
                       "planted": is_planted_area({"properties": dict(
+                          props, element_type="custom_shape")}),
+                      # And a rain garden's ticks (V5.21).
+                      "dug": yk.is_dug({"properties": dict(
                           props, element_type="custom_shape")})})
         props.update(self.placing())
         pattern = self.pattern()

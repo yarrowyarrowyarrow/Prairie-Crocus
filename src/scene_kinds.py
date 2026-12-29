@@ -53,6 +53,9 @@ SWALE_FLOOR_SHARE = 0.4
 DIP_M = 0.24
 DIP_SHARE = 0.28
 DIP_SIDE = 2.7
+#: A swale's, at most: it is cut to carry water, where a rain garden is sunk to
+#: hold a little (V5.21, F529).
+SWALE_DIP_M = 0.3
 #: How high a rock garden is heaped in its middle, at most, and as a share of
 #: half its width: rocks are set in ground that drains.
 MOUND_M = 0.26
@@ -64,6 +67,13 @@ HEAP_SHARE = 0.13
 HEAP_SIDE_M = 0.42
 #: A deck's floor over the ground, one step up, where nobody said how high.
 DECK_M = 0.17
+#: But a deck drawn across a swale is its footbridge (``bridges``, V5.21): its
+#: boards lie a finger over the ground at both ends, so that feet and wheels go
+#: over. It is one while it reaches no farther than this past the swale's width,
+#: both ends together, and is no wider than this for whoever walks over.
+BRIDGE_M = 0.015
+BRIDGE_PAST_M = 3.5
+BRIDGE_WIDE_M = 4.0
 #: A rock garden's rocks (V5.12, F431), as people set them: in groups, about one
 #: to this many square metres and at most so many, each a big stone with a few
 #: against it and cobbles about its foot; and cobbles strewn over the rest, this
@@ -371,11 +381,63 @@ def rocks(ring: list, seed: str, plants_xy=()) -> list:
     return out
 
 
-def dip(width: float) -> tuple:
+def dip(width: float, most: float = DIP_M) -> tuple:
     """How deep a dip this wide is in its middle, and how wide its sides are."""
     half = width / 2
-    deep = min(DIP_M, DIP_SHARE * half)
+    deep = min(most, DIP_SHARE * half)
     return round(deep, 2), round(min(0.9 * half, DIP_SIDE * deep), 2)
+
+
+def _runs_under(ring: list, points: list) -> Optional[tuple]:
+    """Which way a line runs where it goes in under ``ring`` and out again, as
+    ``(east, north)``; None where it ends there, or misses it."""
+    if in_ring(*points[0], ring) or in_ring(*points[-1], ring):
+        return None
+    east = north = under = 0.0
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        far = math.hypot(bx - ax, by - ay)
+        for k in range(steps := max(1, math.ceil(far / 0.1))):
+            t = (k + 0.5) / steps
+            if in_ring(ax + (bx - ax) * t, ay + (by - ay) * t, ring):
+                east += (bx - ax) / steps
+                north += (by - ay) / steps
+                under += far / steps
+    size = math.hypot(east, north)
+    return (east / size, north / size) if under >= 0.4 and size > 0.1 else None
+
+
+def bridges(surfaces: list, lines: list) -> None:
+    """Make each deck that a swale runs under its footbridge, in place: level
+    with the ground either side (:data:`BRIDGE_M`), straight from end to end, and
+    its boards lying along the water, for one walks across them. ``spans`` says
+    so to the viewer: that way, ``(east, north)``, and how deep what it goes over
+    is (V5.21, F529). A house's deck with a swale under it is a deck."""
+    dug = [ln for ln in lines if ln.get("sunk_m")]              # (a swale)
+    for row in surfaces:
+        ring = row.get("ring") or []
+        if row.get("edge") != "boards" or len(ring) < 3:
+            continue
+        for ln in dug:
+            way = _runs_under(ring, ln["points"])
+            if way is None:
+                continue
+            # The side of it that lies nearest that way: boards are laid square.
+            sides = []
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                size = math.hypot(bx - ax, by - ay) or 1e-9
+                along = ((bx - ax) * way[0] + (by - ay) * way[1]) / size
+                turn = 1 if along >= 0 else -1
+                sides.append((abs(along), min(size, 1.0),
+                              turn * (bx - ax) / size, turn * (by - ay) / size))
+            _near, _size, ux, uy = max(sides)
+            wide = [x * ux + y * uy for x, y in ring]
+            across = [y * ux - x * uy for x, y in ring]
+            if (max(across) - min(across) > ln["width_m"] + BRIDGE_PAST_M
+                    or max(wide) - min(wide) > BRIDGE_WIDE_M):
+                continue
+            row["lift_m"] = BRIDGE_M
+            row["spans"] = [round(ux, 4), round(uy, 4), ln["sunk_m"]]
+            break
 
 
 def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:

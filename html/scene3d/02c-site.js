@@ -255,9 +255,10 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
   const has = mat.defines || {}, size = has.GD_PLACED && mat.userData.ground.uGdSize.value.x, soft = !has.GD_PLACED && has.GD_SHORE && typeof softSurface === 'function', wide = soft && (GROUND_LOOK[mat.userData.look] || {}).soft;
   const lay = () => (size ? stonesLaid(ring, terrain, up, 1 / size)      // stepping stones, whole ones (V4.81)
+    : typeof base === 'function' ? floorOver(ring, base, terrain, up, look.tile)       // a deck, over what was dug (V5.21)
     : soft ? softSurface(ring, terrain, up, look.tile, wide)
       : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile));      // V5.12: down a dip, over a mound
-  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
+  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
   if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
@@ -287,8 +288,9 @@ function _ribbonRings(points, width) {
 // A box from (ax, ay) to (bx, by), standing `up` metres over the ground at its
 // two ends and leaning with the slope between them. `top` narrows its top to
 // that share of its width: a clipped hedge is not a wall.
-function _boxBetween(ax, ay, bx, by, terrain, up, h, w, top) {
-  const ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain);
+// `on(x, y, terrain)`: what it stands over, where that is not the ground (a fence hands its boards' number in that place).
+function _boxBetween(ax, ay, bx, by, terrain, up, h, w, top, on) {
+  const at = typeof on === 'function' ? on : groundHeightAt, ga = at(ax, ay, terrain), gb = at(bx, by, terrain);
   const dx = bx - ax, dz = -(by - ay), run = Math.hypot(dx, dz) || 1e-6;
   const geo = new THREE.BoxGeometry(Math.hypot(run, gb - ga), h, w);
   if (top) {
@@ -435,14 +437,18 @@ function* siteSteps(group, sc) {
         roughness: 1, side: s.lift_m > 0 ? THREE.DoubleSide : THREE.FrontSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
-    _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.base);
+    const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : s.base);
+    if (s.base && mesh) group.userData.lawn = mesh.renderOrder;                     // (a swale in it is painted next, 02n-lie.js)
     if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
     yield;
   }
+  let lies = null;
   for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
     if (ln.kind === 'strip' && SURFACE_LOOK[ln.look]) {
-      if (typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m)) (group.userData.dug = group.userData.dug || new Set()).add(ln);
-      else for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5)) _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+      if (typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m, sc)) (group.userData.dug = group.userData.dug || new Set()).add(ln);
+      else for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5)) {       // (mown where the lawn is: a bed goes down it as it is)
+        lies = lies || _gdLies(sc); if (/lawn$/.test(_gdTopAt(lies, (ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2) || 'lawn')) _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+      }
     }
   yield;
   buildLines(group, sc.lines, t, m);

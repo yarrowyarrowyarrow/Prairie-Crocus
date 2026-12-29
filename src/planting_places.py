@@ -38,6 +38,7 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import Callable, NamedTuple, Optional
 
+from src import hollow
 from src.geometry import in_ring, ring_box, ring_within, signed_area
 
 #: Two drawn pieces of one name are one place when they are this near (m).
@@ -99,11 +100,13 @@ class Entry(NamedTuple):
 
 class Round(NamedTuple):
     """Something drawn that a place lies beside: what it looks like, what it is
-    called, its outline (or its line)."""
+    called, its outline (or its line), and whether it lies on the place itself,
+    as a path through a bed does."""
     look: str
     words: str
     points: tuple
     line: bool = False
+    on_it: bool = False
 
 
 @dataclass
@@ -167,12 +170,13 @@ class _Drawn(NamedTuple):
     n: int = -1              # which of the design's features
 
 
-def _drawn(project: dict, at: Callable) -> list:
-    """Every drawn thing in the lot's metres (``height_map._look``'s looks)."""
+def _drawn(project: dict, at: Callable, each: float = hollow.EACH_M) -> list:
+    """Every drawn thing in the lot's metres (``height_map._look``'s looks),
+    and the ticks of what is dug, ``each`` metres apart (``src/hollow.py``)."""
     from src import yard_kinds
-    from src.height_map import _look
+    from src.height_map import _ABOVE, _look
     from src.project import kind_words
-    out = []
+    out, hollows = [], []
     for n, f in enumerate((project or {}).get("features") or []):
         props = f.get("properties") or {}
         geom = f.get("geometry") or {}
@@ -185,6 +189,13 @@ def _drawn(project: dict, at: Callable) -> list:
         if geom.get("type") == "LineString":
             pts = tuple(at(c[1], c[0]) for c in geom.get("coordinates") or []
                         if len(c) >= 2)
+            if yard_kinds.is_dug(f):
+                ring, marks = hollow.drawn(f, pts, each)
+                if ring:
+                    out.append(_Drawn("channel", words, named, tuple(ring), False,
+                                      abs(signed_area(ring)), n=n))
+                    hollows.append((ring, marks))
+                continue
             look = ("hedge" if yard_kinds.hedge_kind(f) else "built"
                     if yard_kinds.line_height(f) else "line")
             if len(pts) >= 2:
@@ -200,7 +211,20 @@ def _drawn(project: dict, at: Callable) -> list:
         out.append(_Drawn(look, words or ("House" if look == "building"
                                           else ""), named, xy, is_bed(f),
                           abs(signed_area(xy)), n=n))
-    return out
+        if look == "dug":
+            hollows.append(hollow.drawn(f, xy, each))
+    ground = [d.ring for d in out if not d.line and d.look not in _ABOVE]
+    return out + [_Drawn("tick", "", "", t, False, 0.0, True)
+                  for ring, marks in hollows
+                  for t in hollow.in_sight(marks, ring, ground)]
+
+
+def _as_laid(drawn: list) -> list:
+    """``drawn`` in the order it is painted: the ground largest first, as the
+    map lays it (``height_map.largest_first``), and what is only a line."""
+    from src.height_map import largest_first
+    laid = largest_first([(d.look, d.ring, d) for d in drawn if not d.line])
+    return [d for _look, _ring, d in laid] + [d for d in drawn if d.line]
 
 
 def is_bed(f: dict) -> bool:
@@ -332,8 +356,9 @@ def places(project: dict, pmap, placed_plants: list, *,
     lot = _outline(project, at)
     if None in held:
         out.append(_rest(held[None], lot, bool(out)))
+    laid = _as_laid(drawn)
     for place in out:
-        _square(place, drawn, lot)
+        _square(place, laid, lot)
     return out
 
 
@@ -429,8 +454,8 @@ def yard(project: dict, placed_plants: list, *,
     lot = [tuple(q) for q in under.boundary]
     place = Place(THE_YARD, rings=[lot] if lot else [], outline=True,
                   width_m=under.width_m, height_m=under.height_m)
-    place.around = [Round(d.look, d.words, d.ring, d.line)
-                    for d in _drawn(project, at)]
+    place.around = [Round(d.look, d.words, d.ring, d.line) for d in
+                    _as_laid(_drawn(project, at, hollow.every(under.width_m)))]
     place.around += [Round("canopy", "", tuple(ring))
                      for look, ring in under.areas if look == "canopy"]
     rows: dict = {}
@@ -505,12 +530,15 @@ def _square(place: Place, drawn: list, lot: list) -> None:
     place.width_m, place.height_m = x1 - x0, y1 - y0
     place.turn, place.corner = -math.degrees(angle), (own[0], own[1], angle)
     place.left_m, place.foot_m = x0 - own[0], y0 - own[1]
+    least = min((abs(signed_area(r)) for r in place.rings), default=0.0)
     for d in drawn:
         points = here(d.ring)
         a, b, c, e = _box(points)
         if (c > -ROUND_M and a < place.width_m + ROUND_M
                 and e > -ROUND_M and b < place.height_m + ROUND_M):
-            place.around.append(Round(d.look, d.words, tuple(points), d.line))
+            place.around.append(Round(
+                d.look, d.words, tuple(points), d.line,
+                not d.line and d.n not in place.pieces and d.area < least))
     if lot and not place.outline:
         place.around.append(Round("lot", "", tuple(here(lot + lot[:1])), True))
 

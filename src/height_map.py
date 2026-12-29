@@ -51,12 +51,16 @@ AREA_LOOK = {"building": ("#d6d6d6", "#8a8a8a"),
              "path": ("#e6e2da", "#9a9488"),
              "lawn": ("#eef3e6", "#a9b99a"),
              "bed": ("#f4f0e6", "#c9bfa8"),
+             "dug": ("#e7f0ec", "#8fb3a8"),
+             "channel": ("#e1ebf0", "#8fabb8"),
              "water": ("#e8eef0", "#9fb3ba"),
              "other": ("#efefef", "#b0b0b0"),
              "canopy": ("", "#9e9e9e")}
 #: A drawn line's look: one that stands (a fence or a wall), an existing
-#: hedge, or any other (a swale).
-LINE_LOOK = {"built": "#6d6d6d", "hedge": "#8aa37b", "line": "#9a9a9a"}
+#: hedge, or any other; and a tick down into a rain garden or a swale
+#: (``src/hollow.py``, V5.21).
+LINE_LOOK = {"built": "#6d6d6d", "hedge": "#8aa37b", "line": "#9a9a9a",
+             "tick": "#7f9fa8"}
 _OWN_TYPES = {"tree": "tree", "shrub": "shrub", "vine": "vine",
               "aquatic": "water plant"}
 
@@ -116,6 +120,8 @@ def _look(f: dict) -> Optional[str]:
         return "lawn"
     if yard_kinds.look_of(f) == "water":
         return "water"
+    if yard_kinds.is_dug(f):
+        return "dug"
     if yard_kinds.is_fill(f):
         return "bed"
     return "other" if kind is not None else None
@@ -227,7 +233,8 @@ def _boundary(project: dict) -> list:
 
 def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
     """What the person drew, pale, and the words for each viewpoint."""
-    from src import sight_lines, yard_kinds
+    from src import hollow, sight_lines, yard_kinds
+    hollows = []
     for f in project.get("features") or []:
         props = f.get("properties") or {}
         et = props.get("element_type")
@@ -239,7 +246,12 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
                     if yard_kinds.line_height(f) else "line")
             pts = [at(*proj.to_xy(c[1], c[0]))
                    for c in geom.get("coordinates") or [] if len(c) >= 2]
-            if len(pts) >= 2:
+            if yard_kinds.is_dug(f):
+                ring, marks = hollow.drawn(f, pts, hollow.every(hm.width_m))
+                if ring:
+                    hm.areas.append(("channel", ring))
+                    hollows.append((ring, marks))
+            elif len(pts) >= 2:
                 hm.lines.append((look, pts))
             continue
         if et == "existing_tree" and geom.get("type") == "Point":
@@ -255,6 +267,8 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
             continue
         xy = [at(*proj.to_xy(c[1], c[0])) for c in ring]
         hm.areas.append((look, xy))
+        if look == "dug":
+            hollows.append(hollow.drawn(f, xy, hollow.every(hm.width_m)))
         words = _object_words(f) if et == "structure" else ""
         if words:
             # A brush pile is a pale circle that reads as a plant with no
@@ -266,6 +280,26 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
             noun = sight_lines.NOUNS.get(kind.key if kind else "", "path")
             x, y = _inside(xy)
             hm.labels.append((x, y, noun, 0))
+    hm.areas = largest_first(hm.areas)
+    ground = [ring for look, ring in hm.areas if look not in _ABOVE]
+    for ring, marks in hollows:
+        hm.lines += [("tick", list(t))
+                     for t in hollow.in_sight(marks, ring, ground)]
+
+
+#: What stands over the ground: it stays where it was drawn.
+_ABOVE = ("canopy", "building")
+
+
+def largest_first(areas: list) -> list:
+    """``areas`` (whose first two are a look and a ring) with the ground in
+    them largest first, as the map lays it: a deck drawn before the lawn it
+    stands on was under it on paper (V5.21). A house and a tree's crown keep
+    their places in the order."""
+    from src.geometry import signed_area
+    ground = iter(sorted((a for a in areas if a[0] not in _ABOVE),
+                         key=lambda a: -abs(signed_area(a[1]))))
+    return [a if a[0] in _ABOVE else next(ground) for a in areas]
 
 
 def _object_words(f: dict) -> str:

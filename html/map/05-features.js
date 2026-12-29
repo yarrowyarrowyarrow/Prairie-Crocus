@@ -429,6 +429,8 @@
         casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 
+      if (cfg.dug) dressDug(group, polygon, strokeColor);    // 05k-hollows.js
+
       // What it says under the pointer, and its right-click menu
       // (02b-shape-edit.js).
       polygon.bindTooltip(areaTip(polygon._shape),

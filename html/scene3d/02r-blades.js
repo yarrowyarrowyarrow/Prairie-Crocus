@@ -135,7 +135,7 @@ function bladesShared() { return _BL.geo ? [_BL.geo] : []; }        // (what a r
 
 // (x, y) -> which grass is seen there, or -1: the topmost ground, where no path, wall or ring of mulch lies over it.
 function _blAt(sc) {
-  const lies = _gdLies(sc), over = _tuftLines(sc), stones = flagsOver(sc), swales = (sc.lines || []).some((l) => l.look === 'swale');
+  const lies = _gdLies(sc), over = _tuftLines(sc), stones = flagsOver(sc);
   const low = (sc.structures || []).filter((s) => /fire_pit|downspout/.test(s.struct_id || '')).map((s) => [s.x, s.y, s.struct_id === 'fire_pit' ? (s.size_m || 2) * 0.33 : 0.3]).concat(shelterFeet(sc));
   const rooms = byMetre(shelterRooms(sc).map((r) => [inRingOf(r), _tuftBox(r, 0)]), ([, b]) => b);           // (02y-shelter.js: a cabana's floor)
   return (x, y) => {
@@ -143,7 +143,6 @@ function _blAt(sc) {
     if (k < 0 || over(x, y) || stones && stones(x, y)) return -1;
     for (const [a, b, r] of low) if (Math.hypot(x - a, y - b) < r) return -1;
     for (const [has] of rooms(x, y)) if (has(x, y)) return -1;
-    if (swales && k === 0 && siteShapeAt(x, y) < -0.12) return -1;                 // (its stones)
     return k;
   };
 }

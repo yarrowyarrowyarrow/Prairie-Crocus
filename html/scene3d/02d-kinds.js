@@ -156,8 +156,11 @@ function setSiteRises(surfaces, sc) {
     const xs = s.ring.map(p => p[0]), ys = s.ring.map(p => p[1]);
     // On its soil's own sheet, which hides what is lower (_surfaceMesh).
     const look = SURFACE_LOOK[s.kind] || SURFACE_LOOK.custom;
-    SITE_RISES.push({ ring: s.ring, lift: s.lift_m + _SITE_LIFT_M * (look.rank + 1), x0: Math.min(...xs),
-                      x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    const rise = { ring: s.ring, lift: s.lift_m + _SITE_LIFT_M * (look.rank + 1), x0: Math.min(...xs),
+                   x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    // A deck goes over what was dug under it, so there it stands the higher (V5.21).
+    if (s.edge === 'boards' && typeof liesOn === 'function') { const on = liesOn(s), t = (sc || {}).terrain || null; rise.over = (x, y) => on(x, y, t) - groundHeightAt(x, y, t); }
+    SITE_RISES.push(rise);
   }
 }
 
@@ -196,7 +199,7 @@ function siteRiseAt(x, y, outside) {
   let lift = 0;
   for (const r of SITE_RISES)
     if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && !(outside && r.floor) && _inRing(x, y, r.ring))
-      lift = Math.max(lift, r.floor ? r.floor(x, y) : r.lift);
+      lift = Math.max(lift, r.floor ? r.floor(x, y) : r.over ? r.lift + r.over(x, y) : r.lift);
   return lift;
 }
 
@@ -262,7 +265,7 @@ function* kindExtrasSteps(group, sc) {
   group.add(mesh);
 }
 function _deckBoards(group, s, terrain, month) {
-  const { geos, mat } = deckEdge(s.ring, s.lift_m, terrain, seasonSnow(month));
+  const { geos, mat } = s.spans ? bridgeEdge(s, terrain, seasonSnow(month)) : deckEdge(s.ring, s.lift_m, terrain, seasonSnow(month), liesOn(s));
   if (!geos.length) return;
   const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat || new THREE.MeshStandardMaterial({ color: 0x8a6a4c, roughness: 1 }));
   mesh.name = 'deck_edge'; mesh.castShadow = mesh.receiveShadow = true;

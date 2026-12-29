@@ -361,7 +361,8 @@ class TheWheelZoomsTheWalk(unittest.TestCase):
 
     def test_the_follow_camera_reads_it(self):
         text = _MODES.read_text(encoding="utf-8")
-        self.assertIn("addScaledVector(cam, _walkDist)", text)
+        self.assertIn("shelterClear(head, cam, _walkDist) : _walkDist)", text,
+                      "as far off as the wheel says, but for a wall (V5.21)")
         self.assertNotIn("_WALK_DIST)", text, "the old constant is gone")
         listener = text[text.index("addEventListener('wheel'"):]
         listener = listener[:listener.index("});")]

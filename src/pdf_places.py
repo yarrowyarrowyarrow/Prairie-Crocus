@@ -45,9 +45,11 @@ TIED = "A line joins a plant to one of its kind that has the number."
 #: What lies beside a bed, pale: (fill, edge), by ``height_map``'s looks.
 LOOKS = {"building": ("#dfdfdb", "#8b8b86"), "path": ("#f1ebdd", "#c0b394"),
          "lawn": ("#eaf2e1", "#b1c59e"), "bed": ("#f8f4e8", "#cbbd95"),
+         "dug": ("#deeee8", "#7fae9f"), "channel": ("#d3e4ec", "#7f9fae"),
          "water": ("#dbe9f0", "#8fb0be"), "other": ("#eeeeeb", "#b0b0aa")}
 LINES = {"built": ("#77776f", 0.7), "hedge": ("#7f9f6d", 1.6),
-         "line": ("#a3a39b", 0.5), "lot": ("#6b6b66", 0.35)}
+         "line": ("#a3a39b", 0.5), "lot": ("#6b6b66", 0.35),
+         "tick": ("#7f9fae", 0.2)}
 _GROUND, _EDGE, _GRID = "#fffdf7", "#55703f", "#d6ddcf"
 #: The paper round a drawing (mm): the grid's figures at the left and the foot,
 #: and a band all round where what lies beside the bed shows.
@@ -445,17 +447,21 @@ def _draw_ground(paper: Paper, place, k: float, left: float, top: float,
     p.setClipRect(frame)
     p.fillRect(frame, QColor("#fbfcf9"))
     solid = [r for r in place.around if not r.line]
-    for r in sorted(solid, key=lambda r: r.look == "building"):
-        fill, edge = LOOKS.get(r.look, LOOKS["other"])
-        p.setPen(QPen(QColor(edge), 0.25))
-        p.setBrush(QColor(fill))
-        p.drawPolygon(shape(r.points))
+
+    def lay(some) -> None:
+        for r in sorted(some, key=lambda r: r.look == "building"):
+            fill, edge = LOOKS.get(r.look, LOOKS["other"])
+            p.setPen(QPen(QColor(edge), 0.25))
+            p.setBrush(QColor(fill))
+            p.drawPolygon(shape(r.points))
+    lay(r for r in solid if not r.on_it)
     p.setBrush(Qt.BrushStyle.NoBrush)
     for ring in place.rings:
         p.setPen(Qt.PenStyle.NoPen)
         if not place.outline:
             p.setBrush(QColor(_GROUND))
             p.drawPolygon(shape(ring))
+    lay(r for r in solid if r.on_it)            # a path or a swale through it
     p.setBrush(Qt.BrushStyle.NoBrush)
     _grid(paper, place, k, x0, y0, w, h, step)
     for r in place.around:

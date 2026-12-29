@@ -211,13 +211,14 @@ function buildLitter(group, sc) {
   _LT.uLtBox.value.set(...yard.box); _LT.uLtOld.value = yard.old;
   // Over the grass on an edge, and with the ground wherever it goes down or up (V5.12: on level, they were a lid on a rain
   // garden and went under a heaped bed); and once more on each raised bed's soil, over that.
-  const lay = (ring, lift, order) => {
-    const up = lift + _SITE_LIFT_M * 9, on = !lift && typeof shapedOver === 'function' ? shapedOver([...ring[0], ...ring[2]]) : null, mesh = new THREE.Mesh(on || drapedShape(ring, sc.terrain || null, up, 1), mat);
+  const lay = (ring, lift, order, s) => {
+    const up = lift + _SITE_LIFT_M * 9, t = sc.terrain || null, on = !lift && typeof shapedOver === 'function' ? shapedOver([...ring[0], ...ring[2]]) : null;
+    const mesh = new THREE.Mesh(on || (s && s.edge === 'boards' && typeof liesOn === 'function' ? floorOver(ring, liesOn(s), t, up, 1) : drapedShape(ring, t, up, 1)), mat);
     if (on) mesh.position.y = up + 0.02;
     mesh.name = 'litter'; mesh.receiveShadow = true; mesh.renderOrder = SITE_ORDER + order;
     group.add(mesh);
   };
   lay(yard.ring, 0, _SITE_UP - 0.4);
-  for (const s of sc.surfaces || []) if (s.lift_m > 0 && s.ring && s.ring.length > 2) lay(s.ring, s.lift_m, _SITE_UP + 0.4);
+  for (const s of sc.surfaces || []) if (s.lift_m > 0 && s.ring && s.ring.length > 2) lay(s.ring, s.lift_m, _SITE_UP + 0.4, s);
   return yard;
 }

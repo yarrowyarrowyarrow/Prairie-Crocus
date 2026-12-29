@@ -362,7 +362,8 @@ KINDS: tuple = (
          planting=KEEP_OUT, ground=WET, habitat=True, water="swales",
          drawn_twin="swale", look="swale",
          about="A shallow ditch along the slope that slows rain and soaks "
-               "it in. Draw it along the slope's contour.",
+               "it in. Draw it along the slope's contour. A deck drawn "
+               "across it is its footbridge.",
          options=(Option("width_m", "Width", default=1.5, unit="m", lo=0.5,
                          hi=3.0, step=0.25),),
          colours=("#4fc3f7",),
@@ -598,6 +599,14 @@ def is_keep_out(feature: dict) -> bool:
     """Ground Plan My Yard keeps out of."""
     k = kind_of(feature)
     return k is not None and k.planting == KEEP_OUT
+
+
+def is_dug(feature: dict) -> bool:
+    """Ground dug out for water and with none standing in it, a rain garden or a
+    swale: the map and the printed plan draw it as a hollow (V5.21, F529)."""
+    k = kind_of(feature)
+    return (k is not None and k.ground == WET and k.verb != OBJECT
+            and k.look != "water")
 
 
 def own_planting_of(feature: dict) -> str:

@@ -173,7 +173,14 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         # Ground the plants stand in, which View → Planted Areas takes off
         # the map (V4.37, F379).
         "planted": _is_planted_area(feature),
+        # A rain garden: ticks inside its edge say it goes down (V5.21).
+        "dug": _is_dug(feature),
     }
+
+
+def _is_dug(feature: dict) -> bool:
+    from src.yard_kinds import is_dug
+    return is_dug(feature)
 
 
 def _is_planted_area(feature: dict) -> bool:

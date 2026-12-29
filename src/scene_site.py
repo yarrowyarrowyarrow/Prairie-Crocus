@@ -282,7 +282,7 @@ def lines(project: dict, proj) -> list:
             # A line with a look (a swale) lies on the ground as a strip at
             # its width (V3.72), in that look until V3.73 draws it.
             width = float(props.get("width_m") or LINE_WIDTH_M)
-            deep, bank = scene_kinds.dip(width)          # V5.12 (F431)
+            deep, bank = scene_kinds.dip(width, scene_kinds.SWALE_DIP_M)
             pts = scene_kinds.soft(pts, False, scene_kinds.against(
                 [thing for _f, ring in _flat_areas(project, proj)
                  for thing in _closed(ring)], width / 2))
@@ -657,6 +657,8 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
         [thing for b in buildings if b.get("kind") != "canopy"
          for thing in _closed(b.get("ring"))]
         + [(ln["points"], ln["width_m"] / 2) for ln in runs])
+    from src import scene_kinds
+    scene_kinds.bridges(areas, runs)              # a deck over a swale (V5.21)
     if areas and areas[0].get("base"):
         # What was meant to meet does (V4.94): over the lawn, and under all that is drawn.
         areas[1:1] = scene_seams.seams(areas, boundary_xy, buildings, runs)

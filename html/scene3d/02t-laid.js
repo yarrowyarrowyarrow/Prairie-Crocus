@@ -236,9 +236,11 @@ function boardsLie(s, month) { return !!(s.kind === 'deck' && s.ring && s.ring.l
 
 // Where they lie: `{way, from, rows: [{v0, v1, pieces: [[[va, u at its start, u at its end], [vb, …]], starts at a joint, ends at one, its number]}]}`,
 // u along them and v across, metres. Whole boards from one side to the other; no joint beside another; each joint on a joist.
-function boardsIn(ring) {
+// `along`: the way they lie, where that is not the longest side's (a footbridge's go across it, V5.21).
+function boardsIn(ring, along) {
   const n = ring.length; let best = 0, way = [1, 0], from = ring[0];
   ring.forEach((p, i) => { const q = ring[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > best + 0.02) { best = l; way = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; from = p; } });
+  if (along) way = [along[0], along[1]];
   const [dx, dy] = way, P = ring.map(([x, y]) => [(x - from[0]) * dx + (y - from[1]) * dy, (y - from[1]) * dx - (x - from[0]) * dy]), us = P.map((p) => p[0]), vs = P.map((p) => p[1]);
   const lo = Math.min(...vs), hi = Math.max(...vs), a = Math.min(...us), b = Math.max(...us), many = Math.max(1, Math.round((hi - lo) / (BOARD.wide + BOARD.gap))), pitch = (hi - lo) / many, rng = mulberry32((Math.round(from[0] * 100) * 7919) ^ Math.round(from[1] * 100) ^ 0xb0a), rows = [];
   const cross = (c) => { const out = []; for (let i = 0; i < n; i++) { const [ua, va] = P[i], [ub, vb] = P[(i + 1) % n]; if ((va > c) !== (vb > c)) out.push(ua + (c - va) * (ub - ua) / (vb - va)); } return out.sort((p, q) => p - q); };
@@ -264,7 +266,7 @@ function boardsIn(ring) {
 }
 
 function boardsLaid(group, s, terrain) {
-  const { way: [dx, dy], from, at, rows } = boardsIn(s.ring), S = THINGS.told.looks[BOARD.look].m, up = _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1) + s.lift_m + 0.003, tones = BOARD.tones.map((h) => _ldTone(BOARD.look, h)), pos = [], nor = [], uv = [], col = [], board = [], ends = [], ix = [];
+  const { way: [dx, dy], from, at, rows } = boardsIn(s.ring, s.spans), on = liesOn(s), S = THINGS.told.looks[BOARD.look].m, up = _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1) + s.lift_m + 0.003, tones = BOARD.tones.map((h) => _ldTone(BOARD.look, h)), pos = [], nor = [], uv = [], col = [], board = [], ends = [], ix = [];
   if (rows.length > BOARD.most) return 0;
   let many = 0;
   rows.forEach(({ v0, v1, pieces }, r) => {
@@ -274,7 +276,7 @@ function boardsLaid(group, s, terrain) {
       const o = own.get(j), cuts = terrain ? Math.max(1, Math.ceil(Math.max(p[2] - p[1], q[2] - q[1]) / 0.8)) : 1, first = pos.length / 3;
       for (let c = 0; c <= cuts; c++) for (const [v, ua, ub] of [p, q]) {
         const u = ua + (ub - ua) * c / cuts, x = from[0] + u * dx - v * dy, y = from[1] + u * dy + v * dx, off = v - (v0 + v1) / 2;
-        pos.push(x, groundHeightAt(x, y, terrain) + up + o.high + o.lean * off, -y); nor.push(o.dip * dx + o.lean * dy, 1, -(o.dip * dy - o.lean * dx));
+        pos.push(x, on(x, y, terrain) + up + o.high + o.lean * off, -y); nor.push(o.dip * dx + o.lean * dy, 1, -(o.dip * dy - o.lean * dx));
         uv.push(o.turn * u / S + o.run, 1 - o.strip / 6 - (o.side + v - v0) / S); col.push(...o.tone.map((k) => Math.min(255, k)), 255); board.push(off, (v1 - v0) / 2, u - at, 0); ends.push(start === null ? 9 : u - start, end === null ? 9 : end - u);
       }
       for (let c = 0; c < cuts; c++) { const k = first + 2 * c; ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
@@ -284,7 +286,7 @@ function boardsLaid(group, s, terrain) {
   set('position', pos, 3); set('normal', nor, 3); set('uv', uv, 2); set('aBoard', board, 4); set('aEnds', ends, 2);
   geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(new Uint8Array(v), 1, true)); geo.setIndex(ix);
   const mesh = new THREE.Mesh(geo, thingMat(BOARD.look, 'boards'));
-  mesh.name = 'deck_floor'; mesh.receiveShadow = true; mesh.userData.count = many;
+  mesh.name = 'deck_floor'; mesh.receiveShadow = true; mesh.castShadow = !!s.spans; mesh.userData.count = many;      // (the water's stones lie in its shade)
   group.add(mesh);
   return many;
 }

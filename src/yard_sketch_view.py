@@ -32,7 +32,7 @@ from src.yard_sketch import Sketch, from_taps
 #: What is drawn on the lot, by ``height_map``'s looks: fill and edge.
 _AREAS = {
     "building": ("#93a396", "#c9d6cb"), "path": ("#6f7a68", ""),
-    "lawn": ("#33523a", ""), "water": (ps.WATER, ""),
+    "lawn": ("#33523a", ""), "water": (ps.WATER, ""), "channel": ("#4f7f96", ""),
     "other": ("#5f6f60", ""), "canopy": ("", "#6fae74"),
 }
 _LINES = {"built": "#93a396", "hedge": "#4f8a55", "line": "#6f7a68"}

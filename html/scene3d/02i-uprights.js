@@ -275,8 +275,8 @@ function uprightMat(square, look, tint, snow) {
 // along the boards and across them, metres over the ground, and whether it stands
 // inside something), and `aTan`, which way the boards run. `stand` for boards on end, as a fence's. `from` starts it
 // elsewhere on the square, so no two sides are the same boards.
-function uprightBox(ax, ay, bx, by, terrain, up, h, w, stand, from) {
-  const geo = _boxBetween(ax, ay, bx, by, terrain, up, h, w), ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain);
+function uprightBox(ax, ay, bx, by, terrain, up, h, w, stand, from, on) {
+  const at = on || groundHeightAt, geo = _boxBetween(ax, ay, bx, by, terrain, up, h, w, 0, at), ga = at(ax, ay, terrain), gb = at(bx, by, terrain);
   const run = Math.hypot(bx - ax, by - ay) || 1e-6, L = Math.hypot(run, gb - ga), k = run / L;
   const ex = [(bx - ax) / run * k, (gb - ga) / L, -(by - ay) / run * k], ez = [(by - ay) / run, 0, (bx - ax) / run], ey = _upCross(ez, ex);
   const neg = (v) => [-v[0], -v[1], -v[2]];

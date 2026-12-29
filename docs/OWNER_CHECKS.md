@@ -625,6 +625,24 @@ tree*, *Pergola* or *Cabana* → *Place on the map* → click the lawn → Esc �
   - Wrong if: every line is as thin as the others, and nothing says which way it faces.
   - From: [V5.21](plans/V5.21-a-second-park.md) (F531)
 
+### A swale, a rain garden and a footbridge (V5.21)
+
+Placement → Yard → *Water* → *Rain garden* → draw one on the lawn → *Swale*, width 2 → click three or four points, the last one inside
+the rain garden → *Around the yard* → *Deck* 1.5 by 5 → put it across the swale → Esc. The second example park has all three as well.
+
+- [ ] **On the map, as above, zoomed in and out, and with *Satellite* on.**
+  - Should see: a pale blue channel as wide as you typed, stones along its middle, short ticks along its edges pointing in, and the same ticks inside the rain garden. Open where it runs into the rain garden.
+  - Wrong if: it reads as a road or a river of water, or you would not guess that the ground goes down there.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F529)
+- [ ] **The same in 3D, from the street and then 🚶 Walk along it and over the deck.**
+  - Should see: a dry stream of cobbles with boulders at its sides, grass or soil going down to it, and a level footbridge with a kerb along each side. In January the stones under snow and the dip still there.
+  - Wrong if: the deck sags or floats, he drops through it, grass grows out of the stones, or they look poured rather than set.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F529)
+- [ ] **File → Print that yard: the plan with its key, and the rain garden's own page.**
+  - Should see: *Swale*, *Rain garden* and *Deck* in the key with their sizes, the deck over the swale, and the ticks on paper.
+  - Wrong if: the ticks run together into a grey edge, or the deck is hidden under the lawn.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F529)
+
 ### The elms and the oak (V5.02)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview… →

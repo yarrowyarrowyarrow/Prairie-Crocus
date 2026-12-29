@@ -29,11 +29,12 @@ function refreshLineSelection() {
   Object.keys(hedgerowLayers).forEach(function (id) {
     var line = hedgerowLayers[id] && hedgerowLayers[id]._lineMain;
     if (!line || !line._restStyle) return;
-    var rest = line._restStyle;
-    line.setStyle(_selectionContains({ kind: 'line', id: id })
-      ? { color: '#fdd835', weight: rest.weight + 2, opacity: 1 }
-      : rest);
+    var rest = line._restStyle, sel = _selectionContains({ kind: 'line', id: id });
+    line.setStyle(sel ? { color: '#fdd835', weight: rest.weight + 2, opacity: 1 }
+                      : rest);
+    if (hedgerowLayers[id]._hollow) hedgerowLayers[id]._hollow.look(sel);
   });
+  eachHollow(function (h) { if (h.polygon) h.look(); });    // 05k-hollows.js
 }
 
 // Off the map, for a Delete (Python is told by deleteSelected, once).
@@ -54,7 +55,7 @@ function lineAt(latlng) {
     var g = hedgerowLayers[id], line = g && g._lineMain;
     if (!line || !map.hasLayer(g)) return;
     var pts = line.getLatLngs().map(function (q) { return map.latLngToContainerPoint(q); });
-    var reach = Math.max(6, (line.options.weight || 3) / 2 + 3);
+    var reach = Math.max(6, (line.options.weight || 3) / 2 + 3, hollowReachPx(g));
     for (var i = 0; i + 1 < pts.length; i++) {
       var d = L.LineUtil.pointToSegmentDistance(p, pts[i], pts[i + 1]);
       if (d <= reach && d < bestD) { best = id; bestD = d; }

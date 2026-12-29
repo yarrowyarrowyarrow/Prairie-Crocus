@@ -156,6 +156,10 @@ function orderGround() {
       var p = _getShapePolygon(id);
       if (p && p._shape) add(p, p._shape.areaM2);
     });
+    // What a hollow is drawn with goes right over it (05k-hollows.js).
+    eachHollow(function (h) {
+      h.layers.forEach(function (l) { add(l, h.polygon ? h.polygon._shape.areaM2 : h.m2); });
+    });
     Object.keys(structureMarkers).forEach(function (sid) {
       var st = structureMarkers[sid] && structureMarkers[sid]._pdExisting;
       if (st && st.layer.getRadius) add(st.layer, Math.PI * Math.pow(st.layer.getRadius(), 2));

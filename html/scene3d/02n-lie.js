@@ -16,7 +16,9 @@
 //   shapedSurface(ring)   and so is what is laid there, along the same lines, so that the
 //                         one never comes through the other;
 //   shapedCells(box, u)   or whole squares of it, for what ends where its own pieces do;
-//   softSurface(ring)     the same on ground that is level: grass is not cut with a knife.
+//   softSurface(ring)     the same on ground that is level: grass is not cut with a knife;
+//   liesOn(s)             what a surface lies on: a deck goes over a dip, and is not laid
+//                         down into it (V5.21, F529).
 //
 // The yard's own lawn runs on level over a dip, unseen: whatever is seen through its mouth
 // is the dip, painted after it. Over a mound the ground itself hides it.
@@ -276,17 +278,37 @@ function _lieMesh(group, geo, kind, month, rank, name) {
 }
 // How the stones' edge wanders, a hand's breadth in and out: from the place, so it stays where it is.
 const _lieWaver = (x, y) => 0.5 * Math.sin(x * 2.9 + 1.7 * Math.sin(y * 1.3)) + 0.5 * Math.sin(y * 3.7 + 1.1 * Math.sin(x * 2.1) + 2.0);
-// A swale is mown like the lawn it is dug in, so it is the lawn, going down and up again, with
-// stones along its bottom, where the water runs. False where that cannot be drawn.
-function buildSwale(group, ln, terrain, month) {
+// A swale's banks are whatever it is dug in: a bed, a meadow and a rain garden go down it and up again by themselves
+// (shapedSurface, softSurface), and only the yard's own lawn, which runs on level over every dip, is painted again on
+// them, straight after itself (until V5.21 they were lawn wherever it ran, and in a bed that was a mown strip). Along
+// its bottom, where the water runs, lie its stones. False where that cannot be drawn.
+function buildSwale(group, ln, terrain, month, sc) {
   const pts = ln.points || [], half = (ln.width_m || 1.5) / 2, stones = siteMat('river', month), soft = stones.defines && stones.defines.GD_SHORE;
   if (!SITE_LINES || !(ln.sunk_m > 0) || pts.length < 2 || !soft) return false;
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), box = [Math.min(...xs) - half, Math.min(...ys) - half, Math.max(...xs) + half, Math.max(...ys) + half], up = (rank) => _SITE_LIFT_M * (rank + 1);
-  const as = JSON.stringify(ln);
-  _lieMesh(group, lieKept('swale|' + as, () => shapedCells(box, terrain, up(3), (x, y) => _lieOff(pts, x, y, false) / half)), 'lawn', month, 3, 'strip');
-  const wide = (ln.floor_m || 0.4 * half * 2) / 2;
-  _lieMesh(group, lieKept('stream|' + as, () => shapedCells(box, terrain, up(4), (x, y) => { const d = _lieOff(pts, x, y, false) / (wide * (1.12 + 0.22 * _lieWaver(x, y))); return d < 0.45 ? 0 : (d - 0.45) / 0.55; })), 'river', month, 4, 'floor');
+  const as = JSON.stringify(ln), lies = (sc && sc.surfaces) || [], lawn = lies.find((s) => s.base && s.ring), run = streamOf(ln, lies);
+  if (lawn) {
+    const mesh = _lieMesh(group, lieKept('swale|' + as, () => shapedCells(box, terrain, up(1), (x, y) => (_inRing(x, y, lawn.ring) ? _lieOff(pts, x, y, false) / half : 9))), 'lawn', month, 1, 'strip');
+    if (group.userData.lawn !== undefined) mesh.renderOrder = group.userData.lawn + 5e-4;
+  }
+  const by = run.wide * 1.5; box[0] -= by; box[1] -= by; box[2] += by; box[3] += by;      // (its last stones are spread)
+  _lieMesh(group, lieKept('stream|' + as, () => shapedCells(box, terrain, up(4), (x, y) => { if (siteWaterOf(x, y)) return 9; const d = run.off(x, y) / (1.12 + 0.26 * _lieWaver(x, y)); return d < 0.45 ? 0 : (d - 0.45) / 0.55; })), 'river', month, 4.45, 'floor');
   return true;
+}
+// Where its stones lie: `off(x, y)` is 0 on the line it runs along and 1 at their edge, `wide` from it. Where it ends in a
+// rain garden they are spread out, so that what comes in does not wash the soil away.
+const STREAM_END = 1.9;
+function streamOf(ln, lies) {
+  const pts = ln.points || [], wide = (ln.floor_m || 0.4 * (ln.width_m || 1.5)) / 2;
+  const ends = [pts[0], pts[pts.length - 1]].filter(([x, y]) => (lies || []).some((s) => s.sunk_m > 0 && s.ring && s.ring.length > 2 && _inRing(x, y, s.ring)));
+  return { wide, ends, off: (x, y) => ends.reduce((d, [a, b]) => Math.min(d, Math.hypot(x - a, y - b) / (wide * STREAM_END)), _lieOff(pts, x, y, false) / wide) };
+}
+// (x, y) -> whether the stones of any of the yard's swales lie there: nothing is mown or grows thick on them.
+function onStreams(sc) {
+  const all = ((sc && sc.lines) || []).filter((l) => l.kind === 'strip' && l.look === 'swale' && l.sunk_m > 0 && (l.points || []).length > 1).map((l) => ({ run: streamOf(l, sc.surfaces), pts: l.points }));
+  if (!all.length) return null;
+  const near = byMetre(all, ({ run, pts }) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), r = run.wide * STREAM_END; return [Math.min(...xs) - r, Math.min(...ys) - r, Math.max(...xs) + r, Math.max(...ys) + r]; });
+  return (x, y) => near(x, y).some(({ run }) => run.off(x, y) < 1.0 + 0.14 * _lieWaver(x, y));
 }
 // A rain garden's floor: the damp of it, in from its sides, in no line anybody drew.
 function buildDamp(group, s, terrain, month) {
@@ -321,14 +343,48 @@ function _lieRuns(way, near) {
   for (const p of shut) if (Math.hypot(p[0] - near[0], p[1] - near[1]) < near[2]) out[out.length - 1].push(p); else if (out[out.length - 1].length) out.push([]);
   return out.filter((run) => run.length > 1);
 }
+// A swale's boulders, as they are set (V5.21): in twos and threes at the foot of its banks, a big one with lesser ones
+// against it, now on this side and now on that, and one on either hand where it goes in or out of a rain garden. None on
+// a path or under a deck, nor on a plant. `[x, y, r]` each, the biggest by how wide it is.
+function _lieBoulders(sc, ln, run, free) {
+  const pts = ln.points, width = ln.width_m || 1.5, most = Math.min(0.34, 0.14 * width), rng = mulberry32((Math.round(pts[0][0] * 100) * 7919) ^ Math.round(pts[0][1] * 100) ^ 0xb01d), out = [];
+  const put = (x, y, r) => { if (r >= 0.07 && free(x, y, r) && out.every((o) => Math.hypot(o[0] - x, o[1] - y) > 0.72 * (o[2] + r))) { out.push([x, y, r]); return true; } return false; };
+  const group = (x, y, ux, uy, side, r) => {            // (ux, uy): the way it runs there; `side` 1: on its left
+    const off = run.wide * 0.98 + r * 0.55, bx = x - uy * off * side, by = y + ux * off * side;
+    if (!put(bx, by, r)) return;
+    for (let k = Math.floor(rng() * 2.6); k--;) { const s = r * (0.36 + 0.34 * rng()), a = (rng() - 0.5) * 2.4 + (rng() < 0.5 ? 0 : Math.PI), d = (r + s) * 0.86, ax = Math.cos(a), ay = 0.45 * Math.sin(a); put(bx + d * (ux * ax - uy * ay), by + d * (uy * ax + ux * ay), s); }
+  };
+  // Where it passes a rain garden's edge.
+  const wet = (sc.surfaces || []).filter((s) => s.sunk_m > 0 && s.ring && s.ring.length > 2);
+  let left = 0.5 + 0.8 * rng(), side = rng() < 0.5 ? 1 : -1;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, ay] = pts[i], dx = pts[i + 1][0] - ax, dy = pts[i + 1][1] - ay, l = Math.hypot(dx, dy) || 1e-6, ux = dx / l, uy = dy / l, steps = Math.max(1, Math.ceil(l / 0.1));
+    for (const s of wet) for (let k = 0; k < steps; k++) {
+      const t0 = k / steps, t1 = (k + 1) / steps; if (_inRing(ax + dx * t0, ay + dy * t0, s.ring) === _inRing(ax + dx * t1, ay + dy * t1, s.ring)) continue;
+      for (const hand of [1, -1]) group(ax + dx * t1, ay + dy * t1, ux, uy, hand, most * (0.8 + 0.2 * rng()));
+    }
+    for (; left < l; left += (0.75 + 1.15 * rng()) * Math.max(0.9, width * 0.62)) { if (rng() < 0.72) side = -side; group(ax + ux * left, ay + uy * left, ux, uy, side, most * (0.46 + 0.54 * Math.pow(rng(), 0.8))); }
+    left -= l;
+  }
+  return out;
+}
 // What lies along a swale's stream of stones and round a pond (02d-kinds.js lays them with a rock garden's).
 function edgeStones(sc) {
   const out = [], b = sc.bounds, near = b && !/^(quiet_lawn)?$/.test(openGround(sc) || '') ? [(b.min_x + b.max_x) / 2, (b.min_y + b.max_y) / 2, 32] : null;
-  for (const ln of sc.lines || []) if (ln.kind === 'strip' && ln.look === 'swale' && ln.sunk_m > 0 && (ln.points || []).length > 1) {
-    const w = (ln.floor_m || 0.6) / 2;
-    for (const s of [1, -1]) out.push(..._lieStones(ln.points, s > 0 ? [0.72 * w, 1.12 * w] : [-0.72 * w, -1.12 * w], [0.035, 0.115], 0.3));
-    // And over all its bed the smaller ones, as they were tipped in: five lanes, each past the next.
-    for (let q = -2; q <= 2; q++) out.push(..._lieStones(ln.points, [(q - 0.8) * 0.42 * w, (q + 0.8) * 0.42 * w], [0.026, 0.072], 0.085, 100));
+  const dug = (sc.lines || []).filter((ln) => ln.kind === 'strip' && ln.look === 'swale' && ln.sunk_m > 0 && (ln.points || []).length > 1);
+  if (dug.length) {
+    // A path laid through it is walked on, and a deck over it has room for a hand's breadth of stone.
+    const over = byMetre((sc.surfaces || []).filter((s) => s.ring && s.ring.length > 2 && ((SURFACE_LOOK[s.kind] || {}).hard || s.lift_m > 0 || s.kind === 'water')), (s) => _tuftBox(s.ring, 0.4)), hard = (x, y, room) => over(x, y).some((s) => (room < 0.12 && s.edge === 'boards' ? false : _inRing(x, y, s.ring) || (room >= 0.12 && _lieOff(s.ring, x, y, true) < room)));
+    const plants = byMetre((sc.plants || []).filter(standing), (p) => [p.x - 0.5, p.y - 0.5, p.x + 0.5, p.y + 0.5]), free = (x, y, r) => !hard(x, y, Math.max(0.12, r)) && !plants(x, y).some((p) => Math.hypot(p.x - x, p.y - y) < r + 0.07);
+    for (const ln of dug) {
+      const run = streamOf(ln, sc.surfaces), w = run.wide, small = [], big = _lieBoulders(sc, ln, run, free);
+      for (const s of [1, -1]) small.push(..._lieStones(ln.points, s > 0 ? [0.72 * w, 1.16 * w] : [-0.72 * w, -1.16 * w], [0.035, 0.125], 0.26));
+      // And over all its bed the smaller ones, as they were tipped in: five lanes, each past the next.
+      for (let q = -2; q <= 2; q++) small.push(..._lieStones(ln.points, [(q - 0.8) * 0.42 * w, (q + 0.8) * 0.42 * w], [0.026, 0.072], 0.085, 100));
+      // Spread where it ends in a rain garden.
+      for (const [x, y] of run.ends) { const rng = mulberry32((Math.round(x * 100) * 7919) ^ Math.round(y * 100) ^ 0xe4d), R = w * STREAM_END; for (let k = Math.round(26 * R * R / 0.5); k-- > 0;) { const a = rng() * 6.283, d = R * Math.sqrt(rng()); small.push([x + d * Math.cos(a), y + d * Math.sin(a), 0.03 + 0.085 * Math.pow(rng(), 2)]); } }
+      out.push(...big, ...small.filter(([x, y, r]) => !hard(x, y, 0) && !big.some((o) => Math.hypot(o[0] - x, o[1] - y) < 0.8 * o[2])));
+    }
   }
   for (const s of sc.surfaces || []) if (s.shore_m && s.ring && s.ring.length > 2 && !buried(sc, s)) {
     const area = s.ring.reduce((a, p, i) => { const q = s.ring[(i + 1) % s.ring.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? s.ring : s.ring.slice().reverse();
@@ -365,9 +421,58 @@ function buildScorch(group, sc) {
 
 // ── a deck's boards at its edge ─────────────────────────────────────────────
 
+// What a surface lies on, as (x, y, terrain) -> metres: the ground as it lies, but a deck goes over whatever was dug under
+// it (V5.21, F529: laid with the ground, one across a swale sagged into it), and one that is a swale's footbridge
+// (`spans`, src/scene_kinds.py) is straight from end to end, as the beams under it are.
+function liesOn(s) {
+  if (!s || s.edge !== 'boards') return groundHeightAt;
+  if (!s.spans) return landHeightAt;
+  const n = s.ring.length, mx = s.ring.reduce((a, p) => a + p[0], 0) / n, my = s.ring.reduce((a, p) => a + p[1], 0) / n; let of = 0, z = null;
+  const on = (x, y, t) => {
+    if (!z || of !== t) {                                                     // the level nearest its corners
+      let xx = 0, xy = 0, yy = 0, xz = 0, yz = 0, m = 0; of = t;
+      for (const [a, b] of s.ring) m += landHeightAt(a, b, t) / n;
+      for (const [a, b] of s.ring) { const h = landHeightAt(a, b, t) - m; xx += (a - mx) * (a - mx); xy += (a - mx) * (b - my); yy += (b - my) * (b - my); xz += (a - mx) * h; yz += (b - my) * h; }
+      const d = xx * yy - xy * xy || 1; z = [m, (xz * yy - yz * xy) / d, (yz * xx - xz * xy) / d];
+    }
+    return z[0] + z[1] * (x - mx) + z[2] * (y - my);
+  };
+  on.spans = s.spans;
+  return on;
+}
+// A floor's own sheet, `lift` over what it lies on. On level ground it is flat; on a slope a deck is cut along the ground's lines.
+// The boards in a deck's picture run north; a footbridge's lie along the water, for one walks across them.
+function floorOver(ring, on, terrain, lift, tile) {
+  if (terrain && on === landHeightAt) return drapedShape(ring, terrain, lift, tile);
+  const geo = drapedShape(ring, null, lift, tile), pos = geo.attributes.position, uv = geo.attributes.uv;
+  if (on.spans) for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = -pos.getZ(i), [ux, uy] = on.spans; uv.setXY(i, (x * uy - y * ux) / tile, (x * ux + y * uy) / tile); }
+  if (terrain) { for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + on(pos.getX(i), -pos.getZ(i), terrain)); geo.computeVertexNormals(); }
+  return geo;
+}
+// A footbridge over a swale (V5.21): beams from bank to bank under its boards, seen from the side with the stones going on
+// beneath them, and along each side of it a timber on blocks, that a wheel or a foot does not run off.
+const BRIDGE = { board: 0.028, beam: [0.07, 0.19], each: 0.75, kerb: 0.088, block: [0.03, 0.2, 1.2] };
+function bridgeEdge(s, terrain, snow) {
+  const mat = typeof uprightMat === 'function' ? uprightMat('boards', 'boards', UP_WOOD.deck, snow) : null, on = liesOn(s), out = [], [ux, uy, deep] = s.spans, vx = -uy, vy = ux;
+  const top = s.lift_m + _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1), ring = s.ring, us = ring.map(([x, y]) => x * ux + y * uy), lo = Math.min(...us), hi = Math.max(...us);
+  // From bank to bank at `u` across it, whatever its outline: [from, to] along (vx, vy).
+  const reach = (u) => { const at = []; ring.forEach(([ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length], a = ax * ux + ay * uy, b = bx * ux + by * uy; if ((a > u) !== (b > u)) { const t = (u - a) / (b - a); at.push((ax + (bx - ax) * t) * vx + (ay + (by - ay) * t) * vy); } }); return at.length > 1 ? [Math.min(...at), Math.max(...at)] : null; };
+  const box = (u, from, to, up, h, w, n) => { const p = [ux * u + vx * from, uy * u + vy * from], q = [ux * u + vx * to, uy * u + vy * to]; if (to - from > 0.02) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, n, on) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w, 0, on)); };
+  const wide = hi - lo, beams = Math.max(2, Math.ceil(wide / BRIDGE.each) + 1), high = Math.min(BRIDGE.beam[1], 0.52 * (deep || 0.3) + 0.02);
+  for (let k = 0; k < beams; k++) { const u = lo + 0.09 + (wide - 0.18) * k / (beams - 1), r = reach(u); if (r) box(u, r[0] + 0.04, r[1] - 0.04, top - BRIDGE.board - 0.002 - high, high, BRIDGE.beam[0], k * 3 + 1); }
+  // Its boards' own ends, the thickness of them.
+  for (const u of [lo + 0.012, hi - 0.012]) { const r = reach(u); if (r) box(u, r[0], r[1], top - BRIDGE.board, BRIDGE.board - 0.001, 0.02, 2); }
+  for (const u of [lo + 0.075, hi - 0.075]) {
+    const r = reach(u), [thick, long, each] = BRIDGE.block; if (!r) continue;
+    const many = Math.max(2, Math.ceil((r[1] - r[0]) / each) + 1);
+    for (let k = 0; k < many; k++) { const v = r[0] + long / 2 + 0.03 + (r[1] - r[0] - long - 0.06) * k / (many - 1); box(u, v - long / 2, v + long / 2, top + 0.002, thick, BRIDGE.kerb, k); }
+    box(u, r[0] + 0.015, r[1] - 0.015, top + thick, BRIDGE.kerb, BRIDGE.kerb, 5);
+  }
+  return { geos: out, mat };
+}
 // A deck is one step up (src/scene_kinds.py, DECK_M): its floor stands a little past the
 // boards that close it in, which are nailed round what carries it.
-function deckEdge(ring, lift, terrain, snow) {
+function deckEdge(ring, lift, terrain, snow, on) {
   const mat = typeof uprightMat === 'function' ? uprightMat('boards', 'boards', UP_WOOD.deck, snow) : null, out = [], thick = 0.028, top = lift + _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1);
   const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? ring : ring.slice().reverse(), n = way.length;
   const inset = (by) => way.map((p, i) => {
@@ -377,7 +482,7 @@ function deckEdge(ring, lift, terrain, snow) {
   });
   // The outside closes at each corner: where it is near square one board runs past and the next comes up to it, else both to where they meet.
   const past = (pts, w) => pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], t = Math.atan2((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])), k = t > 0 ? w / 2 * Math.tan(Math.min(2, t) / 2) : 0; return t > 1.05 ? [k + 0.0015, -k] : [k, k]; });
-  const side = (at, up, h, w, from) => at.forEach((s, i) => { const e = at[(i + 1) % n], l = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, run = past(at, w), ux = (e[0] - s[0]) / l, uy = (e[1] - s[1]) / l, u = run[i][1], v = run[(i + 1) % n][0], p = [s[0] - ux * u, s[1] - uy * u], q = [e[0] + ux * v, e[1] + uy * v]; if (l > w) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, i * 3 + from) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w)); });
+  const side = (at, up, h, w, from) => at.forEach((s, i) => { const e = at[(i + 1) % n], l = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, run = past(at, w), ux = (e[0] - s[0]) / l, uy = (e[1] - s[1]) / l, u = run[i][1], v = run[(i + 1) % n][0], p = [s[0] - ux * u, s[1] - uy * u], q = [e[0] + ux * v, e[1] + uy * v]; if (l > w) out.push(mat ? uprightBox(p[0], p[1], q[0], q[1], terrain, up, h, w, false, i * 3 + from, on) : _boxBetween(p[0], p[1], q[0], q[1], terrain, up, h, w, 0, on)); });
   side(inset(0.02), top - thick - 0.001, thick, 0.04, 1);             // the ends of its floor
   // And the board under them, in their shade: clear of the wet ground, with the dark under the deck below it (V5.12: it
   // ran straight down into the turf). What closes that dark stands well back.

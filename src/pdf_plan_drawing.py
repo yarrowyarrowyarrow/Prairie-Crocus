@@ -35,6 +35,8 @@ AREA_LOOK = {"building": ("#d0d0d0", "#6f6f6f"),
              "path": ("#ebe3d2", "#a8976f"),
              "lawn": ("#e3efd3", "#93b178"),
              "bed": ("#f7f0de", "#b39a69"),
+             "dug": ("#d9ebe4", "#5f9a8b"),
+             "channel": ("#cfe1ea", "#6f93a5"),
              "water": ("#d7e7ee", "#7fa3b3"),
              "other": ("#e6e6e6", "#8c8c8c"),
              "canopy": ("#e2edd9", "#9fb98f")}

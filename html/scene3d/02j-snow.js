@@ -269,10 +269,10 @@ function _snowOnBeds(group, sc) {
   const pos = [], uv = [], idx = [], mat = snowMat('snow', { side: THREE.DoubleSide }), t = sc.terrain || null, d = _snow.deep * 0.9;
   for (const s of sc.surfaces || []) {
     if (!(s.lift_m > 0) || !s.ring || s.ring.length < 3 || !mat) continue;
-    const at = _waterRing(s.ring), n = at.length, from = pos.length / 3, rows = 6; let area = 0, round = 0;
+    const at = _waterRing(s.ring), n = at.length, from = pos.length / 3, rows = 6, on = typeof liesOn === 'function' ? liesOn(s) : groundHeightAt; let area = 0, round = 0;
     at.forEach(([x, y], i) => { const q = at[(i + 1) % n]; area += (x * q[1] - q[0] * y) / 2; round += Math.hypot(q[0] - x, q[1] - y); });
     const r = Math.min(0.2, 1.4 * area / round);                                             // and no wider than a narrow one allows
-    const put = (x, y, high, nx, ny) => { pos.push(x, groundHeightAt(x, y, t) + s.lift_m + high, -y); uv.push(nx * (d - high), ny * (d - high)); };
+    const put = (x, y, high, nx, ny) => { pos.push(x, on(x, y, t) + s.lift_m + high, -y); uv.push(nx * (d - high), ny * (d - high)); };
     for (let k = 0; k <= rows; k++) {
       const a = k / rows * Math.PI / 2, by = r * (1 - Math.cos(a)) - 0.02;                    // a quarter of a round, foot to top
       for (const [x, y, nx, ny] of at) put(x - nx * by, y - ny * by, k ? d * Math.sin(a) : -0.02, nx, ny);

@@ -129,15 +129,15 @@ function _lsAll(sc) {
   for (const s of sc.surfaces || []) for (const row of LOOSE.of[s.kind] || []) if (s.ring && s.ring.length > 2) { all.push([s, row]); want += _tuftArea(s.ring) * row.per + row.rim * s.ring.reduce((l, p, i) => l + Math.hypot(p[0] - s.ring[(i + 1) % s.ring.length][0], p[1] - s.ring[(i + 1) % s.ring.length][1]), 0); }
   const share = Math.min(1, LOOSE.all / Math.max(1, want)), by = {}, out = {}, t = sc.terrain || null, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), at = new THREE.Vector3(), big = new THREE.Vector3(), c = new THREE.Color();
   for (const [s, row] of all) {
-    const rng = mulberry32((Math.round(s.ring[0][0] * 100) * 7919) ^ Math.round(s.ring[0][1] * 100) ^ (row.as.length * 131 + row.per)), tones = _lsTones(row.tones), lift = s.lift_m || 0;
-    for (const p of _lsLaid(sc, s, row, share, rng)) { const as = row.as === 'leaf' ? 'leaf' + Math.floor(rng() * _LS_LEAVES.length) : row.as; (by[as] = by[as] || []).push([p, row, tones[Math.floor(rng() * tones.length)], row.light * (0.8 + 0.4 * rng()), rng(), rng(), lift]); }
+    const rng = mulberry32((Math.round(s.ring[0][0] * 100) * 7919) ^ Math.round(s.ring[0][1] * 100) ^ (row.as.length * 131 + row.per)), tones = _lsTones(row.tones), lift = s.lift_m || 0, on = typeof liesOn === 'function' ? liesOn(s) : groundHeightAt;
+    for (const p of _lsLaid(sc, s, row, share, rng)) { const as = row.as === 'leaf' ? 'leaf' + Math.floor(rng() * _LS_LEAVES.length) : row.as; (by[as] = by[as] || []).push([p, row, tones[Math.floor(rng() * tones.length)], row.light * (0.8 + 0.4 * rng()), rng(), rng(), lift, on]); }
   }
   for (const as in by) {
     const list = by[as], lump = as === 'lump', flat = /^leaf/.test(as), of = out[as] = { count: list.length, at: new Float32Array(list.length * 16), col: new Float32Array(list.length * 3), long: new Float32Array(list.length) };
-    list.forEach(([[x, y, long, wide, turn, off], row, tone, light, r1, r2, lift], i) => {
+    list.forEach(([[x, y, long, wide, turn, off], row, tone, light, r1, r2, lift, on], i) => {
       const over = lump && row.lie > 1 ? 6.283 : row.lie;
       e.set((r1 - 0.5) * over, turn, (r2 - 0.5) * over); q.setFromEuler(e);
-      at.set(x, groundHeightAt(x, y, t) + lift + (lump ? row.up * long : row.up * (0.4 + 0.9 * r1)) + (off > 0 && !lump ? 0.008 : 0) + 0.004, -y);
+      at.set(x, on(x, y, t) + lift + (lump ? row.up * long : row.up * (0.4 + 0.9 * r1)) + (off > 0 && !lump ? 0.008 : 0) + 0.004, -y);
       big.set(long, long * (flat ? 0.7 + 0.6 * r2 : lump ? 0.62 + 0.4 * r2 : 0.8), long * wide);
       m.compose(at, q, big).toArray(of.at, i * 16); c.copy(tone).multiplyScalar(light).toArray(of.col, i * 3); of.long[i] = long * long;
     });

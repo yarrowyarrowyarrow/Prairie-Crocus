@@ -81,7 +81,7 @@ def sketch(project: dict, *, get_plant: Optional[Callable] = None) -> Sketch:
     return Sketch(
         hm.width_m, tall, down(lot), _ground(project, here),
         tuple((look, down(ring)) for look, ring in hm.areas if inside(ring)),
-        tuple((look, down(pts)) for look, pts in hm.lines),
+        tuple((look, down(pts)) for look, pts in hm.lines if look != "tick"),
         tuple((x, tall - y, r) for x, y, r, _band in hm.discs),
         tuple(here(lat, lng) for lat, lng in taps_of(project)))
 
