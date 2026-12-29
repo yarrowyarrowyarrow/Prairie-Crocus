@@ -161,14 +161,14 @@ Object.assign(GROUND_MAKE, {
   // A bunch of it from the side, standing on its cell's lower edge, for that is how these grasses grow: out of one foot and
   // falling away from it every way, highest in its middle; beside some a lesser one, and round all of them what is low.
   // (Three times as long as high and even from end to end, each was a brush laid on the ground to an eye looking down at
-  // it.) Fine blades; some of them last year's; and over the rest the stalks that have gone to seed.
+  // it.) With `feet`, that many side by side, lower toward either end: a length of a sward that is closed (V5.14). Fine blades; some of them last year's; and over the rest the stalks that have gone to seed.
   sward: (P, of, rng) => {
     const its = GROUND_OF[of.of], cw = of.size / of.cols, ch = of.size / of.rows, low = _gdRgb(its.low), high = its.high.map(_gdRgb), straw = (of.old || ['#cdbd90', '#b7a67a', '#98855d', '#a98d62']).map(_gdRgb), fat = ch * of.fat;
     P.grain = [0, 0, 0.4];
     for (let i = 0; i < of.cols * of.rows; i++) {
       const x0 = (i % of.cols) * cw, y0 = Math.floor(i / of.cols) * ch + ch * SWARD_GAP, wind = (rng() - 0.5) * 0.5, own = Math.floor(rng() * high.length), dead = its.straw * (0.5 + 1.1 * rng());
       // [middle, half as wide as its top is, how high].
-      const bunches = [[0.5 + (rng() - 0.5) * 0.14, 0.4 + 0.08 * rng(), 0.82 + 0.18 * rng()]]; if (rng() < 0.45) bunches.push([rng() < 0.5 ? 0.24 : 0.76, 0.2, 0.42 + 0.26 * rng()]);
+      const bunches = of.feet ? Array.from({ length: of.feet }, (_, j) => { const u = (j + 0.5 + 0.6 * (rng() - 0.5)) / of.feet; return [0.06 + 0.88 * u, 0.62 / of.feet, (0.6 + 0.4 * rng()) * (1 - 0.36 * Math.pow(Math.abs(2 * u - 1), 2.2))]; }) : [[0.5 + (rng() - 0.5) * 0.14, 0.4 + 0.08 * rng(), 0.82 + 0.18 * rng()]]; if (!of.feet && rng() < 0.45) bunches.push([rng() < 0.5 ? 0.24 : 0.76, 0.2, 0.42 + 0.26 * rng()]);
       // Its blades hang in locks, as hair does, [which way, how high, how light, which green]: what is still seen of it across a yard.
       const locks = Array.from({ length: 9 }, (_, j) => [Math.max(-1, Math.min(1, (j - 4) / 4.3 + (rng() - 0.5) * 0.34)), 0.7 + 0.36 * rng(), 0.78 + 0.38 * rng(), Math.floor(rng() * high.length)]);
       const lay = (u, h, a, bend, half, z, from, to, light) => {
@@ -181,7 +181,7 @@ Object.assign(GROUND_MAKE, {
         return [x, a * k, len, bend * k, y0 + up];
       };
       for (let k = 0; k < of.blades; k++) {
-        const lock = locks[Math.floor(rng() * 9)], near = rng(), q = Math.max(-1, Math.min(1, lock[0] + (rng() - 0.5) * 0.24)), b = bunches[rng() < 0.3 ? bunches.length - 1 : 0], low_ = rng() < 0.14, u = Math.min(0.96, Math.max(0.04, low_ ? 0.04 + 0.92 * rng() : b[0] + b[1] * 0.4 * q)), dry = rng() < dead;
+        const lock = locks[Math.floor(rng() * 9)], near = rng(), q = Math.max(-1, Math.min(1, lock[0] + (rng() - 0.5) * 0.24)), b = bunches[of.feet ? Math.floor(rng() * of.feet) : rng() < 0.3 ? bunches.length - 1 : 0], low_ = rng() < 0.14, u = Math.min(0.96, Math.max(0.04, low_ ? 0.04 + 0.92 * rng() : b[0] + b[1] * (of.feet ? 1 : 0.4) * q)), dry = rng() < dead;
         // The farther from the middle of its bunch the more it falls away from it and the shorter it stands; and most are
         // short and few are long, so that a bunch thins out upward and has no top: with one it was a small cabbage.
         const a = wind + of.spread * (low_ ? q : 1.25 * q + 0.35 * (rng() - 0.5)) * (0.55 + 0.7 * Math.abs(q)), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, (low_ ? 0.3 : b[2] * (1 - 0.5 * q * q) * lock[1]) * (0.26 + 0.78 * Math.pow(rng(), 1.7)));
@@ -189,7 +189,7 @@ Object.assign(GROUND_MAKE, {
         lay(u, h, a, (Math.sign(a - wind) || 1) * (0.15 + 1.15 * rng() * rng()), fat * (0.55 + 0.75 * rng()), 0.014 + 0.018 * near, dry ? straw[2] : low, tone, (0.8 + 0.28 * near) * (0.88 + 0.26 * rng()) * lock[2]);
       }
       for (let k = Math.floor(rng() * (of.heads + 1)); k--;) {
-        const b = bunches[0], u = Math.min(0.9, Math.max(0.1, b[0] + b[1] * 0.5 * (rng() - 0.5))), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, b[2] * (1.0 + 0.35 * rng())), form = of.forms ? of.forms[Math.floor(rng() * of.forms.length)] : Math.floor(rng() * 3), col = straw[rng() < 0.6 ? 1 : 3], pale = straw[rng() < 0.5 ? 0 : 1], light = 0.94 + 0.2 * rng();
+        const b = bunches[of.feet ? Math.floor(rng() * of.feet) : 0], u = Math.min(0.9, Math.max(0.1, b[0] + b[1] * 0.5 * (rng() - 0.5))), h = ch * (1 - 2 * SWARD_GAP) * Math.min(0.99, b[2] * (1.0 + 0.35 * rng())), form = of.forms ? of.forms[Math.floor(rng() * of.forms.length)] : Math.floor(rng() * 3), col = straw[rng() < 0.6 ? 1 : 3], pale = straw[rng() < 0.5 ? 0 : 1], light = 0.94 + 0.2 * rng();
         const [x, a, len, bend, foot] = lay(u, h, wind * 0.7 + (rng() - 0.5) * 0.4, (rng() - 0.5) * 0.5, fat * 0.42, 0.034, straw[2], col, light);
         const at = (t) => { let px = x, py = foot, w = a; for (let q = 0; q < 12; q++) { const e = Math.min(1, Math.max(0, t * 12 - q)); px += Math.sin(w) * len * e / 12; py += Math.cos(w) * len * e / 12; w += bend * (0.4 + 1.2 * q / 12) / 12 * e; } return [px, py, w]; };
         // A spike of two ranks, a spray of thin branches, or a plume.

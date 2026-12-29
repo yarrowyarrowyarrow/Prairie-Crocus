@@ -31,15 +31,15 @@ const _wsAsleep = (of, more) => Object.assign({}, of, { through: 0.3, lean: [of.
 
 const _WS = {
   parkland: { make: 'bunch', size: 1.6, px: 1024, deep: 0.18, through: 0.42, each: 0.115, blades: 130, long: [0.09, 0.26], wide: [0.0011, 0.0030], lean: [0.1, 1.1], bend: [0.6, 2.0],
-              low: '#6c7650', high: ['#86965f', '#93a26a', '#788957', '#a5a674', '#8a9b70', '#b0aa7a'], straw: 0.26, thatch: 3400, seeds: 36, leaves: 380 },
-  mixedgrass: { make: 'bunch', size: 1.4, px: 1024, deep: 0.09, through: 0.4, each: 0.155, blades: 150, long: [0.045, 0.135], wide: [0.0007, 0.0016], lean: [0.2, 1.3], bend: [0.8, 2.3],
-                low: '#84836a', high: ['#9ea57f', '#a9a985', '#8f9a7c', '#b3ae88', '#9aa78c', '#bcb48e'], straw: 0.42, thatch: 3600, seeds: 44, leaves: 70, soil: '#9a866b', heap: [260, 130, 70] },
+              low: '#59663d', high: ['#71874e', '#7d9258', '#657b47', '#959e64', '#748a5b', '#a8a672'], straw: 0.22, thatch: 3400, seeds: 36, leaves: 380 },
+  mixedgrass: { make: 'bunch', size: 1.4, px: 1024, deep: 0.1, through: 0.4, each: 0.1, blades: 104, long: [0.05, 0.15], wide: [0.0007, 0.0016], lean: [0.2, 1.3], bend: [0.8, 2.3],
+                low: '#75775c', high: ['#8d9b72', '#9ba27a', '#7f8f6c', '#a9a981', '#8c9e80', '#b3af88'], straw: 0.36, thatch: 4600, seeds: 44, leaves: 90, old: ['#c0b591', '#a89d7d', '#8c8267'], soil: '#7c705a', heap: [260, 130, 70] },
   foothills: { make: 'bunch', size: 1.6, px: 1024, deep: 0.2, through: 0.42, each: 0.2, blades: 330, long: [0.13, 0.31], wide: [0.0007, 0.0015], lean: [0.05, 1.25], bend: [0.6, 2.0],
-               low: '#737c68', high: ['#8d9c7a', '#9aa886', '#7f917a', '#a9ab82', '#93a48c', '#b0b08c'], straw: 0.36, thatch: 5600, seeds: 30, leaves: 90, old: ['#b9ad8a', '#a09372', '#857a5f'], soil: '#4d4335' },
+               low: '#626e55', high: ['#7a8e6a', '#889b76', '#6d826a', '#9ba277', '#81977c', '#a5a983'], straw: 0.32, thatch: 5600, seeds: 30, leaves: 90, old: ['#b9ad8a', '#a09372', '#857a5f'], soil: '#4d4335' },
   streamside: { make: 'bunch', size: 1.6, px: 1024, deep: 0.2, through: 0.5, each: 0.105, blades: 104, long: [0.12, 0.33], wide: [0.0020, 0.0046], lean: [0.05, 0.95], bend: [0.5, 1.8],
                 low: '#4f6838', high: ['#6c8c46', '#7a9850', '#5f7f40', '#87a05a', '#719758', '#92a765'], straw: 0.09, thatch: 1800, seeds: 12, leaves: 560, soil: '#33291f' },
   sedge_meadow: { make: 'bunch', size: 1.6, px: 1024, deep: 0.2, through: 0.48, each: 0.1, blades: 112, long: [0.14, 0.34], wide: [0.0016, 0.0036], lean: [0.08, 1.1], bend: [0.6, 2.0],
-                  low: '#68763f', high: ['#7b9a4b', '#88a656', '#6f8f44', '#97ae62', '#839f59', '#a5b06c'], straw: 0.18, thatch: 6200, seeds: 8, leaves: 120, old: ['#cdbc8d', '#b19d70', '#8f7d58'], soil: '#292219' },
+                  low: '#546935', high: ['#6a8f42', '#77994b', '#5e843b', '#87a457', '#73944f', '#97a663'], straw: 0.15, thatch: 6200, seeds: 8, leaves: 120, old: ['#cdbc8d', '#b19d70', '#8f7d58'], soil: '#292219' },
 };
 Object.assign(GROUND_OF, _WS, {
   parkland_asleep: _wsAsleep(_WS.parkland, { low: '#7c6c4b', high: ['#bda978', '#ab9666', '#ccb988', '#9b875d', '#b59e6e'] }),
@@ -50,50 +50,50 @@ Object.assign(GROUND_OF, _WS, {
 
   // A wood's floor, bottom to top: `heave` the share of its depth it rises and falls by; how many of each thing lie on it;
   // `moss` the share of it that moss has, by the damper half of a slow wave; `low` how many low leafy things stand over it.
-  forest: { make: 'duff', size: 1.5, px: 1024, deep: 0.13, through: 0.45, heave: 0.3, heap: [240, 120, 64], base: '#4c3d2d', crumbs: 900,
-            needles: 3200, needle: [0.010, 0.026], needleTones: ['#8d6d4c', '#a5825c', '#71553b', '#b7966d', '#94795c'], twigs: 60, cones: 5, stones: 0,
-            fallen: 340, big: 1, leafTones: ['#a38c70', '#8a745b', '#b9a486', '#745f49', '#9b8468', '#c6b494'], moss: 0.42, fronds: 5200, mossTones: ['#7c8f41', '#90a24f', '#6a7f38', '#a3ae5c', '#5c7234'],
-            low: 560, lowTall: [0.03, 0.125], lowTones: ['#5b7c3d', '#6c8e48', '#7b9a51', '#50703a', '#87a25c', '#64873f'],
-            each: 0.19, some: 0.16, blades: 36, long: [0.06, 0.15], wide: [0.0012, 0.0026], lean: [0.1, 1.0], bend: [0.6, 1.9], straw: 0.2, low_: '#62703f', high: ['#7d9350', '#8b9d5c', '#708747'] },
-  mountain: { make: 'duff', size: 1.5, px: 1024, deep: 0.1, through: 0.42, heave: 0.4, heap: [230, 120, 64], base: '#6a543d', crumbs: 1500,
-              needles: 5200, needle: [0.018, 0.058], needleTones: ['#a27f58', '#b9946a', '#86663f', '#c8a87d', '#97795a', '#745739'], twigs: 110, cones: 20, stones: 150,
-              stoneTones: ['#a9a297', '#8f8980', '#bdb5a8', '#7e7972', '#9f9184'], fallen: 24, big: 0.8, leafTones: ['#a38c70', '#8a745b', '#b9a486'], moss: 0.12, fronds: 1700, mossTones: ['#8b9a4c', '#9dab59', '#76863f', '#aeb767'],
-              low: 260, lowTall: [0.015, 0.075], lowTones: ['#67834a', '#789254', '#58733f', '#88a062', '#93a36c'],
-              each: 0.13, some: 0.4, blades: 44, long: [0.05, 0.13], wide: [0.0009, 0.0019], lean: [0.15, 1.15], bend: [0.7, 2.1], straw: 0.34, low_: '#74774f', high: ['#8b9a63', '#9aa470', '#7d8d5b', '#a9a97a'] },
-  leaf_floor: { make: 'duff', size: 1.2, px: 1024, deep: 0.055, heave: 0.2, heap: [240, 120, 64], base: '#453628', crumbs: 700,
+  forest: { make: 'duff', size: 1.5, px: 1024, deep: 0.13, through: 0.45, heave: 0.3, heap: [240, 120, 64], base: '#4a3d30', crumbs: 900,
+            needles: 3200, needle: [0.010, 0.026], needleTones: ['#7c614a', '#8f7355', '#644c39', '#a28764', '#806a54'], twigs: 60, cones: 5, stones: 0,
+            fallen: 460, big: 1, leafTones: ['#7d6b58', '#6c5b49', '#8d7a65', '#5b4c3c', '#766451', '#9c8971'], moss: 0.3, fronds: 4200, mossTones: ['#5f7134', '#6e8040', '#50632b', '#7f8c49', '#465a28'],
+            low: 420, lowTall: [0.03, 0.14], lowTones: ['#4b6637', '#567241', '#637f49', '#425a32', '#6e8752', '#52703b'],
+            each: 0.19, some: 0.16, blades: 36, long: [0.06, 0.15], wide: [0.0012, 0.0026], lean: [0.1, 1.0], bend: [0.6, 1.9], straw: 0.2, low_: '#4d5c33', high: ['#667d42', '#74884d', '#5a713a'] },
+  mountain: { make: 'duff', size: 1.5, px: 1024, deep: 0.1, through: 0.42, heave: 0.4, heap: [230, 120, 64], base: '#574636', crumbs: 1500,
+              needles: 5200, needle: [0.018, 0.058], needleTones: ['#8b725a', '#9e8468', '#745d49', '#b2987a', '#85705c', '#665242'], twigs: 110, cones: 20, stones: 150,
+              stoneTones: ['#a9a297', '#8f8980', '#bdb5a8', '#7e7972', '#9f9184'], fallen: 24, big: 0.8, leafTones: ['#75634f', '#64533f', '#86735c'], moss: 0.13, fronds: 1800, mossTones: ['#6a7a3c', '#7b8a48', '#586a31', '#8b9653'],
+              low: 300, lowTall: [0.015, 0.09], lowTones: ['#4c6e36', '#5a7c40', '#426230', '#6a874b', '#758a55'],
+              each: 0.13, some: 0.4, blades: 44, long: [0.05, 0.13], wide: [0.0009, 0.0019], lean: [0.15, 1.15], bend: [0.7, 2.1], straw: 0.34, low_: '#5f6740', high: ['#74874f', '#84945c', '#677a48', '#959a69'] },
+  leaf_floor: { make: 'duff', size: 1.2, px: 1024, deep: 0.055, heave: 0.2, heap: [240, 120, 64], base: '#40342a', crumbs: 700,
                 needles: 0, needle: [0.01, 0.02], needleTones: ['#8d6d4c'], twigs: 54, cones: 0, stones: 0,
-                fallen: 1250, big: 1, leafTones: ['#a7947b', '#8d7961', '#bba88c', '#78664f', '#9c8a73', '#c7b79d', '#857159', '#6b5a47', '#ae9674'], moss: 0.05, fronds: 700, mossTones: ['#7c8f41', '#90a24f', '#6a7f38'],
+                fallen: 1250, big: 1, leafTones: ['#85776a', '#73665a', '#978a7a', '#62564b', '#7d7063', '#a89b89', '#6b5e51', '#574b41', '#8c7d6b'], moss: 0.05, fronds: 700, mossTones: ['#7c8f41', '#90a24f', '#6a7f38'],
                 low: 50, lowTall: [0.015, 0.05], lowTones: ['#64853f', '#75954b', '#58783a'],
                 each: 0.12, some: 0.13, blades: 22, long: [0.03, 0.09], wide: [0.0010, 0.0022], lean: [0.1, 1.0], bend: [0.6, 1.9], straw: 0.3, low_: '#62703f', high: ['#7d9350', '#8b9d5c', '#708747'] },
-  needle_floor: { make: 'duff', size: 1.2, px: 1024, deep: 0.05, heave: 0.34, heap: [230, 120, 64], base: '#553f2b', crumbs: 1100,
-                  needles: 9000, needle: [0.011, 0.040], needleTones: ['#96724d', '#ab865d', '#7a5a3c', '#bf9b70', '#8a6e50', '#6a4e34', '#a58a68'], twigs: 96, cones: 15, stones: 0,
+  needle_floor: { make: 'duff', size: 1.2, px: 1024, deep: 0.05, heave: 0.34, heap: [230, 120, 64], base: '#46372a', crumbs: 1100,
+                  needles: 9000, needle: [0.011, 0.040], needleTones: ['#785d45', '#8b6e53', '#624a37', '#9f8364', '#6f5a45', '#54402f', '#87705a'], twigs: 96, cones: 15, stones: 0,
                   fallen: 26, big: 0.8, leafTones: ['#a38c70', '#8a745b', '#b9a486'], moss: 0.1, fronds: 1300, mossTones: ['#7c8f41', '#90a24f', '#6a7f38'],
                   low: 16, lowTall: [0.012, 0.04], lowTones: ['#64853f', '#75954b', '#58783a'], each: 0, some: 0 },
   moss: { make: 'duff', size: 1.0, px: 1024, deep: 0.05, heave: 0.7, base: '#3f4a24', crumbs: 0,
           needles: 420, needle: [0.010, 0.03], needleTones: ['#96724d', '#ab865d', '#7a5a3c'], twigs: 14, cones: 1, stones: 0,
-          fallen: 18, big: 0.9, leafTones: ['#a38c70', '#8a745b', '#b9a486'], moss: 1, fronds: 7200, mossTones: ['#7f9341', '#93a64f', '#6c8238', '#a8b35e', '#5d7433', '#b6bd6c'],
-          low: 30, lowTall: [0.012, 0.045], lowTones: ['#5b7c3d', '#6c8e48', '#50703a'], each: 0, some: 0 },
+          fallen: 18, big: 0.9, leafTones: ['#a38c70', '#8a745b', '#b9a486'], moss: 1, fronds: 7200, mossTones: ['#61753a', '#718445', '#516630', '#828f50', '#475b2b', '#90995c'],
+          low: 60, lowTall: [0.012, 0.045], lowTones: ['#5b7c3d', '#6c8e48', '#50703a'], each: 0, some: 0 },
 
   // As each stands, from the side (02p-tufts.js).
-  sward_parkland: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.5, of: 'parkland', blades: 215, fat: 0.0038, spread: 0.52, heads: 6 },
-  sward_parkland_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'parkland_asleep', blades: 200, fat: 0.0036, spread: 0.72, heads: 6 },
-  sward_mixedgrass: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.45, of: 'mixedgrass', blades: 230, fat: 0.0034, spread: 0.95, heads: 5, forms: [0, 0, 2] },
-  sward_mixedgrass_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'mixedgrass_asleep', blades: 215, fat: 0.0033, spread: 1.05, heads: 5, forms: [0, 0, 2] },
-  sward_foothills: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.45, of: 'foothills', blades: 340, fat: 0.0025, spread: 0.72, heads: 5, forms: [0, 1], old: ['#cabf9c', '#b3a680', '#918563', '#a69670'] },
-  sward_foothills_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'foothills_asleep', blades: 320, fat: 0.0025, spread: 0.88, heads: 5, forms: [0, 1], old: ['#cabf9c', '#b3a680', '#918563', '#a69670'] },
-  sward_streamside: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.55, of: 'streamside', blades: 150, fat: 0.0054, spread: 0.46, heads: 3, forms: [1, 1, 0] },
-  sward_streamside_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'streamside_asleep', blades: 140, fat: 0.005, spread: 0.7, heads: 3, forms: [1, 1, 0] },
-  sward_sedge_meadow: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.52, of: 'sedge_meadow', blades: 185, fat: 0.0046, spread: 0.56, heads: 3, forms: [0] },
-  sward_sedge_meadow_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 4, rows: 4, px: 1024, deep: 0.05, through: 0.4, of: 'sedge_meadow_asleep', blades: 180, fat: 0.0043, spread: 0.85, heads: 3, forms: [0] },
-  sward_forest: { make: 'sprays', laid: true, alone: true, size: 1.0, cols: 5, rows: 5, px: 1024, deep: 0.06, through: 0.5, of: 'forest', stems: 8, blades: 26, fat: 0.0044, spread: 0.6 },
-  sward_mountain: { make: 'sprays', laid: true, alone: true, size: 1.0, cols: 5, rows: 5, px: 1024, deep: 0.06, through: 0.48, of: 'mountain', stems: 4, blades: 74, fat: 0.0036, spread: 0.72 },
+  sward_parkland: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 5, deep: 0.05, through: 0.5, of: 'parkland', blades: 408, fat: 0.0038, spread: 0.52, heads: 6 },
+  sward_parkland_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 5, deep: 0.05, through: 0.4, of: 'parkland_asleep', blades: 380, fat: 0.0036, spread: 0.72, heads: 6 },
+  sward_mixedgrass: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 6, px: 1024, feet: 6, deep: 0.05, through: 0.45, of: 'mixedgrass', blades: 437, fat: 0.0034, spread: 0.95, heads: 5, forms: [0, 0, 2] },
+  sward_mixedgrass_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 6, px: 1024, feet: 6, deep: 0.05, through: 0.4, of: 'mixedgrass_asleep', blades: 408, fat: 0.0033, spread: 1.05, heads: 5, forms: [0, 0, 2] },
+  sward_foothills: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 3, deep: 0.05, through: 0.45, of: 'foothills', blades: 646, fat: 0.0025, spread: 0.72, heads: 5, forms: [0, 1], old: ['#cabf9c', '#b3a680', '#918563', '#a69670'] },
+  sward_foothills_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 3, deep: 0.05, through: 0.4, of: 'foothills_asleep', blades: 608, fat: 0.0025, spread: 0.88, heads: 5, forms: [0, 1], old: ['#cabf9c', '#b3a680', '#918563', '#a69670'] },
+  sward_streamside: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 5, deep: 0.05, through: 0.55, of: 'streamside', blades: 285, fat: 0.0054, spread: 0.46, heads: 3, forms: [1, 1, 0] },
+  sward_streamside_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 5, deep: 0.05, through: 0.4, of: 'streamside_asleep', blades: 266, fat: 0.005, spread: 0.7, heads: 3, forms: [1, 1, 0] },
+  sward_sedge_meadow: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 5, deep: 0.05, through: 0.52, of: 'sedge_meadow', blades: 351, fat: 0.0046, spread: 0.56, heads: 3, forms: [0] },
+  sward_sedge_meadow_asleep: { make: 'sward', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, feet: 5, deep: 0.05, through: 0.4, of: 'sedge_meadow_asleep', blades: 342, fat: 0.0043, spread: 0.85, heads: 3, forms: [0] },
+  sward_forest: { make: 'sprays', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, deep: 0.06, through: 0.5, of: 'forest', stems: 30, blades: 60, fat: 0.0044, spread: 0.6 },
+  sward_mountain: { make: 'sprays', laid: true, alone: true, size: 1.0, cols: 2, rows: 4, px: 1024, deep: 0.06, through: 0.48, of: 'mountain', stems: 22, blades: 120, fat: 0.0036, spread: 0.72 },
 });
 // A wood's floor keeps its moss and most of its low leaves through the cold; what was grass is straw, and more has come down.
 Object.assign(GROUND_OF, {
   forest_asleep: Object.assign({}, GROUND_OF.forest, { through: 0.35, fallen: 760, low: 250, lowTones: ['#5f6d3e', '#73793f', '#8a7a4a', '#7a5f3d', '#56683a'], straw: 0.95, mossTones: ['#77873f', '#8a974b', '#667636', '#9ba457'] }),
   mountain_asleep: Object.assign({}, GROUND_OF.mountain, { through: 0.32, low: 120, lowTones: ['#6f7447', '#86784a', '#7a5f3d', '#61703f'], straw: 0.95 }),
-  sward_forest_asleep: Object.assign({}, GROUND_OF.sward_forest, { of: 'forest_asleep', stems: 4, blades: 30 }),
-  sward_mountain_asleep: Object.assign({}, GROUND_OF.sward_mountain, { of: 'mountain_asleep', stems: 2 }),
+  sward_forest_asleep: Object.assign({}, GROUND_OF.sward_forest, { of: 'forest_asleep', stems: 13, blades: 80 }),
+  sward_mountain_asleep: Object.assign({}, GROUND_OF.sward_mountain, { of: 'mountain_asleep', stems: 9 }),
 });
 
 // ── the pieces ──────────────────────────────────────────────────────────────
@@ -193,22 +193,25 @@ Object.assign(GROUND_MAKE, {
       n++; _wsLow(P, x, y, at(x, y) + layer * 0.4, _gdBetween(rng, of.lowTall), lowTones, 0.8 + 0.32 * rng(), rng);
     }
   },
-  // What grows low in a wood as it stands, from the side: a few leafy stems out of one place, and some blades of grass.
+  // What grows low in a wood as it stands, from the side: a length of it, leafy stems and some blades of grass out of the
+  // litter all along, lower toward either end. (One plant to a picture, it was sprigs stuck in a floor.)
   sprays: (P, of, rng) => {
-    const its = GROUND_OF[of.of], cw = of.size / of.cols, ch = of.size / of.rows, low = _gdRgb(its.low_), high = its.high.map(_gdRgb), tones = its.lowTones.map(_gdRgb), straw = ['#cdbd90', '#b7a67a', '#98855d'].map(_gdRgb), stem = _gdRgb('#6d6a45'), fat = ch * of.fat;
+    const its = GROUND_OF[of.of], cw = of.size / of.cols, ch = of.size / of.rows, low = _gdRgb(its.low_), high = its.high.map(_gdRgb), tones = its.lowTones.map(_gdRgb), straw = ['#b9ab84', '#a39570', '#857658'].map(_gdRgb), stem = _gdRgb('#5d5a3c'), fat = ch * of.fat;
     P.grain = [0, 0, 0.35];
     for (let i = 0; i < of.cols * of.rows; i++) {
-      const x0 = (i % of.cols) * cw, y0 = Math.floor(i / of.cols) * ch + ch * SWARD_GAP, mid = x0 + cw * (0.5 + (rng() - 0.5) * 0.1), most = ch * (1 - 2 * SWARD_GAP), within = (x) => Math.min(x0 + (1 - SWARD_GAP) * cw, Math.max(x0 + SWARD_GAP * cw, x));
+      const x0 = (i % of.cols) * cw, y0 = Math.floor(i / of.cols) * ch + ch * SWARD_GAP, most = ch * (1 - 2 * SWARD_GAP), g = SWARD_GAP * ch / cw, within = (x) => Math.min(x0 + (1 - g) * cw, Math.max(x0 + g * cw, x));
+      // Two or three to a length that stand higher than the rest, and what is between them.
+      const crests = Array.from({ length: 3 }, (_, k) => [(k + 0.2 + 0.6 * rng()) / 3, 0.55 + 0.45 * rng()]), rise = (u) => { let v = 0.34; for (const [m, h] of crests) v = Math.max(v, h * Math.exp(-(((u - m) / 0.13) ** 2))); return v * (1 - 0.5 * Math.pow(Math.abs(2 * u - 1), 3)); };
       for (let k = 0; k < of.blades; k++) {
-        const q = 2 * rng() - 1, dry = rng() < its.straw, h = most * (0.22 + 0.72 * Math.pow(rng(), 1.8)) * (1 - 0.35 * q * q), a = of.spread * q * (0.6 + 0.5 * rng()), x = mid + q * cw * 0.2, len = Math.min(h / Math.max(0.4, Math.cos(a)), (0.5 * cw - Math.abs(x - mid) - SWARD_GAP * cw) / Math.max(0.1, Math.sin(Math.abs(a) + 0.35)));
-        _wgBlade(P, x, y0, 0.006 + 0.02 * rng(), a, Math.max(0.02 * ch, len), fat * (0.5 + 0.7 * rng()), Math.sign(q) * 0.6 * rng(), dry ? straw[2] : low, dry ? straw[Math.floor(rng() * 3)] : high[Math.floor(rng() * high.length)], 0.82 + 0.34 * rng());
+        const u = 0.05 + 0.9 * rng(), a = of.spread * (2 * rng() - 1) * (0.5 + 0.6 * rng()), dry = rng() < its.straw, h = most * rise(u) * (0.3 + 0.75 * Math.pow(rng(), 1.6)), x = x0 + u * cw, len = Math.min(h / Math.max(0.4, Math.cos(a)), Math.min(x - x0, x0 + cw - x) / Math.max(0.1, Math.sin(Math.abs(a) + 0.35)));
+        _wgBlade(P, x, y0, 0.006 + 0.03 * rng(), a, Math.max(0.02 * ch, len), fat * (0.5 + 0.7 * rng()), Math.sign(a) * 0.6 * rng(), dry ? straw[2] : low, dry ? straw[Math.floor(rng() * 3)] : high[Math.floor(rng() * high.length)], 0.8 + 0.34 * rng());
       }
       for (let k = 0; k < of.stems; k++) {
-        const near = k / of.stems, q = 2 * rng() - 1, h = most * (0.3 + 0.62 * rng()) * (1 - 0.3 * Math.abs(q)), foot = mid + q * cw * 0.16, top = within(foot + q * cw * 0.2), tone = tones[Math.floor(rng() * tones.length)], light = (0.8 + 0.24 * near) * (0.9 + 0.22 * rng()), depth = 0.012 + 0.03 * near;
+        const near = k / of.stems, u = 0.07 + 0.86 * ((k * 0.618) % 1), h = most * rise(u) * (0.42 + 0.56 * rng()), foot = x0 + u * cw, top = within(foot + (rng() - 0.5) * 0.12 * ch), tone = tones[Math.floor(rng() * tones.length)], light = (0.74 + 0.3 * near) * (0.9 + 0.22 * rng()), depth = 0.012 + 0.03 * near;
         _upTwig(P, [foot, y0, depth], [top, y0 + h * 0.9, depth], ch * 0.0045, stem, light * 0.8);
         const leaf = (px, py, a, up, len, half, form) => { const d = _upUnit([Math.cos(a), up, 0.75 * Math.sin(a)]), m = _upUnit([-Math.cos(a) * up * 0.7, 0.8, 0.62]); if (within(px + d[0] * len) === px + d[0] * len) _upLeaf(P, [px, py, depth], d, m, len, half, form, tone, light * (0.92 + 0.18 * rng()), 0.3); };
-        if (rng() < 0.55) { const n = 5 + Math.floor(rng() * 2), len = ch * (0.17 + 0.09 * rng()), turn = rng() * 6.283; for (let j = 0; j < n; j++) leaf(top, y0 + h * 0.9, turn + j / n * 6.283, 0.12 + 0.2 * rng(), len, len * 0.36, 'oval'); }
-        else for (let j = 0, n = 3 + Math.floor(rng() * 3); j < n; j++) { const t = 0.3 + 0.68 * j / (n - 1), len = ch * (0.14 + 0.06 * rng()) * (1.15 - 0.4 * t); for (const e of [0, Math.PI]) leaf(foot + (top - foot) * t, y0 + h * 0.9 * t, e + (rng() - 0.5) * 0.7, 0.35 + 0.2 * rng(), len, len * 0.4, 'oval'); }
+        if (rng() < 0.5) { const n = 5 + Math.floor(rng() * 2), len = ch * (0.14 + 0.08 * rng()), turn = rng() * 6.283; for (let j = 0; j < n; j++) leaf(top, y0 + h * 0.9, turn + j / n * 6.283, 0.12 + 0.2 * rng(), len, len * 0.36, 'oval'); }
+        else for (let j = 0, n = 3 + Math.floor(rng() * 3); j < n; j++) { const t = 0.3 + 0.68 * j / (n - 1), len = ch * (0.12 + 0.05 * rng()) * (1.15 - 0.4 * t); for (const e of [0, Math.PI]) leaf(foot + (top - foot) * t, y0 + h * 0.9 * t, e + (rng() - 0.5) * 0.7, 0.35 + 0.2 * rng(), len, len * 0.4, 'oval'); }
       }
     }
   },

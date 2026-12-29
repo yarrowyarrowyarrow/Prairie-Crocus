@@ -189,7 +189,7 @@ function buildBlades(group, sc) {
   group.add(mesh);
   const year = seasonGround(sc.month), lies = new Set([sc.ground, ...(sc.surfaces || []).map((s) => s.kind)]);      // (a square is made for grass that is there)
   _blades = { mesh, ground: _BL_GROUND, terrain: sc.terrain || null, mean: square.mean, glow: waking ? 0.2 : GROUND_LOOK.lawn.glow, rows: _BL_KINDS.map((k) => {
-    const look = GROUND_LOOK[k], made = lies.has(k) && groundSquare(k === wild ? siteSquare(k, sc.month) : waking ? look.asleep : look.of), own = look.tint || [1, 1, 1], turned = groundTints(k)[year] || [1, 1, 1], among = typeof TUFTS !== 'undefined' && TUFTS[k] ? TUFTS[k].light : [1, 1, 1];
+    const look = GROUND_LOOK[k], made = lies.has(k) && groundSquare(k === wild ? siteSquare(k, sc.month) : waking ? look.asleep : look.of), own = look.tint || [1, 1, 1], turned = groundTints(k)[year] || [1, 1, 1], among = BLADES.kinds[k].light || (typeof TUFTS !== 'undefined' && TUFTS[k] ? TUFTS[k].light : [1, 1, 1]);
     // (Among grass that stands in bunches they are as light as those, or each is a dark tick against them: 02p-tufts.js.)
     return { col: (made || square).mid.toArray().map((v, c) => v * own[c] * turned[c] * among[c]), vary: look.vary, how: [BLADES.kinds[k].lean, waking ? 0.45 : year === 'dormant' ? BLADES.kinds[k].dry + 0.2 : BLADES.kinds[k].dry, waking ? 0 : BLADES.kinds[k].seed, 0] };
   }) };

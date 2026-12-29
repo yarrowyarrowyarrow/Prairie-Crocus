@@ -38,13 +38,13 @@ Object.assign(SURFACE_LOOK, {
 // bunches are of one seed.
 const _wwLit = (of, more) => Object.assign({ of, asleep: of + '_asleep', vary: [0.16, 0.24, 0.55], shine: 0.03, glow: 0.35, stage: true }, more);
 Object.assign(GROUND_LOOK, {
-  parkland: _wwLit('parkland'),
-  mixedgrass: _wwLit('mixedgrass', { vary: [0.14, 0.22, 0.4], glow: 0.25 }),
-  foothills: _wwLit('foothills', { vary: [0.18, 0.24, 0.45] }),
-  streamside: _wwLit('streamside', { vary: [0.16, 0.26, 0.6], glow: 0.42 }),
-  sedge_meadow: _wwLit('sedge_meadow', { vary: [0.16, 0.26, 0.6], glow: 0.42 }),
-  forest: _wwLit('forest', { vary: [0.14, 0.3, 0.5], glow: 0.2 }),
-  mountain: _wwLit('mountain', { vary: [0.14, 0.3, 0.4], glow: 0.15 }),
+  parkland: _wwLit('parkland', { turf: [2.1, 0.2, 1.3, 0.34] }),
+  mixedgrass: _wwLit('mixedgrass', { vary: [0.14, 0.22, 0.4], glow: 0.25, turf: [1.5, 0.11, 1.2, 0.14] }),
+  foothills: _wwLit('foothills', { vary: [0.18, 0.24, 0.45], turf: [2.6, 0.24, 1.4, 0.32] }),
+  streamside: _wwLit('streamside', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.6, 0.3, 1.3, 0.42] }),
+  sedge_meadow: _wwLit('sedge_meadow', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.4, 0.26, 1.3, 0.4] }),
+  forest: _wwLit('forest', { vary: [0.14, 0.34, 0.4], glow: 0.12, turf: [2.2, 0.1, 1.1, 0.1] }),
+  mountain: _wwLit('mountain', { vary: [0.14, 0.34, 0.4], glow: 0.1, turf: [2.2, 0.09, 1.1, 0.1] }),
   moss: { of: 'moss', vary: [0.12, 0.24, 0.5], shine: 0.02, glow: 0.12, cut: true, shore: true, soft: 0.7, rag: 0.9 },
   leaf_floor: { of: 'leaf_floor', vary: [0.08, 0.18, 0.2], shine: 0.02, glow: 0.04, cut: true, shore: true, soft: 1.7, rag: 0.9 },
   needle_floor: { of: 'needle_floor', vary: [0.08, 0.2, 0.16], shine: 0.02, glow: 0, cut: true, shore: true, soft: 1.4, rag: 0.9 },
@@ -56,28 +56,29 @@ for (const [kind, waking] of Object.entries({ parkland: [0.94, 1.0, 0.92], mixed
 
 // What stands on each, as TUFTS says it; `per` where a person walks. One is as wide as it is high, and there are a tenth as
 // many to a square metre as in a yard's meadow, for they go on to where the haze begins: the square they stand on is of the
-// same grass, so that what is seen between two is more of it.
+// same grass, so that what is seen between two is more of it. `thick`: what grows in patches, and the share of the ground they have.
 Object.assign(TUFTS, {
-  parkland: { of: 'sward_parkland', tall: [0.26, 0.56], per: 9, deep: 0.8, light: [1.34, 1.42, 1.32], cured: [1.16, 1.18, 1.3] },
-  mixedgrass: { of: 'sward_mixedgrass', tall: [0.1, 0.27], per: 12, deep: 0.6, light: [1.24, 1.28, 1.22], cured: [1.1, 1.12, 1.2] },
-  foothills: { of: 'sward_foothills', tall: [0.28, 0.54], per: 8, deep: 0.8, light: [1.32, 1.38, 1.32], cured: [1.16, 1.18, 1.3] },
-  streamside: { of: 'sward_streamside', tall: [0.42, 0.9], per: 7, deep: 0.85, light: [1.36, 1.44, 1.3], cured: [1.16, 1.18, 1.3] },
-  sedge_meadow: { of: 'sward_sedge_meadow', tall: [0.36, 0.74], per: 8.5, deep: 0.85, light: [1.36, 1.44, 1.3], cured: [1.16, 1.18, 1.3] },
-  forest: { of: 'sward_forest', tall: [0.08, 0.21], per: 13, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
-  mountain: { of: 'sward_mountain', tall: [0.08, 0.22], per: 9, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
+  parkland: { of: 'sward_parkland', tall: [0.26, 0.56], per: 6, deep: 0.8, light: [1.34, 1.42, 1.32], cured: [1.16, 1.18, 1.3] },
+  mixedgrass: { of: 'sward_mixedgrass', tall: [0.13, 0.33], per: 10, deep: 0.6, light: [1.24, 1.28, 1.22], cured: [1.1, 1.12, 1.2] },
+  foothills: { of: 'sward_foothills', tall: [0.28, 0.54], per: 6, deep: 0.8, light: [1.32, 1.38, 1.32], cured: [1.16, 1.18, 1.3] },
+  streamside: { of: 'sward_streamside', tall: [0.42, 0.9], per: 5, deep: 0.85, light: [1.36, 1.44, 1.3], cured: [1.16, 1.18, 1.3] },
+  sedge_meadow: { of: 'sward_sedge_meadow', tall: [0.36, 0.74], per: 5.5, deep: 0.85, light: [1.36, 1.44, 1.3], cured: [1.16, 1.18, 1.3] },
+  forest: { of: 'sward_forest', tall: [0.12, 0.4], per: 9, thick: 0.6, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
+  mountain: { of: 'sward_mountain', tall: [0.09, 0.3], per: 9, thick: 0.52, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
 });
-const _wwUp = { vary: [0.32, 0.28, 0.85], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true };
+const _wwUp = { vary: [0.3, 0.26, 0.55], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true };
 for (const kind of ['parkland', 'mixedgrass', 'foothills', 'streamside', 'sedge_meadow', 'forest', 'mountain']) UPRIGHT_LOOK[kind] = _wwUp;
 // And its blades within a few steps of the eye: `each`, how far one bunch is from the next, for a grass that grows in them;
 // `some`, the share of the ground that has any.
+const _wwNear = [0.88, 0.92, 0.86];                        // (as light as the ground they stand in, which here is not a mown one)
 Object.assign(BLADES.kinds, {
-  parkland: { tall: [0.14, 0.42], wide: 1.5, lean: 1.0, dry: 0.28, seed: 0.26 },
-  mixedgrass: { tall: [0.05, 0.19], wide: 1.0, lean: 1.3, dry: 0.42, seed: 0.24, each: 0.17, some: 0.8 },
-  foothills: { tall: [0.16, 0.44], wide: 1.2, lean: 1.0, dry: 0.38, seed: 0.16, each: 0.24 },
-  streamside: { tall: [0.22, 0.66], wide: 1.8, lean: 0.9, dry: 0.09, seed: 0.1 },
-  sedge_meadow: { tall: [0.2, 0.58], wide: 1.6, lean: 1.0, dry: 0.18, seed: 0.06 },
-  forest: { tall: [0.04, 0.15], wide: 1.4, lean: 1.2, dry: 0.2, seed: 0, some: 0.12 },
-  mountain: { tall: [0.04, 0.15], wide: 1.2, lean: 1.2, dry: 0.34, seed: 0.05, some: 0.3 },
+  parkland: { tall: [0.14, 0.42], wide: 1.5, light: _wwNear, lean: 1.0, dry: 0.28, seed: 0.26 },
+  mixedgrass: { tall: [0.06, 0.23], wide: 1.0, light: _wwNear, lean: 1.3, dry: 0.42, seed: 0.24, each: 0.17, some: 0.8 },
+  foothills: { tall: [0.16, 0.44], wide: 1.2, light: _wwNear, lean: 1.0, dry: 0.38, seed: 0.16, each: 0.24 },
+  streamside: { tall: [0.22, 0.66], wide: 1.8, light: _wwNear, lean: 0.9, dry: 0.09, seed: 0.1 },
+  sedge_meadow: { tall: [0.2, 0.58], wide: 1.6, light: _wwNear, lean: 1.0, dry: 0.18, seed: 0.06 },
+  forest: { tall: [0.04, 0.15], wide: 1.4, light: _wwNear, lean: 1.2, dry: 0.2, seed: 0, some: 0.12 },
+  mountain: { tall: [0.04, 0.15], wide: 1.2, light: _wwNear, lean: 1.2, dry: 0.34, seed: 0.05, some: 0.3 },
 });
 _BL_KINDS.push(...Object.keys(BLADES.kinds).filter((k) => !_BL_KINDS.includes(k)));
 
@@ -110,6 +111,7 @@ function wildTufts(sc, kind, share) {
       else { const [q, h] = s.kind === 'moss' ? WILD.moss : WILD.floor; some *= 1 + (q - 1) * in_; tall *= 1 + (h - 1) * in_; }
     }
     if (some < 1 && rng() > some) return;
+    if (row.thick && rng() > Math.min(1, Math.max(0.05, (patch(x, y) - 1 + row.thick) * 3.2))) return;
     const high = Math.min(low(x, y), (row.tall[0] + (row.tall[1] - row.tall[0]) * Math.min(1, 0.25 + 0.75 * patch(x, y)) * (0.55 + 0.45 * rng())) * tall);
     out.push([x, y, high, rng() * Math.PI, Math.floor(rng() * many), 1, 1, row.deep * Math.min(1, 0.45 + 0.55 * high / row.tall[1])]);
   };
