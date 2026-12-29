@@ -558,15 +558,20 @@ console.log(JSON.stringify(out));
         her seed is hers alone, and it comes after her flowers."""
         two = {name.rsplit("|", 1)[0] for name in self.got if name.endswith("|male")}
         self.assertTrue(two, "no model with two sexes")
+        for key in {name.split("|")[0] for name in two}:
+            # Her seed may be a part of its own, as a Manitoba Maple's keys are (V5.17).
+            hers = [row for name, row in self.got.items() if name.startswith(f"{key}|") and name.endswith("|female")]
+            for look in ("leafy", "bare"):
+                with self.subTest(f"{key}, {look}"):
+                    seed = [k for k in range(1, 13) if any(row[look][k - 1] in ("green", "fruit") for row in hers)]
+                    self.assertTrue(seed, "she carries none")
+                    self.assertEqual(seed[0], self.months[key]["bloom_end"] % 12 + 1, "from the month after her flowers")
         for name in two:
             months = self.months[name.split("|")[0]]
             with self.subTest(name):
                 male, female = self.got[f"{name}|male"], self.got[f"{name}|female"]
                 for look in ("leafy", "bare"):
                     self.assertFalse({"green", "turn", "fruit", "held"} & set(male[look]))
-                    seed = [k for k in range(1, 13) if female[look][k - 1] in ("green", "fruit")]
-                    self.assertTrue(seed, "she carries none")
-                    self.assertEqual(seed[0], months["bloom_end"] % 12 + 1, "from the month after her flowers")
                     # In flower they are out together.
                     for k in range(1, 13):
                         if _within(k, months["bloom_start"], months["bloom_end"]):
