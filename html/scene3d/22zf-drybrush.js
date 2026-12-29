@@ -51,8 +51,8 @@
       rays: [18, 24], few: [17, 22], fork: [0.3, 0.62], thick: 0.0013, ray: 0.00055, dome: 0.016, each: [1, 1], lean: 0.62, head: brushHead,
       cup: [0.0082, 0.0015], floret: 0.0048, style: 0.0040,
       stem: '#adb791', bract: '#aeb35a', keel: '#ddd488', gold: '#f7c60f', deep: '#e3a013', tip: '#ffdf4a', turned: '#c98a2c', fluff: '#f1e9d6', core: '#d3c19a',
-      dry: { stem: '#b0aa9b', bract: '#a98a5e', keel: '#d3b98c' }, over: 0.3,
-      sit: { flower: [0.95, 760, 0.6], late: [0.95, 760, 0.6], fruit: [0.95, 700, 0.5], rest: [0.85, 480, 0.26] },
+      dry: { stem: '#b0aa9b', bract: '#a98a5e', keel: '#d3b98c' }, over: 0.46,
+      sit: { flower: [1, 860, 0.24], late: [1, 860, 0.24], fruit: [1, 800, 0.22], rest: [0.9, 560, 0.12] },
     },
     'gutierrezia sarothrae': {
       build: plate, len: 0.062, wid: 0.056, young: 0.3, tile: 128, back: 0.3,
@@ -67,7 +67,7 @@
       nodes: [24, 20], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.6,
       cream: '#eae5b4', anther: '#dcc552', rose: '#c4504a', wool: '#efede4', cotton: '#ffffff', blush: '#f7f1ea',
       dry: { stem: '#d2c6b2', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#f3ebe0', blush: '#e3d2c1' },
-      sit: { flower: [0.95, 460, 0.1], green: [0.95, 460, 0.1], fruit: [0.95, 460, 0.05], held: [0.85, 400, 0.05] },
+      sit: { flower: [1, 520, 0], green: [1, 520, 0], fruit: [1, 520, 0], held: [0.9, 440, 0] },
     },
   };
 
@@ -182,7 +182,8 @@
         else handKite(B.pig, on.at, f.t, _hdCross(f.t, f.n), l, 0.0030, 0.5, handLit(_hdMul(leaf, 0.85), 0.2), handLit(leaf, 0.25));
       }
       // Fullest a third of the way up, and small at the tip.
-      const swell = (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, 0.2 + 0.85 * k))) * (0.85 + 0.3 * q()), m = whole ? 2 : 1;
+      // Cotton comes in lumps, large and small, with the stem or their own shade between them (478505033).
+      const swell = (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, 0.2 + 0.85 * k))) * (0.85 + 0.3 * q()) * (!cotton ? 1 : i % 3 === 1 ? 0.5 : 1.12), m = whole ? 2 : 1;
       for (let j = 0; j < m; j++) {
         if (st === 'held' && q() < 0.3) continue;
         const g = handRing(on.dir, az + 0.5 + j * 2.9 + 0.5 * q(), 0.95 + 0.3 * q());
@@ -193,16 +194,16 @@
   }
   // Cotton: tufts of it every way out of a small core, none of which shows an edge.
   function puff(B, at, g, r, C, q) {
-    const col = handMix(rgb(C.cotton), rgb(C.blush), 0.7 * q()), lit = handLit(col, 0.9), foot = _hdSub(at, _hdMul(g.t, 0.5 * r));
+    const col = handMix(rgb(C.cotton), rgb(C.blush), 0.7 * q()), lit = handLit(_hdMul(col, 0.88 + 0.12 * q()), 0.9), foot = _hdSub(at, _hdMul(g.t, 0.5 * r));
     if (!B.whole()) {
       // A round lump, so that the wand is a knobbly white column from any side, and two tufts to break its edge.
       const w = 0.6 + 0.55 * q();
-      handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.8 * w * r, 0.85 * w * r], [1.9 * w * r, 0.1 * r]], 4, (k, a) => handLit(_hdMul(col, 0.74 + 0.26 * k), 0.9));
+      handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.8 * w * r, 0.85 * w * r], [1.9 * w * r, 0.1 * r]], 4, (k, a) => handLit(_hdMul(col, 0.66 + 0.34 * k), 0.8));
       for (let j = 0; j < 2; j++) { const f = handRing(g.t, j * 3.1416 + 6 * q(), 0.7); handSheet(B.fuzz, foot, f.t, f.n, { len: 2.9 * r, wid: 3.2 * r, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit }); }
       return;
     }
-    handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.45 * r, 0.62 * r], [1.0 * r, 0.56 * r], [1.4 * r, 0.1 * r]], 4, (k) => handLit(_hdMul(col, 0.86 + 0.14 * k), 0.9));
-    hair(B, foot, g.t, 2.1 * r, 11, 1.7, lit, q);
+    handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.45 * r, 0.62 * r], [1.0 * r, 0.56 * r], [1.4 * r, 0.1 * r]], 4, (k) => handLit(_hdMul(col, 0.66 + 0.34 * k), 0.75));
+    hair(B, foot, g.t, 1.75 * r, 10, 1.6, lit, q);
   }
   // Flowers: a knot of small woolly cups with the anthers out of it; or, when they are over, the wool alone.
   function knot(B, at, g, r, T, C, q, shut) {

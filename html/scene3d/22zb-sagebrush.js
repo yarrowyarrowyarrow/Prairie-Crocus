@@ -34,13 +34,13 @@
   const rgb = woodyHue;
   const KINDS = {
     'artemisia cana': {
-      len: 0.23, wid: 0.085, young: 0.35, from: 0.06, sprays: [26, 22], heads: [3, 6], stalk: [0.004, 0.013], head: [0.0052, 0.0027], tuft: 0.0026,
-      leaf: [0.012, 0.03], stem: '#b9b8a2', cup: '#a6ad88', wool: '#c9ccb0', gold: '#e0bb35', old: '#c58a34', blade: '#a9b09c',
+      len: 0.23, wid: 0.085, young: 0.35, from: 0.06, sprays: [26, 22], heads: [3, 6], stalk: [0.004, 0.013], head: [0.0052, 0.0027], tuft: 0.0026, bits: 4, bit: [0.0084, 0.0068], goldy: 0.62,
+      leaf: [0.012, 0.03], stem: '#b9b8a2', cup: '#a6ad88', wool: '#c9ccb0', gold: '#e0bb35', old: '#c58a34', blade: '#a9b09c', over: 0.46,
       dry: { stem: '#8d7a62', cup: '#8f7a5e', wool: '#a89478', gold: '#7d6348', blade: '#9c9484' },
-      sit: { flower: [0.62, 340, 0.5], late: [0.62, 340, 0.5], rest: [0.5, 280, 0.4] },
+      sit: { flower: [0.72, 380, 0.05], late: [0.72, 380, 0.05], rest: [0.55, 300, 0.04] },
     },
     'artemisia tridentata': {
-      len: 0.3, wid: 0.085, young: 0.35, from: 0.12, sprays: [31, 26], heads: [3, 7], bow: 0.4, stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45, bits: 5,
+      len: 0.3, wid: 0.085, young: 0.35, from: 0.12, sprays: [31, 26], heads: [3, 7], bow: 0.4, stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45, bits: 5, bit: [0.0072, 0.0052], goldy: 0.25,
       leaf: [0.008, 0.02], stem: '#b9baa6', cup: '#b0b598', wool: '#d3d5be', gold: '#cfc37c', old: '#b4925a', blade: '#a9b2a0', over: 0.6,
       dry: { stem: '#aca28f', cup: '#afa48d', wool: '#c5bba5', gold: '#9b9180', blade: '#aaa596' },
       sit: { flower: [0.65, 280, 0.1], late: [0.65, 280, 0.1], rest: [0.5, 220, 0.07] },
@@ -71,13 +71,13 @@
       if (!B.whole()) {
         // A tuft of it: three leaning kites, wool at the foot and gold at the tip; or, where its heads are small and many, `bits`
         // of it along a thread, each a few heads together, nodding every way.
-        const foot = handLit(rgb(C.cup), 0.25), tip = handLit(handMix(rgb(C.gold), rgb(C.old || C.gold), late), 0.4);
+        const foot = handLit(rgb(C.cup), 0.25), tip = handLit(handMix(rgb(C.gold), rgb(C.old || C.gold), late), 0.4), big = T.bit;
         if (T.bits) {
-          const pale = handLit(handMix(rgb(C.wool), rgb(C.gold), 0.25 + 0.5 * late), 0.35);
+          const pale = handLit(handMix(rgb(C.wool), rgb(C.gold), T.goldy + 0.3 * late), 0.35);
           handSliver(B.pig, on.at, f.t, side, l, 0.0014, 0, foot, foot);
           for (let j = 0; j < T.bits; j++) {
             const h = handRing(f.t, turn + j * 2.39996 + i, 0.75 + 0.5 * q()), s = 0.8 + 0.45 * q();
-            handKite(B.pig, _hdAdd(on.at, _hdMul(f.t, l * (0.12 + 0.86 * (j + 0.5) / T.bits))), _hdUnit(_hdAdd(h.t, _hdMul(on.dir, 0.3 - 0.6 * q()))), j % 2 ? _hdCross(h.t, h.n) : h.n, 0.0072 * s, 0.0052 * s, 0.6, foot, j % 3 ? pale : tip);
+            handKite(B.pig, _hdAdd(on.at, _hdMul(f.t, l * (0.12 + 0.86 * (j + 0.5) / T.bits))), _hdUnit(_hdAdd(h.t, _hdMul(on.dir, 0.3 - 0.6 * q()))), j % 2 ? _hdCross(h.t, h.n) : h.n, big[0] * s, big[1] * s, 0.6, foot, j % 3 ? pale : tip);
           }
           continue;
         }

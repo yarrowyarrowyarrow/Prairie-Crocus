@@ -597,7 +597,7 @@ function _hdPhotoMaterial(kind, surf, how) {
 
 // Photograph the whole model onto sheets `W` by `H` texels (15ic-photograph.js says
 // what a view is). `how`: a model's own word on its leaves (handMaterial).
-function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
+function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how, aniso) {
   if (typeof renderer === 'undefined' || !renderer) return null;
   const meshes = [], one = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
   for (const part of HAND_PARTS) {
@@ -608,7 +608,7 @@ function _hdCardPicture(whole, surf, leafCol, views, W, H, floor, how) {
     mesh.setColorAt(0, part === 'leaf' ? leafCol : white);
     meshes.push(mesh);
   }
-  return handPhotograph(meshes, views, W, H, floor);
+  return handPhotograph(meshes, views, W, H, floor, aniso);
 }
 
 // The card for one kind of plant as it is drawn now, or null: cards off, or

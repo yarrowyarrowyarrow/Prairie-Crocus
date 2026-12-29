@@ -330,7 +330,7 @@ const LEAF_BY_SPECIES = {
     twig: { col: '#7f9a48', old: '#76793f', r: 0.00095, zig: 0.03 }, bud: { len: 0.0036, wid: 0.0016, col: '#a8583c', lean: 0.15 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
   // V5.16. Narrow and untoothed, felted silver on both faces, crowded and standing up along pale shoots (78862958, 282810513).
-  'artemisia cana': { gap: 0.0052, side: 0.034, angle: 0.5, aspect: 0.55, ranks: 0, stalk: 0.02, lean: 0.62, weight: 0.05, light: 0.25, stray: 0.9, flat: 0.1, flip: 0.35, gloss: 0.1, through: 0.14, back: [1.06, 1.06, 1.08],
+  'artemisia cana': { gap: 0.0052, side: 0.034, angle: 0.5, aspect: 0.55, ranks: 0, stalk: 0.02, lean: 0.62, weight: 0.05, light: 0.25, stray: 0.9, flat: 0.1, flip: 0.35, gloss: 0.08, through: 0.3, back: [1.06, 1.06, 1.08],
     leaf: { wide: 0.115, peak: 0.6, foot: 0.12, tip: 0.8, vein: 'par', veins: 1, pale: 0.12, teeth: 0, quilt: 0, droop: 0.05, fold: 0.2 },
     twig: { col: '#b4b2a0', old: '#8a7f70', r: 0.0013, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0016, col: '#a3a592', lean: 0.2 } },
   // V5.19. Three-toothed wedges in tufts along pale shoots, blue-grey with felt on both faces (203708804, 193673520, 156525749).
@@ -409,7 +409,7 @@ const LEAF_BY_SPECIES = {
 // of the blue a currant's leaf has, and looked like plastic.
 const LEAF_TINTS = {
   'abies balsamea': [1.7, 1.66, 1.8], 'acer glabrum': [1.18, 1, 1.47], 'acer negundo': [1.01, 1, 1.77], 'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
-  'artemisia cana': [1.34, 1.38, 1.66], 'artemisia tridentata': [1.7, 1.8, 2.15], 'ericameria nauseosa': [1.85, 1.98, 2.35],
+  'artemisia cana': [1.62, 1.68, 2.05], 'artemisia tridentata': [1.7, 1.8, 2.15], 'ericameria nauseosa': [1.85, 1.98, 2.35],
   'krascheninnikovia lanata': [1.7, 1.78, 2.0], 'gutierrezia sarothrae': [2.0, 2.15, 2.9],
   'betula occidentalis': [0.98, 1, 1.05], 'betula papyrifera': [1.09, 1, 1.82],
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],

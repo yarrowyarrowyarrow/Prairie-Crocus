@@ -125,7 +125,7 @@ const WOODY_PARTS = {
   pool: [0, 256, 32],                // of one kind, stage and variant at once: lighter builds, full ones
   keep: 1.15, every: 160,            // as NEAR_BLOOMS: one already itself stays a little longer; ms between choices
   cone: 0.33, beside: 6,             // in front of the eye counts nearer
-  tile: 128,                         // texels a side of one picture, where a part does not say
+  tile: 128, aniso: 4,               // texels a side of one picture, where a part does not say; how many looks along a long one's (V5.19: a spike was a plank)
   edge: [0.15, 0.42],                // a picture's cover from the first of these to the second is none to all:
                                      // steeper than a herb's card's (HAND_CARD.edge), for a part is small and
                                      // sparse, and at half cover a string of berries across a yard was a grey ghost
@@ -533,7 +533,7 @@ function partPicture(model, part, stage, v, leafColour, surf, kind) {
     const whole = handGeometry(kit, stage, v, 2, part.len, part.wid);
     const [R, y0, y1] = _hdCardBounds(whole);
     if (!(R > 0) || !(y1 > y0)) return null;
-    const pic = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, false);
+    const pic = _hdCardPicture(whole, surf, leafColour, _wpViews(R, y0, y1, px, far), 2 * px, px, false, undefined, WOODY_PARTS.aniso);
     if (!pic) return null;
     handGeoSeen(whole);
     c = { geo: _wpCards(R, y0, y1, px, far), mat: _wpPictureMaterial(pic, soft), pic: pic, px: px, key: key, soft: soft,

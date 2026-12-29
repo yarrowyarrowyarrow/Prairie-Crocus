@@ -111,7 +111,7 @@ const HABITS = {
   // and a dome of crooked stems whose shoots all stand up and out (41251168, 160014048).
   'vaccinium myrtillus': { stems: 1.2, foot: 0.6, uneven: 0.45, thick: 0.6, rise: 0.5, share: [0.34, 0.46], angle: 0.5, part: 0.5, crook: 0.1, up: 1.2, fill: 0.75, lobe: 0.14, clump: 0.08, jut: 0.16, wand: 0.1 },
   'betula glandulosa': { stems: 1.3, foot: 0.3, uneven: 0.7, thick: 0.7, rise: 0.4, share: [0.28, 0.42], angle: 0.55, part: 0.4, crook: 0.08, up: 1.1, fill: 0.65, clump: 0.14, jut: 0.22, wand: 0.12 },
-  'artemisia cana': { stems: 1.2, foot: 0.22, uneven: 0.5, thick: 1, rise: 0.05, first: 0.34, share: [0.34, 0.46], angle: 0.6, part: 0.5, crook: 0.18, up: 1.3, fill: 0.55, lobe: 0.1, clump: 0.12, jut: 0.14, wand: 0.08 },
+  'artemisia cana': { brush: 0.32, stems: 1.2, foot: 0.12, uneven: 0.4, thick: 1, rise: 0.05, first: 0.34, share: [0.34, 0.46], angle: 0.6, part: 0.5, crook: 0.14, up: 0.45, fill: 0.55, lobe: 0.14, clump: 0.12, jut: 0.18, wand: 0.08 },
   'ribes hudsonianum': { up: 0.7, fill: 0.5 },
   'ribes triste': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
   'ribes glandulosum': { stems: 1.6, foot: 0.62, rise: 0.15, first: 0.42, up: 0.45, droop: 0.2, fill: 0.75, jut: 0.1, wand: 0 },
