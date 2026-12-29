@@ -619,7 +619,9 @@ function _woodyLeaves(G) {
   G.shoots.forEach((s, si) => {
     const n = shares[si];
     if (n < 1) return;
-    const dir = _lbUnit(_lbAdd(s.b, s.a, -1));
+    let dir = _lbUnit(_lbAdd(s.b, s.a, -1));
+    // (A brush's leaves stand even on a shoot that leans out and down: 22h-habit.js.)
+    if (P.stand && dir[1] < P.stand) dir = _lbMix(_lbUnit([dir[0], 0, dir[2]]), [0, 1, 0], Math.sqrt(1 - P.stand * P.stand), P.stand);
     const u = _lbUnit(_lbCross(dir, Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), wv = _lbCross(dir, u);
     const turn = rng() * 6.283;
     let first = null;

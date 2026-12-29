@@ -180,7 +180,7 @@ const WOODY_BARKS = {
   // 251213566 (dark brown bare stems in snow, pale grey at the twigs), 618600859.
   'ericameria nauseosa': {
     lift: 1.15,
-    twig: ['#b9b6a2', 0.0014, 0.0040],
+    twig: ['#b2b1a5', 0.0014, 0.0040],
     looks: [{ sheet: 'strips', face: ['#7d7163', '#574c41'], under: '#8f7a62', mark: '#2f2720' }],
   },
   // 418361662 (thin grey-tan stems from one crown), 461174944 (tan and dry).
@@ -198,22 +198,22 @@ const WOODY_BARKS = {
   // 583843655 (dark purple-brown stems, paler lines along them), 401451522 (grey twigs), 214012237 (a young one, red-tan).
   'ribes aureum': {
     lift: 1.2,
-    twig: ['#8f6a52', 0.0012, 0.0026],
+    twig: ['#86705f', 0.0012, 0.0026],
     looks: [{ sheet: 'strips', face: ['#75676a', '#574b4c'], under: '#8d7466', mark: '#2f2827' }],
   },
   // 341376737 (red-brown twigs going grey), 340197936 (a grey stem), 373614819 (grey-brown trunks, their bark in small scales).
   'crataegus douglasii': {
     lift: 1.25,
-    twig: ['#7d4c3e', 0.0020, 0.0046],
+    twig: ['#7a5a4e', 0.0020, 0.0046],
     looks: [
-      { sheet: 'smooth', face: ['#91877e', '#716860'], under: '#a3988d', mark: '#403933' },
-      { sheet: 'plates', from: [0.028, 0.055], face: ['#8b8178', '#675e57'], under: '#7b6a5d', mark: '#342d28' },
+      { sheet: 'smooth', face: ['#8f8982', '#6f6963'], under: '#a3988d', mark: '#403933' },
+      { sheet: 'plates', from: [0.028, 0.055], face: ['#8a847d', '#66605b'], under: '#796c61', mark: '#342d28' },
     ],
   },
   // 407179734 (red-brown stems, shining), 320710816 and 436527640 (this year's grey with down), 154207389 (old wood pale grey).
   'salix brachycarpa': {
     lift: 1.25,
-    twig: ['#8a5546', 0.0014, 0.0034],
+    twig: ['#806253', 0.0014, 0.0034],
     looks: [{ sheet: 'smooth', face: ['#8d7f76', '#6d5f58'], under: '#9c8d82', mark: '#453b36' }],
   },
   // 345425200 (grey stems and twigs in winter), 144015653 (a young one, red-brown and rough with pale warts).

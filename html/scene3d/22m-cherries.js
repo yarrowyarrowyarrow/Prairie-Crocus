@@ -147,7 +147,8 @@
   // flowering points, [how far along the twig, how many flowers, how long a
   // spur], and hung: its umbels in fruit, [how far below the middle of that
   // twig, how far out along it, how many]; sway: how far that twig bows. dome,
-  // haws: a corymb's top in flower and in fruit (`cluster`); stands: its fruit
+  // haws: a corymb's top in flower and in fruit (`cluster`), about: how far its
+  // outermost flowers look aside and not up (radians); stands: its fruit
   // does not hang; spur: the twig it brings with it on a bare plant. back: as
   // `sit` has it.
   const KINDS = {
@@ -210,7 +211,7 @@
     },
     'crataegus douglasii': {
       len: 0.05, wid: 0.068, spread: 1, form: 'corymb', far: 'plate', back: 0.1,
-      flowers: [12, 15, 9], buds: 0.1, flower: 0.0142, dome: [0.0215, 0.031, 0.42], thread: 0.00055, shut: [0.0056, 0.0028],
+      flowers: [12, 15, 9], buds: 0.1, flower: 0.0142, dome: [0.0225, 0.036, 0.62], about: 1.35, thread: 0.00055, shut: [0.0056, 0.0028],
       open: { shape: 'broad', wid: 1.0, lean: 1.2, loose: 0.5, bend: [0.3, -0.12], hollow: 0.55, edge: 0.2, cup: 0.27, rows: 4, cols: 3,
               wave: 0.08, sepal: [0.4, 0.2, 2.1], stamens: 13, stamen: 0.62, spread: [0.25, 0.6], head: [0.09, 0.05], styles: 0.36 },
       last: 0.4, berries: [5, 7, 3], held: [2, 3, 2], berry: 0.0052, haws: [0.019, 0.032, 0.8], spur: 0.014, round: [4, 6], glare: 0.4, dust: 0.45,
@@ -564,7 +565,7 @@
       const mid = _hdAdd(from, _hdAdd(_hdMul(run, 0.5), _hdMul(_hdSub(_hdMul(rise, _hdLen(run)), run), -0.18)));
       mids.push(mid);
       stalk([from, mid, to]);
-      const face = _hdUnit(_hdAdd(_hdMul(out, Math.sin(wide * (ripe ? 1.5 : 0.95))), [0, Math.cos(wide * (ripe ? 1.5 : 0.95)), 0]));
+      const turn = wide * (ripe ? 1.5 : T.about || 0.95), face = _hdUnit(_hdAdd(_hdMul(out, Math.sin(turn)), [0, Math.cos(turn), 0]));
       end(to, face, rnd());
     }
   }

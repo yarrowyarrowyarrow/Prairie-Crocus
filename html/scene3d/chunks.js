@@ -338,6 +338,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15zzzh-mountainavens.js',
   // Scarlet globemallow: cut grey leaves and short spikes of orange-red cups (V5.15, F501).
   'scene3d/15zzzi-globemallow.js',
+  // The Soapweed Yucca: half-globes of narrow blades, cream bells by the stalkful, ribbed pods (V5.19, F402).
+  'scene3d/15zzzj-yucca.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

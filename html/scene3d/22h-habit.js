@@ -61,7 +61,9 @@
 //           height, for the young ones round a patch are the short ones
 //   brush   its leaves run up beside their shoots all the way, as a wand's do, and are
 //           not laid level to the light: a sagebrush's or a winterfat's, whose lowest
-//           shoots had lain out round it like a skirt (V5.19)
+//           shoots had lain out round it like a skirt. The number is how steeply the
+//           lowest of them stand (its sine): on a shoot that leans out and down they
+//           hung in a beard (V5.19)
 //   open    how much of the leaf an even crown is given it wears, where a
 //           photograph shows the sky through it (V4.76)
 //   per     how many twigs of leaves an end carries, where that is not
@@ -139,15 +141,15 @@ const HABITS = {
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
   // V5.19. A few short twisted trunks from one foot, bare below, crooked to their ends (110262286, 243209617, 261097519); a broom
   // of straight stems (251213566, 325399794); a dome of thin ones from one crown (418361662, 11161005); and upright wands (243979548).
-  'artemisia tridentata': { brush: true, foot: 0.13, uneven: 0.6, thick: 1.5, rise: 0, first: 0.3, share: [0.36, 0.48], angle: 0.75, part: 0.55, crook: 0.32, up: 1.5, fill: 0.5, lobe: 0.18, clump: 0.2, jut: 0.2, wand: 0.06 },
-  'ericameria nauseosa': { brush: true, stems: 1.2, foot: 0.2, uneven: 0.35, thick: 0.75, rise: 0.3, first: 0.36, share: [0.26, 0.38], angle: 0.34, part: 0.4, crook: 0.06, up: 2.4, fill: 0.7, lobe: 0.14, clump: 0.18, jut: 0.12, wand: 0.14 },
-  'gutierrezia sarothrae': { brush: true, foot: 0.22, uneven: 0.3, thick: 0.6, rise: 0.35, first: 0.5, share: [0.24, 0.36], angle: 0.4, crook: 0.07, up: 1.8, fill: 0.75, lobe: 0.06, clump: 0.06, jut: 0.08, wand: 0.1 },
-  'krascheninnikovia lanata': { brush: true, stems: 1.2, foot: 0.62, uneven: 0.6, thick: 0.6, rise: 0.4, first: 0.24, share: [0.2, 0.32], angle: 0.3, crook: 0.1, up: 3, fill: 0.7, lobe: 0.1, clump: 0.08, jut: 0.2, wand: 0.35 },
+  'artemisia tridentata': { brush: 0.7, foot: 0.13, uneven: 0.9, thick: 1.5, rise: 0, first: 0.3, share: [0.36, 0.48], angle: 0.75, part: 0.55, crook: 0.32, up: 1.5, fill: 0.55, lobe: 0.3, clump: 0.22, jut: 0.35, wand: 0.06 },
+  'ericameria nauseosa': { brush: 0.6, stems: 1.2, foot: 0.2, uneven: 0.35, thick: 0.75, rise: 0.3, first: 0.36, share: [0.26, 0.38], angle: 0.34, part: 0.4, crook: 0.06, up: 2.4, fill: 0.7, lobe: 0.14, clump: 0.18, jut: 0.12, wand: 0.14 },
+  'gutierrezia sarothrae': { brush: 0.75, foot: 0.22, uneven: 0.3, thick: 0.6, rise: 0.35, first: 0.5, share: [0.24, 0.36], angle: 0.4, crook: 0.07, up: 1.8, fill: 0.75, lobe: 0.06, clump: 0.06, jut: 0.08, wand: 0.1 },
+  'krascheninnikovia lanata': { brush: 0.8, stems: 1.2, foot: 0.62, uneven: 0.6, thick: 0.6, rise: 0.4, first: 0.24, share: [0.2, 0.32], angle: 0.3, crook: 0.1, up: 3, fill: 0.7, lobe: 0.1, clump: 0.08, jut: 0.2, wand: 0.35 },
   // Long stems that arch out and down, dark, their leaves in tufts (583843655, 276420907, 195168218); several trunks from one
   // foot under a round head of crooked thorny twigs (373614819, 276419218); a low bush, its silver shoots all standing (538637816).
   'ribes aureum': { stems: 1.2, foot: 0.28, uneven: 0.6, thick: 0.75, rise: 0.9, up: 0.7, droop: 0.55, arch: 0.2, fill: 0.6, crook: 0.1, wand: 0.2 },
-  'crataegus douglasii': { foot: 0.12, uneven: 0.7, thick: 1.25, rise: 0.2, share: [0.3, 0.42], angle: 0.75, part: 0.45, crook: 0.2, up: 0.5, fill: 0.6, lobe: 0.12, clump: 0.12, jut: 0.22, wand: 0.08 },
-  'salix brachycarpa': { brush: true, stems: 1.2, foot: 0.34, uneven: 0.6, thick: 0.85, crook: 0.14, up: 1.4, fill: 0.6, lobe: 0.14, clump: 0.12, jut: 0.16, wand: 0.08 },
+  'crataegus douglasii': { foot: 0.12, uneven: 0.5, thick: 1.25, rise: 0.2, first: 0.26, share: [0.3, 0.42], angle: 0.75, part: 0.45, crook: 0.2, up: 0.5, fill: 0.6, lobe: 0.06, clump: 0.04, jut: 0.12, wand: 0.08 },
+  'salix brachycarpa': { stems: 1.2, foot: 0.34, uneven: 0.6, thick: 0.85, crook: 0.14, up: 1.4, fill: 0.6, lobe: 0.14, clump: 0.12, jut: 0.16, wand: 0.08 },
 };
 
 const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to each twig that is drawn
@@ -565,7 +567,7 @@ function _hbShrub(G, hb) {
   const ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, lines = [];
   const thick = hb.thick * WOODY_PIPE * Math.sqrt(R * H / N) * (1 - 0.35 * (P.young || 0));
   G.girth = _hbGirth(G.twig, _wdClamp(thick, 0.0015, 0.12), many / N, P.young);
-  if (hb.roof || hb.brush) P.wands = true;
+  if (hb.roof || hb.brush) { P.wands = true; P.stand = hb.brush || 0; }
   if (hb.roof) { _hbWands(G, hb, ends); return; }
   for (let i = 0; i < N; i++) {
     const fr = Math.sqrt((i + (N < 6 ? 0.12 : 0.5)) / N), a = rot + i * 2.39996 + (rng() - 0.5) * 0.5, cs = Math.cos(a), sn = Math.sin(a);

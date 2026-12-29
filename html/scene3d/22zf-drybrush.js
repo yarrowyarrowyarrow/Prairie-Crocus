@@ -59,15 +59,15 @@
       rays: [10, 14], few: [8, 10], fork: [0.22, 0.6], thick: 0.0009, ray: 0.00045, dome: 0.008, each: [2, 4], lean: 0.5, head: daisyHead,
       cup: [0.0034, 0.00125], rays8: [5, 8], petal: [0.0034, 0.0019],
       stem: '#8f9a5c', bract: '#9dab3c', keel: '#c3c25a', gold: '#f2c414', deep: '#d79a10', tip: '#f8dc52', turned: '#c79a34', fluff: '#d8c79c', core: '#a8925e',
-      dry: { stem: '#ab945f', bract: '#b39a62', keel: '#cdb884' }, over: 0.5,
-      sit: { flower: [0.95, 460, 0.5], late: [0.95, 460, 0.5], fruit: [0.95, 460, 0.5], rest: [0.85, 400, 0.4] },
+      dry: { stem: '#ab945f', bract: '#b39a62', keel: '#cdb884' },
+      sit: { flower: [0.95, 520, 0.7], late: [0.95, 520, 0.7], fruit: [0.95, 520, 0.7], rest: [0.85, 440, 0.5] },
     },
     'krascheninnikovia lanata': {
       build: spike, len: 0.17, wid: 0.064, young: 0.35, tile: 192, back: 0.3, keeps: true,
-      nodes: [24, 20], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.5,
+      nodes: [24, 20], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.6,
       cream: '#eae5b4', anther: '#dcc552', rose: '#c4504a', wool: '#efede4', cotton: '#ffffff', blush: '#f7f1ea',
       dry: { stem: '#d2c6b2', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#f3ebe0', blush: '#e3d2c1' },
-      sit: { flower: [0.95, 300, 0.4], green: [0.95, 300, 0.4], fruit: [0.95, 320, 0.4], held: [0.85, 280, 0.35] },
+      sit: { flower: [0.95, 260, 0.25], green: [0.95, 260, 0.25], fruit: [0.95, 260, 0.25], held: [0.85, 240, 0.25] },
     },
   };
 
@@ -196,8 +196,9 @@
     const col = handMix(rgb(C.cotton), rgb(C.blush), 0.7 * q()), lit = handLit(col, 0.9), foot = _hdSub(at, _hdMul(g.t, 0.5 * r));
     if (!B.whole()) {
       // A round lump, so that the wand is a knobbly white column from any side, and two tufts to break its edge.
-      handLathe(B.pig, _hdSub(at, _hdMul(g.t, 1.15 * r)), g.t, [[0, 0.2 * r], [1.0 * r, 1.05 * r], [2.2 * r, 0.12 * r]], 4, (k, a) => handLit(_hdMul(col, 0.86 + 0.14 * k), 0.9));
-      for (let j = 0; j < 2; j++) { const f = handRing(g.t, j * 3.1416 + 6 * q(), 0.7); handSheet(B.fuzz, foot, f.t, f.n, { len: 2.5 * r, wid: 3.0 * r, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit }); }
+      const w = 0.6 + 0.55 * q();
+      handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.8 * w * r, 0.85 * w * r], [1.9 * w * r, 0.1 * r]], 4, (k, a) => handLit(_hdMul(col, 0.74 + 0.26 * k), 0.9));
+      for (let j = 0; j < 2; j++) { const f = handRing(g.t, j * 3.1416 + 6 * q(), 0.7); handSheet(B.fuzz, foot, f.t, f.n, { len: 2.9 * r, wid: 3.2 * r, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit }); }
       return;
     }
     handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.45 * r, 0.62 * r], [1.0 * r, 0.56 * r], [1.4 * r, 0.1 * r]], 4, (k) => handLit(_hdMul(col, 0.86 + 0.14 * k), 0.9));
@@ -206,7 +207,12 @@
   // Flowers: a knot of small woolly cups with the anthers out of it; or, when they are over, the wool alone.
   function knot(B, at, g, r, T, C, q, shut) {
     const rosy = !shut && q() < 0.14, col = rgb(shut ? T.wool : T.cream), pale = handMix(col, rgb(T.wool), 0.4 * q());
-    if (!B.whole()) { handKite(B.pig, _hdSub(at, _hdMul(g.t, r)), g.t, _hdCross(g.t, g.n), 4.2 * r, 3.6 * r, 0.5, handLit(_hdMul(pale, 0.72), 0.4), handLit(shut ? pale : handMix(pale, rgb(T.anther), 0.4), 0.5)); return; }
+    if (!B.whole()) {
+      // A step away a knot of them is a few cream crumbs by the stem; over, a speck of wool.
+      const foot = handLit(_hdMul(pale, 0.7), 0.4), tip = handLit(shut ? _hdMul(pale, 0.9) : handMix(pale, rgb(T.anther), 0.55), 0.5);
+      for (let j = 0; j < (shut ? 1 : 3); j++) { const f = handRing(g.t, 6.283 * q() + j * 2.0944, 0.7); handKite(B.pig, _hdSub(at, _hdMul(f.t, 0.6 * r)), f.t, j % 2 ? _hdCross(f.t, f.n) : f.n, (shut ? 2.2 : 3.0) * r, 1.7 * r, 0.6, foot, tip); }
+      return;
+    }
     for (let j = 0; j < 3; j++) {
       const f = handRing(g.t, 6.283 * q() + j * 2.0944, 0.75 + 0.3 * q()), c = _hdAdd(at, _hdMul(f.r, 0.7 * r)), tone = 0.78 + 0.3 * q();
       handLathe(B.pig, _hdSub(c, _hdMul(f.t, 0.8 * r)), f.t, [[0, 0.3 * r], [0.7 * r, 0.8 * r], [1.5 * r, 0.25 * r]], 4, (k) => handLit(_hdMul(pale, tone * (0.72 + 0.3 * k)), 0.45));

@@ -110,6 +110,8 @@ function* snowFieldSteps(sc, deep) {
     const woody = /tree|shrub/.test(p.plant_type || ''), ever = /evergreen/.test(p.foliage_type || ''), tall = p.height_m || 0.3, r = Math.max(0.15, (p.canopy_m || 0.4) / 2);
     if (p.plant_type === 'tree' && ever) near(p.x, p.y, r * 1.1 + 0.2, (k, t) => { kept[k] = Math.min(kept[k], 0.08 + 0.92 * _snowSmooth(t * 1.7 - 0.7)); });
     else if (p.plant_type === 'tree') near(p.x, p.y, 0.55, (k, t) => { kept[k] = Math.min(kept[k], 0.6 + 0.4 * _snowSmooth(t)); });
+    // A yucca's swords let it fall between them, and it lies thin about their foot (iNaturalist photograph 250180552, V5.19).
+    else if (p.drawn && p.drawn.body === 'swords') near(p.x, p.y, r * 0.8, (k, t) => { kept[k] = Math.min(kept[k], 0.4 + 0.6 * _snowSmooth(t)); });
     // A low bush is a mound; standing stems slow the wind, and it drops what it carries.
     else if (woody && ever && tall < 1.2) near(p.x, p.y, r * 1.15, (k, t) => { heap[k] = Math.max(heap[k], Math.min(tall * 0.75, deep * 1.2) * (1 - _snowSmooth(t))); });
     else if (tall > deep * 1.2) near(p.x, p.y, r * 1.3 + 0.1, (k, t) => { caught[k] = Math.max(caught[k], (woody ? 1 : 0.75) * (1 - _snowSmooth(t))); });

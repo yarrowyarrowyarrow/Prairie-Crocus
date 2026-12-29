@@ -41,9 +41,9 @@
     },
     'artemisia tridentata': {
       len: 0.3, wid: 0.085, young: 0.35, from: 0.12, sprays: [31, 26], heads: [3, 7], bow: 0.4, stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45, bits: 5,
-      leaf: [0.008, 0.02], stem: '#b9baa6', cup: '#b0b598', wool: '#d3d5be', gold: '#d8c566', old: '#b98d45', blade: '#a9b2a0', over: 0.52,
-      dry: { stem: '#b4a78f', cup: '#b9a988', wool: '#cdbd9e', gold: '#a3977d', blade: '#b3ac9b' },
-      sit: { flower: [0.75, 320, 0.14], late: [0.75, 320, 0.14], rest: [0.6, 260, 0.1] },
+      leaf: [0.008, 0.02], stem: '#b9baa6', cup: '#b0b598', wool: '#d3d5be', gold: '#cfc37c', old: '#b4925a', blade: '#a9b2a0', over: 0.6,
+      dry: { stem: '#aca28f', cup: '#afa48d', wool: '#c5bba5', gold: '#9b9180', blade: '#aaa596' },
+      sit: { flower: [0.65, 280, 0.1], late: [0.65, 280, 0.1], rest: [0.5, 220, 0.07] },
     },
   };
 
