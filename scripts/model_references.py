@@ -96,6 +96,15 @@ def _load(path: Path, default):
 
 # ── which plants ────────────────────────────────────────────────────────────
 
+def rows_by_name() -> dict:
+    """``{scientific name: row}`` of everything the viewer draws a body of its
+    own for: the catalogue's plants, and the fruit trees a yard can hold
+    (``data/fruit_trees.json``, V5.21), which are no plants of the catalogue."""
+    from src import fruit_trees
+    return {r["scientific_name"]: r
+            for r in (*_load(MASTER, []), *fruit_trees.trees())}
+
+
 def plants(args) -> list:
     """Catalogue rows for the plants asked for, in catalogue order."""
     rows = _load(MASTER, [])

@@ -187,8 +187,7 @@ def strips(names: list, folder: Path) -> list:
     from PIL import Image
     import model_references as mr
     import shoot
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     plan, out, size = shoot.spec(), [], 480
     for sci in names:
         slug, month = mr.slug(sci), shoot.flower_month(rows[sci], plan.get(sci, {}))
@@ -210,8 +209,7 @@ def overview(names: list, plan: dict, before: Path, after: Path, title: str, was
     from PIL import Image, ImageDraw
     import model_references as mr
     import shoot
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     size, left, top = 330, 250, 104
     heads = ((before, "whole", f"BEFORE ({was})", (150, 40, 40)), (after, "whole", "AFTER: the whole plant", (30, 110, 50)),
              (after, "close", "AFTER: close", (30, 110, 50)), (after, "far", "AFTER: from 7 m", (30, 110, 50)))
@@ -246,9 +244,9 @@ def table(names: list) -> str:
     a frame's count less the ground's, until the lawn round the bed had blades of
     its own, V5.12: as many of those as stand in the frame went into the plant's.)"""
     import check
+    import model_references as mr
     from tests import test_hand_models as t
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     got = check.built(t._STUBS + t._js("15j-byhand.js"), [[n, t._js(n)] for n in t._model_chunks()], check.sizes(names))
     lines = ["| Plant | Whole | Light |", "|---|---|---|"]
     for sci in names:
@@ -272,8 +270,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     import model_references as mr
     import shoot
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     plan, out = shoot.spec(args.woody), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for sci in args.names:

@@ -154,6 +154,17 @@ const HABITS = {
   // (206763793, 475491550); and a close dome whose every shoot stands up (449334185, 187620436).
   'endotropis alnifolia': { stems: 1.2, foot: 0.25, uneven: 0.6, thick: 0.85, rise: 0.3, share: [0.3, 0.42], angle: 0.75, crook: 0.12, up: 0.5, droop: 0.12, fill: 0.55, clump: 0.14, jut: 0.24, wand: 0.14 },
   'spiraea betulifolia': { stems: 1.6, foot: 0.85, uneven: 0.6, thick: 0.5, angle: 0.4, per: 5, roof: 0.45 },
+  // V5.21, an orchard's four. A short stout trunk that ends low among a few great crooked limbs, broader than high, with upright
+  // shoots out of its top (230897714, 349984344, 359754790, 451417866); a leader that keeps on, its limbs steep, narrow when young
+  // (388609320, 365998566, 454629351); a low vase of steep limbs under a round top (366295637, 434511868, 31317306); and a trunk
+  // that divides at a metre into three or four steep limbs, their twigs fine and close (168216186, 282480767).
+  'malus domestica': { split: [0.2, 0.34], thick: 1.55, stout: 0.7, per: 5, uneven: 0.7, first: 0.24, fork: [0.36, 0.5], share: [0.34, 0.46], angle: 0.8, part: 0.5, crook: 0.26, curve: [3, 0.03], up: 0.7, droop: 0.12, fill: 0.62, lobe: 0.12, clump: 0.1, jut: 0.24, wand: 0.12,
+                       limbs: 6, limb: [0.45, 1.05], bole: 0.1, sway: 0.012, off: 0.2 },
+  'pyrus communis': { thick: 1.3, uneven: 0.6, limbs: 14, limb: [0.75, 1.2], top: 0.84, bole: 0.2, angle: 0.42, crook: 0.14, share: [0.32, 0.44], up: 1, fill: 0.6, lobe: 0.12, clump: 0.15, jut: 0.26, wand: 0.12, sway: 0.014 },
+  'prunus domestica': { split: [0.16, 0.26], thick: 1.25, stout: 0.5, per: 5, uneven: 0.6, first: 0.26, fork: [0.38, 0.5], share: [0.34, 0.46], angle: 0.6, part: 0.45, crook: 0.18, curve: [2, 0.03], up: 0.8, fill: 0.66, lobe: 0.1, clump: 0.08, jut: 0.2, wand: 0.12,
+                        limbs: 6, limb: [0.7, 1.12], bole: 0.1, sway: 0.012, off: 0.2 },
+  'prunus cerasus': { split: [0.2, 0.3], thick: 1.2, stout: 0.45, per: 5, uneven: 0.5, first: 0.28, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.5, part: 0.45, crook: 0.12, up: 0.7, droop: 0.12, fill: 0.62, lobe: 0.1, clump: 0.1, jut: 0.2, wand: 0.06,
+                      limbs: 4, limb: [0.85, 1.15], bole: 0.1, sway: 0.01, off: 0.18 },
   'vaccinium uliginosum': { stems: 1.4, foot: 0.58, uneven: 0.7, thick: 0.65, rise: 0.2, first: 0.15, share: [0.34, 0.46], angle: 0.7, part: 0.5, crook: 0.2, up: 0.9, fill: 0.5, lobe: 0.24, clump: 0.17, jut: 0.2, wand: 0.1, open: 0.75 },
   'paxistima myrsinites': { stems: 1.15, pair: true, foot: 0.7, uneven: 0.45, thick: 0.6, rise: 0.05, first: 0.1, share: [0.4, 0.5], angle: 0.65, crook: 0.1, up: 0.85, droop: 0.2, fill: 0.4, lobe: 0.14, clump: 0.14, jut: 0.14, wand: 0.05 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },

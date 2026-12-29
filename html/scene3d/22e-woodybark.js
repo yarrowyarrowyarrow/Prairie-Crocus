@@ -274,6 +274,43 @@ const WOODY_BARKS = {
       { sheet: 'lens', from: [0.016, 0.040], face: ['#9d9e9f', '#6b696a'], under: '#d3d0c8', mark: '#2f251f' },
     ],
   },
+  // V5.21, an orchard's four. 359754790 (a grey-tan bole, finely rough), 109026542 (small curled tan flakes, orange-brown
+  // where one has gone), 111511988 (an old one: grey-brown scales).
+  'malus domestica': {
+    lift: 1.28,
+    twig: ['#6b5248', 0.0026, 0.0062],
+    looks: [
+      { sheet: 'smooth', face: ['#9b9083', '#7d7267'], under: '#a89a88', mark: '#473e36' },
+      { sheet: 'plates', from: [0.030, 0.070], grow: 0.55, face: ['#94897d', '#7d7268'], under: '#8a7560', mark: '#5a4f45' },
+    ],
+  },
+  // 32965558 (dark grey-brown, broken into small upright blocks), 440019436 (pink-tan grey between dark furrows).
+  'pyrus communis': {
+    lift: 1.28,
+    twig: ['#75563f', 0.0026, 0.0060],
+    looks: [
+      { sheet: 'smooth', face: ['#8f8478', '#6f655b'], under: '#9c8d7c', mark: '#3f362f' },
+      { sheet: 'plates', from: [0.030, 0.070], grow: 0.45, face: ['#8f8275', '#6c6056'], under: '#5f4c3e', mark: '#2c241e' },
+    ],
+  },
+  // 533212390 (a young limb: grey, rows of pale pores), 21067119 (upright cracks), 101587381 (an old one, dark and rough).
+  'prunus domestica': {
+    lift: 1.26,
+    twig: ['#6a4a42', 0.0022, 0.0050],
+    looks: [
+      { sheet: 'pores', face: ['#7f746b', '#645a52'], under: '#97877a', mark: '#b9ab9b' },
+      { sheet: 'furrow', from: [0.030, 0.070], face: ['#776c62', '#564d46'], under: '#6b5443', mark: '#251f1b' },
+    ],
+  },
+  // 236055603 (young: tan-grey, pores across), 108992015 (grey-brown, smooth, rust in its upright cracks, rows of pores).
+  'prunus cerasus': {
+    lift: 1.28,
+    twig: ['#75483a', 0.0022, 0.0050],
+    looks: [
+      { sheet: 'pores', face: ['#8c6b58', '#735645'], under: '#a37e64', mark: '#c9ae92' },
+      { sheet: 'lens', from: [0.022, 0.050], face: ['#7f7065', '#5f5249'], under: '#8a573c', mark: '#2f231b' },
+    ],
+  },
   // 625857260 and 157274970 (limbs and upper trunk in thin orange-tan flakes;
   // the owner clicked #af846e), and an old bole's grey-brown plates, orange in
   // the cracks.

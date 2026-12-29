@@ -121,8 +121,7 @@ def plants(names: list) -> dict:
     one's own recorded months as the scene carries them, and the season's look
     the scene gives it in each month of the year."""
     import model_references as mr
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     out = {}
     for sci in names:
         looks, p = [], {}

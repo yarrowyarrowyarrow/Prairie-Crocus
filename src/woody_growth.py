@@ -23,7 +23,9 @@ or three and keeps ``scene3d.growth_scale_factor``):
   by the catalogue's word for its growth (:data:`TREE_PACE_M`).
 * **A shrub** is grown in the catalogue's ``years_to_maturity``, which ask no
   more of it than its pace allows (:data:`SHRUB_PACE_M`; a test holds the
-  data to that).
+  data to that). So is **a fruit tree**, in the years its own record says
+  (``grown_years``, ``data/fruit_trees.json``, V5.21): it is grafted on a
+  small root, and is near its full size at seven to ten.
 * **In between**, ``start + (full - start) x (1 - e^(-k t))^p``, the curve
   foresters use: ``p`` is how slowly it starts, by the catalogue's
   ``growth_curve`` (:data:`SHAPE`), and ``k`` is what makes it pass through the
@@ -232,9 +234,10 @@ def pace(plant: Mapping, full_h: float, full_w: float, *,
     catalogue's years and the expected height, to draw another source's."""
     start = start_height(plant, full_h)
     curve = _word(plant, "growth_curve")
-    if _word(plant, "plant_type") == "tree":
+    if _word(plant, "plant_type") == "tree" and not plant.get("grown_years"):
         height = after or after_twenty(plant, full_h).expected
         return _pace(_kind(plant), start, full_h, full_w, curve, height, 20.0)
+    years = years or plant.get("grown_years")
     from src.succession import years_to_maturity             # noqa: PLC0415
     return _pace(_kind(plant), start, full_h, full_w, curve, GROWN * full_h,
                  float(years or years_to_maturity(plant)))

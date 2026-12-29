@@ -7,7 +7,7 @@
 //
 // ── The rose family's blossom and berries, made by hand: the Chokecherry ────
 //    (V4.57, F369); the Saskatoon Berry, the Pin Cherry and the Round-leaved
-//    Hawthorn (V4.62)
+//    Hawthorn (V4.62); an orchard's apple, pear, plum and sour cherry (V5.21)
 //
 // *Prunus virginiana*. The owner, on the reference page, 21 December 2026:
 // *"The flowers appear in large dense clusters. The berries are also in
@@ -100,6 +100,35 @@
 //     centimetre **hanging** on red-brown stalks, wine-red, then black under a blue
 //     bloom, each with a withered crown. None is held into the winter.
 //
+// **The four fruit trees a yard can hold** (V5.21, F527: src/fruit_trees.py).
+// The owner, 29 December 2026: *"orchard style fruit trees (apple, pear, plum,
+// cherry). These fruit trees will need to be rendered properly in 3D."* Garden
+// trees, read off iNaturalist's open photographs:
+//   * **the apple**, *Malus domestica*: on a short spur a cluster of five or
+//     six, the middle one open first (379591544); a flower of 3.8 cm, its
+//     petals broad and a little crumpled, white, pink behind, round a small
+//     cream brush, and rose-pink egg-shaped buds about it (38839712). In fruit
+//     ones to threes on short stalks close along a branch, 7 cm, a little
+//     broader than high, crimson over yellow-green, streaked, yellower where
+//     the sun does not reach (419331091, 222674949, 437987461); green till then
+//     (407578186);
+//   * **the pear**, *Pyrus communis*: a flat-topped cluster of five to seven,
+//     2.9 cm, round petals on a narrow claw with air between them, and dark
+//     purple-red anthers (345492967, 272335393); in fruit singly or in twos,
+//     5 cm, short-necked, green going gold, freckled with russet (415779991,
+//     100235453);
+//   * **the plum**, *Prunus domestica*: ones to threes along the spurs on
+//     stalks of a centimetre, 2 cm, white separate petals and long white
+//     stamens with yellow heads (245597043, 362356573); in fruit singly and in
+//     twos on stalks of 1.5 cm, 3 cm, a little longer than wide, wine-red under
+//     a blue bloom (308334876, 220769708, 219472630);
+//   * **the sour cherry**, *Prunus cerasus*: umbels of three or four on 2 to
+//     3 cm stalks, close along the twigs, 2.4 cm, round petals that just touch,
+//     a green-yellow eye (445032975, 377556830); in fruit twos to fours on
+//     stalks of 3 to 4 cm, 1.9 cm, bright red and glossy (229210963, 239588038).
+// Their fruit is turned from an outline of its own (`turned`), for an apple is
+// dimpled at both ends and a pear has a neck.
+//
 // Estimates, stated (P9): how many flowers a raceme holds (38 to 50; the
 // photographs show 35 to 60 and the catalogue records 30), how many set fruit
 // (9 to 20), how many dried berries are left (5 to 11), the share of the
@@ -152,6 +181,12 @@
   // outermost flowers look aside and not up (radians); stands: its fruit
   // does not hang; spur: the twig it brings with it on a bare plant. back: as
   // `sit` has it.
+  // An orchard's: turned: the outline its fruit is turned from (`TURNED`), of
+  // which `berry` is the radius; pack: its fruit on stalks shorter than it is
+  // wide, so they stand as far aside as lets them hang beside one another; cheek:
+  // how much of a ripe one is red, from one side of the tree to the other, over
+  // `ground`, and how far in streaks; fleck: how freckled with russet (`rust`);
+  // sides: how many it has round it near the eye.
   const KINDS = {
     'prunus virginiana': {
       len: 0.095, wid: 0.06,
@@ -224,6 +259,80 @@
       sepal: '#8fa65a', crown1: '#5a3530', crown2: '#3a2526', withered: '#8a7450',
     },
   };
+  Object.assign(KINDS, {
+    'malus domestica': {
+      len: 0.105, wid: 0.17, spread: 0.85, form: 'corymb', far: 'plate', back: 0.06,
+      flowers: [6, 5, 7], buds: 0.42, flower: 0.038, dome: [0.036, 0.046, 0.5], about: 1.25, thread: 0.0011, shut: [0.0145, 0.0058],
+      open: { shape: 'broad', wid: 0.98, lean: 1.16, loose: 0.95, bend: [0.5, -0.24], hollow: 0.62, edge: 0.16, cup: 0.15, rows: 5, cols: 4,
+              wave: 0.16, sepal: [0.36, 0.15, 2.0], stamens: 14, stamen: 0.34, spread: [0.1, 0.42], head: [0.075, 0.034], styles: 0.3 },
+      last: 0.22, berries: [2, 1, 3], held: [1, 1, 2], berry: 0.0345, turned: 'apple', sides: 26, pack: true, stalk: 0.022, spur: 0.014, round: [4, 7], glare: 0.55, glow: 0.12,
+      hung: [[[0.016, 0, 2]], [[0.012, 0, 1]], [[0.018, 0, 3]]], cheek: [0.5, 1.05, 0.34], mix: [[0, 0.24], [0, 0.4], [0.1, 0.3]], crown: [0.24, 0.16, 0.5],
+      carry: { bud: [0.6, 800, 0.5], flower: [0.8, 900, 0.72], late: [0.8, 900, 0.72], green: [0.3, 330, 0], turn: [0.3, 330, 0], fruit: [0.3, 330, 0], held: [0.012, 12, 0] },
+      petal: '#fbf5f5', shade: '#efc9d1', cup: '#d6cf78', pistil: '#b9c45c', anther: '#efe09a', green: '#86a35a', bud: '#dc7287',
+      unripe: '#8bab4e', pale: '#b3bd5c', turning: '#c56a3c', crimson: '#b43a34', wine: '#7f1822', ripe: '#ab1e26', ground: '#bdb84c', rust: '#8d6a3e',
+      sky: '#e2dcc4', glint: '#fbf1ec', stalk1: '#6d5b38', stalk2: '#5b4636', dried: '#6b3a28', sepal: '#8ca566', crown1: '#6b5a3a', crown2: '#43341f', withered: '#7c6a4a', scale: '#6f4a38', rod: '#65504a',
+    },
+    'pyrus communis': {
+      len: 0.105, wid: 0.12, spread: 0.85, form: 'corymb', far: 'plate', back: 0.06,
+      flowers: [7, 6, 8], buds: 0.12, flower: 0.029, dome: [0.031, 0.044, 0.3], about: 0.9, thread: 0.0009, shut: [0.0095, 0.0044],
+      open: { shape: 'claw', wid: 1.0, lean: 1.3, loose: 0.6, bend: [0.2, -0.16], hollow: 0.5, edge: 0.14, cup: 0.16, rows: 5, cols: 3,
+              wave: 0.08, sepal: [0.34, 0.14, 2.1], stamens: 16, stamen: 0.44, spread: [0.2, 0.55], head: [0.12, 0.062], styles: 0.3 },
+      last: 0.3, berries: [1, 2, 1], held: [1, 1, 1], berry: 0.0245, turned: 'pear', sides: 22, pack: true, stalk: 0.026, spur: 0.012, round: [4, 7], glare: 0.14, glow: 0.12,
+      hung: [[[0.01, 0, 1]], [[0.01, 0, 2]], [[0.012, 0, 1]]], cheek: [0.35, 0.85, 0.12], fleck: 0.7, mix: [[0, 0.2], [0, 0.42], [0.2, 0.3]], crown: [0.24, 0.17, 0.6],
+      carry: { bud: [0.65, 800, 0.55], flower: [0.84, 900, 0.78], late: [0.84, 900, 0.78], green: [0.28, 260, 0], turn: [0.28, 260, 0], fruit: [0.28, 260, 0], held: [0.01, 6, 0] },
+      petal: '#fafaf6', shade: '#dfe5d4', cup: '#c2c46c', pistil: '#a9bd5c', anther: '#6b2a40', anther2: '#a84a5c', green: '#86a35a', bud: '#f0f0e2',
+      unripe: '#7f9b4c', pale: '#a5ad52', turning: '#b3a840', crimson: '#c09f36', wine: '#b1812b', ripe: '#c2a035', ground: '#a3a03c', rust: '#80602c',
+      sky: '#dfd3a0', glint: '#fbf6e4', stalk1: '#7a5f34', stalk2: '#5b4636', dried: '#5a4030', sepal: '#8ca566', crown1: '#5f4c30', crown2: '#3c2d1c', withered: '#7c6a4a', scale: '#6f4a38', rod: '#6d5648',
+    },
+    'prunus domestica': {
+      len: 0.13, wid: 0.14, spread: 0.85, form: 'umbel', back: 0.5,
+      knots: [[[0.1, 2, 0.012], [0.24, 3, 0.01], [0.38, 2, 0.013], [0.52, 2, 0.011], [0.66, 3, 0.012], [0.8, 2, 0.01], [0.88, 2]],
+              [[0.16, 3, 0.013], [0.32, 2, 0.01], [0.46, 2, 0.012], [0.6, 3, 0.012], [0.75, 2, 0.011], [0.88, 3]],
+              [[0.08, 2, 0.01], [0.2, 2, 0.013], [0.36, 3, 0.011], [0.54, 2, 0.013], [0.7, 2, 0.01], [0.86, 3]]],
+      sway: [0.12, 0.22, 0.05], buds: 0.16, flower: 0.0205, stalk: 0.0115, thread: 0.0005, shut: [0.0065, 0.0031],
+      open: { shape: 'claw', wid: 0.78, lean: 1.28, loose: 0.8, bend: [0.24, -0.2], hollow: 0.5, edge: 0.12, cup: 0.19, rows: 4, cols: 2,
+              sepal: [0.36, 0.2, 2.0], stamens: 13, stamen: 0.68, spread: [0.2, 0.62], head: [0.09, 0.05], styles: 0.4 },
+      last: 0.12, held: [1, 1, 1], berry: 0.0145, turned: 'plum', sides: 14, round: [4, 7], glare: 0.3, dust: 0.5, glow: 0.12,
+      hung: [[[0, 0.036, 1], [0.008, -0.002, 1], [0.017, -0.036, 2]], [[0.002, 0.024, 2], [0.016, -0.034, 1]], [[0, 0.036, 1], [0.017, -0.03, 1]]],
+      mix: [[0, 0.2], [0.05, 0.3], [0, 0.4]],
+      carry: { bud: [0.7, 900, 0.6], flower: [0.86, 900, 0.82], late: [0.86, 900, 0.82], green: [0.3, 330, 0.2], turn: [0.3, 330, 0.2], fruit: [0.3, 330, 0.2], held: [0.01, 6, 0] },
+      petal: '#fbfbf8', shade: '#e3e8d8', cup: '#c9c86e', pistil: '#a3b856', anther: '#e6c74e', green: '#8aa65a', bud: '#f4f4ea',
+      unripe: '#8cab57', pale: '#b7b862', turning: '#c2683e', crimson: '#a5303a', wine: '#4f1c38', ripe: '#7d1f34', ground: '#b98a3e', rust: '#7a3a34',
+      sky: '#a79fc0', glint: '#f4f0f4', stalk1: '#7a7a3e', stalk2: '#5b4636', dried: '#3c1a20', sepal: '#94ae62', scale: '#6f4a38', rod: '#5e4a44',
+    },
+    'prunus cerasus': {
+      len: 0.15, wid: 0.145, spread: 0.85, form: 'umbel', back: 0.5,
+      knots: [[[0.1, 3, 0.012], [0.26, 4, 0.01], [0.42, 3, 0.012], [0.58, 4, 0.011], [0.73, 3, 0.012], [0.86, 3]],
+              [[0.14, 4, 0.012], [0.32, 3, 0.011], [0.5, 4, 0.012], [0.68, 3, 0.011], [0.86, 4]],
+              [[0.08, 3, 0.01], [0.24, 3, 0.012], [0.4, 4, 0.011], [0.56, 3, 0.012], [0.72, 4, 0.01], [0.86, 3]]],
+      sway: [0.14, 0.24, 0.06], buds: 0.12, flower: 0.0245, stalk: 0.022, thread: 0.00055, shut: [0.0075, 0.0036],
+      open: { shape: 'broad', wid: 0.92, lean: 1.3, loose: 0.6, bend: [0.22, -0.18], hollow: 0.5, edge: 0.16, cup: 0.17, rows: 4, cols: 2,
+              sepal: [0.34, 0.18, 2.3], stamens: 13, stamen: 0.6, spread: [0.25, 0.6], head: [0.075, 0.042], styles: 0.42 },
+      last: 0.1, held: [1, 1, 1], berry: 0.0095, turned: 'cherry', sides: 10, round: [4, 7], glare: 1, glow: 0.3,
+      hung: [[[-0.008, 0.042, 3], [0.014, -0.044, 2]], [[-0.004, 0.03, 2], [0.012, -0.04, 3]], [[0.002, 0.004, 4]]],
+      hangs: 0.034, mix: [[0, 0.1], [0, 0.22], [0.04, 0.18]],
+      carry: { bud: [0.62, 900, 0.5], flower: [0.74, 900, 0.62], late: [0.74, 900, 0.62], green: [0.42, 560, 0.3], turn: [0.42, 560, 0.3], fruit: [0.42, 560, 0.3], held: [0.01, 6, 0] },
+      petal: '#fbfbf8', shade: '#e3e8d6', cup: '#b9bf62', pistil: '#9db250', anther: '#e3c659', green: '#8aa65a', bud: '#f4f4ea',
+      unripe: '#9cb858', pale: '#d8c86a', turning: '#dd7a3c', crimson: '#cc2a2a', wine: '#7c0f1c', ripe: '#b8141e', ground: '#d8a24a', rust: '#7c0f1c',
+      sky: '#f0a89c', glint: '#fff6f2', stalk1: '#93a04c', stalk2: '#5b4636', dried: '#3c1a1c', sepal: '#94ae62', scale: '#7a4a34', rod: '#5f3f38',
+    },
+  });
+  // The outlines they are turned from, foot (the stalk's end) to eye, in radii of the fruit: [along, across]. The
+  // first point of an apple or a cherry is down in the dimple its stalk stands in. `far`: the rings the lighter build keeps.
+  const TURNED = {
+    apple: { mid: 0.7, far: [2, 4, 6, 8], at: [[0.1, 0.03], [-0.06, 0.2], [-0.1, 0.42], [0.03, 0.72], [0.3, 0.93], [0.66, 1], [1.02, 0.94], [1.34, 0.72], [1.52, 0.46], [1.54, 0.28], [1.42, 0.1]] },
+    pear: { mid: 1.5, far: [1, 3, 6, 8], at: [[0, 0.07], [0.08, 0.2], [0.34, 0.33], [0.74, 0.48], [1.14, 0.75], [1.52, 0.96], [1.84, 1], [2.12, 0.86], [2.32, 0.54], [2.35, 0.3], [2.26, 0.1]] },
+    plum: { mid: 1.15, far: [1, 3, 5, 7], at: [[0.07, 0.04], [0, 0.25], [0.12, 0.55], [0.46, 0.87], [0.95, 1], [1.45, 0.96], [1.9, 0.75], [2.2, 0.42], [2.31, 0.01]] },
+    cherry: { mid: 0.85, far: [1, 3, 5, 7], at: [[0.18, 0.03], [0.03, 0.25], [0.01, 0.5], [0.2, 0.82], [0.6, 1], [1.02, 0.98], [1.42, 0.76], [1.68, 0.42], [1.76, 0.01]] },
+  };
+  // Near the eye an outline is drawn as a smooth curve through its points, three rings to each step.
+  for (const key in TURNED) {
+    const q = TURNED[key].at, on = (i, c) => q[Math.max(0, Math.min(q.length - 1, i))][c], fine = [];
+    const bow = (i, t, c) => 0.5 * (2 * on(i, c) + (on(i + 1, c) - on(i - 1, c)) * t + (2 * on(i - 1, c) - 5 * on(i, c) + 4 * on(i + 1, c) - on(i + 2, c)) * t * t
+                                    + (3 * on(i, c) - on(i - 1, c) - 3 * on(i + 1, c) + on(i + 2, c)) * t * t * t);
+    for (let i = 0; i < q.length - 1; i++) for (const t of [0, 0.34, 0.67]) fine.push([bow(i, t, 0), Math.max(0, bow(i, t, 1))]);
+    TURNED[key].fine = fine.concat([q[q.length - 1]]);
+  }
   let T = KINDS['prunus virginiana'];          // the kind being built
   // The stages in which the axis hangs from its shoot; in the others it runs on along it.
   const HANGS = { green: true, turn: true, fruit: true, held: true };
@@ -491,6 +600,29 @@
               });
   }
 
+  // An orchard's fruit at `o`, hanging along `ax`: turned from its outline, so that its light goes by the way each
+  // ring of it really faces. `red`: how much of it is flushed `col` over its `ground`, most on the side toward `sun`.
+  function orb(B, o, ax, r, col, red, shine, sun, rnd) {
+    const C = colours(), W = TURNED[T.turned], U = _hdPerp(ax), V = _hdCross(ax, U), whole = B.whole();
+    const at = whole ? W.fine : W.far.map((i) => W.at[i]), n = at.length, streak = (T.cheek || [0, 0, 0])[2], spin = rnd() * 6.283;
+    const near = whole ? [0.93, 0.05, T.glare, 0.2] : [0.8, 0.16, 0.4 * T.glare, 0.12];
+    handLathe(B.pig, o, ax, at.map((q) => [q[0] * r, q[1] * r]), whole ? T.sides : T.round[1], (k, a) => {
+      const i = Math.round(k * (n - 1)), p = at[Math.max(0, i - 1)], q = at[Math.min(n - 1, i + 1)];
+      const run = q[0] - p[0], out = q[1] - p[1], l = Math.hypot(run, out) || 1, side = run / l, up = -out / l;
+      const d = _hdDot(_hdAdd(_hdMul(ax, up), _hdAdd(_hdMul(U, Math.cos(a) * side), _hdMul(V, Math.sin(a) * side))), sun);
+      // Streaked from end to end, a freckle here and there, and the ground of it kept where the sun is not and in its dimples.
+      const line = streak * (whole ? Math.sin(a * 13 + spin) * 0.5 + Math.sin(a * 5 + spin * 3) * 0.35 + 0.5 * Math.sin(a * 23 + k * 5) * Math.sin(k * 9 + a * 3) : 0), dent = at[i][1] < 0.35 ? 0.35 : 0;
+      let c = handMix(C.ground, col, red <= 0 ? 1 : Math.max(0, Math.min(1, red + 0.55 * d + line - dent)));
+      if (red < 0) c = col;
+      if (T.fleck && whole) c = handMix(c, C.rust, T.fleck * Math.max(0, Math.sin(a * 9 + i * 2.3 + spin) * Math.sin(a * 4 - i * 1.7) + 0.25 * k - 0.1) * 0.7);
+      if (at[i][1] < 0.12) c = handMix(c, C.rust, 0.5);
+      if (T.dust) return handLit(handMix(c, C.sky, T.dust * shine * Math.max(0, Math.min(1, (d + 0.5) / 1.5)) * (0.8 + 0.2 * Math.sin(a * 3 + k * 9 + spin))), T.glow);
+      c = handMix(c, C.sky, near[3] * shine * Math.max(0, Math.min(1, (d + 0.1) / 1.1)));
+      return handLit(handMix(c, C.glint, shine * near[2] * Math.max(0, Math.min(1, (d - near[0]) / near[1]))), T.glow);
+    });
+    if (T.crown) crown(B, _hdAdd(o, _hdMul(ax, at[n - 1][0] * r)), ax, r, C.crown2);
+  }
+
   // One fruit of a kin on its stalk's end. In its fruit months a cluster holds
   // the green, the reddening and the ripe at once, each variant its own share
   // of the first two (`mix`); in the month before, the green and the first to
@@ -502,6 +634,12 @@
     if (dry) { col = C.dried; r *= T.stands ? 0.92 : 0.72; shine = T.stands ? 0.5 : 0; }
     else if (x < m[0]) { col = handMix(C.unripe, C.pale, st === 'green' ? 0.3 * y : y); r *= st === 'green' ? 0.68 : 0.8; shine = 0.4; flush = T.blush ? C.wine : null; }
     else if (x < m[0] + m[1]) { col = handMix(C.turning, C.crimson, y); r *= 0.9; shine = 0.7; }
+    if (T.turned) {
+      // Green it has no cheek; turning, half of one; ripe, as much as its tree's side of the sun gave it.
+      const K = T.cheek || [0, 0, 0], red = dry || x < m[0] ? -1 : K[0] + (K[1] - K[0]) * y - (x < m[0] + m[1] ? 0.4 : 0);
+      orb(B, at, ax, r * big, col, T.cheek ? red : -1, dry ? 0 : x < m[0] ? 0.5 : 1, sun, rnd);
+      return;
+    }
     berry(B, at, ax, r * big, col, shine, sun, rnd, flush);
     if (T.crown) crown(B, _hdAdd(at, _hdMul(ax, r * big * 1.94)), ax, r * big, dry ? C.crown2 : null);
   }
@@ -515,17 +653,19 @@
   // height its rim falls by).
   function cluster(B, o) {
     const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3, ripe = HANGS[st], hangs = ripe && !T.stands, spin = rnd() * 6.283;
+    const long = hangs && T.hangs || T.stalk, mid = T.turned ? long + TURNED[T.turned].mid * T.berry : 0;
     const wood = st === 'held' ? C.stalk2 : st === 'fruit' ? C.stalk1 : st === 'turn' ? handMix(C.green, C.stalk1, 0.45) : C.green;
     const sun = hangs ? _hdUnit([0.25, -0.8, 0.55]) : _hdUnit([0.25, 0.45, 0.8]), thick = T.thread * (ripe ? 1.15 : 1);
     const end = (at, ax, k) => (ripe ? kinFruit(B, at, ax, st, v, sun, rnd) : kin(B, at, ax, k, st, rnd));
     const stalk = (pts) => { handTube(B.pig, pts, (k) => thick * (1.25 - 0.4 * k), 3, handLit(wood, 0.2)); return handAlong(pts, 1).dir; };
-    if (T.form === 'umbel') {
+    if (T.form === 'umbel' || (T.pack && hangs)) {
       const hung = st === 'held' ? [[0, 0, T.held[v]]] : T.hung[v];
-      const knots = hangs ? hung.map((q) => [0, q[2]]) : T.knots[v], tip = knots[knots.length - 1][0], bow = T.sway[v];
+      const knots = hangs ? hung.map((q) => [0, q[2]]) : T.knots[v], tip = knots[knots.length - 1][0], bow = T.sway ? T.sway[v] : 0;
       // The twig they stand along, bowed a little toward the ground. In fruit the umbels hang from it, so there it
       // is a level piece of twig with its outer end up, near enough whichever way its shoot runs.
       const rod = hangs ? hung.map((q) => [0, q[0], q[1]]) : handPath([0, 0, 0], [0, Math.cos(bow), Math.sin(bow)], [0, Math.cos(bow), -Math.sin(bow)], tip * T.len, B.n(5, 2), 1);
       if (B.whole() && rod.length > 1) handTube(B.pig, rod, (k) => 0.0009 - 0.0003 * (hangs ? 1 - k : k), 4, handLit(C.rod, 0.05));
+      else if (hangs && T.pack) handTube(B.pig, [[0, 0, 0], rod[0]], (k) => 0.0021 + 0.0007 * k, B.n(6, 3), handLit(C.rod, 0.05));      // on a stout spur
       knots.forEach((knot, i) => {
         const on = hangs ? { at: rod[i], dir: [0, 1, 0] } : handAlong(rod, knot[0] / tip), last = i === knots.length - 1, turn = rnd() * 6.283;
         const out = hangs || last ? on.dir : handRing(on.dir, spin + i * 2.6, 0.95).t, n = st === 'late' ? Math.floor(knot[1] * 0.35) : knot[1];
@@ -535,8 +675,10 @@
         // The bud scales it came out of, and its stalks fanning from them, the outer ones widest.
         if (B.whole()) handLathe(B.pig, at, out, [[-0.0012, 0.0008], [0.0008, 0.0017], [0.0026, 0.0012]], hangs ? 6 : 3, (k) => handLit(handMix(C.scale, C.green, 0.5 * k), 0.1));
         for (let j = 0; j < n; j++) {
-          const wide = Math.sqrt((j + 0.4) / n), f = handRing(out, turn + j * 2.39996 + 0.4 * (rnd() - 0.5), hangs ? 0.2 + 0.75 * wide : 0.2 + 1.05 * wide);
-          const to = _hdUnit(_hdAdd(f.t, hangs ? [0, 0.9, 0] : [0, 0.12, -0.18])), l = T.stalk * (0.84 + 0.3 * rnd());
+          const wide = Math.sqrt((j + 0.4) / n), pack = T.pack && hangs;
+          const f = pack ? handRing(out, turn + j * 6.2832 / n, n > 1 ? Math.asin(Math.min(1, 1.04 * T.berry / (mid * Math.sin(Math.PI / n)))) : 0.22)
+            : handRing(out, turn + j * 2.39996 + 0.4 * (rnd() - 0.5), hangs ? 0.2 + 0.75 * wide : 0.2 + 1.05 * wide);
+          const to = pack ? f.t : _hdUnit(_hdAdd(f.t, hangs ? [0, 0.9, 0] : [0, 0.12, -0.18])), l = long * (pack ? 0.96 + 0.08 * rnd() : 0.84 + 0.3 * rnd());
           const pts = handPath(at, f.t, to, l, hangs ? B.n(4, 1) : 1, 1), tipAt = pts[pts.length - 1];
           if (B.whole()) { end(tipAt, stalk(pts), rnd()); continue; }
           // A metre off, a stalk is one sliver.
@@ -641,7 +783,7 @@
       key: key, makes: { flowers: true, fruit: true }, spread: K.spread,
       parts: [{
         name: 'raceme', len: K.len, wid: K.wid, variants: 3, far: K.far || 'cross', tile: 128, stage: stage,
-        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], ends: (s) => K.carry[s][2] || K.carry[s][0], how: (s) => (HANGS[s] && !K.stands ? 'hang' : 'along'),
+        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], ends: (s) => (K.carry[s][2] == null ? K.carry[s][0] : K.carry[s][2]), how: (s) => (HANGS[s] && !K.stands ? 'hang' : 'along'),
                back: (s) => (HANGS[s] && !K.stands ? (K.hung ? 0.25 : 0) : K.back == null ? 0.08 : K.back) },
         build: (B, o) => { T = K; build(B, o); },
       }],

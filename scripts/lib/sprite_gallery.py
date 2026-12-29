@@ -446,9 +446,10 @@ def _species_specimen(row: dict) -> dict:
     """
     spacing = row.get("spacing_m")
     canopy = float(spacing) * 1.5 if spacing else None
-    return dict(row,
-                mature_height_meters=row.get("mature_height_m"),
-                mature_canopy_m=canopy)
+    return dict(row,          # a fruit tree's record says both itself (V5.21)
+                mature_height_meters=(row.get("mature_height_m")
+                                      or row.get("mature_height_meters")),
+                mature_canopy_m=canopy or row.get("mature_canopy_m"))
 
 
 def _combo_specs():

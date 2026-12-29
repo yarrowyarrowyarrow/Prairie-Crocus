@@ -60,7 +60,8 @@ def _chunks():
 
 
 def _catalogue():
-    rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+    from src import fruit_trees
+    rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(fruit_trees.trees())
     return {" ".join(r["scientific_name"].replace("'", " ").split()[:2]).lower(): r for r in rows}
 
 

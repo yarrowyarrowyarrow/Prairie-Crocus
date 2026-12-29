@@ -187,7 +187,8 @@ HABIT_FORMS.off = true; got.off = of('rosa woodsii', 'thicket'); delete HABIT_FO
 console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
 
     def test_every_row_is_a_plant_of_the_catalogue(self):
-        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+        from src import fruit_trees
+        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(fruit_trees.trees())
         names = {" ".join(r["scientific_name"].split()[:2]).lower() for r in rows if r["plant_type"] in ("tree", "shrub")}
         genera = {n.split()[0] for n in names}
         self.assertEqual([k for k in self.rows if k not in (names if " " in k else genera)], [])

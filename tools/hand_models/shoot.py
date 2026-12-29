@@ -195,8 +195,7 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
     which one its pictures show, where that is not the one its place draws (the
     Wild Clematis is photographed female, for her plumes: V5.19)."""
     import model_references as mr
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     plan, routes, shots = spec(woody=True), {}, []
     tail = f"_{kind}" if kind else ""
     for i, sci in enumerate(names):
@@ -286,8 +285,7 @@ def jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0, views
     walks every camera that many degrees round the plant; ``variant`` 1 draws
     each as its model's other one (FIRST)."""
     import model_references as mr
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     plan, routes, shots = spec(), {}, []
     for i, sci in enumerate(names):
         row, want = rows[sci], plan.get(sci, {})
@@ -328,8 +326,7 @@ def loupe_jobs(names: list, out: Path, fields: tuple, months: tuple = (), up: tu
     (shot.cjs: ``loupe``), from the model as it stands there: its ``nth``
     thickest cluster of ``part`` between the heights ``up``, nearest first."""
     import model_references as mr
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     plan, routes, shots = spec(), {}, []
     for i, sci in enumerate(names):
         row, slug = rows[sci], mr.slug(sci)
@@ -401,8 +398,7 @@ def bed_jobs(names: list, out: Path, each: int = 5, months: tuple = (), by_rule:
     its edge sees them, one picture a month (the first plant's flowering month
     where none is given)."""
     import model_references as mr
-    rows = {r["scientific_name"]: r for r in json.loads(
-        (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     routes, shots, plan = {}, [], spec()
     what = mr.slug(names[0]) if len(names) == 1 else "bed"
     for month in months or (flower_month(rows[names[0]], plan.get(names[0], {})),):

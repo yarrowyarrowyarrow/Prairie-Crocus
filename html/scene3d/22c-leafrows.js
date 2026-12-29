@@ -256,6 +256,12 @@ const LEAF_BY_GENUS = {
            twig: { col: '#806556', old: '#726862', r: 0.0016 }, bud: { len: 0.008, wid: 0.0034, col: '#7a3a3a', lean: 0.5 } },
   prunus: { gap: 0.02, side: 0.065, stalk: 0.17, weight: 0.8, gloss: 0.5, stalkCol: '#8a5a40', twig: { col: '#744f47', old: '#6c5c57', r: 0.0013 },
             leaf: { teeth: 20, bite: 0.012, veins: 9, quilt: 0.08 }, bud: { len: 0.005, wid: 0.0026, col: '#6a3f2c', lean: 0.6 } },
+  // An apple's (V5.21) in tufts on short spurs along old wood, on woolly stalks; a pear's shine, on long slim ones that let them
+  // hang and turn (212675006, 130442744; 438245940).
+  malus: { gap: 0.022, side: 0.072, stalk: 0.32, weight: 0.65, light: 0.7, stray: 1.1, spur: 5, spurGap: 0.05, gloss: 0.3, back: [1.5, 1.45, 1.7], stalkCol: '#8f9468', twig: { col: '#7a5b4e', old: '#75685f', r: 0.0015 },
+           bud: { len: 0.006, wid: 0.0036, col: '#7a5648' } },
+  pyrus: { gap: 0.02, side: 0.07, stalk: 0.55, weight: 0.85, light: 0.7, stray: 1.1, spur: 6, spurGap: 0.045, gloss: 0.55, back: [1.3, 1.3, 1.5], stalkCol: '#93a35c', twig: { col: '#7d5f47', old: '#756a5e', r: 0.0015 },
+           bud: { len: 0.007, wid: 0.0034, col: '#6a4a38', lean: 0.4 } },
   crataegus: { gap: 0.015, side: 0.052, stalk: 0.28, weight: 0.4, spur: 5, spurGap: 0.028, gloss: 0.5,
                leaf: { teeth: 11, bite: 0.055, twice: true, from: 0.22, veins: 5, quilt: 0.12, sunk: 0.22 }, twig: { col: '#7a6152', old: '#77716a', r: 0.0014 },
                bud: { len: 0.004, wid: 0.0036, col: '#7a2f26', lean: 0.8 } },
@@ -343,6 +349,15 @@ const LEAF_BY_SPECIES = {
   'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
   // V5.19. Widest above the middle, plain to a third of the way up and saw-toothed over it, dark and leathery, and here and there a
   // straight thorn (368778585, 45568354, 169516516, 341376737); and small, grey with down, held up close to the twig (301972367, 430159382, 547708711).
+  // An orchard's (V5.21): an apple's broad, a third longer than wide, dull and finely toothed (130442744, 212675006); a pear's a
+  // rounded egg with a short point, all but toothless, shining (438245940); a plum's egg-shaped, wrinkled, round-toothed, out
+  // after its flowers (368507712, 245597043); a cherry's an ellipse with a drawn point, closely veined, hanging (230957265, 417602377).
+  'malus domestica': { early: 0.36, leaf: { wide: 0.72, peak: 0.47, foot: 0.05, tip: 0.6, base: 0.55, point: 0.05, teeth: 22, bite: 0.014, veins: 7, pale: 0.26, quilt: 0.09, sunk: 0.18, fold: 0.26, droop: 0.4, cup: 0.1 } },
+  'pyrus communis': { early: 0.32, leaf: { wide: 0.7, peak: 0.4, foot: 0.05, tip: 0.6, base: 0.5, point: 0.1, teeth: 0, veins: 8, pale: 0.3, quilt: 0.03, sunk: 0.12, fold: 0.3, droop: 0.42, wave: 0.05 } },
+  'prunus domestica': { late: true, stalk: 0.2, weight: 0.6, gloss: 0.3, spur: 4, spurGap: 0.05, stalkCol: '#8a9560', back: [1.45, 1.4, 1.6], leaf: { wide: 0.6, peak: 0.52, foot: 0.08, tip: 0.62, point: 0.05, teeth: 20, bite: 0.016, veins: 7, pale: 0.26, quilt: 0.12, sunk: 0.26, fold: 0.3, droop: 0.4 },
+                        twig: { col: '#74504a', old: '#6c5f59', r: 0.0013 }, bud: { len: 0.004, wid: 0.0024, col: '#5e4038' } },
+  'prunus cerasus': { early: 0.22, stalk: 0.24, weight: 1, gloss: 0.6, spur: 4, spurGap: 0.05, stalkCol: '#9a8a56', back: [1.35, 1.35, 1.5], leaf: { wide: 0.55, peak: 0.52, foot: 0.1, tip: 0.66, point: 0.11, teeth: 26, bite: 0.013, twice: true, veins: 10, pale: 0.26, quilt: 0.1, sunk: 0.26, fold: 0.34, droop: 0.55 },
+                      twig: { col: '#7a4e40', old: '#6f5c52', r: 0.0014 }, bud: { len: 0.005, wid: 0.003, col: '#6e4232' } },
   'crataegus douglasii': { stalk: 0.2, gloss: 0.5, weight: 0.35, back: [1.35, 1.3, 1.4], leaf: { wide: 0.64, peak: 0.6, foot: 0.03, tip: 0.5, base: 0.75, teeth: 9, bite: 0.075, from: 0.36, veins: 5, pale: 0.22, quilt: 0.05, sunk: 0.17, fold: 0.18 },
     twig: { col: '#6d5b51', old: '#857c73', r: 0.0014, spines: { each: 1, few: 0.2, len: 0.024, wide: 0.0010, col: '#5b3a30' } }, bud: { len: 0.0035, wid: 0.0034, col: '#7a3428', lean: 0.8 } },
   'salix brachycarpa': { gap: 0.0082, side: 0.046, angle: 0.5, stalk: 0.05, lean: 0.62, weight: 0.12, light: 0.4, flat: 0.25, flip: 0.24, gloss: 0.08, through: 0.32, back: [1.3, 1.3, 1.42],

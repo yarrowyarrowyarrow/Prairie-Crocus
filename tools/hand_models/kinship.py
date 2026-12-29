@@ -73,7 +73,8 @@ def render() -> str:
     # A woody plant is made in parts on the body the app already grows (V4.57,
     # docs/plans/woody-by-hand/design.md): it counts once its model is there.
     # One, the Wild Raspberry, is made whole in the herbs' kit (V4.70).
-    woody = w._models()
+    known = {" ".join(s.split()[:2]).lower() for s in rows}               # an orchard's trees (V5.21) are not of the catalogue
+    woody = {name: model for name, model in w._models().items() if name in known}
     whole = [s for s in likely.groups() if " ".join(s.split()[:2]).lower() in t._models()
              and rows[s].get("plant_type") in ("shrub", "tree", "vine") and rows[s].get("woody_stems")]
     listed, seen, made = likely.groups(), reviewed(), dict(t._models(), **woody)

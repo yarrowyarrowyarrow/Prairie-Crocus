@@ -112,7 +112,9 @@ def _with_three(body):
 
 
 def _catalogue():
-    rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
+    """Every body the layer may draw: the catalogue's plants and an orchard's trees (V5.21)."""
+    import model_references as mr
+    rows = mr.rows_by_name().values()
     return {" ".join(r["scientific_name"].replace("'", " ").split()[:2]).lower(): r for r in rows}
 
 
@@ -951,7 +953,9 @@ class TheTools(unittest.TestCase):
     def test_every_photograph_a_row_names_is_one_of_that_plants(self):
         """V5.02: fourteen numbers written from memory were nobody's, and the
         next reader would have looked for them in vain."""
-        found = json.loads((pathlib.Path(ROOT) / "data" / "fetched" / "photo_candidates.json").read_text(encoding="utf-8"))
+        found = {}
+        for name in ("photo_candidates", "fruit_tree_photos"):      # the second an orchard's trees, V5.21
+            found.update(json.loads((pathlib.Path(ROOT) / "data" / "fetched" / f"{name}.json").read_text(encoding="utf-8")))
         rows = json.loads((pathlib.Path(ROOT) / "tools" / "hand_models" / "woody_shots.json").read_text(encoding="utf-8"))
         for name, row in rows.items():
             have = {p["photo"] for group in found[name]["groups"].values() for p in group}
@@ -1107,8 +1111,7 @@ def _scenes():
     import model_references as mr
     import render_yard as ry
     ry.use_throwaway_database()
-    rows = {r["scientific_name"]: r for r in
-            json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+    rows = mr.rows_by_name()
     scenes = {}
 
     def add(name, sci, month, quality, by_rule=False):
