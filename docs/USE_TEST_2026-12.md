@@ -207,6 +207,9 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
   of the Overview. (You decided the View menu keeps it for *Advanced tools*. I would look at that again.)
 - **Strawberries and other mats stay separate tufts in 3D**, so a bed the plan calls 70% covered looks half
   bare in its fifth summer.
+- **Mulch means wood chips, everywhere.** You asked on the 29th whether gravel is told apart: as what a path is made of,
+  and nowhere else. A rock garden is told to buy wood chips as a bed is. What a choice of the two would carry is in the
+  backlog, and waits for your yes.
 - **The Overview counts the ground under a spruce as "bare"**, though a plan is right to plant nothing there.
 - **Twelve months of rain add up to 472 mm** where the year beside them says 456, in the figures the app ships
   for Edmonton. The picture shows both.
