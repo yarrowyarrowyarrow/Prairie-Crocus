@@ -221,5 +221,15 @@ so the two show the same twig (V4.69). `sheets.py --woody` lays a shrub's, a
 tree's or a vine's pictures out, before over after, from its row in
 `woody_shots.json`.
 
+**`sketch.py`** (V5.19) draws the body alone, from the side, in two seconds and with no
+browser: the wood, the leaf cards and the outline the catalogue records. A species may be
+followed by settings laid over its row of `HABITS` (`html/scene3d/22h-habit.js`), so several
+can be set side by side before any picture is taken. The two numbers to read are **how tall
+and how wide it was built**: a body far from 1 is squeezed to its size, and its leaves with it.
+
+```bash
+python tools/hand_models/sketch.py S/bodies.png "Rhus aromatica" "Rhus aromatica" '{"fill": 0.3, "stems": 2}'
+```
+
 Software rendering changes light and edges, not shapes or sizes; what only a
 graphics card can show is in `docs/OWNER_CHECKS.md`.

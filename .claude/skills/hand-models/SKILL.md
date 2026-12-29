@@ -437,6 +437,30 @@ Read this before step 3. Each cost a round of pictures at least once.
   (`tests/test_scene_season.py`): a stage is read from the plant's own
   windows with `handPhase`, never `month <= 3`.
 
+**Trees and shrubs, the thirty of V5.02 to V5.19:**
+
+- **A body squeezed to its size.** What grows wider or taller than is recorded is scaled down, leaves
+  and all, and they come out narrow. `sketch.py` prints both numbers in two seconds: settle the
+  body there before the first picture.
+- **A broom drawn as an umbrella.** A sagebrush's leaves stand along upright wands; hung by a tree's
+  rule they lie flat, tier over tier. Its row of `HABITS` says `brush`, how steeply they rise (V5.19).
+- **Flowers down to the lawn.** `sit.ends` puts a share of them on *every* card of the crown, the low
+  and the inner ones too. A shrub that flowers at its top says `over`, the share of its height below
+  which none stands, with more standing parts and `ends` at nought (V5.19).
+- **The lighter build is what is seen.** At Lifelike the whole parts share 35,000 triangles, so of a big raceme
+  six are whole and the rest are the lighter one, half a metre from the eye. Judge that one, and give
+  it the bits that make the plant (`bits`, `22zb-sagebrush.js`), not a smooth lump of its colour.
+- **A long thin part as a plank.** A spike's far picture is a square stretched over its box, and smeared
+  smooth by the filter. It is read along its length now (`WOODY_PARTS.aniso`), and a spike whose
+  surface is lumps says so with lumps, not with a colour (the Winterfat, V5.19).
+- **A genus's bud on every kin.** Two willows' winter twigs were bright orange: their genus's bud, long
+  and close, on a shrub of fine twigs. Photograph January of every kin, not only the month of the sheet.
+- **A felted leaf beside a green one.** Leaves drawn by another builder (those on a catkin's own twig)
+  take the plant's plain green. `handLeaf`'s `shade` may be a tint (V5.19). `greens.py` reads no
+  grey leaf: read it off the photograph's sunlit pixels, and look at the whole plant.
+- **The older kin, beside the new one.** The Silver Sagebrush of V5.16 was right alone and wrong the day
+  the Big Sagebrush stood next to it. When a second kin is made, photograph the first again.
+
 ## Budgets
 
 `check.py` prints them and `tests/test_hand_models.py` holds them: a light

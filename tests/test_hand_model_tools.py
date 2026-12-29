@@ -1,5 +1,5 @@
 """
-tests/test_hand_model_tools.py — four of tools/hand_models/'s tools (V4.79, F369).
+tests/test_hand_model_tools.py — some of tools/hand_models/'s tools (V4.79, F369).
 
 ``walk.py`` writes the two designs the owner walks through to look at the
 plants made by hand. If one of them missed a plant, or stood it inside its
@@ -8,7 +8,8 @@ far a crown's green is from its photographs', and the viewer's table of tints
 was written from it. ``shoot.py --loupe`` and ``compare.py`` (V4.88) put one
 spikelet beside its photograph, and read the colour of either, and ``--bed``
 stands five of each plant in one bed. ``check.py`` finds a light plant that
-would lay black bars on the ground beside a see-through one.
+would lay black bars on the ground beside a see-through one. ``sketch.py``
+(V5.19) draws a shrub's body, by which its settings are chosen.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ import gather  # noqa: E402
 import greens  # noqa: E402
 import shoot  # noqa: E402
 import side  # noqa: E402
+import sketch  # noqa: E402
 import walk  # noqa: E402
 
 try:
@@ -222,6 +224,23 @@ class TheFlatSideView(unittest.TestCase):
         self.assertGreater(top, 0.8 * got["high"])
         self.assertLess(top, 1.12 * got["high"], "the frame would cut its heads off")
         self.assertLess(max(abs(x) for _, pts, _ in found for x, _ in pts), 0.8 * got["wide"] + 1e-6)
+
+
+class TheSketch(unittest.TestCase):
+    def test_settings_go_with_the_plant_before_them(self):
+        self.assertEqual(sketch.jobs_of(["Rhus aromatica", "Artemisia cana Pursh", '{"up": 1.5}']),
+                         [("rhus aromatica", {}), ("artemisia cana", {"up": 1.5})])
+
+    @skip_without_node
+    def test_a_body_is_as_big_as_recorded_and_a_setting_changes_that_one_alone(self):
+        plain, tall, again = sketch.grown([("artemisia cana", {}), ("artemisia cana", {"brush": 0.05, "crown": "vase"}), ("artemisia cana", {})])
+        for one in (plain, again):
+            for share in one["built"]:
+                self.assertAlmostEqual(share, 1, delta=0.25)
+            self.assertLess(one["triangles"], one["budget"] * 1.02)
+            self.assertGreater(one["ends"], 50)
+        self.assertEqual(plain["cards"], again["cards"], "what was laid over a row stayed there")
+        self.assertNotEqual(plain["cards"], tall["cards"])
 
 
 class TheBed(unittest.TestCase):
