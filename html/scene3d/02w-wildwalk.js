@@ -45,10 +45,10 @@ Object.assign(GROUND_LOOK, {
   sedge_meadow: _wwLit('sedge_meadow', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.4, 0.26, 1.3, 0.4] }),
   forest: _wwLit('forest', { vary: [0.14, 0.34, 0.4], glow: 0.12, turf: [2.2, 0.1, 1.1, 0.1] }),
   mountain: _wwLit('mountain', { vary: [0.14, 0.34, 0.4], glow: 0.1, turf: [2.2, 0.09, 1.1, 0.1] }),
-  moss: { of: 'moss', vary: [0.12, 0.24, 0.5], shine: 0.02, glow: 0.12, cut: true, shore: true, soft: 0.7, rag: 0.9 },
+  moss: { of: 'moss', vary: [0.12, 0.24, 0.5], shine: 0.02, glow: 0.12, cut: true, shore: true, soft: 1.3, rag: 1.5 },
   leaf_floor: { of: 'leaf_floor', vary: [0.08, 0.18, 0.2], shine: 0.02, glow: 0.04, cut: true, shore: true, soft: 1.7, rag: 0.9 },
   needle_floor: { of: 'needle_floor', vary: [0.08, 0.2, 0.16], shine: 0.02, glow: 0, cut: true, shore: true, soft: 1.4, rag: 0.9 },
-  bare_soil: { of: 'crust', tint: [0.98, 0.95, 0.9], vary: [0.13, 0.2, 0.06], shine: 0.01, glow: 0, cut: true, shore: true, soft: 0.6, rag: 0.8 },
+  bare_soil: { of: 'crust', tint: [0.72, 0.74, 0.68], vary: [0.13, 0.2, 0.06], shine: 0.01, glow: 0, cut: true, shore: true, soft: 1.0, rag: 1.5 },
 });
 // (Each month's own square is its own colour; in spring what the winter bleached has a little green in it.)
 for (const [kind, waking] of Object.entries({ parkland: [0.94, 1.0, 0.92], mixedgrass: [0.97, 1.0, 0.98], foothills: [0.95, 1.0, 0.95], streamside: [0.9, 1.0, 0.86], sedge_meadow: [0.94, 1.0, 0.9], forest: [1, 1, 1], mountain: [1, 1, 1] }))
