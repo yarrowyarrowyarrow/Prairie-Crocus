@@ -224,6 +224,28 @@ class TestTheFlyout(unittest.TestCase):
         self.assertEqual(self.fly.geometry().right(),
                          self.map.geometry().right() - 8)
 
+    def test_place_is_whole_beside_the_3d(self):
+        """Half the map gone to the 3D view, *Place Joe-Pye Weed on the map*
+        shared its line with two more buttons and read "lace Joe… or"."""
+        page = self.fly.page
+        page.set_advanced_tools(True)
+        place, mix, swap = page._place_btn, page._mix_btn, page._swap_btn
+        for wide, one_line in ((913, True), (512, False)):
+            self.column.resize(wide, 623)
+            self.fly.show_plant(_saskatoon(), placed=4)
+            for _ in range(4):
+                self._app.processEvents()
+            with self.subTest(map=wide):
+                at = {b: b.mapTo(page, b.rect().topLeft())
+                      for b in (place, mix, swap)}
+                below = at[mix].y() >= at[place].y() + place.height()
+                self.assertEqual(below, not one_line)
+                self.assertEqual(at[mix].y(), at[swap].y())
+                words = place.fontMetrics().horizontalAdvance(place.text())
+                self.assertLessEqual(words, place.width() - 4, place.text())
+                self.assertLess(at[mix].x() + mix.width(), at[swap].x())
+                self.assertLessEqual(at[swap].x() + swap.width(), page.width())
+
     def test_focus_lands_on_place(self):
         self.column.activateWindow()
         self.fly.show_plant(_saskatoon(), focus=True)

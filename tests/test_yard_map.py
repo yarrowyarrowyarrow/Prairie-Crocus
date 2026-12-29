@@ -15,7 +15,8 @@ Boots ``html/map.html`` in headless Chromium through ``html/yard_map_probe.html`
   from its right-click menu (which no longer removes at once) and by R with the
   pointer over it, and a turned rectangle is drawn turned, including one loaded
   from a design;
-* an existing building mark still removes on a right-click;
+* an existing building mark is removed from its right-click's menu, and no
+  longer by the right-click itself (V5.13, F488);
 * an existing hedge (V3.75) is a solid band with no dots, labelled by what it
   is, and its right-click menu, like a fence's, only removes;
 * a line finishes on a click of its last point and closes on a click of its
@@ -80,8 +81,8 @@ class TheYardOnTheMap(unittest.TestCase):
     def test_a_turned_one_is_drawn_turned_on_open(self):
         self.assertEqual(self.m["loaded_turned"]["bearing"], 90)
 
-    def test_an_existing_building_still_removes(self):
-        self.assertEqual(self.m["existing"]["removed"], 1)
+    def test_an_existing_building_is_removed_from_its_menu(self):
+        self.assertEqual(self.m["existing"], {"at_once": 0, "removed": 1})
 
     # ── An existing hedge (V3.75) ────────────────────────────────────────────
 

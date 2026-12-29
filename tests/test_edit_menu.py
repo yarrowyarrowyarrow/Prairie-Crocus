@@ -101,6 +101,14 @@ class SelectAllInThePage(unittest.TestCase):
         self.assertEqual(self.m["boundary_and_measure_hidden"],
                          ["plant", "plant"])
 
+    def test_escape_lets_go_of_it(self):
+        """Pressed on the map, where the key stops: the window's own Escape
+        always did, and only while something else had the focus (V5.13)."""
+        for mode, told in (("select", ["none"]), ("none", [])):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.m["escape"][mode], {
+                    "kinds": [], "count": 0, "badge": False, "told": told})
+
     def test_an_empty_map_selects_nothing(self):
         self.assertEqual(self.m["empty"], {"kinds": [], "count": 0})
 
@@ -242,6 +250,17 @@ class TheMenuInTheWindow(unittest.TestCase):
         self.assertEqual(gone.call_count, 2)
         win.map_widget.bridge.onSelectionCount(0)
         self.assertFalse(delete.isEnabled())
+
+    def test_the_select_button_goes_out_with_the_tool(self):
+        """Lit after Esc, with a drag moving the map again (V5.13)."""
+        bar = self._win.toolbar
+        for put_down in (bar.reset_draw_buttons, bar.enter_plant_mode,
+                         bar._on_cancel):
+            for act in bar._draw_group.actions():
+                with self.subTest(by=put_down.__name__, tool=act.text()):
+                    act.setChecked(True)
+                    put_down()
+                    self.assertFalse(act.isChecked())
 
     def test_select_all_selects_on_the_map(self):
         win = self._win

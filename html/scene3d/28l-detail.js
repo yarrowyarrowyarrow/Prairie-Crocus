@@ -26,8 +26,8 @@
 //     290 in Lifelike, and on the graphics card as much again. When no month
 //     stands, is kept or is being made in a Detail, its bodies go (stepDetails).
 
-// What the line at the top left says while another is on its way, after what it says of the yard and before the
-// timeline's button (25b-timeline.js). (Of a yard that stands without its plants it says that they are.)
+// What the line at the top left says while another is on its way, after what it says of the yard. (Of a yard that stands
+// without its plants it says that they are.)
 function detailSays() {
   const hud = document.getElementById('hud'), was = document.getElementById('detail-word');
   if (was) was.remove();
@@ -35,7 +35,7 @@ function detailSays() {
   const word = document.createElement('span');
   word.id = 'detail-word';
   word.textContent = ' \u00a0·\u00a0 drawing it in ' + (DETAIL.wanted > DETAIL.now ? 'more' : 'less') + ' detail…';
-  hud.insertBefore(word, document.getElementById('timeline-chip'));
+  hud.appendChild(word);
 }
 
 // From the loop (28k-kept.js stepKept), when there is nothing else to be let go.

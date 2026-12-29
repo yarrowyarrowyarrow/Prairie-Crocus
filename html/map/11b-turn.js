@@ -8,10 +8,11 @@
     // same group-move a drag sends, so it is one undo step and saved like one.
     //
     // A community placed in a row or grid is one group of many communities;
-    // the turn takes the one clicked (its communityId), not the whole row.
+    // the turn takes the one clicked (its communityId), not the whole row. A
+    // plan is one group too, and a plant of it in no community has none (V5.13).
 
     function turnMenuItems(pd) {
-      if (!pd || !(pd.communityId || pd.groupId)) return [];
+      if (!pd || !(pd.communityId || (pd.groupId && !_planGroups[pd.groupId]))) return [];
       var scope = pd.communityId ? 'community' : 'group';
       if (_markersInScope(pd, scope).length < 2) return [];
       return [

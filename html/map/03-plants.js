@@ -57,7 +57,7 @@
         fillColor:   look.fillColor,
         fillOpacity: look.fillOpacity,
         renderer:    canvasRenderer,
-      }).bindTooltip(escH(commonName) + '<br><span style="color:#b0bec5;font-size:12px">Right-click for options</span>',
+      }).bindTooltip(plantTip,                              // 05j-plants-first.js
           { permanent: false, className: 'plant-marker-label' })
         .addTo(plantLayerGroup);
 
@@ -69,6 +69,8 @@
 
       circle.on('click', function(e) {
         L.DomEvent.stop(e);
+        // The tool's in hand, as on a bed: what is drawn there is scenery.
+        if (toolInHand()) { onMapClick(e); return; }
         if (e.originalEvent && (e.originalEvent.shiftKey || e.originalEvent.ctrlKey || e.originalEvent.metaKey)) {
           toggleSelection(circle._pd);
         } else {
@@ -79,7 +81,7 @@
 
       circle.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
-        showPlantContextMenu(e, circle);
+        if (!rightClickGivesUp()) showPlantContextMenu(e, circle);
       });
 
       // Drag-to-reposition: a singleton plant moves alone; a plant
@@ -98,10 +100,10 @@
     }
 
     // Build a right-click menu for a plant marker. Offers single delete,
-    // delete-group (when this marker is part of a multi-plant placement),
-    // and bulk-delete-selection (when ≥1 plant is selected and this is one
-    // of them). Reuses the showContextMenu pattern established by the
-    // sun path.
+    // delete-group (when this marker is part of a multi-plant placement; a
+    // plan is one, and its line comes last, V5.13), and bulk-delete-selection
+    // (when ≥1 plant is selected and this is one of them). Reuses the
+    // showContextMenu pattern established by the sun path.
     function showPlantContextMenu(e, circle) {
       var pd = circle._pd;
       var ev = e.originalEvent;
@@ -117,12 +119,12 @@
       }
 
       // Group delete only if this plant belongs to a multi-plant group.
-      if (pd.groupId && _groupSize(pd.groupId) >= 2) {
-        items.push({
-          label: 'Delete group (' + _groupSize(pd.groupId) + ' plants)',
-          action: function() { deletePlantGroup(pd.groupId); }
-        });
-      }
+      var gSize = _groupSize(pd.groupId), plan = _planGroups[pd.groupId];
+      var whole = gSize < 2 ? [] : [{
+        label: 'Delete ' + (plan ? 'the whole plan' : 'group') + ' (' + gSize + ' plants)',
+        action: function() { deletePlantGroup(pd.groupId); }
+      }];
+      if (!plan) items = items.concat(whole);
       if (typeof turnMenuItems === 'function') items = items.concat(turnMenuItems(pd));
       if (typeof mulchMenuItems === 'function') items = items.concat(mulchMenuItems(pd));
       // "The nursery is out" (F91, V2.58) — above Remove, being the
@@ -137,6 +139,7 @@
         label: 'Remove this plant',
         action: function() { _removeSinglePlantMarker(pd.markerId); }
       });
+      if (plan) items = items.concat(whole);
 
       showContextMenu(ev.clientX, ev.clientY, items);
     }
@@ -187,6 +190,9 @@
     // (a row/grid/circle of communities or singles), one community instance
     // within that grouping, and the single plant itself. Dragging moves one
     // scope at a time; clicking the plant narrows the scope (broadest first).
+    // A plan is one group too, and is not dragged as one: its plant moves by
+    // itself, and a second click takes the community it was planted in (V5.13,
+    // F487; a drag moved the whole plan, docs/archive/USE_TEST_V3.37.md, U6).
     //
     // _scopesFor returns the distinct, non-trivial scopes for a marker,
     // ordered broadest → narrowest. Scopes whose member set duplicates a
@@ -199,20 +205,33 @@
       if ((_selectedPlantCount() >= 2 || selectedItems.length >= 2) &&
           _selectionContains({ kind: 'plant', markerId: pd.markerId })) {
         scopes.push({ name: 'selection', size: _selectedPlantCount(), label:
-          selectedItems.length > _selectedPlantCount() ? 'everything selected' : 'selection' });
+          selectedItems.length > _selectedPlantCount() ? 'everything selected' : 'the plants selected' });
       }
       var gSize = pd.groupId ? _groupSize(pd.groupId) : 0;
       var cSize = pd.communityId ? _communitySize(pd.communityId) : 0;
+      if (_planGroups[pd.groupId]) {
+        scopes.push({ name: 'plant', size: 1, label: 'this plant' });
+        if (cSize >= 2) scopes.push({ name: 'community', size: cSize, label: 'its community' });
+        return scopes;
+      }
       if (pd.groupId && gSize >= 2) {
-        scopes.push({ name: 'group', size: gSize, label: 'whole grouping' });
+        scopes.push({ name: 'group', size: gSize, label: 'its whole group' });
       }
       // Community only when it is a proper, multi-plant subset of the group,
       // or the only multi-plant scope when there is no broader group.
       if (pd.communityId && cSize >= 2 && (cSize < gSize || gSize < 2)) {
-        scopes.push({ name: 'community', size: cSize, label: 'this community' });
+        scopes.push({ name: 'community', size: cSize, label: 'its community' });
       }
       scopes.push({ name: 'plant', size: 1, label: 'this plant' });
       return scopes;
+    }
+
+    // What a drag would move now, and what another click makes of it.
+    function _scopeWords(pd) {
+      var scopes = _scopesFor(pd), at = _dragScopeIndex % scopes.length;
+      var s = scopes[at], next = scopes[(at + 1) % scopes.length];
+      return 'Drag to move ' + s.label + (s.size > 1 ? ' (' + s.size + ' plants)' : '') +
+        (next === s ? '' : ' · click again for ' + next.label);
     }
 
     // Markers belonging to a given scope, relative to an anchor marker's _pd.
@@ -243,24 +262,15 @@
     var _scopeHighlighted = [];   // markers currently restyled for feedback
     var _scopeAnchorId = null;    // marker whose tooltip shows the scope hint
 
-    function _defaultPlantTooltip(commonName) {
-      return escH(commonName) +
-        '<br><span style="color:#b0bec5;font-size:12px">Right-click for options</span>';
-    }
-
     function _clearScopeHighlight() {
       for (var i = 0; i < _scopeHighlighted.length; i++) {
         var m = _scopeHighlighted[i];
         if (m && m.setStyle) m.setStyle(plantMarkerStyle(plantColour(m._pd)));
       }
       _scopeHighlighted = [];
-      if (_scopeAnchorId) {
-        var a = plantMarkers[_scopeAnchorId];
-        if (a && a._pd && a.setTooltipContent) {
-          a.setTooltipContent(_defaultPlantTooltip(a._pd.commonName));
-        }
-        _scopeAnchorId = null;
-      }
+      var a = _scopeAnchorId && plantMarkers[_scopeAnchorId];
+      _scopeAnchorId = null;
+      if (a && a.setTooltipContent) a.setTooltipContent(plantTip);
     }
 
     function _applyScopeHighlight(pd, scope) {
@@ -274,18 +284,10 @@
       }
       _scopeHighlighted = markers;
       // Name the active scope on the anchor marker's tooltip so the user can
-      // see what a drag will move, and that further clicks narrow it.
+      // see what a drag will move, and what a further click makes of it.
       var anchor = plantMarkers[pd.markerId];
-      if (anchor && anchor.setTooltipContent) {
-        var more = _scopesFor(pd).length > 1 ? ' — click to narrow' : '';
-        anchor.setTooltipContent(
-          escH(pd.commonName) +
-          '<br><span style="color:#b0bec5;font-size:12px">Move: ' +
-          escH(scope.label) + ' (' + scope.size +
-          (scope.size === 1 ? ' plant' : ' plants') + ')' + more + '</span>'
-        );
-        _scopeAnchorId = pd.markerId;
-      }
+      _scopeAnchorId = pd.markerId;
+      if (anchor && anchor.setTooltipContent) anchor.setTooltipContent(plantTip);
     }
 
     // Advance the scope cycle for a clicked marker and refresh the highlight.
@@ -315,6 +317,9 @@
       if (ev && (ev.shiftKey || ev.ctrlKey || ev.metaKey)) return;
       // Left button only — middle/right shouldn't arm a drag.
       if (ev && ev.button !== undefined && ev.button !== 0) return;
+      // One in a bed, or of a plan, is clicked first: till then a press there
+      // moves the map (05j-plants-first.js).
+      if (!plantTakesPress(circle._pd, ev)) return;
       // Stop propagation so the map's panning handler doesn't also see
       // this mousedown. Don't call preventDefault — we still want the
       // click to fire if the user doesn't drag.
@@ -333,6 +338,7 @@
         armed:    false,
         mode:     null,
         groupId:  null,
+        stays:    plantClickedFirst(circle._pd, ev),   // picked up till it is put down
       };
     }
 
@@ -419,10 +425,9 @@
       if (typeof windShadowDragEnd === 'function') windShadowDragEnd();
       if (!st.armed) return;     // just a click, nothing to commit
       // A completed drag resets the scope cycle — the next fresh interaction
-      // starts at the broadest scope again.
-      _dragScopeMarkerId = null;
-      _dragScopeIndex = 0;
-      _clearScopeHighlight();
+      // starts at the broadest scope again. One that had to be clicked first
+      // stays in the hand, for a second nudge.
+      if (!st.stays || st.scopeName === 'selection') dropPick();
       // Build the per-marker payload Python needs to update its own state.
       // Mirror the originals list so the receiver can pair old/new positions
       // and push a single undo entry for the whole move.
@@ -468,18 +473,18 @@
       }
     }
 
-    // Delete every plant sharing the given group id. Emits onPlantRemoved
-    // per marker so Python state stays consistent without a new bulk slot.
+    // Delete every plant sharing the given group id, told to Python at once:
+    // one step to undo (it was one for each plant until V5.13).
     function deletePlantGroup(groupId) {
       if (!groupId) return;
-      var keys = Object.keys(plantMarkers);
-      for (var i = 0; i < keys.length; i++) {
-        var mid = keys[i];
-        var c = plantMarkers[mid];
-        if (c._pd && c._pd.groupId === groupId) {
-          _removeSinglePlantMarker(mid);
-        }
-      }
+      var gone = [];
+      Object.keys(plantMarkers).forEach(function(mid) {
+        var pd = plantMarkers[mid]._pd;
+        if (!pd || pd.groupId !== groupId) return;
+        gone.push({ plantId: pd.plantId, lat: pd.lat, lng: pd.lng });
+        _removeSinglePlantMarker(mid, true);
+      });
+      if (gone.length && bridge) bridge.onPlantsRemovedBatch(JSON.stringify(gone));
     }
 
     // Called by Python after a single-click placement so the freshly created

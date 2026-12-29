@@ -91,8 +91,9 @@ def remove_species(main, plant_id: int) -> None:
     n = len(recs)
     resp = QMessageBox.question(
         main, "Remove plants",
-        f"Remove all {n} placed {name}{'s' if n != 1 else ''} from the "
-        "design? (Undo restores them.)",
+        f"Remove all {n} {name} plants from the design? (Undo puts them back.)"
+        if n > 1 else
+        f"Remove the {name} from the design? (Undo puts it back.)",
         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         QMessageBox.StandardButton.No)
     if resp != QMessageBox.StandardButton.Yes:

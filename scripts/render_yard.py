@@ -567,8 +567,11 @@ def main(argv=None) -> int:
     width, height = (int(v) for v in args.size.lower().split("x"))
 
     if args.design:
-        with open(args.design, encoding="utf-8") as fh:
-            lot = json.load(fh)
+        # As the app opens one: its plants found by name, for their numbers are
+        # those of the catalogue it was saved with (V5.13; every plant of a
+        # design saved elsewhere had been drawn as the same stand-in).
+        from src.project import load_project
+        lot = load_project(args.design)
         name = os.path.basename(args.design).split(".")[0]
     else:
         print("planning the review lot…")

@@ -15,7 +15,10 @@
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; background: #1a1a2e; }
+    /* The font is for what the scripts add beside the map: the right-click
+       menus were in the browser's own, a serif (V5.13). */
+    html, body { width: 100%; height: 100%; background: #1a1a2e;
+                 font-family: 'Segoe UI', Arial, sans-serif; }
     #map { width: 100%; height: 100%; }
 
     .plant-marker-label {
@@ -274,6 +277,9 @@
     /* What was pressed with the mouse wears no frame (V5.13): a thing with a
        tip takes the browser's focus, and its orange box stayed round the house. */
     .leaflet-container:not(.sp-keyboard) path.leaflet-interactive:focus { outline: none; }
+    /* Drawn ground under the pointer and no plant: the plants' canvas, which
+       covers the map, lets the ground have it (map/05j-plants-first.js, V5.13). */
+    .leaflet-container.sp-ground .leaflet-overlay-pane canvas { pointer-events: none; }
     /* Idle, over a boundary: it can be pressed to edit it (boundaryHover,
        V3.11). Not while the map is being dragged, which keeps its own hand. */
     body:not(.leaflet-dragging) .leaflet-container.sp-over-boundary { cursor: pointer; }
@@ -313,6 +319,7 @@
   <script src="map/05g-runoff.js"></script>
   <script src="map/05h-planted-areas.js"></script>
   <script src="map/05i-drawing.js"></script>
+  <script src="map/05j-plants-first.js"></script>
   <script src="map/06-overlays.js"></script>
   <script src="map/06b-contours.js"></script>
   <script src="map/06c-one-picture.js"></script>

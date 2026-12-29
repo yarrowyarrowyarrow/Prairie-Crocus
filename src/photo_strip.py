@@ -13,6 +13,11 @@ own photograph, then the order the owner picked, the flower first.
 The strip warms its own photographs, off the UI thread, and redraws when one
 lands; ``qt_safety.emit_if_alive`` keeps a fetch that finishes after the page
 moved on from emitting into a deleted widget.
+
+**It takes the width it is given** (V5.13, F489). Its photograph was 320 px wide
+wherever it stood, and six thumbnails are 308, so on a narrower page (the plant's
+page over a map with the 3D beside it) every line of that page ran past its edge
+and was cut there.
 """
 
 from __future__ import annotations
@@ -34,7 +39,10 @@ _THUMB_STYLE = (
     "border: 1px solid #455a64; border-radius: 4px; } "
     "QToolButton:checked { border: 2px solid #ffe082; }")
 THUMB = 48
+GAP = 4
 HEIGHT = 240
+#: The least it asks for, and the least a thumbnail is (src/target_size.py).
+LEAST_WIDTH, LEAST_THUMB = 160, 24
 
 
 def credit_for(photo: dict) -> str:
@@ -57,13 +65,15 @@ class PhotoStrip(QWidget):
         super().__init__(parent)
         self._photos = [p for p in photos or [] if (p.get("url") or "").strip()]
         self._name = name or "this plant"
-        self._width = width
+        self._width = self._room = width
+        self._pix = QPixmap()
         self._on_select = on_select
         self._selected = selected if 0 <= selected < len(self._photos) else 0
         col = QVBoxLayout(self)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(4)
         self._big = QLabel()
+        self._big.setWordWrap(True)
         self._big.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse)
         col.addWidget(self._big)
@@ -78,7 +88,7 @@ class PhotoStrip(QWidget):
         self._thumbs: list = []
         if len(self._photos) > 1:
             row = QHBoxLayout()
-            row.setSpacing(4)
+            row.setSpacing(GAP)
             group = QButtonGroup(self)
             group.setExclusive(True)
             for i, photo in enumerate(self._photos):
@@ -112,6 +122,32 @@ class PhotoStrip(QWidget):
             self._on_select(index)
         self._paint()
 
+    # ── Its width ───────────────────────────────────────────────────────────
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(LEAST_WIDTH, super().minimumSizeHint().height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        room = min(self._width, max(LEAST_WIDTH, self.width()))
+        if room != self._room:
+            self._room = room
+            self._fit()
+
+    def _fit(self):
+        """The photograph and its thumbnails in the room there is. (Inside 320
+        x 240 either way round: a herbarium sheet scaled to the width alone
+        stood 356 px tall and pushed every section below the fold.)"""
+        if not self._pix.isNull():
+            self._big.setPixmap(self._pix.scaled(
+                QSize(self._room, HEIGHT), Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation))
+        n = len(self._thumbs)
+        for btn in self._thumbs:
+            side = max(LEAST_THUMB, min(THUMB, (self._room - GAP * (n - 1)) // n))
+            btn.setFixedSize(side, side)
+            btn.setIconSize(QSize(side - 6, side - 6))
+
     # ── Drawing ─────────────────────────────────────────────────────────────
 
     @staticmethod
@@ -130,7 +166,7 @@ class PhotoStrip(QWidget):
             pix = QPixmap(path) if path else QPixmap()
             if not pix.isNull():
                 btn.setIcon(QIcon(pix.scaled(
-                    btn.iconSize(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                    QSize(THUMB, THUMB), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                     Qt.TransformationMode.SmoothTransformation)))
                 btn.setText("")
             else:
@@ -142,21 +178,16 @@ class PhotoStrip(QWidget):
             return
         photo = self._photos[self._selected]
         path = self._here(photo["url"])
-        pix = QPixmap(path) if path else QPixmap()
+        self._pix = QPixmap(path) if path else QPixmap()
         credit = credit_for(photo)
-        if pix.isNull():
+        if self._pix.isNull():
             self._big.setPixmap(QPixmap())
             self._big.setText("Photo not downloaded yet: it appears when you "
                               "are online.")
             self._big.setStyleSheet(_DIM)
         else:
-            # Inside 320 x 240 either way round: a herbarium sheet scaled to
-            # the width alone stood 356 px tall and pushed every section below
-            # the fold.
             self._big.setStyleSheet("")
-            self._big.setPixmap(pix.scaled(
-                QSize(self._width, HEIGHT), Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation))
+            self._fit()
         words = (caption(photo, self._selected + 1, len(self._photos))
                  if len(self._photos) > 1 else "")
         self._big.setAccessibleName(

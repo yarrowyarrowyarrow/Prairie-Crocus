@@ -106,6 +106,8 @@ class FoodPage(Page):
     #: A plant was pressed: its page opens over the map (V3.55, the owner:
     #: "click the individual plant and be brought to the read out").
     plant_requested = pyqtSignal(int)
+    #: A month was pressed: the 3D view, where it is open, goes there (F490).
+    month_opened = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__("Through the year", parent)
@@ -124,6 +126,7 @@ class FoodPage(Page):
         self.year = YearCards()
         self.year.plant_requested.connect(self.plant_requested)
         self.year.animal_requested.connect(self._look_up)
+        self.year.month_opened.connect(self.month_opened)
         self.add(self.year)
         self._build_look_up()
         self._credits = PhotoCredits(self.year.tiles)

@@ -374,6 +374,21 @@ class Cards(unittest.TestCase):
         self.assertEqual(action("Jul & Oct").text(), "Jul && Oct")
         self.assertEqual(link("Jul & Oct").accessibleName(), "Jul & Oct")
 
+    def test_a_long_name_on_a_button_ends_in_dots(self):
+        """V5.13: "Swap Desert Shooting Star" was cut off at both ends."""
+        from src.design_cards import action
+        words = "Swap Desert Shooting Star"
+        button = self._shown(action(words, True), 150, 32)
+        self.assertTrue(button.text().endswith("\u2026"), button.text())
+        self.assertTrue(button.text().startswith("Swap Des"))
+        self.assertLessEqual(button.fontMetrics().horizontalAdvance(
+            button.text()), 150 - 28)
+        self.assertEqual(button.toolTip(), words)
+        self.assertEqual(button.accessibleName(), words)
+        button.resize(button.sizeHint().width(), 32)
+        self._app.processEvents()
+        self.assertEqual((button.text(), button.toolTip()), (words, ""))
+
     def test_a_link_folds_where_the_panel_is_narrow(self):
         from src.design_cards import link
         made = self._shown(link("Take the cloth or cardboard off in spring"),

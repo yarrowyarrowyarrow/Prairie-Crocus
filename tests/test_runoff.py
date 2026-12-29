@@ -341,6 +341,33 @@ class ARainBarrel(unittest.TestCase):
                       "after about 3 mm of rain on this roof; the rest "
                       "overflows.", W.words(r2))
 
+    def test_it_does_not_stand_in_its_own_water_s_way(self):
+        """The barrel the app offers stood 0.2 m from the pipe, and the answer
+        became "There is room to lead it only 0 m out, before the rain barrel"
+        (V5.13, F495)."""
+        r, _f = self.follow()
+        r2, _f = self.follow([R.barrel_feature(r)])
+        self.assertEqual((r2.lead_m, r2.lead_stop), (r.lead_m, ""))
+        self.assertEqual(W.short(r2), [
+            "The rain barrel at its foot takes the first 200 litres.",
+            *W.short(r)])
+
+    def test_a_barrel_further_out_does(self):
+        lat, lng = pt(12.0, 12)
+        r, _f = self.follow([{
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lng, lat]},
+            "properties": {"element_type": "structure",
+                           "struct_id": "rain_barrel", "size_m": 0.8}}])
+        self.assertEqual((r.barrels, r.lead_stop), (0, "the rain barrel"))
+        self.assertGreater(r.lead_m, 0.5)
+
+    def test_with_no_room_at_all_it_says_so(self):
+        r, _f = self.follow()
+        r.lead_m, r.lead_stop = 0.0, "the deck"
+        self.assertIn("There is no room to lead it out: the deck is in the "
+                      "way.", W.short(r))
+
     def test_a_barrel_across_the_yard_is_not_at_its_foot(self):
         lat, lng = pt(20, 5)
         far = {"type": "Feature",

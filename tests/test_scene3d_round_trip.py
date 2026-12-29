@@ -7,7 +7,9 @@ The page's half of a month (``html/scene3d/28c-months.js``,
 (``test_garden_drawer``), and the window's half by calling its slot as the
 page would (``test_scene3d_window``). This drives the two at once: the real
 3D page in a real ``Scene3DWindow``, a bar of *In this garden* clicked, the
-window's Season moved, and the month's drawer pushed back to the page.
+window's Season moved, and the month's drawer pushed back to the page. Then
+*Save a picture › This view…*, and the file it wrote is read (F485): each part of
+that had a test while the whole of it had never worked.
 
 The page needs WebGL, which Chromium draws without a graphics card only with
 switches the suite does not otherwise use: ``tests/__init__.py`` gives every
@@ -22,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -131,6 +134,24 @@ def _child():
         text = ask("(document.querySelector('#garden') || {}).innerText || ''") or ""
         found["heading"] = next((ln for ln in text.splitlines()
                                  if ln.startswith("In this garden")), "")
+        # The view kept as a picture: the button, the page, and a file.
+        from PyQt6.QtGui import QImage
+        from src import export_place, presentation_still
+        path = os.path.join(tempfile.mkdtemp(), "view.png")
+        export_place.ask = lambda *_a, **_k: path
+        win._still_btn.trigger()
+        end = time.monotonic() + 60
+        while not os.path.exists(path) and time.monotonic() < end:
+            spin(200)
+        image = QImage(path)
+        w, h = image.width(), image.height()
+        found["picture"] = [w, h]
+        found["view"] = presentation_still.view_size(win.viewer.width(),
+                                                     win.viewer.height())
+        found["colours"] = len({image.pixel(x, y) for x in range(0, w, 97)
+                                for y in range(0, h, 97)})
+        found["caption"] = getattr(win._main, "_presentation_still",
+                                   (None, ""))[1]
     print(_MARK + json.dumps(found), flush=True)
     win.close()
     app.processEvents()
@@ -169,6 +190,10 @@ class AMonthGoesRoundTest(unittest.TestCase):
         self.assertEqual(r["waiting"], 0, "the drawer is still waiting")
         self.assertFalse(r["busy"], "the drawer is still dimmed")
         self.assertEqual(r["heading"], "In this garden · " + name)
+        self.assertEqual(r["picture"], [2 * n for n in r["view"]],
+                         "the view was not saved, or not as large as it is said")
+        self.assertGreater(r["colours"], 30, "a picture of nothing")
+        self.assertEqual(r["caption"], f"Fifth summer, {name}.")
 
 
 if __name__ == "__main__":

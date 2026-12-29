@@ -11,8 +11,8 @@ tests all share one definition of:
     maturity heuristic so long-lived canopy species read as climax even when
     untagged — the feature works on today's data, and an explicit ``climax`` tag
     (added later by the dataset workflow) is honoured the moment it appears;
-  * the **presence factor** (0..1 opacity) that fades pioneers *out* and climax
-    species *in* as the design matures;
+  * the **presence factor** (0..1 opacity) that fades the short-lived pioneers
+    *out* and climax species *in* as the design matures;
   * the dynamic **time horizon** — the slider extends to the longest
     ``years_to_maturity`` in the design so slow trees actually reach full size.
 
@@ -97,8 +97,32 @@ def successional_role(plant: dict) -> str:
     return "mid"
 
 
+def lives_briefly(plant: dict) -> bool:
+    """Whether the plant's own record says it lives a year or two.
+
+    The record's word and nothing else: the USDA's "short" is one herb beside
+    another and has no years to it (Pearly Everlasting has it, and spreads)."""
+    return ((plant.get("perennial_or_annual") or "").strip().lower()
+            in ("annual", "biennial"))
+
+
+def presence_role(plant: dict) -> str:
+    """The role :func:`presence_factor` is asked with.
+
+    :func:`successional_role`, but **a pioneer fades only where it lives
+    briefly** (V5.13, F492). A fireweed, a goldenrod, a silverberry comes up
+    first and then stays: its roots go on for decades, and what ends it is
+    shade, which the shade model says by itself. Until then the fifth summer
+    told people that their Fireweed had "lived out its years"."""
+    role = successional_role(plant)
+    if role == "pioneer" and not lives_briefly(plant):
+        return "mid"
+    return role
+
+
 def presence_factor(role: str, year: int, ytm: int) -> float:
-    """Opacity 0..1 expressing how *present* a species is at ``year``.
+    """Opacity 0..1 expressing how *present* a species is at ``year``
+    (``role`` as :func:`presence_role` gives it).
 
     ``pioneer`` species hold full presence through their early window then fade
     to a faint remnant; ``climax`` species start faint and rise toward full by
@@ -107,10 +131,9 @@ def presence_factor(role: str, year: int, ytm: int) -> float:
     if year <= 0:
         return 1.0
     if role == "pioneer":
-        # Pioneers hold while establishing, then fade as later layers close in.
-        # The fade is scaled to the species' own lifecycle: short-lived forbs
-        # fade within a few years; long-lived pioneer trees (lodgepole, aspen)
-        # persist for decades rather than vanishing at full canopy size.
+        # An annual or a biennial (presence_role) seeds itself while there is
+        # open ground, and there is less of it as the others fill in: whole
+        # through the first four summers, a remnant by the eighth.
         m = max(1, int(ytm or 2))
         hold = max(4, 2 * m)   # full presence through ~2× maturity
         tail = max(8, 4 * m)   # faded to a remnant by ~4× maturity

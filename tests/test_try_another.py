@@ -359,8 +359,15 @@ class TheWidgets(unittest.TestCase):
         self.assertFalse(any(b.isEnabled() for b in bar.buttons))
         bar.set_busy(False)
         self.assertTrue(bar.label.text().startswith("Your plan"))
-        bar.follow({"features": [_plant(1, 53.5, -113.5, run="run1")]})
+        bar.follow({"features": [_plant(n, 53.5, -113.5, run="run1")
+                                 for n in (1, 2, 2)]})
         self.assertTrue(bar.isVisible())
+        self.assertEqual(bar.label.text(), "Your plan: 3 plants of 2 kinds.")
+        bar.set_busy(True)
+        bar.follow({"features": [_plant(1, 53.5, -113.5, run="run1")]})
+        self.assertEqual(bar.label.text(), "Planning another…")
+        bar.set_busy(False)
+        self.assertEqual(bar.label.text(), "Your plan: 1 plant of 1 kind.")
         bar.follow({"features": []})
         self.assertFalse(bar.isVisible())
         bar.deleteLater()
@@ -412,6 +419,22 @@ class TheWidgets(unittest.TestCase):
         self.assertEqual(dlg.setting(), "back")
         self.assertFalse(dlg._street.isEnabled())
         dlg.deleteLater()
+
+    def test_the_dialog_opens_on_how_full_the_last_plan_was(self):
+        """The front planned for three summers, then the back: *How full?* was
+        at *Fill it now* again, twice the plants (V5.13)."""
+        from src.generate_design_dialog import GenerateDesignDialog
+        ask = dict(has_boundary=True, has_pin=True, areas={"yard_m2": 150.0})
+        for given, opens, advanced in (
+                (None, "now", False), ("summers", "summers", False),
+                ("sparse", "sparse", True), ("sparse", "now", False),
+                ("no such thing", "now", True)):
+            with self.subTest(given=given, advanced=advanced):
+                dlg = GenerateDesignDialog(
+                    **ask, advanced=advanced,
+                    **({"fullness": given} if given else {}))
+                self.assertEqual(dlg.fullness(), opens)
+                dlg.deleteLater()
 
 
 if __name__ == "__main__":

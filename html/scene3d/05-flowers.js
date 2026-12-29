@@ -737,9 +737,6 @@ window.permaSetScene = function (sc) {
   if (typeof buildCritterObstacles === 'function') buildCritterObstacles();
 
   document.getElementById('hud').innerHTML = hudText(sc);   // 01-core.js
-  // Where the losses are and which plants (25b-timeline.js, V3.46), after the
-  // line it sits under and after the scene its rings lie on.
-  if (typeof showTimeline === 'function') showTimeline();
 };
 
 window.permaSetSun = function (azDeg, altDeg) {

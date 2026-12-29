@@ -35,6 +35,7 @@ stored areas, which is what the map labels them with, overlaps counted twice.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Optional
 
 from src import yard_kinds
@@ -465,28 +466,42 @@ FILLER_MAX_HEIGHT_M = 0.6
 FILL_SPACING_M = 0.6
 
 
-def _fillers(project: dict, get_plant, place: str) -> list:
-    """Up to two low plants to fill with: the design's own, most numerous
-    first; else the region's two best-ranked grasses or sedges (PR-1). Never
-    one rated highly poisonous to people (F410, V5.05)."""
+def _low(row: dict) -> bool:
+    """Whether a gap may be filled with ``row``: low, for ordinary ground
+    (a rain garden's marsh plants had gone into dry beds until V5.13), and not
+    rated highly poisonous to people (F410, V5.05)."""
     from src.plan_leaves_out import rated_high
+    from src.zoning import condition_tokens
+    try:
+        tall = float(row.get("mature_height_meters") or 9)
+    except (TypeError, ValueError):
+        tall = 9.0
+    return (not rated_high(row)
+            and "high" not in condition_tokens(row.get("water_needs"))
+            and (row.get("plant_type") in FILLER_TYPES
+                 or (row.get("plant_type") == "wildflower"
+                     and tall <= FILLER_MAX_HEIGHT_M)))
+
+
+def _fillers(project: dict, get_plant, place: str,
+             light: str = "full_sun") -> list:
+    """Up to two low plants to fill ground of this ``light`` with, each
+    recorded for it (V5.13): the design's own, most numerous first; else the
+    region's two best-ranked grasses or sedges (PR-1), or in shade its two
+    best-ranked low plants of any kind."""
+    from src import zoning
     from src.project_store import ProjectStore
+    open_ground = light == "full_sun"
+
+    def lives(row):
+        needs = zoning.condition_tokens(row.get("sun_requirement"))
+        return light in needs if needs else open_ground
     counts: dict = {}
     for p in ProjectStore(project).placed_plants:
         counts[p.get("plant_id")] = counts.get(p.get("plant_id"), 0) + 1
-    own = []
-    for pid, n in sorted(counts.items(), key=lambda kv: -kv[1]):
-        row = get_plant(pid) or {}
-        if rated_high(row):
-            continue
-        try:
-            tall = float(row.get("mature_height_meters") or 9)
-        except (TypeError, ValueError):
-            tall = 9.0
-        if (row.get("plant_type") in FILLER_TYPES
-                or (row.get("plant_type") == "wildflower"
-                    and tall <= FILLER_MAX_HEIGHT_M)):
-            own.append(row)
+    rows = [get_plant(pid) or {} for pid, _n in
+            sorted(counts.items(), key=lambda kv: -kv[1])]
+    own = [r for r in rows if _low(r) and lives(r)]
     # The widest of them, as Plan My Yard's own fill chooses (V3.29): until
     # V3.54 the two most numerous whatever their size, on the example's lot a
     # strawberry and a violet 60 cm apart, so a filled bed came back to 59%.
@@ -496,21 +511,44 @@ def _fillers(project: dict, get_plant, place: str) -> list:
         return wide[:2]
     if own:
         return own[:2]
-    from src import native_here, plant_priority, zoning
+    from src import native_here, plant_priority
     from src.db.plants import get_all_plants
     names = native_here.native_names(place)
     pool = [r for r in get_all_plants()
-            if r.get("plant_type") in ("grass", "sedge")
-            and r.get("scientific_name") in names
+            if (r.get("plant_type") in ("grass", "sedge") if open_ground
+                else _low(r) and canopy_m(r) >= MIN_SPREAD_M
+                and r.get("spread_habit") != "aggressive_rhizomatous")
+            and r.get("scientific_name") in names and lives(r)
             and not zoning.needs_standing_water(r)]
     return plant_priority.rank(pool, place=place)[:2]
+
+
+def _by_light(project: dict, points: list, get_plant, place: str) -> list:
+    """``[(row, lat, lng)]``: for each of ``points`` a low plant recorded for
+    the light the house and the trees leave there, two kinds in turn for each
+    of the three lights (V5.13, F499). The same two had gone everywhere: on
+    one example yard 114 of 378 stood in more shade than they take, by the
+    house and under the trees, where the 3D preview shows them dying."""
+    from src.plan_shade import Light, light_word
+    light = Light(None, (project or {}).get("features") or [])
+    kinds, turn, out = {}, Counter(), []
+    for la, ln in points:
+        there = light_word(light.shade(la, ln))
+        if there not in kinds:
+            kinds[there] = _fillers(project, get_plant, place, there)
+        rows = kinds[there]
+        if rows:
+            out.append((rows[turn[there] % len(rows)], la, ln))
+            turn[there] += 1
+    return out
 
 
 def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
     """``{"bare_m2", "points", "fillers", "records", "cost", "spacing_m"}``:
     where Plant
     them would put low plants their own width apart (40 to 60 cm), which ones
-    (alternating), and what they would cost, before anything is placed."""
+    (by the light there, the most planted first), and what they would cost,
+    before anything is placed."""
     from src import region
     from src.sourcing import estimate_cost
     if get_plant is None:
@@ -520,15 +558,20 @@ def fill_plan(project: dict, *, get_plant=None, place: str = "") -> dict:
         site = ((project or {}).get("properties") or {}).get(
             "site_config") or {}
         place = region.for_site(site).key
-    fillers = _fillers(project, get_plant, place)
     from src.plan_cover import fill_spacing            # their width, V3.80
-    spacing = fill_spacing(fillers, FILL_SPACING_M)
-    points = fill_points(project, spacing, get_plant=get_plant)
-    fillers = fillers if points else []
+    spacing = fill_spacing(_fillers(project, get_plant, place),
+                           FILL_SPACING_M)
+    picked = _by_light(project, fill_points(project, spacing,
+                                            get_plant=get_plant),
+                       get_plant, place)
+    rows = {row["id"]: row for row, _la, _ln in picked}
+    fillers = [rows[pid] for pid, _n in Counter(
+        row["id"] for row, _la, _ln in picked).most_common()]
+    points = [(la, ln) for _row, la, ln in picked]
     from src.rain_garden_planting import fill_records   # its own rule, V3.83
-    records = fill_records(project, [(int(fillers[i % len(fillers)]["id"]),
-                           la, ln) for i, (la, ln) in enumerate(points)]
-                           if fillers else [], get_plant, place)
+    records = fill_records(project, [(int(row["id"]), la, ln)
+                                     for row, la, ln in picked],
+                           get_plant, place)
     cost = estimate_cost([(pid, 1) for pid, _la, _ln in records],
                          get_plant=get_plant)
     return {"bare_m2": float(bare.area) if bare is not None else 0.0,

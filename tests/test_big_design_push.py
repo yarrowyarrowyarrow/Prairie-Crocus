@@ -117,6 +117,30 @@ def _shaded_design() -> dict:
             "features": feats}
 
 
+def _a_kind_that_goes() -> dict:
+    """:func:`_shaded_design` with one plant that the shade takes after the
+    fifteenth summer and by the twentieth made the only one of a fifth kind:
+    every kind stands until year 20, when that one does not."""
+    project = _shaded_design()
+    fifth = sorted((p for p in db.get_all_plants()
+                    if (p.get("plant_type") or "").lower() == "wildflower"
+                    and p.get("sun_requirement") == "full_sun"),
+                   key=lambda p: p["id"])[4]
+
+    def gone(year):
+        scene = build_scene(project, year=year, when=_WHEN, wind=False)
+        return {i for i, p in enumerate(p for p in scene["plants"]
+                                        if p.get("plant_id") is not None
+                                        and not p.get("recruit"))
+                if p.get("gone")}
+    one = min(gone(20) - gone(15))
+    placed = [f for f in project["features"]
+              if f["properties"].get("plant_id") is not None]
+    placed[one]["properties"].update(plant_id=fifth["id"],
+                                     common_name=fifth["common_name"])
+    return project
+
+
 def _work(memo) -> int:
     """Every year worked out, in pieces as small as they come; how many."""
     pieces = 1
@@ -248,7 +272,6 @@ class TheYearsAhead(unittest.TestCase):
         at_20 = build_scene(self.project, year=20, when=_WHEN, wind=False)
         self.assertTrue(any(p.get("gone") == "shade" for p in at_20["plants"]),
                         "nothing shaded out by year 20: too little tested")
-        self.assertTrue(at_20["timeline_notes"], "no notes to compare")
 
     def test_in_pieces_or_at_once_the_same_work(self):
         pieces, once = self._opened(), self._opened()
@@ -405,10 +428,10 @@ class TheWindow(unittest.TestCase):
 
     def test_plants_shown_a_moment_ago_build_no_cards(self):
         """The cards follow the plants standing, not the year (V4.45, F383):
-        in this design every kind stands until year 20, when the last
-        Ascending Milkvetch has been shaded out."""
+        in this design every kind stands until year 20, when the only one of
+        its kind has died in the shade."""
         from src import scene3d_make_flow as make_flow
-        win, captured = self._window()
+        win, captured = self._window(_a_kind_that_goes())
         built = []
 
         def build(scene, **_kw):

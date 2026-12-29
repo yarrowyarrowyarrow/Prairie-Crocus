@@ -199,6 +199,7 @@
         showHandles: showHandles !== false, name: name || ''
       };
       boundaries.push(entry);
+      showOutline(entry);                             // 05h-planted-areas.js
       return entry;
     }
 
@@ -322,6 +323,7 @@
       if (b.areaLabel)   { map.removeLayer(b.areaLabel);   b.areaLabel   = null; }
       if (b.showLengths) b.labelsLayer = _makeBoundaryLengthLabels(b.points, c.stroke);
       if (b.showArea)    b.areaLabel   = _makeBoundaryAreaLabel(b.points);
+      showOutline(b);                                 // 05h-planted-areas.js
     }
 
     function _showBoundaryContextMenu(x, y, id) {
@@ -372,7 +374,8 @@
 
     // Name boundaries for the legend (V3.11, F217), from this menu or a line of
     // the legend: Python asks, with a dialog of its own, as it does for a note,
-    // and answers through setBoundaryNames.
+    // and answers through setBoundaryNames. An area's menu asks here too (V5.13,
+    // 02b-shape-edit.js), and is answered by the area drawn again.
     function askBoundaryName(ids, current) {
       if (bridge && bridge.onBoundaryNameRequested) {
         bridge.onBoundaryNameRequested(JSON.stringify(ids), current || '');

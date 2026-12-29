@@ -216,6 +216,19 @@ class TheRule(unittest.TestCase):
                                for j in range(0, 100) if in_ring(i / 4, j / 4, ring))
                     self.assertGreater(_clear(x, y, ring), best - 0.03)
 
+    def test_a_beds_name_does_not_stand_on_its_flowers(self):
+        """V5.13: over plants it may cover a tenth of the bed and no more."""
+        bed = _area("Front bed", 0, 0, 190, 90, w=98, h=26)            # 15 % of it
+        under, beside = [[10, 4]], [[80, 30], [-70, 0]]
+        self.assertEqual(_room([bed], {"plants": under}), ["none"])
+        self.assertEqual(_room([bed], {"plants": beside}), ["name"])
+        self.assertEqual(_room([bed]), ["name"], "an empty bed")
+        big = _area("Front bed", 0, 0, 380, 180, w=98, h=26)           # 4 %
+        self.assertEqual(_room([big], {"plants": under}), ["name"])
+        # Only what is planted in: a side's length and the outline's area stay.
+        lot = {"kind": "lot", "text": "⬡ 389 m²", "x": 0, "y": 0, "w": 74, "h": 24}
+        self.assertEqual(_room([lot], {"plants": under}), ["name"])
+
     def test_a_name_under_a_scans_number_waits(self):
         tag = [-13, -13, 13, 13]
         self.assertEqual(_asides([_object("🌳 Tree", 0, 0, 90),
@@ -320,6 +333,12 @@ class OnTheMap(unittest.TestCase):
         # piece in the far corner.
         self.assertEqual(self.shown("closer", "Garden court"), ["name", "name", "none", "none"])
         self.assertEqual(self.m["named_before"], ["gc2"], "the biggest of the three")
+
+    def test_a_planted_areas_name_waits_for_a_closer_zoom(self):
+        """V5.13. And comes back when its plants are switched off or go."""
+        self.assertEqual(self.m["planted"], {
+            "close": "none", "off": "name", "on": "none", "closer": "name",
+            "gone": "name"})
 
     def test_a_bed_round_a_corner_is_named_on_its_own_ground(self):
         """The middle of its box is outside it, and until V5.13 it had no name

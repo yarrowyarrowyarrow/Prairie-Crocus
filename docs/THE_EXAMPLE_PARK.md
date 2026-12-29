@@ -24,6 +24,9 @@ It is a worked example, not a plan the City has adopted.
   raised beds, the fire circle and the benches stay, so you can still see where
   you are. With them off, a click or a Shift-drag box takes only plants.
   Nothing in the design changes, and they are back at the next launch.
+- **Their lines alone:** **⬡ Outline** in the View bar (with **View → Advanced
+  tools**) takes the line off round every area and round the park, and leaves
+  the colours (V5.13).
 
 ## What the layout started from
 
@@ -127,9 +130,9 @@ them from the City's 2025 LiDAR.
 Each planted area is the ground its plants stand in, and the app needs it:
 the cost of mulch, the hours of weeding, the water page and the plan's key are
 all counted from the areas, and Plan My Yard plants inside them. On the map
-they are drawn under the plants, but a click between two plants lands on the
-area, and a box drawn round some plants catches the area too. That is what
-View → Planted Areas is for.
+they lie under the plants, and a plant has the pointer first (V5.13); a click
+between two plants lands on the area, and a box drawn round some plants catches
+the area too. That is what View → Planted Areas is for.
 
 ## What this park does not settle
 

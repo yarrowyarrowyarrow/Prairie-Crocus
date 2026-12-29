@@ -238,7 +238,7 @@ function _qkHooksGo() {
 // `part`: with some of them, it is on the way to a scene, and what that one is waiting for is wanted as much as before.)
 function _qkBareOf(sc, waits) {
   const plants = (sc.plants || []).map((p) => (standing(p) && (!waits || waits.has(p)) ? Object.assign({}, p, { gone: 'coming' }) : p));
-  return Object.assign({}, sc, { of: null, part: !!waits, plants: plants, timeline_notes: null, ease_growth: false });
+  return Object.assign({}, sc, { of: null, part: !!waits, plants: plants, ease_growth: false });
 }
 function _qkBareSays(sc) { document.getElementById('hud').innerHTML = hudText(sc) + ' &nbsp;·&nbsp; drawing the plants…'; }
 function yardFirst(o) {

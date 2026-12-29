@@ -23,6 +23,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -270,11 +271,20 @@ class TestExampleProject(unittest.TestCase):
         self.assertAlmostEqual(sc["latitude"],
                                onboarding.EXAMPLE_DEFAULT_LATLNG[0], places=4)
 
-    def test_the_example_carries_its_own_priorities(self):
+    def test_the_example_asks_for_what_a_new_yard_does(self):
+        """V5.13: it carried the province's natives, and planned again was
+        given four kinds its own Overview then said are not native there."""
+        from src import region
         project, _ = self._build()
-        self.assertEqual(
-            project["properties"]["site_config"]["priorities"],
-            list(onboarding.FIRST_RUN_GOALS))
+        sc = project["properties"]["site_config"]
+        self.assertEqual(sc["priorities"], region.for_site(sc).defaults[
+            "first_run_goals"])
+        self.assertEqual(sc["priorities"], onboarding.first_run_goals(sc))
+        self.assertIn("local_native", sc["priorities"])
+        with mock.patch.object(region, "for_site", return_value=mock.Mock(
+                defaults={})):
+            self.assertEqual(onboarding.first_run_goals({}),
+                             list(onboarding.FIRST_RUN_GOALS))
 
 
 # ── Widgets ──────────────────────────────────────────────────────────────────

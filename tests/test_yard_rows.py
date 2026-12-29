@@ -137,14 +137,16 @@ class TheRows(unittest.TestCase):
         boxes, more = self.rows._strip(self.tree.visualRect(index), index)
         return self.rows._keys(index), boxes, more
 
-    def _press(self, at: "QPoint") -> None:
+    def _press(self, at: "QPoint", twice: bool = False) -> None:
         port = self.tree.viewport()
-        for kind, held in ((QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton),
-                           (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton)):
+        down = (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton)
+        up = (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton)
+        again = (QEvent.Type.MouseButtonDblClick, Qt.MouseButton.LeftButton)
+        for kind, held in (down, up) + ((again, up) if twice else ()):
             self._app.sendEvent(port, QMouseEvent(
                 kind, QPointF(at), QPointF(port.mapToGlobal(at)),
                 Qt.MouseButton.LeftButton, held, Qt.KeyboardModifier.NoModifier))
-        self._settle()
+            self._settle()          # as between a hand's press and its letting go
 
     def _head(self, words: str):
         return next(h for h in self.p.groups() if h.text(0).startswith(words))
@@ -267,6 +269,46 @@ class TheRows(unittest.TestCase):
         self._press(boxes[-1].center())
         self.assertTrue(head.isExpanded())
         self.assertIsNone(self.p.kind())
+
+    def _at_the_end_with(self, key: str) -> None:
+        """A thing chosen, with its settings under the list, and the list
+        scrolled to its end in a laptop's window."""
+        self._at(420, 620)
+        self.assertTrue(self.p.choose(key))
+        self._settle()
+        bar = self.tree.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        self._settle()
+        self.assertGreater(bar.value(), 0)
+
+    def test_the_first_press_counts_in_a_list_scrolled_to_its_end(self):
+        """It did nothing (V5.13, F496): the press put the settings away, the
+        list grew into their room and slid from under the pointer."""
+        self._at_the_end_with("fence")
+        head = self._head("Around the yard")
+        keys, boxes, _more = self._strip(head)
+        self._press(boxes[1].center())
+        self.assertEqual(self.p.row_key(), keys[1])
+
+    def test_a_look_into_another_group_keeps_what_was_chosen(self):
+        self._at_the_end_with("fence")
+        head = self._head("Around the yard")
+        row = self.tree.visualRect(self._index(head))
+        self._press(QPoint(row.left() + 40, row.top() + 12))
+        self.assertTrue(head.isExpanded())
+        self.assertEqual(self.p.kind().key, "fence")
+
+    def test_two_presses_are_as_good_as_one(self):
+        """On a picture the second fell on the row that had come under the
+        pointer, and chose that."""
+        head = self._head("For wildlife")
+        keys, boxes, _more = self._strip(head)
+        self._press(boxes[2].center(), twice=True)
+        self.assertEqual(self.p.kind().key, keys[2])
+        other = self._head("Around the yard")
+        row = self.tree.visualRect(self._index(other))
+        self._press(QPoint(row.left() + 40, row.top() + 12), twice=True)
+        self.assertTrue(other.isExpanded())
 
     # ── What is said ────────────────────────────────────────────────────────
 
