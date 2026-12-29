@@ -338,7 +338,7 @@ function _onGround(x, y, up) {
 // On a roof: as high as the flyer finds it there (flySolids and roofAt, 08-modes.js). Null off every building.
 function _rainOnRoof(x, y) {
   for (const s of typeof flySolids === 'function' ? flySolids() : []) if (_inRing(x, y, s.ring)) return roofAt(s, x, y);
-  return null;
+  return typeof shelterRoofAt === 'function' ? shelterRoofAt(lastSceneObj, x, y) : null;
 }
 function _flecks(sc) {
   const b = (sc && (sc.focus || sc.bounds)) || lastBounds, n = RAIN.flecks, rng = mulberry32(4177), pos = new Float32Array(n * 3), beat = new Float32Array(n * 4);

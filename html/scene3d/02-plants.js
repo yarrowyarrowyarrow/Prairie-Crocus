@@ -292,7 +292,8 @@ function instancedMesh(geo, count, mat, shadow = true) {
 }
 
 // What a plant, a flower, an animal or the walker stands on: the ground, plus
-// a raised bed's soil where one is (V3.73, siteRiseAt in 02d-kinds.js). The
+// a raised bed's soil where one is (V3.73, siteRiseAt in 02d-kinds.js), or a
+// cabana's floor (V5.21). The
 // ground's own mesh, the draped surfaces, the lines and the buildings ask
 // groundHeightAt, the bare ground, so a raised bed lifts what stands in it and
 // nothing else.

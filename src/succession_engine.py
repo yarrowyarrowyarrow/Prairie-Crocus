@@ -323,7 +323,9 @@ class SuccessionEngine:
                 # A fruit tree goes in with the design (V5.21): the size
                 # above is what it grows to.
                 "grows": c.get("grows"),
-                "lw": _leaf_weight(c.get("foliage")),
+                # A roof on posts lets some through, and the sun in under it.
+                "from_m": c.get("from_m") or 0.0,
+                "lw": c.get("takes") or _leaf_weight(c.get("foliage")),
             })
             lat_acc.append(c["lat"])
             lng_acc.append(c["lng"])
@@ -565,8 +567,10 @@ class SuccessionEngine:
             out = []
             for sin_d, cos_d, lf in self._moments:
                 length = min(s["height_m"] * lf, _shade._MAX_SHADOW_M)
+                near = min(s["from_m"] * lf, length)
                 out.append(length > 1e-6 and in_swept_ring(
-                    pl["x"], pl["y"], length * sin_d, length * cos_d, s["ring"]))
+                    pl["x"] - near * sin_d, pl["y"] - near * cos_d,
+                    (length - near) * sin_d, (length - near) * cos_d, s["ring"]))
             hits = self._wall_cache[key] = tuple(out)
         return hits
 
@@ -715,7 +719,7 @@ class SuccessionEngine:
             if ch <= rh + _OVERTOP_MARGIN_M:
                 continue
             src = self._statics[j] if kind == "s" else self._plants[j]
-            lw = _leaf_weight(src.get("foliage"))
+            lw = src["lw"]
             pe, pn = rx - src["x"], ry - src["y"]
             dist2 = pe * pe + pn * pn
             under = (_UNDER_CANOPY_SHADE * lw

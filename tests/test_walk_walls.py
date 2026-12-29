@@ -331,12 +331,15 @@ class WhatStandsInAYardIsNotWalkedThrough(unittest.TestCase):
     def test_the_list_is_the_yards_own(self):
         """Every object of src/yard_kinds.py that nothing is planted in,
         but for a door, which is a wall's; the bench is
-        html/scene3d/20d-bench.js's."""
+        html/scene3d/20d-bench.js's, and what is walked into (V5.21) is
+        html/scene3d/02y-shelter.js's."""
         from src import yard_kinds
         solid = {s for k in yard_kinds.KINDS if k.verb == yard_kinds.OBJECT and k.planting == yard_kinds.KEEP_OUT
                  for s in k.struct_ids}
         self.assertIn("fire_pit", solid)
-        self.assertEqual(set(_things()), solid - {"bench", "door"})
+        gone_into = set(re.findall(r"'(\w+)'", re.search(r"const SHELTERS = new Set\(\[(.*?)\]\);", (_JS / "02y-shelter.js").read_text(encoding="utf-8")).group(1)))
+        self.assertEqual(gone_into, {"pergola", "cabana"})
+        self.assertEqual(set(_things()), solid - {"bench", "door"} - gone_into)
 
     def test_none_is_wider_to_him_than_the_map_draws_it(self):
         for name, share in _things().items():

@@ -190,7 +190,8 @@
         var g = structureMarkers[sid];
         if (g && g.eachLayer) {
           g.eachLayer(function(lyr) {
-            if (lyr.setStyle) lyr.setStyle({ weight: sel ? 4 : 2 });
+            // (A bench's back and a cabana's walls keep their own: 05b-yard.js.)
+            if (lyr.setStyle) lyr.setStyle({ weight: lyr._own || (sel ? 4 : 2) });
           });
         }
       });

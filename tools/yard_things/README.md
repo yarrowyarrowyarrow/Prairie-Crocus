@@ -21,7 +21,7 @@ they were made (Open Images), and none was copied from or kept.
   its front toward +z, its foot on y = 0. It is a mesh to each look it wears, and
   each point's colour carries a tint and, in the fourth number, how much of the sky
   it sees, worked out by casting rays. `things.py` lists them; the makers are in
-  `things.py`, `deadwood.py`, `made.py` and `stones.py`.
+  `things.py`, `deadwood.py`, `made.py`, `stones.py` and `shelter.py`.
 - **`things.json`** tells the viewer what there is: each thing's size and how it is
   scaled, each look's size, how metal it is and its own even colour (what it is
   drawn in until its pictures have come, and at the plainest Detail).
@@ -54,7 +54,9 @@ the 3D no longer does.
 - **Its size and height are the catalogue's** (`src/db/structures.py`,
   `src/scene_structures.py`), and `THINGS` says how it is scaled: `uniform`, `wide`
   (as wide as it is drawn and as high as it is made), `bench` (its slats grow, its
-  ends do not) or `wall` (it stands at the face of a house). The shade map and the
+  ends do not), `wall` (it stands at the face of a house) or `frame` (a pergola: any
+  length and any width, of more boards and not longer ones; the letters of a group
+  that say so are in `shelter.py`). The shade map and the
   walker read the catalogue's, so a model that is taller than it says is wrong.
 - **Build it as it is put together**: boards with a thickness and soft edges,
   screws, a gap where one board meets the next. What reads as a drawing is an edge

@@ -1,5 +1,8 @@
 // html/scene3d/02e-furniture.js — the placed objects the viewer draws itself
-// (V4.29): a bench (F345), and the fire pit as a steel fire ring (F348).
+// (V4.29): a bench (F345), and the fire pit as a steel fire ring (F348); since
+// V5.21 a pergola and a cabana (F528). All four have a model of their own by now
+// (02m-things.js, tools/yard_things): these are what stands there until it has
+// come, and where it cannot be read.
 //
 // The owner, 18 December 2026, on the park: "The benches looking proper as well
 // as making the fire ring [an] actual metal fire pit would elevate the design."
@@ -18,6 +21,8 @@
 const FURNITURE = {
   bench: { size_m: 1.8, width_m: 0.6, height_m: 0.85, seat_m: 0.45 },
   fire_pit: { size_m: 2.0, height_m: 0.45, ring_m: 1.0, wall_m: 0.36 },
+  pergola: { size_m: 3.6, width_m: 3.0, height_m: 2.6 },
+  cabana: { size_m: 3.6, width_m: 2.6, height_m: 2.75 },
 };
 
 // One solid, its shadows on, added to `g`.
@@ -125,6 +130,30 @@ function furnitureFirePit(s) {
   return g;
 }
 
+// A pergola as plain solids: four posts, a beam over each pair, and rafters.
+function furniturePergola(s) {
+  const F = FURNITURE.pergola, L = Math.max(1, s.size_m || F.size_m), W = Math.max(1, s.width_m || F.width_m), H = F.height_m, g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8f6a48, roughness: 0.85 });
+  for (const x of [-L / 2 + 0.07, L / 2 - 0.07]) for (const z of [-W / 2 + 0.07, W / 2 - 0.07]) _furniturePart(g, new THREE.BoxGeometry(0.14, H - 0.2, 0.14), wood, 'frame', x, (H - 0.2) / 2, z);
+  for (const z of [-W / 2 + 0.07, W / 2 - 0.07]) _furniturePart(g, new THREE.BoxGeometry(L + 0.6, 0.18, 0.2), wood, 'frame', 0, H - 0.24, z);
+  for (let i = 0, n = Math.max(2, Math.round(L / 0.44)); i <= n; i++) _furniturePart(g, new THREE.BoxGeometry(0.038, 0.14, W + 0.8), wood, 'frame', -L / 2 + L * i / n, H - 0.07, 0);
+  return g;
+}
+
+// A cabana as plain solids: a floor, three walls, two posts at its open front (+z) and a roof that falls to the back.
+function furnitureCabana(s) {
+  const F = FURNITURE.cabana, L = Math.max(1, s.size_m || F.size_m), W = Math.max(1, s.width_m || F.width_m), H = F.height_m, g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x9a7350, roughness: 0.85 }), steel = new THREE.MeshStandardMaterial({ color: 0x555b5e, roughness: 0.5, metalness: 0.3 });
+  _furniturePart(g, new THREE.BoxGeometry(L, 0.12, W), wood, 'seat', 0, 0.06, 0);
+  _furniturePart(g, new THREE.BoxGeometry(L, 1.98, 0.04), wood, 'frame', 0, 1.11, -W / 2 + 0.02);
+  for (const x of [-L / 2 + 0.02, L / 2 - 0.02]) _furniturePart(g, new THREE.BoxGeometry(0.04, 1.98, W), wood, 'frame', x, 1.11, 0);
+  for (const x of [-L / 2 + 0.09, L / 2 - 0.09]) _furniturePart(g, new THREE.BoxGeometry(0.14, 2.3, 0.14), wood, 'frame', x, 1.27, W / 2 - 0.09);
+  _furniturePart(g, new THREE.BoxGeometry(L - 0.1, 0.04, 0.46), wood, 'seat', 0, 0.55, -W / 2 + 0.4);
+  const deep = W + 0.66, roof = _furniturePart(g, new THREE.BoxGeometry(L + 0.46, 0.1, deep), steel, 'roof', 0, H - 0.28, 0.09);
+  roof.rotation.x = -Math.atan2(0.46, deep);
+  return g;
+}
+
 // A bench is seventeen solids and the fire ring eighteen, and the graphics card
 // was told of every one: the example park's twelve benches were a fifth of all
 // it drew in a frame, and again for their shadows (V4.92, F400). So what is of
@@ -151,7 +180,7 @@ function furnitureJoined(group, made) {
 // an object that has a model or a box: turned to its bearing as
 // glbStructure turns a model.
 function furnitureFor(s) {
-  const make = s && { bench: furnitureBench, fire_pit: furnitureFirePit }[s.struct_id];
+  const make = s && { bench: furnitureBench, fire_pit: furnitureFirePit, pergola: furniturePergola, cabana: furnitureCabana }[s.struct_id];
   if (!make) return null;
   const g = make(s);
   if (s.bearing_deg != null) g.rotation.y = (90 - s.bearing_deg) * Math.PI / 180;

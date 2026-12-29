@@ -286,6 +286,8 @@ def _standing(project: dict, year: int = 0) -> list:
             wide = max(max(v) - min(v) for v in zip(*xy))
         if c["height_m"] < FROM_M or (wide < OBJECT_FROM_M and "what" not in c):
             continue                         # ("what": a piece of a line)
+        if c.get("takes"):
+            continue                         # a pergola's roof: the wind goes under it
         leafy = c["kind"] in ("tree", "hedge")
         caster = {"id": None, "lat": c["lat"], "lng": c["lng"],
                   "height_m": c["height_m"], "half_width_m": wide / 2.0,

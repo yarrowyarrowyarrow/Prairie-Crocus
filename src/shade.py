@@ -288,8 +288,11 @@ def casters_from_project(project_dict: dict, *,
 def _object_caster(feature: dict, lat: float, lng: float) -> Optional[dict]:
     """A placed object's caster (V3.81, F293): its outline as the map draws
     it, at the height the 3D draws it, or ``None`` below
-    :data:`OBJECT_CASTS_FROM_M`, on a wall, or with no model."""
+    :data:`OBJECT_CASTS_FROM_M`, on a wall, or with no model. A pergola's is
+    its roof alone (V5.21): ``takes`` the share of the sun it takes, ``from_m``
+    how high the light comes in under it."""
     from src import scene_structures, yard_kinds
+    from src.db.structures import open_roof
     props = feature.get("properties") or {}
     sd = props.get("struct_def") or {}
     if sd.get("on_wall") or props.get("on_wall"):
@@ -297,10 +300,15 @@ def _object_caster(feature: dict, lat: float, lng: float) -> Optional[dict]:
     h = scene_structures.drawn_height(props)
     if h < OBJECT_CASTS_FROM_M:
         return None
-    ring = yard_kinds.footprint_ring(feature)
+    roof = open_roof(props.get("struct_id") or sd.get("id")) or {}
+    past = roof.get("past_m", 0.0)
+    ring = yard_kinds.footprint_ring(feature, past)
     fp = scene_structures.footprint(props)
-    radius = max(fp["size_m"], fp["width_m"]) / 2.0
-    return _caster(lat, lng, h, radius, footprint=ring, kind="building")
+    radius = max(fp["size_m"], fp["width_m"]) / 2.0 + past
+    c = _caster(lat, lng, h, radius, footprint=ring, kind="building")
+    if roof:
+        c.update(takes=roof["takes"], from_m=roof["from_m"])
+    return c
 
 
 def plants_year_words(year: Optional[int], from_3d: bool = False) -> str:
@@ -337,28 +345,37 @@ def _accumulate_moment(out, casters, sun, lat, lng, rows, cols, bbox,
     """Foliage-aware accumulation of one sun-moment (V2.13): full casters (and
     terrain) add 1.0 per shaded cell as before; declared-deciduous trees in a
     leaf-off month add ``_LEAF_OFF_WEIGHT`` instead — bare branches, not a
-    solid crown. A cell under both takes the stronger (max), never the sum.
+    solid crown — and a roof that lets light through what it ``takes`` (V5.21).
+    A cell under several takes the strongest (max), never the sum.
     Delegates to ``_accumulate_shade`` when no reduced casters apply, so
     summer/untagged behaviour is bit-for-bit unchanged."""
-    full, reduced = _split_casters_by_leaf(casters, month)
-    if not reduced:
+    full, bare = _split_casters_by_leaf(casters, month)
+    some: dict = {_LEAF_OFF_WEIGHT: bare} if bare else {}
+    for c in full:
+        if c.get("takes"):
+            some.setdefault(c["takes"], []).append(c)
+    if not some:
         return _accumulate_shade(out, full, sun, lat, lng, rows, cols, bbox,
                                  terrain_elev=terrain_elev)
+    full = [c for c in full if not c.get("takes")]
     tmp_full = [[0.0] * cols for _ in range(rows)]
     ok = _accumulate_shade(tmp_full, full, sun, lat, lng, rows, cols, bbox,
                            terrain_elev=terrain_elev)
     if not ok:
         return False
-    tmp_red = [[0.0] * cols for _ in range(rows)]
-    _accumulate_shade(tmp_red, reduced, sun, lat, lng, rows, cols, bbox,
-                      terrain_elev=None)
+    part = [[0.0] * cols for _ in range(rows)]
+    for weight, some_casters in sorted(some.items()):     # the strongest last
+        tmp = [[0.0] * cols for _ in range(rows)]
+        _accumulate_shade(tmp, some_casters, sun, lat, lng, rows, cols, bbox,
+                          terrain_elev=None)
+        for r in range(rows):
+            for c in range(cols):
+                if tmp[r][c]:
+                    part[r][c] = weight
     for r in range(rows):
-        row_full, row_red, out_r = tmp_full[r], tmp_red[r], out[r]
+        row_full, row_part, out_r = tmp_full[r], part[r], out[r]
         for c in range(cols):
-            if row_full[c]:
-                out_r[c] += 1.0
-            elif row_red[c]:
-                out_r[c] += _LEAF_OFF_WEIGHT
+            out_r[c] += 1.0 if row_full[c] else row_part[c]
     return True
 
 
@@ -760,7 +777,7 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
         # extrude their footprint vertically; trees have a rounded crown that
         # tapers, so they're cast per-moment from their centre + radius via
         # cast_tree_shadow.
-        metric_buildings: list = []     # (poly, height_m)
+        metric_buildings: list = []     # (poly, height_m, from_m)
         metric_trees: list = []         # (center_xy, radius_m, height_m)
         for cv in casters:
             if cv.get("kind") == "tree":
@@ -779,7 +796,8 @@ def shadow_polygons_payload(project_dict: dict, boundary, site_config,
                 poly = shadow_geometry.point_footprint_metric(
                     cv["lng"], cv["lat"], cv.get("radius_m", 0.5), origin)
             if poly is not None and not poly.is_empty:
-                metric_buildings.append((poly, cv["height_m"]))
+                metric_buildings.append((poly, cv["height_m"],
+                                         cv.get("from_m", 0.0)))
         if not metric_buildings and not metric_trees:
             return None
 

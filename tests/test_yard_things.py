@@ -170,7 +170,8 @@ class TheirSizes(unittest.TestCase):
             wide = spec.get("width_m", spec["size_m"])
             with self.subTest(thing=name, lo=lo, hi=hi):
                 self.assertLessEqual(low, 0.005, "it hangs over the ground")
-                self.assertGreater(low, -0.12, "it is in the ground")
+                # (What stands on posts goes down as far as it says, for a yard that slopes.)
+                self.assertGreater(low, -max(0.12, spec.get("feet_m", 0) + 0.005), "it is in the ground")
                 # (A barrel's hose lies along the wall, a step from it and no more.)
                 self.assertLess(max(right - hi[0], lo[0] - left), 0.5)
                 # Bark and leaves lie a little past what is measured.
@@ -194,7 +195,7 @@ const THREE = await import(%s);
 globalThis.THREE = THREE;
 const QUALITY = 2, SNOW_ON = { value: 0 }, skyU = { uZenith: {}, uHorizon: {} };
 let lastTerrain = null;
-const terrainHeightAt = () => 0, groundHeightAt = () => 0;
+const terrainHeightAt = () => 0, groundHeightAt = () => 0, thingFoot = () => 0;
 const mulberry32 = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let eave = null; const _eaveOver = () => eave;
 %s

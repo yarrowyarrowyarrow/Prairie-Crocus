@@ -72,6 +72,8 @@ SHOTS = {
     "fire_pit": ((42, 68), (0.2, 1.6, 17, 24)),
     "bench": ((58, 68), (0.42, 1.95, 8, 26)),
     "fruit_tree": ((106, 54), (2.32, 5.3, 2, 24)),
+    "pergola": ((74, 68), (1.42, 5.9, 5, 27)),
+    "cabana": ((90, 68), (1.36, 6.0, 5, 26)),
 }
 #: The year of the plan (0: grown) and the month of a picture that is not of a
 #: fifth summer's July: a fruit tree is known by its fruit.
@@ -222,8 +224,11 @@ def _yard() -> dict:
                      ("brush_pile", "brush_pile"), ("bee_hotel", "bee_hotel"),
                      ("bee_log", "native_bee_log"), ("snag", "snag"),
                      ("compost_bin", "compost_bin"), ("fire_pit", "fire_pit"),
-                     ("bench", "bench")):
+                     ("bench", "bench"), ("pergola", "pergola"),
+                     ("cabana", "cabana")):
         p.place_structure(sid, *_ll(*at[key]))
+        if key in ("pergola", "cabana"):            # its front to the south
+            p._gen.project["features"][-1]["properties"]["bearing_deg"] = 90.0
     return p.as_dict()
 
 

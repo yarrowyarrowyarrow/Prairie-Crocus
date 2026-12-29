@@ -221,7 +221,7 @@ class MapEventRouter:
 
     def _on_structure_placed(self, struct_id: str, name: str, lat: float,
                               lng: float, size_m: float):
-        from src.db.structures import get_structure, EXISTING_FEATURE_IDS
+        from src.db.structures import placed_def, EXISTING_FEATURE_IDS
 
         # V1.49: reserved ids mean the user marked an EXISTING on-site tree /
         # building (a shade caster for the generator), not a placeable
@@ -230,13 +230,8 @@ class MapEventRouter:
             self._on_existing_feature_placed(struct_id, name, lat, lng, size_m)
             return
 
-        struct_def = get_structure(struct_id)
-        if struct_def:
-            struct_def = dict(struct_def)
-            struct_def["size_m"] = size_m
-        else:
-            struct_def = {"id": struct_id, "name": name, "size_m": size_m}
-
+        struct_def = placed_def(struct_id, name, size_m, getattr(
+            self._main, "_structure_width_m", None))
         props = {"element_type": "structure", "struct_id": struct_id,
                  "name": name, "size_m": size_m, "struct_def": struct_def}
         # A door, a downspout or a spigot goes onto the nearest wall (V3.76).

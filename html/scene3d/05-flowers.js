@@ -480,7 +480,7 @@ function buildStructures(group, structures, month) {
     const solids = typeof furnitureFor === 'function' && furnitureFor(s);
     const glb = solids || (window.glbStructure && window.glbStructure(s));
     if (glb) {
-      glb.position.set(s.x, terrainHeightAt(s.x, s.y, lastTerrain), -s.y);
+      glb.position.set(s.x, thingFoot(s, lastTerrain), -s.y);                    // 02y-shelter.js
       glb.userData.structId = s.struct_id;            // probes find it by this
       structureWinter(glb, month);
       if (solids) own.push(solids); else group.add(glb);

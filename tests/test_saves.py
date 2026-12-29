@@ -320,6 +320,30 @@ class TestSaveStopsAsking(unittest.TestCase):
             flow._on_save_as()
         return main._project["properties"]["project_name"], main.title
 
+    def test_the_first_save_as_opens_where_designs_are_kept(self):
+        """V5.21, F531: on the first day that folder was not there yet, and
+        the box opened in the program's own."""
+        import types
+        from unittest import mock
+        from src.controllers import persistence
+        base = tempfile.mkdtemp(prefix="sp_first_day_")
+        self.addCleanup(shutil.rmtree, base, ignore_errors=True)
+        kept = os.path.join(base, "saves")
+        flow = persistence.PersistenceController.__new__(persistence.PersistenceController)
+        flow._main = types.SimpleNamespace(_project=_project("Our yard"), _project_path=None)
+        for can, folder in ((True, kept), (False, base)):
+            offered = []
+            with mock.patch.object(saves, "saves_dir", return_value=kept), \
+                    mock.patch("os.makedirs", side_effect=None if can else OSError(), wraps=os.makedirs if can else None), \
+                    mock.patch("src.export_place.folder", return_value=base), \
+                    mock.patch.object(persistence.QFileDialog, "getSaveFileName",
+                                      side_effect=lambda _w, _t, where, _f: offered.append(where) or ("", "")):
+                flow._on_save_as()
+            with self.subTest(can=can):
+                self.assertEqual(os.path.dirname(offered[0]), folder)
+                self.assertTrue(os.path.isdir(folder), "the box opens somewhere else")
+                self.assertIn("Our yard", offered[0])
+
     def test_a_new_name_in_save_as_is_the_designs_name(self):
         """V5.13, F499: the title bar went on saying the old one."""
         name, title = self._save_as("Mum's yard")

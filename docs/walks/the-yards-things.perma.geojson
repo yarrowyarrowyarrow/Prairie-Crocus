@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "One of everything on the Yard list",
-    "created": "2026-12-28T08:56:17.280903",
+    "created": "2026-12-29T20:03:59.972482",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -50,7 +50,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_17dcd247",
+        "boundary_id": "b_api_320b2610",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -513,7 +513,7 @@
         "element_type": "plant",
         "plant_id": 145,
         "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_18c29255bac5",
+        "feature_id": "pf_89995e34c061",
         "quantity": 1
       }
     },
@@ -530,7 +530,7 @@
         "element_type": "plant",
         "plant_id": 145,
         "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_a64e7c34a15f",
+        "feature_id": "pf_5c48229876ac",
         "quantity": 1
       }
     },
@@ -547,7 +547,7 @@
         "element_type": "plant",
         "plant_id": 25,
         "common_name": "Bebb's Sedge",
-        "feature_id": "pf_1772ea9b746a",
+        "feature_id": "pf_9149d1c0a888",
         "quantity": 1
       }
     },
@@ -564,7 +564,7 @@
         "element_type": "plant",
         "plant_id": 390,
         "common_name": "Wire Rush",
-        "feature_id": "pf_f5b704a7217f",
+        "feature_id": "pf_f690682ba04b",
         "quantity": 1
       }
     },
@@ -581,7 +581,7 @@
         "element_type": "plant",
         "plant_id": 56,
         "common_name": "Canada Anemone",
-        "feature_id": "pf_971ab938a893",
+        "feature_id": "pf_4c79556459df",
         "quantity": 1
       }
     },
@@ -598,7 +598,7 @@
         "element_type": "plant",
         "plant_id": 56,
         "common_name": "Canada Anemone",
-        "feature_id": "pf_0ef2b601867d",
+        "feature_id": "pf_c476f6b06c9a",
         "quantity": 1
       }
     },
@@ -891,7 +891,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_88f8e159e360",
+        "feature_id": "pf_e47b4f16c558",
         "quantity": 1
       }
     },
@@ -908,7 +908,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_f5acbdd09109",
+        "feature_id": "pf_5ec8930a1df8",
         "quantity": 1
       }
     },
@@ -925,7 +925,7 @@
         "element_type": "plant",
         "plant_id": 134,
         "common_name": "Harebell",
-        "feature_id": "pf_dfb2151f259e",
+        "feature_id": "pf_b7cbb7c6cb6f",
         "quantity": 1
       }
     },
@@ -942,7 +942,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_c30a47420a53",
+        "feature_id": "pf_1b412f6d2b23",
         "quantity": 1
       }
     },
@@ -1097,7 +1097,7 @@
         "element_type": "plant",
         "plant_id": 228,
         "common_name": "Prairie Rose",
-        "feature_id": "pf_b215be7d5147",
+        "feature_id": "pf_e90d564659b9",
         "quantity": 1
       }
     },
@@ -1114,7 +1114,7 @@
         "element_type": "plant",
         "plant_id": 71,
         "common_name": "Common Snowberry",
-        "feature_id": "pf_dc98c758ceef",
+        "feature_id": "pf_c8f86dc168e0",
         "quantity": 1
       }
     },
@@ -1269,7 +1269,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_778d39420c4f",
+        "feature_id": "pf_2e13db43cb79",
         "quantity": 1
       }
     },
@@ -1286,7 +1286,7 @@
         "element_type": "plant",
         "plant_id": 43,
         "common_name": "Boreal Yarrow",
-        "feature_id": "pf_c588f87a8ac5",
+        "feature_id": "pf_81714cc7e1cf",
         "quantity": 1
       }
     },
@@ -1303,7 +1303,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_e7965ced2e20",
+        "feature_id": "pf_db26fa8138a0",
         "quantity": 1
       }
     },
@@ -1458,7 +1458,7 @@
         "element_type": "plant",
         "plant_id": 301,
         "common_name": "Smooth Aster",
-        "feature_id": "pf_44561a8b8d18",
+        "feature_id": "pf_1157732b4e38",
         "quantity": 1
       }
     },
@@ -1475,7 +1475,7 @@
         "element_type": "plant",
         "plant_id": 226,
         "common_name": "Prairie Goldenrod",
-        "feature_id": "pf_1f78caf814d3",
+        "feature_id": "pf_e0c8ebea5f2b",
         "quantity": 1
       }
     },
@@ -1492,7 +1492,7 @@
         "element_type": "plant",
         "plant_id": 192,
         "common_name": "Northern Bedstraw",
-        "feature_id": "pf_74c3f370ea1a",
+        "feature_id": "pf_3e499dfd5a3e",
         "quantity": 1
       }
     },
@@ -1785,7 +1785,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_fe7a51a20ff7",
+        "feature_id": "pf_92c20c7f28ba",
         "quantity": 1
       }
     },
@@ -1802,7 +1802,7 @@
         "element_type": "plant",
         "plant_id": 86,
         "common_name": "Dotted Blazingstar",
-        "feature_id": "pf_e5b57b3f102b",
+        "feature_id": "pf_eb723b364cf7",
         "quantity": 1
       }
     },
@@ -1819,7 +1819,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_fd49ba941695",
+        "feature_id": "pf_3be54bee390b",
         "quantity": 1
       }
     },
@@ -1836,7 +1836,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_03e7a8cc46d1",
+        "feature_id": "pf_5d73b1809d1c",
         "quantity": 1
       }
     },
@@ -1853,7 +1853,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_f09a9dd1ca48",
+        "feature_id": "pf_cfe74070fc14",
         "quantity": 1
       }
     },
@@ -2106,6 +2106,72 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
+          -113.47496875297672,
+          53.517873923751345
+        ]
+      },
+      "properties": {
+        "element_type": "structure",
+        "struct_def": {
+          "id": "pergola",
+          "name": "Pergola",
+          "category": "Infrastructure",
+          "icon": "\u26f1\ufe0f",
+          "shape": "rectangle",
+          "size_m": 3.6,
+          "width_m": 3.0,
+          "plan": "rafters",
+          "color": "#6d4c41",
+          "fill_color": "#d7ccc8",
+          "fill_opacity": 0.35,
+          "description": "Posts and beams with rafters over them, open to the sky between. About half of the midday sun comes through. It has no floor: draw a patio under it for one.",
+          "maintenance_hours_year": 2,
+          "install_cost_cad": [
+            600.0,
+            6000.0
+          ]
+        },
+        "bearing_deg": 90.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47467262745909,
+          53.51786673726195
+        ]
+      },
+      "properties": {
+        "element_type": "structure",
+        "struct_def": {
+          "id": "cabana",
+          "name": "Cabana",
+          "category": "Infrastructure",
+          "icon": "\ud83d\uded6",
+          "shape": "rectangle",
+          "size_m": 3.6,
+          "width_m": 2.6,
+          "plan": "room",
+          "color": "#4e342e",
+          "fill_color": "#a1887f",
+          "fill_opacity": 0.6,
+          "description": "A small room to sit in: a roof, three walls, a wooden floor and a bench. The side with no heavy line on the map is its open front: turn it with R or a right-click.",
+          "maintenance_hours_year": 3,
+          "install_cost_cad": [
+            2000.0,
+            11000.0
+          ]
+        },
+        "bearing_deg": 90.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
           -113.47481766852894,
           53.51781059281351
         ]
@@ -2226,7 +2292,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "hedge_50",
+        "hedge_id": "hedge_52",
         "species": "",
         "style": "hedge",
         "color": "#4caf50",
@@ -2254,7 +2320,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "fence_51",
+        "hedge_id": "fence_53",
         "species": "",
         "style": "fence",
         "color": "#4caf50",
@@ -2281,7 +2347,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "wall_52",
+        "hedge_id": "wall_54",
         "species": "",
         "style": "wall",
         "color": "#4caf50",
@@ -2311,13 +2377,34 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "swale_53",
+        "hedge_id": "swale_55",
         "species": "",
         "style": "swale",
         "color": "#4caf50",
         "width_m": 1.8,
         "spacing_m": 1.0,
         "kind": "swale"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4748750806191,
+          53.517641261157024
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "to_plant": true,
+        "tree_species": "Malus domestica",
+        "label": "Apple tree",
+        "tree_foliage": "deciduous",
+        "height_m": 4.5,
+        "canopy_radius_m": 2.25,
+        "size_m": 4.5,
+        "struct_id": "existing_tree"
       }
     },
     {

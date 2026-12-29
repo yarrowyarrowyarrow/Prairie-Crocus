@@ -75,9 +75,10 @@ function thingFor(s) {
   if (!parts) return null;
   if (spec.scale === 'wall') return _tgOnWall(s, spec, parts);
   const stand = new THREE.Matrix4().makeRotationY(s.bearing_deg != null ? (90 - s.bearing_deg) * Math.PI / 180 : 0);
-  stand.setPosition(s.x, terrainHeightAt(s.x, s.y, lastTerrain) - _TG_SETTLED, -s.y);
+  stand.setPosition(s.x, thingFoot(s, lastTerrain) - _TG_SETTLED, -s.y);
   const kx = Math.max(0.05, (s.size_m || spec.size_m) / spec.size_m), kz = spec.width_m && s.width_m ? Math.max(0.05, s.width_m / spec.width_m) : kx;
-  const out = [], put = (part, m, along) => out.push({ part: part, at: stand.clone().multiply(m), along: along || 1, id: s.struct_id });
+  // (What does not wear its roof's look is under that roof: no snow comes there.)
+  const out = [], put = (part, m, along) => out.push({ part: part, at: stand.clone().multiply(m), along: along || 1, id: s.struct_id, dry: spec.roof && part.look !== spec.roof ? 1 : 0 });
   if (spec.scale === 'bench') {
     // Its slats are as long as the bench is; its iron ends are what they are, and past 2.2 m there is a third.
     const L = Math.max(0.8, s.size_m || spec.size_m), k = L / spec.size_m, d = Math.max(0.4, s.width_m || spec.width_m) / spec.width_m, off = (L - spec.size_m) / 2;
@@ -87,10 +88,39 @@ function thingFor(s) {
     }
     return out;
   }
+  if (spec.scale === 'frame') { _tgFrame(s, spec, parts, put); return out; }
   // The fire ring is as wide as it is drawn, and as high as they are made.
   const big = new THREE.Matrix4().makeScale(kx, spec.scale === 'uniform' ? kx : 1, kz);
   for (const p of parts) put(p, big);
   return out;
+}
+
+// What is built of posts and beams (V5.21: a pergola, a cabana) is as long and as wide as the owner says, and its boards are
+// still boards: a post goes with its corner, a beam is a longer beam, and the rafters are laid as far apart as they were.
+// A part's group says which (tools/yard_things/shelter.py): a letter for the way along, one for the way across, and a number
+// where one is chosen of several.
+function _tgFrame(s, spec, parts, put) {
+  const size = [Math.max(1, s.size_m || spec.size_m), Math.max(1, s.width_m || spec.width_m)], off = [(size[0] - spec.size_m) / 2, (size[1] - spec.width_m) / 2], runs = new Map();
+  const reach = (p, i) => { let a = Infinity, b = -Infinity; for (let v = 0; v < p.n; v++) { a = Math.min(a, p.pos[3 * v + 2 * i]); b = Math.max(b, p.pos[3 * v + 2 * i]); } return [(a + b) / 2, (b - a) / 2]; };
+  for (const p of parts) {
+    const name = p.group.slice(0, 2), k = [1, 1], to = [0, 0];
+    if (name[0] === 't' && !(size[0] > spec.third)) continue;
+    let often = -1;
+    for (let i = 0; i < 2; i++) {
+      const c = name[i];
+      if (c === 'l' || c === 'b') to[i] = -off[i];
+      else if (c === 'r' || c === 'f') to[i] = off[i];
+      else if (c === 'n') often = i;
+      else if (c === (i ? 'z' : 'x')) { const [mid, half] = p.reach && p.reach[i] || (p.reach = [reach(p, 0), reach(p, 1)])[i]; k[i] = (half + off[i]) / half; to[i] = mid * (1 - k[i]); }
+    }
+    if (often < 0) { put(p, new THREE.Matrix4().makeScale(k[0], 1, k[1]).setPosition(to[0], 0, to[1]), k[0] !== 1 ? k[0] : k[1]); continue; }
+    if (!runs.has(name)) runs.set(name, { often, k, to, all: [] });
+    const all = runs.get(name).all, n = +p.group.slice(2); (all[n] = all[n] || []).push(p);
+  }
+  for (const { often: i, k, to, all } of runs.values()) {
+    const at = all.map((ps) => reach(ps[0], i)[0]), from = at[0] - off[i], run = at[at.length - 1] + off[i] - from, each = (at[at.length - 1] - at[0]) / (at.length - 1), n = Math.max(1, Math.round(run / each));
+    for (let j = 0; j <= n; j++) for (const p of all[j % all.length]) { const by = to.slice(); by[i] = from + run * j / n - at[j % all.length]; put(p, new THREE.Matrix4().makeScale(k[0], 1, k[1]).setPosition(by[0], 0, by[1]), k[1 - i]); }
+  }
 }
 
 // What is on a house's wall stands at its face, out along +z.

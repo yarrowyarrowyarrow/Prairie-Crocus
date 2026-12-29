@@ -33,6 +33,7 @@ ICONS: dict = {
     "bee_hotel": "\U0001F41D", "bee_log": "\U0001FAB5", "snag": "\U0001F332",
     "brush_pile": "\U0001F343", "compost_bin": "\u267B\uFE0F",
     "rain_barrel": "\U0001FAA3", "fire_pit": "\U0001F525", "bench": "\U0001F4BA",
+    "pergola": "\u26F1\uFE0F", "cabana": "\U0001F6D6",
     "leaf_litter": "\U0001F341", "bare_ground": "\U0001F573\uFE0F",
 }
 
@@ -84,6 +85,6 @@ PALETTE: tuple = (
     ("For wildlife", ("native_lawn", "rock_garden", "remnant", "leaf_litter",
                       "bare_ground", "brush_pile", "bee_hotel", "bee_log",
                       "snag")),
-    ("Around the yard", ("fruit_tree", "compost_bin", "fire_pit", "bench",
-                         "custom")),
+    ("Around the yard", ("fruit_tree", "pergola", "cabana", "compost_bin",
+                         "fire_pit", "bench", "custom")),
 )

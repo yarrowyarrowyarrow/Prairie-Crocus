@@ -171,7 +171,7 @@ def _swept_region(poly, dx, dy):
 
 
 def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float,
-                min_alt: float = _MIN_SUN_ALT):
+                min_alt: float = _MIN_SUN_ALT, from_m: float = 0.0):
     """Cast a single footprint ``polygon`` (metric shapely Polygon) into its
     ground shadow for a sun at ``azimuth``/``altitude`` (degrees).
 
@@ -179,7 +179,9 @@ def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float,
     by ``height / tan(altitude)`` (clamped to ``_MAX_SHADOW_M``) — the exact
     Minkowski-sum silhouette (see ``_swept_region``), so concave footprints
     (L-shaped buildings, courtyards) keep their notches instead of being filled
-    in by a convex hull. Returns an empty/None geometry when the sun is below
+    in by a convex hull. A roof on posts (``from_m`` up, V5.21) starts its
+    shadow that much farther out, and the sun comes in under it. Returns an
+    empty/None geometry when the sun is below
     ``min_alt`` (``_MIN_SUN_ALT`` unless the map's at-a-moment view asks for
     a lower sun, V3.97; the length is clamped either way) or inputs are
     unusable."""
@@ -191,9 +193,14 @@ def cast_shadow(polygon, height_m: float, azimuth: float, altitude: float,
     # Shadow points away from the sun. Azimuth is degrees CW from north, so the
     # down-sun direction decomposes as east = sin, north = cos.
     shadow_dir = math.radians((azimuth + 180.0) % 360.0)
-    dx = shadow_len * math.sin(shadow_dir)
-    dy = shadow_len * math.cos(shadow_dir)
+    near = min(max(0.0, from_m) / math.tan(math.radians(altitude)), shadow_len)
+    dx = (shadow_len - near) * math.sin(shadow_dir)
+    dy = (shadow_len - near) * math.cos(shadow_dir)
     try:
+        if near:
+            polygon = affinity.translate(
+                polygon, xoff=near * math.sin(shadow_dir),
+                yoff=near * math.cos(shadow_dir))
         swept = _swept_region(polygon, dx, dy)
     except Exception:  # noqa: BLE001
         return None
@@ -258,13 +265,14 @@ def cast_tree_shadow(center_xy, radius_m: float, height_m: float,
 def union_shadows(metric_casters: list, azimuth: float, altitude: float,
                   min_alt: float = _MIN_SUN_ALT):
     """Union the shadows of every caster for one sun moment. ``metric_casters``
-    is a list of ``(polygon, height_m)`` tuples (metric footprints). Returns a
+    is a list of ``(polygon, height_m)`` tuples (metric footprints), with
+    ``from_m`` third for a roof on posts. Returns a
     single (Multi)Polygon, or ``None`` when nothing casts."""
     if not _HAVE_SHAPELY:
         return None
     shadows = []
-    for poly, height_m in metric_casters:
-        shp = cast_shadow(poly, height_m, azimuth, altitude, min_alt)
+    for poly, height_m, *from_m in metric_casters:
+        shp = cast_shadow(poly, height_m, azimuth, altitude, min_alt, *from_m)
         if shp is not None and not shp.is_empty:
             shadows.append(shp)
     if not shadows:
@@ -382,7 +390,7 @@ def shade_increment_for_moment(casters: list, elev: dict,
             poly = point_footprint_metric(cv["lng"], cv["lat"],
                                           cv.get("radius_m", 0.5), origin)
         if poly is not None and not poly.is_empty:
-            metric.append((poly, height_m))
+            metric.append((poly, height_m, cv.get("from_m", 0.0)))
     if not metric:
         return None
     union = union_shadows(metric, azimuth, altitude)

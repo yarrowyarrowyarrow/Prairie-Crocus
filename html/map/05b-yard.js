@@ -251,7 +251,7 @@
         st.layer.setLatLngs(_structureCorners(st.lat, st.lng, st.sizeM,
                                               st.widthM, st.bearing));
       if (st.label && st.label.setLatLng) st.label.setLatLng([st.lat, st.lng]);
-      if (st.back) st.back.setLatLngs(_backEdge(st));
+      if (st.back) st.back.setLatLngs(_insideLines(st));
       st.group._pdStruct.lat = st.lat; st.group._pdStruct.lng = st.lng;
     }
 
@@ -261,6 +261,20 @@
     function _backEdge(st) {
       var c = _structureCorners(st.lat, st.lng, st.sizeM, st.widthM, st.bearing);
       return [c[0], c[3]];
+    }
+
+    // What an object shows of itself inside its outline: a bench's back, a
+    // cabana's three walls (V5.21, F528), so that the side with none is its
+    // open front, or a pergola's rafters, as far apart as the 3D lays them.
+    var RAFTER_M = 0.44;
+    function _insideLines(st) {
+      if (!st.plan) return _backEdge(st);
+      var c = _structureCorners(st.lat, st.lng, st.sizeM, st.widthM, st.bearing);
+      if (st.plan === 'room') return [c[1], c[0], c[3], c[2]];
+      var n = Math.max(2, Math.round(st.sizeM / RAFTER_M)), out = [];
+      function on(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+      for (var i = 1; i < n; i++) out.push([on(c[0], c[3], i / n), on(c[1], c[2], i / n)]);
+      return out;
     }
 
     // Turn an object 45° clockwise and tell Python (one undo step there).
@@ -290,11 +304,15 @@
       var st = { id: id, structId: structDef.id, lat: lat, lng: lng,
                  sizeM: sizeM, widthM: widthM, bearing: +structDef.bearing_deg || 0,
                  layer: layer, label: label, group: group, name: name,
-                 onWall: !!structDef.on_wall };   // stays with its wall (04b-move.js)
+                 onWall: !!structDef.on_wall,     // stays with its wall (04b-move.js)
+                 plan: structDef.plan || '' };
       group._pdObject = st;
-      if (structDef.has_back)
-        st.back = L.polyline(_backEdge(st), { color: structDef.color || '#4e342e',
-                                              weight: 5, interactive: false }).addTo(group);
+      if (structDef.has_back || st.plan) {
+        var thick = st.plan === 'rafters' ? 1.5 : 5;
+        st.back = L.polyline(_insideLines(st), { color: structDef.color || '#4e342e', weight: thick,
+                                                 interactive: false }).addTo(group);
+        st.back._own = thick;                    // however often a selection changes
+      }
       var el = layer.getElement && layer.getElement();
       if (el) el.style.cursor = 'move';
       layer.on('mouseover', function() { _hoverObject = st; });

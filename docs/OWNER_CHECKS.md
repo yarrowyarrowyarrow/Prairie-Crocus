@@ -597,6 +597,34 @@ the downspout and the rain barrel at the corner of the house.
   - Wrong if: you would not have one like it in Edmonton.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 
+### Fruit trees, a pergola and a cabana (V5.21)
+
+They are in the yard of one of everything (above): an apple at the left as you come in from the street, the
+pergola past the snag at the left of the house, the cabana at its right. Or put them in your own: Placement → Yard → *Around the yard* → *Fruit
+tree*, *Pergola* or *Cabana* → *Place on the map* → click the lawn → Esc → R turns it → Design → Overview →
+*See it in 3D*.
+
+- [ ] **Place an apple, a pear, a plum and a cherry → 3D → *When: Fully grown* → Season: May, July, September, October, January.**
+  - Should see: four trees you could tell apart: white or blush blossom in May before the leaves are out full, fruit of its own size and colour late in summer, the pear orange in October, and in January four different shapes of bare wood.
+  - Wrong if: you would not know which is which with the names covered, a fruit is too large or too many hang, or the leaves look cut out of paper.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F527)
+- [ ] **Same trees → *When: First summer*, *Third summer*, *Fifth summer*.**
+  - Should see: a whip a metre or so tall, then a small tree, then one that bears its first fruit.
+  - Wrong if: a fruit hangs on a whip, or the tree is full grown at once.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F527)
+- [ ] **🚶 Walk → under the pergola and look up; then up onto the cabana's floor, and click its bench.**
+  - Should see: rafters and laths with the sky between, and their stripes on the ground. In the cabana boards on three sides, light through the gaps, and the yard before you when he sits.
+  - Wrong if: he walks through a wall or a post, the picture goes behind the boards while he sits, or grass or snow stands inside.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F528)
+- [ ] **Would you have such a pergola and such a cabana in Edmonton?** Say what is off: the thickness of the posts, the roof, the wood.
+  - Should see: cedar, 14 cm posts, a standing-seam steel roof on the cabana.
+  - Wrong if: it looks like a toy, or like a picnic shelter.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F528)
+- [ ] **On the map: put a bench and a cabana down, press Esc, then click a plant and press Esc again.**
+  - Should see: the bench's back and the cabana's three walls as heavier lines, still heavier at the end.
+  - Wrong if: every line is as thin as the others, and nothing says which way it faces.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F531)
+
 ### The elms and the oak (V5.02)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview… →

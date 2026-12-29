@@ -67,7 +67,7 @@ function _snowEdge(rings, x, y, reach) {
       if ((ay > y) !== (by > y) && x < ex * (y - ay) / ey + ax) odd = !odd;
       if (r.goesOn && r.goesOn[i]) continue;
       const t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1))), px = ax + ex * t, py = ay + ey * t, d = Math.hypot(x - px, y - py);
-      if (!best || d < best.d) best = { d, px, py };
+      if (!best || d < best.d) best = { d, px, py, room: r.room };
     }
     inside = inside || odd;
   }
@@ -92,6 +92,7 @@ function snowSwept(sc) {
   const out = [], add = (ring) => { if (ring && ring.length > 2) out.push(_snowRing(ring)); };
   for (const s of sc.surfaces || []) if (SNOW_SWEPT[s.kind] && !(s.lift_m > 0)) add(s.ring);
   if (typeof doorSteps === 'function') doorSteps(sc).forEach(add);
+  if (typeof shelterRooms === 'function') for (const ring of shelterRooms(sc)) { add(ring); out[out.length - 1].room = true; }       // none lies on a floor under a roof (02y-shelter.js)
   for (const [, ring] of streetLies(sc)) add(ring);           // 02u-street.js
   return out;
 }
@@ -227,8 +228,8 @@ function* snowSteps(group, sc) {
     } else {
       if (close) { x = e.px; y = e.py; }
       const d = e ? (close ? 0 : e.d) : 9, out = Math.max(b.min_x - x, x - b.max_x, b.min_y - y, y - b.max_y, 0);
-      // What came off the walk lies along it, in shovelfuls.
-      high = Math.max(0.012, _snowLying(s, x, y) * (d < 0.9 ? (close ? 0.92 : 1) + 0.5 * Math.exp(-Math.pow((d - 0.32) / 0.26, 2)) * (0.35 + 1.3 * s.waves[1](x / 11, y / 11)) : 1));
+      // What came off the walk lies along it, in shovelfuls; along a wall, under the eaves, it lies thin.
+      high = Math.max(0.012, _snowLying(s, x, y) * (e && e.room ? 0.4 + 0.6 * _snowSmooth(d / 0.8) : d < 0.9 ? (close ? 0.92 : 1) + 0.5 * Math.exp(-Math.pow((d - 0.32) / 0.26, 2)) * (0.35 + 1.3 * s.waves[1](x / 11, y / 11)) : 1));
       high = rim ? -L.under : high * (1 - 0.9 * _snowSmooth((out - (L.beyond - L.fade)) / L.fade));
     }
     pos[k * 3] = x; pos[k * 3 + 1] = groundHeightAt(x, y, t) + high; pos[k * 3 + 2] = -y; uv[k * 2] = downX; uv[k * 2 + 1] = downY;

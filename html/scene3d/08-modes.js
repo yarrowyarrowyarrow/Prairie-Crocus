@@ -62,6 +62,7 @@ function buildWalkObstacles() {
     if (wide) walkObstacles.push({ x: s.x, z: -s.y, r: wide * (s.size_m || 1) });
   }
   if (typeof benchWalls === 'function') walkObstacles.push(...benchWalls());          // V4.98, 20d-bench.js
+  if (typeof shelterWalls === 'function') walkObstacles.push(...shelterWalls(sc));    // V5.21, 02y-shelter.js
 }
 // How far each reaches from its middle, over the size the map gives it, as it is drawn (V4.98). The things of
 // src/yard_kinds.py that nothing is planted in; a bench is its own chunk's. tests/test_walk_walls.py holds the list to it.
@@ -557,7 +558,7 @@ function walkStep(t) {
   const head = walkAvatar.position.clone().add(_walkAim.lerp(_WALK_AIM, Math.min(1, dt * 4)));
   const cp = Math.cos(walkPitch);
   const cam = new THREE.Vector3(-Math.sin(walkYaw) * cp, Math.sin(walkPitch), Math.cos(walkYaw) * cp);
-  const desired = head.clone().addScaledVector(cam, _walkDist);
+  const desired = head.clone().addScaledVector(cam, typeof shelterClear === 'function' ? shelterClear(head, cam, _walkDist) : _walkDist);
   const gy = groundAt(desired.x, desired.z) + 0.4;
   if (desired.y < gy) desired.y = gy;          // don't clip through terrain
   camera.position.lerp(desired, Math.min(1, dt * 8));

@@ -50,7 +50,7 @@ def main(names):
         print(f"thing {name:9} {sum(n.values())} faces {n}  {lo:.2f} to {hi:.2f} m  {size // 1024} KB  {time.time() - t0:.1f} s", flush=True)
     told = {"version": 1,
             "looks": {k: {"m": round(size_m(k), 4), "metal": v.get("metal", 0), **evenly(k)} for k, v in LOOKS.items()},
-            "things": {k: {q: v[q] for q in ("size_m", "width_m", "height_m", "scale") if q in v} for k, v in THINGS.items()}}
+            "things": {k: {q: v[q] for q in ("size_m", "width_m", "height_m", "scale", "third", "feet_m", "roof") if q in v} for k, v in THINGS.items()}}
     (OUT / "things.json").write_text(json.dumps(told, indent=1) + "\n", encoding="utf-8")
 
 

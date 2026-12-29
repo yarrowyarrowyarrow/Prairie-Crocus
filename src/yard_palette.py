@@ -618,17 +618,22 @@ class YardPalette(QWidget):
         return yk.SHAPE_SIZE_M.get(kind.key, (3.0, 2.0))
 
     def _add_size(self, kind) -> None:
-        from src.db.structures import size_range, size_words
+        from src.db.structures import size_range, size_words, width_range
         sd = _object_def(kind)
-        w = QDoubleSpinBox()
-        w.setRange(*size_range(sd["id"]))
-        w.setSingleStep(0.1 if sd.get("size_m", 1) < 2 else 0.5)
-        w.setDecimals(1)
-        w.setValue(float(sd.get("size_m") or 1.0))
-        words = size_words(sd).rstrip(":")
-        w.setAccessibleName(words)
-        self._inputs["size_m"] = w
-        self._form.addRow(words + ":", w)
+        # And its width, for what is as wide as is typed (V5.21, F528).
+        for key, words, between in (
+                ("size_m", size_words(sd).rstrip(":"), size_range(sd["id"])),
+                ("width_m", "Width (m)", width_range(sd["id"]))):
+            if between is None:
+                continue
+            w = QDoubleSpinBox()
+            w.setRange(*between)
+            w.setSingleStep(0.1 if sd.get(key, 1) < 2 else 0.5)
+            w.setDecimals(1)
+            w.setValue(float(sd.get(key) or 1.0))
+            w.setAccessibleName(words)
+            self._inputs[key] = w
+            self._form.addRow(words + ":", w)
 
     def _add_colours(self, kind) -> None:
         fill, stroke, _opacity, _dash = kind.colours
@@ -676,6 +681,8 @@ class YardPalette(QWidget):
         if kind.verb == yk.OBJECT:
             sd = _object_def(kind)
             sd["size_m"] = opts.get("size_m", sd.get("size_m"))
+            if "width_m" in opts:
+                sd["width_m"] = opts["width_m"]
             pattern = self.pattern()
             if pattern["kind"] not in ("single", "fill"):
                 sd["pattern"] = pattern

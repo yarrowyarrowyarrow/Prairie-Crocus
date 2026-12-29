@@ -233,7 +233,7 @@ def faults() -> list:
 
 
 def size_words(rec: dict) -> str:
-    """"Grown, about 4.5 m tall and 4.5 m across (3 to 6 m, by the kind)."""
-    return (f"Grown, about {rec['mature_height_meters']:g} m tall and "
-            f"{rec['mature_canopy_m']:g} m across ({rec['size_words']} tall, "
-            "by the kind).")
+    """How far one such tree is from another, under the box a height is typed
+    in: "3 to 6 m tall, by the kind and by the root it is grafted on."."""
+    return (f"{rec['size_words']} tall, by the kind and by the root it is "
+            "grafted on. The label says.")

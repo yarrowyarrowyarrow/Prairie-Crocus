@@ -420,7 +420,7 @@ function surfacesJoined(group) {
 function buildSite(group, sc) { atOnce(siteSteps(group, sc)); }       // 04-quality.js
 function* siteSteps(group, sc) {
   const t = sc.terrain || null, m = sc.month;
-  setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
+  setSiteRises(sc.surfaces, sc);     // a raised bed's soil (V3.73, 02d-kinds.js), and a floor
   if (typeof groundShade === 'function' && QUALITY > 0) yield* groundShadeSteps(sc);       // V4.81
   yield;
   if (typeof buildWater === 'function') buildWater(sc);                        // V4.83

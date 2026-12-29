@@ -45,7 +45,9 @@ const _tuftBox = (ring, reach) => { const xs = ring.map((p) => p[0]), ys = ring.
 function _tuftTaken(sc, s) {
   const rank = (k) => (SURFACE_LOOK[k] || SURFACE_LOOK.custom).rank, mine = rank(s.kind), over = _tuftLines(sc);
   const rings = [...(sc.surfaces || []).filter((o) => o !== s && rank(o.kind) >= mine && o.ring && o.ring.length > 2).map((o) => o.ring), ...(sc.buildings || []).filter((b) => b.kind !== 'canopy' && b.ring && b.ring.length > 2).map((b) => b.ring)].map((r) => [inRingOf(r), _tuftBox(r, 0)]);
-  const things = (sc.structures || []).map((o) => [o.x, o.y, Math.max(o.size_m || 0.3, o.width_m || 0) * 0.55 + 0.04]), near = byMetre(rings, ([, b]) => b);
+  // (Under a pergola it grows up to the posts, and in a cabana there is a floor: 02y-shelter.js, V5.21.)
+  const walked = typeof shelterRooms === 'function'; if (walked) for (const r of shelterRooms(sc)) rings.push([inRingOf(r), _tuftBox(r, 0)]);
+  const things = (sc.structures || []).filter((o) => !(walked && SHELTERS.has(o.struct_id))).map((o) => [o.x, o.y, Math.max(o.size_m || 0.3, o.width_m || 0) * 0.55 + 0.04]).concat(walked ? shelterFeet(sc) : []), near = byMetre(rings, ([, b]) => b);
   return (x, y) => {
     for (const [has, b] of near(x, y)) if (x > b[0] && y > b[1] && x < b[2] && y < b[3] && has(x, y)) return true;
     for (const [a, b, r] of things) if (Math.hypot(x - a, y - b) < r) return true;

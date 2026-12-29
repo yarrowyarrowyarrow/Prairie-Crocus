@@ -148,8 +148,8 @@ function sitePattern(g, look, s, rng) {
 
 let SITE_RISES = [], SITE_WATERS = [];
 
-function setSiteRises(surfaces) {
-  SITE_RISES = [];
+function setSiteRises(surfaces, sc) {
+  SITE_RISES = sc && typeof shelterFloors === 'function' ? shelterFloors(sc) : [];          // (02y-shelter.js, V5.21)
   SITE_WATERS = (surfaces || []).filter((s) => s.kind === 'water' && s.ring && s.ring.length >= 3);
   for (const s of surfaces || []) {
     if (!(s.lift_m > 0) || !s.ring || s.ring.length < 3) continue;
@@ -190,12 +190,13 @@ function inRingOf(ring) {
   };
 }
 
-// How far a raised bed's soil stands over the ground at (x, y): 0 elsewhere.
-function siteRiseAt(x, y) {
+// How far a raised bed's soil stands over the ground at (x, y), or a floor: 0 elsewhere. `outside`: what the floor itself
+// stands on.
+function siteRiseAt(x, y, outside) {
   let lift = 0;
   for (const r of SITE_RISES)
-    if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && _inRing(x, y, r.ring))
-      lift = Math.max(lift, r.lift);
+    if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && !(outside && r.floor) && _inRing(x, y, r.ring))
+      lift = Math.max(lift, r.floor ? r.floor(x, y) : r.lift);
   return lift;
 }
 

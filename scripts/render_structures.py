@@ -68,11 +68,12 @@ CAMERAS = {
     "compost_bin": (3.8, 1.8, 0.5), "shed": (7.5, 1.7, 1.3),
     "fence": (7.0, 1.7, 0.6), "fire_pit": (2.8, 1.7, 0.2),
     "bench": (3.6, 1.6, 0.4), "native_lawn_patch": (8.5, 3.0, 0.0),
+    "pergola": (8.5, 1.9, 1.3), "cabana": (8.5, 1.9, 1.3),
 }
 ORDER = ("pond", "brush_pile", "bee_hotel", "native_bee_log", "snag",
          "rock_xeriscape", "rain_garden", "rain_barrel", "swale",
          "raised_bed", "compost_bin", "shed", "fence", "fire_pit", "bench",
-         "native_lawn_patch")
+         "native_lawn_patch", "pergola", "cabana")
 CELL = 16.0              # metres between structures: none in another's frame
 COLS = 5
 MAGENTA = "#ff00ff"

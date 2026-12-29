@@ -5,6 +5,7 @@ import numpy as np
 
 import deadwood
 import made
+import shelter
 import stones
 from looks import size_m
 from mesh import Thing, turn, unit
@@ -253,4 +254,7 @@ THINGS = {
     "downspout": dict(make=made.downspout, size_m=0.3, width_m=0.6, height_m=1.7, scale="wall", shade=dict(alone=True)),        # (its pipe is drawn out to the wall it is on)
     "rocks": dict(make=stones.rocks, size_m=1.0, height_m=0.6, scale="set", shade=dict(alone=True, ground=False)),
     "spigot": dict(make=made.spigot, size_m=0.3, width_m=0.3, height_m=0.56, scale="wall"),
+    # What is walked under (V5.21): a corner each sees the other's roof, so the rays go farther than to a bench's own slats.
+    "pergola": dict(make=shelter.pergola, size_m=3.6, width_m=3.0, height_m=2.6, scale="frame", third=5.2, feet_m=0.4, shade=dict(reach=1.6, ghosts=("tb", "tf"))),
+    "cabana": dict(make=shelter.cabana, size_m=3.6, width_m=2.6, height_m=2.75, scale="frame", feet_m=0.4, roof="paint", shade=dict(reach=3.2)),
 }

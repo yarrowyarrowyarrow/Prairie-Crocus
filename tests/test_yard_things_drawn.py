@@ -39,10 +39,11 @@ STYLISED, BALANCED, LIFELIKE = 0, 1, 2
 class TheYardForTheOwner(unittest.TestCase):
 
     def test_it_has_one_of_everything_on_the_yard_list(self):
-        from src import yard_kinds
+        from src import fruit_trees, yard_kinds
         from src.project import load_project
         features = load_project(str(YARD))["features"]
         there = {k.key for k in map(yard_kinds.kind_of, features) if k} | {f["properties"].get("element_type") for f in features}
+        there |= {"fruit_tree" for f in features if fruit_trees.to_plant(f["properties"])}       # (a tree among the trees)
         for heading, keys in yard_kinds.PALETTE:
             for key in keys:
                 if key in ("scan", "custom"):               # the one finds what is there, the other is anything
@@ -120,7 +121,7 @@ class InTheViewer(unittest.TestCase):
     # ── what is placed ──
     def test_each_placed_thing_is_its_own_model_at_every_detail(self):
         placed = {s["struct_id"] for s in self.scenes["july"]["structures"]}
-        self.assertEqual(len(placed), 11)
+        self.assertEqual(len(placed), 13)
         for name, run in self.runs.items():
             with self.subTest(name):
                 self.assertEqual(placed - set(run["things"]), set(), "drawn as the boxes of before V5.12")
@@ -135,12 +136,14 @@ class InTheViewer(unittest.TestCase):
                 self.assertLess(len(worn), 22)
 
     def test_each_stands_on_the_ground_where_it_was_put(self):
+        told = json.loads((ROOT / "html" / "assets" / "things" / "things.json").read_text(encoding="utf-8"))["things"]
         for s in self.scenes["july"]["structures"]:
             thing, box = s["struct_id"], self.near["things"][s["struct_id"]]
+            under = told[thing].get("feet_m", 0)            # (its posts' concrete is in the ground: V5.21)
             with self.subTest(thing):
                 self.assertTrue(box["box"][0] - 0.3 < s["x"] < box["box"][2] + 0.3 and box["box"][1] - 0.3 < s["y"] < box["box"][3] + 0.3, (s["x"], s["y"], box))
                 if thing != "spigot":                       # (a tap is at a hand's height)
-                    self.assertTrue(-0.05 < box["low"] < 0.01, box)
+                    self.assertTrue(-0.05 < box["low"] + under < 0.01, box)
         self.assertTrue(0.35 < self.near["things"]["spigot"]["low"] < 0.6, self.near["things"]["spigot"])
 
     def test_a_downspout_comes_down_from_the_trough_over_it(self):

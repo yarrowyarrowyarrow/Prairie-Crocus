@@ -191,9 +191,17 @@ class PersistenceController:
         from src import saves
         # Where it is saved now, under its own name; a design that is not yet
         # goes where Save would put it (V5.13: it began in the program's own
-        # folder, with no name).
-        where = self._main._project_path or saves.unique_save_path(
-            self._main._project.get("properties", {}).get("project_name") or "")
+        # folder, with no name; and still did until the first Save had made the
+        # folder: V5.21, F531. A box cannot open in one that is not there).
+        where = self._main._project_path
+        if not where:
+            try:
+                directory = saves.ensure_saves_dir()
+            except OSError:
+                from src import export_place
+                directory = export_place.folder() or None
+            where = saves.unique_save_path(self._main._project.get(
+                "properties", {}).get("project_name") or "", directory)
         path, _ = QFileDialog.getSaveFileName(
             self._main, "Save Design", where,
             "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson)"

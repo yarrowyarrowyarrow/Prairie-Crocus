@@ -83,7 +83,8 @@
       mainLayer.bindTooltip(
         structDef.id === 'existing_tree' ? _treeTip(icon, name, sizeM, structDef.to_plant) :
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + ' m' +
+        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) +
+        (structDef.plan ? ' × ' + Number(widthM) : '') + ' m' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
         (structDef.category === 'Existing' ?
            '<br>Drag to move · right-click to remove' :

@@ -176,6 +176,41 @@ one before a number of it is leaned on harder than it is.*
   (`scripts/apply_safety_tags.py`): [Cornell on ranunculoside](https://poisonousplants.ansci.cornell.edu/toxicagents/ranunculoside.html),
   [Botanical Dermatology Database, Ranunculaceae](https://www.botanical-dermatology-database.info/BotDermFolder/RANU.html).
 
+### Fruit trees, and what a yard is sat in (V5.21)
+
+*Read through a search engine's summary, as the pages above were, but for the photographs, which were looked at.*
+
+- **How large, how old before they bear, and which kinds are hardy here** (`data/fruit_trees.json`;
+  the kinds are the region pack's, `fruit_trees`): apple 'Goodland',
+  [Prairie Hardy Nursery](https://prairiehardynursery.ca/products/goodland-apple) and the
+  [University of Saskatchewan](https://research-groups.usask.ca/fruit/documents/apples/Goodland.pdf);
+  'Norkent', [Prairie Gardens](https://prairiegardens.org/garden-center/fruit-trees/); pear 'Ure',
+  [University of Minnesota Extension](https://extension.umn.edu/fruit/growing-pears), and 'Early Gold',
+  [NDSU](https://www.ndsu.edu/agriculture/node/991); plum 'Brookgold',
+  [Blue Grass Nursery](https://bluegrassnursery.com/product/brookgold-plum/), and 'Pembina',
+  [Prairie Gardens](https://prairiegardens.org/shop/tree-nursery/fruit/prunus-plum/pembina-plum/);
+  cherry 'Evans', [Blue Grass Nursery](https://bluegrassnursery.com/product/evans-cherry/) and the
+  [University of Minnesota](https://trees.umn.edu/evans-bali-cherry-prunus-cerasus-evans-bali).
+  Near full size at seven to ten years: [Michigan State University Extension](https://www.canr.msu.edu/uploads/resources/pdfs/backyard%20tree%20fruit%20-%20web.pdf).
+  For plum, pear and cherry nobody gave the years before they bear: those are an estimate.
+- **What each asks for**: a second kind near by, [Illinois Extension](https://extension.illinois.edu/apples_sp);
+  wild plums for a garden plum, [University of Saskatchewan](https://research-groups.usask.ca/fruit/documents/other-crops-/plums-pdf.pdf);
+  black knot cut out while the tree sleeps, [City of Edmonton](https://www.edmonton.ca/programs_services/pests/black-knot)
+  and [Government of Alberta](https://alberta.ca/black-knot).
+- **Poisonous to pets**, all but the fruit's flesh: the ASPCA on
+  [apple](https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/apple) and
+  [cherry](https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/cherry);
+  pear seeds, [the Illinois State Veterinary Medical Association's list](https://www.isvma.org/wp-content/uploads/2019/10/ISVMAToxicPlants.pdf).
+- **What they look like**: about 300 photographs on iNaturalist, the numbers of those read in each row's
+  `leaf_data_citation`. A flower's width: [OECD on the biology of apple](https://www.oecd.org/en/publications/2022/05/safety-assessment-of-transgenic-organisms-in-the-environment-volume-9_06cdeea5/full-report/component-9.html);
+  the other three are estimates off the photographs.
+- **A pergola and a cabana** (`src/db/structures.py`): sizes and prices of kits sold in Canada in December 2026,
+  [a 10 by 12 ft pergola's drawings](https://homesteadsupplier.com/products/outdoor-living-today-10x12-breeze-cedar-pergola-kit)
+  for its posts and height, [Canadian Tire](https://www.canadiantire.ca/en/pdp/yardistry-arched-roof-pergola-kit-12-x-12-ft-0881673p.html),
+  [Walmart](https://www.walmart.ca/en/c/kp/wooden-pergola) and Rona for prices;
+  cabanas at [Rona](https://rona.ca/en/product/cedarshed-10-ft-x-8-ft-cedar-cabana-storage-shed-dutch-door-and-3-window-c108-330002506)
+  and [Summerwood](https://www.summerwood.com/products/pool-cabanas/surfside/47781). Nobody to put it up is in them.
+
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)
 - Paul Stamets — *Mycelium Running* (2005)

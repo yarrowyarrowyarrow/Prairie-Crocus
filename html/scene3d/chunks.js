@@ -74,6 +74,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/02w-wildwalk.js',
   // And what is past it: land that rises and falls, and more of its trees, into the haze.
   'scene3d/02x-horizon.js',
+  // V5.21 (F528): what of a yard is walked into, a pergola and a cabana: their floors, walls and seats.
+  'scene3d/02y-shelter.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

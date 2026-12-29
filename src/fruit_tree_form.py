@@ -71,6 +71,7 @@ class FruitTreeForm(QWidget):
             return
         self.height.setValue(rec["mature_height_meters"])
         self.crown.setValue(rec["mature_canopy_m"])
+        self.height.setToolTip(fruit_trees.size_words(rec))
         self.note.setText(" ".join(w for w in (
             fruit_trees.needs(rec), fruit_trees.hardy_words(rec)) if w))
         self.changed.emit()

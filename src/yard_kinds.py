@@ -419,6 +419,11 @@ KINDS: tuple = (
     Kind("fire_pit", "Fire pit", OBJECT, struct_ids=("fire_pit",),
          planting=KEEP_OUT, water_way=BLOCKS),
     Kind("bench", "Bench", OBJECT, struct_ids=("bench",), planting=KEEP_OUT),
+    # To sit under and in (V5.21, F528). A pergola's rain falls through it.
+    Kind("pergola", "Pergola", OBJECT, struct_ids=("pergola",),
+         planting=KEEP_OUT),
+    Kind("cabana", "Cabana", OBJECT, struct_ids=("cabana",),
+         planting=KEEP_OUT, water_way=BLOCKS),
     # A deck sits after the objects so the readers' derived tuples keep the
     # order they had: it has no shape type of its own (V3.72).
     Kind("deck", "Deck", AREA, planting=KEEP_OUT, cue="path", look="deck",
@@ -666,12 +671,12 @@ _M_PER_DEG = M_PER_DEG_LAT
 _CIRCLE_SIDES = 32
 
 
-def footprint_ring(feature: dict) -> Optional[list]:
+def footprint_ring(feature: dict, past: float = 0.0) -> Optional[list]:
     """The feature's outline as a closed ring of ``[lng, lat]``: a drawn
     area's own ring, or a placed structure's as the 2D map draws it (a circle
     of ``size_m`` for a circle or an ellipse, otherwise a rectangle ``size_m``
-    north-south by ``width_m`` east-west, ``src/scene_structures.footprint``).
-    ``None`` for a line or anything else."""
+    north-south by ``width_m`` east-west, ``src/scene_structures.footprint``),
+    ``past`` metres bigger all round. ``None`` for a line or anything else."""
     geom = (feature or {}).get("geometry") or {}
     props = (feature or {}).get("properties") or {}
     if geom.get("type") == "Polygon":
@@ -687,12 +692,12 @@ def footprint_ring(feature: dict) -> Optional[list]:
     lng0, lat0 = float(coords[0]), float(coords[1])
     kx = _M_PER_DEG * (math.cos(math.radians(lat0)) or 1e-9)
     if fp["shape"] in ("circle", "ellipse"):
-        r = fp["size_m"] / 2.0
+        r = fp["size_m"] / 2.0 + past
         pts = [(r * math.cos(t), r * math.sin(t))
                for t in (i / _CIRCLE_SIDES * math.tau
                          for i in range(_CIRCLE_SIDES))]
     else:
-        hn, he = fp["size_m"] / 2.0, fp["width_m"] / 2.0
+        hn, he = fp["size_m"] / 2.0 + past, fp["width_m"] / 2.0 + past
         b = math.radians(fp.get("bearing_deg") or 0.0)
         cb, sb = math.cos(b), math.sin(b)
         # Turned clockwise from north, as the map turns it (V3.72).

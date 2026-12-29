@@ -87,6 +87,7 @@ class ModeController:
         self._main._existing_feature_kind = {
             k: struct_def[k] for k in ("tree_species", "to_plant")
             if struct_def.get(k)}
+        self._main._structure_width_m = struct_def.get("width_m")     # V5.21
         self._main.map_widget.set_structure_mode(struct_def)
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(

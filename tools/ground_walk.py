@@ -122,9 +122,9 @@ THINGS_ROUND = (
 )
 #: In the bed.
 THINGS_STAND = (("Monarda fistulosa", 15.3, 15.9), ("Liatris punctata", 16.0, 15.3), ("Monarda fistulosa", 16.7, 15.9), ("Gaillardia aristata", 17.4, 15.3), ("Bouteloua gracilis", 15.2, 15.1))
-#: (what it is, where), in metres: the last three hang on the house.
+#: (what it is, where), in metres, and which way it lies where that is not north: the last three hang on the house.
 PLACED = (("bench", 11.2, 16.9), ("fire_pit", 21.6, 13.6), ("compost_bin", 20.0, 18.6), ("rain_barrel", 19.9, 21.3), ("brush_pile", 3.4, 20.4),
-          ("snag", 3.2, 23.6), ("bee_log", 6.9, 5.4), ("bee_hotel", 11.4, 7.6), ("door", 13.2, 21.75), ("downspout", 19.2, 21.75), ("spigot", 6.95, 24.0))
+          ("snag", 3.2, 23.6), ("bee_log", 6.9, 5.4), ("bee_hotel", 11.4, 7.6), ("pergola", 3.2, 28.2, 90.0), ("cabana", 22.8, 27.4, 90.0), ("door", 13.2, 21.75), ("downspout", 19.2, 21.75), ("spigot", 6.95, 24.0))
 
 
 def _yard(name: str, wide: float, deep: float):
@@ -208,12 +208,14 @@ def edges() -> dict:
 
 def things() -> dict:
     """The yard with one of everything on the Yard list, as a saved design's document."""
-    from src import wall_objects
+    from src import fruit_trees, wall_objects
     from src.yard_kinds import BY_KEY, HEDGE_SIZE_M
     proj, ll, box, ids = _yard("One of everything on the Yard list", *THINGS_M)
     _lay(proj, ll, box, ids, THINGS_LAID, THINGS_ROUND, THINGS_STAND)
-    for kind, x, y in PLACED:
+    for kind, x, y, *lies in PLACED:
         proj.place_structure(BY_KEY[kind].struct_ids[0], *ll(x, y))
+        if lies:
+            proj._gen.project["features"][-1]["properties"]["bearing_deg"] = lies[0]
     yard = proj.as_dict()
     for f in yard["features"]:                              # the last three on their wall, as the map puts them
         if wall_objects.is_wall_object(f["properties"].get("struct_def")):
@@ -224,6 +226,8 @@ def things() -> dict:
     line("fence", [(25.6, 8.0), (25.6, 16.8)], fence_kind="rail")
     line("wall", [(1.0, 1.4), (6.6, 1.4)])
     line("swale", [(25.0, 9.6), (22.4, 9.9), (19.6, 11.0)], width_m=1.8)
+    lat, lng = ll(9.4, 2.3)
+    yard["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": fruit_trees.props_for("apple", 4.5, 4.5)})
     lat, lng = ll(4.4, 7.4)
     yard["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": {
                                  "element_type": "existing_tree", "struct_id": "existing_tree", "label": "Tree", "height_m": 8.0, "canopy_radius_m": 3.0,

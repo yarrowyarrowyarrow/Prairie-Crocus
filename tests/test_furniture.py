@@ -197,8 +197,10 @@ console.log(JSON.stringify(%s.map((b) => {
 
     def test_the_map_draws_the_back_and_moves_it_with_the_bench(self):
         yard = _text(_HTML / "map" / "05b-yard.js")
-        self.assertIn("if (structDef.has_back)", yard)
-        self.assertIn("if (st.back) st.back.setLatLngs(_backEdge(st));", yard)
+        self.assertIn("if (structDef.has_back || st.plan)", yard)
+        self.assertIn("if (st.back) st.back.setLatLngs(_insideLines(st));",
+                      yard)
+        self.assertIn("if (!st.plan) return _backEdge(st);", yard)
         self.assertTrue(get_structure("bench").get("has_back"))
 
 

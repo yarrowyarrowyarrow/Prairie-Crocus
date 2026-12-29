@@ -63,7 +63,7 @@ function benches() {
     return { x: s.x, z: -s.y, y: terrainHeightAt(s.x, s.y, lastTerrain), turn: turn,
              front: [Math.sin(turn), Math.cos(turn)], side: [Math.cos(turn), -Math.sin(turn)],       // [x, z] of its front, and of its own +x
              long: Math.max(0.8, s.size_m || F.size_m), deep: Math.max(0.4, s.width_m || F.width_m), high: F.height_m };
-  });
+  }).concat(sc && typeof shelterSeats === 'function' ? shelterSeats(sc) : []);          // (and a cabana's own: 02y-shelter.js)
   return _bn.all;
 }
 // What he cannot walk through, for buildWalkObstacles.
@@ -98,6 +98,7 @@ function benchAt(clientX, clientY) {
       const p = (lo[i] - from[i]) / (way[i] || 1e-12), q = (hi[i] - from[i]) / (way[i] || 1e-12);
       a = Math.max(a, Math.min(p, q)); z = Math.min(z, Math.max(p, q));
     }
+    if (b.room && way[2] > 0) continue;                                   // (from behind it is a wall)
     if (a <= z && (!best || a < best.d)) best = { b: b, d: a, along: from[0] + way[0] * a };
   }
   return best && !_bnHidden(o, r, best.d) ? best : null;
@@ -146,7 +147,8 @@ function benchGo(b, along) {
   if (Math.hypot(to[0] - p.x, to[1] - p.z) > BENCH.far) { benchTake(b, along); return; }
   const mine = dx * b.side[0] + dz * b.side[1], ahead = dx * b.front[0] + dz * b.front[1];
   _bn.on = b; _bn.along = along; _bn.way = [to]; _bn.phase = 'go'; _bn.at = 0; _bn.least = Infinity; _bn.slow = 0; _bn.out = true; _bn.held = new Set(walkKeys);
-  if (ahead < 0.35) _bn.way.unshift(_bnPoint(b, (mine < 0 ? -1 : 1) * (b.long / 2 + 0.5), 0.3));                // from behind it, round its nearer end
+  if (b.room) _bn.way.unshift(...shelterWay(b, mine, ahead, along).map(([on, off]) => _bnPoint(b, on, off)));    // (02y-shelter.js: in by its open side)
+  else if (ahead < 0.35) _bn.way.unshift(_bnPoint(b, (mine < 0 ? -1 : 1) * (b.long / 2 + 0.5), 0.3));           // from behind it, round its nearer end
 }
 // He is sitting on it already: from Look, or one that is far off. The view goes there from wherever it is.
 function benchTake(b, along) {
@@ -177,6 +179,7 @@ function benchUp() {
   if (_bn.phase === 'go' || _bn.phase === 'turn') { _bn.on = null; _bnPhase(''); return; }
   const man = walkAvatar.userData.man, down = _bn.phase === 'down' && man ? Math.min(1, _bn.at * BENCH.down / man.long.sitdown) : 1;
   _bnPhase('up');
+  if (_bn.on.room) walkYaw = _bnHeading(_bn.on);                                   // (he goes out, and not into the wall)
   if (man) _bn.at = (1 - down) * man.long.standup / BENCH.up;                      // (he had not sat down yet: from as far as he was)
   _bnLook(true, BENCH.out + 0.4);
 }
@@ -345,12 +348,13 @@ function _bnView(dt) {
   const back = _bnBack(yaw, pitch, _bnV);
   _bnEyes(yaw, pitch, _bnE);
   _bnE.y += 0.1 * Math.min(1, _bn.dist / 1.5);                          // (from outside, a little over his head)
-  camera.position.copy(_bnE).addScaledVector(back, _bn.dist);
-  if (_bn.dist > 0.6) camera.position.y = Math.max(camera.position.y, groundAt(camera.position.x, camera.position.z) + 0.3);
+  const far = typeof shelterClear === 'function' ? shelterClear(_bnE, back, _bn.dist) : _bn.dist;
+  camera.position.copy(_bnE).addScaledVector(back, far);
+  if (far > 0.6) camera.position.y = Math.max(camera.position.y, groundAt(camera.position.x, camera.position.z) + 0.3);
   _bnM.lookAt(camera.position, _bnH.copy(camera.position).sub(back), _bnUp);
   camera.quaternion.setFromRotationMatrix(_bnM);
   if (off) camera.quaternion.premultiply(off);
-  const mine = _bn.dist < 0.42, near = mine ? 0.045 : _ORBIT_NEAR;       // his own head is not in the way of his eyes
+  const mine = far < 0.42, near = mine ? 0.045 : _ORBIT_NEAR;       // his own head is not in the way of his eyes
   _bnHead(!mine);
   if (camera.near !== near) _setCameraRange(near, _ORBIT_FAR);
 }
@@ -372,7 +376,10 @@ function benchDrag(dx, dy) {
 // The wheel: out of him, and into his eyes again from as near as it goes.
 function benchWheel(deltaY) {
   if (_bn.phase !== 'sit' && _bn.phase !== 'down') return false;
-  if (!_bn.out) { if (deltaY > 0 && !_bn.view) { _walkDist = 2.6; _bnLook(true, BENCH.out); setWalkHintUI(true); } return true; }
+  if (!_bn.out) {
+    if (deltaY > 0 && !_bn.view) { _walkDist = 2.6; if (_bn.on.room) walkYaw = _bnHeading(_bn.on) + Math.PI; _bnLook(true, BENCH.out); setWalkHintUI(true); }       // (with a wall behind him he is seen from in front)
+    return true;
+  }
   if (deltaY < 0 && _walkDist <= _WALK_DIST_MIN + 0.05) { _bnLook(false, BENCH.out + 0.3); setWalkHintUI(true); return true; }
   return false;
 }
@@ -381,6 +388,7 @@ function _bnNearest() {
   let best = null;
   for (const b of benches()) {
     const dx = p.x - b.x, dz = p.z - b.z, along = _bnAlong(b, dx * b.side[0] + dz * b.side[1]), [x, z] = _bnPoint(b, along, 0.2), d = Math.hypot(p.x - x, p.z - z);
+    if (b.room && shelterWay(b, dx * b.side[0] + dz * b.side[1], dx * b.front[0] + dz * b.front[1], along).length > 1) continue;                    // (a wall between)
     if (d < BENCH.near && (!best || d < best.d)) best = { b: b, along: along, d: d };
   }
   return best;

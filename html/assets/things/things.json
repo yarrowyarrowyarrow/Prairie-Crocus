@@ -278,6 +278,22 @@
    "width_m": 0.3,
    "height_m": 0.56,
    "scale": "wall"
+  },
+  "pergola": {
+   "size_m": 3.6,
+   "width_m": 3.0,
+   "height_m": 2.6,
+   "scale": "frame",
+   "third": 5.2,
+   "feet_m": 0.4
+  },
+  "cabana": {
+   "size_m": 3.6,
+   "width_m": 2.6,
+   "height_m": 2.75,
+   "scale": "frame",
+   "feet_m": 0.4,
+   "roof": "paint"
   }
  }
 }
