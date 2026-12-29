@@ -82,7 +82,7 @@
       // Tooltip on hover
       mainLayer.bindTooltip(
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + 'm' +
+        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + ' m' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
         (structDef.id === 'existing_tree' ?
            '<br>Drag to move · right-click to change it' :
