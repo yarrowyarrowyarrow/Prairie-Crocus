@@ -53,8 +53,8 @@ GROUND_OF.far_pine = _FAR(['pine', 'spruce', 'pine', 'fir', 'spruce', 'pine', 'f
 // Each form, in shares of its own height: `fills` how much of its cell that is; `tall` in metres, least and most; `half` how wide its
 // crown is to one side; `clear` where that begins; `peak` where up the crown it is widest. A leaf stands for a few of them.
 const FAR_TREES = {
-  aspen: { tall: [11, 18], half: 0.185, clear: 0.4, peak: 0.5, limbs: 32, up: 0.62, clumps: 4, leaves: 62, leaf: 0.0047, long: 1, stem: 0.0085, bark: '#c4c1ae', scar: '#3a372f', twig: '#8d8672', tones: ['#758f43', '#849d4e', '#67823b', '#90a857', '#718c46'] },
-  poplar: { tall: [15, 22], half: 0.216, clear: 0.2, peak: 0.46, limbs: 40, up: 0.5, clumps: 4, full: 1.25, leaves: 74, leaf: 0.005, long: 1.25, stem: 0.0135, bark: '#8f887a', twig: '#7a6f5c', tones: ['#5a7a3c', '#678746', '#4d6c34', '#73914e', '#587742'] },
+  aspen: { tall: [11, 18], half: 0.185, clear: 0.4, peak: 0.5, limbs: 32, up: 0.62, clumps: 4, leaves: 62, leaf: 0.0047, long: 1, stem: 0.0085, bark: '#c4c1ae', scar: '#3a372f', twig: '#7d7668', tones: ['#758f43', '#849d4e', '#67823b', '#90a857', '#718c46'] },
+  poplar: { tall: [15, 22], half: 0.216, clear: 0.2, peak: 0.46, limbs: 40, up: 0.5, clumps: 4, full: 1.25, leaves: 74, leaf: 0.005, long: 1.25, stem: 0.0135, bark: '#8f887a', twig: '#6f675b', tones: ['#5a7a3c', '#678746', '#4d6c34', '#73914e', '#587742'] },
   birch: { tall: [10, 16], half: 0.2, clear: 0.24, peak: 0.42, limbs: 34, up: 0.55, clumps: 4, leaves: 62, leaf: 0.0043, long: 1.2, droop: 0.05, stem: 0.008, bark: '#ded9cb', scar: '#38332d', twig: '#5d473d', tones: ['#64863c', '#739449', '#577834', '#7f9f54'] },
   willow: { tall: [2.6, 5.5], fills: 0.52, half: 0.4, clear: 0.02, bushy: 28, clumps: 5, leaves: 52, leaf: 0.0095, long: 2.4, stem: 0.008, bark: '#7d6c52', twig: '#94703f', tones: ['#7f9460', '#8fa371', '#6f8552', '#9aab80', '#778f5c'] },
   brush: { tall: [1.0, 2.4], fills: 0.36, half: 0.56, clear: 0.01, bushy: 32, clumps: 5, leaves: 46, leaf: 0.0122, long: 1.4, stem: 0.008, bark: '#6d5c4c', twig: '#785c4c', tones: ['#56733c', '#648047', '#4a6533', '#718b50', '#5b7a4a'] },
@@ -106,17 +106,17 @@ function _fzTree(P, of, x, y, z, H, rng, bare) {
       const up = Math.pow((i + rng()) / limbs, 0.8), a = i * 2.4 + rng() * 0.7, out = half * Math.sqrt(1 - Math.pow(up, 2.2)) * (0.8 + 0.3 * rng());
       foot = [x + (rng() - 0.5) * half * 0.5, y, z]; tip = [x + Math.cos(a) * out, y + H * (0.1 + 0.86 * up) * (0.86 + 0.18 * rng()), z + Math.sin(a) * out * 0.42];
     } else {
-      const t = (i + rng()) / limbs, h = of.clear + (0.97 - of.clear) * t, a = i * 2.4 + rng() * 0.9, out = half * _fzOutline(t, of.peak) * (0.62 + 0.5 * rng()), rise = out * of.up * (0.6 + 0.8 * rng());
-      foot = [at(Math.max(0, h - rise / H * 0.9)), y + H * h - rise, z]; tip = [at(h) + Math.cos(a) * out, y + H * h + rise * 0.1, z + Math.sin(a) * out];
+      const t = (i + rng()) / limbs, h = of.clear + (0.97 - of.clear) * t, a = i * 2.4 + rng() * 0.9, out = half * _fzOutline(t, of.peak) * (0.62 + 0.5 * rng()), rise = out * of.up * (0.6 + 0.8 * rng()) * (bare ? 1.75 : 1), from = Math.max(of.clear * 0.85, h - rise / H);
+      foot = [at(from), y + H * from, z]; tip = [at(h) + Math.cos(a) * out, y + H * h + rise * 0.1, z + Math.sin(a) * out];
     }
-    const mid = [(foot[0] + tip[0]) / 2 + (tip[0] - foot[0]) * 0.08, (foot[1] + tip[1]) / 2 - (tip[1] - foot[1]) * 0.08, (foot[2] + tip[2]) / 2], w = of.stem * H * (of.bushy ? 0.55 : 0.34);
+    const sweep = bare && !of.bushy ? 0.14 : 0.08, mid = [(foot[0] + tip[0]) / 2 + (tip[0] - foot[0]) * sweep, (foot[1] + tip[1]) / 2 - (tip[1] - foot[1]) * sweep, (foot[2] + tip[2]) / 2], w = of.stem * H * (of.bushy ? 0.55 : bare ? 0.2 : 0.34);
     P.grain = [0, 0, 0.3]; _fzStem(P, [[...foot, w], [...mid, w * 0.7], [...tip, w * 0.3]], bare ? twig : bark, 0.86);
     const on = (s) => (s < 0.5 ? [0, 1, 2].map((k) => foot[k] + (mid[k] - foot[k]) * 2 * s) : [0, 1, 2].map((k) => mid[k] + (tip[k] - mid[k]) * (2 * s - 1)));
     if (bare) {
-      for (let k = 0; k < 9; k++) {
-        const q = on(0.3 + 0.7 * rng()), d = _upUnit([(tip[0] - foot[0]) + (rng() - 0.5) * half * 1.7, Math.abs(tip[1] - foot[1]) * 0.6 + half * (0.25 + 0.5 * rng()) - (of.droop ? half * 0.5 * rng() : 0), (rng() - 0.5) * half]), len = half * (0.24 + 0.3 * rng()), e = _upAdd(q, d, len);
-        _upTwig(P, q, e, w * 0.2, twig, 0.95);
-        for (let j = 0; j < 4; j++) { const r = _upAdd(q, d, len * (0.3 + 0.7 * rng())), g = _upUnit([d[0] + (rng() - 0.5) * 1.6, d[1] + (rng() - 0.3) * 0.9, 0]); _upTwig(P, r, _upAdd(r, g, len * (0.25 + 0.4 * rng())), w * 0.13, twig, 1.05); }
+      for (let k = 0; k < (of.bushy ? 9 : 17); k++) {        // what is left of a crown is its twigs, which reach up
+        const q = on(0.3 + 0.7 * rng()), d = _upUnit([(tip[0] - foot[0]) + (rng() - 0.5) * half * 1.7, Math.abs(tip[1] - foot[1]) * 0.6 + half * (0.35 + 0.6 * rng()) - (of.droop ? half * 0.5 * rng() : 0), (rng() - 0.5) * half]), len = half * (of.bushy ? 0.24 + 0.3 * rng() : 0.16 + 0.26 * rng()), e = _upAdd(q, d, len);
+        _upTwig(P, q, e, w * (of.bushy ? 0.2 : 0.26), twig, 0.95);
+        for (let j = 0; j < 4; j++) { const r = _upAdd(q, d, len * (0.3 + 0.7 * rng())), g = _upUnit([d[0] + (rng() - 0.5) * 1.6, d[1] + (rng() - 0.3) * 0.9, 0]); _upTwig(P, r, _upAdd(r, g, len * (0.25 + 0.4 * rng())), w * (of.bushy ? 0.13 : 0.17), twig, 1.05); }
       }
       continue;
     }
@@ -258,6 +258,8 @@ function _hzGrass(sc, kind, of, rise) {
   const geo = tuftCards(out, as, null), pos = geo.attributes.position; out.forEach(([x, y], k) => { const up = rise(x, y) - 0.05; for (let v = k * 4; v < k * 4 + 4; v++) pos.setY(v, pos.getY(v) + up); });
   return { cards: geo, count: out.length };
 }
+// Few and far between, from above they would be dashes on a hill: they are for an eye no higher than a person's.
+for (const kind in HORIZON) if (UPRIGHT_LOOK[kind]) UPRIGHT_LOOK[kind + '_slope'] = Object.assign({}, UPRIGHT_LOOK[kind], { low: [0.12, 0.3] });
 UPRIGHT_LOOK.far = { vary: [0, 0, 0], shine: 0, glow: 0.3, face: true, flat: true, fine: true, haze: true, far: true };
 
 // What its leaves are this month, by a tree or a shrub of the walk's own: down or not, and how much of July's green they have.
@@ -277,7 +279,7 @@ function buildHorizon(group, sc) {
   const b = sc.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, rise = landRise(sc), year = _hzYear(sc);
   const land = new THREE.Mesh(lieKept('land|' + kind, () => _hzLand(sc, rise)).clone(), ground.material); land.name = 'horizon:land'; land.renderOrder = ground.renderOrder; group.add(land);
   const stand = lieKept(['far', kind, QUALITY].join('|'), () => { const all = _hzTrees(sc, kind); return [row.trees, row.needles].map((of, i) => { const list = of ? all.filter((t) => t[3] === i) : []; return list.length ? { cards: _hzCards(list, GROUND_OF[of], rise, cx, cy), count: list.length } : null; }); });
-  const grass = tuftsOf(kind, sc.month), blades = !seasonSnow(sc.month) && TUFTS[kind] && uprightMat(grass, kind, wildTone(kind, sc.month), false);
+  const grass = tuftsOf(kind, sc.month), blades = !seasonSnow(sc.month) && TUFTS[kind] && uprightMat(grass, kind + '_slope', wildTone(kind, sc.month), false);
   if (blades) { const on = lieKept(['slopes', grass, QUALITY].join('|'), () => _hzGrass(sc, kind, grass, rise)), mesh = new THREE.Mesh(on.cards.clone(), blades); mesh.name = 'horizon:grass'; mesh.receiveShadow = false; mesh.renderOrder = 1; mesh.userData.count = on.count; group.add(mesh); }
   let count = 0;
   [row.trees && row.trees + (year.bare ? '_bare' : ''), row.needles].forEach((of, i) => {

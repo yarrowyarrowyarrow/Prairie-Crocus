@@ -107,9 +107,14 @@ uniform sampler2D uGdFace, uGdMean, uGdWide, uGdShade, uGdTurf;
 uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let through, texels a metre; vary: tufts, patches, hue, shine
 uniform float uGdNear, uGdGlow, uGdLeft, uGdRag; uniform vec3 uGdMid; uniform vec4 uGdTuft;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
+// How far this is seen as a person on foot sees it, 0 from a hill or a bird's height: there grass is lit no lighter than the ground it is on.
+#define gdOnFoot ( 1.0 - smoothstep( 3.0, 8.0, cameraPosition.y - vGdW.y ) * smoothstep( 0.08, 0.26, gdV.y ) )
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
 #if defined( GD_STAGE ) || defined( GD_HAZE ) || defined( GD_RUN ) && GD_RUN < 3
 uniform vec2 uStageC, uStageR;
+#endif
+#ifdef GD_WILD
+uniform vec2 uGdLow;
 #endif
 #ifdef GD_PAST
 uniform vec3 uGdPast; uniform vec2 uGdPastR;      // what stands on it stands so far, [from, to] metres: past that the ground is as light as that was
@@ -269,6 +274,9 @@ vec4 gdColour = textureGrad( map, gdAt, gdDx, gdDy );
 gdColour.a *= ( 1.0 + GD_FLAT * lod ) * smoothstep( 0.06, 0.34, abs( dot( gdN, gdV ) ) );
 // Standing grass from overhead is what is seen of it from there, which is the ground's own picture: a card is a line.
 gdColour.a *= mix( 1.0, smoothstep( 0.9, 0.55, gdV.y ), step( 1.0, vGdFace.w ) );
+#ifdef GD_WILD
+gdColour.a *= 1.0 - smoothstep( uGdLow.x, uGdLow.y, gdV.y );      // and what is on the slopes past a walk goes sooner
+#endif
 #ifdef GD_FAR
 // What stands past a walk is seen from within it: from outside, only what is beyond, and nothing from overhead (02x-horizon.js).
 vec2 gdOut = cameraPosition.xz - uStageC; float gdAway = length( gdOut );
@@ -333,7 +341,7 @@ float gdTuft = gdWideC.r + gdWideC.a - 1.0;
 #endif
 gdColour.rgb *= gdTurfBy;
 #ifdef GD_PAST
-gdColour.rgb *= mix( vec3( 1.0 ), uGdPast, smoothstep( uGdPastR.x, uGdPastR.y, distance( vGdW.xz, uStageC ) ) );
+gdColour.rgb *= mix( vec3( 1.0 ), uGdPast, gdOnFoot * smoothstep( uGdPastR.x, uGdPastR.y, distance( vGdW.xz, uStageC ) ) );
 #endif
 gdColour.rgb *= 1.0 + uGdVary.x * ( ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + gdTuft * 0.8 ) + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
 gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
@@ -385,7 +393,7 @@ if ( vGdFace.w > 1.01 ) {      // and the deeper in it the darker
   float deep = 1.0 - vGdFace.z, dim = 1.0 - 0.66 * smoothstep( 0.12, 0.95, deep ), hid = 1.0 - 0.5 * deep;
 #ifdef GD_WILD
   // (A wild ground's are twice as wide as high: from above, their dark feet were lines ruled on it. There each is of the ground's own tone, V5.14.)
-  float side = smoothstep( 0.72, 0.28, gdV.y ); dim = mix( 0.77, dim, side ); hid = mix( 0.8, hid, side );
+  float side = gdOnFoot * smoothstep( 0.72, 0.28, gdV.y ), high = mix( 0.74, 1.0, gdOnFoot ); dim = mix( 0.77 * high, dim, side ); hid = mix( 0.8 * high, hid, side );
 #endif
   gdSun *= dim; gdSky *= hid;
 }
@@ -473,6 +481,7 @@ function groundLit(mat, made, look, run, edge) {
   _gdWide();
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep * (look.sunk || 1), made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 }, uGdRag: { value: look.rag || 0 }, uGdLap: { value: new THREE.Vector2(...(look.lap || [0, 0])) }, uGdTuft: { value: look.turf ? new THREE.Vector4(1 / look.turf[0], look.turf[1], look.turf[2], look.turf[3] || 0) : new THREE.Vector4() } };
+  if (look.wild) own.uGdLow = { value: new THREE.Vector2(...(look.low || [2, 3])) };
   if (look.past) Object.assign(own, { uGdPast: { value: new THREE.Vector3(...look.past.slice(0, 3)) }, uGdPastR: { value: new THREE.Vector2(...look.past.slice(3)) } });
   mat.map = made.map; mat.userData.ground = own;
   const half = look.stage ? 1 : 0;         // round the yard half the steps: the picture is the same (V4.97)
