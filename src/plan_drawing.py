@@ -6,16 +6,23 @@ Design principle P5 — see docs/DESIGN_PHILOSOPHY.md.
 The page the owner asked for after the park's hand-drawn A3 sheet: the lot from
 above, each named place numbered on it and named in a key beneath. The drawing
 underneath is ``height_map.build_height_map``'s (the same frame, outlines and
-plants, so the two pages agree); this numbers what the person named.
+plants, so the two pages agree); this numbers what is drawn on the ground.
 
 * **Pieces that share a name share a number** (22 "Garden court" pieces are one
   entry), said once within :data:`REACH_M`, largest piece first: the map's own
   rule for its names (V4.30).
+* **What nobody named goes by what it is** (V5.13): a bed by the name its own
+  page gives it (*Bed 1*, ``planting_places.names``), a deck as the deck. Until
+  then only what a person had named was in the key, and few name a bed: a
+  homeowner's page read "1 Downspout (×3)" and nothing else, and the next one
+  sent them to *Bed 1*.
 * **The scan's "Building" is no name** (V5.13): the key had begun "Building
   (×3), 460 m²", a person's house and two neighbours' of which a hand's width
   shows. A house reads as a house; one with a name of its own is numbered.
-* **Places first, then things placed**, each in reading order from the
-  north-west, so a number is found where the eye expects it.
+* **Beds first, in the order of their own pages** (so *Bed 1* is number 1 where
+  none has a name), **then the other places, then things placed**, each in
+  reading order from the north-west, so a number is found where the eye expects
+  it.
 * **Every number in the key is on the drawing** (V5.11). A house next door that
   shows as a strip at the lot's edge has its number on the strip, and what lies
   past the drawing's edge has neither: the example yard's key began "1 House
@@ -69,7 +76,7 @@ def build_plan_drawing(project: dict, *, get_plant: Optional[Callable] = None
                        ) -> PlanDrawing:
     """The keyed plan of ``project``, in the height map's metres."""
     from src.height_map import build_height_map
-    from src.planting_places import homes
+    from src.planting_places import homes, names
     from src.project_store import ProjectStore
     from src.projection import Projector
     project = project or {}
@@ -89,13 +96,19 @@ def build_plan_drawing(project: dict, *, get_plant: Optional[Callable] = None
               if p.get("lat") is not None and p.get("lng") is not None]
     groups: dict = {}
     beds: list = []                            # every bed's ring, named or not
-    for f in project.get("features") or []:
-        pd.trees += _piece(f, at, (hm.width_m, hm.height_m), groups, beds)
+    feats = project.get("features") or []
+    called = names(project, ProjectStore(project).placed_plants)
+    turn = {n: i for i, n in enumerate(called)}
+    for n, f in enumerate(feats):
+        pd.trees += _piece(f, at, (hm.width_m, hm.height_m), groups, beds,
+                           called.get(n, ""), turn.get(n, len(turn)))
     home = homes([where for where, _name in plants], beds)
     entries = [_entry(what, name, pieces, plants, home)
+               + (min(p.turn for p in pieces),)
                for (what, name), pieces in groups.items()]
-    entries.sort(key=lambda e: (e[0].what != "area", _reading(e[1][0])))
-    for number, (entry, marks, every) in enumerate(entries, start=1):
+    entries.sort(key=lambda e: (not e[0].bed, e[0].what != "area",
+                                e[3], _reading(e[1][0])))
+    for number, (entry, marks, every, _t) in enumerate(entries, start=1):
         entry.number = number
         pd.key.append(entry)
         pd.marks.append((number, marks))
@@ -105,17 +118,26 @@ def build_plan_drawing(project: dict, *, get_plant: Optional[Callable] = None
 
 class _Piece(NamedTuple):
     """One drawn thing of a name: where its number goes, its ring where it is
-    an area, and which of the beds it is."""
+    an area, which of the beds it is, and its turn among their pages."""
     area: float
     mark: tuple
     ring: Optional[list] = None
     bed: Optional[int] = None
+    turn: int = 0
 
 
-def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
+def _named(f: dict) -> str:
+    """The name a drawn or placed thing carries, if any."""
+    props = f.get("properties") or {}
+    return str(props.get("label") or props.get("name") or "").strip()
+
+
+def _piece(f: dict, at, frame: tuple, groups: dict, beds: list,
+           called: str, turn: int) -> int:
     """File ``f`` under its name in ``groups``, if the drawing (``frame``, its
     size) shows any of it, and its ring in ``beds`` if it is one; 1 for a tree
-    already standing."""
+    already standing. ``called`` is what a bed nobody named goes by, ``turn``
+    its place among the beds' own pages."""
     from src import yard_kinds
     from src.geometry import ring_within, signed_area
     from src.height_map import _inside
@@ -128,7 +150,7 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
         return 0
     if et == "existing_tree":
         return 1
-    name = str(props.get("label") or props.get("name") or "").strip()
+    name = _named(f)
     if et == "canopy_footprint" and scans_word(props):
         name = ""
     if et == "structure" and geom.get("type") == "Point":
@@ -137,8 +159,11 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
         if name and 0 <= x <= frame[0] and 0 <= y <= frame[1]:
             groups.setdefault(("object", name), []).append(_Piece(0.0, (x, y)))
         return 0
-    if geom.get("type") != "Polygon" or yard_kinds.kind_of(f) is None:
+    kind = yard_kinds.kind_of(f)
+    if geom.get("type") != "Polygon" or kind is None:
         return 0
+    if not name and et == "custom_shape":
+        name = called or kind.words
     ring = yard_kinds.footprint_ring(f)
     if not ring or len(ring) < 4:
         return 0
@@ -150,7 +175,8 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list) -> int:
     seen = ring_within(xy, *frame)
     if name and seen:
         groups.setdefault(("area", name), []).append(
-            _Piece(abs(signed_area(xy)), _inside(seen), xy, bed))
+            _Piece(abs(signed_area(xy)), _inside(seen), xy, bed,
+                   0 if bed is None else turn))
     return 0
 
 

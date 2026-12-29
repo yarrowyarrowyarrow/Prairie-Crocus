@@ -141,6 +141,13 @@ class TestTheWorkedExample(unittest.TestCase):
             project, placed, [], build_planting_plan(placed))
         self.assertIn("Soil:  loam\n", text)
         self.assertNotIn("unknown texture", text)
+        # Its beds say what is there now, so the job has a size (V5.13).
+        self.assertIn("m² to clear", text)
+        for f in project["features"]:
+            f["properties"].pop("now", None)
+        text = planting_plan_export.assemble(
+            project, placed, [], build_planting_plan(placed))
+        self.assertNotIn("m² to clear", text)
         flat = " ".join(text.split())
         self.assertIn("Draw your beds on the map first, from Placement › "
                       "Yard, and say whether each is on lawn now: this sheet "
