@@ -1,4 +1,4 @@
-// html/scene3d/02x-horizon.js — what is past a wild landscape's own stand (V5.14, F482).
+// html/scene3d/02x-horizon.js — what is past a wild landscape's own stand (V5.14, F500).
 //
 // Part of the Prairie Crocus 3D viewer: a classic script sharing the global
 // scope with its siblings (see any chunk's header). No ES import or export.

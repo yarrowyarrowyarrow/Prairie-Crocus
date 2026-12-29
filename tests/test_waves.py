@@ -238,7 +238,14 @@ renderer.render = function (s, c) {
 let nth = 0;
 const elsewhere = (sc, more) => Object.assign({}, sc, { of: ++nth, origin: { lat: sc.origin.lat + nth * 1e-3, lng: sc.origin.lng } }, more);
 const bare = async (yard) => { whole = false; may = new Set(); took = []; spot = []; permaOfferScene(yard); await until(() => _qkStandsBare() && !_qkWatch && lastSceneObj.of === null && !wavesStand(), 'a yard without its plants'); return yard; };
-const some = async (...kinds) => { const n = wavesStand(); for (const k of kinds) may.add(k); await until(() => wavesStand() > n && !_qkWatch, 'some of its plants: ' + kinds); };
+// (Several asked for at once are to come at once: they are let through when all that each of them needs is there, whichever the threads had
+// made first. On a busy machine the bergamot was there before the birch, and came alone.)
+const some = async (...kinds) => {
+  const n = wavesStand(), theirs = () => planned.lots.filter((lot) => lot.plants.some((p) => kinds.includes(p.common_name)));
+  if (kinds.length > 1) await until(() => planned && theirs().length && theirs().every((lot) => [...lot.jobs].every(there)), 'what some of its plants need: ' + kinds);
+  for (const k of kinds) may.add(k);
+  await until(() => wavesStand() > n && !_qkWatch, 'some of its plants: ' + kinds);
+};
 const ready = () => !permaQuick().waiting && !_qkWatch && !programsWanted();
 // (With no more of it on the way: whether there would be time for that is this machine's to say.)
 const theRest = async () => { const most = WAVES.most; WAVES.most = 0; whole = true; for (const p of all.july.plants) may.add(p.common_name); await until(ready, 'the yard itself'); WAVES.most = most; };

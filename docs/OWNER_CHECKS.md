@@ -409,6 +409,37 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: he sticks in the boards, goes through a wall or a hedge, or the half second reads as a fault and not as a gate.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F445)
 
+### The wild landscapes (V5.14)
+
+Start screen → **Learn** → **Walk a wild landscape** → one of the seven. Each opens in the
+3D window on foot, in June. Compare with [the sheet](plans/V5.14/before-and-after.jpg),
+which was drawn without a graphics card.
+
+- [ ] **Aspen Parkland → walk in a slow circle through the grass, then stop and turn right round.**
+  - Should see: grass to the shin that stands and moves a little, the walk's own plants clear of it, and past the fence low swells with groves of aspen fading into the haze.
+  - Wrong if: the grass crawls, swims or jumps as you walk; a ring where it changes in height or colour goes along with you; or a line runs all round where the grass stops and the land goes on.
+  - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+- [ ] **Boreal Mixedwood, then Subalpine / Montane → look down under the trees, then between the trunks at what is behind them.**
+  - Should see: old leaves and needles thickest under the crowns and thinning into the green, moss here and there, and more wood behind on every side.
+  - Wrong if: the leaves or the moss lie like a rug with an edge, or the trees behind turn to face you, flicker, or stand off the ground.
+  - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+- [ ] **Riparian Streamside, then Wet Meadow → walk north to the water.**
+  - Should see: a stream past the poplars that bends away into the haze both ways, stones along it and tall grass over its edge; in the wet meadow small dark pools among the sedges.
+  - Wrong if: the water shows as a flat strip in front of the hills, or grass stands in it.
+  - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+- [ ] **Any of them → Season to April, October and January.**
+  - Should see: straw in October and April with bare trees behind, and in January snow to the horizon with the tops of the grass through it.
+  - Wrong if: a brown or green hoop is left round the snow, or the trees behind keep their leaves when the walk's own have dropped them.
+  - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+- [ ] **Any of them → press Ctrl+Shift+F, walk about, and send a screenshot of the box.**
+  - Should see: about as many frames a second as in the example yard.
+  - Wrong if: it is under 25, or the picture stutters each time you turn. No session has had a graphics card to count on.
+  - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+- [ ] **Fescue Foothills and Subalpine / Montane → is that the country as you know it?**
+  - Should see: hills of up to fourteen metres with aspen in the low places, and slopes of pine, spruce and fir.
+  - Wrong if: the hills, how far off they stand or the colour of the grass are not Alberta's. Which one, and what it should be, is the finding.
+  - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+
 ### The ground underfoot (V4.81)
 
 One yard holds every ground there is, with a street:

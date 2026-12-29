@@ -411,6 +411,7 @@ def at(lat, lng) -> str:
     :data:`AT_MOST_M`, or ``""``. A lot's address stands in its middle, so the
     nearest one is the lot's own."""
     from src import region                                   # noqa: PLC0415
+    from src.projection import M_PER_DEG_LAT                 # noqa: PLC0415
     try:
         lat, lng = float(lat), float(lng)
     except (TypeError, ValueError):
@@ -419,7 +420,7 @@ def at(lat, lng) -> str:
     if book is None:
         return ""
     east = math.cos(math.radians(lat))
-    best, label = (AT_MOST_M / 111_320.0) ** 2, ""
+    best, label = (AT_MOST_M / M_PER_DEG_LAT) ** 2, ""
     for street in book.streets:
         for number, (a, b) in street.houses().items():
             far = (a - lat) ** 2 + ((b - lng) * east) ** 2

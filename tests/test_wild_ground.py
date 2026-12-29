@@ -1,6 +1,6 @@
 """
 tests/test_wild_ground.py — the ground of the seven wild landscapes, and the
-land past them (V5.14, F482; docs/plans/V5.14-the-ground-of-a-wild-landscape.md).
+land past them (V5.14, F500; docs/plans/V5.14-the-ground-of-a-wild-landscape.md).
 
 The owner, 28 December 2026: "Do the wild landscapes". ``src/wild_ground.py``
 says what each is made of, ``html/scene3d/02v-wildsquares.js`` and

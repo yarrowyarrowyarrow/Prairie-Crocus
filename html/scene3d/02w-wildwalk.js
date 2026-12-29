@@ -1,4 +1,4 @@
-// html/scene3d/02w-wildwalk.js — the ground of a wild landscape, as it lies and as it stands (V5.14, F482).
+// html/scene3d/02w-wildwalk.js — the ground of a wild landscape, as it lies and as it stands (V5.14, F500).
 //
 // Part of the Prairie Crocus 3D viewer: a classic script sharing the global
 // scope with its siblings (see any chunk's header). No ES import or export.
