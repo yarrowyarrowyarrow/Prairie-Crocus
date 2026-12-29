@@ -456,7 +456,7 @@ for (const key in W) {
   const m = WOODY_MODELS[key];
   for (const kind of (m.kinds && m.kinds.length ? m.kinds : [''])) {
     for (const part of m.parts) {
-      const row = { leafy: [], bare: [], faint: [], lasting: !!part.lasting };
+      const row = { leafy: [], bare: [], faint: [], lasting: !!part.lasting, keeps: !!part.keeps };
       for (let month = 1; month <= 12; month++) {
         row.leafy.push(part.stage(Object.assign({ opacity: 1, season: { look: 'green' } }, W[key]), month, kind));
         row.bare.push(part.stage(Object.assign({ opacity: 1, season: { look: 'bare' } }, W[key]), month, kind));
@@ -518,6 +518,10 @@ console.log(JSON.stringify(out));
             with self.subTest(name):
                 for k in range(1, 13):
                     if year[k - 1] != "held":
+                        continue
+                    if self.got[name.rsplit(" ", 1)[0]]["keeps"]:
+                        # Dry, and there until it flowers again: a maple's keys, brown on the bare tree (V5.17).
+                        self.assertTrue(_within(k, last % 12 + 1, (m["bloom_start"] - 2) % 12 + 1), f"month {k}: held past its next flowers")
                         continue
                     self.assertTrue(until, f"month {k}: nothing records that it holds its fruit")
                     self.assertTrue(_within(k, last % 12 + 1, until), f"month {k}: held past month {until}")

@@ -76,6 +76,8 @@
 //     stage(p, month, kind),             // '' when it is not carried, else a word its builder knows
 //     lasting: true,                     // it stays on its plant for years (a cone, a juniper's berry): never '',
 //                                        // and what changes with the month is how old this year's are
+//     keeps: true,                       // its fruit is dry and hangs on the bare twigs until the plant flowers again (a
+//                                        // maple's keys): `held` past the months on record, by its photographs
 //     alike: ['bud'],                    // stages in which every kind carries the same: built once, told no kind
 //     sit: { share: 0.5, most: 700,      // of the plant's twig ends, outermost first (or `spread`)
 //            how: 'along' | 'hang' | 'up',      // its own axis: along its twig, plumb down, plumb up

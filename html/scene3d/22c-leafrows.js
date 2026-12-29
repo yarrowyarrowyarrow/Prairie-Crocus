@@ -148,6 +148,15 @@ const _LR_GOOSEBERRY = _lrLobed([
   [[0.24, 0.53], [0.28, 0.62], [0.31, 0.73], [0.29, 0.84], [0.2, 0.93], [0.1, 0.975], [0.002, 1]]], 0.14, 0.085);
 const _LR_EDULE_PLAIN = _lrLobed([
   [[0.01, -0.003], [0.12, -0.03], [0.25, 0], [0.32, 0.08], [0.36, 0.2], [0.37, 0.33], [0.352, 0.46], [0.31, 0.6], [0.24, 0.74], [0.15, 0.865], [0.06, 0.955], [0.002, 1]]], 0.1, 0.045);
+// Douglas Maple (V5.17): three pointed lobes and a small one under each of the outer two, cut less than half way, every edge
+// sharply and unevenly toothed (386051182, 395087984, 175475493).
+const _LR_GLABRUM = _lrLobed([
+  [[0.012, 0], [0.1, -0.05], [0.22, -0.07], [0.36, -0.01], [0.47, 0.08]], [[0.47, 0.08], [0.41, 0.15], [0.36, 0.2]],
+  [[0.36, 0.2], [0.46, 0.3], [0.53, 0.42], [0.56, 0.56], [0.555, 0.66]], [[0.555, 0.66], [0.46, 0.62], [0.36, 0.58], [0.26, 0.55], [0.2, 0.53]],
+  [[0.2, 0.53], [0.235, 0.62], [0.24, 0.7], [0.2, 0.8], [0.13, 0.9], [0.06, 0.965], [0.002, 1]]], 0.09, 0.055);
+// A leaflet of the Manitoba Maple's: a wedge to its widest, three or four coarse teeth above it, a long tip (426551311, 486113480).
+const _LR_NEGUNDO = [[0.012, 0], [0.09, 0.03], [0.18, 0.12], [0.245, 0.24], [0.27, 0.34], [0.305, 0.42], [0.225, 0.47], [0.25, 0.56], [0.275, 0.63],
+                     [0.17, 0.69], [0.165, 0.80], [0.09, 0.86], [0.045, 0.94], [0.002, 1]];
 
 const LEAF_BASE = {
   gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, stray: 0.8, flip: 0.1, climb: 0.3, stalk: 0.2,
@@ -323,6 +332,27 @@ const LEAF_BY_SPECIES = {
   'quercus macrocarpa': { gap: 0.014, side: 0.1, angle: 0.85, aspect: 0.9, bare: 0.6, tuft: 1, stalk: 0.13, lean: 1.2, flat: 0.35, weight: 0.45, light: 1, stray: 0.7, flip: 0.12, gloss: 0.42, back: [2, 1.75, 2.5], through: 0.4,
     stalkCol: '#a9a866', leaf: { shape: _LR_BUR, other: [_LR_BUR_FOUR, 0.6], ruled: 0.85, veins: 6, pale: 0.42, quilt: 0.06, sunk: 0.16, droop: 0.35, fold: 0.16, wave: 0.03 },
     twig: { col: '#8b8074', old: '#7d766c', r: 0.0023, zig: 0.02 }, bud: { len: 0.0045, wid: 0.0036, col: '#83644c', lean: 0.4 } },
+  // V5.17. Broad three-cornered leaves, cut nearly straight across the foot, hung each from a flat yellow stalk as long as it is, and
+  // never still (281695816, 175475117, 102950100, 194091429); long resinous green-brown buds on stout twigs (38297204).
+  'populus deltoides': { gap: 0.032, side: 0.11, stalk: 0.78, spur: 4, spurGap: 0.045, weight: 0.95, light: 0.62, stray: 1.3, flip: 0.18, gloss: 0.5, back: [1.35, 1.3, 1.5], stalkCol: '#c3c06a',
+    leaf: { wide: 1.0, peak: 0.26, foot: 0.3, base: 0.45, tip: 1.05, point: 0.12, teeth: 11, bite: 0.04, veins: 6, pale: 0.45, quilt: 0.1, sunk: 0.08, droop: 0.2, fold: 0.16 },
+    twig: { col: '#9a9078', old: '#8c867b', green: '#a3a05e', r: 0.0026 }, bud: { len: 0.017, wid: 0.0052, col: '#8a7a42', lean: 0.2 } },
+  // A willow's leaf on a poplar: a dark shining lance with a pale midrib, on a short reddish stalk (153179944, 153175152, 381922879).
+  'populus angustifolia': { gap: 0.02, side: 0.085, stalk: 0.2, spur: 5, spurGap: 0.038, weight: 0.75, light: 0.8, stray: 1.0, flip: 0.16, gloss: 0.45, back: [1.55, 1.45, 1.85], stalkCol: '#a8705a',
+    leaf: { wide: 0.3, peak: 0.36, foot: 0.12, base: 0.75, tip: 1, point: 0.08, teeth: 20, bite: 0.01, veins: 10, pale: 0.5, droop: 0.4, fold: 0.24 },
+    twig: { col: '#b3a897', old: '#a59d90', r: 0.0017 }, bud: { len: 0.013, wid: 0.0042, col: '#7a3a24', lean: 0.18 } },
+  // Broad lances run out to a long thin tip, hung in two rows, blue-white beneath (518940393, 428684596, 681313973).
+  'salix amygdaloides': { gap: 0.0165, side: 0.1, angle: 0.6, aspect: 0.6, stalk: 0.13, lean: 1.05, weight: 0.95, light: 0.75, flip: 0.18, gloss: 0.42, back: [2, 1.95, 2.9], stalkCol: '#a58a56',
+    leaf: { wide: 0.25, peak: 0.34, foot: 0.12, base: 0.75, tip: 1.15, point: 0.14, teeth: 24, bite: 0.006, veins: 14, pale: 0.45, droop: 0.6, fold: 0.24 },
+    twig: { col: '#b08a4e', old: '#8d7a5e', green: '#a9a25a', r: 0.0012 }, bud: { len: 0.0045, wid: 0.0022, col: '#7d4a2c', lean: 0.15 } },
+  // Three to five long leaflets, coarsely cut above their middles, hung from a slim stalk; twigs green all winter.
+  'acer negundo': { gap: 0.055, side: 0.16, angle: 0.75, stalk: 0.34, lean: 1.15, weight: 0.95, light: 0.75, stray: 1.0, flip: 0.16, gloss: 0.28, back: [1.4, 1.35, 1.65], stalkCol: '#b9a870', ribCol: '#b3ad68',
+    parts: { pairs: [[0.34, 1.15, 0.86], [0.64, 1.05, 1]], len: 0.5, end: 0.8, last: 1.1 },
+    leaf: { shape: _LR_NEGUNDO, vein: 'pinnate', veins: 6, pale: 0.3, quilt: 0.1, sunk: 0.14, droop: 0.5, fold: 0.2 },
+    twig: { col: '#8f9460', old: '#8b8a72', green: '#8fa052', r: 0.0021 }, bud: { len: 0.006, wid: 0.0042, col: '#b9ada6', lean: 0.12 } },
+  'acer glabrum': { gap: 0.045, side: 0.1, stalk: 0.75, lean: 1.0, weight: 0.6, light: 0.95, gloss: 0.4, back: [1.6, 1.5, 1.95], stalkCol: '#a8483c',
+    leaf: { shape: _LR_GLABRUM, vein: 'palm', lobe: [0.72, 1.45], veins: 7, pale: 0.4, quilt: 0.08, sunk: 0.2, droop: 0.3, fold: 0.18 },
+    twig: { col: '#8c2f36', old: '#7f6a64', green: '#9a3c3c', r: 0.0014 }, bud: { len: 0.007, wid: 0.0036, col: '#a3303a', lean: 0.1 } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
   'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,

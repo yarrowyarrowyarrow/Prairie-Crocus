@@ -60,7 +60,7 @@ for (const key in W) {
   if (!m) { out[key] = null; continue; }
   const kinds = m.kinds && m.kinds.length ? m.kinds : [''], row = { kinds: kinds, parts: [] };
   for (const part of m.parts) {
-    const P = { name: part.name, lasting: !!part.lasting, len: part.len, wid: part.wid, variants: part.variants || 1, years: {}, faint: {}, builds: [] };
+    const P = { name: part.name, lasting: !!part.lasting, keeps: !!part.keeps, len: part.len, wid: part.wid, variants: part.variants || 1, years: {}, faint: {}, builds: [] };
     for (const kind of kinds) {
       // Every stage its function names (a quoted word that is one of the stages' words: 'male' is not), and below
       // every one its year does.
@@ -152,8 +152,9 @@ def _within(month: int, first: int, last: int) -> bool:
     return bool(first) and (month - first) % 12 <= (last - first) % 12
 
 
-def year_faults(year: list, faint: list, months: dict, lasting: bool = False) -> list:
+def year_faults(year: list, faint: list, months: dict, lasting: bool = False, keeps: bool = False) -> list:
     """What a part's year gets wrong, by tests/test_woody_parts.py's rules.
+    ``keeps``: its dry fruit hangs on until the plant flowers again.
     ``lasting``: it stays on its plant for years (a cone), so it is there in
     every month and the rules of a year's flowers and fruit are not its."""
     out = []
@@ -187,7 +188,8 @@ def year_faults(year: list, faint: list, months: dict, lasting: bool = False) ->
                 out.append(f"month {k} is '{stage}' while it is still in flower")
             elif first and not 0 < (first - k) % 12 < 6:
                 out.append(f"month {k} is '{stage}' and is not before its fruit months")
-        if stage == "held" and not (until and _within(k, last % 12 + 1, until)):
+        stays = keeps and start and _within(k, last % 12 + 1, (start - 2) % 12 + 1)
+        if stage == "held" and not stays and not (until and _within(k, last % 12 + 1, until)):
             out.append(f"month {k} is 'held', past what is recorded ({until or 'nothing'})")
     return out
 
@@ -223,7 +225,7 @@ def faults(key: str, row: dict, plant: dict) -> list:
         for kind in row["kinds"]:
             who = part["name"] + (f" ({kind})" if kind else "")
             out += [f"{who}: {line}" for line in year_faults(part["years"][kind], part["faint"][kind], plant["months"],
-                                                      part.get("lasting"))]
+                                                      part.get("lasting"), part.get("keeps"))]
         for b in part["builds"]:
             who = part["name"] + (f" ({b['kind']})" if b["kind"] else "") + f" {b['stage']}"
             out += [f"{who}: {line}" for line in build_faults(b)]

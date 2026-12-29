@@ -299,6 +299,49 @@ const WOODY_BARKS = {
       { sheet: 'ridge', from: [0.035, 0.080], grow: 1.3, face: ['#aca7a0', '#807a72'], under: '#7a5b47', mark: '#262019' },
     ],
   },
+  // 241935992 and 206500724 (an old trunk: long blocky ash-grey ridges as deep as a hand, black between them),
+  // 651392303 (limbs and young trunks smooth, grey-cream), 38297204 and 490868061 (stout grey-brown twigs).
+  'populus deltoides': {
+    lift: 1.32,
+    twig: ['#8f8778', 0.0050, 0.0130],
+    looks: [
+      { sheet: 'smooth', face: ['#b0a898', '#908877'], under: '#bdb49f', mark: '#4c443a' },
+      { sheet: 'ridge', from: [0.045, 0.110], grow: 1.5, face: ['#aaa49a', '#7f786e'], under: '#7a6553', mark: '#27211c' },
+    ],
+  },
+  // 588919431 (slender trunks, pale cream-grey and smooth for most of their height), 258061752 (pale grey twigs).
+  'populus angustifolia': {
+    lift: 1.32,
+    twig: ['#b7ad9e', 0.0035, 0.0100],
+    looks: [
+      { sheet: 'smooth', face: ['#c2bcae', '#a19a8c'], under: '#c9c2ae', mark: '#544b40' },
+      { sheet: 'furrow', from: [0.070, 0.150], face: ['#b4aea2', '#8d867b'], under: '#86786a', mark: '#2f2924' },
+    ],
+  },
+  // 242824297 (several dark ridged trunks), 170702592 and 509363097 (thin twigs, yellow-brown to orange-brown).
+  'salix amygdaloides': {
+    lift: 1.28,
+    twig: ['#a9834c', 0.0022, 0.0060],
+    looks: [
+      { sheet: 'smooth', face: ['#9c9077', '#7d725d'], under: '#aa9d80', mark: '#4a4136' },
+      { sheet: 'furrow', from: [0.045, 0.100], face: ['#8d8377', '#6b6158'], under: '#7b6451', mark: '#2a231d' },
+    ],
+  },
+  // 47802719 (a short trunk, narrow grey-brown ridges), 621186559 (green twigs), 353461945 and 604317932 (others under a mauve bloom).
+  'acer negundo': {
+    lift: 1.28,
+    twig: ['#8f9460', 0.0040, 0.0100],
+    looks: [
+      { sheet: 'smooth', face: ['#a0987f', '#80785f'], under: '#a9a184', mark: '#4a4336' },
+      { sheet: 'furrow', from: [0.045, 0.110], face: ['#9b9084', '#756b60'], under: '#7c6652', mark: '#2b241e' },
+    ],
+  },
+  // 50770905 (stems smooth and grey, paler where lichen is on them), 261281036 and 389907835 (dark red shoots).
+  'acer glabrum': {
+    lift: 1.25,
+    twig: ['#86303a', 0.0022, 0.0050],
+    looks: [{ sheet: 'smooth', face: ['#98918a', '#777069'], under: '#a59d92', mark: '#4a423b' }],
+  },
   // The owner clicked #ba8669: red-brown, thin, coming off in long shreds.
   'juniperus communis': {
     lift: 1.2,

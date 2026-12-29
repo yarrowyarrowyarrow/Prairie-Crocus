@@ -29,6 +29,88 @@
   "note": "Photographs: a dense dark cone, narrow, ending in a thin steeple; blunt flat needles in two ranks along the twig like a comb, dark and shining above, two white lines beneath each; purple-grey cones like small barrels standing upright on the highest limbs, white with pitch; smooth pale grey bark. Model: a square pole sawn off at the top with a few tiers of plates.",
   "read_in": "V5.16"
  },
+ "Acer glabrum": {
+  "refs": {
+   "habit": [
+    "198301783"
+   ],
+   "winter": [
+    "261281036",
+    "261072909"
+   ],
+   "leaf": [
+    "386051182",
+    "395087984",
+    "50770885",
+    "175475493",
+    "224312040"
+   ],
+   "flower": [
+    "196532140",
+    "372155739"
+   ],
+   "fruit": [
+    "596335556",
+    "466253723"
+   ],
+   "bark": [
+    "50770905"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a tall shrub of many stems, vase-shaped, its bark smooth and grey and its shoots dark red; leaves of three main lobes and two small ones, sharply and doubly toothed, on long stalks; small hanging clusters of yellow-green stars between the first two leaves of a shoot; keys in bunches, tan, some of them on the bare shrub into winter. Model: a few thick bare sticks with large leaves at their ends, no flower and no key.",
+  "read_in": "V5.17"
+ },
+ "Acer negundo": {
+  "refs": {
+   "habit": [
+    "618201824"
+   ],
+   "winter": [
+    "353461945",
+    "604317932",
+    "621186559"
+   ],
+   "leaf": [
+    "426551311",
+    "281704202",
+    "486113480",
+    "359397818"
+   ],
+   "flower": [
+    "375486663",
+    "494767079",
+    "510028647",
+    "353461945"
+   ],
+   "fruit": [
+    "602401119",
+    "281704202",
+    "2369793"
+   ],
+   "bark": [
+    "47802719"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a short thick trunk that divides low and a broad crooked crown, its limbs near the ground; leaves of three to five coarsely cut leaflets, hanging; a male's tight bunches of dark red anthers on the bare twig in April, then threads hanging under the opening leaves; a female's keys in hanging bunches, green and rose, then tan, then brown on the bare tree all winter. Model: square poles sawn off at the top with a few large paddles, no flower and no key.",
+  "read_in": "V5.17"
+ },
  "Achillea alpina": {
   "refs": {
    "habit": [
@@ -10185,6 +10267,41 @@
    }
   ]
  },
+ "Populus angustifolia": {
+  "refs": {
+   "habit": [
+    "588919431"
+   ],
+   "winter": [
+    "258061752"
+   ],
+   "leaf": [
+    "153179944",
+    "153175152",
+    "381922879"
+   ],
+   "flower": [
+    "273820598"
+   ],
+   "fruit": [
+    "398627915"
+   ],
+   "bark": [
+    "588919431"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: several slender pale trunks and a narrow round-topped crown; leaves like a willow's, dark with a pale midrib, on short reddish stalks; red-brown pointed buds shining with resin on pale grey twigs; a female's yellow-green catkins among the new leaves and, in June, hung strings of round green capsules. No photograph shows a male's catkin or a trunk near. Model: square poles sawn off at the top with a few large paddles.",
+  "read_in": "V5.17"
+ },
  "Populus balsamifera": {
   "refs": {
    "habit": [
@@ -10240,6 +10357,50 @@
     "note": "Photographs: a tall straight tree with deeply furrowed grey bark, an upright, fairly narrow crown of dark glossy leaves pale beneath; long red then green catkins in spring. Model: a slender trunk bare to half its height under a small rounded crown of pale yellow-green speckle; the crown is too small and light, more aspen than balsam poplar."
    }
   ]
+ },
+ "Populus deltoides": {
+  "refs": {
+   "habit": [
+    "296800435",
+    "651392303"
+   ],
+   "winter": [
+    "351564397",
+    "38297204"
+   ],
+   "leaf": [
+    "281695816",
+    "175475117",
+    "102950100",
+    "194091429",
+    "106932253"
+   ],
+   "flower": [
+    "490868061",
+    "490431215"
+   ],
+   "fruit": [
+    "39325100",
+    "383589775",
+    "277990827"
+   ],
+   "bark": [
+    "241935992",
+    "206500724"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "bark",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: one thick leaning trunk in deep blocky grey ridges, a few great crooked limbs and an open uneven crown; broad three-cornered leaves with coarse round teeth, hung from flat yellow stalks as long as they are; a male's crimson catkins hanging from the bare twigs in April, a female's strings of fat green beads that split and let go white cotton in May and June. Model: square poles sawn off at the top with a few large paddles for leaves, no flower and no cotton.",
+  "read_in": "V5.17"
  },
  "Populus tremuloides": {
   "refs": {
@@ -11676,6 +11837,40 @@
     "note": "Photographs: arrow-shaped leaves on long stalks rising from shallow water, whorls of white three-petalled flowers with yellow centres on a separate stalk. Model: arrowhead leaves on stalks and white flowers above, which reads as the plant; the leaves are a dark, flat green and stiff, and the flowers float as a loose cloud rather than in tiers on a stalk."
    }
   ]
+ },
+ "Salix amygdaloides": {
+  "refs": {
+   "habit": [
+    "242824297"
+   ],
+   "winter": [
+    "170702592"
+   ],
+   "leaf": [
+    "518940393",
+    "428684596",
+    "681313973",
+    "353085008"
+   ],
+   "flower": [
+    "637615164",
+    "509363097",
+    "509362732"
+   ],
+   "bark": [
+    "242824297"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower"
+  ],
+  "note": "Photographs: several short leaning trunks under a round crown of fine twigs, the outer ones arching over and hanging; broad lances with a long drawn-out tip, finely toothed, glossy above and blue-white beneath; a male's pale yellow catkins each at the end of a short leafy shoot. No photograph shows a female's catkin. Model: square poles sawn off at the top with a few large paddles, no flower.",
+  "read_in": "V5.17"
  },
  "Salix bebbiana": {
   "refs": {

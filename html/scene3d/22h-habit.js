@@ -123,6 +123,16 @@ const HABITS = {
   'ulmus americana': { split: [0.15, 0.24], thick: 1.9, stout: 1, per: 5, uneven: 0.6, first: 0.24, fork: [0.34, 0.5], share: [0.36, 0.46], angle: 0.45, part: 0.5, crook: 0.2, curve: [3, 0.03], up: 0.1, droop: 1.1, arch: 0.5, fill: 0.55, clump: 0.1, jut: 0.2,
                        limbs: 5, limb: [1, 1.25], bole: 0.12, sway: 0.006 },
   'quercus macrocarpa': { thick: 2.1, stout: 1, per: 4, uneven: 0.7, first: 0.22, fork: [0.32, 0.46], share: [0.34, 0.46], angle: 0.85, part: 0.55, crook: 0.34, curve: [3, 0.06], up: 0.4, fill: 0.6, clump: 0.12, jut: 0.24, limbs: 18, limb: [0.05, 0.9], top: 0.64, bole: 0.14, sway: 0.012, off: 0.24 },
+  // V5.17. One thick leaning trunk lost at two thirds of the height among a few great crooked limbs, its leaves in clumps with sky
+  // between (296800435, 651392303, 351564397); its kin on several slim trunks, narrow and round-topped (588919431).
+  'populus deltoides': { thick: 2, stout: 0.6, per: 5, uneven: 0.8, limbs: 12, limb: [0.3, 0.95], top: 0.7, bole: 0.2, angle: 0.75, crook: 0.28, curve: [3, 0.05], share: [0.34, 0.46], clump: 0.2, jut: 0.36, fill: 0.6, lobe: 0.2, sway: 0.014, off: 0.2, droop: 0.2 },
+  'populus angustifolia': { uneven: 0.6, limbs: 16, limb: [0.5, 1.05], top: 0.86, bole: 0.16, angle: 0.5, crook: 0.1, clump: 0.13, jut: 0.26, sway: 0.012 },
+  // Short leaning trunks under a round head of fine twigs, the outer ones arched over and hanging (242824297, 30609383, 170702592).
+  'salix amygdaloides': { foot: 0.2, uneven: 0.6, thick: 1.2, per: 5, limbs: 14, limb: [0.3, 0.9], top: 0.7, bole: 0.2, angle: 0.65, crook: 0.16, up: 0.2, droop: 0.8, arch: 0.35, fill: 0.6, clump: 0.1, jut: 0.22, wand: 0 },
+  // A trunk that divides low and limbs near the ground, broad and crooked, its side branches in twos (47802719, 618201824); and a
+  // shrub of many straight stems spreading as they rise (198301783).
+  'acer negundo': { pair: true, thick: 1.5, uneven: 0.7, limbs: 14, limb: [0.2, 0.8], top: 0.66, bole: 0.3, angle: 0.75, crook: 0.26, up: 0.5, droop: 0.35, clump: 0.13, jut: 0.28, sway: 0.02 },
+  'acer glabrum': { pair: true, foot: 0.22, uneven: 0.7, rise: 0.3, share: [0.36, 0.48], angle: 0.5, crook: 0.08, up: 1, clump: 0.14, jut: 0.25, wand: 0.1 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
 };
 

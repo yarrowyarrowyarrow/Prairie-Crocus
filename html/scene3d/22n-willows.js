@@ -132,6 +132,15 @@
 //     the short shoots, among the leaves: egg-shaped green seed cases, close,
 //     in five ranks, each drawn out to a small brown point.
 //
+// **The two cottonwoods and the Peach-leaved Willow** (V5.17), rows on the two above:
+//   * the Plains Cottonwood, *Populus deltoides*, whose male's hang 8 to 10 cm, crimson from foot to tip, in clumps on a yellow-green
+//     axis (490868061, 490431215), and whose female's are strings of 12 to 18 cm of fat green beads (39325100): by June some have
+//     split into three curled valves and let go their **cotton** (277990827, 383589775). Her flower is the poplar's estimate;
+//   * the Narrowleaf Cottonwood, *P. angustifolia*: a female's 4 to 5 cm and yellow-green among the new leaves (273820598), then hung
+//     strings of small round capsules (398627915). Its male is an ESTIMATE, the poplar's made smaller;
+//   * the Peach-leaved Willow, *Salix amygdaloides*: a male's 4 to 7 cm, pale yellow, loose, one at the end of each leafy side shoot
+//     (637615164, 509363097, 509362732). Its female, and hers in seed, are ESTIMATES: the Sandbar Willow's at this one's length.
+//
 // Estimates in the kin's rows, besides those they share with the Pussy
 // Willow's: how many of a twig's catkins are still shut and how many have
 // opened in seed, how large a sleeping bud of the Basket's, the Sandbar's and
@@ -191,7 +200,8 @@
   // how many; len; and a male's rad (out to its anthers), tier (from one ring
   // of flowers to the next), gaps (the share of them gone) and wine (from
   // gold, 0, to wine-red, 1, at its foot and its tip), or a female's beads,
-  // bead and sweep. rise: how far above level the twig of each build climbs,
+  // bead and sweep, and cotton: the share of her cases that have split, their silk hanging out.
+  // rise: how far above level the twig of each build climbs,
   // radians (hung, below). tipBud: the bud at the twig's end. year: a row's
   // own word for a stage of its year.
   const KINDS = {
@@ -308,6 +318,36 @@
   // The Narrow-leaf Willow (V5.16): the Sandbar Willow's catkins, for the two were one species until lately, on its own greyer
   // twigs (yellow, in twos and threes at the ends of leafy shoots: 377462831, 36452549, 110211684; in seed 117732926).
   KINDS['salix exigua'] = { ...KINDS['salix interior'], twigA: '#a29479', twigB: '#94573a' };
+  // The cottonwoods and the Peach-leaved Willow (V5.17).
+  const BALSAM = KINDS['populus balsamifera'], SANDBAR = KINDS['salix interior'];
+  KINDS['populus deltoides'] = { ...BALSAM, wood: [0.0030, 0.0022], rest: [0.0155, 0.0032], tipBud: [0.019, 0.0038],
+    hung: {
+      flower: { male: { each: [2, 1, 2, 1], len: [0.075, 0.105], rad: 0.0075, tier: 0.0052, gaps: 0.14, wine: [0.8, 1.0] },
+                female: { each: [2, 1, 2, 2], len: [0.05, 0.075], beads: 44, bead: [0.0046, 0.0018], sweep: 1.3 } },
+      late: { male: { each: [1, 2, 1], len: [0.09, 0.12], rad: 0.0058, tier: 0.0048, gaps: 0.42, wine: [0.3, 0.6] },
+              female: { each: [2, 1, 2], len: [0.085, 0.12], beads: 40, bead: [0.0072, 0.0032], sweep: 1.35 } },
+      green: { female: { each: [1, 2, 1], len: [0.12, 0.18], beads: 36, bead: [0.0105, 0.0044], sweep: 1.35, cotton: 0.4 } },
+    },
+    twigA: '#9b927f', twigB: '#8a806c', scale: '#5a3a1c', rim: '#a07a40', wine: '#8e1f2f', flush: '#c4485a', axis: '#c5c878', budTip: '#a7a248',
+    ovary: '#7ea048', bead: '#98b45a', green: '#6f9a44', beak: '#8b9a4e', tan: '#c2a25e', tanDeep: '#93733c', cotton: '#f5f3ec' };
+  KINDS['populus angustifolia'] = { ...BALSAM, len: 0.28, wood: [0.0021, 0.0015], rest: [0.0125, 0.0025], tipBud: [0.0155, 0.0030],
+    hung: {
+      flower: { male: { each: [2, 1, 2, 1], len: [0.035, 0.05], rad: 0.0058, tier: 0.0043, gaps: 0.12, wine: [0.5, 1.0] },
+                female: { each: [2, 1, 2, 2], len: [0.035, 0.05], beads: 44, bead: [0.0036, 0.0013], sweep: 1.3 } },
+      late: { male: { each: [1, 1, 2], len: [0.045, 0.06], rad: 0.0048, tier: 0.0040, gaps: 0.36, wine: [0.1, 0.45] },
+              female: { each: [2, 1, 2], len: [0.055, 0.075], beads: 46, bead: [0.0050, 0.0021], sweep: 1.35 } },
+      green: { female: { each: [2, 1, 2], len: [0.08, 0.12], beads: 40, bead: [0.0068, 0.0031], sweep: 1.35 } },
+    },
+    twigA: '#bdb3a4', twigB: '#a3988a', scale: '#54200f', rim: '#a2522a', axis: '#c8ca86', budTip: '#a5813c', ovary: '#93ad4e', bead: '#a9c05c', green: '#6c9a40', beak: '#93a558' };
+  KINDS['salix amygdaloides'] = { ...SANDBAR, len: 0.24, wid: 0.2, end: 0.8, wood: [0.0013, 0.0008], rest: [0.0046, 0.0015], bud: [0.0062, 0.0019],
+    foot: { stalk: [0.014, 0.028], leaves: [4, 6], leaf: [0.018, 0.034, 0.0085], fold: 0.5, off: 0.85 },
+    sprays: {
+      flower: { male: { ...SANDBAR.sprays.flower.male, off: 0.85, len: [0.04, 0.064], bend: -0.15, core: 0.0019, threads: 160, light: 36, thread: 0.0048, sweep: [1.35, 0.95], shut: [1, 0, 1], young: [0.022, 0.0024] },
+                female: { off: 0.85, lift: 0.3, len: [0.035, 0.055], bend: -0.1, axis: 0.0011, pods: 70, light: 40, pod: [0.0052, 0.00095], belly: 0.3, stem: 0.0016, sweep: [1.15, 0.6], taper: 0.3 } },
+      green: { female: { full: true, off: 0.9, lift: 0.1, len: [0.045, 0.075], bend: -0.35, axis: 0.0010, pods: 58, light: 36, pod: [0.0062, 0.00125], belly: 0.32, stem: 0.0021, sweep: [1.2, 0.7], taper: 0.3, burst: [1, 2, 1], cotton: 4, tuft: 0.009 } },
+    },
+    sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.4, 900, 0.6], green: [0.3, 800, 0.6] }, ends: { flower: 0.5, green: 0.35 },
+    twigA: '#b8944f', twigB: '#a06a36', stem: '#a87a44', stalk: '#a9b562', body: '#cfcc58', filament: '#f2e994', anther: '#ead04a', young: '#b9bf52', knob: '#d6d566' };
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
@@ -760,9 +800,19 @@
       const f = handRing(q.dir, i * 2.5133 + 0.35 * (rnd() - 0.5) + x * 1.2, S.sweep + 0.2 * (rnd() - 0.5));
       const from = _hdAdd(q.at, _hdMul(f.r, 0.0007)), L = S.bead[0] * small, R = S.bead[1] * small;
       const g = handLit(handMix(big ? C.green : C.bead, C.ovary, rnd()), 0.4), tip = handLit(big ? handMix(C.green, C.beak, 0.45) : C.stigma, 0.4);
+      if (S.cotton && rnd() < S.cotton) { split(B, from, f, L, R, rnd); continue; }
       if (whole && big) egg(B, from, f.t, L, R, 5, g, g, tip); else pod(B, from, f.t, L, R, 0.42, g, g, tip);
       if (whole && !big) sliver(B, _hdAdd(from, _hdMul(f.t, L * 0.92)), handRing(q.dir, i * 2.5133 + 1, 1).t, q.dir, 0.0014, 0.0012, 1, tip, tip);
     }
+  }
+
+  // A cottonwood's case, split: its valves curled back, and the silk of its seeds hung out of it in a loose tuft (+y is down).
+  function split(B, p, f, len, rad, rnd) {
+    const C = T.C, own = 0.85 + 0.3 * rnd(), way = _hdUnit([0.9 * f.r[0] + 0.5 * (rnd() - 0.5), 0.55, 0.9 * f.r[2] + 0.5 * (rnd() - 0.5)]), long = 2.3 * len * own;
+    if (!B.whole()) { sliver(B, p, way, _hdCross(way, f.n), long, 1.5 * len, 1, handLit(_hdMul(C.cotton, 0.9), 0.7), handLit(C.cotton, 0.8)); return; }
+    husk(B, p, f.t, len * 1.1, rad * 0.95, 3, C, rnd);
+    for (let j = 0; j < 3; j++) handSheet(B.fuzz, _hdAdd(p, _hdMul(f.r, 0.0015)), j ? _hdUnit(_hdAdd(way, [0.7 * (rnd() - 0.5), 0.5 * (rnd() - 0.3), 0.7 * (rnd() - 0.5)])) : way, handRing(way, j * 2.1 + 3 * rnd(), 1.5708).r,
+      { len: long * (0.75 + 0.4 * rnd()), wid: 1.7 * len, rows: 2, cols: 1, bend: [0, 0.6 * (rnd() - 0.5)], profile: () => 1, uv: HAND_TUFT, col: () => handLit(C.cotton, 0.85) });
   }
 
   // A bud that has opened: three or four boat-shaped scales, dark and shining,
