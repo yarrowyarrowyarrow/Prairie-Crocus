@@ -43,6 +43,7 @@ class WindRoseWidget(QWidget):
         for frac in (0.5, 1.0):
             rr = radius * frac
             p.drawEllipse(QRectF(cx - rr, cy - rr, 2 * rr, 2 * rr))
+        p.setPen(QColor("#90a4ae"))
         for label, dx, dy in (("N", 0, -radius - 13), ("S", 0, radius + 1),
                               ("E", radius + 2, -6), ("W", -radius - 12, -6)):
             p.drawText(QRectF(cx + dx, cy + dy, 12, 13),

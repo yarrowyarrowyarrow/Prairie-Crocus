@@ -10,7 +10,6 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
-    QFileDialog,
     QFormLayout,
     QFrame,
     QGridLayout,
@@ -2377,11 +2376,11 @@ class PolyculturePanel(QWidget):
             QMessageBox.information(self, "Export", f"Plant community exported to {path}")
 
     def _on_import(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Import Plant Community", "",
+        from src import export_place
+        path = export_place.pick(
+            self, "Import Plant Community",
             "Plant Community Files (*.plant-community.json *.polyculture.json);;"
-            "JSON Files (*.json)"
-        )
+            "JSON Files (*.json)", "community")
         if not path:
             return
 

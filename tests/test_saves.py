@@ -440,12 +440,13 @@ class TestOpenGoesThroughTheList(unittest.TestCase):
         # One file dialog since V3.37, shared with the start screen's
         # Open a file….
         self.assertIn("ask_for_design_file", ast.dump(fn))
-        flow = (pathlib.Path(__file__).resolve().parent.parent
-                / "src" / "start_flow.py").read_text(encoding="utf-8")
-        shared = next(n for n in ast.walk(ast.parse(flow))
-                      if isinstance(n, ast.FunctionDef)
-                      and n.name == "ask_for_design_file")
-        self.assertIn("getOpenFileName", ast.dump(shared))
+        from unittest import mock
+        from src import start_flow
+        kept = os.path.join(tempfile.gettempdir(), "elsewhere.perma.geojson")
+        with mock.patch("PyQt6.QtWidgets.QFileDialog.getOpenFileName",
+                        return_value=(kept, "")) as box:
+            self.assertEqual(start_flow.ask_for_design_file(None), kept)
+        box.assert_called_once()
         opener = next(n for n in ast.walk(tree)
                       if isinstance(n, ast.FunctionDef) and n.name == "_on_open")
         self.assertIn("BROWSE", ast.dump(opener))

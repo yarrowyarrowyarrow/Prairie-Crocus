@@ -100,6 +100,19 @@ def text(words: str = "", kind: str = "body", wrap: bool = True) -> QLabel:
     return label
 
 
+def say(label: QLabel, lines: list, stands_out: tuple = ()) -> None:
+    """Sentences on ``label``, one under another with a little room between
+    them; one of ``stands_out`` in the colour of what asks for something."""
+    from html import escape
+    label.setTextFormat(Qt.TextFormat.RichText)
+    label.setText("".join(
+        "<div{}><span{}>{}</span></div>".format(
+            ' style="margin-top:5px"' if i else "",
+            ' style="color:#ffcc80"' if line in stands_out else "",
+            escape(line)) for i, line in enumerate(lines)))
+    label.setAccessibleName(" ".join(lines))
+
+
 def _plain(words: str) -> str:
     """Words for a button: an ampersand in them is an ampersand, not the mark
     of a shortcut ("Jul & Oct" had read "Jul _Oct")."""
