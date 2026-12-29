@@ -272,6 +272,7 @@
         if (m && m.setStyle) m.setStyle(plantAtRest(m));
       }
       _scopeHighlighted = [];
+      dropTree();                                             // 05j-plants-first.js
       var a = _scopeAnchorId && plantMarkers[_scopeAnchorId];
       _scopeAnchorId = null;
       if (a && a.setTooltipContent) a.setTooltipContent(plantTip);

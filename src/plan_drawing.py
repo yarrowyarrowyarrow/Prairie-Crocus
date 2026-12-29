@@ -31,7 +31,9 @@ plants, so the two pages agree); this numbers what is drawn on the ground.
   kinds placed inside it, counted from the design. The sketch's hand-written
   lines were the author's; the app does not pretend to write them. **A plant is
   counted once**, in the bed ``planting_places.homes`` says it is planted in, so
-  a bed's number of plants is the same here and on its own drawing.
+  a bed's number of plants is the same here and on its own drawing. **A fruit
+  tree is counted by itself** (V5.21): it is to plant and is none of the design's
+  plants, and an orchard of six had "nothing planted" in it.
 
 Qt-free: ``pdf_plan_drawing`` draws it, so a test reads the model directly.
 """
@@ -58,6 +60,7 @@ class KeyEntry:
     area_m2: float = 0.0     # an object's is 0
     plants: int = 0
     kinds: int = 0
+    fruit: int = 0           # fruit trees to plant (src/fruit_trees.py)
     most: list = field(default_factory=list)   # up to three, most placed first
     bed: bool = False        # somewhere to plant, so worth saying when empty
 
@@ -97,13 +100,16 @@ def build_plan_drawing(project: dict, *, get_plant: Optional[Callable] = None
     groups: dict = {}
     beds: list = []                            # every bed's ring, named or not
     feats = project.get("features") or []
+    fruit = [at(f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0])
+             for f in feats if _to_plant(f)]
     called = names(project, ProjectStore(project).placed_plants)
     turn = {n: i for i, n in enumerate(called)}
     for n, f in enumerate(feats):
         pd.trees += _piece(f, at, (hm.width_m, hm.height_m), groups, beds,
                            called.get(n, ""), turn.get(n, len(turn)))
     home = homes([where for where, _name in plants], beds)
-    entries = [_entry(what, name, pieces, plants, home)
+    entries = [_entry(what, name, pieces, plants, home,
+                      _inside_of(pieces, fruit, homes(fruit, beds)))
                + (min(p.turn for p in pieces),)
                for (what, name), pieces in groups.items()]
     entries.sort(key=lambda e: (not e[0].bed, e[0].what != "area",
@@ -124,6 +130,14 @@ class _Piece(NamedTuple):
     ring: Optional[list] = None
     bed: Optional[int] = None
     turn: int = 0
+
+
+def _to_plant(f: dict) -> bool:
+    """A tree marked as one to plant: a fruit tree (V5.21)."""
+    props = f.get("properties") or {}
+    return bool(props.get("element_type") == "existing_tree"
+                and props.get("to_plant")
+                and (f.get("geometry") or {}).get("type") == "Point")
 
 
 def _named(f: dict) -> str:
@@ -150,7 +164,7 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list,
         return 0
     name = _named(f)
     if et == "existing_tree":
-        if not props.get("to_plant") or geom.get("type") != "Point":
+        if not _to_plant(f):
             return 1
         et = "structure"                        # a fruit tree goes in with it
     if et == "canopy_footprint" and scans_word(props):
@@ -185,21 +199,28 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list,
     return 0
 
 
-def _entry(what: str, name: str, pieces: list, plants: list,
-           home: list) -> tuple:
-    """A key entry (numbered later) and its marks, said once within reach."""
+def _inside_of(pieces: list, stems: list, home: list) -> set:
+    """Which of ``stems`` (their ``(x, y)``; ``home``, the bed each is in) stand
+    in one of ``pieces``: in that bed, or on that lawn or in that court and in
+    no bed that lies on it."""
     from src.geometry import in_ring, ring_box
-    pieces = sorted(pieces, key=lambda p: -p.area)
     inside: set = set()
     for piece in pieces:
         if piece.bed is not None:
             inside |= {i for i, n in enumerate(home) if n == piece.bed}
         elif piece.ring:
-            # On a lawn or in a court, and in no bed that lies on it.
             lo_x, lo_y, hi_x, hi_y = ring_box(piece.ring)
-            inside |= {i for i, ((x, y), _name) in enumerate(plants)
+            inside |= {i for i, (x, y) in enumerate(stems)
                        if home[i] is None and lo_x <= x <= hi_x
                        and lo_y <= y <= hi_y and in_ring(x, y, piece.ring)}
+    return inside
+
+
+def _entry(what: str, name: str, pieces: list, plants: list, home: list,
+           fruit: set) -> tuple:
+    """A key entry (numbered later) and its marks, said once within reach."""
+    pieces = sorted(pieces, key=lambda p: -p.area)
+    inside = _inside_of(pieces, [where for where, _name in plants], home)
     counts = Counter(plants[i][1] for i in inside)
     marks: list = []
     for piece in pieces:
@@ -208,7 +229,7 @@ def _entry(what: str, name: str, pieces: list, plants: list,
             marks.append((round(pt[0], 3), round(pt[1], 3)))
     entry = KeyEntry(0, name, what, len(pieces),
                      area_m2=round(sum(p.area for p in pieces), 1),
-                     plants=len(inside), kinds=len(counts),
+                     plants=len(inside), kinds=len(counts), fruit=len(fruit),
                      most=[n for n, _c in counts.most_common(3) if n],
                      bed=any(p.bed is not None for p in pieces))
     return entry, marks, [p.mark for p in pieces]
@@ -227,9 +248,12 @@ def key_lines(e: KeyEntry) -> tuple:
         return name, "", ""
     size = (f"{e.area_m2:.0f} m²" if e.area_m2 >= 10 else
             f"{e.area_m2:.1f} m²")
+    trees = "1 fruit tree" if e.fruit == 1 else f"{e.fruit} fruit trees"
     if not e.plants:
-        return name, f"{size}, nothing planted" if e.bed else size, ""
+        holds = trees if e.fruit else "nothing planted" if e.bed else ""
+        return name, f"{size}, {holds}" if holds else size, ""
     plants = "1 plant" if e.plants == 1 else f"{e.plants:,} plants"
     kinds = "1 kind" if e.kinds == 1 else f"{e.kinds} kinds"
-    return (name, f"{size}, {plants} of {kinds}",
+    return (name, f"{size}, {plants} of {kinds}"
+            + (f" and {trees}" if e.fruit else ""),
             "Most: " + ", ".join(e.most) if e.most else "")

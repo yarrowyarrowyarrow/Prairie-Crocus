@@ -63,7 +63,32 @@ class ThePointerInABed(unittest.TestCase):
         """"American Elm · 11 m" read as how tall it is."""
         self.assertEqual(self.m["hover"]["crown"], [
             "🌳 Elm | Crown 12 m across | "
-            "Drag to move · right-click to change it"])
+            "Click, then drag to move · right-click to change it"])
+
+    def test_a_drag_that_begins_on_a_tree_moves_the_map(self):
+        """A scan lays crowns over half the map, and a hand that took hold of
+        the map on one moved the tree, without a word (V5.21, F532). A click
+        picks it up, and a click elsewhere, Escape or a plant puts it down."""
+        t = self.m["tree"]
+        rest = "Click, then drag to move · right-click to change it"
+        held = "Drag to move · right-click to change it"
+        self.assertEqual(t["at_rest"]["say"], rest)
+        self.assertEqual(t["unclicked"],
+                         {"panned": True, "moved": False, "told": 0})
+        self.assertEqual((t["clicked"]["say"], t["clicked"]["look"]),
+                         (held, ["#fdd835", 4, "move"]))
+        self.assertIsNone(t["clicked"]["corners"], "the yard's outline opened")
+        self.assertEqual(t["clicked"]["map_heard"], 1,
+                         "the scan's review reads this click")
+        self.assertEqual(t["in_hand"],
+                         {"panned": False, "moved": True, "told": 1})
+        self.assertEqual(t["still_in_hand"], {"corners": None, "say": held})
+        self.assertEqual(t["click_elsewhere"], t["at_rest"])
+        self.assertEqual(t["at_rest"]["look"], ["#33691e", 2, "pointer"])
+        for what in ("escape", "a_plant_instead"):
+            self.assertEqual(t[what], rest, what)
+        self.assertEqual(t["after_select"], {"say": rest, "corners": "b1"})
+        self.assertEqual(t["with_corners_out"], {"say": held, "corners": None})
 
     def test_a_fast_hand_leaves_no_name_behind(self):
         """The pointer is handed from the plants' canvas to the bed under it,

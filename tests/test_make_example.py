@@ -244,6 +244,31 @@ class TheRoundTrip(unittest.TestCase):
         self.assertEqual(pile["properties"]["struct_def"]["id"], "brush_pile")
         self.assertEqual(pile["properties"]["struct_def"]["size_m"], 1.5)
 
+    def test_a_pergola_comes_back_at_both_its_sizes(self):
+        """A pergola or a cabana is asked for its length and its width (V5.21);
+        a bench is asked for no width, and says none."""
+        from src.db.structures import placed_def
+        things = [("pergola", "Pergola", 4.0, 2.6), ("bench", "Bench", 1.6, None)]
+        self.design["features"] = [
+            f for f in self.design["features"]
+            if f["properties"]["element_type"] != "structure"] + [
+            _pt("structure", 5.0 + 3 * i, 5.0, struct_id=what, name=name,
+                size_m=long, bearing_deg=90.0,
+                struct_def=placed_def(what, name, long, wide))
+            for i, (what, name, long, wide) in enumerate(things)]
+        example = make_example.example_from_design(self.design,
+                                                   region.default())
+        self.assertEqual(region.example_errors(example), [])
+        said = [f["props"] for f in example["features"]
+                if f["kind"] == "structure"]
+        self.assertEqual([p.get("width_m") for p in said], [2.6, None])
+        project, _missing = onboarding.build_example_project(
+            _lookup, example=example)
+        back = [f["properties"]["struct_def"]
+                for f in self._features(project, "structure")]
+        self.assertEqual((back[0]["size_m"], back[0]["width_m"]), (4.0, 2.6))
+        self.assertEqual(back[1]["size_m"], 1.6)
+
     def test_a_fence_comes_back_where_it_was_drawn(self):
         """V3.54: the example carries lines, so the owner's lot keeps its
         fences. Only the named properties travel; the id is made fresh."""

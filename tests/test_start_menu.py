@@ -85,12 +85,14 @@ class TestWhatTheMenuOffers(unittest.TestCase):
     def test_learn_is_a_card_beside_your_yards(self):
         """V3.42 (the owner): the example, the walk, the lessons and the
         quizzes grouped as Learn, beside the yards rather than a link below
-        them; the card is one of the three doors H3 outlines."""
+        them; the card is one of the three doors H3 outlines. The second park
+        is its own row since V5.21, at the owner's asking."""
         from src.start_rows import OUTLINED, LearnCard
         dlg = self._screen(designs=self._designs(2), total=2)
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
                          ["Look at an example yard", "Look at an example park",
+                          "Look at a second example park",
                           "Walk a wild landscape", "Lessons", "Quizzes"])
         self.assertIn(OUTLINED["border"], card.styleSheet())
         self.assertNotIn("Learn about native plants", self._links(dlg))

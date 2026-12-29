@@ -668,6 +668,7 @@
         // opened the yard's outline under it, and the next drag moved that.
         if (currentMode !== 'none' || (_toolClick && _toolClick === e.originalEvent)) return;
         dropPick();                                           // 05j-plants-first.js
+        takeTree(e);                                          // (and so is this)
         if (boundaryClicked(e)) return;
         if (shapeEditId !== null) {
           exitShapeEditMode();

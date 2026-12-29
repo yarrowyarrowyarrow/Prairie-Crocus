@@ -13,7 +13,9 @@ quoted from the plan of the release that made it
 column are the ones File → Print the Plan (PDF)… prints on the page titled
 *Your yard, place by place*, so this can be read beside that page.
 
-It is a worked example, not a plan the City has adopted.
+It is a worked example, not a plan the City has adopted. A second park stands
+beside it since V5.21, with a swale and a rain garden, most beds in the ground
+and an orchard: [what was changed, and why](THE_SECOND_PARK.md).
 
 ## To see the areas, and to get them out of the way
 

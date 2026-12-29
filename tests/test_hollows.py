@@ -405,6 +405,15 @@ class OnTheMap(unittest.TestCase):
         for name in ("s1", "rain"):
             self.assertGreater(light(self.m["photo"][name]), light(self.m["plain"][name]) + 150)
 
+    def test_a_deck_across_it_is_solid_and_lies_over_it(self):
+        # A deck is painted see-through, and the swale's blue lay on its boards.
+        got = self.m["decks"]
+        self.assertEqual(got["laid"], {"bridge": 0.95, "terrace": 0.4, "wide": 0.95, "walk": 0.95})
+        self.assertEqual(got["above"], [True, True], "the water runs over the boards")
+        self.assertEqual(got["away"]["bridge"], 0.4, "the swale was dragged away")
+        self.assertEqual(got["back"], got["laid"])
+        self.assertEqual(got["moved"], dict(got["laid"], bridge=0.4), "the deck was")
+
     def test_taken_away_nothing_of_it_is_left(self):
         self.assertEqual(self.m["removed"], {"gone": 3, "kept": False})
 

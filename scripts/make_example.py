@@ -54,6 +54,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src import region  # noqa: E402
+from src.db.structures import width_range  # noqa: E402
 from src.projection import metres_per_deg  # noqa: E402
 
 CATALOGUE = PROJECT_ROOT / "data" / "plants_master.json"
@@ -76,7 +77,7 @@ _WORDS = {"custom_shape": "drawn areas (beds, paths, lawn)",
           "existing_tree": "existing trees",
           "existing_building": "existing buildings (as points)",
           "structure": "structures",
-          "hedgerow": "fences or hedges"}
+          "hedgerow": "fences, hedges or swales"}
 
 
 class Refused(ValueError):
@@ -124,6 +125,8 @@ def _struct_props(props: dict) -> dict:
     size = props.get("size_m") or sd.get("size_m")
     if size:
         out["size_m"] = float(size)
+    if sd.get("width_m") and width_range(out["struct_id"]):   # asked for too
+        out["width_m"] = float(sd["width_m"])                 # (V5.21)
     for key in ("bearing_deg", "extension_m"):   # turned on the map (V3.72),
         if props.get(key):                       # its water led out (V5.13)
             out[key] = float(props[key])

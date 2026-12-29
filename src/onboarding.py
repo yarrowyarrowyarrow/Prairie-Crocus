@@ -296,6 +296,8 @@ def example_features(sw_lat: float, sw_lng: float,
                            "name": props.get("name", "")})
                 if props.get("size_m"):
                     sd["size_m"] = props["size_m"]
+                if props.get("width_m"):      # kept where placing one keeps it
+                    sd["width_m"] = props.pop("width_m")
                 props["struct_def"] = sd
             else:
                 props["struct_id"] = kind

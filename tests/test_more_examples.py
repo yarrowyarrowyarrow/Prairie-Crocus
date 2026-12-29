@@ -253,10 +253,12 @@ class EachIsARealDesign(unittest.TestCase):
         wrong direction"*. Four had their backs to the path that people come
         along, one stood across a path and one half on another. A bench stands
         off the paths, looks over the path beside it or at the fire, and
-        nothing grows under it. Its front is to its bearing's right, on the map
-        (html/map/05b-yard.js) and in 3D (html/scene3d/02e-furniture.js)."""
+        nothing grows under it. One that stands on a terrace, as under a
+        pergola (V5.21), looks across it. Its front is to its bearing's right,
+        on the map (html/map/05b-yard.js) and in 3D
+        (html/scene3d/02e-furniture.js)."""
         import math
-        from shapely.geometry import Point, Polygon
+        from shapely.geometry import LineString, Point, Polygon
         from shapely.ops import nearest_points, unary_union
         from src import yard_kinds
         from src.projection import Projector
@@ -272,6 +274,8 @@ class EachIsARealDesign(unittest.TestCase):
                         (f, Polygon([proj.to_xy(la, ln) for ln, la in ring]).buffer(0)))
             paths = unary_union([g for _f, g in ground.get("path", [])])
             fires = [g.centroid for _f, g in ground.get("fire_pit", [])]
+            floors = [g for _f, g in ground.get("patio", [])
+                      if not any(g.contains(fire) for fire in fires)]
             plants = [Point(*proj.to_xy(*f["geometry"]["coordinates"][1::-1]))
                       for f in project["features"]
                       if f["properties"]["element_type"] == "plant"]
@@ -283,6 +287,12 @@ class EachIsARealDesign(unittest.TestCase):
                     self.assertFalse([p for p in plants if seat.contains(p)],
                                      "a plant grows under it")
                     front = float(f["properties"].get("bearing_deg") or 0) + 90
+                    ahead = LineString([at, (at.x + 1.5 * math.sin(math.radians(front)),
+                                             at.y + 1.5 * math.cos(math.radians(front)))])
+                    if any(g.contains(seat) for g in floors):
+                        self.assertTrue(any(g.contains(ahead) for g in floors),
+                                        "its back is to the terrace it stands on")
+                        continue
                     beside = paths.distance(seat) <= 0.5
                     sights = ([nearest_points(paths, at)[0]] if beside else []) + fires
                     off = [abs((front - math.degrees(math.atan2(p.x - at.x, p.y - at.y)) + 180) % 360 - 180)

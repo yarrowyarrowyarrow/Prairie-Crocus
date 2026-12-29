@@ -25,6 +25,11 @@
 // plants), is clicked first and then dragged. A plant on open ground moves at
 // once, with its group, as it did.
 //
+// So is a tree already there (V5.21, F532). A scan lays crowns metres wide over
+// half the map, and a hand that took hold of the map on one of them moved the
+// tree instead, without a word. A click picks it up; until then a drag that
+// begins on it moves the map.
+//
 // A classic script, loaded after 05i-drawing.js; everything here runs at call
 // time.
 
@@ -32,6 +37,8 @@ var _groundThrough = false;      // is the canvas letting the pointer through?
 var _pointer = null;             // the last pointer event, for a plant's tip
 var _handedTo = null;            // who was given the pointer here, and not by the browser
 var _planGroups = {};            // placement group id -> true, for a plan's
+var _treeInHand = null;          // the tree, or the old building mark, a click picked up
+var _treeClick = null;           // whose click is on its way to the map
 var _groundOrderAsked = false;
 
 function toolInHand() { return currentMode !== 'none' && currentMode !== 'select'; }
@@ -152,9 +159,11 @@ function orderGround() {
     function add(l, m2) {
       if (l && l.options.pane === 'areasPane' && map.hasLayer(l)) all.push({ l: l, m2: m2 });
     }
+    layBridges();                                        // 05k-hollows.js
     Object.keys(shapeLayers).forEach(function (id) {
-      var p = _getShapePolygon(id);
-      if (p && p._shape) add(p, p._shape.areaM2);
+      var p = _getShapePolygon(id), sh = p && p._shape;
+      // A deck lies on the hollow it bridges, though it is the larger of them.
+      if (sh) add(p, sh.over < sh.areaM2 ? 0.999 * sh.over : sh.areaM2);
     });
     // What a hollow is drawn with goes right over it (05k-hollows.js).
     eachHollow(function (h) {
@@ -183,11 +192,55 @@ function plantTakesPress(pd, ev) {
     !plantClickedFirst(pd, ev);
 }
 
-// Put down what a click on a plant picked up: a click elsewhere, or Escape.
+// Put down what a click on a plant or a tree picked up: a click elsewhere, or
+// Escape.
 function dropPick() {
   _dragScopeMarkerId = null;
   _dragScopeIndex = 0;
-  _clearScopeHighlight();
+  _clearScopeHighlight();                          // 03-plants.js; and the tree
+}
+
+// ── A tree that is there already ──────────────────────────────────────────
+
+function inTheHand(st) { return _treeInHand === st; }
+
+// Its own click, which goes on to the map's (the scan's review reads that one).
+function existingClicked(st, e) { _treeClick = { st: st, ev: e.originalEvent }; }
+
+// From the map's click (01-core.js): was it on a tree? Then that is picked up.
+function takeTree(e) {
+  var was = _treeClick;
+  _treeClick = null;
+  if (!was || was.ev !== e.originalEvent) return;
+  _treeInHand = was.st;
+  existingLooks(was.st);
+}
+
+function dropTree() {
+  var st = _treeInHand;
+  _treeInHand = null;
+  if (st) existingLooks(st);
+}
+
+// How it looks and what it says, in the hand and out of it: again when its kind
+// or its crown changes, or it says what it was until the design is opened again
+// (V5.13, F512).
+function existingLooks(st) {
+  var held = inTheHand(st), el = st.layer.getElement && st.layer.getElement();
+  if (el) el.style.cursor = held ? 'move' : 'pointer';
+  st.layer.setStyle({ color: held ? '#fdd835' : st.ink, weight: held ? 4 : 2 });
+  st.layer.setTooltipContent(existingTip(st));
+}
+
+// A tree's one number is its crown's: alone it reads as the height.
+function existingTip(st) {
+  var tree = st.structId === 'existing_tree';
+  return '<b>' + escH(st.icon) + ' ' + escH(st.name || 'Tree') + '</b><br>' +
+    '<span style="color:#b0bec5;font-size:12px">' +
+    (tree ? 'Crown ' : '') + Number(st.sizeM) + (tree ? ' m across' : ' m') +
+    (st.toPlant ? ' when grown' : '') + '<br>' +
+    (inTheHand(st) ? 'Drag' : 'Click, then drag') + ' to move · right-click to ' +
+    (tree ? 'change it' : 'remove') + '</span>';
 }
 
 // What a plant says under the pointer: only its name while a tool is in hand.

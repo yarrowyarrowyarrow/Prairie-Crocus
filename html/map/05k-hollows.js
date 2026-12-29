@@ -15,12 +15,17 @@
 // The ticks are lines, so View → Outline takes them off with the others
 // (05h-planted-areas.js) and the band's colour stays. They are drawn again
 // whenever the outline moves and at each zoom, so that they are never a solid
-// edge from far off.
+// edge from far off. The printed plan draws the same (src/hollow.py, whose
+// edges and ticks are stripEdges and hollowTicks here).
+//
+// A deck laid over a hollow is a footbridge, and the water goes under it: it is
+// solid there. A deck is painted see-through like every area, and the swale's
+// blue lay across its boards.
 //
 // Called at run time from finishHedgerow (05b-yard.js) and finishShape
 // (05-features.js); Python says what is dug (src/yard_kinds.py, is_dug).
 
-var HOLLOW = { eachM: 0.62, eachPx: 8, band: 0.27, area: 0.34, mostM: 0.6 };
+var HOLLOW = { eachM: 0.62, eachPx: 8, band: 0.27, area: 0.34, mostM: 0.6, boards: 0.95 };
 
 function _hollowPxPerM() {
   return Math.pow(2, map.getZoom()) / (156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180));
@@ -147,7 +152,7 @@ function dressSwale(group, line, wideM, colour) {
     L.DomEvent.stop(e);
     if (!rightClickGivesUp() && !plantAnswers(e)) line.fire('contextmenu', e);
   });
-  _hollowFollows(line, h.draw);
+  _hollowFollows(line, function () { h.draw(); layBridges(); });
   h.draw();
   h.look(false);
   return h;
@@ -175,10 +180,47 @@ function dressDug(group, polygon, colour) {
   h.look = function () {
     ticks.setStyle({ color: photoEdge(colour), stroke: _outlinesShown });
   };
-  _hollowFollows(polygon, h.draw);
+  _hollowFollows(polygon, function () { h.draw(); layBridges(); });
   h.draw();
   h.look();
   return h;
+}
+
+// Do two outlines ([lat, lng] pairs) lie over one another: does a side of one
+// cross a side of the other, or is one of them inside the other?
+function _outlinesMeet(a, b) {
+  function side(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
+  function inside(p, ring) {
+    return ring.reduce(function (c, q, i) {
+      var r = ring[(i + 1) % ring.length];
+      return (q[1] > p[1]) !== (r[1] > p[1]) &&
+        p[0] < (r[0] - q[0]) * (p[1] - q[1]) / (r[1] - q[1]) + q[0] ? !c : c;
+    }, false);
+  }
+  return a.some(function (p, i) {
+    var q = a[(i + 1) % a.length];
+    return b.some(function (r, j) {
+      var s = b[(j + 1) % b.length];
+      return side(p, q, r) * side(p, q, s) < 0 && side(r, s, p) * side(r, s, q) < 0;
+    });
+  }) || inside(a[0], b) || inside(b[0], a);
+}
+
+// Every deck: solid where a hollow goes under it, and as see-through as it was
+// drawn where none does. `over` is the least m² of what it lies over, for
+// orderGround (05j-plants-first.js), which lays the smaller on the larger.
+function layBridges() {
+  Object.keys(shapeLayers).forEach(function (id) {
+    var deck = _getShapePolygon(id), sh = deck && deck._shape;
+    if (!sh || !sh.boards) return;
+    var ring = _hollowPairs(deck);
+    sh.over = Infinity;
+    eachHollow(function (h) {
+      if (_outlinesMeet(ring, _hollowPairs(h.polygon || h.layers[0])))
+        sh.over = Math.min(sh.over, h.m2);
+    });
+    deck.setStyle({ fillOpacity: sh.over < Infinity ? HOLLOW.boards : sh.fillOpacity });
+  });
 }
 
 function eachHollow(fn) {

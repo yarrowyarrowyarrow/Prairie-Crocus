@@ -18,8 +18,8 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 
 **Before you show it to anybody, in this order:**
 
-1. **Promote V5.20.** It has all of this in it, and the newer plants and ground that were made meanwhile beside this
-   work (V5.14 to V5.19). In V5.14 to V5.18 the app can still freeze (below, *Staying up*), and V5.19 lacks the last
+1. **Promote V5.21.** It has all of this in it, the newer plants and ground that were made meanwhile beside this
+   work (V5.14 to V5.19), and the second example park. In V5.14 to V5.18 the app can still freeze (below, *Staying up*), and V5.19 lacks the last
    day's finds (below, *Every button, pressed*). An installed copy sees nothing until you promote one.
 2. **Say which plants spread** (F246). *Leave out plants known to spread* is ticked from the start, and the
    first plan I made had 39 Canada Anemones, 14 Fireweeds and 11 Wild Raspberries. Only 16 of the 424 plants

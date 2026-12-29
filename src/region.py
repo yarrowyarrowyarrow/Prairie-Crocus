@@ -71,7 +71,8 @@ EXAMPLE_POINTS = {
     "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage",
                       "tree_species", "to_plant"),
     "existing_building": ("label", "height_m", "canopy_radius_m"),
-    "structure": ("struct_id", "name", "size_m", "bearing_deg",
+    # A pergola's and a cabana's width is asked for with their length (V5.21).
+    "structure": ("struct_id", "name", "size_m", "width_m", "bearing_deg",
                   "extension_m"),
 }
 #: A line kind has ``points`` (V3.54): a fence or a hedge, as Placement › Yard

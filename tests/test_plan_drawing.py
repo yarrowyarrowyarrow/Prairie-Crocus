@@ -146,6 +146,30 @@ class TheKey(unittest.TestCase):
         self.assertEqual(key_lines(self.by_name["Bench"]),
                          ("Bench (×2)", "", ""))
 
+    def test_a_fruit_tree_counts_where_it_stands(self):
+        # It is to plant and is none of the design's plants (V5.21, F530): an
+        # orchard of six had "nothing planted" in it.
+        from src import fruit_trees
+        from src.plan_drawing import key_lines
+        project = _lot()
+        for (e, n), which in (((32, 32), "apple"), ((33, 33), "pear"),
+                              ((9, 31), "plum"), ((10, 10), "cherry")):
+            project["features"].append(_point(
+                e, n, **fruit_trees.props_for(which, 4.0, 3.0)))
+        project["features"] += [
+            _square(24, 10, 9, kind="native_lawn", label="The orchard"),
+            _point(27, 13, **fruit_trees.props_for("apple", 4.5, 4.5)),
+            _point(30, 16, element_type="existing_tree", label="Old apple",
+                   tree_species="Malus domestica", canopy_radius_m=2.0)]
+        pd = _build(project)
+        said = {e.name: key_lines(e)[1] for e in pd.key}
+        self.assertEqual(said["The orchard"], "81 m², 1 fruit tree")
+        self.assertEqual(said["Bed"],
+                         "48 m², 3 plants of 2 kinds and 3 fruit trees")
+        # On the gravel and in no bed; what stood there already is not counted.
+        self.assertEqual(said["Gravel court"], "400 m², 1 fruit tree")
+        self.assertEqual((pd.trees, said["Apple tree"]), (2, ""))
+
     def test_a_design_with_nothing_drawn_has_no_key(self):
         project = _lot()
         for f in project["features"]:

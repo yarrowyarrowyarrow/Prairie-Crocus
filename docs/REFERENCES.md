@@ -221,6 +221,10 @@ one before a number of it is leaned on harder than it is.*
   **Not read, and it should be**: Edmonton's own
   [Low Impact Development design guide](https://www.epcor.com/content/dam/epcor/documents/supporting-documents/low-impact-development-best-management-practices-design-guide.pdf),
   which no session has been able to open.
+- **Digging near the top of a ravine's bank** (the second example park): the ravine overlay asks 7.5 m at least,
+  [Edmonton's zoning bylaw](https://zoningbylaw.edmonton.ca/part-2-standard-zones-and-overlays/overlays/2260-rvo-north-saskatchewan-river-valley-and-ravine-system-protection-overlay);
+  the [Top of Bank Policy, C542](https://www.edmonton.ca/city_government/urban_planning_and_design/top-of-bank-policy)
+  names drainage and geotechnical reports. No rule on letting water into the ground there was found, which is not to say there is none.
 
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)

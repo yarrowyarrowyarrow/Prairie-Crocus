@@ -628,7 +628,8 @@ tree*, *Pergola* or *Cabana* → *Place on the map* → click the lawn → Esc �
 ### A swale, a rain garden and a footbridge (V5.21)
 
 Placement → Yard → *Water* → *Rain garden* → draw one on the lawn → *Swale*, width 2 → click three or four points, the last one inside
-the rain garden → *Around the yard* → *Deck* 1.5 by 5 → put it across the swale → Esc. The second example park has all three as well.
+the rain garden (a double-click ends it) → *Beds and ground* → *Deck*, *Place it as: Rectangle*, 5 by 1.5 → *Draw on the map* → R turns
+it 15° at a time → click it across the swale → Esc. The second example park has all three as well.
 
 - [ ] **On the map, as above, zoomed in and out, and with *Satellite* on.**
   - Should see: a pale blue channel as wide as you typed, stones along its middle, short ticks along its edges pointing in, and the same ticks inside the rain garden. Open where it runs into the rain garden.
@@ -642,6 +643,28 @@ the rain garden → *Around the yard* → *Deck* 1.5 by 5 → put it across the 
   - Should see: *Swale*, *Rain garden* and *Deck* in the key with their sizes, the deck over the swale, and the ticks on paper.
   - Wrong if: the ticks run together into a grey edge, or the deck is hidden under the lawn.
   - From: [V5.21](plans/V5.21-a-second-park.md) (F529)
+
+### The second example park (V5.21)
+
+Start screen → Learn → *Look at a second example park* → Design → Overview → *See it in 3D*, near its foot. What was asked of it and
+what it became is in [THE_SECOND_PARK.md](THE_SECOND_PARK.md).
+
+- [ ] **From the street, as it opens; then *From above*; then 🚶 Walk → the gravel path east past the fire, over both footbridges.**
+  - Should see: from the street a pergola among young fruit trees; from above the five raised beds by the sidewalk and fifteen flat ones; on the walk a stony swale going under each bridge and a planted rain garden between them.
+  - Wrong if: you would not guess where the water runs, a bridge floats or sinks, or the flat beds look like holes or like tiles.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F530)
+- [ ] **Season: Spring, then Fall → look at the orchard.**
+  - Should see: white and blush blossom in May; in September fruit, and the leaves turning.
+  - Wrong if: it is a cloud of one white, or all six trees look alike.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F527, F530)
+- [ ] **Is this the park you meant?** The poplar went to the north end, for its crown would have covered every fruit tree; the pergola was taken and not the cabana; the rain garden is 23 m².
+  - Should see: nothing you asked for missing, and nothing you did not ask for changed.
+  - Wrong if: you would have put any of it elsewhere. Say where.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F530)
+- [ ] **On its map: press in the crown of one of the ravine's trees and drag. Then click a tree, and drag it.**
+  - Should see: the first drag moves the map; the click draws a yellow ring round the tree, and then a drag moves the tree. Esc puts it down.
+  - Wrong if: a tree goes along when you meant the map, or you cannot find out how to move one.
+  - From: [V5.21](plans/V5.21-a-second-park.md) (F532)
 
 ### The elms and the oak (V5.02)
 
@@ -1447,7 +1470,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - From: [V3.98](plans/V3.98-the-readme-as-it-is.md)
 
 - [ ] **Open the app → look at the start screen's Learn card.**
-  - Should see: five rows: Look at an example yard, Look at an example park, Walk a wild landscape, Lessons, Quizzes. The park opens with twenty raised beds in a half circle round the fire.
+  - Should see: five rows (six since V5.21, *Look at a second example park* the third of them): Look at an example yard, Look at an example park, Walk a wild landscape, Lessons, Quizzes. The park opens with twenty raised beds in a half circle round the fire.
   - Wrong if: "Look at the park, version 3" is still a row, or the park that opens has no half circle of beds.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F374)
 - [ ] **Your own yard open → Overview → Plan my yard → write down the number of plants and the price it says → press Plan my yard at the window's foot → read the line above the map that begins "Your plan:".**

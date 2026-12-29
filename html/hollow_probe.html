@@ -127,6 +127,25 @@ async function run() {
   w.setSatelliteVisible(true); out.photo = { s1: told('s1').colour, rain: told('rain').colour };
   w.setSatelliteVisible(false); out.plain = { s1: told('s1').colour, rain: told('rain').colour };
 
+  // A deck across the swale is its footbridge: solid, and over the band however large it is.
+  const deck = async (id, points) => { shape(id, 'Patio / Deck', points, { kind: 'deck', planted: false, fill_color: '#a1887f', stroke_color: '#6d4c41', fill_opacity: 0.4 }); await wait(20); };
+  const poly2 = id => w._getShapePolygon(id), solid = id => poly2(id).options.fillOpacity;
+  const above = (id, line) => w.hedgerowLayers[line]._hollow.layers.every(l => !!(l._path.compareDocumentPosition(poly2(id)._path) & 4));
+  await deck('bridge', [ll(-14.8, -13), ll(-13.2, -13), ll(-13.2, -8), ll(-14.8, -8)]);           // s1's first corner went to y -11
+  await deck('terrace', [ll(16, 8), ll(20, 8), ll(20, 12), ll(16, 12)]);
+  await deck('wide', [ll(-11, 1), ll(-3, 1), ll(-3, 7), ll(-11, 7)]);                              // 48 m² over a swale of 13
+  await deck('walk', [ll(9, 1), ll(10.5, 1), ll(10.5, 2.5), ll(9, 2.5)]);                          // inside the rain garden
+  const now = () => ({ bridge: solid('bridge'), terrace: solid('terrace'), wide: solid('wide'), walk: solid('walk') });
+  out.decks = { laid: now(), above: [above('bridge', 's1'), above('wide', 's2')], sent: 0 };
+  const course = flat(w.hedgerowLayers.s1._lineMain).map(p => ll(...p));
+  w.hedgerowLayers.s1._lineMain.setLatLngs(course.map(p => [p[0], p[1] - 40 / KX]));               // the swale dragged off to the west
+  out.decks.away = now();
+  w.hedgerowLayers.s1._lineMain.setLatLngs(course); out.decks.back = now();
+  poly2('bridge')._shape.points = [ll(-20, -13), ll(-18.6, -13), ll(-18.6, -12.4), ll(-20, -12.4)]; // the deck dragged to its end, and off it
+  poly2('bridge').setLatLngs(poly2('bridge')._shape.points); w._refreshShapeReadout(poly2('bridge')); await wait(20);
+  out.decks.moved = now();
+  ['bridge', 'terrace', 'wide', 'walk'].forEach(id => w.undoCustomShapeById(id)); await wait(20);
+
   // Taken away, nothing of it is left.
   const paths = () => w.document.querySelectorAll('.leaflet-areas-pane path, .leaflet-pane path').length, before = paths();
   w.removeLineById('s2'); out.removed = { gone: before - paths(), kept: !!w.hedgerowLayers.s2 };

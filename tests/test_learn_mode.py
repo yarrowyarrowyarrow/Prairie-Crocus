@@ -401,19 +401,23 @@ class TestTheLearnScreens(_TempDataDir):
         (F341): the park's second version follows it. V4.28 (F346): its
         third version takes that row. V4.37 (F374, the owner: "Keep only
         version 3 but call it \"Look at an example park\""): one park, the
-        third version, under the first's title and key."""
+        third version, under the first's title and key. V5.21 (F530, the
+        owner, of the park with an orchard): "I want it to appear as a second
+        park design in the app rather than replacing this one"."""
         from src.start_rows import LearnCard
         dlg = self._screen()
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
                          ["Look at an example yard", "Look at an example park",
+                          "Look at a second example park",
                           "Walk a wild landscape", "Lessons", "Quizzes"])
 
     def test_each_learn_door_returns_its_key(self):
         from src import app_mode
         from src import start_screen as s
         from src.start_rows import LearnCard
-        keys = [s.EXAMPLE, s.example_choice("ravine_park"), app_mode.WALK,
+        keys = [s.EXAMPLE, s.example_choice("ravine_park"),
+                s.example_choice("orchard_park"), app_mode.WALK,
                 app_mode.LESSONS, app_mode.QUIZZES]
         for i, key in enumerate(keys):
             dlg = self._screen()

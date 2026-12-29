@@ -268,6 +268,35 @@ async function run() {
   await drag({ x: elm.x, y: elm.y + edge }, 0, 12);
   out.still.tree_dragged = { told: told(), same: lies() === stood, by: Math.round(crown().y - mid.y), from: Math.round(edge) };
   await drag(px(LAT - 1.05 * D, LNG - 3.35 * D, 0, 12), 0, -12);
+
+  // ── A tree is clicked before it is dragged ────────────────────────────────
+  const big = w.structureMarkers[Object.keys(w.structureMarkers)[1]]._pdExisting;
+  const on = () => px(LAT - 0.85 * D, LNG + 3.7 * D), spot = () => [big.lat, big.lng].join();
+  const said = async () => ((await hover(on())).find(t => /Elm/.test(t)) || '').split(' | ').pop();
+  const look = () => [big.layer.options.color, big.layer.options.weight, big.layer._path.style.cursor];
+  const tug = async () => {                                // a drag from the crown: whose is it?
+    calls = []; const was = spot(), at0 = view();
+    await drag(on(), 30, 8);
+    const got = { panned: panned(at0) > 1, moved: spot() !== was, told: sent('onExistingFeatureMoved').length };
+    await home(); return got;
+  };
+  idle(); click(open); w.exitBoundaryEditMode && w.exitBoundaryEditMode(); await home();
+  out.tree = { at_rest: { say: await said(), look: look() }, unclicked: await tug() };
+  calls = []; click(on());
+  out.tree.clicked = { say: await said(), look: look(), corners: w.boundaryEditId, map_heard: sent('onMapClick').length };
+  out.tree.in_hand = await tug();
+  const again = w.boundaryEditId;
+  out.tree.still_in_hand = { corners: again, say: await said() };
+  click(open); out.tree.click_elsewhere = { say: await said(), look: look() };
+  idle(); w.exitBoundaryEditMode && w.exitBoundaryEditMode();
+  click(on()); w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  out.tree.escape = await said();
+  click(on()); idle(); click(at('r2')); out.tree.a_plant_instead = await said(); w.dropPick();
+  w.setMode('select'); click(on()); w.setMode('none');      // the Select tool's click is not this one
+  click(open); out.tree.after_select = { say: await said(), corners: w.boundaryEditId };
+  click(on()); out.tree.with_corners_out = { say: await said(), corners: w.boundaryEditId };
+  w.dropPick();
+  big.lat = LAT - 1.2 * D; big.lng = LNG + 3.0 * D; big._baseLat = big.lat; big._baseLng = big.lng; w._moveExistingLayer(big);
   // And a press on a bed that slips 4 px opens its corners all the same.
   idle(); fire('mousedown', bare);
   for (const d of [2, 4]) { await wait(12); fire('mousemove', { x: bare.x + d, y: bare.y }, { buttons: 1 }); }

@@ -1,0 +1,220 @@
+"""
+tests/test_second_park.py — the second example park (V5.21, F530).
+
+The owner, 29 December 2026: *"I'd also like a few changes made to the park
+design (though I want it to appear as a second park design in the app rather
+than replacing this one)."* What was asked for, one test to each: the water
+under the two wooden pieces of path as a rain garden and a swale; the food beds
+in the ground, all but the five nearest the sidewalk; fruit trees where one
+poplar stood; a pergola among them. And that the first park stands as it was.
+
+Of the Edmonton pack by name, unlike ``tests/test_more_examples.py``, which
+asks the same of every example a pack holds. ``docs/THE_SECOND_PARK.md`` says
+why each thing stands where it does.
+"""
+
+import math
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import temp_db  # noqa: E402
+
+temp_db()
+
+from shapely.geometry import LineString, Point, Polygon  # noqa: E402
+from shapely.ops import unary_union  # noqa: E402
+
+from src import fruit_trees, onboarding, region, yard_kinds  # noqa: E402
+
+FIRST, SECOND = "ravine_park", "orchard_park"
+#: The City's strip along the top of the ravine, as the first park keeps it.
+CITY_M = 10.0
+
+
+class Park:
+    """One entry of the pack, in its own metres."""
+
+    def __init__(self, key: str):
+        self.entry = next(e for e in region.default().examples
+                          if e["key"] == key)
+        self.lot = Polygon(self.entry["outline"])
+
+    def areas(self, kind: str, starts: str = "") -> list:
+        return [(f["props"], Polygon(f["ring"])) for f in self.entry["features"]
+                if "ring" in f and _kind(f) == kind
+                and str(f["props"].get("label") or "").startswith(starts)]
+
+    def lines(self, kind: str) -> list:
+        return [(f["props"], LineString(f["points"]))
+                for f in self.entry["features"]
+                if "points" in f and _kind(f) == kind]
+
+    def things(self, what: str) -> list:
+        return [(f["props"], Point(f["at"])) for f in self.entry["features"]
+                if "at" in f and what in (f["props"].get("struct_id"), f["kind"])]
+
+    def plants(self) -> list:
+        return [(names[0], Point(at)) for names, at in self.entry["planting"]]
+
+    def sides(self) -> list:
+        ring = self.entry["outline"]
+        return list(zip(ring, ring[1:] + ring[:1]))
+
+    def food_beds(self) -> list:
+        """The beds left open for people to garden, the nearest the sidewalk
+        first. The sidewalk runs along the lot's longest side, its west one."""
+        walk = max(map(LineString, self.sides()), key=lambda s: s.length)
+        return sorted(((p, g) for p, g in self.areas("bed")
+                       if "(open: vegetables)" in (p.get("label") or "")),
+                      key=lambda bed: walk.distance(bed[1]))
+
+
+def _looks(a, b) -> float:
+    """Which way a side of the lot faces, in degrees round from north. The
+    outline runs clockwise, so outside is to the left of it."""
+    return math.degrees(math.atan2(a[1] - b[1], b[0] - a[0])) % 360
+
+
+def _kind(f: dict) -> str:
+    found = yard_kinds.kind_of({"properties": dict(f["props"],
+                                                   element_type=f["kind"])})
+    return found.key if found else ""
+
+
+class TheSecondPark(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.first, cls.park = Park(FIRST), Park(SECOND)
+
+    def test_the_first_park_is_as_it_was(self):
+        """A second park beside it, not one in its place."""
+        was, now = self.first, self.park
+        self.assertEqual([p["raised_cm"] for p, _g in was.food_beds()].count(0), 0)
+        self.assertEqual(len(was.food_beds()), 20)
+        self.assertEqual(was.areas("rain_garden") + was.lines("swale")
+                         + was.things("pergola"), [])
+        self.assertFalse([p for p, _at in was.things("existing_tree")
+                          if fruit_trees.to_plant(p)])
+        self.assertLess(was.lot.hausdorff_distance(now.lot), 0.03)
+        for same in ("centre", "street_side", "own_place"):
+            self.assertEqual(was.entry[same], now.entry[same], same)
+
+    def test_the_five_beds_nearest_the_sidewalk_stay_raised(self):
+        """*"The 5 nearest to the sidewalk can remain raised beds for
+        accessibility but the other ones should be in ground."*"""
+        beds = self.park.food_beds()
+        self.assertEqual([p["raised_cm"] for p, _g in beds[:5]],
+                         [90, 90, 90, 60, 60])
+        self.assertEqual([p["raised_cm"] for p, _g in beds[5:]], [0] * 15)
+        self.assertEqual({p["label"].split(" (")[0] for p, _g in beds[:5]},
+                         {"Raised bed"})
+        self.assertEqual({p["label"].split(" (")[0] for p, _g in beds[5:]},
+                         {"Garden bed"})
+        # Where they were: one in the ground takes up its frame's room as well.
+        for (_p, now), (_q, was) in zip(beds, self.first.food_beds()):
+            self.assertLess(now.centroid.distance(was.centroid), 0.03)
+            self.assertLess(now.symmetric_difference(was).area, 0.3)
+
+    def test_the_water_goes_through_a_rain_garden(self):
+        """Down a swale into the garden, and out of it by another into the
+        hollow the water reaches today."""
+        (_p, garden), = self.park.areas("rain_garden")
+        swales = self.park.lines("swale")
+        self.assertEqual(len(swales), 2)
+        ends = [[garden.contains(Point(line.coords[i])) for i in (0, -1)]
+                for _q, line in swales]
+        self.assertEqual(sorted(ends), [[False, True], [True, False]])
+        self.assertGreater(garden.area, 20)
+        # Digging that lets water into the ground keeps off the City's strip.
+        ravine = [LineString(side) for side in self.park.sides()
+                  if 0 < _looks(*side) < 95]
+        self.assertGreaterEqual(
+            min(side.distance(garden) for side in ravine), CITY_M)
+
+    def test_nothing_stands_where_water_runs_or_people_walk(self):
+        """No plant in a swale, on a bridge, a path or a floor, nor in a bed
+        that is left for people's own gardens."""
+        (_p, garden), = self.park.areas("rain_garden")
+        shut = {"swale": [line.buffer(p["width_m"] / 2, cap_style="flat")
+                          .difference(garden)
+                          for p, line in self.park.lines("swale")]}
+        for kind in ("path", "deck", "patio"):
+            shut[kind] = [g for _p, g in self.park.areas(kind)]
+        shut["food bed"] = [g for _p, g in self.park.food_beds()]
+        for what, where in shut.items():
+            place = unary_union(where).buffer(-0.03)
+            self.assertFalse(place.is_empty, what)
+            self.assertEqual([(name, at.coords[0]) for name, at
+                              in self.park.plants() if place.contains(at)],
+                             [], what)
+
+    def test_the_orchard_and_its_pergola(self):
+        """*"some other orchard style fruit trees (apple, pear, plum,
+        cherry)"*, each clear of the next one's crown when both are grown, of
+        the pergola and of the paths."""
+        (_p, ground), = self.park.areas("native_lawn", "The orchard")
+        trees = [(fruit_trees.to_plant(p)["key"], at, p["canopy_radius_m"])
+                 for p, at in self.park.things("existing_tree")
+                 if fruit_trees.to_plant(p)]
+        self.assertEqual(sorted(key for key, _at, _r in trees),
+                         ["apple", "apple", "cherry", "pear", "pear", "plum"])
+        (pergola, middle), = self.park.things("pergola")
+        self.assertEqual((pergola["size_m"], pergola["width_m"]), (4.0, 3.0))
+        roof = middle.buffer(math.hypot(4.0, 3.0) / 2)
+        for i, (key, at, radius) in enumerate(trees):
+            with self.subTest(key, at=at.coords[0]):
+                self.assertTrue(ground.contains(at), "off the orchard's ground")
+                for other, there, r in trees[i + 1:]:
+                    self.assertGreaterEqual(at.distance(there), radius + r - 0.01,
+                                            f"in the {other}'s crown")
+                self.assertGreater(at.distance(roof), 0.5 * radius)
+
+
+class InTheApp(unittest.TestCase):
+    """Built as the app builds it, and drawn as its 3D is given it."""
+
+    @classmethod
+    def setUpClass(cls):
+        from src.db.plants import init_db
+        init_db()
+        cls.project, cls.missing = onboarding.build_example_project(
+            example=onboarding.example_for(SECOND))
+
+    def test_the_pergola_opens_at_both_its_sizes(self):
+        sizes = [(f["properties"]["struct_def"]["size_m"],
+                  f["properties"]["struct_def"]["width_m"])
+                 for f in self.project["features"]
+                 if f["properties"].get("struct_id") == "pergola"
+                 or (f["properties"].get("struct_def") or {}).get("id") == "pergola"]
+        self.assertEqual(sizes, [(4.0, 3.0)])
+
+    def test_no_wild_tree_grows_into_the_fruit(self):
+        """The first park's poplar grows 12 m wide in the middle of what is
+        the orchard here, and a pin cherry stood where the plum is."""
+        from src.db.plants import get_all_plants
+        wide = {p["common_name"]: p["mature_canopy_m"]
+                for p in get_all_plants() if p["plant_type"] == "tree"}
+        park = Park(SECOND)
+        fruit = [(p["label"], at, p["canopy_radius_m"])
+                 for p, at in park.things("existing_tree")
+                 if fruit_trees.to_plant(p)]
+        self.assertEqual([(name, label) for name, at in park.plants()
+                          if name in wide for label, there, r in fruit
+                          if at.distance(there) < wide[name] / 2 + r], [])
+
+    def test_both_pieces_of_path_are_bridges_over_the_water(self):
+        """*"The path of water that currently has 2 wooden path parts
+        across"*: the 3D lays each over the swale as a footbridge."""
+        from src.scene_contract import build_scene
+        scene = build_scene(self.project, year=5)
+        spans = [row for row in scene["surfaces"] if row.get("spans")]
+        self.assertEqual([row["label"] for row in spans],
+                         ["Footbridge over the swale"] * 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

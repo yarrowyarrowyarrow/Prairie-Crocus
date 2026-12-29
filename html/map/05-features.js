@@ -80,15 +80,13 @@
       var labelMarker = L.marker([lat, lng], { icon: labelIcon, interactive: false }).addTo(group);
 
       // Tooltip on hover
+      // (What is there already says its own: existingTip, 05j-plants-first.js.)
       mainLayer.bindTooltip(
-        structDef.id === 'existing_tree' ? _treeTip(icon, name, sizeM, structDef.to_plant) :
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) +
         (structDef.plan ? ' × ' + Number(widthM) : '') + ' m' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
-        (structDef.category === 'Existing' ?
-           '<br>Drag to move · right-click to remove' :
-           '<br>Drag to move · R or right-click to turn') + '</span>',
+        '<br>Drag to move · R or right-click to turn</span>',
         { className: 'plant-marker-label tip-acts' }
       );
 
@@ -145,9 +143,9 @@
       group._pdStruct = { structId: structDef.id, lat: lat, lng: lng };
       structureMarkers[id] = group;
 
-      // Existing tree/building marks are editable like plants (V2.26): drag
-      // to the real spot, Shift and the wheel for the crown's size. An object
-      // moves and
+      // Existing tree/building marks are editable like plants (V2.26): a click
+      // and a drag to the real spot, Shift and the wheel for the crown's size.
+      // An object moves and
       // turns by 05b-yard.js's makeObjectEditable (V3.72), and is not resized
       // by the wheel: its Size is chosen in the Yard tab.
       if (structDef.category === 'Existing') {
@@ -155,18 +153,9 @@
                               structDef.id, lat, lng, sizeM, shape, widthM,
                               name, icon);
         group._pdExisting.toPlant = structDef.to_plant;
+        existingLooks(group._pdExisting);                     // 05j-plants-first.js
       }
       return id;
-    }
-
-    // What a tree already there says under the pointer: again when its kind or
-    // its crown changes, or it says what it was until the design is opened
-    // again (V5.13, F512). Its one number is its crown's: alone it reads as the
-    // height.
-    function _treeTip(icon, name, crownM, toPlant) {
-      return '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">Crown ' + Number(crownM) +
-        ' m across' + (toPlant ? ' when grown' : '') + '<br>Drag to move · right-click to change it</span>';
     }
 
     // Switch an existing tree between conifer/deciduous from the map (V2.26):
@@ -180,11 +169,11 @@
     function _setExistingFoliage(st, foliage) {
       var s = _FOLIAGE_STYLE[foliage];
       if (!s) return;
-      if (st.layer.setStyle) st.layer.setStyle({ color: s.color,
-                                                 fillColor: s.fill });
+      if (st.layer.setStyle) st.layer.setStyle({ fillColor: s.fill });
       st.foliage = foliage;
       st.icon = s.icon;
-      st.layer.setTooltipContent(_treeTip(s.icon, st.name || 'Tree', st.sizeM));
+      st.ink = s.color;
+      existingLooks(st);                                      // 05j-plants-first.js
       scheduleLegend(); scheduleLabelRoom();   // 12-legend.js, 11c-label-room.js
       if (st.label && st.label.setIcon) {
         st.label.setIcon(L.divIcon({ className: 'structure-label',
@@ -198,7 +187,8 @@
     }
 
     // ── Editable existing features (drag, and Shift with the wheel, V2.26) ───
-    // Detected/marked trees & buildings can be dragged to their true spot, and
+    // Detected/marked trees & buildings can be dragged to their true spot, once
+    // a click has picked them up (05j-plants-first.js, F532), and
     // a tree's crown made to match the satellite photo. Persisted via the bridge
     // (src/tree_edit_flow.py); the marker itself moves/resizes live here.
     var _existingWheelReady = false;
@@ -218,10 +208,9 @@
                                    lat, lng, sizeM, shape, widthM, name, icon) {
       var st = { id: id, structId: structId, lat: lat, lng: lng,
                  sizeM: sizeM, widthM: widthM || sizeM, layer: layer,
-                 label: label, group: group, name: name, icon: icon };
+                 label: label, group: group, name: name, icon: icon,
+                 ink: layer.options.color };
       group._pdExisting = st;                   // read by the wheel handler
-      var el = layer.getElement && layer.getElement();
-      if (el) el.style.cursor = 'move';
       var dragging = false, held = null, grab = null;
       function onMove(e) {
         if (!held(e.originalEvent)) return;
@@ -243,10 +232,12 @@
         group._pdStruct.lat = st.lat; group._pdStruct.lng = st.lng;
       }
       st._baseLat = lat; st._baseLng = lng;
+      layer.on('click', function(e) { existingClicked(st, e); });
       layer.on('mousedown', function(e) {
         if (currentMode !== 'none' && currentMode !== 'select') return;
         var oe = e.originalEvent;
         if (oe && oe.button !== undefined && oe.button !== 0) return;
+        if (!inTheHand(st)) return;             // the map's press: it pans
         L.DomEvent.stop(e);
         // As far as the hand goes, from where it took hold: the crown's middle
         // had jumped to the pointer (04b-move.js, V5.20, F523).
@@ -276,7 +267,7 @@
         st.layer.setRadius(newR);
         orderGround();                                        // 05j-plants-first.js
         st.sizeM = newR * 2;
-        st.layer.setTooltipContent(_treeTip(st.icon, st.name || 'Tree', st.sizeM, st.toPlant));
+        existingLooks(st);                                    // 05j-plants-first.js
         _existingResizePending = st;
         if (_existingResizeTimer) clearTimeout(_existingResizeTimer);
         _existingResizeTimer = setTimeout(function() {
@@ -426,6 +417,7 @@
         dashArray: dashArray,
         areaM2: areaM2,
         heightM: heightM, planted: !!cfg.planted,       // ground plants stand in (05h)
+        boards: cfg.kind === 'deck',                    // solid over a swale (05k)
         casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 
