@@ -85,11 +85,12 @@ Object.assign(BLADES.kinds, {
 });
 _BL_KINDS.push(...Object.keys(BLADES.kinds).filter((k) => !_BL_KINDS.includes(k)));
 
-// How far out it stands as thick as where a person walks, how far any does, how thick it is there beside that, and how much
-// larger each is; at a floor's middle, how many of them there are and how high; at a water's edge, how many to a metre of
+// By Detail, how many there may be in all (a walk has a tenth of a yard's plants, and more grass than a yard's meadow), how far
+// out it stands as thick as where a person walks, how thick it is at the far end beside that, and how much larger each is;
+// how far any does; at a floor's middle, how many of them there are and how high; at a water's edge, how many to a metre of
 // it and how much higher. `snow`: over how many metres they come to an end in winter, before the snow does that they stand
 // in (02j-snow.js): past it the ground is white, and grass on it was a brown hoop round the horizon.
-const WILD = { near: 17, far: 42, thin: 0.26, big: 1.6, floor: [0.22, 0.6], moss: [0.5, 0.6], rim: [7, 1.16], open: 0.5, back: 1.1, snow: 9 };
+const WILD = { most: [0, 12000, 19000], near: [0, 11, 17], far: 42, thin: [1, 0.16, 0.26], big: [1, 1.8, 1.6], floor: [0.22, 0.6], moss: [0.5, 0.6], rim: [7, 1.16], open: 0.5, back: 1.1, snow: 9 };
 
 // Those of a scene that nothing hides while they are small: [x, y, how far from it grass is kept down, to how high]. By
 // what each is when grown, so that the ground is one ground all year and every year.
@@ -119,12 +120,12 @@ function wildTufts(sc, kind, share, snow) {
     const high = Math.min(low(x, y), (row.tall[0] + (row.tall[1] - row.tall[0]) * Math.min(1, 0.25 + 0.75 * patch(x, y)) * (0.55 + 0.45 * rng())) * tall);
     out.push([x, y, high, rng() * Math.PI, Math.floor(rng() * many), 1, 1, row.deep * Math.min(1, 0.45 + 0.55 * high / row.tall[1])]);
   };
-  const cell = Math.sqrt(1 / (row.per * share)), n = Math.ceil(WILD.far / cell), box = sc.focus || b;
+  const near = WILD.near[QUALITY], big = WILD.big[QUALITY], cell = Math.sqrt(1 / (row.per * share)), n = Math.ceil(WILD.far / cell), box = sc.focus || b;
   const under = (x, y) => (snow ? (SNOW_LIES.beyond - SNOW_LIES.fade - Math.max(box.min_x - x, x - box.max_x, box.min_y - y, y - box.max_y)) / WILD.snow : 1);
   for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) {
     const x = cx + (i + rng()) * cell, y = cy + (j + rng()) * cell, r = Math.hypot(x - cx, y - cy); if (r > WILD.far || (snow && rng() > under(x, y))) continue;
-    const t = Math.min(1, Math.max(0, (r - WILD.near) / (WILD.far - WILD.near))), s = t * t * (3 - 2 * t);
-    put(x, y, 1 + (WILD.big - 1) * (snow ? 0 : s), 1 + (WILD.thin - 1) * Math.sqrt(t) * (1 + 0.2 * s) - 0.12 * s);
+    const [chance, s] = _wwThick(r);
+    put(x, y, 1 + (big - 1) * (snow ? 0 : s), chance);
   }
   // Along water it is thickest, and leans out over it.
   for (const s of lies) if (s.kind === 'water') {
@@ -136,13 +137,18 @@ function wildTufts(sc, kind, share, snow) {
   }
   return out;
 }
-// How many that would be: the ground it is thick on, and what is past it.
-const _wwArea = Math.PI * (WILD.near * WILD.near + 0.42 * (WILD.far * WILD.far - WILD.near * WILD.near));
+// How thick it stands `r` metres from the middle, beside where a person walks, and how far out that is, 0 to 1.
+function _wwThick(r) {
+  const t = Math.min(1, Math.max(0, (r - WILD.near[QUALITY]) / (WILD.far - WILD.near[QUALITY]))), s = t * t * (3 - 2 * t);
+  return [Math.max(0, 1 + (WILD.thin[QUALITY] - 1) * Math.sqrt(t) * (1 + 0.2 * s) - 0.12 * s), s];
+}
+// How much ground that would be as thick as at the middle, in square metres.
+function _wwArea() { let sum = 0; for (let r = 0.25; r < WILD.far; r += 0.5) sum += Math.PI * r * _wwThick(r)[0]; return sum; }
 
 function buildWildSward(group, sc) {
   const kind = openGround(sc);
   if (!kind || !TUFTS[kind] || kind === 'quiet_lawn' || typeof uprightMat !== 'function') return 0;
-  const of = tuftsOf(kind, sc.month), snow = seasonSnow(sc.month), share = Math.min(1, TUFTS.most[QUALITY] * 0.94 / (_wwArea * TUFTS[kind].per));
+  const of = tuftsOf(kind, sc.month), snow = seasonSnow(sc.month), share = Math.min(1, WILD.most[QUALITY] / (_wwArea() * TUFTS[kind].per));
   const { cards, count } = lieKept(['wild', of, QUALITY, snow, JSON.stringify(_wwLows(sc).map((v) => v.map((q) => Math.round(q * 100))))].join('|'), () => { const tufts = wildTufts(sc, kind, share, snow); return { cards: tuftCards(tufts, GROUND_OF[of], sc.terrain || null), count: tufts.length }; });
   const turned = (!snow && (GROUND_TINT[kind] || {})[seasonGround(sc.month)]) || [1, 1, 1], mat = count && uprightMat(of, kind, (snow ? TUFTS[kind].cured : TUFTS[kind].light).map((v, i) => v * turned[i]), false);
   if (!mat) return 0;
