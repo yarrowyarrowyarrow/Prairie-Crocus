@@ -8,6 +8,8 @@ Covers src/snow.py:
   3. reliability_label thresholds (incl. thaw downgrade).
   4. survival_notes framing (conditional benefit + mulch).
   5. Empty / malformed input → None / [].
+  6. What the archive does not say is not zero, and half a winter is none
+     (V5.13, F502).
 
 Pure — no Qt, no DB.
 """
@@ -129,11 +131,62 @@ class TestSurvivalNotes(unittest.TestCase):
                                      "midwinter_thaw_days": 20,
                                      "freeze_thaw_cycles": 50})
         text = " ".join(notes).lower()
-        self.assertIn("chinook", text)
+        self.assertIn("frequent midwinter thaws", text)
+        self.assertNotIn("chinook", text)       # Edmonton is north of them
         self.assertIn("heave", text)
 
     def test_empty(self):
         self.assertEqual(snow.survival_notes(None), [])
+
+
+class TestWhatIsNotSaidIsNotZero(unittest.TestCase):
+    """V5.13 (F502). The archive answered with a blank for every day's
+    precipitation, and every yard in Edmonton was told "unreliable — 0
+    insulating days/yr"."""
+
+    def _blank(self, rows):
+        return [dict(r, precip=None) for r in rows]
+
+    def test_blanks_say_nothing_of_the_snow(self):
+        m = snow.winter_metrics(self._blank(_cold_winter()))
+        for key in ("snow_cover_days", "snow_cover_range", "rain_on_snow_days",
+                    "reliability"):
+            self.assertIsNone(m[key], key)
+        self.assertEqual(m["midwinter_thaw_days"], 0.0)     # known: no thaw
+        self.assertEqual(snow.cover_words(m), "not known here")
+        self.assertEqual(snow.thaw_words(m),
+                         "0 midwinter thaw days · 0 freeze–thaw / yr")
+        self.assertEqual(snow.survival_notes(m), [])
+
+    def test_a_few_blank_days_do_no_harm(self):
+        rows = _cold_winter()
+        rows[40:45] = self._blank(rows[40:45])
+        self.assertGreater(snow.winter_metrics(rows)["snow_cover_days"], 120)
+
+    def test_a_winter_without_them_is_left_out_of_the_snow(self):
+        m = snow.winter_metrics(self._blank(_cold_winter(2020))
+                                + _cold_winter(2021))
+        self.assertGreater(m["snow_cover_days"], 120)
+        self.assertEqual(m["years_used"], 2)
+
+    def test_half_a_winter_is_no_winter(self):
+        """Five calendar years begin and end in the middle of one."""
+        whole = _cold_winter(2021)
+        halves = ([r for r in _cold_winter(2020) if r["date"] >= "2021-01-01"]
+                  + whole
+                  + [r for r in _cold_winter(2022) if r["date"] < "2023-01-01"])
+        self.assertEqual(snow.winter_metrics(halves), snow.winter_metrics(whole))
+
+    def test_the_thinnest_winter_is_said(self):
+        thin = [dict(r, precip=0.0) for r in _cold_winter(2020)]
+        m = snow.winter_metrics(thin + _cold_winter(2021))
+        low, high = m["snow_cover_range"]
+        self.assertEqual(low, 0)
+        self.assertGreater(high, 120)
+        self.assertEqual(snow.cover_words(m), f"about {m['snow_cover_days']:.0f}"
+                         f" insulating days a winter (0 to {high})")
+        self.assertEqual(snow.cover_words({"snow_cover_days": 101.0}),
+                         "about 101 insulating days a winter")
 
 
 class TestEdgeCases(unittest.TestCase):

@@ -394,7 +394,7 @@ Each of these opens in your Documents folder, or where the last one went, with y
 ## 13. Save & share
 
 - **File → Save** (Ctrl+S) keeps the whole design, and the start screen lists it from then on. **File → Save As…** puts it anywhere you like, as a `.perma.geojson` file, and the design takes the name you save it under.
-- **File → Open** (Ctrl+O) loads one.
+- **File → Open** (Ctrl+O) loads one. If the design you have open has changes that are not saved, it asks first.
 - To print it, see [Getting the design out](#12-getting-the-design-out).
 - The app auto-saves every 5 minutes in the background.
 - **Help → Check for Updates…** — one click to the newest version. On source installs (git checkout) the app switches itself to the newest published `V*.*` branch (any local source edits are set aside safely first) and offers to restart; on packaged `.dmg`/`.exe` installs it downloads and opens the newest installer from GitHub Releases. It offers a version once its maker has released it to everyone; a newer build can sit on the GitHub releases page as a *pre-release* for a while first. To go back to an older version, download its installer from the releases page.
@@ -411,6 +411,7 @@ while you use the keyboard; it goes away when you use the mouse.
 |----------|--------|
 | Ctrl+N / Ctrl+O / Ctrl+S | New / Open / Save project |
 | Ctrl+Shift+S | Save As |
+| Ctrl+G / Ctrl+P | Plan My Yard / Print the plan |
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | F6 | Move between the map and the side panel, back to where you were |

@@ -19,8 +19,11 @@ module is how a page asks for it:
 * a pin outside both provinces: nothing. A page says it has no figure rather
   than borrowing one from 2,700 km away.
 
-A site's own fetched figures always come first; these are what a page shows
-before, or instead of, them. Qt-free.
+A site's own fetched figures come first, and these are what a page shows before,
+or instead of, them. **The frost dates are the other way round** (V5.13): what is
+fetched for a yard is three years' average, which hides the late frost a person
+plants by, so inside a region every page says the station's
+(``site_summary.cold_line``). Qt-free.
 """
 
 from __future__ import annotations

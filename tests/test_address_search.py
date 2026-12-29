@@ -248,8 +248,8 @@ class TestThePanelSaysWhich(unittest.TestCase):
             said = self._search(panel, "5 Sir Winston Churchill Square")
         self.assertEqual(said, SitePanel.STREET_TEXT)
         self.assertEqual([h[0] for h in heard], ["street"])
-        self.assertEqual(heard[0][3], "5 Sir Winston Churchill Square NW, "
-                                      "Edmonton, Alberta")
+        self.assertEqual(heard[0][3:], (19, "5 Sir Winston Churchill Square "
+                                            "NW, Edmonton, Alberta"))
 
     def test_offline_the_street_is_still_found(self):
         panel = self._panel()
@@ -260,6 +260,8 @@ class TestThePanelSaysWhich(unittest.TestCase):
     def test_a_street_of_another_town_keeps_the_number_typed(self):
         from src.site_panel import SitePanel
         street = {"lat": "53.4951", "lon": "-112.0520", "place_rank": 26,
+                  "boundingbox": ["53.4950", "53.4952", "-112.0545",
+                                  "-112.0495"],
                   "display_name": "Main Street, Vegreville, Alberta, "
                                   "T9C 1A1, Canada",
                   "address": {"state": "Alberta"}}
@@ -269,12 +271,13 @@ class TestThePanelSaysWhich(unittest.TestCase):
                                return_value=[street]):
             said = self._search(panel)
         self.assertEqual(said, SitePanel.STREET_TEXT)
-        self.assertEqual(heard, [("street", 53.4951, -112.0520,
+        self.assertEqual(heard, [("street", 53.4951, -112.0520, 17,
                                   "10423 Main Street, Vegreville, Alberta")])
 
     def test_a_town_asks_for_a_click_and_names_nothing(self):
         from src.site_panel import SitePanel
         town = {"lat": "53.4951", "lon": "-112.0520", "place_rank": 16,
+                "boundingbox": ["53.47", "53.51", "-112.10", "-112.00"],
                 "display_name": "Vegreville, Alberta, Canada",
                 "address": {"state": "Alberta"}}
         panel = self._panel()
@@ -283,7 +286,7 @@ class TestThePanelSaysWhich(unittest.TestCase):
                                return_value=[town]):
             said = self._search(panel, "Vegreville")
         self.assertEqual(said, SitePanel.CLICK_TEXT)
-        self.assertEqual(heard, [("street", 53.4951, -112.0520, "")])
+        self.assertEqual(heard, [("street", 53.4951, -112.0520, 13, "")])
 
     def test_a_row_is_taken_by_a_click_or_by_enter_and_once(self):
         panel = self._panel()
