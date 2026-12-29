@@ -41,13 +41,13 @@ const WILD_PAST = [26, 43];
 // bunches are of one seed.
 const _wwLit = (of, more) => Object.assign({ of, asleep: of + '_asleep', vary: [0.16, 0.24, 0.55], shine: 0.03, glow: 0.35, stage: true }, more);
 Object.assign(GROUND_LOOK, {
-  parkland: _wwLit('parkland', { turf: [2.1, 0.2, 1.3, 0.34], pasts: [[1.4, 1.43, 1.43, ...WILD_PAST], [1.77, 1.87, 1.8, ...WILD_PAST]] }),
-  mixedgrass: _wwLit('mixedgrass', { vary: [0.14, 0.22, 0.4], glow: 0.25, turf: [1.5, 0.11, 1.2, 0.14], pasts: [[1.04, 1.07, 0.97, ...WILD_PAST], [1.16, 1.14, 0.97, ...WILD_PAST]] }),
-  foothills: _wwLit('foothills', { vary: [0.18, 0.24, 0.45], turf: [2.6, 0.24, 1.4, 0.32], pasts: [[1.37, 1.46, 1.43, ...WILD_PAST], [1.9, 2, 1.82, ...WILD_PAST]] }),
-  streamside: _wwLit('streamside', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.6, 0.3, 1.3, 0.42], pasts: [[1.76, 1.67, 1.72, ...WILD_PAST], [2.15, 2.29, 2.15, ...WILD_PAST]] }),
-  sedge_meadow: _wwLit('sedge_meadow', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.4, 0.26, 1.3, 0.4], pasts: [[1.56, 1.56, 1.56, ...WILD_PAST], [1.9, 2.01, 1.88, ...WILD_PAST]] }),
-  forest: _wwLit('forest', { vary: [0.14, 0.34, 0.4], glow: 0.12, turf: [2.2, 0.1, 1.1, 0.1], pasts: [[0.76, 1.06, 0.78, ...WILD_PAST], [1.02, 1.09, 0.88, ...WILD_PAST]] }),
-  mountain: _wwLit('mountain', { vary: [0.14, 0.34, 0.4], glow: 0.1, turf: [2.2, 0.09, 1.1, 0.1], pasts: [[0.88, 1.04, 0.89, ...WILD_PAST], [1.06, 1.08, 1, ...WILD_PAST]] }),
+  parkland: _wwLit('parkland', { turf: [2.1, 0.2, 1.3, 0.34], pasts: [[1.13, 1.2, 0.97, ...WILD_PAST], [1.4, 1.38, 1.08, ...WILD_PAST]] }),
+  mixedgrass: _wwLit('mixedgrass', { vary: [0.14, 0.22, 0.4], glow: 0.25, turf: [1.5, 0.11, 1.2, 0.14], pasts: [[0.99, 1.03, 0.87, ...WILD_PAST], [1.09, 1.04, 0.83, ...WILD_PAST]] }),
+  foothills: _wwLit('foothills', { vary: [0.18, 0.24, 0.45], turf: [2.6, 0.24, 1.4, 0.32], pasts: [[1.15, 1.26, 1.04, ...WILD_PAST], [1.41, 1.4, 1.09, ...WILD_PAST]] }),
+  streamside: _wwLit('streamside', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.6, 0.3, 1.3, 0.42], pasts: [[1.25, 1.32, 1, ...WILD_PAST], [1.57, 1.53, 1.1, ...WILD_PAST]] }),
+  sedge_meadow: _wwLit('sedge_meadow', { vary: [0.16, 0.26, 0.6], glow: 0.42, turf: [2.4, 0.26, 1.3, 0.4], pasts: [[1.17, 1.25, 0.95, ...WILD_PAST], [1.44, 1.41, 1.03, ...WILD_PAST]] }),
+  forest: _wwLit('forest', { vary: [0.14, 0.34, 0.4], glow: 0.12, turf: [2.2, 0.1, 1.1, 0.1], pasts: [[0.76, 1.05, 0.78, ...WILD_PAST], [0.98, 1.05, 0.79, ...WILD_PAST]] }),
+  mountain: _wwLit('mountain', { vary: [0.14, 0.34, 0.4], glow: 0.1, turf: [2.2, 0.09, 1.1, 0.1], pasts: [[0.84, 1.04, 0.79, ...WILD_PAST], [1.07, 1.1, 0.98, ...WILD_PAST]] }),
   moss: { of: 'moss', vary: [0.12, 0.24, 0.5], shine: 0.02, glow: 0.12, cut: true, shore: true, soft: 1.3, rag: 1.5 },
   leaf_floor: { of: 'leaf_floor', vary: [0.08, 0.18, 0.2], shine: 0.02, glow: 0.04, cut: true, shore: true, soft: 1.7, rag: 0.9 },
   needle_floor: { of: 'needle_floor', vary: [0.08, 0.2, 0.16], shine: 0.02, glow: 0, cut: true, shore: true, soft: 1.4, rag: 0.9 },
@@ -69,7 +69,7 @@ Object.assign(TUFTS, {
   forest: { of: 'sward_forest', tall: [0.12, 0.4], per: 9, thick: 0.6, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
   mountain: { of: 'sward_mountain', tall: [0.09, 0.3], per: 9, thick: 0.52, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
 });
-const _wwUp = { vary: [0.3, 0.26, 0.55], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true, wild: true };
+const _wwUp = { vary: [0.3, 0.26, 0.55], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true, wild: true, haze: true };
 for (const kind of ['parkland', 'mixedgrass', 'foothills', 'streamside', 'sedge_meadow', 'forest', 'mountain']) UPRIGHT_LOOK[kind] = _wwUp;
 // And its blades within a few steps of the eye: `each`, how far one bunch is from the next, for a grass that grows in them;
 // `some`, the share of the ground that has any.
@@ -145,12 +145,18 @@ function _wwThick(r) {
 // How much ground that would be as thick as at the middle, in square metres.
 function _wwArea() { let sum = 0; for (let r = 0.25; r < WILD.far; r += 0.5) sum += Math.PI * r * _wwThick(r)[0]; return sum; }
 
+// How light what stands of `kind` is this month, over the square it is on.
+function wildTone(kind, month) {
+  const snow = seasonSnow(month), turned = (!snow && (GROUND_TINT[kind] || {})[seasonGround(month)]) || [1, 1, 1];
+  return (snow ? TUFTS[kind].cured : TUFTS[kind].light).map((v, i) => v * turned[i]);
+}
+
 function buildWildSward(group, sc) {
   const kind = openGround(sc);
   if (!kind || !TUFTS[kind] || kind === 'quiet_lawn' || typeof uprightMat !== 'function') return 0;
   const of = tuftsOf(kind, sc.month), snow = seasonSnow(sc.month), share = Math.min(1, WILD.most[QUALITY] / (_wwArea() * TUFTS[kind].per));
   const { cards, count } = lieKept(['wild', of, QUALITY, snow, JSON.stringify(_wwLows(sc).map((v) => v.map((q) => Math.round(q * 100))))].join('|'), () => { const tufts = wildTufts(sc, kind, share, snow); return { cards: tuftCards(tufts, GROUND_OF[of], sc.terrain || null), count: tufts.length }; });
-  const turned = (!snow && (GROUND_TINT[kind] || {})[seasonGround(sc.month)]) || [1, 1, 1], mat = count && uprightMat(of, kind, (snow ? TUFTS[kind].cured : TUFTS[kind].light).map((v, i) => v * turned[i]), false);
+  const mat = count && uprightMat(of, kind, wildTone(kind, sc.month), false);
   if (!mat) return 0;
   const mesh = new THREE.Mesh(cards.clone(), mat);
   mesh.name = 'tufts:' + kind; mesh.receiveShadow = true; mesh.renderOrder = 1; mesh.userData.count = count;

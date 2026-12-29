@@ -23,15 +23,18 @@
 
 // `rise`: how high the land comes to and how long one swell of it is, in metres, from FAR_FLAT out. `trees`, `needles`: the
 // squares. `groves`: how many, how wide (m) and how many trees to a hundred square metres; `out`: from how far to how far.
+// `scrub`: low thickets between them, how many and how many bushes to one, and `low` where all of it gathers in the hollows.
 // `thick`: a wood all round instead, a tree to so many square metres near and far. `along`: those that follow the water.
 const FAR_FLAT = [44, 105];
+// Grass that stands goes on up the first of the slopes, fewer and larger: `most` by Detail, out to `to` metres.
+const FAR_GRASS = { most: [0, 1500, 2600], to: 84, big: 2.1 };
 const HORIZON = {
-  parkland: { rise: [3.2, 62], trees: 'far_aspen', groves: [15, 9, 7.5], out: [56, 116] },
-  mixedgrass: { rise: [4.6, 78] },
-  foothills: { rise: [14, 70], trees: 'far_aspen', groves: [11, 8, 7.5], out: [58, 122], low: true },
+  parkland: { rise: [3.2, 62], trees: 'far_aspen', groves: [15, 9, 7.5], out: [56, 116], scrub: [70, 5] },
+  mixedgrass: { rise: [4.6, 78], trees: 'far_scrub', out: [50, 118], scrub: [46, 7], low: true },
+  foothills: { rise: [14, 70], trees: 'far_aspen', groves: [11, 8, 7.5], out: [58, 122], low: true, scrub: [90, 7] },
   forest: { rise: [2.4, 60], trees: 'far_mixed', needles: 'far_spruce', thick: [17, 34], out: [35, 92], needled: 0.52 },
-  streamside: { rise: [8, 60], trees: 'far_poplar', along: [4, 17], out: [43, 124], each: 1.9 },
-  sedge_meadow: { rise: [2, 80], trees: 'far_willow', groves: [20, 6, 9], out: [48, 112] },
+  streamside: { rise: [8, 60], trees: 'far_poplar', along: [4, 17], out: [43, 124], each: 1.9, scrub: [34, 5] },
+  sedge_meadow: { rise: [2, 80], trees: 'far_willow', groves: [20, 6, 9], out: [48, 112], scrub: [40, 4] },
   mountain: { rise: [34, 74], needles: 'far_pine', thick: [22, 44], out: [38, 124], needled: 1 },
 };
 // Eight to a square, each cell twice as high as wide.
@@ -40,6 +43,7 @@ const _FAR_OF = {
   far_aspen: ['aspen', 'aspen', 'aspen', 'poplar', 'aspen', 'aspen', 'brush', 'brush'],
   far_mixed: ['aspen', 'birch', 'aspen', 'poplar', 'birch', 'aspen', 'brush', 'willow'],
   far_poplar: ['poplar', 'poplar', 'poplar', 'poplar', 'willow', 'willow', 'brush', 'brush'],
+  far_scrub: ['brush', 'brush', 'brush', 'brush', 'brush', 'brush', 'brush', 'brush'],
   far_willow: ['willow', 'willow', 'willow', 'willow', 'brush', 'willow', 'brush', 'brush'],
 };
 for (const k in _FAR_OF) { GROUND_OF[k] = _FAR(_FAR_OF[k]); GROUND_OF[k + '_bare'] = _FAR(_FAR_OF[k], { bare: true, through: 0.35 }); }
@@ -49,14 +53,14 @@ GROUND_OF.far_pine = _FAR(['pine', 'spruce', 'pine', 'fir', 'spruce', 'pine', 'f
 // Each form, in shares of its own height: `fills` how much of its cell that is; `tall` in metres, least and most; `half` how wide its
 // crown is to one side; `clear` where that begins; `peak` where up the crown it is widest. A leaf stands for a few of them.
 const FAR_TREES = {
-  aspen: { tall: [11, 18], half: 0.185, clear: 0.4, peak: 0.5, limbs: 30, up: 0.62, clumps: 3, leaves: 40, leaf: 0.0068, long: 1, stem: 0.0085, bark: '#c4c1ae', scar: '#3a372f', twig: '#8d8672', tones: ['#6d8a45', '#7b9850', '#5f7c3c', '#86a259', '#698848'] },
-  poplar: { tall: [15, 22], half: 0.212, clear: 0.22, peak: 0.48, limbs: 34, up: 0.5, clumps: 3, leaves: 44, leaf: 0.0066, long: 1.25, stem: 0.0135, bark: '#8f887a', twig: '#7a6f5c', tones: ['#5a7a3c', '#678746', '#4d6c34', '#73914e', '#587742'] },
-  birch: { tall: [10, 16], half: 0.2, clear: 0.24, peak: 0.42, limbs: 32, up: 0.55, clumps: 3, leaves: 44, leaf: 0.0056, long: 1.2, droop: 0.05, stem: 0.008, bark: '#ded9cb', scar: '#38332d', twig: '#5d473d', tones: ['#64863c', '#739449', '#577834', '#7f9f54'] },
-  willow: { tall: [2.6, 5.5], fills: 0.52, half: 0.4, clear: 0.02, bushy: 26, clumps: 4, leaves: 34, leaf: 0.0125, long: 2.4, stem: 0.008, bark: '#7d6c52', twig: '#94703f', tones: ['#7f9460', '#8fa371', '#6f8552', '#9aab80', '#778f5c'] },
-  brush: { tall: [1.0, 2.4], fills: 0.36, half: 0.56, clear: 0.01, bushy: 30, clumps: 4, leaves: 30, leaf: 0.0165, long: 1.4, stem: 0.008, bark: '#6d5c4c', twig: '#785c4c', tones: ['#56733c', '#648047', '#4a6533', '#718b50', '#5b7a4a'] },
+  aspen: { tall: [11, 18], half: 0.185, clear: 0.4, peak: 0.5, limbs: 32, up: 0.62, clumps: 4, leaves: 62, leaf: 0.0047, long: 1, stem: 0.0085, bark: '#c4c1ae', scar: '#3a372f', twig: '#8d8672', tones: ['#758f43', '#849d4e', '#67823b', '#90a857', '#718c46'] },
+  poplar: { tall: [15, 22], half: 0.216, clear: 0.2, peak: 0.46, limbs: 40, up: 0.5, clumps: 4, full: 1.25, leaves: 74, leaf: 0.005, long: 1.25, stem: 0.0135, bark: '#8f887a', twig: '#7a6f5c', tones: ['#5a7a3c', '#678746', '#4d6c34', '#73914e', '#587742'] },
+  birch: { tall: [10, 16], half: 0.2, clear: 0.24, peak: 0.42, limbs: 34, up: 0.55, clumps: 4, leaves: 62, leaf: 0.0043, long: 1.2, droop: 0.05, stem: 0.008, bark: '#ded9cb', scar: '#38332d', twig: '#5d473d', tones: ['#64863c', '#739449', '#577834', '#7f9f54'] },
+  willow: { tall: [2.6, 5.5], fills: 0.52, half: 0.4, clear: 0.02, bushy: 28, clumps: 5, leaves: 52, leaf: 0.0095, long: 2.4, stem: 0.008, bark: '#7d6c52', twig: '#94703f', tones: ['#7f9460', '#8fa371', '#6f8552', '#9aab80', '#778f5c'] },
+  brush: { tall: [1.0, 2.4], fills: 0.36, half: 0.56, clear: 0.01, bushy: 32, clumps: 5, leaves: 46, leaf: 0.0122, long: 1.4, stem: 0.008, bark: '#6d5c4c', twig: '#785c4c', tones: ['#56733c', '#648047', '#4a6533', '#718b50', '#5b7a4a'] },
   spruce: { tall: [9, 19], half: 0.165, clear: 0.02, whorls: 40, sprays: 7, spray: 0.0165, sag: 0.32, taper: 0.88, stem: 0.009, bark: '#6a5a4b', tones: ['#33483a', '#3d5342', '#2b3e33', '#475d49', '#364d44'] },
   fir: { tall: [12, 18], half: 0.17, clear: 0.07, whorls: 34, sprays: 7, spray: 0.0185, sag: 0.42, taper: 0.8, stem: 0.0105, bark: '#5d4e42', tones: ['#374a32', '#425739', '#2d3f2a', '#4c6240'] },
-  pine: { tall: [13, 19], half: 0.13, clear: 0.46, whorls: 17, sprays: 5, spray: 0.0225, sag: -0.42, taper: 0.6, stem: 0.0085, bark: '#8a6f58', tones: ['#4a5b34', '#56693d', '#3e4e2c', '#637648'] },
+  pine: { tall: [13, 19], half: 0.13, clear: 0.46, whorls: 22, sprays: 7, spray: 0.0135, sag: -0.42, taper: 0.6, stem: 0.0085, bark: '#8a6f58', tones: ['#4a5b34', '#56693d', '#3e4e2c', '#637648'] },
 };
 
 // ── the pieces ──────────────────────────────────────────────────────────────
@@ -117,7 +121,7 @@ function _fzTree(P, of, x, y, z, H, rng, bare) {
       continue;
     }
     for (let k = 0; k < of.clumps; k++) {
-      const c = on(1 - 0.24 * k * (0.7 + 0.6 * rng())), r = half * (of.bushy ? 0.2 : 0.26) * (0.75 + 0.55 * rng()), own = pick(), shade = 0.9 + 0.2 * rng();
+      const c = on(1 - 0.24 * k * (0.7 + 0.6 * rng())), r = half * (of.bushy ? 0.2 : 0.26) * (of.full || 1) * (0.75 + 0.55 * rng()), own = pick(), shade = 0.9 + 0.2 * rng();
       for (let j = 0; j < of.leaves; j++) {
         const b = _fzBall(rng), f = r * Math.cbrt(rng()), q = [c[0] + b[0] * f * 1.15, c[1] + b[1] * f * 0.8 - (of.droop || 0) * H * rng() * rng(), c[2] + b[2] * f];
         if (q[1] < y) continue;
@@ -139,7 +143,7 @@ function _fzNeedles(P, of, at, y, z, H, half, tones, bark, rng) {
       for (let j = 0; j < of.sprays; j++) {
         const q = (j + 0.5 + 0.5 * (rng() - 0.5)) / of.sprays, near = of.sag < 0 ? 0.5 + 0.5 * q : 0.12 + 0.88 * q, p = on(near), side = (j % 2 ? 1 : -1) * (1 - 0.75 * near) * l * 0.42 * rng(), big = of.spray * H * (of.sag < 0 ? 1 : 1.12 - 0.35 * near) * (0.75 + 0.5 * rng());
         const d = _upUnit([c + (rng() - 0.5) * 0.9, of.sag < 0 ? 0.35 + 0.6 * rng() : -0.42 + 0.45 * near + 0.3 * (rng() - 0.5), s + (rng() - 0.5) * 0.9]), w = _fzBall(rng), m = _upUnit([c * 0.6 + w[0] * 0.5, 0.75 + w[1] * 0.4, s * 0.6 + w[2] * 0.5 + 0.2]);
-        P.grain = [0, 0, 0.6]; for (let e = 0; e < (of.sag < 0 ? 4 : 2); e++) _fzPiece(P, [p[0] - s * side + (e ? (rng() - 0.5) * big : 0), p[1] + (e ? (rng() - 0.6) * big * 0.7 : 0), p[2] + c * side], e ? _upUnit([d[0] + (rng() - 0.5) * 1.1, d[1] + (rng() - 0.5) * 0.8, d[2]]) : d, m, big, big * 0.36, tone, light * (0.86 + 0.2 * near + 0.1 * rng()));
+        P.grain = [0, 0, 0.6]; for (let e = 0; e < (of.sag < 0 ? 7 : 2); e++) _fzPiece(P, [p[0] - s * side + (e ? (rng() - 0.5) * big * (of.sag < 0 ? 2.2 : 1) : 0), p[1] + (e ? (rng() - (of.sag < 0 ? 0.35 : 0.6)) * big * (of.sag < 0 ? 1.7 : 0.7) : 0), p[2] + c * side], e ? _upUnit([d[0] + (rng() - 0.5) * 1.1, d[1] + (rng() - 0.5) * 0.8, d[2]]) : d, m, big, big * (of.sag < 0 ? 0.24 : 0.36), tone, light * (0.86 + 0.2 * near + 0.1 * rng()));
       }
     }
   }
@@ -187,11 +191,12 @@ function _hzTrees(sc, kind) {
     out.push([x, y, (form.tall[0] + (form.tall[1] - form.tall[0]) * share) * (big || 1), set, cell, 0.88 + 0.24 * rng()]);
   };
   const any = (list) => list[Math.floor(rng() * list.length)], tall = woods(Object.fromEntries(Object.entries(leafy).filter(([t]) => !low(t)))), bushes = woods(Object.fromEntries(Object.entries(leafy).filter(([t]) => low(t))));
+  // A place at random, or where water gathers the lowest of a few.
+  const spot = (i, many, tries) => { let best = null; for (let k = 0; k < tries; k++) { const a = (i + rng()) / many * 6.283, r = row.out[0] + (row.out[1] - row.out[0]) * Math.sqrt(((i * 0.618) % 1) * 0.8 + 0.2 * rng()), x = cx + r * Math.cos(a), y = cy + r * Math.sin(a), h = rise(x, y); if (!best || h < best[2]) best = [x, y, h]; } return best; };
   if (row.groves) {
     const [many, wide, per] = row.groves;
     for (let i = 0; i < many; i++) {
-      // In the open each where it fell; in hills where water gathers, the lowest of a few places.
-      let best = null; for (let k = 0; k < (row.low ? 5 : 1); k++) { const a = (i + rng()) / many * 6.283, r = row.out[0] + (row.out[1] - row.out[0]) * Math.sqrt(((i * 0.618) % 1) * 0.8 + 0.2 * rng()), x = cx + r * Math.cos(a), y = cy + r * Math.sin(a), h = rise(x, y); if (!best || h < best[2]) best = [x, y, h]; }
+      const best = spot(i, many, row.low ? 5 : 1);
       const R = wide * (0.55 + 0.9 * rng()), long = 0.7 + 0.9 * rng(), way = rng() * 3.1416, all = Math.round(Math.PI * R * R / 100 * per * 1.6), its = tall.length ? tall : bushes, spots = [];
       for (let k = 0; k < all * 4 && spots.length < all; k++) {
         const d = Math.sqrt(rng()), a = rng() * 6.283, u = d * R * long * Math.cos(a), v = d * R / long * Math.sin(a), x = best[0] + u * Math.cos(way) - v * Math.sin(way), y = best[1] + u * Math.sin(way) + v * Math.cos(way);
@@ -200,6 +205,10 @@ function _hzTrees(sc, kind) {
       }
       if (tall.length && bushes.length) for (let k = 0, n = Math.round(R * 4.5); k < n; k++) { const a = (k + rng()) / n * 6.283, d = 0.82 + 0.34 * rng(), u = d * R * long * Math.cos(a), v = d * R / long * Math.sin(a); put(best[0] + u * Math.cos(way) - v * Math.sin(way), best[1] + u * Math.sin(way) + v * Math.cos(way), 0, any(bushes), rng()); }
     }
+  }
+  if (row.scrub) for (let i = 0; i < row.scrub[0]; i++) {
+    const [x, y] = spot(i, row.scrub[0], row.low ? 3 : 1), n = 1 + Math.floor(row.scrub[1] * 1.6 * rng() * few), wide = 0.8 + 0.7 * Math.sqrt(n), tall_ = 0.35 + 0.5 * rng();
+    for (let k = 0; k < n; k++) { const a = rng() * 6.283, d = wide * Math.sqrt(rng()); put(x + 1.5 * d * Math.cos(a), y + d * Math.sin(a), 0, any(bushes), rng(), tall_ * (1 - 0.25 * d / wide)); }
   }
   if (row.thick) for (let r = row.out[0]; r < row.out[1];) {
     const t = (r - row.out[0]) / (row.out[1] - row.out[0]), each = Math.sqrt((row.thick[0] + (row.thick[1] - row.thick[0]) * t) / few), n = Math.round(6.283 * r / each);
@@ -238,6 +247,17 @@ function _hzCards(list, of, rise, cx, cy) {
   geo.setIndex(new THREE.BufferAttribute(ix, 1));
   return geo;
 }
+// The grass on the first slopes: as the walk's own stands (wildTufts, 02w-wildwalk.js), thinner and thinner, so that no line is where it ends.
+function _hzGrass(sc, kind, of, rise) {
+  const row = TUFTS[kind], as = GROUND_OF[of], b = sc.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, rng = mulberry32(0x2e91), wet = (sc.surfaces || []).filter((s) => s.kind === 'water' && s.ring && s.ring.length > 2).map((s) => inRingOf(s.ring)), out = [], patch = groundWave(78, 16);
+  for (let i = 0; i < FAR_GRASS.most[QUALITY]; i++) {
+    const r = WILD.far - 5 + (FAR_GRASS.to - WILD.far + 5) * Math.pow(rng(), 1.35), a = rng() * 6.283, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); if (wet.some((has) => has(x, y))) continue;
+    const tall = (row.tall[0] + (row.tall[1] - row.tall[0]) * (0.2 + 0.8 * patch(x / 23, y / 23))) * FAR_GRASS.big * (0.7 + 0.5 * rng());
+    out.push([x, y, tall, a + 1.5708 + (rng() - 0.5) * 1.6, Math.floor(rng() * as.cols * as.rows), 1, 1, row.deep * 0.8]);
+  }
+  const geo = tuftCards(out, as, null), pos = geo.attributes.position; out.forEach(([x, y], k) => { const up = rise(x, y) - 0.05; for (let v = k * 4; v < k * 4 + 4; v++) pos.setY(v, pos.getY(v) + up); });
+  return { cards: geo, count: out.length };
+}
 UPRIGHT_LOOK.far = { vary: [0, 0, 0], shine: 0, glow: 0.3, face: true, flat: true, fine: true, haze: true, far: true };
 
 // What its leaves are this month, by a tree or a shrub of the walk's own: down or not, and how much of July's green they have.
@@ -257,6 +277,8 @@ function buildHorizon(group, sc) {
   const b = sc.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, rise = landRise(sc), year = _hzYear(sc);
   const land = new THREE.Mesh(lieKept('land|' + kind, () => _hzLand(sc, rise)).clone(), ground.material); land.name = 'horizon:land'; land.renderOrder = ground.renderOrder; group.add(land);
   const stand = lieKept(['far', kind, QUALITY].join('|'), () => { const all = _hzTrees(sc, kind); return [row.trees, row.needles].map((of, i) => { const list = of ? all.filter((t) => t[3] === i) : []; return list.length ? { cards: _hzCards(list, GROUND_OF[of], rise, cx, cy), count: list.length } : null; }); });
+  const grass = tuftsOf(kind, sc.month), blades = !seasonSnow(sc.month) && TUFTS[kind] && uprightMat(grass, kind, wildTone(kind, sc.month), false);
+  if (blades) { const on = lieKept(['slopes', grass, QUALITY].join('|'), () => _hzGrass(sc, kind, grass, rise)), mesh = new THREE.Mesh(on.cards.clone(), blades); mesh.name = 'horizon:grass'; mesh.receiveShadow = false; mesh.renderOrder = 1; mesh.userData.count = on.count; group.add(mesh); }
   let count = 0;
   [row.trees && row.trees + (year.bare ? '_bare' : ''), row.needles].forEach((of, i) => {
     const mat = stand[i] && uprightMat(of, 'far', i || year.bare ? null : year.tint, false); if (!mat) return;
