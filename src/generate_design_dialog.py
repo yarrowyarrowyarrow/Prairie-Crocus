@@ -57,7 +57,9 @@ NEXT_STEPS = {
 #: With no house drawn a plan plants through where it stands; with no bed its
 #: plants stand in the lawn, where in the 3D view they read as weeds, and with
 #: one the same plants are a garden. Said, never insisted on: a front lawn
-#: outlined by itself has no house in it.
+#: outlined by itself has no house in it. Who takes the Water page's advice
+#: first has a rain garden and no bed, and it takes what stands wet and dry,
+#: and nothing else (F508).
 NOT_DRAWN = {
     "house": ("Your house is not drawn. If it is inside the outline, draw it "
               "first, or plants go where it stands.",
@@ -65,6 +67,10 @@ NOT_DRAWN = {
     "beds": ("No bed is drawn, so the plants would stand in your lawn, where "
              "they can look like weeds. In a bed they look like a garden.",
              "Draw a bed", "draw:bed"),
+    "bed beside the rain garden": (
+        "No bed is drawn beside the rain garden, so the other plants would "
+        "stand in your lawn, where they can look like weeds. In a bed they "
+        "look like a garden.", "Draw a bed", "draw:bed"),
 }
 
 #: What :meth:`exec` returns when a next-step button closed the dialog.
@@ -332,12 +338,15 @@ class GenerateDesignDialog(QDialog):
 
     def _build_where(self, layout, has_boundary: bool) -> None:
         beds, yard = self._areas.get("beds", 0), has_boundary
+        rain = self._areas.get("rain_gardens", 0)
         box = QGroupBox("Where should the plants go?")
         col = QVBoxLayout(box)
         group = QButtonGroup(self)
         if beds:
-            n = f"{beds} bed{'s' if beds != 1 else ''}"
-            r = QRadioButton(f"In the beds I drew ({n}, "
+            drawn, n = "beds", f"{beds} bed{'s' if beds != 1 else ''}, "
+            if rain >= beds:                # and no other bed (F508)
+                drawn, n = f"rain garden{'s' if rain != 1 else ''}", ""
+            r = QRadioButton(f"In the {drawn} I drew ({n}"
                              f"{_area_words(self._areas.get('beds_m2', 0))})")
             self._where["beds"] = r
         if yard:
@@ -366,7 +375,10 @@ class GenerateDesignDialog(QDialog):
     def _build_not_drawn(self, box: QWidget) -> None:
         """:data:`NOT_DRAWN`, for what this map lacks: the words, then a button
         for each thing."""
-        lacks = [key for key in NOT_DRAWN if not self._areas.get(key)]
+        rain = self._areas.get("rain_gardens", 0)
+        lacks = [] if self._areas.get("house") else ["house"]
+        if self._areas.get("beds", 0) <= rain:
+            lacks.append("bed beside the rain garden" if rain else "beds")
         col = QVBoxLayout(box)
         col.setContentsMargins(24, 0, 0, 0)
         row = QHBoxLayout()

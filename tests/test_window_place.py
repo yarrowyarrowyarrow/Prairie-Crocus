@@ -57,7 +57,7 @@ def said(w):
     g, f, s = w.geometry(), w.frameGeometry(), w.screen().geometry()
     print(json.dumps(dict(
         size=[g.width(), g.height()], at=[g.x(), g.y()],
-        whole=s.contains(f), filling=w.isMaximized(),
+        whole=s.contains(f), filling=w.isMaximized(), away=w.isMinimized(),
         least=[w.minimumWidth(), w.minimumHeight()],
         panel=w._splitter.sizes()[1])), flush=True)
 
@@ -149,6 +149,20 @@ class TestOnAScreen(unittest.TestCase):
         back = self._run(DESKTOP, self.OPENED + "said(w)")[0]
         self.assertEqual(back["panel"], left["panel"])
 
+    def test_one_put_away_comes_back_when_it_is_asked_for(self):
+        """F507 (V5.13): "See it in 3D" with the 3D view minimised did
+        nothing. As big as it was, and one that filled the screen fills it."""
+        ask = "said(w); window_place.to_front(w); said(w)"
+        for opened in (self.OPENED + "w.showNormal(); ",
+                       self.OPENED + "w.showMaximized(); "):
+            here, gone, back = self._run(DESKTOP, (
+                opened + "said(w); w.setWindowState(w.windowState() | "
+                "Qt.WindowState.WindowMinimized); " + ask))
+            self.assertEqual((here["away"], gone["away"], back["away"]),
+                             (False, True, False))
+            self.assertEqual((back["size"], back["filling"]),
+                             (here["size"], here["filling"]))
+
     def test_one_never_shown_is_not_remembered(self):
         """The window is built behind the start screen, and quitting there
         closes it unseen."""
@@ -169,6 +183,19 @@ class TestOnAScreen(unittest.TestCase):
 
 
 class TestEveryWindow(unittest.TestCase):
+
+    def test_nobody_brings_one_forward_by_hand(self):
+        """``show``, ``raise_`` and ``activateWindow`` leave a minimised
+        window where it is: seven openers had just these three (F507)."""
+        found = []
+        for folder, _dirs, files in os.walk(os.path.join(ROOT, "src")):
+            for name in files:
+                if name.endswith(".py") and name != "window_place.py":
+                    with open(os.path.join(folder, name),
+                              encoding="utf-8") as fh:
+                        if ".activateWindow(" in fh.read():
+                            found.append(name)
+        self.assertEqual(found, [], "window_place.to_front(window)")
 
     def test_a_tall_window_opens_through_fit(self):
         """A literal size of 500 px or more is one some laptop has no room

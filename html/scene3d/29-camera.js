@@ -34,6 +34,8 @@
 
 const _EASE_MIN_MS = 450, _EASE_MAX_MS = 650;
 let _camMove = 0;            // the move in flight; a newer one, or a hand, ends it
+let _moveEnds = [];          // [eye, pivot] where it began and where it ends: the ground may come meanwhile
+function moveEnds() { return _moveEnds; }                  // (settleOrbitOnGround, 01-core.js)
 
 function _easeInOut(k) {
   return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
@@ -57,6 +59,7 @@ function moveCamera(place, ease) {
   const far = p0.distanceTo(p1);
   if (far + t0.distanceTo(t1) < 0.05) return;
   const lift = Math.min(12, far * 0.18);
+  _moveEnds = [[p0, t0], [p1, t1]];
   camera.position.copy(p0); controls.target.copy(t0); controls.update();
   addTween(easeMs(far), (k) => {
     if (tok !== _camMove || walkMode || beeMode) return;

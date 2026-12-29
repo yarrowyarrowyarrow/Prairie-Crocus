@@ -189,8 +189,6 @@ def open_snapshot_view(main) -> SnapshotWindow:
     if win is None:
         win = SnapshotWindow(main)
         main._snapshot_window = win
-    win.show()
-    win.raise_()
-    win.activateWindow()
+    window_place.to_front(win)
     win.refresh()
     return win

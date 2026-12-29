@@ -314,6 +314,14 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: one short line, the summer, the month and how many plants stand, and nothing else: no button, no list, no rings on the ground.
   - Wrong if: anything still opens there by itself, or you miss being told that some plants have gone (*Growth Snapshots…* in the View menu still draws them faint).
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F498)
+- [ ] **A yard you have never opened in 3D (type an Edmonton address that is not yours, then *Scan this area*), with the internet on → See it in 3D → wait ten seconds without touching anything.**
+  - Should see: the street as a standing person sees it, and it stays so when the ground gets its slope a moment later.
+  - Wrong if: the picture sinks until you look at the lawn from the height of a knee, or jumps up to a window's height.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F506)
+- [ ] **On Windows and on a Mac: open a yard in 3D → put the 3D window away with its minimise button → *See it in 3D* again. The same with *Help › How to Plan Your Yard* and with a lesson.**
+  - Should see: the window you put away, in front of the others, with the view it had.
+  - Wrong if: nothing happens and the window stays in the taskbar or the Dock.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F507)
 
 ### The Look door
 

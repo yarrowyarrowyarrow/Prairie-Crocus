@@ -275,6 +275,26 @@ class TestWhatIsNotDrawn(unittest.TestCase):
                                 house=True)
         self.assertEqual(said, "")
 
+    def test_a_rain_garden_is_not_the_bed_the_rest_would_stand_in(self):
+        """F508: the Water page's advice taken first, and then the plan. It
+        said nothing of the lawn, for one bed was drawn."""
+        from PyQt6.QtWidgets import QLabel
+        dlg, said = self._said(beds=1, rain_gardens=1, beds_m2=5.0,
+                               yard_m2=460.0, house=True)
+        self.assertIn("In the rain garden I drew (about 5 m²)", _texts(dlg))
+        self.assertEqual((dlg.where(), said), ("beds", ""))
+        dlg._where["yard"].setChecked(True)
+        self.assertFalse(dlg._not_drawn.isHidden())
+        self.assertEqual([b.text() for b in dlg._draw_first], ["Draw a bed"])
+        self.assertIn("beside the rain garden",
+                      dlg._not_drawn.findChildren(QLabel)[0].text())
+        # With a bed as well, there is where to put them.
+        dlg, said = self._said(beds=2, rain_gardens=1, beds_m2=25.0,
+                               yard_m2=460.0, house=True)
+        self.assertIn("In the beds I drew (2 beds, about 25 m²)", _texts(dlg))
+        dlg._where["yard"].setChecked(True)
+        self.assertTrue(dlg._not_drawn.isHidden())
+
     def test_each_button_closes_with_its_step(self):
         from src.generate_design_dialog import NEXT_STEP
         for i, target in enumerate(("draw:building=house", "draw:bed")):

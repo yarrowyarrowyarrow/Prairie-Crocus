@@ -10,7 +10,8 @@ lessons and the guide were each too tall for the same screen.
 
 ``main.py`` calls :func:`install` once, on the window it is about to show; one
 that a test or a tool builds keeps the size it was given. Every other window
-of its own opens through :func:`fit`.
+of its own opens through :func:`fit`, and one that is asked for while it is
+there already comes back through :func:`to_front`.
 """
 
 from __future__ import annotations
@@ -63,6 +64,25 @@ def over_panel(window) -> None:
     free = (main.screen() or QGuiApplication.primaryScreen()).availableGeometry()
     x = min(side.right(), free.right()) - window.width() - FRAME.width()
     window.move(max(free.left(), x), max(free.top(), side.top() + FRAME.height()))
+
+
+def out_of_the_taskbar(window) -> None:
+    """Undo the minimise button; one that filled the screen fills it again."""
+    if window.isMinimized():
+        window.setWindowState(window.windowState()
+                              & ~Qt.WindowState.WindowMinimized)
+
+
+def to_front(window) -> None:
+    """Show ``window`` before the others, put away with its minimise button or
+    not. ``show``, ``raise_`` and ``activateWindow`` leave such a one in the
+    taskbar: with the 3D view there, *See it in 3D* did nothing at all, and so
+    with the lessons, the guide and the rest (V5.13, F507). So nobody calls
+    the last of the three but this (``tests/test_window_place.py``)."""
+    out_of_the_taskbar(window)
+    window.show()
+    window.raise_()
+    window.activateWindow()
 
 
 def install(window, settings: Optional[QSettings] = None) -> None:

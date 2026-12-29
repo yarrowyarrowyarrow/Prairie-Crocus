@@ -74,9 +74,11 @@ CLOSEST = 0.78
 DEEP_SHADE, MORE_NARROW = 0.70, 0.6
 #: How many spots the light is read at to say so, and the least between two.
 LIGHT_SPOTS, LIGHT_STEP_M = 150, 0.5
-#: Its low price: a flat sum, so much a plant, and so much a square metre, for
-#: the trees and shrubs that come with the ground. The high is twice it.
-PRICE_FLAT, PRICE_A_PLANT, PRICE_A_M2 = 60.0, 8.2, 0.6
+#: Its low price: a flat sum, so much a plant, and so much for each square metre
+#: grown over of the first 25, for the shrubs. A small bed's are small and many,
+#: eleven on 20 m²; from there on they are wider and no more of them (F509: beds
+#: of 15 to 25 m² cost a quarter more than was said). The high is twice it.
+PRICE_FLAT, PRICE_A_PLANT, PRICE_A_M2, SHRUBS_TO_M2 = 20.0, 8.0, 8.0, 25.0
 #: At the ceiling the plants chosen are wider, so the cover falls more slowly
 #: than their share of the plants it would take, and stops falling at last.
 CEILING_POWER, CEILING_FLOOR = 0.65, 0.46
@@ -151,7 +153,8 @@ def estimate(ground: Union[Ground, float], target: float) -> dict:
     wanted = (PLANTS_PER_COVER * closer ** PLANTS_BY_COVER
               * open_m2 ** PLANTS_BY_AREA * (1.0 + MORE_NARROW * narrow))
     n = max(1, min(most, _round(wanted)))
-    low = PRICE_FLAT + PRICE_A_PLANT * n + PRICE_A_M2 * open_m2
+    low = (PRICE_FLAT + PRICE_A_PLANT * n
+           + PRICE_A_M2 * closer * min(open_m2, SHRUBS_TO_M2))
     cover = target * (1.0 if wanted <= most else
                       max(CEILING_FLOOR, (most / wanted) ** CEILING_POWER))
     return {"plants": n, "low": sourcing.about(low),

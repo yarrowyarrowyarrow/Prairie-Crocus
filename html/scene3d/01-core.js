@@ -247,7 +247,22 @@ const camera = new THREE.PerspectiveCamera(50, viewSize()[0] / viewSize()[1], 0.
 camera.position.set(45, 38, 55);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.maxPolarAngle = Math.PI / 2 - 0.02;   // never go underground
+// Never go underground: as low as what it turns about, and lower where the ground
+// under the eye lies lower. A person at the street looks up, at a tall house or at a
+// yard above the road; held level with what they look at, their eyes were up to a
+// metre too high (V5.13, F506).
+const _LEVEL = Math.PI / 2 - 0.02, _MOST_UP = Math.PI / 2 + 0.35;
+controls.maxPolarAngle = _LEVEL;
+const _orbitUpdate = controls.update;
+controls.update = function (dt) {
+  if (typeof terrainHeightAt === 'function' && typeof lastTerrain !== 'undefined') {
+    const p = camera.position, far = p.distanceTo(controls.target);
+    const floor = terrainHeightAt(p.x, -p.z, lastTerrain) + 0.5 - controls.target.y;
+    const low = far > 0.01 ? Math.acos(Math.max(-1, Math.min(1, floor / far))) : _LEVEL;
+    controls.maxPolarAngle = Math.min(_MOST_UP, Math.max(_LEVEL, low));
+  }
+  return _orbitUpdate.call(controls, dt);
+};
 controls.target.set(0, 0, 0);
 // LEFT IS THE ACTION BUTTON. RIGHT IS THE CAMERA. (V2.45, user feedback:
 // *"I want the L click to be the action button (catch, plant, remove, identify,
@@ -646,7 +661,7 @@ function frameCamera(bounds) {
 }
 
 // The orbit on a slope (V3.04). The terrain's heights are metres above the
-// site's lowest point, and maxPolarAngle only keeps the camera above the plane
+// site's lowest point, and maxPolarAngle only kept the camera above the plane
 // through its pivot, so with the pivot at 0 an orbit turned low went into the
 // hill on the uphill side, where the one-sided ground vanishes and the sky
 // shows through. The pivot sits on the ground (frameCamera, and here when the
@@ -655,10 +670,21 @@ function frameCamera(bounds) {
 function groundKey(t) {
   return t ? [t.base_m, t.rows, t.cols, t.min_x, t.min_y, t.max_x, t.max_y].join() : '';
 }
-function settleOrbitOnGround() {
-  const dy = terrainHeightAt(controls.target.x, -controls.target.z, lastTerrain)
-    - controls.target.y;
-  controls.target.y += dy; camera.position.y += dy;
+// A person's eye is not carried with it (V5.13, F506): who stands at the street, where
+// the window opens, stands on the ground there, and looks a metre or two over the
+// ground of the yard. What they looked at was put ON that ground, a second after a yard
+// had opened whose ground came from the network, and the eye went down after it, to
+// the height of a knee. `was` is the ground until now; a move under way settles too.
+const _STANDS_M = 3;                     // an eye lower than this over the ground is a person's
+function settleOrbitOnGround(was) {
+  const rose = (p) => landHeightAt(p.x, -p.z, lastTerrain) - landHeightAt(p.x, -p.z, was);
+  const views = [[camera.position, controls.target]];
+  if (typeof moveEnds === 'function') views.push(...moveEnds());        // 29-camera.js
+  for (const [eye, pivot] of views) {
+    const stands = eye.y - terrainHeightAt(eye.x, -eye.z, was) < _STANDS_M;
+    eye.y += rose(stands ? eye : pivot);
+    pivot.y += rose(pivot);
+  }
   controls.update();
 }
 function keepAboveGround() {

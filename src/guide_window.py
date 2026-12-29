@@ -85,7 +85,5 @@ def open_guide(main) -> GuideWindow:
     if win is None:
         win = GuideWindow(main)
         main._guide_window = win
-    win.show()
-    win.raise_()
-    win.activateWindow()
+    window_place.to_front(win)
     return win

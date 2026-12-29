@@ -216,7 +216,9 @@ function woodySpraysCan() {
 // (28gc-aheadwoody.js), until they are photographed: [{ends, twigs, pieces}].
 const _SP_ENDS = new Map();
 const _spHow = (S) => ({ leafy: S.state !== 'bare', size: S.size, shut: S.shut, cold: !!S.cold, px: _spTile()[1] });
-const _spEndsKey = (sp, how) => [sp.key, how.leafy, how.size, how.shut, how.cold, how.px].join('|');
+// (Those a catkin takes a twig out of need their wood, which a thread does not send: another name, F510.)
+const _spWhole = (S) => !!S.worn && S.worn.list.some((w) => w.twig === 'whole');
+const _spEndsKey = (sp, how, whole) => [sp.key, how.leafy, how.size, how.shut, how.cold, how.px, whole ? 'wood' : ''].join('|');
 
 // Photograph the four branch ends of `sp` as they are in the state `S`.
 function _spTake(sp, S) {
@@ -230,7 +232,7 @@ function _spTake(sp, S) {
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
   u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uFine.value = o.fine == null ? 0.75 : o.fine; u.uNet.value = o.net || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
   u.uWide.value = o.wide || 1;
-  const meshes = [], views = [], wide = sprigApart(sp), how = _spHow(S), key = _spEndsKey(sp, how), given = _SP_ENDS.get(key);
+  const meshes = [], views = [], wide = sprigApart(sp), how = _spHow(S), key = _spEndsKey(sp, how, _spWhole(S)), given = _SP_ENDS.get(key);
   _SP_ENDS.delete(key);
   const ends = sp.tiles.map((t, i) => ({ g: t.g, box: t.box, dx: i * wide, fore: 1.1 * sp.L * (row.parts ? row.parts.len : 1), B: given ? given[i] : sprigEnd(sp, i, how) }));
   // Its blossom, its berries or its catkins, on its own shoots or in place of them (22k-woodyparts.js).

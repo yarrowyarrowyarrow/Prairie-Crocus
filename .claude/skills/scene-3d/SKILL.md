@@ -114,7 +114,10 @@ rendered one plant and nobody rendered a yard:
 - **Stand where `views.street` says.** A neighbour's spot at the real frontage,
   clear of trunks and buildings, the same in every year because it is worked
   out from the design as planted: the before/after page compares three years
-  from it. The sidewalk and walk cameras and the walker's start read it.
+  from it. The sidewalk and walk cameras and the walker's start read it. **Who
+  stands stays as tall** (V5.13, F506): ground that arrives after the view lifts the
+  eye and what it looks at each by its own (`settleOrbitOnGround(was)`, `01-core.js`),
+  and how low the orbit goes is the ground under the eye, not the pivot's height.
 - **A building is a `canopy_footprint` too.** `kind` is `canopy` only when the
   footprint says it is a tree's crown (`caster_kind`), as `src/shade.py` reads it.
 - **`standing_plants(scene)` is what is in the yard this year.** A placed plant

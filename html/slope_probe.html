@@ -14,7 +14,8 @@ iframe{width:900px;height:600px;border:0;display:block}
 // asks terrainHeightAt (02-plants.js); this page pushes a sloped scene and asks
 // each thing that LIES on the ground whether it agrees: the ground itself, the
 // contact shadows, the boundary line, a building, a structure, the planting
-// animation, where a click lands, and where the orbit camera may go.
+// animation, where a click lands, and where the orbit camera may go. And that a
+// person who stands at the street is as tall once the ground has come (F506).
 //
 // Results go into document.title as JSON so a headless `--dump-dom` run can read
 // them without CDP, as aspect_probe.html does.
@@ -238,7 +239,8 @@ let phase = 0, result = null, booting = 0;
 // when what it draws was measured. A chunk that never arrives is reported, so
 // the test fails rather than skips (accuracy_probe's way).
 const NEEDS = ['permaSetScene', 'groundPointAt', 'terrainHeightAt',
-               'animatePlant', 'keepAboveGround'];
+               'animatePlant', 'keepAboveGround', 'permaShowView', 'moveCamera',
+               'stepTweens'];
 function step() {
   const w = document.getElementById('v').contentWindow;
   const missing = !w || !w.document ? NEEDS
@@ -270,6 +272,7 @@ function step() {
                         ground_m: +w.terrainHeightAt(t.x, -t.z, T).toFixed(3),
                         view_kept: Math.abs(E('camera.position.y - controls.target.y')
                                             - before.gap) < 1e-6 } };
+    result.standing = standing(w);
     setTimeout(step, 1500);
     return;
   }
@@ -295,6 +298,33 @@ function step() {
                     ground_m: +w.terrainHeightAt(c.x, -c.z, w.eval('lastTerrain')).toFixed(3) };
   document.title = 'MEASURED ' + JSON.stringify(result);
   out.textContent = JSON.stringify(result, null, 2);
+}
+
+// The yard's ground comes a second after the window has opened on the street, from
+// the network: there and on the way there (a glide), and back on the flat. How high
+// the eye and what it looks at are over the ground under each (V5.13, F506).
+function standing(w) {
+  const E = (s) => w.eval(s);
+  const views = { street: { eye: [1, -14], look: [-1, 6], bearing: 180, up: 2.5 } };
+  const push = (t) => w.permaSetScene(Object.assign(scene(t), { views: views }));
+  const up = () => ['camera.position', 'controls.target'].map((what) => {
+    const v = E(what);
+    return +(v.y - w.terrainHeightAt(v.x, -v.z, E('lastTerrain'))).toFixed(3);
+  });
+  push(null);
+  w.permaShowView('street');
+  const flat = up();
+  push(TERRAIN);
+  const came = up();
+  push(null);
+  const gone = up();
+  // On its way there by a button, from above, when the ground comes.
+  w.permaShowView('above');
+  w.permaShowView('street', true);
+  push(TERRAIN);
+  for (let i = 0; i < 400 && E('_tweens.length'); i++) E('stepTweens(performance.now() + 5000)');
+  return { flat: flat, came: came, gone: gone, glided: up(), slope_m: w.terrainHeightAt(-1, 6, TERRAIN)
+             - w.terrainHeightAt(1, -14, TERRAIN) };
 }
 
 // Call done(n) once the viewer's render loop has drawn n frames, or after

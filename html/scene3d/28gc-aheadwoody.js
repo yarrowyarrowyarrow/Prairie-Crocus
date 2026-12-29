@@ -117,7 +117,8 @@ function aheadTwigs(b, month, leaves, wood) {
 // catkins they carry, which are not known before.
 function aheadCrown(plan, name, geo, b, month) { _ahLag(plan, () => _awCrown(plan, name, geo, b, month)); }
 function _awCrown(plan, name, geo, b, month) {
-  const p = b.items[0], sp = geo.userData.sprig, S = _spState(sp, p, month), how = _spHow(S), key = _spEndsKey(sp, how);
+  // Where a catkin takes a twig's place the leaves are shaded by what wood is left: the page's own to build (`mine`).
+  const p = b.items[0], sp = geo.userData.sprig, S = _spState(sp, p, month), how = _spHow(S), mine = _spWhole(S), key = _spEndsKey(sp, how, mine);
   const look = (after) => _ahPage(plan, name, () => {
     const cut = woodySprigLook(geo, p, month);
     if (cut) soonDrawn(geo, crownMaterial(b, cut), cut);
@@ -127,8 +128,6 @@ function _awCrown(plan, name, geo, b, month) {
     for (const old of _SP_ENDS.keys()) { if (_SP_ENDS.size < 48) break; _SP_ENDS.delete(old); }        // (of scenes that never came)
     _SP_ENDS.set(key, four);
   };
-  // Where a catkin takes a twig's place the leaves are shaded by what wood is left: the page's own to build.
-  const mine = !!S.worn && S.worn.list.some((w) => w.twig === 'whole');
   const ends = mine ? null : _ahThread(plan, { key: 'ends|' + key, first: 3.2, ask: { what: 'ends', p: b.told || p, L: sp.L, h: sp.h, seed: sp.seed, how: how },
     has: () => _SP_ENDS.has(key) || _SPRIG_LOOKS.has(S.look), take: keep, make: () => {} });
   if (!S.worn) look([ends]);

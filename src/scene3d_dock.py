@@ -36,6 +36,8 @@ from __future__ import annotations
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QSplitter
 
+from src import window_place
+
 #: The splitter that holds the map and the 3D side by side.
 PANE = "beside_the_map"
 
@@ -67,6 +69,7 @@ def dock(main):
     layout = holder.layout() if holder is not None else None
     if layout is None:                  # no column to share: its own window
         return open_3d_view(main)
+    window_place.out_of_the_taskbar(win)
     geometry = win.saveGeometry()
     index = layout.indexOf(map_widget)
     width = map_widget.width()
@@ -116,9 +119,7 @@ def undock(main, *, show: bool = True) -> None:
     if geometry:
         win.restoreGeometry(geometry)
     if show:
-        win.show()
-        win.raise_()
-        win.activateWindow()
+        window_place.to_front(win)
 
 
 def close(main) -> None:
