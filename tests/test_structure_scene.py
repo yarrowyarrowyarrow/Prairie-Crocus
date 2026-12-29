@@ -171,6 +171,7 @@ class TheSizeBoxPerKind(unittest.TestCase):
     def test_the_box_says_what_it_measures(self):
         self.assertEqual(size_words(get_structure("raised_bed")), "Length (m):")
         self.assertEqual(size_words(get_structure("pond")), "Across (m):")
+        self.assertEqual(size_words(get_structure("door")), "Width (m):")
 
 
 class TheRoofsAreGables(unittest.TestCase):

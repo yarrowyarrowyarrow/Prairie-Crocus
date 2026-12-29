@@ -1,6 +1,6 @@
 # The feature ID ledger
 
-**Next free ID: F485.** Take it from here, never from memory, and move this pointer in
+**Next free ID: F502.** Take it from here, never from memory, and move this pointer in
 the same commit that claims it. Feature IDs are one sequence across the whole project
 (F1 on) so "let's do F70" means one thing.
 
@@ -346,6 +346,21 @@ is derived from it.
 | **F482** | The Flyover's words go up with the picture they are about, and name the year that is in it | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
 | **F483** | *About this plan* says that a light plan is thin on purpose and wants mulch, and names what there is to pick | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
 | **F484** | No bed of a plan is one shrub in bare soil: a crown is at most half of its bed's share | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F485** | *Save a picture › This view…* saves the view on the screen, and *Before / after…* says which of its pictures it is taking, takes them by day and gives the view and the moment back. The old *Presentation still…* (F69) has gone into it | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F486** | A yard with no outline is drawn in 3D where it lies, so the view stays where it was put when a plant is added | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F487** | A plant in a bed or under a tree can be named, clicked, right-clicked and moved on the map: the bed and the crown had lain over it | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F488** | A right-click on a bed or a house opens a small menu, where it took the bed away at once | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F489** | A plant's page fits beside the 3D, its buttons too | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F490** | The owner: with the map, the 3D and the panel up, a month pressed in the flower stack moves the 3D to that month | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F491** | The example yard planted anew: 516 plants of 40 kinds for 141 of 20, in five beds with names and a rain garden a downspout fills. How full it ought to be is the owner's ([backlog](BACKLOG.md)) | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F492** | Only annuals and biennials die of old age in the years ahead: every plant tagged as an early one had, Fireweed among them, between its fourth summer and its eighth | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F493** | Escape on the map puts the *Select* tool down and lets go of what it had | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F494** | A bed, a lawn, a deck or a house can be given a name from its right-click menu; the map and the printed plan say it, and on the map it gives way to the bed's flowers | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F495** | A rain barrel at a downspout's foot no longer stops its water being led out, and the panel says what the barrel takes | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F496** | One press on a small picture in the Yard list is enough | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F497** | The owner: *Outline* takes off the smaller outlines too, the line round each bed, lawn and path | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F498** | The owner: the list of what the years took is out of the 3D, with its button, its rings and its counts (F260's and V3.46's D4 undone) | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
+| **F499** | The small faults of the last looks: *Fill area* by hand and not as a honeycomb, *Save As* renames, *Swap* and *Ways to fill the gaps* go by the light, a search says why a kind is not offered, the printed key names every bed, a yard with no outline opens in sight, *Enter* finishes a shape | **V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)) |
 | **F394** | Snow, fallen leaves and a pond's water in 3D, made to look like what they are; from F393, for the rest of the year | ✅ **V4.83** ([plan](plans/V4.83-five-more-of-their-own-kinds.md#the-soil-the-snow-the-leaves-and-the-water-f393-f394)): snow a solid layer over the ground, shovelled off what people walk on (`html/scene3d/02j-snow.js`); leaves where they fell, in their own shrub's or hedge's colour (`02k-litter.js`); water that is dark near and a mirror far, in a band of stones (`02l-water.js`). Left: snow along the top of a fence and a wall, and drifts by the wind (`src/snow_microsite.py` knows where); pads and reeds on a pond made by hand; leaves coming off a few at a time |
 | **F393** | The lawn, the beds and the road in 3D, made to look like what they are: the owner, 23 December 2026, "Lawn, beds and road" | ✅ **V4.81** ([plan](plans/V4.81-lawn-beds-and-road.md)): each ground built of its own pieces and photographed once a session (`html/scene3d/02g-ground.js`), lit near and far (`02h-groundlook.js`), with grass over its edges. **V4.82** ([plan](plans/V4.82-daisies-and-mints.md)): raised beds' boards, fences, walls and hedges by the same means (`html/scene3d/02i-uprights.js`). **V4.83** ([plan](plans/V4.83-five-more-of-their-own-kinds.md#the-soil-the-snow-the-leaves-and-the-water-f393-f394)): soil under shrubs that overlap, black since V4.81, set by photographs. Left: a lilac or a caragana hedge in flower, rock, a plain path or patio. The ground outside the outline is F405 |
 | **F181** | The design generator has no rule that seats a vine beside a tree or shrub, so under V2.89's rule a generated vine climbs only by chance | ✅ **V2.90** — each vine seated at the base of a tree or shrub the generator planted, sunny side first; with none, placed anyway and named in the design notes (the owner's option c), the check being the 3D scene's own answer |

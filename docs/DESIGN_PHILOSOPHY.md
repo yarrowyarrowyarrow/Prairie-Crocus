@@ -440,9 +440,9 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > revisited, and revisiting is the whole of stewardship. Naming the ceremony around the work
 > as part of whether the work happens is the same argument as the one about beauty; docent mode
 > ([`docent.py`](../src/docent.py)) exists explicitly to present a design to *"a neighbour, an
-> HOA board, a class"*; the lawn counterfactual is an argument aimed at a sceptic; and the
-> presentation still ([`presentation_still.py`](../src/presentation_still.py), F69) is the
-> first artefact the user can actually hand to the person whose agreement they need — including
+> HOA board, a class"*; the lawn counterfactual is an argument aimed at a sceptic; and a
+> picture of the 3D ([`scene3d_picture_flow.py`](../src/scene3d_picture_flow.py), F69; of the
+> view one has found oneself since V5.13, F485) is the first artefact the user can actually hand to the person whose agreement they need — including
 > a sidewalk camera at eye height, which is the view that decides whether a planting gets a
 > complaint or a question about where to buy the seeds. **Until V2.94 that eye-height view drew
 > every tree crown more than half near-black** (F186): leaves now let light through

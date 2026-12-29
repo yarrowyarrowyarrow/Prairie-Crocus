@@ -483,6 +483,21 @@ class TheYardTab(unittest.TestCase):
         self.assertEqual((what, d["id"], d["size_m"]),
                          ("object", "bee_hotel", 0.9))
 
+    def test_a_downspout_and_a_tap_are_asked_for_no_length(self):
+        """A downspout's "Length: 0.3 m" was its splash block's, and read as
+        how far its pipe runs."""
+        from src.db.structures import get_structure
+        for key in ("downspout", "spigot"):
+            with self.subTest(key=key):
+                self.p.choose(key)
+                self.assertNotIn("size_m", self.p._inputs)
+                self.p._verb.click()
+                what, d = self.sent[-1]
+                self.assertEqual((what, d["id"], d["size_m"]), (
+                    "object", key, get_structure(key)["size_m"]))
+        self.p.choose("door")
+        self.assertIn("size_m", self.p._inputs, "a door's width is known")
+
     def test_a_raised_bed(self):
         self.p.choose("bed")
         raised = self.p._inputs["raised_cm"]

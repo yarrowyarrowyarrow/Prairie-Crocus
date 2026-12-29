@@ -37,7 +37,8 @@ src/scene_contract.py   build_scene(project, *, year=0, get_plant=None,
   │                       elevation=None, when=None, wind=True,
   │                       memo=None, plant_by_name=None)
   │                     → Scene JSON (SCENE_VERSION = 1, local metres,
-  │                       +x east / +y north, origin = design centroid)
+  │                       +x east / +y north, origin = scene_views.origin_of:
+  │                       it must not move when a plant is added)
   ▼
 src/scene3d_window.py   Scene3DWindow._push_scene()  (year/month/hour sliders,
   │                     off-thread terrain fetch, wildlife push)

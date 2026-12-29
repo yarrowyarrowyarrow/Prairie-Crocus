@@ -150,7 +150,8 @@ async function run() {
   out.hover = { plant: await hover(at('a')), bed: await hover(bare),
                 again: await hover(at('b')), open: await hover(open),
                 by_hand: await hover(at('hand')), loose: await hover(at('r2')),
-                house: await hover(px(LAT + 0.7 * D, LNG + 2.5 * D)) };
+                house: await hover(px(LAT + 0.7 * D, LNG + 2.5 * D)),
+                crown: await hover(px(LAT - 1.2 * D, LNG + 3.7 * D)) };
   out.panes = { house: pane(px(LAT + 0.7 * D, LNG + 2.5 * D)) };
 
   // ── A click on a plant in a bed, the first the map hears of the pointer ───

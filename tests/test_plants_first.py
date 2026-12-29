@@ -59,6 +59,12 @@ class ThePointerInABed(unittest.TestCase):
         self.assertIn("overlay-pane", self.m["panes"]["house"],
                       "a house stands over the plants")
 
+    def test_a_trees_number_is_said_to_be_its_crowns(self):
+        """"American Elm · 11 m" read as how tall it is."""
+        self.assertEqual(self.m["hover"]["crown"], [
+            "🌳 Elm | Crown 12 m across | "
+            "Drag to move · right-click to change it"])
+
     def test_a_click_is_the_plants_and_beside_it_the_beds(self):
         """The first the map hears of the pointer may be the click."""
         c = self.m["click"]

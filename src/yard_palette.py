@@ -325,7 +325,10 @@ class YardPalette(QWidget):
         self._pattern = {}
         if kind.verb == yk.AREA:
             self._add_shape(kind)
-        if kind.verb == yk.OBJECT:
+        # Nobody measures a downspout or a tap, and "Length: 0.3 m" read as how
+        # far the pipe runs, which its water asks for by name below (V5.13).
+        if kind.verb == yk.OBJECT and kind.water not in ("downspouts",
+                                                         "spigots"):
             self._add_size(kind)
         if kind.key == "custom":
             self._add_colours(kind)
