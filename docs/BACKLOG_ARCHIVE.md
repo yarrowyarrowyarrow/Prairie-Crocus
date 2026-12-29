@@ -439,6 +439,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F363**~~ | ✅ **Shipped in V4.41** ([plan](plans/V4.41-a-flower-has-a-back.md)). **The green parts.** A back under every head and solitary flower (`15i-backs.js`): a composite's cup of bracts, a calyx for ten genera whose petals have green sepals behind them, a neck under all; a column, a cone and a ball for *Ratibida*, *Echinacea* and *Helenium*, held to the petals' budget. Every flower on what holds it: one head to a stem tip, the rest of a spray on stalks from the stem as the body drew it, scapes from the ground. By genus in the viewer, not recorded (F364 replaces the tables when the owner says yes). Left: F389 | M | Low | P5 |
 
+### Shipped in V5.15
+
+*The owner's "Do the wild landscapes and the other crude trees" (28 December 2026), to what grows on the ground V5.14 made. [The plan](plans/V5.15-the-plants-of-the-wild-landscapes.md).*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
+
 ### Shipped in V5.13
 
 *The owner, 28 December 2026: "A true use test by you before I reach out to humans to use it." What the test found

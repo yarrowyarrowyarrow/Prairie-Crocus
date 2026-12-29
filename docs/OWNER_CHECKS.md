@@ -439,6 +439,14 @@ which was drawn without a graphics card.
   - Should see: hills of up to fourteen metres with aspen in the low places, and slopes of pine, spruce and fir.
   - Wrong if: the hills, how far off they stand or the colour of the grass are not Alberta's. Which one, and what it should be, is the finding.
   - From: [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md)
+- [ ] **Fescue Foothills → walk up to the blue-green tufts, then past them; then Season to August.**
+  - Should see: balls of thread-fine blades with thin heads over them, purple or pale green in June and straw in August. Compare with [the sheet](plans/V5.15/_grasses.jpg).
+  - Wrong if: the heads sparkle or crawl as you walk, a tuft jumps at about five metres, or any is still a broad green strap with a cream card on it.
+  - From: [V5.15](plans/V5.15-the-plants-of-the-wild-landscapes.md)
+- [ ] **Subalpine / Montane → find the two low mats (white flowers and yellow), and stand over them; then Season to August.**
+  - Should see: small leathery leaves close to the ground, and in August each flower turned to a ball of silk. Compare with [the sheet](plans/V5.15/_flowers.jpg).
+  - Wrong if: the silk is white blocks or spikes, or a mat's leaves sparkle.
+  - From: [V5.15](plans/V5.15-the-plants-of-the-wild-landscapes.md)
 
 ### The ground underfoot (V4.81)
 

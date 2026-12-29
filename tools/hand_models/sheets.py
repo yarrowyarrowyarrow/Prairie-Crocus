@@ -230,29 +230,21 @@ def overview(names: list, plan: dict, before: Path, after: Path, title: str, was
     return im
 
 
-def table(names: list, before: Path, after: Path, was: str) -> str:
-    """The plan's table of triangles, the plant alone: as the release before drew
-    it in flower (the close frame's count less the ground's), and by ``check.py``
-    the model's whole build in the stage that has most of them, with that stage's
-    light one. Printed so no number in a plan is copied by hand. (The last column
-    was the far frame's count until V5.01: since V4.54 a far plant is a picture
-    of itself, and every plant's read the same.)"""
+def table(names: list) -> str:
+    """The plan's table of triangles, by ``check.py``: the model's whole build in
+    the stage that has most of them, with that stage's light one. Printed so no
+    number in a plan is copied by hand. (It also had what the release before drew,
+    a frame's count less the ground's, until the lawn round the bed had blades of
+    its own, V5.12: as many of those as stand in the frame went into the plant's.)"""
     import check
-    import model_references as mr
-    import shoot
     from tests import test_hand_models as t
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
-    plan = shoot.spec()
-    was_drawn, now = (json.loads((d / "counts.json").read_text(encoding="utf-8")) for d in (before, after))
-    ground = min((c["triangles"] for key, c in now.items() if key.endswith("_far")), default=0)
     got = check.built(t._STUBS + t._js("15j-byhand.js"), [[n, t._js(n)] for n in t._model_chunks()], check.sizes(names))
-    lines = [f"| Plant | {was} | Whole | Light |", "|---|---|---|---|"]
+    lines = ["| Plant | Whole | Light |", "|---|---|---|"]
     for sci in names:
-        frame = was_drawn.get(f"{mr.slug(sci)}_m{shoot.flower_month(rows[sci], plan.get(sci, {}))}_close")
         most = max(got[" ".join(sci.split()[:2]).lower()]["builds"], key=lambda b: b["whole"]["tris"])
-        lines.append(f"| {rows[sci]['common_name'].split(' (')[0]} | {frame['triangles'] - ground if frame else '?':{',' if frame else ''}} "
-                     f"| {most['whole']['tris']:,.0f} | {most['light']['tris']:,.0f} |")
+        lines.append(f"| {rows[sci]['common_name'].split(' (')[0]} | {most['whole']['tris']:,.0f} | {most['light']['tris']:,.0f} |")
     return "\n".join(lines)
 
 
@@ -287,7 +279,7 @@ def main(argv=None) -> int:
         page.save(out / name, quality=84)
         print(f"{out / name}: {page.size[0]} x {page.size[1]}")
     if not args.refs and not args.woody:   # with the copy the plan keeps: the plan's table too
-        print("\n" + table(args.names, Path(args.before), Path(args.after), args.was))
+        print("\n" + table(args.names))
     return 0
 
 

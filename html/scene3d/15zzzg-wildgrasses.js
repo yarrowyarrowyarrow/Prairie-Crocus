@@ -209,5 +209,13 @@
       oats: { gap: 0.0062, len: 0.0118, wid: 0.0025, n: [3, 2], anthers: 0.45 },
       col: { culm: '#94a874', h0: '#743c58', h1: '#a97c8a', h2: '#cdbab2', seed: '#d8ab58', dry: '#d6c49a', straw: '#cfa873', anther: '#e4552c' } },
   };
-  for (const key in KINDS) HAND_MODELS[key] = G.model(key, KINDS[key]);
+
+  HAND_MODELS['festuca idahoensis'] = G.model('festuca idahoensis', KINDS['festuca idahoensis']);
+  HAND_MODELS['festuca campestris'] = G.model('festuca campestris', KINDS['festuca campestris']);
+  HAND_MODELS['festuca occidentalis'] = G.model('festuca occidentalis', KINDS['festuca occidentalis']);
+  HAND_MODELS['koeleria spicata'] = G.model('koeleria spicata', KINDS['koeleria spicata']);
+  HAND_MODELS['poa alpina'] = G.model('poa alpina', KINDS['poa alpina']);
+  HAND_MODELS['poa secunda'] = G.model('poa secunda', KINDS['poa secunda']);
+  HAND_MODELS['glyceria elata'] = G.model('glyceria elata', KINDS['glyceria elata']);
+  HAND_MODELS['bouteloua curtipendula'] = G.model('bouteloua curtipendula', KINDS['bouteloua curtipendula']);
 })();
