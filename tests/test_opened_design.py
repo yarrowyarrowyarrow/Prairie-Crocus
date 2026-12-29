@@ -455,6 +455,17 @@ class NothingOfTheLastDesignStays(_TheWindow):
         self.assertTrue(self.win._on_new())
         self._is_clean()
 
+    def test_the_address_box_is_in_sight(self):
+        """*New*, and "1. Find your yard", over a page scrolled to its soil."""
+        bar = self.win.site_panel.info_page.verticalScrollBar()
+        self.win._modified = False
+        for how in (self.win._on_new,
+                    self.win.site_panel.focus_address_search):
+            bar.setRange(0, 500)            # a page nobody sees has no length
+            bar.setValue(400)
+            how()
+            self.assertEqual(bar.value(), 0)
+
     def test_an_opened_one(self):
         self._open(self._design())
         self._left_behind()

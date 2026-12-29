@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QSplitter,
     QMessageBox, QTabWidget, QDialog,
 )
-from PyQt6.QtCore import Qt, QTimer, QThread, QEvent
+from PyQt6.QtCore import Qt, QTimer, QEvent
 from PyQt6.QtGui import QAction, QKeySequence, QShortcut
 
 from src.map_widget       import MapWidget
@@ -136,8 +136,7 @@ class MainWindow(QMainWindow):
         # mix of multiple plant communities).
         self._pending_community_pattern_mix: list[dict] | None = None
 
-        # Edmonton offline download thread/worker (None when idle)
-        self._dl_thread: Optional[QThread] = None
+        # Edmonton offline download worker (None when idle)
         self._dl_worker = None
 
         # Per-concern controllers (Chunk 5 of the strengthening roadmap).

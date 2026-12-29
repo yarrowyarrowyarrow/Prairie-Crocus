@@ -1,6 +1,7 @@
 """
-qt_safety.py — emitting from a worker thread without crashing the app (V2.37),
-and taking a widget off its page without it opening as a window (V5.10).
+qt_safety.py — work beside the window without crashing the app (V2.37) or
+stopping it for good (:func:`thread_for`, V5.13), and taking a widget off its
+page without it opening as a window (V5.10).
 
 Photographs are fetched on threads of their own (`image_cache.Fetches`; the
 quiz's, on Qt's pool), which signal the UI when one lands. The fetch outlives
@@ -55,6 +56,55 @@ def emit_if_alive(owner, signal_name: str, *args) -> bool:
         return False
 
 
+_BESIDE = None
+
+
+def thread_for(worker, owner):
+    """A thread of ``owner``'s, not started yet, that does ``worker.run()`` and
+    ends: how the window has work done beside it. Connect the worker's signals,
+    and the thread's ``finished``, before ``start()``; both are let go of when
+    it is over, so whoever keeps the thread asks :func:`is_alive` first.
+
+    **The worker stays on the window's thread.** It was moved to its own
+    (``moveToThread``) in fourteen places, and died there once it had
+    answered. A Qt object that dies holds one of Qt's 131 locks while it tells
+    whatever it was connected from; where that is a thread made in Python, and
+    ``run`` a declared slot (five of the fourteen), the telling waits for
+    Python's lock. The window has that one, and when it needs the same one of
+    Qt's, each waits for the other and the app stands still for good (F505).
+    Opening a design did it in a use test, and on a small copy it took some
+    three thousand edits. Here nothing of Qt's dies beside the window, and the
+    thread asks nothing of Qt but a signal's ``emit``, which lets Python's lock
+    go first.
+
+    A *Cancel* button reaches a worker at work, too: a slot of an object on
+    another thread is called when that thread has time, which was when the
+    download was over."""
+    global _BESIDE
+    if _BESIDE is None:
+        from PyQt6.QtCore import QThread
+
+        class _Beside(QThread):
+            def __init__(self, worker, owner):
+                super().__init__(owner)
+                self.worker = worker
+
+            def start(self):
+                # Last, so that whoever else hears of the end still finds it.
+                self.finished.connect(self._over)
+                super().start()
+
+            def run(self):
+                self.worker.run()
+
+            def _over(self):
+                self.worker = None
+                self.deleteLater()
+
+        _BESIDE = _Beside
+    return _BESIDE(worker, owner)
+
+
 def put_away(widget) -> None:
     """Take ``widget`` out of the window now, and delete it when Qt can: how a
     page is emptied to be filled again.
@@ -74,13 +124,16 @@ def stop_threads(owner, timeout_ms: int = 5000) -> list[str]:
     of any that would not stop.
 
     Qt's response to a ``QThread`` object being destroyed while its thread is
-    still running is ``qFatal()`` — the process aborts. The window creates
-    worker threads in ten places (terrain fetch, region download, shade, shade
-    zones, generation, soil, buildings, wind, tree detection) and until V2.38
-    stopped **none** of them on close, so quitting mid-fetch aborted instead of
+    still running is ``qFatal()`` — the process aborts. The window has work
+    done beside it in fourteen places (:func:`thread_for`: the ground, the
+    downloads, shade, a plan, the water, the scan) and until V2.38 stopped
+    **none** of them on close, so quitting mid-fetch aborted instead of
     exiting. It showed up first as a test suite dying after its last test with
     "QThread: Destroyed while thread '' is still running", which is the same
     event: the window goes away, a worker is still going.
+
+    A worker that can be cancelled is, first (V5.13): a download went on to its
+    end, or to the end of the timeout, with the window waiting for it.
 
     **No ``terminate()``.** Killing a thread mid-statement can leave a SQLite
     write half-applied, and corrupting the user's catalogue to make an exit
@@ -98,6 +151,9 @@ def stop_threads(owner, timeout_ms: int = 5000) -> list[str]:
         try:
             if not thread.isRunning():
                 continue
+            cancel = getattr(getattr(thread, "worker", None), "cancel", None)
+            if cancel is not None:
+                cancel()
             thread.quit()
             if not thread.wait(timeout_ms):
                 stubborn.append(thread.objectName() or thread.__class__.__name__)

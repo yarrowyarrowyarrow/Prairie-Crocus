@@ -145,24 +145,10 @@ def fetch_wind_for_site(main) -> None:
         return
     main.analysis_panel.set_wind_status("Fetching wind data…")
 
-    from PyQt6.QtCore import QThread
-    thread = QThread(main)
+    from src.qt_safety import thread_for
     worker = _WindFetchWorker(lat, lng)
-    worker.moveToThread(thread)
-    main._wind_thread = thread
-    main._wind_worker = worker
-
-    def _done():
-        worker.deleteLater()
-        thread.deleteLater()
-        main._wind_worker = None
-        main._wind_thread = None
-
-    thread.started.connect(worker.run)
     worker.done.connect(lambda result: _refreshed(main, result))
-    worker.done.connect(thread.quit)
-    thread.finished.connect(_done)
-    thread.start()
+    thread_for(worker, main).start()
 
 
 try:

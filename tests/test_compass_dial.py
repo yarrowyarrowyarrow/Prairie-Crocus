@@ -69,7 +69,9 @@ class TheDial(unittest.TestCase):
 
     def test_its_mark_is_on_the_side_the_wind_comes_from(self):
         """Read off the picture: what is drawn in the wind's own colour, at the
-        rim, is on the side the value names."""
+        rim, is on the side the value names. Short of the letters: a screen's
+        smoothing gives them coloured edges, and the W's were taken for the
+        mark on GitHub's machine."""
         from PyQt6.QtGui import QColor
         from src import compass_dial
         blue = QColor(compass_dial._WIND)
@@ -82,7 +84,8 @@ class TheDial(unittest.TestCase):
                 for j in range(picture.height()):
                     c = picture.pixelColor(i, j)
                     dx, dy = i / k - 48, j / k - 48
-                    if math.hypot(dx, dy) > 30 and abs(c.red() - blue.red()) \
+                    if 30 < math.hypot(dx, dy) < 35 \
+                            and abs(c.red() - blue.red()) \
                             + abs(c.green() - blue.green()) \
                             + abs(c.blue() - blue.blue()) < 40:
                         x, y, n = x + dx, y + dy, n + 1

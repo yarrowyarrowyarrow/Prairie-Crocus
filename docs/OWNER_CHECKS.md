@@ -196,6 +196,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: twelve columns, blue with white standing on them in the cold months, a figure over each and none touching another; the growing months marked; two lines under it.
   - Wrong if: a figure lies on a column or on another figure, or the snow cannot be told from the rain.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F435)
+- [ ] **V5.13 or later, internet on → tick Advanced tools → Site → Site Info → Details → *⬇ Download soil data (offline)* → after a few seconds *Cancel*.**
+  - Should see: "Stopping…" at once, then "Download stopped." and the download's button back. The building and the contour downloads were stopped this way here; the soil's site could not be reached.
+  - Wrong if: nothing happens until the download is over. And whenever the app stands still for good, after a move of a plant or as a yard opens: say what you had just done. Until V5.13 it could.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F505)
 
 ## The Design tab (V5.03)
 

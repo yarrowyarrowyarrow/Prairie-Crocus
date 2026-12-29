@@ -65,7 +65,7 @@ GUI: src/generate_design_dialog.py  (where, how full by cover, front or
 src/controllers/generation.py  GenerationController.open_dialog
   │   persists goals → site_config["priorities"], hands over existing features (F5)
   ▼
-src/generate_worker.py  GenerateWorker on a QThread
+src/generate_worker.py  GenerateWorker, beside the window (qt_safety.thread_for)
   ▼
 src/llm_design.py  generate_design_offline(…)
   │ 1. zone context up front: elevation grid + wet/dry zones (src/zoning.py),

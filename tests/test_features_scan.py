@@ -290,12 +290,12 @@ class TestTheScanRunsOnItsThreads(unittest.TestCase):
             loop = QEventLoop()
             poll = QTimer()
             poll.timeout.connect(
-                lambda: loop.quit() if main._scan_jobs is None else None)
+                lambda: None if main._scan_jobs else loop.quit())
             poll.start(10)
             QTimer.singleShot(5000, loop.quit)
             loop.exec()
             poll.stop()
-        self.assertIsNone(main._scan_jobs, "the scan never finished")
+        self.assertFalse(main._scan_jobs, "the scan never finished")
         return asked, applied, main
 
     def test_the_tool_in_hand_is_put_down(self):

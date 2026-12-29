@@ -23,8 +23,8 @@ the 3D view useful for lawn-to-habitat persuasion:
     once edits pause (``src/follow_design.py``, F89).
 
 The scene itself comes from :func:`src.scene_contract.build_scene` — the
-window owns no geometry. Terrain is fetched cache-first on a worker
-QThread (``zoning.scene_elevation_grid``: since V4.26 the fine heights, out
+window owns no geometry. Terrain is fetched cache-first beside the window
+(``zoning.scene_elevation_grid``: since V4.26 the fine heights, out
 to the trees and buildings round the outline) and the scene is re-pushed
 when it lands, so opening the window never blocks the UI on the network.
 It is fetched again when the design no longer fits the ground held
@@ -39,13 +39,14 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from PyQt6.QtCore import Qt, QThread, QSettings, QTimer
+from PyQt6.QtCore import Qt, QSettings, QTimer
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QComboBox, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
 from src.map3d_widget import Map3DWidget
+from src.qt_safety import thread_for
 from src.scene3d_workers import (PhotoWarmWorker as _PhotoWarmWorker,
                                  TerrainWorker as _TerrainWorker)
 from src.scene3d_slider_marks import TimeMarks, marked
@@ -108,7 +109,6 @@ class Scene3DWindow(QWidget):
         #: opened (V4.88, ``scene3d_early_flow``): opening it asks in full.
         self._ground_early = False
         self._thread = None
-        self._worker = None
         self._photo_thread = None
         self._photo_worker = None
         #: The scene that stands (``make_flow.standing``, ``brief``; ``_scene``).
@@ -666,12 +666,9 @@ class Scene3DWindow(QWidget):
         where, self._ground_early = self._ground_to_read(self._ground_early), False
         if where is None:
             return
-        self._thread = QThread(self)
-        self._worker = _TerrainWorker(*where)
-        self._worker.moveToThread(self._thread)
-        self._thread.started.connect(self._worker.run)
-        self._worker.done.connect(self._on_terrain_done)
-        self._worker.done.connect(self._thread.quit)
+        worker = _TerrainWorker(*where)
+        worker.done.connect(self._on_terrain_done)
+        self._thread = thread_for(worker, self)
         self._thread.finished.connect(self._cleanup_thread)
         self._thread.start()
 
@@ -695,12 +692,9 @@ class Scene3DWindow(QWidget):
         """
         if self._photo_thread is not None:
             return
-        self._photo_thread = QThread(self)
         self._photo_worker = _PhotoWarmWorker()
-        self._photo_worker.moveToThread(self._photo_thread)
-        self._photo_thread.started.connect(self._photo_worker.run)
         self._photo_worker.batch.connect(self._on_photos_warmed)
-        self._photo_worker.done.connect(self._photo_thread.quit)
+        self._photo_thread = thread_for(self._photo_worker, self)
         self._photo_thread.finished.connect(self._cleanup_photo_thread)
         self._photo_thread.start()
 
@@ -712,16 +706,10 @@ class Scene3DWindow(QWidget):
             self._maker.beside(make_flow.FOLLOWS, "photos", *self._cards_for(scene, again=True))
 
     def _cleanup_photo_thread(self):
-        if self._photo_thread is not None:
-            self._photo_thread.deleteLater()
-        self._photo_thread = None
-        self._photo_worker = None
+        self._photo_thread = self._photo_worker = None
 
     def _cleanup_thread(self):
-        if self._thread is not None:
-            self._thread.deleteLater()
         self._thread = None
-        self._worker = None
         # The design may have moved on while its ground was read (V4.26):
         # another design opened, a scan farther out. Not once closed, and
         # not after a read that failed (offline): the next edit asks again,
@@ -750,7 +738,6 @@ class Scene3DWindow(QWidget):
             self._fly_timer.stop()
         t = self._thread
         if t is not None and t.isRunning():
-            t.quit()
             t.wait(2000)
         # The warmer sleeps between requests on a cancellable wait, so this
         # returns promptly rather than blocking on an in-flight download.
@@ -758,7 +745,6 @@ class Scene3DWindow(QWidget):
             self._photo_worker.cancel()
         pt = self._photo_thread
         if pt is not None and pt.isRunning():
-            pt.quit()
             pt.wait(3000)
         super().closeEvent(event)
 

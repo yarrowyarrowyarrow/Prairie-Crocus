@@ -46,10 +46,11 @@ pure core must stay Qt-free and headlessly testable.
 2. **Downloader** (`*_downloader.py`) — a **pure `download_*` function** (the
    network fetch/opener is an injectable kwarg) *plus* a thin Qt
    `QObject`/`pyqtSignal` worker defined only when PyQt6 imports. The pure
-   function is unit-tested headlessly; the worker just wraps it for a QThread.
+   function is unit-tested headlessly; the worker just wraps it, to be run
+   beside the window.
 3. **Flow** (`*_flow.py`) — free functions taking `main` (the MainWindow),
    kept **off** the controllers so they stay under the line limit. Wires
-   the worker on a `QThread` with `progress`/`finished`/`error`/`cancel`, and
+   the worker (`qt_safety.thread_for`) with `progress`/`finished`/`error`/`cancel`, and
    provides the per-use "serve from pack if present" fast path.
 
 ### `src/tile_store.py` — the shared primitives (buildings + terrain)
@@ -143,10 +144,12 @@ when the pack is absent so the chain continues.
    (`progress`/`finished`/`error` signals, `cancel()`). Mark complete only if
    the loop ran to the end (respect `should_cancel`).
 4. **Write the flow** (`src/<thing>_flow.py`): a `start_<thing>_download(main)`
-   that wires the worker on a `QThread` (copy `soil_flow.start_soil_download` /
-   `building_flow.start_building_download` signal wiring verbatim — thread/worker
-   state on `main._<thing>_dl_thread`/`_worker`, disconnect the cancel button in
-   the `finished`-thread cleanup), and a per-use "serve from pack" helper.
+   that has the worker run beside the window (copy `soil_flow.start_soil_download` /
+   `building_flow.start_building_download`: `qt_safety.thread_for(worker, main)`,
+   the cancel button connected to `worker.cancel` and let go of when the thread is
+   over, "Download stopped." where it was), and a per-use "serve from pack" helper.
+   **Ask `should_cancel` often**, inside one large file too: the soil archive is read
+   a megabyte at a time so that a *Cancel* is heard in the middle of it.
 5. **Insert into the fetch chain** at the front, with an honest `source`.
 6. **Test headlessly** (next section).
 7. If the pack is a **seeded/derived DB table** (not a standalone file), it also
@@ -192,7 +195,7 @@ no Qt**. Patterns from the existing tests:
 | `src/building_downloader.py` | Pure `download_region` + `BuildingDownloadWorker`. |
 | `src/building_flow.py` | `start_building_download` (the scan reads the pack in `scan_sources.map_items`). |
 | `src/terrain_store.py` | `TerrainStore` (staging→commit contours + SRTM cache) + tile geometry helpers. |
-| `src/terrain_downloader.py` | Edmonton LiDAR bulk downloader (Socrata + bundled-seed fallback). |
+| `src/terrain_downloader.py` | Edmonton LiDAR bulk downloader (Socrata + bundled-seed fallback). **Whole, or what was there before** (V5.13): a page that does not come is asked for again and then said, never taken for the end, and the finished contours stay until the new ones are all there (`tests/test_contour_download.py`). |
 | `src/soil_grid.py` | GeoTIFF pack sampler (`sample_soil`, `has_soil_pack`, `soil_pack_dir`). |
 | `src/soil_downloader.py` | Pure `download_soil_pack(opener=)` + `SoilDownloadWorker`. |
 | `src/soil_flow.py` | `apply_soil_site_fields` + `start_soil_download`. |

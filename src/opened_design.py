@@ -121,6 +121,7 @@ def empty(main) -> None:
     main.map_widget.clear_measure()
     main.map_widget.clear_site_pin()
     main.site_panel.clear_pin()
+    main.site_panel.info_page.verticalScrollBar().setValue(0)   # its address
     main.plant_panel.clear_placed()
     main.plant_panel.set_zone(None)
     main.plant_panel.set_autodetected_ecoregion("")   # drop the pin's region

@@ -183,7 +183,7 @@ class TheWindow(unittest.TestCase):
         self.project = {"features": [tree(*pt(90, 30))]}
         self.ring = RING
         win = types.SimpleNamespace(
-            _thread=None, _worker=None, _elevation=None, _terrain_box=None,
+            _thread=None, _elevation=None, _terrain_box=None,
             _fetch_box=None, _fetch_ok=False, _ground_early=False,
             _main=types.SimpleNamespace(_project=self.project),
             _boundary_latlng=lambda _project=None: self.ring,
@@ -196,7 +196,7 @@ class TheWindow(unittest.TestCase):
         win._on_terrain_done = lambda e: W.Scene3DWindow._on_terrain_done(win, e)
         win._cleanup_thread = lambda: W.Scene3DWindow._cleanup_thread(win)
         self.win = win
-        patches = [mock.patch.object(W, "QThread"),
+        patches = [mock.patch.object(W, "thread_for"),
                    mock.patch.object(W, "_TerrainWorker")]
         self.worker = patches[1].start()
         patches[0].start()

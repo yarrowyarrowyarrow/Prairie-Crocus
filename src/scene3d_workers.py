@@ -3,7 +3,7 @@ src/scene3d_workers.py — the 3D preview's two background jobs (V3.08).
 
 Moved out of ``src/scene3d_window.py`` unchanged, when that window sat at its
 950-line ceiling and the preview's next change (following the design, F89)
-needed room. Both run on a ``QThread`` the window owns:
+needed room. Both run beside the window (``qt_safety.thread_for``):
 
   * :class:`TerrainWorker` — the ground under the scene, cache first;
   * :class:`PhotoWarmWorker` — the catalogue's species photos into the cache,
@@ -48,7 +48,6 @@ class PhotoWarmWorker(QObject):
     doing that ~380 times would rebuild the whole dossier for each one.
     """
     batch = pyqtSignal()
-    done = pyqtSignal()
     _BATCH = 12
 
     def __init__(self):
@@ -66,7 +65,6 @@ class PhotoWarmWorker(QObject):
                         cancel_event=self._cancel).run()
         except Exception:      # noqa: BLE001 — photos are a nicety, never a dep
             pass
-        self.done.emit()
 
     def _progress(self, done, _total, newly_cached):
         if newly_cached and done % self._BATCH == 0:

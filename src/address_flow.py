@@ -19,9 +19,10 @@ from __future__ import annotations
 
 import time
 
-from PyQt6.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 
 from src import address_book
+from src.qt_safety import thread_for
 
 
 class GeocodeWorker(QObject):
@@ -172,31 +173,12 @@ def clicked(main, lat: float, lng: float) -> None:
 def look_up(main, lat: float, lng: float) -> None:
     """Find the address of a pin put down by hand, off the UI thread, and
     give it to the pin (``_on_pin_reverse_geocode_done``)."""
-    from src.site_panel import _safe_is_running
-    before, thread = (getattr(main, "_revgeo_worker", None),
-                      getattr(main, "_revgeo_thread", None))
-    main._revgeo_worker = main._revgeo_thread = None
-    if before is not None:
+    before = getattr(main, "_revgeo_worker", None)
+    if before is not None:                  # another pin's: nobody wants it
         try:
             before.results.disconnect()
         except (TypeError, RuntimeError):
             pass
-    # isRunning() on a QThread whose C++ side is gone raises, which used to
-    # crash the app on a second pin soon after the first.
-    if _safe_is_running(thread):
-        try:
-            thread.quit()
-        except RuntimeError:
-            pass
-    thread = QThread(main)
-    worker = _LookUpWorker(lat, lng)
-    worker.moveToThread(thread)
-    thread.started.connect(worker.run)
+    worker = main._revgeo_worker = _LookUpWorker(lat, lng)
     worker.results.connect(main._on_pin_reverse_geocode_done)
-    # Torn down by its own signals (the pattern of site_panel._start_fetch).
-    worker.results.connect(thread.quit)
-    worker.results.connect(worker.deleteLater)
-    thread.finished.connect(thread.deleteLater)
-    main._revgeo_worker = worker
-    main._revgeo_thread = thread
-    thread.start()
+    thread_for(worker, main).start()

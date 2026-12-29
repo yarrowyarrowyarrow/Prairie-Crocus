@@ -226,18 +226,23 @@ modules now run under unittest and in the suite.
 **Rule:** new tests are `unittest.TestCase` subclasses, full stop.
 "OK (0 tests)" is a failure mode, not a pass: read the count.
 
-## 15. QThread workers garbage-collected mid-flight
+## 15. QThread workers garbage-collected mid-flight, and frozen by their own cleanup
 
 Background fetches crashed the app intermittently and unreproducibly:
 the Python-side `QThread`/worker objects weren't referenced anywhere,
 so the GC destroyed them while the OS thread still ran.
 
-**Scar:** the worker pattern in `src/wind_flow.py` and
-`src/controllers/generation.py` — hold `main._<x>_thread` /
-`self._thread` refs, tear down via `finished → deleteLater`.
-**Rule:** copy the canonical worker verbatim, including the cleanup
-lines that look optional. Intermittent crashes near threads = missing
-reference, not a Qt bug. (See `add-feature`, `external-data`.)
+**Scar:** the worker pattern, copied into fourteen places by V5.13: hold
+`main._<x>_thread` refs, tear down via `finished → deleteLater`.
+**And that pattern froze the app** (V5.13, F505): with the worker moved to
+its thread, `deleteLater` had it die there, holding one of Qt's locks
+while it asked for Python's, and the window held Python's while it asked
+for that one of Qt's. Seen once in a whole use test, on opening a design;
+one job in three thousand on the Mac's Qt. It was found by looking at
+both threads in a debugger and reading what each was waiting for.
+**Rule:** `qt_safety.thread_for(worker, owner).start()`, and nothing
+else: it holds what must be held, and nothing of Qt's dies beside the
+window. (See `add-feature`, `external-data`.)
 
 ## 16. The top-band design (V2.20)
 

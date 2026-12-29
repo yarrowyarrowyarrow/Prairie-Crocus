@@ -32,11 +32,19 @@ SOIL_PACK_SOURCES = [
 from src.http_utils import _USER_AGENT  # one identity (V3.31, FN-6)  # noqa: E402
 
 
-def _default_opener(url: str) -> bytes:
+def _default_opener(url: str, should_cancel: Optional[Callable] = None) -> bytes:
+    """The file a megabyte at a time, so that *Cancel* is heard on the way:
+    the archive is one large file, and was read in one piece (V5.13)."""
     import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    pieces = []
     with urllib.request.urlopen(req, timeout=120) as resp:
-        return resp.read()
+        while not (should_cancel and should_cancel()):
+            piece = resp.read(1 << 20)
+            if not piece:
+                break
+            pieces.append(piece)
+    return b"".join(pieces)
 
 
 def _write_tifs_from_zip(blob: bytes, dest_dir: str) -> int:
@@ -60,7 +68,7 @@ def download_soil_pack(dest_dir: str, sources: Optional[list] = None, *,
     injectable for tests; ``on_progress(done, total, text)`` and
     ``should_cancel()`` are optional."""
     sources = sources or SOIL_PACK_SOURCES
-    opener = opener or _default_opener
+    opener = opener or (lambda url: _default_opener(url, should_cancel))
     os.makedirs(dest_dir, exist_ok=True)
     written = 0
     total = len(sources)
@@ -73,6 +81,8 @@ def download_soil_pack(dest_dir: str, sources: Optional[list] = None, *,
             blob = opener(url)
         except Exception:  # noqa: BLE001 — one bad source shouldn't kill the run
             continue
+        if should_cancel and should_cancel():      # a part of a file
+            return written
         if url.lower().endswith(".zip"):
             written += _write_tifs_from_zip(blob, dest_dir)
         elif url.lower().endswith((".tif", ".tiff")):
@@ -102,21 +112,21 @@ if _HAVE_QT:
 
         def __init__(self):
             super().__init__()
-            self._cancel = False
+            self.cancelled = False
 
         def cancel(self) -> None:
-            self._cancel = True
+            self.cancelled = True
 
         def run(self) -> None:
             try:
                 n = download_soil_pack(
                     soil_pack_dir(),
                     on_progress=lambda d, t, msg: self.progress.emit(d, t, msg),
-                    should_cancel=lambda: self._cancel)
+                    should_cancel=lambda: self.cancelled)
             except Exception as exc:  # noqa: BLE001
                 self.error.emit(f"Soil download failed: {exc}")
                 return
-            if self._cancel:
+            if self.cancelled:
                 return
             if n == 0:
                 self.error.emit(

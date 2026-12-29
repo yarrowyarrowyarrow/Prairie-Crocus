@@ -49,6 +49,7 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 | **3D: walking and flying** | Yes, for delight | A gardener walks in from the street, and through the fence now. The bee's count of nectar, flower by flower, is the one thing nobody else has |
 | **3D: the Flyover** | Yes, since this release | It goes round the garden, close, over the roofs and not round them |
 | **Saving and losing** | Yes, very, since this release | I killed the app with a plan unsaved. The next start offered it back, by name, at the top. But *Open…* over unsaved work threw it away without a word, a plan of 279 plants. It asks now, and offers to save it |
+| **Staying up** | Yes, since this release | In all these hours it froze once, for good, as I opened a yard: two halves of the program each waiting for the other. It was rare and could come at any moment, after a move of a plant as well. I could make it happen on purpose, so I know that it is mended |
 
 ## What matters most
 

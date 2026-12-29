@@ -140,10 +140,10 @@ class TestThePanelSaysWhich(unittest.TestCase):
     def _settle(self, panel, end):
         """Let the search's thread stop before the panel goes: a QThread
         destroyed while running ends the process (CLAUDE.md, V2.40)."""
-        from src.site_panel import _safe_is_running
-        while _safe_is_running(panel._geo_thread) and time.monotonic() < end:
-            self._app.processEvents()
-            time.sleep(0.01)
+        from src.qt_safety import stop_threads
+        self.assertEqual(stop_threads(
+            panel, int(1000 * max(1.0, end - time.monotonic()))), [])
+        self._app.processEvents()
 
     def test_offline_it_says_it_could_not_search(self):
         from src.site_panel import SitePanel
