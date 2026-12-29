@@ -262,6 +262,18 @@ class WhereTheWaterGoes(unittest.TestCase):
         street = replace(r, overflow=dict(r.overflow, exit="street"))
         self.assertNotIn("neighbour", " ".join(W.short(street)))
 
+    def test_what_it_spills_back_at_the_house_is_said(self):
+        """Behind the ⓘ alone until F478 (V5.13): the row said the water runs
+        into the rain garden, and nothing of the garden's running back."""
+        from dataclasses import replace
+        r = follow([area("rain_garden", 14, 10, 17, 14)])
+        back = replace(r, overflow=dict(r.overflow, ends=R.AGAINST, exit="",
+                                        against="the house"))
+        self.assertIn("When it fills in a heavy rain, the overflow stands "
+                      "against the house: lead that away from it, with a "
+                      "swale.", W.short(back))
+        self.assertNotIn("stands against", " ".join(W.short(r)))
+
     def test_over_paving_it_is_said(self):
         r = follow([area("patio", 12, 9, 16, 15, surface="concrete")])
         self.assertEqual(r.crosses, ["the patio"])

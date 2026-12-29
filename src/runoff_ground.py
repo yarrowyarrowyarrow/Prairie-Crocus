@@ -394,6 +394,15 @@ def _run(ground: Ground, rc: tuple, start: tuple, lot, street,
         length += _metres(path[-1], p)
         path.append(p)
 
+    def out(p) -> bool:
+        """Goes to ``p`` and ends where that is off the lot, by which side."""
+        nonlocal ends, exit_
+        if lot is None or in_ring(*p, lot):
+            return False
+        ends, exit_ = LEAVES, exit_side(lot, path[-1], p, street)
+        go(p)
+        return True
+
     while True:
         words = ground.paved.get(rc)
         if words and words not in crosses:
@@ -428,10 +437,14 @@ def _run(ground: Ground, rc: tuple, start: tuple, lot, street,
             break
         if pond[rc[0]][rc[1]]:
             for cell in _pool_bottom(ground, rc):
-                go(hydrology.cell_latlng(elev, *cell))
+                p = hydrology.cell_latlng(elev, *cell)
+                if out(p):                  # the gutter of the street (F478)
+                    break
+                go(p)
                 rc = cell
-            against = _wall_near(ground, rc)
-            ends = AGAINST if against else POOLS
+            if ends != LEAVES:
+                against = _wall_near(ground, rc)
+                ends = AGAINST if against else POOLS
             break
         nxt = rec[rc[0]][rc[1]]
         if nxt is None:
@@ -442,10 +455,7 @@ def _run(ground: Ground, rc: tuple, start: tuple, lot, street,
             break
         seen.add(nxt)
         p = hydrology.cell_latlng(elev, *nxt)
-        if lot is not None and not in_ring(*p, lot):
-            exit_ = exit_side(lot, path[-1], p, street)
-            go(p)
-            ends = LEAVES
+        if out(p):
             break
         stride = _metres(path[-1], p)
         go(p)

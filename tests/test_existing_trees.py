@@ -231,6 +231,46 @@ class TestTheCrownItIsGrownAs(unittest.TestCase):
         self.assertEqual(plants[0]["mature_height_m"], 13.7)
 
 
+class TestATreeNobodyHasSaid(unittest.TestCase):
+    """F479 (V5.13): on a scanned lot up to half the trees have no kind, and in
+    3D each was a black pole with a dozen black clumps, between crowns drawn
+    limb by limb. The use test took them for palms."""
+
+    def test_it_is_grown_as_the_others_are_at_its_own_size(self):
+        look = et.plain_look("", 3.0, -4.0, 9.4, 3.6)
+        d = look["drawn"]
+        self.assertEqual(d["body"], tree_habit.BODY)
+        self.assertIn(d["form"], tree_habit.SHAPES)
+        self.assertIn(d["limbs"], tree_habit.LIMBS)
+        self.assertEqual(d["spray"], "leaf", "leaves, as nobody said needles")
+        self.assertFalse(d["catkins_hang"])
+        self.assertEqual((d["height_m"], d["canopy_m"], d["x"], d["y"]),
+                         (9.4, 3.6, 3.0, -4.0))
+        self.assertEqual((d["mature_h"], d["mature_w"]), et.grown_as(9.4, 3.6))
+
+    def test_the_wider_it_is_the_lower_its_crown_begins(self):
+        clear = [et.plain_look("", 0, 0, 12.0, w)["drawn"]["clear"]
+                 for w in (3.0, 6.0, 9.0, 12.0)]
+        self.assertEqual(clear, sorted(clear, reverse=True))
+        self.assertEqual(clear[0], et.PLAIN_CROWN["crown_clear"])
+        self.assertGreaterEqual(12.5 * clear[-1], et.HEADROOM_M - 0.05)
+
+    def test_it_is_as_light_as_a_tree_and_no_kinds_green(self):
+        def rgb(hexed):
+            return [int(hexed[i:i + 2], 16) for i in (1, 3, 5)]
+
+        def light(c):
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        crown, bark = rgb(et.UNKNOWN_COLOUR), rgb(et.UNKNOWN_BARK)
+        self.assertGreater(light(crown), 145)
+        self.assertGreater(light(bark), 115)
+        self.assertLess(max(crown) - min(crown), 30, "neutral")
+
+    def test_a_conifer_with_no_row_to_draw_it_keeps_the_viewers_own(self):
+        self.assertEqual(et.plain_look("evergreen", 0, 0, 9.0, 4.0),
+                         {"color": et.KNOWN_COLOUR})
+
+
 class _Main:
     def __init__(self, props):
         self._project = {"features": [{

@@ -1242,6 +1242,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: every bed about as full as the next, plants all along the strip too, with room between them everywhere.
   - Wrong if: the beds at the front are full while one at the back or the side has two or three plants or none.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F477)
+- [ ] **A scanned yard → See it in 3D → From above, then look for a pale grey-green tree, click it, and look again with Season on January.**
+  - Should see: a full round crown on a grey trunk, as well made as the trees beside it, plainer in colour, and still in leaf in January. Its card says to tell the app what it is. Do that (on the map: right-click the tree → Tree details…) and it becomes that kind.
+  - Wrong if: any tree is a dark pole with a few clumps on it, like a palm.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F479)
 - [ ] **Your own yard, outlined and scanned → Plan my yard → *Anywhere in my yard outline* → Plan my yard → See it in 3D → 🚶 Walk → walk from the street to the back yard past the house.**
   - Should see: bare ground about a door's width along the house's wall, with the plants on the fence's side of it, and none at all where the gap is a narrow one. *About this plan* begins "In your yard outline, with room left to walk past the house". On the map your own house says House and the neighbours' say Building.
   - Wrong if: plants stand against the wall all the way along, the open strip runs through the middle of the front or the back yard, or another house than yours is called House.

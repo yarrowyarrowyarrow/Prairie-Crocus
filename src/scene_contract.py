@@ -702,8 +702,8 @@ def build_scene(project: dict, *, year: int = 0,
             # Existing trees are mature with no modelled colony spread.
             "scale_factor": 1.0, "spread_factor": 1.0, "spread_rate": 0.0,
             "growth_curve": "steady",
-            "color": (existing_trees.UNKNOWN_COLOUR if not fol
-                      else existing_trees.KNOWN_COLOUR),
+            # A plain crown in a neutral colour where nobody has said its kind.
+            **existing_trees.plain_look(fol, x, y, height, canopy),
             "flower_color": "", "flower_form": "none",
             "bloom_start": 0, "bloom_end": 0,
             "opacity": 1.0, "existing": True,

@@ -50,9 +50,17 @@ _FOLIAGE_OF = {CONIFER: "evergreen", BROADLEAF: "deciduous", NOT_SURE: ""}
 #: which tree it is: the region's commonest of each, both read (V3.50).
 STAND_INS = {"evergreen": "Picea glauca", "deciduous": "Populus tremuloides"}
 
-#: An unknown tree's crown colour: neither a conifer's blue-green nor a
-#: broadleaf's yellow-green.
-UNKNOWN_COLOUR = "#6b7d6a"
+#: An unknown tree's crown and bark: neither a conifer's blue-green nor a
+#: broadleaf's yellow-green, and as light as a tree in a yard is. Until V5.13
+#: (F479) they were a third darker and drew as near black.
+UNKNOWN_COLOUR = "#93a58f"
+UNKNOWN_BARK = "#8a8176"
+#: The crown it is drawn with: a yard tree's most usual, and no kind's own.
+PLAIN_CROWN = {"crown_shape": "rounded", "limb_habit": "spreading",
+               "crown_clear": 0.3, "woody_stems": 1, "leaf_shape": "ovate",
+               "leaf_size_cm": 6.0, "leaf_arrangement": "alternate"}
+#: How wide that crown is for its height where it is bare as far as that.
+PLAIN_WIDE = 0.5
 #: A conifer's or broadleaf's crown when no catalogue row could draw it (the
 #: muted green existing trees had before V3.81).
 KNOWN_COLOUR = "#4e6e52"
@@ -217,6 +225,28 @@ def grown_as(height_m: float, canopy_m: float) -> tuple:
     height_m, canopy_m = max(0.5, float(height_m)), max(0.1, float(canopy_m))
     high = near(height_m, _GROWN_HIGH_M)
     return round(high, 3), round(high * near(canopy_m / height_m, _GROWN_WIDE), 3)
+
+
+def plain_look(foliage: str, x: float, y: float, height_m: float,
+               canopy_m: float) -> dict:
+    """The colours and the crown of a tree drawn with no catalogue row: one
+    nobody has said the kind of, or (``foliage``: with no database) a conifer
+    or a broadleaf tree, which keeps the crown the viewer has for it.
+
+    The first had the viewer's oldest tree until V5.13 (F479), a pole with a
+    dozen dark clumps at its top, between crowns drawn from what was read; on a
+    scanned lot up to half the trees are that. It is drawn as they are, limb by
+    limb (``tree_habit``), at the size that was measured."""
+    if foliage:
+        return {"color": KNOWN_COLOUR}
+    from src import tree_habit
+    high, wide = grown_as(height_m, canopy_m)
+    crown = dict(PLAIN_CROWN, x=round(x, 2), y=round(y, 2),
+                 height_m=height_m, canopy_m=canopy_m, existing=True)
+    crown["crown_clear"] = bare_trunk(crown["crown_clear"], PLAIN_WIDE,
+                                      wide / high, high)
+    return {"color": UNKNOWN_COLOUR, "bark_color": UNKNOWN_BARK,
+            "drawn": tree_habit.drawn_block(crown, crown["crown_shape"])}
 
 
 def drawn_as(props: dict) -> tuple:

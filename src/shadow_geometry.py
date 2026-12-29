@@ -211,9 +211,10 @@ def cast_tree_shadow(center_xy, radius_m: float, height_m: float,
     shadow is the union of:
 
       * a thin trunk shadow from the base out to the crown base, and
-      * the canopy: the convex hull of a full-radius disk at the crown's widest
-        height and a single apex point at the very tip — full width near the
-        trunk, narrowing to a point at the far end.
+      * the canopy: the convex hull of the trunk's width at the crown's base, a
+        full-radius disk at the crown's widest height and a single apex point at
+        the very tip. A slender tree's disk ends short of the trunk's streak, so
+        without the base a ring of sun lay across its shadow (V5.13, F478).
 
     Returns a shapely (Multi)Polygon, or ``None`` when the sun is too low or
     inputs are unusable."""
@@ -235,14 +236,14 @@ def cast_tree_shadow(center_xy, radius_m: float, height_m: float,
     try:
         parts = []
         # Canopy: full-radius disk at the crown's widest height, hulled with the
-        # apex point at the tip → a teardrop tapering to a point.
-        crown = Point(*_at(_TREE_CROWN_FRAC)).buffer(r)
-        apex = Point(*_at(1.0))
-        canopy = unary_union([crown, apex]).convex_hull
-        parts.append(canopy)
-        # Trunk: a thin streak from the base to the crown base.
+        # crown's base and the apex point at the tip → tapering to a point.
         trunk_w = max(0.2, r * _TREE_TRUNK_W)
         base, crown_base = Point(*_at(0.0)), Point(*_at(_TREE_TRUNK_FRAC))
+        crown = Point(*_at(_TREE_CROWN_FRAC)).buffer(r)
+        apex = Point(*_at(1.0))
+        parts.append(unary_union(
+            [crown_base.buffer(trunk_w), crown, apex]).convex_hull)
+        # Trunk: a thin streak from the base to the crown base.
         trunk = unary_union([base, crown_base]).convex_hull.buffer(trunk_w)
         if not trunk.is_empty:
             parts.append(trunk)
