@@ -88,6 +88,26 @@ def catalogue_scope() -> dict:
             if home and home.defaults.get("local_natives_only") else {})
 
 
+def left_out_words(query: str, rows) -> str:
+    """What a list says of a plant looked for by name that it leaves out for
+    not being on the region's list (V5.13, F499), or ``""``. ``rows`` is what
+    the search finds with the scope off. It had said that no plant's name
+    contains "Meadowsweet", to a person holding the nursery's label."""
+    from src import region                                   # noqa: PLC0415
+    wanted = " ".join((query or "").lower().split())
+    names = [r["common_name"] for r in rows or []
+             if wanted and any(wanted in (r.get(k) or "").lower()
+                               for k in ("common_name", "scientific_name"))]
+    home = region.default()
+    if not names or not home:
+        return ""
+    if len(names) > 3:
+        names = names[:2] + [f"{len(names) - 2} more like them"]
+    who = " and ".join([", ".join(names[:-1]), names[-1]] if names[1:] else names)
+    return (f"{who} {'are' if names[1:] else 'is'} not on the list of plants "
+            f"native around {home.short}, and only those are offered here.")
+
+
 # ── Around a place ───────────────────────────────────────────────────────────
 
 def around_tip(place: str = EDMONTON) -> str:

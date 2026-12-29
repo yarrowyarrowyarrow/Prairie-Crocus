@@ -148,9 +148,13 @@ def short(r: Runoff) -> list:
     :func:`unknown_line`), and what to do about it. :func:`words` is how that
     was worked out, behind the ⓘ."""
     out = [] if r.ends == UNKNOWN else [route(r)]
+    if r.barrels:
+        out.insert(0, "The rain barrel at its foot takes the first "
+                   f"{BARREL_L:,.0f} litres." if r.barrels == 1 else
+                   f"The {r.barrels} rain barrels at its foot take the first "
+                   f"{r.barrels * BARREL_L:,.0f} litres.")
     if r.lead_stop:
-        out.append(f"There is room to lead it only {_m(r.lead_m)} out, "
-                   f"before {r.lead_stop}.")
+        out.append(_lead_words(r))
     elif r.ends == AGAINST or r.along:
         out.append("Lead it further out: a longer extension, or a swale.")
     if _onto_neighbour(r):
@@ -181,6 +185,14 @@ def unknown_line(results: list) -> str:
     return f"{said.replace('its water', 'the water')} {WATCH}"
 
 
+def _lead_words(r: Runoff) -> str:
+    """How far out it can be led when something stands in the way."""
+    if r.lead_m < 0.1:
+        return f"There is no room to lead it out: {r.lead_stop} is in the way."
+    return (f"There is room to lead it only {_m(r.lead_m)} out, before "
+            f"{r.lead_stop}.")
+
+
 def _reach_words(r: Runoff) -> str:
     return (f"An extension of about {_m(r.reach_m)} would lead it into the "
             "rain garden there.")
@@ -206,8 +218,7 @@ def words(r: Runoff) -> list:
                "rest overflows." if mm is not None else "."))
     # How far out it is led (V3.87).
     if r.lead_stop:
-        lines.append(f"There is room to lead it only {_m(r.lead_m)} out, "
-                     f"before {r.lead_stop}.")
+        lines.append(_lead_words(r))
     elif r.spout is not None and abs(r.asked_m - DISCHARGE_M) > 0.05 \
             and r.lead_m > 0:
         lines.append(f"An extension leads it {_m(r.lead_m)} out.")

@@ -153,6 +153,28 @@ class TestAreaFillController(unittest.TestCase):
             f["properties"]["pattern_kind"] == "area_fill"
             for f in main._project["features"]))
 
+    def test_a_filled_area_is_not_a_honeycomb(self):
+        """V5.13, F499: each plant stands a little off its place, the same way
+        every time, none over the edge and none on top of another."""
+        import math
+        from src.controllers.area_fill_controller import AreaFillController
+        laid = []
+        for _ in range(2):
+            main, _calls = self._stub_main()
+            AreaFillController(main).fill(_RING, [(self._a, 1)], spacing_m=2.0)
+            laid.append([(p["lat"], p["lng"]) for p in main._placed_plants])
+        grid = fill_points(_RING, 2.0)
+        self.assertEqual(laid[0], laid[1])
+        self.assertAlmostEqual(len(laid[0]), len(grid), delta=len(grid) * 0.05)
+        self.assertLess(len(set(laid[0]) & set(grid)), len(grid) * 0.1)
+        from src.geometry import point_in_ring
+        for lat, lng in laid[0]:
+            self.assertTrue(point_in_ring(lat, lng, _RING))
+        kx = 111_320.0 * math.cos(math.radians(laid[0][0][0]))
+        near = min(math.hypot((a[0] - b[0]) * 111_320.0, (a[1] - b[1]) * kx)
+                   for i, a in enumerate(laid[0]) for b in laid[0][:i])
+        self.assertGreater(near, 2.0 * 0.6)
+
     def test_empty_ring_places_nothing(self):
         from src.controllers.area_fill_controller import AreaFillController
         main, _ = self._stub_main()

@@ -683,12 +683,12 @@ class SuccessionEngine:
         """The one caster that shades plant ``index`` most at ``year``, or
         ``None`` when nothing overtops it (V3.46, F263).
 
-        :meth:`experienced_shade` answers *how much*; the 3D preview's notes
-        need *by what*, to say "under the spruce" rather than "136 lost to
-        shade". Each overtopping caster is scored alone by the same two
+        :meth:`experienced_shade` answers *how much*; a plan needs *by what*,
+        to say whether a tree or a building shades a plant out
+        (``plan_shade``). Each overtopping caster is scored alone by the same two
         mechanisms (overhead cover, cast shadow, each times its leaf weight)
         and the strongest wins, the nearer one on a tie. Asked only for the
-        plants a note names, so it is not memoised.
+        plants shaded past what they bear, so it is not memoised.
 
         Returns ``{"kind": "static" | "plant", "index", "x", "y", "share",
         "is_tree", "foliage", "plant_id", "common_name"}``; ``share`` is that

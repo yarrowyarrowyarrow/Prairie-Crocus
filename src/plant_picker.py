@@ -474,12 +474,14 @@ class PlantPicker(QWidget):
 
     # ── Searching ───────────────────────────────────────────────────────────
 
-    def _search(self, criteria: dict, *, soil: bool = False) -> list:
+    def _search(self, criteria: dict, *, soil: bool = False,
+                scope: Optional[dict] = None) -> list:
         """Never by the soil pH, which orders the list (F201, V3.79)."""
         search_fn = self._search_fn
         if search_fn is None:
             from src.db.plants import search_plants as search_fn
-        return search_fn(**pf.criteria_to_kwargs({**criteria, **self._scope},
+        inside = self._scope if scope is None else scope
+        return search_fn(**pf.criteria_to_kwargs({**criteria, **inside},
                                                  self.province()))
 
     def refresh(self):
@@ -527,7 +529,17 @@ class PlantPicker(QWidget):
             return
         self.why_empty.explain(*pf.what_emptied(
             self._criteria, lambda criteria, _on: len(self._search(criteria)),
-            soil=None), tab_between=(self.order_combo, self.view))
+            soil=None), tab_between=(self.order_combo, self.view),
+            left_out=self._left_out())
+
+    def _left_out(self) -> str:
+        """The plant searched for by name, when it is one the scope leaves out
+        (``native_here.left_out_words``)."""
+        name = {"query": (self._criteria.get("query") or "").strip()}
+        if not name["query"] or not self._scope or self._search(name):
+            return ""
+        from src.native_here import left_out_words
+        return left_out_words(name["query"], self._search(name, scope={}))
 
     def _take_offer(self, key: Optional[str]):
         """An empty state's offer, taken. The button goes with the empty state,

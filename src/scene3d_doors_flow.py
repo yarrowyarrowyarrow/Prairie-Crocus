@@ -66,8 +66,8 @@ def build(win, fine) -> DoorStrip:
     save = QToolButton()
     save.setText("🖼 Save a picture")
     save.setAccessibleName("Save a picture")
-    save.setToolTip("A presentation still at print resolution, or before, "
-                    "after and in five years as one page for the PDF")
+    save.setToolTip("What you see here, at print size; or before, after and "
+                    "in five years as one page of the printed plan")
     save.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     save.setMinimumHeight(28)
     save.setStyleSheet(TOOL_STYLE)

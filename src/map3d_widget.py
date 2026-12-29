@@ -351,10 +351,10 @@ class Map3DWidget(QWebEngineView):
                  pixel_ratio: int = 0, mime: str = "", quality: float = 0.0):
         """Render the current scene to a data URL and hand it to ``callback``.
 
-        Drives the sprite gallery's contact sheet at 320 px, and the F69
-        presentation still at print resolution — ``pixel_ratio`` multiplies the
-        drawing buffer, which is the only way to get a ~300 dpi page image out
-        of a viewport-sized capture."""
+        Drives the sprite gallery's contact sheet at 320 px, and a picture of
+        the view at print resolution (F69, F485) — ``pixel_ratio`` multiplies
+        the drawing buffer, which is the only way to get a ~300 dpi page image
+        out of a viewport-sized capture."""
         if not self._loaded:
             callback("")
             return
@@ -455,6 +455,10 @@ class Map3DWidget(QWebEngineView):
     def set_cinematic_caption(self, big: str, sub: str = ""):
         """Set the flyover's lower-third caption (V2.13)."""
         self.run_js(map3d_js.set_cinematic_caption(big, sub))
+
+    def next_caption(self, year: int, month: int, big: str, sub: str = ""):
+        """The caption that goes up with that moment's picture (V5.13)."""
+        self.run_js(map3d_js.next_caption(year, month, big, sub))
 
     def set_garden(self, block: dict):
         """*In this garden*'s month, pushed with each scene (V4.06, F321)."""

@@ -241,9 +241,8 @@ def _scenes():
         legacy.pop(key)
     for b in legacy["buildings"]:
         b.pop("roof", None)
-    # ... and before V3.46: no season and no notes.
-    for key in ("season", "timeline_notes"):
-        legacy.pop(key)
+    # ... and before V3.46: no season.
+    legacy.pop("season")
     for p in legacy["plants"]:
         p.pop("season", None)
     winter = build_scene(_yard(), year=YEAR, get_plant=_PLANTS.get, wind=False,
@@ -333,10 +332,10 @@ class TheWholeYard(unittest.TestCase):
                          ["fence", "hedge", "wall", "strip", "fence", "fence",
                           "frame"])
         self.assertEqual(self.scene["street"]["how"], "told")
-        # V3.46: notes of more than one kind, and a herb that stands all year.
-        kinds = [n["kind"] for n in self.scene["timeline_notes"]["notes"]]
-        self.assertIn("shade", kinds)
-        self.assertIn("short_lived", kinds)
+        # V3.46: plants lost to shade and to their years, and a herb that
+        # stands all year.
+        self.assertLessEqual({"shade", "short_lived"},
+                             {p.get("gone") for p in plants})
         self.assertTrue(any(p["plant_id"] == DECLINING and not p.get("gone")
                             for p in plants))
 
@@ -668,74 +667,6 @@ class TheWholeYard(unittest.TestCase):
             r, g, b = hedge(self._then(name)["site"])
             self.assertGreaterEqual(r, g, f"a hedge is in leaf in {name}")
 
-    # ── what the years took, where and which (V3.46) ─────────────────────────
-
-    def _timeline(self, state):
-        if "timeline" not in self.got:
-            self.fail("the viewer shows no notes (before V3.46)")
-        return self.got["timeline"][state]
-
-    def _notes(self):
-        return self.scene["timeline_notes"]["notes"]
-
-    def test_the_notes_are_shut_until_asked_for(self):
-        shut = self._timeline("shut")
-        self.assertEqual(shut["chip"], "Show where, and which plants")
-        self.assertEqual(shut["rows"], [])
-        self.assertEqual(shut["rings"], [])
-
-    def test_opened_they_say_where_and_which_and_ring_every_spot(self):
-        """Finding 6: "136 lost to shade" said how many and nothing else."""
-        opened = self._timeline("open")
-        self.assertEqual(opened["chip"], "Hide where")
-        self.assertEqual(opened["heading"],
-                         "By " + self.scene["timeline_notes"]["when"])
-        self.assertEqual(opened["rows"],
-                         [n["text"] + n["kinds"] for n in self._notes()])
-        self.assertEqual(opened["about"], self.scene["timeline_notes"]["about"])
-        spots = sorted([round(x, 2), round(y, 2), n["kind"]]
-                       for n in self._notes() for x, y in n["spots"])
-        self.assertEqual(sorted([x, y, kind] for x, y, _h, kind
-                                in opened["rings"]), spots)
-        self.assertTrue(spots)
-        for _x, _y, height, _kind in opened["rings"]:
-            self.assertAlmostEqual(height, 0.05, delta=0.01,
-                                   msg="a ring is not lying on the ground")
-
-    def test_one_note_rings_only_its_own_spots(self):
-        one = self._timeline("one")
-        self.assertEqual(len(one["rings"]), len(self._notes()[0]["spots"]))
-        self.assertEqual({r[3] for r in one["rings"]},
-                         {self._notes()[0]["kind"]})
-        self.assertEqual(len(self._timeline("all_again")["rings"]),
-                         len(self._timeline("open")["rings"]))
-
-    def test_they_stay_open_through_a_slider_move(self):
-        """Every slider move rebuilds the scene; the list and the rings are
-        put back, or a person reading them loses them at the first touch."""
-        after = self._timeline("after_a_push")
-        self.assertEqual(after["rows"], self._timeline("open")["rows"])
-        self.assertEqual(len(after["rings"]), len(self._timeline("open")["rings"]))
-
-    def test_they_shut(self):
-        shut = self._timeline("shut_again")
-        self.assertEqual(shut["rows"], [])
-        self.assertEqual(shut["rings"], [])
-        self.assertEqual(shut["chip"], "Show where, and which plants")
-
-    def test_their_text_is_12_px_and_their_buttons_24(self):
-        opened = self._timeline("open")
-        size, tall = opened["chip_px"]
-        self.assertGreaterEqual(size, 12)
-        self.assertGreaterEqual(tall, 24)
-        self.assertGreaterEqual(opened["smallest_px"], 12)
-        for size, tall in opened["row_px"]:
-            self.assertGreaterEqual(size, 12)
-            self.assertGreaterEqual(tall, 24)
-
-    def test_a_scene_with_nothing_lost_has_no_button(self):
-        self.assertFalse(self.got["legacy"]["chip"])
-
     # ── the camera ───────────────────────────────────────────────────────────
 
     # ── the light (V3.53, F265) ──────────────────────────────────────────────
@@ -870,12 +801,10 @@ class TheWholeYard(unittest.TestCase):
         self.assertIn(when_words(YEAR, 7), hud)
         self.assertNotIn(f"Year {YEAR}", hud)
         self.assertIn("July", hud)
-        self.assertIn("1 tree already here", hud)
-        dead = sum(1 for p in self.scene["plants"] if p.get("gone") == "shade")
-        lived = sum(1 for p in self.scene["plants"]
-                    if p.get("gone") == "short_lived")
-        self.assertIn(f"{dead} lost to shade", hud)
-        self.assertIn(f"{lived} short-lived, gone", hud)
+        # No more than the moment and the plants that stand (V5.13, F498).
+        self.assertNotIn("already here", hud)
+        self.assertNotIn("died", hud)
+        self.assertEqual(self.got["hud_buttons"], 0)
         standing = sum(1 for p in standing_plants(self.scene)
                        if p.get("plant_id") is not None)
         self.assertIn(f"{standing} plants", hud)
@@ -885,7 +814,7 @@ class TheWholeYard(unittest.TestCase):
         hud = self.got["legacy"]["hud"]
         self.assertIn("Fully grown", hud)
         self.assertNotIn("Year 0", hud)
-        self.assertNotIn("lost to shade", hud)
+        self.assertNotIn("died", hud)
 
     # ── the named viewpoints (V3.44) ─────────────────────────────────────────
 

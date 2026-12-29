@@ -47,6 +47,16 @@ FIRST_RUN_GOALS: tuple[str, ...] = (
     "native_only", "pollinator", "well_behaved", "low_cost",
 )
 
+
+
+def first_run_goals(site_config: Optional[dict] = None) -> list:
+    """What Plan My Yard has ticked for a design that has chosen nothing: its
+    pin's region pack's (ED-10, V3.26), else :data:`FIRST_RUN_GOALS`."""
+    from src import region                                   # noqa: PLC0415
+    return list(region.for_site(site_config or {}).defaults.get(
+        "first_run_goals") or FIRST_RUN_GOALS)
+
+
 # ── The three-step path ──────────────────────────────────────────────────────
 # Three, because that is what it actually takes to reach a design — not a tour
 # of the app. Each step's `done` is read from the project, so the guidance is
@@ -419,7 +429,9 @@ def build_example_project(lat: Optional[float] = None,
     # answer: the 3D window stands there, and draws the street only when told.
     if ex.get("street_side"):
         site_config["street_side"] = ex["street_side"]
-    site_config["priorities"] = list(FIRST_RUN_GOALS)
+    # Its region's, as a new yard's are: planned again, it had been given
+    # plants native to the province and not to the place (V5.13).
+    site_config["priorities"] = first_run_goals(site_config)
 
     ring = example_boundary_ring(sw_lat, sw_lng, outline=ex.get("outline"),
                                  width_m=width, depth_m=depth)

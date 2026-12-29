@@ -1,0 +1,16 @@
+The owner on the example yard and on the months, 28 December 2026
+=================================================================
+Word for word, the whole message, sent while the use test was going on:
+
+"Feel free to upgrade and improve the example yard. Additionally when the 3 panels are up for the 2d
+map and 3d view and panel and i click on the month flower stack, for the month in the 3d to change to
+that month."
+
+How it was read:
+
+  * The example yard is the start screen's first example, the one a newcomer opens. The start screen
+    itself stays as it is.
+  * "The month flower stack" is the Design tab's year: a column a month in the colours in flower. It is on
+    the Overview and on Through the year, and both do it.
+  * "The 3 panels" are the map, the 3D view beside it and the side panel. The same is done where the 3D
+    view is open in a window of its own.

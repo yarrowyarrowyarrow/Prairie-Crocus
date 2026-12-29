@@ -124,8 +124,9 @@ def _struct_props(props: dict) -> dict:
     size = props.get("size_m") or sd.get("size_m")
     if size:
         out["size_m"] = float(size)
-    if props.get("bearing_deg"):                 # turned on the map (V3.72)
-        out["bearing_deg"] = float(props["bearing_deg"])
+    for key in ("bearing_deg", "extension_m"):   # turned on the map (V3.72),
+        if props.get(key):                       # its water led out (V5.13)
+            out[key] = float(props[key])
     return out
 
 

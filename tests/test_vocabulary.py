@@ -63,7 +63,7 @@ SIMPLE_MODULES = (
     "plan_bar.py", "scene3d_window.py", "scene3d_toolbar.py",
     "scene3d_named_groups.py", "scene3d_stops.py", "scene3d_creatures.py",
     # V3.46 (F263): what the 3D preview says about the season and the years.
-    "scene_season.py", "scene_timeline.py",
+    "scene_season.py",
     # V3.55 (F270): Design › Through the year is in the simple app.
     "food_page.py", "through_the_year.py",
     # V3.81 (F276, F278): a tree already here, said on the Yard tab.

@@ -9,13 +9,13 @@ off Site Info, and said yes to the 3D preview's outputs going here too. One
 page since V3.79, when the owner retired Present (F258):
 
   * **Export** — the PDF, the planting plan, the order file, Growth Snapshots,
-    the presentation still and before / after, and **Where to buy**, beside the
-    buy list it serves.
+    a 3D picture and before / after, and **Where to buy**, beside the buy list
+    it serves.
 
 The Export page only calls what the File menu and the 3D preview already do;
-nothing here is a second way of exporting. The 3D outputs open the preview and
-ask it, because that is where they render; the moment and the file are asked
-for while its scene loads.
+nothing here is a second way of exporting. The 3D outputs open the preview,
+because that is where they are drawn; a picture is of the view the person finds
+there (F485, V5.13).
 """
 
 from __future__ import annotations
@@ -35,11 +35,12 @@ _HEAD_STYLE = ("color: #a5d6a7; font-size: 13px; font-weight: bold; "
 _NOTE_STYLE = "color: #90a4ae; font-size: 12px;"
 
 
-def _open_still(main):
+def _open_picture(main):
+    from src.scene3d_picture_flow import find_a_view
     from src.scene3d_window import open_3d_view
-    # Each places its own camera: not a glide to the plant whose page is open
-    # over the map, whose card would be left open behind it (V4.23).
-    open_3d_view(main, chosen=False)._on_presentation_still()
+    # Neither picture wants a glide to the plant whose page is open over the
+    # map, whose card would be left open over it (V4.23).
+    find_a_view(open_3d_view(main, chosen=False))
 
 
 def _open_before_after(main):
@@ -84,8 +85,8 @@ EXPORTS = (
     )),
     ("Pictures", (
         ("Growth Snapshots…", snapshots_gives, _open_snapshots),
-        ("Presentation still…", "a 3D render at print size, for a proposal",
-         _open_still),
+        ("3D picture…", "opens the 3D view: find the view you like there, then "
+         "press Save a picture", _open_picture),
         ("Before / after…", "the yard now beside the design grown",
          _open_before_after),
     )),

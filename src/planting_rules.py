@@ -491,12 +491,16 @@ RULES: tuple = (
          "Of several drawn beds none is planted past the cover asked for "
          "while another is short of it and has room, and a plan is not done "
          "while one of them is short by {plan_cover.SHORT_BY:.0%} of its "
-         "ground and takes more.",
-         "Since V5.13 (F477)",
+         "ground and takes more. Of what a bed is owed the crowns of its "
+         "trees and shrubs count for {plan_layers.WOODY_COVER_SHARE:.0%} at "
+         "most: flowers, grasses and groundcovers are the rest, and the next "
+         "shrub goes to a bed with fewer.",
+         "Since V5.13 (F477, F484)",
          "A plan stopped when its ground as a whole had enough. Planned for "
          "Over two or three summers, a yard of six beds had 101 of its 127 "
          "plants in the two at the front, and 5% of its side strip and 4% of "
-         "its back bed covered.",
+         "its back bed covered. And with a shrub's grown crown for all of a "
+         "bed's share, one Chokecherry stood in 30 m² of bare soil.",
          also=("bed_shares.BedShares",)),
     Rule("budget", "How many",
          "A plan given a budget costs no more than it, at the middle of its "

@@ -24,7 +24,7 @@ grows the way its plants spread, and these are the rules here:
   spruce), or beside a shrub where there are no trees.
 
 The walker starts where the scene's origin is, the plants' centroid
-(``scene_contract._scene_origin``, ``walkSpawn`` in
+(``scene_views.origin_of``, ``walkSpawn`` in
 ``html/scene3d/08-modes.js``). So the layout is centred on its own centroid, and
 no tree or shrub stands within :data:`CLEARING_M` of it: a grove in the north
 pulls the centroid north, so the clearing is moved after it until the two

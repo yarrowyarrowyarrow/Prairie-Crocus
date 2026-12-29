@@ -171,6 +171,24 @@ class TheViewMenu(unittest.TestCase):
                          ["setPlantedAreasVisible(false);"])
 
 
+class TheOutlineButton(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        cls._app = qapp()
+
+    def test_drawing_an_outline_brings_the_outlines_back(self):
+        """What is being drawn is there to be seen (V5.13, F497)."""
+        from src.toolbar import MainToolbar
+        bar, said = MainToolbar(), []
+        self.addCleanup(bar.deleteLater)
+        bar.boundary_toggled.connect(said.append)
+        bar._act_boundary_layer.setChecked(False)
+        bar.activate_boundary_tool()
+        self.assertEqual(said, [False, True])
+
+
 def _chromium():
     from tests.test_boundary_press import _find_chromium
     return _find_chromium()
@@ -205,6 +223,36 @@ class OnTheRealMap(unittest.TestCase):
 
     def test_they_all_come_back(self):
         self.assertEqual(self.m["areas"]["on_again"], [True, True, True])
+
+    # ── the outlines (V5.13, F497) ───────────────────────────────────────────
+    # The owner, on the example park: "there are also smaller boundary outlines
+    # that I would like to be able to toggle off in the same way."
+
+    def test_outline_takes_off_every_line_and_no_colour(self):
+        """A bed's and a meadow's go with the yard's. A house is its walls,
+        and what is filled too faintly to see keeps its line."""
+        m = self.m["lines"]
+        self.assertEqual(m["on"], [True] * 4)
+        self.assertEqual(m["yard_on"], [True] * 3)
+        self.assertEqual(m["off"], [False, False, True, True])
+        self.assertEqual(m["yard_off"], [False] * 3)
+        self.assertEqual(m["colour_stays"], [True, 0.25])
+
+    def test_what_is_picked_or_moved_shows_its_line(self):
+        m = self.m["lines"]
+        self.assertEqual(m["picked"], [True, "#fdd835", False])
+        self.assertFalse(m["let_go"])
+        self.assertTrue(m["corners"])
+        self.assertFalse(m["corners_done"])
+
+    def test_they_stay_off_when_the_design_is_drawn_again(self):
+        """Until V5.13 an undo drew the yard's outline back while the button
+        said it was off."""
+        m = self.m["lines"]
+        self.assertEqual(m["redrawn"], [False, False])
+        self.assertEqual(m["yard_redrawn"], [False] * 3)
+        self.assertEqual(m["back"], [True, True])
+        self.assertEqual(m["yard_back"], [True] * 3)
 
 
 if __name__ == "__main__":

@@ -3,29 +3,28 @@ tests/test_big_design_tick.py — a big design's year tick (V4.25, F338).
 
 The 3D window builds its scene on the main thread at every tick of the Year
 slider. On the example park (2,033 plants) a year tick took 0.24–0.35 s
-(V4.24's measurement), almost all of it in two exact tests asked far more
-often than they could matter: each plant's shade against every tree
-(``SuccessionEngine.experienced_shade``) and which drawn area each plant is
-in (``scene_timeline.place_of``). V4.25 puts a cheap test before each: a
-caster's reach as a box, a grid of the casters, each area's box, and the
-areas kept between ticks. The owner's rule for the change was that the
-answers must not change. These tests hold it:
+(V4.24's measurement), most of it in one exact test asked far more often
+than it could matter: each plant's shade against every tree
+(``SuccessionEngine.experienced_shade``). V4.25 puts a cheap test before it: a
+caster's reach as a box, and a grid of the casters. (The other half was which
+drawn area each plant stood in, for the notes on what the years took: they
+went in V5.13, F498.) The owner's rule for the change was that the answers
+must not change. These tests hold it:
 
   * the park's scene at years 5, 6, 7, 8 and 10, built with the pre-filters
     and without them, is the same scene: the same plants standing, at the
-    same spots, with the same health, and the same notes;
+    same spots, with the same health;
   * every plant's shade, unrounded, is the same number with and without, its
     candidates the same list in the same order, the tree said to shade it
     the same tree, and its health the sum from year one that V4.25 keeps
     year by year, asked in any order;
-  * each plant is in the area it was, by the boxes as by every ring;
   * a ring's box and a crown's widest half-width are bounds, never inside
     what they bound;
   * a new year's shade with the pre-filters takes a fraction of what it
     takes without, and a year tick well under.
 
-"Without" is the engine with ``SuccessionEngine._PREFILTER`` off and every
-area's box endless: the exact tests asked of every pair, as V4.24 did.
+"Without" is the engine with ``SuccessionEngine._PREFILTER`` off: the exact
+test asked of every pair, as V4.24 did.
 
 The park takes about ten seconds to build and walk twice, so its class is in
 the slow tier (CI runs it on every push). A small made-up design holds the
@@ -49,7 +48,7 @@ from tests._support import slow, temp_db  # noqa: E402
 
 temp_db()
 
-from src import geometry, onboarding, scene_timeline, shade  # noqa: E402
+from src import geometry, onboarding, shade  # noqa: E402
 from src import succession_engine as se  # noqa: E402
 from src.project_store import plant_record_from_feature  # noqa: E402
 from src.scene_contract import build_scene, standing_plants  # noqa: E402
@@ -57,7 +56,6 @@ from src.scene_contract import build_scene, standing_plants  # noqa: E402
 _YEARS = (5, 6, 7, 8, 10)
 _TICKS = (6, 7, 8)              # each a year the memo has not seen
 _WHEN = datetime(2026, 7, 15, 15)
-_ENDLESS = (-math.inf, -math.inf, math.inf, math.inf)
 
 
 def _timed(fn) -> tuple:
@@ -98,11 +96,8 @@ def _best_new_year(*engines) -> tuple:
 
 
 def _exactly(fn, *args):
-    """``fn(*args)`` with every pre-filter off: the engine's, and every drawn
-    area's box endless, so each plant is asked of every ring."""
-    with mock.patch.object(se.SuccessionEngine, "_PREFILTER", False), \
-            mock.patch.object(scene_timeline, "ring_box",
-                              lambda ring, pad=0.0: _ENDLESS):
+    """``fn(*args)`` with the engine's pre-filter off."""
+    with mock.patch.object(se.SuccessionEngine, "_PREFILTER", False):
         return fn(*args)
 
 
@@ -142,18 +137,6 @@ def _health_from_year_one(engine, i, year) -> tuple:
     return health, engine.experienced_shade(i, int(year)), overtopped
 
 
-def _area_by_every_ring(x, y, surfaces):
-    """V4.24's ``place_of``, word for word: the last drawn area whose ring
-    holds the spot."""
-    found = None
-    for i, s in enumerate(surfaces or []):
-        if s.get("base") or len(s.get("ring") or []) < 3:
-            continue
-        if geometry.in_ring(x, y, s["ring"]):
-            found = i
-    return found
-
-
 @slow("builds the 2,033-plant example park and walks it twice, with the "
       "pre-filters and without: about 10 s")
 class TheParksAnswersDoNotChange(unittest.TestCase):
@@ -191,14 +174,6 @@ class TheParksAnswersDoNotChange(unittest.TestCase):
         for year in _YEARS:
             self.assertEqual(_standing(self.fast[year]),
                              _standing(self.exact[year]), f"year {year}")
-
-    def test_the_same_notes(self):
-        for year in _YEARS:
-            self.assertEqual(_as_json(self.fast[year].get("timeline_notes")),
-                             _as_json(self.exact[year].get("timeline_notes")),
-                             f"year {year}")
-        self.assertTrue(self.fast[10].get("timeline_notes"),
-                        "no notes by year 10: the areas are not being tested")
 
     def test_the_same_scene(self):
         for year in _YEARS:
@@ -247,24 +222,6 @@ class TheParksAnswersDoNotChange(unittest.TestCase):
                 self.assertEqual(engine.health_at(i, year), want, (i, year))
                 dead += want[0] < se._DEAD_BELOW
         self.assertGreater(dead, 0, "nothing died: the sum's end is untested")
-
-    def test_each_plant_is_in_the_area_it_was(self):
-        """Asked through ``places`` (the boxes, kept between ticks) and of
-        every ring, the same area for every plant of the park."""
-        seen = {}
-        real = scene_timeline.places
-
-        def spy(placed, surfaces):
-            got = real(placed, surfaces)
-            seen["args"], seen["got"] = (placed, surfaces), got
-            return got
-        with mock.patch.object(scene_timeline, "places", spy):
-            build_scene(self.project, year=6, when=_WHEN, memo={})
-        placed, surfaces = seen["args"]
-        want = {i: _area_by_every_ring(p["x"], p["y"], surfaces)
-                for i, p in placed.items()}
-        self.assertEqual(seen["got"], want)
-        self.assertGreater(sum(a is not None for a in want.values()), 1000)
 
     def test_a_new_years_shade_takes_a_fraction_of_what_it_took(self):
         """The work the pre-filters cut, timed alone: a year the engine has
@@ -350,42 +307,6 @@ class TheBoundsHold(unittest.TestCase):
     def test_a_ring_with_no_points_has_no_box(self):
         with self.assertRaises(ValueError):
             geometry.ring_box([])
-
-    def test_the_area_by_its_box_is_the_area_by_every_ring(self):
-        """Overlapping areas, the outline's lawn (``base``), a ring too short
-        to be an area, and spots on corners and edges, where a box is most
-        likely to be wrong."""
-        rnd = random.Random(2033)
-        surfaces = []
-        for k in range(40):
-            cx, cy = rnd.uniform(-40, 40), rnd.uniform(-40, 40)
-            ring = [[cx + rnd.uniform(2, 14) * math.cos(a),
-                     cy + rnd.uniform(2, 14) * math.sin(a)]
-                    for a in sorted(rnd.uniform(0, 2 * math.pi)
-                                    for _ in range(rnd.randint(3, 10)))]
-            surfaces.append({"ring": ring, "base": k == 0})
-        surfaces.append({"ring": [[0, 0], [5, 5]]})
-        surfaces.append({"ring": []})
-        spots = [(rnd.uniform(-60, 60), rnd.uniform(-60, 60))
-                 for _ in range(3000)]
-        for s in surfaces:
-            ring = s["ring"]
-            spots += [tuple(p) for p in ring]
-            spots += [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
-                      for p, q in zip(ring, ring[1:])]
-            if len(ring) >= 3:
-                a0, b0, a1, b1 = geometry.ring_box(ring, pad=0.0)
-                spots += [(a0, b0), (a1, b1), (a0, b1), (a1, b0)]
-        areas = scene_timeline.drawn_areas(surfaces)
-        inside = 0
-        for x, y in spots:
-            want = _area_by_every_ring(x, y, surfaces)
-            self.assertEqual(scene_timeline.place_of(x, y, surfaces), want,
-                             (x, y))
-            self.assertEqual(
-                scene_timeline.place_of(x, y, surfaces, areas), want, (x, y))
-            inside += want is not None
-        self.assertGreater(inside, 500)
 
 
 # ── a small design, for the everyday run ─────────────────────────────────────

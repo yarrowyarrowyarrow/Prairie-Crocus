@@ -116,8 +116,8 @@ class TheExample(unittest.TestCase):
             self.assertEqual(bar["m"], m)
             self.assertEqual(bar["kinds"], len(g["flowering"]), m)
             self.assertEqual(g["bars"], july["bars"], "the year is the same")
-        self.assertEqual(len(self.month[7]["flowering"]), 8,
-                         "the V4.05 plan measured eight in July")
+        self.assertEqual(len(self.month[7]["flowering"]), 18,
+                         "the example's July, as V5.13 planted it")
 
     def test_the_drawer_and_the_design_tab_say_the_same_month(self):
         """The Design tab's *Through the year* over the same standing
@@ -151,7 +151,10 @@ class TheExample(unittest.TestCase):
                         self.assertIn(m, seasons[fid])
                     if "caterpillars" not in r["what"]:
                         self.assertIn(m, feeds.own_months(fid, seasons))
-        self.assertEqual(self.month[1]["recorded"], [])
+        # In January, birds at what still hangs on the shrubs.
+        self.assertEqual({(r["taxon"], r["what"].split(" of ")[0])
+                          for r in self.month[1]["recorded"]},
+                         {("bird", "fruit")})
         self.assertTrue(self.month[7]["recorded"])
 
     def test_each_animal_is_named_once(self):

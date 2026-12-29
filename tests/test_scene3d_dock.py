@@ -24,6 +24,7 @@ from __future__ import annotations
 import os
 import pathlib
 import unittest
+from unittest import mock
 
 from tests._support import qapp
 
@@ -463,6 +464,24 @@ class TestTheNarrowStrip(unittest.TestCase):
             self.assertIn(win._save_btn.menu().menuAction(), look.actions())
             self.assertIsInstance(win._save_btn, QToolButton)
 
+    def test_a_long_moment_takes_no_room_from_the_other_buttons(self):
+        """Beside the map in the twentieth summer 🌼 was three dots: the row
+        gave the moment's words the room 🌼 stands in (V5.13)."""
+        win, _c = self._window()
+        strip = win.doors
+        strip.set_docked(True)
+        for words in ("Twentieth summer · Summer · Afternoon",
+                      "Fully grown · Winter · Late evening, after dark"):
+            with mock.patch.object(win.when_bar, "moment_words",
+                                   lambda w=words: w):
+                strip._say_moment()
+            self._settle()
+            for btn in (*strip.door_buttons.values(), strip.garden_btn,
+                        strip.window_btn, strip.close_btn, strip.fine_btn):
+                self.assertTrue(btn.isVisible(), btn.accessibleName())
+                self.assertGreaterEqual(btn.width(), btn.sizeHint().width(),
+                                        (words, btn.accessibleName()))
+
     def test_the_folded_moment_says_it_and_sets_it(self):
         win, captured = self._window()
         strip = win.doors
@@ -621,7 +640,6 @@ class TestTheChannelScript(unittest.TestCase):
 
     def test_it_says_so_when_qt_has_no_script(self):
         """``False``, not an exception, if Qt's resource is missing."""
-        from unittest import mock
         from src import map3d_widget
 
         class _Page:

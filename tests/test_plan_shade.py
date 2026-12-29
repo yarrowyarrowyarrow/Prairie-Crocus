@@ -175,6 +175,82 @@ class AReplacementIsLikeTheOriginal(unittest.TestCase):
                                  allowed=lambda row: False))
 
 
+class ASwapSuitsTheSameSpot(unittest.TestCase):
+    """V5.13, F499: the Overview's *Swap*, and a plant page's, went by the
+    animals two plants share, wherever the plant stood."""
+
+    def _alike(self, spots, pid=2):
+        from src.plan_shade import in_its_place
+        project = _yard(*spots, pid=pid).project
+        project["features"].append(HOUSE)
+        return in_its_place(project, ROWS[pid])
+
+    def test_by_the_light_where_they_stand(self):
+        shaded = self._alike([(5, 0.5), (7, 0.5)])
+        self.assertIsNone(shaded(ROWS[1]), "a sun plant against the house")
+        self.assertEqual(shaded(ROWS[2]), 3)
+        self.assertIsNone(shaded(ROWS[5]), "needs nobody recorded")
+        self.assertIsNotNone(self._alike([(7, 9.5)], pid=1)(ROWS[1]))
+        # One of them in the shade is enough: every one is swapped.
+        self.assertIsNone(self._alike([(7, 9.5), (7, 0.5)])(ROWS[1]))
+
+    def test_of_a_similar_height_and_no_runner(self):
+        open_ground = self._alike([(7, 9.5)], pid=1)
+        sun = dict(ROWS[1], id=9)
+        self.assertEqual(open_ground(dict(sun, mature_height_meters=0.7)), 3)
+        self.assertEqual(open_ground(dict(sun, mature_height_meters=1.1)), 2)
+        self.assertIsNone(open_ground(dict(sun, mature_height_meters=1.5)))
+        self.assertIsNone(open_ground(dict(
+            sun, spread_habit="aggressive_rhizomatous")))
+
+
+class TheGapsAreFilledByTheLight(unittest.TestCase):
+    """V5.13, F499: *Ways to fill the gaps* put the two most planted low kinds
+    everywhere, a sun plant along the house's north wall as well."""
+
+    #: The design's own: a marsh plant most of all, then the sun plant.
+    KINDS = {**{i: dict(ROWS[i], scientific_name=ROWS[i]["common_name"],
+                        mature_canopy_m=0.45) for i in ROWS},
+             6: dict(ROWS[1], id=6, common_name="Marsh Flower",
+                     scientific_name="Marsh Flower", mature_canopy_m=0.45,
+                     water_needs="medium,high")}
+
+    def _plan(self, *own):
+        from src.project_store import ProjectStore
+        from src.yard_overview import fill_plan
+        store = ProjectStore()
+        for pid, count in own:
+            for i in range(count):
+                store.add_plant(pid, self.KINDS[pid]["common_name"],
+                                LAT0 + 9.8 / KY, LNG0 + (0.2 + i / 9) / KX)
+        ring = [_ll(e, n) for e, n in ((0, 0), (15, 0), (15, 10), (0, 10),
+                                       (0, 0))]
+        store.project["features"] += [HOUSE, {
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "properties": {"element_type": "property_boundary"}}]
+        return fill_plan(store.project, get_plant=self.KINDS.get)
+
+    def test_each_stands_in_the_light_it_is_recorded_for(self):
+        from src.plan_shade import Light, light_word
+        plan = self._plan((6, 9), (1, 5), (2, 3))
+        light = Light(None, [HOUSE])
+        self.assertGreater(len(plan["records"]), 100)
+        self.assertEqual(len(plan["points"]), len(plan["records"]))
+        met = set()
+        for pid, lat, lng in plan["records"]:
+            there = light_word(light.shade(lat, lng))
+            met.add((pid, there))
+            self.assertIn(there, self.KINDS[pid]["sun_requirement"])
+        self.assertEqual({pid for pid, _there in met}, {1, 2})
+        self.assertGreater(len({there for _pid, there in met}), 1)
+        # Named with the most planted first, and never a marsh plant.
+        from collections import Counter
+        self.assertEqual([r["id"] for r in plan["fillers"]],
+                         [pid for pid, _n in Counter(
+                             r[0] for r in plan["records"]).most_common()])
+
+
 class FitTradesWhereItStands(unittest.TestCase):
 
     def test_the_shaded_plants_change_and_the_sunny_ones_do_not(self):

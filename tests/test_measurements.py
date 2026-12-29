@@ -36,7 +36,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src import measurements as M                              # noqa: E402
-from src.controllers.map_events import MapEventRouter, name_boundaries  # noqa: E402
+from src.controllers.map_events import MapEventRouter  # noqa: E402
+from src.naming_flow import name_boundaries  # noqa: E402
 from src.project import (load_project, new_project,             # noqa: E402
                          project_to_map_data, save_project)
 
