@@ -98,6 +98,12 @@ function crownEnvelope(shape, t, base) {
   }
 }
 
+// The outline of a planned crown: its species' own (22g-conifers.js), or the
+// catalogue's word for one. The plan holds what it is worked out from and never
+// this: a background thread hands a plan to the page, and a function cannot be
+// handed over (V5.16 kept it there, and the page grew every tree itself).
+const crownOutline = (P) => (P.outline ? (t) => tierShape(P.outline, t, P.base) : (t) => crownEnvelope(P.form, t, P.base));
+
 // ── needles ─────────────────────────────────────────────────────────────────
 
 // The mask for a needled shoot, painted at the needle's size against the
@@ -215,8 +221,7 @@ function _crownPlan(d, quality, p) {
   // in the yard comes with its own share and is drawn at its full height's (`tier` 1).
   const clear = d.clear * (row && row.tier ? _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : needles ? 1 : Math.max(0, tier - 0.1) / 0.9)
     + (needles ? 0 : YOUNG_TREE.bare * young);
-  // Its outline: the catalogue's word for one, or its species' own (22g-conifers.js).
-  const own = row && row.tier && row.tier.shape, env = own ? (t) => tierShape(own, t, clear) : (t) => crownEnvelope(d.form, t, clear);
+  const outline = (row && row.tier && row.tier.shape) || null, env = crownOutline({ outline, form: d.form, base: clear });
   // The crown's shell: its side, band by band, and half its top.
   let area = 0;
   for (let i = 0; i < 24; i++) {
@@ -226,7 +231,7 @@ function _crownPlan(d, quality, p) {
   area = area * 0.8 + Math.PI * R * R * 0.4;
   const need = WOODY_COVER * (CROWN_OPEN[kind] || 1) * area
     / (spray.w * L * spray.h * L * (spray.leafCover || spray.cover) * 0.6);
-  const P = { H, R, L, shape: d.leaf_shape, form: d.form, env, budget, area, need, spray, tier,
+  const P = { H, R, L, shape: d.leaf_shape, form: d.form, outline, budget, area, need, spray, tier,
               gain: 1, cards: 0, base: clear, faceUp: CROWN_FACE_UP[kind], trunks: _wdClamp(Math.round((d.trunks || 1) * (1 - YOUNG_TREE.trunks * young)), 1, 12),
               young, thin: 1 + (needles ? YOUNG_TREE.needles : -YOUNG_TREE.leaf) * young,
               limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles, open: CROWN_OPEN[kind] || 1 };
@@ -418,7 +423,7 @@ function buildCrownGeo(p, v) {
   const G = { P, p, S: Object.assign(_lbNew(), { wd: [] }), F: Object.assign(_lbNew(), { uv: [], along: [], side: [] }), shoots: [], tips: [], feet: [],
               rng: mulberry32(hashPid((p.genus || '') + (p.species || '') + 'crown') + 977 * v),
               tube: Math.max(P.young ? 0.003 : 0.006, P.H * 0.0016),
-              env: P.env,
+              env: crownOutline(P),
               bias: LIMB_BIAS[P.limbs], droop: LIMB_DROOP[P.limbs],
               // Sprays shrink where the outline narrows, so a spire ends in a point. (A leafy whip's are as large at its tip.)
               cardScale: (q) => 1 - 0.55 * (P.needles ? 1 : 1 - P.young) * (1 - Math.min(1, G.env(_wdClamp(q[1] / P.H, 0, 1)) / 0.35)) };

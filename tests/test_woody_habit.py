@@ -68,6 +68,12 @@ THREE.BufferGeometry = class {
 """
 
 
+# What a background thread hands over for a body, put through what hands it over.
+_POSTS = "\n" + re.search(r"^const _awEnd = .*$", _js("28gc-aheadwoody.js"), re.M).group(0) + "\n" + _function("28gc-aheadwoody.js", "_awGive") + """
+const posts = (a) => [a.foliageGeo, a.branchGeo || a.stemGeo].map((g) => { try { structuredClone(_awGive(g).data); return ''; } catch (e) { return String(e).slice(0, 90); } }).join('');
+"""
+
+
 def _bodies():
     """The chunks that grow a body, as the viewer has them, with no viewer."""
     herbs = _js("03-herbs.js")
@@ -79,9 +85,10 @@ def _bodies():
                                          "22e-woodybark.js", "22g-conifers.js", HABIT)))
 
 
-def _drawn():
+def _drawn(conifers=False):
     """{species: its plant as the scene has it} for every read tree and shrub
-    whose limbs this chunk grows: not a conifer (``22g``), not one that lies flat."""
+    whose limbs this chunk grows: not a conifer (``22g``), not one that lies flat.
+    ``conifers``: those that stand up, and no others."""
     from src import shrub_habit, tree_habit
     out = {}
     for row in json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")):
@@ -94,7 +101,7 @@ def _drawn():
         tree_habit.apply_tree_habits([p])
         d = p.get("drawn")
         sci = " ".join(row["scientific_name"].split()[:2]).lower()
-        if not d or d["body"] not in ("woody", "crown") or d["form"] == "mat" or d["leaf_shape"] in ("needle", "awl", "scale") or sci in WHOLE:
+        if not d or d["body"] not in ("woody", "crown") or d["form"] == "mat" or (d["leaf_shape"] in ("needle", "awl", "scale")) != conifers or sci in WHOLE:
             continue
         out[sci] = {"species": sci, "genus": sci.split()[0], "drawn": d}
     return out
@@ -121,7 +128,7 @@ function reaches(geo, G) {
 const key = (q) => q.map((v) => v.toFixed(5)).join();
 for (const n in PS) {
   AX = []; TRUNKS = [];
-  const p = PS[n], crown = p.drawn.body === 'crown', geo = (crown ? buildCrownGeo(p, 0) : buildWoodyGeo(p, 0)).foliageGeo, G = BODY, { H, R } = G.P;
+  const p = PS[n], crown = p.drawn.body === 'crown', made = crown ? buildCrownGeo(p, 0) : buildWoodyGeo(p, 0), geo = made.foliageGeo, G = BODY, { H, R } = G.P;
   // Which axis each starts on, and how many forks are passed on the way out along it.
   const on = new Map();
   AX.forEach((a, i) => a.pts.forEach((q, j) => { if (j && j < a.pts.length - 1) on.set(key(q), [i, j]); }));
@@ -155,7 +162,7 @@ for (const n in PS) {
   const V = G.F.pos, lows = [];                    // the lowest corner of each card of leaves
   for (let i = 1; i < V.length; i += 12) lows.push(Math.min(V[i], V[i + 3], V[i + 6], V[i + 9]) / H);
   lows.sort((a, b) => a - b);
-  out[n] = { lowest: lows[Math.floor(0.05 * lows.length)], leafy: G.leafy, fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
+  out[n] = { posts: posts(made), lowest: lows[Math.floor(0.05 * lows.length)], leafy: G.leafy, fit: [FIT[0] / H, FIT[1]], reaches: reaches(geo, G), crown, H, R, ends: ENDS, axes: AX.length, bad, thicker, fat, turns, sharp, over: over[over.length - 1], usually: over[Math.floor(0.9 * over.length)], top, reach: top + G.P.sprig.h * G.P.gain / H, under, feet, passed: passed / AX.length,
     sides: Math.min(...sides) / (AX.length / 8), bare: G.P.clear || 0, low: Math.min(...G.shoots.map((s) => Math.min(s.a[1], s.b[1]))) / H,
     trunk: TRUNKS.length ? 2 * TRUNKS[0].r : 0, wood: geo.userData.woody.stemTriangles / G.P.budget, all: geo.userData.woody.triangles / G.P.budget };
 }
@@ -231,7 +238,7 @@ class TheBodies(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.plants = _drawn()
-        cls.got = run_node(_bodies() + _GROW % json.dumps(cls.plants))
+        cls.got = run_node(_bodies() + _POSTS + _GROW % json.dumps(cls.plants))
 
     def test_they_are_all_here(self):
         self.assertGreater(len(self.got), 30)
@@ -370,6 +377,21 @@ console.log(JSON.stringify(out));""" % json.dumps(self.plants["betula papyrifera
         self.assertGreater(got["own"]["ends"], 1.6 * got["even"]["ends"])
         self.assertLess(got["own"]["size"], 0.85 * got["even"]["size"])
         self.assertLessEqual(got["own"]["share"], 1.0)
+
+    def test_a_thread_can_hand_every_one_of_them_over(self):
+        """What a background thread gives for a tree goes to the page as a message,
+        and a message cannot hold a function. One stood in a crown's plan while
+        V5.16 was made: every thread failed, and the page grew each tree itself,
+        with the window standing still. Nothing looked wrong."""
+        conifers = _drawn(conifers=True)
+        self.assertIn("pinus contorta", conifers)
+        got = run_node(_bodies() + _POSTS + """
+const PS = %s, out = {};
+for (const n in PS) out[n] = posts(PS[n].drawn.body === 'crown' ? buildCrownGeo(PS[n], 0) : buildWoodyGeo(PS[n], 0));
+console.log(JSON.stringify(out));""" % json.dumps(conifers))
+        got.update({n: g["posts"] for n, g in self.got.items()})
+        self.assertGreater(len(got), 45)
+        self.assertEqual({n: why for n, why in got.items() if why}, {})
 
     def test_its_feet_are_in_the_ground_and_nothing_else_is(self):
         for name, g in self.got.items():
