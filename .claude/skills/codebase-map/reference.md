@@ -186,6 +186,8 @@ added; trust the source over this list).
 | `src/wind.py` | seasonal wind rose + live current wind from Open-Meteo (V1.67) |
 | `src/wind_flow.py` | the site's wind: the pin's rose to the Wind page (V3.07), Refresh's fetch, the cached rose on open (V1.67) |
 | `src/wind_shadow.py` | porosity-aware shelterbelt (wind shadow) geometry (V1.68) |
+| `src/yard_wind.py` | Qt-free: how much of the strong wind reaches the front and the back, in words, and where a hedge would help (F504, V5.13) |
+| `src/compass_dial.py` | a dial with north at the top, for the Wind page (F504, V5.13) |
 | `src/wind_shadow_flow.py` | orchestration for the live wind-shadow overlay (V1.68) |
 | `src/snow.py` | winter snow cover & survival metrics (the *insulation* function) |
 | `src/snow_microsite.py` | where snow drifts and lingers (the *spatial* snow lever) |

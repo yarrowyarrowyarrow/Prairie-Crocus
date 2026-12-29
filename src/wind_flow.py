@@ -85,6 +85,7 @@ def _apply(main, result: dict, *, persist: bool = True,
             pass
     from src import wind_shadow_flow
     wind_shadow_flow.follow(main)          # the layers on the map, if any are on
+    wind_shadow_flow.poke(main)            # and what the page says of the yard
     advice = wind.windbreak_advice(rose) if rose else None
     if rose and persist:
         a = rose.get("annual") or {}
@@ -99,8 +100,6 @@ def _apply(main, result: dict, *, persist: bool = True,
                 main._mark_modified()
             except Exception:  # noqa: BLE001
                 pass
-    if advice:
-        main.analysis_panel.set_wind_advice(advice["text"])
 
 
 def on_site_wind(main, rose) -> None:

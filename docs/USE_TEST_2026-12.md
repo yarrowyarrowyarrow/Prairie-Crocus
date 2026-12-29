@@ -44,7 +44,7 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 | **Frost, cold and snow** (*Site Info*) | Yes, since this release | One line to plant by: *"Frost-free from about May 15 to September 16."* Until now the date changed to April 30 as soon as the weather service answered, and under *Details* every yard in Edmonton was told it has no snow worth the name. The service sends blanks, and the app had read them as "none" |
 | **Slope** | Yes, since this release | It was an engineer's form. Now: *"Your front yard falls about 65 cm toward the street. Beside the house, on its east side, the ground falls toward it, about 5 cm in 2 m."* On a ravine lot it showed why rain runs at the house from two sides |
 | **Sun and shade** | Mostly | Drag the clock and every shadow moves, from real roofs and real trees. Between tall houses it is the best answer there is to "which of my beds is dark". The words *full sun* and *full shade* are too dark by half: see below. It opens on December in December, when people are planning July |
-| **Wind** | **The weakest.** True since this release, and of little use on a city lot | It had left out the house, the garage and the fence; it counts them now. But between close houses nearly everything is one colour, and its two pictures (shelter, drifting snow) look alike. It wants what Slope got: a sentence saying which corner is calm and which is not. Leave it behind *Advanced tools*, where it is |
+| **Wind** | Its words, yes, since this release. Its pictures, hardly | It was the weakest page of all. It left out your house and your fence, and it went by the wind that blows most often: in half the yards a light southerly, so you would have planted your hedge on the wrong side. The winds over 20 km/h come mostly from the north-west here. Now it opens on: *"Your front yard is open to most of it, its north-west end above all. Your back yard is sheltered from nearly all of it"*, and says on which side a hedge would help. Between close houses its two pictures (shelter, drifting snow) are still one colour each and look alike. Leave it behind *Advanced tools*, where it is |
 | **3D: looking** | Yes, when there are beds | From the house, over a deck or through a back door, is the picture to show people first. A scanned yard has its own street now, with real roofs on it |
 | **3D: walking and flying** | Yes, for delight | A gardener walks in from the street, and through the fence now. The bee's count of nectar, flower by flower, is the one thing nobody else has |
 | **3D: the Flyover** | Yes, since this release | It goes round the garden, close, over the roofs and not round them |
@@ -178,10 +178,11 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
 - **Whether a botanist agrees with the plants.** Blue Grama Grass, for one, is recorded as taking part shade,
   and a plan puts it in the house's. No plant's sun needs say where they came from.
 - **Whether the people who live there agree.** Nobody has stood in any of these yards with the page in hand. Ask
-  the first ones: *does the ground beside your house really fall that way?*
+  the first ones: *does the ground beside your house really fall that way?* and *is that where the wind gets at you?*
 - **Most yards with the weather service answering.** It was too busy until my last hours, and the app then says so and
-  shows Edmonton's typical figures. When it did answer, two of its figures were wrong on the page (above, *Frost, cold
-  and snow*). Both are mended, but I have seen it with three yards and not with nine.
+  shows Edmonton's typical figures. When it did answer, the snow, the last frost and the side to shelter from were wrong
+  on the page (above, *Frost, cold and snow* and *Wind*). All are mended, but I have seen it with a few yards and not
+  with nine.
 
 ## For the first people you ask
 

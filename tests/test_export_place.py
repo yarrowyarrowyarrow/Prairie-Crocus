@@ -1,6 +1,7 @@
 """
 tests/test_export_place.py — a save box opens where a person's files are, with
-the yard's name in it (V5.13, F440).
+the yard's name in it, and a box that opens a file where the last was found
+(V5.13, F440).
 
 It opened in the folder the program was started from, as ``design.pdf`` for
 every yard: the program's own folder in an install, where nothing may be
@@ -94,12 +95,33 @@ class ThePlace(unittest.TestCase):
 
     def test_no_other_box_picks_its_own_folder(self):
         """The one exception is Save As, which goes by where the design is."""
-        asking = sorted(
-            str(p.relative_to(_SRC)).replace(os.sep, "/")
-            for p in _SRC.rglob("*.py")
-            if "getSaveFileName(" in p.read_text(encoding="utf-8"))
-        self.assertEqual(asking, ["controllers/persistence.py",
-                                  "export_place.py"])
+        def asking(box):
+            return sorted(str(p.relative_to(_SRC)).replace(os.sep, "/")
+                          for p in _SRC.rglob("*.py")
+                          if f"{box}(" in p.read_text(encoding="utf-8"))
+        self.assertEqual(asking("getSaveFileName"),
+                         ["controllers/persistence.py", "export_place.py"])
+        self.assertEqual(asking("getOpenFileName"), ["export_place.py"])
+
+    def _pick(self, chosen, what="design"):
+        with mock.patch.object(QFileDialog, "getOpenFileName",
+                               return_value=(chosen, "")) as box:
+            got = export_place.pick(None, "Open", "All files (*)", what)
+        return got, box.call_args.args[2]
+
+    def test_a_file_is_looked_for_where_the_last_of_its_kind_was(self):
+        """*Open a file…* looked in the program's own folder."""
+        stick = os.path.join(self.home, "stick")
+        os.mkdir(stick)
+        mine = os.path.join(stick, "yard.perma.geojson")
+        self.assertEqual(self._pick(mine), (mine, self.documents))
+        self.assertEqual(self._pick(""), ("", stick))
+        # A photograph is not looked for where the designs are, nor is a plan
+        # printed where one was opened from.
+        self.assertEqual(self._pick("", "photo")[1], self.documents)
+        self.assertEqual(export_place.folder(), self.documents)
+        os.rmdir(stick)
+        self.assertEqual(self._pick("")[1], self.documents)
 
 
 if __name__ == "__main__":

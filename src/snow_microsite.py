@@ -9,7 +9,8 @@ Snow's value is mostly about whether it *stays put where the plants are*. The
 single biggest control a designer has over that is the **windbreak**: snow drops
 out of moving air in the lee of trees, shrubs and structures — the very same lee
 a windbreak shelters. So a snow-catch zone is, geometrically, a wind-shelter zone
-computed for the **prevailing winter wind**. Deeper catch = deeper insulating,
+computed for the **winter's strong wind**, the one that moves snow (its commonest
+wind until V5.13: a light southerly, some winters). Deeper catch = deeper insulating,
 better-watered, slightly warmer microsite (good for marginal / moisture-loving
 plants); open windward ground is scoured bare (colder, drier — only the toughest
 plants).
@@ -30,10 +31,10 @@ _CATCH_BY_STRENGTH = {"strong": "deep", "moderate": "moderate", "weak": "light"}
 
 def snow_catch_payload(casters: list, winter_wind_from_deg: float,
                        *, merged_fn=None) -> dict:
-    """Snow-accumulation (lee) zones for the prevailing winter wind.
+    """Snow-accumulation (lee) zones for the winter's wind.
 
     ``casters`` are wind-shadow casters (``src.wind_shadow.casters_from_project``);
-    ``winter_wind_from_deg`` is the winter prevailing wind direction (degrees the
+    ``winter_wind_from_deg`` is :func:`winter_wind_deg`'s (degrees the
     wind blows *from*). Returns ``{"bands": [{"catch": deep|moderate|light,
     "rings": [...]}, …], "wind_from_deg": …}`` — empty bands when there are no
     casters or shapely is unavailable. ``merged_fn`` is injectable for tests."""
@@ -52,17 +53,17 @@ def snow_catch_payload(casters: list, winter_wind_from_deg: float,
     }
 
 
-def winter_prevailing_deg(wind_rose: Optional[dict]) -> Optional[float]:
-    """Winter prevailing wind direction (deg FROM) from a wind-rose summary
-    (:func:`src.wind.get_wind_summary`), falling back to the annual prevailing
-    when the winter block has none. ``None`` when no direction is available."""
-    if not wind_rose:
-        return None
-    seasons = wind_rose.get("seasons") or {}
-    winter = seasons.get("winter") or {}
-    deg = winter.get("prevailing_deg")
-    if deg is None:
-        deg = (wind_rose.get("annual") or {}).get("prevailing_deg")
-    return float(deg) if deg is not None else None
+def winter_wind_deg(wind_rose: Optional[dict]) -> Optional[float]:
+    """Where the winter's strong wind is from (:func:`src.wind.strong_from`), out
+    of a wind-rose summary (:func:`src.wind.get_wind_summary`): the year's when
+    the winter block has no direction, ``None`` when neither has."""
+    from src.wind import strong_from
+    rose = wind_rose or {}
+    for block in ((rose.get("seasons") or {}).get("winter"),
+                  rose.get("annual")):
+        strong = strong_from(block)
+        if strong:
+            return strong["deg"]
+    return None
 
 
