@@ -183,7 +183,8 @@ function _spBud(B, at, dir, len, wid, col) {
 
 // The prickles along a twig (a gooseberry's, a wild rose's): `K` as the row's
 // `twig.prickles`, {every, len: [least, most], wide, col}, each a sliver out
-// from the bark and a little back. (`twig.spines`, the longer ones under a bud.)
+// from the bark and a little back. (`twig.spines`, the longer ones under a bud;
+// `few` there is the share of the buds that bear one, a hawthorn's.)
 function _spPrickles(B, pts, r, K, rnd) {
   const W = B.wood, c = handRgb(K.col), long = pts.reduce((s, q, i) => s + (i ? _hdLen(_hdSub(q, pts[i - 1])) : 0), 0);
   for (let y = K.every * rnd(); y < long; y += K.every * (0.6 + 0.8 * rnd())) {

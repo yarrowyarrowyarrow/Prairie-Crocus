@@ -593,6 +593,26 @@ Detail: Lifelike → 🚶 Walk. The big trees stand along the back of the yard.
   - Wrong if: you would not.
   - From: [V5.17](plans/V5.17-cottonwoods-a-willow-and-two-maples.md)
 
+### Five grey shrubs, a yucca, a currant, a hawthorn and a willow (V5.19)
+
+Save [`walks/the-trees-and-shrubs.perma.geojson`](walks/the-trees-and-shrubs.perma.geojson) to your
+computer, then File → Open… → Browse…, choose it, View → 3D Preview… → Year: *Fully grown* → ⚙ →
+Detail: Lifelike → 🚶 Walk. The Soapweed Yucca is in
+[`walks/the-flowers.perma.geojson`](walks/the-flowers.perma.geojson), opened the same way.
+
+- [ ] **Big Sagebrush, Silver Sagebrush, Rabbitbrush, Broomweed and Winterfat. Season: July, September, January.** Walk up to each until you could touch it.
+  - Should see: soft greys and grey-greens, not one flat colour; pale plumes, golden heads or white cotton at the tops and not down to the ground; in January the dead flowers still standing, straw or tan. Compare with [the sagebrush](plans/V5.19/artemisia_tridentata.jpg), [the rabbitbrush](plans/V5.19/ericameria_nauseosa.jpg) and [the winterfat](plans/V5.19/krascheninnikovia_lanata.jpg).
+  - Wrong if: a shrub sparkles or crawls as you walk, its cotton or plumes are smooth boards from a step or two back, or it changes colour at a certain distance.
+  - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
+- [ ] **The Soapweed Yucca. Season: June, August, January.**
+  - Should see: a stiff half-globe of narrow blue-green swords, a stalk of hanging cream bells in June, fat green pods in August, and green swords standing through the snow. Compare with [the sheet](plans/V5.19/yucca_glauca.jpg).
+  - Wrong if: the swords are one solid ball, the bells float off the stalk, or January buries it in a white hump.
+  - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
+- [ ] **The Black Hawthorn and the Golden Currant. Season: May, August, January.**
+  - Should see: white clusters all over the hawthorn and golden trumpets at the currant's joints in May; black and wine-red fruit; bare grey wood with straight dark thorns in winter. Compare with [the hawthorn](plans/V5.19/crataegus_douglasii.jpg) and [the currant](plans/V5.19/ribes_aureum.jpg).
+  - Wrong if: flowers or berries hang in the air off their twigs.
+  - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
+
 ### Trees that start small and take their time (V4.99)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview… →
