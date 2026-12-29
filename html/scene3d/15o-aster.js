@@ -195,6 +195,14 @@
 //     up long leafy sprays (578128469, 74174808); smooth dark lances (409501503);
 //     each head in seed a ball of cream-white down, thirty in a hand (441870374).
 //
+// **The leafy aster** (*Symphyotrichum foliaceum*, V5.15, F501), of the mountain walk: a head
+// three and a half centimetres across, some three dozen pale lavender rays, blunt, round a
+// yellow disc (99232928); under it eight to ten bracts that are leaves, a centimetre long
+// and standing off it (`shag`'s own numbers: 413336398, 2177980); spent, the rays curl to
+// violet scrolls (2177979); stem leaves broad oblongs with no stalk, half round the stem at
+// their foot (2177979); a few stems, one to a few heads each (413336398). Estimated: its
+// stems (six), leaves at the ground, seed and winter.
+//
 // **Through the year**, from the months recorded for it (flowering August to
 // October): leafy stems; green buds in July; the first heads; full flower in
 // September; in October heads still open among the brushes; brown stems
@@ -383,6 +391,16 @@
       basal: 0, branches: [6, 2], few: true, fork: 0.62, side: 1, red: 0.85, green: '#5f7a48', thick: 0.42, stem0: '#7a2f4a',
       disc: ['#ffd216', '#a8582a', '#c9950f'], cup0: '#b9c78c', cup1: '#5f7f42', deep: 2, shag: true, strap: true, droop: 0.1,
       flat: true, from: [0.6, 0.3], tilt: 0.4 },
+    // The leafy aster (V5.15). `shag`: how many bracts stand off its bell, how long (of the bell's height), how wide (of its
+    // radius) and how far off, radians.
+    'symphyotrichum foliaceum': {
+      ray0: '#cbc5f3', ray1: '#a69ce8', rayB: '#b5ade9', rays: [34, 8], reach: [2.75, 0.45], broad: 0.52, old: 0.75, eye: 1.45, crown: 44, lip: '#ffd84a', blunt: 0.4, steps: 4,
+      stems: [7, 6, 4], out: 0.24, lean: 0.2, head: 0.005, leaves: [13, 7], vary: [0.72, 0.26],
+      leaf: { len: 0.15, most: 0.085, wide: 0.3, foot: 0.72, stalk: 0, teeth: 0, fade: 0.35, peak: 0.42, droop: 0.15, tip: 0.95, lean: 0.75 },
+      basal: 9, ground: { most: 0.11, len: 0.19, wide: 0.24, stalk: 0.45, peak: 0.6, foot: 0.22 },
+      branches: [4, 2], fork: 0.5, side: 0, red: 0.3, green: '#5f8f42', thick: 0.75, stem0: '#7a5648',
+      disc: ['#ffd326', '#d09232', '#cf9d18'], cup0: '#b3c987', cup1: '#6b9648', deep: 1.35, shag: { n: 9, len: 1.75, wide: 0.86, off: 0.7 }, strap: true, droop: 0.12,
+      flat: true, from: [0.58, 0.28], tilt: 0.45 },
     // The white prairie aster (V4.80): the many-flowered aster's habit (`wand`), low and
     // leaning, with heads half as large again (`mid`), a column of them to a stem
     // (`wand.end`: how many stand on the stem's own end).
@@ -442,11 +460,12 @@
       : [[0, R * 0.3], [h * 0.7, w], [h * (open ? 1 : 1.25), open ? w * 0.5 : 0]],
               B.n(6, 4), (k) => handLit(dry ? C.dry : handMix(C.cup0, C.cup1, 0.15 + 0.3 * k), 0.2));
     if (!B.whole() || dry) return h;
-    for (let j = 0; T.shag && j < 10; j++) {
-      // Narrow bracts that stand off the bell, their tips turned out.
-      const f = handRing(ax, j * 0.6283 + 0.2, 0.55 + 0.25 * (j % 2));
+    const G = T.shag && T.shag.n ? T.shag : null;
+    for (let j = 0; T.shag && j < (G ? G.n : 10); j++) {
+      // Narrow bracts that stand off the bell, their tips turned out; or leaves.
+      const f = handRing(ax, G ? j * 6.2832 / G.n + 0.2 : j * 0.6283 + 0.2, (G ? G.off : 0.55) + 0.25 * (j % 2));
       handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, h * 0.25), _hdMul(f.r, w * 0.85))), f.t, _hdMul(f.n, 1), {
-        len: h * 0.95, wid: R * 0.2, rows: 2, cols: 1, profile: (x) => 1 - x * 0.9, bend: [0, -0.7],
+        len: h * (G ? G.len * (1 - 0.18 * (j % 3)) : 0.95), wid: R * (G ? G.wide : 0.2), rows: G ? 4 : 2, cols: G ? 2 : 1, profile: G ? handOutline(0.4, 0.62, 1, 1) : (x) => 1 - x * 0.9, bend: [0, -0.7],
         col: (x) => handLit(handMix(C.cup0, C.cup1, 0.3 + 0.7 * x), 0.2) });
     }
     for (let row = 0; row < (T.lite ? 1 : 2); row++) {

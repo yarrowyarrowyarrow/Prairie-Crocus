@@ -168,6 +168,20 @@
 //   * **the pod** (78226855): swollen, 12 mm by 7, upright, softly hairy, with the
 //     dried flower on its end; thirteen on 8 cm of stalk.
 //
+// **Drummond's Milkvetch**, *Astragalus drummondii* (V5.15, F501), of the foothills walk.
+//
+//   * **the flower** (43283): slim, white and hanging, 2 cm: a pale green cup a third
+//     of it, the banner bent up at its end, the wings longer than the keel; twenty-odd
+//     in a loose spike of 7 cm, a cone of grey-green buds above them;
+//   * **the plant** (264157983): a rounded silver-green bush, the spikes just over its
+//     leaves, every stem from one foot;
+//   * **the leaf** (526802034, 416811553): 10 cm, two dozen and more leaflets of 12 mm,
+//     each half folded along its middle, white-haired beneath and at the edge;
+//   * **the pod** (398514821): hanging, 2.5 cm by 4 mm, a little curved, grooved,
+//     yellow-green, then straw (416811553).
+//
+//     How many stems (nine) and spikes to one (two): estimates.
+//
 (function () {
   const KINDS = {
     'thermopsis rhombifolia': {
@@ -249,6 +263,26 @@
       what: {
         budded: () => 'bud', flower: (k, i, s) => (s % 6 === 5 ? (k > 0.3 ? 'bud' : 'open') : k < 0.16 ? 'old' : k > 0.72 ? 'bud' : 'open'),
         late: (k, i, s) => (s % 3 === 1 ? 'pod' : k < 0.5 ? 'old' : 'open'), seed: () => 'pod', dry: () => 'dead',
+      },
+    },
+    'astragalus drummondii': {
+      skin: 'pubescent', green: '#6f9070', under: ['#c3cfbb', 0.6], dry: '#8a7a62', stem: ['#a5a980', '#b3bc92'], dead: '#8f7d62', thick: [0.0027, 0.0018],
+      flower: {
+        F: 0.0205, cut: 'small',
+        cup: { len: 0.36, at: [0, 0.2, 1], rad: [0.05, 0.1, 0.098], tooth: 0.07, slant: 0, bow: 0, col: ['#c0cc98', '#dde3c4', '#a5b07c'], through: 0.35 },
+        banner: { from: 0.22, len: 0.9, wid: 0.5, at: 0.46, up: 0.95, back: 0.4, notch: 0.05, shoulder: 0.2, close: 0.4, claw: 0.42, peak: 0.66, crease: 0.5, roll: -0.9, col: ['#e3e6c8', '#f5f5ec', '#ffffff'] },
+        wings: { from: 0.28, len: 0.76, wid: 0.2, down: 0.06, out: 0.24, close: -0.15, roll: -1.2, foot: 0.5, peak: 0.66, blunt: 0.06, tip: 0.8, sag: 0, col: ['#e6e9cf', '#f7f7ee', '#ffffff'] },
+        keel: { from: 0.28, len: 0.5, wid: 0.2, low: 0.3, down: 0.08, rise: 0.5, foot: 0.6, peak: 0.6, blunt: 0.2, col: ['#e4e7cb', '#f2f2e4', '#e9e0d8'] }, glow: 0.8,
+        old: ['#c9b27e', '#dfcda2'], hook: 0.8, shut: '#bccb92', tinge: '#b9a077',
+      },
+      head: { n: [24, 21], len: 0.064, spiral: 1, crowd: 1.15, stalk: [0.0038, 0.002], hold: [-1.25, -0.1], bare: ['#a3a87e', '#9aa878'] },
+      leaflet: { wide: 0.36, rows: [[0.2, 0.86], [0.6, 1]], fold: [0.35, 0.75], hang: [0.0, 0.2], edge: [1.6, 1.42, 1.75] },
+      leaf: { pairs: [12, 11], len: 0.105, bare: 0.1, each: 0.0175, taper: [0.9, 0.62], fan: [1.3, 0.95], lift: [0.1, 0.8], arch: 0.6, bends: 3, rib: 0.0009 },
+      grow: { stems: [9, 8, 7], foot: 0.09, reach: 0.36, short: 0.28, dome: 0.28, set: 0.7, over: 0.085, nodes: [9, 8, 4], from: 0.08, lean: 0.9, size: [0.95, 1.1, 0.8], heads: [2, 2, 1], stalk: [0.07, 0.055], shoots: 9, zig: 0.002 },
+      pod: { kind: 'blade', len: 0.025, wid: 0.0045, thick: 0.0034, neck: 0.005, hang: 1.3, col: { pod: ['#93a236', '#b2be4c', '#c6cd6c'], dead: ['#8c744e', '#a88f64', '#bfa980'] } },
+      what: {
+        budded: () => 'bud', flower: (k, i, s) => (s % 4 === 3 ? (k < 0.35 ? 'open' : 'bud') : k > 0.76 ? 'bud' : 'open'),
+        late: (k, i, s) => (s % 3 === 1 ? (i % 2 ? '' : 'pod') : k < 0.5 ? 'old' : 'open'), seed: (k, i, s) => (i % 2 ? '' : s % 4 === 3 ? 'dead' : 'pod'), dry: (k, i) => (i % 2 ? '' : 'dead'),
       },
     },
     'lathyrus venosus': {
