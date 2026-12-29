@@ -87,13 +87,12 @@ class TestTheWords(unittest.TestCase):
             self.assertNotIn("site_config", text)
             self.assertNotIn("boom", text)
 
-    def test_the_two_questions_name_the_design(self):
-        self.assertEqual(pm.save_before_closing_text("Back yard"),
+    def test_the_question_names_the_design(self):
+        self.assertEqual(pm.save_first_text("Back yard", closing=True),
                          "Save changes to \"Back yard\" before closing?")
-        self.assertEqual(
-            pm.discard_for_new_text("Back yard"),
-            "Discard unsaved changes to \"Back yard\" and start a new yard?")
-        self.assertIn("this design", pm.save_before_closing_text(""))
+        self.assertEqual(pm.save_first_text("Back yard"),
+                         "Save changes to \"Back yard\" first?")
+        self.assertIn("this design", pm.save_first_text(""))
 
 
 @unittest.skipIf(_qt() is None, "PyQt6 not installed in this env")
@@ -128,28 +127,18 @@ class TestTheBoxes(unittest.TestCase):
         record = logs.records[0]
         self.assertIsInstance(record.exc_info[1], json.JSONDecodeError)
 
-    def test_the_exit_prompt_has_three_buttons(self):
+    def test_the_question_has_three_buttons(self):
         from PyQt6.QtWidgets import QMessageBox
         B = QMessageBox.StandardButton
         for button, expected in ((B.Save, "save"), (B.Discard, "discard"),
                                  (B.Cancel, "cancel")):
             with self._answer(button):
-                self.assertEqual(pm.ask_save_before_closing(None, "Yard"),
-                                 expected)
+                self.assertEqual(pm.ask_save_first(None, "Yard"), expected)
         box = self.shown[-1]
         self.assertEqual(len(box.buttons()), 3)
         self.assertEqual(box.button(B.Discard).text(), "Don't save")
-        self.assertEqual(box.text(), "Save changes to \"Yard\" before closing?")
-
-    def test_starting_a_new_yard_defaults_to_keeping_the_work(self):
-        from PyQt6.QtWidgets import QMessageBox
-        B = QMessageBox.StandardButton
-        with self._answer(B.Cancel):
-            self.assertFalse(pm.ask_discard_for_new(None, "Yard"))
-        with self._answer(B.Discard):
-            self.assertTrue(pm.ask_discard_for_new(None, "Yard"))
-        self.assertEqual(self.shown[-1].defaultButton(),
-                         self.shown[-1].button(B.Cancel))
+        self.assertEqual(box.defaultButton(), box.button(B.Save))
+        self.assertEqual(box.text(), "Save changes to \"Yard\" first?")
 
     def test_a_question_has_room_for_an_address(self):
         """V5.09 (F418): Rename opened 200 px wide, with a third of an address
@@ -223,12 +212,13 @@ class TestClosingWithUnsavedWork(unittest.TestCase):
 
         fake._on_save.side_effect = on_save
         event = mock.MagicMock()
-        with mock.patch.object(pm, "ask_save_before_closing",
-                               return_value=choice):
+        with mock.patch.object(pm, "ask_save_first",
+                               return_value=choice) as asked:
             try:
                 _main_window_class().closeEvent(fake, event)
             except TypeError:
                 pass          # past the prompt: super() needs a real window
+        asked.assert_called_once_with(fake, "Yard", True)
         return fake, event
 
     def test_cancel_keeps_the_window(self):
@@ -250,6 +240,96 @@ class TestClosingWithUnsavedWork(unittest.TestCase):
         fake, event = self._close("discard")
         fake._on_save.assert_not_called()
         event.ignore.assert_not_called()
+
+
+#: Whoever puts another design in the window's place, and need not ask: the
+#: launch, with nothing open yet.
+_NOTHING_TO_LOSE = {"_open_last_design"}
+
+
+class TestNobodyReplacesADesignUnasked(unittest.TestCase):
+    """V5.13: *Open…* threw a plan of 279 plants away without a word."""
+
+    def test_all_of_them_ask(self):
+        import ast
+        import pathlib
+        root = pathlib.Path(__file__).resolve().parent.parent / "src"
+        askers, silent = set(), set()
+        for path in sorted(root.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for fn in ast.walk(tree):
+                if not isinstance(fn, ast.FunctionDef):
+                    continue
+                names = {getattr(n.func, "attr", getattr(n.func, "id", ""))
+                         for n in ast.walk(fn) if isinstance(n, ast.Call)}
+                if "_load_from_path" in names or fn.name == "_on_new":
+                    (askers if "may_go" in names else silent).add(fn.name)
+        self.assertEqual(silent, _NOTHING_TO_LOSE)
+        self.assertEqual(askers, {"_on_new", "_on_open", "_open",
+                                  "open_example"})
+
+
+@unittest.skipIf(_qt() is None or _main_window_class() is None,
+                 "needs PyQt6 and PyQt6-WebEngine")
+class TestAnotherDesignInItsPlace(unittest.TestCase):
+
+    def _with(self, answer, act, save_works=True, modified=True):
+        """``act`` on a window with unsaved work, the question answered
+        ``answer``: the window, and how often it was asked."""
+        fake = mock.MagicMock()
+        fake._modified = modified
+        fake._project = {"properties": {"project_name": "Yard"}}
+
+        def on_save():
+            if save_works:
+                fake._modified = False
+
+        fake._on_save.side_effect = on_save
+        with mock.patch.object(pm, "ask_save_first",
+                               return_value=answer) as asked:
+            act(fake)
+        return fake, asked.call_count
+
+    def _open_from_the_list(self, fake):
+        from PyQt6.QtWidgets import QDialog
+        with mock.patch("src.saves_dialog.SavesDialog") as dialog:
+            dialog.return_value.exec.return_value = (
+                QDialog.DialogCode.Accepted)
+            dialog.return_value.chosen.return_value = "/x.perma.geojson"
+            _main_window_class()._on_open(fake)
+
+    def test_open(self):
+        for answer, saves, opens in (("cancel", 0, 0), ("discard", 0, 1),
+                                     ("save", 1, 1)):
+            fake, asked = self._with(answer, self._open_from_the_list)
+            self.assertEqual((asked, fake._on_save.call_count,
+                              fake._load_from_path.call_count),
+                             (1, saves, opens), answer)
+
+    def test_a_save_that_did_not_happen_opens_nothing(self):
+        fake, _asked = self._with("save", self._open_from_the_list,
+                                  save_works=False)
+        fake._load_from_path.assert_not_called()
+
+    def test_with_nothing_unsaved_nobody_is_asked(self):
+        fake, asked = self._with("cancel", self._open_from_the_list,
+                                 modified=False)
+        self.assertEqual((asked, fake._load_from_path.call_count), (0, 1))
+
+    def test_a_design_of_the_start_screen_and_a_new_yard(self):
+        from src import start_flow
+        fake, asked = self._with("cancel", lambda main: start_flow._open(
+            main, "/x.perma.geojson"))
+        self.assertEqual((asked, fake._load_from_path.call_count), (1, 0))
+        kept = []
+        _fake, asked = self._with("cancel", lambda main: kept.append(
+            _main_window_class()._on_new(main)))
+        self.assertEqual((asked, kept), (1, [False]))
+
+    def test_the_example(self):
+        from src import onboarding_flow
+        fake, asked = self._with("cancel", onboarding_flow.open_example)
+        self.assertEqual((asked, fake._load_from_path.call_count), (1, 0))
 
 
 if __name__ == "__main__":

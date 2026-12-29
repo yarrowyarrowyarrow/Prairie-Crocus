@@ -136,10 +136,11 @@ def ask_for_it(main, address: str = "") -> None:
     main.map_widget.bridge.map_clicked.connect(main._on_site_pin_click)
 
 
-def ask_for_a_click(main, lat: float, lng: float, address: str = "") -> None:
-    """The search knows the street and not the house: go there and ask."""
-    from src.controllers.map_events import PIN_ZOOM
-    main.map_widget.zoom_to_site_pin(lat, lng, PIN_ZOOM)
+def ask_for_a_click(main, lat: float, lng: float, zoom: int,
+                    address: str = "") -> None:
+    """The search knows the street and not the house: go there and ask. The
+    view is the street's (``address_book.view_of``) however near the map was."""
+    main.map_widget.set_view(lat, lng, zoom)
     ask_for_it(main, address)
 
 

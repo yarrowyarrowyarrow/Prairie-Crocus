@@ -39,6 +39,7 @@ READ = {
                   "aspect_deg": 180.0, "aspect": "S",
                   "source": "Copernicus DEM 30m (via Open-Meteo)"},
     "winter": {"reliability": "reliable", "snow_cover_days": 101.0,
+               "snow_cover_range": [90, 112],
                "freeze_thaw_cycles": 30, "midwinter_thaw_days": 9,
                "rain_on_snow_days": 2, "source": "Open-Meteo / ERA5-Land"},
     "soil": {"summary": {"ph_top": 7.4, "texture_class": "Clay loam"},
@@ -69,6 +70,18 @@ class WhatIsKeptOfASavedDesign(unittest.TestCase):
             {"soil": "loam", "rainfall": None, "elevation": 668.0,
              "winter": {}, "hardiness": READ["hardiness"], "latitude": 53.5}),
             {"hardiness": READ["hardiness"]})
+
+    def test_a_winter_read_from_blanks_is_no_reading(self):
+        """V5.13 (F502): a design saved before it says "unreliable, 0 days",
+        because the archive had not answered. It is asked again, and until
+        somebody answers nothing is said."""
+        old = {"reliability": "unreliable", "snow_cover_days": 0.0,
+               "freeze_thaw_cycles": 56.0, "midwinter_thaw_days": 25.0,
+               "rain_on_snow_days": 0.0, "years_used": 6,
+               "source": "Open-Meteo / ERA5-Land (modelled snowpack)"}
+        self.assertEqual(set(site_fetch.saved(dict(READ, winter=old))),
+                         set(READ) - {"winter"})
+        self.assertNotIn("winter", site_fetch.kept(dict(READ, winter=old)))
 
     def test_a_pin_that_goes_or_moves_takes_its_place_with_it(self):
         """The readings are trusted at the next opening, so they have to be

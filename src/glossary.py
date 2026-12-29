@@ -91,10 +91,10 @@ _ENTRIES = (
         "both are nominally zone 3 — same winter, very different summer."),
     Entry(
         FROST_WINDOW, "Frost window",
-        "The average last frost of spring and first frost of autumn, computed "
-        "from recent daily temperatures. The gap between them is your "
-        "frost-free season, which is what most planting calendars are really "
-        "counting."),
+        "The average last frost of spring and first frost of autumn over the "
+        "last few years, from a weather model. Plant by the dates at the top of "
+        "the page instead: they are a weather station's, over thirty years, and "
+        "a late spring can freeze weeks after the average."),
     Entry(
         ECOREGION, "Ecoregion",
         "The natural region this property sits in, detected from its latitude "
