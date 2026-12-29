@@ -170,8 +170,8 @@
         var c = plantMarkers[mid];
         if (!c || !c._pd) return;
         var sel = _selectionContains(c._pd);
-        c.setStyle(sel ? { color: '#fdd835', weight: 3.0, fillOpacity: 0.55 }
-                       : plantMarkerStyle(plantColour(c._pd)));
+        c.setStyle(sel ? { color: '#fdd835', weight: 3.0, fillOpacity: 0.55, opacity: 1 }
+                       : plantAtRest(c));                     // 10-plant-key.js
       });
       // Boundaries
       boundaries.forEach(function(b) {
@@ -918,6 +918,7 @@
           ev.stopPropagation();
           hideContextMenu();
           item.action();
+          dropGone();                                          // 04-tools.js
         });
         div.appendChild(btn);
       });

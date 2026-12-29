@@ -243,8 +243,9 @@ class TestClosingWithUnsavedWork(unittest.TestCase):
 
 
 #: Whoever puts another design in the window's place, and need not ask: the
-#: launch, with nothing open yet.
-_NOTHING_TO_LOSE = {"_open_last_design"}
+#: launch, with nothing open yet, and ``on_graduate``'s own step, which it
+#: takes once it has asked.
+_NOTHING_TO_LOSE = {"_open_last_design", "open_in_design"}
 
 
 class TestNobodyReplacesADesignUnasked(unittest.TestCase):
@@ -262,11 +263,16 @@ class TestNobodyReplacesADesignUnasked(unittest.TestCase):
                     continue
                 names = {getattr(n.func, "attr", getattr(n.func, "id", ""))
                          for n in ast.walk(fn) if isinstance(n, ast.Call)}
-                if "_load_from_path" in names or fn.name == "_on_new":
+                # (A loader asked for by its name went unseen here until the
+                # wild landscapes' *Take into Design* was tried by hand.)
+                said = {n.value for n in ast.walk(fn)
+                        if isinstance(n, ast.Constant)}
+                if ("_load_from_path" in names | said or fn.name == "_on_new"
+                        or "open_in_design" in names):
                     (askers if "may_go" in names else silent).add(fn.name)
         self.assertEqual(silent, _NOTHING_TO_LOSE)
         self.assertEqual(askers, {"_on_new", "_on_open", "_open",
-                                  "open_example"})
+                                  "open_example", "on_graduate"})
 
 
 @unittest.skipIf(_qt() is None or _main_window_class() is None,
@@ -330,6 +336,23 @@ class TestAnotherDesignInItsPlace(unittest.TestCase):
         from src import onboarding_flow
         fake, asked = self._with("cancel", onboarding_flow.open_example)
         self.assertEqual((asked, fake._load_from_path.call_count), (1, 0))
+
+    def test_a_wild_landscape(self):
+        """*Take into Design* writes the landscape as a design and opens it."""
+        from src import graduation, graduation_flow
+        win = mock.MagicMock()
+        for answer, opens in (("cancel", 0), ("discard", 1)):
+            def take(main):
+                win._main = main
+                graduation_flow.on_graduate(win)
+            with mock.patch.object(graduation, "plant_records", return_value=[1]), \
+                    mock.patch.object(graduation, "graduate"), \
+                    mock.patch.object(graduation, "save_as_design",
+                                      return_value="/x.perma.geojson") as kept:
+                fake, asked = self._with(answer, take)
+            self.assertEqual((asked, kept.call_count,
+                              fake._load_from_path.call_count),
+                             (1, opens, opens), answer)
 
 
 if __name__ == "__main__":

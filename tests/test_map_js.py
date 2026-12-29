@@ -206,6 +206,14 @@ class TestVisibilityToggles(unittest.TestCase):
             self.assertEqual(builder(True), f"{js_name}(true);")
             self.assertEqual(builder(False), f"{js_name}(false);")
 
+    def test_canopy_carries_the_full_grown_widths(self):
+        """V5.13 (F516): the page knows a plant's spacing, not its crown."""
+        out = mj.set_canopy_visible(True, {312: 0.45})
+        self.assertTrue(out.startswith("setCanopyVisible(true, JSON.parse("), out)
+        self.assertIn("312", out)
+        self.assertEqual(mj.set_canopy_visible(False, {312: 0.45}),
+                         "setCanopyVisible(false);")
+
     def test_set_structures_visible_inlines_three_layer_loops(self):
         out = mj.set_structures_visible(True)
         for layer in ("structureMarkers", "hedgerowLayers", "shapeLayers"):

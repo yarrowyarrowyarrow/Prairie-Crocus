@@ -429,8 +429,11 @@ class NothingOfTheLastDesignStays(_TheWindow):
         self.assertIsNone(self.win._chosen_on_map)
 
     def _left_behind(self):
-        """Half a bed, a run of water, a quarter turn and an address typed."""
+        """Half a bed, a run of water, a quarter turn, an address typed, the
+        sun's arc, and its third summer."""
         self._half_a_bed()
+        self.win.planning_panel._timeline_page.slider.setValue(3)
+        self.win._render_sun_path({"date": "2026-06-21"}, *HERE)
         self.win.site_panel._addr_input.setText("1 Example Street")
         self.win._runoff = [SimpleNamespace(as_map=lambda: {
             "key": "d1", "path": [list(HERE), [HERE[0], HERE[1] + 1e-4]]})]
@@ -443,6 +446,12 @@ class NothingOfTheLastDesignStays(_TheWindow):
         self.assertEqual(self._page_says(
             "[shapePoints.length, currentMode, runoffItems().length, _areaBearing,"
             " drawnItems.getLayers().length]"), [0, "none", 0, 0, 0])
+        self.assertEqual(self._page_says("[!!sunPathLayer]"), [False])
+        self.assertIsNone(self.win._active_sun_state)    # Undo drew it again
+        self.assertEqual(self.win.analysis_panel._sun_info.text(), "")
+        self.assertEqual(
+            self.win.planning_panel._timeline_page.slider.value(), 0,
+            "the new yard's plants were drawn at the last one's summer")
         self.assertEqual(self.win._runoff, [])
         self.assertEqual(self.win._corners_down, 0)
         self.assertEqual(self.win._sb_mode.text(), "")
@@ -471,6 +480,55 @@ class NothingOfTheLastDesignStays(_TheWindow):
         self._left_behind()
         self._open(self._design())
         self._is_clean()
+
+    def test_a_layer_switched_off_is_off_when_all_is_drawn_again(self):
+        """V5.13 (F513): *Structures* off, and an undo or an opening put the
+        house, the beds and the bench back with the switch still off; *Plants*,
+        the trees already there. *Structures* is in sight only with the advanced
+        tools, and is on without them."""
+        from src import advanced_tools
+        ticked = mock.patch.object(advanced_tools, "is_on", lambda *_: True)
+        ticked.start()
+        self.addCleanup(ticked.stop)
+        project = self._design()
+        at = lambda dx: [HERE[1] + dx * 1e-5, HERE[0] + 3e-5]
+        bench = {"id": "bench", "name": "Bench", "icon": "🪑",
+                 "shape": "rectangle", "size_m": 1.8}
+        for dx, props in ((2, {"element_type": "structure", "name": "Bench",
+                               "struct_id": "bench", "size_m": 1.8,
+                               "struct_def": bench}),
+                          (6, {"element_type": "existing_tree",
+                               "struct_id": "existing_tree",
+                               "canopy_radius_m": 2.0, "height_m": 7.0})):
+            project["features"].append({
+                "type": "Feature", "properties": props,
+                "geometry": {"type": "Point", "coordinates": at(dx)}})
+        self._open(project)
+        bar = self.win.toolbar
+        there = ("Object.values(structureMarkers).map(function (g) { return ["
+                 "g._pdStruct.structId, map.hasLayer(g)]; }).sort()")
+        both = [["bench", True], ["existing_tree", True]]
+        self._page_has_spoken()
+        self.assertEqual(self._page_says(there), both)
+        for switch, off in ((bar._act_structures_layer, 0),
+                            (bar._act_plants_layer, 1)):
+            now = [list(b) for b in both]
+            now[off][1] = False
+            self.addCleanup(switch.setChecked, True)
+            with self.subTest(switch.text()):
+                switch.setChecked(False)
+                with self.win._persistence.checkpoint("a taller tree"):
+                    self.win._project["features"][-1]["properties"][
+                        "height_m"] = 9.0
+                self.win._do_undo()
+                self._page_has_spoken()
+                self.assertEqual(self._page_says(there), now, "after an undo")
+                self._open(copy.deepcopy(project))
+                self._page_has_spoken()
+                self.assertEqual(self._page_says(there), now, "after an open")
+            switch.setChecked(True)
+        self._page_has_spoken()
+        self.assertEqual(self._page_says(there), both)
 
     def test_water_still_being_followed_for_the_last_one_is_not_drawn(self):
         from src import runoff_flow

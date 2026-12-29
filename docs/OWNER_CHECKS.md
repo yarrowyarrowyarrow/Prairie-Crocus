@@ -90,7 +90,7 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: it says to mark or import some trees or buildings when the design has them, while the 3D view shows shadows for the same moment.
   - From: [V3.97](plans/V3.97-the-low-winter-sun.md)
 - [ ] **View → tick Advanced tools → open the example yard → right panel → Design tab → Over time → Year by year → drag the Year slider to about year 5, then place a plant, then drag the slider back to planting day.**
-  - Should see: a faint brown dashed ring outside or inside some markers, and under the slider a line beginning "Dashed rings" (since V5.03 it reads "Dashed rings on the map: …"). No rings at planting day. After placing a plant with the slider away from the start, the markers are still drawn at the slider's year.
+  - Should see: a faint brown dashed ring outside or inside some markers, and under the slider a line beginning "Dashed rings" (since V5.03 it reads "Dashed rings on the map: …"; since V5.13, "Dashed brown rings on the map: …"). No rings at planting day. After placing a plant with the slider away from the start, the markers are still drawn at the slider's year.
   - Wrong if: rings stay on the map at planting day, or a ring takes your click. Known and left alone: a plant removed while the slider is away keeps its ring until the slider next moves.
   - From: [V4.21](plans/V4.21-ranges-on-the-timeline.md), [V4.23](plans/V4.23-where-the-features-meet.md)
 - [ ] **Open the example park → zoom the map out and in with the wheel through five or so steps, then drag a bench a little.**
@@ -456,6 +456,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: he stops at the fence, and about half a second later goes through and stands in the back yard; the window says once that a fence opens as a gate would.
   - Wrong if: he sticks in the boards, goes through a wall or a hedge, or the half second reads as a fault and not as a gate.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F445)
+- [ ] **Open the example yard → 3D window → 🚶 Walk → ✖ Remove → move the pointer slowly over the front bed, then press a low plant that stands before a tall one.**
+  - Should see: a red ring that goes from plant to plant with the pointer, always at the foot of the one the label names, and that plant gone when you press. On the old spruce nothing goes, and a line at the foot of the picture says it was here before the design. Ctrl+Z in the main window brings the plant back.
+  - Wrong if: the ring trails behind the pointer or stands at another plant than the label names, or the plant that goes is not the one you pressed (until V5.13 it was mostly the one behind).
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F514)
 
 ### The ground underfoot (V4.81)
 

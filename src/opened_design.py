@@ -20,7 +20,9 @@ saved without is asked for (``site_fetch.kept``).
 **And nothing of the last design stays.** A new yard had kept the last one's
 downspout runs on its map, with a dashed rain garden to click, until something
 was drawn; its house's shade and its lee, lying over the new yard's grass; the
-address typed for it; the quarter turn its garage was given, so
+sun's arc over it, drawn again by the new yard's first Undo; the year its
+growth was left at, so that the new yard's plants were drawn at three summers;
+the address typed for it; the quarter turn its garage was given, so
 the next yard's house came down sideways; the bottom line of a tool put down
 long before; the page of a plant, saying "10 in this design" of the one before;
 and, in 3D, the moment and the door it was left in, so that a new garden opened
@@ -87,6 +89,16 @@ def look_at(main) -> None:
         main.map_widget.fit_bounds(*box)
 
 
+def no_arc(main) -> None:
+    """The sun's arc off the map, and out of what an undo draws again; its
+    words off the page, and off the bottom line unless a tool's are there."""
+    main._active_sun_state = None
+    main.map_widget.clear_sun_path()
+    main.analysis_panel.set_sun_info("")
+    if main._sb_mode.text().startswith("Sun path:"):
+        main._set_mode_label("Ready")
+
+
 def put_away(main) -> None:
     """What the last design leaves when another takes its place."""
     from src import (drawing_flow, ground_picture, runoff_flow, slope_page,
@@ -98,7 +110,9 @@ def put_away(main) -> None:
     main._shade_overlay_active, main._last_shade_payload = False, None
     main.map_widget.clear_shade_overlay()
     main.map_widget.clear_shadow_polygons()
+    no_arc(main)
     wind_shadow_flow.put_away(main)
+    main.planning_panel.start_over()
     ground_picture.forget(main)
     main.site_panel.forget_search()
     main.analysis_panel.set_shade_zone_status("")

@@ -10,6 +10,8 @@ homeowner's path; View → Advanced tools shows everything else. The switch is
 remembered, and it **hides tools, never work**: what a design already holds
 (contours, measurements, notes, shapes) still draws, prints and undoes with it
 off, and turning it on or off changes nothing in the file or the undo stack.
+What a tool showed and no design holds (a grid, the relationship web, a layer
+switched off) goes with the tool (V5.13, F513): nothing else can take it off.
 
 This is not the mode split V2.42 argued against (``app_mode.py`` quotes it):
 nobody is asked to choose, and nothing is a second app.
@@ -66,6 +68,19 @@ ADVANCED_TOOLBAR_ITEMS: tuple = (
     "toolbar._grid_btn",
     "toolbar._act_canopy",
     "toolbar._act_structures_layer",
+)
+
+#: What the tools above show or hide on the map and no design holds, each by its
+#: switch, and whether that is on as the app opens: it goes back to that as the
+#: tools go (V5.13, F513). The sun's arc, the wind and a chosen year have more
+#: to them than a switch (``advanced_tools_flow.nothing_left``).
+ADVANCED_LAYERS: tuple = (
+    ("toolbar._act_boundary_layer", True),
+    ("toolbar._act_measurements_layer", True),
+    ("toolbar._act_structures_layer", True),
+    ("toolbar._act_canopy", False),
+    ("toolbar._grid_btn", False),
+    ("analysis_panel._habitat_page.web.toggle", False),
 )
 
 #: Controls inside a page that stays: each a container made for the purpose,

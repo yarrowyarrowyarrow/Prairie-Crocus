@@ -305,7 +305,7 @@
           s.plants.push({ id: pd.plantId, name: pd.commonName || '', type: pd.plantType || '',
                           colour: colour, custom: colour.toLowerCase() !== typed.toLowerCase() });
         });
-        s.canopy = !!canopyVisible && _shown(canopyGroup);
+        s.canopy = _shown(canopyGroup) && canopyGroup.getLayers().length > 0;
       }
       boundaries.forEach(function (b) {
         if (!_shown(b.layer)) return;

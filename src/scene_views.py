@@ -101,6 +101,16 @@ _CROWD_HEIGHT_M = 1.0
 _CROWD_NEAR_M = 1.5
 
 
+def _laid_round(project: dict) -> Optional[tuple]:
+    """The middle a wild landscape was laid out round, where its file says one
+    (it may be somebody else's file)."""
+    from src.design_safety import is_number
+    from src.scene_site import is_walk
+    at = project["properties"].get("reference_center") if is_walk(project) else None
+    said = isinstance(at, (list, tuple)) and len(at) == 2 and all(map(is_number, at))
+    return tuple(at) if said else None
+
+
 def origin_of(project: dict, boundary: Optional[list]) -> tuple:
     """Where the scene's metres are counted from, ``(lat, lng)``: the outline's
     middle; with no outline the pin, if what is drawn is about it; else the
@@ -110,18 +120,22 @@ def origin_of(project: dict, boundary: Optional[list]) -> tuple:
     and the page take another origin for another yard. With no outline it was
     the mean of the plants, so that with the 3D beside the map each plant put
     down threw the view back to where it opens. And a design with no outline,
-    no plant and no pin was at (0, 0), off Africa, in a picture of nothing."""
+    no plant and no pin was at (0, 0), off Africa, in a picture of nothing.
+
+    A wild landscape's is the middle it was laid out round, where its walk
+    starts (F515): it was the plants' own middle until then, the same place
+    until the first plant is put in or taken out."""
     if boundary:
         return _centroid(boundary)
+    wild = _laid_round(project)
+    if wild:
+        return wild
     from src.habitat_score import site_pin
     from src.projection import Projector
     from src.sun_shade import feature_centre
     there = [((f.get("properties") or {}).get("element_type"),
               feature_centre(f)) for f in project.get("features") or []]
     there = [(kind, at) for kind, at in there if at]
-    plants = [at for kind, at in there if kind == "plant"]
-    if plants and "reference_version" in (project.get("properties") or {}):
-        return _centroid(plants)       # a wild landscape: where its walk starts
     first = next((at for kind, at in there if kind in ("plant", "custom_shape")),
                  there[0][1] if there else None)
     pin = site_pin(project)

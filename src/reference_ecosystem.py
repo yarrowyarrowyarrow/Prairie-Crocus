@@ -243,9 +243,8 @@ STOOD_SUMMERS = 50
 def stood(project: Optional[dict]) -> int:
     """:data:`STOOD_SUMMERS` for a walk, 0 for a yard. One graduated into a
     design is a yard: its plants are still to be bought and planted."""
-    props = (project or {}).get("properties") or {}
-    walk = "reference_version" in props and not props.get("graduated_from")
-    return STOOD_SUMMERS if walk else 0
+    from src.scene_site import is_walk
+    return STOOD_SUMMERS if is_walk(project) else 0
 
 
 #: The side of the square a walk is planted in, in metres. 20 until V3.39;

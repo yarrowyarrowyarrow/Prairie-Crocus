@@ -100,7 +100,7 @@
         var spacingR = Math.max((spec.sizes[i][0] || 1.0) / 2, 0.05);
         var canopyR = Math.max((spec.sizes[i][1] || 0) / 2, spacingR);
         _footprintRings.push({i: i, circle: L.circle([0, 0], {
-          radius: canopyR, color: '#a5d6a7', weight: 1, dashArray: '4 5',
+          radius: canopyR, color: photoEdge(CANOPY_INK), weight: 1, dashArray: '4 5',
           fill: false, opacity: 0.8, interactive: false, pane: pane
         }).addTo(layer)});
         _footprintRings.push({i: i, circle: L.circle([0, 0], {
@@ -123,15 +123,18 @@
                            .setContent(spec.badge).setLatLng([0, 0]);
         _footprintBadge.addTo(layer);
       }
-      _footprintKey = spec.key;
+      _footprintKey = _footprintSays(spec);
       _footprintLayer = layer;
     }
+
+    // Its ring's colour is the map's under it as well (photoEdge).
+    function _footprintSays(spec) { return spec.key + (_satVisible ? '|photo' : ''); }
 
     // onMapMouseMove (01-core.js) calls this with the pointer's position.
     function updateCursorFootprint(latlng) {
       var spec = _footprintSpec();
       if (!spec || !latlng) { hideCursorFootprint(); return; }
-      if (spec.key !== _footprintKey) _buildFootprint(spec);
+      if (_footprintSays(spec) !== _footprintKey) _buildFootprint(spec);
       var pts = spec.at(latlng.lat, latlng.lng);
       for (var j = 0; j < _footprintRings.length; j++) {
         var p = pts[_footprintRings[j].i];

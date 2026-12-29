@@ -150,6 +150,24 @@ class TestThePage(unittest.TestCase):
         self.assertEqual([p["id"] for p in placed], [self.row["id"]])
         self.assertEqual([p["id"] for p in mixed], [self.row["id"]])
 
+    def test_a_page_opened_by_its_number_hands_back_the_row_too(self):
+        """As the map, a month's list, *Planted*, a community and a swap open
+        one (V5.13): Place ended in an error, and a mix got a nameless plant."""
+        from src.plant_panel import PlantPanel
+        panel = PlantPanel()
+        self.addCleanup(panel.deleteLater)
+        armed = []
+        panel.place_plant_requested.connect(lambda *a: armed.append(a[:2]))
+        self.page.place_requested.connect(panel.place_from_elsewhere)
+        self.page.mix_requested.connect(panel.add_to_mix)
+        self.page.show_plant({"id": self.row["id"]}, placed=2)
+        self.page.findChild(QWidget, "placeButton").click()
+        self.page.findChild(QWidget, "speciesPageMix").click()
+        whole = (self.row["id"], "Saskatoon Berry")
+        self.assertEqual(armed, [whole])
+        self.assertEqual([(s["id"], s["common_name"])
+                          for s in panel._mix_species], [whole])
+
     def test_in_the_mix_says_so_and_cannot_be_added_twice(self):
         self.page.show_plant(self.row, placed=2, in_mix=True)
         mix = self.page.findChild(QWidget, "speciesPageMix")

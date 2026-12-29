@@ -21,21 +21,14 @@ import math
 import pathlib
 import re
 import unittest
-from tests._support import run_node, skip_without_node  # noqa: E402
+from tests._support import (  # noqa: E402
+    run_node, skip_without_node, viewer_function as _function)
 
 _JS = pathlib.Path(__file__).resolve().parent.parent / "html" / "scene3d"
 
 HOUSE = {"kind": "building", "height_m": 6.5,
          "ring": [[-5.4, -9.3], [5.4, -9.3], [5.4, 2.7], [-5.4, 2.7]]}
 #: Scene y is north; the viewer's z is south. A point (x, y) is (x, -y) to it.
-
-
-def _function(name, filename):
-    src = (_JS / filename).read_text(encoding="utf-8")
-    match = re.search(r"^function %s\(.*?^}\n" % name, src, re.S | re.M)
-    if not match:
-        raise AssertionError(f"{filename} no longer defines {name}")
-    return match.group(0)
 
 
 def _walker_radius():

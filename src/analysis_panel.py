@@ -909,11 +909,13 @@ class AnalysisPanel(QWidget):
         self.set_wind_status(
             f"{where} · mean {mean:.0f} km/h{calm}  ({src}).")
 
-    def forget_wind(self) -> None:
-        """Another design takes this one's place, with a wind of its own."""
+    def untick_wind(self) -> None:
         for box in (self._wind_shadow_chk, self._snow_catch_chk,
                     self._wind_arrows):
             box.setChecked(False)
+
+    def forget_wind(self) -> None:
+        """Another design takes this one's place, with a wind of its own."""
         self._wind_shown = None
         self._wind_rose.set_block(None)
         self._wind_current_lbl.hide()

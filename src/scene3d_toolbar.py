@@ -164,6 +164,10 @@ class Scene3DToolBar(NamedGroups, QWidget):
             "(moths, bats and glowing blooms)")
         self._hour_lbl = QLabel()
 
+        # A year between two stops is the stop it shows (V5.13, F517): kept as
+        # it was given, it stood until the next slider moved.
+        self._at["year"] = self._year.value()
+
         self._year.stepped.connect(self._on_year)
         self._month.stepped.connect(self._on_month)
         self._hour.valueChanged.connect(self._on_hour)
@@ -322,3 +326,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
 
     def is_walking(self) -> bool:
         return self._has_walk() and self._walk_btn.isChecked()
+
+    def stop_walking(self) -> None:
+        """What a click on Walk does while he walks: Esc in the picture."""
+        if self.is_walking():
+            self._walk_btn.setChecked(False)

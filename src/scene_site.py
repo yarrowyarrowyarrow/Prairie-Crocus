@@ -161,8 +161,10 @@ SHED_MIN_SIDE_M, SHED_MIN_WALL_M, SHED_OVERHANG_M = 1.5, 1.75, 0.15
 
 def is_walk(project: dict) -> bool:
     """A walk through a wild community, not a yard (it records the version of
-    the community it was laid out from)."""
-    return "reference_version" in ((project or {}).get("properties") or {})
+    the community it was laid out from). One taken into Design is a yard: until
+    V5.13 it stood on a meadow there and had no view from the street (F515)."""
+    props = (project or {}).get("properties") or {}
+    return "reference_version" in props and not props.get("graduated_from")
 
 
 def ground_kind(project: dict) -> str:

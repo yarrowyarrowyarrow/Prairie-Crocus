@@ -164,6 +164,94 @@ async function run() {
   out.ring.old_ring = ring ? ll(ring) : null;
   w.setTimelineYearByPlantId(0, {}, {}, {}, {});
 
+  // ── A plant is as wide as it is, in any summer (V5.13, F516) ─────────────
+  await design();
+  w.clearSelection();
+  w.placePlantMarker(44, 'Harebell', LAT, LNG, 0.3, 'wildflower', null);
+  const markers = id => Object.values(w.plantMarkers).filter(c => c._pd.plantId === id);
+  const cm = o => Math.round(o.getRadius() * 200);
+  out.wide = { drawn: cm(markers(44)[0]) };
+  [[1, 0.2, 1, 0.5], [2, 0.5, 1, 0.7], [3, 0.8, 1, 0.9], [20, 1, 1.5, 0.9]].forEach(y => {
+    w.setTimelineYearByPlantId(y[0], { 44: y[1] }, {}, { 44: y[2] }, { 44: y[3] });
+    out.wide[y[0]] = [cm(markers(44)[0]), cm(rings()[0])];
+  });
+  w.setTimelineYearByPlantId(0, {}, {}, {}, {});
+  out.wide.again = cm(markers(44)[0]);
+  w.setTimelineYearByPlantId(5, { 44: 0.5 }, {}, {}, { 44: 0.8 });
+  await design();                              // an undo while a summer is shown
+  out.wide.redrawn = [rings().length, Object.keys(w.originalRadii).length];
+  w.setTimelineYearByPlantId(0, {}, {}, {}, {});
+
+  // ── As faint as that summer has it, whatever is let go of (V5.13, F516) ──
+  await design();
+  w.clearSelection();
+  w.placePlantMarker(44, 'Harebell', LAT, LNG, 0.3, 'wildflower', null);
+  const bell = markers(44)[0];
+  const look = () => [bell.options.fillOpacity, bell.options.opacity]
+    .map(n => Math.round(n * 100)).concat(bell.options.color);
+  w.setTimelineYearByPlantId(1, { 44: 0.2 }, { 44: 0.8 }, {}, {});
+  out.faint = { young: look() };
+  w.toggleSelection(bell._pd);
+  out.faint.picked = look();
+  w.clearSelection();
+  out.faint.let_go = look();
+  w._applyScopeHighlight(bell._pd, { name: 'plant' });
+  w._clearScopeHighlight();
+  out.faint.dragged = look();
+  w.setBeeForageView('a bee', {});
+  w.clearBeeForageView();
+  out.faint.after_the_bee = look();
+  w.setTimelineYearByPlantId(0, {}, {}, {}, {});
+  out.faint.drawn = look();
+  w.toggleSelection(bell._pd);
+  w.clearSelection();
+  out.faint.drawn_let_go = look();
+  await design();
+
+  // ── Plants off: a chosen summer's rings go with them, and come back ──────
+  const ringed = () => [rings().length, w.map.hasLayer(w.bandGroup)];
+  w.placePlantMarker(44, 'Harebell', LAT, LNG, 0.3, 'wildflower', null);
+  w.setPlantsVisible(false);
+  w.setTimelineYearByPlantId(5, { 44: 0.5 }, {}, {}, { 44: 0.8 });
+  out.hidden = { chosen_after: ringed() };
+  w.setPlantsVisible(true);
+  out.hidden.back = ringed();
+  w.setPlantsVisible(false);
+  out.hidden.chosen_before = ringed();
+  w.setPlantsVisible(true);
+  w.setTimelineYearByPlantId(0, {}, {}, {}, {});
+  out.hidden.drawn = rings().length;
+  await design();
+
+  // ── Canopy: each plant's full-grown width, about each plant there is ─────
+  const crowns = () => { const r = []; w.canopyGroup.eachLayer(l => r.push(l)); return r; };
+  const about = id => markers(id).map(m => crowns().filter(c => '' + ll(c) === '' + ll(m)).map(cm));
+  w.placePlantMarker(44, 'Harebell', LAT, LNG, 0.3, 'wildflower', null);
+  w.map.setView([LAT, LNG], 23, { animate: false });
+  w.setCanopyVisible(true, { 43: 3.5, 44: 0.45 });
+  out.crowns = { told: about(43).concat(about(44)), untold: about(42) };
+  const inks = () => [...new Set(crowns().map(c => c.options.color))];
+  out.crowns.inks = [inks()];
+  [true, false].forEach(on => { w.setSatelliteVisible(on); out.crowns.inks.push(inks()); });
+  w.placePlantMarker(44, 'Harebell', LAT + D * 0.1, LNG, 0.3, 'wildflower', null);
+  await wait(150);
+  out.crowns.one_more = about(44);
+  w._removeSinglePlantMarker(markers(44)[0]._pd.markerId);
+  await wait(150);
+  out.crowns.one_less = [crowns().length, Object.keys(w.plantMarkers).length];
+  markers(44)[0].setLatLng([LAT, LNG + D * 0.1]);
+  out.crowns.moved = about(44);
+  w.map.setZoom(19, { animate: false });       // from here a harebell's is its own edge
+  out.crowns.far = about(43).concat(about(44));
+  w.map.setZoom(23, { animate: false });
+  out.crowns.near = about(43).concat(about(44));
+  w.setCanopyVisible(false);
+  out.crowns.off = [crowns().length, w.map.hasLayer(w.canopyGroup)];
+  w.placePlantMarker(44, 'Harebell', LAT, LNG, 0.3, 'wildflower', null);
+  await wait(150);
+  out.crowns.still_off = crowns().length;
+  w.map.fitBounds(w.boundaries[0].layer.getBounds(), { padding: [60, 60], animate: false });
+
   // ── A press on a drawn area nobody picked pans the map; picked, it moves ─
   await design();
   w.clearSelection();
@@ -242,6 +330,65 @@ async function run() {
   const menu = w.document.getElementById('_pd_ctx_menu');
   out.corners.menu = menu ? menu.textContent.trim() : null;
   if (menu && menu.parentNode) menu.parentNode.removeChild(menu);
+
+  // ── Picked, and taken away by its own menu: nothing of it stays (V5.13) ──
+  const at0 = { clientX: 200, clientY: 200, preventDefault() {}, stopPropagation() {} };
+  const chosen = words => {
+    const row = [...w._ctxMenu.children].find(d => d.textContent.includes(words));
+    row.click();
+  };
+  const left = () => {
+    const el = w.document.getElementById('_pd_sel_badge');
+    return { badge: el ? el.textContent.slice(0, 10) : '', picked: w.selectedItems.length,
+             handles: w._lineHandles.length };
+  };
+  const plantKey = () => Object.keys(w.plantMarkers)[0];
+  const menus = {
+    plant: () => { const c = w.plantMarkers[plantKey()];
+      w.toggleSelection(c._pd); w.showPlantContextMenu({ originalEvent: at0 }, c); },
+    structure: () => { const id = structNamed('pond'), st = w.structureMarkers[id]._pdObject;
+      w.toggleSelection({ kind: 'structure', structureId: id, structId: 'pond', lat: st.lat, lng: st.lng });
+      st.layer.fire('contextmenu', { originalEvent: at0 }); },
+    shape: () => { w.toggleSelection({ kind: 'shape', shapeId: 'bed1' });
+      w.showAreaMenu({ originalEvent: at0 }, 'bed1'); },
+    line: () => { w.toggleSelection({ kind: 'line', id: 'fence1' }); w.editLineCorners('fence1');
+      w.hedgerowLayers.fence1._lineMenu(200, 200); },
+    line_unpicked: () => { w.editLineCorners('fence1'); w.hedgerowLayers.fence1._lineMenu(200, 200); },
+    boundary: () => { w.toggleSelection({ kind: 'boundary', boundaryId: 'b1' });
+      w.boundaryContextMenu({ latlng: w.L.latLng(YARD[0]), originalEvent: at0 }); },
+  };
+  out.gone = {};
+  for (const kind of Object.keys(menus)) {
+    await design();
+    w.clearSelection();
+    menus[kind]();
+    const was = left();
+    chosen(kind === 'plant' ? 'Remove this plant' : 'Remove');
+    out.gone[kind] = { was: was, left: left() };
+  }
+  // One of two: the other is picked still.
+  await design();
+  w.clearSelection();
+  w.toggleSelection({ kind: 'shape', shapeId: 'house' });
+  menus.shape();
+  chosen('Remove');
+  out.gone.one_of_two = left();
+
+  // ── A tree's label says what it is made into, and how wide ───────────────
+  await design();
+  const tree = w.structureMarkers[structNamed('existing_tree')]._pdExisting;
+  const tip = () => tree.layer.getTooltip().getContent().replace(/<[^>]+>/g, ' ');
+  tree.layer.fire('contextmenu', { originalEvent: at0 });
+  chosen('Make coniferous');
+  out.tree = { conifer: tip() };
+  tree.layer.fire('contextmenu', { originalEvent: at0 });
+  chosen('Make deciduous');
+  out.tree.leafy = tip();
+  const over = px(tree.lat, tree.lng);
+  w.map.getContainer().dispatchEvent(new w.WheelEvent('wheel', { bubbles: true, cancelable: true,
+    shiftKey: true, deltaY: -100, clientX: over.x, clientY: over.y }));
+  out.tree.wider = tip();
+  out.tree.crown = tree.sizeM;
 }
 
 run().then(

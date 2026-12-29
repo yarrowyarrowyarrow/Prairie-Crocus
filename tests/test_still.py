@@ -182,9 +182,9 @@ class WhatTheChunksPromise(unittest.TestCase):
         for name in ("01-core.js", "16-editing.js"):
             with self.subTest(name):
                 self.assertIn("pickingRay()", _js(name))
-        plant = _js("17-anim.js")
-        self.assertIn("const ray = pickingRay();\n", plant)
-        self.assertEqual(plant.count("new THREE.Raycaster()"), 1, "one more ray: does it look for plants? (the other looks for animals)")
+        # The plant that is pulled is the one scenePick finds, with 01-core.js's ray (V5.13, F514).
+        self.assertIn("plantPressed(scenePick(", _js("16-editing.js"))
+        self.assertEqual(_js("17-anim.js").count("new THREE.Raycaster()"), 1, "one more ray: does it look for plants? (the other looks for animals)")
 
 
 @slow("the viewer opened by the clock on the wall, its shadows drawn twice in every frame of a walk")

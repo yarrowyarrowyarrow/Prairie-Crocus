@@ -17,6 +17,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._support import qapp  # noqa: E402
@@ -459,7 +460,6 @@ class TestSnapshotUndoExhaustive(unittest.TestCase):
     # ── annotations ──────────────────────────────────────────────────────
 
     def test_annotation_add_round_trip(self):
-        from unittest import mock
         from src import plain_messages
         n = len(self._features())
         with mock.patch.object(plain_messages, "ask_words",
@@ -481,7 +481,16 @@ class TestSnapshotUndoExhaustive(unittest.TestCase):
 
     # ── analysis-overlay toggles (Part 3) ────────────────────────────────
 
+    def _with_the_advanced_tools(self):
+        """The wind's page and the sun's arc are theirs, and with them off an
+        undo leaves neither on the map (V5.13, F513)."""
+        from src import advanced_tools
+        ticked = mock.patch.object(advanced_tools, "is_on", lambda *_: True)
+        ticked.start()
+        self.addCleanup(ticked.stop)
+
     def test_wind_shadow_toggle_round_trip(self):
+        self._with_the_advanced_tools()
         self.w._clear_undo()
         self.assertFalse(getattr(self.w, "_wind_shadow_on", False))
         self.w._map_events._on_wind_shadow_toggled(True)
@@ -495,20 +504,31 @@ class TestSnapshotUndoExhaustive(unittest.TestCase):
         self.assertFalse(self.w._wind_shadow_on)
 
     def test_sun_path_round_trip(self):
+        self._with_the_advanced_tools()
         self.w._clear_undo()
         self.w._pending_sun_config = {"date": "2026-06-21", "date_label": "Jun 21"}
         self.w._map_events._on_sun_anchor_placed(53.5, -113.5)
         self.assertIsNotNone(self.w._active_sun_state)
+        self.assertEqual(self.w._sb_mode.text(), "Sun path: Jun 21")
         self._assert_snapshot_top()
         self.w._do_undo()
         self.assertIsNone(self.w._active_sun_state)
+        self.assertEqual(self.w._sb_mode.text(), "")     # it went on naming it
+        self.assertEqual(self.w.analysis_panel._sun_info.text(), "")
         self.w._do_redo()
         self.assertIsNotNone(self.w._active_sun_state)
+        self.assertEqual(self.w._sb_mode.text(), "Sun path: Jun 21")
+        self.w._set_mode_label("Drawing a bed")          # a tool's words stay
+        self.w._do_undo()
+        self.assertEqual(self.w._sb_mode.text(), "Drawing a bed")
+        self.w._set_mode_label("Ready")
+        self.w._do_redo()
 
     def test_sun_path_from_the_site_pin_round_trips_too(self):
         """V2.38: 'Show sun path' draws on the property instead of demanding a
         map click, so there are now two ways to an arc — and both have to be
         undoable, or the easy one produces something Ctrl+Z cannot remove."""
+        self._with_the_advanced_tools()
         self.w._clear_undo()
         sc = self.w._project["properties"].setdefault("site_config", {})
         sc["latitude"], sc["longitude"] = 53.5, -113.5

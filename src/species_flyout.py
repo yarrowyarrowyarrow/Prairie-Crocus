@@ -10,8 +10,8 @@ how the painted card it replaces ended up filling the list on its own. In place
 of the list, it is roomy, and the list is gone while you read, so comparing two
 plants means going back and forth. **Beside the list** the list stays where it
 is, the arrow keys step through it and the page follows, and the map it covers
-is not in use while you are reading: placing closes the page (the panel's
-``_announce_armed``), and no page opens while the map is placing.
+is not in use while you are reading: any tool the map takes up closes the page
+(:func:`_make_room`), and no page opens while the map is placing.
 
 It is the map's sibling in the map's column, positioned over the map's right
 edge, like the placement bar over its top: ``QWebEngineView``'s accessible
@@ -120,7 +120,20 @@ def install(main) -> None:
                                           time.monotonic()))
     bridge.plant_marker_clicked.connect(
         lambda _mid, pid, lat, lng: on_plant_clicked(main, pid, lat, lng))
+    bridge.mode_changed.connect(lambda mode, seq: _make_room(main, mode, seq))
+    panel.placed_counts_changed.connect(lambda: fly.page.set_placed(
+        panel.placed_count(fly.page.shown_id())))
     community_flyout.wire(main, fly)
+
+
+def _make_room(main, mode: str, seq: int) -> None:
+    """The map took up a tool, and has to be clear for the click. Until V5.13
+    only placing from the plant list put the page away: one opened from a plant
+    on the map stood over half the yard, and over the placing bar's words. A
+    report older than Python's latest change is dropped, as the bar drops it."""
+    if mode != "none" and seq >= main.map_widget.mode_seq:
+        main.plant_panel.close_page()
+        main.species_flyout.hide()
 
 
 def _on_page_requested(main, info: dict) -> None:

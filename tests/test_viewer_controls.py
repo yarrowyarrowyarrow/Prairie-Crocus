@@ -99,6 +99,85 @@ class TestTheTwoWindowsCannotDrift(unittest.TestCase):
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestEscInAWildLandscape(unittest.TestCase):
+    """The hint over a walk says "Esc back to Look". In the 3D preview it did;
+    in the wild landscapes nothing listened (V5.13)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests._support import temp_db
+        temp_db()
+        from src.db.plants import init_db
+        init_db()
+        cls._app = qapp()
+
+    def test_the_walk_ends(self):
+        from unittest import mock
+        from src.map3d_widget import Map3DWidget
+        from src.reference_ecosystem_window import ReferenceEcosystemWindow
+        sent = []
+        with mock.patch.object(Map3DWidget, "run_js",
+                               lambda _self, js, *a: sent.append(js)):
+            win = ReferenceEcosystemWindow("mixedgrass_prairie")
+            self.addCleanup(win.deleteLater)
+            doors = lambda: [js.split('"')[1] for js in sent if "SetDoor(" in js]
+            self.assertTrue(win.toolbar.is_walking())
+            self.assertEqual(doors()[-1], "walk", "the page is not told that he walks")
+            del sent[:]
+            win.viewer.bridge.backToLook()
+            self.assertFalse(win.toolbar.is_walking())
+            self.assertEqual(doors(), ["look"])
+            self.assertTrue([js for js in sent if "SetWalkMode(false" in js], sent)
+            self.assertTrue(win._net_btn.isHidden())
+            del sent[:]
+            win.viewer.bridge.backToLook()           # there already
+            self.assertEqual(sent, [])
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestAPlantStandsWhereItWasPressed(unittest.TestCase):
+    """The page says a press in the metres of its scene, so the window has to
+    turn it into a place by that scene's own zero point (V5.13, F515). It went
+    by the place the window was opened with: beside the spot after a few
+    plants, and on another day kilometres off."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests._support import temp_db
+        temp_db()
+        from src.db.plants import init_db
+        init_db()
+        cls._app = qapp()
+
+    def test_in_a_landscape_opened_from_another_place(self):
+        from unittest import mock
+        from src.map3d_widget import Map3DWidget
+        from src.reference_ecosystem_window import ReferenceEcosystemWindow
+        shown = []
+
+        def at(scene):
+            return {(p["plant_id"], round(p["x"], 1), round(p["y"], 1))
+                    for p in scene["plants"]}
+        with mock.patch.object(Map3DWidget, "run_js"), mock.patch.object(
+                Map3DWidget, "apply_scene",
+                lambda _self, scene, *a, **k: shown.append(scene)):
+            # The second opens what the first saved, from another design.
+            for centre, east in (((51.05, -114.07), 0), ((53.52, -113.51), 1)):
+                win = ReferenceEcosystemWindow("aspen_parkland", center=centre)
+                self.addCleanup(win.deleteLater)
+                pid = win._current_pick()["plant_id"]
+                for x, y in ((4.5 + east, 1.5), (-3.0 + east, 6.5), (9.0, -7.0)):
+                    before = at(shown[-1])
+                    win.viewer.bridge.plantAt(x, y, 0, "")
+                    self.assertEqual(at(shown[-1]) - before, {(pid, x, y)})
+                    self.assertEqual(before - at(shown[-1]), set(),
+                                     "the others were moved by it")
+                before = at(shown[-1])
+                win.viewer.bridge.pullAt(9.0, -7.0)
+                self.assertEqual(before - at(shown[-1]), {(pid, 9.0, -7.0)})
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
 class TestTheToolbarWidget(unittest.TestCase):
 
     @classmethod
@@ -107,10 +186,22 @@ class TestTheToolbarWidget(unittest.TestCase):
 
     def test_it_reports_what_the_user_set(self):
         from src.scene3d_toolbar import Scene3DToolBar
-        tb = Scene3DToolBar(year=12)
-        self.assertEqual(tb.year(), 12)
+        tb = Scene3DToolBar(year=15)
+        self.assertEqual(tb.year(), 15)
         tb.set_year(20)
         self.assertEqual(tb.year(), 20)
+
+    def test_a_year_between_two_stops_is_the_stop_it_shows(self):
+        """V5.13 (F517): a wild landscape opened in its twelfth summer, with
+        the slider at "yr 10", and the first touch of Season set it back."""
+        from src.reference_ecosystem_window import _DEFAULT_YEAR
+        from src.scene3d_toolbar import Scene3DToolBar
+        from src.time_track import YEAR_TRACK
+        self.assertIn(_DEFAULT_YEAR, YEAR_TRACK)
+        tb = Scene3DToolBar(year=12)
+        self.assertEqual((tb.year(), tb._year_lbl.text()), (10, "yr 10"))
+        tb.set_month(9)
+        self.assertEqual((tb.year(), tb.month()), (10, 9))
 
     def test_moving_a_time_slider_asks_for_one_rebuild(self):
         """Three sliders, one `time_changed` — three separate connections to
@@ -315,7 +406,7 @@ class TestTheEditAnimations(unittest.TestCase):
         the animation's completion callback, not the click handler's body."""
         editing = _read("html", "scene3d", "16-editing.js")
         for call in ("animatePlant(pt.x, pt.y, send)",
-                     "animatePull(inst, send)",
+                     "animatePull(hit, send)",
                      "animateCatch(critter, send)"):
             self.assertIn(call, editing,
                           "an edit is not being animated before it is sent")
@@ -328,11 +419,12 @@ class TestTheEditAnimations(unittest.TestCase):
                          "an animation path can swallow the edit")
 
     def test_pulling_animates_the_instance_that_was_clicked(self):
-        """scenePick returns the plant *id*, which several instances of a
-        species share; pulling has to move exactly the one under the cursor."""
+        """Several instances of a species share its id; pulling has to move
+        exactly the one under the cursor, which scenePick says."""
+        self.assertIn("mesh: h.object, nth: h.instanceId",
+                      _read("html", "scene3d", "01-core.js"))
         js = self._anim()
-        self.assertIn("function pickInstance", js)
-        self.assertIn("h.instanceId", js)
+        self.assertIn("{ mesh, nth: instanceId } = hit", js)
         self.assertIn("instanceMatrix.needsUpdate", js)
 
     def test_a_caught_creature_is_released(self):

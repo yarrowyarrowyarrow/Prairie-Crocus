@@ -74,6 +74,7 @@ def apply(main, on=None) -> None:
     on = advanced_tools.is_on() if on is None else bool(on)
     if not on:
         _disarm(main)
+        nothing_left(main)
     strips: set = set()
     for path in advanced_tools.ADVANCED_PAGES:
         page = resolve(main, path)
@@ -120,6 +121,29 @@ def _disarm(main) -> None:
              for name in ("_act_measure", "_act_annotate")]
     if any(a is not None and a.isChecked() for a in armed):
         bar._on_cancel()
+
+
+def nothing_left(main) -> None:
+    """The map without what only a hidden tool could take off it, or bring back
+    (V5.13, F513). Unticked after a look round the pages, the switch had left
+    the simple app with a grid, 1,400 lines of the relationship web and its
+    legend, or a map with no house and no beds, and nothing in sight to change
+    any of it. Asked again after an undo, whose view may be from before."""
+    from src import opened_design, wind_shadow_flow
+    for path, as_it_opens in advanced_tools.ADVANCED_LAYERS:
+        act = resolve(main, path)
+        if act is not None and act.isChecked() != as_it_opens:
+            act.setChecked(as_it_opens)
+    if getattr(main, "_active_sun_state", None):
+        opened_design.no_arc(main)
+    arrows = resolve(main, "analysis_panel.wind_arrows_on")
+    if (getattr(main, "_wind_shadow_on", False)
+            or getattr(main, "_snow_catch_on", False)
+            or (arrows and arrows())):
+        wind_shadow_flow.switch_off(main)
+    start_over = resolve(main, "planning_panel.start_over")
+    if start_over:
+        start_over()
 
 
 def install(main, view_menu) -> None:

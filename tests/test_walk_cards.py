@@ -314,6 +314,16 @@ class AClickInTheWalkOpensTheCard(unittest.TestCase):
         self.assertIn(card["plant_one_id"], self.dossier["plantable"])
         self.assertIn("click the ground", card["plant_one_after"])
 
+    def test_pull_names_the_plant_under_the_pointer(self):
+        """V5.13, F514. The press sent the ground under the pointer, which is
+        behind the plant that hides it, and the plant nearest to that went."""
+        pulls = self.card["pulls"]
+        self.assertGreater(len(pulls), 20, "the sweep met hardly a plant")
+        self.assertEqual([p for p in pulls if p["of"] != p["key"]], [])
+        self.assertEqual([p for p in pulls if not p["under"]], [])
+        far = [p for p in pulls if p["behind"] is None or p["behind"] > 1.5]
+        self.assertGreater(len(far), 5, "no press here shows the difference")
+
     def test_the_roster_is_one_line_and_a_fold(self):
         self.assertIn("recorded as food for", self.card["roster_head"])
         self.assertTrue(self.card["roster_folded"])

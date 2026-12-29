@@ -127,6 +127,7 @@ def build_graduate_button(win):
 def on_plant_requested(win, x: float, y: float,
                         plant_id: int, common_name: str):
     from src.reference_edit import plant_at, plant_consequence
+    from src.scene3d_edit_flow import scene_center
     pick = win._current_pick()
     pid = int(plant_id) or int((pick or {}).get("plant_id") or 0)
     if not pid or not win._project:
@@ -134,7 +135,7 @@ def on_plant_requested(win, x: float, y: float,
     name = common_name or (pick or {}).get("common_name") or "plant"
     _remember(win, f"planting the {name}")
     try:
-        record = plant_at(win._project, pid, name, win._center, x, y,
+        record = plant_at(win._project, pid, name, scene_center(win), x, y,
                           planted_year=win._year)
     except Exception:      # noqa: BLE001
         return
@@ -148,9 +149,10 @@ def on_plant_requested(win, x: float, y: float,
 def on_pull_requested(win, x: float, y: float):
     from src.project_store import ProjectStore
     from src.reference_edit import nearest_plant, pull_at, pull_consequence
+    from src.scene3d_edit_flow import scene_center
     if not win._project:
         return
-    target = nearest_plant(win._project, win._center, x, y)
+    target = nearest_plant(win._project, scene_center(win), x, y)
     if target is None:
         win._say.setText("Nothing there to pull — click closer to a plant.")
         return
