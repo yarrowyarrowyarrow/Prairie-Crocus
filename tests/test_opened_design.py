@@ -39,6 +39,7 @@ READ = {
                   "aspect_deg": 180.0, "aspect": "S",
                   "source": "Copernicus DEM 30m (via Open-Meteo)"},
     "winter": {"reliability": "reliable", "snow_cover_days": 101.0,
+               "snow_cover_range": [90, 112],
                "freeze_thaw_cycles": 30, "midwinter_thaw_days": 9,
                "rain_on_snow_days": 2, "source": "Open-Meteo / ERA5-Land"},
     "soil": {"summary": {"ph_top": 7.4, "texture_class": "Clay loam"},
@@ -70,6 +71,18 @@ class WhatIsKeptOfASavedDesign(unittest.TestCase):
              "winter": {}, "hardiness": READ["hardiness"], "latitude": 53.5}),
             {"hardiness": READ["hardiness"]})
 
+    def test_a_winter_read_from_blanks_is_no_reading(self):
+        """V5.13 (F502): a design saved before it says "unreliable, 0 days",
+        because the archive had not answered. It is asked again, and until
+        somebody answers nothing is said."""
+        old = {"reliability": "unreliable", "snow_cover_days": 0.0,
+               "freeze_thaw_cycles": 56.0, "midwinter_thaw_days": 25.0,
+               "rain_on_snow_days": 0.0, "years_used": 6,
+               "source": "Open-Meteo / ERA5-Land (modelled snowpack)"}
+        self.assertEqual(set(site_fetch.saved(dict(READ, winter=old))),
+                         set(READ) - {"winter"})
+        self.assertNotIn("winter", site_fetch.kept(dict(READ, winter=old)))
+
     def test_a_pin_that_goes_or_moves_takes_its_place_with_it(self):
         """The readings are trusted at the next opening, so they have to be
         this pin's: the winter and the wind stayed with a pin removed."""
@@ -82,6 +95,56 @@ class WhatIsKeptOfASavedDesign(unittest.TestCase):
         self.assertEqual(sc, {"latitude": 1.0, "longitude": 2.0,
                               "yard_setting": "back"})
         main.plant_panel.set_soil_ph.assert_called_once_with(None)
+
+
+class WhereToLook(unittest.TestCase):
+    """At a design with no outline of the yard (V5.13): a pin and a bed is how
+    a yard begins."""
+
+    #: Metres, near enough: a degree of latitude, and one of longitude at 53.5°.
+    UP, ALONG = 111320.0, 66216.0
+
+    def _at(self, east, north):
+        return [HERE[1] + east / self.ALONG, HERE[0] + north / self.UP]
+
+    def _thing(self, kind, *spots):
+        ring = [self._at(*s) for s in spots]
+        geometry = ({"type": "Point", "coordinates": ring[0]} if len(ring) == 1
+                    else {"type": "Polygon", "coordinates": [ring + ring[:1]]})
+        return {"type": "Feature", "geometry": geometry,
+                "properties": {"element_type": kind}}
+
+    def _seen(self, *things, pin=None):
+        """The box in metres east and north of HERE: west, south, east, north."""
+        from src.opened_design import where
+        sc = {} if pin is None else {
+            "longitude": self._at(*pin)[0], "latitude": self._at(*pin)[1]}
+        box = where({"features": list(things), "properties": {"site_config": sc}})
+        if box is None:
+            return None
+        south, west, north, east = box
+        return tuple(round(v, 0) for v in (
+            (west - HERE[1]) * self.ALONG, (south - HERE[0]) * self.UP,
+            (east - HERE[1]) * self.ALONG, (north - HERE[0]) * self.UP))
+
+    def test_a_bed_and_the_pin_beside_it(self):
+        bed = self._thing("custom_shape", (10, 0), (16, 0), (16, 30), (10, 30))
+        self.assertEqual(self._seen(bed, pin=(0, 10)), (-6, -6, 22, 36))
+        self.assertEqual(self._seen(bed), (4, -6, 22, 36))
+
+    def test_a_pin_somewhere_else_is_left_out(self):
+        plant = self._thing("plant", (0, 0))
+        self.assertEqual(self._seen(plant, pin=(900, 0)), (-6, -15, 6, 15))
+
+    def test_what_a_scan_found_down_the_street_is_not_the_yard(self):
+        bed = self._thing("custom_shape", (0, 0), (9, 0), (9, 20), (0, 20))
+        far = [self._thing(k, (90, 0), (99, 0), (99, 9))
+               for k in ("canopy_footprint", "osm_road", "existing_tree")]
+        self.assertEqual(self._seen(bed, *far), self._seen(bed))
+
+    def test_a_pin_alone_and_nothing(self):
+        self.assertEqual(self._seen(pin=(0, 0)), (-6, -60, 6, 60))
+        self.assertIsNone(self._seen())
 
 
 class _TheWindow(unittest.TestCase):
@@ -337,6 +400,33 @@ class NothingOfTheLastDesignStays(_TheWindow):
                     "the window still held the tool")
         self.assertEqual(self.win._sb_mode.text(), "")
         self.assertEqual(self.win._corners_down, 0)
+
+    def test_the_map_goes_to_a_yard_with_no_outline(self):
+        """It went to the outline or nowhere: a pin and a bed, opened the next
+        day, were on a map that stood where the last yard is."""
+        self._open(self._design())
+        self._page_has_spoken()
+        there = self._design()
+        bed = there["features"][0]
+        bed["properties"] = {"element_type": "custom_shape", "kind": "bed",
+                             "shape_id": "s1", "shape_type": "Garden Bed"}
+        for corner in bed["geometry"]["coordinates"][0]:
+            corner[0] += 0.05
+            corner[1] -= 0.03
+        self._open(there)
+        lat, lng = self._page_says("[map.getCenter().lat, map.getCenter().lng]")
+        self.assertAlmostEqual(lat, HERE[0] - 0.03 + 0.5e-4, places=4)
+        self.assertAlmostEqual(lng, HERE[1] + 0.05 + 1e-4, places=4)
+
+    def test_nor_does_the_page_of_a_plant(self):
+        self._open(self._design())
+        from src.db.plants import get_all_plants
+        self.win.species_flyout.show_plant(get_all_plants()[0], placed=10)
+        self.win._chosen_on_map = {"plant_id": 1, "lat": 1.0, "lng": 2.0}
+        self.assertFalse(self.win.species_flyout.isHidden())
+        self._open(self._design())
+        self.assertTrue(self.win.species_flyout.isHidden())
+        self.assertIsNone(self.win._chosen_on_map)
 
     def _left_behind(self):
         """Half a bed, a run of water, a quarter turn and an address typed."""

@@ -282,7 +282,7 @@
     const y = woodyYear(p, month), f = y.fruit, b = y.bloom;
     if (f === null || (b !== null && b >= 0 && b <= 1)) return '';
     if (f >= 0 && f <= 1) return f === 1 ? 'late' : 'fruit';
-    return f > 1 || y.bare ? 'held' : 'green';
+    return f > 1 || (b !== null && b < 0) ? 'held' : 'green';         // (by its own months: whether its leaves are down says nothing)
   };
 
   const of = (v) => (typeof v === 'object' ? (s) => v[s] || 0 : v);

@@ -682,8 +682,17 @@ class TestScene3DWindow(unittest.TestCase):
         win, captured = self._window()
         win.refresh()
         said = lambda: [js for js in captured if "CineCaption" in js or "permaSetCinematicCaption" in js]  # noqa: E731
+        captured.clear()
         win._fly_btn.click()
         self.assertEqual((said(), win._fly_timer.interval()), ([], flow.WAIT_MS))
+        # The page has them, to put up in the frame that shows that moment
+        # (F482): before the moment is asked for, or it might stand first.
+        year, month, _hour, big, sub = win._fly_frames[0]
+        ahead = [i for i, js in enumerate(captured) if "permaCineNext(" in js]
+        self.assertEqual(len(ahead), 1)
+        self.assertIn(f'({year}, {month}, "{big}", "{sub}")', captured[ahead[0]])
+        self.assertLess(ahead[0], min(i for i, js in enumerate(captured)
+                                      if "permaOfferScene" in js or "fetch" in js))
         win.viewer.bridge.sceneShown()
         self.assertEqual((len(said()), win._fly_timer.interval()), (1, flow.BEAT_MS))
         self.assertIn(win._fly_frames[0][3], said()[0])
@@ -703,7 +712,7 @@ class TestScene3DWindow(unittest.TestCase):
         self.assertEqual((len(said()), win._fly_timer.interval()), (3, flow.BEAT_MS))
         # And what is made ready while it plays is its own next two scenes.
         here = (win._year.value(), win._month.value())
-        self.assertEqual(flow.to_come(win), [(5, 7), (7, 7)])
+        self.assertEqual(flow.to_come(win), [(4, 7), (5, 7)])
         self.assertEqual(here, (3, 7))
         win._fly_btn.click()
         self.assertIsNone(flow.to_come(win))

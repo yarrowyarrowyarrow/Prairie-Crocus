@@ -14,8 +14,9 @@ the window and leaves the Advanced tools switch alone (D1).
 
 A strip in the map's column, beside the map, never inside it: the web view's
 accessible interface reports only the page (the V2.98 rule). It goes when the
-plan it names leaves the design (an undo, a replace, a new design), which
-:func:`follow` checks on every edit (``follow_design.request_sync``).
+plan it names leaves the design (an undo, a replace, a new design), and counts
+what is left of it when some of it goes, which :meth:`PlanBar.follow` checks on
+every edit (``follow_design.request_sync``).
 """
 
 from __future__ import annotations
@@ -84,10 +85,13 @@ class PlanBar(QFrame):
 
     def show_plan(self, plants: int, kinds: int, run: str) -> None:
         self.run = run
-        self._text = (f"Your plan: {plants} plant{'s' if plants != 1 else ''} "
-                      f"of {kinds} kind{'s' if kinds != 1 else ''}.")
+        self._count(plants, kinds)
         self.set_busy(False)
         self.show()
+
+    def _count(self, plants: int, kinds: int) -> None:
+        self._text = (f"Your plan: {plants} plant{'s' if plants != 1 else ''} "
+                      f"of {kinds} kind{'s' if kinds != 1 else ''}.")
 
     def set_busy(self, busy: bool) -> None:
         """While another plan is made: *Planning…*, and nothing to press."""
@@ -101,13 +105,23 @@ class PlanBar(QFrame):
         return next(b for b in self.buttons if b.text() == text)
 
     def follow(self, project: dict) -> None:
-        """Hide when the plan this line names is no longer in ``project``."""
+        """Count what ``project`` still holds of the plan this line names, and
+        hide when that is nothing: it went on saying 300 plants after a kind of
+        it was removed (V5.13)."""
         if not self.isVisible() or not self.run:
             return
-        for f in (project or {}).get("features") or []:
-            if (f.get("properties") or {}).get("plan_run") == self.run:
-                return
-        self.hide()
+        kinds = [p.get("plant_id") for p in (
+            (f.get("properties") or {})
+            for f in (project or {}).get("features") or [])
+            if p.get("plan_run") == self.run]
+        if not kinds:
+            self.hide()
+            return
+        kinds = [k for k in kinds if k is not None]
+        if kinds:
+            self._count(len(kinds), len(set(kinds)))
+            if self.buttons[0].isEnabled():              # not while planning
+                self.label.setText(self._text)
 
 
 def make(main) -> PlanBar:

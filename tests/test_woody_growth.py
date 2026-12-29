@@ -289,12 +289,13 @@ class AWildLandscapeHasStoodForALongTime(unittest.TestCase):
         """The head start is a tree's size alone: aged by it in everything,
         the walk's quick starters would have died out before it opens."""
         from src.scene3d import plant_3d_state
-        yarrow = {"plant_type": "wildflower", "years_to_maturity": 2,
-                  "permaculture_uses": "early_successional",
-                  "mature_height_meters": 0.5}
+        gumweed = {"plant_type": "wildflower", "years_to_maturity": 2,
+                   "permaculture_uses": "early_successional",
+                   "perennial_or_annual": "biennial",
+                   "mature_height_meters": 0.5}
         for year in (1, 3, 12):
-            self.assertEqual(plant_3d_state(yarrow, 0, 0, year),
-                             plant_3d_state(yarrow, 0, 0, year, stood=50))
+            self.assertEqual(plant_3d_state(gumweed, 0, 0, year),
+                             plant_3d_state(gumweed, 0, 0, year, stood=50))
 
 
 if __name__ == "__main__":

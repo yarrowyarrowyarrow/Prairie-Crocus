@@ -406,7 +406,7 @@ const hash = (a) => { let h = 2166136261 >>> 0; const v = new Uint8Array(a.buffe
 const built = () => {
   const out = [];
   designGroup.traverse((m) => {
-    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near|blades|loose:\w+)$/.test(m.userData.part || m.name || '')) return;
+    if (!m.geometry || /^(hand_near|part_near|part_twig|bloom_near|blades|loose:\\w+)$/.test(m.userData.part || m.name || '')) return;
     const g = m.geometry, row = [m.userData.part || m.name || m.type, m.count || 1, m.renderOrder, m.castShadow, m.receiveShadow, m.position.toArray().join()];
     if (g.index) row.push('index ' + hash(g.index.array));
     for (const n of Object.keys(g.attributes).sort()) if (n !== 'aGone' && n !== 'aView') row.push(n + ' ' + hash(g.attributes[n].array || g.attributes[n].data.array));
@@ -609,6 +609,11 @@ _PAGE = """<!doctype html><meta charset="utf-8"><title>live</title><style>html,b
       if (performance.now() - t0 > 180000) throw new Error('the viewer never came: ' + (missing().join() || 'its models'));
       await new Promise((ok) => setTimeout(ok, 25));
     }
+    // What the viewer's own loop draws while a script waits is looked at by nobody, and in software it was most of the time these
+    // pages took: a corner of it is drawn (V5.12). The card is handed all that a whole one hands it, its shadows are whole, and
+    // so is every picture a script draws for itself.
+    w.eval(`{ const loop = viewLoop; renderer.setAnimationLoop(viewLoop = (...a) => {
+      renderer.setScissor(0, 0, 8, 8); renderer.setScissorTest(true); try { return loop(...a); } finally { renderer.setScissorTest(false); } }); }`);
     const out = await w.eval('(async () => {' + await (await fetch('/__yard/%s.js')).text() + '\\n})()');
     await say({ out, errors });
   } catch (e) { await say({ wrong: String((e && e.stack) || e), errors }); }

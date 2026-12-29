@@ -314,7 +314,7 @@ class OpenGround:
     def _lit(self, row: dict, lat: float, lng: float) -> bool:
         """Whether ``row`` takes the light there (no ``light``: it does), in a
         bed that is not to wait for another (:attr:`shares`)."""
-        return ((self.shares is None or self.shares.wants(lat, lng))
+        return ((self.shares is None or self.shares.wants(lat, lng, row))
                 and (self._light is None or self._light.suits(row, lat, lng)))
 
     # ── Candidates ──────────────────────────────────────────────────────────

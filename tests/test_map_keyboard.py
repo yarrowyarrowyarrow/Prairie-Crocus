@@ -47,6 +47,8 @@ function finishDrawing() { calls.push(['finish']); }
 function hideCursorFootprint() { calls.push(['hide']); }
 var corners = 0;
 function takeBackCorner() { calls.push(['back']); return corners-- > 0; }
+var drawn = null;
+function drawnCorners() { return drawn; }
 function deleteSelected() { calls.push(['delete']); }
 function key(k, shift, on, ctrl) {
   document.activeElement = on || container;
@@ -105,6 +107,26 @@ class TestEnterActsAtTheCentre(unittest.TestCase):
         got = _run("currentMode = 'boundary'; key('Enter', true);")
         self.assertIn(["finish"], got["calls"])
         self.assertNotIn("click", [c[0] for c in got["calls"]])
+
+    def test_enter_finishes_what_the_mouse_drew(self):
+        """Four corners of a bed by the mouse, then Enter for "done": a fifth
+        went down at the middle of the map, across the house (V5.13)."""
+        got = _run("currentMode = 'shape'; drawn = [1, 2, 3, 4]; mouse();"
+                   " out.prevented = key('Enter'); out.mark = mark();")
+        self.assertEqual(got["calls"], [["finish"]])
+        self.assertTrue(got["out"]["prevented"])
+        self.assertIn(got["out"]["mark"], ("absent", "none"))
+
+    def test_enter_adds_a_corner_once_the_keyboard_draws(self):
+        """An arrow key moved the map under the mark: the next is its corner.
+        So is the first of all, and one with nothing down yet."""
+        for first in ("drawn = [1, 2, 3]; mouse(); key('ArrowLeft');",
+                      "drawn = [1, 2, 3]; focusMapByKeyboard();",
+                      "drawn = []; mouse();"):
+            with self.subTest(first):
+                got = _run(f"currentMode = 'shape'; {first} key('Enter');")
+                self.assertIn(["click", 53.5, -113.5], got["calls"])
+                self.assertNotIn(["finish"], got["calls"])
 
     def test_enter_on_a_control_inside_the_map_presses_that_control(self):
         """The zoom buttons and the legend take Enter themselves."""

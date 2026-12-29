@@ -4,16 +4,16 @@
 
 Prairie Crocus is a free desktop app for Windows and macOS. It needs no account, and your designs stay on your computer.
 
-![A front yard in its fifth July, drawn in 3D: wild bergamot, fireweed and blanketflower fill the bed beside the front walk](docs/img/readme/example-yard-in-3d.jpg)
+![A front yard in its fifth July, drawn in 3D: blanketflower, wild bergamot and prairie smoke in flower in the bed beside the front walk, and a small rain garden to its right](docs/img/readme/example-yard-in-3d.jpg)
 
 <p align="center">
-  <img src="docs/img/readme/example-yard-overview.jpg" width="43%" alt="The Overview: what flowers from March to October, and 455 kinds of wildlife recorded as eating the yard's plants">
-  <img src="docs/img/readme/example-yard-printed-plan.png" width="55%" alt="A page of the printed plan: the front bed drawn to scale on a grid of metres, its plants numbered, with a key to what each number is">
+  <img src="docs/img/readme/example-yard-overview.jpg" width="49%" alt="The Overview: what flowers from March to October, and 506 kinds of wildlife recorded as eating the yard's plants">
+  <img src="docs/img/readme/example-yard-printed-plan.png" width="47%" alt="A page of the printed plan: the bed by the garage and the rain garden, each drawn to scale on a grid of metres, its plants numbered, with a key to what each number is">
 </p>
 
 *The example yard, which the start screen opens: in 3D, on the Overview, and on paper.*
 
-<sub>Photographs in the Overview, cropped: Clouded Sulphur © Jimmy Dee, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); American Goldfinch by Glenn Berry, CC0; Golden Northern Bumble Bee © John Baker, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); all from iNaturalist.</sub>
+<sub>Photographs in the Overview, cropped: Aphrodite Fritillary © Dan Vickers, Song Sparrow © Daniel Levitis, Golden Northern Bumble Bee © John Baker, each [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and from iNaturalist.</sub>
 
 ---
 

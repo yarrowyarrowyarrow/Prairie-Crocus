@@ -87,15 +87,16 @@ class TestExport(unittest.TestCase):
         panel, main = self._panel()
         scene3d, snapshots = mock.Mock(), mock.Mock()
         with mock.patch.dict(sys.modules, {"src.scene3d_window": scene3d,
-                                           "src.snapshot_window": snapshots}):
-            panel.buttons["Presentation still…"].click()
+                                           "src.snapshot_window": snapshots}), \
+                mock.patch("src.scene3d_picture_flow.find_a_view") as find:
+            panel.buttons["3D picture…"].click()
             panel.buttons["Before / after…"].click()
             panel.buttons["Growth Snapshots…"].click()
         # Each places its own camera: no glide to the plant chosen on the
         # map (V4.23, tests/test_3d_at_chosen_plant.py).
         scene3d.open_3d_view.assert_called_with(main, chosen=False)
         view = scene3d.open_3d_view.return_value
-        view._on_presentation_still.assert_called_once_with()
+        find.assert_called_once_with(view)
         view._on_before_after.assert_called_once_with()
         snapshots.open_snapshot_view.assert_called_once_with(main)
 

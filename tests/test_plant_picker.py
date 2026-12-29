@@ -388,6 +388,32 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.assertEqual(self.picker.why_empty.label.text(),
                          "No plant\u2019s name or role contains \u201czzzz\u201d.")
 
+    def test_a_plant_the_list_leaves_out_is_named(self):
+        """V5.13, F499: a plant three local suppliers sell, that the owner
+        ruled not native around the region, was "no plant's name"."""
+        from src import region
+        from src.native_here import left_out_words
+        from src.plant_filters import catalogue_scope
+        from src.plant_picker import PlantPicker
+        picker = PlantPicker(self.holder, scope=catalogue_scope())
+        def said(text):
+            picker.search_box.setText(text)
+            picker.refresh()
+            return picker.why_empty.label.text()
+        out = said("meadowsweet")
+        self.assertEqual(picker.rows(), [])
+        self.assertTrue(out.startswith("Meadowsweet is not on the list"), out)
+        self.assertIn(f"native around {region.default().short}", out)
+        self.assertIn("contains \u201czzzz\u201d", said("zzzz"))
+        said("yarrow")
+        self.assertTrue(picker.rows(), "one that is on it")
+        # By the name, not by a role or a word of its notes.
+        self.assertEqual(left_out_words("host plant", [{"common_name": "A"}]), "")
+        many = [{"common_name": f"Rose {c}"} for c in "ABCD"]
+        self.assertTrue(left_out_words("rose", many[:2]).startswith("Rose A and Rose B are"))
+        self.assertTrue(left_out_words("rose", many).startswith(
+            "Rose A, Rose B and 2 more like them are"))
+
     def test_when_no_single_filter_is_to_blame_it_says_so(self):
         self.picker.set_facet("type", ["fern"])
         self.picker.set_facet("bloom_months", ["1"])

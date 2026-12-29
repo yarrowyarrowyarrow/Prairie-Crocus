@@ -539,6 +539,10 @@ class TestMainWindowSmoke(unittest.TestCase):
         page = keyboard_help.help_html(self._win)
         self.assertIn("Undo", page)            # read from the menus
         self.assertIn("<b>B</b>", page)
+        self.assertEqual([a.text().replace("&", "")
+                          for a in self._win.findChildren(QAction)
+                          if a.shortcut().toString() == "Ctrl+P"],
+                         ["Print the Plan (PDF)…"])    # as everywhere (V5.13)
 
     def test_no_key_is_bound_twice_in_the_window(self):
         """Qt does not drop a duplicate binding: it calls the two ambiguous and
@@ -832,15 +836,14 @@ class TestMainWindowSmoke(unittest.TestCase):
         import tempfile
         from unittest import mock
         from PyQt6.QtGui import QColor, QPixmap
-        from src.scene3d_window import keep_still
+        from src.scene3d_picture_flow import keep
         win = self._win
         self.addCleanup(setattr, win, "_presentation_still", (None, ""))
         png = os.path.join(tempfile.mkdtemp(), "still.png")
         pm = QPixmap(64, 48)
         pm.fill(QColor("#4c7a3a"))
         pm.save(png)
-        self.assertTrue(keep_still(win, png, {"caption": "Year 5, June",
-                                              "title": "Five years on"}))
+        self.assertTrue(keep(win, png, "Fifth summer, June."))
         out = os.path.join(tempfile.mkdtemp(), "design.pdf")
         seen = {}
         with mock.patch("PyQt6.QtWidgets.QFileDialog.getSaveFileName",
@@ -850,7 +853,7 @@ class TestMainWindowSmoke(unittest.TestCase):
             win._on_export_pdf()
         self.assertIsNotNone(seen.get("still_pixmap"))
         self.assertEqual(seen["still_pixmap"].width(), 64)
-        self.assertEqual(seen.get("still_caption"), "Year 5, June")
+        self.assertEqual(seen.get("still_caption"), "Fifth summer, June.")
 
     def test_export_pdf_grabs_the_map_without_the_offline_line(self):
         """V3.19 (QF-6, the review): offline, the map page's line "The map
@@ -1298,6 +1301,30 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIs(win._side_tabs.currentWidget(), win.site_panel)
         self.assertIs(win.site_panel._tabs.currentWidget(),
                       win.site_panel.info_page)
+
+    def test_a_month_pressed_moves_the_open_3d_there(self):
+        """F490 (V5.13), the owner: "when the 3 panels are up for the 2d map
+        and 3d view and panel and i click on the month flower stack, for the
+        month in the 3d to change to that month". From both charts, and not
+        while the 3D is shut."""
+        from types import SimpleNamespace
+        from unittest import mock
+        win = self._win
+        year = win.analysis_panel._food.year
+        self.addCleanup(setattr, year, "_picked", year._picked)
+        for tabs in (win._side_tabs, win.analysis_panel._tabs):
+            self.addCleanup(tabs.setCurrentIndex, tabs.currentIndex())
+        month = mock.Mock()
+        view = SimpleNamespace(_month=month, isVisible=lambda: True,
+                               isMinimized=lambda: False)
+        with mock.patch.object(win, "_scene3d_window", view, create=True):
+            win.overview_page.action_requested.emit("page:year:10")
+            month.setValue.assert_called_once_with(10)
+            year.month_opened.emit(5)
+            month.setValue.assert_called_with(5)
+            view.isVisible = lambda: False
+            year.month_opened.emit(8)
+        self.assertEqual(month.setValue.call_count, 2)
 
     def test_food_follows_the_design_where_it_sits(self):
         from src.keyboard_help import show_panel

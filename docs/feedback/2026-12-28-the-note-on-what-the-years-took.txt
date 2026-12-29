@@ -1,0 +1,25 @@
+The owner on the 3D window's note about the years, 28 December 2026
+===================================================================
+Word for word, the whole message, sent while the use test was going on, with one screenshot:
+
+"Also this text is nonsense to me"
+
+The screenshot is the top left of the 3D window, open on what is most likely the example yard, in among
+the yellow leaves of an aspen. It shows:
+
+  Fifth summer · September · 140 plants · 5 trees already here · 1 short-lived, gone
+  [Hide where]
+  By the fifth summer
+  o 1 plant of kinds that fill in first and then give way has lived out its years by the fifth summer.
+    That is how those kinds grow, not a fault in the plan.
+    Fireweed
+  This is the app's estimate of shade over the years, from the plants as they grow, the trees and
+  buildings on the map and how much sun each plant needs. A guide, not a forecast. Plants that take more
+  shade would last in these spots: on the map, click one and choose Swap.
+
+How it was read:
+
+  * All of it is to be said again in plain words: the line, the button, the note and the paragraph.
+  * The paragraph is about shade, and nothing in that list had to do with shade. It is not to be there.
+  * And the note was not true. The app had every plant tagged as an early one die out between its fourth
+    summer and its eighth, Fireweed among them. A fireweed patch lives for decades by its roots.

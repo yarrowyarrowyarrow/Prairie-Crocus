@@ -24,7 +24,7 @@ import math
 from typing import Optional
 
 from src import woody_growth
-from src.succession import successional_role, presence_factor, years_to_maturity
+from src.succession import presence_role, presence_factor, years_to_maturity
 
 # ── Per-plant age (V2.44) ────────────────────────────────────────────────────
 #
@@ -185,7 +185,7 @@ def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
     """
     ptype = (plant.get("plant_type") or "").lower()
     ytm = years_to_maturity(plant)
-    role = successional_role(plant)
+    role = presence_role(plant)
     # One age, used for all three time-varying properties below. Growth, colony
     # spread and successional presence are all answers to "how long has this
     # plant been here", so feeding two of them the design's age and one the
@@ -244,6 +244,7 @@ def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
         "presence_opacity": round(presence_factor(role, year, ytm), 3),
         # Which of presence_factor's two meanings that number has (V3.43): the
         # 3D scene draws a climax species whole and a pioneer as fewer plants.
+        # A pioneer that lives long is "mid" here (V5.13, presence_role).
         "successional_role": role,
     }
 

@@ -222,8 +222,8 @@ def test_fetch_rainfall_prefers_ec_normal_offline():
 
 def test_fetch_rainfall_uses_era5_land_out_of_coverage():
     """A pin far outside the bundled prairie coverage falls back to live
-    ERA5-Land, requested with the 9 km model + local timezone, and labelled
-    as a reanalysis mean rather than a climate normal."""
+    ERA5-Land, requested by a model that has the rain (V5.13) + local timezone,
+    and labelled as a reanalysis mean rather than a climate normal."""
     seen = {}
 
     def fake_get(url, timeout=8.0):
@@ -240,10 +240,22 @@ def test_fetch_rainfall_uses_era5_land_out_of_coverage():
     finally:
         pd._http_get_json = real
     assert out is not None
-    assert "models=era5_land" in seen["url"]
+    assert f"models={pd.ARCHIVE_MODEL}&" in seen["url"]
     assert "timezone=auto" in seen["url"]
     assert "reanalysis" in out["source"]
     assert out["annual_mm"] == 35.0  # (30 + 40) / 2
+
+
+def test_ten_years_of_blanks_are_not_ten_dry_years():
+    """V5.13 (F502): the archive answered so, and 0 mm a year is a figure."""
+    real = pd._http_get_json
+    pd._http_get_json = lambda url, timeout=8.0: {"daily": {
+        "time": ["2020-07-15", "2021-07-15"],
+        "precipitation_sum": [None, None], "rain_sum": [None, None]}}
+    try:
+        assert pd.fetch_rainfall(49.25, -123.10) is None
+    finally:
+        pd._http_get_json = real
 
 
 def test_climate_normal_rainfall_distance_gate():

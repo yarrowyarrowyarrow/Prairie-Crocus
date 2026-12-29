@@ -67,13 +67,18 @@ def _date(doy: int) -> str:
 
 
 def cold_line(zone, frost: Optional[tuple], lat, lng) -> str:
-    """The zone, then the frost-free window: the yard's own (``frost``,
-    ``(last spring, first fall)`` as days of the year), else the region's
-    station normal, said as typical."""
+    """The zone, then the frost-free window: the region's station normal, said
+    as typical, which is also what the plan, the tasks, the lessons and the 3D
+    go by (the owner's E7). Only a yard outside every region is given its own
+    (``frost``, ``(last spring, first fall)`` as days of the year): that is
+    three recent years averaged, and until V5.13 it took the station's place
+    here as soon as it came, so one yard was "frost-free from about May 15" and,
+    a minute later, from April 30."""
+    from src import region
     out = []
     if zone not in (None, ""):
         out.append(f"Plants hardy to zone {zone} grow here.")
-    if frost and None not in frost:
+    if frost and None not in frost and region.at(lat, lng) is None:
         out.append(f"Frost-free from about {_date(frost[0])} to "
                    f"{_date(frost[1])}.")
     else:
@@ -150,8 +155,8 @@ def soil_line(soil: Optional[dict], lat, lng) -> str:
 def lines(facts: dict) -> list:
     """``[(label, text)]``, only the lines the app has something for.
 
-    ``facts``: ``label``, ``lat``, ``lng``, ``zone``, ``frost``
-    (``(last, first)`` days of the year), ``rain`` and ``soil`` (the
+    ``facts``: ``label``, ``lat``, ``lng``, ``zone``, ``frost`` (the yard's
+    own, ``(last, first)`` days of the year), ``rain`` and ``soil`` (the
     fetches' dicts)."""
     lat, lng = facts.get("lat"), facts.get("lng")
     if lat is None or lng is None:

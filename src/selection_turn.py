@@ -135,16 +135,28 @@ def turned_words(count: int, degrees: float) -> str:
             "Ctrl+Z turns them back.")
 
 
+def tell_map(map_widget, project: dict) -> None:
+    """Tell the map who was placed with whom (:func:`groups_for_map`): after
+    every draw of the design, and once a plan is on it."""
+    from src import map_js
+    map_widget.run_js(map_js.set_placement_groups(groups_for_map(project)))
+
+
 def groups_for_map(project: dict) -> dict:
     """Who was placed with whom, for the map: ``{"shapes": {shape_id: group},
-    "objects": [[struct_id, lat, lng, group], ...]}``, for every drawn area
-    and placed object in a placement group of two or more."""
+    "objects": [[struct_id, lat, lng, group], ...], "plans": [group, ...]}``,
+    for every drawn area and placed object in a placement group of two or more.
+    ``plans`` are the groups Plan My Yard placed: one group each, which the
+    map does not drag as one (V5.13, F487, ``html/map/05j-plants-first.js``)."""
     members: dict = {}
+    plans = []
     for f in project.get("features") or []:
         props = f.get("properties") or {}
         gid = props.get("placement_group_id")
         if gid and props.get("element_type") in _GROUPED:
             members.setdefault(str(gid), []).append(f)
+        elif gid and gid not in plans and props.get("pattern_kind") == "generated":
+            plans.append(gid)
     shapes, objects = {}, []
     for gid, feats in members.items():
         if len(feats) < 2:
@@ -158,4 +170,4 @@ def groups_for_map(project: dict) -> dict:
             c = (f.get("geometry") or {}).get("coordinates") or []
             if len(c) >= 2:
                 objects.append([props.get("struct_id") or "", c[1], c[0], gid])
-    return {"shapes": shapes, "objects": objects}
+    return {"shapes": shapes, "objects": objects, "plans": plans}

@@ -17,6 +17,7 @@ from PyQt6.QtCore import QThread
 from PyQt6.QtWidgets import QDialog, QMessageBox
 
 import src.project as project_io
+from src import selection_turn
 from src.controllers.undo_support import undoable
 from src.project_store import last_plan, store_for, without_plan
 from src.yard_overview import keep_where, where_asked
@@ -57,14 +58,10 @@ class GenerationController:
         # beginner defaults (native, feeds something, stays put, buyable) —
         # only when the project has none of its own, so a user who
         # deliberately cleared every goal keeps that choice.
-        from src.onboarding import FIRST_RUN_GOALS
+        from src.onboarding import first_run_goals
         from src import design_goals, region
-        # The pin's pack's first-run goals (ED-10, V3.26), else the beginner
-        # defaults.
-        first_run = (region.for_site(site_config).defaults.get(
-            "first_run_goals") or list(FIRST_RUN_GOALS))
         preselected = design_goals.normalize(
-            site_config.get("priorities") or list(first_run))
+            site_config.get("priorities") or first_run_goals(site_config))
 
         # A second run replaced nothing until V3.18: the generator is
         # deterministic, so every plant landed on its own twin (R2).
@@ -89,6 +86,7 @@ class GenerationController:
             coverage_warns=cov.kind in (region.PROVINCE, region.OUTSIDE),
             areas=yard_overview.where_areas(main._project),
             mulch_rings=bool(site_config.get("plan_mulch_rings")),
+            fullness=site_config.get("plan_fullness") or "now",
             place=pack.short if pack is not None else "",
             advanced=advanced,
             fauna_options=self._fauna_options() if advanced else [],
@@ -113,6 +111,7 @@ class GenerationController:
         stored["priorities"] = goals
         stored["yard_setting"] = dlg.setting()
         stored["plan_mulch_rings"] = dlg.mulch_rings()           # V3.76
+        stored["plan_fullness"] = dlg.fullness()                 # V5.13
         self._mulch = dlg.mulch_rings()
         if dlg.setting() == "front":
             stored["street_side"] = dlg.street_side()
@@ -358,6 +357,7 @@ class GenerationController:
         # the printed plan measure that ground (F471, V5.13).
         keep_where(main._project, group_id,
                    (self._answers or {}).get("where", ""))
+        selection_turn.tell_map(main.map_widget, main._project)
         main.plant_panel.on_plants_placed_batch(batch)
         main._mark_modified()
         main._sync_planning_panel()

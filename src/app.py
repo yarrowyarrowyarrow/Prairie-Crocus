@@ -437,11 +437,11 @@ class MainWindow(QMainWindow):
             "and a phased planting schedule, grouped by Alberta nursery source")
         act_shopping.triggered.connect(self._on_export_shopping_list)
 
-        # Name what is in it. "Export as a presentation-quality PDF" told the
-        # user nothing about the drawings with their numbers, key, scale and
-        # north arrow: a tester asked for "a printable 2-D map of a design with
-        # legend" that had shipped in V2.31 and was unfindable (V2.37).
+        # Name what is in it: under "Export as a presentation-quality PDF" a
+        # tester could not find the "printable 2-D map of a design with legend"
+        # that they asked for, and that it was (V2.37).
         act_pdf = file_menu.addAction("Pr&int the Plan (PDF)…")
+        act_pdf.setShortcut("Ctrl+P")
         act_pdf.setStatusTip(
             "The whole plan on paper: what to buy, with photographs; every "
             "bed drawn to scale with its plants numbered; and each year's work")
@@ -1719,12 +1719,8 @@ class MainWindow(QMainWindow):
         a new yard* and File › New both go through
         ``start_flow.start_new_yard``, which also puts the cursor in the
         address search."""
-        if self._modified:
-            from src import plain_messages
-            if not plain_messages.ask_discard_for_new(
-                    self, self._project.get("properties", {})
-                    .get("project_name", "")):
-                return False
+        if not start_flow.may_go(self):
+            return False
         name = project_io.new_project()["properties"]["project_name"]
 
         # Assigning _project routes through ProjectStore.set_project, which
@@ -1764,7 +1760,7 @@ class MainWindow(QMainWindow):
             path = dlg.chosen()
         else:
             return
-        if not path:
+        if not path or not start_flow.may_go(self):
             return
         try:
             self._load_from_path(path)
@@ -2058,18 +2054,11 @@ class MainWindow(QMainWindow):
         super().resizeEvent(event)
 
     def closeEvent(self, event):
-        if self._modified:
-            # V3.18 (WD-4): Save · Don't save · Cancel. It offered only
-            # "Exit anyway?", so saving meant cancelling and finding Save.
-            from src import plain_messages
-            choice = plain_messages.ask_save_before_closing(
-                self, self._project.get("properties", {})
-                .get("project_name", ""))
-            if choice == "save":
-                self._on_save()
-            if choice == "cancel" or (choice == "save" and self._modified):
-                event.ignore()        # cancelled, or the save did not happen
-                return
+        # V3.18 (WD-4): Save · Don't save · Cancel. It offered only "Exit
+        # anyway?", so saving meant cancelling and finding Save.
+        if not start_flow.may_go(self, closing=True):
+            event.ignore()            # cancelled, or the save did not happen
+            return
         # Clean exit (saved, or the user explicitly discarded unsaved work):
         # the crash-recovery autosave would only nag next launch. A crash
         # never reaches this line — which is exactly the point. Guarded on

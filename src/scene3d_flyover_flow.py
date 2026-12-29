@@ -8,7 +8,10 @@ install day: the yard grows, the seasons turn, it rains, night falls).
 The storyboard is ``scene3d_stops.flyover_storyboard``: a moment and two lines
 of caption to a beat. **A beat begins when its picture stands.** Until then the
 caption, and the shower on ``RAIN_BEAT``, wait: the page says so
-(``bridge.scene_shown``), and the beat's own time is counted from there.
+(``bridge.scene_shown``), and the beat's own time is counted from there. The
+words are sent ahead of the picture (``viewer.next_caption``, F482) and the page
+puts them up in the frame that shows it: asked for from here once it stood, they
+came up to four seconds after it on a computer that is long over a frame.
 
 Since V4.86 a scene is offered to the page and stands when it is ready, so a
 beat's words were up a second or more ahead of its yard ("May, first blooms"
@@ -99,7 +102,13 @@ def _go_home(win) -> None:
     home, win._fly_home = win._fly_home, None
     if home is None:                      # another design (``doors_flow.start_over``)
         return
-    if not win._fly_held and home != _moment(win):
+    give_back(win, _moment(win) if win._fly_held else home)
+
+
+def give_back(win, home: tuple) -> None:
+    """The moment somebody was at, after the years were run through for them
+    (the before and after pictures run through them too)."""
+    if home != _moment(win):
         _go_to(win, home)
     from src import follow_design         # Sun & Shade says which year it counts
     follow_design.plants_year_moved(win._main)
@@ -124,6 +133,7 @@ def advance(win) -> None:
     beat = win._fly_frames[win._fly_idx]
     win._fly_idx = (win._fly_idx + 1) % len(win._fly_frames)
     win._fly_waits = beat
+    win.viewer.next_caption(beat[0], beat[1], beat[3], beat[4])
     _go_to(win, beat)
     if win._maker.asked is None and not win._page_busy:
         begin(win)

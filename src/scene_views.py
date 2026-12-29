@@ -37,6 +37,9 @@ from typing import Optional
 from src.geometry import in_ring
 from src.scene_house import wall_top
 
+#: A pin further than this from what is drawn is another place's (F486).
+PIN_FAR_M = 150.0
+
 #: Metres added round the design's extent.
 FOCUS_PAD_M = 2.0
 #: The smallest extent framed, so one plant is not looked at from 40 cm.
@@ -96,6 +99,36 @@ HOUSE_LOOK_MIN_M = 4.0
 #: build stood the person in a foundation bed with grasses against the lens.
 _CROWD_HEIGHT_M = 1.0
 _CROWD_NEAR_M = 1.5
+
+
+def origin_of(project: dict, boundary: Optional[list]) -> tuple:
+    """Where the scene's metres are counted from, ``(lat, lng)``: the outline's
+    middle; with no outline the pin, if what is drawn is about it; else the
+    first bed or plant there, or the first of anything.
+
+    **It stays where it is while things are added** (V5.13, F486): the window
+    and the page take another origin for another yard. With no outline it was
+    the mean of the plants, so that with the 3D beside the map each plant put
+    down threw the view back to where it opens. And a design with no outline,
+    no plant and no pin was at (0, 0), off Africa, in a picture of nothing."""
+    if boundary:
+        return _centroid(boundary)
+    from src.habitat_score import site_pin
+    from src.projection import Projector
+    from src.sun_shade import feature_centre
+    there = [((f.get("properties") or {}).get("element_type"),
+              feature_centre(f)) for f in project.get("features") or []]
+    there = [(kind, at) for kind, at in there if at]
+    plants = [at for kind, at in there if kind == "plant"]
+    if plants and "reference_version" in (project.get("properties") or {}):
+        return _centroid(plants)       # a wild landscape: where its walk starts
+    first = next((at for kind, at in there if kind in ("plant", "custom_shape")),
+                 there[0][1] if there else None)
+    pin = site_pin(project)
+    if pin[0] is not None and (first is None or Projector(*pin).distance_m(
+            *pin, *first) <= PIN_FAR_M):
+        return pin
+    return first or (0.0, 0.0)
 
 
 def _placed(plant: dict) -> bool:

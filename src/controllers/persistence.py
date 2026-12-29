@@ -198,12 +198,22 @@ class PersistenceController:
             self._main, "Save Design", where,
             "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson)"
         )
-        if path:
-            if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
-                path += '.perma.geojson'
-            self._save_to_path(path)
+        if not path:
+            return
+        if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
+            path += '.perma.geojson'
+        # A name typed over the one offered is the design's name from here on
+        # (V5.13, F499): the title bar and *Your yards* had gone on saying the
+        # old one, two designs with one name.
+        props = self._main._project.setdefault("properties", {})
+        had, typed = props.get("project_name"), saves.file_stem(path)
+        if typed != saves.file_stem(where):
+            props["project_name"] = typed
+        if not self._save_to_path(path):
+            props["project_name"] = had
 
-    def _save_to_path(self, path: str):
+    def _save_to_path(self, path: str) -> bool:
+        """Write the design there and say so; False when it could not be."""
         try:
             project_io.save_project(self._main._project, path)
             self._main._project_path = path
@@ -217,12 +227,14 @@ class PersistenceController:
             # The design is now durably on disk — a crash-recovery copy from
             # before this save would only offer to roll the user back.
             self.clear_autosave()
+            return True
         except Exception:
             from src import plain_messages
             plain_messages.tell_save_failed(
                 self._main,
                 self._main._project.get("properties", {})
                 .get("project_name") or os.path.basename(path))
+            return False
 
     # ── Autosave + crash recovery ─────────────────────────────────────────────
     # The timer writes a recovery copy (with the design's real path stamped
@@ -647,6 +659,9 @@ class PersistenceController:
             lngs = [p[1] for p in first["points"]]
             m._set_zone_display(
                 get_zone(sum(lats) / len(lats), sum(lngs) / len(lngs)))
+        elif fit_view:
+            from src import opened_design
+            opened_design.look_at(m)
 
         # Backfill placement_group_id onto legacy plant features so a later
         # save persists the singleton groups project_to_map_data minted.
@@ -678,9 +693,8 @@ class PersistenceController:
         for sh in data.get("shapes", []):
             m.map_widget.load_shape(sh)
         # Who was placed with whom, for the badge's Whole group (V4.37, F376).
-        from src import map_js, selection_turn
-        m.map_widget.run_js(map_js.set_placement_groups(
-            selection_turn.groups_for_map(proj)))
+        from src import selection_turn
+        selection_turn.tell_map(m.map_widget, proj)
         for ctr in data.get("contours", []):
             m.map_widget.apply_loaded_contour(ctr)
         for ann in data.get("annotations", []):

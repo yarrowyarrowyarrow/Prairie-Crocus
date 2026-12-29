@@ -451,6 +451,7 @@ async function run(w, job) {
     // page is given, which on some runs is minutes (the hand-models skill has
     // the measurements).
     viewer().eval('renderer').setAnimationLoop(null);
+    viewer().eval('if (typeof BLADES !== "undefined") BLADES.reach = [0, 0, 0]');     // nor is any grass that stands looked at here (V5.12)
     const res = await run(viewer(), await (await fetch(q.get('job'))).json());
     document.title = 'MEASURED ' + JSON.stringify(res);
     out.textContent = JSON.stringify(res, null, 1);

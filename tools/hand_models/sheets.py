@@ -49,6 +49,13 @@ def _font(size: int):
     return ImageFont.load_default()
 
 
+def _say(d, at, text: str, width: int, size: int) -> None:
+    """A caption under its own picture, set smaller where it would run under the next."""
+    while size > 10 and d.textlength(text, font=_font(size)) > width:
+        size -= 1
+    d.text(at, text, fill=(60, 60, 60), font=_font(size))
+
+
 def _cell(path: Path, size: int):
     from PIL import Image
     tile = Image.new("RGB", (size, size), (245, 245, 242))
@@ -90,7 +97,7 @@ def sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs: Path
         for k, (key, caption) in enumerate(extras[:4]):
             x = 10 + k * size
             im.paste(_cell(after / f"{slug}_{key}.jpg", size), (x, y))
-            d.text((x + 6, y + size + 4), caption, fill=(60, 60, 60), font=small)
+            _say(d, (x + 6, y + size + 4), caption, size - 10, 15)
         y += size + 44
     if refs:
         index = json.loads((refs / "index.json").read_text(encoding="utf-8")).get(slug, {})
@@ -142,7 +149,7 @@ def woody_sheet(sci: str, row: dict, want: dict, before: Path, after: Path, refs
         for k, (path, caption) in enumerate(cells):
             x = 10 + k * (size + 10)
             im.paste(_cell(path, size), (x, y + 30))
-            d.text((x + 4, y + 34 + size), caption, fill=(60, 60, 60), font=_font(14))
+            _say(d, (x + 4, y + 34 + size), caption, size - 6, 14)
         y += size + 62
 
     for folder, title, colour in ((before, f"BEFORE ({was})", (150, 40, 40)), (after, "AFTER, from the same places", (30, 110, 50))):

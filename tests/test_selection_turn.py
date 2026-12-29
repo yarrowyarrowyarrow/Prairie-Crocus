@@ -213,7 +213,7 @@ class WhoWasPlacedWithWhom(unittest.TestCase):
 
     def test_a_design_with_none_says_none(self):
         self.assertEqual(st.groups_for_map({"features": []}),
-                         {"shapes": {}, "objects": []})
+                         {"shapes": {}, "objects": [], "plans": []})
 
     def test_a_row_of_beds_from_the_yard_tab_is_one(self):
         from src import yard_patterns as yp
@@ -246,13 +246,31 @@ class WhoWasPlacedWithWhom(unittest.TestCase):
                     == "Fire circle")
         self.assertNotIn(fire["shape_id"], g["shapes"])
 
-    def test_the_map_is_told_after_every_draw(self):
-        src = (_ROOT / "src" / "controllers" / "persistence.py").read_text(
-            encoding="utf-8")
-        self.assertIn("map_js.set_placement_groups(", src)
-        from src import map_js
-        js = map_js.set_placement_groups({"shapes": {"a": "g"}, "objects": []})
-        self.assertTrue(js.startswith("setPlacementGroups(JSON.parse("), js)
+    def test_a_plans_group_is_named_as_one(self):
+        """F487 (V5.13): a plan is one placement group, and a drag of one of
+        its plants took all of them. A row placed by hand is not a plan."""
+        def plant(gid, kind):
+            return {"type": "Feature", "geometry": {
+                        "type": "Point", "coordinates": [_LNG, _LAT]},
+                    "properties": {"element_type": "plant", "plant_id": 1,
+                                   "placement_group_id": gid,
+                                   "pattern_kind": kind}}
+        g = st.groups_for_map({"features": [
+            plant("plan-1", "generated"), plant("plan-1", "generated"),
+            plant("row-1", "row"), plant("", "generated")]})
+        self.assertEqual(g["plans"], ["plan-1"])
+
+    def test_the_map_is_told_after_every_draw_and_every_plan(self):
+        for name in ("persistence.py", "generation.py"):
+            src = (_ROOT / "src" / "controllers" / name).read_text(
+                encoding="utf-8")
+            self.assertIn("selection_turn.tell_map(", src, name)
+        told = []
+        st.tell_map(type("Map", (), {"run_js": staticmethod(told.append)}),
+                    {"features": []})
+        self.assertEqual(len(told), 1)
+        self.assertTrue(told[0].startswith("setPlacementGroups(JSON.parse("),
+                        told)
 
 
 @skip_without_node

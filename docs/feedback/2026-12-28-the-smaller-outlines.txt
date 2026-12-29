@@ -1,0 +1,6 @@
+The owner, 28 December 2026 (evening), while the use test (V5.13) was being
+worked on. Kept word for word.
+
+"Outline currently changes whether the boundary of the design shows or not. On
+a design like the park example there are also smaller boundary outlines that I
+would like to be able to toggle off in the same way."

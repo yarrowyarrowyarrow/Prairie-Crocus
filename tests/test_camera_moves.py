@@ -99,6 +99,13 @@ class TheCameraMoves(unittest.TestCase):
         a close-up of one plant."""
         self.assertEqual(self.m["cut_kept_m"], 0.0)
 
+    def test_the_before_and_after_pictures_give_the_view_back(self):
+        """F485 (V5.13): it stayed at the street, whatever one had been
+        looking at."""
+        self.assertGreater(self.m["preset_away_m"], 5.0)
+        self.assertEqual(self.m["preset_back_m"], 0.0)
+        self.assertEqual(self.m["preset_none_m"], 0.0, "nothing was kept")
+
     def test_r_is_reset_view_but_not_in_a_text_field(self):
         r = self.m["r_key"]
         self.assertTrue(r["tweened"], "R did nothing")

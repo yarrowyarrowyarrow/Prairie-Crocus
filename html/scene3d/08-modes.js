@@ -635,6 +635,16 @@ function setCinematicCaption(big, sub) {
   cap.querySelector('.sub').textContent = sub || '';
   cap.style.display = (big || sub) ? 'block' : 'none';
 }
+// The words of the beat whose picture is on its way: the loop below puts them up with the frame that first shows it.
+// Asked for by the window once it had been shown, they were seconds behind on a computer long over a frame (V5.13).
+let _cineNext = null;
+window.permaCineNext = function (year, month, big, sub) { _cineNext = { year, month, big, sub }; };
+function cineNextUp(sc) {
+  const n = _cineNext;
+  if (!n || !cinematic || !sc || sc.part || sc.year !== n.year || sc.month !== n.month) return;
+  _cineNext = null;
+  setCinematicCaption(n.big, n.sub);
+}
 // What the keys do, in the bottom letterbox bar.
 function cineHint() {
   const bar = document.getElementById('cine-bottom');
@@ -672,7 +682,7 @@ window.permaSetCinematic = function (on) {
   cinematic = want;
   document.body.classList.toggle('cinematic', cinematic);
   showTip('');
-  _cineHand = 0; _cinePaused = false; _cinePrevT = 0;
+  _cineHand = 0; _cinePaused = false; _cinePrevT = 0; _cineNext = null;
   // To where its course begins, as a move.
   if (cinematic) moveCamera(cineOpen, true); else setCinematicCaption('', '');
   cineHint();
@@ -703,7 +713,15 @@ const _CAMERA_PRESETS = {
                look: (g) => [g.cx, 1.5, g.cz] },
 };
 
+let _presetHome = null;          // the place 'here' kept, for 'back' (V5.13, F485)
 window.permaSetCameraPreset = function (name) {
+  if (name === 'here') { _presetHome = [camera.position.clone(), controls.target.clone()]; return; }
+  if (name === 'back') {
+    if (!_presetHome) return;
+    if (typeof endCameraMove === 'function') endCameraMove();
+    camera.position.copy(_presetHome[0]); controls.target.copy(_presetHome[1]);
+    controls.update(); _presetHome = null; return;
+  }
   const b = frameBox();          // the design, not the 50 m stage (V3.43)
   const P = _CAMERA_PRESETS[name] || _CAMERA_PRESETS.overview;
   if (!b) return;
@@ -858,6 +876,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
   if (own && typeof ownFrame === 'function' && !ownFrame()) return;   // 28h-quick.js: the graphics card has the last one yet
   const come = typeof newcomersWait === 'function' && newcomersWait(performance.now());   // V4.90, 28ga-links.js: what is new to it waits for its program
   const warmed = typeof standWarm === 'function' && standWarm();   // V4.88, 28i-stands.js: the graphics card is given a lot of the month on its way
+  if (_cineNext) cineNextUp(lastSceneObj);                         // the Flyover's words, in the first frame that shows their month (F482)
   renderer.render(scene, camera);
   _viewNo++;
   if (warmed) warmed();

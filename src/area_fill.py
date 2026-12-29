@@ -13,11 +13,23 @@ generator uses, so the rendering/undo/scoring all come for free.
 from __future__ import annotations
 
 import math
+import random
 
 from src.geometry import point_in_ring, ring_bbox
 from src.projection import M_PER_DEG_LAT
 
 _M_PER_DEG_LAT = M_PER_DEG_LAT
+
+#: How far a plant stands off its place in the pattern, as ``jitter`` below
+#: counts it (V5.13, F499): 0.35 is up to a sixth of the spacing each way. An
+#: area filled with none of it is a perfect honeycomb, and reads as laid by a
+#: machine beside a bed the plan set out (P2, "grown, not designed").
+BY_HAND = 0.35
+
+
+def hand(ring) -> random.Random:
+    """The small unevenness of one area: the same area is always set out alike."""
+    return random.Random(repr([[round(float(v), 7) for v in p] for p in ring]))
 
 
 def _deg_steps(spacing_m: float, lat0: float) -> tuple[float, float]:
@@ -32,7 +44,8 @@ def fill_points(ring, spacing_m: float, jitter: float = 0.0, rng=None) -> list:
     """Interior points ``(lat, lng)`` on a hex-offset grid stepped by
     ``spacing_m`` metres. ``ring`` is a list of ``[lng, lat]`` pairs. ``jitter``
     (0..1) adds up to that fraction of a cell of random offset — only applied
-    when an ``rng`` is supplied, so the default output is deterministic."""
+    when an ``rng`` is supplied, so the default output is deterministic. A point
+    it would carry over the edge keeps its place in the grid."""
     if not ring or spacing_m <= 0:
         return []
     min_lat, min_lng, max_lat, max_lng = ring_bbox(ring)
@@ -49,15 +62,15 @@ def fill_points(ring, spacing_m: float, jitter: float = 0.0, rng=None) -> list:
         off = (d_lng / 2.0) if (row % 2) else 0.0
         lng = min_lng + d_lng / 2.0 + off
         while lng <= max_lng:
-            plat, plng = lat, lng
-            if jit and rng is not None:
-                plat += (rng.random() - 0.5) * jit * d_lat
-                plng += (rng.random() - 0.5) * jit * d_lng
             # Round first, then test, so every returned point is genuinely
             # inside at the stored precision (no near-edge point slips across).
-            plat, plng = round(plat, 7), round(plng, 7)
-            if point_in_ring(plat, plng, ring):
-                pts.append((plat, plng))
+            at = (round(lat, 7), round(lng, 7))
+            if jit and rng is not None:
+                moved = (round(lat + (rng.random() - 0.5) * jit * d_lat, 7),
+                         round(lng + (rng.random() - 0.5) * jit * d_lng, 7))
+                at = moved if point_in_ring(*moved, ring) else at
+            if point_in_ring(*at, ring):
+                pts.append(at)
             lng += d_lng
         lat += d_lat
         row += 1

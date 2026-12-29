@@ -72,6 +72,21 @@ async function run() {
   w.selectAll();                                          // again: the same
   out.again = kinds().length;
 
+  // ── Escape lets go of it, with the Select tool in the hand or without ───
+  // The key went to the page and stopped there: the tool was put down and
+  // what it had selected stayed yellow (V5.13).
+  out.escape = {};
+  for (const mode of ['select', 'none']) {
+    w.setMode(mode);
+    w.selectAll();
+    calls = [];
+    w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    out.escape[mode] = { kinds: kinds(), count: lastCount(),
+                         badge: !!w.document.getElementById('_pd_sel_badge'),
+                         told: called('onModeChanged').map(c => c[1]) };
+  }
+  w.selectAll();
+
   // ── Off the map's edge too: the whole world, not the view ───────────────
   w.map.setView([LAT + 0.05, LNG + 0.05], 18);
   await wait(100);
