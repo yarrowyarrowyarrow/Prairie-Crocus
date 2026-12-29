@@ -76,6 +76,17 @@ SEED_ROOM = 2.0
 RUN_ROOM = 0.75
 
 
+def plants_in(project) -> list:
+    """``(lat, lng, plant id)`` of every plant in ``project``, read straight
+    off its features: a fill asks several times a plant, and the map's list of
+    them was a third of the time a full plan of a scanned yard took (V5.13)."""
+    return [(f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0],
+             f["properties"].get("plant_id"))
+            for f in project.as_dict().get("features") or []
+            if (f.get("properties") or {}).get("element_type") == "plant"
+            and (f.get("geometry") or {}).get("type") == "Point"]
+
+
 class OpenGround:
     """The open ground in a design, asked for one plant at a time.
 
@@ -89,7 +100,7 @@ class OpenGround:
     def __init__(self, project, boundary=None, center=None, *,
                  keepout=None, fills=None, cell_env_map=None,
                  spacing_of: Optional[Callable[[int], float]] = None,
-                 composer=None, light=None):
+                 composer=None, light=None, shares=None):
         from src.exclusion import as_keepout, keepout_areas
         self._project = project
         self._poly = _polygon(boundary)
@@ -100,6 +111,8 @@ class OpenGround:
         self._env = dict(cell_env_map or {})
         self._spacing_of = spacing_of or _generator_spacing
         self.composer = composer
+        #: Each bed's share (``bed_shares``, F477, V5.13), or ``None``.
+        self.shares = shares
         self._light = light
         self._rows: dict = {}
         self._spacings: dict = {}
@@ -115,6 +128,7 @@ class OpenGround:
         self._kept: dict = {}       # margin -> the grid's spots clear by it
         self._env_cells: Optional[dict] = None
         self._env_step = 0.0
+        self._fits: dict = {}       # (plant id, scored cell) -> its score
 
     # ── The question ────────────────────────────────────────────────────────
 
@@ -123,8 +137,9 @@ class OpenGround:
         """Where to plant one of ``row`` (a catalogue row, with its ``id``).
         ``ok(lat, lng)``, when given, turns spots down, and then ``None``
         means none is left (:meth:`fill_spot`)."""
-        placed = [(p["lat"], p["lng"], p.get("plant_id"))
-                  for p in self._project.placed_plants]
+        placed = plants_in(self._project)
+        if self.shares is not None:
+            self.shares.count()
         if (row.get("plant_type") or "").lower() == "vine":
             seat = self._seat_vine(placed)
             if seat is not None:
@@ -147,7 +162,9 @@ class OpenGround:
         best, best_key = cands[0], None
         for la, ln in cands:
             x, y = self._proj.to_xy(la, ln)
-            room = _room(x, y, *near)
+            room = _room(x, y, near)
+            if room < 1.0 and best_key is not None and best_key[0]:
+                continue                    # a free spot is found already
             fit = self._fit(plant, x, y)
             if room >= 1.0:
                 key = (1, W_FIT * fit + W_NEAR / min(room, RATIO_CAP)
@@ -176,15 +193,13 @@ class OpenGround:
         def refuse(la: float, ln: float) -> bool:
             return comp.misplaced(row, la, ln) or not self._lit(row, la, ln)
 
-        placed = self._project.placed_plants
-        last = placed[-1] if placed else None
-        pid = row.get("id")
+        placed, pid = plants_in(self._project), row.get("id")
         # A run goes on beside its last plant, a new one beside its kind.
-        around = ([last] if last is not None and last.get("plant_id") == pid
-                  else [p for p in placed if p.get("plant_id") == pid])
+        around = (placed[-1:] if placed and placed[-1][2] == pid
+                  else [p for p in placed if p[2] == pid])
         if around:
-            spot = self._bud(row, [self._proj.to_xy(p["lat"], p["lng"])
-                                   for p in around], refuse,
+            spot = self._bud(row, [self._proj.to_xy(la, ln)
+                                   for la, ln, _ in around], refuse,
                              room_min=RUN_ROOM)
             if spot is not None:
                 return spot
@@ -204,9 +219,8 @@ class OpenGround:
         comp, pid = self.composer, row.get("id")
         if comp is None:
             return None
-        mine = [self._proj.to_xy(p["lat"], p["lng"])
-                for p in self._project.placed_plants
-                if p.get("plant_id") == pid]
+        mine = [self._proj.to_xy(la, ln)
+                for la, ln, p in plants_in(self._project) if p == pid]
         knit = pid in comp.matrix
         if not mine:
             return self.seed_spot(row) or (self._knit(row) if knit else None)
@@ -225,8 +239,7 @@ class OpenGround:
         from src.bed_composition import W_DEPTH
         from src.exclusion import is_clear
         comp, pid = self.composer, row.get("id")
-        placed = [(p["lat"], p["lng"], p.get("plant_id"))
-                  for p in self._project.placed_plants]
+        placed = plants_in(self._project)
         mine = [self._proj.to_xy(la, ln) for la, ln, p in placed if p == pid]
         own = self._spacing(pid)
         near = self._neighbours(placed, own)
@@ -238,7 +251,7 @@ class OpenGround:
         for x0, y0 in around:
             for dx, dy in buds:
                 x, y = x0 + dx, y0 + dy
-                room = _room(x, y, *near)
+                room = _room(x, y, near)
                 if room < room_min:
                     continue
                 la, ln = self._proj.to_latlng(x, y)
@@ -275,15 +288,14 @@ class OpenGround:
         from src.bed_composition import W_DEPTH
         from src.exclusion import is_clear
         comp = self.composer
-        placed = [(p["lat"], p["lng"], p.get("plant_id"))
-                  for p in self._project.placed_plants]
+        placed = plants_in(self._project)
         own = self._spacing(row.get("id"))
         near = self._neighbours(placed, own)
         plant = dict(row, _uses=_uses_of(row))
         best, best_key = None, None
         for la, ln in self._grid(placed, own):
             x, y = self._proj.to_xy(la, ln)
-            room = _room(x, y, *near)
+            room = _room(x, y, near)
             if room < SEED_ROOM or not self._lit(row, la, ln) or (
                     comp is not None and (comp.astray(row, la, ln)
                                           or comp.misplaced(row, la, ln))):
@@ -300,8 +312,10 @@ class OpenGround:
         return best
 
     def _lit(self, row: dict, lat: float, lng: float) -> bool:
-        """Whether ``row`` takes the light there (no ``light``: it does)."""
-        return self._light is None or self._light.suits(row, lat, lng)
+        """Whether ``row`` takes the light there (no ``light``: it does), in a
+        bed that is not to wait for another (:attr:`shares`)."""
+        return ((self.shares is None or self.shares.wants(lat, lng))
+                and (self._light is None or self._light.suits(row, lat, lng)))
 
     # ── Candidates ──────────────────────────────────────────────────────────
 
@@ -387,30 +401,41 @@ class OpenGround:
 
     # ── Room and fit ────────────────────────────────────────────────────────
 
-    def _neighbours(self, placed, own: float) -> tuple:
-        """The placed plants bucketed on a grid one largest-need wide, each
-        with the room it and this plant need between them."""
-        pts = [(self._proj.to_xy(la, ln), (own + self._spacing(pid)) / 2.0)
-               for la, ln, pid in placed]
-        cell = max([need for _, need in pts] + [0.25])
-        buckets: dict = {}
-        for (x, y), need in pts:
-            key = (math.floor(x / cell), math.floor(y / cell))
-            buckets.setdefault(key, []).append((x, y, need))
-        return buckets, cell
+    def _neighbours(self, placed, own: float) -> list:
+        """The placed plants bucketed on grids one largest-need wide, each
+        with the room it and this plant need between them: ``[(buckets,
+        cell)]``, a grid for those that need up to 50 cm, one up to a metre,
+        and so on. On one grid as wide as a chokecherry each spot was held
+        against eighty flowers (V5.13)."""
+        sizes: dict = {}
+        for la, ln, pid in placed:
+            need = (own + self._spacing(pid)) / 2.0
+            sizes.setdefault(math.frexp(need)[1], []).append(
+                (*self._proj.to_xy(la, ln), need))
+        out = []
+        for pts in sizes.values():
+            cell, buckets = max([p[2] for p in pts] + [0.25]), {}
+            for p in pts:
+                buckets.setdefault((math.floor(p[0] / cell),
+                                    math.floor(p[1] / cell)), []).append(p)
+            out.append((buckets, cell))
+        return out
 
     def _fit(self, plant: dict, x: float, y: float) -> float:
         """The main pass's ecological cell score at the nearest scored anchor
         cell, or a neutral 0.5 when the terrain is unknown."""
         if not self._env:
             return 0.5
-        env = self._env_near(x, y)
-        if env is None:
+        cell = self._env_near(x, y)
+        if cell is None:
             return 0.5
-        from src.placement_score import score_cell_for_plant
-        return score_cell_for_plant(plant, env)
+        key = (plant.get("id"), cell)
+        if key not in self._fits:
+            from src.placement_score import score_cell_for_plant
+            self._fits[key] = score_cell_for_plant(plant, self._env[cell])
+        return self._fits[key]
 
-    def _env_near(self, x: float, y: float):
+    def _env_near(self, x: float, y: float) -> Optional[tuple]:
         if self._env_cells is None:
             xy = {c: self._proj.to_xy(c[0], c[1]) for c in self._env}
             pts = list(xy.values())
@@ -431,7 +456,7 @@ class OpenGround:
                     d = math.hypot(cx - x, cy - y)
                     if d < best_d:
                         best, best_d = c, d
-        return self._env.get(best) if best is not None else None
+        return best
 
     # ── Vines ───────────────────────────────────────────────────────────────
 
@@ -478,30 +503,32 @@ class OpenGround:
         return self._spacings[plant_id]
 
 
-def _room(x: float, y: float, buckets: dict, cell: float) -> float:
+def _room(x: float, y: float, near: list) -> float:
     """How many times over the nearest placed plant leaves this spot the room
-    the two of them need; ``RATIO_CAP`` when nothing is that near.
+    the two of them need; ``RATIO_CAP`` when nothing is that near. ``near`` as
+    :meth:`OpenGround._neighbours` gives it.
 
     Searched ring by ring out from the spot's bucket: once rings ``0..r`` are
     done, anything left is at least ``r`` cells away, and no pair needs more
     than a cell, so a best of ``r`` or less cannot be beaten."""
-    if not buckets:
-        return RATIO_CAP
-    ix, iy = math.floor(x / cell), math.floor(y / cell)
     best = RATIO_CAP
-    r = 0
-    while True:
-        for bx in range(ix - r, ix + r + 1):
-            for by in range(iy - r, iy + r + 1):
-                if max(abs(bx - ix), abs(by - iy)) != r:
-                    continue
-                for px, py, need in buckets.get((bx, by), ()):
+    for buckets, cell in near:
+        ix, iy, r = math.floor(x / cell), math.floor(y / cell), 0
+        while True:
+            for dx, dy in _RINGS[r]:
+                for px, py, need in buckets.get((ix + dx, iy + dy), ()):
                     q = math.hypot(px - x, py - y) / need
                     if q < best:
                         best = q
-        if best <= r:
-            return best
-        r += 1
+            if best <= r:
+                break
+            r += 1
+    return best
+
+
+#: The buckets ``r`` out from one, for ``r`` up to :data:`RATIO_CAP`.
+_RINGS = [[(dx, dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1)
+           if max(abs(dx), abs(dy)) == r] for r in range(int(RATIO_CAP) + 1)]
 
 
 def _polygon(boundary) -> Optional[list]:

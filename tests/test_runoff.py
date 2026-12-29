@@ -111,6 +111,26 @@ class WhereItRuns(unittest.TestCase):
         r = self.follow(grid(dip))
         self.assertEqual(r.ends, R.POOLS)
 
+    def test_a_hollow_whose_bottom_is_off_the_lot_is_a_way_out(self):
+        """The street's gutter (F478, V5.13): the walk went down to the bottom
+        of the hollow without asking whose ground it was on, and 32,570 L of a
+        summer's roof water "pooled in a low spot in the yard"."""
+        def gutter(e, n):
+            d = math.hypot(e - 27.5, n - 12)
+            return 100.0 - 0.02 * e + (0.0 if d > 4 else -0.6 + 0.15 * d)
+        elev = grid(gutter)
+        r = self.follow(elev)
+        self.assertEqual(r.ends, R.LEAVES)
+        self.assertTrue(11 < r.length_m < 15, r.length_m)
+        self.assertTrue(R.in_ring(*r.path[-2], LOT))
+        self.assertFalse(R.in_ring(*r.path[-1], LOT), "one step past the line")
+        feats = [HOUSE, downspout(10.2, 12, 90)]
+        (told,) = R.follow(feats, LOT, elev, street=90.0)
+        self.assertEqual(told.exit, "street")
+        self.assertIn("leaves the yard toward the street.", W.route(told))
+        (open_ground,) = R.follow(feats, None, elev)
+        self.assertEqual(open_ground.ends, R.POOLS, "no outline, no way out")
+
     def test_a_rain_garden_on_its_way_catches_it(self):
         ring = [[pt(17 + 1.5 * math.cos(t), 12 + 1.5 * math.sin(t))[1],
                  pt(17 + 1.5 * math.cos(t), 12 + 1.5 * math.sin(t))[0]]

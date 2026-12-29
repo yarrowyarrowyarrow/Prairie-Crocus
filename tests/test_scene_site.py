@@ -222,11 +222,13 @@ class TheGround(unittest.TestCase):
         self.assertEqual([s["kind"] for s in scene["surfaces"]], ["bed"])
         self.assertNotIn("base", scene["surfaces"][0])
 
-    def test_a_walk_through_a_wild_community_is_a_meadow(self):
+    def test_a_walk_through_a_wild_community_has_that_ones_ground(self):
+        """And no lawn: nothing of a yard (V5.14, tests/test_wild_ground.py)."""
         project = _project(_outline())
         project["properties"]["reference_version"] = 3
+        project["properties"]["reference_ecoregion"] = "fescue_foothills"
         scene = _scene(project)
-        self.assertEqual(scene["ground"], S.GROUND_MEADOW)
+        self.assertEqual(scene["ground"], "foothills")
         self.assertEqual(scene["surfaces"], [])
         self.assertIsNone(scene["street"])
 

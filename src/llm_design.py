@@ -26,12 +26,12 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
-from src import (lot_line, plan_budget, plan_food, plan_leaves_out, plan_notes,
+from src import (bed_shares, lot_line, plan_budget, plan_food, plan_leaves_out, plan_notes,
                  plan_shade, plan_structures, under_trees)
 from src.errors import LLMError
 from src.plan_leaves_out import communities_for_site as _communities_for_site
 from src.plan_notes import leave as _add_warning
-from src.pond_planting import seat_water, split_water
+from src.pond_planting import seat_water, split_water, water_only_note
 from src.projection import M_PER_DEG_LAT
 
 # The planner's numbers live in src/planting_rules.py, each beside its reason
@@ -563,7 +563,9 @@ class ScoredPositioner:
                  flat: list,
                  elev: Optional[dict] = None,
                  composer=None,
-                 group_spacing_m: Optional[float] = None):
+                 group_spacing_m: Optional[float] = None,
+                 shares=None):
+        self._shares = shares       # each bed its share (F477, bed_shares)
         self._env_map = cell_env_map  # {(lat,lng): CellEnv} or None
         self._fallback = _Positioner(zone_positions, flat)
         # V3.88 (F301): where each kind belongs in its bed
@@ -625,9 +627,11 @@ class ScoredPositioner:
         return self._fallback._pop_unused(lst)
 
     def free(self, accept=None) -> list:
-        """The cells nothing is anchored at, of those ``accept`` allows."""
-        return [c for c in self._all if c not in self._used
-                and (accept is None or accept(c))]
+        """The cells nothing is anchored at, of those ``accept`` allows: in the
+        beds short of their share while there are any (F477)."""
+        cells = [c for c in self._all if c not in self._used
+                 and (accept is None or accept(c))]
+        return self._shares.first(cells) if self._shares else cells
 
     def note_anchor(self, cell: Optional[tuple], plant: dict) -> None:
         """Record an anchored group so later ``take_best`` calls can score
@@ -689,6 +693,8 @@ class ScoredPositioner:
         composed = bool(plant) and self._composer is not None and \
             self._composer.target(plant) is not None
         self._room_m = room_m or self._group_m
+        if self._shares:
+            accept = set(self.free(accept)).__contains__
         if self._env_map is None and not composed:
             cell = self._fallback.take(zone, accept)
             if cell is not None and self._composer is not None:
@@ -1238,7 +1244,7 @@ def _place_within_boundary(project, plant_items, community_groups,
                            variant: int = 0,
                            units_first: bool = False,
                            composer=None,
-                           left_out=frozenset()) -> None:
+                           left_out=frozenset(), shares=None) -> None:
     """Place plants (in their requested LAYOUT pattern) and communities so
     everything lands inside the boundary, avoids keep-out zones (existing
     trees/buildings/water structures), and spreads to use the space. (The
@@ -1333,7 +1339,8 @@ def _place_within_boundary(project, plant_items, community_groups,
     # V3.88 (F301): with a composer every kind is scored by where it
     # belongs in its bed, at the plan's own group spacing.
     positioner = ScoredPositioner(cell_env_map, zpos, flat, elev=elev,
-                                  composer=composer, group_spacing_m=spacing)
+                                  composer=composer, group_spacing_m=spacing,
+                                  shares=shares)
 
     def _clip_keepout(positions, half_canopy_m=0.0):
         """Keep only positions inside the boundary (and the drawn beds, when
@@ -2454,7 +2461,7 @@ def _fill_to_cover(project, existing_features, ground, pool, density, cover,
 
 def _open_ground(project, boundary, center: tuple[float, float],
                  keepout=None, fills=None, cell_env_map=None, composer=None,
-                 light=None):
+                 light=None, shares=None):
     """Where the follow-up steps plant what they add (F183, V2.91): open
     ground, read from the plants actually placed, by the main pass's rules
     (:mod:`src.open_ground`). Until V2.91 every addition went on the
@@ -2466,7 +2473,7 @@ def _open_ground(project, boundary, center: tuple[float, float],
     return OpenGround(project, boundary, center, keepout=keepout,
                       fills=fills, cell_env_map=cell_env_map,
                       spacing_of=_plant_spacing_m, composer=composer,
-                      light=light)
+                      light=light, shares=shares)
 
 
 def _composer_for(boundary, fills, existing_features, setting: str,
@@ -2575,23 +2582,6 @@ def _with_rain_gardens(existing_features, refuse=None):
     return rain_garden_planting.refuser(existing_features, refuse)
 
 
-def _water_only_note(animal: str, supporters: list) -> str:
-    """The design note for a chosen animal whose every recorded plant grows in
-    standing water, which the follow-up steps never add (F183, V2.91)."""
-    names = [p.get("common_name") for p in supporters if p.get("common_name")]
-    if not names:
-        return (f"No plant was added for {animal}: every plant recorded "
-                f"supporting it grows in standing water.")
-    if len(names) == 1:
-        return (f"No plant was added for {animal}: the only plant recorded "
-                f"supporting it, {names[0]}, grows in standing water. Where "
-                f"you have a pond or wet ground, plant it there by hand.")
-    listed = ", ".join(names[:-1]) + " and " + names[-1]
-    return (f"No plant was added for {animal}: the plants recorded supporting "
-            f"it ({listed}) all grow in standing water. Where you have a pond "
-            f"or wet ground, plant one there by hand.")
-
-
 def _seat_in_pond(project, pond, rows, placed_ids: set):
     """Seat the first of ``rows`` that fits in the design's pond (F185): the
     top-ups' answer when every plant that would do grows in water. Returns the
@@ -2664,7 +2654,7 @@ def _apply_fauna_feedback(project, fauna_ids, query_plants,
                      "for_animal")
     for fid, supporters in water_only:
         names = _fauna_names([fid])
-        _add_warning(project, _water_only_note(
+        _add_warning(project, water_only_note(
             names[0] if names else "one of your chosen animals", supporters),
             "water_only")
 
@@ -3036,6 +3026,9 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # F185: a water plant goes in a pond the user drew, or is left out.
     plant_items, p_mixes, c_groups, c_mixes, water, pond_comms = split_water(
         plant_items, p_mixes, c_groups, c_mixes)
+    # Each bed is owed the cover asked for, or what a budget buys of it.
+    shares = bed_shares.BedShares.of(project, fills, target_cover * (
+        budget / plan_budget.whole(area_m2, target_cover) if tight else 1.0))
     plant_items = _apply_density(
         plant_items, boundary, density, keepout,
         already=_planned_elsewhere(p_mixes, c_groups, c_mixes),
@@ -3049,7 +3042,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                            cell_env_map=cell_env_map, fill_regions=fills,
                            community_mixes=c_mixes, plant_mixes=p_mixes,
                            variant=variant, units_first=True,
-                           composer=composer, left_out=left_out)
+                           composer=composer, left_out=left_out,
+                           shares=shares)
     if composer is not None:
         _add_warning(project, "Each bed was graded from the side it is seen "
                      "from: low plants along its front, taller ones behind "
@@ -3072,7 +3066,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     from src.design_critic import apply_repairs
     ponds = _pond_seats(project, existing_features)
     ground = _open_ground(project, boundary, center, keepout, fills,
-                          cell_env_map, composer)
+                          cell_env_map, composer, shares=shares)
     for msg in apply_repairs(project, lambda **kw: handy(scoped(**kw)),
                              ground.spot_for,
                              **(plan_budget.repairs(project) if tight else {})):
@@ -3106,10 +3100,10 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # What the shade took of the cover is planted again, by the light there is
     # (F448, V5.13).
     if done and shaded[0] and plan_cover.falls_short(
-            project, existing_features, done["cover"]):
+            project, existing_features, done["cover"], shares, done["beds"]):
         done = fill(_open_ground(
             project, boundary, center, keepout, fills, cell_env_map, composer,
-            plan_shade.Light(project, existing_features)))
+            plan_shade.Light(project, existing_features), shares))
         shaded.append(_fit_to_shade(project, existing_features, pool, trade))
     plan_notes.note_cover(project, done, target_cover)
     plan_notes.note_berries(project,

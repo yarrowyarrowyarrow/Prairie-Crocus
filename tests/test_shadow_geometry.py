@@ -304,6 +304,23 @@ class TestCastTreeShadow(unittest.TestCase):
 
         self.assertLess(width_at(0.95), width_at(0.6))
 
+    def test_a_slender_trees_crown_is_joined_to_its_trunk(self):
+        """A poplar 13 m tall and 4 m wide: its crown's disc ended 2 m short
+        of its trunk's streak, and a ring of sun lay across its shadow on the
+        map (F478, V5.13). As wide all along as the squares' own shadow."""
+        from shapely.geometry import LineString
+        from src.shade import _tree_halfwidth
+        full = 13.0 / math.tan(math.radians(45.0))
+        shadow = sg.cast_tree_shadow(self.center, radius_m=2.0, height_m=13.0,
+                                     azimuth=180.0, altitude=45.0)
+        self.assertEqual(shadow.geom_type, "Polygon", "one piece")
+        for frac in (0.32, 0.40, 0.50, 0.60):
+            y = self.center[1] + full * frac
+            across = shadow.intersection(LineString(
+                [(self.center[0] - 9, y), (self.center[0] + 9, y)])).length
+            self.assertAlmostEqual(across / 2, _tree_halfwidth(frac, 2.0),
+                                   delta=0.45, msg=f"at {frac:.0%} of it")
+
     def test_smaller_than_building_of_equal_size(self):
         # Same height + size: the tapering tree covers less ground than the
         # building's swept extrusion of an equivalent footprint.

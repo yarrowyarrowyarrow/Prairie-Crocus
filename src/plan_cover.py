@@ -268,10 +268,12 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
 
     ``ground`` is the design's ``OpenGround``; ``pool`` the ranked catalogue
     rows the plan chose from; ``refuse(lat, lng, row)`` turns a spot down (a
-    front yard's street band, for a plant too tall for it). Returns
-    ``{"added", "cover", "stopped"}`` and, where it stopped with ground left,
-    ``"under"``: the share of the ground under trees already here with nothing
-    planted under them."""
+    front yard's street band, for a plant too tall for it). Of several beds
+    (``ground.shares``, F477) those short of the cover are filled first, and
+    each of them, though another be so full that the whole has enough. Returns
+    ``{"added", "cover", "stopped", "beds"}`` (how full each bed is) and,
+    where it stopped with ground left, ``"under"``: the share of the ground
+    under trees already here with nothing planted under them."""
     from shapely.geometry import Point
     from src import yard_overview
     if get_plant is None:
@@ -281,7 +283,7 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         + list(existing_features or []))}
     proj, area = yard_overview.local_area(whole)
     if area is None or area.area <= 0:
-        return {"added": 0, "cover": 0.0, "stopped": STOP_FULL}
+        return {"added": 0, "cover": 0.0, "stopped": STOP_FULL, "beds": []}
     total = area.area
     covered = yard_overview._discs(proj, whole, get_plant)
     covered = covered.intersection(area) if covered is not None else None
@@ -309,15 +311,19 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         project, pool, get_plant, target - share(), total,
         limit - len(project.placed_plants), MIN_SPREAD_M, FILLER_TYPES, room)
         if comp else (MIN_SPREAD_M, [], []))
-    rounds = _rounds(project, pool, get_plant, comp, room, need, wide, rows)
+    beds, kinds = getattr(ground, "shares", None), (comp, room, need, wide, rows)
+    if beds is not None:
+        beds.begin()
+    rounds = _rounds(project, pool, get_plant, *kinds)
     rows, growing = next(rounds, ([], False))
     added, misses, turn, streak = 0, 0, 0, 0
-    stopped = STOP_FULL
+    stopped, before = STOP_FULL, len(rows_now)
     while rows:
-        if share() >= target:
+        if share() >= target and not (beds is not None
+                                      and beds.hungry(SHORT_BY)):
             stopped = STOP_TARGET
             break
-        if len(project.placed_plants) >= limit:
+        if before + added >= limit:
             stopped = STOP_LIMIT
             break
         if purse.out():
@@ -343,10 +349,16 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
             # A drift that cannot grow cannot until another does: one round.
             if misses >= (1 if growing else _MISSES) * len(rows):
                 (rows, growing), misses = next(rounds, ([], False)), 0
+                if not rows and beds is not None and beds.settle():
+                    # What is short takes no more: round again in the rest.
+                    rounds = _rounds(project, pool, get_plant, *kinds)
+                    rows, growing = next(rounds, ([], False))
             continue
         misses = 0
         project.place_plant(row["id"], lat, lng, quantity=1)
         room.note(row)
+        if beds is not None:
+            beds.count()
         covered = new if covered is None else covered.union(new)
         added += 1
         # A composed plan adds a few of one kind in a row (V3.88): a clump.
@@ -354,15 +366,20 @@ def fill_to_cover(project, existing_features, ground, pool: list, target: float,
         if comp is None or streak >= comp.run(row):
             turn, streak = turn + 1, 0
     return {"added": added, "cover": share(), "stopped": stopped,
+            "beds": beds.full if beds is not None else [],
             "under": (_under_trees(proj, area, existing_features,
                                    project.placed_plants)
                       if stopped == STOP_FULL else 0.0)}
 
 
-def falls_short(project, existing_features, reached: float) -> bool:
+def falls_short(project, existing_features, reached: float, beds=None,
+                had: list = ()) -> bool:
     """Whether the plan now covers less than the ``reached`` share by
-    :data:`SHORT_BY` or more, measured as the overview does."""
+    :data:`SHORT_BY` or more, measured as the overview does; or one of its
+    ``beds`` less than it ``had`` by as much (F477)."""
     from src import yard_overview
+    if beds and beds.lost(had, SHORT_BY):
+        return True
     now = yard_overview.cover({"features": yard_overview.for_a_plan(
         list(project.as_dict().get("features") or [])
         + list(existing_features or []))})

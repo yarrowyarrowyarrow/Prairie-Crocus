@@ -311,7 +311,12 @@ class _Placed:
         self.placed_plants = [dict(p) for p in plants]
 
     def as_dict(self):
-        return {"type": "FeatureCollection", "features": []}
+        return {"type": "FeatureCollection", "features": [
+            {"type": "Feature",
+             "geometry": {"type": "Point", "coordinates": [p["lng"], p["lat"]]},
+             "properties": {"element_type": "plant",
+                            "plant_id": p["plant_id"]}}
+            for p in self.placed_plants]}
 
 
 @unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")

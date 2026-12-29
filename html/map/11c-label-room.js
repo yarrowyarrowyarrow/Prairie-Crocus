@@ -13,14 +13,18 @@
 // (the owner's rule: fewer choices, not more). Each time the zoom or what is
 // drawn changes, the labels are given room by four rules:
 //   - a label shows where it fits: an area's name inside the area as drawn and
-//     no bigger than it, a side's length on a side long enough to carry it, an
+//     no bigger than it (a bed round a corner has the middle of its box outside
+//     it, and is named at its widest; V5.13), a side's length on a side long
+//     enough to carry it, an
 //     object's name on an object as long as its name. An object too small for
 //     its name shows its icon, and one too small for its icon shows nothing;
 //   - a name is said once in a neighbourhood: one "Garden court" for the
 //     pieces close together, on the biggest of them, and one bench's icon for
 //     the benches round the fire, as a plan drawing labels one of a kind;
 //   - no label covers another: the outline's area first, then its sides, then
-//     areas, lines and objects, each kind by the size of what it names;
+//     areas, lines and objects, each kind by the size of what it names. An
+//     area's name steps out from under one that came first, on its own ground
+//     (V5.13: the outline's area lay on a house's name, and the house had none);
 //   - the pin and the numbers of a scan under review stand over the labels and
 //     have their room first (V5.13): the outline's area steps out from under
 //     the pin, an area's name as far as its own ground goes, and any other
@@ -115,7 +119,8 @@
         if (it.kind === 'lot') return true;
         if (it.kind === 'edge') return it.span >= 1.6 * it.w;
         if (it.kind === 'area') {
-          return !!it.inside && it.w <= it.bw && it.h <= it.bh && it.w * it.h <= it.size;
+          return !!it.inside && it.w <= it.bw && it.h <= it.bh && it.w * it.h <= it.size
+            && (it.room === undefined || it.h <= 2 * it.room);
         }
         return it.span >= it.w;                 // a line, or an object, as long as its name
       }
@@ -132,6 +137,13 @@
         var named = it.kind !== 'lot' && it.kind !== 'edge';
         if (named && saidNear(it)) return;
         var b = box(it, it.w, it.h);
+        if (it.kind === 'area' && fits(it) && !free(b)) {
+          it.aside = labelAside(it, boxes.filter(function (o) {      // those it may meet
+            return Math.max(o[0] - it.x, it.x - o[2]) < LABEL_ASIDE_PX + it.w
+              && Math.max(o[1] - it.y, it.y - o[3]) < LABEL_ASIDE_PX + it.h;
+          }), gap);
+          b = box(it, it.w, it.h);
+        }
         if (fits(it) && free(b)) { show(i, b, 'name'); return; }
         if (it.kind === 'object' && it.iw && it.span >= iconPx) {
           var ib = box(it, it.iw, it.ih);
@@ -150,6 +162,54 @@
             && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
       }
       return inside;
+    }
+
+    // How far a point is from a ring's nearest edge, both in one measure.
+    function _roomClear(p, ring) {
+      var best = Infinity;
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        var a = ring[j], dx = ring[i].x - a.x, dy = ring[i].y - a.y;
+        var t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1);
+        t = Math.max(0, Math.min(1, t));
+        best = Math.min(best, Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
+      }
+      return best;
+    }
+
+    // The place in an area farthest from its edges, [lat, lng], where its name
+    // goes when the middle of its box is not on it. Looked for on a grid over
+    // the box and then twice more round the best place found.
+    function areaSpot(points) {
+      var k = Math.cos(points[0][0] * Math.PI / 180);
+      var ring = points.map(function (p) { return { x: p[1] * k, y: p[0] }; });
+      var xs = ring.map(function (p) { return p.x; }), ys = ring.map(function (p) { return p.y; });
+      var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
+      var w = Math.max.apply(null, xs) - x0, h = Math.max.apply(null, ys) - y0;
+      var best = null;
+      for (var pass = 0; pass < 3; pass++) {
+        for (var i = 0; i <= 20; i++) {
+          for (var j = 0; j <= 20; j++) {
+            var p = { x: x0 + w * i / 20, y: y0 + h * j / 20 };
+            if (!_roomInside(p, ring)) continue;
+            p.clear = _roomClear(p, ring);
+            if (!best || p.clear > best.clear) best = p;
+          }
+        }
+        if (!best) return null;
+        w /= 8; h /= 8; x0 = best.x - w / 2; y0 = best.y - h / 2;
+      }
+      return [best.y, best.x / k];
+    }
+
+    // An area whose outline was dragged: its name goes back to the middle, and
+    // from there to where it fits (02b-shape-edit.js). It had stayed behind.
+    function nameTheAreaAgain(id, poly) {
+      shapeLayers[id].eachLayer(function (l) {
+        if (!_roomIsLabel(l, 'shape-label')) return;
+        l._atSpot = false;
+        l.setLatLng(poly.getBounds().getCenter());
+      });
+      scheduleLabelRoom();
     }
 
     function _roomIsLabel(l, cls) {
@@ -216,10 +276,19 @@
         if (ring.length < 3) return;
         var xs = ring.map(function (p) { return p.x; }), ys = ring.map(function (p) { return p.y; });
         var k = _roomPxPerM(label.getLatLng());
+        // (A tree's crown off a survey has a long name nobody gave it: that one
+        // still waits for a middle of its own.)
+        if (poly._shape.casterKind !== 'tree'
+            && !_roomInside(map.latLngToLayerPoint(label.getLatLng()), ring)) {
+          var spot = areaSpot(poly._shape.points);
+          if (spot) { label.setLatLng(spot); label._atSpot = true; }
+        }
+        var at = map.latLngToLayerPoint(label.getLatLng());
         add(label, { kind: 'area', size: (poly._shape.areaM2 || 0) * k * k,
                      bw: Math.max.apply(null, xs) - Math.min.apply(null, xs),
                      bh: Math.max.apply(null, ys) - Math.min.apply(null, ys), ring: ring,
-                     inside: _roomInside(map.latLngToLayerPoint(label.getLatLng()), ring) });
+                     inside: _roomInside(at, ring),
+                     room: label._atSpot ? _roomClear(at, ring) : undefined });
       });
       Object.keys(hedgerowLayers).forEach(function (id) {
         var line = hedgerowLayers[id]._lineMain, label = null;   // 05b-yard.js

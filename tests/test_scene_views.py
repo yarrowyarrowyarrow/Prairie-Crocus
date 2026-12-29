@@ -195,6 +195,109 @@ class StreetViewTest(unittest.TestCase):
             LOT, FRONT_BED + [trunk], [], 180.0))
 
 
+class TheHouseHasARoofTest(unittest.TestCase):
+    """F480 (V5.13). Two of five real lots of the use test have a two-storey
+    house five or six metres behind the lot line. From the kerb each was a wall
+    that ran out of the top of the picture, in the first picture of the yard a
+    person is shown."""
+
+    def _house(self, wall, height, rise=0.0):
+        """One ``wall`` metres behind LOT's south edge."""
+        lo = -18.3 + wall
+        roof = {"form": "hip", "rise_m": rise} if rise else {}
+        return {"kind": "building", "height_m": height, "roof": roof,
+                "ring": [[-5.4, lo], [5.4, lo], [5.4, lo + 12], [-5.4, lo + 12]]}
+
+    def _view(self, house, plants=FRONT_BED, bearing=180.0):
+        return V.street_view(LOT, plants, [house], bearing,
+                             house=V.house_ring(LOT, [house]))
+
+    def _sees(self, view, house, eaves):
+        """(degrees between the top of the picture and the eaves, and between
+        its foot and the yard's edge); less than zero is out of the picture."""
+        ex, ey = view["eye"]
+        off = math.dist(view["eye"], view["look"])
+        tilt = math.degrees(math.atan2(
+            view.get("up", V.AIM_UP_M) - V.EYE_UP_M, off))
+        wall = min(y for _, y in house["ring"]) - ey
+        top = math.degrees(math.atan2(eaves - V.EYE_UP_M, wall))
+        foot = math.degrees(math.atan2(V.EYE_UP_M, -18.3 - ey))
+        return tilt + V.HALF_PICTURE_DEG - top, V.HALF_PICTURE_DEG - tilt - foot
+
+    def test_the_eaves_of_a_tall_near_house_are_in_the_picture(self):
+        for wall, height, rise in ((5.5, 8.5, 1.4), (6.3, 9.4, 3.9),
+                                   (6.0, 6.5, 1.5), (7.0, 9.0, 1.5)):
+            house = self._house(wall, height, rise)
+            with self.subTest(wall=wall, height=height):
+                view = self._view(house)
+                over, under = self._sees(view, house, height - rise)
+                self.assertGreater(over, 1.0, "the roof is cut off")
+                self.assertGreater(under, 1.0, "the garden's edge is cut off")
+                # The garden is what is shown: a step or two back, no more.
+                self.assertLessEqual(-18.3 - view["eye"][1], 6.0 + 1e-6)
+
+    def test_a_low_or_a_far_house_is_seen_as_it_was(self):
+        for house in (self._house(9.0, 4.8, 1.3), self._house(14.0, 8.5, 1.4)):
+            self.assertEqual(self._view(house),
+                             V.street_view(LOT, FRONT_BED, [house], 180.0))
+
+    def test_one_too_tall_for_the_street_leaves_the_garden_as_it_was(self):
+        """A slab nine metres tall three metres behind the line: no place on a
+        street shows its top, so the garden is not made small for it."""
+        house = self._house(3.0, 10.5)
+        self.assertEqual(self._view(house),
+                         V.street_view(LOT, FRONT_BED, [house], 180.0))
+
+    def test_it_is_the_same_in_every_year(self):
+        house = self._house(5.5, 8.5, 1.4)
+        thinned = [dict(p, height_m=0.1, gone="shade") for p in FRONT_BED]
+        self.assertEqual(self._view(house), self._view(house, thinned))
+
+    def test_what_is_planted_on_the_boulevard_is_before_the_neighbour(self):
+        boulevard = [plant(2 + i / 2, -22.0) for i in range(4)]
+        view = V.street_view(LOT, FRONT_BED + boulevard, [], 180.0)
+        self.assertAlmostEqual(view["eye"][1], -22.0 - V._BOULEVARD_CLEAR_M,
+                               places=2)
+        # ... to the middle of the road at most, and a bed down the street that
+        # is not before this yard says nothing about where to stand.
+        far = [plant(0.0, -30.0)]
+        self.assertAlmostEqual(
+            V.street_view(LOT, FRONT_BED + far, [], 180.0)["eye"][1],
+            -18.3 - V.STREET_FARTHEST_M, places=2)
+        aside = [plant(20.0, -22.0)]
+        self.assertAlmostEqual(
+            V.street_view(LOT, FRONT_BED + aside, [], 180.0)["eye"][1],
+            -18.3 - V.STREET_STANDOFF_M, places=2)
+
+    def test_a_street_tree_some_way_off_may_be_in_the_picture(self):
+        """From the road, over a boulevard with a tree every eight metres,
+        nowhere has every trunk out of the frame; near the lens it has to be."""
+        boulevard = [plant(2 + i / 2, -22.0) for i in range(4)]
+        clear = V.street_view(LOT, FRONT_BED + boulevard, [], 180.0)
+        elm = {"plant_id": None, "existing": True, "plant_type": "tree",
+               "height_m": 10.0, "x": clear["eye"][0] + 2.6, "y": -20.5}
+        beside = V.street_view(LOT, FRONT_BED + boulevard + [elm], [], 180.0)
+        self.assertEqual(beside["eye"], clear["eye"])
+        before = dict(elm, x=clear["eye"][0])
+        moved = V.street_view(LOT, FRONT_BED + boulevard + [before], [], 180.0)
+        self.assertNotEqual(moved["eye"], clear["eye"])
+
+    def test_the_viewer_has_the_same_eye(self):
+        """The heights and the lens are the page's; the sums here are only as
+        good as these three numbers."""
+        def js(name):
+            with open(os.path.join(os.path.dirname(os.path.dirname(
+                    os.path.abspath(__file__))), "html", "scene3d", name),
+                    encoding="utf-8") as fh:
+                return fh.read()
+        self.assertIn(f"new THREE.PerspectiveCamera({2 * V.HALF_PICTURE_DEG:.0f},",
+                      js("01-core.js"))
+        modes = js("08-modes.js")
+        self.assertIn(f"camera.position.set(px, groundAt(px, -py) + {V.EYE_UP_M}, -py)",
+                      modes)
+        self.assertIn(f"(inYard ? 1.0 : st.up || {V.AIM_UP_M})", modes)
+
+
 class OpeningViewTest(unittest.TestCase):
     """Which view a window opens on: the street (the owner's D5) when the
     planting can be seen from it."""
@@ -428,6 +531,24 @@ class InTheSceneTest(unittest.TestCase):
                                         wind=False)["views"], sort_keys=True)
                  for y in (1, 5, 25)}
         self.assertEqual(len(years), 1, "the same spot in every year")
+
+    def test_a_tall_house_near_the_street_is_looked_up_at(self):
+        """F480, through the whole scene: the house's own eaves, once its roof
+        is known, whether it stands in an outline or under the pin."""
+        ring = [_ll(x, y) for x, y in
+                [[-5.4, -12.8], [5.4, -12.8], [5.4, 0.0], [-5.4, 0.0]]]
+        house = {"type": "Feature",
+                 "geometry": {"type": "Polygon",
+                              "coordinates": [ring + [ring[0]]]},
+                 "properties": {"element_type": "canopy_footprint",
+                                "kind": "building", "height_m": 8.5}}
+        project = _project()
+        project["features"] = [f for f in project["features"] if
+                               (f["properties"].get("element_type")
+                                != "canopy_footprint")] + [house]
+        scene = build_scene(project, get_plant=_get_plant, wind=False)
+        self.assertGreater(scene["views"]["street"]["up"], V.AIM_UP_M)
+        self.assertIsNotNone(scene["buildings"][0].get("roof"))
 
     def test_with_nothing_outlined_the_house_is_the_one_under_the_pin(self):
         project = _project()

@@ -719,7 +719,7 @@ window.permaSetCameraPreset = function (name) {
     const px = inYard ? lx - ux * Math.min(3, len) : ex, py = inYard ? ly - uy * Math.min(3, len) : ey;
     const tx = inYard ? lx + ux * 4 : lx, ty = inYard ? ly + uy * 4 : ly;
     camera.position.set(px, groundAt(px, -py) + 1.65, -py);
-    controls.target.set(tx, groundAt(tx, -ty) + 1.0, -ty);
+    controls.target.set(tx, groundAt(tx, -ty) + (inYard ? 1.0 : st.up || 1.0), -ty);      // up: to a tall house's eaves
     controls.update();
     return;
   }

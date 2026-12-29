@@ -77,7 +77,7 @@ console.log(JSON.stringify(out));
 
 def _run(body: str, *more: str):
     """``body`` with the chunks' own functions round it; it fills ``out``."""
-    found = "\n".join([_cut("_stops", "02c-site.js"), _cut("_inRing", "02d-kinds.js"),
+    found = "\n".join([_cut("_stops", "02c-site.js"), _cut("openGround", "02c-site.js"), _cut("_inRing", "02d-kinds.js"),
                        _cut("byMetre", "02d-kinds.js"), _cut("inRingOf", "02d-kinds.js")])
     chunks = "\n".join(_text(n) for n in ("02g-ground.js", "02h-groundlook.js", "02n-lie.js", "02o-wildground.js", "02p-tufts.js"))
     return run_node(_VIEWER % (json.dumps(_THREE), _table(), found, chunks,

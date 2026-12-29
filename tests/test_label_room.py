@@ -19,6 +19,7 @@ bed, three benches, a shed, an oak and a hedge, read at a metre to 1, 3, 8 and
 """
 
 import json
+import math
 import os
 import pathlib
 import re
@@ -27,6 +28,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from src.geometry import in_ring  # noqa: E402
 from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -51,9 +53,26 @@ def _asides(items, taken):
         "console.log(JSON.stringify([how, items.map(it => it.aside)]));"]))
 
 
+def _clear(x, y, ring):
+    """How far (x, y) is from the nearest edge of ``ring``."""
+    best = math.inf
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (
+            (bx - ax) ** 2 + (by - ay) ** 2)
+        t = max(0.0, min(1.0, t))
+        best = min(best, math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+    return best
+
+
 def _area(text, x, y, bw, bh, w=80, h=20, inside=True):
     return {"kind": "area", "text": text, "x": x, "y": y, "w": w, "h": h,
             "bw": bw, "bh": bh, "size": bw * bh, "inside": inside}
+
+
+def _ring(bw, bh, x=0, y=0):
+    """An area's own ground, a rectangle about (x, y), as labelAside reads it."""
+    return [{"x": x + a * bw / 2, "y": y + b * bh / 2}
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 
 
 def _object(text, x, y, span, w=70, h=20, iw=18, ih=18):
@@ -108,7 +127,7 @@ class TheRule(unittest.TestCase):
         self.assertEqual(_room(benches), ["icon", "none", "none", "icon"])
 
     def test_no_label_covers_another(self):
-        got = _room([_area("Small bed", 0, 0, 100, 40),
+        got = _room([dict(_area("Small bed", 0, 0, 100, 40), ring=_ring(100, 40)),
                      _area("Big bed", 30, 10, 200, 80)])
         self.assertEqual(got, ["none", "name"], "the bigger area first")
         got = _room([_area("Meadow", 0, 0, 200, 80), _object("🏠 Shed", 20, 0, 90)])
@@ -119,8 +138,27 @@ class TheRule(unittest.TestCase):
     def test_the_outline_comes_first_then_its_sides(self):
         lot = {"kind": "lot", "text": "⬡ 900 m²", "x": 0, "y": 0, "w": 90, "h": 24}
         side = {"kind": "edge", "text": "30 m", "x": 10, "y": 0, "w": 40, "h": 18, "span": 200}
-        meadow = _area("Meadow", 0, 10, 300, 300)
+        meadow = dict(_area("Meadow", 0, 10, 300, 40), ring=_ring(120, 40, 0, 10))
         self.assertEqual(_room([meadow, side, lot]), ["none", "none", "name"])
+
+    def test_an_areas_name_steps_out_from_under_one_that_came_first(self):
+        """F481, V5.13. The outline's area beside the pin lay on the name of
+        the yard's own house, and the house had none on the map."""
+        lot = {"kind": "lot", "text": "⬡ 517 m²", "x": 0, "y": 0, "w": 90, "h": 24}
+        house = dict(_area("🏠 House", 0, 8, 400, 200), ring=_ring(400, 200, 0, 8))
+        how, aside = _asides([house, lot], [])
+        self.assertEqual(how, ["name", "name"])
+        dx, dy = aside[0]
+        self.assertTrue(8 + dy - 10 >= 12 or abs(dx) >= 85, (dx, dy))
+        self.assertLessEqual(abs(dx) + abs(dy), 30, "no farther than it must")
+        # A named thing keeps to where it stands: only an area has ground to
+        # step on.
+        shed = _object("🏠 Shed", 0, 0, 90)
+        self.assertEqual(_asides([shed, lot], [])[0], ["none", "name"])
+        # ... and none steps farther than LABEL_ASIDE_PX from its middle.
+        crowd = [dict(lot, x=x, y=y) for x in range(-180, 181, 60)
+                 for y in range(-120, 121, 20)]
+        self.assertEqual(_asides([house] + crowd, [])[0][0], "none")
 
     def test_the_outlines_area_steps_out_from_under_the_pin(self):
         """The pin of a house lot stands about the lot's middle, on the figure
@@ -150,6 +188,33 @@ class TheRule(unittest.TestCase):
         low = [dict(p, y=min(p["y"], 6)) for p in ring]
         how, aside = _asides([dict(_area("Bed", 0, 0, 120, 46), ring=low)], [pin])
         self.assertEqual((how, aside), (["none"], [[0, 0]]), "nowhere of its own to go")
+
+    def test_a_name_at_the_widest_of_a_corner_bed_fits_its_arm(self):
+        bed = dict(_area("Bed", 0, 0, 200, 200, w=36), size=20000)
+        self.assertEqual(_room([dict(bed, room=9.9)]), ["none"], "a line is 20 px")
+        self.assertEqual(_room([dict(bed, room=10)]), ["name"])
+
+    def test_the_widest_place_of_an_area(self):
+        """``areaSpot``: on the area, and no other place in it farther from its
+        edges, whatever its shape and wherever it is drawn."""
+        shapes = {"a corner": [(2, 12), (12, 12), (12, 14), (4, 14), (4, 24), (2, 24)],
+                  "a wide foot": [(0, 0), (20, 0), (20, 6), (3, 6), (3, 20), (0, 20)],
+                  "round a tree": [(0, 0), (9, 0), (9, 9), (0, 9), (0, 7), (7, 7),
+                                   (7, 2), (0, 2)]}
+        for lat, lng in ((53.5461, -113.4938), (51.0, 4.2)):
+            metres = 111320
+            across = metres * math.cos(math.radians(lat))
+            for name, ring in shapes.items():
+                points = [[lat + y / metres, lng + x / across] for x, y in ring]
+                got = run_node("\n".join([
+                    (_MAP / "11c-label-room.js").read_text(encoding="utf-8"),
+                    f"console.log(JSON.stringify(areaSpot({json.dumps(points)})));"]))
+                x, y = (got[1] - lng) * across, (got[0] - lat) * metres
+                with self.subTest(name, at=(round(x, 2), round(y, 2))):
+                    self.assertTrue(in_ring(x, y, ring))
+                    best = max(_clear(i / 4, j / 4, ring) for i in range(0, 90)
+                               for j in range(0, 100) if in_ring(i / 4, j / 4, ring))
+                    self.assertGreater(_clear(x, y, ring), best - 0.03)
 
     def test_a_name_under_a_scans_number_waits(self):
         tag = [-13, -13, 13, 13]
@@ -256,9 +321,43 @@ class OnTheMap(unittest.TestCase):
         self.assertEqual(self.shown("closer", "Garden court"), ["name", "name", "none", "none"])
         self.assertEqual(self.m["named_before"], ["gc2"], "the biggest of the three")
 
-    def test_an_area_whose_middle_is_outside_it_is_not_named(self):
-        for view in ("far", "middling", "close", "closer"):
+    def test_a_bed_round_a_corner_is_named_on_its_own_ground(self):
+        """The middle of its box is outside it, and until V5.13 it had no name
+        at any zoom: the use test's back beds, both of them round a corner."""
+        for view in ("far", "middling"):
             self.assertEqual(self.shown(view, "Corner bed"), "none", view)
+        self.assertEqual(self.shown("closer", "Corner bed"), "name")
+        x, y = self.m["corner"]["at"]
+        self.assertTrue(in_ring(x, y, [(2, 12), (12, 12), (12, 14), (4, 14),
+                                       (4, 24), (2, 24)]), (x, y))
+
+    def test_a_trees_crown_is_not(self):
+        """The owner's park has a dozen crowns off the city's map with a line
+        of words each: the bed's new rule named one more of them."""
+        self.assertEqual(self.m["crown"], "none")
+
+    def test_a_dragged_outline_takes_its_name_along(self):
+        got = self.m["corner"]
+        for axis in (0, 1):
+            self.assertAlmostEqual(got["dragged"][axis] - got["at"][axis],
+                                   (6, 3)[axis], delta=0.1)
+
+    def test_over_the_photo_an_edge_is_light(self):
+        """F481: a bed's dark green edge on a dark lawn could not be found. On
+        the photo it is its own colour most of the way to white, a building
+        keeps its dashes, what is picked is yellow, and off the photo all is as
+        it was."""
+        got = self.m["photo"]
+        self.assertEqual(got["map"], ["#2e7d32", "#4caf50", "#5d4037"])
+        bed, outline, house = got["photo"]
+        for edge in (bed, outline):
+            light = [int(edge[i:i + 2], 16) for i in (1, 3, 5)]
+            self.assertGreater(min(light), 185, edge)
+            self.assertEqual(max(light), light[1], "still a green")
+        self.assertEqual(house, "#5d4037")
+        self.assertEqual(got["drawn_on_it"], bed)
+        self.assertEqual(got["picked"], "#fdd835")
+        self.assertEqual(got["back"], got["map"])
 
     def test_objects_by_their_size_on_screen(self):
         self.assertEqual(self.shown("middling", "🏠 Shed"), "none")

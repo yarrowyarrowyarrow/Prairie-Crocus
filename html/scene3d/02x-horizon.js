@@ -1,4 +1,4 @@
-// html/scene3d/02x-horizon.js — what is past a wild landscape's own stand (V5.14, F477).
+// html/scene3d/02x-horizon.js — what is past a wild landscape's own stand (V5.14, F482).
 //
 // Part of the Prairie Crocus 3D viewer: a classic script sharing the global
 // scope with its siblings (see any chunk's header). No ES import or export.
@@ -186,7 +186,7 @@ function _hzTrees(sc, kind) {
   const row = HORIZON[kind], b = sc.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, rng = mulberry32(0x71a3 + kind.length * 131), out = [], rise = landRise(sc), wet = (sc.surfaces || []).filter((s) => s.kind === 'water' && s.ring && s.ring.length > 2).map((s) => inRingOf(s.ring)), few = QUALITY > 1 ? 1 : 0.7;
   const cells = (name) => { const by = {}; (name ? GROUND_OF[name].trees : []).forEach((t, i) => (by[t] = by[t] || []).push(i)); return by; }, leafy = cells(row.trees), needled = cells(row.needles), woods = (by) => Object.values(by).flat(), low = (t) => FAR_TREES[t].fills;
   const put = (x, y, set, cell, share, big) => {
-    if (wet.some((has) => has(x, y))) return;
+    if (Math.max(Math.abs(x - cx) - (b.max_x - b.min_x) / 2, Math.abs(y - cy) - (b.max_y - b.min_y) / 2) < 4 || wet.some((has) => has(x, y))) return;        // (none within the fence: a circle round a square cuts its corners)
     const form = FAR_TREES[GROUND_OF[set ? row.needles : row.trees].trees[cell]];
     out.push([x, y, (form.tall[0] + (form.tall[1] - form.tall[0]) * share) * (big || 1), set, cell, 0.88 + 0.24 * rng()]);
   };
@@ -273,17 +273,24 @@ function horizonWants(sc) {
   const row = typeof QUALITY !== 'undefined' && QUALITY > 0 && HORIZON[openGround(sc)]; if (!row) return [];
   return [row.trees && row.trees + (_hzYear(sc).bare ? '_bare' : ''), row.needles].filter(Boolean);
 }
+// What each of the two is drawn in this month, and the grass on the slopes: asked for once here, so that an opening makes these and no others (28gb-aheadground.js).
+function horizonMats(sc) {
+  const kind = openGround(sc), row = QUALITY > 0 && HORIZON[kind]; if (!row) return { trees: [], grass: null };
+  const year = _hzYear(sc);
+  return { trees: [row.trees && row.trees + (year.bare ? '_bare' : ''), row.needles].map((of, i) => of && [of, uprightMat(of, 'far', i || year.bare ? null : year.tint, false)]),
+    grass: !seasonSnow(sc.month) && TUFTS[kind] ? uprightMat(tuftsOf(kind, sc.month), kind + '_slope', wildTone(kind, sc.month), false) : null };
+}
 function buildHorizon(group, sc) {
   const kind = openGround(sc), row = HORIZON[kind], ground = group.children.find((o) => o.name === 'ground');
   if (!row || !QUALITY || !ground || typeof uprightMat !== 'function') return 0;
-  const b = sc.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, rise = landRise(sc), year = _hzYear(sc);
+  const b = sc.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, rise = landRise(sc), mats = horizonMats(sc);
   const land = new THREE.Mesh(lieKept('land|' + kind, () => _hzLand(sc, rise)).clone(), ground.material); land.name = 'horizon:land'; land.renderOrder = ground.renderOrder; group.add(land);
   const stand = lieKept(['far', kind, QUALITY].join('|'), () => { const all = _hzTrees(sc, kind); return [row.trees, row.needles].map((of, i) => { const list = of ? all.filter((t) => t[3] === i) : []; return list.length ? { cards: _hzCards(list, GROUND_OF[of], rise, cx, cy), count: list.length } : null; }); });
-  const grass = tuftsOf(kind, sc.month), blades = !seasonSnow(sc.month) && TUFTS[kind] && uprightMat(grass, kind + '_slope', wildTone(kind, sc.month), false);
-  if (blades) { const on = lieKept(['slopes', grass, QUALITY].join('|'), () => _hzGrass(sc, kind, grass, rise)), mesh = new THREE.Mesh(on.cards.clone(), blades); mesh.name = 'horizon:grass'; mesh.receiveShadow = false; mesh.renderOrder = 1; mesh.userData.count = on.count; group.add(mesh); }
+  const grass = tuftsOf(kind, sc.month);
+  if (mats.grass) { const on = lieKept(['slopes', grass, QUALITY].join('|'), () => _hzGrass(sc, kind, grass, rise)), mesh = new THREE.Mesh(on.cards.clone(), mats.grass); mesh.name = 'horizon:grass'; mesh.receiveShadow = false; mesh.renderOrder = 1; mesh.userData.count = on.count; group.add(mesh); }
   let count = 0;
-  [row.trees && row.trees + (year.bare ? '_bare' : ''), row.needles].forEach((of, i) => {
-    const mat = stand[i] && uprightMat(of, 'far', i || year.bare ? null : year.tint, false); if (!mat) return;
+  mats.trees.forEach((its, i) => {
+    if (!stand[i] || !its || !its[1]) return; const [of, mat] = its;
     const mesh = new THREE.Mesh(stand[i].cards.clone(), mat); mesh.name = 'horizon:' + of; mesh.userData.count = stand[i].count; group.add(mesh); count += stand[i].count;
   });
   return count;

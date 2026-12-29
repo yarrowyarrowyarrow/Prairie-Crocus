@@ -160,6 +160,10 @@ def short(r: Runoff) -> list:
                    "When it fills in a heavy rain, the overflow leaves onto "
                    f"the neighbour's yard to the {r.overflow['exit']}: lead "
                    "that toward the street or out the back.")
+    elif r.ends == CAUGHT and r.overflow and r.overflow["ends"] == AGAINST:
+        out.append("When it fills in a heavy rain, the overflow stands "
+                   f"against {r.overflow['against']}: lead that away from "
+                   "it, with a swale.")                         # F478
     if r.reach_m is not None:
         out.append(_reach_words(r))
     elif r.ends != CAUGHT and r.no_room:

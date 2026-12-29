@@ -170,6 +170,9 @@ class TestExistingTreeFoliageShape(unittest.TestCase):
         self.assertEqual(p["foliage_type"], "unknown")
         self.assertEqual(p["drawn_as"], "unknown")
         self.assertEqual(p.get("season"), {"look": "green"})
+        self.assertEqual(p["drawn"]["body"], "crown")          # F479, V5.13
+        self.assertEqual(p["drawn"]["height_m"], p["height_m"])
+        self.assertEqual((p["drawn"]["x"], p["drawn"]["y"]), (p["x"], p["y"]))
 
 
 class TestSceneBasics(unittest.TestCase):

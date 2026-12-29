@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:480px;height:320px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// The ground of a wild landscape and what is past it, read back from the real viewer
+// (V5.14): the gate behind tests/test_wild_ground.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, runs: [[name, detail]], grounds: [...], surfaces: [...]}
+//
+// Once, `tables`: for each kind of ground and of place on it, the tables that have a row for it, and
+// the squares those rows name that nothing builds. For each run, under "name detail":
+//   * `open`: which ground goes on to the horizon;
+//   * `parts`: everything drawn of the ground, its grass and its horizon by name: how many cards,
+//     how near the middle and how far from it any point of it is, how far past the fence the
+//     nearest is (`past`), how low and how high;
+//   * `over`: by how much the grass beside a plant is higher than it may be, at the worst;
+//   * `rises`: how high the land is at the fence and at its highest;
+//   * `kinds`: which surfaces are drawn; `shaders`: how many programs draw it all.
+// The result goes into document.title as "MEASURED {...}".
+const out = document.getElementById('out'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), round = (v) => +v.toFixed(3);
+async function until(test, ms) { for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); } return false; }
+
+function tables(w, job) {
+  const at = (code) => w.eval(code), has = {}, missing = [];
+  for (const kind of [...job.grounds, ...job.surfaces]) {
+    has[kind] = ['SURFACE_LOOK', 'GROUND_LOOK', 'TUFTS', 'BLADES.kinds', 'UPRIGHT_LOOK', 'HORIZON'].filter((t) => at(t)[kind]);
+    const look = at('GROUND_LOOK')[kind] || {}, far = at('HORIZON')[kind] || {}, stands = at('TUFTS')[kind] || {};
+    for (const of of [look.of, look.asleep, stands.of, far.trees, far.trees && far.trees + '_bare', far.needles]) if (of && !at('GROUND_OF')[of]) missing.push(kind + ': ' + of);
+  }
+  return { has, missing };
+}
+
+function report(w, scene) {
+  const b = scene.bounds, cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, got = { open: w.openGround(scene), parts: {}, kinds: [], over: -9 }, rise = w.landRise(scene);
+  const herbs = scene.plants.filter((p) => !p.recruit && !/tree/.test(p.plant_type)), open = w.eval('WILD').open;
+  w.eval('designGroup').traverse((o) => {
+    if (!o.isMesh || !o.name) return;
+    if (/^surface:/.test(o.name) && !got.kinds.includes(o.name.slice(8))) got.kinds.push(o.name.slice(8));
+    if (!/^(tufts|horizon):/.test(o.name)) return;
+    const p = o.geometry.attributes.position, m = got.parts[o.name] = { count: o.userData.count || 0, near: 1e9, far: 0, past: 1e9, low: 1e9, high: -1e9 };
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = -p.getZ(i), r = Math.hypot(x - cx, y - cy), up = p.getY(i);
+      m.near = Math.min(m.near, r); m.past = Math.min(m.past, Math.max(Math.abs(x - cx) - (b.max_x - b.min_x) / 2, Math.abs(y - cy) - (b.max_y - b.min_y) / 2)); m.far = Math.max(m.far, r); m.low = Math.min(m.low, up); m.high = Math.max(m.high, up);
+      if (/^tufts:/.test(o.name) && up > 0.02) for (const h of herbs) if (Math.hypot(h.x - x, h.y - y) < 0.1) got.over = Math.max(got.over, up - open * Math.max(0.09, h.mature_height_m || h.height_m));
+    }
+    for (const k of ['near', 'far', 'past', 'low', 'high']) m[k] = round(m[k]);
+  });
+  let most = 0, fence = 0;
+  for (let a = 0; a < 6.28; a += 0.05) for (let r = 20; r < 200; r += 4) { const h = rise(cx + r * Math.cos(a), cy + r * Math.sin(a)); most = Math.max(most, h); if (r <= 40) fence = Math.max(fence, h); }
+  return Object.assign(got, { over: round(got.over), rises: [round(fence), round(most)], shaders: everyShader(w) });
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = document.getElementById('v').contentWindow;
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaAdaptHold === 'function' && typeof w.landRise === 'function' && typeof w.permaModelsReady === 'function', 90000)) throw new Error('the viewer never came');
+    w.permaAdaptHold(); w.eval('renderer').setAnimationLoop(null);        // (nothing here is looked at: a frame is drawn where one is asked for)
+    const got = { tables: tables(w, job), runs: {} };
+    for (const [name, detail] of job.runs) {
+      w.permaSetQuality(detail); w.permaSetScene(job.scenes[name]);
+      if (!await until(() => w.permaModelsReady(), 60000)) throw new Error('the looks never came');
+      w.eval('camera').position.set(0, 1.65, 12); w.eval('controls').target.set(0, 1.2, 0); w.eval('controls').update();
+      got.runs[name + ' ' + detail] = report(w, job.scenes[name]);
+    }
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) { document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e) }); out.textContent = String(e && e.stack || e); }
+})();
+</script></body></html>

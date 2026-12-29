@@ -26,16 +26,16 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   frames (src/scene_views.py, V3.43);
                                        #   None = frame `bounds`
       "views": {"street": {"eye": [x, y], "look": [x, y], "bearing": deg,
-                           "behind"?: true},
+                           "behind"?: true, "up"?: m},
                 "house": {"eye": [x, y], "look": [x, y]}},
                                        # street: where a neighbour stands,
                                        #   outside the edge facing the street,
-                                       #   clear of trunks. The sidewalk camera
+                                       #   clear of trunks, aimed 1 m over the
+                                       #   ground or `up`. The sidewalk camera
                                        #   and the walker start there; behind
                                        #   when a building hides the planting
-                                       #   or all of it is at the back (a
-                                       #   back-yard plan), so a window does not
-                                       #   open on it: opening_view. house
+                                       #   or it is all at the back, so a window
+                                       #   opens elsewhere: opening_view. house
                                        #   (V3.44): at the wall of the building
                                        #   inside the outline, looking out at
                                        #   the planting; absent when no
@@ -117,11 +117,11 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   "faces" (src/scene_roofs.py, V5.13), the
                                        #   highest ridge AT height_m; else
                                        #   {"form": "flat"}
-      "ground": "quiet_lawn" | "meadow",
+      "ground": "quiet_lawn" | "parkland" | "forest" | ...,
                                        # V3.45 (src/scene_site.py): where
                                        #   nothing is drawn. A paler lawn round
-                                       #   a yard; meadow for a walk in the wild
-                                       #   and for a scene that does not say
+                                       #   a yard; in a walk in the wild that
+                                       #   community's own (src/wild_ground.py)
       "surfaces": [{kind, ring: [[x, y], ...], color?, label?, base?}, ...],
                                        # the ground's surfaces, bottom first:
                                        #   the outline's inside as lawn (base),
@@ -702,8 +702,8 @@ def build_scene(project: dict, *, year: int = 0,
             # Existing trees are mature with no modelled colony spread.
             "scale_factor": 1.0, "spread_factor": 1.0, "spread_rate": 0.0,
             "growth_curve": "steady",
-            "color": (existing_trees.UNKNOWN_COLOUR if not fol
-                      else existing_trees.KNOWN_COLOUR),
+            # A plain crown in a neutral colour where nobody has said its kind.
+            **existing_trees.plain_look(fol, x, y, height, canopy),
             "flower_color": "", "flower_form": "none",
             "bloom_start": 0, "bloom_end": 0,
             "opacity": 1.0, "existing": True,
@@ -927,41 +927,41 @@ def build_scene(project: dict, *, year: int = 0,
     season = scene_season.apply_seasons(
         plants, when or _DEFAULT_WHEN, props.get("site_config"))
 
+    # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
+    # the street where its side is known, and a roof hint on each building.
+    site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants)
+
     # What the camera frames and where a neighbour stands (V3.43): decided
     # here, once, for the orbit, the stills and the walker alike.
     from src import scene_views
     views = {}
     house_at = None              # the house's own outline, for the notes
     focus = scene_views.focus_box(boundary_xy, plants, structures)
-    # A yard with no outline drawn is still a yard (V3.44): the simple app's
-    # usual design is a pin and a bed, and until now it had no street view at
-    # all. Its own extent stands in for the outline. A walk through a wild
-    # community is not a yard: no street, and its walker keeps his centre.
+    # A yard with no outline drawn is still a yard (V3.44), for the simple
+    # app's usual design is a pin and a bed: its own extent stands in. A walk
+    # through a wild community is none: no street, its walker keeps his centre.
     yard = boundary_xy
     if yard is None and "reference_version" not in props:
         yard = scene_views.extent_ring(focus)
     if yard:
+        # The house (V3.44): the building in the outline, or the one the
+        # yard's pin stands on when nothing is outlined.
+        at = props.get("site_config") or {}
+        pin = None
+        if at.get("latitude") is not None and at.get("longitude") is not None:
+            pin = proj.to_xy(float(at["latitude"]), float(at["longitude"]))
+        house_at = scene_views.house_ring(boundary_xy, buildings, pin)
         street = scene_views.street_view(
-            yard, plants, buildings, scene_views.street_bearing(project)[0])
+            yard, plants, buildings, scene_views.street_bearing(project)[0],
+            house=house_at)
         if street:
             views["street"] = street
-        # From the house (V3.44): the building in the outline, or the one the
-        # yard's pin stands on when nothing is outlined.
-        site = props.get("site_config") or {}
-        pin = None
-        if site.get("latitude") is not None and site.get("longitude") is not None:
-            pin = proj.to_xy(float(site["latitude"]), float(site["longitude"]))
         house = scene_views.house_view(
             boundary_xy, plants, buildings, pin=pin, extent=yard,
             doors=[s for s in structures
                    if yard_kinds.is_door(s.get("struct_id"))])
         if house:
             views["house"] = house
-        house_at = scene_views.house_ring(boundary_xy, buildings, pin)
-
-    # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
-    # the street where its side is known, and a roof hint on each building.
-    site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants)
 
     # What the years took, said where and which (V3.46, F263, decision D4):
     # the shade model's own results, by the drawn area the plants are in.
