@@ -67,7 +67,7 @@ const YOUNG_TREE = { upto: [1, 5], bare: 0.22, leaf: 0.5, needles: 0.8, limbs: 0
 const _crYoung = (tier, H) => (tier < 1 ? _wdClamp((YOUNG_TREE.upto[1] - H) / (YOUNG_TREE.upto[1] - YOUNG_TREE.upto[0]), 0, 1) : 0);
 // A trunk's radius at the ground, `thick` times the estimate (a species' own, which is a grown tree's).
 function trunkGirth(P, thick) {
-  const own = 1 + ((thick || 1) - 1) * _wdClamp(P.tier / WOODY_TIERS[1], 0, 1);
+  const own = 1 + ((thick || 1) - 1) * P.aged;
   return Math.max(0.003, own * TRUNK_PIPE * P.H / Math.sqrt(P.trunks) * (P.tier < 1 ? Math.sqrt(_wdClamp(P.H / YOUNG_TREE.pipe, 0.05, 1)) : 1));
 }
 // How much of WOODY_COVER a crown of each spray fills (V3.67b, an estimate read
@@ -233,7 +233,7 @@ function _crownPlan(d, quality, p) {
     / (spray.w * L * spray.h * L * (spray.leafCover || spray.cover) * 0.6);
   const P = { H, R, L, shape: d.leaf_shape, form: d.form, outline, budget, area, need, spray, tier,
               gain: 1, cards: 0, base: clear, faceUp: CROWN_FACE_UP[kind], trunks: _wdClamp(Math.round((d.trunks || 1) * (1 - YOUNG_TREE.trunks * young)), 1, 12),
-              young, thin: 1 + (needles ? YOUNG_TREE.needles : -YOUNG_TREE.leaf) * young,
+              young, aged: _wdClamp(tier / WOODY_TIERS[1], 0, 1), thin: 1 + (needles ? YOUNG_TREE.needles : -YOUNG_TREE.leaf) * young,
               limbs: LIMB_HABITS.indexOf(d.limbs) >= 0 ? d.limbs : 'spreading', needles, open: CROWN_OPEN[kind] || 1 };
   P.conifer = needles && (d.form === 'conical' || d.form === 'spire');
   if (row && row.tier) Object.assign(P, { tiers: row.tier, flat: row.tier.flat, faceUp: row.tier.up, open: row.open });      // 22g-conifers.js

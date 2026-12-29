@@ -409,6 +409,9 @@ const _wdPerNode = (d) => (d.arrangement === 'opposite' ? 2 : d.arrangement === 
 function woodySpray(d) { return _wdSpray(d.leaf_shape, _wdPerNode(d)); }
 function _woodyPlan(d, quality, p) {
   const tier = _woodyTier(d), young = _wdClamp(1 - tier / WOODY_TIERS[0], 0, 1);      // (1: just planted. 0: from four tenths of its height on)
+  // How far a shrub has come from its pot to what its photographs show, which are of old ones: bare legs and thick stems come with it (V5.19;
+  // a tree's plan has its own, 03e-crowns.js).
+  const aged = _wdClamp((tier - WOODY_TIERS[0]) / (1 - WOODY_TIERS[0]), 0, 1);
   const H = Math.max(0.15, d.mature_h * tier), R = Math.max(0.1, d.mature_w / 2 * tier * _woodyBroad(d));
   const L = Math.max(0.004, d.leaf_m), shape = d.leaf_shape;
   const q = _wdClamp(quality, 1, 2), b = WOODY_BUDGET[q];
@@ -424,10 +427,10 @@ function _woodyPlan(d, quality, p) {
   const more = d.ground ? _wdClamp(area / 1.5, 1, WOODY_GROUND_BUDGET) : 1;
   const P = { H, R, L, shape, form: d.form, budget: Math.round(budget * more), area, need, spray,
               gain: 1, cards: 0, tier, gainMax: WOODY_GAIN_MAX * (d.ground ? WOODY_GROUND_GAIN : 1), ground: !!d.ground,
-              crown, clear: crown ? _wdClamp((d.clear || 0) * (1 - 0.7 * young), 0, 0.6) : 0,
+              crown, clear: crown ? _wdClamp((d.clear || 0) * (0.3 + 0.7 * aged), 0, 0.6) : 0,
               // A young shrub has sent up fewer of its stems, and out of a pot it has a few, thinly leaved.
               stems: _wdClamp(Math.round((d.stems || 1) * (0.4 + 0.6 * tier) * Math.pow(1 - young, 0.7)), Math.min(2, d.stems || 1), WOODY_STEMS_MAX),
-              young, thin: 1 - 0.4 * young };
+              young, aged, thin: 1 - 0.4 * young };
   const row = p && window.woodySpraysCan && woodySpraysCan() ? sprigRowFor(p) : null;
   if (row && row.low) {                                             // a juniper: 22g-conifers.js
     Object.assign(P, { low: row.low, flat: row.low.flat, faceUp: row.low.up, needles: true, open: row.open });

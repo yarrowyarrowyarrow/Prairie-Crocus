@@ -592,8 +592,8 @@ function _hbShrub(G, hb) {
   const many = Math.max(N * 2, Math.round(P.cards / (hb.per || HABIT_PER_END[P.trunks ? 'tree' : 'shrub'])));
   if (hb.brush) { G.aside = HABIT_ASIDE; G.past = 0.8; }
   const ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, lines = [];
-  // (What a row has over the estimate is an old plant's, as a tree's is, `trunkGirth`: out of its pot a sagebrush stood on trunks.)
-  const old = hb.thick > 1 ? 1 + (hb.thick - 1) * _wdClamp((P.tier - WOODY_TIERS[0]) / (1 - WOODY_TIERS[0]), 0, 1) : hb.thick;
+  // (What a row has over the estimate is an old plant's, as a tree's is, `trunkGirth`: out of its pot a sagebrush stood on trunks, V5.19.)
+  const old = hb.thick > 1 ? 1 + (hb.thick - 1) * P.aged : hb.thick;
   const thick = old * WOODY_PIPE * Math.sqrt(R * H / N) * (1 - 0.35 * (P.young || 0));
   G.girth = _hbGirth(G.twig, _wdClamp(thick, 0.0015, 0.12), many / N, P.young);
   if (hb.roof || hb.brush) { P.wands = true; P.stand = hb.brush || 0; }

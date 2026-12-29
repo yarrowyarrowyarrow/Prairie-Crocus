@@ -61,9 +61,9 @@ def _young():
 
 _GROW = """
 const PS = %s, out = {};
-let AX = [], BODY = null, TRUNKS = [];
+let AX = [], BODY = null, TRUNKS = [], LOW = 0;
 { const was = _hbWood; _hbWood = (G, pts, rs) => { AX.push({ pts, rs }); return was(G, pts, rs); }; }
-{ const was = _hbEnds; _hbEnds = (G, ...a) => { BODY = G; return was(G, ...a); }; }
+{ const was = _hbEnds; _hbEnds = (G, ...a) => { BODY = G; const ends = was(G, ...a); LOW = Math.min(...ends.map((q) => q.b[1])) / G.P.H; return ends; }; }
 { const was = _hbTree; _hbTree = (G, hb) => (TRUNKS = was(G, hb)); }
 for (const n in PS) {
   AX = []; TRUNKS = []; BODY = null;
@@ -71,7 +71,7 @@ for (const n in PS) {
   const feet = AX.filter((a) => a.pts[0][1] < 0.02 * P.H).map((a) => a.rs[0]), a = geo.foliageGeo.attributes.position.array;
   let bad = 0; for (const v of a) if (!Number.isFinite(v)) bad++;
   out[n] = { crown, tier: P.tier, H: P.H, R: P.R, young: P.young, gain: P.gain, cards: P.cards, bad, feet, trunk: TRUNKS.length ? TRUNKS[0].r : 0, trunks: TRUNKS.length,
-             habit: !!BODY, bears: woodyBears(p), key: woodySizeKey(d), all: geo.foliageGeo.userData.woody.triangles / P.budget };
+             habit: !!BODY, low: LOW, clear: P.clear, aged: P.aged, bears: woodyBears(p), key: woodySizeKey(d), all: geo.foliageGeo.userData.woody.triangles / P.budget };
 }
 console.log(JSON.stringify(out));
 """
@@ -172,6 +172,30 @@ class TheBodies(unittest.TestCase):
                 self.assertGreaterEqual(len(g["feet"]), 2)
                 self.assertLess(2 * max(g["feet"]) * p["height_m"] / g["H"], 0.0115)
         self.assertGreater(seen, 20)
+
+    def test_a_young_shrub_is_leafy_lower_down_than_an_old_one(self):
+        """What is bare under an old plant's leaves comes with its age: out of
+        its pot a sagebrush stood on legs, a third of it bare."""
+        seen = 0
+        for n, g, p in self._each(0, crown=False):
+            clear, sci = p["drawn"].get("clear") or 0, n.split("|")[0]
+            self.assertEqual(g["aged"], 1, n)
+            if clear < 0.1:
+                continue
+            seen += 1
+            with self.subTest(n):
+                by_age = [self.got[f"{sci}|{year}"]["clear"] for year in YEARS]
+                self.assertEqual(by_age, sorted(by_age))
+                self.assertLess(by_age[0], 0.35 * clear)
+                self.assertAlmostEqual(g["clear"], clear)
+        self.assertGreater(seen, 8)
+        self.assertLess(self.got["artemisia tridentata|1"]["low"], 0.5 * self.got["artemisia tridentata|0"]["low"])
+
+    def test_every_plan_says_how_far_its_plant_has_come(self):
+        """A tree on many stems is grown as a shrub is, from its own plan."""
+        for n, g in self.got.items():
+            with self.subTest(n):
+                self.assertTrue(0 <= g["aged"] <= 1)
 
     def test_nothing_flowers_the_summer_it_is_planted_but_what_does_in_its_pot(self):
         for n, g, p in self._each(1):
