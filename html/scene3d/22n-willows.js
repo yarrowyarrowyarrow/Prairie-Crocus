@@ -169,7 +169,8 @@
   // reach past it. foot: the leafy stalk under a catkin: its shortest and
   // longest, how many leaves, a leaf's shortest, longest and width, how it is
   // folded, how far it stands off, and the bud's scale (`ends`: how many young
-  // leaves the twig ends in, and how broad beside these). sprays: by stage and
+  // leaves the twig ends in, and how broad beside these; `tone`: a felted
+  // leaf's own tint, as LEAF_TINTS is the crown's). sprays: by stage and
   // kind, the catkins that come with the leaves. off: radians one stands off
   // the twig, turned to the sky's side by `lift`; len: its shortest and
   // longest; bend: up as it goes, or (below 0) over with its weight. A male's:
@@ -341,16 +342,16 @@
     tan: '#c2ab7c', tanDeep: '#97805a' };
   const BASKET = KINDS['salix petiolaris'];
   KINDS['salix brachycarpa'] = { ...BASKET, len: 0.17, wid: 0.1, end: 0.86, frame: { rest: 0.03 }, year: { bud: 'flower' }, nodes: [8, 7, 9], rest: [0.0042, 0.0014], bud: [0.0056, 0.0020], cup: 0.86, hairs: 0,
-    foot: { stalk: [0.001, 0.003], leaves: [3, 4], leaf: [0.010, 0.017, 0.0060], fold: 0.6, off: 0.9, scale: [0.0042, 0.0028] },
+    foot: { stalk: [0.001, 0.003], leaves: [3, 4], leaf: [0.010, 0.017, 0.0060], ends: [6, 0.78], fold: 0.6, off: 0.9, scale: [0.0042, 0.0028], tone: [1.45, 1.15, 2.2] },
     sprays: {
       flower: { male: { off: 0.8, lift: 0.25, len: [0.008, 0.013], bend: 0, core: 0.0024, threads: 66, light: 14, thread: 0.0042, sweep: [1.2, 0.5], shut: [2, 1, 2], young: [0.007, 0.0027] },
                 female: { off: 0.8, lift: 0.25, len: [0.009, 0.014], bend: 0, axis: 0.0014, pods: 30, light: 20, pod: [0.0054, 0.00145], belly: 0.36, stem: 0.0002, sweep: [1.45, 0.3], taper: 0.2 } },
       fruit: { female: { full: true, off: 0.85, lift: 0.2, len: [0.010, 0.016], bend: 0, axis: 0.0014, pods: 28, light: 20, pod: [0.0064, 0.0016], belly: 0.36, stem: 0.0003, sweep: [1.6, 0.25], taper: 0.15, burst: [1, 2, 1] } },
     },
     sit: { rest: [0.95, 900, 0.6], bud: [0.95, 900, 1], flower: [0.45, 900, 0.62], fruit: [0.4, 900, 0.62] }, ends: { bud: 0.8, flower: 0.5, fruit: 0.45 },
-    twigA: '#8d5a48', twigB: '#6f4238', scale: '#5e3426', rim: '#a06a48', silver: '#cfc6b4', stem: '#7a4a3c', stalk: '#a9b28c', body: '#cfcf9a', filament: '#f1ecc6', anther: '#dcc84c',
+    twigA: '#86695a', twigB: '#6b5449', scale: '#5e3426', rim: '#a06a48', silver: '#cfc6b4', stem: '#785c4e', stalk: '#a9b28c', body: '#cfcf9a', filament: '#f1ecc6', anther: '#dcc84c',
     young: '#aeb07a', knob: '#cfcb96', ovary: '#dcdfc6', green: '#e8ead6', beak: '#c6cf9e', rachis: '#b3bb96',
-    ripe: { ovary: '#dcc6aa', green: '#e6d5bc', beak: '#c9a48a', rachis: '#b8a083' }, tan: '#d3ad88', tanDeep: '#a97e5c' };
+    ripe: { ovary: '#dcc6aa', green: '#e6d5bc', beak: '#c9a48a', rachis: '#b8a083' }, tan: '#dfc8ad', tanDeep: '#bb9d80' };
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
@@ -571,6 +572,7 @@
   // The foot of a catkin that comes with the leaves: a short stalk of its own,
   // small leaves folded along it, and the bud scale it came out of, kept at one
   // side. Returns where the catkin starts, and the way it heads.
+  const toned = (k) => (T.foot.tone ? T.foot.tone.map((c) => c * k) : k);
   function foot(B, p, nd) {
     const C = colours(), F = T.foot, rnd = mulberry32(nd.seed + 5), whole = B.whole();
     const long = F.stalk[0] + (F.stalk[1] - F.stalk[0]) * nd.c, n = whole ? F.leaves[0] + Math.floor(rnd() * (F.leaves[1] - F.leaves[0] + 0.99)) : 2;
@@ -582,7 +584,7 @@
       const f = handRing(p.t, spin + i * 2.39996, F.off + 0.35 * (rnd() - 0.5)), k = 0.25 + 0.7 * (i + 0.5) / n;
       handLeaf(B, _hdAdd(p.at, _hdMul(p.t, long * k)), f.t, f.n, {
         len: F.leaf[0] + (F.leaf[1] - F.leaf[0]) * rnd(), wid: F.leaf[2] * (0.85 + 0.3 * rnd()), peak: 0.45, foot: 0.2, tip: 1.0,
-        rows: 4, cols: 2, fold: F.fold, droop: 0.5 * rnd(), shade: 1.08 + 0.12 * rnd() });
+        rows: 4, cols: 2, fold: F.fold, droop: 0.5 * rnd(), shade: toned(1.08 + 0.12 * rnd()) });
     }
     if (whole && F.scale) {
       const f = handRing(p.t, spin + 1.2, 0.75);
@@ -721,7 +723,7 @@
     for (let i = 0, n = F.ends || [8, 1.3]; i < B.n(n[0], 4); i++) {
       const low = i % 2, q = handAlong(line, low ? 0.02 : 1), f = handRing(q.dir, i * 2.39996 + v, low ? 1.0 : 0.3 + 0.08 * i);
       handLeaf(B, _hdAdd(q.at, _hdMul(q.dir, low ? 0 : -0.002 * i)), f.t, f.n, { len: F.leaf[1] * (1.05 + 0.5 * rnd()), wid: F.leaf[2] * n[1], peak: 0.45, foot: 0.2, tip: 1.0,
-        rows: 4, cols: 2, fold: F.fold * 0.7, droop: 0.5 * rnd(), shade: 1.1 });
+        rows: 4, cols: 2, fold: F.fold * 0.7, droop: 0.5 * rnd(), shade: toned(1.1) });
     }
     for (const nd of nodes) {
       const p = perch(line, nd.k, nd.az, S.off + 0.45 * (nd.c - 0.5), S.lift, T.rod[0] * 0.8), f = foot(B, p, nd);

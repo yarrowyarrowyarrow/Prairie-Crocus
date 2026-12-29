@@ -3547,7 +3547,7 @@
     "flower_colours": "",
     "woody_stems": 60,
     "crown_shape": "mound",
-    "crown_clear": 0.1,
+    "crown_clear": 0.03,
     "leaf_color": "#666d49",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 418361662, 11161005, 11723957, 747887019, 461174944, 99478639, 172514174, 358295999 (read V5.19)"

@@ -165,7 +165,7 @@ def _build_cases():
         plants.append({"name": name, "month": _bloom_month(plant),
                        "plant": plant})
     plants.append({"name": _YUCCA_IN_WINTER, "month": 1,
-                   "plant": built(feature(_YUCCA))[0]})
+                   "plant": dict(built(feature(_YUCCA))[0], by_rule=True)})
     # V2.94: each tree alone in July under the sun build_scene gives a scene
     # (21 June, 13:00), with bounds wide enough for the shadow map to cover it.
     # V2.96: the shrubs whose shade is photographed from above, the same way.

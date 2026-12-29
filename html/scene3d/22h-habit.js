@@ -143,7 +143,7 @@ const HABITS = {
   // of straight stems (251213566, 325399794); a dome of thin ones from one crown (418361662, 11161005); and upright wands (243979548).
   'artemisia tridentata': { brush: 0.7, foot: 0.13, uneven: 0.9, thick: 1.5, rise: 0, first: 0.3, share: [0.36, 0.48], angle: 0.75, part: 0.55, crook: 0.32, up: 1.5, fill: 0.55, lobe: 0.3, clump: 0.22, jut: 0.35, wand: 0.06 },
   'ericameria nauseosa': { brush: 0.6, stems: 1.2, foot: 0.2, uneven: 0.35, thick: 0.75, rise: 0.3, first: 0.36, share: [0.26, 0.38], angle: 0.34, part: 0.4, crook: 0.06, up: 2.4, fill: 0.7, lobe: 0.14, clump: 0.18, jut: 0.12, wand: 0.14 },
-  'gutierrezia sarothrae': { brush: 0.75, foot: 0.22, uneven: 0.3, thick: 0.6, rise: 0.35, first: 0.5, share: [0.24, 0.36], angle: 0.4, crook: 0.07, up: 1.8, fill: 0.75, lobe: 0.06, clump: 0.06, jut: 0.08, wand: 0.1 },
+  'gutierrezia sarothrae': { brush: 0.12, foot: 0.08, uneven: 0.12, thick: 0.6, rise: 0.2, first: 0.3, share: [0.24, 0.36], angle: 0.5, crook: 0.07, up: 0.4, fill: 0.55, lobe: 0.05, clump: 0.06, jut: 0.05, wand: 0.05 },
   'krascheninnikovia lanata': { brush: 0.8, stems: 1.2, foot: 0.62, uneven: 0.6, thick: 0.6, rise: 0.4, first: 0.24, share: [0.2, 0.32], angle: 0.3, crook: 0.1, up: 3, fill: 0.7, lobe: 0.1, clump: 0.08, jut: 0.2, wand: 0.35 },
   // Long stems that arch out and down, dark, their leaves in tufts (583843655, 276420907, 195168218); several trunks from one
   // foot under a round head of crooked thorny twigs (373614819, 276419218); a low bush, its silver shoots all standing (538637816).

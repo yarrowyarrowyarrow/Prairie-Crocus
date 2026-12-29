@@ -223,14 +223,14 @@ function handSheet(part, o, t, n, sp) {
 // to `up`. o: {len, wid, stalk, peak (where it is widest), foot, tip (over 1
 // drawn to a point), teeth (a side, drawn on the whole plant only), rise and
 // droop (radians it lifts from its stalk and hangs at its tip), fold, wave,
-// veins ('leaf' net-veined, 'par' along it), shade, rows, cols}.
+// veins ('leaf' net-veined, 'par' along it), shade (a number, or a tint [r, g, b]), rows, cols}.
 function handLeaf(B, at, dir, up, o) {
-  const sh = o.shade == null ? 1 : o.shade;
+  const sh = Array.isArray(o.shade) ? o.shade : [0, 1, 2].fill(o.shade == null ? 1 : o.shade);
   let from = at, d = dir, u = up;
   if (o.stalk > 0) {
     const e = handSheet(B.leaf, at, dir, up, {
       len: o.stalk, wid: Math.max(0.0012, o.wid * 0.08), rows: 1, cols: 1, profile: () => 1,
-      uv: 'par', col: () => [sh * 0.84, sh * 0.88, sh * 0.76] });
+      uv: 'par', col: () => [sh[0] * 0.84, sh[1] * 0.88, sh[2] * 0.76] });
     from = e.at; d = e.dir; u = e.up;
   }
   const teeth = B.whole() && o.teeth ? Math.round(o.teeth) : 0;
@@ -241,7 +241,7 @@ function handLeaf(B, at, dir, up, o) {
     profile: teeth ? (x) => out(x) * (1 + 0.075 * Math.cos(Math.PI * rows * x) * Math.min(1, x * 6)) : out,
     bend: [o.rise || 0, -(o.droop == null ? 0.4 : o.droop)], cup: o.fold == null ? 0.35 : o.fold,
     twist: o.twist ? (x) => o.twist * x : 0, wave: o.wave, uv: o.veins || 'leaf',
-    col: (x, w) => { const v = sh * (0.9 + 0.12 * x); return [v * 0.97, v, v * 0.9]; } });
+    col: (x, w) => { const v = 0.9 + 0.12 * x; return [sh[0] * v * 0.97, sh[1] * v, sh[2] * v * 0.9]; } });
 }
 
 // A leaflet whose veins are sunk and whose blade rises between them (the

@@ -142,13 +142,13 @@
     'ribes aureum': {
       len: 0.064, wid: 0.078, strings: [1, 2, 1, 1, 2],
       way: { bud: 0.6, flower: 0.55, late: 0.5, turn: -0.9, green: -0.8, fruit: -1 },
-      F: { long: [0.016, 0.032], many: [6, 11], bare: 0.2, stalk: [0.0015, 0.003], lean: 0.75, look: [0.45, 0.15], thick: 0.0008, shut: 0.25, aged: [0.14, '#df7434', 0.6],
+      F: { long: [0.016, 0.032], many: [6, 11], bare: 0.2, stalk: [0.0015, 0.003], lean: 0.75, look: [0.45, 0.15], thick: 0.0008, shut: 0.25, aged: [0.09, '#df7434', 0.55],
            ovary: [0.0026, 0.0011], cup: [0.0105, 0.0011, 0.0017], sepal: { len: 0.0056, wid: 0.0034, form: 'strap', lean: 1.25, roll: 0.35 },
            petal: [0.0026, 0.0016, 0.2], stamen: [0.0022, 0.0009, 0.25], bud: [0.013, 0.0019],
-           axis: '#9aae52', body: '#c0bb44', white: '#f8dd44', shade: '#eac02a', back: '#ecd04c', crown: '#d8502c', cup1: '#eed044', deep: '#cf9232', anther: '#f0d98a', shutA: '#c2b843', shutB: '#eec733' },
+           axis: '#9aae52', body: '#c3c24c', white: '#fbe65a', shade: '#efd23c', back: '#efdc5e', crown: '#d8502c', cup1: '#efda54', deep: '#cfa03a', anther: '#f0dc92', shutA: '#c0be4a', shutB: '#efd548' },
       R: { long: [0.015, 0.03], many: [2, 5], bare: 0.2, stalk: [0.003, 0.006], r: 0.0044, dust: 0, glare: 0.9, glow: 0.35, wisp: [0.0075, 0.0014],
            axis: '#93a55a', green: '#9aaa3e', pale: '#c3c454', turning: '#d8a02c', wine: '#8a1a24', ripe: '#1c1018', sky: '#a9b2c4', glint: '#ffffff', dead: '#a0704a', left: [0.12, 0.35] },
-      sit: { bud: [0.55, 600, 0.35], flower: [0.6, 640, 0.35], late: [0.6, 640, 0.35], green: [0.45, 540, 0.3], turn: [0.45, 540, 0.3], fruit: [0.45, 540, 0.3] },
+      sit: { bud: [0.55, 600, 0.2], flower: [0.6, 640, 0.2], late: [0.6, 640, 0.2], green: [0.45, 540, 0.3], turn: [0.45, 540, 0.3], fruit: [0.45, 540, 0.3] },
     },
   };
   const YOUNG = 0.35;                                 // of its grown height, how small a shrub bears none

@@ -204,7 +204,7 @@ const WOODY_BARKS = {
   // 341376737 (red-brown twigs going grey), 340197936 (a grey stem), 373614819 (grey-brown trunks, their bark in small scales).
   'crataegus douglasii': {
     lift: 1.25,
-    twig: ['#7a5a4e', 0.0020, 0.0046],
+    twig: ['#6d5b51', 0.0020, 0.0046],
     looks: [
       { sheet: 'smooth', face: ['#8f8982', '#6f6963'], under: '#a3988d', mark: '#403933' },
       { sheet: 'plates', from: [0.028, 0.055], face: ['#8a847d', '#66605b'], under: '#796c61', mark: '#342d28' },
@@ -213,7 +213,7 @@ const WOODY_BARKS = {
   // 407179734 (red-brown stems, shining), 320710816 and 436527640 (this year's grey with down), 154207389 (old wood pale grey).
   'salix brachycarpa': {
     lift: 1.25,
-    twig: ['#806253', 0.0014, 0.0034],
+    twig: ['#75655a', 0.0014, 0.0034],
     looks: [{ sheet: 'smooth', face: ['#8d7f76', '#6d5f58'], under: '#9c8d82', mark: '#453b36' }],
   },
   // 345425200 (grey stems and twigs in winter), 144015653 (a young one, red-brown and rough with pale warts).

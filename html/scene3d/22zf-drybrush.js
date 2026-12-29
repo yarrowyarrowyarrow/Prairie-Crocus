@@ -67,7 +67,7 @@
       nodes: [24, 20], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.6,
       cream: '#eae5b4', anther: '#dcc552', rose: '#c4504a', wool: '#efede4', cotton: '#ffffff', blush: '#f7f1ea',
       dry: { stem: '#d2c6b2', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#f3ebe0', blush: '#e3d2c1' },
-      sit: { flower: [0.95, 260, 0.25], green: [0.95, 260, 0.25], fruit: [0.95, 260, 0.25], held: [0.85, 240, 0.25] },
+      sit: { flower: [0.95, 460, 0.1], green: [0.95, 460, 0.1], fruit: [0.95, 460, 0.05], held: [0.85, 400, 0.05] },
     },
   };
 

@@ -122,7 +122,8 @@
   // turned toward the ground by its tip, by variant. berry: a ripe berry's
   // radius; red: the share of the ripe still red. carry: by stage, the share of
   // the shrub's shoot ends that carry one, and how many at the most (not every
-  // raceme sets fruit, and the birds and the wind leave fewer still by winter).
+  // raceme sets fruit, and the birds and the wind leave fewer still by winter);
+  // a third, the share in the crown's own pictures where that is another.
   //
   // The kin's own. spread: the share of the crown they are dealt evenly over
   // (22k-woodyparts.js). far: 'plate' where a cluster is flat-topped, so that
@@ -216,7 +217,7 @@
               wave: 0.08, sepal: [0.4, 0.2, 2.1], stamens: 13, stamen: 0.62, spread: [0.25, 0.6], head: [0.09, 0.05], styles: 0.36 },
       last: 0.4, berries: [5, 7, 3], held: [2, 3, 2], berry: 0.0052, haws: [0.019, 0.032, 0.8], spur: 0.014, round: [4, 6], glare: 0.4, dust: 0.45,
       mix: [[0, 0.3], [0, 0.12], [0, 0.5]], crown: [0.7, 0.45, 0.8], blush: 0,
-      carry: { bud: [0.6, 900], flower: [0.6, 900], late: [0.6, 900], green: [0.4, 780], turn: [0.4, 780], fruit: [0.4, 780], held: [0.1, 120] },
+      carry: { bud: [0.6, 900, 0.36], flower: [0.6, 900, 0.36], late: [0.6, 900, 0.36], green: [0.4, 780], turn: [0.4, 780], fruit: [0.4, 780], held: [0.1, 120] },
       petal: '#f8f8f4', shade: '#dfe4d2', cup: '#c4bd5c', pistil: '#a9bb5c', anther: '#ecd2ba', anther2: '#c98f7e', green: '#8aa558', bud: '#eff0e2',
       unripe: '#7f9a50', pale: '#a68f58', turning: '#a5483c', crimson: '#8a2832', wine: '#5a1a2a',
       ripe: '#241a24', sky: '#868eac', glint: '#f0eef2', stalk1: '#9a5342', dried: '#2a1d1e', stalk2: '#5e4036',
@@ -640,7 +641,7 @@
       key: key, makes: { flowers: true, fruit: true }, spread: K.spread,
       parts: [{
         name: 'raceme', len: K.len, wid: K.wid, variants: 3, far: K.far || 'cross', tile: 128, stage: stage,
-        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], ends: (s) => K.carry[s][0], how: (s) => (HANGS[s] && !K.stands ? 'hang' : 'along'),
+        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], ends: (s) => K.carry[s][2] || K.carry[s][0], how: (s) => (HANGS[s] && !K.stands ? 'hang' : 'along'),
                back: (s) => (HANGS[s] && !K.stands ? (K.hung ? 0.25 : 0) : K.back == null ? 0.08 : K.back) },
         build: (B, o) => { T = K; build(B, o); },
       }],
