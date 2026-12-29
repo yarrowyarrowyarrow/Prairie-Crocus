@@ -112,8 +112,10 @@
     function _makeShapeVertexDraggable(marker, sid, idx) {
       marker.on('mousedown', function(e) {
         L.DomEvent.stop(e);
+        var held = heldFrom(e.originalEvent);
         map.dragging.disable();
         function onMove(ev) {
+          if (!held(ev)) return;
           var ll = map.containerPointToLatLng([ev.clientX, ev.clientY]);
           marker.setLatLng(ll);
           var poly = _getShapePolygon(sid);
@@ -126,7 +128,7 @@
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           var poly = _getShapePolygon(sid);
-          if (poly && poly._shape) {
+          if (held() && poly && poly._shape) {
             _refreshShapeReadout(poly);
             if (bridge) bridge.onShapeGeomChanged(sid, JSON.stringify(poly._shape.points));
           }
@@ -147,8 +149,10 @@
       var poly = _getShapePolygon(sid);
       if (!poly || !poly._shape) return;
       var origPts = poly._shape.points.map(function(p) { return [p[0], p[1]]; });
+      var held = heldFrom(e.originalEvent);          // 04b-move.js
       map.dragging.disable();
       function onMove(ev) {
+        if (!held(ev)) return;
         var ll = map.containerPointToLatLng(map.mouseEventToContainerPoint(ev));
         var dLat = ll.lat - startLL.lat;
         var dLng = ll.lng - startLL.lng;
@@ -167,7 +171,7 @@
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
         var p3 = _getShapePolygon(sid);
-        if (p3 && p3._shape) {
+        if (held() && p3 && p3._shape) {
           _refreshShapeReadout(p3);
           if (bridge) bridge.onShapeGeomChanged(sid, JSON.stringify(p3._shape.points));
         }

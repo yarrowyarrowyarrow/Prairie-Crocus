@@ -95,6 +95,12 @@ Then the same again in the window a small laptop has, reading every word for one
 of the frost dates there once *Advanced tools* was ticked, the 3D's tools beside the map lost their last letters as soon as
 one was pressed, and the map's scale lay over its credits. Mended too.
 
+And last with a hand less careful than a script's, one that goes fast, double-clicks everything, shakes a little and turns
+the wheel wherever it is. Names of plants and beds stayed on the map behind a quick pointer. A double-click on *Place* put
+a plant down by itself, on whatever lay behind the plant's page. A second click on a bed counted as a change to the yard.
+And with *Overview* pressed the wheel went on to the next tab instead of down the page. Your testers will do all four in
+their first ten minutes, and none of it happens any more.
+
 ## The rain, as you asked
 
 The year is a picture now on *Site Info*: a column a month, blue for rain, white for snow. A shower in 3D has a

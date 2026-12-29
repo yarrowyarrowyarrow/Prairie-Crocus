@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.map_js as mj  # noqa: E402
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 
 _HTML_PATH = Path(__file__).resolve().parent.parent / "html" / "map.html"
@@ -796,6 +797,29 @@ class TestLayerStackAndClickDispatch(unittest.TestCase):
         handler = handler[:handler.index("\n    function ", 10)]
         self.assertIn("_MIN_ANCHOR_GAP_M", handler,
                       "the degenerate-anchor guard left _handlePatternClick")
+
+
+@skip_without_node
+class TestTheProbePages(unittest.TestCase):
+
+    def test_the_script_of_every_probe_page_can_be_read(self):
+        """A probe with a name declared twice runs nothing and reports nothing,
+        and its whole test class then counts as skipped, not failed: twenty
+        tests of the plants in a bed were gone and the run said OK (V5.20)."""
+        told = run_node('''
+const fs = require("fs"), vm = require("vm"), dir = %s, bad = [];
+const pages = fs.readdirSync(dir).filter(n => /probe[^.]*\\.html$/.test(n));
+for (const page of pages) {
+  const text = fs.readFileSync(dir + "/" + page, "utf8");
+  for (const [, tag, code] of text.matchAll(/<script([^>]*)>([^]*?)<\\/script>/g)) {
+    if (/\\b(src|type)=/.test(tag)) continue;
+    try { new vm.Script(code); } catch (e) { bad.push(page + ": " + e.message); }
+  }
+}
+console.log(JSON.stringify({ pages: pages.length, bad: bad }));
+''' % json.dumps(str(_HTML_PATH.parent)))
+        self.assertGreater(told["pages"], 30)
+        self.assertEqual(told["bad"], [])
 
 
 if __name__ == "__main__":

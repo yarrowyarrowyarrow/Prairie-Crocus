@@ -50,6 +50,33 @@ def _read(*parts) -> str:
     return (_ROOT.joinpath(*parts)).read_text(encoding="utf-8")
 
 
+# ── What the app's own window sends the pages ────────────────────────────────
+
+class TestThePointerThatLeaves(unittest.TestCase):
+    """F521 (V5.20). A pointer that goes off a page in the app's window is told
+    to it as ``mouseout`` and ``mouseleave``, and never as ``pointerout`` or
+    ``pointerleave``, which an ordinary browser sends as well (read in Qt 6.7,
+    off three sides of the 3D beside the map). So the plant's name and
+    *Remove*'s mark stayed at the picture's edge while a person worked on the
+    map, and no test drawn in a browser could see it."""
+
+    def test_nothing_waits_for_what_is_never_sent(self):
+        waiting = [
+            f"{p.name}: {line.strip()}"
+            for folder in ("scene3d", "map")
+            for p in sorted((_ROOT / "html" / folder).glob("*.js"))
+            for line in p.read_text(encoding="utf-8").splitlines()
+            if "pointerleave'" in line and "addEventListener" in line
+            or "pointerout'" in line and "addEventListener" in line]
+        self.assertEqual(waiting, [])
+
+    def test_the_name_and_the_mark_go_with_it(self):
+        self.assertIn("addEventListener('mouseleave', () => showTip(''))",
+                      _read("html", "scene3d", "01-core.js"))
+        self.assertIn("addEventListener('mouseleave', hideGhost)",
+                      _read("html", "scene3d", "16-editing.js"))
+
+
 # ── The toolbar ──────────────────────────────────────────────────────────────
 
 class TestTheTwoWindowsCannotDrift(unittest.TestCase):

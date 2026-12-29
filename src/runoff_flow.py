@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel,
                              QVBoxLayout, QWidget)
 
 from src import runoff, runoff_words, yard_kinds
-from src.design_cards import Pair, Why, let_wheel_through
+from src.design_cards import Pair, Why
 from src.qt_safety import emit_if_alive, is_alive, put_away, thread_for
 
 #: How long after an edit the water is followed again, ms.
@@ -405,7 +405,6 @@ class RunoffPanel(QWidget):
                        "from the wall before it reaches the ground.")
         box.valueChanged.connect(
             lambda v, k=key: set_extension(self._main, k, v))
-        let_wheel_through(box)
         line.addWidget(box)
         line.addStretch(1)
         self.extensions[key] = box

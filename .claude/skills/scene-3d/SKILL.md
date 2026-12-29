@@ -359,6 +359,9 @@ anything you add to it:
   whose foot it stands on. The ground under the pointer lies behind whatever
   stands there, up to 7.5 m behind it. It is for what goes into the ground,
   and only as far as one can walk (`plantSpotAt`).
+- **Listen for `mouseleave`, never `pointerleave`** (V5.20, F521): in the app's own window
+  Qt tells a page the first when the pointer goes and never the second, though it sends
+  every other pointer event. A name or a mark that goes only at `pointerleave` stays.
 - **The mode's hint folds to a chip** (`28f-hint-fold.js`, V4.37): it watches `#bee-hint` and hides it with a class on `body`, so whatever writes the hint needs no change; a hint with the class `acts` (it asks for an answer) is never left folded. H is its key.
 - **A design planted over several years** arrives already cut down: `build_scene` asks `planting_years.present` first, and `scene.stage` says how many plants are still to go in (the line over the picture reads it).
 - **`29-camera.js` is the last chunk** (V3.99; `27-views.js` was before it).

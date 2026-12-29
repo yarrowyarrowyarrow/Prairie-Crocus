@@ -36,7 +36,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSpinBox, QVBoxLayout
 from src import picture_style as ps
 from src import planting_years
 from src.design_cards import (
-    Card, Pair, action, clear, let_wheel_through, link, text,
+    Card, Pair, action, clear, link, text,
 )
 from src.pictures import Meter
 
@@ -276,7 +276,6 @@ def _years(least: int, name: str, suffix: str, value: int) -> QSpinBox:
     box.setSuffix(suffix)
     box.setAccessibleName(name)
     box.setMinimumHeight(26)
-    let_wheel_through(box)
     return box
 
 

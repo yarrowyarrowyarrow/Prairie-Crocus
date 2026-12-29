@@ -65,6 +65,22 @@ class ThePointerInABed(unittest.TestCase):
             "🌳 Elm | Crown 12 m across | "
             "Drag to move · right-click to change it"])
 
+    def test_a_fast_hand_leaves_no_name_behind(self):
+        """The pointer is handed from the plants' canvas to the bed under it,
+        or back, and the browser goes on thinking the first has it. Moved on
+        to a third thing before the next move said otherwise, a bed's, a
+        path's or a plant's words stood on the map until somebody crossed it
+        again (V5.13's own; seen in V5.20, F522)."""
+        f = self.m["fast"]
+        house = self.m["hover"]["house"]
+        self.assertEqual(f["bed"], [_BED])
+        self.assertEqual(f["plant"], ["Smooth Aster | " + _FIRST])
+        self.assertEqual(f["bed_twice"], [_BED], "still on the bed")
+        self.assertEqual(f["bed_then_house"], house)
+        self.assertEqual(f["plant_then_house"], house)
+        self.assertEqual(f["bed_then_away"], [])
+        self.assertEqual(f["plant_then_away"], [])
+
     def test_a_click_is_the_plants_and_beside_it_the_beds(self):
         """The first the map hears of the pointer may be the click."""
         c = self.m["click"]
@@ -73,6 +89,25 @@ class ThePointerInABed(unittest.TestCase):
         self.assertIsNone(c["outline"])
         self.assertEqual(c["tip"], ["Smooth Aster | Drag to move this plant"])
         self.assertEqual(self.m["click_bed"], {"corners": "bed", "told": 0})
+
+    def test_a_click_moves_nothing_however_the_hand_shakes(self):
+        """A second click on a bed whose corners are out was a move by
+        nothing: the design had changed, and Undo had a step that did
+        nothing. A press that slips 3 px is a click everywhere on the map, as
+        it was for a plant (V5.20, F523)."""
+        s = self.m["still"]
+        self.assertEqual(s["bed_open"], "bed")
+        self.assertEqual(s["outline_open"], "b1")
+        for what in ("bed", "outline", "tree"):
+            self.assertEqual(s[what], {"told": [], "same": True}, what)
+        self.assertEqual(s["slipped"], "bed")
+        # A tree taken by its crown's edge goes as far as the hand does: its
+        # middle had jumped to the pointer.
+        moved = s["tree_dragged"]
+        self.assertEqual((moved["told"], moved["same"]),
+                         (["onExistingFeatureMoved"], False))
+        self.assertGreater(moved["from"], 8, "it was not taken by its edge")
+        self.assertAlmostEqual(moved["by"], 12, delta=1)
 
     def test_a_click_elsewhere_puts_it_down(self):
         self.assertEqual(self.m["put_down"], {

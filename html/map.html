@@ -19,7 +19,8 @@
        menus were in the browser's own, a serif (V5.13). */
     html, body { width: 100%; height: 100%; background: #1a1a2e;
                  font-family: 'Segoe UI', Arial, sans-serif; }
-    #map { width: 100%; height: 100%; }
+    /* Nothing on it is text to mark: a double-click turned the + sign blue. */
+    #map { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
 
     .plant-marker-label {
       /* 0.92, not 0.85: its grey second line holds 6.3:1 over the yard or a

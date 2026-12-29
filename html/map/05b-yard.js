@@ -311,10 +311,11 @@
           { label: '🗑 Remove ' + name, action: remove },
         ]));
       });
-      var dragging = false, moved = false, base = null;
+      var dragging = false, held = null, base = null, grab = null;
       function onMove(e) {
-        moved = true;
-        st.lat = e.latlng.lat; st.lng = e.latlng.lng;
+        if (!held(e.originalEvent)) return;
+        st.lat = base[0] + e.latlng.lat - grab.lat;
+        st.lng = base[1] + e.latlng.lng - grab.lng;
         _redrawObject(st);
       }
       function onUp() {
@@ -322,7 +323,7 @@
         dragging = false;
         map.off('mousemove', onMove); map.off('mouseup', onUp);
         try { map.dragging.enable(); } catch (_) {}
-        if (moved && bridge && bridge.onExistingFeatureMoved)
+        if (held() && bridge && bridge.onExistingFeatureMoved)
           bridge.onExistingFeatureMoved(st.id, st.structId, base[0], base[1],
                                         st.lat, st.lng);
       }
@@ -332,7 +333,7 @@
         if (oe && oe.button !== undefined && oe.button !== 0) return;
         if (oe && (oe.shiftKey || oe.ctrlKey || oe.metaKey)) return;
         L.DomEvent.stop(e);
-        dragging = true; moved = false; base = [st.lat, st.lng];
+        dragging = true; held = heldFrom(oe); base = [st.lat, st.lng]; grab = e.latlng;
         try { map.dragging.disable(); } catch (_) {}
         map.on('mousemove', onMove); map.on('mouseup', onUp);
       });

@@ -30,6 +30,7 @@
 
 var _groundThrough = false;      // is the canvas letting the pointer through?
 var _pointer = null;             // the last pointer event, for a plant's tip
+var _handedTo = null;            // who was given the pointer here, and not by the browser
 var _planGroups = {};            // placement group id -> true, for a plan's
 var _groundOrderAsked = false;
 
@@ -92,16 +93,30 @@ function _whoseHere(ev) {
     canvasRenderer._mouseHoverThrottled = false;   // now, not at the next move
     t.dispatchEvent(_like(ev, 'mouseout', to));
     to.dispatchEvent(_like(ev, 'mouseover', t));
+    _handedTo = to;
   }
   to.dispatchEvent(_like(ev, ev.type, null));
 }
 
+// The browser goes on thinking that the pointer is on the one it sent the move
+// to, and says goodbye to that one alone. So who was handed the pointer is told
+// when it goes on to a third thing or off the map: a fast hand left a path's
+// words standing there until it crossed the path again (V5.20, F522).
+function _offTheHanded(ev) {
+  var was = _handedTo;
+  if (!was || ev._handed) return;
+  _handedTo = null;                                // on to it for real, or off it
+  if (ev.relatedTarget !== was) was.dispatchEvent(_like(ev, 'mouseout', ev.relatedTarget));
+}
+
 function _like(ev, type, related) {
-  return new MouseEvent(type, { bubbles: true, cancelable: true, view: window,
+  var like = new MouseEvent(type, { bubbles: true, cancelable: true, view: window,
     detail: ev.detail, clientX: ev.clientX, clientY: ev.clientY,
     screenX: ev.screenX, screenY: ev.screenY, button: ev.button,
     buttons: ev.buttons, shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey,
     altKey: ev.altKey, metaKey: ev.metaKey, relatedTarget: related });
+  like._handed = true;
+  return like;
 }
 
 // From 01-core.js's initMap, before the selection box's handlers: what is given
@@ -110,6 +125,7 @@ function initPlantsFirst() {
   ['mousemove', 'mousedown', 'click', 'dblclick', 'contextmenu'].forEach(function (type) {
     map.getContainer().addEventListener(type, _whoseHere, true);
   });
+  map.getContainer().addEventListener('mouseout', _offTheHanded, true);
   map.on('layeradd', function (ev) {
     if (ev.layer.options && ev.layer.options.pane === 'areasPane') orderGround();
   });

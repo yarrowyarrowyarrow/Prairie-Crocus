@@ -35,8 +35,7 @@ from src import picture_style as ps
 from src import water_budget as wb
 from src import water_words as ww
 from src.design_cards import (
-    Card, Fold, Page, Pair, clear, let_wheel_through, link, marked, nothing,
-    text,
+    Card, Fold, Page, Pair, clear, link, marked, nothing, text,
 )
 from src.pictures import Columns, Key, RangeBars, Shares, Span
 from src.yard_sketch_view import YardSketch, hose_inks
@@ -150,7 +149,6 @@ class WaterPage(Page):
         box.setValue(value)
         box.setSuffix(suffix)
         box.setMinimumHeight(26)
-        let_wheel_through(box)
         box.valueChanged.connect(lambda _v: self.changed.emit())
         return box
 

@@ -478,25 +478,6 @@ class Cards(unittest.TestCase):
         why.set_words("")
         self.assertTrue(why.isHidden())
 
-    def test_the_wheel_over_a_slider_scrolls_the_page(self):
-        """A person scrolling past the year's slider turned the year."""
-        from PyQt6.QtCore import QPoint, QPointF, Qt
-        from PyQt6.QtGui import QWheelEvent
-        from src.design_cards import slider
-        made = self._shown(slider("Year", 0, 40), 300, 40)
-        made.setValue(20)
-
-        def roll():
-            event = QWheelEvent(
-                QPointF(20, 20), QPointF(made.mapToGlobal(QPoint(20, 20))),
-                QPoint(0, 0), QPoint(0, -120), Qt.MouseButton.NoButton,
-                Qt.KeyboardModifier.NoModifier,
-                Qt.ScrollPhase.NoScrollPhase, False)
-            self._app.sendEvent(made, event)
-        made.clearFocus()
-        roll()
-        self.assertEqual(made.value(), 20)
-
     def test_a_page_goes_down_and_never_sideways(self):
         from PyQt6.QtCore import Qt
         from src.design_cards import Page

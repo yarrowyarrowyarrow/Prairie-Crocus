@@ -215,10 +215,11 @@
       box.addEventListener('dblclick', _spent, true);
       map.on('mouseout', function () { elasticTo(null); });
       // Leaflet takes a press that slipped 3 pixels for a drag of the map, and
-      // then sends no click: with a tool in hand it may slip 8.
+      // then sends no click. It may slip 5, as on whatever lies there
+      // (heldFrom, 04b-move.js), and with a tool in hand 8.
       var drag = map.dragging && map.dragging._draggable;
       if (drag) drag.options = Object.create(drag.options, {
-        clickTolerance: { get: function () { return currentMode === 'none' ? 3 : 8; } } });
+        clickTolerance: { get: function () { return currentMode === 'none' ? 5 : 8; } } });
     }
 
     // Another design is on the map: a rectangle starts square to it again

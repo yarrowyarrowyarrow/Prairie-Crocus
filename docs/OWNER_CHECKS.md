@@ -1499,6 +1499,10 @@ at 150%. Every measurement in the plans was made at 100%.
   - Should see: every line under *Details* whole, the last of the frost dates too; the 3D's tools with their words whole whichever is pressed, and what it does said at the foot of the picture; along the foot of the map its credits in full, the scale above them.
   - Wrong if: a line stops half way down its letters, a button has lost its last ones, or the scale lies on the credits. It was looked at on Linux in a window of the same size, in another typeface.
   - From: [V5.20](plans/V5.20-the-use-test-on-the-newest-release.md) (F518 to F520)
+- [ ] **V5.20 or later, with a mouse and then with a laptop's touch pad → Look at an example yard, opened by a double-click → click a plant in a bed and double-click *Place … on the map* on its page → Esc → double-click a bed, then a tree → press *Design*, *Overview*, and turn the wheel with the pointer still on the tab → move the pointer quickly over the beds and off the map.**
+  - Should see: the yard with its side panel open; the bar *Placing …* and nothing planted; no star in the window's title; the page going down and *Overview* still open; no name left standing on the map.
+  - Wrong if: a plant stands where the button was, the title gets a star, another tab opens, or a black label stays where the pointer no longer is. It was tried on Linux with a made-up mouse; a touch pad sends its wheel in smaller steps.
+  - From: [V5.20](plans/V5.20-the-use-test-on-the-newest-release.md#a-hands-own-habits) (F521 to F525)
 - [ ] **On the laptop alone, no second screen → start the app → Look at an example park → do not maximise the window.**
   - Should see: the panel's last tab, *Share*, at the right; at the panel's foot the tick-box *Advanced tools*; and the status bar under the map.
   - Wrong if: any of them is past the edge of the screen or under the taskbar. Expected until F412 is built, on any screen that leaves less than 1400 × 860, though Windows may trim the window; say what your display's size and scale are, so the mending is tried at yours.

@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import QDoubleSpinBox, QHBoxLayout, QVBoxLayout
 from src import picture_style as ps
 from src import result_tables as rt
 from src.design_cards import (
-    Card, Fold, clear, let_wheel_through, link, text,
+    Card, Fold, clear, link, text,
 )
 from src.pictures import RangeBars, Span
 
@@ -146,7 +146,6 @@ class HoursCard(Card):
         self.avail.setSuffix(" h a week")
         self.avail.setAccessibleName("Your hours a week")
         self.avail.setMinimumHeight(26)
-        let_wheel_through(self.avail)
         self.avail.valueChanged.connect(self._say)
         label.setBuddy(self.avail)
         row.addWidget(label)

@@ -433,7 +433,9 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   }
   showTip(html);
 });
-renderer.domElement.addEventListener('pointerleave', () => showTip(''));
+// 'mouseleave', never 'pointerleave': the app's own window sends the page no
+// such event, and a name was left standing at the picture's edge (F521).
+renderer.domElement.addEventListener('mouseleave', () => showTip(''));
 
 const hemi = new THREE.HemisphereLight(0xdfeefc, 0x5d6e51, 0.9);
 scene.add(hemi);

@@ -274,9 +274,11 @@ class TestSitePanelHasNoFeaturesTab(unittest.TestCase):
         for kind in (QLabel, QPushButton, QAbstractSpinBox):
             for w in inside.findChildren(kind):
                 if w.isVisible():
-                    self.assertGreaterEqual(
-                        w.height(), min(w.sizeHint().height(), 15),
-                        w.text() or type(w).__name__)
+                    needs = (w.heightForWidth(w.width())
+                             if w.hasHeightForWidth()
+                             else w.sizeHint().height())
+                    self.assertGreaterEqual(w.height(), needs,
+                                            w.text() or type(w).__name__)
         self.assertGreater(
             panel._scan_settings.verticalScrollBar().maximum(), 0)
         self.assertGreater(panel._scan_settings.height(), 100)

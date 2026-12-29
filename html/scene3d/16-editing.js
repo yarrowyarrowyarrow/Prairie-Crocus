@@ -166,7 +166,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   moveGhost(plantSpotAt(e.clientX, e.clientY), 0x9ccc65);
 });
 
-renderer.domElement.addEventListener('pointerleave', hideGhost);
+renderer.domElement.addEventListener('mouseleave', hideGhost);
 
 renderer.domElement.addEventListener('pointerup', (e) => {
   // Same gesture filter as the inspect card (10-inspect.js): left button, no

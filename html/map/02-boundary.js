@@ -512,12 +512,13 @@
 
       marker.on('mousedown', function(e) {
         L.DomEvent.stop(e);
+        var held = heldFrom(e.originalEvent);
         isDragging = true;
         startLatLng = marker.getLatLng();
         map.dragging.disable();
 
         function onMove(ev) {
-          if (!isDragging) return;
+          if (!isDragging || !held(ev)) return;
           var ll = map.containerPointToLatLng([ev.clientX, ev.clientY]);
           marker.setLatLng(ll);
           var b = _getBoundaryEntry(bid);
@@ -533,7 +534,7 @@
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           var b = _getBoundaryEntry(bid);
-          if (b && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b.points));
+          if (held() && b && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b.points));
         }
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
@@ -573,9 +574,11 @@
         if (!b) return;
         var origPts = b.points.map(function(p) { return [p[0], p[1]]; });
         var origDiag = Math.sqrt(Math.pow(maxLat - minLat, 2) + Math.pow(maxLng - minLng, 2));
+        var held = heldFrom(e.originalEvent);
         map.dragging.disable();
 
         function onMove(ev) {
+          if (!held(ev)) return;
           var ll = map.containerPointToLatLng([ev.clientX, ev.clientY]);
           var dx = ll.lat - cLat, dy = ll.lng - cLng;
           var newDiag = Math.sqrt(dx * dx + dy * dy) * 2;
@@ -598,7 +601,7 @@
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           var b3 = _getBoundaryEntry(bid);
-          if (b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
+          if (held() && b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
         }
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
@@ -613,16 +616,16 @@
       var b = _getBoundaryEntry(bid);
       if (!b) return;
       var origPts = b.points.map(function(p) { return [p[0], p[1]]; });
-      var moved = false;
+      var held = heldFrom(e.originalEvent);
       map.dragging.disable();
 
       function onMove(ev) {
+        if (!held(ev)) return;
         var ll = map.containerPointToLatLng(map.mouseEventToContainerPoint(ev));
         var dLat = ll.lat - startLL.lat;
         var dLng = ll.lng - startLL.lng;
         var b2 = _getBoundaryEntry(bid);
         if (!b2) return;
-        moved = true;
         b2.points = origPts.map(function(p) { return [p[0] + dLat, p[1] + dLng]; });
         b2.layer.setLatLngs(b2.points);
         _refreshBoundaryLabels(bid);
@@ -638,7 +641,7 @@
         var b3 = _getBoundaryEntry(bid);
         // A press that never moved changed nothing; saying so would mark the
         // design modified for a click.
-        if (moved && b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
+        if (held() && b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
       }
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);

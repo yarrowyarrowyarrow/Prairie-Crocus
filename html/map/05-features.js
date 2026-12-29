@@ -223,10 +223,11 @@
       group._pdExisting = st;                   // read by the wheel handler
       var el = layer.getElement && layer.getElement();
       if (el) el.style.cursor = 'move';
-      var dragging = false, moved = false;
+      var dragging = false, held = null, grab = null;
       function onMove(e) {
-        moved = true;
-        st.lat = e.latlng.lat; st.lng = e.latlng.lng;
+        if (!held(e.originalEvent)) return;
+        st.lat = st._baseLat + e.latlng.lat - grab.lat;
+        st.lng = st._baseLng + e.latlng.lng - grab.lng;
         _moveExistingLayer(st);
       }
       function onUp() {
@@ -234,7 +235,7 @@
         dragging = false;
         map.off('mousemove', onMove); map.off('mouseup', onUp);
         try { map.dragging.enable(); } catch (_) {}
-        if (moved && bridge && bridge.onExistingFeatureMoved) {
+        if (held() && bridge && bridge.onExistingFeatureMoved) {
           bridge.onExistingFeatureMoved(st.id, st.structId,
                                         st._baseLat, st._baseLng,
                                         st.lat, st.lng);
@@ -248,7 +249,9 @@
         var oe = e.originalEvent;
         if (oe && oe.button !== undefined && oe.button !== 0) return;
         L.DomEvent.stop(e);
-        dragging = true; moved = false;
+        // As far as the hand goes, from where it took hold: the crown's middle
+        // had jumped to the pointer (04b-move.js, V5.20, F523).
+        dragging = true; held = heldFrom(oe); grab = e.latlng;
         try { map.dragging.disable(); } catch (_) {}
         map.on('mousemove', onMove); map.on('mouseup', onUp);
       });

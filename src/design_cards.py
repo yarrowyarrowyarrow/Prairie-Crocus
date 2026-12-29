@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PyQt6.QtCore import (
-    QEvent, QObject, QPointF, QRectF, QSize, Qt, pyqtSignal,
+    QPointF, QRectF, QSize, Qt, pyqtSignal,
 )
 from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import (
@@ -135,7 +135,6 @@ def slider(name: str, low: int, high: int) -> QSlider:
     bar.setAccessibleName(name)
     bar.setStyleSheet(_SLIDER)
     bar.setMinimumHeight(26)
-    let_wheel_through(bar)
     return bar
 
 
@@ -657,23 +656,3 @@ class Page(QScrollArea):
     def add(self, widget: QWidget) -> QWidget:
         self.col.addWidget(widget)
         return widget
-
-
-class _Wheel(QObject):
-    """Lets the wheel scroll the page over a control nobody has pressed."""
-
-    def eventFilter(self, obj, event) -> bool:           # noqa: N802 (Qt)
-        try:
-            if event.type() == QEvent.Type.Wheel and not obj.hasFocus():
-                event.ignore()
-                return True
-        except RuntimeError:            # deleted with its page
-            pass
-        return False
-
-
-def let_wheel_through(widget: QWidget) -> None:
-    """The wheel over a slider or a box in a page scrolls the page, until the
-    slider has been pressed: it had turned the year on the way past."""
-    widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-    widget.installEventFilter(_Wheel(widget))

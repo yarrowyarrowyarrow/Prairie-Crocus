@@ -372,9 +372,14 @@ class DoorStrip(QWidget):
             if not btn.isHidden():
                 parts.append(btn.sizeHint().width())
         parts.append(self.fine_btn.sizeHint().width())
-        margins = self.contentsMargins()
-        return (sum(parts) + spacing * len(parts) + 10
-                + margins.left() + margins.right())
+        return sum(parts) + spacing * len(parts) + 10 + self._margins()
+
+    def _margins(self) -> int:
+        """What the strip keeps free at its two ends. Both sums left it out
+        until V5.20 (it is its layout's and not its own): at 16 px of widths
+        a row was thought to have room, and its words were squeezed."""
+        ends = self.layout().contentsMargins()
+        return ends.left() + ends.right()
 
     def _garden_widths(self) -> tuple:
         """🌼's width as its sign and with its words, whichever it shows."""
@@ -393,7 +398,7 @@ class DoorStrip(QWidget):
         _page, lay = self._pages[door]
         more = self._more[door]
         items = [(w, f) for w, f in self._tools[door] if self._wants(w)]
-        room = self.contentsRect().width()
+        room = self.width() - self._margins()
         spacing = lay.spacing()
         widths = {w: w.sizeHint().width() for w, _f in items}
         need = sum(widths.values()) + spacing * max(0, len(items) - 1)
@@ -477,10 +482,8 @@ class DoorStrip(QWidget):
         others += [b for b in (self.garden_btn, self.window_btn,
                                self.close_btn, self.fine_btn)
                    if not b.isHidden()]
-        margins = self.layout().contentsMargins()
         taken = (sum(b.sizeHint().width() for b in others)
-                 + row.spacing() * (len(others) + 1) + 10
-                 + margins.left() + margins.right())
+                 + row.spacing() * (len(others) + 1) + 10 + self._margins())
         # The button's own padding and its arrow, as its style draws them.
         frame = self.moment_btn.sizeHint().width() - \
             self.moment_btn.fontMetrics().horizontalAdvance(

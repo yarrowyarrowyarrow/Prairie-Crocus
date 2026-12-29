@@ -32,6 +32,12 @@ function fire(type, p, mods) {
   return el;
 }
 function click(p, mods) { fire('mousedown', p, mods); fire('mouseup', p, mods); fire('click', p, mods); }
+// A click by a hand that shakes: it slips 3 px between the press and the release.
+async function shaky(p) {
+  fire('mousedown', p);
+  for (const d of [1, 2, 3]) { await wait(12); fire('mousemove', { x: p.x + d, y: p.y + 1 }, { buttons: 1 }); }
+  fire('mouseup', { x: p.x + 3, y: p.y + 1 }); fire('click', { x: p.x + 3, y: p.y + 1 });
+}
 // The canvas reads a move at most every 32 ms.
 async function drag(a, dx, dy) {
   fire('mousedown', a);
@@ -45,20 +51,27 @@ async function drag(a, dx, dy) {
 // A hand's two last moves, with the outs and overs a browser sends when what is
 // under the pointer has changed.
 let last = null;
+async function move(q) {
+  await wait(40);
+  const el = q && w.document.elementFromPoint(q.x, q.y);
+  const say = (type, to, from) => to.dispatchEvent(new w.MouseEvent(type, {
+    bubbles: true, cancelable: true, view: w, clientX: q ? q.x : 0, clientY: q ? q.y : 0, relatedTarget: from }));
+  if (last && last !== el) { say('mouseout', last, el); if (el) say('mouseover', el, last); }
+  last = el;
+  if (q) fire('mousemove', q);
+}
 async function hover(p) {
-  for (const dx of [1, 0]) {
-    await wait(40);
-    const q = { x: p.x + dx, y: p.y }, el = w.document.elementFromPoint(q.x, q.y);
-    const say = (type, to, from) => to.dispatchEvent(new w.MouseEvent(type, {
-      bubbles: true, cancelable: true, view: w, clientX: q.x, clientY: q.y, relatedTarget: from }));
-    if (last && last !== el) { say('mouseout', last, el); say('mouseover', el, last); }
-    last = el;
-    fire('mousemove', q);
-  }
+  for (const dx of [1, 0]) await move({ x: p.x + dx, y: p.y });
+  return said();
+}
+async function said() {
   await wait(5);
   return Array.from(w.document.querySelectorAll('.leaflet-tooltip.plant-marker-label'))
     .map(t => t.innerText.replace(/\s*\n\s*/g, ' | '));
 }
+// A hand that goes fast: one move at each place, and then what still says its
+// name (V5.20, F522). `null` is off the map.
+async function past(...places) { for (const p of places) await move(p); return said(); }
 function sent(name) { return calls.filter(c => c[0] === name); }
 function menu() {
   const m = w.document.getElementById('_pd_ctx_menu');
@@ -154,6 +167,21 @@ async function run() {
                 crown: await hover(px(LAT - 1.2 * D, LNG + 3.7 * D)) };
   out.panes = { house: pane(px(LAT + 0.7 * D, LNG + 2.5 * D)) };
 
+  // ── A fast hand leaves no name behind it ──────────────────────────────────
+  const wall = px(LAT + 0.7 * D, LNG + 2.5 * D);
+  await hover(open);
+  out.fast = { bed: await past(bare) };                    // the canvas had it
+  out.fast.bed_then_house = await past(wall);
+  await hover(open);
+  out.fast.bed_then_away = await past(bare, null);
+  await hover(bare);
+  out.fast.plant = await past(at('a'));                    // the bed had it
+  out.fast.plant_then_house = await past(wall);
+  await hover(bare);
+  out.fast.plant_then_away = await past(at('a'), null);
+  await hover(open);
+  out.fast.bed_twice = await past(bare, { x: bare.x + 3, y: bare.y });
+
   // ── A click on a plant in a bed, the first the map hears of the pointer ───
   idle(); await hover(open);
   click(at('a'));
@@ -213,6 +241,38 @@ async function run() {
   await drag(at('a'), 0, 12);
   out.drag_selected = { moved: moved(was).sort(), told: sent('onSelectionMoved').length };
   w.clearSelection(); w.selectedItems.length = 0;
+
+  // ── A click is no move: twice on a bed, by a hand that shakes, on a corner ─
+  const told = () => ['onShapeGeomChanged', 'onBoundaryGeomChanged', 'onExistingFeatureMoved', 'onPlantMoved']
+    .filter(n => sent(n).length);
+  const lies = () => JSON.stringify([w._getShapePolygon('bed')._shape.points, w._getBoundaryEntry('b1').points,
+    w.structureMarkers[Object.keys(w.structureMarkers)[0]]._pdExisting.lat]);
+  const corner_of = (pts, i) => px(pts[i][0], pts[i][1]);
+  idle(); let stood = lies();
+  click(bare); out.still = { bed_open: w.shapeEditId };
+  click(bare); await shaky(bare);
+  const bed_corner = corner_of(w._getShapePolygon('bed')._shape.points, 1);
+  click(bed_corner); await shaky(bed_corner);
+  out.still.bed = { told: told(), same: lies() === stood };
+  idle(); click(open); out.still.outline_open = w.boundaryEditId;
+  click(open); await shaky(open);
+  const yard_corner = corner_of(w._getBoundaryEntry('b1').points, 1);
+  click(yard_corner); await shaky(yard_corner);
+  out.still.outline = { told: told(), same: lies() === stood };
+  idle(); const elm = px(LAT - 1.05 * D, LNG - 3.35 * D);
+  click(elm); await shaky(elm);
+  out.still.tree = { told: told(), same: lies() === stood };
+  // Taken by its edge it goes as far as the hand, and not its middle to the hand.
+  const crown = () => { const st = w.structureMarkers[Object.keys(w.structureMarkers)[0]]._pdExisting; return px(st.lat, st.lng); };
+  const mid = crown(), edge = 0.7 * Math.abs(px(LAT - 1.05 * D + 2 / 111320, LNG - 3.35 * D).y - elm.y);
+  await drag({ x: elm.x, y: elm.y + edge }, 0, 12);
+  out.still.tree_dragged = { told: told(), same: lies() === stood, by: Math.round(crown().y - mid.y), from: Math.round(edge) };
+  await drag(px(LAT - 1.05 * D, LNG - 3.35 * D, 0, 12), 0, -12);
+  // And a press on a bed that slips 4 px opens its corners all the same.
+  idle(); fire('mousedown', bare);
+  for (const d of [2, 4]) { await wait(12); fire('mousemove', { x: bare.x + d, y: bare.y }, { buttons: 1 }); }
+  fire('mouseup', { x: bare.x + 4, y: bare.y }); fire('click', { x: bare.x + 4, y: bare.y });
+  out.still.slipped = w.shapeEditId; idle(); w.exitShapeEditMode && w.exitShapeEditMode();
 
   // ── While the bed's corners are out ───────────────────────────────────────
   idle(); click(bare); was = places();

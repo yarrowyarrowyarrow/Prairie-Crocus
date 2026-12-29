@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import QCheckBox, QComboBox, QVBoxLayout
 from src import glyphs
 from src import picture_style as ps
 from src.design_cards import (
-    Card, Fold, Pair, clear, let_wheel_through, marked, text,
+    Card, Fold, Pair, clear, marked, text,
 )
 from src.habitat_words import pulled
 from src.qt_safety import put_away
@@ -164,7 +164,6 @@ class PullAPlant(Card):
         self.combo.setMinimumContentsLength(12)
         self.combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        let_wheel_through(self.combo)
         self.combo.currentIndexChanged.connect(self._pulled)
         self.add(self.combo)
         self.answer = clear()

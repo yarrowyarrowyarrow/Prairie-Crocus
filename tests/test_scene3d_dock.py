@@ -404,6 +404,22 @@ class TestTheNarrowStrip(unittest.TestCase):
                 self.assertGreaterEqual(w.height(), 24, (door, name))
                 self.assertTrue(name, (door, "a control with no name"))
 
+    def test_nothing_is_squeezed_at_any_width(self):
+        """F518 (V5.20). The strip's own margins were left out of the sum, so
+        a row was thought to have 16 px more than it has, and at as many widths
+        its words were cut: which widths depends on the letters."""
+        win, _c = self._window()
+        tight = set()
+        for door in ("look", "walk", "fly"):
+            self._door(win, door)
+            for width in range(self.WIDTH, 1300, 4):
+                win.resize(width, 580)
+                self._settle()
+                tight |= {(door, w.accessibleName() or w.text())
+                          for w in self._visible_controls(win)
+                          if w.width() < w.sizeHint().width()}
+        self.assertEqual(tight, set())
+
     def test_the_doors_keep_their_signs_and_their_names(self):
         win, _c = self._window()
         for key, sign, name in (("look", "👁", "Look"), ("walk", "🚶", "Walk"),
