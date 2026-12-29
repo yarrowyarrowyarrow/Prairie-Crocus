@@ -380,6 +380,12 @@ class TestTheNarrowStrip(unittest.TestCase):
         for _ in range(6):
             self._app.processEvents()
 
+    def _as_it_opens(self, win):
+        """On a screen with room: the tests' own is 800 px wide."""
+        from src.scene3d_doors_flow import open_width
+        win.resize(open_width(win), 700)
+        self._settle()
+
     def _door(self, win, door):
         win.doors.door_buttons[door].click()
         self._settle()
@@ -575,15 +581,13 @@ class TestTheNarrowStrip(unittest.TestCase):
         self.assertEqual(rows, [0, 1, 2, 3])
         self.assertLessEqual(strip.fine_row.minimumSizeHint().width(),
                              self.WIDTH)
-        win.resize(960, 700)
-        self._settle()
+        self._as_it_opens(win)
         rows = [grid.getItemPosition(grid.indexOf(w))[0] for w in values]
         self.assertEqual(rows, [0, 0, 0, 0], "wide, one line")
 
     def test_wide_again_it_opens_out(self):
         win, _c = self._window()
-        win.resize(960, 700)
-        self._settle()
+        self._as_it_opens(win)
         strip = win.doors
         self.assertFalse(strip.is_narrow())
         self.assertEqual(strip.door_buttons["look"].text(), "👁 Look")

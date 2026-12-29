@@ -131,7 +131,6 @@ class Scene3DWindow(QWidget):
         self._push_timer.setInterval(PUSH_EVERY_MS)
         self._push_timer.timeout.connect(self._on_push_interval)
         self.setWindowTitle(f"{APP_NAME}: 3D Preview")
-        window_place.fit(self, 960, 700)
         # The app's dark surface (F209, V3.08): a top-level window inherits
         # nothing from the main window's stylesheet.
         from src.ui_style import WINDOW_STYLE
@@ -333,6 +332,7 @@ class Scene3DWindow(QWidget):
         self.viewer.bridge.back_to_look.connect(
             lambda: doors_flow.back_to_look(self))
         self.viewer.bridge.walk_asked.connect(lambda: doors_flow.enter(self, "walk"))
+        window_place.fit(self, doors_flow.open_width(self), 700)
 
     def _show_view(self, key: str) -> None:
         """Look from a named viewpoint (``scene3d_stops.VIEWS``), in the Look

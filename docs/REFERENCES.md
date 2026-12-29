@@ -135,6 +135,47 @@ gave them.*
   All three are why a single shrub or a house shelters only as far as it is wide on the
   Wind page since V5.13 (`src/wind_shadow.py`), not as a shelterbelt does.
 
+### What the use test read (V5.13)
+
+*These pages, those on wind and shelter above and the one on lilacs were read through a
+search engine's summary of them, not at the page: the session could not reach them. Open
+one before a number of it is leaned on harder than it is.*
+
+- **Under a tree that is there already** (`src/under_trees.py`, `src/exclusion.py`): how near the
+  trunk, small plants between the roots, no soil added over them.
+  Penn State Extension — [*Underplanting Trees: Respect the Roots*](https://extension.psu.edu/underplanting-trees-respect-the-roots);
+  University of Vermont Extension — [*Planting under Trees*](https://www.uvm.edu/extension/news/planting-under-trees);
+  University of Nebraska-Lincoln Extension — [*Planting Under Trees*](https://lancaster.unl.edu/planting-under-trees);
+  [*Fine Gardening*](https://www.finegardening.com/planting-under-tree).
+- **Why there of all places**: a tree's caterpillars drop to pupate in the litter under it.
+  [Penn State Extension](https://extension.psu.edu/soft-landings-benefits-insects-and-gardeners),
+  [Illinois Extension](https://extension.illinois.edu/news-releases/give-caterpillars-chance-soft-landings-under-trees),
+  [Prairie Nursery](https://www.prairienursery.com/resources-guides/underplanting-for-biodiversity/),
+  [Homegrown National Park](https://homegrownnationalpark.org/soft-landings/).
+- **Not under a conifer**: University of Saskatchewan —
+  [*Soil pH under conifers*](https://gardening.usask.ca/articles-and-lists/articles-healthysoils/soil-ph-under-conifers.php);
+  [Ask Extension on spruces](https://ask.extension.org/kb/faq.php?id=871272);
+  the Morton Arboretum's advice [in the *Daily Southtown*](https://www.pressreader.com/usa/daily-southtown/20200806/281663962353543).
+- **The ground beside a house, and where a downspout may let go** (`src/yard_slope.py`, `src/runoff.py`):
+  City of Edmonton — [*Residential Lot Grading Guidelines*](https://www.gov.edmonton.ab.ca/sites/default/files/public-files/assets/ResidentialGuidelines.pdf),
+  [*Lot Grading Inspection*](https://www.edmonton.ca/residential_neighbourhoods/documents/LotGradingInspection.pdf),
+  [*Lot Grading Maintenance*](https://www.edmonton.ca/residential_neighbourhoods/documents/LotGradingMaintenance.pdf),
+  [*Surface Drainage Problems*](https://www.edmonton.ca/residential_neighbourhoods/SurfaceDrainageProblems.pdf),
+  [the questions people ask](https://edmonton.ca/residential_neighbourhoods/lot_grading/lot-grading-faq).
+- **What a lot in Edmonton measures**, for choosing the yards of the test: the Zoning Bylaw's
+  [standard zones](https://zoningbylaw.edmonton.ca/part-2-standard-zones-and-overlays) and its
+  [small scale flex zone](https://zoningbylaw.edmonton.ca/part-2-standard-zones-and-overlays/residential-zones/220-rsf-small-scale-flex-residential-zone),
+  and the City's [*Infill Information Sheet*](https://www.gov.edmonton.ab.ca/sites/default/files/public-files/Infill-Information-Sheet.pdf).
+- **How long the first ones stay** (`src/succession.py`: only a plant recorded as living a year or
+  two gives way): on Fireweed, NRCS —
+  [plant guide](https://webarchive.library.unt.edu/web/20170128032954/https://www.nrcs.usda.gov/Internet/FSE_PLANTMATERIALS/publications/wapmspg12854.pdf)
+  and the US Forest Service — [FEIS](https://research.fs.usda.gov/feis/species-reviews/chaang);
+  what "short" means there, USDA — [the characteristics of the PLANTS Database](https://plants.usda.gov/assets/docs/Charinfo.pdf);
+  on Pearly Everlasting, [University of Minnesota](https://conservancy.umn.edu/bitstream/handle/11299/208642/Anaphalis%20margaritiacea%20-%20New%20Crop%20Report.pdf).
+- **The Canada Anemone's poison**, whose rating had been lost with its old name
+  (`scripts/apply_safety_tags.py`): [Cornell on ranunculoside](https://poisonousplants.ansci.cornell.edu/toxicagents/ranunculoside.html),
+  [Botanical Dermatology Database, Ranunculaceae](https://www.botanical-dermatology-database.info/BotDermFolder/RANU.html).
+
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)
 - Paul Stamets — *Mycelium Running* (2005)

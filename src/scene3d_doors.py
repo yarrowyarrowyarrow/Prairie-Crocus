@@ -356,6 +356,14 @@ class DoorStrip(QWidget):
         self._say_moment()
         self._fit_row(self.door())
 
+    def whole_width(self) -> int:
+        """How wide the strip is with every word of its first row, in this
+        computer's letters: a window of its own opens at it. Two px over, for
+        🌼, whose width is reckoned from its words until it shows its sign."""
+        for child in self.findChildren(QWidget):    # its letters, not Qt's
+            child.ensurePolished()
+        return self._full_width() + 2
+
     def _full_width(self) -> int:
         """What row 1 needs with every word on it: the doors' names, the
         moment's three lists, and ⧉ and ✕ when they show."""

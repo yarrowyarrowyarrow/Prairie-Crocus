@@ -128,7 +128,9 @@ class TestScene3DWindow(unittest.TestCase):
         return win, captured
 
     def _shown(self, win):
-        win.resize(960, 700)
+        # As it opens on a screen with room: the tests' is 800 px wide.
+        from src.scene3d_doors_flow import open_width
+        win.resize(open_width(win), 700)
         win.show()
         for _ in range(5):
             self._app.processEvents()
@@ -280,6 +282,29 @@ class TestScene3DWindow(unittest.TestCase):
                 self.assertGreaterEqual(w.height(), 24, name)
             self.assertLessEqual(win.minimumSizeHint().width(), 960, door)
         self.assertFalse(win.doors.fine_row.isVisible())
+
+    def test_it_opens_as_wide_as_its_words(self):
+        """V5.20. A laptop's 960 px, and more where the letters are wider:
+        a few px short, it opened with a sign for each door. Which letters a
+        computer has is not ours to say, so they are made wider here."""
+        from unittest import mock
+        from src import window_place
+        from src.scene3d_doors_flow import OPENS, open_width
+        from src.ui_style import WINDOW_STYLE
+        with mock.patch.object(window_place, "fit") as fit:
+            win, _captured = self._window()
+        fit.assert_called_once_with(win, open_width(win), 700)
+        self.assertGreaterEqual(open_width(win), OPENS)
+        win.setStyleSheet(WINDOW_STYLE + "QWidget, QPushButton, QToolButton,"
+                                         " QComboBox { font-size: 18px; }")
+        wide = open_width(win)
+        self.assertGreater(wide, OPENS)
+        self._shown(win)
+        self.assertEqual(win.width(), wide)
+        self.assertFalse(win.doors.is_narrow())
+        win.resize(wide - 4, 700)
+        self._app.processEvents()
+        self.assertTrue(win.doors.is_narrow(), "no wider than it needs")
 
     def test_every_tool_is_behind_one_door(self):
         """Nothing the window had is gone: each control is in one door's

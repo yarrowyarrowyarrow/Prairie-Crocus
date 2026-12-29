@@ -44,6 +44,19 @@ BESIDE = ("◫ Beside the map",
           "on the map shows here as it is made, and ⧉ brings the window back")
 
 
+#: How wide the window opens where its words need no more: a laptop's.
+OPENS = 960
+
+
+def open_width(win) -> int:
+    """How wide a window of its own opens: :data:`OPENS`, or what the first
+    row's words need in this computer's letters. A few px short of that it
+    opened folded, each door a bare sign, on a screen with room to spare
+    (V5.20, in the wide letters many a Linux has)."""
+    ends = win.layout().contentsMargins()
+    return max(OPENS, win.doors.whole_width() + ends.left() + ends.right())
+
+
 def build(win, fine) -> DoorStrip:
     """The strip, filled from ``win``'s controls. ``fine`` is the ⚙ row's
     settings, ``(label, control, value or None, stretch)`` each."""
