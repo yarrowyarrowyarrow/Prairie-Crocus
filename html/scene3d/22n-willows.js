@@ -851,7 +851,7 @@
     const S = T.hung[o.stage][o.kind], rnd = o.rnd, band = o.v % T.rise.length, of = (seed, j) => mulberry32(seed + 7919 * j);
     // (On a twig that dips, short of the part's end by as far as a catkin off its tip hangs on past it.)
     const L = Math.min(o.H * 0.97, o.H * 1.05 - Math.max(0, -Math.sin(T.rise[band])) * S.len[1]);
-    const line = (at, d0, down, len) => handPath(at, d0, down, len, B.n(6, 3), 0.55);
+    const line = (at, d0, down, len, turn) => handPath(at, d0, down, len, B.n(6, 3), turn || 0.55);
     if (!UPON[o.stage]) {
       const n = S.each[o.v % S.each.length], spin = rnd() * 6.283, seed = Math.floor(rnd() * 1e6);
       for (let j = 0; j < n; j++) {
@@ -869,7 +869,8 @@
       for (let j = 0; j < n; j++) {
         const own = of(nd.seed, j + 1), f = handRing(s.t, nd.a * 6 + j * 6.2832 / n, 0.7), len = S.len[0] + (S.len[1] - S.len[0]) * own();
         const lean = _hdUnit(_hdAdd(down, [0.16 * (own() - 0.5), 0.16 * (own() - 0.5), 0.16 * (own() - 0.5)]));
-        tassel(B, line(_hdAdd(s.at, _hdMul(f.t, 0.003)), _hdUnit(_hdAdd(f.t, _hdMul(down, 0.5))), lean, len), len, S, all, own);
+        const near = len > 0.08 ? 0.55 * Math.pow(0.08 / len, 4) : 0;        // (a long one turns down as near its bud as a short one)
+        tassel(B, line(_hdAdd(s.at, _hdMul(f.t, 0.003)), _hdUnit(_hdAdd(f.t, _hdMul(down, 0.5))), lean, len, near), len, S, all, own);
       }
     });
   }
