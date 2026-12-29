@@ -305,6 +305,9 @@
   const sliver = (B, ...a) => handSliver(B.pig, ...a);
   const pod = (B, ...a) => handPod(B.pig, ...a);
   const frill = (B, ...a) => handFrill(B.pig, ...a);
+  // The Narrow-leaf Willow (V5.16): the Sandbar Willow's catkins, for the two were one species until lately, on its own greyer
+  // twigs (yellow, in twos and threes at the ends of leafy shoots: 377462831, 36452549, 110211684; in seed 117732926).
+  KINDS['salix exigua'] = { ...KINDS['salix interior'], twigA: '#a29479', twigB: '#94573a' };
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
@@ -902,10 +905,6 @@
     if (y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 && !(y.bloom >= 0 && y.bloom <= 1) && !((p.opacity == null ? 1 : p.opacity) < 0.25)) return SEEDS[kind] || '';
     return (K.year && K.year[s]) || s;
   };
-
-  // The Narrow-leaf Willow (V5.16): the Sandbar Willow's catkins, for the two were one species until lately, on its own greyer
-  // twigs (yellow, in twos and threes at the ends of leafy shoots: 377462831, 36452549, 110211684; in seed 117732926).
-  KINDS['salix exigua'] = Object.assign({}, KINDS['salix interior'], { twigA: '#a29479', twigB: '#94573a' });
 
   for (const key in KINDS) {
     const K = KINDS[key];

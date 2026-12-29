@@ -15,7 +15,9 @@ Under Node, on the real chunks (``html/scene3d/22g-conifers.js``):
   spurs they stood on;
 * a spruce's limbs are tiers inside its outline, widest at the foot, none of
   them underground; a pine is a cone while it is young and not when it is old;
-* a low juniper has shoots all over it, not round its rim.
+* a low juniper has shoots all over it, not round its rim;
+* one with an outline of its own keeps to it: a fir is a spire with a steeple, a
+  Douglas fir is blunt, a lodgepole pine is a column (V5.16).
 
 With ``--all`` the real viewer draws them (``html/sprig_probe.html``): as full
 from every side, one colour near and far, a juniper bronze in winter, a
@@ -43,6 +45,8 @@ KINDS = {
     "picea glauca": ("needle", 0.018, 0.3), "picea mariana": ("needle", 0.01, 0.22),
     "pinus banksiana": ("needle", 0.03, 0.42), "larix laricina": ("needle", 0.025, 0.38),
     "juniperus communis": ("awl", 0.012, 0.22), "juniperus horizontalis": ("scale", 0.005, 0.12),
+    "pinus contorta": ("needle", 0.05, 0.5), "pseudotsuga menziesii": ("needle", 0.025, 0.34), "abies balsamea": ("needle", 0.02, 0.3),
+    "juniperus scopulorum": ("scale", 0.006, 0.12),        # (recorded 2 mm: a branch end is built of none under 6, 22d-woodysprays.js)
 }
 
 
@@ -63,7 +67,7 @@ const needles = (B) => {
 };
 for (const sp in KINDS) {
   const [shape, L, h] = KINDS[sp], p = { species: sp, genus: sp.split(' ')[0], drawn: { leaf_m: L, leaf_shape: shape } }, row = sprigRowFor(p);
-  const got = out[sp] = { row: { borne: row.needle.borne, long: row.needle.long || 1, held: row.needle.held, needled: row.needled }, ends: [] };
+  const got = out[sp] = { row: { borne: row.needle.borne, long: row.needle.long || 1, held: row.needle.held, needled: row.needled, comb: row.needle.comb || 0 }, ends: [] };
   SPRIG_HANGS.forEach((hang, i) => {
     const g = _hdUnit(hang), how = { px: 400 }, full = sprigBuild(row, L, h, g, 77 + i, how), bare = sprigBuild(row, L, h, g, 77 + i, { px: 400, leafy: false });
     const small = sprigBuild(row, L, h, g, 77 + i, { px: 60 }), again = sprigBuild(row, L, h, g, 77 + i, how);
@@ -115,13 +119,24 @@ class ABranchEndOfNeedles(unittest.TestCase):
                 self.assertLess(end["longest"], 1.35 * life)
 
     def test_they_stand_all_round_their_twig(self):
-        """A twig of needles is a brush with thickness, not a comb."""
+        """A twig of needles is a brush with thickness, not a comb; and a
+        fir's are combed, but not to a card's flatness."""
         for which, row, _leaf, _length, end in self._ends():
             if row["borne"] == "scale":
                 continue                                    # pressed to a cord
             with self.subTest(which):
-                self.assertGreater(end["before"], 0.12, "none toward the eye")
-                self.assertGreater(end["behind"], 0.06, "none away from it")
+                self.assertGreater(end["before"], 0.12 if not row["comb"] else 0.02, "none toward the eye")
+                self.assertGreater(end["behind"], 0.06 if not row["comb"] else 0.01, "none away from it")
+
+    def test_a_firs_are_combed_to_two_sides(self):
+        """Fewer of them stand out of their twig's own plane than a spruce's
+        (322665353, 588723901)."""
+        def out_of_plane(species):
+            ends = self.got[species]["ends"]
+            return sum(e["before"] + e["behind"] for e in ends) / len(ends)
+        spruce = out_of_plane("picea glauca")
+        self.assertLess(out_of_plane("abies balsamea"), 0.75 * spruce)
+        self.assertLess(out_of_plane("pseudotsuga menziesii"), 0.9 * spruce)
 
     def test_a_pines_are_clumps_at_the_ends_of_its_shoots(self):
         """*"Needles should be in clumps."* Theirs are kept for two or three
@@ -192,7 +207,7 @@ function limbs(sp, form, H, R, base, age, seed, young) {
   const row = sprigRowFor({ species: sp, genus: sp.split(' ')[0], drawn: { leaf_m: 0.018, leaf_shape: 'needle' } });
   wood = [];
   const P = { H, R, base, form, tier: age, tiers: row.tier, low: row.low, cards: 1500, budget: 9000, young: young || 0 };
-  const G = { P, rng: mulberry32(seed || 9), S: null, tube: 0.01, shoots: [], env: (t) => crownEnvelope(form, t, base) };
+  const G = { P, rng: mulberry32(seed || 9), S: null, tube: 0.01, shoots: [], env: row.tier && row.tier.shape ? (t) => tierShape(row.tier.shape, t, base) : (t) => crownEnvelope(form, t, base) }, env = G.env;
   if (row.low) _wdLow(G); else _crTiers(G, [{ pts: [[0, 0, 0], [0, H / 2, 0], [0, H, 0]], r: 0.0095 * H, y1: H }]);
   const all = wood.concat(...G.shoots.map((s) => [s.a, s.b]));
   // How far out its shoots end, by tenths of the height and by rings of one area.
@@ -206,13 +221,15 @@ function limbs(sp, form, H, R, base, age, seed, young) {
            whorls: G.shoots.filter((s) => s.a[1] < 0.5 * H && Math.hypot(s.b[0], s.b[2]) > 0.75 * R).map((s) => (s.b[1] - s.a[1]) / Math.hypot(s.b[0] - s.a[0], s.b[2] - s.a[2])).sort((a, b) => a - b),
            leader: H - G.shoots[G.shoots.length - 1].a[1],
            out: by.map((l) => { l.sort((a, b) => a - b); return l.length ? l[Math.floor(0.9 * l.length)] : null; }), rings: rings.map((n) => n / G.shoots.length),
-           dark: [G.out([0, 0.4 * H, 0]), G.out([R * crownEnvelope(form, 0.4, base), 0.4 * H, 0])] };
+           dark: [G.out([0, 0.4 * H, 0]), G.out([R * env(0.4), 0.4 * H, 0])] };
 }
 console.log(JSON.stringify({
   spruce: limbs('picea glauca', 'conical', 25, 3.75, 0.02, 1), small: limbs('picea glauca', 'conical', 3, 0.9, 0.02, 0.4),
   black: limbs('picea mariana', 'spire', 15, 2.25, 0.05, 1), larch: limbs('larix laricina', 'conical', 20, 3, 0.15, 1),
   seedling: limbs('picea glauca', 'conical', 0.5, 0.15, 0.02, 0.02, 9, 1), blackling: limbs('picea mariana', 'spire', 0.5, 0.15, 0.05, 0.033, 9, 1),
   pine: limbs('pinus banksiana', 'irregular', 15, 2.25, 0.4, 1), young: limbs('pinus banksiana', 'irregular', 4, 0.8, 0.1, 0.4),
+  lodgepole: limbs('pinus contorta', 'oval', 25, 3, 0.35, 1), sapling: limbs('pinus contorta', 'oval', 4, 0.7, 0.1, 0.4), douglas: limbs('pseudotsuga menziesii', 'conical', 30, 3.75, 0.1, 1),
+  fir: limbs('abies balsamea', 'conical', 20, 3.75, 0.02, 1), rocky: limbs('juniperus scopulorum', 'conical', 8, 2.25, 0.02, 1),
   common: limbs('juniperus communis', 'mat', 1.5, 1.125, 0, 1), creeping: limbs('juniperus horizontalis', 'mat', 0.3, 1.125, 0, 1) }));
 """
 
@@ -272,6 +289,22 @@ class HowTheirLimbsAreBorne(unittest.TestCase):
         young, grown = ([v for v in self.got[k]["out"] if v is not None] for k in ("young", "pine"))
         self.assertLess(young[-2], 0.6 * max(young[:3]))
         self.assertGreater(grown[-2], 0.6 * max(grown[:3]))
+
+    def test_each_keeps_to_its_own_outline(self):
+        """Not one cone at four widths (V5.16): the fir's top is a steeple, the
+        Douglas fir's and the pine's are blunt, and the pine is widest a third
+        of the way up what it has."""
+        out = {name: self.got[name]["out"] for name in ("lodgepole", "douglas", "fir", "rocky")}
+        self.assertLess(out["fir"][8], 0.45)
+        for name in ("lodgepole", "douglas", "rocky"):
+            with self.subTest(name):
+                self.assertGreater(out[name][8], 1.25 * out["fir"][8], "no blunter than a fir")
+        self.assertEqual([v for v in out["lodgepole"][:3] if v is not None], [], "needles down a bare trunk")
+        self.assertGreater(out["lodgepole"][7], 0.7 * max(v for v in out["lodgepole"] if v is not None), "a cone, not a column")
+
+    def test_a_lodgepole_pine_is_a_cone_while_it_is_young(self):
+        young = [v for v in self.got["sapling"]["out"] if v is not None]
+        self.assertLess(young[-2], 0.65 * max(young[:3]))
 
     def test_a_low_juniper_is_leafy_all_over(self):
         """*"It looks disconnected"*: spokes, with a ring of leaves at their

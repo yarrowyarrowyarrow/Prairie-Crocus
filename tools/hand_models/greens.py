@@ -45,7 +45,9 @@ ROOT = Path(__file__).resolve().parents[2]
 LEAVES = ROOT / "html" / "scene3d" / "22c-leafrows.js"
 #: Corrected all the way (see above).
 WHOLE = {"larix laricina", "pinus banksiana", "shepherdia canadensis",
-         "ledum groenlandicum", "salix interior", "betula papyrifera"}
+         "ledum groenlandicum", "salix interior", "betula papyrifera",
+         "pinus contorta", "pseudotsuga menziesii", "abies balsamea",
+         "juniperus scopulorum", "artemisia cana"}
 #: Where the crown stands in a picture of a whole plant, as shares of it.
 CROWN = (0.2, 0.05, 0.8, 0.75)
 

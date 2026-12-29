@@ -501,8 +501,10 @@ console.log(JSON.stringify(out));
                     if first and _within(k, first, last) and "fruit" in year:
                         # A month recorded in both (a bracted honeysuckle's July) is its flowers' last beside its first fruit.
                         # And the last of several may be its going over: an elm's seeds, green in May, are straw in June (V5.02).
-                        both = (start and _within(k, start, end)) or (first != last and k == last)
-                        self.assertIn(stage, ("fruit", "late") if both else ("fruit",), f"month {k}")
+                        # A narrow-leaf willow's May, recorded as both, is one of flower (V5.16).
+                        flowering = bool(start) and _within(k, start, end)
+                        both = flowering or (first != last and k == last)
+                        self.assertIn(stage, ("fruit",) + ("late",) * both + ("flower",) * flowering, f"month {k}")
                     if stage in ("green", "turn"):
                         self.assertFalse(start and _within(k, start, end), f"month {k}: still in flower")
                         if first:

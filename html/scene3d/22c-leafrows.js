@@ -345,12 +345,13 @@ const LEAF_BY_SPECIES = {
 // the tone curve took the blue out of it after: a currant's leaf had two thirds
 // of the blue a currant's leaf has, and looked like plastic.
 const LEAF_TINTS = {
-  'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
+  'abies balsamea': [1.7, 1.66, 1.8], 'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
   'betula occidentalis': [0.98, 1, 1.05], 'betula papyrifera': [1.09, 1, 1.82],
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],
   'crataegus chrysocarpa': [1.58, 1, 1.93], 'dasiphora fruticosa': [0.89, 1, 1.13],
-  'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
+  'juniperus scopulorum': [1.66, 1.46, 1.42], 'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
+  'pinus contorta': [1.72, 1.7, 2.2], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
   'populus balsamifera': [1.43, 1, 1.1], 'populus tremuloides': [1.3, 1, 1.09],
   'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75],
   'ribes glandulosum': [1.32, 1, 2.04], 'ribes hudsonianum': [1.47, 1, 1.86], 'ribes lacustre': [1.58, 1, 1.52],

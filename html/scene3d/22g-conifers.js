@@ -59,13 +59,16 @@
 // lowest set out; `shape` its own outline, where the catalogue's word for one is
 // too coarse: how wide it is from its lowest limb to its top, evenly up it, a
 // share of its widest (`tierShape`); `cone`, that it is a cone while it is
-// young, whatever it grows into. `low`: the same for a juniper's
+// young, whatever it grows into; `whorl` over what share of a gap one whorl's
+// limbs leave, less for limbs in layers with the sky between them; `crest` how
+// much closer its side branches stand toward the top, where limbs are short and
+// a trunk showed through (a fir's steeple). `low`: the same for a juniper's
 // (`_wdLow`), with how many `limbs`, how high its `edge` stands to its middle,
 // how many lie along the ground (`skirt`), how steeply a limb sets out
 // (`rise`), how far its wood lies under its leaves (`sink`, metres), and the
 // share of a limb from the root that shows any (`wood`).
 
-const TIER_BASE = { gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, climb: 0.45, per: 2.2 };
+const TIER_BASE = { whorl: 0.7, gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, climb: 0.45, per: 2.2 };
 const NEEDLE_BASE = {
   aspect: 0.7, stalk: 0, side: 0.022, angle: 0.85, taper: 0.8, sub: 0.03, plane: 0.45, climb: 0.15, least: 5, clump: 0.022,
   back: [1, 1, 1], flip: 0, gloss: 0.3, through: 0.22, open: 1, dark: 0.42, inner: 0.22, tint: [1.62, 1.36, 1.25],
@@ -87,19 +90,19 @@ const NEEDLE_BY_SPECIES = {
     twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
   // The Jack Pine's kin (V5.16): pairs half as long again and kept for longer, a hand or two of each shoot a brush, on
   // short limbs that climb: a narrow yellow-green column beside the dark spruces (180617017, 465824131, 603535494).
-  'pinus contorta': { tier: { gap: 0.46, each: 5, low: 0.05, high: 0.95, sag: 0.05, lift: 0.2, bare: 0.2, wide: 0.44, side: 0.9, hang: -0.3, uneven: 0.42, flat: 1.4, up: 0.45, per: 2.4, cone: 1, shape: [0.62, 0.88, 1, 0.98, 0.9, 0.78, 0.6, 0.36, 0.1] },
+  'pinus contorta': { tier: { gap: 0.5, each: 5, low: 0.05, high: 0.95, sag: 0.05, lift: 0.2, bare: 0.2, wide: 0.44, side: 0.9, hang: -0.3, uneven: 0.42, flat: 1.4, up: 0.45, per: 2.4, cone: 1, whorl: 0.45, crest: 0.25, shape: [0.62, 0.88, 1, 0.98, 0.9, 0.78, 0.6, 0.36, 0.1] },
     aspect: 0.9, ring: { year: 0.13, many: 3, share: 0.82 }, angle: 0.85, plane: 1, climb: 0.6, clump: 0.06, open: 1, through: 0.24, gloss: 0.35,
     needle: { borne: 'pair', wide: 0.0014, per: 560, stand: 0.62, sweep: 0.3, bow: 0.28, held: 0.22, new: 0.25, vee: 0.22 },
     twig: { col: '#a8683c', old: '#7d6656', r: 0.0028, zig: 0.02 }, bud: { len: 0.014, wid: 0.0055, col: '#8f4a2c' } },
   // Soft and flat, most to the two sides of a tan twig, in sprays that hang from limbs in layers, the sky between them
   // and their ends turned up; a round top (102119061, 159545535, 482637536).
-  'pseudotsuga menziesii': { tier: { gap: 0.52, each: 5, low: -0.16, high: 0.72, sag: 0.12, lift: 0.26, bare: 0.1, wide: 0.42, hang: 0.42, uneven: 0.5, flat: 1.0, up: 0.55, shape: [0.86, 1, 0.97, 0.9, 0.8, 0.68, 0.53, 0.34, 0.1] },
+  'pseudotsuga menziesii': { tier: { gap: 0.95, each: 7, low: -0.12, high: 0.72, sag: 0.12, lift: 0.3, bare: 0.1, wide: 0.44, hang: 0.3, uneven: 0.4, flat: 0.8, up: 0.65, whorl: 0.3, crest: 0.4, shape: [0.88, 1, 0.93, 0.83, 0.72, 0.6, 0.46, 0.31, 0.1] },
     aspect: 0.66, taper: 0.7, side: 0.03, angle: 0.85, plane: 0.75, climb: 0.1, sub: 0.038, clump: 0.036, back: [1.08, 1.12, 1.25], inner: 0.18,
-    needle: { comb: 0.45, wide: 0.0016, per: 1350, stand: 1.05, sweep: 0.4, new: 0.45 },
+    needle: { comb: 0.55, wide: 0.0016, per: 1350, stand: 1.05, sweep: 0.4, new: 0.45 },
     twig: { col: '#b08a5c', old: '#85735f', r: 0.0014 }, bud: { len: 0.0085, wid: 0.0034, col: '#7a4630' } },
   // Blunt and flat, in two ranks like the teeth of a comb, dark and shining with two white lines beneath, in flat ferny
   // sprays on close whorls: an even spire with a steeple for a top (322665353, 266620436, 52682838).
-  'abies balsamea': { tier: { gap: 0.3, each: 6, low: -0.14, high: 0.8, sag: 0.05, lift: 0.12, wide: 0.44, hang: 0.06, uneven: 0.2, flat: 0.5, up: 0.85, shape: [0.94, 1, 0.88, 0.74, 0.59, 0.44, 0.29, 0.15, 0.03] },
+  'abies balsamea': { tier: { gap: 0.36, each: 7, low: -0.14, high: 0.8, sag: 0.05, lift: 0.12, wide: 0.44, hang: 0.06, uneven: 0.2, flat: 0.5, up: 0.85, whorl: 0.35, crest: 0.6, shape: [0.94, 1, 0.88, 0.74, 0.59, 0.44, 0.29, 0.15, 0.03] },
     aspect: 0.7, taper: 0.75, side: 0.036, angle: 0.8, plane: 0.22, climb: 0.08, sub: 0.042, clump: 0.036, back: [1.25, 1.3, 1.6], gloss: 0.45,
     needle: { comb: 0.72, wide: 0.0017, per: 1350, stand: 1.15, sweep: 0.3, bow: 0.1, new: 0.3 },
     twig: { col: '#b39a78', old: '#8d8377', r: 0.0015 }, bud: { len: 0.004, wid: 0.0036, col: '#8a5638' } },
@@ -118,7 +121,7 @@ const NEEDLE_BY_SPECIES = {
     twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0009, zig: 0.03 }, bud: { len: 0 } },
   // The same cords on a tree (V5.16): steep limbs from the ground up, each ending in a flame of its own, grey-green and
   // olive in winter (630238520, 559055635, 623222316).
-  'juniperus scopulorum': { tier: { gap: 0.2, each: 5, low: 0.5, high: 1.25, sag: 0, lift: 0.14, bare: 0.12, wide: 0.36, side: 0.7, hang: -0.5, uneven: 0.5, flat: 1.1, up: 0.6, climb: 0.9, per: 2.2, shape: [0.72, 0.95, 1, 0.94, 0.84, 0.7, 0.54, 0.34, 0.1] },
+  'juniperus scopulorum': { tier: { gap: 0.2, each: 5, low: 0.34, high: 1.25, sag: 0, lift: 0.14, bare: 0.12, wide: 0.36, side: 0.7, hang: -0.5, uneven: 0.5, flat: 1.1, up: 0.6, climb: 0.9, per: 2.2, shape: [0.9, 1, 0.97, 0.9, 0.8, 0.67, 0.52, 0.33, 0.1] },
     dark: 0.5, inner: 0.32, winter: [1.05, 0.88, 0.62], aspect: 0.6, side: 0.02, angle: 0.62, taper: 0.6, sub: 0.013, plane: 0.8, climb: 0.25, clump: 0.016, through: 0.24, gloss: 0.2,
     needle: { borne: 'scale', long: 0.5, wide: 0.0012, per: 1900, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.3 },
     twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0008, zig: 0.03 }, bud: { len: 0 } },
@@ -290,7 +293,7 @@ function _crTiers(G, trunks) {
   if (cone) G.env = (t) => (t < P.base * 0.98 ? 0 : cone * (0.12 + 0.88 * crownEnvelope('conical', t, P.base)) + (1 - cone) * own(t));
   for (let g = 0; g < groups; g++) {
     for (let k = 0; k < T.each; k++) {
-      const y = y0 + (y1 - y0) * (g + 0.5 + (rng() - 0.5) * 0.7) / groups, u = _wdClamp((y - y0) / (y1 - y0), 0, 1);
+      const y = y0 + (y1 - y0) * (g + 0.5 + (rng() - 0.5) * T.whorl) / groups, u = _wdClamp((y - y0) / (y1 - y0), 0, 1);
       const a = turn + g * 2.39996 + (k + (rng() - 0.5) * 0.5) * 6.2832 / T.each, e = low + (high - low) * Math.pow(u, 1.3) + (rng() - 0.5) * 0.24;
       const A = _crAt(tr.pts, y / tr.y1), dir = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)];
       // As long as the outline lets it be where it ends, and most a little less.
@@ -327,14 +330,14 @@ function _crTiers(G, trunks) {
 // as the crown's cards will clothe.
 function _crClothe(G, limbs, T) {
   const P = G.P, rng = G.rng, up = [0, 1, 0], shade = 0.6;
-  const all = limbs.reduce((s, q) => s + q.l, 0), every = _wdClamp(all / Math.max(1, P.cards / T.per - limbs.length), 0.05, 0.4);
+  const thick = (u) => 1 - (T.crest || 0) * u, all = limbs.reduce((s, q) => s + q.l / thick(q.u), 0), every = _wdClamp(all / Math.max(1, P.cards / T.per - limbs.length), 0.05, 0.4);
   for (const { pts, l, r, u } of limbs) {
     // (A juniper's limbs are under its leaves, and only seen near the root.)
     const wood = T.sink ? [0, 1, 2, 3].map((i) => { const q = _crAt(pts, i / 3 * T.wood); return i ? [q[0], Math.max(0.01, q[1] - T.sink), q[2]] : q; }) : pts;
     if (r > 2.2 * G.tube) _crTube(G.S, wood, r, r * 0.2, 4, shade);
     else for (let i = 0, m = 3 + Math.round(_wdClamp(1.5 * l, 0, 3)); i < m; i++) woodStrip(G.S, _crAt(wood, i / m), _crAt(wood, (i + 1) / m), r * (1 - 0.8 * i / m), r * (1 - 0.8 * (i + 1) / m), shade);
     G.shoots.push({ a: _crAt(pts, 0.74), b: pts[pts.length - 1] });
-    const n = Math.max(1, Math.round((0.93 - T.bare) * l / every)), first = rng() < 0.5 ? 1 : -1;
+    const n = Math.max(1, Math.round((0.93 - T.bare) * l / (every * thick(u)))), first = rng() < 0.5 ? 1 : -1;
     for (let j = 0; j < n; j++) {
       const s = T.bare + (0.93 - T.bare) * (j + 0.2 + 0.6 * rng()) / n, d = _crDir(pts, s), across = _lbUnit(_lbCross(d, up)), side = (j % 2 ? 1 : -1) * first;
       const b = T.wide * l * Math.min(1, 0.5 + (s - T.bare) / 0.3) * Math.pow(1 - s, 0.7) * (0.7 + 0.6 * rng()) + 0.03, w = T.side * (1 - 0.3 * s) * (0.8 + 0.4 * rng());
