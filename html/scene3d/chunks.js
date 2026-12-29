@@ -334,6 +334,10 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15zzzf-coltsfoot.js',
   // The grasses that stand in the wild landscapes: three fescues, trisetum, two bluegrasses, manna grass, sideoats grama (V5.15, F501).
   'scene3d/15zzzg-wildgrasses.js',
+  // The mountain avens: mats of scalloped leaves, a yellow bell or a white star, and feathered heads (V5.15, F501).
+  'scene3d/15zzzh-mountainavens.js',
+  // Scarlet globemallow: cut grey leaves and short spikes of orange-red cups (V5.15, F501).
+  'scene3d/15zzzi-globemallow.js',
   // V2.43: click-to-plant in the reference sandboxes, and the QWebChannel
   // the viewer never had. Last on purpose — its pointer handlers must
   // register after 10-inspect.js's so both see the same click.

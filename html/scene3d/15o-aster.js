@@ -394,7 +394,7 @@
     // The leafy aster (V5.15). `shag`: how many bracts stand off its bell, how long (of the bell's height), how wide (of its
     // radius) and how far off, radians.
     'symphyotrichum foliaceum': {
-      ray0: '#cbc5f3', ray1: '#a69ce8', rayB: '#b5ade9', rays: [34, 8], reach: [2.75, 0.45], broad: 0.52, old: 0.75, eye: 1.45, crown: 44, lip: '#ffd84a', blunt: 0.4, steps: 4,
+      ray0: '#cbc5f3', ray1: '#a69ce8', rayB: '#b5ade9', spent: '#7a64a8', rays: [34, 8], reach: [2.75, 0.45], broad: 0.52, old: 0.75, eye: 1.45, crown: 44, lip: '#ffd84a', blunt: 0.4, steps: 4,
       stems: [7, 6, 4], out: 0.24, lean: 0.2, head: 0.005, leaves: [13, 7], vary: [0.72, 0.26],
       leaf: { len: 0.15, most: 0.085, wide: 0.3, foot: 0.72, stalk: 0, teeth: 0, fade: 0.35, peak: 0.42, droop: 0.15, tip: 0.95, lean: 0.75 },
       basal: 9, ground: { most: 0.11, len: 0.19, wide: 0.24, stalk: 0.45, peak: 0.6, foot: 0.22 },
@@ -444,7 +444,7 @@
         discDeep: handRgb(T.disc ? T.disc[2] : '#9a7a1e'),
         cup0: handRgb(T.cup0 || '#c6d2aa'), cup1: handRgb(T.cup1 || '#4f7b3a'),
         stem0: handRgb(T.stem0 || '#7a4a52'), stem1: handRgb('#7f9a66'), dry: handRgb('#7d6a55'),
-        pappus: handRgb('#e9dcc4'), spent: handRgb('#9a8d86'),
+        pappus: handRgb('#e9dcc4'), spent: handRgb(T.spent || '#9a8d86'),
       };
       if (T.fringe) Object.assign(T.C, { eye: handRgb(T.fringe.eye || '#ee9400'), straw: handRgb('#ecd489'), thread: handRgb('#e2d3b0'), button: handRgb('#a98455'), shut: handMix(handRgb('#f6efdc'), handRgb(T.ray0), 0.3) });
     }

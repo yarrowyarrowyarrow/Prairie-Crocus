@@ -115,9 +115,10 @@ function handSolid(B, H) {
 """
 #: How tall and how wide tests/test_hand_models.py builds every model, whatever the plant's own size.
 SUITE_SIZE = [0.6, 0.5]
-#: Node runs to share the models between: with 101 made, all of them in one passed
-#: `run_node`'s minute while a suite was running beside it (V4.80).
-RUNS = 4
+#: Node runs at a time, and the most models to one of them: with 101 made, all of them in one
+#: passed `run_node`'s minute while a suite was running beside it (V4.80), and with 260 a quarter
+#: of them did while pictures were being taken (V5.15).
+RUNS, SHARE = 4, 20
 
 _JS = MEASURES + SOLID + """
 const CHUNKS = %s, BROKEN = [];
@@ -174,7 +175,8 @@ def built(viewer: str, chunks: list, want: dict, solids: bool = False) -> dict:
     its kit and what that needs, ``chunks`` its models, [name, source] each.
     ``solids``: their solid shade too, a second or two more for each plant."""
     from tests._support import run_node
-    shares = [dict(list(want.items())[i::RUNS]) for i in range(min(RUNS, len(want)))]
+    n = max(min(RUNS, len(want)), -(-len(want) // SHARE))
+    shares = [dict(list(want.items())[i::n]) for i in range(n)]
     with ThreadPoolExecutor(RUNS) as pool:
         done = list(pool.map(lambda some: run_node(
             viewer + ("const SOLIDS = true;" if solids else "") + _JS % (json.dumps(chunks), json.dumps(some))), shares))
