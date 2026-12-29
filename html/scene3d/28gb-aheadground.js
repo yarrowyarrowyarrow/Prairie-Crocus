@@ -37,6 +37,7 @@ function groundWants(sc) {
   }
   const open = openGround(sc); if (open && !snow) lies(open);                 // round the yard (V4.97), or a wild landscape (V5.14)
   if (open && TUFTS[open]) want(tuftsOf(open, m));
+  if (open && typeof horizonWants === 'function') horizonWants(sc).forEach(want);            // the trees past a walk
   if (hasFringe(sc) && !snow) want(seasonGround(m) === 'waking' ? 'lawn_asleep_edge' : 'lawn_edge');
   if (sc.street) { lies('road'); lies('sidewalk'); }
   if ((sc.mulch_rings || []).length) lies('mulch');
@@ -88,7 +89,7 @@ function yardMaterials(sc) {
     for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [SURFACE_LOOK[s.kind] ? s.kind : 'custom', s.shore_m && 'shore', s.floor && 'rain_floor']),
       ...(sc.street ? ['road', 'sidewalk'] : []), ...(!snow && firesOnLawn(sc).length ? ['scorch', 'dead_grass'] : [])])) if (kind) siteMat(kind, m);
     siteOpenGround(sc);
-    { const open = openGround(sc); if (open && TUFTS[open]) uprightMat(tuftsOf(open, m), open, null, false); }
+    { const open = openGround(sc); if (open && TUFTS[open]) uprightMat(tuftsOf(open, m), open, null, false); if (typeof horizonWants === 'function') for (const of of horizonWants(sc)) uprightMat(of, 'far', null, false); }
     if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if (hasFringe(sc)) fringeMat(false);
     if (lines.some((k) => k !== 'strip') || _agOwn(sc).length) uprightMat('boards', 'boards', null, snow);
     if (lines.includes('hedge')) uprightMat('sprig_other', 'sprigs', null, snow);

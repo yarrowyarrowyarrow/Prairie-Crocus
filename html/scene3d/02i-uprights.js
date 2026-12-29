@@ -261,7 +261,7 @@ function uprightMat(square, look, tint, snow) {
   if (!made) return null;
   // Only what faces from the sun casts: what faces it is not in its own shade.
   // (Shoots are cut out; grass, `fine`, is there by the share of a pixel it covers, as the plants' own cards are: 15ia-handcards.js.)
-  const how = UPRIGHT_LOOK[look], opts = Object.assign({ shadowSide: THREE.BackSide }, how.flat ? Object.assign({ side: THREE.DoubleSide }, how.fine ? { alphaToCoverage: _hdCardSoft() } : { alphaTest: 0.42 }) : {});
+  const how = UPRIGHT_LOOK[look], opts = Object.assign({ shadowSide: THREE.BackSide }, how.far ? { vertexColors: true } : {}, how.flat ? Object.assign({ side: THREE.DoubleSide }, how.fine ? { alphaToCoverage: _hdCardSoft() } : { alphaTest: 0.42 }) : {});
   const mat = groundLit(new THREE.MeshStandardMaterial(Object.assign({ roughness: 1 }, opts)), made, how, 0, false);
   mat.userData.ground.uGdSnow = { value: snow ? 1 : 0 };
   mat.userData.look = square;
