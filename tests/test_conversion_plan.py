@@ -94,6 +94,21 @@ class TestPlantGrouping(unittest.TestCase):
         y0 = " ".join(self._stage("Year 0").tasks)
         self.assertIn("Fireweed", y0)   # pioneer planted at year 0
 
+    def test_a_shrub_is_planted_once(self):
+        """Pussy Willow came first with the shrubs and then again among the
+        quick starters (V5.13)."""
+        plants = {1: {"id": 1, "common_name": "Pussy Willow",
+                      "plant_type": "shrub",
+                      "permaculture_uses": "early_successional"},
+                  2: _get_plant(2)}
+        sched = cp.build_conversion_schedule(
+            [{"plant_id": 1}, {"plant_id": 2}], get_plant=plants.get)
+        self.assertEqual([(j.words, j.names) for j in sched.stages[0].jobs
+                          if j.names],
+                         [("Plant the shrubs first: 1 kind", ("Pussy Willow",)),
+                          ("Then quick starters, to hold the soil: 1 kind",
+                           ("Fireweed",))])
+
     def test_only_what_lives_a_year_or_two_is_said_to_go(self):
         """V5.13 (F492): the plan said "the quick starters (Fireweed) fill in
         first, then give way", which a fireweed does not."""

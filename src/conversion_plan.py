@@ -125,7 +125,9 @@ def _classify(placed_plants, get_plant) -> dict:
     """Group the design's distinct species by the role they play in the
     conversion: woody structure, pioneers, matrix, self-spreading fill, climax.
     A species can appear in more than one group (a slow climax tree is both
-    'woody' — planted first — and 'climax' — defining the canopy later)."""
+    'woody' — planted first — and 'climax' — defining the canopy later), but in
+    one of the two that are planted in the first year: a Pussy Willow was on
+    both lines, with the shrubs and as a quick starter (V5.13)."""
     woody: list[str] = []
     pioneer: list[str] = []
     brief: list[str] = []
@@ -148,9 +150,9 @@ def _classify(placed_plants, get_plant) -> dict:
         if ptype in ("tree", "shrub", "vine"):
             woody.append(name)
             types.append(ptype)
-        if role == "pioneer":
+        elif role == "pioneer":
             pioneer.append(name)
-        elif role == "climax":
+        if role == "climax":
             climax.append(name)
         if succession.lives_briefly(plant):
             brief.append(name)

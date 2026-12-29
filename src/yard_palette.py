@@ -19,7 +19,7 @@ conversion on open and the scripting API store a kind the same way.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QColorDialog, QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QLabel,
@@ -273,8 +273,17 @@ class YardPalette(QWidget):
                 if item.data(0, Qt.ItemDataRole.UserRole) == key:
                     head.setExpanded(True)
                     self._list.setCurrentItem(item)
+                    self._show_chosen()
+                    # Again once its form has opened and made the list shorter:
+                    # the row a picture had chosen was out of sight (V5.13).
+                    QTimer.singleShot(0, self._show_chosen)
                     return True
         return False
+
+    def _show_chosen(self) -> None:
+        item = self._list.currentItem()
+        if item is not None:
+            self._list.scrollToItem(item)
 
     def set_advanced_tools(self, on: bool) -> None:
         """Custom, with its colours, only with Advanced tools on (V3.21's rule,

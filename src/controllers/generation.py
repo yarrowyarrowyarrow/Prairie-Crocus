@@ -86,6 +86,7 @@ class GenerationController:
             coverage_warns=cov.kind in (region.PROVINCE, region.OUTSIDE),
             areas=yard_overview.where_areas(main._project),
             mulch_rings=bool(site_config.get("plan_mulch_rings")),
+            fullness=site_config.get("plan_fullness") or "now",
             place=pack.short if pack is not None else "",
             advanced=advanced,
             fauna_options=self._fauna_options() if advanced else [],
@@ -110,6 +111,7 @@ class GenerationController:
         stored["priorities"] = goals
         stored["yard_setting"] = dlg.setting()
         stored["plan_mulch_rings"] = dlg.mulch_rings()           # V3.76
+        stored["plan_fullness"] = dlg.fullness()                 # V5.13
         self._mulch = dlg.mulch_rings()
         if dlg.setting() == "front":
             stored["street_side"] = dlg.street_side()

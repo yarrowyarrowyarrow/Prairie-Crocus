@@ -108,7 +108,7 @@ class WhatWasAskedFor(unittest.TestCase):
         app ever sends: seen by planning a yard and reading the box."""
         import inspect
         from src import generate_design_dialog as window
-        self.assertIn("return COVER_TARGETS[self._fullness()]",
+        self.assertIn("return COVER_TARGETS[self.fullness()]",
                       inspect.getsource(window.GenerateDesignDialog.cover))
 
     def test_what_was_asked_for_comes_before_the_reasons(self):
