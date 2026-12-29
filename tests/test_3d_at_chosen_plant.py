@@ -146,19 +146,20 @@ class TheWindow(unittest.TestCase):
             look.assert_not_called()
 
     def test_share_places_its_own_camera(self):
-        """V4.23: the still and before/after place their camera at once and
-        take the picture 450 ms later; opened with a plant's page over the
-        map, the glide to it went on under them, and its card stayed open
-        over the picture."""
+        """V4.23: before/after places its camera at once and takes the picture
+        450 ms later, and a 3D picture is of the view the person finds (F485);
+        opened with a plant's page over the map, the glide to it went on under
+        them, and its card stayed open over the picture."""
         from src import scene3d_window as W
         from src import share_panel
         win = self._win()
         with mock.patch.object(W, "window_for", return_value=win), \
-                mock.patch("src.scene3d_chosen.look") as look:
-            share_panel._open_still("main")
+                mock.patch("src.scene3d_chosen.look") as look, \
+                mock.patch("src.scene3d_picture_flow.find_a_view") as find:
+            share_panel._open_picture("main")
             share_panel._open_before_after("main")
         look.assert_not_called()
-        win._on_presentation_still.assert_called_once_with()
+        find.assert_called_once_with(win)
         win._on_before_after.assert_called_once_with()
 
 

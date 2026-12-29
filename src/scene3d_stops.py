@@ -92,6 +92,12 @@ def when_words(year: int, month: int = 7) -> str:
     return f"Year {year}"
 
 
+def moment_words(year: int, month: int = 7) -> str:
+    """What a picture of that moment is called: "Fifth summer, July" (F485)."""
+    month = min(12, max(1, int(month or 7)))
+    return f"{when_words(year, month)}, {_MONTHS[month]}"
+
+
 def month_words(month: int) -> str:
     """The season's name at a stop, the month's name anywhere else."""
     month = int(month or 0)

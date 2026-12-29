@@ -81,6 +81,7 @@ from src import scene3d_tour_flow as tour_flow
 from src import scene3d_ahead_flow as ahead_flow
 from src import scene3d_garden_flow as garden_flow
 from src import scene3d_make_flow as make_flow
+from src import scene3d_picture_flow as picture_flow
 from src import scene3d_flyover_flow as flyover_flow
 from src import scene3d_settle_flow as settle_flow
 
@@ -90,31 +91,6 @@ PUSH_EVERY_MS = 80
 
 _MONTH_FULL = ["January", "February", "March", "April", "May", "June",
                "July", "August", "September", "October", "November", "December"]
-
-
-def _save_data_url(url: str, path: str) -> bool:
-    """Write a ``data:image/...;base64,`` URL to disk. False if there isn't one."""
-    import base64
-    if not url or "," not in url:
-        return False
-    try:
-        with open(path, "wb") as fh:
-            fh.write(base64.b64decode(url.split(",", 1)[1]))
-        return True
-    except (OSError, ValueError):
-        return False
-
-
-def keep_still(main, path: str, spec: dict) -> bool:
-    """Hold the last presentation still on the main window, as ``(pixmap,
-    caption)``, for the PDF export (F123). False when the file will not load."""
-    from PyQt6.QtGui import QPixmap
-    pixmap = QPixmap(path)
-    if pixmap.isNull():
-        return False
-    caption = (spec.get("caption") or spec.get("title") or "").strip()
-    main._presentation_still = (pixmap, caption)
-    return True
 
 
 class Scene3DWindow(QWidget):
@@ -233,13 +209,13 @@ class Scene3DWindow(QWidget):
         from src.graphics_flow import follow_detail      # V3.84, F267
         follow_detail(self.viewer, self._detail)
 
-        # A render you can put in a proposal (F69), and before / after / in
-        # five years (F76): the Look door's *Save a picture* menu (V4.03).
-        self._still_btn = QAction("🖼 Presentation still…", self)
+        # What is in the window, to keep (F485), and before / after / in five
+        # years (F76): the Look door's *Save a picture* menu (V4.03).
+        self._still_btn = QAction("🖼 This view…", self)
         self._still_btn.setToolTip(
-            "Render this design at print resolution — pick the moment and the "
-            "viewpoint, and save an image for a proposal or a printout")
-        self._still_btn.triggered.connect(self._on_presentation_still)
+            "Save what you see here as a picture, at print size. The plan you "
+            "print next will have it too")
+        self._still_btn.triggered.connect(lambda: picture_flow.save_view(self))
         self._ba_btn = QAction("⏳ Before / after…", self)
         self._ba_btn.setToolTip(
             "Render your yard now, at year 1 and at year 5 as one page — "
@@ -487,89 +463,10 @@ class Scene3DWindow(QWidget):
         through edits and other designs, or *More…*, every one of them."""
         creature_list.on_activated(self, index)
 
-    # ── the presentation still (F69) ────────────────────────────────────────
-
-    def _on_presentation_still(self):
-        """Render the design at print resolution and save it.
-
-        The stills come from the docent script, so the choices on offer are the
-        ones the app already knows how to narrate — "the design at year 12, in
-        August, from the sidewalk" — rather than a bare year/month/camera form.
-        """
-        from PyQt6.QtWidgets import QInputDialog
-        from src import export_place, presentation_still as ps
-
-        stills = ps.presentation_stills(self._main._project)
-        cover = ps.cover_still(self._main._project)
-        options, specs = [], []
-        for st in ([cover] if cover else []) + stills:
-            label = (f"{st['title']} — year {st['year']}, "
-                     f"{_MONTH_FULL[st['month'] - 1]}, {st['camera']}")
-            if label in options:
-                continue
-            options.append(label)
-            specs.append(st)
-        if not options:
-            return
-        choice, ok = QInputDialog.getItem(
-            self, "Presentation still", "Moment and viewpoint:",
-            options, 0, False)
-        if not ok:
-            return
-        spec = specs[options.index(choice)]
-        path = export_place.ask(
-            self, "Save presentation still", export_place.file_name(
-                self._main._project, f"year {spec['year']}", ".png"),
-            "PNG image (*.png)", ".png")
-        if not path:
-            return
-        self._render_still(spec, path)
-
     def _on_before_after(self):
         """Before / after / in five years (F76) — see before_after_flow."""
         from src import before_after_flow
         return before_after_flow.on_before_after(self)
-
-    def _render_still(self, spec, path):
-        """Set the scene to the still's moment, then capture it.
-
-        Two QTimer hops rather than one call: the sliders have to re-push the
-        scene and the camera preset has to land in the viewer before the
-        renderer is asked for a frame, and the bridge is one-directional so
-        there is nothing to await. The sprite gallery's contact sheet chains
-        the same way.
-        """
-        from PyQt6.QtCore import QTimer
-        from src import presentation_still as ps
-        req = ps.render_request(spec)
-        for widget, value in ((self._year, spec["year"]),
-                              (self._month, spec["month"])):
-            widget.blockSignals(True)
-            widget.setValue(value)
-            widget.blockSignals(False)
-        self._update_labels()
-        self._push_scene(now=True)
-        self.viewer.set_camera_preset(req["camera"])
-
-        def _capture():
-            def _done(url):
-                if _save_data_url(url, path):
-                    # Kept for the printed plan (F123, V3.05): the PDF has
-                    # drawn a still page since F69, and nothing ever handed
-                    # it one. Kept the way before_after_flow keeps F76's.
-                    keep_still(self._main, path, spec)
-                    self._main.statusBar().showMessage(
-                        f"Presentation still saved to {path}; the plan you "
-                        "print next will include it", 6000)
-                else:
-                    self._main.statusBar().showMessage(
-                        "Could not render the still — let the 3D view finish "
-                        "loading and try again.", 6000)
-            self.viewer.snapshot(_done, px=req["width"], height=req["height"],
-                                 pixel_ratio=req["pixel_ratio"],
-                                 mime="image/png", quality=1.0)
-
-        QTimer.singleShot(450, _capture)
 
     def _on_controls_changed(self, *_):
         """A slider moved. The labels follow at once; the scene is asked for

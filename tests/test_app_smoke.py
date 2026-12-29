@@ -832,15 +832,14 @@ class TestMainWindowSmoke(unittest.TestCase):
         import tempfile
         from unittest import mock
         from PyQt6.QtGui import QColor, QPixmap
-        from src.scene3d_window import keep_still
+        from src.scene3d_picture_flow import keep
         win = self._win
         self.addCleanup(setattr, win, "_presentation_still", (None, ""))
         png = os.path.join(tempfile.mkdtemp(), "still.png")
         pm = QPixmap(64, 48)
         pm.fill(QColor("#4c7a3a"))
         pm.save(png)
-        self.assertTrue(keep_still(win, png, {"caption": "Year 5, June",
-                                              "title": "Five years on"}))
+        self.assertTrue(keep(win, png, "Fifth summer, June."))
         out = os.path.join(tempfile.mkdtemp(), "design.pdf")
         seen = {}
         with mock.patch("PyQt6.QtWidgets.QFileDialog.getSaveFileName",
@@ -850,7 +849,7 @@ class TestMainWindowSmoke(unittest.TestCase):
             win._on_export_pdf()
         self.assertIsNotNone(seen.get("still_pixmap"))
         self.assertEqual(seen["still_pixmap"].width(), 64)
-        self.assertEqual(seen.get("still_caption"), "Year 5, June")
+        self.assertEqual(seen.get("still_caption"), "Fifth summer, June.")
 
     def test_export_pdf_grabs_the_map_without_the_offline_line(self):
         """V3.19 (QF-6, the review): offline, the map page's line "The map

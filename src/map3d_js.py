@@ -123,9 +123,8 @@ def set_unseen(on: bool) -> str:
 def set_camera_preset(name: str) -> str:
     """JS placing the camera at a named preset (V2.33, F69).
 
-    'overview' | 'orbit' | 'walk' | 'sidewalk' — the docent's own camera
-    vocabulary, which its beats have carried since V2.13 and nothing has read
-    until now, plus the neighbour's-eye view (F77)."""
+    'overview' | 'orbit' | 'walk' | 'sidewalk': the docent's own cameras, and
+    the neighbour's-eye view (F77). Before / after asks for one."""
     return ("window.permaSetCameraPreset && window.permaSetCameraPreset("
             f"{json.dumps(str(name))});")
 

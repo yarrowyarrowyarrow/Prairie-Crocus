@@ -7,14 +7,13 @@ docs/DESIGN_PHILOSOPHY.md.
 The Qt-free half is :mod:`src.before_after`: which panels, which years, which
 camera, what to caption them. This is the half that needs the viewer — set the
 scene to each panel's moment, wait for a frame, capture it, move on — and it
-lives outside ``scene3d_window`` because that file is at 914 lines against a
-950-line ceiling and this is ~90 lines of asynchronous chaining.
+lives outside ``scene3d_window``, which is large enough, for it is ~90 lines of
+asynchronous chaining.
 
-**Why it is a chain rather than three calls.** ``Scene3DWindow._render_still``
-already documents the reason for one still: *"the sliders have to re-push the
-scene and the camera preset has to land in the viewer before the renderer is
-asked for a frame, and the bridge is one-directional so there is nothing to
-await."* Three panels is that, three times, each waiting on the last.
+**Why it is a chain rather than three calls.** For one picture the sliders have to
+re-push the scene and the camera preset has to land in the viewer before the
+renderer is asked for a frame. Three panels is that, three times, each waiting on
+the last.
 
 Two safeguards, both taken from ``sprite_gallery_window``, which solved this
 first for its contact sheet:
@@ -33,9 +32,8 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-#: Milliseconds between setting a panel's moment and asking for its frame. The
-#: same 450 ms ``_render_still`` uses — the scene push and the camera preset
-#: both have to land, and there is nothing to await on a one-way bridge.
+#: Milliseconds between setting a panel's moment and asking for its frame: the
+#: scene push and the camera preset both have to land.
 SETTLE_MS = 450
 
 #: How long to wait for the baked models, in 100 ms ticks, before giving up and
@@ -49,7 +47,7 @@ def on_before_after(win) -> None:
     Stored on the main window rather than written to a file: the page belongs in
     the PDF beside the planting plan and the buy list, and ``export_pdf`` is
     synchronous while this capture is a chain of callbacks — the same reason the
-    presentation still is passed in rather than rendered during export.
+    picture of a view is passed in rather than rendered during export.
     """
     from src import before_after as ba
 
