@@ -19,6 +19,10 @@
 //     out (442023436; the pair beside it, with long parting teeth, is another sedge). Leaves 9 to 11 mm wide, folded like an M
 //     (581075859), and bracts as long that stand out past the head (711038037). Lime in June, olive in July, gold and rust
 //     from August, shed from the free end down to a pale axis (563394731).
+//   * **Porcupine sedge** (*Carex hystericina*, `hung`; V5.15, F501): the cyperus-like one's near kin, lower, lighter and rounder in every part.
+//     Two or three fat brushes, 24 to 42 mm by 12, on short threads from a stem that stays up or leans (10380859, 446943026, 570080378), and one
+//     thin tan male spike past them. Its sac is round at the foot, 2.3 mm wide, and drawn at once into a beak longer than itself (19901726). Tufts of
+//     arching yellow-green blades 6 to 7 mm wide, heads at the height of their tips (687798234). Gold in late summer, rusty at each spike's foot (570080378).
 //   * **Turned sedge** (*Carex retrorsa*, `crowd`): three to five short fat brushes crowded in the notch at a stem's top, often one
 //     more below, and one thin male spike clear over them (233843470, 149204444), down among leaves far longer than the stems (541793357).
 //     Its sac is a shining cone of 7 to 8 mm that narrows into a long beak and is bent back toward the stem's foot
@@ -255,6 +259,15 @@
       mace: { rad: 0.0015, n: 210, scale: [0.0062, 0.0012], foot: 0.4, shag: 0.75, anthers: 70 },
       col: { crack: '#2f380b', crack2: '#7d561f', crack0: '#7b8f1c', sac: '#94a31c', neck: '#bcc238', beak: '#d2cc78', tooth: '#d9b96c', lime: '#a3bd26', lime2: '#c6d64a', stigma: '#f6f4de', bare: '#c4a878', gold: '#e6b72c', gold2: '#f0d052', beak2: '#c08c48', rust: '#a4673a', rust2: '#c4905c', husk1: '#d2b184', husk2: '#e6d2ac', tooth2: '#dcc198',
              male: '#c6b955', maleTip: '#e9e2a6', maleLow: '#93883a', maleFoot: '#a9ab3c', male2: '#bf7f36', male3: '#e0ab62', male4: '#86521f', anther: '#ece2a8', thread: '#a9b04a', stem: '#8fa844' } },
+    'carex hystericina': {
+      green: '#6d9a34', stages: YEAR, shoots: [17, 9], foot: 0.13, per: [6, 3], len: [0.62, 1.04], wid: 0.0066, el: [1.5, 1.1], arch: [0.9, 2.3], knee: [0.68, 0.5], fold: [0.32, 0.12], thatch: 16, culm: [[0.2, 0.6], [0.46, 0.5]],
+      stems: [10, 9], rad: 0.0015, top: [0.98, 0.7], lean: [0.05, 0.36], end: 0.35, from: 0.55, head: hung, bracts: [0.4, 0.2, 0.0058, 0.0035], bend: [0.8, 1.6], tight: 0.42, steps: [14, 11], pack: 0.09,
+      h: { n: [2, 3, 2, 2, 3, 2, 3, 2, 2, 3], len: [0.024, 0.042], male: [0.03, 0.046], off: [0.012, 0.022, 0.05, 0.1], thread: [0.004, 0.014, 0.026, 0.036] },
+      sac: { len: 0.0066, wid: 0.0023, thin: 0.4, step: 0.0024, ranks: 9, step2: 4 / 9, axis: 0.0007, wind: 0.5, bow: 0, behind: 9, gape: 0.16, sides: 5, tall: 1, rings: [[0.2, 1.24]], close: 0.52, beak: [[0.46, 0.28]], part: 0.42,
+             tone: [[0.75, 0.35], [1.7, 0.5], [1.4, 0.5], [4, 0.65]], stand: [[0, 2.0], [0.1, 1.6], [0.4, 1.45], [0.78, 1.25], [1, 0.3]] },
+      mace: { rad: 0.0012, n: 120, scale: [0.005, 0.0011], foot: 0.4, shag: 0.4, anthers: 46 },
+      col: { crack: '#4a5512', crack2: '#8a6a2a', crack0: '#8fa32a', sac: '#a4b22a', neck: '#c2ca4c', beak: '#b9bb58', tooth: '#a08a48', lime: '#a8c234', lime2: '#c8d856', stigma: '#f2f0da', bare: '#c0a878', gold: '#d9b440', gold2: '#e4c868', beak2: '#c28a48', rust: '#a06a3c', rust2: '#bd9060', husk1: '#cbab80', husk2: '#dcc6a0', tooth2: '#b0793f',
+             male: '#c0ac72', maleTip: '#e2d8a8', maleLow: '#8f7f46', maleFoot: '#a5a650', male2: '#b0793f', male3: '#d0a26a', male4: '#7d5230', anther: '#e8dca4', thread: '#a9b04a', stem: '#8fa844' } },
     'carex retrorsa': {
       green: '#4e8a20', stages: Object.assign({}, YEAR, {
         flower: Object.assign({}, YEAR.flower, { white: 0.32 }),
@@ -379,7 +392,7 @@
         blade(b.at, b.az, b.el + 0.15 + 0.3 * r(), U * (l1 + (l0 - l1) * k) * (0.8 + 0.4 * r()), w1 + (w0 - w1) * k, T.bend[0] + (T.bend[1] - T.bend[0]) * r(), 0.55, r, dry ? dead(r) : green(r), dry ? B.pig : null, true);
       }
       if (!whole) {
-        const thin = T.sac.flask && S.gaps > 0.1 ? 0.35 : 0.8;
+        const thin = T.sac.flask && S.gaps > 0.1 ? 0.35 : T.sac.thin || 0.8;
         for (const f of head.fem) handTube(B.pig, [0, 0.5, 1].map((k) => handAlong(f.line, k).at), T.sac.len * thin, 3, lit(C.sac, 0.3));
         for (const m of head.male) handTube(B.pig, [0, 1].map((k) => handAlong(m.line, k).at), T.mace.rad, 3, lit(C.male, 0.3));
         continue;
@@ -394,6 +407,7 @@
   for (const key in KINDS) KINDS[key].build = build;
 
   HAND_MODELS['carex pseudocyperus'] = Q.model('carex pseudocyperus', KINDS['carex pseudocyperus']);
+  HAND_MODELS['carex hystericina'] = Q.model('carex hystericina', KINDS['carex hystericina']);
   HAND_MODELS['carex retrorsa'] = Q.model('carex retrorsa', KINDS['carex retrorsa']);
   HAND_MODELS['carex rostrata'] = Q.model('carex rostrata', KINDS['carex rostrata']);
 })();

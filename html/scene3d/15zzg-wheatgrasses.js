@@ -20,6 +20,9 @@
 //     on a zigzag blue-green strap. A spikelet is two narrow glumes and five or six florets whose points stand free one above
 //     another like a stair, each with a pale edge and a purple-brown tip. Yellow anthers in June; ripe, cream straw (742623729,
 //     340414593) on culms that are still half green (75151056).
+//   * **Northern wheat grass** (*Elymus lanceolatus*; V5.15, F501): the western one's slighter kin of dry hills: powder-blue blades 3 to 4 mm wide,
+//     folded, on thin stems that stand apart out of bare ground (466711052, 83486859, 417174087). Its spikelets are shorter (16 mm) and lie closer to the
+//     axis, their scales grey-green and mauve under a fine down, with a wide pale edge (152530007). Purple-red claws it has none.
 //   * **Hairy wild rye** (*Leymus innovatus*): 15 thin bare stems well clear of the leaves (739449889), which are narrower
 //     (3 to 5 mm) and rolled. The spike, 7 to 11 cm by 10 to 14 mm with its hair on, has two spikelets of four florets at each
 //     joint, 6 mm apart (345423854: 21 points to be counted down one edge). What it is known by is the hair (739449933): white,
@@ -298,6 +301,15 @@
       col: { culm: '#9db8a2', sheath: '#92ad94', joint: '#8a8560', claw: '#8a4a58', h0: '#8fb093', h1: '#c2d6bb', h2: '#e7eedb', top: '#cbdab2', tip: '#6e4640', pad: '#a9c486', axis: '#9dc0a2',
              low: '#a08a72', thatch: '#90806a', seed: '#d9bf90', dry: '#c4b48e', anther: '#e8dc7c', r0: '#bfa577', r1: '#e8d8b0', r2: '#f8f1da', rn: '#b2937a', rt: '#957a60' },
       say: { skin: 'glaucous' } },
+    'elymus lanceolatus': {
+      green: '#869f86', head: flat, build: colony, stand: [20, 48, 9, 15], foot: 0.45, spread: 0.6, lean: 0.14, tall: [0.72, 0.28], thick: 0.0009, thatch: 9, spike: 0.105,
+      blade: { len: 0.19, wid: 0.0034, arch: 0.8 }, straw: 0.4,
+      stem: { n: 4, from: 0.12, to: 0.55, out: [0.45, 0.32], long: [0.7, 1.15], uneven: 0.05, sheath: 0.13 },
+      shoot: { n: 5, from: 0.18, to: 1, tall: [0.22, 0.24], out: [0.35, 0.35], long: [0.55, 1.1], uneven: 0.06 },
+      joint: 0.0084, seed: 0.0165,
+      col: { culm: '#a6bca4', sheath: '#9ab39c', joint: '#8a8560', claw: '#a08a72', h0: '#93a78f', h1: '#c3c8ba', h2: '#efece2', top: '#cfd2c0', tip: '#8c6a76', pad: '#a9c08a', axis: '#a3bba0',
+             low: '#a58e72', thatch: '#94836c', seed: '#d6c096', dry: '#c6b795', anther: '#e6da80', r0: '#bda982', r1: '#e6d8b6', r2: '#f6efdc', rn: '#b09a7e', rt: '#97806a' },
+      say: { skin: 'glaucous' } },
     'leymus innovatus': {
       green: '#6f8f86', head: wool, build: colony, stand: [15, 30, 7, 11], foot: 0.42, spread: 0.6, lean: 0.12, tall: [0.74, 0.26], thick: 0.0011, thatch: 9, spike: 0.092,
       blade: { len: 0.21, wid: 0.0038, arch: 0.75 },
@@ -310,5 +322,6 @@
       say: { skin: 'glaucous' } },
   };
   HAND_MODELS['pascopyrum smithii'] = G.model('pascopyrum smithii', KINDS['pascopyrum smithii']);
+  HAND_MODELS['elymus lanceolatus'] = G.model('elymus lanceolatus', KINDS['elymus lanceolatus']);
   HAND_MODELS['leymus innovatus'] = G.model('leymus innovatus', KINDS['leymus innovatus']);
 })();

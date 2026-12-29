@@ -5,8 +5,8 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// Two sedges of wet meadows that stand as shoots set apart on creeping roots, each a stem with leaves all the way up it, one to three slim male
-// spikes at its tip and two or three upright female ones well below them. Everything that could differ between the two is in their rows (KINDS).
+// Three sedges of wet ground that stand as shoots set apart on creeping roots, each a stem with leaves all the way up it, one to three slim male
+// spikes at its tip and two or three upright female ones well below them. Everything that could differ between them is in their rows (KINDS).
 //
 // Carex atherodes, Awned Sedge: 1.2 m tall, 0.75 m across, bright green, soft and leafy, its sacs long flasks with two long teeth, set upward like
 // a braid (V4.91). In brackets, the photograph each part was read from.
@@ -23,6 +23,14 @@
 //     tan-brown, some sacs lost (750053292), and so on straw stems through the winter.
 //   Estimates: how many shoots stand in the width and how many of them flower (nine); how far up the stem the leaves go on; how many sacs are lost
 //     by winter; the size of a sac where no hand is in the picture; and that August is the month it turns, no photograph being dated.
+//
+// Carex lacustris, Lakeshore Sedge: the big one of a shore, 1.2 m by 0.9 m, a stand of wide blades with few flowering stems among them (V5.15, F501).
+//   Leaves 11 to 16 mm wide, their midrib a deep fold, dark green with a grey bloom beneath (208407808, 295706096); in the cold months a thicket
+//     of grey straw, many blades broken over (446395671).
+//   Two or three female spikes well apart up the stem, erect, 45 to 75 mm long by 11 to 13, each in the arm of a leaf that curls away over it
+//     (11434990, 381516662, 208407808); a sac 7 mm long, plump, its beak short and its two teeth under a millimetre, a brown bristle beside it.
+//   Two to four male spikes above them, dark red-brown, the end one the longest (11434990, 381516662).
+//   Estimates: seven flowering stems of twenty-eight; everything between July, when it is in seed, and the winter thicket.
 (function () {
   const Q = globalThis.handSedge, add = _hdAdd, sub = _hdSub, mul = _hdMul, unit = _hdUnit, lit = handLit, mix = handMix, TAU = 6.2832;
   const soft = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -177,6 +185,9 @@
     dry:    { tone: ['old', 'tan', 0.15], husk: 0.4, teeth: 2 },
   };
   for (const k in YEAR) FELT[k] = Object.assign({}, YEAR[k], FELT[k]);
+  // The lakeshore one's: a brown scale's bristle beside every sac, longer than it, and its males dark from the day they dry.
+  const LAKE = {};
+  for (const k in YEAR) LAKE[k] = Object.assign({}, YEAR[k], { bud: {}, flower: { husk: 0.7 }, late: { husk: 0.9 }, seed: { husk: 0.8 }, ripe: { husk: 0.7 }, rest: { husk: 0.6 }, dry: { husk: 0.5, gaps: 0.3 } }[k] || {});
   // The shared year, its months of fruit cut in two: green at first, then ripe.
   function stage(p, month) {
     const s = Q.stage(p, month);
@@ -206,6 +217,23 @@
              gold: ['#7a6f18', '#ada426', '#d3c83c', '#dccf5e', '#d0b984'], tan: ['#5a4430', '#ac8a66', '#d2b088', '#dcc29e', '#e4d2b6'], old: ['#6e5743', '#a78d6e', '#c8b18e', '#d6c4a5', '#e0d4be'],
              stigma: '#dfe0ba', withered: '#bfa06a', shrunk: '#94754f', anther: '#efe2a0', straw: '#c2ad84', husk: '#94785a',
              maleNew: ['#94783e', '#c2a262', '#dfca92'], male: ['#8f6a3e', '#c89a62', '#ecd6aa'], maleDry: ['#7a6048', '#b89a78', '#dfccb4'] } },
+    'carex lacustris': {
+      green: '#5d8450', stages: LAKE, stage: stage, tall: 1.1,
+      shoots: [32, 13], hop: 13, foot: 0.36, stems: [7, 6], top: [0.72, 0.9], low: [0.3, 0.7], lean: 0.1, rad: [0.0036, 0.0014], thatch: 20,
+      leaf: { n: [5, 6, 3], from: 0.05, to: [0.62, 0.9], len: [[0, 0.34], [0.4, 0.56], [1, 0.5]], wid: [0.0105, 0.0155],
+              out: [0.08, 0.36], arch: [0.9, 2.5], knee: [0.56, 0.8], tight: 0.3, fold: [0.34, 0.1], steps: 9, sheath: 0.1 },
+      fem: { n: [3, 2, 3, 2, 3, 2, 2], len: [[0.03, 0.045], [0.045, 0.066], [0.05, 0.078]], gap: [0.014, 0.034, 0.055], lean: [0.05, 0.14], off: 0.004 },
+      bract: { len: [0.14, 0.32, 0.48], wid: [0.005, 0.009, 0.0125], out: [0.15, 0.4], arch: [0.8, 2.3] },
+      sac: { len: 0.0068, wid: 0.0029, ranks: 9, turn: 4 / 9, step: 0.0042, axis: 0.0014, loose: 0.95, wind: 0.8, teeth: 0.0007, gape: 0.35,
+             rings: [[0.3, 1, 0.86, 0, 4], [0.62, 0.84, 0.74, 0.15, 3], [0.84, 0.28, 0.32, 0.8, 3]], plain: [[0.34, 1, 1, 0, 3], [0.74, 0.34, 0.42, 0.5, 3]],
+             stand: [[0, 1.1], [0.14, 0.95], [0.5, 0.8], [0.85, 0.6], [1, 0.12]], husk: [0.0074, 0.0011], curl: [0.0034, 0.00028] },
+      male: { n: [3, 2, 3, 4, 2, 3, 3], len: [0.046, 0.07], less: [0.35, 0.8], rad: 0.0023, dense: 3000, scale: [0.0056, 0.0016], shag: 0.25, tangle: 0.25,
+              stalk: [0.008, 0.034], anthers: 1000 },
+      col: { young: ['#6f7f34', '#94a648', '#b2bf5e', '#c6cf7e', '#dadda4'],
+             late: ['#7d7d28', '#a5a63c', '#c3c352', '#d3d072', '#cdb97e'], green: ['#59681f', '#7f9236', '#a3b14c', '#b8c264', '#b6a274'],
+             gold: ['#625424', '#968740', '#b9aa5c', '#c8ba76', '#b0966a'], tan: ['#46331f', '#84694a', '#a88b66', '#ba9e7a', '#c9b190'], old: ['#5a4836', '#8d7759', '#ae9878', '#bfab8d', '#cdbda2'],
+             scale: '#6a4436', stigma: '#e4e0c4', withered: '#8a6a50', shrunk: '#6c5140', anther: '#e6d68e', straw: '#c5b48a', husk: '#937a58',
+             maleNew: ['#4e3226', '#7c5440', '#b58f62'], male: ['#3c241d', '#694335', '#a47c5c'], maleDry: ['#4a3528', '#7a5f48', '#a98d6e'] } },
     'carex pellita': {
       green: '#5f7043', stages: FELT, stage: stage, tall: 0.7, drift: 0.5,
       shoots: [53, 20], hop: 20, foot: 0.36, stems: [13, 11], top: [0.7, 0.94], low: [0.14, 0.36], lean: 0.16, rad: [0.0015, 0.0007], thatch: 18,
@@ -324,5 +352,6 @@
   for (const key in KINDS) KINDS[key].build = build;
 
   HAND_MODELS['carex atherodes'] = Q.model('carex atherodes', KINDS['carex atherodes']);
+  HAND_MODELS['carex lacustris'] = Q.model('carex lacustris', KINDS['carex lacustris']);
   HAND_MODELS['carex pellita'] = Q.model('carex pellita', KINDS['carex pellita']);
 })();
