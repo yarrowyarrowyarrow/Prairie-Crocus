@@ -102,9 +102,26 @@ class OriginTest(unittest.TestCase):
         self._same(self._origin([tree]), (lat, lng))
         self.assertEqual(self._origin([]), (0.0, 0.0))
 
-    def test_a_wild_landscape_starts_in_the_middle_of_its_plants(self):
-        self._same(self._origin([self._plant(0, 0), self._plant(20, 10)],
-                                reference_version=1), self._at(10, 5))
+    def test_a_wild_landscape_keeps_the_place_it_was_laid_out_round(self):
+        """Its walk starts there. By the plants' own middle the whole landscape
+        moved with every one that was put in or pulled out (V5.13, F515)."""
+        wild = dict(reference_version=2, reference_center=list(self._at(3, 4)))
+        for there in ([self._plant(0, 0), self._plant(6, 8)],
+                      [self._plant(0, 0), self._plant(6, 8), self._plant(12, 0)],
+                      [self._plant(6, 8)], []):
+            self._same(self._origin(there, **wild), self._at(3, 4))
+
+    def test_a_file_that_does_not_say_where_still_opens(self):
+        here = [self._plant(6, 4), self._plant(30, 4)]
+        for said in (None, [], "53.5", [53.5], [float("nan"), 1.0], {"lat": 1}):
+            self._same(self._origin(here, reference_version=2,
+                                    reference_center=said), self._at(6, 4))
+
+    def test_one_taken_into_design_is_a_yard(self):
+        self._same(self._origin(
+            [self._plant(6, 4), self._plant(30, 4)], self.PIN,
+            reference_version=2, reference_center=list(self._at(900, 0)),
+            graduated_from="aspen_parkland"), self.PIN)
 
 
 class FocusBoxTest(unittest.TestCase):
@@ -573,11 +590,19 @@ class InTheSceneTest(unittest.TestCase):
         did, at the centre its layout leaves clear for him."""
         project = _project()
         project["features"] = project["features"][1:]
-        project["properties"]["reference_version"] = 3
+        project["properties"].update(
+            reference_version=3, reference_center=[_LAT, _LNG])
         scene = build_scene(project, get_plant=_get_plant, wind=False)
         self.assertEqual(scene["views"], {})
         self.assertIsNotNone(scene["focus"])
         self.assertLess(scene["focus"]["max_x"] - scene["focus"]["min_x"], 20)
+        # Taken into Design it is a yard, on a lawn and seen from its street
+        # (V5.13, F515): it had stood on a meadow, with no view but the whole.
+        project["properties"]["graduated_from"] = "aspen_parkland"
+        yard = build_scene(project, get_plant=_get_plant, wind=False)
+        self.assertIn("street", yard["views"])
+        self.assertEqual(yard["ground"], "quiet_lawn")
+        self.assertNotEqual(scene["ground"], "quiet_lawn")
 
     def test_a_yard_with_nothing_outlined_is_seen_from_its_street_side(self):
         """V3.44. The simple app's usual design is a pin and a bed, with no

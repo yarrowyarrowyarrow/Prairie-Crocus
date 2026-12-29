@@ -89,6 +89,14 @@ def _record(plant) -> _Kind:
                  presence_role(plant), plant.get("spread_habit") or "", other)
 
 
+def full_widths() -> dict:
+    """``{plant_id: metres across, full grown}`` of the whole catalogue, as
+    the 3D draws them: the rings of the View row's *Canopy* (V5.13, F516)."""
+    from src.db.plants import get_all_plants                     # noqa: PLC0415
+    from src.scene3d import mature_size                          # noqa: PLC0415
+    return {p["id"]: round(mature_size(p)[1], 2) for p in get_all_plants()}
+
+
 def at_year(year: int, placed: list, get_plant: Callable) -> Year:
     """The timeline at ``year`` for the placed plants (``[{"plant_id"}…]``)."""
     from src.scene3d import growth_shares, spread_scale_factor       # noqa
@@ -155,7 +163,7 @@ def at_year(year: int, placed: list, get_plant: Callable) -> Year:
             summary += f"\nTrees: ~{int(avg * 100)}% of mature canopy."
         ringed = sum(1 for p in placed if p["plant_id"] in others)
         if ringed:
-            summary += (f"\nDashed rings: {ringed} plant"
+            summary += (f"\nDashed brown rings: {ringed} plant"
                         f"{'' if ringed == 1 else 's'} the size "
                         f"{'it' if ringed == 1 else 'they'} would be if the "
                         f"USDA's growth rate holds.")

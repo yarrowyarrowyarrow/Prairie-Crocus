@@ -72,6 +72,9 @@ def on_graduate(win):
     if not graduation.plant_records(win._project):
         win._say.setText("Plant something first — there is nothing to take.")
         return
+    from src.start_flow import may_go
+    if not may_go(main):             # the open design has unsaved work (V5.13)
+        return
 
     target = property_pin(main)
     project = graduation.graduate(win._project, target,
@@ -100,9 +103,7 @@ def open_in_design(main, path: str) -> None:
     rather than assigning ``main._project`` is what makes a graduated landscape
     an ordinary design rather than a special case.
     """
-    loader = getattr(main, "_load_from_path", None)
-    if callable(loader):
-        loader(path)
+    main._load_from_path(path)
     try:
         from src.window_place import to_front
         to_front(main)

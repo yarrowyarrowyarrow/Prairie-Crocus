@@ -379,6 +379,77 @@ class InTheWindow(unittest.TestCase):
         self.flow.set_and_apply(self._win, False)
         self.assertFalse(measure.isChecked())
 
+    def _look_round(self):
+        """Everything the advanced pages and the View row can put on the map,
+        and the layers they can take off it."""
+        win = self._win
+        for path, as_it_opens in advanced_tools.ADVANCED_LAYERS:
+            self.flow.resolve(win, path).setChecked(not as_it_opens)
+        win._pending_sun_config = {"date": "2026-06-21"}
+        win._map_events._on_sun_anchor_placed(53.5, -113.5)
+        page = win.analysis_panel
+        for box in (page._wind_shadow_chk, page._snow_catch_chk,
+                    page._wind_arrows):
+            box.setChecked(True)
+        win.planning_panel._timeline_page.slider.setValue(3)
+
+    def _left(self) -> list:
+        """What of it is still there."""
+        win, page = self._win, self._win.analysis_panel
+        out = [path for path, was in advanced_tools.ADVANCED_LAYERS
+               if self.flow.resolve(win, path).isChecked() != was]
+        for name, on in (
+                ("the sun's arc", win._active_sun_state is not None
+                 or "Sun path" in win._sb_mode.text()),
+                ("shelter", win._wind_shadow_on
+                 or page._wind_shadow_chk.isChecked()),
+                ("snow", win._snow_catch_on or page._snow_catch_chk.isChecked()),
+                ("the wind's arrows", page.wind_arrows_on()),
+                ("the third summer",
+                 win.planning_panel._timeline_page.slider.value() != 0)):
+            if on:
+                out.append(name)
+        return out
+
+    def test_nothing_is_left_that_only_a_hidden_tool_could_undo(self):
+        """V5.13 (F513). Ticked, looked round and unticked, the simple app was
+        left with a grid, the relationship web and its legend over the yard, or
+        a map with no house on it, and nothing in sight to change it."""
+        self.flow.set_and_apply(self._win, True)
+        self._look_round()
+        self.assertEqual(len(self._left()),
+                         len(advanced_tools.ADVANCED_LAYERS) + 5)
+        steps = len(self._win._undo_stack)
+        self.flow.set_and_apply(self._win, False)
+        self.assertEqual(self._left(), [])
+        self.assertEqual(len(self._win._undo_stack), steps)
+        while self._win._undo_stack:            # nor by an undo, or its redo
+            self._win._do_undo()
+            self.assertEqual(self._left(), [])
+        while self._win._redo_stack:
+            self._win._do_redo()
+            self.assertEqual(self._left(), [])
+        self._win._clear_undo()
+
+    def test_ticked_they_stay_as_they_are_left(self):
+        self.flow.set_and_apply(self._win, True)
+        self._look_round()
+        self.flow.apply(self._win)
+        self.assertEqual(len(self._left()),
+                         len(advanced_tools.ADVANCED_LAYERS) + 5)
+        self._win._clear_undo()
+
+    def test_every_layer_switch_the_tools_take_along_is_in_the_table(self):
+        """A new one that is not would leave its layer behind."""
+        layers = {path for path, _was in advanced_tools.ADVANCED_LAYERS}
+        for path in advanced_tools.ADVANCED_TOOLBAR_ITEMS:
+            if path in ("toolbar._act_measure", "toolbar._act_annotate"):
+                continue                        # tools: _disarm puts them down
+            self.assertIn(path, layers)
+        for path, was in advanced_tools.ADVANCED_LAYERS:
+            self.assertEqual(self.flow.resolve(self._win, path).isChecked(),
+                             was, f"{path} does not open so")
+
 
 if __name__ == "__main__":
     unittest.main()

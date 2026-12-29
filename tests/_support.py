@@ -43,7 +43,9 @@ The other shared pieces
 - ``qapp()``: the one ``QApplication`` a process may have.
 - ``node()`` and ``run_node(script)``: the map's and the viewers' JavaScript
   run under Node, for the tests that check a function without a browser.
-  ``skip_without_node`` is their class decorator.
+  ``skip_without_node`` is their class decorator, and
+  ``viewer_function(name, chunk)`` a 3D viewer's function as it stands in its
+  chunk (V5.13).
 - ``pixels_changed(one, two)``: the share of two pictures' pixels that are not
   the same, for a test that asks whether a thing is seen.
 - ``headless_dom(page, *flags)``: one of ``html/``'s pages, served on a
@@ -272,6 +274,17 @@ def run_node(script: str):
     if proc.returncode != 0:
         raise AssertionError(f"node failed: {proc.stderr}")
     return json.loads(proc.stdout)
+
+
+def viewer_function(name: str, chunk: str) -> str:
+    """The viewer's function ``name``, word for word out of
+    ``html/scene3d/<chunk>``, for :func:`run_node`."""
+    text = (pathlib.Path(__file__).resolve().parent.parent
+            / "html" / "scene3d" / chunk).read_text(encoding="utf-8")
+    found = re.search(r"^function %s\(.*?^}\n" % name, text, re.S | re.M)
+    if not found:
+        raise AssertionError(f"{chunk} no longer defines {name}")
+    return found.group(0)
 
 
 def sent_scene(js: str) -> "dict | None":

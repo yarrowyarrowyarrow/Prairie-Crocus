@@ -131,7 +131,10 @@ def set_labels_visible(visible: bool) -> str:
     return f"setLabelsVisible({_jsbool(visible)});"
 
 
-def set_canopy_visible(visible: bool) -> str:
+def set_canopy_visible(visible: bool, widths: Optional[dict] = None) -> str:
+    """``widths``: ``{plant_id: metres across, full grown}``."""
+    if visible and widths:
+        return f"setCanopyVisible({_jsbool(visible)}, {_jsobj(widths)});"
     return f"setCanopyVisible({_jsbool(visible)});"
 
 

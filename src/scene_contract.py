@@ -909,7 +909,7 @@ def build_scene(project: dict, *, year: int = 0,
     # app's usual design is a pin and a bed: its own extent stands in. A walk
     # through a wild community is none: no street, its walker keeps his centre.
     yard = boundary_xy
-    if yard is None and "reference_version" not in props:
+    if yard is None and not scene_site.is_walk(project):
         yard = scene_views.extent_ring(focus)
     if yard:
         # The house (V3.44): the building in the outline, or the one the

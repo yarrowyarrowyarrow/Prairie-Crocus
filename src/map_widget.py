@@ -19,6 +19,7 @@ from PyQt6.QtWebChannel import QWebChannel
 from src import map_js, web_assets
 from src.web_page import GuardedPage, inject_channel_script
 from src.settings import get_mapbox_token
+from src.timeline_growth import full_widths
 
 
 def _dbg(msg: str) -> None:
@@ -880,7 +881,7 @@ class MapWidget(QWebEngineView):
         self.run_js(map_js.clear_annotations())
 
     def set_canopy_visible(self, visible: bool):
-        self.run_js(map_js.set_canopy_visible(visible))
+        self.run_js(map_js.set_canopy_visible(visible, full_widths() if visible else None))
 
     def set_snap_enabled(self, enabled: bool, grid_size: float = 1.0):
         self.run_js(map_js.set_snap_enabled(enabled, grid_size))

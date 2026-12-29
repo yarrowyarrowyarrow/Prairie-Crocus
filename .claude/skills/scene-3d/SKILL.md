@@ -346,8 +346,19 @@ anything you add to it:
   is outlined; absent otherwise, and the button says what it needs), `focus`
   for above. **A yard with no outline is still a yard**: its own extent stands
   in for the outline (the simple app's usual design is a pin and a bed). A
-  walk through a wild community (`reference_version` in the project's
-  properties) has no views.
+  walk through a wild community has no views, and stands on a meadow: ask
+  `scene_site.is_walk`, never the file's `reference_version`, which one taken
+  into Design still carries though it is a yard by then (F515, V5.13).
+- **Metres are counted from the scene's `origin`, by everybody** (F486, F515).
+  It does not move when a plant is put in or pulled. A press in the picture
+  comes back in its metres (`plantAt`, `pullAt`), and the window turns them
+  into a place on the earth from the same point:
+  `scene3d_edit_flow.scene_center(win)`, never a middle worked out anew.
+- **What is pressed is what the pointer names** (F514): `scenePick` says which
+  body, and which of its kind, was hit, and `plantPressed` (`16-editing.js`)
+  whose foot it stands on. The ground under the pointer lies behind whatever
+  stands there, up to 7.5 m behind it. It is for what goes into the ground,
+  and only as far as one can walk (`plantSpotAt`).
 - **The mode's hint folds to a chip** (`28f-hint-fold.js`, V4.37): it watches `#bee-hint` and hides it with a class on `body`, so whatever writes the hint needs no change; a hint with the class `acts` (it asks for an answer) is never left folded. H is its key.
 - **A design planted over several years** arrives already cut down: `build_scene` asks `planting_years.present` first, and `scene.stage` says how many plants are still to go in (the line over the picture reads it).
 - **`29-camera.js` is the last chunk** (V3.99; `27-views.js` was before it).

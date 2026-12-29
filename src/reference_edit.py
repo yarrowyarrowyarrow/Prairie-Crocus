@@ -207,9 +207,10 @@ def nearest_plant(project: dict, center: tuple, dx_m: float, dy_m: float, *,
                   within_m: float = 1.5) -> Optional[dict]:
     """The placed plant closest to a scene-local point, within ``within_m``.
 
-    The 3D viewer raycasts against instanced geometry and can tell us *where*
-    a click landed far more reliably than *which instance* it hit, so pulling
-    is resolved here, in metres, against the authoritative record list.
+    The 3D viewer knows a plant by its kind and its place, not by its record,
+    so pulling is resolved here, in metres, against the authoritative record
+    list. The point it sends is the foot of the plant that was pressed (V5.13,
+    F514); it was the ground under the pointer, and that lies behind the plant.
     """
     from src.project_store import ProjectStore
     best = None

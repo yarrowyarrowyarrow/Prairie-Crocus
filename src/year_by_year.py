@@ -298,7 +298,7 @@ class YearByYear(Card):
                              high=t.most / some if some else 0.0)
         self.more.set_words(t.summary)
         self.rings.setText(
-            "Dashed rings on the map: their size if the USDA's growth rate "
+            "Dashed brown rings on the map: their size if the USDA's growth rate "
             "holds." if t.other else "")
         self.rings.setVisible(bool(t.other))
 
@@ -349,6 +349,11 @@ class YearByYear(Card):
 
     def stop(self) -> None:
         self.play.setChecked(False)
+
+    def start_over(self) -> None:
+        """Planting day again, and the map with the design as it was drawn."""
+        self.stop()
+        self.slider.setValue(0)
 
     def hideEvent(self, event):                          # noqa: N802 (Qt)
         self.stop()

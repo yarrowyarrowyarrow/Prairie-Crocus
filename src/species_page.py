@@ -62,6 +62,17 @@ _FIRST = 8
 ANIMALS, WILD = "animals", "wild"
 
 
+def whole_row(row: dict) -> dict:
+    """The plant's row as the plant list has it. A page opened from the map,
+    *Through the year*, *Planted*, a community or a swap knows its plant by
+    number alone, and until V5.13 its *Place* handed on just that and ended
+    in "Something went wrong"; a mix got a plant with no name."""
+    if row.get("common_name"):
+        return dict(row)
+    from src.db.plants import get_plant
+    return dict(get_plant(int(row["id"])) or row)
+
+
 class SpeciesPage(QWidget):
     """One species: a fixed head (name, and Place when ``actions``) over a
     scrolling body. ``show_plant(row)`` fills it from
@@ -239,8 +250,9 @@ class SpeciesPage(QWidget):
 
     def show_plant(self, row: dict, *, placed: int = 0, in_mix: bool = False,
                    why: Optional[list] = None):
-        """Fill the page for ``row`` (a catalogue row; only its id is read
-        here, and it is what Place and Add to mix hand back). ``why`` is the
+        """Fill the page for ``row`` (a catalogue row, or its id alone: that is
+        all the map, a month's list and a community know, and :func:`whole_row`
+        makes it what Place and Add to mix hand back). ``why`` is the
         generator's reasons for one placed plant's spot (F19), shown first
         when the page was opened from that plant on the map."""
         self._why = [w for w in (why or []) if w]
@@ -252,11 +264,17 @@ class SpeciesPage(QWidget):
             self.show_empty()
             return
         same = self.shown_id() == int(row.get("id") or 0)
-        self._row, self._entry = dict(row), entry
+        self._row, self._entry = whole_row(row), entry
         self._placed, self._in_mix = int(placed or 0), bool(in_mix)
         self._render()
         if not same:
             self._scroll.verticalScrollBar().setValue(0)
+
+    def set_placed(self, placed: int):
+        """Some of it went into the design, or out of it, with the page open."""
+        if self._entry and int(placed) != self._placed:
+            self._placed = int(placed)
+            self._render_head()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape and self._close is not None:

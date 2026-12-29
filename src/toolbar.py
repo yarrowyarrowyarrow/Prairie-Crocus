@@ -372,8 +372,9 @@ class MainToolbar(QToolBar):
 
         self._act_canopy = QAction("🌳 Canopy", self)
         self._act_canopy.setCheckable(True)
-        self._act_canopy.setStatusTip("Show mature canopy spread preview")
-        self._act_canopy.setToolTip("Toggle semi-transparent canopy circles showing mature plant spread")
+        self._act_canopy.setStatusTip("Show how wide each plant grows")
+        self._act_canopy.setToolTip("How wide each plant grows: a dashed ring round it. "
+                                    "Zoom in for the small ones.")
         self._act_canopy.toggled.connect(self.canopy_toggled)
         bar.addAction(self._act_canopy)
 
@@ -450,6 +451,16 @@ class MainToolbar(QToolBar):
         self.grid_settings_changed.emit(payload)
 
     # ── Public helpers ────────────────────────────────────────────────────────
+
+    def say_layers(self):
+        """The whole design has just been drawn again (an undo, an opening): a
+        layer that is off here is off again (V5.13, F513). Its things had come
+        back, with the switch still saying off. The outlines, the measurements
+        and the canopy circles the map keeps count of itself."""
+        for act, told in ((self._act_plants_layer, self.plants_toggled),
+                          (self._act_structures_layer, self.structures_toggled)):
+            if not act.isChecked():
+                told.emit(False)
 
     def activate_boundary_tool(self):
         """Turn on the boundary tool from outside the toolbar (F44 — the

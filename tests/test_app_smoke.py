@@ -960,6 +960,51 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIn("Why here", page_says())
         self.assertIn("Full sun, as it likes.", page_says())
 
+    def test_a_page_from_the_map_gives_way_to_any_tool(self):
+        """V5.13 (F511). Placing put the page away only when the plant list had
+        opened it: one opened from a plant on the map stood over half the yard
+        with a plant or a bench in the hand, and went on counting 45 in this
+        design with the 46th in the ground."""
+        from src.db.plants import search_plants
+        from src.project_store import store_for
+        win = self._win
+        fly, bridge = win.species_flyout, win.map_widget.bridge
+        self.addCleanup(fly.hide)
+        self.addCleanup(lambda: win._project["features"].clear())
+        self.addCleanup(lambda: win._placed_plants.clear())
+        self.addCleanup(setattr, win, "_modified", False)
+        win._cancel_draw()
+        row = search_plants()[0]
+        store_for(win).add_plant(row["id"], row["common_name"], 53.5, -113.5)
+        for tool in ("plant", "structure", "shape", "measure"):
+            win._plant_moved_at = -9.0
+            bridge.plant_marker_clicked.emit("m1", row["id"], 53.5, -113.5)
+            self.assertFalse(fly.isHidden())
+            seq = win.map_widget.mode_seq
+            bridge.mode_changed.emit("none", seq)
+            bridge.mode_changed.emit(tool, seq - 1)        # crossed a newer one
+            self.assertFalse(fly.isHidden())
+            bridge.mode_changed.emit(tool, seq)
+            self.assertTrue(fly.isHidden(), tool)
+            win._cancel_draw()
+
+    def test_an_open_page_counts_what_goes_in(self):
+        from src.db.plants import search_plants
+        win = self._win
+        fly, panel = win.species_flyout, win.plant_panel
+        self.addCleanup(fly.hide)
+        row = search_plants()[0]
+        fly.show_plant({"id": row["id"]}, placed=0)
+        self.assertTrue(fly.page._swap_btn.isHidden())
+        for want in ("1 in this design", "2 in this design"):
+            panel.on_plant_placed(row["id"], row["common_name"])
+            self.assertEqual(fly.page._placed_line.text(), want)
+        self.assertFalse(fly.page._swap_btn.isHidden())
+        for _ in range(2):
+            panel.on_plant_removed(row["id"])
+        self.assertTrue(fly.page._placed_line.isHidden())
+        self.assertTrue(fly.page._swap_btn.isHidden())
+
     def test_a_new_design_drops_the_old_designs_renders(self):
         """A still or before/after of the last design must not land in the
         next one's PDF (V3.05)."""

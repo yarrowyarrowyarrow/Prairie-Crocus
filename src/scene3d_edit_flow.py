@@ -268,9 +268,11 @@ def on_out_of_reach(win, name: str):
 def scene_center(win) -> Optional[tuple]:
     """The (lat, lng) the viewer's scene metres are measured from.
 
-    ``Scene3DWindow`` stashes ``build_scene``'s origin as ``_last_origin`` on
-    every push. Without one there is no way to turn a click into a place, and
-    every verb below declines rather than guessing.
+    Both 3D windows stash ``build_scene``'s origin as ``_last_origin`` on
+    every push. The wild landscapes' went by the place it was opened with until
+    V5.13 (F515): a plant went down beside the spot that was pressed, and on
+    another day 5.5 km from it. Without one there is no way to turn a click
+    into a place, and every verb below declines rather than guessing.
     """
     o = getattr(win, "_last_origin", None) or {}
     try:

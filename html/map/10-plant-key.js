@@ -71,6 +71,15 @@
                fillColor: colour, fillOpacity: MARKER_FILL_OPACITY };
     }
 
+    // What a marker goes back to when it is let go of: its own look, as faint
+    // as the summer chosen under Over time has it (`_summer`, 04-tools.js).
+    // One Esc used to make every young plant as strong as a grown one, and to
+    // fill in those that had given way by then (V5.13, F516).
+    function plantAtRest(m) {
+      return Object.assign(plantMarkerStyle(plantColour(m._pd)),
+                           m._summer || { opacity: 1 });
+    }
+
     // The legend's plant section is 12-legend.js's since V3.11 (F217): it
     // lists only the types on the map, or the species, through plantColour,
     // markerEdge and TYPE_WORDS here, so it still cannot drift from the

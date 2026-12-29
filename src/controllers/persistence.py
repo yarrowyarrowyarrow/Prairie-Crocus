@@ -28,7 +28,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 import src.project as project_io
-from src import drawing_flow, ground_picture
+from src import drawing_flow, ground_picture, opened_design
 from src.app_version import running_version
 from src.branding import window_title
 from src.log import get_logger
@@ -341,7 +341,6 @@ class PersistenceController:
         m._project_path = source if source and os.path.exists(source) else None
         m._modified = True         # recovered work is unsaved by definition
         self.render_project_to_map(fit_view=True)
-        from src import opened_design
         opened_design.show(m)
         m.setWindowTitle(window_title(name, version=running_version()) + " *")
         m.statusBar().showMessage("Recovered autosaved design", 5000)
@@ -608,9 +607,11 @@ class PersistenceController:
         if tsun:
             m._render_sun_path(tsun[0], tsun[1], tsun[2])
         else:
-            m.map_widget.clear_sun_path()
-            m._active_sun_state = None
+            opened_design.no_arc(m)
         ground_picture.restore(m, target.get("ground"))      # last: it orders them
+        from src import advanced_tools, advanced_tools_flow
+        if not advanced_tools.is_on():   # a view from before they were put away
+            advanced_tools_flow.nothing_left(m)
 
     def _redraw_shade(self, payload, opacity):
         """Redraw a cached shade overlay synchronously (no worker) — raster or
@@ -660,7 +661,6 @@ class PersistenceController:
             m._set_zone_display(
                 get_zone(sum(lats) / len(lats), sum(lngs) / len(lngs)))
         elif fit_view:
-            from src import opened_design
             opened_design.look_at(m)
 
         # Backfill placement_group_id onto legacy plant features so a later
@@ -742,6 +742,7 @@ class PersistenceController:
         if getattr(m, "_runoff_panel", None) is not None:
             from src import runoff_flow
             runoff_flow.redraw(m)
+        m.toolbar.say_layers()           # what is switched off is off again
 
     # ── per-action handlers ──────────────────────────────────────────────────
 

@@ -33,13 +33,17 @@
     // groupId     : optional placement group id (plants placed together share one)
     // communityId : optional per-instance key shared by members of one community
     //               (lets the map isolate one community within a multi-community group)
+    // The least a plant is drawn at, in metres from its middle: 10 cm across.
+    // The same for one just planted, at any summer of its life (04-tools.js).
+    var PLANT_LEAST_M = 0.05;
+
     function placePlantMarker(plantId, commonName, lat, lng, spacingM, plantType, customColor, groupId, communityId) {
       var markerId = plantId + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
       // Marker visual size = mature half-spacing (so two adjacent
       // markers at exactly `spacingM` apart just touch). The previous
       // 1m floor visually overlapped any plant with spacing < 2m at
       // high zoom even though their centres were spaced correctly.
-      var radius   = Math.max((spacingM || 1.0) / 2, 0.05);
+      var radius   = Math.max((spacingM || 1.0) / 2, PLANT_LEAST_M);
       var color    = plantColour({ customColor: customColor, plantType: plantType });
       var look     = plantMarkerStyle(color);
 
@@ -265,7 +269,7 @@
     function _clearScopeHighlight() {
       for (var i = 0; i < _scopeHighlighted.length; i++) {
         var m = _scopeHighlighted[i];
-        if (m && m.setStyle) m.setStyle(plantMarkerStyle(plantColour(m._pd)));
+        if (m && m.setStyle) m.setStyle(plantAtRest(m));
       }
       _scopeHighlighted = [];
       var a = _scopeAnchorId && plantMarkers[_scopeAnchorId];
@@ -568,7 +572,7 @@
       var spacingRadius = Math.max(s / 2, 0.05);
       var canopyRadius = Math.max(canopyM / 2, spacingRadius);
       positions.forEach(function(p) {
-        L.circle(p, { radius: canopyRadius, color: '#a5d6a7', weight: 1,
+        L.circle(p, { radius: canopyRadius, color: photoEdge(CANOPY_INK), weight: 1,
                       dashArray: '4 5', fill: false, opacity: 0.7,
                       interactive: false }).addTo(preview);
         L.circle(p, { radius: spacingRadius, color: '#fdd835', weight: 1,
@@ -882,8 +886,8 @@
       Object.keys(plantMarkers).forEach(function(mid) {
         var c = plantMarkers[mid];
         if (c._pd && c._pd.plantId === plantId) {
-          c.setStyle(plantMarkerStyle(newColor));
           c._pd.customColor = newColor;
+          c.setStyle(plantAtRest(c));
         }
       });
       scheduleLegend();        // a colour changed, nothing added (12-legend.js)
@@ -892,7 +896,7 @@
     // ── "What the bee sees" — floral-resource recolour (F37 increment 3) ──────
     // Recolour placed-plant markers as a chosen bee's resource map: its hosts
     // glow like nectar (graded by tongue-fit for bumble bees), others grey out.
-    // Non-destructive — clearBeeForageView recomputes each marker's normal style.
+    // Non-destructive — clearBeeForageView gives each marker its own look back.
     // Driven from the Bees tab via map_js.set_bee_forage_view / clear_bee_forage_view.
     var _BEE_FORAGE_STYLE = {
       good:      { color: '#ffb300', fillColor: '#ffd54f', fillOpacity: 0.82, weight: 3 },
@@ -900,10 +904,6 @@
       host:      { color: '#ffd740', fillColor: '#fff176', fillOpacity: 0.66, weight: 2.5 }
     };
     var _BEE_FORAGE_DIM = { color: '#5b6b7a', fillColor: '#5b6b7a', fillOpacity: 0.10, weight: 1 };
-
-    function _normalPlantStyle(pd) {
-      return plantMarkerStyle(plantColour(pd));
-    }
 
     // beeLabel === null hides the legend; otherwise show/update it.
     function _beeForageLegend(beeLabel) {
@@ -940,7 +940,7 @@
     function clearBeeForageView() {
       Object.keys(plantMarkers).forEach(function(mid) {
         var c = plantMarkers[mid];
-        if (c && c._pd && c.setStyle) c.setStyle(_normalPlantStyle(c._pd));
+        if (c && c._pd && c.setStyle) c.setStyle(plantAtRest(c));
       });
       _beeForageLegend(null);
     }

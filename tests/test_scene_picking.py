@@ -28,12 +28,16 @@ failure is "no data attached" and "the guard clause is still there", both of
 which are exactly readable in the source and none of which a screenshot shows.
 """
 
+import json
 import os
 import re
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests._support import (  # noqa: E402
+    run_node, skip_without_node, viewer_function)
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SCENE3D = os.path.join(_ROOT, "html", "scene3d")
@@ -163,6 +167,85 @@ class FirstPersonInspectTest(unittest.TestCase):
                       "stays undiscoverable even though it works")
         self.assertIn("click a plant", fly,
                       "the bee controls line never mentions click-to-learn")
+
+
+#: Two onions, one behind the other, an aster beside the farther, a seedling
+#: that came up by itself and a tree that was there: how the scene lists them.
+_BED = [{"plant_id": 7, "x": 0, "y": 0}, {"plant_id": 7, "x": 0, "y": 5},
+        {"plant_id": 8, "x": 0.1, "y": 4.9},
+        {"plant_id": 7, "x": 0, "y": 5.1, "gone": "short_lived"},
+        {"plant_id": 7, "x": 3, "y": 0, "recruit": True},
+        {"plant_id": None, "x": 6, "y": 0, "existing": True}]
+
+#: The few lines of three.js they need: a matrix that is its translation.
+_THREE = """
+const THREE = {Matrix4: function () {}, Vector3: function () {}};
+THREE.Vector3.prototype.setFromMatrixPosition = function (m) { this.x = m.at[0]; this.y = 0; this.z = m.at[1]; return this; };
+THREE.Vector3.prototype.applyMatrix4 = function () { return this; };
+const _footM = new THREE.Matrix4(), _foot = new THREE.Vector3();
+// A body drawn at (x, y) of the scene, which is (x, -y) of the picture.
+const body = (key, x, y) => ({type: 'plant', key, nth: 0, mesh: {getMatrixAt: (_i, m) => { m.at = [x, -y]; }}});
+"""
+
+
+@skip_without_node
+class WhatAPressTakesOut(unittest.TestCase):
+    """*Remove* on a walk through the yard, *Pull* in a wild landscape (V5.13,
+    F514). Both went by the ground under the pointer, which is behind the plant
+    that hides it: in the example yard 27 of 29 presses took another plant than
+    the one pressed, or none, and nothing said so."""
+
+    def _pressed(self, *bodies):
+        return run_node("\n".join([
+            _THREE, "const lastSceneObj = {plants: %s};" % json.dumps(_BED),
+            viewer_function("standing", "01-core.js"),
+            viewer_function("nearestPlanting", "05b-grow.js"),
+            viewer_function("plantPressed", "16-editing.js"),
+            viewer_function("notPlanted", "16-editing.js"),
+            "const say = (p) => p && [p.plant_id, p.x, p.y, notPlanted(p)];",
+            "console.log(JSON.stringify([%s].map(plantPressed).map(say)));"
+            % ", ".join(bodies)]))
+
+    def test_it_is_the_plant_that_stands_there(self):
+        near, far, head = self._pressed(
+            "body(7, 0, 0)", "body(7, 0, 5)", "body(7, 0.3, 0.2)")
+        self.assertEqual(near, [7, 0, 0, ""])
+        self.assertEqual(far, [7, 0, 5, ""], "a neighbour of another kind, or "
+                         "one that is gone, was taken for it")
+        self.assertEqual(head, [7, 0, 0, ""], "a flower head out from its foot")
+
+    def test_what_nobody_planted_is_told_apart(self):
+        seedling, tree = self._pressed("body(7, 3, 0)", "body(null, 6, 0)")
+        self.assertEqual(seedling[:3], [7, 3, 0])
+        self.assertIn("sowed itself", seedling[3])
+        self.assertEqual(tree[:3], [None, 6, 0])
+        self.assertIn("Right-click it on the map", tree[3])
+
+    def test_an_animal_and_the_sky_are_no_plant(self):
+        self.assertEqual(self._pressed(
+            "{type: 'fauna', key: 'Bombus'}", "null"), [None, None])
+
+    def test_the_press_and_the_red_ring_ask_the_same(self):
+        code = _strip_comments(_read("16-editing.js"))
+        self.assertIn("_bridge.pullAt(p.x, p.y)", code)
+        self.assertEqual(code.count("plantPressed("), 3)     # its own line, the ring, the press
+
+
+@skip_without_node
+class WhereAPressPlants(unittest.TestCase):
+
+    def test_nobody_plants_where_nobody_can_walk(self):
+        """7 in 100 presses on the ground of a walk fell off the stage, the
+        half of them more than 98 m off, and one press put a plant there."""
+        out = run_node("\n".join([
+            "let at = null; const groundPointAt = () => at, _STAGE_PAD_M = 8;",
+            "let lastBounds = {min_x: -25, max_x: 25, min_y: -30, max_y: 25};",
+            viewer_function("plantSpotAt", "16-editing.js"),
+            "const try_ = (x, y) => { at = {x, y}; return !!plantSpotAt(0, 0); };",
+            "const all = [try_(0, 0), try_(32, -37), try_(34, 0), try_(0, 33.5), try_(-98, 0)];",
+            "at = null; all.push(!!plantSpotAt(0, 0)); lastBounds = null; all.push(try_(98, 0));",
+            "console.log(JSON.stringify(all));"]))
+        self.assertEqual(out, [True, True, False, False, False, False, True])
 
 
 if __name__ == "__main__":

@@ -101,7 +101,8 @@ class TheRings(unittest.TestCase):
 
     def test_the_summary_says_what_the_rings_are_and_the_range(self):
         s = _at(5).summary
-        self.assertIn("Dashed rings: 3 plants", s)
+        # Brown: the Canopy's are dashed as well, and green (V5.13).
+        self.assertIn("Dashed brown rings: 3 plants", s)
         self.assertIn("if the USDA's growth rate holds", s)
         self.assertRegex(s, r"Between \d+ and \d+, by what the growth sources")
 
@@ -130,6 +131,19 @@ class TheSizes(unittest.TestCase):
                     * t.spread[pid] if plant["plant_type"] == "herb"
                     else t.factors[pid] * plant["mature_canopy_m"],
                     st["canopy_m"], places=2, msg=f"{pid} in year {year}")
+
+    def test_canopy_shows_the_3d_s_full_grown_widths(self):
+        """V5.13 (F516): the View row's Canopy drew half a plant's spacing,
+        and a metre across for everything small."""
+        from src.scene3d import plant_3d_state
+        rows = [dict(p, id=i) for i, p in PLANTS.items()]
+        with mock.patch("src.db.plants.get_all_plants", return_value=rows):
+            wide = T.full_widths()
+        self.assertEqual(set(wide), set(PLANTS))
+        for pid, plant in PLANTS.items():
+            grown = plant_3d_state(dict(plant, spread_habit=""), 0, 0, 0)
+            self.assertAlmostEqual(wide[pid], grown["canopy_m"], places=2)
+        self.assertEqual((wide[1], wide[3]), (4.5, 15.0))
 
     def test_grown_is_nine_tenths_of_its_height_for_a_tree(self):
         """Its last tenth takes as long as the rest, and the catalogue's years
@@ -182,19 +196,19 @@ class ThePage(unittest.TestCase):
         fn = js[js.index("function setTimelineYearByPlantId("):]
         fn = fn[:fn.index("\n    }\n")]
         self.assertIn("pidOther", fn)
-        self.assertIn("_clearBandRings()", fn)
-        self.assertLess(fn.index("_clearBandRings()"),
+        self.assertIn("_clearRings(bandGroup)", fn)
+        self.assertLess(fn.index("_clearRings(bandGroup)"),
                         fn.index("if (year === 0)"),
                         "planting day clears the rings too")
-        ring = js[js.index("function _drawBandRing"):]
+        ring = js[js.index("function _ringRound"):]
         self.assertIn("interactive: false", ring[:400],
                       "a ring never takes the boundary's clicks")
         # V4.23: a ring follows its plant's drag, and lets go when cleared
         # (tests/test_move_selection.py drags one on the real map).
-        clear = js[js.index("function _clearBandRings"):]
+        clear = js[js.index("function _clearRings"):]
         clear = clear[:clear.index("\n    }\n")]
         self.assertIn("_unfollow()", clear)
-        self.assertIn("bandGroup.clearLayers()", clear)
+        self.assertIn("group.clearLayers()", clear)
 
 
 if __name__ == "__main__":

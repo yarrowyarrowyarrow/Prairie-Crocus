@@ -10,7 +10,7 @@ When the app opens you'll see four areas:
 
 - **Map** (centre) — Edmonton by default; pan with click-and-drag, zoom with the mouse wheel.
 - **Toolbar** (top) — drawing tools (**Draw** row) and layer toggles (**View** row).
-- **Side panel** (right) — a tab for each question you bring. A page marked * comes with **View → Advanced tools**, which shows the rest of the app and changes nothing in your design:
+- **Side panel** (right) — a tab for each question you bring. A page marked * comes with **View → Advanced tools**, which shows the rest of the app and changes nothing in your design (switched off again, it takes what those tools drew off the map with it, and your design keeps everything):
   - **Site** — what is here: Site Info, Slope*, Sun & Shade, Wind*, Notes.
   - **Placement** — what goes in: Plants, Communities, Yard.
   - **Design** — how it is doing: Overview, Through the year, Planted, Habitat*, Over time*, Water*.
@@ -22,8 +22,8 @@ When the app opens you'll see four areas:
 filled in its type's colour (wildflowers purple, trees dark green, groundcovers gold,
 grasses lime…) and ringed in a darker shade of the same colour, so it stands out
 against the yard. A plant in a community is coloured the same way, and a plant you
-gave its own colour keeps it. With **🌳 Canopy** on, a dashed light-green ring shows
-each plant's mature spread. Click **Legend** in the map's lower-left corner, or press
+gave its own colour keeps it. With **🌳 Canopy** on, a dashed green ring shows
+each plant's mature spread; zoom in for the small ones. Click **Legend** in the map's lower-left corner, or press
 **L** with the map focused, for the key. It names only what is on the map, and only
 while it is shown: hide the outlines with the View bar and "Outline" leaves it.
 Two of its sections have a switch on their title (remembered between sessions):

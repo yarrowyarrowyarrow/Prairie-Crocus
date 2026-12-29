@@ -79,6 +79,37 @@ function groundPointAt(clientX, clientY) {
            h: terrainHeightAt(_hitPoint.x, -_hitPoint.z, t) };
 }
 
+// Where a press puts a plant: on the stage, where one can walk (08-modes.js,
+// keepOnStage). Near the horizon a finger's breadth is a hundred metres, and
+// what was put down there was in nobody's garden, and in no picture (F514).
+function plantSpotAt(clientX, clientY) {
+  const pt = groundPointAt(clientX, clientY), b = lastBounds, m = _STAGE_PAD_M;
+  return pt && (!b || (pt.x >= b.min_x - m && pt.x <= b.max_x + m
+                       && pt.y >= b.min_y - m && pt.y <= b.max_y + m)) ? pt : null;
+}
+
+// The plant a press is on, as the scene lists it: of its kind, the one whose
+// foot is nearest to where this body of it stands (05b-grow.js). Taking a plant
+// out went by the ground under the pointer until V5.13, which is behind the
+// plant, by metres for somebody who walks: the plant pressed was lifted, and
+// another one was gone, or none (F514).
+const _footM = new THREE.Matrix4(), _foot = new THREE.Vector3();
+function plantPressed(hit) {
+  if (!hit || hit.type !== 'plant' || !hit.mesh || !lastSceneObj) return null;
+  hit.mesh.getMatrixAt(hit.nth, _footM);
+  _foot.setFromMatrixPosition(_footM).applyMatrix4(hit.mesh.matrixWorld);
+  const key = String(hit.key);
+  const kin = lastSceneObj.plants.filter((p) => standing(p) && String(p.plant_id) === key);
+  return nearestPlanting(new Map([[key, kin]]), key, _foot.x, -_foot.z);
+}
+
+// Why it is not one to take out: nobody planted it.
+function notPlanted(p) {
+  if (p.existing) return '🌳 That tree was here before the design. Right-click it on the map to take it off.';
+  if (p.recruit) return '🌱 That one sowed itself over the years. Only what was planted can be taken out.';
+  return '';
+}
+
 // ── The ghost ────────────────────────────────────────────────────────────────
 // A translucent marker at the point the plant would go. Without it the user is
 // guessing where a click lands in a perspective view, which is exactly the
@@ -125,13 +156,14 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   // and in walk mode the net in his hand is the pointer (V2.46).
   if (_editMode === 'net') { hideGhost(); return; }
   if (_editMode === 'pull') {
-    // In pull mode the ghost marks what would go, not where something lands.
-    const hit = scenePick(e.clientX, e.clientY);
-    const pt = (hit && hit.type === 'plant') ? groundPointAt(e.clientX, e.clientY) : null;
-    moveGhost(pt, 0xef5350);
+    // In pull mode the ghost marks what would go, at its foot, not where
+    // something lands.
+    const p = plantPressed(scenePick(e.clientX, e.clientY));
+    moveGhost(p && !notPlanted(p)
+      ? { x: p.x, y: p.y, h: terrainHeightAt(p.x, p.y, lastTerrain) } : null, 0xef5350);
     return;
   }
-  moveGhost(groundPointAt(e.clientX, e.clientY), 0x9ccc65);
+  moveGhost(plantSpotAt(e.clientX, e.clientY), 0x9ccc65);
 });
 
 renderer.domElement.addEventListener('pointerleave', hideGhost);
@@ -233,21 +265,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   }
 
   if (_editMode === 'pull') {
-    if (!hit || hit.type !== 'plant') return;
-    const pt = groundPointAt(e.clientX, e.clientY);
-    if (!pt) return;
-    const send = () => _bridge.pullAt(pt.x, pt.y);
-    // Animate the exact instance under the cursor. scenePick returns the plant
-    // *id*, which several instances share; pickInstance keeps the instanceId.
-    const inst = (typeof pickInstance === 'function')
-      ? pickInstance(e.clientX, e.clientY) : null;
-    if (inst && typeof animatePull === 'function') animatePull(inst, send);
+    const p = plantPressed(hit);
+    if (!p) return;
+    if (notPlanted(p)) { viewerSay(notPlanted(p), 6000); return; }
+    const send = () => _bridge.pullAt(p.x, p.y);
+    if (typeof animatePull === 'function') animatePull(hit, send);
     else send();
     return;
   }
 
-  const pt = groundPointAt(e.clientX, e.clientY);
-  if (!pt || !_editPick) return;
+  if (!_editPick) return;
+  const pt = plantSpotAt(e.clientX, e.clientY);
+  if (!pt) { viewerSay('🌱 Too far off to plant. Point at ground nearer by.', 5000); return; }
   const pid = Number(_editPick.plant_id) || 0;
   const name = String(_editPick.common_name || '');
   const send = () => _bridge.plantAt(pt.x, pt.y, pid, name);

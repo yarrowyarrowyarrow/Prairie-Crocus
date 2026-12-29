@@ -56,6 +56,48 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
       };
       tick();
     };
+    const press = (cv, x, y) => {
+      for (const type of ['pointerdown', 'pointerup']) {
+        cv.dispatchEvent(new PointerEvent(type, {
+          pointerId: 1, isPrimary: true, button: 0, clientX: x,
+          clientY: y, bubbles: true, cancelable: true }));
+      }
+    };
+    // Pull in the hand, and every plant a coarse sweep meets is pressed (V5.13,
+    // F514): which plant each press names, how far behind it the ground under
+    // the pointer lies, and whether that plant stands under the pointer.
+    const pulls = (cv, r) => {
+      w.eval("_bridge = { inspected: function () {},"
+             + " pullAt: function (x, y) { window.__pulled = [x, y]; } };"
+             + " animatePull = function (_hit, done) { done(); };");
+      w.permaSetEditMode('pull');
+      const THREE = w.eval('THREE'), camera = w.eval('camera'), out = [];
+      const seen = (x, h, y) => {
+        const p = new THREE.Vector3(x, h, -y).project(camera);
+        return [r.left + r.width * (p.x + 1) / 2, r.top + r.height * (1 - p.y) / 2];
+      };
+      for (let gy = 0.30; gy <= 0.85; gy += 0.05) {
+        for (let gx = 0.10; gx <= 0.90; gx += 0.05) {
+          const x = r.left + r.width * gx, y = r.top + r.height * gy;
+          const hit = w.scenePick(x, y);
+          if (!hit || hit.type !== 'plant') continue;
+          w.__pulled = null;
+          press(cv, x, y);
+          const at = w.__pulled, ground = w.groundPointAt(x, y);
+          const p = at && D.scene.plants.find((q) => q.x === at[0] && q.y === at[1]);
+          if (!p) { out.push({ key: String(hit.key), of: null }); continue; }
+          const foot = seen(p.x, 0, p.y), top = seen(p.x, p.height_m, p.y);
+          const wide = Math.abs(foot[1] - top[1]) * (0.5 + p.canopy_m / p.height_m) + 14;
+          out.push({ key: String(hit.key), of: String(p.plant_id),
+                     behind: ground ? Math.hypot(ground.x - p.x, ground.y - p.y) : null,
+                     under: Math.abs(x - foot[0]) < wide
+                       && y < foot[1] + 14 + wide / 3 && y > top[1] - 14 - wide / 3 });
+        }
+      }
+      w.permaSetEditMode('');
+      w.eval("_bridge = null;");
+      return out;
+    };
     // A sweep that opens nothing is tried again after a pause, up to three
     // times: on a cold start the baked models can land after the wait above
     // and rebuild the scene in the middle of a sweep.
@@ -72,11 +114,7 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
           if (!hit || hit.type !== 'plant') continue;
           seen.plants++;
           seen.mode = String(w.__permaEditMode || '');
-          for (const type of ['pointerdown', 'pointerup']) {
-            cv.dispatchEvent(new PointerEvent(type, {
-              pointerId: 1, isPrimary: true, button: 0, clientX: x,
-              clientY: y, bubbles: true, cancelable: true }));
-          }
+          press(cv, x, y);
           const card = w.document.getElementById('inspect-card');
           if (!card || card.style.display !== 'block') continue;
           const name = (card.querySelector('.iname') || {}).textContent || '';
@@ -139,6 +177,7 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
             const fold = roster && roster.querySelector('details.outnow');
             result.roster_folded = !!fold && !fold.open;
           }
+          result.pulls = pulls(cv, r);
           status.textContent = 'card: ' + name;
           document.title = 'WALK_CARD ' + JSON.stringify(result);
           return;

@@ -81,15 +81,11 @@
 
       // Tooltip on hover
       mainLayer.bindTooltip(
+        structDef.id === 'existing_tree' ? _treeTip(icon, name, sizeM) :
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">' +
-        // A tree's one number is its crown's: alone it reads as the height.
-        (structDef.id === 'existing_tree' ? 'Crown ' + Number(sizeM) + ' m across'
-                                          : Number(sizeM) + ' m') +
+        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + ' m' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
-        (structDef.id === 'existing_tree' ?
-           '<br>Drag to move · right-click to change it' :
-         structDef.category === 'Existing' ?
+        (structDef.category === 'Existing' ?
            '<br>Drag to move · right-click to remove' :
            '<br>Drag to move · R or right-click to turn') + '</span>',
         { className: 'plant-marker-label tip-acts' }
@@ -159,9 +155,19 @@
       if (structDef.category === 'Existing') {
         _makeExistingEditable(group, mainLayer, labelMarker, id,
                               structDef.id, lat, lng, sizeM, shape, widthM,
-                              name);
+                              name, icon);
       }
       return id;
+    }
+
+    // What a tree already there says under the pointer: again when its kind or
+    // its crown changes, or it says what it was until the design is opened
+    // again (V5.13, F512). Its one number is its crown's: alone it reads as the
+    // height.
+    function _treeTip(icon, name, crownM) {
+      return '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
+        '<span style="color:#b0bec5;font-size:12px">Crown ' + Number(crownM) +
+        ' m across<br>Drag to move · right-click to change it</span>';
     }
 
     // Switch an existing tree between conifer/deciduous from the map (V2.26):
@@ -178,6 +184,8 @@
       if (st.layer.setStyle) st.layer.setStyle({ color: s.color,
                                                  fillColor: s.fill });
       st.foliage = foliage;
+      st.icon = s.icon;
+      st.layer.setTooltipContent(_treeTip(s.icon, st.name || 'Tree', st.sizeM));
       scheduleLegend(); scheduleLabelRoom();   // 12-legend.js, 11c-label-room.js
       if (st.label && st.label.setIcon) {
         st.label.setIcon(L.divIcon({ className: 'structure-label',
@@ -208,10 +216,10 @@
     }
 
     function _makeExistingEditable(group, layer, label, id, structId,
-                                   lat, lng, sizeM, shape, widthM, name) {
+                                   lat, lng, sizeM, shape, widthM, name, icon) {
       var st = { id: id, structId: structId, lat: lat, lng: lng,
                  sizeM: sizeM, widthM: widthM || sizeM, layer: layer,
-                 label: label, group: group, name: name };
+                 label: label, group: group, name: name, icon: icon };
       group._pdExisting = st;                   // read by the wheel handler
       var el = layer.getElement && layer.getElement();
       if (el) el.style.cursor = 'move';
@@ -266,6 +274,7 @@
         st.layer.setRadius(newR);
         orderGround();                                        // 05j-plants-first.js
         st.sizeM = newR * 2;
+        st.layer.setTooltipContent(_treeTip(st.icon, st.name || 'Tree', st.sizeM));
         _existingResizePending = st;
         if (_existingResizeTimer) clearTimeout(_existingResizeTimer);
         _existingResizeTimer = setTimeout(function() {
@@ -822,6 +831,7 @@
     function setSatelliteVisible(visible) {
       _satVisible = visible;
       _refreshSelectionVisuals();                       // 01-core.js: every edge again
+      reinkRings();                                     // and every ring, 04-tools.js
       if (visible) {
         osmLayer.remove();
         _updateSatLayer();
@@ -838,11 +848,11 @@
     // lives in `boundaryPane` (z 350, below overlayPane), so toggling it can no
     // longer change what is on top of what — see the pane table in 01-core.js.
     function setPlantsVisible(visible) {
-      if (visible) {
-        plantLayerGroup.addTo(map);
-      } else {
-        map.removeLayer(plantLayerGroup);
-      }
+      // A chosen summer's dashed rings are the plants': they go with them
+      // (V5.13, F516), or they would stand round nothing.
+      [plantLayerGroup, bandGroup].forEach(function(group) {
+        if (visible) group.addTo(map); else map.removeLayer(group);
+      });
       // Existing trees now live with the plants (V2.26): a tree IS a plant,
       // so it toggles here, not with Structures. Buildings stay under
       // Structures (see map_js.set_structures_visible, which skips trees).
@@ -865,6 +875,7 @@
       boundaries = [];
       plantLayerGroup.clearLayers();
       plantMarkers = {};
+      forgetYears();                                              // 04-tools.js
       Object.values(plantLabels).forEach(function(l) { map.removeLayer(l); });
       plantLabels = {};
       Object.values(structureMarkers).forEach(function(g) { map.removeLayer(g); });

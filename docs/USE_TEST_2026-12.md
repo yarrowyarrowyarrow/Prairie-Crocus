@@ -18,8 +18,9 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 
 **Before you show it to anybody, in this order:**
 
-1. **Promote a release that has this branch's last commit in it**: V5.13's own, or the first later one that has
-   merged it. V5.14 to V5.18 were built beside it, and the app can still freeze in them (below, *Staying up*). An
+1. **Promote a release that has all of this in it.** V5.13's own newest build has. V5.19, made meanwhile beside this
+   work, has newer plants and ground and lacks only the last day's finds (below, *Every button, pressed*): the release
+   to give to people is the next one, with both. In V5.14 to V5.18 the app can still freeze (below, *Staying up*). An
    installed copy sees nothing until you promote one.
 2. **Say which plants spread** (F246). *Leave out plants known to spread* is ticked from the start, and the
    first plan I made had 39 Canada Anemones, 14 Fireweeds and 11 Wild Raspberries. Only 16 of the 424 plants
@@ -48,9 +49,9 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 | **Sun and shade** | Mostly | Drag the clock and every shadow moves, from real roofs and real trees. Between tall houses it is the best answer there is to "which of my beds is dark". The words *full sun* and *full shade* are too dark by half: see below. It opens on December in December, when people are planning July |
 | **Wind** | Its words, yes, since this release. Its pictures, hardly | It was the weakest page of all. It left out your house and your fence, and it went by the wind that blows most often: in half the yards a light southerly, so you would have planted your hedge on the wrong side. The winds over 20 km/h come mostly from the north-west here. Now it opens on: *"Your front yard is open to most of it, its north-west end above all. Your back yard is sheltered from nearly all of it"*, and says on which side a hedge would help. Between close houses its two pictures (shelter, drifting snow) are still one colour each and look alike. Leave it behind *Advanced tools*, where it is |
 | **3D: looking** | Yes, when there are beds | From the house, over a deck or through a back door, is the picture to show people first. A scanned yard has its own street now, with real roofs on it, and you stand in it at a person's height: a new yard's had sunk to the knee as its ground came in |
-| **3D: walking and flying** | Yes, for delight | A gardener walks in from the street, and through the fence now. The bee's count of nectar, flower by flower, is the one thing nobody else has |
+| **3D: walking and flying** | Yes, for delight | A gardener walks in from the street, and through the fence now. The bee's count of nectar, flower by flower, is the one thing nobody else has. *Remove* takes the plant you press now; it had taken the one behind it |
 | **3D: the Flyover** | Yes, since this release | It goes round the garden, close, over the roofs and not round them |
-| **Saving and losing** | Yes, very, since this release | I killed the app with a plan unsaved. The next start offered it back, by name, at the top. But *Open…* over unsaved work threw it away without a word, a plan of 279 plants. It asks now, and offers to save it |
+| **Saving and losing** | Yes, very, since this release | I killed the app with a plan unsaved. The next start offered it back, by name, at the top. But *Open…* over unsaved work threw it away without a word, a plan of 279 plants. It asks now, and offers to save it, and so does every other way of opening something |
 | **Staying up** | Yes, since this release | In all these hours it froze once, for good, as I opened a yard: two halves of the program each waiting for the other. It was rare and could come at any moment, after a move of a plant as well. I could make it happen on purpose, so I know that it is mended |
 
 ## What matters most
@@ -64,6 +65,32 @@ map and the plan window did not.
 The plan window now says so, with a button that starts drawing one. What would be better is **the plan laying
 its own beds** when there are none: it knows already where its groups of plants go. That changes what every
 first plan looks like, so it is yours to say.
+
+## Every button, pressed
+
+Nine yards by hand still leave most buttons alone. So at the end I had a script press everything a person can press, one
+thing at a time, putting the design back in between: the window with and without *Advanced tools*, and the map's menus,
+on the example yard, the example park, an empty yard and two of the real lots; then the 3D, and the seven wild
+landscapes. **About 8,500 presses, and 2,828 cards of plants and animals opened.** Eighty of the presses changed a
+design, and *Undo* brought every one back exactly.
+
+It found what nine yards had not, and a tester would have met most of it within the hour:
+
+- ***Remove* in the 3D took a wrong plant**, in 25 of 29 presses in the example yard: the one behind it, with nothing said.
+- ***Place … on the map*** on a plant's page did nothing, when the page had been opened from the map, from a month's list or
+  from a community.
+- **In a wild landscape a plant came up beside the place one pressed**, and on another day kilometres away.
+- ***Take into Design*** opened the landscape over unsaved work without asking.
+- **A house switched off in the View row came back** with any *Undo*, while its switch went on saying off.
+- ***Advanced tools*, ticked, looked round in and unticked**, left everything it had drawn on the map, and nothing in sight
+  could take it off.
+- **Esc** did nothing in the wild landscapes, under a line that says it does.
+- ***Over time* did not show the years on the map.** Whatever summer one chose, 490 of the example yard's 516 plants were
+  drawn 60 cm across, wider than they ever get. Now they start small and close in by the third summer. *Canopy* had drawn
+  its rings a metre wide round every small plant, in a green that could not be seen on a bed; they show now how far each
+  crown will reach.
+
+All of these are mended, and I have been through each again by hand.
 
 ## The rain, as you asked
 
@@ -162,6 +189,8 @@ hours from May to September. It would move plants in every plan with a house in 
 Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
 
 - **"Is this a front yard or a back yard?"** has no true answer when the whole lot is outlined.
+- **Click a bed or a bench and press *Delete*: nothing happens.** It takes what *Select* picked. A right-click removes the
+  rest, and people will try *Delete* first.
 - **No driveway, no concrete path, no garage door in 3D, no front door** unless you know to place one, and among
   the trees no Green Ash, blue spruce, crabapple or mayday, which are most of what stands on an Edmonton street.
 - **A garage one storey high** before a house of two is drawn as tall as the house.

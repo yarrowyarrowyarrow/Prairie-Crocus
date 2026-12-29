@@ -348,6 +348,10 @@ class PlanningPanel(QWidget):
         card.shown.connect(self.timeline_year_changed)
         self._tabs.addTab(card, "Timeline")
 
+    def start_over(self):
+        """Another design, or no page to choose a year on (V5.13, F513)."""
+        self._timeline_page.start_over()
+
     def set_conversion_schedule(self, schedule):
         """The year-by-year conversion plan (F17), a
         ``conversion_plan.ConversionSchedule``, or ``None``."""

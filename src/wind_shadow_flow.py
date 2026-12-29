@@ -171,14 +171,20 @@ def restore(main, state: dict) -> None:
     main.analysis_panel.wind_arrows_again()
 
 
-def put_away(main) -> None:
-    """Another design takes this one's place: all three off, and its wind is
-    not the next one's."""
+def switch_off(main) -> None:
+    """All three off the map and their ticks with them, and no undo step."""
     from src import snow_microsite_flow
     enable(main, False)
     snow_microsite_flow.enable(main, False)
     main.map_widget.clear_wind_shadow()
     main.map_widget.clear_snow_catch()
+    main.analysis_panel.untick_wind()
+
+
+def put_away(main) -> None:
+    """Another design takes this one's place: all three off, and its wind is
+    not the next one's."""
+    switch_off(main)
     main.analysis_panel.forget_wind()
     poke(main)
 

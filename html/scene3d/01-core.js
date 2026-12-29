@@ -397,7 +397,7 @@ function scenePick(clientX, clientY, opts) {
         const ud = h.object.userData;
         const id = ud.pickId && ud.pickId[h.instanceId];
         const nm = ud.pick && ud.pick[h.instanceId];
-        if (id != null || nm) return { type: 'plant', key: id, name: nm || '', exact, d: h.distance };
+        if (id != null || nm) return { type: 'plant', key: id, name: nm || '', exact, d: h.distance, mesh: h.object, nth: h.instanceId };
       }
     }
   }

@@ -12,20 +12,9 @@ bee flies and every building; this runs it in node over a scene's plants.
 """
 
 import json
-import pathlib
-import re
 import unittest
-from tests._support import run_node, skip_without_node  # noqa: E402
-
-_JS = pathlib.Path(__file__).resolve().parent.parent / "html" / "scene3d"
-
-
-def _function(name, filename):
-    src = (_JS / filename).read_text(encoding="utf-8")
-    match = re.search(r"^function %s\(.*?^}\n" % name, src, re.S | re.M)
-    if not match:
-        raise AssertionError(f"{filename} no longer defines {name}")
-    return match.group(0)
+from tests._support import (  # noqa: E402
+    run_node, skip_without_node, viewer_function as _function)
 
 
 def _start(scene, x=0.0, z=6.0):

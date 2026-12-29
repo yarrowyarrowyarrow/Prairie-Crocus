@@ -369,12 +369,13 @@ cardWentAway(); cardCameBack(); await theRest(); out.card = { scene: lastSceneOb
   await theRest(); out.walk.same = walkObstacles.length; out.walk.boxed = lit()[2]; permaSetWalkMode(false); window.permaSetScene(Object.assign({}, yard)); permaSetWalkMode(true);
   out.walk.there = walkAvatar.position.distanceTo(at); permaSetWalkMode(false); }
 
-// 10. Opened again and again: the card holds what it held.
+// 10. Opened again and again: the card holds what it held. (Counted without the canvases plants are photographed on: the
+// page puts those away itself when its threads have rested, and on a slow machine that came between two counts, V5.13.)
 out.held = []; const look = () => drawn.call(renderer, scene, camera);
 for (let i = 0; i < 3; i++) {
   await bare(elsewhere(all.july)); look(); await some('Paper Birch'); look(); await some('Harebell'); look(); await theRest(); look(); const months = _kpAll.length; keptForget();
   await until(() => !_stGoing.length, 'what stood settled'); look();
-  out.held.push([renderer.info.memory.geometries, renderer.info.memory.textures, months]);
+  handPhotoRest(); out.held.push([renderer.info.memory.geometries, renderer.info.memory.textures, months]);
 }
 renderer.render = drawn; standTake = take; aheadStep = step; waveThere = there;
 return out;
