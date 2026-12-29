@@ -108,8 +108,11 @@ uniform vec4 uGdShadeBox, uGdSize, uGdVary;      // size: 1 / side, deep, let th
 uniform float uGdNear, uGdGlow, uGdLeft, uGdRag; uniform vec3 uGdMid; uniform vec4 uGdTuft;
 float gdSun = 1.0, gdSky = 1.0, gdShine = 0.0; vec3 gdThrough = vec3( 0.0 ), gdNormal = vec3( 0.0, 1.0, 0.0 );
 vec2 gdTurn( vec2 p, float c, float s ) { return vec2( c * p.x - s * p.y, s * p.x + c * p.y ); }
-#if defined( GD_STAGE ) || defined( GD_RUN ) && GD_RUN < 3
+#if defined( GD_STAGE ) || defined( GD_HAZE ) || defined( GD_RUN ) && GD_RUN < 3
 uniform vec2 uStageC, uStageR;
+#endif
+#ifdef GD_PAST
+uniform vec3 uGdPast; uniform vec2 uGdPastR;      // what stands on it stands so far, [from, to] metres: past that the ground is as light as that was
 #endif
 #if defined( GD_RUN ) && GD_RUN < 3
 varying vec3 vGdRun;                             // metres along the street, metres from its middle, half its width
@@ -323,6 +326,9 @@ vec4 gdWideC = texture2D( uGdWide, gdTurn( gdYard + gdOver, 0.829, 0.559 ) / 0.7
 float gdTuft = gdWideC.r + gdWideC.a - 1.0;
 #endif
 gdColour.rgb *= gdTurfBy;
+#ifdef GD_PAST
+gdColour.rgb *= mix( vec3( 1.0 ), uGdPast, smoothstep( uGdPastR.x, uGdPastR.y, distance( vGdW.xz, uStageC ) ) );
+#endif
 gdColour.rgb *= 1.0 + uGdVary.x * ( ( gdWideB.a + gdWideB.b - 1.0 ) * 1.2 + gdTuft * 0.8 ) + uGdVary.y * ( gdWideA.r + 0.5 * gdWideA.b - 0.75 ) * 1.6;
 gdColour.rgb *= mix( vec3( 1.0 ), gdWideA.g > 0.5 ? vec3( 1.22, 1.05, 0.72 ) : vec3( 0.86, 0.98, 1.12 ), uGdVary.z * abs( gdWideA.g - 0.5 ) * 2.0 );
 float gdShineBy = 1.0;
@@ -369,7 +375,14 @@ gdSun = max( gdCos, 0.0 ) + uGdSize.z * max( - gdCos, 0.0 );
 gdSun = mix( gdSun, length( gdL.xz ) * mix( uGdSize.z, 0.8, 0.5 + 0.5 * dot( normalize( gdV.xz + 1e-5 ), normalize( gdL.xz + 1e-5 ) ) ), min( vGdFace.w, 1.0 ) );
 gdSun = mix( gdSun, max( gdL.y, 0.0 ), max( vGdFace.w - 1.0, 0.0 ) );      // grass that stands in its own kind: that much of it lit as they are together, by how high the sun is (02p-tufts.js)
 gdSun *= 0.35 + 0.65 * gdFace.b; gdSky *= 0.5 + 0.5 * gdFace.b;
-if ( vGdFace.w > 1.01 ) { float deep = 1.0 - vGdFace.z; gdSun *= 1.0 - 0.66 * smoothstep( 0.12, 0.95, deep ); gdSky *= 1.0 - 0.5 * deep; }      // and the deeper in it the darker
+if ( vGdFace.w > 1.01 ) {      // and the deeper in it the darker
+  float deep = 1.0 - vGdFace.z, dim = 1.0 - 0.66 * smoothstep( 0.12, 0.95, deep ), hid = 1.0 - 0.5 * deep;
+#ifdef GD_WILD
+  // (A wild ground's are twice as wide as high: from above, their dark feet were lines ruled on it. There each is of the ground's own tone, V5.14.)
+  float side = smoothstep( 0.72, 0.28, gdV.y ); dim = mix( 0.77, dim, side ); hid = mix( 0.8, hid, side );
+#endif
+  gdSun *= dim; gdSky *= hid;
+}
 #else
 gdSun *= smoothstep( - 0.05, 0.14, gdRay.z );
 // Each board stands out over the top of the one under it, and in the sun its shadow lies along there: longer the higher
@@ -454,11 +467,12 @@ function groundLit(mat, made, look, run, edge) {
   _gdWide();
   const v = look.vary, own = { uGdFace: { value: made.face }, uGdMean: { value: made.mean }, uGdSize: { value: new THREE.Vector4(1 / made.size, made.deep * (look.sunk || 1), made.of.through || 0, made.map.image.width / made.size) },
     uGdVary: { value: new THREE.Vector4(v[0], v[1], v[2], look.shine) }, uGdGlow: { value: look.glow }, uGdMid: { value: made.mid }, uGdLeft: { value: look.left || 0 }, uGdRag: { value: look.rag || 0 }, uGdLap: { value: new THREE.Vector2(...(look.lap || [0, 0])) }, uGdTuft: { value: look.turf ? new THREE.Vector4(1 / look.turf[0], look.turf[1], look.turf[2], look.turf[3] || 0) : new THREE.Vector4() } };
+  if (look.past) Object.assign(own, { uGdPast: { value: new THREE.Vector3(...look.past.slice(0, 3)) }, uGdPastR: { value: new THREE.Vector2(...look.past.slice(3)) } });
   mat.map = made.map; mat.userData.ground = own;
   const half = look.stage ? 1 : 0;         // round the yard half the steps: the picture is the same (V4.97)
-  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: (QUALITY > 1 ? 28 : 16) >> half, GD_SHADE_STEPS: (QUALITY > 1 ? 6 : 4) >> half, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.turf ? { GD_TURF: QUALITY > 1 ? 8 : 6 } : {}, look.flat ? { GD_FLAT: look.fine ? '0.12' : '0.3' } : {}, look.fine ? { GD_FINE: 1 } : {});
+  mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: (QUALITY > 1 ? 28 : 16) >> half, GD_SHADE_STEPS: (QUALITY > 1 ? 6 : 4) >> half, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : look.haze ? { GD_HAZE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.wild ? { GD_WILD: 1 } : {}, look.past ? { GD_PAST: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.turf ? { GD_TURF: QUALITY > 1 ? 8 : 6 } : {}, look.flat ? { GD_FLAT: look.fine ? '0.12' : '0.3' } : {}, look.fine ? { GD_FINE: 1 } : {});
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage ? _STAGE_U : {});
+    Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage || look.haze ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #if defined( GD_RUN ) && GD_RUN < 3
@@ -474,18 +488,18 @@ vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
       .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdSky;');
-    if (run && run < 3 || look.stage) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
+    if (run && run < 3 || look.stage || look.haze) f = f.replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vGdW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');
     if (typeof groundWets === 'function') f = groundWets(shader, f, made.of);   // rain (28e-rain.js, V5.13)
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.turf ? '|turf' : '') + (look.flat ? '|flat' : '') + (look.fine ? '|fine' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : '') + (look.steep ? '|steep' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.turf ? '|turf' : '') + (look.flat ? '|flat' : '') + (look.fine ? '|fine' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : look.haze ? '|haze' : '') + (look.steep ? '|steep' : '') + (look.wild ? '|wild' : '') + (look.past ? '|past' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
   return mat;
 }
 
 // The material for a drawn surface of `kind`, `asleep` in spring, or null for
 // one with no square of its own (the caller paints it as before).
 function groundMaterial(kind, asleep, opts, left) {
-  const look = left ? Object.assign({}, GROUND_LOOK[kind], { left }) : GROUND_LOOK[kind];
+  const its = GROUND_LOOK[kind], look = left || its && its.pasts ? Object.assign({}, its, left ? { left } : {}, its.pasts ? { past: its.pasts[asleep ? 1 : 0] } : {}) : its;
   if (!look || typeof QUALITY === 'undefined' || QUALITY === 0) return null;
   const made = groundSquare(asleep && look.asleep || look.of);
   if (!made) return null;

@@ -314,23 +314,30 @@ function _lieStones(pts, side, sizes, step, most) {
   }
   return out;
 }
+// A closed line as it is, or what of it lies within `near` ([x, y, metres]): a stream's stones are counted out where somebody walks,
+// and not over a quarter of a kilometre of it (V5.14).
+function _lieRuns(way, near) {
+  const shut = way.concat([way[0]]), out = [[]]; if (!near) return [shut];
+  for (const p of shut) if (Math.hypot(p[0] - near[0], p[1] - near[1]) < near[2]) out[out.length - 1].push(p); else if (out[out.length - 1].length) out.push([]);
+  return out.filter((run) => run.length > 1);
+}
 // What lies along a swale's stream of stones and round a pond (02d-kinds.js lays them with a rock garden's).
 function edgeStones(sc) {
-  const out = [];
+  const out = [], b = sc.bounds, near = b && !/^(quiet_lawn)?$/.test(openGround(sc) || '') ? [(b.min_x + b.max_x) / 2, (b.min_y + b.max_y) / 2, 32] : null;
   for (const ln of sc.lines || []) if (ln.kind === 'strip' && ln.look === 'swale' && ln.sunk_m > 0 && (ln.points || []).length > 1) {
     const w = (ln.floor_m || 0.6) / 2;
     for (const s of [1, -1]) out.push(..._lieStones(ln.points, s > 0 ? [0.72 * w, 1.12 * w] : [-0.72 * w, -1.12 * w], [0.035, 0.115], 0.3));
     // And over all its bed the smaller ones, as they were tipped in: five lanes, each past the next.
     for (let q = -2; q <= 2; q++) out.push(..._lieStones(ln.points, [(q - 0.8) * 0.42 * w, (q + 0.8) * 0.42 * w], [0.026, 0.072], 0.085, 100));
   }
-  for (const s of sc.surfaces || []) if (s.shore_m && s.ring && s.ring.length > 2) {
+  for (const s of sc.surfaces || []) if (s.shore_m && s.ring && s.ring.length > 2 && !buried(sc, s)) {
     const area = s.ring.reduce((a, p, i) => { const q = s.ring[(i + 1) % s.ring.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? s.ring : s.ring.slice().reverse();
     // The biggest of them as the pond is: round a tub's worth of water a stone 40 cm across was the whole of it.
     const most = Math.min(0.19, 0.075 * Math.sqrt(Math.abs(area) / 2) + 0.02);
-    out.push(..._lieStones(way.concat([way[0]]), [-0.4 * s.shore_m, 0.22 * s.shore_m], [Math.min(0.05, 0.5 * most), most], 0.1 + 1.26 * most));
+    for (const run of _lieRuns(way, near)) out.push(..._lieStones(run, [-0.4 * s.shore_m, 0.22 * s.shore_m], [Math.min(0.05, 0.5 * most), most], 0.1 + 1.26 * most));
     // The smaller ones among them, out over the grass and down to the water.
     const small = [Math.min(0.02, 0.3 * most), Math.min(0.062, 0.55 * most)];
-    for (const [a, b] of [[-0.62, -0.2], [-0.35, 0.1], [-0.05, 0.36], [0.2, 0.56]]) out.push(..._lieStones(way.concat([way[0]]), [a * s.shore_m, b * s.shore_m], small, 0.075 + small[1] * 0.4, 110));
+    for (const [a, b] of [[-0.62, -0.2], [-0.35, 0.1], [-0.05, 0.36], [0.2, 0.56]]) for (const run of _lieRuns(way, near)) out.push(..._lieStones(run, [a * s.shore_m, b * s.shore_m], small, 0.075 + small[1] * 0.4, near ? 260 : 110));
   }
   return out;
 }

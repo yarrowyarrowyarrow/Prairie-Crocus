@@ -32,7 +32,7 @@ Object.assign(GROUND_OF, {
   shore: { make: 'cobbles', size: 1.5, px: 1024, deep: 0.055, stones: 520, small: 1500, base: '#6f675a', heap: [150, 90, 56],
            tones: ['#a49b8e', '#8b867e', '#b3a591', '#97897c', '#74726d', '#a48c79', '#c0b6a6', '#7f7a80', '#9c7f70'] },
 });
-Object.assign(GROUND_LOOK, { shore: { of: 'shore', vary: [0.05, 0.12, 0.05], shine: 0.05, glow: 0, cut: true, shore: true, tint: [1.2, 1.19, 1.16] } });
+Object.assign(GROUND_LOOK, { shore: { of: 'shore', vary: [0.05, 0.12, 0.05], shine: 0.05, glow: 0, cut: true, shore: true, tint: [1.2, 1.19, 1.16], haze: true } });      // (a stream's go on into the haze, V5.14)
 Object.assign(GROUND_MAKE, {
   // Stones the river rounded, as they are tipped round a pond: big ones over small.
   cobbles: (P, of, rng) => {
@@ -158,7 +158,7 @@ function buildWater(sc) {
 
 const _WT_PARS = `varying vec3 vWtW;
 uniform sampler2D uWtFar, uWtStones, uGdWide, uGdShade; uniform vec4 uWtBox, uGdShadeBox, uWtA[ WT_MOST ], uWtB[ WT_MOST ]; uniform int uWtN; uniform float uWtStone, uTime, uWindAmp;
-uniform vec3 uZenith, uHorizon, uSunGlow, uSunDir; uniform float uGlowAmt;
+uniform vec3 uZenith, uHorizon, uSunGlow, uSunDir; uniform float uGlowAmt; uniform vec2 uStageC, uStageR;
 vec3 wtN, wtV; float wtBack = 0.0, wtCalm = 0.0;
 // The sky, as its dome is painted (01-core.js).
 vec3 wtSky( vec3 d ) {
@@ -268,12 +268,13 @@ function waterMat() {
   mat.userData.look = 'water'; mat.userData.water = true;
   mat.defines = { WT_MOST: POND_WATER.most, WT_REACH: POND_WATER.reach.toFixed(2), WT_DEEP: POND_WATER.deep.toFixed(2), WT_SHELF: POND_WATER.shelf.toFixed(2) };
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, _WT, its, skyU, { uTime: windUniforms.uTime, uWindAmp: windUniforms.uWindAmp });
+    Object.assign(shader.uniforms, GROUND_U, _STAGE_U, _WT, its, skyU, { uTime: windUniforms.uTime, uWindAmp: windUniforms.uWindAmp });
     shader.vertexShader = 'varying vec3 vWtW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWtW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     shader.fragmentShader = _WT_PARS + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + _WT_MAP)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= texture2D( uGdShade, ( wtM - uGdShadeBox.xy ) * uGdShadeBox.zw ).r;')
-      .replace('#include <opaque_fragment>', _WT_LIT + '#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', _WT_LIT + '#include <opaque_fragment>')
+      .replace('#include <fog_fragment>', '#ifdef USE_FOG\ngl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( uStageR.x, uStageR.y, distance( vWtW.xz, uStageC ) ) );\n#endif\n#include <fog_fragment>');      // (as the ground it lies in, V5.14)
   };
   mat.customProgramCacheKey = () => 'water' + QUALITY;
   return mat;

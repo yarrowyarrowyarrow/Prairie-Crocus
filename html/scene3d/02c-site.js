@@ -150,6 +150,9 @@ const SITE_MATS = {};
 const _LAWN_TINT = { dormant: 0xd9d2a2 };       // October: yellowing, still green
 function siteSharedMats() { return Object.values(SITE_MATS); }
 function _winter(month) { return seasonSnow(month); }      // 01d-season.js
+// What lies under the snow of a wild landscape and shows nowhere: a wood's floors, a stream and its stones. Past the snow's own
+// layer the ground is only white (02j-snow.js), and there they were lines drawn on it.
+function buried(sc, s) { return _winter(sc.month) && ((SURFACE_LOOK[s.kind] || {}).wild || (s.kind === 'water' && !/^(quiet_lawn)?$/.test(openGround(sc) || ''))); }
 
 function _sitePulled() {
   return { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -_SITE_PULL,
@@ -424,7 +427,7 @@ function* siteSteps(group, sc) {
   if (sc.street) yield* streetSteps(group, sc);                // 02u-street.js (V5.13)
   for (const s of sc.surfaces || []) {
     const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
-    if (_winter(m) && (SURFACE_LOOK[kind] || {}).wild) continue;       // a wood's floor under snow is snow (V5.14)
+    if (buried(sc, s)) continue;                                  // a wild landscape's floors and its water (V5.14)
     let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.
