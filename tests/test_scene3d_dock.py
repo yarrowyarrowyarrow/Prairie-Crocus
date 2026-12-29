@@ -464,6 +464,42 @@ class TestTheNarrowStrip(unittest.TestCase):
             self.assertIn(win._save_btn.menu().menuAction(), look.actions())
             self.assertIsInstance(win._save_btn, QToolButton)
 
+    def test_a_tools_words_squeeze_no_tool(self):
+        """F518 (V5.20): *Remove* pressed beside the map cut *Look closer* and
+        *Field journal* short, and its own words in the middle: the row had
+        been measured while the line was empty."""
+        said = lambda captured: [j for j in captured if "permaSay" in j]
+        for width, fits in ((self.WIDTH, False), (960, True)):
+            win, captured = self._window(width)
+            strip = win.doors
+            self._door(win, "walk")
+            tools = [w for w, _f in strip.tools("walk") if w is not win._edit_hint]
+            before = [w.isVisible() for w in tools]
+            del captured[:]
+            win._pull_btn.click()
+            self._settle()
+            with self.subTest(width=width):
+                for w in tools:
+                    if w.isVisible():
+                        self.assertGreaterEqual(w.width(), w.sizeHint().width(), w.text())
+                self.assertEqual([w.isVisible() for w in tools], before,
+                                 "words sent a tool under »")
+                hint = win._edit_hint
+                self.assertEqual(hint.text(), "Click a plant to remove it.")
+                self.assertEqual(hint.isVisible(), fits)
+                if fits:
+                    self.assertGreaterEqual(hint.width(), hint.sizeHint().width())
+                    self.assertEqual(said(captured), [])
+                else:
+                    self.assertIn("Click a plant to remove it.", said(captured)[-1])
+                    self.assertGreater(captured.index(said(captured)[-1]),
+                                       max(i for i, j in enumerate(captured)
+                                           if "permaSetEditMode" in j),
+                                       "the walk's own words came after them")
+            win._look_btn.click()
+            self._settle()
+            self.assertEqual([w.isVisible() for w in tools], before)
+
     def test_a_long_moment_takes_no_room_from_the_other_buttons(self):
         """Beside the map in the twentieth summer 🌼 was three dots: the row
         gave the moment's words the room 🌼 stands in (V5.13)."""

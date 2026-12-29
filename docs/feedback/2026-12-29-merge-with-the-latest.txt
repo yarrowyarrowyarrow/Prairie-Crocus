@@ -1,0 +1,10 @@
+The owner, 29 December 2026, on being told that V5.14 to V5.19 had come out of
+another session while the use test (V5.13) went on, that V5.19 has the mend of
+the freeze but not the use test's last ones, and that the two had been merged in
+a scratch copy, where the code fitted and the tests passed. Kept word for word.
+
+"Well merge the work you did with the latest branch please"
+
+How it was read: V5.19 had gone out as a release already, and a branch carries
+one release (CLAUDE.md, *Branch naming convention*), so the merged work is the
+next one, V5.20: V5.19 with all of V5.13 in it.

@@ -274,7 +274,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     return;
   }
 
-  if (!_editPick) return;
+  if (!_editPick) { viewerSay('🌱 Choose a plant in the Plants panel first.', 5000); return; }
   const pt = plantSpotAt(e.clientX, e.clientY);
   if (!pt) { viewerSay('🌱 Too far off to plant. Point at ground nearer by.', 5000); return; }
   const pid = Number(_editPick.plant_id) || 0;

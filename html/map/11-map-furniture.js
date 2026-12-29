@@ -20,6 +20,10 @@
      * badge the top right); the bar bottom centre, clear of the legend at the
      * bottom left and the relationship web's key at the bottom right. It is a
      * <button> outside the map's container: a click on it never places.
+     *
+     * All of them stand on the map's credits and never over them (F520, V5.20;
+     * keepCreditsInSight): what lies along the foot of the page is
+     * calc(var(--credits, 18px) + its own distance) from it.
      */
     var _northArrowControl = null;
     var _scaleBarEl = null;
@@ -80,7 +84,8 @@
         _scaleBarEl = document.createElement('button');
         _scaleBarEl.type = 'button';
         _scaleBarEl.id = 'sp-scale';
-        _scaleBarEl.style.cssText = 'position:absolute;left:50%;bottom:10px;' +
+        _scaleBarEl.style.cssText = 'position:absolute;left:50%;' +
+          'bottom:calc(var(--credits, 18px) + 6px);' +
           'transform:translateX(-50%);z-index:1000;cursor:pointer;' +
           'background:rgba(255,255,255,0.9);border:1px solid rgba(27,42,27,0.55);' +
           'border-radius:4px;padding:2px 8px 5px;color:#1b2a1b;' +
@@ -105,6 +110,16 @@
       }
       _scaleBarEl.style.display = on ? '' : 'none';
       _drawScaleBar();
+    }
+
+    // The credits take one line, or beside the 3D two, and another base map has
+    // others: --credits is how tall they are now. The scale lay over them.
+    function keepCreditsInSight() {
+      var credits = map.getContainer().querySelector('.leaflet-control-attribution');
+      if (!credits || typeof ResizeObserver === 'undefined') return;
+      new ResizeObserver(function () {
+        document.body.style.setProperty('--credits', credits.offsetHeight + 'px');
+      }).observe(credits);
     }
 
     // Python → JS: show or hide the north arrow.
@@ -165,7 +180,8 @@
         _offlineEl = document.createElement('div');
         _offlineEl.id = 'sp-offline';
         _offlineEl.setAttribute('role', 'status');          // read out when shown
-        _offlineEl.style.cssText = 'position:absolute;left:50%;bottom:50px;z-index:1000;' +
+        _offlineEl.style.cssText = 'position:absolute;left:50%;z-index:1000;' +
+          'bottom:calc(var(--credits, 18px) + 46px);' +
           'transform:translateX(-50%);pointer-events:none;width:max-content;' +
           'max-width:min(600px,calc(100% - 32px));box-sizing:border-box;padding:4px 12px;' +
           'background:rgba(255,255,255,0.95);border:1px solid rgba(27,42,27,0.55);' +

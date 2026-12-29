@@ -62,7 +62,7 @@
     /* ── Map legend ─────────────────────────────────────────────────── */
     #map-legend {
       position: absolute;
-      bottom: 30px;
+      bottom: calc(var(--credits, 18px) + 12px);
       left: 10px;
       z-index: 1000;
       background: rgba(26, 42, 26, 0.94);
@@ -169,7 +169,7 @@
     }
     #legend-toggle {
       position: absolute;
-      bottom: 30px;
+      bottom: calc(var(--credits, 18px) + 12px);
       left: 10px;
       z-index: 1001;
       background: rgba(26, 42, 26, 0.9);

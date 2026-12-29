@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QListWidget, QListWidgetItem, QProgressBar, QTabWidget, QTextEdit,
 )
 
-from src import address_book, glossary, slope_page, ui_style
+from src import address_book, form_rows, glossary, slope_page, ui_style
 from src.address_flow import GeocodeWorker as _GeocodeWorker
 from src.qt_safety import thread_for
 from src.rain_picture import RainCard
@@ -71,31 +71,6 @@ def _explain(form: QFormLayout, value: QWidget, key: str, **ctx) -> None:
         if w is None:
             continue
         w.setStyleSheet((w.styleSheet() or "") + _TOOLTIP_CSS)
-
-
-def _wrap_form_values(page: QWidget) -> None:
-    """Every value a form on ``page`` shows wraps (V3.19, QF-5, R8).
-
-    The values arrive with the pin, after the guard against sideways scroll
-    had measured the empty page: "Aspen Parkland (central AB / SK)  (auto)"
-    beside "Growing-degree days:" needed 425 px of 402 in DejaVu Sans, the
-    font CI draws in. A value set at build time and one added later both
-    wrap, so the next row cannot bring it back.
-
-    And each value gets the column's whole width, on every platform. macOS's
-    style holds a form's fields to their size hint, and a wrapped label hints
-    at a quarter of 80 characters, so there "May 12 → Sep 18  (128 days)" was
-    laid out 127 px wide in a row one line tall, and drew as two lines cut
-    through the middle (V3.19, QF-5 review). Fusion and Windows already grow
-    the fields; this says so for the Mac too."""
-    for form in page.findChildren(QFormLayout):
-        form.setFieldGrowthPolicy(
-            QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        for row in range(form.rowCount()):
-            item = form.itemAt(row, QFormLayout.ItemRole.FieldRole)
-            value = item.widget() if item is not None else None
-            if isinstance(value, QLabel):
-                value.setWordWrap(True)
 
 
 # Dimmed empty-state placeholder for data rows (V2.13). QLabel auto-detects
@@ -674,7 +649,7 @@ class SitePanel(QWidget):
         layout.addWidget(self._nursery_box)
 
         layout.addStretch()
-        _wrap_form_values(layout.parentWidget())
+        form_rows.wrap_values(layout.parentWidget())
 
     def _on_download_soil_clicked(self):
         self._soil_dl_btn.setEnabled(False)
@@ -927,7 +902,8 @@ class SitePanel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         self._build_osm_section(layout)
-        self._build_imagery_align_section(self._scan_settings.layout())
+        self._build_imagery_align_section(
+            self._scan_settings.widget().layout())
 
     def _build_imagery_align_section(self, layout):
         """Nudge the satellite basemap a few metres to line it up with OSM
@@ -1424,9 +1400,6 @@ class SitePanel(QWidget):
         self._lbl_winter_notes.setText("\n".join(
             "• " + n for n in snow.survival_notes(data)))
         box.setVisible(True)
-        # The form keeps the heights it worked out before it knew how wide its
-        # column is, and cut these lines off (V5.13).
-        box.layout().invalidate()
 
     def _on_elevation(self, data):
         if not data:
@@ -1569,10 +1542,17 @@ class SitePanel(QWidget):
             "counts, an offline copy of the buildings, your own survey, and "
             "the satellite photo's alignment.")
         outer.addWidget(self._scan_settings_btn)
-        self._scan_settings = QWidget()
+        # As tall as they are where there is room; on a small laptop they
+        # scroll, where the last of them was squeezed to nothing (F519, V5.20).
+        self._scan_settings = QScrollArea()
+        self._scan_settings.setWidgetResizable(True)
+        self._scan_settings.setFrameShape(QFrame.Shape.NoFrame)
+        self._scan_settings.setMinimumHeight(48)
         self._scan_settings.setVisible(False)
-        mv = QVBoxLayout(self._scan_settings)
+        inside = QWidget()
+        mv = QVBoxLayout(inside)
         mv.setContentsMargins(0, 0, 0, 0)
+        self._scan_settings.setWidget(inside)
         outer.addWidget(self._scan_settings)
 
         def _fold(on):

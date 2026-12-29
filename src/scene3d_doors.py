@@ -326,6 +326,10 @@ class DoorStrip(QWidget):
         """Whether ``widget``'s owner shows it, whatever room it has."""
         return widget.isVisibleTo(self._slots[widget])
 
+    def has_room_for(self, widget) -> bool:
+        """Whether the row shows ``widget``, once :meth:`fit` has measured it."""
+        return not self._slots[widget].isHidden()
+
     def fit(self) -> None:
         """Row 1 full or narrow, the open door's row with what fits, the ⚙
         row side by side or stacked, all for the width the strip has now."""
@@ -385,7 +389,7 @@ class DoorStrip(QWidget):
     def _fit_row(self, door: str) -> None:
         """The tools their owners show, in order, as far as the row has room;
         then the words and pictures where there is still room; » when any tool
-        is left out."""
+        is left out. Words that do not fit send no tool under »."""
         _page, lay = self._pages[door]
         more = self._more[door]
         items = [(w, f) for w, f in self._tools[door] if self._wants(w)]
@@ -396,7 +400,9 @@ class DoorStrip(QWidget):
         if need <= room:
             shown = {w for w, _f in items}
         else:
-            room -= more.sizeHint().width() + spacing
+            tools = [widths[w] for w, f in items if f != DROP]
+            if sum(tools) + spacing * (len(tools) - 1) > room:
+                room -= more.sizeHint().width() + spacing
             used, spilled, shown = 0, False, set()
             for w, fold in items:                  # the tools, in order
                 if fold == DROP:

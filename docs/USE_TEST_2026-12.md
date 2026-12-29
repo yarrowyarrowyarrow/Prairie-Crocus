@@ -18,10 +18,9 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 
 **Before you show it to anybody, in this order:**
 
-1. **Promote a release that has all of this in it.** V5.13's own newest build has. V5.19, made meanwhile beside this
-   work, has newer plants and ground and lacks only the last day's finds (below, *Every button, pressed*): the release
-   to give to people is the next one, with both. In V5.14 to V5.18 the app can still freeze (below, *Staying up*). An
-   installed copy sees nothing until you promote one.
+1. **Promote V5.20.** It has all of this in it, and the newer plants and ground that were made meanwhile beside this
+   work (V5.14 to V5.19). In V5.14 to V5.18 the app can still freeze (below, *Staying up*), and V5.19 lacks the last
+   day's finds (below, *Every button, pressed*). An installed copy sees nothing until you promote one.
 2. **Say which plants spread** (F246). *Leave out plants known to spread* is ticked from the start, and the
    first plan I made had 39 Canada Anemones, 14 Fireweeds and 11 Wild Raspberries. Only 16 of the 424 plants
    have anything recorded; the notes of some fifty more say it. A gardener will see this in the first minute,
@@ -91,6 +90,10 @@ It found what nine yards had not, and a tester would have met most of it within 
   crown will reach.
 
 All of these are mended, and I have been through each again by hand.
+
+Then the same again in the window a small laptop has, reading every word for one that is cut. *Site Info* lost the last line
+of the frost dates there once *Advanced tools* was ticked, the 3D's tools beside the map lost their last letters as soon as
+one was pressed, and the map's scale lay over its credits. Mended too.
 
 ## The rain, as you asked
 

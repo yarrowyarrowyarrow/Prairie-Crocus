@@ -156,7 +156,8 @@
       if (!el) {
         el = document.createElement('div');
         el.id = 'rel-web-legend';
-        el.style.cssText = 'position:absolute;right:10px;bottom:12px;z-index:1000;' +
+        el.style.cssText = 'position:absolute;right:10px;z-index:1000;' +
+          'bottom:calc(var(--credits, 18px) + 6px);' +
           'max-width:250px;font-family:system-ui,sans-serif;font-size:12px;' +
           'color:#dcedc8;background:rgba(20,32,22,.94);border:1px solid #3e5c3e;' +
           'border-radius:8px;padding:7px 10px;line-height:1.6;' +

@@ -912,7 +912,8 @@
       if (!el) {
         el = document.createElement('div');
         el.id = 'bee-forage-legend';
-        el.style.cssText = 'position:absolute;left:10px;bottom:12px;z-index:1000;' +
+        el.style.cssText = 'position:absolute;left:10px;z-index:1000;' +
+          'bottom:calc(var(--credits, 18px) + 6px);' +
           'font-family:system-ui,sans-serif;font-size:12px;color:#3a2a00;' +
           'background:rgba(255,248,225,.94);border:1px solid #ffd54f;border-radius:8px;' +
           'padding:6px 10px;line-height:1.5;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25);';

@@ -1495,6 +1495,10 @@ No session can time a graphics card, so the numbers that count are the ones your
 Set the Windows display scale to 125%, start the app, walk these, and repeat
 at 150%. Every measurement in the plans was made at 100%.
 
+- [ ] **V5.20 or later, at 150% → Look at an example yard → tick *Advanced tools* → Site → Site Info → open *Details* and read it to its end → View → *3D Beside the Map* → 🚶 Walk → press *Remove*, *Plant* and *Net* in turn.**
+  - Should see: every line under *Details* whole, the last of the frost dates too; the 3D's tools with their words whole whichever is pressed, and what it does said at the foot of the picture; along the foot of the map its credits in full, the scale above them.
+  - Wrong if: a line stops half way down its letters, a button has lost its last ones, or the scale lies on the credits. It was looked at on Linux in a window of the same size, in another typeface.
+  - From: [V5.20](plans/V5.20-the-use-test-on-the-newest-release.md) (F518 to F520)
 - [ ] **On the laptop alone, no second screen → start the app → Look at an example park → do not maximise the window.**
   - Should see: the panel's last tab, *Share*, at the right; at the panel's foot the tick-box *Advanced tools*; and the status bar under the map.
   - Wrong if: any of them is past the edge of the screen or under the taskbar. Expected until F412 is built, on any screen that leaves less than 1400 × 860, though Windows may trim the window; say what your display's size and scale are, so the mending is tried at yours.

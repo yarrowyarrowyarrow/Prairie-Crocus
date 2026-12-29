@@ -142,9 +142,23 @@ def set_mode(win, mode: str) -> None:
         hint = "Click a plant to remove it."
     elif want == "net":
         hint = "Walk up to a creature until a ring appears, then swing."
-    win._edit_hint.setText(hint)
     pick = win._current_plant_pick() if want == "plant" else None
     win.viewer.set_edit_mode(want, pick)
+    _hint(win, hint)        # after it: the mode's own words take the same place
+
+
+def _hint(win, words: str) -> None:
+    """What the chosen tool does, in the line beside the tools. Beside the map
+    there is no room for one, and the picture says it (F518, V5.20): the row
+    had been measured while the line was empty, and its words then squeezed
+    the tools until theirs were cut."""
+    win._edit_hint.setText(words)
+    doors = getattr(win, "doors", None)
+    if doors is None:
+        return
+    doors.fit()
+    if words and not doors.has_room_for(win._edit_hint):
+        _say(win, words)
 
 
 def _plant_hint(win) -> str:
@@ -163,7 +177,7 @@ def refresh_hint(win) -> None:
     """The year moved while the trowel was out: say when it plants now."""
     btn = getattr(win, "_plant_btn", None)
     if btn is not None and btn.isChecked():
-        win._edit_hint.setText(_plant_hint(win))
+        _hint(win, _plant_hint(win))
 
 
 def clear_mode(win) -> None:
@@ -178,9 +192,8 @@ def clear_mode(win) -> None:
         btn = getattr(win, attr, None)
         if btn is not None and btn.isChecked():
             btn.setChecked(False)
-    hint = getattr(win, "_edit_hint", None)
-    if hint is not None:
-        hint.setText("")
+    if getattr(win, "_edit_hint", None) is not None:
+        _hint(win, "")
     win.viewer.set_edit_mode("", None)
 
 

@@ -598,6 +598,7 @@
           pane: 'satellitePane' }
       );
       watchBaseTiles(satelliteLayer, null);
+      keepCreditsInSight();
 
       drawnItems = new L.FeatureGroup().addTo(map);
       plantLayerGroup = L.layerGroup().addTo(map);

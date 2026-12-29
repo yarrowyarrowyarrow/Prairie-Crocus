@@ -252,6 +252,40 @@ class TestSitePanelHasNoFeaturesTab(unittest.TestCase):
         self.assertFalse(fold.isHidden())
         self.assertTrue(panel._scan_settings_btn.text().startswith("▾"))
 
+    def test_on_a_small_laptop_the_scans_settings_scroll(self):
+        """F519 (V5.20): with more in it than the page has room for, the list
+        above gave way to its last row and the satellite's alignment, the last
+        of the settings, was drawn no pixel tall."""
+        from PyQt6.QtWidgets import QAbstractSpinBox, QLabel, QPushButton
+        from src.site_panel import SitePanel
+        from src.yard_palette import YardPalette
+        panel, page = SitePanel(), YardPalette()
+        self.addCleanup(panel.deleteLater)
+        self.addCleanup(page.deleteLater)
+        page.set_scan_extras(panel.already_here_extras)
+        page.resize(390, 464)                # beside the map at 1280 × 672
+        page.show()
+        page.choose("scan")
+        panel._scan_settings_btn.setChecked(True)
+        for _ in range(6):
+            self._app.processEvents()
+        inside = panel._scan_settings.widget()
+        self.assertTrue(panel._sat_align_box.isVisible())
+        for kind in (QLabel, QPushButton, QAbstractSpinBox):
+            for w in inside.findChildren(kind):
+                if w.isVisible():
+                    self.assertGreaterEqual(
+                        w.height(), min(w.sizeHint().height(), 15),
+                        w.text() or type(w).__name__)
+        self.assertGreater(
+            panel._scan_settings.verticalScrollBar().maximum(), 0)
+        self.assertGreater(panel._scan_settings.height(), 100)
+        page.resize(390, 900)                # and where there is room, whole
+        for _ in range(6):
+            self._app.processEvents()
+        self.assertEqual(
+            panel._scan_settings.verticalScrollBar().maximum(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
