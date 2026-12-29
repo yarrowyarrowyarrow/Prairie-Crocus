@@ -1410,7 +1410,8 @@ class TestMainWindowSmoke(unittest.TestCase):
                         "mean_speed": 16.0, "calm_pct": 2.0},
              "source": "test"})
         self.assertEqual(win.analysis_panel._wind_dial.value(), 315)
-        self.assertIn("Prevailing NW", win.analysis_panel._wind_status_lbl.text())
+        self.assertIn("Most often from the NW",
+                      win.analysis_panel._wind_status_lbl.text())
         self.assertEqual(sc.get("wind_prevailing_deg"), 315.0)
 
     def test_the_sprite_gallery_left_the_view_menu(self):

@@ -154,7 +154,7 @@ class TestTheSitePanelPassesItOn(unittest.TestCase):
         self.assertIn("arrives with the site's data",
                       panel._wind_status_lbl.text())
         panel.set_wind_data(_rose(), None)
-        self.assertIn("Prevailing WNW", panel._wind_status_lbl.text())
+        self.assertIn("Most often from the WNW", panel._wind_status_lbl.text())
 
 
 if __name__ == "__main__":

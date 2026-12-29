@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QComboBox, QSpinBox,
     QFormLayout, QSlider, QCheckBox,
-    QGroupBox, QFrame, QDial, QScrollArea,
+    QGroupBox, QFrame, QScrollArea,
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 
@@ -655,13 +655,18 @@ class AnalysisPanel(QWidget):
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(8)
 
-        info = QLabel(
-            "Where the wind comes from, and which parts of the site it misses. "
-            "The rose comes with your yard's pin."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
+        # What the wind does in this yard, said first, as the Slope page does
+        # (F504; src/yard_wind.py reads it, src/wind_shadow_flow.py asks).
+        from src import design_cards as dc, yard_wind
+        said_group = QGroupBox("The wind in your yard")
+        said_group.setStyleSheet(self._GROUP_STYLE)
+        sg = QHBoxLayout(said_group)
+        sg.setSpacing(4)
+        self._wind_said = dc.text(yard_wind.BEFORE, "body")
+        sg.addWidget(self._wind_said, 1)
+        sg.addWidget(dc.Why("the wind in your yard", yard_wind.WHY), 0,
+                     Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(said_group)
 
         # ── Step 1: real wind data (seasonal rose + current reading) ────────
         data_group = QGroupBox("1 · This site's wind")
@@ -701,23 +706,21 @@ class AnalysisPanel(QWidget):
 
         layout.addWidget(data_group)
 
-        # ── Step 2: one direction control (the dial) + typical strength ─────
-        dir_group = QGroupBox("2 · Prevailing wind")
+        # ── Step 2: the wind the map draws (the dial) ───────────────────────
+        dir_group = QGroupBox("2 · Which wind to look at")
         dir_group.setStyleSheet(self._GROUP_STYLE)
         rg = QVBoxLayout(dir_group)
         rg.setSpacing(6)
 
         dial_row = QHBoxLayout()
-        self._wind_dial = QDial()
+        from src.compass_dial import CompassDial
+        self._wind_dial = CompassDial()
         self._wind_dial.setAccessibleName("Wind direction")
-        self._wind_dial.setRange(0, 359)
-        self._wind_dial.setWrapping(True)
-        self._wind_dial.setNotchesVisible(True)
         self._wind_dial.setValue(270)
-        self._wind_dial.setFixedSize(90, 90)
+        self._wind_dial.setFixedSize(96, 96)
         self._wind_dial.setToolTip(
-            "The direction the wind blows FROM (0° = N, 90° = E…).\n"
-            "Set automatically from fetched data; drag to test other "
+            "The side the wind comes from, north at the top.\n"
+            "Your yard's strong wind sets it; drag to test other "
             "directions — the live wind shadow follows as you turn.")
         self._wind_dial.valueChanged.connect(self._on_wind_dial)
         self._wind_dial.sliderReleased.connect(
@@ -730,19 +733,14 @@ class AnalysisPanel(QWidget):
         self._wind_dial_lbl.setStyleSheet(
             "color: #b3e5fc; font-size: 13px; font-weight: bold;")
         dial_text.addWidget(self._wind_dial_lbl)
-        dial_hint = QLabel("Drag the dial to test other directions.")
+        dial_hint = QLabel("Your yard's strong wind sets it. Turn the dial to "
+                           "try another.")
         dial_hint.setWordWrap(True)
         dial_hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
         dial_text.addWidget(dial_hint)
         dial_text.addStretch()
         dial_row.addLayout(dial_text, 1)
         rg.addLayout(dial_row)
-
-        self._wind_advice_lbl = QLabel("")
-        self._wind_advice_lbl.setWordWrap(True)
-        self._wind_advice_lbl.setStyleSheet(
-            "color: #c5e1a5; font-size: 12px; font-style: italic;")
-        rg.addWidget(self._wind_advice_lbl)
 
         layout.addWidget(dir_group)
 
@@ -856,8 +854,10 @@ class AnalysisPanel(QWidget):
         """Said before what is there, where it is read first."""
         self.set_wind_status(f"{text}\n{self._wind_status_lbl.text()}")
 
-    def set_wind_advice(self, text: str):
-        self._wind_advice_lbl.setText(text or "")
+    def set_wind_words(self, lines: list) -> None:
+        """What the wind does in this yard, a sentence each."""
+        from src import design_cards, yard_wind
+        design_cards.say(self._wind_said, lines or [yard_wind.BEFORE])
 
     def _on_wind_dial(self, value: int):
         self._wind_dial_lbl.setText(self._dir_text(value))
@@ -866,9 +866,8 @@ class AnalysisPanel(QWidget):
 
     def set_wind_data(self, rose: dict, current: dict | None):
         """Populate the Wind tab from a fetched rose + current reading: draw the
-        rose, turn the dial to its prevailing direction, and show the live
-        reading. Also surfaces a windbreak hint via the design hook in the
-        controller (which reads the same rose from the cache)."""
+        rose, turn the dial to its strong wind (F504; its commonest, until
+        then), and show the live reading."""
         self._wind_shown = rose or None
         if not rose:
             self.set_wind_status(
@@ -878,9 +877,10 @@ class AnalysisPanel(QWidget):
         annual = rose.get("annual") or {}
         self._wind_rose.set_block(annual)
 
-        prevailing = annual.get("prevailing_deg")
-        if prevailing is not None:
-            self.show_wind_from(prevailing)
+        from src.wind import strong_from
+        strong = strong_from(annual)
+        if strong:
+            self.show_wind_from(strong["deg"])
         self.wind_arrows_again()
 
         if current:
@@ -892,17 +892,22 @@ class AnalysisPanel(QWidget):
             self._wind_current_lbl.setText("")
         self._wind_current_lbl.setVisible(bool(current))
 
-        label = annual.get("prevailing_label") or "—"
+        label = annual.get("prevailing_label")
         mean = annual.get("mean_speed")
         # A region's wind is one direction and one speed: nobody counted its
         # calm hours, and "calm 0%" was said of them all the same (P9).
         calm = "" if rose.get("approximate") else (
             f" · calm {annual.get('calm_pct') or 0:.0f}%")
         src = rose.get("source", "")
+        where = (f"Most often from the {label}" if label
+                 else "From no one direction")
+        if strong and strong["hard"]:
+            where += (", the strong winds (orange and red, 20 km/h and over) "
+                      "too" if strong["label"] == label else
+                      "; the strong winds (orange and red, 20 km/h and over) "
+                      f"mostly from the {strong['label']}")
         self.set_wind_status(
-            f"Prevailing {label} · mean {mean:.0f} km/h{calm}  "
-            f"({src}). The dial below is set to match, and step 3 shows on "
-            f"the map what it does.")
+            f"{where} · mean {mean:.0f} km/h{calm}  ({src}).")
 
     def forget_wind(self) -> None:
         """Another design takes this one's place, with a wind of its own."""
@@ -914,7 +919,7 @@ class AnalysisPanel(QWidget):
         self._wind_current_lbl.hide()
         self.show_wind_from(270)
         self.set_wind_status(self._NO_WIND_YET)
-        self.set_wind_advice("")
+        self.set_wind_words([])
 
     # ── Habitat and Through the year ─────────────────────────────────────
 

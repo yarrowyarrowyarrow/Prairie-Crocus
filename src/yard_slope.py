@@ -188,19 +188,25 @@ def _toward(part: str, bearing: float, street: float, lane: bool) -> str:
     return compass(bearing)
 
 
+def front_and_back(x, y, walls: list, street: float) -> list:
+    """``[("front", …), ("back", …)]``: which places lie past the house's own
+    walls, toward the street (a bearing) and away from it. ``x``, ``y`` and the
+    walls' corners in metres east and north of one place."""
+    ux, uy = math.sin(math.radians(street)), math.cos(math.radians(street))
+    out = [px * ux + py * uy for px, py in walls]
+    t = x * ux + y * uy
+    return [("front", t > max(out)), ("back", t < min(out))]
+
+
 def _parts(x, y, z, clear, inside, each, place, proj) -> list:
     """The front and the back past the house's walls where it is known which is
     which, else the yard in one piece."""
     street, house = place.get("street"), place.get("house") or []
     if inside is not None and street is not None and len(house) >= 3:
-        ux = math.sin(math.radians(street))
-        uy = math.cos(math.radians(street))
-        walls = [px * ux + py * uy for px, py in
-                 proj.project_many([(p[1], p[0]) for p in house])]
-        t = x * ux + y * uy
         out = []
-        for name, m in (("front", clear & (t > max(walls))),
-                        ("back", clear & (t < min(walls)))):
+        for name, m in front_and_back(
+                x, y, proj.project_many([(p[1], p[0]) for p in house]), street):
+            m &= clear
             way = _way(x[m], y[m], z[m], each) if m.any() else None
             if way:
                 if way["bearing"] is not None:
