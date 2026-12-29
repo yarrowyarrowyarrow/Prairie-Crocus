@@ -291,9 +291,10 @@ class TheCatalogue(unittest.TestCase):
         self.assertEqual(left, [], "native shrubs still on the shared baked figure")
 
     def test_a_leaf_is_a_leaf_of_a_shrub(self):
-        """A unit slip (mm for cm): no shrub leaf here is under 1 cm or over 20."""
+        """A unit slip (mm for cm): no shrub leaf here is under 1 cm or over 20.
+        (A yucca is filed as a shrub, and its swords are half a metre long.)"""
         for r in self.shrubs:
-            if herb_habit.is_read(r):
+            if herb_habit.is_read(r) and r["branching"] != "rosette":
                 self.assertTrue(1.0 <= float(r["leaf_size_cm"]) <= 20.0, r["scientific_name"])
 
 

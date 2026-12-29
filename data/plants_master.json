@@ -3546,7 +3546,7 @@
     "native_provinces_source": "flora",
     "flower_colours": "",
     "woody_stems": 60,
-    "crown_shape": "mound",
+    "crown_shape": "rounded",
     "crown_clear": 0.03,
     "leaf_color": "#666d49",
     "leaf_data_source": "photo",

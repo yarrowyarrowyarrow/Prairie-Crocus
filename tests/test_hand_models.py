@@ -1162,8 +1162,8 @@ class SeveralHands(unittest.TestCase):
                 if moved:
                     kit = there / "15j-byhand.js"
                     src = kit.read_text(encoding="utf-8")
-                    self.assertIn("v * 0.97, v, v * 0.9]", src)
-                    kit.write_text(src.replace("v * 0.97, v, v * 0.9]", "v * 0.96, v, v * 0.9]"), encoding="utf-8")
+                    self.assertIn("sh[0] * v * 0.97", src)
+                    kit.write_text(src.replace("sh[0] * v * 0.97", "sh[0] * v * 0.96"), encoding="utf-8")
                 said = io.StringIO()
                 with self.subTest(moved=moved), contextlib.redirect_stdout(said):
                     self.assertEqual(self.check.unlike(got, there, want), 1 if moved else 0)
