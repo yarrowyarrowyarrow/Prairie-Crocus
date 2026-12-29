@@ -11,7 +11,8 @@
 //   Enter        acts at the map's centre: places the plant, structure or
 //                community, adds a boundary's or shape's next corner,
 //                measures, pins a note.
-//   Shift+Enter  finishes what a double-click finishes (finishDrawing).
+//   Shift+Enter  finishes what a double-click finishes (finishDrawing), and
+//                so does Enter alone when the mouse put the corners down.
 //   Arrows, + -  pan and zoom: Leaflet's handler, listening while the map
 //                container has focus.
 //
@@ -95,6 +96,14 @@
         /^(Control|Shift|Alt|Meta|Backspace|Delete|Escape|r)$/i.test(ev.key);
     }
 
+    // Corners put down with the mouse, and the mouse still in use. Enter then
+    // means "done": it put one more corner down, at the map's middle, and the
+    // bed reached across the house to it (V5.13).
+    function _mouseDrawing() {
+      var pts = !_kbInUse && typeof drawnCorners === 'function' && drawnCorners();
+      return !!(pts && pts.length);
+    }
+
     // Enter's work, apart from the key: act at the centre with the active tool.
     // Returns whether anything was done.
     function actAtMapCentre() {
@@ -143,6 +152,11 @@
         if (ev.key === 'Backspace') {
           ev.preventDefault();
           if (!takeBackCorner()) deleteSelected();
+          return;
+        }
+        if (ev.key === 'Enter' && _mouseDrawing()) {
+          ev.preventDefault();
+          finishDrawing();
           return;
         }
         if (!_besideTheMouse(ev)) _setKeyboardInUse(true);

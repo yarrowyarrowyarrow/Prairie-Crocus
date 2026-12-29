@@ -169,6 +169,16 @@ def _swap(main, row: dict) -> None:
         fly.show_plant({"id": new_id}, placed=placed)
 
 
+def put_away(main) -> None:
+    """No page open, and no plant chosen on the map."""
+    main.plant_panel.close_page()
+    from src import scene3d_chosen       # nothing chosen now (V4.22)
+    scene3d_chosen.forget(main)
+    fly = getattr(main, "species_flyout", None)
+    if fly is not None:
+        fly.hide()
+
+
 def _on_close(main) -> None:
     """The ✕ or Esc on the page: put it away, and the keyboard back in the
     list it was opened from."""
@@ -177,10 +187,6 @@ def _on_close(main) -> None:
     focused = QApplication.focusWidget()
     had_focus = (fly is not None and focused is not None
                  and fly.isAncestorOf(focused))
-    main.plant_panel.close_page()
-    from src import scene3d_chosen       # nothing chosen now (V4.22)
-    scene3d_chosen.forget(main)
-    if fly is not None:
-        fly.hide()
+    put_away(main)
     if had_focus:
         main.plant_panel.focus_list()

@@ -912,10 +912,11 @@
     }
 
     // Frame a lat/lng box with padding (V2.13). Used by the On This Design
-    // list to zoom to one species' placements or a community instance.
+    // list to zoom to one species' placements or a community instance, and by
+    // a design with no outline as it opens (V5.13), behind the start screen.
     function fitMapBounds(south, west, north, east) {
-      map.fitBounds([[south, west], [north, east]],
-                    { padding: [40, 40], maxZoom: 21 });
+      fitWhenShown([[south, west], [north, east]],
+                   { padding: [40, 40], maxZoom: 21 });
     }
 
     function cancelDraw() {

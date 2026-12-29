@@ -659,6 +659,9 @@ class PersistenceController:
             lngs = [p[1] for p in first["points"]]
             m._set_zone_display(
                 get_zone(sum(lats) / len(lats), sum(lngs) / len(lngs)))
+        elif fit_view:
+            from src import opened_design
+            opened_design.look_at(m)
 
         # Backfill placement_group_id onto legacy plant features so a later
         # save persists the singleton groups project_to_map_data minted.

@@ -66,7 +66,8 @@ MAP_KEYS: tuple = (
     ("+  and  −", "Zoom in and out"),
     ("Enter", "With a tool chosen, act at the centre of the map: place, add a "
               "corner, measure, pin a note"),
-    ("Shift+Enter", "Finish an outline, hedge, shape, fill area or contour"),
+    ("Shift+Enter", "Finish an outline, hedge, shape, fill area or contour. "
+                    "Enter alone does, when the mouse drew it"),
     ("Ctrl+Z, Backspace", "While drawing one: take back its last corner"),
     ("Esc", "Stop placing or drawing, and let go of what is selected"),
     ("Delete, Backspace", "Delete what is selected on the map"),

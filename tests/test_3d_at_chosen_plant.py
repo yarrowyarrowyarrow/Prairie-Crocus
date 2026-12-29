@@ -86,11 +86,14 @@ class WhatIsChosen(unittest.TestCase):
         click = click[:click.index("\ndef ")]
         self.assertIn("scene3d_chosen.remember(main, plant_id, lat, lng)",
                       click)
-        for fn in ("def _on_close", "def _on_page_requested"):
+        for fn, does in (("def put_away", "scene3d_chosen.forget(main)"),
+                         ("def _on_close", "put_away(main)"),
+                         ("def _on_page_requested",
+                          "scene3d_chosen.forget(main)")):
             body = src[src.index(fn):]
             end = body.find("\ndef ")
             body = body if end < 0 else body[:end]
-            self.assertIn("scene3d_chosen.forget(main)", body, fn)
+            self.assertIn(does, body, fn)
         self.assertTrue(callable(species_flyout.on_plant_clicked))
 
 

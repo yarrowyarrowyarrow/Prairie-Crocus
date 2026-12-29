@@ -412,7 +412,7 @@ while you use the keyboard; it goes away when you use the mouse.
 |-----|--------|
 | Arrow keys, + and − | Pan and zoom |
 | Enter | With a tool chosen, act at the map's centre (the yellow cross): place, add a corner, measure, pin a note |
-| Shift+Enter | Finish an outline, hedge, shape, fill area or contour |
+| Shift+Enter | Finish an outline, hedge, shape, fill area or contour. Enter alone does, when the mouse drew it |
 | Delete, Backspace | Delete what is selected |
 | B · L | Outline your yard, or one bed · show or hide the legend |
 | M · N | Measure · pin a note (with Advanced tools on) |
