@@ -168,6 +168,10 @@ const HABITS = {
   'ribes aureum': { stems: 1.2, foot: 0.28, uneven: 0.6, thick: 0.75, rise: 0.9, up: 0.7, droop: 0.55, arch: 0.2, fill: 0.6, crook: 0.1, wand: 0.2 },
   'crataegus douglasii': { foot: 0.12, uneven: 0.5, thick: 1.25, rise: 0.2, first: 0.26, share: [0.3, 0.42], angle: 0.75, part: 0.45, crook: 0.2, up: 0.5, fill: 0.6, lobe: 0.06, clump: 0.04, jut: 0.12, wand: 0.08 },
   'salix brachycarpa': { stems: 1.2, foot: 0.34, uneven: 0.6, thick: 0.85, crook: 0.14, up: 1.4, fill: 0.6, lobe: 0.14, clump: 0.12, jut: 0.16, wand: 0.08 },
+  // A stand of slim wands, each from the root and ending in its flowers (52047556, 7973373, 247869098); an irregular bush of many
+  // stems from low down, a few shoots run up past the rest (115121265, 233820146), its side twigs in twos at right angles (499890722).
+  'spiraea alba': { stems: 2, foot: 0.88, uneven: 0.55, thick: 0.55, angle: 0.3, per: 3, roof: 0.45 },
+  'shepherdia argentea': { pair: true, stems: 1.6, foot: 0.42, uneven: 0.9, thick: 1.1, rise: 0.2, first: 0.1, share: [0.34, 0.46], angle: 0.95, part: 0.5, crook: 0.2, up: 0.6, droop: 0.12, fill: 0.75, lobe: 0.3, clump: 0.2, jut: 0.42, wand: 0.16 },
 };
 
 const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to each twig that is drawn

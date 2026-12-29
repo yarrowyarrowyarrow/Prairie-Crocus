@@ -69,7 +69,11 @@ class TheDial(unittest.TestCase):
 
     def test_its_mark_is_on_the_side_the_wind_comes_from(self):
         """Read off the picture: what is drawn in the wind's own colour, at the
-        rim, is on the side the value names."""
+        rim, is on the side the value names.
+
+        In that colour and no other, and not out where the letters stand: a
+        machine that smooths its letters with colour (GitHub's does) gives the
+        W a pale blue edge, which was counted as the mark (V5.17)."""
         from PyQt6.QtGui import QColor
         from src import compass_dial
         blue = QColor(compass_dial._WIND)
@@ -82,9 +86,10 @@ class TheDial(unittest.TestCase):
                 for j in range(picture.height()):
                     c = picture.pixelColor(i, j)
                     dx, dy = i / k - 48, j / k - 48
-                    if math.hypot(dx, dy) > 30 and abs(c.red() - blue.red()) \
+                    if 30 < math.hypot(dx, dy) < 37 \
+                            and abs(c.red() - blue.red()) \
                             + abs(c.green() - blue.green()) \
-                            + abs(c.blue() - blue.blue()) < 40:
+                            + abs(c.blue() - blue.blue()) < 12:
                         x, y, n = x + dx, y + dy, n + 1
             self.assertGreater(n, 8, deg)
             seen = math.degrees(math.atan2(x, -y)) % 360

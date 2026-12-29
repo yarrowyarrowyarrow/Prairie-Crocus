@@ -53,11 +53,12 @@ const _SPRIG_LOOKS = new Map();         // key -> {key, map, faces, depth, mats,
 // What a plant's leaves are this month: {state, key, ref: the colour its
 // leaves are on the mean, from and to: what they turn between, turn: how far,
 // size and shut: how far out they are}. `early`: how far out this species'
-// already are in the month it comes into leaf (22c-leafrows.js).
-function sprigSeason(p, month, early) {
+// already are in the month it comes into leaf; `late`: it flowers before them,
+// and its crown is bare twigs still in that month (22c-leafrows.js).
+function sprigSeason(p, month, early, late) {
   const s = p.season, plain = Object.create(p);
   plain.health = 1; plain.opacity = 1;
-  const look = leafless(p, month) ? 'bare' : (s && s.look) || 'green', c = seasonColor(plain, month);
+  const look = leafless(p, month) || (late && s && s.look === 'young') ? 'bare' : (s && s.look) || 'green', c = seasonColor(plain, month);
   const t = Math.round(4 * (s && s.t != null ? s.t : 1)) / 4, hex = c.getHexString();
   if (look === 'bare') return { state: 'bare', key: 'bare', ref: c };
   const from = new THREE.Color(p.color || '#66bb6a');           // the plant's plain green
@@ -253,7 +254,7 @@ const _spTile = () => (QUALITY >= 2 ? SPRIG.tile : SPRIG.tile.map((n) => Math.ro
 // takes it: {key, map, faces, depth, sprig, ...}; null where the crown is not
 // of these cards or no picture could be taken. `geo`: its leaves' geometry.
 function _spState(sp, p, month) {
-  const S = sprigSeason(p, month, sp.row.early);
+  const S = sprigSeason(p, month, sp.row.early, sp.row.late);
   if (sp.row.winter && S.state === 'leaf' && _SP_COLD[seasonGround(month)]) { S.cold = true; S.key += '|cold'; }
   S.worn = window.woodyWorn ? woodyWorn(p, month) : null; S.surf = leafSurfaceFor(p);
   S.look = ['sprig', sp.key, S.key, S.worn ? S.worn.key : '', QUALITY, _hdCardSoft() ? 's' : 'd'].join('|');

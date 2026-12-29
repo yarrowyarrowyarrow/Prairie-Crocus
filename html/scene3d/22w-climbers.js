@@ -5,8 +5,8 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── The two woody vines' flowers and fruit, made by hand: the Twining
-//    Honeysuckle and the Blue Clematis (V4.69, F369) ─────────────────────────
+// ── The woody vines' flowers and fruit, made by hand: the Twining Honeysuckle,
+//    the Blue Clematis (V4.69, F369) and the Wild Clematis (V5.19, F402) ──────
 //
 // A vine here is the stems and the leafy shoots 22j-twining.js lays on what it
 // climbs. These are the parts its model sets on the ends of those shoots
@@ -49,9 +49,22 @@
 //   * in winter (64409328, under snow): the same, cream going to tan, looser,
 //     hanging, with the brown seeds showing where they meet.
 //
+// **The Wild Clematis**, *Clematis ligusticifolia*, male and female on separate plants.
+// One part, a stalk from a leaf joint that forks in threes twice and once more:
+//   * in flower (707780611, 106791785, 49378720): eight to a dozen open and half as many
+//     shut, 2 cm across: four narrow blunt sepals, downy white, flat and then turned down,
+//     and out of the middle a burst of threads as long as they are, cream-tipped, thirty of
+//     them round a pale yellow heart on a male; a female's are fewer, round a brush of
+//     silky styles. Shut, a cream-green club of 5 mm;
+//   * in seed (97085901), hers alone: a head to each flower that set, 4 to 5 cm of white
+//     plumes from a tawny heart, four or five so close that they make one cloud;
+//   * all winter (61757810, 359406263, 618579755): the same, cream and denser, a rusty
+//     star of seeds at each heart, on bare tan stems.
+//
 // Estimates, stated (P9): the shares of shoots that flower and fruit, how many of
-// the dry dishes and seed heads last into winter (the catalogue records none held),
-// and which of a knot is open when.
+// the dry dishes and seed heads last into winter (the catalogue records none held, and of
+// the Wild Clematis no month of fruit at all: its seed follows its flowers), which of a
+// knot is open when, and a female Wild Clematis's flower, which no photograph here shows close.
 
 (function () {
   // Per stage: [the share of its shoots that carry one, at most how many].
@@ -70,6 +83,14 @@
       stem: [0.078, 0.068, 0.085], nod: [0.25, 0.6, 1.05], spread: [1.15, 0.98, 0.62],   // how far its flower looks down; how open it is
       sepal: [0.045, 0.0158], ball: 0.0315, tails: 56,
     },
+    // forks, by build: how high its two joints stand and how high it ends, how long a joint's two arms are, how many flowers
+    // each arm and its end carry; set: which of its flowers' places a seed head stands on.
+    'clematis ligusticifolia': {
+      name: 'spray', len: 0.135, wid: 0.17, far: 'cross', how: 'up', back: 0.1, tile: 176, kinds: ['female', 'male'], keeps: true,
+      carry: { flower: [0.95, 460], late: [0.9, 420], fruit: [0.9, 420], held: [0.75, 340] },
+      forks: [[0.042, 0.066, 0.088, 0.034, 3, 3], [0.034, 0.058, 0.082, 0.038, 3, 2], [0.05, 0.072, 0.092, 0.03, 2, 3]], leans: [0.3, 0.55, 0.12],
+      sepal: [0.0105, 0.0042], threads: [30, 14], reach: 0.0098, shut: 0.0052, ball: 0.0182, tails: 25, heads: [5, 4, 5], few: [11, 3], ends: { flower: 0.6, late: 0.5, fruit: 0.5 },
+    },
   };
 
   let _C = null;
@@ -85,6 +106,9 @@
     violet: handRgb('#9d83ce'), vein: handRgb('#7a5fb0'), pale: handRgb('#b9a5e0'), edge: handRgb('#cfc3e8'), tip: handRgb('#83699f'), back: handRgb('#8e78bd'),
     cream: handRgb('#ece8cf'), tan: handRgb('#a59b62'), hook: handRgb('#83764e'), wine: handRgb('#4c2f35'),
     silk: handRgb('#f3f5f1'), silk0: handRgb('#b4ab8c'), green: handRgb('#c6d2b2'), green0: handRgb('#87954e'), old: handRgb('#c8b78f'), old0: handRgb('#8c6b48'), seed: handRgb('#74543a'),
+    // the wild one (106791785's and 49378720's sepals and threads; 97085901's and 61757810's plumes)
+    star: handRgb('#fbfbf4'), starUnder: handRgb('#eceedd'), pollen: handRgb('#f1ecc4'), eye: handRgb('#d9d487'), budding: handRgb('#dfe3b8'), budFoot: handRgb('#a9b76c'), pedicel: handRgb('#93a05c'), pedicel0: handRgb('#8d8a58'),
+    cloud: handRgb('#f6f6f2'), cloud0: handRgb('#cdb786'), fleece: handRgb('#e6e0cd'), fleece0: handRgb('#ab8a62'), straw: handRgb('#a58a66'),
   });
   let T = null;                                              // the kind being built
 
@@ -265,18 +289,28 @@
 
   // The ball of tails at `o` on its stalk along `ax`: `size` its radius, `fall` how far they
   // hang (0 sweeping round, 1 straight down), from the colour `c0` at the seed to `c1`.
-  function plumes(B, o, ax, size, n, fall, c0, c1, rnd) {
-    const whole = B.whole(), C = colours(), spin = rnd() * 6.283, all = whole ? n * 2 : fall > 0.3 ? 30 : 50;
-    bead(B.pig, _hdSub(o, _hdMul(ax, 0.0025)), ax, 0.0075, 0.0036, handLit(handMix(C.seed, c0, 0.4), 0.2), handLit(handMix(C.seed, c0, 0.65), 0.2));
+  function plumes(B, o, ax, size, n, fall, c0, c1, rnd, light) {
+    const whole = B.whole(), C = colours(), spin = rnd() * 6.283, all = whole ? n * 2 : T.few ? light || T.few[0] : fall > 0.3 ? 30 : 50;
+    if (whole || !T.few) bead(B.pig, _hdSub(o, _hdMul(ax, 0.0025)), ax, 0.0075, 0.0036, handLit(handMix(C.seed, c0, 0.4), 0.2), handLit(handMix(C.seed, c0, 0.65), 0.2));
     // A step back it has a third of its tails, and what was seen between them was more of them, in their own shade.
-    if (fall < 0.3 && !whole) handLathe(B.pig, _hdSub(o, _hdMul(ax, size * 0.45)), ax, handEgg(size * 0.92, size * 0.46, 3, 1, 0.7), 5, (k) => handLit(handMix(handMix(c0, c1, 0.5), c1, k - 0.5), 0.5));
+    const few = !whole && T.few;
+    if (few) {
+      // The wild one's are half as large, five together, and read as fluff: soft hair every way out of a small tan heart, and a few
+      // of its tails swept round over it. Its tails alone, eleven were a crab and eighteen a star; round a solid heart they were a burr.
+      const lit = handLit(c1, 0.92), tufts = light ? 4 : 10;
+      if (!light) handLathe(B.pig, _hdSub(o, _hdMul(ax, size * 0.3)), ax, [[0, 0.1 * size], [0.35 * size, 0.4 * size], [0.7 * size, 0]], 5, (k) => handLit(handMix(c0, c1, 0.5 + 0.6 * k), 0.6));
+      for (let j = 0; j < tufts; j++) {
+        const f = handRing(ax, spin + j * 2.39996, Math.acos(1 - (j + 0.5) / tufts * 1.8));
+        handSheet(B.fuzz, o, f.t, _hdTurn(f.n, f.t, rnd() * 3.1416), { len: size * (1.05 + 0.35 * rnd()), wid: size * 1.2, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit });
+      }
+    } else if (fall < 0.3 && !whole) handLathe(B.pig, _hdSub(o, _hdMul(ax, size * 0.45)), ax, handEgg(size * 0.92, size * 0.46, 3, 1, 0.7), 5, (k) => handLit(handMix(handMix(c0, c1, 0.5), c1, k - 0.5), 0.5));
     // Each tail leaves its seed straight out, then sweeps round, all to one side, and keeps to the ball. Every other one
     // is as fine as the hairs along them, which is what makes it a cushion and not a star.
     for (let i = 0; i < all; i++) {
       const y = 1 - (i + 0.5) / all * 1.8, f = handRing(ax, spin + i * 2.39996 + 0.3 * rnd(), Math.acos(Math.max(-1, Math.min(1, y)))), a = rnd(), b = rnd(), fine = whole && i % 2;
       const t = _hdUnit(_hdAdd(f.t, [0, -0.9 * fall, 0])), round = _hdUnit(_hdAdd(_hdCross(ax, f.r), _hdMul(f.n, 0.9 * (rnd() - 0.45))));
       handSheet(B.pig, o, t, round, {
-        len: size * (fine ? 1.2 + 0.35 * a : 1.35 + 0.4 * a), wid: fine ? 0.0008 : whole ? 0.0016 : 0.0023, rows: whole ? (fine ? 6 : 8) : 3, cols: 1,
+        len: size * (few ? 1.15 + 0.4 * a : fine ? 1.2 + 0.35 * a : 1.35 + 0.4 * a), wid: fine ? 0.0008 : whole ? 0.0016 : few ? 0.0019 : 0.0023, rows: whole ? (fine ? 6 : 8) : T.few ? T.few[1] : 3, cols: 1,
         profile: (x) => (0.55 + 0.65 * Math.min(1, x * 3)) * Math.pow(1 - x * x, 0.4), twist: (x) => (b - 0.5) * 1.8 * x,
         bend: (x) => (1 - 0.75 * fall) * (0.12 + (2.1 + 0.7 * b) * Math.max(0, x - 0.22) * 1.28), col: (x) => handLit(handMix(c0, c1, x * 3), 0.95) });
     }
@@ -299,12 +333,75 @@
            green ? C.green0 : dry ? C.old0 : C.silk0, green ? C.green : dry ? C.old : C.silk, rnd);
   }
 
+  // ── the wild clematis ─────────────────────────────────────────────────────
+  // One open flower at `o`, looking along `ax`: four sepals `open` radians off it and turned down at their tips, and its threads.
+  function star(B, o, ax, open, male, rnd) {
+    const C = colours(), P = B.pig, whole = B.whole(), [len, wid] = T.sepal, turn = rnd() * 1.57, n = whole ? T.threads[male ? 0 : 1] : male ? 7 : 5, L = T.reach * (male ? 1 : 0.8);
+    for (let i = 0; i < 4; i++) {
+      const a = rnd() - 0.5, f = handRing(ax, turn + (i + 0.12 * a) * 1.5708, open + 0.2 * a), at = _hdAdd(o, _hdMul(f.r, 0.0009)), long = len * (0.92 + 0.16 * rnd());
+      if (!whole) { handKite(P, at, f.t, _hdCross(f.t, f.n), long, wid * 1.1, 0.55, handLit(C.star, 0.85), handLit(C.star, 0.85)); continue; }
+      handSheet(P, at, f.t, f.n, { len: long, wid: wid, rows: 5, cols: 2, profile: handOutline(0.6, 0.35, 0.6, 0.8), bend: [-0.15, -0.8 - 0.7 * rnd()], cup: 0.35, twist: 0.5 * a,
+        col: (x, u) => handLit(handMix(C.star, C.starUnder, 0.35 * (1 - x) + 0.2 * Math.abs(u)), 0.85), back: () => handLit(C.starUnder, 0.85) });
+    }
+    // Its threads: the outer ones lean furthest, and all swell to a cream tip.
+    for (let i = 0; i < n; i++) {
+      const s = Math.sqrt((i + 0.5) / n), f = handRing(ax, turn + i * 2.39996, (0.12 + 0.95 * s) * (0.9 + 0.2 * rnd())), long = L * (0.72 + 0.3 * s + 0.12 * rnd()), root = _hdAdd(o, _hdMul(f.r, 0.0008 * s));
+      if (!whole) { dart(P, _hdAdd(root, _hdMul(f.t, long)), _hdMul(f.t, -1), _hdCross(f.t, f.n), long, 0.0016, handLit(C.pollen, 0.75), handLit(C.eye, 0.6)); continue; }
+      for (const side of [f.n, _hdCross(f.t, f.n)]) dart(P, _hdAdd(root, _hdMul(f.t, long)), _hdMul(f.t, -1), side, long, 0.0007, handLit(C.star, 0.8), handLit(handMix(C.eye, C.star, s), 0.6));
+      dart(P, _hdAdd(root, _hdMul(f.t, long * 0.78)), f.t, f.n, long * 0.3, 0.0009, handLit(C.pollen, 0.75));
+    }
+    // From a step back its threads are one cream brush: without it a cluster was four thin crosses and gone at four metres.
+    if (!whole) handLathe(P, o, ax, [[0, 0.0014], [L * 0.8, 0.0056], [L, 0]], 5, (k) => handLit(handMix(C.eye, C.pollen, 0.4 + k), 0.75));
+    else handLathe(P, o, ax, male ? [[0, 0.0011], [0.003, 0.0014], [0.0052, 0.0007], [0.0056, 0]] : [[0, 0.0012], [0.004, 0.0017], [0.0078, 0.0011], [0.0086, 0]], 6, (k) => handLit(handMix(C.eye, C.pollen, male ? k : 1.2 * k), 0.6));
+  }
+  function spray(B, o) {
+    const C = colours(), rnd = o.rnd, P = B.pig, v = o.v % 3, st = o.stage, held = st === 'held', seed = held || st === 'fruit', male = o.kind === 'male', late = st === 'late', [y1, y2, y3, arm, many, end] = T.forks[v];
+    const tone = seed ? C.straw : C.pedicel, tone0 = seed ? C.straw : C.pedicel0, up = _hdUnit([0.3 * Math.sin(v * 2.1), 1, T.leans[v]]), line = handPath([0, 0, 0], [0, 1, 0], up, y3, B.n(5, 2), 1), at = (y) => handAlong(line, y / y3);
+    const stick = (pts, r) => handTube(P, pts, r, B.n(4, 3), (k) => handLit(handMix(tone0, tone, k), 0.25));
+    stick(line, (k) => 0.0009 - 0.0004 * k);
+    // Where each flower stands: [its foot, the way it looks], the topmost first.
+    const heads = [];
+    const three = (from, way, n, long) => {
+      for (let i = 0; i < n; i++) {
+        const mid = i === 0, f = handRing(way, 2.2 * v + i * 3.1416 + 0.5 * (rnd() - 0.5), mid ? 0.15 * rnd() : 0.75 + 0.25 * rnd()), d = _hdUnit(_hdAdd(f.t, [0, 0.25, 0])), run = long * (mid ? 1 : 0.85 + 0.3 * rnd()), to = _hdAdd(from, _hdMul(d, run));
+        heads.push({ from: from, at: to, dir: _hdUnit(_hdAdd(d, [0, 0.1, 0.35])), mid: mid });
+      }
+    };
+    three(line[line.length - 1], up, end, 0.015);
+    [[y2, 0.72], [y1, 1]].forEach(([y, k], j) => {
+      for (let s = 0; s < 2; s++) {
+        const q = at(y), f = handRing(q.dir, v * 1.1 + 0.4 + j * 1.5708 + s * 3.1416, 0.85 + 0.2 * (rnd() - 0.5)), way = _hdUnit(_hdAdd(f.t, [0, 0.2, 0.1])), tip = _hdAdd(q.at, _hdMul(f.t, arm * k));
+        if (!seed || s + 2 * j < 3) stick([q.at, _hdAdd(tip, [0, 0.002, 0])], 0.0005);
+        three(_hdAdd(tip, [0, 0.002, 0]), way, many, 0.0155);
+      }
+    });
+    if (seed) {
+      // Seed heads on the ends of its arms: close enough that they are one cloud.
+      const n = T.heads[v], on = heads.filter((h) => h.mid).slice(0, n);
+      on.forEach((h) => { const size = T.ball * (0.88 + 0.24 * rnd()) * (held ? 0.92 : 1), to = _hdAdd(h.from, _hdMul(_hdSub(h.at, h.from), 0.55));
+        stick([h.from, to], 0.0004);
+        plumes(B, to, _hdUnit(_hdAdd(h.dir, [0, 0.4, 0])), size, held ? Math.round(T.tails * 0.9) : T.tails, held ? 0.12 : 0.04, held ? C.fleece0 : C.cloud0, held ? C.fleece : C.cloud, rnd); });
+      return;
+    }
+    // The middle one of each three opens first; of the last, half are over in the second month and a female's have begun to plume.
+    heads.forEach((h, i) => {
+      const x = rnd(), open = h.mid ? x < 0.92 : x < (late ? 0.75 : 0.62), over = late && h.mid && x < 0.6;
+      stick([h.from, h.at], 0.00035);
+      if (over && !male) plumes(B, h.at, h.dir, T.ball * 0.5, 9, 0.02, C.green0, C.green, rnd, 3);
+      else if (over) { for (let k = 0; k < B.n(7, 3); k++) { const f = handRing(h.dir, k * 2.4, 0.5 + 0.5 * rnd()); dart(P, h.at, f.t, f.n, 0.0055, 0.0007, handLit(C.pedicel, 0.3), handLit(C.straw, 0.3)); } }
+      else if (open) star(B, h.at, h.dir, 1.35 + 0.2 * (rnd() - 0.5), male, rnd);
+      else handLathe(P, _hdSub(h.at, _hdMul(h.dir, 0.0006)), h.dir, [[0, 0.0008], [T.shut * 0.45, 0.0021], [T.shut * 0.8, 0.0017], [T.shut, 0]].map(([y, r]) => [y * (0.8 + 0.4 * x), r * (0.8 + 0.4 * x)]), B.n(7, 3), (k) => handLit(handMix(C.budFoot, C.budding, 0.2 + k), 0.5));
+    });
+  }
+
   // Their year, from the plant's own months (22k-woodyparts.js woodyYear). Out of leaf, what
   // is left on the stems: dry dishes, and seed heads gone to tan.
-  function stage(K, p, month) {
+  function stage(K, p, month, kind) {
     if ((p.opacity == null ? 1 : p.opacity) < 0.25) return '';       // nearly gone, it carries none
     const y = woodyYear(p, month), within = (x) => x !== null && x >= 0 && x <= 1;
     if (within(y.bloom)) return y.bloom < 1 ? 'flower' : 'late';
+    // No month of fruit on record: her seed follows her flowers, and stays on the bare stems until the next leaves.
+    if (K.keeps) return kind === 'male' || y.bloom === null ? '' : y.bloom > 1 && (!y.bare || y.bloom <= 2) ? 'fruit' : y.bare ? 'held' : '';
     if (within(y.fruit)) return 'fruit';
     if (y.bare) return 'rest';
     if (y.bloom !== null && y.bloom > 1 && y.fruit !== null && y.fruit < 0) return 'green';
@@ -313,12 +410,12 @@
   }
 
   for (const key in KINDS) {
-    const K = KINDS[key], own = K.name === 'dish' ? knot : stalked;
+    const K = KINDS[key], own = { dish: knot, stalk: stalked, spray: spray }[K.name];
     WOODY_MODELS[key] = {
-      key: key, makes: { flowers: true, fruit: true }, spread: 1,
+      key: key, makes: { flowers: true, fruit: true }, spread: 1, kinds: K.kinds,
       parts: [{
-        name: K.name, len: K.len, wid: K.wid, variants: 3, far: K.far, tile: 128, stage: (p, month) => stage(K, p, month),
-        sit: { share: (s) => (K.carry[s] || [0, 0])[0], most: (s) => (K.carry[s] || [0, 0])[1], ends: 0, how: K.how, back: K.back },
+        name: K.name, len: K.len, wid: K.wid, variants: 3, far: K.far, tile: K.tile || 128, keeps: !!K.keeps, stage: (p, month, kind) => stage(K, p, month, kind),
+        sit: { share: (s) => (K.carry[s] || [0, 0])[0], most: (s) => (K.carry[s] || [0, 0])[1], ends: (s) => (K.ends && K.ends[s]) || 0, how: K.how, back: K.back },
         build: (B, o) => { T = K; own(B, o); },
       }],
     };

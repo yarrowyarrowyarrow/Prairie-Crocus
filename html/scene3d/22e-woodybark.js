@@ -101,6 +101,15 @@ const WOODY_BARKS = {
     twig: ['#7c5648', 0.0008, 0.0015],
     looks: [{ sheet: 'stem', face: ['#a78862', '#87694c'], under: '#c0a27c', mark: '#5f4636' }],
   },
+  // 600989605 (purple-red shoots among grey-tan stems that shred), 359406263 (straw-tan ones in spring).
+  'clematis ligusticifolia': {
+    lift: 1.2,
+    twig: ['#8d6a5a', 0.0009, 0.0018],
+    looks: [
+      { sheet: 'stem', face: ['#a8916c', '#8a7454'], under: '#bfa984', mark: '#62503a' },
+      { sheet: 'strips', from: [0.003, 0.0042], face: ['#9c8c74', '#7b6c56'], under: '#a58a66', mark: '#4c4033' },
+    ],
+  },
   // 253336945 and 346990394 (dark wine-brown canes, straight tan prickles a
   // centimetre or two apart), 474196270 (older ones tan and grey-brown).
   'rosa woodsii': {
@@ -215,6 +224,15 @@ const WOODY_BARKS = {
     lift: 1.25,
     twig: ['#75655a', 0.0014, 0.0034],
     looks: [{ sheet: 'smooth', face: ['#8d7f76', '#6d5f58'], under: '#9c8d82', mark: '#453b36' }],
+  },
+  // 372481888 and 499890722 (thin stems silver to silver-tan, smooth), 115121265 and 233820146 (old ones dark grey and shredding).
+  'shepherdia argentea': {
+    lift: 1.25,
+    twig: ['#b6b2ad', 0.0016, 0.0040],
+    looks: [
+      { sheet: 'smooth', face: ['#a8a4a0', '#8a8682'], under: '#b9b5b0', mark: '#5b5651' },
+      { sheet: 'strips', from: [0.014, 0.028], face: ['#827c75', '#5f5a55'], under: '#978c7f', mark: '#38322d' },
+    ],
   },
   // 345425200 (grey stems and twigs in winter), 144015653 (a young one, red-brown and rough with pale warts).
   'betula glandulosa': {

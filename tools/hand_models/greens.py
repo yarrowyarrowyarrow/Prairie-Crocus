@@ -11,7 +11,10 @@ the view). PHOTOGRAPHS holds a folder a plant of the same name, as ``refs.py``
 writes them; three at least with green in them. For each plant it prints how
 much green there is to red and how much blue to green, in the picture and in
 the middling photograph, and what to write for it in ``LEAF_TINTS``
-(``html/scene3d/22c-leafrows.js``).
+(``html/scene3d/22c-leafrows.js``). For a plant with no row there it prints
+instead what to multiply the general tint by (``sprigTint``,
+``html/scene3d/22f-spraylook.js``): written as a row it takes the general one
+away, and the crown is plastic (the Meadowsweet, V5.19).
 
 An eye judges a green against the one beside it, so forty crowns each made
 alone, each a little too vivid, all looked right alone and like plastic in a
@@ -156,7 +159,7 @@ def main(argv=None) -> int:
         row = [round(a * b, 2) for a, b in zip(old, by)] if old else None
         print(f"{name:30s} green/red {mine[0]:.2f}, photographs {theirs[0]:.2f}   blue/green {mine[1]:.2f}, "
               f"photographs {theirs[1]:.2f}   shade {dark:.2f}, photographs {their_dark:.2f}   " + (f"'{name}': {row}" if row else
-                                                   "its tint by " + str([round(v, 2) for v in by])))
+                                                   "no row: its general tint times " + str([round(v, 2) for v in by])))
     known = [v for v in got.values() if v[1]]
     print(f"{len(known)} plants: the middling crown has {statistics.median(v[0][1] / v[1][1] for v in known):.2f} of its "
           f"photographs' blue; its shade is {statistics.mean(abs(v[2] - v[3]) for v in known):.3f} from theirs")

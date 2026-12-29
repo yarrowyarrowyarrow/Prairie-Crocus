@@ -8,7 +8,7 @@
 //
 // ── Four shrubs of the mountain slopes: the Western Mountain Ash, the
 //    Alder-leaved Buckthorn, the Birch-leaved Spirea and the False Box
-//    (V5.18, F402) ───────────────────────────────────────────────────────────
+//    (V5.18, F402), and the Meadowsweet of the wet meadows (V5.19) ───────────
 //
 // The owner, 28 December 2026: *"Do the wild landscapes and the other crude
 // trees"*. What stands on these four through the year:
@@ -31,6 +31,12 @@
 //   * **its seed heads**, the same dome in autumn: over a hundred stars of five
 //     small upright beaked cases, golden with orange tips on one wand and rust
 //     brown on the next, and a purple-brown star of sepals under each;
+//   * **the Meadowsweet's spire**, the Birch-leaved Spirea's flower on another
+//     frame: rounded clumps on side stalks round an upright axis, long at its foot
+//     and short at its top, as tall as a hand is broad. White, its stamens standing
+//     out pink-tipped, with round shut buds among them, most at its foot; in August
+//     half of it is over and its cases are green; gold and rust in September over
+//     leaves still green; dark brown on the bare wands all winter;
 //   * **the False Box's flowers**, three to six at every joint of last year's
 //     twig, half hidden by its leaves: four blunt petals of dark rose, a pale
 //     disc and four cream anthers between them, four millimetres across;
@@ -42,7 +48,9 @@
 // Read off (iNaturalist, by number): the Ash's flowers 520527790, 159356,
 // 82337659, its berries 331480622, 175472358, 310558482, 94548889, 175472592;
 // the Buckthorn's flowers 608516675, 579604453, 389123864, its berries
-// 8377177, 4219248; the Spirea's seed heads 92781087; the False Box's flowers
+// 8377177, 4219248; the Spirea's seed heads 92781087; the Meadowsweet's
+// flowers 615314264 and 405535054, in bud 120726, its seed heads 52047556,
+// 247869098 and 7973373, under snow 252165738; the False Box's flowers
 // 665469095, 114904, 705281308, what they leave 50372957, 327251130, and its
 // new shoots 449334185, 187620436.
 //
@@ -105,6 +113,24 @@
         const s = Math.sqrt((j + 0.5) / m), a = turn + j * 2.39996, out = _hdAdd(_hdMul(u, Math.cos(a)), _hdMul(v, Math.sin(a)));
         const at = _hdAdd(c, _hdAdd(_hdMul(out, s * F.each * big), _hdMul(lean, -F.bulge * s * s + 0.18 * F.bulge * (q() - 0.5))));
         ends.push({ at: at, dir: _hdUnit(_hdAdd(lean, _hdMul(out, 0.95 * s))), from: base, k: k, r: q(), a: a });
+      }
+    }
+    return ends;
+  }
+  // A spire of many small ones up a stem along `line`: `arms` side stalks round it, long at its foot and short at its top, and at
+  // the end of each a rounded clump. Back come the ends as `clumps` gives them; those by its foot are the likelier to be shut.
+  function spire(B, line, F, n, arms, thick, c0, c1, q) {
+    const ends = [], spin = q() * 6.283, load = (h) => 1 - F.less * h;
+    let sum = 0;
+    for (let i = 0; i < arms; i++) sum += load(i / (arms - 1));
+    for (let i = 0; i < arms; i++) {
+      const h = i / (arms - 1), at = handAlong(line, F.from + (1 - F.from) * Math.pow(h, 0.85)), f = handRing(at.dir, spin + i * 2.39996 + 0.5 * (q() - 0.5), F.lean * (1 - 0.85 * h * h));
+      const size = (1 - F.taper * h) * (0.84 + 0.32 * q()), lean = _hdUnit(_hdAdd(f.t, _hdMul(at.dir, 0.3))), c = _hdAdd(at.at, _hdMul(f.t, F.out * size)), base = _hdSub(c, _hdMul(lean, F.deep * size)), u = _hdPerp(lean), v = _hdCross(lean, u), turn = q() * 6.283;
+      stalk(B, [at.at, base], (t) => thick * (1.6 - 0.5 * t), c0, c1);
+      for (let j = 0, m = Math.max(2, Math.round(n * load(h) / sum)); j < m; j++) {
+        const s = Math.sqrt((j + 0.5) / m), a = turn + j * 2.39996, out = _hdAdd(_hdMul(u, Math.cos(a)), _hdMul(v, Math.sin(a)));
+        const p = _hdAdd(c, _hdAdd(_hdMul(out, s * F.each * (1 - 0.3 * h)), _hdMul(lean, -F.bulge * s * s + 0.3 * F.bulge * (q() - 0.5))));
+        ends.push({ at: p, dir: _hdUnit(_hdAdd(lean, _hdMul(out, 0.95 * s))), from: base, k: 1 - h, r: 0.8 * q() + 0.2 * (1 - h), a: a });
       }
     }
     return ends;
@@ -264,18 +290,32 @@
     set: [['#a9b05a', '#8a9440', '#c08a50'], ['#a2a854', '#838c3c', '#b87c48']], pod: [0.0046, 0.00105], sepal: '#6d3a44', wood: '#8f4a34', wood2: '#a5613c', dead: '#6b4a38',
   };
 
+  // The Meadowsweet's: the same flower, larger, its heads a spire.
+  const SWEET = Object.assign({}, SPIREA, {
+    len: 0.135, wid: 0.075, arms: [11, 9, 13, 8, 10], stems: [0.104, 0.084, 0.12, 0.07, 0.096],
+    F: { from: 0.14, out: 0.0225, each: 0.0112, lean: 1.0, taper: 0.62, less: 0.5, bulge: 0.0052, deep: 0.0085, n: [126, 98, 146, 80, 112] },
+    bloom: { out: 0.0165, each: 0.0092, lean: 1.08, bulge: 0.0058, deep: 0.007, n: [128, 98, 146, 78, 112] },
+    tilt: [0.06, 0.16, 0.02, 0.24, 0.1], thick: 0.00046,
+    petal: [0.0031, 0.0032], stamens: 9, reach: [0.0033, 0.0046], open: [0.8, 0.66, 0.86, 0.42, 0.74], shut: 0.0016, plate: 0.0038,
+    white: '#fdfbf7', shade: '#f0e6de', eye: '#d6b25c', thread: '#fbf5ee', head: ['#d9b9a0', '#f2e6d8', '#c49c86'], bud: '#f6f1e8', stem: '#8b8a4c', stem2: '#a5ab62',
+    // Olive gold on one wand and rust on the next (52047556, 247869098, 7973373), then dark brown (252165738).
+    ripe: [['#b3aa5e', '#8f8a48', '#b0935a'], ['#b08f56', '#8a6e42', '#a27448'], ['#abab64', '#878a4c', '#a8935a'], ['#a87a50', '#82603e', '#95643f'], ['#b39f5c', '#8e7f48', '#aa8752']],
+    held: [['#84624f', '#5e453a', '#6b4d3e'], ['#74553f', '#523c30', '#5e4333'], ['#8c6b54', '#66503f', '#735643'], ['#684b3c', '#4a372e', '#553f33'], ['#7e5f4c', '#5b4538', '#674c3d']],
+    set: [['#a3b05a', '#84943f', '#b9925a'], ['#9aaa52', '#7c8c3a', '#ad8850']], pod: [0.0043, 0.0011], sepal: '#6f5a34', wood: '#8a4630', wood2: '#9c5a38', dead: '#5f3b28',
+  });
+
   function spireaHead(B, o, T) {
     const own = woodyOwn(o), r = own(0), v = o.v % 5, s = o.stage, cases = s === 'fruit' || s === 'held', F = cases ? T.F : Object.assign({}, T.F, T.bloom), tilt = T.tilt[v], P = B.pig;
-    const line = handPath([0, 0, 0], [0, 1, 0], _hdUnit([0.4 * (r() - 0.5), Math.cos(tilt), Math.sin(tilt)]), F.stem, 4, 1), c0 = rgb(s === 'held' ? T.dead : cases ? T.wood : T.stem), c1 = rgb(s === 'held' ? T.dead : cases ? T.wood2 : T.stem2);
+    const line = handPath([0, 0, 0], [0, 1, 0], _hdUnit([(T.arms ? 0.15 : 0.4) * (r() - 0.5), Math.cos(tilt), Math.sin(tilt)]), T.arms ? T.stems[v] : F.stem, 4, 1), c0 = rgb(s === 'held' ? T.dead : cases ? T.wood : T.stem), c1 = rgb(s === 'held' ? T.dead : cases ? T.wood2 : T.stem2);
     stalk(B, line, (k) => T.thick * (2.6 - 0.6 * k), c0, c0, 5);
-    const n = Math.round(F.n[v] * (cases ? 0.92 : 1)), ends = clumps(B, line, F, n, T.thick, c0, c1, r);
+    const n = Math.round(F.n[v] * (cases ? 0.92 : 1)), ends = T.arms ? spire(B, line, F, n, T.arms[v], T.thick, c0, c1, r) : clumps(B, line, F, n, T.thick, c0, c1, r);
     ends.forEach((e, i) => {
       const q = own(i + 1), z = 0.88 + 0.24 * q(), late = s === 'late' && q() < 0.5;
       if (B.whole()) thread(P, e.from, e.at, T.thick * 1.5, c0, c1);
       if (cases || late) { fiveCases(B, e, T, late ? T.set[v % 2] : s === 'held' ? T.held[v] : T.ripe[v], s === 'held' ? 0.42 : 0.3, late ? 0.6 : s === 'held' ? 0.88 : 1, z, q); return; }
       if (e.r > T.open[v]) { woodyBall(P, _hdSub(e.at, _hdMul(e.dir, T.shut * 0.5)), e.dir, T.shut * 2 * z, T.shut * z, B.n(5, 3), B.n(2, 1), (k) => handLit(handMix(rgb(T.eye), rgb(T.bud), clip(k * 2)), 0.45)); return; }
       const white = handLit(_hdMul(rgb(T.white), 0.94 + 0.08 * q()), 0.7), shade = handLit(rgb(T.shade), 0.6);
-      if (!B.whole()) { plate(P, e.at, e.dir, e.a, 0.0034 * z, shade, white); return; }
+      if (!B.whole()) { plate(P, e.at, e.dir, e.a, (T.plate || 0.0034) * z, shade, white); return; }
       for (let k = 0; k < 5; k++) {
         const f = handRing(e.dir, e.a + k * 1.2566, 1.3 + 0.3 * (q() - 0.5));
         handKite(P, _hdAdd(e.at, _hdMul(f.r, 0.0004)), f.t, _hdCross(e.dir, f.r), T.petal[0] * z, T.petal[1] * z, 0.62, shade, white);
@@ -386,12 +426,13 @@
     if (f >= 0 && f <= 1) return f === 1 && p.fruit_end !== p.fruit_start ? 'late' : 'fruit';
     return green && f < 0 && b > 1 && !y.bare ? 'green' : '';
   };
-  // The Spirea's one head: white, golden, then brown on the bare wand until its new leaves come.
+  // The Spirea's one head: white, golden, then brown on the bare wand until its new leaves come. (A Meadowsweet's has no month of
+  // fruit on record: it is in seed from when it is over.)
   function spireaYear(p, month) {
     if (none(p, SPIREA.young)) return '';
     const y = woodyYear(p, month), b = y.bloom, f = y.fruit;
     if (b !== null && b >= 0 && b <= 1) return b < 0.6 ? 'flower' : 'late';
-    if (f !== null && f >= 0 && f <= 1) return 'fruit';
+    if (f !== null ? f >= 0 && f <= 1 : b > 1 && !y.bare) return 'fruit';
     return y.bare ? 'held' : '';
   }
   // The False Box's three months: mostly shut, open, going over.
@@ -402,7 +443,7 @@
   }
 
   // Each kind's model: its parts, dealt over all of its shoots (`spread`).
-  const model = (key, parts) => ({ key: key, makes: { flowers: true, fruit: true }, spread: 1, parts: parts }), SLOPES = woodySlopes().length;
+  const model = (key, parts, over) => ({ key: key, makes: { flowers: true, fruit: true }, spread: 1, over: over || 0, parts: parts }), SLOPES = woodySlopes().length;
   WOODY_MODELS['sorbus scopulina'] = model('sorbus scopulina', [
     { name: 'dome', len: ASH.len, wid: ASH.wid, variants: 5, far: 'plate', tile: 176, stage: flowering(ASH.young), build: (B, o) => ashHead(B, o, ASH),
       sit: { share: 0.64, most: 190, ends: 0.58, how: 'up', back: 0 } },
@@ -416,6 +457,9 @@
   WOODY_MODELS['spiraea betulifolia'] = model('spiraea betulifolia', [
     { name: 'head', len: SPIREA.len, wid: SPIREA.wid, variants: 5, far: 'plate', tile: 176, keeps: true, stage: spireaYear, build: (B, o) => spireaHead(B, o, SPIREA),
       sit: { share: (s) => (s === 'held' ? 0.55 : 0.74), most: 170, ends: (s) => (s === 'held' ? 0.45 : 0.66), how: 'up', back: 0 } }]);
+  WOODY_MODELS['spiraea alba'] = model('spiraea alba', [
+    { name: 'spire', len: SWEET.len, wid: SWEET.wid, variants: 5, far: 'cross', tile: 176, keeps: true, stage: spireaYear, build: (B, o) => spireaHead(B, o, SWEET),
+      sit: { share: (s) => (s === 'held' ? 0.55 : 0.9), most: (s) => (s === 'held' ? 130 : 240), ends: (s) => (s === 'held' ? 0.1 : 0.7), how: 'up', back: 0 } }], 0.5);     // (a wand flowers at its top)
   WOODY_MODELS['paxistima myrsinites'] = model('paxistima myrsinites', [
     { name: 'flowers', len: BOX.len, wid: BOX.wid, variants: 3 * SLOPES, slopes: woodySlopes(), tile: 176, stage: boxYear, build: (B, o) => boxFlowers(B, o, BOX),
       sit: { share: 0.8, most: 420, ends: 0.36, how: 'along', back: 1.2, twig: 'beside' } },

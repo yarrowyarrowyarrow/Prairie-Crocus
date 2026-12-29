@@ -188,7 +188,7 @@ def year_faults(year: list, faint: list, months: dict, lasting: bool = False, ke
                 out.append(f"month {k} is '{stage}' while it is still in flower")
             elif first and not 0 < (first - k) % 12 < 6:
                 out.append(f"month {k} is '{stage}' and is not before its fruit months")
-        stays = keeps and start and _within(k, last % 12 + 1, (start - 2) % 12 + 1)
+        stays = keeps and start and _within(k, (last or end) % 12 + 1, (start - 2) % 12 + 1)      # (no fruit on record: from its last flowers, V5.19)
         if stage == "held" and not stays and not (until and _within(k, last % 12 + 1, until)):
             out.append(f"month {k} is 'held', past what is recorded ({until or 'nothing'})")
     return out

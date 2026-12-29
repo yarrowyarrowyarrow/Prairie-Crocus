@@ -191,7 +191,9 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
     """(routes, shots) for the trees and shrubs named, from woody_shots.json:
     each month's own views, or only ``views`` of them, in ``months`` or all.
     ``kind`` marks each plant as that kind of its model's (22k-woodyparts.js
-    woodyKindOf) and ends its pictures' names with it."""
+    woodyKindOf) and ends its pictures' names with it. A row's own ``kind`` says
+    which one its pictures show, where that is not the one its place draws (the
+    Wild Clematis is photographed female, for her plumes: V5.19)."""
     import model_references as mr
     rows = {r["scientific_name"]: r for r in json.loads(
         (ROOT / "data" / "plants_master.json").read_text(encoding="utf-8"))}
@@ -207,8 +209,8 @@ def woody_jobs(names: list, out: Path, by_rule: bool = False, turn: float = 0.0,
                 continue
             scene = mr.scene_for(row, FIRST * i + 1, month, by_rule=by_rule)
             subject = mr._subject(scene, row)
-            if kind:
-                subject["woody_kind"] = kind
+            if kind or want.get("kind"):
+                subject["woody_kind"] = kind or want["kind"]
             cams = woody_cameras(float(subject.get("height_m") or 1.0), float(subject.get("canopy_m") or 1.0),
                                  float(want.get("focus") or 0.6), float(want.get("edge") or 0.95))
             url = f"/__yard/{slug}_{month}{tail}.json"

@@ -514,7 +514,9 @@ console.log(JSON.stringify(out));
 
     def test_held_no_longer_than_it_is_recorded(self):
         for name, year, m in self._years():
-            last, until = m["fruit_end"], m["fruit_held_until"]
+            # A Meadowsweet's cases and a clematis's plumes are what its flowers leave, and no month of fruit is on record
+            # for either: they are counted from its last flowers (V5.19).
+            last, until = m["fruit_end"] or m["bloom_end"], m["fruit_held_until"]
             with self.subTest(name):
                 for k in range(1, 13):
                     if year[k - 1] != "held":

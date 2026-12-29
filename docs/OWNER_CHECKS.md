@@ -667,6 +667,10 @@ Detail: Lifelike → 🚶 Walk. The Soapweed Yucca is in
   - Should see: white clusters all over the hawthorn and golden trumpets at the currant's joints in May; black and wine-red fruit; bare grey wood with straight dark thorns in winter. Compare with [the hawthorn](plans/V5.19/crataegus_douglasii.jpg) and [the currant](plans/V5.19/ribes_aureum.jpg).
   - Wrong if: flowers or berries hang in the air off their twigs.
   - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
+- [ ] **The Meadowsweet, the Silver Buffaloberry and the Wild Clematis. Season: May, July, September, January.** The clematis is on the shrub it climbs.
+  - Should see: the buffaloberry gold on bare silver twigs in May, before its leaves, and some of them red with berries in September; the meadowsweet's white spires in July, brown on bare wands in the snow; the clematis's white stars in July and its white balls of silk from September to spring. Compare with [the buffaloberry](plans/V5.19/shepherdia_argentea.jpg), [the meadowsweet](plans/V5.19/spiraea_alba.jpg) and [the clematis](plans/V5.19/clematis_ligusticifolia.jpg).
+  - Wrong if: the bare buffaloberry is a haze of dark hooks from a step back, the silk looks like white crabs or stars from a few steps, or any of them changes as you walk up to it.
+  - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
 
 ### Trees that start small and take their time (V4.99)
 

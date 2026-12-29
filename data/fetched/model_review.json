@@ -3992,6 +3992,48 @@
    }
   ]
  },
+ "Clematis ligusticifolia": {
+  "refs": {
+   "habit": [
+    "106791759",
+    "97085901",
+    "600989605"
+   ],
+   "leaf": [
+    "385506969",
+    "707780611",
+    "600989605"
+   ],
+   "flower": [
+    "707780611",
+    "106791785",
+    "49378720",
+    "106791759"
+   ],
+   "fruit": [
+    "97085901",
+    "618579755",
+    "359406263"
+   ],
+   "winter": [
+    "61757810",
+    "618579755",
+    "359406263"
+   ]
+  },
+  "score": 1,
+  "faults": [
+   "habit",
+   "sparse",
+   "leaf_shape",
+   "leaf_size",
+   "flower_shape",
+   "flower_count",
+   "fruit"
+  ],
+  "note": "Photographs: a long vine that clothes the shrub it climbs, leaves of three to five coarsely toothed pointed leaflets, clusters of five to twenty white four-pointed stars full of threads standing out of the leaf joints, then masses of white silky seed heads that last all winter on bare tan stems. Model: a bare thread or two over the host; no leaf, flower or seed head of it can be made out.",
+  "read_in": "V5.19"
+ },
  "Clematis occidentalis": {
   "refs": {
    "habit": [

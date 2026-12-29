@@ -59,6 +59,20 @@
 //   apart by it. Hers is the key's: the same four lobes, less open, with a style and
 //   no stamens. In fruit there is no doubt.
 //
+// **The Silver Buffaloberry**, *Shepherdia argentea* (V5.19), male and female too. All it
+// carries stands on short dark spurs, 1 to 3 cm long, in pairs at right angles off a straight
+// silver twig, a pair every 3 or 4 cm; one in a few is a bare thorn.
+//   * May (499890722, 370153286, 72375592): on each spur a ball of flowers 8 to 15 mm across,
+//     gold, four lobes with rusty tips and rust behind, a male's eight stamens standing out;
+//     among them some still shut, and at the spur's end one or two silver leaves just out;
+//   * summer (9801114, 99666902, 460335902): blunt straps of 3 to 5 cm by one, silver on both
+//     faces, in tufts at the spurs' ends; from August her berries, round, clear red, 6 to 7 mm,
+//     five to a dozen in a bunch about a joint;
+//   * bare (102797041, 592011248): hers are still there in late autumn, each with a dark star
+//     where its flower was, by a few pale leaves dried into rolls; on the spurs of both next
+//     year's flowers, pale round beads of 2 to 3 mm crowded on the last of each.
+//   As with its kin, a female in flower is the key's and not a photograph's.
+//
 // Estimates, stated (P9): what share of a plant's shoots flower and fruit
 // (`carry`, `bare`), and how many a branch's picture shows; how the flowers are
 // dealt to one twig (`bloom`, `nodes`) and the berries (`set`); a female buffaloberry's
@@ -74,7 +88,7 @@
   // leaf: a leaf of its own, [length, width (m), and its red, green and blue by the
   // plant's own for the month]; grown: those three again for the stages it is full
   // grown in, and how much broader it is by then; pairs: they stand opposite; oval: its
-  // outline (`handOutline`'s four); swell: how far each half stands up of its midrib and
+  // outline (`handOutline`'s four); fine: into how many rows and columns it is cut; swell: how far each half stands up of its midrib and
   // how far its edge turns under, by the half's width; waves: how far its edge does;
   // mottle: how uneven its colour; foot: its stalk (m); pale: the colour of its under
   // face, by the same; frost, scales: that of the scales on its upper one, and how many,
@@ -131,6 +145,28 @@
       bud: '#94582f', bud1: '#5e3319', bud2: '#b98a56', bead: '#96502c', bead1: '#6e351b',
       ripe: '#c4120e', under: '#8e0c0c', shade: '#5a0808', bright: '#e2341e', flush: '#d8401c', fleck: '#eaa87c', fleck1: '#e8b48c', scale: '#f2c8a4', eye: '#5a2a1c', husk: '#8a5a34', husk1: '#5a3a24',
       glint: '#fbeae2', unripe: '#8fae4a', unripe1: '#c2b84c', dead: '#8a1210', litter: '#d8b080', litter1: '#a8763f', rust: '#5a2a20', rust1: '#3a1814',
+    },
+    // `spurs`, by variant, the pairs along its twig: [how far from the part's foot, then of the one and of the other how long it
+    // is and how many flowers stand on it, or 0 for a thorn]. round: how many sides and rings a berry has, near and far.
+    'shepherdia argentea': {
+      len: 0.13, wid: 0.105, spread: 1, variants: 6, tile: 192, leafy: { rest: 0.77, bud: 0.77, held: 0.77, flower: 0.77, green: 0.6, fruit: 0.5 }, stick: 0.77, sexes: ['female', 'male'], pairs: true,
+      twig: 0.0013, leaf: [0.039, 0.0108, 0.98, 1, 1.02], plain: [0.92, 0.95, 0.97], oval: [0.56, 0.16, 0.5, 0.7], swell: [0.12, 0.05], foot: 0.003, pale: [1.12, 1.1, 1.14], frost: [1.35, 1.32, 1.4], scales: { flower: 24, green: 36, fruit: 36 }, fine: [7, 2],
+      star: { stalk: 0.0011, cup: 0.0009, lobe: [0.0024, 0.0017, 1.2], heads: 0.0016, four: true },
+      nib: [[0, 0.0004], [0.002, 0.0006], [0.005, 0.0012], [0.0085, 0.0011], [0.0112, 0.0002]],
+      knob: [0.0024, 0.0012, 0.008],
+      spurs: [[[0.02, 0.014, 9, 0.019, 8], [0.053, 0.012, 8, 0.026, 0], [0.084, 0.011, 8, 0.009, 7]], [[0.012, 0.018, 8, 0.012, 9], [0.045, 0.016, 9, 0.013, 8], [0.079, 0.022, 0, 0.01, 8]],
+              [[0.028, 0.028, 0, 0.014, 10], [0.066, 0.012, 9, 0.016, 8]], [[0.01, 0.01, 7, 0.02, 9], [0.038, 0.013, 8, 0.024, 0], [0.062, 0.017, 9, 0.011, 8], [0.088, 0.008, 6, 0.009, 6]],
+              [[0.022, 0.015, 9, 0.013, 8], [0.058, 0.021, 10, 0.027, 0]], [[0.016, 0.02, 9, 0.024, 0], [0.05, 0.011, 8, 0.014, 9], [0.082, 0.013, 8, 0.02, 0]]],
+      set: [[[0.02, 0.006, 8, 0.6], [0.053, 0.004, 5, 0.6]], [[0.045, 0.008, 10, 0.6], [0.012, 0.002, 3, 0.7]], [[0.028, 0.005, 7, 0.6], [0.066, 0.004, 6, 0.6]],
+            [[0.038, 0.004, 6, 0.6], [0.062, 0.006, 8, 0.6]], [[0.022, 0.008, 11, 0.6], [0.058, 0.002, 3, 0.7]], [[0.016, 0.004, 5, 0.6], [0.05, 0.006, 9, 0.6]]],
+      berry: [0.0033, 0.0034], round: [10, 6, 4, 3], press: 0.95, stem: [0.0016, 0.0046], tail: 0, ripple: [0, 0], rough: [0, 0], specks: 16, speck: 0.00022, clear: 0.25, gloss: true, shed: 0.0092,
+      carry: { flower: [0.95, 1000, 0.42], green: [0.55, 650, 0.45], fruit: [0.7, 800, 0.55] }, bare: { rest: [0.9, 380, 0.14], bud: [0.9, 460, 0.3], held: [0.6, 330, 0.17] },
+      twigs: '#b6b2ad', wood: '#959089', stalk: '#a89a78', spur: '#847c75', spur1: '#625b55', thorn: '#998f85',
+      silver: '#f0cb86', silver1: '#dcae69', scurf: '#a07650', outer: '#d3a567', crumb: '#f0c88f', lobe: '#f6da88', lobe1: '#e0ae62', throat: '#b8914a', head: '#f9e39a', thread: '#ead07a', style: '#d9b04a',
+      spent: '#c99a55', spent1: '#8e6234',
+      bud: '#c6c2ae', bud1: '#948d76', bud2: '#e3dbc6', bead: '#cbbca2', bead1: '#93816a',
+      ripe: '#c41f17', under: '#8c140f', shade: '#560e0a', bright: '#e8503c', flush: '#d4301d', fleck: '#f0b58a', fleck1: '#e8a878', scale: '#f8dcbc', eye: '#43231a', husk: '#8a5a34', husk1: '#5a3a24',
+      glint: '#fff0e6', unripe: '#9aa86a', unripe1: '#c4bd84', dead: '#8f1c12', litter: '#dccba6', litter1: '#ad9168', rust: '#a78a62', rust1: '#7a6044',
     },
   };
   let T = KINDS['elaeagnus commutata'];       // the kind being built
@@ -222,16 +258,16 @@
       for (let k = 0; k < 2; k++) { const f = handRing(dir, turn + k * 1.5708, 1.5); dart(P, _hdSub(mouth, _hdMul(f.t, long * size)), f.t, dir, long * size * 2, wide * size * 1.5, handLit(c, 0.35)); }
       return;
     }
-    stalk(B, [o, foot], 0.0003 * size, handLit(c1, 0.2));
-    bead(P, foot, dir, S.cup * 1.4 * size, 0.0008 * size, handLit(C.scurf, 0.2), handLit(C.throat, 0.2));
+    if (!S.four) { stalk(B, [o, foot], 0.0003 * size, handLit(c1, 0.2)); bead(P, foot, dir, S.cup * 1.4 * size, 0.0008 * size, handLit(C.scurf, 0.2), handLit(C.throat, 0.2)); }
     for (let k = 0; k < 4; k++) {
       const f = handRing(dir, turn + k * 1.5708, open + 0.3 * (rnd() - 0.5));
       handSheet(P, mouth, f.t, f.n, { len: long * size, wid: wide * size, rows: spent ? 2 : 3, cols: 2, profile: handOutline(0.4, 0.7, 0.8, 0.9), bend: spent ? [0.2, 0.9 * rnd() - 0.2] : [0.1, -0.5 * rnd()], cup: spent ? 0.6 : 0.35, col: (x, u) => handLit(handMix(c1, c, 0.3 + x), 0.4), back: () => (spent ? c : C.outer) });
     }
-    if (male) for (let k = 0; k < (spent ? 4 : 8); k++) {
-      const f = handRing(dir, turn + (k + 0.5) * (spent ? 1.5708 : 0.7854), 0.4 + 0.4 * rnd()), L = S.heads * size * (0.8 + 0.5 * rnd());
+    if (male) for (let k = 0, n = spent ? 4 : S.four ? 5 : 8; k < n; k++) {
+      const f = handRing(dir, turn + (k + 0.5) * 6.2832 / n, 0.4 + 0.4 * rnd()), L = S.heads * size * (0.8 + 0.5 * rnd());
       dart(P, mouth, f.t, f.n, L * 1.2, 0.0003 * size, handLit(C.thread, 0.4));
-      bead(P, _hdAdd(mouth, _hdMul(f.t, L)), f.t, 0.0007 * size, 0.00036 * size, handLit(C.head, 0.4));
+      if (S.four) for (const n of [f.n, _hdCross(f.t, f.n)]) dart(P, _hdAdd(mouth, _hdMul(f.t, L * 1.5)), _hdMul(f.t, -1), n, L * 0.6, 0.0008 * size, handLit(C.head, 0.4));
+      else bead(P, _hdAdd(mouth, _hdMul(f.t, L)), f.t, 0.0007 * size, 0.00036 * size, handLit(C.head, 0.4));
     } else handTube(P, [mouth, _hdAdd(mouth, _hdMul(dir, 0.0017 * size))], 0.00013 * size, 3, handLit(C.style, 0.3));
   }
   // The naked bud a buffaloberry winters in: two young leaves pressed face to face
@@ -269,13 +305,26 @@
     }
   }
 
+  // A buffaloberry's cluster: its flowers stand so close that they are one knot, a thumbnail across and crumbly all over: peach
+  // gold crumbs, one in four of them clear yellow, on a heart that is brown where two part (499890722). One smooth ball was a
+  // yellow egg, and one whose corners stood out and in by turns a pine cone.
+  function puff(B, o, dir, long, rad, C, rnd) {
+    const r = apart(rnd), whole = B.whole(), n = whole ? 25 : 5, big = whole ? 1 : 1.6, U = _hdPerp(dir), V = _hdCross(dir, U), mid = _hdAdd(o, _hdMul(dir, long * 0.5)), gap = handLit(handMix(C.scurf, C.outer, 0.45), 0.15);
+    handLathe(B.pig, o, dir, whole ? [[0, 0.3 * rad], [0.3 * long, 0.62 * rad], [0.7 * long, 0.55 * rad], [long * 0.9, 0]] : [[0, 0.3 * rad], [0.45 * long, 0.66 * rad], [long * 0.92, 0]], whole ? 6 : 5, () => gap);
+    for (let i = 0; i < n; i++) {
+      const y = 0.96 - (i + 0.5) / n * 1.7, a = i * 2.39996 + 0.9 * r(), w = Math.sqrt(1 - y * y), out = _hdAdd(_hdMul(dir, y), _hdAdd(_hdMul(U, Math.cos(a) * w), _hdMul(V, Math.sin(a) * w))), x = r(), tone = x < 0.25 ? C.lobe : handMix(C.crumb, C.outer, 1.2 * x - 0.25);
+      const at = _hdAdd(mid, _hdAdd(_hdMul(dir, y * long * 0.32), _hdMul(_hdSub(out, _hdMul(dir, y)), rad * 0.42)));
+      bead(B.pig, at, _hdUnit(_hdAdd(out, [0.5 * (r() - 0.5), 0.5 * (r() - 0.5), 0.5 * (r() - 0.5)])), (0.0034 + 0.0014 * r()) * big, (0.0017 + 0.0006 * r()) * big, handLit(handMix(C.scurf, tone, 0.45), 0.2), handLit(tone, 0.4));
+    }
+  }
+
   // ── the fruit ─────────────────────────────────────────────────────────────
   // One at `c`: `ax` its long axis, foot to tip; `r` and `h` its radius and half
   // its length; `flat`: where its neighbours press it, [the way there, how far
   // off]; `tint(d, y)` its colour.
   function berry(B, c, ax, r, h, flat, tint, ripple, rough, rnd) {
     rnd = apart(rnd);
-    const C = colours(), P = B.pig, whole = B.whole(), n = whole ? 14 : 5, m = whole ? 8 : 4, U = _hdPerp(ax), V = _hdCross(ax, U), base = P.pos.length / 3, ph = rnd() * 6.283;
+    const C = colours(), P = B.pig, whole = B.whole(), near = T.round || [14, 8, 5, 4], n = near[whole ? 0 : 2], m = near[whole ? 1 : 3], U = _hdPerp(ax), V = _hdCross(ax, U), base = P.pos.length / 3, ph = rnd() * 6.283;
     const skin = (d, y, k) => _hdAdd(_hdMul(ax, y * h * k), _hdMul(_hdSub(d, _hdMul(ax, y)), r * k));
     for (let i = 0; i <= m; i++) {
       const th = Math.PI * i / m, s = Math.sin(th), y = -Math.cos(th);
@@ -398,14 +447,14 @@
   // buffaloberry's on a rusty stalk, and paler and scurfed beneath.
   function blade(B, at, out, lean, big, rnd) {
     rnd = apart(rnd);
-    const C = colours(), L = T.leaf, up = [0, 1, 0], c = B.whole() ? hue : T.plain || hue, d = _hdAdd(_hdMul(up, Math.cos(lean)), _hdMul(out, Math.sin(lean))), n = _hdSub(_hdMul(up, Math.sin(lean)), _hdMul(out, Math.cos(lean))), ph = rnd() * 6.283;
-    const twist = 0.8 * (rnd() - 0.5), how = { len: L[0] * big, rows: B.n(9, 3), bend: [0.2, -0.2 - 0.5 * rnd()], twist: (x) => twist * x, uv: [1.6, 1.6] }, wide = L[1] * big * (hue[3] || 1);
+    const fine = T.fine || [9, 4], C = colours(), L = T.leaf, up = [0, 1, 0], c = B.whole() ? hue : T.plain || hue, d = _hdAdd(_hdMul(up, Math.cos(lean)), _hdMul(out, Math.sin(lean))), n = _hdSub(_hdMul(up, Math.sin(lean)), _hdMul(out, Math.cos(lean))), ph = rnd() * 6.283;
+    const twist = 0.8 * (rnd() - 0.5), how = { len: L[0] * big, rows: B.n(fine[0], 3), bend: [0.2, -0.2 - 0.5 * rnd()], twist: (x) => twist * x, uv: [1.6, 1.6] }, wide = L[1] * big * (hue[3] || 1);
     if (T.foot) {
       const to = _hdAdd(at, _hdMul(d, T.foot * (0.5 + 0.5 * big)));
       if (B.whole()) handTube(B.pig, [at, to], 0.00055, 3, handLit(C.twigs, 0.1)); else dart(B.pig, at, d, n, T.foot * 1.4, 0.0016, handLit(C.twigs, 0.1));
       at = to;
     }
-    const sheet = { wid: wide, cols: B.n(4, 2), profile: handOutline(...T.oval), cup: 0.3 * rnd() - 0.1, wave: B.whole() ? { amp: T.waves || 0.08, k: 1.2, ph: ph } : null }, face = B.leaf.pos.length / 3;
+    const sheet = { wid: wide, cols: B.n(fine[1], 2), profile: handOutline(...T.oval), cup: 0.3 * rnd() - 0.1, wave: B.whole() ? { amp: T.waves || 0.08, k: 1.2, ph: ph } : null }, face = B.leaf.pos.length / 3;
     // (From further off it has no ribs or scales to break it, so it is folded into a light half and a dark one, or it is a paper star.)
     const far = B.whole() ? null : 0.62 + 0.24 * rnd();
     handSheet(B.leaf, at, d, n, Object.assign({}, how, sheet, far ? { cup: 0.9, col: (x, u) => _hdMul(c, far * (0.66 + 0.42 * x) * (u < 0 ? 0.62 : 1)) }
@@ -435,7 +484,7 @@
   // A leaf that has dried on its twig: a narrow pale spoon by its node, or a buffaloberry's, curled and hanging.
   function litter(B, y, az, down, rnd, dark) {
     const C = colours(), c = dark ? C.rust : C.litter, c1 = dark ? C.rust1 : C.litter1, f = handRing([0, 1, 0], az, T.pairs ? 1.2 : 0.75), d = _hdUnit(_hdAdd(f.t, _hdMul(down, T.pairs ? 0.7 : 0.15)));
-    handSheet(B.pig, _hdAdd([0, y, 0], _hdMul(f.r, T.twig * (T.pairs ? 0.7 : 2.2))), d, f.n, { len: 0.02 + 0.011 * rnd(), wid: T.pairs ? 0.014 : 0.0105, rows: B.n(8, 2), cols: B.n(6, 1), profile: T.pairs ? handOutline(0.6, 0.12, 0.5, 1.1) : handOutline(0.74, 0.1, 0.9, 0.8), bend: [0, 1.9 * (rnd() - 0.3)], cup: 1.9 + 0.7 * rnd(), twist: 1.6 * (rnd() - 0.5),
+    handSheet(B.pig, _hdAdd([0, y, 0], _hdMul(f.r, T.twig * (T.pairs ? 0.7 : 2.2))), d, f.n, { len: 0.02 + 0.011 * rnd(), wid: T.shed || (T.pairs ? 0.014 : 0.0105), rows: B.n(8, 2), cols: B.n(6, 1), profile: T.pairs ? handOutline(0.6, 0.12, 0.5, 1.1) : handOutline(0.74, 0.1, 0.9, 0.8), bend: [0, 1.9 * (rnd() - 0.3)], cup: 1.9 + 0.7 * rnd(), twist: 1.6 * (rnd() - 0.5),
       col: (x) => handLit(handMix(c1, c, 0.25 + x), 0.35), back: (x) => handMix(c1, c, 0.5 + 0.4 * x) });
   }
 
@@ -487,9 +536,47 @@
     if (st !== 'flower') nib(B, [0, tip - 0.001, 0], [0.1, 0.995, 0], 0.62, v, rnd);
     if (st === 'fruit') pack(B, set, { size: 1, body: C.ripe, flush: 0.35, ripple: 0, rough: 0, dead: 0 }, down, rnd);
   }
+  // A Silver Buffaloberry's: spurs in opposite pairs, each pair a quarter turn from the last, and on them all that it carries, or
+  // nothing, and it is a thorn. Its berries hang about their feet.
+  function buildSpurs(B, o) {
+    const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % T.variants, male = o.kind === 'male', held = st === 'held', bare = held || st === 'rest' || st === 'bud', down = bare ? STEEP : LOW;
+    const cut = o.H / T.len, end = o.H * T.stick, room = roomOn(o), nodes = T.spurs[v].filter(([y]) => y * cut < end - 0.004), way = (az, lean) => [Math.cos(az) * Math.sin(lean), Math.cos(lean), Math.sin(az) * Math.sin(lean)];
+    const near = B.whole() && !pictured(o);                    // (from a metre off, and on the crown's own pictures: its clusters whole, its spurs as pale as their twig)
+    if (!bare) stalk(B, [[0, -0.003, 0], [0, end * 0.5, 0], [0, end, 0]], (k) => T.twig * (1.1 - 0.45 * k), (k) => handLit(handMix(C.wood, C.twigs, 0.3 + k), 0.12), 5);
+    const leaf = (at, az, lean, big) => blade(B, at, [Math.cos(az), 0, Math.sin(az)], lean, big, rnd), set = T.set[v].map(([y, ...how]) => [y * cut, ...how]);
+    nodes.forEach(([y0, ...two], i) => {
+      const y = y0 * cut, az = v * 0.9 + i * 1.5708;
+      for (let s = 0; s < 2; s++) {
+        const long = two[2 * s], many = two[2 * s + 1], a = az + s * 3.1416 + 0.25 * (rnd() - 0.5), d = way(a, 1.22 + 0.3 * (rnd() - 0.5)), on = _hdUnit(_hdAdd(d, [0, 0.4 * rnd(), 0]));
+        const foot = [Math.cos(a) * T.twig * 0.6, y, Math.sin(a) * T.twig * 0.6], mid = _hdAdd(foot, _hdMul(d, long * 0.5)), tip = _hdAdd(mid, _hdMul(on, long * 0.5));
+        stalk(B, [foot, mid, tip], many ? (k) => 0.00105 - 0.0003 * k : (k) => 0.00095 * (1.03 - k), (k) => handLit(handMix(handMix(C.spur, many ? C.spur1 : C.thorn, many ? k : k * k), C.twigs, near ? 0 : 0.7), 0.1), 5);
+        if (!many) continue;
+        if (bare) {                                             // next year's flowers, and by April the first of them open
+          knob(B, _hdAdd(mid, _hdMul(on, long * 0.1)), on, many, 0.92 + 0.2 * rnd(), a, rnd, st === 'bud' ? (k, from, f) => { if (rnd() > 0.35) return false; star(B, from, f.t, 0.9 + 0.2 * rnd(), male, rnd() * 6.283, rnd); return true; } : null);
+          if (rnd() < 0.6) nib(B, _hdAdd(tip, _hdMul(on, 0.004)), on, 0.55 + 0.3 * rnd(), a, rnd);
+        } else if (st === 'flower') {
+          if (near) {
+            puff(B, _hdSub(mid, _hdMul(on, 0.0005)), on, 0.0014 * many + 0.002, 0.0046, C, rnd);
+            knob(B, mid, on, many, 1.15, a, rnd, (k, from, f) => { if (rnd() < 0.14) return false; star(B, from, f.t, 1.05 + 0.35 * rnd(), male, rnd() * 6.283, rnd, rnd() < 0.18); return true; });
+          } else puff(B, _hdSub(mid, _hdMul(on, 0.001)), on, 0.0015 * many + 0.003, 0.0056, C, rnd);
+          for (let k = 0; k < 2; k++) leaf(_hdAdd(tip, _hdMul(on, 0.002)), a + (k ? 0.8 : -0.8) + 0.5 * (rnd() - 0.5), 0.4 + 0.4 * rnd(), 0.2 + 0.12 * rnd());
+        } else for (let k = 0; k < (many > 7 ? 3 : 2); k++) leaf(_hdSub(tip, _hdMul(on, 0.002 * k)), a + (k - 1) * 1.0 + 0.4 * (rnd() - 0.5), 0.75 + 0.6 * rnd(), Math.min(room(y), 0.62 + 0.36 * rnd()));
+        for (let k = 0; st === 'green' && k < 2; k++) {           // the first of the fruit, small and green
+          const b = a + (k ? 0.7 : -0.7), ax = _hdUnit(_hdAdd(way(b, 1.0 + 0.5 * rnd()), _hdMul(down, 0.4))), at = [Math.cos(b) * T.twig * 0.7, y + 0.001 * k, Math.sin(b) * T.twig * 0.7], h = T.berry[1] * (0.55 + 0.15 * rnd()), c = _hdAdd(at, _hdMul(ax, 0.0026 + h)), tone = handMix(C.unripe, C.unripe1, rnd());
+          stalk(B, [at, _hdSub(c, _hdMul(ax, h * 0.9))], 0.0003, handLit(C.stalk, 0.2));
+          berry(B, c, ax, h * 0.92, h, [], (dd, q) => handMix(tone, C.scale, 0.15 * q), 0, 0, rnd);
+        }
+      }
+    });
+    if (bare) nib(B, [0, end, 0], way(v, 0.1), 0.95, v, rnd);
+    else tuft(B, end - 0.002, st === 'flower' ? 2 : 4, v * 0.9 + 0.8, st === 'flower' ? 0.28 : Math.min(room(end), 0.85), rnd, st === 'flower' ? 0.5 : 0.9);
+    if (st === 'fruit' || held) pack(B, set, { size: held ? 0.96 : 1, body: C.ripe, flush: 0.35, ripple: 0, rough: 0, dead: held && v === 3 ? 0.3 : 0 }, down, rnd);
+    for (let k = 0; held && k < 1 + v % 2; k++) litter(B, nodes[k % nodes.length][0] * cut + 0.004, v + 1.2 + k * 2.6, down, rnd, v === 4);
+  }
   function build(B, o) {
     strewn = (T.scales && T.scales[o.stage]) || 0; hue = (T.grown && T.grown[o.stage]) || T.leaf.slice(2);
     if (T.nodes) { buildNodes(B, o); return; }
+    if (T.spurs) { buildSpurs(B, o); return; }
     const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % T.variants, held = st === 'held', down = held ? STEEP : LOW, cut = o.H / T.len, plan = T.bloom[v].filter(([y]) => y < o.H * T.stick), end = plan[plan.length - 1][0] + 0.002, set = T.set[v].map(([y, ...how]) => [y * cut, ...how]), room = roomOn(o);
     if (held) {
       pack(B, set, { size: 0.96, body: C.ripe, flush: 0.25, ripple: T.ripple[1], rough: T.rough[1], dead: v === 3 ? 0.5 : 0 }, down, rnd);
@@ -528,17 +615,17 @@
     const y = woodyYear(p, month), within = (x) => x !== null && x >= 0 && x <= 1;
     if (within(y.bloom)) return 'flower';
     if (within(y.fruit)) return kind === 'male' ? '' : 'fruit';
-    if (y.held) return 'held';
+    if (y.held && kind !== 'male') return 'held';
     if (y.bloom !== null && y.bloom > 1 && y.fruit !== null && y.fruit < 0) return kind === 'male' ? '' : 'green';
     if (y.bloom !== null && y.bloom < 0 && y.bloom > -1.5 && (this.winter || !y.bare)) return 'bud';
     return this.winter && y.bare ? 'rest' : '';
   }
 
   for (const key in KINDS) {
-    const K = KINDS[key], of = (s) => K.carry[s] || K.bare[s] || [0, 0, 0];
+    const K = KINDS[key], own = !!(K.nodes || K.spurs), of = (s) => K.carry[s] || K.bare[s] || [0, 0, 0];     // `own`: it is laid along the plant's own twig in winter
     WOODY_MODELS[key] = { key: key, makes: { flowers: true, fruit: true }, spread: K.spread, parts: [{
-      name: 'twig', len: K.len, wid: K.wid, variants: K.variants, far: 'cross', tile: K.tile, stage: stage, winter: !!K.nodes, alike: ['rest'],
-      sit: { share: (s) => of(s)[0], most: (s) => of(s)[1], ends: (s) => of(s)[2], how: 'along', back: (s) => (K.bare[s] && !K.nodes ? 1 : K.leafy[s] || K.leafy), twig: (s) => (K.bare[s] ? '' : 'beside') },
+      name: 'twig', len: K.len, wid: K.wid, variants: K.variants, far: 'cross', tile: K.tile, stage: stage, winter: own, alike: ['rest'],
+      sit: { share: (s) => of(s)[0], most: (s) => of(s)[1], ends: (s) => of(s)[2], how: 'along', back: (s) => (K.bare[s] && !own ? 1 : K.leafy[s] || K.leafy), twig: (s) => (K.bare[s] ? '' : 'beside') },
       build: (B, o) => { T = K; build(B, o); },
     }] };
     if (K.sexes) WOODY_MODELS[key].kinds = K.sexes;          // male and female on separate plants

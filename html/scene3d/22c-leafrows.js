@@ -50,7 +50,8 @@
 //            `green` this year's while its leaves are on, where that is another
 //   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it)
 //   new      a leaf's colour as it opens, where it is not simply a paler green: most at the shoots' tips
-//   early    how far out they already are in the month it comes into leaf, 0 to 1, where it flowers among them (none: the season's own share)
+//   early    how far out they already are in the month it comes into leaf, 0 to 1, where it flowers among them (none: the season's own share);
+//            `late` true where it flowers before them: its crown is bare twigs still in that month
 //   bare     how far up a side shoot its first leaf is, a share of it: a seventh, or more where leaves crowd its end;
 //            `tuft` where they are only there, and none on last year's wood between two side shoots
 //   aged     [the share of the older leaves that are last year's, going over, the colour they go]
@@ -161,6 +162,8 @@ const _LR_AUREUM = [[0.015, 0], [0.06, 0.10], [0.16, 0.24], [0.28, 0.38], [0.40,
 const _LR_TRIDENTATA = [[0.018, 0], [0.024, 0.2], [0.04, 0.4], [0.068, 0.58], [0.104, 0.72], [0.142, 0.84], [0.158, 0.91], [0.142, 0.95], [0.108, 0.92], [0.07, 0.83],
                         [0.06, 0.86], [0.057, 0.94], [0.036, 0.985], [0.002, 1]];
 // A leaflet of the Manitoba Maple's: a wedge to its widest, three or four coarse teeth above it, a long tip (426551311, 486113480).
+const _LR_VIRGINS = [[0.012, 0], [0.1, 0], [0.185, 0.05], [0.235, 0.13], [0.255, 0.23], [0.3, 0.335], [0.23, 0.355], [0.205, 0.43], [0.235, 0.54], [0.165, 0.555],
+                     [0.125, 0.65], [0.095, 0.76], [0.055, 0.87], [0.02, 0.955], [0.002, 1]];          // (the Wild Clematis's leaflet: 385506969, 707780611)
 const _LR_NEGUNDO = [[0.012, 0], [0.10, 0.03], [0.19, 0.11], [0.26, 0.22], [0.295, 0.33], [0.305, 0.43], [0.245, 0.48], [0.25, 0.57], [0.245, 0.65],
                      [0.165, 0.71], [0.14, 0.81], [0.075, 0.89], [0.03, 0.96], [0.002, 1]];
 
@@ -343,7 +346,9 @@ const LEAF_BY_SPECIES = {
   'salix brachycarpa': { gap: 0.0082, side: 0.046, angle: 0.5, stalk: 0.05, lean: 0.62, weight: 0.12, light: 0.4, flat: 0.25, flip: 0.24, gloss: 0.08, through: 0.32, back: [1.3, 1.3, 1.42],
     leaf: { wide: 0.38, peak: 0.5, foot: 0.1, base: 0.85, tip: 0.6, veins: 6, pale: 0.24, quilt: 0.05, droop: 0.1, fold: 0.22 }, twig: { col: '#75655a', old: '#857a72', green: '#a79a8a', r: 0.0013 }, bud: { len: 0.0032, wid: 0.0014, col: '#7b5f51', lean: 0.15 } },
   'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
-  'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
+  // Blunt silver straps in tufts, on silver twigs with a dark spur or a thorn here and there; it flowers before they open (9801114, 99666902, 372481888, 499890722).
+  'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, gloss: 0.12, late: true, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.29, peak: 0.61, foot: 0.09, base: 0.85, tip: 0.3 },
+    twig: { col: '#b6b2ad', old: '#9b9691', spines: { each: 1, few: 0.1, len: 0.022, wide: 0.0011, col: '#8f867d' } }, bud: { len: 0.0045, wid: 0.0019, col: '#bdb4a4', lean: 0.55 } },
   'symphoricarpos albus': { },
   'symphoricarpos occidentalis': { gap: 0.026, side: 0.06, leaf: { wide: 0.64, peak: 0.42, wave: 0.03, veins: 6 }, twig: { r: 0.001 } },
   // Rolled under at their margins, rust-coloured wool beneath, clustered to the shoots' ends.
@@ -463,6 +468,11 @@ const LEAF_BY_SPECIES = {
                              stalkCol: '#9a7a62', ribCol: '#8f8a5a', back: [1.3, 1.25, 1.45], parts: { pairs: [[0.3, 1.15, 0.92]], len: 0.56, end: 0.5, last: 1.06 },
                              leaf: { wide: 0.56, peak: 0.24, foot: 0.42, base: 0.6, tip: 1.15, point: 0.1, teeth: 0, veins: 5, pale: 0.2, quilt: 0.12, droop: 0.5, fold: 0.28 },
                              twig: { col: '#7a5a4a', old: '#8f7356', green: '#7c4a52', r: 0.0011 }, bud: { len: 0.007, wid: 0.003, col: '#8a6a4c', lean: 0.6 } },
+  // Three or five leaflets of 4 to 6 cm, two or three coarse teeth a side, shining, on a purplish rib (385506969, 600989605).
+  'clematis ligusticifolia': { gap: 0.085, side: 0.25, angle: 0.85, aspect: 0.86, stalk: 0.4, lean: 1.05, weight: 0.8, flat: 0.55, light: 0.85, stray: 1.0, flip: 0.12, gloss: 0.34,
+                               stalkCol: '#96805a', ribCol: '#8d7f58', back: [1.35, 1.3, 1.5], parts: { pairs: [[0.32, 1.12, 1], [0.68, 1.05, 0.88]], len: 0.37, end: 0.76, last: 1.16 },
+                               leaf: { shape: _LR_VIRGINS, ruled: 0.4, vein: 'pinnate', veins: 4, pale: 0.3, quilt: 0.06, sunk: 0.1, droop: 0.4, fold: 0.22 },
+                               twig: { col: '#a58f6c', old: '#93816a', green: '#8d6a5a', r: 0.0012 }, bud: { len: 0.004, wid: 0.0024, col: '#8c745a', lean: 0.5 } },
   'ribes lacustre': { stalk: 0.7, gloss: 0.5, leaf: { shape: _LR_LACUSTRE, ruled: 1, pale: 0.36, quilt: 0.04, sunk: 0.18, net: 0.45, lobe: [0.9, 1.7], veins: 6 }, twig: { col: '#a98a60', old: '#8a7862',
     prickles: { every: 0.0022, len: [0.002, 0.0065], wide: 0.00045, col: '#8c5f34' }, spines: { each: 3, len: 0.0075, wide: 0.0005, col: '#8c5f34' } } },
 };

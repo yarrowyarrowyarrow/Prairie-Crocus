@@ -54,6 +54,7 @@ const TWINE = {
 const TWINERS = {
   'lonicera dioica': { cover: [0.62, 0.65], end: 0.28 },
   'clematis occidentalis': { cover: [0.46, 0.85], end: 0.3, stem: [0.0024, 0.0012] },
+  'clematis ligusticifolia': { cover: [0.6, 0.85], end: 0.3, stem: [0.0045, 0.0016] },      // (over a saskatoon, 106791759; a finger thick at its root)
 };
 
 // What a vine is drawn by here, or null: one whose leaves nobody has read, one

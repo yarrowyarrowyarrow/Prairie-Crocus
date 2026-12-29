@@ -26256,7 +26256,7 @@
     "flower_form": "bell",
     "native_provinces": "AB,SK",
     "leaf_shape": "compound_pinnate",
-    "leaf_size_cm": 8.0,
+    "leaf_size_cm": 13.0,
     "leaf_arrangement": "opposite",
     "growth_form": "vining",
     "flower_arch": "solitary",
@@ -26274,7 +26274,11 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "leaf_color": "#6d8a3d",
+    "leaf_surface": "glossy",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 106791759, 97085901, 600989605, 61757810, 618579755, 359406263, 385506969, 707780611 (read V5.19)"
   },
   {
     "common_name": "Wild Gooseberry",
