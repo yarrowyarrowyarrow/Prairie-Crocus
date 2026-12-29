@@ -115,10 +115,11 @@ _ENTRIES = (
     Entry(
         PREVAILING_WIND, "Prevailing wind",
         "The direction the wind most often comes from across the year, from "
-        "hourly ERA5 history and cached for offline use. Wind dries plants out "
-        "and strips winter snow cover, so it decides where a windbreak earns "
-        "its place. The full seasonal rose is in Site → Wind, with "
-        "Advanced tools on."),
+        "hourly ERA5 history and cached for offline use. The strong winds, "
+        "which dry plants out and strip the snow off them, often come from "
+        "somewhere else, and it is they that decide where a hedge earns its "
+        "place. Site → Wind, with Advanced tools on, says which part of your "
+        "yard they reach."),
     Entry(
         RAIN, "Rain and snow",
         "Each column is the water an average month brings, in millimetres: "
