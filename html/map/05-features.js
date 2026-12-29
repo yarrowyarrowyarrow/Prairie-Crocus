@@ -29,7 +29,9 @@
           color: color,
           weight: 2,
           fillColor: fillColor,
-          fillOpacity: fillOpacity
+          fillOpacity: fillOpacity,
+          // Under the plants that stand under it (05j-plants-first.js).
+          pane: structDef.id === 'existing_tree' ? 'areasPane' : 'overlayPane'
         }).addTo(group);
 
         // Spiral: add decorative inner arcs
@@ -103,10 +105,10 @@
         maintenance: structDef.maintenance_hours_year || 0
       };
 
-      // Right-click: existing trees get a small menu (switch conifer/
-      // deciduous, or remove); a building mark removes directly; an object's
-      // menu (Turn 45°, Remove) is 05b-yard.js's. Uses the group's live
-      // position so a dragged marker removes at its real spot.
+      // Right-click: a small menu. An existing tree's has conifer/deciduous,
+      // its details and Remove; an old building mark's Remove (it went at once
+      // until V5.13); an object's (Turn 45°, Remove) is 05b-yard.js's. Uses the
+      // group's live position so a dragged marker removes at its real spot.
       function _remove() {
         var pos = group._pdStruct || { lat: lat, lng: lng };
         map.removeLayer(group);
@@ -119,10 +121,11 @@
                            lng, sizeM, widthM, name, _remove);
       } else mainLayer.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
-        if (structDef.id === 'existing_tree' &&
-            typeof showContextMenu === 'function') {
-          var oe = e.originalEvent;
-          showContextMenu(oe.clientX, oe.clientY, [
+        if (rightClickGivesUp()) return;
+        var oe = e.originalEvent;
+        showContextMenu(oe.clientX, oe.clientY, structDef.id !== 'existing_tree' ? [
+            { label: '🗑 Remove ' + name, action: _remove },
+          ] : [
             { label: '🌲 Make coniferous', action: function() {
                 if (group._pdExisting)
                   _setExistingFoliage(group._pdExisting, 'evergreen'); } },
@@ -138,9 +141,6 @@
             'sep',
             { label: '🗑 Remove tree', action: _remove },
           ]);
-          return;
-        }
-        _remove();
       });
 
       // Stash identifying metadata on the group so undoStructureAt can
@@ -261,6 +261,7 @@
         var newR = Math.max(0.5, st.layer.getRadius() +
                             ((ev.deltaY || ev.deltaX) < 0 ? 0.5 : -0.5));
         st.layer.setRadius(newR);
+        orderGround();                                        // 05j-plants-first.js
         st.sizeM = newR * 2;
         _existingResizePending = st;
         if (_existingResizeTimer) clearTimeout(_existingResizeTimer);
@@ -364,21 +365,20 @@
       // A shade caster (heightM > 0) reads distinctly from a flat area shape:
       // a dashed stroke and a thin diagonal-hatch feel via a heavier border.
       var castsShade = heightM > 0;
+      var treeCaster = /tree/i.test(shapeType) || cfg.caster_kind === 'tree';
 
-      // Main polygon
+      // Main polygon. What is flat on the ground, and a tree's crown, lie under
+      // the plants (05j-plants-first.js); a building stands over them.
       var polygon = L.polygon(shapePoints, {
         color: castsShade ? strokeColor : photoEdge(strokeColor),
         weight: castsShade ? 3 : 2,
         fillColor: fillColor,
         fillOpacity: fillOpacity,
-        dashArray: castsShade ? '6 4' : (dashArray || null)
+        dashArray: castsShade ? '6 4' : (dashArray || null),
+        pane: castsShade && !treeCaster ? 'overlayPane' : 'areasPane'
       }).addTo(group);
 
-      // Calculate area
       var areaM2 = _polygonArea(shapePoints);
-      var areaStr = areaM2 < 10000 ?
-        areaM2.toFixed(1) + ' m²' :
-        (areaM2 / 10000).toFixed(2) + ' ha';
 
       // Centre label. A shade caster's has a house's or a tree's icon before
       // its name; its height is in the tooltip (until V5.09 the label was the
@@ -386,7 +386,6 @@
       // text label. Hidden with the shape by the "Structures" view toggle.
       var center = polygon.getBounds().getCenter();
       if (label || shapeType !== 'Custom' || castsShade) {
-        var treeCaster = /tree/i.test(shapeType) || cfg.caster_kind === 'tree';
         var displayLabel = !castsShade
           ? label || cfg.kind_words || shapeType || 'Shape'
           : treeCaster ? '🌳 ' + (label || 'Tree')
@@ -399,18 +398,6 @@
         });
         L.marker(center, { icon: labelIcon, interactive: false }).addTo(group);
       }
-
-      // Tooltip
-      var shadeLine = castsShade
-        ? '<br>Casts shade — ' + escH(String(heightM)) + ' m tall'
-          + '<br>Click to edit outline · right-click for height/remove'
-        : '<br>Click to edit outline · right-click to remove';
-      polygon.bindTooltip(
-        '<b>' + escH(label || cfg.kind_words || shapeType) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(areaStr)
-          + shadeLine + '</span>',
-        { className: 'plant-marker-label tip-acts' }
-      );
 
       // Metadata
       polygon._shape = {
@@ -427,33 +414,13 @@
         casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 
-      // Right-click: edit height (shade casters) or remove. A shade caster
-      // offers a height prompt; anything else just removes.
+      // What it says under the pointer, and its right-click menu
+      // (02b-shape-edit.js).
+      polygon.bindTooltip(areaTip(polygon._shape),
+                          { className: 'plant-marker-label tip-acts' });
       polygon.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
-        if (shapeEditId === id) exitShapeEditMode();   // tearing this shape down
-        if (castsShade) {
-          var entry = prompt(
-            'Height of this shade caster in metres (blank or 0 to remove):',
-            String(heightM));
-          if (entry === null) return;          // cancelled
-          var newH = parseFloat(entry);
-          if (!isNaN(newH) && newH > 0) {
-            if (bridge) bridge.onShapeHeightChanged(id, newH);
-            // Redraw in place with the new height.
-            loadShape({
-              shape_id: id, points: polygon._shape.points.slice(),
-              shape_type: shapeType, label: label,
-              fill_color: fillColor, stroke_color: strokeColor,
-              fill_opacity: fillOpacity, dash_array: dashArray,
-              kind_words: cfg.kind_words, height_m: newH
-            });
-            return;
-          }
-        }
-        map.removeLayer(group);
-        delete shapeLayers[id];
-        if (bridge) bridge.onShapeRemoved(id);
+        if (!rightClickGivesUp() && !plantAnswers(e)) showAreaMenu(e, id);
       });
 
       // Left-click → edit the outline (drag vertices), mirroring boundaries.
@@ -467,6 +434,7 @@
         // gives a pattern two identical anchors and drops the whole row on one
         // spot.
         L.DomEvent.stop(e);
+        if (!toolInHand() && plantAnswers(e)) return;     // 05j-plants-first.js
         if (oe && (oe.shiftKey || oe.ctrlKey || oe.metaKey)) {
           if (typeof toggleSelection === 'function') {
             toggleSelection({ kind: 'shape', shapeId: id });

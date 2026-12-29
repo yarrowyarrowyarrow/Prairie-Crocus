@@ -32,6 +32,7 @@
       if (!poly || !poly._shape) return;
       shapeEditId = id;
       map.getContainer().style.cursor = 'move';
+      dropPick();                                       // 05j-plants-first.js
       poly._shape.points.forEach(function(pt, idx) {
         var h = L.circleMarker([pt[0], pt[1]], {
           radius: 7, color: '#fff', fillColor: '#5d4037', fillOpacity: 1,
@@ -51,18 +52,58 @@
       var sh = poly._shape;
       sh.areaM2 = _polygonArea(sh.points);
       nameTheAreaAgain(sh.id, poly);                    // 11c-label-room.js
-      if (!poly.getTooltip()) return;
-      var cast = sh.heightM > 0;
-      var aStr = sh.areaM2 < 10000 ? sh.areaM2.toFixed(1) + ' m²'
+      orderGround();                                    // 05j-plants-first.js
+      if (poly.getTooltip()) poly.setTooltipContent(areaTip(sh));
+    }
+
+    // What an area or a building says under the pointer.
+    function areaTip(sh) {
+      var size = sh.areaM2 < 10000 ? sh.areaM2.toFixed(1) + ' m²'
         : (sh.areaM2 / 10000).toFixed(2) + ' ha';
-      var line = cast
-        ? '<br>Casts shade — ' + escH(String(sh.heightM)) + ' m tall'
-          + '<br>Click to edit outline · right-click for height/remove'
-        : '<br>Click to edit outline · right-click to remove';
-      poly.setTooltipContent(
-        '<b>' + escH(sh.label || sh.shapeType) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(aStr)
-          + line + '</span>');
+      return '<b>' + escH(sh.label || sh.words || sh.shapeType) + '</b><br>' +
+        '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(size) +
+        (sh.heightM > 0 ? '<br>Casts shade — ' + escH(String(sh.heightM)) + ' m tall' : '') +
+        '<br>Click to edit outline · right-click for more</span>';
+    }
+
+    // Its right-click menu (V5.13, F488), as an object, a line and the outline
+    // have one. Until then a right-click took a bed away at once, and for a
+    // building asked a height in a box where a blank answer took it away.
+    function showAreaMenu(e, id) {
+      var poly = _getShapePolygon(id), sh = poly && poly._shape;
+      if (!sh) return;
+      var items = groupMenuItems({ kind: 'shape', shapeId: id });     // 04c
+      items.push({ label: '✎ Move its corners',
+                   action: function() { enterShapeEditMode(id); } });
+      if (sh.heightM > 0)
+        items.push({ label: '↕ Set its height…', action: function() { _askAreaHeight(sh); } });
+      items.push('sep', {
+        label: '🗑 Remove ' + (sh.label ||
+          'the ' + (sh.words || sh.shapeType).split(':')[0].toLowerCase()),
+        action: function() { _removeArea(id); } });
+      showContextMenu(e.originalEvent.clientX, e.originalEvent.clientY, items);
+    }
+
+    function _removeArea(id) {
+      if (shapeEditId === id) exitShapeEditMode();
+      if (!shapeLayers[id]) return;
+      map.removeLayer(shapeLayers[id]);
+      delete shapeLayers[id];
+      if (bridge) bridge.onShapeRemoved(id);
+    }
+
+    // Anything but a height leaves it as it is.
+    function _askAreaHeight(sh) {
+      var said = prompt('How tall is it, in metres?', String(sh.heightM));
+      var tall = said === null ? NaN : parseFloat(said.replace(',', '.'));
+      if (!(tall > 0)) return;
+      if (bridge) bridge.onShapeHeightChanged(sh.id, tall);
+      loadShape({                              // drawn again, with it
+        shape_id: sh.id, points: sh.points.slice(), shape_type: sh.shapeType,
+        label: sh.label, kind_words: sh.words, caster_kind: sh.casterKind,
+        fill_color: sh.fillColor, stroke_color: sh.strokeColor,
+        fill_opacity: sh.fillOpacity, dash_array: sh.dashArray, height_m: tall
+      });
     }
 
     function _makeShapeVertexDraggable(marker, sid, idx) {

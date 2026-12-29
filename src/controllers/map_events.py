@@ -644,6 +644,8 @@ class MapEventRouter:
             "new_lat":  new_lat, "new_lng": new_lng,
         })
         self._main._mark_modified()
+        self._main.statusBar().showMessage(
+            "Plant moved. Ctrl+Z puts it back.", 4000)
 
     def _on_plant_group_moved(self, group_id: str,
                               originals_json: str, moved_json: str):
@@ -687,8 +689,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved the community ({len(originals)} plants)", 2000
-        )
+            f"{len(originals)} plants moved. Ctrl+Z puts them back.", 4000)
 
     def _on_selection_moved(self, originals_json: str, moved_json: str):
         """User dragged a marquee selection of plants as a unit (G1). Unlike
@@ -726,8 +727,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved selection ({len(originals)} plants)", 2000
-        )
+            f"{len(originals)} plants moved. Ctrl+Z puts them back.", 4000)
 
     # ── Ready / mouse-move ───────────────────────────────────────────────────
 

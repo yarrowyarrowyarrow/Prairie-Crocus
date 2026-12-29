@@ -17,6 +17,7 @@ from PyQt6.QtCore import QThread
 from PyQt6.QtWidgets import QDialog, QMessageBox
 
 import src.project as project_io
+from src import selection_turn
 from src.controllers.undo_support import undoable
 from src.project_store import last_plan, store_for, without_plan
 from src.yard_overview import keep_where, where_asked
@@ -358,6 +359,7 @@ class GenerationController:
         # the printed plan measure that ground (F471, V5.13).
         keep_where(main._project, group_id,
                    (self._answers or {}).get("where", ""))
+        selection_turn.tell_map(main.map_widget, main._project)
         main.plant_panel.on_plants_placed_batch(batch)
         main._mark_modified()
         main._sync_planning_panel()

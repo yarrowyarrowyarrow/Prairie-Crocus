@@ -102,7 +102,13 @@ def _go_home(win) -> None:
     home, win._fly_home = win._fly_home, None
     if home is None:                      # another design (``doors_flow.start_over``)
         return
-    if not win._fly_held and home != _moment(win):
+    give_back(win, _moment(win) if win._fly_held else home)
+
+
+def give_back(win, home: tuple) -> None:
+    """The moment somebody was at, after the years were run through for them
+    (the before and after pictures run through them too)."""
+    if home != _moment(win):
         _go_to(win, home)
     from src import follow_design         # Sun & Shade says which year it counts
     follow_design.plants_year_moved(win._main)

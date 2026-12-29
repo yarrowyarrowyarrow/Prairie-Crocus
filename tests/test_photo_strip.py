@@ -33,10 +33,10 @@ def _app():
     return qapp()
 
 
-def _image(name: str, colour: str) -> str:
+def _image(name: str, colour: str, size=(80, 60)) -> str:
     """A local photograph: the cache returns a local path as it is."""
     path = os.path.join(_TMP, name)
-    img = QImage(80, 60, QImage.Format.Format_RGB32)
+    img = QImage(*size, QImage.Format.Format_RGB32)
     img.fill(QColor(colour))
     img.save(path)
     return path
@@ -158,6 +158,31 @@ class ThePage(unittest.TestCase):
         strips = page.findChildren(PhotoStrip)       # the page, drawn again
         self.assertEqual([s.selected() for s in strips], [1],
                          "the photo chosen is still the one shown")
+
+    def test_the_page_beside_the_3d_is_whole(self):
+        """F489 (V5.13): 300 px wide there, with a photograph of 320 on it, it
+        was cut off at its right edge, line by line, and so was its button."""
+        from PyQt6.QtWidgets import QLabel, QScrollArea
+        from src.photo_strip import PhotoStrip
+        photos = [dict(_photos()[0], url=_image(f"wide{i}.png", "#c04040",
+                                                (500, 375))) for i in range(6)]
+        page, _row = self._page(photos)
+        page.show()
+        for wide in (298, 420, 298):
+            page.resize(wide, 700)
+            self._settle()
+            room = page.findChild(QScrollArea).viewport().width()
+            strip = page.findChild(PhotoStrip)
+            self.assertLessEqual(strip.width(), room)
+            shown = strip._big.pixmap().width()
+            self.assertEqual(shown, min(320, strip.width()))
+            thumbs = strip.findChildren(QToolButton)
+            self.assertLessEqual(thumbs[-1].geometry().right(), strip.width())
+            self.assertGreaterEqual(thumbs[0].width(), 24)
+            for label in page.findChildren(QLabel):
+                if label.isVisible() and label.text():
+                    right = label.mapTo(page, label.rect().topRight()).x()
+                    self.assertLessEqual(right, wide, label.text()[:60])
 
     def _settle(self):
         for _ in range(6):

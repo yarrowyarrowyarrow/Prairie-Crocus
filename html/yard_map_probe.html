@@ -131,14 +131,19 @@ async function run() {
                   LAT + D * 2, LNG);
   out.loaded_turned = { bearing: longBearing(objectLayer('compost_bin')) };
 
-  // An existing building mark still removes on a right-click, as before.
+  // An existing building mark is removed from its right-click's menu (V5.13;
+  // it went at once).
   calls = [];
   w.placeStructureOnMap({ id: 'existing_building', name: 'Garage', size_m: 4,
                           width_m: 3, shape: 'rectangle', category: 'Existing' },
                         LAT + D * 2, LNG + D * 3);
   await wait(20);
+  if (w.hideContextMenu) w.hideContextMenu();
   fire('contextmenu', px(LAT + D * 2, LNG + D * 3));
-  out.existing = { removed: calledWith('onStructureRemoved').length };
+  out.existing = { at_once: calledWith('onStructureRemoved').length };
+  Array.from(w.document.querySelectorAll('#_pd_ctx_menu div'))
+    .filter(d => d.textContent.trim() === '🗑 Remove Garage').forEach(d => d.click());
+  out.existing.removed = calledWith('onStructureRemoved').length;
 
   // An existing hedge (V3.75): a solid band in its kind's green, no dots,
   // its kind's words, and a menu that only removes; a fence's too.

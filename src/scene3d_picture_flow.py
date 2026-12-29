@@ -82,7 +82,7 @@ def _look(win, run: int, left: int, then: Callable) -> None:
 def find_a_view(win) -> None:
     """From Share: the window is open, and the view is the person's to find."""
     from src import scene3d_doors_flow as doors_flow
-    doors_flow.enter(win, "look")
+    doors_flow.back_to_look(win)
     when_it_stands(win, lambda: _say(win, FIND))
 
 

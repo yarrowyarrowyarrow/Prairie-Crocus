@@ -713,7 +713,15 @@ const _CAMERA_PRESETS = {
                look: (g) => [g.cx, 1.5, g.cz] },
 };
 
+let _presetHome = null;          // the place 'here' kept, for 'back' (V5.13, F485)
 window.permaSetCameraPreset = function (name) {
+  if (name === 'here') { _presetHome = [camera.position.clone(), controls.target.clone()]; return; }
+  if (name === 'back') {
+    if (!_presetHome) return;
+    if (typeof endCameraMove === 'function') endCameraMove();
+    camera.position.copy(_presetHome[0]); controls.target.copy(_presetHome[1]);
+    controls.update(); _presetHome = null; return;
+  }
   const b = frameBox();          // the design, not the 50 m stage (V3.43)
   const P = _CAMERA_PRESETS[name] || _CAMERA_PRESETS.overview;
   if (!b) return;

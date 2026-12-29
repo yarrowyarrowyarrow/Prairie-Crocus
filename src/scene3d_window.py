@@ -218,8 +218,8 @@ class Scene3DWindow(QWidget):
         self._still_btn.triggered.connect(lambda: picture_flow.save_view(self))
         self._ba_btn = QAction("⏳ Before / after…", self)
         self._ba_btn.setToolTip(
-            "Render your yard now, at year 1 and at year 5 as one page — "
-            "included in the next PDF you export")
+            "Three pictures of your yard from the street, some summers apart, "
+            "side by side in the plan you print next")
         self._ba_btn.triggered.connect(self._on_before_after)
 
         # The two modes that take the camera (V4.03): the Walk and Fly doors

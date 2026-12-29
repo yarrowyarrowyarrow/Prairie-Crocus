@@ -51,7 +51,7 @@
       var n = (pd.groupId && typeof _groupSize === 'function') ? _groupSize(pd.groupId) : 0;
       if (n >= 2)
         items.push({ label: (on ? 'Take the mulch rings away from all ' : 'Add mulch rings to all ')
-                            + n + ' in its group',
+                            + n + (_planGroups[pd.groupId] ? ' of this plan' : ' in its group'),
                      action: function() { send(pd.groupId); } });
       return items;
     }

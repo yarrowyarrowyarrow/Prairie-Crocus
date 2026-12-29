@@ -124,7 +124,9 @@ def set_camera_preset(name: str) -> str:
     """JS placing the camera at a named preset (V2.33, F69).
 
     'overview' | 'orbit' | 'walk' | 'sidewalk': the docent's own cameras, and
-    the neighbour's-eye view (F77). Before / after asks for one."""
+    the neighbour's-eye view (F77). Before / after asks for one; and for 'here'
+    before it, which keeps the place the view is at, and 'back' after, which
+    gives it back (V5.13, F485)."""
     return ("window.permaSetCameraPreset && window.permaSetCameraPreset("
             f"{json.dumps(str(name))});")
 

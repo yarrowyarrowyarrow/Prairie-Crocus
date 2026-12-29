@@ -28,9 +28,12 @@ var SEL_TURN_DEG = 15;
 var _shapeGroups = {};        // shape id -> placement group id
 
 // Python's word on who was placed with whom: {shapes: {id: group},
-// objects: [[structId, lat, lng, group], ...]}.
+// objects: [[structId, lat, lng, group], ...], plans: [group, ...]}, the last
+// the groups that are a plan's, which is not dragged as one (03-plants.js).
 function setPlacementGroups(groups) {
   _shapeGroups = (groups && groups.shapes) || {};
+  _planGroups = {};
+  ((groups && groups.plans) || []).forEach(function (g) { _planGroups[g] = true; });
   var objects = (groups && groups.objects) || [];
   Object.keys(structureMarkers).forEach(function (sid) {
     var st = structureMarkers[sid] && structureMarkers[sid]._pdObject;

@@ -232,6 +232,7 @@ class TestTheCaptureChain(unittest.TestCase):
                 self.viewer = Viewer()
                 self._year = QSpinBox(); self._year.setRange(0, 100)
                 self._month = QSpinBox(); self._month.setRange(1, 12)
+                self._hour = QSpinBox(); self._hour.setRange(0, 23)
                 self.pushes = 0
 
             def _update_labels(self):
@@ -346,6 +347,77 @@ class TestTheCaptureChain(unittest.TestCase):
         self.assertEqual(len(set(win.viewer.presets)), 1,
                          f"panels rendered from different cameras: "
                          f"{win.viewer.presets}")
+
+    def test_they_are_taken_by_day(self):
+        """Whoever pressed it at night had a page of three dark yards."""
+        from src import before_after_flow as flow
+        win, _png = self._win()
+        win._hour.setValue(23)
+        panels = ba.panel_specs(_project(), get_plant=_GP)
+        flow.capture_panels(win, panels, lambda r: None)
+        self._drain()
+        self.assertEqual(win._hour.value(), flow.HOUR)
+
+    def _pressed(self, project, at=(10, 1, 20), png=None):
+        """The button, with all it asks of the window: what the view was told,
+        in order, and what the main window was left with."""
+        from types import SimpleNamespace
+        from unittest import mock
+        from src import before_after_flow as flow
+        win, _png = self._win()
+        for bar, value in zip((win._year, win._month, win._hour), at):
+            bar.setValue(value)
+        if png is not None:
+            win.viewer.snapshot = lambda cb, **kw: cb(png)
+        win.viewer.said = []
+        win.viewer.say = win.viewer.said.append
+        win._ba_btn = mock.Mock()
+        win._main = SimpleNamespace(_project=project, statusBar=mock.Mock(),
+                                    _before_after=(None, ""))
+        panels = ba.panel_specs(project, get_plant=_GP)
+        with mock.patch("src.before_after.panel_specs", return_value=panels), \
+                mock.patch("src.scene3d_doors_flow.back_to_look") as look, \
+                mock.patch("src.scene3d_picture_flow.when_it_stands",
+                           side_effect=lambda _w, then: then()) as waited, \
+                mock.patch("src.scene3d_make_flow.slide"), \
+                mock.patch("src.follow_design.plants_year_moved") as sun:
+            flow.on_before_after(win)
+            self._drain()
+        look.assert_called_once_with(win)
+        waited.assert_called_once()
+        sun.assert_called_once_with(win._main)
+        return win
+
+    def test_it_says_which_picture_it_is_taking_and_gives_the_view_back(self):
+        """F485 (V5.13). It ran through the years for twenty seconds without a
+        word where one was looking, and left one at the street in the fifth
+        summer."""
+        win = self._pressed(_project())
+        view = win.viewer
+        self.assertEqual([view.presets[0], view.presets[-1]], ["here", "back"])
+        self.assertEqual((win._year.value(), win._month.value(),
+                          win._hour.value()), (10, 1, 20))
+        self.assertEqual(len(view.said), 4, view.said)
+        self.assertEqual(view.said[0], "Picture 1 of 3: the first summer, "
+                                       "from the street.")
+        self.assertTrue(view.said[1].startswith("Picture 2 of 3: year "))
+        self.assertIn("3 pictures ready. The plan you print next", view.said[3])
+        pictures, caption = win._main._before_after
+        self.assertEqual(len(pictures), 3)
+        self.assertTrue(caption)
+        self.assertEqual([c.args for c in win._ba_btn.setEnabled.call_args_list],
+                         [(False,), (True,)])
+
+    def test_with_a_photograph_the_first_it_takes_is_the_second(self):
+        said = self._pressed(_with_photo(_project())).viewer.said
+        self.assertEqual(len(said), 3, said)
+        self.assertTrue(said[0].startswith("Picture 2 of 3: year "), said)
+
+    def test_pictures_that_did_not_come_are_said_and_kept_out_of_the_plan(self):
+        win = self._pressed(_project(), png="")
+        self.assertIn("could not be taken", win.viewer.said[-1])
+        self.assertEqual(win._main._before_after, (None, ""))
+        self.assertEqual(win.viewer.presets[-1], "back")
 
     def test_a_second_run_cancels_the_first(self):
         """Without the run token two exports interleave: two chains pushing

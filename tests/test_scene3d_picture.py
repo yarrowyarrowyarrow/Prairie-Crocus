@@ -179,9 +179,9 @@ class ThisView(unittest.TestCase):
                       self.win.viewer.said[-1])
 
     def test_share_opens_it_and_leaves_the_view_to_the_person(self):
-        with mock.patch("src.scene3d_doors_flow.enter") as enter:
+        with mock.patch("src.scene3d_doors_flow.back_to_look") as look:
             self.flow.find_a_view(self.win)
-        enter.assert_called_once_with(self.win, "look")
+        look.assert_called_once_with(self.win)
         self.assertEqual(self.win.viewer.said, [self.flow.FIND])
         self.assertEqual(self.win.viewer.asked, [])
 

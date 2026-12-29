@@ -373,26 +373,6 @@ def _boundary_ring(project: dict) -> Optional[list]:
     return None
 
 
-def _scene_origin(project: dict, boundary: Optional[list]) -> tuple:
-    """Scene origin (lat, lng): boundary centroid → plant centroid →
-    site-config pin → (0, 0)."""
-    if boundary:
-        return (sum(p[0] for p in boundary) / len(boundary),
-                sum(p[1] for p in boundary) / len(boundary))
-    pts = []
-    for f in project.get("features", []):
-        rec = plant_record_from_feature(f)
-        if rec is not None:
-            pts.append((rec["lat"], rec["lng"]))
-    if pts:
-        return (sum(p[0] for p in pts) / len(pts),
-                sum(p[1] for p in pts) / len(pts))
-    sc = (project.get("properties", {}) or {}).get("site_config", {}) or {}
-    if sc.get("latitude") is not None and sc.get("longitude") is not None:
-        return float(sc["latitude"]), float(sc["longitude"])
-    return 0.0, 0.0
-
-
 def _square_ring(x: float, y: float, size_m: float) -> list:
     """Axis-aligned square ring (open) of side ``size_m`` centred on x, y."""
     h = max(0.25, float(size_m or 1.0)) / 2.0
@@ -503,12 +483,12 @@ def build_scene(project: dict, *, year: int = 0,
 
     # Planted over several years (V4.37, F378): the design as it stands in
     # this one, without what has not gone in yet. Untouched when it is not.
-    from src import planting_years, reference_ecosystem
+    from src import planting_years, reference_ecosystem, scene_views
+    boundary = _boundary_ring(project)
+    lat0, lng0 = scene_views.origin_of(project, boundary)   # the same in each
     project, stage = planting_years.present(project, year)
     stood = reference_ecosystem.stood(project)
 
-    boundary = _boundary_ring(project)
-    lat0, lng0 = _scene_origin(project, boundary)
     proj = Projector(lat0, lng0)
 
     plants: list = []
@@ -933,7 +913,6 @@ def build_scene(project: dict, *, year: int = 0,
 
     # What the camera frames and where a neighbour stands (V3.43): decided
     # here, once, for the orbit, the stills and the walker alike.
-    from src import scene_views
     views = {}
     house_at = None              # the house's own outline, for the notes
     focus = scene_views.focus_box(boundary_xy, plants, structures)
