@@ -27,6 +27,48 @@ def _read(rel):
         return f.read()
 
 
+class TheWordsOfABeat(unittest.TestCase):
+    """F482 (V5.13): they go up with their picture and not after it."""
+
+    @skip_without_node
+    def test_they_wait_for_their_own_moment(self):
+        js = _read("html/scene3d/08-modes.js")
+        part = js[js.index("let _cineNext = null;"):js.index("// What the keys do, in the bottom letterbox bar.")]
+        got = run_node("""
+const window = {}, said = [];
+let cinematic = true;
+const setCinematicCaption = (big, sub) => said.push(big + '|' + sub);
+%s
+cineNextUp({ year: 5, month: 7 });                    // nothing was sent
+window.permaCineNext(7, 7, 'Year 7', 'filling in');
+cineNextUp({ year: 5, month: 7 });                    // the last beat's, come late
+cineNextUp({ year: 7, month: 7, part: true });        // some of a yard that is opening
+cineNextUp(null);
+const early = said.length;
+cineNextUp({ year: 7, month: 7 });
+cineNextUp({ year: 7, month: 7 });                    // said once
+window.permaCineNext(9, 7, 'Year 9', '');
+cinematic = false;
+cineNextUp({ year: 9, month: 7 });                    // it was left meanwhile
+console.log(JSON.stringify([early, said]));""" % part)
+        self.assertEqual(got, [0, ["Year 7|filling in"]])
+
+    def test_half_the_way_round_is_the_years_and_the_seasons(self):
+        """The camera's own time (``CINE.half``) is that of the beats before
+        the shower: with other beats it is behind the house, or not yet there,
+        when the evening comes."""
+        from src import scene3d_stops
+        beat = int(re.search(r"^BEAT_MS = (\d+)", _read("src/scene3d_flyover_flow.py"), re.M).group(1))
+        before = scene3d_stops.flyover_storyboard(rain=True).index(scene3d_stops.RAIN_BEAT)
+        half = float(re.search(r"\bhalf: ([\d.]+)", _read("html/scene3d/29-camera.js")).group(1))
+        self.assertAlmostEqual(half, before * beat / 1000, delta=1)
+
+    def test_leaving_forgets_them(self):
+        js = _read("html/scene3d/08-modes.js")
+        turn = js[js.index("window.permaSetCinematic = function"):]
+        self.assertIn("_cineNext = null;", turn[:turn.index("};")])
+
+
 class TheCard(unittest.TestCase):
 
     ENTRY = {"name": "Tricoloured Bumble Bee",

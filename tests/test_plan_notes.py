@@ -17,6 +17,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from src import plan_notes  # noqa: E402
+from src.plan_cover import COVER_TARGETS  # noqa: E402
 
 
 class _Plan:
@@ -71,6 +72,77 @@ class ShortOfItsCover(unittest.TestCase):
         plan = _Plan()
         plan_notes.note_cover(plan, None, 0.70)       # a plan with a budget
         self.assertEqual(plan.said, [])
+
+
+class WhatWasAskedFor(unittest.TestCase):
+    """F483 (V5.13): two answers of the window that the plan never came back
+    to: how full, and berries."""
+
+    def _first(self, asked):
+        plan = _Plan()
+        plan_notes.note_cover(plan, {"added": 9, "cover": 0.41,
+                                     "stopped": "target"},
+                              COVER_TARGETS[asked])
+        notes = plan.as_dict().get("properties", {}).get("generation_notes", [])
+        project = {"features": [{
+            "type": "Feature", "geometry": {"type": "Point",
+                                            "coordinates": [-113.5, 53.5]},
+            "properties": {"element_type": "plant", "plant_id": 1,
+                           "common_name": "Yarrow"}}]}
+        row = {"id": 1, "common_name": "Yarrow", "plant_type": "wildflower"}
+        return plan_notes.summary(project, notes, where="beds",
+                                  get_plant=lambda _i: row)["lines"][0]
+
+    def test_a_light_plan_is_thin_on_purpose(self):
+        self.assertEqual(
+            self._first("summers"),
+            "In your beds. Room is left between the plants to fill in over "
+            "two or three summers: mulch it until then.")
+
+    def test_no_other_is(self):
+        for asked in ("now", "sparse", "balanced"):
+            self.assertEqual(self._first(asked), "In your beds.", asked)
+
+    def test_the_window_hands_on_the_share_and_not_its_words(self):
+        """The note was written for the word "summers", which nothing in the
+        app ever sends: seen by planning a yard and reading the box."""
+        import inspect
+        from src import generate_design_dialog as window
+        self.assertIn("return COVER_TARGETS[self._fullness()]",
+                      inspect.getsource(window.GenerateDesignDialog.cover))
+
+    def test_what_was_asked_for_comes_before_the_reasons(self):
+        """Two lines at most say what the plan did: a plan asked for berries
+        spent one on the ground under a tree and one on the shade."""
+        notes = [{"code": "shade_swap", "what": "a building",
+                  "names": ["Arctic Aster"]},
+                 {"code": "under_tree", "where": "the tree already here",
+                  "names": ["Dwarf Raspberry"], "whose": "its"},
+                 {"code": "berries", "berries": ["Saskatoon"]}]
+        said = plan_notes.could_not(notes, plan_notes.DID)
+        self.assertEqual([s[:15] for s in said],
+                         ["Fruit or nuts t", "Under the tree "])
+
+    def test_the_berries_by_name(self):
+        def said(berries, flowers):
+            plan = _Plan()
+            plan_notes.note_berries(plan, berries, flowers)
+            return plan_notes.could_not(plan.as_dict().get(
+                "properties", {}).get("generation_notes", []), plan_notes.DID)
+        two = said(["Saskatoon", "Wild Strawberry"], ["Wild Bergamot"])
+        self.assertEqual(two, [
+            "Fruit or nuts to pick: Saskatoon and Wild Strawberry. Check a "
+            "plant with a book or a person before you eat it. Flowers fill "
+            "the ground between, for the bees that berries need: Wild "
+            "Bergamot."])
+        alone = said(["Saskatoon"], [])
+        self.assertEqual(alone, [
+            "Fruit or nuts to pick: Saskatoon. Check a plant with a book or a "
+            "person before you eat it."])
+        self.assertEqual(said([], ["Wild Bergamot"]), [])
+        many = said([f"Berry {i}" for i in range(9)], [])[0]
+        self.assertIn("Berry 4 and 4 more kinds.", many)
+        self.assertIn("Berry 5.", said([f"Berry {i}" for i in range(6)], [])[0])
 
 
 class InOtherSoil(unittest.TestCase):

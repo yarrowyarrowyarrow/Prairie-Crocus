@@ -456,6 +456,10 @@ class Map3DWidget(QWebEngineView):
         """Set the flyover's lower-third caption (V2.13)."""
         self.run_js(map3d_js.set_cinematic_caption(big, sub))
 
+    def next_caption(self, year: int, month: int, big: str, sub: str = ""):
+        """The caption that goes up with that moment's picture (V5.13)."""
+        self.run_js(map3d_js.next_caption(year, month, big, sub))
+
     def set_garden(self, block: dict):
         """*In this garden*'s month, pushed with each scene (V4.06, F321)."""
         self.run_js(map3d_js.set_garden(block))

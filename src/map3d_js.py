@@ -348,6 +348,14 @@ def set_cinematic_caption(big: str, sub: str = "") -> str:
             f"{json.dumps(str(big or ''))}, {json.dumps(str(sub or ''))});")
 
 
+def next_caption(year: int, month: int, big: str, sub: str = "") -> str:
+    """JS for the words of the beat whose picture is on its way: the viewer puts
+    them up in the frame that first shows that year and month (V5.13, F482)."""
+    return ("window.permaCineNext && window.permaCineNext("
+            f"{int(year)}, {int(month)}, {json.dumps(str(big or ''))}, "
+            f"{json.dumps(str(sub or ''))});")
+
+
 def set_walk_mode(on: bool, ease: bool = False) -> str:
     """JS to enter/leave the third-person "walk the garden" mode (V2.12): a
     walking human avatar with a follow camera, strolling among the ambient

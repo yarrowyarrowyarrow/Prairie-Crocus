@@ -335,6 +335,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: it begins close to the garden you see most of and stays there while it grows; goes up and over the roofs as the seasons turn; stands where most of your downspouts' water is seen for the shower, with a few words for each; and is at the garden on the other side of the house for the evening.
   - Wrong if: it hurries, it makes you giddy (over the roofs is the quickest part, about 15 m in a second), it goes through a roof, or it spends its time on one. The pace was judged from pictures, never from watching it move.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F452, F470)
+- [ ] **Your own yard → 3D window → 👁 Look → 🎬 Flyover → read the words at the foot of the picture as the years and the seasons go by.**
+  - Should see: "Year 3" come up at the moment the garden becomes the third summer's, and the same for each of the nine years (1 to 5, 7, 10, 15 and 20), each season, the shower and the evening.
+  - Wrong if: the words change while the old picture still stands, or stay behind a new one, by more than a blink. Measured here without a graphics card, where they were up to four seconds late.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F482)
 
 ### The moment: the lists, ⚙ and 🌼 In this garden
 

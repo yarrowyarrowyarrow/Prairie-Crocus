@@ -193,6 +193,18 @@ Object.assign(STANDS, usual); AHEAD.still = 0;
 await until(() => !_stNow, 'October finished'); AHEAD.still = 1e9; await settled();
 out.by.kept = kept();
 
+// (The Flyover's words, sent ahead: up in the first frame that shows their month, and not before it.)
+{ const cap = () => document.querySelector('#cine-cap .big').textContent, sees = renderer.render, next = Object.assign({}, all.august); let first = null;
+  permaSetCinematic(true); permaCineNext(next.year, next.month, 'August', 'high summer');
+  renderer.render = function (s, c) { if (first === null && s === scene && !renderer.getRenderTarget() && lastSceneObj === next) first = cap(); return sees.call(this, s, c); };
+  const before = cap(), row = go(next, 'August, in the Flyover'), offered = cap(); await row;
+  out.words = [before, offered, first]; renderer.render = sees; permaSetCinematic(false); out.words.push(cap()); }
+// (And of a month that has to be built, whose programs are asked for on the way: those words came two frames after it.)
+{ const cap = () => document.querySelector('#cine-cap .big').textContent, sees = renderer.render, next = Object.assign({}, all.october); let first = null;
+  await settled(); keptForget(); await settled(); permaSetCinematic(true); permaCineNext(next.year, next.month, 'October', 'autumn colour');
+  renderer.render = function (s, c) { if (first === null && s === scene && !renderer.getRenderTarget() && lastSceneObj === next) first = cap(); return sees.call(this, s, c); };
+  const row = await go(next, 'October, in the Flyover'); out.built_words = [row.steps, first]; renderer.render = sees; permaSetCinematic(false); }
+
 // 5. There and back, many times: the card holds what it held.
 const count = () => [renderer.info.memory.geometries, renderer.info.memory.textures];
 for (const name of ['august', 'october', 'july']) await go(Object.assign({}, all[name]), name); await settled();
@@ -304,6 +316,11 @@ class ComesBackAsItWas(unittest.TestCase):
         self.assertEqual(self.got["card_is"], [True, False, False], "for a minute it is waited for; and with no picture on its way it is not")
 
     def test_one_that_the_slider_went_by_is_finished(self):
+        self.assertEqual(self.got["words"], ["", "", "August", ""],
+                         "the Flyover's, with the picture and not before it (F482)")
+        steps, first = self.got["built_words"]
+        self.assertGreater(steps, 0, "and those of a month that had to be built")
+        self.assertEqual(first, "October")
         by = self.got["by"]
         self.assertEqual((by["stands"], by["quiet"]), (7, True))
         self.assertAlmostEqual(by["want"], 0.4 / 3, 6, "October is three months from July")

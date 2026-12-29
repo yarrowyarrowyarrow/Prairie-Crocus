@@ -283,7 +283,7 @@ function measure(w) {
     return got;
   };
   w.cineStep(clock);
-  r.narrow = { start: { far: +near(cam.position, looks).toFixed(1), front: inPicture(front) }, years: fly(24), seasons: fly(12) };
+  r.narrow = { start: { far: +near(cam.position, looks).toFixed(1), front: inPicture(front) }, years: fly(20), seasons: fly(11) };
   // The shower: where its water is seen, and back to where the tour was.
   const water = w._cineWater(walls).holds[0].spots.filter((p) => p[1] < -8);
   w.permaRain(true);
