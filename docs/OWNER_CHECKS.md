@@ -675,6 +675,10 @@ Detail: Lifelike → 🚶 Walk. The Soapweed Yucca is in
   - Should see: the buffaloberry gold on bare silver twigs in May, before its leaves, and some of them red with berries in September; the meadowsweet's white spires in July, brown on bare wands in the snow; the clematis's white stars in July and its white balls of silk from September to spring. Compare with [the buffaloberry](plans/V5.19/shepherdia_argentea.jpg), [the meadowsweet](plans/V5.19/spiraea_alba.jpg) and [the clematis](plans/V5.19/clematis_ligusticifolia.jpg).
   - Wrong if: the bare buffaloberry is a haze of dark hooks from a step back, the silk looks like white crabs or stars from a few steps, or any of them changes as you walk up to it.
   - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
+- [ ] **Shrubs as they grow up. Season: July. Year: 1, then 3, then *Fully grown*.** Stand by the Big Sagebrush, the Chokecherry and the Black Hawthorn.
+  - Should see: a knee-high bush the first summer, leafy nearly to the ground on a few thin stems, and the chokecherry and the sagebrush bare at the foot only when they are old. Compare with [the picture](plans/V5.19/young_shrubs.jpg).
+  - Wrong if: a young one is a ball of leaves on bare legs, like a small old tree, or its stems are as thick as a thumb.
+  - From: [V5.19](plans/V5.19-the-last-eight-shrubs.md)
 
 ### Trees that start small and take their time (V4.99)
 
