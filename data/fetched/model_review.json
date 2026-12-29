@@ -5149,6 +5149,42 @@
    }
   ]
  },
+ "Endotropis alnifolia": {
+  "refs": {
+   "habit": [
+    "41864569",
+    "146781497"
+   ],
+   "leaf": [
+    "86841226",
+    "400491517",
+    "587488881"
+   ],
+   "flower": [
+    "608516675",
+    "389123864",
+    "579604453"
+   ],
+   "fruit": [
+    "8377177",
+    "4219248"
+   ],
+   "bark": [
+    "41864569"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_place",
+   "no_flower",
+   "fruit",
+   "photos"
+  ],
+  "note": "Photographs: grey-brown twigs and long yellow-green shoots, their leaves crowded toward the ends; an elliptic leaf with a short point, six to eight pairs of strong curved veins sunk in it, glossy, finely toothed; small yellow-green five-pointed stars on short stalks at the foot of the new shoots; berries by twos and threes, green, red-brown and then black. No photograph shows the whole shrub. Model: a few thick bare sticks with large leaves at their ends, no flower and no berry.",
+  "read_in": "V5.18"
+ },
  "Equisetum arvense": {
   "refs": {
    "habit": [
@@ -8682,6 +8718,42 @@
    }
   ]
  },
+ "Mahonia repens": {
+  "refs": {
+   "habit": [
+    "295465757",
+    "655362005"
+   ],
+   "winter": [
+    "457570035",
+    "615945808"
+   ],
+   "leaf": [
+    "239252107",
+    "329357419",
+    "261224225"
+   ],
+   "flower": [
+    "22787",
+    "141256123"
+   ],
+   "fruit": [
+    "349762019",
+    "548650522",
+    "431364054"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "habit",
+   "leaf_shape",
+   "leaf_colour",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a low patch of short stems with their leaves near the top, lying level; a leaf of five leaflets, or three or seven, each an oval with small spines at the ends of shallow scallops, dull blue-green, a few of them scarlet; dense upright spikes of round deep-yellow flowers; bunches of powder-blue berries with a dark scar; the leaves purple or dark red in winter. Model: a mat of bare sticks and single leaves, no flower and no berry.",
+  "read_in": "V5.18"
+ },
  "Maianthemum amplexicaule": {
   "refs": {
    "habit": [
@@ -9914,6 +9986,48 @@
     "note": "Photographs: a spreading sod of stiff, upright, strongly blue-grey leaves with narrow, flat spikes that ripen to straw. Model: a colony of blue-grey blades with slim upright spikes above them; reads as western wheatgrass. The blue could be stronger and the blades stiffer."
    }
   ]
+ },
+ "Paxistima myrsinites": {
+  "refs": {
+   "habit": [
+    "449334185",
+    "187620436",
+    "183046482",
+    "510537115"
+   ],
+   "winter": [
+    "596193648"
+   ],
+   "leaf": [
+    "187620436",
+    "705281308",
+    "607508163"
+   ],
+   "flower": [
+    "665469095",
+    "114904",
+    "705281308"
+   ],
+   "fruit": [
+    "50372957",
+    "327251130"
+   ],
+   "bark": [
+    "665469095"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "habit",
+   "sparse",
+   "stems",
+   "leaf_place",
+   "flower_shape",
+   "flower_size",
+   "fruit"
+  ],
+  "note": "Photographs: a dense low rounded evergreen, bright yellow-green at every shoot's end in spring; small leathery leaves in close pairs standing half up along red-brown ridged twigs, blunt, with a few small teeth past the middle; flowers of four millimetres, four blunt dark-red petals round a pale-yellow disc, three to six at each pair of last year's leaves; small dry tan cases after them. Model: a mat of thick bare sticks with a few leaves.",
+  "read_in": "V5.18"
  },
  "Penstemon gracilis": {
   "refs": {
@@ -11299,6 +11413,46 @@
    }
   ]
  },
+ "Rhus aromatica": {
+  "refs": {
+   "habit": [
+    "532924496"
+   ],
+   "winter": [
+    "31703355"
+   ],
+   "leaf": [
+    "172993934",
+    "519294741",
+    "268603774",
+    "166464350"
+   ],
+   "flower": [
+    "380097378",
+    "24898749",
+    "475405335",
+    "117627269"
+   ],
+   "fruit": [
+    "310253516",
+    "628268074"
+   ],
+   "bark": [
+    "31703355"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a dense low mound broader than it is tall, dotted with red clusters; small glossy leaves of three stalkless leaflets, each a fan with a few round lobes, the middle one the largest; spikes of small yellow cups on the bare twigs in spring, one to five together; tight clusters of fuzzy globes, green and then orange-red; red-brown scaly catkin buds at grey twig ends in winter. The two photographs from the east show a leaf twice the size of the western plant's. Model: a few thick bare sticks with large single leaves, no flower and no fruit.",
+  "read_in": "V5.18"
+ },
  "Ribes americanum": {
   "refs": {
    "habit": [
@@ -11976,6 +12130,48 @@
     "note": "Photographs: a dense patch of arching, bristly canes, leafy throughout with three-to-five-part toothed leaves, pale beneath, white flowers and red raspberries. Model: a single narrow, upright column of leaf cards on a few stems, with a few white and red specks; it should be a broad, low patch of arching canes, not a narrow pillar. V3.64: Lighter green; still a pillar. V3.66: Model unchanged since its last reading."
    }
   ]
+ },
+ "Rubus parviflorus": {
+  "refs": {
+   "habit": [
+    "690217437",
+    "317422173"
+   ],
+   "winter": [
+    "172126289",
+    "360671180",
+    "488640869"
+   ],
+   "leaf": [
+    "706338737",
+    "14115563",
+    "21369926"
+   ],
+   "flower": [
+    "20875271",
+    "252018209",
+    "132211198"
+   ],
+   "fruit": [
+    "289001079",
+    "615772797"
+   ],
+   "bark": [
+    "317422173"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "stem_leaves",
+   "leaf_shape",
+   "leaf_size",
+   "stems",
+   "flower_shape",
+   "flower_size",
+   "fruit"
+  ],
+  "note": "Photographs: a thicket of thin red-brown canes, without a prickle, hidden by broad soft leaves that lie level and overlap; a leaf as wide as it is long, of five shallow pointed lobes, finely and doubly toothed, its veins sunk; white crinkled flowers of five petals round a pale dome, two to five together just above the leaves; soft red domes over long-tipped sepals; bare canes in winter. Model: thick poles with a few narrow paddles, small white stars beside the plant and not on it, no fruit.",
+  "read_in": "V5.18"
  },
  "Rubus pubescens": {
   "refs": {
@@ -13334,6 +13530,45 @@
    }
   ]
  },
+ "Sorbus scopulina": {
+  "refs": {
+   "habit": [
+    "82337659",
+    "175472592",
+    "400955395"
+   ],
+   "winter": [
+    "462156757"
+   ],
+   "leaf": [
+    "316248636",
+    "448302325"
+   ],
+   "flower": [
+    "159356",
+    "520527790"
+   ],
+   "fruit": [
+    "331480622",
+    "175472358",
+    "94548889",
+    "310558482"
+   ],
+   "bark": [
+    "448302325"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a broad open shrub of several stems, flat creamy heads of a hundred small flowers held above its leaves all over its outside; a leaf of eleven to fifteen narrow leaflets, sharply toothed, glossy, folded a little along the midrib; flat bunches of berries, green, orange and then scarlet, a dark dried star at the end of each; smooth olive-grey bark with pale pores. Model: a few thick bare sticks with large single leaves, no flower and no berry.",
+  "read_in": "V5.18"
+ },
  "Sparganium eurycarpum": {
   "refs": {
    "habit": [
@@ -13441,6 +13676,31 @@
     "note": "Photographs: an upright shrub of many unbranched wand-like stems with narrow toothed leaves, each stem tipped with a narrow, pyramid-shaped white flower spike; brown seed spikes held through winter. Model: a dense, rounded bush of narrow leaves with white flower sprays all over its outside; it reads as a white-flowering shrub, but the upright wands, each ending in one spike, are lost in a rounded mass."
    }
   ]
+ },
+ "Spiraea betulifolia": {
+  "refs": {
+   "habit": [
+    "92781087"
+   ],
+   "leaf": [
+    "92781087"
+   ],
+   "fruit": [
+    "92781087"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "flower_shape",
+   "flower_arch",
+   "seed_head",
+   "photos"
+  ],
+  "note": "The one photograph, of autumn: thin red-brown upright stems, each ending in a flat-topped head some eight centimetres across of small five-beaked seed cases, golden and rust; an oval leaf coarsely toothed on its upper half, green going purple from its edge. Its flowers are drawn from its kin the White Meadowsweet's. Model: thick bare sticks with single leaves and a few white stars.",
+  "read_in": "V5.18"
  },
  "Spiranthes romanzoffiana": {
   "refs": {
@@ -14969,6 +15229,46 @@
     "note": "V3.67b: Its flowers now hang as small pink swept-back darts on long stalks, the shooting-star shape the photographs show, and red berries in September; the darts are tiny at this distance, and the thread-thin red stems over the moss are still not drawn."
    }
   ]
+ },
+ "Vaccinium uliginosum": {
+  "refs": {
+   "habit": [
+    "206763793",
+    "241938591"
+   ],
+   "winter": [
+    "475491550"
+   ],
+   "leaf": [
+    "243481609",
+    "206078331",
+    "246742948"
+   ],
+   "flower": [
+    "114556200",
+    "64720729",
+    "49527979",
+    "49527980"
+   ],
+   "fruit": [
+    "56453133",
+    "176323848"
+   ],
+   "bark": [
+    "475491550"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "flower_shape",
+   "flower_size",
+   "fruit"
+  ],
+  "note": "Photographs: a low twiggy bush of many thin red-brown twigs; a small blunt leaf widest past its middle, dull blue-green with a fine net of veins and often a rosy edge; round urns of four to five millimetres, rose to white, one to four together under the new leaves; berries with a grey-blue bloom, a dark ring at the end of each; rose-red leaves in autumn. Model: thick bare sticks with a few leaves, no flower that reads and no berry.",
+  "read_in": "V5.18"
  },
  "Veronica americana": {
   "refs": {
