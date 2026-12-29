@@ -587,7 +587,8 @@ def _already(land, **_kw) -> str:
              "canopy_footprint": ("tree crown", "tree crowns")}
     counts: dict = {}
     for f in land["features"]:
-        k = (f.get("properties") or {}).get("element_type")
+        props = f.get("properties") or {}
+        k = "" if props.get("to_plant") else props.get("element_type")
         if k in kinds:
             counts[k] = counts.get(k, 0) + 1
     if not counts:

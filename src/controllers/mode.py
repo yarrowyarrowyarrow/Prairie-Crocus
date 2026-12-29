@@ -82,8 +82,11 @@ class ModeController:
         # stash for the leaf-off winter-shade model (V2.13).
         self._main._existing_feature_height_m = struct_def.get("height_m")
         self._main._existing_feature_foliage = struct_def.get("tree_foliage")
-        # A tree's kind, said on the Yard tab's Already here (V3.81, F276).
-        self._main._existing_feature_species = struct_def.get("tree_species")
+        # A tree's kind, said on the Yard tab's Already here (V3.81, F276), and
+        # whether it is one to plant (V5.21, F527: src/fruit_trees.py).
+        self._main._existing_feature_kind = {
+            k: struct_def[k] for k in ("tree_species", "to_plant")
+            if struct_def.get(k)}
         self._main.map_widget.set_structure_mode(struct_def)
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(

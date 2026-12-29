@@ -148,9 +148,11 @@ def _piece(f: dict, at, frame: tuple, groups: dict, beds: list,
     geom = f.get("geometry") or {}
     if props.get("plant_id") or et == "property_boundary":
         return 0
-    if et == "existing_tree":
-        return 1
     name = _named(f)
+    if et == "existing_tree":
+        if not props.get("to_plant") or geom.get("type") != "Point":
+            return 1
+        et = "structure"                        # a fruit tree goes in with it
     if et == "canopy_footprint" and scans_word(props):
         name = ""
     if et == "structure" and geom.get("type") == "Point":

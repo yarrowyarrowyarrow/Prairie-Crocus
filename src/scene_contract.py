@@ -631,7 +631,21 @@ def build_scene(project: dict, *, year: int = 0,
         rounded crown in a neutral colour that keeps its leaves all year, as
         the shade model counts it. Until V3.81 every tree that was not
         marked deciduous was drawn as a spruce, and none had a read crown."""
-        from src import existing_trees
+        from src import existing_trees, fruit_trees
+        fruit = fruit_trees.as_plant(props)
+        if fruit:
+            # One to plant (V5.21, F527): it grows as a plant of the design
+            # does, and is none: it has no number and nobody lifts it here.
+            d = _plant_scene_dict(
+                None, fruit_trees.tree_name(fruit), fruit, x, y,
+                plant_3d_state(fruit, lat, lng, year,
+                               planted_year=first_summer(props)),
+                opacity=1.0, health=1.0, health_state="healthy")
+            d["yard_tree"] = True
+            if not fruit_trees.bears(props, year):
+                d.update(bloom_start=0, bloom_end=0, fruit_start=0,
+                         fruit_end=0, fruit_held_until=0)
+            return d
         canopy = float(props.get("canopy_radius_m")
                        or (props.get("size_m") or 6.0) / 2.0) * 2.0
         height = float(props.get("height_m") or 6.0)

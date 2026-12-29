@@ -22,6 +22,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from tests._support import qapp, temp_db  # noqa: E402
 from src import existing_trees as et  # noqa: E402
+from src import fruit_trees  # noqa: E402
 from src import tree_habit  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +41,23 @@ class TestTheAnswers(unittest.TestCase):
     def test_the_list_starts_with_the_general_answers(self):
         values = [v for v, _w in et.choices(_TREES)]
         self.assertEqual(values[:3], ["", "conifer", "broadleaf"])
-        self.assertEqual(values[3:], [t[0] for t in _TREES])
+        # The catalogue's trees, then the fruit trees, which are in no
+        # catalogue of native plants (V5.21, F527).
+        self.assertEqual(values[3:], [t[0] for t in _TREES]
+                         + [t["scientific_name"] for t in fruit_trees.trees()])
+
+    def test_only_a_fruit_tree_stays_one_to_plant(self):
+        """V5.21, F527: *Tree details…* on a planted apple. Another fruit is
+        still to be planted; a birch or a conifer is a tree that stands."""
+        apple = fruit_trees.props_for("apple", 4.5, 4.5)
+        pear = dict(apple)
+        et.apply_choice(pear, "Pyrus communis", trees=_TREES)
+        self.assertTrue(fruit_trees.to_plant(pear))
+        self.assertEqual(pear["label"], "Pear tree")
+        for other in ("Betula papyrifera", et.CONIFER, et.NOT_SURE):
+            props = dict(apple)
+            et.apply_choice(props, other, trees=_TREES)
+            self.assertNotIn(fruit_trees.MARK, props, other)
 
     def test_a_named_tree_sets_its_foliage_and_label(self):
         props = {"label": "Tree (detected)", "height_m": 9.0}

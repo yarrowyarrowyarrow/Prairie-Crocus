@@ -106,6 +106,7 @@ function plantPressed(hit) {
 // Why it is not one to take out: nobody planted it.
 function notPlanted(p) {
   if (p.existing) return '🌳 That tree was here before the design. Right-click it on the map to take it off.';
+  if (p.yard_tree) return '🌳 A fruit tree is put in from the Yard list. Right-click it on the map to take it out.';
   if (p.recruit) return '🌱 That one sowed itself over the years. Only what was planted can be taken out.';
   return '';
 }

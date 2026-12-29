@@ -186,8 +186,9 @@ def structure_care(structures) -> list:
     ``structures`` (definitions or ids), each once, by month (F256, V3.79;
     each kind's ``care`` in ``src/yard_kinds.py``: a bee hotel's fresh tubes,
     the owner's "note ... about yearly cleaning")."""
+    from src import fruit_trees                              # noqa: PLC0415
     from src.yard_kinds import habitat_care                  # noqa: PLC0415
-    jobs = habitat_care()
+    jobs = dict(habitat_care(), **fruit_trees.care())
     seen, out = set(), []
     for s in structures or ():
         sid = s if isinstance(s, str) else ((s or {}).get("id")

@@ -269,14 +269,15 @@ def merged_shelter(casters: list, wind_from_deg: float,
     return {"bands": bands, "wind_from_deg": float(wind_from_deg)}
 
 
-def _standing(project: dict) -> list:
+def _standing(project: dict, year: int = 0) -> list:
     """What stands in the yard and beside it, whatever is planted, from the
-    sun's own list of it."""
+    sun's own list of it: a fruit tree of the yard's own as big as it is in
+    ``year`` (0: grown)."""
     from src.shade import casters_from_project as standing
     there = [f for f in project.get("features") or []
              if (f.get("properties") or {}).get("element_type") != "plant"]
     out = []
-    for c in standing(dict(project, features=there)):
+    for c in standing(dict(project, features=there), plants_year=year):
         ring = [[p[1], p[0]] for p in c.get("footprint") or []]
         wide = 2.0 * c["radius_m"]
         if len(ring) >= 3:
@@ -311,7 +312,7 @@ def casters_from_project(project: dict, year: int = 0,
         from src.db.plants import get_plant as _gp
         get_plant = _gp
     cache: dict = {}
-    casters: list = _standing(project)
+    casters: list = _standing(project, year)
     before = stood(project)
     for f in project.get("features", []):
         rec = plant_record_from_feature(f)

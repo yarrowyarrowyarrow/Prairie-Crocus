@@ -35,7 +35,8 @@ from typing import Mapping, Optional
 REQUIRED = ("schema", "key", "name", "short", "province", "area",
             "local_flora", "ecoregion", "map", "address_search", "climate",
             "nurseries", "nursery_note", "example", "defaults")
-OPTIONAL = ("communities", "overview", "elevation", "scan", "examples")
+OPTIONAL = ("communities", "overview", "elevation", "scan", "examples",
+            "fruit_trees")
 SCHEMA = 1
 
 #: The worked example's fields (V3.24, ED-1; richer since V3.38, F254, written
@@ -68,7 +69,7 @@ EXAMPLE_POLYGONS = {
 }
 EXAMPLE_POINTS = {
     "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage",
-                      "tree_species"),
+                      "tree_species", "to_plant"),
     "existing_building": ("label", "height_m", "canopy_radius_m"),
     "structure": ("struct_id", "name", "size_m", "bearing_deg",
                   "extension_m"),
@@ -113,6 +114,9 @@ class Region:
     #: city's LiDAR (``lidar``, read by ``city_lidar``), its tree inventory
     #: and canopy map (``trees``, ``canopy``, read by ``city_trees``).
     scan: dict = field(default_factory=dict)
+    #: The kinds of apple, pear, plum and cherry that are hardy here, by
+    #: ``fruit_trees``' own keys (V5.21, F527): the names a nursery sells.
+    fruit_trees: dict = field(default_factory=dict)
     folder: str = ""
 
     def place(self) -> dict:
@@ -169,6 +173,8 @@ def validate(doc: Mapping, folder_key: str) -> list[str]:
         errs.extend(examples_errors(doc["examples"]))
     if "scan" in doc:
         errs.extend(scan_errors(doc["scan"]))
+    if "fruit_trees" in doc:
+        errs.extend(fruit_errors(doc["fruit_trees"]))
     if "addresses" in (doc.get("address_search") or {}):
         errs.extend(addresses_errors(doc["address_search"]["addresses"]))
     return errs
@@ -200,6 +206,21 @@ SCAN_NEEDS = {
     "trees": ("name", "url", "point", "fields"),
     "canopy": ("name", "url", "shape", "kind", "foliage"),
 }
+
+
+def fruit_errors(kinds) -> list[str]:
+    """What is wrong with a pack's ``fruit_trees``, as sentences: each is one
+    of the app's fruit trees and the names of kinds that are hardy there."""
+    from src import fruit_trees                              # noqa: PLC0415
+    if not isinstance(kinds, Mapping):
+        return ["fruit_trees must be an object"]
+    known = {t["key"] for t in fruit_trees.trees()}
+    errs = [f"fruit_trees has no {k!r}: it is one of "
+            f"{', '.join(sorted(known))}" for k in kinds if k not in known]
+    return errs + [f"fruit_trees.{k} must be a list of names"
+                   for k, names in kinds.items()
+                   if not (isinstance(names, list) and names
+                           and all(isinstance(n, str) and n for n in names))]
 
 
 def scan_errors(scan) -> list[str]:
@@ -319,7 +340,9 @@ def _from_doc(doc: Mapping, folder: str) -> Region:
         communities=dict(doc.get("communities") or {}),
         overview=dict(doc.get("overview") or {}),
         elevation=dict(doc.get("elevation") or {}),
-        scan=dict(doc.get("scan") or {}), folder=folder)
+        scan=dict(doc.get("scan") or {}),
+        fruit_trees={k: tuple(v) for k, v in
+                     (doc.get("fruit_trees") or {}).items()}, folder=folder)
 
 
 def _data_dir() -> str:

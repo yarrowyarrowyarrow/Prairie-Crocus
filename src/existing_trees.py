@@ -38,6 +38,8 @@ from __future__ import annotations
 import math
 from typing import Optional
 
+from src import fruit_trees
+
 #: The list's first three answers; the rest are catalogue trees by name.
 NOT_SURE = ""
 CONIFER = "conifer"
@@ -87,11 +89,19 @@ def catalogue_trees() -> list:
     return [(r[0], r[1], (r[2] or "").lower()) for r in rows if r[0]]
 
 
+def named_trees(trees: Optional[list] = None) -> list:
+    """Every tree a yard's may be said to be: the catalogue's (``trees``, or
+    read here), then the fruit trees, which are in no catalogue of native
+    plants (V5.21, F527). A scan's own match is the catalogue's alone."""
+    return ((catalogue_trees() if trees is None else list(trees))
+            + fruit_trees.catalogue())
+
+
 def choices(trees: Optional[list] = None) -> list:
     """The *What it is* list: ``(value, words)``, the three general answers
-    first, then each catalogue tree (its value is its scientific name)."""
-    trees = catalogue_trees() if trees is None else trees
-    return list(GENERAL) + [(sci, common) for sci, common, _f in trees]
+    first, then each named tree (its value is its scientific name)."""
+    return list(GENERAL) + [(sci, common)
+                            for sci, common, _f in named_trees(trees)]
 
 
 def choice_of(props: dict) -> str:
@@ -121,14 +131,15 @@ def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
         if before.get("tree_species"):
             props["label"] = PLAIN_LABEL
     else:
-        trees = catalogue_trees() if trees is None else trees
-        found = next((t for t in trees if t[0] == choice), None)
+        found = next((t for t in named_trees(trees) if t[0] == choice), None)
         if found is None:
             return False
         props["tree_species"] = found[0]
         props["label"] = found[1]
         if found[2] in ("evergreen", "deciduous"):
             props["tree_foliage"] = found[2]
+    if props.get(fruit_trees.MARK) and fruit_trees.to_plant(props) is None:
+        props.pop(fruit_trees.MARK)          # only a fruit tree is one to plant
     if height_m is not None and height_m > 0:
         props["height_m"] = round(float(height_m), 1)
     if crown_m is not None and crown_m > 0:
@@ -263,6 +274,9 @@ def drawn_as(props: dict) -> tuple:
 def drawn_words(props: dict) -> str:
     """How the tree is drawn in 3D, in a sentence (the form says it)."""
     _sci, how = drawn_as(props)
+    if fruit_trees.to_plant(props):
+        return ("One to plant: the height and the crown are its size when it "
+                "is grown, and in 3D it starts small.")
     if how == "named":
         return "In 3D it is drawn as its kind, at the height given here."
     if how == "stand_in":
@@ -299,6 +313,8 @@ def plant_by_name(scientific_name: str) -> Optional[dict]:
                     ids[name] = pid
             _by_name = (rows, ids)
         pid = _by_name[1].get(scientific_name)
-        return plants.get_plant(pid) if pid is not None else None
+        if pid is not None:
+            return plants.get_plant(pid)
     except Exception:                                      # noqa: BLE001
-        return None
+        pass
+    return fruit_trees.record(scientific_name)

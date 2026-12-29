@@ -320,6 +320,9 @@ class SuccessionEngine:
                          if c.get("kind") != "tree" else []),
                 # A wall's or a fence's own name (V3.74), for the notes.
                 "what": c.get("what") or "",
+                # A fruit tree goes in with the design (V5.21): the size
+                # above is what it grows to.
+                "grows": c.get("grows"),
                 "lw": _leaf_weight(c.get("foliage")),
             })
             lat_acc.append(c["lat"])
@@ -469,10 +472,18 @@ class SuccessionEngine:
     # ── growth matrix ──────────────────────────────────────────────────────
     def _dims(self, kind: str, idx: int, year: int) -> tuple:
         """(height_m, canopy_radius_m, is_tree) of a caster/receiver at ``year``.
-        Growing plants scale via ``plant_3d_state``; statics are constant."""
+        Growing plants scale via ``plant_3d_state``; statics are constant, but
+        for a fruit tree of the yard's own, planted with the design."""
         if kind == "s":
             s = self._statics[idx]
-            return s["height_m"], s["radius_m"], s["is_tree"]
+            if not s["grows"]:
+                return s["height_m"], s["radius_m"], s["is_tree"]
+            key = ("s", idx, year)
+            if key not in self._grow_cache:
+                from src.fruit_trees import size_in
+                high, wide = size_in(s["grows"], max(1, year))
+                self._grow_cache[key] = (high, max(0.05, wide / 2.0), True)
+            return self._grow_cache[key]
         key = (idx, year)
         cached = self._grow_cache.get(key)
         if cached is None:

@@ -160,7 +160,7 @@ class GrowthPicture(Picture):
         x, y = pos.x(), pos.y()
         for rect, grown in reversed(self._spots):
             if rect.contains(QPointF(x, y)):
-                return f"{_name(grown.stand.plant_id)}, {_tall_words(grown.tall)}"
+                return f"{_name(grown.stand)}, {_tall_words(grown.tall)}"
         return ""
 
     # ── Drawing ──────────────────────────────────────────────────────────
@@ -350,9 +350,10 @@ def on_paper(side: gp.Side, years, width: int, height: int,
     return out
 
 
-def _name(plant_id) -> str:
+def _name(stand) -> str:
     from src.db.plants import get_plant
-    return (get_plant(plant_id) or {}).get("common_name") or "A plant"
+    return (stand.row or get_plant(stand.plant_id) or {}).get(
+        "common_name") or "A plant"
 
 
 def _tall_words(metres: float) -> str:

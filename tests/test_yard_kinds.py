@@ -308,6 +308,9 @@ class PlanMyYardPlantsWhereTheTableSays(unittest.TestCase):
 #: module or a higher count fails (ask ``src/yard_kinds.py``); a lower count
 #: fails until it is lowered here, so the list only shrinks.
 OWNERS = {"src/yard_kinds.py", "src/db/structures.py", "src/lawn_zones.py",
+          # The Yard list's own headings, words and pictures: a part of
+          # yard_kinds until V5.21, which hands them on.
+          "src/yard_list.py",
           # The conversion on open names what it converts (V3.72).
           "src/yard_upgrade.py"}
 KNOWN = {

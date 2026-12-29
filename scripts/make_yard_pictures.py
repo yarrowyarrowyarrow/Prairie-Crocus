@@ -71,7 +71,11 @@ SHOTS = {
     "compost_bin": ((26, 68), (0.5, 2.05, 14, 28)),
     "fire_pit": ((42, 68), (0.2, 1.6, 17, 24)),
     "bench": ((58, 68), (0.42, 1.95, 8, 26)),
+    "fruit_tree": ((106, 54), (2.32, 5.3, 2, 24)),
 }
+#: The year of the plan (0: grown) and the month of a picture that is not of a
+#: fifth summer's July: a fruit tree is known by its fruit.
+WHEN = {"fruit_tree": (0, 8)}
 WIDE, DEEP = 128.0, 80.0
 
 
@@ -143,6 +147,12 @@ def _yard() -> dict:
 
     x, y = at["existing_tree"]
     p._gen.project["features"].append(_tree(x, y, 7.4, 2.9, "deciduous"))
+    from src import fruit_trees
+    lat, lng = _ll(*at["fruit_tree"])
+    p._gen.project["features"].append({
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [lng, lat]},
+        "properties": fruit_trees.props_for("apple", 4.5, 4.5)})
     x, y = at["hedge"]
     p.draw_line("hedge", [_ll(x - 4, y), _ll(x + 4, y)])
     x, y = at["fence"]
@@ -264,18 +274,23 @@ def _alone(made: dict, key: str) -> dict:
 def take(keys: list) -> dict:
     """``{key: the picture's bytes, as it was drawn}``."""
     import re
-    made = ry.scene(_yard(), 5, 7, 13)
-    wall = SHOTS["door"][0][1] - DEEP / 2
-    for s in made["structures"]:                  # all seen from the south
-        if s.get("on_wall"):                      # as the map sets one on a wall
-            s.update(facing_deg=180.0, y=wall - s["width_m"] / 2, wall_h_m=3.2)
-        else:
-            s["bearing_deg"] = 90.0
+    yard, wall = _yard(), SHOTS["door"][0][1] - DEEP / 2
+    scenes = {}
+    for when in {WHEN.get(k, (5, 7)) for k in keys}:
+        scenes[when] = made = ry.scene(yard, *when, 13)
+        for s in made["structures"]:              # all seen from the south
+            if s.get("on_wall"):                  # as the map sets one on a wall
+                s.update(facing_deg=180.0, y=wall - s["width_m"] / 2,
+                         wall_h_m=3.2)
+            else:
+                s["bearing_deg"] = 90.0
     job = {"width": SIZE[0] * DRAWN, "height": SIZE[1] * DRAWN, "still": True,
            "once": True, "keep_shots": True, "sheets": [],
            "shots": [{"name": k, "scene": f"/__yard/{k}.json", "quality": 2,
                       "moment": 3, "view": _camera(k)} for k in keys]}
-    srv = ry.Server(dict({f"/__yard/{k}.json": _alone(made, k) for k in keys},
+    srv = ry.Server(dict({f"/__yard/{k}.json":
+                          _alone(scenes[WHEN.get(k, (5, 7))], k)
+                          for k in keys},
                          **{"/__yard/shots.json": job}))
     try:
         dom = ry.run_probe(srv.url("yard_probe.html?shots=/__yard/shots.json"),

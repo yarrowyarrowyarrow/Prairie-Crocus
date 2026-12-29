@@ -58,8 +58,8 @@ def record(scientific_name: Optional[str]) -> Optional[dict]:
 
 def catalogue() -> list:
     """The trees as ``existing_trees.catalogue_trees`` gives the catalogue's:
-    ``(scientific_name, common_name, foliage)``."""
-    return [(t["scientific_name"], t["common_name"], t["deciduous_evergreen"])
+    ``(scientific_name, name, foliage)``."""
+    return [(t["scientific_name"], tree_name(t), t["deciduous_evergreen"])
             for t in trees()]
 
 
@@ -70,6 +70,55 @@ def to_plant(props: Optional[dict]) -> Optional[dict]:
     if not props.get(MARK):
         return None
     return record(props.get("tree_species"))
+
+
+def props_for(key: str, height_m: float, crown_m: float) -> dict:
+    """What a fruit tree to plant is stored with, at the size it grows to."""
+    rec = by_key(key) or trees()[0]
+    return {"element_type": "existing_tree", MARK: True,
+            "tree_species": rec["scientific_name"], "label": tree_name(rec),
+            "tree_foliage": rec["deciduous_evergreen"],
+            "height_m": round(float(height_m), 1),
+            "canopy_radius_m": round(float(crown_m) / 2.0, 2),
+            "size_m": round(float(crown_m), 1), "struct_id": "existing_tree"}
+
+
+#: A fruit tree to plant on the map: the green of what is planted, where a
+#: tree already there is ochre, and its own fruit where there is an emoji of
+#: it (there is none of a plum).
+_MAP_COLOURS = {"color": "#558b2f", "fill_color": "#9ccc65"}
+_FRUIT = {"apple": "\U0001F34E", "pear": "\U0001F350", "cherry": "\U0001F352"}
+
+
+def map_look(props: Optional[dict]) -> dict:
+    """What the map draws a tree to plant with instead of a standing tree's
+    look, and the mark its menu goes by; ``{}`` for any other tree."""
+    rec = to_plant(props)
+    if rec is None:
+        return {}
+    return dict(_MAP_COLOURS, icon=_FRUIT.get(rec["key"], "\U0001F333"),
+                tree_species=rec["scientific_name"], **{MARK: True})
+
+
+def growing(props: dict) -> Optional[dict]:
+    """The few properties :func:`size_in` reads, of a tree to plant; ``None``
+    for one that stands there already and stays the size it is."""
+    if to_plant(props) is None:
+        return None
+    return {k: props[k] for k in (MARK, "tree_species", "height_m",
+                                  "canopy_radius_m", "stage_year",
+                                  "planted_year") if k in props}
+
+
+def bears(props: dict, year: Optional[int]) -> bool:
+    """Whether a planted tree is old enough to flower and fruit in ``year``
+    of the timeline (0: grown)."""
+    from src.scene3d import first_summer, summers_standing   # noqa: PLC0415
+    rec = to_plant(props)
+    if rec is None:
+        return False
+    summer = summers_standing(year or 0, first_summer(props))
+    return summer == 0 or summer >= int(rec["bears_from"])
 
 
 def grown_size(props: dict) -> tuple:
@@ -144,6 +193,43 @@ def needs(rec: dict) -> str:
              else "It sets fruit alone.")
     soon = f"It bears after about {rec['bears_from']} years."
     return " ".join(w for w in (alone, soon, rec.get("poison") or "") if w)
+
+
+def hardy_words(rec: dict, pack=None) -> str:
+    """The kinds a region's pack says are hardy there, or ""."""
+    from src import region                                   # noqa: PLC0415
+    pack = pack or region.default()
+    names = list((pack.fruit_trees or {}).get(rec["key"]) or ())
+    if not names:
+        return ""
+    said = " and ".join([", ".join(names[:-1])] * (len(names) > 1)
+                        + names[-1:])
+    return f"Hardy around {pack.short}: {said}."
+
+
+#: What each record holds beside the catalogue's own fields, and of what sort.
+_ITS_OWN = {"key": str, "size_words": str, "bears_from": int,
+            "grown_years": int, "price_low_cad": (int, float),
+            "price_high_cad": (int, float),
+            "maintenance_hours_year": (int, float), "leaf_data_citation": str}
+
+
+def faults() -> list:
+    """What is wrong with ``data/fruit_trees.json``, as sentences, for the data
+    gate (``data_quality.validate_all``): each row by the catalogue's own rules
+    for a plant, and then what only a fruit tree has."""
+    from src.data_quality import validate_records            # noqa: PLC0415
+    rows, said = trees(), "fruit_trees.json"
+    if not rows:
+        return [f"{said}: it has no trees, or cannot be read"]
+    errors, _warnings = validate_records(rows, said)
+    for rec in rows:
+        errors += [f"{said}: {rec.get('common_name')}: {field} is not given"
+                   for field, sort in _ITS_OWN.items()
+                   if not isinstance(rec.get(field), sort) or not rec[field]]
+    if len({r.get("key") for r in rows}) < len(rows):
+        errors.append(f"{said}: two trees go by one key")
+    return errors
 
 
 def size_words(rec: dict) -> str:

@@ -140,8 +140,11 @@ def is_leaf_off(month) -> bool:
 def is_existing_caster(props: dict) -> bool:
     """Is a feature with these properties something already on the site that
     casts shade: a tree or building marked, drawn, scanned or imported. Placed
-    plants are not: they join the shade automatically."""
+    plants are not: they join the shade automatically, and so does a fruit
+    tree that is still to be planted (V5.21)."""
     et = props.get("element_type")
+    if props.get("to_plant"):
+        return False
     return (et in ("existing_tree", "existing_building", "canopy_footprint")
             or (et == "custom_shape" and bool(props.get("cast_shade"))))
 

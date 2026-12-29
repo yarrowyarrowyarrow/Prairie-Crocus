@@ -244,6 +244,10 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
             continue
         if et == "existing_tree" and geom.get("type") == "Point":
             hm.areas.append(("canopy", _circle(proj, at, geom, props)))
+            if props.get("to_plant"):           # a fruit tree, named (V5.21)
+                lng, lat = geom["coordinates"][:2]
+                hm.labels.append((*at(*proj.to_xy(lat, lng)),
+                                  str(props.get("label") or ""), 0))
             continue
         look = _look(f)
         ring = yard_kinds.footprint_ring(f) if look else None

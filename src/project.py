@@ -365,23 +365,12 @@ def project_to_map_data(project: dict) -> dict:
             # V1.49: user-marked existing trees/buildings. Reconstruct a
             # structure-style def so they render through the same map path
             # (loadStructure) on reload.
+            # Its crown's foliage goes with it, so that the map colours a
+            # conifer and a broadleaf apart (V2.26).
             lng, lat = geom["coordinates"]
-            from src.db.structures import existing_feature_def
-            sid = ("existing_tree" if etype == "existing_tree"
-                   else "existing_building")
-            size_m = props.get("size_m")
-            if not size_m:
-                size_m = float(props.get("canopy_radius_m", 3.0)) * 2.0
-            # Forward the crown's foliage so the map can colour conifer vs
-            # deciduous (and so it survives a save/reload) — previously
-            # dropped here, which is why detected/marked trees all looked
-            # identical on the 2D map regardless of type (V2.26).
-            sd = existing_feature_def(sid, size_m=size_m,
-                                      height_m=props.get("height_m") or 6.0,
-                                      foliage=props.get("tree_foliage") or "")
-            sd["name"] = props.get("label", sd["name"])
+            from src.db.structures import feature_def_of
             result["structures"].append({
-                "lat": lat, "lng": lng, "struct_def": sd,
+                "lat": lat, "lng": lng, "struct_def": feature_def_of(props),
             })
 
         elif etype == "structure" and geom.get("type") == "Point":

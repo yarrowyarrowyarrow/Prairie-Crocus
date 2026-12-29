@@ -285,9 +285,9 @@ class MapEventRouter:
         # only meaningful on trees, absent on legacy marks.
         if etype == "existing_tree" and foliage:
             props["tree_foliage"] = foliage
-        species = getattr(self._main, "_existing_feature_species", None)
-        if etype == "existing_tree" and species:            # V3.81, F276
-            props["tree_species"] = species
+        if etype == "existing_tree":                        # V3.81, F276
+            props.update(getattr(self._main, "_existing_feature_kind", None)
+                         or {})
         self._main._project["features"].append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
@@ -296,18 +296,16 @@ class MapEventRouter:
         # Carry the FULL render def (green circle / building rect) on the undo
         # entry — the same one the reload path rebuilds — so redo draws it
         # identically. A bare {id,name,size_m} would render as the default box.
-        from src.db.structures import existing_feature_def
-        full_def = existing_feature_def(
-            struct_id, size_m=size_m, height_m=props["height_m"],
-            foliage=props.get("tree_foliage", ""))
-        full_def["name"] = name
+        from src.db.structures import feature_def_of
+        full_def = feature_def_of(props)
         self._main._push_undo({
             "action": "place_structure", "struct_id": struct_id,
             "name": name, "lat": lat, "lng": lng, "size_m": size_m,
             "struct_def": full_def,
         })
         self._main._mark_modified()
-        self._main.statusBar().showMessage(f"Marked {name}", 2000)
+        self._main.statusBar().showMessage(
+            f"{'Placed' if props.get('to_plant') else 'Marked'} {name}", 2000)
 
     @undoable("remove structure")
     def _on_structure_removed(self, marker_id: str, struct_id: str,

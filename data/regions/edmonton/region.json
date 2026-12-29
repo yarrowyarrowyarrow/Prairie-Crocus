@@ -5871,6 +5871,12 @@
   "elevation": {
     "municipal_contours": "edmonton_open_data"
   },
+  "fruit_trees": {
+    "apple": ["Goodland", "Norkent", "Norland"],
+    "pear": ["Ure", "Early Gold"],
+    "plum": ["Pembina", "Brookgold"],
+    "cherry": ["Evans"]
+  },
   "scan": {
     "lidar": {
       "name": "the City of Edmonton's LiDAR",

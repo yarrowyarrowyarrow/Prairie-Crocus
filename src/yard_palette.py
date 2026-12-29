@@ -85,7 +85,7 @@ class YardPalette(QWidget):
         # The map's mode this list armed, while the map is still in it (F294).
         self._armed_mode = None
         self._inputs: dict = {}
-        self._tree_form = None
+        self._tree_form = self._fruit_form = None
         self._pattern: dict = {}
         self._shape: dict = {}
         self._place = "outline"         # kept from one area to the next
@@ -300,7 +300,7 @@ class YardPalette(QWidget):
         while self._form.rowCount():
             self._form.removeRow(0)
         self._inputs = {}
-        self._tree_form = None
+        self._tree_form = self._fruit_form = None
         if self._scan_extras is not None:
             self._scan_extras.setVisible(key == "scan")
         if self._water_extras is not None:
@@ -343,7 +343,8 @@ class YardPalette(QWidget):
             self._on_verb()
 
     def _on_action(self, key: str) -> None:
-        """Scan this area or Tree, under *Already here* (V3.81, F278)."""
+        """Scan this area or Tree, under *Already here* (V3.81, F278), or a
+        fruit tree to plant, under *Around the yard* (V5.21, F527)."""
         words, about = yk.ACTIONS[key]
         self._name.setText(f"{yk.icon_of(key)}  {words}")
         self._name.setAccessibleName(words)
@@ -354,7 +355,14 @@ class YardPalette(QWidget):
             self._verb.setAccessibleName(words)
             return
         self._verb.setText(yk.VERB_WORDS[yk.OBJECT])
-        self._verb.setAccessibleName(f"{yk.VERB_WORDS[yk.OBJECT]}: Tree")
+        self._verb.setAccessibleName(f"{yk.VERB_WORDS[yk.OBJECT]}: {words}")
+        if key == "fruit_tree":
+            from src.fruit_tree_form import FruitTreeForm
+            self._fruit_form = FruitTreeForm(self._form_box)
+            self._form.addRow(self._fruit_form)
+            self._fruit_form.changed.connect(self._place_again)
+            self._place_again()
+            return
         from src.tree_details import TreeDetailsForm
         form = TreeDetailsForm(self._form_box)
         form.show_tree({"height_m": TREE_HEIGHT_M})
@@ -372,6 +380,10 @@ class YardPalette(QWidget):
             place.setAccessibleName("Place it as")
             self._inputs["tree_place"] = place
             self._form.addRow("Place it as:", place)
+        self._place_again()
+
+    def _place_again(self) -> None:
+        """What the map is already placing becomes what is chosen now."""
         if self._armed_mode is not None:
             self._on_verb()
 
@@ -740,6 +752,10 @@ class YardPalette(QWidget):
             self._armed_mode = ("shape" if signal is self.draw_area_requested
                                 else "structure")
             signal.emit(payload)
+            return
+        if key == "fruit_tree" and self._fruit_form is not None:
+            self._armed_mode = "structure"
+            self.place_object_requested.emit(self._fruit_form.struct_def())
             return
         kind = self.kind()
         if kind is None:

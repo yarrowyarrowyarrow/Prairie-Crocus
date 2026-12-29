@@ -182,6 +182,7 @@ def casters_from_project(project_dict: dict, *,
     ``get_plant`` is injectable for tests (defaults to the DB)."""
     casters: list[dict] = []
     feats = (project_dict or {}).get("features") or []
+    from src import fruit_trees
     from src.reference_ecosystem import stood
     before = stood(project_dict)
 
@@ -241,10 +242,16 @@ def casters_from_project(project_dict: dict, *,
         foliage = (props.get("tree_foliage") or None) if kind == "tree" or \
             et == "existing_tree" else None
         if et == "existing_tree":
-            casters.append(_caster(lat, lng, props.get("height_m", 6.0),
-                                   props.get("canopy_radius_m", 3.0),
-                                   footprint=ring, kind="tree",
-                                   foliage=foliage))
+            high = props.get("height_m", 6.0)
+            wide = props.get("canopy_radius_m", 3.0)
+            grows = fruit_trees.growing(props)     # one to plant (V5.21)
+            if grows and plants_year is not None:
+                high, wide = fruit_trees.size_in(props, plants_year)
+                wide /= 2.0
+            casters.append(_caster(lat, lng, high, wide, footprint=ring,
+                                   kind="tree", foliage=foliage))
+            if grows:
+                casters[-1]["grows"] = grows
         elif et == "existing_building":
             casters.append(_caster(lat, lng, props.get("height_m", 5.0),
                                    props.get("canopy_radius_m", 4.0),

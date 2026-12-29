@@ -56,6 +56,8 @@ class Stand(NamedTuple):
     lat: float
     lng: float
     first: Optional[int]        # the year of the plan it goes in
+    row: Optional[dict] = None  # its record, for a fruit tree (V5.21): a
+                                # thing of the yard's, in no catalogue
 
 
 class Block(NamedTuple):
@@ -157,13 +159,35 @@ def sides_of(project: dict, *, get_plant: Optional[Callable] = None) -> list:
         if out and not out[0].behind:
             break                                   # all of it seen already
         out.append(_side(project, plants, kinds, edge if rings else [],
-                         _looking(front.bearing + turn, proj))._replace(
+                         _looking(front.bearing + turn, proj),
+                         month)._replace(
                              month=month, seen=seen, stood=stood(project)))
     return sorted(out, key=lambda s: s.behind)
 
 
+def _fruit(project: dict, at: Callable, left: float, near: float,
+           month: int) -> list:
+    """The yard's fruit trees that go in with the design (V5.21): drawn
+    growing as the plants are, and counted as none of them."""
+    from src import fruit_trees
+    from src.scene3d import first_summer
+    out = []
+    for f in project.get("features") or []:
+        props = f.get("properties") or {}
+        row = fruit_trees.as_plant(props)
+        if row is None:
+            continue
+        lng, lat = f["geometry"]["coordinates"][:2]
+        x, y = at(lat, lng)
+        out.append(Stand(x - left, y - near, "tree", _colour(row, month),
+                         f"{row['key']} {row['mature_height_meters']} "
+                         f"{row['mature_canopy_m']}", lat, lng,
+                         first_summer(props), row))
+    return out
+
+
 def _side(project: dict, plants: list, kinds: dict, edge: list,
-          at: Callable) -> Side:
+          at: Callable, month: int) -> Side:
     """The yard for a person who sees a point at ``at(lat, lng)``."""
     spots = [at(lat, lng) for lat, lng, _pid, _first in plants]
     lot = [at(*q) for q in edge]
@@ -177,12 +201,14 @@ def _side(project: dict, plants: list, kinds: dict, edge: list,
     stands = [Stand(x - left, y - near, kinds[pid][0], kinds[pid][1], pid,
                     lat, lng, first)
               for (x, y), (lat, lng, pid, first) in zip(spots, plants)]
+    stands += _fruit(project, at, left, near, month)
     houses = [b for b in blocks if b.look == "building"]
-    behind = sum(1 for s in stands if any(
+    behind = sum(1 for s in stands if s.row is None and any(
         b.left < s.along < b.right and s.back > b.back
         and kinds[s.plant_id][2] < b.tall for b in houses))
     return Side(right - left, far - near,
-                max([kinds[s.plant_id][2] for s in stands]
+                max([s.row["mature_height_meters"] if s.row
+                     else kinds[s.plant_id][2] for s in stands]
                     + [b.tall for b in blocks]),
                 tuple(sorted(stands, key=lambda s: -s.back)),
                 tuple(sorted(blocks, key=lambda b: -b.back)), behind=behind)
@@ -230,8 +256,8 @@ def _blocks(project: dict, at: Callable, lot: list) -> list:
         if not coords:
             continue
         if props.get("element_type") == "existing_tree":
-            if geom.get("type") != "Point":
-                continue
+            if geom.get("type") != "Point" or props.get("to_plant"):
+                continue                        # (one to plant: _fruit)
             x, y = at(coords[1], coords[0])
             r = _metres(props, "canopy_radius_m", 3.0)
             block = Block(x - r, x + r, y, _metres(props, "height_m", 6.0),
@@ -268,7 +294,7 @@ def grown(side: Side, year: Optional[int], *,
             continue                                      # not in yet
         key = (s.plant_id, s.first)
         if key not in states:
-            plant = get_plant(s.plant_id) or {}
+            plant = s.row or get_plant(s.plant_id) or {}
             state = plant_3d_state(plant, s.lat, s.lng, summer,
                                    planted_year=s.first, stood=side.stood)
             tall, wide = state["height_m"], state["canopy_m"]
@@ -292,9 +318,11 @@ def words(side: Side, year: int, plants: list) -> str:
     """The picture in a sentence, for a screen reader."""
     from src.season_picture import MONTHS
     when = "On planting day" if year <= 0 else f"In summer {year}"
-    waiting = sum(1 for s in side.stands if s.first and s.first > max(1, year))
+    waiting = sum(1 for s in side.stands if s.row is None and s.first
+                  and s.first > max(1, year))
+    count = sum(1 for g in plants if g.stand.row is None)
     said = (f"The yard {side.seen}, {MONTHS[side.month - 1]}. {when} "
-            f"{len(plants):,} plants stand, the tallest {tallest(plants):.1f} "
+            f"{count:,} plants stand, the tallest {tallest(plants):.1f} "
             f"m; full grown, {tallest(grown(side, None)):.0f} m.")
     if waiting:
         said += f" {waiting:,} more are planted in later years."

@@ -81,7 +81,7 @@
 
       // Tooltip on hover
       mainLayer.bindTooltip(
-        structDef.id === 'existing_tree' ? _treeTip(icon, name, sizeM) :
+        structDef.id === 'existing_tree' ? _treeTip(icon, name, sizeM, structDef.to_plant) :
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + ' m' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
@@ -122,24 +122,21 @@
         L.DomEvent.stop(e);
         if (rightClickGivesUp()) return;
         var oe = e.originalEvent;
+        // What it is and how tall (V3.81, F276: src/tree_details.py). A fruit
+        // tree to plant is one kind or another, never a conifer (V5.21, F527).
+        var details = { label: '📝 Tree details…', action: function() {
+              var st = group._pdExisting;
+              if (st && bridge && bridge.onExistingTreeDetails)
+                bridge.onExistingTreeDetails(st.id, st.structId, st.lat, st.lng); } };
+        function make(what, foliage) {
+          return { label: what, action: function() {
+            if (group._pdExisting) _setExistingFoliage(group._pdExisting, foliage); } };
+        }
         showContextMenu(oe.clientX, oe.clientY, structDef.id !== 'existing_tree' ? [
             { label: '🗑 Remove ' + name, action: _remove },
-          ] : [
-            { label: '🌲 Make coniferous', action: function() {
-                if (group._pdExisting)
-                  _setExistingFoliage(group._pdExisting, 'evergreen'); } },
-            { label: '🌳 Make deciduous', action: function() {
-                if (group._pdExisting)
-                  _setExistingFoliage(group._pdExisting, 'deciduous'); } },
-            // What it is and how tall (V3.81, F276: src/tree_details.py).
-            { label: '📝 Tree details…', action: function() {
-                var st = group._pdExisting;
-                if (st && bridge && bridge.onExistingTreeDetails)
-                  bridge.onExistingTreeDetails(st.id, st.structId, st.lat,
-                                               st.lng); } },
-            'sep',
-            { label: '🗑 Remove tree', action: _remove },
-          ]);
+          ] : (structDef.to_plant ? [] : [make('🌲 Make coniferous', 'evergreen'),
+                                          make('🌳 Make deciduous', 'deciduous')])
+            .concat([details, 'sep', { label: '🗑 Remove tree', action: _remove }]));
       });
 
       // Stash identifying metadata on the group so undoStructureAt can
@@ -156,6 +153,7 @@
         _makeExistingEditable(group, mainLayer, labelMarker, id,
                               structDef.id, lat, lng, sizeM, shape, widthM,
                               name, icon);
+        group._pdExisting.toPlant = structDef.to_plant;
       }
       return id;
     }
@@ -164,10 +162,10 @@
     // its crown changes, or it says what it was until the design is opened
     // again (V5.13, F512). Its one number is its crown's: alone it reads as the
     // height.
-    function _treeTip(icon, name, crownM) {
+    function _treeTip(icon, name, crownM, toPlant) {
       return '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">Crown ' + Number(crownM) +
-        ' m across<br>Drag to move · right-click to change it</span>';
+        ' m across' + (toPlant ? ' when grown' : '') + '<br>Drag to move · right-click to change it</span>';
     }
 
     // Switch an existing tree between conifer/deciduous from the map (V2.26):
@@ -277,7 +275,7 @@
         st.layer.setRadius(newR);
         orderGround();                                        // 05j-plants-first.js
         st.sizeM = newR * 2;
-        st.layer.setTooltipContent(_treeTip(st.icon, st.name || 'Tree', st.sizeM));
+        st.layer.setTooltipContent(_treeTip(st.icon, st.name || 'Tree', st.sizeM, st.toPlant));
         _existingResizePending = st;
         if (_existingResizeTimer) clearTimeout(_existingResizeTimer);
         _existingResizeTimer = setTimeout(function() {

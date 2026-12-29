@@ -485,3 +485,21 @@ def existing_feature_def(feature_id: str, *, size_m: float,
             "fill_color": "#8d6e63", "fill_opacity": 0.3,
             "height_m": float(height_m), "category": "Existing"}
 
+
+def feature_def_of(props: dict) -> dict:
+    """:func:`existing_feature_def` out of a stored tree's or building's own
+    properties, under its name: what the map draws it with when a design
+    opens, and what a redo puts back. A fruit tree to plant wears its own
+    look (V5.21, ``src/fruit_trees.py``)."""
+    from src import fruit_trees
+    sd = existing_feature_def(
+        EXISTING_BUILDING_ID if props.get("element_type")
+        == EXISTING_BUILDING_ID else EXISTING_TREE_ID,
+        size_m=props.get("size_m")
+        or float(props.get("canopy_radius_m", 3.0)) * 2.0,
+        height_m=props.get("height_m") or 6.0,
+        foliage=props.get("tree_foliage") or "")
+    sd["name"] = props.get("label", sd["name"])
+    sd.update(fruit_trees.map_look(props))
+    return sd
+
