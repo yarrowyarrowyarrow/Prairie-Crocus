@@ -25,7 +25,7 @@ from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 #: and lets a newer app know better.
 _KEPT_WHEN = {
     "elevation": lambda r: True,
-    "winter":    lambda r: True,
+    "winter":    lambda r: "snow_cover_range" in r,
     "soil":      lambda r: not r.get("fallback"),
     "rainfall":  lambda r: "Open-Meteo" in str(r.get("source")),
     "hardiness": lambda r: "Open-Meteo" in str(r.get("source")),
@@ -42,9 +42,12 @@ ASKING_MORE = "Reading the wind, the warmth and the snow for Details…"
 
 def saved(site_config: dict) -> dict:
     """The readings in a design's ``site_config``, by name. A design file is
-    somebody else's JSON (V4.32), so a reading that is not one is left out."""
+    somebody else's JSON (V4.32), so a reading that is not one is left out. So
+    is a winter read before V5.13, which says there was no snow because nobody
+    had answered (``climate.ARCHIVE_MODEL``): better none than that one."""
     return {k: site_config[k] for k in READINGS
-            if isinstance(site_config.get(k), dict) and site_config[k]}
+            if isinstance(site_config.get(k), dict) and site_config[k]
+            and (k != "winter" or _KEPT_WHEN[k](site_config[k]))}
 
 
 def kept(readings: dict) -> frozenset:

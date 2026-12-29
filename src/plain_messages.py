@@ -72,13 +72,9 @@ def plan_failed_text(detail: str = "") -> str:
             "closed, then try again.")
 
 
-def save_before_closing_text(name: str) -> str:
-    return f"Save changes to \"{name or 'this design'}\" before closing?"
-
-
-def discard_for_new_text(name: str) -> str:
-    return (f"Discard unsaved changes to \"{name or 'this design'}\" and "
-            "start a new yard?")
+def save_first_text(name: str, closing: bool = False) -> str:
+    return (f"Save changes to \"{name or 'this design'}\" "
+            + ("before closing?" if closing else "first?"))
 
 
 def bin_name() -> str:
@@ -161,11 +157,13 @@ def tell_plan_failed(parent, detail: str) -> None:
               details=details_text()))
 
 
-def ask_save_before_closing(parent, name: str) -> str:
-    """``"save"``, ``"discard"`` or ``"cancel"``."""
+def ask_save_first(parent, name: str, closing: bool = False) -> str:
+    """``"save"``, ``"discard"`` or ``"cancel"``: the one question about a
+    design with unsaved work, as the window closes and as another design takes
+    its place (``start_flow.may_go``)."""
     from PyQt6.QtWidgets import QMessageBox
     B = QMessageBox.StandardButton
-    box = _box(parent, "Unsaved changes", save_before_closing_text(name),
+    box = _box(parent, "Unsaved changes", save_first_text(name, closing),
                warning=False)
     box.setStandardButtons(B.Save | B.Discard | B.Cancel)
     box.button(B.Discard).setText("Don't save")
@@ -176,15 +174,6 @@ def ask_save_before_closing(parent, name: str) -> str:
     if answer == B.Discard:
         return "discard"
     return "cancel"
-
-
-def ask_discard_for_new(parent, name: str) -> bool:
-    from PyQt6.QtWidgets import QMessageBox
-    B = QMessageBox.StandardButton
-    box = _box(parent, "New yard", discard_for_new_text(name), warning=False)
-    box.setStandardButtons(B.Discard | B.Cancel)
-    box.setDefaultButton(B.Cancel)
-    return _run(box) == B.Discard
 
 
 def ask_delete_design(parent, name: str) -> bool:

@@ -368,12 +368,58 @@ def _numbers(text) -> set:
     return {str(n) for n, _rest in _readings(text)}
 
 
+def _box(row: dict) -> tuple:
+    """South, north, west and east of a row, as the search gives them (in
+    words); of its point, if it gives none."""
+    try:
+        south, north, west, east = (float(v) for v in row.get("box") or ())
+    except (TypeError, ValueError):
+        south = north = float(row["lat"])
+        west = east = float(row["lng"])
+    return south, north, west, east
+
+
+def _whole(pieces: list) -> dict:
+    """One row for a street that the map holds in ``pieces``, however far
+    apart they lie, since rows of the same words cannot be told apart: the
+    piece nearest the middle, and the ``box`` that holds them all."""
+    south, north, west, east = zip(*(_box(piece) for piece in pieces))
+    box = min(south), max(north), min(west), max(east)
+    lat, lng = (box[0] + box[1]) / 2, (box[2] + box[3]) / 2
+    return dict(min(pieces, key=lambda p: (float(p["lat"]) - lat) ** 2
+                    + (float(p["lng"]) - lng) ** 2), box=box)
+
+
+#: How near the map goes, in its own steps, to look for a yard: next door to
+#: a number that is known, as near as to a pin; to all of a street, or of a
+#: town, but no further off than there is something to see and to click.
+_NEXT_DOOR, _TO_A_STREET, _TO_A_TOWN = 19, (16, 18), (12, 16)
+#: The map's own scale (the whole world is 256 pixels round at 0, and twice as
+#: many at each step), and what of it is in sight in a small window.
+_WORLD_PX, _SEEN_PX = 256, 600
+
+
+def view_of(hit: dict) -> tuple:
+    """``(lat, lng, zoom)``: what the map shows of a row that is somewhere to
+    go and look. It stayed as near as it was, and somebody who had a yard open
+    was shown four metres of road with no name to it."""
+    lat, lng = float(hit["lat"]), float(hit["lng"])
+    if hit.get("house_number"):
+        return lat, lng, _NEXT_DOOR
+    far, near = (_TO_A_STREET if (hit.get("rank") or 0) >= _A_STREET
+                 else _TO_A_TOWN)
+    south, north, west, east = _box(hit)
+    narrower = math.cos(math.radians(lat))
+    across = max((north - south) / narrower, east - west, 1e-5)
+    fits = math.log2(360 / across * _SEEN_PX / _WORLD_PX)
+    return lat, lng, int(min(near, max(far, fits)))
+
+
 def marked(text, hits: Iterable[dict]) -> list:
     """The outside search's ``hits``, each with its ``match``: a street or a
-    town is somewhere to go and look (``near``), never where the yard is. One
-    row for a street that the map holds in pieces."""
+    town is somewhere to go and look (``near``), never where the yard is."""
     numbers = _numbers(text)
-    out, seen = [], set()
+    rows: dict = {}
     for hit in hits or []:
         row = dict(hit, label=short(hit.get("label")), match="", address="")
         rank = hit.get("rank")
@@ -383,12 +429,11 @@ def marked(text, hits: Iterable[dict]) -> list:
             if rank >= _A_STREET and len(numbers) == 1:
                 row["label"] = f"{next(iter(numbers))} {row['label']}"
                 row["address"] = row["label"]
-        key = (row["match"], row["label"], round(float(hit["lat"]), 2),
-               round(float(hit["lng"]), 2))
-        if key not in seen:
-            seen.add(key)
-            out.append(row)
-    return out
+        where = () if row["match"] else (round(float(hit["lat"]), 2),
+                                         round(float(hit["lng"]), 2))
+        rows.setdefault((row["label"], where), []).append(row)
+    return [_whole(same) if same[0]["match"] else same[0]
+            for same in rows.values()]
 
 
 def settle(text, own: list, outside: Optional[list], near=None

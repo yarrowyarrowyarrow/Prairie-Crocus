@@ -292,6 +292,26 @@ def test_get_winter_summary_with_mock_fetcher():
     assert "modelled" in summary["source"]
 
 
+def test_the_archive_is_asked_for_a_model_that_has_the_snow():
+    """V5.13 (F502): ``era5_land`` alone has no precipitation in the archive,
+    and a blank day is handed on as a blank, not as a dry one."""
+    from src import climate
+    seen = []
+    real = climate._http_get_json
+    climate._http_get_json = lambda url, timeout=20.0: seen.append(url) or {
+        "daily": {"time": ["2025-01-01", "2025-01-02"],
+                  "temperature_2m_min": [-9.0, -8.0],
+                  "temperature_2m_max": [-3.0, -2.0],
+                  "precipitation_sum": [None, 1.5]}}
+    try:
+        rows = climate.fetch_daily_temp_precip(53.5, -113.5)
+    finally:
+        climate._http_get_json = real
+    assert climate.ARCHIVE_MODEL != "era5_land"
+    assert f"&models={climate.ARCHIVE_MODEL}&" in seen[0]
+    assert [r["precip"] for r in rows] == [None, 1.5]
+
+
 def test_get_winter_summary_handles_fetch_failure():
     assert get_winter_summary(53.5, -113.5, _fetcher=lambda lat, lng: None) is None
 

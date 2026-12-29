@@ -178,7 +178,7 @@ class SitePanel(QWidget):
     address_resolved = pyqtSignal(float, float, str)   # lat, lng, label
     # …or only its street or its town is known: the map goes there and the
     # next click on it is the yard (V5.13). The address that was typed, or "".
-    street_found = pyqtSignal(float, float, str)
+    street_found = pyqtSignal(float, float, int, str)     # …and how near
 
     # Auto-generated slope contours / ramp overlay (formerly on Analysis tab).
     # Lives here because it's site-scale terrain analysis, alongside the
@@ -1437,8 +1437,8 @@ class SitePanel(QWidget):
                    and first is not None else None)
         if last is not None and first is not None:
             self._lbl_frost.setText(
-                f"{doy_to_date_label(last)} → {doy_to_date_label(first)}"
-                + (f"  ({free} days)" if free is not None else "")
+                f"{doy_to_date_label(last)} → {doy_to_date_label(first)}  "
+                f"({free} days, {data.get('years_used', 0)}-yr avg)"
             )
         else:
             self._lbl_frost.setText(self._pack_frost())
@@ -1462,23 +1462,20 @@ class SitePanel(QWidget):
             box.setVisible(False)
             return
         from src import snow
-        rel = data.get("reliability", "—")
-        cover = data.get("snow_cover_days")
+        rel = data.get("reliability")
         rel_color = {"reliable": "#a5d6a7", "variable": "#ffd54f",
                      "unreliable": "#ffab91"}.get(rel, "#c8e6c9")
-        cover_txt = (f"{cover:.0f} insulating days/yr" if cover is not None else "—")
         self._lbl_winter_cover.setText(
-            f"<span style='color:{rel_color};'>{rel}</span> — {cover_txt}")
+            (f"<span style='color:{rel_color};'>{rel}</span> — " if rel else "")
+            + snow.cover_words(data))
         self._lbl_winter_cover.setTextFormat(Qt.TextFormat.RichText)
-        ft = data.get("freeze_thaw_cycles", 0)
-        thaw = data.get("midwinter_thaw_days", 0)
-        ros = data.get("rain_on_snow_days", 0)
-        self._lbl_winter_thaw.setText(
-            f"{thaw:.0f} midwinter thaw days · {ft:.0f} freeze–thaw · "
-            f"{ros:.0f} rain-on-snow / yr")
-        self._lbl_winter_notes.setText("  ".join(
+        self._lbl_winter_thaw.setText(snow.thaw_words(data))
+        self._lbl_winter_notes.setText("\n".join(
             "• " + n for n in snow.survival_notes(data)))
         box.setVisible(True)
+        # The form keeps the heights it worked out before it knew how wide its
+        # column is, and cut these lines off (V5.13).
+        box.layout().invalidate()
 
     def _on_elevation(self, data):
         if not data:
@@ -1973,7 +1970,7 @@ class SitePanel(QWidget):
         if hit.get("match") == address_book.NEAR:
             address = hit.get("address") or ""
             self._say(self.STREET_TEXT if address else self.CLICK_TEXT)
-            self.street_found.emit(*place, address)
+            self.street_found.emit(*address_book.view_of(hit), address)
         else:
             self._say("")
             self.address_resolved.emit(*place, hit["label"])

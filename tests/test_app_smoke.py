@@ -539,6 +539,10 @@ class TestMainWindowSmoke(unittest.TestCase):
         page = keyboard_help.help_html(self._win)
         self.assertIn("Undo", page)            # read from the menus
         self.assertIn("<b>B</b>", page)
+        self.assertEqual([a.text().replace("&", "")
+                          for a in self._win.findChildren(QAction)
+                          if a.shortcut().toString() == "Ctrl+P"],
+                         ["Print the Plan (PDF)…"])    # as everywhere (V5.13)
 
     def test_no_key_is_bound_twice_in_the_window(self):
         """Qt does not drop a duplicate binding: it calls the two ambiguous and
