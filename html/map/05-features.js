@@ -371,6 +371,7 @@
       // the plants (05j-plants-first.js); a building stands over them.
       var polygon = L.polygon(shapePoints, {
         color: castsShade ? strokeColor : photoEdge(strokeColor),
+        stroke: areaLineShows({ id: id, heightM: heightM, fillOpacity: fillOpacity }),
         weight: castsShade ? 3 : 2,
         fillColor: fillColor,
         fillOpacity: fillOpacity,
@@ -833,20 +834,6 @@
     // an SVG layer re-enters its pane at the end of the child list. It now
     // lives in `boundaryPane` (z 350, below overlayPane), so toggling it can no
     // longer change what is on top of what — see the pane table in 01-core.js.
-    function setBoundaryVisible(visible) {
-      boundaries.forEach(function(b) {
-        if (visible) {
-          b.layer.addTo(map);
-          if (b.labelsLayer) b.labelsLayer.addTo(map);
-          if (b.areaLabel)   b.areaLabel.addTo(map);
-        } else {
-          map.removeLayer(b.layer);
-          if (b.labelsLayer) map.removeLayer(b.labelsLayer);
-          if (b.areaLabel)   map.removeLayer(b.areaLabel);
-        }
-      });
-    }
-
     function setPlantsVisible(visible) {
       if (visible) {
         plantLayerGroup.addTo(map);

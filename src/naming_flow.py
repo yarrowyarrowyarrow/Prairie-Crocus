@@ -7,12 +7,11 @@ a line of the legend, which can stand for several outlines of one colour. It
 sends the ids and the name they have, and :func:`ask` puts the question.
 
 **An outline's name is the legend's; an area's is everybody's.** The map writes
-it on the area, the 3D preview says it of plants lost there
-(``scene_timeline.place_words``), and the printed plan heads that bed's plants
-with it (``planting_places``). All three read an area's ``label``, and until
-V5.13 nothing in the app could set one: "Front bed" and "Bed by the south
-fence" stood in the example yard because they had been written into its file,
-and a person with five beds had five called "Bed".
+it on the area, and the printed plan heads that bed's plants with it
+(``planting_places``). Both read an area's ``label``, and until V5.13 nothing
+in the app could set one: "Front bed" and "Bed by the south fence" stood in the
+example yard because they had been written into its file, and a person with five
+beds had five called "Bed".
 """
 
 from __future__ import annotations

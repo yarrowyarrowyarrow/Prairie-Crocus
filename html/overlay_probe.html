@@ -24,8 +24,8 @@ const OVERLAYS = ['hud', 'gfx-note', 'wild-speed', 'bee-hint', 'wild-roster',
                   'inspect-card', 'garden'];
 
 const HUD = '<b>Fifth summer</b> &nbsp;·&nbsp; July &nbsp;·&nbsp; 92 plants'
-  + ' &nbsp;·&nbsp; 3 trees already here &nbsp;·&nbsp; 12 died in the shade'
-  + ' &nbsp;·&nbsp; 4 died of old age';
+  + ' &nbsp;·&nbsp; year 2 of 5 of planting &nbsp;·&nbsp; 1,240 still to go in'
+  + ' &nbsp;·&nbsp; drawing it in more detail…';
 const NOTE = 'The way of drawing you chose last time did not start, so it is '
   + 'drawn as before. Drawn without the graphics card, so it moves slowly. To '
   + 'keep it moving, it is drawn with a lower resolution, plainer shadows and '
@@ -146,11 +146,6 @@ function show(w, name) {
   const $ = (id) => d.getElementById(id);
   $('offline').style.display = 'none';
   $('hud').innerHTML = HUD;
-  if (typeof w._tlStyle === 'function') w._tlStyle();
-  const chip = d.createElement('button');
-  chip.id = 'timeline-chip'; chip.type = 'button';
-  chip.textContent = 'Show which plants, and where';
-  $('hud').appendChild(chip);
   $('gfx-note').innerHTML = NOTE;
   $('gfx-note').style.display = c.note ? 'block' : 'none';
   const speed = $('wild-speed');

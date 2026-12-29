@@ -413,9 +413,6 @@ window.SCENE3D_CHUNKS = [
   'scene3d/25-cards.js',
   // V3.43: the frame-rate readout (Ctrl+Shift+F). It wraps the render call
   // only while it is showing, and nothing calls into it.
-  // V3.46: where the plan's losses are and which plants (F263), from
-  // scene.timeline_notes: a button under the line, a list, rings on the ground.
-  'scene3d/25b-timeline.js',
   'scene3d/26-perf.js',
   // V3.44: the named viewpoints (from the street, the house, above) and the
   // moment in words (F261). 08-modes.js, where the camera presets live, was

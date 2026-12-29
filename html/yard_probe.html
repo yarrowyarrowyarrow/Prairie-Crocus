@@ -223,28 +223,6 @@ function season(w, job) {
            tree: bodies(w, job.tree_id), site: site(w),
            snowing: !!w.eval('seasonSnow(sceneMonth)') };
 }
-// The button under the line, its list and its rings (V3.46, 25b-timeline.js).
-function timeline(w) {
-  const doc = document.getElementById('v').contentDocument;
-  const chip = doc.getElementById('timeline-chip'), panel = doc.getElementById('timeline-notes');
-  const group = w.eval('designGroup').getObjectByName('timeline-rings');
-  const rings = [], m = new w.THREE.Matrix4(), p = new w.THREE.Vector3();
-  for (const o of group ? group.children : []) for (let i = 0; i < o.count; i++) {
-    o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-    rings.push([+p.x.toFixed(2), +(-p.z).toFixed(2), +(p.y - under(w, p.x, -p.z)).toFixed(3), o.userData.note]);
-  }
-  const px = (el) => parseFloat(doc.defaultView.getComputedStyle(el).fontSize);
-  const rows = panel ? Array.from(panel.querySelectorAll('button')) : [];
-  return { chip: chip ? chip.textContent : null,
-           chip_px: chip ? [px(chip), chip.getBoundingClientRect().height] : null,
-           heading: panel ? panel.querySelector('h4').textContent : null,
-           rows: rows.map((b) => b.textContent),
-           row_px: rows.map((b) => [px(b), b.getBoundingClientRect().height]),
-           smallest_px: panel ? Math.min(...Array.from(panel.querySelectorAll('*')).map(px)) : null,
-           about: panel && panel.querySelector('p') ? panel.querySelector('p').textContent : null,
-           rings };
-}
-
 // The light as the viewer set it: the up-light's luma (the hemisphere's ground
 // colour times its strength, linear), the exposure, the shadow map's size, and
 // whether the yard's corners are inside it.
@@ -315,20 +293,10 @@ async function measure(w, job) {
   });
 
   // 6. The line at the top left.
-  res.hud = document.getElementById('v').contentDocument.getElementById('hud').innerText;
-
-  // 6b. Where the losses are, and which plants (V3.46): shut until asked for,
-  // then a list and a ring at every spot; one note alone; kept through a
-  // slider move (a push of the same scene); and shut again.
-  if (typeof w.showTimeline === 'function') {
-    const idoc = document.getElementById('v').contentDocument;
-    const press = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    const tl = res.timeline = { shut: timeline(w) };
-    press(idoc.getElementById('timeline-chip')); tl.open = timeline(w);
-    press(idoc.querySelectorAll('#timeline-notes button')[0]); tl.one = timeline(w);
-    press(idoc.querySelectorAll('#timeline-notes button')[0]); tl.all_again = timeline(w);
-    await push(w, sc, 1); tl.after_a_push = timeline(w);
-    press(idoc.getElementById('timeline-chip')); tl.shut_again = timeline(w);
+  {
+    const hud = document.getElementById('v').contentDocument.getElementById('hud');
+    res.hud = hud.innerText;
+    res.hud_buttons = hud.querySelectorAll('button').length;
   }
   res.july = { herb: bodies(w, job.herb_id), shrub: bodies(w, job.shrub_id),
                tree: bodies(w, job.tree_id),
@@ -404,7 +372,6 @@ async function measure(w, job) {
       res.legacy.house = camera(w);
     }
     res.legacy.site = site(w);
-    res.legacy.chip = !!document.getElementById('v').contentDocument.getElementById('timeline-chip');
   }
   // 12. The same yard in January: snow on the soft ground and on the roofs.
   if (job.winter) {

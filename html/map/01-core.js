@@ -208,6 +208,7 @@
             lyr.setStyle({
               color:  sel ? '#fdd835' : meta.heightM > 0 ? meta.strokeColor
                 : photoEdge(meta.strokeColor || '#2e7d32'),
+              stroke: areaLineShows(meta, sel),       // 05h-planted-areas.js
               weight: sel ? 4 : ((meta.heightM > 0) ? 3 : 2)
             });
           });

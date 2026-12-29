@@ -139,10 +139,12 @@ Brand's shearing layers, Weaner's succession planting, Bridges' transition psych
 > the year its seasons** (F263): a building had shaded as a circle out to its farthest corner,
 > with every plant inside the circle standing "under" it, and a wildflower as an evergreen would,
 > all year. On the review lot 136 of 365 plants were "lost to shade" by the fifth summer and 14
-> are once a building casts its real outline and a herb gets a deciduous crown's break. What is
-> lost is now said where, which plants and by what, in the picture
-> ([`scene_timeline.py`](../src/scene_timeline.py)), and it was naming the cause that found the
-> faults. The month is drawn from the region's frost dates
+> are once a building casts its real outline and a herb gets a deciduous crown's break. **V5.13
+> took out a third** (F492): every plant tagged early in succession had died between its fourth
+> and eighth summer, Fireweed among them, and only the annuals and biennials do. What the years
+> took was said in the picture, bed by bed, from V3.46; the owner took that out in V5.13 as
+> clutter (F498), and View › Growth Snapshots still draws the ones lost, faint. The month is
+> drawn from the region's frost dates
 > ([`scene_season.py`](../src/scene_season.py)): herbs come up through April and May and stand
 > as dry stems from October through the snow, and a shrub drops its leaves when a tree does.
 > **V4.37 ended the install day** (F378): until then every plant of a design went in at once, a

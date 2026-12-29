@@ -230,7 +230,7 @@ With **Advanced tools** on, the toolbar also has:
 - **📝 Note** — click to pin a text note you can drag. Right-click it to remove it. Every map
   note is also listed under **Site → Notes**; click one there to go to it on the map.
 
-The View bar shows or hides a layer without deleting anything: 🛰 Satellite and ✿ Plants, and with Advanced tools on ⬡ Outline, 📏 Measurement, **#** Grid, 🌳 Canopy and 🏗 Structures. The Grid action's ▾ menu picks the base size (1×1, 5×5, 10×10, 100×100 m) plus opacity and colour. How far the mouse wheel zooms is in **View → Map Settings…**, with Advanced tools on.
+The View bar shows or hides a layer without deleting anything: 🛰 Satellite and ✿ Plants, and with Advanced tools on ⬡ Outline, 📏 Measurement, **#** Grid, 🌳 Canopy and 🏗 Structures. ⬡ Outline takes off every outline at once: your yard's, with its lengths and area, and the line round each bed, path and lawn, whose colour stays. The Grid action's ▾ menu picks the base size (1×1, 5×5, 10×10, 100×100 m) plus opacity and colour. How far the mouse wheel zooms is in **View → Map Settings…**, with Advanced tools on.
 
 ---
 

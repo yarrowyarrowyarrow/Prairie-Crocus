@@ -310,7 +310,12 @@ class MainToolbar(QToolBar):
         self._act_boundary_layer = QAction("⬡ Outline", self)
         self._act_boundary_layer.setCheckable(True)
         self._act_boundary_layer.setChecked(True)
+        # Every outline since V5.13 (F497): the yard's own, and the line round
+        # each bed and path (html/map/05h-planted-areas.js).
         self._act_boundary_layer.setStatusTip("Show or hide the outlines")
+        self._act_boundary_layer.setToolTip(
+            "Show or hide the outlines: your yard's, with its lengths, and\n"
+            "the line round each bed, lawn and path. Their colours stay.")
         self._act_boundary_layer.toggled.connect(self.boundary_toggled)
         bar.addAction(self._act_boundary_layer)
 
@@ -400,6 +405,7 @@ class MainToolbar(QToolBar):
     def _on_boundary_toggled(self, checked: bool):
         if checked:
             self._uncheck_except(self._act_boundary)
+            self._act_boundary_layer.setChecked(True)   # to see what is drawn
             self.draw_boundary_requested.emit()
         else:
             self.cancel_draw_requested.emit()

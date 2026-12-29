@@ -272,7 +272,6 @@ class TheYearsAhead(unittest.TestCase):
         at_20 = build_scene(self.project, year=20, when=_WHEN, wind=False)
         self.assertTrue(any(p.get("gone") == "shade" for p in at_20["plants"]),
                         "nothing shaded out by year 20: too little tested")
-        self.assertTrue(at_20["timeline_notes"], "no notes to compare")
 
     def test_in_pieces_or_at_once_the_same_work(self):
         pieces, once = self._opened(), self._opened()

@@ -218,14 +218,8 @@ class TestShapeName(unittest.TestCase):
         self.assertEqual(asked[1][2], "Tool shed")
         self.assertEqual(props["label"], "")
 
-    def test_the_3d_notes_and_the_printed_plan_say_it(self):
-        from src import planting_places, scene_timeline
-        _main, props, _asked = self._named("Berry border")
-        surface = {"kind": "bed", "label": props["label"],
-                   "ring": [[0, 0], [2, 0], [2, 2], [0, 2]]}
-        self.assertEqual(
-            scene_timeline.place_words(0, [surface], None, None, False),
-            "the garden bed “Berry border”")
+    def test_the_printed_plan_says_it(self):
+        from src import planting_places
         with open(planting_places.__file__, encoding="utf-8") as fh:
             self.assertIn('props.get("label")', fh.read())
 

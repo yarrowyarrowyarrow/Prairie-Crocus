@@ -31,6 +31,7 @@
       var poly = _getShapePolygon(id);
       if (!poly || !poly._shape) return;
       shapeEditId = id;
+      poly.setStyle({ stroke: true });                  // 05h-planted-areas.js
       map.getContainer().style.cursor = 'move';
       dropPick();                                       // 05j-plants-first.js
       poly._shape.points.forEach(function(pt, idx) {
@@ -182,5 +183,8 @@
       shapeEditHandles.forEach(function(h) { map.removeLayer(h); });
       shapeEditHandles = [];
       shapeEditId = null;
+      if (poly && poly._shape)
+        poly.setStyle({ stroke: areaLineShows(poly._shape, _selectionContains(
+          { kind: 'shape', shapeId: poly._shape.id })) });
       map.getContainer().style.cursor = '';
     }

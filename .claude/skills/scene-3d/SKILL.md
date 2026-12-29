@@ -67,11 +67,11 @@ full schema lives in its module docstring; the shape:
 `version, year, month, origin{lat,lng}, bounds, focus|None,
 views{street, house}, boundary, plants[], buildings[] (kind:
 building|canopy, roof), structures[], ground, surfaces[], lines[],
-street|None, season, timeline_notes|None, terrain|None, sun|None, is_night`.
+street|None, season, terrain|None, sun|None, is_night`.
 (`scan_points` and `splat` went with the yard scan in V3.22; `focus`, `views`
 and a plant's `gone` came in V3.43, `views.house` in V3.44, `ground`,
-`surfaces`, `lines`, `street` and a building's `roof` in V3.45, and `season`,
-a plant's `season` and `timeline_notes` in V3.46.)
+`surfaces`, `lines`, `street` and a building's `roof` in V3.45, and `season`
+and a plant's `season` in V3.46; its `timeline_notes` went in V5.13.)
 
 Rules of the contract:
 
@@ -196,9 +196,7 @@ draws it. The rules for anything you add there:
 ## The season and the years (V3.46; `docs/plans/V3.46-a-timeline-you-can-believe.md`)
 
 `src/scene_season.py` decides the season and `html/scene3d/01d-season.js` is
-the one place the viewer reads it. `src/scene_timeline.py` says what the years
-took and `html/scene3d/25b-timeline.js` shows it. The rules for anything you
-add:
+the one place the viewer reads it. The rules for anything you add:
 
 - **The dates are the region pack's frost dates plus stated offsets.** Never
   type a month into a chunk: ask `seasonSnow(month)`, `seasonGround(month)`,
@@ -219,13 +217,15 @@ add:
 - **A tint can only darken.** A dormant meadow and a just-thawed lawn are
   their own textures (`_MEADOW_DORMANT`, a look's `asleep`), not the green
   one multiplied, which is how October came out dark olive.
-- **The notes are the shade model's own results.** What shades a plant is
-  `SuccessionEngine.main_shader`; do not derive shade a second way. A note's
-  words are built in Python (the simple app's vocabulary: its module is in the
-  ratchet) and the chunk only shows them.
-- **The rings lie on the ground through `onGround`** and live in
-  `designGroup`, so a scene push disposes them; `showTimeline()` runs at the
-  end of `permaSetScene` and redraws them while the list is open.
+- **The line over the picture is the moment and the plants that stand**
+  (`hudText`), and nothing opens under it. What the years had taken stood there
+  from V3.46, behind a button: a list, bed by bed, with a ring on the ground at
+  each spot. The owner took it out in V5.13 (F498): "I really dislike this popup
+  and don't think the information is valuable enough to open or even be there at
+  all. I want it to feel less cluttered." Do not bring it back under another
+  name: View › Growth Snapshots draws the plants a year has lost, faint. What
+  shades a plant is still `SuccessionEngine.main_shader`: never derive it a
+  second way.
 - **The shade-over-time model casts a building's real outline** (V3.46,
   `in_swept_ring`), as the shade map does, and nothing stands *under* a
   building; a herbaceous caster gets a deciduous crown's break. Before V3.46
@@ -784,7 +784,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 |-------------|-----|
 | `src/scene_contract.py` / scene schema | `tests/test_scene_contract.py` |
 | `src/scene_season.py`, `01d-season.js`, anything drawn by month | `tests/test_scene_season.py`, `tests/test_yard_render.py` (herb height in April, bare shrubs, the dormant meadow), then `scripts/render_yard.py` and look at the time sheet |
-| `src/scene_timeline.py`, `25b-timeline.js`, `src/succession_engine.py` | `tests/test_scene_timeline.py`, `tests/test_succession_engine.py`, `tests/test_yard_render.py` (the button, the list, the rings), `tests/test_slope_render.py` (rings on a slope) |
+| `src/succession_engine.py`, `src/succession.py` | `tests/test_succession_engine.py`, `tests/test_succession.py`, `tests/test_yard_render.py` (what stands), `tests/test_plan_shade.py` |
 | `src/scene_views.py`, a camera, the walk start, what counts as standing | `tests/test_scene_views.py`, `tests/test_yard_render.py` (the real viewer on a whole yard), `tests/test_walk_walls.py`, then `scripts/render_yard.py` and look |
 | `src/scene3d.py` growth/spread math | `tests/test_scene3d.py` (and the 2D timeline still matches) |
 | `src/map3d_js.py` builders / hooks | `tests/test_map3d_js.py` + `tests/test_bridge_contract.py` |

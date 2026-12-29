@@ -145,14 +145,6 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   year's, lie to be seen) are
                                        #   estimates, V4.83, drawn and never
                                        #   shown as numbers
-      "timeline_notes": {when, about, notes: [{kind: shade | short_lived |
-                 self_seeded, text, plants: [[name, n]], kinds, spots: [[x, y]],
-                 where?, lost?, of?, struggling?, by?}]} | None,
-                                       # V3.46 (src/scene_timeline.py): what
-                                       #   the years took, by the drawn area
-                                       #   the plants are in, and what shades
-                                       #   them. None at year 0 and when
-                                       #   nothing is lost
       "stage": {years, year, waiting, new, of} | None,
                                        # V4.37 (src/planting_years.py): a
                                        #   design planted over several years
@@ -699,7 +691,6 @@ def build_scene(project: dict, *, year: int = 0,
     health_by_index: dict = {}
     recruit_list: list = []
     engine = None
-    placed_scene: dict = {}      # the engine's plant index -> its scene record
     try:
         from src.succession_engine import (
             SuccessionEngine, static_casters_from_project)
@@ -767,7 +758,6 @@ def build_scene(project: dict, *, year: int = 0,
                 rec["plant_id"], rec.get("common_name", ""), plant, x, y, st,
                 opacity=opacity, health=health, health_state=health_state,
                 gone=gone))
-            placed_scene[_placed_i - 1] = plants[-1]
             continue
 
         if etype == "existing_tree" and geom.get("type") == "Point":
@@ -914,7 +904,6 @@ def build_scene(project: dict, *, year: int = 0,
     # What the camera frames and where a neighbour stands (V3.43): decided
     # here, once, for the orbit, the stills and the walker alike.
     views = {}
-    house_at = None              # the house's own outline, for the notes
     focus = scene_views.focus_box(boundary_xy, plants, structures)
     # A yard with no outline drawn is still a yard (V3.44), for the simple
     # app's usual design is a pin and a bed: its own extent stands in. A walk
@@ -929,10 +918,9 @@ def build_scene(project: dict, *, year: int = 0,
         pin = None
         if at.get("latitude") is not None and at.get("longitude") is not None:
             pin = proj.to_xy(float(at["latitude"]), float(at["longitude"]))
-        house_at = scene_views.house_ring(boundary_xy, buildings, pin)
         street = scene_views.street_view(
             yard, plants, buildings, scene_views.street_bearing(project)[0],
-            house=house_at)
+            house=scene_views.house_ring(boundary_xy, buildings, pin))
         if street:
             views["street"] = street
         house = scene_views.house_view(
@@ -941,16 +929,6 @@ def build_scene(project: dict, *, year: int = 0,
                    if yard_kinds.is_door(s.get("struct_id"))])
         if house:
             views["house"] = house
-
-    # What the years took, said where and which (V3.46, F263, decision D4):
-    # the shade model's own results, by the drawn area the plants are in.
-    # A walk through a wild community is not a plan: nothing was planned, so
-    # nothing is said to be lost.
-    timeline = None if scene_site.is_walk(project) else (
-        scene_memo.timeline_notes(
-            memo, engine, int(year), placed_scene, plants,
-            site["surfaces"], buildings, boundary_xy, focus,
-            scene_views.street_bearing(project), house_at))
 
     return {
         "version": SCENE_VERSION,
@@ -966,7 +944,6 @@ def build_scene(project: dict, *, year: int = 0,
         "structures": structures,
         **site,
         "season": season,
-        "timeline_notes": timeline,
         "stage": stage,
         "terrain": _terrain_block(elevation, proj),
         **light_at({"lat": lat0, "lng": lng0}, when or _DEFAULT_WHEN),

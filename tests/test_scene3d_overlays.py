@@ -37,7 +37,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests._support import SWIFTSHADER, headless_dom   # noqa: E402
+from tests._support import (  # noqa: E402
+    SWIFTSHADER, headless_dom, run_node, skip_without_node)
 from tests.test_scene3d_render import (  # noqa: E402
     _find_chromium, fail_on_viewer_errors)
 
@@ -254,15 +255,33 @@ class TheSourceSaysSo(unittest.TestCase):
         self.assertNotIn("style.display", rest)
         self.assertIn("body.roster-open #hud", self.css)
 
-    def test_the_summary_keeps_every_word(self):
-        """V3.43: what died is not hidden behind a click. The summary is a
-        dark pill now, and still says the trees, the shade and the gone."""
+    @skip_without_node
+    def test_the_summary_is_the_moment_and_the_plants_that_stand(self):
+        """V5.13 (F498, the owner: "I want it to feel less cluttered"): what
+        had died and which trees were there before are not said over the
+        picture. A design still being planted says how far it has got."""
         core = (_ROOT / "html" / "scene3d" / "01-core.js").read_text(
             encoding="utf-8")
-        start = core.index("function hudText(sc)")
-        body = core[start:core.index("\n}\n", start)]
-        for words in ("already here", "died in the shade", "died of old age"):
-            self.assertIn(words, body)
+        body = core[core.index("const _HUD_MONTHS"):]
+        body = body[:body.index("\n}\n") + 3]
+        plants = ([{"plant_id": 3}] * 4 + [{"plant_id": None, "existing": True}]
+                  + [{"plant_id": 3, "gone": "shade", "health_state": "dead"}]
+                  + [{"plant_id": 3, "gone": "short_lived"}])
+        stage = {"year": 2, "years": 5, "waiting": 1240}
+        said = run_node(
+            "const standing = (p) => !p.gone && p.health_state !== 'dead';\n"
+            "const whenWords = () => 'Fifth summer';\n" + body +
+            f"const p = {json.dumps(plants)};\n"
+            "console.log(JSON.stringify([\n"
+            "  hudText({ year: 5, month: 7, plants: p }),\n"
+            "  hudText({ year: 5, month: 7, plants: [p[4]] }),\n"
+            f"  hudText({{ year: 2, month: 7, plants: p, stage: {json.dumps(stage)} }})]));")
+        dot = " &nbsp;·&nbsp; "
+        self.assertEqual(said, [
+            dot.join(("<b>Fifth summer</b>", "July", "4 plants")),
+            dot.join(("<b>Fifth summer</b>", "July")),
+            dot.join(("<b>Fifth summer</b>", "July", "4 plants",
+                      "year 2 of 5 of planting", "1,240 still to go in"))])
 
 
 if __name__ == "__main__":

@@ -199,6 +199,7 @@
         showHandles: showHandles !== false, name: name || ''
       };
       boundaries.push(entry);
+      showOutline(entry);                             // 05h-planted-areas.js
       return entry;
     }
 
@@ -322,6 +323,7 @@
       if (b.areaLabel)   { map.removeLayer(b.areaLabel);   b.areaLabel   = null; }
       if (b.showLengths) b.labelsLayer = _makeBoundaryLengthLabels(b.points, c.stroke);
       if (b.showArea)    b.areaLabel   = _makeBoundaryAreaLabel(b.points);
+      showOutline(b);                                 // 05h-planted-areas.js
     }
 
     function _showBoundaryContextMenu(x, y, id) {
