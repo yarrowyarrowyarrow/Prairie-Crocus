@@ -272,7 +272,7 @@ function sprigBuild(row, L, h, g, seed, how) {
         const az = pair ? turn * 0.12 + j * Math.PI / 2 + i * Math.PI : (row.ranks === 2 ? j * Math.PI + (rnd() - 0.5) * 0.7 : turn + j * 2.39996);
         spot(q, az, k, young, last && !pair);
       }
-      if (tw.spines) {                         // one long one under each bud, or three
+      if (tw.spines && !(tw.spines.few && thorn() > tw.spines.few)) {            // one long one under each bud, or three; or a thorn at a `few`
         const u = _hdPerp(q.dir), v = _hdCross(q.dir, u), S = tw.spines;
         for (let i = 0; i < S.each; i++) {
           const a = (row.ranks === 2 ? j * Math.PI : turn + j * 2.39996) + (i - (S.each - 1) / 2) * 1.0;

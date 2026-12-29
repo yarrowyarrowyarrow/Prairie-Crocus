@@ -48,26 +48,26 @@
   const KINDS = {
     'ericameria nauseosa': {
       build: plate, len: 0.085, wid: 0.08, young: 0.3, tile: 160, back: 0.28,
-      rays: [18, 24], few: [16, 20], fork: [0.3, 0.62], thick: 0.0013, ray: 0.00055, dome: 0.016, each: [1, 1], lean: 0.62, head: brushHead,
+      rays: [18, 24], few: [17, 22], fork: [0.3, 0.62], thick: 0.0013, ray: 0.00055, dome: 0.016, each: [1, 1], lean: 0.62, head: brushHead,
       cup: [0.0082, 0.0015], floret: 0.0048, style: 0.0040,
       stem: '#adb791', bract: '#aeb35a', keel: '#ddd488', gold: '#f7c60f', deep: '#e3a013', tip: '#ffdf4a', turned: '#c98a2c', fluff: '#f1e9d6', core: '#d3c19a',
-      dry: { stem: '#aaa391', bract: '#a97f4c', keel: '#d0ad76' }, over: 0.3,
-      sit: { flower: [0.95, 460, 0.3], late: [0.95, 460, 0.3], fruit: [0.95, 460, 0.35], rest: [0.8, 380, 0.2] },
+      dry: { stem: '#b0aa9b', bract: '#a98a5e', keel: '#d3b98c' }, over: 0.3,
+      sit: { flower: [0.95, 760, 0.6], late: [0.95, 760, 0.6], fruit: [0.95, 700, 0.5], rest: [0.85, 480, 0.26] },
     },
     'gutierrezia sarothrae': {
       build: plate, len: 0.062, wid: 0.056, young: 0.3, tile: 128, back: 0.3,
       rays: [10, 14], few: [8, 10], fork: [0.22, 0.6], thick: 0.0009, ray: 0.00045, dome: 0.008, each: [2, 4], lean: 0.5, head: daisyHead,
       cup: [0.0034, 0.00125], rays8: [5, 8], petal: [0.0034, 0.0019],
       stem: '#8f9a5c', bract: '#9dab3c', keel: '#c3c25a', gold: '#f2c414', deep: '#d79a10', tip: '#f8dc52', turned: '#c79a34', fluff: '#d8c79c', core: '#a8925e',
-      dry: { stem: '#ab945f', bract: '#b39a62', keel: '#cdb884' }, over: 0.3,
+      dry: { stem: '#ab945f', bract: '#b39a62', keel: '#cdb884' }, over: 0.5,
       sit: { flower: [0.95, 460, 0.5], late: [0.95, 460, 0.5], fruit: [0.95, 460, 0.5], rest: [0.85, 400, 0.4] },
     },
     'krascheninnikovia lanata': {
       build: spike, len: 0.17, wid: 0.064, young: 0.35, tile: 192, back: 0.3, keeps: true,
-      nodes: [24, 18], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.25,
-      cream: '#eae5b4', anther: '#dcc552', rose: '#c4504a', wool: '#efede4', cotton: '#ffffff', blush: '#f1e4da',
-      dry: { stem: '#cdbfa8', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#efe5d8', blush: '#dcc6b3' },
-      sit: { flower: [0.9, 280, 0.5], green: [0.9, 280, 0.5], fruit: [0.9, 280, 0.4], held: [0.75, 240, 0.35] },
+      nodes: [24, 20], leaf: [0.012, 0.022], blade: 0.0011, stem: '#d3cfbf', leafy: '#a3b0a3', pale: '#cbd3c6', over: 0.5,
+      cream: '#eae5b4', anther: '#dcc552', rose: '#c4504a', wool: '#efede4', cotton: '#ffffff', blush: '#f7f1ea',
+      dry: { stem: '#d2c6b2', leafy: '#bfa288', pale: '#d6c3ab', cotton: '#f3ebe0', blush: '#e3d2c1' },
+      sit: { flower: [0.95, 300, 0.4], green: [0.95, 300, 0.4], fruit: [0.95, 320, 0.4], held: [0.85, 280, 0.35] },
     },
   };
 
@@ -89,7 +89,7 @@
       const a = _hdPerp(ax), b = _hdCross(ax, a), foot = handLit(handMix(bract, keel, 0.4), 0.3);
       if (as === 'open' || as === 'over') {
         handSliver(B.pig, at, ax, spin < 3 ? a : b, L * 1.12, 0.0034 * s, 1, foot, handLit(handMix(keel, gold, 0.5), 0.4));
-        for (let j = 0; j < 5; j++) { const f = handRing(ax, spin + j * 1.2566, 0.3 + 0.16 * q()); handSliver(B.pig, _hdSub(top, _hdMul(ax, 0.0014 * s)), f.t, _hdCross(f.t, f.n), (full - L) * (0.85 + 0.3 * q()), 0.0021 * s, j % 2, handLit(deep, 0.45), handLit(j % 2 ? gold : rgb(T.tip), 0.55)); }
+        for (let j = 0; j < 6; j++) { const f = handRing(ax, spin + j * 1.0472, 0.3 + 0.24 * q()); handSliver(B.pig, _hdSub(top, _hdMul(ax, 0.0018 * s)), f.t, j % 2 ? _hdCross(f.t, f.n) : f.n, (full - L) * (0.95 + 0.3 * q()), 0.0030 * s, j % 2, handLit(deep, 0.45), handLit(j % 2 ? gold : rgb(T.tip), 0.55)); }
       }
       else if (as === 'fluff') for (const x of [-1, 1]) handKite(B.pig, at, _hdUnit(_hdAdd(ax, _hdMul(b, 0.2 * x))), x > 0 ? a : b, L + 0.0062 * s, 0.0105 * s, 0.66, foot, handLit(rgb(T.fluff), 0.7));
       else for (const x of [-1, 1]) handKite(B.pig, at, _hdUnit(_hdAdd(ax, _hdMul(a, 0.3 * x))), b, L * 1.05, 0.0046 * s, 0.75, foot, handLit(keel, 0.35));
@@ -195,11 +195,12 @@
   function puff(B, at, g, r, C, q) {
     const col = handMix(rgb(C.cotton), rgb(C.blush), 0.7 * q()), lit = handLit(col, 0.9), foot = _hdSub(at, _hdMul(g.t, 0.5 * r));
     if (!B.whole()) {
-      handKite(B.pig, _hdSub(at, _hdMul(g.t, r)), g.t, g.n, 2 * r, 1.7 * r, 0.5, handLit(_hdMul(col, 0.8), 0.8), lit);
-      for (let j = 0; j < 3; j++) { const f = handRing(g.t, j * 2.0944 + 6 * q(), 0.75); handSheet(B.fuzz, foot, f.t, f.n, { len: 2.5 * r, wid: 3.2 * r, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit }); }
+      // A round lump, so that the wand is a knobbly white column from any side, and two tufts to break its edge.
+      handLathe(B.pig, _hdSub(at, _hdMul(g.t, 1.15 * r)), g.t, [[0, 0.2 * r], [1.0 * r, 1.05 * r], [2.2 * r, 0.12 * r]], 4, (k, a) => handLit(_hdMul(col, 0.86 + 0.14 * k), 0.9));
+      for (let j = 0; j < 2; j++) { const f = handRing(g.t, j * 3.1416 + 6 * q(), 0.7); handSheet(B.fuzz, foot, f.t, f.n, { len: 2.5 * r, wid: 3.0 * r, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => lit }); }
       return;
     }
-    handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.45 * r, 0.62 * r], [1.0 * r, 0.56 * r], [1.4 * r, 0.1 * r]], 4, (k) => handLit(_hdMul(col, 0.78 + 0.2 * k), 0.85));
+    handLathe(B.pig, _hdSub(at, _hdMul(g.t, 0.7 * r)), g.t, [[0, 0.15 * r], [0.45 * r, 0.62 * r], [1.0 * r, 0.56 * r], [1.4 * r, 0.1 * r]], 4, (k) => handLit(_hdMul(col, 0.86 + 0.14 * k), 0.9));
     hair(B, foot, g.t, 2.1 * r, 11, 1.7, lit, q);
   }
   // Flowers: a knot of small woolly cups with the anthers out of it; or, when they are over, the wool alone.

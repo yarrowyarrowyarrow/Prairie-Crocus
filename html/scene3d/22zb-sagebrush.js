@@ -40,9 +40,9 @@
       sit: { flower: [0.62, 340, 0.5], late: [0.62, 340, 0.5], rest: [0.5, 280, 0.4] },
     },
     'artemisia tridentata': {
-      len: 0.3, wid: 0.085, young: 0.35, from: 0.12, sprays: [31, 26], heads: [3, 7], bow: 0.4, stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45,
-      leaf: [0.008, 0.02], stem: '#b9baa6', cup: '#b0b598', wool: '#d3d5be', gold: '#d8c566', old: '#b98d45', blade: '#a9b2a0', over: 0.42,
-      dry: { stem: '#a59275', cup: '#ab946c', wool: '#bfa980', gold: '#94805c', blade: '#aaa28f' },
+      len: 0.3, wid: 0.085, young: 0.35, from: 0.12, sprays: [31, 26], heads: [3, 7], bow: 0.4, stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45, bits: 5,
+      leaf: [0.008, 0.02], stem: '#b9baa6', cup: '#b0b598', wool: '#d3d5be', gold: '#d8c566', old: '#b98d45', blade: '#a9b2a0', over: 0.52,
+      dry: { stem: '#b4a78f', cup: '#b9a988', wool: '#cdbd9e', gold: '#a3977d', blade: '#b3ac9b' },
       sit: { flower: [0.75, 320, 0.14], late: [0.75, 320, 0.14], rest: [0.6, 260, 0.1] },
     },
   };
@@ -69,8 +69,18 @@
       if (o.stage !== 'rest' || q() < 0.4) handKite(B.pig, on.at, up, side, blade, 0.0026, 0.55, face, face);
       const m = Math.round(T.heads[0] + (T.heads[1] - T.heads[0]) * Math.sin(Math.PI * Math.min(1, 0.25 + 0.7 * k)) * (0.6 + 0.5 * q()));
       if (!B.whole()) {
-        // A tuft of it: two leaning kites, wool at the foot and gold at the tip.
+        // A tuft of it: three leaning kites, wool at the foot and gold at the tip; or, where its heads are small and many, `bits`
+        // of it along a thread, each a few heads together, nodding every way.
         const foot = handLit(rgb(C.cup), 0.25), tip = handLit(handMix(rgb(C.gold), rgb(C.old || C.gold), late), 0.4);
+        if (T.bits) {
+          const pale = handLit(handMix(rgb(C.wool), rgb(C.gold), 0.25 + 0.5 * late), 0.35);
+          handSliver(B.pig, on.at, f.t, side, l, 0.0014, 0, foot, foot);
+          for (let j = 0; j < T.bits; j++) {
+            const h = handRing(f.t, turn + j * 2.39996 + i, 0.75 + 0.5 * q()), s = 0.8 + 0.45 * q();
+            handKite(B.pig, _hdAdd(on.at, _hdMul(f.t, l * (0.12 + 0.86 * (j + 0.5) / T.bits))), _hdUnit(_hdAdd(h.t, _hdMul(on.dir, 0.3 - 0.6 * q()))), j % 2 ? _hdCross(h.t, h.n) : h.n, 0.0072 * s, 0.0052 * s, 0.6, foot, j % 3 ? pale : tip);
+          }
+          continue;
+        }
         for (const x of [-1, 0, 1]) handKite(B.pig, on.at, _hdUnit(_hdAdd(f.t, _hdAdd(_hdMul(side, 0.62 * x), _hdMul(on.dir, 0.3 * x)))), x ? side : f.n, l + 0.0085, 0.0125, 0.58, foot, tip);
         continue;
       }

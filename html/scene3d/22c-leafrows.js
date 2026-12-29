@@ -156,6 +156,8 @@ const _LR_GLABRUM = _lrLobed([
   [[0.36, 0.2], [0.46, 0.3], [0.53, 0.42], [0.56, 0.56], [0.555, 0.66]], [[0.555, 0.66], [0.46, 0.62], [0.36, 0.58], [0.26, 0.55], [0.2, 0.53]],
   [[0.2, 0.53], [0.235, 0.62], [0.24, 0.7], [0.2, 0.8], [0.13, 0.9], [0.06, 0.965], [0.002, 1]]], 0.09, 0.055);
 // Big Sagebrush (V5.19): a wedge from a narrow foot, three blunt teeth across its end (156525749, 193673520).
+const _LR_AUREUM = [[0.015, 0], [0.06, 0.10], [0.16, 0.24], [0.28, 0.38], [0.40, 0.50], [0.47, 0.60], [0.43, 0.655], [0.44, 0.72], [0.36, 0.735], [0.26, 0.70], [0.175, 0.66],
+                   [0.20, 0.75], [0.255, 0.86], [0.19, 0.90], [0.13, 0.93], [0.085, 0.985], [0.002, 1]];        // the Golden Currant's (716894826, 541032424, 282534719)
 const _LR_TRIDENTATA = [[0.018, 0], [0.024, 0.2], [0.04, 0.4], [0.068, 0.58], [0.104, 0.72], [0.142, 0.84], [0.158, 0.91], [0.142, 0.95], [0.108, 0.92], [0.07, 0.83],
                         [0.06, 0.86], [0.057, 0.94], [0.036, 0.985], [0.002, 1]];
 // A leaflet of the Manitoba Maple's: a wedge to its widest, three or four coarse teeth above it, a long tip (426551311, 486113480).
@@ -303,6 +305,12 @@ const LEAF_BY_SPECIES = {
   'salix interior': { gap: 0.0085, side: 0.115, aspect: 0.44, angle: 0.34, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#8c5234', old: '#a8956c', r: 0.0011 } },
   'salix exigua': { gap: 0.0085, side: 0.105, aspect: 0.44, angle: 0.34, back: [1.15, 1.15, 1.25], gloss: 0.16, leaf: { wide: 0.075, peak: 0.5, tip: 0.95, vein: 'par', veins: 2, teeth: 0, droop: 0.35, fold: 0.2 }, twig: { col: '#94573a', old: '#a29479', r: 0.0011 } },        // greyer than the last, with silk on it (377462831, 357216792)
   'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
+  // V5.19. Widest above the middle, plain to a third of the way up and saw-toothed over it, dark and leathery, and here and there a
+  // straight thorn (368778585, 45568354, 169516516, 341376737); and small, grey with down, held up close to the twig (301972367, 430159382, 547708711).
+  'crataegus douglasii': { stalk: 0.2, gloss: 0.5, weight: 0.35, back: [1.35, 1.3, 1.4], leaf: { wide: 0.64, peak: 0.6, foot: 0.03, tip: 0.5, base: 0.75, teeth: 9, bite: 0.075, from: 0.36, veins: 5, pale: 0.22, quilt: 0.05, sunk: 0.17, fold: 0.18 },
+    twig: { col: '#7d4c3e', old: '#857c73', r: 0.0014, spines: { each: 1, few: 0.2, len: 0.024, wide: 0.0010, col: '#5b3a30' } }, bud: { len: 0.0035, wid: 0.0034, col: '#7a3428', lean: 0.8 } },
+  'salix brachycarpa': { gap: 0.0082, side: 0.046, angle: 0.5, stalk: 0.05, lean: 0.62, weight: 0.12, light: 0.4, flat: 0.25, flip: 0.24, gloss: 0.08, through: 0.32, back: [1.3, 1.3, 1.42],
+    leaf: { wide: 0.38, peak: 0.5, foot: 0.1, base: 0.85, tip: 0.6, veins: 6, pale: 0.24, quilt: 0.05, droop: 0.1, fold: 0.22 }, twig: { col: '#8a5546', old: '#8d7f76', green: '#b3a191', r: 0.0013 } },
   'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
   'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
   'symphoricarpos albus': { },
@@ -346,6 +354,7 @@ const LEAF_BY_SPECIES = {
   'ribes hudsonianum': { stalk: 0.75, gloss: 0.18, leaf: { shape: _LR_HUDSON, quilt: 0.08, sunk: 0.19, net: 0.65, veins: 8 } },
   'ribes glandulosum': { stalk: 0.9, gloss: 0.3, leaf: { shape: _LR_SKUNK, lobe: [0.85, 1.7] }, twig: { col: '#8a5f48', old: '#775f50' } },
   'ribes americanum': { stalk: 0.75, gloss: 0.25, leaf: { shape: _LR_AMERICANUM }, twig: { col: '#8d7a66', old: '#6f635a' } },
+  'ribes aureum': { stalk: 0.65, gloss: 0.3, leaf: { shape: _LR_AUREUM, lobe: [0.65, 1.2], veins: 5, quilt: 0.05, sunk: 0.14 }, twig: { col: '#9a7a5e', old: '#75686a' } },
   'ribes triste': { stalk: 0.7, gloss: 0.2, stalkCol: '#a35a4c', leaf: { shape: _LR_TRISTE, quilt: 0.08, sunk: 0.16, net: 0.6, lobe: [0.75, 1.5], veins: 8 }, twig: { col: '#84685a', old: '#75675d' } },
   // V5.02. In two rows along a zigzag shoot and hanging from it like washing from a line, straight-veined, doubly toothed, one side
   // of the foot lower than the other (12192109, 12192107, 429534737, 661687534, 38283344; the bare twig 60673620).
@@ -404,16 +413,16 @@ const LEAF_TINTS = {
   'krascheninnikovia lanata': [1.7, 1.78, 2.0], 'gutierrezia sarothrae': [1.35, 1.35, 1.35],
   'betula occidentalis': [0.98, 1, 1.05], 'betula papyrifera': [1.09, 1, 1.82],
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],
-  'crataegus chrysocarpa': [1.58, 1, 1.93], 'dasiphora fruticosa': [0.89, 1, 1.13],
+  'crataegus chrysocarpa': [1.58, 1, 1.93], 'crataegus douglasii': [1.3, 1.05, 1.5], 'dasiphora fruticosa': [0.89, 1, 1.13],
   'juniperus scopulorum': [1.66, 1.46, 1.42], 'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
   'pinus contorta': [1.5, 1.7, 2.95], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
   'populus angustifolia': [1.04, 1, 1.21], 'populus balsamifera': [1.43, 1, 1.1], 'populus deltoides': [1.02, 1, 1.64], 'populus tremuloides': [1.3, 1, 1.09],
-  'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75],
+  'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75], 'ribes aureum': [1.25, 1.05, 1.3],
   'ribes glandulosum': [1.32, 1, 2.04], 'ribes hudsonianum': [1.47, 1, 1.86], 'ribes lacustre': [1.58, 1, 1.52],
   'ribes oxyacanthoides': [1.34, 1, 1.73], 'ribes triste': [1.45, 1, 2.14], 'rosa acicularis': [1.24, 1, 1.4],
   'rosa arkansana': [1.02, 1, 0.93], 'rosa woodsii': [1.17, 1, 1.37], 'salix amygdaloides': [1.12, 1, 1.14], 'salix bebbiana': [0.96, 1, 0.97],
-  'salix discolor': [1.4, 1, 1.17], 'salix interior': [1.02, 1, 1.45], 'salix petiolaris': [1.01, 1, 0.9],
+  'salix discolor': [1.4, 1, 1.17], 'salix brachycarpa': [1.6, 1.65, 1.85], 'salix interior': [1.02, 1, 1.45], 'salix petiolaris': [1.01, 1, 0.9],
   'shepherdia canadensis': [0.9, 1, 1.25], 'symphoricarpos albus': [0.89, 1, 1.01],
   'symphoricarpos occidentalis': [0.96, 1, 0.96], 'ulmus americana': [1.05, 1, 1.11], 'vaccinium myrtilloides': [1.44, 1, 1.85],
   'viburnum edule': [1.28, 1, 1.97], 'viburnum opulus': [1.17, 1, 2.07],

@@ -8,7 +8,7 @@
 // ── The currants and the gooseberry, their strings of small flowers and then
 //    of berries, made by hand (V4.72, F369) ─────────────────────────────────
 //
-// Six of the genus *Ribes*. What the app drew for all of them was one round
+// Seven of the genus *Ribes*. What the app drew for all of them was one round
 // head of white petals and one hanging bunch of dots. In the photographs
 // (iNaturalist photo ids) each is told from the next by its flower and by how
 // its string is held:
@@ -42,7 +42,13 @@
 //     string: a green-white bell, five white straps rolled back, pink at the
 //     foot, five white petals standing as a crown (375391623, 470802301); a
 //     berry of 12 mm, green with pale veins from end to end, reddening, with
-//     the dead flower long on its end (411213917).
+//     the dead flower long on its end (411213917);
+//   * **Golden Currant**, *R. aureum* (V5.19): five to eleven narrow golden
+//     **trumpets** 15 mm long on a short stem all round, five yellow lobes laid
+//     open at the mouth of each and a small red crown in it, the oldest gone
+//     orange-red (163767099, 163767105, 621205922, 624093008), at every joint of
+//     a dark arching stem; then round berries on thin stalks, amber, red and
+//     black, the dead trumpet still on each (214012237, 583843655, 401451522).
 //
 // The prickles of the last two are a row each in 22e-woodybark.js, and the
 // leaves are the genus's in 22c-leafrows.js.
@@ -131,6 +137,18 @@
       R: { long: [0.005, 0.009], many: [1, 1], bare: 1, stalk: [0.002, 0.004], r: 0.0062, dust: 0.05, glare: 0.5, glow: 0.3, veins: 10, wisp: [0.0052, 0.0014],
            axis: '#8f9a56', green: '#8dab50', pale: '#a9bf69', vein: '#d6e0ab', turning: '#a8624e', wine: '#6e2c3c', ripe: '#4a2038', sky: '#a99bb0', glint: '#f6f4f2', dead: '#a07a54', left: [0.45, 0.3] },
       sit: { bud: [0.7, 800, 0.6], flower: [0.8, 900, 0.7], late: [0.8, 900, 0.7], green: [0.5, 600, 0.4], turn: [0.5, 600, 0.4], fruit: [0.5, 600, 0.4] },
+    },
+    // `aged`: the share of a string's flowers, its lowest, that are going over, the colour they go, and how far.
+    'ribes aureum': {
+      len: 0.064, wid: 0.078, strings: [1, 2, 1, 1, 2],
+      way: { bud: 0.6, flower: 0.55, late: 0.5, turn: -0.9, green: -0.8, fruit: -1 },
+      F: { long: [0.016, 0.032], many: [6, 11], bare: 0.2, stalk: [0.0015, 0.003], lean: 0.75, look: [0.45, 0.15], thick: 0.0008, shut: 0.25, aged: [0.3, '#e0662a', 0.7],
+           ovary: [0.0026, 0.0011], cup: [0.0105, 0.0011, 0.0017], sepal: { len: 0.0056, wid: 0.0034, form: 'strap', lean: 1.25, roll: 0.35 },
+           petal: [0.0026, 0.0016, 0.2], stamen: [0.0022, 0.0009, 0.25], bud: [0.013, 0.0019],
+           axis: '#9aae52', body: '#c3b83c', white: '#f6d433', shade: '#e6b21e', back: '#e9c53a', crown: '#d8502c', cup1: '#ecc936', deep: '#c9822a', anther: '#f0d98a', shutA: '#c2b843', shutB: '#eec733' },
+      R: { long: [0.015, 0.03], many: [2, 5], bare: 0.2, stalk: [0.003, 0.006], r: 0.0044, dust: 0, glare: 0.9, glow: 0.35, wisp: [0.0075, 0.0014],
+           axis: '#93a55a', green: '#9aaa3e', pale: '#c3c454', turning: '#d8a02c', wine: '#8a1a24', ripe: '#1c1018', sky: '#a9b2c4', glint: '#ffffff', dead: '#a0704a', left: [0.12, 0.35] },
+      sit: { bud: [0.7, 760, 0.5], flower: [0.8, 900, 0.6], late: [0.8, 900, 0.6], green: [0.45, 540, 0.3], turn: [0.45, 540, 0.3], fruit: [0.45, 540, 0.3] },
     },
   };
   const YOUNG = 0.35;                                 // of its grown height, how small a shrub bears none
@@ -243,6 +261,7 @@
   function strings(B, o, T) {
     const st = o.stage, ripe = st === 'green' || st === 'turn' || st === 'fruit', D = ripe ? T.R : T.F, way = T.way[st], up = way > 0 ? 1 : -1, own = ownOf(o), r0 = own(0);
     if (!D.C) { D.C = {}; for (const k in D) if (typeof D[k] === 'string' && D[k][0] === '#') D.C[k] = rgb(D[k]); }
+    if (D.aged && !D.old) { D.old = Object.assign({}, D.C); for (const k of ['white', 'shade', 'back', 'cup1', 'body']) D.old[k] = handMix(D.C[k], rgb(D.aged[1]), D.aged[2]); }
     const C = D.C, n = T.strings[o.v % T.strings.length], spin = r0() * 6.283, sky = _hdUnit([0.3, 0.8 * up, 0.5]), whole = B.whole();
     for (let i = 0; i < n; i++) {
       const r = own(i + 1), a = spin + i * 6.2832 / n + 0.7 * (r() - 0.5), c = Math.cos(a), s = Math.sin(a), long = span(D.long, r()) * (st === 'bud' ? 0.6 : 1), level = Math.sqrt(1 - way * way);
@@ -262,7 +281,7 @@
           // It opens from its foot to its tip. In its last month the oldest have set.
           if (st === 'bud' || x > 1 - D.shut * (st === 'late' ? 0.4 : 1)) shut(B, end, ax, D, C, q);
           else if (st === 'late' && (D.bare < 1 ? x : q()) < 0.45) setting(B, end, ax, T, C, q);
-          else flower(B, end, ax, D, C, q() * 6.283, q);
+          else flower(B, end, ax, D, D.old && x < D.aged[0] * (0.6 + 0.8 * q()) * (st === 'late' ? 1.6 : 1) ? D.old : C, q() * 6.283, q);
           continue;
         }
         // Berries hang from their stalks whatever the string does.

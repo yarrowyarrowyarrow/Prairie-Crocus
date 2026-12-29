@@ -92,6 +92,14 @@
 //     out on stiff stalks every way and do not hang. Held on the bare twigs to
 //     November, darker, as recorded for it.
 //
+// **The Black Hawthorn**, *Crataegus douglasii* (V5.19):
+//   * in blossom (382618488, 276419218; going over, 75847219): domed clusters of
+//     eight to fifteen, a flower 1.4 cm, its petals round and flat, pure white,
+//     round a yellow-green cup; long white stamens, their heads pinkish;
+//   * in fruit (45568354, 354837452, 151641387): three to seven haws of a
+//     centimetre **hanging** on red-brown stalks, wine-red, then black under a blue
+//     bloom, each with a withered crown. None is held into the winter.
+//
 // Estimates, stated (P9): how many flowers a raceme holds (38 to 50; the
 // photographs show 35 to 60 and the catalogue records 30), how many set fruit
 // (9 to 20), how many dried berries are left (5 to 11), the share of the
@@ -199,6 +207,19 @@
       unripe: '#87a04c', pale: '#c9b253', turning: '#d8632f', crimson: '#c8452b', wine: '#9c211d',
       ripe: '#bd3022', sky: '#e7a184', glint: '#f8ebe2', stalk1: '#8f7046', dried: '#7c1d1b', stalk2: '#6b5140',
       sepal: '#8fa65a', crown1: '#6a4630', crown2: '#3c2a22', withered: '#8a7450',
+    },
+    'crataegus douglasii': {
+      len: 0.05, wid: 0.068, spread: 1, form: 'corymb', far: 'plate', back: 0.1,
+      flowers: [12, 15, 9], buds: 0.1, flower: 0.0142, dome: [0.0215, 0.031, 0.42], thread: 0.00055, shut: [0.0056, 0.0028],
+      open: { shape: 'broad', wid: 1.0, lean: 1.2, loose: 0.5, bend: [0.3, -0.12], hollow: 0.55, edge: 0.2, cup: 0.27, rows: 4, cols: 3,
+              wave: 0.08, sepal: [0.4, 0.2, 2.1], stamens: 13, stamen: 0.62, spread: [0.25, 0.6], head: [0.09, 0.05], styles: 0.36 },
+      last: 0.4, berries: [5, 7, 3], held: [2, 3, 2], berry: 0.0052, haws: [0.019, 0.032, 0.8], spur: 0.014, round: [4, 6], glare: 0.4, dust: 0.45,
+      mix: [[0, 0.3], [0, 0.12], [0, 0.5]], crown: [0.7, 0.45, 0.8], blush: 0,
+      carry: { bud: [0.6, 900], flower: [0.6, 900], late: [0.6, 900], green: [0.4, 780], turn: [0.4, 780], fruit: [0.4, 780], held: [0.1, 120] },
+      petal: '#f8f8f4', shade: '#dfe4d2', cup: '#c4bd5c', pistil: '#a9bb5c', anther: '#ecd2ba', anther2: '#c98f7e', green: '#8aa558', bud: '#eff0e2',
+      unripe: '#7f9a50', pale: '#a68f58', turning: '#a5483c', crimson: '#8a2832', wine: '#5a1a2a',
+      ripe: '#241a24', sky: '#868eac', glint: '#f0eef2', stalk1: '#9a5342', dried: '#2a1d1e', stalk2: '#5e4036',
+      sepal: '#8fa65a', crown1: '#5a3530', crown2: '#3a2526', withered: '#8a7450',
     },
   };
   let T = KINDS['prunus virginiana'];          // the kind being built

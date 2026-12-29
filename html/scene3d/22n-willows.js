@@ -77,60 +77,44 @@
 // small branch a row switches on (`sprays`, `hung`, `late`). Nothing of the
 // Pussy Willow's is touched by them.
 //
-// **Bebb's Willow**, *Salix bebbiana*. The owner: *"It's mostly the way the
-// satkin/flowers sit on the branches that is wrong."* They come with the
-// leaves, one at each bud of last year's wine-red twig, 13 to 22 mm apart and
-// out every way, each on a stalk of its own with two to four small folded
-// leaves and the bud's one dark scale kept at its foot:
-//   * a male's (510637765): three centimetres of cream threads, 6 to 8 mm long
-//     with a small yellow anther on each, round a yellow-green core; among them
-//     ones still shut, a studded yellow-green finger with a silky end. (Asked
-//     for as "small and yellow": the photograph's is neither);
-//   * a female's (672623335): up to six centimetres by nearly three, forty to
-//     sixty flasks, each a small belly on a thread of a stalk and drawn out into
-//     a long thin beak, so loose that the axis shows between them;
-//   * in seed (79354690, 44476295, 303664635): half of a twig's have opened,
-//     each a white mass of silk two to three centimetres across, uneven, its
-//     hairs standing off its edge, with the empty cases curled back and
-//     tan-gold on it; the rest still green;
+// **Bebb's Willow**, *Salix bebbiana*. The owner: *"It's mostly the way the satkin/flowers sit on the branches that is wrong."*
+// They come with the leaves, one at each bud of last year's wine-red twig, 13 to 22 mm apart and out every way, each on a stalk of
+// its own with two to four small folded leaves and the bud's one dark scale kept at its foot:
+//   * a male's (510637765): three centimetres of cream threads, 6 to 8 mm long with a small yellow anther on each, round a
+//     yellow-green core; among them ones still shut, a studded yellow-green finger with a silky end. (Asked for as "small and
+//     yellow": the photograph's is neither);
+//   * a female's (672623335): up to six centimetres by nearly three, forty to sixty flasks, each a small belly on a thread of a
+//     stalk and drawn out into a long thin beak, so loose that the axis shows between them;
+//   * in seed (79354690, 44476295, 303664635): half of a twig's have opened, each a white mass of silk two to three centimetres
+//     across, uneven, its hairs standing off its edge, with the empty cases curled back and tan-gold on it; the rest still green;
 //   * asleep (258743871): orange buds pressed to a red twig.
 //
 // **The Basket Willow**, *Salix petiolaris*:
-//   * a female's (500300175, 499068095): 15 to 24 mm of close yellow-green flasks,
-//     each fat at its foot with a pale beak, on a stalk of 3 to 5 mm with three
-//     or four narrow leaves, turn about along a straight shining red-brown twig;
-//   * in seed (507066984, 663620816): plump yellow-green flasks standing out
-//     every way, a star nearly as wide as it is long;
-//   * its male is an ESTIMATE: no photograph here shows one. It has the
-//     female's size and place, and the others' threads.
+//   * a female's (500300175, 499068095): 15 to 24 mm of close yellow-green flasks, each fat at its foot with a pale beak, on a
+//     stalk of 3 to 5 mm with three or four narrow leaves, turn about along a straight shining red-brown twig;
+//   * in seed (507066984, 663620816): plump yellow-green flasks standing out every way, a star nearly as wide as it is long;
+//   * its male is an ESTIMATE: no photograph here shows one. It has the female's size and place, and the others' threads.
 //
-// **The Sandbar Willow**, *Salix interior*, which flowers after its leaves: one
-// catkin at the end of each side shoot of three to seven narrow leaves, every
-// 2 to 4 cm along a tan to orange-brown twig:
-//   * a male's (671070540): bright yellow, 24 to 36 mm by 9, its threads short;
-//     among them young ones still shut, close-beaded;
-//   * a female's (136871189): a plump green cone 26 to 38 mm by 9, cobbled like
-//     a cob with the backs of her close-set flasks and paler than her leaves;
-//     in seed (294746378) a loose green string of 3 to 6 cm, some of them
-//     opened to tan-gold curls (359389568) with a few white hairs;
-//   * April is recorded for it as well as May. No photograph shows a catkin on
-//     its bare twigs, so in April its buds are still shut (`late`).
+// **The Sandbar Willow**, *Salix interior*, which flowers after its leaves: one catkin at the end of each side shoot of three to
+// seven narrow leaves, every 2 to 4 cm along a tan to orange-brown twig:
+//   * a male's (671070540): bright yellow, 24 to 36 mm by 9, its threads short; among them young ones still shut, close-beaded;
+//   * a female's (136871189): a plump green cone 26 to 38 mm by 9, cobbled like a cob with the backs of her close-set flasks and
+//     paler than her leaves; in seed (294746378) a loose green string of 3 to 6 cm, some of them opened to tan-gold curls
+//     (359389568) with a few white hairs;
+//   * April is recorded for it as well as May. No photograph shows a catkin on its bare twigs, so in April its buds are still shut
+//     (`late`).
 //
-// **The Balsam Poplar**, *Populus balsamifera*. The owner: *"The flowers are
-// maybe more like catkins that come from buds."* One to three hang out of each
-// fat red-brown bud of the bare twig, its shining scales standing off round
-// them and now and then the leaf bud, gold-green, still shut among them:
-//   * a male's (652100112): 5 to 7 cm by 12 to 15 mm, in tiers of flowers 4 to
-//     5 mm apart, each flower a comb of anthers of one colour: gold at its
-//     foot, gold and wine-red mixed, then wine-red darkening to its tip, where
-//     the change comes sooner on one than on the next; the pale axis shows
-//     between some, and sooty threads of the bracts stand out of them. In its
-//     second month a few hang on, lengthened, thinned and tan;
-//   * a female's in flower is an ESTIMATE: no photograph here shows one. It is
-//     the string below at half its length, small green beads with a pale tip;
-//   * in seed (75980996, 385798827): strings of 10 to 15 cm from the ends of
-//     the short shoots, among the leaves: egg-shaped green seed cases, close,
-//     in five ranks, each drawn out to a small brown point.
+// **The Balsam Poplar**, *Populus balsamifera*. The owner: *"The flowers are maybe more like catkins that come from buds."* One to
+// three hang out of each fat red-brown bud of the bare twig, its shining scales standing off round them and now and then the leaf
+// bud, gold-green, still shut among them:
+//   * a male's (652100112): 5 to 7 cm by 12 to 15 mm, in tiers of flowers 4 to 5 mm apart, each flower a comb of anthers of one
+//     colour: gold at its foot, gold and wine-red mixed, then wine-red darkening to its tip, where the change comes sooner on one
+//     than on the next; the pale axis shows between some, and sooty threads of the bracts stand out of them. In its second month a
+//     few hang on, lengthened, thinned and tan;
+//   * a female's in flower is an ESTIMATE: no photograph here shows one. It is the string below at half its length, small green
+//     beads with a pale tip;
+//   * in seed (75980996, 385798827): strings of 10 to 15 cm from the ends of the short shoots, among the leaves: egg-shaped green
+//     seed cases, close, in five ranks, each drawn out to a small brown point.
 //
 // **The two cottonwoods and the Peach-leaved Willow** (V5.17), rows on the two above:
 //   * the Plains Cottonwood, *Populus deltoides*, whose male's hang 8 to 10 cm, crimson from foot to tip, in clumps on a yellow-green
@@ -140,6 +124,10 @@
 //     strings of small round capsules (398627915). Its male is an ESTIMATE, the poplar's made smaller;
 //   * the Peach-leaved Willow, *Salix amygdaloides*: a male's 4 to 7 cm, pale yellow, loose, one at the end of each leafy side shoot
 //     (637615164, 509363097, 509362732). Its female, and hers in seed, are ESTIMATES: the Sandbar Willow's at this one's length.
+//
+// **The Short-capsuled Willow**, *Salix brachycarpa* (V5.19), the Basket Willow's row made short and woolly: hers a stub of a star,
+// 10 to 14 mm, of plump white-felted cases close among the leaves (301972367, 407179734), standing out every way, cream to pinkish
+// tan as they ripen and a few of them split (426627197, 430159382, 742859902); his small, round and yellow (512702872).
 //
 // Estimates in the kin's rows, besides those they share with the Pussy
 // Willow's: how many of a twig's catkins are still shut and how many have
@@ -351,6 +339,18 @@
     sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.4, 900, 0.6], green: [0.3, 800, 0.6] }, ends: { flower: 0.5, green: 0.35 },
     twigA: '#b8944f', twigB: '#a06a36', stem: '#a87a44', stalk: '#a9b562', body: '#d3d692', dots: '#a8ab62', filament: '#f2e994', anther: '#ead04a', young: '#b9bf52', knob: '#d6d566',
     tan: '#c2ab7c', tanDeep: '#97805a' };
+  const BASKET = KINDS['salix petiolaris'];
+  KINDS['salix brachycarpa'] = { ...BASKET, len: 0.17, wid: 0.1, end: 0.86, frame: { rest: 0.03 }, year: { bud: 'flower' }, nodes: [8, 7, 9], rest: [0.0042, 0.0014], bud: [0.0056, 0.0020], cup: 0.86, hairs: 0,
+    foot: { stalk: [0.001, 0.003], leaves: [3, 4], leaf: [0.010, 0.017, 0.0060], fold: 0.6, off: 0.9, scale: [0.0042, 0.0028] },
+    sprays: {
+      flower: { male: { off: 0.8, lift: 0.25, len: [0.008, 0.013], bend: 0, core: 0.0024, threads: 66, light: 14, thread: 0.0042, sweep: [1.2, 0.5], shut: [2, 1, 2], young: [0.007, 0.0027] },
+                female: { off: 0.8, lift: 0.25, len: [0.009, 0.014], bend: 0, axis: 0.0014, pods: 30, light: 20, pod: [0.0054, 0.00145], belly: 0.36, stem: 0.0002, sweep: [1.45, 0.3], taper: 0.2 } },
+      fruit: { female: { full: true, off: 0.85, lift: 0.2, len: [0.010, 0.016], bend: 0, axis: 0.0014, pods: 28, light: 20, pod: [0.0064, 0.0016], belly: 0.36, stem: 0.0003, sweep: [1.6, 0.25], taper: 0.15, burst: [1, 2, 1] } },
+    },
+    sit: { rest: [0.95, 900, 0.6], bud: [0.95, 900, 1], flower: [0.45, 900, 0.62], fruit: [0.4, 900, 0.62] }, ends: { bud: 0.8, flower: 0.5, fruit: 0.45 },
+    twigA: '#8d5a48', twigB: '#6f4238', scale: '#5e3426', rim: '#a06a48', silver: '#cfc6b4', stem: '#7a4a3c', stalk: '#a9b28c', body: '#cfcf9a', filament: '#f1ecc6', anther: '#dcc84c',
+    young: '#aeb07a', knob: '#cfcb96', ovary: '#dcdfc6', green: '#e8ead6', beak: '#c6cf9e', rachis: '#b3bb96',
+    ripe: { ovary: '#dcc6aa', green: '#e6d5bc', beak: '#c9a48a', rachis: '#b8a083' }, tan: '#d3ad88', tanDeep: '#a97e5c' };
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
