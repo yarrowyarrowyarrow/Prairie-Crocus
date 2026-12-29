@@ -626,8 +626,8 @@ def build_scene(project: dict, *, year: int = 0,
             d["recruit"] = True
         if gone:
             # Why a placed plant is not drawn this year (V3.43): "shade" (the
-            # succession engine's dead) or "short_lived" (a pioneer past its
-            # years). Additive; see standing_plants().
+            # succession engine's dead) or "short_lived" (an annual or biennial
+            # past its years). Additive; see standing_plants().
             d["gone"] = gone
         return d
 

@@ -680,14 +680,14 @@ class TheWholeYard(unittest.TestCase):
 
     def test_the_notes_are_shut_until_asked_for(self):
         shut = self._timeline("shut")
-        self.assertEqual(shut["chip"], "Show where, and which plants")
+        self.assertEqual(shut["chip"], "Show which plants, and where")
         self.assertEqual(shut["rows"], [])
         self.assertEqual(shut["rings"], [])
 
     def test_opened_they_say_where_and_which_and_ring_every_spot(self):
         """Finding 6: "136 lost to shade" said how many and nothing else."""
         opened = self._timeline("open")
-        self.assertEqual(opened["chip"], "Hide where")
+        self.assertEqual(opened["chip"], "Hide the list")
         self.assertEqual(opened["heading"],
                          "By " + self.scene["timeline_notes"]["when"])
         self.assertEqual(opened["rows"],
@@ -721,7 +721,7 @@ class TheWholeYard(unittest.TestCase):
         shut = self._timeline("shut_again")
         self.assertEqual(shut["rows"], [])
         self.assertEqual(shut["rings"], [])
-        self.assertEqual(shut["chip"], "Show where, and which plants")
+        self.assertEqual(shut["chip"], "Show which plants, and where")
 
     def test_their_text_is_12_px_and_their_buttons_24(self):
         opened = self._timeline("open")
@@ -874,8 +874,8 @@ class TheWholeYard(unittest.TestCase):
         dead = sum(1 for p in self.scene["plants"] if p.get("gone") == "shade")
         lived = sum(1 for p in self.scene["plants"]
                     if p.get("gone") == "short_lived")
-        self.assertIn(f"{dead} lost to shade", hud)
-        self.assertIn(f"{lived} short-lived, gone", hud)
+        self.assertIn(f"{dead} died in the shade", hud)
+        self.assertIn(f"{lived} died of old age", hud)
         standing = sum(1 for p in standing_plants(self.scene)
                        if p.get("plant_id") is not None)
         self.assertIn(f"{standing} plants", hud)
@@ -885,7 +885,7 @@ class TheWholeYard(unittest.TestCase):
         hud = self.got["legacy"]["hud"]
         self.assertIn("Fully grown", hud)
         self.assertNotIn("Year 0", hud)
-        self.assertNotIn("lost to shade", hud)
+        self.assertNotIn("died", hud)
 
     # ── the named viewpoints (V3.44) ─────────────────────────────────────────
 

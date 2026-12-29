@@ -261,7 +261,7 @@ class TheSourceSaysSo(unittest.TestCase):
             encoding="utf-8")
         start = core.index("function hudText(sc)")
         body = core[start:core.index("\n}\n", start)]
-        for words in ("already here", "lost to shade", "short-lived, gone"):
+        for words in ("already here", "died in the shade", "died of old age"):
             self.assertIn(words, body)
 
 

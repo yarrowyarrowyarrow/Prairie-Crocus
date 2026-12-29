@@ -2,7 +2,7 @@
 // and which (V3.46, F263; the owner's D4).
 //
 // The V3.43 review's finding 6: the preview quietly kills the plan. Since
-// V3.43 the line over the picture has counted the losses ("14 lost to
+// V3.43 the line over the picture has counted the losses ("14 died in the
 // shade"), which says how many and nothing a person can act on. The scene now
 // carries scene.timeline_notes (src/scene_timeline.py): one note per place,
 // with what shades the plants there and which kinds they are. This chunk shows
@@ -119,7 +119,7 @@ function _tlPanel(t) {
     b.type = 'button';
     b.className = TL_PICK === i ? 'sel' : '';
     b.setAttribute('aria-pressed', TL_PICK === i ? 'true' : 'false');
-    b.title = TL_PICK === i ? 'Ring every spot again' : 'Ring only these spots';
+    b.title = TL_PICK === i ? 'Show every spot again' : 'Show only these spots';
     const dot = document.createElement('span');
     dot.className = 'dot';
     dot.style.borderColor = '#' + (TIMELINE_RING[note.kind] || 0xffffff)
@@ -156,7 +156,7 @@ function showTimeline(focus) {
     const b = document.createElement('button');
     b.id = 'timeline-chip';
     b.type = 'button';
-    b.textContent = TL_OPEN ? 'Hide where' : 'Show where, and which plants';
+    b.textContent = TL_OPEN ? 'Hide the list' : 'Show which plants, and where';
     b.setAttribute('aria-expanded', TL_OPEN ? 'true' : 'false');
     b.onclick = () => { TL_OPEN = !TL_OPEN; TL_PICK = -1; showTimeline(true); };
     hud.appendChild(b);

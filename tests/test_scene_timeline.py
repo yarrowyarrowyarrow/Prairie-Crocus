@@ -95,6 +95,15 @@ class WhatAPlaceIsCalled(unittest.TestCase):
             tl.place_words(4, self.SURFACES, BOX, SOUTH, True),
             "the mulched area “Rain garden”")
 
+    def test_a_name_that_says_what_it_is_says_it_once(self):
+        """The example yard had "the garden bed “Front bed”" (V5.13)."""
+        surfaces = [{"kind": "bed", "ring": _square(0, -14),
+                     "label": "Front bed"},
+                    {"kind": "bed", "ring": _square(5, 12), "label": "Dawn"}]
+        self.assertEqual([tl.place_words(i, surfaces, BOX, SOUTH, True)
+                          for i in (0, 1)],
+                         ["“Front bed”", "the garden bed “Dawn”"])
+
     def test_a_label_that_is_only_the_type_is_not_a_name(self):
         surfaces = [{"kind": "bed", "ring": _square(0, -14),
                      "label": "Garden Bed"}]
@@ -209,9 +218,8 @@ class TheNotes(unittest.TestCase):
         note = got["notes"][0]
         self.assertEqual(
             note["text"],
-            "4 of the 9 plants in the garden bed at the front are shaded out "
-            "by the fifth summer, by the house. 1 more is struggling in the "
-            "shade.")
+            "4 of the 9 plants in the garden bed at the front have died in "
+            "the shade of the house. 1 more is struggling in the shade.")
         self.assertEqual((note["lost"], note["of"], note["struggling"]),
                          (4, 9, 1))
         self.assertEqual(note["by"], "the house")
@@ -232,21 +240,26 @@ class TheNotes(unittest.TestCase):
         mostly = self._notes(lost, _Engine(
             {0: self.BY_THE_HOUSE, 1: self.BY_THE_HOUSE, 2: self.BY_THE_HOUSE,
              3: other}))
-        self.assertIn("most of them by the house.", mostly["notes"][0]["text"])
+        self.assertIn("All 4 plants in the garden "
+                      "bed at the front have died in the shade, mostly that "
+                      "of the house.", mostly["notes"][0]["text"])
         mixed = self._notes(lost[:3], _Engine(
             {0: self.BY_THE_HOUSE, 1: other,
              2: {"kind": "static", "is_tree": True, "x": 9, "y": 9}}))
-        self.assertIn("by more than one tree or building.",
-                      mixed["notes"][0]["text"])
+        self.assertIn("have died in the shade of more than one tree or "
+                      "building.", mixed["notes"][0]["text"])
+        self.assertEqual(mixed["notes"][0]["by"], "")
 
     def test_one_plant_and_all_of_them(self):
         one = self._notes([_p("A", 1.5, -14.0, gone="shade")])
         self.assertTrue(one["notes"][0]["text"].startswith(
-            "The one plant in the garden bed at the front is shaded out"))
+            "The one plant in the garden bed at the front has died in the "
+            "shade"))
         every = self._notes([_p("A", 1.5, -14.0, gone="shade"),
                              _p("B", 1.6, -15.0, gone="shade")])
         self.assertTrue(every["notes"][0]["text"].startswith(
-            "All 2 plants in the garden bed at the front are shaded out"))
+            "All 2 plants in the garden bed at the front have died in the "
+            "shade"))
 
     def test_a_bed_keeps_its_name_whichever_beds_lost_plants(self):
         """Two beds at the back and losses in one: it is still told apart
@@ -266,15 +279,31 @@ class TheNotes(unittest.TestCase):
                                   "the rest of the yard",
                                   "the garden bed at the back (the west one)"])
 
-    def test_short_lived_kinds_are_said_as_how_they_grow(self):
-        got = self._notes([_p("Fireweed", 0, 6, gone="short_lived")] * 2
+    def test_old_age_is_said_in_words_anybody_knows(self):
+        """V5.13 (F492). It read "1 plant of kinds that fill in first and then
+        give way has lived out its years by the fifth summer. That is how
+        those kinds grow, not a fault in the plan.", over a paragraph on
+        shade; the owner: "this text is nonsense to me"."""
+        got = self._notes([_p("Gumweed", 0, 6, gone="short_lived")] * 2
                           + [_p("Blue Grama", 0, 7)])
         self.assertEqual([n["kind"] for n in got["notes"]], ["short_lived"])
-        text = got["notes"][0]["text"]
-        self.assertIn("2 plants of kinds that fill in first and then give way",
-                      text)
-        self.assertIn("not a fault in the plan", text)
-        self.assertNotIn("shaded", text)
+        note = got["notes"][0]
+        self.assertTrue(note["text"].startswith(
+            "2 plants have died of old age. They live only a year or two, "))
+        self.assertEqual(note["kinds"], "Gumweed (2)")
+        one = self._notes([_p("Gumweed", 0, 6, gone="short_lived")])
+        self.assertTrue(one["notes"][0]["text"].startswith(
+            "1 plant has died of old age. It lives only a year or two, "))
+        for said in (note["text"], got["about"]):
+            self.assertNotIn("shad", said, "nothing there is in the shade")
+            self.assertNotIn("Swap", said)
+
+    def test_the_list_says_the_summer_once_at_its_head(self):
+        got = self._notes([_p("A", 1.5, -14.0, gone="shade"),
+                           _p("B", 0, 6, gone="short_lived")])
+        self.assertTrue(got["when"])
+        for note in got["notes"]:
+            self.assertNotIn(got["when"], note["text"])
 
     def test_gaps_the_plans_own_plants_have_taken(self):
         placed = [_p("A", 1.5, -14.0, gone="shade")]
@@ -296,6 +325,7 @@ class TheNotes(unittest.TestCase):
         self.assertIn("estimate", got["about"])
         self.assertIn("not a forecast", got["about"])
         self.assertIn("Swap", got["about"])
+        self.assertLess(len(got["about"].split()), 40)
 
 
 class TheKindsInWords(unittest.TestCase):
@@ -339,7 +369,9 @@ class TheSceneCarriesThem(unittest.TestCase):
                     if n["kind"] == "shade")
         self.assertEqual(note["where"], "the garden bed at the front")
         self.assertEqual(note["by"], "the Aspen in this plan")
-        self.assertIn("by the twenty-fifth summer", note["text"])
+        self.assertEqual(self.scene["timeline_notes"]["when"],
+                         "the twenty-fifth summer")
+        self.assertIn("died in the shade", note["text"])
         self.assertEqual(note["plants"][0][0], "Sun forb")
 
     def test_the_short_lived_are_counted_as_the_line_counts_them(self):

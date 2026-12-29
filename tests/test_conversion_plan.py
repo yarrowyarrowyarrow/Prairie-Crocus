@@ -94,6 +94,29 @@ class TestPlantGrouping(unittest.TestCase):
         y0 = " ".join(self._stage("Year 0").tasks)
         self.assertIn("Fireweed", y0)   # pioneer planted at year 0
 
+    def test_only_what_lives_a_year_or_two_is_said_to_go(self):
+        """V5.13 (F492): the plan said "the quick starters (Fireweed) fill in
+        first, then give way", which a fireweed does not."""
+        said = cp.render_schedule_text(self.sched)
+        self.assertNotIn("give way", said)
+        self.assertNotIn("a year or two", said)
+        plants = {1: {"id": 1, "common_name": "Gumweed", "plant_type": "herb",
+                      "permaculture_uses": "early_successional",
+                      "perennial_or_annual": "biennial"},
+                  2: {"id": 2, "common_name": "Golden Tickseed",
+                      "plant_type": "herb", "perennial_or_annual": "annual"}}
+        one = cp.build_conversion_schedule([{"plant_id": 1}],
+                                           get_plant=plants.get)
+        self.assertIn("Gumweed lives only a year or two. Let it seed about",
+                      cp.render_schedule_text(one))
+        two = cp.build_conversion_schedule([{"plant_id": 1}, {"plant_id": 2}],
+                                           get_plant=plants.get)
+        self.assertIn("Gumweed, Golden Tickseed live only a year or two. Let "
+                      "them seed about", cp.render_schedule_text(two))
+        jobs = [j.words for s in two.stages for j in s.jobs]
+        self.assertIn("Let the ones that live a year or two seed about: "
+                      "2 kinds", jobs)
+
     def test_matrix_in_years_three_four(self):
         y3 = " ".join(self._stage("Years 3–4").tasks)
         self.assertIn("Wild Bergamot", y3)

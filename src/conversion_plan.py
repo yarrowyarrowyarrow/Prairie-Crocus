@@ -128,6 +128,7 @@ def _classify(placed_plants, get_plant) -> dict:
     'woody' — planted first — and 'climax' — defining the canopy later)."""
     woody: list[str] = []
     pioneer: list[str] = []
+    brief: list[str] = []
     matrix: list[str] = []
     fill: list[str] = []
     climax: list[str] = []
@@ -151,12 +152,14 @@ def _classify(placed_plants, get_plant) -> dict:
             pioneer.append(name)
         elif role == "climax":
             climax.append(name)
+        if succession.lives_briefly(plant):
+            brief.append(name)
         if spreader:
             fill.append(name)
         elif ptype in ("herb", "groundcover", "root") and role != "pioneer":
             matrix.append(name)
     kinds = [f"{t}s" for t in ("tree", "shrub", "vine") if t in types]
-    return {"woody": woody, "pioneer": pioneer, "matrix": matrix,
+    return {"woody": woody, "pioneer": pioneer, "brief": brief, "matrix": matrix,
             "fill": fill, "climax": climax,
             "woody_words": ", ".join(kinds[:-1]) + (
                 " and " if len(kinds) > 1 else "") + "".join(kinds[-1:])}
@@ -242,13 +245,17 @@ def build_conversion_schedule(placed_plants, summary=None,
     ]
     j1 = [Job("water", "Water through the first summer or two"),
           Job("weed", "Weed until the plants knit together")]
-    if pioneer:
+    # Only the ones that do (V5.13, F492): this said it of every quick starter,
+    # and a fireweed or a goldenrod comes up first and stays.
+    if groups["brief"]:
+        one = len(groups["brief"]) == 1
         y1.append(
-            f"The quick starters ({_names(pioneer)}) fill in first, then give "
-            f"way as the later layers close in."
+            f"{_names(groups['brief'])} {'lives' if one else 'live'} only a "
+            f"year or two. Let {'it' if one else 'them'} seed about: there "
+            f"will be fewer as the others fill in."
         )
-        j1.append(_job("look", "Quick starters fill in first, then give way",
-                       pioneer))
+        j1.append(_job("look", "Let the ones that live a year or two seed "
+                       "about", groups["brief"]))
     stages.append(ConversionStage(MILESTONES[1][1], stage_for(1), y1, j1))
 
     # ── Years 3–4 — flowers and grasses fill in ───────────────────────────

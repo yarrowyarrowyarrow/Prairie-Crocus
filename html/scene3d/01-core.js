@@ -694,8 +694,8 @@ function hudText(sc) {
   const parts = ['<b>' + when + '</b>',
                  _HUD_MONTHS[sc.month] || '', n(here, 'plant', 'plants')];
   if (trees) parts.push(n(trees, 'tree', 'trees') + ' already here');
-  if (shade) parts.push(shade + ' lost to shade');
-  if (lived) parts.push(lived + ' short-lived, gone');
+  if (shade) parts.push(shade + ' died in the shade');
+  if (lived) parts.push(lived + ' died of old age');
   // Planted over several years (V4.37, src/planting_years.py): what this
   // year's planting was, and what has not gone in yet.
   const st = sc.stage;

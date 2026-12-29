@@ -18,8 +18,8 @@ the viewer's chip (``html/scene3d/25b-timeline.js``):
 * one note per **place** plants were lost to shade: the drawn area they are in
   (a bed, a lawn), else the rest of the yard, with how many of how many, what
   shades most of them, and the kinds;
-* one for the short-lived kinds that have lived out their years, which is how
-  those kinds grow and is said as that;
+* one for the annuals and biennials that have died of old age (a kind that
+  lives long is never counted out for its years, V5.13, F492);
 * one for the gaps the plan's own plants have since seeded into.
 
 **What shades them is the shade model's own answer**
@@ -31,7 +31,16 @@ Nothing here re-derives shade.
 person or measured from the road lines, V3.45's rule for drawing the street);
 otherwise the compass.
 
-It is the model's estimate, and ``about`` says so in the words the chip shows.
+It is the model's estimate, and ``about`` says so in the words the chip shows,
+with what to do about a shady spot where there is one.
+
+**Written for somebody who has never heard of any of this** (V5.13). The owner
+read "1 plant of kinds that fill in first and then give way has lived out its
+years by the fifth summer. That is how those kinds grow, not a fault in the
+plan." over a paragraph on shade that nothing in that yard had to do with, and
+said "this text is nonsense to me". So: what happened, to how many, why, in
+short sentences; the summer is the list's heading and in no note; and nothing
+is explained that is not on the screen.
 Qt-free. Its strings are the simple app's (``tests/test_vocabulary.py``).
 """
 
@@ -79,11 +88,11 @@ _MOSTLY = 0.5
 #: Kinds listed per note before "and N other kinds".
 _KINDS_SHOWN = 5
 
-ABOUT = ("This is the app's estimate of shade over the years, from the plants "
-         "as they grow, the trees and buildings on the map and how much sun "
-         "each plant needs. A guide, not a forecast. Plants that take more "
-         "shade would last in these spots: on the map, click one and choose "
-         "Swap.")
+ABOUT = "An estimate, not a forecast."
+#: ... and where plants died in the shade, what to do about it.
+ABOUT_SHADE = ("An estimate, not a forecast, from how the plants grow and what "
+               "shades them. To fill a shady spot, click the plant there on "
+               "the map, choose Swap, and pick one that takes shade.")
 
 
 # ── geometry ─────────────────────────────────────────────────────────────────
@@ -200,6 +209,10 @@ def place_words(index: Optional[int], surfaces: list, box: Optional[Mapping],
         words = RAISED_WORDS
     own = _own_label(s)
     if own:
+        # "Front bed" says what it is; "the garden bed “Front bed”" says it
+        # twice (V5.13).
+        if set(words.split()) & set(own.lower().split()):
+            return f"“{own}”"
         return f"the {words} “{own}”"
     where = position_words(*_centre(s["ring"]), box, street_bearing)
     return f"the {words} {where}".strip()
@@ -293,6 +306,25 @@ def _count(n: int, total: int) -> str:
 
 # ── the notes ────────────────────────────────────────────────────────────────
 
+def _died_in_the_shade(lost: int, total: int, where: str, by: Counter) -> tuple:
+    """A shade note's sentence, and what it names as the cause (``""`` where
+    nothing accounts for :data:`_MOSTLY` of it): "4 of the 9 plants in the
+    garden bed at the front have died in the shade, mostly that of the
+    house."."""
+    cause, n = (by.most_common(1) or [("", 0)])[0]
+    text = (f"{_count(lost, total)} in {where} "
+            f"{'has' if total == 1 or lost == 1 else 'have'} died in the shade")
+    if cause and n == lost:
+        text += f" of {cause}"
+    elif cause and n >= _MOSTLY * lost:
+        text += f", mostly that of {cause}"
+    else:
+        cause = ""
+        if len([c for c in by if c]) > 1:
+            text += " of more than one tree or building"
+    return text + ".", cause
+
+
 def notes(*, year: int, when_words: str, engine, placed: Mapping,
           plants: list, surfaces: list, buildings: list,
           boundary: Optional[list], focus: Optional[Mapping],
@@ -345,16 +377,7 @@ def notes(*, year: int, when_words: str, engine, placed: Mapping,
         if not lost:
             continue
         where = wheres[place]
-        cause, n = (row["by"].most_common(1) or [("", 0)])[0]
-        text = (f"{_count(lost, total)} in {where} "
-                f"{'is' if total == 1 or lost == 1 else 'are'} shaded out by "
-                f"{when_words}")
-        if cause and n >= _MOSTLY * lost:
-            text += (f", by {cause}" if n == lost
-                     else f", most of them by {cause}")
-        elif len([c for c in row["by"] if c]) > 1:
-            text += ", by more than one tree or building"
-        text += "."
+        text, cause = _died_in_the_shade(lost, total, where, row["by"])
         weak = len(row["weak"])
         if weak:
             text += (f" {weak} more {'is' if weak == 1 else 'are'} struggling "
@@ -371,11 +394,12 @@ def notes(*, year: int, when_words: str, engine, placed: Mapping,
         n = len(lived)
         out.append({
             "kind": "short_lived", "lost": n,
-            "text": (f"{n} {'plant' if n == 1 else 'plants'} of kinds that "
-                     f"fill in first and then give way "
-                     f"{'has' if n == 1 else 'have'} lived out "
-                     f"{'its' if n == 1 else 'their'} years by {when_words}. "
-                     "That is how those kinds grow, not a fault in the plan."),
+            "text": ("1 plant has died of old age. It lives only a year or "
+                     "two, and its seedlings need open ground, which the "
+                     "others have filled." if n == 1 else
+                     f"{n} plants have died of old age. They live only a year "
+                     "or two, and their seedlings need open ground, which the "
+                     "others have filled."),
             "plants": _kinds(lived), "kinds": kinds_words(_kinds(lived)),
             "spots": [[p["x"], p["y"]] for p in lived]})
 
@@ -384,12 +408,14 @@ def notes(*, year: int, when_words: str, engine, placed: Mapping,
         n = len(seeded)
         out.append({
             "kind": "self_seeded", "count": n,
-            "text": (f"{n} of the gaps {'has' if n == 1 else 'have'} been "
-                     "taken by plants already in the plan, seeding or "
-                     "creeping in from beside them."),
+            "text": ("1 new plant has seeded or crept into a gap." if n == 1
+                     else f"{n} new plants have seeded or crept into the "
+                          "gaps."),
             "plants": _kinds(seeded), "kinds": kinds_words(_kinds(seeded)),
             "spots": [[p["x"], p["y"]] for p in seeded]})
 
     if not out:
         return None
-    return {"when": when_words, "notes": out, "about": ABOUT}
+    shaded = any(note["kind"] == "shade" for note in out)
+    return {"when": when_words, "notes": out,
+            "about": ABOUT_SHADE if shaded else ABOUT}
