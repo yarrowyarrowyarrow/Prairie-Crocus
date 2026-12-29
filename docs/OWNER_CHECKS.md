@@ -625,6 +625,25 @@ Detail: Lifelike → 🚶 Walk. The big trees stand along the back of the yard.
   - Wrong if: you would not.
   - From: [V5.17](plans/V5.17-cottonwoods-a-willow-and-two-maples.md)
 
+### Eight shrubs of wood and mountain (V5.18)
+
+Save [`walks/the-trees-and-shrubs.perma.geojson`](walks/the-trees-and-shrubs.perma.geojson) to your
+computer, then File → Open… → Browse…, choose it, View → 3D Preview… → Year: *Fully grown* → ⚙ →
+Detail: Lifelike → 🚶 Walk.
+
+- [ ] **The Thimbleberry and the Western Mountain Ash. Season: June, August, September.**
+  - Should see: hand-broad lobed leaves with crumpled white flowers, then red domes; leaves like feathers under cream domes, then scarlet and orange bunches. Compare with [the thimbleberry](plans/V5.18/rubus_parviflorus.jpg) and [the ash](plans/V5.18/sorbus_scopulina.jpg).
+  - Wrong if: a flower or a bunch changes shape as you step within a metre of it, or its leaves flicker as you walk round it.
+  - From: [V5.18](plans/V5.18-eight-shrubs-of-wood-and-mountain.md)
+- [ ] **The Creeping Oregon Grape, looked down on from where you stand. Season: May, August, October.**
+  - Should see: holly leaves lying over one another close to the ground, yellow clusters, powder-blue berries, and in October the whole patch wine-red. Compare with [the sheet](plans/V5.18/mahonia_repens.jpg).
+  - Wrong if: the lawn shows through the middle of it, or its leaves smear where they lie level.
+  - From: [V5.18](plans/V5.18-eight-shrubs-of-wood-and-mountain.md)
+- [ ] **The Fragrant Sumac, the Alder-leaved Buckthorn and the False Box. Season: April, July, September.**
+  - Should see: yellow spikes on the sumac's bare twigs in April and the whole of it scarlet in September; the buckthorn's leaves ribbed like corduroy; the False Box dark and low with a pale bright tip on every twig in June. Compare with [the sumac](plans/V5.18/rhus_aromatica.jpg), [the buckthorn](plans/V5.18/endotropis_alnifolia.jpg) and [the False Box](plans/V5.18/paxistima_myrsinites.jpg).
+  - Wrong if: glossy leaves sparkle like glitter as you move, or berries hang off their twigs.
+  - From: [V5.18](plans/V5.18-eight-shrubs-of-wood-and-mountain.md)
+
 ### Five grey shrubs, a yucca, a currant, a hawthorn and a willow (V5.19)
 
 Save [`walks/the-trees-and-shrubs.perma.geojson`](walks/the-trees-and-shrubs.perma.geojson) to your

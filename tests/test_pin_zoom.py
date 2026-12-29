@@ -153,13 +153,16 @@ class TestWhoAsksForIt(unittest.TestCase):
         self.assertEqual(main.zooms(), [])
 
     def test_a_yard_whose_house_nobody_knows(self):
-        """F453 (V5.13): the search knew the street. The map goes there, no
-        pin does, and the click that follows keeps the address typed."""
+        """F453 (V5.13): the search knew the street. The map goes there, as
+        near as shows it and not as near as it happened to be, no pin does,
+        and the click that follows keeps the address typed."""
         from src import address_flow
         main = _Main()
         main._site_pin_mode = False
-        address_flow.ask_for_a_click(main, 53.52, -113.49, "12 Elise Close")
-        self.assertEqual(main.zooms(), [mock.call(53.52, -113.49, PIN_ZOOM)])
+        address_flow.ask_for_a_click(main, 53.52, -113.49, 17,
+                                     "12 Elise Close")
+        main.map_widget.set_view.assert_called_once_with(53.52, -113.49, 17)
+        self.assertEqual(main.zooms(), [])
         main.map_widget.place_site_pin.assert_not_called()
         self.assertTrue(main._site_pin_mode)
         main.map_widget.bridge.map_clicked.connect.assert_called_once_with(

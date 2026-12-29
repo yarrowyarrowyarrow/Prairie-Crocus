@@ -167,6 +167,37 @@ const _LR_NEGUNDO = [[0.012, 0], [0.10, 0.03], [0.19, 0.11], [0.26, 0.22], [0.29
 // The Plains Cottonwood's: a triangle as broad as it is long, cut straight across its foot, coarse round teeth, a long tip (281695816).
 const _LR_DELTOIDES = _lrLobed([
   [[0.012, 0], [0.15, -0.02], [0.32, -0.005], [0.45, 0.05], [0.515, 0.15], [0.515, 0.26], [0.465, 0.4], [0.375, 0.54], [0.265, 0.67], [0.165, 0.77], [0.09, 0.855], [0.04, 0.94], [0.002, 1]]], 0.1, 0.03);
+// V5.18. The Thimbleberry's: broader than it is long, a broad pointed lobe between two more, two blunt ones swept back on either
+// side of a narrow notch, every edge cut into small sharp teeth (706338737, read off a grid laid over it).
+const _LR_THIMBLE = _lrLobed([
+  [[0.012, 0], [0.012, -0.1], [0.028, -0.185], [0.1, -0.235], [0.17, -0.255], [0.28, -0.24], [0.4, -0.215], [0.5, -0.17], [0.59, -0.13]],
+  [[0.59, -0.13], [0.545, -0.065], [0.49, -0.005], [0.445, 0.045]], [[0.445, 0.045], [0.5, 0.09], [0.545, 0.17], [0.565, 0.27], [0.572, 0.38], [0.588, 0.495]],
+  [[0.588, 0.495], [0.5, 0.475], [0.4, 0.455], [0.32, 0.45], [0.27, 0.452]],
+  [[0.27, 0.452], [0.272, 0.54], [0.25, 0.63], [0.18, 0.7], [0.112, 0.785], [0.055, 0.885], [0.022, 0.955], [0.002, 1]]], 0.058, 0.036);
+// And one of its broader leaves, its bays shallow and its feet all but meeting (14115563).
+const _LR_THIMBLE_BROAD = _lrLobed([
+  [[0.012, 0], [0.014, -0.14], [0.05, -0.29], [0.16, -0.345], [0.29, -0.36], [0.42, -0.315], [0.55, -0.26], [0.665, -0.165]],
+  [[0.665, -0.165], [0.615, -0.09], [0.572, -0.01]], [[0.572, -0.01], [0.615, 0.08], [0.643, 0.2], [0.663, 0.34], [0.68, 0.45], [0.672, 0.595]],
+  [[0.672, 0.595], [0.55, 0.535], [0.42, 0.51], [0.315, 0.485]],
+  [[0.315, 0.485], [0.292, 0.565], [0.25, 0.64], [0.155, 0.725], [0.075, 0.8], [0.03, 0.85], [0.002, 0.885]]], 0.058, 0.034);
+// The Fragrant Sumac's three leaflets, each a fan with a narrow foot and a few round lobes, the outer two square to the middle one
+// and three fifths of it (310253516, on a grid). They meet at one point, and are one outline: the third number pins the outer
+// one's strips to the foot, or the bay between them would be filled.
+const _LR_SUMAC = [[0.012, 0], [0.05, -0.035, 0], [0.14, -0.105, 0], [0.235, -0.15, 0], [0.325, -0.155, 0], [0.385, -0.115, 0], [0.45, -0.135, 0.002], [0.535, -0.105, 0.002], [0.588, -0.035, 0.002],
+                   [0.6, 0.045, 0.003], [0.57, 0.12, 0.003], [0.505, 0.15, 0.003], [0.465, 0.225, 0.003], [0.38, 0.28, 0.004], [0.28, 0.275, 0.004], [0.18, 0.215, 0.005], [0.09, 0.125, 0.006], [0.03, 0.05, 0.008],
+                   [0.022, 0.07, 0.03], [0.04, 0.13, 0.08], [0.066, 0.2, 0.13], [0.1, 0.28, 0.19], [0.15, 0.35, 0.24], [0.225, 0.425, 0.28], [0.3, 0.5, 0.32], [0.334, 0.57, 0.36], [0.332, 0.65, 0.42], [0.31, 0.72, 0.47],
+                   [0.255, 0.77, 0.52], [0.19, 0.765, 0.57], [0.137, 0.725, 0.61], [0.15, 0.8, 0.66], [0.158, 0.865, 0.72], [0.125, 0.905, 0.78], [0.085, 0.895, 0.83], [0.07, 0.95, 0.88], [0.03, 0.99, 0.94], [0.002, 1]];
+// A leaflet of the Creeping Oregon Grape: a blunt egg with a square foot, and seven shallow scallops a side, each ending in a small
+// spine that points out and on (239252107, 141256123; larger and fewer in 329357419).
+const _LR_HOLLY = (function () {
+  const at = [[0, 0.012], [0.02, 0.13], [0.06, 0.225], [0.13, 0.29], [0.25, 0.325], [0.38, 0.33], [0.52, 0.315], [0.66, 0.275], [0.79, 0.205], [0.89, 0.13], [0.96, 0.065], [1, 0.002]], out = [[0.012, 0], [0.13, 0.012]];
+  const wide = (y) => { let i = 1; while (i < at.length - 1 && at[i][0] < y) i++; const a = at[i - 1], b = at[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); };
+  for (const y of [0.075, 0.19, 0.32, 0.46, 0.6, 0.735, 0.865]) {
+    out.push([wide(y - 0.05) - 0.014, y - 0.05], [wide(y - 0.014) - 0.002, y - 0.014], [wide(y) + 0.026, y + 0.014], [wide(y + 0.02) - 0.012, y + 0.02]);
+  }
+  out.push([0.075, 0.95], [0.022, 0.975], [0.002, 1]);
+  return out;
+})();
 
 const LEAF_BASE = {
   gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, stray: 0.8, flip: 0.1, climb: 0.3, stalk: 0.2,
@@ -386,6 +417,41 @@ const LEAF_BY_SPECIES = {
   'acer glabrum': { gap: 0.045, side: 0.1, stalk: 0.75, lean: 1.0, weight: 0.6, light: 0.95, gloss: 0.4, back: [1.6, 1.5, 1.95], stalkCol: '#ab8058',
     leaf: { shape: _LR_GLABRUM, vein: 'palm', lobe: [0.72, 1.45], veins: 7, pale: 0.42, quilt: 0.05, sunk: 0.12, droop: 0.35, fold: 0.18 },
     twig: { col: '#84403f', old: '#7f6a64', green: '#8c4a45', r: 0.0014 }, bud: { len: 0.007, wid: 0.0036, col: '#a3303a', lean: 0.1 } },
+  // V5.18. Five shallow lobes as broad as a hand, soft and quilted, lying level one over the next on long stalks (690217437,
+  // 706338737, 317422173); three fans at one point, dark and shining with pale veins, on a pink stalk (519294741, 310253516);
+  // holly's leaflets in twos and threes, dull, red at the joints, a few leaves of any patch scarlet (261224225, 655362005).
+  'rubus parviflorus': { gap: 0.05, side: 0.2, angle: 0.75, aspect: 0.9, least: 2.1, stalk: 0.55, lean: 1.2, weight: 1.0, light: 1.5, stray: 0.5, flat: 0.75, flip: 0.05, gloss: 0.08, back: [1.3, 1.25, 1.45], stalkCol: '#a59a5c',
+    leaf: { shape: _LR_THIMBLE, other: [_LR_THIMBLE_BROAD, 0.45], ruled: 0.9, vein: 'palm', lobe: [0.87, 1.75], veins: 8, pale: 0.3, quilt: 0.14, sunk: 0.1, net: 0.35, droop: 0.35, fold: 0.12, cup: 0.06, wave: 0.03 },
+    twig: { col: '#8a7267', old: '#7d685d', green: '#96904e', r: 0.0021, zig: 0.02 }, bud: { len: 0.009, wid: 0.0044, col: '#7c5e50', lean: 0.5 } },
+  'rhus aromatica': { parts: null, gap: 0.017, side: 0.055, angle: 0.8, aspect: 0.75, stalk: 0.42, lean: 1.0, weight: 0.3, light: 0.9, stray: 0.9, flat: 0.5, flip: 0.1, gloss: 0.52, back: [1.45, 1.4, 1.6], stalkCol: '#b4735e',
+    leaf: { shape: _LR_SUMAC, ruled: 0.7, vein: 'palm', lobe: 1.42, veins: 5, pale: 0.4, quilt: 0.02, sunk: 0.04, droop: 0.35, fold: 0.22, cup: 0.12 },
+    twig: { col: '#96806a', old: '#877c72', green: '#9a8560', r: 0.0013, zig: 0.024 }, bud: { len: 0.0022, wid: 0.0016, col: '#7a4a38', lean: 0.6 } },
+  'mahonia repens': { gap: 0.022, side: 1, angle: 0.8, aspect: 1.1, least: 1.25, stalk: 0.14, lean: 1.15, weight: 0.25, light: 0.85, stray: 1.1, flat: 0.5, flip: 0.06, gloss: 0.3, dark: 0.6, back: [1.32, 1.29, 1.42], stalkCol: '#997058', ribCol: '#a55f50', aged: [0.2, '#8d9c40'],
+    winter: [1.2, 0.54, 1.12], rust: '#642c3a', hang: 0.35,
+    parts: { pairs: [[0.18, 1.3, 0.95], [0.49, 1.2, 1]], len: 0.375, end: 0.72, last: 1.08 },
+    leaf: { shape: _LR_HOLLY, ruled: 0.4, vein: 'pinnate', veins: 5, pale: 0.3, quilt: 0.04, sunk: 0.08, net: 0.3, droop: 0.25, fold: 0.2, cup: 0.05, wave: 0.085 },
+    twig: { col: '#89675a', old: '#786356', green: '#8f7359', r: 0.0019, zig: 0.02 }, bud: { len: 0.007, wid: 0.004, col: '#8a5a3c', lean: 0.2 } },
+  // Eleven to fifteen narrow leaflets to a leaf, folded and arched, sharply toothed, dark and shining, on a reddish rib (316248636,
+  // 448302325); broad ovals with their veins sunk in curves, crowded to the shoots' ends (86841226, 400491517, 146781497).
+  'sorbus scopulina': { gap: 0.036, side: 0.17, angle: 0.75, aspect: 0.85, least: 1.75, stalk: 0.16, lean: 0.95, weight: 0.5, light: 1.1, stray: 0.6, flat: 0.6, flip: 0.08, gloss: 0.42, back: [1.4, 1.35, 1.55], stalkCol: '#a3805a', ribCol: '#a58a5a',
+    parts: { pairs: [[0.1, 1.2, 0.76], [0.25, 1.2, 0.9], [0.4, 1.17, 0.98], [0.55, 1.13, 1], [0.7, 1.08, 0.97], [0.84, 1.0, 0.92]], len: 0.27, end: 0.92, last: 0.98 },
+    leaf: { wide: 0.36, peak: 0.45, foot: 0.24, base: 0.8, tip: 0.95, point: 0.05, teeth: 16, bite: 0.024, from: 0.2, veins: 9, pale: 0.25, fine: 0.4, quilt: 0.03, sunk: 0.05, droop: 0.5, fold: 0.34 },
+    twig: { col: '#7d564a', old: '#8a857a', green: '#98824f', r: 0.0026, zig: 0.014 }, bud: { len: 0.012, wid: 0.0052, col: '#5e3430', lean: 0.12 } },
+  'endotropis alnifolia': { gap: 0.013, side: 0.085, angle: 0.75, aspect: 0.8, bare: 0.45, stalk: 0.16, lean: 1.0, weight: 0.28, light: 1.1, stray: 0.8, flat: 0.55, flip: 0.1, gloss: 0.42, back: [1.4, 1.35, 1.55], stalkCol: '#a3a35c', new: '#83ad48', early: 0.6,
+    leaf: { wide: 0.54, peak: 0.5, foot: 0.12, base: 0.75, tip: 0.72, point: 0.045, teeth: 24, bite: 0.009, vein: 'arc', veins: 7, pale: 0.3, quilt: 0.1, sunk: 0.26, droop: 0.4, fold: 0.2 },
+    twig: { col: '#6f6055', old: '#77706a', green: '#a0a45a', r: 0.0015, zig: 0.018 }, bud: { len: 0.006, wid: 0.0026, col: '#6a4a38', lean: 0.2 } },
+  // One to three handfuls of leaves up a wand, coarsely toothed above the middle (92781087); a low bush's thick little paddles, dull
+  // blue-green, netted, with a rosy edge (246742948, 206078331); small leathery ovals in close pairs, standing half up (187620436).
+  'spiraea betulifolia': { gap: 0.016, side: 1, aspect: 0.62, stalk: 0.09, lean: 0.95, weight: 0.25, light: 1.2, stray: 0.8, flat: 0.45, flip: 0.08, gloss: 0.14, back: [1.35, 1.3, 1.55], stalkCol: '#9c7a52',
+    leaf: { wide: 0.66, peak: 0.52, foot: 0.12, base: 0.85, tip: 0.6, teeth: 10, bite: 0.05, twice: true, from: 0.36, veins: 6, pale: 0.25, quilt: 0.14, sunk: 0.12, droop: 0.25, fold: 0.16 },
+    twig: { col: '#7d594b', old: '#776056', green: '#8a5e46', r: 0.0011, zig: 0.01 }, bud: { len: 0.0035, wid: 0.002, col: '#7a4a34', lean: 0.4 } },
+  'vaccinium uliginosum': { gap: 0.0072, side: 0.024, angle: 0.75, aspect: 0.72, stalk: 0.05, lean: 0.8, weight: 0.12, light: 1.2, stray: 0.9, flat: 0.35, flip: 0.14, gloss: 0.08, through: 0.3, back: [1.5, 1.45, 1.6], stalkCol: '#a8705a',
+    leaf: { wide: 0.6, peak: 0.6, foot: 0.08, base: 0.85, tip: 0.45, veins: 5, pale: 0.3, quilt: 0.04, sunk: 0.05, net: 0.7, droop: 0.1, fold: 0.12, cup: 0.08 },
+    twig: { col: '#7d665c', old: '#6f6766', green: '#96654f', r: 0.0009, zig: 0.024 }, bud: { len: 0.0032, wid: 0.0018, col: '#a5573a', lean: 0.25 } },
+  'paxistima myrsinites': { gap: 0.0085, side: 0.036, angle: 0.65, aspect: 0.62, stalk: 0.04, lean: 0.85, weight: 0.08, light: 1.1, stray: 0.7, flat: 0.2, flip: 0.05, gloss: 0.5, through: 0.2, dark: 0.76, back: [1.25, 1.2, 1.3], new: '#a9bf52', aged: [0.018, '#b8883e'],
+    winter: [1.0, 0.8, 0.66], hang: 0.2,
+    leaf: { wide: 0.54, peak: 0.56, foot: 0.12, base: 0.8, tip: 0.55, teeth: 5, bite: 0.022, from: 0.5, veins: 4, pale: 0.3, quilt: 0.03, sunk: 0.05, droop: 0.05, fold: 0.24, cup: 0.1 },
+    twig: { col: '#77554a', old: '#6c584d', green: '#9a9a55', r: 0.0009, zig: 0.012 }, bud: { len: 0.0022, wid: 0.0012, col: '#8a6a3c', lean: 0.3 } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
   'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,
@@ -415,6 +481,9 @@ const LEAF_TINTS = {
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],
   'crataegus chrysocarpa': [1.58, 1, 1.93], 'crataegus douglasii': [0.95, 0.93, 1.15], 'dasiphora fruticosa': [0.89, 1, 1.13],
   'juniperus scopulorum': [1.66, 1.46, 1.42], 'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
+  'endotropis alnifolia': [1.13, 1, 1.7], 'mahonia repens': [1.11, 1, 1.76], 'paxistima myrsinites': [1.03, 1, 1.13], 'rhus aromatica': [1.03, 1, 2.2],
+  'rubus parviflorus': [0.88, 1, 2.3], 'sorbus scopulina': [1.1, 1, 1.53], 'vaccinium uliginosum': [1.08, 1, 2.28],
+  'spiraea betulifolia': [1.7, 1.35, 1.95],                       // (nobody has photographed it in summer: two thirds of the way to its kin's green, Spiraea alba's)
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
   'pinus contorta': [1.5, 1.7, 2.95], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
   'populus angustifolia': [1.04, 1, 1.21], 'populus balsamifera': [1.43, 1, 1.1], 'populus deltoides': [1.02, 1, 1.64], 'populus tremuloides': [1.3, 1, 1.09],

@@ -171,10 +171,41 @@ class TestTheOutsideSearch(_InPrairieton):
                          ("near",) + ("12 Main Street, Leduc, Alberta",) * 2)
 
     def test_a_street_in_pieces_is_one_row(self):
-        piece = dict(self.STREET, lat=53.2604, label="Main Street, Leduc, "
-                                                     "Alberta, T9E 1B7, Canada")
-        self.assertEqual(len(ab.settle("12 Main Street, Leduc", [],
-                                       [self.STREET, piece])), 1)
+        """However far apart they lie: four rows of the same words were
+        offered for one boulevard, and nobody could have told which was
+        theirs. The map goes to the middle one, as near as all of them fit."""
+        def piece(lng, half=0.001):
+            return dict(self.STREET, lng=lng, label="Main Street, Leduc, "
+                        "Alberta, T9E 1B7, Canada",
+                        box=["53.2599", "53.2601", str(lng - half),
+                             str(lng + half)])
+        rows = ab.settle("12 Main Street, Leduc", [], [
+            piece(-113.57), piece(-113.545), piece(-113.55), piece(-113.53)])
+        self.assertEqual([r["label"] for r in rows],
+                         ["12 Main Street, Leduc, Alberta"])
+        self.assertEqual(rows[0]["lng"], -113.55)
+        self.assertEqual(rows[0]["box"], (53.2599, 53.2601, -113.571, -113.529))
+        self.assertEqual(ab.view_of(rows[0]), (53.26, -113.55, 16))
+        elsewhere = dict(self.STREET, label="Main Street, Calmar, Alberta")
+        self.assertEqual(len(ab.settle("12 Main Street", [],
+                                       [self.STREET, elsewhere])), 2)
+
+    def test_the_view_is_the_place_s_own(self):
+        """A street, all of it, but never so far off that a lot is a speck,
+        nor so near that no name is in sight; a town from further off; and
+        beside a number that is known, as near as to a pin."""
+        def zoom(across, rank=26, **more):
+            return ab.view_of(dict(self.STREET, rank=rank, box=[
+                53.26, 53.26, -113.55 - across / 2, -113.55 + across / 2],
+                **more))[2]
+        self.assertEqual([zoom(a) for a in (0.0, 0.002, 0.005, 0.01, 0.3)],
+                         [18, 18, 17, 16, 16])
+        self.assertEqual([zoom(a, rank=16) for a in (0.0, 0.03, 0.1, 9.0)],
+                         [16, 14, 13, 12])
+        self.assertEqual(ab.view_of(self.STREET)[2], 18, "a point has no size")
+        beside, = ab.find("10499 81 Avenue")
+        self.assertEqual((beside["match"], ab.view_of(beside)[2]),
+                         ("near", 19))
 
     def test_a_town_has_no_address_to_keep(self):
         row, = ab.settle("Leduc", [], [

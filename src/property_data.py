@@ -28,7 +28,7 @@ import urllib.request
 from datetime import date, timedelta
 from typing import Optional
 
-from src.climate import get_zone
+from src.climate import ARCHIVE_MODEL, get_zone
 from src.http_utils import http_get_json
 from src.projection import M_PER_DEG_LAT
 from src.resources import resource_path
@@ -89,9 +89,9 @@ def fetch_rainfall(lat: float, lng: float, years: int = 10) -> Optional[dict]:
         return normal
 
     # 2. Secondary — live ERA5-Land reanalysis for out-of-coverage pins.
-    #    Request the 9 km ERA5-Land model explicitly (the archive default is
-    #    the coarser ~25 km ERA5) and let the API derive local day
-    #    boundaries so daily totals are not split across the UTC midnight.
+    #    The model by name (``climate.ARCHIVE_MODEL`` says why that one), with
+    #    the API deriving local day boundaries so daily totals are not split
+    #    across the UTC midnight.
     today = date.today()
     end_d = date(today.year - 1, 12, 31)
     start = date(end_d.year - years + 1, 1, 1)
@@ -102,7 +102,7 @@ def fetch_rainfall(lat: float, lng: float, years: int = 10) -> Optional[dict]:
         # rain_sum alongside the total gives a *measured* rain/snow split: snow
         # water-equivalent = precipitation_sum − rain_sum. precipitation_sum
         # stays the headline total (liquid-water equivalent).
-        "&daily=precipitation_sum,rain_sum&models=era5_land&timezone=auto"
+        f"&daily=precipitation_sum,rain_sum&models={ARCHIVE_MODEL}&timezone=auto"
     )
     # The archive API ships ~10 years of daily data per call; the
     # default 8 s timeout is borderline on slower connections, so give
@@ -203,7 +203,9 @@ def _parse_rainfall(data: dict) -> Optional[dict]:
         if have_split:
             r = rains[i]
             monthly_rain[month - 1] += r if r is not None else 0.0
-    n_years = len(annuals) or 1
+    if not annuals:
+        return None                 # blanks for every day are not a dry decade
+    n_years = len(annuals)
     monthly_mean = [round(monthly[i] / n_years, 1) for i in range(12)]
     annual_mean  = round(sum(annuals.values()) / n_years, 1)
     result = {
@@ -793,6 +795,7 @@ def geocode_address(query: str, limit: int = 6,
             "lng": lng,
             "house_number": house_number,
             "rank": it.get("place_rank"),    # a street is 26, a house 30
+            "box": it.get("boundingbox"),    # south, north, west, east
         }))
 
     out.sort()

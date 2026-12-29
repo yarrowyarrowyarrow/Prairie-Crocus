@@ -239,7 +239,7 @@
   }
 
   HAND_MODELS['yucca glauca'] = {
-    key: 'yucca glauca', variants: 2, leaf: GREEN, skin: 'glaucous', wind: 0.02, stage: stage, card: { texel: 0.0025 }, build: build };
+    key: 'yucca glauca', variants: 2, leaf: GREEN, wind: 0.02, stage: stage, card: { texel: 0.0025 }, build: build };
 
   if (typeof module !== 'undefined') module.exports = { stage, STAGES };
 })();

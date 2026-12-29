@@ -68,6 +68,10 @@
 //           photograph shows the sky through it (V4.76)
 //   per     how many twigs of leaves an end carries, where that is not
 //           HABIT_PER_END's: fewer, and the same leaves are on more, smaller ends
+//   sky     how far its leafy ends face the sky and not out from the plant, of
+//           1.3: 0.7 where a row does not say. What a person looks down on lays
+//           its leaves flat to the light, and upright ones let the ground through
+//           (V5.18; `faceUp` in 03d-woody.js, as a tree's kind of crown gives it)
 // and a tree's, whose trunk runs on up through its crown:
 //   limbs   how many main limbs one trunk has when grown
 //   limb    how steeply the lowest and the topmost leave it, radians up
@@ -138,6 +142,20 @@ const HABITS = {
   // shrub of many straight stems spreading as they rise (198301783).
   'acer negundo': { pair: true, thick: 1.5, uneven: 0.7, limbs: 14, limb: [0.2, 0.8], top: 0.66, bole: 0.3, angle: 0.75, crook: 0.26, up: 0.5, droop: 0.35, clump: 0.13, jut: 0.28, sway: 0.02 },
   'acer glabrum': { pair: true, foot: 0.22, uneven: 0.7, rise: 0.3, share: [0.36, 0.48], angle: 0.5, crook: 0.08, up: 1, clump: 0.14, jut: 0.25, wand: 0.1 },
+  // V5.18. A thicket of slim canes, each from the root, tall in the middle and stepping down to the grass (690217437, 317422173); a
+  // low dome of crooked grey stems (532924496, 172993934); a patch of short stems, their leaves laid flat over one another to the
+  // sky (295465757, 251053000, 261224225); a few leaning stems under a broad open crown, its leaves in tufts at the ends (82337659,
+  // 175472592).
+  'rubus parviflorus': { stems: 2, foot: 0.7, uneven: 0.45, thick: 0.42, angle: 0.45, per: 3, roof: 0.8, open: 1.45 },
+  'rhus aromatica': { stems: 2, foot: 0.7, uneven: 0.5, thick: 0.8, rise: 0.05, first: 0.18, share: [0.34, 0.46], angle: 0.75, part: 0.5, crook: 0.18, up: 1.2, fill: 0.3, lobe: 0.2, clump: 0.16, jut: 0.22, wand: 0.03, open: 1.4 },
+  'mahonia repens': { stems: 1.2, foot: 0.5, uneven: 0.8, thick: 0.2, first: 0.25, angle: 0.65, crook: 0.08, up: 1.1, droop: 0, sky: 1.05, fill: 0.5, lobe: 0.1, clump: 0, jut: 0, wand: 0.12, per: 2, open: 2.1 },
+  'sorbus scopulina': { foot: 0.26, uneven: 0.8, thick: 0.95, rise: 0.25, first: 0.36, share: [0.3, 0.42], angle: 0.6, part: 0.4, crook: 0.1, up: 0.9, fill: 0.55, lobe: 0.22, clump: 0.24, jut: 0.4, wand: 0.18, open: 0.5 },
+  // Long arching shoots off a bushy middle (41864569, 146781497); a stand of slim wands (92781087); a low bush of many crooked twigs
+  // (206763793, 475491550); and a close dome whose every shoot stands up (449334185, 187620436).
+  'endotropis alnifolia': { stems: 1.2, foot: 0.25, uneven: 0.6, thick: 0.85, rise: 0.3, share: [0.3, 0.42], angle: 0.75, crook: 0.12, up: 0.5, droop: 0.12, fill: 0.55, clump: 0.14, jut: 0.24, wand: 0.14 },
+  'spiraea betulifolia': { stems: 1.6, foot: 0.85, uneven: 0.6, thick: 0.5, angle: 0.4, per: 5, roof: 0.45 },
+  'vaccinium uliginosum': { stems: 1.4, foot: 0.58, uneven: 0.7, thick: 0.65, rise: 0.2, first: 0.15, share: [0.34, 0.46], angle: 0.7, part: 0.5, crook: 0.2, up: 0.9, fill: 0.5, lobe: 0.24, clump: 0.17, jut: 0.2, wand: 0.1, open: 0.75 },
+  'paxistima myrsinites': { stems: 1.15, pair: true, foot: 0.7, uneven: 0.45, thick: 0.6, rise: 0.05, first: 0.1, share: [0.4, 0.5], angle: 0.65, crook: 0.1, up: 0.85, droop: 0.2, fill: 0.4, lobe: 0.14, clump: 0.14, jut: 0.14, wand: 0.05 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
   // V5.19. A few short twisted trunks from one foot, bare below, crooked to their ends (110262286, 243209617, 261097519); a broom
   // of straight stems (251213566, 325399794); a dome of thin ones from one crown (418361662, 11161005); and upright wands (243979548).
@@ -564,6 +582,7 @@ function _hbSizes(G, low, bare) {
 // a tree's that stands on several.
 function _hbShrub(G, hb) {
   const P = G.P, rng = G.rng, { H, R } = P, N = _wdClamp(Math.round((P.trunks || P.stems) * (hb.stems || 1)), 1, WOODY_STEMS_MAX);
+  if (hb.sky != null) P.faceUp = hb.sky;
   if (hb.roof) { const env = G.env; G.env = (t) => env(t) * Math.pow(_wdClamp((1 - t) / hb.roof, 0, 1), 1 / HABIT_ROOF); }
   const foot = (P.trunks ? P.base : P.clear) * H || 0, h = _hbSizes(G, foot && foot + 0.4 * G.P.gain * (P.sprig ? P.sprig.h : P.spray.h * P.L), foot);
   const many = Math.max(N * 2, Math.round(P.cards / (hb.per || HABIT_PER_END[P.trunks ? 'tree' : 'shrub'])));

@@ -33,7 +33,7 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 
 | Feature | Useful now? | Why |
 |---|---|---|
-| **Finding the yard** | Yes, since this release | Every address in Edmonton is in the app now, looked up on your own computer. Forty real ones were tried: all forty found, where 21 were before |
+| **Finding the yard** | Yes, since this release | Every address in Edmonton is in the app now, looked up on your own computer. Forty real ones were tried: all forty found, where 21 were before. In St. Albert or Sherwood Park a house it does not know gives you its street, and asks you to click the yard |
 | **Drawing the yard** | Yes, since this release | It keeps every corner, and each side's length stands beside the pointer. A building or a deck can be typed as length by width; **the yard itself still cannot**, and that is what a person with a lot plan in hand will want |
 | **Scan this area** | Yes, very | One click puts the house, the garage, the trees and the neighbours on the map in one to eight seconds, with the heights the City measured. Your own come first in the list |
 | **Plan my yard** | Yes, very, **in a bed you have drawn** | A plan in seconds that fills each bed, keeps to a budget, leaves the way past the house open, puts tall plants behind low ones and low ones under a tree, and says in plain words what it did and could not do. Its weak spot is a deep front bed: the half along the street comes out low and bare |
@@ -41,13 +41,14 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 | **The printed plan** | Yes, very | Ten to fifteen pages in a second: the drawing, what to buy with a photograph, a price and where, each bed on a grid to plant from, the first years' work. For some people this alone is the app |
 | **Water off the roof** | Yes, very | Put a downspout on a wall and it says how much comes down it, where it runs on your own ground, whether it ends at the neighbour's or the house, and offers a rain garden of the right size, an extension or a barrel. About seven answers in ten are new: they had been read from old contour lines, and the ground as the City measured it in 2025 says otherwise |
 | **Rain and snow** | Yes, new | The year is a picture now, and the shower and the snowfall in 3D look like weather |
+| **Frost, cold and snow** (*Site Info*) | Yes, since this release | One line to plant by: *"Frost-free from about May 15 to September 16."* Until now the date changed to April 30 as soon as the weather service answered, and under *Details* every yard in Edmonton was told it has no snow worth the name. The service sends blanks, and the app had read them as "none" |
 | **Slope** | Yes, since this release | It was an engineer's form. Now: *"Your front yard falls about 65 cm toward the street. Beside the house, on its east side, the ground falls toward it, about 5 cm in 2 m."* On a ravine lot it showed why rain runs at the house from two sides |
 | **Sun and shade** | Mostly | Drag the clock and every shadow moves, from real roofs and real trees. Between tall houses it is the best answer there is to "which of my beds is dark". The words *full sun* and *full shade* are too dark by half: see below. It opens on December in December, when people are planning July |
 | **Wind** | **The weakest.** True since this release, and of little use on a city lot | It had left out the house, the garage and the fence; it counts them now. But between close houses nearly everything is one colour, and its two pictures (shelter, drifting snow) look alike. It wants what Slope got: a sentence saying which corner is calm and which is not. Leave it behind *Advanced tools*, where it is |
 | **3D: looking** | Yes, when there are beds | From the house, over a deck or through a back door, is the picture to show people first. A scanned yard has its own street now, with real roofs on it |
 | **3D: walking and flying** | Yes, for delight | A gardener walks in from the street, and through the fence now. The bee's count of nectar, flower by flower, is the one thing nobody else has |
 | **3D: the Flyover** | Yes, since this release | It goes round the garden, close, over the roofs and not round them |
-| **Saving and losing** | Yes, very | I killed the app with a plan unsaved. The next start offered it back, by name, at the top |
+| **Saving and losing** | Yes, very, since this release | I killed the app with a plan unsaved. The next start offered it back, by name, at the top. But *Open…* over unsaved work threw it away without a word, a plan of 279 plants. It asks now, and offers to save it |
 
 ## What matters most
 
@@ -178,8 +179,9 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
   and a plan puts it in the house's. No plant's sun needs say where they came from.
 - **Whether the people who live there agree.** Nobody has stood in any of these yards with the page in hand. Ask
   the first ones: *does the ground beside your house really fall that way?*
-- **The weather service**, which was too busy to answer here but for two winds. The app says so when that happens
-  and shows Edmonton's typical figures.
+- **Most yards with the weather service answering.** It was too busy until my last hours, and the app then says so and
+  shows Edmonton's typical figures. When it did answer, two of its figures were wrong on the page (above, *Frost, cold
+  and snow*). Both are mended, but I have seen it with three yards and not with nine.
 
 ## For the first people you ask
 
