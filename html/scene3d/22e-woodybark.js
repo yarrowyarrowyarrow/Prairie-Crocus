@@ -86,7 +86,7 @@ const WOODY_BARKS = {
   // 357216792 (red-brown wands in winter, white buds pressed to them), and the last one's old wood.
   'salix exigua': {
     lift: 1.25,
-    twig: ['#94573a', 0.0014, 0.0032],
+    twig: ['#80655c', 0.0014, 0.0032],
     looks: [{ sheet: 'smooth', face: ['#ab9d80', '#8a7c64'], under: '#bbae90', mark: '#655842' }],
   },
   // 341676603 and 419191264 (tan and grey-brown stems a few millimetres thick, the thinnest red-brown).

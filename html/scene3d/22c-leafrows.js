@@ -303,14 +303,14 @@ const LEAF_BY_SPECIES = {
   'salix petiolaris': { gap: 0.0095, stalk: 0.1, back: [1.9, 1.85, 2.6], gloss: 0.4, leaf: { wide: 0.17, peak: 0.42, tip: 1, point: 0.06, teeth: 16, bite: 0.006, veins: 10 }, twig: { col: '#84644f', old: '#6f5f54', r: 0.0011 } },
   // Ribbons, grey-green, all along the season's straight shoots.
   'salix interior': { gap: 0.0085, side: 0.115, aspect: 0.44, angle: 0.34, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#8c5234', old: '#a8956c', r: 0.0011 } },
-  'salix exigua': { gap: 0.0085, side: 0.105, aspect: 0.44, angle: 0.34, back: [1.15, 1.15, 1.25], gloss: 0.16, leaf: { wide: 0.075, peak: 0.5, tip: 0.95, vein: 'par', veins: 2, teeth: 0, droop: 0.35, fold: 0.2 }, twig: { col: '#94573a', old: '#a29479', r: 0.0011 } },        // greyer than the last, with silk on it (377462831, 357216792)
+  'salix exigua': { gap: 0.0085, side: 0.105, aspect: 0.44, angle: 0.34, back: [1.15, 1.15, 1.25], gloss: 0.16, leaf: { wide: 0.075, peak: 0.5, tip: 0.95, vein: 'par', veins: 2, teeth: 0, droop: 0.35, fold: 0.2 }, twig: { col: '#80655c', old: '#a29479', r: 0.0011 }, bud: { len: 0.0045, wid: 0.0018, col: '#b5aea6', lean: 0.12 } },        // greyer than the last, with silk on it (377462831, 357216792)
   'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
   // V5.19. Widest above the middle, plain to a third of the way up and saw-toothed over it, dark and leathery, and here and there a
   // straight thorn (368778585, 45568354, 169516516, 341376737); and small, grey with down, held up close to the twig (301972367, 430159382, 547708711).
   'crataegus douglasii': { stalk: 0.2, gloss: 0.5, weight: 0.35, back: [1.35, 1.3, 1.4], leaf: { wide: 0.64, peak: 0.6, foot: 0.03, tip: 0.5, base: 0.75, teeth: 9, bite: 0.075, from: 0.36, veins: 5, pale: 0.22, quilt: 0.05, sunk: 0.17, fold: 0.18 },
     twig: { col: '#6d5b51', old: '#857c73', r: 0.0014, spines: { each: 1, few: 0.2, len: 0.024, wide: 0.0010, col: '#5b3a30' } }, bud: { len: 0.0035, wid: 0.0034, col: '#7a3428', lean: 0.8 } },
   'salix brachycarpa': { gap: 0.0082, side: 0.046, angle: 0.5, stalk: 0.05, lean: 0.62, weight: 0.12, light: 0.4, flat: 0.25, flip: 0.24, gloss: 0.08, through: 0.32, back: [1.3, 1.3, 1.42],
-    leaf: { wide: 0.38, peak: 0.5, foot: 0.1, base: 0.85, tip: 0.6, veins: 6, pale: 0.24, quilt: 0.05, droop: 0.1, fold: 0.22 }, twig: { col: '#75655a', old: '#857a72', green: '#a79a8a', r: 0.0013 } },
+    leaf: { wide: 0.38, peak: 0.5, foot: 0.1, base: 0.85, tip: 0.6, veins: 6, pale: 0.24, quilt: 0.05, droop: 0.1, fold: 0.22 }, twig: { col: '#75655a', old: '#857a72', green: '#a79a8a', r: 0.0013 }, bud: { len: 0.0032, wid: 0.0014, col: '#7b5f51', lean: 0.15 } },
   'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
   'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
   'symphoricarpos albus': { },

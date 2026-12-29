@@ -307,8 +307,8 @@
   const pod = (B, ...a) => handPod(B.pig, ...a);
   const frill = (B, ...a) => handFrill(B.pig, ...a);
   // The Narrow-leaf Willow (V5.16): the Sandbar Willow's catkins, for the two were one species until lately, on its own greyer
-  // twigs (yellow, in twos and threes at the ends of leafy shoots: 377462831, 36452549, 110211684; in seed 117732926).
-  KINDS['salix exigua'] = { ...KINDS['salix interior'], twigA: '#a29479', twigB: '#94573a' };
+  // twigs, silver at their buds in winter (357216792); yellow, in twos and threes at the ends of leafy shoots (377462831, 36452549, 110211684; in seed 117732926).
+  KINDS['salix exigua'] = { ...KINDS['salix interior'], twigA: '#a29479', twigB: '#80655c' };
   // The cottonwoods and the Peach-leaved Willow (V5.17).
   const BALSAM = KINDS['populus balsamifera'], SANDBAR = KINDS['salix interior'];
   KINDS['populus deltoides'] = { ...BALSAM, wood: [0.0030, 0.0022], rest: [0.0155, 0.0032], tipBud: [0.019, 0.0038, 0.0066],
@@ -349,7 +349,7 @@
       fruit: { female: { full: true, off: 0.85, lift: 0.2, len: [0.010, 0.016], bend: 0, axis: 0.0014, pods: 28, light: 20, pod: [0.0064, 0.0016], belly: 0.36, stem: 0.0003, sweep: [1.6, 0.25], taper: 0.15, burst: [1, 2, 1] } },
     },
     sit: { rest: [0.95, 900, 0.6], bud: [0.95, 900, 1], flower: [0.45, 900, 0.62], fruit: [0.4, 900, 0.62] }, ends: { bud: 0.8, flower: 0.5, fruit: 0.45 },
-    twigA: '#86695a', twigB: '#6b5449', scale: '#5e3426', rim: '#a06a48', silver: '#cfc6b4', stem: '#785c4e', stalk: '#a9b28c', body: '#cfcf9a', filament: '#f1ecc6', anther: '#dcc84c',
+    twigA: '#86695a', twigB: '#6b5449', scale: '#523a30', rim: '#84604e', silver: '#cfc6b4', stem: '#785c4e', stalk: '#a9b28c', body: '#cfcf9a', filament: '#f1ecc6', anther: '#dcc84c',
     young: '#aeb07a', knob: '#cfcb96', ovary: '#dcdfc6', green: '#e8ead6', beak: '#c6cf9e', rachis: '#b3bb96',
     ripe: { ovary: '#dcc6aa', green: '#e6d5bc', beak: '#c9a48a', rachis: '#b8a083' }, tan: '#dfc8ad', tanDeep: '#bb9d80' };
   let T = KINDS['salix discolor'];             // the kind being built
