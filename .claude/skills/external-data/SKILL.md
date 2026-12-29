@@ -78,6 +78,10 @@ call silently degrades to the fallback on slow connections.
 `property_data.py` is the aggregator (`fetch_all` calls each). Learn the chains —
 they encode the offline-first priority and are the model for any new source:
 
+- **The archive's model is `climate.ARCHIVE_MODEL`** wherever rain or snow is
+  asked: `era5_land` by itself has no precipitation there and answers with a
+  blank for every day (F502, V5.13). **A blank is not a zero**: hand it on as
+  `None`, and say nothing of what it would have told.
 - **`fetch_rainfall`**: bundled EC climate normal within `_NORMAL_MAX_KM` (150
   km) → live Open-Meteo ERA5-Land (10-yr mean, labelled *not a normal*) →
   nearest EC normal regardless of distance (last-resort offline).
