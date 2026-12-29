@@ -161,7 +161,8 @@ class TheBodies(unittest.TestCase):
                     self.assertLessEqual(g["trunks"], 3)
 
     def test_a_shrub_in_its_pot_has_a_few_thin_stems(self):
-        """One stem as thick as a thumb had all of a dogwood's leaves on it."""
+        """One stem as thick as a thumb had all of a dogwood's leaves on it.
+        As it is drawn: a body is built at the size next above the plant's own."""
         seen = 0
         for n, g, p in self._each(1, crown=False):
             if not g["habit"] or p["drawn"]["stems"] < 4:
@@ -169,7 +170,7 @@ class TheBodies(unittest.TestCase):
             seen += 1
             with self.subTest(n):
                 self.assertGreaterEqual(len(g["feet"]), 2)
-                self.assertLess(2 * max(g["feet"]), 0.0125)
+                self.assertLess(2 * max(g["feet"]) * p["height_m"] / g["H"], 0.0115)
         self.assertGreater(seen, 20)
 
     def test_nothing_flowers_the_summer_it_is_planted_but_what_does_in_its_pot(self):
