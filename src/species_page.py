@@ -146,12 +146,17 @@ class SpeciesPage(QWidget):
         self._swap_btn = None
         if actions:
             from src.place_action import PlaceButton
-            row = QHBoxLayout()
+            self._line = row = QHBoxLayout()
             row.setSpacing(6)
             self._place_btn = PlaceButton("plant")
             self._place_btn.clicked.connect(
                 lambda: self._row and self.place_requested.emit(self._row))
             row.addWidget(self._place_btn, 1)
+            self._others = QWidget()
+            others = QHBoxLayout(self._others)
+            others.setContentsMargins(0, 0, 0, 0)
+            others.setSpacing(6)
+            row.addWidget(self._others)
             self._mix_btn = QPushButton("Add to mix")
             self._mix_btn.setObjectName("speciesPageMix")
             self._mix_btn.setToolTip(
@@ -166,16 +171,16 @@ class SpeciesPage(QWidget):
                 "QPushButton:disabled { color: #7f9c82; }")
             self._mix_btn.clicked.connect(
                 lambda: self._row and self.mix_requested.emit(self._row))
-            row.addWidget(self._mix_btn)
+            others.addWidget(self._mix_btn)
             self._swap_btn = QPushButton("Swap…")
             self._swap_btn.setObjectName("speciesPageSwap")
             self._swap_btn.setToolTip(
-                "Put a plant that does a similar job here in its place, "
+                "Put a plant that suits the same spot in its place, "
                 "wherever it is in this design. Undo puts it back.")
             self._swap_btn.setStyleSheet(self._mix_btn.styleSheet())
             self._swap_btn.clicked.connect(
                 lambda: self._row and self.swap_requested.emit(self._row))
-            row.addWidget(self._swap_btn)
+            others.addWidget(self._swap_btn)
             self._actions = QWidget()
             self._actions.setLayout(row)
             outer.addWidget(self._actions)
@@ -226,6 +231,7 @@ class SpeciesPage(QWidget):
         same in both modes but for the ID line under the photographs."""
         if self._mix_btn is not None:
             self._mix_btn.setVisible(bool(on))
+            self._fit_actions()
         if bool(on) != self._advanced:
             self._advanced = bool(on)
             if self._entry:
@@ -284,6 +290,28 @@ class SpeciesPage(QWidget):
                 else f"Add {name} to the mix")
             self._swap_btn.setVisible(bool(self._placed))
             self._swap_btn.setAccessibleName(f"Swap {name} for another plant")
+            self._fit_actions()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_actions()
+
+    def _fit_actions(self):
+        """*Place* and the smaller buttons on one line, or *Place* on a line of
+        its own where they do not all fit: beside the 3D view the three were
+        squeezed until it read "lace Joe… or" (V5.13)."""
+        if self._place_btn is None:
+            return
+        shown = [b for b in (self._mix_btn, self._swap_btn) if not b.isHidden()]
+        self._others.setVisible(bool(shown))
+        edge, pad = self.layout().contentsMargins(), self._line.contentsMargins()
+        room = (self.width() - edge.left() - edge.right()
+                - pad.left() - pad.right())
+        needs = self._place_btn.minimumWidth() + sum(
+            b.sizeHint().width() + self._line.spacing() for b in shown)
+        self._line.setDirection(QHBoxLayout.Direction.LeftToRight
+                                if needs <= room
+                                else QHBoxLayout.Direction.TopToBottom)
 
     def _render(self):
         entry = self._entry

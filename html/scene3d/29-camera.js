@@ -120,7 +120,7 @@ controls.addEventListener('end', () => {
 // heights: how much of its planting an eye there would see past the houses and
 // the trees already here, and how large. So it is close to the front garden
 // while it is before the house, and to the back one behind it; it goes higher to
-// look over a roof, over the ones it crosses (`_cineOver`), lingers where there
+// look over a roof, over the ones it crosses (`_cineLift`), lingers where there
 // is much to see and is quickly past what hides it. It begins where the years,
 // which are most of the tour's story, are seen best, and is on the other side of
 // the house by the time the seasons have turned. As the trees grow it makes room
@@ -131,7 +131,7 @@ controls.addEventListener('end', () => {
 // come as it passed behind the neighbour's roofs, with the downspouts on the
 // other side of them.
 const CINE = {
-  half: 36,                                // seconds for half the way round: the years and the seasons on a quick computer, 24 and 11
+  half: 31,                                // seconds for half the way round: the years and the seasons on a quick computer, 20 and 11
   linger: 0.65, hurry: 2.4,                // its pace where most is seen, and where least
   step: 10,                                // degrees between two places looked from
   ups: [30, 36, 42, 48],                   // how high the eye stands over what it looks at, degrees

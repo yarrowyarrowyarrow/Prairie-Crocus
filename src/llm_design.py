@@ -626,12 +626,12 @@ class ScoredPositioner:
     def _pop_unused(self, lst: list):
         return self._fallback._pop_unused(lst)
 
-    def free(self, accept=None) -> list:
+    def free(self, accept=None, row=None) -> list:
         """The cells nothing is anchored at, of those ``accept`` allows: in the
-        beds short of their share while there are any (F477)."""
+        beds short of their share for ``row`` while there are any (F477)."""
         cells = [c for c in self._all if c not in self._used
                  and (accept is None or accept(c))]
-        return self._shares.first(cells) if self._shares else cells
+        return self._shares.first(cells, row) if self._shares else cells
 
     def note_anchor(self, cell: Optional[tuple], plant: dict) -> None:
         """Record an anchored group so later ``take_best`` calls can score
@@ -694,7 +694,7 @@ class ScoredPositioner:
             self._composer.target(plant) is not None
         self._room_m = room_m or self._group_m
         if self._shares:
-            accept = set(self.free(accept)).__contains__
+            accept = set(self.free(accept, plant)).__contains__
         if self._env_map is None and not composed:
             cell = self._fallback.take(zone, accept)
             if cell is not None and self._composer is not None:
@@ -1555,7 +1555,7 @@ def _place_within_boundary(project, plant_items, community_groups,
                 # Where its bed holds its crown, or the deepest left (F446).
                 if woody and line:
                     ok = line.deepest(
-                        r, positioner.free(ok), in_bed, woody_spots,
+                        r, positioner.free(ok, r), in_bed, woody_spots,
                         _plant_spacing_m(r["id"])).__contains__
                 return positioner.take_best(r, z, accept=ok, room_m=room)
             anchor = best(accept)
@@ -3106,8 +3106,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
             plan_shade.Light(project, existing_features), shares))
         shaded.append(_fit_to_shade(project, existing_features, pool, trade))
     plan_notes.note_cover(project, done, target_cover)
-    plan_notes.note_berries(project,
-                            plan_food.flowers(project, plants, company))
+    plan_notes.note_berries(project, *plan_food.said(project, plants, company))
     plan_notes.note_shade(project, *shaded)
     plan_notes.note_rust(project, _part_rust_hosts(
         project, existing_features, pool, trade))

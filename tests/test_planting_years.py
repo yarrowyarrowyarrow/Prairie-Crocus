@@ -534,6 +534,9 @@ class _Map:
     def run_js(self, js):
         self.ran.append(js)
 
+    def clear_selection(self):
+        self.ran.append("clearSelection")
+
 
 class _Main:
     def __init__(self):
@@ -621,6 +624,9 @@ class ThePage(unittest.TestCase):
         self.assertEqual(self.main._persistence.steps[-1],
                          "move to another year of planting")
         self.assertIn("Moved 1 thing to year 2", self.main._bar.said[-1])
+        # And lets go of it (V5.13): the next box drawn for the next bed had
+        # dragged this one across the yard instead.
+        self.assertEqual(self.main.map_widget.ran[-1], "clearSelection")
 
     def test_nothing_selected_says_what_to_do(self):
         self.page.split_button.click()

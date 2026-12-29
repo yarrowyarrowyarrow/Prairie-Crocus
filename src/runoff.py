@@ -245,7 +245,9 @@ def landing(lat: float, lng: float, props: dict, features,
     a building or anything else solid (it stops :data:`WALL_LEAD_M` short)
     and never past the lot line (:data:`LOT_LINE_LEAD_M` inside it, V3.87).
     ``stopped_by`` says what stopped it short ("the lot line", "the house
-    next door"), ``""`` when nothing did."""
+    next door"), ``""`` when nothing did. A rain barrel at its own foot stops
+    nothing: a diverter fills it and the pipe goes on (V5.13, F495: the barrel
+    the app itself offers left "room to lead it only 0 m out")."""
     facing = props.get("facing_deg")
     if facing is None:
         return (lat, lng), 0.0, ""
@@ -254,7 +256,8 @@ def landing(lat: float, lng: float, props: dict, features,
     b = math.radians(float(facing))
     ux, uy = math.sin(b), math.cos(b)
     solid = [([to_xy(p[1], p[0]) for p in ring], words)
-             for ring, words in _blocking_rings(features)]
+             for ring, words in _blocking_rings(
+                 f for f in features or [] if not _barrel_at(f, to_xy))]
     lot = ([to_xy(p[0], p[1]) for p in boundary]
            + [to_xy(*boundary[0])] if boundary else None)
     near = [_dist_to_ring(0.0, 0.0, xy) for xy, _w in solid]
@@ -515,13 +518,18 @@ def _structures(features) -> list:
     return out
 
 
+def _barrel_at(feature, to_xy) -> bool:
+    """Whether ``feature`` is a rain barrel at the foot of the downspout
+    ``to_xy`` measures from, within :data:`BARREL_NEAR_M`."""
+    return any(sid in _BARRELS and math.hypot(*to_xy(la, ln)) <= BARREL_NEAR_M
+               for sid, la, ln, _r in _structures([feature]))
+
+
 def barrels_at(lat: float, lng: float, features) -> int:
-    """How many rain barrels stand within :data:`BARREL_NEAR_M` of the
-    downspout at ``(lat, lng)``."""
+    """How many rain barrels stand at the foot of the downspout at
+    ``(lat, lng)``."""
     to_xy, _ = _xy(lat, lng)
-    return sum(1 for sid, la, ln, _r in _structures(features)
-               if sid in _BARRELS
-               and math.hypot(*to_xy(la, ln)) <= BARREL_NEAR_M)
+    return sum(1 for f in features or [] if _barrel_at(f, to_xy))
 
 
 def _barrel_def() -> dict:

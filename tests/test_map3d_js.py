@@ -253,6 +253,11 @@ class TestWildlifeAndWalk(unittest.TestCase):
         self.assertTrue(on.strip().endswith(");"))
         self.assertIn("false", m3.set_cinematic(False))
 
+    def test_the_next_caption_names_its_moment(self):
+        js = m3.next_caption(5, 7, 'Year "5"', "filling in")
+        self.assertEqual(js, 'window.permaCineNext && window.permaCineNext('
+                             '5, 7, "Year \\"5\\"", "filling in");')
+
     def test_set_cinematic_caption_json(self):
         js = m3.set_cinematic_caption("Year 5", "the canopy fills in")
         self.assertIn("window.permaSetCinematicCaption && "

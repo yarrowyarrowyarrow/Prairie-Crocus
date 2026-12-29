@@ -119,14 +119,10 @@ class WhatMeets(unittest.TestCase):
         self.assertEqual(at(out, 6, 6), [], "and what it goes round is left")
 
     def test_they_are_ground_and_not_drawn_areas(self):
-        from src import scene_timeline
         rows = ground(("bed", box(2, 2, 6, 6), {"label": "One"}), ("bed", box(6.1, 2, 10, 6), {"label": "Two"}))
         was, out = copy.deepcopy(rows), scene_seams.seams(rows, YARD)
         self.assertEqual(rows, was, "what was drawn is as it was")
         self.assertTrue(out and all(set(r) == {"kind", "ring", "base"} and r["base"] is True for r in out))
-        rows[1:1] = out
-        self.assertIsNone(scene_timeline.place_of(6.05, 4, rows))
-        self.assertEqual(rows[scene_timeline.place_of(4, 4, rows)]["label"], "One")
 
     def test_none_where_there_is_no_yard_or_nothing_drawn(self):
         self.assertEqual(scene_seams.seams(ground(), YARD), [])

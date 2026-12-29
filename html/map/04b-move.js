@@ -209,14 +209,6 @@ function refreshNoteSelection() {
 }
 
 // ── The press: is it on something selected? ───────────────────────────────
-function _plantUnder(lp) {
-  if (!plantLayerGroup || !map.hasLayer(plantLayerGroup)) return false;
-  return Object.keys(plantMarkers).some(function (k) {
-    var c = plantMarkers[k];
-    return c && c._containsPoint && c._point && c._containsPoint(lp);
-  });
-}
-
 function _selectedUnder(ev, latlng, lp) {
   var p = map.latLngToContainerPoint(latlng);
   return selectionMovers(false).movers.some(function (m) {
@@ -242,7 +234,8 @@ function _selPressStart(ev) {
   if (t.closest && t.closest('.leaflet-control, .sp-boundary-handle, .sp-line-handle'))
     return;
   var latlng = map.mouseEventToLatLng(ev), lp = map.mouseEventToLayerPoint(ev);
-  if (_plantUnder(lp)) return;          // the plant's drag carries the rest
+  var c = plantUnder(lp);               // 05j-plants-first.js
+  if (c && plantTakesPress(c._pd, ev)) return;    // its drag carries the rest
   if (!_selectedUnder(ev, latlng, lp)) return;
   ev.stopPropagation();
   ev.preventDefault();

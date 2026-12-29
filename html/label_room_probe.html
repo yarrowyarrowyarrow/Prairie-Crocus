@@ -133,6 +133,22 @@ async function run() {
   out.close = await look(8);
   out.closer = await look(25);
 
+  // The meadow planted, then the plants switched off and on, then taken out.
+  await zoomTo(8);
+  const meadow = async () => { await settle(); return shown()['Rain meadow']; };
+  for (let i = 0; i < 9; i++) w.placePlantMarker(1, 'Tufted Hairgrass', ...ll(42 + i * 0.75, 21), 0.6, 'grass');
+  out.planted = { close: await meadow() };
+  w.setPlantsVisible(false);
+  out.planted.off = await meadow();
+  w.setPlantsVisible(true);
+  out.planted.on = await meadow();
+  await zoomTo(25);
+  out.planted.closer = await meadow();
+  await zoomTo(8);
+  Object.keys(w.plantMarkers).forEach(id => w._removeSinglePlantMarker(id));
+  out.planted.gone = await meadow();
+  await zoomTo(25);
+
   // The L is named on itself, and a drag of its outline takes the name along.
   const nameOf = id => {
     let m = null;

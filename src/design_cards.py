@@ -191,9 +191,38 @@ def link(words: str, name: str = "", tip: str = "") -> QPushButton:
     return button
 
 
+class _Action(QPushButton):
+    """A button whose words end in "…" on a card narrower than they are: *Swap
+    Desert Shooting Star* had been cut off at both its ends (V5.13)."""
+
+    LEAST, SIDES = 96, 30                     # its padding, and a pixel each
+
+    def __init__(self, words: str):
+        super().__init__(_plain(words))
+        self._words = words
+
+    def minimumSizeHint(self) -> QSize:                  # noqa: N802 (Qt)
+        hint = super().minimumSizeHint()
+        return QSize(min(hint.width(), self.LEAST), hint.height())
+
+    def sizeHint(self) -> QSize:                         # noqa: N802 (Qt)
+        self.ensurePolished()
+        return QSize(self.SIDES + 4 + self.fontMetrics().horizontalAdvance(
+            self._words), super().sizeHint().height())
+
+    def resizeEvent(self, event):                        # noqa: N802 (Qt)
+        super().resizeEvent(event)
+        said = self.fontMetrics().elidedText(
+            self._words, Qt.TextElideMode.ElideRight,
+            event.size().width() - self.SIDES).replace(" \u2026", "\u2026")
+        if _plain(said) != self.text():
+            self.setText(_plain(said))
+            self.setToolTip("" if said == self._words else self._words)
+
+
 def action(words: str, do: bool = False) -> QPushButton:
     """A button; ``do`` for the thing most worth doing."""
-    button = QPushButton(_plain(words))
+    button = _Action(words)
     button.setStyleSheet(_DO if do else _ACTION)
     button.setAccessibleName(words)
     button.setCursor(Qt.CursorShape.PointingHandCursor)

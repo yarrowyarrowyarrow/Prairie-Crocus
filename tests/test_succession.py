@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.succession import (  # noqa: E402
     restoration_stage, year_label, successional_role, presence_factor,
+    presence_role, lives_briefly,
     timeline_max_years, years_to_maturity,
     TIMELINE_FLOOR_YEARS, TIMELINE_CAP_YEARS,
 )
@@ -76,6 +77,58 @@ class TestRole(unittest.TestCase):
             successional_role({"plant_type": "tree", "years_to_maturity": 40,
                                "permaculture_uses": "early_successional"}),
             "pioneer")
+
+
+class TestWhoDiesOfOldAge(unittest.TestCase):
+    """V5.13 (F492). The 3D told the owner that their Fireweed had "lived out
+    its years" by the fifth summer. A fireweed patch lives for decades."""
+
+    QUICK = {"permaculture_uses": "early_successional", "plant_type": "herb",
+             "years_to_maturity": 2}
+
+    def test_a_quick_starter_that_lives_long_stays(self):
+        fireweed = dict(self.QUICK, perennial_or_annual="perennial")
+        self.assertEqual(successional_role(fireweed), "pioneer")
+        self.assertEqual(presence_role(fireweed), "mid")
+        for year in range(0, 31):
+            self.assertEqual(
+                presence_factor(presence_role(fireweed), year, 2), 1.0)
+
+    def test_one_with_nothing_recorded_stays(self):
+        self.assertFalse(lives_briefly(self.QUICK))
+        self.assertEqual(presence_role(self.QUICK), "mid")
+
+    def test_an_annual_and_a_biennial_go(self):
+        for word in ("annual", "biennial", "Biennial "):
+            plant = dict(self.QUICK, perennial_or_annual=word)
+            self.assertTrue(lives_briefly(plant), word)
+            self.assertEqual(presence_role(plant), "pioneer")
+
+    def test_a_slow_tree_still_comes_up(self):
+        self.assertEqual(presence_role({"permaculture_uses": "climax"}),
+                         "climax")
+
+    def test_the_catalogues_quick_starters(self):
+        """Nothing that spreads by its roots, no shrub and no tree dies of its
+        years; every quick starter that does is recorded as living a year or
+        two."""
+        import json
+        path = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "data", "plants_master.json")
+        with open(path, encoding="utf-8") as f:
+            rows = [dict(r, perennial_or_annual=r.get("perennial_annual"))
+                    for r in json.load(f)]
+        quick = [r for r in rows if successional_role(r) == "pioneer"]
+        go = {r["common_name"] for r in quick if presence_role(r) == "pioneer"}
+        self.assertIn("Gumweed", go)
+        self.assertIn("Evening Primrose", go)
+        for name in ("Fireweed", "Canada Goldenrod", "Pearly Everlasting",
+                     "Western Wheatgrass", "Silverberry", "Trembling Aspen"):
+            self.assertIn(name, {r["common_name"] for r in quick})
+            self.assertNotIn(name, go)
+        self.assertFalse([r["common_name"] for r in quick
+                          if r["common_name"] in go
+                          and r["plant_type"] in ("tree", "shrub")])
 
 
 class TestPresence(unittest.TestCase):

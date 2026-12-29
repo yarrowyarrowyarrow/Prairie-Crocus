@@ -196,7 +196,7 @@ class GenerateDesignDialog(QDialog):
                  areas: dict | None = None, place: str = "",
                  advanced: bool = False,
                  setting: str = "front", street_side: str = "south",
-                 mulch_rings: bool = False,
+                 mulch_rings: bool = False, fullness: str = "now",
                  parent: QWidget | None = None):
         super().__init__(parent)
         self.setWindowTitle(TITLE)
@@ -219,6 +219,7 @@ class GenerateDesignDialog(QDialog):
         self._street: QComboBox | None = None
         self._more: dict = {}
         self._mulch_start = bool(mulch_rings)
+        self._full_start = fullness
         self._mulch_check: QCheckBox | None = None
         self.next_step = ""
         self.state = state_for(
@@ -436,7 +437,9 @@ class GenerateDesignDialog(QDialog):
             note.setWordWrap(True)
             note.setIndent(24)
             col.addWidget(note)
-        self._full["now"].setChecked(True)
+        # As answered last, remembered with the design like the rest: the back
+        # yard, planned after the front, came out twice as full (V5.13).
+        self._full.get(self._full_start, self._full["now"]).setChecked(True)
         self._full["summers"].setToolTip(
             "Fewer plants now, which fill in as they grow. Mulch the ground "
             "between them meanwhile.")
@@ -620,7 +623,8 @@ class GenerateDesignDialog(QDialog):
         found = (self._areas.get("ground") or {}).get(self.where())
         return found if found and found.open_m2 > 0 else self.area_m2()
 
-    def _fullness(self) -> str:
+    def fullness(self) -> str:
+        """*How full?* as ticked: a key of :data:`FULLNESS`."""
         for key, r in self._full.items():
             if r.isChecked():
                 return key
@@ -628,12 +632,12 @@ class GenerateDesignDialog(QDialog):
 
     def cover(self) -> float:
         """The cover once grown the plan aims for (PY-4)."""
-        return COVER_TARGETS[self._fullness()]
+        return COVER_TARGETS[self.fullness()]
 
     def density(self) -> str:
         """The main pass's density: 'sparse' | 'balanced' (V1.50)."""
         return dict(FULLNESS + ADVANCED_FULLNESS).get(
-            self._fullness(), "balanced")
+            self.fullness(), "balanced")
 
     def match_site(self) -> bool:
         """Whether to derive wet/dry/shaded micro-zones from the terrain and

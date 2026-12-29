@@ -202,25 +202,24 @@ class Shade(unittest.TestCase):
                            just_north(grids["caragana"]))
         self.assertGreater(just_north(grids["caragana"]), 0.0)
 
-    def test_the_timeline_names_the_fence_and_the_hedge(self):
-        from src import scene_timeline
+    def test_the_shade_over_time_knows_the_fence_and_the_hedge(self):
         from src.succession_engine import (SuccessionEngine,
                                            static_casters_from_project)
         row = next(r for r in _plants.search_plants(plant_type="wildflower")
                    if r.get("sun_requirement") == "full_sun")
         lat, lng = _P.to_latlng(0, 1.0)              # a metre north of it
-        for line, words in (
-                (self._fence("board"), "the fence"),
+        for line, what in (
+                (self._fence("board"), "fence"),
                 (_kind_line("hedge", [(-10, 0), (10, 0)],
                             hedge_kind="cotoneaster"),
-                 "the cotoneaster hedge")):
+                 "cotoneaster hedge")):
             engine = SuccessionEngine(
                 [{"plant_id": row["id"], "lat": lat, "lng": lng}],
                 static_casters=static_casters_from_project(_project(line)),
                 origin=(_LAT, _LNG))
-            shader = engine.main_shader(0, 3)
-            self.assertEqual(scene_timeline.shader_words(
-                shader, [], [], None, None), words)
+            by = engine.main_shader(0, 3)
+            self.assertEqual((by["kind"], by["what"], by["is_tree"]),
+                             ("static", what, False))
 
     def test_the_3d_and_the_shade_read_one_height(self):
         from src import scene_kinds, scene_site

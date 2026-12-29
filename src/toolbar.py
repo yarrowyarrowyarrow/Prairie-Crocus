@@ -310,7 +310,12 @@ class MainToolbar(QToolBar):
         self._act_boundary_layer = QAction("⬡ Outline", self)
         self._act_boundary_layer.setCheckable(True)
         self._act_boundary_layer.setChecked(True)
+        # Every outline since V5.13 (F497): the yard's own, and the line round
+        # each bed and path (html/map/05h-planted-areas.js).
         self._act_boundary_layer.setStatusTip("Show or hide the outlines")
+        self._act_boundary_layer.setToolTip(
+            "Show or hide the outlines: your yard's, with its lengths, and\n"
+            "the line round each bed, lawn and path. Their colours stay.")
         self._act_boundary_layer.toggled.connect(self.boundary_toggled)
         bar.addAction(self._act_boundary_layer)
 
@@ -400,6 +405,7 @@ class MainToolbar(QToolBar):
     def _on_boundary_toggled(self, checked: bool):
         if checked:
             self._uncheck_except(self._act_boundary)
+            self._act_boundary_layer.setChecked(True)   # to see what is drawn
             self.draw_boundary_requested.emit()
         else:
             self.cancel_draw_requested.emit()
@@ -425,17 +431,16 @@ class MainToolbar(QToolBar):
         else:
             self.cancel_draw_requested.emit()
 
-    def _uncheck_except(self, keep: QAction):
-        for act in [self._act_boundary, self._act_measure, self._act_annotate,
-                    self._act_select]:
+    def _uncheck_except(self, keep: QAction | None):
+        """One tool in the hand, or none: ⬚ Select is a tool too. Two of the
+        lists that said so left it out until V5.13, and it stayed lit after
+        Esc, when a drag moves the map again."""
+        for act in self._draw_group.actions():
             if act is not keep:
                 act.setChecked(False)
 
     def _on_cancel(self):
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
-        self._act_select.setChecked(False)
+        self._uncheck_except(None)
         self.cancel_draw_requested.emit()
 
     def _emit_grid_settings(self, *_):
@@ -456,12 +461,8 @@ class MainToolbar(QToolBar):
 
     def reset_draw_buttons(self):
         """Uncheck all drawing buttons (called when a draw operation completes)."""
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
+        self._uncheck_except(None)
 
     def enter_plant_mode(self):
         """Called by plant panel 'Place on Map' — visually deactivate draw buttons."""
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
+        self._uncheck_except(None)

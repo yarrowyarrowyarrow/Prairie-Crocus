@@ -7,9 +7,9 @@ iframe{width:900px;height:600px;border:0;display:block}
 <iframe id="m" src="map.html"></iframe>
 <script>
 // What was placed together picked together, a selection turned as a whole,
-// and the planted areas switched off (dev page + the harness behind
-// tests/test_selection_turn.py and tests/test_planted_areas_switch.py, V4.37,
-// F376 and F379). Drives the real map.html in a frame, as move_probe.html
+// and the planted areas and the outlines switched off (dev page + the harness
+// behind tests/test_selection_turn.py and tests/test_planted_areas_switch.py,
+// V4.37, F376 and F379; V5.13, F497). Drives the real map.html in a frame, as move_probe.html
 // does, recording every call the page makes to Python instead of sending it.
 // Results go into document.title as JSON.
 
@@ -196,6 +196,36 @@ async function run() {
   out.areas.loaded_off = on('late');
   w.setPlantedAreasVisible(true);
   out.areas.on_again = [on('meadow'), on('late'), on('bed1')];
+
+  // ── The outlines switched off (V5.13, F497) ─────────────────────────────
+  await design();
+  w.clearSelection();
+  w.loadShape(Object.assign(rect('house', LAT - D * 0.2, LNG + D, 'House'),
+                            { height_m: 5.5, caster_kind: 'building' }));
+  w.loadShape(Object.assign(rect('faint', LAT + D * 0.8, LNG - D, 'Faint'),
+                            { fill_opacity: 0.02 }));
+  const path = id => w._getShapePolygon(id).getElement();
+  const lined = id => path(id).getAttribute('stroke') !== 'none';
+  const lines = () => ['bed1', 'meadow', 'house', 'faint'].map(lined);
+  const yard = () => {
+    const b = w.boundaries[w.boundaries.length - 1];
+    return [b.layer, b.labelsLayer, b.areaLabel].map(l => !!l && w.map.hasLayer(l));
+  };
+  const L_ = out.lines = { on: lines(), yard_on: yard() };
+  w.setBoundaryVisible(false);
+  L_.off = lines(); L_.yard_off = yard();
+  L_.colour_stays = [path('bed1').getAttribute('fill') !== 'none',
+                     +path('bed1').getAttribute('fill-opacity')];
+  w.selectedItems = [{ kind: 'shape', shapeId: 'bed1' }]; w._refreshSelectionVisuals();
+  L_.picked = [lined('bed1'), path('bed1').getAttribute('stroke'), lined('meadow')];
+  w.clearSelection();
+  L_.let_go = lined('bed1');
+  w.enterShapeEditMode('bed1'); L_.corners = lined('bed1');
+  w.exitShapeEditMode(); L_.corners_done = lined('bed1');
+  await design();                            // as an undo redraws the design
+  L_.redrawn = ['bed1', 'meadow'].map(lined); L_.yard_redrawn = yard();
+  w.setBoundaryVisible(true);
+  L_.back = ['bed1', 'meadow'].map(lined); L_.yard_back = yard();
 }
 
 run().then(

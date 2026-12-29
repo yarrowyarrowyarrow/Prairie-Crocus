@@ -3,13 +3,15 @@
 You asked for the app to be used as a person would use it, on several Edmonton yards, before you put it in
 front of people ([your words](feedback/2026-12-28-a-true-use-test-and-the-precipitation.txt)). This is what
 happened. It was opened on a screen and driven with a mouse and a keyboard, nothing else, one yard after
-another, in a window the size of a laptop's. How each fault was mended is in
-[the plan](plans/V5.13-a-use-test-and-the-rain.md).
+another, in a window the size of a laptop's: **nine yards**, four typical lots drawn without the internet, then
+five real ones with it. How each fault was mended is in [the plan](plans/V5.13-a-use-test-and-the-rain.md).
 
 ## Is it ready for people?
 
-**With this release, yes, for a first handful you can talk to. With the version before it, no**: a corner
-clicked while drawing the yard was often not there, and drawing the yard is the first thing anyone does.
+**With this release, yes, for a first handful you can talk to. With the version before it, no.** A corner
+clicked while drawing the yard was often not there. Of forty real addresses nineteen were not found, and
+eighteen yards would have been planned with their front along the back lane. Finding the yard and drawing it are
+the first things anyone does.
 
 Where the app is strongest is the end of the road: the Design tab's pages, the printed plan, the 3D of a
 yard with beds in it. Where people will stop is the beginning, before there is anything to look at.
@@ -24,23 +26,27 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 3. **Say which plants are poisonous** (F248). Some twenty have a warning in their own notes and no rating, so
    the boxes for pets and for people let them in. They are named in the [backlog](BACKLOG.md)'s first table.
 4. **Decide what "full sun" means** (below, *Sun and shade*). It decides what is planted where.
+5. **Say how full the example yard should be** (below, *The example yard*). It is the first garden most people
+   will open.
 
 ## What each feature is worth today
 
 | Feature | Useful now? | Why |
 |---|---|---|
+| **Finding the yard** | Yes, since this release | Every address in Edmonton is in the app now, looked up on your own computer. Forty real ones were tried: all forty found, where 21 were before |
 | **Drawing the yard** | Yes, since this release | It keeps every corner, and each side's length stands beside the pointer. A building or a deck can be typed as length by width; **the yard itself still cannot**, and that is what a person with a lot plan in hand will want |
-| **Plan my yard** | Yes, very | A plan in two to four seconds that keeps off the house and the walks, puts tall plants behind low ones, and says in plain words what it did and what it could not do. **It needs a drawn bed**: see *What matters most* |
+| **Scan this area** | Yes, very | One click puts the house, the garage, the trees and the neighbours on the map in one to eight seconds, with the heights the City measured. Your own come first in the list |
+| **Plan my yard** | Yes, very, **in a bed you have drawn** | A plan in seconds that fills each bed, keeps to a budget, leaves the way past the house open, puts tall plants behind low ones and low ones under a tree, and says in plain words what it did and could not do. Its weak spot is a deep front bed: the half along the street comes out low and bare |
 | **The Design tab** (Overview, Through the year, Planted, Habitat, Over time, Water) | Yes: the best part of the app | One picture, one line, one next step on each card. "About 2 hours at the tap" is the kind of line people repeat to each other |
-| **The printed plan** | Yes, very | Eleven or twelve pages in a second: the drawing, what to buy with a photograph, a price and where, each bed on a grid to plant from, the first years' work. For some people this alone is the app |
-| **Water off the roof** | Yes, very | Put a downspout on a wall and it says how much comes down it (2,820 L in a 25 mm rain off the bungalow's roof), and offers a rain garden of the right size in the right place, an extension or a barrel. This works even with no internet |
+| **The printed plan** | Yes, very | Ten to fifteen pages in a second: the drawing, what to buy with a photograph, a price and where, each bed on a grid to plant from, the first years' work. For some people this alone is the app |
+| **Water off the roof** | Yes, very | Put a downspout on a wall and it says how much comes down it, where it runs on your own ground, whether it ends at the neighbour's or the house, and offers a rain garden of the right size, an extension or a barrel. About seven answers in ten are new: they had been read from old contour lines, and the ground as the City measured it in 2025 says otherwise |
 | **Rain and snow** | Yes, new | The year is a picture now, and the shower and the snowfall in 3D look like weather |
-| **Sun and shade** | Yes, for buildings and trees | Drag the clock and every shadow moves. Between tall houses it is the best answer there is to "which of my beds is dark". It opens on December in December, when people are planning July |
-| **Wind** | Yes, since this release | It had left out the house, the garage and the fence, which are most of the shelter a city yard has. It now shows the calm corners, for a seat or for a plant that dries out, and where the snow will drift. Few people will ask it unprompted; it belongs behind *Advanced tools*, where it is |
-| **Slope** | **Not to a homeowner** | It is an engineer's form (interval, aspect, ramp, opacity). Nobody asks for an aspect. They ask "which way does my yard fall, and does the water go to my house?", and the page has what it takes to answer and never does |
-| **3D: looking** | Yes, when there are beds | See the four yards below. From the house, over a deck or through a back door, is the picture to show people first |
+| **Slope** | Yes, since this release | It was an engineer's form. Now: *"Your front yard falls about 65 cm toward the street. Beside the house, on its east side, the ground falls toward it, about 5 cm in 2 m."* On a ravine lot it showed why rain runs at the house from two sides |
+| **Sun and shade** | Mostly | Drag the clock and every shadow moves, from real roofs and real trees. Between tall houses it is the best answer there is to "which of my beds is dark". The words *full sun* and *full shade* are too dark by half: see below. It opens on December in December, when people are planning July |
+| **Wind** | **The weakest.** True since this release, and of little use on a city lot | It had left out the house, the garage and the fence; it counts them now. But between close houses nearly everything is one colour, and its two pictures (shelter, drifting snow) look alike. It wants what Slope got: a sentence saying which corner is calm and which is not. Leave it behind *Advanced tools*, where it is |
+| **3D: looking** | Yes, when there are beds | From the house, over a deck or through a back door, is the picture to show people first. A scanned yard has its own street now, with real roofs on it |
 | **3D: walking and flying** | Yes, for delight | A gardener walks in from the street, and through the fence now. The bee's count of nectar, flower by flower, is the one thing nobody else has |
-| **3D: the Flyover** | Yes, since this release | It goes round the garden, close, and not round the neighbours' roofs |
+| **3D: the Flyover** | Yes, since this release | It goes round the garden, close, over the roofs and not round them |
 | **Saving and losing** | Yes, very | I killed the app with a plan unsaved. The next start offered it back, by name, at the top |
 
 ## What matters most
@@ -55,61 +61,125 @@ The plan window now says so, with a button that starts drawing one. What would b
 its own beds** when there are none: it knows already where its groups of plants go. That changes what every
 first plan looks like, so it is yours to say.
 
+## The rain, as you asked
+
+The year is a picture now on *Site Info*: a column a month, blue for rain, white for snow. A shower in 3D has a
+grey sky, rain in depth, a wet sidewalk and water running where it really runs; and in January it snows.
+
+![The shower and January, before and now](plans/V5.13/the-rain-and-the-snow.jpg)
+
+## What you asked for on the way
+
+- **A month pressed in the flower stack** moves the 3D to it, beside the map or in its own window.
+- **The text that was nonsense** and **the box you disliked** are gone from the 3D, with the button and the rings.
+  What the box said was partly wrong as well: it counted Fireweed and others as dead by their fifth summer. They
+  stand now.
+- ***Outline*** takes the smaller outlines off too, round every bed, path, lawn and pond. Their colour stays.
+- **The example yard** is planted anew: below.
+
 ## The yards
 
-**A 1950s bungalow on a lane** (41 × 16 m, a garage on the lane, an elm on the boulevard). The commonest
-older lot, and the app suits it: a front bed, a rain garden, a border along the back fence, 267 plants of 32
-kinds, a habitat score of 88.
+**Four typical lots, drawn by hand, no internet**
 
-**A new suburb with a front garage** (34 × 11 m, a family with a dog and small children, every box ticked).
-The hardest to plan for: no poison, no thorns, nothing that spreads, easy to buy, with berries. The first
-plan was 8 kinds and a third of the bed bare; now 134 plants of 14 kinds, in flower from March to October.
-
-**A pie lot on a cul-de-sac** (419 m², a tall spruce, chain link). 154 plants of 33 kinds, food for
-587 kinds of animals. The most convincing picture of all the yards is from its back door in summer, and the
-second is the same view in January.
-
-**A narrow infill** (7.6 × 40 m, a tall house on each side). Three buildings go down in a minute by typing
-their sizes, and the shade falls where it would. 114 plants of 19 kinds in beds a metre wide.
+- **A 1950s bungalow on a lane** (41 × 16 m, a garage on the lane, an elm on the boulevard). The commonest
+  older lot, and the app suits it: a front bed, a rain garden, a border along the back fence, 267 plants of 32
+  kinds, a habitat score of 88.
+- **A new suburb with a front garage** (34 × 11 m, a family with a dog and small children, every box ticked).
+  The hardest to plan for: no poison, no thorns, nothing that spreads, easy to buy, with berries. The first
+  plan was 8 kinds and a third of the bed bare; now 134 plants of 14 kinds, in flower from March to October.
+- **A pie lot on a cul-de-sac** (419 m², a tall spruce, chain link). 154 plants of 33 kinds, food for
+  587 kinds of animals. Its back door in summer is one of the two best pictures of all the yards, and the same
+  view in January is not far behind.
+- **A narrow infill** (7.6 × 40 m, a tall house on each side). Three buildings go down in a minute by typing
+  their sizes, and the shade falls where it would. 114 plants of 19 kinds in beds a metre wide.
 
 ![The four yards in 3D, each in its fifth summer](plans/V5.13/four-yards.jpg)
 
-A fifth, on a ravine's edge, was left for the round with the internet, because there it is all about slope.
+**Five real lots, with the City's data** (named by what they are; no address of anybody's home is written here)
+
+- **A 1958 bungalow on a lane.** My outline came to 582 m² against the City's 584. One front bed, 113 plants of
+  17 kinds. This yard found the most faults: the address, the wrong street, the roof that was not its own.
+- **A new suburb, front garage.** Its front bed goes round a tree that stands there, and came back at first with a
+  bare circle of soil four metres wide. 201 plants of 23 kinds.
+- **The top of a ravine, 1986, on a crescent.** The best proof of Slope and of the downspouts: 90 cm of fall,
+  rain running at the house on two sides, two rain gardens taken as offered. 240 plants of 27 kinds.
+- **A pie lot on a cul-de-sac, 2005.** Planned to a budget of $1,500: 109 plants, "about $950 to $1,900".
+- **A 2014 infill on a lane, in an old neighbourhood.** Six beds, one of them on the boulevard, 199 plants of 18
+  kinds, food for 449 kinds of animals. From its front room, over the bed on the boulevard and under the street's
+  own trees, is the most convincing picture of the nine.
+
+## The example yard
+
+You said to go ahead and improve it, and I did: the same lot, planted anew. The front bed is planted by hand and
+the app planned the rest.
+
+![The example yard as it was and as it is now, in July of its fifth summer](plans/V5.13/the-example-yard.jpg)
+
+| | It was | It is |
+|---|---|---|
+| Plants | 141 of 20 kinds | 516 of 40 kinds, all native around Edmonton |
+| Ground covered | 39%, "Worth a look" | 71%, "Looks good" |
+| At a nursery | $1,250 to $2,500 | $4,400 to $8,800 |
+| The first year | 64 to 133 hours | 128 to 265 hours |
+
+**This is the one thing I would like you to rule on, because it goes against an answer of yours**: on 29 November
+you chose the lighter one, "over two or three summers". Three ways:
+
+- **Keep it full.** It reads as planted in its first summer and is full in its third. It is also more than most
+  people would buy or dig.
+- **Go back to a light one.**
+- **The same garden over three summers**, which I would choose: the front bed first ($1,600 to $3,300), the rest of
+  the front next ($900 to $1,800), the back last ($1,900 to $3,700). The app can show that already (*Design → Over
+  time → Planted over the years*), but it still counts the whole cost and all the hours in the first year. It
+  should count each year its own; that changes numbers people see, so it needs your yes.
+
+Two of its four downspouts run toward the neighbour's, and the app says so. That lot falls that way.
 
 ## Sun and shade: the question for you
 
 *Classify planting zones* and the planner call a spot full sun, part shade or full shade by how many of nine
 moments it is shaded (three hours of the day, in March, June and September). The app's own lesson says six
-hours of summer sun is full sun and under three is shade. Counted that way from May to September, **some of
-the ground called "full shade" has full sun**: 47% of it on the pie lot, 22% in the new suburb, 18% on the
-bungalow's lot and 12% on the infill's. I would count hours from May to September. It would move plants in
-every plan, so I have not.
+hours of summer sun is full sun and under three is shade. The two do not agree. On the open ground of the five
+real yards:
+
+| | "Full sun", as the app says it | Six hours or more, May to September | "Full shade", as the app says it | Under three hours |
+|---|---|---|---|---|
+| The bungalow on a lane | 3% | 24% | 83% | 46% |
+| The new suburb | 10% | 39% | 75% | 46% |
+| The top of the ravine | 0% | 3% | 88% | 68% |
+| The pie lot | 0% | 9% | 94% | 67% |
+| The infill on a lane | 5% | 30% | 71% | 38% |
+
+A person whose front lawn bakes in July will read "3% full sun" and stop believing the page. I would count
+hours from May to September. It would move plants in every plan with a house in it, so I have not.
 
 ## What I met and did not mend
 
 Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
 
 - **"Is this a front yard or a back yard?"** has no true answer when the whole lot is outlined.
-- **No driveway, no concrete path, no front door** unless you know to place one, and among the trees no Green
-  Ash, blue spruce, crabapple or mayday, which are most of what stands on an Edmonton street.
+- **No driveway, no concrete path, no garage door in 3D, no front door** unless you know to place one, and among
+  the trees no Green Ash, blue spruce, crabapple or mayday, which are most of what stands on an Edmonton street.
+- **A garage one storey high** before a house of two is drawn as tall as the house.
 - **Once the strip over the map is closed there is no plain way to 3D** in the simple app: a link at the foot
   of the Overview. (You decided the View menu keeps it for *Advanced tools*. I would look at that again.)
 - **Strawberries and other mats stay separate tufts in 3D**, so a bed the plan calls 70% covered looks half
   bare in its fifth summer.
 - **The Overview counts the ground under a spruce as "bare"**, though a plan is right to plant nothing there.
-- **A plan does not remember** *Over two or three summers* when you plan again.
-- **A tree's card on the map says "American Elm · 11m"**: that is its crown's width, and reads as its height.
 - **Twelve months of rain add up to 472 mm** where the year beside them says 456, in the figures the app ships
   for Edmonton. The picture shows both.
+- **A downspout says nothing of its water when you click it.** The answer is under *Placement → Yard → Downspout*.
 
 ## What I could not judge
 
-- **The map with the internet**: the address search, the satellite picture, the scan of what is already
-  there, real ground heights and a real wind. The machine this ran on was not allowed to reach those services.
 - **How it feels on a real computer.** Everything here was drawn without a graphics card, a few frames a
   second. What to look at is in [`OWNER_CHECKS.md`](OWNER_CHECKS.md).
 - **Whether a botanist agrees with the plants.** Blue Grama Grass, for one, is recorded as taking part shade,
   and a plan puts it in the house's. No plant's sun needs say where they came from.
+- **Whether the people who live there agree.** Nobody has stood in any of these yards with the page in hand. Ask
+  the first ones: *does the ground beside your house really fall that way?*
+- **The weather service**, which was too busy to answer here but for two winds. The app says so when that happens
+  and shows Edmonton's typical figures.
 
 ## For the first people you ask
 
@@ -117,7 +187,8 @@ Sit beside them if you can, and say nothing. Five things to ask of them, and whe
 stop:
 
 1. *"Find your yard and draw round it."* They will look for a way to type its size.
-2. *"Draw your house and whatever is staying."* They will look for the driveway.
+2. *"Put in your house and whatever is staying."* See whether they find *Scan this area*. They will look for the
+   driveway.
 3. *"Plan it."* See whether they press *Draw a bed*, or go straight on.
 4. *"Look at it in ten years, from your kitchen window."* See whether they find 3D again after closing the strip.
 5. *"Print it, and tell me what you would buy first."* This is where I would expect them to smile.

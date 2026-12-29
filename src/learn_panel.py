@@ -14,8 +14,7 @@ app.py's ``_sync_planning_panel``.
 V3.77 decisions).** It was Share › Present from V3.08, and the Overview and the
 PDF say what a design does in plain words with the same numbers, where the tour
 read like a sales pitch and once told a wild community it "began as lawn". Its
-script, ``src/docent.py``, stays: the 3D preview's presentation stills and the
-scripting API read it.
+script, ``src/docent.py``, stays: the scripting API hands it out.
 
 Design principle P5 — see docs/DESIGN_PHILOSOPHY.md (perception is
 constructed; retrieval practice and narration build the mental model the

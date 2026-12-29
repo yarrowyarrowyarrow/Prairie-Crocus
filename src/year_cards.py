@@ -13,7 +13,8 @@ lists of names. Now, in the order the owner gave in V3.55:
   what is in fruit and to harvest beneath. A press opens the month under it.
   This month is open on arrival, or in a quiet month the first ahead with
   something in flower or fruit, until a person presses one; theirs is kept
-  while the design changes.
+  while the design changes, and an open 3D view goes to it too
+  (``month_opened``, V5.13, F490).
 * **The month**: the plants in flower, in fruit and to harvest, the most
   planted first, each its photograph (a press opens the plant's page); people's
   harvest kept apart from the animals' fruit; three animals eating here, each
@@ -160,6 +161,8 @@ class YearCards(QWidget):
 
     plant_requested = pyqtSignal(int)
     animal_requested = pyqtSignal(int)
+    #: Somebody pressed a month, here or on the Overview's chart.
+    month_opened = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -293,10 +296,13 @@ class YearCards(QWidget):
         self._picked = month if 1 <= month <= 12 else 0
         if self._year is not None:
             self.chart.choose(month)
+        elif self._picked:
+            self.month_opened.emit(month)
 
     def _on_picked(self, month: int) -> None:
         self._picked = month
         self._show_month()
+        self.month_opened.emit(month)
 
     def _on_pressed(self, key: str) -> None:
         kind, _, arg = key.partition(":")

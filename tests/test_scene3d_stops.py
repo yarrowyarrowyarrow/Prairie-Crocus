@@ -146,6 +146,22 @@ class TheFlyover(unittest.TestCase):
         self.assertNotIn(0, [f[0] for f in frames])
         self.assertEqual(frames[0][0], 1)
 
+    def test_every_year_is_one_the_slider_has(self):
+        """F482 (V5.13): the slider has nine years since V4.11 and shows the
+        nearest of them for any other. The tour went on saying "Year 9" and
+        "Year 12" over the tenth summer, and 18, 22 and 25 over the twentieth."""
+        from src.time_track import YEAR_TRACK
+        frames = S.flyover_storyboard(rain=True)
+        self.assertLessEqual({f[0] for f in frames}, set(YEAR_TRACK))
+        years = [f for f in frames if f[3].startswith("Year ")]
+        self.assertEqual([f[0] for f in years], sorted(y for y in YEAR_TRACK if y))
+        for year, _month, _hour, big, _sub in years:
+            self.assertEqual(big, f"Year {year}")
+        self.assertEqual({f[0] for f in frames[len(years):]}, {years[-1][0]},
+                         "the seasons and the night are the last year's")
+        for one, two in zip(frames, frames[1:]):
+            self.assertNotEqual(one[:3], two[:3], "every beat is another picture")
+
     def test_no_frame_says_green_over_snow(self):
         """V3.46: the scene draws the region's seasons. The tour said "spring
         green" on 21 March, which is under snow."""
@@ -191,7 +207,7 @@ class TheFlyover(unittest.TestCase):
 
     def test_every_frame_is_a_moment_and_two_captions(self):
         for year, month, hour, big, sub in S.flyover_storyboard():
-            self.assertTrue(1 <= year <= 25 and 1 <= month <= 12
+            self.assertTrue(1 <= year and 1 <= month <= 12
                             and 0 <= hour <= 23)
             self.assertTrue(big and sub)
 

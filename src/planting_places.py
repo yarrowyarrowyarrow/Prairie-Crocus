@@ -123,6 +123,8 @@ class Place:
     part: int = 1
     parts: int = 1
     outline: bool = False    # drawn round the whole yard, not a bed
+    pieces: list = field(default_factory=list)    # which of the design's
+                                                  # features it is drawn by
     corner: tuple = (0.0, 0.0, 0.0)   # its own on the lot, and the angle turned
     lot: list = field(default_factory=list)       # the yard's outline, if any
 
@@ -162,6 +164,7 @@ class _Drawn(NamedTuple):
     bed: bool
     area: float
     line: bool = False
+    n: int = -1              # which of the design's features
 
 
 def _drawn(project: dict, at: Callable) -> list:
@@ -170,7 +173,7 @@ def _drawn(project: dict, at: Callable) -> list:
     from src.height_map import _look
     from src.project import kind_words
     out = []
-    for f in (project or {}).get("features") or []:
+    for n, f in enumerate((project or {}).get("features") or []):
         props = f.get("properties") or {}
         geom = f.get("geometry") or {}
         if (props.get("plant_id") or props.get("element_type")
@@ -196,7 +199,7 @@ def _drawn(project: dict, at: Callable) -> list:
         xy = tuple(at(c[1], c[0]) for c in ring)
         out.append(_Drawn(look, words or ("House" if look == "building"
                                           else ""), named, xy, is_bed(f),
-                          abs(signed_area(xy))))
+                          abs(signed_area(xy)), n=n))
     return out
 
 
@@ -325,17 +328,8 @@ def places(project: dict, pmap, placed_plants: list, *,
                     e.spacing_m if e else 0.0)
         held.setdefault(None if n is None else beds[n], []).append(spot)
 
-    out = []
-    by_name: dict = {}
-    for i in sorted(beds, key=lambda i: drawn[i].area):
-        if i in held:
-            by_name.setdefault(drawn[i].named or f"\0{i}", []).append(
-                (i, drawn[i].ring))
-    for _name, group in by_name.items():
-        for members in _together(group):
-            out.append(_place(drawn, members, held))
+    out = _grounds(drawn, beds, held)
     lot = _outline(project, at)
-    _call(out)
     if None in held:
         out.append(_rest(held[None], lot, bool(out)))
     for place in out:
@@ -343,11 +337,47 @@ def places(project: dict, pmap, placed_plants: list, *,
     return out
 
 
+def names(project: dict, placed_plants: list) -> dict:
+    """``{which of the design's features: name}``: what :func:`places` calls
+    each bed something is planted in, and in its order, for the keyed plan to
+    do the same."""
+    from src.projection import Projector
+    stems = [(float(p["lat"]), float(p["lng"])) for p in placed_plants or []
+             if p.get("lat") is not None and p.get("lng") is not None]
+    if not stems:
+        return {}
+    proj = Projector.for_positions(stems)
+    drawn = _drawn(project, proj.to_xy)
+    beds = [i for i, d in enumerate(drawn) if d.bed]
+    where = homes([proj.to_xy(*s) for s in stems],
+                  [drawn[i].ring for i in beds])
+    held = {beds[n]: [] for n in where if n is not None}
+    return {n: place.name for place in _grounds(drawn, beds, held)
+            for n in place.pieces}
+
+
+def _grounds(drawn: list, beds: list, held: dict) -> list:
+    """The beds something is planted in, as places: the pieces of one name that
+    touch together, in reading order and told apart by name."""
+    out: list = []
+    by_name: dict = {}
+    for i in sorted(beds, key=lambda i: drawn[i].area):
+        if i in held:
+            by_name.setdefault(drawn[i].named or f"\0{i}", []).append(
+                (i, drawn[i].ring))
+    for group in by_name.values():
+        for members in _together(group):
+            out.append(_place(drawn, members, held))
+    _call(out)
+    return out
+
+
 def _place(drawn: list, members: list, held: dict) -> Place:
     first = drawn[max(members, key=lambda i: drawn[i].area)]
     return Place(first.words, sum(drawn[i].area for i in members),
                  [list(drawn[i].ring) for i in members],
-                 spots=[s for i in members for s in held[i]])
+                 spots=[s for i in members for s in held[i]],
+                 pieces=[drawn[i].n for i in members])
 
 
 def _rest(spots: list, lot: list, beds: bool) -> Place:

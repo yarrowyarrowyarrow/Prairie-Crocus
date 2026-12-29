@@ -673,29 +673,22 @@ function fadeToward(hex, opacity) {
 }
 
 // The line at the top left, in plain words (V3.43). It read "Year 0 · 367 plants
-// · 4 structure footprint(s)": year 0 is the design fully grown, the count
-// included the trees already there and every plant that had died, and nothing
-// said that any had.
+// · 4 structure footprint(s)": year 0 is the design fully grown, and the count
+// included the trees already there and every plant that had died. It is the
+// moment and the plants that stand, and no more: what the years had taken stood
+// beside it until V5.13, with a list behind a button (F498; the owner: "I want
+// it to feel less cluttered").
 const _HUD_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
 function hudText(sc) {
   const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-  let here = 0, shade = 0, lived = 0, trees = 0;
-  for (const p of sc.plants || []) {
-    if (p.existing) trees++;
-    if (p.plant_id == null) continue;                                   // nobody placed it
-    if (standing(p)) here++;
-    if (p.health_state === 'dead') shade++;
-    if (p.gone === 'short_lived') lived++;
-  }
+  let here = 0;
+  for (const p of sc.plants || []) if (p.plant_id != null && standing(p)) here++;   // null: nobody placed it
   // The toolbar's own words for the year (27-views.js, V3.44).
   const when = typeof whenWords === 'function' ? whenWords(sc.year, sc.month)
     : (sc.year ? 'Year ' + sc.year : 'Fully grown');
   const parts = ['<b>' + when + '</b>',
-                 _HUD_MONTHS[sc.month] || '', n(here, 'plant', 'plants')];
-  if (trees) parts.push(n(trees, 'tree', 'trees') + ' already here');
-  if (shade) parts.push(shade + ' lost to shade');
-  if (lived) parts.push(lived + ' short-lived, gone');
+                 _HUD_MONTHS[sc.month] || '', here ? n(here, 'plant', 'plants') : ''];
   // Planted over several years (V4.37, src/planting_years.py): what this
   // year's planting was, and what has not gone in yet.
   const st = sc.stage;

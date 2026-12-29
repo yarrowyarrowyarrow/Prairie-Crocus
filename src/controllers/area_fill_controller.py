@@ -38,7 +38,9 @@ class AreaFillController:
         if matrix:
             records = self._matrix_records(ring, member_specs, spacing_m, jitter, rng)
         if records is None:
-            records = area_fill.plan_fill(ring, member_specs, spacing_m, jitter, rng)
+            records = area_fill.plan_fill(ring, member_specs, spacing_m,
+                                          jitter or area_fill.BY_HAND,
+                                          rng or area_fill.hand(ring))
         n = self._place_plant_records(records, poly_name=poly_name)
         if n:
             self._main.statusBar().showMessage(

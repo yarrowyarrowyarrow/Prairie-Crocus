@@ -14,6 +14,14 @@ it.** Until its bed has its share a drift goes where it fits best, as before.
 Then it goes to the beds that are short, and only where none of them has room
 for it anywhere else. The plan as a whole holds what it held.
 
+**A crown is at most half of a bed's share** (F484, V5.13), as shrubs and trees
+are half of a plan's (``plan_layers.WOODY_COVER_SHARE``). Cover is counted once
+grown, so one Chokecherry was all that a front bed of 30 m² was owed, and the bed
+stood bare around a bush for its first ten years: so did the ground of 37 beds in
+99 of 42 light plans, by half or more. What the flowers, grasses and groundcovers
+cover past the crowns is the rest, and the next shrub goes to a bed whose crowns
+have not had their half, or the second would stand beside the first.
+
 It is asked wherever a plan looks for a place: where a drift may be anchored
 (``llm_design.ScoredPositioner``), where the design review and the fill put what
 they add (``open_ground.OpenGround``), when the fill may stop
@@ -70,43 +78,61 @@ class BedShares:
     # ── How full each is ────────────────────────────────────────────────────
 
     def count(self) -> list:
-        """The share of each bed under a plant's grown spread, read off the
-        plants in the ground; from the first when any has been taken out."""
+        """How much of its share each bed has: the ground under a plant's grown
+        spread, that under crowns alone up to half of what it is owed. Read off
+        the plants in the ground; from the first when any has been taken out.
+        ``crowns`` is the plain share of each that is under a shrub or a tree."""
         from shapely.geometry import Point
         from src.open_ground import plants_in
+        from src.plan_layers import WOODY_COVER_SHARE, layer_of
         from src.yard_overview import canopy_m
         placed = plants_in(self._project)
         seen = getattr(self, "_seen", None)
         if seen is None or placed[:len(seen)] != seen:
             self._covered, seen = [None] * len(self._beds), []
+            self._crowns = [None] * len(self._beds)
         for lat, lng, pid in placed[len(seen):]:
-            wide = canopy_m(self._get_plant(pid) or {})
-            disc = Point(*self._proj.to_xy(lat, lng)).buffer(wide / 2.0, 12)
+            row = self._get_plant(pid) or {}
+            disc = Point(*self._proj.to_xy(lat, lng)).buffer(
+                canopy_m(row) / 2.0, 12)
+            under = [self._covered] + ([self._crowns]
+                                       if layer_of(row) == "woody" else [])
             for i, bed in enumerate(self._beds):
                 if not disc.intersects(bed):
                     continue
-                had, new = self._covered[i], disc.intersection(bed)
-                self._covered[i] = new if had is None else had.union(new)
+                new = disc.intersection(bed)
+                for of in under:
+                    of[i] = new if of[i] is None else of[i].union(new)
         self._seen = placed
-        self.full = [0.0 if c is None else c.area / b.area
-                     for c, b in zip(self._covered, self._beds)]
+        whole, self.crowns = ([0.0 if c is None else c.area / b.area
+                               for c, b in zip(of, self._beds)]
+                              for of in (self._covered, self._crowns))
+        self.full = [w - max(0.0, c - WOODY_COVER_SHARE * self.due)
+                     for w, c in zip(whole, self.crowns)]
         return self.full
 
-    def _short(self, lat: float, lng: float) -> bool:
-        """Whether the bed a spot is in is short of its share."""
+    def _short(self, lat: float, lng: float, row: Optional[dict] = None
+               ) -> bool:
+        """Whether the bed a spot is in is short of its share; for a shrub or
+        a tree (``row``), of crowns."""
+        from src.plan_layers import WOODY_COVER_SHARE, layer_of
         spot = (lat, lng)
         if spot not in self._at:
             from src.geometry import point_in_ring
             self._at[spot] = next((i for i, r in enumerate(self._rings)
                                    if point_in_ring(lat, lng, r)), None)
         bed = self._at[spot]
-        return bed is not None and self.full[bed] < self.due
+        if bed is None:
+            return False
+        return (self.crowns[bed] < WOODY_COVER_SHARE * self.due
+                if layer_of(row or {}) == "woody"
+                else self.full[bed] < self.due)
 
-    def first(self, spots: list) -> list:
-        """Of ``spots``, those in the beds short of their share, or all of them
-        where none is."""
+    def first(self, spots: list, row: Optional[dict] = None) -> list:
+        """Of ``spots``, those in the beds short of their share for ``row``, or
+        all of them where none is."""
         self.count()
-        return [s for s in spots if self._short(*s)] or spots
+        return [s for s in spots if self._short(*s, row)] or spots
 
     # ── The fill ────────────────────────────────────────────────────────────
 
@@ -115,11 +141,12 @@ class BedShares:
         self._settled = False
         self.count()
 
-    def wants(self, lat: float, lng: float) -> bool:
-        """Whether a plant may go there: its bed is short, or none is that
+    def wants(self, lat: float, lng: float, row: Optional[dict] = None
+              ) -> bool:
+        """Whether ``row`` may go there: its bed is short, or none is that
         takes any more. By the last :meth:`count`."""
         return (self._settled or min(self.full) >= self.due
-                or self._short(lat, lng))
+                or self._short(lat, lng, row))
 
     def settle(self) -> bool:
         """The beds that are short take no more: the rest are open again.
