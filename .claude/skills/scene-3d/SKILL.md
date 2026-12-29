@@ -168,6 +168,12 @@ draws it. The rules for anything you add there:
   house** (inside the outline) is painted by rule and **the neighbours' go
   quiet**; with no outline nobody's is known and all stay plain. Never a
   button or a setting for any of it (the owner, V4.16: "less options").
+- **A walk in the wild is the one place where the ground stands (V5.14).** There
+  the community is the design, so `ground` is a kind of its own
+  (`src/wild_ground.py`), grass stands over all of it, and past the fence the land
+  rises under more of its trees (`02v`, `02w`, `02x`; their row in `modules.md`).
+  What stands there still counts as nothing and is named nowhere, and is lower
+  than any plant beside it. None of it is for a yard: V2.29's lesson holds there.
 - **Never draw what is only assumed.** `street` is `None` unless the street's
   side was told or measured; a roof never makes a building taller than its
   recorded height. A line's height, a road's width and a roof's pitch are
