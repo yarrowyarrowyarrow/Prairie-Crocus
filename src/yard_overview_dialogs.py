@@ -80,8 +80,9 @@ def fill_dialog(main, plan: dict) -> QDialog:
         f"About {plan['bare_m2']:.0f} m² of the area you outlined will still "
         "be bare when the plants are grown."))
     if plan["records"]:
-        names = " and ".join(r.get("common_name") or "" for r in
-                             plan["fillers"])
+        names = [r.get("common_name") or "" for r in plan["fillers"]]
+        names = " and ".join([", ".join(names[:-1])] * (len(names) > 1)
+                             + names[-1:])
         n = len(plan["records"])
         _choice(dialog, col,
                 f"Plant low plants "
@@ -119,11 +120,16 @@ def fill_gaps(main) -> str:
 # ── Swap for a local native (OV-10), or any plant from its page (V3.32) ─────
 
 def swap_choices(main, plant_id: int, limit: int = 3) -> list:
-    from src import substitution
+    """Natives for the same spot, by its light and the plant's height, and of
+    those as alike the ones that feed most of the same animals first."""
+    from src import plan_shade, substitution
+    from src.db.plants import get_plant
     site = ((main._project.get("properties") or {}).get("site_config")
             or {})
-    return substitution.substitutes(plant_id, limit=limit, site_config=site,
-                                    native_only=True)
+    return substitution.substitutes(
+        plant_id, limit=limit, site_config=site, native_only=True,
+        in_place=plan_shade.in_its_place(main._project,
+                                         get_plant(plant_id) or {}))
 
 
 def swap_dialog(main, plant_id: int, choices: list) -> QDialog:
@@ -143,11 +149,11 @@ def swap_dialog(main, plant_id: int, choices: list) -> QDialog:
         f"Instead of {name}" if design_native.is_native(row0, site)
         else f"{name} is not {design_native.words(site)}.", _HEAD))
     if not choices:
-        col.addWidget(_label("Nothing native here does a similar job, as far "
+        col.addWidget(_label("Nothing native here suits the same spot, as far "
                              "as the records go. Keep it, or choose another "
                              "plant from the plant list."))
     else:
-        col.addWidget(_label("These do a similar job here:"))
+        col.addWidget(_label("These suit the same spot:"))
     for swap in choices:
         row = get_plant(swap.plant_id) or {}
         months = parse_period(row.get("bloom_period") or "")
@@ -202,13 +208,9 @@ def replace(main, old_id: int, new_id: int) -> int:
         store.remove_plants_batch(spots)
         for (_pid, lat, lng), ring in zip(spots, rings):
             store.add_plant(new_id, name, lat, lng, mulch_ring=ring)
+        # The redraw counts the design's plants anew. Told of the swap as well,
+        # the Planted list said twice as many as stood there (V5.13).
         main._persistence.redraw()
-        try:
-            main.plant_panel.on_plants_removed_batch([old_id] * len(spots))
-            main.plant_panel.on_plants_placed_batch([(new_id, name)]
-                                                    * len(spots))
-        except Exception:                                  # noqa: BLE001
-            pass
         main._mark_modified()
         main._sync_planning_panel()
     return len(spots)

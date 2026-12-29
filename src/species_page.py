@@ -170,7 +170,7 @@ class SpeciesPage(QWidget):
             self._swap_btn = QPushButton("Swap…")
             self._swap_btn.setObjectName("speciesPageSwap")
             self._swap_btn.setToolTip(
-                "Put a plant that does a similar job here in its place, "
+                "Put a plant that suits the same spot in its place, "
                 "wherever it is in this design. Undo puts it back.")
             self._swap_btn.setStyleSheet(self._mix_btn.styleSheet())
             self._swap_btn.clicked.connect(

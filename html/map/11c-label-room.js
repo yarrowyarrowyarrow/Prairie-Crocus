@@ -11,7 +11,7 @@
 // every zoom, over each other. And an object's label was a box 0 px wide, so
 // its dark background was a small pill beside its words. No setting is added
 // (the owner's rule: fewer choices, not more). Each time the zoom or what is
-// drawn changes, the labels are given room by four rules:
+// drawn changes, the labels are given room by five rules:
 //   - a label shows where it fits: an area's name inside the area as drawn and
 //     no bigger than it (a bed round a corner has the middle of its box outside
 //     it, and is named at its widest; V5.13), a side's length on a side long
@@ -21,6 +21,9 @@
 //   - a name is said once in a neighbourhood: one "Garden court" for the
 //     pieces close together, on the biggest of them, and one bench's icon for
 //     the benches round the fire, as a plan drawing labels one of a kind;
+//   - a bed's name does not stand on its flowers (V5.13): where plants are
+//     under it, it may cover a tenth of the bed and no more. The example yard's
+//     five named beds were half hidden by their own names;
 //   - no label covers another: the outline's area first, then its sides, then
 //     areas, lines and objects, each kind by the size of what it names. An
 //     area's name steps out from under one that came first, on its own ground
@@ -37,6 +40,7 @@
     var LABEL_ICON_PX = 14;     // an object this wide on screen shows its icon
     var LABEL_GAP_PX = 2;       // kept between two labels
     var LABEL_ASIDE_PX = 90;    // the farthest a label steps from under the pin
+    var LABEL_ON_PLANTS = 0.1;  // of a planted area, what its name may cover
     var _LABEL_RANK = { lot: 0, edge: 1, area: 2, line: 3, object: 4 };
     var _labelRoomQueued = null;  // the frame, and the timer in case none is drawn
     var _labelRoomLast = '';    // what the last pass showed, to tell a change
@@ -79,8 +83,9 @@
     // area (inside); a side's or a line's length, or an object's longer side
     // (span); and an object's icon alone (iw, ih). An area's size is its area
     // on screen, which its label may not exceed. `opts.taken`: the boxes no
-    // label may lie under. Returns a word per item, in its order: 'name',
-    // 'icon' or 'none', and leaves in each item how far it steps (aside).
+    // label may lie under; `opts.plants`: where each plant stands, [x, y].
+    // Returns a word per item, in its order: 'name', 'icon' or 'none', and
+    // leaves in each item how far it steps (aside).
     function labelRoom(items, opts) {
       opts = opts || {};
       var reach = opts.reachPx || LABEL_REACH_PX;
@@ -124,6 +129,12 @@
         }
         return it.span >= it.w;                 // a line, or an object, as long as its name
       }
+      function hidesPlants(it, b) {
+        return it.kind === 'area' && it.w * it.h > LABEL_ON_PLANTS * it.size
+          && (opts.plants || []).some(function (p) {
+            return b[0] < p[0] && p[0] < b[2] && b[1] < p[1] && p[1] < b[3];
+          });
+      }
       function show(i, b, how) {
         var it = items[i];
         boxes.push(b);
@@ -144,7 +155,7 @@
           }), gap);
           b = box(it, it.w, it.h);
         }
-        if (fits(it) && free(b)) { show(i, b, 'name'); return; }
+        if (fits(it) && free(b) && !hidesPlants(it, b)) { show(i, b, 'name'); return; }
         if (it.kind === 'object' && it.iw && it.span >= iconPx) {
           var ib = box(it, it.iw, it.ih);
           if (free(ib)) show(i, ib, 'icon');
@@ -333,6 +344,15 @@
       });
     }
 
+    // Where every plant on the map stands, while the plants are shown.
+    function _labelRoomPlants() {
+      if (!map.hasLayer(plantLayerGroup)) return [];
+      return Object.keys(plantMarkers).map(function (id) {
+        var p = map.latLngToLayerPoint(plantMarkers[id].getLatLng());
+        return [p.x, p.y];
+      });
+    }
+
     // Each label's box, measured once, while it is shown, and again only when
     // its words change: a label's size in pixels does not change with the zoom.
     function _labelRoomMeasure(items) {
@@ -361,7 +381,7 @@
       if (!map) return false;
       var items = _labelRoomItems();
       _labelRoomMeasure(items);
-      var how = labelRoom(items, { taken: _labelRoomTaken() });
+      var how = labelRoom(items, { taken: _labelRoomTaken(), plants: _labelRoomPlants() });
       items.forEach(function (it, i) {
         it.el.style.display = how[i] === 'none' ? 'none' : '';
         it.el.classList.toggle('label-icon-only', how[i] === 'icon');
@@ -397,11 +417,13 @@
     // From initMap (01-core.js), before the legend: a zoom gives the labels
     // their room first, then initLegend's zoomend lays the species numbers out
     // round them. A marker drawn or taken away is a label, or may be: not the
-    // species numbers' own, and not a tooltip or a popup.
+    // species numbers' own, and not a tooltip or a popup. What is drawn on the
+    // canvas is a plant.
     function initLabelRoom() {
       map.on('zoomend', layoutLabels);
       map.on('layeradd layerremove', function (e) {
         var l = e.layer;
-        if (l instanceof L.Marker && !l._spLegendOwn) scheduleLabelRoom();
+        if ((l instanceof L.Marker && !l._spLegendOwn)
+            || (l.options && l.options.renderer === canvasRenderer)) scheduleLabelRoom();
       });
     }

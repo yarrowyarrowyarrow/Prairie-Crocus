@@ -198,12 +198,22 @@ class PersistenceController:
             self._main, "Save Design", where,
             "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson)"
         )
-        if path:
-            if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
-                path += '.perma.geojson'
-            self._save_to_path(path)
+        if not path:
+            return
+        if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
+            path += '.perma.geojson'
+        # A name typed over the one offered is the design's name from here on
+        # (V5.13, F499): the title bar and *Your yards* had gone on saying the
+        # old one, two designs with one name.
+        props = self._main._project.setdefault("properties", {})
+        had, typed = props.get("project_name"), saves.file_stem(path)
+        if typed != saves.file_stem(where):
+            props["project_name"] = typed
+        if not self._save_to_path(path):
+            props["project_name"] = had
 
-    def _save_to_path(self, path: str):
+    def _save_to_path(self, path: str) -> bool:
+        """Write the design there and say so; False when it could not be."""
         try:
             project_io.save_project(self._main._project, path)
             self._main._project_path = path
@@ -217,12 +227,14 @@ class PersistenceController:
             # The design is now durably on disk — a crash-recovery copy from
             # before this save would only offer to roll the user back.
             self.clear_autosave()
+            return True
         except Exception:
             from src import plain_messages
             plain_messages.tell_save_failed(
                 self._main,
                 self._main._project.get("properties", {})
                 .get("project_name") or os.path.basename(path))
+            return False
 
     # ── Autosave + crash recovery ─────────────────────────────────────────────
     # The timer writes a recovery copy (with the design's real path stamped
