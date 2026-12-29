@@ -144,7 +144,8 @@ rebuildWildlife = setWild; Object.assign(STANDS, usual);
 
 // 5. What nobody looks at is let go: of the page, and of the card.
 permaOfferQuality(1); await ready(1, 1, 'as it was'); keptForget(); await settled();
-const count = () => [renderer.info.memory.geometries, renderer.info.memory.textures], bodies = () => [0, 1, 2].map((q) => bodiesHeld(q).length);
+// (Without the canvases plants are photographed on, which the page puts away when it has rested: V5.13.)
+const count = () => { handPhotoRest(); return [renderer.info.memory.geometries, renderer.info.memory.textures]; }, bodies = () => [0, 1, 2].map((q) => bodiesHeld(q).length);
 const mb = KEPT.mb; KEPT.mb = 0;         // (there is room for no other month)
 out.card = []; out.bodies = [];
 for (let i = 0; i < 3; i++) for (const q of [2, 1]) {

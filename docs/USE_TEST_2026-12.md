@@ -18,9 +18,9 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 
 **Before you show it to anybody, in this order:**
 
-1. **Promote a release that has this branch's last commit in it**: V5.13's own, or the first later one that has
-   merged it. V5.14 to V5.18 were built beside it, and the app can still freeze in them (below, *Staying up*). An
-   installed copy sees nothing until you promote one.
+1. **Promote V5.19, or a later one.** It has everything told of here, and the shrubs made in the meantime. V5.14 to
+   V5.18 were built beside this work, and the app can still freeze in them (below, *Staying up*). An installed copy
+   sees nothing until you promote one.
 2. **Say which plants spread** (F246). *Leave out plants known to spread* is ticked from the start, and the
    first plan I made had 39 Canada Anemones, 14 Fireweeds and 11 Wild Raspberries. Only 16 of the 424 plants
    have anything recorded; the notes of some fifty more say it. A gardener will see this in the first minute,
