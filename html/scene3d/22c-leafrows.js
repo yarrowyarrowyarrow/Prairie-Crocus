@@ -345,7 +345,7 @@ const LEAF_BY_SPECIES = {
   // A willow's leaf on a poplar: a dark shining lance with a pale midrib, on a short reddish stalk (153179944, 153175152, 381922879).
   'populus angustifolia': { gap: 0.02, side: 0.085, stalk: 0.2, spur: 5, spurGap: 0.038, weight: 0.75, light: 0.8, stray: 1.0, flip: 0.16, gloss: 0.45, back: [1.55, 1.45, 1.85], stalkCol: '#a8705a',
     leaf: { wide: 0.3, peak: 0.36, foot: 0.12, base: 0.75, tip: 1, point: 0.08, teeth: 20, bite: 0.01, veins: 10, pale: 0.55, fine: 0.22, quilt: 0.03, sunk: 0.04, droop: 0.4, fold: 0.24 },
-    twig: { col: '#b3a897', old: '#a59d90', r: 0.0017 }, bud: { len: 0.013, wid: 0.0042, col: '#7a3a24', lean: 0.18 } },
+    twig: { col: '#b3a897', old: '#a59d90', r: 0.0017 }, bud: { len: 0.013, wid: 0.0042, col: '#5f3d33', lean: 0.18 } },
   // Broad lances run out to a long thin tip, hung in two rows, blue-white beneath (518940393, 428684596, 681313973).
   'salix amygdaloides': { gap: 0.0165, side: 0.1, angle: 0.6, aspect: 0.6, stalk: 0.13, lean: 1.05, weight: 0.95, light: 0.75, flip: 0.18, gloss: 0.42, back: [2, 1.95, 2.9], stalkCol: '#a58a56',
     leaf: { wide: 0.25, peak: 0.34, foot: 0.12, base: 0.75, tip: 1.15, point: 0.14, teeth: 24, bite: 0.006, veins: 14, pale: 0.55, fine: 0.16, quilt: 0.02, sunk: 0.04, droop: 0.6, fold: 0.24 },
