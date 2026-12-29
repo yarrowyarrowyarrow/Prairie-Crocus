@@ -1168,7 +1168,14 @@
     "bark_texture": "smooth",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 1,
+    "crown_shape": "conical",
+    "crown_clear": 0.02,
+    "limb_habit": "spreading",
+    "leaf_color": "#465832",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 52682838, 178761946, 92268704, 322665353, 588723901, 160546039, 266620436, 12031941 (read V5.16)"
   },
   {
     "common_name": "Balsam Poplar",
@@ -5982,7 +5989,14 @@
     "leaf_surface": "glaucous",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 1,
+    "crown_shape": "conical",
+    "crown_clear": 0.1,
+    "limb_habit": "spreading",
+    "leaf_color": "#4f5f3e",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 102119061, 204696734, 482637536, 159545535, 360671521, 146021534, 34300450, 622247803 (read V5.16)"
   },
   {
     "common_name": "Douglas Maple",
@@ -6292,7 +6306,11 @@
     "bark_texture": "smooth",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 12,
+    "leaf_color": "#6b8a45",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 293556459, 4244397, 345425200, 111394471, 261729070, 411973876, 144015653, 354824045 (read V5.16)"
   },
   {
     "common_name": "Dwarf Raspberry",
@@ -11022,7 +11040,14 @@
     "bark_texture": "scaly",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 1,
+    "crown_shape": "oval",
+    "crown_clear": 0.35,
+    "limb_habit": "spreading",
+    "leaf_color": "#66753a",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 603535494, 355674335, 129389453, 466254040, 180617017, 465824131, 180865319, 158180638 (read V5.16)"
   },
   {
     "common_name": "Long-fruited Anemone",
@@ -11153,7 +11178,7 @@
     "leaf_arrangement": "alternate",
     "bark_color": "#6e6a4a",
     "fall_color": "#b5402e",
-    "branching": "decurrent",
+    "branching": "multi_stem",
     "fruit_form": "berry",
     "bark_texture": "smooth",
     "leaf_surface": "glossy",
@@ -11172,7 +11197,13 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 40,
+    "crown_shape": "mound",
+    "crown_clear": 0.0,
+    "leaf_color": "#6f9240",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 389157036, 151338162, 602751233, 626398260, 119126782, 387971481, 462153425, 152043238 (read V5.16)"
   },
   {
     "common_name": "Low Townsendia",
@@ -19799,7 +19830,7 @@
     "leaf_arrangement": "alternate",
     "bark_color": "#7a7060",
     "fall_color": "",
-    "branching": "decurrent",
+    "branching": "multi_stem",
     "bark_texture": "shaggy",
     "leaf_surface": "pubescent",
     "flower_arch": "panicle",
@@ -19817,7 +19848,13 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 20,
+    "crown_shape": "rounded",
+    "crown_clear": 0.05,
+    "leaf_color": "#7f8776",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 160014048, 41251168, 46387068, 354131574, 449541474, 78862958, 282810513, 456394798 (read V5.16)"
   },
   {
     "common_name": "Silverberry",
@@ -29279,7 +29316,14 @@
     "branching": "excurrent",
     "bark_texture": "shaggy",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "woody_stems": 1,
+    "crown_shape": "conical",
+    "crown_clear": 0.02,
+    "limb_habit": "ascending",
+    "leaf_color": "#75836a",
+    "leaf_data_source": "photo",
+    "leaf_data_citation": "iNaturalist photographs 630238520, 623222316, 116149234, 559055635, 168435448, 202484473, 171263625, 359531306 (read V5.16)"
   },
   {
     "hardiness_zone_min": "2",

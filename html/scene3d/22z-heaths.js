@@ -209,6 +209,17 @@
            ripe: '#3f649c', bloom: '#8fb3dd', rubbed: '#22365c', green: '#9ab35f', pink: '#b88a93', plum: '#5e5478', dish: '#1b2238', axis: '#8f7a52' },
       sit: { flower: [0.5, 640, 0.4], late: [0.5, 640, 0.4], fruit: [0.45, 560, 0.34] },
     },
+    // The Low Bilberry, Vaccinium myrtillus (V5.16): one flower under a leaf, not a cluster, a rosy egg pale green at its foot
+    // and round its small mouth, in a cup with hardly a tooth (475679375, 283006627); and one berry, 7 to 8 mm, blue under a
+    // thin bloom, a flat ring at its end (563057987, 45113787).
+    'vaccinium myrtillus': {
+      len: 0.024, wid: 0.024,
+      F: { many: [1, 1], stem: [0.0012, 0.002], stalk: [0.0042, 0.0065], bell: [0.0062, 0.0031], cup: [0.0013, 0.0017], tooth: [0.0005, 0.0012], mouth: 0.46, bare: true,
+           rose: '#c4525a', deep: '#a83a44', seam: '#cf8f7c', cream: '#c3c07a', green: '#a9bd6a', edge: '#b5b070', scale: '#a8885a', axis: '#8fa356' },
+      R: { many: [1, 1], stalk: [0.0035, 0.005], r: 0.0039, flat: 0.92, crown: [0.0017, 0.0004],
+           ripe: '#2f4568', bloom: '#6f92c2', rubbed: '#1d2844', green: '#93ad58', pink: '#a86a78', plum: '#4e3c5c', dish: '#1b2238', axis: '#8fa356' },
+      sit: { flower: [0.34, 520, 0.26], late: [0.34, 520, 0.26], fruit: [0.32, 480, 0.24] },
+    },
   };
 
   // A bell from `at` along `ax`: its green cup and five teeth, the bell, and the
@@ -235,16 +246,17 @@
       const rib = 0.5 + 0.5 * Math.cos(5 * (a - spin)), mouth = shut ? 0 : Math.max(0, (k - 0.72) / 0.28);
       return handLit(handMix(handMix(handMix(seam, rose, 0.35 + 0.65 * Math.sqrt(rib)), deep, 0.35 * rib * Math.max(0, 1 - Math.abs(k - 0.45) * 2.4)), cream, mouth * (1 - 0.72 * rib)), 0.55);
     };
-    const wall = shut ? [[0, 0.62], [0.12, 0.86], [0.35, 1], [0.6, 0.92], [0.82, 0.62], [0.96, 0.25], [1, 0]] : [[0, 0.62], [0.1, 0.86], [0.3, 1], [0.55, 1.02], [0.78, 0.94], [0.86, 0.96]];
+    const mouth = F.mouth || 0.955, slit = F.mouth ? 1.2 * mouth : 1.16, throat = F.mouth ? 0.9 * mouth : 0.86;       // how wide it is there: a bell's, or an egg's that draws in to it
+    const wall = shut ? [[0, 0.62], [0.12, 0.86], [0.35, 1], [0.6, 0.92], [0.82, 0.62], [0.96, 0.25], [1, 0]] : F.mouth ? [[0, 0.56], [0.1, 0.84], [0.28, 1], [0.5, 0.96], [0.7, 0.76], [0.86, mouth]] : [[0, 0.62], [0.1, 0.86], [0.3, 1], [0.55, 1.02], [0.78, 0.94], [0.86, 0.96]];
     handLathe(B.pig, foot, ax, wall.map(([y, w]) => [y * long, w * rad]), 15, face);
     if (shut) return;
     for (let k = 0; k < 5; k++) {
       const f = handRing(ax, spin + k * 1.2566, 0.12);
-      handSheet(B.pig, _hdAdd(foot, _hdAdd(_hdMul(ax, long * 0.84), _hdMul(f.r, rad * 0.955))), f.t, _hdMul(f.n, -1), { len: long * 0.27, wid: rad * 1.16, rows: 3, cols: 2, profile: handOutline(0.05, 1, 0.75, 1), cup: -0.55, bend: (u) => -0.9 * u * u,
+      handSheet(B.pig, _hdAdd(foot, _hdAdd(_hdMul(ax, long * 0.84), _hdMul(f.r, rad * mouth))), f.t, _hdMul(f.n, -1), { len: long * (F.mouth ? 0.14 : 0.27), wid: rad * slit, rows: 3, cols: 2, profile: handOutline(0.05, 1, 0.75, 1), cup: -0.55, bend: (u) => -0.9 * u * u,
         col: (u, v) => handLit(handMix(handMix(rose, cream, 0.35 * u), cream, Math.max(0, 1.6 * Math.max(u - 0.45, Math.abs(v) - 0.42))), 0.55), back: () => handLit(cream, 0.5) });
     }
     // The dark of its throat.
-    handLathe(B.pig, _hdAdd(foot, _hdMul(ax, long * 0.72)), ax, [[0.0002, rad * 0.86], [-0.0006, 0]], 5, () => handLit(handMix(deep, seam, 0.25), 0.3));
+    handLathe(B.pig, _hdAdd(foot, _hdMul(ax, long * 0.72)), ax, [[0.0002, rad * throat], [-0.0006, 0]], 5, () => handLit(handMix(deep, seam, 0.25), 0.3));
   }
 
   // One berry, its five-pointed crown at its far end. The bloom is thick to the
@@ -279,7 +291,7 @@
     const st = o.stage, own = ownOf(o), r0 = own(0), whole = B.whole(), ripe = st === 'fruit', F = T.F, R = T.R, n = Math.round(span(ripe ? R.many : F.many, r0())), spin = r0() * 6.283;
     const lean = r0() * 0.9, way = spin * 1.7, line = handPath([0, -0.001, 0], _hdUnit([Math.cos(way), 0.6, Math.sin(way)]), _hdUnit([0.4 * Math.cos(way), 1, 0.4 * Math.sin(way)]), span(F.stem, r0()), B.n(3, 1), 0.7);
     handTube(B.pig, line, (k) => 0.00055 * (1 - 0.3 * k), B.n(5, 3), handLit(rgb(ripe ? R.axis : F.axis), 0.3), 1);
-    if (whole && !ripe) for (let k = 0; k < 5; k++) {                 // the scales it broke from
+    if (whole && !ripe && !F.bare) for (let k = 0; k < 5; k++) {                 // the scales it broke from
       const f = handRing(UP, k * 1.2566 + spin, 0.7 + 0.5 * r0());
       handSheet(B.pig, handAlong(line, 0.12 * k).at, f.t, f.n, { len: 0.0042, wid: 0.0026, rows: 2, cols: 2, profile: handOutline(0.45, 0.6, 0.7, 0.9), cup: 0.7, bend: (u) => 0.6 * u, col: (u) => handLit(handMix(rgb(F.scale), rgb(F.rose), 0.5 * u * u), 0.35), back: () => handLit(rgb(F.scale), 0.3) });
     }

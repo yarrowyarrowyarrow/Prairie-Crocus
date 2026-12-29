@@ -1,4 +1,34 @@
 {
+ "Abies balsamea": {
+  "refs": {
+   "habit": [
+    "52682838",
+    "178761946",
+    "92268704"
+   ],
+   "leaf": [
+    "322665353",
+    "588723901",
+    "160546039",
+    "266620436"
+   ],
+   "fruit": [
+    "12031941"
+   ],
+   "bark": [
+    "160546039"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "fruit"
+  ],
+  "note": "Photographs: a dense dark cone, narrow, ending in a thin steeple; blunt flat needles in two ranks along the twig like a comb, dark and shining above, two white lines beneath each; purple-grey cones like small barrels standing upright on the highest limbs, white with pitch; smooth pale grey bark. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
  "Achillea alpina": {
   "refs": {
    "habit": [
@@ -1937,6 +1967,41 @@
    }
   ]
  },
+ "Artemisia cana": {
+  "refs": {
+   "habit": [
+    "160014048",
+    "41251168",
+    "46387068"
+   ],
+   "winter": [
+    "354131574",
+    "449541474"
+   ],
+   "leaf": [
+    "78862958",
+    "282810513"
+   ],
+   "flower": [
+    "456394798",
+    "41251169",
+    "117913"
+   ],
+   "fruit": [
+    "602392024",
+    "168362271"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "flower"
+  ],
+  "note": "Photographs: a rounded silver bush a little wider than high, of many crooked stems, its shoots standing up and out; narrow untoothed silver leaves; in August and September leafy wands of small nodding yellow heads standing above the leaves, brown and still there in winter, when a good part of the leaves hold on. Model: a few thick bare sticks with narrow leaves at their ends.",
+  "read_in": "V5.16"
+ },
  "Artemisia frigida": {
   "refs": {
    "habit": [
@@ -2313,6 +2378,42 @@
     "note": "Photographs: a tufted wet-ground grass with a narrow panicle of short side branches, each a row of round, flat, overlapping spikelets like a string of beads. Model: an upright tussock with narrow pale braided spikes; it reads as a grass with narrow heads, but the beaded side-branches that name it are smoothed into plaits."
    }
   ]
+ },
+ "Betula glandulosa": {
+  "refs": {
+   "habit": [
+    "293556459",
+    "4244397"
+   ],
+   "winter": [
+    "345425200",
+    "111394471",
+    "261729070"
+   ],
+   "leaf": [
+    "411973876",
+    "144015653",
+    "354824045",
+    "51599292"
+   ],
+   "flower": [
+    "149463653",
+    "215880829"
+   ],
+   "fruit": [
+    "411973876",
+    "473821003"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_size",
+   "fruit"
+  ],
+  "note": "Photographs: thin straight grey-brown twigs rough with warts, small round leathery leaves scalloped at the edge, dark above and paler beneath, scarlet to orange in fall; stubby green cones standing two or three together among the leaves, brown on the bare twigs all winter. No photograph shows a whole shrub or its foot. Model: a few thick bare sticks with large leaves at their ends.",
+  "read_in": "V5.16"
  },
  "Betula occidentalis": {
   "refs": {
@@ -7376,6 +7477,35 @@
    }
   ]
  },
+ "Juniperus scopulorum": {
+  "refs": {
+   "habit": [
+    "630238520"
+   ],
+   "winter": [
+    "623222316",
+    "116149234"
+   ],
+   "leaf": [
+    "559055635",
+    "168435448",
+    "202484473"
+   ],
+   "fruit": [
+    "171263625",
+    "359531306"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "leaf_shape",
+   "leaf_colour",
+   "fruit"
+  ],
+  "note": "Photographs: a ragged pyramid, leafy to the ground, of steep limbs with their tips standing out like flames, grey-green; cords of tiny scales in ferny sprays that turn olive and rust in winter; powder-blue berries so thick on some trees that they colour them. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
  "Koeleria macrantha": {
   "refs": {
    "habit": [
@@ -9967,6 +10097,40 @@
    }
   ]
  },
+ "Pinus contorta": {
+  "refs": {
+   "habit": [
+    "603535494",
+    "355674335",
+    "129389453"
+   ],
+   "winter": [
+    "466254040"
+   ],
+   "leaf": [
+    "180617017",
+    "465824131",
+    "180865319"
+   ],
+   "flower": [
+    "158180638"
+   ],
+   "fruit": [
+    "45880976",
+    "13533051"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a tall narrow column of short limbs, bare below in a wood and leafy to its foot at the edge of one, yellower green than the spruces beside it; needles in pairs, in brushes a hand long at the ends of scaly twigs; egg-shaped cones of small square plates, each with a prickle; yellow and red pollen cones crowded round the foot of each new shoot in June. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
  "Polygala senega": {
   "refs": {
    "habit": [
@@ -10488,6 +10652,43 @@
     "note": "Photographs: a tall suckering shrub or small tree with an open crown of glossy oval leaves, white flower racemes in May, hanging clusters of red then black cherries in late summer. Model: a dense oval of dark green leaves on many stems; it could be any shrub, too compact and too dark for a 5 m chokecherry."
    }
   ]
+ },
+ "Pseudotsuga menziesii": {
+  "refs": {
+   "habit": [
+    "102119061",
+    "204696734"
+   ],
+   "winter": [
+    "482637536"
+   ],
+   "leaf": [
+    "159545535",
+    "360671521",
+    "146021534"
+   ],
+   "flower": [
+    "34300450"
+   ],
+   "fruit": [
+    "622247803",
+    "466058437"
+   ],
+   "bark": [
+    "354262321",
+    "580052883"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a broad cone of separate layers, limbs level and turned up at their ends, clothed nearly to the ground in the open, its top rounded when it is old; soft flat needles to two sides of a tan twig, a long pointed red-brown bud at its end; cones of a hand's width hanging, a three-pointed slip standing out from under each scale; grey smooth bark cracked into plates while young, dark and deeply furrowed with rust in the clefts when old. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
  },
  "Pulsatilla nuttalliana": {
   "refs": {
@@ -14176,6 +14377,42 @@
     "note": "Photographs: a low, dense, twiggy shrub with small, soft, pale green leaves, clusters of small white to pink bells in May, then dusty blue berries, and bright red leaves in autumn. Model: a low dense mound of small leaves with blue berries round it; reads as a low blueberry. The leaves are darker than the soft pale green, and the May bells are too small to see."
    }
   ]
+ },
+ "Vaccinium myrtillus": {
+  "refs": {
+   "habit": [
+    "389157036",
+    "151338162"
+   ],
+   "winter": [
+    "602751233",
+    "626398260",
+    "119126782"
+   ],
+   "leaf": [
+    "387971481",
+    "462153425",
+    "152043238"
+   ],
+   "flower": [
+    "475679375",
+    "283006627"
+   ],
+   "fruit": [
+    "563057987",
+    "45113787",
+    "291198285"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_size",
+   "flower"
+  ],
+  "note": "Photographs: a low broom of green, ridged stems, forty and more from one root, still green when the leaves are down; small thin bright green leaves finely toothed; one rosy round bell hanging under a leaf here and there; single blue-black berries under a pale bloom, and in fall every leaf crimson. Model: a few thick bare sticks with large leaves at their ends.",
+  "read_in": "V5.16"
  },
  "Vaccinium oxycoccos": {
   "refs": {

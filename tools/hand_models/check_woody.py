@@ -178,9 +178,9 @@ def year_faults(year: list, faint: list, months: dict, lasting: bool = False) ->
             out.append(f"two months before it flowers it is '{year[(start - 3) % 12]}'")
     for k in range(1, 13):
         stage = year[k - 1]
-        both = start and _within(k, start, end)            # recorded in flower and in fruit: the last of one beside the first of the other
+        both = start and _within(k, start, end)            # recorded in flower and in fruit: either (a willow's, V5.16), or the last of one beside the first of the other
         over = first != last and k == last                  # the last of its fruit, gone by (an elm's seeds to straw, V5.02)
-        if first and _within(k, first, last) and "fruit" in year and stage != "fruit" and not ((both or over) and stage == "late"):
+        if first and _within(k, first, last) and "fruit" in year and stage != "fruit" and not (both and stage == "flower" or (both or over) and stage == "late"):
             out.append(f"month {k} is in its fruit months and is '{stage}', not 'fruit'")
         if stage in ("green", "turn"):
             if start and _within(k, start, end):

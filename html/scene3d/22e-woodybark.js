@@ -83,6 +83,12 @@ const WOODY_BARKS = {
     twig: ['#8c5234', 0.0014, 0.0032],
     looks: [{ sheet: 'smooth', face: ['#b7a77c', '#94835f'], under: '#c6b98e', mark: '#6d5c42' }],
   },
+  // 357216792 (red-brown wands in winter, white buds pressed to them), and the last one's old wood.
+  'salix exigua': {
+    lift: 1.25,
+    twig: ['#94573a', 0.0014, 0.0032],
+    looks: [{ sheet: 'smooth', face: ['#ab9d80', '#8a7c64'], under: '#bbae90', mark: '#655842' }],
+  },
   // 341676603 and 419191264 (tan and grey-brown stems a few millimetres thick, the thinnest red-brown).
   'lonicera dioica': {
     lift: 1.2,
@@ -153,6 +159,24 @@ const WOODY_BARKS = {
     twig: ['#6f4138', 0.0011, 0.0024],
     looks: [{ sheet: 'stem', face: ['#83705f', '#63544a'], under: '#94806c', mark: '#3f342c' }],
   },
+  // 626398260 and 602751233 (green ridged stems, winter and summer; the oldest brown at the foot).
+  'vaccinium myrtillus': {
+    lift: 1.2,
+    twig: ['#7b9046', 0.0012, 0.0024],
+    looks: [{ sheet: 'stem', face: ['#7d7f48', '#5f5f3a'], under: '#8f8d58', mark: '#45442c' }],
+  },
+  // 160014048 (crooked grey-brown stems, their bark in long loose shreds), 78862958 (pale felted shoots).
+  'artemisia cana': {
+    lift: 1.2,
+    twig: ['#b4b2a0', 0.0014, 0.0034],
+    looks: [{ sheet: 'strips', face: ['#93897b', '#6f6559'], under: '#a68f78', mark: '#3b332b' }],
+  },
+  // 345425200 (grey stems and twigs in winter), 144015653 (a young one, red-brown and rough with pale warts).
+  'betula glandulosa': {
+    lift: 1.25,
+    twig: ['#6f4a3c', 0.0014, 0.0032],
+    looks: [{ sheet: 'pores', face: ['#8a817a', '#6b625c'], under: '#94867a', mark: '#c2b6a6' }],
+  },
   // 235254401 (a pale grey bole, fine dark creases bowed across it, black eyes
   // under dark limbs), 614564 (the same, its foot dark and broken).
   'populus tremuloides': {
@@ -196,6 +220,34 @@ const WOODY_BARKS = {
     looks: [
       { sheet: 'strips', face: ['#b98260', '#95664a'], under: '#cf9670', mark: '#5a3a28' },
       { sheet: 'plates', from: [0.040, 0.090], face: ['#94816f', '#75614f'], under: '#b98058', mark: '#3a2c24' },
+    ],
+  },
+  // 355674335 (tall bare boles in small thin scales, grey-brown and rosy), 180617017 (a shoot rough with the scales of
+  // needles gone, tan going to grey).
+  'pinus contorta': {
+    lift: 1.3,
+    twig: ['#a8683c', 0.0050, 0.0120],
+    looks: [
+      { sheet: 'strips', face: ['#a98a6e', '#866a54'], under: '#c08a62', mark: '#4f3a2c' },
+      { sheet: 'plates', from: [0.035, 0.080], face: ['#9a8a7b', '#7b6a5c'], under: '#b37f5c', mark: '#3d2f27' },
+    ],
+  },
+  // 354262321 (a young bole: pale grey and smooth, cracking, rust in the cracks), 580052883 (an old one: dark ridges
+  // and long deep furrows, rust where they are freshest), 159545535 (a tan twig).
+  'pseudotsuga menziesii': {
+    lift: 1.3,
+    twig: ['#b08a5c', 0.0040, 0.0100],
+    looks: [
+      { sheet: 'smooth', face: ['#a09a90', '#837b70'], under: '#a98a6c', mark: '#4a3d33' },
+      { sheet: 'furrow', from: [0.060, 0.130], face: ['#8b8279', '#6b6159'], under: '#9a6242', mark: '#33261f' },
+    ],
+  },
+  // 160546039 and 322665353 (smooth pale grey, blistered with pitch, on trunk and limb alike), 588723901 (tan twigs).
+  'abies balsamea': {
+    lift: 1.3,
+    twig: ['#b39a78', 0.0035, 0.0090],
+    looks: [
+      { sheet: 'smooth', face: ['#a6a79f', '#878880'], under: '#b4b0a3', mark: '#5a5a52' },
     ],
   },
   // 251979013 and 623681413 (a grey bole in thin round scales, warmer beneath).
@@ -258,6 +310,12 @@ const WOODY_BARKS = {
     lift: 1.2,
     twig: ['#8a6a4a', 0.0020, 0.0050],
     looks: [{ sheet: 'strips', face: ['#a08873', '#7f6a59'], under: '#a8785c', mark: '#46382d' }],
+  },
+  // 630238520 (a grey-brown bole in long shreds, seen between the limbs), 359531306 (red-brown twigs in winter).
+  'juniperus scopulorum': {
+    lift: 1.2,
+    twig: ['#8a6a4a', 0.0020, 0.0050],
+    looks: [{ sheet: 'strips', face: ['#9c7f6a', '#785c4a'], under: '#a9745a', mark: '#40302a' }],
   },
 };
 for (const k in WOODY_BARKS) WOODY_BARKS[k].key = k;

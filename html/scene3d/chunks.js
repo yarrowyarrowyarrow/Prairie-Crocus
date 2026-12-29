@@ -411,6 +411,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22y-currants.js',   // V4.72: the currants' strings of small flowers and then of berries, and the gooseberry's bells
   'scene3d/22z-heaths.js',     // V4.73: Labrador Tea's heads of white flowers, its capsules and buds, and the blueberry's bells and berries
   'scene3d/22za-elmoak.js',    // V5.02: the American Elm's flowers and round green seeds, the Bur Oak's catkins and fringed acorns
+  'scene3d/22zb-sagebrush.js', // V5.16: the Silver Sagebrush's wands of yellow heads, brown and standing all winter
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

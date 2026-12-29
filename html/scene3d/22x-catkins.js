@@ -126,6 +126,26 @@ function woodyCob(part, line, rad, sides, rings, deep, col) {
         sit: { flower: [0.15, 140, 0.12], green: [0.45, 440, 0.35], fruit: [0.45, 440, 0.4], held: [0.22, 220, 0.08] },
       },
     },
+    // The Dwarf Birch (V5.16), the same smaller on a shrub no higher than a person: a tan tassel of two or three centimetres
+    // (215880829), and stubby cones that stand in twos and threes among the leaves, yellow-green in summer (411973876,
+    // 473821003), red-brown and rough on the grey twigs all winter (345425200, 111394471).
+    'betula glandulosa': {
+      young: 0.3,
+      tassels: {
+        len: 0.05, wid: 0.05, each: [1, 2, 1, 2, 1], again: 4, spring: ['bud', 'flower'], splay: 0.3, nod: 0.1, stem: 0.002, wood: '#6f4a3c',
+        shut: { len: 0.015, rad: 0.0019, scales: 40, skew: 0.8, blunt: 0.32, plate: [2.0, 1.5] },
+        looks: { rest: { open: 0.05, foot: '#43301f', face: '#77604a', edge: '#98806a' }, bud: { open: 0.1, long: 1.5, foot: '#553a24', face: '#8e6f48', edge: '#b0935f' } },
+        open: { len: [0.022, 0.032], rad: 0.0033, flowers: 54, gold: '#c9a873', scale: '#74502f', rim: '#a37c52', axis: '#84704a' },
+        sit: { rest: [0.28, 300, 0.26], bud: [0.32, 320, 0.28], flower: [0.32, 320, 0.28] },
+      },
+      cones: {
+        len: 0.13, wid: 0.085, each: [2, 3, 2, 3, 2], ripe: 5, held: [2, 3, 2, 2, 3], crowd: [1, 2, 1, 1, 3], stalk: 0.005, stiff: true, twig: '#77706a',
+        cone: { len: 0.02, rad: 0.0044, scales: 60, skew: 0.8, blunt: 0.42, plate: [2.1, 1.45] },
+        looks: { flower: { open: 0.12, small: 0.5, foot: '#6c8a34', face: '#93ac50', edge: '#b98a5a' }, green: { open: 0.26, foot: '#6d8a2c', face: '#a3bd4a', edge: '#cdd98c' },
+                 fruit: { open: 0.4, foot: '#6e4a2c', face: '#a9835a', edge: '#cdab82' }, held: { open: 0.62, foot: '#4a2417', face: '#8a4d33', edge: '#ad7252' } },
+        sit: { flower: [0.2, 200, 0.14], green: [0.5, 520, 0.38], fruit: [0.5, 520, 0.4], held: [0.4, 400, 0.14] },
+      },
+    },
     'alnus alnobetula': {
       young: 0.3,
       tassels: {

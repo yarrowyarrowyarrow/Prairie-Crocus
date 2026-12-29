@@ -33,7 +33,8 @@
 // `sweep` how far those beneath turn up to the light; `bow` how much it
 // curves on toward the tip; `held` the share of a twig's length, from its
 // tip, that keeps its needles; `new` how much paler this year's are; `white`
-// how white its upper side is, the side toward the twig's tip (a juniper's).
+// how white its upper side is, the side toward the twig's tip (a juniper's);
+// `comb` how far they are combed to a twig's two sides, 1 all the way (a fir's).
 // `winter`: what the needles' colour is by in the cold months (`tint`), and
 // `rust` what its newest turn to.
 // `side`, `angle`, `aspect`: as a leafy row's; `taper`: the spray narrows to
@@ -55,7 +56,10 @@
 // they leave at and `hang` how much they droop; `uneven` how much shorter than
 // the outline a limb may be; `flat` how far off level its cards stand round a
 // branch, and `up` how much they face the sky; `climb` how steeply a seedling's
-// lowest set out. `low`: the same for a juniper's
+// lowest set out; `shape` its own outline, where the catalogue's word for one is
+// too coarse: how wide it is from its lowest limb to its top, evenly up it, a
+// share of its widest (`tierShape`); `cone`, that it is a cone while it is
+// young, whatever it grows into. `low`: the same for a juniper's
 // (`_wdLow`), with how many `limbs`, how high its `edge` stands to its middle,
 // how many lie along the ground (`skirt`), how steeply a limb sets out
 // (`rise`), how far its wood lies under its leaves (`sink`, metres), and the
@@ -81,6 +85,24 @@ const NEEDLE_BY_SPECIES = {
     aspect: 0.95, ring: { year: 0.1, many: 3, share: 0.85 }, angle: 0.95, plane: 1, climb: 0.55, clump: 0.05, open: 1, through: 0.24, gloss: 0.35,
     needle: { borne: 'pair', long: 1.3, wide: 0.0014, per: 620, stand: 0.72, sweep: 0.35, bow: 0.3, held: 0.17, new: 0.2, vee: 0.3 },
     twig: { col: '#8d5f3c', old: '#6f5a4a', r: 0.0026, zig: 0.02 }, bud: { len: 0.012, wid: 0.005, col: '#8a4a30' } },
+  // The Jack Pine's kin (V5.16): pairs half as long again and kept for longer, a hand or two of each shoot a brush, on
+  // short limbs that climb: a narrow yellow-green column beside the dark spruces (180617017, 465824131, 603535494).
+  'pinus contorta': { tier: { gap: 0.46, each: 5, low: 0.05, high: 0.95, sag: 0.05, lift: 0.2, bare: 0.2, wide: 0.44, side: 0.9, hang: -0.3, uneven: 0.42, flat: 1.4, up: 0.45, per: 2.4, cone: 1, shape: [0.62, 0.88, 1, 0.98, 0.9, 0.78, 0.6, 0.36, 0.1] },
+    aspect: 0.9, ring: { year: 0.13, many: 3, share: 0.82 }, angle: 0.85, plane: 1, climb: 0.6, clump: 0.06, open: 1, through: 0.24, gloss: 0.35,
+    needle: { borne: 'pair', wide: 0.0014, per: 560, stand: 0.62, sweep: 0.3, bow: 0.28, held: 0.22, new: 0.25, vee: 0.22 },
+    twig: { col: '#a8683c', old: '#7d6656', r: 0.0028, zig: 0.02 }, bud: { len: 0.014, wid: 0.0055, col: '#8f4a2c' } },
+  // Soft and flat, most to the two sides of a tan twig, in sprays that hang from limbs in layers, the sky between them
+  // and their ends turned up; a round top (102119061, 159545535, 482637536).
+  'pseudotsuga menziesii': { tier: { gap: 0.52, each: 5, low: -0.16, high: 0.72, sag: 0.12, lift: 0.26, bare: 0.1, wide: 0.42, hang: 0.42, uneven: 0.5, flat: 1.0, up: 0.55, shape: [0.86, 1, 0.97, 0.9, 0.8, 0.68, 0.53, 0.34, 0.1] },
+    aspect: 0.66, taper: 0.7, side: 0.03, angle: 0.85, plane: 0.75, climb: 0.1, sub: 0.038, clump: 0.036, back: [1.08, 1.12, 1.25], inner: 0.18,
+    needle: { comb: 0.45, wide: 0.0016, per: 1350, stand: 1.05, sweep: 0.4, new: 0.45 },
+    twig: { col: '#b08a5c', old: '#85735f', r: 0.0014 }, bud: { len: 0.0085, wid: 0.0034, col: '#7a4630' } },
+  // Blunt and flat, in two ranks like the teeth of a comb, dark and shining with two white lines beneath, in flat ferny
+  // sprays on close whorls: an even spire with a steeple for a top (322665353, 266620436, 52682838).
+  'abies balsamea': { tier: { gap: 0.3, each: 6, low: -0.14, high: 0.8, sag: 0.05, lift: 0.12, wide: 0.44, hang: 0.06, uneven: 0.2, flat: 0.5, up: 0.85, shape: [0.94, 1, 0.88, 0.74, 0.59, 0.44, 0.29, 0.15, 0.03] },
+    aspect: 0.7, taper: 0.75, side: 0.036, angle: 0.8, plane: 0.22, climb: 0.08, sub: 0.042, clump: 0.036, back: [1.25, 1.3, 1.6], gloss: 0.45,
+    needle: { comb: 0.72, wide: 0.0017, per: 1350, stand: 1.15, sweep: 0.3, bow: 0.1, new: 0.3 },
+    twig: { col: '#b39a78', old: '#8d8377', r: 0.0015 }, bud: { len: 0.004, wid: 0.0036, col: '#8a5638' } },
   // Soft rosettes along fine twigs, gold in fall, and only their spurs in winter.
   'larix laricina': { tier: { gap: 0.42, each: 5, low: -0.12, high: 0.7, sag: 0.06, lift: 0.1, wide: 0.42, hang: 0.12, uneven: 0.45, flat: 1.1, up: 0.6 }, aspect: 0.8, side: 0.05, angle: 1.0, taper: 0.7, sub: 0.06, plane: 0.7, climb: 0.05, clump: 0.03, open: 0.75, through: 0.34, gloss: 0.15,
     needle: { borne: 'rosette', wide: 0.0009, per: 75, many: 17, stand: 0.85, sweep: 0.2, bow: 0.15, held: 1, new: 0 },
@@ -94,6 +116,12 @@ const NEEDLE_BY_SPECIES = {
   'juniperus horizontalis': { low: { limbs: 46, edge: 0.5, skirt: 0.45, bare: 0.1, wide: 0.3, side: 0.8, hang: -0.5, flat: 1.1, up: 0.7, per: 2.2, rise: 0.12, sink: 0.035, wood: 0.5 }, tint: [1.14, 1.22, 0.96], dark: 0.55, inner: 0.36, winter: [0.92, 0.82, 0.54], rust: '#7d5439', aspect: 0.6, side: 0.011, angle: 0.7, taper: 0.6, sub: 0.008, plane: 0.7, climb: 0.25, clump: 0.014, through: 0.26, gloss: 0.25,
     needle: { borne: 'scale', wide: 0.0013, per: 2300, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.5 },
     twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0009, zig: 0.03 }, bud: { len: 0 } },
+  // The same cords on a tree (V5.16): steep limbs from the ground up, each ending in a flame of its own, grey-green and
+  // olive in winter (630238520, 559055635, 623222316).
+  'juniperus scopulorum': { tier: { gap: 0.2, each: 5, low: 0.5, high: 1.25, sag: 0, lift: 0.14, bare: 0.12, wide: 0.36, side: 0.7, hang: -0.5, uneven: 0.5, flat: 1.1, up: 0.6, climb: 0.9, per: 2.2, shape: [0.72, 0.95, 1, 0.94, 0.84, 0.7, 0.54, 0.34, 0.1] },
+    dark: 0.5, inner: 0.32, winter: [1.05, 0.88, 0.62], aspect: 0.6, side: 0.02, angle: 0.62, taper: 0.6, sub: 0.013, plane: 0.8, climb: 0.25, clump: 0.016, through: 0.24, gloss: 0.2,
+    needle: { borne: 'scale', long: 0.5, wide: 0.0012, per: 1900, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.3 },
+    twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0008, zig: 0.03 }, bud: { len: 0 } },
 };
 
 const _NEEDLE_ROWS = new Map();
@@ -159,14 +187,16 @@ function _ndBrush(B, E, pts, len, from) {
         const u = _hdPerp(spur), v = _hdCross(spur, u);
         r = _hdAdd(_hdMul(u, Math.cos(az)), _hdMul(v, Math.sin(az))); axis = spur; stand = N.stand * 1.7 * Math.sqrt((i + 0.4) / many) + (chance() - 0.5) * 0.25;
       } else {
-        r = _hdAdd(_hdMul(X, Math.cos(az)), _hdMul(Z, Math.sin(az)));
+        r = _hdAdd(_hdMul(X, Math.cos(az)), _hdMul(Z, Math.sin(az) * (1 - (N.comb || 0))));
+        if (N.comb) r = _hdLen(r) < 0.05 ? X : _hdUnit(r);
         const low = -_hdDot(r, up);
         if (low > 0) { r = _hdAdd(r, _hdMul(up, N.sweep * low * 1.6)); r = _hdSub(r, _hdMul(a, _hdDot(r, a))); r = _hdLen(r) < 0.1 ? X : _hdUnit(r); }
       }
       const d = _hdUnit(_hdAdd(_hdMul(axis, Math.cos(stand)), _hdMul(r, Math.sin(stand)))), k = E.L * (0.78 + 0.3 * chance()) * (1 - 0.35 * ahead);
       // Lit as the brush is where it stands: outward from the twig, and a little by its own turn.
       const out = spur ? _hdAdd(_hdMul(spur, 0.6), _hdMul(d, 0.4)) : r;
-      const n = _hdUnit([out[0] * 0.8 + (chance() - 0.5) * 0.7, out[1] * 0.8 + (chance() - 0.5) * 0.7, out[2] * 0.8 + 0.5]);
+      // (A combed one lies flat, its face to where its spray's is.)
+      const flat = 0.8 * (1 - 0.7 * (N.comb || 0)), n = _hdUnit([out[0] * flat + (chance() - 0.5) * 0.7, out[1] * flat + (chance() - 0.5) * 0.7, out[2] * 0.8 + 0.5]);
       // What is seen of a needle is its back, or, where it leans away from the eye, its white upper side.
       const own = [chance(), N.white ? fresh - (1 + fresh) * N.white * Math.max(0, Math.min(1, 1.4 * (axis[2] * Math.sin(stand) - r[2] * Math.cos(stand)))) : fresh], at = spur ? foot : _hdAdd(foot, _hdMul(r, row.twig.r * 0.8));
       if (kind === 'pair') {
@@ -235,6 +265,14 @@ function needledBuild(row, L, h, g, seed, how) {
   return B;
 }
 
+// How wide a crown with its own outline is, `t` of the way up the tree (`shape`,
+// in a row's `tier`): `base` the share of it that is bare trunk.
+function tierShape(shape, t, base) {
+  if (t < base * 0.98) return 0;
+  const u = _wdClamp((t - base) / Math.max(0.05, 1 - base), 0, 1) * (shape.length - 1), i = Math.min(shape.length - 2, Math.floor(u));
+  return shape[i] + (shape[i + 1] - shape[i]) * (u - i);
+}
+
 // ── the limbs of a conical crown ────────────────────────────────────────────
 // A spruce is its tiers: whorl over whorl of limbs, each clothed from close by
 // the trunk to its tip by side branches lying nearly level, the low ones
@@ -248,7 +286,7 @@ function _crTiers(G, trunks) {
   const few = P.young || 0, y0 = Math.max(0.02 + 0.08 * few, P.base) * H, y1 = 0.965 * H, groups = Math.max(3, Math.round((y1 - y0) / Math.max(T.gap * (1 - 0.7 * few), H / 64))), limbs = [];
   const turn = rng() * 6.283, low = T.low + (T.climb - T.low) * 0.8 * few, high = Math.max(T.high, low + 0.3);
   // A pine is a cone while it is young, and loses the shape as it grows; so is any seedling.
-  const cone = P.form === 'irregular' ? _wdClamp((0.9 - P.tier) / 0.5, 0, 1) : few, own = G.env;
+  const cone = P.form === 'irregular' || T.cone ? _wdClamp((0.9 - P.tier) / 0.5, 0, 1) : few, own = G.env;
   if (cone) G.env = (t) => (t < P.base * 0.98 ? 0 : cone * (0.12 + 0.88 * crownEnvelope('conical', t, P.base)) + (1 - cone) * own(t));
   for (let g = 0; g < groups; g++) {
     for (let k = 0; k < T.each; k++) {

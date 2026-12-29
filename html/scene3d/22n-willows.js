@@ -895,13 +895,17 @@
   }
 
   // A kin's: the same year, but in its recorded fruit months a female carries
-  // her seed; and a row may put its own word for one of these (`year`: the
+  // her seed (a month recorded as both is one of flower); and a row may put its own word for one of these (`year`: the
   // poplar is in flower in the first of its months, and past it in the last).
   const kinStage = (K) => (p, month, kind) => {
     const s = stage(p, month, kind), y = woodyYear(p, month);
-    if (y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 && !((p.opacity == null ? 1 : p.opacity) < 0.25)) return SEEDS[kind] || '';
+    if (y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 && !(y.bloom >= 0 && y.bloom <= 1) && !((p.opacity == null ? 1 : p.opacity) < 0.25)) return SEEDS[kind] || '';
     return (K.year && K.year[s]) || s;
   };
+
+  // The Narrow-leaf Willow (V5.16): the Sandbar Willow's catkins, for the two were one species until lately, on its own greyer
+  // twigs (yellow, in twos and threes at the ends of leafy shoots: 377462831, 36452549, 110211684; in seed 117732926).
+  KINDS['salix exigua'] = Object.assign({}, KINDS['salix interior'], { twigA: '#a29479', twigB: '#94573a' });
 
   for (const key in KINDS) {
     const K = KINDS[key];

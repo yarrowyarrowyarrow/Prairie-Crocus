@@ -1,0 +1,94 @@
+// Part of the Prairie Crocus 3D viewer. Loaded as an ordered CLASSIC
+// script by the bootstrap in scene3d.html (the list is scene3d/chunks.js) —
+// it shares the global scope with its siblings. Do not add ES
+// `import`/`export` here.
+//
+// Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
+//
+// ── The grey shrubs of the dry prairie: their flowers, made by hand (V5.16, F402) ─
+//
+// Until now a sagebrush was a few thick sticks with a yellow ball or two on
+// them. Its leaves are a row of 22c-leafrows.js, its stems 22h-habit.js's and
+// 22e-woodybark.js's; this is what stands on them (22k-woodyparts.js), from
+// photographs by their iNaturalist ids:
+//
+// **The Silver Sagebrush**, *Artemisia cana* (456394798, 41251168, 41251169,
+// 46387068, 434873630, 117913): in August and September narrow wands of 12 to
+// 25 cm stand over its leaves, a few dozen to a shrub, each a close spike of
+// small heads: short side sprays all round a pale felted stem, three to seven
+// heads on one, nodding, 4 mm across, a woolly grey-green cup with a brush of
+// yellow florets out of the end of it, orange as they go over, and a narrow
+// silver leaf standing out beside each spray. In winter the wands are brown
+// and still there (602392024, 168362271).
+//
+// Estimates, stated (P9): the share of its shoots that end in a wand; that the
+// dead ones are down by the time it is in leaf again.
+
+(function () {
+  const rgb = woodyHue;
+  const KINDS = {
+    'artemisia cana': {
+      len: 0.2, wid: 0.075, young: 0.35, from: 0.1, sprays: [27, 13], heads: [3, 6], stalk: [0.004, 0.013], head: [0.0042, 0.0021], tuft: 0.0019,
+      leaf: [0.012, 0.03], stem: '#b9b8a2', cup: '#a6ad88', wool: '#c9ccb0', gold: '#e0bb35', old: '#c58a34', blade: '#a9b09c',
+      dry: { stem: '#8d7a62', cup: '#8f7a5e', wool: '#a89478', gold: '#7d6348', blade: '#9c9484' },
+      sit: { flower: [0.62, 340, 0.5], late: [0.62, 340, 0.5], rest: [0.5, 280, 0.4] },
+    },
+  };
+
+  // One head from `at` along `ax`: a woolly cup and the florets out of its end.
+  function head(B, at, ax, T, C, size, late) {
+    const [long, rad] = T.head.map((v) => v * size), wool = rgb(C.wool), cup = rgb(C.cup), gold = handMix(rgb(C.gold), rgb(C.old || C.gold), late);
+    handLathe(B.pig, at, ax, [[0, 0.0003], [0.3 * long, 0.86 * rad], [0.68 * long, rad], [long, 0.72 * rad]], 5, (k, a) => handLit(handMix(cup, wool, 0.3 + 0.4 * Math.sin(3 * a) * k), 0.25));
+    handStar(B.pig, _hdAdd(at, _hdMul(ax, long)), ax, size * 40, 5, [T.tuft * 1.15 * size, 0.0011], [0.5 * T.tuft * size, 0.0004], handLit(_hdMul(gold, 0.8), 0.4), handLit(gold, 0.5), 0.4);
+  }
+
+  // A wand up +y, turning toward the sky (+z) as it goes.
+  function wand(B, o, T) {
+    const own = woodyOwn(o), r0 = own(0), C = o.stage === 'rest' ? Object.assign({}, T, T.dry) : T, late = o.stage === 'late' ? 0.55 : 0, H = o.H;
+    const long = H * (0.72 + 0.24 * r0()), lean = 0.12 + 0.2 * r0(), n = B.n(T.sprays[0], T.sprays[1]), turn = r0() * 6.283;
+    const line = handPath([0, 0, 0], _hdUnit([0.06 * (r0() - 0.5), 1, 0]), _hdUnit([0.1 * (r0() - 0.5), 1, lean]), long, B.n(6, 3), 1);
+    handTube(B.pig, line, (k) => 0.0013 * (1 - 0.7 * k), B.n(5, 3), handLit(rgb(C.stem), 0.15), 1);
+    for (let i = 0; i < n; i++) {
+      const q = own(i + 1), k = (i + 0.3 + 0.4 * q()) / n, on = handAlong(line, T.from + (1 - T.from) * k), f = handRing(on.dir, turn + i * 2.39996, 0.75 + 0.35 * q());
+      // Longest a little above its foot, and shorter to its tip.
+      const l = (T.stalk[0] + (T.stalk[1] - T.stalk[0]) * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * k))) * (0.7 + 0.6 * q());
+      const end = _hdAdd(on.at, _hdMul(f.t, l)), side = _hdCross(f.t, f.n), blade = T.leaf[0] + (T.leaf[1] - T.leaf[0]) * (1 - 0.6 * k) * q(), face = handLit(_hdMul(rgb(C.blade), 0.85 + 0.3 * q()), 0.25);
+      const up = _hdUnit(_hdAdd(_hdMul(on.dir, 0.8), _hdMul(f.r, 0.75 + 0.4 * q())));
+      if (o.stage !== 'rest' || q() < 0.4) handKite(B.pig, on.at, up, side, blade, 0.0026, 0.55, face, face);
+      const m = Math.round(T.heads[0] + (T.heads[1] - T.heads[0]) * Math.sin(Math.PI * Math.min(1, 0.25 + 0.7 * k)) * (0.6 + 0.5 * q()));
+      if (!B.whole()) {
+        // A tuft of it: two leaning kites, wool at the foot and gold at the tip.
+        const foot = handLit(rgb(C.cup), 0.25), tip = handLit(handMix(rgb(C.gold), rgb(C.old || C.gold), late), 0.4);
+        for (const x of [-1, 1]) handKite(B.pig, on.at, _hdUnit(_hdAdd(f.t, _hdMul(side, 0.45 * x))), x > 0 ? side : f.n, l + 0.0065, 0.0092, 0.6, foot, tip);
+        continue;
+      }
+      handTube(B.pig, [on.at, end], 0.0004, 3, handLit(rgb(C.stem), 0.2));
+      for (let j = 0; j < m; j++) {
+        // Along the last of the spray, nodding every way from it.
+        const p = handAlong([on.at, end], m < 2 ? 1 : 0.25 + 0.75 * j / (m - 1)).at, h = handRing(f.t, turn + j * 2.39996 + i, 0.9);
+        head(B, p, _hdUnit(_hdAdd(h.t, _hdMul(on.dir, -0.35 + 0.5 * q()))), T, C, 0.85 + 0.35 * q(), late * q() * 2);
+      }
+    }
+  }
+
+  function wandYear(T) {
+    return (p, month) => {
+      const grown = p.drawn && p.drawn.mature_h, b = woodyYear(p, month).bloom;
+      if ((p.opacity == null ? 1 : p.opacity) < 0.25 || (grown && p.height_m < T.young * grown) || b === null) return '';
+      if (b >= 0 && b <= 1) return b < 1 ? 'flower' : 'late';
+      return b > 1 || b < -4 ? 'rest' : '';                      // dead and standing, until it comes into leaf
+    };
+  }
+
+  for (const key in KINDS) {
+    const T = KINDS[key];
+    WOODY_MODELS[key] = {
+      key: key, makes: { flowers: true, fruit: true }, spread: 0.7,
+      parts: [{
+        name: 'wand', len: T.len, wid: T.wid, variants: 5, tile: 192, stage: wandYear(T),
+        sit: { share: (s) => (T.sit[s] || [0])[0], most: (s) => (T.sit[s] || [0, 0])[1], ends: (s) => (T.sit[s] || [0, 0, 0])[2], how: 'along', back: 0.12 },
+        build: (B, o) => wand(B, o, T),
+      }],
+    };
+  }
+})();

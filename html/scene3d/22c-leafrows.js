@@ -259,6 +259,11 @@ const LEAF_BY_SPECIES = {
   // Hung in twos and threes from spurs on fine purple-brown twigs.
   'betula papyrifera': { side: 0.055, leaf: { wide: 0.68, peak: 0.32, foot: 0.16, tip: 0.95, point: 0.07, teeth: 14, bite: 0.04, droop: 0.4 }, twig: { col: '#5f433d', old: '#4f3f3c', r: 0.0011 } },
   'betula occidentalis': { leaf: { wide: 0.78, peak: 0.36, foot: 0.14, tip: 0.8, teeth: 11, bite: 0.045 }, twig: { col: '#6b453b', old: '#57433d', r: 0.0009 } },
+  // Its small kin of the wet meadows (V5.16): thick round leaves on short stalks, a wedge at the foot and a dozen deep round
+  // scallops, close along straight warty shoots; red-brown cones and buds on grey twigs in winter (411973876, 354824045, 345425200).
+  'betula glandulosa': { gap: 0.0135, side: 0.042, angle: 0.55, aspect: 0.55, stalk: 0.22, weight: 0.2, light: 0.7, stray: 0.9, spur: 3, spurGap: 0.024, flat: 0.3, gloss: 0.42, through: 0.24, back: [1.3, 1.25, 1.45],
+    leaf: { wide: 0.98, peak: 0.52, foot: 0.12, base: 0.9, tip: 0.36, teeth: 8, bite: 0.075, twice: false, from: 0.3, veins: 4, pale: 0.4, quilt: 0.2, sunk: 0.1, droop: 0.05, fold: 0.12, cup: 0.12 },
+    twig: { col: '#6f4a3c', old: '#77706a', r: 0.0012 }, bud: { len: 0.004, wid: 0.0024, col: '#6a3a2a', lean: 0.25 } },
   // Nearly round, on flat stalks as long as they are.
   'populus tremuloides': { stalk: 0.92, spur: 5, spurGap: 0.034, light: 0.6, stray: 1.4, flip: 0.24, stalkCol: '#a3ab6c', gloss: 0.5, back: [1.5, 1.4, 1.75],
     leaf: { wide: 0.98, peak: 0.44, foot: 0.22, tip: 0.5, base: 0.55, point: 0.08, teeth: 13, bite: 0.022, vein: 'palm', veins: 5, pale: 0.38, droop: 0.12, fold: 0.12 },
@@ -279,6 +284,7 @@ const LEAF_BY_SPECIES = {
   'salix petiolaris': { gap: 0.0095, stalk: 0.1, back: [1.9, 1.85, 2.6], gloss: 0.4, leaf: { wide: 0.17, peak: 0.42, tip: 1, point: 0.06, teeth: 16, bite: 0.006, veins: 10 }, twig: { col: '#84644f', old: '#6f5f54', r: 0.0011 } },
   // Ribbons, grey-green, all along the season's straight shoots.
   'salix interior': { gap: 0.0085, side: 0.115, aspect: 0.44, angle: 0.34, back: [1.35, 1.35, 1.6], gloss: 0.2, leaf: { wide: 0.085, peak: 0.5, tip: 0.9, vein: 'par', veins: 2, teeth: 0, droop: 0.4, fold: 0.18 }, twig: { col: '#8c5234', old: '#a8956c', r: 0.0011 } },
+  'salix exigua': { gap: 0.0085, side: 0.105, aspect: 0.44, angle: 0.34, back: [1.15, 1.15, 1.25], gloss: 0.16, leaf: { wide: 0.075, peak: 0.5, tip: 0.95, vein: 'par', veins: 2, teeth: 0, droop: 0.35, fold: 0.2 }, twig: { col: '#94573a', old: '#a29479', r: 0.0011 } },        // greyer than the last, with silk on it (377462831, 357216792)
   'crataegus chrysocarpa': { leaf: { wide: 0.88, peak: 0.52, foot: 0.06, tip: 0.55, base: 1, veins: 5 } },
   'shepherdia canadensis': { gloss: 0.18, through: 0.25, back: [2.2, 1.75, 1.7], leaf: { wide: 0.52, peak: 0.4, tip: 0.6, cup: -0.1, pale: 0.1 } },
   'shepherdia argentea': { through: 0.26, light: 0.5, flat: 0.15, flip: 0.25, lean: 0.75, tint: [0.84, 1, 1.02], back: [1.12, 1.12, 1.18], leaf: { wide: 0.3, peak: 0.55, tip: 0.5 }, twig: { col: '#a09a88', old: '#8a8274' } },
@@ -293,7 +299,15 @@ const LEAF_BY_SPECIES = {
   'vaccinium myrtilloides': { gap: 0.0095, side: 0.034, angle: 0.8, aspect: 0.8, ranks: 2, stalk: 0.05, flat: 0.75, weight: 0.3, lean: 0.85, flip: 0.12, gloss: 0.14, back: [1.5, 1.4, 1.5], new: '#a3704c',
     leaf: { wide: 0.46, peak: 0.45, foot: 0.12, tip: 0.8, veins: 6, pale: 0.35, quilt: 0.22, sunk: 0.1, droop: 0.3, fold: 0.26 },
     twig: { col: '#6f4138', old: '#6d5c51', green: '#8a8a55', r: 0.0009, zig: 0.024 }, bud: { len: 0.0034, wid: 0.0017, col: '#84402f', lean: 0.35 } },
+  // Thin, bright and finely toothed, in two ranks on green ridged twigs that stay green all winter (387971481, 152043238, 626398260).
+  'vaccinium myrtillus': { gap: 0.0088, side: 0.026, angle: 0.65, aspect: 0.72, ranks: 2, stalk: 0.04, flat: 0.75, weight: 0.2, gloss: 0.2, through: 0.42, back: [1.25, 1.2, 1.15],
+    leaf: { wide: 0.62, peak: 0.42, foot: 0.24, tip: 0.72, teeth: 12, bite: 0.016, veins: 5, pale: 0.35, quilt: 0.15, droop: 0.15, fold: 0.16 },
+    twig: { col: '#7f9a48', old: '#76793f', r: 0.00095, zig: 0.03 }, bud: { len: 0.0036, wid: 0.0016, col: '#a8583c', lean: 0.15 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
+  // V5.16. Narrow and untoothed, felted silver on both faces, crowded and standing up along pale shoots (78862958, 282810513).
+  'artemisia cana': { gap: 0.0052, side: 0.034, angle: 0.5, aspect: 0.55, ranks: 0, stalk: 0.02, lean: 0.62, weight: 0.05, light: 0.25, stray: 0.9, flat: 0.1, flip: 0.35, gloss: 0.1, through: 0.14, back: [1.06, 1.06, 1.08],
+    leaf: { wide: 0.115, peak: 0.6, foot: 0.12, tip: 0.8, vein: 'par', veins: 1, pale: 0.12, teeth: 0, quilt: 0, droop: 0.05, fold: 0.2 },
+    twig: { col: '#b4b2a0', old: '#8a7f70', r: 0.0013, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0016, col: '#a3a592', lean: 0.2 } },
   'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 5, sunk: 0.17 }, twig: { col: '#b3a184', old: '#8b7d6e',
     prickles: { every: 0.006, len: [0.0015, 0.005], wide: 0.0004, col: '#8f5c30' }, spines: { each: 3, len: 0.0095, wide: 0.0006, col: '#8f5c30' } } },
   'ribes hudsonianum': { stalk: 0.75, gloss: 0.18, leaf: { shape: _LR_HUDSON, quilt: 0.08, sunk: 0.19, net: 0.65, veins: 8 } },

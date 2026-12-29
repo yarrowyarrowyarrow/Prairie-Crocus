@@ -40,6 +40,22 @@
 // at once since each takes two or three years. **The Creeping Juniper**,
 // *J. horizontalis* (112894772): 5 to 7 mm, fewer, the palest blue.
 //
+// Four more in V5.16 (F402). **The Lodgepole Pine**, *Pinus contorta*
+// (45880976, 13533051, 158180638): cones shorter and rounder than the Jack
+// Pine's and turned back along the branch, two together, each shield with a
+// prickle; pinkish tan and shut, grey with the years, dark brown when open. In
+// May and June a crowd of yellow pollen cones, rosy at the tip, stands round the
+// foot of each new shoot. **The Douglas Fir**, *Pseudotsuga menziesii*
+// (622247803, 466058437, 482637536, 34300450): 6 to 8 cm, hanging, its thin
+// round scales with a three-pointed slip standing out from under each; pale
+// orange pollen cones under the twigs. **The Balsam Fir**, *Abies balsamea*
+// (12031941): cones like small barrels standing upright on the highest limbs,
+// purple-brown, banded by the thin edges of their broad scales, white with pitch
+// at the top. They come apart on the tree in the fall, so there are none from
+// October on. **The Rocky Mountain Juniper**, *Juniperus scopulorum* (171263625,
+// 359531306): crowds of dusty blue berries, 5 to 7 mm. A juniper is one sex or
+// the other; all three kinds are drawn with berries, as they were.
+//
 // **Through the year** by woodyYear. A cone stays on its tree for years and a
 // juniper's berry takes two or three, so they are `lasting`: there in every
 // month, and what changes is how old this year's are, said by how long it is
@@ -84,7 +100,9 @@ function woodyBall(part, o, ax, len, rad, sides, rings, col) {
 // patch of cone it covers). `L`: open (how far a scale stands off the cone,
 // radians), and its colours from a scale's foot to its edge. `bow`: the way its
 // end turns. A scale is a rounded plate, dark where it goes under the next; or
-// (`shield`), on a shut pine cone, a shield raised in the middle. A catkin is
+// (`shield`), on a shut pine cone, a shield raised in the middle; `K.prickle`: a
+// spine that long on it; `K.bract` {len, col, tip}: the three-pointed slip under
+// each scale (a Douglas fir's); `K.pitch`: what runs white down one. A catkin is
 // the same thing longer (22x-catkins.js, V4.71).
 function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
   const P = B.pig, len = K.len * size * (L.small || 1), R = K.rad * size * (L.small || 1), n = B.n(K.scales, K.few), shut = shield && !L.open;
@@ -109,20 +127,36 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
         put(_hdAdd(_hdAdd(o, _hdMul(q.dir, y)), _hdAdd(_hdMul(side, x), _hdMul(f.r, -0.3 * x * x / Math.max(rr, 0.002)))), foot);
       }
       for (let e = 0; e < 4; e++) P.idx.push(b, b + 1 + e, b + 1 + (e + 1) % 4);
+      if (K.prickle && B.whole()) {
+        const c = P.pos.length / 3, tip = _hdAdd(_hdAdd(o, _hdMul(f.r, 0.24 * cell + K.prickle * size)), _hdMul(q.dir, 0.5 * K.prickle * size));
+        put(_hdAdd(_hdAdd(o, _hdMul(f.r, 0.2 * cell)), _hdMul(side, 0.09 * cell)), foot); put(tip, face); put(_hdAdd(_hdAdd(o, _hdMul(f.r, 0.2 * cell)), _hdMul(side, -0.09 * cell)), foot);
+        P.idx.push(c, c + 1, c + 2);
+      }
       continue;
     }
     const l = K.plate[0] * cell, w = K.plate[1] * cell / 2, out = _hdMul(f.n, -1);
     const a = _hdAdd(_hdAdd(q.at, _hdMul(f.r, rr * (L.open > 0.35 ? 0.42 : 0.86))), _hdMul(q.dir, -0.45 * l * Math.cos(L.open)));
     const on = (y, x, lift) => _hdAdd(_hdAdd(a, _hdMul(f.t, l * y)), _hdAdd(_hdMul(side, w * x), _hdMul(out, w * lift)));
+    if (K.bract && k > 0.06) {
+      // Out from under it, laid along the cone and standing a little off it: a strap with three points, the middle one long.
+      const t = K.bract, c = P.pos.length / 3, u = _hdUnit(_hdAdd(f.t, _hdMul(f.r, 0.42))), h = t.len * size, z = _hdAdd(a, _hdMul(f.t, 0.62 * l)), hue = woodyHue(t.col), end = woodyHue(t.tip);
+      const to = (y, x) => _hdAdd(_hdAdd(z, _hdMul(u, h * y)), _hdMul(side, h * x));
+      put(to(0, 0.13), hue); put(to(0, -0.13), hue); put(to(1, 0), end);
+      P.idx.push(c, c + 2, c + 1);
+      if (B.whole()) { put(to(0.45, 0.12), hue); put(to(0.68, 0.26), end); put(to(0.45, -0.12), hue); put(to(0.68, -0.26), end); P.idx.push(c, c + 3, c + 4, c, c + 4, c + 2, c + 1, c + 2, c + 6, c + 1, c + 6, c + 5); }
+    }
+    const drip = K.pitch && k > 0.55 && ((i * 0.618) % 1) < 1.5 * (k - 0.55) ? woodyHue(K.pitch) : null;
     put(on(0, 0, 0), foot);
     if (!B.whole()) {
-      put(on(0.62, 1, 0), face); put(on(1, 0, 0.12), edge); put(on(0.62, -1, 0), face);
-      P.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      const e = P.pos.length / 3 - 1;
+      put(on(0.62, 1, 0), drip || face); put(on(1, 0, 0.12), drip || edge); put(on(0.62, -1, 0), drip || face);
+      P.idx.push(e, e + 1, e + 2, e, e + 2, e + 3);
       continue;
     }
-    put(on(0.5, 0.95, -0.12), handMix(foot, face, 0.75)); put(on(0.86, 0.72, 0), face); put(on(1, 0, 0.16), edge); put(on(0.86, -0.72, 0), face); put(on(0.5, -0.95, -0.12), handMix(foot, face, 0.75));
-    put(on(0.6, 0, 0.22), face);
-    for (let e = 0; e < 6; e++) P.idx.push(b + 6, b + e, b + (e + 1) % 6);
+    const e0 = P.pos.length / 3 - 1;
+    put(on(0.5, 0.95, -0.12), handMix(foot, face, 0.75)); put(on(0.86, 0.72, 0), drip || face); put(on(1, 0, 0.16), drip || edge); put(on(0.86, -0.72, 0), drip || face); put(on(0.5, -0.95, -0.12), handMix(foot, face, 0.75));
+    put(on(0.6, 0, 0.22), drip || face);
+    for (let e = 0; e < 6; e++) P.idx.push(e0 + 6, e0 + e, e0 + (e + 1) % 6);
   }
 }
 
@@ -160,6 +194,31 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
                gaping: { open: 1.12, foot: '#4d1d12', face: '#8a4a30', edge: '#c9a273' } },
       sit: { most: 260, share: 0.16, back: 1.2, ends: 0.16 },
     },
+    'pinus contorta': {
+      len: 0.075, wid: 0.105, shields: true, young: 0.2, spread: 1, lean: -0.55,
+      cone: { len: 0.043, rad: 0.0138, scales: 50, few: 22, skew: 0.74, blunt: 0.62, plate: [2.3, 1.6], prickle: 0.0026 },
+      crowd: [[[0, 0.9, 1, 'tan'], [0.003, 3.8, 0.94, 'tan']], [[0, 2.4, 1.04, 'grey'], [0.002, -1.3, 0.96, 'grey']], [[0, -0.6, 1.05, 'gaping']], [[0, 4.2, 0.98, 'tan'], [0.002, 1.3, 1.02, 'grey']], [[0, 1.2, 0.95, 'tan']]],
+      looks: { tan: { foot: '#6b4a3a', face: '#b98d74', edge: '#cda891' }, grey: { foot: '#544c45', face: '#a1978c', edge: '#bdb3a8' },
+               gaping: { open: 1.0, foot: '#2e1a12', face: '#5f3d2c', edge: '#a98068' } },
+      sit: { most: 300, share: 0.2, back: 1.2, ends: 0.18 },
+      pollen: { len: 0.042, wid: 0.05, egg: [0.011, 0.0032], many: [15, 11, 18], from: 0.1, rise: 0.75, hue: ['#c98f3a', '#dcb35a', '#a8484a'], sit: { most: 420, share: 0.34, back: 1, ends: 0.34 } },
+    },
+    'pseudotsuga menziesii': {
+      len: 0.15, wid: 0.23, hangs: true, over: 0.3, young: 0.25, recorded: true,
+      cone: { len: 0.072, rad: 0.0135, scales: 34, few: 11, skew: 0.84, blunt: 0.5, plate: [1.75, 1.75], bract: { len: 0.017, col: '#8a5238', tip: '#b98a5e' } },
+      crowd: [[[0, 0.15, 1, 0.3], [-0.035, -0.75, 0.92, 1.9]], [[0, -0.2, 1.05, 0.9], [-0.045, 0.7, 0.95, 2.6], [-0.085, -0.5, 1, 4.1, 1]], [[-0.005, 0.3, 0.97, 5.1]]],
+      looks: { green: { open: 0.1, foot: '#5f6038', face: '#87894f', edge: '#a98f62' }, fruit: { open: 0.32, foot: '#4a2a1c', face: '#8f5d42', edge: '#b58260' },
+               held: { open: 0.85, foot: '#36211a', face: '#7a5140', edge: '#9c7560' } },
+      sit: { most: 360, share: 0.26 },
+      pollen: { len: 0.05, wid: 0.046, egg: [0.015, 0.0036], many: [6, 5, 8], from: 0.05, rise: -0.35, hue: ['#b5562a', '#e0a865', '#e8bd82'], sit: { most: 420, share: 0.4, back: 1, ends: 0.32 } },
+    },
+    'abies balsamea': {
+      len: 0.085, wid: 0.17, up: true, over: 0.78, young: 0.4,
+      cone: { len: 0.066, rad: 0.0118, scales: 56, few: 18, skew: 1, blunt: 0.3, plate: [1.25, 2.6], pitch: '#e9ebe6' },
+      crowd: [[[0, 0.1, 1, 0.2], [-0.045, -0.75, 0.9, 2.1]], [[0, -0.3, 1.04, 1.2], [-0.03, 0.8, 0.94, 3], [-0.062, -0.6, 0.98, 4.6]], [[-0.004, 0.4, 0.96, 5.1]]],
+      looks: { green: { open: 0.02, foot: '#3a3036', face: '#5f5058', edge: '#80727a' }, fruit: { open: 0.05, foot: '#3a2c28', face: '#665150', edge: '#94817c' } },
+      sit: { most: 90, share: 0.6 },
+    },
     'larix laricina': {
       len: 0.1, wid: 0.056, young: 0.25, spread: 1, along: true,
       cone: { len: 0.0155, rad: 0.0058, scales: 15, few: 8, skew: 0.8, blunt: 0.5, plate: [2.1, 1.5] },
@@ -179,6 +238,11 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
       looks: { blue: ['#5d7096', '#8ea3c6', '#b4c5de'], green: ['#728a68', '#93a886', '#b4c2a4'] },
       sit: { most: 260, share: 0.09, back: 1, ends: 0.07, twig: 'beside' },
     },
+    'juniperus scopulorum': {
+      len: 0.06, wid: 0.04, spread: 1, young: 0.35, keeps: true, berry: 0.0033, many: [7, 11, 5], ripe: [0.85, 0.7, 0.9], early: 0.5,
+      looks: { blue: ['#33425e', '#6680a4', '#a9bcd6'], green: ['#6f8a68', '#93a98c', '#c0cdb8'] },
+      sit: { most: 640, share: 0.34, back: 1, ends: 0.28, twig: 'beside' },
+    },
   };
 
   const rgb = woodyHue;
@@ -196,22 +260,37 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
     });
   }
 
+  // Pollen cones round the foot of a new shoot: eggs close together, each on its scales' ends, darker at the tip
+  // (a pine's), or hanging under the twig (`rise` under 0).
+  function pollen(B, o, N) {
+    const n = Math.max(3, Math.round(N.many[o.v] * B.n(1, 0.75))), [foot, body, tip] = N.hue.map(rgb), [len, rad] = N.egg;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + o.rnd() * 0.5, up = N.rise, k = (i + 0.3 + 0.5 * o.rnd()) / n;
+      const out = up < 0 ? _hdUnit([Math.cos(a) * 0.8, 0, Math.sin(a) * 0.5 - 0.75]) : [Math.cos(a), 0, Math.sin(a)], ax = _hdUnit([out[0], up < 0 ? 0.15 : up, out[2]]);
+      const l = len * (0.8 + 0.35 * o.rnd()), at = _hdAdd([0, o.H * (N.from + (0.82 - N.from) * k), 0], _hdMul(out, 0.002));
+      handLathe(B.pig, at, ax, handEgg(l, rad, B.n(6, 3), 0.9, 0.55), B.n(7, 4), (s, q) => handLit(handMix(handMix(foot, body, Math.min(1, 0.3 + 2.4 * s)), tip, up < 0 ? 0.4 * s : Math.max(0, 1.7 * s - 0.75) * (0.7 + 0.5 * Math.cos(3 * q))), 0.35));
+    }
+  }
+
   for (const name in KINDS) {
     const T = KINDS[name], sit = T.sit;
     WOODY_MODELS[name] = {
-      key: name, makes: { flowers: false, fruit: true }, spread: T.spread || 1, over: T.over || 0,
+      key: name, makes: { flowers: !!T.pollen, fruit: true }, spread: T.spread || 1, over: T.over || 0,
       parts: [{
-        name: T.berry ? 'berries' : 'cones', lasting: true, len: T.len, wid: T.wid, variants: T.berry ? T.many.length : T.crowd.length, tile: 128,
+        name: T.berry ? 'berries' : 'cones', lasting: !T.up, len: T.len, wid: T.wid, variants: T.berry ? T.many.length : T.crowd.length, tile: 128,
         stage(p, month) {
           const grown = p.drawn && p.drawn.mature_h;
           if ((p.opacity == null ? 1 : p.opacity) < 0.25 || (grown && p.height_m < T.young * grown)) return '';       // nearly gone, or too young to bear
           const y = woodyYear(p, month), b = y.bloom;
-          if (T.berry) return y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 ? 'fruit' : y.held ? 'held' : 'green';
+          const ripe = y.fruit !== null && y.fruit >= 0 && y.fruit <= 1;
+          if (T.berry) return ripe ? 'fruit' : y.held || (T.keeps && b < 0) ? 'held' : 'green';          // `keeps`: blue all winter (171263625)
+          if (T.recorded && ripe) return 'fruit';
+          if (T.up) return b > 1 && b <= 3 ? 'green' : b > 3 && b <= 4 ? 'fruit' : '';             // a fir's come apart where they stand
           if (T.shields || b === null) return 'held';
           if (T.looks.flower) return b >= 0 && b <= 1 ? 'flower' : b > 1 && b <= 4 ? 'green' : b > 4 ? 'fruit' : 'held';
           return b > 1 && b <= 3 ? 'green' : b > 3 && b <= 5 ? 'fruit' : 'held';
         },
-        sit: Object.assign({ how: T.hangs ? 'hang' : 'along' }, sit),
+        sit: Object.assign({ how: T.hangs ? 'hang' : T.up ? 'up' : 'along' }, sit),
         build(B, o) {
           const rnd = o.rnd;
           if (T.berry) {
@@ -222,10 +301,15 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
             }
             return;
           }
-          const look = (stage) => T.looks[stage] || T.looks.held;
+          const look = (stage) => T.looks[stage] || T.looks.held || T.looks.fruit;
           T.crowd[o.v].forEach((c, i) => {
             const [y, side, size, turn, old] = c;
-            if (T.hangs) {
+            if (T.up) {
+              // Up from the last of the twig, on a short thick stalk.
+              const x = 0.02 * side;
+              handTube(B.pig, [[x, 0, y], [x, 0.009, y]], 0.0022, 4, handLit(rgb('#7a5a40'), 0.1));
+              cone(B, [x, 0.008, y], _hdUnit([0.12 * side, 1, 0.06 * Math.sin(turn * 3)]), T, look(o.stage), turn, size);
+            } else if (T.hangs) {
               // Down from under the last of the twig, which runs out from the plant (-z here is back along it).
               const last = o.stage === 'green' && (old || T.crowd[0].length < 6 && i % 5 === 3), axis = _hdUnit([0.32 * side, 1, 0.22 * Math.sin(turn * 3)]);
               handTube(B.pig, [[0.004 * side, -0.004, y], [0.006 * side, 0.004, y]], 0.0011, 3, handLit(rgb('#7a5638'), 0.1));
@@ -236,12 +320,21 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
               // Last year's, open, among this year's.
               cone(B, _hdMul(out, 0.0022).map((v, k) => v + (k === 1 ? y : 0)), out, T, look(i % 4 === 2 && o.stage !== 'fruit' ? 'held' : o.stage), side * 5 + i, size);
             } else {
-              const a = side, out = [Math.cos(a), 0, Math.sin(a)];
-              cone(B, _hdAdd([0, y + 0.016, 0], _hdMul(out, 0.004)), _hdUnit(_hdAdd(_hdMul(out, 0.85), [0, 0.7, 0])), T, T.looks[turn], a * 3, size, _hdAdd(_hdMul(out, -0.55), [0, 0.5, 0]));
+              // Pressed forward along the branch, or (`lean` under 0) back along it.
+              const a = side, out = [Math.cos(a), 0, Math.sin(a)], lean = T.lean || 0.7, back = lean < 0;
+              cone(B, _hdAdd([0, y + (back ? 0.047 : 0.016), 0], _hdMul(out, 0.004)), _hdUnit(_hdAdd(_hdMul(out, 0.85), [0, lean, 0])), T, T.looks[turn], a * 3, size, _hdAdd(_hdMul(out, -0.55), [0, back ? -0.4 : 0.5, 0]));
             }
           });
         },
-      }],
+      }].concat(T.pollen ? [{
+        name: 'pollen', len: T.pollen.len, wid: T.pollen.wid, variants: T.pollen.many.length, tile: 128,
+        stage(p, month) {
+          const grown = p.drawn && p.drawn.mature_h, b = woodyYear(p, month).bloom;
+          return (p.opacity == null ? 1 : p.opacity) < 0.25 || (grown && p.height_m < T.young * grown) || !(b >= 0 && b <= 1) ? '' : 'flower';
+        },
+        sit: Object.assign({ how: 'along' }, T.pollen.sit),
+        build: (B, o) => pollen(B, o, T.pollen),
+      }] : []),
     };
   }
 })();
