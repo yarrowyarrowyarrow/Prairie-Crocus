@@ -351,7 +351,7 @@ const LEAF_BY_SPECIES = {
     leaf: { shape: _LR_NEGUNDO, vein: 'pinnate', veins: 6, pale: 0.3, quilt: 0.1, sunk: 0.14, droop: 0.5, fold: 0.2 },
     twig: { col: '#8f9460', old: '#8b8a72', green: '#8fa052', r: 0.0021 }, bud: { len: 0.006, wid: 0.0042, col: '#b9ada6', lean: 0.12 } },
   'acer glabrum': { gap: 0.045, side: 0.1, stalk: 0.75, lean: 1.0, weight: 0.6, light: 0.95, gloss: 0.4, back: [1.6, 1.5, 1.95], stalkCol: '#a8483c',
-    leaf: { shape: _LR_GLABRUM, vein: 'palm', lobe: [0.72, 1.45], veins: 7, pale: 0.4, quilt: 0.08, sunk: 0.2, droop: 0.3, fold: 0.18 },
+    leaf: { shape: _LR_GLABRUM, vein: 'palm', lobe: [0.72, 1.45], veins: 7, pale: 0.42, quilt: 0.05, sunk: 0.12, droop: 0.35, fold: 0.18 },
     twig: { col: '#8c2f36', old: '#7f6a64', green: '#9a3c3c', r: 0.0014 }, bud: { len: 0.007, wid: 0.0036, col: '#a3303a', lean: 0.1 } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.

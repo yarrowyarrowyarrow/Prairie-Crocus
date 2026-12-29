@@ -595,7 +595,7 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # migration. Reseeds: v112 (V4.07) and v113 (V4.39), the birds, Speyeria (F333)
 # and F384's communities; v114 and v115 (V4.47), birds' 2nd run, animal photos;
 # v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118-v120, 14 colours, F418; v121 (V5.11), the aspen's leaves (F427)
-_SCHEMA_VERSION = 123  # V5.16: seven crowns and habits (F402); v122 (V5.13): Canada Anemone's poison rating (F450)
+_SCHEMA_VERSION = 124  # V5.17: five more (F402); v123 (V5.16): seven crowns and habits; v122 (V5.13): Canada Anemone's poison rating (F450)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

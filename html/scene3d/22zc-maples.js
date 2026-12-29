@@ -50,41 +50,41 @@
       young: 0.3, sexes: true,
       twig: { len: 0.17, wid: 0.15, at: [0.3, 0.63, 0.97], rad: [0.0027, 0.0021], a: '#9a9199', b: '#8b9759', tone: [0.25, 0.85, 0.55, 0.1], ring: '#b39c8e', scale: '#7a4440', rim: '#c09a88', scales: [3, 0.0062] },
       male: {
-        bud: { many: [11, 14, 9, 12], len: [0.004, 0.0095], open: [0.1, 1.25], hang: 0.15, size: 1 },
-        flower: { many: [12, 14, 10, 13], len: [0.03, 0.054], open: [0.15, 0.95], hang: 1, size: 1.05 },
-        thread: ['#dcb9a4', '#c58f7e'], cup: '#a99a62', anther: ['#8e1f2b', '#a83238', '#6f1a24'], spent: ['#3a2623', '#57332c'], old: { bud: 0, flower: 0.5 },
+        bud: { many: [17, 20, 14, 18], len: [0.004, 0.014], open: [0.1, 1.15], hang: 0.45, size: 1.15 },
+        flower: { many: [17, 20, 15, 18], len: [0.028, 0.056], open: [0.1, 0.8], hang: 1, size: 1.05 },
+        thread: ['#e0bda8', '#c9958a'], cup: '#a99a62', anther: ['#94262c', '#ad3a36', '#7a1f26'], spent: ['#3a2623', '#5c3630'], old: { bud: 0, flower: 0.5 },
       },
       female: {
         bud: { many: [7, 9, 6, 8], len: [0.004, 0.009], open: [0.1, 1.0], hang: 0.3, size: 0.45 },
         flower: { many: [8, 9, 7, 9], len: [0.02, 0.036], open: [0.15, 0.8], hang: 1, size: 1 },
         thread: ['#c9cf90', '#b4bf6e'], ovary: '#9db257', wing: '#b9c777', stigma: '#c9808a',
       },
-      leaf: { len: [0.022, 0.036], stem: 0.55, wide: 0.42, lobes: [[0, 1, 1], [0.95, 0.42, 0.74], [-0.95, 0.42, 0.74]], from: 'flower', face: '#b3bd5c', rib: '#d3d592', back: '#c3c97c', blush: '#b98a5a' },
+      leaf: { len: [0.020, 0.034], stem: 0.55, wide: 0.36, lobes: [[0, 1, 1], [0.8, 0.42, 0.78], [-0.8, 0.42, 0.78]], from: 'flower', face: '#93aa42', rib: '#b9c46c', back: '#a9b662', blush: '#a88a4c' },
       sit: { share: 0.6, most: 800, ends: 0.7 },
       keys: {
-        len: 0.15, wid: 0.092, axis: [0.042, 0.072], many: [9, 11, 8, 10, 7], stalk: [0.013, 0.025], part: 0.3, nut: [0.0115, 0.0022], wing: [0.0275, 0.0096],
+        len: 0.17, wid: 0.096, axis: [0.06, 0.092], many: [9, 11, 8, 10, 7], stalk: [0.014, 0.027], part: 0.34, nut: [0.0125, 0.0021], wing: [0.0265, 0.0104],
         looks: {
-          green: { share: 1, stem: '#a9b569', nut: '#9fb058', wing: '#bcc67c', edge: '#a9b567', blush: '#d98f7c', rose: 0.75 },
-          fruit: { share: 1, stem: '#b2ad69', nut: '#a9a75a', wing: '#cdc883', edge: '#b3ab63', blush: '#d2a072', rose: 0.35 },
-          late: { share: 0.9, stem: '#a88a58', nut: '#a98c56', wing: '#cfb27c', edge: '#a3834e', blush: '#c19a62', rose: 0.3 },
-          held: { share: 0.75, stem: '#7f6243', nut: '#80623f', wing: '#a88659', edge: '#6e5234', blush: '#8d6a43', rose: 0.4 },
+          green: { share: 1, stem: '#a9b569', nut: '#93a852', wing: '#b9c57c', edge: '#a3b264', blush: '#d6a08a', rose: 0.55 },
+          fruit: { share: 1, stem: '#b0ad6c', nut: '#a3a358', wing: '#cbc88c', edge: '#b0aa6a', blush: '#cfb284', rose: 0.4 },
+          late: { share: 0.9, stem: '#a08560', nut: '#a2835a', wing: '#cdb78e', edge: '#a3875c', blush: '#bd9f74', rose: 0.35 },
+          held: { share: 0.8, stem: '#7f6243', nut: '#85592f', wing: '#b09a78', edge: '#83623d', blush: '#8e744f', rose: 0.45 },
         },
         sit: { share: { green: 0.26, fruit: 0.26, late: 0.26, held: 0.24 }, most: 460, ends: { green: 0.3, fruit: 0.3, late: 0.3, held: 0.4 } },
       },
     },
     'acer glabrum': {
       young: 0.35,
-      twig: { len: 0.15, wid: 0.13, at: [0.36, 0.95], rad: [0.0017, 0.0014], a: '#5f2728', b: '#8c3438', tone: [0.3, 0.8, 0.5], ring: '#a86a5c', scale: '#a83a48', rim: '#e6c9a0', scales: [5, 0.0125] },
-      stars: { many: [8, 11, 7, 10], len: [0.010, 0.021], open: [0.1, 1.2], hang: 0.6, size: 0.0046, thread: ['#b9c566', '#aebc5a'], sepal: '#c6cf57', petal: '#d8dc6f', heart: '#97a53c', anther: '#d9c95a' },
-      leaf: { len: [0.018, 0.03], stem: 0.35, wide: 0.52, lobes: [[0, 1, 1], [0.8, 1, 0.82], [-0.8, 1, 0.82]], from: 'flower', face: '#a9bf4e', rib: '#d0d98a', back: '#c0cd80', blush: '#b0a04e' },
+      twig: { len: 0.15, wid: 0.13, at: [0.36, 0.95], rad: [0.0017, 0.0014], a: '#5f2728', b: '#8c3438', tone: [0.3, 0.8, 0.5], ring: '#a86a5c', scale: '#b0404a', rim: '#d9d59a', scales: [5, 0.0165] },
+      stars: { many: [11, 14, 9, 12], len: [0.009, 0.023], open: [0.1, 1.15], hang: 0.72, size: 0.0048, thread: ['#b4c256', '#b9c34c'], sepal: '#c3cc42', petal: '#d9da55', heart: '#9fae34', anther: '#dccb4c' },
+      leaf: { len: [0.018, 0.03], stem: 0.35, wide: 0.5, lobes: [[0, 1, 1], [0.7, 1, 0.84], [-0.7, 1, 0.84]], from: 'flower', face: '#8db040', rib: '#b9cb66', back: '#a6bf60', blush: '#9fa040' },
       sit: { share: 0.55, most: 700, ends: 0.6 },
       keys: {
-        len: 0.088, wid: 0.078, axis: [0.010, 0.022], many: [5, 6, 4, 7, 5], stalk: [0.012, 0.024], part: 0.42, nut: [0.0068, 0.0027], wing: [0.0205, 0.0092],
+        len: 0.088, wid: 0.078, axis: [0.010, 0.022], many: [5, 6, 4, 7, 5], stalk: [0.012, 0.024], part: 0.4, nut: [0.0072, 0.0024], wing: [0.0205, 0.0094],
         looks: {
-          green: { share: 1, stem: '#a9a55c', nut: '#a7b757', wing: '#c6cf7c', edge: '#b4bd63', blush: '#cf7d70', rose: 0.8 },
-          fruit: { share: 1, stem: '#a98f56', nut: '#b3a04c', wing: '#d6bd76', edge: '#b9984e', blush: '#cf8f62', rose: 0.45 },
-          late: { share: 0.95, stem: '#8f5a40', nut: '#b17f38', wing: '#d8ab5e', edge: '#ad7c36', blush: '#c98f4a', rose: 0.3 },
-          held: { share: 0.7, stem: '#7d4a3a', nut: '#9c7440', wing: '#c9a165', edge: '#93693a', blush: '#a87c4c', rose: 0.35 },
+          green: { share: 1, stem: '#a9905c', nut: '#9fb058', wing: '#c3cc80', edge: '#adb868', blush: '#cf8a7c', rose: 0.7 },
+          fruit: { share: 1, stem: '#a06a50', nut: '#aaa460', wing: '#cfc890', edge: '#b3a868', blush: '#cc9f86', rose: 0.6 },
+          late: { share: 0.95, stem: '#8f5a40', nut: '#a98a54', wing: '#d2b581', edge: '#a98650', blush: '#c29a66', rose: 0.35 },
+          held: { share: 0.7, stem: '#7d4a3a', nut: '#93733f', wing: '#c3a573', edge: '#8f6d42', blush: '#a5845a', rose: 0.35 },
         },
         sit: { share: { green: 0.2, fruit: 0.2, late: 0.2, held: 0.07 }, most: 320, ends: { green: 0.26, fruit: 0.26, late: 0.26, held: 0.1 } },
       },
@@ -153,7 +153,7 @@
       handStar(B.pig, p, _hdMul(d, -1), turn, 4, [0.0011, -0.0012], null, handLit(rgb(M.cup), 0.4), handLit(rgb(M.cup), 0.4));
       const n = q() < 0.5 ? 4 : 5;
       for (let j = 0; j < n; j++) {
-        const f = handRing(d, turn + j * 6.2832 / n + 0.5 * q(), 0.18 + 0.4 * q()), len = 0.0034 * z * (0.8 + 0.4 * q()), side = _hdCross(d, f.r), c = _hdMul(hue, own * (0.82 + 0.36 * q()));
+        const f = handRing(d, turn + j * 6.2832 / n + 0.5 * q(), 0.18 + 0.4 * q()), len = 0.0039 * z * (0.8 + 0.4 * q()), side = _hdCross(d, f.r), c = _hdMul(hue, own * (0.82 + 0.36 * q()));
         handKite(B.pig, _hdAdd(p, _hdMul(f.t, 0.0007)), f.t, side, len, 0.0012 * z, 0.45, handLit(_hdMul(c, 0.72), 0.25), handLit(c, 0.35));
         handKite(B.pig, _hdAdd(p, _hdMul(f.t, 0.0007)), f.t, f.n, len, 0.0011 * z, 0.45, handLit(_hdMul(c, 0.62), 0.25), handLit(_hdMul(c, 1.12), 0.35));
       }
@@ -198,8 +198,8 @@
     for (const [ang, far, size] of S.lobes) {
       const d = _hdUnit(_hdAdd(_hdMul(dir, Math.cos(ang)), _hdMul(side, Math.sin(ang)))), from = _hdAdd(at, _hdMul(dir, stem * far)), long = len * size, out = handOutline(0.42, 0.16, 1.05, 0.9);
       if (!B.whole()) { handKite(B.pig, from, d, _hdCross(d, up), long, long * S.wide * 0.8, 0.42, handLit(face, 0.6), handLit(back, 0.6)); continue; }
-      handSheet(B.pig, from, d, up, { len: long, wid: long * S.wide, rows: 7, cols: 2, cup: 0.75 + 0.4 * q(), bend: [0.25, -0.35 - 0.7 * q()], twist: (x) => 0.6 * (c - 1) * x,
-        profile: (x) => out(x) * (x > 0.25 && x < 0.95 ? 1 - 0.3 * ((x * 5.5) % 1) : 1), col: (x, u) => handLit(handMix(rib, face, Math.min(1, Math.abs(u) * 1.5)), 0.6), back: () => back });
+      handSheet(B.pig, from, d, up, { len: long, wid: long * S.wide, rows: 9, cols: 2, uv: 'leaf', cup: 0.75 + 0.4 * q(), bend: [0.25, -0.35 - 0.7 * q()], twist: (x) => 0.6 * (c - 1) * x,
+        profile: (x) => out(x) * (x > 0.2 && x < 0.95 && Math.round(9 * x) % 2 ? 0.74 : 1.06), col: (x, u) => handLit(_hdMul(handMix(rib, face, Math.min(1, Math.abs(u) * 1.5)), Math.round(9 * x) % 2 ? 0.86 : 1.06), 0.6), back: () => back });
     }
   }
 
@@ -232,7 +232,7 @@
       handLathe(B.pig, from, w, handEgg(long, S.nut[1] * z, 4, 0.95, 0.8), 6, (k, a) => handLit(_hdMul(nut, 0.86 + 0.2 * Math.abs(Math.sin(a * 2 + k))), 0.25));
       // (Its midline a little within the seed's own line, so that the outer edge runs straight on from the seed.)
       const foot = _hdAdd(_hdAdd(from, _hdMul(w, long * 0.7)), _hdMul(out, -0.12 * wid)), sign = Math.sign(_hdDot(_hdCross(face, w), out)) || 1, bow = 0.7 * (q() - 0.5);
-      handSheet(B.pig, foot, w, face, { len: len, wid: wid, rows: 6, cols: 3, uv: 'par', profile: handOutline(0.66, 0.4, 0.52, 0.85), bend: [0, bow], twist: (x) => 0.5 * s * (own - 1) * x,
+      handSheet(B.pig, foot, w, face, { len: len, wid: wid, rows: 8, cols: 2, uv: 'par', profile: handOutline(0.72, 0.34, 0.4, 1.1), bend: [0, bow], twist: (x) => 0.5 * s * (own - 1) * x,
         col: (x, u) => handLit(handMix(handMix(wing, edge, Math.max(0, u * sign)), blush, Math.min(1, rose * Math.max(0, 1.5 * x - 0.35))), 0.62) });
       handSliver(B.pig, _hdAdd(foot, _hdMul(out, 0.26 * wid)), _hdUnit(_hdAdd(w, _hdMul(out, 0.1))), face, len * 0.8, 0.0009, 0, handLit(edge, 0.3), handLit(edge, 0.4));
     }

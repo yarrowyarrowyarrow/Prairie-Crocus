@@ -320,25 +320,25 @@
   KINDS['salix exigua'] = { ...KINDS['salix interior'], twigA: '#a29479', twigB: '#94573a' };
   // The cottonwoods and the Peach-leaved Willow (V5.17).
   const BALSAM = KINDS['populus balsamifera'], SANDBAR = KINDS['salix interior'];
-  KINDS['populus deltoides'] = { ...BALSAM, wood: [0.0030, 0.0022], rest: [0.0155, 0.0032], tipBud: [0.019, 0.0038],
+  KINDS['populus deltoides'] = { ...BALSAM, wood: [0.0030, 0.0022], rest: [0.0155, 0.0032], tipBud: [0.019, 0.0038, 0.0066],
     hung: {
       flower: { male: { each: [2, 1, 2, 1], len: [0.075, 0.105], rad: 0.0075, tier: 0.0052, gaps: 0.14, wine: [0.8, 1.0] },
                 female: { each: [2, 1, 2, 2], len: [0.05, 0.075], beads: 44, bead: [0.0046, 0.0018], sweep: 1.3 } },
       late: { male: { each: [1, 2, 1], len: [0.09, 0.12], rad: 0.0058, tier: 0.0048, gaps: 0.42, wine: [0.3, 0.6] },
-              female: { each: [2, 1, 2], len: [0.085, 0.12], beads: 40, bead: [0.0072, 0.0032], sweep: 1.35 } },
-      green: { female: { each: [1, 2, 1], len: [0.12, 0.18], beads: 36, bead: [0.0105, 0.0044], sweep: 1.35, cotton: 0.4 } },
+              female: { each: [2, 1, 2], len: [0.085, 0.12], beads: 32, bead: [0.0076, 0.0030], stalk: 0.0032, sweep: 1.3 } },
+      green: { female: { each: [1, 2, 1], len: [0.12, 0.18], beads: 28, bead: [0.0112, 0.0043], stalk: 0.0062, sweep: 1.25, cotton: 0.42 } },
     },
-    twigA: '#9b927f', twigB: '#8a806c', scale: '#5a3a1c', rim: '#a07a40', wine: '#8e1f2f', flush: '#c4485a', axis: '#c5c878', budTip: '#a7a248',
-    ovary: '#7ea048', bead: '#98b45a', green: '#6f9a44', beak: '#8b9a4e', tan: '#c2a25e', tanDeep: '#93733c', cotton: '#f5f3ec' };
-  KINDS['populus angustifolia'] = { ...BALSAM, len: 0.28, wood: [0.0021, 0.0015], rest: [0.0125, 0.0025], tipBud: [0.0155, 0.0030],
+    twigA: '#9b927f', twigB: '#8a806c', scale: '#3b2818', rim: '#6a4c2c', wine: '#8e1f2f', flush: '#c4485a', axis: '#c5c878', budTip: '#8d8a48',
+    ovary: '#9cb96c', bead: '#a3bc68', green: '#88ac58', beak: '#a08a52', tan: '#b3b478', tanDeep: '#8c8a4e', cotton: '#f6f3ea' };
+  KINDS['populus angustifolia'] = { ...BALSAM, len: 0.28, wood: [0.0021, 0.0015], rest: [0.0125, 0.0025], tipBud: [0.0155, 0.0030, 0.0054],
     hung: {
       flower: { male: { each: [2, 1, 2, 1], len: [0.035, 0.05], rad: 0.0058, tier: 0.0043, gaps: 0.12, wine: [0.5, 1.0] },
                 female: { each: [2, 1, 2, 2], len: [0.035, 0.05], beads: 44, bead: [0.0036, 0.0013], sweep: 1.3 } },
       late: { male: { each: [1, 1, 2], len: [0.045, 0.06], rad: 0.0048, tier: 0.0040, gaps: 0.36, wine: [0.1, 0.45] },
-              female: { each: [2, 1, 2], len: [0.055, 0.075], beads: 46, bead: [0.0050, 0.0021], sweep: 1.35 } },
-      green: { female: { each: [2, 1, 2], len: [0.08, 0.12], beads: 40, bead: [0.0068, 0.0031], sweep: 1.35 } },
+              female: { each: [2, 1, 2], len: [0.055, 0.075], beads: 38, bead: [0.0052, 0.0021], stalk: 0.0016, sweep: 1.35 } },
+      green: { female: { each: [2, 1, 2], len: [0.08, 0.115], beads: 30, bead: [0.0070, 0.0031], stalk: 0.0028, sweep: 1.3 } },
     },
-    twigA: '#bdb3a4', twigB: '#a3988a', scale: '#54200f', rim: '#a2522a', axis: '#c8ca86', budTip: '#a5813c', ovary: '#93ad4e', bead: '#a9c05c', green: '#6c9a40', beak: '#93a558' };
+    twigA: '#bdb3a4', twigB: '#a3988a', scale: '#3a1b17', rim: '#6b3529', axis: '#c8ca86', budTip: '#8d7a40', ovary: '#a3bb62', bead: '#aec468', green: '#8fb258', beak: '#a59a5c' };
   KINDS['salix amygdaloides'] = { ...SANDBAR, len: 0.24, wid: 0.2, end: 0.8, wood: [0.0013, 0.0008], rest: [0.0046, 0.0015], bud: [0.0062, 0.0019],
     foot: { stalk: [0.014, 0.028], leaves: [4, 6], leaf: [0.018, 0.034, 0.0085], fold: 0.5, off: 0.85 },
     sprays: {
@@ -798,21 +798,27 @@
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5) / n, q = handAlong(line, 0.03 + 0.96 * x), small = (1 - 0.4 * Math.pow(x, 5)) * (0.9 + 0.2 * rnd());
       const f = handRing(q.dir, i * 2.5133 + 0.35 * (rnd() - 0.5) + x * 1.2, S.sweep + 0.2 * (rnd() - 0.5));
-      const from = _hdAdd(q.at, _hdMul(f.r, 0.0007)), L = S.bead[0] * small, R = S.bead[1] * small;
+      const own = (S.stalk || 0) * (0.7 + 0.6 * rnd()) * small, L = S.bead[0] * small, R = S.bead[1] * small, from = _hdAdd(_hdAdd(q.at, _hdMul(f.r, 0.0007)), _hdMul(f.t, own));
       const g = handLit(handMix(big ? C.green : C.bead, C.ovary, rnd()), 0.4), tip = handLit(big ? handMix(C.green, C.beak, 0.45) : C.stigma, 0.4);
+      if (own && whole) sliver(B, q.at, f.t, f.n, own * 1.15, 0.0009, 1, handLit(C.axis, 0.35), handLit(C.axis, 0.35));
       if (S.cotton && rnd() < S.cotton) { split(B, from, f, L, R, rnd); continue; }
       if (whole && big) egg(B, from, f.t, L, R, 5, g, g, tip); else pod(B, from, f.t, L, R, 0.42, g, g, tip);
       if (whole && !big) sliver(B, _hdAdd(from, _hdMul(f.t, L * 0.92)), handRing(q.dir, i * 2.5133 + 1, 1).t, q.dir, 0.0014, 0.0012, 1, tip, tip);
     }
   }
 
-  // A cottonwood's case, split: its valves curled back, and the silk of its seeds hung out of it in a loose tuft (+y is down).
+  // A cottonwood's case, split: its valves curled back, and the silk of its seeds hung out of
+  // it in a soft white mass (39325100), the hairs standing off its edge (+y is down).
   function split(B, p, f, len, rad, rnd) {
-    const C = T.C, own = 0.85 + 0.3 * rnd(), way = _hdUnit([0.9 * f.r[0] + 0.5 * (rnd() - 0.5), 0.55, 0.9 * f.r[2] + 0.5 * (rnd() - 0.5)]), long = 2.3 * len * own;
-    if (!B.whole()) { sliver(B, p, way, _hdCross(way, f.n), long, 1.5 * len, 1, handLit(_hdMul(C.cotton, 0.9), 0.7), handLit(C.cotton, 0.8)); return; }
-    husk(B, p, f.t, len * 1.1, rad * 0.95, 3, C, rnd);
-    for (let j = 0; j < 3; j++) handSheet(B.fuzz, _hdAdd(p, _hdMul(f.r, 0.0015)), j ? _hdUnit(_hdAdd(way, [0.7 * (rnd() - 0.5), 0.5 * (rnd() - 0.3), 0.7 * (rnd() - 0.5)])) : way, handRing(way, j * 2.1 + 3 * rnd(), 1.5708).r,
-      { len: long * (0.75 + 0.4 * rnd()), wid: 1.7 * len, rows: 2, cols: 1, bend: [0, 0.6 * (rnd() - 0.5)], profile: () => 1, uv: HAND_TUFT, col: () => handLit(C.cotton, 0.85) });
+    const C = T.C, way = _hdUnit([0.8 * f.r[0] + 0.5 * (rnd() - 0.5), 0.85, 0.8 * f.r[2] + 0.5 * (rnd() - 0.5)]), long = len * (1.3 + 0.9 * rnd()), w = len * (0.42 + 0.22 * rnd()), a = 6.283 * rnd();
+    if (!B.whole()) { sliver(B, p, way, _hdCross(way, f.n), long, 1.3 * len, 1, handLit(_hdMul(C.cotton, 0.9), 0.7), handLit(C.cotton, 0.8)); return; }
+    husk(B, p, f.t, len * 1.05, rad * 0.95, 3, C, rnd);
+    const line = handPath(_hdAdd(p, _hdMul(f.t, 0.3 * len)), f.t, way, long, 4, 0.8);
+    knobbly(B, line, (k) => w * Math.pow(Math.sin(Math.PI * (0.06 + 0.86 * k)), 0.7) * (0.82 + 0.18 * Math.sin(7 * k + a)), 6, 4, 0.34, (k, up) => handLit(_hdMul(C.cotton, up ? 0.94 : 0.74), 0.7));
+    for (let j = 0; j < 5; j++) {
+      const q = handAlong(line, 0.15 + 0.8 * (j + rnd()) / 5), g = handRing(q.dir, a + j * 2.39996, 0.5 + 0.8 * rnd());
+      handSheet(B.fuzz, _hdAdd(q.at, _hdMul(g.r, 0.8 * w)), g.t, _hdUnit(_hdAdd(g.r, _hdMul(_hdCross(q.dir, g.r), rnd() - 0.5))), { len: len * (0.55 + 0.4 * rnd()), wid: 0.95 * len, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => handLit(C.cotton, 0.85) });
+    }
   }
 
   // A bud that has opened: three or four boat-shaped scales, dark and shining,
@@ -822,7 +828,7 @@
     const C = colours(), spin = rnd() * 6.283, n = B.whole() ? 4 : 2, bud = T.tipBud;
     for (let i = 0; i < n; i++) {
       const f = handRing(ax, spin + i * 6.2832 / n + 0.3 * rnd(), 0.75 + 0.35 * rnd());
-      handSheet(B.pig, at, f.t, f.n, { len: bud[0] * (0.75 + 0.3 * rnd()), wid: 0.0085, rows: B.n(4, 2), cols: B.n(2, 1), profile: handOutline(0.45, 0.45, 1.1, 0.8), cup: 1.1,
+      handSheet(B.pig, at, f.t, f.n, { len: bud[0] * (0.75 + 0.3 * rnd()), wid: bud[2] || 0.0085, rows: B.n(4, 2), cols: B.n(2, 1), profile: handOutline(0.45, 0.45, 1.1, 0.8), cup: 1.1,
         bend: [0.25, -0.35], col: (x) => handLit(handMix(C.scale, C.rim, 0.15 + 0.6 * x), 0.12) });
     }
     if (leafBud) {
