@@ -189,6 +189,19 @@ class TestFoodPage(unittest.TestCase):
         page.year.chart.choose(9)
         self.assertEqual(page.year.month_name.text(), "September")
 
+    def test_a_month_somebody_pressed_is_told_and_a_redraw_is_not(self):
+        """What an open 3D view follows (F490, V5.13)."""
+        page = self._page()
+        told = []
+        page.month_opened.connect(told.append)
+        page.year.chart.choose(6)
+        page.open_month(9)                    # the Overview's chart
+        page.refresh()                        # the design changed
+        self.assertEqual(told, [6, 9])
+        page.year._year = None                # ...pressed before it is filled
+        page.open_month(4)
+        self.assertEqual(told, [6, 9, 4])
+
     def test_who_is_eating_here_names_one_species_by_its_english_name(self):
         page = self._page()
         page.open_month(7)

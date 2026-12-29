@@ -66,7 +66,7 @@ class _Kind(NamedTuple):
 def _record(plant) -> _Kind:
     from src.growth_sources import band                      # noqa: PLC0415
     from src.scene3d import growth_scale_factor, mature_size  # noqa: PLC0415
-    from src.succession import successional_role, years_to_maturity  # noqa
+    from src.succession import presence_role, years_to_maturity  # noqa
     plant = plant or {"plant_type": "herb"}
     other = None
     usda = after_twenty(plant, only="usda")
@@ -86,7 +86,7 @@ def _record(plant) -> _Kind:
                                         plant.get("growth_curve") or "steady")
                 return f, f
     return _Kind(plant, years_to_maturity(plant), plant.get("plant_type") or "herb",
-                 successional_role(plant), plant.get("spread_habit") or "", other)
+                 presence_role(plant), plant.get("spread_habit") or "", other)
 
 
 def at_year(year: int, placed: list, get_plant: Callable) -> Year:
@@ -143,8 +143,8 @@ def at_year(year: int, placed: list, get_plant: Callable) -> Year:
             summary += (f" Between {by_both} and {by_either}, by what the "
                         f"growth sources say.")
         if fading:                      # not "pioneer" (V3.19, WD-6)
-            summary += (f"\n{fading} early plants giving way as the canopy "
-                        f"fills in.")
+            summary += (f"\n{fading} short-lived plant"
+                        f"{'' if fading == 1 else 's'} dying out.")
         if emerging:
             summary += (f"\n{emerging} slow tree{'' if emerging == 1 else 's'} "
                         f"still coming up.")

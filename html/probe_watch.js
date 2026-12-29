@@ -69,6 +69,26 @@
     return r.info.programs.length;
   };
 
+  // Nobody looks at what the viewer's own loop draws while a page here is run by a test: every picture that is read, the
+  // page draws itself. In software those frames were most of what a page took, and on some runs headless Chromium goes on
+  // giving it frames, thirty or sixty for each second the page was given, after it has finished too: the camera's page took
+  // 12 seconds or 140, by chance (V5.12). So a corner of each is drawn (its shadows and all it hands the card are whole),
+  // and when a page's title says what it found, the loop stops. Not in a person's browser, nor on the two pages that are
+  // photographed whole, whose script tag says `data-seen`.
+  if (/HeadlessChrome/.test(navigator.userAgent) && !('seen' in document.currentScript.dataset)) {
+    (function corner() {
+      const w = frame.contentWindow;
+      if (!w || typeof w.permaAdaptHold !== 'function') { setTimeout(corner, 20); return; }
+      const raf = w.requestAnimationFrame.bind(w), r = w.eval('renderer');
+      w.requestAnimationFrame = (f) => raf((t) => { r.setScissor(0, 0, 8, 8); r.setScissorTest(true); try { f(t); } finally { r.setScissorTest(false); } });
+    })();
+    new MutationObserver((_, me) => {
+      if (!/^(MEASURED|SHOTS|ACCURACY|GARDEN|WALK|FAILED)/.test(document.title)) return;
+      me.disconnect();
+      try { frame.contentWindow.eval('renderer.setAnimationLoop(null)'); } catch (e) { /* no viewer came: the page has said so */ }
+    }).observe(document.head, { childList: true, subtree: true, characterData: true });
+  }
+
   // A page that waits out seconds of page time has the viewer draw every frame
   // of them, sixty a second while an animal is in view, and where there is no
   // graphics card each is drawn in software: the garden's page took over four

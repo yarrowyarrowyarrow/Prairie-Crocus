@@ -448,14 +448,17 @@ class PlantedAndHabitat(_InTheWindow):
         from src.planted_rows import ROW_ROLE
         page = self._show("planted")
         kinds = {p["plant_id"] for p in self.win._placed_plants}
+        names = {p["common_name"] for p in self.win._placed_plants}
         view = page._plants_list
         self.assertEqual(view.count(), len(kinds))
         for i in range(view.count()):
             item = view.item(i)
             row = item.data(ROW_ROLE)
             self.assertTrue(item.text().startswith(row.name))
-            # Drawn: a name, a count, the signs and the months. Few words.
-            self.assertLessEqual(len(f"{row.name} {row.count}".split()), 8)
+            # Drawn: a name, a count, the signs and the months. Few words:
+            # nothing but the catalogue's name for it, and the number.
+            self.assertIn(row.name, names)
+            self.assertRegex(row.count, r"^×[\d,]+$")
             self.assertEqual(len(row.bloom), 12)
 
     def test_the_kinds_can_be_put_in_order(self):

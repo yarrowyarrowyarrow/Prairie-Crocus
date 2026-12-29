@@ -123,9 +123,10 @@ def set_unseen(on: bool) -> str:
 def set_camera_preset(name: str) -> str:
     """JS placing the camera at a named preset (V2.33, F69).
 
-    'overview' | 'orbit' | 'walk' | 'sidewalk' — the docent's own camera
-    vocabulary, which its beats have carried since V2.13 and nothing has read
-    until now, plus the neighbour's-eye view (F77)."""
+    'overview' | 'orbit' | 'walk' | 'sidewalk': the docent's own cameras, and
+    the neighbour's-eye view (F77). Before / after asks for one; and for 'here'
+    before it, which keeps the place the view is at, and 'back' after, which
+    gives it back (V5.13, F485)."""
     return ("window.permaSetCameraPreset && window.permaSetCameraPreset("
             f"{json.dumps(str(name))});")
 
@@ -346,6 +347,14 @@ def set_cinematic_caption(big: str, sub: str = "") -> str:
     (e.g. big='Year 5', sub='the canopy fills in'). Guarded with ``&&``."""
     return ("window.permaSetCinematicCaption && window.permaSetCinematicCaption("
             f"{json.dumps(str(big or ''))}, {json.dumps(str(sub or ''))});")
+
+
+def next_caption(year: int, month: int, big: str, sub: str = "") -> str:
+    """JS for the words of the beat whose picture is on its way: the viewer puts
+    them up in the frame that first shows that year and month (V5.13, F482)."""
+    return ("window.permaCineNext && window.permaCineNext("
+            f"{int(year)}, {int(month)}, {json.dumps(str(big or ''))}, "
+            f"{json.dumps(str(sub or ''))});")
 
 
 def set_walk_mode(on: bool, ease: bool = False) -> str:

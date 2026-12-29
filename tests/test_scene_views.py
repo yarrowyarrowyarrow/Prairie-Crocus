@@ -37,6 +37,76 @@ FRONT_BED = [plant(-6 + i, -15 + (i % 3)) for i in range(8)]
 BACK_BED = [plant(-5 + i, 15) for i in range(6)]
 
 
+class OriginTest(unittest.TestCase):
+    """F486 (V5.13): where the scene is measured from stays put while things
+    are added, because another origin is another yard to the 3D."""
+
+    PIN = (53.55, -113.5)
+
+    def _at(self, x, y):
+        from src.projection import Projector
+        return Projector(*self.PIN).to_latlng(x, y)
+
+    def _plant(self, x, y):
+        lat, lng = self._at(x, y)
+        return plant_feature({"plant_id": 1, "common_name": "Harebell",
+                              "lat": lat, "lng": lng})
+
+    def _bed(self, x, y):
+        ring = [self._at(x + dx, y + dy)
+                for dx, dy in ((-2, -2), (2, -2), (2, 2), (-2, 2), (-2, -2))]
+        return {"type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [
+                    [[lng, lat] for lat, lng in ring]]},
+                "properties": {"element_type": "custom_shape"}}
+
+    def _origin(self, features, pin=None, **props):
+        if pin:
+            props["site_config"] = {"latitude": pin[0], "longitude": pin[1]}
+        project = {"type": "FeatureCollection", "features": features,
+                   "properties": props}
+        got = build_scene(project, get_plant=lambda _pid: {
+            "plant_type": "wildflower", "mature_height_meters": 0.4,
+            "spacing_meters": 0.3})["origin"]
+        return got["lat"], got["lng"]
+
+    def _same(self, a, b):
+        self.assertAlmostEqual(a[0], b[0], places=6)
+        self.assertAlmostEqual(a[1], b[1], places=6)
+
+    def test_a_pin_and_a_bed_stay_put_as_plants_go_in(self):
+        """The simple app's usual design. It moved with every plant."""
+        bed = [self._bed(6, 4)]
+        self._same(self._origin(bed, self.PIN), self.PIN)
+        for more in ([self._plant(6, 4)],
+                     [self._plant(6, 4), self._plant(-9, 12)]):
+            self._same(self._origin(bed + more, self.PIN), self.PIN)
+
+    def test_without_a_pin_the_first_thing_there_holds_it(self):
+        first = self._origin([self._plant(6, 4)])
+        self._same(first, self._at(6, 4))
+        self._same(self._origin([self._plant(6, 4), self._plant(30, 4),
+                                 self._bed(0, 0)]), first)
+        self._same(self._origin([self._bed(6, 4), self._plant(30, 4)]), first)
+
+    def test_a_pin_of_another_place_does_not_hold_it(self):
+        self._same(self._origin([self._bed(400, 0)], self.PIN),
+                   self._at(400, 0))
+
+    def test_a_tree_alone_is_not_off_africa(self):
+        lat, lng = self._at(3, 2)
+        tree = {"type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [lng, lat]},
+                "properties": {"element_type": "existing_tree",
+                               "height_m": 9.0, "canopy_radius_m": 3.0}}
+        self._same(self._origin([tree]), (lat, lng))
+        self.assertEqual(self._origin([]), (0.0, 0.0))
+
+    def test_a_wild_landscape_starts_in_the_middle_of_its_plants(self):
+        self._same(self._origin([self._plant(0, 0), self._plant(20, 10)],
+                                reference_version=1), self._at(10, 5))
+
+
 class FocusBoxTest(unittest.TestCase):
 
     def test_it_is_the_outline_padded_with_no_floor(self):

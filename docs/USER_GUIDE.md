@@ -144,7 +144,11 @@ The community builder has the same search, filters and list.
    cluster and its count), and **Colour** sets the plant's marker colour.
 6. Press **Esc** or **Done** to stop.
 
-Right-click a placed marker for **Remove this plant** or **Delete group** (when the marker belongs to a multi-plant placement).
+Click a plant on the map to read about it. One you placed by itself can be dragged at once; one in a bed, or
+one of a plan, is clicked first and then dragged, so that nothing moves by accident. Right-click a plant for
+**Remove this plant** and **Find a substitute…**; one that came with others has **Delete …** for all of them,
+last. **Swap…** on a plant's page trades every one of a kind for another that suits the same spot, by its
+light and its height.
 
 ---
 
@@ -219,6 +223,10 @@ again to close it, or click along a line and double-click to finish. An object g
 you click. **Esc** stops. A building, a bed, a patio or a deck can also be typed: **Place it as: Rectangle**
 takes its length and width, and **R** turns it before you click.
 
+**Right-click a bed, a lawn, a deck or a house** for **Name it…**, **Move its corners** and **Remove**. The
+name you give is on the map and at the head of that bed's own page in the printed plan. In a planted bed it
+waits until you zoom in, so that it does not lie on the flowers; rest the mouse on the bed to read it sooner.
+
 A **Downspout** goes on the house's wall. It says how much water the roof sends down it and where that water
 goes, and offers a rain garden of the right size, an extension or a barrel. Water that runs into a rain garden
 counts as caught.
@@ -230,7 +238,7 @@ With **Advanced tools** on, the toolbar also has:
 - **📝 Note** — click to pin a text note you can drag. Right-click it to remove it. Every map
   note is also listed under **Site → Notes**; click one there to go to it on the map.
 
-The View bar shows or hides a layer without deleting anything: 🛰 Satellite and ✿ Plants, and with Advanced tools on ⬡ Outline, 📏 Measurement, **#** Grid, 🌳 Canopy and 🏗 Structures. The Grid action's ▾ menu picks the base size (1×1, 5×5, 10×10, 100×100 m) plus opacity and colour. How far the mouse wheel zooms is in **View → Map Settings…**, with Advanced tools on.
+The View bar shows or hides a layer without deleting anything: 🛰 Satellite and ✿ Plants, and with Advanced tools on ⬡ Outline, 📏 Measurement, **#** Grid, 🌳 Canopy and 🏗 Structures. ⬡ Outline takes off every outline at once: your yard's, with its lengths and area, and the line round each bed, path and lawn, whose colour stays. The Grid action's ▾ menu picks the base size (1×1, 5×5, 10×10, 100×100 m) plus opacity and colour. How far the mouse wheel zooms is in **View → Map Settings…**, with Advanced tools on.
 
 ---
 
@@ -271,9 +279,12 @@ with **View → Advanced tools**.
   how many of the kinds are native here; the lot from above, covered ground and bare; five
   signs of care, seen from the street; and what it will take in money, hours and water. Each
   card says *Looks good*, *Worth a look* or *To plan for*, and a title with ▸ opens more.
+  *Ways to fill the gaps* plants the bare ground with low kinds, each where the light is
+  right for it.
 - **Through the year** — the year as a chart. Press a month to open it: what is in flower,
   what is in fruit, what people can harvest (kept apart from the animals' food), who is
-  eating and on which plant, and the month's jobs. A growing month with nothing in flower is
+  eating and on which plant, and the month's jobs. With the 3D view open, the month you press
+  here or on the Overview's flowers is the month it shows. A growing month with nothing in flower is
   drawn as a dashed gap. Below it: whether the plants raise enough caterpillars for a nest
   of chickadees, the animals that depend on a few plants, and **Look up any animal**, which
   says which of your plants feed it and when, and can show them on the map.
@@ -304,8 +315,8 @@ with **View → Advanced tools**.
   the **notes pinned on the map** (click one to frame it), then the site photo underlay.
 - **Share** — **Export**: *Print the plan (PDF)…*, *Planting plan…* and *Order file…*, with **Where to
   buy** near your pin beside them; and with Advanced tools on *Growth Snapshots…*,
-  *Presentation still…* and *Before / after…* (the last two open the 3D preview, where
-  they are drawn).
+  *3D picture…* and *Before / after…* (the last two open the 3D view, where they are
+  taken).
 
 ---
 
@@ -328,7 +339,10 @@ Three doors, each with its own tools:
 
 - **👁 Look** — the yard from the street, from the house or from above, the **Flyover** (about
   a minute, hands off: round the garden while the design grows, the seasons turn, it snows, a
-  summer shower shows where your roof's water goes, and night falls), and **Save a picture**.
+  summer shower shows where your roof's water goes, and night falls), and **Save a picture**:
+  *This view…* saves what you are looking at, at a size to print, and *Before / after…* takes
+  the yard from the street in its first, third and fifth summers (with a photograph of your
+  yard in the design, that photograph is the *before*). Both are in the plan you print next.
   **Esc** leaves the Flyover and gives back the year and season you were looking at; **Space**
   holds it. The mouse wheel goes to what the pointer is on.
 - **🚶 Walk** — walk through the yard. A fence opens if you keep walking at it, as by a gate.
@@ -379,7 +393,7 @@ Each of these opens in your Documents folder, or where the last one went, with y
 
 ## 13. Save & share
 
-- **File → Save** (Ctrl+S) keeps the whole design, and the start screen lists it from then on. **File → Save As…** puts it anywhere you like, as a `.perma.geojson` file.
+- **File → Save** (Ctrl+S) keeps the whole design, and the start screen lists it from then on. **File → Save As…** puts it anywhere you like, as a `.perma.geojson` file, and the design takes the name you save it under.
 - **File → Open** (Ctrl+O) loads one.
 - To print it, see [Getting the design out](#12-getting-the-design-out).
 - The app auto-saves every 5 minutes in the background.
@@ -400,7 +414,7 @@ while you use the keyboard; it goes away when you use the mouse.
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | F6 | Move between the map and the side panel, back to where you were |
-| Esc | Cancel current drawing / exit placement mode |
+| Esc | Cancel current drawing / exit placement mode / let go of a selection |
 | Shift+drag | Marquee-select |
 | Shift+click | Toggle an item in the selection |
 | Right-click, or the Menu key | Context menu (markers, outlines, plant rows) |
@@ -412,7 +426,7 @@ while you use the keyboard; it goes away when you use the mouse.
 |-----|--------|
 | Arrow keys, + and − | Pan and zoom |
 | Enter | With a tool chosen, act at the map's centre (the yellow cross): place, add a corner, measure, pin a note |
-| Shift+Enter | Finish an outline, hedge, shape, fill area or contour |
+| Shift+Enter | Finish an outline, hedge, shape, fill area or contour. Enter alone does, when the mouse drew it |
 | Delete, Backspace | Delete what is selected |
 | B · L | Outline your yard, or one bed · show or hide the legend |
 | M · N | Measure · pin a note (with Advanced tools on) |

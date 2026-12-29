@@ -47,6 +47,12 @@ def install(main) -> None:
     habitat.plant_requested.connect(lambda pid: _open_plant(main, pid))
     habitat.animal_requested.connect(
         lambda fid: run_action(main, f"page:year:animal:{fid}"))
+    design._food.month_opened.connect(lambda month: _month(main, month))
+
+
+def _month(main, month: int) -> None:
+    from src.scene3d_garden_flow import show_month
+    show_month(main, month)
 
 
 def _open_plant(main, plant_id: int) -> None:

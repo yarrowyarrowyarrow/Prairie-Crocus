@@ -132,6 +132,13 @@ def _height(row: dict) -> float:
         return 0.0
 
 
+def light_word(shade: float) -> str:
+    """The light ``shade`` leaves, in the catalogue's word for it."""
+    from src.succession_engine import shade_ceiling
+    return next((k for k in ("full_sun", "partial_shade")
+                 if shade <= shade_ceiling(k)), "full_shade")
+
+
 def takes(row: dict, shade: float) -> bool:
     """Whether a plant's recorded sun needs take ``shade``. A plant whose needs
     are not recorded is never chosen to stand in shade: the engine gives it a
@@ -170,6 +177,46 @@ def _fits_size(row: dict, original: dict) -> bool:
     if h0 <= 0.0 or h <= 0.0:
         return True
     return SHORTER_SHARE * h0 <= h <= max(h0 * TALLER_TIMES, h0 + TALLER_M)
+
+
+#: The spots a kind's light is read at for a swap, when it stands in many.
+PLACES = 12
+
+
+def in_its_place(project: dict,
+                 original: dict) -> Callable[[dict], Optional[int]]:
+    """``row -> how alike``, for a swap a person asks for (V5.13, F499):
+    ``None`` for a kind that would not do where every ``original`` of a design
+    stands (it must be of a similar height, take the deepest shade any of them
+    stands in, and be no recorded runner in the place of a plant that is not
+    one), else how many of three things hold: the light there is light it is
+    recorded for, it takes all the light the old one does, and it is within
+    half as much again of its height. The Overview's *Swap* had gone by the
+    animals two plants share alone, and offered Fireweed, a metre and a half
+    of sun plant, for a shooting star under a tree."""
+    from src.zoning import condition_tokens
+    feats = (project or {}).get("features") or []
+    spots = [f["geometry"]["coordinates"][:2] for f in feats
+             if (f.get("properties") or {}).get("element_type") == "plant"
+             and f["properties"].get("plant_id") == original.get("id")]
+    light = Light(None, feats)
+    shade = max((light.shade(lat, lng) for lng, lat
+                 in spots[::1 + len(spots) // PLACES]), default=0.0)
+    there = light_word(shade)
+    needs = set(condition_tokens(original.get("sun_requirement")))
+    tall, runs = _height(original), "aggressive_rhizomatous"
+
+    def alike(row: dict) -> Optional[int]:
+        if (not _fits_size(row, original)
+                or (shade > 0.0 and not takes(row, shade))
+                or (row.get("spread_habit") == runs
+                    and original.get("spread_habit") != runs)):
+            return None
+        light = set(condition_tokens(row.get("sun_requirement")))
+        h = _height(row)
+        return ((there in light) + (needs <= light)
+                + bool(tall and h and max(h, tall) <= 1.5 * min(h, tall)))
+    return alike
 
 
 def choose(original: dict, shade: float, candidates: Iterable[dict], *,

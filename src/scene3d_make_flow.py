@@ -81,7 +81,7 @@ IDLE_S = 20.0
 #: a picture, what is likely to be asked for next.
 ASKED, FOLLOWS, AHEAD = 0, 1, 2
 #: The members of a scene that are long, which nothing reads while a slider moves.
-LONG = ("plants", "surfaces", "lines", "timeline_notes", "terrain", "buildings")
+LONG = ("plants", "surfaces", "lines", "terrain", "buildings")
 
 
 class Made:

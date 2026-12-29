@@ -36,6 +36,11 @@ def _ring(x0, y0, x1, y1):
             ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))]
 
 
+#: What the plants of a ``_Garden`` are.
+FLOWER, SHRUB = ({"id": 1, "plant_type": "wildflower"},
+                 {"id": 2, "plant_type": "shrub"})
+
+
 class _Garden:
     """A design that is a list of plants, each 2 m across."""
 
@@ -45,12 +50,12 @@ class _Garden:
     def as_dict(self):
         return {"features": self.features}
 
-    def plant(self, x, y):
+    def plant(self, x, y, kind=FLOWER):
         lat, lng = P.to_latlng(x, y)
         self.features.append({"geometry": {"type": "Point",
                                            "coordinates": [lng, lat]},
                               "properties": {"element_type": "plant",
-                                             "plant_id": 1}})
+                                             "plant_id": kind["id"]}})
 
 
 def _shares(garden, *boxes, due=0.4):
@@ -66,7 +71,8 @@ class TheShares(unittest.TestCase):
 
     def setUp(self):
         wide = mock.patch("src.yard_overview.canopy_m", return_value=2.0)
-        rows = mock.patch("src.db.plants.get_plant", return_value={"id": 1})
+        rows = mock.patch("src.db.plants.get_plant", new=lambda pid: next(
+            r for r in (FLOWER, SHRUB) if r["id"] == pid))
         for p in (wide, rows):
             p.start()
             self.addCleanup(p.stop)
@@ -124,6 +130,31 @@ class TheShares(unittest.TestCase):
         del self.garden.features[1]
         self.assertTrue(self.shares.lost(had, 0.05))
 
+    def test_a_crown_is_half_of_a_beds_share_at_most(self):
+        """F484: one shrub was all that a bed was owed, and it stood in bare
+        soil for its first ten years."""
+        self.garden.plant(1.5, 1, SHRUB)
+        full = self.shares.count()
+        self.assertAlmostEqual(full[0], 0.2, places=3)
+        self.assertTrue(self.shares.hungry(0.05))
+        self.garden.plant(9.5, 1)
+        self.shares.count()
+        self.assertTrue(self.shares.wants(*self.here, FLOWER))
+        self.assertFalse(self.shares.wants(*self.there, FLOWER))
+        # Flowers past the crown are the other half; under it they add nothing.
+        self.garden.plant(1.5, 1)
+        self.assertAlmostEqual(self.shares.count()[0], 0.2, places=3)
+        self.garden.plant(0, 1)
+        self.assertGreater(self.shares.count()[0], 0.38)
+
+    def test_the_next_shrub_goes_to_the_bed_with_none(self):
+        self.garden.plant(1.5, 1, SHRUB)
+        both = [self.here, self.there]
+        self.assertEqual(self.shares.first(both, SHRUB), [self.there])
+        self.assertEqual(self.shares.first(both, FLOWER), both)
+        self.garden.plant(9.5, 1, SHRUB)
+        self.assertEqual(self.shares.first(both, SHRUB), both, "both have one")
+
     def test_a_bed_drawn_inside_another_is_not_counted_twice(self):
         inside = _shares(self.garden, self.ONE, (0.5, 0.5, 1.5, 1.5),
                          self.OTHER)
@@ -136,11 +167,14 @@ class WholePlans(unittest.TestCase):
 
     BEDS = ((1, 1, 7, 6), (0.3, 10, 1.7, 20), (1, 25, 14, 28))
 
-    def _full(self, **answers):
+    def _full(self, low=False, **answers):
+        """How much of each bed is covered once grown; ``low``: by what is no
+        shrub or tree, past their crowns."""
         from shapely.geometry import Point, Polygon
         from shapely.ops import unary_union
         from src.db.plants import get_plant
         from src.llm_design import generate_design_offline
+        from src.plan_layers import layer_of
         from src.yard_overview import canopy_m
         beds = [{"type": "Feature",
                  "geometry": {"type": "Polygon", "coordinates": [_ring(*b)]},
@@ -151,10 +185,14 @@ class WholePlans(unittest.TestCase):
             site_config=dict(SITE), existing_features=beds,
             boundary=[(q[1], q[0]) for q in _ring(0, 0, 15, 30)],
             match_site=False, **answers)
-        cover = unary_union([
-            Point(*P.to_xy(p["lat"], p["lng"])).buffer(
-                canopy_m(get_plant(p["plant_id"])) / 2.0, 16)
-            for p in plan.placed_plants])
+        discs = [(get_plant(p["plant_id"]), Point(*P.to_xy(
+            p["lat"], p["lng"]))) for p in plan.placed_plants]
+        discs = [(row, at.buffer(canopy_m(row) / 2.0, 16))
+                 for row, at in discs]
+        cover = unary_union([d for _row, d in discs])
+        if low:
+            cover = cover.difference(unary_union([
+                d for row, d in discs if layer_of(row) == "woody"]))
         return [cover.intersection(Polygon(
             [(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])])).area
             / ((b[2] - b[0]) * (b[3] - b[1])) for b in self.BEDS]
@@ -164,6 +202,14 @@ class WholePlans(unittest.TestCase):
             full = self._full(cover=0.4, variant=variant)
             self.assertGreaterEqual(min(full), 0.33, full)
             self.assertLessEqual(max(full), 0.55, full)
+
+    def test_no_bed_of_it_is_a_shrub_in_bare_soil(self):
+        """F484: half of what each bed is owed is flowers, grasses and
+        groundcovers past its shrubs' crowns, to the twentieth a plan may
+        stop short by. The back bed had 9 and 4 in a hundred."""
+        for variant in (0, 1):
+            low = self._full(low=True, cover=0.4, variant=variant)
+            self.assertGreaterEqual(min(low), 0.14, low)
 
     def test_a_budget_is_shared_too(self):
         full = self._full(cover=0.7, budget=500.0)

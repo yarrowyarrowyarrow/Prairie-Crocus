@@ -465,9 +465,13 @@ class DoorStrip(QWidget):
             return
         row = self._row1
         others = [b for b in self.door_buttons.values()]
-        others += [b for b in (self.window_btn, self.close_btn, self.fine_btn)
+        # Every button of the row: 🌼 was left out of this sum until V5.13, and
+        # a long moment ("Twentieth summer · Summer · Afternoon") squeezed it
+        # until its sign was three dots.
+        others += [b for b in (self.garden_btn, self.window_btn,
+                               self.close_btn, self.fine_btn)
                    if not b.isHidden()]
-        margins = self.contentsMargins()
+        margins = self.layout().contentsMargins()
         taken = (sum(b.sizeHint().width() for b in others)
                  + row.spacing() * (len(others) + 1) + 10
                  + margins.left() + margins.right())

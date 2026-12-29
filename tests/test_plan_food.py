@@ -151,6 +151,21 @@ class APlanOfBerries(unittest.TestCase):
         self.assertIn(note["names"][0], said[0])
         self.assertNotIn("berries_and_bees", self._notes(self.no_berries))
 
+    def test_it_names_what_there_is_to_pick(self):
+        """F483: somebody who ticked the box read which flowers feed the bees,
+        and not which of the thirty kinds the berries were."""
+        from src import plan_notes, poison_words
+        note = self._notes(self.berries)["berries_and_bees"]
+        fruit = {r["common_name"] for r in self.plants.search_plants(
+            fruit_to_pick=True)}
+        named = [b for b in note["berries"] if not b.endswith("more kinds")]
+        self.assertTrue(named)
+        self.assertEqual(set(named) - fruit, set())
+        self.assertFalse(set(note["names"]) & set(note["berries"]))
+        said = plan_notes.could_not([note], plan_notes.DID)[0]
+        for words in (*named, poison_words.CHECK_FIRST):
+            self.assertIn(words, said)
+
 
 class TheFillGoesOnDownItsList(unittest.TestCase):
 

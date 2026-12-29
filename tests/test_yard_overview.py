@@ -434,9 +434,11 @@ class TheSixItems(unittest.TestCase):
         owner's chosen lot since V3.54, planned by Plan My Yard front and back
         (docs/plans/V3.54-the-example-lot.md), and since V3.80 lighter and
         more varied, at *Over two or three summers*: 399 plants of 16 kinds
-        became 95 of 21 (docs/plans/V3.80-more-kinds-fewer-plants.md), and
+        became 95 of 21 (docs/plans/V3.80-more-kinds-fewer-plants.md),
         re-planted with today's rules in V4.15, 141 of 20
-        (docs/plans/V4.15-the-house-working.md)."""
+        (docs/plans/V4.15-the-house-working.md), and since V5.13 planted in
+        the app itself, the front bed by hand: 516 of 40, on 148 m² of beds
+        for 80 (F491)."""
         # V3.55: named animals, not counts by group, and no "few birds"
         # flag, which the catalogue's thin bird records raised on nearly
         # every design, this one included (the owner: "drop the flag").
@@ -455,12 +457,12 @@ class TheSixItems(unittest.TestCase):
         # it, or too thinly recorded to tell (F190, V3.79).
         self.assertIn(yi.NEAR_CAVEAT.format(place="Edmonton"), food.lines)
         self.assertEqual(self.by_key["flowers"].status, yi.GOOD)
-        # Planted to two fifths (V3.80), so the cover item asks to fill the
-        # gaps or mulch: the example shows that action working.
+        # Planted full since V5.13, for the owner's "upgrade and improve"; to
+        # two fifths from V3.80, on their answer of 29 November 2026.
         cover = self.by_key["cover"]
-        self.assertIn("about two fifths", cover.lines[0])
-        self.assertEqual(cover.status, yi.LOOK)
-        self.assertEqual(cover.target, "fill_gaps")
+        self.assertIn("about two thirds", cover.lines[0])
+        self.assertEqual(cover.status, yi.GOOD)
+        self.assertEqual(self.by_key["native"].status, yi.GOOD)
         self.assertEqual(self.by_key["street"].status, yi.GOOD)
         # Five of five since V4.15: tall at the back, measured from the
         # street (to the east), not from the north.
@@ -468,8 +470,8 @@ class TheSixItems(unittest.TestCase):
         self.assertIn("at Edmonton native nurseries",
                       self.by_key["cost"].lines[0])
         self.assertIn(yi.heading(self.example).split(" · ")[-1],
-                      "141 plants, 20 kinds")
-        # Lighter (V3.80): the first year is the bed's work, not 680 hours.
+                      "516 plants, 40 kinds")
+        # The first year is the beds' work (V3.80), not 680 hours.
         self.assertRegex(self.by_key["cost"].lines[1],
                          r"^First year: \d{2,3}–\d{2,3} hours of work")
 

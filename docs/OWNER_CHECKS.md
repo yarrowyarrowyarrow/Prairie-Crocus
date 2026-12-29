@@ -110,6 +110,22 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: a pale green line round the bed, the lawn and the yard, easy to find on the dark grass; the bed's name standing on the bed itself; the bed you clicked in yellow. Satellite off: the darker lines again.
   - Wrong if: you have to look for the bed, a name stands beside the area it names, or a bed stays pale on the street map.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F481)
+- [ ] **Example yard → rest the mouse on a plant in the front bed → click it → drag it a metre → Ctrl+Z → then press on the same bed where another plant stands and drag, without clicking first.**
+  - Should see: the plant's name under the pointer; its page opening and the plant marked; that one plant moving, and back again at Ctrl+Z; and the last drag moving the map and no plant.
+  - Wrong if: the bed's name comes up in place of the plant's, all its neighbours go with it, or a bed full of plants will not let you move the map.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F487)
+- [ ] **Your own yard with a bed or two → right-click a bed → *Name it…* → type a name → OK → zoom in and out → print the plan and find that bed's page.**
+  - Should see: a small menu, *Remove* at its foot; the name on the bed once you are near enough for it to have room between the flowers, or when the mouse rests on the bed; and the same name over the bed's own page.
+  - Wrong if: the right-click takes the bed away, the name lies over the flowers, or the paper says "Bed 1".
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F488, F494)
+- [ ] **Example park → View bar → press Outline off, then on (it needs View → Advanced tools).**
+  - Should see: with it off, no line round the park nor round any bed, meadow, path or lawn, and their colours still there; what you click still gets a yellow line; with it on, all of them back.
+  - Wrong if: a line you want gone is left, or something you want to see goes. The two can be set apart (the yard's line, and the lines inside it) with a small ▾ on the button, as Grid has, if you miss one of them.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F497)
+- [ ] **A new yard with a pin and one bed and no outline → draw the bed with the mouse and finish it with Enter → save → open the example yard → File → Open… → open your yard again.**
+  - Should see: Enter closing the bed at the last corner you clicked; and the map going to your bed and your pin when the yard is opened.
+  - Wrong if: a corner appears in the middle of the map, or the yard opens on a place that is not yours.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F499)
 - [ ] **Open the example park → click one raised bed → look at the yellow badge at the map's top right → press Whole group (+19) → press ↻ three times → press Ctrl+Z three times.**
   - Should see: the badge reads "1 selected · Delete · Clear · ↺ ↻ · Whole group (+19)"; after Whole group, all twenty beds outlined yellow; each ↻ turns the whole half circle of beds 15° about its middle, every bed keeping its place in the ring; each Ctrl+Z turns it back one step.
   - Wrong if: a bed turns on the spot instead of going round with the rest, the beds drift away from the paths after turning there and back, the badge's buttons are too small to press, or Ctrl+Z takes more than one press a turn.
@@ -204,6 +220,14 @@ Segoe UI's own widths.
   - Should see: the month opening below the chart with photographs of what is in flower, in fruit and who is eating; the photograph opening that plant's page.
   - Wrong if: photographs are still missing after a minute with the internet on, or the photograph and the name are not the same plant.
   - From: [V5.03](plans/V5.03-the-design-tab-in-pictures.md)
+- [ ] **Example yard → Design → Overview → *See it in 3D* (at the foot of the page) → ◫ *Beside the map* → press September in the Overview's stack of flowers, then May; then the same on Through the year.**
+  - Should see: the 3D beside the map go to that month each time, the words over it saying so, and the page opening at the month you pressed. The same with the 3D in its own window.
+  - Wrong if: the 3D stays in July, or takes more than a second or two to follow.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F490)
+- [ ] **Example yard → walk through it as the people you invite will: Overview, Planted, See it in 3D (From the street, From the house, Walk), print it.**
+  - Should see: a garden you would be glad to be asked about: a deep front bed in drifts on both sides of the walk, a border along the south fence and by the garage, low plants under the trees, a rain garden the downspout runs to. All six cards *Looks good* but the cost, which is *To plan for*.
+  - Wrong if: it is too much, too dear or too full to be an example for a beginner. How full it ought to be is yours to say: the three ways are in the first table of [`BACKLOG.md`](BACKLOG.md).
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F491)
 
 - [ ] **Close the app and start it again → open the example park → right panel → Design, and press each of its six pages once, watching the moment it appears.**
   - Should see: each page whole the first time you see it.
@@ -278,6 +302,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: the house with its eaves and some of its roof, and the front edge of the yard's bed at the picture's foot. With something planted on the boulevard you stand in the road and see that first.
   - Wrong if: the house is a wall that goes out of the top of the picture with nothing above it, its corners lean, or the garden is small and far away. A house of three storeys close to the street still has no roof in it: no place on the street shows both.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F480)
+- [ ] **Example park → 3D window → When: Tenth summer, then Fully grown → look at the top left of the picture.**
+  - Should see: one short line, the summer, the month and how many plants stand, and nothing else: no button, no list, no rings on the ground.
+  - Wrong if: anything still opens there by itself, or you miss being told that some plants have gone (*Growth Snapshots…* in the View menu still draws them faint).
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F498)
 
 ### The Look door
 
@@ -335,6 +363,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: it begins close to the garden you see most of and stays there while it grows; goes up and over the roofs as the seasons turn; stands where most of your downspouts' water is seen for the shower, with a few words for each; and is at the garden on the other side of the house for the evening.
   - Wrong if: it hurries, it makes you giddy (over the roofs is the quickest part, about 15 m in a second), it goes through a roof, or it spends its time on one. The pace was judged from pictures, never from watching it move.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F452, F470)
+- [ ] **Your own yard → 3D window → 👁 Look → 🎬 Flyover → read the words at the foot of the picture as the years and the seasons go by.**
+  - Should see: "Year 3" come up at the moment the garden becomes the third summer's, and the same for each of the nine years (1 to 5, 7, 10, 15 and 20), each season, the shower and the evening.
+  - Wrong if: the words change while the old picture still stands, or stay behind a new one, by more than a blink. Measured here without a graphics card, where they were up to four seconds late.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F482)
 
 ### The moment: the lists, ⚙ and 🌼 In this garden
 
@@ -1393,10 +1425,15 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: every number of the key at least once on the drawing; places first, numbered from the top left as a page is read; trees already standing drawn as crowns and not numbered; a long name whole, on as many lines as it takes.
   - Wrong if: a number in the key is nowhere on the drawing, numbers are hidden under one another, or the page looks different from the screen once printed from Windows or from a Mac.
   - From: [V4.31](plans/V4.31-the-plan-keyed.md), [V5.11](plans/V5.11-a-plan-to-read-outdoors.md)
+- [ ] **Example yard → 3D window → find a view you like, in a month you like → 🖼 Save a picture → This view… → save → open the file; then print the plan and find the picture.**
+  - Should see: exactly what was in the window, sharp enough for a page, with none of the words that lay over it; the same picture in the printed plan.
+  - Wrong if: it is another view or another month, it is soft or cut, or the window stands still for more than a few seconds.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F485)
 - [ ] **Example yard → 3D window → 👁 Look → 🖼 Save a picture → ⏳ Before / after… → then File → Print the Plan (PDF)… and find the before / after page.**
   - Should see: three panels (before, after, in five years) all taken from the same viewpoint.
   - Wrong if: the first panel is from a different camera than the other two (V4.23 fixed a glide still running when the first picture was taken; the PDF page itself was not looked at), or the page is missing.
   - From: [V4.23](plans/V4.23-where-the-features-meet.md)
+  - Since V5.13 (F485) the words over the picture say which one is being taken, and the view and the month you had come back. With no photograph of your yard the three are its first, third and fifth summers.
 - [ ] **Right panel → Share tab → Export → Print the plan (PDF)… → open the PDF it saves.**
   - Should see: the same PDF as File → Print the Plan (PDF)…, opening in your PDF reader with every page drawn.
   - Wrong if: the button does nothing, or pages are blank.

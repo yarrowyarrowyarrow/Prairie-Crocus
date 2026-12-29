@@ -373,7 +373,10 @@ def size_range(structure_id: str) -> tuple[float, float]:
 
 def size_words(structure: dict) -> str:
     """What the Size box measures for a structure: a rectangle's length (its
-    width stays the catalogue's, as the map draws it), else its width across."""
+    width stays the catalogue's, as the map draws it), a door's width along its
+    wall, else the width across."""
+    if structure.get("on_wall"):
+        return "Width (m):"
     return "Length (m):" if structure.get("shape") == "rectangle" \
         else "Across (m):"
 

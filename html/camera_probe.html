@@ -140,6 +140,18 @@ function measure(w) {
   w.stepTweens(glide.t0 + glide.ms / 2);
   w.stepTweens(glide.t0 + glide.ms);
   r.cut_kept_m = +near(cam.position, cut).toFixed(4);
+  // F485 (V5.13): the before and after pictures give back the place they took.
+  w.permaShowView('above');
+  const was = [cam.position.clone(), E('controls').target.clone()];
+  w.permaSetCameraPreset('here');
+  w.permaSetCameraPreset('sidewalk');
+  r.preset_away_m = +near(cam.position, was[0]).toFixed(2);
+  w.permaSetCameraPreset('back');
+  r.preset_back_m = +(near(cam.position, was[0]) + near(E('controls').target, was[1])).toFixed(4);
+  w.permaSetCameraPreset('sidewalk');
+  const last = cam.position.clone();
+  w.permaSetCameraPreset('back');                 // nothing kept: nothing moves
+  r.preset_none_m = +near(cam.position, last).toFixed(4);
   // R is Reset view, eased; typing in a field is not.
   w.permaShowView('street');
   const n = tw.length;
@@ -283,7 +295,7 @@ function measure(w) {
     return got;
   };
   w.cineStep(clock);
-  r.narrow = { start: { far: +near(cam.position, looks).toFixed(1), front: inPicture(front) }, years: fly(24), seasons: fly(12) };
+  r.narrow = { start: { far: +near(cam.position, looks).toFixed(1), front: inPicture(front) }, years: fly(20), seasons: fly(11) };
   // The shower: where its water is seen, and back to where the tour was.
   const water = w._cineWater(walls).holds[0].spots.filter((p) => p[1] < -8);
   w.permaRain(true);

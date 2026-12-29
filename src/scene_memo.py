@@ -10,10 +10,6 @@ everything it is made from, so an edit to the design makes it anew:
 * ``memo["succession"]``: the shade simulation (:func:`engine`), which keeps
   each plant's shade per year itself, so a year already shown costs nothing
   more;
-* ``memo["timeline"]``: the notes over the picture per year
-  (:func:`timeline_notes`), and which drawn area each plant is in, which no
-  year changes (V4.25: on the example park's 2,033 plants finding it was a
-  quarter of a year tick);
 * ``memo["ahead"]``: how far :func:`work_ahead` has got with the years the
   Year slider has not reached yet (V4.38, F340).
 
@@ -51,50 +47,6 @@ def engine(memo, placed_recs, get_plant, casters, origin, stood=0):
                             static_casters=casters, origin=origin)
     memo["succession"] = (key, get_plant, made)
     return made
-
-
-def timeline_notes(memo, engine, year, placed, plants, surfaces, buildings,
-                   boundary, focus, street, house):
-    """``scene["timeline_notes"]`` (:mod:`src.scene_timeline`), kept in
-    ``memo`` per year while the shade simulation and the ground are what they
-    were: naming what shades each lost plant is the one part of a scene that
-    costs more with every plant lost. Best-effort, like the simulation.
-
-    Which drawn area each plant is in is kept apart, for every year (V4.25):
-    on the same ground, a plant where it stood is in the same area."""
-    if int(year) <= 0 or not placed:
-        return None
-    try:
-        from src import scene3d_stops, scene_timeline
-        words = scene3d_stops.when_words(year)
-        when = ("the " if not words.startswith("Year") else "") + words.lower()
-
-        def build(plant_places=None):
-            return scene_timeline.notes(
-                year=year, when_words=when, engine=engine, placed=placed,
-                plants=plants, surfaces=surfaces, buildings=buildings,
-                boundary=boundary, focus=focus,
-                street_bearing=street[0] if street[1] else None, house=house,
-                plant_places=plant_places)
-        if memo is None or engine is None:
-            return build()
-        ground = repr(surfaces)
-        key = (year, ground, repr(boundary), street,
-               tuple((p.get("gone"), p.get("health_state"))
-                     for p in placed.values()), len(plants))
-        held = memo.get("timeline")
-        if not held or held[0] is not engine:
-            held = memo["timeline"] = (engine, {}, {})
-        if key not in held[1]:
-            spots = (ground, tuple((i, p["x"], p["y"])
-                                   for i, p in placed.items()))
-            if spots not in held[2]:
-                held[2].clear()
-                held[2][spots] = scene_timeline.places(placed, surfaces)
-            held[1][key] = build(held[2][spots])
-        return held[1][key]
-    except Exception:                                      # noqa: BLE001
-        return None
 
 
 def work_ahead(memo, years, budget_s: float = 0.008) -> bool:

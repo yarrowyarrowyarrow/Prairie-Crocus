@@ -154,6 +154,26 @@ class ADesignBecomesTheExample(unittest.TestCase):
                    if f["props"].get("shape_type") == "Garden Bed")
         self.assertNotIn("area_m2", bed["props"])
 
+    def test_a_beds_ground_and_a_led_downspout_travel(self):
+        """V5.13: without them the example's sod was not lifted and its rain
+        garden was fed by nothing."""
+        design = _design()
+        bed = next(f for f in design["features"]
+                   if f["properties"].get("label") == "Front bed")
+        bed["properties"].update(kind="bed", now="lawn")
+        design["features"].append(_pt(
+            "structure", 12.9, 5.8, struct_id="downspout", name="Downspout",
+            size_m=0.3, extension_m=5.2))
+        ex = make_example.example_from_design(design, self.pack)
+        self.assertEqual(region.example_errors(ex), [])
+        project, _ = onboarding.build_example_project(lookup=_lookup,
+                                                      example=ex)
+        props = [f["properties"] for f in project["features"]]
+        self.assertEqual([p["now"] for p in props if "now" in p], ["lawn"])
+        spout = next(p for p in props if p.get("struct_id") == "downspout")
+        self.assertEqual(spout["extension_m"], 5.2)
+        self.assertIn("facing_deg", spout, "and stands on its wall")
+
     def test_the_designs_notes_travel(self):
         self.assertEqual(self.example["notes"], "Two drifts along the walk.")
         self.assertEqual(onboarding.example_notes(self.example),

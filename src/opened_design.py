@@ -22,19 +22,77 @@ downspout runs on its map, with a dashed rain garden to click, until something
 was drawn; its house's shade and its lee, lying over the new yard's grass; the
 address typed for it; the quarter turn its garage was given, so
 the next yard's house came down sideways; the bottom line of a tool put down
-long before; and, in 3D, the moment and the door it was left in, so that a new
-garden opened on its last October, or behind its own back fence. :func:`put_away`
-clears all of it, for New (:func:`empty`) and for Open alike.
+long before; the page of a plant, saying "10 in this design" of the one before;
+and, in 3D, the moment and the door it was left in, so that a new garden opened
+on its last October, or behind its own back fence. :func:`put_away` clears all of
+it, for New (:func:`empty`) and for Open alike.
+
+**And the map goes to the yard, outlined or not** (:func:`look_at`). An opening
+went to the yard's outline and to nothing else, and a yard begins as a pin and a
+bed: opened the next day, it was out of sight, on a map that stood wherever it
+had stood last (V5.13).
 """
 
 from __future__ import annotations
+
+from typing import Optional
+
+#: What a person puts in a yard; the houses and the trees of a scan are the
+#: street's.
+_THEIRS = ("plant", "custom_shape", "hedgerow", "structure")
+#: Metres shown round what is drawn, the least height framed, and what a pin
+#: alone is seen in, about what *Find* shows it in.
+_ROUND_M, _LEAST_M, _PIN_ALONE_M = 6.0, 30.0, 120.0
+
+
+def _corners(coords):
+    """Every ``(lat, lng)`` in a geometry's coordinates, however deep."""
+    if coords and isinstance(coords[0], (int, float)):
+        yield float(coords[1]), float(coords[0])
+        return
+    for inner in coords or ():
+        yield from _corners(inner)
+
+
+def where(project: dict) -> Optional[tuple]:
+    """What to look at in a design with no outline: ``(south, west, north,
+    east)`` round what its person drew and planted, with the pin when that is
+    beside it; the pin alone; or ``None``, with neither."""
+    from src.habitat_score import site_pin
+    from src.projection import Projector, metres_per_deg
+    from src.scene_views import PIN_FAR_M
+    spots = [at for f in project.get("features") or []
+             if (f.get("properties") or {}).get("element_type") in _THEIRS
+             for at in _corners((f.get("geometry") or {}).get("coordinates"))]
+    pin = site_pin(project)
+    least = _LEAST_M if spots else _PIN_ALONE_M
+    if pin[0] is not None and (not spots or Projector(*pin).distance_m(
+            *pin, *spots[0]) <= PIN_FAR_M):
+        spots.append(tuple(pin))
+    if not spots:
+        return None
+    lats, lngs = [at[0] for at in spots], [at[1] for at in spots]
+    south, north, west, east = min(lats), max(lats), min(lngs), max(lngs)
+    up, along = metres_per_deg((south + north) / 2)
+    tall = max(0.0, least - (north - south) * up) / 2
+    pad_lat = max(_ROUND_M, tall) / up
+    return (south - pad_lat, west - _ROUND_M / along,
+            north + pad_lat, east + _ROUND_M / along)
+
+
+def look_at(main) -> None:
+    """The map brought to a design with no outline, as an outline brings it."""
+    box = where(main._project)
+    if box:
+        main.map_widget.fit_bounds(*box)
 
 
 def put_away(main) -> None:
     """What the last design leaves when another takes its place."""
     from src import (drawing_flow, ground_picture, runoff_flow, slope_page,
-                     wind_shadow_flow)
+                     species_flyout, wind_shadow_flow)
     drawing_flow.put_down(main)
+    species_flyout.put_away(main)
     runoff_flow.forget(main)
     slope_page.put_away(main)
     main._shade_overlay_active, main._last_shade_payload = False, None
