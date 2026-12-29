@@ -236,14 +236,31 @@ def dispatch(main, choice: str) -> bool:
     return True
 
 
-def _open(main, path: str) -> None:
+def may_go(main, closing: bool = False) -> bool:
+    """Whether the open design may give way: to a new yard, to another design,
+    to an example, or to the window's ``closing``. Unsaved work is asked after
+    in the same words every time (V5.13): File › Open… had asked nothing and
+    threw it away, and File › New could throw it away or stop there, and not
+    save it. ``tests/test_plain_messages.py`` finds whoever does not ask."""
+    if not getattr(main, "_modified", False):
+        return True
     from src import plain_messages
-    if path and main._modified and not plain_messages.ask_discard_for_new(
-            main, main._project.get("properties", {}).get("project_name", "")):
+    answer = plain_messages.ask_save_first(
+        main, main._project.get("properties", {}).get("project_name", ""),
+        closing)
+    if answer == "save":
+        main._on_save()
+        return not main._modified         # given up, or it could not be written
+    return answer == "discard"
+
+
+def _open(main, path: str) -> None:
+    if not path or not may_go(main):
         return
     try:
         main._load_from_path(path)
     except Exception:                                      # noqa: BLE001
+        from src import plain_messages
         plain_messages.tell_open_failed(main, path)
 
 

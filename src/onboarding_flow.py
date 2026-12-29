@@ -403,7 +403,8 @@ def open_example(main, key: Optional[str] = None) -> None:
     from src.onboarding import build_example_project, example_for
     from src.project import save_project
 
-    if not _confirm_discard(main, "Open Example"):
+    from src.start_flow import may_go
+    if not may_go(main):
         return
 
     from src import saves
@@ -459,18 +460,6 @@ def example_position(main, example: Optional[dict] = None) -> tuple:
     if not coords or region.at(*coords) is None:
         return None, None
     return coords
-
-
-def _confirm_discard(main, title: str) -> bool:
-    """Guard the user's unsaved work before we replace the project."""
-    if not getattr(main, "_modified", False):
-        return True
-    r = QMessageBox.question(
-        main, title,
-        "The current design has unsaved changes. Discard them and open the "
-        "example?",
-        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
-    return r == QMessageBox.StandardButton.Yes
 
 
 # ── Keeping the guidance live ────────────────────────────────────────────────
