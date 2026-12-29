@@ -1,6 +1,7 @@
 """
 tests/test_wind_page.py — the Wind page's three switches act at once, by the
-wind the page shows, and follow the design (V5.13, F438).
+wind the page shows, and follow the design (V5.13, F438); and the page says first,
+in words, which part of the yard the strong winds reach (F504).
 
 Found walking four Edmonton yards through the app: four ticks and two buttons
 for three things, two of them shelter by two rules; the shelter drawn for a west
@@ -47,6 +48,7 @@ def _house(x=0.0):
     return {"type": "Feature",
             "geometry": {"type": "Polygon", "coordinates": [ring]},
             "properties": {"element_type": "canopy_footprint",
+                           "shape_type": "Building (OSM)",
                            "caster_kind": "building", "height_m": 6.0,
                            "shape_id": f"house{x}"}}
 
@@ -128,6 +130,57 @@ class TheWindPage(unittest.TestCase):
         self.assertEqual(drawn["wind_from_deg"], 292.0)       # it was 270
         self.assertEqual([b["strength"] for b in drawn["bands"]],
                          ["weak", "moderate", "strong"])
+
+    def test_the_page_goes_by_the_strong_wind(self):
+        """Fetched at last with real winds on it, the page set its dial to a
+        light southerly in half the yards walked, the commonest wind by a few
+        days, and advised a hedge across that."""
+        from src.wind import compute_wind_rose
+
+        def hours(n, month, deg, speed):
+            return [{"month": month, "dir_deg": deg, "speed": speed}] * n
+        rose = dict(compute_wind_rose(
+            hours(101, 7, 157.5, 9.0) + hours(40, 1, 157.5, 9.0)
+            + hours(30, 1, 292.5, 27.0)), source="Open-Meteo / ERA5")
+        self._with_a_house()
+        self.page.set_wind_data(rose, None)
+        self.assertEqual(self.page.wind_from(), 292)
+        self.assertIn("Most often from the SSE; the strong winds (orange and "
+                      "red, 20 km/h and over) mostly from the WNW",
+                      self.page._wind_status_lbl.text())
+        self.page._snow_catch_chk.setChecked(True)            # the winter's too
+        self.assertEqual(self._sent("drawSnowCatch")["wind_from_deg"], 292.5)
+
+    def _outline(self):
+        ring = [[LNG + x / _KX, LAT + y / 111320.0]
+                for x, y in ((-8, -20), (8, -20), (8, 20), (-8, 20), (-8, -20))]
+        self._win._project["features"].append({
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "properties": {"element_type": "property_boundary"}})
+
+    def test_the_yard_is_said_first_and_follows_the_design(self):
+        from src import wind_shadow_flow, yard_wind
+        said = self.page._wind_said
+        self.assertIn(yard_wind.BEFORE, said.accessibleName())
+        self.page.set_wind_data(_rose(), None)
+        live = self._win._wind_live
+        fill = live._pages[self.page._wind_page]
+        fill()
+        self.assertIn(yard_wind.NO_OUTLINE, said.accessibleName())
+        self._outline()
+        self._with_a_house()
+        live._timer.stop()
+        self._win._mark_modified()                 # any edit asks again
+        self.assertTrue(live._timer.isActive())
+        live._timer.stop()
+        fill()
+        self.assertIn("west and north-west", said.accessibleName())
+        self.assertIn("Your yard is open to", said.accessibleName())
+        self._win._modified = False
+        self._win._on_new()
+        self.assertIn(yard_wind.BEFORE, said.accessibleName())
+        self.assertIs(wind_shadow_flow.poke(object()), None)   # nothing to ask
 
     def test_a_regions_wind_does_not_say_how_often_it_is_calm(self):
         """It is one direction and one speed: "calm 0%" was a number nobody

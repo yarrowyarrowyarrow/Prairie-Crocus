@@ -106,12 +106,11 @@ def choose_design(parent, *, listed: bool) -> str:
 def ask_for_design_file(parent) -> str:
     """The system's file dialog, for a design kept outside the saves
     folder (File › Open's Browse…, and the start screen's Open a file…)."""
-    from PyQt6.QtWidgets import QFileDialog
-    path, _ = QFileDialog.getOpenFileName(
-        parent, "Open Design", "",
+    from src import export_place
+    return export_place.pick(
+        parent, "Open Design",
         "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson);;"
-        "All files (*)")
-    return path or ""
+        "All files (*)", "design")
 
 
 def rename_design(parent, path: str) -> str:

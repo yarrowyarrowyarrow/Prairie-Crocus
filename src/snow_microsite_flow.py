@@ -8,7 +8,7 @@ MainWindow methods — it is at the architecture-guard method ceiling), mirrorin
 :mod:`src.wind_shadow_flow`, which wires it and calls :func:`recompute` after an
 edit.
 
-Snow-catch = wind shelter for the prevailing **winter** wind, read from the rose
+Snow-catch = wind shelter for the **winter's strong** wind, read from the rose
 the Wind page shows: the yard's own, or, with no internet, its region's. (Until
 V5.13 it asked the cache alone, so with the region's wind on the page it drew
 nothing, and said why in the bottom line for five seconds.)
@@ -38,12 +38,12 @@ def enable(main, on: bool) -> None:
 
 def recompute(main) -> None:
     """Recompute + redraw the snow-catch zones (no-op when the overlay is off).
-    Needs a wind rose (winter prevailing direction) and something that shelters;
+    Needs a wind rose (where the winter's is from) and something that shelters;
     the page says which is missing."""
     if not getattr(main, "_snow_catch_on", False):
         return
     from src import snow_microsite, wind_shadow_flow
-    deg = snow_microsite.winter_prevailing_deg(main.analysis_panel.wind_rose())
+    deg = snow_microsite.winter_wind_deg(main.analysis_panel.wind_rose())
     stands = wind_shadow_flow.casters(main) if deg is not None else []
     main.map_widget.draw_snow_catch(
         snow_microsite.snow_catch_payload(stands, deg or 0.0))

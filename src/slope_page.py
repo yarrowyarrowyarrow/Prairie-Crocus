@@ -76,7 +76,6 @@ def build(panel, layout) -> None:
     top = QHBoxLayout()
     top.setSpacing(4)
     panel._slope_said = dc.text(BEFORE, "body")
-    panel._slope_said.setTextFormat(Qt.TextFormat.RichText)
     top.addWidget(panel._slope_said, 1)
     top.addWidget(dc.Why("which way the yard falls", WHY), 0,
                   Qt.AlignmentFlag.AlignTop)
@@ -289,15 +288,9 @@ def _say(panel, said: dict | None, before: str = BEFORE) -> None:
     lines = yard_slope.sentences(said)
     toward = (said or {}).get("house") if isinstance(said, dict) else None
     warn = bool(isinstance(toward, dict) and toward.get("toward"))
-    out = []
-    for i, line in enumerate(lines or [before]):
-        # The one line that asks for something stands out.
-        colour = (' style="color:#ffcc80"'
-                  if warn and line.startswith("Beside the house") else "")
-        gap = "" if i == 0 else ' style="margin-top:5px"'
-        out.append(f"<div{gap}><span{colour}>{html.escape(line)}</span></div>")
-    panel._slope_said.setText("".join(out))
-    panel._slope_said.setAccessibleName(" ".join(lines or [before]))
+    # The one line that asks for something stands out.
+    dc.say(panel._slope_said, lines or [before], tuple(
+        line for line in lines if warn and line.startswith("Beside the house")))
 
 
 def _show_key(panel, said: dict | None, on: bool) -> None:

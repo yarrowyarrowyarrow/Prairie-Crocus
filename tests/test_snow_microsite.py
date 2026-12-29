@@ -4,7 +4,8 @@ tests/test_snow_microsite.py — snow-catch microsite zones (Step 3).
 Covers src/snow_microsite.py:
   1. snow_catch_payload relabels wind-shelter strength bands as catch depth and
      passes the geometry through (with an injected merge fn — no shapely needed).
-  2. winter_prevailing_deg: winter block first, annual fallback, None when absent.
+  2. winter_wind_deg: winter block first, annual fallback, None when absent; the
+     wind that moves the snow, not the winter's commonest (V5.13).
   3. interpretation text framing (lee = insulated/moist; windward = scoured).
 
 Pure — no Qt, no DB, no shapely.
@@ -46,20 +47,28 @@ class TestSnowCatchPayload(unittest.TestCase):
         self.assertEqual(out["wind_from_deg"], 270.0)
 
 
-class TestWinterPrevailing(unittest.TestCase):
+class TestWinterWind(unittest.TestCase):
     def test_winter_block_used(self):
         rose = {"seasons": {"winter": {"prevailing_deg": 315.0}},
                 "annual": {"prevailing_deg": 270.0}}
-        self.assertEqual(sm.winter_prevailing_deg(rose), 315.0)
+        self.assertEqual(sm.winter_wind_deg(rose), 315.0)
+
+    def test_it_is_the_wind_that_moves_snow(self):
+        from src.wind import compute_wind_rose
+        light = [{"month": 1, "dir_deg": 157.5, "speed": 9.0}] * 60
+        hard = [{"month": 1, "dir_deg": 292.5, "speed": 27.0}] * 15
+        rose = compute_wind_rose(light + hard)
+        self.assertEqual(rose["seasons"]["winter"]["prevailing_label"], "SSE")
+        self.assertEqual(sm.winter_wind_deg(rose), 292.5)
 
     def test_falls_back_to_annual(self):
         rose = {"seasons": {"winter": {"prevailing_deg": None}},
                 "annual": {"prevailing_deg": 270.0}}
-        self.assertEqual(sm.winter_prevailing_deg(rose), 270.0)
+        self.assertEqual(sm.winter_wind_deg(rose), 270.0)
 
     def test_none_when_absent(self):
-        self.assertIsNone(sm.winter_prevailing_deg(None))
-        self.assertIsNone(sm.winter_prevailing_deg({"seasons": {}, "annual": {}}))
+        self.assertIsNone(sm.winter_wind_deg(None))
+        self.assertIsNone(sm.winter_wind_deg({"seasons": {}, "annual": {}}))
 
 
 if __name__ == "__main__":
