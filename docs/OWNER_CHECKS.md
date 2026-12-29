@@ -574,6 +574,25 @@ of the elm. It is some seventy metres; Shift runs.
   - Wrong if: you would not have named them from across the street.
   - From: [V5.02](plans/V5.02-the-elm-and-the-oak.md)
 
+### Two cottonwoods, a willow and two maples (V5.17)
+
+Save [`walks/the-trees-and-shrubs.perma.geojson`](walks/the-trees-and-shrubs.perma.geojson) to your
+computer, then File → Open… → Browse…, choose it, View → 3D Preview… → Year: *Fully grown* → ⚙ →
+Detail: Lifelike → 🚶 Walk. The big trees stand along the back of the yard.
+
+- [ ] **The Plains Cottonwood. Season: April, June, July, January.**
+  - Should see: a thick trunk in blocky ridges and leaves in clumps with sky between them; in April crimson or green catkins hung from the bare twigs; in June strings of green beads, some split and white with cotton. Compare with [the sheet](plans/V5.17/populus_deltoides.jpg).
+  - Wrong if: the cotton is hard white blocks or sparkles, catkins hang in the air off their twigs, or the leaves flicker as you walk.
+  - From: [V5.17](plans/V5.17-cottonwoods-a-willow-and-two-maples.md)
+- [ ] **The Manitoba Maple. Season: April, May, September, January.**
+  - Should see: dark red bunches on bare twigs in April if this one is a male, hanging on threads in May; if it is a female, bunches of keys that go from green to gold, and brown ones on the bare tree in January. Compare with [the sheet](plans/V5.17/acer_negundo.jpg).
+  - Wrong if: the keys float, or the leaves are single paddles and not in threes and fives.
+  - From: [V5.17](plans/V5.17-cottonwoods-a-willow-and-two-maples.md)
+- [ ] **Do the cottonwoods, the willow and the Manitoba Maple look like the ones you know from the river valley?** Say what is off: the shape, the bark, the green, how the leaves hang.
+  - Should see: trees you would name from across a field.
+  - Wrong if: you would not.
+  - From: [V5.17](plans/V5.17-cottonwoods-a-willow-and-two-maples.md)
+
 ### Trees that start small and take their time (V4.99)
 
 The example park: start screen → Learn → Look at an example park → View → 3D Preview… →

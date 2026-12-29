@@ -160,7 +160,8 @@ by where the eye is:**
 - **its leaves are a row in `22c-leafrows.js`** (V4.64): a crown's card is a branch end built leaf by leaf
   at life size (`22d-woodysprays.js`), photographed once for each state of the year and lit by which way
   each leaf faces (`22f-spraylook.js`), as the made herbs' far pictures are. A species with no row takes
-  its genus's or its leaf shape's. Flowers and fruit sit on those twigs, at life size too, and a plant
+  its genus's or its leaf shape's. How plainly its small veins show is the row's `fine` (V5.17): most
+  leaves', drawn plainly, are stripes. Flowers and fruit sit on those twigs, at life size too, and a plant
   whose parts are made by hand is photographed with them on its branch ends;
 - **how it branches is a row in `HABITS`** (V4.67, `22h-habit.js`): a skeleton grown from its leafy ends
   back to the ground, forking wherever its wood divides, each length as thick as what it carries. A
