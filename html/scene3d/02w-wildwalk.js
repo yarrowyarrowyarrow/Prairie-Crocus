@@ -90,7 +90,7 @@ _BL_KINDS.push(...Object.keys(BLADES.kinds).filter((k) => !_BL_KINDS.includes(k)
 // how far any does; at a floor's middle, how many of them there are and how high; at a water's edge, how many to a metre of
 // it and how much higher. `snow`: over how many metres they come to an end in winter, before the snow does that they stand
 // in (02j-snow.js): past it the ground is white, and grass on it was a brown hoop round the horizon.
-const WILD = { most: [0, 12000, 19000], near: [0, 11, 17], far: 42, thin: [1, 0.16, 0.26], big: [1, 1.8, 1.6], floor: [0.22, 0.6], moss: [0.5, 0.6], rim: [7, 1.16], open: 0.5, back: 1.1, snow: 9 };
+const WILD = { most: [0, 12000, 19000], near: [0, 11, 17], far: 42, thin: [1, 0.16, 0.26], big: [1, 1.8, 1.6], floor: [0.22, 0.6], moss: [0.5, 0.6], rim: [7, 1.16], open: 0.34, back: 1.3, snow: 9 };
 
 // Those of a scene that nothing hides while they are small: [x, y, how far from it grass is kept down, to how high]. By
 // what each is when grown, so that the ground is one ground all year and every year.
