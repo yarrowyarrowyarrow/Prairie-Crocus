@@ -123,6 +123,18 @@
 //     balls have blown (two in five, all by winter). In flower 58,000 triangles: the
 //     heads 45,000 (an open one 1,040), the leaves 10,000.
 //
+// **V5.15's** (F501), which stands in the mountain walk:
+//
+//   * **heart-leaved arnica** (*Arnica cordifolia*). 206714854: eight broad rays 24 mm by
+//     8, creased along, a point or two at the end, clear of each other round a small high
+//     disc of curled gold florets a quarter of the head across. 204997848: ten of them.
+//     131594066: the leaf, a heart 62 mm by 47 with a deep notch and a dozen small teeth a
+//     side, its veins sunk, on a hairy stalk. 106668014: a lone thin stem, two pairs of
+//     hearts in its lowest quarter and a tiny pair at two thirds; the head in seed a pale
+//     brush. 112614913: a colony of leaves only, hearts as broad as long, lapped and nearly
+//     level (`hearts`). 521152902: old plants under pines, three pairs up a stem, the brush
+//     grey-white. Estimated: how many stems (four) and leaf crowns (seven), the winter.
+//
 // **Through the year**, each from the months recorded for it: the leaves;
 // buds; the heads opening over weeks, so buds, open heads and spent ones
 // stand together; seed; the dry stems holding their heads through the winter.
@@ -167,6 +179,10 @@
   // withered at a stem's foot once it flowers; `fall`, how much shorter each pair is up the
   // stem; `veins`, 'par' where the nerves run along it. `tuft`: crowns of leaves at the
   // ground, how many (whole, light), leaves to each, how far out, how steeply they rise.
+  // `hearts`: heart-shaped leaves on stalks: `crowns` of them at the ground (whole, light), leaves `per` crown, how far `out`,
+  // their stalk's and blade's length; and `pairs` up a stem, [how high, blade, stalk], each a quarter turn on; `blade`, their
+  // outline: an oval set forward of the stalk's end (`off`, `long`, `half` its width), broader low down (`egg`), drawn out at the
+  // tip (`point`), notched straight back (`notch`), its teeth a side and their depth, its lift at the edges, its tip's fall.
   // `wool`: locks lying up a stem, all round it, or, by `stand`, how far they stand off it
   // and how long (of that); `fur`: hairs on a cup, how many, how long; `spent`: the colour
   // of a withered ray, `disc2` of the brush its disc is then;
@@ -235,6 +251,15 @@
       leaves: { n: [0, 0], from: 0.5, to: 0.6, per: 1, len: 0.14, most: 0.1, wide: 0.35, teeth: 0, peak: 0.4, foot: 0.62, tip: 0.9, stalk: 0, lean: 0.8, droop: 0.35, rows: 8, veins: 'par', pairs: [7, 0.05, 0.8], fall: 0.62 },
       tuft: { n: [10, 4], per: [4, 3], out: 0.42, len: 0.1, wide: 0.3, stalk: 0.12, el: [0.75, 0.6], droop: 0.6 },
       basal: 0, seed: '#d2b48a', dry: '#857052', fuzzy: true },
+    'arnica cordifolia': {
+      green: '#6c9a48', stems: [4, 4, 3], out: 0.24, lean: 0.12, thick: 0.0016, stemA: '#8f8a5c', stemB: '#a4bb74', wool: 60, stand: [0.95, 0.2],
+      rays: [9, 6], ray: { len: 0.0232, wide: 0.36, peak: 0.5, tip: 0.72, teeth: 2, tooth: 0.05, rows: 6, cols: 4, folds: 0.15, blunt: 0.26, loose: 0.8 }, ray0: '#e8a200', ray1: '#f7c200', foot: '',
+      disc: { rad: 0.0078, dome: 0.6, cups: [74, 0.2, 1.15], curls: 2, old: 0.35 }, disc0: '#f6b51a', disc1: '#cf8110', disc2: '#cdb28c', cup: '#86a45a', ball: '#8fab5e', spent: '#dc9a30',
+      deep: 1.5, fur: [44, 0.0022], down: 2, nod: 0.55, stages: { flower: [0.3, 0.7, 0, 0] },
+      leaves: { n: [0, 0], from: 0.5, to: 0.6, per: 1, len: 0.1, most: 0.03, wide: 0.4, teeth: 0, lean: 0.8 },
+      hearts: { crowns: [8, 4], per: [3, 2], out: 0.42, stalk: 0.075, len: 0.062, pairs: [[0.05, 0.07, 0.05], [0.2, 0.062, 0.022], [0.62, 0.022, 0]],
+                blade: { off: 0.4, long: 0.5, half: 0.41, egg: 0.5, point: 0.07, notch: 0.34, teeth: 12, bite: 0.03, cup: 0.35, fold: 0.16, droop: 0.34, vein: 0.62 } },
+      basal: 0, seed: '#eae4d6', dry: '#857052', fuzzy: true },
     'agoseris glauca': {
       green: '#809777', stems: [9, 8, 5], out: 0.09, lean: 0.42, thick: 0.0016, slim: 0.05, stemA: '#8fa86c', stemB: '#97b070', stemC: '#94604a', wool: 40, stand: [0.9, 0.2],
       rings: [[17, 1, 1.5, -0.3], [16, 0.95, 1.2, -0.15], [14, 0.9, 0.86, 0.1], [12, 0.74, 0.64, 0.95], [10, 0.62, 0.38, 1.35]], gape: 0.8, styles: [18, 0.25, 1.3, 0.62],
@@ -534,6 +559,43 @@
     }
   }
 
+  // A heart-shaped blade `L` long, from `at` (where its stalk ends) heading `dir`, its face to `up`: a fan round that point.
+  function heart(B, at, dir, up, L, shade, rnd) {
+    const E = T.hearts.blade, part = B.leaf, side = _hdUnit(_hdCross(up, dir)), whole = B.whole(), n = whole ? 4 * E.teeth : 8, rings = whole ? [0.5, 1] : [1], base = part.pos.length / 3;
+    const A = E.long * E.long, W = E.half * E.half, q = E.off * E.off / A - 1, cup = E.cup * (0.5 + rnd()), droop = E.droop * (0.5 + rnd()), wave = 6.28 * rnd();
+    const put = (k, share) => {
+      const th = -3.1416 + 6.2832 * k / n, c = Math.cos(th), s = Math.sin(th), a2 = c * c / A + s * s / W, b2 = -2 * c * E.off / A, back = 3.1416 - Math.abs(th);
+      const r = ((-b2 + Math.sqrt(b2 * b2 - 4 * a2 * q)) / (2 * a2) + (c > 0 ? E.point * Math.pow(c, 14) : 0)) * (1 - Math.exp(-back * back / (E.notch * E.notch))) * share
+              * (whole && share === 1 ? 1 + E.bite * (k % 2 ? 1 : -1) * Math.min(1, back * 2.5) : 1);
+      const a = r * c, b = r * s * (1 + E.egg * (0.4 - a)), v = shade * (0.88 + 0.12 * Math.max(0, a) + (whole && share < 1 ? 0.05 * (k % 2) : 0));
+      const p = _hdAdd(at, _hdAdd(_hdMul(dir, a * L), _hdAdd(_hdMul(side, b * L), _hdMul(up, L * (cup * b * b + E.fold * Math.abs(b) - droop * Math.max(0, a) * Math.max(0, a) + 0.018 * share * Math.sin(3 * th + wave))))));
+      p[1] = Math.max(0.002, p[1]);
+      _hdVert(part, p, [v * 0.97, v, v * 0.9], Math.max(-1, Math.min(1, b / (E.half * 1.15))), E.vein * Math.max(0, Math.min(1, (a + 0.14) / 1.02)));
+    };
+    put(n / 2, 0);
+    for (const share of rings) for (let k = 0; k <= n; k++) put(k, share);
+    for (let k = 0; k < n; k++) {
+      const i0 = base + 1 + k;
+      part.idx.push(base, i0, i0 + 1);
+      if (rings.length > 1) part.idx.push(i0, i0 + n + 1, i0 + 1, i0 + 1, i0 + n + 1, i0 + n + 2);
+    }
+  }
+  // One on its stalk: heading `az` round the plant, the stalk `el` above level and `len` long, the blade held at `be`.
+  function stalked(B, at, az, el, len, be, L, rnd) {
+    const e = len > 0.004 ? handSheet(B.leaf, at, handDir(az, el), handDir(az, el + 1.571), { len: len, wid: 0.0017 * B.n(1, 1.6), rows: B.n(3, 1), cols: 1, profile: () => 1, bend: [0, -0.35], uv: 'par', col: () => [0.86, 0.88, 0.7] }) : { at: at };
+    heart(B, e.at, handDir(az, be), handDir(az, be + 1.571), L, 0.84 + 0.26 * rnd(), rnd);
+  }
+  function crowns(B, o, rnd) {
+    const Q = T.hearts, n = B.n(Q.crowns[0], Q.crowns[1]), size = Math.min(1, o.H / 0.4);
+    for (let c = 0; c < n; c++) {
+      const az = c * 2.39996 + 0.7 * rnd(), far = o.W * Q.out * Math.sqrt((c + 0.3) / n), per = B.n(Q.per[0], Q.per[1]), spin = rnd() * 6.2832;
+      for (let i = 0; i < per; i++) {
+        const a = spin + (i + 0.4 * rnd()) * 6.2832 / per, k = size * (0.65 + 0.5 * rnd());
+        stalked(B, [Math.cos(az) * far, 0.002, Math.sin(az) * far], a, 0.7 + 0.5 * rnd(), Q.stalk * k, 0.3 - 0.45 * rnd(), Q.len * k * B.n(1, 1.1), rnd);
+      }
+    }
+  }
+
   // Leaves two to a joint, straight across from each other, each pair a quarter turn on.
   function pairs(B, pts, Q, leaf, rnd) {
     const spin = rnd() * 6.2832, n = B.n(Q[0], Math.ceil(Q[0] * 0.4));
@@ -590,6 +652,7 @@
                  Object.assign(leaf(len, 1), { wid: len * Q.wide * B.n(1, 1.3), stalk: len * Q.stalk, droop: Q.droop + 0.4 * rnd(), rows: L.wave ? 8 : 6 }));
       }
     }
+    if (T.hearts && !dry) crowns(B, o, rnd);
     const stems = B.n(o.v ? T.stems[1] : T.stems[0], T.stems[2]);
     for (let i = 0; i < stems; i++) {
       const az = i * 2.39996 + rnd() * 0.5, out = Math.sqrt((i + 0.5) / stems);
@@ -616,6 +679,10 @@
         handSheet(B.pig, q.at, f.t, f.n, { len: h, wid: h * L.wide * 1.5, rows: 4, cols: 2, profile: handOutline(0.4, 0.3, 1, 1), bend: [-0.4, -1.5], cup: 1.4, twist: (x) => 1.5 * x * z, col: () => handLit(_hdMul(C.dry, v), 0.3) });
       }
       if (!dry && L.pairs) pairs(B, pts, L.pairs, (k) => leaf(Math.min(L.most || 0.15, H * L.len) * (1 - (L.fall || 0) * k) * (0.9 + 0.2 * rnd()), k), rnd);
+      if (T.hearts && !dry) {
+        const spin = rnd() * 6.2832;
+        T.hearts.pairs.forEach((g, j) => { for (const z of [0, 3.1416]) stalked(B, handAlong(pts, g[0] * (0.9 + 0.2 * rnd())).at, spin + j * 1.5708 + z + 0.3 * (rnd() - 0.5), 0.85, g[2] * Math.min(1, H / 0.4), 0.3 - 0.4 * rnd(), g[1] * Math.min(1, H / 0.4) * (0.85 + 0.3 * rnd()), rnd); });
+      }
       const top = handAlong(pts, 1);
       put(top.at, _hdUnit(_hdLerp(top.dir, handDir(az, 0.6), T.nod || 0.25)));
       // The bushy ones: leafy branches from the stem's upper part, each rising

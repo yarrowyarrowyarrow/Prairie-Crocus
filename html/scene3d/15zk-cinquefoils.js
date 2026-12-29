@@ -267,6 +267,31 @@
       husk: { rad: 0.0043, bud: 0.64, tall: 2, few: 1, rib: 0.12, hug: 0.5, fur: 0.0016, parts: 0.84, flare: 1, point: 0.62, face: '#94a04a', ridge: '#c6ca7c', tip: '#b8a45a', bract: '#94a050', mixed: 1, ripe: ['#ab855c', '#dcc49a'], dry: ['#968a76', '#c6bba4'] },
       what: { flower: (a, i, k) => (k % 3 === 0 ? 'open' : a > 0.6 ? 'bud' : k % 3 === 1 ? 'shut' : 'open'), late: (a, i, k) => (k % 5 === 0 ? 'open' : k % 5 === 3 ? 'ripe' : 'shut') },
     },
+    // V5.15 (F501), of the mountain walk. 589354655: a leaf from behind, nine leaflets, the end one no longer than the first pair and
+    // the lowest a third as long, each three times as long as wide with eight sharp teeth a side, all white wool. 527442853: from its
+    // face, dark grey-green with a white edge; a stem pink under white wool. 508121076: tufts close to the ground. 148405067: the plant
+    // from above, thirty silver leaves in a mound and grey stems lying out past them, each a loose spray of a dozen and more.
+    // 589562287, 291140249: a flower 19 mm across, petals clear of each other and a little notched, green points between them, some
+    // twenty orange anthers. 253699140: buds, woolly and ribbed. Its seed and winter are estimates.
+    'potentilla hippiana': {
+      skin: 'pubescent', green: '#7f9a70', under: ['#cdd4c2', 0.95], dry: '#8a7c6c', across: 0.42, grey: 0.055, hair: '#eceee4', nap: 0.9,
+      basal: { n: [26, 24, 8], len: [0.036, 0.05], reach: [0.05, 0.34], rise: [0.36, 0.13], set: [1.4, 0.75], be: [0.65, 0.05], stalk: 0.0013, over: 0.12, silk: 0.1, young: 0, lie: 8 },
+      feather: { pairs: [[0.03, 1, 0.66], [0.34, 0.86, 0.92], [0.68, 0.62, 1.1], [0.98, 0.36, 1.2]], few: [[0.05, 1, 0.7], [0.55, 0.75, 1.05]],
+                 leaflet: { teeth: 7, from: 0.1, wide: 0.34, peak: 0.62, foot: 0.16, tip: 0.6, cut: 0.97, bite: 0.24, slant: 0.4, lead: 0.42, pleat: 0.05, fold: 0.4, rise: 0.1, hang: [0.02, 0.22], asym: 0.05, edge: [1.5, 1.32, 1.75] } },
+      leaflet: { teeth: 5, from: 0.2, wide: 0.34, peak: 0.62, foot: 0.12, tip: 0.62, cut: 0.98, bite: 0.24, slant: 0.35, lead: 0.4, pleat: 0.03, fold: 0.35, rise: 0.1, hang: [0.03, 0.2], asym: 0.05, edge: [1.4, 1.3, 1.8] },
+      fingers: [[0.6, 0.02, 0.96], [-0.6, 0.02, 0.96], [1.05, 0.3, 0.7], [-1.05, 0.3, 0.7]], many: [5, 3],
+      stems: [6, 6, 4], reach: 0.46, short: 0.34, set: 0.95, thick: [0.0017, 0.0009],
+      up_: { n: 3, from: 0.26, to: 0.78, len: [0.032, 0.018], stalk: [0.02, 0.003], lean: 0.9, be: 0.6 },
+      head: { n: [14, 12], set: [28, 24], wide: 0.066, deep: 0.05, lift: 0.075, forks: 4, bract: 0.015, straight: 0.6, fine: 1 },
+      flower: { R: 0.0092, tilt: 0.6 },
+      five: { open: 1.34, petal: { wide: 0.84, peak: 0.66, foot: 0.16, cut: 0.86, notch: 0.07, round: 0.14, cup: 0.25, bend: [0.12, -0.25], from: 0.17, col: ['#e39c00', '#f7c208', '#fbd42a'] },
+              sepal: { lean: 1.7, len: 0.78, wide: 0.34, col: ['#93a566', '#aeb98a'] },
+              boss: { r: 0.17, h: 0.12, n: 16, col: ['#c8920c', '#e0a818', '#ecc23a'] },
+              stamens: { n: 20, from: 0.18, len: 0.17, lean: 0.9, size: 0.075, col: ['#e9b41c', '#e88f10'] } },
+      stem: ['#b0897c', '#a3a986'], stalk: ['#aab28e', '#9b9474'], dead: '#8a7866',
+      husk: { rad: 0.0042, bud: 0.72, tall: 1.9, few: 1, rib: 0.13, hug: 0.55, fur: 0.002, parts: 0.7, face: '#86966a', ridge: '#c3caa8', tip: '#a9ab7c', bract: '#94a078', mixed: 1, ripe: ['#a08a6a', '#d3c5a6'], dry: ['#958776', '#c5b9a4'] },
+      what: { flower: (a, i, k) => (k % 3 === 0 ? 'open' : a > 0.6 ? 'bud' : k % 3 === 1 ? 'shut' : 'open'), late: (a, i, k) => (k % 5 === 0 ? 'open' : k % 5 === 3 ? 'ripe' : 'shut') },
+    },
     'drymocallis arguta': {
       skin: 'pubescent', green: '#6d933a', under: ['#bccd98', 0.5], dry: '#77604a', hair: '#ece9d6',
       basal: { n: [12, 11, 6], len: [0.058, 0.076], reach: [0.12, 0.36], rise: [0.24, 0.07], set: [1.3, 0.75], be: [0.4, -0.1], stalk: 0.0015 },
@@ -776,7 +801,7 @@ handPod(P, _hdSub(e, _hdMul(f.t, R * 0.02)), f.t, R * 0.125, R * 0.047, 0.52, ha
         palm(B, line[line.length - 1], dir, square(up, dir), { len: L, many: q() < 0.3 ? 5 : B.n(7, 5), shade: silk(hue, (T.grey || 0) + E.silk * q()), dead: dry ? T.dry : '', over: over, rnd: q });
         continue;
       }
-      feather(B, line, dir, up, L, { shade: E.silk ? silk(hue, (young ? 0.25 : 0) + E.silk * Math.pow(q(), 3)) : hue, dead: dry ? T.dry : '', over: over, rnd: q });
+      feather(B, line, dir, up, L, { shade: E.silk ? silk(hue, (T.grey || 0) + (young ? 0.25 : 0) + E.silk * Math.pow(q(), 3)) : hue, dead: dry ? T.dry : '', over: over, rnd: q });
     }
   }
 

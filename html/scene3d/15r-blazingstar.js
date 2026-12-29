@@ -5,7 +5,8 @@
 //
 // Design principle P13 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── Meadow blazingstar, made by hand (V4.49, F369) ──────────────────────────
+// ── Two blazingstars, made by hand: the meadow one (V4.49, F369) and, at the
+//    end of the file, the dotted one (V5.15, F501) ───────────────────────────
 //
 // *Liatris ligulistylis*. The owner, on the reference page, 21 December 2026:
 // *"The flower is quite intricate. Celina Waldrens is the best
@@ -196,6 +197,119 @@
     if (ph <= 1) return 'late';
     return 'seed';
   }
+
+  // ── The dotted one (*Liatris punctata*), of the dry prairie walk ────────────
+  //
+  // Another flower altogether: no buttons on stalks but a wand of slim heads
+  // packed along the stem, each a green vase with four to six florets in it.
+  // From photographs (iNaturalist ids):
+  //
+  //   * **a floret** (133683): a star of five narrow pointed lobes 6 mm long,
+  //     lilac-pink, crimson lines down its pale throat, two thread-like style
+  //     branches 11 mm long curling out of it;
+  //   * **the wand** (417498580, 417632940): thirty and more heads round the
+  //     upper half of a stem, nearly touching, a narrow leaf under each standing
+  //     out past it; the topmost open first;
+  //   * **the plant** (530292862, 391664355): two or three stiff pale stems from
+  //     one root, set all round with stiff narrow leaves, grey-green, a hair-fine
+  //     white fringe on each edge, half folded, 10 cm at the foot and shorter up;
+  //   * **in seed and winter** (111618191): each vase open, dark brown, a shaving
+  //     brush of tan bristles 11 mm long out of it, on a bare stem.
+  //
+  // Estimates (P9): the stems (three), the heads on each (thirty), five florets
+  // to a head, and the colours, read by eye.
+  let D = null;
+  function dotted() {
+    if (!D) {
+      D = {
+        lobe0: handRgb('#d9b6e6'), lobe1: handRgb('#b45fd2'), style: handRgb('#a94fcb'), eye: handRgb('#8d2f5e'), shut: handRgb('#a24a93'),
+        cup0: handRgb('#7f9660'), cup1: handRgb('#7c4a52'), stem: handRgb('#b3bd86'), hair: handRgb('#eef0e2'),
+        spent: handRgb('#a58a96'), brush: handRgb('#cbb893'), dry: handRgb('#5f4c3e'), husk: handRgb('#6d5542'),
+      };
+    }
+    return D;
+  }
+  // A floret: a throat and five lobes bent flat from its mouth `m`, facing `ax`, and its two long styles.
+  function floret(B, m, ax, s, old, rnd) {
+    const C = dotted(), U = _hdPerp(ax), V = _hdCross(ax, U), spin = rnd() * 6.283, part = B.pig, v = 0.88 + 0.24 * rnd();
+    const tint = (c, q) => handLit(_hdMul(old ? handMix(c, C.spent, old) : c, v), q);
+    const base = part.pos.length / 3, tip = tint(C.lobe1, 0.7), mid = tint(handMix(C.lobe0, C.lobe1, 0.55), 0.65), foot = tint(handMix(C.lobe0, C.eye, 0.35), 0.5);
+    _hdVert(part, _hdSub(m, _hdMul(ax, s * 0.16)), tint(C.eye, 0.3), 9, 0);
+    for (let j = 0; j < 5; j++) {
+      const a = spin + j * 1.2566 + 0.25 * (rnd() - 0.5), r = _hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a))), w = _hdMul(_hdCross(ax, r), s * 0.15), back = 0.1 + 0.5 * rnd();
+      const at = (k, up) => _hdAdd(m, _hdAdd(_hdMul(r, s * k), _hdMul(ax, s * up)));
+      const i0 = part.pos.length / 3;
+      _hdVert(part, _hdAdd(at(0.16, 0.05), _hdMul(w, 0.8)), foot, 9, 0); _hdVert(part, _hdSub(at(0.16, 0.05), _hdMul(w, 0.8)), foot, 9, 0);
+      _hdVert(part, _hdAdd(at(0.55, 0.12), w), mid, 9, 0); _hdVert(part, _hdSub(at(0.55, 0.12), w), mid, 9, 0);
+      _hdVert(part, at(1, 0.12 - 0.35 * back), tip, 9, 0);
+      part.idx.push(base, i0, i0 + 1, i0, i0 + 2, i0 + 1, i0 + 1, i0 + 2, i0 + 3, i0 + 2, i0 + 4, i0 + 3);
+    }
+    if (!B.whole()) return;
+    for (let j = 0; j < 2; j++) {
+      const a = spin + j * 3.1416 + rnd(), d = _hdUnit(_hdAdd(ax, _hdMul(_hdAdd(_hdMul(U, Math.cos(a)), _hdMul(V, Math.sin(a))), 0.4 + 0.5 * rnd()))), curl = (rnd() - 0.4) * 2.8;
+      handSheet(part, m, d, handRing(d, rnd() * 6.283, 1.571).t, { len: s * (1.5 + 0.7 * rnd()), wid: s * 0.095, rows: 4, cols: 1, profile: (x) => 1 - 0.25 * x, bend: (x) => curl * x * x,
+                                                                    twist: (x) => 1.4 * x, col: (x) => tint(handMix(C.lobe0, C.style, 0.4 + 0.6 * x), 0.6) });
+    }
+  }
+  // A head at `o` along `ax`, its vase `L` long: 'bud', 'open' (`share` of its florets out), 'spent' or 'seed'.
+  function vase(B, o, ax, L, state, share, dry, rnd) {
+    const C = dotted(), shut = state === 'bud', seed = state === 'seed', wide = L * (seed ? 0.3 : 0.23), v = 0.85 + 0.3 * rnd(), old = dry ? 1 : seed ? 0.7 : state === 'spent' ? 0.3 : 0;
+    const hue = (k) => handLit(_hdMul(handMix(handMix(C.cup0, C.cup1, 0.1 + 0.75 * k), dry ? C.dry : C.husk, old), v), 0.2);
+    handLathe(B.pig, o, ax, shut ? [[0, wide * 0.4], [L * 0.35, wide], [L * 0.7, wide * 0.8], [L, 0]] : [[0, wide * 0.4], [L * 0.35, wide * 0.92], [L * 0.86, wide]], B.n(6, 4), hue);
+    // Its scales, pointed and pressed to it, their tips a little off it; wide open once the seed is out.
+    for (let j = 0; B.whole() && j < 7; j++) {
+      const up = j < 3 ? 0.08 : 0.36, f = handRing(ax, j * 2.4 + v * 9, seed ? 0.5 : 0.12);
+      handSheet(B.pig, _hdAdd(o, _hdAdd(_hdMul(ax, L * up), _hdMul(f.r, wide * (0.72 + 0.6 * up)))), f.t, f.n, {
+        len: L * 0.6, wid: L * 0.26, rows: 2, cols: 1, profile: (x) => (x < 0.6 ? 0.85 + 0.15 * x : 1 - x), bend: [0, -0.25], col: (x) => (x > 0.8 ? handLit(handMix(C.cup1, old ? C.dry : C.shut, 0.4), 0.3) : hue(0.5 * x)) });
+    }
+    const mouth = _hdAdd(o, _hdMul(ax, L * 0.86));
+    if (seed) {
+      for (let j = 0; j < B.n(5, 2); j++) {
+        const f = handRing(ax, j * 2.4 + 5 * v, 0.12 + 0.12 * j);
+        handSheet(B.fuzz, mouth, f.t, f.n, { len: L * (0.95 + 0.2 * rnd()), wid: L * B.n(0.62, 0.9), rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => handLit(_hdMul(dry ? handMix(C.brush, C.dry, 0.25) : C.brush, v), 0.9) });
+      }
+      return;
+    }
+    if (shut) return;
+    const n = B.n(5, 2), out = Math.max(1, Math.round(n * share));
+    for (let j = 0; j < n; j++) {
+      const f = handRing(ax, j * 6.2832 / n + 3 * v, n > 2 && !j ? 0.1 : 0.55 + 0.25 * rnd()), at = _hdAdd(mouth, _hdMul(f.r, wide * 0.5));
+      if (j < out) floret(B, _hdAdd(at, _hdMul(f.t, L * (0.32 + 0.14 * rnd()))), f.t, 0.0062 * B.n(1, 1.7), state === 'spent' ? 0.55 + 0.4 * rnd() : 0, rnd);
+      else handLathe(B.pig, at, f.t, [[0, L * 0.05], [L * 0.22, L * 0.07], [L * 0.38, 0]], 4, () => handLit(C.shut, 0.4));
+      if (j < out && B.whole()) handTube(B.pig, [at, _hdAdd(at, _hdMul(f.t, L * 0.34))], L * 0.05, 3, handLit(handMix(C.lobe0, C.eye, 0.25), 0.5));
+    }
+  }
+  function buildDotted(B, o) {
+    const rnd = o.rnd, H = o.H, W = o.W, st = o.stage in STAGES ? o.stage : 'leaf', C = dotted(), what = STAGES[st], dry = st === 'dry';
+    const stems = B.n(o.v ? 2 : 3, 2), size = Math.min(1, H / 0.32), narrow = (at, f, l, w, shade) => handLeaf(B, at, f.t, f.n, { len: l, wid: w * B.n(1, 1.9), stalk: 0, peak: 0.4, foot: 0.72, tip: 1.1, rise: 0.16,
+      droop: 0.08 + 0.32 * rnd(), fold: 0.7, veins: 'par', shade: shade, rows: 5, cols: 2 });
+    for (let i = 0; i < stems; i++) {
+      const az = i * 2.39996 + rnd() * 2, r = i ? W * 0.06 : 0, len = H * (i ? 0.68 + 0.2 * rnd() : 0.97) - 0.014, d0 = handDir(az, 1.571 - 0.06 - 0.16 * (i ? 1 : 0.3));
+      const pts = handPath([Math.cos(az) * r, 0, Math.sin(az) * r], d0, _hdUnit(_hdLerp(d0, [0, 1, 0], 0.55)), len, B.n(9, 4), 1);
+      handTube(B.pig, pts, (k) => 0.0021 - 0.0008 * k, B.n(6, 3), (k) => handLit(_hdMul(dry ? C.dry : C.stem, 0.65 + 0.35 * Math.min(1, k * 5)), 0.12));
+      // Stiff leaves all round it; among the heads each is the small one a head sits over.
+      const low = what ? 0.5 : 1, n = dry ? 0 : B.n(what ? 34 : 46, what ? 14 : 20);
+      for (let j = 0; j < n; j++) {
+        const t = j / n, k = 0.01 + low * 0.98 * Math.pow(t, 1.1), q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + i, 0.62 + 0.4 * rnd() + (t < 0.2 ? 0.25 : 0));
+        const l = size * (0.105 - 0.062 * Math.pow(k, 0.8)) * (0.75 + 0.4 * rnd());
+        narrow(q.at, f, l, 0.0042, 0.78 + 0.3 * rnd());
+        if (B.whole() && j % 2 === 0) handFringe(B.fuzz, [0, 0.5, 1].map((x) => _hdAdd(q.at, _hdAdd(_hdMul(f.t, l * 0.45 * x), _hdMul(f.n, l * 0.02 * x)))), _hdCross(f.t, f.n), 0.0034, handLit(C.hair, 0.8), handRun(HAND_COAT, 0.3, rnd()), 0.3);
+      }
+      if (!what) continue;
+      const heads = B.n(i ? 24 : 32, 12);
+      for (let h = 0; h < heads; h++) {
+        const t = h / (heads - 1), s = what(t * 0.95), q = handAlong(pts, 1 - 0.46 * Math.pow(t, 1.08)), f = handRing(q.dir, h * 2.39996 + i, (h ? 0.62 + 0.25 * rnd() : 0.05)), L = size * (0.0115 - 0.0022 * (h < 3 ? 1 - h / 3 : 0)) * (0.9 + 0.2 * rnd());
+        const o1 = _hdAdd(q.at, _hdMul(f.r, 0.0012));
+        if (dry && rnd() < 0.25) continue;
+        vase(B, o1, f.t, L * B.n(1, 1.25), s[0], s[1], dry, rnd);
+        if (!dry && B.whole()) narrow(q.at, handRing(q.dir, h * 2.39996 + i + 0.12, 0.95 + 0.2 * rnd()), size * (0.016 + 0.026 * t) * (0.8 + 0.4 * rnd()), 0.0033, 0.86 + 0.24 * rnd());
+      }
+    }
+  }
+  HAND_MODELS['liatris punctata'] = {
+    key: 'liatris punctata', variants: 2, leaf: '#7e9a66', skin: 'pubescent', stage: stage, build: buildDotted,
+    rises: { leaf: true, budded: true },
+  };
 
   HAND_MODELS['liatris ligulistylis'] = {
     key: 'liatris ligulistylis', variants: 2, leaf: '#728f52', stage: stage, build: build,
