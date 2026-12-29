@@ -459,10 +459,11 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 *The owner, 28 December 2026: "A true use test by you before I reach out to humans to use it." What the test found
 broken had no rows and is told in [the plan](plans/V5.13-a-use-test-and-the-rain.md) and in [the report](USE_TEST_2026-12.md);
-these two had.*
+these three had.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
+| ~~**F504**~~ | ✅ **Shipped in V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)). The Wind page in words, as the Slope page has had them since F458: how much of the strong wind reaches the front and the back, which end it comes in at, and on which sides a hedge would help (`src/yard_wind.py`). It goes by the winds of 20 km/h and over and not by the commonest, which for half the yards was a light southerly; the dial has north at its top (`src/compass_dial.py`). Where the snow will lie is still to say, and stays in the backlog | M | Low | P5, P9 |
 | ~~**F386**~~ | ✅ **Shipped in V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)). The fine heights stand on the City's bare ground too: the downspouts' water, Plan My Yard's wet and dry ground and the 3D's read what the Slope page reads (`city_ground.elevation_grid`, through `site_heights.fine_grid`). Seen on a lot at the top of a ravine, where the page's water ran to the street and a downspout's over the neighbour's line. On 40 random house lots 112 of 160 downspouts send their water another way than the contours had said; the contours are older than the newer suburbs, by up to 1.6 m of ground. A yard dug up for building when the survey was flown falls back to them, and says so | M | Med | P9 |
 | ~~**F458**~~ | ✅ **Shipped in V5.13** ([plan](plans/V5.13-a-use-test-and-the-rain.md)). The Slope page answers the question people ask: which way the front and the back fall, how steeply, and whether the ground beside the house falls toward it, in a sentence each, with a key to the picture's colours (`src/yard_slope.py`, `src/slope_page.py`) | M | Low | P5 |
 

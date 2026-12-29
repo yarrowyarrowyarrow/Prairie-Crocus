@@ -866,10 +866,10 @@ class SitePanel(QWidget):
         self.set_site_photo_state(False)
 
     def _on_add_site_photo_clicked(self):
-        from PyQt6.QtWidgets import QFileDialog
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Add site photo", "",
-            "Images (*.jpg *.jpeg *.png *.webp);;All files (*)")
+        from src import export_place
+        path = export_place.pick(
+            self, "Add site photo",
+            "Images (*.jpg *.jpeg *.png *.webp);;All files (*)", "photo")
         if path:
             self.site_photo_import_requested.emit(path)
 
@@ -1401,16 +1401,14 @@ class SitePanel(QWidget):
             # region's prevailing wind (V3.07 shows it here too): say so.
             if data.get("approximate"):
                 cached = "  (a regional estimate)"
-            self._lbl_info_wind.setText(f"from {label}{mean_txt}{cached}")
+            self._lbl_info_wind.setText(
+                f"most often from the {label}{mean_txt}{cached}")
         else:
             self._lbl_info_wind.setText("No dominant direction")
         from src.wind import windbreak_advice
         adv = windbreak_advice(data)
-        if adv:
-            self._lbl_wind_hint.setText(adv["text"])
-            self._lbl_wind_hint.setVisible(True)
-        else:
-            self._lbl_wind_hint.setVisible(False)
+        self._lbl_wind_hint.setText(adv["text"] if adv else "")
+        self._lbl_wind_hint.setVisible(bool(adv))
 
     def _on_climate(self, data):
         """Update the GDD₅ + frost-window rows. ``data`` is the dict
@@ -1723,10 +1721,10 @@ class SitePanel(QWidget):
 
     def _on_pick_footprint_tiff(self):
         """Pick an nDSM GeoTIFF and emit the import request with its path."""
-        from PyQt6.QtWidgets import QFileDialog
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Import footprints from nDSM GeoTIFF", "",
-            "GeoTIFF (*.tif *.tiff);;All files (*)")
+        from src import export_place
+        path = export_place.pick(
+            self, "Import footprints from nDSM GeoTIFF",
+            "GeoTIFF (*.tif *.tiff);;All files (*)", "heights")
         if path:
             self.footprint_import_requested.emit(path)
 

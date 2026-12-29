@@ -20,6 +20,11 @@ as it was. Now:
     (:func:`say`), for as long as it is;
   * another design starts with all three off (:func:`put_away`).
 
+**What the wind does in the yard is said first, in words** (F504): which part of
+it the strong winds reach (``src/yard_wind.py``), filled when the page comes on
+screen and after each edit made while it is (:func:`say_yard`, by
+``src/live_refresh.py``).
+
 State on ``main``: ``_wind_shadow_on``, ``_snow_catch_on`` (bools), and
 ``_wind_shadow_angle``, the wind the sheltered ground was last drawn for (what an
 undo of a turned dial goes back to), None while it is off.
@@ -50,6 +55,26 @@ def install(main) -> None:
     page.wind_angle_changed_live.connect(lambda d: on_angle_live(main, d))
     page.snow_catch_toggled.connect(
         lambda on: snow_microsite_flow.enable(main, on))
+    from src.live_refresh import LiveRefresh
+    site = main.site_panel
+    main._wind_live = LiveRefresh(
+        site, site._tabs, {page._wind_page: lambda: say_yard(main)}, DELAY_MS)
+
+
+def poke(main) -> None:
+    """The yard or its wind is another: what the page says of it is old."""
+    live = getattr(main, "_wind_live", None)
+    if live is not None:
+        live.poke()
+
+
+def say_yard(main) -> None:
+    """Which part of the yard the strong winds reach, on the page."""
+    from src import yard_wind
+    page = main.analysis_panel
+    rose = page.wind_rose()
+    page.set_wind_words(
+        yard_wind.lines(main._project, rose, casters(main)) if rose else [])
 
 
 def angle(main) -> float:
@@ -113,7 +138,9 @@ def follow(main) -> None:
 
 
 def request(main) -> None:
-    """The design changed: the layers that are on follow once the edits pause."""
+    """The design changed: the page's words and the layers that are on follow
+    once the edits pause."""
+    poke(main)
     if not (getattr(main, "_wind_shadow_on", False)
             or getattr(main, "_snow_catch_on", False)):
         return
@@ -153,6 +180,7 @@ def put_away(main) -> None:
     main.map_widget.clear_wind_shadow()
     main.map_widget.clear_snow_catch()
     main.analysis_panel.forget_wind()
+    poke(main)
 
 
 def say(main, layer: str, words: str) -> None:

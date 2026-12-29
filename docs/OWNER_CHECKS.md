@@ -159,6 +159,10 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Should see: the ticks acting by themselves, with no second Generate; and the downspout's dashed line running the way the blue dots beside it run. Go outside in the next good rain and see whether the water agrees.
   - Wrong if: the dashes cross the dots or run uphill of them, or water is said to go where you know it does not. Say when your house was built: the ground is as it was flown in June 2025.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F386, F475)
+- [ ] **The same yard, scanned (Placement → Yard → Already here → *Scan this area*) → View → tick Advanced tools → Site → Wind → read the first box, then go out on the next windy day and stand in the front and in the back.**
+  - Should see: a sentence for the front and one for the back (or one for both), and out there about what they say. The dial's mark stands on the side the wind comes from, north at the top.
+  - Wrong if: it calls a corner sheltered that you know the wind gets at, or advises a hedge on a side it never comes from. It is an estimate from what is drawn, and nobody here has stood in your yard: your word beats it.
+  - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F504)
 - [ ] **Same page → Area: Drag rectangle on map… → Generate → drag a rectangle about a kilometre across over Edmonton.**
   - Should see: the old map, drawn from the City's 0.5 m contours, and the status line ending "⚠ the City of Edmonton's LiDAR is read for areas up to about 460 m across: drag a smaller rectangle for its finer ground".
   - Wrong if: nothing is drawn, the warning is missing, or the app freezes.
@@ -1457,8 +1461,8 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the same PDF as File → Print the Plan (PDF)…, opening in your PDF reader with every page drawn.
   - Wrong if: the button does nothing, or pages are blank.
   - From: the promote steps in [`MAINTENANCE.md`](MAINTENANCE.md)
-- [ ] **An installed copy, on Windows and on the Mac if you have one → a saved yard → File → Print the Plan (PDF)…, then Export Planting Plan…, then in 3D *Save a picture*.**
-  - Should see: each box opening in Documents the first time and after that where the last file went, offering a name like "Bungalow on a lane - plan.pdf"; each file saved there.
+- [ ] **An installed copy, on Windows and on the Mac if you have one → a saved yard → File → Print the Plan (PDF)…, then Export Planting Plan…, then in 3D *Save a picture*; and last the start screen → *Open a file…*.**
+  - Should see: each box opening in Documents the first time and after that where the last file went, offering a name like "Bungalow on a lane - plan.pdf"; each file saved there. *Open a file…* starts in Documents too, and after that where you last opened a design from.
   - Wrong if: it opens in the program's own folder, the name is "design", or Windows refuses the place.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F440)
 
