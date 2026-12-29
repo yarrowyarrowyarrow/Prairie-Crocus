@@ -400,7 +400,7 @@ while you use the keyboard; it goes away when you use the mouse.
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | F6 | Move between the map and the side panel, back to where you were |
-| Esc | Cancel current drawing / exit placement mode |
+| Esc | Cancel current drawing / exit placement mode / let go of a selection |
 | Shift+drag | Marquee-select |
 | Shift+click | Toggle an item in the selection |
 | Right-click, or the Menu key | Context menu (markers, outlines, plant rows) |

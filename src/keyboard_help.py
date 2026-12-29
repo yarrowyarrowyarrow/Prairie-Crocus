@@ -68,7 +68,7 @@ MAP_KEYS: tuple = (
               "corner, measure, pin a note"),
     ("Shift+Enter", "Finish an outline, hedge, shape, fill area or contour"),
     ("Ctrl+Z, Backspace", "While drawing one: take back its last corner"),
-    ("Esc", "Stop placing or drawing"),
+    ("Esc", "Stop placing or drawing, and let go of what is selected"),
     ("Delete, Backspace", "Delete what is selected on the map"),
 )
 

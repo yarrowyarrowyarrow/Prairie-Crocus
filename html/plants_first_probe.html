@@ -246,9 +246,23 @@ async function run() {
   out.tool.menu = await rightClick(at('b'));
   out.tool.row_given_up = w._patternStage;
 
+  // ── A bed's name (F494): the window is asked, and draws it again with it ──
+  idle(); fire('contextmenu', bare); await wait(5);
+  const drawn = w._getShapePolygon('bed')._shape;
+  out.name = { chose: choose('🏷 Name it…'),
+               asked: sent('onBoundaryNameRequested').map(c => [JSON.parse(c[1]), c[2]]) };
+  w.loadShape({ points: drawn.points, shape_id: 'bed', shape_type: drawn.shapeType,
+                label: 'Front bed', kind_words: drawn.words, planted: true });
+  await hover(free);                      // off the plants the tool put there
+  out.name.tip = await hover(bare);
+  fire('contextmenu', bare); await wait(5);
+  out.name.menu = menu();
+  choose('🏷 Name it…');
+  out.name.asked_again = sent('onBoundaryNameRequested').map(c => c[2]);
+
   // ── What the menus take away, each told once ──────────────────────────────
   idle(); fire('contextmenu', bare); await wait(5);
-  out.remove_bed = { chose: choose('🗑 Remove the planted bed'), told: sent('onShapeRemoved').map(c => c[1]),
+  out.remove_bed = { chose: choose('🗑 Remove Front bed'), told: sent('onShapeRemoved').map(c => c[1]),
                      gone: !w.shapeLayers.bed };
   idle(); fire('contextmenu', at('b')); await wait(5);
   out.remove_plan = { chose: choose('Delete the whole plan (5 plants)'),

@@ -425,17 +425,16 @@ class MainToolbar(QToolBar):
         else:
             self.cancel_draw_requested.emit()
 
-    def _uncheck_except(self, keep: QAction):
-        for act in [self._act_boundary, self._act_measure, self._act_annotate,
-                    self._act_select]:
+    def _uncheck_except(self, keep: QAction | None):
+        """One tool in the hand, or none: ⬚ Select is a tool too. Two of the
+        lists that said so left it out until V5.13, and it stayed lit after
+        Esc, when a drag moves the map again."""
+        for act in self._draw_group.actions():
             if act is not keep:
                 act.setChecked(False)
 
     def _on_cancel(self):
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
-        self._act_select.setChecked(False)
+        self._uncheck_except(None)
         self.cancel_draw_requested.emit()
 
     def _emit_grid_settings(self, *_):
@@ -456,12 +455,8 @@ class MainToolbar(QToolBar):
 
     def reset_draw_buttons(self):
         """Uncheck all drawing buttons (called when a draw operation completes)."""
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
+        self._uncheck_except(None)
 
     def enter_plant_mode(self):
         """Called by plant panel 'Place on Map' — visually deactivate draw buttons."""
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
+        self._uncheck_except(None)

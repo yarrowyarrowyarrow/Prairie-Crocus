@@ -74,7 +74,9 @@
       if (!sh) return;
       var items = groupMenuItems({ kind: 'shape', shapeId: id });     // 04c
       items.push({ label: '✎ Move its corners',
-                   action: function() { enterShapeEditMode(id); } });
+                   action: function() { enterShapeEditMode(id); } },
+                 { label: '🏷 Name it…',                  // Python asks (naming_flow.py)
+                   action: function() { askBoundaryName([id], sh.label); } });
       if (sh.heightM > 0)
         items.push({ label: '↕ Set its height…', action: function() { _askAreaHeight(sh); } });
       items.push('sep', {

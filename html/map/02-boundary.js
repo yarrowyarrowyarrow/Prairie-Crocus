@@ -372,7 +372,8 @@
 
     // Name boundaries for the legend (V3.11, F217), from this menu or a line of
     // the legend: Python asks, with a dialog of its own, as it does for a note,
-    // and answers through setBoundaryNames.
+    // and answers through setBoundaryNames. An area's menu asks here too (V5.13,
+    // 02b-shape-edit.js), and is answered by the area drawn again.
     function askBoundaryName(ids, current) {
       if (bridge && bridge.onBoundaryNameRequested) {
         bridge.onBoundaryNameRequested(JSON.stringify(ids), current || '');

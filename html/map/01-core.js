@@ -642,7 +642,10 @@
       document.addEventListener('keydown', function(ev) {
         if (ev.key === 'Escape') {
           if (_ctxMenu) { hideContextMenu(); ev.preventDefault(); return; }
-          dropPick();                                         // 05j-plants-first.js
+          // What is selected is let go, as the window's own Escape does it.
+          // The page keeps the key to itself, so until V5.13 a selection made
+          // on the map outlived Escape pressed on the map.
+          clearSelection();
           if (shapeEditId !== null) {
             exitShapeEditMode();
           } else if (boundaryEditId !== null) {

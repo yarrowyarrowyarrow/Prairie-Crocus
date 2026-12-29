@@ -77,11 +77,23 @@ class ThePointerInABed(unittest.TestCase):
     def test_the_right_click_takes_nothing_away(self):
         self.assertEqual(self.m["taken_away"], 0)
         self.assertEqual(self.m["menu_bed"], [
-            "✎ Move its corners", "🗑 Remove the planted bed"])
+            "✎ Move its corners", "🏷 Name it…", "🗑 Remove the planted bed"])
         self.assertEqual(self.m["menu_house"], [
-            "✎ Move its corners", "↕ Set its height…", "🗑 Remove the house"])
+            "✎ Move its corners", "🏷 Name it…", "↕ Set its height…",
+            "🗑 Remove the house"])
         self.assertEqual(self.m["remove_bed"],
                          {"chose": True, "told": ["bed"], "gone": True})
+
+    def test_a_bed_is_named_from_its_menu(self):
+        """The window is asked, with the name it has; drawn again with one, the
+        bed says it under the pointer and in the menu's own words (F494)."""
+        n = self.m["name"]
+        self.assertTrue(n["chose"])
+        self.assertEqual(n["asked"], [[["bed"], ""]])
+        self.assertEqual(n["tip"], [_BED.replace("Planted bed", "Front bed")])
+        self.assertEqual(n["menu"], ["✎ Move its corners", "🏷 Name it…",
+                                     "🗑 Remove Front bed"])
+        self.assertEqual(n["asked_again"], ["", "Front bed"])
 
     def test_a_menu_is_all_in_sight_and_escape_closes_it(self):
         self.assertEqual(self.m["edge"], {
