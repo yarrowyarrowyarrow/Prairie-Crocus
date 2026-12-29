@@ -447,6 +447,18 @@ which was drawn without a graphics card.
   - Should see: small leathery leaves close to the ground, and in August each flower turned to a ball of silk. Compare with [the sheet](plans/V5.15/_flowers.jpg).
   - Wrong if: the silk is white blocks or spikes, or a mat's leaves sparkle.
   - From: [V5.15](plans/V5.15-the-plants-of-the-wild-landscapes.md)
+- [ ] **Subalpine / Montane → stand among the tall trees in the middle, look up, then back away to the edge.**
+  - Should see: four pines with bare, scaly, tan trunks and narrow yellow-green tops, two broad dark Douglas firs with limbs nearly to the ground, and spruces bluer than either. Compare with [the sheet](plans/V5.16/the-walks.jpg).
+  - Wrong if: a trunk is square or sawn off, the needles shimmer as you walk, or the pines look brown beside the spruces.
+  - From: [V5.16](plans/V5.16-the-mountains-conifers-and-the-walks-shrubs.md)
+- [ ] **Wet Meadow → the two low bushes seven metres west of where you begin; then Mixedgrass Prairie → the grey bush a dozen metres north-west. Season to August, then January.**
+  - Should see: round scalloped leaves with stubby cones among them, brown cones on bare twigs in January; and a silver dome with thin yellow wands over it in August.
+  - Wrong if: either is a few thick bare sticks, or the wands hang in the air.
+  - From: [V5.16](plans/V5.16-the-mountains-conifers-and-the-walks-shrubs.md)
+- [ ] **Do the Lodgepole Pine and the Douglas Fir look like the ones you know from the mountains?** Say what is off: the shape, the green, how high the trunk is bare.
+  - Should see: a lodgepole, and a Douglas fir.
+  - Wrong if: you would not have named them on a trail.
+  - From: [V5.16](plans/V5.16-the-mountains-conifers-and-the-walks-shrubs.md)
 
 ### The ground underfoot (V4.81)
 

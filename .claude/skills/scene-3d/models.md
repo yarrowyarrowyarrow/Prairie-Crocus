@@ -169,8 +169,9 @@ by where the eye is:**
   the American Elm);
 - **a conifer's needles are a row in `22g-conifers.js`** (V4.65), built into the same pieces, so its
   pictures and its light are the leaves'. The same row says how its limbs are borne: in tiers clothed
-  along their length (`tier`), or low along the ground (`low`, a juniper). Four conifers with no read
-  crown keep the older body;
+  along their length (`tier`), or low along the ground (`low`, a juniper). Where the catalogue's word for
+  an outline is too coarse the row draws its own (`tier.shape`, V5.16): a lodgepole pine's column and a
+  balsam fir's spire are both "conical" or "oval" there;
 - **its leaves have a face, and its inside is dark** (V4.84), and neither is a chunk's to build. A leaf
   bulges between its veins, has their fine net and shines by its surface (`LEAF_SKIN`, `01c-leaves.js`),
   all read through its own `uv`. How much sky reaches each part is worked out from the model's triangles

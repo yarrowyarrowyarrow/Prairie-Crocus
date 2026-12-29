@@ -305,7 +305,7 @@ const LEAF_BY_SPECIES = {
     twig: { col: '#7f9a48', old: '#76793f', r: 0.00095, zig: 0.03 }, bud: { len: 0.0036, wid: 0.0016, col: '#a8583c', lean: 0.15 } },
   'spiraea alba': { gap: 0.009, leaf: { wide: 0.26, peak: 0.55 } },
   // V5.16. Narrow and untoothed, felted silver on both faces, crowded and standing up along pale shoots (78862958, 282810513).
-  'artemisia cana': { gap: 0.0052, side: 0.034, angle: 0.5, aspect: 0.55, ranks: 0, stalk: 0.02, lean: 0.62, weight: 0.05, light: 0.25, stray: 0.9, flat: 0.1, flip: 0.35, gloss: 0.1, through: 0.14, tint: [1.34, 1.38, 1.66], back: [1.06, 1.06, 1.08],
+  'artemisia cana': { gap: 0.0052, side: 0.034, angle: 0.5, aspect: 0.55, ranks: 0, stalk: 0.02, lean: 0.62, weight: 0.05, light: 0.25, stray: 0.9, flat: 0.1, flip: 0.35, gloss: 0.1, through: 0.14, back: [1.06, 1.06, 1.08],
     leaf: { wide: 0.115, peak: 0.6, foot: 0.12, tip: 0.8, vein: 'par', veins: 1, pale: 0.12, teeth: 0, quilt: 0, droop: 0.05, fold: 0.2 },
     twig: { col: '#b4b2a0', old: '#8a7f70', r: 0.0013, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0016, col: '#a3a592', lean: 0.2 } },
   'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 5, sunk: 0.17 }, twig: { col: '#b3a184', old: '#8b7d6e',
@@ -346,12 +346,13 @@ const LEAF_BY_SPECIES = {
 // of the blue a currant's leaf has, and looked like plastic.
 const LEAF_TINTS = {
   'abies balsamea': [1.7, 1.66, 1.8], 'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
+  'artemisia cana': [1.34, 1.38, 1.66],
   'betula occidentalis': [0.98, 1, 1.05], 'betula papyrifera': [1.09, 1, 1.82],
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],
   'crataegus chrysocarpa': [1.58, 1, 1.93], 'dasiphora fruticosa': [0.89, 1, 1.13],
   'juniperus scopulorum': [1.66, 1.46, 1.42], 'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
-  'pinus contorta': [1.62, 1.68, 2.75], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
+  'pinus contorta': [1.5, 1.7, 2.95], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
   'populus balsamifera': [1.43, 1, 1.1], 'populus tremuloides': [1.3, 1, 1.09],
   'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75],
   'ribes glandulosum': [1.32, 1, 2.04], 'ribes hudsonianum': [1.47, 1, 1.86], 'ribes lacustre': [1.58, 1, 1.52],
