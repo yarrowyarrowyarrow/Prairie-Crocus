@@ -54,16 +54,17 @@ _MOMENTS = ((7, 13), (1, 13), (4, 13), (9, 13), (7, 23))
 
 
 def _design() -> dict:
-    """Spruce and aspen with sun-loving wildflowers round and under them: by
-    year 10 some are shaded out, and by year 20 every one of a kind, so the
-    years bring the same kinds in other numbers and then fewer kinds."""
+    """Spruce and aspen with sun-loving wildflowers round and under them, one
+    kind of them close beside the spruces and nowhere else: by year 10 some
+    are shaded out, and by year 20 every one of that kind, so the years bring
+    the same kinds in other numbers and then fewer kinds."""
     rows = {p["scientific_name"]: p for p in db.get_all_plants()}
     trees = (rows["Picea glauca"], rows["Populus tremuloides"])
     forbs = sorted((p for p in rows.values()
                     if (p.get("plant_type") or "").lower() == "wildflower"
                     and p.get("sun_requirement") == "full_sun"),
                    key=lambda p: p["id"])[:4]
-    rnd = random.Random(17)
+    rnd = random.Random(7)
     feats = []
 
     def place(row, east, north):
@@ -74,10 +75,12 @@ def _design() -> dict:
                                     "lat": lat, "lng": lng}))
     for k, (east, north) in enumerate(((-8, 0), (0, 5), (8, -2))):
         place(trees[k % 2], east, north)
-        for _ in range(20):
-            a, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(0.5, 4.0)
-            place(rnd.choice(forbs), east + r * math.cos(a),
-                  north + r * math.sin(a))
+        for i in range(20):
+            close = k % 2 == 0 and i < 5
+            a = rnd.uniform(0, 2 * math.pi)
+            r = rnd.uniform(*((0.3, 1.0) if close else (0.5, 4.0)))
+            place(forbs[0] if close else rnd.choice(forbs[1:]),
+                  east + r * math.cos(a), north + r * math.sin(a))
     return {"type": "FeatureCollection", "properties": {"site_config": {}},
             "features": feats}
 

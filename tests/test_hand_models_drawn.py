@@ -75,7 +75,7 @@ class TheRealViewer(unittest.TestCase):
         parts = [shots[k:k + cls.A_PAGE] for k in range(0, len(shots), cls.A_PAGE)]
         for k, part in enumerate(parts):
             routes[f"/__yard/shots{k}.json"] = {"width": 320, "height": 320, "keep_shots": True, "hand": True,
-                                                "still": True, "once": True, "shots": part}
+                                                "still": True, "once": True, "grass": False, "shots": part}
         cls.dom, cls.pictures, cls.hand = "", {}, {}
         srv = ry.Server(routes)
 

@@ -43,17 +43,33 @@ def company(query_plants: Callable, filters: Optional[dict],
         return []
 
 
-def flowers(project, pool: list, round_them: list, most: int = 3) -> list:
-    """The names of the bee plants a berry plan was filled with, the most
-    planted first: those of ``round_them`` that were not in its own ``pool``."""
-    own = {r.get("id") for r in pool}
-    rows = {r.get("id"): r for r in round_them
-            if r.get("id") not in own
-            and "pollinator" in (r.get("permaculture_uses") or "")}
+def _planted(project, among: list) -> list:
+    """The names of the plan's plants that are ``among`` these, the most
+    planted first."""
+    rows = {r.get("id"): r for r in among}
     counts: dict = {}
     for p in project.placed_plants:
         pid = p.get("plant_id")
         if pid in rows:
             counts[pid] = counts.get(pid, 0) + 1
     return [rows[pid].get("common_name") or "" for pid, _n in
-            sorted(counts.items(), key=lambda kv: -kv[1])[:most]]
+            sorted(counts.items(), key=lambda kv: -kv[1])]
+
+
+def flowers(project, pool: list, round_them: list, most: int = 3) -> list:
+    """The names of the bee plants a berry plan was filled with, the most
+    planted first: those of ``round_them`` that were not in its own ``pool``."""
+    own = {r.get("id") for r in pool}
+    return _planted(project, [
+        r for r in round_them if r.get("id") not in own
+        and "pollinator" in (r.get("permaculture_uses") or "")])[:most]
+
+
+def said(project, pool: list, round_them: list) -> tuple:
+    """``(berries, flowers)`` by name, for *About this plan*: what a berry
+    plan planted to pick, and what stands round it. Whoever ticked the box
+    wants to know which of thirty kinds those are (F483, V5.13). Two empty
+    lists for a plan nobody asked berries of."""
+    if not round_them:
+        return [], []
+    return _planted(project, pool), flowers(project, pool, round_them)

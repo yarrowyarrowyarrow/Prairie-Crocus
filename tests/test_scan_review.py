@@ -242,7 +242,7 @@ class OnTheRealMap(unittest.TestCase):
     def test_the_rings_take_no_press_from_what_they_ring(self):
         """A crown or an outline under a ring keeps its own press (moving
         it, editing its corners)."""
-        self.assertIn("leaflet-overlay-pane", self.m["in_crown"]["pane"])
+        self.assertIn("leaflet-areas-pane", self.m["in_crown"]["pane"])
         self.assertIn("leaflet-overlay-pane", self.m["in_outline"]["pane"])
 
     def test_the_yard_stays_in_the_picture(self):

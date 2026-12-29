@@ -295,6 +295,43 @@ class TestSaveStopsAsking(unittest.TestCase):
                   if isinstance(n, ast.FunctionDef) and n.name == "_on_save_as")
         self.assertIn("getSaveFileName", ast.dump(fn))
 
+    def _save_as(self, typed, name="Our yard", works=True):
+        """Save As with ``typed`` in the box; what the design is called after."""
+        import types
+        from unittest import mock
+        from src.controllers import persistence
+        folder = tempfile.mkdtemp(prefix="sp_saves_")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = os.path.join(folder, name + saves.SAVE_SUFFIX)
+        main = types.SimpleNamespace(
+            _project=_project(name), _project_path=path, _modified=True,
+            setWindowTitle=lambda t: setattr(main, "title", t), title="",
+            statusBar=lambda: types.SimpleNamespace(showMessage=lambda *a: None))
+        flow = persistence.PersistenceController.__new__(
+            persistence.PersistenceController)
+        flow._main = main
+        with mock.patch.object(persistence.QFileDialog, "getSaveFileName",
+                               return_value=(os.path.join(folder, typed), "")), \
+                mock.patch.object(saves, "remember_last_design"), \
+                mock.patch.object(flow, "clear_autosave"), \
+                mock.patch("src.plain_messages.tell_save_failed"), \
+                mock.patch.object(persistence.project_io, "save_project",
+                                  side_effect=None if works else OSError()):
+            flow._on_save_as()
+        return main._project["properties"]["project_name"], main.title
+
+    def test_a_new_name_in_save_as_is_the_designs_name(self):
+        """V5.13, F499: the title bar went on saying the old one."""
+        name, title = self._save_as("Mum's yard")
+        self.assertEqual(name, "Mum's yard")
+        self.assertIn("Mum's yard", title)
+
+    def test_the_name_offered_changes_nothing(self):
+        self.assertEqual(self._save_as("Our yard.perma.geojson")[0], "Our yard")
+
+    def test_a_save_that_fails_leaves_the_name(self):
+        self.assertEqual(self._save_as("Mum's yard", works=False)[0], "Our yard")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,8 @@ page, ``src/pdf_plan_drawing.py``.
 A small lot drawn here, so each rule is read off a design whose answer is
 known: pieces that share a name share a number, said once within reach; the
 key counts what is placed inside each place; places come before things
-placed; an unnamed shape and a tree already standing get no number.
+placed; what nobody named goes by what it is, and a tree already standing gets
+no number.
 """
 
 import os
@@ -106,15 +107,16 @@ class TheKey(unittest.TestCase):
         self.assertEqual([e.number for e in self.pd.key],
                          list(range(1, len(self.pd.key) + 1)))
         self.assertEqual([e.what for e in self.pd.key],
-                         ["area", "area", "object"])
+                         ["area", "area", "area", "object"])
         self.assertEqual(self.by_name["Bench"].pieces, 2)
         # Reading order: the beds' row (north) before the court's.
         self.assertLess(self.by_name["Bed"].number,
                         self.by_name["Gravel court"].number)
 
-    def test_an_unnamed_shape_and_a_standing_tree_get_no_number(self):
+    def test_an_unnamed_shape_goes_by_what_it_is(self):
+        """It had no number until V5.13; a tree standing has none still."""
         self.assertEqual(sorted(self.by_name), ["Bed", "Bench",
-                                                "Gravel court"])
+                                                "Gravel court", "Path"])
         self.assertEqual(self.pd.trees, 1)
 
     def test_the_scans_word_is_no_name(self):
@@ -128,7 +130,8 @@ class TheKey(unittest.TestCase):
             _square(39, 5, 9, label="Building", **roof),
             _square(24, 18, 5, label="The old barn", **roof)]
         self.assertEqual(sorted(e.name for e in _build(lot).key),
-                         ["Bed", "Bench", "Gravel court", "The old barn"])
+                         ["Bed", "Bench", "Gravel court", "Path",
+                          "The old barn"])
 
     def test_the_words(self):
         from src.plan_drawing import key_lines
@@ -143,11 +146,16 @@ class TheKey(unittest.TestCase):
         self.assertEqual(key_lines(self.by_name["Bench"]),
                          ("Bench (×2)", "", ""))
 
-    def test_a_design_that_names_nothing_has_no_key(self):
+    def test_a_design_with_nothing_drawn_has_no_key(self):
         project = _lot()
         for f in project["features"]:
             (f.get("properties") or {}).pop("label", None)
             (f.get("properties") or {}).pop("name", None)
+        self.assertEqual([(e.name, e.pieces) for e in _build(project).key],
+                         [("Bed", 3), ("Path", 2)])
+        project["features"] = [
+            f for f in project["features"]
+            if f["properties"].get("element_type") != "custom_shape"]
         self.assertEqual(_build(project).key, [])
         self.assertEqual(_build({}).key, [])
 
@@ -201,6 +209,28 @@ class ThePage(unittest.TestCase):
             self.assertGreater(len(key), 2)
             for e in key:                       # in the key, and on the drawing
                 self.assertGreaterEqual(numbers.count(e.number), 2, e.name)
+
+    def test_a_bed_nobody_named_goes_by_its_own_pages_name(self):
+        """A homeowner's key read "1 Downspout (×3)" and nothing else, and the
+        next page sent them to *Bed 1* (V5.13): few people name a bed."""
+        from src import planting_places
+        from src.onboarding import build_example_project
+        from src.planting_map import build_planting_map
+        from src.project_store import ProjectStore
+        project, _missing = build_example_project()
+        for f in project["features"]:
+            if f["properties"].get("element_type") == "custom_shape":
+                f["properties"]["label"] = ""
+        placed = ProjectStore(project).placed_plants
+        pages = [p.name for p in planting_places.places(
+            project, build_planting_map(placed, project), placed)]
+        self.assertEqual(sorted(pages), [f"Bed {n}" for n in range(1, 6)]
+                         + ["Rain garden"])
+        key = [e.name for e in _real(project).key]
+        # In the pages' order, so Bed 1 is number 1 where no bed has a name;
+        # then what else is drawn, by what it is.
+        self.assertEqual(key[:6], pages)
+        self.assertIn("Lawn", key[6:])
 
     def test_a_beds_count_is_the_one_on_its_own_drawing(self):
         """Two plants stood a hand's width outside the example yard's front bed

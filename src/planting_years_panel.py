@@ -125,6 +125,9 @@ def on_selection_staged(main, payload: dict) -> int:
     _after(main, f"Moved {count:,} thing{'s' if count != 1 else ''} to year "
                  f"{year} of the planting. Ctrl+Z moves "
                  f"{'them' if count != 1 else 'it'} back.")
+    # Still selected, the next box a person drew dragged the last bed across
+    # the yard instead (V5.13).
+    main.map_widget.clear_selection()
     return count
 
 

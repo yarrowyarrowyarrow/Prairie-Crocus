@@ -17,7 +17,8 @@ Since V4.08 (F322) a month clicked on a card or in the drawer's year asks for
 itself (``Scene3DBridge.monthChosen``), and the window moves its own Season
 slider there: the sliders are the record of the moment, which a dozen places
 read, so the page never keeps a month of its own. The Season list in row 1
-follows and names it, and the next push brings the drawer that month.
+follows and names it, and the next push brings the drawer that month. Since
+V5.13 (F490) a month pressed on the Design tab asks in the same way.
 """
 
 from __future__ import annotations
@@ -44,6 +45,17 @@ def on_month(win, month: int) -> None:
         return
     if 1 <= month <= 12:
         win._month.setValue(month)
+
+
+def show_month(main, month: int) -> None:
+    """A month was pressed on the Design tab's year, the stacks of flowers on
+    the Overview and on Through the year: the 3D view goes there too, if it is
+    open. The owner, 28 December 2026: "when the 3 panels are up for the 2d map
+    and 3d view and panel and i click on the month flower stack, for the month
+    in the 3d to change to that month"."""
+    win = getattr(main, "_scene3d_window", None)
+    if win is not None and win.isVisible() and not win.isMinimized():
+        on_month(win, month)
 
 
 def making(win, scene: dict) -> tuple:

@@ -63,30 +63,40 @@ COULD_NOT = {
 }
 
 #: Codes whose note is a line of what the plan did (V3.52, F264), in the
-#: summary's own lines.
+#: summary's own lines. Two at most, so in this order: what was asked for, what
+#: a person has to do about it, then the reasons, which each plant's page has
+#: too (F483, V5.13: a plan asked for berries spent its line on the ground
+#: under a tree).
 DID = {
-    "shade_swap": "Where {what} shades the ground for much of the day, it "
-                  "chose plants recorded for part shade or more: {names}.",
-    "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
-                 "that spots saskatoon and hawthorn berries.",
-    # F447 (V5.13).
-    "berries_and_bees": "Berries came first. Flowers fill the ground they "
-                        "leave, for the bees that berries need: {names}.",
-    "rain_garden_planted": "It planted the rain garden with {names}: they "
-                           "take a soaking after a storm and dry weeks after "
-                           "it.",
+    # F447 and F483 (V5.13).
+    "berries": "Fruit or nuts to pick: {berries}. "
+               + poison_words.CHECK_FIRST,
+    "berries_and_bees": "Fruit or nuts to pick: {berries}. "
+                        + poison_words.CHECK_FIRST + " Flowers fill the "
+                        "ground between, for the bees that berries need: "
+                        "{names}.",
     # F463 (V5.13).
     "under_tree": "Under {where} it planted {names}: low plants that take "
                   "{whose} shade. Set them between the roots, and add no "
                   "soil.",
+    "rain_garden_planted": "It planted the rain garden with {names}: they "
+                           "take a soaking after a storm and dry weeks after "
+                           "it.",
+    "shade_swap": "Where {what} shades the ground for much of the day, it "
+                  "chose plants recorded for part shade or more: {names}.",
+    "rust_swap": "It planted {names} instead of {old}: junipers carry a rust "
+                 "that spots saskatoon and hawthorn berries.",
 }
 
 #: Codes said in the summary's first line, not as a line of their own
 #: (V3.88, F301: a composed plan's beds are graded; V5.13, F472: a plan for
-#: anywhere leaves the way past a building open).
+#: anywhere leaves the way past a building open; F483: a light one is thin on
+#: purpose, and its bare ground wants mulch, as the window said beforehand).
 FIRST_LINE = {"graded": "graded from low plants where you see it to taller "
                         "ones further away",
-              "way_past": "room left to walk past {names}"}
+              "way_past": "room left to walk past {names}",
+              "fills_in": "Room is left between the plants to fill in over "
+                          "two or three summers: mulch it until then."}
 
 #: Codes that stay in the advanced Design notes, with why.
 ADVANCED_ONLY = {
@@ -131,9 +141,13 @@ def _names(names) -> str:
 
 def could_not(notes: list, table: Optional[dict] = None) -> list:
     """The *What I could not do* lines for ``notes``, at most two, each once
-    (``table`` another table of the same shape, :data:`DID`)."""
-    out = []
-    for note in notes or []:
+    (``table`` another table of the same shape, :data:`DID`, whose own order
+    says which two)."""
+    out, notes = [], list(notes or [])
+    if table is not None:
+        place = {code: i for i, code in enumerate(table)}
+        notes.sort(key=lambda n: place.get(n.get("code"), len(place)))
+    for note in notes:
         words = (COULD_NOT if table is None else table).get(note.get("code"))
         if not words:
             continue
@@ -151,8 +165,9 @@ def could_not(notes: list, table: Optional[dict] = None) -> list:
             if ("{names} is recorded" in words
                     and len(set(note.get("names") or [])) > 1):
                 words = words.replace("is recorded", "are recorded")
-        if isinstance(fields.get("old"), list):
-            fields["old"] = _names(fields["old"])
+        for key in ("old", "berries"):
+            if isinstance(fields.get(key), list):
+                fields[key] = _names(fields[key])
         try:
             line = words.format(**fields)
         except (KeyError, IndexError):
@@ -205,8 +220,11 @@ def summary(project: dict, notes: list, *, where: str = "",
         {"beds": "In your beds", "yard": "In your yard outline"}.get(where),
         f"with {_names(made)}" if made else "",
         FIRST_LINE["graded"] if "graded" in said else "") if p)
+    first = [first[0].upper() + first[1:] + "."] if first else []
+    if n and "fills_in" in said:
+        first.append(FIRST_LINE["fills_in"])
     if first:
-        lines.append(first[0].upper() + first[1:] + ".")
+        lines.append(" ".join(first))
     if n:
         lines.append(items.item_flowers(d).lines[0])
         lines.append(items.item_food(d).lines[0])
@@ -272,12 +290,18 @@ def note_heights(project, elev, zones, boundary) -> None:
 def note_cover(project, done: Optional[dict], target: float) -> None:
     """A plan that stopped short of its cover says so, and why: by as much as
     the window would have said (V5.05), never by a point. ``done`` is
-    ``plan_cover.fill_to_cover``'s answer, ``None`` for a plan never filled.
+    ``plan_cover.fill_to_cover``'s answer, ``None`` for a plan never filled. One
+    that aims for what *Over two or three summers* asks for is said to have room
+    in it on purpose (F483): the window hands on the share, not its words.
 
     The reason was "no open ground left for the plants it uses" whatever had
     stopped it (V5.13, F448). On a pie lot it was a spruce: nothing is planted
     under one, a quarter of the beds were, and the rest was as full as asked."""
     from src import plan_cover
+    if done and abs(target - plan_cover.COVER_TARGETS["summers"]) < 1e-6:
+        leave(project, f"Planted to about {target:.0%} cover, to fill in over "
+                       "two or three summers; mulch the ground between until "
+                       "then.", "fills_in")
     if (not done or done["stopped"] == plan_cover.STOP_TARGET
             or target - done["cover"] < plan_cover.SHORT_BY):
         return
@@ -317,13 +341,20 @@ def note_budget(project, budget: Optional[float], dropped: int = 0) -> None:
         leave(project, said, "budget")
 
 
-def note_berries(project, names: list) -> None:
-    """What fills the ground berries leave (F447, :mod:`src.plan_food`)."""
+def note_berries(project, berries: list, names: list) -> None:
+    """What a plan asked for berries planted to pick (at most six by name),
+    and what fills the ground they leave (F447, :func:`src.plan_food.said`)."""
+    if not berries:
+        return
+    if len(berries) > 6:
+        berries = berries[:5] + [f"{len(berries) - 5} more kinds"]
+    told = "Fruit or nuts to pick: " + ", ".join(berries) + "."
     if names:
-        leave(project, "Berries came first; the ground they leave was filled "
-                       "with plants that feed the bees berries need: "
-                       + ", ".join(names) + ".", "berries_and_bees",
-              names=names)
+        leave(project, told + " The ground they leave was filled with plants "
+                       "that feed the bees berries need: " + ", ".join(names)
+              + ".", "berries_and_bees", berries=berries, names=names)
+    else:
+        leave(project, told, "berries", berries=berries)
 
 
 def note_soil(project, ph) -> None:

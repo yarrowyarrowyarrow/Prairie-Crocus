@@ -54,11 +54,13 @@ STREET_SIDES = ("north", "south", "east", "west")
 #: What the example may draw besides plants, and the properties each kind may
 #: carry: a polygon kind has a ``ring``, a point kind an ``at``.
 #: Since V3.72 a drawn area or line carries its Yard palette ``kind`` and
-#: options, and an object which way it faces (``src/yard_kinds.py``).
+#: options, and an object which way it faces (``src/yard_kinds.py``); since
+#: V5.13 a bed what is there now, which its work is counted from, and a
+#: downspout how far its water is led.
 EXAMPLE_POLYGONS = {
     "custom_shape": ("label", "shape_type", "fill_color", "stroke_color",
                      "fill_opacity", "dash_array", "kind", "raised_cm",
-                     "surface"),
+                     "surface", "now"),
     "canopy_footprint": ("label", "shape_type", "fill_color", "stroke_color",
                          "fill_opacity", "dash_array", "height_m",
                          "cast_shade", "caster_kind", "tree_foliage", "kind",
@@ -68,7 +70,8 @@ EXAMPLE_POINTS = {
     "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage",
                       "tree_species"),
     "existing_building": ("label", "height_m", "canopy_radius_m"),
-    "structure": ("struct_id", "name", "size_m", "bearing_deg"),
+    "structure": ("struct_id", "name", "size_m", "bearing_deg",
+                  "extension_m"),
 }
 #: A line kind has ``points`` (V3.54): a fence or a hedge, as Placement › Yard
 #: stores one (V3.72; Draw › Shape before it).

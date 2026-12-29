@@ -57,9 +57,10 @@ _FAKE_PLANTS = {
         "mature_height_meters": 0.7, "mature_canopy_m": 0.5,
         "sun_requirement": "full_sun,partial_shade", "spread_habit": "self_seeding",
         "common_name": "Selfseeder"},
-    # What stands (V3.43): a short-lived forb, tagged as the catalogue tags
-    # fireweed, and a long-lived tree left untagged, as most trees are.
+    # What stands (V3.43): a short-lived forb, tagged and recorded as the
+    # catalogue has gumweed, and a long-lived tree left untagged, as most are.
     10: {"plant_type": "wildflower", "years_to_maturity": 2,
+         "perennial_or_annual": "biennial",
          "growth_curve": "steady", "mature_height_meters": 1.5,
          "mature_canopy_m": 0.7, "permaculture_uses": "early_successional",
          "common_name": "Short-lived forb"},
@@ -374,7 +375,7 @@ class TestSceneBasics(unittest.TestCase):
 class TestWhatStands(unittest.TestCase):
     """``presence_opacity`` is one number with two meanings, and the viewer
     drew both by blending the plant toward the sky (V3.43): a newly planted oak
-    and a fireweed patch in its twentieth year were the same pale ghost."""
+    and a gumweed patch in its twentieth year were the same pale ghost."""
 
     def _forbs(self, n=60):
         step = 1.0 / 111320.0

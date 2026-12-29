@@ -480,7 +480,7 @@ class TestTheLearnScreens(_TempDataDir):
 
     def test_no_window_has_present(self):
         """V3.38 (F258): the tour told a wild community it "began as lawn".
-        The owner retired it in V3.79; its script stays for the 3D stills."""
+        The owner retired it in V3.79; its script stays for the scripting API."""
         from src.learn_window import LearnStudioWindow
         from src.learn_panel import LearnPanel
         win = LearnStudioWindow([], "")
@@ -493,9 +493,8 @@ class TestTheLearnScreens(_TempDataDir):
         panel = LearnPanel()
         self.assertFalse(hasattr(panel, "_present_page"))
         panel.deleteLater()
-        from src import docent, presentation_still          # the script stays
+        from src import docent                              # the script stays
         self.assertTrue(callable(docent.build_docent_script))
-        self.assertTrue(presentation_still.__doc__)
 
     def test_lessons_and_quizzes_each_open_their_own_page(self):
         """V3.42 (the owner): separate doors, so each window shows the page

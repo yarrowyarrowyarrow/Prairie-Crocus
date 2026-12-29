@@ -309,6 +309,10 @@ class TheOverviewPage(unittest.TestCase):
                  if p["plant_id"] == target["plant_id"]]
         yard_overview_dialogs.replace(self.win, target["plant_id"],
                                       away["id"])
+        # The Planted list's own count, which the swap had doubled (V5.13).
+        counts = self.win.plant_panel._placed_counts
+        self.assertEqual(counts[away["id"]], len(spots))
+        self.assertEqual(sum(counts.values()), len(self.win._placed_plants))
         self.win._sync_planning_panel()
         self._show()
         from src.yard_overview_items import overview

@@ -28,8 +28,8 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import (address_flow, ground_picture, outline_check, shade_words, site_data_flow,
-                 slope_page, status_line)
+from src import (address_flow, ground_picture, naming_flow, outline_check, shade_words,
+                 site_data_flow, slope_page, status_line)
 from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
@@ -56,26 +56,6 @@ def _when_from_config(config: dict):
         return None
     minute = int(w[3]) if len(w) > 3 else 0
     return datetime(2025, int(w[0]), int(w[1]), int(w[2]), minute)
-
-
-def name_boundaries(project: dict, ids, name: str) -> bool:
-    """Give these boundaries the name the legend shows, or with an empty name
-    take it away (F217, V3.11). ``True`` when any boundary changed. Pure, so
-    the handler's dialog is all a test has to stand in for."""
-    wanted = {str(i) for i in ids or []}
-    changed = False
-    for f in project.get("features", []):
-        props = f.get("properties") or {}
-        if (props.get("element_type") != "property_boundary"
-                or props.get("boundary_id") not in wanted
-                or (props.get("name") or "") == name):
-            continue
-        if name:
-            props["name"] = name
-        else:
-            props.pop("name", None)
-        changed = True
-    return changed
 
 
 class MapEventRouter:
@@ -177,25 +157,10 @@ class MapEventRouter:
                 break
         self._main._mark_modified()
 
-    @undoable("name outline")
+    @undoable("change of name")
     def _on_boundary_name_requested(self, ids: list, current: str):
-        """Ask for the name the legend shows for these boundaries (F217,
-        V3.11): from a line of the legend, which can stand for several
-        boundaries of one colour, or from one boundary's menu. A cancelled
-        dialog changes nothing, so it leaves no undo step."""
-        from src.plain_messages import ask_words
-        many = len(ids) > 1
-        name = ask_words(
-            self._main, "Name this outline",
-            (f"The name of these {len(ids)} outlines in the legend:" if many
-             else "Its name in the legend:")
-            + "\n(Leave it empty to show it as “Outline”.)", current or "")
-        if name is None:
-            return
-        name = name[:60]
-        if name_boundaries(self._main._project, ids, name):
-            self._main.map_widget.set_boundary_names(ids, name)
-            self._main._mark_modified()
+        """The page asks for a name, for outlines or for one area."""
+        naming_flow.ask(self._main, ids, current)
 
     # ── Measurement handlers (F215, V3.11) ───────────────────────────────────
 
@@ -644,6 +609,8 @@ class MapEventRouter:
             "new_lat":  new_lat, "new_lng": new_lng,
         })
         self._main._mark_modified()
+        self._main.statusBar().showMessage(
+            "Plant moved. Ctrl+Z puts it back.", 4000)
 
     def _on_plant_group_moved(self, group_id: str,
                               originals_json: str, moved_json: str):
@@ -687,8 +654,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved the community ({len(originals)} plants)", 2000
-        )
+            f"{len(originals)} plants moved. Ctrl+Z puts them back.", 4000)
 
     def _on_selection_moved(self, originals_json: str, moved_json: str):
         """User dragged a marquee selection of plants as a unit (G1). Unlike
@@ -726,8 +692,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved selection ({len(originals)} plants)", 2000
-        )
+            f"{len(originals)} plants moved. Ctrl+Z puts them back.", 4000)
 
     # ── Ready / mouse-move ───────────────────────────────────────────────────
 

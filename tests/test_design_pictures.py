@@ -130,15 +130,24 @@ class TheYardFromTheSide(unittest.TestCase):
         self.assertLessEqual(self.gp.tallest(whole), self.side.tall_m + 1e-6)
 
     def test_a_plant_the_3d_leaves_out_is_left_out_here(self):
-        """The 3D's own rule for a short-lived kind: one answer to which
-        plants are still there."""
+        """The 3D's own rule for a kind that lives a year or two: one answer
+        to which plants are still there."""
+        from src.project_store import plant_feature
         from src.scene3d import plant_3d_state
         from src.scene_contract import still_there
+        gumweed = next(p for p in _plants_mod.search_plants("Gumweed")
+                       if p["common_name"] == "Gumweed")
+        near = _placed(self.project)[0]
+        side = self.gp.sides_of(dict(self.project, features=(
+            self.project["features"] + [plant_feature({
+                "plant_id": gumweed["id"], "common_name": "Gumweed",
+                "lat": near["lat"] + i * 2e-6, "lng": near["lng"]})
+                for i in range(1, 13)])))[0]
         gone = 0
         for year in (20, 40):
             here = {(g.stand.lat, g.stand.lng) for g in
-                    self.gp.grown(self.side, year)}
-            for s in self.side.stands:
+                    self.gp.grown(side, year)}
+            for s in side.stands:
                 state = plant_3d_state(_plants_mod.get_plant(s.plant_id),
                                        s.lat, s.lng, year)
                 share = (state["presence_opacity"] if

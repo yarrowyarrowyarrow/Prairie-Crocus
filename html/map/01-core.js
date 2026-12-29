@@ -143,6 +143,7 @@
     function clearSelection() {
       selectedItems = [];
       _refreshSelectionVisuals();
+      dropPick();                                             // 05j-plants-first.js
     }
 
     // Select every placed marker of one species (V2.13). Driven from Python
@@ -207,6 +208,7 @@
             lyr.setStyle({
               color:  sel ? '#fdd835' : meta.heightM > 0 ? meta.strokeColor
                 : photoEdge(meta.strokeColor || '#2e7d32'),
+              stroke: areaLineShows(meta, sel),       // 05h-planted-areas.js
               weight: sel ? 4 : ((meta.heightM > 0) ? 3 : 2)
             });
           });
@@ -274,22 +276,12 @@
       document.addEventListener('mouseup',   _marqueeOnUp,   true);
     }
 
-    // True when the cursor is over a placed plant marker (canvas-rendered, so
-    // not reachable via DOM hit-testing). Used so Select-mode drags on a plant
-    // move it instead of starting a marquee.
+    // True when the cursor is over a placed plant that a press would move
+    // (05j-plants-first.js). Used so a Select-mode drag on such a plant moves
+    // it instead of starting a marquee.
     function _marqueePointHitsPlant(ev) {
-      var rect = map.getContainer().getBoundingClientRect();
-      var cx = ev.clientX - rect.left, cy = ev.clientY - rect.top;
-      var keys = Object.keys(plantMarkers);
-      for (var i = 0; i < keys.length; i++) {
-        var m = plantMarkers[keys[i]];
-        if (!m || !m._pd) continue;
-        var p = map.latLngToContainerPoint(m.getLatLng());
-        var r = ((m.options && m.options.radius) || 6) + 4;
-        var dx = p.x - cx, dy = p.y - cy;
-        if (dx * dx + dy * dy <= r * r) return true;
-      }
-      return false;
+      var c = plantUnder(map.mouseEventToLayerPoint(ev));
+      return !!c && plantTakesPress(c._pd, ev);
     }
 
     function _marqueeOnDown(ev) {
@@ -580,7 +572,11 @@
       //                         so the outline and the design draw over them
       //   boundaryPane    350   the property outline — the ground everything
       //                         else is drawn ON, so it sits at the bottom
-      //   overlayPane     400   shade, contours, structures, shapes, plants
+      //   areasPane       370   what is flat on the ground (a bed, a lawn, a
+      //                         path) and the crowns of trees already there:
+      //                         under the plants (05j-plants-first.js, V5.13)
+      //   overlayPane     400   shade, contours, structures, plants, and what
+      //                         stands: buildings, fences
       //   relationshipPane 385  food-web edges (below markers on purpose)
       //   markerPane      600   labels, the site pin
       //
@@ -591,6 +587,8 @@
       map.getPane('boundaryPane').style.zIndex = 350;
       map.createPane('terrainPane');
       map.getPane('terrainPane').style.zIndex = 345;
+      map.createPane('areasPane');
+      map.getPane('areasPane').style.zIndex = 370;
 
       satelliteLayer = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -634,23 +632,21 @@
       map.on('mousemove', _onPlantDragMove);
       map.on('mouseup',   _onPlantDragEnd);
 
-      // Right-click cancels anchor-placement modes; suppress native browser menu
+      // Right-click gives up what waits for a press; suppress native browser
+      // menu. Otherwise, on the boundary, it opens its menu (V3.11).
       map.on('contextmenu', function(e) {
-        if (_cancelAnchor()) { L.DomEvent.stop(e); return; }
-        // Cancel a pattern placement in progress (after first click)
-        if (currentMode === 'plant' && currentPlant && currentPlant.pattern
-            && currentPlant.pattern.kind !== 'single' && _patternStage >= 1) {
-          L.DomEvent.stop(e);
-          _resetPatternState();
-          return;
-        }
-        // Otherwise a right-click on the boundary opens its menu (V3.11).
+        if (rightClickGivesUp()) { L.DomEvent.stop(e); return; }
         boundaryContextMenu(e);
       });
 
       // Escape exits edit mode / cancels in-progress polygon
       document.addEventListener('keydown', function(ev) {
         if (ev.key === 'Escape') {
+          if (_ctxMenu) { hideContextMenu(); ev.preventDefault(); return; }
+          // What is selected is let go, as the window's own Escape does it.
+          // The page keeps the key to itself, so until V5.13 a selection made
+          // on the map outlived Escape pressed on the map.
+          clearSelection();
           if (shapeEditId !== null) {
             exitShapeEditMode();
           } else if (boundaryEditId !== null) {
@@ -669,6 +665,7 @@
         // Nor the click that finished what was drawn (V5.13): closing a bed
         // opened the yard's outline under it, and the next drag moved that.
         if (currentMode !== 'none' || (_toolClick && _toolClick === e.originalEvent)) return;
+        dropPick();                                           // 05j-plants-first.js
         if (boundaryClicked(e)) return;
         if (shapeEditId !== null) {
           exitShapeEditMode();
@@ -700,6 +697,7 @@
                     e.newSize.x + 'x' + e.newSize.y);
       });
 
+      initPlantsFirst();                                    // 05j-plants-first.js
       // Shift+drag marquee selection (replaces Leaflet's box-zoom).
       _initMarqueeHandlers();
 
@@ -727,6 +725,16 @@
       return true;
     }
 
+    // A right-click gives those up, and a row or a grid begun, on a bed or a
+    // plant as beside it. Returns whether there was anything to give up.
+    function rightClickGivesUp() {
+      if (_cancelAnchor()) return true;
+      if (currentMode !== 'plant' || !currentPlant || !currentPlant.pattern
+          || currentPlant.pattern.kind === 'single' || _patternStage < 1) return false;
+      _resetPatternState();
+      return true;
+    }
+
     // Emit the current view centre to Python — wired to map.moveend
     // and called once on init. Lets the address finder bias its
     // Nominatim query against where the user is looking.
@@ -740,6 +748,9 @@
 
     // ── Click / move handlers ────────────────────────────────────────────────
     function onMapClick(e) {
+      // The second half of a double-click is not a second plant on the same spot.
+      if ((currentMode === 'plant' || currentMode === 'polyculture')
+          && e.originalEvent && e.originalEvent.detail > 1) return;
       _toolClick = currentMode === 'none' ? null : e.originalEvent || null;
       var lat = e.latlng.lat;
       var lng = e.latlng.lng;
@@ -932,6 +943,9 @@
       }
 
       document.body.appendChild(div);
+      // All of it in sight: near an edge its last lines were off the map (V5.13).
+      div.style.left = Math.max(0, Math.min(x, window.innerWidth - div.offsetWidth - 2)) + 'px';
+      div.style.top = Math.max(0, Math.min(y, window.innerHeight - div.offsetHeight - 2)) + 'px';
       _ctxMenu = div;
       setTimeout(function() {
         document.addEventListener('click', hideContextMenu, { once: true, capture: true });

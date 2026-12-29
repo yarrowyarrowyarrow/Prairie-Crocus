@@ -18,7 +18,11 @@ yard list", from the 3D once its things had been made real.
   is whatever a person makes of it. The sign is also what the map marks a thing
   with, so the chosen kind's name under the list still has it.
 * **Pressing a picture under a closed heading chooses that thing**, and opens its
-  group; anywhere else on the heading opens or closes it, as it did.
+  group; anywhere else on the heading opens or closes it, as it did. **A heading
+  is a button and never the chosen row** (V5.13, F496): when a press made it so,
+  what was chosen was put away with its settings, and in a list scrolled to its
+  end everything slid from under the pointer before it was let go. The first
+  press did nothing.
 
 An item's text keeps its sign and its name; a screen reader is told the name.
 """
@@ -283,15 +287,42 @@ class YardTree(QTreeWidget):
         self.verticalScrollBar().setSingleStep(STEP)
         self.setItemDelegate(YardRows(self))
         self._pressed = None
+        self._down = None                      # the heading being pressed
+        self._was_heading = False              # was the last press on one?
         # A heading is one line when it is open and has its pictures when not.
         self.expanded.connect(lambda _i: self.scheduleDelayedItemsLayout())
         self.collapsed.connect(lambda _i: self.scheduleDelayedItemsLayout())
 
+    def _heading_at(self, at):
+        item = self.itemAt(at)
+        return item if item is not None and item.parent() is None else None
+
+    def mousePressEvent(self, event) -> None:                  # noqa: N802
+        """On a heading the tree hears nothing yet: see the top of the file."""
+        self._down = (self._heading_at(event.position().toPoint())
+                      if event.button() == Qt.MouseButton.LeftButton else None)
+        self._was_heading = self._down is not None
+        if self._down is None:
+            super().mousePressEvent(event)
+
     def mouseReleaseEvent(self, event) -> None:                # noqa: N802
-        """Remember where, for whoever hears ``itemClicked``."""
-        self._pressed = event.position().toPoint()
-        super().mouseReleaseEvent(event)
+        """A press let go where it began, and where that was, for whoever
+        hears ``itemClicked``."""
+        at, head, self._down = event.position().toPoint(), self._down, None
+        if self._was_heading and head is None:
+            return
+        self._pressed = at
+        if head is None:
+            super().mouseReleaseEvent(event)
+        elif self._heading_at(at) is head:
+            self.itemClicked.emit(head, 0)
         self._pressed = None
+
+    def mouseDoubleClickEvent(self, event) -> None:            # noqa: N802
+        """The second press of two on a heading is not another: its group is
+        open by then, and what lies under the pointer is something else."""
+        if not self._was_heading:
+            super().mouseDoubleClickEvent(event)
 
     def pressed_key(self, item) -> str:
         """The thing whose picture has just been pressed in ``item``, a closed

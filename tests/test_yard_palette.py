@@ -290,6 +290,25 @@ class TheYardTab(unittest.TestCase):
 
     # ── Choosing while placing switches (V3.78, F294) ────────────────────────
 
+    def test_the_kind_chosen_is_in_sight(self):
+        """A press on a small picture opened its group, chose the kind, and
+        left its row under the bottom of the list, which the kind's own form
+        had just made shorter (V5.13)."""
+        self.p.resize(400, 560)
+        self.p.show()
+        self.addCleanup(self.p.hide)
+        for key in ("downspout", "bench", "bee_hotel", "existing_tree"):
+            with self.subTest(key=key):
+                self.assertTrue(self.p.choose(key))
+                for _ in range(4):
+                    self._app.processEvents()
+                tree = self.p._list
+                row = tree.visualItemRect(tree.currentItem())
+                seen = tree.viewport().rect()
+                self.assertGreater(row.height(), 0)
+                self.assertGreaterEqual(row.top(), seen.top())
+                self.assertLessEqual(row.bottom(), seen.bottom() + 1)
+
     def test_choosing_another_kind_while_placing_switches_to_it(self):
         """The owner's fire pit came down as the object chosen before it: the
         map stayed armed with the last one. The plant list has switched since
@@ -463,6 +482,21 @@ class TheYardTab(unittest.TestCase):
         what, d = self.sent[-1]
         self.assertEqual((what, d["id"], d["size_m"]),
                          ("object", "bee_hotel", 0.9))
+
+    def test_a_downspout_and_a_tap_are_asked_for_no_length(self):
+        """A downspout's "Length: 0.3 m" was its splash block's, and read as
+        how far its pipe runs."""
+        from src.db.structures import get_structure
+        for key in ("downspout", "spigot"):
+            with self.subTest(key=key):
+                self.p.choose(key)
+                self.assertNotIn("size_m", self.p._inputs)
+                self.p._verb.click()
+                what, d = self.sent[-1]
+                self.assertEqual((what, d["id"], d["size_m"]), (
+                    "object", key, get_structure(key)["size_m"]))
+        self.p.choose("door")
+        self.assertIn("size_m", self.p._inputs, "a door's width is known")
 
     def test_a_raised_bed(self):
         self.p.choose("bed")

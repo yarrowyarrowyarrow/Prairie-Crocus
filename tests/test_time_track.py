@@ -177,9 +177,8 @@ class TheWindow(unittest.TestCase):
         from src.scene3d_make_flow import Made
         W._lay_month_track(win, Made(0, (5, 7), scene).kinds)
         widths = [win._month.track().count(m) for m in range(1, 13)]
-        # October two wide since V4.15's re-planting, whose Smooth Aster
-        # covers it.
-        self.assertEqual(widths, [1, 1, 2, 2, 3, 4, 5, 6, 5, 2, 1, 1])
+        # The example as V5.13 planted it: June and its 22 kinds the widest.
+        self.assertEqual(widths, [1, 1, 1, 1, 3, 6, 5, 5, 4, 1, 1, 1])
         self.assertEqual(win._month.value(), 7)
 
 
