@@ -180,7 +180,8 @@
   // it bows; end: how far along the box that twig goes, where its last catkins
   // reach past it. foot: the leafy stalk under a catkin: its shortest and
   // longest, how many leaves, a leaf's shortest, longest and width, how it is
-  // folded, how far it stands off, and the bud's scale. sprays: by stage and
+  // folded, how far it stands off, and the bud's scale (`ends`: how many young
+  // leaves the twig ends in, and how broad beside these). sprays: by stage and
   // kind, the catkins that come with the leaves. off: radians one stands off
   // the twig, turned to the sky's side by `lift`; len: its shortest and
   // longest; bend: up as it goes, or (below 0) over with its weight. A male's:
@@ -200,9 +201,10 @@
   // how many; len; and a male's rad (out to its anthers), tier (from one ring
   // of flowers to the next), gaps (the share of them gone) and wine (from
   // gold, 0, to wine-red, 1, at its foot and its tip), or a female's beads,
-  // bead and sweep, and cotton: the share of her cases that have split, their silk hanging out.
-  // rise: how far above level the twig of each build climbs,
-  // radians (hung, below). tipBud: the bud at the twig's end. year: a row's
+  // bead and sweep, stalk (a case's own) and cotton (the share of her cases
+  // that have split, their silk hanging out). rise: how far above level the
+  // twig of each build climbs, radians (hung, below). tipBud: the bud at the
+  // twig's end, and how wide its scales are once open (8.5 mm). year: a row's
   // own word for a stage of its year.
   const KINDS = {
     'salix discolor': {
@@ -340,14 +342,15 @@
     },
     twigA: '#bdb3a4', twigB: '#a3988a', scale: '#3a1b17', rim: '#6b3529', axis: '#c8ca86', budTip: '#8d7a40', ovary: '#a3bb62', bead: '#aec468', green: '#8fb258', beak: '#a59a5c' };
   KINDS['salix amygdaloides'] = { ...SANDBAR, len: 0.24, wid: 0.2, end: 0.8, wood: [0.0013, 0.0008], rest: [0.0046, 0.0015], bud: [0.0062, 0.0019],
-    foot: { stalk: [0.014, 0.028], leaves: [4, 6], leaf: [0.018, 0.034, 0.0085], fold: 0.5, off: 0.85 },
+    foot: { stalk: [0.014, 0.028], leaves: [4, 6], leaf: [0.016, 0.032, 0.0066], ends: [5, 0.95], fold: 0.5, off: 0.85 },
     sprays: {
-      flower: { male: { ...SANDBAR.sprays.flower.male, off: 0.85, len: [0.04, 0.064], bend: -0.15, core: 0.0019, threads: 160, light: 36, thread: 0.0048, sweep: [1.35, 0.95], shut: [1, 0, 1], young: [0.022, 0.0024] },
+      flower: { male: { ...SANDBAR.sprays.flower.male, off: 0.85, len: [0.04, 0.064], bend: -0.15, core: 0.0021, threads: 170, light: 36, thread: 0.0050, sweep: [1.4, 1.0], shut: [1, 0, 1], young: [0.022, 0.0024] },
                 female: { off: 0.85, lift: 0.3, len: [0.035, 0.055], bend: -0.1, axis: 0.0011, pods: 70, light: 40, pod: [0.0052, 0.00095], belly: 0.3, stem: 0.0016, sweep: [1.15, 0.6], taper: 0.3 } },
       green: { female: { full: true, off: 0.9, lift: 0.1, len: [0.045, 0.075], bend: -0.35, axis: 0.0010, pods: 58, light: 36, pod: [0.0062, 0.00125], belly: 0.32, stem: 0.0021, sweep: [1.2, 0.7], taper: 0.3, burst: [1, 2, 1], cotton: 4, tuft: 0.009 } },
     },
     sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.4, 900, 0.6], green: [0.3, 800, 0.6] }, ends: { flower: 0.5, green: 0.35 },
-    twigA: '#b8944f', twigB: '#a06a36', stem: '#a87a44', stalk: '#a9b562', body: '#cfcc58', filament: '#f2e994', anther: '#ead04a', young: '#b9bf52', knob: '#d6d566' };
+    twigA: '#b8944f', twigB: '#a06a36', stem: '#a87a44', stalk: '#a9b562', body: '#d3d692', dots: '#a8ab62', filament: '#f2e994', anther: '#ead04a', young: '#b9bf52', knob: '#d6d566',
+    tan: '#c2ab7c', tanDeep: '#97805a' };
   let T = KINDS['salix discolor'];             // the kind being built
   let Y0 = 0;                                  // how far along the twig the part's own foot is, metres (build)
   // What a plant carries the month after its flowering, by its kind: a
@@ -715,9 +718,9 @@
     handTube(B.pig, line, (k) => (T.rod[0] + (T.rod[1] - T.rod[0]) * k) * (B.whole() ? 1 : 0.8), B.n(5, 3), handLit(C.stem, 0.08), 1.5);
     // It ends in the young leaves of this year's shoot, and leaves stand about its foot.
     const F = T.foot;
-    for (let i = 0; i < B.n(8, 4); i++) {
+    for (let i = 0, n = F.ends || [8, 1.3]; i < B.n(n[0], 4); i++) {
       const low = i % 2, q = handAlong(line, low ? 0.02 : 1), f = handRing(q.dir, i * 2.39996 + v, low ? 1.0 : 0.3 + 0.08 * i);
-      handLeaf(B, _hdAdd(q.at, _hdMul(q.dir, low ? 0 : -0.002 * i)), f.t, f.n, { len: F.leaf[1] * (1.05 + 0.5 * rnd()), wid: F.leaf[2] * 1.3, peak: 0.45, foot: 0.2, tip: 1.0,
+      handLeaf(B, _hdAdd(q.at, _hdMul(q.dir, low ? 0 : -0.002 * i)), f.t, f.n, { len: F.leaf[1] * (1.05 + 0.5 * rnd()), wid: F.leaf[2] * n[1], peak: 0.45, foot: 0.2, tip: 1.0,
         rows: 4, cols: 2, fold: F.fold * 0.7, droop: 0.5 * rnd(), shade: 1.1 });
     }
     for (const nd of nodes) {
@@ -814,9 +817,9 @@
     if (!B.whole()) { sliver(B, p, way, _hdCross(way, f.n), long, 1.3 * len, 1, handLit(_hdMul(C.cotton, 0.9), 0.7), handLit(C.cotton, 0.8)); return; }
     husk(B, p, f.t, len * 1.05, rad * 0.95, 3, C, rnd);
     const line = handPath(_hdAdd(p, _hdMul(f.t, 0.3 * len)), f.t, way, long, 4, 0.8);
-    knobbly(B, line, (k) => w * Math.pow(Math.sin(Math.PI * (0.06 + 0.86 * k)), 0.7) * (0.82 + 0.18 * Math.sin(7 * k + a)), 6, 4, 0.34, (k, up) => handLit(_hdMul(C.cotton, up ? 0.94 : 0.74), 0.7));
-    for (let j = 0; j < 5; j++) {
-      const q = handAlong(line, 0.15 + 0.8 * (j + rnd()) / 5), g = handRing(q.dir, a + j * 2.39996, 0.5 + 0.8 * rnd());
+    knobbly(B, line, (k) => w * Math.pow(Math.sin(Math.PI * (0.06 + 0.86 * k)), 0.7) * (0.82 + 0.18 * Math.sin(7 * k + a)), 7, 5, 0.2, (k, up) => handLit(_hdMul(C.cotton, up ? 0.94 : 0.82), 0.8));
+    for (let j = 0; j < 8; j++) {
+      const q = handAlong(line, 0.05 + 0.92 * (j + rnd()) / 8), g = handRing(q.dir, a + j * 2.39996, 0.5 + 0.8 * rnd());
       handSheet(B.fuzz, _hdAdd(q.at, _hdMul(g.r, 0.8 * w)), g.t, _hdUnit(_hdAdd(g.r, _hdMul(_hdCross(q.dir, g.r), rnd() - 0.5))), { len: len * (0.55 + 0.4 * rnd()), wid: 0.95 * len, rows: 1, cols: 1, profile: () => 1, uv: HAND_TUFT, col: () => handLit(C.cotton, 0.85) });
     }
   }

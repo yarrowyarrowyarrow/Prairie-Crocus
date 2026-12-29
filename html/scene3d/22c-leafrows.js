@@ -33,7 +33,8 @@
 //            how it lies: `droop`, `fold` along its midrib, `cup`, `wave` at its margin;
 //            its veins: `vein` pinnate, arc (curving to the tip), par (along it) or palm (a main vein to each lobe
 //            from the foot, `lobe` radians off the midrib, or two of them, each with side veins of its own), how many side veins
-//            to its length (`veins`), how pale (`pale`), and how the blade lies between them: `quilt`, raised in
+//            to its length (`veins`), how pale (`pale`) and how much of that its side veins have beside its midrib
+//            (`fine`, three quarters; a willow's hardly show), and how the blade lies between them: `quilt`, raised in
 //            pads, or `sunk`, smooth but for a fine groove along each. `ruled` is how steeply it is cut into strips
 //            from midrib to margin (a deep lobe needs it steep; a point of a `shape` may say its own), `other` a second outline some leaves have: [it, their share]
 //   parts    a divided leaf: pairs of leaflets [how far up, how far out, size], how long
@@ -155,8 +156,12 @@ const _LR_GLABRUM = _lrLobed([
   [[0.36, 0.2], [0.46, 0.3], [0.53, 0.42], [0.56, 0.56], [0.555, 0.66]], [[0.555, 0.66], [0.46, 0.62], [0.36, 0.58], [0.26, 0.55], [0.2, 0.53]],
   [[0.2, 0.53], [0.235, 0.62], [0.24, 0.7], [0.2, 0.8], [0.13, 0.9], [0.06, 0.965], [0.002, 1]]], 0.09, 0.055);
 // A leaflet of the Manitoba Maple's: a wedge to its widest, three or four coarse teeth above it, a long tip (426551311, 486113480).
-const _LR_NEGUNDO = [[0.012, 0], [0.09, 0.03], [0.18, 0.12], [0.245, 0.24], [0.27, 0.34], [0.305, 0.42], [0.225, 0.47], [0.25, 0.56], [0.275, 0.63],
-                     [0.17, 0.69], [0.165, 0.80], [0.09, 0.86], [0.045, 0.94], [0.002, 1]];
+const _LR_NEGUNDO = [[0.012, 0], [0.10, 0.03], [0.19, 0.11], [0.26, 0.22], [0.295, 0.33], [0.305, 0.43], [0.245, 0.48], [0.25, 0.57], [0.245, 0.65],
+                     [0.165, 0.71], [0.14, 0.81], [0.075, 0.89], [0.03, 0.96], [0.002, 1]];
+
+// The Plains Cottonwood's: a triangle as broad as it is long, cut straight across its foot, coarse round teeth, a long tip (281695816).
+const _LR_DELTOIDES = _lrLobed([
+  [[0.012, 0], [0.15, -0.02], [0.32, -0.005], [0.45, 0.05], [0.515, 0.15], [0.515, 0.26], [0.465, 0.4], [0.375, 0.54], [0.265, 0.67], [0.165, 0.77], [0.09, 0.855], [0.04, 0.94], [0.002, 1]]], 0.1, 0.03);
 
 const LEAF_BASE = {
   gap: 0.018, side: 0.055, angle: 0.8, aspect: 0.74, ranks: 0, flat: 0.5, lean: 0.95, weight: 0.5, light: 1, stray: 0.8, flip: 0.1, climb: 0.3, stalk: 0.2,
@@ -334,25 +339,25 @@ const LEAF_BY_SPECIES = {
     twig: { col: '#8b8074', old: '#7d766c', r: 0.0023, zig: 0.02 }, bud: { len: 0.0045, wid: 0.0036, col: '#83644c', lean: 0.4 } },
   // V5.17. Broad three-cornered leaves, cut nearly straight across the foot, hung each from a flat yellow stalk as long as it is, and
   // never still (281695816, 175475117, 102950100, 194091429); long resinous green-brown buds on stout twigs (38297204).
-  'populus deltoides': { gap: 0.032, side: 0.11, stalk: 0.78, spur: 4, spurGap: 0.045, weight: 0.95, light: 0.62, stray: 1.3, flip: 0.18, gloss: 0.5, back: [1.35, 1.3, 1.5], stalkCol: '#c3c06a',
-    leaf: { wide: 1.0, peak: 0.26, foot: 0.3, base: 0.45, tip: 1.05, point: 0.12, teeth: 11, bite: 0.04, veins: 6, pale: 0.45, quilt: 0.1, sunk: 0.08, droop: 0.2, fold: 0.16 },
-    twig: { col: '#9a9078', old: '#8c867b', green: '#a3a05e', r: 0.0026 }, bud: { len: 0.017, wid: 0.0052, col: '#8a7a42', lean: 0.2 } },
+  'populus deltoides': { gap: 0.032, side: 0.11, stalk: 0.78, spur: 4, spurGap: 0.045, weight: 0.95, light: 0.62, stray: 1.3, flip: 0.18, gloss: 0.5, back: [1.35, 1.3, 1.5], stalkCol: '#b2b369',
+    leaf: { shape: _LR_DELTOIDES, veins: 6, pale: 0.55, fine: 0.4, quilt: 0.03, sunk: 0.05, droop: 0.2, fold: 0.16 },
+    twig: { col: '#9a9078', old: '#8c867b', green: '#97956a', r: 0.0026 }, bud: { len: 0.017, wid: 0.0052, col: '#8a7a42', lean: 0.2 } },
   // A willow's leaf on a poplar: a dark shining lance with a pale midrib, on a short reddish stalk (153179944, 153175152, 381922879).
   'populus angustifolia': { gap: 0.02, side: 0.085, stalk: 0.2, spur: 5, spurGap: 0.038, weight: 0.75, light: 0.8, stray: 1.0, flip: 0.16, gloss: 0.45, back: [1.55, 1.45, 1.85], stalkCol: '#a8705a',
-    leaf: { wide: 0.3, peak: 0.36, foot: 0.12, base: 0.75, tip: 1, point: 0.08, teeth: 20, bite: 0.01, veins: 10, pale: 0.5, droop: 0.4, fold: 0.24 },
+    leaf: { wide: 0.3, peak: 0.36, foot: 0.12, base: 0.75, tip: 1, point: 0.08, teeth: 20, bite: 0.01, veins: 10, pale: 0.55, fine: 0.22, quilt: 0.03, sunk: 0.04, droop: 0.4, fold: 0.24 },
     twig: { col: '#b3a897', old: '#a59d90', r: 0.0017 }, bud: { len: 0.013, wid: 0.0042, col: '#7a3a24', lean: 0.18 } },
   // Broad lances run out to a long thin tip, hung in two rows, blue-white beneath (518940393, 428684596, 681313973).
   'salix amygdaloides': { gap: 0.0165, side: 0.1, angle: 0.6, aspect: 0.6, stalk: 0.13, lean: 1.05, weight: 0.95, light: 0.75, flip: 0.18, gloss: 0.42, back: [2, 1.95, 2.9], stalkCol: '#a58a56',
-    leaf: { wide: 0.25, peak: 0.34, foot: 0.12, base: 0.75, tip: 1.15, point: 0.14, teeth: 24, bite: 0.006, veins: 14, pale: 0.45, droop: 0.6, fold: 0.24 },
+    leaf: { wide: 0.25, peak: 0.34, foot: 0.12, base: 0.75, tip: 1.15, point: 0.14, teeth: 24, bite: 0.006, veins: 14, pale: 0.55, fine: 0.16, quilt: 0.02, sunk: 0.04, droop: 0.6, fold: 0.24 },
     twig: { col: '#b08a4e', old: '#8d7a5e', green: '#a9a25a', r: 0.0012 }, bud: { len: 0.0045, wid: 0.0022, col: '#7d4a2c', lean: 0.15 } },
   // Three to five long leaflets, coarsely cut above their middles, hung from a slim stalk; twigs green all winter.
-  'acer negundo': { gap: 0.055, side: 0.16, angle: 0.75, stalk: 0.34, lean: 1.15, weight: 0.95, light: 0.75, stray: 1.0, flip: 0.16, gloss: 0.28, back: [1.4, 1.35, 1.65], stalkCol: '#b9a870', ribCol: '#b3ad68',
-    parts: { pairs: [[0.34, 1.15, 0.86], [0.64, 1.05, 1]], len: 0.5, end: 0.8, last: 1.1 },
-    leaf: { shape: _LR_NEGUNDO, vein: 'pinnate', veins: 6, pale: 0.3, quilt: 0.1, sunk: 0.14, droop: 0.5, fold: 0.2 },
-    twig: { col: '#8f9460', old: '#8b8a72', green: '#8fa052', r: 0.0021 }, bud: { len: 0.006, wid: 0.0042, col: '#b9ada6', lean: 0.12 } },
-  'acer glabrum': { gap: 0.045, side: 0.1, stalk: 0.75, lean: 1.0, weight: 0.6, light: 0.95, gloss: 0.4, back: [1.6, 1.5, 1.95], stalkCol: '#a8483c',
+  'acer negundo': { gap: 0.055, side: 0.16, angle: 0.75, stalk: 0.34, lean: 1.15, weight: 0.95, light: 0.75, stray: 1.0, flip: 0.16, gloss: 0.28, back: [1.4, 1.35, 1.65], stalkCol: '#97a164', ribCol: '#a3ad66',
+    parts: { pairs: [[0.36, 1.15, 0.86], [0.64, 1.05, 1]], len: 0.55, end: 0.78, last: 1.08 },
+    leaf: { shape: _LR_NEGUNDO, vein: 'pinnate', veins: 5, pale: 0.35, quilt: 0.04, sunk: 0.1, droop: 0.5, fold: 0.2 },
+    twig: { col: '#969683', old: '#8d8a7c', green: '#939a68', r: 0.0021 }, bud: { len: 0.006, wid: 0.0042, col: '#b9ada6', lean: 0.12 } },
+  'acer glabrum': { gap: 0.045, side: 0.1, stalk: 0.75, lean: 1.0, weight: 0.6, light: 0.95, gloss: 0.4, back: [1.6, 1.5, 1.95], stalkCol: '#ab8058',
     leaf: { shape: _LR_GLABRUM, vein: 'palm', lobe: [0.72, 1.45], veins: 7, pale: 0.42, quilt: 0.05, sunk: 0.12, droop: 0.35, fold: 0.18 },
-    twig: { col: '#8c2f36', old: '#7f6a64', green: '#9a3c3c', r: 0.0014 }, bud: { len: 0.007, wid: 0.0036, col: '#a3303a', lean: 0.1 } },
+    twig: { col: '#84403f', old: '#7f6a64', green: '#8c4a45', r: 0.0014 }, bud: { len: 0.007, wid: 0.0036, col: '#a3303a', lean: 0.1 } },
   // The two vines (22j-twining.js, V4.69). 419191264, 222220774 and 181601975: broad ovals 5 to 8 cm long in pairs, all but
   // stalkless, hung from a slim tan-green shoot, glossy, their midrib pale, blue-white beneath.
   'lonicera dioica': { gap: 0.062, side: 0.21, angle: 0.8, aspect: 0.74, stalk: 0.03, lean: 1.15, weight: 0.62, flat: 0.6, light: 0.9, flip: 0.16, gloss: 0.4,
@@ -375,7 +380,7 @@ const LEAF_BY_SPECIES = {
 // the tone curve took the blue out of it after: a currant's leaf had two thirds
 // of the blue a currant's leaf has, and looked like plastic.
 const LEAF_TINTS = {
-  'abies balsamea': [1.7, 1.66, 1.8], 'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
+  'abies balsamea': [1.7, 1.66, 1.8], 'acer glabrum': [1.18, 1, 1.47], 'acer negundo': [1.01, 1, 1.77], 'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
   'artemisia cana': [1.34, 1.38, 1.66],
   'betula occidentalis': [0.98, 1, 1.05], 'betula papyrifera': [1.09, 1, 1.82],
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],
@@ -383,11 +388,11 @@ const LEAF_TINTS = {
   'juniperus scopulorum': [1.66, 1.46, 1.42], 'larix laricina': [0.89, 1.05, 1.74], 'ledum groenlandicum': [1.06, 1.12, 1.75],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
   'pinus contorta': [1.5, 1.7, 2.95], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
-  'populus balsamifera': [1.43, 1, 1.1], 'populus tremuloides': [1.3, 1, 1.09],
+  'populus angustifolia': [1.04, 1, 1.21], 'populus balsamifera': [1.43, 1, 1.1], 'populus deltoides': [1.02, 1, 1.64], 'populus tremuloides': [1.3, 1, 1.09],
   'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75],
   'ribes glandulosum': [1.32, 1, 2.04], 'ribes hudsonianum': [1.47, 1, 1.86], 'ribes lacustre': [1.58, 1, 1.52],
   'ribes oxyacanthoides': [1.34, 1, 1.73], 'ribes triste': [1.45, 1, 2.14], 'rosa acicularis': [1.24, 1, 1.4],
-  'rosa arkansana': [1.02, 1, 0.93], 'rosa woodsii': [1.17, 1, 1.37], 'salix bebbiana': [0.96, 1, 0.97],
+  'rosa arkansana': [1.02, 1, 0.93], 'rosa woodsii': [1.17, 1, 1.37], 'salix amygdaloides': [1.12, 1, 1.14], 'salix bebbiana': [0.96, 1, 0.97],
   'salix discolor': [1.4, 1, 1.17], 'salix interior': [1.02, 1, 1.45], 'salix petiolaris': [1.01, 1, 0.9],
   'shepherdia canadensis': [0.9, 1, 1.25], 'symphoricarpos albus': [0.89, 1, 1.01],
   'symphoricarpos occidentalis': [0.96, 1, 0.96], 'ulmus americana': [1.05, 1, 1.11], 'vaccinium myrtilloides': [1.44, 1, 1.85],

@@ -48,11 +48,11 @@
   const KINDS = {
     'acer negundo': {
       young: 0.3, sexes: true,
-      twig: { len: 0.17, wid: 0.15, at: [0.3, 0.63, 0.97], rad: [0.0027, 0.0021], a: '#9a9199', b: '#8b9759', tone: [0.25, 0.85, 0.55, 0.1], ring: '#b39c8e', scale: '#7a4440', rim: '#c09a88', scales: [3, 0.0062] },
+      twig: { len: 0.17, wid: 0.15, at: [0.3, 0.63, 0.97], rad: [0.0027, 0.0021], a: '#a19ba0', b: '#969a76', tone: [0.35, 0.85, 0.6, 0.2], ring: '#b39c8e', scale: '#7a4440', rim: '#c09a88', scales: [3, 0.0062] },
       male: {
-        bud: { many: [17, 20, 14, 18], len: [0.004, 0.014], open: [0.1, 1.15], hang: 0.45, size: 1.15 },
+        bud: { many: [18, 21, 15, 19], len: [0.004, 0.019], open: [0.1, 1.2], hang: 0.8, size: 1.15 },
         flower: { many: [17, 20, 15, 18], len: [0.028, 0.056], open: [0.1, 0.8], hang: 1, size: 1.05 },
-        thread: ['#e0bda8', '#c9958a'], cup: '#a99a62', anther: ['#94262c', '#ad3a36', '#7a1f26'], spent: ['#3a2623', '#5c3630'], old: { bud: 0, flower: 0.5 },
+        thread: ['#e0bda8', '#c9958a'], cup: '#a99a62', anther: ['#8c3532', '#a1483a', '#73282b'], spent: ['#3a2623', '#5c3630'], old: { bud: 0, flower: 0.5 },
       },
       female: {
         bud: { many: [7, 9, 6, 8], len: [0.004, 0.009], open: [0.1, 1.0], hang: 0.3, size: 0.45 },
@@ -62,7 +62,7 @@
       leaf: { len: [0.020, 0.034], stem: 0.55, wide: 0.36, lobes: [[0, 1, 1], [0.8, 0.42, 0.78], [-0.8, 0.42, 0.78]], from: 'flower', face: '#93aa42', rib: '#b9c46c', back: '#a9b662', blush: '#a88a4c' },
       sit: { share: 0.6, most: 800, ends: 0.7 },
       keys: {
-        len: 0.17, wid: 0.096, axis: [0.06, 0.092], many: [9, 11, 8, 10, 7], stalk: [0.014, 0.027], part: 0.34, nut: [0.0125, 0.0021], wing: [0.0265, 0.0104],
+        len: 0.17, wid: 0.096, axis: [0.06, 0.092], many: [9, 11, 8, 10, 7], stalk: [0.014, 0.027], part: 0.34, nut: [0.0125, 0.0021], wing: [0.027, 0.0118],
         looks: {
           green: { share: 1, stem: '#a9b569', nut: '#93a852', wing: '#b9c57c', edge: '#a3b264', blush: '#d6a08a', rose: 0.55 },
           fruit: { share: 1, stem: '#b0ad6c', nut: '#a3a358', wing: '#cbc88c', edge: '#b0aa6a', blush: '#cfb284', rose: 0.4 },
@@ -74,12 +74,12 @@
     },
     'acer glabrum': {
       young: 0.35,
-      twig: { len: 0.15, wid: 0.13, at: [0.36, 0.95], rad: [0.0017, 0.0014], a: '#5f2728', b: '#8c3438', tone: [0.3, 0.8, 0.5], ring: '#a86a5c', scale: '#b0404a', rim: '#d9d59a', scales: [5, 0.0165] },
+      twig: { len: 0.15, wid: 0.13, at: [0.36, 0.95], rad: [0.0017, 0.0014], a: '#5e3030', b: '#84403f', tone: [0.3, 0.8, 0.5], ring: '#a86a5c', scale: '#b0404a', rim: '#d9d59a', scales: [5, 0.0165] },
       stars: { many: [11, 14, 9, 12], len: [0.009, 0.023], open: [0.1, 1.15], hang: 0.72, size: 0.0048, thread: ['#b4c256', '#b9c34c'], sepal: '#c3cc42', petal: '#d9da55', heart: '#9fae34', anther: '#dccb4c' },
       leaf: { len: [0.018, 0.03], stem: 0.35, wide: 0.5, lobes: [[0, 1, 1], [0.7, 1, 0.84], [-0.7, 1, 0.84]], from: 'flower', face: '#8db040', rib: '#b9cb66', back: '#a6bf60', blush: '#9fa040' },
       sit: { share: 0.55, most: 700, ends: 0.6 },
       keys: {
-        len: 0.088, wid: 0.078, axis: [0.010, 0.022], many: [5, 6, 4, 7, 5], stalk: [0.012, 0.024], part: 0.4, nut: [0.0072, 0.0024], wing: [0.0205, 0.0094],
+        len: 0.088, wid: 0.078, axis: [0.010, 0.022], many: [5, 6, 4, 7, 5], stalk: [0.012, 0.024], part: 0.4, nut: [0.0072, 0.0024], wing: [0.0205, 0.0108],
         looks: {
           green: { share: 1, stem: '#a9905c', nut: '#9fb058', wing: '#c3cc80', edge: '#adb868', blush: '#cf8a7c', rose: 0.7 },
           fruit: { share: 1, stem: '#a06a50', nut: '#aaa460', wing: '#cfc890', edge: '#b3a868', blush: '#cc9f86', rose: 0.6 },
@@ -153,9 +153,9 @@
       handStar(B.pig, p, _hdMul(d, -1), turn, 4, [0.0011, -0.0012], null, handLit(rgb(M.cup), 0.4), handLit(rgb(M.cup), 0.4));
       const n = q() < 0.5 ? 4 : 5;
       for (let j = 0; j < n; j++) {
-        const f = handRing(d, turn + j * 6.2832 / n + 0.5 * q(), 0.18 + 0.4 * q()), len = 0.0039 * z * (0.8 + 0.4 * q()), side = _hdCross(d, f.r), c = _hdMul(hue, own * (0.82 + 0.36 * q()));
-        handKite(B.pig, _hdAdd(p, _hdMul(f.t, 0.0007)), f.t, side, len, 0.0012 * z, 0.45, handLit(_hdMul(c, 0.72), 0.25), handLit(c, 0.35));
-        handKite(B.pig, _hdAdd(p, _hdMul(f.t, 0.0007)), f.t, f.n, len, 0.0011 * z, 0.45, handLit(_hdMul(c, 0.62), 0.25), handLit(_hdMul(c, 1.12), 0.35));
+        const f = handRing(d, turn + j * 6.2832 / n + 0.5 * q(), 0.1 + 0.3 * q()), len = 0.0042 * z * (0.8 + 0.4 * q()), side = _hdCross(d, f.r), c = _hdMul(hue, own * (0.82 + 0.36 * q()));
+        handKite(B.pig, _hdAdd(p, _hdMul(f.t, 0.0007)), f.t, side, len, 0.0014 * z, 0.74, handLit(_hdMul(c, 0.72), 0.25), handLit(c, 0.35));
+        handKite(B.pig, _hdAdd(p, _hdMul(f.t, 0.0007)), f.t, f.n, len, 0.0013 * z, 0.74, handLit(_hdMul(c, 0.62), 0.25), handLit(_hdMul(c, 1.12), 0.35));
       }
     };
   }
@@ -210,7 +210,11 @@
       const r = own(N.i);
       husk(B, T.twig, N.at, N.out, r);
       threads(B, own, N, G, M.thread, W.dn, o.v, put);
-      if (!leafy) continue;
+      if (!leafy) {
+        // (Out of the end buds of the first month's, still folded: 375486663.)
+        if (T.sexes && N.last) for (let j = 0; j < 2; j++) { const q = own(100 * N.i + 60 + j), f = handRing(_hdUnit(_hdAdd(N.out, [0, 0.8, 0])), j * 3.1416, 0.16); young(B, N.at, f.t, f.n, T.leaf, q, 0.55); }
+        continue;
+      }
       // Its first leaves stand up out of the same bud, two of them, the end pair's the larger.
       const sky = _hdMul(W.dn, -1);
       for (let j = 0; j < 2; j++) {
@@ -218,6 +222,19 @@
         young(B, N.at, f.t, f.n, T.leaf, q, N.last ? 1 : 0.8);
       }
     }
+  }
+
+  // A key's wing from its foot along `w`: its outer edge runs on straight from the
+  // seed, its inner one bellies out, and it is as round as a paddle at its end.
+  // [how far along, the outer edge, the inner one], in its length and its width.
+  const VANE = [[0, 0.1, -0.12], [0.16, 0.14, -0.27], [0.36, 0.17, -0.5], [0.57, 0.19, -0.7], [0.75, 0.18, -0.8], [0.88, 0.12, -0.74], [0.96, 0.0, -0.56], [1, -0.22, -0.34]];
+  function vane(part, foot, w, out, face, len, wid, bow, col) {
+    const at = part.pos.length / 3;
+    VANE.forEach(([x, a, b], i) => {
+      const mid = _hdAdd(_hdAdd(foot, _hdMul(w, len * x)), _hdMul(face, 0.5 * bow * len * x * x));
+      for (const u of [1, 0, -1]) _hdVert(part, _hdAdd(mid, _hdMul(out, wid * (u > 0 ? a : u < 0 ? b : 0.5 * (a + b)))), col(x, u), 9, 0);
+      if (i) for (const j of [0, 1]) { const c = at + 3 * (i - 1) + j; part.idx.push(c, c + 3, c + 1, c + 1, c + 3, c + 4); }
+    });
   }
 
   // One pair of keys hung from `p` along `d`: two seeds side by side and a wing
@@ -231,10 +248,9 @@
       if (!B.whole()) { handKite(B.pig, from, w, out, long * 0.8 + len, wid * 1.15, 0.66, handLit(nut, 0.4), handLit(handMix(wing, blush, 0.5 * rose), 0.6)); continue; }
       handLathe(B.pig, from, w, handEgg(long, S.nut[1] * z, 4, 0.95, 0.8), 6, (k, a) => handLit(_hdMul(nut, 0.86 + 0.2 * Math.abs(Math.sin(a * 2 + k))), 0.25));
       // (Its midline a little within the seed's own line, so that the outer edge runs straight on from the seed.)
-      const foot = _hdAdd(_hdAdd(from, _hdMul(w, long * 0.7)), _hdMul(out, -0.12 * wid)), sign = Math.sign(_hdDot(_hdCross(face, w), out)) || 1, bow = 0.7 * (q() - 0.5);
-      handSheet(B.pig, foot, w, face, { len: len, wid: wid, rows: 8, cols: 2, uv: 'par', profile: handOutline(0.72, 0.34, 0.4, 1.1), bend: [0, bow], twist: (x) => 0.5 * s * (own - 1) * x,
-        col: (x, u) => handLit(handMix(handMix(wing, edge, Math.max(0, u * sign)), blush, Math.min(1, rose * Math.max(0, 1.5 * x - 0.35))), 0.62) });
-      handSliver(B.pig, _hdAdd(foot, _hdMul(out, 0.26 * wid)), _hdUnit(_hdAdd(w, _hdMul(out, 0.1))), face, len * 0.8, 0.0009, 0, handLit(edge, 0.3), handLit(edge, 0.4));
+      const foot = _hdAdd(from, _hdMul(w, long * 0.7)), bow = 0.7 * (q() - 0.5);
+      vane(B.pig, foot, w, out, face, len, wid, bow, (x, u) => handLit(handMix(handMix(wing, edge, Math.max(0, u)), blush, Math.min(1, rose * Math.max(0, 1.5 * x - 0.35))), 0.62));
+      handSliver(B.pig, _hdAdd(foot, _hdMul(out, 0.14 * wid)), w, face, len * 0.8, 0.0009, 0, handLit(edge, 0.3), handLit(edge, 0.4));
     }
   }
 

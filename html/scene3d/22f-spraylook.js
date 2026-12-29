@@ -103,7 +103,7 @@ function _spPhotoLeaf() {
   return _SP_PHOTO.leaf || (_SP_PHOTO.leaf = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uCol: { value: new THREE.Vector3() }, uBack: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3() }, uPale: { value: new THREE.Vector3(..._SP_PALE) },
-                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uLobe: { value: new THREE.Vector2(0.8, 9) }, uNet: { value: 0 }, uNew: { value: new THREE.Vector4() } },
+                uTurn: { value: 0 }, uTurns: { value: 0 }, uVein: { value: new THREE.Vector4() }, uWide: { value: 1 }, uQuilt: { value: 0 }, uSunk: { value: 0 }, uFine: { value: 0.75 }, uLobe: { value: new THREE.Vector2(0.8, 9) }, uNet: { value: 0 }, uNew: { value: new THREE.Vector4() } },
     vertexShader: `attribute vec3 aAt, aOwn;
 varying vec3 vAt, vOwn, vN;
 void main() {
@@ -113,7 +113,7 @@ void main() {
     fragmentShader: `layout( location = 1 ) out highp vec4 spFaces;
 varying vec3 vAt, vOwn, vN;       // across and up the blade in shares of its length, and how far to its margin; its own chance, how new, its shade
 uniform vec3 uCol, uBack, uFall, uPale;
-uniform float uTurn, uTurns, uWide, uQuilt, uSunk, uNet;        // (the last: how much the net of small veins crinkles it)
+uniform float uTurn, uTurns, uWide, uQuilt, uSunk, uFine, uNet;        // (the last: how much the net of small veins crinkles it)
 uniform vec2 uLobe;              // how far off the midrib the main vein of its side lobes is, and of the pair below them
 uniform vec4 uVein, uNew;         // their kind, how many, how steep, how pale; an opening leaf's own colour, and how much of it is left
 void main() {
@@ -131,7 +131,7 @@ void main() {
   float fw = fwidth( ph ), mid = fwidth( vAt.x ), thin = min( 1.0, uVein.y / 8.0 );         // (few veins are no broader than many)
   float line = ( 1.0 - smoothstep( 0.035 * thin, 0.06 * thin + fw, abs( fract( ph ) - 0.5 ) ) ) * ( 1.0 - smoothstep( 0.35, 0.9, fw ) ) * ( 1.0 - 0.45 * vAt.z );
   float rib = uVein.x > 2.5 ? 0.0 : ( 1.0 - smoothstep( 0.006, 0.014 + mid, off ) ) * ( 1.0 - 0.6 * y );
-  float veins = max( rib, 0.75 * line );
+  float veins = max( rib, uFine * line );
   bool front = gl_FrontFacing;
   vec3 n = normalize( vN ) * ( front ? 1.0 : -1.0 );
   // The blade stands up between its veins and is pressed in along them: in pads, or by a fine groove.
@@ -227,7 +227,7 @@ function _spTake(sp, S) {
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
   u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
-  u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uNet.value = o.net || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
+  u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uFine.value = o.fine == null ? 0.75 : o.fine; u.uNet.value = o.net || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
   u.uWide.value = o.wide || 1;
   const meshes = [], views = [], wide = sprigApart(sp), how = _spHow(S), key = _spEndsKey(sp, how), given = _SP_ENDS.get(key);
   _SP_ENDS.delete(key);

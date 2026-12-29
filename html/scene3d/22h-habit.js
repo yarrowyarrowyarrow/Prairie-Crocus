@@ -126,7 +126,7 @@ const HABITS = {
   // V5.17. One thick leaning trunk lost at two thirds of the height among a few great crooked limbs, its leaves in clumps with sky
   // between (296800435, 651392303, 351564397); its kin on several slim trunks, narrow and round-topped (588919431).
   'populus deltoides': { thick: 2, stout: 0.6, per: 5, uneven: 0.8, limbs: 12, limb: [0.3, 0.95], top: 0.7, bole: 0.2, angle: 0.75, crook: 0.28, curve: [3, 0.05], share: [0.34, 0.46], clump: 0.2, jut: 0.36, fill: 0.6, lobe: 0.2, sway: 0.014, off: 0.2, droop: 0.2 },
-  'populus angustifolia': { uneven: 0.6, limbs: 16, limb: [0.5, 1.05], top: 0.86, bole: 0.16, angle: 0.5, crook: 0.1, clump: 0.13, jut: 0.26, sway: 0.012 },
+  'populus angustifolia': { thick: 0.72, uneven: 0.6, limbs: 16, limb: [0.5, 1.05], top: 0.86, bole: 0.16, angle: 0.5, crook: 0.1, clump: 0.13, jut: 0.26, sway: 0.012 },
   // Short leaning trunks under a round head of fine twigs, the outer ones arched over and hanging (242824297, 30609383, 170702592).
   'salix amygdaloides': { foot: 0.2, uneven: 0.6, thick: 1.2, per: 5, limbs: 14, limb: [0.3, 0.9], top: 0.7, bole: 0.2, angle: 0.65, crook: 0.16, up: 0.2, droop: 0.8, arch: 0.35, fill: 0.6, clump: 0.1, jut: 0.22, wand: 0 },
   // A trunk that divides low and limbs near the ground, broad and crooked, its side branches in twos (47802719, 618201824); and a

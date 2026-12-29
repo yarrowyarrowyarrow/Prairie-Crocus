@@ -330,7 +330,7 @@ const WOODY_BARKS = {
   // 47802719 (a short trunk, narrow grey-brown ridges), 621186559 (green twigs), 353461945 and 604317932 (others under a mauve bloom).
   'acer negundo': {
     lift: 1.28,
-    twig: ['#8f9460', 0.0040, 0.0100],
+    twig: ['#969683', 0.0040, 0.0100],
     looks: [
       { sheet: 'smooth', face: ['#a0987f', '#80785f'], under: '#a9a184', mark: '#4a4336' },
       { sheet: 'furrow', from: [0.045, 0.110], face: ['#9b9084', '#756b60'], under: '#7c6652', mark: '#2b241e' },
@@ -339,7 +339,7 @@ const WOODY_BARKS = {
   // 50770905 (stems smooth and grey, paler where lichen is on them), 261281036 and 389907835 (dark red shoots).
   'acer glabrum': {
     lift: 1.25,
-    twig: ['#86303a', 0.0022, 0.0050],
+    twig: ['#7d3f42', 0.0022, 0.0050],
     looks: [{ sheet: 'smooth', face: ['#98918a', '#777069'], under: '#a59d92', mark: '#4a423b' }],
   },
   // The owner clicked #ba8669: red-brown, thin, coming off in long shreds.

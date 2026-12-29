@@ -180,7 +180,7 @@ class TheRows(unittest.TestCase):
         cls.forms, cls.rows, cls.got = run_node(_bodies() + """
 const of = (species, form, more) => woodyHabitFor(Object.assign({ species, genus: species.split(' ')[0], drawn: { form, body: form === 'conical' ? 'crown' : 'woody' } }, more));
 const keys = (p) => [woodyHabitKey(p), woodyHabitKey(Object.assign({}, p, { by_rule: true }))];
-const got = { species: of('rosa arkansana', 'thicket'), genus: of('rosa woodsii', 'thicket'), form: of('spiraea alba', 'arching'), tree: of('acer negundo', 'conical'), odd: of('spiraea alba', 'nothing'),
+const got = { species: of('rosa arkansana', 'thicket'), genus: of('rosa woodsii', 'thicket'), form: of('spiraea alba', 'arching'), tree: of('arbor ignota', 'conical'), odd: of('spiraea alba', 'nothing'),
   rule: of('rosa woodsii', 'thicket', { by_rule: true }), flat: of('juniperus communis', 'mat'), none: woodyHabitFor({ species: 'rosa woodsii' }), nothing: woodyHabitFor(null),
   keys: keys({ species: 'rosa woodsii', drawn: { form: 'thicket', body: 'woody' } }) };
 HABIT_FORMS.off = true; got.off = of('rosa woodsii', 'thicket'); delete HABIT_FORMS.off;

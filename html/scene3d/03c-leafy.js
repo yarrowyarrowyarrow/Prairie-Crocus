@@ -295,6 +295,8 @@ function _lbTube(B, pts, r0, r1, shade) {
       B.idx.push(a, b, a + 3, b, b + 3, a + 3);
     }
   }
+  // (A woody one is closed at its tip: with the eye at a twig's end it was a pipe, dark inside, V5.17.)
+  if (B.wd) B.idx.push(base + 3 * n - 3, base + 3 * n - 2, base + 3 * n - 1);
 }
 
 // A leaf set on a stem or at the ground: out at bearing `az`, rising `elev`
