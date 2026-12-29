@@ -413,6 +413,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22za-elmoak.js',    // V5.02: the American Elm's flowers and round green seeds, the Bur Oak's catkins and fringed acorns
   'scene3d/22zb-sagebrush.js', // V5.16: the Silver Sagebrush's wands of yellow heads, brown and standing all winter
   'scene3d/22zc-maples.js',    // V5.17: the Manitoba and the Douglas Maple's flowers and winged keys, a male's and a female's on trees of their own
+  'scene3d/22ze-drybrush.js',  // V5.19: the Rabbitbrush's and the Broomweed's flat tops of small heads, and the Winterfat's wands of cotton
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

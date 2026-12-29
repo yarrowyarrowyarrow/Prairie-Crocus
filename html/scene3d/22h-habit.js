@@ -134,6 +134,12 @@ const HABITS = {
   'acer negundo': { pair: true, thick: 1.5, uneven: 0.7, limbs: 14, limb: [0.2, 0.8], top: 0.66, bole: 0.3, angle: 0.75, crook: 0.26, up: 0.5, droop: 0.35, clump: 0.13, jut: 0.28, sway: 0.02 },
   'acer glabrum': { pair: true, foot: 0.22, uneven: 0.7, rise: 0.3, share: [0.36, 0.48], angle: 0.5, crook: 0.08, up: 1, clump: 0.14, jut: 0.25, wand: 0.1 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
+  // V5.19. A few short twisted trunks from one foot, bare below, crooked to their ends (110262286, 243209617, 261097519); a broom
+  // of straight stems (251213566, 325399794); a dome of thin ones from one crown (418361662, 11161005); and upright wands (243979548).
+  'artemisia tridentata': { foot: 0.13, uneven: 0.6, thick: 1.5, rise: 0, first: 0.3, share: [0.36, 0.48], angle: 0.75, part: 0.55, crook: 0.32, up: 1.1, fill: 0.5, lobe: 0.18, clump: 0.16, jut: 0.2, wand: 0.06 },
+  'ericameria nauseosa': { stems: 1.2, foot: 0.2, uneven: 0.35, thick: 0.75, rise: 0.25, first: 0.36, share: [0.26, 0.38], angle: 0.36, part: 0.4, crook: 0.06, up: 1.2, fill: 0.7, lobe: 0.1, clump: 0.1, jut: 0.12, wand: 0.14 },
+  'gutierrezia sarothrae': { foot: 0.22, uneven: 0.3, thick: 0.6, rise: 0.35, first: 0.5, share: [0.24, 0.36], angle: 0.42, crook: 0.07, up: 0.9, fill: 0.75, lobe: 0.06, clump: 0.06, jut: 0.08, wand: 0.1 },
+  'krascheninnikovia lanata': { stems: 1.2, foot: 0.42, uneven: 0.6, thick: 0.6, rise: 0.4, first: 0.24, share: [0.2, 0.32], angle: 0.34, crook: 0.1, up: 1.6, fill: 0.7, lobe: 0.1, clump: 0.08, jut: 0.2, wand: 0.35 },
 };
 
 const HABIT_PER_END = { shrub: 5, tree: 7 };          // leafy branch ends to each twig that is drawn

@@ -155,6 +155,9 @@ const _LR_GLABRUM = _lrLobed([
   [[0.012, 0], [0.1, -0.05], [0.22, -0.07], [0.36, -0.01], [0.47, 0.08]], [[0.47, 0.08], [0.41, 0.15], [0.36, 0.2]],
   [[0.36, 0.2], [0.46, 0.3], [0.53, 0.42], [0.56, 0.56], [0.555, 0.66]], [[0.555, 0.66], [0.46, 0.62], [0.36, 0.58], [0.26, 0.55], [0.2, 0.53]],
   [[0.2, 0.53], [0.235, 0.62], [0.24, 0.7], [0.2, 0.8], [0.13, 0.9], [0.06, 0.965], [0.002, 1]]], 0.09, 0.055);
+// Big Sagebrush (V5.19): a wedge from a narrow foot, three blunt teeth across its end (156525749, 193673520).
+const _LR_TRIDENTATA = [[0.018, 0], [0.026, 0.2], [0.046, 0.4], [0.08, 0.58], [0.125, 0.74], [0.17, 0.87], [0.185, 0.93], [0.165, 0.965], [0.125, 0.945], [0.088, 0.875],
+                        [0.072, 0.89], [0.066, 0.95], [0.04, 0.99], [0.002, 1]];
 // A leaflet of the Manitoba Maple's: a wedge to its widest, three or four coarse teeth above it, a long tip (426551311, 486113480).
 const _LR_NEGUNDO = [[0.012, 0], [0.10, 0.03], [0.19, 0.11], [0.26, 0.22], [0.295, 0.33], [0.305, 0.43], [0.245, 0.48], [0.25, 0.57], [0.245, 0.65],
                      [0.165, 0.71], [0.14, 0.81], [0.075, 0.89], [0.03, 0.96], [0.002, 1]];
@@ -322,6 +325,22 @@ const LEAF_BY_SPECIES = {
   'artemisia cana': { gap: 0.0052, side: 0.034, angle: 0.5, aspect: 0.55, ranks: 0, stalk: 0.02, lean: 0.62, weight: 0.05, light: 0.25, stray: 0.9, flat: 0.1, flip: 0.35, gloss: 0.1, through: 0.14, back: [1.06, 1.06, 1.08],
     leaf: { wide: 0.115, peak: 0.6, foot: 0.12, tip: 0.8, vein: 'par', veins: 1, pale: 0.12, teeth: 0, quilt: 0, droop: 0.05, fold: 0.2 },
     twig: { col: '#b4b2a0', old: '#8a7f70', r: 0.0013, zig: 0.02 }, bud: { len: 0.0025, wid: 0.0016, col: '#a3a592', lean: 0.2 } },
+  // V5.19. Three-toothed wedges in tufts along pale shoots, blue-grey with felt on both faces (203708804, 193673520, 156525749).
+  'artemisia tridentata': { gap: 0.0085, side: 0.034, angle: 0.55, aspect: 0.6, ranks: 0, stalk: 0.03, lean: 0.6, weight: 0.05, light: 0.25, stray: 0.95, flat: 0.1, flip: 0.35, spur: 5, spurGap: 0.013, gloss: 0.08, through: 0.14, back: [1.05, 1.05, 1.07],
+    leaf: { shape: _LR_TRIDENTATA, vein: 'par', veins: 3, pale: 0.14, quilt: 0, droop: 0.05, fold: 0.14 },
+    twig: { col: '#b9b7a6', old: '#8f8778', r: 0.0014, zig: 0.024 }, bud: { len: 0.0025, wid: 0.0016, col: '#a3a592', lean: 0.2 } },
+  // Threads 3 to 5 cm long, bowed out and up along straight white-green shoots (326849487, 391413311, 699676593).
+  'ericameria nauseosa': { gap: 0.0062, side: 0.052, angle: 0.42, aspect: 0.52, ranks: 0, stalk: 0.01, lean: 0.62, weight: 0.12, light: 0.15, stray: 1.0, flat: 0.05, flip: 0.3, gloss: 0.08, through: 0.16, back: [1.04, 1.04, 1.05],
+    leaf: { wide: 0.056, peak: 0.5, foot: 0.3, tip: 0.7, vein: 'par', veins: 1, pale: 0.1, quilt: 0, droop: 0.55, fold: 0.2 },
+    twig: { col: '#b9b6a2', old: '#8d8676', green: '#b4bd9f', r: 0.0013, zig: 0.008 }, bud: { len: 0.002, wid: 0.0014, col: '#a9a88f', lean: 0.2 } },
+  // Narrow and green, standing up along thin green stems (417661380, 615521369, 477865560).
+  'gutierrezia sarothrae': { gap: 0.0066, side: 0.04, angle: 0.42, aspect: 0.55, ranks: 0, stalk: 0.01, lean: 0.55, weight: 0.08, light: 0.3, stray: 0.95, flat: 0.05, flip: 0.25, gloss: 0.16, through: 0.24, back: [1.12, 1.1, 1.15],
+    leaf: { wide: 0.075, peak: 0.52, foot: 0.3, tip: 0.8, vein: 'par', veins: 1, pale: 0.14, quilt: 0, droop: 0.25, fold: 0.2 },
+    twig: { col: '#a99268', old: '#8d7a5c', green: '#8f9a62', r: 0.0009, zig: 0.01 }, bud: { len: 0.0016, wid: 0.001, col: '#a08a5e', lean: 0.2 } },
+  // Short and thick, rolled under at the edge, in tufts all up a shoot white with wool (375365895, 227756363, 311927652).
+  'krascheninnikovia lanata': { gap: 0.0072, side: 0.1, angle: 0.34, aspect: 0.3, ranks: 0, stalk: 0.02, lean: 0.72, weight: 0.05, light: 0.15, stray: 1.0, flat: 0.05, flip: 0.3, spur: 4, spurGap: 0.0085, gloss: 0.05, through: 0.12, back: [1.22, 1.2, 1.24],
+    leaf: { wide: 0.125, peak: 0.45, foot: 0.45, tip: 0.5, vein: 'par', veins: 1, pale: 0.16, quilt: 0, droop: 0.35, fold: 0.05, cup: 0.5 },
+    twig: { col: '#cfc6b2', old: '#a99c86', green: '#c9c9b4', r: 0.0014, zig: 0.012 }, bud: { len: 0.002, wid: 0.0016, col: '#c3b9a2', lean: 0.2 } },
   'ribes oxyacanthoides': { stalk: 0.5, gloss: 0.3, leaf: { shape: _LR_GOOSEBERRY, lobe: [0.75, 1.3], veins: 5, sunk: 0.17 }, twig: { col: '#b3a184', old: '#8b7d6e',
     prickles: { every: 0.006, len: [0.0015, 0.005], wide: 0.0004, col: '#8f5c30' }, spines: { each: 3, len: 0.0095, wide: 0.0006, col: '#8f5c30' } } },
   'ribes hudsonianum': { stalk: 0.75, gloss: 0.18, leaf: { shape: _LR_HUDSON, quilt: 0.08, sunk: 0.19, net: 0.65, veins: 8 } },
@@ -381,7 +400,7 @@ const LEAF_BY_SPECIES = {
 // of the blue a currant's leaf has, and looked like plastic.
 const LEAF_TINTS = {
   'abies balsamea': [1.7, 1.66, 1.8], 'acer glabrum': [1.18, 1, 1.47], 'acer negundo': [1.01, 1, 1.77], 'alnus alnobetula': [1.2, 1, 1.88], 'alnus incana': [1.47, 1, 1.52], 'amelanchier alnifolia': [1.17, 1, 0.97],
-  'artemisia cana': [1.34, 1.38, 1.66],
+  'artemisia cana': [1.34, 1.38, 1.66], 'artemisia tridentata': [1.34, 1.38, 1.6],
   'betula occidentalis': [0.98, 1, 1.05], 'betula papyrifera': [1.09, 1, 1.82],
   'clematis occidentalis': [1.1, 1, 1.2], 'cornus sericea': [1.33, 1, 1.49], 'corylus cornuta': [1.21, 1, 1.92],
   'crataegus chrysocarpa': [1.58, 1, 1.93], 'dasiphora fruticosa': [0.89, 1, 1.13],

@@ -171,6 +171,30 @@ const WOODY_BARKS = {
     twig: ['#b4b2a0', 0.0014, 0.0034],
     looks: [{ sheet: 'strips', face: ['#93897b', '#6f6559'], under: '#a68f78', mark: '#3b332b' }],
   },
+  // V5.19. 110262286 and 243209617 (dark twisted trunks, their bark in long shreds), 203708804 (pale felted shoots).
+  'artemisia tridentata': {
+    lift: 1.15,
+    twig: ['#b9b7a6', 0.0014, 0.0040],
+    looks: [{ sheet: 'strips', face: ['#83796c', '#5c5349'], under: '#94806a', mark: '#2f2822' }],
+  },
+  // 251213566 (dark brown bare stems in snow, pale grey at the twigs), 618600859.
+  'ericameria nauseosa': {
+    lift: 1.15,
+    twig: ['#b9b6a2', 0.0014, 0.0040],
+    looks: [{ sheet: 'strips', face: ['#7d7163', '#574c41'], under: '#8f7a62', mark: '#2f2720' }],
+  },
+  // 418361662 (thin grey-tan stems from one crown), 461174944 (tan and dry).
+  'gutierrezia sarothrae': {
+    lift: 1.2,
+    twig: ['#a99268', 0.0009, 0.0024],
+    looks: [{ sheet: 'stem', face: ['#94815f', '#6e5f48'], under: '#a18d6b', mark: '#4a3f30' }],
+  },
+  // 243979548 (tan-white wands in winter, grey-brown and shredding at the foot), 375365895.
+  'krascheninnikovia lanata': {
+    lift: 1.2,
+    twig: ['#cfc6b2', 0.0016, 0.0036],
+    looks: [{ sheet: 'strips', face: ['#a3978a', '#7f7468'], under: '#b8a892', mark: '#4b4238' }],
+  },
   // 345425200 (grey stems and twigs in winter), 144015653 (a young one, red-brown and rough with pale warts).
   'betula glandulosa': {
     lift: 1.25,

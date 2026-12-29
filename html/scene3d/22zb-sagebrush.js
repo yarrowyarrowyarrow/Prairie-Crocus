@@ -21,6 +21,12 @@
 // silver leaf standing out beside each spray. In winter the wands are brown
 // and still there (602392024, 168362271).
 //
+// **The Big Sagebrush**, *Artemisia tridentata* (V5.19: 96211456, 110262286,
+// 437231170, 238209820, 179998775): stiffer and narrower plumes of 20 to 30 cm,
+// many together like a broom a hand or more above the leaves, of far more and
+// smaller heads, 2 to 3 mm, nodding, greenish-white with little yellow to see;
+// ochre as they go to seed, straw and still standing the winter through.
+//
 // Estimates, stated (P9): the share of its shoots that end in a wand; that the
 // dead ones are down by the time it is in leaf again.
 
@@ -33,13 +39,19 @@
       dry: { stem: '#8d7a62', cup: '#8f7a5e', wool: '#a89478', gold: '#7d6348', blade: '#9c9484' },
       sit: { flower: [0.62, 340, 0.5], late: [0.62, 340, 0.5], rest: [0.5, 280, 0.4] },
     },
+    'artemisia tridentata': {
+      len: 0.3, wid: 0.07, young: 0.35, from: 0.12, sprays: [34, 26], heads: [3, 7], stalk: [0.004, 0.02], head: [0.0040, 0.0019], tuft: 0.0014, sides: 4, points: 3, steep: 0.45,
+      leaf: [0.008, 0.02], stem: '#b3b39a', cup: '#a4aa84', wool: '#c9ccae', gold: '#d2c060', old: '#b98d45', blade: '#9aa390',
+      dry: { stem: '#a08c6c', cup: '#a68a5a', wool: '#b89c6a', gold: '#8f7446', blade: '#a59d88' },
+      sit: { flower: [0.5, 300, 0.5], late: [0.5, 300, 0.5], rest: [0.42, 260, 0.4] },
+    },
   };
 
   // One head from `at` along `ax`: a woolly cup and the florets out of its end.
   function head(B, at, ax, T, C, size, late) {
     const [long, rad] = T.head.map((v) => v * size), wool = rgb(C.wool), cup = rgb(C.cup), gold = handMix(rgb(C.gold), rgb(C.old || C.gold), late);
-    handLathe(B.pig, at, ax, [[0, 0.0003], [0.3 * long, 0.86 * rad], [0.68 * long, rad], [long, 0.72 * rad]], 5, (k, a) => handLit(handMix(cup, wool, 0.3 + 0.4 * Math.sin(3 * a) * k), 0.25));
-    handStar(B.pig, _hdAdd(at, _hdMul(ax, long)), ax, size * 40, 5, [T.tuft * 1.15 * size, 0.0011], [0.5 * T.tuft * size, 0.0004], handLit(_hdMul(gold, 0.8), 0.4), handLit(gold, 0.5), 0.4);
+    handLathe(B.pig, at, ax, [[0, 0.0003], [0.3 * long, 0.86 * rad], [0.68 * long, rad], [long, 0.72 * rad]], T.sides || 5, (k, a) => handLit(handMix(cup, wool, 0.3 + 0.4 * Math.sin(3 * a) * k), 0.25));
+    handStar(B.pig, _hdAdd(at, _hdMul(ax, long)), ax, size * 40, T.points || 5, [T.tuft * 1.15 * size, 0.0011], [0.5 * T.tuft * size, 0.0004], handLit(_hdMul(gold, 0.8), 0.4), handLit(gold, 0.5), 0.4);
   }
 
   // A wand up +y, turning toward the sky (+z) as it goes.
@@ -49,7 +61,7 @@
     const line = handPath([0, 0, 0], _hdUnit([0.06 * (r0() - 0.5), 1, 0]), _hdUnit([0.1 * (r0() - 0.5), 1, lean]), long, B.n(6, 3), 1);
     handTube(B.pig, line, (k) => 0.0013 * (1 - 0.7 * k), B.n(5, 3), handLit(rgb(C.stem), 0.15), 1);
     for (let i = 0; i < n; i++) {
-      const q = own(i + 1), k = (i + 0.3 + 0.4 * q()) / n, on = handAlong(line, T.from + (1 - T.from) * k), f = handRing(on.dir, turn + i * 2.39996, 0.75 + 0.35 * q());
+      const q = own(i + 1), k = (i + 0.3 + 0.4 * q()) / n, on = handAlong(line, T.from + (1 - T.from) * k), f = handRing(on.dir, turn + i * 2.39996, (T.steep || 0.75) + 0.35 * q());
       // Longest a little above its foot, and shorter to its tip.
       const l = (T.stalk[0] + (T.stalk[1] - T.stalk[0]) * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * k))) * (0.7 + 0.6 * q());
       const end = _hdAdd(on.at, _hdMul(f.t, l)), side = _hdCross(f.t, f.n), blade = T.leaf[0] + (T.leaf[1] - T.leaf[0]) * (1 - 0.6 * k) * q(), face = handLit(_hdMul(rgb(C.blade), 0.85 + 0.3 * q()), 0.25);
