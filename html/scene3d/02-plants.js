@@ -268,6 +268,11 @@ function stageGround(mat, bounds) {
 // one (P9): the 3D view shows what is planted, and inventing ground vegetation
 // to make it look full works against the thing the view is for. Texture is the
 // right place to say "there is lawn here"; geometry is not.
+//
+// (A walk through a wild community is the one exception, since V5.14: it is a
+// place and nobody's design, so no plant in it can be taken for one somebody
+// chose. Its grass stands, 02w-wildwalk.js, and is kept low round the walk's own
+// plants, so that they still say what grows there. In a yard the lesson holds.)
 
 // The outline (buildBoundary), the buildings (buildBuildings) and everything
 // else that lies on the ground are in 02c-site.js since V3.45: this file was

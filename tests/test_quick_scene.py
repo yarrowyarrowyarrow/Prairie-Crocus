@@ -129,7 +129,8 @@ console.log(JSON.stringify([of('achillea borealis', 'bloom'), of('geum triflorum
         of every outline in the order they are painted, is written here."""
         look = _js("02h-groundlook.js")
         got = run_node(_NUMBERS + "const SURFACE_LOOK = { lawn: { rank: 0 }, bed: { rank: 2 }, path: { rank: 5 }, custom: { rank: 1 }, under: { rank: -3 } };\n"
-                       + "".join(_function(_js("02d-kinds.js"), n) for n in ("_inRing", "byMetre", "inRingOf")) + _function(look, "_gdLies") + _function(look, "_gdTopAt") + """
+                       + "".join(_function(_js("02d-kinds.js"), n) for n in ("_inRing", "byMetre", "inRingOf")) + _function(_js("02c-site.js"), "openGround") + _function(look, "_gdLies")
+                       + _function(look, "_gdTopAt") + """
 const ring = (x, y, r, n) => Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n, k = r * (0.5 + chance()); return [x + k * Math.cos(a), y + k * Math.sin(a)]; });
 const kinds = ['lawn', 'bed', 'path', 'nobody knows', 'under'], at = () => 20 * chance() - 10;
 const surfaces = Array.from({ length: 60 }, (_, i) => ({ kind: kinds[i % 5], ring: ring(at(), at(), 1 + 3 * chance(), 3 + i % 9) })), buildings = [{ kind: 'house', ring: ring(1, 1, 3, 6) }, { kind: 'canopy', ring: ring(-4, -4, 3, 6) }];
