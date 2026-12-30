@@ -81,9 +81,9 @@ def save(main, feature: dict, answers: dict) -> bool:
     """Write the answers onto the area as one undo step, and draw it again in
     its place. Returns whether anything changed."""
     from src.project import feature_to_shape
-    props = yk.answered(feature, answers)
-    if props == feature.get("properties"):
+    if answers == yk.answers_of(feature):
         return False
+    props = yk.answered(feature, answers)
     persistence = getattr(main, "_persistence", None)
     with (persistence.checkpoint(f"{yk.kind_of(feature).words.lower()} details")
           if persistence is not None else nullcontext()):

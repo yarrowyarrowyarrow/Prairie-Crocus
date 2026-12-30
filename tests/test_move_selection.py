@@ -269,6 +269,35 @@ class OnTheRealMap(unittest.TestCase):
             self.assertEqual(after[key], before[key], key)
         return shift
 
+    def test_a_path_says_its_price_under_the_pointer(self):
+        """V5.22 (F534): and nothing is said of what has none."""
+        p = self.m["priced"]
+        self.assertEqual(p["path"][0], "Path: gravel")
+        self.assertRegex(p["path"][1], r"^Area: [\d.]+ m²$")
+        self.assertEqual(p["path"][2],
+                         "Gravel: about $110–$200, delivery apart")
+        self.assertEqual((len(p["path"]), len(p["bed"])), (4, 3))
+        # The new words take the old ones' place, and are words.
+        self.assertEqual((len(p["told"]), p["markup"]), (4, False))
+        self.assertIn("Wood chips", p["told"][2])
+
+    def test_its_menu_asks_what_it_is_made_of(self):
+        """V5.22 (F534): of a path or a bed, not of an older drawing whose
+        kind has nothing to ask."""
+        p = self.m["priced"]
+        self.assertTrue(any("Details…" in row for row in p["menu"]), p["menu"])
+        self.assertFalse(any("Details…" in row for row in p["bed_menu"]))
+        self.assertEqual(p["asked"], [["onAreaDetails", "path1"]])
+        self.assertEqual(p["tall"]["said"][2:4],
+                         ["Casts shade — 1.5 m tall", "Gravel: about $5"])
+        self.assertTrue(any("Details…" in row for row in p["tall"]["menu"]))
+
+    def test_a_reshaped_path_does_not_say_the_old_price(self):
+        said = self.m["priced"]["reshaped"]
+        self.assertEqual(said["sent"], 1)
+        self.assertEqual(len(said["said"]), 3)
+        self.assertNotIn("$", " ".join(said["said"]))
+
     def test_everything_is_selectable(self):
         self.assertEqual(self.m["selected"],
                          ["boundary", "line", "measure", "note", "plant",

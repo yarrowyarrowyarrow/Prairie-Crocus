@@ -390,6 +390,14 @@ function insects(w, D, R) {
   w.permaSetScene(D.scene); w.permaSetWildlife(D.wildlife, D.support);
   w.permaSetGarden(D.garden); w.permaShowGarden(true);
   I.on = { kinds: kinds(), say: animals() };
+  // A photograph is as large as its row allows, whatever its file is (V5.22):
+  // none is downloaded here, so one of 500 px is put in a row's place for it.
+  const place = d.querySelector('#garden .athumb');
+  const photo = place.appendChild(d.createElement('img'));
+  photo.width = photo.height = 500;
+  I.photo = [place, photo].map((x) => { const r = x.getBoundingClientRect();
+    return [Math.round(r.width), Math.round(r.height)]; });
+  photo.remove();
   w.permaSetInsects(false);
   I.off = { kinds: kinds(), say: animals() };
   w.permaSetScene(D.june.scene); w.permaSetWildlife(D.june.wildlife, D.support);

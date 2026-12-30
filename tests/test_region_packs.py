@@ -133,6 +133,31 @@ class EveryPackIsWhole(unittest.TestCase):
             "scan.canopy.foliage says evergreen or deciduous only"])
         self.assertEqual(region.scan_errors([]), ["scan must be an object"])
 
+    def test_what_landscape_yards_ask(self):
+        """V5.22 (F534): a pack that gives gravel prices gives them whole, and
+        says whose they are."""
+        for key, r in self.packs.items():
+            if r.ground_prices:
+                self.assertEqual(region.ground_errors(r.ground_prices), [],
+                                 key)
+        good = {"road_crush": [65, 92], "gravel": [110, 195],
+                "delivery": [120, 150], "load_m3": 9, "note": "at a yard"}
+        self.assertEqual(region.ground_errors(good), [])
+        for field, wrong in (("gravel", None), ("gravel", [195, 110]),
+                             ("gravel", [0, 5]), ("gravel", 110),
+                             ("road_crush", ["a", "b"]), ("delivery", [120]),
+                             ("load_m3", 0), ("load_m3", "nine"),
+                             ("note", " ")):
+            with self.subTest(field, wrong=wrong):
+                (said,) = region.ground_errors(dict(good, **{field: wrong}))
+                self.assertIn(field, said)
+                doc = dict(_manifest("edmonton"),
+                           ground_prices=dict(good, **{field: wrong}))
+                self.assertTrue(region.validate(doc, "edmonton"))
+        self.assertIn("sand", region.ground_errors(
+            dict(good, sand=[1, 2]))[0])
+        self.assertTrue(region.ground_errors([]))
+
     def test_the_edition_names_a_shipped_pack(self):
         with open(os.path.join(ROOT, "data", "edition.json"),
                   encoding="utf-8") as fh:

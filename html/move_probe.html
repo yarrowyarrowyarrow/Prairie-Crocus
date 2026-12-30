@@ -374,6 +374,46 @@ async function run() {
   chosen('Remove');
   out.gone.one_of_two = left();
 
+  // ── A path says its price, and is asked again what it is made of (V5.22) ──
+  await design();
+  w.clearSelection();
+  w.loadShape({ shape_id: 'path1', shape_type: 'Pathway', kind_words: 'Path: gravel', details: true,
+                note: 'Gravel: about $110–$200, delivery apart',
+                points: [[LAT - D * 0.2, LNG - D * 0.9], [LAT - D * 0.2, LNG - D * 0.1],
+                         [LAT - D * 0.35, LNG - D * 0.1], [LAT - D * 0.35, LNG - D * 0.9]] });
+  const lines = id => w._getShapePolygon(id).getTooltip().getContent().split(/<br>/)
+    .map(t => t.replace(/<[^>]+>/g, ''));
+  const entries = id => {
+    w.showAreaMenu({ originalEvent: at0 }, id);
+    const said = [...w._ctxMenu.children].map(d => d.textContent.trim()).filter(Boolean);
+    w.hideContextMenu && w.hideContextMenu();
+    return said;
+  };
+  out.priced = { path: lines('path1'), bed: lines('bed1'), menu: entries('path1'), bed_menu: entries('bed1') };
+  w.setAreaNote('path1', 'Wood chips: <img src=x>');
+  out.priced.told = lines('path1');
+  out.priced.markup = w._getShapePolygon('path1').getTooltip().getContent().includes('<img');
+  w.setAreaNote('nobody', 'x');                      // taken away meanwhile
+  calls = [];
+  w.showAreaMenu({ originalEvent: at0 }, 'path1');
+  chosen('Details…');
+  out.priced.asked = called('onAreaDetails');
+  // A corner pulled out: the old price is not the new path's.
+  w.enterShapeEditMode('path1');
+  await wait(50);
+  const corner = w.shapeEditHandles[1].getLatLng(), from = px(corner.lat, corner.lng);
+  calls = [];
+  await drag(from, { x: from.x + 40, y: from.y });
+  out.priced.reshaped = { said: lines('path1'), sent: called('onShapeGeomChanged').length };
+  w.exitShapeEditMode();
+  // Drawn again at another height, it is still asked what it is made of.
+  w.loadShape({ shape_id: 'tall', shape_type: 'Garden Bed', kind_words: 'Bed', details: true, height_m: 1,
+                note: 'Gravel: about $5', points: [[LAT, LNG], [LAT, LNG + D * 0.2], [LAT + D * 0.1, LNG]] });
+  w.prompt = () => '1.5';
+  w.showAreaMenu({ originalEvent: at0 }, 'tall');
+  chosen('Set its height');
+  out.priced.tall = { said: lines('tall'), menu: entries('tall') };
+
   // ── A tree's label says what it is made into, and how wide ───────────────
   await design();
   const tree = w.structureMarkers[structNamed('existing_tree')]._pdExisting;

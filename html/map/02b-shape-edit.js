@@ -119,7 +119,8 @@
         shape_id: sh.id, points: sh.points.slice(), shape_type: sh.shapeType,
         label: sh.label, kind_words: sh.words, caster_kind: sh.casterKind,
         fill_color: sh.fillColor, stroke_color: sh.strokeColor,
-        fill_opacity: sh.fillOpacity, dash_array: sh.dashArray, height_m: tall
+        fill_opacity: sh.fillOpacity, dash_array: sh.dashArray, height_m: tall,
+        note: sh.note, details: sh.details
       });
     }
 

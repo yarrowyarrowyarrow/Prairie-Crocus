@@ -245,6 +245,11 @@ class TheDrawerInTheViewer(unittest.TestCase):
                          "another month came with its insects")
         self.assertEqual(i["back"], i["on"])
 
+    def test_an_animals_photograph_fits_its_row(self):
+        """V5.22. The drawer never said how large one is, so a downloaded
+        photograph came in at its own size and pushed the list sideways."""
+        self.assertEqual(self.r["insects"]["photo"], [[34, 34], [34, 34]])
+
     def test_a_creature_s_card_lights_its_plants(self):
         r = self.r
         self.assertTrue(r["fauna_card"])

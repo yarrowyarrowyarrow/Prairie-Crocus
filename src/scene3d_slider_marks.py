@@ -30,8 +30,10 @@ _TICK = QColor("#90a4ae")
 _DAY = QColor("#e0b84a")
 _NIGHT = QColor("#34495e")
 
-#: Height of the strip: a 4 px tick, a 3 px gap and one 12 px line of words.
-_STRIP_H = 20
+#: Where the words begin, under the ticks, and the strip's height: a line of
+#: words with its tails (at 20 the g of "grown" was cut, V5.22).
+_WORDS_AT = 6
+_STRIP_H = 23
 
 
 class MarkStrip(QWidget):
@@ -111,8 +113,8 @@ class MarkStrip(QWidget):
             if left is None:
                 continue
             p.setPen(_TEXT)
-            p.drawText(QRectF(left, 6, fm.horizontalAdvance(text) + 1,
-                              _STRIP_H - 6),
+            p.drawText(QRectF(left, _WORDS_AT, fm.horizontalAdvance(text) + 1,
+                              _STRIP_H - _WORDS_AT),
                        Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
                        text)
         p.end()

@@ -263,6 +263,20 @@ class TestScene3DWindow(unittest.TestCase):
                                              QSlider)) if w.isVisible()]
         return seen, [w.accessibleName() or w.text() for w in seen]
 
+    def test_the_sliders_words_are_not_cut(self):
+        """V5.22: the tail of the g in "grown" was."""
+        from PyQt6.QtGui import QFontMetrics
+        from src import scene3d_slider_marks as marks
+        win, _captured = self._window()
+        self._shown(win)
+        win.doors.fine_btn.click()
+        self._app.processEvents()
+        strips = win.findChildren(marks.MarkStrip)
+        self.assertEqual(len(strips), 3)
+        for s in strips:
+            self.assertGreaterEqual(s.height() - marks._WORDS_AT,
+                                    QFontMetrics(s.font()).height())
+
     def test_the_insects_can_be_switched_off(self):
         """V5.22 (F535), the owner: *"Include a toggle in the 3d preview to
         turn insects on/off"*. Behind ⚙ beside Detail, for the rows in sight

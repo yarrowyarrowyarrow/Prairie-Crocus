@@ -313,6 +313,74 @@ class TheFirstPage(Printed):
                          [s.words for s in self.first])
 
 
+class FromALandscapeYard(Printed):
+    """V5.22 (F534). The owner: "so I can use this app to estimate the cost of
+    gravel paths". What is bought by the load is on the shopping list, by the
+    cubic metre as it is measured and by the cubic yard as it is sold."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        from src import loose_ground
+        from tests.test_loose_ground import area, everything, outline, yard
+        cls.lg, cls.project = loose_ground, everything()
+        cls.said = printed(cls.project)
+        cls.ground = loose_ground.of(cls.project)
+        cls.cost = loose_ground.cost(cls.ground.cubic, loose_ground.prices(
+            cls.project["properties"]["site_config"]))
+        cls.alone = printed(yard(outline(), area("path", 1, 1, 10, 1.2,
+                                                 surface="gravel")))
+
+    def test_nothing_is_wrong_on_the_paper(self):
+        self.assertEqual(faults(self.said), [])
+        self.assertEqual(faults(self.alone), [])
+
+    def test_the_shopping_list_holds_every_row_and_its_price(self):
+        from src.sourcing import format_cost
+        words = section(self.said, "What to buy")
+        self.assertIn("From a landscape yard", words)
+        self.assertIn(self.lg.what_for(self.ground), words)
+        for row, dollars in self.lg.to_buy(self.ground, self.cost):
+            self.assertIn(row, words)
+            self.assertIn(format_cost(*dollars), words)
+        self.assertIn(self.lg.NOT_COUNTED, words)
+        self.assertIn(f"Gravel {format_cost(self.cost.low, self.cost.high)}",
+                      words)                          # in the total's own line
+        self.assertIn("at Edmonton landscape yards; prices vary by nursery, "
+                      "yard and year.", words)
+
+    def test_the_ground_page_lays_it(self):
+        words = section(self.said, "Get the ground ready")
+        for step in ("Lay the gravel path", "Lay the wood-chip path",
+                     "Spread the gravel after planting"):
+            self.assertIn(step, words)
+        self.assertLess(words.index("Lay the gravel path"),
+                        words.index("Spread the gravel after planting"))
+
+    def test_the_first_page_says_whose_prices_they_are(self):
+        self.assertRegex(section(self.said),
+                         r"Prices are an estimate: plants at [\w ]+ nurseries, "
+                         r"gravel at Edmonton landscape yards\.")
+
+    def test_a_path_alone(self):
+        """No plants yet: what to buy, what it costs, and no nursery."""
+        first, buy = section(self.alone), section(self.alone, "What to buy")
+        self.assertIn("Prices are an estimate: gravel at Edmonton landscape "
+                      "yards.", first)
+        self.assertIn("Gravel: 0.6–0.7 m³ (0.8–0.9 cubic yards)", buy)
+        self.assertNotIn("Where to buy", buy)
+        self.assertNotIn("nurser", buy)
+        self.assertNotIn("plants", buy)
+
+    def test_a_yard_with_no_gravel_goes_to_no_landscape_yard(self):
+        from tests.test_loose_ground import area, outline, plant, yard
+        said = " ".join(s.words for s in printed(yard(
+            outline(), area("bed", 1, 1, 5, 4), plant("Blanketflower", 2, 2))))
+        for gone in ("andscape yard", "ravel"):
+            self.assertNotIn(gone, said)
+        self.assertRegex(said, r"Prices are an estimate at [\w ]+ nurseries\.")
+
+
 class TheShoppingList(Printed):
 
     @classmethod

@@ -8,6 +8,9 @@ Both ask with these rows, made from ``yard_kinds``' table (``Kind.options``):
 a list for what has choices, a box for a number, a line for words. An option
 asked only of some answers (``Option.only``) shows while one of them is given,
 in its words: a path of gravel asks *Gravel to add*, one of flagstone nothing.
+
+A question an area never answered stays unanswered (P9): a bed from before
+*There now* was asked says *Not said*, and pressing OK does not make it lawn.
 """
 
 from __future__ import annotations
@@ -20,6 +23,9 @@ from PyQt6.QtWidgets import (
 
 from src import yard_kinds as yk
 
+#: The answer of an area nobody answered for, and of one this version has no
+#: words for.
+NOT_SAID, AS_IT_IS = "Not said", "As it is"
 #: Under the rows, what one of it costs (``loose_ground``).
 PRICE_STYLE = "color: #c8e6c9; font-size: 12px;"
 
@@ -27,13 +33,13 @@ PRICE_STYLE = "color: #c8e6c9; font-size: 12px;"
 def add_rows(form: QFormLayout, kind, said: Optional[Mapping] = None,
              changed: Optional[Callable] = None) -> dict:
     """A row for each of ``kind``'s options at the end of ``form``, holding
-    what was ``said`` or its default. Returns the boxes by the option's key;
-    ``changed`` is called whenever one is given another answer."""
+    what was ``said``, or its default where ``said`` does not name it. Returns
+    the boxes by the option's key; ``changed`` is called whenever one is given
+    another answer."""
     boxes = {}
     for opt in kind.options:
-        value = (said or {}).get(opt.key)
-        boxes[opt.key] = box = _box(opt, opt.default if value is None
-                                    else value)
+        boxes[opt.key] = box = _box(opt, (said or {}).get(opt.key,
+                                                          opt.default))
         form.addRow(opt.words + ":", box)
 
     def follow(*_):
@@ -67,6 +73,9 @@ def _follow(form: QFormLayout, kind, opt, boxes: Mapping) -> None:
 def _box(opt, value) -> QWidget:
     if opt.choices:
         box = QComboBox()
+        if all(value != one for one, _words in opt.choices):
+            box.addItem(AS_IT_IS if value not in (None, "") else NOT_SAID,
+                        value)
         for one, words in opt.choices:
             box.addItem(words, one)
         box.setCurrentIndex(max(0, box.findData(value)))

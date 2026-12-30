@@ -934,10 +934,16 @@ def has_details(feature: dict) -> bool:
 def answers_of(feature: dict) -> dict:
     """What a drawn area says of its kind's options: the default where it says
     nothing, and ``None`` where saying nothing is an answer (:data:`UNSAID`)."""
+    from src.design_safety import is_number
     k = kind_of(feature)
     props = (feature or {}).get("properties") or {}
-    return {o.key: props.get(o.key, None if o.key in UNSAID else o.default)
-            for o in (k.options if k is not None else ())}
+    out = {}
+    for o in (k.options if k is not None else ()):
+        said = props.get(o.key)
+        if said in (None, "") or not (o.choices or o.text or is_number(said)):
+            said = None if o.key in UNSAID else o.default
+        out[o.key] = said
+    return out
 
 
 def answered(feature: dict, answers: dict) -> dict:

@@ -110,6 +110,12 @@ const _GARDEN_CSS = [
   '#garden .arow:hover, #garden .arow:focus { border-color: #a5d6a7;',
   '  background: rgba(90,140,70,.22); outline: none; }',
   '#garden .arow .atext { display: flex; flex-direction: column; min-width: 0; }',
+  // (Until V5.22 nothing here said how large: a photograph came in at its own
+  // size, some 500 px, and pushed the drawer sideways.)
+  '#garden .athumb { flex: none; width: 34px; height: 34px; border-radius: 6px;',
+  '  overflow: hidden; background: #223126; text-align: center; line-height: 34px;',
+  '  font-size: 18px; }',
+  '#garden .athumb img { width: 34px; height: 34px; object-fit: cover; }',
   '#garden .how, #garden .cite { color: #b5c4ae; font-size: 12px; }',
   '#garden .rrow { padding: 3px 6px; border-radius: 6px; min-height: 24px; box-sizing: border-box; }',
   '#garden .rrow[data-open-fauna] { cursor: pointer; }',

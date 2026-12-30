@@ -365,6 +365,88 @@ class TheYardTab(unittest.TestCase):
                          ("path", "gravel", "Pathway"))
         self.assertEqual(d["height_m"], 0.0)
 
+    def _choose(self, key, box, value):
+        self.p.choose(key)
+        self._answer(box, value)
+
+    def _answer(self, box, value):
+        w = {**self.p._inputs, **self.p._shape, **self.p._pattern}[box]
+        if hasattr(w, "findData"):
+            w.setCurrentIndex(w.findData(value))
+        else:
+            w.setValue(value)
+
+    def _price(self):
+        return "" if self.p._price.isHidden() else self.p._price.text()
+
+    def test_how_deep_is_asked_of_a_loose_path(self):
+        """V5.22, F534: in the words of what it is made of, and of no path
+        that is laid stone by stone."""
+        form = self.p._form
+        self.p.choose("path")
+        deep = self.p._inputs["depth_cm"]
+        self.assertFalse(form.isRowVisible(deep))
+        self.assertNotIn("depth_cm", self.p.payload())
+        for surface, words in (("gravel", "Gravel to add"),
+                               ("wood_chips", "Wood chips to add")):
+            self._answer("surface", surface)
+            self.assertTrue(form.isRowVisible(deep))
+            self.assertEqual(form.labelForField(deep).text(), words + ":")
+            self.assertEqual(deep.accessibleName(), words)
+            self.assertEqual(self.p.payload()["depth_cm"], 10.0)
+        self._answer("surface", "pavers")
+        self.assertFalse(form.isRowVisible(deep))
+        self.assertNotIn("depth_cm", self.p.payload())
+
+    def test_what_a_path_costs_before_it_is_drawn(self):
+        """V5.22, F534, the owner: "so I can use this app to estimate the cost
+        of gravel paths"."""
+        self.p.choose("path")
+        self.assertEqual(self._price(), "")                 # flagstone
+        self._answer("surface", "gravel")
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ a m², "
+                                        "delivery apart$")
+        self._answer("place", "line")
+        self._answer("line_width", 1.0)
+        thin = self._price()
+        self.assertRegex(thin, r"^Gravel: about \$\d+–\$\d+ a metre, ")
+        self._answer("line_width", 2.0)
+        self.assertNotEqual(self._price(), thin)
+        self._answer("depth_cm", 0)
+        self.assertEqual(self._price(), "Nothing to buy")
+        self.assertEqual(self.p._inputs["depth_cm"].text(),
+                         "None, it is there already")
+        self._answer("surface", "flagstone")
+        self.assertEqual(self._price(), "")
+
+    def test_a_rectangles_price_is_the_whole_of_it(self):
+        self._choose("bed", "place", "rectangle")
+        self.assertEqual(self._price(), "")                 # wood chips
+        self._answer("covered", "gravel")
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+, "
+                                        "delivery apart$")
+        self._answer("how", "row")
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ each, ")
+
+    def test_an_answer_while_drawing_is_the_answer_drawn(self):
+        """V5.22: a path started as flagstone and then made gravel came down as
+        flagstone. The map is told again, and that it is the same thing in the
+        hand, so that its corners and the box being typed in are left alone."""
+        self.p.choose("path")
+        self.p._on_verb()
+        self.p.map_mode("shape")
+        self.assertNotIn("again", self.sent[-1][1])
+        self._answer("surface", "gravel")
+        self.assertEqual((self.sent[-1][1]["surface"],
+                          self.sent[-1][1]["again"]), ("gravel", True))
+        many = len(self.sent)
+        self._answer("depth_cm", 14)
+        self.assertEqual(len(self.sent), many + 1)
+        self.assertEqual(self.sent[-1][1]["depth_cm"], 14.0)
+        self.p.map_mode("none")                             # drawn, or Esc
+        self._answer("depth_cm", 9)
+        self.assertEqual(len(self.sent), many + 1)
+
     def test_a_building_follows_what_it_is_until_changed(self):
         self.p.choose("building")
         what = self.p._inputs["building"]
@@ -556,6 +638,18 @@ class WhatTheMapHandlersStore(unittest.TestCase):
                          ("canopy_footprint", "building", "garage", 4.0))
         self.assertTrue(props["cast_shade"])
         self.assertGreater(props["canopy_radius_m"], 0)
+
+    def test_a_size_typed_while_placing_keeps_the_keys(self):
+        """The map takes the keys for R when it is given a rectangle to put
+        down, and not while the form is being typed in (V5.22)."""
+        from src.controllers.mode import ModeController
+        payload = {**Y.drawn_props("bed"), "place": "rectangle",
+                   "place_length_m": 3, "place_width_m": 1}
+        for again, focus in ((False, 1), (True, 0)):
+            main = self._main()
+            ModeController(main)._enter_shape_mode(
+                dict(payload, **({"again": True} if again else {})))
+            self.assertEqual(main.map_widget.setFocus.call_count, focus)
 
     def test_an_area_from_site_features_is_not_given_a_kind(self):
         """An outline armed with no kind (as Site › Features' Draw building
