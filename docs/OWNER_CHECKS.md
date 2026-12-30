@@ -674,6 +674,10 @@ what it became is in [THE_SECOND_PARK.md](THE_SECOND_PARK.md).
   - Should see: gravel wherever you walk but on the two footbridges, the fire circle running into the paths with no line between, and a gravel floor under the pergola.
   - Wrong if: a floor is still stone slabs, the circle is a shade of its own beside the paths, or something else in the park is hard ground to you and should go. Say what.
   - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F537)
+- [ ] **From above; then 🚶 Walk → along the ring path south of the fire, between the rows of beds.** (V5.23: twenty-seven beds in the ground now, where the line above says fifteen.)
+  - Should see: five raised beds near the sidewalk with room round them, and beside them close rows of beds in the ground, half a metre apart, with every ring path and garden path open.
+  - Wrong if: a bed lies across a way you would walk, or the beds stand closer or wider apart than you meant. Say how far.
+  - From: [V5.23](plans/V5.23-the-second-parks-beds-closer.md) (F538)
 - [ ] **Season: Spring, then Fall → look at the orchard.**
   - Should see: white and blush blossom in May; in September fruit, and the leaves turning.
   - Wrong if: it is a cloud of one white, or all six trees look alike.

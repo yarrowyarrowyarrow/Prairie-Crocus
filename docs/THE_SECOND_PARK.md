@@ -1,27 +1,30 @@
 # The second example park: what was changed, and why it stands where it does
 
-*V5.21 (F530), 29 December 2026; gravel underfoot since V5.22 (F537), the day after.* **Look at a second example park** on
-the start screen is the first example park with the changes its owner asked for on those two days (word for word:
-[the first](feedback/2026-12-29-a-second-park.txt), [the second](feedback/2026-12-30-no-hardscaping-in-the-second-park.txt)).
+*V5.21 (F530), 29 December 2026; the day after, gravel underfoot (V5.22, F537) and the beds in the ground closer together
+(V5.23, F538).* **Look at a second example park** on the start screen is the first example park with the changes its owner
+asked for on those two days (word for word: [the park](feedback/2026-12-29-a-second-park.txt),
+[the gravel](feedback/2026-12-30-no-hardscaping-in-the-second-park.txt),
+[the closer beds](feedback/2026-12-30-denser-beds-and-the-data-jobs.txt)).
 The first park stays beside it as it was. What is not named here is the first park's, and
 [THE_EXAMPLE_PARK.md](THE_EXAMPLE_PARK.md) explains it.
 
 It is a worked example, not a plan the City has adopted. The numbers in brackets are the ones File → Print the Plan
 (PDF)… prints on *Your yard, place by place*.
 
-![Both parks from the same three places: the water, the beds, the green](plans/V5.22/two-parks.jpg)
+![Both parks from the same three places: the water, the beds, the green](plans/V5.23/two-parks.jpg)
 
 ## What was asked, and what it became
 
 | Asked | In the park |
 |---|---|
 | "The path of water that currently has 2 wooden path parts across I would like to be integrated into a proper rain garden/swale(?) design that is more clear from the visual" | A stone-lined swale (27) runs from the south fence into a planted rain garden (12), and a second one out of it to the hollow. The two wooden pieces are footbridges over them (28) |
-| "The garden beds should actually be in ground beds. The 5 nearest to the sidewalk can remain raised beds for accessibility" | Five raised (15), fifteen in the ground (16) |
+| "The garden beds should actually be in ground beds. The 5 nearest to the sidewalk can remain raised beds for accessibility" | Five raised (15), twenty-seven in the ground (16) |
+| "The in ground beds can be more dense (without obstructing a path) as the raised beds will be the accessible section" | Half a metre between two of them, where fifteen stood 1.1 to 1.6 m apart. No path is narrower |
 | "The patch of grass with one balsam poplar tree can be altered to include some other orchard style fruit trees (apple, pear, plum, cherry)" | Two apples (32), two pears (31), a plum (35), a sour cherry (34) |
 | "This area can also include a pergola or cabana" | A pergola of 4 by 3 m (33), two benches under it, a short way in (21) |
 | "The example park design 2 should not include hardscaping. replace with gravel" | The fire circle (22) and the floor under the pergola (20) were flagstone and are gravel, like the paths. Only the two footbridges are boards: the water runs under them |
 
-![The rain garden from its first bridge, the orchard in May, the pergola, and the whole park grown](plans/V5.22/the-second-park.jpg)
+![The rain garden from its first bridge, the orchard in May, the pergola, and the whole park grown](plans/V5.23/the-second-park.jpg)
 
 ## The water
 
@@ -48,10 +51,18 @@ and marsh hedge nettle are new.
 
 ## The beds
 
-The same twenty places, pointing at the fire. The five nearest the sidewalk stand 3.6 to 8 m from the lot's west edge, and
-the next one 8.3 m. As in the first park the inner row's are 60 cm high (two), to garden at from a wheelchair, and the outer
-row's 90 cm (three), to garden at standing. A bed in the ground takes up the room its frame had, so it is a little larger:
-2.4 m² for 2.2.
+The same two rows, pointing at the fire.
+
+**Five raised, the nearest the sidewalk**, 3.6 to 8 m from the lot's west edge. As in the first park the inner row's are 60 cm
+high (two), to garden at from a wheelchair, and the outer row's 90 cm (three), to garden at standing. They keep the gravel
+they had round them: 1.2 m between two of them, and 2 m on the side of the other beds.
+
+**Twenty-seven in the ground**, five side by side in each eighth of the outer row and four in the inner one: 55 m² of soil
+where there were 36. Each is 2 m long with an end on a ring path, and at most 1.2 m wide, so that its middle is reached from
+either side without a foot in the bed. Half a metre between two is room for a person and a bucket and not for a wheelbarrow,
+which stands on the ring path (1.2 m) or a garden path (1.5 m). Extension guides ask for the same: 45 to 60 cm between beds,
+1.2 m where a wheelchair or a barrow goes, and no bed wider than 1.2 m ([where that was
+read](plans/V5.23-the-second-parks-beds-closer.md#what-is-there-now)).
 
 ## The orchard
 
@@ -72,22 +83,23 @@ a yard that wants one.
 | | First park | Second park |
 |---|---|---|
 | Plants | 2,347 of 106 kinds | 2,464 of 109 kinds |
-| Covered once grown | 1,230 of 1,548 m² | 1,228 of 1,550 m² |
+| Covered once grown | 1,230 of 1,548 m² | 1,230 of 1,569 m² |
 | Plants, at a nursery | $23,904 to $48,906 | $24,823 to $50,744 |
 | Structures | $3,835 to $28,310 | $4,675 to $35,820 |
-| Gravel underfoot, 15 cm deep, delivered | $5,458 to $9,587 for 385 m²; its flagstone circle has no price here | $6,847 to $12,123 for 481 m² |
+| Gravel underfoot, 15 cm deep, delivered | $5,458 to $9,587 for 385 m²; its flagstone circle has no price here | $6,545 to $11,492 for 466 m² |
 | A dry week in the first summer | 16,360 L | 17,150 L |
-| Hours a year, once filled in | 434 to 901 | 336 to 699 |
+| Hours a year, once filled in | 434 to 901 | 341 to 709 |
 
 **The hours are not really fewer.** The app counts a raised bed's own gardening, about 12 hours a year for one this size, and
-nothing for a bed in the ground that is left open, for it cannot tell what will grow there. Fifteen food beds want about as
-much of somebody's time in the ground as in a frame: some 180 hours a year that the second column leaves out.
+nothing for a bed in the ground that is left open, for it cannot tell what will grow there. Twenty-seven food
+beds want about as much of somebody's time in the ground as in a frame: some 300 hours a year that the second column leaves
+out, which makes this the park that asks for more.
 
 ## What this park does not settle
 
 - **Whether anything may be dug here.** That needs the City's word and an engineer's: how fast this ground drains, and
   whether the bank can take water let into the ground 10 m behind it. No figure in this design answers either.
-- **Three of the beds** and the second swale stand inside the City's ten metres.
+- **Five of the beds in the ground**, one of them by its edge only, and the second swale stand inside the City's ten metres.
 - **Which gravel.** Crushed stone packs down and carries a wheelchair; round pebbles roll. Five of the beds are raised for
   people who may come in one. The price above has room for either.
 - **Who prunes and picks.**
