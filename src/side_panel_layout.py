@@ -110,6 +110,8 @@ def placement_tab(main) -> QWidget:
     from src import yard_overview
     main.yard_palette.buildings_here = (
         lambda: yard_overview.buildings_here(main._project))
+    main.yard_palette.site = lambda: ((main._project or {}).get(
+        "properties") or {}).get("site_config")
     main._placement_tabs = inner
     return inner
 

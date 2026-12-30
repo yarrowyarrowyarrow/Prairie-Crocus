@@ -19,13 +19,16 @@ conversion on open and the scripting API store a kind the same way.
 
 from __future__ import annotations
 
+import math
+
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QColorDialog, QComboBox, QDoubleSpinBox, QFormLayout, QFrame, QLabel,
-    QLineEdit, QPushButton, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from src import option_form
 from src import yard_kinds as yk
 from src.list_photos import GROUND
 from src.yard_rows import YardTree, words_of
@@ -92,6 +95,9 @@ class YardPalette(QWidget):
         #: Asked as the Building form opens: the keys of the buildings on the
         #: map (``yard_overview.buildings_here``). The app gives it.
         self.buildings_here = None
+        #: Asked for a price: the design's ``site_config``. The app gives it.
+        self.site = None
+        self._making = False            # the form is being made (V5.22)
         self._colours = {}
         root = QVBoxLayout(self)
         root.setContentsMargins(4, 4, 4, 4)
@@ -126,6 +132,8 @@ class YardPalette(QWidget):
         box.addWidget(self._name)
         box.addWidget(self._about)
         box.addWidget(self._form_box)
+        self._price = option_form.price_line()           # V5.22, F534
+        box.addWidget(self._price)
         # Under Scan this area (V3.81): its status line and, with Advanced
         # tools on, the imports and settings that were Site › Features'
         # (``set_scan_extras``).
@@ -301,6 +309,7 @@ class YardPalette(QWidget):
             self._form.removeRow(0)
         self._inputs = {}
         self._tree_form = self._fruit_form = None
+        option_form.say(self._price, "")
         if self._scan_extras is not None:
             self._scan_extras.setVisible(key == "scan")
         if self._water_extras is not None:
@@ -319,8 +328,14 @@ class YardPalette(QWidget):
         self._verb.setAccessibleName(
             f"{yk.VERB_WORDS[kind.verb]}: {kind.words}")
         self._shape = {}
-        for opt in kind.options:
-            self._add_option(kind, opt)
+        self._making = True
+        self._inputs = option_form.add_rows(
+            self._form, kind, {"building": self._next_building()},
+            self._form_changed)
+        for key, follow in (("building", self._on_building),
+                            ("hedge_kind", self._on_hedge)):
+            if key in self._inputs:
+                self._inputs[key].currentIndexChanged.connect(follow)
         self._on_building()             # its height, now that there is a box
         self._pattern = {}
         if kind.verb == yk.AREA:
@@ -335,6 +350,8 @@ class YardPalette(QWidget):
         if kind.verb == yk.OBJECT and not _object_def(kind).get("on_wall") \
                 or kind.verb == yk.AREA and kind.key != "custom":
             self._add_pattern(kind)
+        self._making = False
+        self._say_price()
         # While the map is placing a kind chosen here, choosing another
         # switches what the next click puts down (V3.78, F294), as the plant
         # list has since V2.99. Until then the map stayed armed with the last
@@ -387,6 +404,44 @@ class YardPalette(QWidget):
         if self._armed_mode is not None:
             self._on_verb()
 
+    def _form_changed(self, *_) -> None:
+        """Another answer in the form: its price, and what the map puts down
+        next. Until V5.22 the map went on with the form as it was when its
+        button was pressed, so a path started as flagstone and then made
+        gravel came down as flagstone. The corners down stay
+        (``sameToolAgain``), and so does the box being typed in."""
+        if self._making:
+            return
+        self._say_price()
+        if self._armed_mode is not None:
+            self._on_verb(again=True)
+
+    def _say_price(self) -> None:
+        """What a path of gravel or wood chips costs, or a bed under gravel,
+        as the form says it: by the metre along a line, by the square metre of
+        an outline, or the whole of a rectangle or a circle (V5.22, F534)."""
+        kind, words = self.kind(), ""
+        if kind is not None and self._shape:
+            from src.loose_ground import words_per
+            words = words_per(yk.drawn_props(kind.key, **self.options()),
+                              *self._one_of_it(),
+                              self.site() if self.site is not None else None)
+        option_form.say(self._price, words)
+
+    def _one_of_it(self) -> tuple:
+        """The ground a price is for, m², and the words for it."""
+        size = {key: self._shape[key].value()
+                for key in ("length", "width", "across", "line_width")}
+        if self._place == "line":
+            return size["line_width"], "a metre"
+        if self._place == "outline":
+            return 1.0, "a m²"
+        m2 = size["length"] * size["width"]
+        if self._place == "circle":
+            half = 0.5 if self._shape["part"].currentData() else 1.0
+            m2 = math.pi * (size["across"] / 2.0) ** 2 * half
+        return m2, "" if self.pattern()["kind"] == "single" else "each"
+
     def _tree_payload(self) -> tuple:
         """``(signal, payload)`` for the Tree row: a circle the crown's size
         placed as an existing tree, or its outline drawn as a tree canopy."""
@@ -413,31 +468,6 @@ class YardPalette(QWidget):
             sd["tree_species"] = props["tree_species"]
         return self.place_object_requested, sd
 
-    def _add_option(self, kind, opt) -> None:
-        if opt.choices:
-            w = QComboBox()
-            for value, words in opt.choices:
-                w.addItem(words, value)
-            first = (self._next_building() if opt.key == "building"
-                     else opt.default)
-            w.setCurrentIndex(max(0, w.findData(first)))
-            if opt.key == "building":
-                w.currentIndexChanged.connect(self._on_building)
-            if opt.key == "hedge_kind":
-                w.currentIndexChanged.connect(self._on_hedge)
-        elif opt.text:
-            w = QLineEdit()
-        else:
-            w = QDoubleSpinBox()
-            w.setRange(opt.lo, opt.hi)
-            w.setSingleStep(opt.step or 0.5)
-            w.setDecimals(2 if (opt.step or 0.5) < 0.5 else 1)
-            w.setSuffix(f" {opt.unit}" if opt.unit else "")
-            w.setValue(float(opt.default or opt.lo))
-        w.setAccessibleName(opt.words)
-        self._inputs[opt.key] = w
-        self._form.addRow(opt.words + ":", w)
-
     def _add_shape(self, kind) -> None:
         """*Place it as* (V3.75): the outline drawn corner by corner, or a
         rectangle or a circle of the size typed, put down whole with a click.
@@ -463,6 +493,7 @@ class YardPalette(QWidget):
         for key in ("length", "width", "across", "line_width"):
             box = self._shape[key]
             self._form.addRow(box.accessibleName() + ":", box)
+            box.valueChanged.connect(self._form_changed)
         # Half of the circle (V4.37, F375, the owner: "this can be added
         # within the circle option").
         from src.yard_patterns import CIRCLE_PARTS
@@ -477,6 +508,8 @@ class YardPalette(QWidget):
         part.currentIndexChanged.connect(self._on_pattern)
         place.setCurrentIndex(max(0, place.findData(self._place)))
         place.currentIndexChanged.connect(self._on_place)
+        for box in (part, place):
+            box.currentIndexChanged.connect(self._form_changed)
         self._on_place()
 
     @staticmethod
@@ -528,6 +561,9 @@ class YardPalette(QWidget):
         self._form.addRow("Gap:", gap)
         self._form.addRow("Long side:", turn)
         how.currentIndexChanged.connect(self._on_pattern)
+        for box in (how, arc, turn):
+            box.currentIndexChanged.connect(self._form_changed)
+        gap.valueChanged.connect(self._form_changed)
         self._on_pattern()
 
     def _on_pattern(self, *_) -> None:
@@ -632,6 +668,7 @@ class YardPalette(QWidget):
             w.setDecimals(1)
             w.setValue(float(sd.get(key) or 1.0))
             w.setAccessibleName(words)
+            w.valueChanged.connect(self._form_changed)
             self._inputs[key] = w
             self._form.addRow(words + ":", w)
 
@@ -662,15 +699,8 @@ class YardPalette(QWidget):
 
     def options(self) -> dict:
         """What is set for the chosen kind, by option key."""
-        out = {}
-        for key, w in self._inputs.items():
-            if isinstance(w, QComboBox):
-                out[key] = w.currentData()
-            elif isinstance(w, QLineEdit):
-                out[key] = w.text().strip()
-            else:
-                out[key] = round(w.value(), 2)
-        return out
+        return {key: option_form.value_of(box)
+                for key, box in self._inputs.items()}
 
     # ── The verb ─────────────────────────────────────────────────────────────
 
@@ -701,6 +731,8 @@ class YardPalette(QWidget):
                           props, element_type="custom_shape")}),
                       # And a rain garden's ticks (V5.21).
                       "dug": yk.is_dug({"properties": dict(
+                          props, element_type="custom_shape")}),
+                      "details": yk.has_details({"properties": dict(
                           props, element_type="custom_shape")})})
         props.update(self.placing())
         pattern = self.pattern()
@@ -711,9 +743,10 @@ class YardPalette(QWidget):
     def path_line(self, payload: dict) -> dict:
         """What the line tool is handed for a path drawn along its middle:
         the line's look while it is drawn and, for ``path_line.store``, the
-        surface and the width (V3.82, F291)."""
+        surface, how deep it is laid and the width (V3.82, F291)."""
         return {"style": "path", "kind": "path", "path_line": True,
                 "surface": payload.get("surface"),
+                "depth_cm": payload.get("depth_cm"),
                 "color": payload.get("stroke_color") or "#5d4037",
                 "width_m": round(self._shape["line_width"].value(), 2)}
 
@@ -751,7 +784,9 @@ class YardPalette(QWidget):
         elsewhere that says *Draw a bed* means it (V5.09, F417)."""
         self._on_verb()
 
-    def _on_verb(self) -> None:
+    def _on_verb(self, _checked: bool = False, *, again: bool = False) -> None:
+        """Put the chosen thing in the hand; ``again`` when it is there and
+        only its form changed, which leaves the keys to the form."""
         key = self.row_key()
         if key == "scan":
             self._armed_mode = None
@@ -771,6 +806,8 @@ class YardPalette(QWidget):
         if kind is None:
             return
         payload = self.payload()
+        if again:
+            payload["again"] = True
         if self.pattern()["kind"] == "fill":
             self._armed_mode = "fill"
             self.fill_requested.emit(self.fill_spec(kind, payload))

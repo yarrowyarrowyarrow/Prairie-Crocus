@@ -49,7 +49,7 @@ from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
 from src import accessible_names, address_flow, data_sources_flow, drawing_flow
 from src import feedback_flow, keyboard_help, tree_edit_flow
-from src import selection_move, tree_details
+from src import area_details, selection_move, tree_details
 from src import indicator_style, target_size
 from src import month_tasks, onboarding_flow, start_flow, status_line
 from src.yard_overview import bed_area_m2
@@ -775,6 +775,8 @@ class MainWindow(QMainWindow):
             lambda *a: tree_edit_flow.on_existing_feature_foliage(self, *a))
         b.existing_tree_details.connect(                # V3.81, F276
             lambda *a: tree_details.open_for(self, *a))
+        b.area_details.connect(                         # V5.22, F534
+            lambda shape_id: area_details.open_for(self, shape_id))
         from src import yard_pattern_flow               # V3.82, F290
         b.yard_pattern_placed.connect(
             lambda payload: yard_pattern_flow.on_placed(self, payload))

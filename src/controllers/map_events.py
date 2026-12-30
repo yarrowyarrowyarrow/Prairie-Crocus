@@ -418,11 +418,9 @@ class MapEventRouter:
                 fol = getattr(self._main, "_tree_canopy_foliage", None)
                 if fol:
                     props["tree_foliage"] = fol
-        self._main._project["features"].append({
-            "type": "Feature",
-            "geometry": {"type": "Polygon", "coordinates": [ring]},
-            "properties": props,
-        })
+        area = {"type": "Feature", "properties": props,
+                "geometry": {"type": "Polygon", "coordinates": [ring]}}
+        self._main._project["features"].append(area)
         what = label or cfg.get("kind_words") or shape_type
         self._main._push_undo({
             "action": "place_custom_shape",
@@ -434,11 +432,10 @@ class MapEventRouter:
         self._main._set_mode_label("Ready")
         area_str = f"{area_m2:.1f} m²" if area_m2 < 10000 else f"{area_m2/10000:.2f} ha"
         extra = f", {height_m:.1f} m tall — casts shade" if casts_shade else ""
-        # A lawn zone's "converted so far" line went with the zones (V3.82,
-        # F292): a bed says whether it is on lawn now.
+        from src.area_details import priced             # V5.22, F534
+        price = priced(self._main, area)
         self._main.statusBar().showMessage(
-            f"{what} added ({area_str}{extra})", 3000
-        )
+            f"{what} added ({area_str}{extra}){price}", 9000 if price else 3000)
         if casts_shade:
             self._refresh_shade_if_active()   # new caster updates a live overlay
 
@@ -487,8 +484,11 @@ class MapEventRouter:
         """A drawn/imported shape's outline was dragged in edit mode — update the
         project geometry and refresh a live shade overlay so the shadow follows
         the edited footprint. Thin wrapper over project.update_shape_geometry."""
+        from src.area_details import priced
+        from src.naming_flow import area
         from src.project import update_shape_geometry
         if update_shape_geometry(self._main._project, shape_id, points):
+            priced(self._main, area(self._main._project, [shape_id]) or {})
             self._main._mark_modified()
         self._refresh_shade_if_active()
 

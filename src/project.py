@@ -156,6 +156,8 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         return None
     # canopy_footprint carries a height (it casts shade); plain shapes default
     # to 0. `or 0.0` coalesces a demoted shape's explicit None height.
+    from src import yard_kinds
+    from src.loose_ground import words_for
     return {
         "points": points,
         "shape_id": props.get("shape_id"),
@@ -175,6 +177,10 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         "planted": _is_planted_area(feature),
         # A rain garden: ticks inside its edge say it goes down (V5.21).
         "dug": _is_dug(feature),
+        # What it costs, under the pointer, and whether its right-click asks
+        # what it is made of (V5.22, src/area_details.py).
+        "note": words_for(feature),
+        "details": yard_kinds.has_details(feature),
     }
 
 
@@ -196,9 +202,10 @@ def scans_word(props: dict) -> bool:
 
 def kind_words(feature: dict) -> str:
     """What the map writes on a drawn area with no name of its own: "House",
-    "Raised bed, 30 cm", "Path: flagstone". Asked for one still being drawn too
-    (``controllers/mode.py``), which had said "Building" until the map was next
-    drawn afresh (V5.13)."""
+    "Raised bed, 30 cm", "Path: flagstone", and "Bed: gravel" where gravel
+    covers it (V5.22; wood chips go unsaid). Asked for one still being drawn
+    too (``controllers/mode.py``), which had said "Building" until the map was
+    next drawn afresh (V5.13)."""
     from src import yard_kinds
     k = yard_kinds.kind_of(feature)
     if k is None:
@@ -213,6 +220,9 @@ def kind_words(feature: dict) -> str:
         opt = yard_kinds.option(k, "surface")
         words += ": " + dict(opt.choices).get(props["surface"],
                                               props["surface"]).lower()
+    if (yard_kinds.option(k, "covered") is not None
+            and yard_kinds.covered_with(feature) == yard_kinds.GRAVEL):
+        words += ": gravel"
     return words
 
 

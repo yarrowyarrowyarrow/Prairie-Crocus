@@ -151,6 +151,11 @@ PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
 WOOD_CHIPS, GRAVEL = "wood_chips", "gravel"
 COVERS = ((WOOD_CHIPS, "Wood chips"), (GRAVEL, "Gravel"))
 COVERED = Option("covered", "Covered with", COVERS, WOOD_CHIPS)
+#: A mulched area under gravel on the map: the brown is the wood chips'.
+GRAVEL_COLOURS = ("#a9a59c", "#6b675f")
+#: Asked of an area, not answering them means something: a bed from before
+#: V3.82 is read as it was, and a converted path has its kind's own look.
+UNSAID = ("now", "surface")
 #: How deep a new path is laid, base and all: garden guides say 10 to 15 cm.
 PATH_DEPTH_CM = 10.0
 TO_ADD = Option("depth_cm", "{surface} to add", default=PATH_DEPTH_CM,
@@ -893,6 +898,8 @@ def drawn_props(key: str, **options) -> dict:
                 what, k.colours[0])
         return props
     fill, stroke, opacity, dash = k.colours
+    if key == "mulch" and props.get("covered") == GRAVEL:
+        fill, stroke = GRAVEL_COLOURS
     props.update({
         "element_type": "custom_shape",
         "shape_type": k.legacy_shape or k.words,
@@ -910,3 +917,37 @@ def drawn_props(key: str, **options) -> dict:
                                   or BUILDING_HEIGHT_M.get(kind, 2.4))
         props.update({"element_type": "canopy_footprint", "cast_shade": True})
     return props
+
+
+def has_details(feature: dict) -> bool:
+    """Whether a drawn area has something about it to change once it is on the
+    map (``src/area_details.py``): what a path is made of, what covers a bed.
+    A building's height has a line of its own in the menu."""
+    k = kind_of(feature)
+    return (k is not None and k.verb == AREA and bool(k.options)
+            and k.key != "building")
+
+
+def answers_of(feature: dict) -> dict:
+    """What a drawn area says of its kind's options: the default where it says
+    nothing, and ``None`` where saying nothing is an answer (:data:`UNSAID`)."""
+    k = kind_of(feature)
+    props = (feature or {}).get("properties") or {}
+    return {o.key: props.get(o.key, None if o.key in UNSAID else o.default)
+            for o in (k.options if k is not None else ())}
+
+
+def answered(feature: dict, answers: dict) -> dict:
+    """The properties of a drawn area with its options answered anew, as
+    :func:`drawn_props` stores them: an option no longer asked goes, and the
+    map's colours follow unless a person chose others."""
+    k = kind_of(feature)
+    props = (feature or {}).get("properties") or {}
+    asked = {o.key for o in k.options}
+    was = drawn_props(k.key, **{key: props[key] for key in asked
+                                if key in props})
+    out = {key: value for key, value in props.items() if key not in asked}
+    for key, value in drawn_props(k.key, **answers).items():
+        if key in asked or key == "kind" or props.get(key) == was.get(key):
+            out[key] = value
+    return out

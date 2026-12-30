@@ -104,13 +104,14 @@ def crosses_itself(ring: list) -> bool:
 
 def feature(points: list, config: dict) -> Optional[dict]:
     """A path area for the line ``points`` with the Yard tab's ``config`` (its
-    surface and width), or ``None`` when it has no outline or crosses
-    itself."""
+    surface, how deep it is laid and its width), or ``None`` when it has no
+    outline or crosses itself."""
     width = float(config.get("width_m") or WIDTH_M)
     ring = strip(points, width)
     if ring is None or crosses_itself(ring):
         return None
-    props = yard_kinds.drawn_props("path", surface=config.get("surface"))
+    props = yard_kinds.drawn_props("path", surface=config.get("surface"),
+                                   depth_cm=config.get("depth_cm"))
     props.update({"shape_id": f"shape_{uuid.uuid4().hex[:12]}",
                   "label": config.get("label") or "",
                   "area_m2": round(yard_kinds.ring_area_m2(ring), 1),
@@ -132,8 +133,11 @@ def store(main, points: list) -> bool:
     if f is not None:
         main._project.setdefault("features", []).append(f)
         main._mark_modified()
+        from src.loose_ground import words_for           # V5.22, F534
+        price = words_for(f)
         words = (f"Path drawn: {f['properties']['area_m2']:.1f} m², "
-                 f"{f['properties']['width_m']:g} m wide")
+                 f"{f['properties']['width_m']:g} m wide"
+                 + (f". {price}" if price else ""))
     else:
         words = ("A path that crosses itself is not kept: draw it again "
                  "without crossing")
@@ -142,5 +146,5 @@ def store(main, points: list) -> bool:
         persistence.render_project_to_map()
     if hasattr(main, "_set_mode_label"):
         main._set_mode_label("Ready")
-    main.statusBar().showMessage(words, 5000)
+    main.statusBar().showMessage(words, 9000)
     return f is not None

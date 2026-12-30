@@ -52,6 +52,7 @@
       if (!poly || !poly._shape) return;
       var sh = poly._shape;
       sh.areaM2 = _polygonArea(sh.points);
+      sh.note = '';                    // Python answers with the new (setAreaNote)
       nameTheAreaAgain(sh.id, poly);                    // 11c-label-room.js
       orderGround();                                    // 05j-plants-first.js
       if (poly.getTooltip()) poly.setTooltipContent(areaTip(sh));
@@ -64,7 +65,17 @@
       return '<b>' + escH(sh.label || sh.words || sh.shapeType) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(size) +
         (sh.heightM > 0 ? '<br>Casts shade — ' + escH(String(sh.heightM)) + ' m tall' : '') +
+        (sh.note ? '<br>' + escH(sh.note) : '') +
         '<br>Click to edit outline · right-click for more</span>';
+    }
+
+    // What a path or a gravel bed costs, worked out by Python once it is drawn
+    // or reshaped (V5.22, src/area_details.py).
+    function setAreaNote(id, words) {
+      var poly = _getShapePolygon(id);
+      if (!poly || !poly._shape) return;
+      poly._shape.note = words;
+      if (poly.getTooltip()) poly.setTooltipContent(areaTip(poly._shape));
     }
 
     // Its right-click menu (V5.13, F488), as an object, a line and the outline
@@ -78,6 +89,9 @@
                    action: function() { enterShapeEditMode(id); } },
                  { label: '🏷 Name it…',                  // Python asks (naming_flow.py)
                    action: function() { askBoundaryName([id], sh.label); } });
+      if (sh.details)                              // what it is made of (V5.22)
+        items.push({ label: '📝 Details…',
+                     action: function() { if (bridge) bridge.onAreaDetails(id); } });
       if (sh.heightM > 0)
         items.push({ label: '↕ Set its height…', action: function() { _askAreaHeight(sh); } });
       items.push('sep', {

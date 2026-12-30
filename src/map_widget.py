@@ -8,6 +8,7 @@ MapWidget methods below, which build their JS via the typed builders in
 point, add a builder there and a thin method here.
 """
 
+import json
 import os
 import sys
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSlot, pyqtSignal, QUrl, QTimer
@@ -50,6 +51,14 @@ def _err(msg: str) -> None:
         sys.stderr.flush()
     except Exception:
         pass
+
+
+def _read(text: str):
+    """What the page sent, or ``None`` when it cannot be read."""
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return None
 
 
 class MapBridge(QObject):
@@ -164,6 +173,7 @@ class MapBridge(QObject):
     shape_removed = pyqtSignal(str)                                 # id
     shape_height_changed = pyqtSignal(str, float)                  # id, heightM
     shape_geom_changed = pyqtSignal(str, list)                     # id, points [[lat,lng],…]
+    area_details = pyqtSignal(str)               # V5.22: what it is made of
 
     # Polyculture removal signal
     polyculture_removed = pyqtSignal(str, float, float)                   # polycultureName, centerLat, centerLng
@@ -233,21 +243,15 @@ class MapBridge(QObject):
 
     @pyqtSlot(str, str, str)
     def onBoundaryComplete(self, bid: str, coords_json: str, color: str):
-        import json
-        try:
-            coords = json.loads(coords_json)
+        coords = _read(coords_json)
+        if coords is not None:
             self.boundary_complete.emit(bid, coords, color)
-        except Exception:
-            pass
 
     @pyqtSlot(str, str)
     def onBoundaryGeomChanged(self, bid: str, coords_json: str):
-        import json
-        try:
-            coords = json.loads(coords_json)
+        coords = _read(coords_json)
+        if coords is not None:
             self.boundary_geom_changed.emit(bid, coords)
-        except Exception:
-            pass
 
     @pyqtSlot(str, str, bool, bool, bool)
     def onBoundaryPropsChanged(self, bid: str, color: str, show_lengths: bool,
@@ -261,30 +265,19 @@ class MapBridge(QObject):
 
     @pyqtSlot(str, str)
     def onBoundaryNameRequested(self, ids_json: str, current: str):
-        import json
-        try:
-            ids = [str(i) for i in json.loads(ids_json or "[]")]
-        except Exception:
-            return
+        ids = [str(i) for i in _read(ids_json) or []]
         if ids:
             self.boundary_name_requested.emit(ids, current or "")
 
     @pyqtSlot(str, str)
     def onMeasurementAdded(self, measure_id: str, coords_json: str):
-        import json
-        try:
-            coords = json.loads(coords_json)
-        except Exception:
-            return
-        self.measurement_added.emit(measure_id, coords)
+        coords = _read(coords_json)
+        if coords is not None:
+            self.measurement_added.emit(measure_id, coords)
 
     @pyqtSlot(str)
     def onMeasurementsRemoved(self, ids_json: str):
-        import json
-        try:
-            ids = [str(i) for i in json.loads(ids_json or "[]")]
-        except Exception:
-            return
+        ids = [str(i) for i in _read(ids_json) or []]
         if ids:
             self.measurements_removed.emit(ids)
 
@@ -464,6 +457,10 @@ class MapBridge(QObject):
     def onShapeRemoved(self, shape_id: str):
         self.shape_removed.emit(shape_id)
 
+    @pyqtSlot(str)
+    def onAreaDetails(self, shape_id: str):
+        self.area_details.emit(shape_id)
+
     @pyqtSlot(str, float)
     def onShapeHeightChanged(self, shape_id: str, height_m: float):
         self.shape_height_changed.emit(shape_id, height_m)
@@ -473,12 +470,9 @@ class MapBridge(QObject):
         """A drawn/imported shape's outline was dragged in edit mode — relay the
         new ring so the project geometry (and its shadow) can update. Mirrors
         onBoundaryGeomChanged."""
-        import json
-        try:
-            points = json.loads(points_json)
+        points = _read(points_json)
+        if points is not None:
             self.shape_geom_changed.emit(shape_id, points)
-        except Exception:
-            pass
 
     # ── Contour slots ─────────────────────────────────────────────────────────
 
@@ -931,6 +925,10 @@ class MapWidget(QWebEngineView):
     def load_shape(self, shape_def: dict):
         """Load a custom shape from a saved project."""
         self.run_js(map_js.load_shape(shape_def))
+
+    def set_area_note(self, shape_id: str, words: str):
+        """What an area costs, under the pointer (V5.22)."""
+        self.run_js(map_js.set_area_note(shape_id, words))
 
     def set_structures_visible(self, visible: bool):
         self.run_js(map_js.set_structures_visible(visible))

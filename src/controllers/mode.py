@@ -124,8 +124,10 @@ class ModeController:
         self._main.map_widget.set_shape_mode(shape_config)
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(shape_mode_words(shape_config))
-        if shape_config.get("place") in ("rectangle", "circle"):
-            # The next press is on the map, and R turns it there (V3.75).
+        if (shape_config.get("place") in ("rectangle", "circle")
+                and not shape_config.get("again")):
+            # The next press is on the map, and R turns it there (V3.75); not
+            # while a size is being typed in the form (V5.22).
             self._main.map_widget.setFocus()
 
 

@@ -418,6 +418,7 @@
         areaM2: areaM2,
         heightM: heightM, planted: !!cfg.planted,       // ground plants stand in (05h)
         boards: cfg.kind === 'deck',                    // solid over a swale (05k)
+        note: cfg.note || '', details: !!cfg.details,   // its price, its Details… (02b)
         casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 

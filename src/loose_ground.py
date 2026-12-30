@@ -388,26 +388,40 @@ def sentence(cost: Cost) -> str:
             f"{load_words(cost.loads)}, {cost.note}. {NOT_COUNTED}")
 
 
+def _takes(feature: Mapping, m2: float) -> Optional[dict]:
+    """What ``m2`` of a path of gravel or wood chips takes, or of a bed under
+    gravel; nothing for a path with nothing to add, and ``None`` for anything
+    else (a bed's wood chips are said with the whole design's)."""
+    made = path_of(feature)
+    if made is not None:
+        return path_cubic(*made, m2)
+    return ({GRAVEL: cover_cubic(m2)}
+            if yk.covered_with(feature) == GRAVEL else None)
+
+
 def words_for(feature: Mapping, site_config: Optional[Mapping] = None) -> str:
     """What one path of gravel or wood chips, or one bed under gravel, costs
     by itself: "Gravel: about $130–$240, delivery apart"; "" for anything
-    else, and for a path with nothing to add."""
-    made = path_of(feature)
-    if made is None and yk.covered_with(feature) != GRAVEL:
+    else, and for a path with nothing to add. Where it is says the prices,
+    unless ``site_config`` does."""
+    rings = yk.footprint_rings(feature)
+    cubic = _takes(feature, sum(yk.ring_area_m2(r) for r in rings))
+    if not cubic or not rings:
         return ""
-    m2 = sum(yk.ring_area_m2(r) for r in yk.footprint_rings(feature))
-    return _price_words({GRAVEL: cover_cubic(m2)} if made is None
-                        else path_cubic(*made, m2), prices(site_config))
+    lng, lat = rings[0][0][:2]
+    return _price_words(cubic, prices(
+        site_config or {"latitude": lat, "longitude": lng}))
 
 
-def words_per(surface: str, deep_cm: Optional[float], m2: float, each: str,
+def words_per(props: Mapping, m2: float, each: str = "",
               site_config: Optional[Mapping] = None) -> str:
-    """Before anything is drawn, for ``m2`` of it: "Gravel: about $9–$17 a
-    metre, delivery apart". ``deep_cm`` is ``None`` for a bed's cover, and
-    ``each`` says what the area is of ("a metre", "")."""
-    if deep_cm is not None and deep_cm <= 0:
+    """The same before it is drawn, for ``m2`` of what ``props`` say
+    (``yard_kinds.drawn_props``): "Gravel: about $9–$17 a metre, delivery
+    apart". ``each`` says what the area is of ("a metre", "a m²", "each")."""
+    cubic = _takes({"properties": props}, m2)
+    if cubic is None:
+        return ""
+    if not cubic:
         return "Nothing to buy"
-    cubic = ({surface: cover_cubic(m2)} if deep_cm is None
-             else path_cubic(surface, deep_cm, m2))
     head, comma, tail = _price_words(cubic, prices(site_config)).partition(",")
     return f"{head} {each}".rstrip() + comma + tail

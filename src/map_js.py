@@ -469,6 +469,12 @@ def load_shape(shape_def: dict) -> str:
     return f"loadShape({_jsobj(shape_def)});"
 
 
+def set_area_note(shape_id: str, words: str) -> str:
+    """The line an area says under its size, what it costs (V5.22,
+    ``src/area_details.py``); "" takes it away."""
+    return f"setAreaNote({_jsstr(shape_id)}, {_jsstr(words or '')});"
+
+
 def set_planted_areas_visible(visible: bool) -> str:
     """View → Planted Areas (V4.37, F379): the ground plants stand in, on or
     off the map (``html/map/05h-planted-areas.js``)."""
