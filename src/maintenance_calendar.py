@@ -93,7 +93,9 @@ def ground_of(project: dict, *, get_plant=None) -> Optional[dict]:
     """``{"area_m2", "covered_m2"}``: the planting area and what the placed
     plants cover once grown, as Design › Overview measures them
     (``yard_overview.cover``), or ``None`` with no area or no shapely; the
-    hours then take the plants' own grown spread as their ground."""
+    hours then take the plants' own grown spread as their ground. ``gravel``
+    and ``chips`` say whether any of the ground is under either, paths
+    included (V5.22, ``loose_ground``)."""
     try:
         from src.yard_overview import cover                    # noqa: PLC0415
         c = cover(project or {}, get_plant=get_plant)
@@ -101,7 +103,22 @@ def ground_of(project: dict, *, get_plant=None) -> Optional[dict]:
         return None
     if not c:
         return None
-    return {"area_m2": float(c["area_m2"]), "covered_m2": float(c["covered_m2"])}
+    from src import loose_ground                              # noqa: PLC0415
+    laid = loose_ground.of(project, get_plant=get_plant)
+    return {"area_m2": float(c["area_m2"]),
+            "covered_m2": float(c["covered_m2"]),
+            "gravel": laid.of(loose_ground.GRAVEL)[1] > 0,
+            "chips": laid.of(loose_ground.WOOD_CHIPS)[1] > 0}
+
+
+#: Gravel is not topped up, and is not left: what falls on it feeds seedlings.
+GRAVEL_CARE = (4, "Lift the leaves off the gravel, rake it level and pull the "
+                  "seedlings")
+#: Asked only where there are wood chips to top up (V5.22).
+_TOP_UP = ("Top the mulch up if it has thinned, keeping it off the stems.",
+           "Top up mulch every 2–3 years, or let leaf litter take over the "
+           "job.")
+_CHECK_MULCH = " Check mulch depth."
 
 
 # ── The bands ────────────────────────────────────────────────────────────────
@@ -121,7 +138,7 @@ _BANDS = (
             "Weed hard and often. Young natives are slower than the weed seed "
             "bank you just exposed; the first two seasons are when you win or "
             "lose that race.",
-            "Top the mulch up if it has thinned, keeping it off the stems.",
+            _TOP_UP[0],
             "Do not fertilise. It feeds the weeds and makes the natives leggy.",
             "Walk it monthly and write down what you see — Site → Notes. "
             "Year-one observations are the most useful ones you will ever take.",
@@ -135,7 +152,7 @@ _BANDS = (
             "end of year 3 most of this should be on its own.",
             "Keep weeding, but less: as the planting closes up, the gaps for "
             "weeds close with it.",
-            "Top up mulch every 2–3 years, or let leaf litter take over the job.",
+            _TOP_UP[1],
             "Cut back in SPRING, not fall — see the note below.",
             "Expect gaps and losses. Replace from the same species list rather "
             "than substituting; a hole that fills itself is the design working.",
@@ -173,7 +190,7 @@ _BANDS = (
 _FIRST_YEAR_MONTHS = (
     (5, "Plant after your last frost date; water each plant in as you go."),
     (6, "Weekly deep watering begins. Weed weekly — small weeds pull easy."),
-    (7, "Keep watering weekly through the heat. Check mulch depth."),
+    (7, "Keep watering weekly through the heat." + _CHECK_MULCH),
     (8, "Keep watering. Note what is flowering and what isn't."),
     (9, "Taper watering as nights cool. Last good month for planting woody "
         "stock."),
@@ -447,14 +464,21 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
                                ground: Optional[dict] = None,
                                ) -> MaintenanceCalendar:
     """Assemble the year-by-year cadence for a placed design. ``ground`` is
-    :func:`ground_of` the design (the planting area and its cover once grown);
-    without it the plants' own grown spread is the ground."""
+    :func:`ground_of` the design (the planting area and its cover once grown,
+    and whether gravel or wood chips lie on it); without it the plants' own
+    grown spread is the ground, under wood chips."""
     if get_plant is None:
         from src.db.plants import get_plant as _gp                # noqa: PLC0415
         get_plant = _gp
 
     effort = _effort(placed_plants, get_plant, ground)["hours"]
     struct_hours, struct_detail = _structure_hours(structures, get_structure)
+    chips = (ground or {}).get("chips", True)
+    care = structure_care(structures)
+    if (ground or {}).get("gravel"):
+        month, task = GRAVEL_CARE
+        care = sorted(care + [{"month": month, "task": task}],
+                      key=lambda c: c["month"])
 
     bands = []
     for spec in _BANDS:
@@ -465,16 +489,17 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
             key=spec["key"], label=spec["label"], headline=spec["headline"],
             year_from=y_from, year_to=y_to,
             stage=_stage_span(y_from, y_to),
-            tasks=list(spec["tasks"]),
+            tasks=[t for t in spec["tasks"] if chips or t not in _TOP_UP],
             hours_low=lo, hours_high=hi))
 
     cal = MaintenanceCalendar(
         bands=bands,
-        first_year_months=[{"month": m, "task": t}
-                           for m, t in _FIRST_YEAR_MONTHS],
+        first_year_months=[
+            {"month": m, "task": t if chips else t.replace(_CHECK_MULCH, "")}
+            for m, t in _FIRST_YEAR_MONTHS],
         structure_hours=struct_hours,
         structure_detail=struct_detail,
-        structure_care=structure_care(structures),
+        structure_care=care,
         overwintering_species=overwintering_species(
             placed_plants, get_plant, fauna_edges),
     )

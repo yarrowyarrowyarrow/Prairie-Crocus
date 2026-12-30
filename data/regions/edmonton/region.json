@@ -5871,6 +5871,22 @@
   "elevation": {
     "municipal_contours": "edmonton_open_data"
   },
+  "ground_prices": {
+    "note": "at Edmonton landscape yards",
+    "road_crush": [
+      65,
+      92
+    ],
+    "gravel": [
+      110,
+      195
+    ],
+    "delivery": [
+      120,
+      150
+    ],
+    "load_m3": 9
+  },
   "fruit_trees": {
     "apple": [
       "Goodland",

@@ -127,6 +127,8 @@ class Design:
     site: dict
     structures: list
     get_plant: Callable
+    #: What its paths and beds are covered with (V5.22, ``loose_ground.of``).
+    ground: object = None
 
 
 def _gather(project: dict, get_plant: Optional[Callable]) -> Design:
@@ -144,8 +146,9 @@ def _gather(project: dict, get_plant: Optional[Callable]) -> Design:
     # A drawn pond is a pond to the cost and the hours (V3.71, yard_kinds).
     from src.yard_kinds import structure_defs
     structures = structure_defs(project or {})
+    from src import loose_ground
     return Design(project, placed, list(rows), rows, site, structures,
-                  get_plant)
+                  get_plant, loose_ground.of(project, get_plant=get_plant))
 
 
 def _and(names: list) -> str:
@@ -370,6 +373,9 @@ def item_street(d: Design) -> Item:
 
 # ── 6. What it will take ────────────────────────────────────────────────────
 
+COST = "What it will take"
+
+
 def _range(lo: float, hi: float, unit: str = "") -> str:
     lo_s, hi_s = f"{lo:,.0f}", f"{hi:,.0f}"
     return f"{lo_s}{unit}" if lo_s == hi_s else f"{lo_s}–{hi_s}{unit}"
@@ -381,37 +387,49 @@ def _dollars(lo: float, hi: float) -> str:
 
 
 def item_cost(d: Design) -> Item:
-    from src import sourcing, water_budget, region
-    from src.maintenance_calendar import build_maintenance_calendar
-    from src.mulch_rings import mulch_area_m2
-    from src.site_prep import MULCH_DEPTH_CM
+    """What it costs and the hours it asks. With nothing planted yet it is the
+    money alone: a gravel path has a price before the plants are chosen
+    (V5.22, F534)."""
+    from src import loose_ground, sourcing, water_budget, region
     pack = region.for_site(d.site) or region.default()
     note = ((pack.overview or {}).get("price_note") or "").strip()
-    lo, hi = sourcing.estimate_cost(d.placed, get_plant=d.get_plant)
-    n = len(d.placed)
-    line = (f"Plants: about {_dollars(lo, hi)} for "
-            f"{_kinds(n, 'plant', 'plants')}" + (f" {note}." if note else "."))
-    money, chips = [("Plants", lo, hi)], ()
-    # The beds and any mulch rings outside them (V3.76).
-    area = mulch_area_m2(d.project, get_plant=d.get_plant)
-    if area > 0:
-        m_lo, m_hi = sourcing.mulch_cost(area)
-        v_lo = area * MULCH_DEPTH_CM[0] / 100.0
-        v_hi = area * MULCH_DEPTH_CM[1] / 100.0
-        line += (f" Mulch: {_range(max(1, v_lo), max(1, v_hi))} m³ of wood "
-                 f"chips (often free; {_dollars(m_lo, m_hi)} bought).")
+    n, said, money, chips = len(d.placed), [], [], ()
+    if n:
+        lo, hi = sourcing.estimate_cost(d.placed, get_plant=d.get_plant)
+        said.append(f"Plants: about {_dollars(lo, hi)} for "
+                    f"{_kinds(n, 'plant', 'plants')}"
+                    + (f" {note}." if note else "."))
+        money.append(("Plants", lo, hi))
+    # The beds under wood chips and any mulch rings outside them (V3.76), and
+    # a path of wood chips (V5.22).
+    v_lo, v_hi = d.ground.of(loose_ground.WOOD_CHIPS)
+    if v_hi > 0:
+        m_lo, m_hi = loose_ground.chips_cost(d.ground.cubic)
+        said.append(f"Mulch: {_range(max(1, v_lo), max(1, v_hi))} m³ of wood "
+                    f"chips (often free; {_dollars(m_lo, m_hi)} bought).")
         money.append(("Mulch, often free", m_lo, m_hi))
         chips = (max(1, v_lo), max(1, v_hi))
+    gravel = loose_ground.cost(d.ground.cubic, loose_ground.prices(d.site))
+    if gravel.rows:
+        said.append(loose_ground.sentence(gravel))
+        money.append(("Gravel, delivered", gravel.low, gravel.high))
     s_lo, s_hi = sourcing.structure_cost(d.structures)
     if s_hi > 0:
-        line += f" Structures: {_dollars(s_lo, s_hi)}."
+        said.append(f"Structures: {_dollars(s_lo, s_hi)}.")
         money.append(("Structures", s_lo, s_hi))
+    line = " ".join(said)
+    figure = {"money": money, "note": note if n else "", "chips_m3": chips,
+              "gravel_note": gravel.note if gravel.rows else "",
+              "hours": [], "litres": "", "caveat": line}
+    if not n:
+        return Item("cost", COST, PLAN, [line], "Print the plan (PDF)",
+                    "export:pdf", figure=figure)
+    from src.maintenance_calendar import build_maintenance_calendar, ground_of
     enriched = [dict(p, **{k: d.rows.get(p.get("plant_id"), {}).get(k)
                            for k in ("plant_type", "water_needs")},
                      native=bool(d.rows.get(p.get("plant_id"), {})
                                  .get("native_to_alberta")))
                 for p in d.placed]
-    from src.maintenance_calendar import ground_of
     cal = build_maintenance_calendar(
         d.placed, d.structures, get_plant=d.get_plant,
         ground=ground_of(d.project, get_plant=d.get_plant))
@@ -425,12 +443,12 @@ def item_cost(d: Design) -> Item:
     lines = [line, work + ".",
              f"Once it has filled in: {_range(last.hours_low, last.hours_high)}"
              " hours a year."]
-    figure = {"money": money, "note": note, "chips_m3": chips,
-              "hours": [("First year", first.hours_low, first.hours_high),
-                        ("Once filled in", last.hours_low, last.hours_high)],
-              "litres": water_budget.round_litres(litres) if litres else "",
-              "caveat": " ".join(lines[:2])}
-    return Item("cost", "What it will take", PLAN, lines,
+    figure.update(
+        hours=[("First year", first.hours_low, first.hours_high),
+               ("Once filled in", last.hours_low, last.hours_high)],
+        litres=water_budget.round_litres(litres) if litres else "",
+        caveat=" ".join(lines[:2]))
+    return Item("cost", COST, PLAN, lines,
                 "Print the plan (PDF)", "export:pdf",
                 ("See the hours", "advanced:over_time"), figure=figure)
 
@@ -440,10 +458,12 @@ BUILDERS = (item_flowers, item_food, item_native, item_cover, item_street,
 
 
 def overview(project: dict, *, get_plant: Optional[Callable] = None) -> list:
-    """The six items in their fixed order (O7), or one empty-state item."""
+    """The six items in their fixed order (O7), or with nothing planted one
+    empty-state item, and what a path of gravel or wood chips costs."""
     d = _gather(project, get_plant)
     if not d.placed:
-        return [Item("empty", TITLE, LOOK, [EMPTY], "Plan my yard", "plan")]
+        empty = [Item("empty", TITLE, LOOK, [EMPTY], "Plan my yard", "plan")]
+        return empty + ([item_cost(d)] if d.ground.besides_mulch else [])
     return [build(d) for build in BUILDERS]
 
 

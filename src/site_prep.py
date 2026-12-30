@@ -150,6 +150,8 @@ class SitePrep:
     lawn_line: str = ""
     mulch_m3_low: float = 0.0
     mulch_m3_high: float = 0.0
+    #: The gravel and the road crush to buy, in words; "" with none (V5.22).
+    gravel_line: str = ""
     caveats: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -258,11 +260,44 @@ def ph_mismatches(placed_plants: list, ph: Optional[float],
 
 # ── The sheet ────────────────────────────────────────────────────────────────
 
+def _path_step(surface: str, deep: float, m2: float) -> PrepStep:
+    """Laying a path of gravel or of wood chips, before the beds (V5.22)."""
+    from src import loose_ground as lg
+    much = {material: lg.cubic_words(some) for material, some in
+            lg.path_cubic(surface, deep, m2).items()}
+    if surface == lg.WOOD_CHIPS:
+        title = "Lay the wood-chip path"
+        detail = (f"Overlap plain cardboard on the ground over {m2:.0f} m² and "
+                  f"put {deep:g} cm of wood chip on it, roughly "
+                  f"{much[lg.WOOD_CHIPS]}. There is nothing to dig.  It breaks "
+                  "down: top it up every year or two.")
+    elif lg.ROAD_CRUSH not in much:
+        title = "Lay the gravel path"
+        detail = (f"Rake {deep:g} cm of gravel level over {m2:.0f} m², roughly "
+                  f"{much[lg.GRAVEL]}, on firm ground.")
+    else:
+        title = "Lay the gravel path"
+        detail = (f"Dig out {deep:g} cm over {m2:.0f} m². Spread "
+                  f"{deep - lg.TOP_CM:g} cm of road crush, roughly "
+                  f"{much[lg.ROAD_CRUSH]}, a layer at a time, damp each and "
+                  f"tamp it hard. Rake {lg.TOP_CM:g} cm of gravel level on it, "
+                  f"roughly {much[lg.GRAVEL]}.  An edge of stone, steel or "
+                  "wood keeps it out of the beds.")
+    return PrepStep(order=0, title=title, detail=detail,
+                    when="Before the beds, so that nothing heavy crosses them "
+                         "afterwards", basis="measured")
+
+
 def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
                     bed_area_m2: float = 0.0,
                     lawn_summary: Optional[dict] = None,
-                    get_plant: Optional[Callable] = None) -> SitePrep:
-    """Assemble the do-this-first sheet for a site and its design."""
+                    get_plant: Optional[Callable] = None,
+                    ground=None) -> SitePrep:
+    """Assemble the do-this-first sheet for a site and its design. ``ground``
+    is what its paths and beds are covered with (``loose_ground.of``, V5.22):
+    the amounts here are then the ones that are priced, wood chips for the beds
+    under them and gravel for the others; without it every bed is mulched with
+    wood chips."""
     sc = site_config or {}
     basis = _soil_basis(sc)
     texture = _texture_of(sc)
@@ -291,6 +326,14 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
                           else "not known yet")
 
     order = 1
+    paths = [_path_step(*path) for path in ground.paths] if ground else []
+
+    def lay_the_paths() -> None:
+        nonlocal order
+        while paths:
+            step = paths.pop(0)
+            step.order, order = order, order + 1
+            prep.steps.append(step)
 
     # 1. Removing what's there. This is the step that actually converts lawn to
     #    habitat, so it leads (P8).
@@ -321,6 +364,7 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
                 when=method["timing"], basis="general"))
             order += 1
     else:
+        lay_the_paths()                  # with no bed, they are the work there is
         prep.steps.append(PrepStep(
             order=order,
             title="Decide how the existing cover comes off",
@@ -333,6 +377,8 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
                    "sod, and solarising.",
             basis="general"))
         order += 1
+
+    lay_the_paths()          # while a wheelbarrow may still go anywhere (V5.22)
 
     # 2. Structure, not fertility — the sheet's contrarian core.
     prep.steps.append(PrepStep(
@@ -368,10 +414,13 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
         order += 1
 
     # 3. Mulch — the one material worth buying, sized as a range.
+    from src import loose_ground                                # noqa: PLC0415
+    if ground is not None:
+        area = ground.chips_m2 if ground.chips_m2 >= 0.05 else 0.0
+    lo, hi = loose_ground.cover_cubic(area)
+    chips = ground.of(loose_ground.WOOD_CHIPS) if ground else (lo, hi)
+    prep.mulch_m3_low, prep.mulch_m3_high = (round(v, 1) for v in chips)
     if area > 0:
-        lo = area * MULCH_DEPTH_CM[0] / 100.0
-        hi = area * MULCH_DEPTH_CM[1] / 100.0
-        prep.mulch_m3_low, prep.mulch_m3_high = round(lo, 1), round(hi, 1)
         prep.steps.append(PrepStep(
             order=order, title="Mulch the surface after planting",
             detail=(f"{MULCH_DEPTH_CM[0]}–{MULCH_DEPTH_CM[1]} cm of wood chip "
@@ -382,6 +431,27 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
             when="Immediately after planting, then top up every 2–3 years",
             basis="measured"))
         order += 1
+    if ground is not None and ground.gravel_m2 >= 0.05:
+        much = loose_ground.cubic_words(
+            loose_ground.cover_cubic(ground.gravel_m2))
+        prep.steps.append(PrepStep(
+            order=order, title="Spread the gravel after planting",
+            detail=(f"{MULCH_DEPTH_CM[0]}–{MULCH_DEPTH_CM[1]} cm of gravel over "
+                    f"{ground.gravel_m2:.0f} m², roughly {much}, around the "
+                    "plants and off their stems.  It suits dry, sunny ground "
+                    "and the plants that like it so. It holds the sun's heat, "
+                    "feeds nothing, and is hard to take out again: under trees "
+                    "and in shade, wood chips do better."),
+            when="Immediately after planting. It is not topped up, only raked "
+                 "clean of leaves each spring",
+            basis="measured"))
+        order += 1
+    if ground is not None:
+        prep.gravel_line = " and ".join(
+            f"{loose_ground.cubic_words(ground.of(material))} of {words}"
+            for material, words in ((loose_ground.GRAVEL, "gravel"),
+                                    (loose_ground.ROAD_CRUSH, "road crush"))
+            if ground.of(material)[1] > 0)
 
     # 4. Ground-nesting bees need bare ground — the step every mulch guide
     #    forgets, and the app has the data to know it matters here.
@@ -454,6 +524,8 @@ def render_prep_text(prep: SitePrep) -> str:
     if prep.mulch_m3_low:
         lines.append(f"Mulch: {prep.mulch_m3_low:.1f}–{prep.mulch_m3_high:.1f} m³ "
                      f"of wood chip")
+    if prep.gravel_line:
+        lines.append(f"Stone: {prep.gravel_line}")
     lines.append("")
     for step in prep.steps:
         lines.append(f"{step.order}. {step.title}")

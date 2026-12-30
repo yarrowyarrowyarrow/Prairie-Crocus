@@ -60,9 +60,11 @@ def total_lines(plan, site_config=None) -> list:
              if plan.items else [])
     if plan.struct_high > 0:             # a door already there costs nothing
         parts.append(f"Structures {fc(plan.struct_low, plan.struct_high)}")
-    if plan.bed_area_m2 > 0:
+    if plan.mulch_high > 0:
         parts.append(f"Mulch {fc(plan.mulch_low, plan.mulch_high)}")
-    words = price_words(site_config)
+    if plan.gravel.rows:                                   # V5.22 (F534)
+        parts.append(f"Gravel {fc(plan.gravel.low, plan.gravel.high)}")
+    words = price_words(site_config, plan)
     return [_APART.join(parts),
             f"Estimated total: {fc(plan.grand_low, plan.grand_high)}",
             words[:1].upper() + words[1:] + "."]
@@ -187,11 +189,32 @@ def draw(paper: Paper, plan, *, site_config=None, sources=None,
                                width, printed))
         paper.flow(cards)
         paper.y += 4.5
+    if plan.ground.besides_mulch:
+        paper.flow([_landscape_yard(plan)], columns=1)
+        paper.y += 2.0
     boxes = [_total(plan, site_config)] + _poison(plan)
     paper.flow(boxes, columns=len(boxes))
     paper.y += 5.5
-    _sources(paper, sources, heading)
+    if plan.items or plan.structures_detail:   # no nursery sells a path (V5.22)
+        _sources(paper, sources, heading)
     return printed
+
+
+def _landscape_yard(plan) -> Block:
+    """What is bought by the load: the gravel, the road crush under it, the
+    wood chips and what it costs to bring (V5.22, F534), with what it is for,
+    so that a person can check the amounts."""
+    from src import loose_ground
+    from src.sourcing import format_cost
+    block = Block(after=4.0).add("From a landscape yard", HEADING)
+    block.add(loose_ground.what_for(plan.ground), SMALL._replace(ink=INK),
+              above=0.2)
+    for words, cost in loose_ground.to_buy(plan.ground, plan.gravel):
+        block.add(words, BODY, right=format_cost(*cost), right_how=STRONG,
+                  above=0.6)
+    if plan.gravel.rows:
+        block.add(loose_ground.NOT_COUNTED, SMALL, above=0.6)
+    return block
 
 
 def _woody(items: list) -> str:

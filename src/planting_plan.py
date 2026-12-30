@@ -29,6 +29,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from src.branding import APP_NAME
+from src import loose_ground
 from src import poison_words
 from src import sourcing
 from src import planting_spacing
@@ -85,9 +86,10 @@ def buy_heading(site_config) -> str:
             else "Where to buy near your yard")
 
 
-def price_words(site_config) -> str:
+def price_words(site_config, plan=None) -> str:
     """What a cost range is: "at Edmonton native nurseries" from the pack
-    (OV-13), else "an estimate", with the caveat that prices vary."""
+    (OV-13), else "an estimate", with the caveat that prices vary; and whose
+    prices the gravel of ``plan`` is at (V5.22)."""
     # The pin's pack, or the default with no pin, as the Overview reads it;
     # a pin outside every pack names no nurseries.
     pack = _pack(site_config)
@@ -96,6 +98,12 @@ def price_words(site_config) -> str:
         pack = region.default()
     note = ((getattr(pack, "overview", None) or {}).get("price_note")
             or "").strip() if pack is not None else ""
+    gravel = plan.gravel.note if plan is not None and plan.gravel.rows else ""
+    if gravel and not plan.items:
+        return f"an estimate {gravel}; prices vary by yard and year"
+    if gravel:
+        return (f"an estimate {note + ' and ' if note else ''}{gravel}; "
+                "prices vary by nursery, yard and year")
     return ((f"an estimate {note}" if note else "an estimate")
             + "; prices vary by nursery and year")
 
@@ -179,14 +187,21 @@ class PlantingPlan:
     mulch_high: float
     bed_area_m2: float
     structures_detail: list  # [(name, qty, low, high), …]
+    #: What the paths and the beds are covered with, and what the gravel of it
+    #: costs brought to the yard (V5.22, ``src/loose_ground.py``). The mulch
+    #: above is its wood chips.
+    ground: loose_ground.Ground = loose_ground.Ground()
+    gravel: loose_ground.Cost = loose_ground.Cost()
 
     @property
     def grand_low(self) -> float:
-        return round(self.plants_low + self.struct_low + self.mulch_low, 2)
+        return round(self.plants_low + self.struct_low + self.mulch_low
+                     + self.gravel.low, 2)
 
     @property
     def grand_high(self) -> float:
-        return round(self.plants_high + self.struct_high + self.mulch_high, 2)
+        return round(self.plants_high + self.struct_high + self.mulch_high
+                     + self.gravel.high, 2)
 
     def items_by_source(self, bucket: str) -> list:
         return [i for i in self.items if i.source_bucket == bucket]
@@ -312,7 +327,7 @@ def _structures_detail(structures, get_structure) -> list:
 
 def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0,
                         get_plant=None, get_structure=None,
-                        site_config=None) -> PlantingPlan:
+                        site_config=None, ground=None) -> PlantingPlan:
     """Aggregate a placed design into a :class:`PlantingPlan`.
 
     ``placed_plants`` are placed-plant dicts (``plant_id`` / ``common_name``);
@@ -320,7 +335,9 @@ def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0
     ``struct_def``); ``bed_area_m2`` is the drawn bed area to mulch. ``get_plant``
     / ``get_structure`` are injectable for tests. ``site_config`` is the
     design's site: "native" is counted for its pin (``src.design_native``,
-    V3.25)."""
+    V3.25). ``ground`` is what its paths and beds are covered with
+    (``loose_ground.of``, V5.22); without it the bed area is under wood
+    chips."""
     from src import design_native
     from src.design_plants import told_apart
     placed_plants = told_apart(placed_plants)
@@ -373,7 +390,11 @@ def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0
 
     struct_low, struct_high = sourcing.structure_cost(
         structures or [], get_structure=get_structure)
-    mulch_low, mulch_high = sourcing.mulch_cost(bed_area_m2)
+    if ground is None:
+        area = max(0.0, float(bed_area_m2 or 0.0))
+        ground = loose_ground.Ground(chips_m2=area, cubic={
+            loose_ground.WOOD_CHIPS: loose_ground.cover_cubic(area)})
+    mulch_low, mulch_high = loose_ground.chips_cost(ground.cubic)
 
     return PlantingPlan(
         items=items,
@@ -389,6 +410,9 @@ def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0
         mulch_high=mulch_high,
         bed_area_m2=float(bed_area_m2 or 0.0),
         structures_detail=_structures_detail(structures or [], get_structure),
+        ground=ground,
+        gravel=loose_ground.cost(ground.cubic,
+                                 loose_ground.prices(site_config)),
     )
 
 
@@ -403,7 +427,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
         f"{APP_NAME} — Planting Plan",
         "=" * 44,
         "",
-        "WHAT TO BUY  (by nursery source)",
+        "WHAT TO BUY" + ("  (by nursery source)" if plan.items else ""),
         "",
     ]
     for bucket, title in SOURCE_SECTIONS:
@@ -426,35 +450,46 @@ def render_plan_text(plan: PlantingPlan, sources=None,
         lines.append(f"  Subtotal: {fc(sub_lo, sub_hi)}")
         lines.append("")
 
-    if plan.structures_detail or plan.bed_area_m2 > 0:
+    landscape = loose_ground.to_buy(plan.ground, plan.gravel)
+    if plan.structures_detail or landscape:
         title = "SITE PREP & STRUCTURES  (estimated install / materials)"
         lines.append(title)
         lines.append("-" * len(title))
         for nm, n, lo, hi in plan.structures_detail:
             lines.append(f"  {nm}  ×{n}  ~{fc(lo, hi)}")
-        if plan.bed_area_m2 > 0:
-            lines.append(f"  Mulch — {plan.bed_area_m2:,.0f} m² @ 7.5 cm  "
-                         f"~{fc(plan.mulch_low, plan.mulch_high)}")
+        for words, cost in landscape:
+            lines.append(f"  {words}  ~{fc(*cost)}")
+        if landscape:
+            lines.append(f"  {loose_ground.what_for(plan.ground)}")
+        if plan.gravel.rows:
+            lines.append(f"  {loose_ground.NOT_COUNTED}")
         lines.append("")
 
     lines.append("=" * 44)
-    lines.append(
-        f"Total: {plan.total_plants} plants ({plan.species_count} species)  "
-        f"— {plan.native_count} native, {plan.cultivated_count} cultivated"
-    )
-    lines.append(f"Plants:           {fc(plan.plants_low, plan.plants_high)}")
+    if plan.items:
+        lines.append(
+            f"Total: {plan.total_plants} plants ({plan.species_count} species)"
+            f"  — {plan.native_count} native, "
+            f"{plan.cultivated_count} cultivated")
+        lines.append(
+            f"Plants:           {fc(plan.plants_low, plan.plants_high)}")
     if plan.struct_high > 0:             # a door already there costs nothing
         lines.append(f"Structures:       {fc(plan.struct_low, plan.struct_high)}")
-    if plan.bed_area_m2 > 0:
+    if plan.mulch_high > 0:
         lines.append(f"Mulch:            {fc(plan.mulch_low, plan.mulch_high)}")
+    if plan.gravel.rows:
+        lines.append(
+            f"Gravel:           {fc(plan.gravel.low, plan.gravel.high)}")
     lines.append(
         f"ESTIMATED TOTAL:  {fc(plan.grand_low, plan.grand_high)}  "
-        f"({price_words(site_config)})"
+        f"({price_words(site_config, plan)})"
     )
     lines.append("")
     said = poison_words.lines(it.plant_id for it in plan.items)   # F410
     lines += said + [""] if said else []
 
+    if not plan.items:                   # a path has no nursery (V5.22)
+        return "\n".join(lines)
     lines.append("WHEN TO PLANT  (phased — work top to bottom)")
     lines.append("")
     for phase, season in PHASES:

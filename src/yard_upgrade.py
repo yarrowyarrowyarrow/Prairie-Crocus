@@ -47,6 +47,7 @@ import uuid
 from typing import Optional
 
 from src import yard_kinds
+from src.projection import M_PER_DEG_LAT
 
 #: The file format a converted design is in (``src/project.py``).
 UPGRADED_VERSION = "1.11"
@@ -138,9 +139,9 @@ def _line_from_structure(f: dict) -> Optional[dict]:
     half = fp["size_m"] / 2.0
     b = math.radians(fp["bearing_deg"])
     de, dn = math.sin(b) * half, math.cos(b) * half
-    kx = yard_kinds._M_PER_DEG * math.cos(math.radians(lat0))
-    line = [[lng0 - de / kx, lat0 - dn / yard_kinds._M_PER_DEG],
-            [lng0 + de / kx, lat0 + dn / yard_kinds._M_PER_DEG]]
+    kx = M_PER_DEG_LAT * math.cos(math.radians(lat0))
+    line = [[lng0 - de / kx, lat0 - dn / M_PER_DEG_LAT],
+            [lng0 + de / kx, lat0 + dn / M_PER_DEG_LAT]]
     opts = dict(CONVERTED_OPTIONS.get(sid, {}))
     if key == "swale":
         opts["width_m"] = round(fp["width_m"], 2)

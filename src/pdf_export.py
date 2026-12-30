@@ -116,17 +116,20 @@ class _Document:
         return self.given or [sd for sd in structure_defs(self.project) if sd]
 
     @functools.cached_property
-    def bed_area(self) -> float:
-        from src.mulch_rings import mulch_area_m2       # rings too (V3.76)
-        return mulch_area_m2(self.project)
+    def covers(self):
+        """What the paths and the beds are covered with (V5.22), the ground
+        under wood chips with the mulch rings (V3.76)."""
+        from src import loose_ground
+        return loose_ground.of(self.project)
 
     @functools.cached_property
     def plan(self):
         """The buy-it, plant-it plan (F40)."""
         from src.planting_plan import build_planting_plan
         return build_planting_plan(
-            self.placed, structures=self.things, bed_area_m2=self.bed_area,
-            site_config=self.site)
+            self.placed, structures=self.things,
+            bed_area_m2=self.covers.beds_m2, site_config=self.site,
+            ground=self.covers)
 
     @functools.cached_property
     def numbered(self):
@@ -178,15 +181,16 @@ class _Document:
         from src import pdf_work
         from src.site_prep import build_site_prep
         prep = build_site_prep(self.site, self.placed,
-                               bed_area_m2=self.bed_area,
-                               lawn_summary=self.lawn)
+                               bed_area_m2=self.covers.beds_m2,
+                               lawn_summary=self.lawn, ground=self.covers)
         if prep.steps:
             pdf_work.ground(self.paper, prep)
 
     def _buy(self) -> None:
         from src import pdf_planting_plan
         from src.planting_plan import buy_heading, sources_near
-        if self.plan.items or self.plan.structures_detail:
+        if (self.plan.items or self.plan.structures_detail
+                or self.covers.besides_mulch):
             self.photographs += pdf_planting_plan.draw(
                 self.paper, self.plan, site_config=self.site,
                 sources=sources_near(self.site),

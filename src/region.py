@@ -36,7 +36,7 @@ REQUIRED = ("schema", "key", "name", "short", "province", "area",
             "local_flora", "ecoregion", "map", "address_search", "climate",
             "nurseries", "nursery_note", "example", "defaults")
 OPTIONAL = ("communities", "overview", "elevation", "scan", "examples",
-            "fruit_trees")
+            "fruit_trees", "ground_prices")
 SCHEMA = 1
 
 #: The worked example's fields (V3.24, ED-1; richer since V3.38, F254, written
@@ -57,11 +57,12 @@ STREET_SIDES = ("north", "south", "east", "west")
 #: Since V3.72 a drawn area or line carries its Yard palette ``kind`` and
 #: options, and an object which way it faces (``src/yard_kinds.py``); since
 #: V5.13 a bed what is there now, which its work is counted from, and a
-#: downspout how far its water is led.
+#: downspout how far its water is led; since V5.22 a path of gravel how much of
+#: it to add, and a bed what covers it.
 EXAMPLE_POLYGONS = {
     "custom_shape": ("label", "shape_type", "fill_color", "stroke_color",
                      "fill_opacity", "dash_array", "kind", "raised_cm",
-                     "surface", "now"),
+                     "surface", "now", "depth_cm", "covered"),
     "canopy_footprint": ("label", "shape_type", "fill_color", "stroke_color",
                          "fill_opacity", "dash_array", "height_m",
                          "cast_shade", "caster_kind", "tree_foliage", "kind",
@@ -118,6 +119,9 @@ class Region:
     #: The kinds of apple, pear, plum and cherry that are hardy here, by
     #: ``fruit_trees``' own keys (V5.21, F527): the names a nursery sells.
     fruit_trees: dict = field(default_factory=dict)
+    #: What the landscape yards here ask for gravel (V5.22, F534), read by
+    #: ``loose_ground.prices``: dollars a cubic metre, and to bring a load.
+    ground_prices: dict = field(default_factory=dict)
     folder: str = ""
 
     def place(self) -> dict:
@@ -176,6 +180,8 @@ def validate(doc: Mapping, folder_key: str) -> list[str]:
         errs.extend(scan_errors(doc["scan"]))
     if "fruit_trees" in doc:
         errs.extend(fruit_errors(doc["fruit_trees"]))
+    if "ground_prices" in doc:
+        errs.extend(ground_errors(doc["ground_prices"]))
     if "addresses" in (doc.get("address_search") or {}):
         errs.extend(addresses_errors(doc["address_search"]["addresses"]))
     return errs
@@ -222,6 +228,33 @@ def fruit_errors(kinds) -> list[str]:
                    for k, names in kinds.items()
                    if not (isinstance(names, list) and names
                            and all(isinstance(n, str) and n for n in names))]
+
+
+#: A pack's ``ground_prices``: ``[low, high]`` dollars for each of these, how
+#: much one load holds, and a note that says whose prices they are.
+GROUND_PRICES = ("road_crush", "gravel", "delivery")
+
+
+def ground_errors(prices) -> list[str]:
+    """What is wrong with a pack's ``ground_prices``, as sentences."""
+    if not isinstance(prices, Mapping):
+        return ["ground_prices must be an object"]
+    known = GROUND_PRICES + ("load_m3", "note")
+    errs = [f"ground_prices has no {k!r}: it is one of {', '.join(known)}"
+            for k in sorted(set(prices) - set(known))]
+    for k in GROUND_PRICES:
+        try:
+            low, high = (float(v) for v in prices[k])
+        except (KeyError, TypeError, ValueError):
+            low, high = 0.0, 0.0
+        if not 0 < low <= high:
+            errs.append(f"ground_prices.{k} must be [low, high] dollars")
+    if not isinstance(prices.get("load_m3"), (int, float)) \
+            or prices["load_m3"] <= 0:
+        errs.append("ground_prices.load_m3 must be how many m³ a load holds")
+    if not str(prices.get("note") or "").strip():
+        errs.append("ground_prices.note must say whose prices they are")
+    return errs
 
 
 def scan_errors(scan) -> list[str]:
@@ -343,7 +376,8 @@ def _from_doc(doc: Mapping, folder: str) -> Region:
         elevation=dict(doc.get("elevation") or {}),
         scan=dict(doc.get("scan") or {}),
         fruit_trees={k: tuple(v) for k, v in
-                     (doc.get("fruit_trees") or {}).items()}, folder=folder)
+                     (doc.get("fruit_trees") or {}).items()},
+        ground_prices=dict(doc.get("ground_prices") or {}), folder=folder)
 
 
 def _data_dir() -> str:

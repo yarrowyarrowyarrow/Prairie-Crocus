@@ -123,6 +123,8 @@ def ground(paper: Paper, prep) -> None:
     if prep.mulch_m3_low:
         facts.append(f"{prep.mulch_m3_low:.1f}–{prep.mulch_m3_high:.1f} m³ of "
                      "wood chip to buy")
+    if prep.gravel_line:
+        facts.append(f"{prep.gravel_line} to buy")
     facts += [f"Soil: {prep.soil_line}", prep.ph_line]
     paper.flow([Block(tint=WASH).add("   ·   ".join(f for f in facts if f),
                                      STRONG)], columns=1)

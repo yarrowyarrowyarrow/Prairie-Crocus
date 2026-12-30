@@ -37,15 +37,35 @@ def _section(build) -> str:
         return ""
 
 
+def document(project: dict, placed_plants: list) -> str:
+    """The whole text document of a design; "" for one with no plants and
+    nothing to lay (a gravel path alone is a list to take to the landscape
+    yard, V5.22)."""
+    from src import loose_ground
+    from src.planting_plan import build_planting_plan
+    from src.yard_kinds import structure_defs
+    ground = loose_ground.of(project)
+    if not placed_plants and not ground.besides_mulch:
+        return ""
+    # A drawn pond is bought as a pond (V3.71).
+    structures = [sd for sd in structure_defs(project) if sd]
+    plan = build_planting_plan(
+        placed_plants, structures=structures, bed_area_m2=ground.beds_m2,
+        site_config=(project.get("properties") or {}).get("site_config"),
+        ground=ground)
+    return assemble(project, placed_plants, structures, plan,
+                    bed_area_m2=ground.beds_m2)
+
+
 def site_prep_section(project: dict, placed_plants: list,
-                      bed_area_m2: float = 0.0) -> str:
+                      bed_area_m2: float = 0.0, ground=None) -> str:
     from src.lawn_zones import summary_of
     from src.site_prep import build_site_prep, render_prep_text
     site_config = ((project or {}).get("properties") or {}).get(
         "site_config") or {}
     prep = build_site_prep(
         site_config, placed_plants, bed_area_m2=bed_area_m2,
-        lawn_summary=summary_of(project))
+        lawn_summary=summary_of(project), ground=ground)
     return render_prep_text(prep)
 
 
@@ -87,13 +107,15 @@ def assemble(project: dict, placed_plants: list, structures: list, plan,
         plan_text = render_plan_text(plan, sources=sources_near(site_config),
                                      site_config=site_config)
 
-    sections = [
-        _section(lambda: site_prep_section(project, placed_plants,
-                                           bed_area_m2)),
-        plan_text,
-        _section(lambda: planting_map_section(project, placed_plants, plan)),
-        _section(lambda: conversion_section(project, placed_plants)),
-        _section(lambda: maintenance_section(placed_plants, structures,
-                                             project)),
-    ]
+    sections = [_section(lambda: site_prep_section(
+        project, placed_plants, bed_area_m2,
+        getattr(plan, "ground", None))), plan_text]
+    if placed_plants:
+        sections += [
+            _section(lambda: planting_map_section(project, placed_plants,
+                                                  plan)),
+            _section(lambda: conversion_section(project, placed_plants)),
+            _section(lambda: maintenance_section(placed_plants, structures,
+                                                 project)),
+        ]
     return "\n\n".join(s.rstrip() for s in sections if s.strip()) + "\n"

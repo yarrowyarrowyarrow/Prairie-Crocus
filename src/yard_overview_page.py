@@ -314,10 +314,12 @@ class OverviewPage(Page):
         money.show_rows([Span(name, lo, hi, _dollars(lo, hi))
                          for name, lo, hi in fig["money"]])
         card.add(money)
-        hours = RangeBars(colour=ps.HOURS)
-        hours.show_rows([Span(name, lo, hi, f"{_range(lo, hi)} hours a year")
-                         for name, lo, hi in fig["hours"]])
-        card.add(hours)
+        if fig["hours"]:                         # with nothing planted, none
+            hours = RangeBars(colour=ps.HOURS)
+            hours.show_rows([Span(name, lo, hi,
+                                  f"{_range(lo, hi)} hours a year")
+                             for name, lo, hi in fig["hours"]])
+            card.add(hours)
         if fig["litres"]:
             card.add(marked(glyphs.drop, f"{fig['litres']} L a week in the "
                              f"first summer, when it is dry"))

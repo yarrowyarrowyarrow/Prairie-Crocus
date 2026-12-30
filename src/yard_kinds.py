@@ -45,7 +45,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from typing import Iterable, Optional
-from src.projection import M_PER_DEG_LAT
 
 #: What Plan My Yard does with a kind's ground: plants into it, or keeps out.
 FILL = "fill"
@@ -84,6 +83,10 @@ class Option:
     hi: float = 0.0
     step: float = 0.0
     text: bool = False
+    #: Asked only while another option has one of these answers: ``(its key,
+    #: (values…))``. Its words may name that answer: ``{surface}`` (V5.22).
+    only: tuple = ()
+    least: str = ""                  # what a number at ``lo`` reads as
 
 
 @dataclass(frozen=True)
@@ -142,6 +145,18 @@ PATH_SURFACES = (("flagstone", "Flagstone"), ("pavers", "Pavers"),
                  ("stepping_stones", "Stepping stones"))
 PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
                   ("concrete", "Concrete"))
+#: What covers the ground of a bed or a mulched area (V5.22, F526), which is
+#: also what a path can be made of and is bought loose, by the cubic metre
+#: (F534). How much of it, and what it costs, is ``src/loose_ground.py``'s.
+WOOD_CHIPS, GRAVEL = "wood_chips", "gravel"
+COVERS = ((WOOD_CHIPS, "Wood chips"), (GRAVEL, "Gravel"))
+COVERED = Option("covered", "Covered with", COVERS, WOOD_CHIPS)
+#: How deep a new path is laid, base and all: garden guides say 10 to 15 cm.
+PATH_DEPTH_CM = 10.0
+TO_ADD = Option("depth_cm", "{surface} to add", default=PATH_DEPTH_CM,
+                unit="cm", lo=0.0, hi=30.0, step=1.0,
+                only=("surface", (GRAVEL, WOOD_CHIPS)),
+                least="None, it is there already")
 #: What a bed is on now (V3.82, F292, the owner's D3): lawn means the sod
 #: comes off first, which the site prep sheet, the conversion schedule and the
 #: lawn contrast count (the *Lawn — to convert* area did until then). A bed
@@ -256,11 +271,12 @@ KINDS: tuple = (
          drawn_twin="raised_bed",
          about="Ground to plant. Raised, it is a bed built up in a frame.",
          options=(Option("now", "There now", BED_NOW, "lawn"),
-                  Option("raised_cm", "Raised", RAISED_CM, 0)),
+                  Option("raised_cm", "Raised", RAISED_CM, 0), COVERED),
          colours=("#4caf50", "#2e7d32", 0.25, ""), legacy_shape="Garden Bed"),
     Kind("mulch", "Mulch", AREA, shape_types=("Mulch Area",), planting=FILL,
          cue="bed", look="mulch",
-         about="A mulched bed: ground to plant, under wood chips.",
+         about="Ground to plant, under wood chips or gravel.",
+         options=(COVERED,),
          colours=("#795548", "#5d4037", 0.30, ""), legacy_shape="Mulch Area"),
     # The Lawn conversion group (Lawn — to convert, Restoration Year 1 and
     # Year 3, Established native) was retired in V3.82 (F292, the owner's D3):
@@ -286,7 +302,8 @@ KINDS: tuple = (
          points=1),
     Kind("path", "Path", AREA, shape_types=("Pathway",), planting=KEEP_OUT,
          cue="path", look="path", about="A path you walk on.",
-         options=(Option("surface", "Surface", PATH_SURFACES, "flagstone"),),
+         options=(Option("surface", "Surface", PATH_SURFACES, "flagstone"),
+                  TO_ADD),
          colours=("#8d6e63", "#5d4037", 0.35, "8 4"), legacy_shape="Pathway"),
     Kind("patio", "Patio", AREA, shape_types=("Patio / Deck",),
          planting=KEEP_OUT, cue="path", look="patio",
@@ -442,6 +459,10 @@ _BY_STYLE: dict = {s: k for k in KINDS for s in k.line_styles}
 from src.yard_list import (  # noqa: E402,F401
     ACTIONS, ALREADY_HERE, ALREADY_HERE_WORDS, ICONS, PALETTE, icon_of,
 )
+# Where a thing lies and how big it is (src/yard_footprints.py, V5.22).
+from src.yard_footprints import (  # noqa: E402,F401
+    footprint_ring, footprint_rings, line_length_m, line_strips, ring_area_m2,
+)
 
 
 def option(kind: Kind, key: str) -> Optional[Option]:
@@ -516,6 +537,19 @@ def is_mulched(feature: dict) -> bool:
     return k is not None and k.look in MULCHED_LOOKS
 
 
+def covered_with(feature: dict) -> str:
+    """What is spread over a bed's ground (V5.22, F526): the answer to its
+    *Covered with*, wood chips where nobody said, gravel on a rock garden; ""
+    for ground that is not planted."""
+    k = kind_of(feature)
+    if k is None or k.planting != FILL:
+        return ""
+    if k.ground == DRY:
+        return GRAVEL
+    said = ((feature or {}).get("properties") or {}).get("covered")
+    return GRAVEL if option(k, "covered") and said == GRAVEL else WOOD_CHIPS
+
+
 def is_door(struct_id: str) -> bool:
     """Whether a structure id is a door (V3.76): where the 3D's From the
     house stands."""
@@ -585,6 +619,8 @@ def look_of(feature: dict) -> str:
     surface = ((feature or {}).get("properties") or {}).get("surface")
     if option(k, "surface") is not None and surface in MATERIAL_LOOKS:
         return MATERIAL_LOOKS[surface]
+    if option(k, "covered") and covered_with(feature) == GRAVEL:
+        return GRAVEL                       # a bed under gravel (V5.22)
     return k.look or "custom"
 
 
@@ -674,84 +710,6 @@ def bed_edge(feature: dict) -> str:
             else "front" if key in BED_VIEWPOINTS else "")
 
 
-# ── where it is ─────────────────────────────────────────────────────────────
-
-_M_PER_DEG = M_PER_DEG_LAT
-_CIRCLE_SIDES = 32
-
-
-def footprint_ring(feature: dict, past: float = 0.0) -> Optional[list]:
-    """The feature's outline as a closed ring of ``[lng, lat]``: a drawn
-    area's own ring, or a placed structure's as the 2D map draws it (a circle
-    of ``size_m`` for a circle or an ellipse, otherwise a rectangle ``size_m``
-    north-south by ``width_m`` east-west, ``src/scene_structures.footprint``),
-    ``past`` metres bigger all round. ``None`` for a line or anything else."""
-    geom = (feature or {}).get("geometry") or {}
-    props = (feature or {}).get("properties") or {}
-    if geom.get("type") == "Polygon":
-        ring = (geom.get("coordinates") or [None])[0]
-        return ring if ring and len(ring) >= 3 else None
-    if props.get("element_type") != "structure" or geom.get("type") != "Point":
-        return None
-    coords = geom.get("coordinates") or []
-    if len(coords) < 2:
-        return None
-    from src.scene_structures import footprint
-    fp = footprint(props)
-    lng0, lat0 = float(coords[0]), float(coords[1])
-    kx = _M_PER_DEG * (math.cos(math.radians(lat0)) or 1e-9)
-    if fp["shape"] in ("circle", "ellipse"):
-        r = fp["size_m"] / 2.0 + past
-        pts = [(r * math.cos(t), r * math.sin(t))
-               for t in (i / _CIRCLE_SIDES * math.tau
-                         for i in range(_CIRCLE_SIDES))]
-    else:
-        hn, he = fp["size_m"] / 2.0 + past, fp["width_m"] / 2.0 + past
-        b = math.radians(fp.get("bearing_deg") or 0.0)
-        cb, sb = math.cos(b), math.sin(b)
-        # Turned clockwise from north, as the map turns it (V3.72).
-        pts = [(e * cb + n * sb, -e * sb + n * cb)
-               for e, n in ((-he, -hn), (he, -hn), (he, hn), (-he, hn))]
-    ring = [[lng0 + e / kx, lat0 + n / _M_PER_DEG] for e, n in pts]
-    return ring + [ring[0]]
-
-
-def footprint_rings(feature: dict) -> list:
-    """The ground a feature covers, as rings: an area's or a placed
-    structure's one (:func:`footprint_ring`), or a line's strip, one
-    rectangle a segment at its ``width_m`` (V3.72: a swale drawn as a line is
-    still ground the planner keeps out of, as its placed rectangle was)."""
-    ring = footprint_ring(feature)
-    if ring:
-        return [ring]
-    geom = (feature or {}).get("geometry") or {}
-    props = (feature or {}).get("properties") or {}
-    if geom.get("type") != "LineString":
-        return []
-    return line_strips(geom.get("coordinates") or [],
-                       float(props.get("width_m") or 1.0))
-
-
-def line_strips(pts: list, width_m: float) -> list:
-    """A ``[lng, lat]`` line as closed rings, one rectangle a segment,
-    ``width_m`` across."""
-    half = float(width_m) / 2.0
-    out = []
-    for a, b in zip(pts, pts[1:]):
-        kx = _M_PER_DEG * math.cos(math.radians((a[1] + b[1]) / 2.0))
-        de, dn = (b[0] - a[0]) * kx, (b[1] - a[1]) * _M_PER_DEG
-        length = math.hypot(de, dn)
-        if length <= 0:
-            continue
-        ue, un = -dn / length * half, de / length * half      # across it
-        corners = [(a, 1), (b, 1), (b, -1), (a, -1)]
-        ring = [[p[0] + s * ue / kx, p[1] + s * un / _M_PER_DEG]
-                for p, s in corners]
-        out.append(ring + [ring[0]])
-    return out
-
-
-#: The lines planted along (V3.74): the kinds whose options are plants.
 def hedge_kind(feature: dict) -> str:
     """What an existing hedge is (:data:`HEDGE_KINDS`), ``""`` for any other
     feature. A line from before V3.75 is read by the words typed on it."""
@@ -810,26 +768,6 @@ def shade_height(feature: dict) -> float:
             not in SHADING_FENCES:
         return 0.0
     return line_height(feature)
-
-
-def ring_area_m2(ring: list) -> float:
-    """A ``[lng, lat]`` ring's area in square metres (the shoelace formula
-    over the cosLat metric, ``src/projection.py``'s default)."""
-    if not ring or len(ring) < 3:
-        return 0.0
-    lat0 = sum(p[1] for p in ring) / len(ring)
-    kx = _M_PER_DEG * math.cos(math.radians(lat0))
-    from src.geometry import signed_area
-    return abs(signed_area((p[0] * kx, p[1] * _M_PER_DEG) for p in ring))
-
-
-def line_length_m(points: list) -> float:
-    """A ``[lng, lat]`` line's length in metres."""
-    total = 0.0
-    for a, b in zip(points or [], (points or [])[1:]):
-        kx = _M_PER_DEG * math.cos(math.radians((a[1] + b[1]) / 2.0))
-        total += math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * _M_PER_DEG)
-    return total
 
 
 def features_of(project_or_features) -> list:
@@ -937,6 +875,8 @@ def drawn_props(key: str, **options) -> dict:
     props: dict = {"kind": key}
     for o in k.options:
         value = options.get(o.key, o.default)
+        if o.only and props.get(o.only[0]) not in o.only[1]:
+            continue                        # not asked of this one (V5.22)
         if value is not None and value != "":
             props[o.key] = value
     if k.verb == LINE:

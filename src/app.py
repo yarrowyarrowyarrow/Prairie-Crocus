@@ -1828,30 +1828,12 @@ class MainWindow(QMainWindow):
         Assembly lives in the Qt-free :mod:`src.planting_plan_export`, which
         orders the whole document (prep → buy → dig → phase → maintain) and is
         shared with the PDF export; this is just the file plumbing."""
-        if not self._placed_plants:
+        from src import export_place, plain_messages, planting_plan_export
+        text = planting_plan_export.document(self._project,
+                                             self._placed_plants)
+        if not text:
             QMessageBox.information(self, "Planting Plan", "No plants placed yet.")
             return
-
-        from src.planting_plan import build_planting_plan
-
-        # A drawn pond is bought as a pond (V3.71, src/yard_kinds.py).
-        from src.yard_kinds import structure_defs
-        structs = [sd for sd in structure_defs(self._project) if sd]
-        # The beds and any mulch rings outside them (V3.76).
-        from src.mulch_rings import mulch_area_m2
-        bed_area = mulch_area_m2(self._project)
-        plan = build_planting_plan(
-            self._placed_plants, structures=structs, bed_area_m2=bed_area,
-            site_config=self._project.get("properties", {}).get("site_config"))
-
-        # The document reads in the order the work happens: prep the ground
-        # (F43) → buy it (F40) → dig it in the right places (F41) → phase it
-        # (F17) → keep it alive (F42). Each section is best-effort: a section
-        # that can't be built must never cost the user the rest of the sheet.
-        from src import export_place, plain_messages, planting_plan_export
-        text = planting_plan_export.assemble(
-            self._project, self._placed_plants, structs, plan,
-            bed_area_m2=bed_area)
 
         path = export_place.ask(
             self, "Export Planting Plan",
