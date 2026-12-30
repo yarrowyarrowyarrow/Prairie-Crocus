@@ -291,7 +291,7 @@ class TheSevenTasks(unittest.TestCase):
             # In this garden is row 1's, every door's (V4.06, F321).
             self.assertCountEqual(shown, [
                 "Look", "Walk", "Fly", "When", "Season", "Time of day",
-                "In this garden", "Exact time and detail", "From the street",
+                "In this garden", "Exact time, detail and insects", "From the street",
                 "From the house", "From above", "Reset view",
                 "Beside the map", "🎬 Flyover", "Save a picture"])
             first = view._bee_combo.itemData(0)

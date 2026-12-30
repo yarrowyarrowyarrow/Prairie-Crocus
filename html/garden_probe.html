@@ -375,6 +375,32 @@ function redraw(w, D, R) {
   w.eval('_bridge = null;');
 }
 
+// The insects switched off and on again (V5.22, F535): what the picture draws,
+// what the drawer says of it and what the net would, through another month.
+function insects(w, D, R) {
+  const I = R.insects = {}, d = w.document;
+  const kinds = () => w.eval('wildlifeCritters.map((c) => c.obj.userData.critterInfo.kind).sort()');
+  const animals = () => {
+    d.querySelector('#garden [data-gtab="animals"]').click();
+    const g = d.getElementById('garden');
+    return { rows: g.querySelectorAll('.arow[data-gcritter]').length,
+             head: g.querySelector('[role=tabpanel] .gsec').textContent,
+             none: [...g.querySelectorAll('[role=tabpanel] > .gnone')].map((x) => x.textContent) };
+  };
+  w.permaSetScene(D.scene); w.permaSetWildlife(D.wildlife, D.support);
+  w.permaSetGarden(D.garden); w.permaShowGarden(true);
+  I.on = { kinds: kinds(), say: animals() };
+  w.permaSetInsects(false);
+  I.off = { kinds: kinds(), say: animals() };
+  w.permaSetScene(D.june.scene); w.permaSetWildlife(D.june.wildlife, D.support);
+  I.june = { kinds: kinds(), birds: D.june.wildlife.filter((c) => c.kind === 'bird' || c.kind === 'mammal').length };
+  w.permaSetScene(D.scene); w.permaSetWildlife(D.wildlife, D.support);
+  w.permaSetInsects(true);
+  I.back = { kinds: kinds(), say: animals() };
+  d.querySelector('#garden [data-gtab="plants"]').click();
+  w.permaShowGarden(false);
+}
+
 function beside(w, R, done) {
   // The picture beside the map (V4.04): the drawer is a sheet over the top half.
   const frame = document.getElementById('v');
@@ -425,7 +451,7 @@ fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
             document.title = 'GARDEN ' + JSON.stringify(R);
           };
           months(w, D, R, () => {
-            try { plantOne(w, D, R); threadLabels(w, D, R); redraw(w, D, R); } catch (e) {
+            try { plantOne(w, D, R); threadLabels(w, D, R); redraw(w, D, R); insects(w, D, R); } catch (e) {
               document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
               return;
             }

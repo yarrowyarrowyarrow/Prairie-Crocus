@@ -551,12 +551,15 @@ function cardMoment() {
   const out = typeof outNowNames === 'function' ? [...outNowNames()].sort() : [];
   return sceneYear() + '|' + month + '|' + out.join('|');
 }
+function cardFollows() {
+  if (selection && cardMoment() !== _cardMoment) redrawCard();
+}
 (function () {
   const setWildlife = window.permaSetWildlife;
   if (typeof setWildlife !== 'function') return;
   window.permaSetWildlife = function () {
     const r = setWildlife.apply(this, arguments);
-    if (selection && cardMoment() !== _cardMoment) redrawCard();
+    cardFollows();
     return r;
   };
 })();

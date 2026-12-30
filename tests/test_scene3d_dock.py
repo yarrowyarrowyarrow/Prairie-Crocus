@@ -576,14 +576,15 @@ class TestTheNarrowStrip(unittest.TestCase):
         strip.fine_btn.click()
         self._settle()
         grid = strip.fine_row.layout()
-        values = (win._year_lbl, win._month_lbl, win._sun_lbl, win._detail)
+        values = (win._year_lbl, win._month_lbl, win._sun_lbl, win._detail,
+                  win._insects)
         rows = [grid.getItemPosition(grid.indexOf(w))[0] for w in values]
-        self.assertEqual(rows, [0, 1, 2, 3])
+        self.assertEqual(rows, [0, 1, 2, 3, 4])    # (the insects', V5.22)
         self.assertLessEqual(strip.fine_row.minimumSizeHint().width(),
                              self.WIDTH)
         self._as_it_opens(win)
         rows = [grid.getItemPosition(grid.indexOf(w))[0] for w in values]
-        self.assertEqual(rows, [0, 0, 0, 0], "wide, one line")
+        self.assertEqual(rows, [0, 0, 0, 0, 0], "wide, one line")
 
     def test_wide_again_it_opens_out(self):
         win, _c = self._window()

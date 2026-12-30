@@ -394,6 +394,8 @@ function _gAnimals(g) {
   let h = '<div class="gsec">In the picture now · ' + out.n + '</div>';
   if (typeof beeMode !== 'undefined' && beeMode) {
     h += '<div class="gnone">Hidden while you fly: Look or Walk to see them.</div>';
+  } else if (!insectsOn) {
+    h += '<div class="gnone">' + esc(INSECTS_OFF) + '</div>';
   } else if (!out.n) {
     h += '<div class="gnone">No animal is drawn in the picture at this moment.</div>';
   }

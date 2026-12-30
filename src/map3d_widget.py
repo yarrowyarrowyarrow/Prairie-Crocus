@@ -434,6 +434,10 @@ class Map3DWidget(QWebEngineView):
         support summary (V2.12/V2.13)."""
         self.run_js(map3d_js.set_wildlife(creatures, summary))
 
+    def set_insects(self, on: bool):
+        """Draw the insects, or leave them out (V5.22, F535)."""
+        self.run_js(map3d_js.set_insects(on))
+
     def set_walk_mode(self, on: bool, ease: bool = False):
         """Enter/leave third-person "walk the garden" mode (V2.12); entering
         takes the keyboard, as the fly view does (V3.78); ``ease`` moves the

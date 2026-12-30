@@ -35,6 +35,16 @@ class TestSetSun(unittest.TestCase):
         self.assertIn("30.0", js)
 
 
+class TestSetInsects(unittest.TestCase):
+    """V5.22 (F535): the insects in the picture, on or off."""
+
+    def test_it_says_on_or_off(self):
+        self.assertEqual(
+            m3.set_insects(False),
+            "window.permaSetInsects && window.permaSetInsects(false);")
+        self.assertIn("(true);", m3.set_insects(1))
+
+
 class TestSetSunFor(unittest.TestCase):
     def test_daytime_returns_hook_js(self):
         # Summer-solstice noon at Edmonton → sun well above the horizon.

@@ -242,7 +242,7 @@ class TestScene3DWindow(unittest.TestCase):
     #: 🌼 *In this garden* in row 1 (YD16) and *Who's here* gone from Walk
     #: (YD17).
     _FIRST_ROW = ["Look", "Walk", "Fly", "When", "Season", "Time of day",
-                  "In this garden", "Exact time and detail"]
+                  "In this garden", "Exact time, detail and insects"]
     _DOORS = {
         "look": ["From the street", "From the house", "From above",
                  "Reset view", "Beside the map", "🎬 Flyover",
@@ -262,6 +262,38 @@ class TestScene3DWindow(unittest.TestCase):
         seen = [w for w in win.findChildren((QAbstractButton, QComboBox,
                                              QSlider)) if w.isVisible()]
         return seen, [w.accessibleName() or w.text() for w in seen]
+
+    def test_the_insects_can_be_switched_off(self):
+        """V5.22 (F535), the owner: *"Include a toggle in the 3d preview to
+        turn insects on/off"*. Behind ⚙ beside Detail, for the rows in sight
+        are full; said to the page at once, before its first scene the next
+        time, and kept between sessions."""
+        from PyQt6.QtCore import QSettings
+        from src.scene3d_window import _INSECTS_KEY
+        self.addCleanup(QSettings().remove, _INSECTS_KEY)
+        win, captured = self._window()
+        self._shown(win)
+        self.assertTrue(win._insects.isChecked(), "on until somebody says so")
+        self.assertFalse(win._insects.isVisible())
+        win.doors.fine_btn.click()
+        self._app.processEvents()
+        self.assertTrue(win._insects.isVisible())
+        self.assertGreaterEqual(win._insects.height(), 24)
+        self.assertEqual(win._insects.accessibleName(), "Insects")
+        captured.clear()
+        win._insects.click()
+        self.assertIn("window.permaSetInsects(false);", "".join(captured))
+        self.assertFalse(_scene_payloads(captured),
+                         "nothing is built again for it")
+
+        again, said = self._window()
+        self.assertFalse(again._insects.isChecked(), "it was not kept")
+        again.refresh()
+        words = "".join(said)
+        self.assertIn("window.permaSetInsects(false);", words)
+        self.assertLess(words.index("permaSetInsects"),
+                        words.index("OfferScene"),
+                        "the first scene comes with its insects")
 
     def test_each_door_shows_only_its_own_tools(self):
         """Finding 13 again, and the owner's notes on V3.100: twenty-odd
@@ -327,7 +359,7 @@ class TestScene3DWindow(unittest.TestCase):
             self.assertTrue(win.doors.garden_btn.isVisible(), door)
         self.assertEqual(win._save_btn.menu().actions(),
                          [win._still_btn, win._ba_btn])
-        fine = (win._year, win._month, win._hour, win._detail)
+        fine = (win._year, win._month, win._hour, win._detail, win._insects)
         self.assertFalse(any(w.isVisible() for w in fine))
         win.doors.fine_btn.click()
         self._app.processEvents()

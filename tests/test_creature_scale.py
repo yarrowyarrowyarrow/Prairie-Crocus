@@ -573,6 +573,9 @@ def _net_run(scenario: str):
     start = walker.index("const NET_REACH_M")
     end = walker.index("// A line in the 3D window")
     arrows = re.search(r"^const _ARROWS = .*;$", _js("06-fly.js"), re.M).group(0)
+    # Which are insects, and what is said while they are switched off (V5.22).
+    insects = re.search(r"^const INSECT_KINDS = .*?^let insectsOn = true;$",
+                        _js("07-wildlife.js"), re.M | re.S).group(0)
     script = "\n".join([
         "var walkAvatar = {position: {x: 0, y: 0, z: 0}}, walkYaw = 0;",
         "var _esc = function (s) { return String(s); };",
@@ -580,7 +583,7 @@ def _net_run(scenario: str):
         "function critter(name, kind, x, z) { return {obj: {visible: true,",
         "  position: {x: x, y: 1.4, z: z},",
         "  userData: {critterInfo: {name: name, kind: kind}}}}; }",
-        arrows, walker[start:end], scenario])
+        arrows, insects, walker[start:end], scenario])
     return run_node(script)
 
 
@@ -634,6 +637,8 @@ class TestTheNetCatchesTheNearestInsect(unittest.TestCase):
           r.ahead = netMissText(null);
           wildlifeCritters = [bird];
           r.none = netMissText(null);
+          insectsOn = false;
+          r.off = netMissText(null);
           console.log(JSON.stringify(r));""")
         self.assertIn("Nothing within 5 m. Nearest insect: <b>Bumble Bee</b>, "
                       "6 m ↑: walk toward it until a ring appears round it",
@@ -644,6 +649,9 @@ class TestTheNetCatchesTheNearestInsect(unittest.TestCase):
         self.assertIn("<b>Mourning Cloak</b>, 7 m →", out["east"])
         self.assertIn("<b>Mourning Cloak</b>, 7 m ↑", out["ahead"])
         self.assertIn("No insect is out in the yard just now", out["none"])
+        # Not "none is out" while the person has switched them off (F535).
+        self.assertEqual(out["off"],
+                         "🥅 Insects are switched off: ⚙, then Insects.")
 
     def test_the_miss_is_said_in_the_3d_window(self):
         """It went to the main window's status bar, behind this one."""

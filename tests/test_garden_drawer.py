@@ -227,6 +227,24 @@ class TheDrawerInTheViewer(unittest.TestCase):
         self.assertTrue(r.get("ringed"), "hovering an animal rings it")
         self.assertTrue(r["unringed"])
 
+    def test_the_insects_can_be_switched_off_and_on(self):
+        """V5.22 (F535). *"Include a toggle in the 3d preview to turn insects
+        on/off"*: they leave the picture and its list, the birds stay, another
+        month stays without them, and they come back as they were."""
+        i = self.r["insects"]
+        rest = [k for k in i["on"]["kinds"] if k in ("bird", "mammal")]
+        self.assertGreater(len(i["on"]["kinds"]), len(rest) + 5,
+                           "the worked example draws insects in July")
+        self.assertEqual(i["off"]["kinds"], rest)
+        self.assertEqual(i["off"]["say"]["none"],
+                         ["Insects are switched off: ⚙, then Insects."])
+        self.assertEqual(i["off"]["say"]["rows"], len(rest))
+        self.assertEqual(i["off"]["say"]["head"],
+                         f"In the picture now · {len(rest)}")
+        self.assertEqual(len(i["june"]["kinds"]), i["june"]["birds"],
+                         "another month came with its insects")
+        self.assertEqual(i["back"], i["on"])
+
     def test_a_creature_s_card_lights_its_plants(self):
         r = self.r
         self.assertTrue(r["fauna_card"])

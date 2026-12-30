@@ -187,10 +187,9 @@ const NET_KEEP_M = 6.0;
 
 // What a net is for: insects (V4.01, F318). It caught the nearest creature of
 // any kind, so a chickadee in reach beat a bee, and nobody nets a bird.
-const NET_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
 function netCatches(o) {
   const info = o && o.userData && o.userData.critterInfo;
-  return !!(info && info.name && o.visible && NET_KINDS.has(info.kind));
+  return !!(info && info.name && o.visible && INSECT_KINDS.has(info.kind));   // (07-wildlife.js)
 }
 
 function walkerCanReach(worldPos) {
@@ -253,7 +252,7 @@ function netMissText(aimed) {
     return '🥅 The net is for insects: the <b>' + _esc(info.name) + '</b> goes free.';
   const n = info && info.name ? null : nearestInsect();
   const o = n ? n.o : aimed;
-  if (!o || !walkAvatar) return '🥅 No insect is out in the yard just now.';
+  if (!o || !walkAvatar) return '🥅 ' + (insectsOn ? 'No insect is out in the yard just now.' : INSECTS_OFF);
   const dx = o.position.x - walkAvatar.position.x, dz = o.position.z - walkAvatar.position.z;
   const d = n ? n.d : Math.hypot(dx, dz);
   const arrow = _ARROWS[((Math.round((Math.atan2(dx, -dz) - walkYaw) / (Math.PI / 4)) % 8) + 8) % 8];

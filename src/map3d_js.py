@@ -255,6 +255,14 @@ def set_wildlife(creatures: list, summary: dict = None) -> str:
             f"{json.dumps(creatures or [])}, {json.dumps(summary or None)});")
 
 
+def set_insects(on: bool) -> str:
+    """JS to draw the insects or leave them out (V5.22, F535): bees,
+    butterflies, moths, flies and beetles; the birds and the other animals
+    stay. Guarded with ``&&``."""
+    return ("window.permaSetInsects && window.permaSetInsects("
+            f"{json.dumps(bool(on))});")
+
+
 def set_garden(block: dict) -> str:
     """JS to hand the viewer *In this garden*'s month (V4.06, F321):
     ``src.garden_list.build`` output, pushed with each scene. Guarded with

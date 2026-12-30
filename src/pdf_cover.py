@@ -305,8 +305,14 @@ def _cost(block: Block, fig: dict) -> None:
     if fig.get("litres"):
         block.add("Water, a dry week in the first summer", BODY,
                   right=f"{fig['litres']} L", right_how=STRONG, above=0.3)
-    if fig.get("note"):
-        block.add(f"Prices are an estimate {fig['note']}.", SMALL, above=0.4)
+    # Whose prices they are: the plants', and the gravel's where there is some
+    # (V5.22), which are asked of another shop.
+    whose = [f"{what} {fig[key]}" for key, what in
+             (("note", "plants"), ("gravel_note", "gravel")) if fig.get(key)]
+    if whose:
+        block.add("Prices are an estimate: " + ", ".join(whose) + "."
+                  if fig.get("gravel_note") else
+                  f"Prices are an estimate {fig['note']}.", SMALL, above=0.4)
 
 
 # ── The page ────────────────────────────────────────────────────────────────

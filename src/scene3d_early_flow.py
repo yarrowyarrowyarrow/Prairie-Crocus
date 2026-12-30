@@ -242,7 +242,7 @@ class Early(QObject):
         self._limit.start(LIMIT_S * 1000)
         win._unseen = True
         win.viewer.set_unseen(True)
-        win.viewer.set_quality(win._detail.currentIndex())
+        win.say_settings()
         where = win._ground_to_read(project=project)
         if where is None:
             make_flow.ready(win, project)

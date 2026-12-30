@@ -199,8 +199,9 @@ class DoorStrip(QWidget):
             btn.setVisible(False)
             row1.addWidget(btn)
         self.fine_btn = _tool_button(
-            "⚙", "Exact time and detail",
-            "The exact year, month and hour, and how much detail to draw")
+            "⚙", "Exact time, detail and insects",
+            "The exact year, month and hour, how much detail to draw, and "
+            "the insects on or off")
         self.fine_btn.setCheckable(True)
         self.fine_btn.toggled.connect(self._on_fine)
         row1.addWidget(self.fine_btn)
@@ -238,7 +239,7 @@ class DoorStrip(QWidget):
         self._slots: dict = {}
 
         self.fine_row = QWidget(self)
-        self.fine_row.setAccessibleName("Exact time and detail")
+        self.fine_row.setAccessibleName(self.fine_btn.accessibleName())
         fine = QGridLayout(self.fine_row)
         fine.setContentsMargins(0, 0, 0, 0)
         fine.setHorizontalSpacing(6)

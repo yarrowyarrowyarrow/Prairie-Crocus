@@ -804,14 +804,37 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
+// The insects, on or off (V5.22, F535; the ⚙ row's *Insects*). One switched
+// off is not in WILDLIFE, so that the lists, the cards and the net say what the
+// picture shows. The birds, the bats and the mice stay, and whoever you fly as.
+const INSECT_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
+const INSECTS_OFF = 'Insects are switched off: ⚙, then Insects.';
+let insectsOn = true;
+let _wildPlaced = [];                  // the animals of the scene, drawn or not
+function _wildStands() {
+  WILDLIFE = insectsOn ? _wildPlaced : _wildPlaced.filter((c) => !INSECT_KINDS.has(c.kind));
+  rebuildWildlife();
+  if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
+}
+// At once, and never held for a scene that is on its way: that one comes with
+// animals of its own.
+window.permaSetInsects = function (on) {
+  if (!!on === insectsOn) return;
+  insectsOn = !!on;
+  if (typeof holdPrograms === 'function') holdPrograms();
+  _wildStands();
+  if (typeof cardFollows === 'function') cardFollows();
+  if (typeof renderGarden === 'function') renderGarden();
+  if (typeof stayLively === 'function') stayLively();
+};
+
 window.permaSetWildlife = function (list, summary) {
-  WILDLIFE = Array.isArray(list) ? list : [];
+  _wildPlaced = Array.isArray(list) ? list : [];
   // Optional {taxon: distinct-species-count} the design supports (from the
   // Habitat Value Score's fauna tally) — shown as the roster headline so the
   // ecological reach behind the score is legible right where you see them.
   WILD_SUMMARY = summary && typeof summary === 'object' ? summary : null;
-  rebuildWildlife();
-  if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
+  _wildStands();
 };
 let WILD_SUMMARY = null;
 

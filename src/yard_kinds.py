@@ -534,12 +534,15 @@ MULCHED_LOOKS = ("bed", "mulch")
 
 
 def is_mulched(feature: dict) -> bool:
-    """Whether a drawn area is mulched ground (:data:`MULCHED_LOOKS`)."""
+    """Whether a drawn area is mulched ground: with wood chips
+    (:data:`MULCHED_LOOKS`) or with gravel, a rock garden among it (V5.22). A
+    plant there needs no ring of its own."""
     props = (feature or {}).get("properties") or {}
     if props.get("element_type") not in ("custom_shape",):
         return False
     k = kind_of(feature)
-    return k is not None and k.look in MULCHED_LOOKS
+    return k is not None and (k.look in MULCHED_LOOKS
+                              or covered_with(feature) == GRAVEL)
 
 
 def covered_with(feature: dict) -> str:

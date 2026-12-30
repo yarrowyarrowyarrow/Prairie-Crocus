@@ -42,7 +42,7 @@ from datetime import datetime
 from PyQt6.QtCore import Qt, QSettings, QTimer
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
-    QComboBox, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
 from src.map3d_widget import Map3DWidget
@@ -89,6 +89,8 @@ from src import scene3d_settle_flow as settle_flow
 #: While a slider moves, at most one scene push in this many milliseconds;
 #: the last value always lands (V3.44: a drag of Year was up to 25 pushes).
 PUSH_EVERY_MS = 80
+#: Whether the insects are drawn, kept between sessions (V5.22, F535).
+_INSECTS_KEY = "viewer3d/insects"
 
 _MONTH_FULL = ["January", "February", "March", "April", "May", "June",
                "July", "August", "September", "October", "November", "December"]
@@ -208,6 +210,20 @@ class Scene3DWindow(QWidget):
         from src.graphics_flow import follow_detail      # V3.84, F267
         follow_detail(self.viewer, self._detail)
 
+        # The insects in the picture, on or off, as they were left (V5.22,
+        # F535; the owner: "Include a toggle in the 3d preview to turn insects
+        # on/off"). Behind ⚙ with Detail: the rows in sight are full, and it
+        # is set once.
+        self._insects = QCheckBox("Shown")
+        self._insects.setAccessibleName("Insects")
+        self._insects.setToolTip(
+            "The bees, butterflies, moths, flies and beetles in the picture. "
+            "The birds and the other animals stay")
+        self._insects.setMinimumHeight(24)
+        self._insects.setChecked(
+            QSettings().value(_INSECTS_KEY, True, type=bool))
+        self._insects.toggled.connect(self._on_insects)
+
         # What is in the window, to keep (F485), and before / after / in five
         # years (F76): the Look door's *Save a picture* menu (V4.03).
         self._still_btn = QAction("🖼 This view…", self)
@@ -310,7 +326,8 @@ class Scene3DWindow(QWidget):
                  marked(self._month, self._marks.month), self._month_lbl, 1),
                 (QLabel("Time of day:"), marked(self._hour, self._marks.hour),
                  self._sun_lbl, 1),
-                (QLabel("Detail:"), self._detail, None, 0)]
+                (QLabel("Detail:"), self._detail, None, 0),
+                (QLabel("Insects:"), self._insects, None, 0)]
 
         # The strip (V4.03, F327): three doors, the moment and ⚙, and the
         # open door's own tools. The trowel, the net and Look closer are the
@@ -499,6 +516,16 @@ class Scene3DWindow(QWidget):
         self.viewer.set_quality(level)
         make_flow.another_detail(self)
 
+    def _on_insects(self, on: bool):
+        QSettings().setValue(_INSECTS_KEY, bool(on))
+        self.viewer.set_insects(on)
+
+    def say_settings(self):
+        """How the page is to draw, said before its first scene so that the
+        first one is built so (queued until its scripts are there)."""
+        self.viewer.set_quality(self._detail.currentIndex())
+        self.viewer.set_insects(self._insects.isChecked())
+
     # ── "Fly as a pollinator" (F37 increment 2; butterflies/moths V2.12) ──
     # The list is the Fly door's short one since V4.03
     # (src/scene3d_creature_list.py); the door is the verb.
@@ -614,9 +641,7 @@ class Scene3DWindow(QWidget):
         if self._unseen:                # what was made ready is asked for now (V4.88)
             self._unseen = False
             self.viewer.set_unseen(False)
-        # Apply the saved detail level before the first scene push so the
-        # initial build honours it (queued until the viewer's JS is ready).
-        self.viewer.set_quality(self._detail.currentIndex())
+        self.say_settings()
         self._cards_key = None        # opened again: the cards afresh (V4.23)
         self._cards_kept.clear()
         self._reads = catalogue_reads.Reads()       # and the catalogue (V4.45)
