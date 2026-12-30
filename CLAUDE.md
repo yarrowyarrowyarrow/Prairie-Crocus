@@ -119,7 +119,7 @@ State markers stay honest; `tests/test_philosophy.py` holds both. The
    `gh run list --branch <branch> --limit 3` shows three jobs (Tests, the
    Windows installer, the macOS DMG), and each must say `completed success`. A
    red or cancelled installer job means that release has no installer for
-   that system (six releases have no Mac installer this way): re-run it once
+   that system (fourteen releases have no Mac installer): re-run it once
    (`gh api -X POST repos/<owner>/<repo>/actions/runs/<id>/rerun-failed-jobs`),
    and if it stays red say so in the reply and in the plan.
 6. **End the reply with *How to test this***, and explain every command you hand
