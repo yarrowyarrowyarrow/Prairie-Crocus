@@ -161,15 +161,16 @@ _SPREAD_BY_SPECIES = {
     "Cornus sericea":        "slow_spreader",
     "Monarda fistulosa":     "slow_spreader",
 }
-#: What named sources say of how 77 plants spread, looked up in V5.24 (F542) and
-#: **written nowhere**: whether a plant is called a spreader is the owner's to
-#: say (F246), because *Leave out plants known to spread* is ticked from the
-#: start and a plan leaves out the first two groups. Each plant's sources are
-#: in docs/plans/V5.24/spread.md. On a yes, move the dictionary's rows into
-#: ``_SPREAD_BY_SPECIES``, run this, and bump the schema. Two of them, the
-#: Canada Anemone and the Boreal Yarrow, were on that list since V1.44 and lost
-#: their mark when they were filed under newer names (F450).
-_SPREAD_WAITING = {
+# What named sources say of how 77 plants spread, looked up in V5.24 (F542) and
+# recorded in V5.25 on the owner's word (F246, docs/feedback/
+# 2026-12-30-yes-to-the-five-changes.txt). Each plant's sources are in
+# docs/plans/V5.24/spread.md. One rule for the first group: a source that speaks
+# of gardens says the plant takes over, is too much for a small garden, or has
+# to be contained. *Leave out plants known to spread* is ticked from the start,
+# and leaves out the first two groups. The Canada Anemone and the Boreal Yarrow
+# were on this list since V1.44, and lost their mark when they were filed under
+# newer names (F450).
+_SPREAD_BY_SPECIES.update({
     # By roots or runners: takes over a bed, or has to be contained.
     **dict.fromkeys((
         "Populus balsamifera", "Calamagrostis canadensis", "Achillea borealis",
@@ -212,7 +213,7 @@ _SPREAD_WAITING = {
         "Shepherdia canadensis", "Pulsatilla nuttalliana",
         "Dasiphora fruticosa",
     ), "clumping"),
-}
+})
 
 
 def _genus(sci: str) -> str:

@@ -845,7 +845,8 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/217634731/medium.jpg",
     "image_attribution": "no rights reserved, uploaded by jon_ferreira",
     "image_license": "cc0",
-    "leaf_color": "#689151"
+    "leaf_color": "#689151",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Arum-leaved Arrowhead",
@@ -1269,7 +1270,8 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/652100112/medium.jpg",
     "image_attribution": "no rights reserved, uploaded by kallummcdonald",
     "image_license": "cc0",
-    "leaf_color": "#4a7436"
+    "leaf_color": "#4a7436",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Balsamroot",
@@ -1480,7 +1482,8 @@
     "leaf_color": "#5f9a3c",
     "leaf_surface": "matte",
     "crown_shape": "vase",
-    "crown_clear": 0.05
+    "crown_clear": 0.05,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Beaked Sedge",
@@ -1620,7 +1623,8 @@
     "flower_colours": "white,pink",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 580638553, 328607484, 602611372, 218597635, 328083175, 395123757, 199225832, 389310281 (read V3.48)",
-    "leaf_color": "#4f7a3a"
+    "leaf_color": "#4f7a3a",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Bebb's Sedge",
@@ -2745,7 +2749,8 @@
     "flowering_stems": 15,
     "blade_width_mm": 7.0,
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 228811542, 144506094, 415187979, 11273193, 54572144, 84480734, 80168258, 20640118 (read V3.51)"
+    "leaf_data_citation": "iNaturalist photographs 228811542, 144506094, 415187979, 11273193, 54572144, 84480734, 80168258, 20640118 (read V3.51)",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Bog Blueberry",
@@ -2976,7 +2981,8 @@
     "leaf_data_citation": "iNaturalist photographs 178166465, 298381693, 214441910, 586855591, 583479294, 594533140, 742029447, 77485559 (read V3.48)",
     "leaf_color": "#76946a",
     "head_length_cm": 3.0,
-    "head_width_cm": 7.0
+    "head_width_cm": 7.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Boreal Oxytropis",
@@ -3936,7 +3942,8 @@
     "stem_leaf_nodes": 1,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 651863520, 677825671, 409722310, 509262183, 426058643, 416823327, 162600164, 615312558 (read V3.48)",
-    "leaf_color": "#729658"
+    "leaf_color": "#729658",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Canada Buffaloberry",
@@ -4003,7 +4010,8 @@
     "leaf_data_citation": "iNaturalist photographs 547802641, 99300348, 490388759, 354191546, 340752022, 590280377, 707895218, 115112382 (read V3.63)",
     "leaf_color": "#6f845a",
     "crown_shape": "irregular",
-    "crown_clear": 0.05
+    "crown_clear": 0.05,
+    "spread_habit": "clumping"
   },
   {
     "common_name": "Canada Goldenrod",
@@ -4150,7 +4158,8 @@
     "leaf_data_citation": "iNaturalist photographs 86882633, 14189968, 47082274, 427010539, 149578969, 417087429, 303961904, 22584465 (read V3.48)",
     "leaf_color": "#77975d",
     "head_length_cm": 10.0,
-    "head_width_cm": 3.5
+    "head_width_cm": 3.5,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Canada Rice Grass",
@@ -4339,7 +4348,8 @@
     "flowering_stems": 12,
     "blade_width_mm": 12.0,
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 53028467, 29297873, 315401132, 437407915, 130587268, 135541963, 9444150, 53028420 (read V3.51)"
+    "leaf_data_citation": "iNaturalist photographs 53028467, 29297873, 315401132, 437407915, 130587268, 135541963, 9444150, 53028420 (read V3.51)",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Cattail",
@@ -4406,7 +4416,8 @@
     "flowering_stems": 6,
     "blade_width_mm": 20.0,
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 739073935, 539148238, 315959536, 605207077, 374066986, 45574161, 524112851, 214188751 (read V3.51)"
+    "leaf_data_citation": "iNaturalist photographs 739073935, 539148238, 315959536, 605207077, 374066986, 45574161, 524112851, 214188751 (read V3.51)",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Chokecherry",
@@ -4490,7 +4501,8 @@
     "leaf_surface": "glossy",
     "crown_shape": "rounded",
     "crown_clear": 0.25,
-    "fruit_held_until": 11
+    "fruit_held_until": 11,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Common Alumroot",
@@ -4974,7 +4986,8 @@
     "leaf_surface": "matte",
     "crown_shape": "rounded",
     "crown_clear": 0.0,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Common Tall Manna Grass",
@@ -6545,7 +6558,8 @@
     "flower_colours": "purple,blue",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 655361989, 659906799, 313416743, 134796509, 163260984, 76175368, 731013063, 660740007 (read V3.48)",
-    "leaf_color": "#6b9550"
+    "leaf_color": "#6b9550",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Early Yellow Oxytropis",
@@ -6763,7 +6777,8 @@
     "image_license": "cc-by",
     "leaf_color": "#6d964e",
     "head_length_cm": 15.0,
-    "head_width_cm": 6.0
+    "head_width_cm": 6.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Evening Primrose",
@@ -6838,7 +6853,8 @@
     "leaf_data_citation": "iNaturalist photographs 203609342, 298191576, 107211885, 180270999, 111149825, 675542473, 23196963, 18474153 (read V3.48)",
     "leaf_color": "#619048",
     "head_length_cm": 15.0,
-    "head_width_cm": 8.0
+    "head_width_cm": 8.0,
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "False Box (Mountain Boxwood)",
@@ -7063,7 +7079,8 @@
     "flower_colours": "pink,purple",
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/304635890/medium.jpeg",
     "image_attribution": "no rights reserved, uploaded by leannestacy",
-    "image_license": "cc0"
+    "image_license": "cc0",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "False Solomon's Seal",
@@ -7146,7 +7163,8 @@
     "leaf_data_citation": "iNaturalist photographs 206722958, 280519953, 327252795, 615025924, 232653302, 573612809, 531803747, 689939500 (read V3.48)",
     "leaf_color": "#679742",
     "head_length_cm": 8.0,
-    "head_width_cm": 5.0
+    "head_width_cm": 5.0,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Field Chickweed",
@@ -7217,7 +7235,8 @@
     "flower_colours": "",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 515492373, 387995388, 22812006, 486842229, 661079525, 285336133, 7520393, 205060596 (read V3.67b)",
-    "leaf_color": "#7a8f6a"
+    "leaf_color": "#7a8f6a",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Field Pussytoes",
@@ -7363,7 +7382,8 @@
     "leaf_data_citation": "iNaturalist photographs 298707644, 303634457, 574105373, 210958064, 296173225, 556061720, 709949866, 580637725 (read V3.48)",
     "leaf_color": "#6c9352",
     "head_length_cm": 25.0,
-    "head_width_cm": 8.0
+    "head_width_cm": 8.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Flat-topped Goldenrod",
@@ -7437,7 +7457,8 @@
     "leaf_data_citation": "iNaturalist photographs 86090727, 152013449, 319323222, 88422940, 294881381, 10148349, 674748, 427680918 (read V3.48)",
     "leaf_color": "#63963b",
     "head_length_cm": 5.0,
-    "head_width_cm": 12.0
+    "head_width_cm": 12.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Flat-topped White Aster",
@@ -7911,7 +7932,8 @@
     "stem_leaf_nodes": 8,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 83474552, 9698229, 206879914, 71285257, 68732692, 281055829, 417628255, 47582353 (read V3.48)",
-    "leaf_color": "#6e9454"
+    "leaf_color": "#6e9454",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Fuzzy-tongue Penstemon",
@@ -8132,7 +8154,8 @@
     "leaf_data_citation": "iNaturalist photographs 295805876, 417901162, 441114479, 136942199, 211115026, 380674822, 354283847, 416802903 (read V3.48)",
     "leaf_color": "#719558",
     "head_length_cm": 8.0,
-    "head_width_cm": 2.5
+    "head_width_cm": 2.5,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Giant Wild Rye",
@@ -8332,7 +8355,8 @@
     "leaf_data_citation": "iNaturalist photographs 703114, 381572822, 510816924, 439255897, 533121131, 25665964, 390142235, 25665962 (read V3.48)",
     "leaf_color": "#82987a",
     "head_length_cm": 8.0,
-    "head_width_cm": 4.0
+    "head_width_cm": 4.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Golden Currant (Buffalo Currant)",
@@ -8618,7 +8642,8 @@
     "stem_leaf_nodes": 8,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 418355080, 61038502, 284474701, 131169943, 494421138, 262435514, 335262025, 410425435 (read V3.48)",
-    "leaf_color": "#689151"
+    "leaf_color": "#689151",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Great Bulrush",
@@ -8900,7 +8925,8 @@
     "stem_leaf_nodes": 5,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 529012300, 216380300, 9721289, 20026808, 83345711, 85990661, 395128589, 287751241 (read V3.48)",
-    "leaf_color": "#6f9458"
+    "leaf_color": "#6f9458",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Green Needle Grass",
@@ -9110,7 +9136,8 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/552899074/medium.jpg",
     "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
     "image_license": "cc-by",
-    "leaf_color": "#73965b"
+    "leaf_color": "#73965b",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Hairy Arnica",
@@ -9254,7 +9281,8 @@
     "stem_leaf_nodes": 18,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 292201739, 46564626, 327161455, 539291599, 538706923, 135632371, 300264681, 133695 (read V3.48)",
-    "leaf_color": "#8a9a78"
+    "leaf_color": "#8a9a78",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Hairy Wild Rye",
@@ -10081,7 +10109,8 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Joe-Pye Weed",
@@ -10155,7 +10184,8 @@
     "leaf_data_citation": "iNaturalist photographs 250898204, 310074313, 424002947, 688002358, 441727665, 462219760, 424593258, 4378650 (read V3.48)",
     "leaf_color": "#5f8f3e",
     "head_length_cm": 10.0,
-    "head_width_cm": 18.0
+    "head_width_cm": 18.0,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "June Grass",
@@ -10639,7 +10669,8 @@
     "leaf_data_citation": "iNaturalist photographs 269342918, 264551707, 9567301, 382324258, 51594321, 23435358, 240059362, 11572598 (read V3.48)",
     "leaf_color": "#6e9a45",
     "head_length_cm": 25.0,
-    "head_width_cm": 15.0
+    "head_width_cm": 15.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Late Yellow Oxytropis",
@@ -10999,7 +11030,8 @@
     "stem_leaf_nodes": 8,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 229411227, 439276520, 745803053, 535664799, 434654074, 688823057, 352541696, 439281619 (read V3.48)",
-    "leaf_color": "#6c9747"
+    "leaf_color": "#6c9747",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Little Bluestem",
@@ -11705,7 +11737,8 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/412952650/medium.jpeg",
     "image_attribution": "no rights reserved, uploaded by kallummcdonald",
     "image_license": "cc0",
-    "leaf_color": "#7a9670"
+    "leaf_color": "#7a9670",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Marsh Aster",
@@ -11928,7 +11961,8 @@
     "stem_leaf_nodes": 8,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 407575425, 540549215, 47204541, 713329349, 307132008, 403693, 263420737, 699270467 (read V3.48)",
-    "leaf_color": "#769b50"
+    "leaf_color": "#769b50",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Marsh Marigold",
@@ -12215,7 +12249,8 @@
     "flower_colours": "",
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/21877547/medium.jpg",
     "image_attribution": "(c) Mary Krieger, some rights reserved (CC BY)",
-    "image_license": "cc-by"
+    "image_license": "cc-by",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Meadow Arnica",
@@ -12512,7 +12547,8 @@
     "leaf_color": "#6a9a42",
     "leaf_surface": "matte",
     "crown_shape": "upright",
-    "crown_clear": 0.05
+    "crown_clear": 0.05,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Missouri Milkvetch",
@@ -13044,7 +13080,8 @@
     "leaf_data_citation": "iNaturalist photographs 141053539, 386250539, 208284941, 357216792, 330215248, 48447, 449239797, 332014891 (read V3.63)",
     "leaf_color": "#8a9a7a",
     "crown_shape": "upright",
-    "crown_clear": 0.05
+    "crown_clear": 0.05,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Narrow-leaved Hawkweed",
@@ -13461,7 +13498,8 @@
     "leaf_data_citation": "iNaturalist photographs 208048192, 20324707, 45491957, 280074055, 317408691, 142627055, 686750169, 248634153 (read V3.48)",
     "leaf_color": "#66914c",
     "head_length_cm": 12.0,
-    "head_width_cm": 6.0
+    "head_width_cm": 6.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Northern Black Currant",
@@ -13816,7 +13854,8 @@
     "stem_leaf_nodes": 15,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 92724552, 417267163, 52790856, 539790843, 468854780, 557834836, 416801713, 430498380 (read V3.48)",
-    "leaf_color": "#7e9d5a"
+    "leaf_color": "#7e9d5a",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
@@ -13889,7 +13928,8 @@
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 261317189, 395540041, 8525491, 363054303, 653596914, 322338320, 79050230, 8865089 (read V3.67b)",
     "leaf_color": "#6a8a52",
-    "head_attitude": "nodding"
+    "head_attitude": "nodding",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Ostrich Fern",
@@ -13950,7 +13990,8 @@
     "leaf_data_citation": "iNaturalist photographs 394351700, 398502251, 35587009, 641706659, 110148247, 451226292, 128130784, 71285147 (read V3.67b)",
     "toxicity_pets": "",
     "toxicity_humans": "low",
-    "safety_source": "Ostrich fern: raw or undercooked fiddleheads have made people ill (Health Canada: https://www.canada.ca/en/health-canada/services/food-safety-fruits-vegetables/fiddlehead-safety-tips.html; US CDC)"
+    "safety_source": "Ostrich fern: raw or undercooked fiddleheads have made people ill (Health Canada: https://www.canada.ca/en/health-canada/services/food-safety-fruits-vegetables/fiddlehead-safety-tips.html; US CDC)",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Pale Agoseris",
@@ -14365,7 +14406,8 @@
     "leaf_data_citation": "iNaturalist photographs 563447020, 571662723, 100899075, 211141029, 511904537, 319485555, 22863111, 318372851 (read V3.48)",
     "leaf_color": "#90a088",
     "head_length_cm": 4.0,
-    "head_width_cm": 8.0
+    "head_width_cm": 8.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Philadelphia Fleabane",
@@ -14521,7 +14563,8 @@
     "limb_habit": "ascending",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 125461191, 171108935, 431764994, 212167734, 519916506, 320040329, 503052596, 284062946 (read V3.50)",
-    "leaf_color": "#699646"
+    "leaf_color": "#699646",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Pink Corydalis",
@@ -15483,7 +15526,8 @@
     "stem_leaf_nodes": 7,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 401627958, 740224648, 458031110, 540459906, 463850488, 101923331, 89702537, 628267877 (read V3.48)",
-    "leaf_color": "#7a9466"
+    "leaf_color": "#7a9466",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Prairie Cord Grass",
@@ -15538,7 +15582,8 @@
     "native_provinces_source": "flora",
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23577945/medium.jpg",
     "image_attribution": "(c) aarongunnar, some rights reserved (CC BY)",
-    "image_license": "cc-by"
+    "image_license": "cc-by",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Prairie Crocus",
@@ -15613,7 +15658,8 @@
     "flower_colours": "",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 283687109, 378316978, 372298306, 304150211, 43628190, 381845393, 119163762, 265641719 (read V3.48)",
-    "leaf_color": "#8a9a76"
+    "leaf_color": "#8a9a76",
+    "spread_habit": "clumping"
   },
   {
     "common_name": "Prairie Dropseed",
@@ -15810,7 +15856,8 @@
     "image_license": "cc0",
     "leaf_color": "#6f8f52",
     "head_length_cm": 10.0,
-    "head_width_cm": 6.0
+    "head_width_cm": 6.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Prairie Onion (Textile Onion)",
@@ -15964,7 +16011,8 @@
     "leaf_surface": "matte",
     "crown_shape": "mound",
     "crown_clear": 0.0,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Prairie Sage",
@@ -16027,7 +16075,8 @@
     "stem_leaf_nodes": 30,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 143385205, 429456040, 48229986, 43279130, 203334313, 505744069, 148655565, 226407568 (read V3.48)",
-    "leaf_color": "#a8b0a0"
+    "leaf_color": "#a8b0a0",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Prairie Sagewort",
@@ -16102,7 +16151,8 @@
     "image_license": "cc-by",
     "leaf_color": "#b0b8a8",
     "head_length_cm": 15.0,
-    "head_width_cm": 3.0
+    "head_width_cm": 3.0,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Prairie Thistle",
@@ -16381,7 +16431,8 @@
     "leaf_surface": "matte",
     "crown_shape": "rounded",
     "crown_clear": 0.05,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Purple Avens (Water Avens)",
@@ -16865,7 +16916,8 @@
     "stem_leaf_nodes": 25,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 10457837, 426309134, 461542714, 413960090, 143772926, 160511919, 160701207, 157027004 (read V3.48)",
-    "leaf_color": "#699253"
+    "leaf_color": "#699253",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Pussy Willow",
@@ -16943,7 +16995,8 @@
     "leaf_color": "#4f7a42",
     "leaf_surface": "glossy",
     "crown_shape": "vase",
-    "crown_clear": 0.15
+    "crown_clear": 0.15,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Rabbitbrush",
@@ -17776,7 +17829,8 @@
     "flower_colours": "pink,purple",
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206644253/medium.jpg",
     "image_attribution": "(c) Mike Duran, some rights reserved (CC BY), uploaded by Mike Duran",
-    "image_license": "cc-by"
+    "image_license": "cc-by",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Rocky Mountain Fescue",
@@ -18734,7 +18788,8 @@
     "leaf_data_citation": "iNaturalist photographs 20840881, 421805777, 629429128, 350418658, 1689270, 666933329, 136871189, 386198914 (read V3.63)",
     "leaf_color": "#7d9a5a",
     "crown_shape": "upright",
-    "crown_clear": 0.05
+    "crown_clear": 0.05,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Sandberg Bluegrass",
@@ -18935,7 +18990,8 @@
     "leaf_color": "#5f8a54",
     "leaf_surface": "matte",
     "crown_shape": "vase",
-    "crown_clear": 0.1
+    "crown_clear": 0.1,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Scarlet Butterfly Plant",
@@ -19649,7 +19705,8 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,white"
+    "flower_colours": "pink,white",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Showy Pussytoes",
@@ -19802,7 +19859,8 @@
     "leaf_color": "#6f8a5e",
     "leaf_surface": "pubescent",
     "crown_shape": "mound",
-    "crown_clear": 0.0
+    "crown_clear": 0.0,
+    "spread_habit": "clumping"
   },
   {
     "common_name": "Sideoats Grama",
@@ -19998,7 +20056,8 @@
     "leaf_color": "#9aa38c",
     "crown_shape": "irregular",
     "crown_clear": 0.15,
-    "fruit_held_until": 12
+    "fruit_held_until": 12,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Silver Sagebrush",
@@ -20144,7 +20203,8 @@
     "leaf_color": "#a8ae9c",
     "crown_shape": "upright",
     "crown_clear": 0.1,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Silverweed",
@@ -20215,7 +20275,8 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/298352534/medium.jpeg",
     "image_attribution": "(c) Andreas Schneider, some rights reserved (CC BY)",
     "image_license": "cc-by",
-    "leaf_color": "#8fa08a"
+    "leaf_color": "#8fa08a",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Silvery Lupine",
@@ -21065,7 +21126,8 @@
     "stem_leaf_nodes": 20,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 174402823, 49456819, 307782678, 24309025, 202264901, 198487642, 90163268, 24796260 (read V3.48)",
-    "leaf_color": "#7a947e"
+    "leaf_color": "#7a947e",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Smooth Blue Beardtongue",
@@ -21762,7 +21824,8 @@
     "stem_leaf_nodes": 8,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 85297263, 519601248, 547765193, 547802612, 227974197, 92906070, 626030468, 297278648 (read V3.48)",
-    "leaf_color": "#6a9064"
+    "leaf_color": "#6a9064",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Sprengel's Sedge",
@@ -21828,7 +21891,8 @@
     "flowering_stems": 15,
     "blade_width_mm": 3.0,
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 413297948, 680358701, 293486040, 211333672, 515023265, 169862287, 529087389, 2063546 (read V3.51)"
+    "leaf_data_citation": "iNaturalist photographs 413297948, 680358701, 293486040, 211333672, 515023265, 169862287, 529087389, 2063546 (read V3.51)",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Spring Beauty",
@@ -22236,7 +22300,8 @@
     "leaf_data_citation": "iNaturalist photographs 85761521, 84916841, 46391003, 441445007, 86049844, 145744824, 220516823, 710934 (read V3.48)",
     "leaf_color": "#7a9474",
     "head_length_cm": 6.0,
-    "head_width_cm": 12.0
+    "head_width_cm": 12.0,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Stiff Sunflower (Rhombic-leaved Sunflower)",
@@ -22309,7 +22374,8 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/416803063/medium.jpeg",
     "image_attribution": "no rights reserved, uploaded by kallummcdonald",
     "image_license": "cc0",
-    "leaf_color": "#7a8f6a"
+    "leaf_color": "#7a8f6a",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Strawberry Spinach",
@@ -22384,7 +22450,8 @@
     "flower_data_source": "photo",
     "flower_data_citation": "iNaturalist photographs 555222113, 534168869, 303653158, 150464360, 552269857, 706475213, 403914917, 531622429 (read V3.67b)",
     "fruit_form": "aggregate",
-    "fruit_color": "#a12846"
+    "fruit_color": "#a12846",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Sulphur Hedysarum",
@@ -22855,7 +22922,8 @@
     "leaf_data_citation": "iNaturalist photographs 726676851, 161401409, 94620977, 210698286, 41356724, 228310937, 228310907, 707863752 (read V3.48)",
     "leaf_color": "#7a9f4f",
     "head_length_cm": 25.0,
-    "head_width_cm": 18.0
+    "head_width_cm": 18.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Tall Jacob's Ladder",
@@ -23763,7 +23831,8 @@
     "flower_height_frac": 1.0,
     "stem_branching": "branched_throughout",
     "basal_rosette": 0,
-    "leaf_color": "#6f9a44"
+    "leaf_color": "#6f9a44",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Tufted Hairgrass",
@@ -25382,7 +25451,8 @@
     "leaf_surface": "matte",
     "crown_shape": "upright",
     "crown_clear": 0.0,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Western Wheatgrass",
@@ -25448,7 +25518,8 @@
     "leaf_data_citation": "iNaturalist photographs 75151056, 623939519, 153103467, 398512516, 91114330, 152692735, 742623729, 512731357 (read V3.51)",
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/398512516/medium.jpg",
     "image_attribution": "no rights reserved, uploaded by kallummcdonald",
-    "image_license": "cc0"
+    "image_license": "cc0",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Western Willow Aster",
@@ -26308,7 +26379,8 @@
     "leaf_color": "#7a9470",
     "toxicity_pets": "",
     "toxicity_humans": "low",
-    "safety_source": "Wild blue flax: cyanide in the raw seeds, gone when they are cooked (NC State Extension: https://plants.ces.ncsu.edu/plants/linum-lewisii/)"
+    "safety_source": "Wild blue flax: cyanide in the raw seeds, gone when they are cooked (NC State Extension: https://plants.ces.ncsu.edu/plants/linum-lewisii/)",
+    "spread_habit": "self_seeding"
   },
   {
     "common_name": "Wild Chives",
@@ -26857,7 +26929,8 @@
     "leaf_color": "#6a9a44",
     "leaf_surface": "matte",
     "crown_shape": "spreading",
-    "crown_clear": 0.0
+    "crown_clear": 0.0,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Wild Red Currant",
@@ -27010,7 +27083,8 @@
     "flower_data_source": "photo",
     "flower_data_citation": "iNaturalist photographs 173029851, 677169040, 697513975, 415940536, 151109116, 197429284, 79372359, 391887753 (read V3.67b)",
     "fruit_form": "berry",
-    "fruit_color": "#2b2536"
+    "fruit_color": "#2b2536",
+    "spread_habit": "slow_spreader"
   },
   {
     "common_name": "Wild Strawberry",
@@ -27158,7 +27232,8 @@
     "flower_colours": "",
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 395130357, 398511194, 183452510, 345426569, 65285432, 200828343, 229585567, 399961358 (read V3.50)",
-    "leaf_color": "#6c954d"
+    "leaf_color": "#6c954d",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Willow Aster",
@@ -27230,7 +27305,8 @@
     "stem_leaf_nodes": 25,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 74174808, 441010405, 409501503, 207075826, 197257623, 184353707, 578128469, 582359283 (read V3.48)",
-    "leaf_color": "#6b9058"
+    "leaf_color": "#6b9058",
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Winterfat",
@@ -27586,7 +27662,8 @@
     "leaf_surface": "matte",
     "crown_shape": "upright",
     "crown_clear": 0.05,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "spread_habit": "aggressive_rhizomatous"
   },
   {
     "common_name": "Woolly Cinquefoil",
