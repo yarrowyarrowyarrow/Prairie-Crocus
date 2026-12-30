@@ -275,7 +275,7 @@ class OnTheRealMap(unittest.TestCase):
         self.assertEqual(p["path"][0], "Path: gravel")
         self.assertRegex(p["path"][1], r"^Area: [\d.]+ m²$")
         self.assertEqual(p["path"][2],
-                         "Gravel: about $110–$200, delivery apart")
+                         "Gravel: about $110–$200, plus delivery")
         self.assertEqual((len(p["path"]), len(p["bed"])), (4, 3))
         # The new words take the old ones' place, and are words.
         self.assertEqual((len(p["told"]), p["markup"]), (4, False))

@@ -405,7 +405,7 @@ class TheYardTab(unittest.TestCase):
         self.assertEqual(self._price(), "")                 # flagstone
         self._answer("surface", "gravel")
         self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ a m², "
-                                        "delivery apart$")
+                                        "plus delivery$")
         self._answer("place", "line")
         self._answer("line_width", 1.0)
         thin = self._price()
@@ -424,7 +424,7 @@ class TheYardTab(unittest.TestCase):
         self.assertEqual(self._price(), "")                 # wood chips
         self._answer("covered", "gravel")
         self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+, "
-                                        "delivery apart$")
+                                        "plus delivery$")
         self._answer("how", "row")
         self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ each, ")
 

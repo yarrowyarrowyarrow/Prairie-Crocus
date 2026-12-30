@@ -142,7 +142,7 @@ class TheLineToolHandsItOver(unittest.TestCase):
         self.assertEqual(f["properties"]["depth_cm"], 15)
         self.assertRegex(main.status[-1],
                          r"^Path drawn: 6.0 m², 1 m wide\. Gravel: about "
-                         r"\$\d+–\$\d+, delivery apart$")
+                         r"\$\d+–\$\d+, plus delivery$")
 
     def test_any_other_line_is_a_line(self):
         import json

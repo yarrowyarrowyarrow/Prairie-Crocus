@@ -332,11 +332,11 @@ def _two_figures(amount: float) -> int:
 
 
 def _price_words(cubic: Mapping, at: Mapping) -> str:
-    """"Gravel: about $130–$240, delivery apart", or the wood chips'."""
+    """"Gravel: about $130–$240, plus delivery", or the wood chips'."""
     if cubic.get(WOOD_CHIPS, NOTHING)[1] > 0:
         return f"Wood chips: about {about(*chips_cost(cubic))}, often free"
     gravel = cost(cubic, at)
-    return (f"Gravel: about {about(*gravel.materials)}, delivery apart"
+    return (f"Gravel: about {about(*gravel.materials)}, plus delivery"
             if gravel.rows else "")
 
 
@@ -401,7 +401,7 @@ def _takes(feature: Mapping, m2: float) -> Optional[dict]:
 
 def words_for(feature: Mapping, site_config: Optional[Mapping] = None) -> str:
     """What one path of gravel or wood chips, or one bed under gravel, costs
-    by itself: "Gravel: about $130–$240, delivery apart"; "" for anything
+    by itself: "Gravel: about $130–$240, plus delivery"; "" for anything
     else, and for a path with nothing to add. Where it is says the prices,
     unless ``site_config`` does."""
     rings = yk.footprint_rings(feature)

@@ -378,7 +378,7 @@ async function run() {
   await design();
   w.clearSelection();
   w.loadShape({ shape_id: 'path1', shape_type: 'Pathway', kind_words: 'Path: gravel', details: true,
-                note: 'Gravel: about $110–$200, delivery apart',
+                note: 'Gravel: about $110–$200, plus delivery',
                 points: [[LAT - D * 0.2, LNG - D * 0.9], [LAT - D * 0.2, LNG - D * 0.1],
                          [LAT - D * 0.35, LNG - D * 0.1], [LAT - D * 0.35, LNG - D * 0.9]] });
   const lines = id => w._getShapePolygon(id).getTooltip().getContent().split(/<br>/)

@@ -323,7 +323,7 @@ class InWords(unittest.TestCase):
         cost = lg.cost(lg.path_cubic("gravel", deep, m2), lg.prices(SITE))
         self.assertEqual(lg.words_for(path),
                          f"Gravel: about {lg.about(*cost.materials)}, "
-                         "delivery apart")
+                         "plus delivery")
         chips = area("path", 1, 1, 10, 1.2, surface="wood_chips")
         self.assertRegex(lg.words_for(chips),
                          r"^Wood chips: about \$[\d,]+–\$[\d,]+, often free$")
@@ -350,7 +350,7 @@ class InWords(unittest.TestCase):
         gravel = Y.drawn_props("path", surface="gravel")
         per = lg.words_per(gravel, 1.2, "a metre", SITE)
         self.assertRegex(per, r"^Gravel: about \$\d+–\$\d+ a metre, "
-                              "delivery apart$")
+                              "plus delivery$")
         long = lg.words_for(area("path", 1, 1, 100, 1.2, surface="gravel"))
         a_metre, hundred = ([int(n.replace(",", "")) for n in
                              re.findall(r"\$([\d,]+)", said)]
