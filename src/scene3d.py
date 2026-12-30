@@ -137,14 +137,17 @@ def spread_scale_factor(year: int, spread_habit: str, ytm: int) -> float:
     spread is the *colony* widening over time (F35): clonal / rhizomatous / self-
     seeding species creep outward and fill the gaps they were planted into. The
     asymptote is the planting engine's ``SPREAD_FACTOR`` (so a species spaced 2×
-    wide because it's aggressive ends up filling that 2× footprint here), reached
-    linearly by maturity and held after. Clumpers / unassessed stay at 1.0."""
+    wide because it's aggressive ends up filling that 2× footprint here). It is
+    reached linearly from the second summer on, in as many summers as the plant
+    takes to grow, and held after: runners and seedlings come up the year after
+    (F559, V5.25; a Wild Mint put in this spring had been drawn twice as wide as
+    a grown one). Clumpers / unassessed stay at 1.0."""
     from src.planting_spacing import SPREAD_FACTOR
     final = SPREAD_FACTOR.get((spread_habit or "").strip().lower(), 1.0)
-    if final <= 1.0 or year <= 0:
+    if final <= 1.0 or year <= 1:
         return 1.0
     ytm = max(1, int(ytm or 1))
-    ratio = min(1.0, year / ytm)
+    ratio = min(1.0, (year - 1) / ytm)
     return 1.0 + (final - 1.0) * ratio
 
 

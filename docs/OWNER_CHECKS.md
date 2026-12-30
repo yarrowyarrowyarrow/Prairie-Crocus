@@ -429,6 +429,11 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: the feet of the words are cut off, or a photograph fills the drawer. Both were so here until V5.22.
   - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (found on the way)
 
+- [ ] **Example yard → 3D window → 👁 Look → From the street → ⚙ → Year slowly from 1 to 5, then 25.**
+  - Should see: the Blanketflowers of the front bed no wider in their first summer than one plant is, closing over the soil in the two after; by year 25 a few small young ones among them, none in the lawn, on the front walk, the sidewalk or the road.
+  - Wrong if: the bed is full in its first summer, or a small young plant stands on paving or in the grass.
+  - From: [V5.25](plans/V5.25-the-five-changes.md) (F556, F559)
+
 ### The Walk door
 
 - [ ] **3D window → 🚶 Walk → click in the picture → walk with W A S D or the arrow keys in every direction, in circles, and with Shift held.**
@@ -473,6 +478,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: a red ring that goes from plant to plant with the pointer, always at the foot of the one the label names, and that plant gone when you press. On the old spruce nothing goes, and a line at the foot of the picture says it was here before the design. Ctrl+Z in the main window brings the plant back.
   - Wrong if: the ring trails behind the pointer or stands at another plant than the label names, or the plant that goes is not the one you pressed (until V5.13 it was mostly the one behind).
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F514)
+- [ ] **Open the example yard → 3D window → 🚶 Walk → When: Twentieth summer → ✖ Remove → press the small Blanketflowers along the edge of the front bed.**
+  - Should see: no red ring at one that came up by itself, and a line at the foot of the picture that says so. Nothing goes. One that was planted has the ring, and goes.
+  - Wrong if: a plant goes that is not the one you pressed, or nothing goes and nothing is said.
+  - From: [V5.25](plans/V5.25-the-five-changes.md) (F560)
 
 ### The wild landscapes (V5.14)
 
@@ -1702,6 +1711,14 @@ These need your yard, your PC's network or a phone call. No screen in a session 
   - Should see: a page that names the plant, or its whole genus, as harmful to those the app says ("Poisonous to pets if eaten", "Low poison risk to people").
   - Wrong if: the page is about another plant, calls it harmless, or is graver than the app. Write the plant and the link. Every one was read through a search engine in December 2026; no session could open the pages.
   - From: [V5.24](plans/V5.24-facts-with-a-source.md) (F541)
+- [ ] **Open [the plants that spread](plans/V5.24/spread.md) → pick five you have grown.**
+  - Should see: those that took over your bed under one of the two *Left out of a plan* headings, those that stayed near where you put them under *Kept in a plan* or *Stays where it is put*.
+  - Wrong if: one you had to dig out is kept, or one that never moved is left out. Say which: your own bed outweighs a list from elsewhere. The two closest calls are the Many-flowered Aster and the Stiff Goldenrod, both kept.
+  - From: [V5.25](plans/V5.25-the-five-changes.md) (F542)
+- [ ] **Ring a landscape yard and ask what a cubic yard of undyed wood mulch costs, and what it costs to bring.**
+  - Should see: between $42 and $70 a cubic yard before anybody brings it ($55 to $92 a m³).
+  - Wrong if: it is outside. Write the yard and the price: the app's range was read off eight yards' pages through a search engine.
+  - From: [V5.25](plans/V5.25-the-five-changes.md) (F555)
 - [ ] **Open [the light, soil and flowering months](plans/V5.24/light-soil-and-months.md) → pick five plants you have grown or know from the ravine.**
   - Should see: the light, the soil and the months you would say yourself; Trembling Aspen in full sun, Silverweed in average to moist soil.
   - Wrong if: a plant you know flowers in another month here, or stands happily where its row says it will not. Say which: a gardener's own yard outweighs a list from elsewhere.

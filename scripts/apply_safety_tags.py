@@ -116,6 +116,9 @@ _TOXIC_BY_SPECIES: dict[str, tuple[str, str, str]] = {
     "Linum lewisii": ("", "low", "Wild blue flax: cyanide in the raw seeds, gone when they are cooked (NC State Extension: https://plants.ces.ncsu.edu/plants/linum-lewisii/)"),
     "Lonicera involucrata": ("", "low", "Bracted honeysuckle: the berries may be mildly poisonous (USDA NRCS: https://plants.usda.gov/DocumentLibrary/factsheet/pdf/fs_loin5.pdf; Washington State University)"),
     "Astragalus canadensis": ("low", "low", "Canada milk vetch: nitrotoxins; livestock are poisoned by many milkvetches, and it is rated low for people (NC State Extension: https://plants.ces.ncsu.edu/plants/astragalus-canadensis/)"),
+    # Rated as every cherry; a row each since V5.25 (F553), for whose word it is.
+    "Prunus virginiana": ("high", "low", "Chokecherry: cyanide from the leaves, stems and stones, of which children and livestock have died (USDA NRCS fact sheet: https://plants.sc.egov.usda.gov/DocumentLibrary/factsheet/pdf/fs_prvim.pdf; ASPCA: https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/choke-cherry); the fruit is eaten once the stones are out (Government of Alberta: https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex13352)"),
+    "Prunus pensylvanica": ("high", "low", "Pin cherry: as in every cherry, cyanide from the leaves, twigs and stones (Merck Veterinary Manual, Prunus spp.: https://www.merckvetmanual.com/toxicology/poisonous-plants/houseplants-and-ornamentals-toxic-to-animals; Pet Poison Helpline, cherry: https://www.petpoisonhelpline.com/poison/cherry/); the fruit is eaten without the stones"),
     "Astragalus crassicarpus": ("low", "low", "Ground plum: the pods are eaten, the rest is poisonous, and so are the pods in quantity (Missouri Department of Conservation: https://mdc.mo.gov/discover-nature/field-guide/ground-plum-milk-vetch; Missouri Botanical Garden)"),
 }
 

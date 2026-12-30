@@ -16,6 +16,7 @@ import re
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -105,23 +106,43 @@ class TestFormatting(unittest.TestCase):
 
 
 class TestHonestyRules(unittest.TestCase):
+    """The rule for a source that names no work outlives the last one on file
+    (F552, V5.25), so the record here is the test's own."""
+
+    NO_WORK = {"key": "said_somewhere", "authors": "", "year": None,
+               "title": "Something somebody read", "kind": "NOT_A_WORK",
+               "record_confidence": "unverified"}
+
+    def setUp(self):
+        held = mock.patch.dict(C._registry()["by_key"],
+                               {self.NO_WORK["key"]: self.NO_WORK})
+        held.start()
+        self.addCleanup(held.stop)
+
+    def test_none_is_on_file_and_no_link_names_one(self):
+        with open(_DATA, encoding="utf-8") as f:
+            sources = json.load(f)["sources"]
+        self.assertEqual([s["key"] for s in sources
+                          if s["kind"] == "NOT_A_WORK"], [])
 
     def test_placeholder_is_detected(self):
-        self.assertTrue(C.is_placeholder("unattributed_prairie_pollination"))
+        self.assertTrue(C.is_placeholder("said_somewhere"))
         self.assertFalse(C.is_placeholder("wilson_carril_2015_bees"))
 
     def test_placeholder_never_renders_as_a_citation(self):
         """The whole reason it exists: 16 edges were seeded with a source
         string naming no work, and attaching them to a nearby real citation
         would assert a coverage nobody claimed."""
-        text = C.format_citation("unattributed_prairie_pollination")
+        text = C.format_citation("said_somewhere")
         self.assertIn("unattributed", text.lower())
         for name in ("Acorn", "Sheldon", "Pohl", "Wilson"):
             self.assertNotIn(name, text)
 
     def test_placeholder_is_excluded_from_author_lists(self):
-        rec = C.resolve("unattributed_prairie_pollination")
+        rec = C.resolve("said_somewhere")
         self.assertEqual((rec.get("authors") or "").strip(), "")
+        self.assertNotIn("Something", C.format_citation("said_somewhere",
+                                                        short=True))
 
     def test_disclaimer_says_both_things(self):
         """It must disclaim the bibliographic details AND the claim support —

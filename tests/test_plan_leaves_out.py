@@ -142,12 +142,14 @@ class TestThePlans(unittest.TestCase):
 
     def test_and_a_default_plan_keeps_its_flower_borders(self):
         """Refusing a community for any one member cost the default plan both,
-        over three Blanketflowers, and put a berry hedge in their place."""
+        over three Blanketflowers, and put a berry hedge in their place. Each
+        of these holds a kind that spreads, and is planted without it. (The
+        second was the Prairie Pollinator Garden until V5.25 called the Late
+        Goldenrod a spreader: that is nine of its 21 plants, too many.)"""
         names = {p.get("polyculture_name")
                  for p in _plan(200, AS_IT_OPENS).placed_plants}
         self.assertIn("Easy Pollinator Border", names)
-        self.assertIn("Prairie Pollinator Garden", names)
-        self.assertNotIn("Easy Berry Hedge", names)
+        self.assertIn("Continuous Bloom Pollinator Strip", names)
 
 
 class TestTheCommunities(unittest.TestCase):

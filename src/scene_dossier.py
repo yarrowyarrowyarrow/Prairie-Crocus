@@ -39,7 +39,7 @@ from typing import Callable, Optional
 
 from src import card_months
 from src.nativity import SOURCE_FIELD as _NATIVITY_SOURCE
-from src.poison_words import edible_parts
+from src.poison_words import edible_parts, poisonous_parts
 from src.what_it_feeds import counted, yard_records
 
 # Relationship → how it reads on the card, from the plant's side and the
@@ -122,6 +122,8 @@ def _safety_notes(plant: dict) -> list[str]:
         level = (plant.get(field) or "").strip()
         if level in ("low", "high"):
             out.append(f"{level.capitalize()} toxicity to {who}")
+    if poisonous_parts(plant):                 # a cherry's (V5.25, F553)
+        out.append(poisonous_parts(plant))
     if plant.get("has_thorns"):
         out.append("Has thorns or prickles")
     if not (plant.get("toxicity_pets") or plant.get("toxicity_humans")):

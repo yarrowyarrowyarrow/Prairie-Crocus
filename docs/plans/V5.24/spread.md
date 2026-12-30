@@ -3,10 +3,10 @@
 *Beside the plan of [V5.24](../V5.24-facts-with-a-source.md), F542. Looked up on 30 December 2026 through a search engine: no page
 was opened, so the words are its rendering of each page and not a copy of it.*
 
-**Nothing here is in the catalogue.** Whether a plant is called a spreader is the owner's to say (F246). The list is ready in
-`scripts/apply_safety_tags.py` (`_SPREAD_WAITING`).
+**Recorded in V5.25**, on the owner's word (F246): the first four groups are in the catalogue, by
+`scripts/apply_safety_tags.py`, and a test holds this page and the catalogue together.
 
-## Would be left out of a plan: takes over a bed by its roots or runners (36)
+## Left out of a plan: takes over a bed by its roots or runners (36)
 
 The rule: a source that speaks of gardens (an extension service, a botanical garden, the City of Edmonton, the Edmonton Native Plant Society, a seed house here) says it takes over, is too much for a small garden, spreads strongly, or has to be contained.
 
@@ -49,7 +49,7 @@ The rule: a source that speaks of gardens (an extension service, a botanical gar
 | Willow Aster (*Symphyotrichum lanceolatum*) | rhizomes, seed | Illinois Wildflowers: can spread aggressively through its rhizomes in damp open areas; often forms clonal colonies | [Illinois Wildflowers](https://illinoiswildflowers.info/prairie/plantx/pan_asterx.htm), [Flora of North America](http://beta.floranorthamerica.org/Symphyotrichum_lanceolatum), [Wild About Flowers](https://www.wildaboutflowers.ca/plant_detail.php?Willow-Aster-122) |
 | Woods' Rose (*Rosa woodsii*) | root suckers, rhizomes, layering | City of Edmonton: grouped with Prickly Wild Rose among the native shrubs for large properties; a below-ground border to contain rhizomal growth is recommended in an urban yard | [USDA NRCS plant guide](https://www.nrcs.usda.gov/plantmaterials/wapmcpg11732.pdf), [City of Edmonton](https://www.edmonton.ca/sites/default/files/public-files/NativePlants-Suppliers-AvailabilityList.pdf), [USDA Forest Service FEIS](https://www.fs.usda.gov/database/feis/plants/shrub/roswoo/all.html) |
 
-## Would be left out of a plan: seeds itself heavily (9)
+## Left out of a plan: seeds itself heavily (9)
 
 The rule: a source warns of its seedlings in a garden: weedy, invasive, prolific, or a concern in borders.
 
@@ -65,7 +65,7 @@ The rule: a source warns of its seedlings in a garden: weedy, invasive, prolific
 | Strawberry Spinach (*Blitum capitatum*), fairly sure | seed | University of Alaska Fairbanks: Directly sow in fall or spring; will self sow in the garden. | [University of Alaska Fairbanks](https://www.uaf.edu/news/archives/wordpress-images/2015/01/Herb-Book-11-3-14.pdf), [Minnesota Wildflowers](https://www.minnesotawildflowers.info/flower/strawberry-blite) |
 | Wild Blue Flax (*Linum lewisii*) | seed | Edmonton Native Plant Society: Self-seeding; about 30 cm wide. | [Lady Bird Johnson Wildflower Center](https://www.wildflower.org/plants/result.php?id_plant=lilel2), [Edmonton Native Plant Society](https://www.enps.ca/plant-index/wild-blue-flax), [NC State Extension](https://plants.ces.ncsu.edu/plants/linum-lewisii/), [ALCLA Native Plants](https://alclanativeplants.com/product/linum-lewisii/) |
 
-## Would stay in a plan, with about a third more room (29)
+## Kept in a plan, with about a third more room (29)
 
 Shrubs that make a thicket slowly and whose suckers are pulled, gentle creepers, plants that seed about and are easily pulled, and the ones whose sources disagree. **The two closest calls** are the Many-flowered Aster (one nursery: "one of the more aggressive Asters"; the Missouri Botanical Garden: bushy, fairly compact, no warning) and the Stiff Goldenrod (the Wildflower Center: a heavy self-seeder; Minnesota Wildflowers: not an aggressive one).
 

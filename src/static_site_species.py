@@ -341,7 +341,8 @@ def _wildlife_section(entry: dict, model: dict, depth: int) -> str:
 
 def _extras_section(entry: dict, include_notes: bool = False) -> str:
     parts = []
-    fields = [("Safety", entry.get("safety")),
+    fields = [("How it spreads", entry.get("spreads")),
+              ("Safety", entry.get("safety")),
               ("Edible parts", _tokens(edible_words(entry)))]
     # `notes` is unaudited free text and ~43 rows of it describe traditional
     # medicinal and plant-use practice. Publishing that to the open web is a

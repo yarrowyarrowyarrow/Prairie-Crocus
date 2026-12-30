@@ -72,6 +72,53 @@ class TestTheWords(unittest.TestCase):
             "Poisonous to pets if eaten"))
 
 
+class TestACherrysOtherParts(unittest.TestCase):
+    """F553 (V5.25): a cherry is a low risk to people and its fruit is eaten,
+    and its leaves, twigs and stones have killed. Whatever names its fruit or
+    its low risk names those."""
+
+    SAID = "The leaves, twigs and stones are poisonous"
+
+    def setUp(self):
+        self.cherries = [r for r in search_plants(query="Prunus")
+                         if r["scientific_name"].startswith("Prunus ")]
+
+    def test_every_cherry_here_has_its_parts_and_its_source(self):
+        self.assertEqual({r["scientific_name"] for r in self.cherries},
+                         set(poison_words.POISONOUS_PARTS))
+        for row in self.cherries:
+            self.assertEqual(poison_words.poisonous_parts(row), self.SAID)
+            self.assertEqual((row["toxicity_pets"], row["toxicity_humans"]),
+                             ("high", "low"), row["common_name"])
+            self.assertIn("https://", row["safety_source"])
+
+    def test_beside_the_fruit(self):
+        for row in self.cherries:
+            self.assertEqual(
+                poison_words.edible_words(row),
+                f"fruit. {self.SAID}. {poison_words.CHECK_FIRST}")
+        self.assertEqual(poison_words.edible_words({"edible_parts": "fruit"}),
+                         f"fruit. {poison_words.CHECK_FIRST}")
+        # No part to eat, nothing said beside it.
+        self.assertEqual(poison_words.edible_words(
+            {"scientific_name": "Prunus virginiana"}), "")
+
+    def test_on_the_3d_card_and_the_website(self):
+        from src.plant_directory import species_entry
+        for row in self.cherries:
+            self.assertIn(self.SAID, species_entry(row["id"])["safety"])
+        other = search_plants(query="Saskatoon Berry")[0]
+        self.assertNotIn(self.SAID, species_entry(other["id"])["safety"])
+
+    def test_in_print_the_two_share_a_sentence(self):
+        said = poison_words.lines([r["id"] for r in self.cherries])
+        self.assertEqual(said[0], "Poisonous to pets if eaten: Chokecherry "
+                                  "and Pin Cherry.")
+        self.assertEqual(said[1], "Low poison risk: Chokecherry and Pin "
+                         "Cherry (people). The leaves, twigs and stones of "
+                         "Chokecherry and Pin Cherry are poisonous.")
+
+
 class TestAPartToEat(unittest.TestCase):
     """Until V5.09, 96 of the 233 plants a person is offered said "Not checked
     for poison" and listed parts to eat, with nothing to say check first."""
@@ -201,8 +248,9 @@ class TestWhereTheyAre(unittest.TestCase):
             self.project.placed_plants))
         self.assertIn("\nPoisonous to pets if eaten: Chokecherry.\n", text)
         self.assertIn("Low poison risk: Prairie Crocus (people and pets); "
-                      "Chokecherry (people). The rest are not checked for "
-                      "poison.", text)
+                      "Chokecherry (people). The leaves, twigs and stones of "
+                      "Chokecherry are poisonous. The rest are not checked "
+                      "for poison.", text)
         self.assertNotIn("oison", render_plan_text(build_planting_plan(
             self.project.placed_plants[1:2])))
 

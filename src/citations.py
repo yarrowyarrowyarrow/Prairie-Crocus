@@ -16,8 +16,9 @@ formats a key into a citation a reader can take to a library.
 
 Two honesty rules it enforces at the render layer:
 
-* **A placeholder is never rendered as a citation.** ``NOT_A_WORK`` entries
-  (see ``unattributed_prairie_pollination``) say so in plain language instead.
+* **A placeholder is never rendered as a citation.** A ``NOT_A_WORK`` entry
+  says so in plain language instead. None is on file since V5.25, which took
+  out the last twelve links that named no work (F552).
 * **An unverified bibliographic record is not dressed up.** An entry says
   whether its details were checked against a library catalogue or a publisher's
   page (V5.24, F539) and its note says which. No entry's work has been opened

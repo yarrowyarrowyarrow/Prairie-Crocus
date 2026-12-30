@@ -54,8 +54,9 @@ licence change.
 - **Numbers resting on judgment.** The 70% and 40% cover targets, the cover
   estimate (0.7 m² a plant), and "Fill it now" on a 150 m² yard proposing about
   267 plants ($2,300–$4,900) are all judgment calls nobody outside has checked.
-- **The data under the words is thin** (counted): `spread_habit` is recorded on
-  16 of 424 plants, pet toxicity on 48, human toxicity on 33; 158 Edmonton natives
+- **The data under the words is thin** (counted): `spread_habit` was recorded on
+  16 of 424 plants, pet toxicity on 48, human toxicity on 33 (on 93, 67 and 57
+  since V5.25); 158 Edmonton natives
   are on no nursery list. The app says "not recorded" honestly, but the
   homeowner sees many blanks.
 - **Docs behind the code** (small): F234 and F237 rows are still open though

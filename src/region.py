@@ -232,7 +232,7 @@ def fruit_errors(kinds) -> list[str]:
 
 #: A pack's ``ground_prices``: ``[low, high]`` dollars for each of these, how
 #: much one load holds, and a note that says whose prices they are.
-GROUND_PRICES = ("road_crush", "gravel", "delivery")
+GROUND_PRICES = ("road_crush", "gravel", "wood_chips", "delivery")
 
 
 def ground_errors(prices) -> list[str]:

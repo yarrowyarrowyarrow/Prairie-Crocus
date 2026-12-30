@@ -594,8 +594,8 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # bird is about, which `what_it_feeds.out_in` asks (YD19); a new table, no
 # migration. Reseeds: v112 (V4.07) and v113 (V4.39), the birds, Speyeria (F333)
 # and F384's communities; v114 and v115 (V4.47), birds' 2nd run, animal photos;
-# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118-v120, 14 colours, F418; v121 (V5.11), the aspen's leaves (F427); v124-v126 (V5.17-V5.19), 21 shrubs (F402)
-_SCHEMA_VERSION = 127  # V5.24: thorns and poison ratings from named authorities, links that were no nursery, the bibliography, 51 plants' photographs, the native cranberry's name, where to buy, 39 plants' light and water, 19 plants' months (F539-F550, F385)
+# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118-v120, 14 colours, F418; v121 (V5.11), the aspen's leaves (F427); v124-v126 (V5.17-V5.19), 21 shrubs (F402); v127 (V5.24), thorns, poison ratings, photographs, light, soil and months from named sources (F539-F550, F385)
+_SCHEMA_VERSION = 128  # V5.25: how 77 more plants spread, 12 links with no source out, the parts of the two cherries that poison, 19 plants native in Saskatchewan too (F542, F552-F554)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the

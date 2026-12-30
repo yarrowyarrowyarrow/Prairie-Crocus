@@ -2358,44 +2358,12 @@
   "notes": "Documented adult nectar source (V2.12)."
  },
  {
-  "plant": "Scarlet Globemallow",
-  "fauna": "Bombus spp.",
-  "relationship": "pollen",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": "Bumble bees work the orange saucer flowers for pollen."
- },
- {
-  "plant": "Scarlet Globemallow",
-  "fauna": "Megachile spp.",
-  "relationship": "pollen",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": "Leafcutter bees collect globemallow pollen."
- },
- {
-  "plant": "Scarlet Globemallow",
-  "fauna": "Halictus spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
   "plant": "Bastard Toadflax",
   "fauna": "Lasioglossum spp.",
   "relationship": "nectar",
   "specificity": "generalist",
   "source": "illinois_wildflowers",
   "notes": "Small sweat bees at the open umbels."
- },
- {
-  "plant": "Bastard Toadflax",
-  "fauna": "Halictus spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
  },
  {
   "plant": "Stiff Goldenrod",
@@ -2415,74 +2383,10 @@
  },
  {
   "plant": "Stiff Goldenrod",
-  "fauna": "Colias philodice",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
-  "plant": "Stiff Goldenrod",
   "fauna": "Agapostemon virescens",
   "relationship": "pollen",
   "specificity": "generalist",
   "source": "illinois_wildflowers",
-  "notes": ""
- },
- {
-  "plant": "White Prairie Aster",
-  "fauna": "Bombus spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
-  "plant": "White Prairie Aster",
-  "fauna": "Vanessa cardui",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": "Late-season nectar for migrating painted ladies."
- },
- {
-  "plant": "White Prairie Aster",
-  "fauna": "Lasioglossum spp.",
-  "relationship": "pollen",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
-  "plant": "Woolly Groundsel",
-  "fauna": "Halictus spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
-  "plant": "Woolly Groundsel",
-  "fauna": "Bombus spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
-  "plant": "Tufted Fleabane",
-  "fauna": "Lasioglossum spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
-  "notes": ""
- },
- {
-  "plant": "Tufted Fleabane",
-  "fauna": "Halictus spp.",
-  "relationship": "nectar",
-  "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
   "notes": ""
  },
  {

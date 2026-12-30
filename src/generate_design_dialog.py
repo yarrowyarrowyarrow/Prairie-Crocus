@@ -76,6 +76,8 @@ NOT_DRAWN = {
 #: What :meth:`exec` returns when a next-step button closed the dialog.
 NEXT_STEP = 2
 
+#: The goal whose plan has a price of its own (``plan_cover.FOOD_COSTS``).
+FOOD = "food_producing"
 #: The must-haves (§4.3, decision Y6): ``(goal key, words)``. The words say
 #: what the data supports: most plants have no toxicity record, so a box
 #: leaves out plants *known* to be poisonous and promises nothing more.
@@ -84,7 +86,7 @@ MUST_HAVES = (
     ("low_cost", "Easy to buy around {place}"),
     ("pet_friendly", "Leave out plants known to be poisonous to pets"),
     ("kid_friendly", "Leave out plants known to be poisonous to people"),
-    ("food_producing", "Food for people: berries and fruit"),
+    (FOOD, "Food for people: berries and fruit"),
 )
 _MUST_TIPS = {
     "well_behaved": ("Leaves out plants recorded as spreading by roots or "
@@ -145,11 +147,12 @@ def must_have_words(place: str = "") -> list:
     return out
 
 
-def fullness_words(key: str, ground) -> str:
+def fullness_words(key: str, ground, food: bool = False) -> str:
     """A How-full choice with its estimate (§4.3): "Fill it now: about 230
-    plants, about $2,100–$4,100". A plan of berries said "up to" until V5.13,
-    when flowers began to fill the ground they leave (F447)."""
-    est = estimate(ground, COVER_TARGETS[key])
+    plants, about $2,100–$4,100". A plan of berries (``food``) said "up to"
+    until V5.13, when flowers began to fill the ground they leave (F447), and
+    has a price of its own since V5.25 (F551)."""
+    est = estimate(ground, COVER_TARGETS[key], food)
     n = f"about {est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
     cost = f"about ${est['low']:,}–${est['high']:,}"
     if key == "now":
@@ -173,11 +176,12 @@ def ceiling_words(key: str, ground) -> str:
             "ground once grown.")
 
 
-def budget_words(key: str, ground, budget: float | None) -> str:
+def budget_words(key: str, ground, budget: float | None,
+                 food: bool = False) -> str:
     """What a budget buys of the choice ticked (F466, V5.13), or ``""`` with
     none, or one that buys it all: said here, so a plan of eight plants for
     $100 surprises nobody."""
-    n = plants_for(ground, COVER_TARGETS[key], budget)
+    n = plants_for(ground, COVER_TARGETS[key], budget, food)
     if not n:
         return ""
     whole = estimate(ground, COVER_TARGETS[key])["plants"]
@@ -465,7 +469,7 @@ class GenerateDesignDialog(QDialog):
             return
         ground = self.ground()
         for key, r in self._full.items():
-            r.setText(fullness_words(key, ground))
+            r.setText(fullness_words(key, ground, self.food()))
             said = r.isChecked() and ceiling_words(key, ground)
             self._ceiling[key].setText(said or "")
             self._ceiling[key].setVisible(bool(said))
@@ -475,7 +479,7 @@ class GenerateDesignDialog(QDialog):
         if self._buys is None:
             return
         key = next((k for k, r in self._full.items() if r.isChecked()), "now")
-        said = budget_words(key, self.ground(), self.budget())
+        said = budget_words(key, self.ground(), self.budget(), self.food())
         self._buys.setText(said)
         self._buys.setVisible(bool(said))
 
@@ -492,6 +496,9 @@ class GenerateDesignDialog(QDialog):
                 cb.setToolTip(_MUST_TIPS[key])
             col.addWidget(cb)
             self._musts[key] = cb
+            if key == FOOD:             # the price above is with it, or without
+                cb.toggled.connect(self._say_fullness)
+        self._say_fullness()
         layout.addWidget(box)
 
     def _build_budget(self, layout) -> None:
@@ -634,6 +641,11 @@ class GenerateDesignDialog(QDialog):
         nothing of it is open."""
         found = (self._areas.get("ground") or {}).get(self.where())
         return found if found and found.open_m2 > 0 else self.area_m2()
+
+    def food(self) -> bool:
+        """Whether *Food for people* is ticked."""
+        box = self._musts.get(FOOD)
+        return box is not None and box.isChecked()
 
     def fullness(self) -> str:
         """*How full?* as ticked: a key of :data:`FULLNESS`."""

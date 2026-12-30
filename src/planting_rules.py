@@ -580,8 +580,9 @@ RULES: tuple = (
          "narrow crown let a 25 m Lodgepole Pine into one."),
     Rule("rust", "Variety",
          "A plan never holds both a juniper and a saskatoon or hawthorn. "
-         "{rust_hosts.RISK}.",
-         "Since V3.79 (F169)",
+         "{rust_hosts.RISK}. What fills the ground comes from the side the "
+         "plan is on, and what is taken out is planted again.",
+         "Since V3.79 (F169; planted again since V5.25)",
          "The owner's answer to V3.77's decisions.",
          also=("rust_hosts.GENERA",)),
     Rule("communities", "Variety",
@@ -823,11 +824,14 @@ RULES: tuple = (
          "A front yard keeps a {street_band.DEPTH_M:g} m band along the "
          "street for plants no taller than {street_band.MAX_HEIGHT_M:g} m "
          "that stay where they are put, in drifts of {street_band.DRIFT} at "
-         "{street_band.SPACING_M:g} m. Then each plant "
+         "{street_band.SPACING_M:g} m. What stands less than half that from "
+         "one of them makes room for it, unless it is of that kind or the "
+         "plan's last of its own, and the rest of the plan leaves the band "
+         "its share of the cover, half of it at most. Then each plant "
          "{street_band.TALL_M:g} m or taller in the street's half trades "
          "places with a short one in the back half, the tallest nearest the "
          "street first, so a passer-by sees the whole planting.",
-         "Since V3.29 (PY-7)",
+         "Since V3.29 (PY-7; the room and the share since V5.25)",
          "A front yard is read from the sidewalk, and a planting there "
          "survives when it looks meant (Nassauer's cues to care)."),
     # ── How a drift is laid ──

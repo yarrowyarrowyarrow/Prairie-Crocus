@@ -111,9 +111,9 @@ Open **Placement → Plants**.
   three are already in this design. With no internet a drawn flower stands in for a
   photograph you have not seen before. **Photo credits**, under the list, says who took each.
 - **Click a plant to read about it.** Its page opens beside the list, over the right edge
-  of the map: photo, why it matters, roles, conditions, size, when it flowers and fruits,
-  where it has been recorded, the animals it feeds, what grows well with it and where to
-  buy it. The arrow keys step through the list and the page follows; **→** moves the
+  of the map: photo, why it matters, roles, conditions, size, how it spreads if that is
+  known, when it flowers and fruits, where it has been recorded, the animals it feeds, what
+  grows well with it and where to buy it. The arrow keys step through the list and the page follows; **→** moves the
   keyboard into the page, and **Esc** or **✕** closes it.
 
 The community builder has the same search, filters and list.
@@ -232,11 +232,12 @@ waits until you zoom in, so that it does not lie on the flowers; rest the mouse 
 add**: 10 cm is a garden path, 15 what the City of Edmonton builds, 3 a top-up, 0 a path that is there already. The form
 then says what a metre or a square metre of it costs, and once the path is drawn the map says the whole of it when you
 rest the mouse on it. Whatever is deeper than 5 cm is counted as road crush, the cheaper stone that goes underneath.
-A **Patio** of gravel is asked and priced the same way.
-**Design → Overview → What it will take** adds up every path and bed with bringing the gravel to you counted, and *What to
-buy* in the printed plan lists the gravel, the road crush and the loads, each with its price. To compare two prices,
-right-click the path → **Details…** → another surface; **Ctrl+Z** goes back. The prices are ranges from Edmonton
-landscape yards in December 2026. Digging it out, an edge to hold it and anybody's labour are not in them, and flagstone,
+A **Patio** of gravel is asked and priced the same way, and so are wood chips, which are often free: a tree service may
+drop a load, and the City gives mulch away at the Kennedale Eco Station while it has some.
+**Design → Overview → What it will take** adds up every path and bed with bringing it all to you counted, and *What to
+buy* in the printed plan lists the gravel, the road crush, the wood chips and the loads, each with its price. To compare
+two prices, right-click the path → **Details…** → another surface; **Ctrl+Z** goes back. The prices are ranges from
+Edmonton landscape yards in December 2026. Digging it out, an edge to hold it and anybody's labour are not in them, and flagstone,
 pavers and concrete have no price here.
 
 A bed or a **Mulch** area can be **Covered with** gravel instead of wood chips, and a rock garden is gravel.

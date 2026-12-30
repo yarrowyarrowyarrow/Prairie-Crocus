@@ -24,8 +24,8 @@ and neither has one that says nothing about itself.
 | How the flower is built (for the 3D) | 302 | 96 | read off photographs | 206 have their genus's usual build |
 | How fast it grows | 424 | 202 | the USDA's PLANTS database | The USDA gives no rate for the others (F326) |
 | Light and soil moisture | 424 | 39 | two or more for each, in [the table](plans/V5.24/light-soil-and-months.md) | The USDA's should be in the file below. F549 |
-| Poison | 73 | 29 | its address beside it | The sources of the other 44 are in [the table](plans/V5.24/poison-and-thorns.md), not beside them. 351 plants say *Not checked for poison* |
-| Which plants spread | 16 | 9 | [the table](plans/V5.24/spread.md) | The others go by their genus. 77 more are looked up in the table and wait for the owner's yes (F542) |
+| Poison | 73 | 31 | its address beside it | The sources of the other 42 are in [the table](plans/V5.24/poison-and-thorns.md), not beside them. 351 plants say *Not checked for poison* |
+| Which plants spread | 93 | 86 | [the table](plans/V5.24/spread.md) | The others go by their genus. Nothing is said of a plant nobody has looked up |
 | Sold near Edmonton | 73 | 73 | a grower's and a society's own lists of 2026 |  |
 | Price | 424 | 0 |  | Estimates by kind of plant, from Edmonton prices of 2025 and 2026 |
 | Height | 424 | 0 |  | Compared with the USDA's below. F549 |
@@ -41,7 +41,7 @@ and neither has one that says nothing about itself.
 | Fact | Recorded | With a source | Whose | The rest |
 |---|---|---|---|---|
 | A photograph | 1,140 | 968 | its photographer, on iNaturalist | 172 have none: iNaturalist can be asked by whoever can reach it (F257) |
-| Which plant it uses | 7,184 | 7,172 | 42 works, 33 of them found in a catalogue | 12 name no work, and wait for the owner's yes to go. 280 name the book and not what it says |
+| Which plant it uses | 7,172 | 7,172 | 41 works, 33 of them found in a catalogue; 271 links name the work and not what it says |  |
 | How a bee or a butterfly looks (for the 3D) | 100 | 0 |  | The seeder's estimates; none is read off a photograph |
 | A bird's size | 49 | 0 |  | Said to be from Dunning's handbook of 2008, and never checked against it |
 | The months a bird is here | 49 | 46 | GBIF's records around Edmonton | 3 birds of the mountains and the north are drafts |

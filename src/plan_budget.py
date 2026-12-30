@@ -60,11 +60,11 @@ def middle(items: Iterable, get_plant: Optional[Callable] = None) -> float:
     return (low + high) / 2.0
 
 
-def whole(area_m2: float, cover: float) -> float:
+def whole(area_m2: float, cover: float, goals: Iterable = ()) -> float:
     """About what a plan for ``area_m2`` at ``cover`` costs, the middle of
     what the window says before one is made (``plan_cover.estimate``)."""
     from src.plan_cover import estimate
-    est = estimate(area_m2, cover)
+    est = estimate(area_m2, cover, "food_producing" in (goals or ()))
     return (est["low"] + est["high"]) / 2.0
 
 

@@ -170,14 +170,10 @@ def about_cost(low: float, high: float) -> str:
 # ── Whole-design costing (C1) ────────────────────────────────────────────────
 #
 # A design is more than its plants: structures (ponds, fences, raised beds…)
-# carry an install cost, and new beds need mulch. These let the app price the
-# *whole* design, not just the plant order — same estimate-with-a-disclaimer
-# spirit as the plant ranges above. Kept Qt-free and dependency-injectable.
-
-# Bulk landscape mulch, delivered (CAD per cubic metre). Coarse Alberta estimate;
-# arborist chips can be free, bagged retail is dearer — this brackets the middle.
-MULCH_PRICE_PER_M3: tuple[float, float] = (35.0, 75.0)
-
+# carry an install cost, and new beds need mulch (src/loose_ground.py prices
+# that, with the gravel). These let the app price the *whole* design, not just
+# the plant order — same estimate-with-a-disclaimer spirit as the plant ranges
+# above. Kept Qt-free and dependency-injectable.
 
 def structure_cost(structures, get_structure=None) -> tuple[float, float]:
     """Total estimated ``(low, high)`` CAD install cost across placed structures.
@@ -204,22 +200,6 @@ def structure_cost(structures, get_structure=None) -> tuple[float, float]:
             lo += float(ic[0]) * k
             hi += float(ic[1]) * k
     return (round(lo, 2), round(hi, 2))
-
-
-def mulch_cost(area_m2, depth_cm=None,
-               price_per_m3: tuple[float, float] = MULCH_PRICE_PER_M3
-               ) -> tuple[float, float]:
-    """Estimated ``(low, high)`` CAD to mulch ``area_m2``. ``depth_cm`` is a
-    ``(low, high)`` range or one depth; by default the site-prep sheet's
-    5–8 cm (``site_prep.MULCH_DEPTH_CM``), so the cost and the sheet's cubic
-    metres are one depth, not 7.5 cm here and 5–8 cm there (V3.20, OV-3)."""
-    if depth_cm is None:
-        from src.site_prep import MULCH_DEPTH_CM as depth_cm
-    shallow, deep = (depth_cm if isinstance(depth_cm, (tuple, list))
-                     else (depth_cm, depth_cm))
-    area = max(0.0, float(area_m2 or 0.0))
-    return (round(area * max(0.0, float(shallow)) / 100.0 * price_per_m3[0], 2),
-            round(area * max(0.0, float(deep)) / 100.0 * price_per_m3[1], 2))
 
 
 #: How readily a tier can be bought (V3.14). The generator ranks by it, so the

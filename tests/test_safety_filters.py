@@ -13,10 +13,12 @@ Headless; redirects the DB to a tempdir so the real user DB is untouched.
 
 import json
 import os
+import re
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _ROOT)
 
 from tests._support import temp_db  # noqa: E402
 
@@ -66,25 +68,45 @@ class TestSafetyFilters(unittest.TestCase):
         self.assertEqual(would, {})
         here = {tags._species_key(r["scientific_name"]) for r in rows}
         named = (set(tags._TOXIC_BY_SPECIES) | set(tags._SPREAD_BY_SPECIES)
-                 | set(tags._SPREAD_WAITING) | tags._THORNY_SPECIES)
+                 | tags._THORNY_SPECIES)
         # Listed against the day one is added: the tansy is a noxious weed
         # here, and the gooseberry no plant of the catalogue.
         self.assertEqual(named - here, {"Tanacetum vulgare",
                                         "Ribes hirtellum"})
 
-    def test_the_spreaders_that_wait_are_said_nowhere_yet(self):
-        """F542 (V5.24): looked up, with their sources, and waiting for the
-        owner. Each is a habit the catalogue knows, of a plant with nothing
-        recorded, so that a yes is a matter of moving the rows."""
-        from scripts import apply_safety_tags as tags
-        from src.data_quality import SPREAD_HABITS
-        self.assertLessEqual(set(tags._SPREAD_WAITING.values()), SPREAD_HABITS - {""})
-        with open(tags._FILES[0], encoding="utf-8") as fh:
-            said = {tags._species_key(r["scientific_name"]): r.get("spread_habit")
-                    for r in json.load(fh)}
-        self.assertEqual({n for n in tags._SPREAD_WAITING if said.get(n)}, set())
-        self.assertEqual(set(tags._SPREAD_WAITING) & set(tags._SPREAD_BY_SPECIES),
-                         set())
+    def test_what_was_looked_up_is_what_is_recorded(self):
+        """F542, F246: V5.24 looked 86 plants up, the owner said yes to the
+        list and V5.25 recorded it. The page of sources and the catalogue say
+        the same of each, so neither can move without the other."""
+        with open(os.path.join(_ROOT, "docs", "plans", "V5.24", "spread.md"),
+                  encoding="utf-8") as fh:
+            parts = fh.read().split("\n## ")[1:]
+        found = {}
+        for heading, habit in (("takes over", "aggressive_rhizomatous"),
+                               ("seeds itself heavily", "self_seeding"),
+                               ("a third more room", "slow_spreader"),
+                               ("Stays where it is put", "clumping")):
+            part, = (p for p in parts if heading in p.split("\n")[0])
+            names = re.findall(r"^\| [^|]*\(\*([^*]+)\*\)", part, re.M)
+            self.assertTrue(names, heading)
+            self.assertIn(f"({len(names)})", part.split("\n")[0])
+            found.update(dict.fromkeys(names, habit))
+        self.assertEqual(len(found), 77)
+        said = {r["scientific_name"]: r["spread_habit"]
+                for r in search_plants() if r["scientific_name"] in found}
+        self.assertEqual(said, found)
+
+    def test_the_box_leaves_out_what_is_known_to_spread(self):
+        """The plan window's box, ticked when it opens, on plants a plan here
+        used to plant by the dozen."""
+        kept = _names(search_plants(well_behaved_only=True))
+        for name in ("Prairie Goldenrod", "Gumweed", "Field Chickweed",
+                     "Northern Bedstraw", "Wild Raspberry", "Prickly Wild Rose"):
+            self.assertIn(name, self.all_names)
+            self.assertNotIn(name, kept)
+        for name in ("Saskatoon Berry", "Smooth Aster", "Prairie Crocus",
+                     "Little Bluestem"):
+            self.assertIn(name, kept)
 
     def test_an_anemone_is_an_anemone_whatever_its_genus(self):
         for name in ("Canada Anemone", "Cut-leaved Anemone", "Prairie Crocus"):

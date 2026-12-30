@@ -220,6 +220,14 @@ one before a number of it is leaned on harder than it is.*
   a path's depth, [Lawn Love](https://lawnlove.com/blog/how-to-build-a-gravel-path/) and the City of Edmonton's granular walkway,
   [Volume 5, 2021](https://www.edmonton.ca/sites/default/files/public-files/assets/PDF/Design_and_Construction_Landscaping_Volume5_2021.pdf).
   How much more to order because crushed stone packs down (up to 15%) is an estimate of ours: no Alberta figure was found.
+- **What wood chips cost in Edmonton** (`src/loose_ground.py`, `ground_prices.wood_chips`; V5.25), read the same way, a
+  cubic yard of undyed wood mulch: [Black Dirt](https://blackdirtcompany.com) $42, [City Landscape](https://citylandscapesuppliesdepot.com/shop)
+  $44 to 55, Quality Landscaping Supplies $46 to 69, [ProZone](https://prozoneltd.ca) $49 to 65,
+  Whyte Ave [$50](https://whyteavelandscaping.ca/products/premium-mulch/) to [60](https://whyteavelandscaping.ca/products/shredded-cedar-mulch/),
+  Edmonton Landscape Center [$51](https://edmontonlandscapecenter.com/product/spruce-mulch/) to [73](https://edmontonlandscapecenter.com/product/cedar-mulch/),
+  [Earth and Turf](https://www.earthandturf.ca) $54 to 63 and [White Rock](https://whiterocklandscape.com/product/cedar-mulch) $65: taken as $55 to 92 a m³
+  before anybody brings it. Often free: an arborist's, or
+  [the City's at the Kennedale Eco Station](https://www.edmonton.ca/residential_neighbourhoods/gardens_lawns_trees/mulch).
 - **A swale and a rain garden** (`src/scene_kinds.py`): a dry creek at least 15 cm deep, its soil heaped gently along both sides,
   [University of California Master Gardeners](https://ucanr.edu/blog/real-dirt/article/creating-rain-garden-your-home-landscape);
   sides of a wet swale no steeper than 3 to 1, [Minnesota Stormwater Manual](https://stormwater.pca.state.mn.us/design_criteria_for_wet_swale_wetland_channel);
@@ -387,15 +395,13 @@ claim came from; it does not certify the claim.
   an access date and a species account, and the current data records neither)
 - Donald Pattie & Chris Fisher — *Mammals of Alberta* (Lone Pine, 1999)
 
-### Not a source
-- `unattributed_prairie_pollination` — 16 plant↔fauna edges (12 since V5.24, which
-  found a source for four) were seeded with the
-  string *"Prairie-composite pollination literature; Acorn & Sheldon 2006"*,
-  whose first half names no work. They are parked under an explicit placeholder
-  key rather than quietly promoted to the Acorn & Sheldon citation, because the
-  original author cited two things and only one can be checked. V5.24 looked for
-  the other 12 and found nothing; whether they stay is the owner's
-  ([`BACKLOG.md`](BACKLOG.md)).
+### Taken out: links that named no source
+- Sixteen plant↔fauna links were seeded with the string *"Prairie-composite
+  pollination literature; Acorn & Sheldon 2006"*, whose first half names no
+  work. V5.24 found a source for four; the other twelve were taken out in V5.25
+  with the owner's yes (F552,
+  [the plan](plans/V5.25-the-five-changes.md) lists them). A link comes back
+  with a work that names the animal on the plant.
 
 ## Models and movements of people
 

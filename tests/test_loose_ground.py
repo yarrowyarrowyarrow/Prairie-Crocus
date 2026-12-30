@@ -27,7 +27,7 @@ _TMP = temp_db(prefix="permadesign_loose_ground_")
 from src import loose_ground as lg  # noqa: E402
 from src import yard_kinds as Y  # noqa: E402
 from src.projection import Projector  # noqa: E402
-from src.sourcing import MULCH_PRICE_PER_M3, format_cost  # noqa: E402
+from src.sourcing import format_cost  # noqa: E402
 
 LAT, LNG = 53.5461, -113.4938
 SITE = {"latitude": LAT, "longitude": LNG}
@@ -316,10 +316,29 @@ class WhatItCosts(unittest.TestCase):
             cost = lg.cost(cubic, lg.COARSE)
             self.assertEqual((cost.rows, cost.low, cost.high), ((), 0, 0))
 
-    def test_the_wood_chips_are_the_mulchs_price(self):
-        self.assertEqual(lg.chips_cost({lg.WOOD_CHIPS: (2.0, 3.0)}),
-                         (2 * MULCH_PRICE_PER_M3[0], 3 * MULCH_PRICE_PER_M3[1]))
-        self.assertEqual(lg.chips_cost({lg.GRAVEL: (2.0, 3.0)}), (0.0, 0.0))
+    def test_the_wood_chips_are_priced_as_the_gravel_is(self):
+        """V5.25 (F555): at the yards' price, with bringing them apart, in
+        loads of their own. They had an older price with the delivery in it,
+        and looked cheaper beside gravel than they are."""
+        at = {lg.WOOD_CHIPS: (50, 90), lg.GRAVEL: (100, 200),
+              "delivery": (120, 150), "load_m3": 9, "note": "at a test yard"}
+        both = {lg.WOOD_CHIPS: (8.0, 10.0), lg.GRAVEL: (2.0, 3.0)}
+        chips = lg.chips_cost(both, at)
+        self.assertEqual(chips.rows,
+                         ((lg.WOOD_CHIPS, (8.0, 10.0), (400.0, 900.0)),))
+        self.assertEqual((chips.loads, chips.delivery), ((1, 2), (120.0, 300.0)))
+        self.assertEqual((chips.low, chips.high), (520.0, 1200.0))
+        self.assertEqual(chips.note, "at a test yard")
+        self.assertEqual(lg.cost(both, at),               # neither moves the
+                         lg.cost({lg.GRAVEL: (2.0, 3.0)}, at))       # other
+        self.assertEqual(lg.chips_cost({lg.GRAVEL: (2.0, 3.0)}, at).rows, ())
+
+    def test_chips_cost_less_than_gravel_but_not_by_much(self):
+        """What the yards round Edmonton ask, a m³, before bringing it."""
+        at = lg.prices(SITE)
+        self.assertEqual(at[lg.WOOD_CHIPS], [55, 92])
+        self.assertLess(at[lg.WOOD_CHIPS][0], at[lg.ROAD_CRUSH][0])
+        self.assertLess(at[lg.WOOD_CHIPS][1], at[lg.GRAVEL][0])
 
 
 class InWords(unittest.TestCase):
@@ -350,8 +369,12 @@ class InWords(unittest.TestCase):
                          f"Gravel: about {lg.about(*cost.materials)}, "
                          "plus delivery")
         chips = area("path", 1, 1, 10, 1.2, surface="wood_chips")
-        self.assertRegex(lg.words_for(chips),
-                         r"^Wood chips: about \$[\d,]+–\$[\d,]+, often free$")
+        ((_s, deep, m2, _what),) = lg.of(yard(chips)).paths
+        cost = lg.chips_cost(lg.path_cubic("wood_chips", deep, m2),
+                             lg.prices(SITE))
+        self.assertEqual(lg.words_for(chips),
+                         f"Wood chips: about {lg.about(*cost.materials)}, "
+                         "plus delivery; often free")
 
     def test_what_has_no_price_of_its_own_says_none(self):
         for thing in (area("path", 1, 1, 5, 1, surface="flagstone"),
@@ -382,6 +405,11 @@ class InWords(unittest.TestCase):
                             for said in (per, long))
         for one, many in zip(a_metre, hundred):   # both in two figures
             self.assertLess(abs(one * 100 - many) / many, 0.1)
+        self.assertRegex(
+            lg.words_per(Y.drawn_props("path", surface="wood_chips"), 1.2,
+                         "a metre", SITE),
+            r"^Wood chips: about \$\d+–\$\d+ a metre, plus delivery; "
+            "often free$")
         self.assertEqual(lg.words_per(dict(gravel, depth_cm=0), 1.2),
                          "Nothing to buy")
         self.assertEqual(lg.words_per(Y.drawn_props("path"), 1.2), "")
@@ -407,6 +435,7 @@ class OnePriceEverywhere(unittest.TestCase):
         cls.placed = list(ProjectStore(cls.project).placed_plants)
         cls.ground = lg.of(cls.project)
         cls.cost = lg.cost(cls.ground.cubic, lg.prices(SITE))
+        cls.chips = lg.chips_cost(cls.ground.cubic, lg.prices(SITE))
         cls.plan = build_planting_plan(
             cls.placed, bed_area_m2=cls.ground.beds_m2, site_config=SITE,
             ground=cls.ground)
@@ -421,7 +450,8 @@ class OnePriceEverywhere(unittest.TestCase):
         self.assertEqual(money["Gravel, delivered"],
                          (self.cost.low, self.cost.high))
         self.assertEqual(money["Mulch, often free"],
-                         lg.chips_cost(self.ground.cubic))
+                         (self.chips.low, self.chips.high))
+        self.assertIn(lg.chips_sentence(self.chips), item.figure["caveat"])
         self.assertIn(lg.sentence(self.cost), item.figure["caveat"])
         self.assertIn(lg.NOT_COUNTED, item.figure["caveat"])
 
@@ -441,32 +471,53 @@ class OnePriceEverywhere(unittest.TestCase):
         from src.yard_overview_items import overview
         self.assertEqual([i.key for i in overview(yard(outline()))], ["empty"])
 
+    def test_the_chips_in_a_sentence(self):
+        said = lg.chips_sentence(self.chips)
+        ((_m, some, _d),) = self.chips.rows
+        for words in (f"Mulch: {lg.cubic_words(some)} of wood chips, often "
+                      "free. Bought, ", format_cost(*self.chips.materials),
+                      format_cost(*self.chips.delivery),
+                      f"to bring them in {lg.load_words(self.chips.loads)}, "
+                      "at Edmonton landscape yards."):
+            self.assertIn(words, said)
+
     def test_the_planting_plans_total(self):
-        chips = lg.chips_cost(self.ground.cubic)
         self.assertEqual(self.plan.gravel, self.cost)
-        self.assertEqual((self.plan.mulch_low, self.plan.mulch_high), chips)
+        self.assertEqual(self.plan.chips, self.chips)
+        self.assertEqual((self.plan.mulch_low, self.plan.mulch_high),
+                         (self.chips.low, self.chips.high))
         self.assertAlmostEqual(
             self.plan.grand_low,
-            self.plan.plants_low + chips[0] + self.cost.low, places=2)
+            self.plan.plants_low + self.chips.low + self.cost.low, places=2)
         self.assertAlmostEqual(
             self.plan.grand_high,
-            self.plan.plants_high + chips[1] + self.cost.high, places=2)
+            self.plan.plants_high + self.chips.high + self.cost.high, places=2)
 
     def test_the_list_adds_up_to_the_price(self):
-        rows = lg.to_buy(self.ground, self.cost)
+        rows = lg.to_buy(self.cost, self.chips)
         self.assertEqual([words.split(":")[0].split(",")[0]
                           for words, _cost in rows],
                          ["Gravel", "Road crush for the base", "Wood chips",
-                          "Bringing the gravel"])
-        chips = lg.chips_cost(self.ground.cubic)
-        for n, whole in ((0, self.cost.low), (1, self.cost.high)):
+                          "Bringing the gravel", "Bringing the wood chips"])
+        for n, whole in ((0, self.cost.low + self.chips.low),
+                         (1, self.cost.high + self.chips.high)):
             self.assertAlmostEqual(sum(cost[n] for _w, cost in rows),
-                                   whole + chips[n], places=2)
+                                   whole, places=2)
+        self.assertEqual(lg.to_buy(lg.Cost(), lg.Cost()), [])
+
+    def test_whose_prices_they_are(self):
+        at = "at Edmonton landscape yards"
+        self.assertEqual(lg.yard_goods(self.cost, self.chips),
+                         ("wood chips and gravel", at))
+        self.assertEqual(lg.yard_goods(self.cost, lg.Cost()), ("gravel", at))
+        self.assertEqual(lg.yard_goods(lg.Cost(), self.chips),
+                         ("wood chips", at))
+        self.assertEqual(lg.yard_goods(lg.Cost(), lg.Cost()), ("", ""))
 
     def test_the_text_plan(self):
         from src import planting_plan_export as export
         text = export.document(self.project, self.placed)
-        for words, cost in lg.to_buy(self.ground, self.cost):
+        for words, cost in lg.to_buy(self.cost, self.chips):
             self.assertIn(words, text)
             self.assertIn(format_cost(*cost), text)
         for words in (lg.what_for(self.ground), lg.NOT_COUNTED,

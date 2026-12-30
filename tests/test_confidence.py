@@ -9,6 +9,7 @@ defeat the entire point (P9).
 """
 
 import unittest
+from unittest import mock
 
 from src import confidence as C
 from src.establishment import establishment_for_design, summary_band
@@ -298,11 +299,17 @@ class TestCitationsReachTheDesignSurfaces(unittest.TestCase):
         {"id": 11, "plant_id": 1, "common_name": "Mystery Bee",
          "scientific_name": "X y", "taxon": "bee", "relationship": "pollen",
          "specificity": "generalist",
-         "source": "unattributed_prairie_pollination"},
+         "source": "said_somewhere"},
     ]
 
     def _entry(self):
+        # A record of the test's own: none is on file since V5.25 (F552).
+        from src import citations
         from src.scene_dossier import build_dossier
+        held = mock.patch.dict(citations._registry()["by_key"], {
+            "said_somewhere": {"key": "said_somewhere", "kind": "NOT_A_WORK"}})
+        held.start()
+        self.addCleanup(held.stop)
         d = build_dossier(
             {"year": 5, "plants": [{"plant_id": 1, "common_name": "Milkweed"}]},
             get_plant=lambda _i: {"id": 1, "common_name": "Milkweed",

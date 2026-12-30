@@ -21,6 +21,10 @@ nothing to say check first, and two milkweeds said "Poisonous to people if
 eaten" and then listed theirs. The records are as they were: this is what a
 page may say of them.
 
+**A cherry** is rated a low risk to people, and its fruit is eaten; its other
+parts are poisonous, and a chokecherry's have killed (V5.25, F553). So wherever
+its fruit is named or its low risk is said, :func:`poisonous_parts` says which.
+
 What a plan leaves out is ``src/plan_leaves_out.py``'s. Qt-free.
 """
 
@@ -35,6 +39,12 @@ REST = "The rest are not checked for poison."
 #: Said wherever a part people eat is named, and by the picker's *Fruit or
 #: nuts to pick*: the records say what has been eaten, not what is safe.
 CHECK_FIRST = "Check a plant with a book or a person before you eat it."
+#: The parts that poison, of a plant whose fruit is eaten. Of the chokecherry
+#: the USDA reports children's deaths (its fact sheet), of all cherries the
+#: Merck Veterinary Manual the same poison; both addresses are beside the
+#: ratings (``scripts/apply_safety_tags.py``).
+POISONOUS_PARTS = {"Prunus virginiana": "leaves, twigs and stones",
+                   "Prunus pensylvanica": "leaves, twigs and stones"}
 
 
 def edible_parts(row: Optional[dict]) -> list:
@@ -48,11 +58,18 @@ def edible_parts(row: Optional[dict]) -> list:
     return [part.strip() for part in listed.split(",") if part.strip()]
 
 
+def poisonous_parts(row: Optional[dict]) -> str:
+    """"The leaves, twigs and stones are poisonous" of a cherry, or ``""``."""
+    harm = POISONOUS_PARTS.get((row or {}).get("scientific_name") or "")
+    return f"The {harm} are poisonous" if harm else ""
+
+
 def edible_words(row: Optional[dict]) -> str:
     """"fruit, leaves. Check a plant with a book or a person before you eat
-    it.", or ``""`` for a plant with nothing to name."""
-    parts = edible_parts(row)
-    return f"{', '.join(parts)}. {CHECK_FIRST}" if parts else ""
+    it.", or ``""`` for a plant with nothing to name; of a cherry with the
+    parts that are not to be eaten."""
+    said = [", ".join(edible_parts(row)), poisonous_parts(row), CHECK_FIRST]
+    return " ".join(f"{s.rstrip('.')}." for s in said if s) if said[0] else ""
 
 
 def _join(words: list) -> str:
@@ -95,15 +112,28 @@ def line(plant_ids: Iterable, get_plant: Optional[Callable] = None) -> str:
     return _high(_rows(plant_ids, get_plant))
 
 
+def _parts(rows: list) -> str:
+    """" The leaves, twigs and stones of Chokecherry and Pin Cherry are
+    poisonous.", of the ones in ``rows`` that have such parts."""
+    found: dict = {}
+    for r in rows:
+        harm = POISONOUS_PARTS.get(r.get("scientific_name") or "")
+        if harm:
+            found.setdefault(harm, []).append(r["common_name"])
+    return "".join(f" The {harm} of {_join(names)} are poisonous."
+                   for harm, names in found.items())
+
+
 def lines(plant_ids: Iterable, get_plant: Optional[Callable] = None) -> list:
     """The printed plan's lines, two at most: what is rated high, then what is
-    rated low with who for, the last ending with :data:`REST`. A plant can be
-    in both: Chokecherry is a low risk to people. ``[]`` when nothing is
-    rated."""
+    rated low with who for and which parts of it are not, the last ending with
+    :data:`REST`. A plant can be in both: Chokecherry is a low risk to people.
+    ``[]`` when nothing is rated."""
     rows = _rows(plant_ids, get_plant)
     low = "; ".join(f"{names} ({who})" for who, names in _groups(rows, "low"))
     out = [said for said in (_high(rows),
-                             f"Low poison risk: {low}." if low else "")
+                             f"Low poison risk: {low}.{_parts(rows)}"
+                             if low else "")
            if said]
     if out and any(not any(r.get(field) for field, _who in RATINGS)
                    for r in rows):

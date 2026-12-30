@@ -167,6 +167,28 @@ class TryAnotherAndFrontOrBack(unittest.TestCase):
             self.assertTrue(street_band.fits(get_plant(pid) or {}),
                             get_plant(pid)["common_name"])
 
+    def test_the_edge_is_not_planted_over_what_stands_there(self):
+        """V5.25: the edge is planted last, and was planted over what the plan
+        had there already: a strawberry and a blueberry 4 cm apart."""
+        import math
+        from src import street_band, why_here
+        from src.projection import Projector
+        plants = [f for f in self.front["features"]
+                  if f["properties"].get("plant_id")]
+        proj = Projector(self.probe.SITE["latitude"],
+                         self.probe.SITE["longitude"])
+        at = [proj.to_xy(*reversed(f["geometry"]["coordinates"][:2]))
+              for f in plants]
+        edge = [i for i, f in enumerate(plants) if why_here.STREET
+                in (f["properties"].get("why_here") or [])]
+        self.assertGreater(len(edge), 5)
+        for i in edge:
+            near = min(math.dist(at[i], at[j])
+                       for j in range(len(at)) if j != i)
+            self.assertGreaterEqual(
+                near, street_band.CLEAR_M - 0.001,
+                plants[i]["properties"]["common_name"])
+
     def test_a_front_yard_reads_as_cared_for(self):
         """Its heights step up from the street, and it has every cue the
         plain plan has. Until V3.88 it also had one cue more, because only

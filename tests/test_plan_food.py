@@ -84,7 +84,8 @@ class WhatMayStandRoundThem(unittest.TestCase):
 
 @unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
 class APlanOfBerries(unittest.TestCase):
-    """An 11 x 34 m lot: a bed along the front and one across the back."""
+    """An 11 x 34 m lot: a bed along the front and one across the back, deep
+    enough that the berries alone leave a third of it open."""
 
     @classmethod
     def setUpClass(cls):
@@ -100,7 +101,7 @@ class APlanOfBerries(unittest.TestCase):
                     "properties": yard_kinds.drawn_props("bed"),
                     "geometry": {"type": "Polygon", "coordinates": [
                         [[ln, la] for la, ln in pts]]}}
-        feats = [bed(0.5, 1, 5, 5.5), bed(0.3, 28.7, 10.7, 33.7)]
+        feats = [bed(0.5, 1, 5, 5.5), bed(0.3, 25, 10.7, 33.7)]
 
         def plan(goals):
             return llm_design.generate_design_offline(

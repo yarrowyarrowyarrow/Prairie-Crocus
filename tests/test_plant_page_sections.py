@@ -35,9 +35,11 @@ _FORBIDDEN = ("VASCAN", "records, high confidence", "Estimate (",
               "Why it matters", "Toxicity not assessed", "(read V",
               "Where these numbers came from", "iNaturalist photographs")
 #: The words a page may run to (V3.56: the design details came onto it;
-#: the median plant is about 100, the longest about 170). What is said beside a
-#: part to eat (F425, V5.09) is a warning and is not counted.
-_MOST_WORDS = 180
+#: the median plant is about 100, the longest about 170; V5.25 added how it
+#: spreads). What is said beside a part to eat (F425, V5.09, and a cherry's
+#: poisonous parts, F553) is a warning and is not counted.
+_MOST_WORDS = 182
+_CHERRY = "The leaves, twigs and stones are poisonous. "
 
 
 def tearDownModule():
@@ -90,10 +92,13 @@ class TheSimplePage(unittest.TestCase):
                           "Growing it", pps.SEASON, "Buying it",
                           "Native around Edmonton."])
         good = dict(sections)["Good to know"]
-        self.assertTrue(good.endswith("Edible parts: fruit. " + CHECK_FIRST))
+        self.assertTrue(good.endswith("Edible parts: fruit. " + _CHERRY
+                                      + CHECK_FIRST))
         self.assertLessEqual(
-            pps.word_count(sections) - len(CHECK_FIRST.split()), _MOST_WORDS)
-        self.assertIn("Poisonous to pets if eaten", good)
+            pps.word_count(sections) - len((_CHERRY + CHECK_FIRST).split()),
+            _MOST_WORDS)
+        self.assertTrue(good.startswith("Spreads slowly. Poisonous to pets if "
+                                        "eaten. Low poison risk to people."))
         self.assertNotIn("Not checked for poison", good)   # said once
         self.assertIn("Hardy to zone", dict(sections)["Growing it"])
         self.assertIn("White to cream flowers", dict(sections)[pps.SEASON])

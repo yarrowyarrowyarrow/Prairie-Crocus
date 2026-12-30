@@ -59,26 +59,26 @@ STOP_MONEY = "money"
 #: made and after (V5.05). "About 69%, not 70%" is nobody's shortfall.
 SHORT_BY = 0.05
 
-#: What the window says of a plan before it is made (F411, V5.05; read again in
-#: V5.13 off 840 plans: plain yards of 20 to 400 m², lots with a house, beds of
-#: every shape beside houses, between them and under trees, F471). A plan holds
-#: about ``6.8 x cover^1.1 x area^0.85`` plants, to the ceiling: a bigger yard
-#: has room for wider ones, and a fuller one overlaps more.
-PLANTS_PER_COVER, PLANTS_BY_COVER, PLANTS_BY_AREA = 6.8, 1.1, 0.85
+#: What the window says of a plan before it is made (F411, V5.05), read off
+#: plans, and again in V5.25 off 1,104 of them, when the kinds that spread had
+#: gone from them (F551): plain yards of 12 to 400 m², lots with a house, beds
+#: of every shape beside houses, between them and under trees (F471), as the
+#: window opens, for pets and children, and with *Food for people*. A plan
+#: holds about ``10.8 x cover^1.1 x area^0.72`` plants, to the ceiling: a
+#: bigger yard has room for wider ones, and a fuller one overlaps more.
+PLANTS_PER_COVER, PLANTS_BY_COVER, PLANTS_BY_AREA = 10.8, 1.1, 0.72
 #: The cover asked for is of all the ground, so a bed that loses some of it to
 #: a spruce is planted the closer on what is left, to this much of it at most.
 CLOSEST = 0.78
 #: Narrow plants fill ground that loses more than this share of its light, and
 #: ground under a leafy tree (F463): where all of it is such, a plan holds this
 #: many more. A bed along a north wall was quoted 55 plants and held 100.
-DEEP_SHADE, MORE_NARROW = 0.70, 0.6
+DEEP_SHADE, MORE_NARROW = 0.70, 0.8
 #: How many spots the light is read at to say so, and the least between two.
 LIGHT_SPOTS, LIGHT_STEP_M = 150, 0.5
-#: Its low price: a flat sum, so much a plant, and so much for each square metre
-#: grown over of the first 25, for the shrubs. A small bed's are small and many,
-#: eleven on 20 m²; from there on they are wider and no more of them (F509: beds
-#: of 15 to 25 m² cost a quarter more than was said). The high is twice it.
-PRICE_FLAT, PRICE_A_PLANT, PRICE_A_M2, SHRUBS_TO_M2 = 20.0, 8.0, 8.0, 25.0
+#: Its low price is so much a plant, and the high is twice it. With *Food for
+#: people* it is as many plants and this much dearer: berries grow on shrubs.
+PRICE_A_PLANT, FOOD_COSTS = 9.05, 1.09
 #: At the ceiling the plants chosen are wider, so the cover falls more slowly
 #: than their share of the plants it would take, and stops falling at last.
 CEILING_POWER, CEILING_FLOOR = 0.65, 0.46
@@ -133,11 +133,13 @@ def ground_for(proj, area, features) -> Ground:
                   narrow / spots if spots else 0.0)
 
 
-def estimate(ground: Union[Ground, float], target: float) -> dict:
+def estimate(ground: Union[Ground, float], target: float,
+             food: bool = False) -> dict:
     """``{"plants", "low", "high", "cover"}``: about how many plants a plan for
     ``ground`` (a :class:`Ground`, or m² of plain ground) at ``target`` cover
-    places, what they cost, and the cover they reach, before the plan is made
-    (07 §4.3), so the dialog can say *about*.
+    places, what they cost (``food``: with *Food for people*), and the cover
+    they reach, before the plan is made (07 §4.3), so the dialog can say
+    *about*.
 
     ``cover`` is ``target`` until the plant ceiling, less past it. Until V5.05
     there was no ceiling here and the count rose with the area itself: 400 m²
@@ -153,8 +155,7 @@ def estimate(ground: Union[Ground, float], target: float) -> dict:
     wanted = (PLANTS_PER_COVER * closer ** PLANTS_BY_COVER
               * open_m2 ** PLANTS_BY_AREA * (1.0 + MORE_NARROW * narrow))
     n = max(1, min(most, _round(wanted)))
-    low = (PRICE_FLAT + PRICE_A_PLANT * n
-           + PRICE_A_M2 * closer * min(open_m2, SHRUBS_TO_M2))
+    low = PRICE_A_PLANT * n * (FOOD_COSTS if food else 1.0)
     cover = target * (1.0 if wanted <= most else
                       max(CEILING_FLOOR, (most / wanted) ** CEILING_POWER))
     return {"plants": n, "low": sourcing.about(low),
@@ -162,10 +163,10 @@ def estimate(ground: Union[Ground, float], target: float) -> dict:
 
 
 def plants_for(ground: Union[Ground, float], target: float,
-               budget: Optional[float]) -> int:
+               budget: Optional[float], food: bool = False) -> int:
     """About how many plants of :func:`estimate`'s ``budget`` buys, or 0 with
     none, or one that buys them all (F466, V5.13)."""
-    est = estimate(ground, target)
+    est = estimate(ground, target, food)
     whole = (est["low"] + est["high"]) / 2.0
     if not budget or budget <= 0 or budget >= whole:
         return 0

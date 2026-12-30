@@ -189,7 +189,7 @@ def draw(paper: Paper, plan, *, site_config=None, sources=None,
                                width, printed))
         paper.flow(cards)
         paper.y += 4.5
-    if plan.ground.besides_mulch:
+    if plan.gravel.rows or plan.chips.rows:
         paper.flow([_landscape_yard(plan)], columns=1)
         paper.y += 2.0
     boxes = [_total(plan, site_config)] + _poison(plan)
@@ -209,7 +209,7 @@ def _landscape_yard(plan) -> Block:
     block = Block(after=4.0).add("From a landscape yard", HEADING)
     block.add(loose_ground.what_for(plan.ground), SMALL._replace(ink=INK),
               above=0.2)
-    for words, cost in loose_ground.to_buy(plan.ground, plan.gravel):
+    for words, cost in loose_ground.to_buy(plan.gravel, plan.chips):
         block.add(words, BODY, right=format_cost(*cost), right_how=STRONG,
                   above=0.6)
     if plan.gravel.rows:

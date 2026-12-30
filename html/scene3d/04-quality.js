@@ -546,7 +546,8 @@ const GEO = {
 // for even areal density — so as `year` reveals more of them (K below), the
 // ones already shown stay put and new ones appear at the growing frontier.
 // Returns {dx, dz (scene metres from the plant), mul (archetype scale)} per
-// instance; non-spreaders get a single full-size placement.
+// instance; non-spreaders get a single full-size placement. One that would come
+// up on a path or in the lawn is left out (SEEDBED, 02d-kinds.js, V5.25).
 const _NO_SPREAD = [{ dx: 0, dz: 0, mul: 1 }];
 const _GOLDEN = Math.PI * (3 - Math.sqrt(5));   // golden angle ≈ 137.5°
 function spreadPlacements(p, year) {
@@ -560,15 +561,15 @@ function spreadPlacements(p, year) {
   const reach = c * (1.4 + rate * 2.2);         // frontier grows with aggressiveness
   const base = hashPid(p.plant_id) % 97;
   const phase = (hashPid(p.plant_id) % 360) * Math.PI / 180;
-  const out = [{ dx: 0, dz: 0, mul: 1 }];
+  const out = [{ dx: 0, dz: 0, mul: 1 }], may = SEEDBED && SEEDBED(p);
   for (let k = 1; k <= K; k++) {
     const f = k / cap;                          // 0 near … 1 frontier (stable per k)
     const j = Math.sin((k + base) * 12.9898) * 43758.5453;
     const jr = 0.78 + 0.22 * (j - Math.floor(j));   // deterministic radial jitter
     const rr = reach * Math.sqrt(f) * jr;
-    const ang = phase + k * _GOLDEN;
-    out.push({ dx: Math.cos(ang) * rr, dz: Math.sin(ang) * rr,
-               mul: 0.72 - 0.34 * f });          // newer/outer offspring are smaller
+    const ang = phase + k * _GOLDEN, dx = Math.cos(ang) * rr, dz = Math.sin(ang) * rr;
+    if (may && !may(p.x + dx, p.y + dz)) continue;
+    out.push({ dx, dz, mul: 0.72 - 0.34 * f });  // newer/outer offspring are smaller
   }
   return out;
 }

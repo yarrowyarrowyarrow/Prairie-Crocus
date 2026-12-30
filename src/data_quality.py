@@ -1477,7 +1477,7 @@ def validate_sources() -> tuple[list[str], list[str]]:
             errors.append(f"sources: duplicate key {key!r}")
         seen.add(key)
         # A NOT_A_WORK entry is a holding pen for edges whose original source
-        # string named no work (see unattributed_prairie_pollination). It has no
+        # string named no work (the last twelve went in V5.25, F552). It has no
         # authors by definition; requiring them would force somebody to invent
         # one, which is the failure this whole file exists to prevent. It is
         # surfaced as a warning below instead of being quietly exempted.

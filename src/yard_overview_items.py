@@ -393,7 +393,7 @@ def item_cost(d: Design) -> Item:
     from src import loose_ground, sourcing, water_budget, region
     pack = region.for_site(d.site) or region.default()
     note = ((pack.overview or {}).get("price_note") or "").strip()
-    n, said, money, chips = len(d.placed), [], [], ()
+    n, said, money = len(d.placed), [], []
     if n:
         lo, hi = sourcing.estimate_cost(d.placed, get_plant=d.get_plant)
         said.append(f"Plants: about {_dollars(lo, hi)} for "
@@ -402,14 +402,12 @@ def item_cost(d: Design) -> Item:
         money.append(("Plants", lo, hi))
     # The beds under wood chips and any mulch rings outside them (V3.76), and
     # a path of wood chips (V5.22).
-    v_lo, v_hi = d.ground.of(loose_ground.WOOD_CHIPS)
-    if v_hi > 0:
-        m_lo, m_hi = loose_ground.chips_cost(d.ground.cubic)
-        said.append(f"Mulch: {_range(max(1, v_lo), max(1, v_hi))} m³ of wood "
-                    f"chips (often free; {_dollars(m_lo, m_hi)} bought).")
-        money.append(("Mulch, often free", m_lo, m_hi))
-        chips = (max(1, v_lo), max(1, v_hi))
-    gravel = loose_ground.cost(d.ground.cubic, loose_ground.prices(d.site))
+    prices = loose_ground.prices(d.site)
+    chips = loose_ground.chips_cost(d.ground.cubic, prices)
+    if chips.rows:
+        said.append(loose_ground.chips_sentence(chips))
+        money.append(("Mulch, often free", chips.low, chips.high))
+    gravel = loose_ground.cost(d.ground.cubic, prices)
     if gravel.rows:
         said.append(loose_ground.sentence(gravel))
         money.append(("Gravel, delivered", gravel.low, gravel.high))
@@ -418,8 +416,8 @@ def item_cost(d: Design) -> Item:
         said.append(f"Structures: {_dollars(s_lo, s_hi)}.")
         money.append(("Structures", s_lo, s_hi))
     line = " ".join(said)
-    figure = {"money": money, "note": note if n else "", "chips_m3": chips,
-              "gravel_note": gravel.note if gravel.rows else "",
+    figure = {"money": money, "note": note if n else "",
+              "yard_goods": loose_ground.yard_goods(gravel, chips),
               "hours": [], "litres": "", "caveat": line}
     if not n:
         return Item("cost", COST, PLAN, [line], "Print the plan (PDF)",

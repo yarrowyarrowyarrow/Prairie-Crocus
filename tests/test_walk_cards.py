@@ -316,8 +316,15 @@ class AClickInTheWalkOpensTheCard(unittest.TestCase):
 
     def test_pull_names_the_plant_under_the_pointer(self):
         """V5.13, F514. The press sent the ground under the pointer, which is
-        behind the plant that hides it, and the plant nearest to that went."""
-        pulls = self.card["pulls"]
+        behind the plant that hides it, and the plant nearest to that went.
+        V5.25, F560: a young one that came up round a planted one is told
+        apart. The nearest that was planted went for it, up to 3 m off."""
+        came_up = [p for p in self.card["pulls"] if p["of"] is None]
+        self.assertGreater(len(came_up), 0, "this walk shows no young ones")
+        for press in came_up:
+            self.assertFalse(press["planted"], press)
+            self.assertIn("came up by itself", press["said"])
+        pulls = [p for p in self.card["pulls"] if p["of"] is not None]
         self.assertGreater(len(pulls), 20, "the sweep met hardly a plant")
         self.assertEqual([p for p in pulls if p["of"] != p["key"]], [])
         self.assertEqual([p for p in pulls if not p["under"]], [])

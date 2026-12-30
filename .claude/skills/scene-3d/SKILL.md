@@ -357,9 +357,11 @@ anything you add to it:
   `scene3d_edit_flow.scene_center(win)`, never a middle worked out anew.
 - **What is pressed is what the pointer names** (F514): `scenePick` says which
   body, and which of its kind, was hit, and `plantPressed` (`16-editing.js`)
-  whose foot it stands on. The ground under the pointer lies behind whatever
-  stands there, up to 7.5 m behind it. It is for what goes into the ground,
-  and only as far as one can walk (`plantSpotAt`).
+  whose foot it stands on. A young one that came up round its parent
+  (`spreadPlacements`) is in no list: it is given back as itself, a
+  `recruit`, and `notPlanted` says why it stays (F560). The ground under the
+  pointer lies behind whatever stands there, up to 7.5 m behind it. It is for
+  what goes into the ground, and only as far as one can walk (`plantSpotAt`).
 - **Listen for `mouseleave`, never `pointerleave`** (V5.20, F521): in the app's own window
   Qt tells a page the first when the pointer goes and never the second, though it sends
   every other pointer event. A name or a mark that goes only at `pointerleave` stays.

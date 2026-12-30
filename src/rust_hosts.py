@@ -16,14 +16,18 @@ when Rocky Mountain Juniper reached every changed yard beside a saskatoon.
 The owner's answer to V3.77's decisions: **Plan My Yard never puts both in one
 design; when the person places both, the design says why that is a risk.**
 
-* :func:`part` is the plan's last step: when the plan's plants and the
-  person's own include both, the plan's plants of one side become a kind of
-  the same layer, size and sun **where they stand** (as ``plan_shade`` trades
-  a shaded plant), or are left out where nothing fits. The side traded is the
-  juniper, because the saskatoon and the hawthorns are recorded as food for
-  far more (their berries, their caterpillars), unless the person planted a
-  juniper themselves and no saskatoon or hawthorn: then the plan's saskatoons
-  and hawthorns go, since the person chose the juniper.
+* :func:`part` runs before the plan is filled, and again after the shade,
+  which may choose either: when the plan's plants and the person's own include
+  both, the plan's plants of one side become a kind of the same layer, size and
+  sun **where they stand** (as ``plan_shade`` trades a shaded plant), or are
+  left out where nothing fits. The side traded is the juniper, because the
+  saskatoon and the hawthorns are recorded as food for far more (their berries,
+  their caterpillars), unless the person planted a juniper themselves and no
+  saskatoon or hawthorn: then the plan's saskatoons and hawthorns go, since the
+  person chose the juniper.
+* :func:`refused` keeps the fill off the side the plan has ruled out, so what
+  :func:`part` left out is planted again with something else (V5.25: it was
+  the plan's last step, and what it took stayed bare).
 * :func:`risk` is the sentence the Overview and the bar over the map say when
   the design holds both, whoever planted them. It never refuses (F198).
 
@@ -129,18 +133,11 @@ def choose(original: dict, candidates: Iterable[dict], *,
 WHY = "Not a {what} here: " + RISK[0].lower() + RISK[1:]
 
 
-def part(project, existing_features: Optional[list], pool: list, *,
-         refuse: Optional[Callable] = None,
-         get_plant: Optional[Callable] = None) -> dict:
-    """Keep a plan from putting both sides in one design. ``project`` is the
-    plan (a ``permadesign_api.Project``), ``existing_features`` the person's
-    own design, ``pool`` the site's ranked list the plan drew from,
-    ``refuse(lat, lng, row)`` the street band's rule. Returns ``{"traded":
-    side, "swapped": {old: new}, "dropped": [names], "kept": [names]}``, or
-    ``{}`` when nothing needed it; ``kept`` names the person's own plants
-    when they hold both themselves."""
+def _stands(project, existing_features: Optional[list],
+            get_plant: Optional[Callable]) -> tuple:
+    """``(store, row_of, person, placed)``: the plan's store, a plant's row by
+    its id, the rows of the person's own plants, and the plan's plants."""
     from src.project_store import ProjectStore
-    from src.zoning import needs_standing_water
     if get_plant is None:
         from src.db.plants import get_plant
     rows: dict = {}
@@ -154,7 +151,41 @@ def part(project, existing_features: Optional[list], pool: list, *,
               for f in existing_features or ()
               if (f.get("properties") or {}).get("plant_id") is not None]
     store = ProjectStore(project.as_dict())
-    placed = [p for p in store.placed_plants if p.get("feature_id")]
+    return store, row_of, person, [p for p in store.placed_plants
+                                   if p.get("feature_id")]
+
+
+def refused(project, existing_features: Optional[list],
+            offered: Iterable[dict], *,
+            get_plant: Optional[Callable] = None) -> set:
+    """The ids among ``offered`` a plan may not add to what stands in the yard
+    (V5.25, F551): the junipers once a saskatoon or a hawthorn does, and those
+    once a juniper does and none of them. The fill plants the widest kinds
+    first, and a creeping juniper is the widest it has: it planted 22 beside a
+    hawthorn, :func:`part` took them out again, and a fifth of the bed was
+    left bare."""
+    _store, row_of, person, placed = _stands(project, existing_features,
+                                             get_plant)
+    there = sides(person + [row_of(p.get("plant_id")) for p in placed])
+    if not there:
+        return set()
+    against = JUNIPER if HOST in there else HOST
+    return {r["id"] for r in offered or () if side(r) == against}
+
+
+def part(project, existing_features: Optional[list], pool: list, *,
+         refuse: Optional[Callable] = None,
+         get_plant: Optional[Callable] = None) -> dict:
+    """Keep a plan from putting both sides in one design. ``project`` is the
+    plan (a ``permadesign_api.Project``), ``existing_features`` the person's
+    own design, ``pool`` the site's ranked list the plan drew from,
+    ``refuse(lat, lng, row)`` the street band's rule. Returns ``{"traded":
+    side, "swapped": {old: new}, "dropped": [names], "kept": [names]}``, or
+    ``{}`` when nothing needed it; ``kept`` names the person's own plants
+    when they hold both themselves."""
+    from src.zoning import needs_standing_water
+    store, row_of, person, placed = _stands(project, existing_features,
+                                            get_plant)
     plan = [row_of(p.get("plant_id")) for p in placed]
     if not both(person + plan):
         return {}

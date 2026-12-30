@@ -1,7 +1,7 @@
 """
 loose_ground.py — gravel and wood chips: how much of either a yard takes, and
 what it costs (V5.22, F526 and F534;
-docs/plans/V5.22-gravel-and-what-a-path-costs.md).
+docs/plans/V5.22-gravel-and-what-a-path-costs.md; the chips' price V5.25, F555).
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -16,7 +16,10 @@ Overview, the printed plan and the text plan all ask here.
 * :func:`of` is a design's: its paths and patios, what covers its beds, and the
   cubic metres of each material (:class:`Ground`).
 * :func:`cost` is what the gravel in that costs at a place, brought to the yard
-  (:class:`Cost`), and :func:`chips_cost` the wood chips.
+  (:class:`Cost`), and :func:`chips_cost` the wood chips: the same yards', priced
+  the same way, so that the two can be compared. Until V5.25 the chips had an
+  older price with the delivery in it, and looked cheaper beside gravel than
+  they are.
 * The words for one path or one bed are :func:`words_for` and
   :func:`words_per`.
 
@@ -33,7 +36,8 @@ What it goes by:
   was found.
 * **Bringing it is in the price.** For a small path it is more than the gravel.
   At the least everything comes in as few loads as hold it; at the most each
-  material comes in loads of its own.
+  material comes in loads of its own. Wood chips always do: they are often free,
+  from somebody else.
 * **The prices are the region pack's** (``ground_prices``), with a coarse
   estimate for a pack that has none.
 
@@ -65,7 +69,8 @@ YARDS_A_M3 = 1.308
 #: For a pack with no prices of its own: what landscape yards ask across
 #: Canada, coarsely, in dollars a cubic metre and a load (docs/REFERENCES.md).
 COARSE = {"note": "at Canadian landscape yards", ROAD_CRUSH: (40.0, 95.0),
-          GRAVEL: (60.0, 200.0), "delivery": (75.0, 200.0), "load_m3": 9.0}
+          GRAVEL: (60.0, 200.0), WOOD_CHIPS: (45.0, 110.0),
+          "delivery": (75.0, 200.0), "load_m3": 9.0}
 NOT_COUNTED = "Not counted: digging it out, an edge to hold it, and labour."
 
 NOTHING = (0.0, 0.0)
@@ -100,7 +105,7 @@ class Ground:
 
 @dataclass(frozen=True)
 class Cost:
-    """What the gravel costs, brought to the yard."""
+    """What the gravel costs, or the wood chips, brought to the yard."""
     #: ``((material, (m³ least, most), (dollars least, most)), …)``
     rows: tuple = ()
     loads: tuple = (0, 0)
@@ -254,8 +259,8 @@ def _under_gravel(project: Mapping, features: list) -> float:
 # ── What it costs ───────────────────────────────────────────────────────────
 
 def prices(site_config: Optional[Mapping] = None) -> dict:
-    """The gravel prices where the design is: its region pack's, or
-    :data:`COARSE`."""
+    """What landscape yards ask where the design is: its region pack's
+    ``ground_prices``, or :data:`COARSE`."""
     from src import region
     pack = region.for_site(site_config)
     return dict(COARSE, **(getattr(pack, "ground_prices", None) or {}))
@@ -265,11 +270,21 @@ def cost(cubic: Mapping, at: Optional[Mapping] = None) -> Cost:
     """What the road crush and the gravel of ``cubic`` cost at the prices
     ``at`` (:func:`prices`), with bringing them. Wood chips are apart
     (:func:`chips_cost`)."""
+    return _bought(cubic, at, (ROAD_CRUSH, GRAVEL))
+
+
+def chips_cost(cubic: Mapping, at: Optional[Mapping] = None) -> Cost:
+    """The same for the wood chips of ``cubic``, if they are bought: they are
+    often free."""
+    return _bought(cubic, at, (WOOD_CHIPS,))
+
+
+def _bought(cubic: Mapping, at: Optional[Mapping], materials: tuple) -> Cost:
     at = at or prices()
     rows, some = [], []
-    for material, _words in MATERIALS:
+    for material in materials:
         lo, hi = cubic.get(material, NOTHING)
-        if material == WOOD_CHIPS or hi <= 0:
+        if hi <= 0:
             continue
         rows.append((material, (lo, hi), (round(lo * at[material][0], 2),
                                           round(hi * at[material][1], 2))))
@@ -282,15 +297,6 @@ def cost(cubic: Mapping, at: Optional[Mapping] = None) -> Cost:
     return Cost(tuple(rows), loads,
                 (loads[0] * float(at["delivery"][0]),
                  loads[1] * float(at["delivery"][1])), at.get("note", ""))
-
-
-def chips_cost(cubic: Mapping) -> tuple:
-    """``(least, most)`` dollars for the wood chips of ``cubic`` bought and
-    brought (``sourcing.MULCH_PRICE_PER_M3``). They are often free."""
-    from src.sourcing import MULCH_PRICE_PER_M3
-    lo, hi = cubic.get(WOOD_CHIPS, NOTHING)
-    return (round(lo * MULCH_PRICE_PER_M3[0], 2),
-            round(hi * MULCH_PRICE_PER_M3[1], 2))
 
 
 # ── In words ────────────────────────────────────────────────────────────────
@@ -337,8 +343,10 @@ def _two_figures(amount: float) -> int:
 
 def _price_words(cubic: Mapping, at: Mapping) -> str:
     """"Gravel: about $130–$240, plus delivery", or the wood chips'."""
-    if cubic.get(WOOD_CHIPS, NOTHING)[1] > 0:
-        return f"Wood chips: about {about(*chips_cost(cubic))}, often free"
+    chips = chips_cost(cubic, at)
+    if chips.rows:
+        return (f"Wood chips: about {about(*chips.materials)}, plus delivery; "
+                "often free")
     gravel = cost(cubic, at)
     return (f"Gravel: about {about(*gravel.materials)}, plus delivery"
             if gravel.rows else "")
@@ -359,23 +367,41 @@ def what_for(ground: Ground) -> str:
             + said[-1] + ".")
 
 
-def to_buy(ground: Ground, gravel: Cost) -> list:
+def to_buy(gravel: Cost, chips: Cost) -> list:
     """What to ask a landscape yard for, a row each: ``(what and how much,
     (least, most) dollars)``; by the cubic metre as it is measured and by the
     cubic yard as it is sold."""
-    names = dict(MATERIALS)
-    rows = [(names[material], some, dollars)
-            for material, some, dollars in reversed(gravel.rows)]
-    chips = ground.of(WOOD_CHIPS)
-    if chips[1] > 0:
-        rows.append((f"{names[WOOD_CHIPS]}, often free", chips,
-                     chips_cost(ground.cubic)))
-    out = [(f"{name}: {cubic_words(some)} ({yard_words(some)})", dollars)
-           for name, some, dollars in rows]
-    if gravel.rows:
-        out.append((f"Bringing the gravel, {load_words(gravel.loads)}: "
-                    "nothing if you fetch it", gravel.delivery))
+    names = dict(MATERIALS, **{WOOD_CHIPS: "Wood chips, often free"})
+    out = [(f"{names[material]}: {cubic_words(some)} ({yard_words(some)})",
+            dollars)
+           for material, some, dollars in gravel.rows[::-1] + chips.rows]
+    for what, bought, them in (("gravel", gravel, "it"),
+                               ("wood chips", chips, "them")):
+        if bought.rows:
+            out.append((f"Bringing the {what}, {load_words(bought.loads)}: "
+                        f"nothing if you fetch {them}", bought.delivery))
     return out
+
+
+def yard_goods(gravel: Cost, chips: Cost) -> tuple:
+    """``(what, whose prices)`` of what comes from a landscape yard: ("wood
+    chips and gravel", "at Edmonton landscape yards"); ("", "") for nothing."""
+    some = [(what, c.note) for what, c in
+            (("wood chips", chips), ("gravel", gravel)) if c.rows]
+    return (" and ".join(what for what, _n in some), some[0][1]) if some \
+        else ("", "")
+
+
+def chips_sentence(cost: Cost) -> str:
+    """A design's wood chips in a sentence, behind the Overview's ⓘ: "Mulch:
+    3.0–4.8 m³ of wood chips, often free. Bought, $165–$442, and $120–$150 to
+    bring them in 1 load, at …"."""
+    from src.sourcing import format_cost
+    ((_material, some, _dollars),) = cost.rows
+    return (f"Mulch: {cubic_words(some)} of wood chips, often free. Bought, "
+            f"{format_cost(*cost.materials)}, and "
+            f"{format_cost(*cost.delivery)} to bring them in "
+            f"{load_words(cost.loads)}, {cost.note}.")
 
 
 def sentence(cost: Cost) -> str:

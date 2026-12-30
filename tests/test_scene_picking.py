@@ -170,12 +170,15 @@ class FirstPersonInspectTest(unittest.TestCase):
 
 
 #: Two onions, one behind the other, an aster beside the farther, a seedling
-#: that came up by itself and a tree that was there: how the scene lists them.
+#: that came up by itself, a tree that was there and two fireweeds, which run:
+#: how the scene lists them.
 _BED = [{"plant_id": 7, "x": 0, "y": 0}, {"plant_id": 7, "x": 0, "y": 5},
         {"plant_id": 8, "x": 0.1, "y": 4.9},
         {"plant_id": 7, "x": 0, "y": 5.1, "gone": "short_lived"},
         {"plant_id": 7, "x": 3, "y": 0, "recruit": True},
-        {"plant_id": None, "x": 6, "y": 0, "existing": True}]
+        {"plant_id": None, "x": 6, "y": 0, "existing": True},
+        {"plant_id": 9, "x": 20, "y": 0, "spread_rate": 1, "canopy_m": 0.6},
+        {"plant_id": 9, "x": 21, "y": 0, "spread_rate": 1, "canopy_m": 0.6}]
 
 #: The few lines of three.js they need: a matrix that is its translation.
 _THREE = """
@@ -197,7 +200,15 @@ class WhatAPressTakesOut(unittest.TestCase):
 
     def _pressed(self, *bodies):
         return run_node("\n".join([
-            _THREE, "const lastSceneObj = {plants: %s};" % json.dumps(_BED),
+            _THREE, "const lastSceneObj = {year: 12, plants: %s};" % json.dumps(_BED),
+            "const _NO_SPREAD = [{ dx: 0, dz: 0, mul: 1 }], SEEDBED = null,"
+            " _GOLDEN = Math.PI * (3 - Math.sqrt(5));",
+            viewer_function("hashPid", "01-core.js"),
+            viewer_function("spreadPlacements", "04-quality.js"),
+            # The k-th of the young ones round a planting of the bed.
+            "const young = (i, k, off = 0) => { const p = lastSceneObj.plants[i],"
+            " s = spreadPlacements(p, 12)[k];"
+            " return body(p.plant_id, p.x + s.dx + off, p.y + s.dz); };",
             viewer_function("standing", "01-core.js"),
             viewer_function("nearestPlanting", "05b-grow.js"),
             viewer_function("plantPressed", "16-editing.js"),
@@ -217,9 +228,22 @@ class WhatAPressTakesOut(unittest.TestCase):
     def test_what_nobody_planted_is_told_apart(self):
         seedling, tree = self._pressed("body(7, 3, 0)", "body(null, 6, 0)")
         self.assertEqual(seedling[:3], [7, 3, 0])
-        self.assertIn("sowed itself", seedling[3])
+        self.assertIn("came up by itself", seedling[3])
         self.assertEqual(tree[:3], [None, 6, 0])
         self.assertIn("Right-click it on the map", tree[3])
+
+    def test_a_young_one_round_its_parent_is_told_apart(self):
+        """V5.25, F560. The nearest that was planted went for it: up to 3 m
+        off, and for one in four not the one it had come from."""
+        said = self._pressed("body(9, 20, 0)", "young(6, 1)", "young(6, 4)",
+                             "young(7, 3)", "young(6, 1, 0.05)")
+        self.assertEqual(said[0], [9, 20, 0, ""], "the planted one goes")
+        for pid, x, y, why in said[1:4]:
+            self.assertEqual(pid, 9)
+            self.assertNotIn([x, y], [[20, 0], [21, 0]])
+            self.assertIn("came up by itself", why)
+        self.assertEqual(said[4][3], "", "what stands at no foot is a flower "
+                         "head, and the planted one's")
 
     def test_an_animal_and_the_sky_are_no_plant(self):
         self.assertEqual(self._pressed(

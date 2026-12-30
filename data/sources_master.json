@@ -176,20 +176,6 @@
    ]
   },
   {
-   "key": "unattributed_prairie_pollination",
-   "authors": "",
-   "year": null,
-   "title": "Unattributed prairie-composite pollination literature",
-   "kind": "NOT_A_WORK",
-   "covers": "pollination",
-   "record_confidence": "unverified",
-   "record_note": "THIS IS NOT A CITATION AND MUST NOT BE RENDERED AS ONE. Sixteen links were seeded with the source string 'Prairie-composite pollination literature; Acorn & Sheldon 2006'. Its first half names no work, and its second is a book about the butterflies of British Columbia, so neither can be checked. Each was looked up on 30 December 2026: four have a source now (illinois_wildflowers, xerces_monarch_nectar_northern_plains), and for the twelve that still carry this key none was found that names the animal on the plant. They stay here, visible and countable, until somebody finds one or the owner says to take them out.",
-   "aliases": [
-    "Prairie-composite pollination literature; Acorn & Sheldon 2006",
-    "Prairie-composite pollination literature"
-   ]
-  },
-  {
    "key": "pohl_et_al_2010",
    "authors": "Pohl, G.R., Anweiler, G.G., Schmidt, B.C. and Kondla, N.G.",
    "year": 2010,

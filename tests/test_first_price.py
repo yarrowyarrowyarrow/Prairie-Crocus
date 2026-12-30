@@ -86,7 +86,8 @@ def beside_a_house(bed, *trees, setting="back", variant=0):
 class TestTheFirstPriceIsThePlans(unittest.TestCase):
 
     def test_plants_price_and_cover(self):
-        """These five within 30% of what was said."""
+        """These five within 30% of what was said; past what one plan can
+        fill, one plan covers a sixth of the ground more than the next."""
         for area, key, setting in YARDS:
             with self.subTest(area=area, key=key, setting=setting):
                 said = estimate(area, COVER_TARGETS[key])
@@ -96,8 +97,9 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
                 self.assertLess(abs(low / said["low"] - 1), 0.30, (low, said))
                 self.assertLess(abs(high / said["high"] - 1), 0.30,
                                 (high, said))
-                self.assertLess(abs(cover - said["cover"]), 0.08,
-                                (cover, said))
+                full = said["cover"] == COVER_TARGETS[key]
+                self.assertLess(abs(cover - said["cover"]),
+                                0.08 if full else 0.15, (cover, said))
 
     def test_a_front_bed_of_a_usual_size(self):
         """F509: a bed of 15 to 25 m², drawn in front of a house, cost a
@@ -126,21 +128,25 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
             [sourcing.about(n) for n in (0, 43, 96, 212, 961, 1049, 4567)],
             [0, 40, 100, 200, 950, 1000, 4600])
 
-    def test_a_plan_of_berries_comes_to_as_much(self):
+    def test_a_plan_of_berries_has_a_price_of_its_own(self):
         """*Food for people* left a plan few kinds to fill with, and the words
         said *up to*. Flowers fill the ground the berries leave since V5.13
-        (F447): 24 such plans held 0.7 to 1.2 of the plants said, at 0.7 to
-        1.4 of the price. Since V5.24's light and soil it is 0.61 to 1.17 at
-        0.67 to 1.38: where roses fill a bed instead of small flowers, fewer
-        cover as much for as much. So the count may be off by 40 %, and the
-        price and the ground covered by no more than before (F551)."""
-        for area in (60, 150):
-            plants, _low, high, cover = plan(
-                area, "now", "front", AS_IT_OPENS + ["food_producing"])
-            said = estimate(area, COVER_TARGETS["now"])
-            with self.subTest(area):
-                self.assertLess(abs(plants / said["plants"] - 1), 0.40)
-                self.assertLess(abs(high / said["high"] - 1), 0.30)
+        (F447). With the kinds that spread left out (V5.25, F551) such a plan
+        came to twice what the window said: it has its own price now, and a
+        small front bed is no longer planted twice over at its street edge. Of
+        206 such plans to fill the ground now, 185 cost within a quarter."""
+        with_berries = AS_IT_OPENS + ["food_producing"]
+        for area, key, setting in ((20, "now", "back"), (60, "now", "front"),
+                                   (150, "now", "back"), (12, "summers", "front"),
+                                   (20, "summers", "front")):
+            plants, low, high, cover = plan(area, key, setting, with_berries)
+            said = estimate(area, COVER_TARGETS[key], food=True)
+            with self.subTest(area=area, key=key, setting=setting):
+                self.assertLess(abs(plants / said["plants"] - 1), 0.30,
+                                (plants, said))
+                if key == "now":             # the only price the window says
+                    self.assertLess(abs((low + high) / (said["low"]
+                                    + said["high"]) - 1), 0.30, (low, said))
                 self.assertLess(abs(cover - said["cover"]), 0.08)
 
     def test_a_bed_in_the_shade_and_beds_under_a_tree(self):
@@ -186,6 +192,10 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
             [int(n.replace(",", "")) for n in
              re.findall(r"\d[\d,]*", fullness_words("now", 400))],
             [said["plants"], said["low"], said["high"]])
+        berries = estimate(60, COVER_TARGETS["now"], food=True)
+        self.assertGreater(berries["low"], estimate(60, 0.70)["low"])
+        self.assertIn(f"${berries['low']:,}–${berries['high']:,}",
+                      fullness_words("now", 60, food=True))
 
 
 if __name__ == "__main__":

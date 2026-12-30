@@ -15,6 +15,7 @@ when PyQt6 is unavailable. Run locally with::
 """
 
 import os
+import re
 import sys
 import unittest
 
@@ -391,13 +392,18 @@ class TestTheFourQuestions(unittest.TestCase):
         dlg = _dialog(areas={"beds": 2, "beds_m2": 230.0, "yard_m2": 400.0})
         most = "The most one plan holds: about "
         self.assertEqual(said(dlg), {
-            "now": most + "50% of this ground once grown."})
+            "now": most + "60% of this ground once grown."})
         dlg._where["yard"].setChecked(True)
         self.assertEqual(said(dlg), {
-            "now": most + "40% of this ground once grown."})
+            "now": most + "50% of this ground once grown."})
+        dlg._full["summers"].setChecked(True)       # 400 m² it can fill
+        self.assertEqual(said(dlg), {})
+        dlg.deleteLater()
+        dlg = _dialog(areas={"beds": 2, "beds_m2": 230.0, "yard_m2": 800.0})
+        dlg._where["yard"].setChecked(True)
         dlg._full["summers"].setChecked(True)
-        self.assertEqual(list(said(dlg)), ["summers"])
-        self.assertIn("about 30% of this ground", said(dlg)["summers"])
+        self.assertEqual(said(dlg), {
+            "summers": most + "30% of this ground once grown."})
         dlg._where["beds"].setChecked(True)
         self.assertEqual(said(dlg), {})
         # Each stands under its own choice.
@@ -407,14 +413,30 @@ class TestTheFourQuestions(unittest.TestCase):
                              col.indexOf(dlg._full[key]) + 1, key)
         dlg.deleteLater()
 
-    def test_a_plan_of_berries_is_priced_as_any_other(self):
+    def test_a_plan_of_berries_has_a_price_of_its_own(self):
         """It said "up to" until V5.13: berries alone left ground open, and
-        flowers fill it now (F447), which the box's own tip says."""
+        flowers fill it now (F447), which the box's own tip says. Its plants
+        are as many as any other plan's and cost more (F551, V5.25), so the
+        price follows the box, and what a budget buys follows the price."""
         dlg = _dialog(preselected=["food_producing"])
-        said = dlg._full["now"].text()
-        self.assertTrue(said.startswith("Fill it now: about "), said)
+
+        def said():
+            words = dlg._full["now"].text()
+            self.assertTrue(words.startswith("Fill it now: about "), words)
+            n, *price = [int(w.replace(",", "")) for w in
+                         re.findall(r"\d[\d,]*", words)]
+            return n, price, dlg._buys.text()
+        dlg._budget.setValue(800)
+        n, price, buys = said()
         dlg._musts["food_producing"].setChecked(False)
-        self.assertEqual(dlg._full["now"].text(), said)
+        n_plain, price_plain, buys_plain = said()
+        self.assertEqual(n, n_plain)
+        self.assertTrue(all(a > b for a, b in zip(price, price_plain)),
+                        (price, price_plain))
+        self.assertIn("Your $800 buys about ", buys)
+        self.assertNotEqual(buys, buys_plain)
+        dlg._musts["food_producing"].setChecked(True)
+        self.assertEqual(said(), (n, price, buys))
         self.assertIn("Flowers fill the ground they leave",
                       dlg._musts["food_producing"].toolTip())
         dlg.deleteLater()

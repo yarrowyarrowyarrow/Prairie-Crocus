@@ -75,11 +75,27 @@ class TestSpreadScaleFactor(unittest.TestCase):
         self.assertGreater(early, 1.0)
         self.assertGreater(late, early)
 
+    def test_it_begins_with_the_second_summer(self):
+        """Runners and seedlings come up the year after: sixteen kinds grown in
+        one summer had all of their spread in it (F559, V5.25)."""
+        for ytm in (1, 2, 4):
+            across = [spread_scale_factor(y, "aggressive_rhizomatous", ytm)
+                      for y in range(1, 8)]
+            self.assertEqual(across[0], 1.0, ytm)
+            self.assertGreater(across[1], 1.0, ytm)
+            self.assertEqual(across, sorted(across), ytm)
+            self.assertEqual(across[ytm], 2.0, ytm)
+        mint = {"plant_type": "wildflower", "years_to_maturity": 1,
+                "mature_height_meters": 0.5, "mature_canopy_m": 0.4,
+                "spread_habit": "aggressive_rhizomatous"}
+        self.assertEqual([plant_3d_state(mint, 0, 0, y)["canopy_m"]
+                          for y in (0, 1, 2)], [0.4, 0.4, 0.8])
+
     def test_asymptote_matches_planting_factor(self):
         from src.planting_spacing import SPREAD_FACTOR
-        # At/after maturity the footprint reaches the planting-engine factor.
+        # The summer after maturity the footprint is the planting engine's.
         self.assertAlmostEqual(
-            spread_scale_factor(20, "aggressive_rhizomatous", 20),
+            spread_scale_factor(21, "aggressive_rhizomatous", 20),
             SPREAD_FACTOR["aggressive_rhizomatous"])
         self.assertAlmostEqual(
             spread_scale_factor(99, "self_seeding", 10),

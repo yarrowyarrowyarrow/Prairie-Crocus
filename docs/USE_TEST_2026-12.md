@@ -18,20 +18,23 @@ yard with beds in it. Where people will stop is the beginning, before there is a
 
 **Before you show it to anybody, in this order:**
 
-1. **Promote V5.22, once its release page holds both installers** (GitHub had no Mac to build on for most of 29
-   December, so the Mac's may come later than Windows'). It has all of this in it, the newer plants and ground that were
-   made meanwhile beside this work (V5.14 to V5.19), the second example park, and what a gravel path costs. In V5.14 to
-   V5.18 the app can still freeze (below, *Staying up*), and V5.19 lacks the last day's finds (below, *Every button,
-   pressed*). An installed copy sees nothing until you promote one.
-2. **Say which plants spread** (F246). *Leave out plants known to spread* is ticked from the start, and the
-   first plan I made had 39 Canada Anemones, 14 Fireweeds and 11 Wild Raspberries. Only 16 of the 424 plants
-   have anything recorded; the notes of some fifty more say it. A gardener will see this in the first minute,
-   and will not trust the rest.
-3. **Say which plants are poisonous** (F248). Some twenty have a warning in their own notes and no rating, so
-   the boxes for pets and for people let them in. They are named in the [backlog](BACKLOG.md)'s first table.
-4. **Decide what "full sun" means** (below, *Sun and shade*). It decides what is planted where.
-5. **Say how full the example yard should be** (below, *The example yard*). It is the first garden most people
+1. **Promote V5.25, once its release page holds both installers.** It has all of this in it, the newer plants and
+   ground that were made meanwhile beside this work (V5.14 to V5.19), the second example park, what a gravel path
+   costs, and facts with their sources. In V5.14 to V5.18 the app can still freeze (below, *Staying up*), and V5.19
+   lacks the last day's finds (below, *Every button, pressed*). An installed copy sees nothing until you promote one.
+2. **Decide what "full sun" means** (below, *Sun and shade*). It decides what is planted where.
+3. **Say how full the example yard should be** (below, *The example yard*). It is the first garden most people
    will open.
+
+**Two more stood here, and are done:**
+
+- **Which plants spread** (F246, [V5.25](plans/V5.25-the-five-changes.md)). *Leave out plants known to spread* is
+  ticked from the start, and the first plan I made had 39 Canada Anemones, 14 Fireweeds and 11 Wild Raspberries,
+  for only 16 of the 424 plants had anything recorded. 93 have now, and a plan as the window opens has none known to
+  take over.
+- **Which plants are poisonous** (F248, [V5.24](plans/V5.24-facts-with-a-source.md)). Some twenty had a warning in
+  their own notes and no rating, so the boxes for pets and for people let them in. 73 are rated now, the newest 24 of
+  them each from a named authority. What is left has sources that disagree, or none.
 
 ## What each feature is worth today
 

@@ -27,7 +27,8 @@ module:
 * **No size words without an outline** (L3): a plant is "too big for this
   yard" only against a measured area.
 * **Nothing about spreading until it is checked** (L5): a blank
-  ``spread_habit`` says nothing.
+  ``spread_habit`` says nothing. What a checked one says is :func:`spreads`,
+  on the page here and on the website (V5.25, F542).
 * Chokecherry may lead, with its cautions shown (L4); moist-site plants keep
   their band with "Wants moist soil" (L6).
 
@@ -43,6 +44,17 @@ from __future__ import annotations
 import functools
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Optional
+
+#: What a page says of how a plant spreads, by its recorded habit; one that
+#: stays where it is put needs no caution (V5.25, F542).
+SPREADS = {
+    "aggressive_rhizomatous":
+        "Spreads by runners or suckers: give it room or an edge",
+    "self_seeding": "Seeds itself freely: pull the seedlings you do not want",
+    "slow_spreader": "Spreads slowly",
+}
+#: The same of a shrub nobody has looked up, whose suckers its habit records.
+SUCKERS = "Sends up suckers: cut the ones you do not want"
 
 #: Every weight in one place, so a correction is one line.
 CATERPILLAR_STEPS = ((13, 4), (6, 3), (3, 2), (1, 1))
@@ -285,11 +297,8 @@ def _cautions(plant, wet, area_m2, buy) -> list:
             h = plant.get("mature_height_meters")
             out.append(f"Grows to {float(h):g} m tall: too big for a yard this "
                        "size" if h else "Too big for a yard this size")
-    spread = (plant.get("spread_habit") or "").strip()
-    if spread == "aggressive_rhizomatous":
-        out.append("Spreads by runners or suckers: give it room or an edge")
-    elif spread == "self_seeding" or (plant.get("branching") or "") == "suckering":
-        out.append("Suckers or self-seeds a little")
+    if spreads(plant):
+        out.append(spreads(plant))
     if buy == "hard":
         out.append("Hard to find for sale")
     elif buy == "seed":
@@ -304,6 +313,15 @@ def _cautions(plant, wet, area_m2, buy) -> list:
     if sci in _BUY_CAUTION:
         out.append(_BUY_CAUTION[sci])
     return out
+
+
+def spreads(plant: Mapping) -> str:
+    """How a plant spreads and what to do about it, in a page's words; ""
+    where nobody has looked, and for one that stays put."""
+    habit = (plant.get("spread_habit") or "").strip()
+    if not habit and (plant.get("branching") or "") == "suckering":
+        return SUCKERS
+    return SPREADS.get(habit, "")
 
 
 def _native_around(sci: str, place: str) -> bool:

@@ -65,13 +65,16 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
     };
     // Pull in the hand, and every plant a coarse sweep meets is pressed (V5.13,
     // F514): which plant each press names, how far behind it the ground under
-    // the pointer lies, and whether that plant stands under the pointer.
+    // the pointer lies, and whether that plant stands under the pointer. Where
+    // none is named: what the walk says, and whether what was pressed was
+    // planted (V5.25, F560).
     const pulls = (cv, r) => {
       w.eval("_bridge = { inspected: function () {},"
              + " pullAt: function (x, y) { window.__pulled = [x, y]; } };"
-             + " animatePull = function (_hit, done) { done(); };");
+             + " animatePull = function (_hit, done) { done(); };"
+             + " viewerSay = function (words) { window.__said = words; };");
       w.permaSetEditMode('pull');
-      const THREE = w.eval('THREE'), camera = w.eval('camera'), out = [];
+      const THREE = w.eval('THREE'), camera = w.eval('camera'), out = [], M = new THREE.Matrix4();
       const seen = (x, h, y) => {
         const p = new THREE.Vector3(x, h, -y).project(camera);
         return [r.left + r.width * (p.x + 1) / 2, r.top + r.height * (1 - p.y) / 2];
@@ -81,11 +84,17 @@ fetch('./walk_probe_data.json').then(r => r.json()).then((D) => {
           const x = r.left + r.width * gx, y = r.top + r.height * gy;
           const hit = w.scenePick(x, y);
           if (!hit || hit.type !== 'plant') continue;
-          w.__pulled = null;
+          w.__pulled = null; w.__said = '';
           press(cv, x, y);
           const at = w.__pulled, ground = w.groundPointAt(x, y);
           const p = at && D.scene.plants.find((q) => q.x === at[0] && q.y === at[1]);
-          if (!p) { out.push({ key: String(hit.key), of: null }); continue; }
+          if (!p) {
+            hit.mesh.getMatrixAt(hit.nth, M);
+            const foot = new THREE.Vector3().setFromMatrixPosition(M).applyMatrix4(hit.mesh.matrixWorld);
+            out.push({ key: String(hit.key), of: null, said: w.__said,
+                       planted: D.scene.plants.some((q) => Math.hypot(q.x - foot.x, q.y + foot.z) < 0.01) });
+            continue;
+          }
           const foot = seen(p.x, 0, p.y), top = seen(p.x, p.height_m, p.y);
           const wide = Math.abs(foot[1] - top[1]) * (0.5 + p.canopy_m / p.height_m) + 14;
           out.push({ key: String(hit.key), of: String(p.plant_id),

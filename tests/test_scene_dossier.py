@@ -220,6 +220,7 @@ class PlantEntryTest(unittest.TestCase):
         self.assertIn("High toxicity to pets", e["safety"])
         self.assertIn("Low toxicity to people", e["safety"])
         self.assertFalse(any("not assessed" in s for s in e["safety"]))
+        self.assertFalse(any("poisonous" in s for s in e["safety"]))
 
     def test_prices_are_labelled_estimates(self):
         e = _build(scene=_scene(1))["plants"]["1"]

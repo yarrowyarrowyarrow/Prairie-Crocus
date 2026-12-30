@@ -81,6 +81,27 @@ class TheWords(unittest.TestCase):
         self.assertIn("Spreads by runners or suckers: give it room or an edge",
                       b.cautions)
 
+    def test_every_habit_says_its_own(self):
+        """V5.25 (F542): until then a plant that seeds itself all over a bed
+        said "Suckers or self-seeds a little", and one that spreads slowly
+        said nothing. One that stays where it is put needs no caution, and
+        suckers seen on a shrub speak only where nobody has looked it up."""
+        from src.data_quality import SPREAD_HABITS
+        said = {h: pp.spreads({"spread_habit": h}) for h in SPREAD_HABITS - {""}}
+        self.assertEqual([h for h, words in said.items() if not words],
+                         ["clumping"])
+        self.assertEqual(len(set(said.values())), len(said))
+        for words in list(said.values()) + [pp.SUCKERS]:
+            self.assertNotIn("a little", words)
+        self.assertEqual(pp.spreads({"branching": "suckering"}), pp.SUCKERS)
+        self.assertEqual(pp.spreads({"branching": "suckering",
+                                     "spread_habit": "slow_spreader"}),
+                         said["slow_spreader"])
+        self.assertEqual(pp.spreads({"branching": "suckering",
+                                     "spread_habit": "clumping"}), "")
+        row = _row(spread_habit="self_seeding")
+        self.assertIn(said["self_seeding"], pp.assess(row, {}).cautions)
+
     def test_no_size_words_without_a_measured_yard(self):
         """L3: a tree is too big only against a measured area."""
         tree = _row(plant_type="tree", mature_height_meters=20,

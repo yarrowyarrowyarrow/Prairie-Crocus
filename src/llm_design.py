@@ -27,7 +27,8 @@ import math
 from typing import Callable, Optional
 
 from src import (bed_shares, lot_line, plan_budget, plan_food, plan_leaves_out, plan_notes,
-                 plan_shade, plan_structures, under_trees)
+                 plan_shade, plan_structures, rust_hosts, street_band,
+                 under_trees)
 from src.errors import LLMError
 from src.plan_leaves_out import communities_for_site as _communities_for_site
 from src.plan_notes import leave as _add_warning
@@ -395,13 +396,11 @@ def _fit_to_shade(project, existing_features, pool, refuse=None) -> dict:
 
 def _part_rust_hosts(project, existing_features, pool, refuse=None) -> dict:
     """F169 (V3.79, the owner's rule): a plan never puts a juniper and a
-    saskatoon or hawthorn in one design (:mod:`src.rust_hosts`). Runs after
-    the shade, which may choose either. ``{}`` on any failure."""
+    saskatoon or hawthorn in one design (:mod:`src.rust_hosts`). Runs before
+    the fill, and after the shade, which may choose either. ``{}`` on any
+    failure."""
     try:
-        from src import rust_hosts
-        return rust_hosts.part(project, existing_features,
-                               pool() if callable(pool) else pool,
-                               refuse=refuse)
+        return rust_hosts.part(project, existing_features, pool, refuse=refuse)
     except Exception:  # noqa: BLE001 — the rule must never break a design
         return {}
 
@@ -2898,7 +2897,8 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     # D2: place a couple of site/goal-fit communities as grouped units, not a
     # single default — scored by goal + ecoregion name match.
     target_cover = plan_cover.target_for(density, cover)
-    tight = budget and budget < plan_budget.whole(area_m2, target_cover)
+    all_of_it = plan_budget.whole(area_m2, target_cover, goals)
+    tight = budget and budget < all_of_it
     community_ids = _select_offline_communities(
         communities, goals, site_config, tight, variant=variant)
 
@@ -2952,7 +2952,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
                 if r["id"] not in left_out]
             kinds, n, trees = _kinds_and_aim(
                 plants if share == 1.0 else shorter, mix, comms, area_m2,
-                share * target_cover, _growing(existing_features))
+                share * (target_cover - at_edge), _growing(existing_features))
             few = n if n and share < 1.0 else float("inf")
             if mix and _MEADOW_SHARE * few < MEADOW_PLANTS[0]:
                 mix = []                # too few plants for a meadow
@@ -2967,6 +2967,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     street = (_street_edge(boundary, site_config, street_side,
                            existing_features, keepout, fills)
               if setting == "front" else None)
+    at_edge = street_band.its_cover(street, plants, area_m2, target_cover)
     each = plan_budget.edge_plant(plants) if budget and street else 0.0
     whole_edge = each * sum(map(len, street.drifts())) if each else 0.0
     shorter = plan_budget.not_too_tall(plants, purse.main) if tight else plants
@@ -3028,7 +3029,7 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
         plant_items, p_mixes, c_groups, c_mixes)
     # Each bed is owed the cover asked for, or what a budget buys of it.
     shares = bed_shares.BedShares.of(project, fills, target_cover * (
-        budget / plan_budget.whole(area_m2, target_cover) if tight else 1.0))
+        budget / all_of_it if tight else 1.0))
     plant_items = _apply_density(
         plant_items, boundary, density, keepout,
         already=_planned_elsewhere(p_mixes, c_groups, c_mixes),
@@ -3088,28 +3089,34 @@ def generate_design_offline(*, site_config: Optional[dict] = None,
     refuse = _with_rain_gardens(existing_features, refuse)
     trade, pool = _with_depths(refuse, composer), plants + company
 
-    leave = (under.kinds - {r["id"] for r in chosen}) if under else ()
+    leave = (under.kinds - {r["id"] for r in chosen}) if under else set()
 
     def fill(where):
-        return _fill_to_cover(project, existing_features, where, pool, density,
-                              cover, budget, refuse, grass_share=grass_share,
-                              tall_share=tall_share, leave=leave)
+        return _fill_to_cover(
+            project, existing_features, where, pool, density, cover, budget,
+            refuse, grass_share=grass_share, tall_share=tall_share,
+            leave=leave | rust_hosts.refused(project, existing_features, pool))
+
+    def fitted():
+        shaded.append(_fit_to_shade(project, existing_features, pool, trade))
+        parted.append(_part_rust_hosts(project, existing_features, pool, trade))
+        return shaded[-1] or parted[-1]
+    shaded, parted = [], [_part_rust_hosts(project, existing_features, pool,
+                                           trade)]
     budget_dropped += plan_budget.keep_to(project, budget)
     done = fill(ground)
-    shaded = [_fit_to_shade(project, existing_features, pool, trade)]
-    # What the shade took of the cover is planted again, by the light there is
-    # (F448, V5.13).
-    if done and shaded[0] and plan_cover.falls_short(
+    # What the shade and the rust took of the cover is planted again, by the
+    # light there is (F448, V5.13).
+    if fitted() and done and plan_cover.falls_short(
             project, existing_features, done["cover"], shares, done["beds"]):
         done = fill(_open_ground(
             project, boundary, center, keepout, fills, cell_env_map, composer,
             plan_shade.Light(project, existing_features), shares))
-        shaded.append(_fit_to_shade(project, existing_features, pool, trade))
+        fitted()
     plan_notes.note_cover(project, done, target_cover)
     plan_notes.note_berries(project, *plan_food.said(project, plants, company))
     plan_notes.note_shade(project, *shaded)
-    plan_notes.note_rust(project, _part_rust_hosts(
-        project, existing_features, pool, trade))
+    plan_notes.note_rust(project, *parted)
     budget_dropped += plan_budget.keep_to(project, budget)
     plan_notes.note_budget(project, budget, budget_dropped)
     plan_notes.note_vines(project, existing_features)
@@ -3169,7 +3176,6 @@ def _street_edge(boundary, site_config, street_side, existing_features,
     """A front yard's street band (PY-7), which knows its open ground.
     ``None`` without shapely."""
     try:
-        from src import street_band
         from src.exclusion import is_clear
         from src.geometry import point_in_ring
         return street_band.Band(
@@ -3188,7 +3194,6 @@ def _street_band(project, band, boundary, pool, keepout, composer=None,
     Returns the fill's ``refuse``, which keeps the band short. A tall plant
     steps back only to a spot that holds its crown (V5.13) and, in a composed
     plan, is not in front of its depth in its bed (V3.88)."""
-    from src import street_band
     from src.db.plants import get_plant
     from src.exclusion import is_clear
     line = lot_line.LotLine(boundary)          # nor under a tree's crown (F463)

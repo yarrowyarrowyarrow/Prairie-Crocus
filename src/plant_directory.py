@@ -110,6 +110,7 @@ def species_entry(plant_id: int, *,
 
     from src.ecological_role import ecological_role_summary    # noqa: PLC0415
     from src.phenology_bar import parse_period                 # noqa: PLC0415
+    from src.plant_priority import spreads                     # noqa: PLC0415
     from src.planting_spacing import spacing_to_plant_m        # noqa: PLC0415
     from src.scene_dossier import (_bloom_pair, _fruit_pair,   # noqa: PLC0415
                                    _month_span, _morphology,
@@ -168,6 +169,7 @@ def species_entry(plant_id: int, *,
         "fruit_color": plant.get("fruit_color") or "",
         "morphology": _morphology(plant),
         "safety": _safety_notes(plant),
+        "spreads": spreads(plant),
         "sourcing": _sourcing(plant),
         # None of a plant rated highly poisonous to people (F425, V5.09).
         "edible_parts": ", ".join(edible_parts(plant)),

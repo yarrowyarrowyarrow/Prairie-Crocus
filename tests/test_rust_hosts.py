@@ -134,6 +134,19 @@ class PlanMyYardNeverPutsBoth(unittest.TestCase):
                                 get_plant=_get), {})
         self.assertEqual(_kinds(plan), [2, 5])
 
+    def test_the_fill_is_kept_off_the_side_the_plan_is_not_on(self):
+        """V5.25: a plan's fill plants the widest kinds first, and a creeping
+        juniper is the widest it has."""
+        rows = list(ROWS.values())
+
+        def refused(plan, *person):
+            return R.refused(plan, _person(*person), rows, get_plant=_get)
+        self.assertEqual(refused(_plan(5)), set())
+        self.assertEqual(refused(_plan(2, 5)), {1})             # a saskatoon
+        self.assertEqual(refused(_plan(5), 1), {2, 3})          # the person's
+        self.assertEqual(refused(_plan(2), 1), {1})
+        self.assertEqual(refused(_plan(5), 1, 2), {1})          # both theirs
+
     def test_nothing_that_fits_is_left_out(self):
         plan = _plan(1, 2)
         done = R.part(plan, [], [ROWS[1], ROWS[2], ROWS[5]], get_plant=_get)
@@ -205,6 +218,26 @@ class AGeneratedPlanHoldsOneSide(unittest.TestCase):
                 self.assertIn("rust_swap", codes, case)
         self.assertGreater(paired, 0, "no case paired them with the rule "
                                       "off: the test would prove nothing")
+
+    def test_what_the_rule_took_is_planted_again(self):
+        """V5.25 (F551): the rule was the plan's last step. With *Food for
+        people* ticked, 300 m² were filled with creeping junipers beside
+        hawthorns, which came out again: half of the ground was covered where
+        70% was asked for, and nothing was said."""
+        from src import yard_overview
+        from src.llm_design import generate_design_offline
+        from src.onboarding import FIRST_RUN_GOALS
+        from src.project_store import ProjectStore
+        made = generate_design_offline(
+            site_config={"latitude": LAT0, "longitude": LNG0},
+            boundary=[[LAT0 + n / KY, LNG0 + e / KX]
+                      for e, n in ((0, 0), (20, 0), (20, 15), (0, 15))],
+            goals=list(FIRST_RUN_GOALS) + ["food_producing"],
+            setting="back", cover=0.70).as_dict()
+        rows = [_plants_mod.get_plant(p["plant_id"])
+                for p in ProjectStore(made).placed_plants]
+        self.assertFalse(R.both(rows))
+        self.assertGreater(yard_overview.cover(made)["share"], 0.65)
 
 
 class TheOverviewSaysIt(unittest.TestCase):

@@ -326,8 +326,9 @@ class FromALandscapeYard(Printed):
         cls.lg, cls.project = loose_ground, everything()
         cls.said = printed(cls.project)
         cls.ground = loose_ground.of(cls.project)
-        cls.cost = loose_ground.cost(cls.ground.cubic, loose_ground.prices(
-            cls.project["properties"]["site_config"]))
+        at = loose_ground.prices(cls.project["properties"]["site_config"])
+        cls.cost = loose_ground.cost(cls.ground.cubic, at)
+        cls.chips = loose_ground.chips_cost(cls.ground.cubic, at)
         cls.alone = printed(yard(outline(), area("path", 1, 1, 10, 1.2,
                                                  surface="gravel")))
 
@@ -340,7 +341,7 @@ class FromALandscapeYard(Printed):
         words = section(self.said, "What to buy")
         self.assertIn("From a landscape yard", words)
         self.assertIn(self.lg.what_for(self.ground), words)
-        for row, dollars in self.lg.to_buy(self.ground, self.cost):
+        for row, dollars in self.lg.to_buy(self.cost, self.chips):
             self.assertIn(row, words)
             self.assertIn(format_cost(*dollars), words)
         self.assertIn(self.lg.NOT_COUNTED, words)
@@ -360,7 +361,7 @@ class FromALandscapeYard(Printed):
     def test_the_first_page_says_whose_prices_they_are(self):
         self.assertRegex(section(self.said),
                          r"Prices are an estimate: plants at [\w ]+ nurseries, "
-                         r"gravel at Edmonton landscape yards\.")
+                         r"wood chips and gravel at Edmonton landscape yards\.")
 
     def test_a_path_alone(self):
         """No plants yet: what to buy, what it costs, and no nursery."""
@@ -372,13 +373,29 @@ class FromALandscapeYard(Printed):
         self.assertNotIn("nurser", buy)
         self.assertNotIn("plants", buy)
 
-    def test_a_yard_with_no_gravel_goes_to_no_landscape_yard(self):
+    def test_a_yard_with_no_gravel_lists_its_wood_chips(self):
+        """V5.25 (F555): the mulch was in the total and in no row, so nobody
+        could see what it was, or that they need not buy it."""
         from tests.test_loose_ground import area, outline, plant, yard
         said = " ".join(s.words for s in printed(yard(
             outline(), area("bed", 1, 1, 5, 4), plant("Blanketflower", 2, 2))))
-        for gone in ("andscape yard", "ravel"):
+        self.assertNotIn("ravel", said)
+        for words in ("From a landscape yard", "Wood chips, often free: "
+                      "1.0–1.6 m³ (1.3–2.1 cubic yards)", "$55–$147",
+                      "Bringing the wood chips, 1 load: nothing if you fetch "
+                      "them", "$120–$150"):
+            self.assertIn(words, said)
+        self.assertRegex(said, r"Prices are an estimate: plants at [\w ]+ "
+                         r"nurseries, wood chips at Edmonton landscape yards\.")
+
+    def test_plants_and_nothing_else_go_to_no_landscape_yard(self):
+        from tests.test_loose_ground import plant, yard
+        said = " ".join(s.words for s in printed(yard(
+            plant("Blanketflower", 2, 2))))
+        for gone in ("andscape yard", "ravel", "ood chips"):
             self.assertNotIn(gone, said)
-        self.assertRegex(said, r"Prices are an estimate at [\w ]+ nurseries\.")
+        self.assertRegex(
+            said, r"Prices are an estimate: plants at [\w ]+ nurseries\.")
 
 
 class TheShoppingList(Printed):
@@ -430,7 +447,7 @@ class TheShoppingList(Printed):
 
     def test_the_page_carries_the_total_and_what_a_price_is(self):
         self.assertRegex(self.words, r"Estimated total: \$[\d,]+–\$[\d,]+")
-        self.assertIn("prices vary by nursery and year.", self.words)
+        self.assertIn("prices vary by nursery, yard and year.", self.words)
 
     def test_each_plant_says_how_far_apart_and_when(self):
         """What a person needs at the bed and at the till: the group says when,

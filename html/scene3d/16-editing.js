@@ -92,22 +92,29 @@ function plantSpotAt(clientX, clientY) {
 // foot is nearest to where this body of it stands (05b-grow.js). Taking a plant
 // out went by the ground under the pointer until V5.13, which is behind the
 // plant, by metres for somebody who walks: the plant pressed was lifted, and
-// another one was gone, or none (F514).
+// another one was gone, or none (F514). A young one that came up round it
+// (spreadPlacements, 04-quality.js) stands where no plant is listed: it is
+// given back as itself, or the nearest that was planted went for it (F560).
 const _footM = new THREE.Matrix4(), _foot = new THREE.Vector3();
 function plantPressed(hit) {
   if (!hit || hit.type !== 'plant' || !hit.mesh || !lastSceneObj) return null;
   hit.mesh.getMatrixAt(hit.nth, _footM);
   _foot.setFromMatrixPosition(_footM).applyMatrix4(hit.mesh.matrixWorld);
-  const key = String(hit.key);
+  const key = String(hit.key), x = _foot.x, y = -_foot.z;
   const kin = lastSceneObj.plants.filter((p) => standing(p) && String(p.plant_id) === key);
-  return nearestPlanting(new Map([[key, kin]]), key, _foot.x, -_foot.z);
+  const here = (px, py) => Math.hypot(px - x, py - y) < 0.01;      // a body stands at its foot to the hair; a flower beside it
+  const p = nearestPlanting(new Map([[key, kin]]), key, x, y);
+  if (p && !here(p.x, p.y)) for (const q of kin) {
+    if (spreadPlacements(q, lastSceneObj.year).some((s) => here(q.x + s.dx, q.y + s.dz))) return { ...q, x, y, recruit: true };
+  }
+  return p;
 }
 
 // Why it is not one to take out: nobody planted it.
 function notPlanted(p) {
   if (p.existing) return '🌳 That tree was here before the design. Right-click it on the map to take it off.';
   if (p.yard_tree) return '🌳 A fruit tree is put in from the Yard list. Right-click it on the map to take it out.';
-  if (p.recruit) return '🌱 That one sowed itself over the years. Only what was planted can be taken out.';
+  if (p.recruit) return '🌱 That one came up by itself. Only what was planted can be taken out.';
   return '';
 }
 

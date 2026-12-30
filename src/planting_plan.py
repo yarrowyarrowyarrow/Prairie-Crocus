@@ -89,7 +89,7 @@ def buy_heading(site_config) -> str:
 def price_words(site_config, plan=None) -> str:
     """What a cost range is: "at Edmonton native nurseries" from the pack
     (OV-13), else "an estimate", with the caveat that prices vary; and whose
-    prices the gravel of ``plan`` is at (V5.22)."""
+    prices the gravel and the wood chips of ``plan`` are at (V5.22)."""
     # The pin's pack, or the default with no pin, as the Overview reads it;
     # a pin outside every pack names no nurseries.
     pack = _pack(site_config)
@@ -98,11 +98,12 @@ def price_words(site_config, plan=None) -> str:
         pack = region.default()
     note = ((getattr(pack, "overview", None) or {}).get("price_note")
             or "").strip() if pack is not None else ""
-    gravel = plan.gravel.note if plan is not None and plan.gravel.rows else ""
-    if gravel and not plan.items:
-        return f"an estimate {gravel}; prices vary by yard and year"
-    if gravel:
-        return (f"an estimate {note + ' and ' if note else ''}{gravel}; "
+    yard = (loose_ground.yard_goods(plan.gravel, plan.chips)[1]
+            if plan is not None else "")
+    if yard and not plan.items:
+        return f"an estimate {yard}; prices vary by yard and year"
+    if yard:
+        return (f"an estimate {note + ' and ' if note else ''}{yard}; "
                 "prices vary by nursery, yard and year")
     return ((f"an estimate {note}" if note else "an estimate")
             + "; prices vary by nursery and year")
@@ -187,11 +188,12 @@ class PlantingPlan:
     mulch_high: float
     bed_area_m2: float
     structures_detail: list  # [(name, qty, low, high), …]
-    #: What the paths and the beds are covered with, and what the gravel of it
-    #: costs brought to the yard (V5.22, ``src/loose_ground.py``). The mulch
-    #: above is its wood chips.
+    #: What the paths and the beds are covered with, and what the gravel and the
+    #: wood chips of it cost brought to the yard (V5.22, V5.25,
+    #: ``src/loose_ground.py``). The mulch above is the chips'.
     ground: loose_ground.Ground = loose_ground.Ground()
     gravel: loose_ground.Cost = loose_ground.Cost()
+    chips: loose_ground.Cost = loose_ground.Cost()
 
     @property
     def grand_low(self) -> float:
@@ -394,7 +396,8 @@ def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0
         area = max(0.0, float(bed_area_m2 or 0.0))
         ground = loose_ground.Ground(chips_m2=area, cubic={
             loose_ground.WOOD_CHIPS: loose_ground.cover_cubic(area)})
-    mulch_low, mulch_high = loose_ground.chips_cost(ground.cubic)
+    prices = loose_ground.prices(site_config)
+    chips = loose_ground.chips_cost(ground.cubic, prices)
 
     return PlantingPlan(
         items=items,
@@ -406,13 +409,13 @@ def build_planting_plan(placed_plants, structures=None, bed_area_m2: float = 0.0
         plants_high=round(plants_high, 2),
         struct_low=struct_low,
         struct_high=struct_high,
-        mulch_low=mulch_low,
-        mulch_high=mulch_high,
+        mulch_low=chips.low,
+        mulch_high=chips.high,
         bed_area_m2=float(bed_area_m2 or 0.0),
         structures_detail=_structures_detail(structures or [], get_structure),
         ground=ground,
-        gravel=loose_ground.cost(ground.cubic,
-                                 loose_ground.prices(site_config)),
+        gravel=loose_ground.cost(ground.cubic, prices),
+        chips=chips,
     )
 
 
@@ -450,7 +453,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
         lines.append(f"  Subtotal: {fc(sub_lo, sub_hi)}")
         lines.append("")
 
-    landscape = loose_ground.to_buy(plan.ground, plan.gravel)
+    landscape = loose_ground.to_buy(plan.gravel, plan.chips)
     if plan.structures_detail or landscape:
         title = "SITE PREP & STRUCTURES  (estimated install / materials)"
         lines.append(title)

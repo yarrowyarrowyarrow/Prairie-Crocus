@@ -9,10 +9,13 @@ first apply put 23 Monarch caterpillars on goldenrod. V2.60's first fix binned
 Each was caught because a human read a report before anything was written.
 
 Reads ``data/fetched/flora_nativity.json`` (written by
-``scripts/fetch_flora_nativity.py`` on a machine with egress) and prints four
+``scripts/fetch_flora_nativity.py`` on a machine with egress) and prints five
 buckets:
 
 ``confirm``   VASCAN agrees with what the catalogue already says.
+``widen``     VASCAN records a province we do not claim (V5.25; until then
+              these were filed under ``confirm`` and nobody saw them). Written
+              only for the names the owner said yes to, `WIDEN_APPROVED`.
 ``narrow``    VASCAN records fewer provinces than we claim. **Expected to be
               the largest bucket**, because 355 of 431 rows say "AB,SK" and
               that string was generated, not read from a flora.
@@ -128,7 +131,7 @@ def compare(fetched: dict, rows: dict, pending: dict | None = None) -> dict:
     say?". Keeping those apart means a re-fetch never has to know about our
     seed files.
     """
-    buckets: dict = {"confirm": [], "narrow": [], "not_here": [],
+    buckets: dict = {"confirm": [], "narrow": [], "widen": [], "not_here": [],
                      "undetermined": [], "name": [], "promote": [],
                      "hold": []}
     pending = pending or {}
@@ -176,8 +179,28 @@ def compare(fetched: dict, rows: dict, pending: dict | None = None) -> dict:
             proposal["removes"] = ",".join(sorted(claimed - found))
             buckets["narrow"].append(proposal)
             continue
+        if claimed and found - claimed:
+            proposal["adds"] = ",".join(sorted(found - claimed))
+            buckets["widen"].append(proposal)
+            continue
         buckets["confirm"].append(proposal)
     return buckets
+
+
+#: The plants whose list may grow (F554, V5.25). To call a plant native where the
+#: catalogue did not is a word people read, so it waits for the owner's yes: these
+#: nineteen have it (docs/feedback/2026-12-30-yes-to-the-five-changes.txt). VASCAN's
+#: own page gives each of them as native in Saskatchewan. The others the report
+#: shows it records there under a variety or a subspecies, and nobody has been
+#: asked about those (docs/BACKLOG.md).
+WIDEN_APPROVED = frozenset({
+    "Antennaria microphylla", "Anticlea elegans", "Arnica fulgens",
+    "Bistorta vivipara", "Draba aurea", "Festuca hallii", "Festuca idahoensis",
+    "Hesperostipa curtiseta", "Hesperostipa spartea", "Heuchera parvifolia",
+    "Koeleria macrantha", "Koeleria spicata", "Nassella viridula",
+    "Osmorhiza berteroi", "Peritoma serrulata", "Silene acaulis",
+    "Solidago glutinosa", "Sorbus scopulina", "Thalictrum occidentale",
+})
 
 
 def _compare_pending(name: str, said: dict, record: dict,
@@ -210,7 +233,7 @@ def _compare_pending(name: str, said: dict, record: dict,
 
 
 def report(buckets: dict, fetched: dict, *, limit: int = 40) -> None:
-    order = ("not_here", "name", "undetermined", "narrow", "confirm",
+    order = ("not_here", "name", "undetermined", "narrow", "widen", "confirm",
              "promote", "hold")
     blurb = {
         "not_here": "VASCAN records these introduced here, or from neither "
@@ -234,6 +257,9 @@ def report(buckets: dict, fetched: dict, *, limit: int = 40) -> None:
                         "under the one it chose, and the rows each carries. "
                         "Decide nothing from this bucket until it is empty or "
                         "explained.",
+        "widen": "VASCAN records a province we do not claim. --apply writes "
+                 "the ones the owner has said yes to (WIDEN_APPROVED) and "
+                 "leaves the rest as they are.",
         "confirm": "VASCAN agrees with the catalogue.",
         "promote": "Rows waiting in data/plants_pending_flora.json that "
                    "VASCAN records native here. --apply moves each into "
@@ -243,12 +269,15 @@ def report(buckets: dict, fetched: dict, *, limit: int = 40) -> None:
                 "pending; the reason is below each.",
     }
     for bucket in order:
-        rows = buckets[bucket]
+        rows = buckets.get(bucket) or []
         print(f"\n=== {bucket}: {len(rows)} ===")
         print(f"{blurb[bucket]}\n")
         for row in rows[:limit]:
             extra = (f"  removes {row['removes']}" if row.get("removes")
                      else "")
+            if row.get("adds"):
+                yes = row["scientific_name"] in WIDEN_APPROVED
+                extra = f"  adds {row['adds']}" + ("" if yes else ", not asked")
             print(f"  {row['scientific_name']:34s} "
                   f"claimed {row['claimed']:6s} -> VASCAN {row['vascan']:6s}"
                   f"{extra}")
@@ -292,14 +321,16 @@ def _ab_flag(row: dict) -> bool:
 
 
 def _apply(buckets: dict) -> dict:
-    """Write the two changes VASCAN earns, and only those.
+    """Write the changes VASCAN earns, and only those.
 
     **narrow** -> the province list becomes VASCAN's. This is the outside
     review's actual complaint: 354 of 430 species publish "AB,SK" from an
     inference about ecoregions continuing across the 110th meridian, and for
     these 34 a published flora disagrees.
 
-    **narrow + confirm** -> `native_provinces_source` is stamped, which is the
+    **widen** -> the same, for the names in `WIDEN_APPROVED` and no other.
+
+    **All three** -> `native_provinces_source` is stamped, which is the
     seam `src/nativity.py` has carried since F144 waiting for this. Until a
     species has it, every page says the claim is inferred; the 414 species
     VASCAN answered can now name a flora instead.
@@ -312,12 +343,14 @@ def _apply(buckets: dict) -> dict:
     Those keep no source field, so their pages keep saying inferred -- which
     for them is still true.
     """
-    changed = {"narrowed": [], "sourced": 0, "ab_flag": [], "promoted": []}
-    wanted = {}
-    for row in buckets["narrow"]:
-        wanted[row["scientific_name"]] = row["vascan"]
-    sourced = {row["scientific_name"]
-               for row in buckets["narrow"] + buckets["confirm"]}
+    changed = {"narrowed": [], "widened": [], "sourced": 0, "ab_flag": [],
+               "promoted": []}
+    widen = buckets.get("widen") or []
+    wanted = {row["scientific_name"]: row["vascan"] for row in buckets["narrow"]
+              + [r for r in widen if r["scientific_name"] in WIDEN_APPROVED]}
+    wider = {row["scientific_name"] for row in widen}
+    sourced = wider | {row["scientific_name"]
+                       for row in buckets["narrow"] + buckets["confirm"]}
 
     for filename in PLANT_FILES:
         path = PROJECT_ROOT / "data" / filename
@@ -339,7 +372,8 @@ def _apply(buckets: dict) -> dict:
                 after = wanted[name]
                 if before != after:
                     row["native_provinces"] = after
-                    changed["narrowed"].append((name, before, after))
+                    changed["widened" if name in wider else "narrowed"].append(
+                        (name, before, after))
                     touched = True
                 # `native_to_alberta` is a SEPARATE column and the app's actual
                 # native filter and habitat-score input. Narrowing the province
@@ -420,8 +454,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="Rows printed per bucket (default 40).")
     p.add_argument("--json", help="Also write the buckets here, for review.")
     p.add_argument("--apply", action="store_true",
-                   help="Write the narrowings and stamp the source field. "
-                        "Report only without it.")
+                   help="Write the narrowings and the approved widenings, and "
+                        "stamp the source field. Report only without it.")
     args = p.parse_args(argv)
 
     # `FETCHED` read here rather than taken from `load_fetched`'s default,
@@ -458,9 +492,10 @@ def main(argv: list[str] | None = None) -> int:
 
     done = _apply(buckets)
     print(f"\n=== applied ===")
-    for name, before, after in done["narrowed"]:
+    for name, before, after in done["narrowed"] + done["widened"]:
         print(f"  {name:34s} {before or '-':8s} -> {after}")
-    print(f"\n  {len(done['narrowed'])} province lists narrowed")
+    print(f"\n  {len(done['narrowed'])} province lists narrowed, "
+          f"{len(done['widened'])} widened")
     if done["ab_flag"]:
         # Called out separately because it is the one that changes app
         # BEHAVIOUR rather than a published string: `native_to_alberta` feeds

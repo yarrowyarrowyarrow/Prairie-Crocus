@@ -260,10 +260,11 @@ FACETS: tuple = (
                "a species nobody has assessed passes, so silence is not a "
                "clearance."),
     Facet("behaviour", "Spread",
-          (("well-behaved", "Stays put"), ("spreads", "Spreads vigorously")),
+          (("well-behaved", "Stays put or spreads slowly"),
+           ("spreads", "Spreads vigorously")),
           _behaviour, group="Practical",
-          note="Only 19 species have an assessed spread habit; the rest "
-               "appear under neither."),
+          note="Only the plants somebody has looked up; the rest appear "
+               "under neither."),
     Facet("availability", "Where to buy",
           (("big_box", "Big-box store"), ("garden_centre", "Garden centre"),
            ("native_specialist", "Native nursery"),

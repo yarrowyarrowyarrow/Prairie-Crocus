@@ -213,6 +213,33 @@ function siteAfloat(x, y, room, pond) {
       && _inRing(x, y - d, pond.ring) && _inRing(x, y + d, pond.ring);
 }
 
+// ── where a seedling may stand (V5.25, F556) ────────────────────────────────
+
+// What spreads comes up round itself (spreadPlacements, 04-quality.js), and for years it
+// did so on the front walk as well. A place is asked for first: not one that is walked on,
+// under water or in a building, nor past the outline, where nobody has recorded what grows;
+// and in a lawn, which is mown, only beside a parent that stands in it.
+// `SEEDBED(p)` -> (x, y) -> whether one of p's may stand there.
+let SEEDBED = null;
+const _seedMown = (kind) => /lawn$/.test(kind || '');
+const _seedNever = (kind) => kind === 'water' || kind === 'wood_chips' || (kind !== 'rock' && !!(SURFACE_LOOK[kind] || {}).hard);
+function setSeedbed(sc) {
+  const make = () => {
+    const lies = _gdLies(sc), inside = sc.boundary && sc.boundary.length > 2 ? inRingOf(sc.boundary) : null;
+    const over = (x, y) => (b) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && b.in(x, y);
+    const kindAt = (x, y) => (lies.tops(x, y).find(over(x, y)) || { kind: lies.open }).kind;       // (a swale is as mown as what it is dug in)
+    return (p) => {
+      const mown = _seedMown(kindAt(p.x, p.y)), out = !inside || !inside(p.x, p.y);
+      return (x, y) => {
+        if ((!out && !inside(x, y)) || lies.roofs(x, y).some(over(x, y))) return false;
+        const kind = kindAt(x, y);
+        return !_seedNever(kind) && (mown || !_seedMown(kind));
+      };
+    };
+  };
+  SEEDBED = typeof lieKept === 'function' && SITE_SHAPES.made ? lieKept('seedbed' + JSON.stringify(sc.boundary || 0), make) : make();
+}
+
 // ── shores, floors and rocks ────────────────────────────────────────────────
 
 function _rock(x, y, r, terrain) {

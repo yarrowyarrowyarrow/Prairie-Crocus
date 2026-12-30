@@ -423,6 +423,7 @@ function buildSite(group, sc) { atOnce(siteSteps(group, sc)); }       // 04-qual
 function* siteSteps(group, sc) {
   const t = sc.terrain || null, m = sc.month;
   setSiteRises(sc.surfaces, sc);     // a raised bed's soil (V3.73, 02d-kinds.js), and a floor
+  setSeedbed(sc);                    // where what spreads may come up (V5.25, there too)
   if (typeof groundShade === 'function' && QUALITY > 0) yield* groundShadeSteps(sc);       // V4.81
   yield;
   if (typeof buildWater === 'function') buildWater(sc);                        // V4.83

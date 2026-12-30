@@ -83,7 +83,6 @@ def _looked_up(page: str) -> set:
 
 def plant_rows() -> list:
     from src.native_here import native_around                # noqa: PLC0415
-    import apply_safety_tags                                 # noqa: PLC0415
     import seed_growing_facts                                # noqa: PLC0415
     plants = _load("plants_master.json")
     grows = _load("growth_sources.json")["plants"]
@@ -96,7 +95,6 @@ def plant_rows() -> list:
     n = len(plants)
     bare_leaf = [p for p in plants if not _has("leaf_data_source")(p)]
     guessed = {p["plant_type"] for p in plants if p.get("flower_colour_source") == "estimated"}
-    waiting = len(apply_safety_tags._SPREAD_WAITING)
     spread = [p for p in plants if _has("spread_habit")(p)]
     addressed = _n(rated, lambda p: "https://" in (p.get("safety_source") or ""))
     usda = "The USDA's should be in the file below"
@@ -132,9 +130,8 @@ def plant_rows() -> list:
         Row("Which plants spread", len(spread),
             _n(spread, lambda p: p["scientific_name"] in _looked_up("spread.md")),
             "[the table](plans/V5.24/spread.md)",
-            "The others go by their genus." + (
-                f" {waiting} more are looked up in the table and wait for the owner's "
-                "yes (F542)" if waiting else "")),
+            "The others go by their genus. Nothing is said of a plant nobody has "
+            "looked up"),
         Row("Sold near Edmonton", _n(plants, lambda p: binomial(p["scientific_name"]) in sold),
             _n(plants, lambda p: binomial(p["scientific_name"]) in sold),
             "a grower's and a society's own lists of 2026", ""),
@@ -175,9 +172,9 @@ def animal_rows() -> list:
             f"{len(animals) - _n(animals, _has('image_url'))} have none: iNaturalist can "
             "be asked by whoever can reach it (F257)"),
         Row("Which plant it uses", len(links), len(links) - placeholder,
-            f"{len(works)} works, {checked} of them found in a catalogue",
-            f"{placeholder} name no work, and wait for the owner's yes to go. {mute} "
-            "name the book and not what it says"),
+            f"{len(works)} works, {checked} of them found in a catalogue; {mute} "
+            "links name the work and not what it says",
+            f"{placeholder} name no work"),
         Row("How a bee or a butterfly looks (for the 3D)", len(looks),
             _n(looks, lambda r: r["morph_data_source"] != "estimated"), "",
             "The seeder's estimates; none is read off a photograph"),

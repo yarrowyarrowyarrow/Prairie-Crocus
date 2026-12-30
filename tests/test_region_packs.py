@@ -134,18 +134,20 @@ class EveryPackIsWhole(unittest.TestCase):
         self.assertEqual(region.scan_errors([]), ["scan must be an object"])
 
     def test_what_landscape_yards_ask(self):
-        """V5.22 (F534): a pack that gives gravel prices gives them whole, and
-        says whose they are."""
+        """V5.22 (F534): a pack that gives the prices of gravel and wood chips
+        gives them whole, and says whose they are."""
         for key, r in self.packs.items():
             if r.ground_prices:
                 self.assertEqual(region.ground_errors(r.ground_prices), [],
                                  key)
         good = {"road_crush": [65, 92], "gravel": [110, 195],
-                "delivery": [120, 150], "load_m3": 9, "note": "at a yard"}
+                "wood_chips": [55, 92], "delivery": [120, 150], "load_m3": 9,
+                "note": "at a yard"}
         self.assertEqual(region.ground_errors(good), [])
         for field, wrong in (("gravel", None), ("gravel", [195, 110]),
                              ("gravel", [0, 5]), ("gravel", 110),
                              ("road_crush", ["a", "b"]), ("delivery", [120]),
+                             ("wood_chips", None), ("wood_chips", [0, 0]),
                              ("load_m3", 0), ("load_m3", "nine"),
                              ("note", " ")):
             with self.subTest(field, wrong=wrong):

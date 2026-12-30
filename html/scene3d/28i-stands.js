@@ -54,6 +54,7 @@ const _ST_OWN = [
   [() => _snow, (v) => { _snow = v; }, () => null],                      // what it lies under, and what the ground does
   [() => SITE_RISES, (v) => { SITE_RISES = v; }, () => []],
   [() => SITE_WATERS, (v) => { SITE_WATERS = v; }, () => []],
+  [() => SEEDBED, (v) => { SEEDBED = v; }, () => null],
   [() => SITE_SHAPES, (v) => { SITE_SHAPES = v; }, () => []],            // its dips and mounds (02n-lie.js)
   [() => SITE_LINES, (v) => { SITE_LINES = v; }, () => null],
   [() => _blades, (v) => { _blades = v; }, () => null],                  // the grass that stands near the eye (02r-blades.js)

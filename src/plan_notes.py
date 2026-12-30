@@ -402,11 +402,14 @@ def note_shade(project, *done) -> None:
               "shade_left", what=fields["what"], names=fields["left"])
 
 
-def note_rust(project, done: dict) -> None:
-    """The notes for ``rust_hosts.part``."""
-    if not done:
-        return
+def note_rust(project, *parts) -> None:
+    """The notes for every ``rust_hosts.part`` of a plan, said once."""
     from src.rust_hosts import RISK
+    done = {"swapped": {}, "dropped": [], "kept": []}
+    for part in filter(None, parts):
+        done["swapped"].update(part.get("swapped") or {})
+        for key in ("dropped", "kept"):
+            done[key] += [n for n in part.get(key) or [] if n not in done[key]]
     if done.get("swapped"):
         old, new = list(done["swapped"]), sorted(set(done["swapped"].values()))
         leave(project, f"{RISK}: {', '.join(new)} planted instead of "
