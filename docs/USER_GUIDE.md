@@ -226,6 +226,19 @@ takes its length and width, and **R** turns it before you click.
 **Right-click a bed, a lawn, a deck or a house** for **Name it…**, **Move its corners** and **Remove**. The
 name you give is on the map and at the head of that bed's own page in the printed plan. In a planted bed it
 waits until you zoom in, so that it does not lie on the flowers; rest the mouse on the bed to read it sooner.
+**Details…**, on a path, a patio, a bed or a mulched area, asks again what it is made of.
+
+**What a gravel path costs.** Choose **Path**, *Surface: Gravel* (or *Wood chips*), and say how deep in **Gravel to
+add**: 10 cm is a garden path, 15 what the City of Edmonton builds, 3 a top-up, 0 a path that is there already. The form
+then says what a metre or a square metre of it costs, and once the path is drawn the map says the whole of it when you
+rest the mouse on it. Whatever is deeper than 5 cm is counted as road crush, the cheaper stone that goes underneath.
+**Design → Overview → What it will take** adds up every path and bed with bringing the gravel to you counted, and *What to
+buy* in the printed plan lists the gravel, the road crush and the loads, each with its price. To compare two prices,
+right-click the path → **Details…** → another surface; **Ctrl+Z** goes back. The prices are ranges from Edmonton
+landscape yards in December 2026. Digging it out, an edge to hold it and anybody's labour are not in them, and flagstone,
+pavers and concrete have no price here.
+
+A bed or a **Mulch** area can be **Covered with** gravel instead of wood chips, and a rock garden is gravel.
 
 A **Downspout** goes on the house's wall. It says how much water the roof sends down it and where that water
 goes, and offers a rain garden of the right size, an extension or a barrel. Water that runs into a rain garden
@@ -329,7 +342,8 @@ pause.
 
 It opens on the fifth summer, on a July afternoon, from the street. The lists at the top
 choose another year, season or time of day. **⚙** has sliders for any year, month and hour,
-and **Detail**, to lower if the view is slow. **🌼 In this garden** lists what is in flower
+**Detail**, to lower if the view is slow, and **Insects**, to leave the bees, butterflies and
+other insects out of the picture. **🌼 In this garden** lists what is in flower
 that month and who is out: point at a name to light its plants.
 
 **From the house** stands outside the wall your planting is nearest to, or at the door if you have placed one
@@ -378,7 +392,8 @@ Each of these opens in your Documents folder, or where the last one went, with y
   ground ready*, *What to buy*, *Where each plant goes*, *Year by year*, *Looking after it* and
   *Heights, once grown*.
   - **What to buy** is the sheet for the nursery: every plant with its photograph, how many, how far
-    apart and what it may cost, then the total and anything poisonous.
+    apart and what it may cost, then gravel and wood chips from a landscape yard, the total and
+    anything poisonous.
   - **Where each plant goes** is the one to kneel beside with a tape measure: each bed drawn large on
     its own, on a grid of metres. Measure in from the corner marked 0. A plant's number is its number
     on the shopping list.

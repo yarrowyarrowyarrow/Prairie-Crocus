@@ -98,8 +98,11 @@ def save(main, feature: dict, answers: dict) -> bool:
 def priced(main, feature: dict) -> str:
     """What one area costs, said under the pointer on the map from now on, and
     returned for the line that says it was drawn: ". Gravel: about $130–$240,
-    delivery apart", or ""."""
+    delivery apart", or "" (then the map is told nothing: a new area has no
+    price there, and a reshaped one's was taken away by the map itself)."""
     words = loose_ground.words_for(feature)
+    if not words:
+        return ""
     main.map_widget.set_area_note(
         (feature.get("properties") or {}).get("shape_id") or "", words)
-    return f". {words}" if words else ""
+    return f". {words}"

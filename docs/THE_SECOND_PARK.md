@@ -73,6 +73,7 @@ a yard that wants one.
 | Covered once grown | 1,230 of 1,548 m² | 1,228 of 1,550 m² |
 | Plants, at a nursery | $23,904 to $48,906 | $24,823 to $50,744 |
 | Structures | $3,835 to $28,310 | $4,675 to $35,820 |
+| Gravel for the paths, 15 cm deep, delivered (counted since V5.22) | $5,458 to $9,587 | $5,515 to $9,690 |
 | A dry week in the first summer | 16,360 L | 17,150 L |
 | Hours a year, once filled in | 434 to 901 | 336 to 699 |
 

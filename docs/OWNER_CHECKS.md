@@ -244,6 +244,10 @@ Segoe UI's own widths.
 
 ## The Placement tab's lists (V5.10)
 
+- [ ] **On Windows, at the scaling you use: right panel → Placement → Yard → Beds and ground → Path → Surface: Gravel → Place it as: A line, along its middle → type its width → Draw on the map → click along your walk, double-click at its end → rest the mouse on it → right-click it → Details… → Wood chips → OK → Ctrl+Z.**
+  - Should see: under the form what a metre of it costs, changing with what you type; the whole path's price in the line at the window's foot and under the pointer; another price for wood chips, and the first again after Ctrl+Z.
+  - Wrong if: a line is cut off in the panel, the price does not follow the depth or the width, or you cannot tell whether bringing it is in the price.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F534)
 - [ ] **On Windows, with the internet on: open the example yard → right panel → Placement → Plants → roll the wheel quickly to the foot of the list and back, then stop.**
   - Should see: a photograph on every row within a second or two of stopping, sharp, with a thin coloured line round it; beside it the name in bold, and under that *Shrub* or *Wildflower* and the Latin name. The list moves smoothly, about two rows to a notch of the wheel.
   - Wrong if: a drawn flower is still on a row a quarter of a minute after you stopped, the list stutters, a photograph is blurred, or a name is cut through a letter.
@@ -416,6 +420,15 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: the yellow row stays on the year the card was opened at (the card is no longer sent again at each year, so the viewer has to mark it), the card closes or jumps to its top at a step, or a step is no quicker.
   - From: [V4.45](plans/V4.45-a-push-that-asks-once.md) (F383)
 
+- [ ] **Example yard → 3D window → 👁 Look → ⚙ → untick *Shown* beside *Insects* → 🚶 Walk → 🌼 In this garden → close the app, open it again and look behind ⚙.**
+  - Should see: every bee, butterfly, moth, fly and beetle gone at once, and the birds still there; the drawer saying that insects are switched off; the box still unticked the next time.
+  - Wrong if: one stays in the air, a bird goes with them, or the picture catches for more than a blink as you tick it.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F535)
+- [ ] **Same row, on Windows at the display scaling you use → read the words under the three sliders; then 🌼 → look at the photographs of the animals.**
+  - Should see: each word whole (*grown*, *sunrise*, *noon*), and each photograph a small square beside its name.
+  - Wrong if: the feet of the words are cut off, or a photograph fills the drawer. Both were so here until V5.22.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (found on the way)
+
 ### The Walk door
 
 - [ ] **3D window → 🚶 Walk → click in the picture → walk with W A S D or the arrow keys in every direction, in circles, and with Shift held.**
@@ -536,6 +549,10 @@ has been told which side it is on (*Is this a front yard or a back yard?*).
   - Should see: a grey road with a concrete gutter and curb, a dark tar line or two, and a sidewalk of slabs with joints. Compare with [the sheet](plans/V4.81/street.jpg).
   - Wrong if: the street is as pale as the ground round it, the gutter is on the far side only, or its lines sparkle in the distance.
   - From: [V4.81](plans/V4.81-lawn-beds-and-road.md)
+- [ ] **A yard of your own → Placement → Yard → Beds and ground → Bed → Covered with: Gravel → draw one beside an ordinary bed and a gravel path → put a few plants in each → 3D → 🚶 Walk.**
+  - Should see: the gravel bed of the same pale stone as the path, with the plants standing in it; the ordinary bed dark soil.
+  - Wrong if: you would take the gravel bed for a patio or for bare soil, or the plants look set down on it and not growing out of it.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F526)
 - [ ] **Same yard → Season: April, July, October, January in turn.**
   - Should see: straw with a little green in it, green, a mossy olive, and snow.
   - Wrong if: a month looks the wrong colour beside your own lawn in that month. Say which: the colours come from a few photographs, none of them of an Edmonton lawn through a year.
@@ -1520,6 +1537,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: they can fill the order from it without asking you what a line means.
   - Wrong if: they ask for something it does not say.
   - From: [V5.11](plans/V5.11-a-plan-to-read-outdoors.md) (F415)
+- [ ] **Print a yard with a gravel path → take *What to buy* to a landscape yard, or show it to someone who works at one.**
+  - Should see: they can fill the order from *From a landscape yard* without asking you anything: so many cubic yards of gravel, so many of road crush.
+  - Wrong if: they ask what a line means, or say nobody would order it so.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F534)
 - [ ] **Turn the Wi-Fi off → open a yard whose plants you have not looked at before → print it.**
   - Should see: the plan within a few seconds, a drawn flower for each photograph this computer does not have, and the line at the foot of the window saying how many could not be fetched.
   - Wrong if: it waits 15 seconds or stops with an error.
@@ -1665,6 +1686,10 @@ at 150%. Every measurement in the plans was made at 100%.
 
 These need your yard, your PC's network or a phone call. No screen in a session can settle them.
 
+- [ ] **Measure a gravel path you have or want → ring a landscape yard and ask what its gravel and its road crush cost, and what it costs to bring them → draw the same path: right panel → Placement → Yard → Beds and ground → Path → Surface: Gravel → Gravel to add → Draw on the map.**
+  - Should see: their figure inside the app's range. The line under the form and on the map is the stone alone; Design → Overview → *What it will take* has it brought to you.
+  - Wrong if: it falls outside. Write which yard, what it asked for a cubic yard of each, and for a load. The app's prices were read through a search engine's summaries of ten yards' pages in December 2026; nobody rang one.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F534)
 - [ ] **Your own yard open → Placement tab → Yard → Already here → Scan this area → compare the trees and buildings it finds with what stands in your yard.**
   - Should see: your trees and buildings, at about their heights. Every measurement behind the scan was made on public neighbourhoods; no session knows where your yard is.
   - Wrong if: a tree is missed, a conifer and a leafy tree are swapped, or a height is far off. Write how long the scan took on your connection (in the container a first scan fetched about 20 MB in 3 s).

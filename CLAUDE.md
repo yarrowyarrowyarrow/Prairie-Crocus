@@ -306,7 +306,7 @@ commit.
 |---|---|
 | Placed plants and undo | `src/project_store.py` (the one write path), `src/controllers/persistence.py` |
 | The map | `src/map_widget.py`, `html/map.html` and `html/map/*.js` (classic scripts sharing globals; load order matters), `src/controllers/map_events.py` |
-| Things in a yard | `src/yard_kinds.py` (every kind, one table), `src/yard_palette.py`, `src/yard_rows.py`, `src/yard_upgrade.py`; their models `tools/yard_things/`, the list's pictures `scripts/make_yard_pictures.py` |
+| Things in a yard | `src/yard_kinds.py` (every kind, one table), `src/yard_palette.py`, `src/yard_rows.py`, `src/yard_upgrade.py`, `src/loose_ground.py` (what gravel and wood chips take and cost); their models `tools/yard_things/`, the list's pictures `scripts/make_yard_pictures.py` |
 | The catalogue and its database | `src/db/schema.sql`, `src/db/plants.py`, `src/db/migration_floor.py`, `data/*.json`, `src/data_quality.py` |
 | A place's own data | `src/region.py` and `data/regions/<key>/`, `src/native_here.py`, `src/local_stock.py`, `src/region_climate.py`, `src/design_native.py` |
 | Plan My Yard | `src/llm_design.py` (`generate_design_offline`; the file keeps its old name), `src/planting_rules.py` (every number and rule a plan follows; `docs/PLANTING_RULES.md` lists them), `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/bed_shares.py`, `src/plan_leaves_out.py`, `src/open_ground.py`, `src/exclusion.py`, `src/placement_score.py`, `src/design_critic.py` |
@@ -346,6 +346,7 @@ rule; its row in `modules.md` says why.
   comes from one function: animals through `what_it_feeds.food_counts(…, lat=,
   lng=)` or `counted`, score through `habitat_score.score_for_project`, shade
   casters through `shade.casters_from_project`, water through `runoff.ground`,
+  gravel and wood chips through `loose_ground`,
   hours from the ground (`maintenance_calendar.ground_of`), never per plant.
 - **One geometry.** The map stores only `(lat, lng)`. Metres go through
   `src/projection.py`; point-in-ring, point-in-polygon and ring area through

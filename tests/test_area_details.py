@@ -232,7 +232,7 @@ class ThePriceOnTheMap(unittest.TestCase):
     def test_what_has_no_price_says_none(self):
         main, _bed = self._draw("bed")
         self.assertNotIn("$", self._said(main))
-        main.map_widget.set_area_note.assert_called_with("s1", "")
+        main.map_widget.set_area_note.assert_not_called()
 
     def test_reshaped(self):
         main, path = self._draw("path", surface="gravel")

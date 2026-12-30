@@ -251,7 +251,8 @@ anything you add to it:
 - **Three doors, the same window for everyone (V4.03, F327;
   `docs/plans/V4.03-the-three-doors-built.md`).** Row 1 holds the doors (👁
   Look, 🚶 Walk, 🐝 Fly), *When*, *Season* and *Time of day* as lists of named
-  stops, 🌼 *In this garden* (below) and ⚙ (the exact sliders and Detail);
+  stops, 🌼 *In this garden* (below) and ⚙ (the exact sliders, Detail and, since
+  V5.22, the insects on or off);
   row 2 the open door's own tools:
   Look the viewpoints (`Scene3DToolBar`'s `VIEWPOINTS` group), Reset, the
   Flyover and *Save a picture*; Walk *Look closer*, Plant, Remove and Net

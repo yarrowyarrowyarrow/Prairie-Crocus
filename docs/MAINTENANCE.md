@@ -82,6 +82,10 @@ After adding a library to `requirements.txt` or `html/vendor/`, run
   (`nurseries`): check each still sells native plants. Fold their new
   availability lists in through the stock review page
   ([`tools/stock_review/README.md`](../tools/stock_review/README.md)).
+- **Gravel prices.** `ground_prices` in the same file: road crush, gravel and
+  delivery, as Edmonton landscape yards publish them (the yards are listed in
+  [`REFERENCES.md`](REFERENCES.md)). They were read in December 2026 through a
+  search engine's summaries, so a call to one yard is worth more than all of it.
 - **Service terms.** Read again the terms of Open-Meteo (climate, free for
   non-commercial use, credit asked), OpenStreetMap's address search and tiles
   (no autocomplete, an identifying app name, at most a request a second), and

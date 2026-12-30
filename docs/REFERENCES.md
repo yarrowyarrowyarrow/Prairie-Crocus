@@ -210,6 +210,16 @@ one before a number of it is leaned on harder than it is.*
   [Walmart](https://www.walmart.ca/en/c/kp/wooden-pergola) and Rona for prices;
   cabanas at [Rona](https://rona.ca/en/product/cedarshed-10-ft-x-8-ft-cedar-cabana-storage-shed-dutch-door-and-3-window-c108-330002506)
   and [Summerwood](https://www.summerwood.com/products/pool-cabanas/surfside/47781). Nobody to put it up is in them.
+- **What gravel costs in Edmonton, and how deep a path is** (`src/loose_ground.py`, `ground_prices` in
+  `data/regions/edmonton/region.json`), read in December 2026 **through a search engine's summaries, not at the pages**: [Top Landscape](https://toplandscape.ca/),
+  [White Rock](https://whiterocklandscape.com/product/road-crush-34-20mm), [RCL](https://rclcanada.com/landscaping-supplies-edmonton/),
+  [Earth and Turf](https://www.earthandturf.ca/product/3-4-road-crush/), [Black Dirt](https://blackdirtcompany.com/road-crush-washed-rock/),
+  [City Landscape](https://citylandscapesuppliesdepot.com/shop), [ProZone](https://prozoneltd.ca/product/road-crush/),
+  [Whyte Ave](https://whyteavelandscaping.ca/products/20mm-road-crush/), [All Star](https://allstarlandscaping.ca/landscape-supply/) and
+  [Edmonton Landscape Center](https://edmontonlandscapecenter.com/product/pea-gravel-10mm/);
+  a path's depth, [Lawn Love](https://lawnlove.com/blog/how-to-build-a-gravel-path/) and the City of Edmonton's granular walkway,
+  [Volume 5, 2021](https://www.edmonton.ca/sites/default/files/public-files/assets/PDF/Design_and_Construction_Landscaping_Volume5_2021.pdf).
+  How much more to order because crushed stone packs down (up to 15%) is an estimate of ours: no Alberta figure was found.
 - **A swale and a rain garden** (`src/scene_kinds.py`): a dry creek at least 15 cm deep, its soil heaped gently along both sides,
   [University of California Master Gardeners](https://ucanr.edu/blog/real-dirt/article/creating-rain-garden-your-home-landscape);
   sides of a wet swale no steeper than 3 to 1, [Minnesota Stormwater Manual](https://stormwater.pca.state.mn.us/design_criteria_for_wet_swale_wetland_channel);

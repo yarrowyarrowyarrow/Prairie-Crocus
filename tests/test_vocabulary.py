@@ -78,6 +78,8 @@ SIMPLE_MODULES = (
     "rain_picture.py",
     # V5.13 (F453): a yard found by its address, or by a click.
     "address_flow.py", "address_book.py",
+    # V5.22 (F526, F534): what a bed or a path is made of, and what it costs.
+    "loose_ground.py", "option_form.py", "area_details.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.
