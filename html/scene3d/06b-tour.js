@@ -63,7 +63,7 @@ function tourStep(t) {
   }
   if (beeAuto) return;
   let best = null, bd = Infinity;
-  for (const b of beeBeacons) {
+  for (const b of soughtFlowers()) {      // the lit ones, where one of each kind is (V5.27, F565)
     if (tourSeen.ids.has(b.pid)) continue;
     const d = camera.position.distanceTo(b.pos);
     if (d < bd) { bd = d; best = b; }

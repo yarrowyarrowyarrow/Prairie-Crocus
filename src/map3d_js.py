@@ -243,6 +243,15 @@ def set_bee_targets(plant_ids: list, bee_label: str = "",
             f"{json.dumps(appearance or None)});")
 
 
+def set_bee_lights(which: str) -> str:
+    """JS for which of the flown insect's flowers are lit (V5.27, F565):
+    ``"all"`` of them, ``"one"`` of each kind, or ``"none"``. What it can
+    drink from does not change. Guarded with ``&&``."""
+    which = which if which in ("one", "none") else "all"
+    return ("window.permaSetBeeLights && window.permaSetBeeLights("
+            f"{json.dumps(which)});")
+
+
 def set_wildlife(creatures: list, summary: dict = None) -> str:
     """JS to populate the scene with ambient wildlife — the animals the design's
     plants support, each on/near a plant it uses, with a per-species appearance

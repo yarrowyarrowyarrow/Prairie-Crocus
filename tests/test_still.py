@@ -131,7 +131,21 @@ permaSetWalkMode(false); run(1); out.back = run(3);
 // 5. Fly, and its markers.
 permaSetBeeTargets([...new Set(all.july.plants.filter((p) => inBloomNow(p)).map((p) => String(p.plant_id)))], 'Bumble bee', 'bee', [], null);
 permaSetBeeMode(true); beeGraceUntil = 1e15; out.flies = run(3, 50); out.places.fly = places();
-out.markers = { flowers: beeBeacons.length, drawings: beaconGroup.children.length }; permaSetBeeMode(false); run(1);
+out.markers = { flowers: beeBeacons.length, drawings: beaconGroup.children.length };
+{ // Which of them are lit (V5.27, F565): all, one of each kind, none; and an unlit one is drunk from as a lit one is.
+  // (Each kind that flowers here is a single plant: a fellow of each, three metres off, is told of and not drawn. And what is out of flower feeds its caterpillars.)
+  const yard = lastSceneObj.plants, green = new Set(yard.filter((p) => !inBloomNow(p)).map((p) => String(p.plant_id)).slice(0, 2)); beeHostIds = green;
+  lastSceneObj.plants = yard.concat(yard.filter((p) => inBloomNow(p) || green.has(String(p.plant_id))).map((p) => Object.assign({}, p, { x: p.x + 3, y: p.y + 1 }))); rebuildBeacons();
+  const facets = () => { const m = beaconGroup.children.find((o) => o.name === 'facets'); return m ? m.geometry.instanceCount : 0; };
+  const many = () => { const m = beaconGroup.children.find((o) => o.name === 'markers'); return m ? m.geometry.instanceCount - facets() : 0; }, keys = () => beeLamps.map((b) => b.key).sort().join(' '), lit = out.lit = { flowers: beeBeacons.length, kinds: new Set(beeBeacons.map((b) => b.pid)).size, all: many(), green: [beeHosts.length, facets()] };
+  permaSetBeeLights('one'); lit.one = many(); lit.green.push(facets()); lit.pids = new Set(beeLamps.map((b) => b.pid)).size; const first = keys(), stood = camera.position.clone();
+  camera.position.x += 6; run(1, 50); rebuildBeacons(); lit.stays = keys() === first; lit.said = document.getElementById('bee-hint').textContent;
+  permaSetBeeLights('none'); lit.none = many(); lit.green.push(facets()); lit.there = beeBeacons.length; const one = beeBeacons[0];
+  camera.position.copy(one.pos); beeGraceUntil = 0; run(1, 50); lit.drunk = [one.visited, beeKinds.has(one.pid)]; beeGraceUntil = 1e15;
+  permaSetBeeLights('all'); lit.back = many(); permaSetBeeMode(false); permaSetBeeLights('one'); permaSetBeeMode(true); beeGraceUntil = 1e15; run(1, 50);
+  // A new flight, with one of each kind lit already: the nearest of its kind to where it starts, or the next that is a metre from another light.
+  lit.fresh = [many(), nectarCount().got, beeLamps[0].key === nearestUnvisited().b.key]; permaSetBeeLights('all'); camera.position.copy(stood); lastSceneObj.plants = yard; beeHostIds = new Set(); }
+permaSetBeeMode(false); run(1);
 { const was = camera.position.clone(), of = (z, phase) => ({ pos: new THREE.Vector3(0, 1, z), phase: phase, visited: false }), flowers = [of(-5, 0.1), of(-9, 0.2), of(-7, 0.3)], hosts = [of(-8, 0.4)];
   const group = flyMarkers(flowers, hosts), mesh = group.children.find((o) => o.name === 'markers').geometry, order = () => [0, 1, 2, 3].map((i) => mesh.attributes.aMark.getZ(i)), is = () => [0, 1, 2, 3].map((i) => mesh.attributes.aIs.getX(i) + 2 * mesh.attributes.aIs.getY(i));
   camera.position.set(0, 1, 0); markersNow(1000, 0.02); out.markers.order = order(); out.markers.is = is();
@@ -308,6 +322,21 @@ class AYardThatStandsStill(unittest.TestCase):
         self.assertGreater(apart, together + 4)
         self.assertEqual(joined["surfaces"], [13, 20])
         self.assertEqual(joined["over"], {"same": True, "are": [1, 1, 2, 2]})
+
+    def test_which_of_its_flowers_are_lit(self):
+        """V5.27, F565; the choosing itself is ``tests/test_fly_lights.py``."""
+        lit = self.got["lit"]
+        self.assertGreater(lit["all"], lit["kinds"], "one flower of each kind: it proves nothing")
+        self.assertEqual((lit["all"], lit["one"], lit["none"], lit["back"]),
+                         (lit["flowers"], lit["kinds"], 0, lit["flowers"]))
+        self.assertEqual(lit["pids"], lit["kinds"], "two lights on one kind")
+        hosts, *green = lit["green"]
+        self.assertGreater(hosts, 2)
+        self.assertEqual(green, [hosts, 2, 0], "what its caterpillars eat is lit in the same way")
+        self.assertTrue(lit["stays"], "the lights went along with the flyer")
+        self.assertIn(f"Kinds of flower 0/{lit['kinds']}", lit["said"])
+        self.assertEqual((lit["there"], lit["drunk"]), (lit["all"], [True, True]), "what is not lit cannot be drunk from")
+        self.assertEqual(lit["fresh"], [lit["kinds"], 0, True])
 
     def test_flys_markers_are_two_drawings_in_order(self):
         marks = self.got["markers"]

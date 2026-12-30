@@ -235,6 +235,7 @@ added; trust the source over this list).
 | `src/scene3d_window.py` | the "3D Preview" window (V1.62) |
 | `src/scene3d_doors.py` | the 3D window's strip: the three doors (Look, Walk, Fly), the moment, ⚙ and each door's row, folding to fit a narrow pane; presentation only (V4.03, narrow V4.04, F327) |
 | `src/scene3d_doors_flow.py` | what the doors mean: each control in its door's row, `enter` the one way into a door, Esc back to Look (V4.03, F327) |
+| `src/scene3d_lights_flow.py` | the Fly door's 💡: all of an insect's flowers lit, one of each kind, or none; kept between sessions (V5.27, F565) |
 | `src/scene3d_dock.py` | the 3D window beside the map in a splitter and back to a window of its own; one view, replacing the V2.44 split view (V4.04, F327) |
 | `src/scene3d_creature_list.py` | the Fly door's list: the design's visitors, then *More…*, the dialog typing searches, the chosen one's photograph and credit (V4.03, F282); since V4.18 each row's photograph and credit and the list's creature's card |
 | `src/scene3d_chosen.py` | the plant chosen on the map (its page open over the map), where it stands in the 3D scene, and the look there on opening the 3D; Qt-free but for `look` (V4.22, F308) |

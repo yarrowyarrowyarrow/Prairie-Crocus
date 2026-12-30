@@ -258,7 +258,8 @@ anything you add to it:
   Flyover and *Save a picture*; Walk *Look closer*, Plant, Remove and Net
   (`src/scene3d_edit_flow.py`); Fly the creature
   (`src/scene3d_creature_list.py`, the order Qt-free in
-  `src/scene3d_picker.py`), *Tour its year* and *Show its plants*. The strip is
+  `src/scene3d_picker.py`), 💡 which of its flowers are lit
+  (`src/scene3d_lights_flow.py`, V5.27), *Tour its year* and *Show its plants*. The strip is
   `src/scene3d_doors.py` (presentation only), the glue
   `src/scene3d_doors_flow.py`: **`enter(win, door)` is the one way into a
   door**, and it stops whatever only the door being left can stop. **The

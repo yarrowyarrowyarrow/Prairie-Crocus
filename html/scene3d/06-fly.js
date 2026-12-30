@@ -19,8 +19,12 @@ let beeHostIds = new Set();              // String(plant_id) of larval host plan
 let beeLabel = '';                       // display name of the chosen creature (HUD)
 let beaconGroup = null;
 let beeBeacons = [];                     // [{key,pid,name,pos,phase,visited}], drawn by 06d-markers.js
-let beeHosts = [];                       // [{pos,phase}] caterpillar-host markers
+let beeHosts = [];                       // [{key,pid,pos,phase}] caterpillar-host markers
 let beeVisited = new Set();              // beacon keys collected this run
+let beeKinds = new Set();                // and the kinds they are of, as plant ids
+let beeLights = 'all';                   // which of them are lit: 'all', 'one' of each kind, 'none' (V5.27, F565)
+let beeLamps = [];                       // the flower lit of each kind, while it is 'one'
+let beeLit = new Set();                  // the keys of the ones that are, flowers and caterpillars' plants
 let beeBursts = [];                      // live sparkle bursts [{pts,vel,t0}]
 let beeAuto = null;                      // autopilot target {key,pos} | null
 let tourMode = false;                    // seasonal auto-tour (host advances the month)
@@ -273,18 +277,21 @@ function makeHaloTexture() {
   return t;
 }
 
+function dropMarkers() {
+  if (!beaconGroup) return;
+  scene.remove(beaconGroup);
+  beaconGroup.traverse(o => {
+    // Sprites share one three.js-internal geometry — never dispose that.
+    if (o.geometry && !o.isSprite) o.geometry.dispose();
+    if (o.material) o.material.dispose();    // GLOW_TEX itself is shared & kept
+  });
+  beaconGroup = null;
+}
 function disposeBeacons() {
-  if (beaconGroup) {
-    scene.remove(beaconGroup);
-    beaconGroup.traverse(o => {
-      // Sprites share one three.js-internal geometry — never dispose that.
-      if (o.geometry && !o.isSprite) o.geometry.dispose();
-      if (o.material) o.material.dispose();    // GLOW_TEX itself is shared & kept
-    });
-    beaconGroup = null;
-  }
+  dropMarkers();
   beeBeacons = [];
   beeHosts = [];
+  beeLamps = [];
 }
 
 // Nectar beacons (V2.12): a small warm core, a soft glow, and since V3.99 a
@@ -316,25 +323,85 @@ function rebuildBeacons() {
       // this plant is also a live nectar beacon this month — that took priority.)
       const top = gy + Math.min(1.4, Math.max(0.35, (p.height_m || 0.6) * 0.6));
       const pos = new THREE.Vector3(x, top, z);
-      beeHosts.push({ pos, phase: (hashPid(p.plant_id) % 100) / 16 });
+      beeHosts.push({ key: pid + '@' + x + ',' + wy, pid, pos, phase: (hashPid(p.plant_id) % 100) / 16 });
     }
   }
   // A vanished autopilot target (its bloom ended on a month change) is dropped.
   if (beeAuto && !beeBeacons.some(b => b.key === beeAuto.key)) beeAuto = null;
-  beaconGroup = flyMarkers(beeBeacons, beeHosts);              // 06d-markers.js
-  scene.add(beaconGroup);
+  lightBeacons();
   updateBeeHud();
+}
+
+// ── Which of them are lit (V5.27, F565) ─────────────────────────────────────
+//
+//     *"As an insect I would like the option to toggle between all appropriate
+//     flowers being illuminated, one of each kind, or none lit up."*
+//
+// The Fly door's list (src/scene3d_lights_flow.py). **It is the light alone
+// that changes**: what the insect drinks from, and where, is beeBeacons
+// whatever is lit. One of each kind is the nearest to where the flight starts,
+// or to where the flyer was when it was asked for, and it stays that one: a
+// light that was always on the nearest would run along the bed with the flyer.
+// What it makes for and counts is then the kinds (soughtFlowers).
+const BEE_APART = 1;                     // m between two that are lit, where the kind has one that far off
+function oneOfEach(all, lit) {
+  const kinds = new Map(), eye = camera.position;
+  for (const b of all) {
+    if (!kinds.has(b.pid)) kinds.set(b.pid, []);
+    kinds.get(b.pid).push({ b, d: beeLit.has(b.key) ? -1 : b.pos.distanceTo(eye) });   // one that is lit stays so
+  }
+  for (const kind of kinds.values()) kind.sort((p, q) => p.d - q.d);
+  const chosen = [];
+  for (const kind of [...kinds.values()].sort((p, q) => p[0].d - q[0].d)) {
+    const { b } = kind.find((e) => e.d < 0 || lit.every((l) => l.pos.distanceTo(e.b.pos) >= BEE_APART)) || kind[0];
+    chosen.push(b); lit.push(b);
+  }
+  return chosen;
+}
+// The lit one of a kind is done once any flower of the kind was drunk from; on the tour, in the month it is in.
+function beeLamp(b) {
+  return { key: b.key, pid: b.pid, name: b.name, pos: b.pos, phase: b.phase,
+           get visited() { return tourMode ? tourSeen.ids.has(b.pid) : beeKinds.has(b.pid); } };
+}
+function lightBeacons() {
+  dropMarkers();
+  let flowers = beeBeacons, hosts = beeHosts;
+  if (beeLights === 'none') { flowers = []; hosts = []; }
+  if (beeLights === 'one') {
+    const lit = [];
+    flowers = beeLamps = oneOfEach(beeBeacons, lit).map(beeLamp);
+    hosts = oneOfEach(beeHosts, lit);
+    beeLit = new Set(lit.map((b) => b.key));
+  } else { beeLamps = []; beeLit = new Set(); }
+  beaconGroup = flyMarkers(flowers, hosts);                    // 06d-markers.js
+  scene.add(beaconGroup);
+}
+window.permaSetBeeLights = function (which) {
+  const want = which === 'one' || which === 'none' ? which : 'all';
+  if (want === beeLights) return;
+  beeLights = want;
+  if (!beeMode) return;
+  beeAuto = null;                        // it was on its way to one that may not be lit
+  lightBeacons();
+  updateBeeHud();
+};
+// What a flight makes for, and counts: its flowers, or with one of each kind lit, the kinds.
+function soughtFlowers() { return beeLights === 'one' ? beeLamps : beeBeacons; }
+function nectarCount() {
+  const all = soughtFlowers();
+  return { got: all.filter((b) => b.visited).length, total: all.length };
 }
 
 function collectBeacon(b, t) {
   b.visited = true;
+  beeKinds.add(b.pid);
   markerDrunk();
   beeVisited.add(b.key);
   spawnBurst(b.pos, t);
   if (beeAuto && beeAuto.key === b.key) beeAuto = null;
   if (typeof tourCollected === 'function') tourCollected(b);   // 06b-tour.js
-  const got = beeBeacons.filter(x => x.visited).length;
-  if (got < beeBeacons.length) {           // else the standard line celebrates
+  const { got, total } = nectarCount();
+  if (got < total) {                       // else the standard line celebrates
     beeMsg = '🌼 <b>' + _esc(b.name) + '</b> — nectar collected!';
     beeMsgUntil = t + 2000;
   } else { beeMsg = ''; beeMsgUntil = 0; }
@@ -391,9 +458,9 @@ function clearBursts() {
 // ── nectar HUD ──────────────────────────────────────────────────────────────
 const _ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
-function nearestUnvisited() {
+function nearestUnvisited(among) {
   let best = null, bd = Infinity;
-  for (const b of beeBeacons) {
+  for (const b of among || beeBeacons) {
     if (b.visited) continue;
     const d = camera.position.distanceTo(b.pos);
     if (d < bd) { bd = d; best = b; }
@@ -402,6 +469,12 @@ function nearestUnvisited() {
 }
 
 const _CREATURE_ICON = { bee: '🐝', butterfly: '🦋', moth: '🌙' };
+// What is lit, until the first is drunk from (V3.78, F282; for what is lit, V5.27).
+const _BEE_LIT_WORDS = {
+  all: '✨ The glowing orbs are its flowers in bloom now: fly into one to drink. ',
+  one: '✨ One of each kind it drinks from is lit: fly into one to drink. ',
+  none: 'Its flowers in bloom are not lit: fly into one to drink. ',
+};
 
 function updateBeeHud(t) {
   const h = document.getElementById('bee-hint');
@@ -411,9 +484,8 @@ function updateBeeHud(t) {
   const who = _esc(beeLabel) || 'this pollinator';
   const controls = 'WASD fly · Q/E up-down · right-drag to look · left-click a plant to learn'
     + ' · <b>H</b>&nbsp;folds&nbsp;this&nbsp;away · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look';
-  const hostHint = beeHosts.length ? ' · 🌿 green = caterpillar host' : '';
-  const total = beeBeacons.length;
-  const got = beeBeacons.filter(b => b.visited).length;
+  const hostHint = beeHosts.length && beeLights !== 'none' ? ' · 🌿 green = caterpillar host' : '';
+  const { got, total } = nectarCount(), kinds = beeLights === 'one';
 
   // Seasonal tour: the month, its kinds in flower and how many are visited.
   if (tourMode && typeof tourHud === 'function') { tourPut(h, tourHud(icon, who, hostHint)); return; }
@@ -427,8 +499,8 @@ function updateBeeHud(t) {
         + _MONTHS3[sceneMonth] + '. Try <b>🌸 Tour its year</b> or the Season list.'
         + hostHint;
     } else if (beeHostIds.size > 0) {
-      h.innerHTML = icon + ' <b>' + who + '</b> doesn\'t feed as an adult — the 🌿 green '
-        + 'markers are its caterpillar host plants. ' + controls;
+      h.innerHTML = icon + ' <b>' + who + '</b> doesn\'t feed as an adult'
+        + (beeLights === 'none' ? '. ' : ' — the 🌿 green markers are its caterpillar host plants. ') + controls;
     } else {
       h.innerHTML = icon + ' <b>' + who + '</b> — no plants for it in this design yet · '
         + controls;
@@ -436,19 +508,18 @@ function updateBeeHud(t) {
     return;
   }
   if (got >= total) {
-    h.innerHTML = '🎉 <b>All ' + total + ' bloom' + (total === 1 ? '' : 's')
+    h.innerHTML = '🎉 <b>All ' + total + (kinds ? ' kind' : ' bloom') + (total === 1 ? '' : 's')
       + ' visited!</b> This design feeds ' + who + ' in ' + _MONTHS3[sceneMonth]
       + '.' + hostHint;
     return;
   }
   // Relative bearing to the nearest unvisited flower → an 8-way arrow.
-  const nu = nearestUnvisited();
+  const nu = nearestUnvisited(soughtFlowers());
   const dx = nu.b.pos.x - camera.position.x, dz = nu.b.pos.z - camera.position.z;
   const brg = Math.atan2(dx, -dz) - beeYaw;
   const idx = ((Math.round(brg / (Math.PI / 4)) % 8) + 8) % 8;
-  // What the orbs are, until the first is drunk from (V3.78, F282).
-  h.innerHTML = (got ? '' : '✨ The glowing orbs are its flowers in bloom now: fly into one to drink. ')
-    + icon + ' <b>Nectar ' + got + '/' + total + '</b> · nearest '
+  h.innerHTML = (got ? '' : _BEE_LIT_WORDS[beeLights])
+    + icon + ' <b>' + (kinds ? 'Kinds of flower ' : 'Nectar ') + got + '/' + total + '</b> · nearest '
     + Math.max(1, Math.round(nu.d)) + ' m ' + _ARROWS[idx] + ' · ' + controls
     + ' · <b>F</b> = fly me there' + hostHint;
 }
@@ -490,7 +561,7 @@ function beeSpawn() {
 
 function enterBeeMode() {
   controls.enabled = false;
-  beeVisited.clear();                 // every flight is a fresh nectar run
+  beeVisited.clear(); beeKinds.clear();   // every flight is a fresh nectar run
   beeMsg = ''; beeMsgUntil = 0;
   beePrevT = 0;
   ensureAvatar();
@@ -520,6 +591,7 @@ function enterBeeMode() {
   _showWalkerForScale(true);
   rebuildBeacons();
   beeSpawn();
+  if (beeLights === 'one') { beeLit.clear(); lightBeacons(); }   // the nearest to where it starts
   updateBeeHud();
 }
 
@@ -580,7 +652,7 @@ function exitBeeMode(ease) {
 
 // F = autopilot: glide to the nearest unvisited flower (any move key cancels).
 function startBeeAutopilot() {
-  const nu = nearestUnvisited();
+  const nu = nearestUnvisited(soughtFlowers());
   if (!nu) return;
   beeAuto = { key: nu.b.key, pos: nu.b.pos.clone() };
   beeMsg = '🐝 Flying you to <b>' + _esc(nu.b.name) + '</b>…';
@@ -755,7 +827,7 @@ window.permaSetBeeTargets = function (ids, label, kind, hostIds, appearance) {
   const k = (kind === 'butterfly' || kind === 'moth') ? kind : 'bee';
   beeKind = k;
   if (beeMode) { ensureAvatar(); beeAvatar.visible = true; setBeeVisionUI(true); }
-  beeVisited.clear();                 // a new creature starts a fresh nectar run
+  beeVisited.clear(); beeKinds.clear(); beeLit.clear();   // a new creature starts a fresh nectar run
   beeAuto = null;
   rebuildBeacons();
 };

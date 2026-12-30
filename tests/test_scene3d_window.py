@@ -249,7 +249,8 @@ class TestScene3DWindow(unittest.TestCase):
                  "Save a picture"],
         "walk": ["🔍 Look closer", "🌱 Plant", "✖ Remove", "🥅 Net",
                  "Field journal"],
-        "fly": ["Fly as", "🌸 Tour its year", "✨ Show its plants"],
+        "fly": ["Fly as", "Which flowers are lit", "🌸 Tour its year",
+                "✨ Show its plants"],
     }
     #: V4.02 aimed at 10 to 14 controls a door. 🌼 is the moment's, in every
     #: door (YD16), and takes Look to 15; the rest stay under. V4.15's 🌧
@@ -309,6 +310,38 @@ class TestScene3DWindow(unittest.TestCase):
                         words.index("OfferScene"),
                         "the first scene comes with its insects")
 
+    def test_which_flowers_are_lit_is_chosen_and_kept(self):
+        """V5.27 (F565), the owner: *"As an insect I would like the option to
+        toggle between all appropriate flowers being illuminated, one of each
+        kind, or none lit up."* In the Fly door's row; said to the page at
+        once, before its first scene the next time, and kept."""
+        from PyQt6.QtCore import QSettings
+        from src import scene3d_lights_flow as lights
+        self.addCleanup(QSettings().remove, lights.KEY)
+        win, captured = self._window()
+        self._shown(win)
+        self.assertFalse(win._lights_btn.isVisible(), "it is Fly's alone")
+        win.doors.door_buttons["fly"].click()
+        self._app.processEvents()
+        self.assertTrue(win._lights_btn.isVisible())
+        self.assertIn("All flowers lit", win._lights_btn.text())
+        captured.clear()
+        win._lights_btn.menu().actions()[1].trigger()
+        self._app.processEvents()
+        self.assertIn('window.permaSetBeeLights("one");', "".join(captured))
+        self.assertFalse(_scene_payloads(captured),
+                         "nothing is built again for it")
+        self.assertIn("One of each kind lit", win._lights_btn.text())
+        self.assertTrue(win._lights_btn.isVisible(), "its words went under »")
+
+        again, said = self._window()
+        self.assertIn("One of each kind lit", again._lights_btn.text())
+        again.refresh()
+        words = "".join(said)
+        self.assertIn('window.permaSetBeeLights("one");', words)
+        self.assertLess(words.index("permaSetBeeLights"),
+                        words.index("OfferScene"))
+
     def test_each_door_shows_only_its_own_tools(self):
         """Finding 13 again, and the owner's notes on V3.100: twenty-odd
         controls in five rows. Each door shows its own and the first row, at
@@ -362,7 +395,8 @@ class TestScene3DWindow(unittest.TestCase):
         rows = {"look": (win._beside_btn, win._fly_btn, win._save_btn),
                 "walk": (win._look_btn, win._plant_btn, win._pull_btn,
                          win._net_btn),
-                "fly": (win._bee_combo, win._tour_btn, win._spot_btn)}
+                "fly": (win._bee_combo, win._lights_btn, win._tour_btn,
+                        win._spot_btn)}
         for door, mine in rows.items():
             win.doors.door_buttons[door].click()
             self._app.processEvents()

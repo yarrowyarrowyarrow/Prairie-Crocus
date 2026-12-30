@@ -486,6 +486,30 @@ class TestTheNarrowStrip(unittest.TestCase):
             self.assertIn(win._save_btn.menu().menuAction(), look.actions())
             self.assertIsInstance(win._save_btn, QToolButton)
 
+    def test_which_flowers_are_lit_is_chosen_from_under_more(self):
+        """V5.27 (F565). In the slimmest pane the list has no room of its own:
+        it is a list under », under the words of the one chosen."""
+        from PyQt6.QtCore import QSettings
+        from src import scene3d_lights_flow as lights
+        self.addCleanup(QSettings().remove, lights.KEY)
+        win, captured = self._window()
+        self._door(win, "fly")
+        self.assertFalse(win._lights_btn.isVisible())
+        more = win.doors.more_button("fly").menu()
+
+        def under():
+            more.aboutToShow.emit()
+            return next(a for a in more.actions() if a.menu() is not None)
+        self.assertIn("All flowers lit", under().text())
+        captured.clear()
+        under().menu().actions()[2].trigger()
+        self._settle()
+        self.assertIn('permaSetBeeLights("none")', "".join(captured))
+        self.assertIn("No flowers lit", under().text())
+        self._as_it_opens(win)
+        self.assertTrue(win._lights_btn.isVisible())
+        self.assertIn("No flowers lit", win._lights_btn.text())
+
     def test_a_tools_words_squeeze_no_tool(self):
         """F518 (V5.20): *Remove* pressed beside the map cut *Look closer* and
         *Field journal* short, and its own words in the middle: the row had

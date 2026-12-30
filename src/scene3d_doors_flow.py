@@ -11,12 +11,13 @@ in its door's row (the table in the V4.02 plan): **Look** has the three
 viewpoints, Reset view, *◫ Beside the map* (V4.04, ``scene3d_dock``), the
 Flyover (which ends on a shower since V4.16, ``scene3d_rain_flow``) and
 *Save a picture*;
-**Walk** has *Look closer*, Plant, Remove,
-the Net and the 📓 *Field journal* (V4.13, ``scene3d_journal_flow``); **Fly** has the creature, *Tour its year* and *Show its plants*; the
-⚙ row has the exact year, month and hour and the Detail; and 🌼 *In this
-garden* is row 1's, every door's (V4.06, ``scene3d_garden_flow``). In a
-narrow strip a door keeps its first tools and puts the rest under », in this
-order, so the order is the priority.
+**Walk** has *Look closer*, Plant, Remove, the Net and the 📓 *Field journal*
+(V4.13, ``scene3d_journal_flow``); **Fly** has the creature, which of its
+flowers are lit (V5.27, ``scene3d_lights_flow``), *Tour its year* and *Show
+its plants*; the ⚙ row has the exact year, month and hour, the Detail and the
+insects; and 🌼 *In this garden* is row 1's, every door's (V4.06,
+``scene3d_garden_flow``). In a narrow strip a door keeps its first tools and
+puts the rest under », in this order, so the order is the priority.
 
 :func:`enter` is the one way into a door. It stops what only the door being
 left can stop (the rule the Advanced tools switch kept: nothing is left
@@ -36,6 +37,7 @@ from __future__ import annotations
 from src import scene3d_creature_list as creature_list
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_journal_flow as journal_flow
+from src import scene3d_lights_flow as lights_flow
 from src.scene3d_doors import (DROP, FLY, KEEP, LOOK, TOOL_STYLE, WALK,
                                DoorStrip)
 
@@ -102,6 +104,7 @@ def build(win, fine) -> DoorStrip:
     strip.add(FLY, win._bee_combo, KEEP)
     for widget in creature_list.photo_widgets(win):
         strip.add(FLY, widget, DROP)
+    strip.add(FLY, lights_flow.button(win))
     strip.add(FLY, win._tour_btn)
     strip.add(FLY, win._spot_btn)
 

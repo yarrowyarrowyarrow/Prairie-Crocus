@@ -1,5 +1,6 @@
 """
-tests/test_bee_game.py — the bee game's two small fixes (V3.78, F282).
+tests/test_bee_game.py — the bee game's two small fixes (V3.78, F282), and
+its hint for each way the flowers are lit (V5.27, F565).
 
 The owner: pressing *Fly* left the keyboard on the button, so W, A, S and D
 went to the toolbar until the 3D view was clicked; and nothing said what the
@@ -60,8 +61,10 @@ class TheViewTakesTheKeyboard(unittest.TestCase):
         self.assertEqual(v.focused, 1)
 
 
-def _hud(got: int, total: int) -> str:
-    """Run the viewer's own updateBeeHud with the scene stubbed."""
+def _hud(got: int, total: int, lights: str = "all", hosts: int = 0) -> str:
+    """Run the viewer's own updateBeeHud with the scene stubbed: ``total``
+    flowers, or with one of each kind lit that many kinds, ``got`` of them
+    drunk from, and ``hosts`` plants that its caterpillars eat."""
     src = _FLY.read_text(encoding="utf-8")
     hud = re.search(r"// ── nectar HUD.*?(?=\n// The overlay tint)", src, re.S)
     assert hud, "the nectar HUD section moved"
@@ -78,10 +81,16 @@ var beeMode = true, beeMsg = '', beeMsgUntil = 0, beeKind = 'bee',
     beeVisited = new Set(), sceneMonth = 6,
     _MONTHS3 = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
 function _esc(s) { return String(s); }
-var beeBeacons = [];
+var beeBeacons = [], beeLights = '%s', beeLamps = [], many = %d;
+if (many) { beeHosts = [{ pos: V(1, 1) }]; beeHostIds.add('9'); }
 for (var i = 0; i < %d; i++)
-  beeBeacons.push({ name: 'f' + i, pos: V(3 + i, -4), visited: i < %d });
-""" % (total, got)
+  (beeLights === 'one' ? beeLamps : beeBeacons).push({ name: 'f' + i, pos: V(3 + i, -4), visited: i < %d });
+// (Two more of the first kind, which are not lit and not counted.)
+if (beeLights === 'one') beeBeacons = beeLamps.concat([{ name: 'f0', pos: V(1, 0) }, { name: 'f0', pos: V(2, 0) }]);
+""" % (lights, hosts, total, got)
+    sought = re.search(r"function soughtFlowers\(\).*?\n}\n", src, re.S)
+    assert sought, "what a flight counts moved"
+    stubs += sought.group(0)
     script = stubs + hud.group(0) + "\nupdateBeeHud(0);\n" \
         "console.log(JSON.stringify(el.innerHTML));"
     return run_node(script)
@@ -99,6 +108,26 @@ class TheOrbsAreExplained(unittest.TestCase):
         line = _hud(1, 3)
         self.assertNotIn("glowing orbs", line)
         self.assertIn("Nectar 1/3", line)
+
+    def test_with_one_of_each_kind_lit_it_counts_the_kinds(self):
+        """V5.27. And the arrow is to the nearest that is lit, 5 m off, not to
+        the flower a metre away that is not."""
+        line = _hud(0, 3, "one")
+        self.assertIn("One of each kind it drinks from is lit", line)
+        self.assertIn("Kinds of flower 0/3", line)
+        self.assertIn("nearest 5 m", line)
+        self.assertNotIn("is lit", _hud(1, 3, "one"))
+        self.assertIn("All 3 kinds visited!", _hud(3, 3, "one"))
+        self.assertIn("All 1 kind visited!", _hud(1, 1, "one"))
+        self.assertIn("All 3 blooms visited!", _hud(3, 3))
+
+    def test_with_none_lit_it_does_not_speak_of_a_light(self):
+        line = _hud(0, 3, "none", hosts=1)
+        self.assertIn("Its flowers in bloom are not lit: fly into one to drink", line)
+        self.assertIn("Nectar 0/3", line)
+        self.assertNotIn("orb", line)
+        self.assertNotIn("green", line)
+        self.assertIn("green = caterpillar host", _hud(0, 3, "one", hosts=1))
 
 
 if __name__ == "__main__":

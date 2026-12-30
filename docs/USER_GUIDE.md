@@ -363,8 +363,9 @@ Three doors, each with its own tools:
   holds it. The mouse wheel goes to what the pointer is on.
 - **🚶 Walk** — walk through the yard. A fence opens if you keep walking at it, as by a gate.
   **Look closer** at a plant, plant one, take one out, or catch an insect.
-- **🐝 Fly** — fly as a bee, butterfly or moth and find the flowers it drinks from. **Tour its
-  year** flies it for you, and **Show its plants** lights up what feeds it in your design.
+- **🐝 Fly** — fly as a bee, butterfly or moth and find the flowers it drinks from. **💡** says
+  which of them glow: all of them, one of each kind, or none, to find them for yourself. **Tour
+  its year** flies it for you, and **Show its plants** rings what feeds it in your design.
 
 Click a plant or a creature for its card: for a plant, when it flowers and fruits, how big
 it grows and the animals recorded on it; for a creature, which of your plants feed it.

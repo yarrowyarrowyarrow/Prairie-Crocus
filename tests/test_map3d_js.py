@@ -45,6 +45,18 @@ class TestSetInsects(unittest.TestCase):
         self.assertIn("(true);", m3.set_insects(1))
 
 
+class TestSetBeeLights(unittest.TestCase):
+    """V5.27 (F565): which of the flown insect's flowers are lit."""
+
+    def test_it_says_which_and_all_for_anything_else(self):
+        self.assertEqual(
+            m3.set_bee_lights("one"),
+            'window.permaSetBeeLights && window.permaSetBeeLights("one");')
+        self.assertIn('("none");', m3.set_bee_lights("none"))
+        for odd in ("all", "", None, '");alert(1);("'):
+            self.assertIn('("all");', m3.set_bee_lights(odd))
+
+
 class TestSetSunFor(unittest.TestCase):
     def test_daytime_returns_hook_js(self):
         # Summer-solstice noon at Edmonton → sun well above the horizon.

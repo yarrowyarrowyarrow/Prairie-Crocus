@@ -50,10 +50,9 @@ function hintChipWords(fly, icon, got, total, arrow) {
 function _hintChipNow() {
   if (typeof beeMode === 'undefined' || !beeMode) return hintChipWords(false);
   const icon = _CREATURE_ICON[beeKind] || '🐝';
-  const total = beeBeacons.length;
-  const got = beeBeacons.filter((b) => b.visited).length;
+  const { got, total } = nectarCount();
   let arrow = '';
-  const nu = got < total ? nearestUnvisited() : null;
+  const nu = got < total ? nearestUnvisited(soughtFlowers()) : null;
   if (nu) {
     const brg = Math.atan2(nu.b.pos.x - camera.position.x,
                            -(nu.b.pos.z - camera.position.z)) - beeYaw;

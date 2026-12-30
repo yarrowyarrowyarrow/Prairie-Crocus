@@ -424,6 +424,10 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: every bee, butterfly, moth, fly and beetle gone at once, and the birds still there; the drawer saying that insects are switched off; the box still unticked the next time.
   - Wrong if: one stays in the air, a bird goes with them, or the picture catches for more than a blink as you tick it.
   - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F535)
+- [ ] **Second example park → 3D window → 🐝 Fly → 💡 *All flowers lit* → *One of each kind lit*, then *No flowers lit*, then *One of each kind lit* again → W → F → close the app, open it again and fly.**
+  - Should see: a belt of glowing orbs over the beds; then one orb on each kind of flower; then none, with the flowers themselves in plain sight. W flies at once without a click on the picture first, F flies to the next lit one, and its orb dims when you get there. The next time it is still *One of each kind lit*.
+  - Wrong if: a light moves from flower to flower as you fly, two of one kind are lit, W does nothing until you click, or the glow is so strong or so faint on your screen that you cannot tell a lit flower from the rest.
+  - From: [V5.27](plans/V5.27-which-flowers-are-lit.md) (F565)
 - [ ] **Same row, on Windows at the display scaling you use → read the words under the three sliders; then 🌼 → look at the photographs of the animals.**
   - Should see: each word whole (*grown*, *sunrise*, *noon*), and each photograph a small square beside its name.
   - Wrong if: the feet of the words are cut off, or a photograph fills the drawer. Both were so here until V5.22.

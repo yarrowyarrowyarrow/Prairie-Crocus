@@ -412,6 +412,11 @@ class Map3DWidget(QWebEngineView):
         self.run_js(map3d_js.set_bee_targets(
             plant_ids, bee_label, kind, host_ids, appearance))
 
+    def set_bee_lights(self, which: str):
+        """Which of its flowers are lit: all, one of each kind, or none
+        (V5.27, F565; ``src/scene3d_lights_flow.py``)."""
+        self.run_js(map3d_js.set_bee_lights(which))
+
     def set_tour_plan(self, plan: dict):
         """Tell the fly view the tour's months and, for each, the plants that
         would flower for the creature (``src.scene3d_tour.plan``, V4.01)."""

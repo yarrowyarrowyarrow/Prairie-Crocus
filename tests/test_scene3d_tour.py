@@ -205,6 +205,8 @@ V.prototype.clone = function () { return new V(this.x, this.y, this.z); };
 var camera = {position: new V(0, 0, 0)};
 var sceneMonth = 7, beeBeacons = [], beeAuto = null, tourMode = false;
 var beeMode = true;
+var beeLamps = null;                    // the lit ones, where one of each kind is (V5.27)
+function soughtFlowers() { return beeLamps || beeBeacons; }
 var _MONTHS3 = ['', 'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
 var _esc = function (s) { return String(s); };
@@ -260,6 +262,12 @@ class TheViewerPacesTheTour(unittest.TestCase):
           out.hud_single = tourHud('🐝', 'Bee', '');
           tourStep(41700); out.single_asked = asked.slice();
           tourStep(41710); out.single_again = beeAuto && beeAuto.key;
+          // One of each kind lit: to those, though another is nearer (V5.27).
+          window.permaSetBeeTour(true); sceneMonth = 5; beeAuto = null;
+          camera.position = new V(0, 0, 0);
+          beeBeacons = [beacon('near', 1, 1), beacon('lit', 1, 6)];
+          beeLamps = [beeBeacons[1]];
+          tourStep(50000); out.lit = beeAuto.key; beeLamps = null; beeAuto = null;
           // No flight season recorded: every month, and January says why.
           window.permaSetTourPlan({months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
                                    would: {}, recorded: false});
@@ -272,6 +280,9 @@ class TheViewerPacesTheTour(unittest.TestCase):
         self.assertEqual(self.out["targets"], ["a", "d"])
         self.assertIsNone(self.out["left"])
         self.assertIn("kinds in flower visited 1/2", self.out["hud_half"])
+
+    def test_it_goes_to_the_one_that_is_lit_of_a_kind(self):
+        self.assertEqual(self.out["lit"], "lit")
 
     def test_it_asks_for_the_next_month_once_after_the_last_kind(self):
         self.assertIn("all 2 kinds in flower for 🐝 Bee visited. On to August",

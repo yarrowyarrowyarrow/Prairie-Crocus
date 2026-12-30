@@ -79,6 +79,7 @@ from src import scene3d_creature_list as creature_list
 # the bridge slots all live there, so this window gains one layout call.
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_tour_flow as tour_flow
+from src import scene3d_lights_flow as lights_flow
 from src import scene3d_ahead_flow as ahead_flow
 from src import scene3d_garden_flow as garden_flow
 from src import scene3d_make_flow as make_flow
@@ -525,6 +526,7 @@ class Scene3DWindow(QWidget):
         first one is built so (queued until its scripts are there)."""
         self.viewer.set_quality(self._detail.currentIndex())
         self.viewer.set_insects(self._insects.isChecked())
+        lights_flow.say(self)
 
     # ── "Fly as a pollinator" (F37 increment 2; butterflies/moths V2.12) ──
     # The list is the Fly door's short one since V4.03
