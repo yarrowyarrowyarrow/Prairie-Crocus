@@ -664,7 +664,8 @@
       // The twig they stand along, bowed a little toward the ground. In fruit the umbels hang from it, so there it
       // is a level piece of twig with its outer end up, near enough whichever way its shoot runs.
       const rod = hangs ? hung.map((q) => [0, q[0], q[1]]) : handPath([0, 0, 0], [0, Math.cos(bow), Math.sin(bow)], [0, Math.cos(bow), -Math.sin(bow)], tip * T.len, B.n(5, 2), 1);
-      if (B.whole() && rod.length > 1) handTube(B.pig, rod, (k) => 0.0009 - 0.0003 * (hangs ? 1 - k : k), 4, handLit(C.rod, 0.05));
+      // The lighter build has it too where fruit hangs from it (V5.22): a plum a metre off hung 4 cm from its shoot, on nothing.
+      if (rod.length > 1 && (B.whole() || (hangs && !T.pack))) handTube(B.pig, rod, (k) => 0.0009 - 0.0003 * (hangs ? 1 - k : k), B.n(4, 3), handLit(C.rod, 0.05));
       else if (hangs && T.pack) handTube(B.pig, [[0, 0, 0], rod[0]], (k) => 0.0021 + 0.0007 * k, B.n(6, 3), handLit(C.rod, 0.05));      // on a stout spur
       knots.forEach((knot, i) => {
         const on = hangs ? { at: rod[i], dir: [0, 1, 0] } : handAlong(rod, knot[0] / tip), last = i === knots.length - 1, turn = rnd() * 6.283;

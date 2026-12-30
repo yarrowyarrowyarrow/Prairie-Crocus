@@ -111,6 +111,35 @@ def _with_three(body):
             ".catch((e) => { console.error(e); process.exit(1); });" % (json.dumps(_CORE.as_uri()), code, body))
 
 
+#: How far apart, in metres, a part's pieces stand at the most: a piece is what
+#: triangles join, and each is measured to the nearest of the others.
+_WIDEST_GAP = """
+function widestGap(B) {
+  const pts = [], up = [], pieces = {};
+  const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (const body of ['leaf', 'pig', 'fuzz']) {
+    const P = B[body], at = pts.length;
+    for (let i = 0; i < P.pos.length; i += 3) { up.push(pts.length); pts.push([P.pos[i], P.pos[i + 1], P.pos[i + 2]]); }
+    for (let i = 0; i < P.idx.length; i += 3) for (const j of [1, 2]) up[root(at + P.idx[i + j])] = root(at + P.idx[i]);
+  }
+  pts.forEach((p, i) => { const r = root(i); (pieces[r] = pieces[r] || []).push(p); });
+  const list = Object.values(pieces), far = list.map(() => 1e9), left = new Set(list.keys());
+  let at = 0, most = 0;
+  left.delete(0);
+  while (left.size) {
+    let next = -1;
+    for (const i of left) {
+      for (const a of list[at]) for (const b of list[i]) far[i] = Math.min(far[i], Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+      if (next < 0 || far[i] < far[next]) next = i;
+    }
+    most = Math.max(most, far[next]);
+    left.delete(at = next);
+  }
+  return most;
+}
+"""
+
+
 def _catalogue():
     """Every body the layer may draw: the catalogue's plants and an orchard's trees (V5.21)."""
     import model_references as mr
@@ -432,6 +461,30 @@ console.log(JSON.stringify(out));
                     continue                    # two cones or berries beside a shoot may stop where they like
                 self.assertGreater(g["y1"], 0.8, "it stops short of the shoot's end")
                 self.assertLess(g["tris"], 0.85 * self.got[key[:-3] + "2"]["tris"], "as many catkins on half the twig")
+
+    def test_a_metre_off_too_the_fruit_hangs_from_something(self):
+        """V5.22: the lighter plum, sour cherry and pin cherry were built
+        without the short twig their stalks run to, so in the second example
+        park a plum hung in the air, 6 cm from the next thing drawn. No piece of
+        the build may stand further than this from the rest of it."""
+        keys = [k for k, chunk in _models().items() if chunk == "22m-cherries.js"]
+        self.assertGreater(len(keys), 8)
+        gaps = run_node(_all_code() + _WIDEST_GAP + """
+const out = {};
+for (const key of %s) {
+  const m = WOODY_MODELS[key];
+  for (const part of m.parts) for (const stage of ['green', 'turn', 'fruit']) for (let v = 0; v < part.variants; v++) {
+    const B = handPen(1);
+    part.build(B, { stage: stage, v: v, H: part.len, W: part.wid, kind: '', rnd: mulberry32(7 + v * 7919) });
+    out[[key, stage, v].join('|')] = widestGap(B);
+  }
+}
+console.log(JSON.stringify(out));
+""" % json.dumps(keys))
+        self.assertGreaterEqual(len(gaps), 3 * 3 * len(keys))
+        for key, gap in gaps.items():
+            with self.subTest(key):
+                self.assertLess(gap, 0.02)      # an apple's first ring is 14 mm from its stalk's end
 
     def test_the_lighter_build_is_light_and_the_full_one_bounded(self):
         for key, g in self.got.items():
