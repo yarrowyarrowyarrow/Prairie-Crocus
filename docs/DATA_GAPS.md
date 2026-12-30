@@ -1,16 +1,88 @@
-# Data gaps — what the app cannot yet do because the data isn't there
+# Data gaps: which facts have a source, and which do not
 
-The ledger of **seed-data debt**: things the code is ready for and the catalogue
-is not. Kept version-free on purpose (it was `data_gaps_v1.44.md` until V2.35),
-because the debt outlives any one release.
+Two parts. **Where the facts stand** is today's, and counted from the data.
+**How each gap was found**, below it, is the record: what was tried and why,
+each section with the numbers of its own day. Read that part for the reasons
+and never for a count.
 
-Two sections. The first is the original one — the **Generate Design goals**
-(V1.44) that the planner cannot honour yet because no column exists to filter
-on: the plan says so in its notes (until V3.92 they reached a language model as
-a *hint*). The second, added in V2.35, is the **photography and provenance**
-debt that the 3D fidelity work exposed.
+## Where the facts stand
+
+*A source* is somebody a reader can look up: a flora, a dataset, a dated and
+credited photograph, a named authority. A value marked as an estimate has none,
+and neither has one that says nothing about itself.
+
+<!-- counted: python scripts/where_facts_stand.py --write -->
+
+**Plants**
+
+| Fact | Recorded | With a source | Whose | The rest |
+|---|---|---|---|---|
+| Where it is native | 424 | 424 | VASCAN, the database of Canada's plants |  |
+| A photograph | 424 | 424 | its photographer, on iNaturalist |  |
+| Flower colour | 422 | 350 | 344 read off photographs, 5 from a flora, 1 from two web pages | 72 have their genus's usual colour, marked as a guess: all grasses, sedges and rushes |
+| Leaves | 424 | 271 | read off photographs | 153 are drawn as their kind's usual; 9 of them are native around Edmonton |
+| How the flower is built (for the 3D) | 302 | 96 | read off photographs | 206 have their genus's usual build |
+| How fast it grows | 424 | 202 | the USDA's PLANTS database | The USDA gives no rate for the others (F326) |
+| Light and soil moisture | 424 | 39 | two or more for each, in [the table](plans/V5.24/light-soil-and-months.md) | The USDA's should be in the file below. F549 |
+| Poison | 73 | 29 | its address beside it | The sources of the other 44 are in [the table](plans/V5.24/poison-and-thorns.md), not beside them. 351 plants say *Not checked for poison* |
+| Which plants spread | 16 | 9 | [the table](plans/V5.24/spread.md) | The others go by their genus. 77 more are looked up in the table and wait for the owner's yes (F542) |
+| Sold near Edmonton | 73 | 73 | a grower's and a society's own lists of 2026 |  |
+| Price | 424 | 0 |  | Estimates by kind of plant, from Edmonton prices of 2025 and 2026 |
+| Height | 424 | 0 |  | Compared with the USDA's below. F549 |
+| Cold zone | 424 | 0 |  | The USDA's should be in the file below. F549 |
+| Soil acidity | 424 | 0 |  | The USDA's should be in the file below. F201 |
+| Flowering months | 418 | 19 | dated photographs and a published source, in [the table](plans/V5.24/light-soil-and-months.md) | Compared with dated photographs below. F549 |
+| Fruiting months | 283 | 0 |  | Compared with nothing yet. F549 |
+| What to do in which month | 424 | 0 |  | A gardener's usual calendar, by kind of plant |
+| Parts that are eaten | 180 | 0 |  | Which source would be right is the owner's to say, asked on its own (P12) |
+
+**Animals**
+
+| Fact | Recorded | With a source | Whose | The rest |
+|---|---|---|---|---|
+| A photograph | 1,140 | 968 | its photographer, on iNaturalist | 172 have none: iNaturalist can be asked by whoever can reach it (F257) |
+| Which plant it uses | 7,184 | 7,172 | 42 works, 33 of them found in a catalogue | 12 name no work, and wait for the owner's yes to go. 280 name the book and not what it says |
+| How a bee or a butterfly looks (for the 3D) | 100 | 0 |  | The seeder's estimates; none is read off a photograph |
+| A bird's size | 49 | 0 |  | Said to be from Dunning's handbook of 2008, and never checked against it |
+| The months a bird is here | 49 | 46 | GBIF's records around Edmonton | 3 birds of the mountains and the north are drafts |
+
+**Heights more than twice the USDA's, or less than half (14).** Ours first, in metres: Wild Clematis 6 and 0.3; Ivy-leaved Duckweed 0.02 and 0.1; Canada Milk Vetch 0.8 and 0.2; Creeping Juniper 0.3 and 1.2; Low-bush Cranberry 2 and 0.6; Sandbar Willow 3 and 9.1; Round-leaved Alumroot 0.6 and 1.8; Silky Lupine 0.6 and 1.8; Soapweed Yucca 0.9 and 0.3; Self-heal 0.2 and 0.5; Plains Cottonwood 25 and 57.9; Douglas Maple 4 and 9.1; Douglas Fir 30 and 61; Pussy Willow 6 and 12.2.
+
+**Flowering months that dated photographs disagree with (7 of 302 compared).** The months recorded, then the photographs in flower from Alberta or Saskatchewan, two or more, in a month outside them: Late Goldenrod (August-September; 2 in Jul); Lindley's Aster (August–September; 2 in Oct); Pussy Willow (March–April; 2 in May); Seneca Snakeroot (June–July; 2 in May); Short-capsuled Willow (May-Jun; 2 in Jul); Veiny Meadow-Rue (June–July; 3 in May); Willow Aster (Aug-Oct; 2 in Jun). Those not marked were looked at and looked up, and stay as they are: [why](plans/V5.24/light-soil-and-months.md).
+
+<!-- end of what is counted -->
+
+### The one file that would settle most
+
+On 15 December 2026 the owner's computer asked the USDA about every plant, for
+how fast each grows (`scripts/fetch_growth_sources.py`). That run kept
+**everything** the USDA said, and only the growth was ever read out of it. For
+about 200 plants the USDA also records shade tolerance, moisture use, the
+soil's acidity, the coldest winter, the height and the season of flower, so the
+answers to most of the empty rows above should already be in
+`data/fetched/growth_sources.json`, in the owner's project folder. It is 1.1 MB
+and not committed, so no session has read those columns. **Next step: attach
+that file to a session.** If it is gone, `python scripts/fetch_growth_sources.py`
+makes it again in about fifteen minutes. A session's own network does not reach
+the USDA.
+
+### How to give a value a source
+
+| Fact | Where a value is changed, with its source |
+|---|---|
+| Light, soil moisture, flowering months | `scripts/seed_growing_facts.py` |
+| Flower colour | `data/flower_colour_checks.json`; a grass's head, `scripts/seed_flower_colour.py` |
+| Poison, thorns, which plants spread | `scripts/apply_safety_tags.py` |
+| How fast it grows | `scripts/apply_growth_sources.py` |
+| Prices | `scripts/apply_sourcing_data.py` |
+| An animal and its plant | `source` and `notes` in `data/plant_fauna_master.json`; the book in `data/sources_master.json` |
+
+The questions only the owner can answer are in the first table of
+[`BACKLOG.md`](BACKLOG.md).
 
 ---
+
+# How each gap was found
 
 ## Flower colour (V2.48)
 

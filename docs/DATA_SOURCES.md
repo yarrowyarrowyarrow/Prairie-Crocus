@@ -98,6 +98,12 @@ BEE_ACCEPT_LICENSES = {cc0, cc-by}                    # stricter, no ShareAlike
 NonCommercial, NoDerivatives and all-rights-reserved photos are **skipped**, not
 downgraded or used anyway.
 
+Since V3.35 a plant has up to six, chosen among iNaturalist's by a person or by a
+session that looked at each (`scripts/picks_from_model_review.py`; the last 51
+plants in V5.24, [each with its photographer](plans/V5.24/photographs.md)). Their
+owners may take a photograph down at any time: `scripts/photos_still_up.py` asks
+about every address and names those that are gone.
+
 **What we owe:** attribution. CC BY and CC BY-SA both require the photographer be
 credited wherever the photo appears. Every photo carries an `attribution` string
 verbatim from iNaturalist, and it is rendered by one shared formatter —
@@ -258,7 +264,7 @@ A draft is in [`FNA_PERMISSION_LETTER.md`](FNA_PERMISSION_LETTER.md).
 | Data | Source | Terms |
 |---|---|---|
 | Species list, habitat and culture data | Native-plant references for Alberta and the prairie provinces (see [`REFERENCES.md`](REFERENCES.md)); compiled for this project | ours |
-| Toxicity / pet-and-child safety | `scripts/apply_safety_tags.py`, each record carrying its own `safety_source` string | ours, sourced per record |
+| Toxicity / pet-and-child safety, and thorns | `scripts/apply_safety_tags.py`, each record carrying its own `safety_source` string, with the address for what V5.24 added; [every plant looked up](plans/V5.24/poison-and-thorns.md) | ours, sourced per record |
 | Hardiness zones | Natural Resources Canada plant hardiness data | Government of Canada |
 | Soil | Gridded Soil Landscapes of Canada (AAFC); SoilGrids v2.0 (ISRIC, `rest.isric.org`) | GoC open data; ISRIC CC BY 4.0 |
 | Elevation / terrain | In Edmonton the City's LiDAR survey of June 2025, its bare ground (0.2 m tiles, `src/city_ground.py`): the Slope page since V4.38; the downspouts' water, Plan My Yard's wet and dry ground and the 3D's ground since V5.13 (F386). Where that does not answer, or flew a yard while it was dug up for building, the City's older 0.5 m contours (`src/terrain.py`). Elsewhere Open-Meteo's elevation API (Copernicus DEM 30 m) | Open Government Licence – City of Edmonton; Copernicus free and open |

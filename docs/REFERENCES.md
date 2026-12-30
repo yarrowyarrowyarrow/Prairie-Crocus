@@ -236,6 +236,27 @@ one before a number of it is leaned on harder than it is.*
   the [Top of Bank Policy, C542](https://www.edmonton.ca/city_government/urban_planning_and_design/top-of-bank-policy)
   names drainage and geotechnical reports. No rule on letting water into the ground there was found, which is not to say there is none.
 
+### Poison, thorns, spreading, rain and the width of a bed (V5.23, V5.24)
+
+*Read through a search engine's summaries; no page was opened.*
+
+- **Which plants are poisonous, and which have thorns** (`scripts/apply_safety_tags.py`): [every plant looked up, with its
+  sources](plans/V5.24/poison-and-thorns.md). Chiefly the ASPCA's
+  [list](https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants), the
+  [Pet Poison Helpline](https://www.petpoisonhelpline.com/), the
+  [Merck Veterinary Manual](https://www.merckvetmanual.com/toxicology/food-hazards/garlic-and-onion-allium-spp-toxicosis-in-animals),
+  the US FDA on [lilies and cats](https://www.fda.gov/animalveterinary/resourcesforyou/animalhealthliteracy/ucm206751.htm),
+  Health Canada on [fiddleheads](https://www.canada.ca/en/health-canada/services/food-safety-fruits-vegetables/fiddlehead-safety-tips.html),
+  [NC State Extension](https://plants.ces.ncsu.edu/) and, for thorns, the
+  [Flora of North America](https://floranorthamerica.org/Elaeagnus).
+- **How 86 plants spread**: [each with what its sources say](plans/V5.24/spread.md); not in the catalogue until the owner says so.
+- **Edmonton's rain, month by month** (`data/rainfall_fallback_prairie.json`): Environment and Climate Change Canada's normals of
+  1981 to 2010 for Edmonton City Centre, as [Wikipedia's table](https://en.wikipedia.org/wiki/Module:Weather_box/doc) gives them; the
+  [official page](https://climate.weather.gc.ca/climate_normals/index_e.html) could not be opened.
+- **How wide a bed is, and the path beside it** (the second example park): [University of Georgia](https://fieldreport.caes.uga.edu/publications/C1027-4/),
+  [Colorado State](https://cmg.extension.colostate.edu/Gardennotes/713.pdf),
+  [Oklahoma State](https://extension.okstate.edu/fact-sheets/raised-bed-gardening.html).
+
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)
 - Paul Stamets — *Mycelium Running* (2005)
@@ -306,14 +327,13 @@ Every `source` field in the biological seed data resolves to a key there, and
 does not. Full coverage numbers are in [`DATA_AUDIT.md`](DATA_AUDIT.md).
 
 **A caution that belongs with the list (P9).** Each entry is marked
-`record_confidence` in the registry, and at the time of writing **all of them
-read `unverified`**. That does *not* mean the citations are doubtful — the works
-are real and the seed data genuinely cites them. It means the bibliographic
-details below (an edition year, a publisher, an author list) were transcribed
-from the shorthand citations already in the data and have **not** been checked
-against the works themselves. Nor has anyone confirmed that a given work
-supports the specific claim citing it. The app can say where a claim came from;
-it does not certify the claim.
+`record_confidence` in the registry. **33 of the 42 read `verified`** since V5.24:
+author, year, title and publisher were compared with library catalogues, the
+publishers and the collections themselves, through a search engine, and the
+entry's `record_note` names which. Nine read `unverified`, and say what could not
+be found. **`verified` is about the work, not the claim**: nobody has confirmed
+that a given work supports the specific claim citing it. The app can say where a
+claim came from; it does not certify the claim.
 
 ### Growth rates
 - USDA, NRCS — *The PLANTS Database*, plant characteristics (Growth Rate,
@@ -336,7 +356,8 @@ it does not certify the claim.
   from there. Whoever has one open can correct `data/tree_growth.json`.
 
 ### Lepidoptera
-- John Acorn & Ian Sheldon — *Butterflies of Alberta* (Lone Pine, cited as 2006)
+- John Acorn — *Butterflies of Alberta* (Lone Pine, 1993; cited until V5.24 as
+  Acorn & Sheldon 2006, which is *Butterflies of British Columbia*)
 - G.R. Pohl, J.-F. Landry, B.C. Schmidt et al. — *Annotated Checklist of the
   Moths and Butterflies (Lepidoptera) of Canada and Alaska* (Pensoft, 2018)
 - G.R. Pohl, G.G. Anweiler, B.C. Schmidt & N.G. Kondla — *An annotated list of
@@ -350,24 +371,31 @@ it does not certify the claim.
 - C.S. Sheffield, S.D. Frier & S. Dumesh — *The bees of the Prairies Ecozone*,
   in *Arthropods of Canadian Grasslands* (Biological Survey of Canada, 2014)
 - Laurence Packer — *Bees of Canada* — **the least resolved entry in the
-  registry**: the seed citation gives author and short title only, and the
-  specific work is not established. Highest-priority citation to pin down.
-- Alberta Native Bee Council — Alberta native bee compilation
-- John Acorn — *Bugs of Alberta* (Lone Pine)
+  registry**: the seed citation gives author and short title only. The name
+  belongs to a gallery of bee photographs from his laboratory; that it is what
+  was meant is a guess.
+- Alberta Native Bee Council — an Alberta native bee compilation, cited in the
+  seed data and not found by that name (V5.24)
+- John Acorn & Ian Sheldon — *Bugs of Alberta* (Lone Pine, 2000)
+- The U.S. National Pollinating Insects Collection (USDA Agricultural Research
+  Service, Logan, Utah), one record since V5.24 for the pinned bees GloBI hands
+  on as seventy studies
 
 ### Birds & mammals
 - Cornell Lab of Ornithology — *Birds of the World* — <https://birdsoftheworld.org/>
   (a continuously revised database, not a fixed edition; a proper citation needs
   an access date and a species account, and the current data records neither)
-- Donald Pattie & Chris Fisher — *Mammals of Alberta* (Lone Pine)
+- Donald Pattie & Chris Fisher — *Mammals of Alberta* (Lone Pine, 1999)
 
 ### Not a source
-- `unattributed_prairie_pollination` — 16 plant↔fauna edges were seeded with the
+- `unattributed_prairie_pollination` — 16 plant↔fauna edges (12 since V5.24, which
+  found a source for four) were seeded with the
   string *"Prairie-composite pollination literature; Acorn & Sheldon 2006"*,
   whose first half names no work. They are parked under an explicit placeholder
   key rather than quietly promoted to the Acorn & Sheldon citation, because the
-  original author cited two things and only one can be checked. Re-sourcing
-  those 16 edges is the single highest-value citation task in the repository.
+  original author cited two things and only one can be checked. V5.24 looked for
+  the other 12 and found nothing; whether they stay is the owner's
+  ([`BACKLOG.md`](BACKLOG.md)).
 
 ## Models and movements of people
 

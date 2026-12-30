@@ -427,7 +427,7 @@
         "Valeriana sitchensis": {"nearest_km": 95, "tier": "unrecorded"},
         "Veronica americana": {"collections": 1, "first": 2025, "last": 2025, "nearest_km": 45, "observations": 42, "on": "2026-10-07", "ruling": "native", "tier": "thin"},
         "Viburnum edule": {"collections": 5, "first": 1946, "last": 2014, "nearest_km": 4, "observations": 189, "tier": "documented"},
-        "Viburnum opulus": {"collections": 2, "first": 2006, "last": 2007, "nearest_km": 37, "observations": 436, "on": "2026-10-07", "ruling": "native", "tier": "thin"},
+        "Viburnum opulus var. americanum": {"collections": 2, "first": 2006, "last": 2007, "nearest_km": 37, "observations": 436, "on": "2026-10-07", "ruling": "native", "tier": "thin"},
         "Vicia americana": {"collections": 11, "first": 1937, "last": 2017, "nearest_km": 5, "observations": 411, "tier": "documented"},
         "Viola adunca": {"collections": 18, "first": 1915, "last": 2016, "nearest_km": 31, "observations": 229, "tier": "documented"},
         "Viola orbiculata": {"nearest_km": 260, "tier": "unrecorded"},

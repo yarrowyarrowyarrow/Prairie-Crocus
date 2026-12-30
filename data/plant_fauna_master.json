@@ -2386,7 +2386,7 @@
   "fauna": "Lasioglossum spp.",
   "relationship": "nectar",
   "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
+  "source": "illinois_wildflowers",
   "notes": "Small sweat bees at the open umbels."
  },
  {
@@ -2402,7 +2402,7 @@
   "fauna": "Danaus plexippus",
   "relationship": "nectar",
   "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
+  "source": "xerces_monarch_nectar_northern_plains",
   "notes": "Fall goldenrod fuels migrating monarchs."
  },
  {
@@ -2410,7 +2410,7 @@
   "fauna": "Bombus spp.",
   "relationship": "nectar",
   "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
+  "source": "illinois_wildflowers",
   "notes": ""
  },
  {
@@ -2426,7 +2426,7 @@
   "fauna": "Agapostemon virescens",
   "relationship": "pollen",
   "specificity": "generalist",
-  "source": "unattributed_prairie_pollination",
+  "source": "illinois_wildflowers",
   "notes": ""
  },
  {
@@ -4514,13 +4514,6 @@
   "relationship": "nectar",
   "source": "globi_www_bumblebeewatch_org",
   "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Creeping Spikerush",
-  "fauna": "Bombus polaris",
-  "relationship": "larval_host",
-  "source": "globi_dorey_j_b_fischer_e_e_chesshire_p_r_et_al_a_globally_synthes",
-  "notes": "GloBI hostOf"
  },
  {
   "plant": "Desert Shooting Star",
@@ -6731,8 +6724,8 @@
   "plant": "Hoary Aster",
   "fauna": "Megachile relativa",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165816",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165816"
  },
  {
   "plant": "Hooded Ladies' Tresses",
@@ -11949,8 +11942,8 @@
   "plant": "Showy Fleabane",
   "fauna": "Anthophora terminalis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176555",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176555"
  },
  {
   "plant": "Showy Fleabane",
@@ -13062,15 +13055,15 @@
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Halictus rubicundus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176085",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176085"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Anthophora terminalis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176566",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176566"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
@@ -13832,8 +13825,8 @@
   "plant": "Sticky Purple Geranium",
   "fauna": "Bombus appositus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1156633",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1156633"
  },
  {
   "plant": "Sticky Purple Geranium",
@@ -14224,16 +14217,16 @@
  {
   "plant": "Tall Goldenrod",
   "fauna": "Bombus fervidus",
-  "relationship": "larval_host",
+  "relationship": "nectar",
   "source": "globi_gbif_dataset_03fec74b695e4de5",
-  "notes": "GloBI hostOf"
+  "notes": "GloBI hostOf, read as a visit to its flowers"
  },
  {
   "plant": "Tall Goldenrod",
   "fauna": "Bombus rufocinctus",
-  "relationship": "larval_host",
+  "relationship": "nectar",
   "source": "globi_gbif_dataset_9c3f2c7779804e76",
-  "notes": "GloBI hostOf"
+  "notes": "GloBI hostOf, read as a visit to its flowers"
  },
  {
   "plant": "Tall Larkspur",
@@ -14722,15 +14715,15 @@
   "plant": "Umbrella Buckwheat",
   "fauna": "Halictus rubicundus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175960",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175960"
  },
  {
   "plant": "Umbrella Buckwheat",
   "fauna": "Bombus nevadensis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176785",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176785"
  },
  {
   "plant": "Velvet-leaf Blueberry",
@@ -15240,8 +15233,8 @@
   "plant": "White Geranium",
   "fauna": "Bombus appositus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1156633",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1156633"
  },
  {
   "plant": "White Prairie Clover",
@@ -15641,27 +15634,6 @@
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
   "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Wild Bergamot",
-  "fauna": "Bombus pensylvanicus",
-  "relationship": "larval_host",
-  "source": "globi_gbif_dataset_acf0d7d1d84c4148",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Wild Bergamot",
-  "fauna": "Bombus griseocollis",
-  "relationship": "larval_host",
-  "source": "globi_gbif_dataset_26255917adf24cc3",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Wild Bergamot",
-  "fauna": "Bombus fervidus",
-  "relationship": "larval_host",
-  "source": "globi_gbif_dataset_58d3f1699b2945b6",
-  "notes": "GloBI hostOf"
  },
  {
   "plant": "Wild Black Currant",
@@ -20103,13 +20075,6 @@
  },
  {
   "plant": "Chokecherry",
-  "fauna": "Lasioglossum inconditum",
-  "relationship": "larval_host",
-  "source": "globi_mycoportal_org",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Chokecherry",
   "fauna": "Batyle suturalis",
   "relationship": "pollen",
   "source": "globi_bascompte_robertson_c_1929_flowers_and_insects_lists_of_visi",
@@ -23279,15 +23244,15 @@
   "plant": "Heart-leaved Arnica",
   "fauna": "Halictus ligatus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165565",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165565"
  },
  {
   "plant": "Heart-leaved Arnica",
   "fauna": "Heriades carinata",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165564",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165564"
  },
  {
   "plant": "Highbush Cranberry",
@@ -25620,9 +25585,9 @@
  {
   "plant": "Pale Agoseris",
   "fauna": "Halictus confusus",
-  "relationship": "larval_host",
+  "relationship": "nectar",
   "source": "globi_ecdysis_org",
-  "notes": "GloBI hostOf"
+  "notes": "GloBI hostOf, read as a visit to its flowers"
  },
  {
   "plant": "Palmate-leaved Coltsfoot",
@@ -28060,15 +28025,15 @@
   "plant": "Showy Fleabane",
   "fauna": "Melissodes microstictus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176426",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176426"
  },
  {
   "plant": "Showy Fleabane",
   "fauna": "Hoplitis fulgida",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176553",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176553"
  },
  {
   "plant": "Showy Fleabane",
@@ -28227,9 +28192,9 @@
  {
   "plant": "Showy Milkweed",
   "fauna": "Trichodes ornatus",
-  "relationship": "larval_host",
+  "relationship": "nectar",
   "source": "globi",
-  "notes": "GloBI hostOf"
+  "notes": "GloBI hostOf, read as a visit to its flowers"
  },
  {
   "plant": "Shrubby Cinquefoil",
@@ -28684,15 +28649,15 @@
   "plant": "Silvery Lupine",
   "fauna": "Osmia pusilla",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165757",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165757"
  },
  {
   "plant": "Silvery Lupine",
   "fauna": "Megachile onobrychidis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165960",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165960"
  },
  {
   "plant": "Sitka Valerian",
@@ -28936,64 +28901,64 @@
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia bucephala",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176290",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176290"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia tristella",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175805",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175805"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia californica",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176576",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176576"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Hylaeus modestus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176517",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176517"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Hylaeus basalis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176014",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176014"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Hoplitis fulgida",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176569",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176569"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Hoplitis albifrons",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176010",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176010"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Heriades carinata",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176473",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176473"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Andrena amphibola",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176570",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176570"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
@@ -29715,13 +29680,6 @@
   "relationship": "nectar",
   "source": "globi_ecdysis_org",
   "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Sneezeweed",
-  "fauna": "Bembix americana",
-  "relationship": "larval_host",
-  "source": "globi_ecdysis_org",
-  "notes": "GloBI hostOf"
  },
  {
   "plant": "Sneezeweed",
@@ -30498,71 +30456,71 @@
   "plant": "Sticky Purple Geranium",
   "fauna": "Osmia albolateralis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176064",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176064"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Osmia californica",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176435",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176435"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Lasioglossum incompletum",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1166137",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1166137"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Hylaeus modestus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1180514",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1180514"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Hylaeus annulatus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176613",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176613"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Hoplitis fulgida",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1180512",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1180512"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Hoplitis producta",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1166170",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1166170"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Heriades carinata",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176433",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176433"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Halictus tripartitus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1180513",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1180513"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Colletes fulgidus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1166253",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1166253"
  },
  {
   "plant": "Sticky Purple Geranium",
@@ -32395,22 +32353,22 @@
   "plant": "Wild Blue Flax",
   "fauna": "Hylaeus modestus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165700",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165700"
  },
  {
   "plant": "Wild Blue Flax",
   "fauna": "Hoplitis producta",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1177101",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1177101"
  },
  {
   "plant": "Wild Blue Flax",
   "fauna": "Andrena nigrocaerulea",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165701",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165701"
  },
  {
   "plant": "Wild Chives",
@@ -34209,16 +34167,16 @@
   "plant": "Boreal Yarrow",
   "fauna": "Osmia trevoris",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165762",
-  "notes": "GloBI flowersVisitedBy",
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165762",
   "renamed_from": "Achillea millefolium"
  },
  {
   "plant": "Boreal Yarrow",
   "fauna": "Megachile frigida",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176416",
-  "notes": "GloBI flowersVisitedBy",
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176416",
   "renamed_from": "Achillea millefolium"
  },
  {
@@ -34990,14 +34948,6 @@
   "renamed_from": "Achillea millefolium"
  },
  {
-  "plant": "Boreal Yarrow",
-  "fauna": "Halictus ligatus",
-  "relationship": "larval_host",
-  "source": "globi_ecdysis_org",
-  "notes": "GloBI hostOf",
-  "renamed_from": "Achillea millefolium"
- },
- {
   "plant": "Yellow Avens",
   "fauna": "Autographa precationis",
   "relationship": "pollen",
@@ -35147,9 +35097,9 @@
  {
   "plant": "Yellow Lady's Slipper",
   "fauna": "Megachile melanophaea",
-  "relationship": "larval_host",
+  "relationship": "nectar",
   "source": "globi_scan_bugs_org",
-  "notes": "GloBI hostOf"
+  "notes": "GloBI hostOf, read as a visit to its flowers"
  },
  {
   "plant": "Yellow Monkey Flower",
@@ -35663,13 +35613,6 @@
   "notes": "GloBI pollinatedBy"
  },
  {
-  "plant": "Bur Oak",
-  "fauna": "Polistes fuscatus",
-  "relationship": "larval_host",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI hostOf"
- },
- {
   "plant": "Canada Goldenrod",
   "fauna": "Polistes fuscatus",
   "relationship": "nectar",
@@ -35850,14 +35793,6 @@
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
   "notes": "GloBI flowersVisitedBy"
- },
- {
-  "plant": "Boreal Yarrow",
-  "fauna": "Polistes fuscatus",
-  "relationship": "larval_host",
-  "source": "globi_university_of_michigan_museum_of_zoology_insect_division_ful",
-  "notes": "GloBI hostOf",
-  "renamed_from": "Achillea millefolium"
  },
  {
   "plant": "Boreal Yarrow",
@@ -38054,27 +37989,6 @@
  },
  {
   "plant": "Creeping Spikerush",
-  "fauna": "Lispe uliginosa",
-  "relationship": "larval_host",
-  "source": "globi_bins_boldsystems_org",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Creeping Spikerush",
-  "fauna": "Helina evecta",
-  "relationship": "larval_host",
-  "source": "globi_bins_boldsystems_org",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Creeping Spikerush",
-  "fauna": "Scathophaga furcata",
-  "relationship": "larval_host",
-  "source": "globi_bins_boldsystems_org",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Creeping Spikerush",
   "fauna": "Phyllonorycter anderidae",
   "relationship": "larval_host",
   "source": "globi_bins_boldsystems_org",
@@ -40225,17 +40139,10 @@
  },
  {
   "plant": "Gumweed",
-  "fauna": "Zonitis sayi",
-  "relationship": "larval_host",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI hostOf"
- },
- {
-  "plant": "Gumweed",
   "fauna": "Melissodes lupinus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1165587",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1165587"
  },
  {
   "plant": "Gumweed",
@@ -44104,9 +44011,9 @@
  {
   "plant": "Red Osier Dogwood",
   "fauna": "Aphilanthops frigidus",
-  "relationship": "larval_host",
+  "relationship": "nectar",
   "source": "globi_mycoportal_org",
-  "notes": "GloBI hostOf"
+  "notes": "GloBI hostOf, read as a visit to its flowers"
  },
  {
   "plant": "Red Osier Dogwood",
@@ -44598,15 +44505,15 @@
   "plant": "Showy Fleabane",
   "fauna": "Melissodes lupinus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176487",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176487"
  },
  {
   "plant": "Showy Fleabane",
   "fauna": "Hoplitis pilosifrons",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176446",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176446"
  },
  {
   "plant": "Showy Fleabane",
@@ -45159,15 +45066,15 @@
   "plant": "Silvery Lupine",
   "fauna": "Osmia atrocyanea",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176087",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176087"
  },
  {
   "plant": "Silvery Lupine",
   "fauna": "Anthidium utahense",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176502",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176502"
  },
  {
   "plant": "Silvery Lupine",
@@ -45355,78 +45262,78 @@
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Panurginus ineptus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176348",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176348"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia atrocyanea",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176301",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176301"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia bruneri",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176081",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176081"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia tersula",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176037",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176037"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Osmia simillima",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176017",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176017"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Lasioglossum sedi",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175939",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175939"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Hoplitis robusta",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176086",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176086"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Andrena cyanophila",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176285",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176285"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Andrena sola",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176306",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176306"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Andrena birtwelli",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176564",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176564"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
   "fauna": "Andrena topazana",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176288",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176288"
  },
  {
   "plant": "Slender Cinquefoil (Graceful Cinquefoil)",
@@ -46350,43 +46257,43 @@
   "plant": "Sticky Purple Geranium",
   "fauna": "Osmia nanula",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1177160",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1177160"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Osmia bella",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176617",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176617"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Osmia calla",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176552",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176552"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Melissodes lupinus",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175572",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175572"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Hoplitis sambuci",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175738",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175738"
  },
  {
   "plant": "Sticky Purple Geranium",
   "fauna": "Andrena melanochroa",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175842",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175842"
  },
  {
   "plant": "Sticky Purple Geranium",
@@ -47333,15 +47240,15 @@
   "plant": "Umbrella Buckwheat",
   "fauna": "Andrena sola",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176024",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176024"
  },
  {
   "plant": "Umbrella Buckwheat",
   "fauna": "Andrena cressonii",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176023",
-  "notes": "GloBI flowersVisitedBy"
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176023"
  },
  {
   "plant": "Umbrella Buckwheat",
@@ -49276,24 +49183,24 @@
   "plant": "Boreal Yarrow",
   "fauna": "Megachile fidelis",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176554",
-  "notes": "GloBI flowersVisitedBy",
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176554",
   "renamed_from": "Achillea millefolium"
  },
  {
   "plant": "Boreal Yarrow",
   "fauna": "Megachile parallela",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1176534",
-  "notes": "GloBI flowersVisitedBy",
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1176534",
   "renamed_from": "Achillea millefolium"
  },
  {
   "plant": "Boreal Yarrow",
   "fauna": "Lasioglossum sedi",
   "relationship": "nectar",
-  "source": "globi_specimen_usda_ars_bbsl1175949",
-  "notes": "GloBI flowersVisitedBy",
+  "source": "globi_specimen_usda_ars_bbsl",
+  "notes": "GloBI flowersVisitedBy; specimen BBSL1175949",
   "renamed_from": "Achillea millefolium"
  },
  {
@@ -49470,14 +49377,6 @@
   "relationship": "nectar",
   "source": "globi_inaturalist_org",
   "notes": "GloBI flowersVisitedBy",
-  "renamed_from": "Achillea millefolium"
- },
- {
-  "plant": "Boreal Yarrow",
-  "fauna": "Euodynerus annulatus",
-  "relationship": "larval_host",
-  "source": "globi_inaturalist_org",
-  "notes": "GloBI hostOf",
   "renamed_from": "Achillea millefolium"
  },
  {

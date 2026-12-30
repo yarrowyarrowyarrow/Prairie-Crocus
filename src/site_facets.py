@@ -97,6 +97,18 @@ class Facet:
             return []
 
 
+def divides(key: str, entries) -> bool:
+    """Whether a filter tells any two plants apart. ``entries`` carry their
+    ``facets`` (:func:`index_row`).
+
+    One that every plant passes is a tick-box that does nothing, and the
+    search page leaves it out: *Photograph* was one from V5.24, when the last
+    of the 424 got its picture. Worked out from the catalogue, so it is back
+    with the first plant that has none."""
+    return len({tuple(sorted((e.get("facets") or {}).get(key) or []))
+                for e in entries}) > 1
+
+
 _TYPE = {
     "tree": "Tree", "shrub": "Shrub", "vine": "Vine", "wildflower": "Wildflower",
     "herb": "Herb / foliage", "groundcover": "Groundcover", "grass": "Grass",
@@ -158,7 +170,8 @@ def _ecoregion_options() -> tuple:
 
 FACETS: tuple = (
     # First, because it is the one filter used as a worklist rather than as a
-    # plant character, and the author asked for it near the top.
+    # plant character, and the author asked for it near the top. The page
+    # leaves it out while no plant is without one (`divides`, V5.24).
     Facet("photo", "Photograph",
           (("photo", "Has a photograph"), ("no-photo", "No photograph yet")),
           _photo, group="Looks",

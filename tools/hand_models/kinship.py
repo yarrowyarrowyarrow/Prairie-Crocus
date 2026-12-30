@@ -77,7 +77,11 @@ def render() -> str:
     woody = {name: model for name, model in w._models().items() if name in known}
     whole = [s for s in likely.groups() if " ".join(s.split()[:2]).lower() in t._models()
              and rows[s].get("plant_type") in ("shrub", "tree", "vine") and rows[s].get("woody_stems")]
-    listed, seen, made = likely.groups(), reviewed(), dict(t._models(), **woody)
+    listed, noted, made = likely.groups(), reviewed(), dict(t._models(), **woody)
+    # The owner's notes keep the name they were written under: a plant filed as
+    # a variety since is the same plant (V5.24).
+    seen = {s: noted[" ".join(s.split()[:2])] for s in listed
+            if " ".join(s.split()[:2]) in noted}
     groups: dict = {}
     for sci in sorted(listed):
         fam = family_of(sci, rows[sci].get("plant_type") or "", families)

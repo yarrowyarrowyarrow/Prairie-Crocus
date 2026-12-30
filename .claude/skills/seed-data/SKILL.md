@@ -52,7 +52,7 @@ version is older than `_SCHEMA_VERSION` (or the plant count is `< 100`), so
 without a bump existing installs never pick up your rows. Do the bump and add a
 one-line changelog comment above the constant (the file's history is full of
 "no DDL — reseed to pick up …" entries). See the `schema-change` skill for the
-full protocol. The value today: `_SCHEMA_VERSION = 126`.
+full protocol. The value today: `_SCHEMA_VERSION = 127`.
 
 **Nativity is the weakest claim in the seed data, and V2.75 retired the thing
 that generated it.** `native_provinces` was written by
@@ -337,6 +337,8 @@ JSON in place (review the diff, then bump the schema version).
 | Script | What it stamps |
 |---|---|
 | `scripts/apply_safety_tags.py` | `toxicity_pets`/`toxicity_humans`/`has_thorns`/`spread_habit`/`safety_source` from a curated denylist (ASPCA + poison-control sources). Denylist model: tags only *known*-toxic plants; unassessed stay empty. |
+| `scripts/seed_growing_facts.py` | `sun_requirement`, `water_needs` and `bloom_period` of the plants that were looked up, with who says so beside each (V5.24, F548 and F550). Change such a value **there, with its source**, never in the JSON: a test runs it and expects no change. `scripts/where_facts_stand.py` counts what has a source (`docs/DATA_GAPS.md`; `--write` after any change, or its test fails). |
+| `scripts/photos_still_up.py` | Nothing: asks iNaturalist's store about every photograph the app shows (half a minute) and names those their owners have taken down, with what to do about each (V5.24: four of 2,572 were gone). |
 | `scripts/apply_sourcing_data.py` | `price_low_cad`/`price_high_cad`/`availability_class`/`sourcing_notes` — Alberta retail ESTIMATES, defaults from `src/sourcing.py:TYPE_PRICE_DEFAULTS`. |
 | `scripts/tag_prairie_provenance.py` | Adds `moist_mixedgrass` ecoregion + `native_provinces` (e.g. `"AB,SK"`) by ecoregion continuity across the AB/SK border (P9 — a coarse, transparent inference, not a per-species range map). |
 | `scripts/check_community_coverage.py` | Read-only: reports which retail-native plants are missing from seeded communities and flags any community member name that won't resolve. |

@@ -214,7 +214,7 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
   covers it, a rock garden buys gravel, and a gravel path has a price.
 - **The Overview counts the ground under a spruce as "bare"**, though a plan is right to plant nothing there.
 - **Twelve months of rain add up to 472 mm** where the year beside them says 456, in the figures the app ships
-  for Edmonton. The picture shows both.
+  for Edmonton. The picture shows both. **Since V5.24 the months make the year.**
 - **A downspout says nothing of its water when you click it.** The answer is under *Placement → Yard → Downspout*.
 
 ## What I could not judge
@@ -222,7 +222,9 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
 - **How it feels on a real computer.** Everything here was drawn without a graphics card, a few frames a
   second. What to look at is in [`OWNER_CHECKS.md`](OWNER_CHECKS.md).
 - **Whether a botanist agrees with the plants.** Blue Grama Grass, for one, is recorded as taking part shade,
-  and a plan puts it in the house's. No plant's sun needs say where they came from.
+  and a plan puts it in the house's. No plant's sun needs say where they came from. **Since V5.24 it is a plant of
+  full sun**, and 39 plants' light and soil say who says so ([each](plans/V5.24/light-soil-and-months.md)); the
+  others' still do not.
 - **Whether the people who live there agree.** Nobody has stood in any of these yards with the page in hand. Ask
   the first ones: *does the ground beside your house really fall that way?* and *is that where the wind gets at you?*
 - **Most yards with the weather service answering.** It was too busy until my last hours, and the app then says so and

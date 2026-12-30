@@ -67,7 +67,7 @@
       "url": "https://www.saskpower.com",
       "sells": "native_specialist",
       "ships": 1,
-      "notes": "SaskPower's greenhouse grows native trees, shrubs, wildflowers and grasses for Saskatchewan environmental projects — trees and shrubs are distributed FREE to SK groups and individuals doing wildlife-habitat, shelter or reclamation plantings. (306) 634-9771"
+      "notes": "SaskPower's greenhouse grows native trees, shrubs, wildflowers and grasses for Saskatchewan environmental projects — trees and shrubs are distributed FREE to SK groups and individuals doing wildlife-habitat, shelter or reclamation plantings. (306) 634-9771. No seedlings until spring 2028, while the greenhouse is rebuilt (SaskPower's own notice, read through a search engine on 30 December 2026)."
     },
     {
       "name": "PRT Prince Albert",
@@ -106,12 +106,12 @@
       "name": "Arnica Wildflowers",
       "kind": "native_nursery",
       "province": "AB",
-      "city": "Edmonton",
-      "lat": 53.55, "lng": -113.49,
+      "city": "Callingwood Farmers' Market, Edmonton",
+      "lat": 53.50, "lng": -113.63,
       "url": "",
       "sells": "native_specialist",
       "ships": 0,
-      "notes": "Grows native plants of the Edmonton area from untreated local seed, for pollinator, songbird and low-maintenance gardens. (780) 680-7217 · arnicawildflowers@gmail.com"
+      "notes": "Grows native plants of the Edmonton area from untreated local seed, for pollinator, songbird and low-maintenance gardens. Sells at the Callingwood Farmers' Market, 6655 178 Street NW, Sundays 10 to 3 from May to mid-October (2026; WWF Canada's list of native plant sellers). (780) 680-7217 · arnicawildflowers@gmail.com"
     },
     {
       "name": "Wild About Flowers",
@@ -119,7 +119,7 @@
       "province": "AB",
       "city": "Diamond Valley",
       "lat": 50.70, "lng": -114.27,
-      "url": "",
+      "url": "https://www.wildaboutflowers.ca",
       "sells": "native_specialist",
       "ships": 1,
       "notes": "Native wildflower and grass nursery south of Calgary; potted plants and seed. Listed by NPSS."
@@ -129,7 +129,7 @@
       "kind": "native_nursery",
       "province": "AB",
       "city": "Edmonton",
-      "lat": 53.63, "lng": -113.60,
+      "lat": 53.51, "lng": -113.40,
       "url": "https://www.treetime.ca",
       "sells": "seed_or_plug",
       "ships": 1,
@@ -141,7 +141,7 @@
       "province": "AB",
       "city": "Edmonton",
       "lat": 53.52, "lng": -113.52,
-      "url": "",
+      "url": "https://enps.ca",
       "sells": "native_specialist",
       "ships": 0,
       "notes": "Volunteer society (formerly the Edmonton Native Plant Group) that holds native plant sales in Edmonton through the season and posts a plant list for each sale. Check for the next sale date."

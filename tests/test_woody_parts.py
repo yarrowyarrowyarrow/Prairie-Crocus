@@ -1009,6 +1009,8 @@ class TheTools(unittest.TestCase):
         found = {}
         for name in ("photo_candidates", "fruit_tree_photos"):      # the second an orchard's trees, V5.21
             found.update(json.loads((pathlib.Path(ROOT) / "data" / "fetched" / f"{name}.json").read_text(encoding="utf-8")))
+        for name in list(found):                   # the viewer knows a variety's model by its two-word name (V5.24)
+            found.setdefault(" ".join(name.split()[:2]), found[name])
         rows = json.loads((pathlib.Path(ROOT) / "tools" / "hand_models" / "woody_shots.json").read_text(encoding="utf-8"))
         for name, row in rows.items():
             have = {p["photo"] for group in found[name]["groups"].values() for p in group}
@@ -1114,7 +1116,7 @@ class TheTools(unittest.TestCase):
 #: at both details; its kin, whose parts go by the same road, at the higher.
 MADE = {"Prunus virginiana": (5, 7, 8, 10), "Salix discolor": (1, 3, 4, 5),
         "Amelanchier alnifolia": (5, 8), "Prunus pensylvanica": (5, 8), "Crataegus chrysocarpa": (5, 10),
-        "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (4, 5),
+        "Salix bebbiana": (4, 5, 6), "Populus balsamifera": (1, 4, 6), "Salix petiolaris": (5, 6), "Salix interior": (5, 6),
         "Cornus sericea": (6, 8), "Viburnum opulus": (6, 9), "Viburnum edule": (6, 9),
         "Dasiphora fruticosa": (7, 1), "Rosa woodsii": (6, 8), "Rosa acicularis": (6, 1), "Rosa arkansana": (6, 9),
         "Symphoricarpos albus": (6, 9), "Lonicera involucrata": (6, 8), "Elaeagnus commutata": (6, 8, 1),
@@ -1376,7 +1378,7 @@ class ThePartsInTheRealViewer(unittest.TestCase):
         flowers are the general layers'. Not in the months a model says its
         shoots carry too few: buds asleep, and a rose's hips or a snowberry's
         dark winter knots, which are a few to a shrub and are all of them parts."""
-        asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|4|2",
+        asleep = {"Salix discolor|1|2", "Salix discolor|1|1", "Populus balsamifera|1|2", "Salix interior|5|2",
                   "Rosa woodsii|8|2", "Rosa acicularis|1|2", "Rosa arkansana|9|2", "Symphoricarpos occidentalis|1|2"}
         # A crown of the shortest branch ends, or of few and large leaves, has one side shoot
         # or two to an end: where a part would reach out of the picture there, it is left off,

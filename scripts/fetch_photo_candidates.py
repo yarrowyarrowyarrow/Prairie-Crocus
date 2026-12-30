@@ -199,6 +199,8 @@ def fetch_one(row: dict, taxon_id, *, delay: float) -> dict:
             answer = inat.get("/observations",
                               _query(taxon_id, region=region, extra=extra))
             time.sleep(delay)
+            # The rectangle's word, and British Columbia's interior is in it: for
+            # where a photograph was taken go by its ``place`` (V5.24, F550).
             where = "Alberta or Saskatchewan" if region else "elsewhere"
             for cand in from_observations(answer.get("results"), group=group,
                                           where=where):

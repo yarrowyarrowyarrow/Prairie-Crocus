@@ -65,7 +65,7 @@ BIG_BOX = {
     "Dasiphora fruticosa",        # potentilla, in dozens of cultivars
     "Juniperus horizontalis",     # creeping juniper ('Blue Chip')
     "Picea glauca",               # white spruce, and 'Conica'
-    "Viburnum opulus",            # highbush cranberry ('Bailey Compact')
+    "Viburnum opulus var. americanum",  # highbush cranberry ('Bailey Compact')
     "Rubus idaeus",               # raspberry cultivars
     "Allium schoenoprasum",       # chives, in the herb rack
 }

@@ -130,13 +130,16 @@ class TestTheFirstPriceIsThePlans(unittest.TestCase):
         """*Food for people* left a plan few kinds to fill with, and the words
         said *up to*. Flowers fill the ground the berries leave since V5.13
         (F447): 24 such plans held 0.7 to 1.2 of the plants said, at 0.7 to
-        1.4 of the price."""
+        1.4 of the price. Since V5.24's light and soil it is 0.61 to 1.17 at
+        0.67 to 1.38: where roses fill a bed instead of small flowers, fewer
+        cover as much for as much. So the count may be off by 40 %, and the
+        price and the ground covered by no more than before (F551)."""
         for area in (60, 150):
             plants, _low, high, cover = plan(
                 area, "now", "front", AS_IT_OPENS + ["food_producing"])
             said = estimate(area, COVER_TARGETS["now"])
             with self.subTest(area):
-                self.assertLess(abs(plants / said["plants"] - 1), 0.30)
+                self.assertLess(abs(plants / said["plants"] - 1), 0.40)
                 self.assertLess(abs(high / said["high"] - 1), 0.30)
                 self.assertLess(abs(cover - said["cover"]), 0.08)
 

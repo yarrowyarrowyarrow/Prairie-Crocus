@@ -135,7 +135,7 @@ FRUIT_FORM = {
     "Rhus aromatica":              "flat_cluster",
     "Sorbus scopulina":            "flat_cluster",
     "Viburnum edule":              "flat_cluster",
-    "Viburnum opulus":             "flat_cluster",
+    "Viburnum opulus var. americanum": "flat_cluster",
 }
 
 # Fruit colours corrected while authoring the shapes. Pin cherry is the reason

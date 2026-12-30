@@ -63,7 +63,10 @@ class TestFormatting(unittest.TestCase):
     def test_short_form_is_author_year(self):
         self.assertEqual(
             C.format_citation("acorn_sheldon_butterflies_ab", short=True),
-            "Acorn & Sheldon 2006")
+            "Acorn 1993")
+        self.assertEqual(C.format_citation("wilson_carril_2015_bees",
+                                           short=True),
+                         "Wilson & Carril 2015")
 
     def test_three_or_more_authors_collapse_to_et_al(self):
         self.assertEqual(
@@ -72,10 +75,11 @@ class TestFormatting(unittest.TestCase):
 
     def test_legacy_alias_still_resolves(self):
         """Data normalised to keys in V2.42, but a stale string must not render
-        as a dead end."""
+        as a dead end. It renders as the work is now known to be: the book is
+        Acorn's alone, of 1993 (V5.24, F539)."""
         self.assertEqual(
             C.format_citation("Acorn & Sheldon 2006", short=True),
-            "Acorn & Sheldon 2006")
+            "Acorn 1993")
 
     def test_unknown_key_returns_itself_rather_than_nothing(self):
         self.assertEqual(C.format_citation("no_such_work"), "no_such_work")
@@ -141,7 +145,7 @@ class TestHonestyRules(unittest.TestCase):
 
 
 class TestTheTitleIsNotPrintedTwice(unittest.TestCase):
-    """V2.65. 17 of the 114 records were parsed out of a GloBI study title, so
+    """V2.65. 17 of the 114 records of the time were parsed out of a GloBI study title, so
     `authors` is a *prefix of* `title` rather than a separate field. Printing
     both gave "Robertson, C (1929). Robertson, C. 1929. Flowers and insects…".
 
@@ -166,10 +170,22 @@ class TestTheTitleIsNotPrintedTwice(unittest.TestCase):
 
     def test_a_separate_author_and_title_are_both_kept(self):
         self.assertFalse(C._title_restates(
-            "Acorn, J. and Sheldon, I.", "Butterflies of Alberta", 2006))
+            "Acorn, J.", "Butterflies of Alberta", 1993))
         out = C.format_citation("acorn_sheldon_butterflies_ab")
-        self.assertIn("Acorn, J. and Sheldon, I. (2006)", out)
+        self.assertIn("Acorn, J. (1993)", out)
         self.assertIn("Butterflies of Alberta", out)
+
+    def test_a_place_in_a_journal_and_not_a_books_length(self):
+        """F539: "Oikos 117(12): 1796–1807" is where to look; a book's number
+        of pages printed the same way ("336: 274") is not."""
+        said = {rec["key"]: C.format_citation(rec["key"])
+                for rec in C.all_sources()}
+        placed = [t for t in said.values() if re.search(r"\d\(\d+\): \d+", t)]
+        self.assertGreater(len(placed), 5)
+        for rec in C.all_sources():
+            if rec.get("extent"):
+                self.assertNotIn(str(rec["extent"]).split(" ")[0] + ":",
+                                 said[rec["key"]], rec["key"])
 
     def test_no_shipped_record_prints_its_author_twice(self):
         """Over the real bibliography, which is the only test that would have
@@ -211,6 +227,28 @@ class TestNoDatabaseNamespaceReachesAnAuthor(unittest.TestCase):
     def test_every_repaired_record_still_resolves(self):
         for rec in C.all_sources():
             self.assertIsNotNone(C.resolve(rec["key"]), rec["key"])
+
+
+class EveryRecordIsCited(unittest.TestCase):
+
+    def test_the_bibliography_lists_what_the_data_rests_on(self):
+        """The website prints every record under *What is drawn on*, so one that
+        no claim cites is a claim of its own. Five were left behind when the
+        links that cited them turned out false (V5.24, F544)."""
+        from src.resources import resource_path
+        used = set()
+        for name in ("plant_fauna_master.json", "bee_attributes_master.json",
+                     "lepidoptera_attributes_master.json",
+                     "bird_morphology_master.json", "bird_seasons_master.json"):
+            with open(resource_path("data", name), encoding="utf-8") as f:
+                rows = json.load(f)
+            for row in rows if isinstance(rows, list) else rows.get("birds", []):
+                for field in ("source", "morph_data_source", "citation"):
+                    for key in str((row or {}).get(field) or "").split(","):
+                        hit = C.resolve(key.strip())
+                        if hit:
+                            used.add(hit["key"])
+        self.assertEqual({r["key"] for r in C.all_sources()} - used, set())
 
 
 if __name__ == "__main__":

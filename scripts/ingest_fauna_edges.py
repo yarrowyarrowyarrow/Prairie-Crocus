@@ -30,6 +30,7 @@ from typing import Optional
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)          # so `src.` imports resolve when run as a script
+from src.larval_hosts import young_eat_plants                     # noqa: E402
 _DATA = os.path.join(_ROOT, "data")
 _FETCHED = os.path.join(_DATA, "fetched")
 
@@ -58,7 +59,7 @@ _SOURCE_KEY = "globi"
 #: The bibliography record, in the shape data/sources_master.json actually uses.
 _SOURCE_RECORD = {
     "key": _SOURCE_KEY,
-    "authors": "Poelen, J.H., Simons, J.D. and Miller, C.J.",
+    "authors": "Poelen, J.H., Simons, J.D. and Mungall, C.J.",
     "year": 2014,
     "title": ("Global Biotic Interactions: An open infrastructure to share and "
               "analyze species-interaction datasets"),
@@ -185,7 +186,8 @@ def _life_stages(path: str = "") -> dict:
     return stages
 
 
-def route_life_stage(rel: str, notes: str, stages: set, taxon: str) -> tuple:
+def route_life_stage(rel: str, notes: str, stages: set, taxon: str,
+                     animal: str = "") -> tuple:
     """Re-read a host claim against the life stage actually observed (F131).
 
     Returns ``(relationship, host_is_evidenced)``.
@@ -213,6 +215,10 @@ def route_life_stage(rel: str, notes: str, stages: set, taxon: str) -> tuple:
     """
     if rel != "larval_host":
         return rel, False
+    if not young_eat_plants(animal, taxon):
+        # F544: a bee's `hostOf` is the flower it was taken on. As a visit it
+        # meets the gate below that refuses nectar from a sedge or a grass.
+        return "nectar", False
     if "hostOf" in (notes or ""):
         return rel, True            # explicit verb; the life stage adds nothing
     if not stages:
@@ -392,7 +398,7 @@ def review(candidates: list) -> dict:
                   or life_stages.get((plant.lower(), animal.lower(), rel))
                   or set())
         rel, host_evidenced = route_life_stage(
-            rel, c.get("notes"), stages, (c.get("_taxon") or ""))
+            rel, c.get("notes"), stages, (c.get("_taxon") or ""), animal)
         key = (plant.lower(), animal.lower(), rel)
         if key in existing:
             drop("already seeded"); continue
@@ -403,7 +409,7 @@ def review(candidates: list) -> dict:
         # when asked for observations rather than distinct interactions.
         #
         # The standard is now "a registered, checkable source", which GloBI is:
-        # a peer-reviewed aggregator (Poelen, Simons & Miller 2014) where anyone
+        # a peer-reviewed aggregator (Poelen, Simons & Mungall 2014) where anyone
         # can look up this exact pair and see the underlying records. That is a
         # different and weaker claim than a named paper, and it is recorded as
         # such — the source key says `globi`, not a study. An edge with no
@@ -598,6 +604,10 @@ def study_record(title: str) -> dict:
         # demanding an author it can never have.
         parts = title.split(":")
         collection = ":".join(parts[2:4]) if len(parts) >= 4 else "unknown"
+        # `urn:catalog:USDA-ARS:BBSL1176785` runs the number into the
+        # collection's own letters: seventy bees were seventy "collections"
+        # until V5.24 (F539).
+        collection = re.sub(r"(?<=[A-Za-z])\d+$", "", collection)
         slug = _SLUG_RE.sub("_", collection.lower()).strip("_")[:40]
         return {
             "key": f"globi_specimen_{slug}" if slug else _SOURCE_KEY,

@@ -116,7 +116,9 @@ class TheExample(unittest.TestCase):
             self.assertEqual(bar["m"], m)
             self.assertEqual(bar["kinds"], len(g["flowering"]), m)
             self.assertEqual(g["bars"], july["bars"], "the year is the same")
-        self.assertEqual(len(self.month[7]["flowering"]), 18,
+        # 18 until V5.24 gave the Stiff Goldenrod and the Many-flowered Aster
+        # the July that photographs from here show (F550).
+        self.assertEqual(len(self.month[7]["flowering"]), 20,
                          "the example's July, as V5.13 planted it")
 
     def test_the_drawer_and_the_design_tab_say_the_same_month(self):

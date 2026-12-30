@@ -750,6 +750,8 @@ class PlansMadeWithIt(unittest.TestCase):
             third = plan(lot.SITE, lot.BOUNDARY, front, "front", "south", 1)
         cls.two = ([cls.front[2], second[2]], [cls.plain[2], third[2]])
         cls.open = plan(probe.SITE, probe.BOUNDARY, [])
+        cls.opens = [cls.open[2]] + [
+            plan(probe.SITE, probe.BOUNDARY, [], variant=v)[2] for v in (1, 2)]
 
     @classmethod
     def tearDownClass(cls):
@@ -759,13 +761,16 @@ class PlansMadeWithIt(unittest.TestCase):
     def test_heights_rise_from_the_street(self):
         """Two plans with the grammar beside two without: a plan without it
         now and then comes out layered by luck (of four, -0.02 to 0.41 beside
-        0.43 to 0.63 with it, V5.13)."""
+        0.43 to 0.63 with it, V5.13). The open yard by three, *Try another*'s
+        first two beside the first: of ten, 0.39 to 0.66 and 0.55 on the whole
+        (V5.24; 0.44 to 0.66 and 0.54 before its plants' light was looked up)."""
         composed, plain = ({k: sum(m[k] for m in two) / 2 for k in
                             ("layering", "tall_front")} for two in self.two)
         self.assertGreater(composed["layering"], plain["layering"] + 0.15,
                            self.two)
         self.assertLessEqual(composed["tall_front"], plain["tall_front"])
-        self.assertGreater(self.open[2]["layering"], 0.4, self.open[2])
+        self.assertGreater(sum(m["layering"] for m in self.opens) / 3, 0.45,
+                           self.opens)
 
     def test_kinds_are_massed_not_scattered(self):
         self.assertLessEqual(self.open[2]["alone"], 0.15, self.open[2])

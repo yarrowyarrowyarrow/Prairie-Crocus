@@ -215,9 +215,9 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > eye judges first: the app can show you what a design **means** far better than it can show you
 > what it will **look like**. The 3D preview resolves 434 species into ~75 distinguishable looks
 > (`docs/archive/SPRITE_AUDIT.md`). **Photographs are the part that has closed**: 111 of 434 species
-> had none when this was written and the photo-slot table (F70) was empty; 51 of 424 have none now,
-> not one of them among the 233 the app offers in Edmonton, and since V5.10 a plant and a community
-> are chosen from their photographs ([`list_photos.py`](../src/list_photos.py), F414).
+> had none when this was written and the photo-slot table (F70) was empty; every one of the 424 has
+> one since V5.24 (F545), and since V5.10 a plant and a community are chosen from their photographs
+> ([`list_photos.py`](../src/list_photos.py), F414).
 
 ### 6. Conventional value metrics miss ecological value
 

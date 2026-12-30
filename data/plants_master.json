@@ -195,7 +195,13 @@
     "leaf_color": "#638a41",
     "leaf_surface": "glossy",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 41864569, 146781497, 86841226, 400491517, 587488881, 608516675, 389123864, 579604453 (read V5.18)"
+    "leaf_data_citation": "iNaturalist photographs 41864569, 146781497, 86841226, 400491517, 587488881, 608516675, 389123864, 579604453 (read V5.18)",
+    "toxicity_pets": "",
+    "toxicity_humans": "low",
+    "safety_source": "Alder-leaved buckthorn: the berries cause vomiting and diarrhea (Lady Bird Johnson Wildflower Center: https://www.wildflower.org/plants/result.php?id_plant=rhal; Illinois Natural History Survey)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/8377177/medium.jpg",
+    "image_attribution": "(c) Derek, some rights reserved (CC BY), uploaded by Derek",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Alkali Bulrush",
@@ -302,7 +308,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "one_sided_raceme",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/213667342/medium.jpeg",
+    "image_attribution": "(c) Celina Waldron, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Alpine Aster",
@@ -1117,7 +1126,8 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "has_thorns": 1
   },
   {
     "common_name": "Balsam Fir",
@@ -1190,7 +1200,7 @@
     "plant_type": "tree",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
-    "sun_requirement": "full_sun,partial_shade",
+    "sun_requirement": "full_sun",
     "water_needs": "medium,high",
     "spacing_m": "8",
     "mature_height_m": "25",
@@ -1809,7 +1819,10 @@
     "renamed_from": "Andropogon gerardii",
     "renamed_authority": "VASCAN v37.17 (dwca-vascan-v37.17.zip): the accepted taxon recorded as native in AB/SK.",
     "renamed_on": "2026-08-27",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/402830172/medium.jpg",
+    "image_attribution": "no rights reserved, uploaded by courtneyalley",
+    "image_license": "cc0"
   },
   {
     "common_name": "Big Sagebrush",
@@ -2182,7 +2195,10 @@
     "leaf_color": "#6f8851",
     "leaf_surface": "glossy",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 276419218, 276419291, 373614819, 368778585, 169516516, 45568354, 354837452, 118308099 (read V5.19)"
+    "leaf_data_citation": "iNaturalist photographs 276419218, 276419291, 373614819, 368778585, 169516516, 45568354, 354837452, 118308099 (read V5.19)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/382618488/medium.jpeg",
+    "image_attribution": "(c) Ian Adams, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Black Spruce",
@@ -2392,7 +2408,10 @@
     "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
     "image_license": "cc-by",
     "leaf_color": "#658f50",
-    "head_attitude": "nodding"
+    "head_attitude": "nodding",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Clematis: protoanemonin, burns the mouth, vomiting (ASPCA, Clematis spp.: https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/clematis; Ontario Poison Centre)"
   },
   {
     "common_name": "Blue Columbine",
@@ -2476,7 +2495,7 @@
     "plant_type": "grass",
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "8",
-    "sun_requirement": "full_sun,partial_shade",
+    "sun_requirement": "full_sun",
     "water_needs": "low",
     "spacing_m": "0.2",
     "mature_height_m": "0.3",
@@ -2814,7 +2833,7 @@
     "plant_type": "groundcover",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "5",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "0.1",
@@ -3112,7 +3131,10 @@
     "leaf_color": "#4a7c36",
     "leaf_surface": "glossy",
     "crown_shape": "rounded",
-    "crown_clear": 0.05
+    "crown_clear": 0.05,
+    "toxicity_pets": "",
+    "toxicity_humans": "low",
+    "safety_source": "Bracted honeysuckle: the berries may be mildly poisonous (USDA NRCS: https://plants.usda.gov/DocumentLibrary/factsheet/pdf/fs_loin5.pdf; Washington State University)"
   },
   {
     "common_name": "Bristly Black Currant",
@@ -3262,7 +3284,8 @@
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
     "flower_colours": "yellow,orange",
-    "leaf_color": "#7c8e7e"
+    "leaf_color": "#7c8e7e",
+    "has_thorns": 1
   },
   {
     "common_name": "Broad-leaved Arrowhead",
@@ -3487,7 +3510,7 @@
     "mature_height_m": "0.6",
     "native_region": "Southern Alberta and Great Plains",
     "permaculture_uses": "early_successional,erosion_control,ornamental,pollinator,wildlife_habitat",
-    "bloom_period": "August-October",
+    "bloom_period": "July–October",
     "fruit_period": "September-November",
     "edible_parts": "",
     "deciduous_evergreen": "semi-evergreen",
@@ -3569,7 +3592,7 @@
     "growth_rate": "moderate",
     "years_to_maturity": "3",
     "growth_curve": "steady",
-    "bloom_period": "May–June",
+    "bloom_period": "May–July",
     "fruit_period": "",
     "permaculture_uses": "host_plant,medicinal,pollinator,wildlife_habitat",
     "native_region": "Circumboreal",
@@ -3639,7 +3662,7 @@
     "mature_height_m": "0.15",
     "native_region": "Western Canada",
     "permaculture_uses": "bird_food,groundcover,host_plant,wildlife_habitat",
-    "bloom_period": "June",
+    "bloom_period": "June–July",
     "fruit_period": "August",
     "edible_parts": "fruit",
     "deciduous_evergreen": "herbaceous",
@@ -3764,7 +3787,10 @@
     "limb_habit": "spreading",
     "leaf_color": "#5a7f4a",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 230267712, 40448957, 84622862, 219256496, 56307945, 226864487, 39748785, 278299048 (read V5.02)"
+    "leaf_data_citation": "iNaturalist photographs 230267712, 40448957, 84622862, 219256496, 56307945, 226864487, 39748785, 278299048 (read V5.02)",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Bur oak: tannins in acorns and young leaves (NC State Extension: https://plants.ces.ncsu.edu/plants/quercus-macrocarpa/; ASPCA, acorns)"
   },
   {
     "common_name": "Butte Primrose",
@@ -3778,7 +3804,7 @@
     "mature_height_m": "0.2",
     "native_region": "Southern Alberta, Rocky Mountain foothills",
     "permaculture_uses": "bird_food,ornamental,pollinator,wildlife_habitat",
-    "bloom_period": "June-August",
+    "bloom_period": "May–August",
     "fruit_period": "July-September",
     "edible_parts": "young leaves and roots (edible); seeds (oil-rich)",
     "deciduous_evergreen": "herbaceous",
@@ -3832,7 +3858,10 @@
     "renamed_authority": "VASCAN v37.17 (dwca-vascan-v37.17.zip): accepted at species rank; the checklist carries no subsp. cespitosa.",
     "renamed_on": "2026-09-12",
     "native_provinces_source": "flora",
-    "flower_colours": "white,pink"
+    "flower_colours": "white,pink",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/93495/medium.jpg",
+    "image_attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+    "image_license": "cc-by-sa"
   },
   {
     "common_name": "Canada Anemone",
@@ -3841,7 +3870,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.5",
     "mature_height_m": "0.45",
     "native_region": "Western and Central Canada",
@@ -3946,7 +3975,6 @@
     "years_to_maturity": 5,
     "growth_curve": "steady",
     "ab_ecoregion": "zone_prairies",
-    "has_thorns": 1,
     "price_low_cad": 25,
     "price_high_cad": 50,
     "availability_class": "native_specialist",
@@ -4085,8 +4113,8 @@
     "growth_curve": "steady",
     "ab_ecoregion": "zone_prairies",
     "toxicity_pets": "low",
-    "toxicity_humans": "",
-    "safety_source": "Milkvetch/locoweed: many species toxic to livestock/pets",
+    "toxicity_humans": "low",
+    "safety_source": "Canada milk vetch: nitrotoxins; livestock are poisoned by many milkvetches, and it is rated low for people (NC State Extension: https://plants.ces.ncsu.edu/plants/astragalus-canadensis/)",
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "native_specialist",
@@ -4174,7 +4202,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "open_panicle",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/738076610/medium.jpg",
+    "image_attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Canada Waterweed",
@@ -4730,7 +4761,10 @@
     "leaf_surface": "glaucous",
     "crown_shape": "mound",
     "crown_clear": 0.0,
-    "fruit_held_until": 4
+    "fruit_held_until": 4,
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Juniper: the berries upset the stomach, large amounts the kidneys (University of California Agriculture and Natural Resources, Juniperus spp.: https://ucanr.edu/site/plant-safely-drought-tolerant-landscapes/juniperus-spp; Children's Hospital of Philadelphia poison centre)"
   },
   {
     "common_name": "Common Mare's-tail",
@@ -4948,7 +4982,7 @@
     "plant_type": "grass",
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun",
     "water_needs": "medium,high",
     "spacing_m": "0.5",
     "mature_height_m": "1.8",
@@ -5094,7 +5128,7 @@
     "growth_rate": "moderate",
     "years_to_maturity": "2",
     "growth_curve": "steady",
-    "bloom_period": "June–July",
+    "bloom_period": "May–July",
     "fruit_period": "August?",
     "permaculture_uses": "groundcover,nitrogen_fixer,pollinator,wildlife_habitat",
     "native_region": "Western Canada / Boreal",
@@ -5215,7 +5249,10 @@
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 421776362, 112894772, 3994093, 301713274, 630243545, 273311 (read V3.67b)",
     "fruit_form": "berry",
-    "fruit_color": "#a7bcd9"
+    "fruit_color": "#a7bcd9",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Juniper: the berries upset the stomach, large amounts the kidneys (University of California Agriculture and Natural Resources, Juniperus spp.: https://ucanr.edu/site/plant-safely-drought-tolerant-landscapes/juniperus-spp; Children's Hospital of Philadelphia poison centre)"
   },
   {
     "common_name": "Creeping Oregon Grape",
@@ -5229,7 +5266,7 @@
     "mature_height_m": "0.3",
     "native_region": "Western North America, foothills and montane",
     "permaculture_uses": "erosion_control,groundcover,medicinal,ornamental,pollinator,wildlife_habitat",
-    "bloom_period": "April-May",
+    "bloom_period": "April–June",
     "fruit_period": "July-September",
     "edible_parts": "fruit,bark",
     "deciduous_evergreen": "evergreen",
@@ -5292,7 +5329,11 @@
     "woody_stems": 14,
     "leaf_color": "#6f9455",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 295465757, 655362005, 457570035, 615945808, 239252107, 329357419, 261224225, 22787 (read V5.18)"
+    "leaf_data_citation": "iNaturalist photographs 295465757, 655362005, 457570035, 615945808, 239252107, 329357419, 261224225, 22787 (read V5.18)",
+    "has_thorns": 1,
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/141256123/medium.jpg",
+    "image_attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+    "image_license": "cc-by-sa"
   },
   {
     "common_name": "Creeping Sibbaldia",
@@ -5705,7 +5746,7 @@
     "plant_type": "sedge",
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "spacing_m": "0.5",
     "mature_height_m": "0.9",
@@ -5870,7 +5911,6 @@
     "years_to_maturity": 2,
     "growth_curve": "fast_early",
     "ab_ecoregion": "zone_prairies",
-    "has_thorns": 1,
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "native_specialist",
@@ -6369,7 +6409,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "4",
     "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "0.15",
     "native_region": "Boreal Canada and Alaska",
@@ -6399,7 +6439,6 @@
     "years_to_maturity": "3",
     "growth_curve": "slow_start",
     "ab_ecoregion": "",
-    "has_thorns": 1,
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "native_specialist",
@@ -6575,7 +6614,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "yellow,cream"
+    "flower_colours": "yellow,cream",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/338931338/medium.jpg",
+    "image_attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Eastern Red Columbine",
@@ -7018,7 +7060,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,purple"
+    "flower_colours": "pink,purple",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/304635890/medium.jpeg",
+    "image_attribution": "no rights reserved, uploaded by leannestacy",
+    "image_license": "cc0"
   },
   {
     "common_name": "False Solomon's Seal",
@@ -7327,7 +7372,7 @@
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "8",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.6",
     "mature_height_m": "1.0",
     "native_region": "Eastern and Central Canada",
@@ -7481,7 +7526,7 @@
     "mature_height_m": "0.05",
     "native_region": "Northern boreal Canada",
     "permaculture_uses": "aquatic,ornamental,wildlife_habitat",
-    "bloom_period": "Jun-Jul",
+    "bloom_period": "June–August",
     "fruit_period": "Jul-Aug",
     "edible_parts": "",
     "deciduous_evergreen": "herbaceous",
@@ -7603,7 +7648,7 @@
     "plant_type": "grass",
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "8",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade,full_shade",
     "water_needs": "medium,high",
     "spacing_m": "0.4",
     "mature_height_m": "1.0",
@@ -7737,7 +7782,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "1.2",
     "native_region": "Western & Central Canada",
@@ -7931,7 +7976,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/661813123/medium.jpg",
+    "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Giant Bur-reed",
@@ -8204,7 +8252,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/110286775/medium.jpeg",
+    "image_attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Golden Bean",
@@ -8641,7 +8692,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "soil_ph_min": "5.5",
     "soil_ph_max": "7.0",
@@ -8956,8 +9007,8 @@
     "growth_curve": "slow_start",
     "ab_ecoregion": "mixed_grassland,zone_prairies",
     "toxicity_pets": "low",
-    "toxicity_humans": "",
-    "safety_source": "Milkvetch/locoweed: many species toxic to livestock/pets",
+    "toxicity_humans": "low",
+    "safety_source": "Ground plum: the pods are eaten, the rest is poisonous, and so are the pods in quantity (Missouri Department of Conservation: https://mdc.mo.gov/discover-nature/field-guide/ground-plum-milk-vetch; Missouri Botanical Garden)",
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "native_specialist",
@@ -9127,7 +9178,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Arnica: Alberta's and British Columbia's health pages call arnica poisonous to swallow, and mean the European one, which can be fatal (https://www.healthlinkbc.ca/healthwise/arnica); the US Forest Service says Arnica cordifolia can be toxic. How strong the native ones are has not been shown"
   },
   {
     "common_name": "Hairy Golden Aster",
@@ -9208,7 +9262,7 @@
     "plant_type": "grass",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
-    "sun_requirement": "full_sun",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "low",
     "spacing_m": "0.4",
     "mature_height_m": "0.9",
@@ -9480,11 +9534,17 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Arnica: Alberta's and British Columbia's health pages call arnica poisonous to swallow, and mean the European one, which can be fatal (https://www.healthlinkbc.ca/healthwise/arnica); the US Forest Service says Arnica cordifolia can be toxic. How strong the native ones are has not been shown",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206714854/medium.jpeg",
+    "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Highbush Cranberry",
-    "scientific_name": "Viburnum opulus",
+    "scientific_name": "Viburnum opulus var. americanum",
     "plant_type": "shrub",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
@@ -9561,7 +9621,10 @@
     "leaf_surface": "matte",
     "crown_shape": "spreading",
     "crown_clear": 0.05,
-    "fruit_held_until": 3
+    "fruit_held_until": 3,
+    "renamed_from": "Viburnum opulus",
+    "renamed_authority": "VASCAN, asked 2026-12-30",
+    "renamed_on": "2026-12-30"
   },
   {
     "common_name": "Hoary Aster",
@@ -9638,7 +9701,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "soil_ph_min": "6.0",
     "soil_ph_max": "7.5",
@@ -9756,7 +9819,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "contracted_spike",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/307804134/medium.jpg",
+    "image_attribution": "(c) Matt Lavin, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Indigenous Ricegrass",
@@ -10231,7 +10297,7 @@
     "plant_type": "shrub",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "5",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade,full_shade",
     "water_needs": "medium,high",
     "spacing_m": "0.8",
     "mature_height_m": "1.0",
@@ -10434,8 +10500,8 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "sun_requirement": "full_sun,partial_shade",
+    "water_needs": "medium,high",
     "soil_ph_min": "5.5",
     "soil_ph_max": "7.5",
     "mature_height_m": "0.8",
@@ -10508,7 +10574,7 @@
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "8",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.5",
     "mature_height_m": "1.5",
     "native_region": "Central and Eastern North America",
@@ -10641,7 +10707,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "cream,purple"
+    "flower_colours": "cream,purple",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/88284687/medium.jpg",
+    "image_attribution": "(c) Rob Foster, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Leafy Arnica",
@@ -10714,7 +10783,10 @@
     "stem_leaf_nodes": 7,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 43863915, 539712385, 415800585, 415635806, 605577100, 564022974, 438586, 688921909 (read V3.48)",
-    "leaf_color": "#759166"
+    "leaf_color": "#759166",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Arnica: Alberta's and British Columbia's health pages call arnica poisonous to swallow, and mean the European one, which can be fatal (https://www.healthlinkbc.ca/healthwise/arnica); the US Forest Service says Arnica cordifolia can be toxic. How strong the native ones are has not been shown"
   },
   {
     "common_name": "Leafy Aster",
@@ -10862,7 +10934,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "low,medium",
     "spacing_m": "0.3",
     "mature_height_m": "0.8",
@@ -11489,7 +11561,10 @@
     "flower_colours": "purple,pink",
     "common_renamed_from": "Lyalls Penstemon",
     "common_renamed_on": "2026-09-12",
-    "common_renamed_why": "missing apostrophe on a possessive; every other one in the catalogue has it"
+    "common_renamed_why": "missing apostrophe on a possessive; every other one in the catalogue has it",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28368432/medium.jpeg",
+    "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "MacKenzie's Hedysarum",
@@ -11554,7 +11629,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,purple"
+    "flower_colours": "pink,purple",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42106999/medium.jpg",
+    "image_attribution": "(c) naokitakebayashi, some rights reserved (CC BY-SA)",
+    "image_license": "cc-by-sa"
   },
   {
     "common_name": "Many-flowered Aster (Tufted White Prairie Aster)",
@@ -11573,7 +11651,7 @@
     "growth_rate": "moderate",
     "years_to_maturity": "2",
     "growth_curve": "steady",
-    "bloom_period": "August–September",
+    "bloom_period": "July–September",
     "fruit_period": "",
     "permaculture_uses": "bird_food,groundcover,host_plant,keystone_species,pollinator,wildlife_habitat",
     "native_region": "Western Canada",
@@ -11933,7 +12011,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "soil_ph_min": "5.5",
     "soil_ph_max": "7.5",
@@ -12134,7 +12212,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/21877547/medium.jpg",
+    "image_attribution": "(c) Mary Krieger, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Meadow Arnica",
@@ -12207,7 +12288,10 @@
     "stem_leaf_nodes": 3,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 253691400, 250776133, 656963391, 369008759, 671653198, 527345392, 296241085, 609843116 (read V3.48)",
-    "leaf_color": "#7a906a"
+    "leaf_color": "#7a906a",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Arnica: Alberta's and British Columbia's health pages call arnica poisonous to swallow, and mean the European one, which can be fatal (https://www.healthlinkbc.ca/healthwise/arnica); the US Forest Service says Arnica cordifolia can be toxic. How strong the native ones are has not been shown"
   },
   {
     "common_name": "Meadow Blazingstar",
@@ -12633,7 +12717,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/108824312/medium.jpeg",
+    "image_attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Mountain Brome",
@@ -12821,7 +12908,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/106771330/medium.jpg",
+    "image_attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Mountain Sweet Cicely",
@@ -13262,9 +13352,9 @@
     "years_to_maturity": 2,
     "growth_curve": "steady",
     "ab_ecoregion": "zone_prairies",
-    "toxicity_pets": "low",
+    "toxicity_pets": "high",
     "toxicity_humans": "",
-    "safety_source": "Wild onion/chives: ASPCA toxic to pets (hemolytic anemia); edible for people",
+    "safety_source": "Wild onion/chives: destroys red blood cells in cats and dogs, can be fatal in quantity (Merck Veterinary Manual, Allium spp.: https://www.merckvetmanual.com/toxicology/food-hazards/garlic-and-onion-allium-spp-toxicosis-in-animals; ASPCA, chives); edible for people",
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "native_specialist",
@@ -13305,7 +13395,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "low,medium",
     "spacing_m": "0.2",
     "mature_height_m": "0.5",
@@ -13380,7 +13470,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "1.2",
     "mature_height_m": "1.5",
     "native_region": "Western Canada",
@@ -13538,7 +13628,7 @@
     "mature_height_m": "0.6",
     "native_region": "Prairies and Parkland, Western Canada",
     "permaculture_uses": "erosion_control,medicinal,nitrogen_fixer,pollinator,wildlife_habitat",
-    "bloom_period": "Jun-Jul",
+    "bloom_period": "May–July",
     "fruit_period": "Aug-Sep",
     "edible_parts": "roots",
     "deciduous_evergreen": "herbaceous",
@@ -13857,7 +13947,10 @@
     "flower_colours": "",
     "leaf_color": "#559328",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 394351700, 398502251, 35587009, 641706659, 110148247, 451226292, 128130784, 71285147 (read V3.67b)"
+    "leaf_data_citation": "iNaturalist photographs 394351700, 398502251, 35587009, 641706659, 110148247, 451226292, 128130784, 71285147 (read V3.67b)",
+    "toxicity_pets": "",
+    "toxicity_humans": "low",
+    "safety_source": "Ostrich fern: raw or undercooked fiddleheads have made people ill (Health Canada: https://www.canada.ca/en/health-canada/services/food-safety-fruits-vegetables/fiddlehead-safety-tips.html; US CDC)"
   },
   {
     "common_name": "Pale Agoseris",
@@ -14004,7 +14097,10 @@
     "flower_height_frac": 1.0,
     "flower_data_source": "photo",
     "flower_data_citation": "iNaturalist photographs 288733131, 248042517, 132626435, 679363910, 202508949, 85751067, 133911262, 386697308 (read V3.67b)",
-    "stem_branching": "unbranched"
+    "stem_branching": "unbranched",
+    "toxicity_pets": "",
+    "toxicity_humans": "low",
+    "safety_source": "Coltsfoot: pyrrolizidine alkaloids in every part, and the harm to the liver adds up (US Forest Service, Petasites: https://www.fs.usda.gov/wildflowers/plant-of-the-week/petasites_sagittatus.shtml)"
   },
   {
     "common_name": "Paper Birch",
@@ -14190,7 +14286,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "purple,pink"
+    "flower_colours": "purple,pink",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/207771120/medium.jpeg",
+    "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Pearly Everlasting",
@@ -14275,7 +14374,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "8",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "soil_ph_min": "5.5",
     "soil_ph_max": "7.5",
     "mature_height_m": "0.6",
@@ -14347,7 +14446,7 @@
     "plant_type": "tree",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "full_sun,partial_shade",
+    "sun_requirement": "full_sun",
     "water_needs": "low,medium",
     "spacing_m": "3",
     "mature_height_m": "8",
@@ -14487,7 +14586,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,yellow"
+    "flower_colours": "pink,yellow",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/683857748/medium.jpg",
+    "image_attribution": "no rights reserved, uploaded by kallummcdonald",
+    "image_license": "cc0"
   },
   {
     "common_name": "Pink Monkey Flower",
@@ -14639,7 +14741,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
     "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "soil_ph_min": "5.0",
     "soil_ph_max": "7.0",
     "mature_height_m": "0.25",
@@ -14837,7 +14939,8 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "yellow,orange,pink"
+    "flower_colours": "yellow,orange,pink",
+    "has_thorns": 1
   },
   {
     "common_name": "Plains Wormwood",
@@ -15432,7 +15535,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "one_sided_raceme",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23577945/medium.jpg",
+    "image_attribution": "(c) aarongunnar, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Prairie Crocus",
@@ -15744,9 +15850,9 @@
     "cal_nov": "dormant",
     "cal_dec": "dormant",
     "ab_ecoregion": "mixed_grassland,zone_prairies",
-    "toxicity_pets": "low",
+    "toxicity_pets": "high",
     "toxicity_humans": "",
-    "safety_source": "Wild onion/chives: ASPCA toxic to pets (hemolytic anemia); edible for people",
+    "safety_source": "Wild onion/chives: destroys red blood cells in cats and dogs, can be fatal in quantity (Merck Veterinary Manual, Allium spp.: https://www.merckvetmanual.com/toxicology/food-hazards/garlic-and-onion-allium-spp-toxicosis-in-animals; ASPCA, chives); edible for people",
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "native_specialist",
@@ -16135,7 +16241,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "blue,purple"
+    "flower_colours": "blue,purple",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/172171417/medium.jpg",
+    "image_attribution": "(c) Matt Lavin, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Prairie Wedge Grass",
@@ -16280,7 +16389,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "soil_ph_min": "5.5",
     "soil_ph_max": "7.5",
@@ -16411,7 +16520,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/287768467/medium.jpg",
+    "image_attribution": "(c) Catherine C. Galley, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Purple Oat Grass",
@@ -16485,7 +16597,7 @@
     "plant_type": "vine",
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "low,medium",
     "spacing_m": "0.5",
     "mature_height_m": "1.2",
@@ -16677,7 +16789,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "contracted_spike",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/742632750/medium.jpg",
+    "image_attribution": "(c) Matt Berger, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Purple-stemmed Tall Aster (Swamp Aster)",
@@ -17037,7 +17152,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "sedge_cluster",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23703763/medium.jpeg",
+    "image_attribution": "no rights reserved, uploaded by agbelliveau",
+    "image_license": "cc0"
   },
   {
     "common_name": "Red Baneberry",
@@ -17389,7 +17507,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "bristly",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/432175370/medium.jpeg",
+    "image_attribution": "(c) J Straka, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "River Beauty",
@@ -17652,7 +17773,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,purple"
+    "flower_colours": "pink,purple",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206644253/medium.jpg",
+    "image_attribution": "(c) Mike Duran, some rights reserved (CC BY), uploaded by Mike Duran",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Rocky Mountain Fescue",
@@ -18131,7 +18255,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79984752/medium.jpeg",
+    "image_attribution": "no rights reserved, uploaded by benkeen",
+    "image_license": "cc0"
   },
   {
     "common_name": "Round-leaved Sundew",
@@ -18268,7 +18395,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/399264528/medium.jpg",
+    "image_attribution": "(c) machaut2, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Sago Pondweed",
@@ -18523,7 +18653,10 @@
     "growth_form": "tussock",
     "inflorescence_form": "open_panicle",
     "flower_colour_source": "estimated",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/154463587/medium.jpeg",
+    "image_attribution": "(c) Doug Macaulay, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Sandbar Willow",
@@ -18537,7 +18670,7 @@
     "mature_height_m": "3.0",
     "native_region": "Central and Western Canada, Great Plains",
     "permaculture_uses": "early_successional,erosion_control,hedge,host_plant,keystone_species,soil_builder,riparian_filter,wildlife_habitat,windbreak",
-    "bloom_period": "Apr-May",
+    "bloom_period": "May–June",
     "fruit_period": "Jun-Jul",
     "edible_parts": "",
     "deciduous_evergreen": "deciduous",
@@ -18664,7 +18797,7 @@
     "plant_type": "sedge",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "spacing_m": "0.4",
     "mature_height_m": "0.7",
@@ -18942,7 +19075,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/261660005/medium.jpg",
+    "image_attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Self-heal",
@@ -19158,7 +19294,10 @@
     "crown_clear": 0.0,
     "leaf_color": "#768073",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 538637816, 154207389, 301972367, 407179734, 430159382, 436527640, 547708711, 546637999 (read V5.19)"
+    "leaf_data_citation": "iNaturalist photographs 538637816, 154207389, 301972367, 407179734, 430159382, 436527640, 547708711, 546637999 (read V5.19)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/301972367/medium.jpeg",
+    "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Showy Aster",
@@ -19435,7 +19574,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": "pink,purple"
+    "flower_colours": "pink,purple",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/182137257/medium.jpg",
+    "image_attribution": "(c) Alina Martin, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Showy Milkweed",
@@ -19801,7 +19943,7 @@
     "mature_height_m": "4",
     "native_region": "Western Canada",
     "permaculture_uses": "bird_food,nitrogen_fixer,wildlife_habitat,windbreak",
-    "bloom_period": "May",
+    "bloom_period": "April–May",
     "fruit_period": "August–September",
     "edible_parts": "fruit",
     "deciduous_evergreen": "deciduous",
@@ -19973,7 +20115,6 @@
     "years_to_maturity": 5,
     "growth_curve": "fast_early",
     "ab_ecoregion": "zone_prairies",
-    "has_thorns": 1,
     "price_low_cad": 25,
     "price_high_cad": 50,
     "availability_class": "garden_centre",
@@ -20012,7 +20153,7 @@
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "7",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "0.15",
     "native_region": "Western Canada",
@@ -20223,7 +20364,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
     "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "1.0",
     "mature_height_m": "0.6",
     "native_region": "Boreal Canada, Eastern and Western woodland",
@@ -20511,7 +20652,10 @@
     "stem_leaf_nodes": 16,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 727465487, 188390113, 308590723, 520933155, 9307981, 136152034, 48639932, 42761085 (read V3.48)",
-    "leaf_color": "#5f9045"
+    "leaf_color": "#5f9045",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Stinging nettle: the stinging hairs, in the mouth and on the skin (Pet Poison Helpline: https://www.petpoisonhelpline.com/poison/stinging-nettle/; NC State Extension)"
   },
   {
     "common_name": "Slender Wheatgrass",
@@ -21071,7 +21215,7 @@
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "8",
     "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.5",
     "mature_height_m": "0.9",
     "native_region": "Eastern and Central Canada, woodland understory",
@@ -21261,7 +21405,10 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/548647033/medium.jpg",
     "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
     "image_license": "cc-by",
-    "leaf_color": "#6a8f4e"
+    "leaf_color": "#6a8f4e",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Sneezeweed: sesquiterpene lactones, harmful in quantity; poisonous to dogs (US Forest Service: https://www.fs.usda.gov/wildflowers/plant-of-the-week/helenium_autumnale_autumnale.shtml; NC State Extension)"
   },
   {
     "common_name": "Soapweed Yucca",
@@ -21336,7 +21483,11 @@
     "leaf_color": "#6f7969",
     "woody_stems": 2,
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 580762882, 266310669, 598272694, 45358336, 635174546, 250180552, 257467289, 257467322 (read V5.19)"
+    "leaf_data_citation": "iNaturalist photographs 580762882, 266310669, 598272694, 45358336, 635174546, 250180552, 257467289, 257467322 (read V5.19)",
+    "toxicity_pets": "low",
+    "toxicity_humans": "",
+    "safety_source": "Soapweed yucca: saponins, vomiting in dogs and cats (NC State Extension: https://plants.ces.ncsu.edu/plants/yucca-glauca/; ASPCA, Yucca spp.). Alberta Health lists yucca as not poisonous to people",
+    "has_thorns": 1
   },
   {
     "common_name": "Spear-leaved Arnica",
@@ -21401,7 +21552,13 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Arnica: Alberta's and British Columbia's health pages call arnica poisonous to swallow, and mean the European one, which can be fatal (https://www.healthlinkbc.ca/healthwise/arnica); the US Forest Service says Arnica cordifolia can be toxic. How strong the native ones are has not been shown",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606351700/medium.jpg",
+    "image_attribution": "no rights reserved, uploaded by jonnytoste",
+    "image_license": "cc0"
   },
   {
     "common_name": "Spike Trisetum",
@@ -21802,7 +21959,7 @@
     "plant_type": "herb",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade,full_shade",
     "water_needs": "low,medium",
     "spacing_m": "0.3",
     "mature_height_m": "0.4",
@@ -21950,7 +22107,7 @@
     "mature_height_m": "0.5",
     "native_region": "Western Canada",
     "permaculture_uses": "pollinator",
-    "bloom_period": "June–July",
+    "bloom_period": "June–August",
     "fruit_period": "",
     "edible_parts": "",
     "deciduous_evergreen": "herbaceous",
@@ -22018,7 +22175,7 @@
     "mature_height_m": "1",
     "native_region": "Western Canada",
     "permaculture_uses": "bird_food,keystone_species,pollinator,wildlife_habitat",
-    "bloom_period": "August–September",
+    "bloom_period": "July–September",
     "fruit_period": "",
     "edible_parts": "",
     "deciduous_evergreen": "herbaceous",
@@ -22361,8 +22518,8 @@
     "plant_type": "groundcover",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "8",
-    "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "sun_requirement": "partial_shade,full_shade",
+    "water_needs": "medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "0.1",
     "native_region": "North America and Eurasia",
@@ -22440,7 +22597,7 @@
     "mature_height_m": "0.9",
     "native_region": "Northern and Western Canada, riparian and moist meadows",
     "permaculture_uses": "erosion_control,groundcover,nesting_material,ornamental,wildlife_habitat",
-    "bloom_period": "Jun-Jul",
+    "bloom_period": "May–July",
     "fruit_period": "Jul-Aug",
     "edible_parts": "",
     "deciduous_evergreen": "herbaceous",
@@ -22995,7 +23152,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low",
+    "water_needs": "low,medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "0.6",
     "native_region": "Western Canada and northern North America",
@@ -23071,7 +23228,7 @@
     "plant_type": "tree",
     "hardiness_zone_min": "1",
     "hardiness_zone_max": "6",
-    "sun_requirement": "full_sun,partial_shade",
+    "sun_requirement": "full_sun",
     "water_needs": "medium,high",
     "spacing_m": "4",
     "mature_height_m": "20",
@@ -23167,7 +23324,6 @@
     "years_to_maturity": 3,
     "growth_curve": "fast_early",
     "ab_ecoregion": "zone_prairies",
-    "has_thorns": 1,
     "price_low_cad": 25,
     "price_high_cad": 50,
     "availability_class": "rare",
@@ -23499,7 +23655,6 @@
     "years_to_maturity": 2,
     "growth_curve": "steady",
     "ab_ecoregion": "riparian",
-    "has_thorns": 1,
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "rare",
@@ -23528,7 +23683,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/705057257/medium.jpg",
+    "image_attribution": "(c) Jo Roberts, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Trembling Aspen",
@@ -23536,7 +23694,7 @@
     "plant_type": "tree",
     "hardiness_zone_min": "1",
     "hardiness_zone_max": "7",
-    "sun_requirement": "full_sun,partial_shade",
+    "sun_requirement": "full_sun",
     "water_needs": "low,medium",
     "spacing_m": "5",
     "mature_height_m": "20",
@@ -23660,7 +23818,10 @@
     "renamed_from": "Deschampsia caespitosa, Deschampsia cespitosa subsp. cespitosa",
     "renamed_authority": "VASCAN v37.17 (dwca-vascan-v37.17.zip): accepted at species rank; the checklist carries no subsp. cespitosa.",
     "renamed_on": "2026-09-12",
-    "native_provinces_source": "flora"
+    "native_provinces_source": "flora",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/555191146/medium.jpg",
+    "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Tufted Tall Manna Grass",
@@ -23723,7 +23884,7 @@
     "plant_type": "sedge",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "6",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade,full_shade",
     "water_needs": "medium,high",
     "spacing_m": "0.4",
     "mature_height_m": "0.8",
@@ -23849,7 +24010,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Arnica: Alberta's and British Columbia's health pages call arnica poisonous to swallow, and mean the European one, which can be fatal (https://www.healthlinkbc.ca/healthwise/arnica); the US Forest Service says Arnica cordifolia can be toxic. How strong the native ones are has not been shown"
   },
   {
     "common_name": "Twinflower",
@@ -24061,7 +24225,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/222101751/medium.jpg",
+    "image_attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Variegated Horsetail",
@@ -24282,7 +24449,7 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
+    "sun_requirement": "full_sun,partial_shade",
     "water_needs": "medium,high",
     "soil_ph_min": "4.5",
     "soil_ph_max": "7.0",
@@ -24346,7 +24513,10 @@
     "flower_colours": "",
     "leaf_color": "#4f8a3e",
     "fruit_form": "berry",
-    "fruit_color": "#cc3f33"
+    "fruit_color": "#cc3f33",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Water arum: calcium oxalate crystals, burning mouth (NC State Extension: https://plants.ces.ncsu.edu/plants/calla-palustris/; Alberta Agriculture, Poisonous Outdoor Plants)"
   },
   {
     "common_name": "Water Birch",
@@ -24717,7 +24887,7 @@
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
     "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.2",
     "mature_height_m": "0.3",
     "native_region": "Western Canada",
@@ -25142,7 +25312,7 @@
     "mature_height_m": "1",
     "native_region": "Western Canada",
     "permaculture_uses": "bird_food,groundcover,host_plant,wildlife_habitat",
-    "bloom_period": "June–July",
+    "bloom_period": "June–August",
     "fruit_period": "September",
     "edible_parts": "",
     "deciduous_evergreen": "deciduous",
@@ -25423,7 +25593,10 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/704147067/medium.jpg",
     "image_attribution": "(c) Kerstin Reifenrath, some rights reserved (CC BY)",
     "image_license": "cc-by",
-    "leaf_color": "#5f8a46"
+    "leaf_color": "#5f8a46",
+    "toxicity_pets": "high",
+    "toxicity_humans": "",
+    "safety_source": "Wood lily: kidney failure in cats, often fatal; dogs are not known to be harmed (US FDA; Pet Poison Helpline; ASPCA: https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/wood-lily)"
   },
   {
     "common_name": "Mountain Death Camas (White Camas)",
@@ -25562,7 +25735,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/411262165/medium.jpeg",
+    "image_attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "White Geranium",
@@ -25571,7 +25747,7 @@
     "hardiness_zone_min": "3",
     "hardiness_zone_max": "7",
     "sun_requirement": "full_sun,partial_shade",
-    "water_needs": "low,medium",
+    "water_needs": "medium,high",
     "spacing_m": "0.3",
     "mature_height_m": "0.6",
     "native_region": "Western Canada",
@@ -25991,7 +26167,7 @@
     "mature_height_m": "1.2",
     "native_region": "Central and Western Canada",
     "permaculture_uses": "bird_food,hedge,medicinal,pollinator,soil_builder,wildlife_habitat",
-    "bloom_period": "Apr-May",
+    "bloom_period": "April–June",
     "fruit_period": "Jul-Aug",
     "edible_parts": "berries,leaves",
     "deciduous_evergreen": "deciduous",
@@ -26129,7 +26305,10 @@
     "stem_leaf_nodes": 40,
     "leaf_data_source": "photo",
     "leaf_data_citation": "iNaturalist photographs 49107299, 49107304, 463227819, 301976198, 255316570, 49107303, 14428, 516779906 (read V3.48)",
-    "leaf_color": "#7a9470"
+    "leaf_color": "#7a9470",
+    "toxicity_pets": "",
+    "toxicity_humans": "low",
+    "safety_source": "Wild blue flax: cyanide in the raw seeds, gone when they are cooked (NC State Extension: https://plants.ces.ncsu.edu/plants/linum-lewisii/)"
   },
   {
     "common_name": "Wild Chives",
@@ -26143,7 +26322,7 @@
     "mature_height_m": "0.3",
     "native_region": "Western Canada",
     "permaculture_uses": "pollinator",
-    "bloom_period": "June–July",
+    "bloom_period": "June–August",
     "fruit_period": "",
     "edible_parts": "leaves,flowers",
     "deciduous_evergreen": "herbaceous",
@@ -26168,9 +26347,9 @@
     "years_to_maturity": 1,
     "growth_curve": "fast_early",
     "ab_ecoregion": "zone_prairies",
-    "toxicity_pets": "low",
+    "toxicity_pets": "high",
     "toxicity_humans": "",
-    "safety_source": "Wild onion/chives: ASPCA toxic to pets (hemolytic anemia); edible for people",
+    "safety_source": "Wild onion/chives: destroys red blood cells in cats and dogs, can be fatal in quantity (Merck Veterinary Manual, Allium spp.: https://www.merckvetmanual.com/toxicology/food-hazards/garlic-and-onion-allium-spp-toxicosis-in-animals; ASPCA, chives); edible for people",
     "price_low_cad": 8,
     "price_high_cad": 16,
     "availability_class": "big_box",
@@ -26278,7 +26457,10 @@
     "leaf_color": "#6d8a3d",
     "leaf_surface": "glossy",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 106791759, 97085901, 600989605, 61757810, 618579755, 359406263, 385506969, 707780611 (read V5.19)"
+    "leaf_data_citation": "iNaturalist photographs 106791759, 97085901, 600989605, 61757810, 618579755, 359406263, 385506969, 707780611 (read V5.19)",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Clematis: protoanemonin, burns the mouth, vomiting (ASPCA, Clematis spp.: https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/clematis; Ontario Poison Centre)"
   },
   {
     "common_name": "Wild Gooseberry",
@@ -26591,7 +26773,10 @@
     "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/302589716/medium.jpeg",
     "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
     "image_license": "cc-by",
-    "leaf_color": "#6a9a4e"
+    "leaf_color": "#6a9a4e",
+    "toxicity_pets": "low",
+    "toxicity_humans": "",
+    "safety_source": "Mint: essential oils, vomiting and diarrhea after a large meal of it (ASPCA, Mentha sp.: https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/mint)"
   },
   {
     "common_name": "Wild Raspberry",
@@ -27059,7 +27244,7 @@
     "mature_height_m": "0.8",
     "native_region": "Prairie and semi-arid Western Canada",
     "permaculture_uses": "erosion_control,hedge,ornamental,wildlife_habitat,windbreak",
-    "bloom_period": "May-Jun",
+    "bloom_period": "June–August",
     "fruit_period": "Aug-Oct",
     "edible_parts": "",
     "deciduous_evergreen": "semi-evergreen",
@@ -27601,7 +27786,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112436487/medium.jpeg",
+    "image_attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "common_name": "Yellow Avens",
@@ -27609,8 +27797,8 @@
     "plant_type": "wildflower",
     "hardiness_zone_min": "2",
     "hardiness_zone_max": "7",
-    "sun_requirement": "partial_shade,full_shade",
-    "water_needs": "low,medium",
+    "sun_requirement": "full_sun,partial_shade",
+    "water_needs": "medium,high",
     "soil_ph_min": "5.5",
     "soil_ph_max": "7.5",
     "mature_height_m": "0.9",
@@ -28300,7 +28488,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/137050990/medium.jpg",
+    "image_attribution": "no rights reserved, uploaded by noam_chimpsky",
+    "image_license": "cc0"
   },
   {
     "common_name": "Yellow Pond-lily",
@@ -28721,7 +28912,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/132742291/medium.jpg",
+    "image_attribution": "no rights reserved, uploaded by jon_ferreira",
+    "image_license": "cc0"
   },
   {
     "common_name": "Scarlet Globemallow",
@@ -28786,7 +28980,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/398505409/medium.jpg",
+    "image_attribution": "no rights reserved, uploaded by kallummcdonald",
+    "image_license": "cc0"
   },
   {
     "common_name": "Bastard Toadflax",
@@ -29000,7 +29197,13 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "toxicity_pets": "",
+    "toxicity_humans": "low",
+    "safety_source": "Woolly groundsel: pyrrolizidine alkaloids, which harm the liver in quantity (USDA NRCS plant guide: https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_paca15.pdf)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/717743/medium.jpg",
+    "image_attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+    "image_license": "cc-by-sa"
   },
   {
     "common_name": "Tufted Fleabane",
@@ -29014,7 +29217,7 @@
     "mature_height_m": "0.15",
     "native_region": "Dry grassland, gravelly slopes and badlands (AB, SK)",
     "permaculture_uses": "pollinator,groundcover,erosion_control",
-    "bloom_period": "June–July",
+    "bloom_period": "June–August",
     "fruit_period": "July–August",
     "edible_parts": "",
     "deciduous_evergreen": "herbaceous",
@@ -29066,7 +29269,10 @@
     "flower_data_citation": "",
     "flower_colour_source": "photo",
     "native_provinces_source": "flora",
-    "flower_colours": ""
+    "flower_colours": "",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/548730162/medium.jpg",
+    "image_attribution": "(c) mfeaver, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "hardiness_zone_min": "3",
@@ -29128,7 +29334,10 @@
     "woody_stems": 3,
     "leaf_color": "#688e54",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 242824297, 170702592, 518940393, 428684596, 681313973, 353085008, 637615164, 509363097 (read V5.17)"
+    "leaf_data_citation": "iNaturalist photographs 242824297, 170702592, 518940393, 428684596, 681313973, 353085008, 637615164, 509363097 (read V5.17)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/30609383/medium.png",
+    "image_attribution": "(c) Colin Croft, some rights reserved (CC BY), uploaded by Colin Croft",
+    "image_license": "cc-by"
   },
   {
     "hardiness_zone_min": "3",
@@ -29190,7 +29399,10 @@
     "woody_stems": 1,
     "leaf_color": "#6d8a42",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 296800435, 651392303, 351564397, 38297204, 281695816, 175475117, 102950100, 194091429 (read V5.17)"
+    "leaf_data_citation": "iNaturalist photographs 296800435, 651392303, 351564397, 38297204, 281695816, 175475117, 102950100, 194091429 (read V5.17)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/296800435/medium.jpeg",
+    "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "hardiness_zone_min": "3",
@@ -29252,7 +29464,10 @@
     "woody_stems": 3,
     "leaf_color": "#638250",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 588919431, 258061752, 153179944, 153175152, 381922879, 273820598, 398627915 (read V5.17)"
+    "leaf_data_citation": "iNaturalist photographs 588919431, 258061752, 153179944, 153175152, 381922879, 273820598, 398627915 (read V5.17)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/588919431/medium.jpg",
+    "image_attribution": "(c) Dave Eslinger, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "hardiness_zone_min": "2",
@@ -29315,7 +29530,10 @@
     "woody_stems": 2,
     "leaf_color": "#647f3c",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 618201824, 353461945, 604317932, 621186559, 426551311, 281704202, 486113480, 359397818 (read V5.17)"
+    "leaf_data_citation": "iNaturalist photographs 618201824, 353461945, 604317932, 621186559, 426551311, 281704202, 486113480, 359397818 (read V5.17)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/281704202/medium.jpg",
+    "image_attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   },
   {
     "hardiness_zone_min": "2",
@@ -29459,7 +29677,13 @@
     "limb_habit": "ascending",
     "leaf_color": "#75836a",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 630238520, 623222316, 116149234, 559055635, 168435448, 202484473, 171263625, 359531306 (read V5.16)"
+    "leaf_data_citation": "iNaturalist photographs 630238520, 623222316, 116149234, 559055635, 168435448, 202484473, 171263625, 359531306 (read V5.16)",
+    "toxicity_pets": "low",
+    "toxicity_humans": "low",
+    "safety_source": "Juniper: the berries upset the stomach, large amounts the kidneys (University of California Agriculture and Natural Resources, Juniperus spp.: https://ucanr.edu/site/plant-safely-drought-tolerant-landscapes/juniperus-spp; Children's Hospital of Philadelphia poison centre)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/171263625/medium.jpeg",
+    "image_attribution": "no rights reserved, uploaded by darylnolan",
+    "image_license": "cc0"
   },
   {
     "hardiness_zone_min": "2",
@@ -29521,6 +29745,9 @@
     "limb_habit": "ascending",
     "leaf_color": "#6f9040",
     "leaf_data_source": "photo",
-    "leaf_data_citation": "iNaturalist photographs 444313296, 210352395, 262470616, 60673620, 12192109, 12192107, 661687534, 260412410 (read V5.02)"
+    "leaf_data_citation": "iNaturalist photographs 444313296, 210352395, 262470616, 60673620, 12192109, 12192107, 661687534, 260412410 (read V5.02)",
+    "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/262470616/medium.jpeg",
+    "image_attribution": "(c) Tom Norton, some rights reserved (CC BY)",
+    "image_license": "cc-by"
   }
 ]

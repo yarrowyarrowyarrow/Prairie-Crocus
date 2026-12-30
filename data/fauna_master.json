@@ -3840,9 +3840,9 @@
   "range_notes": "Digger wasps. S. ichneumoneus was already reviewed as native in curate_introduced.",
   "icon": "🪲",
   "description": "Digger wasps. S. ichneumoneus was already reviewed as native in curate_introduced.",
-  "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/572111965/medium.jpg",
-  "image_attribution": "(c) Daughter Dad, some rights reserved (CC BY)",
-  "image_license": "cc-by"
+  "image_url": "",
+  "image_attribution": "",
+  "image_license": ""
  },
  {
   "scientific_name": "Strymon melinus",
@@ -8595,19 +8595,6 @@
   "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/82818778/medium.jpg",
   "image_attribution": "no rights reserved",
   "image_license": "cc0"
- },
- {
-  "scientific_name": "Helina evecta",
-  "common_name": "Helina evecta",
-  "taxon": "other_insect",
-  "ab_native": 1,
-  "native_provinces": "AB,SK",
-  "range_notes": "Muscid flies, native.",
-  "icon": "🪲",
-  "description": "Muscid flies, native.",
-  "image_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97310287/medium.jpg",
-  "image_attribution": "(c) Mike Kerry, some rights reserved (CC BY)",
-  "image_license": "cc-by"
  },
  {
   "scientific_name": "Heliothis phloxiphaga",

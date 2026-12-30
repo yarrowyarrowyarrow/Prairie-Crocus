@@ -1100,6 +1100,35 @@ class TestARenameReachesTheCacheToo(unittest.TestCase):
         from scripts.rename_taxon import BY_SCIENTIFIC
         self.assertIn("fetched/plant_occurrences.json", BY_SCIENTIFIC)
 
+    def test_the_rename_tool_knows_every_file_kept_by_plant_name(self):
+        """V5.24 (F545): the Highbush Cranberry was filed anew, and three of
+        the fetched files kept its old name, so the script that chooses the
+        photographs passed it by without a word. Every file under ``data/``
+        that is a map of plants is one the tool carries, and names no plant
+        that has gone, but for the maps' few of what was taken out."""
+        import pathlib
+
+        from scripts import rename_taxon as rn
+        root = pathlib.Path(__file__).parent.parent / "data"
+        catalogue = {row["scientific_name"] for row in json.loads(
+            (root / "plants_master.json").read_text(encoding="utf-8"))}
+        carried = {**{name: "species" for name in rn.BY_SCIENTIFIC},
+                   **rn.KEYED_BY_NAME, rn.NATIVITY: "results"}
+        found = {}
+        for path in sorted(root.rglob("*.json")):
+            blob = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(blob, dict):
+                continue
+            for under, held in [("", blob), *blob.items()]:
+                if isinstance(held, dict) \
+                        and len(catalogue.intersection(held)) >= 100:
+                    name = path.relative_to(root).as_posix()
+                    found[name] = under
+                    if under != "species":
+                        self.assertEqual(sorted(set(held) - catalogue), [],
+                                         name)
+        self.assertEqual(found, carried)
+
     def test_the_cache_speaks_the_catalogues_names(self):
         """The other direction, as a warning rather than a hard rule: a cached
         name that is not a catalogue name is either a rename that has not

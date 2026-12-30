@@ -448,9 +448,19 @@ class TestImageSchema(unittest.TestCase):
         self.assertIn("image_attribution", rec)
 
     def test_has_image_only_filter(self):
-        """The 'Photo' browser filter narrows to plants with an image_url."""
-        from src.db.plants import search_plants
+        """The 'Photo' browser filter narrows to plants with an image_url.
+
+        Every plant has had one since V5.24, so the test takes one away: a
+        filter that let everything through would otherwise pass."""
+        from src.db.plants import get_connection, search_plants
         all_plants = search_plants()
+        conn = get_connection()
+        try:
+            conn.execute("UPDATE plants SET image_url = '' WHERE id = ?",
+                         (all_plants[0]["id"],))
+            conn.commit()
+        finally:
+            conn.close()
         with_photo = search_plants(has_image_only=True)
         self.assertTrue(0 < len(with_photo) < len(all_plants))
         self.assertTrue(

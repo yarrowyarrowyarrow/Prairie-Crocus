@@ -27,6 +27,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -233,8 +234,16 @@ class TestReadSynthesis(unittest.TestCase):
         cov = photos.coverage()
         self.assertGreater(cov["by_slot"]["flower"], 250,
                            "the legacy image_url column was not carried across")
-        self.assertGreater(len(cov["missing"]), 0,
-                           "the gap should be counted, not zero")
+
+    def test_a_plant_with_no_photograph_is_counted(self):
+        """Every plant has had one since V5.24 (F545), so the gap is made here."""
+        conn = get_connection()
+        conn.execute("DELETE FROM plant_photos WHERE scientific_name = ?",
+                     (_SCI,))
+        conn.commit()
+        conn.close()
+        self.addCleanup(_reseed)
+        self.assertIn(_SCI, photos.coverage()["missing"])
 
     def test_image_url_prefers_a_persons_own_photo(self):
         """Their whole plant leads over the shipped flower (V3.35: by being
@@ -323,9 +332,20 @@ class TestCoverageReport(unittest.TestCase):
     def test_missing_photos_are_warnings_not_errors(self):
         """A missing photograph is a gap in the work, not a defect in the data:
         the app renders fine without one, and a red gate nobody can fix in a
-        commit gets ignored. What it must not be is invisible."""
-        from src.data_quality import validate_photo_coverage   # noqa: PLC0415
-        errors, warnings = validate_photo_coverage()
+        commit gets ignored. What it must not be is invisible. (Every plant
+        has had one since V5.24, so one plant's are taken away here.)"""
+        from src import data_quality                          # noqa: PLC0415
+        real = data_quality._load_json_list
+
+        def without_one(path):
+            rows = real(path)
+            if path.name == "plant_photos.json":
+                return [r for r in rows if r["scientific_name"] != _SCI]
+            return [dict(r, image_url="") if r.get("scientific_name") == _SCI
+                    else r for r in rows]
+
+        with mock.patch.object(data_quality, "_load_json_list", without_one):
+            errors, warnings = data_quality.validate_photo_coverage()
         self.assertEqual(errors, [])
         self.assertTrue(any("no photograph" in w for w in warnings),
                         "the coverage gap stopped being reported")

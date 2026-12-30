@@ -129,7 +129,7 @@ MORPHOLOGY = {
     "Vaccinium myrtillus":     ("ovate", 2.0, "alternate", "#6e6a4a", "#b5402e", "decurrent"),
     "Vaccinium uliginosum":    ("obovate", 2.5, "alternate", "#6a5a48", "#b0402e", "decurrent"),
     "Viburnum edule":          ("lobed", 8.0, "opposite", "#75695c", "#c04a2e", "multi_stem"),
-    "Viburnum opulus":         ("lobed", 10.0, "opposite", "#75695c", "#b8402e", "multi_stem"),
+    "Viburnum opulus var. americanum": ("lobed", 10.0, "opposite", "#75695c", "#b8402e", "multi_stem"),
     "Yucca glauca":            ("linear", 50.0, "basal", "#8a8570", "", "rosette"),
 }
 

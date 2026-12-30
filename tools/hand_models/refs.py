@@ -103,6 +103,9 @@ def main(argv=None) -> int:
               f"ticked {', '.join(new.get('wrong') or []) or 'nothing'}; note: {new.get('note') or 'none'}")
     picks = {r["data"]["sci"]: (r["id"], r["data"]) for r in records}
     candidates = json.loads((ROOT / "data" / "fetched" / "photo_candidates.json").read_text(encoding="utf-8"))
+    # A variety is asked for by the name the viewer knows its model by as well (V5.24).
+    for name in [n for n in candidates if len(n.split()) > 2]:
+        candidates.setdefault(" ".join(name.split()[:2]), candidates[name])
     out = Path(argv[1])
     out.mkdir(parents=True, exist_ok=True)
     index_path = out / "index.json"

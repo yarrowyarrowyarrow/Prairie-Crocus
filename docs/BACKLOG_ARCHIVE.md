@@ -455,6 +455,16 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.24
+
+*[The plan](plans/V5.24-facts-with-a-source.md). F539, F540, F541, F543 to F548 and F550 came with the owner's note of 30 December 2026 ("Also look at data jobs
+left to do, like facts that need verification or a source") and had no rows; F541 took most of F248's, F543 the second of the use test's three figures, and F545 the plants' half of F257's.
+F547 is the page that counts what is left, F549 its row.*
+
+| Job | What was left |
+|---|---|
+| ~~**F385 Highbush Cranberry's native name**~~ | ✅ **Shipped in V5.24** ([plan](plans/V5.24-facts-with-a-source.md#the-highbush-cranberry-f385)): *Viburnum opulus* var. *americanum*. *As it stood:* The owner said yes (V4.39) to filing it as the native variety, not plain *Viburnum opulus*, which the European shrub shares. `rename_taxon.py` clears nativity until VASCAN answers for the variety's name, which a cloud session could not reach: run the steps in [the V4.39 plan](plans/V4.39-seventeen-not-native-here.md#f385--highbush-cranberrys-name-held) on a machine that can |
+
 ### Shipped in V5.23
 
 *[The plan](plans/V5.23-the-second-parks-beds-closer.md). F538 (the second example park's beds in the ground, closer together) came with the owner's note

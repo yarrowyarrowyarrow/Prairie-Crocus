@@ -3,8 +3,8 @@
     "region": "Edmonton (Aspen Parkland — central)",
     "centroid": [53.55, -113.49],
     "annual_mm": 455.7,
-    "monthly_mm": [22.5, 13.8, 16.1, 26.5, 49.3, 87.1, 91.7, 69.0, 43.4, 21.0, 16.8, 14.5],
-    "notes": "Environment Canada 1981-2010 climate normal (Edmonton City Centre Airport). Representative of central Alberta parkland."
+    "monthly_mm": [21.7, 12.0, 15.8, 28.8, 46.1, 77.5, 93.8, 61.9, 43.5, 21.7, 18.0, 15.0],
+    "notes": "Environment Canada 1981-2010 climate normal (Edmonton City Centre Airport, climate ID 3012208). Representative of central Alberta parkland. The months were read again in V5.24 (F543): the twelve given before added up to 471.7."
   },
   {
     "region": "Calgary (Foothills / Fescue Grassland)",

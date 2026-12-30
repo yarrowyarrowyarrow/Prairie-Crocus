@@ -1698,6 +1698,18 @@ These need your yard, your PC's network or a phone call. No screen in a session 
   - Should see: their figure inside the app's range. The line under the form and on the map is the stone alone; Design → Overview → *What it will take* has it brought to you.
   - Wrong if: it falls outside. Write which yard, what it asked for a cubic yard of each, and for a load. The app's prices were read through a search engine's summaries of ten yards' pages in December 2026; nobody rang one.
   - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F534)
+- [ ] **Open [the poison table](plans/V5.24/poison-and-thorns.md) → pick five plants you know, the Western Wood Lily and the Nodding Onion among them → follow a link of each.**
+  - Should see: a page that names the plant, or its whole genus, as harmful to those the app says ("Poisonous to pets if eaten", "Low poison risk to people").
+  - Wrong if: the page is about another plant, calls it harmless, or is graver than the app. Write the plant and the link. Every one was read through a search engine in December 2026; no session could open the pages.
+  - From: [V5.24](plans/V5.24-facts-with-a-source.md) (F541)
+- [ ] **Open [the light, soil and flowering months](plans/V5.24/light-soil-and-months.md) → pick five plants you have grown or know from the ravine.**
+  - Should see: the light, the soil and the months you would say yourself; Trembling Aspen in full sun, Silverweed in average to moist soil.
+  - Wrong if: a plant you know flowers in another month here, or stands happily where its row says it will not. Say which: a gardener's own yard outweighs a list from elsewhere.
+  - From: [V5.24](plans/V5.24-facts-with-a-source.md) (F548, F550)
+- [ ] **Open [the 51 plants' photographs](plans/V5.24/photographs.md) → follow the links of the ones you know.**
+  - Should see: the plant it is named for, and a picture you would want a stranger to know it by. They lead those plants' pages on the website.
+  - Wrong if: it is another plant, or a poor picture of the right one. Write the plant; each has others to lead with. A session chose them, and no botanist has looked.
+  - From: [V5.24](plans/V5.24-facts-with-a-source.md) (F545)
 - [ ] **Your own yard open → Placement tab → Yard → Already here → Scan this area → compare the trees and buildings it finds with what stands in your yard.**
   - Should see: your trees and buildings, at about their heights. Every measurement behind the scan was made on public neighbourhoods; no session knows where your yard is.
   - Wrong if: a tree is missed, a conifer and a leafy tree are swapped, or a height is far off. Write how long the scan took on your connection (in the container a first scan fetched about 20 MB in 3 s).

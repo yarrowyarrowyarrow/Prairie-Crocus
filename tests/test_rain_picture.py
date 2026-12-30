@@ -75,11 +75,15 @@ class TheYear(unittest.TestCase):
     def test_it_says_itself_month_by_month(self):
         year = self._card(self.normal).year
         self.assertIn("January: 22 mm, all of it snow", year.accessibleName())
-        self.assertIn("June: 87 mm of rain", year.accessibleName())
+        june = self.normal["monthly_rain_mm"][5]
+        self.assertIn(f"June: {june:.0f} mm of rain", year.accessibleName())
         year.grab()                                       # (drawn: its places)
         said = [words for _rect, words in year._zones]
         self.assertEqual(len(said), 12)
-        self.assertEqual(said[3], "April: 26 mm, 12 of it snow")
+        rain, snow = (self.normal[k][3]
+                      for k in ("monthly_rain_mm", "monthly_snow_mm"))
+        self.assertEqual(said[3],
+                         f"April: {rain + snow:.0f} mm, {snow:.0f} of it snow")
 
     def test_the_snow_lies_on_the_rain_and_january_is_all_snow(self):
         """Read off the picture: up the middle of a month's column, blue and

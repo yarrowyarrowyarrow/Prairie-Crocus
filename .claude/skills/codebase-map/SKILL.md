@@ -96,7 +96,7 @@ the specialist skill (see "Deeper dives" at the bottom).
 | `docs/USER_GUIDE.md` | 5-minute tour of the controls. |
 | `docs/3D_SPRITES.md` | Catalogue of procedural 3D plant sprites/archetypes, the live gallery, and the flower-tuning bench. |
 | `docs/review.md` | Priorities/history primer for deep-dive code reviews. |
-| `docs/DATA_GAPS.md` | Known seed-data gaps — the Generate Design goals, and the photo/provenance gaps (F70). |
+| `docs/DATA_GAPS.md` | Which facts have a source and which do not: its first part is counted from the data (`python scripts/where_facts_stand.py --write`), the rest is how each gap was found. |
 
 ## Data, scripts, tests
 

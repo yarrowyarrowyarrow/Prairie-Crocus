@@ -99,10 +99,15 @@ def _load(path: Path, default):
 def rows_by_name() -> dict:
     """``{scientific name: row}`` of everything the viewer draws a body of its
     own for: the catalogue's plants, and the fruit trees a yard can hold
-    (``data/fruit_trees.json``, V5.21), which are no plants of the catalogue."""
+    (``data/fruit_trees.json``, V5.21), which are no plants of the catalogue.
+    A row filed as a variety is found by its genus and species as well (V5.24),
+    which is the name the viewer knows its model by."""
     from src import fruit_trees
-    return {r["scientific_name"]: r
+    rows = {r["scientific_name"]: r
             for r in (*_load(MASTER, []), *fruit_trees.trees())}
+    for name in [n for n in rows if len(n.split()) > 2 and "'" not in n]:
+        rows.setdefault(" ".join(name.split()[:2]), rows[name])
+    return rows
 
 
 def plants(args) -> list:

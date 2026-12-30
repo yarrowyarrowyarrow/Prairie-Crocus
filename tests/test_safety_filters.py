@@ -72,6 +72,20 @@ class TestSafetyFilters(unittest.TestCase):
         self.assertEqual(named - here, {"Tanacetum vulgare",
                                         "Ribes hirtellum"})
 
+    def test_the_spreaders_that_wait_are_said_nowhere_yet(self):
+        """F542 (V5.24): looked up, with their sources, and waiting for the
+        owner. Each is a habit the catalogue knows, of a plant with nothing
+        recorded, so that a yes is a matter of moving the rows."""
+        from scripts import apply_safety_tags as tags
+        from src.data_quality import SPREAD_HABITS
+        self.assertLessEqual(set(tags._SPREAD_WAITING.values()), SPREAD_HABITS - {""})
+        with open(tags._FILES[0], encoding="utf-8") as fh:
+            said = {tags._species_key(r["scientific_name"]): r.get("spread_habit")
+                    for r in json.load(fh)}
+        self.assertEqual({n for n in tags._SPREAD_WAITING if said.get(n)}, set())
+        self.assertEqual(set(tags._SPREAD_WAITING) & set(tags._SPREAD_BY_SPECIES),
+                         set())
+
     def test_an_anemone_is_an_anemone_whatever_its_genus(self):
         for name in ("Canada Anemone", "Cut-leaved Anemone", "Prairie Crocus"):
             row = search_plants(query=name)[0]

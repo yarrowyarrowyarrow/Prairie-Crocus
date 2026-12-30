@@ -62,7 +62,7 @@ class TheBudget(unittest.TestCase):
         self.assertEqual(months, tuple(pack.climate["monthly_precip_mm"]))
         self.assertEqual(source, f"{pack.climate['station']} normal, "
                                  f"{pack.climate['period']}")
-        self.assertAlmostEqual(sum(months[4:9]), 340.5)
+        self.assertAlmostEqual(sum(months[4:9]), 322.8)
         site = {"rainfall": {"monthly_mm": [20.0] * 12,
                              "source": "ERA5-Land 1991–2020"}}
         months, source = wb.rainfall(site)
@@ -110,7 +110,7 @@ class ThePage(unittest.TestCase):
     def test_the_sites_rainfall_changes_the_rain_line(self):
         edmonton = self._page()
         # The source has its own line since V3.55 (it ended in ")))").
-        self.assertIn("340 mm May–Sep<br>", edmonton)
+        self.assertIn("323 mm May–Sep<br>", edmonton)
         self.assertIn("Edmonton City Centre A normal", edmonton)
         site = self._page({"rainfall": {"monthly_mm": [10.0] * 12,
                                         "source": "ERA5-Land"}})

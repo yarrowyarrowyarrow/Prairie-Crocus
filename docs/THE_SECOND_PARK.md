@@ -87,7 +87,7 @@ a yard that wants one.
 | Plants, at a nursery | $23,904 to $48,906 | $24,823 to $50,744 |
 | Structures | $3,835 to $28,310 | $4,675 to $35,820 |
 | Gravel underfoot, 15 cm deep, delivered | $5,458 to $9,587 for 385 m²; its flagstone circle has no price here | $6,545 to $11,492 for 466 m² |
-| A dry week in the first summer | 16,360 L | 17,150 L |
+| A dry week in the first summer | 17,220 L | 18,110 L |
 | Hours a year, once filled in | 434 to 901 | 341 to 709 |
 
 **The hours are not really fewer.** The app counts a raised bed's own gardening, about 12 hours a year for one this size, and

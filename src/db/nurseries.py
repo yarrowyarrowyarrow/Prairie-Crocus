@@ -124,15 +124,21 @@ def access_label(n: dict) -> str:
     """A human, non-distance-shaming way to describe how to reach a supplier —
     societies lead with their sales/education, distant mail-order suppliers with
     'ships to you' rather than a discouraging 200 km figure (P9, and the user's
-    explicit ask)."""
+    explicit ask).
+
+    A society is province-wide only where it serves the province: one of a
+    single city is named by its city (V5.24, F546; Edmonton's was said to be
+    Alberta's). The distance is in whole kilometres, since the places are a
+    community's and not a door's."""
     city = n.get("city", "")
     kind = n.get("kind", "")
     if kind == "society":
-        return "native plant sales & education · province-wide"
+        reach = city if city and not n.get("ships") else "province-wide"
+        return f"native plant sales & education · {reach}"
     if kind == "designer":
         return f"native landscape design · {city}" if city else "native landscape design"
     d = n.get("distance_km")
-    dtxt = f"{d:g} km" if isinstance(d, (int, float)) else ""
+    dtxt = f"{max(1, round(d))} km" if isinstance(d, (int, float)) else ""
     if isinstance(d, (int, float)) and d > _LOCAL_KM and n.get("ships"):
         return f"ships to you · {city}" if city else "ships to you"
     return " · ".join(x for x in (city, dtxt) if x)

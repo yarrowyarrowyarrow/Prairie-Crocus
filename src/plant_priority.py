@@ -80,8 +80,8 @@ _KEYSTONE_WORDS = {
 }
 #: A buying caution for one plant (decision L9).
 _BUY_CAUTION = {
-    "Viburnum opulus": "Often sold as the European variety: ask for the "
-                       "native one (var. americanum).",
+    "Viburnum opulus var. americanum": "Often sold as the European variety: "
+                       "ask for the native one (var. americanum).",
 }
 
 
