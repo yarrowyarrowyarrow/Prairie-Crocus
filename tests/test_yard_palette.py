@@ -79,14 +79,16 @@ class ThePaletteTable(unittest.TestCase):
                           "other"])
 
     def test_the_owners_surfaces(self):
-        """Q6, answered "those surfaces are fine"."""
+        """Q6, answered "those surfaces are fine"; and gravel for a patio since
+        V5.22 (F537): "should not include hardscaping. replace with gravel", of
+        a park whose fire circle is one."""
         path = Y.option(Y.BY_KEY["path"], "surface")
         patio = Y.option(Y.BY_KEY["patio"], "surface")
         self.assertEqual([w for _v, w in path.choices],
                          ["Flagstone", "Pavers", "Gravel", "Wood chips",
                           "Stepping stones"])
         self.assertEqual([w for _v, w in patio.choices],
-                         ["Pavers", "Flagstone", "Concrete"])
+                         ["Pavers", "Flagstone", "Concrete", "Gravel"])
         self.assertEqual(Y.BY_KEY["deck"].options, ())      # a deck is wood
 
     def test_the_height_box_is_only_on_a_building_and_a_hedge(self):
@@ -418,6 +420,25 @@ class TheYardTab(unittest.TestCase):
                          "None, it is there already")
         self._answer("surface", "flagstone")
         self.assertEqual(self._price(), "")
+
+    def test_a_patio_of_gravel_is_asked_and_priced_as_a_path_is(self):
+        """V5.22, F537: paving has neither question nor price."""
+        deep_is_asked = lambda: self.p._form.isRowVisible(    # noqa: E731
+            self.p._inputs["depth_cm"])
+        self.p.choose("patio")
+        self.assertEqual((self.p.payload()["surface"], deep_is_asked(),
+                          self._price()), ("pavers", False, ""))
+        self._answer("surface", "gravel")
+        self.assertTrue(deep_is_asked())
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ a m², "
+                                        "plus delivery$")
+        sent = self.p.payload()
+        self.assertEqual((sent["surface"], sent["depth_cm"],
+                          sent["fill_color"]),
+                         ("gravel", 10.0, Y.GRAVEL_COLOURS[0]))
+        self._answer("surface", "concrete")
+        self.assertEqual((deep_is_asked(), self._price()), (False, ""))
+        self.assertNotIn("depth_cm", self.p.payload())
 
     def test_a_rectangles_price_is_the_whole_of_it(self):
         self._choose("bed", "place", "rectangle")

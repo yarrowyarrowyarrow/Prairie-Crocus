@@ -1,14 +1,15 @@
 # The second example park: what was changed, and why it stands where it does
 
-*V5.21 (F530), 29 December 2026.* **Look at a second example park** on the start screen is the first example park with
-the changes its owner asked for that day ([word for word](feedback/2026-12-29-a-second-park.txt)). The first park stays
-beside it as it was. What is not named here is the first park's, and [THE_EXAMPLE_PARK.md](THE_EXAMPLE_PARK.md) explains
-it.
+*V5.21 (F530), 29 December 2026; gravel underfoot since V5.22 (F537), the day after.* **Look at a second example park** on
+the start screen is the first example park with the changes its owner asked for on those two days (word for word:
+[the first](feedback/2026-12-29-a-second-park.txt), [the second](feedback/2026-12-30-no-hardscaping-in-the-second-park.txt)).
+The first park stays beside it as it was. What is not named here is the first park's, and
+[THE_EXAMPLE_PARK.md](THE_EXAMPLE_PARK.md) explains it.
 
 It is a worked example, not a plan the City has adopted. The numbers in brackets are the ones File → Print the Plan
 (PDF)… prints on *Your yard, place by place*.
 
-![Both parks from the same three places: the water, the beds, the green](plans/V5.21/two-parks.jpg)
+![Both parks from the same three places: the water, the beds, the green](plans/V5.22/two-parks.jpg)
 
 ## What was asked, and what it became
 
@@ -17,9 +18,10 @@ It is a worked example, not a plan the City has adopted. The numbers in brackets
 | "The path of water that currently has 2 wooden path parts across I would like to be integrated into a proper rain garden/swale(?) design that is more clear from the visual" | A stone-lined swale (27) runs from the south fence into a planted rain garden (12), and a second one out of it to the hollow. The two wooden pieces are footbridges over them (28) |
 | "The garden beds should actually be in ground beds. The 5 nearest to the sidewalk can remain raised beds for accessibility" | Five raised (15), fifteen in the ground (16) |
 | "The patch of grass with one balsam poplar tree can be altered to include some other orchard style fruit trees (apple, pear, plum, cherry)" | Two apples (32), two pears (31), a plum (35), a sour cherry (34) |
-| "This area can also include a pergola or cabana" | A pergola of 4 by 3 m (33) on flagstone, two benches under it, a short gravel way in (20, 21) |
+| "This area can also include a pergola or cabana" | A pergola of 4 by 3 m (33), two benches under it, a short way in (21) |
+| "The example park design 2 should not include hardscaping. replace with gravel" | The fire circle (22) and the floor under the pergola (20) were flagstone and are gravel, like the paths. Only the two footbridges are boards: the water runs under them |
 
-![The rain garden from its first bridge, the orchard in May, the pergola, and the whole park grown](plans/V5.21/the-second-park.jpg)
+![The rain garden from its first bridge, the orchard in May, the pergola, and the whole park grown](plans/V5.22/the-second-park.jpg)
 
 ## The water
 
@@ -73,7 +75,7 @@ a yard that wants one.
 | Covered once grown | 1,230 of 1,548 m² | 1,228 of 1,550 m² |
 | Plants, at a nursery | $23,904 to $48,906 | $24,823 to $50,744 |
 | Structures | $3,835 to $28,310 | $4,675 to $35,820 |
-| Gravel for the paths, 15 cm deep, delivered (counted since V5.22) | $5,458 to $9,587 | $5,515 to $9,690 |
+| Gravel underfoot, 15 cm deep, delivered | $5,458 to $9,587 for 385 m²; its flagstone circle has no price here | $6,847 to $12,123 for 481 m² |
 | A dry week in the first summer | 16,360 L | 17,150 L |
 | Hours a year, once filled in | 434 to 901 | 336 to 699 |
 
@@ -86,6 +88,8 @@ much of somebody's time in the ground as in a frame: some 180 hours a year that 
 - **Whether anything may be dug here.** That needs the City's word and an engineer's: how fast this ground drains, and
   whether the bank can take water let into the ground 10 m behind it. No figure in this design answers either.
 - **Three of the beds** and the second swale stand inside the City's ten metres.
+- **Which gravel.** Crushed stone packs down and carries a wheelchair; round pebbles roll. Five of the beds are raised for
+  people who may come in one. The price above has room for either.
 - **Who prunes and picks.**
 - **What goes in the space held for a garden planned with partners.** That is the first park's open question, and it is
   not answered here.

@@ -260,23 +260,24 @@ def ph_mismatches(placed_plants: list, ph: Optional[float],
 
 # ── The sheet ────────────────────────────────────────────────────────────────
 
-def _path_step(surface: str, deep: float, m2: float) -> PrepStep:
-    """Laying a path of gravel or of wood chips, before the beds (V5.22)."""
+def _path_step(surface: str, deep: float, m2: float, what: str) -> PrepStep:
+    """Laying a path of gravel or of wood chips, or a patio of gravel, before
+    the beds (V5.22); ``what`` says which."""
     from src import loose_ground as lg
     much = {material: lg.cubic_words(some) for material, some in
             lg.path_cubic(surface, deep, m2).items()}
     if surface == lg.WOOD_CHIPS:
-        title = "Lay the wood-chip path"
+        title = f"Lay the wood-chip {what}"
         detail = (f"Overlap plain cardboard on the ground over {m2:.0f} m² and "
                   f"put {deep:g} cm of wood chip on it, roughly "
                   f"{much[lg.WOOD_CHIPS]}. There is nothing to dig.  It breaks "
                   "down: top it up every year or two.")
     elif lg.ROAD_CRUSH not in much:
-        title = "Lay the gravel path"
+        title = f"Lay the gravel {what}"
         detail = (f"Rake {deep:g} cm of gravel level over {m2:.0f} m², roughly "
                   f"{much[lg.GRAVEL]}, on firm ground.")
     else:
-        title = "Lay the gravel path"
+        title = f"Lay the gravel {what}"
         detail = (f"Dig out {deep:g} cm over {m2:.0f} m². Spread "
                   f"{deep - lg.TOP_CM:g} cm of road crush, roughly "
                   f"{much[lg.ROAD_CRUSH]}, a layer at a time, damp each and "

@@ -35991,7 +35991,7 @@
       "key": "orchard_park",
       "title": "Look at a second example park",
       "line": "Orchard, rain garden and swale",
-      "tooltip": "The same park beside the Mill Creek ravine, three parts changed: the water runs in a swale through a rain garden, under two footbridges, fifteen of the twenty beds are in the ground, and fruit trees stand round a pergola. Opens as a copy you can change.",
+      "tooltip": "The same park beside the Mill Creek ravine, four things changed: the water runs in a swale through a rain garden, under two footbridges; fifteen of the twenty beds are in the ground; fruit trees stand round a pergola; and nothing is paved, the fire circle being gravel like the paths. Opens as a copy you can change.",
       "centre": [
         53.5176206,
         -113.4750171
@@ -58242,12 +58242,13 @@
           "props": {
             "label": "Fire circle",
             "shape_type": "Patio / Deck",
-            "fill_color": "#78909c",
-            "stroke_color": "#546e7a",
+            "fill_color": "#a9a59c",
+            "stroke_color": "#6b675f",
             "fill_opacity": 0.4,
             "dash_array": "",
             "kind": "patio",
-            "surface": "flagstone"
+            "surface": "gravel",
+            "depth_cm": 15
           },
           "ring": [
             [
@@ -60711,12 +60712,13 @@
           "props": {
             "label": "Under the pergola",
             "shape_type": "Patio / Deck",
-            "fill_color": "#78909c",
-            "stroke_color": "#546e7a",
+            "fill_color": "#a9a59c",
+            "stroke_color": "#6b675f",
             "fill_opacity": 0.4,
             "dash_array": "",
             "kind": "patio",
-            "surface": "flagstone"
+            "surface": "gravel",
+            "depth_cm": 15
           },
           "ring": [
             [
@@ -67976,7 +67978,7 @@
           ]
         }
       ],
-      "notes": "This is a worked example, not a plan the City has adopted. It is the first example park with three parts changed: the water, the beds and the green.\n\nA small public park on the edge of the Mill Creek ravine, about 2,200 m², drawn and planted with this app. All 109 kinds of plant are native around Edmonton. The six fruit trees are not, and are counted as things in the park, like the benches.\n\nWater: the lot's low line runs north from the south fence, and in the first park only two boardwalks showed where. Here it is a swale, a shallow channel 2 m wide and 30 cm deep, lined with stones. It runs under a footbridge into a rain garden of 23 m² inside the loop of the path, with marsh marigold, sedges and Joe-Pye weed on its floor and golden alexanders, wild bergamot and white geranium round its rim. About 1,500 m² of ground drains through it, four fifths of it south of the fence, so in a hard rain it fills. What it cannot hold leaves by a second swale, under a second footbridge, to the shallow hollow where the water stands today; the rest of the lot's rain reaches that hollow as it always did. The rain garden lies 10 m in from the lot's edge along the ravine; the second swale is inside those ten metres. Digging anything here needs the City's word and an engineer's: how fast the ground drains, and whether the bank can take water let into the ground 10 m behind it.\n\nBeds: twenty, in the same two rows round the fire. The five nearest the sidewalk are raised: two at 60 cm, to garden at from a wheelchair, and three at 90 cm, to garden at standing. The other fifteen are in the ground. A tap, which the City would be asked to install, stands by the south-west gate. 3 of the beds, at the half circle's east end, stand inside the City's ten metres: if the City wants that ground kept, they become flowers and the half circle keeps its shape.\n\nThe orchard: the patch of lawn north of the beds holds six fruit trees round a pergola with two benches, and a short path leads in from the edge walk. Two are apples (Goodland and Norkent) and two are pears (Ure and Early Gold), because each needs another kind in flower near it; a sour cherry (Evans) fruits alone; a plum (Pembina) sets best with a wild plum somewhere near. Wrap the young trunks against rabbits and deer, and pick up what falls. The balsam poplar that stood in the middle of the green would have grown over all of them, and stands by the ravine's trees at the north end now; choose a male tree, as the females shed cotton in June.\n\nThe rest is as in the first park. The fire circle stands on the flattest ground outside the City's ten metres, with a whole half circle open south of it, 13 m out, and a ring of native flowers against its stones, sweetgrass and prairie sage among them on its west side. Both spread by their roots and are held there by the stones and the ring path; the sweetgrass will want the tap in a dry spell. The ground the City wants kept for canopy, the strip at the top of the bank and the flat nook in the south-east corner, is planted as woodland; inside the loop some of it is rain garden now, with willows and a poplar at its edge. Every path the beds do not line has a ribbon of low flowers on both sides, and a privacy edge steps down from the south fence to the walk. A plant is no taller than 20 cm plus two thirds of its distance from the nearest path. Between the south-east path and the water flowers and grasses hold the ground until a garden is planned there with partners.\n\nThings to try: Design → Overview, and See it in 3D near its foot, choosing a later summer under When to watch the fruit trees and the grove grow; with Advanced tools ticked, Site → Slope, to see the ground the water follows.\n\nWhat it would take is real: a stewardship group or a City crew, someone to prune and pick the fruit, a fire permit for the fire circle, the tap, and the City's own checks at the top of the bank.",
+      "notes": "This is a worked example, not a plan the City has adopted. It is the first example park with four things changed: the water, the beds, the green and what is underfoot.\n\nA small public park on the edge of the Mill Creek ravine, about 2,200 m², drawn and planted with this app. All 109 kinds of plant are native around Edmonton. The six fruit trees are not, and are counted as things in the park, like the benches.\n\nWater: the lot's low line runs north from the south fence, and in the first park only two boardwalks showed where. Here it is a swale, a shallow channel 2 m wide and 30 cm deep, lined with stones. It runs under a footbridge into a rain garden of 23 m² inside the loop of the path, with marsh marigold, sedges and Joe-Pye weed on its floor and golden alexanders, wild bergamot and white geranium round its rim. About 1,500 m² of ground drains through it, four fifths of it south of the fence, so in a hard rain it fills. What it cannot hold leaves by a second swale, under a second footbridge, to the shallow hollow where the water stands today; the rest of the lot's rain reaches that hollow as it always did. The rain garden lies 10 m in from the lot's edge along the ravine; the second swale is inside those ten metres. Digging anything here needs the City's word and an engineer's: how fast the ground drains, and whether the bank can take water let into the ground 10 m behind it.\n\nBeds: twenty, in the same two rows round the fire. The five nearest the sidewalk are raised: two at 60 cm, to garden at from a wheelchair, and three at 90 cm, to garden at standing. The other fifteen are in the ground. A tap, which the City would be asked to install, stands by the south-west gate. 3 of the beds, at the half circle's east end, stand inside the City's ten metres: if the City wants that ground kept, they become flowers and the half circle keeps its shape.\n\nThe orchard: the patch of lawn north of the beds holds six fruit trees round a pergola with two benches, and a short path leads in from the edge walk. Two are apples (Goodland and Norkent) and two are pears (Ure and Early Gold), because each needs another kind in flower near it; a sour cherry (Evans) fruits alone; a plum (Pembina) sets best with a wild plum somewhere near. Wrap the young trunks against rabbits and deer, and pick up what falls. The balsam poplar that stood in the middle of the green would have grown over all of them, and stands by the ravine's trees at the north end now; choose a male tree, as the females shed cotton in June.\n\nUnderfoot: nothing is paved. The fire circle, flagstone in the first park, is gravel here, like the paths and the floor under the pergola: 5 cm of it on 10 cm of road crush. Rain goes into it. Crushed gravel packs down under feet and wheels; round pebbles roll, and are hard going for a wheelchair. Only the two footbridges are boards, because the water runs under them.\n\nThe rest is as in the first park. The fire circle stands on the flattest ground outside the City's ten metres, with a whole half circle open south of it, 13 m out, and a ring of native flowers against its edge, sweetgrass and prairie sage among them on its west side. Both spread by their roots: set the edge that holds the gravel as deep as the gravel, and it holds them too, as the ring path does on their other side. The sweetgrass will want the tap in a dry spell. The ground the City wants kept for canopy, the strip at the top of the bank and the flat nook in the south-east corner, is planted as woodland; inside the loop some of it is rain garden now, with willows and a poplar at its edge. Every path the beds do not line has a ribbon of low flowers on both sides, and a privacy edge steps down from the south fence to the walk. A plant is no taller than 20 cm plus two thirds of its distance from the nearest path. Between the south-east path and the water flowers and grasses hold the ground until a garden is planned there with partners.\n\nThings to try: Design → Overview, and See it in 3D near its foot, choosing a later summer under When to watch the fruit trees and the grove grow; with Advanced tools ticked, Site → Slope, to see the ground the water follows.\n\nWhat it would take is real: a stewardship group or a City crew, someone to prune and pick the fruit, a fire permit for the fire circle, the tap, and the City's own checks at the top of the bank.",
       "street_side": "west"
     }
   ]

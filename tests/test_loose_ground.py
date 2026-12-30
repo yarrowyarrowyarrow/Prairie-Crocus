@@ -152,8 +152,8 @@ class WhatADesignTakes(unittest.TestCase):
         of a design with no bed is its outline."""
         ground = lg.of(yard(outline(),
                             area("path", 1, 1, 10, 1.2, surface="gravel")))
-        ((surface, deep, m2),) = ground.paths
-        self.assertEqual((surface, deep), ("gravel", 10.0))
+        ((surface, deep, m2, what),) = ground.paths
+        self.assertEqual((surface, deep, what), ("gravel", 10.0, "path"))
         self.assertAlmostEqual(m2, 12.0, places=1)
         self.assertEqual(ground.beds_m2, 0.0)
         self.assertEqual(ground.of(lg.WOOD_CHIPS), (0.0, 0.0))
@@ -170,7 +170,7 @@ class WhatADesignTakes(unittest.TestCase):
     def test_a_path_from_an_older_design_is_a_new_one(self):
         path = area("path", 1, 1, 10, 1.2, surface="gravel")
         del path["properties"]["depth_cm"]
-        ((_s, deep, _m2),) = lg.of(yard(outline(), path)).paths
+        ((_s, deep, _m2, _what),) = lg.of(yard(outline(), path)).paths
         self.assertEqual(deep, Y.PATH_DEPTH_CM)
 
     def test_a_path_that_is_there_already_costs_nothing(self):
@@ -184,24 +184,49 @@ class WhatADesignTakes(unittest.TestCase):
         ground = lg.of(yard(
             outline(), area("path", 1, 5, 10, 1.2, surface="gravel"),
             area("path", 5, 1, 1.2, 10, surface="gravel", depth_cm=15)))
-        self.assertEqual({deep: round(m2, 1) for _s, deep, m2 in ground.paths},
+        self.assertEqual({row[1]: round(row[2], 1) for row in ground.paths},
                          {15.0: 12.0, 10.0: 10.6})
-        self.assertEqual([deep for _s, deep, _m2 in ground.paths],
+        self.assertEqual([row[1] for row in ground.paths],
                          [15.0, 10.0])                    # the largest first
 
     def test_two_of_one_depth_are_one_row(self):
         ground = lg.of(yard(
             outline(), area("path", 1, 1, 5, 1, surface="gravel"),
             area("path", 1, 4, 5, 1, surface="gravel")))
-        ((_s, _deep, m2),) = ground.paths
+        ((_s, _deep, m2, _what),) = ground.paths
         self.assertAlmostEqual(m2, 10.0, places=1)
+
+    def test_a_patio_of_gravel_is_laid_as_a_path_is(self):
+        """The owner, of the second park: "should not include hardscaping.
+        replace with gravel" (F537). A patio could not be gravel until then."""
+        patio = area("patio", 1, 1, 4, 3, surface="gravel")
+        ((surface, deep, m2, what),) = lg.of(yard(outline(), patio)).paths
+        self.assertEqual((surface, deep, what), ("gravel", 10.0, "patio"))
+        self.assertAlmostEqual(m2, 12.0, places=1)
+        self.assertEqual(lg.words_for(patio), lg.words_for(
+            area("path", 1, 1, 4, 3, surface="gravel")))
+        for paving in ("pavers", "flagstone", "concrete"):
+            ground = lg.of(yard(outline(),
+                                area("patio", 1, 1, 4, 3, surface=paving)))
+            self.assertEqual((ground.paths, ground.cubic), ((), {}), paving)
+
+    def test_a_path_that_runs_into_a_patio(self):
+        """One gravel, one row, and the ground they share is laid once."""
+        project = yard(outline(),
+                       area("patio", 1, 1, 4, 4, surface="gravel"),
+                       area("path", 3, 2, 10, 1, surface="gravel"))
+        ((_s, _deep, m2, what),) = lg.of(project).paths
+        self.assertEqual(what, "path and patio")
+        self.assertAlmostEqual(m2, 16 + 10 - 2, places=1)
+        self.assertEqual(lg.what_for(lg.of(project)),
+                         "For 24 m² of gravel path and patio 10 cm deep.")
 
     def test_a_path_drawn_along_its_middle(self):
         from src import path_line
         points = [[p[1], p[0]] for p in (_ll(1, 1), _ll(9, 1), _ll(9, 7))]
         path = path_line.feature(points, {"width_m": 1.2, "surface": "gravel",
                                           "depth_cm": 12})
-        ((surface, deep, m2),) = lg.of(yard(outline(), path)).paths
+        ((surface, deep, m2, _what),) = lg.of(yard(outline(), path)).paths
         self.assertEqual((surface, deep), ("gravel", 12.0))
         self.assertAlmostEqual(m2, 14 * 1.2, delta=0.1)
 
@@ -319,7 +344,7 @@ class InWords(unittest.TestCase):
 
     def test_one_path_in_words(self):
         path = area("path", 1, 1, 10, 1.2, surface="gravel")
-        ((_s, deep, m2),) = lg.of(yard(path)).paths
+        ((_s, deep, m2, _what),) = lg.of(yard(path)).paths
         cost = lg.cost(lg.path_cubic("gravel", deep, m2), lg.prices(SITE))
         self.assertEqual(lg.words_for(path),
                          f"Gravel: about {lg.about(*cost.materials)}, "
@@ -552,15 +577,31 @@ class WhatCoversTheGround(unittest.TestCase):
                  "Raised bed, 30 cm: gravel"),
                 ("mulch", {"covered": "gravel"}, "Mulch: gravel"),
                 ("rock_garden", {}, "Rock garden"),
-                ("path", {"surface": "gravel"}, "Path: gravel")):
+                ("path", {"surface": "gravel"}, "Path: gravel"),
+                ("patio", {"surface": "gravel"}, "Patio: gravel")):
             self.assertEqual(kind_words(area(key, 0, 0, 4, 4, **options)),
                              want)
 
-    def test_the_depth_is_asked_of_a_loose_path_alone(self):
-        for surface, _words in Y.PATH_SURFACES:
-            props = Y.drawn_props("path", surface=surface)
-            self.assertEqual("depth_cm" in props,
-                             surface in ("gravel", "wood_chips"), surface)
+    def test_the_depth_is_asked_of_loose_ground_alone(self):
+        for key, surfaces in (("path", Y.PATH_SURFACES),
+                              ("patio", Y.PATIO_SURFACES)):
+            for surface, _words in surfaces:
+                props = Y.drawn_props(key, surface=surface)
+                self.assertEqual("depth_cm" in props,
+                                 surface in ("gravel", "wood_chips"),
+                                 (key, surface))
+
+    def test_a_patio_of_gravel_is_not_paving(self):
+        """Not on the map, not in 3D, and rain goes into it."""
+        for surface, paved in (("pavers", True), ("flagstone", True),
+                               ("concrete", True), ("gravel", False)):
+            patio = area("patio", 0, 0, 4, 4, surface=surface)
+            self.assertEqual(Y.is_paved(patio), paved, surface)
+            self.assertEqual(Y.look_of(patio), surface)
+            self.assertEqual(patio["properties"]["fill_color"]
+                             == Y.GRAVEL_COLOURS[0], not paved, surface)
+        self.assertEqual(Y.drawn_props("path", surface="gravel")["fill_color"],
+                         Y.BY_KEY["path"].colours[0])     # a path's own, all
 
     def test_answered_anew(self):
         """*Details…*: what is no longer asked goes, a colour a person chose

@@ -457,8 +457,8 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### Shipped in V5.22
 
-*[The plan](plans/V5.22-gravel-and-what-a-path-costs.md). F534 (what a gravel path costs) and F535 (the 3D's insects, on or off) came with the owner's notes of
-30 December 2026 and had no rows.*
+*[The plan](plans/V5.22-gravel-and-what-a-path-costs.md). F534 (what a gravel path costs), F535 (the 3D's insects, on or off) and F537 (nothing paved in the
+second example park, and a patio that can be gravel) came with the owner's notes of 30 December 2026 and had no rows.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|

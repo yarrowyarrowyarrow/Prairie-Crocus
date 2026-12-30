@@ -170,7 +170,7 @@ format's version does not change.
 ```
 Since 1.11 an area says its `kind` (`bed`, `path`, `mulch`…; the table is
 `src/yard_kinds.py`), and the answers its form asked lie beside it, each
-optional: a path's `surface` and, of gravel or wood chips, `depth_cm` (V5.22:
+optional: a path's or a patio's `surface` and, of gravel or wood chips, `depth_cm` (V5.22:
 how much is to be added, 0 for one that is there already, 10 where it is
 absent); a bed's `now` and `raised_cm`; a bed's or a mulched area's `covered`
 (V5.22: `wood_chips` or `gravel`, wood chips where it is absent). A new

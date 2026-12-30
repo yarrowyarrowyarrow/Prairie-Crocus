@@ -13,8 +13,8 @@ whatever covered a bed was bought as wood chips.
 anything is drawn, the words when it is, the map under the pointer, the
 Overview, the printed plan and the text plan all ask here.
 
-* :func:`of` is a design's: its paths, what covers its beds, and the cubic
-  metres of each material (:class:`Ground`).
+* :func:`of` is a design's: its paths and patios, what covers its beds, and the
+  cubic metres of each material (:class:`Ground`).
 * :func:`cost` is what the gravel in that costs at a place, brought to the yard
   (:class:`Cost`), and :func:`chips_cost` the wood chips.
 * The words for one path or one bed are :func:`words_for` and
@@ -23,8 +23,9 @@ Overview, the printed plan and the text plan all ask here.
 What it goes by:
 
 * **A path is as deep as it says** (``yard_kinds.TO_ADD``, 10 cm where nobody
-  did). What shows is gravel, :data:`TOP_CM` of it; whatever is deeper is road
-  crush, tamped, for the base. Wood chips have no base.
+  did), and a patio of gravel is laid as a path is (F537). What shows is gravel,
+  :data:`TOP_CM` of it; whatever is deeper is road crush, tamped, for the base.
+  Wood chips have no base.
 * **A bed's cover is as deep as its mulch**, gravel or wood chips
   (``site_prep.MULCH_DEPTH_CM``).
 * **Crushed stone packs down** when it is tamped, so a path's amount runs from
@@ -73,7 +74,8 @@ NOTHING = (0.0, 0.0)
 @dataclass(frozen=True)
 class Ground:
     """What a design's ground is covered with, and what that takes."""
-    #: ``((surface, how deep in cm, m²), …)``: the paths with something to buy.
+    #: ``((surface, how deep in cm, m², what), …)``: the paths and patios with
+    #: something to buy; ``what`` is "path", "patio" or "path and patio".
     paths: tuple = ()
     #: The beds' ground under gravel, and under wood chips (the mulch rings'
     #: too), m².
@@ -134,8 +136,8 @@ def depth_cm(props: Mapping) -> float:
 
 
 def path_of(feature: Mapping) -> Optional[tuple]:
-    """``(surface, how deep in cm)`` of a path of gravel or of wood chips,
-    else ``None``."""
+    """``(surface, how deep in cm)`` of a path of gravel or of wood chips, or of
+    a patio of gravel, else ``None``."""
     k = yk.kind_of(feature)
     if k is None or yk.option(k, "depth_cm") is None:
         return None
@@ -159,7 +161,7 @@ def of(project: Mapping, *, get_plant: Optional[Callable] = None) -> Ground:
         gravel = min(area, _under_gravel(project, features))
         chips = area - gravel
     cubic: dict = {}
-    for surface, deep, m2 in paths:
+    for surface, deep, m2, _what in paths:
         _add(cubic, path_cubic(surface, deep, m2))
     _add(cubic, {GRAVEL: cover_cubic(gravel), WOOD_CHIPS: cover_cubic(chips)})
     return Ground(paths, gravel, chips, cubic)
@@ -190,15 +192,16 @@ def _add(to: dict, more: Mapping) -> None:
 
 
 def _paths(features: list) -> tuple:
-    """The paths with something to add, by surface and depth, the largest
-    first. Where two lie over each other the ground counts once, as the
-    deeper."""
+    """The paths and patios with something to add, by surface and depth, the
+    largest first. Where two lie over each other the ground counts once, as
+    the deeper."""
     laid: dict = {}
+    what: dict = {}
     for f in features:
-        made = path_of(f)
-        if made and made[1] > 0:
-            laid.setdefault(made, []).extend(yk.footprint_rings(f))
-    laid = {made: rings for made, rings in laid.items() if rings}
+        made, rings = path_of(f), yk.footprint_rings(f)
+        if made and made[1] > 0 and rings:
+            laid.setdefault(made, []).extend(rings)
+            what.setdefault(made, set()).add(yk.kind_of(f).words.lower())
     if not laid:
         return ()
     out, had = [], None
@@ -212,7 +215,8 @@ def _paths(features: list) -> tuple:
             m2 = (here if had is None else here.difference(had)).area
             had = here if had is None else had.union(here)
         if m2 > 0:
-            out.append((surface, deep, float(m2)))
+            out.append((surface, deep, float(m2),
+                        " and ".join(sorted(what[surface, deep]))))
     return tuple(sorted(out, key=lambda row: -row[2]))
 
 
@@ -344,7 +348,8 @@ def what_for(ground: Ground) -> str:
     """What the gravel and the chips are for, so that a person can check it:
     "For 14 m² of gravel path 10 cm deep, and 20 m² of beds under gravel."."""
     said = [f"{m2:,.0f} m² of {'wood-chip' if surface == WOOD_CHIPS else 'gravel'}"
-            f" path {deep:g} cm deep" for surface, deep, m2 in ground.paths]
+            f" {what} {deep:g} cm deep"
+            for surface, deep, m2, what in ground.paths]
     said += [f"{m2:,.0f} m² of beds under {what}" for m2, what in
              ((ground.gravel_m2, "gravel"), (ground.chips_m2, "wood chips"))
              if m2 >= 0.5]
@@ -389,9 +394,10 @@ def sentence(cost: Cost) -> str:
 
 
 def _takes(feature: Mapping, m2: float) -> Optional[dict]:
-    """What ``m2`` of a path of gravel or wood chips takes, or of a bed under
-    gravel; nothing for a path with nothing to add, and ``None`` for anything
-    else (a bed's wood chips are said with the whole design's)."""
+    """What ``m2`` of a path of gravel or wood chips takes, of a patio of
+    gravel, or of a bed under it; nothing for a path with nothing to add, and
+    ``None`` for anything else (a bed's wood chips are said with the whole
+    design's)."""
     made = path_of(feature)
     if made is not None:
         return path_cubic(*made, m2)
@@ -400,10 +406,10 @@ def _takes(feature: Mapping, m2: float) -> Optional[dict]:
 
 
 def words_for(feature: Mapping, site_config: Optional[Mapping] = None) -> str:
-    """What one path of gravel or wood chips, or one bed under gravel, costs
-    by itself: "Gravel: about $130–$240, plus delivery"; "" for anything
-    else, and for a path with nothing to add. Where it is says the prices,
-    unless ``site_config`` does."""
+    """What one path of gravel or wood chips, one patio of gravel or one bed
+    under it costs by itself: "Gravel: about $130–$240, plus delivery"; "" for
+    anything else, and for a path with nothing to add. Where it is says the
+    prices, unless ``site_config`` does."""
     rings = yk.footprint_rings(feature)
     cubic = _takes(feature, sum(yk.ring_area_m2(r) for r in rings))
     if not cubic or not rings:
@@ -416,8 +422,8 @@ def words_for(feature: Mapping, site_config: Optional[Mapping] = None) -> str:
 def words_per(props: Mapping, m2: float, each: str = "",
               site_config: Optional[Mapping] = None) -> str:
     """The same before it is drawn, for ``m2`` of what ``props`` say
-    (``yard_kinds.drawn_props``): "Gravel: about $9–$17 a metre, delivery
-    apart". ``each`` says what the area is of ("a metre", "a m²", "each")."""
+    (``yard_kinds.drawn_props``): "Gravel: about $9–$17 a metre, plus
+    delivery". ``each`` says what the area is of ("a metre", "a m²", "each")."""
     cubic = _takes({"properties": props}, m2)
     if cubic is None:
         return ""

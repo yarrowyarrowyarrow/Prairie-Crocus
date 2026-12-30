@@ -232,6 +232,7 @@ waits until you zoom in, so that it does not lie on the flowers; rest the mouse 
 add**: 10 cm is a garden path, 15 what the City of Edmonton builds, 3 a top-up, 0 a path that is there already. The form
 then says what a metre or a square metre of it costs, and once the path is drawn the map says the whole of it when you
 rest the mouse on it. Whatever is deeper than 5 cm is counted as road crush, the cheaper stone that goes underneath.
+A **Patio** of gravel is asked and priced the same way.
 **Design → Overview → What it will take** adds up every path and bed with bringing the gravel to you counted, and *What to
 buy* in the printed plan lists the gravel, the road crush and the loads, each with its price. To compare two prices,
 right-click the path → **Details…** → another surface; **Ctrl+Z** goes back. The prices are ranges from Edmonton

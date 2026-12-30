@@ -8,6 +8,9 @@ under the two wooden pieces of path as a rain garden and a swale; the food beds
 in the ground, all but the five nearest the sidewalk; fruit trees where one
 poplar stood; a pergola among them. And that the first park stands as it was.
 
+And the day after (V5.22, F537): *"The example park design 2 should not include
+hardscaping. replace with gravel"*.
+
 Of the Edmonton pack by name, unlike ``tests/test_more_examples.py``, which
 asks the same of every example a pack holds. ``docs/THE_SECOND_PARK.md`` says
 why each thing stands where it does.
@@ -135,6 +138,25 @@ class TheSecondPark(unittest.TestCase):
         self.assertGreaterEqual(
             min(side.distance(garden) for side in ravine), CITY_M)
 
+    def test_nothing_in_it_is_paved(self):
+        """*"should not include hardscaping. replace with gravel"*: whatever
+        is walked or sat on is gravel, but for the two footbridges, which the
+        water runs under. The first park's fire circle is flagstone still."""
+        def underfoot(park, *kinds):
+            return [(p["label"], p.get("surface"), p.get("depth_cm"))
+                    for kind in kinds for p, _g in park.areas(kind)]
+        now = underfoot(self.park, "path", "patio")
+        self.assertEqual({(surface, deep) for _l, surface, deep in now},
+                         {("gravel", 15)})
+        self.assertEqual([label for label, _s, _d in
+                          underfoot(self.park, "patio")],
+                         ["Fire circle", "Under the pergola"])
+        self.assertEqual({label for label, _s, _d in
+                          underfoot(self.park, "deck")},
+                         {"Footbridge over the swale"})
+        self.assertEqual([row[:2] for row in underfoot(self.first, "patio")],
+                         [("Fire circle", "flagstone")])
+
     def test_nothing_stands_where_water_runs_or_people_walk(self):
         """No plant in a swale, on a bridge, a path or a floor, nor in a bed
         that is left for people's own gardens."""
@@ -205,6 +227,24 @@ class InTheApp(unittest.TestCase):
         self.assertEqual([(name, label) for name, at in park.plants()
                           if name in wide for label, there, r in fruit
                           if at.distance(there) < wide[name] / 2 + r], [])
+
+    def test_its_gravel_is_drawn_soaked_into_and_paid_for(self):
+        """The fire circle and the floor under the pergola, as the paths are.
+        As flagstone they were drawn as slabs, their rain ran off them, and no
+        price counted them."""
+        from src import loose_ground
+        from src.scene_contract import build_scene
+        self.assertFalse([f for f in self.project["features"]
+                          if yard_kinds.is_paved(f)])
+        drawn = {row["kind"] for row in
+                 build_scene(self.project, year=5)["surfaces"]}
+        self.assertIn("gravel", drawn)
+        self.assertFalse(drawn & set(yard_kinds.PAVED_SURFACES))
+        ((surface, deep, m2, what),) = loose_ground.of(self.project).paths
+        self.assertEqual((surface, deep, what),
+                         ("gravel", 15.0, "path and patio"))
+        paths = unary_union([g for _p, g in Park(SECOND).areas("path")])
+        self.assertAlmostEqual(m2 - paths.area, 72 + 19, delta=2)
 
     def test_both_pieces_of_path_are_bridges_over_the_water(self):
         """*"The path of water that currently has 2 wooden path parts

@@ -670,6 +670,10 @@ what it became is in [THE_SECOND_PARK.md](THE_SECOND_PARK.md).
   - Should see: from the street a pergola among young fruit trees; from above the five raised beds by the sidewalk and fifteen flat ones; on the walk a stony swale going under each bridge and a planted rain garden between them.
   - Wrong if: you would not guess where the water runs, a bridge floats or sinks, or the flat beds look like holes or like tiles.
   - From: [V5.21](plans/V5.21-a-second-park.md) (F530)
+- [ ] **From above; then 🚶 Walk → to the fire, and in under the pergola.**
+  - Should see: gravel wherever you walk but on the two footbridges, the fire circle running into the paths with no line between, and a gravel floor under the pergola.
+  - Wrong if: a floor is still stone slabs, the circle is a shade of its own beside the paths, or something else in the park is hard ground to you and should go. Say what.
+  - From: [V5.22](plans/V5.22-gravel-and-what-a-path-costs.md) (F537)
 - [ ] **Season: Spring, then Fall → look at the orchard.**
   - Should see: white and blush blossom in May; in September fruit, and the leaves turning.
   - Wrong if: it is a cloud of one white, or all six trees look alike.

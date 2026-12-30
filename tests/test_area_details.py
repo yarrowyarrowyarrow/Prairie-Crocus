@@ -116,6 +116,23 @@ class AskedAgain(unittest.TestCase):
         self.assertNotIn("depth_cm", self._props(main))
         self.assertEqual(main.map_widget.drawn[0]["note"], "")
 
+    def test_a_paved_patio_becomes_gravel_and_goes_back(self):
+        """With gravel's colour on the map, and its price (V5.22, F537)."""
+        main = _Main(drawn("patio", surface="flagstone"))
+        paved = self._props(main)["fill_color"]
+        self.assertTrue(self._open(main, surface="gravel"))
+        props = self._props(main)
+        self.assertEqual((props["surface"], props["depth_cm"],
+                          props["fill_color"]),
+                         ("gravel", Y.PATH_DEPTH_CM, Y.GRAVEL_COLOURS[0]))
+        shape = main.map_widget.drawn[-1]
+        self.assertEqual(shape["kind_words"], "Patio: gravel")
+        self.assertTrue(shape["note"].startswith("Gravel: about $"))
+        self.assertTrue(self._open(main, surface="flagstone"))
+        self.assertNotIn("depth_cm", self._props(main))
+        self.assertEqual(self._props(main)["fill_color"], paved)
+        self.assertEqual(main.map_widget.drawn[-1]["note"], "")
+
     def test_nothing_changed_is_nothing_saved(self):
         """Not an undo step either, for an older design's path and bed too,
         which hold fewer answers than the window asks."""

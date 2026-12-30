@@ -144,19 +144,21 @@ PATH_SURFACES = (("flagstone", "Flagstone"), ("pavers", "Pavers"),
                  ("gravel", "Gravel"), ("wood_chips", "Wood chips"),
                  ("stepping_stones", "Stepping stones"))
 PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
-                  ("concrete", "Concrete"))
+                  ("concrete", "Concrete"), ("gravel", "Gravel"))
 #: What covers the ground of a bed or a mulched area (V5.22, F526), which is
 #: also what a path can be made of and is bought loose, by the cubic metre
 #: (F534). How much of it, and what it costs, is ``src/loose_ground.py``'s.
 WOOD_CHIPS, GRAVEL = "wood_chips", "gravel"
 COVERS = ((WOOD_CHIPS, "Wood chips"), (GRAVEL, "Gravel"))
 COVERED = Option("covered", "Covered with", COVERS, WOOD_CHIPS)
-#: A mulched area under gravel on the map: the brown is the wood chips'.
+#: A mulched area under gravel on the map, or a patio of it: the brown is the
+#: wood chips', the blue-grey the paving's.
 GRAVEL_COLOURS = ("#a9a59c", "#6b675f")
 #: Asked of an area, not answering them means something: a bed from before
 #: V3.82 is read as it was, and a converted path has its kind's own look.
 UNSAID = ("now", "surface")
-#: How deep a new path is laid, base and all: garden guides say 10 to 15 cm.
+#: How deep a new path is laid, base and all: garden guides say 10 to 15 cm. A
+#: patio of gravel is laid as one (F537).
 PATH_DEPTH_CM = 10.0
 TO_ADD = Option("depth_cm", "{surface} to add", default=PATH_DEPTH_CM,
                 unit="cm", lo=0.0, hi=30.0, step=1.0,
@@ -312,8 +314,9 @@ KINDS: tuple = (
          colours=("#8d6e63", "#5d4037", 0.35, "8 4"), legacy_shape="Pathway"),
     Kind("patio", "Patio", AREA, shape_types=("Patio / Deck",),
          planting=KEEP_OUT, cue="path", look="patio",
-         about="Paving to sit out on.",
-         options=(Option("surface", "Surface", PATIO_SURFACES, "pavers"),),
+         about="Paving or gravel to sit out on.",
+         options=(Option("surface", "Surface", PATIO_SURFACES, "pavers"),
+                  TO_ADD),
          colours=("#78909c", "#546e7a", 0.40, ""),
          legacy_shape="Patio / Deck"),
     Kind("pond", "Pond", AREA, shape_types=("Water Feature",),
@@ -901,7 +904,7 @@ def drawn_props(key: str, **options) -> dict:
                 what, k.colours[0])
         return props
     fill, stroke, opacity, dash = k.colours
-    if key == "mulch" and props.get("covered") == GRAVEL:
+    if GRAVEL == props.get({"mulch": "covered", "patio": "surface"}.get(key)):
         fill, stroke = GRAVEL_COLOURS
     props.update({
         "element_type": "custom_shape",
