@@ -9,7 +9,9 @@ in the ground, all but the five nearest the sidewalk; fruit trees where one
 poplar stood; a pergola among them. And that the first park stands as it was.
 
 And the day after (V5.22, F537): *"The example park design 2 should not include
-hardscaping. replace with gravel"*.
+hardscaping. replace with gravel"*. And after that (V5.23, F538): *"The in
+ground beds can be more dense (without obstructing a path) as the raised beds
+will be the accessible section."*
 
 Of the Edmonton pack by name, unlike ``tests/test_more_examples.py``, which
 asks the same of every example a pack holds. ``docs/THE_SECOND_PARK.md`` says
@@ -112,15 +114,54 @@ class TheSecondPark(unittest.TestCase):
         beds = self.park.food_beds()
         self.assertEqual([p["raised_cm"] for p, _g in beds[:5]],
                          [90, 90, 90, 60, 60])
-        self.assertEqual([p["raised_cm"] for p, _g in beds[5:]], [0] * 15)
+        self.assertEqual([p["raised_cm"] for p, _g in beds[5:]], [0] * 27)
         self.assertEqual({p["label"].split(" (")[0] for p, _g in beds[:5]},
                          {"Raised bed"})
         self.assertEqual({p["label"].split(" (")[0] for p, _g in beds[5:]},
                          {"Garden bed"})
-        # Where they were: one in the ground takes up its frame's room as well.
-        for (_p, now), (_q, was) in zip(beds, self.first.food_beds()):
-            self.assertLess(now.centroid.distance(was.centroid), 0.03)
-            self.assertLess(now.symmetric_difference(was).area, 0.3)
+        # The raised ones where the first park has them, with room round each
+        # for a wheelchair to pass and, on the ground side, to turn.
+        raised = [g for _p, g in beds[:5]]
+        for now, (_q, was) in zip(raised, self.first.food_beds()):
+            self.assertLess(now.symmetric_difference(was).area, 0.02)
+        for i, bed in enumerate(raised):
+            for other in raised[i + 1:]:
+                self.assertGreater(bed.distance(other), 1.1)
+            self.assertGreater(min(bed.distance(low)
+                                   for _p, low in beds[5:]), 1.5)
+
+    def test_the_beds_in_the_ground_stand_close_and_off_the_paths(self):
+        """*"The in ground beds can be more dense (without obstructing a
+        path)"*: half a metre apart, never so wide that the middle is out of
+        reach, each with an end on a ring path, and every path clear."""
+        low = [g for _p, g in self.park.food_beds()[5:]]
+        rings = unary_union([g for _p, g in self.park.areas("path", "Ring path")])
+        for bed in low:
+            nearest = min(bed.distance(other) for other in low
+                          if other is not bed)
+            self.assertGreater(nearest, 0.48)
+            self.assertLess(nearest, 0.55)
+            corner = bed.minimum_rotated_rectangle.exterior.coords
+            self.assertLess(min(math.dist(corner[0], corner[1]),
+                                math.dist(corner[1], corner[2])), 1.25)
+            self.assertLess(bed.distance(rings), 0.03)
+        # A path that has a name: its own pieces, and the way between two of
+        # them where a garden path goes through the rows of beds.
+        ways = [g for p, g in self.park.areas("path")
+                if p["label"] != "Garden court"]
+        (_p, circle), = self.park.areas("patio", "Fire circle")
+        fire = circle.centroid
+        spokes = [g for _p, g in self.park.areas("path", "Garden path")]
+        self.assertEqual(len(spokes), 9)
+        turn = lambda g: math.degrees(math.atan2(g.centroid.y - fire.y,   # noqa: E731
+                                                 g.centroid.x - fire.x))
+        for way in (-135, -90, -45):
+            pieces = [g for g in spokes if abs(turn(g) - way) < 3]
+            self.assertEqual(len(pieces), 3)
+            ways.append(unary_union(pieces).convex_hull)
+        clear = unary_union([g.buffer(-0.05) for g in ways])
+        self.assertEqual([bed.centroid.coords[0] for bed in low
+                          if clear.intersects(bed)], [])
 
     def test_the_water_goes_through_a_rain_garden(self):
         """Down a swale into the garden, and out of it by another into the
