@@ -11,7 +11,9 @@ poplar stood; a pergola among them. And that the first park stands as it was.
 And the day after (V5.22, F537): *"The example park design 2 should not include
 hardscaping. replace with gravel"*. And after that (V5.23, F538): *"The in
 ground beds can be more dense (without obstructing a path) as the raised beds
-will be the accessible section."*
+will be the accessible section."* And after that (V5.26, F561): *"replant the
+fruit trees to be a safe distance from the firepit and also not crowd the
+pergola quite so much."*
 
 Of the Edmonton pack by name, unlike ``tests/test_more_examples.py``, which
 asks the same of every example a pack holds. ``docs/THE_SECOND_PARK.md`` says
@@ -29,7 +31,7 @@ from tests._support import temp_db  # noqa: E402
 
 temp_db()
 
-from shapely.geometry import LineString, Point, Polygon  # noqa: E402
+from shapely.geometry import LineString, Point, Polygon, box  # noqa: E402
 from shapely.ops import unary_union  # noqa: E402
 
 from src import fruit_trees, onboarding, region, yard_kinds  # noqa: E402
@@ -37,6 +39,11 @@ from src import fruit_trees, onboarding, region, yard_kinds  # noqa: E402
 FIRST, SECOND = "ravine_park", "orchard_park"
 #: The City's strip along the top of the ravine, as the first park keeps it.
 CITY_M = 10.0
+#: What the City asks between a fire pit and anything that can burn, and what
+#: this park keeps between it and the crown of a grown fruit tree.
+PIT_M, FRUIT_M = 3.0, 10.0
+#: What a grown fruit tree leaves free round the pergola.
+ROOM_M = 2.0
 
 
 class Park:
@@ -215,26 +222,67 @@ class TheSecondPark(unittest.TestCase):
                               in self.park.plants() if place.contains(at)],
                              [], what)
 
+    def _fruit(self) -> list:
+        """The fruit trees: what each is, where it stands, its grown crown."""
+        return [(fruit_trees.to_plant(p)["key"], at, p["canopy_radius_m"])
+                for p, at in self.park.things("existing_tree")
+                if fruit_trees.to_plant(p)]
+
     def test_the_orchard_and_its_pergola(self):
         """*"some other orchard style fruit trees (apple, pear, plum,
-        cherry)"*, each clear of the next one's crown when both are grown, of
-        the pergola and of the paths."""
-        (_p, ground), = self.park.areas("native_lawn", "The orchard")
-        trees = [(fruit_trees.to_plant(p)["key"], at, p["canopy_radius_m"])
-                 for p, at in self.park.things("existing_tree")
-                 if fruit_trees.to_plant(p)]
+        cherry)"*, each clear of the next one's crown when both are grown and
+        of the paths, and *"not crowd the pergola quite so much"*."""
+        (_p, lawn), = self.park.areas("native_lawn", "Orchard lawn")
+        (_q, meadow), = self.park.areas("bed", "Orchard meadow")
+        paths = unary_union([g for p, g in self.park.areas("path")
+                             if not p["label"].startswith("Way in")])
+        trees = self._fruit()
         self.assertEqual(sorted(key for key, _at, _r in trees),
                          ["apple", "apple", "cherry", "pear", "pear", "plum"])
         (pergola, middle), = self.park.things("pergola")
-        self.assertEqual((pergola["size_m"], pergola["width_m"]), (4.0, 3.0))
-        roof = middle.buffer(math.hypot(4.0, 3.0) / 2)
+        self.assertEqual((pergola["size_m"], pergola["width_m"],
+                          pergola["bearing_deg"]), (4.0, 3.0, 90.0))
+        roof = box(middle.x - 2.0, middle.y - 1.5, middle.x + 2.0, middle.y + 1.5)
         for i, (key, at, radius) in enumerate(trees):
             with self.subTest(key, at=at.coords[0]):
-                self.assertTrue(ground.contains(at), "off the orchard's ground")
+                self.assertTrue(lawn.contains(at) or meadow.contains(at),
+                                "off the orchard's ground")
                 for other, there, r in trees[i + 1:]:
-                    self.assertGreaterEqual(at.distance(there), radius + r - 0.01,
-                                            f"in the {other}'s crown")
-                self.assertGreater(at.distance(roof), 0.5 * radius)
+                    self.assertGreater(at.distance(there), radius + r + 0.5,
+                                       f"in the {other}'s crown")
+                self.assertGreater(at.distance(roof), radius + ROOM_M)
+                self.assertGreater(at.distance(paths), radius)
+                self.assertGreater(at.distance(self.park.lot.exterior), radius)
+
+    def test_the_fruit_trees_keep_away_from_the_fire(self):
+        """*"a safe distance from the firepit"*: ten metres from its edge to a
+        grown crown, and the City's three from it to anything planted. The
+        plum's crown came to four, half a metre off the circle's gravel."""
+        from src.db.plants import get_all_plants, init_db
+        init_db()
+        wide = {p["common_name"]: p["mature_canopy_m"] or 0
+                for p in get_all_plants()}
+        (pit, fire), = self.park.things("fire_pit")
+        edge = fire.buffer(pit["size_m"] / 2)
+        for key, at, radius in self._fruit():
+            self.assertGreater(at.distance(edge), radius + FRUIT_M, key)
+        self.assertEqual([(name, at.coords[0]) for name, at in self.park.plants()
+                          if at.distance(edge) < PIT_M + wide[name] / 2], [])
+
+    def test_what_grows_under_the_fruit_trees_takes_their_shade(self):
+        """Three of them stand in a meadow: nothing in it that must have sun
+        stands under a grown crown, and nothing at a trunk."""
+        from src.db.plants import get_all_plants, init_db
+        init_db()
+        sun = {p["common_name"]: p["sun_requirement"] for p in get_all_plants()}
+        under = [(name, at, r - at.distance(there))
+                 for name, at in self.park.plants()
+                 for _key, there, r in self._fruit() if at.distance(there) < r]
+        self.assertGreater(len(under), 60)
+        self.assertEqual([(name, at.coords[0]) for name, at, deep in under
+                          if deep > 0.05 and "shade" not in sun[name]], [])
+        self.assertGreater(min(at.distance(there) for _n, at in self.park.plants()
+                               for _k, there, _r in self._fruit()), 0.5)
 
 
 class InTheApp(unittest.TestCase):
@@ -257,7 +305,7 @@ class InTheApp(unittest.TestCase):
 
     def test_no_wild_tree_grows_into_the_fruit(self):
         """The first park's poplar grows 12 m wide in the middle of what is
-        the orchard here, and a pin cherry stood where the plum is."""
+        the orchard here, and a pin cherry stood where the plum was first put."""
         from src.db.plants import get_all_plants
         wide = {p["common_name"]: p["mature_canopy_m"]
                 for p in get_all_plants() if p["plant_type"] == "tree"}

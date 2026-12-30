@@ -140,7 +140,7 @@ def plan_elevation_grid(boundary, site_config) -> Optional[dict]:
 #: round it, metres (V4.26, F341): the trees and buildings Scan this area
 #: brings in (30 m past the outline unless asked for more), and the ravine
 #: forest round the example park (60 m). Anything farther out stands on the
-#: nearest edge's height, as everything past the outline did before.
+#: ground as it goes on from the nearest edge (``heightPast``, 02-plants.js).
 SCENE_REACH_M = 60.0
 
 

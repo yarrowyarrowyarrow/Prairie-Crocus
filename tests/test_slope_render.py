@@ -5,7 +5,7 @@ The owner sent two screenshots of the 3D preview of a sloped yard: the yard was
 a raised patch with the sky showing under its edge as a white band, and the
 trees' shadows lay on flat ground below and in front of them. Every plant stood
 on ``terrainHeightAt`` (html/scene3d/02-plants.js), which follows the slope and
-holds the grid's edge heights outside it. The things that *lie* on the ground
+goes on from the grid's edge heights outside it. The things that *lie* on the ground
 did not ask it:
 
 - the ground was the terrain's own patch, the size of the boundary's bounding

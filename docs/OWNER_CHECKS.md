@@ -687,6 +687,10 @@ what it became is in [THE_SECOND_PARK.md](THE_SECOND_PARK.md).
   - Should see: five raised beds near the sidewalk with room round them, and beside them close rows of beds in the ground, half a metre apart, with every ring path and garden path open.
   - Wrong if: a bed lies across a way you would walk, or the beds stand closer or wider apart than you meant. Say how far.
   - From: [V5.23](plans/V5.23-the-second-parks-beds-closer.md) (F538)
+- [ ] **When: Twentieth summer → *From above*; then 🚶 Walk → to the fire circle, and look over at the pergola.** (V5.26: the fruit trees stand elsewhere than the lines above and below were written for.)
+  - Should see: the pergola by itself in the middle of its lawn, a tree at three of the lawn's corners and three more behind it, and open grass between the pergola and the fire.
+  - Wrong if: a crown hangs over the pergola or leans toward the fire, or the orchard looks scattered to you and not planted. Say which tree. Or, after *Reset view*, lines fan out over the far ground behind the trees (F563).
+  - From: [V5.26](plans/V5.26-fruit-trees-away-from-the-fire.md) (F561, F563)
 - [ ] **Season: Spring, then Fall → look at the orchard.**
   - Should see: white and blush blossom in May; in September fruit, and the leaves turning.
   - Wrong if: it is a cloud of one white, or all six trees look alike.

@@ -141,7 +141,7 @@ function groundMatFor(month) {
 // the boundary stood on air at the edge's height with its shadow on the apron
 // below: the owner's screenshots of a sloped yard showed all three. Now the
 // ground IS terrainHeightAt: the grid's own vertices inside, its edge carried
-// outward by the same clamp, so the ground and what stands on it cannot
+// outward by the same rule (heightPast), so the ground and what stands on it cannot
 // disagree, out to where the fog has taken it, so no edge of the world shows.
 // Drawn 2 cm under, as the apron was, so nothing lying on it z-fights.
 const _GROUND_REACH_M = 1500;              // 01-core.js: the fog is opaque at 1500 m
@@ -313,6 +313,7 @@ function groundHeightAt(sceneX, sceneY, terrain) {
 function landHeightAt(sceneX, sceneY, terrain) {
   if (!terrain || terrain.rows < 2 || terrain.cols < 2) return 0;
   const t = terrain;
+  if (sceneX < t.min_x || sceneX > t.max_x || sceneY < t.min_y || sceneY > t.max_y) return heightPast(sceneX, sceneY, t);
   const col = (sceneX - t.min_x) / (t.max_x - t.min_x) * (t.cols - 1);
   const row = (t.max_y - sceneY) / (t.max_y - t.min_y) * (t.rows - 1);
   const c0 = Math.max(0, Math.min(t.cols - 2, Math.floor(col)));
@@ -323,15 +324,54 @@ function landHeightAt(sceneX, sceneY, terrain) {
   // the terrain it is supposed to follow. Measured on a 2 m-over-100 m slope —
   // an utterly ordinary yard — a point 200 m outside the grid came back 6 m up,
   // and 1 km out, 22 m: the "plants flying in the air" a tester reported
-  // (V2.38). Clamping makes a point outside the grid take the nearest EDGE
-  // height, which is also the honest answer: there is no elevation data out
-  // there, so extending the last known slope forever invents terrain we never
+  // (V2.38). A point outside the grid takes the nearest EDGE's height
+  // (heightPast), which is also the honest answer: there is no elevation data
+  // out there, so extending the last known slope forever invents terrain we never
   // measured (P9).
   const fc = Math.min(1, Math.max(0, col - c0));
   const fr = Math.min(1, Math.max(0, row - r0));
   const h00 = t.heights[r0][c0],     h01 = t.heights[r0][c0 + 1];
   const h10 = t.heights[r0 + 1][c0], h11 = t.heights[r0 + 1][c0 + 1];
   return (h00 * (1 - fc) + h01 * fc) * (1 - fr) + (h10 * (1 - fc) + h11 * fc) * fr;
+}
+// Past the heights that were read, the ground goes on level from the nearest edge: d metres out,
+// at the mean of a stretch of that edge d metres long. Carried straight out until V5.26 (F563), every
+// bump along a ravine's lip was a furrow to the horizon, and the trees behind the example park stood
+// before a fan of them. At the edge it is the edge's own height, and past a corner the corner's, so
+// nothing jumps; and it lies on the flat halves the ground is drawn in (_groundLines), so a tree or a
+// house out there stands on what is seen.
+const _EDGES = new WeakMap();              // a grid's heights → its four edges, each with its sums
+function _edgesOf(h) {
+  if (!_EDGES.has(h)) {
+    const last = h[0].length - 1, kept = (line) => { const sum = [0]; for (let i = 1; i < line.length; i++) sum.push(sum[i - 1] + (line[i - 1] + line[i]) / 2); return { line, sum }; };
+    _EDGES.set(h, { n: kept(h[0]), s: kept(h[h.length - 1]), w: kept(h.map((r) => r[0])), e: kept(h.map((r) => r[last])) });
+  }
+  return _EDGES.get(h);
+}
+function _edgeMean(x, y, t) {
+  const dx = Math.max(t.min_x - x, x - t.max_x, 0), dy = Math.max(t.min_y - y, y - t.max_y, 0), of = _edgesOf(t.heights);
+  const cx = (t.max_x - t.min_x) / (t.cols - 1), cy = (t.max_y - t.min_y) / (t.rows - 1), side = dx ? dx > dy : !dy && (x <= t.min_x || x >= t.max_x);
+  const { line, sum } = side ? (x <= t.min_x ? of.w : of.e) : (y >= t.max_y ? of.n : of.s), n = line.length - 1;
+  const at = side ? (t.max_y - y) / cy : (x - t.min_x) / cx, half = Math.max(1e-3, side ? dx / 2 / cy : dy / 2 / cx);
+  const to = (s) => {                      // all of the edge up to s, level past its ends
+    if (s <= 0) return line[0] * s;
+    if (s >= n) return sum[n] + line[n] * (s - n);
+    const i = Math.floor(s), f = s - i;
+    return sum[i] + f * (line[i] + (line[i + 1] - line[i]) * f / 2);
+  };
+  return (to(at + half) - to(at - half)) / (2 * half);
+}
+// The two lines of the ground's mesh that `v` lies between, along one axis (_groundLines).
+function _linesRound(v, lo, hi, n) {
+  if (v >= lo && v <= hi) { const m = _groundFiner(lo, hi, n) - 1, w = (hi - lo) / m, i = Math.min(m - 1, Math.floor((v - lo) / w)); return [lo + i * w, lo + (i + 1) * w]; }
+  let a = 0, b = 8; for (let step = 8; (v < lo ? lo - v : v - hi) > b;) { step *= 1.6; a = b; b += step; }
+  return v < lo ? [lo - b, lo - a] : [hi + a, hi + b];
+}
+function heightPast(x, y, t) {
+  const [x0, x1] = _linesRound(x, t.min_x, t.max_x, t.cols), [y0, y1] = _linesRound(y, t.min_y, t.max_y, t.rows);
+  const u = (x - x0) / (x1 - x0), v = (y - y0) / (y1 - y0), a = _edgeMean(x0, y0, t), c = _edgeMean(x1, y1, t);
+  const b = u > v ? _edgeMean(x1, y0, t) : _edgeMean(x0, y1, t);
+  return u > v ? a + u * (b - a) + v * (c - b) : a + v * (b - a) + u * (c - b);
 }
 
 // Lay something flat on the ground at scene (x, y), `lift` metres up: sets _v

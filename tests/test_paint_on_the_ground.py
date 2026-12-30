@@ -86,10 +86,10 @@ const meshOf = ([xs, ys]) => {
   return (x, y) => { const i = cell(xs, x), j = cell(ys, y), u = (x - xs[i]) / (xs[i + 1] - xs[i]), v = (y - ys[j]) / (ys[j + 1] - ys[j]);
     return u > v ? h(i, j) + u * (h(i + 1, j) - h(i, j)) + v * (h(i + 1, j + 1) - h(i + 1, j)) : h(i, j) + v * (h(i, j + 1) - h(i, j)) + u * (h(i + 1, j + 1) - h(i, j + 1)); };
 };
-const off = (mesh) => { let worst = 0; for (let x = T.min_x; x <= T.max_x; x += 0.37) for (let y = T.min_y; y <= T.max_y; y += 0.41) worst = Math.max(worst, Math.abs(mesh(x, y) + 0.02 - landHeightAt(x, y, T))); return worst; };
+const off = (mesh, past = 0) => { let worst = 0; for (let x = T.min_x - past; x <= T.max_x + past; x += 0.37) for (let y = T.min_y - past; y <= T.max_y + past; y += 0.41) worst = Math.max(worst, Math.abs(mesh(x, y) + 0.02 - landHeightAt(x, y, T))); return worst; };
 out.asRead = off(meshOf(lines((a, b, n) => n)));
 const [xs, ys] = lines(_groundFiner), mesh = meshOf([xs, ys]);
-out.off = off(mesh); out.cells = [xs.length, ys.length];
+out.off = off(mesh); out.past = off(mesh, 45); out.cells = [xs.length, ys.length];
 SITE_LINES = { xs, ys };
 for (const k in RINGS) {
   const geo = drapedShape(RINGS[k], T, LIFT, 1), p = geo.attributes.position, ix = geo.index.array; let low = 1e9, high = -1e9, area = 0, up = 1;
@@ -114,8 +114,10 @@ class PaintLiesOnTheGround(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         consts = "\n".join([_const("_GROUND_REACH_M", "02-plants.js"), _const("_GROUND_CELL_M", "02-plants.js"),
+                            _const("_EDGES", "02-plants.js"),
                             "const _GROUND_TILE_M = 9;"])
-        fns = "\n".join([_cut(n, "02-plants.js") for n in ("_groundFiner", "_groundLines", "_groundLaid", "groundHeightAt", "landHeightAt")]
+        fns = "\n".join([_cut(n, "02-plants.js") for n in ("_groundFiner", "_groundLines", "_groundLaid", "groundHeightAt", "landHeightAt",
+                                                         "_edgesOf", "_edgeMean", "_linesRound", "heightPast")]
                         + [_cut("drapedShape", "02c-site.js")]
                         + [_cut(n, "02n-lie.js") for n in ("_lieHalf", "shapedSurface")])
         cls.got = run_node(_RUN % (json.dumps(_THREE), consts, json.dumps(_bumpy()), json.dumps(RINGS), fns))
@@ -125,6 +127,7 @@ class PaintLiesOnTheGround(unittest.TestCase):
         was not: or this would pass against what it is for."""
         self.assertGreater(self.got["asRead"], 0.05)
         self.assertLess(self.got["off"], 0.02, "a plant's foot is off the ground it is drawn on")
+        self.assertLess(self.got["past"], 0.02, "a neighbour's tree, past the heights that were read, is off the ground (F563)")
         self.assertLess(max(self.got["cells"]), 300)
 
     def test_none_of_the_ground_stands_through_what_is_laid_on_it(self):
