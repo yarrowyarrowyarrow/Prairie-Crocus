@@ -39,6 +39,14 @@ def _m(x: float) -> str:
     return f"{x:.0f} m" if abs(x - round(x)) < 0.05 else f"{x:.1f} m"
 
 
+#: Said in place of the downspouts: with none, with their water still being
+#: followed (a real yard's ground can be seconds in coming; F533), and when it
+#: could not be.
+PLACE_ONE = ("Place a downspout on the house's wall and this says where "
+             "its water runs, and where a rain garden would catch it.")
+WORKING = "Working out where the water runs…"
+FAILED = "Where the water runs could not be worked out."
+
 #: Where it leaves the yard, after "leaves the yard" (V3.87).
 _EXITS = {_ground.TO_STREET: " toward the street",
           _ground.OUT_BACK: " out the back"}

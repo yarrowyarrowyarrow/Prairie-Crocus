@@ -142,8 +142,14 @@ class TheSixPages(_InTheWindow):
         their height, and Through the year opened on what it says of an empty
         design. Every page is left saying one here, the yard is opened, and
         each is read as it comes up, with no turn of the event loop: that is
-        its first frame."""
+        its first frame.
+
+        Where the downspouts' water runs is worked out beside the window and
+        comes when it comes, so it is waited for (V5.21): once in a few hundred
+        runs it came between the two readings of the Water page."""
+        import time
         from PyQt6.QtWidgets import QWidget
+        from src import runoff_flow
         from src.keyboard_help import show_panel
 
         def cards(page):
@@ -157,6 +163,11 @@ class TheSixPages(_InTheWindow):
             self._show(name)
         self._show("planted")
         self._open(self.example)
+        by = time.monotonic() + 20
+        while runoff_flow.following(self.win) and time.monotonic() < by:
+            self._app.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(len(self.win._runoff), 4, "the water never came")
         # What the edit's own timer says, a little after.
         for live in (self.win._overview_live, self.win.analysis_panel._live,
                      self.win.planning_panel._live):

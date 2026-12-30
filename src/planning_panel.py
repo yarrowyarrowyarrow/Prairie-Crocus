@@ -123,6 +123,7 @@ class PlanningPanel(QWidget):
         self._rain_barrels = page.barrel_count
         self._has_swale, self._has_pond = page.swales, page.ponds
         self._own_roofs: list = []             # each its m² (frontage.roofs_in)
+        self._spouts = 0                       # the downspouts it has
         self._box_starts: dict = {}            # a box → [as built, last given]
         self._water_answer, self._water_results = page.answer, page.results
         page.changed.connect(self._poke)
@@ -134,7 +135,7 @@ class PlanningPanel(QWidget):
         rule where a seasonal "surplus" was (R4, R38)."""
         yard = {"site_config": getattr(self, "_site_config", None),
                 "roof_results": getattr(self, "_roof_results", None),
-                "roofs": self._own_roofs}
+                "roofs": self._own_roofs, "spouts": self._spouts}
         if not self._placed_plants:
             self._water_page.show_nothing(**yard)
             return
@@ -144,11 +145,14 @@ class PlanningPanel(QWidget):
 
     def set_water_from(self, project: dict) -> None:
         """What the page takes from the design itself: each plant's distance to
-        the nearest spigot (V3.76), and the yard's own roofs (V5.13, F459)."""
+        the nearest spigot (V3.76), the yard's own roofs (V5.13, F459) and how
+        many downspouts it has, whose water comes later (V5.21, F533)."""
         from src.frontage import roofs_in
+        from src.runoff import downspouts
         from src.water_budget import tap_reach
         self._tap_reach = tap_reach(project)
         self._own_roofs = roofs_in(project)
+        self._spouts = len(downspouts((project or {}).get("features")))
         self._start_roof()
         self._poke()
 

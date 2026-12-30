@@ -19,12 +19,16 @@ Since V3.87 (F298) a person steers the water: each downspout on a wall has an
 extension that reaches it, and the worker is handed the street's side when it
 is told or measured (``src/frontage.py``), so where the water leaves the lot
 is said against it.
+
+Until the water has been followed nothing asks for a downspout that is there
+(V5.21, F533): :func:`following` says whether it still is.
 """
 
 from __future__ import annotations
 
 import math
 import uuid
+from contextlib import suppress
 
 from PyQt6.QtCore import (QEvent, QObject, QSize, Qt, QTimer, pyqtSignal,
                           pyqtSlot)
@@ -103,6 +107,13 @@ class _Worker(QObject):
         emit_if_alive(self, "done", out)
 
 
+def following(main) -> bool:
+    """Whether the water of the design's downspouts is still being followed."""
+    timer = getattr(main, "_runoff_timer", None)
+    return bool(getattr(main, "_runoff_job", None) is not None
+                or (timer is not None and timer.isActive()))
+
+
 def request(main) -> None:
     """Follow the water again once the edits pause."""
     timer = getattr(main, "_runoff_timer", None)
@@ -113,6 +124,9 @@ def request(main) -> None:
         timer.timeout.connect(lambda: _start(main))
         main._runoff_timer = timer
     timer.start()
+    if not getattr(main, "_runoff", None) and runoff.downspouts(
+            (main._project or {}).get("features")):
+        _tell_panel(main)               # the first one placed is being followed
 
 
 def _start(main) -> None:
@@ -133,6 +147,8 @@ def _start(main) -> None:
         main._runoff_job.start()
     except Exception:                                      # noqa: BLE001
         main._runoff_job = None
+        with suppress(Exception):
+            _tell_panel(main)
 
 
 def _arrived(main, out, project) -> None:
@@ -152,12 +168,16 @@ def forget(main) -> None:
     request(main)
 
 
+def _tell_panel(main) -> None:
+    panel = getattr(main, "_runoff_panel", None)
+    if panel is not None:
+        panel.show_results(getattr(main, "_runoff", None) or [])
+
+
 def _show(main, results: list) -> None:
     main._runoff = list(results or [])
     redraw(main)
-    panel = getattr(main, "_runoff_panel", None)
-    if panel is not None:
-        panel.show_results(main._runoff)
+    _tell_panel(main)
     # The Water page counts the roof's water by where it goes (V3.86).
     planning = getattr(main, "planning_panel", None)
     if planning is not None and hasattr(planning, "set_roof_water"):
@@ -443,8 +463,9 @@ class RunoffPanel(QWidget):
         names = names_of(spouts)
         if not results:
             self._col.addWidget(self._label(
-                "Place a downspout on the house's wall and this says where "
-                "its water runs, and where a rain garden would catch it."))
+                runoff_words.PLACE_ONE if not spouts else
+                runoff_words.WORKING if following(self._main) else
+                runoff_words.FAILED))
             return
         unknown = runoff_words.unknown_line(results)
         if unknown:                                 # once, not once for each

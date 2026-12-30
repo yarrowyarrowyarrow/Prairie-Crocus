@@ -228,6 +228,31 @@ class TheRoofOnThePage(unittest.TestCase):
             {"downspouts": 0}, ww.Given(200.0, 137.4, roofs=1), 300.0),
             "Your roof, 137 m², sheds about 32,980 L of it.")
 
+    def test_nobody_is_asked_for_downspouts_that_are_there(self):
+        """V5.21, F533. Their water is followed beside the window, and until
+        it came the page offered *Place the downspouts* to a yard with four."""
+        from src.planning_panel import PlanningPanel
+        spout = {"type": "Feature",
+                 "geometry": {"type": "Point", "coordinates": [-113.5, 53.5]},
+                 "properties": {"element_type": "structure",
+                                "struct_id": "downspout",
+                                "struct_def": {"id": "downspout"}}}
+        for plants in (PLANTS, []):
+            panel = PlanningPanel()
+            self.addCleanup(panel.close)
+            panel.set_placed_plants(plants)
+            page = panel._water_page
+            with mock.patch("src.frontage.roofs_in", return_value=[137.4]):
+                panel.set_water_from({"features": []})
+                panel._calc_water()
+                self.assertFalse(page.place_spout.isHidden())
+                panel.set_water_from({"features": [spout]})
+                panel._calc_water()
+                self.assertTrue(page.place_spout.isHidden())
+                panel.set_water_from({})
+                panel._calc_water()
+                self.assertFalse(page.place_spout.isHidden())
+
     def test_a_roof_needs_no_plants_to_shed_rain(self):
         """With water found running to the wall, a person's next page was blank
         until something was planted (V5.13, F475)."""

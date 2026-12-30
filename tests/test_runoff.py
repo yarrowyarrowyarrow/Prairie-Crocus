@@ -688,6 +688,49 @@ class TheWindowsSide(unittest.TestCase):
                     else lab.sizeHint().height()
                 self.assertGreaterEqual(lab.height(), need, lab.text())
 
+    def test_nobody_is_asked_for_a_downspout_that_is_there(self):
+        """V5.21, F533. Until the ground had come, seconds on a real yard, the
+        panel said *Place a downspout on the house's wall* of four on it."""
+        from src import runoff_flow
+        main = _Main([])
+        panel = runoff_flow.RunoffPanel(main)
+        self.addCleanup(panel.deleteLater)
+        main._runoff_panel, main._runoff = panel, []
+        self.assertEqual(panel.said(), W.PLACE_ONE)
+
+        class _Timer:                       # the pause after an edit
+            on = False
+
+            def start(self):
+                self.on = True
+
+            def isActive(self):
+                return self.on
+        main._runoff_timer = timer = _Timer()
+        runoff_flow.request(main)           # an edit in a yard with none
+        self.assertEqual(panel.said(), W.PLACE_ONE)
+        main._project["features"] += [HOUSE, downspout(10.2, 12, 90)]
+        runoff_flow.request(main)
+        self.assertEqual(panel.said(), W.WORKING)
+        timer.on, main._runoff_job = False, object()     # it has begun
+        runoff_flow._show(main, [])
+        self.assertEqual(panel.said(), W.WORKING)
+        main._runoff_job = None             # it ended with nothing to show
+        runoff_flow._show(main, [])
+        self.assertEqual(panel.said(), W.FAILED)
+        with mock.patch.object(runoff_flow, "thread_for", side_effect=OSError):
+            main._map_events = mock.Mock()
+            panel.show_results([])
+            timer.on = True
+            runoff_flow.request(main)
+            self.assertEqual(panel.said(), W.WORKING)
+            timer.on = False
+            runoff_flow._start(main)        # and it could not begin at all
+        self.assertEqual(panel.said(), W.FAILED)
+        runoff_flow._show(main, R.follow(main._project["features"], LOT,
+                                         EAST_SLOPE))
+        self.assertIn("Downspout facing east", panel.said())
+
     def test_with_no_downspout_it_says_what_to_do(self):
         from src import runoff_flow
         main = _Main([])
