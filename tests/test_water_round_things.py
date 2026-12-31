@@ -343,7 +343,7 @@ class TheLanding(unittest.TestCase):
         self.assertTrue(r.straight_out)
         lead = R.lead_to_spot(r)
         self.assertAlmostEqual(lead, en(r.spot[:2])[0] - 10.2, delta=0.1)
-        self.assertIn("Adding it sets the extension.", " ".join(W.words(r)))
+        self.assertIn("Adding it sets the extension", " ".join(W.words(r)))
         self.assertIsNone(R.lead_to_spot(follow()))
 
 

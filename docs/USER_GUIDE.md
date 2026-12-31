@@ -264,10 +264,10 @@ The View bar shows or hides a layer without deleting anything: 🛰 Satellite an
 - **Which of them cast the shade: Site → Sun & Shade → Existing features ▸** — closed until you open it: every tree and building on the site, ticked while it casts shade. Untick one (a neighbour's tree coming down, a shrub read as a tree) and the shade map, the planting zones and Plan My Yard leave it out; it stays in your design. *Scan this area* is there too.
 - **Sun & Shade** — pick a date (Summer Solstice, Equinox, Today, …) and a time of day, and press **Show shade** for the shade your trees, buildings and planting cast then. The time slider spans that date's daylight, from sunrise to sunset. With Advanced tools on, **Show sun path** draws the sun's arc over the yard, and **Move…** centres it on a bed or a tree. The shade on the map is drawn for any sun above the horizon: when it is low the status line says how low, because each shadow is drawn to 60 m at most and the real ones run further. **Classify planting zones** calls each spot of the yard full sun, part shade or full shade over the growing year and says how much there is of each; it needs no internet. When nothing is drawn, the status line says why: nothing here casts, the sun is down at that time, or the shade could not be worked out (the app's log says why).
 - **Wind** (with Advanced tools on) — says how much of the strong wind (20 km/h and over) reaches your front yard and your back yard, at which end it comes in, and on which side a hedge or a row of shrubs would help. It counts your house, fences, hedges and trees, your plants fully grown, and the houses next door once *Scan this area* has put them on the map. Under that is where the wind comes from through the year, which arrives with your yard's pin (Open-Meteo history, kept for offline use; *Refresh wind data* fetches it again with a reading of the wind right now), and a dial with north at its top, set to the strong wind. Turn the dial to try another. Three ticks draw it on the map, and follow the dial and whatever you change in the yard: **Live wind shadow**, the ground your house, fences, hedges and trees shelter; **Snow catch**, where the winter's snow will drift; and **Wind direction arrows**.
-- **Slope** (with Advanced tools on) — press *Generate* and it says which way your front yard and
+- **Slope** (with Advanced tools on) — press *Show my slope* and it says which way your front yard and
   your back yard fall and how steeply, and whether the ground beside the house falls toward it.
   The map colours your yard by how steep it is (the legend names the colours), draws lines of
-  equal height, and with *Water flow* ticked shows where rain gathers and where it would stand.
+  equal height, and with *Show where rain runs* ticked shows where rain gathers and where it would stand.
   Once a map is drawn the ticks change it at once. Where only coarse heights are to be had it says so,
   and says nothing of one yard.
 
@@ -310,9 +310,9 @@ with **View → Advanced tools**.
 - **Habitat** — the Habitat Value Score out of 100 and its seven parts (native plants, months
   in flower, vegetation layers, keystone plants, caterpillar food plants, food for birds,
   habitat features), based on Doug Tallamy's keystone-species framework; **What would raise
-  it**, each a press from where it is done; how well your plants are recorded growing near
-  here; the plants doing the most work and the animals with the most to eat; the
-  relationship web on the map; and **What does each plant hold up?**, which says who would
+  it**, each a press from where it is done; how well your plants are found growing near
+  here; the most useful plants and the animals with the most to eat; the
+  relationship web on the map; and **What if this plant were gone?**, which says who would
   be left with nothing if you pulled one out.
 - **Over time** — *Year by year*: your yard from the side, growing as you drag the year from
   planting day until its slowest tree is grown, or press **Watch it grow**, with each stage's
@@ -325,8 +325,8 @@ with **View → Advanced tools**.
   sheds, and where each downspout's share goes. The garden's area starts from your outline and
   the roof from your own buildings; both can be set by hand. The roof's part is there before
   anything is planted.
-- **Notes** (Site tab) — the site walk's ten questions and *Anything else you noticed
-  on site*, then the **design journal** (with **+ Add Timestamp** and **+ Section**) and
+- **Notes** (Site tab) — the site walk's ten questions (press one to answer it) and *Anything else you noticed
+  on site*, then the **design journal** (with **Add the date**) and
   the **notes pinned on the map** (click one to frame it), then the site photo underlay.
 - **Share** — **Export**: *Print the plan (PDF)…*, *Planting plan…* and *Order file…*, with **Where to
   buy** near your pin beside them; and with Advanced tools on *Growth Snapshots…*,

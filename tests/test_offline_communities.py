@@ -44,7 +44,8 @@ class TestSelectOfflineCommunities(unittest.TestCase):
         # An aspen-parkland site should surface the parkland community first
         # even without a goal that names it.
         ids = _select_offline_communities(
-            _COMMS, [], {"ecoregion_key": "aspen_parkland"}, None)
+            [c for c in _COMMS if c["id"] != 2],   # its kept words name it too
+            [], {"ecoregion_key": "aspen_parkland"}, None)
         self.assertEqual(ids[0], 4)
 
     def test_riparian_ecoregion(self):

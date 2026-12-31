@@ -40,10 +40,9 @@ class MapPreferencesDialog(QDialog):
 
         info = QLabel(
             "<b>Mapbox Satellite (optional)</b><br>"
-            "A free Mapbox access token enables high-resolution satellite imagery "
-            "(zoom 22) globally — ideal for residential property detail.<br>"
-            "Get a free token at <a href='https://account.mapbox.com/'>account.mapbox.com</a> "
-            "(50 000 map loads/month free)."
+            "For sharper satellite pictures, get a free token at "
+            "<a href='https://account.mapbox.com/'>account.mapbox.com</a> "
+            "and paste it here."
         )
         info.setWordWrap(True)
         info.setOpenExternalLinks(True)

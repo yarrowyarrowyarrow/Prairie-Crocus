@@ -168,14 +168,6 @@ class AnalysisPanel(QWidget):
             lambda _href: self.add_casters_requested.emit())
         layout.addWidget(self._caster_summary)
 
-        info = QLabel(
-            "Pick a date and drag the clock: the sun moves, and the shadows "
-            "with it."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
-
         self._build_sun_when_group(layout)
         # The shade first (V3.14, the owner's ask): where the shadow falls is
         # what a planting decision needs; the arc is the explanation of it.
@@ -239,13 +231,7 @@ class AnalysisPanel(QWidget):
         self._sun_time_slider.setPageStep(60)
         self._sun_time_slider.setValue(15 * 60)   # mid-afternoon: long, clearly
                                                   # directional shadows to start
-        self._sun_time_slider.setToolTip(
-            "Drag to move the sun along its arc and swing the shadows with it.\n"
-            "Range is that date's sunrise to sunset.\n\n"
-            "This is SUN time, not clock time: 12:00 is when the sun is "
-            "highest.\nIn Alberta that lands about 1½ hours before noon on a "
-            "summer clock\n(daylight saving plus the distance to the "
-            "time-zone meridian).")
+        self._sun_time_slider.setToolTip(sun_shade.sun_time_tip())
         self._sun_time_label = QLabel("Sun time  15:00")
         # addRow(label, field) does not link them (only addRow("text", field)
         # does), and the label carries the time too: name the slider itself.
@@ -265,9 +251,10 @@ class AnalysisPanel(QWidget):
         # Leaf-off honesty note (V2.13): shown for leaf-off dates so the
         # lighter shadows under tagged deciduous trees aren't read as a bug.
         self._shade_leafoff_note = QLabel(
-            "🍂 Deciduous trees are shown leaf-off for this date — bare "
-            "branches cast ~30% shade. Trees marked without a type still "
-            "cast full shade.")
+            "🍂 The leaves are down on this date, so bare trees cast about 30% "
+            "shade.")
+        self._shade_leafoff_note.setToolTip(
+            "A tree with no kind recorded is counted as an evergreen.")
         self._shade_leafoff_note.setWordWrap(True)
         self._shade_leafoff_note.setStyleSheet("color: #90a4ae; font-size: 12px;")
         self._shade_leafoff_note.setVisible(False)
@@ -304,7 +291,7 @@ class AnalysisPanel(QWidget):
         self._sun_arc_radius.setSuffix(" m")
         self._sun_arc_radius.setToolTip(
             "Minimum arc radius in metres. The arc auto-sizes to ~22% of the\n"
-            "viewport so it's always legible — this value sets a lower bound."
+            "viewport so it's always legible. This value sets a lower bound."
         )
         arc_row.addWidget(self._sun_arc_radius)
         arc_row.addStretch()
@@ -348,8 +335,6 @@ class AnalysisPanel(QWidget):
         """The shade the site's trees and buildings actually cast, at that hour."""
         box = QGroupBox("Cast shade")
         box.setStyleSheet(self._GROUP_STYLE)
-        box.setToolTip("Cast shade from existing trees/buildings and the "
-                       "design's own canopy, at the date and time above.")
         v = QVBoxLayout(box)
         v.setContentsMargins(6, 6, 6, 6)
         v.setSpacing(4)
@@ -375,9 +360,7 @@ class AnalysisPanel(QWidget):
 
         btn_row = QHBoxLayout()
         btn_show = QPushButton("Show shade")
-        btn_show.setToolTip(
-            "Cast the shade of the site's trees, buildings and the design's "
-            "own canopy\nat the date and time above.")
+        btn_show.setToolTip("At the date and time above.")
         # The primary button, as ui_style's tiers always said it was; it had
         # a grey of its own beside a green Show sun path (V3.14).
         btn_show.setStyleSheet(BTN_PRIMARY)
@@ -393,7 +376,7 @@ class AnalysisPanel(QWidget):
 
     def _build_shade_zones_group(self, layout):
         """Classify every planting spot full sun / partial / full shade."""
-        box = QGroupBox("Planting zones")
+        box = QGroupBox("Sunny and shady spots")
         box.setStyleSheet(self._GROUP_STYLE)
         v = QVBoxLayout(box)
         v.setContentsMargins(6, 6, 6, 6)
@@ -402,19 +385,19 @@ class AnalysisPanel(QWidget):
         # Classify each planting cell from the season-average grid and cache
         # the tags (src/db/shade_zones.py) so plant matching can read them
         # without recomputing.
-        btn_classify = QPushButton("Classify planting zones")
+        btn_classify = QPushButton("Map the sunny and shady spots")
         btn_classify.setStyleSheet(BTN_SECONDARY)
         btn_classify.setToolTip(
-            "Tag every spot full sun / partial shade / full shade from the "
-            "season-average shade, and cache it for plant matching.")
+            "Marks full sun, part shade and full shade over the season. Your "
+            "plant list and Plan my yard then go by it.")
         btn_classify.clicked.connect(self.shade_zones_requested.emit)
         v.addWidget(btn_classify)
 
         zrow = QHBoxLayout()
         self._zones_show_cb = QCheckBox("Show on map")
         self._zones_show_cb.setChecked(True)
-        self._zones_show_cb.setToolTip(
-            "Show/hide the classified planting zones on the map.")
+        self._zones_show_cb.setAccessibleName(
+            "Show the sunny and shady spots on the map")
         self._zones_show_cb.toggled.connect(self.shade_zones_visible_changed.emit)
         zrow.addWidget(self._zones_show_cb)
         legend = QLabel(
@@ -688,9 +671,8 @@ class AnalysisPanel(QWidget):
         from src.wind_rose_widget import WindRoseWidget
         self._wind_rose = WindRoseWidget()
         self._wind_rose.setToolTip(
-            "Wind rose: each petal points where wind blows FROM; a longer "
-            "petal = wind from there more often. Colour is strength — light "
-            "blue (calm/light) through green and orange to red (very strong).")
+            "Each petal points where the wind blows from. Longer means "
+            "more often. Blue is light wind, orange and red strong.")
         dg.addWidget(self._wind_rose)
 
         self._wind_current_lbl = QLabel("")
@@ -719,9 +701,8 @@ class AnalysisPanel(QWidget):
         self._wind_dial.setValue(270)
         self._wind_dial.setFixedSize(96, 96)
         self._wind_dial.setToolTip(
-            "The side the wind comes from, north at the top.\n"
-            "Your yard's strong wind sets it; drag to test other "
-            "directions — the live wind shadow follows as you turn.")
+            "The side the wind comes from, north at the top. Drag it to "
+            "try another.")
         self._wind_dial.valueChanged.connect(self._on_wind_dial)
         self._wind_dial.sliderReleased.connect(
             lambda: self.wind_shadow_commit.emit(self._wind_dial.value()))
@@ -752,28 +733,25 @@ class AnalysisPanel(QWidget):
 
         # Each acts at once and follows the design (V5.13, F438; wired in
         # src/wind_shadow_flow.py). What one is still waiting for is said below.
-        self._wind_shadow_chk = QCheckBox("Live wind shadow (sheltered zones)")
+        self._wind_shadow_chk = QCheckBox("Sheltered ground")
         self._wind_shadow_chk.setToolTip(
-            "The ground that the house, fences, hedges, trees and shrubs keep "
-            "the wind off, with your plants fully grown: the darker, the "
-            "calmer. It follows the dial and every change to the design.")
+            "What buildings, fences, trees and your grown plants keep the wind "
+            "off. The darker, the calmer.")
         self._wind_shadow_chk.toggled.connect(self.wind_shadow_toggled.emit)
         og.addWidget(self._wind_shadow_chk)
 
         # Snow-catch microsites (Step 3): winter snow drifts into the lee of
         # windbreaks — deeper-insulated, moister, slightly warmer planting spots.
-        self._snow_catch_chk = QCheckBox("Snow catch (winter drifts in lee)")
+        self._snow_catch_chk = QCheckBox("Where snow drifts")
         self._snow_catch_chk.setToolTip(
-            "Where winter snow drifts behind the house, fences, trees and "
-            "shrubs — insulated, moister microsites. Uses the wind of the "
-            "yard's winter, not the dial's.")
+            "Snow settles behind whatever stands in the winter wind. The "
+            "ground there is warmer in winter and damper in spring.")
         self._snow_catch_chk.toggled.connect(self.snow_catch_toggled.emit)
         og.addWidget(self._snow_catch_chk)
 
-        self._wind_arrows = QCheckBox("Wind direction arrows")
+        self._wind_arrows = QCheckBox("Wind arrows")
         self._wind_arrows.setToolTip(
-            "Arrows across the map showing which way the wind on the dial "
-            "blows.")
+            "Which way the wind on the dial blows.")
         self._wind_arrows.toggled.connect(self._on_wind_arrows)
         og.addWidget(self._wind_arrows)
 
@@ -898,7 +876,8 @@ class AnalysisPanel(QWidget):
         # calm hours, and "calm 0%" was said of them all the same (P9).
         calm = "" if rose.get("approximate") else (
             f" · calm {annual.get('calm_pct') or 0:.0f}%")
-        src = rose.get("source", "")
+        from src.plain_sources import words                  # noqa: PLC0415
+        src = words(rose.get("source", ""))
         where = (f"Most often from the {label}" if label
                  else "From no one direction")
         if strong and strong["hard"]:
@@ -907,7 +886,7 @@ class AnalysisPanel(QWidget):
                       "; the strong winds (orange and red, 20 km/h and over) "
                       f"mostly from the {strong['label']}")
         self.set_wind_status(
-            f"{where} · mean {mean:.0f} km/h{calm}  ({src}).")
+            f"{where} · mean {mean:.0f} km/h{calm}" + (f" ({src})." if src else "."))
 
     def untick_wind(self) -> None:
         for box in (self._wind_shadow_chk, self._snow_catch_chk,

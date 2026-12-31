@@ -2079,6 +2079,7 @@ def _select_offline_communities(communities: list[dict], goals, site_config,
     from src.design_goals import community_name_hints
     hints = [h.lower() for h in (community_name_hints(goals, site_config) or []) if h]
     eco_words = _ecoregion_words((site_config or {}).get("ecoregion_key"))
+    from src.db.polycultures import plan_words
     try:
         from src.db.polycultures import hard_to_find_share
         rarity = hard_to_find_share()
@@ -2086,7 +2087,8 @@ def _select_offline_communities(communities: list[dict], goals, site_config,
         rarity = {}
 
     def _score(c: dict) -> int:
-        text = ((c.get("name") or "") + " " + (c.get("description") or "")).lower()
+        text = " ".join((c.get("name") or "", c.get("description") or "",
+                         plan_words(c.get("name") or ""))).lower()
         s = sum(COMMUNITY_POINTS["goal"] for h in hints if h in text)
         # The region itself scores once; the ecozone above it is a weaker but
         # real signal, so the whole lineage scores at most once rather
@@ -2698,7 +2700,7 @@ def _apply_goal_feedback(project, goals, query_plants,
             satisfying = []
         if not satisfying:
             warnings.append((
-                "No catalogue plant satisfies all selected goals at once — the "
+                "No catalogue plant satisfies all selected goals at once. The "
                 "design may not meet every goal.", "no_goal_plant"))
         else:
             sat_ids = {p["id"] for p in satisfying}

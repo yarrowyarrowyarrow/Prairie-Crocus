@@ -207,7 +207,7 @@ class PlanningPanel(QWidget):
 
         # Timestamp button
         btn_row = QHBoxLayout()
-        btn_ts = QPushButton("+ Add Timestamp")
+        btn_ts = QPushButton("Add the date")
         btn_ts.setStyleSheet(
             "QPushButton { background: #37474f; color: #b0bec5; border: 1px solid #546e7a; "
             "border-radius: 4px; padding: 4px 8px; }"
@@ -216,14 +216,6 @@ class PlanningPanel(QWidget):
         btn_ts.clicked.connect(self._insert_timestamp)
         btn_row.addWidget(btn_ts)
 
-        btn_heading = QPushButton("+ Section")
-        btn_heading.setStyleSheet(
-            "QPushButton { background: #37474f; color: #b0bec5; border: 1px solid #546e7a; "
-            "border-radius: 4px; padding: 4px 8px; }"
-            "QPushButton:hover { background: #455a64; }"
-        )
-        btn_heading.clicked.connect(self._insert_section)
-        btn_row.addWidget(btn_heading)
         btn_row.addStretch()
         layout.addLayout(btn_row)
 
@@ -231,14 +223,7 @@ class PlanningPanel(QWidget):
         self._notes_edit = QTextEdit()
         self._notes_edit.setAccessibleName("Design notes")
         self._notes_edit.setPlaceholderText(
-            "Write your design notes here...\n\n"
-            "Suggestions:\n"
-            "• Soil test results (pH, nutrients)\n"
-            "• Drainage observations\n"
-            "• Microclimate notes\n"
-            "• Design rationale & goals\n"
-            "• Seasonal observations\n"
-            "• Plant performance notes"
+            "What you planted, what came up, what the soil test said…"
         )
         self._notes_edit.setStyleSheet(
             "QTextEdit { background: #1a2a1a; color: #c8e6c9; border: 1px solid #5a8a5a; "
@@ -249,11 +234,6 @@ class PlanningPanel(QWidget):
         # In a scrolling page, so it holds a height rather than taking one.
         self._notes_edit.setMinimumHeight(180)
         layout.addWidget(self._notes_edit, 1)
-
-        # Word count
-        self._notes_count = QLabel("0 words")
-        self._notes_count.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(self._notes_count)
 
         # ── Notes pinned on the map (Draw → 📝 Note) ─────────────────────────
         # The journal above and the on-map observations are one record: every
@@ -267,8 +247,7 @@ class PlanningPanel(QWidget):
         layout.addWidget(self._map_notes_header)
 
         self._map_notes_hint = QLabel(
-            "None yet — use Draw → 📝 Note to pin an observation to a spot "
-            "on the map. It will show up here; click it to jump there.")
+            "None yet. Draw → 📝 Note pins one to a spot on the map.")
         self._map_notes_hint.setWordWrap(True)
         self._map_notes_hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
         layout.addWidget(self._map_notes_hint)
@@ -328,20 +307,11 @@ class PlanningPanel(QWidget):
         self._show_map_notes_words()
 
     def _insert_timestamp(self):
-        ts = datetime.now().strftime("\n--- %Y-%m-%d %H:%M ---\n")
+        ts = datetime.now().strftime("\n--- %Y-%m-%d ---\n")
         self._notes_edit.insertPlainText(ts)
 
-    def _insert_section(self):
-        self._notes_edit.insertPlainText("\n## \n")
-        cursor = self._notes_edit.textCursor()
-        cursor.movePosition(cursor.MoveOperation.Left)
-        self._notes_edit.setTextCursor(cursor)
-
     def _on_notes_changed(self):
-        text = self._notes_edit.toPlainText()
-        word_count = len(text.split()) if text.strip() else 0
-        self._notes_count.setText(f"{word_count} words")
-        self.notes_changed.emit(text)
+        self.notes_changed.emit(self._notes_edit.toPlainText())
 
     # ── Year by year (P1) ────────────────────────────────────────────────────
 
@@ -410,9 +380,6 @@ class PlanningPanel(QWidget):
         self._notes_edit.setPlainText(text)
         self._notes_edit.blockSignals(False)
         self._project_notes = text
-        # The counter listens to edits, which the block above silences: count
-        # what was loaded, or a page of notes reads "0 words" (V3.05 audit).
-        self._notes_count.setText(f"{len(text.split()) if text.strip() else 0} words")
 
     def get_notes(self) -> str:
         """Return current notes text."""

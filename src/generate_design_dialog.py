@@ -81,6 +81,10 @@ FOOD = "food_producing"
 #: The must-haves (§4.3, decision Y6): ``(goal key, words)``. The words say
 #: what the data supports: most plants have no toxicity record, so a box
 #: leaves out plants *known* to be poisonous and promises nothing more.
+LEAVE_OUT = "Leave out plants known to"
+#: What stands beside each box under :data:`LEAVE_OUT`, said once (V5.28).
+_LEFT_OUT = {"well_behaved": "spread", "pet_friendly": "poison pets",
+             "kid_friendly": "poison people"}
 MUST_HAVES = (
     ("well_behaved", "Leave out plants known to spread"),
     ("low_cost", "Easy to buy around {place}"),
@@ -89,21 +93,18 @@ MUST_HAVES = (
     (FOOD, "Food for people: berries and fruit"),
 )
 _MUST_TIPS = {
-    "well_behaved": ("Leaves out plants recorded as spreading by roots or "
-                     "seeding heavily. Plants with no record are kept."),
-    "pet_friendly": ("Most plants have no record either way, so this leaves "
-                     "out only the ones known to be poisonous to cats and "
-                     "dogs. It does not promise the rest are safe."),
+    "well_behaved": ("By their roots or by heavy seeding. Plants with no "
+                     "record are kept."),
+    "pet_friendly": ("Cats and dogs. Most plants have no record either way, "
+                     "so this does not promise the rest are safe."),
     # Every plan leaves out what is rated highly poisonous (F410, V5.05).
-    "kid_friendly": ("Every plan leaves out the most poisonous. This leaves "
-                     "out all that is recorded as poisonous to people, and "
-                     "thorny plants. Most plants have no record either way, "
-                     "so it does not promise the rest are safe."),
+    "kid_friendly": ("Thorny plants go too. Every plan leaves out the most "
+                     "poisonous. Most plants have no record either way, so "
+                     "this does not promise the rest are safe."),
     # F447 (V5.13).
-    "food_producing": ("Plants recorded as having fruit, berries or nuts "
-                       "people eat come first. Flowers fill the ground they "
-                       "leave: those are for the bees, not for eating. "
-                       f"{CHECK_FIRST}"),
+    "food_producing": ("Plants with fruit, berries or nuts people eat come "
+                       "first. The flowers between them are for the bees, not "
+                       f"for eating. {CHECK_FIRST}"),
 }
 
 #: How full (§4.3, decision Y3): ``(key, density for the main pass)``. The
@@ -487,17 +488,22 @@ class GenerateDesignDialog(QDialog):
         box = QGroupBox("Anything it must do?")
         col = QVBoxLayout(box)
         offered = {g.key for g in self._goals}
-        for key, words in must_have_words(place):
-            if key not in offered:
-                continue
-            cb = QCheckBox(words)
+        musts = [(k, w) for k, w in must_have_words(place) if k in offered]
+        if any(k in _LEFT_OUT for k, _w in musts):
+            col.addWidget(QLabel(LEAVE_OUT + ":"))
+        boxes = {}
+        for key, words in sorted(musts, key=lambda m: m[0] not in _LEFT_OUT):
+            cb = QCheckBox(_LEFT_OUT.get(key, words))
+            cb.setAccessibleName(words)
             cb.setChecked(key in self._preselected)
             if key in _MUST_TIPS:
                 cb.setToolTip(_MUST_TIPS[key])
             col.addWidget(cb)
-            self._musts[key] = cb
+            boxes[key] = cb
             if key == FOOD:             # the price above is with it, or without
                 cb.toggled.connect(self._say_fullness)
+        # In the table's order, which is the order the goals are handed on in.
+        self._musts = {k: boxes[k] for k, _w in musts}
         self._say_fullness()
         layout.addWidget(box)
 
@@ -552,10 +558,8 @@ class GenerateDesignDialog(QDialog):
             "Match to site conditions && terrain")
         self._match_site_check.setChecked(True)
         self._match_site_check.setToolTip(
-            "Place moisture-loving plants in low/wet ground, drought-tolerant "
-            "plants on dry slopes, and shade plants in shade, using the "
-            "terrain around your pin and outline and any existing trees or "
-            "buildings you've marked. Needs elevation data (online).")
+            "Puts plants that like it wet in low ground, dry ones on "
+            "slopes and shade ones in shade. Needs the internet.")
         layout.addWidget(self._match_site_check)
 
     def _build_fauna(self, layout, fauna_options: list) -> None:

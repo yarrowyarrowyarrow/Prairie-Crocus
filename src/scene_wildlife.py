@@ -445,8 +445,8 @@ def size_sentence(size: dict) -> str:
         # butterfly drawn 1.3 times too big (V3.94), so it keeps one decimal.
         times = (f"{_round_half_up(boost * 10) / 10:.1f}" if boost < 2
                  else f"{_round_half_up(boost)}")
-        return f"{measure} — shown {times}× life size so you can see it"
-    return f"{measure} — shown life size"
+        return f"{measure}, shown {times}× life size so you can see it"
+    return f"{measure}, shown life size"
 
 
 def _round_half_up(x: float) -> int:

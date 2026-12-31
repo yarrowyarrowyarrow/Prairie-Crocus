@@ -202,4 +202,5 @@ class SharePanel(QWidget):
 
 def _say(btn: QPushButton, note: QLabel, gives: str) -> None:
     note.setText(gives)
-    btn.setToolTip(gives[:1].upper() + gives[1:])
+    # Beside the button, so not in a pop-up over it as well (V5.28).
+    btn.setAccessibleDescription(gives[:1].upper() + gives[1:])

@@ -134,7 +134,7 @@ def card_html(entry: dict, credit: str = "") -> str:
     uses = entry.get("uses") or []
     if uses:
         out.append("<p><b>In this design</b></p><ul>" + "".join(
-            f"<li><b>{e(u.get('plant'))}</b> — "
+            f"<li><b>{e(u.get('plant'))}</b>: "
             f"{e(u.get('does') or (u.get('how') or 'uses') + ' it')}</li>"
             for u in uses) + "</ul>")
     else:

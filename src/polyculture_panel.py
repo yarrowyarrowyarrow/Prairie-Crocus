@@ -517,7 +517,7 @@ class PolycultureBuilderDialog(QDialog):
         for layer in LAYERS:
             self.layer_combo.addItem(layer.replace("_", " ").title(), layer)
         self.layer_combo.setToolTip(
-            "Vegetation layer — the plant's physical position in the canopy."
+            "Vegetation layer: the plant's physical position in the canopy."
         )
         layer_row.addWidget(self.layer_combo, 1)
         picker_col.addLayout(layer_row)
@@ -538,7 +538,7 @@ class PolycultureBuilderDialog(QDialog):
             self.function_checks[fn] = cb
             fl.addWidget(cb, i // 2, i % 2)
         functions_box.setToolTip(
-            "Ecological functions — what this plant does in the community.\n"
+            "Ecological functions: what this plant does in the community.\n"
             "Multiple functions per plant are fine (e.g. understory + windbreak + pollinator)."
         )
         picker_col.addWidget(functions_box)
@@ -567,9 +567,8 @@ class PolycultureBuilderDialog(QDialog):
         self._zoom_slider.setRange(3, 30)
         self._zoom_slider.setValue(int(self.canvas.radius_m()))
         self._zoom_slider.setToolTip(
-            "Visible radius of the community canvas. "
-            "The community itself has no fixed size — this only changes "
-            "how much area you can see and place into at once."
+            "How much ground this view shows. It does not change the "
+            "community."
         )
         self._zoom_slider.valueChanged.connect(self._on_zoom_changed)
         zoom_row.addWidget(self._zoom_slider, 1)
@@ -597,9 +596,8 @@ class PolycultureBuilderDialog(QDialog):
 
         arrange_btn = QPushButton("Auto-arrange by layer")
         arrange_btn.setToolTip(
-            "Place members by vegetation layer: tree(s) centred, shrubs ringed "
-            "around them, perennials in the next band, groundcover filling the "
-            "rest. Replaces the current positions; drag to fine-tune afterward.")
+            "Arrange by height: trees in the middle, then shrubs, flowers "
+            "and low plants. Replaces where they are now.")
         arrange_btn.clicked.connect(self._on_auto_arrange)
         centre_col.addWidget(arrange_btn, 0, Qt.AlignmentFlag.AlignHCenter)
 
@@ -748,7 +746,7 @@ class PolycultureBuilderDialog(QDialog):
                 tags.append((m.get("role") or "").replace("_", " "))
             tag_str = ", ".join(tags) or "—"
             self.member_list.addItem(QListWidgetItem(
-                f"{m.get('common_name','?')} — {tag_str} "
+                f"{m.get('common_name','?')}: {tag_str} "
                 f"({m.get('offset_x',0):+.1f}, {m.get('offset_y',0):+.1f}) m"
             ))
         n = len(members)
@@ -852,8 +850,8 @@ class _CreaturePickerDialog(QDialog):
         self.setWindowTitle("Design a community for a creature")
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(
-            "Choose a native pollinator. Its nectar plants — and, for a "
-            "butterfly or moth, the host plants its caterpillars need — become "
+            "Choose a native pollinator. Its nectar plants, and, for a "
+            "butterfly or moth, the host plants its caterpillars need, become "
             "a ready-to-plant community."))
         # Hundreds of animals and a list typing could not search: the Monarch
         # was entry 446 (F196, V3.05). Typing narrows the list and picks the
@@ -1060,7 +1058,7 @@ class PolyculturePanel(QWidget):
         self.creature_btn.setStyleSheet(_POLY_MGMT_BTN_STYLE)
         self.creature_btn.setToolTip(
             "Build a plant community tailored to a native bee, butterfly or "
-            "moth — its nectar plants and (for butterflies/moths) the host "
+            "moth: its nectar plants and (for butterflies/moths) the host "
             "plants its caterpillars need.")
         self.creature_btn.clicked.connect(self._on_creature_community)
 
@@ -1117,7 +1115,7 @@ class PolyculturePanel(QWidget):
 
         # ── Selected community: name + "Anchored on X · N plants" header ──
         # Shown above the members so the list sits directly under the title
-        # (the long Problem/Context description follows below).
+        # (the community card follows below).
         self._community_header = QLabel("")
         self._community_header.setTextFormat(Qt.TextFormat.RichText)
         self._community_header.setWordWrap(True)
@@ -1172,7 +1170,7 @@ class PolyculturePanel(QWidget):
         # ── Pattern description card ─────────────────────────────────────
         # (The show/hide toggle lives on the Members label row above; the
         # _show_description preference was read there.)
-        # The Alexander pattern card (F4): Problem / Context / Forces / Solution
+        # The Alexander pattern card (F4): Good for / How it works
         # / Related, rendered with include_header=False (the name + "Anchored
         # on …" line is shown above in self._community_header). QTextBrowser →
         # clickable related-pattern links. stretch=1: fills the remaining space.
@@ -1386,7 +1384,7 @@ class PolyculturePanel(QWidget):
             return
         if n == 1:
             self._mix_community_status.setText(
-                "1 community — add ≥1 more to activate."
+                "1 community. Add ≥1 more to activate."
             )
         else:
             self._mix_community_status.setText(self._mix_status_text())
@@ -1563,10 +1561,8 @@ class PolyculturePanel(QWidget):
         self.pattern_spacing.setSuffix(" m")
         self.pattern_spacing.setFixedWidth(96)
         self.pattern_spacing.setToolTip(
-            "Centre-to-centre spacing between community units — the gap between "
-            "whole communities for Fill Area and Row/Grid/Circle alike. "
-            "Defaults to 2× the selected community's natural radius "
-            "(its widest member offset)."
+            "How far apart whole communities are planted, centre to "
+            "centre. It starts at twice the community's width."
         )
         # It feeds what is armed, so it announces a change like every other
         # setting (the V2.38 rule). It did not, and the map kept the old gap.
@@ -1749,12 +1745,12 @@ class PolyculturePanel(QWidget):
         self._refresh_polyculture_list()
 
     def _build_description_toggle_btn(self) -> QPushButton:
-        """The "▾ Hide pattern / ▸ Show pattern" toggle that rides on the right
+        """The "▾ Hide the card / ▸ Show the card" toggle that rides on the right
         of the Members label row. Reads ``self._show_description`` (set just
         before this is called in ``_build_ui``)."""
         btn = QPushButton(
-            "▾ Hide pattern" if self._show_description
-            else "▸ Show pattern"
+            "▾ Hide the card" if self._show_description
+            else "▸ Show the card"
         )
         btn.setStyleSheet(
             "QPushButton { background: transparent; color: #90a4ae; "
@@ -1763,8 +1759,7 @@ class PolyculturePanel(QWidget):
             "QPushButton:hover { color: #c8e6c9; border-color: #81c784; }"
         )
         btn.setToolTip(
-            "Show or hide the pattern card (problem / context / forces / "
-            "solution) to make more room for the members list above."
+            "Hiding it leaves more room for the plants above."
         )
         btn.setVisible(False)  # shown once a community is selected
         btn.clicked.connect(self._on_toggle_description)
@@ -1779,8 +1774,8 @@ class PolyculturePanel(QWidget):
             "plant_communities/show_description", self._show_description
         )
         self.description_toggle_btn.setText(
-            "▾ Hide pattern" if self._show_description
-            else "▸ Show pattern"
+            "▾ Hide the card" if self._show_description
+            else "▸ Show the card"
         )
         if self.polyculture_tree.currentItem() is not None:
             self.detail_text.setVisible(self._show_description)

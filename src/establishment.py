@@ -152,20 +152,19 @@ def _lines(species: list, counts: dict) -> list[str]:
     if known:
         best = known[0]
         out.append(
-            f"{len(known)} of {len(species)} placed species have "
-            f"georeferenced records in this ecoregion — "
-            f"{best['name']} has the most, with {best['occurrences']}.")
+            f"{len(known)} of your {len(species)} kinds of plant have been found "
+            f"in this ecoregion. "
+            f"{best['name']} has the most records, {best['occurrences']}.")
     if counts.get("low"):
         thin = [e["name"] for e in known if e["band"].key == "low"]
         out.append(
             f"Thinly recorded here ({', '.join(thin[:4])}"
-            f"{'…' if len(thin) > 4 else ''}) — present, but on the edge of "
-            f"what the occurrence data supports.")
+            f"{'…' if len(thin) > 4 else ''}): there, but only just.")
     if unknown:
         names = [e["name"] for e in unknown]
         out.append(
-            f"No occurrence record in this ecoregion for {len(unknown)} "
-            f"species ({', '.join(names[:4])}{'…' if len(names) > 4 else ''}). "
-            f"That is a gap in the record, not evidence they will not grow — "
-            f"under-collected and absent look identical from here.")
+            f"No record in this ecoregion for {len(unknown)} "
+            f"({', '.join(names[:4])}{'…' if len(names) > 4 else ''}). "
+            f"That is not evidence they will not grow here: nobody has "
+            f"recorded them.")
     return out

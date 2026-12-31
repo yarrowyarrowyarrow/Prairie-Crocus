@@ -104,7 +104,7 @@ class TheNotesTable(unittest.TestCase):
         self.assertEqual(len(lines), plan_notes.MAX_COULD_NOT)
         self.assertIn("for Wild Vetch and Wild Clematis to climb yet, so "
                       "they lie", lines[0])
-        self.assertTrue(lines[1].startswith("It covers about 61%"))
+        self.assertTrue(lines[1].startswith("It will cover about 61%"))
 
     def test_the_words_have_no_banned_word(self):
         for words in plan_notes.COULD_NOT.values():
@@ -426,7 +426,7 @@ class TheWidgets(unittest.TestCase):
                         ["English note."])
         self.assertFalse(dlg.isModal())
         text = dlg.text()
-        self.assertIn("What I could not do", text)
+        self.assertIn("Where it fell short", text)
         self.assertIn("Design notes", text)
         dlg.deleteLater()
 

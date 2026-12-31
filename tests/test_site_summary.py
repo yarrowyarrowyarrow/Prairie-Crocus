@@ -30,19 +30,21 @@ class TheFourLines(unittest.TestCase):
 
     def test_all_four(self):
         got = self._lines(zone="3b", frost=(120, 278), rain=RAIN, soil=SOIL)
-        self.assertEqual(list(got), ["Where", "Cold", "Rain", "Soil"])
+        self.assertEqual(list(got), ["Where", "Cold", "Rain", "Soil", ""])
         self.assertEqual(got["Where"],
                          "10423 81 Avenue NW, Strathcona, in the Edmonton "
                          "region.")
         self.assertEqual(got["Cold"],
-                         "Plants hardy to zone 3b grow here. Frost-free from "
-                         "about May 15 to September 16 (typical for the "
-                         "Edmonton region).")
+                         "Zone 3b. Frost-free about May 15 to September 16.")
         self.assertEqual(got["Rain"],
-                         "About 460 mm a year, most of it in June and July.")
+                         "About 460 mm a year, most in June and July.")
         self.assertEqual(got["Soil"],
                          "Loam, slightly alkaline (pH 7.4), as mapped near "
                          "your yard.")
+        # Said once, after them (V5.28): it was in three of the four.
+        self.assertEqual(got[""],
+                         "Frost dates are typical for the Edmonton region, "
+                         "not measured in your yard.")
 
     def test_the_frost_dates_are_the_ones_the_rest_of_the_app_goes_by(self):
         """V5.13 (F502). Three recent springs, averaged, took the station's
@@ -54,23 +56,19 @@ class TheFourLines(unittest.TestCase):
                                             "longitude": EDMONTON[1]})
         self.assertEqual((dates["last"], dates["first"]), ((5, 15), (9, 16)))
         for own in (None, (120, 278)):
-            self.assertIn("from about May 15 to September 16 (typical",
-                          self._lines(frost=own)["Cold"])
+            got = self._lines(frost=own)
+            self.assertIn("about May 15 to September 16", got["Cold"])
+            self.assertIn("ypical for the Edmonton region", got[""])
         regina = dict(site_summary.lines({"lat": 50.45, "lng": -104.61,
                                           "frost": (141, 253)}))
         self.assertEqual(regina["Cold"],
-                         "Frost-free from about May 21 to September 10.")
+                         "Frost-free about May 21 to September 10.")
 
     def test_a_fallback_says_typical_for_the_region(self):
         got = self._lines(soil=dict(SOIL, fallback=True))
-        self.assertTrue(got["Cold"].endswith(
-            "(typical for the Edmonton region)."))
-        self.assertTrue(got["Rain"].endswith(
-            "(typical for the Edmonton region)."))
-        self.assertTrue(got["Soil"].endswith(
-            "typical for the Edmonton region."))
-        station = dict(RAIN, source="Environment Canada 1981–2010 normal")
-        self.assertIn("typical", self._lines(rain=station)["Rain"])
+        self.assertEqual("".join(got.values()).count("ypical for the"), 1)
+        self.assertNotIn("as mapped near your yard", got["Soil"])
+        self.assertIn("ypical for the Edmonton region", got[""])
 
     def test_no_line_for_what_the_app_does_not_have(self):
         far = dict(site_summary.lines(
@@ -115,8 +113,9 @@ class TheSiteInfoPage(unittest.TestCase):
     def test_four_lines_and_details_folded(self):
         panel = self._panel()
         text = panel.summary_text().splitlines()
-        self.assertEqual([t.split(":")[0] for t in text],
+        self.assertEqual([t.split(":")[0] for t in text[:4]],
                          ["Where", "Cold", "Rain", "Soil"])
+        self.assertEqual(len(text), 5)
         self.assertFalse(panel._details.isVisible())
         self.assertFalse(panel._summary_empty.isVisible())
         self.assertFalse(panel._lbl_coverage.isVisible(),
@@ -165,7 +164,7 @@ class TheSiteInfoPage(unittest.TestCase):
                            "years_used": 3})
         self.assertEqual(panel._lbl_frost.text(),
                          "Apr 30 → Oct 5  (158 days, 3-yr avg)")
-        self.assertIn("from about May 15 to September 16",
+        self.assertIn("about May 15 to September 16",
                       panel.summary_text())
 
     def test_no_pin_says_what_to_do(self):

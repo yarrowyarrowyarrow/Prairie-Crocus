@@ -432,8 +432,8 @@ class MainWindow(QMainWindow):
 
         act_shopping = file_menu.addAction("Export Planting &Plan…")
         act_shopping.setStatusTip(
-            "Export a buy-it / plant-it planting plan — quantities, cost, spacing, "
-            "and a phased planting schedule, grouped by Alberta nursery source")
+            "Save what to buy, how far apart to plant it, and when, as "
+            "text")
         act_shopping.triggered.connect(self._on_export_shopping_list)
 
         # Name what is in it: under "Export as a presentation-quality PDF" a
@@ -442,8 +442,7 @@ class MainWindow(QMainWindow):
         act_pdf = file_menu.addAction("Pr&int the Plan (PDF)…")
         act_pdf.setShortcut("Ctrl+P")
         act_pdf.setStatusTip(
-            "The whole plan on paper: what to buy, with photographs; every "
-            "bed drawn to scale with its plants numbered; and each year's work")
+            "What to buy, a drawing of every bed, and each year's work")
         act_pdf.triggered.connect(self._on_export_pdf)
 
         # F92 — the order file. The PDF is what a client reads; this is what a
@@ -451,9 +450,8 @@ class MainWindow(QMainWindow):
         # the design out of the app) aimed at a different reader.
         act_order = file_menu.addAction("Export &order file (CSV)…")
         act_order.setStatusTip(
-            "Export the buy list as a spreadsheet grouped by where you can get "
-            "each plant — botanical names, quantities and price ranges, "
-            "numbered as they are on the printed plan")
+            "Save the buy list as a spreadsheet, by where to get each "
+            "plant")
         act_order.triggered.connect(self._on_export_order_file)
 
         file_menu.addSeparator()
@@ -476,7 +474,7 @@ class MainWindow(QMainWindow):
         self._act_show_sidebar.setChecked(True)
         self._act_show_sidebar.setShortcut("Ctrl+\\")
         self._act_show_sidebar.setStatusTip(
-            "Toggle the right-hand panel (Site / Plants / Analysis / …)"
+            "Show or hide the side panel"
         )
         self._act_show_sidebar.triggered.connect(self._on_toggle_sidebar)
 
@@ -504,8 +502,7 @@ class MainWindow(QMainWindow):
         self._act_beside.setCheckable(True)
         self._act_beside.setShortcut("Ctrl+Shift+3")
         self._act_beside.setStatusTip(
-            "Show the 3D view to the right of the map, with its doors; the "
-            "two follow each other")
+            "Show the 3D view next to the map")
         self._act_beside.triggered.connect(
             lambda checked: _scene3d_dock.toggle(self, checked))
 
@@ -513,8 +510,7 @@ class MainWindow(QMainWindow):
 
         act_3d.setObjectName("view_3d_preview")
         act_3d.setStatusTip(
-            "Open the 3D view of this design — growth timeline, sun "
-            "shadows, terrain"
+            "See this design in 3D"
         )
         # Lambda (not a MainWindow method) on purpose: the window manages
         # itself in src/scene3d_window.py and the architecture guard's
@@ -525,8 +521,7 @@ class MainWindow(QMainWindow):
 
         act_reference.setObjectName("view_wild_landscape")
         act_reference.setStatusTip(
-            "Walk the natural community your ecoregion is reaching toward — "
-            "the reference target for this design (F50)"
+            "Walk through a wild place like the ones near you"
         )
         # Lambda (not a MainWindow method): the window lives in
         # src/reference_ecosystem_window.py, off MainWindow's method ledger.
@@ -537,8 +532,7 @@ class MainWindow(QMainWindow):
 
         act_snapshots.setObjectName("view_growth_snapshots")
         act_snapshots.setStatusTip(
-            "See this design side by side as it grows, from year 1 on — "
-            "watch the plants grow and fill in over time"
+            "See this design side by side as it grows"
         )
         # Lambda for the same reason as 3D Preview: the window lives in
         # src/snapshot_window.py, off MainWindow's method ledger.
@@ -593,8 +587,7 @@ class MainWindow(QMainWindow):
 
         act_example = help_menu.addAction("Open the &Example Design")
         act_example.setStatusTip(
-            "Open a worked front-yard lawn conversion — a finished design to "
-            "score, walk in 3D, and take apart")
+            "Open a finished front yard to look round and change")
         act_example.triggered.connect(
             lambda: onboarding_flow.open_example(self))
 
@@ -621,8 +614,7 @@ class MainWindow(QMainWindow):
         # see where it came from without cloning the repository.
         act_sources = help_menu.addAction("Where This &Data Came From…")
         act_sources.setStatusTip(
-            "The works the plant and wildlife data cites, how confident each "
-            "relationship is, and how the photographs are licensed")
+            "Where the plant and animal records and the photographs come from")
         act_sources.triggered.connect(
             lambda: data_sources_flow.show_data_sources(self))
 
@@ -630,17 +622,12 @@ class MainWindow(QMainWindow):
 
         act_about = help_menu.addAction(f"&About / Version: {version_disp}")
         act_about.setStatusTip(
-            "Show the current Prairie Crocus version, schema version, and "
-            "git commit hash"
+            "Show which version this is"
         )
         act_about.triggered.connect(self._on_about)
 
         act_update = help_menu.addAction("Check for &Updates…")
-        act_update.setStatusTip("One-click update to the newest version: "
-                                "switches a source install to the latest "
-                                "V-branch in place, or downloads and installs "
-                                "the newest release on packaged (.dmg/.exe) "
-                                "installs")
+        act_update.setStatusTip("Get the newest version")
         act_update.triggered.connect(self._on_check_for_updates)
 
     # ── Signal wiring ─────────────────────────────────────────────────────────
@@ -1099,16 +1086,16 @@ class MainWindow(QMainWindow):
             common_name = f"your {species_n}-plant mix"
         # When a polyculture is armed, the recipe persists until Esc, so
         # advertise that the user can drop multiple identical patterns.
-        tail = " (Esc to finish)" if poly else " — Esc to cancel"
+        tail = " (Esc to finish)" if poly else ". Esc to cancel"
         if kind == "single":
             qty_str = f" ×{quantity}" if quantity > 1 else ""
-            label = f"Placing: {common_name}{qty_str} — click map, press Esc to cancel"
+            label = f"Placing: {common_name}{qty_str}. Click map, press Esc to cancel"
         elif kind == "row":
-            label = f"Row of {common_name} — click start point, then end point{tail}"
+            label = f"Row of {common_name}. Click start point, then end point{tail}"
         elif kind == "grid":
-            label = f"Grid of {common_name} — click two opposite corners{tail}"
+            label = f"Grid of {common_name}. Click two opposite corners{tail}"
         elif kind == "circle":
-            label = f"Circle of {common_name} — click centre, then radius point{tail}"
+            label = f"Circle of {common_name}. Click centre, then radius point{tail}"
         else:
             label = f"Placing: {common_name}"
         self._set_mode_label(label)
@@ -1443,7 +1430,7 @@ class MainWindow(QMainWindow):
         if n == 0:
             QMessageBox.information(
                 self, "Fill Area",
-                f"No room to place {what} in that area at this spacing — try a "
+                f"No room to place {what} in that area at this spacing. Try a "
                 "smaller spacing or a larger area.")
 
     def _enter_polyculture_mode(self, polyculture_data: dict):
@@ -1476,7 +1463,7 @@ class MainWindow(QMainWindow):
         from src.placement_footprint import community_footprint
         self.map_widget.set_polyculture_mode(community_footprint(polyculture_data))
         self._set_mode_label(
-            f"Placing {polyculture_data.get('name') or 'a community'} — click where its middle goes"
+            f"Placing {polyculture_data.get('name') or 'a community'}. Click where its middle goes"
         )
         try:
             self.map_widget.bridge.map_clicked.disconnect(self._on_polyculture_click)
@@ -1551,7 +1538,7 @@ class MainWindow(QMainWindow):
             "circle": "click centre, then radius point",
         }.get(kind, "click")
         self._set_mode_label(
-            f"Placing community '{community_name}' as {kind} — {gesture}. "
+            f"Placing community '{community_name}' as {kind}. {gesture}. "
             "Esc to cancel."
         )
 

@@ -274,7 +274,7 @@ class WithinTheCircleOption(unittest.TestCase):
         from src.controllers.mode import shape_mode_words
         bed = yard_kinds.BY_KEY["bed"]
         self.assertTrue(shape_mode_words({"kind_words": bed.words}).startswith(
-            "Bed — click its corners on the map"))
+            "Bed. Click its corners on the map"))
 
     def test_a_house_is_a_house_from_the_first_click(self):
         """V5.13: it was "Building" on the map, and in the line that said it

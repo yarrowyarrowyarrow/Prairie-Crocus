@@ -191,7 +191,7 @@ def _now_slice(slot: dict, n_plants: int) -> dict:
     """The current month plus a plain-language headline and a 'go verify' prompt."""
     name = slot["name"]
     if n_plants == 0:
-        headline = "No plants placed yet — add some to see the season unfold."
+        headline = "No plants placed yet. Add some to see the season unfold."
         go_check = ""
     else:
         bits = []
@@ -208,7 +208,7 @@ def _now_slice(slot: dict, n_plants: int) -> dict:
                         f"{'s' if len(slot['tasks']) != 1 else ''}")
         headline = (f"{name}: " + ", ".join(bits) + "."
                     if bits else
-                    f"{name}: a quiet month — nothing predicted to change.")
+                    f"{name}: a quiet month, nothing predicted to change.")
         go_check = _go_check(slot)
     return {
         "month": slot["month"], "name": name,
@@ -224,18 +224,18 @@ def _go_check(slot: dict) -> str:
         who = slot["blooming"][0]
         extra = (f" and {len(slot['blooming']) - 1} more"
                  if len(slot["blooming"]) > 1 else "")
-        return (f"We predict {who}{extra} in bloom around now — go outside and "
+        return (f"We predict {who}{extra} in bloom around now. Go outside and "
                 f"check. Is it early, late, or on time? Note what you actually see.")
     if slot["fruiting"]:
         who = slot["fruiting"][0]
-        return (f"We predict {who} setting fruit around now — go see whether the "
+        return (f"We predict {who} setting fruit around now. Go see whether the "
                 f"birds have found it yet.")
     if slot["waking"]:
         who = slot["waking"][0]
-        return (f"We predict {who} breaking dormancy — go look for the first "
+        return (f"We predict {who} breaking dormancy. Go look for the first "
                 f"green and mark the date.")
     if slot["tasks"]:
         t = slot["tasks"][0]
-        return f"Time to {t['verb']} {t['name']} — and see how the ground looks."
-    return ("Nothing dramatic predicted — a good week to just walk the site and "
+        return f"Time to {t['verb']} {t['name']}, and see how the ground looks."
+    return ("Nothing dramatic predicted. A good week to just walk the site and "
             "notice what the model can't see.")

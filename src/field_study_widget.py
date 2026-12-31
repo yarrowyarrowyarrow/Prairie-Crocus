@@ -301,7 +301,7 @@ class FieldStudyWidget(QWidget):
             try:
                 self._progress.setText(self._why_empty())
             except Exception:      # noqa: BLE001
-                self._progress.setText("Quiz unavailable — the plant database "
+                self._progress.setText("Quiz unavailable. The plant database "
                                        "couldn't be read.")
             return
         asked = self._choice()[2]
@@ -471,7 +471,7 @@ class FieldStudyWidget(QWidget):
         self._hint.setVisible(False)
         self._next_btn.setVisible(False)
         pct = round(100 * self._score / total) if total else 0
-        self._prompt.setText(f"Quiz complete — {self._score} / {total} ({pct}%)")
+        self._prompt.setText(f"Quiz complete. {self._score} / {total} ({pct}%)")
         self._prompt.setVisible(True)
         try:
             from src import quiz_topics
@@ -483,7 +483,7 @@ class FieldStudyWidget(QWidget):
             pass
         msg = ("Field-ready! You know your natives and their relationships."
                if pct >= 80 else
-               "Good start — replay to lock it in, then go check outside."
+               "Good start. Replay to lock it in, then go check outside."
                if pct >= 50 else
                "Every naturalist starts here. Replay and watch the patterns click.")
         self._explain.setText(msg)

@@ -2,13 +2,13 @@
 tests/test_pattern_language.py — F4 pattern-language framing for communities.
 
 Covers src/pattern_language.py against the real seeded catalogue (temp DB):
-  1. build_pattern returns the five sections + derived fact lists + related
+  1. build_pattern returns the authored texts + derived fact lists + related
   2. authored problem/solution are used when present
   3. description fallback for user-created communities with no authored text
   4. derived context facts (sun / zone / native) populate from member plants
   5. derived forces surface ecological signals (keystone / food-web / bloom)
   6. related patterns include a community's seeded variation
-  7. pattern_card_html carries the five headings + a clickable community: anchor
+  7. pattern_card_html carries the three headings + a clickable community: anchor
 """
 
 import os
@@ -48,8 +48,8 @@ class PatternLanguageTests(unittest.TestCase):
     def test_authored_problem_and_solution_used(self):
         rec, pat = self._pattern("Chokecherry Community")
         # The seed authored real text — the pattern must surface it verbatim.
-        self.assertTrue(rec.get("problem"))
-        self.assertEqual(pat["problem"], rec["problem"].strip())
+        self.assertTrue(rec.get("context"))
+        self.assertEqual(pat["context"], rec["context"].strip())
         self.assertEqual(pat["solution"], rec["solution"].strip())
 
     def test_description_fallback_for_unauthored_community(self):
@@ -60,10 +60,11 @@ class PatternLanguageTests(unittest.TestCase):
         )
         rec = polycultures.get_polyculture_by_id(pid)
         pat = pattern_language.build_pattern(rec, all_communities=self.all)
-        # problem = first sentence; solution = full description.
-        self.assertEqual(pat["problem"], "A simple description.")
-        self.assertEqual(pat["solution"],
+        # Once, whole: it was the first sentence and then all of it again.
+        self.assertEqual(pat["about"],
                          "A simple description. A second sentence follows.")
+        html = pattern_language.pattern_card_html(pat)
+        self.assertEqual(html.count("A simple description."), 1)
 
     def test_context_facts_derived_from_members(self):
         _, pat = self._pattern("Caterpillar Host Garden")
@@ -81,7 +82,7 @@ class PatternLanguageTests(unittest.TestCase):
         self.assertIn("keystone", joined)
         self.assertTrue("caterpillar" in joined or "bird" in joined,
                         "expected a food-web force line")
-        self.assertIn("nectar", joined)
+        self.assertIn("in flower", joined)
 
     def test_related_includes_variation(self):
         _, pat = self._pattern("Chokecherry Community")
@@ -91,13 +92,12 @@ class PatternLanguageTests(unittest.TestCase):
     def test_variation_links_back_to_base(self):
         _, pat = self._pattern("Shade-Tolerant")
         rels = {r["relation"] for r in pat["related"]}
-        self.assertIn("Base pattern", rels)
+        self.assertIn("Base community", rels)
 
     def test_card_html_has_headings_and_anchor(self):
         _, pat = self._pattern("Chokecherry Community")
         html = pattern_language.pattern_card_html(pat)
-        for heading in ("Problem", "Context", "Forces", "Solution",
-                        "Related patterns"):
+        for heading in ("Good for", "How it works", "Related communities"):
             self.assertIn(heading, html)
         self.assertIn("community:", html)
 

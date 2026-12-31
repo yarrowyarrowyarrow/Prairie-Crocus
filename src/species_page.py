@@ -350,6 +350,9 @@ class SpeciesPage(QWidget):
                                 entry.get("fruit_months") or [])
                 if bloom or fruit:
                     self._col.addWidget(SeasonBar(bloom, fruit))
+            elif heading == pps.GROWING:
+                self._heading(heading, pps.growth_source(entry))
+                self._section("", body)
             elif body:
                 self._section(heading, body)
             else:
@@ -436,13 +439,23 @@ class SpeciesPage(QWidget):
         if origins:
             self._section("", "From " + "; ".join(origins) + ".", dim=True)
 
-    def _heading(self, text: str):
+    def _heading(self, text: str, why: str = ""):
         head = QLabel(text)
         head.setStyleSheet(_LABEL)
         head.setWordWrap(True)
         head.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse)
-        self._col.addWidget(head)
+        if not why:
+            self._col.addWidget(head)
+            return
+        from src.design_cards import Why, clear
+        holder = clear()
+        line = QHBoxLayout(holder)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(head)
+        line.addWidget(Why("how fast it grows", why))
+        line.addStretch()
+        self._col.addWidget(holder)
 
     def _clear(self):
         while self._col.count():

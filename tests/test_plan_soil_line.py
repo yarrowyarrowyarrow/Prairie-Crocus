@@ -80,7 +80,7 @@ class TestTheSoilLine(unittest.TestCase):
                       "summary": {"texture_class": "loamy_sand"}}},
             [], bed_area_m2=20, get_plant=lambda _p: {})
         self.assertEqual(prep.soil_line, "loamy sand")
-        self.assertIn("Sandy ground — choose, don't amend",
+        self.assertIn("Sandy ground: water deeply in the first summer",
                       [s.title for s in prep.steps])
 
     def test_no_texture_prints_none_as_its_advice(self):
@@ -150,8 +150,8 @@ class TestTheWorkedExample(unittest.TestCase):
         self.assertNotIn("m² to clear", text)
         flat = " ".join(text.split())
         self.assertIn("Draw your beds on the map first, from Placement › "
-                      "Yard, and say whether each is on lawn now: this sheet "
-                      "will size the job.",
+                      "Yard, and say whether each is on lawn now. This page "
+                      "then says how much there is to clear.",
                       flat)
         self.assertNotIn("Site → Features", text)
 

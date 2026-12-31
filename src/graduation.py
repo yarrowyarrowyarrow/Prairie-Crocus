@@ -33,6 +33,7 @@ of saying "this needs a location" — see :func:`src.onboarding.first_step`.
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 #: What the graduated design is called before the user renames it.
@@ -108,10 +109,10 @@ def graduated_name(project: dict) -> str:
     """A name for the new design, from the community it came out of."""
     props = (project or {}).get("properties") or {}
     base = str(props.get("name") or "").strip()
-    # The sandbox names itself "Reference — Aspen Parkland"; keep the half that
-    # says where you were, drop the word that says it was a demo.
-    if "—" in base:
-        base = base.split("—", 1)[1].strip()
+    # The sandbox names itself "Reference: Aspen Parkland" (with a long dash
+    # until V5.28); keep the half that says where you were, drop the word that
+    # says it was a demo.
+    base = re.sub(r"^Reference\s*[:—]\s*", "", base)
     return f"{NAME_PREFIX}: {base}" if base else NAME_PREFIX
 
 

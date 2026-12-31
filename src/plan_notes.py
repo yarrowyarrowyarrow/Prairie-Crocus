@@ -27,8 +27,12 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src import poison_words
+from src.planting_rules import MAX_GENERATED_PLANTS
 
-#: Codes whose note becomes a *What I could not do* line: ``code: words``, the
+#: What heads the lines of :data:`COULD_NOT`. "What I could not do" until
+#: V5.28: there is nobody in the app to say *I*.
+FELL_SHORT = "Where it fell short"
+#: Codes whose note becomes a *Where it fell short* line: ``code: words``, the
 #: words formatted with the note's fields.
 COULD_NOT = {
     "no_pond": "Plants that grow in standing water were left out: there is "
@@ -38,8 +42,8 @@ COULD_NOT = {
                   "yet, so it lies on the ground.",
     "hard_to_find": "{names} is rarely sold. Ask a nursery before you count "
                     "on it.",
-    "cover_short": "It covers about {cover}% of the ground once grown, not "
-                   "{target}%: {reason}.",
+    "cover_short": "It will cover about {cover}% of the ground, not "
+                   "{target}%. {reason}.",
     # F449 (V5.13).
     "soil_misfit": "{names} is recorded in more {side} soil than the app "
                    "estimates here (about pH {ph:g}). Test yours before you "
@@ -92,9 +96,8 @@ DID = {
 #: (V3.88, F301: a composed plan's beds are graded; V5.13, F472: a plan for
 #: anywhere leaves the way past a building open; F483: a light one is thin on
 #: purpose, and its bare ground wants mulch, as the window said beforehand).
-FIRST_LINE = {"graded": "graded from low plants where you see it to taller "
-                        "ones further away",
-              "way_past": "room left to walk past {names}",
+FIRST_LINE = {"graded": "taller ones behind",
+              "way_past": "There is room left to walk past {names}.",
               "fills_in": "Room is left between the plants to fill in over "
                           "two or three summers: mulch it until then."}
 
@@ -140,7 +143,7 @@ def _names(names) -> str:
 
 
 def could_not(notes: list, table: Optional[dict] = None) -> list:
-    """The *What I could not do* lines for ``notes``, at most two, each once
+    """The *Where it fell short* lines for ``notes``, at most two, each once
     (``table`` another table of the same shape, :data:`DID`, whose own order
     says which two)."""
     out, notes = [], list(notes or [])
@@ -205,22 +208,22 @@ def summary(project: dict, notes: list, *, where: str = "",
                f"{kinds} kind{'s' if kinds != 1 else ''}")
     lines = []
     said = {(n or {}).get("code"): n for n in notes or []}
-    made = []
+    first = []
+    if setting == "front" or "graded" in said:
+        low = ("Short plants along the street" if setting == "front"
+               else "Low plants in front")
+        first.append(low + (f", {FIRST_LINE['graded']}" if "graded" in said
+                            else "") + ".")
+    if setting == "back":
+        made = _names([STRUCTURE_WORDS.get(s.get("id"), "")
+                       or "a " + (s.get("name") or "").lower()
+                       for s in d.structures if s.get("id") or s.get("name")])
+        if made:
+            first.append(f"It has {made}.")
     if "way_past" in said:
         past = said["way_past"].get("names") or []
-        made.append(FIRST_LINE["way_past"].format(
+        first.append(FIRST_LINE["way_past"].format(
             names=past[0] if len(past) == 1 else "the buildings"))
-    if setting == "front":
-        made.append("shorter plants along the street")
-    elif setting == "back":
-        made += [STRUCTURE_WORDS.get(s.get("id"), "")
-                 or "a " + (s.get("name") or "").lower()
-                 for s in d.structures if s.get("id") or s.get("name")]
-    first = ", ".join(p for p in (
-        {"beds": "In your beds", "yard": "In your yard outline"}.get(where),
-        f"with {_names(made)}" if made else "",
-        FIRST_LINE["graded"] if "graded" in said else "") if p)
-    first = [first[0].upper() + first[1:] + "."] if first else []
     if n and "fills_in" in said:
         first.append(FIRST_LINE["fills_in"])
     if first:
@@ -250,7 +253,7 @@ def _cost_line(d) -> str:
 def as_text(s: dict) -> str:
     out = [s["heading"], ""] + list(s["lines"])
     if s["could_not"]:
-        out += ["", "What I could not do"] + [f"• {c}" for c in s["could_not"]]
+        out += ["", FELL_SHORT] + [f"• {c}" for c in s["could_not"]]
     return "\n".join(out)
 
 
@@ -307,17 +310,17 @@ def note_cover(project, done: Optional[dict], target: float) -> None:
         return
     under = done.get("under") or 0.0
     if done["stopped"] == plan_cover.STOP_LIMIT:
-        reason = "the most plants a plan holds"
+        reason = f"A plan holds {MAX_GENERATED_PLANTS} plants at most"
     elif done["stopped"] == plan_cover.STOP_MONEY:
-        reason = "that is what your budget buys"
+        reason = "That is what your budget buys"
     elif done["cover"] >= (target - plan_cover.SHORT_BY) * (1.0 - under):
-        reason = (f"about {max(5, 5 * round(under * 20))}% of it is under a "
+        reason = (f"About {max(5, 5 * round(under * 20))}% of it is under a "
                   "tree already here, where nothing was planted")
     else:
-        reason = "none of the plants that do what you asked fits what is left"
+        reason = "No plant that does what you asked fits what is left"
     cover, aim = round(done["cover"] * 100), round(target * 100)
-    leave(project, f"The plan stops at about {cover}% cover, short of {aim}%: "
-                   f"{reason}.", "cover_short", cover=cover, target=aim,
+    leave(project, COULD_NOT["cover_short"].format(
+        cover=cover, target=aim, reason=reason), "cover_short", cover=cover, target=aim,
           reason=reason)
 
 
@@ -330,7 +333,7 @@ def note_budget(project, budget: Optional[float], dropped: int = 0) -> None:
     from src.sourcing import estimate_cost, format_cost
     low, high = estimate_cost(project.placed_plants)
     over, cost = (low + high) / 2.0 > budget, format_cost(low, high)
-    said = (f"Estimated plant cost {cost} CAD (Alberta retail estimate) — "
+    said = (f"Estimated plant cost {cost} CAD (Alberta retail estimate), "
             f"{'above' if over else 'within'} your ${budget:.0f} budget")
     if dropped:
         said += (f"; trimmed {dropped} plant" + ("s" if dropped != 1 else "")

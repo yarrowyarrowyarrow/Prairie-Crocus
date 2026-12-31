@@ -15,6 +15,8 @@ from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
 
+from src import plan_notes
+
 TITLE = "About this plan"
 
 
@@ -47,9 +49,12 @@ class AboutPlan(QDialog):
         for line in summary.get("lines", []):
             add(line)
         if summary.get("could_not"):
-            add("What I could not do", bold=True)
+            add(plan_notes.FELL_SHORT, bold=True)
             for line in summary["could_not"]:
                 add("• " + line)
+        # A shortfall is said once: the notes hold it too (V5.28).
+        design_notes = [n for n in design_notes
+                        if n not in (summary.get("could_not") or ())]
         if design_notes:
             add("Design notes", bold=True)
             for line in design_notes:

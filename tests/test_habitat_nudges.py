@@ -79,7 +79,7 @@ class TestHabitatNudges(unittest.TestCase):
         # Descending headroom.
         self.assertGreaterEqual(nudges[0]["headroom"], nudges[1]["headroom"])
         # Bloom is the biggest lever here (20 pts).
-        self.assertIn("bloom", nudges[0]["text"].lower())
+        self.assertIn("nothing flowers in", nudges[0]["text"].lower())
 
     def test_bloom_gap_names_the_months(self):
         sc = _score(gap_months=[7], score_bloom=17.14)

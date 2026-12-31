@@ -173,7 +173,7 @@ class TestRenderText(unittest.TestCase):
         text = pp.render_plan_text(plan, sources=[
             ("Arnica Wildflowers", "Edmonton · 3 km", ""),
             ("TreeTime.ca", "Edmonton · 6 km", "https://www.treetime.ca")])
-        self.assertIn("Arnica Wildflowers — Edmonton · 3 km", text)
+        self.assertIn("Arnica Wildflowers, Edmonton · 3 km", text)
         self.assertIn("https://www.treetime.ca", text)
         for gone in ("ALCLA", "Bow Valley", "Bedrock", "sources:"):
             self.assertNotIn(gone, text)

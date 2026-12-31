@@ -155,9 +155,9 @@ def install(main, menu) -> None:
     areas = menu.addAction("&Planted Areas")
     areas.setCheckable(True)
     areas.setChecked(True)
-    areas.setStatusTip("Show the beds, meadows and other ground the plants "
-                       "stand in; switch them off to click or box-select "
-                       "the plants alone")
+    areas.setStatusTip(
+        "Show the beds and other ground. Switch off to select only "
+        "plants.")
     areas.toggled.connect(lambda on: show_planted_areas(main, on))
     main._act_planted_areas = areas
     main._act_north_arrow, main._act_scale_bar = arrow, scale

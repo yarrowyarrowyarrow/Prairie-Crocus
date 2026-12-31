@@ -389,7 +389,7 @@ class TestPlantedSaysWhatEatsIt(unittest.TestCase):
             for pid in ids])
         text = panel._communities_list.item(0).text()
         first, line = text.split("\n")
-        self.assertTrue(first.startswith("Edge  — 1 instance, 2 members"))
+        self.assertTrue(first.startswith("Edge: 1 instance, 2 members"))
         n = sum(1 for a in animals_fed(ids) if a["food"])
         self.assertTrue(line.startswith("flowers "), line)
         self.assertIn(f" · food for {n} kind", line)

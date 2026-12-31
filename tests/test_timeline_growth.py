@@ -163,13 +163,13 @@ class AsItWas(unittest.TestCase):
 
     def test_the_summary_without_sources(self):
         s = _at(4).summary
-        self.assertTrue(s.startswith("Year 4 — Flowers and grasses fill in: "), s)
+        self.assertTrue(s.startswith("Year 4: Flowers and grasses fill in: "), s)
         self.assertIn("plants at maturity", s)
         self.assertRegex(s, r"Trees: ~\d+% of mature canopy")
         self.assertNotIn("Dashed", s)
         self.assertNotIn("Between", s)
         self.assertEqual(_at(0).summary,
-                         "Planting day — all plants at initial size.")
+                         "Planting day. All plants at initial size.")
 
     def test_a_missing_plant_reads_as_a_two_year_herb(self):
         t = T.at_year(1, [{"plant_id": 99}], {}.get)

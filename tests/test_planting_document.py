@@ -78,9 +78,10 @@ class TestSitePrep(unittest.TestCase):
         clay_text = sp.render_prep_text(clay)
         sand_text = sp.render_prep_text(sand)
         self.assertIn("clay", clay_text.lower())
-        self.assertIn("Never work heavy clay wet", clay_text)
-        self.assertNotIn("Never work heavy clay wet", sand_text)
-        self.assertIn("drought-tolerant", sand_text)
+        self.assertIn("Never dig heavy clay wet", clay_text)
+        self.assertNotIn("Never dig heavy clay wet", sand_text)
+        self.assertIn("Sandy ground", sand_text)
+        self.assertNotIn("Sandy ground", clay_text)
 
     def test_it_says_do_not_enrich(self):
         # The contrarian core: enriching a native bed feeds the weeds. If this
@@ -88,22 +89,22 @@ class TestSitePrep(unittest.TestCase):
         prep = sp.build_site_prep(self._regional(), [], bed_area_m2=50,
                                   get_plant=lambda _p: {})
         text = sp.render_prep_text(prep)
-        self.assertIn("do NOT enrich", text)
-        self.assertIn("STRUCTURE, not fertility", text)
+        self.assertIn("Loosen the soil, but don't feed it", text)
+        self.assertIn("Don't add compost or topsoil", " ".join(text.split()))
 
     def test_regional_soil_is_flagged_as_an_estimate(self):
         prep = sp.build_site_prep(self._regional(), [], bed_area_m2=50,
                                   get_plant=lambda _p: {})
         self.assertEqual(prep.soil_basis, "regional")
         joined = " ".join(prep.caveats)
-        self.assertIn("REGIONAL approximation", joined)
+        self.assertIn("an average for your area", joined)
         self.assertIn("jar test", joined)
 
     def test_measured_soil_is_not_called_regional(self):
         prep = sp.build_site_prep(self._measured(), [], bed_area_m2=50,
                                   get_plant=lambda _p: {})
         self.assertEqual(prep.soil_basis, "measured")
-        self.assertNotIn("REGIONAL approximation", " ".join(prep.caveats))
+        self.assertNotIn("an average for your area", " ".join(prep.caveats))
 
     def test_no_soil_data_says_so_rather_than_guessing(self):
         prep = sp.build_site_prep({}, [], bed_area_m2=0,
@@ -295,11 +296,11 @@ class TestMaintenanceCalendar(unittest.TestCase):
     def test_year_one_leads_with_water(self):
         cal = self._cal()
         first = cal.bands[0]
-        self.assertIn("Water DEEPLY", first.tasks[0])
+        self.assertIn("Water deeply", first.tasks[0])
 
     def test_spring_cutback_note_is_present_and_explained(self):
         cal = self._cal()
-        self.assertIn("spring, not fall", cal.overwintering_note)
+        self.assertIn("Once spring has warmed up", cal.overwintering_note)
         text = mc.render_maintenance_text(cal)
         self.assertIn("WHY SPRING AND NOT FALL", text)
 

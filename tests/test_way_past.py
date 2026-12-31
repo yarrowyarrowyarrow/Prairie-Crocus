@@ -163,9 +163,8 @@ class ThePlan(unittest.TestCase):
                           if n["code"] == "way_past"], [["the house"]])
         said = plan_notes.summary(plan.as_dict(), notes, where="yard",
                                   setting="front")["lines"][0]
-        self.assertTrue(said.startswith(
-            "In your yard outline, with room left to walk past the house and "
-            "shorter plants along the street"), said)
+        self.assertIn("Short plants along the street", said)
+        self.assertIn("There is room left to walk past the house.", said)
         kinds = {(f.get("properties") or {}).get("element_type")
                  for f in plan.as_dict()["features"]}
         self.assertNotIn(exclusion.WAY, kinds, "a note to the planner")
@@ -196,8 +195,8 @@ class ThePlan(unittest.TestCase):
             {"features": []},
             [{"code": "way_past", "names": ["the house", "the garage"]}],
             where="yard", setting="back")["lines"][0]
-        self.assertEqual(line, "In your yard outline, with room left to walk "
-                               "past the buildings.")
+        self.assertEqual(line,
+                         "There is room left to walk past the buildings.")
 
 
 @unittest.skipUnless(_HAVE_SHAPELY, "needs shapely")

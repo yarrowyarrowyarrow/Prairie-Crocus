@@ -54,7 +54,7 @@ class ThePointerInABed(unittest.TestCase):
         h = self.m["hover"]
         self.assertEqual(h["loose"], ["Yarrow | Right-click for options"])
         self.assertEqual(h["house"], [
-            "House | Area: 309.3 m² | Casts shade — 5 m tall | "
+            "House | Area: 309.3 m² | Casts shade, 5 m tall | "
             "Click to edit outline · right-click for more"])
         self.assertIn("overlay-pane", self.m["panes"]["house"],
                       "a house stands over the plants")

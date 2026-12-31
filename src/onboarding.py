@@ -199,21 +199,10 @@ EXAMPLE_PLANTING: tuple[tuple[tuple[str, ...], tuple[float, float]], ...] = tupl
     for names, off in _example()["planting"])
 
 EXAMPLE_NOTES = (
-    "This is a worked example, not a recommendation for your yard.\n\n"
-    "It converts about 88 m² of front lawn into one bed: three "
-    "fruiting/host shrubs for structure, a nectar relay that carries from "
-    "spring (Golden Bean, Prairie Crocus) through midsummer (Wild Bergamot, "
-    "Oval-leaf Milkweed) into fall (Stiff Goldenrod), and short grasses "
-    "along the street edge so it still reads as tended. Every plant "
-    f"in it is native around {_example_place()}.\n\n"
-    "Things worth doing to it, with View → Advanced tools on:\n"
-    "  • Design → Habitat → Relationship web: tick “Show it on the "
-    "map” to see which animals each plant feeds.\n"
-    "  • Design → Habitat → What does each plant hold up?: pick the "
-    "milkweed and see what the yard would lose without it.\n"
-    "  • View → 3D Preview: drag the year slider and watch the "
-    "shrubs close over the wildflowers.\n"
-    "  • File → Export Planting Plan…: what to buy, and when to plant it."
+    "A worked example, not a recommendation for your yard.\n\n"
+    "One bed in place of about 88 m² of front lawn, in flower from spring to "
+    f"fall. Every plant in it is native around {_example_place()}.\n\n"
+    "See Design → Overview for what it feeds and what it takes."
 )
 
 

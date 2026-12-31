@@ -431,7 +431,7 @@ class MapEventRouter:
         self._main._mark_modified()
         self._main._set_mode_label("Ready")
         area_str = f"{area_m2:.1f} m²" if area_m2 < 10000 else f"{area_m2/10000:.2f} ha"
-        extra = f", {height_m:.1f} m tall — casts shade" if casts_shade else ""
+        extra = f", {height_m:.1f} m tall. Casts shade" if casts_shade else ""
         from src.area_details import priced             # V5.22, F534
         price = priced(self._main, area)
         self._main.statusBar().showMessage(
@@ -935,8 +935,8 @@ class MapEventRouter:
             # ~0.3 s pacing per batch + request time ≈ 0.5 s/batch end-to-end.
             est_seconds = max(5, int(round(n_samples / 100 * 0.6)))
             self._main.site_panel.set_auto_terrain_status(
-                f"{prefix}Fetching elevation data for {cols}×{rows} samples "
-                f"— ~{est_seconds} s for an area this size…"
+                f"{prefix}Fetching elevation data for {cols}×{rows} samples, "
+                f"about {est_seconds} seconds…"
             )
         else:
             self._main.site_panel.set_auto_terrain_status(
@@ -1223,7 +1223,7 @@ class MapEventRouter:
                 PIN_FIRST)
             return
 
-        self._main.analysis_panel.set_shade_zone_status("Classifying planting zones…")
+        self._main.analysis_panel.set_shade_zone_status("Reading the sun and shade…")
         from src.follow_design import shade_plants_year
         self._run_worker(ShadeZoneWorker(
             self._main._project, boundary, sc,
@@ -1407,7 +1407,7 @@ class MapEventRouter:
         self._main._pending_sun_anchor = None
         self._main.map_widget.enter_sun_anchor_mode()
         self._main._set_mode_label(
-            "Click map to place sun path anchor — right-click to cancel"
+            "Click map to place sun path anchor. Right-click to cancel"
         )
 
     def _on_contour_requested(self, config: dict):
@@ -1417,7 +1417,7 @@ class MapEventRouter:
         self._main.toolbar.reset_draw_buttons()
         elev = config.get("elevation_m", 0)
         self._main._set_mode_label(
-            f"Drawing contour at {elev:.1f}m — click points, double-click to finish"
+            f"Drawing contour at {elev:.1f}m. Click points, double-click to finish"
         )
 
     def _on_fetch_wind_requested(self):
@@ -1555,7 +1555,7 @@ class MapEventRouter:
         self._main._mark_modified()
         self._main._sync_planning_panel()
         self._main._set_mode_label(
-            f"Placing {poly_name} — click again for another, or press Esc "
+            f"Placing {poly_name}. Click again for another, or press Esc "
             "to finish"
         )
         self._main.statusBar().showMessage(

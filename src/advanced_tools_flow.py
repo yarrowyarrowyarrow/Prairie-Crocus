@@ -153,8 +153,8 @@ def install(main, view_menu) -> None:
     act.setObjectName("view_advanced_tools")
     act.setCheckable(True)
     act.setStatusTip(
-        "Show the tools for terrain, wind, habitat analysis, 3D and "
-        "presentations. Your design is the same either way.")
+        "Show the tools for slope, wind, habitat and 3D. Your design "
+        "stays the same.")
     act.triggered.connect(lambda checked: set_and_apply(main, checked))
     main._act_advanced = act
 

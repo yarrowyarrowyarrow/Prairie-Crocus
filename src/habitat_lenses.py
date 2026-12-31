@@ -149,18 +149,18 @@ class RelationshipWeb(Card):
 class PullAPlant(Card):
     """Pick a plant, and see what the design would lose without it."""
 
-    NONE, PICK = "Place plants first", "— pick a plant to test —"
+    NONE, PICK = "Place plants first", "Pick a plant"
 
     def __init__(self, parent=None):
-        super().__init__("What does each plant hold up?", parent=parent)
+        super().__init__("What if this plant were gone?", parent=parent)
         self._placed: list = []
         self._structures: list = []
         self.site: dict = {}
         self.combo = QComboBox()
         self.combo.setAccessibleName("Plant to pull")
         self.combo.setToolTip(
-            "Pick a plant to see what removing it would cost: the animals "
-            "left with nothing here, and the score.")
+            "Which animals would have nothing left to eat here, and what "
+            "the score would lose.")
         self.combo.setMinimumContentsLength(12)
         self.combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)

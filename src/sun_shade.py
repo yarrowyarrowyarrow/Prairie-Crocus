@@ -117,6 +117,23 @@ def daylight_window(lat, lng, d: date) -> tuple[int, int]:
     return lo, hi
 
 
+def sun_time_tip() -> str:
+    """The clock's pop-up. The region's own summer noon, worked out from where
+    it stands: the tip said "about 1½ hours *before* noon" until V5.28, and in
+    a province on summer time at 113° west the sun is highest about 1½ hours
+    after it."""
+    from src import region
+    here = region.default()
+    # The prairies' zone is seven hours behind; Alberta puts its clocks on one
+    # more in summer, and Saskatchewan keeps the six all year. Both are UTC−6.
+    noon = 12.0 - 6.0 - here.centre[1] / 15.0
+    half = round(noon * 2) / 2
+    hour = int(half) - (12 if half >= 13 else 0)
+    said = f"{hour}:{'30' if half % 1 else '00'} pm"
+    return ("Sun time, not clock time. 12:00 is when the sun is highest: about "
+            f"{said} on a summer clock in {here.short}.")
+
+
 def clock(minutes: int) -> str:
     """``HH:MM`` for minutes since midnight."""
     m = max(0, int(minutes))
@@ -214,8 +231,9 @@ def caster_summary(buildings: int, trees: int,
                 f"buildings and trees on {where}, so the shade is real.",
                 False)
     return (f"Shade from {buildings} building"
-            f"{'s' if buildings != 1 else ''} and {trees} tree"
-            f"{'s' if trees != 1 else ''} already here{with_plants}.{note}",
+            f"{'s' if buildings != 1 else ''}{',' if plants else ' and'} "
+            f"{trees} tree{'s' if trees != 1 else ''} already here"
+            f"{with_plants}.{note}",
             True)
 
 
@@ -224,7 +242,7 @@ def caster_line_html(text: str, colour: str) -> str:
     import html
     return (f'<span style="color:{colour}">{html.escape(text)}</span> '
             '<a href="already-here" style="color:#81d4fa">Add what is '
-            'missing on the Yard tab</a>')
+            'missing</a>')
 
 
 # ── The list Sun & Shade › Existing features shows (V3.37) ───────────────────

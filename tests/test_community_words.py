@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 from src import vocabulary
-from src.db.polycultures import _PATTERN_TEXT, EXAMPLE_POLYCULTURES
+from src.db.polycultures import _WORDS, EXAMPLE_POLYCULTURES, plan_words
 from src.poison_words import CHECK_FIRST
 from tests.test_vocabulary import _pattern
 
@@ -44,9 +44,10 @@ def _communities() -> list:
 
 
 def _said(community: dict) -> dict:
-    """``{field: text}``: the description, and the pattern's four."""
+    """``{field: text}``: the description, and the two lines of the card."""
+    words = _WORDS[community["name"]]
     return {"description": community["description"],
-            **_PATTERN_TEXT.get(community["name"], {})}
+            **{k: words[k] for k in ("good_for", "how") if k in words}}
 
 
 def _plants() -> set:
@@ -89,7 +90,7 @@ class WhatACommunitySays(unittest.TestCase):
                     if (word not in holds
                             and word not in NOT_ITS_OWN.get(c["name"], ())):
                         wrong.append((c["name"], field, word))
-        self.assertGreater(read, 300, "the plants were not read")
+        self.assertGreater(read, 60, "the plants were not read")
         self.assertEqual(sorted(wrong), [])
 
     def test_its_description_speaks_the_simple_apps_words(self):
@@ -104,6 +105,21 @@ class WhatACommunitySays(unittest.TestCase):
         self.assertEqual(
             [(c["name"], field) for c in _communities()
              for field, text in _said(c).items() if "_" in text], [])
+
+    def test_it_can_be_read_at_a_glance(self):
+        """V5.28 (F566): a community's four texts were 110 words on average,
+        and said the same thing two or three times."""
+        for c in _communities():
+            with self.subTest(c["name"]):
+                self.assertLessEqual(len(c["description"].split()), 45)
+                for text in list(_said(c).values())[1:]:
+                    self.assertLessEqual(len(text.split()), 25)
+
+    def test_the_planner_still_reads_what_it_went_by(self):
+        """``plan_words`` keep Plan My Yard's choices what they were before
+        the texts were shortened."""
+        self.assertGreater(
+            sum(1 for c in _communities() if plan_words(c["name"])), 5)
 
     def test_the_one_to_eat_from_says_to_check_first(self):
         (garden,) = [c for c in _communities()

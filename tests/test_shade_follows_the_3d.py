@@ -154,8 +154,7 @@ class TheDesignsPlants(unittest.TestCase):
 
     def test_the_words(self):
         self.assertEqual(shade.plants_year_words(5),
-                         "your trees and shrubs as they will be in the fifth "
-                         "summer")
+                         "your own plants in their fifth summer")
         self.assertIn("fully grown", shade.plants_year_words(0))
         self.assertIn("the 3D window's year",
                       shade.plants_year_words(3, from_3d=True))

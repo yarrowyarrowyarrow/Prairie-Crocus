@@ -359,7 +359,7 @@ def _provenance(plant: dict) -> list[str]:
         # An unrecognised seed word still shows itself rather than vanishing
         # behind "not recorded" — the value IS there, we just have no wording.
         word = m.label if m.recorded else source
-        out.append(f"{what} detail: {word}" + (f" — {cite}" if cite else ""))
+        out.append(f"{what} detail: {word}" + (f", {cite}" if cite else ""))
     return out
 
 

@@ -146,6 +146,12 @@ def _drift(p, rect: QRectF) -> None:
     p.drawPath(path)
 
 
+def _near(mm: float, about: str) -> str:
+    """An estimate to the nearest 10 mm: "about 347" claims more than it knows
+    (P9, V5.28)."""
+    return f"{round(mm / 10.0) * 10:.0f}" if about else f"{mm:.0f}"
+
+
 class RainCard(Card):
     """*Rain and snow*: the year, and what each of the two does for a yard."""
 
@@ -171,15 +177,12 @@ class RainCard(Card):
                  else "")
         self.year.show_year(data["monthly_rain_mm"], data["monthly_snow_mm"])
         self.rain.words.setText(
-            f"{about}{data['growing_season_rain_mm']:.0f} mm of rain while "
-            "plants grow.")
+            f"{about}{_near(data['growing_season_rain_mm'], about)} mm of rain "
+            "while plants grow")
         self.snow.words.setText(
-            f"{about}{data['annual_snow_mm']:.0f} mm of water lies as snow "
-            "until the melt.")
+            f"{about}{_near(data['annual_snow_mm'], about)} mm of water waits "
+            "as snow")
         self.why.set_words(plain("\n\n".join(filter(None, (
-            glossary.explain(glossary.RAIN),
-            f"An average year is {data['annual_mm']:.0f} mm, over "
-            f"{data.get('years_used', '?')} years. "
-            + (data.get("source") or ""),
-            "How much of it is snow is an estimate for the prairies."
-            if about else "")))))
+            glossary.explain(glossary.RAIN)
+            + (" How much falls as snow is an estimate." if about else ""),
+            data.get("source") or "")))))

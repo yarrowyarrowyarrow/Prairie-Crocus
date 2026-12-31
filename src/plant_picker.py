@@ -87,7 +87,6 @@ class PlantPicker(QWidget):
         # takes it off, and then off for the session (V3.01).
         self._soil_ph: Optional[float] = None
         self._soil_off = False
-        self._soil_hidden = 0
         self._catalogue: Optional[int] = None
         # "suits" needs a site; set_site makes it the order once there is one.
         self._order = order if order != "suits" else "priority"
@@ -226,8 +225,8 @@ class PlantPicker(QWidget):
         tips = {}
         if self.soil_applies():
             entries.append(("soil", pf.soil_label(self._soil_ph)))
-            tips["soil"] = (pf.soil_tip(self._soil_ph, self._soil_hidden)
-                            + " Click to remove it.")
+            tips["soil"] = (pf.soil_tip(self._soil_ph)
+                            + " Click to remove.")
         self.filter_line.set_entries(entries, tips)
         self.filter_area.show_hidden_on(self._criteria)
 
@@ -352,8 +351,7 @@ class PlantPicker(QWidget):
         btn.setChecked(self.soil_applies())
         btn.blockSignals(False)
         btn.setText(pf.soil_label(self._soil_ph))
-        tip = pf.soil_tip(self._soil_ph, self._soil_hidden
-                          if self.soil_applies() else None)
+        tip = pf.soil_tip(self._soil_ph)
         btn.setToolTip(wrapped(tip))
         btn.setAccessibleDescription(tip)
 
@@ -457,9 +455,8 @@ class PlantPicker(QWidget):
             from src.plant_priority import interleave       # PR-3, §5
             rows = interleave(rows, place=self.place())
         if self.soil_applies():            # F201 (V3.79): an order, not a filter
-            from src.site_fit import soil_first, soil_fits
+            from src.site_fit import soil_first
             rows = soil_first(rows, self._soil_ph)
-            self._soil_hidden = sum(not soil_fits(r, self._soil_ph) for r in rows)
         return rows
 
     def _reorder(self):

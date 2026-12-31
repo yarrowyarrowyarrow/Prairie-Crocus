@@ -141,13 +141,12 @@ def _cue_mown_edge(project: dict) -> Cue:
     has = bool({"lawn"} & _kind_cues(project))
     if has:
         return Cue(MOWN_EDGE, True,
-                   "There is a mown or managed strip — the strongest single "
-                   "signal that the planting behind it is intended.")
+                   "There is a mown strip, which shows the planting behind it "
+                   "is meant.")
     return Cue(MOWN_EDGE, False,
                f"No mown or managed strip along the frontage "
-               f"({frontage_for(project).note}). A mown metre at the front is "
-               f"the cheapest way to make everything behind it read as "
-               f"deliberate.")
+               f"({frontage_for(project).note}). One mown metre at the front "
+               f"shows that what is behind it is meant.")
 
 
 def _cue_crisp_border(project: dict) -> Cue:
@@ -156,12 +155,10 @@ def _cue_crisp_border(project: dict) -> Cue:
                or _has_boundary(project))
     if has:
         return Cue(CRISP_BORDER, True,
-                   "The planting has a defined edge — a bed line, boundary or "
-                   "fence gives the eye somewhere to stop.")
+                   "The planting has a clear edge.")
     return Cue(CRISP_BORDER, False,
-               "No defined edge around the planting. An edge — a bed line, a "
-               "low fence, even a cut margin — is what separates 'wild' from "
-               "'abandoned' to someone walking past.")
+               "The planting has no clear edge. A bed line, a low fence or a "
+               "cut strip shows that somebody looks after it.")
 
 
 def _cue_height_graded(project: dict,
@@ -227,9 +224,8 @@ def _cue_height_graded(project: dict,
                    "visible from the front.")
     if mean <= GRADED_LOW:
         return Cue(HEIGHT_GRADED, False,
-                   "The tallest plants are toward the front, which screens "
-                   "everything behind them — from the street this reads as a "
-                   "thicket rather than as a planting.")
+                   "The tallest plants are toward the front, and hide what is "
+                   "behind them.")
     return Cue(HEIGHT_GRADED, None, "")
 
 
@@ -237,11 +233,10 @@ def _cue_visible_path(project: dict) -> Cue:
     """A path or entry. Access is a cue: it says a person comes in here."""
     if "path" in _kind_cues(project):
         return Cue(VISIBLE_PATH, True,
-                   "There is a path or hard surface — a way in tells people "
-                   "the space is used, not just left.")
+                   "There is a path, which shows that the yard is used.")
     return Cue(VISIBLE_PATH, False,
-               "No path or entry drawn. Even a short mown or gravel way in "
-               "signals that somebody tends this.")
+               "No path is drawn. Even a short one shows that somebody looks "
+               "after this.")
 
 
 def _cue_showy_repeat(project: dict,
@@ -289,23 +284,19 @@ def _cue_showy_repeat(project: dict,
                                  or p.get("common_name") or "one species"), n
     if best_n:
         return Cue(SHOWY_REPEAT, True,
-                   f"{best_name} repeats {best_n} times — a repeated showy "
-                   f"plant is what makes a mixed planting read as composed "
-                   f"rather than accidental.")
+                   f"{best_name} repeats {best_n} times, which makes the "
+                   f"planting look planned.")
     return Cue(SHOWY_REPEAT, False,
-               f"No showy species is repeated {REPEAT_MIN}+ times. One "
-               f"conspicuous plant, used again and again, does more for how "
-               f"this is received than any other single change.")
+               f"No showy plant is repeated {REPEAT_MIN} times or more. "
+               f"Repeating one makes the planting look planned.")
 
 
 def _cue_sign() -> Cue:
     """Not a check. Nothing in this app represents a sign, so this is offered as
     a suggestion — and saying otherwise would be a measurement of nothing."""
     return Cue(SIGN, None,
-               "Consider room for a small sign. Naming the planting — "
-               "\"pollinator garden\", a habitat certification — converts it "
-               "from something odd into something explained, and it is the "
-               "cheapest cue to care there is.")
+               "A small sign that names the planting tells people what it "
+               "is.")
 
 
 # ── The public API ───────────────────────────────────────────────────────────

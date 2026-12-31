@@ -75,9 +75,8 @@ class HabitatPage(Page):
         self._build_score()
         self._build_sure()
         self.working = self._shelf(
-            "Plants doing the work",
-            "How many kinds of animal are recorded eating each: its leaves, "
-            "nectar, pollen, seed or fruit.")
+            "The most useful plants",
+            "How many kinds of animal are recorded eating some part of each.")
         self.eating = self._shelf(
             "Animals with the most to eat here",
             "How many of the plants here each is recorded eating. Records of "
@@ -124,7 +123,7 @@ class HabitatPage(Page):
         col.setSpacing(6)
         head = QHBoxLayout()
         head.setSpacing(4)
-        head.addWidget(text("Recorded growing here", "strong"), 1)
+        head.addWidget(text("Found growing near here", "strong"), 1)
         self.near_why = Why("records near here")
         head.addWidget(self.near_why)
         col.addLayout(head)
@@ -142,8 +141,8 @@ class HabitatPage(Page):
         col.setSpacing(6)
         head = QHBoxLayout()
         head.setSpacing(4)
-        head.addWidget(text("Like the natural community", "strong"), 1)
-        self.like_why = Why("the natural community here")
+        head.addWidget(text("How close to a wild planting", "strong"), 1)
+        self.like_why = Why("the wild planting it is compared with")
         head.addWidget(self.like_why)
         col.addLayout(head)
         band = QHBoxLayout()
@@ -292,7 +291,7 @@ class HabitatPage(Page):
 
     def _fill_sure(self) -> tuple:
         from src.establishment import establishment_for_design, summary_band
-        from src.reference_fidelity import _LAYER_WORD, fidelity
+        from src.reference_fidelity import _LAYER_WORD, fidelity, said
         try:
             est = establishment_for_design(self._placed, self.ecoregion())
         except Exception:                                  # noqa: BLE001
@@ -300,7 +299,7 @@ class HabitatPage(Page):
         shares = words_of.records(est)
         self.near.show_parts(
             [(w, n, _RECORD_INK[k]) for k, w, n in shares],
-            "Kinds recorded growing here: "
+            "Kinds found growing near here: "
             + ", ".join(f"{n} {w}" for _k, w, n in shares))
         self.near_key.show_key(
             [(_RECORD_INK[k] if k != "unknown" else False, f"{n} {w}")
@@ -311,10 +310,9 @@ class HabitatPage(Page):
                                 " ".join(est.get("lines") or []))
         self.near_why.set_words(
             " ".join([summary_band(est).blurb if len(shares) == 1 else
-                      "Counted from collected and photographed plants with a "
-                      "place on the map, in your ecoregion: twenty or more is "
-                      "well recorded, eight to nineteen recorded, three to "
-                      "seven barely recorded.",
+                      "Plants collected or photographed in your ecoregion: "
+                      "twenty or more records is well recorded, three to "
+                      "seven barely.",
                       *(est.get("lines") or [])]) if shares else "")
 
         try:
@@ -329,9 +327,8 @@ class HabitatPage(Page):
         self.like_key.show_key(
             [(bool(d.get("present")), _LAYER_WORD.get(k, k))
              for k, d in (like.get("layers") or {}).items()],
-            words=" ".join(like.get("lines") or []))
-        self.like_why.set_words(" ".join([band.blurb,
-                                          *(like.get("lines") or [])]))
+            words=said(like))
+        self.like_why.set_words(said(like))
         return like, est
 
     def _fill_shelves(self) -> dict:

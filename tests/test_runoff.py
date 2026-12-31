@@ -290,8 +290,7 @@ class TheWords(unittest.TestCase):
         text = " ".join(W.words(r))
         self.assertIn("64 m² of roof", text)
         self.assertIn("1,600 litres", text)
-        self.assertIn("5 to 10% of the roof", text)
-        for words in ("3 m from a house", "2 m from the house",
+        for words in ("5 to 10% of the roof", "3 m from a house", "2 m from the house",
                       "neighbour", "buried lines"):
             self.assertIn(words, W.GUIDANCE)
 
@@ -325,9 +324,7 @@ class ARainBarrel(unittest.TestCase):
     def test_the_offer_in_words(self):
         r, _f = self.follow()
         text = W.barrel_words(r)
-        self.assertIn("200 litres for watering in a dry week", text)
-        # 200 L on 64 m² of roof: about 3 mm of rain fills it.
-        self.assertIn("the first 3 mm of a rain", text)
+        self.assertIn("would keep the first 200 litres", text)
         self.assertIn("lid", text)
 
     def test_one_there_is_counted_not_offered_again(self):
@@ -640,7 +637,7 @@ class TheWindowsSide(unittest.TestCase):
         self.assertIn("litres in a 25 mm rain", said)
         self.assertIn(W.route(r), said)
         # What took a paragraph each is one press away.
-        for words in ("5 to 10%", "mosquitoes", "It drains about"):
+        for words in ("5 to 10%", "mosquitoes", "m² of roof"):
             self.assertNotIn(words, said)
             self.assertIn(words, panel.whys[r.key].toolTip())
         self.assertLess(len(said.split()), 60)

@@ -185,9 +185,9 @@ class TestWildBergamotAgrees(unittest.TestCase):
         for advanced in (False, True):
             page.set_advanced_tools(advanced)
             size = [lbl.text() for lbl in page.findChildren(QLabel)
-                    if "apart" in lbl.text() and lbl.isVisibleTo(page)]
+                    if "Spacing" in lbl.text() and lbl.isVisibleTo(page)]
             self.assertEqual(len(size), 1, size)
-            self.assertIn("Plant 0.3 m apart.", size[0])
+            self.assertRegex(size[0], r"Spacing\W.*0\.3 m")
 
 
 if __name__ == "__main__":

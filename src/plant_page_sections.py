@@ -22,6 +22,7 @@ in either mode (decision L8, P12). Qt-free: the page draws what this returns.
 
 from __future__ import annotations
 
+import re
 from typing import Mapping, Optional
 
 from src.poison_words import edible_words
@@ -29,9 +30,10 @@ from src.poison_words import edible_words
 #: The section the season bar goes under: the colours and the form in words,
 #: then the months drawn (the long page wrote the months out over the bar).
 SEASON = "Looks like"
+#: The rows of what it needs and how big it gets.
+GROWING = "Growing it"
 #: The ID line (WD-8, W3): with Advanced tools on, and in Help › About.
-ID_LINE = ("These photos help you choose plants. They are not a guide to "
-           "identifying plants in the wild.")
+ID_LINE = "For choosing plants, not identifying them."
 
 _SUN = {"full sun": "Full sun", "full_sun": "Full sun",
         "part shade": "part shade", "partial shade": "part shade",
@@ -134,11 +136,10 @@ def simple(entry: Mapping, row: Optional[Mapping] = None, *,
     # No band line since V3.58 (the owner: a grade implies the rest are not
     # good). A pond plant's need is the first caution; an off-list plant's
     # band is said by the last line.
-    sections = [("Why this plant", _sentences(named_reasons(a, home.key))),
+    sections = [("Why this plant", why_words(a, home.key)),
                 ("Good to know", _sentences(good)),
-                ("Growing it", " ".join(p for p in (
-                    growing_words(entry), _hardy(row), size_words(entry),
-                    _tasks(entry)) if p)),
+                (GROWING, "\n".join(f"{k}: {v}" for k, v in
+                                    growing_rows(entry, row))),
                 (SEASON, " ".join(p for p in (season_words(entry, row),
                                               looks_words(entry, row)) if p)),
                 ("Buying it", buying_words(entry, home.key))]
@@ -162,30 +163,85 @@ def simple(entry: Mapping, row: Optional[Mapping] = None, *,
 #: How many animals the page names, in all (the owner, V3.56: "2–3").
 NAMED = 3
 
+#: The ranking's reasons that are a list of who eats, and what each eats. The
+#: rest are sentences already.
+_EATERS = (
+    (re.compile(r"Caterpillar food for (.+)"), "caterpillars"),
+    (re.compile(r"(?:Berries|Seed|Berries or seed) for (.+)"), None),
+    (re.compile(r"Nectar for (hummingbirds)"), "nectar"),
+    (re.compile(r"Visited by (.+)"), ""),
+)
+#: Names whose plural is not an *s* or an *es*.
+_PLURALS = {"Monarch": "Monarchs", "Goose": "Geese"}
 
-def named_reasons(a, place: str = "", *, names_fn=None) -> list:
-    """The ranking's reasons with up to :data:`NAMED` animals named, at most
-    two to a reason, in the reasons' order: "Caterpillar food for 4 kinds of
-    moth and butterfly, among them Mourning Cloak and Polyphemus Moth". An animal
-    is named by the Overview's rule (``through_the_year``): one species with
-    an English name, recorded near the place inside a pack, familiar first."""
+
+def _plural(name: str) -> str:
+    head, _, last = name.rpartition(" ")
+    if last in _PLURALS:
+        last = _PLURALS[last]
+    elif last == "Grouse":
+        pass
+    elif re.search(r"(s|x|z|ch|sh)$", last):
+        last += "es"
+    elif re.search(r"[^aeiou]y$", last):
+        last = last[:-1] + "ies"
+    else:
+        last += "s"
+    return f"{head} {last}".strip()
+
+
+def _listed(items: list) -> str:
+    return (items[0] if len(items) == 1 else
+            ", ".join(items[:-1]) + " and " + items[-1]) if items else ""
+
+
+def why_words(a, place: str = "", *, names_fn=None) -> str:
+    """The ranking's reasons as a person would say them (V5.28, F566): "Feeds
+    American Goldfinches (seed), Ruby-throated Hummingbirds (nectar) and 38
+    kinds of native bee." Two or three animals are named, by the Overview's
+    rule (``through_the_year``): one species with an English name, recorded
+    near the place inside a pack, familiar first. A few of a kind are named
+    where they are counted; out of a crowd, one of each after it."""
     if names_fn is None:
         from src.through_the_year import names_for         # noqa: PLC0415
         names_fn = lambda ids: names_for(ids, place)       # noqa: E731
-    out, left = [], NAMED
+    feeds, crowds, rest, said = [], [], [], 0
     for reason in a.reasons:
+        found = next(((m, eats) for rx, eats in _EATERS
+                      if (m := rx.fullmatch(reason))), None)
+        if found is None:
+            rest.append(reason)
+            continue
+        m, eats = found
+        if eats is None:
+            eats = reason.split(" for ", 1)[0].lower()
         ids = (getattr(a, "who", None) or {}).get(reason) or set()
-        found = names_fn(ids) if ids and left else []
-        names = found[:min(2, left)]
-        if len(ids) - len(names) == 1 and len(found) > len(names):
-            names = found[:len(names) + 1]     # never "and 1 more"
-        if names:
-            left = max(0, left - len(names))
-            listed = " and ".join(names)
-            reason = (f"{reason}, among them {listed}"
-                      if len(ids) > len(names) else f"{reason}: {listed}")
-        out.append(reason)
-    return out
+        names = names_fn(ids) if ids else []
+        if ids and len(names) == len(ids) <= min(2, NAMED - said):
+            who = _listed([_plural(n) for n in names])
+            said += len(names)
+        else:
+            who = m.group(1)
+            if names:
+                crowds.append(names)
+        feeds.append(who + (f" ({eats})" if eats else ""))
+    out = ["Feeds " + _listed(feeds)] if feeds else []
+    more = [n for names in crowds for n in names[:1]][:NAMED - said]
+    if crowds and not said and len(more) < 2:
+        more = crowds[0][:2]
+    if more and said < 2:
+        out.append("Among them: " + _listed(more))
+    return _sentences(out + [_as_said(r) for r in rest])
+
+
+def _as_said(reason: str) -> str:
+    """The reasons that are not a list of who eats, in the page's words."""
+    if reason == "Seed or berries for birds":
+        return "Its seed or berries feed birds"
+    m = re.fullmatch(r"Food that (.+) (depends?) on", reason)
+    if m:
+        return f"{m[1][0].upper()}{m[1][1:]} {m[2]} on it"
+    return reason
 
 
 def _safety(row: Mapping) -> list:
@@ -202,10 +258,53 @@ def _safety(row: Mapping) -> list:
     return said
 
 
-def _hardy(row: Mapping) -> str:
-    from src.plant_directory import _number                 # noqa: PLC0415
+def growing_rows(entry: Mapping, row: Mapping) -> list:
+    """``[("Sun", "full to part shade"), …]``: a row a fact, since people scan
+    this for one of them (V5.28; it was a paragraph of eight sentences). Where
+    the size's years come from is :func:`growth_source`'s, behind an ⓘ."""
+    from src.growth_sources import years_text                # noqa: PLC0415
+    from src.month_tasks import page_line                    # noqa: PLC0415
+    from src.plant_directory import _number                  # noqa: PLC0415
+    from src.planting_spacing import spacing_words           # noqa: PLC0415
+    from src.woody_growth import after_figure, years_words   # noqa: PLC0415
+    rows = []
+    for sentence in growing_words(entry).split(". "):
+        words = sentence.rstrip(".")
+        if words.endswith(" soil"):
+            rows.append(("Soil", words[:-len(" soil")].lower()))
+        elif words:
+            rows.append(("Sun", words.lower().replace("full sun", "full")))
+    h, w = _num(entry.get("mature_height_m")), _num(entry.get("mature_canopy_m"))
+    years = _num(entry.get("years_to_maturity"))
+    if h:
+        size = [f"{h:g} m tall"] + ([f"{w:g} m wide"] if w else [])
+        if years:
+            when, spread = years_words(entry, years), years_text(entry)
+            size.append(f"in about {spread} years" if " to " in spread
+                        else when)
+        rows.append(("Size", ", ".join(size)))
+    if (entry.get("plant_type") or row.get("plant_type")) == "tree":
+        tall = after_figure(dict(row, **{k: v for k, v in entry.items() if v}))
+        if tall:
+            rows.append(("In 20 years", tall.replace(" m", " m tall", 1)))
+    apart = spacing_words(entry.get("spacing_m"))    # one number (QF-9)
+    if apart:
+        rows.append(("Spacing", apart))
     zone = _number(row.get("hardiness_zone_min"))
-    return f"Hardy to zone {zone}." if zone else ""
+    if zone:
+        rows.append(("Hardy to", f"zone {zone}"))
+    tasks = page_line(entry.get("calendar") or [],
+                      edible=bool(entry.get("edible_parts")))
+    for task in filter(None, tasks.split(" · ")):
+        job, _, months = task.partition(" in ")
+        rows.append((job, months))
+    return rows
+
+
+def growth_source(entry: Mapping) -> str:
+    """Whose the size's years are: the ⓘ beside *Growing it*."""
+    from src.growth_sources import source_words              # noqa: PLC0415
+    return source_words(entry)
 
 
 def season_words(entry: Mapping, row: Mapping) -> str:
@@ -225,14 +324,6 @@ def season_words(entry: Mapping, row: Mapping) -> str:
         bits.append(f"{fruit.lower()} fruit")
     text = ", then ".join(bits)
     return text + "." if text else ""
-
-
-def _tasks(entry: Mapping) -> str:
-    """The calendar's jobs as sentences: "Prune in March. Harvest in July"."""
-    from src.month_tasks import page_line                    # noqa: PLC0415
-    tasks = page_line(entry.get("calendar") or [],
-                      edible=bool(entry.get("edible_parts")))
-    return tasks.replace(" · ", ". ") + "." if tasks else ""
 
 
 def looks_words(entry: Mapping, row: Mapping) -> str:

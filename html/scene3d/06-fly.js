@@ -402,7 +402,7 @@ function collectBeacon(b, t) {
   if (typeof tourCollected === 'function') tourCollected(b);   // 06b-tour.js
   const { got, total } = nectarCount();
   if (got < total) {                       // else the standard line celebrates
-    beeMsg = '🌼 <b>' + _esc(b.name) + '</b> — nectar collected!';
+    beeMsg = '🌼 <b>' + _esc(b.name) + '</b>: nectar collected!';
     beeMsgUntil = t + 2000;
   } else { beeMsg = ''; beeMsgUntil = 0; }
   updateBeeHud(t);
@@ -495,14 +495,14 @@ function updateBeeHud(t) {
     // No collectable nectar THIS MONTH. Distinguish "not in bloom now" from
     // "adult doesn't feed" (non-feeding moths) from "no nectar plants at all".
     if (beeTargetIds.size > 0) {
-      h.innerHTML = icon + ' <b>' + who + '</b> — nothing it drinks from is in bloom in '
+      h.innerHTML = icon + ' <b>' + who + '</b>: nothing it drinks from is in bloom in '
         + _MONTHS3[sceneMonth] + '. Try <b>🌸 Tour its year</b> or the Season list.'
         + hostHint;
     } else if (beeHostIds.size > 0) {
       h.innerHTML = icon + ' <b>' + who + '</b> doesn\'t feed as an adult'
-        + (beeLights === 'none' ? '. ' : ' — the 🌿 green markers are its caterpillar host plants. ') + controls;
+        + (beeLights === 'none' ? '. ' : '. The 🌿 green markers are its caterpillar host plants. ') + controls;
     } else {
-      h.innerHTML = icon + ' <b>' + who + '</b> — no plants for it in this design yet · '
+      h.innerHTML = icon + ' <b>' + who + '</b>: no plants for it in this design yet · '
         + controls;
     }
     return;

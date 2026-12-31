@@ -75,13 +75,10 @@ NO_HOUSE = ("With a house on the map too, this says what it keeps the wind "
             "off, front and back.")
 NO_NEIGHBOURS = ("The houses next door may keep off more: Scan this area (Yard "
                  "→ Already here) puts them on the map.")
-WHY = ("Strong is 20 km/h and over: enough to dry plants out and to carry snow "
-       "away. The more often it blows from a side here, the more that side "
-       "counts. What shelters is everything on the map that stands: houses, "
-       "garages, fences, hedges, the trees already there, and your plants fully "
-       "grown.\n\n"
-       "It is an estimate, and knows nothing of gusts round a corner. Go and "
-       "stand in the yard on a windy day: that says more than any record.")
+WHY = ("Strong is 20 km/h and over: enough to dry plants out and carry snow "
+       "away. Buildings, fences, hedges, trees and your plants fully grown all "
+       "count as shelter. It is an estimate, so go and stand outside on a "
+       "windy day.")
 
 
 # ── The reading ──────────────────────────────────────────────────────────────
@@ -214,8 +211,8 @@ def read(project: dict, winds: list,
 
 _YOUR = {"front": "Your front yard", "back": "Your back yard",
          "yard": "Your yard"}
-_SHARE = ((0.2, "is sheltered from nearly all of it"),
-          (0.4, "is sheltered from most of it"),
+_SHARE = ((0.2, "is well sheltered"),
+          (0.4, "is mostly sheltered"),
           (0.6, "is open to about half of it"),
           (0.8, "is open to most of it"),
           (1.0, "is open to nearly all of it"))
@@ -226,9 +223,9 @@ def _part_words(part: dict) -> str:
     out = f"{_YOUR[part['name']]} " + next(
         (words for upto, words in _SHARE if share <= upto), _SHARE[-1][1])
     if part.get("end") and share <= WORTH_IT:
-        out += f", but for its {part['end']} end"
+        out += f", except the {part['end']} end"
     elif part.get("end"):
-        out += f", its {part['end']} end above all"
+        out += f", most of all its {part['end']} end"
     return out + "."
 
 
@@ -236,10 +233,16 @@ def sentences(said: Optional[dict]) -> list:
     """What :func:`read` found, a sentence each."""
     if not said:
         return []
-    out = [_part_words(p) for p in said["parts"]]
+    parts = said["parts"]
+    out = [_part_words(p) for p in parts]
     tails = {line.split(" is ", 1)[1] for line in out}
     if len(out) > len(tails):                 # one line for the same of both
-        out = [f"Front and back, your yard is {tails.pop()}"]
+        out = [f"Your yard is {tails.pop()}"]
+    elif len(parts) > 1 and all(p["open"] <= WORTH_IT for p in parts):
+        ends = " and ".join(f"the {p['end']} end of the {p['name']}"
+                            for p in parts if p.get("end"))
+        out = ["Your yard is well sheltered"
+               + (f", except {ends}." if ends else ".")]
     if not said["house"]:
         return [f"As drawn, {line[0].lower()}{line[1:]}"
                 for line in out] + [NO_HOUSE]
@@ -253,7 +256,7 @@ def sentences(said: Optional[dict]) -> list:
         if not said["neighbours"]:
             out.append(NO_NEIGHBOURS)
     elif out:
-        out.append("There is little for a hedge or a fence to add.")
+        out.append("A hedge or fence would add little.")
     return out
 
 

@@ -547,18 +547,18 @@ def describe(flight: dict) -> str:
     lo, hi = hz.get("lo", 0), hz.get("hi", 0)
     basis = flight.get("basis", "predicted")
     word = {"measured": "measured", "predicted": "estimated",
-            "extrapolated": "extrapolated — beyond measured sizes"}.get(
+            "extrapolated": "extrapolated, beyond measured sizes"}.get(
                 basis, basis)
     out = f"{lo:g}–{hi:g} wingbeats per second ({word})"
     if flight.get("render") == "slowed":
         # P9 again: the screen is not showing this rate and must not imply it.
-        out += " — shown slowed, too fast to draw at speed"
+        out += ", shown slowed, too fast to draw at speed"
     burst = flight.get("burst_beats") or {}
     if burst.get("hi"):
         out += (f", in bursts of {burst.get('lo'):g}–{burst.get('hi'):g} "
                 f"then a glide")
     if flight.get("render") == "blur":
-        out += " — too fast to draw, so it is shown as a blur"
+        out += ", too fast to draw, so it is shown as a blur"
     return out
 
 

@@ -48,16 +48,16 @@ from typing import Optional
 #: more in its own window since V4.01 (F318): which insect is nearest, and
 #: which way (``netMissText``, html/scene3d/20-walker.js).
 MISS_HINT = (
-    "No insect within 5 m — walk toward one until a ring appears round it, "
+    "No insect within 5 m. Walk toward one until a ring appears round it, "
     "then swing.")
 
 #: The three verbs, and the attribute each button hangs off ``win``.
 _TOOLS = (
     ("plant", "_plant_btn", "🌱 Plant",
-     "Click the ground to put in the plant chosen in the Plants panel — "
+     "Click the ground to put in the plant chosen in the Plants panel, "
      "at the year on the slider, so it grows in from nursery stock."),
     ("pull", "_pull_btn", "✖ Remove",
-     "Click a plant to take it out — and see what loses support."),
+     "Click a plant to take it out, and see what loses support."),
     ("net", "_net_btn", "🥅 Net",
      "Walk within 5 m of an insect until a ring appears round it, then "
      "click anywhere to swing. Kept in your 📓 field journal, then released: "
@@ -274,7 +274,7 @@ def on_out_of_reach(win, name: str):
     """
     # The viewer has said it already, in its own window and with more to say
     # (which insect is nearest, and which way): this is the main window's copy.
-    _say(win, f"{name} is out of reach — walk closer and swing again."
+    _say(win, f"{name} is out of reach. Walk closer and swing again."
          if name else MISS_HINT, in_view=False)
 
 
@@ -365,7 +365,7 @@ def on_pull_requested(win, x: float, y: float):
     main = win._main
     target = nearest_plant(main._project, center, float(x), float(y))
     if target is None:
-        _say(win, "Nothing there to remove — click closer to a plant.")
+        _say(win, "Nothing there to remove. Click closer to a plant.")
         return
     # The verdict is computed BEFORE the removal: pull_plant_impact simulates
     # the pull itself and returns nothing for a plant already gone.

@@ -318,9 +318,10 @@ def plants_year_words(year: Optional[int], from_3d: bool = False) -> str:
         when = "fully grown"
     else:
         from src.scene3d_stops import when_words
-        when = f"as they will be in the {when_words(int(year)).lower()}"
+        when = when_words(int(year)).lower()        # "fifth summer", "year 12"
+        when = f"in {when}" if when.startswith("year") else f"in their {when}"
     where = " (the 3D window's year)" if from_3d else ""
-    return f"your trees and shrubs {when}{where}"
+    return f"your own plants {when}{where}"
 
 
 def _split_casters_by_leaf(casters, month):

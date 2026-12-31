@@ -437,7 +437,7 @@ class TestTheFourQuestions(unittest.TestCase):
         self.assertNotEqual(buys, buys_plain)
         dlg._musts["food_producing"].setChecked(True)
         self.assertEqual(said(), (n, price, buys))
-        self.assertIn("Flowers fill the ground they leave",
+        self.assertIn("The flowers between them are for the bees",
                       dlg._musts["food_producing"].toolTip())
         dlg.deleteLater()
 
@@ -445,6 +445,12 @@ class TestTheFourQuestions(unittest.TestCase):
         dlg = _dialog(place="Edmonton",
                       preselected=["well_behaved", "low_cost"])
         self.assertEqual([cb.text() for cb in dlg._musts.values()], [
+            "spread", "Easy to buy around Edmonton", "poison pets",
+            "poison people", "Food for people: berries and fruit"])
+        # "Leave out" is said once over them (V5.28), and whole to a reader
+        # that hears one box at a time.
+        self.assertIn("Leave out plants known to:", _texts(dlg))
+        self.assertEqual([cb.accessibleName() for cb in dlg._musts.values()], [
             "Leave out plants known to spread",
             "Easy to buy around Edmonton",
             "Leave out plants known to be poisonous to pets",

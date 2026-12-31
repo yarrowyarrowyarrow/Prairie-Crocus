@@ -174,7 +174,7 @@ class TheHedge(unittest.TestCase):
         said = yw.read(_yard(*close), _from(270.0))
         self.assertIsNone(said["hedge"])
         self.assertEqual(yw.sentences(said)[-1],
-                         "There is little for a hedge or a fence to add.")
+                         "A hedge or fence would add little.")
 
 
 class TheWords(unittest.TestCase):
@@ -189,28 +189,28 @@ class TheWords(unittest.TestCase):
 
     def test_they_go_with_the_share(self):
         self.assertEqual([self._part(v) for v in (0.1, 0.3, 0.5, 0.7, 0.95)], [
-            "Your back yard is sheltered from nearly all of it.",
-            "Your back yard is sheltered from most of it.",
+            "Your back yard is well sheltered.",
+            "Your back yard is mostly sheltered.",
             "Your back yard is open to about half of it.",
             "Your back yard is open to most of it.",
             "Your back yard is open to nearly all of it."])
         self.assertEqual(self._part(0.3, end="west"), "Your back yard is "
-                         "sheltered from most of it, but for its west end.")
+                         "mostly sheltered, except the west end.")
         self.assertEqual(self._part(0.7, end="west"), "Your back yard is open "
-                         "to most of it, its west end above all.")
+                         "to most of it, most of all its west end.")
 
     def test_front_and_back_alike_are_one_line(self):
         said = {"parts": [{"name": "front", "open": 0.05, "m2": 60.0},
                           {"name": "back", "open": 0.15, "m2": 90.0}],
                 "hedge": None, "house": True, "neighbours": True}
         self.assertEqual(yw.sentences(said), [
-            "Front and back, your yard is sheltered from nearly all of it.",
-            "There is little for a hedge or a fence to add."])
+            "Your yard is well sheltered.",
+            "A hedge or fence would add little."])
 
     @unittest.skipUnless(_HAVE_SHAPELY and yw._HAVE_NUMPY, "needs shapely")
     def test_a_yard_is_told_of_the_strong_wind_and_not_the_common_one(self):
         said = yw.lines(_yard(), self._ROSE)
-        self.assertEqual(said[0], "The strong wind here comes mostly from the "
+        self.assertEqual(said[0], "The strong wind is mostly from the "
                                   "west and north-west.")
         self.assertRegex(said[1], "^Your front yard is ")
         self.assertRegex(said[2], "^Your back yard is open to nearly all of it")

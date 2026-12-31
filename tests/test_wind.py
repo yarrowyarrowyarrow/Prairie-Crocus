@@ -131,7 +131,7 @@ class TestTheStrongWind(unittest.TestCase):
         strong = wind.strong_from(block)
         self.assertEqual((strong["label"], strong["hard"]), ("E", False))
         self.assertEqual(wind.coming(strong),
-                         "The wind here comes mostly from the east.")
+                         "Mostly from the east.")
         # A region's wind is one direction: the points beside it count too.
         self.assertEqual(wind.strong_winds({"prevailing_deg": 0.0}),
                          [(0.0, 0.5), (337.5, 0.25), (22.5, 0.25)])
@@ -154,7 +154,7 @@ class TestWindbreakAdvice(unittest.TestCase):
         self.assertEqual(adv["orientation_label"], "N–S")
         self.assertTrue(adv["exposed"])            # 25 km/h ≥ 18
         self.assertTrue(adv["text"].startswith(
-            "The strong wind here comes mostly from the west. A hedge or a row "
+            "The strong wind is mostly from the west. A hedge or a row "
             "of shrubs does most on that side."), adv["text"])
 
     def test_calm_site_not_exposed(self):

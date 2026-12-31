@@ -29,9 +29,8 @@ from src.habitat_score import STRUCTURE_POINTS
 #: The page with nothing placed.
 EMPTY = "Place plants to see how much habitat they make."
 ABOUT = ("How much habitat the design provides, out of 100: seven parts, each "
-         "a bar as long as it can count for. Conventional turf supports "
-         "almost none of the specialist insects, and the birds that feed on "
-         "them, that native plants do.")
+         "a bar as long as it can count for. Lawn feeds almost none of the "
+         "insects and birds that native plants do.")
 KEYSTONE = ("Keystone plants: about 14% of native plant genera host about 90% "
             "of caterpillar species (Narango, Tallamy & Shropshire 2020).")
 

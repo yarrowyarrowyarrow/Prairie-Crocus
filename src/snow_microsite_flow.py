@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from src import ground_picture
 
-NO_WIND = ("Snow catch needs your yard's wind: put its pin on the map, or press "
+NO_WIND = ("This needs your yard's wind: put its pin on the map, or press "
            "Refresh wind data.")
 
 

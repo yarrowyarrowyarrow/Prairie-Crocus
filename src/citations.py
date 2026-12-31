@@ -109,7 +109,7 @@ def format_citation(source: str, *, short: bool = False) -> str:
     if rec is None:
         return s
     if (rec.get("kind") or "") == "NOT_A_WORK":
-        return "unattributed — no specific work recorded"
+        return "unattributed: no specific work recorded"
 
     authors = (rec.get("authors") or "").strip()
     year = rec.get("year")

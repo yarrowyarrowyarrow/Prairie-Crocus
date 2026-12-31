@@ -166,7 +166,7 @@ if _HAVE_QT:
             def _progress(total_new, done, total):
                 self.progress.emit(
                     total_new, done,
-                    f"Tile {done}/{total} — {total_new:,} buildings stored…")
+                    f"Tile {done}/{total}. {total_new:,} buildings stored…")
 
             try:
                 total = download_region(

@@ -47,7 +47,7 @@ class TestExport(unittest.TestCase):
                          [words for _s, rows in EXPORTS for words, _g, _a in rows])
         self.assertEqual(list(panel.buttons)[0], "Print the plan (PDF)…")
         for words, btn in panel.buttons.items():
-            self.assertTrue(btn.toolTip(), f"{words} says nothing it gives")
+            self.assertTrue(btn.accessibleDescription(), f"{words} says nothing it gives")
         # One width, so what each gives lines up beside it (V5.09).
         wide = {btn.minimumWidth() for btn in panel.buttons.values()}
         self.assertEqual(len(wide), 1)

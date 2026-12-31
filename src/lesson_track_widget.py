@@ -56,13 +56,6 @@ class LessonTrackWidget(QWidget):
         lay.setContentsMargins(6, 6, 6, 6)
         lay.setSpacing(8)
 
-        intro = QLabel(
-            "Three short lessons. Each page ends with what it means for a "
-            "landscape you choose: a walk, or one of your designs.")
-        intro.setWordWrap(True)
-        intro.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        lay.addWidget(intro)
-
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
         self._lesson_box = QComboBox()
@@ -98,6 +91,16 @@ class LessonTrackWidget(QWidget):
             "color: #a5d6a7; font-size: 15px; font-weight: bold; padding: 2px 0;")
         lay.addWidget(self._title)
 
+        # What the page means for the chosen landscape, under the title: the
+        # part about your own plants comes before the general one (V5.28).
+        self._readout = QLabel("")
+        self._readout.setWordWrap(True)
+        self._readout.setTextFormat(Qt.TextFormat.RichText)
+        self._readout.setStyleSheet(
+            "font-size: 12px; padding: 8px; background: #1a2a1a; "
+            "border: 1px solid #2e4a2e; border-radius: 4px;")
+        lay.addWidget(self._readout)
+
         self._lesson = QLabel("")
         self._lesson.setWordWrap(True)
         self._lesson.setTextFormat(Qt.TextFormat.RichText)
@@ -109,14 +112,6 @@ class LessonTrackWidget(QWidget):
         self._look.setTextFormat(Qt.TextFormat.RichText)
         self._look.setStyleSheet("color: #9ccc9c; font-size: 12px;")
         lay.addWidget(self._look)
-
-        self._readout = QLabel("")
-        self._readout.setWordWrap(True)
-        self._readout.setTextFormat(Qt.TextFormat.RichText)
-        self._readout.setStyleSheet(
-            "font-size: 12px; padding: 8px; background: #1a2a1a; "
-            "border: 1px solid #2e4a2e; border-radius: 4px;")
-        lay.addWidget(self._readout)
 
         self._sources = QLabel("")
         self._sources.setWordWrap(True)

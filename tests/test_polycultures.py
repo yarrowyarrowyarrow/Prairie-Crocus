@@ -244,7 +244,7 @@ class TestPatternLanguageColumns(unittest.TestCase):
     def test_seeded_community_has_authored_pattern(self):
         pc = polycultures.get_polyculture_by_name("Chokecherry Community")
         self.assertIsNotNone(pc)
-        for field in ("problem", "context", "forces", "solution"):
+        for field in ("context", "solution"):
             self.assertTrue((pc.get(field) or "").strip(),
                             f"seeded community missing authored {field}")
 
@@ -260,12 +260,12 @@ class TestPatternLanguageColumns(unittest.TestCase):
     def test_export_import_roundtrips_authored_fields(self):
         src_id = polycultures.get_polyculture_by_name("Chokecherry Community")["id"]
         data = polycultures.export_polyculture(src_id)
-        for field in ("problem", "context", "forces", "solution"):
+        for field in ("context", "solution"):
             self.assertTrue(data.get(field), f"export dropped {field}")
         data["name"] = "Chokecherry Community (imported)"
         new_id, _warn = polycultures.import_polyculture(data)
         rec = polycultures.get_polyculture_by_id(new_id)
-        self.assertEqual(rec["problem"], data["problem"])
+        self.assertEqual(rec["context"], data["context"])
         self.assertEqual(rec["solution"], data["solution"])
 
 

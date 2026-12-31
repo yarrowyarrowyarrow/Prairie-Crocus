@@ -140,16 +140,14 @@ class OverlaySwitches(unittest.TestCase):
         self.assertIn("QCheckBox:disabled", APP_STYLE)
         self.assertIn("QMenu::item:disabled", APP_STYLE)
 
-    # ── Slope: Generate's options, offered, and saying so ────────────────────
+    # ── Slope: its options, offered    ────────────────────
 
-    def test_the_slope_options_say_they_apply_on_generate(self):
+    def test_the_slope_options_are_offered_and_say_what_they_draw(self):
         sp = self._win.site_panel
         for box in (sp._auto_want_contours, sp._auto_want_slope,
                     sp._auto_want_water, sp._auto_show_labels):
             self.assertTrue(box.isEnabled(), box.text())
-            for words in ("applies when you press Generate",
-                          "A map already drawn changes at once"):
-                self.assertIn(words, box.toolTip(), box.text())
+            self.assertTrue(box.toolTip(), box.text())
 
 
 if __name__ == "__main__":

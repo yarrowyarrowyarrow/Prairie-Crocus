@@ -593,7 +593,7 @@ class FoodPage(Page):
     def _bee_floral(self, plan) -> str:
         matches = plan.floral_matches or []
         if not matches:
-            return ("<i>No floral-host plants matched — this is often a cuckoo "
+            return ("<i>No floral-host plants matched. This is often a cuckoo "
                     "bee that feeds itself by parasitising a host bee (see "
                     "Nesting).</i>")
         in_design = [m for m in matches if m.in_users_list]

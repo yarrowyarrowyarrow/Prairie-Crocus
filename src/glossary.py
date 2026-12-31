@@ -22,9 +22,8 @@ shown in exactly one place; this one can be shown anywhere, printed, or spoken.
 **Two rules the entries follow**, both learned from the five tooltips that
 already existed and were good:
 
-* Say what it *is*, then say what it *decides*. "Growing-degree days" is a
-  definition; "the single best predictor of whether a plant has enough heat to
-  flower" is why anyone should look at it.
+* Say what it *is*, then what it *decides*, in about twenty words (V5.28, F566:
+  the sixteen were 805 words, some over a hundred, in a box beside the mouse).
 * **Say when a number is weaker than it looks** (P9). A regional soil figure is
   a provincial average and the entry says so, because a number that is presented
   identically to a measurement will be read as one.
@@ -72,105 +71,68 @@ SOIL_SOURCE = "soil_source"
 _ENTRIES = (
     Entry(
         ZONE, "Hardiness zone",
-        "How cold this site gets in an average winter, on Canada's 0–9 scale. "
-        "It is the first filter on what can survive here at all: a plant rated "
-        "for zone 4 will usually die in a zone 3 winter, however well it is "
-        "watered and fed."),
+        "How cold this site gets in winter, on Canada's 0 to 9 scale. A "
+        "plant rated for zone 4 will usually die in zone 3."),
     Entry(
         HARDINESS_SOURCE, "Where the zone came from",
-        "Which dataset this zone was read from. It matters because a zone taken "
-        "from a weather station a few kilometres away is worth a great deal "
-        "more than one interpolated across half a province."),
+        "Which map or weather record the zone was read from. The nearer it "
+        "was taken to your yard, the better."),
     Entry(
         GDD, "Growing-degree days",
-        "Cumulative summer warmth across the growing season, counted in degrees "
-        "above 5 °C. The single best predictor of whether a plant has enough "
-        "heat to flower, set fruit and reach maturity here.\n\n"
-        "Worth knowing: this is not the same information as the hardiness zone. "
-        "Lethbridge accumulates around 1700 and Fort McMurray around 1300, and "
-        "both are nominally zone 3 — same winter, very different summer."),
+        "How much warmth a summer adds up to, in degrees above 5 °C. Two "
+        "places in the same zone can have very different summers."),
     Entry(
         FROST_WINDOW, "Frost window",
-        "The average last frost of spring and first frost of autumn over the "
-        "last few years, from a weather model. Plant by the dates at the top of "
-        "the page instead: they are a weather station's, over thirty years, and "
-        "a late spring can freeze weeks after the average."),
+        "The average last and first frost of the past few years. Plant by "
+        "the dates at the top of the page: they cover thirty."),
     Entry(
         ECOREGION, "Ecoregion",
-        "The natural region this property sits in, detected from its latitude "
-        "and longitude. The plant filter pre-populates from it, so the species "
-        "suggested to you are the ones documented growing wild in your area. "
-        "You can always override the filter by hand."),
+        "The natural region your yard is in. The plant list starts with "
+        "what grows wild there. You can change that."),
     Entry(
         ELEVATION, "Elevation",
-        "Height above sea level at your yard's pin. It feeds the slope and "
-        "shade calculations, and it is a climate fact in its own right — air "
-        "cools roughly 0.6 °C for every 100 m you go up."),
+        "Height above sea level at your pin. Air cools by about 0.6 °C for "
+        "every 100 m you go up."),
     Entry(
         ASPECT, "Aspect",
-        "Which way the ground faces. South-facing slopes run warmer and drier "
-        "and thaw first; north-facing ones stay cooler and hold their snow "
-        "longer. On a small property this can be a bigger difference than a "
-        "whole hardiness zone."),
+        "Which way the ground faces. South slopes are warmer and drier and "
+        "thaw first. North slopes stay cool and keep their snow."),
     Entry(
         PREVAILING_WIND, "Prevailing wind",
-        "The direction the wind most often comes from across the year, from "
-        "hourly ERA5 history and cached for offline use. The strong winds, "
-        "which dry plants out and strip the snow off them, often come from "
-        "somewhere else, and it is they that decide where a hedge earns its "
-        "place. Site → Wind, with Advanced tools on, says which part of your "
-        "yard they reach."),
+        "Where the wind mostly comes from. The strongest winds may come "
+        "from another side."),
     Entry(
         RAIN, "Rain and snow",
-        "Each column is the water an average month brings, in millimetres: "
-        "1 mm is a litre on every square metre. Snow is counted as the water "
-        "it melts to.\n\n"
-        "Rain while plants are growing is what a new planting drinks, and it "
-        "decides how much you will have to water. The melt comes nearly all "
-        "at once: it soaks in deep, where trees and shrubs draw on it through "
-        "the summer, and some of it runs off ground that is still frozen, or "
-        "that slopes."),
+        "The water an average month brings. 1 mm is a litre on every square "
+        "metre. Snow is counted as the water it melts to."),
     Entry(
         SNOW_COVER, "Snow cover",
-        "How reliably snow lies here, and how deep. Snow is insulation, not "
-        "just cold: under about 30 cm of it the ground stays near 0 °C however "
-        "far the air temperature falls. It is why a plant rated a zone too "
-        "tender often survives where snow lies dependably — and why it dies in "
-        "the winter the snow fails."),
+        "How reliably snow lies here. Under about 30 cm of it the ground "
+        "stays near 0 °C, so tender plants can live through winter."),
     Entry(
         THAW_STRESS, "Thaw stress",
-        "How often winter here thaws and refreezes. Repeated freeze–thaw is "
-        "harder on roots and crowns than steady cold is, which is why a mild "
-        "winter can kill plants that a colder one would not have touched."),
+        "How often winter thaws and freezes again. That is harder on roots "
+        "than steady cold."),
     Entry(
         SOIL_PH, "Soil pH",
-        "How acid or alkaline the soil is, measured in water. Most prairie "
-        "soils are alkaline, around 7.5–8.5. pH decides which nutrients a plant "
-        "can physically take up, so an acid-loving plant will starve in "
-        "alkaline ground no matter how well fed it is."),
+        "How acid or alkaline the soil is. It decides which nutrients a "
+        "plant can take up. Prairie soils are often alkaline."),
     Entry(
         SOIL_TEXTURE, "Texture class",
-        "The soil's class — sand, silt, clay and the loams between them. "
-        "Texture governs how fast water drains away and how well the soil holds "
-        "on to nutrients, and it usually predicts what will grow better than "
-        "fertility does."),
+        "How much of the soil is sand, silt and clay. It decides how fast "
+        "water drains and how well the soil holds nutrients."),
     Entry(
         SOIL_MIX, "Sand / silt / clay",
-        "The measured percentages behind the texture class. Worth reading when "
-        "the class sits near a boundary: a loam that is 45% sand behaves quite "
-        "differently from one that is 20% sand, though both are called loam."),
+        "The percentages behind the texture. Two soils can both be called "
+        "loam and still drain quite differently."),
     Entry(
         SOIL_DEPTH, "Reported depth",
-        "The depth of soil this measurement describes. Figures are for the top "
-        "few centimetres unless stated otherwise, and deeper roots may reach "
-        "quite different material."),
+        "How deep these figures go. They are for the top of the soil, and "
+        "roots below may find something else."),
     Entry(
         SOIL_SOURCE, "Where the soil came from",
-        "Which dataset this soil reading came from — the downloaded soil pack, "
-        "SoilGrids, or a regional approximation. The distinction is not "
-        "cosmetic: a regional figure is an average over a large area, not a "
-        "measurement of your yard, and should be treated as a starting guess "
-        "until a soil test says otherwise."),
+        "Where the soil figure came from. A regional figure is an average "
+        "for a large area, so treat it as a guess until you test your soil."),
 )
 
 #: Every metric, keyed. The panel looks entries up by key.
@@ -194,7 +156,8 @@ def term(key: str) -> str:
 WRAP_COLS = 58
 
 
-def tooltip_html(key: str, *, zone: Optional[int] = None) -> str:
+def tooltip_html(key: str, *, zone: Optional[int] = None,
+                 more: str = "") -> str:
     """The explanation as a narrow, titled, readable tooltip.
 
     Rich text on purpose, for two reasons that are both bugs otherwise:
@@ -207,16 +170,20 @@ def tooltip_html(key: str, *, zone: Optional[int] = None) -> str:
       *value* produced pale green text on a pale background while hovering the
       *caption* was perfectly legible. Stating the colours explicitly here stops
       the cascade reaching the text.
+
+    ``more`` is a last paragraph for what a fetch knows, such as the whole name
+    of a source the page says shortly.
     """
+    import html
     import textwrap
 
     entry = GLOSSARY.get(key)
     if entry is None:
         return ""
-    body = explain(key, zone=zone)
+    body = "\n\n".join(filter(None, (explain(key, zone=zone), more)))
     paras = [p.strip() for p in body.split("\n\n") if p.strip()]
     wrapped = "<br><br>".join(
-        "<br>".join(textwrap.wrap(p, WRAP_COLS)) for p in paras)
+        "<br>".join(textwrap.wrap(html.escape(p), WRAP_COLS)) for p in paras)
     return (
         f"<div style='color:#10200f;'>"
         f"<b style='color:#10200f;'>{entry.term}</b><br>{wrapped}</div>")

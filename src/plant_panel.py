@@ -597,7 +597,7 @@ class PlantPanel(QWidget):
         )
         self._mix_clear_btn.setToolTip(
             "Empty the current mix. Plants already placed on the map stay\n"
-            "where they are — use Undo (Ctrl+Z) to take those back."
+            "where they are. Use Undo (Ctrl+Z) to take those back."
         )
         self._mix_clear_btn.clicked.connect(self._clear_mix)
         self._mix_clear_btn.setEnabled(False)
@@ -834,7 +834,7 @@ class PlantPanel(QWidget):
         all_sp = [float(s.get("spacing_meters") or 1.0) for s in self._mix_species]
         eff = max(all_sp) if all_sp else 1.0
         if n == 1:
-            self._mix_status.setText("1 species — add ≥1 more to activate.")
+            self._mix_status.setText("1 species. Add ≥1 more to activate.")
         else:
             ratios = ":".join(str(int(s.get("_weight", 1) or 1))
                               for s in self._mix_species)
@@ -919,9 +919,8 @@ class PlantPanel(QWidget):
         spin.setValue(int(species.get("_weight", 1) or 1))
         spin.setFixedWidth(46)
         spin.setToolTip(
-            "Ratio: how many of this species per cycle.\n"
-            "Equal numbers (default 1:1:1…) ⇒ exact even split.\n"
-            "Set 2 to get twice as many of this species, etc."
+            "How many of this plant in each round. Set 2 to get twice as "
+            "many of it."
         )
         spin.setStyleSheet(_QTY_SPIN_STYLE)
         # Capture idx by default-arg so each row's signal binds to its own row.

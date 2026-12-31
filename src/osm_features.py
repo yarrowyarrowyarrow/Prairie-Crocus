@@ -797,7 +797,7 @@ def bbox_with_area_note(boundary, site_config: dict,
     dlng = radius_m / (M_PER_DEG_LAT * cos_lat)
     return ({"north": lat + dlat, "south": lat - dlat,
              "east": lng + dlng, "west": lng - dlng},
-            f"≈{radius_m:.0f} m around the pin — draw an outline to control "
+            f"≈{radius_m:.0f} m around the pin. Draw an outline to control "
             "the area")
 
 
@@ -919,7 +919,7 @@ def import_osm_result(res: Optional[dict], project_dict: dict, *,
         msg += (" Click an imported outline and press Delete to drop any "
                 "you don't want.")
     elif not feats:
-        msg += (" OSM knows no buildings/trees here — anything missing can "
+        msg += (" OSM knows no buildings/trees here. Anything missing can "
                 "be drawn by hand below.")
     if from_tiles:
         msg += (" " + TILES_NOTE)

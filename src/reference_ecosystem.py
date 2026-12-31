@@ -59,7 +59,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
         "name": "Aspen Parkland grove",
         "description": ("Clumps of trembling aspen over a saskatoon–rose–"
                         "snowberry shrub ring, with goldenrods and asters "
-                        "through the fescue grassland — the classic parkland mosaic."),
+                        "through the fescue grassland: the classic parkland mosaic."),
         "layers": {
             "canopy": {"lead": [("Trembling Aspen", 6), ("Balsam Poplar", 1)],
                        "genera": ["Populus", "Betula"], "count": 7,
@@ -86,7 +86,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "mixedgrass_prairie": {
         "name": "Mixedgrass Prairie",
         "description": ("A near-treeless sea of grama and needlegrass, threaded "
-                        "with blanketflower, blazingstar, milkvetch and sage — "
+                        "with blanketflower, blazingstar, milkvetch and sage: "
                         "the driest, most open native community."),
         "layers": {
             "canopy": {"genera": [], "count": 0},
@@ -135,7 +135,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
         "name": "Boreal Mixedwood",
         "description": ("White spruce and aspen over an alder–viburnum–rose "
                         "understory, with a carpet of bunchberry, twinflower "
-                        "and lilies — the northern forest."),
+                        "and lilies: the northern forest."),
         "layers": {
             "canopy": {"lead": [("White Spruce", 4), ("Trembling Aspen", 5),
                                 ("Balsam Poplar", 1), ("Paper Birch", 1)],
@@ -159,7 +159,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "riparian": {
         "name": "Riparian streamside",
         "description": ("Balsam poplar and willow thickets over red-osier "
-                        "dogwood and alder, with lush moist-ground wildflowers — "
+                        "dogwood and alder, with lush moist-ground wildflowers: "
                         "the wettest, most productive edge."),
         "layers": {
             "canopy": {"lead": [("Balsam Poplar", 4)],
@@ -184,7 +184,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
         "name": "Wet Meadow / Marsh",
         "description": ("Sedge meadow and manna grass with willow and bog birch "
                         "at the margins, marsh-marigold and blue iris in the wet "
-                        "hollows — standing-water habitat."),
+                        "hollows: standing-water habitat."),
         "layers": {
             "canopy": {"genera": [], "count": 0},
             "shrub": {"lead": ["Dwarf Birch", "Pussy Willow", "Sandbar Willow"],
@@ -203,7 +203,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
         "name": "Subalpine / Montane",
         "description": ("Lodgepole pine, spruce and Douglas fir over buffaloberry "
                         "and juniper, with mountain avens and arnica in the "
-                        "openings — the high country, montane-leaning (the "
+                        "openings: the high country, montane-leaning (the "
                         "catalogue has no Engelmann spruce or subalpine fir)."),
         "layers": {
             "canopy": {"lead": [("Lodgepole Pine", 4), ("White Spruce", 3),
@@ -522,7 +522,7 @@ def build_reference_project(ecoregion: Optional[str], *,
         "type": "FeatureCollection",
         "features": features,
         "properties": {
-            "name": f"Reference — {spec['name']}",
+            "name": f"Reference: {spec['name']}",
             "reference_ecoregion": ecoregion or _DEFAULT_KEY,
             "reference_version": COMMUNITY_VERSION,
             "reference_center": [center_lat, center_lng],

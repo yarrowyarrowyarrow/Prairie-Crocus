@@ -81,19 +81,19 @@ _NESTING_LABEL = {
     "cavity": "nests in cavities (bee hotels, hollow stems)",
     "pithy_stem": "excavates pithy stems",
     "social_ground": "social colonies in ground cavities",
-    "cleptoparasite": "cuckoo bee — lays in another bee's nest",
+    "cleptoparasite": "cuckoo bee: lays in another bee's nest",
 }
 _TONGUE_LABEL = {
-    "short": "short tongue — needs open, shallow flowers",
+    "short": "short tongue: needs open, shallow flowers",
     "medium": "medium tongue",
-    "long": "long tongue — reaches deep tubular flowers",
+    "long": "long tongue: reaches deep tubular flowers",
 }
 _OVERWINTER_LABEL = {
     "egg": "overwinters as an egg",
     "larva": "overwinters as a caterpillar",
     "pupa": "overwinters as a chrysalis / cocoon",
     "adult": "overwinters as an adult",
-    "migrant": "migrates — does not overwinter here",
+    "migrant": "migrates, does not overwinter here",
 }
 
 
@@ -127,7 +127,7 @@ def _safety_notes(plant: dict) -> list[str]:
     if plant.get("has_thorns"):
         out.append("Has thorns or prickles")
     if not (plant.get("toxicity_pets") or plant.get("toxicity_humans")):
-        out.append("Toxicity not assessed — absence of a warning is not a "
+        out.append("Toxicity not assessed. Absence of a warning is not a "
                    "guarantee of safety")
     return out
 
@@ -534,7 +534,7 @@ def _fauna_entry(row: dict, uses: list, attrs: dict) -> dict:
         if tongue:
             facts.append(tongue)
         if attrs.get("pollen_specialist"):
-            facts.append("pollen specialist — depends on a narrow set of plants")
+            facts.append("pollen specialist: depends on a narrow set of plants")
         if attrs.get("host_genus"):
             facts.append(f"host: {attrs['host_genus']} bees")
     elif taxon == "lepidoptera":

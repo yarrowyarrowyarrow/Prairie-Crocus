@@ -428,13 +428,15 @@ class TestThePagesFillThemselves(unittest.TestCase):
         panel.set_site_area(0.0)
         self.assertAlmostEqual(panel._garden_area.value(), 200.0)
 
-    def test_notes_count_what_was_loaded(self):
+    def test_the_journal_shows_what_was_loaded(self):
+        """Its word count went in V5.28 (F566): nobody needs one."""
         from src.planning_panel import PlanningPanel
         panel = PlanningPanel()
         panel.set_notes("Soil felt like clay near the fence")
-        self.assertEqual(panel._notes_count.text(), "7 words")
+        self.assertEqual(panel._notes_edit.toPlainText(),
+                         "Soil felt like clay near the fence")
         panel.set_notes("")
-        self.assertEqual(panel._notes_count.text(), "0 words")
+        self.assertEqual(panel._notes_edit.toPlainText(), "")
 
 
 if __name__ == "__main__":

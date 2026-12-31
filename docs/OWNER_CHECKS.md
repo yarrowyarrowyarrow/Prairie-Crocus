@@ -151,11 +151,11 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
   - Wrong if: the cards flash as empty slivers before filling (seen once here in a picture taken one event after the click), a card's text is cut off, Show on the map selects nothing, or Move says nothing is selected while plants are yellow.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F378)
 
-- [ ] **Open the example park (start screen → Look at an example park) → View → tick Advanced tools → right panel → Site tab → Slope → Area: My yard's outline → tick Water flow (runoff & accumulation) → Generate (internet on).**
+- [ ] **Open the example park (start screen → Look at an example park) → View → tick Advanced tools → right panel → Site tab → Slope → Area: My yard's outline → tick Water flow (runoff & accumulation) → Show my slope (internet on).**
   - Should see: within a few seconds the first time (the City's survey tiles are read once, then kept on your PC), the lot in the slope colours over a relief shading lit from the north-west; the park's outline and its lengths drawn over the colours (before V4.38 the colours covered them); green contour lines, every fifth labelled; blue dots in lines that grow where more water gathers; the shallow hollow at the bend in cyan, with the line from the south fence running north to it. The status line begins "Source: The City of Edmonton's LiDAR, bare ground flown June 2025, slope sampled every 0.4 m". Measured here: max 87.5% and mean 15.0% (the rectangle round the outline takes in the ravine's bank in its north-east corner), aspect NE, 26 contour levels. Press Generate again: quicker, from the kept tiles.
   - Wrong if: with the internet on the source names contours or HRDEM (the ground was not read; the ⚠ part of the line should say why); the colours hide the outline; the dots lie in straight parallel rows across the flat lawn; the window stops answering while it works, or it takes much longer than a few seconds.
   - From: [V4.38](plans/V4.38-the-planner-sees-the-lot.md#f342--the-slope-and-water-maps-drawn-by-the-app) (F342)
-- [ ] **Your own yard in Edmonton, with an outline, your house and a downspout on it, internet on → Site → Slope → tick Water flow → Generate → then untick and tick *Water flow* again → then Placement → Yard → Downspout, and look at both on the map.**
+- [ ] **Your own yard in Edmonton, with an outline, your house and a downspout on it, internet on → Site → Slope → tick Water flow → Show my slope → then untick and tick *Water flow* again → then Placement → Yard → Downspout, and look at both on the map.**
   - Should see: the ticks acting by themselves, with no second Generate; and the downspout's dashed line running the way the blue dots beside it run. Go outside in the next good rain and see whether the water agrees.
   - Wrong if: the dashes cross the dots or run uphill of them, or water is said to go where you know it does not. Say when your house was built: the ground is as it was flown in June 2025.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F386, F475)
@@ -241,6 +241,17 @@ Segoe UI's own widths.
   - Should see: each page whole the first time you see it.
   - Wrong if: for a blink it says something untrue ("Nothing in flower.", "Place plants…"), or its cards are squashed and spring open. Looked at here frame by frame on Linux since V5.04; Windows draws in its own time.
   - From: [V5.04](plans/V5.04-plainer-names-and-a-review.md)
+
+### The shorter words (V5.28)
+
+- [ ] **Open the example yard → View → tick Advanced tools → press each tab in turn, and in each its pages.**
+  - Should see: no page you want to skip, and nothing you had to read twice to know what to do.
+  - Wrong if: a line leaves you not knowing what to press, or something you used to rely on is gone. Write down which.
+  - From: [V5.28](plans/V5.28-say-it-shorter.md)
+- [ ] **Share → Print the plan (PDF)…, and read pages 4, 13 and 14 (the ground, and looking after it) as if you had never planted anything.**
+  - Should see: each step a sentence or two you could follow outside.
+  - Wrong if: a step has lost an amount, a depth or a date you need, or a heading stands alone at the foot of a page.
+  - From: [V5.28](plans/V5.28-say-it-shorter.md)
 
 ## The Placement tab's lists (V5.10)
 

@@ -54,7 +54,7 @@ def focus_species(main, plant_id: int) -> None:
         main.map_widget.fit_bounds(*b)
     name = recs[0].get("common_name") or f"plant #{plant_id}"
     main.statusBar().showMessage(
-        f"{name}: {len(recs)} on the map — selected (Delete removes them; "
+        f"{name}: {len(recs)} on the map, selected (Delete removes them; "
         "Esc / map click clears)", 4000)
     # And its page, so the list leads to what the plant is (V3.55, the owner:
     # "clicking the individual plant ... brought to the read out").
@@ -154,7 +154,7 @@ def substitute_species(main, plant_id: int) -> None:
         box.setInformativeText(
             "Nothing in the catalogue shares its layer, its site conditions "
             "and enough of the wildlife it supports. That can mean the plant "
-            "is genuinely irreplaceable here — or simply that too little is "
+            "is genuinely irreplaceable here, or simply that too little is "
             "recorded about what it supports to compare it with anything.")
     box.exec()
 

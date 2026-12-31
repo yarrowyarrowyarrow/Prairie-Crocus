@@ -383,15 +383,10 @@ def soil_label(ph: float) -> str:
     return f"Your soil: pH {float(ph):.1f}"
 
 
-def soil_tip(ph: float, hidden: Optional[int] = None) -> str:
-    from src.db.plants import _SOIL_PH_TOLERANCE                 # noqa: PLC0415
-    tip = (f"Plants whose recorded pH range reaches your site's soil pH, "
-           f"{float(ph):.1f}, give or take {_SOIL_PH_TOLERANCE:g}, come first. "
-           "The pH is an estimate for the area, not a measurement in your yard,"
-           " and the plants' ranges are reference values, so none is hidden.")
-    if hidden:                          # F201 (V3.79): listed after, not hidden
-        tip += f" {hidden} that may not grow at it come after the rest."
-    return tip
+def soil_tip(ph: float) -> str:
+    # F201 (V3.79): one that may not grow at it is listed after, not hidden.
+    return (f"Plants that suit about pH {float(ph):.1f} come first. None is "
+            "hidden, because the pH is an estimate for your area.")
 
 
 def _value_names(f: Facet, keys: list) -> list:

@@ -178,9 +178,8 @@ class PlacementControlsWidget(QWidget):
             "How many along the line. Auto works it out from the spacing.")
         self._row_drift = QCheckBox("Drift")
         self._row_drift.setToolTip(
-            "Lay the group out as a flowing, organic drift along the line you "
-            "draw (Rainer/West 'designed communities' style) rather than an even "
-            "straight row — the most natural look for grasses and forbs."
+            "Lay the plants out as a loose drift along the line you draw, "
+            "not an even row."
         )
         row_unit = _unit(labelled_unit("Count", self._row_count, "Row count"),
                          self._row_drift)
@@ -207,11 +206,7 @@ class PlacementControlsWidget(QWidget):
         self._circle_count.setSpecialValueText("auto")
         self._circle_count.setFixedWidth(80)
         self._circle_count.setToolTip(
-            "Total items in the placement.\n"
-            "Auto = derive from spacing — perimeter mode uses arc length, "
-            "fill mode packs the whole disc.\n"
-            "Otherwise: that many items on the perimeter (no fill) or in the "
-            "hex-pack disc (fill), closest-to-centre first."
+            "How many to place. Auto works it out from the spacing."
         )
         self._circle_fill = QCheckBox("Fill (hex)")
         self._circle_fill.setToolTip(
@@ -242,11 +237,8 @@ class PlacementControlsWidget(QWidget):
             self._fill_spacing_unit.hide()
         self._fill_matrix = QCheckBox("Matrix planting")
         self._fill_matrix.setToolTip(
-            "Rainer/West matrix planting: the ground-layer species (grasses / "
-            "groundcovers) fill the area as a connective matrix while the taller "
-            "feature plants are scattered through it. For a community, its "
-            "groundcover-layer members are the matrix; for a plant mix the "
-            "ground-layer species are picked automatically."
+            "Grasses and low plants fill the area, with the taller plants "
+            "scattered through them."
         )
         fill_unit = _unit(self._fill_spacing_unit, self._fill_matrix)
 
@@ -266,11 +258,8 @@ class PlacementControlsWidget(QWidget):
         self._overlap.setSuffix(" %")
         self._overlap.setFixedWidth(86)
         self._overlap.setToolTip(
-            "Spacing relative to the reference width (see Canopy width).\n"
-            "  −100% = double spacing (centres 2× reference apart)\n"
-            "     0% = at nominal spacing\n"
-            "   +50% = half spacing (dense overlap)\n"
-            "Effective spacing = reference × (1 − overlap)."
+            "0% is the usual spacing. −100% puts plants twice as far "
+            "apart, +50% half as far."
         )
         self._overlap_unit = labelled_unit("Overlap", self._overlap, "Overlap")
         self._flow.addWidget(self._overlap_unit)
@@ -279,10 +268,8 @@ class PlacementControlsWidget(QWidget):
         # The Communities tab hides this — a community isn't a single canopy.
         self._canopy_base_checkbox = QCheckBox("Canopy width")
         self._canopy_base_checkbox.setToolTip(
-            "Off: overlap is measured against the planting spacing.\n"
-            "On: overlap is measured against the mature canopy width — "
-            "useful when you care about leaf-area competition more than "
-            "nursery spacing recommendations."
+            "Measure the overlap by how wide the plants grow, not by the "
+            "spacing between them."
         )
         self._flow.addWidget(self._canopy_base_checkbox)
 

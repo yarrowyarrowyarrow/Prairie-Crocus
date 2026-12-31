@@ -205,7 +205,7 @@ def survival_notes(metrics: Optional[dict]) -> list[str]:
     notes: list[str] = []
     if rel == "reliable":
         notes.append(
-            "Reliable snow cover — crowns and low perennials below the snowline "
+            "Reliable snow cover: crowns and low perennials below the snowline "
             "sit roughly a hardiness zone milder than the air. Tree and tall-"
             "shrub buds above the snow get no benefit.")
         notes.append(
@@ -213,23 +213,23 @@ def survival_notes(metrics: Optional[dict]) -> list[str]:
             "marginal plant on snow alone.")
     elif rel == "variable":
         notes.append(
-            "Variable snow cover — some winters insulate crowns, others don't. "
+            "Variable snow cover. Some winters insulate crowns, others don't. "
             "Treat snow protection as a bonus, not a guarantee; mulch crowns of "
             "marginal perennials.")
     elif rel:
         notes.append(
-            "Unreliable snow cover — assume crowns face near-air temperatures. "
+            "Unreliable snow cover. Assume crowns face near-air temperatures. "
             "Choose fully hardy plants and mulch for winter protection.")
 
     if metrics.get("midwinter_thaw_days", 0) >= 12:
         # Not "chinook-prone", as it said until V5.13: Edmonton has some thirty
         # such days a winter and lies north of the chinook belt.
         notes.append(
-            "Frequent midwinter thaws: expect rain-on-snow and refreeze — "
-            "favour freeze–thaw-tolerant species and avoid exposed marginal "
+            "Frequent midwinter thaws: expect rain-on-snow and refreeze. "
+            "Favour freeze–thaw-tolerant species and avoid exposed marginal "
             "evergreens.")
     if metrics.get("freeze_thaw_cycles", 0) >= 40:
         notes.append(
-            "Many freeze–thaw cycles — mulch and firm in new plantings to resist "
+            "Many freeze–thaw cycles. Mulch and firm in new plantings to resist "
             "frost heave.")
     return notes

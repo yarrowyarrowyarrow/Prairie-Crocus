@@ -34,10 +34,9 @@ from src.pictures import RangeBars, Span
 
 #: The section's name on the page.
 HEADING = "Hours of work"
-_ABOUT = ("Ranges, because the weather, the weeds and the gardener move them "
-          "more than the plant list does. A year's work falls in the 22 weeks "
-          "from May to September. What is built counts its yearly upkeep, not "
-          "the building of it.")
+_ABOUT = ("A range, because weather, weeds and gardeners differ. A year's work "
+          "is spread over 22 weeks, May to September. Building things is not "
+          "counted, only their upkeep.")
 _EMPTY = "Place plants to see the work they take."
 
 

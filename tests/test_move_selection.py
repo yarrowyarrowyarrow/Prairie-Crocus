@@ -289,7 +289,7 @@ class OnTheRealMap(unittest.TestCase):
         self.assertFalse(any("Details…" in row for row in p["bed_menu"]))
         self.assertEqual(p["asked"], [["onAreaDetails", "path1"]])
         self.assertEqual(p["tall"]["said"][2:4],
-                         ["Casts shade — 1.5 m tall", "Gravel: about $5"])
+                         ["Casts shade, 1.5 m tall", "Gravel: about $5"])
         self.assertTrue(any("Details…" in row for row in p["tall"]["menu"]))
 
     def test_a_reshaped_path_does_not_say_the_old_price(self):

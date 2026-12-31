@@ -46,15 +46,15 @@ class ShortOfItsCover(unittest.TestCase):
 
     def test_the_most_a_plan_holds(self):
         self.assertEqual(self._said(0.38, "limit"), [
-            "It covers about 38% of the ground once grown, not 70%: the most "
-            "plants a plan holds."])
+            "It will cover about 38% of the ground, not 70%. A plan holds 300 "
+            "plants at most."])
 
     def test_the_tree_it_was_kept_from(self):
         """The pie lot: a quarter of its beds lie under the spruce, and the
         rest is as full as was asked."""
         self.assertEqual(self._said(0.56, "full", under=0.26), [
-            "It covers about 56% of the ground once grown, not 70%: about 25% "
-            "of it is under a tree already here, where nothing was planted."])
+            "It will cover about 56% of the ground, not 70%. About 25% of it "
+            "is under a tree already here, where nothing was planted."])
 
     def test_a_tree_is_no_excuse_for_the_rest(self):
         """With a sliver under a tree and a third of the open bed bare, the
@@ -62,7 +62,7 @@ class ShortOfItsCover(unittest.TestCase):
         said = self._said(0.48, "full", under=0.05)
         self.assertEqual(len(said), 1)
         self.assertTrue(said[0].endswith(
-            "none of the plants that do what you asked fits what is left."))
+            "No plant that does what you asked fits what is left."))
         self.assertNotIn("tree", said[0])
 
     def test_nothing_to_say(self):
@@ -96,12 +96,12 @@ class WhatWasAskedFor(unittest.TestCase):
     def test_a_light_plan_is_thin_on_purpose(self):
         self.assertEqual(
             self._first("summers"),
-            "In your beds. Room is left between the plants to fill in over "
+            "Room is left between the plants to fill in over "
             "two or three summers: mulch it until then.")
 
     def test_no_other_is(self):
         for asked in ("now", "sparse", "balanced"):
-            self.assertEqual(self._first(asked), "In your beds.", asked)
+            self.assertNotIn("Room is left", self._first(asked), asked)
 
     def test_the_window_hands_on_the_share_and_not_its_words(self):
         """The note was written for the word "summers", which nothing in the

@@ -48,12 +48,12 @@ SERVICES: tuple = (
             "© OpenStreetMap contributors (ODbL)",
             "the address you type, when you press Find; and a yard you click "
             "on the map, to look up its address",
-            "OpenStreetMap's address search"),
+            "yard you click → OpenStreetMap"),
     Service("OpenStreetMap map tiles", ("tile.openstreetmap.org",),
             "the street map",
             "© OpenStreetMap contributors (ODbL)",
             "the part of the map on screen",
-            "The map's tile servers"),
+            "the map's tile servers"),
     Service("Overpass API", ("overpass-api.de", "overpass.private.coffee",
                              "overpass.kumi.systems"),
             "buildings, trees and roads near the yard (Scan this area, when "
@@ -77,7 +77,7 @@ SERVICES: tuple = (
             "the GIS User Community",
             "the part of the map on screen; for that scan, which tiles of the "
             "photo hold the yard",
-            "The map's tile servers"),
+            "the map's tile servers"),
     Service("ISRIC SoilGrids", ("rest.isric.org",),
             "soil, when the offline soil pack is not downloaded",
             "SoilGrids by ISRIC – World Soil Information (CC BY 4.0)",
@@ -123,7 +123,7 @@ SERVICES: tuple = (
             "you add one)",
             "© Mapbox, © OpenStreetMap",
             "the part of the map on screen, under your own account",
-            "The map's tile servers"),
+            "the map's tile servers"),
     Service("GitHub", ("api.github.com",),
             "Check for Updates",
             "",
@@ -158,32 +158,40 @@ NOT_ASKED: dict = {
 #: The title of the words below, wherever they stand.
 PRIVACY_TITLE = "What leaves your computer"
 
-#: What leaves the computer, as the owner approved it, word for word, on 26 and
-#: 27 December 2026 (docs/feedback/2026-12-27-make-the-seven-fixes.txt). It is
-#: their promise: ask before changing a word of it, and change every copy with
+#: What leaves the computer: the words the owner approved on 26 and 27 December
+#: 2026, as the list they chose on the 31st
+#: (docs/feedback/2026-12-31-use-all-suggestions.txt). It is their promise: ask before changing a word of it, and change every copy with
 #: it (the README, data/guide.md, both release workflows). In Markdown, as the
 #: copies are, so that they can be the same.
 PRIVACY = (
-    "The address you type goes to OpenStreetMap's address search when you "
-    "press Find. A yard you click on the map goes there too, to look up its "
-    "address. Your yard's pin goes to Open-Meteo and SoilGrids, for its "
-    "climate, wind and soil. A box around your yard goes to the City of "
-    "Edmonton, Natural Resources Canada or Open-Meteo, for the height of "
-    "its ground. The map's tile servers see the part of the map on screen, "
-    "and iNaturalist's photo store sees which photographs you are shown. "
-    "**Scan this area** also sends the box to OpenFreeMap (or to Overpass, "
-    "when that does not answer), and to Meta's canopy map and Esri's "
-    "satellite photos where the City has no survey. **Check for Updates** "
-    "asks GitHub for the newest version. Nothing else is sent: there is no "
-    "account, no analytics, and feedback goes only when you send it. A "
+    "Your design stays on your computer. There is no account and no "
+    "analytics. To look things up, the app sends:\n"
+    "\n"
+    "- The address you type or yard you click → OpenStreetMap\n"
+    "- Your yard's pin → Open-Meteo and SoilGrids, for climate, wind and "
+    "soil\n"
+    "- A box around your yard → the City of Edmonton, Natural Resources "
+    "Canada or Open-Meteo, for the height of its ground\n"
+    "- **Scan this area**, the same box → OpenFreeMap (or Overpass, when "
+    "that does not answer), and Meta's canopy map and Esri's satellite "
+    "photos where the City has no survey\n"
+    "- The part of the map on screen → the map's tile servers\n"
+    "- Which photographs you are shown → iNaturalist's photo store\n"
+    "- **Check for Updates** → GitHub, for the newest version\n"
+    "\n"
+    "Nothing else is sent, and feedback goes only when you send it. A "
     "photograph you add has its location removed.")
 
 
 def privacy_html() -> str:
-    """The title and the words for a window that shows rich text, what is
-    bold in them bold."""
+    """The title and the words for a window that shows rich text: what is bold
+    in them bold, and their list a list."""
     words = html.escape(f"**{PRIVACY_TITLE}.** {PRIVACY}", quote=False)
-    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", words)
+    words = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", words)
+    first, listed, last = words.split("\n\n")
+    rows = "".join(f"<li>{row.removeprefix('- ')}</li>"
+                   for row in listed.split("\n"))
+    return f"{first}<ul>{rows}</ul>{last}"
 
 
 def hosts() -> set:

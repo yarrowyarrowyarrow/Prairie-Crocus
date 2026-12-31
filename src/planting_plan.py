@@ -129,13 +129,13 @@ def sources_near(site_config, limit: int = 6) -> list:
 
 # Phases: the order a conversion actually goes into the ground — woody structure
 # first, then the herbaceous matrix, then the gap-filling self-spreaders. (P8/P4)
-PHASE_STRUCTURE = "Phase 1 — Structure (trees & shrubs)"
-PHASE_MATRIX = "Phase 2 — Flowers and grasses (perennials & groundcover)"
-PHASE_FILL = "Phase 3 — Fill (self-spreaders & gaps)"
+PHASE_STRUCTURE = "Phase 1: Structure (trees & shrubs)"
+PHASE_MATRIX = "Phase 2: Flowers and grasses (perennials & groundcover)"
+PHASE_FILL = "Phase 3: Fill (self-spreaders & gaps)"
 PHASES = [
     (PHASE_STRUCTURE, "spring after soil thaws, or early fall"),
     (PHASE_MATRIX, "late spring, after the last frost"),
-    (PHASE_FILL, "spring or fall — they fill in over time"),
+    (PHASE_FILL, "spring or fall. They fill in over time"),
 ]
 
 _SPREADERS = ("self_seeding", "slow_spreader", "aggressive_rhizomatous")
@@ -427,7 +427,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
     a pin instead of naming suppliers from somewhere else."""
     fc = sourcing.format_cost
     lines = [
-        f"{APP_NAME} — Planting Plan",
+        f"{APP_NAME}: Planting Plan",
         "=" * 44,
         "",
         "WHAT TO BUY" + ("  (by nursery source)" if plan.items else ""),
@@ -472,7 +472,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
     if plan.items:
         lines.append(
             f"Total: {plan.total_plants} plants ({plan.species_count} species)"
-            f"  — {plan.native_count} native, "
+            f", {plan.native_count} native, "
             f"{plan.cultivated_count} cultivated")
         lines.append(
             f"Plants:           {fc(plan.plants_low, plan.plants_high)}")
@@ -493,7 +493,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
 
     if not plan.items:                   # a path has no nursery (V5.22)
         return "\n".join(lines)
-    lines.append("WHEN TO PLANT  (phased — work top to bottom)")
+    lines.append("WHEN TO PLANT  (phased. Work top to bottom)")
     lines.append("")
     for phase, season in PHASES:
         phase_items = plan.items_by_phase(phase)
@@ -501,7 +501,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
             continue
         lines.append(f"{phase}  ·  {season}")
         for it in phase_items:
-            lines.append(f"  {it.common_name} ×{it.qty} — {it.planting_window}")
+            lines.append(f"  {it.common_name} ×{it.qty}: {it.planting_window}")
         lines.append("")
 
     if sources:
@@ -509,7 +509,7 @@ def render_plan_text(plan: PlantingPlan, sources=None,
         for nm, where, url in sources:
             line = f"  • {nm}"
             if where:
-                line += f" — {where}"
+                line += f", {where}"
             if url:
                 line += f"  {url}"
             lines.append(line)

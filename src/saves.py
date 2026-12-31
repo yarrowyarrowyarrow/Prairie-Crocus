@@ -233,7 +233,7 @@ def summary_line(entry: dict) -> str:
     instead of pretending to be empty.
     """
     if entry.get("error"):
-        return f"Could not be read — {entry['error']}"
+        return f"Could not be read: {entry['error']}"
     bits = []
     plants, species = entry.get("plants", 0), entry.get("species", 0)
     if plants:

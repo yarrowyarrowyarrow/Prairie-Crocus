@@ -509,7 +509,7 @@ class TestTheLearnScreens(_TempDataDir):
                                    (app_mode.QUIZZES, "Quizzes", "_field_study")):
             win = LearnStudioWindow([], "Aspen Parkland grove", page=page)
             self.assertEqual(win.windowTitle(),
-                             f"Prairie Crocus: {title} — Aspen Parkland grove")
+                             f"Prairie Crocus: {title} (Aspen Parkland grove)")
             tabs = win.panel._tabs
             self.assertTrue(tabs.currentWidget().isAncestorOf(
                 getattr(win.panel, shown)), page)
@@ -575,7 +575,7 @@ class TestTheLearnScreens(_TempDataDir):
         w = win.panel._lesson_track
         self.assertEqual(w._about.currentData(), ("walk", "boreal_mixedwood"))
         self.assertEqual(win.windowTitle(),
-                         "Prairie Crocus: Lessons — Boreal Mixedwood")
+                         "Prairie Crocus: Lessons (Boreal Mixedwood)")
         win.close()
 
     def test_the_walk_planted_in_comes_and_goes_with_its_plants(self):
@@ -595,7 +595,7 @@ class TestTheLearnScreens(_TempDataDir):
         self.assertEqual(w._about.currentText(),
                          "The walk you planted in: Boreal Mixedwood")
         self.assertEqual(win.windowTitle(),
-                         "Prairie Crocus: Lessons — Boreal Mixedwood")
+                         "Prairie Crocus: Lessons (Boreal Mixedwood)")
         w._about.setCurrentIndex(offered().index(("walk", "riparian")))
         win.set_walk(plants, "Boreal Mixedwood")           # nor has it here
         self.assertEqual(w._about.currentData(), ("walk", "riparian"))

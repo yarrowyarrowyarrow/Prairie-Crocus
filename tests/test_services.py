@@ -93,7 +93,8 @@ class ThePrivacyWords(unittest.TestCase):
         """V5.09: the words of V5.06 left out two the app asks a second thing:
         Open-Meteo, for the height of the ground (every pin), and Esri, for
         the satellite photo a scan tells the evergreens from."""
-        said = re.split(r"(?<=\.) ", services.PRIVACY.replace("**", ""))
+        said = [s.lstrip("- ") for s in
+                services.PRIVACY.replace("**", "").splitlines()]
         ground = [s for s in said if "the height of its ground" in s]
         scan = [s for s in said if s.startswith("Scan this area")]
         self.assertEqual((len(ground), len(scan)), (1, 1))
@@ -106,7 +107,8 @@ class ThePrivacyWords(unittest.TestCase):
 
     def test_a_word_changes_only_with_the_owners_yes(self):
         """The words as they stand are quoted in a note of the owner's."""
-        words = f"**{services.PRIVACY_TITLE}.** {services.PRIVACY}"
+        words = " ".join(
+            f"**{services.PRIVACY_TITLE}.** {services.PRIVACY}".split())
         notes = []
         for path in glob.glob(os.path.join(ROOT, "docs", "feedback", "*.txt")):
             with open(path, encoding="utf-8") as fh:
@@ -120,9 +122,14 @@ class ThePrivacyWords(unittest.TestCase):
         for words in ("What leaves your computer.", "Scan this area",
                       "Check for Updates"):
             self.assertIn(f"<b>{words}</b>", shown)
+        self.assertEqual(shown.count("<li>"), services.PRIVACY.count("\n- "))
+
+        def said(text):
+            return re.sub(r"\s+", "", text)
         self.assertEqual(
-            html.unescape(re.sub("</?b>", "", shown)),
-            f"{services.PRIVACY_TITLE}. " + services.PRIVACY.replace("**", ""))
+            said(html.unescape(re.sub("<[^>]+>", "", shown))),
+            said(f"{services.PRIVACY_TITLE}. " + re.sub(
+                "(?m)^- ", "", services.PRIVACY.replace("**", ""))))
 
     def test_about_and_the_list_of_sources_show_them(self):
         try:

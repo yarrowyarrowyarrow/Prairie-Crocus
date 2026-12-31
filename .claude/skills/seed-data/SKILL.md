@@ -52,7 +52,7 @@ version is older than `_SCHEMA_VERSION` (or the plant count is `< 100`), so
 without a bump existing installs never pick up your rows. Do the bump and add a
 one-line changelog comment above the constant (the file's history is full of
 "no DDL — reseed to pick up …" entries). See the `schema-change` skill for the
-full protocol. The value today: `_SCHEMA_VERSION = 128`.
+full protocol. The value today: `_SCHEMA_VERSION = 129`.
 
 **Nativity is the weakest claim in the seed data, and V2.75 retired the thing
 that generated it.** `native_provinces` was written by
@@ -183,6 +183,7 @@ names them, and still a change every install gets with the next build.
 | `data/plant_occurrence_points.json` | the website's maps (`src/static_site_points.py`) |
 | `data/plants_pending_flora.json` | `src/pending_species.py` |
 | `data/sources_master.json` | `src/citations.py`, and the gate (every `source` must resolve to a key in it) |
+| `data/community_words.json` | `src/db/polycultures.py` (the reseed: bump the schema), and Plan My Yard reads its `plan_words` |
 | `data/excluded_taxa.json` | the gate (`data_quality.validate_excluded_taxa`), `src/db/polycultures.py` |
 | `data/flower_colour_checks.json` | `src/colour_checks.py` |
 | `data/hardiness_zones.json` | `src/climate.py`, `src/property_data.py` |

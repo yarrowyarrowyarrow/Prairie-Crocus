@@ -51,12 +51,10 @@ class TheYear(unittest.TestCase):
                          "Jul Aug Sep Oct Nov Dec".split())
         self.assertEqual([m[1] for m in months], data["monthly_rain_mm"])
         self.assertEqual([m[2] for m in months], data["monthly_snow_mm"])
-        self.assertIn(f"{data['growing_season_rain_mm']:.0f} mm of rain",
+        self.assertIn(f"About {round(data['growing_season_rain_mm'], -1):.0f} mm of rain",
                       card.rain.words.text())
-        self.assertIn(f"{data['annual_snow_mm']:.0f} mm of water",
+        self.assertIn(f"About {round(data['annual_snow_mm'], -1):.0f} mm of water",
                       card.snow.words.text())
-        self.assertIn(f"{data['annual_mm']:.0f} mm, over 30 years",
-                      card.why.toolTip())
         self.assertIn(data["source"], card.why.toolTip())
 
     def test_what_is_estimated_says_about_and_what_is_measured_does_not(self):

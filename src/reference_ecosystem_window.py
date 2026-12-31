@@ -250,7 +250,7 @@ class ReferenceEcosystemWindow(QWidget):
         # to say so or the click looks broken.
         bridge.out_of_reach.connect(
             lambda name: self._say.setText(
-                f"{name} is out of reach — walk closer and swing again."
+                f"{name} is out of reach. Walk closer and swing again."
                 if name else scene3d_edit_flow.MISS_HINT))
 
     # ── Community switching ─────────────────────────────────────────────────
@@ -268,7 +268,7 @@ class ReferenceEcosystemWindow(QWidget):
         try:
             self._project = open_sandbox(ecoregion, center=self._center)
         except Exception:      # noqa: BLE001
-            self._desc.setText("Reference community unavailable — plant data "
+            self._desc.setText("Reference community unavailable. Plant data "
                                "could not be read.")
             self._project = {}
             return

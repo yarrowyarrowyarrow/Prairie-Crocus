@@ -335,7 +335,7 @@ def import_chm_result(res: Optional[dict], project_dict: dict, *,
                 "(treated as year-round shade). Click a tree and press Delete "
                 "to remove any you don't want.")
     elif not items:
-        msg += (" The canopy-height map shows nothing above that height here "
-                "— lower the height threshold, or mark trees by hand below.")
+        msg += (" The canopy-height map shows nothing above that height here. "
+                "Lower the height threshold, or mark trees by hand below.")
     return {"added": added, "kept": len(kept), "found": len(items),
             "message": msg}

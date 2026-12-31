@@ -459,7 +459,7 @@ function setWalkHintUI(on) {
   h.style.display = on ? 'block' : 'none';
   const sits = on && typeof benchHint === 'function' && benchHint();       // V4.98, 20d-bench.js
   if (sits) h.innerHTML = sits;
-  else if (on) h.innerHTML = '🚶 <b>Walk the garden</b> — WASD / arrows to walk · '
+  else if (on) h.innerHTML = '🚶 <b>Walk the garden</b>: WASD / arrows to walk · '
     + 'right-drag to look around · scroll to zoom · '
     + (typeof benchHintWalking === 'function' ? benchHintWalking() : '')
     + '<b>left-click a plant</b> to see who uses it · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look'
@@ -468,7 +468,7 @@ function setWalkHintUI(on) {
     // first thing that happens. V2.46c: and it no longer asks you to hit a
     // 34 mm moving target — walk up, and the ringed one is the one you get.
     + (window.__permaEditVerb === 'net'
-       ? ' · 🥅 <b>net out</b> — walk within ' + NET_REACH_M + ' m of an insect '
+       ? ' · 🥅 <b>net out</b>: walk within ' + NET_REACH_M + ' m of an insect '
          + 'until a ring appears round it, then left-click anywhere to swing'
        : '');
 }

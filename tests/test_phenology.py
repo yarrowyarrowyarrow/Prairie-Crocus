@@ -108,10 +108,10 @@ class TestPhenologyLogic(unittest.TestCase):
                                    get_plant=rows.get, get_calendar=cals.get)
         october = build(10)["now"]
         self.assertEqual(october["tasks"], [])
-        self.assertIn("Water everything deeply once before freeze-up",
+        self.assertIn("Water deeply once before the ground freezes",
                       october["first_year"])
         november = build(11)["now"]
-        self.assertIn("LEAVE THE STEMS STANDING", november["first_year"])
+        self.assertIn("Leave the stems standing", november["first_year"])
         march = [(t["verb"], t["name"]) for t in build(3)["now"]["tasks"]]
         self.assertEqual(march, [("prune", "Saskatoon")])
         august = [(t["verb"], t["name"]) for t in build(8)["now"]["tasks"]]

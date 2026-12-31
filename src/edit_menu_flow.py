@@ -43,8 +43,9 @@ def install(main) -> None:
     menu.addSeparator()
 
     delete = QAction("&Delete", main)
-    delete.setStatusTip("Remove what is selected on the map. With the map in "
-                        "use, the Delete key does the same.")
+    delete.setStatusTip(
+        "Remove what is selected on the map. The Delete key does the "
+        "same.")
     delete.setEnabled(False)
     delete.triggered.connect(lambda: main.map_widget.delete_selected())
     menu.addAction(delete)

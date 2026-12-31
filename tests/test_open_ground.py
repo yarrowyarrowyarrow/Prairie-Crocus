@@ -312,8 +312,8 @@ class TestTheFollowUpSteps(_Base):
         # kinds and would be counted here as the review's additions.
         proj = self._thin_plan(boundary=_box(12, 18))
         notes = proj.as_dict()["properties"].get("generation_warnings", [])
-        names = [n.split("Added ", 1)[1].split(" — ")[0]
-                 for n in notes if n.startswith("Added ") and " — " in n]
+        names = [n.split("Added ", 1)[1].split(": ")[0]
+                 for n in notes if n.startswith("Added ") and ": " in n]
         self.assertGreaterEqual(len(names), 2, notes)
         spots = [(p["lat"], p["lng"]) for p in proj.placed_plants
                  if p["common_name"] in names]

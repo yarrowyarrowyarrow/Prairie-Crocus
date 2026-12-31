@@ -195,7 +195,7 @@ STRUCTURES: list[dict] = [
         "color": "#7cb342",
         "fill_color": "#aed581",
         "fill_opacity": 0.30,
-        "description": "Low-mow native turf alternative — sedge meadow, blue grama, sheep fescue. Mow once or twice a year; supports ground-nesting bees.",
+        "description": "Low-mow native turf alternative: sedge meadow, blue grama, sheep fescue. Mow once or twice a year; supports ground-nesting bees.",
         "maintenance_hours_year": 4,
     },
 

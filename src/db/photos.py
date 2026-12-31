@@ -56,9 +56,9 @@ SLOT_PURPOSE = {
     "flower": "the bloom, close",
     "leaf": "foliage and how the leaves sit on the stem",
     "fruit": "fruit or seed head",
-    "bark_stem": "bark, cane colour, stem section — winter ID",
+    "bark_stem": "bark, cane colour, stem section: winter ID",
     "winter": "the plant in January",
-    "seedling": "the first true leaves — what NOT to weed in May",
+    "seedling": "the first true leaves: what NOT to weed in May",
 }
 
 #: Sort key, best first: ``src.db.plants.photo_order`` (a person's own photo,

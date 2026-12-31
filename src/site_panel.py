@@ -22,19 +22,21 @@ import html
 
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QSettings, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QSettings, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QFormLayout, QFrame, QGroupBox, QScrollArea, QComboBox,
-    QDoubleSpinBox, QSpinBox, QCheckBox, QSlider, QColorDialog,
-    QListWidget, QListWidgetItem, QProgressBar, QTabWidget, QTextEdit,
+    QFormLayout, QFrame, QGroupBox, QScrollArea,
+    QDoubleSpinBox, QColorDialog,
+    QListWidget, QListWidgetItem, QProgressBar,
 )
 
-from src import address_book, form_rows, glossary, slope_page, ui_style
+from src import (address_book, form_rows, glossary, plain_sources, slope_page,
+                 ui_style)
 from src.address_flow import GeocodeWorker as _GeocodeWorker
 from src.qt_safety import thread_for
 from src.rain_picture import RainCard
+from src.site_walk import SiteWalk
 from src.site_fetch import ASKING, SiteFetchWorker as _SiteFetchWorker
 
 #: Appended to each explained widget's stylesheet so the widget's own `color:`
@@ -68,9 +70,8 @@ def _explain(form: QFormLayout, value: QWidget, key: str, **ctx) -> None:
     # hovering a value gave pale green on pale grey while hovering its caption
     # was fine. Naming QToolTip explicitly on the same widget stops it.
     for w in (value, caption):
-        if w is None:
-            continue
-        w.setStyleSheet((w.styleSheet() or "") + _TOOLTIP_CSS)
+        if w is not None and _TOOLTIP_CSS not in (w.styleSheet() or ""):
+            w.setStyleSheet((w.styleSheet() or "") + _TOOLTIP_CSS)
 
 
 # Dimmed empty-state placeholder for data rows (V2.13). QLabel auto-detects
@@ -86,38 +87,9 @@ NURSERIES_EMPTY = ("Native plant sellers near your yard show here once it is "
 STOPPING = "Stopping…"
 
 
-class _QuestionWords(QLabel):
-    """A Field Notes question, wrapping beside the box it ticks (V3.03).
-
-    A QCheckBox's own words cannot wrap. At 12 px the longest question needed
-    392 px in DejaVu Sans, the font CI and many Linux desktops draw in, and the
-    tab scrolled sideways. So the box carries the question as its name (what a
-    screen reader says) and these words stand beside it; a click on them ticks
-    it, as a click on a checkbox's own words would."""
-
-    def __init__(self, text: str, box: QCheckBox, parent=None):
-        super().__init__(text, parent)
-        self._box = box
-        self.setWordWrap(True)
-
-    def mousePressEvent(self, event):  # noqa: N802 (Qt override)
-        if event.button() == Qt.MouseButton.LeftButton:
-            event.accept()             # so the release comes here
-            return
-        super().mousePressEvent(event)
-
-    def mouseReleaseEvent(self, event):  # noqa: N802 (Qt override)
-        if (event.button() == Qt.MouseButton.LeftButton
-                and self.rect().contains(event.position().toPoint())
-                and self._box.isEnabled()):
-            self._box.toggle()
-            return
-        super().mouseReleaseEvent(event)
-
-
 # ── Panel widget ─────────────────────────────────────────────────────────────
 
-class SitePanel(QWidget):
+class SitePanel(SiteWalk, QWidget):
     """Panel that shows the current property pin and its auto-filled data."""
 
     pin_drop_requested = pyqtSignal()             # user wants to click the map
@@ -367,9 +339,8 @@ class SitePanel(QWidget):
 
         self._btn_refresh = QPushButton("Refresh data")
         self._btn_refresh.setToolTip(
-            "Ask again for your yard's climate, soil and height. They are\n"
-            "saved with your design, so you need this only if you were\n"
-            "offline the first time.")
+            "Ask again for your yard's climate, soil and height. You need "
+            "this only if you were offline the first time.")
         self._btn_refresh.setStyleSheet(_BTN_SECONDARY)
         self._btn_refresh.clicked.connect(self._refresh_clicked)
         btn_row.addWidget(self._btn_refresh)
@@ -579,7 +550,7 @@ class SitePanel(QWidget):
         # ── Soil (moved up under pin/zone) ──────────────────────────
         self._soil_box = QGroupBox("Soil (top 0–5 cm)")
         self._soil_box.setStyleSheet(_GROUP_STYLE)
-        sl = QFormLayout(self._soil_box)
+        sl = self._soil_form = QFormLayout(self._soil_box)
         self._lbl_soil_ph      = QLabel("—")
         self._lbl_soil_texture = QLabel("—")
         self._lbl_soil_mix     = QLabel("—")
@@ -664,229 +635,6 @@ class SitePanel(QWidget):
         self._soil_dl_btn.setEnabled(not busy)
         self._soil_cancel_btn.setVisible(busy)
 
-    # ── Notes sub-tab: the site walk (F6, P11) ──────────────────────────────
-
-    def _build_field_notes_page(self, layout):
-        """Site-walk field notes: a prompted checklist + free text that capture
-        what the *site* knows (P11). Saved with the project; the prompts are the
-        McHarg overlay method turned into a walking checklist."""
-        from src.field_notes import FIELD_PROMPTS
-
-        info = QLabel(
-            "Walk the site and note what the ground tells you; it is saved "
-            "with the design."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
-
-        # F32 (V3.05): the same questions on paper, for the walk itself.
-        print_btn = QPushButton("Print this sheet…")
-        print_btn.setToolTip("Save these questions as a page to take outside, "
-                             "with anything you have noted so far")
-        print_btn.clicked.connect(self.print_field_sheet_requested)
-        layout.addWidget(print_btn)
-
-        # Debounce so a flurry of keystrokes emits one update.
-        self._fn_timer = QTimer(self)
-        self._fn_timer.setSingleShot(True)
-        self._fn_timer.setInterval(400)
-        self._fn_timer.timeout.connect(
-            lambda: self.field_notes_changed.emit(self.get_field_notes()))
-
-        box = QGroupBox("What does the site tell you?")
-        box.setStyleSheet(_GROUP_STYLE)
-        box_layout = QVBoxLayout(box)
-        box_layout.setSpacing(8)
-
-        self._fn_checks: dict = {}
-        self._fn_notes: dict = {}
-        for key, prompt in FIELD_PROMPTS:
-            # The box and its words apart, so the words wrap (_QuestionWords).
-            cb = QCheckBox()
-            cb.setAccessibleName(prompt)
-            cb.toggled.connect(self._fn_edited)
-            words = _QuestionWords(prompt, cb)
-            words.setStyleSheet("color: #c8e6c9; font-size: 12px;")
-            question = QHBoxLayout()
-            question.setSpacing(6)
-            question.addWidget(cb, 0, Qt.AlignmentFlag.AlignTop)
-            question.addWidget(words, 1)
-            le = QLineEdit()
-            le.setPlaceholderText("what you noticed…")
-            le.setAccessibleName(f"What you noticed: {prompt}")
-            le.setStyleSheet(
-                "QLineEdit { background: #1a2a1a; color: #c8e6c9; "
-                "border: 1px solid #5a8a5a; border-radius: 3px; padding: 3px; "
-                "font-size: 12px; }")
-            le.textChanged.connect(self._fn_edited)
-            box_layout.addLayout(question)
-            box_layout.addWidget(le)
-            self._fn_checks[key] = cb
-            self._fn_notes[key] = le
-        layout.addWidget(box)
-
-        free_label = QLabel("Anything else you noticed on site")
-        free_label.setStyleSheet(
-            "color: #a5d6a7; font-size: 12px; font-weight: bold; "
-            "padding: 4px 0 2px 0;")
-        layout.addWidget(free_label)
-
-        self._fn_free = QTextEdit()
-        free_label.setBuddy(self._fn_free)
-        self._fn_free.setPlaceholderText(
-            "Soil felt like clay near the fence; back corner stays wet; "
-            "magpies nest in the spruce…")
-        self._fn_free.setStyleSheet(
-            "QTextEdit { background: #1a2a1a; color: #c8e6c9; "
-            "border: 1px solid #5a8a5a; border-radius: 4px; padding: 6px; "
-            "font-size: 12px; }")
-        self._fn_free.setMinimumHeight(110)
-        self._fn_free.textChanged.connect(self._fn_edited)
-        layout.addWidget(self._fn_free)
-
-        # The design journal and the map's notes arrive here (V3.08).
-        self._journal_slot = QWidget()
-        slot = QVBoxLayout(self._journal_slot)
-        slot.setContentsMargins(0, 0, 0, 0)
-        slot.setSpacing(0)
-        layout.addWidget(self._journal_slot)
-
-        self._build_site_photo_group(layout)
-
-        layout.addStretch()
-
-    # ── Site photo overlay controls (F24, P11) ────────────────────────────────
-
-    def _build_site_photo_group(self, layout):
-        """Controls for the site-photo map underlay: import, width, opacity,
-        show/hide, remove. The photo itself is placed/redrawn by app.py via
-        src/site_photo_flow.py; this panel only drives it."""
-        box = QGroupBox("Site photo (map underlay)")
-        box.setStyleSheet(_GROUP_STYLE)
-        v = QVBoxLayout(box)
-        v.setSpacing(6)
-
-        hint = QLabel(
-            "A photo of your yard, or a drone shot, laid under the map and "
-            "centred on your pin.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        v.addWidget(hint)
-
-        self._sp_add_btn = QPushButton("Add a photo of your site…")
-        self._sp_add_btn.clicked.connect(self._on_add_site_photo_clicked)
-        v.addWidget(self._sp_add_btn)
-
-        self._sp_status = QLabel("No site photo.")
-        self._sp_status.setWordWrap(True)
-        self._sp_status.setStyleSheet("color: #b0bec5; font-size: 12px;")
-        v.addWidget(self._sp_status)
-
-        form = QFormLayout()
-        form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
-
-        self._sp_width = QDoubleSpinBox()
-        self._sp_width.setRange(2.0, 500.0)
-        self._sp_width.setSingleStep(1.0)
-        self._sp_width.setValue(30.0)
-        self._sp_width.setSuffix(" m")
-        self._sp_width.valueChanged.connect(
-            lambda val: None if self._sp_loading
-            else self.site_photo_width_changed.emit(float(val)))
-        form.addRow("Width across:", self._sp_width)
-
-        self._sp_opacity = QSlider(Qt.Orientation.Horizontal)
-        self._sp_opacity.setRange(10, 100)
-        self._sp_opacity.setValue(70)
-        self._sp_opacity.valueChanged.connect(
-            lambda val: None if self._sp_loading
-            else self.site_photo_opacity_changed.emit(val / 100.0))
-        form.addRow("Opacity:", self._sp_opacity)
-        v.addLayout(form)
-
-        self._sp_visible = QCheckBox("Show on map")
-        self._sp_visible.setChecked(True)
-        self._sp_visible.setStyleSheet("color: #c8e6c9; font-size: 12px;")
-        self._sp_visible.toggled.connect(
-            lambda on: None if self._sp_loading
-            else self.site_photo_visible_changed.emit(bool(on)))
-        v.addWidget(self._sp_visible)
-
-        self._sp_remove_btn = QPushButton("Remove site photo")
-        self._sp_remove_btn.clicked.connect(self.site_photo_clear_requested)
-        v.addWidget(self._sp_remove_btn)
-
-        self._sp_loading = False
-        layout.addWidget(box)
-        self.set_site_photo_state(False)
-
-    def _on_add_site_photo_clicked(self):
-        from src import export_place
-        path = export_place.pick(
-            self, "Add site photo",
-            "Images (*.jpg *.jpeg *.png *.webp);;All files (*)", "photo")
-        if path:
-            self.site_photo_import_requested.emit(path)
-
-    def set_site_photo_state(self, available: bool, *, width_m: float = 30.0,
-                             opacity: float = 0.7, visible: bool = True,
-                             name: str = ""):
-        """Enable/disable + populate the site-photo controls (called by app.py
-        after import / project load / clear). Signals are suppressed while we
-        sync so loading a project doesn't echo edits back out."""
-        if not hasattr(self, "_sp_width"):
-            return
-        self._sp_loading = True
-        try:
-            for w in (self._sp_width, self._sp_opacity, self._sp_visible,
-                      self._sp_remove_btn):
-                w.setEnabled(available)
-            if available:
-                self._sp_width.setValue(float(width_m))
-                self._sp_opacity.setValue(int(round(opacity * 100)))
-                self._sp_visible.setChecked(bool(visible))
-                self._sp_status.setText(f"Showing: {name}" if name
-                                        else "Site photo loaded.")
-            else:
-                self._sp_status.setText("No site photo.")
-        finally:
-            self._sp_loading = False
-
-    def _fn_edited(self, *_args):
-        """Any field-notes edit → (debounced) emit, unless we're loading."""
-        if getattr(self, "_fn_loading", False):
-            return
-        self._fn_timer.start()
-
-    def get_field_notes(self) -> dict:
-        """Current field-notes as a raw dict (normalized on store by app.py)."""
-        observations = {}
-        for key, cb in getattr(self, "_fn_checks", {}).items():
-            note = self._fn_notes[key].text().strip()
-            if cb.isChecked() or note:
-                observations[key] = {"checked": cb.isChecked(), "note": note}
-        free = self._fn_free.toPlainText().strip() if hasattr(self, "_fn_free") else ""
-        return {"observations": observations, "free_text": free}
-
-    def set_field_notes(self, notes):
-        """Load a (normalized) field-notes dict into the widgets without
-        re-emitting. Called on project open / new project."""
-        if not hasattr(self, "_fn_checks"):
-            return
-        from src.field_notes import normalize
-        n = normalize(notes)
-        self._fn_loading = True
-        try:
-            obs = n["observations"]
-            for key, cb in self._fn_checks.items():
-                entry = obs.get(key) or {}
-                cb.setChecked(bool(entry.get("checked")))
-                self._fn_notes[key].setText(entry.get("note", ""))
-            self._fn_free.setPlainText(n["free_text"])
-        finally:
-            self._fn_loading = False
-
     def _build_already_here_extras(self):
         """What Scan this area shows under it on Placement › Yard (V3.81,
         F278): the status line, what casts shade, and with Advanced tools on
@@ -912,15 +660,14 @@ class SitePanel(QWidget):
         box = QGroupBox("Satellite alignment")
         box.setStyleSheet(_GROUP_STYLE)
         box.setToolTip(
-            "Esri satellite imagery is often a few metres off from OpenStreetMap "
-            "and ground truth. Nudge it here to line the imagery up with OSM "
-            "buildings and your placements. Cosmetic only — it never moves data."
+            "The satellite photo can be a few metres off. Move it here to "
+            "line it up. Your design does not move."
         )
         vb = QVBoxLayout(box)
         vb.setContentsMargins(6, 6, 6, 6)
         vb.setSpacing(4)
 
-        hint = QLabel("Shifts the satellite basemap only — not your data.")
+        hint = QLabel("Shifts the satellite basemap only, not your data.")
         hint.setWordWrap(True)
         hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
         vb.addWidget(hint)
@@ -1087,7 +834,8 @@ class SitePanel(QWidget):
             shown = {}
         for title, lab in self._summary_labels.items():
             text = shown.get(title, "")
-            lab.setText(f"<b>{title}:</b> {html.escape(text)}" if text else "")
+            head = f"<b>{title}:</b> " if title else ""
+            lab.setText(head + html.escape(text) if text else "")
             lab.setVisible(bool(text))
         self._summary_empty.setVisible(not shown)
 
@@ -1320,20 +1068,7 @@ class SitePanel(QWidget):
             self._lbl_info_wind.setText("Unavailable (offline?)")
             self._lbl_wind_hint.setVisible(False)
             return
-        annual = data.get("annual") or {}
-        label = annual.get("prevailing_label")
-        mean = annual.get("mean_speed")
-        if label:
-            mean_txt = f"  (~{mean:.0f} km/h mean)" if mean is not None else ""
-            cached = "  (cached)" if data.get("cached") else ""
-            # Offline with nothing cached, the Wind page falls back to the
-            # region's prevailing wind (V3.07 shows it here too): say so.
-            if data.get("approximate"):
-                cached = "  (a regional estimate)"
-            self._lbl_info_wind.setText(
-                f"most often from the {label}{mean_txt}{cached}")
-        else:
-            self._lbl_info_wind.setText("No dominant direction")
+        self._lbl_info_wind.setText(plain_sources.wind_words(data))
         from src.wind import windbreak_advice
         adv = windbreak_advice(data)
         self._lbl_wind_hint.setText(adv["text"] if adv else "")
@@ -1350,11 +1085,8 @@ class SitePanel(QWidget):
         from src.climate import doy_to_date_label
         gdd = data.get("gdd5_mean")
         if gdd is not None:
-            cached_marker = " (cached)" if data.get("cached") else ""
             self._lbl_gdd.setText(
-                f"{int(round(gdd))}  ({data.get('years_used', 0)}-yr avg)"
-                + cached_marker
-            )
+                f"{int(round(gdd))}  ({data.get('years_used', 0)}-yr avg)")
         else:
             self._lbl_gdd.setText(_DASH)
         last = data.get("last_spring_frost_doy")
@@ -1393,7 +1125,7 @@ class SitePanel(QWidget):
         rel_color = {"reliable": "#a5d6a7", "variable": "#ffd54f",
                      "unreliable": "#ffab91"}.get(rel, "#c8e6c9")
         self._lbl_winter_cover.setText(
-            (f"<span style='color:{rel_color};'>{rel}</span> — " if rel else "")
+            (f"<span style='color:{rel_color};'>{rel}</span>. " if rel else "")
             + snow.cover_words(data))
         self._lbl_winter_cover.setTextFormat(Qt.TextFormat.RichText)
         self._lbl_winter_thaw.setText(snow.thaw_words(data))
@@ -1453,7 +1185,11 @@ class SitePanel(QWidget):
         depth = s.get("max_reported_depth_cm")
         if depth:
             self._lbl_soil_depth.setText(f"{depth} cm reported")
-        self._lbl_soil_src.setText(data.get("source", ""))
+        # Said for a reader; the source as it was fetched is its pop-up's.
+        source = data.get("source", "")
+        self._lbl_soil_src.setText(plain_sources.words(source))
+        _explain(self._soil_form, self._lbl_soil_src, glossary.SOIL_SOURCE,
+                 more=source)
         self._fact("soil", data)
 
     #: Said once the answers are in, for a pin outside the provinces: most of
@@ -1478,7 +1214,7 @@ class SitePanel(QWidget):
             slope_page.show_colour(self)
 
     def _on_auto_terrain_generate(self):
-        self._auto_status.setText("Queued — preparing area selection…")
+        self._auto_status.setText("Queued. Preparing area selection…")
         self.auto_terrain_requested.emit(slope_page.wanted(self))
 
     def set_auto_terrain_status(self, text: str):
@@ -1538,9 +1274,8 @@ class SitePanel(QWidget):
         self._scan_settings_btn.setCheckable(True)
         self._scan_settings_btn.setStyleSheet(_BTN_SECONDARY)
         self._scan_settings_btn.setToolTip(
-            "How far around your yard the scan looks, the smallest tree it "
-            "counts, an offline copy of the buildings, your own survey, and "
-            "the satellite photo's alignment.")
+            "How far the scan looks, the smallest tree it counts, an "
+            "offline copy, and your own survey.")
         outer.addWidget(self._scan_settings_btn)
         # As tall as they are where there is room; on a small laptop they
         # scroll, where the last of them was squeezed to nothing (F519, V5.20).
@@ -1594,9 +1329,8 @@ class SitePanel(QWidget):
         marg_row = QHBoxLayout()
         marg_lbl = QLabel("Neighbours within:")
         marg_lbl.setToolTip(
-            "Buildings/trees outside your outline but within this distance "
-            "are kept too — their shade falls on your site. Set 0 to import "
-            "only what's inside the outline.")
+            "How far outside your outline to keep trees and buildings, "
+            "because their shade falls on your yard.")
         marg_row.addWidget(marg_lbl)
         self._osm_margin = QDoubleSpinBox()
         marg_lbl.setBuddy(self._osm_margin)
@@ -1641,13 +1375,9 @@ class SitePanel(QWidget):
             btn_tiff = QPushButton("Import your own survey (nDSM GeoTIFF)…")
             btn_tiff.setStyleSheet(_BTN_SECONDARY)
             btn_tiff.setToolTip(
-                "Advanced — for height data YOU supply: a normalized DSM "
-                "GeoTIFF (surface minus ground) from a drone-photogrammetry "
-                "or LiDAR survey of the site. Building and canopy outlines "
-                "are vectorized from it, with heights, as editable "
-                "shade-casting footprints.\n"
-                "Not needed for the normal path: Scan this area covers "
-                "most yards.")
+                "If you have your own drone or LiDAR height survey (nDSM "
+                "GeoTIFF), this finds the buildings and trees in it. Most "
+                "yards don't need it: use Scan this area.")
             btn_tiff.clicked.connect(self._on_pick_footprint_tiff)
             mv.addWidget(btn_tiff)
 
@@ -1779,7 +1509,7 @@ class SitePanel(QWidget):
             if store.has_edmonton_data():
                 count = store.get_edmonton_feature_count()
                 self._terrain_status_lbl.setText(
-                    f"{self._contour_place}: {count:,} features — offline ready"
+                    f"{self._contour_place}: {count:,} features: offline ready"
                 )
             else:
                 self._terrain_status_lbl.setText(

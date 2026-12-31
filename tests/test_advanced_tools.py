@@ -261,8 +261,9 @@ class InTheWindow(unittest.TestCase):
 
     # ── what the app's sentences point at (V5.09, F418) ──────────────────────
 
-    #: The website's own pages (its *Method* page is not the app's).
-    NOT_THE_APP = {"site_facets.py"}
+    #: The website's own pages (its *Method* page is not the app's), and the
+    #: privacy words, whose arrows go to a service.
+    NOT_THE_APP = {"site_facets.py", "services.py"}
 
     #: Modules whose sentence is met only with the tools on.
     WITH_THE_TOOLS = {

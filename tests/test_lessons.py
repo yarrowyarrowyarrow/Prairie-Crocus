@@ -52,7 +52,7 @@ class TheDraftsShape(unittest.TestCase):
             self.assertGreaterEqual(len(pages), 5, key)
             for page in pages:
                 words = sum(len(t.split()) for t in page["text"])
-                self.assertTrue(50 <= words <= 220, (page["title"], words))
+                self.assertTrue(25 <= words <= 70, (page["title"], words))
                 self.assertTrue(page["look"].strip(), page["title"])
                 self.assertIn(page["readout"], set(L._READOUTS) | {""})
 

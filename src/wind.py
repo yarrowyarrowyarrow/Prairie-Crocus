@@ -340,8 +340,8 @@ def windbreak_advice(rose: Optional[dict], *, exposed_kmh: float = 18.0):
 
 def coming(strong: dict) -> str:
     """Where :func:`strong_from`'s wind is from, in a sentence."""
-    which = "The strong wind here" if strong["hard"] else "The wind here"
-    return f"{which} comes mostly from the {strong['words']}."
+    which = "The strong wind is mostly" if strong["hard"] else "Mostly"
+    return f"{which} from the {strong['words']}."
 
 
 def wind_rose_geometry(block: dict, *, max_radius: float = 1.0) -> list:

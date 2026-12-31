@@ -437,13 +437,11 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.assertTrue(self.picker.soil_toggle.isChecked())
         self.assertEqual(self.picker.count_label.text(), f"{every} plants")
         chip = self.picker.filter_line.chips()[0]
-        self.assertIn(f"{later} that may not grow at it come after",
-                      chip.toolTip())
-        self.assertIn("none is hidden", chip.toolTip())
+        self.assertIn("None is hidden", chip.toolTip())
         # Rich text, so Qt wraps it (plain, it ran 1,340 px across a 1,366 px
         # screen); a screen reader is handed the words, not the markup.
         self.assertTrue(chip.toolTip().startswith("<p>"))
-        self.assertIn(f"{later} that may not grow", chip.accessibleDescription())
+        self.assertIn("pH 8.0 come first", chip.accessibleDescription())
         self.assertNotIn("<", chip.accessibleDescription())
 
     def test_removing_the_soil_ph_holds_through_a_refetch(self):

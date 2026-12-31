@@ -496,7 +496,7 @@ class TestImportTail(unittest.TestCase):
     def test_failure_message_is_honest(self):
         out = tree_detect.import_detected_trees(None, {"features": []})
         self.assertEqual(out["added"], 0)
-        self.assertIn("nothing was imported", out["message"])
+        self.assertIn("Nothing was imported", out["message"])
 
     def test_alignment_offset_shifts_positions(self):
         project = {"features": []}

@@ -394,7 +394,7 @@ class NothingOfTheLastDesignStays(_TheWindow):
     def test_esc_in_the_page_says_so_whatever_was_in_hand(self):
         self._open(self._design())
         self._half_a_bed()
-        self.assertIn("click its corners", self.win._sb_mode.text())
+        self.assertIn("lick its corners", self.win._sb_mode.text())
         self.win.map_widget.run_js("setMode('none');")       # what its Esc does
         self._until(lambda: self.win._current_mode == "none",
                     "the window still held the tool")

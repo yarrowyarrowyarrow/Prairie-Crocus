@@ -91,7 +91,7 @@ def download_soil_pack(dest_dir: str, sources: Optional[list] = None, *,
                 out.write(blob)
             written += 1
     if on_progress:
-        on_progress(total, total, f"Soil pack ready — {written} layer(s).")
+        on_progress(total, total, f"Soil pack ready. {written} layer(s).")
     return written
 
 

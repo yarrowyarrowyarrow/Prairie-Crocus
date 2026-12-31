@@ -211,9 +211,9 @@ def words(r: Runoff) -> list:
     lines = []
     if r.roof_m2:
         litres = r.roof_m2 * STORM_MM
-        lines.append(f"It drains about {r.roof_m2:.0f} m² of roof: a "
-                     f"{STORM_MM:.0f} mm rain sends about "
-                     f"{round(litres, -1):,.0f} litres down it.")
+        lines.append(f"A {STORM_MM:.0f} mm rain sends about "
+                     f"{round(litres, -1):,.0f} litres down it, from "
+                     f"{r.roof_m2:.0f} m² of roof.")
     if r.barrels:
         held = r.barrels * BARREL_L
         mm = barrel_mm(r.roof_m2, r.barrels)
@@ -272,26 +272,21 @@ def words(r: Runoff) -> list:
         size = (f"about {r.area_m2:.0f} m² (the guides ask {span} for this "
                 "roof, so it will overflow in a heavy rain)")
     elif r.roof_m2:
-        size = f"about {r.area_m2:.0f} m² (5 to 10% of the roof, {span})"
+        size = f"about {r.area_m2:.0f} m²"
     else:
         size = f"about {r.area_m2:.0f} m²"
-    if r.no_room:
-        size = (f"even {MIN_GARDEN_M2:.0f} m²" if not r.roof_m2 else
-                f"{span} (5 to 10% of the roof)" if lo <= MIN_GARDEN_M2 else
-                f"{span} (5 to 10% of the roof), or even {MIN_GARDEN_M2:.0f} m²")
     if r.spot is not None and r.straight_out:
-        lines.append(f"A rain garden of {size} straight out from the "
-                     f"downspout, at least {SETBACK_M:.0f} m from the house "
-                     "and inside the lot line, could take it with an "
-                     "extension leading the water there: the dashed circle "
-                     "on the map. Adding it sets the extension.")
+        lines.append(f"A rain garden of {size} could take it, straight out "
+                     f"and {SETBACK_M:.0f} m from the house: the dashed "
+                     "circle on the map. Adding it sets the extension that "
+                     "leads the water there.")
     elif r.spot is not None:
-        lines.append(f"A rain garden of {size} where its water runs would "
-                     f"catch it, at least {SETBACK_M:.0f} m from the house "
-                     "and inside the lot line: the dashed circle on the map.")
+        lines.append(f"A rain garden of {size} would catch it, "
+                     f"{SETBACK_M:.0f} m from the house: the dashed circle on "
+                     "the map.")
     else:
-        lines.append(f"There is no room for a rain garden of {size} at least "
-                     f"{SETBACK_M:.0f} m from the house inside the lot line.")
+        lines.append(f"There is no room for a rain garden {SETBACK_M:.0f} m "
+                     "from the house.")
     return lines
 
 
@@ -316,10 +311,5 @@ def barrel_words(r: Runoff) -> str:
     one is there already or there is no room for one."""
     if r.barrels or r.barrel_spot is None:
         return ""
-    mm = barrel_mm(r.roof_m2)
-    fills = (f": on this roof it fills in about the first {_mm(mm)} mm of a "
-             "rain, so most of a storm still runs on" if mm is not None
-             else "")
-    return (f"A rain barrel at its foot would keep {BARREL_L:,.0f} litres "
-            f"for watering in a dry week{fills}. Keep its lid on, or "
-            "mosquitoes breed in it.")
+    return (f"A rain barrel would keep the first {BARREL_L:,.0f} litres. Keep "
+            "its lid on, against mosquitoes.")

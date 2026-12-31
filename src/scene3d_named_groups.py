@@ -144,9 +144,9 @@ class NamedGroups:
             self._walk_btn = QPushButton("Walk")
             self._walk_btn.setCheckable(True)
             self._walk_btn.setToolTip(
-                "Walk through the yard: arrow keys or W A S D to walk, drag "
-                "with the right button to look around, click a plant to read "
-                "about it. Press again to stop.")
+                "Arrow keys or W A S D to walk, right-drag to look "
+                "around, click a plant to read about it. Press again to "
+                "stop.")
             self._walk_btn.toggled.connect(self.walk_toggled.emit)
             row.addWidget(self._walk_btn)
         self._reset_btn = QPushButton("Reset view")

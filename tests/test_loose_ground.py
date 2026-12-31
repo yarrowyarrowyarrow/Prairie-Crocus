@@ -572,10 +572,10 @@ class OnePriceEverywhere(unittest.TestCase):
         placed = self.placed[:1]
         care, tasks = said(under_chips, placed)
         self.assertNotIn(mc.GRAVEL_CARE[1], care)
-        self.assertIn("Top the mulch up", tasks)
+        self.assertIn("Top up thin mulch", tasks)
         care, tasks = said(under_gravel, placed)
         self.assertIn(mc.GRAVEL_CARE[1], care)
-        self.assertNotIn("mulch up", tasks)
+        self.assertNotIn("thin mulch", tasks)
 
 
 class WhatCoversTheGround(unittest.TestCase):

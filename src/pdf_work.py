@@ -88,15 +88,15 @@ def walk(paper: Paper, rows: list) -> None:
 
 def _jobs(steps: list) -> list:
     """The steps as ``[(what it is, [(way, step)])]``: steps whose titles start
-    with the same words before a dash are ways to do one job."""
+    with the same words before a colon are ways to do one job."""
     out: list = []
     for step in steps:
-        head, dash, way = step.title.partition(" — ")
+        head, dash, way = step.title.partition(": ")
         if dash and out and out[-1][0] == head:
-            out[-1][1].append((way, step))
+            out[-1][1].append((way[:1].upper() + way[1:], step))
         else:
             out.append((head if dash else step.title,
-                        [(way if dash else "", step)]))
+                        [((way[:1].upper() + way[1:]) if dash else "", step)]))
     return out
 
 
@@ -298,9 +298,8 @@ def upkeep(paper: Paper, cal) -> None:
             f"{band.hours_high:.0f} hours", right_how=STRONG)
         block.draw(3.4, _hours(band, most)).add(band.headline, STRONG,
                                                 above=0.4)
-        for task in band.tasks:                # the note is in its own box here
-            block.add(task.replace(" — see the note below", ""), BODY,
-                      indent=3.6, mark="•", above=0.5)
+        for task in band.tasks:
+            block.add(task, BODY, indent=3.6, mark="•", above=0.5)
         blocks.append(block)
     care = getattr(cal, "structure_care", None) or []
     if care:
@@ -313,7 +312,7 @@ def upkeep(paper: Paper, cal) -> None:
     spring = Block(tint=WASH).add(head, HEADING).add(
         why.removeprefix(f"{head}.").strip(), BODY, above=0.4)
     if cal.overwintering_species:
-        spring.add("In this design, documented nesting or cover: "
+        spring.add("In this design, recorded as nesting places or cover: "
                    + ", ".join(cal.overwintering_species[:8]) + ".", BODY,
                    above=1.4)
     paper.flow(blocks + [spring])

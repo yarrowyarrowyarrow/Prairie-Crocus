@@ -33,7 +33,8 @@ from __future__ import annotations
 from collections import OrderedDict
 
 # key → display label (also the stored shape_type) + render style + which
-# conversion stage it counts toward.
+# conversion stage it counts toward. The label is the key a saved design is read
+# by: its long dash stays (V5.28 changed it once, and old lawns lost their look).
 ZONE_TYPES: "OrderedDict[str, dict]" = OrderedDict([
     ("lawn_remaining", {
         "label": "Lawn — to convert",
@@ -191,8 +192,8 @@ def format_lawn_counterfactual(cf: dict) -> list[str]:
     lines = [
         f"This design: {cf['design_score']} / 100   ·   "
         f"the same area as lawn: ~{cf['lawn_score']} / 100",
-        "Conventional turf supports almost none of the specialist insects — "
-        "and the birds that feed on them — that native plants do.",
+        "Lawn feeds almost none of the insects and birds that native plants "
+        "do.",
     ]
     if cf.get("area_m2", 0) > 0:
         lines.append(f"You're reclaiming ~{_area_str(cf['area_m2'])} from lawn.")

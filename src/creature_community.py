@@ -99,11 +99,11 @@ def _needs_note(fauna_id: int, taxon: str, name: str) -> str:
         attrs = _fauna.lep_attributes_for(fauna_id)
         stage = attrs.get("overwintering_stage")
         note = {
-            "egg": "It overwinters as eggs on its host plants — leave the stems standing.",
-            "larva": "It overwinters as a caterpillar in the leaf litter — leave the leaves.",
-            "pupa": "It overwinters as a chrysalis/cocoon on stems and litter — tidy lightly.",
-            "adult": "The adult overwinters sheltered — leave brush, bark and leaf piles.",
-            "migrant": "It migrates rather than overwintering here — late-season nectar fuels the trip.",
+            "egg": "It overwinters as eggs on its host plants. Leave the stems standing.",
+            "larva": "It overwinters as a caterpillar in the leaf litter. Leave the leaves.",
+            "pupa": "It overwinters as a chrysalis/cocoon on stems and litter. Tidy lightly.",
+            "adult": "The adult overwinters sheltered. Leave brush, bark and leaf piles.",
+            "migrant": "It migrates rather than overwintering here. Late-season nectar fuels the trip.",
         }.get(stage, "")
         return note
     # bee

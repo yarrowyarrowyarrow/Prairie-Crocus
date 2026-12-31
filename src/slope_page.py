@@ -47,19 +47,16 @@ AREAS = (("My yard's outline", "boundary"),
          ("Current map view", "viewport"),
          ("Drag rectangle on map…", "draw"))
 
-BEFORE = ("Press Generate to see which way your yard falls, how steeply, and "
-          "whether the ground beside the house falls toward it.")
-WHY = ("Your front yard and your back yard are each read past the house's own "
-       "wall, and the ground beside it over the first 2 m.\n\n"
-       "Ground settles against a wall over the years. Where it falls toward "
-       "the house, soil built up to slope away from the wall and downspouts "
-       "led well out are the usual mends. Go and look after a good rain: it "
-       "says more than any survey.")
-SOURCES = ("Heights are a city's own survey where it publishes one, else "
-           "NRCan's where it has flown, else a model with heights 30 m apart, "
-           "which cannot show how one yard falls. The line under the buttons "
-           "says which it was.")
-NOT_KEPT = "The coloured map is not kept: press Generate to draw it again."
+GO = "Show my slope"
+BEFORE = ("See which way your yard falls, and whether it falls toward the "
+          "house.")
+WHY = ("Ground settles against a wall over the years. Where it falls toward "
+       "the house, build the soil up to slope away and lead the downspouts "
+       "well out. Go and look after a good rain.")
+SOURCES = ("Heights are from the best survey published here: the city's, then "
+           "NRCan's, then a model too coarse for one yard. The line under the "
+           "buttons says which.")
+NOT_KEPT = f"The coloured map is not kept: press {GO} to draw it again."
 #: Two ticks, or an arrow held down, are one map and one step to undo.
 SETTLE_MS = 250
 
@@ -93,42 +90,36 @@ def build(panel, layout) -> None:
     for words, area_key in AREAS:
         panel._auto_area_source.addItem(words, area_key)
     panel._auto_area_source.setToolTip(
-        "Where to read the ground. Your yard's outline, unless you want a "
-        "bigger area.")
+        "Your yard's outline, unless you want a bigger area.")
     form.addRow("Area:", panel._auto_area_source)
 
-    # What Generate draws, and what a drawn map shows (V5.13, F475). Each says
-    # when it applies (V3.19, QF-19, R27). Disabled until a map existed, Water
-    # flow, off by default, could never be asked for the first time.
+    # What the button draws, and what a drawn map shows at once (V5.13, F475).
+    # Disabled until a map existed, Water flow, off by default, could never be
+    # asked for the first time.
     panel._slope_up, panel._slope_timer = False, None
-    later = ("\nA map already drawn changes at once. Until there is one, it "
-             "applies when you press Generate.")
 
     def tick(words: str, on: bool, tip: str) -> QCheckBox:
         box_ = QCheckBox(words)
         box_.setChecked(on)
-        box_.setToolTip(tip + later)
+        box_.setToolTip(tip)
         form.addRow(box_)
         return box_
     panel._auto_want_slope = tick(
-        "Show slope colour ramp", True, "Colour the ground by how steep it is.")
+        "Colour the slope", True, "The steeper the ground, the stronger the colour.")
     panel._auto_want_contours = tick(
         "Show contour lines", True, "Draw lines joining ground of the same "
         "height.")
     # D8 routing over the same grid (V2.13): where runoff gathers, for a swale
     # or a rain garden. Off by default: a way of looking, not a map to keep on.
     panel._auto_want_water = tick(
-        "Water flow (runoff && accumulation)", False,
-        "Dots where rain gathers as it runs downhill, bigger where there is "
-        "more of it, and cyan where it would stand.\n"
-        "Where only heights 30 m apart are to be had it shows the broad way "
-        "the land drains: do not place a swale by it.")
+        "Show where rain runs", False,
+        "Dots where rain gathers, bigger where there is more, cyan where it "
+        "would stand. Don't place a swale by it on 30 m heights.")
     col.addLayout(form)
 
     row = QHBoxLayout()
-    go = QPushButton("Generate")
-    go.setToolTip("Read the heights of this area and draw it.\n"
-                  "Needs your yard's pin, or an outline, first.")
+    go = QPushButton(GO)
+    go.setToolTip("Needs your yard's pin, or an outline, first.")
     go.setStyleSheet(ui_style.BTN_PRIMARY)
     go.clicked.connect(panel._on_auto_terrain_generate)
     row.addWidget(go)
@@ -140,14 +131,14 @@ def build(panel, layout) -> None:
 
     panel._auto_status = dc.text("", "note")
     col.addWidget(panel._auto_status)
-    col.addWidget(dc.Fold("How the map is drawn", _how_drawn(panel, later)))
+    col.addWidget(dc.Fold("How the map is drawn", _how_drawn(panel)))
     layout.addWidget(box)
     layout.addWidget(_at_pin(panel))
     panel._build_terrain_data_section(layout)
     layout.addStretch()
 
 
-def _how_drawn(panel, later: str) -> QWidget:
+def _how_drawn(panel) -> QWidget:
     """What is chosen once, if ever."""
     body = dc.clear()
     form = QFormLayout(body)
@@ -158,14 +149,14 @@ def _how_drawn(panel, later: str) -> QWidget:
     panel._auto_interval.setValue(0.5)
     panel._auto_interval.setSuffix(" m")
     panel._auto_interval.setToolTip(
-        "How much higher each contour line is than the last." + later)
+        "How much higher each contour line is than the last.")
     form.addRow("Interval:", panel._auto_interval)
     # No Slope grid box since V3.78 (F289, the owner's D1): the grid follows
     # the heights' source (terrain.auto_resolution_m) and the status says it.
     panel._auto_show_labels = QCheckBox("Label every 5th contour")
     panel._auto_show_labels.setChecked(True)
     panel._auto_show_labels.setToolTip(
-        "Write the height on every fifth contour line." + later)
+        "Write the height on every fifth contour line.")
     form.addRow(panel._auto_show_labels)
 
     panel._auto_color_btn = QPushButton()

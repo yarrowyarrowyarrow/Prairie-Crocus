@@ -156,20 +156,20 @@ def _verdict(name: str, n_lost: int, lost_by_taxon: dict,
              delta: int, reach: int) -> str:
     """Plain-language, honest summary of pulling the plant."""
     if remaining_copies > 0 and n_lost == 0:
-        return (f"Pulling one {name} costs nothing here — "
+        return (f"Pulling one {name} costs nothing here. "
                 f"{remaining_copies} more still feed the same species. "
                 f"That redundancy is resilience.")
     if n_lost == 0:
         if reach:
             return (f"{name} feeds {reach} species, but every one is also "
-                    f"supported by another plant — so removing it loses none. "
+                    f"supported by another plant, so removing it loses none. "
                     f"Redundancy is resilience.")
         return (f"No documented wildlife depends on {name} in this design, so "
                 f"removing it costs no supported species (Score {_fmt(delta)}).")
     parts = ", ".join(_taxon_phrase(t, len(v))
                       for t, v in lost_by_taxon.items())
     lead = (f"Remove {name} and this design loses {n_lost} wildlife "
-            f"species — {parts}.")
+            f"species: {parts}.")
     if chain_snaps:
         lead += (" The food-web chain snaps: without it the caterpillars-to-"
                  "birds link no longer closes.")

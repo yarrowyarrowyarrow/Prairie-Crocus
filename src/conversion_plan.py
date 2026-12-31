@@ -275,7 +275,7 @@ def build_conversion_schedule(placed_plants, summary=None,
 
     # ── Years 5–9 — shrubs establishing ───────────────────────────────────
     y5 = [
-        "Stop routine irrigation — the planting should now carry itself.",
+        "Stop routine irrigation. The planting should now carry itself.",
         "Thin or divide only where plants crowd each other.",
     ]
     j5 = [Job("dry", "Stop watering, except in a drought"),

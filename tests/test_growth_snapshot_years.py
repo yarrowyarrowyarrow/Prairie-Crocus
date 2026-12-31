@@ -99,8 +99,8 @@ class TestTheLineAndTheWindowAgree(unittest.TestCase):
         drawn = [c._year for c in window._canvases if c._year]
         self.assertEqual(drawn, [1, 5, 15, 20])
         self.assertIn(listed_years(drawn), window._intro.text())
-        # The button's tooltip repeats the line, and was there before it.
-        tip = panel.buttons["Growth Snapshots…"].toolTip()
+        # What a screen reader says of the button repeats the line beside it.
+        tip = panel.buttons["Growth Snapshots…"].accessibleDescription()
         self.assertIn(listed_years(drawn), tip.lower())
         self.assertNotIn("30", tip)
         said = panel.notes["Growth Snapshots…"].text()

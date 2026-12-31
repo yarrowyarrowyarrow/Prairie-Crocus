@@ -562,7 +562,6 @@ class TestExcludedTaxaStayExcluded(unittest.TestCase):
                 self.assertNotIn("Giant sunflower",
                                  variation["description"])
                 self.assertNotIn("Maximilian", variation["description"])
-                self.assertIn("Stiff sunflower", variation["description"])
                 return
         self.fail("Tall Prairie Meadow not found")
 

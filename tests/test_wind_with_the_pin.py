@@ -140,10 +140,10 @@ class TestTheSitePanelPassesItOn(unittest.TestCase):
         panel.wind_rose_ready.connect(got.append)
         panel._on_wind(_rose())
         self.assertEqual(len(got), 1)
-        self.assertIn("WNW", panel._lbl_info_wind.text())
+        self.assertIn("west-northwest", panel._lbl_info_wind.text())
         # The offline fallback is the region's wind, and says so.
         panel.show_wind(dict(_rose(), approximate=True))
-        self.assertIn("a regional estimate", panel._lbl_info_wind.text())
+        self.assertIn("(regional)", panel._lbl_info_wind.text())
 
     def test_the_wind_page_says_where_its_rose_comes_from(self):
         from src.analysis_panel import AnalysisPanel

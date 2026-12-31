@@ -33,9 +33,9 @@ def install(main) -> QCheckBox:
     from src.project_store import store_for
     box = QCheckBox("A ring of mulch round each")
     box.setAccessibleName("A ring of mulch round each plant placed")
-    box.setToolTip("Plants you place get a ring of wood chips round them, "
-                   "drawn on the map and in 3D and counted in the mulch to "
-                   "buy. Off until ticked.")
+    box.setToolTip(
+        "Puts a ring of wood chips round each plant you place, and counts "
+        "it in the mulch to buy.")
     on = placing_on()
     box.setChecked(on)
     store_for(main).mulch_new_plants = on

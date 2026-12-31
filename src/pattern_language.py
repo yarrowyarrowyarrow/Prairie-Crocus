@@ -5,12 +5,15 @@ Design principle P1 (a generative pattern language — communities as reusable,
 site-responsive patterns) and P7 (generalist knowledge: the architect's pattern
 language carried into ecological design) — see docs/DESIGN_PHILOSOPHY.md.
 
-A plant community is presented the way *A Pattern Language* presents a pattern:
+A plant community is a pattern in the sense of *A Pattern Language*: a place it
+suits, and what the plants do there. The card says it in two lines (V5.28, F566):
 
-    Problem → Context → Forces → Solution → Related patterns
+    Good for → How it works → Related communities
 
-The editorial halves (problem / context / forces / solution) are *authored* and
-stored on the ``polycultures`` row (seeded in :mod:`src.db.polycultures`). The
+Until then it was Problem, Context, Forces and Solution, four paragraphs of a
+textbook's form. A ready-made community's two are ``context`` and ``solution``
+on its row (``data/community_words.json``); one a person wrote or was sent may
+hold all four, and the card says every word of them under the two headings. The
 *measured* halves — the site envelope (sun, moisture, ecoregion, zone, size) and
 the ecological forces (keystone / host / food-web / bloom / nitrogen) — are
 derived **here, live, from the member plants**, so they stay true as the
@@ -61,15 +64,6 @@ _MONTH_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def _first_sentence(text: str) -> str:
-    """First sentence of ``text`` (fallback when no authored problem exists)."""
-    text = (text or "").strip()
-    if not text:
-        return ""
-    idx = text.find(". ")
-    return text[:idx + 1] if idx != -1 else text
-
-
 def _range_phrase(values: set, order: list, labels: dict) -> str:
     """Compress a set of ordinal values into a 'low to high' phrase."""
     present = [v for v in order if v in values]
@@ -118,7 +112,7 @@ def _context_facts(plant_rows: list, footprint_m: float) -> list[str]:
         facts.append(zone)
 
     if footprint_m and footprint_m > 0:
-        facts.append(f"~{footprint_m:.0f} m across" if footprint_m >= 1.5
+        facts.append(f"about {footprint_m:.0f} m across" if footprint_m >= 1.5
                      else "small patch")
 
     heights = [float(r["mature_height_meters"]) for r in plant_rows
@@ -126,7 +120,7 @@ def _context_facts(plant_rows: list, footprint_m: float) -> list[str]:
     if heights:
         tall = max(heights)
         facts.append(f"to {tall:.0f} m tall" if tall >= 1.5
-                     else "stays low (<1.5 m)")
+                     else "under 1.5 m tall")
 
     from src import design_native
     natives = [r for r in plant_rows if design_native.is_native(r)]
@@ -185,29 +179,25 @@ def _forces_facts(members: list, *, connection=None) -> list[str]:
 
     if hs is not None:
         if hs.keystone_species:
-            facts.append(f"{len(hs.keystone_species)} keystone "
-                         f"species anchor the food web")
+            facts.append(f"{len(hs.keystone_species)} keystone plant"
+                         f"{'s' if len(hs.keystone_species) != 1 else ''}")
         fw = hs.food_web or {}
         status = fw.get("status")
         if status == "complete":
-            facts.append("hosts caterpillars and the birds that eat them "
-                         "(food web complete)")
+            facts.append("feeds caterpillars, and the birds that eat them")
         elif status == "no_birds":
-            n = fw.get("n_caterpillars") or len(hs.host_species)
-            facts.append(f"hosts caterpillars ({n} species) but little bird "
-                         f"food yet")
+            facts.append("feeds caterpillars, but little for birds yet")
         elif status == "no_hosts":
-            facts.append("feeds birds but no caterpillar host plants yet")
+            facts.append("feeds birds, but no caterpillars yet")
         span = _month_span(hs.bloom_months)
         if span:
             gap = " (with gaps)" if hs.gap_months else ""
-            facts.append(f"nectar {span}{gap}")
+            facts.append(f"in flower {span}{gap}")
         if len(hs.layers_present) >= 3:
-            facts.append(f"{len(hs.layers_present)} vegetation layers")
+            facts.append(f"{len(hs.layers_present)} layers of plants")
 
     if n_fix:
-        facts.append(f"{n_fix} nitrogen-fixer{'s' if n_fix != 1 else ''} "
-                     f"feed{'s' if n_fix == 1 else ''} the planting")
+        facts.append(f"{n_fix} fix{'es' if n_fix == 1 else ''} nitrogen")
     return facts
 
 
@@ -230,7 +220,7 @@ def _related(polyculture: dict, all_communities: Optional[list]) -> list[dict]:
         if c.get("parent_id") == me:
             relation = "Variation"
         elif parent_id is not None and cid == parent_id:
-            relation = "Base pattern"
+            relation = "Base community"
         elif parent_id is not None and c.get("parent_id") == parent_id:
             relation = "Variation"
         elif center is not None and c.get("center_plant_id") == center:
@@ -254,8 +244,8 @@ def build_pattern(polyculture: dict, *,
     ``get_all_polycultures(top_level_only=False)`` list) drives the related
     patterns; ``get_plant`` is injectable for tests.
 
-    Returns a dict with the five sections plus the derived ``context_facts`` and
-    ``forces_facts`` lists and ``related``.
+    Returns the authored texts, the description (``about``) of one that has
+    none, the derived ``context_facts`` and ``forces_facts``, and ``related``.
     """
     if get_plant is None:
         from src.db.plants import get_plant as _gp
@@ -279,19 +269,18 @@ def build_pattern(polyculture: dict, *,
     except Exception:  # noqa: BLE001
         footprint = 0.0
 
-    problem = (polyculture.get("problem") or "").strip() or _first_sentence(description)
-    solution = (polyculture.get("solution") or "").strip() or description
-
     return {
         "id": polyculture.get("id"),
         "name": polyculture.get("name") or "—",
         "center": polyculture.get("center_plant_name") or "",
-        "problem": problem,
+        "about": "" if any((polyculture.get(k) or "").strip() for k in (
+            "problem", "context", "forces", "solution")) else description,
+        "problem": (polyculture.get("problem") or "").strip(),
         "context": (polyculture.get("context") or "").strip(),
         "context_facts": _context_facts(plant_rows, footprint),
         "forces": (polyculture.get("forces") or "").strip(),
         "forces_facts": _forces_facts(members, connection=connection),
-        "solution": solution,
+        "solution": (polyculture.get("solution") or "").strip(),
         "n_members": len(members),
         "related": _related(polyculture, all_communities),
     }
@@ -325,7 +314,7 @@ def pattern_card_html(pattern: dict, *, include_header: bool = True) -> str:
 
     ``include_header`` controls the leading name + "Anchored on …" line. The GUI
     shows those separately above the members list and passes ``False`` so the
-    card starts at Problem; the default ``True`` keeps the standalone card (e.g.
+    card starts at *Good for*; the default ``True`` keeps the standalone card (e.g.
     a future PDF export) and the existing tests intact."""
     out: list[str] = []
     if include_header:
@@ -337,14 +326,16 @@ def pattern_card_html(pattern: dict, *, include_header: bool = True) -> str:
                        f'font-size:12px;">Anchored on {html.escape(center)} · '
                        f'{pattern.get("n_members", 0)} plants</p>')
 
-    out.append(_section_html("Problem", pattern.get("problem", "")))
-    out.append(_section_html("Context (Where & When to Plant)",
-                             pattern.get("context", ""),
-                             _facts_html(pattern.get("context_facts") or [])))
-    out.append(_section_html("Forces (Why These Plants Work Together)",
-                             pattern.get("forces", ""),
-                             _facts_html(pattern.get("forces_facts") or [])))
-    out.append(_section_html("Solution", pattern.get("solution", "")))
+    if pattern.get("about"):
+        out.append(f'<p style="margin:1px 0;">{html.escape(pattern["about"])}'
+                   '</p>')
+    for heading, first, then, facts in (
+            ("Good for", "problem", "context", "context_facts"),
+            ("How it works", "forces", "solution", "forces_facts")):
+        said = " ".join(filter(None, (pattern.get(first), pattern.get(then))))
+        known = pattern.get(facts) or []
+        if said or known:
+            out.append(_section_html(heading, said, _facts_html(known)))
 
     related = pattern.get("related") or []
     if related:
@@ -355,6 +346,6 @@ def pattern_card_html(pattern: dict, *, include_header: bool = True) -> str:
             f'({html.escape(r["relation"])})</span>'
             for r in related
         )
-        out.append(_section_html("Related patterns", ""))
+        out.append(_section_html("Related communities", ""))
         out.append(f'<p style="margin:1px 0;">{links}</p>')
     return "".join(out)

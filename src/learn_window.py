@@ -74,7 +74,7 @@ class LearnStudioWindow(QWidget):
         is that walk, not "your design" (V3.41); with nothing planted there is
         no such landscape, and they talk about the walk as it grows (V5.09)."""
         name = f"{APP_NAME}: {TITLES[self.page]}"
-        self.setWindowTitle(f"{name} — {title}" if title else name)
+        self.setWindowTitle(f"{name} ({title})" if title else name)
         planted = ("The walk you planted in" + (f": {title}" if title else "")
                    if plants else "")
         self.panel._lesson_track.set_here(planted, walk=title)

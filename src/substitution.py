@@ -313,9 +313,9 @@ def swap_line(original_name: str, swap: Swap) -> str:
     required: the gain alone is a sales pitch, and the loss alone would stop
     somebody making a substitution that is, on balance, fine.
     """
-    parts = [f"{swap.common_name} for {original_name} "]
+    parts = [f"{swap.common_name} for {original_name}"]
     if swap.original_total:
-        parts.append(f"— keeps {swap.kept} of {swap.original_total} "
+        parts.append(f": keeps {swap.kept} of {swap.original_total} "
                      f"supported species")
         if swap.lost:
             shown = ", ".join(swap.lost[:2])
@@ -324,7 +324,7 @@ def swap_line(original_name: str, swap: Swap) -> str:
     else:
         # Honest about the reason there is no comparison to report, rather than
         # printing "keeps 0 of 0" as though that were a finding.
-        parts.append("— no wildlife relationships are recorded for "
+        parts.append(": nothing is recorded as eating "
                      f"{original_name}, so there is nothing to compare")
     if swap.gained:
         parts.append(f". Adds {swap.gained}")

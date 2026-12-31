@@ -47,7 +47,7 @@ WIND_POLLINATED_TYPES = frozenset({"grass", "sedge", "rush"})
 #: its species: "three species" of orange was five once the owner looked.
 COLOURS: tuple = (
     ("white",  "White",            "#f2f2ea",
-     "Clean white — the moon-garden palette."),
+     "Clean white. The moon-garden palette."),
     ("cream",  "Cream",            "#ece6c8",
      "Greenish- or yellowish-white."),
     ("yellow", "Yellow",           "#f2c11e",
@@ -68,7 +68,7 @@ COLOURS: tuple = (
      "Dark browns and bronzes."),
     ("straw",  "Straw / green (grasses & sedges)", "#cbbd80",
      "Grasses, sedges and rushes. Wind-pollinated, so this is the colour of "
-     "the seed head, not of a flower — the texture you design with, not a "
+     "the seed head, not of a flower: the texture you design with, not a "
      "bloom you notice."),
 )
 

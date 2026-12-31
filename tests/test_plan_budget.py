@@ -271,7 +271,7 @@ class WholePlans(unittest.TestCase):
         notes = _notes(_plan(300.0, self.BED))
         self.assertIn("cover_short", notes)
         said = " ".join(could_not(list(notes.values())))
-        self.assertIn("that is what your budget buys", said)
+        self.assertIn("That is what your budget buys", said)
         self.assertNotIn("cover_short", _notes(_plan(5000.0, self.BED)))
 
 

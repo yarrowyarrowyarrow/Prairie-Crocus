@@ -180,9 +180,8 @@ class PlantingYears(Card):
         move.setBuddy(self.move_year)
         self.move_button = action("Move")
         self.move_button.setToolTip(
-            "Select plants, beds or things on the map first (click one, or "
-            "hold Shift and drag a box), then move them to the year that "
-            "suits the work.")
+            "First select plants, beds or things on the map. Hold Shift "
+            "and drag a box to select several.")
         self.move_button.clicked.connect(
             lambda: ask_move(self._main, self.move_year.value()))
         self._move_row = _line(move, self.move_year, self.move_button)

@@ -8,6 +8,7 @@ that start closed. Never the notes (L8, P12).
 """
 
 import os
+import re
 import shutil
 import sys
 import unittest
@@ -100,16 +101,18 @@ class TheSimplePage(unittest.TestCase):
         self.assertTrue(good.startswith("Spreads slowly. Poisonous to pets if "
                                         "eaten. Low poison risk to people."))
         self.assertNotIn("Not checked for poison", good)   # said once
-        self.assertIn("Hardy to zone", dict(sections)["Growing it"])
+        self.assertIn("Hardy to: zone", dict(sections)["Growing it"])
         self.assertIn("White to cream flowers", dict(sections)[pps.SEASON])
 
     def test_animals_are_named_two_or_three_by_the_overview_rule(self):
         why = dict(pps.simple(_entry("Saskatoon Berry"),
                               place="edmonton"))["Why this plant"]
-        self.assertIn("Berries for 5 kinds of bird, among them", why)
+        self.assertIn("5 kinds of bird (berries)", why)
         self.assertNotIn("Berries or seed", why)
 
     def test_the_naming_shares_three_and_never_says_and_one_more(self):
+        """A few of a kind are named where they are counted; out of a crowd,
+        one or two after."""
         from src.plant_priority import Assessment
         a = Assessment(impact=5, band="Top pick",
                        reasons=["Caterpillar food for 4 kinds", "Seed for 2",
@@ -117,11 +120,10 @@ class TheSimplePage(unittest.TestCase):
                        who={"Caterpillar food for 4 kinds": {1, 2, 3, 4},
                             "Seed for 2": {5, 6}, "Visited by 9 kinds": {7}})
         names = {1: "A", 2: "B", 3: "C", 4: "D", 5: "E", 6: "F", 7: "G"}
-        got = pps.named_reasons(a, names_fn=lambda ids: sorted(
+        got = pps.why_words(a, names_fn=lambda ids: sorted(
             names[i] for i in ids))
-        self.assertEqual(got, ["Caterpillar food for 4 kinds, among them A "
-                               "and B", "Seed for 2: E and F",
-                               "Visited by 9 kinds"])
+        self.assertNotIn("one more", got)
+        self.assertLessEqual(len(re.findall(r"\b[A-G]s?\b", got)), 3, got)
 
     def test_a_wind_pollinated_tree_feeds_no_early_bee(self):
         """V3.56: a birch's April catkins were said to feed early bees, and

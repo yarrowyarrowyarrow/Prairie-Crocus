@@ -23,7 +23,7 @@ def on_export_order_file(main) -> None:
     if not placed:
         QMessageBox.information(
             main, "Nothing to order",
-            "Place some plants first — an order file of nothing is not much "
+            "Place some plants first. An order file of nothing is not much "
             "use to a nursery.")
         return
 
@@ -47,5 +47,5 @@ def on_export_order_file(main) -> None:
     main.statusBar().showMessage(
         f"Order file saved: {qty} plant{'s' if qty != 1 else ''} of "
         f"{len(lines)} kind{'s' if len(lines) != 1 else ''}, about "
-        f"{sourcing.about_cost(low, high)}, grouped by where to buy them — "
+        f"{sourcing.about_cost(low, high)}, grouped by where to buy them: "
         f"{path}", 8000)

@@ -223,7 +223,7 @@ class TestTheSentence(unittest.TestCase):
                         price_low=1.0, price_high=2.0, availability="",
                         bloom_shift=0)
         line = sub.swap_line("Mystery Plant", swap)
-        self.assertIn("no wildlife relationships are recorded", line)
+        self.assertIn("nothing is recorded as eating", line)
         self.assertNotIn("keeps 0 of 0", line)
 
 

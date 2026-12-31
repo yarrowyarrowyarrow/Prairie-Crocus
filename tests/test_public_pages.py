@@ -143,11 +143,9 @@ class TestThePrivacyWords(unittest.TestCase):
         for name, text in (("README.md", read("README.md")),
                            *((w, release_notes(w)) for w in WORKFLOWS)):
             with self.subTest(name):
-                said = [line for line in text.splitlines()
-                        if services.PRIVACY_TITLE in line]
-                self.assertEqual(len(said), 1)
-                self.assertTrue(
-                    said[0].startswith(self.TOLD + " "),
+                self.assertEqual(text.count(services.PRIVACY_TITLE), 1)
+                self.assertIn(
+                    self.TOLD, text,
                     f"{name}'s privacy words are not services.PRIVACY's: the "
                     "owner approved one set, so change every copy or none")
 

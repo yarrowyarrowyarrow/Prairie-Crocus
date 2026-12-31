@@ -227,11 +227,11 @@ class MainToolbar(QToolBar):
         self._act_select = QAction("⬚ Select", self)
         self._act_select.setCheckable(True)
         self._act_select.setStatusTip(
-            "Drag a box to select plants, beds, outlines…")
+            "Drag a box on the map to select what is inside it")
         self._act_select.setToolTip(
-            "Drag a box on the map to select everything inside it (plants, beds,\n"
-            "outlines). Then drag the selection to move it, or press Delete.\n"
-            "Shift+drag works any time too.")
+            "Drag a box to select what is inside it. Then drag it to move "
+            "it, or press Delete.\n"
+            "Shift+drag works any time.")
         self._act_select.triggered.connect(self._on_select_toggled)
         self.addAction(self._act_select)
 
@@ -256,7 +256,7 @@ class MainToolbar(QToolBar):
         self._act_undo = QAction("⤺ Undo", self)
         self._act_undo.setStatusTip("Undo the last action (Ctrl+Z)")
         self._act_undo.setToolTip(
-            "Undo the last action — placements, removals, edits, imports and\n"
+            "Undo the last action: placements, removals, edits, imports and\n"
             "overlay toggles (Ctrl+Z)."
         )
         self._act_undo.setEnabled(False)

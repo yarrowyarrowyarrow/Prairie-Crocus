@@ -140,10 +140,10 @@ def at_year(year: int, placed: list, get_plant: Callable) -> Year:
 
     total = len(placed)
     if year == 0:
-        summary = "Planting day — all plants at initial size."
+        summary = "Planting day. All plants at initial size."
     else:
         pct = int(mature / max(1, total) * 100)
-        summary = (f"Year {year} — {restoration_stage(year)}: "
+        summary = (f"Year {year}: {restoration_stage(year)}: "
                    f"{mature}/{total} plants at maturity ({pct}%).")
         if by_both != by_either:
             # Not two counts, which can agree while naming other plants (a

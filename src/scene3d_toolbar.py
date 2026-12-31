@@ -147,11 +147,11 @@ class Scene3DToolBar(NamedGroups, QWidget):
         # flowers are the 3D window's, which knows the design; here they are
         # equal until a caller lays a track (``set_month_track``).
         self._year = StepSlider(time_track.YEAR_TRACK, int(year))
-        self._year.setToolTip("Watch it grow — drag to a future year")
+        self._year.setToolTip("Watch it grow: drag to a future year")
         self._year_lbl = QLabel()
 
         self._month = StepSlider(time_track.month_track({}), int(month))
-        self._month.setToolTip("Season — shifts foliage colour and the sun")
+        self._month.setToolTip("Season: shifts foliage colour and the sun")
         self._month_lbl = QLabel()
 
         self._hour = QSlider(Qt.Orientation.Horizontal)
@@ -160,7 +160,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._hour.setRange(0, 23)
         self._hour.setValue(int(hour))
         self._hour.setToolTip(
-            "Time of day — drives the sun; drag past dusk for a moonlit night "
+            "Time of day: drives the sun; drag past dusk for a moonlit night "
             "(moths, bats and glowing blooms)")
         self._hour_lbl = QLabel()
 
@@ -187,11 +187,9 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._detail = QComboBox()
         self._detail.addItems(DETAIL_LABELS)
         self._detail.setToolTip(
-            "Stylised — faceted low-poly plants: a clear diagram of the "
-            "planting, and by far the fastest\n"
-            "Balanced — the built-in geometry\n"
-            "Lifelike — the full modelled library: real leaves, bark grain "
-            "and each plant's own shape")
+            "Stylised: simple shapes, the fastest\n"
+            "Balanced: some detail\n"
+            "Lifelike: real leaves and bark, the slowest")
         self._detail.setCurrentIndex(self.stored_detail())
         self._detail.currentIndexChanged.connect(self._on_detail)
         row.addWidget(self._label("Detail:"))
@@ -210,8 +208,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._walk_btn = QPushButton("🚶 Walk")
         self._walk_btn.setCheckable(True)
         self._walk_btn.setToolTip(
-            "Stroll through in third person — WASD/arrows to walk, "
-            "right-drag to look around — and meet the creatures the plants "
+            "Stroll through in third person: WASD/arrows to walk, "
+            "right-drag to look around, and meet the creatures the plants "
             "support. Toggle off for the overview.")
         self._walk_btn.toggled.connect(self.walk_toggled.emit)
         row.addWidget(self._walk_btn)
@@ -219,7 +217,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._id_btn = QPushButton("🔎 Identify")
         self._id_btn.setCheckable(True)
         self._id_btn.setToolTip(
-            "Label every creature and list who lives here — the wildlife the "
+            "Label every creature and list who lives here: the wildlife the "
             "plants support, without having to hover.")
         self._id_btn.toggled.connect(self.identify_toggled.emit)
         row.addWidget(self._id_btn)

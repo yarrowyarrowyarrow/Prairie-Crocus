@@ -648,12 +648,12 @@ def check_companion_spacing(placed_plants: list,
                 nb = names.get(other_id, "?")
                 if rel_type == "friends" and dist > combined * 3:
                     warnings.append(
-                        f"{na} and {nb} are companion plants — consider "
+                        f"{na} and {nb} are companion plants. Consider "
                         "moving them closer together."
                     )
                 elif rel_type == "enemies" and dist < combined:
                     warnings.append(
-                        f"{na} and {nb} inhibit each other — consider "
+                        f"{na} and {nb} inhibit each other. Consider "
                         "separating them further."
                     )
     return warnings

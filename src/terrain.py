@@ -206,7 +206,7 @@ def validate_bbox(bbox: dict, resolution_m: float) -> Optional[str]:
     """Return an error string if the bbox would be too costly, else None."""
     width_m, height_m = bbox_size_m(bbox)
     if width_m <= 0 or height_m <= 0:
-        return "Empty area — drag a rectangle on the map."
+        return "Empty area. Drag a rectangle on the map."
     if max(width_m, height_m) > _MAX_BBOX_M:
         return (
             f"Area too large ({max(width_m, height_m):.0f} m on a side). "
@@ -372,7 +372,7 @@ def lookup_point_elevation_edmonton(
             "slope_pct":   None, "slope_deg": None,
             "aspect_deg":  None, "aspect":   "—",
             "sample_m":    sample_m,
-            "source":      "City of Edmonton — 0.5 m LiDAR (offline IDW, centre only)",
+            "source":      "City of Edmonton: 0.5 m LiDAR (offline IDW, centre only)",
         }
 
     dz_dx = (e - w) / (2.0 * sample_m)
@@ -396,7 +396,7 @@ def lookup_point_elevation_edmonton(
         "aspect_deg":  aspect_deg,
         "aspect":      aspect,
         "sample_m":    sample_m,
-        "source":      "City of Edmonton — 0.5 m LiDAR (offline IDW)",
+        "source":      "City of Edmonton: 0.5 m LiDAR (offline IDW)",
     }
 
 
@@ -934,7 +934,7 @@ _MS_CASES = {
 CONTOUR_GRID_M = 3.0
 #: What a grid read from the City's contours says it is (V3.83: read by
 #: ``site_heights`` too, which may not name the place itself).
-CONTOUR_GRID_SOURCE = "City of Edmonton — LiDAR contours"
+CONTOUR_GRID_SOURCE = "City of Edmonton: LiDAR contours"
 CONTOUR_REACH_M = 80.0
 LIDAR_GRID_M = 2.0
 COARSE_GRID_M = 15.0
@@ -1359,7 +1359,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
                  "segments":   [f["coords"]]}
                 for f in edm
             ]
-            source = "City of Edmonton — Contour Lines 3TM (0.5 m LiDAR)"
+            source = "City of Edmonton: Contour Lines 3TM (0.5 m LiDAR)"
             elevs = [c["elevation_m"] for c in contours]
             stats["min_elev"] = min(elevs)
             stats["max_elev"] = max(elevs)
@@ -1407,7 +1407,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
                 used_res = resolution_m
             if elev is None:
                 warnings.append(
-                    "Open-Meteo elevation unreachable — try again, or pick a "
+                    "Open-Meteo elevation unreachable. Try again, or pick a "
                     "smaller area."
                 )
             else:

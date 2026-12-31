@@ -357,7 +357,7 @@ class OnThisDesignPanel(QWidget):
             n_mem = member_counts[name]
             line = self._group_line(species[name]) if species[name] else ""
             item = QListWidgetItem(
-                f"{name}  — {n_inst} instance{'s' if n_inst != 1 else ''}"
+                f"{name}: {n_inst} instance{'s' if n_inst != 1 else ''}"
                 f", {n_mem} member{'s' if n_mem != 1 else ''}"
                 + (f"\n{line}" if line else "")
             )

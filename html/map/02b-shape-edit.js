@@ -64,7 +64,7 @@
         : (sh.areaM2 / 10000).toFixed(2) + ' ha';
       return '<b>' + escH(sh.label || sh.words || sh.shapeType) + '</b><br>' +
         '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(size) +
-        (sh.heightM > 0 ? '<br>Casts shade — ' + escH(String(sh.heightM)) + ' m tall' : '') +
+        (sh.heightM > 0 ? '<br>Casts shade, ' + escH(String(sh.heightM)) + ' m tall' : '') +
         (sh.note ? '<br>' + escH(sh.note) : '') +
         '<br>Click to edit outline · right-click for more</span>';
     }

@@ -41,7 +41,7 @@ CATEGORIES: tuple[tuple[str, str, str, str], ...] = (
     ("broken", "Something's broken", "bug",
      "What happened, and what did you expect instead?"),
     ("liked", "Something I liked", "praise",
-     "What worked well? (Useful — it says what not to change.)"),
+     "What worked well? (Useful. It says what not to change.)"),
 )
 
 _TITLES = {

@@ -55,52 +55,31 @@ def _counts() -> dict:
         return {}
 
 
-def _body_html() -> str:
-    from src.citations import all_sources, format_citation, disclaimer
-
+def _lead_html() -> str:
+    """What the window says before anything is opened (V5.28: it was 1,754
+    words, a page about the build among them)."""
     c = _counts()
-    parts = [
-        f"<h3>Where {APP_NAME}'s data comes from</h3>",
-        "<p>Two different questions, answered separately below: whether the "
-        "ecological claims are real, and whether the material is ours to give "
-        "you.</p>",
-    ]
-
+    said = ""
     if c:
-        parts.append(
-            "<h4>What is in the catalogue</h4><ul>"
-            f"<li>{c['plants']} plants, {c['fauna']} animals</li>"
-            f"<li><b>{c['documented']}</b> plant↔animal relationships from "
-            "published records, each citing a work listed below</li>"
-            f"<li><b>{c['derived']}</b> further relationships <i>derived</i> "
-            "from host records published at genus level — real claims, shown "
-            "as inferred rather than recorded, and never counted in the "
-            "Habitat Value Score</li>"
-            f"<li>{c['photos']} plant photographs, every one carrying its "
-            "photographer's credit and licence</li></ul>")
+        said = (f"<p>{c['plants']} plants and {c['fauna']:,} animals. "
+                f"{c['documented']:,} links between them come from published "
+                f"records, and {c['derived']:,} more are worked out from "
+                "records for a plant's wider group. These are marked as "
+                "such.</p>")
+    return said + (
+        "<p>Nothing here has been checked in your yard. Ask someone local "
+        "before you eat anything, or plant near children or livestock.</p>")
 
-    parts.append(
-        "<h4>How confident each claim is</h4>"
-        "<p>Every relationship carries one of three labels, and the app never "
-        "blurs them:</p><ul>"
-        "<li><b>Documented</b> — a record in the literature, with a citation.</li>"
-        "<li><b>Recorded</b> — in our catalogue, but no one cited a source. "
-        "Most companion-planting pairings are here. Treat them as folklore "
-        "worth trying, not evidence.</li>"
-        "<li><b>Derived</b> — computed by this app from a broader published "
-        "record, shown dashed on the relationship web, and carrying a "
-        "confidence band rather than a number we cannot justify.</li></ul>")
 
-    parts.append("<h4>Photographs</h4>"
-                 "<p>Every photograph is Creative Commons licensed (CC0, "
-                 "CC&nbsp;BY or CC&nbsp;BY-SA), shown with its photographer's "
-                 "credit. A photo without a credit fails our build — it is a "
-                 "hard error, not a reminder.</p>")
+def _works_html() -> str:
+    from src.citations import all_sources, disclaimer, format_citation
 
-    parts.append("<h4>The works the ecological data cites</h4>")
+    parts = []
     grouped: dict = {}
+    unnamed = False
     for rec in all_sources():
         if (rec.get("kind") or "") == "NOT_A_WORK":
+            unnamed = True
             continue
         grouped.setdefault((rec.get("covers") or "other"), []).append(rec)
     label = {"lepidoptera": "Butterflies &amp; moths", "bees": "Bees",
@@ -112,51 +91,47 @@ def _body_html() -> str:
         for rec in grouped[covers]:
             parts.append(f"<li>{format_citation(rec['key'])}</li>")
         parts.append("</ul>")
-
+    if unnamed:
+        parts.append("<p>A few links name no work, and are marked "
+                     "unattributed.</p>")
     parts.append(f"<p><i>{disclaimer()}</i></p>")
+    return "".join(parts)
 
+
+def _services_html() -> str:
     # FN-5 (V3.31): every service the app asks, credited as each asks, and
     # what it is sent (src/services.py, which a test holds to the code).
     from src.services import SERVICES, privacy_html
-    parts.append("<h4>Services the app asks while you use it</h4><ul>")
+    parts = [f"<p>{privacy_html()}</p><ul>"]
     for s in SERVICES:
         credit = f" <i>{html.escape(s.credit)}</i>." if s.credit else ""
         parts.append(f"<li><b>{html.escape(s.name)}</b>: "
                      f"{html.escape(s.used_for)}.{credit} Sent: "
                      f"{html.escape(s.sent)}.</li>")
-    parts.append(f"</ul><p>{privacy_html()}</p>")
-
-    placeholders = [r for r in all_sources()
-                    if (r.get("kind") or "") == "NOT_A_WORK"]
-    if placeholders:
-        parts.append(
-            "<h4>What we cannot yet attribute</h4>"
-            "<p>A small number of relationships were seeded without naming a "
-            "specific work. Rather than quietly attach them to a nearby "
-            "citation, they are held separately and shown as unattributed "
-            "wherever they appear. Re-sourcing them is open work.</p>")
-
-    parts.append(
-        "<h4>What this does not claim</h4>"
-        "<p>Nothing here has been verified against a herbarium specimen or a "
-        "field survey of your site, and no plant list is a substitute for "
-        "local advice — especially for anything you intend to eat, or plant "
-        "near livestock or children. Toxicity ratings carry their own sources "
-        "and should be checked against them.</p>"
-        "<p>The full written position, including the copyright reasoning "
-        "behind reading facts out of a flora, is in "
-        "<code>docs/DATA_SOURCES.md</code>, with coverage and gap numbers in "
-        "<code>docs/DATA_AUDIT.md</code>.</p>")
-    return "".join(parts)
+    return "".join(parts) + "</ul>"
 
 
-def show_data_sources(parent=None):
-    """Open the data-provenance dialog."""
-    dlg = QDialog(parent)
-    dlg.setWindowTitle(f"Where {APP_NAME}'s data comes from")
-    window_place.fit(dlg, 680, 620)
+def _photos_html() -> str:
+    n = _counts().get("photos")
+    return ((f"<p>{n} of the plants have a photograph. " if n else "<p>")
+            + "Each is Creative Commons (CC0, CC&nbsp;BY or CC&nbsp;BY-SA) "
+              "and shown with its photographer's name.</p>")
 
-    body = QLabel(_body_html())
+
+#: ``(the line that opens it, its words)``, closed when the window opens.
+FOLDS = (("The works cited", _works_html),
+         ("Services and what they are sent", _services_html),
+         ("Photographs", _photos_html))
+
+
+def _body_html() -> str:
+    """Everything the window holds, opened or not."""
+    return _lead_html() + "".join(
+        f"<h4>{title}</h4>{words()}" for title, words in FOLDS)
+
+
+def _label(words: str) -> QLabel:
+    body = QLabel(words)
     body.setWordWrap(True)
     body.setTextFormat(Qt.TextFormat.RichText)
     body.setTextInteractionFlags(
@@ -164,11 +139,22 @@ def show_data_sources(parent=None):
     body.setOpenExternalLinks(True)
     body.setAlignment(Qt.AlignmentFlag.AlignTop)
     body.setContentsMargins(4, 4, 12, 4)
+    return body
+
+
+def show_data_sources(parent=None):
+    """Open the data-provenance dialog."""
+    dlg = QDialog(parent)
+    dlg.setWindowTitle(f"Where {APP_NAME}'s data comes from")
+    window_place.fit(dlg, 620, 480)
 
     holder = QWidget()
     inner = QVBoxLayout(holder)
     inner.setContentsMargins(0, 0, 0, 0)
-    inner.addWidget(body)
+    inner.addWidget(_label(_lead_html()))
+    from src.design_cards import Fold
+    for title, words in FOLDS:
+        inner.addWidget(Fold(title, _label(words())))
     inner.addStretch(1)
 
     scroll = QScrollArea()

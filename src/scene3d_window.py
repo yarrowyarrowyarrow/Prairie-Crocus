@@ -166,10 +166,10 @@ class Scene3DWindow(QWidget):
         self._month.stepped.connect(self._on_controls_changed)
         self._hour.valueChanged.connect(self._on_controls_changed)
 
-        self._year.setToolTip("Watch the design grow — drag to a future year")
-        self._month.setToolTip("Season — shifts foliage colour and the sun")
+        self._year.setToolTip("Watch the design grow: drag to a future year")
+        self._month.setToolTip("Season: shifts foliage colour and the sun")
         self._hour.setToolTip(
-            "Time of day — drives the sun; drag past dusk for a moonlit night "
+            "Time of day: drives the sun; drag past dusk for a moonlit night "
             "(moths, bats and glowing blooms)")
         for slider, name in ((self._year, "Year"),
                              (self._month, "Time of year"),
@@ -200,11 +200,9 @@ class Scene3DWindow(QWidget):
         self._detail = QComboBox()
         self._detail.addItems(_DETAIL_LABELS)
         self._detail.setToolTip(
-            "Stylised — faceted low-poly plants: a clear diagram of the "
-            "planting, and by far the fastest\n"
-            "Balanced — the built-in geometry\n"
-            "Lifelike — the full modelled library: real leaves, bark grain "
-            "and each plant's own shape")
+            "Stylised: simple shapes, the fastest\n"
+            "Balanced: some detail\n"
+            "Lifelike: real leaves and bark, the slowest")
         self._detail.setCurrentIndex(
             max(0, min(2, int(QSettings().value(_DETAIL_KEY, 1)))))
         self._detail.currentIndexChanged.connect(self._on_detail)
@@ -254,9 +252,8 @@ class Scene3DWindow(QWidget):
         # visitors and then all of them (V4.03, src/scene3d_creature_list.py).
         self._bee_combo = QComboBox()
         self._bee_combo.setToolTip(
-            "Choose the bee, butterfly or moth to fly as: first the ones "
-            "recorded near your yard that your plants are food for, the "
-            "ones on the most of your plants first, then all of them")
+            "Choose the bee, butterfly or moth to fly as. The ones "
+            "recorded near you that your plants feed come first.")
         self._bee_combo.setAccessibleName("Fly as")
         self._bee_combo.setMinimumHeight(24)
         self._creature_rows = creatures.rows()
@@ -269,10 +266,8 @@ class Scene3DWindow(QWidget):
         self._tour_btn = QPushButton("🌸 Tour its year")
         self._tour_btn.setCheckable(True)
         self._tour_btn.setToolTip(
-            "Fly a hands-free tour of this creature's months: it visits one "
-            "flower of each kind in bloom, then moves to the next month, and "
-            "says when a month has nothing for it. Toggle off to take back the "
-            "controls.")
+            "Follow it from flower to flower, month by month. Press again to "
+            "stop.")
         self._tour_btn.toggled.connect(self._on_tour)
         self._tour_months: list = []          # flight months of the current creature
         self._tour_timer = None
@@ -284,8 +279,7 @@ class Scene3DWindow(QWidget):
         # flight; the lights are seen from the air, so the flight goes on.
         self._spot_btn = QPushButton("✨ Show its plants")
         self._spot_btn.setToolTip(
-            "Open this creature's card and light its plants in your design, "
-            "a ring on the ground round each; the flight goes on")
+            "Put a ring of light round each plant here that it uses.")
         self._spot_btn.clicked.connect(
             lambda _c=False: garden_flow.show_its_plants(self))
 
@@ -295,10 +289,8 @@ class Scene3DWindow(QWidget):
         self._fly_btn = QPushButton("🎬 Flyover")
         self._fly_btn.setCheckable(True)
         self._fly_btn.setToolTip(
-            "Play a cinematic tour: watch the design grow year by year, the "
-            "seasons turn, a summer shower run off the roof (when the house "
-            "has downspouts), and night fall — with the camera orbiting. "
-            "Toggle off to take back the controls.")
+            "Watch the yard grow through the years and seasons. Press again "
+            "to stop.")
         self._fly_btn.toggled.connect(self._on_flyover)
         self._fly_timer = None
         self._fly_frames: list = []
