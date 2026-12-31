@@ -8,6 +8,7 @@ MapWidget methods below, which build their JS via the typed builders in
 point, add a builder there and a thin method here.
 """
 
+import json
 import os
 import sys
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSlot, pyqtSignal, QUrl, QTimer
@@ -16,9 +17,10 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebEngineCore import QWebEngineSettings, QWebEnginePage
 from PyQt6.QtWebChannel import QWebChannel
 
-from src import map_js
-from src.resources import resource_path
+from src import map_js, web_assets
+from src.web_page import GuardedPage, inject_channel_script
 from src.settings import get_mapbox_token
+from src.timeline_growth import full_widths
 
 
 def _dbg(msg: str) -> None:
@@ -51,11 +53,17 @@ def _err(msg: str) -> None:
         pass
 
 
+def _read(text: str):
+    """What the page sent, or ``None`` when it cannot be read."""
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return None
+
+
 class MapBridge(QObject):
-    """
-    Python ↔ JS bridge. Slots are callable from JS; signals notify Python
-    listeners (primarily MainWindow / AppWindow).
-    """
+    """Python ↔ JS bridge: the page calls the slots, the window hears the
+    signals."""
 
     # Emitted when the JS map finishes initialising
     map_ready = pyqtSignal()
@@ -139,7 +147,7 @@ class MapBridge(QObject):
     # Structure signals
     structure_placed = pyqtSignal(str, str, float, float, float)  # structId, name, lat, lng, sizeM
     structure_removed = pyqtSignal(str, str, float, float)        # markerId, structId, lat, lng
-    # Existing tree/building marks are draggable + scroll-resizable (V2.26).
+    # Existing tree/building marks can be dragged and resized (V2.26).
     existing_feature_moved = pyqtSignal(str, str, float, float, float, float)
         # markerId, structId, oldLat, oldLng, newLat, newLng
     existing_feature_resized = pyqtSignal(str, str, float, float, float)
@@ -165,6 +173,7 @@ class MapBridge(QObject):
     shape_removed = pyqtSignal(str)                                 # id
     shape_height_changed = pyqtSignal(str, float)                  # id, heightM
     shape_geom_changed = pyqtSignal(str, list)                     # id, points [[lat,lng],…]
+    area_details = pyqtSignal(str)               # V5.22: what it is made of
 
     # Polyculture removal signal
     polyculture_removed = pyqtSignal(str, float, float)                   # polycultureName, centerLat, centerLng
@@ -200,6 +209,8 @@ class MapBridge(QObject):
     # had sent (V2.98). The map leaves placing on its own (Esc, a finished
     # fill) and Python has to follow; see src/placement_bar_flow.py.
     mode_changed = pyqtSignal(str, int)                   # mode, python_seq
+    # How many corners are down in what is being drawn (src/drawing_flow.py)
+    corners_down = pyqtSignal(int)
 
     # A click on the scale bar switched its units ("km" or "m", F205).
     scale_unit_changed = pyqtSignal(str)
@@ -232,21 +243,15 @@ class MapBridge(QObject):
 
     @pyqtSlot(str, str, str)
     def onBoundaryComplete(self, bid: str, coords_json: str, color: str):
-        import json
-        try:
-            coords = json.loads(coords_json)
+        coords = _read(coords_json)
+        if coords is not None:
             self.boundary_complete.emit(bid, coords, color)
-        except Exception:
-            pass
 
     @pyqtSlot(str, str)
     def onBoundaryGeomChanged(self, bid: str, coords_json: str):
-        import json
-        try:
-            coords = json.loads(coords_json)
+        coords = _read(coords_json)
+        if coords is not None:
             self.boundary_geom_changed.emit(bid, coords)
-        except Exception:
-            pass
 
     @pyqtSlot(str, str, bool, bool, bool)
     def onBoundaryPropsChanged(self, bid: str, color: str, show_lengths: bool,
@@ -260,30 +265,19 @@ class MapBridge(QObject):
 
     @pyqtSlot(str, str)
     def onBoundaryNameRequested(self, ids_json: str, current: str):
-        import json
-        try:
-            ids = [str(i) for i in json.loads(ids_json or "[]")]
-        except Exception:
-            return
+        ids = [str(i) for i in _read(ids_json) or []]
         if ids:
             self.boundary_name_requested.emit(ids, current or "")
 
     @pyqtSlot(str, str)
     def onMeasurementAdded(self, measure_id: str, coords_json: str):
-        import json
-        try:
-            coords = json.loads(coords_json)
-        except Exception:
-            return
-        self.measurement_added.emit(measure_id, coords)
+        coords = _read(coords_json)
+        if coords is not None:
+            self.measurement_added.emit(measure_id, coords)
 
     @pyqtSlot(str)
     def onMeasurementsRemoved(self, ids_json: str):
-        import json
-        try:
-            ids = [str(i) for i in json.loads(ids_json or "[]")]
-        except Exception:
-            return
+        ids = [str(i) for i in _read(ids_json) or []]
         if ids:
             self.measurements_removed.emit(ids)
 
@@ -463,6 +457,10 @@ class MapBridge(QObject):
     def onShapeRemoved(self, shape_id: str):
         self.shape_removed.emit(shape_id)
 
+    @pyqtSlot(str)
+    def onAreaDetails(self, shape_id: str):
+        self.area_details.emit(shape_id)
+
     @pyqtSlot(str, float)
     def onShapeHeightChanged(self, shape_id: str, height_m: float):
         self.shape_height_changed.emit(shape_id, height_m)
@@ -472,12 +470,9 @@ class MapBridge(QObject):
         """A drawn/imported shape's outline was dragged in edit mode — relay the
         new ring so the project geometry (and its shadow) can update. Mirrors
         onBoundaryGeomChanged."""
-        import json
-        try:
-            points = json.loads(points_json)
+        points = _read(points_json)
+        if points is not None:
             self.shape_geom_changed.emit(shape_id, points)
-        except Exception:
-            pass
 
     # ── Contour slots ─────────────────────────────────────────────────────────
 
@@ -485,17 +480,15 @@ class MapBridge(QObject):
     def onContourComplete(self, points_json: str, elevation: float, color: str):
         self.contour_complete.emit(points_json, elevation, color)
 
+    @pyqtSlot(str, float, str)
+    def onContourRemoved(self, points_json: str, elevation: float, color: str):
+        self.contour_removed.emit(points_json, elevation, color)
+
     # ── Polyculture slots ───────────────────────────────────────────────────────────
 
     @pyqtSlot(str, float, float)
     def onPolycultureRemoved(self, polyculture_name: str, center_lat: float, center_lng: float):
         self.polyculture_removed.emit(polyculture_name, center_lat, center_lng)
-
-    # ── Contour removal slot ──────────────────────────────────────────────────
-
-    @pyqtSlot(str, float, str)
-    def onContourRemoved(self, points_json: str, elevation: float, color: str):
-        self.contour_removed.emit(points_json, elevation, color)
 
     # ── Terrain bbox slots ────────────────────────────────────────────────────
 
@@ -513,17 +506,19 @@ class MapBridge(QObject):
     def onModeChanged(self, mode: str, python_seq: int):
         self.mode_changed.emit(mode or "none", int(python_seq))
 
+    @pyqtSlot(int)
+    def onCornersDown(self, n: int):
+        self.corners_down.emit(int(n))
+
     @pyqtSlot(str)
     def onScaleUnitChanged(self, unit: str):
         self.scale_unit_changed.emit("m" if unit == "m" else "km")
 
 
-class _LoggingPage(QWebEnginePage):
-    """QWebEnginePage that forwards every JS console.* + uncaught error to
-    Python stderr. Without this, anything Leaflet/our JS prints or throws
-    is silently swallowed inside the WebEngine sandbox — exactly the
-    "no terminal errors are reported" symptom users hit when the map
-    misbehaves."""
+class _LoggingPage(GuardedPage):
+    """Forwards every JS console.* and uncaught error to Python, which the
+    WebEngine sandbox otherwise swallows; and, as a ``GuardedPage``
+    (src/web_page.py, V4.32), stays on the app's own page."""
 
     _LEVEL = {
         QWebEnginePage.JavaScriptConsoleMessageLevel.InfoMessageLevel:    "info",
@@ -541,11 +536,8 @@ class _LoggingPage(QWebEnginePage):
 
 
 class MapWidget(QWebEngineView):
-    """
-    QWebEngineView subclass that hosts the Leaflet map defined in
-    html/map.html.  Provides helper methods for every JS function so that
-    callers never have to format JS strings themselves.
-    """
+    """The Leaflet map of html/map.html, with a method for each thing asked of
+    it, so that callers never format JS strings themselves."""
 
     #: An analysis overlay was drawn or cleared (V3.19, QF-19): the switches
     #: that change one are offered only while it is on the map
@@ -591,6 +583,7 @@ class MapWidget(QWebEngineView):
         self._channel = QWebChannel(self.page())
         self._channel.registerObject("bridge", self.bridge)
         self.page().setWebChannel(self._channel)
+        inject_channel_script(self.page())     # its qwebchannel.js (V4.40, F353)
         # Cache the most recent map view centre + zoom (updated on every
         # JS moveend). Consumers that need to bias work against "where
         # the user is looking" — currently the address finder — can read
@@ -607,13 +600,11 @@ class MapWidget(QWebEngineView):
         self.is_ready = False
         self.loadStarted.connect(self._on_load_started)
 
-        # Allow the local HTML file to load remote tile/CDN URLs (needed on Windows)
         s = self.page().settings()
-        s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
         s.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
-
-        html_path = resource_path("html", "map.html")
-        self.load(QUrl.fromLocalFile(html_path))
+        # Served as the 3D view is (V4.40, F353): over file://, script in the
+        # map could read the person's files (V4.32); here it reaches html/ only.
+        self.load(QUrl(web_assets.map_url()))
 
     def _on_map_moved(self, lat: float, lng: float, zoom: int):
         self._last_center = (lat, lng)
@@ -622,10 +613,9 @@ class MapWidget(QWebEngineView):
     def _on_load_started(self):
         self.is_ready = False
         self._note_overlay("sun_path", False)       # a new page draws none
-        self._note_overlay("wind", False)
 
     def overlay_shown(self, name: str) -> bool:
-        """Whether the overlay ``"sun_path"`` or ``"wind"`` is drawn now."""
+        """Whether the overlay ``"sun_path"`` is drawn now."""
         return name in self._shown_overlays
 
     def _note_overlay(self, name: str, shown: bool) -> None:
@@ -730,9 +720,8 @@ class MapWidget(QWebEngineView):
 
     def clear_all(self):
         self.run_js(map_js.clear_all())
-        # clearAll takes the sun path and the wind overlay with it (V3.19).
+        # clearAll takes the sun path with it (V3.19).
         self._note_overlay("sun_path", False)
-        self._note_overlay("wind", False)
 
     def set_satellite_visible(self, visible: bool):
         self.run_js(map_js.set_satellite_visible(visible))
@@ -847,9 +836,11 @@ class MapWidget(QWebEngineView):
         _dbg(f"[mapwidget] _do_invalidate -> invalidate_size (size={self.width()}x{self.height()})")
         self.invalidate_size()
 
-    def place_site_pin(self, lat: float, lng: float, label: str = ""):
-        """Place (or move) the property pin without going through the search box."""
-        self.run_js(map_js.place_site_pin(lat, lng, label or ""))
+    def place_site_pin(self, lat: float, lng: float, label: str = "",
+                       quiet: bool = False):
+        """Place (or move) the property pin without the search box. The page says
+        so, and the site's data is asked for, unless ``quiet``."""
+        self.run_js(map_js.place_site_pin(lat, lng, label or "", quiet))
 
     def clear_site_pin(self):
         self.run_js(map_js.clear_site_pin())
@@ -884,7 +875,7 @@ class MapWidget(QWebEngineView):
         self.run_js(map_js.clear_annotations())
 
     def set_canopy_visible(self, visible: bool):
-        self.run_js(map_js.set_canopy_visible(visible))
+        self.run_js(map_js.set_canopy_visible(visible, full_widths() if visible else None))
 
     def set_snap_enabled(self, enabled: bool, grid_size: float = 1.0):
         self.run_js(map_js.set_snap_enabled(enabled, grid_size))
@@ -934,6 +925,10 @@ class MapWidget(QWebEngineView):
     def load_shape(self, shape_def: dict):
         """Load a custom shape from a saved project."""
         self.run_js(map_js.load_shape(shape_def))
+
+    def set_area_note(self, shape_id: str, words: str):
+        """What an area costs, under the pointer (V5.22)."""
+        self.run_js(map_js.set_area_note(shape_id, words))
 
     def set_structures_visible(self, visible: bool):
         self.run_js(map_js.set_structures_visible(visible))
@@ -992,9 +987,10 @@ class MapWidget(QWebEngineView):
         self.run_js(map_js.draw_auto_contours(contours, color, show_labels,
                                               interval_m=interval_m, bbox=bbox))
 
-    def draw_slope_overlay(self, png_data_url: str, bbox: dict, opacity: float):
+    def draw_slope_overlay(self, png_data_url: str, bbox: dict, opacity: float,
+                           key: list = ()):
         """Render the slope ramp PNG as an ImageOverlay. Replaces any existing one."""
-        self.run_js(map_js.draw_slope_overlay(png_data_url, bbox, opacity))
+        self.run_js(map_js.draw_slope_overlay(png_data_url, bbox, opacity, key))
 
     def set_slope_overlay_opacity(self, opacity: float):
         self.run_js(map_js.set_slope_overlay_opacity(opacity))
@@ -1067,6 +1063,9 @@ class MapWidget(QWebEngineView):
     def clear_shade_zones(self):
         self.run_js(map_js.clear_shade_zones())
 
+    def show_ground_picture(self, name: str):
+        self.run_js(map_js.show_ground_picture(name))
+
     def draw_shadow_polygons(self, polygons: list, bbox: dict, opacity: float):
         """Render true-shape shadows as vector polygons (V1.54)."""
         self.run_js(map_js.draw_shadow_polygons(polygons, bbox, opacity))
@@ -1082,13 +1081,11 @@ class MapWidget(QWebEngineView):
         self.run_js(map_js.clear_auto_terrain())
 
     def draw_wind_overlay(self, data: dict):
-        """Draw wind direction arrows and shelter zones."""
+        """Arrows for the wind's direction, over whatever the map shows."""
         self.run_js(map_js.draw_wind_overlay(data))
-        self._note_overlay("wind", True)
 
     def clear_wind_overlay(self):
         self.run_js(map_js.clear_wind_overlay())
-        self._note_overlay("wind", False)
 
     # ── North arrow and scale bar (F205, V3.06) ──────────────────────────────
 
@@ -1207,11 +1204,11 @@ class MapWidget(QWebEngineView):
 
     def set_timeline_year_by_plant_id(self, year: int, pid_factors: dict,
                                       pid_presence: dict | None = None,
-                                      pid_spread: dict | None = None):
-        """Drive the growth-timeline animation (size + succession fade +
-        self-spreader footprint widening)."""
+                                      pid_spread=None, pid_other=None):
+        """Drive the growth-timeline animation (size, succession fade, spread
+        and, V4.21, the growth sources' rings)."""
         self.run_js(map_js.set_timeline_year_by_plant_id(
-            year, pid_factors, pid_presence, pid_spread))
+            year, pid_factors, pid_presence, pid_spread, pid_other))
 
     def toggle_legend(self):
         """Toggle the on-map legend overlay."""

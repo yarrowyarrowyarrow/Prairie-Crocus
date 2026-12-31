@@ -20,6 +20,9 @@ shims, the others stay native.
 
 from __future__ import annotations
 
+from src import status_line
+from src.project import kind_words
+
 
 class ModeController:
     """Status-bar label + simple drawing-mode toggles.
@@ -33,30 +36,31 @@ class ModeController:
         self._main = main_window
 
     def _set_mode_label(self, text: str):
-        self._main._sb_mode.setText(f"Mode: {text}")
+        status_line.show_mode(self._main, text)
 
     def _enter_boundary_mode(self):
         self._main._current_mode = 'boundary'
         self._main.map_widget.set_mode('boundary')
         self._set_mode_label(
-            "Drawing boundary — click to add points, double-click or click first point to close"
+            "Drawing an outline. Click its corners; double-click or click "
+            "the first corner to close it"
         )
 
     def _enter_measure_mode(self):
         self._main._current_mode = 'measure'
         self._main.map_widget.set_mode('measure')
-        self._set_mode_label("Measure — click two points to see distance")
+        self._set_mode_label("Measure. Click two points to see distance")
 
     def _enter_annotate_mode(self):
         self._main._current_mode = 'annotate'
         self._main.map_widget.set_mode('annotate')
-        self._set_mode_label("Annotate — click map to place a note")
+        self._set_mode_label("Annotate. Click map to place a note")
 
     def _enter_select_mode(self):
         self._main._current_mode = 'select'
         self._main.map_widget.set_mode('select')
         self._set_mode_label(
-            "Select — drag a box to select; drag the selection to move it, "
+            "Select. Drag a box to select; drag the selection to move it, "
             "or press Delete"
         )
 
@@ -65,7 +69,7 @@ class ModeController:
         self._main.map_widget.set_mode('fill')
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(
-            "Fill area — click to draw a polygon, double-click to finish; "
+            "Fill area. Click to draw a polygon, double-click to finish; "
             "the plants scatter inside it"
         )
 
@@ -78,12 +82,16 @@ class ModeController:
         # stash for the leaf-off winter-shade model (V2.13).
         self._main._existing_feature_height_m = struct_def.get("height_m")
         self._main._existing_feature_foliage = struct_def.get("tree_foliage")
-        # A tree's kind, said on the Yard tab's Already here (V3.81, F276).
-        self._main._existing_feature_species = struct_def.get("tree_species")
+        # A tree's kind, said on the Yard tab's Already here (V3.81, F276), and
+        # whether it is one to plant (V5.21, F527: src/fruit_trees.py).
+        self._main._existing_feature_kind = {
+            k: struct_def[k] for k in ("tree_species", "to_plant")
+            if struct_def.get(k)}
+        self._main._structure_width_m = struct_def.get("width_m")     # V5.21
         self._main.map_widget.set_structure_mode(struct_def)
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(
-            f"Placing: {struct_def.get('icon', '')} {struct_def.get('name', 'Structure')} — click map, Esc to cancel"
+            f"Placing: {struct_def.get('icon', '')} {struct_def.get('name', 'Structure')}. Click map, Esc to cancel"
         )
 
     def _enter_hedgerow_mode(self, hedge_config: dict):
@@ -95,7 +103,7 @@ class ModeController:
         self._main.map_widget.set_hedgerow_mode(hedge_config)
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(
-            "Drawing a line — click to add points; double-click or click the "
+            "Drawing a line. Click to add points; double-click or click the "
             "last point to finish, or click the first point to close it")
 
     def _enter_shape_mode(self, shape_config: dict):
@@ -106,13 +114,20 @@ class ModeController:
         self._main._tree_canopy_foliage = shape_config.get("tree_foliage")
         # The Yard palette's kind and options (V3.72), stored on the area when
         # it is finished; anything else draws as it always did.
+        if shape_config.get("kind"):
+            shape_config = dict(shape_config, kind_words=kind_words(
+                {"properties": dict(shape_config,
+                                    element_type="custom_shape")})
+                or shape_config.get("kind_words"))
         self._main._area_config = (dict(shape_config)
                                    if shape_config.get("kind") else {})
         self._main.map_widget.set_shape_mode(shape_config)
         self._main.toolbar.reset_draw_buttons()
         self._set_mode_label(shape_mode_words(shape_config))
-        if shape_config.get("place") in ("rectangle", "circle"):
-            # The next press is on the map, and R turns it there (V3.75).
+        if (shape_config.get("place") in ("rectangle", "circle")
+                and not shape_config.get("again")):
+            # The next press is on the map, and R turns it there (V3.75); not
+            # while a size is being typed in the form (V5.22).
             self._main.map_widget.setFocus()
 
 
@@ -123,9 +138,14 @@ def shape_mode_words(cfg: dict) -> str:
         return f"{float(cfg.get(key) or 0):g}"
     if cfg.get("place") == "rectangle":
         return (f"Placing a {_m('place_length_m')} × {_m('place_width_m')} m "
-                "rectangle — click to put it down; R turns it; Esc to stop")
+                "rectangle. Click to put it down; R turns it; Esc to stop")
+    if cfg.get("place") == "circle" and cfg.get("place_half"):
+        return (f"Placing a half circle {_m('place_across_m')} m across. "
+                "Click to put it down; R turns it; Esc to stop")
     if cfg.get("place") == "circle":
-        return (f"Placing a circle {_m('place_across_m')} m across — click to "
+        return (f"Placing a circle {_m('place_across_m')} m across. Click to "
                 "put it down; Esc to stop")
-    return ("Drawing an outline — click its corners; double-click or click "
-            "the first corner to close it")
+    # Named by the Yard list's own word (V5.09): *Draw a bed* said "Drawing
+    # an outline", which is the yard's.
+    return (f"{cfg.get('kind_words') or 'Shape'}. Click its corners on the "
+            "map; double-click or click the first corner to close it")

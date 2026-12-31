@@ -399,6 +399,41 @@ class TestTheLifeStageRecovery(unittest.TestCase):
                                      set(), "lepidoptera"),
             ("larval_host", True))
 
+    def test_a_bees_host_is_the_flower_it_was_taken_on(self):
+        """F544: `hostOf` is the plant a specimen was collected on. Eight
+        bees, four wasps, two beetles and three flies were shown laying their
+        eggs on one ("Lays eggs on it"). Their young do not eat plants."""
+        for animal, taxon in (("Bombus fervidus", "bee"),
+                              ("Aphilanthops frigidus", "other_insect"),
+                              ("Trichodes ornatus", "other_insect"),
+                              ("Scathophaga furcata", "other_insect")):
+            for stages in (set(), {"larva"}):
+                with self.subTest(animal, stages=stages):
+                    self.assertEqual(
+                        _ingest.route_life_stage(
+                            "larval_host", "GloBI hostOf", stages, taxon,
+                            animal), ("nectar", False))
+        self.assertEqual(_ingest.route_life_stage(
+            "larval_host", "GloBI hostOf", set(), "other_insect",
+            "Rabdophaga salicisbatatas"), ("larval_host", True))
+
+    def test_no_shipped_link_calls_a_plant_their_nursery(self):
+        import json
+        from src.larval_hosts import YOUNG_NOT_ON_PLANTS, young_eat_plants
+        with open(os.path.join(_ROOT, "data", "fauna_master.json"),
+                  encoding="utf-8") as fh:
+            taxon = {r["scientific_name"]: r["taxon"] for r in json.load(fh)
+                     if r.get("scientific_name")}
+        with open(os.path.join(_ROOT, "data", "plant_fauna_master.json"),
+                  encoding="utf-8") as fh:
+            edges = [e for e in json.load(fh) if e.get("fauna")]
+        self.assertEqual([(e["plant"], e["fauna"]) for e in edges
+                          if e["relationship"] == "larval_host"
+                          and not young_eat_plants(e["fauna"],
+                                                   taxon[e["fauna"]])], [])
+        genera = {name.split(" ")[0] for name in taxon}
+        self.assertLessEqual(set(YOUNG_NOT_ON_PLANTS), genera | {"Helina"})
+
     def test_other_relationships_are_untouched(self):
         """This gate only ever speaks about host claims. A nectar edge must
         pass through it unchanged, and must not come out `host_evidenced`."""
@@ -659,6 +694,15 @@ class TestCitationUpgrade(unittest.TestCase):
         a = _ingest.study_record("https://scan-bugs.org/portal/x?occid=1")
         b = _ingest.study_record("https://scan-bugs.org/portal/y?occid=999")
         self.assertEqual(a["key"], b["key"])
+
+    def test_a_collections_numbers_do_not_make_a_work_each(self):
+        """F539: `urn:catalog:USDA-ARS:BBSL1156633` runs the collection's
+        letters into the bee's own number, and seventy pinned bees were
+        seventy works in the bibliography."""
+        a = _ingest.study_record("urn:catalog:USDA-ARS:BBSL1156633")
+        b = _ingest.study_record("urn:catalog:USDA-ARS:BBSL997")
+        self.assertEqual(a["key"], b["key"])
+        self.assertNotRegex(a["key"], r"\d")
 
     def test_a_title_with_no_year_still_makes_a_record(self):
         """GloBI study titles are free text, not structured bibliography. A

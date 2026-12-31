@@ -1,0 +1,279 @@
+{
+ "build:grasses": {
+  "chunks_written": [
+   "/home/user/Prairie-Crocus/html/scene3d/15zb-grasses.js"
+  ],
+  "check_last_line": "7 models, 0 things wrong",
+  "plants": [
+   {
+    "scientific_name": "Elymus canadensis",
+    "key": "elymus canadensis",
+    "what_was_built": "A tussock of 64 flat, centimetre-wide blue-green blades and 26 culms (23 in the other variant), leafy four fifths of the way up, each ending in a nodding spike about 15 cm long: two spikelets at every joint and four 3 cm awns to each. Pale blue-green with pale anthers in July, straw with the awns curving out from September, standing tan in the snow. For the owner's note (heads closer to the leaves, the Hannawacker photograph): the outer culms are the shorter, so their heads hang at 55% of the height among the leaves, the top leaf stands just under each spike, and every spike nods over and down toward the foliage.",
+    "score_of_10": 6,
+    "weakest_part": "The habit. Held inside the recorded 0.45 m width the plant is a leafy column, where the owner's best photograph (53028467) is a fountain about as wide as it is tall; the outermost heads are drawn in level to stay inside the width. From the whole-plant distance the heads read thin.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/elymus_canadensis_strip.jpg",
+    "whole_triangles": 37264,
+    "light_triangles": 652,
+    "photographs_used": [
+     "53028467",
+     "135541963",
+     "9444150",
+     "437407915"
+    ],
+    "catalogue_disagrees": "Width: 0.45 m recorded, but in 53028467 the clump is about as wide as it is tall. Flower colour #cbbd80 (straw) and head colour #b5b88a: the flowering photographs (135541963, 9444150) are pale blue-green; straw only in seed. Leaf colour #7d9a85 is lighter than the owner's click #545d55 (model #66796a). Flowering stems 12: the photograph shows 30 or more (model 26)."
+   },
+   {
+    "scientific_name": "Schizachne purpurascens",
+    "key": "schizachne purpurascens",
+    "what_was_built": "A tuft of 150 narrow dark blades a third of the plant's height, and 16 thread culms whose tips lean over, each hanging five to eight spikelets 2 cm long on thread stalks. For the owner's note (not just purple, also green and white; the Lacombe County photograph): each spikelet is purple at its foot, where its two glumes are, green along its four florets, and each floret ends purple-tinged under a white tip with an awn. From August the spikelets are straw and the awns bend out.",
+    "score_of_10": 6.5,
+    "weakest_part": "The spikelet is flat scales: close up the white tips read as separate chips, not a membrane, and from the whole-plant distance the spikelets are specks at the ends of bare culms.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/schizachne_purpurascens_strip.jpg",
+    "whole_triangles": 10176,
+    "light_triangles": 432,
+    "photographs_used": [
+     "515490609",
+     "521762075",
+     "488172537",
+     "280218783",
+     "723328316"
+    ],
+    "catalogue_disagrees": "Flower colour #cbbd80 (straw) and head colour #8c6a80 (one purple): the owner's note and 515490609 show purple glumes, green florets and white tips. Leaf colour #7a9a50 is lighter than the dark tuft in 280218783 (model #4f7a3e). Leaf 15 cm: the photographed tuft is about 30 cm (model 15 to 34 cm). Flowering stems 10 (model 16)."
+   },
+   {
+    "scientific_name": "Festuca saximontana",
+    "key": "festuca saximontana",
+    "what_was_built": "A dome of 420 grey-green thread blades, wider than tall and evergreen, with 46 fine culms fanning out like a shuttlecock's feathers, each with a narrow panicle under 4 cm of 11 to 16 small spikelets: purple-grey in flower, gold in seed, tan over the green tussock in winter. For the owner's note (leaves and heads on a more similar level, head a little smaller): the tallest blades reach three quarters of the height and the outer heads stand among their tips, with only the middle ones clearing them; the head is 3.8 cm where the catalogue has 5.",
+    "score_of_10": 6.5,
+    "weakest_part": "From 7 m. The far card's texel (3.5 mm on a plant this small) is wider than a blade (1.4 mm), so the tussock breaks into speckle. Close up the blades are flat ribbons of one colour.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/festuca_saximontana_strip.jpg",
+    "whole_triangles": 23516,
+    "light_triangles": 582,
+    "photographs_used": [
+     "14391814",
+     "14391815",
+     "496400788"
+    ],
+    "catalogue_disagrees": "Flower colour #cbbd80 (straw): purple-grey in flower (14391815), gold only in seed (496400788); the catalogue's head colour #8e7080 does agree. Leaf 8 cm: in 14391814 the blades reach about six tenths of a 30 cm plant, 15 to 20 cm (model 11 to 24 cm). Blade width 0.8 mm (model 1.4 mm, so that it shows). Flowering stems 25: the photograph shows about twice that (model 46). Head length 5 cm (model 3.8, by the owner's note)."
+   },
+   {
+    "scientific_name": "Bouteloua gracilis",
+    "key": "bouteloua gracilis",
+    "what_was_built": "A tuft of 230 curling blades half the plant's height, with 30 thread culms leaning out all round, each holding one to three combs out like flags: a flat axis with two rows of thirty dusty-purple teeth along its under side, pale at their tips. For the owner's note (the little dangly part, the Clareview Road photograph): while it flowers, a dozen or more cream anthers hang on threads under each comb. In bud the combs are shut against the culm; in seed they are tan and their tips curl.",
+    "score_of_10": 7,
+    "weakest_part": "The combs are all alike: straight and one purple, where 552106035 has them silvery with darker stripes and each a little curved. From 7 m the tuft speckles as the fescue's does.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/bouteloua_gracilis_strip.jpg",
+    "whole_triangles": 15818,
+    "light_triangles": 516,
+    "photographs_used": [
+     "552106035",
+     "742545731",
+     "84747016",
+     "442459298"
+    ],
+    "catalogue_disagrees": "Flower colour #cbbd80 (straw): the combs are purple with cream anthers; the catalogue's head colour #7a5070 does agree. Head attitude 'nodding': the photographs show the combs held out sideways. Leaf 10 cm: the clump in 442459298 has blades of 15 to 20 cm (model 8 to 19 cm)."
+   },
+   {
+    "scientific_name": "Festuca hallii",
+    "key": "festuca hallii",
+    "what_was_built": "A dense tussock of 280 stiff thread blades about half the plant's height, and 24 culms each with a narrow panicle 9 cm long of 8 to 12 large pale spikelets (long papery glumes, three florets), leaning at its tip; straw in seed and through the winter. The owner has not reviewed it. It is made from two photographs, both of dry culms, so the green tussock and every fresh colour are estimates.",
+    "score_of_10": 5.5,
+    "weakest_part": "The evidence. No photograph shows the whole plant or anything fresh, so the tussock's form and the colours in flower are guesses; the spikelets read as kites close up.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/festuca_hallii_strip.jpg",
+    "whole_triangles": 10944,
+    "light_triangles": 514,
+    "photographs_used": [
+     "233887754",
+     "488173104"
+    ],
+    "catalogue_disagrees": "Nothing the two photographs can settle: both are of dry culms, pale straw, which fits #cbbd80 in seed. The fresh head colour (catalogue #a48a88, model a pale green tinged purple) is unverified either way."
+   },
+   {
+    "scientific_name": "Calamagrostis canadensis",
+    "key": "calamagrostis canadensis",
+    "what_was_built": "Thirty straight culms, leafy to seven tenths of their height, over a fountain of 150 arching blades, each culm with an upright feathery panicle about 17 cm long: nine whorls of thread branches strung with small spikelets, open and purplish in July, drawn in against the axis and tan from September, standing straw in the snow. For the owner's note (it does not bend so dramatically; the blades might bend, the seed head is upright): the culms and panicles stand straight and only the blades arch.",
+    "score_of_10": 6.5,
+    "weakest_part": "The panicle's spikelets are single flat scales, so the dense fluffy plume of the seed photographs (439247243, 439378988) is thinner and harder-edged than it should be; the foliage is sparser than the fountain in 228811542.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/calamagrostis_canadensis_strip.jpg",
+    "whole_triangles": 40706,
+    "light_triangles": 884,
+    "photographs_used": [
+     "228811542",
+     "144506094",
+     "80168258",
+     "439247243",
+     "20640118",
+     "439378988"
+    ],
+    "catalogue_disagrees": "Head attitude 'nodding': the owner's note and 228811542, 144506094 have the head upright. Flower colour #cbbd80 (straw): purplish in flower (20640118, 80168258), tan only in seed; the catalogue's head colour #8f7088 does agree. Head width 5 cm: the open panicle in 80168258 is about 10 cm across (model about 9), 3 to 5 cm once drawn in. Flowering stems 15: the clump in 228811542 has 40 or more (model 30)."
+   },
+   {
+    "scientific_name": "Glyceria grandis",
+    "key": "glyceria grandis",
+    "what_was_built": "Ten stout culms (7.6 mm at the ground), leafy up to the panicle with blades 1.2 cm wide, each with a panicle 30 cm long: ten whorls of thread branches that spread and hang, with side branches, strung with purple-brown spikelets in the owner's clicked colour; tan-brown in seed. The owner ticked its cluster, habit and leaves and left no note: the cluster is now the large open drooping panicle of the photographs, the habit a few tall leafy stems and not a basal tuft under bare stalks, and the leaves are broad and go up the stem.",
+    "score_of_10": 6.5,
+    "weakest_part": "The culms: plain tubes with no sheaths or joints (223084658 shows both), and on the far card they band light and dark. The spikelets are single flat scales.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after/glyceria_grandis_strip.jpg",
+    "whole_triangles": 38762,
+    "light_triangles": 428,
+    "photographs_used": [
+     "402866817",
+     "223084658",
+     "9671436",
+     "306422126",
+     "382744002",
+     "530984758",
+     "24258314"
+    ],
+    "catalogue_disagrees": "Flower colour #cbbd80 (straw) and head colour #6e5e7a (purple-grey): the owner clicked #7c554d, a purple-brown, on 306422126. Leaf colour #7aa04a is lighter than the owner's click #648525 (model #668a2c). Head width 18 cm: 9671436 and 24258314 show 20 to 25 cm (model about 25)."
+   }
+  ],
+  "old_drawing_still_shows": "",
+  "needs_from_shared_files": "Nothing blocked the work; three things are for whoever integrates.\n\n1. tools/hand_models/shots.json: the seven rows (focus, close, flower, also, year, refs) are final in my private file, /tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/shots.json, and need copying into the shared one.\n\n2. html/scene3d/15ia-handcards.js (HAND_CARD.texel 0.005 and the smallest tile that meets it): a small fine-bladed tussock gets a 128-texel picture, 3.5 mm a texel for Festuca saximontana, against blades 1.4 mm wide. From 7 m the tussocks of both fescues and the blue grama break into speckle, the purple oat grass's culms into dashes, and the tall manna grass's culms band light and dark. A finer texel that a model can ask for, or a larger smallest tile, would fix it. I changed nothing there.\n\n3. tools/hand_models/check.py builds only variant 0. These models have two; I measured variant 1 with a scratch script (/tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/tools/measure.py) and both stay within 0.77 of the width and above the ground. A loop over the model's variants in check.py would cover that.\n\nThe catalogue was not touched; its disagreements are listed under each plant.",
+  "notes": "All seven grasses are finished in /home/user/Prairie-Crocus/html/scene3d/15zb-grasses.js (492 lines); check.py prints \"0 things wrong\" and 35 of 35 final pictures are in /tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after. The test suite and git were not run, as instructed, so tests/test_hand_models.py has not seen this chunk; nothing was seen on a graphics card.\n\nThe four faults: the wild rye's outer spikes reached past 0.8 of the width. A guard (`pull`) now draws any head that would leave 0.77 of the width in level toward its culm's end. It runs for every kind and both variants.\n\nThree rounds of pictures, all seven each round:\n- Round 1 (the first after pictures): the rye's spike had no body, the oat grass's spikelets were white specks with no green, the fescue's and the grama's leaves sat far below their heads, and every whole-plant picture had dark diamonds in the tuft.\n- Round 2: the rye spikelet became a body from every side; the oat spikelet went to 2 cm with purple glumes, green florets and white tips; the Rocky Mountain fescue and blue grama got longer and more blades with the outer heads lowered among them; the grama's purple was dulled and its anthers enlarged; the bluejoint and manna grass panicles were thickened and the manna grass leafed up to the panicle.\n- Round 3: the dark diamonds were removed. They were not the old drawing but the light plant's shadow, which falls on the whole plant too: a few fat blades and solid lozenge or cone heads. The light build now has more, narrower blades and each head as a ribbon, sliver or spray (428 to 884 triangles).\n\nNo old drawing shows in any after picture.\n\nStages looked at beyond the flowering month: January for all seven, a seed month for all seven, and a bud or leaf month for all seven (those spring pictures are in /tmp/claude-0/s/546886672340/scratchpad/wf1/grasses/after_extra, not named by the rows). In April and May a herbaceous kind is drawn small by the viewer's own spring rise, not by the model.\n\nThe heaviest build is the bluejoint in flower at 40,706 triangles, under the 45,000 line.\n\nScratch files I added: tools/measure.py, tools/montage.py, shots_extra.json, check_final.txt and looks/ (my montages), all under /tmp/claude-0/s/546886672340/scratchpad/wf1/grasses. No other file in the repository was edited."
+ },
+ "build:sedges": {
+  "chunks_written": [
+   "/home/user/Prairie-Crocus/html/scene3d/15zc-sedges.js"
+  ],
+  "check_last_line": "7 models, 0 things wrong",
+  "plants": [
+   {
+    "scientific_name": "Carex sprengelii",
+    "key": "carex sprengelii",
+    "what_was_built": "A tussock of 210 arching blades 4 mm wide in the owner's leaf green (#73a746), with 15 three-sided stems that arch over as a fishing rod does and nod. From each hang three or four loose spikes on thread stalks, each 19 to 27 seed sacs with a body drawn out into a pale beak as long as itself, and a slender tan male spike carries the stem on: green in May, gold (#b9a827, the owner's click) in July and August, husks on straw stems through the winter. It answers \"Seed head is much more unique than currently represented\": the upright grass plume is gone and the hanging beaked spikes of the photographs stand in its place.",
+    "score_of_10": 6.5,
+    "weakest_part": "The seed sacs. At their true size (a 2.6 mm body, a beak under a millimetre thick) a spike reads from a metre as a plaited chain: the beaks standing off all round, which is what makes this head, barely show, and the bodies are three-sided, not round and shining. Its shadow, cast by the light build's 80 wide blades, falls as dark spokes.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/carex_sprengelii_strip.jpg",
+    "whole_triangles": 43238,
+    "light_triangles": 588,
+    "photographs_used": [
+     "2063546",
+     "211333672",
+     "520501047",
+     "413297948",
+     "293486040"
+    ],
+    "catalogue_disagrees": "flower_color #cbbd80 (pale straw): the photographs show green sacs in flower and gold in seed (the owner clicked #b9a827). flower_form 'plume': the head is hanging spikes (left as it is, it is the pollinator logic's). leaf_size_cm 30: the model's blades run 27 to 57 cm, an estimate, since no photograph shows a whole blade. leaf_color #79a84a is near the owner's click #73a746, which the model uses."
+   },
+   {
+    "scientific_name": "Juncus vaseyi",
+    "key": "juncus vaseyi",
+    "what_was_built": "A tuft of 26 thread stems and 56 round leaves from one foot. At each stem's tip a head of ten to fourteen capsules, every one apart at the end of its own branch, the branches unequal and nearly upright: a blunt capsule a little longer than the six pointed tepals round its foot, a thread of a bract beside the head; green in July, tan (#ad8f5e, the owner's click) in September. It answers the owner's note that the head was \"a bulky conglomeration when in reality the seed head is a group of individual seeds\": the brown lumps are gone and each seed is drawn singly.",
+    "score_of_10": 6,
+    "weakest_part": "The tuft, which no photograph shows (an estimate). Stems 1.8 mm thick break into dashes in the whole-plant picture and nearly vanish against the ground in September, when the scene's season turns them straw; from 7 m it is a wisp with tan dots.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/juncus_vaseyi_strip.jpg",
+    "whole_triangles": 26420,
+    "light_triangles": 468,
+    "photographs_used": [
+     "298736570",
+     "178345750"
+    ],
+    "catalogue_disagrees": "flower_color #7a5230 (dark brown): both photographs and the owner's click show tan capsules (#ad8f5e), and the owner ticked colour. flowering_stems 15: the model has 26, a stated estimate, so that a tuft of thread stems reads as a plant. leaf_size_cm 20: the model's round leaves run 26 to 44 cm, an estimate."
+   },
+   {
+    "scientific_name": "Carex aquatilis",
+    "key": "carex aquatilis",
+    "what_was_built": "A stand of 30 upright shoots of eight blades each on a creeping root, 0.9 m tall, with 15 three-sided stems. Each carries one or two narrow dark male spikes at its tip, tawny with anthers in June, and under them three slender cylinders close to the stem: flat green sacs over dark scales in eight ranks, so the spike is chequered, with a leafy bract standing past the head. Straw with dark spent spikes in winter.",
+    "score_of_10": 6.5,
+    "weakest_part": "The female spikes: each sac and its scale is one flat two-coloured sheet, so the chequer reads, but close up the spike is a brush of flat scales rather than plump sacs. The shoots also stand as separate fans with bare ground between them where the photographs show a dense stand.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/carex_aquatilis_strip.jpg",
+    "whole_triangles": 30503,
+    "light_triangles": 444,
+    "photographs_used": [
+     "299538384",
+     "284355884",
+     "21137276",
+     "428971139",
+     "545089451",
+     "204755348",
+     "299538942",
+     "383304389"
+    ],
+    "catalogue_disagrees": "leaf_color #7a9a8a (blue-grey): the photographs show a plain mid green, and the model uses #6b9861. flower_color #cbbd80 (straw): the photographs show near-black scales with green sacs, and tawny only on the male spikes in flower. leaf_size_cm 45: the model's blades run 45 to 81 cm."
+   },
+   {
+    "scientific_name": "Carex utriculata",
+    "key": "carex utriculata",
+    "what_was_built": "A taller, yellower stand (36 shoots, blades a centimetre wide, 1 m) on the same branch of code as the water sedge with its own numbers. Its spikes are thick bottle-brushes 6 cm long standing off the stem on short stalks, the sacs pointed and standing out all round in eight ranks: yellow-green in June, rust from their tips by September, with two thin tan male spikes above.",
+    "score_of_10": 7,
+    "weakest_part": "The sacs are three-sided cones, not the blown-up bottles with a short beak of photograph 301932213, so a spike close up is a spiky brush rather than rows of inflated bladders.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/carex_utriculata_strip.jpg",
+    "whole_triangles": 43232,
+    "light_triangles": 378,
+    "photographs_used": [
+     "210601554",
+     "47312810",
+     "301932213",
+     "550167888",
+     "136658256",
+     "233845283"
+    ],
+    "catalogue_disagrees": "flower_color #f2c11e (yellow): the photographs show yellow-green spikes in June and rust-orange in September. plant_type 'aquatic' where its kin are 'sedge': the viewer therefore dries it to its darker stem brown in winter, not the grasses' straw (seen in the January picture). leaf_size_cm 45: the model's blades run 60 to 95 cm."
+   },
+   {
+    "scientific_name": "Carex bebbii",
+    "key": "carex bebbii",
+    "what_was_built": "A tussock of 170 fine blades with 25 straight three-sided stems, each ending in a tight head of five to eight egg-shaped spikes that overlap, rough with the pale tips of their sacs. Green-gold in May, orange-brown in July, brown on straw stems after.",
+    "score_of_10": 6.5,
+    "weakest_part": "The head: on some stems the eggs are stacked longer than the photographs show (about 2.3 to 1 where they show under 2 to 1), and each is a smooth egg with thirty pointed scales standing off it, which reads spikier than flat overlapping sacs.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/carex_bebbii_strip.jpg",
+    "whole_triangles": 22456,
+    "light_triangles": 564,
+    "photographs_used": [
+     "143728418",
+     "414649465",
+     "404303584",
+     "732740108",
+     "541793324",
+     "318043064"
+    ],
+    "catalogue_disagrees": "flower_color #cbbd80 (straw): the photographs show green-gold heads in flower and orange-brown in seed. leaf_size_cm 20: the model's blades run 28 to 49 cm, an estimate."
+   },
+   {
+    "scientific_name": "Juncus balticus",
+    "key": "juncus balticus",
+    "what_was_built": "A leafless stand of 72 round dark stems in five lines along the creeping root, brown-sheathed at the foot and drawn out to a point. On 30 of them a loose head breaks from the side two thirds of the way up, a dozen flowers each on a branch of its own: six pointed chestnut tepals open as a star with yellow anthers and three pink twisted threads in June, dark shining capsules in August. In this pass the tepals' edge colours were darkened, because the heads read pale pink-tan where the photographs show chestnut.",
+    "score_of_10": 6.5,
+    "weakest_part": "The tepal: it is three vertices across, so its paler edge is a ramp over half its width and not the hairline margin of the photographs. A flower is 4 to 5 mm, so in the whole-plant picture the heads are brown specks, and from 7 m the stand is a hard-edged block of lines.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/juncus_balticus_strip.jpg",
+    "whole_triangles": 34228,
+    "light_triangles": 504,
+    "photographs_used": [
+     "91356144",
+     "390636530",
+     "421805709",
+     "46339870",
+     "398502759",
+     "292848664",
+     "143928661",
+     "19692523",
+     "435604199"
+    ],
+    "catalogue_disagrees": "flower_color #7a5230 (brown) agrees in kind, but one colour cannot hold the pink threads and yellow anthers the flower photographs show. leaf_shape 'linear', leaf_size_cm 30 and leaf_arrangement 'basal': the photographs show no leaves at all, only stems with sheaths at the foot, and the model has none."
+   },
+   {
+    "scientific_name": "Eriophorum angustifolium",
+    "key": "eriophorum angustifolium",
+    "what_was_built": "A stand of 30 shoots of channelled blades russet at their tips, with 15 thin stems each carrying three to five spikelets on stalks from between dark-footed bracts. In May the spikelets are dark, pointed and upright with yellow anthers; then the stalks nod and each is a 4 cm brush of white silk round a white core with dark scales at its foot, thinning to remnants by October.",
+    "score_of_10": 7,
+    "weakest_part": "The cotton close up: sixteen cards of painted silk round a core make a flared skirt with a ragged hem and visible strands, not the soft dense brush of the photographs. The May spikelets are plain dark spindles.",
+    "strip": "/tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/after/eriophorum_angustifolium_strip.jpg",
+    "whole_triangles": 17020,
+    "light_triangles": 324,
+    "photographs_used": [
+     "221670066",
+     "191655707",
+     "627392634",
+     "400267272",
+     "684447300",
+     "220095877"
+    ],
+    "catalogue_disagrees": "flower_color #cbbd80 (straw): the photographs show white cotton, and the model uses #f7f5ee. The general layers already drew it white, so only the catalogue's colour field is off. leaf_size_cm 25: the model's blades run 25 to 42 cm."
+   }
+  ],
+  "old_drawing_still_shows": "",
+  "needs_from_shared_files": "Nothing blocks the batch. Four things for whoever holds the shared files:\n\n1. The far cards (html/scene3d/15ia-handcards.js): in every 7 m picture, blades 3 to 4 mm wide break into dots at the card's edge, and a tussock's middle comes out a lighter, yellower green than the same plant drawn whole. Sprengel's and Bebb's sedge show it most.\n2. docs/OWNER_CHECKS.md: stems under 2 mm (big-head rush, and the wire rush in winter) break into dashes in the headless whole-plant pictures. I could not tell whether that is the software renderer or would show on a graphics card, so it needs a line there.\n3. The catalogue (the owner's to rule, I changed nothing): Carex utriculata is plant_type 'aquatic' where its kin are 'sedge', so the viewer dries it to its darker stem brown in winter. The colour and size disagreements are listed per plant.\n4. The seven rows in /tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/shots.json are ready to bring home: `gather.py --dry` on the folder said \"7 rows would go into tools/hand_models/shots.json\". after/counts.json still holds two stale entries (eriophorum_angustifolium_m5_whole and _m5_far, from when its flower month was 5); sheets.py reads only the flowering month's close and far, so they do no harm.",
+  "notes": "All seven stand as the earlier builder left them, with one mend, and the last pictures were taken again after it.\n\n**What I looked at.** Each after strip beside its contact sheet and before strip; full-size close pictures for the two plants the owner reviewed and for the wire rush; January for Sprengel's sedge and the wire rush, then the other four January pictures; and every other picture the year rows name, as joined images.\n\n**The one mend.** The wire rush's flower heads read pale pink-tan where four of its five flower photographs (398502759, 292848664, 46339870, 421805709) show chestnut tepals. A tepal is three vertices across, so the pale edge colour covered half of it. I darkened the two edge colours in its KINDS row (edge0 #c0a070 to #8a5f3c, edge #d8c9a0 to #a88a62) and changed no code. I cannot tell whether the paler edge was a deliberate reading of photograph 143928661, which shows a pale straw-green flower. The chunk before this change is at /tmp/claude-0/s/546886672340/scratchpad/wf1/sedges/work/finish/15zc-sedges.before-finish.js.\n\n**After the mend.** `node --check` passed, check.py printed \"7 models, 0 things wrong\", and shoot.py took 41 of 41 pictures and the seven strips, all newer than the chunk. The chunk is 528 lines, the heaviest whole build 43,238 triangles (Sprengel's sedge in flower), the light builds 216 to 588. No old drawing shows in any after picture. The triangle figures in the plant rows are each plant's heaviest stage from check.py.\n\n**Left alone, though not perfect.**\n- Sprengel's spikes are fine-grained at true size.\n- The light builds cast spoke-like shadows under the two leafy tussocks.\n- The big-head rush is faint in its September whole picture, because the scene's season turns it straw; that picture is still in its year row.\n- The shots rows are unchanged from the builder's.\n\n**What I cannot explain, not having seen rounds 1 to 3.**\n- The cotton-grass row photographs \"flower\" in June, so its strip shows the cotton and not the May flower. My guess is that this is deliberate, since May has its own close picture in the row.\n- A tussock's blade length is measured against min(height, 1.15 x width).\n\n**Not done, by the rules.** No test suite, no git, nothing written outside the chunk and the scratch folder. Nothing here has been seen on a graphics card."
+ }
+}

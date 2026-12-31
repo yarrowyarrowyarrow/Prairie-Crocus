@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A yard through its year in the real viewer (V4.83): the gate behind
+// tests/test_yard_year.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, at: {name: [x, y]}, look: {name: [scene, from, to]}}
+//
+// For each scene it reports:
+//   * `top`: how high snow lies over the ground at each place of `at`;
+//   * `leaves`: how thickly fallen leaves lie there (0 to 255) and of what colour;
+//   * `meshes`: the snow, the leaves, the shore, the water and what else was laid on
+//     the ground: how many of each and how many are drawn, whether they write depth,
+//     their order, and how high they come;
+//   * `mirror`: how many things a pond shows upside down;
+//   * `line`: how far the yard's outline is over what lies there, at its lowest;
+//   * `over`: how far over the ground the leaves lie, and at how many places where it dips or rises.
+// And of a picture from each place in `look`, the mean colour of its middle and how
+// much it varies. The result goes into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+
+function leavesAt(yard, x, y) {
+  if (!yard) return null;
+  const [x0, y0, sx, sy] = yard.box, u = Math.floor((x - x0) * sx * yard.N), v = Math.floor((y - y0) * sy * yard.N);
+  if (u < 0 || v < 0 || u >= yard.N || v >= yard.N) return null;
+  const i = (v * yard.N + u) * 4; return Array.from(yard.data.slice(i, i + 4));
+}
+
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
+}
+
+function report(w, scene, at) {
+  const group = w.eval('designGroup'), meshes = {}, got = { top: {}, leaves: {}, meshes };
+  const yard = w.litterYard(scene);
+  for (const k in at) { got.top[k] = +w.snowTopAt(...at[k]).toFixed(3); got.leaves[k] = leavesAt(yard, ...at[k]); }
+  group.traverse((o) => {
+    if (o.isMesh && /^(snow|roof-snow|bed-snow|litter|shore|surface:|street:|fringe|contact)/.test(o.name)) {
+      for (const a of areas(o)) {
+      const m = meshes[a.name] = meshes[a.name] || { many: 0, seen: 0, depth: o.material.depthWrite, order: a.order, look: o.material.userData.look || '' };
+      m.many++; if (o.visible) m.seen++;
+      const p = o.geometry.attributes.position; let top = m.top === undefined ? -99 : m.top; for (let i = a.from; i < a.to; i++) top = Math.max(top, p.getY(i));
+      m.top = +top.toFixed(3);
+      }
+    }
+  });
+  // The leaves over the yard lie on the ground wherever it goes down a dip or up a heap (V5.12).
+  const sheet = group.getObjectByName('litter');
+  if (sheet) {
+    const p = sheet.geometry.attributes.position, over = got.over = { least: 9, most: -9, bent: 0 };
+    for (const i of new Set(sheet.geometry.index.array)) {
+      const x = p.getX(i), y = -p.getZ(i), h = p.getY(i) + sheet.position.y - w.groundHeightAt(x, y, scene.terrain || null);
+      over.least = Math.min(over.least, +h.toFixed(4)); over.most = Math.max(over.most, +h.toFixed(4)); if (Math.abs(w.siteShapeAt(x, y)) > 0.02) over.bent++;
+    }
+  }
+  const line = group.getObjectByName('boundary'), p = line && line.geometry.attributes.position; let low = 9;
+  for (let i = 0; p && i < p.count; i++) low = Math.min(low, p.getY(i) - w.snowTopAt(p.getX(i), -p.getZ(i)));
+  got.line = +low.toFixed(3);
+  got.mirror = /^surface:water$/.test(Object.keys(meshes).join()) || meshes['surface:water'] ? w.eval('_WT').uWtN.value : 0;
+  return got;
+}
+
+async function look(w, from, to) {
+  w.camera.position.set(...from); w.controls.target.set(...to); w.controls.update();
+  const im = new Image(); im.src = w.permaSnapshot({ width: 360, height: 240, pixelRatio: 1, mime: 'image/png', alone: true }); await im.decode();
+  const c = document.createElement('canvas'); c.width = 360; c.height = 240; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(120, 90, 120, 60).data, mean = [0, 0, 0], n = d.length / 4; let sq = 0;
+  for (let i = 0; i < d.length; i += 4) { for (let k = 0; k < 3; k++) mean[k] += d[i + k] / n; }
+  for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3 - (mean[0] + mean[1] + mean[2]) / 3; sq += l * l / n; }
+  return { colour: mean.map((v) => Math.round(v)), varies: +Math.sqrt(sq).toFixed(1) };
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = document.getElementById('v').contentWindow;
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaPerf === 'function' && typeof w.permaAdaptHold === 'function' && typeof w.litterYard === 'function' && typeof w.snowTopAt === 'function' && w.permaModelsReady(), 60000)) throw new Error('the viewer did not start');
+    w.permaAdaptHold(); w.permaSetQuality(1); w.eval('camera').near = 0.1; w.camera = w.eval('camera'); w.controls = w.eval('controls');
+    const got = { year: {}, look: {}, plain: {} };
+    for (const name in job.scenes) {
+      w.permaSetScene(job.scenes[name]); got.year[name] = report(w, job.scenes[name], job.at);
+      for (const k in job.look) if (job.look[k][0] === name) got.look[k] = await look(w, job.look[k][1], job.look[k][2]);
+    }
+    // At Stylised it is as it was, whatever the month.
+    w.permaSetQuality(0);
+    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.plain[name] = report(w, job.scenes[name], job.at); }
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) {
+    document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e).slice(0, 600) }); out.textContent = String(e);
+  }
+})();
+</script></body></html>

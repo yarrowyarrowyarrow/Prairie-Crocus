@@ -35,7 +35,8 @@ from typing import Mapping, Optional
 REQUIRED = ("schema", "key", "name", "short", "province", "area",
             "local_flora", "ecoregion", "map", "address_search", "climate",
             "nurseries", "nursery_note", "example", "defaults")
-OPTIONAL = ("communities", "overview", "elevation", "scan")
+OPTIONAL = ("communities", "overview", "elevation", "scan", "examples",
+            "fruit_trees", "ground_prices")
 SCHEMA = 1
 
 #: The worked example's fields (V3.24, ED-1; richer since V3.38, F254, written
@@ -45,16 +46,23 @@ SCHEMA = 1
 EXAMPLE_REQUIRED = ("centre", "name", "width_m", "depth_m", "planting")
 EXAMPLE_OPTIONAL = ("own_place", "outline", "features", "notes",
                     "street_side")
+#: A pack's other worked examples (V4.24, F337): each is an ``example`` block
+#: and the start screen's words for its row, which name the place and so live
+#: here, not in a module. ``key`` names its row's choice and its file.
+EXAMPLE_ROW = ("key", "title", "line", "tooltip")
 #: The compass sides a street can be on (V3.54: the example says which).
 STREET_SIDES = ("north", "south", "east", "west")
 #: What the example may draw besides plants, and the properties each kind may
 #: carry: a polygon kind has a ``ring``, a point kind an ``at``.
 #: Since V3.72 a drawn area or line carries its Yard palette ``kind`` and
-#: options, and an object which way it faces (``src/yard_kinds.py``).
+#: options, and an object which way it faces (``src/yard_kinds.py``); since
+#: V5.13 a bed what is there now, which its work is counted from, and a
+#: downspout how far its water is led; since V5.22 a path of gravel how much of
+#: it to add, and a bed what covers it.
 EXAMPLE_POLYGONS = {
     "custom_shape": ("label", "shape_type", "fill_color", "stroke_color",
                      "fill_opacity", "dash_array", "kind", "raised_cm",
-                     "surface"),
+                     "surface", "now", "depth_cm", "covered"),
     "canopy_footprint": ("label", "shape_type", "fill_color", "stroke_color",
                          "fill_opacity", "dash_array", "height_m",
                          "cast_shade", "caster_kind", "tree_foliage", "kind",
@@ -62,9 +70,11 @@ EXAMPLE_POLYGONS = {
 }
 EXAMPLE_POINTS = {
     "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage",
-                      "tree_species"),
+                      "tree_species", "to_plant"),
     "existing_building": ("label", "height_m", "canopy_radius_m"),
-    "structure": ("struct_id", "name", "size_m", "bearing_deg"),
+    # A pergola's and a cabana's width is asked for with their length (V5.21).
+    "structure": ("struct_id", "name", "size_m", "width_m", "bearing_deg",
+                  "extension_m"),
 }
 #: A line kind has ``points`` (V3.54): a fence or a hedge, as Placement › Yard
 #: stores one (V3.72; Draw › Shape before it).
@@ -95,6 +105,9 @@ class Region:
     nurseries: tuple = ()
     nursery_note: str = ""
     example: dict = field(default_factory=dict)
+    #: The other worked examples (V4.24, F337), each an ``example`` block with
+    #: its row's ``key``, ``title``, ``line`` and ``tooltip``.
+    examples: tuple = ()
     defaults: dict = field(default_factory=dict)
     communities: dict = field(default_factory=dict)
     overview: dict = field(default_factory=dict)
@@ -103,6 +116,12 @@ class Region:
     #: city's LiDAR (``lidar``, read by ``city_lidar``), its tree inventory
     #: and canopy map (``trees``, ``canopy``, read by ``city_trees``).
     scan: dict = field(default_factory=dict)
+    #: The kinds of apple, pear, plum and cherry that are hardy here, by
+    #: ``fruit_trees``' own keys (V5.21, F527): the names a nursery sells.
+    fruit_trees: dict = field(default_factory=dict)
+    #: What the landscape yards here ask for gravel (V5.22, F534), read by
+    #: ``loose_ground.prices``: dollars a cubic metre, and to bring a load.
+    ground_prices: dict = field(default_factory=dict)
     folder: str = ""
 
     def place(self) -> dict:
@@ -155,8 +174,36 @@ def validate(doc: Mapping, folder_key: str) -> list[str]:
             errs.append(f"climate.{k} must be MM-DD")
     if "example" in doc:
         errs.extend(example_errors(doc["example"]))
+    if "examples" in doc:
+        errs.extend(examples_errors(doc["examples"]))
     if "scan" in doc:
         errs.extend(scan_errors(doc["scan"]))
+    if "fruit_trees" in doc:
+        errs.extend(fruit_errors(doc["fruit_trees"]))
+    if "ground_prices" in doc:
+        errs.extend(ground_errors(doc["ground_prices"]))
+    if "addresses" in (doc.get("address_search") or {}):
+        errs.extend(addresses_errors(doc["address_search"]["addresses"]))
+    return errs
+
+
+#: What a pack's own address list must say of itself (V5.13, F453): the file,
+#: the town it is of, whose it is, and what the script that makes it reads.
+ADDRESSES_NEED = ("file", "town", "province", "source", "licence", "url",
+                  "columns")
+
+
+def addresses_errors(block) -> list[str]:
+    """What is wrong with ``address_search.addresses``, as sentences."""
+    if not isinstance(block, Mapping):
+        return ["address_search.addresses must be an object"]
+    errs = []
+    missing = [k for k in ADDRESSES_NEED if not block.get(k)]
+    if missing:
+        errs.append(f"address_search.addresses is missing "
+                    f"{', '.join(missing)}")
+    if block.get("url") and not str(block["url"]).startswith("https://"):
+        errs.append("address_search.addresses.url must be an https address")
     return errs
 
 
@@ -166,6 +213,48 @@ SCAN_NEEDS = {
     "trees": ("name", "url", "point", "fields"),
     "canopy": ("name", "url", "shape", "kind", "foliage"),
 }
+
+
+def fruit_errors(kinds) -> list[str]:
+    """What is wrong with a pack's ``fruit_trees``, as sentences: each is one
+    of the app's fruit trees and the names of kinds that are hardy there."""
+    from src import fruit_trees                              # noqa: PLC0415
+    if not isinstance(kinds, Mapping):
+        return ["fruit_trees must be an object"]
+    known = {t["key"] for t in fruit_trees.trees()}
+    errs = [f"fruit_trees has no {k!r}: it is one of "
+            f"{', '.join(sorted(known))}" for k in kinds if k not in known]
+    return errs + [f"fruit_trees.{k} must be a list of names"
+                   for k, names in kinds.items()
+                   if not (isinstance(names, list) and names
+                           and all(isinstance(n, str) and n for n in names))]
+
+
+#: A pack's ``ground_prices``: ``[low, high]`` dollars for each of these, how
+#: much one load holds, and a note that says whose prices they are.
+GROUND_PRICES = ("road_crush", "gravel", "wood_chips", "delivery")
+
+
+def ground_errors(prices) -> list[str]:
+    """What is wrong with a pack's ``ground_prices``, as sentences."""
+    if not isinstance(prices, Mapping):
+        return ["ground_prices must be an object"]
+    known = GROUND_PRICES + ("load_m3", "note")
+    errs = [f"ground_prices has no {k!r}: it is one of {', '.join(known)}"
+            for k in sorted(set(prices) - set(known))]
+    for k in GROUND_PRICES:
+        try:
+            low, high = (float(v) for v in prices[k])
+        except (KeyError, TypeError, ValueError):
+            low, high = 0.0, 0.0
+        if not 0 < low <= high:
+            errs.append(f"ground_prices.{k} must be [low, high] dollars")
+    if not isinstance(prices.get("load_m3"), (int, float)) \
+            or prices["load_m3"] <= 0:
+        errs.append("ground_prices.load_m3 must be how many m³ a load holds")
+    if not str(prices.get("note") or "").strip():
+        errs.append("ground_prices.note must say whose prices they are")
+    return errs
 
 
 def scan_errors(scan) -> list[str]:
@@ -246,6 +335,29 @@ def example_errors(example) -> list[str]:
     return errs
 
 
+def examples_errors(examples) -> list[str]:
+    """What is wrong with a pack's other ``examples``, as sentences: each is
+    an ``example`` block with its row's words, and no two share a key."""
+    if not isinstance(examples, list):
+        return ["examples must be a list"]
+    errs, seen = [], set()
+    for i, entry in enumerate(examples):
+        if not isinstance(entry, Mapping):
+            errs.append(f"examples[{i}] must be an object")
+            continue
+        missing = [k for k in EXAMPLE_ROW if not str(entry.get(k) or "")]
+        if missing:
+            errs.append(f"examples[{i}] is missing {', '.join(missing)}")
+        key = str(entry.get("key") or "")
+        if key and (not _KEY.match(key) or key in seen):
+            errs.append(f"examples[{i}].key {key!r} must be [a-z_]+ and "
+                        "used once")
+        seen.add(key)
+        errs.extend(f"examples[{i}]: {e}" for e in example_errors(
+            {k: v for k, v in entry.items() if k not in EXAMPLE_ROW}))
+    return errs
+
+
 def _from_doc(doc: Mapping, folder: str) -> Region:
     area = doc["area"]
     return Region(
@@ -257,11 +369,15 @@ def _from_doc(doc: Mapping, folder: str) -> Region:
         address_search=dict(doc["address_search"]),
         climate=dict(doc["climate"]), nurseries=tuple(doc["nurseries"]),
         nursery_note=doc["nursery_note"], example=dict(doc["example"]),
+        examples=tuple(dict(e) for e in doc.get("examples") or ()),
         defaults=dict(doc["defaults"]),
         communities=dict(doc.get("communities") or {}),
         overview=dict(doc.get("overview") or {}),
         elevation=dict(doc.get("elevation") or {}),
-        scan=dict(doc.get("scan") or {}), folder=folder)
+        scan=dict(doc.get("scan") or {}),
+        fruit_trees={k: tuple(v) for k, v in
+                     (doc.get("fruit_trees") or {}).items()},
+        ground_prices=dict(doc.get("ground_prices") or {}), folder=folder)
 
 
 def _data_dir() -> str:
@@ -364,6 +480,11 @@ def animal_records_path(key: str) -> str:
     """How often each animal is recorded near the pack's place and across its
     province (``src.fauna_fit``, V3.37)."""
     return os.path.join(_data_dir(), "regions", key, "animal_records.json")
+
+
+def addresses_path(key: str, name: str) -> str:
+    """The pack's own list of addresses (``src.address_book``, V5.13)."""
+    return os.path.join(_data_dir(), "regions", key, os.path.basename(name))
 
 
 def _distance(a, b) -> float:

@@ -605,8 +605,8 @@ class TestTheDeferredStartChoiceSurvivesADeletedWindow(unittest.TestCase):
 class TestWorkersAreJoinedOnClose(unittest.TestCase):
     """A QThread destroyed while still running is qFatal() — a process abort.
 
-    The window starts workers in ten places (terrain fetch, region download,
-    shade, shade zones, generation, soil, buildings, wind, tree detection) and
+    The window has work done beside it in fourteen places (the ground, the
+    downloads, shade, a plan, the water, the scan; ``qt_safety.thread_for``) and
     until V2.38 stopped none of them on close, so quitting mid-fetch aborted
     on the way out. It surfaced as a test suite dying after its final test with
     "QThread: Destroyed while thread '' is still running" — same event, seen

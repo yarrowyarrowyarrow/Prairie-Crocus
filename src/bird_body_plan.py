@@ -195,23 +195,34 @@ def place(creature: dict, anchor: dict, plants: list, scene: dict,
         others = sorted((t for t in trees if t is not home),
                         key=lambda t: _d2(t, home))[:3]
         route = [_tree_top(t, span, plan, drawn_height) for t in [home] + others]
-        _set(creature, route, home["x"], home["y"], "perch")
+        _set(creature, route, home["x"], home["y"], "perch",
+             [_stop(t, rels) for t in [home] + others])
         return True
     if stance == "water":
         pond = _nearest_pond(scene, anchor)
         if pond is not None:
             _on_the_water(creature, pond, plan, seed)
             return True
-    _on_the_ground(creature, anchor, plants, food, seed, drawn_height)
+    _on_the_ground(creature, anchor, plants, food, seed, drawn_height, rels)
     return True
 
 
-def _set(creature, route, ax, ay, anim):
+def _set(creature, route, ax, ay, anim, stops=None):
     creature["x"], creature["y"], creature["h"] = route[0]
     creature["route"] = [list(w) for w in route]
+    # What each point is (V4.10, F323): a plant, or None (the sky, the water).
+    creature["stops"] = list(stops) if stops else [None] * len(route)
     creature["_ax"], creature["_ay"] = ax, ay
     creature["_fixed"] = True               # spacing leaves a stance alone
     creature["app"]["anim"] = anim
+
+
+def _stop(p, rels):
+    """A route point's plant and what the bird does there: "" where it only
+    perches (a hawk's lookout on a tree it has no record with)."""
+    pid = p.get("plant_id")
+    return {"id": pid, "name": p.get("common_name", ""),
+            "rel": (rels or {}).get(pid, "")}
 
 
 def _d2(a, b):
@@ -258,16 +269,16 @@ def _ground_spot(p, seed, drawn_height):
     return (round(p["x"] + math.cos(a) * r, 2), round(p["y"] + math.sin(a) * r, 2), 0.0)
 
 
-def _on_the_ground(creature, anchor, plants, food, seed, drawn_height):
-    """Stand at its plant and walk between its plants, and a couple of others
-    near, pausing to feed. Feet on the ground: a ground build's origin is its
-    feet (assetlib/bird_builds.GROUND_BUILDS)."""
+def _on_the_ground(creature, anchor, plants, food, seed, drawn_height,
+                   rels=None):
+    """Stand at its plant and walk between its plants, pausing to feed. Feet
+    on the ground: a ground build's origin is its feet
+    (assetlib/bird_builds.GROUND_BUILDS). Only its own plants since V4.10
+    (F323): the two nearest others it once walked to were unrelated filler."""
     stops = [anchor] + [q for q in food if q is not anchor][:3]
-    near = sorted((q for q in plants if all(q is not s for s in stops)),
-                  key=lambda q: _d2(q, anchor))
-    stops += [q for q in near if _d2(q, anchor) <= 12.0 ** 2][:2]
     route = [_ground_spot(q, seed + i, drawn_height) for i, q in enumerate(stops)]
-    _set(creature, route, anchor["x"], anchor["y"], "walk")
+    _set(creature, route, anchor["x"], anchor["y"], "walk",
+         [_stop(q, rels) for q in stops])
 
 
 def _nearest_pond(scene, anchor) -> Optional[dict]:

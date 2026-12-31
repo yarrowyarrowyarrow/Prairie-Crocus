@@ -8,8 +8,7 @@ list: with every catalogue plant in October it asked for 1,104 px, and the
 window's minimum width went from 1,007 px to 1,564 px, wider than the
 1366 px screen the app is checked at. This label takes the width the layout
 gives it and cuts its text there with an ellipsis, the whole line a hover
-away, as the getting-started strip's detail line does
-(``FirstStepBar._elide_detail``).
+away.
 
 ``text()`` is the whole line, as it was set; only what is painted is cut.
 """

@@ -45,7 +45,7 @@ import re
 import unicodedata
 from typing import Callable, Optional
 
-from src.site_facets import FACETS, HUB_FACETS, index_row
+from src.site_facets import FACETS, HUB_FACETS, divides, index_row
 
 _MONTHS = ("January", "February", "March", "April", "May", "June", "July",
            "August", "September", "October", "November", "December")
@@ -509,7 +509,8 @@ def _stats(model: dict) -> dict:
         "specialist_edges": sum(
             int((e.get("wildlife") or {}).get("specialists") or 0)
             for e in species),
-        "facets": len(FACETS),
+        # those the search page offers, not those the table holds
+        "facets": sum(1 for f in FACETS if divides(f.key, species)),
         "natives": sum(1 for e in species if e.get("native_to_alberta")),
         "verified_colour": sum(
             1 for e in species

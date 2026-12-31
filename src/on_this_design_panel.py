@@ -13,7 +13,9 @@ Two sub-tabs:
 **Planted**. The third, Stats, was the Design tab's **Report card** from V3.07
 and was retired in V3.55 (F270, the owner's answer to the Design tab's review):
 the Overview says its cost and signs of care, Habitat its score, and its *Where
-to grow next* moved to Habitat as *What would raise it*. Until then all three were under
+to grow next* moved to Habitat as *What would raise it*. Since V5.03 a row is
+drawn (``planted_rows``): its photograph, its count, who it feeds and its own
+twelve months, the same facts its text carries. Until V3.07 all three were under
 Plants › On This Design, "the best page in the app, three levels deep, under a
 tab named for browsing plants" (the V3.05 surface audit).
 
@@ -25,37 +27,20 @@ inside ``_sync_planning_panel`` for Communities.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QRect, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QLabel, QListWidget, QListWidgetItem, QMenu,
-    QSizePolicy, QStyledItemDelegate, QStyleOptionViewItem,
+    QComboBox, QHBoxLayout, QListWidget, QListWidgetItem, QMenu, QSizePolicy,
+    QVBoxLayout, QWidget,
 )
 
+from src import planted_rows as rows_of
+from src.design_cards import text
+from src.photo_tiles import PhotoCredits, credit, plant_rows, plant_tile
+from src.plant_list_view import _RESULTS_LIST_STYLE
 
-class _WrapToList(QStyledItemDelegate):
-    """A wrapped row as wide as its list, and as tall as its words need there.
-    Qt measured the wrap without the stylesheet's item padding, so the rows of
-    "what eats it" came out 12 to 30 px wider than the list (V3.08): a
-    sideways scroll bar under it, and the end of each line cut off."""
-
-    def __init__(self, view: QListWidget):
-        super().__init__(view)
-        self._view = view
-
-    def sizeHint(self, option, index):                    # noqa: N802
-        width = self._view.viewport().width()
-        if width <= 0:
-            return super().sizeHint(option, index)
-        opt = QStyleOptionViewItem(option)
-        room, hint = width, QSize()
-        for _ in range(3):              # padding is learnt from the overshoot
-            opt.rect = QRect(0, 0, room, 10000)
-            hint = super().sizeHint(opt, index)
-            if hint.width() <= width:
-                break
-            room -= hint.width() - width
-        return QSize(min(hint.width(), width), hint.height())
+#: The rows draw their own padding (``planted_rows``).
+_LIST_STYLE = _RESULTS_LIST_STYLE.replace("padding: 3px 6px;", "padding: 0;")
 
 
 def _activate_on_keys(view: QListWidget, handler) -> None:
@@ -70,22 +55,17 @@ def _activate_on_keys(view: QListWidget, handler) -> None:
         QShortcut(QKeySequence(key), view,
                   context=Qt.ShortcutContext.WidgetShortcut, activated=run)
 
-from src.plant_list_view import _RESULTS_LIST_STYLE, _type_icon
-
 
 class OnThisDesignPanel(QWidget):
-    """Third inner tab (sibling of Plants and Plant Communities) reviewing
-    what's currently placed. Three sub-tabs:
+    """What is placed, in two lists:
 
-    - **Plants**: species → count.
-    - **Communities**: community name → number of instances on the map.
-    - **Stats**: species count, native %, layer breakdown, ecological-
-      function tags.
+    - **Species**: a row for each kind and how many there are;
+    - **Communities**: a row for each and how many times it is on the map.
 
     App.py owns the instance and drives both inputs:
     ``set_plants_counts(plant_panel._placed_counts)`` whenever the Plants
     tab signals ``placed_counts_changed``; ``set_design_data(enriched)``
-    inside ``_sync_planning_panel`` for Communities + Stats.
+    inside ``_sync_planning_panel`` for Communities.
 
     V2.13: the lists are an instrument, not a readout — clicking a species
     or community row locates it on the map, and the species context menu
@@ -101,6 +81,16 @@ class OnThisDesignPanel(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        # Latest enriched snapshot, as set_design_data last had it.
+        self._latest_enriched: list[dict] = []
+        # What each plant feeds (src/what_it_feeds.py), by plant id, and what
+        # each community's members feed between them, by their ids: neither
+        # changes while the app runs, and these lists redraw on every edit.
+        self._food_of: dict = {}
+        self._group_food: dict = {}
+        self._row_of: dict = {}          # plant id -> its catalogue row
+        self._counts: dict = {}
+
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(2)
@@ -116,23 +106,20 @@ class OnThisDesignPanel(QWidget):
         # Plants sub-tab
         plants_widget = QWidget()
         pl = QVBoxLayout(plants_widget)
-        pl.setContentsMargins(2, 2, 2, 2)
-        pl.setSpacing(2)
-        self._plants_count_label = QLabel("None placed yet")
-        self._plants_count_label.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        pl.addWidget(self._plants_count_label)
-        self._plants_list = QListWidget()
-        self._plants_list.setMinimumHeight(60)
-        self._plants_list.setStyleSheet(_RESULTS_LIST_STYLE)
-        self._plants_list.setAccessibleName("Species in this design")
-        # Two lines a row since V3.08, the second what eats it and when, which
-        # wraps in a narrow panel rather than running off its edge.
-        self._plants_list.setWordWrap(True)
-        self._plants_list.setResizeMode(QListWidget.ResizeMode.Adjust)
-        self._plants_list.setItemDelegate(_WrapToList(self._plants_list))
-        self._plants_list.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
+        pl.setContentsMargins(4, 4, 4, 2)
+        pl.setSpacing(4)
+        top = QHBoxLayout()
+        self._plants_count_label = text("None placed yet", "strong")
+        top.addWidget(self._plants_count_label, 1)
+        self._sort = QComboBox()
+        for key, words in rows_of.SORTS:
+            self._sort.addItem(words, key)
+        self._sort.setAccessibleName("Order of the plants")
+        self._sort.setToolTip("Which plants come first")
+        self._sort.currentIndexChanged.connect(self._fill_plants)
+        top.addWidget(self._sort)
+        pl.addLayout(top)
+        self._plants_list = self._list("Species in this design")
         self._plants_list.setToolTip(
             "Click a species to select and frame it on the map;\n"
             "right-click for select / remove / open in Plant Library.")
@@ -142,46 +129,61 @@ class OnThisDesignPanel(QWidget):
             Qt.ContextMenuPolicy.CustomContextMenu)
         self._plants_list.customContextMenuRequested.connect(
             self._on_plant_row_menu)
+        self._months = rows_of.MonthsHeader(
+            self._plants_list, "flowers above, fruit below")
+        pl.addWidget(self._months)
         pl.addWidget(self._plants_list, 1)
+        self._credits = PhotoCredits(
+            lambda: [plant_tile(self._row_of[p]) for p in self._counts
+                     if self._row_of.get(p)], high=140)
+        pl.addWidget(self._credits)
         # "Species", not "Plants" — see the note in app.py's inner tab strip.
         self._tabs.addTab(plants_widget, "Species")
 
         # Communities sub-tab
         communities_widget = QWidget()
         cl = QVBoxLayout(communities_widget)
-        cl.setContentsMargins(2, 2, 2, 2)
-        cl.setSpacing(2)
-        self._communities_count_label = QLabel("No communities placed yet")
-        self._communities_count_label.setStyleSheet(
-            "color: #90a4ae; font-size: 12px;"
-        )
+        cl.setContentsMargins(4, 4, 4, 2)
+        cl.setSpacing(4)
+        self._communities_count_label = text("No communities placed yet",
+                                             "strong")
         cl.addWidget(self._communities_count_label)
-        self._communities_list = QListWidget()
-        self._communities_list.setMinimumHeight(60)
-        self._communities_list.setStyleSheet(_RESULTS_LIST_STYLE)
-        self._communities_list.setAccessibleName("Communities in this design")
-        self._communities_list.setWordWrap(True)
-        self._communities_list.setResizeMode(QListWidget.ResizeMode.Adjust)
-        self._communities_list.setItemDelegate(
-            _WrapToList(self._communities_list))
-        self._communities_list.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
+        self._communities_list = self._list("Communities in this design")
         self._communities_list.setToolTip(
             "Click a community to frame its placed members on the map.")
         self._communities_list.itemClicked.connect(
             self._on_community_row_clicked)
         _activate_on_keys(self._communities_list, self._on_community_row_clicked)
+        cl.addWidget(rows_of.MonthsHeader(self._communities_list,
+                                          "flowers above, fruit below"))
         cl.addWidget(self._communities_list, 1)
         self._tabs.addTab(communities_widget, "Communities")
+        self._show_strip(False)
 
-        # Latest enriched snapshot, as set_design_data last had it.
-        self._latest_enriched: list[dict] = []
-        # What each plant feeds (src/what_it_feeds.py), by plant id, and what
-        # each community's members feed between them, by their ids: neither
-        # changes while the app runs, and these lists redraw on every edit.
-        self._food_of: dict = {}
-        self._group_food: dict = {}
+    def _show_strip(self, on: bool) -> None:
+        """Two lists only where there are two: a design with no community in
+        it has nothing to choose between."""
+        if not on:
+            self._tabs.setCurrentIndex(0)
+        self._tabs.tabBar().setVisible(on)
+
+    def _list(self, name: str) -> QListWidget:
+        """A list whose rows ``planted_rows`` draws. An item's text is every
+        word the drawing stands for, for a screen reader."""
+        view = QListWidget()
+        view.setMinimumHeight(60)
+        view.setStyleSheet(_LIST_STYLE)
+        view.setAccessibleName(name)
+        view.setResizeMode(QListWidget.ResizeMode.Adjust)
+        view.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        view.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        view.setUniformItemSizes(True)
+        view.setMouseTracking(True)
+        view.setItemDelegate(rows_of.RowPainter(view))
+        view.setSizePolicy(QSizePolicy.Policy.Expanding,
+                           QSizePolicy.Policy.Expanding)
+        return view
 
     def _eater_lines(self, plant_ids) -> dict:
         """``{plant_id: "feeds 12: … · flowers Jul–Aug"}`` (V3.08: the
@@ -212,33 +214,50 @@ class OnThisDesignPanel(QWidget):
 
     # ── Plants sub-tab ────────────────────────────────────────────────
 
+    def _rows_for(self, plant_ids) -> None:
+        """Remember these plants' catalogue rows: they do not change while the
+        app runs, and these lists redraw on every edit."""
+        need = [p for p in plant_ids if p not in self._row_of]
+        if need:
+            self._row_of.update(plant_rows(need))
+
     def set_plants_counts(self, counts: dict):
+        self._counts = {int(pid): n for pid, n in (counts or {}).items()}
+        self._fill_plants()
+
+    def _fill_plants(self, *_):
+        counts = self._counts
         self._plants_list.clear()
+        self._sort.setEnabled(len(counts) > 1)
         if not counts:
+            self._credits.fill()
             self._plants_count_label.setText("None placed yet")
             return
-        try:
-            from src.db.plants import get_plant
-            total = 0
-            lines = self._eater_lines([int(pid) for pid in counts])
-            for pid, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
-                p = get_plant(pid)
-                name = p["common_name"] if p else f"Plant #{pid}"
-                line = lines.get(int(pid))
-                item = QListWidgetItem(f"{name}  ×{count}"
-                                       + (f"\n{line}" if line else ""))
-                item.setIcon(_type_icon(p["plant_type"] if p else ""))
-                item.setData(Qt.ItemDataRole.UserRole, int(pid))
-                self._plants_list.addItem(item)
-                total += count
-            self._plants_count_label.setText(
-                f"{total} plant{'s' if total != 1 else ''} placed"
-                f" ({len(counts)} species) · click a row to see it"
-            )
-        except Exception:
-            self._plants_count_label.setText(
-                f"{sum(counts.values())} plants placed"
-            )
+        self._rows_for(counts)
+        lines = self._eater_lines(list(counts))
+        kinds = [(pid, n, (self._row_of.get(pid) or {}).get("common_name")
+                  or f"Plant #{pid}", self._food_of.get(pid))
+                 for pid, n in counts.items()]
+        for pid, n, name, food in rows_of.order(
+                kinds, self._sort.currentData() or "most"):
+            row = self._row_of.get(pid) or {}
+            tile = plant_tile(row)
+            line = lines.get(pid)
+            item = QListWidgetItem(f"{name}  ×{n}"
+                                   + (f"\n{line}" if line else ""))
+            item.setData(Qt.ItemDataRole.UserRole, pid)
+            item.setData(rows_of.ROW_ROLE, rows_of.row_of(
+                name, f"×{n:,}", (tile,), food,
+                [(rows_of.colour_of(row), (food or {}).get("bloom"))]))
+            said = credit(tile)
+            item.setToolTip(item.text() + (f"\nPhotograph {said}" if said
+                                           else ""))
+            self._plants_list.addItem(item)
+        total = sum(counts.values())
+        self._plants_count_label.setText(
+            f"{total:,} plant{'s' if total != 1 else ''} of "
+            f"{len(counts)} kind{'s' if len(counts) != 1 else ''}")
+        self._credits.fill()
 
     # ── Row interactions (V2.13) ──────────────────────────────────────
 
@@ -284,6 +303,22 @@ class OnThisDesignPanel(QWidget):
 
     # ── Communities sub-tab ──────────────────────────────────
 
+    def _community_row(self, name: str, places: int, members: int,
+                       species) -> rows_of.Row:
+        """A community's row: four of its plants, and its months together."""
+        self._rows_for(species)
+        self._eater_lines(species)
+        plants = [self._row_of[p] for p in sorted(species)
+                  if self._row_of.get(p)]
+        plants.sort(key=lambda r: not r.get("image_url"))
+        return rows_of.row_of(
+            name, f"×{places} · {members} plant{'s' if members != 1 else ''}",
+            [plant_tile(r) for r in plants],
+            self._group_food.get(frozenset(species)),
+            [(rows_of.colour_of(r),
+              (self._food_of.get(r["id"]) or {}).get("bloom"))
+             for r in plants])
+
     def set_design_data(self, enriched: list[dict]):
         """Refresh the Communities sub-tab from the full enriched
         list of placed-plant features. Each entry should carry at least
@@ -313,6 +348,7 @@ class OnThisDesignPanel(QWidget):
             member_counts[name] += 1
             if p.get("plant_id") is not None:
                 species[name].add(int(p["plant_id"]))
+        self._show_strip(bool(instances))
         if not instances:
             self._communities_count_label.setText("No communities placed yet")
             return
@@ -321,15 +357,17 @@ class OnThisDesignPanel(QWidget):
             n_mem = member_counts[name]
             line = self._group_line(species[name]) if species[name] else ""
             item = QListWidgetItem(
-                f"{name}  — {n_inst} instance{'s' if n_inst != 1 else ''}"
+                f"{name}: {n_inst} instance{'s' if n_inst != 1 else ''}"
                 f", {n_mem} member{'s' if n_mem != 1 else ''}"
                 + (f"\n{line}" if line else "")
             )
             item.setData(Qt.ItemDataRole.UserRole, name)
+            item.setData(rows_of.ROW_ROLE, self._community_row(
+                name, n_inst, n_mem, species[name]))
+            item.setToolTip(item.text())
             self._communities_list.addItem(item)
         total_inst = sum(len(v) for v in instances.values())
+        n = len(instances)
         self._communities_count_label.setText(
-            f"{total_inst} community instance{'s' if total_inst != 1 else ''} "
-            f"across {len(instances)} community name"
-            f"{'s' if len(instances) != 1 else ''}"
-        )
+            f"{n} communit{'ies' if n != 1 else 'y'}, in {total_inst} "
+            f"place{'s' if total_inst != 1 else ''}")

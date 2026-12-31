@@ -54,8 +54,9 @@ licence change.
 - **Numbers resting on judgment.** The 70% and 40% cover targets, the cover
   estimate (0.7 m² a plant), and "Fill it now" on a 150 m² yard proposing about
   267 plants ($2,300–$4,900) are all judgment calls nobody outside has checked.
-- **The data under the words is thin** (counted): `spread_habit` is recorded on
-  16 of 424 plants, pet toxicity on 48, human toxicity on 33; 158 Edmonton natives
+- **The data under the words is thin** (counted): `spread_habit` was recorded on
+  16 of 424 plants, pet toxicity on 48, human toxicity on 33 (on 93, 67 and 57
+  since V5.25); 158 Edmonton natives
   are on no nursery list. The app says "not recorded" honestly, but the
   homeowner sees many blanks.
 - **Docs behind the code** (small): F234 and F237 rows are still open though
@@ -80,7 +81,8 @@ Checked in the code:
 
 ## 5. Rough edges in the simple app (found in V3.32's screen walk)
 
-Most important first. Each is small.
+Most important first. Each is small. V5.09 did 1, 3 and 5, the pin's name in 4
+and the status line in 8.
 
 1. **"⬡ Boundary" is on the toolbar** in the simple app, and drawing says
    "Drawing boundary…". The glossary says *yard outline*. (Only the View row's

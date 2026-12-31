@@ -130,6 +130,20 @@ class TheLineToolHandsItOver(unittest.TestCase):
         self.assertEqual(main.rendered, 1)
         self.assertIn("Path drawn", main.status[-1])
 
+    def test_a_gravel_path_says_what_it_takes(self):
+        """V5.22 (F534): as deep as the form said, and its price."""
+        import json
+        from src.controllers.map_events import MapEventRouter
+        main = _Main({"style": "path", "kind": "path", "path_line": True,
+                      "width_m": 1.0, "surface": "gravel", "depth_cm": 15})
+        MapEventRouter(main)._on_hedgerow_complete(
+            "h1", json.dumps([_pt(0, 0), _pt(6, 0)]), "", "path", 6.0, 0)
+        (f,) = main._project["features"]
+        self.assertEqual(f["properties"]["depth_cm"], 15)
+        self.assertRegex(main.status[-1],
+                         r"^Path drawn: 6.0 m², 1 m wide\. Gravel: about "
+                         r"\$\d+–\$\d+, plus delivery$")
+
     def test_any_other_line_is_a_line(self):
         import json
         from src.controllers.map_events import MapEventRouter

@@ -142,7 +142,10 @@ def overlay_payload(feature: dict) -> Optional[dict]:
         return None
     props = feature.get("properties", {}) or {}
     image = props.get("image")
-    if not image:
+    # Only a picture embedded in the file. The app writes nothing else, and an
+    # address here would make the map call a server of the sender's choosing
+    # the moment the design opened (V4.32).
+    if not (isinstance(image, str) and image.startswith("data:image/")):
         return None
     return {
         "image": image,

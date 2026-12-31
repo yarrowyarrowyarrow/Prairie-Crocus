@@ -685,26 +685,6 @@
    "near": 14,
    "province": 60
   },
-  "Argynnis aphrodite": {
-   "group": "lepidoptera",
-   "near": 43,
-   "province": 683
-  },
-  "Argynnis hydaspe": {
-   "group": "lepidoptera",
-   "near": 0,
-   "province": 1096
-  },
-  "Argynnis idalia": {
-   "group": "lepidoptera",
-   "near": 0,
-   "province": 1
-  },
-  "Argynnis mormonia": {
-   "group": "lepidoptera",
-   "near": 6,
-   "province": 1980
-  },
   "Asemosyrphus polygrammus": {
    "group": "other_insect",
    "near": 0,
@@ -2649,11 +2629,6 @@
    "group": "other_insect",
    "near": 0,
    "province": 11
-  },
-  "Helina evecta": {
-   "group": "other_insect",
-   "near": 225,
-   "province": 2374
   },
   "Heliothis phloxiphaga": {
    "group": "lepidoptera",
@@ -5099,6 +5074,16 @@
    "group": "lepidoptera",
    "near": 171,
    "province": 2400
+  },
+  "Speyeria hydaspe": {
+   "group": "lepidoptera",
+   "near": 0,
+   "province": 1096
+  },
+  "Speyeria idalia": {
+   "group": "lepidoptera",
+   "near": 0,
+   "province": 1
   },
   "Speyeria mormonia": {
    "group": "lepidoptera",

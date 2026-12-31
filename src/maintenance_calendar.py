@@ -93,7 +93,9 @@ def ground_of(project: dict, *, get_plant=None) -> Optional[dict]:
     """``{"area_m2", "covered_m2"}``: the planting area and what the placed
     plants cover once grown, as Design › Overview measures them
     (``yard_overview.cover``), or ``None`` with no area or no shapely; the
-    hours then take the plants' own grown spread as their ground."""
+    hours then take the plants' own grown spread as their ground. ``gravel``
+    and ``chips`` say whether any of the ground is under either, paths
+    included (V5.22, ``loose_ground``)."""
     try:
         from src.yard_overview import cover                    # noqa: PLC0415
         c = cover(project or {}, get_plant=get_plant)
@@ -101,7 +103,22 @@ def ground_of(project: dict, *, get_plant=None) -> Optional[dict]:
         return None
     if not c:
         return None
-    return {"area_m2": float(c["area_m2"]), "covered_m2": float(c["covered_m2"])}
+    from src import loose_ground                              # noqa: PLC0415
+    laid = loose_ground.of(project, get_plant=get_plant)
+    return {"area_m2": float(c["area_m2"]),
+            "covered_m2": float(c["covered_m2"]),
+            "gravel": laid.of(loose_ground.GRAVEL)[1] > 0,
+            "chips": laid.of(loose_ground.WOOD_CHIPS)[1] > 0}
+
+
+#: Gravel is not topped up, and is not left: what falls on it feeds seedlings.
+GRAVEL_CARE = (4, "Lift the leaves off the gravel, rake it level and pull the "
+                  "seedlings")
+#: Asked only where there are wood chips to top up (V5.22).
+_TOP_UP = ("Top up thin mulch, keeping it off the stems.",
+           "Top up the mulch every 2–3 years, or leave the fallen leaves to "
+           "do its job.")
+_CHECK_MULCH = " Check mulch depth."
 
 
 # ── The bands ────────────────────────────────────────────────────────────────
@@ -111,59 +128,43 @@ def ground_of(project: dict, *, get_plant=None) -> Optional[dict]:
 _BANDS = (
     {
         "key": "establish", "years": (1, 1), "label": "Year 1",
-        "headline": "Establishment — the year that decides it",
+        "headline": "Water and weed",
         "tasks": (
-            "Water DEEPLY once a week through the first summer — about 15–20 mm "
-            "at a time, at the base, not a daily sprinkle. This is the single "
-            "thing that decides whether a native planting survives; \"natives "
-            "don't need water\" is true of an established planting and false of "
-            "a new one.",
-            "Weed hard and often. Young natives are slower than the weed seed "
-            "bank you just exposed; the first two seasons are when you win or "
-            "lose that race.",
-            "Top the mulch up if it has thinned, keeping it off the stems.",
-            "Do not fertilise. It feeds the weeds and makes the natives leggy.",
-            "Walk it monthly and write down what you see — Site → Notes. "
-            "Year-one observations are the most useful ones you will ever take.",
+            "Water deeply once a week all summer, 15–20 mm at a time, at the "
+            "base. This matters more than anything else you do.",
+            "Weed often. New plants grow slower than weeds.",
+            _TOP_UP[0],
+            "No fertiliser.",
         ),
     },
     {
         "key": "fill", "years": (2, 4), "label": "Years 2–4",
-        "headline": "Filling in — taper the water, keep weeding",
+        "headline": "Water less, keep weeding",
         "tasks": (
-            "Water only in a genuine drought, and deeply when you do. By the "
-            "end of year 3 most of this should be on its own.",
-            "Keep weeding, but less: as the matrix closes, gaps for weeds close "
-            "with it.",
-            "Top up mulch every 2–3 years, or let leaf litter take over the job.",
-            "Cut back in SPRING, not fall — see the note below.",
-            "Expect gaps and losses. Replace from the same species list rather "
-            "than substituting; a hole that fills itself is the design working.",
+            "Water deeply, and only in a long dry spell. By the end of year 3 "
+            "most plants need none.",
+            "Keep weeding. There is less each year as the plants fill in.",
+            _TOP_UP[1],
+            "Cut back in spring, not fall.",
+            "Some plants will die. Fill the gaps with the same kinds.",
         ),
     },
     {
         "key": "close", "years": (5, 9), "label": "Years 5–9",
-        "headline": "Editing, not maintaining",
+        "headline": "Cut back and thin",
         "tasks": (
-            "No irrigation in a normal year.",
-            "Cut back the herbaceous layer in spring, in patches rather than "
-            "all at once, so something is always standing.",
-            "Thin or prune woody plants only where they crowd a path or a "
-            "window — the crowding between plants is the design.",
-            "Edit the self-seeders: this is when the plants start deciding the "
-            "layout, and your job becomes choosing which volunteers to keep.",
+            "No watering in a normal year.",
+            "Cut back flowers and grasses in spring, a patch at a time.",
+            "Prune shrubs only where they crowd a path or a window.",
+            "Pull the seedlings you don't want.",
         ),
     },
     {
         "key": "mature", "years": (10, None), "label": "Year 10+",
-        "headline": "Climax — mostly watching",
+        "headline": "One spring cut-back",
         "tasks": (
-            "An annual spring cut-back and a walk-through is close to the whole "
-            "job.",
-            "No water, no fertiliser, no mulch except where you disturb the "
-            "ground.",
-            "Keep taking notes. By now the planting knows things about your "
-            "site that the app doesn't.",
+            "Cut back once each spring. That is most of the job.",
+            "No water and no fertiliser. Mulch only where you dig.",
         ),
     },
 )
@@ -171,14 +172,14 @@ _BANDS = (
 #: The first season, month by month, for the app's Alberta / prairie range.
 #: Deliberately coarse — a frost date is not a calendar entry (P9).
 _FIRST_YEAR_MONTHS = (
-    (5, "Plant after your last frost date; water each plant in as you go."),
-    (6, "Weekly deep watering begins. Weed weekly — small weeds pull easy."),
-    (7, "Keep watering weekly through the heat. Check mulch depth."),
-    (8, "Keep watering. Note what is flowering and what isn't."),
-    (9, "Taper watering as nights cool. Last good month for planting woody "
-        "stock."),
-    (10, "Water everything deeply once before freeze-up, then stop."),
-    (11, "LEAVE THE STEMS STANDING. Do not tidy. See the overwintering note."),
+    (5, "Plant after your last frost date. Water each plant as you go."),
+    (6, "Start watering deeply once a week. Weed weekly."),
+    (7, "Keep watering weekly through the heat." + _CHECK_MULCH),
+    (8, "Keep watering."),
+    (9, "Water less as the nights cool. Last good month to plant trees and "
+        "shrubs."),
+    (10, "Water deeply once before the ground freezes, then stop."),
+    (11, "Leave the stems standing."),
 )
 
 def structure_care(structures) -> list:
@@ -186,8 +187,9 @@ def structure_care(structures) -> list:
     ``structures`` (definitions or ids), each once, by month (F256, V3.79;
     each kind's ``care`` in ``src/yard_kinds.py``: a bee hotel's fresh tubes,
     the owner's "note ... about yearly cleaning")."""
+    from src import fruit_trees                              # noqa: PLC0415
     from src.yard_kinds import habitat_care                  # noqa: PLC0415
-    jobs = habitat_care()
+    jobs = dict(habitat_care(), **fruit_trees.care())
     seen, out = set(), []
     for s in structures or ():
         sid = s if isinstance(s, str) else ((s or {}).get("id")
@@ -222,13 +224,9 @@ def first_year_task(month: int) -> str:
 
 
 OVERWINTERING_NOTE = (
-    "Cut back in spring, not fall. Hollow and pithy stems are where stem-nesting "
-    "native bees spend the winter; lepidoptera overwinter as eggs and pupae on "
-    "and under standing growth; seed heads feed birds through the cold. Leave "
-    "the growth standing until things are reliably moving in spring, then cut "
-    "to 20–40 cm and leave the stubble — the previous year's residents are "
-    "still in there. Fall tidying removes most of the winter habitat this "
-    "design exists to provide."
+    "Bees spend the winter in hollow stems, and butterflies and moths on and "
+    "under them. Birds eat the seed heads. Once spring has warmed up, cut to "
+    "20–40 cm and leave the stubble: some bees are still in it."
 )
 
 
@@ -273,8 +271,8 @@ class MaintenanceCalendar:
 def _stage_span(year_from: int, year_to) -> str:
     """The restoration stage(s) a band covers.
 
-    A band can straddle two stages (years 2–4 spans the first wildflowers and the
-    forb–grass matrix); naming only the first would quietly disagree with the
+    A band can straddle two stages (years 2–4 spans the first wildflowers and
+    the flowers and grasses); naming only the first would quietly disagree with the
     3D year slider halfway through the band.
     """
     start = succession.restoration_stage(year_from)
@@ -446,14 +444,21 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
                                ground: Optional[dict] = None,
                                ) -> MaintenanceCalendar:
     """Assemble the year-by-year cadence for a placed design. ``ground`` is
-    :func:`ground_of` the design (the planting area and its cover once grown);
-    without it the plants' own grown spread is the ground."""
+    :func:`ground_of` the design (the planting area and its cover once grown,
+    and whether gravel or wood chips lie on it); without it the plants' own
+    grown spread is the ground, under wood chips."""
     if get_plant is None:
         from src.db.plants import get_plant as _gp                # noqa: PLC0415
         get_plant = _gp
 
     effort = _effort(placed_plants, get_plant, ground)["hours"]
     struct_hours, struct_detail = _structure_hours(structures, get_structure)
+    chips = (ground or {}).get("chips", True)
+    care = structure_care(structures)
+    if (ground or {}).get("gravel"):
+        month, task = GRAVEL_CARE
+        care = sorted(care + [{"month": month, "task": task}],
+                      key=lambda c: c["month"])
 
     bands = []
     for spec in _BANDS:
@@ -464,27 +469,25 @@ def build_maintenance_calendar(placed_plants, structures=None, *,
             key=spec["key"], label=spec["label"], headline=spec["headline"],
             year_from=y_from, year_to=y_to,
             stage=_stage_span(y_from, y_to),
-            tasks=list(spec["tasks"]),
+            tasks=[t for t in spec["tasks"] if chips or t not in _TOP_UP],
             hours_low=lo, hours_high=hi))
 
     cal = MaintenanceCalendar(
         bands=bands,
-        first_year_months=[{"month": m, "task": t}
-                           for m, t in _FIRST_YEAR_MONTHS],
+        first_year_months=[
+            {"month": m, "task": t if chips else t.replace(_CHECK_MULCH, "")}
+            for m, t in _FIRST_YEAR_MONTHS],
         structure_hours=struct_hours,
         structure_detail=struct_detail,
-        structure_care=structure_care(structures),
+        structure_care=care,
         overwintering_species=overwintering_species(
             placed_plants, get_plant, fauna_edges),
     )
     cal.caveats.append(
-        "Hours are estimates with a wide spread — how weedy the ground was, "
-        "how the summer goes and how fussy you are all move them more than the "
-        "plant list does. They come from the bed, not the plant count: bare "
-        "ground is what takes the weeding, so the work falls as the plants "
-        "close over it, and filling the gaps lowers it after the first year. "
-        "Set against published rules of thumb for perennial beds (about 0.3 "
-        "to 0.8 hours per m² a year once established), not a measured study."
+        "The hours are rough. Weeds, weather and how tidy you like it change "
+        "them most. They are worked out from the size of the beds and rules of "
+        "thumb for perennial beds, about 0.3 to 0.8 hours per m² a year once "
+        "grown in."
     )
     if not any(b.hours_low for b in bands):
         cal.caveats.append("No plants placed yet, so there is nothing to cost.")
@@ -497,7 +500,7 @@ _MONTH_NAME = ["", "January", "February", "March", "April", "May", "June",
 
 def render_maintenance_text(cal: MaintenanceCalendar) -> str:
     """Plain-text section for the Planting Plan export."""
-    lines = ["MAINTENANCE — YEAR BY YEAR", "=" * 44, ""]
+    lines = ["MAINTENANCE: YEAR BY YEAR", "=" * 44, ""]
     for band in cal.bands:
         span = (f"{band.label}" if band.year_to is not None
                 else f"{band.label}")
@@ -539,7 +542,7 @@ def render_maintenance_text(cal: MaintenanceCalendar) -> str:
         lines.append("STRUCTURE UPKEEP")
         lines.append("-" * 44)
         for s in cal.structure_detail:
-            lines.append(f"  {s['name']} ×{s['qty']}  —  "
+            lines.append(f"  {s['name']} ×{s['qty']}:  "
                          f"{s['hours_total']:.1f} h/year")
         lines.append("")
     if cal.structure_care:

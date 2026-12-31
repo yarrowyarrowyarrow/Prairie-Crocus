@@ -45,7 +45,7 @@ from PyQt6.QtWidgets import (
 from src.map3d_widget import Map3DWidget
 from src import reference_edit_flow as edit_flow
 from src import scene3d_edit_flow
-from src import walk_cards
+from src import walk_cards, window_place
 from src.scene3d_toolbar import Scene3DToolBar
 from src.branding import APP_NAME
 
@@ -71,8 +71,11 @@ _HINT = ("Pick a species and click the ground to plant it. "
 
 #: The timeline year a sandbox opens at. F50 picked 12 so the curated
 #: communities read as grown in; V2.44 gives it a second job, as the date
-#: stamped on anything you plant.
-_DEFAULT_YEAR = 12
+#: stamped on anything you plant. 10 since V5.13 (F517): the Year slider has
+#: stops at 10 and 15 (``time_track.YEAR_TRACK``) and none at 12, so it said
+#: "yr 10" beside "Twelfth summer", and a touch of Season set the landscape
+#: back two years. An aspen that has stood for fifty is 18 cm shorter for it.
+_DEFAULT_YEAR = 10
 
 
 class ReferenceEcosystemWindow(QWidget):
@@ -88,15 +91,15 @@ class ReferenceEcosystemWindow(QWidget):
         # for a dark window and sat on light grey, nearly invisible.
         from src.ui_style import WINDOW_STYLE
         self.setStyleSheet(WINDOW_STYLE)
-        self.resize(960, 700)
+        window_place.fit(self, 960, 700)
         self._center = center or (51.05, -114.07)
         self._project: dict = {}
         self._community = ""
         self._palette: list = []
-        # The timeline year the sandbox is showing. 12 is old enough that every
-        # curated community reads as grown in (F50 chose it for that), and it
-        # is also what a plant you add is dated to — so a new sapling is young
-        # against a mature backdrop rather than instantly matching it.
+        # The timeline year the sandbox is showing: old enough that every
+        # curated community reads as grown in (F50), and it is also what a
+        # plant you add is dated to — so a new sapling is young against a
+        # mature backdrop rather than instantly matching it.
         self._year = _DEFAULT_YEAR
 
         lay = QVBoxLayout(self)
@@ -143,10 +146,12 @@ class ReferenceEcosystemWindow(QWidget):
         self.toolbar.detail_changed.connect(self.viewer.set_quality)
         from src.graphics_flow import follow_detail      # V3.84, F267
         follow_detail(self.viewer, getattr(self.toolbar, "_detail", None))
+        # A person's click moves the camera rather than cutting (V3.99, F309).
         self.toolbar.reset_view.connect(
-            lambda: self.viewer.run_js(
-                "window.permaResetView && window.permaResetView();"))
-        self.toolbar.walk_toggled.connect(self.viewer.set_walk_mode)
+            lambda: self.viewer.reset_view(ease=True))
+        self.toolbar.walk_toggled.connect(
+            lambda on: self.viewer.set_walk_mode(on, ease=True))
+        self.toolbar.walk_toggled.connect(self._say_the_door)
         # The net is the walker's tool, so its button follows him (V2.46d).
         self.toolbar.walk_toggled.connect(self._set_net_visible)
         self.toolbar.identify_toggled.connect(self.viewer.set_wildlife_labels)
@@ -207,6 +212,12 @@ class ReferenceEcosystemWindow(QWidget):
             self._net_btn.setChecked(False)
             self._set_mode("net")          # the button is off now, so this clears
 
+    def _say_the_door(self, walking: bool) -> None:
+        """The page sends Esc on only while it knows that somebody walks
+        (``29-camera.js``, ``viewerDoor``). Its hint promised "Esc back to
+        Look" here too, and until V5.13 nothing in this window kept it."""
+        self.viewer.set_door("walk" if walking else "look")
+
     def _connect_bridge(self) -> None:
         """Wire the viewer's JS→Python channel, when there is one.
 
@@ -231,6 +242,7 @@ class ReferenceEcosystemWindow(QWidget):
             lambda kind, key: edit_flow.on_inspected(self, kind, key))
         bridge.species_caught.connect(
             lambda name: edit_flow.on_caught(self, name))
+        bridge.back_to_look.connect(self.toolbar.stop_walking)
         # V3.39: *Plant one* on an animal's card (src/walk_cards.py).
         bridge.plant_chosen.connect(
             lambda pid: walk_cards.on_plant_chosen(self, pid))
@@ -238,7 +250,7 @@ class ReferenceEcosystemWindow(QWidget):
         # to say so or the click looks broken.
         bridge.out_of_reach.connect(
             lambda name: self._say.setText(
-                f"{name} is out of reach — walk closer and swing again."
+                f"{name} is out of reach. Walk closer and swing again."
                 if name else scene3d_edit_flow.MISS_HINT))
 
     # ── Community switching ─────────────────────────────────────────────────
@@ -256,7 +268,7 @@ class ReferenceEcosystemWindow(QWidget):
         try:
             self._project = open_sandbox(ecoregion, center=self._center)
         except Exception:      # noqa: BLE001
-            self._desc.setText("Reference community unavailable — plant data "
+            self._desc.setText("Reference community unavailable. Plant data "
                                "could not be read.")
             self._project = {}
             return
@@ -300,6 +312,7 @@ class ReferenceEcosystemWindow(QWidget):
                               self.toolbar.hour(), 0))
         except Exception:      # noqa: BLE001
             return
+        self._last_origin = scene["origin"]      # what a press is measured from
         self.viewer.apply_scene(scene)
         try:
             from src.scene_wildlife import wildlife_for_scene, support_by_taxon
@@ -320,6 +333,7 @@ class ReferenceEcosystemWindow(QWidget):
         # every rebuild — so the user was put back on their feet after every
         # single plant, and had no control that could say otherwise.
         self.viewer.set_walk_mode(self.toolbar.is_walking())
+        self._say_the_door(self.toolbar.is_walking())
         self._reassert_mode()
 
     def _on_time_changed(self):
@@ -327,7 +341,7 @@ class ReferenceEcosystemWindow(QWidget):
 
         The year is also what a newly planted plant is stamped with, so moving
         this slider forward and planting is how you watch a sapling you put in
-        at year 12 catch up with the community around it.
+        at year 10 catch up with the community around it.
         """
         self._year = self.toolbar.year()
         self._render()
@@ -432,7 +446,5 @@ def open_reference_ecosystem(main, ecoregion: Optional[str] = None):
     # to read the property pin off and to raise. Set on every open, not just on
     # construction, so a window built before this existed still gets it.
     win._main = main
-    win.show()
-    win.raise_()
-    win.activateWindow()
+    window_place.to_front(win)
     return win

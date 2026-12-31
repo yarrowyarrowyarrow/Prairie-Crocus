@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>wait</title>
+<!-- Reads a Rocketbox person and his recorded movements (FBX) with three.js's own reader and hands them over as plain
+     numbers. Run by read.cjs from a folder that holds data/ (the .fbx files) and three/ (npm's three package). -->
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+const loader = new FBXLoader();
+const b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+
+// The person: every corner of every face, by the material it wears, and his bones as they stand in the file.
+window.person = async (name) => {
+  const g = await loader.loadAsync('data/' + name + '.fbx');
+  g.updateMatrixWorld(true);
+  let mesh = null; g.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+  const G = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry, at = (n) => G.attributes[n], skin = mesh.skeleton;
+  // All of his bones with the one they hang on (Bip01, which walks and turns, and which no skin is on), a bone after its parent.
+  const bones = []; g.traverse((o) => { if (o.isBone && (skin.bones.includes(o) || o.children.some((c) => skin.bones.includes(c)))) bones.push(o); });
+  const inv = new Float32Array(16 * bones.length), to = skin.bones.map((b) => bones.indexOf(b));
+  bones.forEach((b, i) => { const k = skin.bones.indexOf(b); (k < 0 ? new THREE.Matrix4().copy(b.matrixWorld).invert() : new THREE.Matrix4().copy(skin.boneInverses[k]).multiply(mesh.bindMatrix)).toArray(inv, 16 * i); });
+  return {
+    groups: G.groups.map((k) => [k.start, k.count, [].concat(mesh.material)[k.materialIndex].name]),
+    position: b64(new Float32Array(at('position').array)), normal: b64(new Float32Array(at('normal').array)), uv: b64(new Float32Array(at('uv').array)),
+    joints: b64(new Uint16Array(at('skinIndex').array).map((k) => to[k])), weights: b64(new Float32Array(at('skinWeight').array)), inverse: b64(inv),
+    bones: bones.map((b) => ({ name: b.name, parent: bones.indexOf(b.parent), p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() })),
+  };
+};
+
+// A movement: each of `names` turned as it is at every 1/fps of a second, and where the first of them (the hips) is.
+window.movement = async (file, names, fps) => {
+  const g = await loader.loadAsync('data/' + file + '.max.fbx');
+  const clip = g.animations.sort((a, b) => b.duration - a.duration)[0], mixer = new THREE.AnimationMixer(g), by = {};
+  g.traverse((o) => { if (o.isBone && !by[o.name]) by[o.name] = o; });
+  mixer.clipAction(clip).setLoop(THREE.LoopOnce).play();
+  mixer.clipAction(clip).clampWhenFinished = true;
+  const n = Math.max(2, Math.round(clip.duration * fps) + 1), turn = new Float32Array(4 * n * names.length), root = new Float32Array(3 * n);
+  for (let f = 0; f < n; f++) {
+    mixer.setTime(clip.duration * f / (n - 1));
+    names.forEach((name, i) => { if (by[name]) by[name].quaternion.toArray(turn, 4 * (f * names.length + i)); });
+    by[names[0]].position.toArray(root, 3 * f);
+  }
+  return { duration: clip.duration, frames: n, missing: names.filter((k) => !by[k]), turn: b64(turn), root: b64(root) };
+};
+document.title = 'ready';
+</script>

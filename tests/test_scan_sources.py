@@ -212,7 +212,7 @@ class TheGather(unittest.TestCase):
                           for b in got["buildings"]],
                          [("osm", 7.5), ("osm", 5.0), ("lidar", 3.1)])
         # The outline already in the design: its index, its height, moved.
-        (i, height, footprint), = got["updates"]
+        (i, height, footprint, _roof), = got["updates"]
         self.assertEqual((i, height), (0, 7.5))
         self.assertNotEqual(footprint, old[0]["footprint"])
         # The named crown, the crown nobody named, and the city tree the
@@ -337,6 +337,9 @@ class IntoTheDesign(unittest.TestCase):
         self.assertEqual(outlines[0]["footprint"],
                          project["features"][0]["geometry"]["coordinates"][0])
         project["features"][0]["properties"]["height_measured"] = True
+        # Measured before V4.17, with no roof's form: measured again.
+        self.assertEqual(len(ss.unmeasured_outlines(project, BOX)[0]), 1)
+        project["features"][0]["properties"]["roof_form"] = "gable"
         self.assertEqual(ss.unmeasured_outlines(project, BOX), ([], []))
         guessed = ss.guessed_trees(project, BOX)
         self.assertEqual(guessed, [project["features"][2]])
@@ -445,6 +448,79 @@ class IntoTheDesign(unittest.TestCase):
         props = project["features"][0]["properties"]
         self.assertEqual((props["source"], props["height_m"]), ("lidar", 3.1))
         self.assertTrue(props["height_measured"])
+
+
+def _roof(lat, lng, half, **props):
+    """A scanned roof ``2 * half`` metres across."""
+    d_lat, d_lng = half / 111_320.0, half / 66_200.0
+    return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [
+        [[lng + e * d_lng, lat + n * d_lat] for e, n in
+         ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]]},
+        "properties": {"element_type": "canopy_footprint", "kind": "building",
+                       "label": "Building", "source": "osm",
+                       "shape_type": "Building (OSM)", **props}}
+
+
+class TheHouseIsCalledOne(unittest.TestCase):
+    """V5.13: every roof a scan found was called "Building", the person's own
+    among fourteen, on the map and on the printed plan."""
+
+    LOT = {"type": "Feature", "properties": {
+        "element_type": "property_boundary"}, "geometry": {
+        "type": "Polygon", "coordinates": [[
+            [-113.5203, 53.4998], [-113.5197, 53.4998], [-113.5197, 53.5002],
+            [-113.5203, 53.5002], [-113.5203, 53.4998]]]}}
+
+    def _named(self, *roofs, lot=True):
+        project = {"features": [*([self.LOT] if lot else []), *roofs]}
+        for _twice in range(2):                       # and so after a rescan
+            ss.name_the_house(project)
+        return [(r["properties"].get("building"), r["properties"]["label"])
+                for r in roofs]
+
+    def test_the_lots_own_and_no_neighbours(self):
+        from src.project import kind_words
+        from src.sun_shade import describe_feature
+        house = _roof(53.5, -113.52, 6, height_m=7.8)
+        self.assertEqual(
+            self._named(house, _roof(53.5, -113.519, 8),
+                        _roof(53.50015, -113.5202, 3)),
+            [("house", ""), (None, "Building"), (None, "Building")])
+        self.assertEqual(kind_words(house), "House")
+        self.assertEqual(describe_feature(house), "House · 8 m tall")
+
+    def test_only_where_it_is_known(self):
+        still = [(None, "Building")]
+        self.assertEqual(self._named(_roof(53.5, -113.52, 6), lot=False),
+                         still, "no outline to say whose it is")
+        self.assertEqual(self._named(_roof(53.5, -113.52, 2.5)), still,
+                         "a shed, in a lot whose house nobody mapped")
+        self.assertEqual(self._named(_roof(53.5, -113.519, 6)), still,
+                         "the nearest house, and not in the outline")
+        self.assertEqual(
+            self._named(_roof(53.5, -113.52, 6, label="The old place")),
+            [(None, "The old place")], "it has a name")
+
+    def test_the_map_says_so_at_once(self):
+        """It said "Building" until the design was saved and opened again: what
+        a scan had just added was of no kind."""
+        from src.osm_features import add_features_to_project
+        from src.project import feature_to_shape
+        project = {"features": [self.LOT]}
+        ring = _roof(53.5, -113.52, 6)["geometry"]["coordinates"][0]
+        add_features_to_project([{"kind": "building", "lat": 53.5,
+                                  "lng": -113.52, "footprint": ring}],
+                                project)
+        ss.name_the_house(project)
+        shape = feature_to_shape(project["features"][1])
+        self.assertEqual((shape["label"], shape["kind"], shape["kind_words"]),
+                         ("", "building", "House"))
+
+    def test_a_scan_does_it(self):
+        house = _roof(53.5, -113.52, 6)
+        project = {"features": [self.LOT, house]}
+        ss.apply_to_project(project, {"map": {"failed": []}}, bbox=BOX)
+        self.assertEqual(house["properties"]["building"], "house")
 
 
 if __name__ == "__main__":

@@ -146,6 +146,22 @@ class TheFlyover(unittest.TestCase):
         self.assertNotIn(0, [f[0] for f in frames])
         self.assertEqual(frames[0][0], 1)
 
+    def test_every_year_is_one_the_slider_has(self):
+        """F482 (V5.13): the slider has nine years since V4.11 and shows the
+        nearest of them for any other. The tour went on saying "Year 9" and
+        "Year 12" over the tenth summer, and 18, 22 and 25 over the twentieth."""
+        from src.time_track import YEAR_TRACK
+        frames = S.flyover_storyboard(rain=True)
+        self.assertLessEqual({f[0] for f in frames}, set(YEAR_TRACK))
+        years = [f for f in frames if f[3].startswith("Year ")]
+        self.assertEqual([f[0] for f in years], sorted(y for y in YEAR_TRACK if y))
+        for year, _month, _hour, big, _sub in years:
+            self.assertEqual(big, f"Year {year}")
+        self.assertEqual({f[0] for f in frames[len(years):]}, {years[-1][0]},
+                         "the seasons and the night are the last year's")
+        for one, two in zip(frames, frames[1:]):
+            self.assertNotEqual(one[:3], two[:3], "every beat is another picture")
+
     def test_no_frame_says_green_over_snow(self):
         """V3.46: the scene draws the region's seasons. The tour said "spring
         green" on 21 March, which is under snow."""
@@ -159,9 +175,39 @@ class TheFlyover(unittest.TestCase):
             if "bare" in sub:
                 self.assertEqual(season["leaves"], "bare", (month, sub))
 
+    def test_a_shower_after_the_seasons_only_when_asked(self):
+        """V4.16: the shower comes after November and before the evening,
+        in summer (never over snow), and only on a design with a
+        downspout."""
+        from datetime import datetime
+        from src import scene_season
+        self.assertNotIn(S.RAIN_BEAT, S.flyover_storyboard())
+        frames = S.flyover_storyboard(rain=True)
+        i = frames.index(S.RAIN_BEAT)
+        self.assertEqual(frames[i - 1][1], 11)
+        self.assertEqual(frames[i + 1][3], "Evening")
+        year, month, hour = S.RAIN_BEAT[:3]
+        self.assertFalse(scene_season.apply_seasons(
+            [], datetime(2025, month, 21, hour), {})["snow"])
+
+    def test_the_hold_lets_the_shower_fade(self):
+        """V4.23: the Flyover held the shower for its 15 s and no more, and
+        the next beat's scene (which ends the rain, 28e-rain.js) cut it the
+        moment it began to fade. The viewer's numbers are these."""
+        with open(os.path.join(_ROOT, "html", "scene3d", "28e-rain.js"),
+                  encoding="utf-8") as fh:
+            js = fh.read()
+        rain = js[js.index("const RAIN = {"):]
+        rain = rain[:rain.index("};")]
+        seconds = float(re.search(r"\bseconds:\s*([\d.]+)", rain).group(1))
+        fade = float(re.search(r"\bfade:\s*([\d.]+)", rain).group(1))
+        self.assertEqual((seconds, fade), (S.RAIN_SECONDS, S.RAIN_FADE_S))
+        self.assertGreater(S.RAIN_HOLD_MS, (seconds + fade) * 1000)
+        self.assertIn("if (age > RAIN.seconds + RAIN.fade)", js, "the shower ends after its fade")
+
     def test_every_frame_is_a_moment_and_two_captions(self):
         for year, month, hour, big, sub in S.flyover_storyboard():
-            self.assertTrue(1 <= year <= 25 and 1 <= month <= 12
+            self.assertTrue(1 <= year and 1 <= month <= 12
                             and 0 <= hour <= 23)
             self.assertTrue(big and sub)
 

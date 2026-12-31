@@ -21,6 +21,15 @@ these instead (site_panel.py migrated in V2.13).
 from __future__ import annotations
 
 
+#: A tip: a light card, dark words, a little room. Site Info's since V2.58, when
+#: a value's own colour had reached its tip and left it pale on pale; every
+#: tip's since V5.13 (the rest were the system's yellow line). Each window
+#: carries it, for a tip takes its look from the widget it is about.
+TIP = (
+    " QToolTip { color: #10200f; background-color: #f2f7ef;"
+    " border: 1px solid #6c8f6c; padding: 6px 8px;"
+    " font-size: 13px; font-weight: normal; }")
+
 # The app's base surface — dark green ground, pale text. It normally reaches a
 # widget by inheritance from `APP_STYLE` below, which is set on the MainWindow.
 # A window that opens *before* the MainWindow exists (the V2.40 start menu) has
@@ -31,7 +40,7 @@ from __future__ import annotations
 BASE_SURFACE = (
     "QWidget { background-color: #1a2a1a; color: #c8e6c9; "
     "font-family: 'Segoe UI', 'Arial', sans-serif; font-size: 13px; }"
-)
+) + TIP
 
 GROUP_STYLE = (
     "QGroupBox { border: 1px solid #2e4a2e; border-radius: 4px; "
@@ -137,16 +146,43 @@ QSplitter::handle {
     width: 2px;
 }
 
+/* Every part of a scroll bar is said (V5.03). What a stylesheet leaves out Qt
+   draws in the oldest Windows look: a dotted grey track and an arrow's box at
+   each end, which is what the owner's screenshots showed on every page. */
 QScrollBar:vertical {
     background: #1a2a1a;
     width: 14px;
+    margin: 0;
+}
+QScrollBar:horizontal {
+    background: #1a2a1a;
+    height: 14px;
+    margin: 0;
+}
+QScrollBar::handle {
+    background: #5a8a5a;
+    border-radius: 4px;
+    margin: 3px;
 }
 QScrollBar::handle:vertical {
-    background: #5a8a5a;
-    border-radius: 6px;
     min-height: 24px;
 }
-"""
+QScrollBar::handle:horizontal {
+    min-width: 24px;
+}
+QScrollBar::handle:hover {
+    background: #74a874;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+    border: none;
+    background: none;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: none;
+}
+""" + TIP
 
 # A window of its own (the 3D preview, Growth Snapshots) inherits nothing from
 # the MainWindow: it is top-level, so until V3.08 it opened in the platform's
@@ -199,23 +235,17 @@ def top_tab_stylesheet() -> str:
     with the selected tab lifted into the panel's background colour so it looks
     joined to the content below it rather than underlined like a sub-tab.
 
-    Measured, not guessed. `FillTabWidget(allow_shrink=True)` gives every tab an
-    EQUAL share when they'd overflow, so the binding constraint is the widest
-    label, not the sum: full labels need `widest × 6`. At 11px that is 456px
-    here, against 426px for the pre-V2.37 style — i.e. **the top strip has
-    always elided at the sidebar's minimum width**, and the old comment claiming
-    300px was sufficient was wrong. ElideRight makes that degrade gracefully and
-    the 480px maximum shows everything.
-
-    So the hierarchy is carried by things that cost no width — a darker ground,
+    The hierarchy is carried by things that cost no width — a darker ground,
     and the selected tab lifting into the pane colour instead of being
-    underlined like a sub-tab — plus bold on the SELECTED tab only. Bolding all
-    six, or going to 12px, would have pushed the threshold to 500px+.
+    underlined like a sub-tab — plus bold on the SELECTED tab only.
+
+    ``QTabBar`` has the tabs' font size here and in the two below, because Qt
+    cuts a label by the bar's font (``src/fill_tab_widget.py``).
     """
     return (
         "QTabWidget::pane { border: 1px solid #2e4a2e; background: #1e2a1e; "
         "top: -1px; }"
-        "QTabBar { background: #0f1a10; }"
+        "QTabBar { background: #0f1a10; font-size: 12px; }"
         "QTabBar::tab { background: #0f1a10; color: #8aa08d; "
         "padding: 7px 4px; font-size: 12px; "
         "border: 1px solid transparent; border-bottom: none; }"
@@ -231,6 +261,7 @@ def inner_tab_stylesheet() -> str:
     green underline-on-select look used by the Plants and Site panels."""
     return (
         "QTabWidget::pane { border: none; background: #1e2a1e; }"
+        "QTabBar { font-size: 12px; }"
         "QTabBar::tab { background: #15251a; color: #90a4ae; "
         "padding: 4px 10px; font-size: 12px; "
         "border-bottom: 2px solid transparent; }"
@@ -251,6 +282,7 @@ def leaf_tab_stylesheet() -> str:
     """
     return (
         "QTabWidget::pane { border: none; background: #1e2a1e; }"
+        "QTabBar { font-size: 12px; }"
         "QTabBar::tab { background: transparent; color: #90a4ae; "
         "padding: 4px 9px; font-size: 12px; "
         "border-bottom: 1px solid transparent; }"

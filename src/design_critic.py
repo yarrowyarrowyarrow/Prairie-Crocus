@@ -98,7 +98,7 @@ def apply_repairs(project, query_plants: Callable,
         from src import why_here
         why_here.stamp(project, 1, [why_here.REVIEW.format(why=why)])
         placed_ids.add(row["id"])
-        msgs.append(f"Added {row.get('common_name', 'a plant')} — {why}")
+        msgs.append(f"Added {row.get('common_name', 'a plant')}: {why}")
         return True
 
     def _candidates(**filters):

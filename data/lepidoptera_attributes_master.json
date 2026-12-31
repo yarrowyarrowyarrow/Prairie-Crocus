@@ -2,7 +2,7 @@
  {
   "_comment": "Per-species attributes for Alberta Lepidoptera (schema v40, V2.12 'fly as a butterfly'). Parallels bee_attributes_master.json: one record per fauna row with taxon='lepidoptera', resolved at seed time by scientific_name. Fields are deliberately COARSE and honest (Design principle P9): flight_season is a plain month range for adult flight in central Alberta; nectar_flower_genera lists ADULT nectar-plant genera that occur in this app's plant database, and is null for species whose adults do not feed (giant silk moths and some sphinxes have vestigial mouthparts). overwintering_stage tells the gardener what to leave over winter (P8, P4). Larval host plants live in plant_fauna (relationship='larval_host'), not here.",
   "_sources": [
-   "Acorn, J. & Sheldon, I. (2006). Butterflies of Alberta.",
+   "Acorn, J. (1993). Butterflies of Alberta.",
    "Pohl, G.R., Anweiler, G.G., Schmidt, B.C. & Kondla, N.G. (2010). An annotated list of the Lepidoptera of Alberta, Canada. ZooKeys 38: 1-549.",
    "Bird, C.D., Hilchie, G.J., Kondla, N.G., Pike, E.M. & Sperling, F.A.H. (1995). Alberta Butterflies.",
    "Pohl, G.R., Landry, J.-F., Schmidt, B.C. et al. (2018). Annotated Checklist of the Moths and Butterflies of Canada and Alaska."
@@ -802,15 +802,6 @@
   "overwintering_stage": "unknown"
  },
  {
-  "scientific_name": "Argynnis aphrodite",
-  "kind": "butterfly",
-  "activity": "day",
-  "flight_season": "unknown",
-  "source": "globi",
-  "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py; flight season not recorded, so the warm-season default applies.",
-  "overwintering_stage": "unknown"
- },
- {
   "scientific_name": "Autographa precationis",
   "kind": "moth",
   "activity": "night",
@@ -1405,7 +1396,7 @@
   "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py. Flight season and overwintering stage are not recorded for this species and are not guessed; the scene falls back to the warm-season default."
  },
  {
-  "scientific_name": "Argynnis hydaspe",
+  "scientific_name": "Speyeria hydaspe",
   "kind": "butterfly",
   "activity": "day",
   "flight_season": "unknown",
@@ -1414,16 +1405,7 @@
   "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py. Flight season and overwintering stage are not recorded for this species and are not guessed; the scene falls back to the warm-season default."
  },
  {
-  "scientific_name": "Argynnis idalia",
-  "kind": "butterfly",
-  "activity": "day",
-  "flight_season": "unknown",
-  "overwintering_stage": "unknown",
-  "source": "globi",
-  "notes": "Kind and activity assigned by family in scripts/curate_new_fauna.py. Flight season and overwintering stage are not recorded for this species and are not guessed; the scene falls back to the warm-season default."
- },
- {
-  "scientific_name": "Argynnis mormonia",
+  "scientific_name": "Speyeria idalia",
   "kind": "butterfly",
   "activity": "day",
   "flight_season": "unknown",

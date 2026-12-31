@@ -169,7 +169,7 @@ def _year_panel(panel_id: str, year: int) -> dict:
         "id": panel_id,
         "kind": KIND_RENDER,
         "title": f"Year {year}",
-        "caption": f"After {_season_count(year)} — {what}.",
+        "caption": f"After {_season_count(year)}: {what}.",
         "year": year,
         "month": DEFAULT_MONTH,
     }

@@ -94,6 +94,44 @@ class TestPlantGrouping(unittest.TestCase):
         y0 = " ".join(self._stage("Year 0").tasks)
         self.assertIn("Fireweed", y0)   # pioneer planted at year 0
 
+    def test_a_shrub_is_planted_once(self):
+        """Pussy Willow came first with the shrubs and then again among the
+        quick starters (V5.13)."""
+        plants = {1: {"id": 1, "common_name": "Pussy Willow",
+                      "plant_type": "shrub",
+                      "permaculture_uses": "early_successional"},
+                  2: _get_plant(2)}
+        sched = cp.build_conversion_schedule(
+            [{"plant_id": 1}, {"plant_id": 2}], get_plant=plants.get)
+        self.assertEqual([(j.words, j.names) for j in sched.stages[0].jobs
+                          if j.names],
+                         [("Plant the shrubs first: 1 kind", ("Pussy Willow",)),
+                          ("Then quick starters, to hold the soil: 1 kind",
+                           ("Fireweed",))])
+
+    def test_only_what_lives_a_year_or_two_is_said_to_go(self):
+        """V5.13 (F492): the plan said "the quick starters (Fireweed) fill in
+        first, then give way", which a fireweed does not."""
+        said = cp.render_schedule_text(self.sched)
+        self.assertNotIn("give way", said)
+        self.assertNotIn("a year or two", said)
+        plants = {1: {"id": 1, "common_name": "Gumweed", "plant_type": "herb",
+                      "permaculture_uses": "early_successional",
+                      "perennial_or_annual": "biennial"},
+                  2: {"id": 2, "common_name": "Golden Tickseed",
+                      "plant_type": "herb", "perennial_or_annual": "annual"}}
+        one = cp.build_conversion_schedule([{"plant_id": 1}],
+                                           get_plant=plants.get)
+        self.assertIn("Gumweed lives only a year or two. Let it seed about",
+                      cp.render_schedule_text(one))
+        two = cp.build_conversion_schedule([{"plant_id": 1}, {"plant_id": 2}],
+                                           get_plant=plants.get)
+        self.assertIn("Gumweed, Golden Tickseed live only a year or two. Let "
+                      "them seed about", cp.render_schedule_text(two))
+        jobs = [j.words for s in two.stages for j in s.jobs]
+        self.assertIn("Let the ones that live a year or two seed about: "
+                      "2 kinds", jobs)
+
     def test_matrix_in_years_three_four(self):
         y3 = " ".join(self._stage("Years 3–4").tasks)
         self.assertIn("Wild Bergamot", y3)
@@ -129,6 +167,30 @@ class TestLawnArea(unittest.TestCase):
         self.assertNotIn("smother", y0)
 
 
+    def test_a_plan_for_the_whole_yard_clears_all_of_it(self):
+        """V5.13: a printed plan had 115 m² to clear on one page and 60 m² of
+        turf to lift on another, the beds being the only lawn anybody had
+        told it of."""
+        beds = conversion_summary([_zone("lawn_remaining", 60.0)])
+        sched = cp.build_conversion_schedule(
+            _placed(), summary=dict(beds, ground_m2=115.0),
+            get_plant=_get_plant)
+        self.assertEqual(sched.said(), "Planting about 115 m² of your yard, "
+                                       "60 m² of it lawn now.")
+        self.assertEqual(sched.stages[0].jobs[0].words, "Clear 115 m² of "
+                                                        "ground")
+        self.assertIn("115 m²", sched.stages[0].tasks[0])
+        self.assertIn(sched.said(), cp.render_schedule_text(sched))
+        bare = cp.build_conversion_schedule(
+            _placed(), summary={"ground_m2": 115.0}, get_plant=_get_plant)
+        self.assertEqual(bare.said(), "Planting about 115 m² of your yard.")
+        same = cp.build_conversion_schedule(
+            _placed(), summary=dict(beds, ground_m2=0.0),
+            get_plant=_get_plant)
+        self.assertEqual(same.said(),
+                         "Turning about 60 m² of lawn into habitat.")
+
+
 class TestRender(unittest.TestCase):
     def test_text_contains_sections(self):
         summary = conversion_summary([_zone("lawn_remaining", 100.0)])
@@ -138,7 +200,7 @@ class TestRender(unittest.TestCase):
         self.assertIn("PHASED CONVERSION", text)
         self.assertIn("Year 0", text)
         self.assertIn("Year 10+", text)
-        self.assertIn("of lawn to habitat", text)
+        self.assertIn("of lawn into habitat", text)
         self.assertIn("•", text)
 
 

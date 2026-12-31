@@ -86,10 +86,10 @@ carries.
 }
 ```
 Multiple boundaries are allowed; each needs a unique `boundary_id`.
-`show_handles` (default `true`) is the boundary menu's **Corner Handles**:
+`show_handles` (default `true`) is the outline menu's **Corner Handles**:
 off, pressing the boundary shows no handles, so it cannot be reshaped by
-accident. `name` is what the map's legend shows for it when its Boundaries
-section is set to Named; absent or empty, it reads "Boundary". Both
+accident. `name` is what the map's legend shows for it when its Outlines
+section is set to Named; absent or empty, it reads "Outline". Both
 default when missing, so a file from before 1.10 loads unchanged.
 
 ### `plant` — Point
@@ -168,6 +168,13 @@ format's version does not change.
   }
 }
 ```
+Since 1.11 an area says its `kind` (`bed`, `path`, `mulch`…; the table is
+`src/yard_kinds.py`), and the answers its form asked lie beside it, each
+optional: a path's or a patio's `surface` and, of gravel or wood chips, `depth_cm` (V5.22:
+how much is to be added, 0 for one that is there already, 10 where it is
+absent); a bed's `now` and `raised_cm`; a bed's or a mulched area's `covered`
+(V5.22: `wood_chips` or `gravel`, wood chips where it is absent). A new
+optional answer does not change the format's version.
 
 ### `canopy_footprint` — Polygon (shade caster)
 A footprint with a `height_m > 0` that casts a true-shape shadow (a drawn

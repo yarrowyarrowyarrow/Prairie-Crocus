@@ -37,6 +37,27 @@ class TheClimateIsThePacks(unittest.TestCase):
                          "in the province: the nearest pack's dates (§4.5)")
         self.assertEqual(region_climate.rainfall(TORONTO)[0], ())
 
+    #: Stations whose twelve months do not add up to the year beside them, by
+    #: more than rounding does (F543). None is near Edmonton, and the official
+    #: tables could not be opened to put them right. Only down.
+    MONTHS_WANTED = {"Calgary", "Red Deer", "Lethbridge", "Medicine Hat",
+                     "Fort McMurray", "Grande Prairie", "Banff"}
+
+    def test_the_months_are_the_year(self):
+        """Edmonton's added up to 471.7 mm beside a year of 455.7 until V5.24,
+        so Site Info's year was one number online and another offline."""
+        import json
+        from src.resources import resource_path
+        with open(resource_path("data", "rainfall_fallback_prairie.json"),
+                  encoding="utf-8") as f:
+            stations = {s["region"].split(" (")[0]: s for s in json.load(f)}
+        out = {name for name, s in stations.items()
+               if abs(sum(s["monthly_mm"]) - s["annual_mm"]) > 0.6}
+        self.assertEqual(out, self.MONTHS_WANTED)
+        self.assertEqual(stations["Edmonton"]["monthly_mm"],
+                         region.default().climate["monthly_precip_mm"],
+                         "the pack and the list of stations tell one Edmonton")
+
     def test_one_frost_pair_everywhere(self):
         """The sun path, Site Info's fallback and the plan's default planting
         window all name the pack's dates (they were May 7, May 15, May 20)."""
@@ -140,21 +161,26 @@ class WhatTheScreensSay(unittest.TestCase):
         self.assertEqual(dlg.findChild(QLabel, "plan_coverage").text(),
                          f"{region.default().name}.")
 
-    def test_site_info_names_the_coverage_and_never_says_ready_outside(self):
+    def test_site_info_names_the_coverage_and_what_stays_blank_outside(self):
         from src.site_panel import SitePanel
         panel = SitePanel()
         self.addCleanup(panel.close)
         panel.set_pin(TORONTO["latitude"], TORONTO["longitude"], fetch=False)
         self.assertTrue(panel._lbl_coverage.text().startswith(
             "This pin is outside Alberta and Saskatchewan."))
-        panel._set_status("Site data ready.")
-        self.assertNotIn("ready", panel._lbl_status.text().lower())
+        panel._on_finished({})
+        self.assertEqual(panel._lbl_status.text(), SitePanel.BLANKS_TEXT)
         from src.site_panel import _DASH
         self.assertEqual(panel._pack_frost(), _DASH)
         panel.set_pin(DOWNTOWN["latitude"], DOWNTOWN["longitude"], fetch=False)
         self.assertEqual(panel._lbl_coverage.text(), f"{region.default().name}.")
-        panel._set_status("Site data ready.")
-        self.assertEqual(panel._lbl_status.text(), "Site data ready.")
+        self.assertEqual(panel._lbl_status.text(), "")
+        # The four lines say it: "Site data ready." stood under the pin in a
+        # warning's orange (V5.09, F418).
+        panel._say("Finding your yard's climate and soil…")
+        panel._on_finished({})
+        self.assertEqual(panel._lbl_status.text(), "")
+        self.assertTrue(panel._lbl_status.isHidden())
         self.assertIn("May 15", panel._pack_frost())
 
     def test_the_search_box_and_contours_come_from_the_pack(self):

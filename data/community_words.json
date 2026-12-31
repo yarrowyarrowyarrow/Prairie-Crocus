@@ -1,0 +1,358 @@
+{
+ "_about": "What each ready-made community says of itself (V5.28, F566), by its name: 'about' is its description, 'good_for' and 'how' the two lines of its card with Advanced tools on. 'plan_words' are words an older, longer description held that Plan My Yard goes by when it chooses a community for a goal or a region; they are never shown. Read when the catalogue is seeded: a change here needs a schema bump.",
+ "communities": {
+  "Chokecherry Community": {
+   "about": "For a sunny spot with room for a small tree, where you want fruit. Low plants round it cover the ground and feed the bees.",
+   "good_for": "A sunny spot with room for a small tree, where you want fruit.",
+   "how": "The chokecherry stands in the middle, and low plants round it shade out weeds and feed the bees."
+  },
+  "Shade-Tolerant": {
+   "about": "The chokecherry community for a spot that is shaded for part of the day.",
+   "good_for": "A spot that buildings, fences or taller trees shade for part of the day.",
+   "how": "The chokecherry stays, and the plants under it are ones that grow in part shade."
+  },
+  "Saskatoon Berry Community": {
+   "about": "For an open, dry yard where you want a tough fruiting shrub with flowers round it.",
+   "good_for": "An open yard, zones 2 to 4, where you want a tough shrub that fruits.",
+   "how": "The saskatoon stands in the middle, with bergamot for the bees and strawberry on the ground for a second harvest."
+  },
+  "Berry Focus": {
+   "about": "The saskatoon community with more fruit and fewer flowers.",
+   "good_for": "A spot where you would give up some flowers for more fruit.",
+   "how": "Gooseberry and currant take the place of some of the flowers under the saskatoon."
+  },
+  "Pin Cherry Community": {
+   "about": "For a yard with room for a small fruit tree. Pin cherry is the wild cherry of this country, and its fruit is sour and good for pies.",
+   "good_for": "A yard with room for a small fruit tree.",
+   "how": "The cherry stands in the middle, with bergamot for the bees that set its fruit and strawberry covering the ground.",
+   "plan_words": [
+    "berry",
+    "pollinator",
+    "prairies"
+   ]
+  },
+  "Native Understory": {
+   "about": "The pin cherry community with only native plants under the tree.",
+   "good_for": "A yard where you want only native plants.",
+   "how": "Native flowers fill the ground under the cherry and keep weeds down.",
+   "plan_words": [
+    "pollinator"
+   ]
+  },
+  "Prairie Pollinator Garden": {
+   "about": "For a sunny bed or border. Something is in flower from early spring to late fall, and the grass gives bees a place to spend the winter.",
+   "good_for": "A sunny bed or border where you want colour from spring to fall.",
+   "how": "As one kind finishes flowering the next starts. Plant each in clumps of 3 to 8, so bees find it.",
+   "plan_words": [
+    "aspen parkland",
+    "bloom",
+    "edmonton"
+   ]
+  },
+  "Tall Prairie Meadow": {
+   "about": "For an open, sunny place with room for flowers as high as your shoulder. Birds eat the seed well into fall.",
+   "good_for": "An open, sunny place with room for flowers as high as your shoulder.",
+   "how": "The sunflowers stand tall in the middle, lower flowers fill in round them, and a tall grass holds it together.",
+   "plan_words": [
+    "bloom",
+    "pollinator"
+   ]
+  },
+  "Boreal Shade Community": {
+   "about": "For shaded or north-facing ground, or under a spruce, poplar or birch you already have. These plants grow together in Alberta's woods, and stand the acid soil under conifers.",
+   "good_for": "Ground under a spruce or poplar you already have, or on the north side of a building.",
+   "how": "These plants grow together on the forest floor, so they manage in deep shade and acid soil.",
+   "plan_words": [
+    "berry",
+    "edible"
+   ]
+  },
+  "Edible Boreal Understory": {
+   "about": "The boreal shade community with more plants that bear fruit.",
+   "good_for": "A shady, moist spot where you would like berries.",
+   "how": "Cranberries take the place of some of the groundcovers under the spruce.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Aromatic Herb Circle": {
+   "about": "A small circle of scented plants that bees like. Zone 3 hardy, and fine through a dry summer once it is established.",
+   "good_for": "A sunny, well-drained spot near a path, where you would brush past it.",
+   "how": "Bergamot stands in the middle, with four other scented plants round it that flower from June.",
+   "plan_words": [
+    "pollinator"
+   ]
+  },
+  "Native Prairie Aromatics": {
+   "about": "Seven scented prairie plants, all native to Alberta. They flower from June into September and need little water once established.",
+   "good_for": "A sunny bed where you want scent and a long season of flowers.",
+   "how": "Seven scented prairie plants share the bed, and most of them stand drought.",
+   "plan_words": [
+    "bloom",
+    "pollinator"
+   ]
+  },
+  "Keystone Pollinator Mound": {
+   "about": "The plants that feed the most caterpillars, in one place, with late flowers for bees and seed for birds.",
+   "good_for": "A sunny spot where you want to feed the most wildlife with one planting.",
+   "how": "A few kinds of tree and flower feed most caterpillars, so nearly everything here is one of those."
+  },
+  "Caterpillar Host Garden": {
+   "about": "Every plant here feeds the caterpillars of a butterfly or moth that lives in Alberta. Nearly all songbirds feed caterpillars to their young.",
+   "good_for": "A sunny bed where you want butterflies to breed and not only to visit.",
+   "how": "Many caterpillars can eat only one kind of plant, so each plant here is a known food for one or more."
+  },
+  "Songbird Berry Patch": {
+   "about": "Fruit for birds from June into winter. Some of it hangs on after the snow comes.",
+   "good_for": "A corner or border where you want to feed birds from summer through winter.",
+   "how": "Each shrub ripens at a different time, and the last ones hold their fruit into winter."
+  },
+  "Continuous Bloom Pollinator Strip": {
+   "about": "Something in flower from April to the first frost. For a yard where Design → Through the year shows a month with nothing in flower.",
+   "good_for": "A sunny strip in a yard with weeks when nothing is in flower.",
+   "how": "Each kind flowers in its own weeks, one after another from April to the first frost.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Native Edible Garden": {
+   "about": "Native fruit and nuts to pick from June to October. Birds eat most of them too. Check a plant with a book or a person before you eat it.",
+   "good_for": "A sunny bed where you want fruit and nuts from June to October.",
+   "how": "Each kind ripens in its own weeks, so there is something to pick all season.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Aspen Parkland Edge": {
+   "about": "The edge of an aspen wood: tall trees, shrubs, flowers and groundcover together, as they grow in central Alberta.",
+   "good_for": "A yard edge or open bed with room for a small tree.",
+   "how": "Plants of every height grow together, as at the edge of an aspen wood.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Boreal Woodland Floor": {
+   "about": "For the north side of a house, or the shade under a spruce or aspen you already have. Its berries and nuts feed birds.",
+   "good_for": "The north side of a house, or the shade under a spruce or aspen you already have.",
+   "how": "Low woodland plants cover the ground, and hazelnut and berries feed the birds.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Riparian Willow Thicket": {
+   "about": "For a stream bank or a spot that stays damp. The willows feed many kinds of caterpillar, and birds too.",
+   "good_for": "A pond edge, a ditch or any spot that stays damp.",
+   "how": "Willows and dogwood like wet ground, and milkweed and fireweed flower under them in summer."
+  },
+  "Native Berry Hedge": {
+   "about": "For a property edge or a windbreak: a living fence with fruit. The rose and the raspberry have thorns.",
+   "good_for": "A property edge where you would rather have a hedge than a fence.",
+   "how": "Tall shrubs stand at the back, 2 to 3 m apart, with lower ones and thorny ones filling in below."
+  },
+  "Wildlife Corridor Hedge": {
+   "about": "A hedge for birds: fruit in fall and winter, and cover all year.",
+   "good_for": "A boundary that joins your yard to trees or green space nearby.",
+   "how": "The shrubs hold their fruit into winter, and a lower shrub breaks the wind at the bottom.",
+   "plan_words": [
+    "berry",
+    "pollinator"
+   ]
+  },
+  "Boulevard Pollinator Strip": {
+   "about": "For a hot strip by the road. The plants stay low, stand salt and drought, and need no water once established.",
+   "good_for": "A narrow strip by the curb in full sun, where plants must stay low.",
+   "how": "A short grass fills the strip and low flowers come up through it. Mow once in spring.",
+   "plan_words": [
+    "bloom"
+   ]
+  },
+  "Backyard Meadow Patch": {
+   "about": "For a sunny back corner you are tired of mowing. Two grasses with flowers through them.",
+   "good_for": "A sunny corner of lawn you would rather not mow.",
+   "how": "Two grasses hold the patch together, with flowers through them and strawberry on the ground.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Hedgerow Shelterbelt": {
+   "about": "A windbreak for the edge of a property that also feeds birds. Plant it in a row on the windy side.",
+   "good_for": "The windy edge of a yard or an acreage.",
+   "how": "Aspen grows fast and tall, and shrubs fill in below it with fruit for birds.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Parkland Berry Thicket": {
+   "about": "A dense patch of shrubs for birds: fruit from midsummer into fall, and thorns that make safe nesting."
+  },
+  "Parkland Woodland Wildflowers": {
+   "about": "For light shade under trees. A birch lets some sun through to the wildflowers on the ground."
+  },
+  "Parkland Goldenrod & Aster Bank": {
+   "about": "For the end of the season: nectar for monarchs and queen bumble bees before winter, then seed for finches."
+  },
+  "Parkland Sunny Meadow": {
+   "about": "For full sun. Tall sunflowers late in summer, with other prairie flowers before them and seed for birds after."
+  },
+  "Parkland Conifer Edge": {
+   "about": "For a windbreak that is green all year and gives birds cover. It suits a dry edge.",
+   "plan_words": [
+    "berry",
+    "bloom"
+   ]
+  },
+  "Moist Parkland Hollow": {
+   "about": "For a damp, shaded hollow under poplars. It flowers in spring, and again in late summer."
+  },
+  "Parkland Groundcover Carpet": {
+   "about": "For a sunny opening or the edge of a path. Low plants that knit together and leave weeds no room.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Boreal Conifer Understory": {
+   "about": "For deep shade and needles under pines. Berries for birds, and small woodland flowers.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Boreal Peavine & Aster Thicket": {
+   "about": "For light shade at the edge of trees. It flowers late, and the aster feeds many kinds of caterpillar.",
+   "plan_words": [
+    "bloom"
+   ]
+  },
+  "Boreal Bog Edge": {
+   "about": "For wet, acid, peaty ground. Evergreen shrubs and berries that would fail in ordinary garden soil.",
+   "plan_words": [
+    "berry",
+    "pollinator"
+   ]
+  },
+  "Dry Prairie Wildflower Tapestry": {
+   "about": "For the driest, poorest soil in full sun. Something is in flower from June to the first frost.",
+   "plan_words": [
+    "bloom",
+    "continuous bloom"
+   ]
+  },
+  "Prairie Spring Ephemerals": {
+   "about": "The first flowers of spring, for queen bees just out of the ground. They stay low.",
+   "plan_words": [
+    "bloom"
+   ]
+  },
+  "Prairie Grassland Forbs": {
+   "about": "Prairie wildflowers to plant among bunchgrasses. Some feed the caterpillars of painted ladies."
+  },
+  "Riparian Willow & Alder Grove": {
+   "about": "For a stream bank. The roots hold the bank, the early catkins feed bees, and the leaves feed a great many caterpillars."
+  },
+  "Streambank Stabilizer Strip": {
+   "about": "For a stream bank that is washing away. Deep roots hold the soil and slow the water running over it."
+  },
+  "Wet Meadow Asters": {
+   "about": "For ground that stays moist. Nectar late in autumn, when little else is in flower. All native around Edmonton."
+  },
+  "Marsh Margin Forbs": {
+   "about": "For the edge of a pond or a ditch that stays wet. Flowers from spring through summer."
+  },
+  "Pond & Aquatic Edge": {
+   "about": "For a pond or slow water. It shelters frogs and dragonflies, above the water and under it."
+  },
+  "Open Water Submergents": {
+   "about": "For the deeper part of a pond. Plants that grow under or on the water, feed ducks and shade out algae."
+  },
+  "Wet Meadow Sunflower Patch": {
+   "about": "For damp ground in the sun. The sunflowers feed bees that visit little else, then finches."
+  },
+  "Fritillary Violet Carpet": {
+   "about": "For light shade. Some fritillary caterpillars eat only native violets, and there are three kinds here.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Coulee Hawthorn Thicket": {
+   "about": "A thorny thicket where songbirds nest. Flowers for bees in late spring, and fruit into winter. Keep junipers well away: they carry a rust that spots hawthorn fruit."
+  },
+  "Edmonton Aspen Grove": {
+   "about": "For a corner with room for a clump of aspen, in sun or part shade. It is a small piece of the woods round the city. All native around Edmonton.",
+   "good_for": "A corner or back lot with room for a clump of aspen, in sun or part shade.",
+   "how": "Aspen makes the shade, and the plants that grow under it in the region's own woods fill in below.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Edmonton River Valley Spruce": {
+   "about": "For the shady, moist side of a yard, with room for one spruce. It is modelled on the north-facing side of the river valley. All native around Edmonton.",
+   "good_for": "A shady, moist corner with room for one spruce.",
+   "how": "Spruce and birch stand over dogwood and currant, with small woodland plants on the ground."
+  },
+  "Edmonton Fescue Slope": {
+   "about": "For a dry, sunny slope you would like to stop watering. It is the grassland of the region's south-facing slopes. All native around Edmonton.",
+   "good_for": "A sunny, well-drained slope, boulevard or front yard you want to stop watering.",
+   "how": "Rough fescue and two other grasses cover the slope, and flowers from early spring to September grow in the gaps.",
+   "plan_words": [
+    "fescue grassland"
+   ]
+  },
+  "Edmonton Slough Margin": {
+   "about": "For ground that stays damp but is not under water, such as a low spot or a downspout's end. All native around Edmonton.",
+   "good_for": "A low spot or a downspout's end that is wet in spring and moist all summer.",
+   "how": "A willow, a grass and a sedge hold the wet soil, with flowers among them from June to the first frost.",
+   "plan_words": [
+    "marsh",
+    "wet meadow"
+   ]
+  },
+  "Edmonton Berry Thicket": {
+   "about": "For an edge 3 to 5 m deep, in sun or part shade. Fruit from June into winter, for people and birds. All native around Edmonton.",
+   "good_for": "A sunny or part-shade edge, 3 to 5 m deep.",
+   "how": "Some shrubs fruit in summer and some hold their fruit into winter, with flowers along the sunny side."
+  },
+  "Edmonton Pollinator Meadow": {
+   "about": "For a sunny front yard that was lawn. It flowers from early spring to the first frost and needs little water once established. All native around Edmonton.",
+   "good_for": "A sunny front yard or boulevard that you are changing from lawn.",
+   "how": "A low grass fills the bed, and something flowers in it every month from spring to frost."
+  },
+  "Edmonton Marsh Edge": {
+   "about": "For the shallow edge of a pond. Plant it in the pond, not on dry ground. All native around Edmonton.",
+   "good_for": "The edge of a pond with a shallow shelf along it.",
+   "how": "Tall plants stand in the shallow water, with lower ones at the waterline and marsh marigold on the wet shore."
+  },
+  "Easy Pollinator Border": {
+   "about": "Plants that garden centres sell, for a sunny border. Something is in flower from April to the first frost, with little water once established. All native around Edmonton.",
+   "good_for": "A sunny border you want to buy at a garden centre this spring.",
+   "how": "Each kind flowers in its own month, and the potentilla in the middle flowers all summer."
+  },
+  "Easy Berry Hedge": {
+   "about": "A hedge for birds, from shrubs that garden centres and big-box stores sell. Sun or part shade. All native around Edmonton.",
+   "good_for": "A property line or windbreak, in sun or part shade.",
+   "how": "Some shrubs fruit in summer and some hold their fruit into winter, and the dogwood has red stems for the snow."
+  },
+  "Easy Shady Corner": {
+   "about": "For the shady, moist side of a house or fence. Garden centres sell most of it. All native around Edmonton.",
+   "good_for": "A north or east side, or under a neighbour's tree, where the soil stays moist.",
+   "how": "A birch gives light shade, shrubs and ferns stand under it, and two low plants cover the ground.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Easy Dry Slope": {
+   "about": "For a hot, dry bank or the strip along a south wall. Something to see from spring to fall, and no watering once it is established. All native around Edmonton.",
+   "good_for": "A hot, dry bank or the strip along a south wall.",
+   "how": "Low evergreens hold the bank, and flowers fill in between them.",
+   "plan_words": [
+    "berry"
+   ]
+  },
+  "Easy Rain Garden": {
+   "about": "For a shallow dip that catches water from a roof or a driveway and dries out after. Two of the plants are sold at garden centres, the rest at native nurseries. All native around Edmonton.",
+   "good_for": "A dip that is wet after rain and dry a few days later.",
+   "how": "Dogwood stands at the back, late flowers in front, and marsh marigold where water stands longest.",
+   "plan_words": [
+    "marsh"
+   ]
+  }
+ }
+}

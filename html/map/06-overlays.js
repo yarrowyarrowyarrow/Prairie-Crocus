@@ -283,43 +283,17 @@
     // ── A3: Contour lines ───────────────────────────────────────────────────
     var contourLayers = [];  // array of L.layerGroup (one per contour line)
 
-    // Contour drawing state
+    // Contour drawing state (its line and dots are 05i-drawing.js's)
     var contourPoints  = [];
-    var contourPreview = null;
     var currentContour = null;
 
     function handleContourClick(lat, lng) {
       contourPoints.push([lat, lng]);
-      var color = currentContour ? currentContour.color : '#795548';
-      L.circleMarker([lat, lng], {
-        radius: 3, color: color, fillColor: color, fillOpacity: 1
-      }).addTo(drawnItems);
-      refreshContourPreview();
-    }
-
-    function refreshContourPreview() {
-      if (contourPreview) { map.removeLayer(contourPreview); contourPreview = null; }
-      if (contourPoints.length >= 2) {
-        var color = currentContour ? currentContour.color : '#795548';
-        contourPreview = L.polyline(contourPoints, {
-          color: color, weight: 2, opacity: 0.6, dashArray: '6 4'
-        }).addTo(map);
-      }
-    }
-
-    function updateContourPreview(latlng) {
-      if (contourPreview) { map.removeLayer(contourPreview); }
-      var color = currentContour ? currentContour.color : '#795548';
-      var pts = contourPoints.concat([[latlng.lat, latlng.lng]]);
-      contourPreview = L.polyline(pts, {
-        color: color, weight: 2, opacity: 0.5, dashArray: '4 4'
-      }).addTo(map);
+      showCorners();
     }
 
     function finishContour() {
       if (contourPoints.length < 2) return;
-      if (contourPreview) { map.removeLayer(contourPreview); contourPreview = null; }
-      drawnItems.clearLayers();
 
       var cfg = currentContour || {};
       var color = cfg.color || '#795548';
@@ -345,7 +319,7 @@
           var pt = contourPoints[idx];
           var labelIcon = L.divIcon({
             className: 'structure-label',
-            html: '<span style="font-size:12px;color:' + color + '">' + elevation.toFixed(1) + 'm</span>',
+            html: '<span style="font-size:12px;color:' + String(color).replace(/[^#\w]/g, '') + '">' + elevation.toFixed(1) + 'm</span>',
             iconSize: [0, 0],
             iconAnchor: [0, 8]
           });
@@ -386,7 +360,7 @@
 
         var arrowLabel = L.divIcon({
           className: 'structure-label',
-          html: '<span style="font-size:12px;color:' + color + '">▼ downhill</span>',
+          html: '<span style="font-size:12px;color:' + String(color).replace(/[^#\w]/g, '') + '">▼ downhill</span>',
           iconSize: [0, 0],
           iconAnchor: [0, -2]
         });
@@ -400,7 +374,7 @@
       line.bindTooltip(
         '<b>Contour: ' + elevation.toFixed(1) + 'm</b>' +
         '<br><span style="color:#b0bec5;font-size:12px">Right-click to remove</span>',
-        { className: 'plant-marker-label' }
+        { className: 'plant-marker-label tip-acts' }
       );
       line.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
@@ -423,7 +397,6 @@
         elevation, color
       );
 
-      contourPoints = [];
       setMode('none');
     }
 
@@ -533,7 +506,7 @@
       //           color: hex, show_labels: bool, interval_m?: m,
       //           bbox?: {south, north, west, east}, the area asked for}
       if (autoContourLayer) {
-        map.removeLayer(autoContourLayer);
+        groundOff('slope', autoContourLayer);
         autoContourLayer = null;
       }
       if (!payload || !payload.contours || payload.contours.length === 0) {
@@ -553,7 +526,7 @@
       console.log('[dbg] drawAutoContours: ' + payload.contours.length +
                   ' contours, ' + _segCount + ' segments, ' +
                   _vertCount + ' vertices');
-      autoContourLayer = L.layerGroup().addTo(map);
+      autoContourLayer = groundOn('slope', L.layerGroup());   // 06c-one-picture.js
 
       var color = payload.color || '#5d4037';
       // Every 5th line counted from round heights is an index line, drawn a
@@ -581,22 +554,21 @@
     }
 
     function drawSlopeOverlay(payload) {
-      // payload: {image: data-url, bbox: {south, north, west, east}, opacity: 0..1}
+      // payload: {image: data-url, bbox: {south, north, west, east}, opacity: 0..1,
+      //           key: [{colour, label}, …], what the legend says of it (F458)}
       if (slopeOverlayLayer) {
-        map.removeLayer(slopeOverlayLayer);
+        groundOff('slope', slopeOverlayLayer);
         slopeOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
-      var bnds = L.latLngBounds(
-        [b.south, b.west],
-        [b.north, b.east]
-      );
-      slopeOverlayLayer = L.imageOverlay(payload.image, bnds, {
+      var bnds = L.latLngBounds([b.south, b.west], [b.north, b.east]);
+      slopeOverlayLayer = groundOn('slope', L.imageOverlay(payload.image, bnds, {
         opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.6,
-        interactive: false
-      }).addTo(map);
-      // Place beneath vector layers but above tiles. Leaflet defaults are fine.
+        interactive: false, pane: 'terrainPane'
+      }));
+      slopeOverlayLayer._key = payload.key || [];
+      // Under the outline and the design, over the tiles (01-core.js, F342).
     }
 
     function setSlopeOverlayOpacity(opacity) {
@@ -607,16 +579,16 @@
 
     function clearAutoTerrain() {
       if (autoContourLayer) {
-        map.removeLayer(autoContourLayer);
+        groundOff('slope', autoContourLayer);
         autoContourLayer = null;
       }
       clearContourLabels();                          // 06b-contours.js
       if (slopeOverlayLayer) {
-        map.removeLayer(slopeOverlayLayer);
+        groundOff('slope', slopeOverlayLayer);
         slopeOverlayLayer = null;
       }
       if (waterOverlayLayer) {
-        map.removeLayer(waterOverlayLayer);
+        groundOff('slope', waterOverlayLayer);
         waterOverlayLayer = null;
       }
     }
@@ -628,18 +600,19 @@
 
     function drawWaterOverlay(payload) {
       // payload: {image: data-url, bbox: {south,north,west,east},
-      //           opacity: 0..1, arrows: [{lat,lng,bearing,strength}, ...]}
+      //   opacity: 0..1, arrows: [{lat,lng,bearing,strength}, …], stands: bool}
       if (waterOverlayLayer) {
-        map.removeLayer(waterOverlayLayer);
+        groundOff('slope', waterOverlayLayer);
         waterOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
-      waterOverlayLayer = L.layerGroup().addTo(map);
+      waterOverlayLayer = groundOn('slope', L.layerGroup());
+      waterOverlayLayer._stands = !!payload.stands;
       L.imageOverlay(payload.image,
         L.latLngBounds([b.south, b.west], [b.north, b.east]),
         { opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.65,
-          interactive: false }
+          interactive: false, pane: 'terrainPane' }
       ).addTo(waterOverlayLayer);
 
       // Downhill arrows: length/weight scale with log-accumulation strength.
@@ -673,22 +646,22 @@
     }
 
     // ── Shade overlay (V1.51) — a SEPARATE image layer from the slope
-    // overlay so the two can be shown at once. Mirrors drawSlopeOverlay.
+    // overlay's (one is shown at a time since V5.13). Mirrors drawSlopeOverlay.
     var shadeOverlayLayer = null;
 
     function drawShadeOverlay(payload) {
       // payload: {image: data-url, bbox: {south, north, west, east}, opacity}
       if (shadeOverlayLayer) {
-        map.removeLayer(shadeOverlayLayer);
+        groundOff('shade', shadeOverlayLayer);
         shadeOverlayLayer = null;
       }
       if (!payload || !payload.image || !payload.bbox) return;
       var b = payload.bbox;
       var bnds = L.latLngBounds([b.south, b.west], [b.north, b.east]);
-      shadeOverlayLayer = L.imageOverlay(payload.image, bnds, {
+      shadeOverlayLayer = groundOn('shade', L.imageOverlay(payload.image, bnds, {
         opacity: typeof payload.opacity === 'number' ? payload.opacity : 0.5,
         interactive: false
-      }).addTo(map);
+      }));
     }
 
     function setShadeOverlayOpacity(opacity) {
@@ -699,7 +672,7 @@
 
     function clearShadeOverlay() {
       if (shadeOverlayLayer) {
-        map.removeLayer(shadeOverlayLayer);
+        groundOff('shade', shadeOverlayLayer);
         shadeOverlayLayer = null;
       }
     }
@@ -759,17 +732,17 @@
             interactive: false, renderer: canvasRenderer }
         ).addTo(shadeZonesLayer);
       });
-      shadeZonesLayer.addTo(map);
+      groundOn('zones', shadeZonesLayer);
     }
 
     function setShadeZonesVisible(visible) {
       if (!shadeZonesLayer) return;
-      if (visible) { shadeZonesLayer.addTo(map); }
-      else { map.removeLayer(shadeZonesLayer); }
+      if (visible) { groundOn('zones', shadeZonesLayer); }
+      else { groundOff('zones', shadeZonesLayer); }
     }
 
     function clearShadeZones() {
-      if (shadeZonesLayer) { map.removeLayer(shadeZonesLayer); shadeZonesLayer = null; }
+      if (shadeZonesLayer) { groundOff('zones', shadeZonesLayer); shadeZonesLayer = null; }
     }
 
     // ── Vector shadow overlay (true-shape polygons) ─────────────────────────
@@ -798,7 +771,7 @@
         // treats trailing rings as holes.
         L.polygon(rings, _shadowStyle(opacity)).addTo(shadowPolyLayer);
       });
-      shadowPolyLayer.addTo(map);
+      groundOn('shade', shadowPolyLayer);
     }
 
     function setShadowPolygonOpacity(opacity) {
@@ -810,199 +783,73 @@
 
     function clearShadowPolygons() {
       if (shadowPolyLayer) {
-        map.removeLayer(shadowPolyLayer);
+        groundOff('shade', shadowPolyLayer);
         shadowPolyLayer = null;
       }
     }
 
-    // ── A4: Wind overlay ────────────────────────────────────────────────────
-    var windLayer = null;
+    // ── Which way the wind blows ────────────────────────────────────────────
+    // Arrows over the picture while the Wind page's tick is on (V5.13, F438;
+    // until then a button's, drawn once and left behind when the map moved).
+    var windLayer = null, _windArrows = null;   // {direction_from, speed_label, words}
+    var _windArrowsFollow = false;
 
     function drawWindOverlay(data) {
-      clearWindOverlay();
-      windLayer = L.layerGroup().addTo(map);
-      var center = map.getCenter();
-      var lat = center.lat;
-      var lng = center.lng;
-      var dirFrom  = data.direction_from || 315; // degrees (where wind comes FROM)
-      var speedLabel = data.speed_label || 'Moderate';
-      var showShelter = data.show_shelter !== false;
-      var showArrows  = data.show_arrows !== false;
+      _windArrows = data;
+      _drawWindArrows();
+      if (_windArrowsFollow) return;            // (there is no map while this file loads)
+      _windArrowsFollow = true;
+      map.on('moveend resize', function () { if (_windArrows) _drawWindArrows(); });
+    }
 
-      // Wind blows FROM dirFrom TOWARDS dirFrom+180
-      var windToward = (dirFrom + 180) % 360;
-      var windRad = windToward * Math.PI / 180;
+    function clearWindOverlay() { _windArrows = null; _drawWindArrows(); }
 
-      // Speed-based visual parameters
-      var speedMap = { 'Light': 1, 'Moderate': 2, 'Strong': 3, 'Very Strong': 4 };
-      var speedLevel = speedMap[speedLabel] || 2;
-
-      if (showArrows) {
-        // Draw a 3x3 grid of wind flow arrows (reduced from 5x5 for performance)
-        var bounds = map.getBounds();
-        var stepLat = (bounds.getNorth() - bounds.getSouth()) / 4;
-        var stepLng = (bounds.getEast() - bounds.getWest()) / 4;
-        var arrowLen = stepLat * 111320 * 0.3; // metres
-
-        for (var r = 1; r < 4; r++) {
-          for (var c = 1; c < 4; c++) {
-            var aLat = bounds.getSouth() + r * stepLat;
-            var aLng = bounds.getWest() + c * stepLng;
-            var dLat = arrowLen * Math.cos(windRad) / 111320;
-            var dLng = arrowLen * Math.sin(windRad) / (111320 * Math.cos(aLat * Math.PI / 180));
-
-            var opacity = 0.15 + speedLevel * 0.08;
-            var weight = 1 + speedLevel * 0.5;
-
-            L.polyline(
-              [[aLat, aLng], [aLat + dLat, aLng + dLng]],
-              { color: '#42a5f5', weight: weight, opacity: opacity, interactive: false }
-            ).addTo(windLayer);
-
-            // Arrowhead
-            var endLat = aLat + dLat;
-            var endLng = aLng + dLng;
-            var headLen = arrowLen * 0.25 / 111320;
-            var headAngle = Math.PI / 5;
-            L.polyline([
-              [endLat - headLen * Math.cos(windRad - headAngle),
-               endLng - headLen * Math.sin(windRad - headAngle)],
-              [endLat, endLng],
-              [endLat - headLen * Math.cos(windRad + headAngle),
-               endLng - headLen * Math.sin(windRad + headAngle)]
-            ], { color: '#42a5f5', weight: weight, opacity: opacity, interactive: false }).addTo(windLayer);
-          }
+    function _drawWindArrows() {
+      if (windLayer) { groundOff('wind', windLayer); windLayer = null; }
+      if (!_windArrows) return;
+      windLayer = groundOn('wind', L.layerGroup());
+      var size = map.getSize(), to = (_windArrows.direction_from + 180) * Math.PI / 180;
+      var level = { 'Light': 1, 'Moderate': 2, 'Strong': 3, 'Very Strong': 4 }[
+        _windArrows.speed_label] || 2;
+      var ink = 1.5 + level * 0.5;
+      function stroke(pts) {                  // seen on a photograph and on the sheltered ground
+        [['#ffffff', ink + 2.5, 0.75], ['#0d47a1', ink, 0.95]].forEach(function (s) {
+          L.polyline(pts, { color: s[0], weight: s[1], opacity: s[2],
+                            interactive: false }).addTo(windLayer);
+        });
+      }
+      var long = Math.min(size.x, size.y) * 0.11, east = Math.sin(to), north = Math.cos(to);
+      function at(x, y) { return map.containerPointToLatLng([x, y]); }
+      function wing(x, y, side) {                    // of the arrow's head
+        var turn = to + Math.PI + side * Math.PI / 6;
+        return at(x + Math.sin(turn) * long * 0.3, y - Math.cos(turn) * long * 0.3);
+      }
+      for (var r = 1; r < 4; r++) {
+        for (var c = 1; c < 4; c++) {
+          var x = size.x * c / 4, y = size.y * r / 4;
+          var tx = x + east * long, ty = y - north * long;
+          stroke([[at(x - east * long, y + north * long), at(tx, ty)],
+                  [wing(tx, ty, -1), at(tx, ty), wing(tx, ty, 1)]]);
         }
       }
-
-      // Direction indicator at centre
-      var indicatorLen = 60;
-      var fromRad = dirFrom * Math.PI / 180;
-      var fromLat = lat + indicatorLen * Math.cos(fromRad) / 111320;
-      var fromLng = lng + indicatorLen * Math.sin(fromRad) / (111320 * Math.cos(lat * Math.PI / 180));
-
-      L.polyline(
-        [[fromLat, fromLng], [lat, lng]],
-        { color: '#1565c0', weight: 3, opacity: 0.8, interactive: false }
-      ).addTo(windLayer);
-
-      var dirLabel = L.divIcon({
-        className: 'measure-label',
-        html: '<span style="font-size:12px">Wind from ' + dirFrom + '° (' + speedLabel + ')</span>',
-        iconSize: [0, 0],
-        iconAnchor: [0, 14]
-      });
-      L.marker([fromLat, fromLng], { icon: dirLabel, interactive: false }).addTo(windLayer);
-
-      // Show shelter zones behind windbreak hedgerows/structures
-      if (showShelter) {
-        drawWindShelterZones(windRad, speedLevel);
-      }
-    }
-
-    function drawWindShelterZones(windRad, speedLevel) {
-      // Check hedgerows
-      Object.keys(hedgerowLayers).forEach(function(hid) {
-        var group = hedgerowLayers[hid];
-        group.eachLayer(function(layer) {
-          if (layer._hedge) {
-            var pts = layer._hedge.points;
-            if (!pts || pts.length < 2) return;
-            // Average height estimate for hedgerow: 2-4m
-            var height = (layer._hedge.style === 'windbreak') ? 6 : 3;
-            var shelterLen = height * 10; // 10× height
-            _drawShelterBehindLine(pts, windRad, shelterLen);
-          }
-        });
-      });
-
-      // Check structures that are windbreaks
-      Object.keys(structureMarkers).forEach(function(sid) {
-        var group = structureMarkers[sid];
-        group.eachLayer(function(layer) {
-          if (layer._struct && (layer._struct.name === 'Fence / Wall' || layer._struct.name === 'Tool Shed')) {
-            var height = 2.0;
-            var lat = layer._struct.lat;
-            var lng = layer._struct.lng;
-            var shelterLen = height * 10;
-            // Simple shelter rectangle behind the structure
-            var dLat = shelterLen * Math.cos(windRad) / 111320;
-            var dLng = shelterLen * Math.sin(windRad) / (111320 * Math.cos(lat * Math.PI / 180));
-            var halfW = (layer._struct.sizeM || 3) / 2;
-            var perpRad = windRad + Math.PI / 2;
-            var pLat = halfW * Math.cos(perpRad) / 111320;
-            var pLng = halfW * Math.sin(perpRad) / (111320 * Math.cos(lat * Math.PI / 180));
-
-            var shelterPoly = L.polygon([
-              [lat - pLat, lng - pLng],
-              [lat + pLat, lng + pLng],
-              [lat + pLat + dLat, lng + pLng + dLng],
-              [lat - pLat + dLat, lng - pLng + dLng]
-            ], {
-              color: '#81d4fa',
-              weight: 1,
-              fillColor: '#81d4fa',
-              fillOpacity: 0.12,
-              dashArray: '4 3',
-              interactive: false
-            }).addTo(windLayer);
-          }
-        });
-      });
-    }
-
-    function _drawShelterBehindLine(pts, windRad, shelterLen) {
-      // Create a shelter polygon behind the hedgerow line
-      if (pts.length < 2) return;
-      var shelterPts = [];
-      // Forward side (the hedgerow itself)
-      pts.forEach(function(p) { shelterPts.push(p); });
-      // Back side (offset in wind direction)
-      for (var i = pts.length - 1; i >= 0; i--) {
-        var p = pts[i];
-        var dLat = shelterLen * Math.cos(windRad) / 111320;
-        var dLng = shelterLen * Math.sin(windRad) / (111320 * Math.cos(p[0] * Math.PI / 180));
-        shelterPts.push([p[0] + dLat, p[1] + dLng]);
-      }
-
-      L.polygon(shelterPts, {
-        color: '#81d4fa',
-        weight: 1,
-        fillColor: '#b3e5fc',
-        fillOpacity: 0.10,
-        dashArray: '4 3',
-        interactive: false
+      L.marker(at(size.x / 2, 14), { interactive: false, icon: L.divIcon({
+        className: 'structure-label', iconSize: null, html: escH(_windArrows.words || '') })
       }).addTo(windLayer);
-
-      // Label
-      var mid = pts[Math.floor(pts.length / 2)];
-      var dLat = shelterLen * 0.5 * Math.cos(windRad) / 111320;
-      var dLng = shelterLen * 0.5 * Math.sin(windRad) / (111320 * Math.cos(mid[0] * Math.PI / 180));
-      var labelIcon = L.divIcon({
-        className: 'structure-label',
-        html: '<span style="font-size:12px;color:#81d4fa">Shelter zone (' + shelterLen.toFixed(0) + 'm)</span>',
-        iconSize: [0, 0],
-        iconAnchor: [0, 8]
-      });
-      L.marker([mid[0] + dLat, mid[1] + dLng], { icon: labelIcon, interactive: false }).addTo(windLayer);
-    }
-
-    function clearWindOverlay() {
-      if (windLayer) { map.removeLayer(windLayer); windLayer = null; }
     }
 
     // ── Dynamic wind shadow (V1.68) ─────────────────────────────────────────
-    // Two layers: a per-plant ghost (JS-computed, redrawn live as the dial turns
+    // Two layers: a quick ghost (JS-computed, redrawn live as the dial turns
     // / a plant drags — zero Python round-trips) and the authoritative merged,
-    // porosity-banded shelter that Python pushes on commit.
-    // Geometry mirrors src/wind_shadow.py.
+    // porosity-banded shelter that Python pushes on commit. The geometry is
+    // src/wind_shadow.py's, word for word: tests/test_wind_shadow.py holds it.
     var windShadowLayer = null;   // merged (idle view)
-    var windGhostLayer  = null;   // per-plant wedges (during interaction)
-    var _windCasters = [];        // [{id,lat,lng,height_m,half_width_m,porosity}]
+    var windGhostLayer  = null;   // each thing's own (during interaction)
+    var _windCasters = [];        // [{id,lat,lng,height_m,half_width_m,porosity,ring?}]
     var _windAngle   = 270;       // wind FROM, degrees
     var _windShadowOn = false;
     var _WIND_BANDS = [[0.70, 1.00, 'weak'], [0.40, 0.70, 'moderate'],
                        [0.0, 0.40, 'strong']];
+    var _WIND_ENDS = 1.5, _WIND_ROUND = 0.2, _WIND_GAP = 1.0, _WIND_LEVEL = 3.0, _WIND_SIDES = 12;
     var _WIND_STYLE = {
       strong:   { color: '#0277bd', weight: 0, fillColor: '#0277bd', fillOpacity: 0.34 },
       moderate: { color: '#0288d1', weight: 0, fillColor: '#0288d1', fillOpacity: 0.20 },
@@ -1014,28 +861,111 @@
       return 15.0 - 14.0 * Math.abs(p - 0.5);
     }
 
-    function _windWedges(c) {
-      // Per-band trapezoids for one caster at the current angle, leeward.
-      var out = [];
-      var reach = Math.min(250, _windReachH(c.porosity) * c.height_m);
-      var hw = Math.max(0.3, c.half_width_m);
-      var th = (_windAngle + 180) * Math.PI / 180;     // downwind bearing
+    // One metre downwind and one across it, east and north.
+    function _windAxes() {
+      var t = (_windAngle + 180) * Math.PI / 180;
+      return { ux: Math.sin(t), uy: Math.cos(t), px: Math.cos(t), py: -Math.sin(t) };
+    }
+
+    // What a thing stands on, in metres east and north of its own middle.
+    function _windOutline(c) {
       var cosLat = Math.cos(c.lat * Math.PI / 180) || 1e-9;
-      var nLat = Math.cos(th) / 111320, nLng = Math.sin(th) / (111320 * cosLat);
-      var pTh = th + Math.PI / 2;
-      var pLat = Math.cos(pTh) / 111320, pLng = Math.sin(pTh) / (111320 * cosLat);
+      if (c.ring && c.ring.length >= 3) {
+        return c.ring.map(function (p) {
+          return [(p[1] - c.lng) * 111320 * cosLat, (p[0] - c.lat) * 111320];
+        });
+      }
+      var r = Math.max(0.3, c.half_width_m), out = [];
+      for (var i = 0; i < _WIND_SIDES; i++) {
+        var t = i * 2 * Math.PI / _WIND_SIDES;
+        out.push([r * Math.sin(t), r * Math.cos(t)]);
+      }
+      return out;
+    }
+
+    // How wide what each is part of stands across the wind, either side of its
+    // own middle: itself, and whatever is beside it in one unbroken row.
+    function _windBelts(casters) {
+      if (!casters.length) return [];
+      var a = _windAxes(), o = casters[0], cosLat = Math.cos(o.lat * Math.PI / 180) || 1e-9;
+      var widest = 0, out = [];
+      var row = casters.map(function (c, i) {
+        var x = (c.lng - o.lng) * 111320 * cosLat, y = (c.lat - o.lat) * 111320;
+        var side = _windOutline(c).map(function (p) { return p[0] * a.px + p[1] * a.py; });
+        var at = x * a.px + y * a.py;
+        var b = { at: at, along: x * a.ux + y * a.uy, i: i,
+                  lo: at + Math.min.apply(null, side), hi: at + Math.max.apply(null, side) };
+        widest = Math.max(widest, b.hi - b.lo);
+        return b;
+      }).sort(function (p, q) { return p.at - q.at || p.along - q.along; });
+      row.forEach(function (me, k) {
+        var lo = me.lo, hi = me.hi;
+        [1, -1].forEach(function (step) {
+          for (var j = k + step; j >= 0 && j < row.length; j += step) {
+            var b = row[j], gap = step > 0 ? b.lo - hi : lo - b.hi;
+            if (gap <= _WIND_GAP) {
+              if (Math.abs(b.along - me.along) <= Math.max(_WIND_LEVEL, Math.abs(b.at - me.at))) {
+                lo = Math.min(lo, b.lo); hi = Math.max(hi, b.hi);
+              }
+            } else if (gap > _WIND_GAP + widest) { break; }
+          }
+        });
+        out[me.i] = [lo - me.at, hi - me.at];
+      });
+      return out;
+    }
+
+    // The side of a thing away from the wind, from one end to the other:
+    // [across, downwind] about its own middle.
+    function _windLeeEdge(c, a) {
+      var tops = [], edge = [];
+      _windOutline(c).map(function (p) {
+        return [p[0] * a.px + p[1] * a.py, p[0] * a.ux + p[1] * a.uy];
+      }).sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; }).forEach(function (p) {
+        var t = tops[tops.length - 1];
+        if (t && p[0] - t[0] < 1e-6) t[1] = Math.max(t[1], p[1]); else tops.push(p);
+      });
+      tops.forEach(function (p) {
+        for (;;) {
+          var n = edge.length, l = edge[n - 1], k = edge[n - 2];
+          if (n < 2 || (l[0] - k[0]) * (p[1] - k[1]) < (l[1] - k[1]) * (p[0] - k[0])) break;
+          edge.pop();
+        }
+        edge.push(p);
+      });
+      return edge;
+    }
+
+    function _windBetween(edge, lo, hi) {            // the part of it from lo to hi
+      function at(s) {
+        for (var i = 1; i < edge.length; i++) {
+          var p = edge[i - 1], q = edge[i];
+          if (s <= q[0]) return p[1] + (q[1] - p[1]) * Math.max(0, s - p[0]) / (q[0] - p[0]);
+        }
+        return edge[edge.length - 1][1];
+      }
+      return [[lo, at(lo)]].concat(edge.filter(function (p) { return lo < p[0] && p[0] < hi; }),
+                                   [[hi, at(hi)]]);
+    }
+
+    // One thing's shelter at the current angle, each band a polygon.
+    function _windWedges(c, belt) {
+      var a = _windAxes(), cosLat = Math.cos(c.lat * Math.PI / 180) || 1e-9, out = [];
+      var reach = Math.min(250, _WIND_ENDS * (belt[1] - belt[0]), _windReachH(c.porosity) * c.height_m);
+      var edge = _windLeeEdge(c, a), lo = edge[0][0], hi = edge[edge.length - 1][0];
+      var shut = Math.min(hi - belt[0], belt[1] - lo) / _WIND_ROUND - 1e-6;
       _WIND_BANDS.forEach(function (b) {
-        var r0 = b[0] * reach, r1 = b[1] * reach;
-        if (r1 - r0 < 0.1) return;
-        var w0 = hw * (1 - 0.6 * b[0]), w1 = hw * Math.max(0.4, 1 - 0.6 * b[1]);
-        var n0Lat = c.lat + nLat * r0, n0Lng = c.lng + nLng * r0;
-        var n1Lat = c.lat + nLat * r1, n1Lng = c.lng + nLng * r1;
-        out.push({ strength: b[2], poly: [
-          [n0Lat + pLat * w0, n0Lng + pLng * w0],
-          [n0Lat - pLat * w0, n0Lng - pLng * w0],
-          [n1Lat - pLat * w1, n1Lng - pLng * w1],
-          [n1Lat + pLat * w1, n1Lng + pLng * w1]
-        ]});
+        var r0 = b[0] * reach, r1 = Math.min(b[1] * reach, shut);
+        if (r1 - r0 < 0.1 || hi - lo < 1e-6) return;
+        var sides = [r0, r1].map(function (r) {
+          return _windBetween(edge, Math.max(lo, belt[0] + _WIND_ROUND * r),
+                              Math.min(hi, belt[1] - _WIND_ROUND * r)).map(function (p) {
+            var s = p[0], d = p[1] + r;
+            return [c.lat + (d * a.uy + s * a.py) / 111320,
+                    c.lng + (d * a.ux + s * a.px) / (111320 * cosLat)];
+          });
+        });
+        out.push({ strength: b[2], poly: sides[0].concat(sides[1].reverse()) });
       });
       return out;
     }
@@ -1043,29 +973,28 @@
     function _drawWindGhost() {
       if (!windGhostLayer) windGhostLayer = L.layerGroup();
       windGhostLayer.clearLayers();
+      var belts = _windBelts(_windCasters);
+      var all = _windCasters.map(function (c, i) { return _windWedges(c, belts[i]); });
       // Weak first so strong paints on top (matches merged draw order).
       ['weak', 'moderate', 'strong'].forEach(function (strength) {
-        _windCasters.forEach(function (c) {
-          _windWedges(c).forEach(function (w) {
+        all.forEach(function (wedges) {
+          wedges.forEach(function (w) {
             if (w.strength !== strength) return;
             L.polygon(w.poly, Object.assign({ interactive: false },
                       _WIND_STYLE[strength])).addTo(windGhostLayer);
           });
         });
       });
-      if (_windShadowOn && !map.hasLayer(windGhostLayer)) windGhostLayer.addTo(map);
+      if (_windShadowOn) groundOn('wind', windGhostLayer);
     }
 
-    function setWindCasters(list) {
-      _windCasters = list || [];
-      if (_windShadowOn) _drawWindGhost();
-    }
+    function setWindCasters(list) { _windCasters = list || []; }
 
     function setWindAngleLive(deg) {
       _windAngle = deg;
       if (!_windShadowOn) return;
       // Live: show the fast ghost, hide the now-stale merged shape.
-      if (windShadowLayer && map.hasLayer(windShadowLayer)) map.removeLayer(windShadowLayer);
+      groundOff('wind', windShadowLayer);
       _drawWindGhost();
     }
 
@@ -1082,17 +1011,17 @@
       if (typeof payload.wind_from_deg === 'number') _windAngle = payload.wind_from_deg;
       // Authoritative result in — drop the ghost, show the clean merged layer.
       if (windGhostLayer) windGhostLayer.clearLayers();
-      if (_windShadowOn && !map.hasLayer(windShadowLayer)) windShadowLayer.addTo(map);
+      if (_windShadowOn) groundOn('wind', windShadowLayer);
     }
 
     function setWindShadowVisible(v) {
       _windShadowOn = !!v;
       if (_windShadowOn) {
-        if (windShadowLayer && windShadowLayer.getLayers().length) windShadowLayer.addTo(map);
+        if (windShadowLayer && windShadowLayer.getLayers().length) groundOn('wind', windShadowLayer);
         else _drawWindGhost();
       } else {
-        if (windShadowLayer) map.removeLayer(windShadowLayer);
-        if (windGhostLayer) map.removeLayer(windGhostLayer);
+        groundOff('wind', windShadowLayer);
+        groundOff('wind', windGhostLayer);
       }
     }
 
@@ -1124,16 +1053,16 @@
             .addTo(snowCatchLayer);
         });
       });
-      if (!map.hasLayer(snowCatchLayer)) snowCatchLayer.addTo(map);
+      groundOn('wind', snowCatchLayer);
     }
 
     function setSnowCatchVisible(v) {
       if (!snowCatchLayer) return;
-      if (v) { snowCatchLayer.addTo(map); } else { map.removeLayer(snowCatchLayer); }
+      if (v) { groundOn('wind', snowCatchLayer); } else { groundOff('wind', snowCatchLayer); }
     }
 
     function clearSnowCatch() {
-      if (snowCatchLayer) { snowCatchLayer.clearLayers(); map.removeLayer(snowCatchLayer); }
+      if (snowCatchLayer) { snowCatchLayer.clearLayers(); groundOff('wind', snowCatchLayer); }
     }
 
     // Called from the plant drag handler (03-plants.js) so dragged plants'
@@ -1148,12 +1077,13 @@
       origins.forEach(function (o) {
         var best = null, bd = Infinity;
         _windCasters.forEach(function (c) {
+          if (c.id == null) return;                // the house is not dragged
           var d = (c.lat - o.lat) * (c.lat - o.lat) + (c.lng - o.lng) * (c.lng - o.lng);
           if (d < bd) { bd = d; best = c; }
         });
         if (best) _windDrag.push({ c: best, markerId: o.markerId });
       });
-      if (windShadowLayer && map.hasLayer(windShadowLayer)) map.removeLayer(windShadowLayer);
+      groundOff('wind', windShadowLayer);
     }
 
     function windShadowApplyDrag(currentByMarkerId) {
@@ -1170,14 +1100,14 @@
     // The legend's toggle moved to 12-legend.js in V3.11, with the legend.
 
     // ── Site pin ──────────────────────────────────────────────────────────
-    // Geocoding moved to the Python-side Site panel (src/site_panel.py +
-    // src/property_data.geocode_alberta). The panel calls placeSitePin /
-    // clearSitePin via map_widget.run_js after resolving an address.
-    // Pin is draggable; right-click to remove. Drag and remove notify
-    // Python via bridge.onSitePinPlaced / onSitePinRemoved.
+    // Geocoding is the Site panel's (src/site_panel.py, src/property_data.py
+    // geocode_alberta), which calls placeSitePin / clearSitePin with an address.
+    // The pin is draggable; right-click to remove. Placing, dragging and removing
+    // it notify Python (bridge.onSitePinPlaced / onSitePinRemoved). One that a
+    // redraw puts back is `quiet`, or the site's data is asked for again (V4.90).
     var sitePinMarker = null;
 
-    function placeSitePin(lat, lng, label) {
+    function placeSitePin(lat, lng, label, quiet) {
       if (sitePinMarker) {
         try { map.removeLayer(sitePinMarker); } catch (e) {}
         sitePinMarker = null;
@@ -1212,7 +1142,7 @@
         L.DomEvent.stop(ev);
         clearSitePin(true);
       });
-      if (bridge && bridge.onSitePinPlaced) {
+      if (!quiet && bridge && bridge.onSitePinPlaced) {
         bridge.onSitePinPlaced(lat, lng, label || '');
       }
     }

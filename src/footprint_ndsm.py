@@ -243,7 +243,6 @@ if _HAVE_QT:
         """
 
         ready = pyqtSignal(object)
-        finished = pyqtSignal()
 
         def __init__(self, tiff_path, parent=None):
             super().__init__(parent)
@@ -257,4 +256,3 @@ if _HAVE_QT:
             except Exception as exc:  # noqa: BLE001 — report, never crash
                 payload = {"rings": [], "error": str(exc)}
             self.ready.emit(payload)
-            self.finished.emit()

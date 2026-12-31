@@ -113,8 +113,11 @@ async function run() {
   // The review: a hand-over from inside Leaflet's 'load' (a screenful with no
   // tile drawn) removed the layer while Leaflet was still reading it, and
   // threw. Big tiles, so fewer than eight fail and the screenful decides.
+  // On a host the map's policy names (V4.44): every name but the server's
+  // fails to resolve in this run, so its tiles all fail as a dead host's do,
+  // where a host the policy does not name is refused unasked and reported.
   let handed = 0;
-  const dead = w.L.tileLayer('https://tiles.invalid/{z}/{x}/{y}.png', { tileSize: 1024 }).addTo(w.map);
+  const dead = w.L.tileLayer('https://tile.openstreetmap.org/dead/{z}/{x}/{y}.png', { tileSize: 1024 }).addTo(w.map);
   w.watchBaseTiles(dead, () => { handed += 1; if (w.map.hasLayer(dead)) w.map.removeLayer(dead); });
   for (let i = 0; i < 100 && !handed; i++) await wait(50);
   await wait(100);
@@ -248,10 +251,27 @@ async function run() {
   await settled();
 
   // QF-6 (the review): where the line sits, beside the scale bar and the map.
+  // And the map's credits, which nothing may cover (F520): in one line, and in
+  // the two they take where the map stands beside the 3D.
   w._showOffline(true);
-  out.places = { line: box(w.document.getElementById('sp-offline')),
-                 scale: box(w.document.getElementById('sp-scale')),
-                 map: box(w.map.getContainer()) };
+  const places = () => ({
+    line: box(w.document.getElementById('sp-offline')),
+    scale: box(w.document.getElementById('sp-scale')),
+    legend: box(w.document.getElementById('legend-toggle')),
+    credits: box(w.document.querySelector('.leaflet-control-attribution')),
+    map: box(w.map.getContainer()) });
+  out.places = places();
+  const frame = document.getElementById('m');
+  // Offline the page has gone on to its second base map; these are the first's.
+  const esri = 'Powered by Esri | Esri and its data partners, ' +
+               '© OpenStreetMap contributors, and the GIS User Community';
+  w.map.attributionControl.addAttribution(esri);
+  frame.style.width = '421px';
+  await wait(400);
+  out.places_narrow = places();
+  w.map.attributionControl.removeAttribution(esri);
+  frame.style.width = '';
+  await wait(400);
   // Export PDF holds it off while it grabs the map, then lets it go.
   w.holdOfflineNotice(true);
   out.held = { held: !!notice() };

@@ -210,15 +210,15 @@ def nesting_guidance(fauna_id: int) -> NestingGuidance:
     host = attrs.get("host_genus") or "its host bee"
 
     if habit == "ground":
-        headline = "Ground-nesting — leave bare, sunny soil"
+        headline = "Ground-nesting: leave bare, sunny soil"
         struct_ids = ["native_lawn_patch"]
         actions = [
             "Leave a patch of bare, well-drained soil in a sunny, undisturbed "
-            "spot — no mulch or landscape fabric over it.",
+            "spot, no mulch or landscape fabric over it.",
             "Avoid tilling or heavy digging where they nest.",
         ]
     elif habit == "cavity":
-        headline = "Cavity-nesting — stems, holes & bee hotels"
+        headline = "Cavity-nesting: stems, holes & bee hotels"
         struct_ids = ["bee_hotel", "native_bee_log"]
         actions = [
             "Put up a bee hotel or a drilled hardwood log, facing south/east and "
@@ -226,7 +226,7 @@ def nesting_guidance(fauna_id: int) -> NestingGuidance:
             "Leave hollow and pithy stems standing over winter.",
         ]
     elif habit == "pithy_stem":
-        headline = "Pithy-stem nesting — leave standing stems"
+        headline = "Pithy-stem nesting: leave standing stems"
         struct_ids = []
         actions = [
             "Leave standing dead stems (raspberry, elderberry, sunflower) over "
@@ -234,20 +234,20 @@ def nesting_guidance(fauna_id: int) -> NestingGuidance:
             "Skip the autumn tidy-up in at least part of the yard.",
         ]
     elif habit == "social_ground":
-        headline = "Social colony — undisturbed rough ground"
+        headline = "Social colony: undisturbed rough ground"
         struct_ids = ["brush_pile", "native_lawn_patch"]
         actions = [
             "Leave an area of unmown rough grass, tussocks, or an old rodent "
-            "burrow undisturbed — that is where founding queens start colonies.",
+            "burrow undisturbed, that is where founding queens start colonies.",
             "A brush pile or an unmown lawn patch gives sheltered nest sites.",
         ]
     elif habit == "cleptoparasite":
-        headline = "Cuckoo bee — support its host"
+        headline = "Cuckoo bee: support its host"
         struct_ids = []
         actions = [
             f"This is a cuckoo bee: it builds no nest and depends on {host} bees. "
             f"Build habitat for {host} and this bee can follow.",
-            "A healthy host-bee population is the only way to support it — its "
+            "A healthy host-bee population is the only way to support it. Its "
             "presence is a sign of a working bee community.",
         ]
     else:  # unknown
@@ -255,8 +255,8 @@ def nesting_guidance(fauna_id: int) -> NestingGuidance:
         struct_ids = []
         actions = [
             "We don't have documented nesting data for this bee yet. General "
-            "native-bee habitat — bare soil, standing stems, and unmown patches "
-            "— helps most species.",
+            "native-bee habitat (bare soil, standing stems and unmown patches) "
+            "helps most kinds.",
         ]
 
     resolved = [s for s in (_structures.get_structure(i) for i in struct_ids) if s]
@@ -285,7 +285,7 @@ def forage_coverage(fauna_id: int,
     if not flight_months:
         return ForageCoverage(
             [], [], [],
-            note="Flight season isn't documented for this bee — the seasonal "
+            note="Flight season isn't documented for this bee. The seasonal "
                  "coverage check is skipped rather than guessed.",
         )
 
@@ -297,7 +297,7 @@ def forage_coverage(fauna_id: int,
     gap = [mo for mo in flight_months if mo not in bloom]
 
     if not considered:
-        note = ("No matching floral hosts are in your design yet — add some of "
+        note = ("No matching floral hosts are in your design yet. Add some of "
                 "the plants above to feed this bee across its flight season.")
     elif gap:
         note = ("Gaps are months the bee is flying but nothing in your design "

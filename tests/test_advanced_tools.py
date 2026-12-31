@@ -11,6 +11,7 @@ test leaves the switch on for the tests after it.
 import copy
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -176,12 +177,12 @@ class InTheWindow(unittest.TestCase):
             self.assertTrue(callable(getattr(target, "set_advanced_tools",
                                              None)), path)
 
-    def test_the_3d_preview_follows_the_switch(self):
-        """V3.44 (F261): the 3D window opens from the simple app with two
-        short rows, and its other rows are the Advanced tools'. It does not
-        exist until it is opened, so the registry names a holder the main
-        window always has, which tells an open window."""
-        self.assertIn("scene3d_tools", advanced_tools.ADVANCED_HOOKS)
+    def test_the_3d_preview_does_not_follow_the_switch(self):
+        """V3.44 (F261) hid the 3D window's other rows behind the switch;
+        since V4.03 (F327, the owner's YD12) its three doors are the same
+        window for everyone, and an open one is told nothing."""
+        self.assertNotIn("scene3d_tools", advanced_tools.ADVANCED_HOOKS)
+        self.assertFalse(hasattr(self._win, "scene3d_tools"))
 
         class Open3D:
             def __init__(self):
@@ -193,8 +194,6 @@ class InTheWindow(unittest.TestCase):
             def close(self):
                 pass
 
-        self.flow.set_and_apply(self._win, True)      # none open: no error
-        self.flow.set_and_apply(self._win, False)
         view = Open3D()
         self._win._scene3d_window = view
         try:
@@ -202,7 +201,7 @@ class InTheWindow(unittest.TestCase):
             self.flow.set_and_apply(self._win, False)
         finally:
             self._win._scene3d_window = None
-        self.assertEqual(view.told, [True, False])
+        self.assertEqual(view.told, [])
 
     def test_a_cold_start_is_simple(self):
         self.assertFalse(self._win._act_advanced.isChecked())
@@ -260,6 +259,105 @@ class InTheWindow(unittest.TestCase):
         self.assertIs(win.site_panel._tabs.currentWidget(), slope)
         self.assertIs(win._side_tabs.currentWidget(), win.site_panel)
 
+    # ── what the app's sentences point at (V5.09, F418) ──────────────────────
+
+    #: The website's own pages (its *Method* page is not the app's), and the
+    #: privacy words, whose arrows go to a service.
+    NOT_THE_APP = {"site_facets.py", "services.py"}
+
+    #: Modules whose sentence is met only with the tools on.
+    WITH_THE_TOOLS = {
+        "snow_microsite_flow.py": "Site → Slope's snow catch",
+        "planning_panel.py": "the Notes page's hint comes with its button",
+    }
+
+    @staticmethod
+    def _plain(words: str) -> str:
+        return re.sub(r"[^\w']+", " ", words.lower()).strip()
+
+    def _names(self) -> set:
+        """What the window's controls are called, as it stands."""
+        from PyQt6 import QtWidgets as W
+        from PyQt6.QtGui import QAction
+        from src import plant_filters, yard_kinds
+        win = self._win
+        said = [a.text() for a in win.findChildren(QAction) if a.isVisible()]
+        said += [w.text() for w in win.findChildren((W.QAbstractButton, W.QLabel))]
+        said += [w.title() for w in win.findChildren(W.QGroupBox)]
+        for tabs in win.findChildren(W.QTabWidget):
+            said += [tabs.tabText(i) for i in range(tabs.count())
+                     if tabs.isTabVisible(i)]
+        said += [heading for heading, _kinds in yard_kinds.PALETTE]
+        said += [kind.words for kind in yard_kinds.KINDS]
+        said += [facet.label for facet in plant_filters.FACETS]
+        return {self._plain(s) for s in said if len(s) < 60} - {""}
+
+    def _steps(self):
+        """``(module, sentence, before the arrow, after it)`` for every step
+        a sentence takes a person: "Site → Notes", and "the Notes page" twice
+        over. What an arrow is otherwise for (snow → melt, 5 → 7, *Next →*)
+        has no name after it."""
+        from tests.test_vocabulary import (
+            _SRC, EXEMPT, EXEMPT_PREFIXES, prose)
+        a_page = re.compile(r"\b[Tt]he ((?:[A-Z][\w'’]*(?: & | )?)+) (?:tab|page)\b")
+        for path in sorted(_SRC.rglob("*.py")):
+            name = path.relative_to(_SRC).as_posix()
+            if (name in EXEMPT or name.startswith(EXEMPT_PREFIXES)
+                    or name in self.NOT_THE_APP):
+                continue
+            for text in prose(path):
+                parts = re.split(r"\s*[→›]\s*", text)
+                for before, after in zip(parts, parts[1:]):
+                    if after.strip() and not (after[0].islower()
+                                              or after[0].isdigit()):
+                        yield name, text, before, after
+                for page in a_page.findall(text):
+                    yield name, text, page, page
+
+    def _named(self, names: set, before: str, after: str) -> bool:
+        """Whether ``before`` ends with a control's name and ``after`` begins
+        with one, or with the beginning of one ("Print the Plan")."""
+        ends, words = " " + self._plain(before), self._plain(after) + " "
+        first = self._plain(re.split(r"[.,;:()”\n]", after)[0]) + " "
+        return (any(ends.endswith(" " + n) for n in names)
+                and any(words.startswith(n + " ") or (n + " ").startswith(first)
+                        for n in names))
+
+    def test_a_sentence_that_points_somewhere_points_at_something_there(self):
+        """A failed address search named a button gone since V3.30, the
+        Habitat page's tips a filter renamed in V3.57, and the Notes page a
+        button the simple app hides."""
+        simple = self._names()
+        self.flow.set_and_apply(self._win, True)
+        both = self._names() | simple
+        steps = list(self._steps())
+        self.assertGreater(len(steps), 60, "the sentences were not read")
+        self.assertEqual([(m, t) for m, t, b, a in steps
+                          if not self._named(both, b, a)], [],
+                         "nothing in the window has this name")
+        self.assertEqual([(m, t) for m, t, b, a in steps
+                          if not self._named(simple, b, a)
+                          and "Advanced tools" not in t
+                          and m not in self.WITH_THE_TOOLS], [],
+                         "the simple app hides this: say so (\"with Advanced "
+                         "tools on\") or do not send anybody there")
+
+    def test_the_notes_page_names_its_button_only_where_there_is_one(self):
+        notes = self._win.planning_panel
+        header, hint = notes._map_notes_header, notes._map_notes_hint
+        self.addCleanup(notes.set_map_notes, [])
+        notes.set_map_notes([])
+        self.assertTrue(header.isHidden() and hint.isHidden())
+        # One pinned with the tools on is listed without them.
+        notes.set_map_notes([{"id": "a", "text": "A wet spot",
+                              "lat": 53.5, "lng": -113.5}])
+        self.assertFalse(header.isHidden())
+        self.assertTrue(hint.isHidden())
+        self.flow.set_and_apply(self._win, True)
+        self.assertTrue(hint.isHidden())
+        notes.set_map_notes([])
+        self.assertFalse(header.isHidden() or hint.isHidden())
+
     def test_every_pattern_is_in_the_simple_app(self):
         """The owner's D5 (V3.77; built V3.82, F290): Row, Grid and Circle
         are in the simple app, for plants as for yard things. Until V3.82
@@ -281,6 +379,77 @@ class InTheWindow(unittest.TestCase):
         self.assertTrue(measure.isChecked())
         self.flow.set_and_apply(self._win, False)
         self.assertFalse(measure.isChecked())
+
+    def _look_round(self):
+        """Everything the advanced pages and the View row can put on the map,
+        and the layers they can take off it."""
+        win = self._win
+        for path, as_it_opens in advanced_tools.ADVANCED_LAYERS:
+            self.flow.resolve(win, path).setChecked(not as_it_opens)
+        win._pending_sun_config = {"date": "2026-06-21"}
+        win._map_events._on_sun_anchor_placed(53.5, -113.5)
+        page = win.analysis_panel
+        for box in (page._wind_shadow_chk, page._snow_catch_chk,
+                    page._wind_arrows):
+            box.setChecked(True)
+        win.planning_panel._timeline_page.slider.setValue(3)
+
+    def _left(self) -> list:
+        """What of it is still there."""
+        win, page = self._win, self._win.analysis_panel
+        out = [path for path, was in advanced_tools.ADVANCED_LAYERS
+               if self.flow.resolve(win, path).isChecked() != was]
+        for name, on in (
+                ("the sun's arc", win._active_sun_state is not None
+                 or "Sun path" in win._sb_mode.text()),
+                ("shelter", win._wind_shadow_on
+                 or page._wind_shadow_chk.isChecked()),
+                ("snow", win._snow_catch_on or page._snow_catch_chk.isChecked()),
+                ("the wind's arrows", page.wind_arrows_on()),
+                ("the third summer",
+                 win.planning_panel._timeline_page.slider.value() != 0)):
+            if on:
+                out.append(name)
+        return out
+
+    def test_nothing_is_left_that_only_a_hidden_tool_could_undo(self):
+        """V5.13 (F513). Ticked, looked round and unticked, the simple app was
+        left with a grid, the relationship web and its legend over the yard, or
+        a map with no house on it, and nothing in sight to change it."""
+        self.flow.set_and_apply(self._win, True)
+        self._look_round()
+        self.assertEqual(len(self._left()),
+                         len(advanced_tools.ADVANCED_LAYERS) + 5)
+        steps = len(self._win._undo_stack)
+        self.flow.set_and_apply(self._win, False)
+        self.assertEqual(self._left(), [])
+        self.assertEqual(len(self._win._undo_stack), steps)
+        while self._win._undo_stack:            # nor by an undo, or its redo
+            self._win._do_undo()
+            self.assertEqual(self._left(), [])
+        while self._win._redo_stack:
+            self._win._do_redo()
+            self.assertEqual(self._left(), [])
+        self._win._clear_undo()
+
+    def test_ticked_they_stay_as_they_are_left(self):
+        self.flow.set_and_apply(self._win, True)
+        self._look_round()
+        self.flow.apply(self._win)
+        self.assertEqual(len(self._left()),
+                         len(advanced_tools.ADVANCED_LAYERS) + 5)
+        self._win._clear_undo()
+
+    def test_every_layer_switch_the_tools_take_along_is_in_the_table(self):
+        """A new one that is not would leave its layer behind."""
+        layers = {path for path, _was in advanced_tools.ADVANCED_LAYERS}
+        for path in advanced_tools.ADVANCED_TOOLBAR_ITEMS:
+            if path in ("toolbar._act_measure", "toolbar._act_annotate"):
+                continue                        # tools: _disarm puts them down
+            self.assertIn(path, layers)
+        for path, was in advanced_tools.ADVANCED_LAYERS:
+            self.assertEqual(self.flow.resolve(self._win, path).isChecked(),
+                             was, f"{path} does not open so")
 
 
 if __name__ == "__main__":

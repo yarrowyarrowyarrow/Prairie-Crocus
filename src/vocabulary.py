@@ -55,6 +55,7 @@ GLOSSARY: tuple = (
     ("The first two years", "the first two summers", ("establishment",), ()),
     ("Early plants that fade", "fills in first, then gives way",
      ("early successional",), ("pioneer", "colonizer")),
+    ("Trees that outgrow the rest late on", "slow trees", (), ("climax",)),
     ("The habitat score", "", ("habitat score",), ("Habitat Value Score",)),
     ("A natural region", "the Edmonton region",
      ("ecoregion", "natural subregion"), ()),

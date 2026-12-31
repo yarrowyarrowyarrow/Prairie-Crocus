@@ -1,0 +1,56 @@
+The owner on the polish that is left, 27 December 2026
+======================================================
+Word for word. First, to V5.06's reply, which had ended by asking whether to add two names to the
+privacy words:
+
+"What other polish is left?"
+
+Then, to the list that question was answered with:
+
+"Make the seven fixes"
+
+It answers the question that list ended with, word for word: "Shall I make these seven fixes next,
+as V5.08: the eating warning, the five small faults, and the two names in the privacy words?"
+(V5.08 was taken by then by the nine colours, so they are V5.09.)
+
+The seven, as that reply put them:
+
+  1. The eating warning. "Plant pages list parts to eat with no warning to check first. 96 of the
+     233 pages say 'Not checked for poison', then list edible parts [...] I'd add the warning your
+     fruit filter already uses: 'Check a plant with a book or a person before you eat it.' I'd also
+     remove the edible list from the two milkweeds rated poisonous to people."
+  2. "Saved designs: opening one marks it changed, so closing asks you to save a design you never
+     touched."
+  3. "Draw a bed (in Plan my yard): clicks on the map do nothing until you press Draw on the map,
+     and nothing tells you to."
+  4. "First quiz and lesson: on a new install, the quiz says it has no photos yet, in a sentence cut
+     off by the window's edge. The first lesson is about a walk with nothing planted."
+  5. "Page names (new): with Advanced tools on, four or five of the Design tab's six page names are
+     cut off, like 'Habi...'."
+  6. "Leftover words: a failed address search tells you to press 'Use Pin Drop...', a button that's
+     gone. There are a few more like it."
+  7. "The privacy words also still need the two names from my last message: Open-Meteo, and Esri's
+     satellite photos."
+
+The two sentences of number 7, as V5.06's reply had shown them (the names in bold there):
+
+    A box around your yard goes to the City of Edmonton, Natural Resources Canada or Open-Meteo, for
+    the height of its ground.
+
+    Scan this area also sends the box to OpenFreeMap (or to Overpass, when that does not answer), and
+    to Meta's canopy map and Esri's satellite photos where the City has no survey.
+
+So the privacy words approved are now, whole:
+
+    **What leaves your computer.** The address you type goes to OpenStreetMap's address search when
+    you press Find. A yard you click on the map goes there too, to look up its address. Your yard's
+    pin goes to Open-Meteo and SoilGrids, for its climate, wind and soil. A box around your yard goes
+    to the City of Edmonton, Natural Resources Canada or Open-Meteo, for the height of its ground.
+    The map's tile servers see the part of the map on screen, and iNaturalist's photo store sees
+    which photographs you are shown. **Scan this area** also sends the box to OpenFreeMap (or to
+    Overpass, when that does not answer), and to Meta's canopy map and Esri's satellite photos where
+    the City has no survey. **Check for Updates** asks GitHub for the newest version. Nothing else is
+    sent: there is no account, no analytics, and feedback goes only when you send it. A photograph
+    you add has its location removed.
+
+The plan is docs/plans/V5.09-seven-small-fixes.md.

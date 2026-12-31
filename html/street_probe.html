@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:640px;height:480px;border:0;display:block}
+#out{padding:8px;white-space:pre-wrap;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">working…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// A scanned yard's street in the real viewer (V5.13, F476): the gate behind
+// tests/test_scene_roads.py.
+//
+//   ?job=URL   one JSON {scenes: {name: scene}, at: {name: [[x, y], …]}}
+//
+// For each scene it reports:
+//   * `street`: of the road and the sidewalk, how many meshes and what they are drawn as, how
+//     far over the land they lie at the least and the most, how many square metres they cover
+//     as laid, and what `aRun` says there: the least and the most of its third number;
+//   * `top`: for each group of places, what lies there on top (null: a building);
+//   * `grass`: at how many of them grass stands near the eye;
+//   * `snow`: how high it lies there, and `over`: how many triangles of it hang over what is
+//     shovelled (only in a month with snow).
+// The result goes into document.title as "MEASURED {...}".
+
+const out = document.getElementById('out');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(test, ms) {
+  for (let t = 0; t < ms; t += 100) { if (test()) return true; await sleep(100); }
+  return false;
+}
+
+function report(w, sc, at) {
+  const group = w.eval('designGroup'), t = sc.terrain || null, got = { street: {}, top: {}, grass: {}, snow: {}, over: 0 };
+  for (const o of group.children) {
+    if (!o.isMesh || !/^street:/.test(o.name)) continue;
+    const p = o.geometry.attributes.position, run = o.geometry.attributes.aRun, ix = o.geometry.index, row = got.street[o.name] || (got.street[o.name] = { meshes: 0, low: 9, high: -9, area: 0, least: 1e9, most: -1e9 });
+    row.meshes++; row.order = o.renderOrder; row.depth = o.material.depthWrite; row.marked = !!run;
+    for (let i = 0; i < p.count; i++) { const h = p.getY(i) - w.landHeightAt(p.getX(i), -p.getZ(i), t); row.low = Math.min(row.low, h); row.high = Math.max(row.high, h); if (run) { row.least = Math.min(row.least, run.getZ(i)); row.most = Math.max(row.most, run.getZ(i)); } }
+    for (let i = 0; i < ix.count; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => ix.getX(i + k)); row.area += ((p.getX(b) - p.getX(a)) * (p.getZ(a) - p.getZ(c)) - (p.getZ(a) - p.getZ(b)) * (p.getX(c) - p.getX(a))) / 2; }
+  }
+  const lies = w._gdLies(sc), blades = w.eval('_blades'), snow = w.eval('_snow');
+  for (const k in at) {
+    got.top[k] = [...new Set(at[k].map(([x, y]) => w._gdTopAt(lies, x, y)))];
+    got.grass[k] = blades ? at[k].filter(([x, y]) => blades.ground.at(x, y) >= 0).length : null;
+    if (snow) got.snow[k] = at[k].map(([x, y]) => +w.snowTopAt(x, y).toFixed(3));
+  }
+  const sheet = group.getObjectByName('snow');
+  if (sheet) {
+    const p = sheet.geometry.attributes.position, ix = sheet.geometry.index;
+    for (let i = 0; i < ix.count; i += 3) {
+      let x = 0, y = 0, h = 0; for (let k = 0; k < 3; k++) { const a = ix.getX(i + k); x += p.getX(a) / 3; y -= p.getZ(a) / 3; h += p.getY(a) / 3; }
+      const e = w._snowEdge(snow.swept, x, y, 0.5);
+      if (e && e.inside && e.d > 0.12 && h - w.landHeightAt(x, y, t) > 0.03) got.over++;
+    }
+  }
+  return got;
+}
+
+(async () => {
+  try {
+    const job = await (await fetch(new URLSearchParams(location.search).get('job'))).json(), w = document.getElementById('v').contentWindow;
+    if (!await until(() => w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.moveCamera === 'function' && typeof w.streetLies === 'function' && typeof w.permaAdaptHold === 'function', 30000)) throw new Error('the viewer never came');
+    w.permaAdaptHold(); w.permaSetQuality(1);
+    const got = { drawn: {}, plain: {} };
+    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.drawn[name] = report(w, job.scenes[name], job.at); }
+    // At Stylised it is one tone with no marks, whatever the month.
+    w.permaSetQuality(0);
+    for (const name in job.scenes) { w.permaSetScene(job.scenes[name]); got.plain[name] = report(w, job.scenes[name], job.at).street; }
+    const err = w.document.getElementById('err'); got.error = err && err.style.display !== 'none' ? err.textContent.slice(0, 300) : '';
+    document.title = 'MEASURED ' + JSON.stringify(got); out.textContent = JSON.stringify(got, null, 1);
+  } catch (e) {
+    document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e).slice(0, 600) }); out.textContent = String(e);
+  }
+})();
+</script></body></html>

@@ -146,14 +146,14 @@ def _note(n_flowering: int, gap_months: list[int], covered: int,
           total: int) -> str:
     """Plain-language, honest summary (P9)."""
     if n_flowering == 0:
-        return ("No flowering plants are placed yet — add nectar and pollen "
+        return ("No flowering plants are placed yet. Add nectar and pollen "
                 "plants across the season to feed pollinators.")
     if not gap_months:
         return (f"Something is in bloom in every growing-season month "
-                f"(Apr–Oct) — a continuous nectar relay for pollinators.")
+                f"(Apr–Oct).")
     gap_names = ", ".join(_MONTH_FULL[m] for m in gap_months)
     return (f"Forage covers {covered} of {total} growing-season months. "
-            f"Bloom gap{'s' if len(gap_months) != 1 else ''}: {gap_names} — "
-            f"add something that flowers then so pollinators aren't left hungry.")
+            f"Bloom gap{'s' if len(gap_months) != 1 else ''}: {gap_names}. "
+            f"Add something that flowers then.")
 
 

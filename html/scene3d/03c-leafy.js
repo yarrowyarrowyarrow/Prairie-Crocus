@@ -62,8 +62,25 @@ function _lbNew() { return { pos: [], col: [], idx: [], tips: [] }; }
 const _lbAdd = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const _lbMix = (a, b, ca, cb) => [a[0] * ca + b[0] * cb, a[1] * ca + b[1] * cb,
                                   a[2] * ca + b[2] * cb];
+// How long a line is, in the plane and in space: Math.hypot to the last bit, as the browser works it out (scaled by
+// the largest, and summed with what each sum lost put back). By its name that costs ten times as much, and a wood
+// asks for it by the million (V4.86).
+function _lbLen2(x, y) {
+  x = Math.abs(x); y = Math.abs(y);
+  const m = x > y ? x : y;
+  if (!(m > 0)) return x + y;
+  const p = x / m, q = y / m;
+  return Math.sqrt(p * p + q * q) * m;
+}
+function _lbLen(x, y, z) {
+  x = Math.abs(x); y = Math.abs(y); z = Math.abs(z);
+  const m = x > y ? (x > z ? x : z) : y > z ? y : z;
+  if (!(m > 0)) return x + y + z;
+  const p = x / m, q = y / m, r = z / m, pp = p * p, qq = q * q, s = pp + qq;
+  return Math.sqrt(s + (r * r - ((s - pp) - qq))) * m;
+}
 function _lbUnit(v) {
-  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  const n = _lbLen(v[0], v[1], v[2]) || 1;
   return [v[0] / n, v[1] / n, v[2] / n];
 }
 const _lbCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
@@ -84,6 +101,9 @@ function _lbBlade(B, A, T, S, L, W, shape, segs, droop, shade) {
   let N = _lbCross(T, S);
   if (N[1] < 0) N = [-N[0], -N[1], -N[2]];
   const base = B.pos.length / 3;
+  // Where each vertex is on the leaf, for its veins and fold (01c-leaves.js,
+  // V4.34): across from -1 to 1, along from 0 to 1 (2 to 3: veins along it).
+  const uvs = B.uvs || (B.uvs = []), v0 = typeof LEAF_PARALLEL !== 'undefined' && LEAF_PARALLEL[shape] ? 2 : 0;
   if (segs <= 1) {                       // base, the two sides at the widest, tip
     const dn = droop * 0.5, tip = _lbAdd(_lbAdd(A, T, L * Math.cos(dn)), N, -L * Math.sin(dn));
     const m = _lbAdd(_lbAdd(A, T, L * (_PEAK_T[shape] || 0.4)), N, -L * Math.sin(dn) * 0.3);
@@ -91,6 +111,8 @@ function _lbBlade(B, A, T, S, L, W, shape, segs, droop, shade) {
                m[0] + S[0] * W / 2, m[1] + S[1] * W / 2, m[2] + S[2] * W / 2,
                tip[0], tip[1], tip[2]);
     for (let i = 0; i < 12; i++) B.col.push(shade);
+    const pk = _PEAK_T[shape] || 0.4;
+    uvs.push(base, 0, v0, base + 1, -1, v0 + pk, base + 2, 1, v0 + pk, base + 3, 0, v0 + 1);
     B.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
     return tip;
   }
@@ -111,6 +133,7 @@ function _lbBlade(B, A, T, S, L, W, shape, segs, droop, shade) {
     B.pos.push(c[0] - S[0] * w, c[1] - S[1] * w, c[2] - S[2] * w,
                c[0] + S[0] * w, c[1] + S[1] * w, c[2] + S[2] * w);
     B.col.push(shade, shade, shade, shade, shade, shade);
+    uvs.push(B.pos.length / 3 - 2, -1, v0 + tt, B.pos.length / 3 - 1, 1, v0 + tt);
     prev = tt;
   }
   for (let i = 0; i < ts.length - 1; i++) {
@@ -252,15 +275,18 @@ function leafyLeafCost(shape, lod, L) {
 // A stem through `pts`, three-sided, `r0` thick at its foot and `r1` at its tip.
 function _lbTube(B, pts, r0, r1, shade) {
   const base = B.pos.length / 3, n = pts.length;
+  let along = B.wd ? woodStart(B) : 0, was = r0;             // a woody stem's own (02f-bark.js)
   for (let i = 0; i < n; i++) {
     const d = _lbUnit(_lbAdd(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)], -1));
     const u = _lbUnit(_lbCross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
     const v = _lbCross(d, u), r = r0 + (r1 - r0) * i / Math.max(1, n - 1);
+    if (B.wd && i) { along += woodGirths(pts[i - 1], pts[i], was, r); was = r; }
     for (let k = 0; k < 3; k++) {
       const a = k * 2.0944, cs = Math.cos(a) * r, sn = Math.sin(a) * r;
       B.pos.push(pts[i][0] + u[0] * cs + v[0] * sn, pts[i][1] + u[1] * cs + v[1] * sn,
                  pts[i][2] + u[2] * cs + v[2] * sn);
       B.col.push(shade, shade, shade);
+      if (B.wd) B.wd.push(Math.cos(a), Math.sin(a), along, r);
     }
   }
   for (let i = 0; i < n - 1; i++) {
@@ -269,6 +295,8 @@ function _lbTube(B, pts, r0, r1, shade) {
       B.idx.push(a, b, a + 3, b, b + 3, a + 3);
     }
   }
+  // (A woody one is closed at its tip: with the eye at a twig's end it was a pipe, dark inside, V5.17.)
+  if (B.wd) B.idx.push(base + 3 * n - 3, base + 3 * n - 2, base + 3 * n - 1);
 }
 
 // A leaf set on a stem or at the ground: out at bearing `az`, rising `elev`
@@ -313,8 +341,11 @@ function _leafyBloom(p, H) {
 }
 
 // A stem's top: its tip noted for the flowers, and under a flat cluster the
-// fan of stalks that carries it.
-function _lbTip(B, tip, bloom, rng, shade) {
+// fan of stalks that carries it. `down`, the points the stem was drawn through
+// below its tip, nearest first, down to where it stands: the way a flower's
+// stalk leaves the stem it is on (V4.41, F363, 15i-backs.js stalkFrom).
+function _lbTip(B, tip, bloom, rng, shade, down) {
+  if (down) tip.down = down;
   B.tips.push(tip);
   if (!bloom.rays) return;
   const node = [tip[0], tip[1] - bloom.rays * 0.5, tip[2]];
@@ -322,7 +353,7 @@ function _lbTip(B, tip, bloom, rng, shade) {
     const a = i * 1.2566 + rng() * 0.6, r = bloom.rays * 0.36;
     const end = [tip[0] + Math.cos(a) * r, tip[1] - bloom.rays * 0.04, tip[2] + Math.sin(a) * r];
     const T = _lbUnit(_lbAdd(end, node, -1));
-    _lbBlade(B, node, T, _lbUnit(_lbCross(T, [0, 1, 0])), Math.hypot(r, bloom.rays * 0.46),
+    _lbBlade(B, node, T, _lbUnit(_lbCross(T, [0, 1, 0])), _lbLen2(r, bloom.rays * 0.46),
              0.0022, 'linear', 1, 0, shade);
   }
 }
@@ -416,7 +447,7 @@ function _leafyStems(B, P, bloom, rng) {
     const at = (t) => [bx + (tx - bx) * Math.pow(t, 1.5), top * t, bz + (tz - bz) * Math.pow(t, 1.5)];
     const shade = 0.56 + rng() * 0.1;
     _lbTube(B, [at(0), at(0.5), at(1)], rStem, rStem * 0.55, shade);
-    _lbTip(B, [tx, hi, tz], bloom, rng, shade);
+    _lbTip(B, [tx, hi, tz], bloom, rng, shade, [at(1), at(0.5), at(0)]);
     if (P.basal && colony)
       for (let k = 0; k < 2; k++)
         _lbSet(B, [bx, 0.004, bz], a + 2 + k * 2.6 + rng(), 0.9, L, P.shape, P.lod, rng, 0.52);
@@ -454,7 +485,8 @@ function _leafyStems(B, P, bloom, rng) {
       const mid = [(p0[0] + end[0]) / 2 + Math.cos(ba) * out * 0.2, (p0[1] + end[1]) / 2,
                    (p0[2] + end[2]) / 2 + Math.sin(ba) * out * 0.2];
       _lbTube(B, [p0, mid, end], rStem * 0.5, rStem * 0.3, shade);
-      _lbTip(B, [end[0], tipY, end[2]], bloom, rng, shade);
+      _lbTip(B, [end[0], tipY, end[2]], bloom, rng, shade,
+             [end, mid, p0].concat(f0 > 0.5 ? [at(0.5), at(0)] : [at(0)]));
       if (window.noteBranchPath) noteBranchPath(P, p0, end, ba);    // 03g-stemleaves.js
       for (let k = 0; k < P.forkLeaves; k++)
         _lbSet(B, k ? mid : _lbMix(p0, mid, 0.5, 0.5), ba + k * 2.4, 0.55, L * 0.5,
@@ -584,6 +616,14 @@ function buildLeafyGeo(p, v) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos.map(x => x * s), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3));
+  if (B.uvs && B.uvs.length) {
+    // 9 across: not a leaf (a stem, an underlay), and drawn as before.
+    const uv = new Float32Array(B.pos.length / 3 * 2).fill(9);
+    for (let i = 0; i < B.uvs.length; i += 3) {
+      uv[B.uvs[i] * 2] = B.uvs[i + 1]; uv[B.uvs[i] * 2 + 1] = B.uvs[i + 2];
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
   g.setIndex(B.idx);
   g.computeVertexNormals();
   // The frame is as wide as the plant is recorded to spread, whatever the body
@@ -592,7 +632,8 @@ function buildLeafyGeo(p, v) {
   g.userData.unitHalfWidth = Math.max(1e-3, d.mature_w / 2 / Math.max(1e-3, d.mature_h));
   g.userData.bodyHalfWidth = half * s;
   // Where the flowers go: the stem tips, tallest first (15b-anchors.js).
-  g.userData.tips = B.tips.map(t => ({ x: t[0] * s, y: t[1] * s, z: t[2] * s }))
+  g.userData.tips = B.tips.map(t => ({ x: t[0] * s, y: t[1] * s, z: t[2] * s,
+                                      down: t.down && t.down.map((q) => [q[0] * s, q[1] * s, q[2] * s]) }))
     .sort((a, b) => b.y - a.y);
   g.userData.leafy = { triangles: (B.idx.length + C.idx.length) / 3, plan: P,
                        cards: C.idx.length / 6, gain: C.gain || 1 };

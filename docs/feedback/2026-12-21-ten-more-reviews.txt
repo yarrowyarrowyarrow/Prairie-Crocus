@@ -1,0 +1,81 @@
+The owner's ten later reviews on the reference page, 21 December 2026
+====================================================================
+
+Source: the same page as 2026-12-21-reference-page-notes.txt, which holds the first 73.
+These ten were marked done between 23:08 and 23:24 UTC that evening, after a session had
+read the page and begun work, and no session read it again until 23 December: V4.55 to
+V4.76 were built without them. None is a favourite. The 73 had not been changed since.
+Each plant is as the owner left it: the boxes ticked under "what is most wrong with the
+model" (the page's own keys, listed in the other file) and the note, word for word,
+spelling included. The photographs chosen are named by their iNaturalist numbers, for a
+session to look at; the colours clicked stay on the page.
+
+Picea glauca — White Spruce
+    ticked: leaves, fruit
+    note:   (none)
+    chose:  fruit 145774062, 145863430; leaf 145863430, 630812003; whole plant 50469372,
+            433149241; winter 460801296, 623681413, 630812003
+
+Prunus pensylvanica — Pin Cherry
+    ticked: (nothing)
+    note:   Bark and flowers need improvement.
+    chose:  flower 503052596, 284062946; cluster 508124159, 41619346, 3808757; fruit 85548572,
+            250015144; leaf 320040329, 212167734, 3808757, 431764994, 571664036; bark 38559367,
+            2708051, 631776971, 27952475; whole plant 125461191, 171108935; winter 171108935
+
+Thermopsis rhombifolia — Golden Bean
+    ticked: size, centre, count, cluster, place, fruit, leaves, habit, petals
+    note:   Leaves and structure need improvement Flowers too
+    chose:  flower 397459704, 390142235; cluster 390142235, 703114; fruit 90718723, 510816924,
+            310399840; leaf 25665964, 439255897, 533121131, 468449869; whole plant 381572822,
+            703114
+
+Vaccinium myrtilloides — Velvet-leaf Blueberry
+    ticked: colour, petals, size, centre, count, cluster, place, fruit, leaves, bark, habit
+    note:   (none)
+    chose:  flower 387266168, 41620320, 566334146; cluster 566334146; fruit 473424791,
+            571662935, 90836108; leaf 180371, 518511112, 90836108, 53528990, 419037188; whole
+            plant 473424791, 53528990, 419037188; winter 471928087, 343819828
+
+Heterotheca villosa — Hairy Golden Aster
+    ticked: petals, cluster, place, leaves, habit, centre
+    note:   FLowers should be lower to the ground in terms of structure
+    chose:  flower 300264681, 575326130, 292201739; cluster 292201739; fruit 449545255; leaf
+            538706923, 135632371, 539291599, 292201739; whole plant 46564626, 327161455,
+            292201739
+
+Salix interior — Sandbar Willow
+    ticked: habit, bark, leaves, fruit, place, cluster, count, centre, size, petals, colour
+    note:   The whole structure is wrong. As a shrub this is essential.
+    chose:  flower 671070540, 281703377; fruit 294746378, 359389568; leaf 136871189, 386198914;
+            whole plant 20840881, 421805777, 259164575, 629429128, 170668910, 304761231; winter
+            1689270, 350418658
+
+Populus tremuloides — Trembling Aspen
+    ticked: bark, habit, leaves, fruit, petals, count, cluster, place
+    note:   (none)
+    chose:  flower 492512289, 276832270, 642682036; cluster 492512289, 642682036; fruit
+            276832270, 473779993; leaf 661146525, 284732190; bark 183968303, 235254401,
+            726205433, 600537193, 362675227; whole plant 196870304, 362675227, 235254401; winter
+            362675227, 600537193
+
+Erigeron philadelphicus — Philadelphia Fleabane
+    ticked: leaves, habit, count, centre, cluster
+    note:   (none)
+    chose:  flower 208129799, 13932517; cluster 282616518, 13932517, 43771800; fruit 129144907;
+            leaf 33928475, 36369312, 632043562, 497576302; whole plant 290954122, 282616518,
+            497576302, 632043562; side 398631871
+
+Mentha canadensis — Wild Mint
+    ticked: petals, size, count, cluster, place, leaves, habit
+    note:   Flowers occur at the leaf nodes. The leaves are polar opposite eachother.
+    chose:  flower 302589716, 21871186, 323701029, 88216962, 148654659; leaf 148654659,
+            130138892, 302589716; whole plant 419076999, 423151349, 302589716, 148654659
+
+Erigeron glabellus — Smooth Fleabane (Streamside Fleabane)
+    ticked: leaves, petals, size, centre, count, cluster, place, habit
+    note:   The leaves are skinnier and longer.
+    chose:  flower 211257396, 416103645, 609845222; fruit 43382823; leaf 561234277, 543110961;
+            whole plant 416103645, 702341840
+
+(Begun and not marked done, with no note: Comandra umbellata — Bastard Toadflax.)

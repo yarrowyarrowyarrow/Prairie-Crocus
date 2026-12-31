@@ -1,6 +1,7 @@
 """
 map_furniture_flow.py — the north arrow and the scale bar, as View menu
-switches (F205, V3.06).
+switches (F205, V3.06), and with them the switch that takes the planted areas
+off the map (F379, V4.37).
 
 Design principle P11 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -69,6 +70,9 @@ def apply(main, *, force: bool = False) -> None:
     st = state()
     mw.set_north_arrow(st["north_arrow"])
     mw.set_scale_bar(st["scale_bar"], st["unit"])
+    areas = getattr(main, "_act_planted_areas", None)
+    if areas is not None and not areas.isChecked():     # a reloaded page
+        show_planted_areas(main, False)
 
 
 @contextmanager
@@ -87,6 +91,21 @@ def offline_notice_held(main):
     finally:
         if ready:
             mw.hold_offline_notice(False)
+
+
+def show_planted_areas(main, on: bool) -> None:
+    """View → Planted Areas (V4.37, F379; ``src/planted_areas.py``): the
+    ground plants stand in, on or off the map. The map's alone and not
+    remembered: a design just opened is never missing its beds."""
+    from src import map_js
+    main.map_widget.run_js(map_js.set_planted_areas_visible(on))
+    bar = getattr(main, "statusBar", None)
+    if bar is not None:
+        bar().showMessage(
+            "The planted areas are back on the map." if on else
+            "The planted areas are off the map, so a click or a box takes "
+            "only the plants. They are still in the design: View → Planted "
+            "Areas brings them back.", 8000)
 
 
 def set_flag(main, key: str, on: bool) -> None:
@@ -112,13 +131,13 @@ def install(main, menu) -> None:
     arrow = menu.addAction("&North Arrow")
     arrow.setCheckable(True)
     arrow.setChecked(st["north_arrow"])
-    arrow.setStatusTip("Show an arrow pointing north on the map, and in the "
-                       "map picture Export PDF takes")
+    arrow.setStatusTip("Show an arrow pointing north on the map, and on the "
+                       "printed plan's")
     scale = menu.addAction("Scale &Bar")
     scale.setCheckable(True)
     scale.setChecked(st["scale_bar"])
-    scale.setStatusTip("Show a scale bar at the bottom of the map, and in the "
-                       "map picture Export PDF takes")
+    scale.setStatusTip("Show a scale bar at the bottom of the map, and on the "
+                       "printed plan's")
     units = menu.addMenu("Scale &Units")
     # Behind View → Advanced tools (V3.21): its menu action, by name.
     units.menuAction().setObjectName("view_scale_units")
@@ -132,6 +151,15 @@ def install(main, menu) -> None:
         act.setCheckable(True)
         group.addAction(act)
     {"auto": auto, "km": km, "m": metres}[st["unit"]].setChecked(True)
+    # After the scale's: what the map leaves off, not what it adds (V4.37).
+    areas = menu.addAction("&Planted Areas")
+    areas.setCheckable(True)
+    areas.setChecked(True)
+    areas.setStatusTip(
+        "Show the beds and other ground. Switch off to select only "
+        "plants.")
+    areas.toggled.connect(lambda on: show_planted_areas(main, on))
+    main._act_planted_areas = areas
     main._act_north_arrow, main._act_scale_bar = arrow, scale
     main._act_scale_auto, main._act_scale_km, main._act_scale_m = auto, km, metres
 

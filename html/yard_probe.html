@@ -20,7 +20,7 @@ img{max-width:100%;display:block;margin:8px 0}</style>
 //
 //   ?job=URL    one JSON {scene, legacy}: measure, and write
 //               "MEASURED {...}" into document.title, as slope_probe.html does.
-//   ?shots=URL  one JSON {width, height, shots:[{name, scene, quality, view}],
+//   ?shots=URL  one JSON {width, height, still, once, hand, grass, shots:[{name, scene, quality, view, moment}],
 //               sheets:[{name, title, sub, tiles:[{shot, caption}]}]}: render
 //               each shot through the viewer's own permaSnapshot, lay the
 //               sheets out, and leave them in the page as <img data-sheet>.
@@ -43,7 +43,7 @@ function viewer() { return document.getElementById('v').contentWindow; }
 async function ready() {
   const ok = await until(() => {
     const w = viewer();
-    return w && typeof w.permaSetScene === 'function' && typeof w.labelWanted === 'function';
+    return w && w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.labelWanted === 'function';
   }, 60000);
   if (!ok) throw new Error('the viewer never finished loading its chunks');
   await until(() => typeof viewer().permaPerf === 'function', 3000);
@@ -57,6 +57,8 @@ async function push(w, sc, quality) {
   // The baked models arrive on their own and rebuild the scene when they do.
   await until(() => w.permaModelsReady(), 60000);
   await sleep(400);
+  // A picture that has come is put on when it is unpacked, and how long that takes is the computer's (V5.12).
+  if (typeof w.thingsNow === 'function') w.thingsNow();
 }
 
 // ── measuring ───────────────────────────────────────────────────────────────
@@ -82,59 +84,96 @@ function inRing(x, y, ring) {
   }
   return inside;
 }
+// The ground at a place as it lies: a bed is heaped and a rain garden dug (V5.12), so what is said of a height is how far
+// over that it is.
+function under(w, x, y) { return w.groundHeightAt ? w.groundHeightAt(x, y, w.eval('lastTerrain')) : 0; }
+// How high the first bed that is heaped lies in its own middle, on the path across it, a hand from that path's edge, and
+// under the frame that stands in it.
+function heap(w, sc) {
+  const box = (s) => { const xs = s.ring.map((p) => p[0]), ys = s.ring.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const all = sc.surfaces || [], bed = all.find((s) => s.kind === 'bed' && s.mound_m), path = all.find((s) => s.kind === 'path'), frame = all.find((s) => s.kind === 'bed' && s.lift_m);
+  if (!bed || !path || !frame) return null;
+  const b = box(bed), p = box(path), f = box(frame), y = (b[1] + b[3]) / 2, at = (x, y_) => +under(w, x, y_).toFixed(4);
+  return { bed: at(b[0] + 0.25 * (b[2] - b[0]), y), path: at((p[0] + p[2]) / 2, y), beside: at(p[2] + 0.08, y), frame: at((f[0] + f[2]) / 2, (f[1] + f[3]) / 2) };
+}
 function camera(w) {
   const c = w.eval('camera.position'), t = w.eval('controls.target');
   const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
-  return { at: r(c), looks_at: r(t), far: +c.distanceTo(t).toFixed(2) };
+  return { at: r(c), looks_at: r(t), far: +c.distanceTo(t).toFixed(2), over: +(c.y - under(w, c.x, -c.z)).toFixed(2) };
 }
 
 // ── what the ground is (V3.45) ──────────────────────────────────────────────
 
 // A material's colour as a person sees it, [r, g, b] in 0–255: its texture's
-// average where it has one, times its own colour.
-function seen(w, mat) {
-  const tint = mat.color.getHexString(), k = [0, 2, 4].map((i) => parseInt(tint.slice(i, i + 2), 16) / 255);
-  let rgb = [255, 255, 255];
-  const img = mat.map && mat.map.image;
-  if (img && img.getContext) {
-    const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+// average where it has one, times its own colour, and times its points' own where it
+// is of stones or boards that each have one (`geo`, V5.12: 02m-things.js).
+function seen(w, mat, geo) {
+  let rgb = [255, 255, 255], img = mat.map && mat.map.image;
+  if (!img) return [0, 2, 4].map((i) => parseInt(mat.color.getHexString().slice(i, i + 2), 16));
+  if (img.naturalWidth) {                            // a picture from a file
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    c.getContext('2d').drawImage(img, 0, 0, 128, 128); img = c;
+  }
+  if (img.getContext || img.data) {        // painted on a canvas, or built and photographed (V4.81)
+    const d = img.data || img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
     const sum = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4 * 97) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; }
     const n = Math.ceil(d.length / (4 * 97));
     rgb = sum.map((v) => v / n);
   }
-  return rgb.map((v, i) => Math.round(v * k[i]));
+  const c = [mat.color.r, mat.color.g, mat.color.b];            // light, not a screen's numbers
+  if (geo && mat.userData.thing) {
+    const own = geo.attributes.color, n = own.count;
+    for (let k = 0; k < 3; k++) { let sum = 0; for (let i = 0; i < n; i++) sum += own.array[4 * i + k]; c[k] *= 2 * sum / n / 255; }
+  }
+  return rgb.map((v, i) => Math.min(255, Math.round(255 * Math.pow(Math.pow(v / 255, 2.2) * c[i], 1 / 2.2))));
 }
 function box(w, o) {
   const b = new w.THREE.Box3().setFromObject(o);
   return { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3) };
 }
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
+}
 // Everything src/scene_site.py's fields drew, as the viewer made it.
 function site(w) {
   const snow = typeof w.ensureGroundSnowMat === 'function' ? w.ensureGroundSnowMat().map : null;
   const out = { surfaces: [], street: [], lines: {}, ground: null, roofs: null, walls: null,
-                extras: {} };
+                extras: {}, snow: {} };
+  const things = {}; let tops = null;
   for (const o of w.eval('designGroup').children) {
     if (!o.isMesh) continue;
-    const row = () => ({ name: o.name, look: o.material.userData.look || '',
-                         colour: seen(w, o.material), order: o.renderOrder,
+    const P = o.geometry.attributes.position, row = (a) => ({ name: a.name, look: o.material.userData.look || '',
+                         colour: seen(w, o.material), order: a.order,
+                         solid: o.material.depthWrite,           // hides what is behind it (V4.76)
                          snow: !!snow && o.material.map === snow,
-                         lift: +o.geometry.attributes.position.getY(0).toFixed(4) });
-    if (o.name === 'ground') out.ground = row();
-    else if (/^surface:/.test(o.name)) out.surfaces.push(row());
-    else if (/^street:/.test(o.name)) out.street.push(row());
-    // Walls, a raised bed's frame and a swale's strip since V3.72; fence kinds
-    // since V3.73.
-    else if (/^(fences|walls|frames|strip)$/.test(o.name)
+                         shown: o.visible,                       // not buried (V4.83)
+                         lift: +(P.getY(a.from) - under(w, P.getX(a.from), -P.getZ(a.from))).toFixed(4) });
+    if (o.name === 'ground') out.ground = row(areas(o)[0]);
+    // The layer of it, and what lies on a raised bed and a roof (02j-snow.js, V4.83).
+    else if (/^(snow|bed-snow|roof-snow)$/.test(o.name)) out.snow[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material) });
+    else if (/^(surface:|street:|strip$)/.test(o.name)) for (const a of areas(o)) {
+      if (a.name !== 'strip') { (/^street:/.test(a.name) ? out.street : out.surfaces).push(row(a)); continue; }
+      const b = new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+      out.lines.strip = { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3), colour: seen(w, o.material), see_through: !!o.material.transparent };
+    }
+    // Walls, a raised bed's frame and a swale's strip (above) since V3.72;
+    // fence kinds since V3.73.
+    else if (/^(fences|walls|frames)$/.test(o.name)
              || /^(hedges|fences|fence-panels):/.test(o.name))
-      out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material),
+      out.lines[o.name] = Object.assign(box(w, o), { colour: seen(w, o.material, o.geometry),
                                                      see_through: !!o.material.transparent });
+    else if (o.name === 'wall-tops') tops = box(w, o).top;         // the flat stones a wall is finished with (V5.12)
     // A pond's shore, a wet kind's floor, a rock garden's rocks (V3.73).
     else if (o.name === 'shore' || o.name === 'floor')
-      (out.extras[o.name] = out.extras[o.name] || []).push(row());
+      (out.extras[o.name] = out.extras[o.name] || []).push(row(areas(o)[0]));
     else if (o.name === 'rocks')
       out.extras.rocks = Object.assign(box(w, o), { count: o.userData.count,
-                                                    colour: seen(w, o.material) });
+                                                    colour: seen(w, o.material, o.geometry) });
     // Mulch rings, and a door, a downspout and a spigot on a wall (V3.76).
     else if (o.name === 'mulch-rings')
       out.extras.mulch = Object.assign(box(w, o), { count: o.userData.count,
@@ -145,9 +184,21 @@ function site(w) {
       out.extras[o.name] = Object.assign(box(w, o),
         { x: +c.x.toFixed(2), y: +(-c.z).toFixed(2) });
     }
+    // Things of one look are one mesh (thingsJoined, scene3d/02m-things.js, V5.12): each by its own id.
+    else if (/^thing:/.test(o.name)) for (const a of o.userData.areas || []) {
+      const b = things[a.id] = things[a.id] || new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+    }
     else if (o.name === 'roofs') out.roofs = Object.assign(box(w, o), { colour: seen(w, o.material) });
     else if (o.name === 'buildings') out.walls = Object.assign(box(w, o), { colour: seen(w, o.material) });
   }
+  if (out.lines.walls && tops !== null) out.lines.walls.top = Math.max(out.lines.walls.top, tops);
+  for (const id of ['door', 'downspout', 'spigot']) if (things[id]) {
+    const b = things[id], c = b.getCenter(new w.THREE.Vector3());
+    out.extras['wall:' + id] = { low: +b.min.y.toFixed(3), top: +b.max.y.toFixed(3), x: +c.x.toFixed(2), y: +(-c.z).toFixed(2) };
+  }
+  const put = (a) => a.order - Math.floor(a.order);             // (as they were put down: `_surfaceMesh`)
+  out.surfaces.sort((a, b) => put(a) - put(b));
   return out;
 }
 
@@ -162,7 +213,7 @@ function bodies(w, id) {
     if (i < 0) return;
     o.getMatrixAt(i, m); m.decompose(p, q, s);
     if (o.instanceColor) o.getColorAt(i, c); else c.set(0xffffff);
-    rows.push({ tall: +s.y.toFixed(4), base: +p.y.toFixed(3),
+    rows.push({ tall: +s.y.toFixed(4), base: +(p.y - under(w, p.x, -p.z)).toFixed(3),
                 rgb: [+c.r.toFixed(3), +c.g.toFixed(3), +c.b.toFixed(3)] });
   });
   return rows;
@@ -172,28 +223,6 @@ function season(w, job) {
            tree: bodies(w, job.tree_id), site: site(w),
            snowing: !!w.eval('seasonSnow(sceneMonth)') };
 }
-// The button under the line, its list and its rings (V3.46, 25b-timeline.js).
-function timeline(w) {
-  const doc = document.getElementById('v').contentDocument;
-  const chip = doc.getElementById('timeline-chip'), panel = doc.getElementById('timeline-notes');
-  const group = w.eval('designGroup').getObjectByName('timeline-rings');
-  const rings = [], m = new w.THREE.Matrix4(), p = new w.THREE.Vector3();
-  for (const o of group ? group.children : []) for (let i = 0; i < o.count; i++) {
-    o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-    rings.push([+p.x.toFixed(2), +(-p.z).toFixed(2), +p.y.toFixed(3), o.userData.note]);
-  }
-  const px = (el) => parseFloat(doc.defaultView.getComputedStyle(el).fontSize);
-  const rows = panel ? Array.from(panel.querySelectorAll('button')) : [];
-  return { chip: chip ? chip.textContent : null,
-           chip_px: chip ? [px(chip), chip.getBoundingClientRect().height] : null,
-           heading: panel ? panel.querySelector('h4').textContent : null,
-           rows: rows.map((b) => b.textContent),
-           row_px: rows.map((b) => [px(b), b.getBoundingClientRect().height]),
-           smallest_px: panel ? Math.min(...Array.from(panel.querySelectorAll('*')).map(px)) : null,
-           about: panel && panel.querySelector('p') ? panel.querySelector('p').textContent : null,
-           rings };
-}
-
 // The light as the viewer set it: the up-light's luma (the hemisphere's ground
 // colour times its strength, linear), the exposure, the shadow map's size, and
 // whether the yard's corners are inside it.
@@ -264,20 +293,10 @@ async function measure(w, job) {
   });
 
   // 6. The line at the top left.
-  res.hud = document.getElementById('v').contentDocument.getElementById('hud').innerText;
-
-  // 6b. Where the losses are, and which plants (V3.46): shut until asked for,
-  // then a list and a ring at every spot; one note alone; kept through a
-  // slider move (a push of the same scene); and shut again.
-  if (typeof w.showTimeline === 'function') {
-    const idoc = document.getElementById('v').contentDocument;
-    const press = (el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    const tl = res.timeline = { shut: timeline(w) };
-    press(idoc.getElementById('timeline-chip')); tl.open = timeline(w);
-    press(idoc.querySelectorAll('#timeline-notes button')[0]); tl.one = timeline(w);
-    press(idoc.querySelectorAll('#timeline-notes button')[0]); tl.all_again = timeline(w);
-    await push(w, sc, 1); tl.after_a_push = timeline(w);
-    press(idoc.getElementById('timeline-chip')); tl.shut_again = timeline(w);
+  {
+    const hud = document.getElementById('v').contentDocument.getElementById('hud');
+    res.hud = hud.innerText;
+    res.hud_buttons = hud.querySelectorAll('button').length;
   }
   res.july = { herb: bodies(w, job.herb_id), shrub: bodies(w, job.shrub_id),
                tree: bodies(w, job.tree_id),
@@ -297,6 +316,7 @@ async function measure(w, job) {
   res.street = camera(w);
   w.permaSetCameraPreset('walk');
   res.in_yard = camera(w);
+  res.heap = heap(w, sc);
 
   // 8. Walk the garden: where he starts, which way he faces, and the walls.
   w.permaSetWalkMode(true);
@@ -352,7 +372,6 @@ async function measure(w, job) {
       res.legacy.house = camera(w);
     }
     res.legacy.site = site(w);
-    res.legacy.chip = !!document.getElementById('v').contentDocument.getElementById('timeline-chip');
   }
   // 12. The same yard in January: snow on the soft ground and on the roofs.
   if (job.winter) {
@@ -403,8 +422,21 @@ function look(w, sc, view) {
 // (over 0.92). The sky is found by drawing the same view small once more with
 // the sky dome hidden over magenta.
 const LIGHT_W = 320, LIGHT_H = 190;
+// A picture decodes in its own time, off the page's clock. Under a page-time
+// budget a page that waits only for that looks idle, the budget is run out at
+// once and the page is dumped without its sheets. The viewer's frame loop
+// used to keep it busy; with `still` nothing does (V4.56: the yard script
+// wrote "No pictures came back" on a page that said "rendered 18 of 18"). A
+// timer ticking until the picture is ready does.
+async function decoded(im) {
+  let done = false, why = null;
+  im.decode().then(() => { done = true; }, (e) => { done = true; why = e || new Error('no picture'); });
+  for (let i = 0; i < 400000 && !done; i++) await sleep(1);
+  if (why || !done) throw why || new Error('the picture never decoded');
+  return im;
+}
 async function pixels(url) {
-  const im = new Image(); im.src = url; await im.decode();
+  const im = new Image(); im.src = url; await decoded(im);
   const cv = document.createElement('canvas'); cv.width = LIGHT_W; cv.height = LIGHT_H;
   const g = cv.getContext('2d'); g.drawImage(im, 0, 0, LIGHT_W, LIGHT_H);
   return g.getImageData(0, 0, LIGHT_W, LIGHT_H).data;
@@ -412,7 +444,7 @@ async function pixels(url) {
 async function lightOf(w, url) {
   w.eval('skyDome.visible=false;scene.background=new THREE.Color(0xff00ff);');
   const mask = w.permaSnapshot({ width: LIGHT_W, height: LIGHT_H, pixelRatio: 1,
-    mime: 'image/png' });
+    mime: 'image/png', alone: true });
   w.eval('skyDome.visible=true;scene.background=null;');
   const a = await pixels(url), m = await pixels(mask);
   let n = 0, sum = 0, dark = 0, bright = 0;
@@ -450,7 +482,7 @@ async function sheet(spec, pictures, tileW, tileH) {
     const t = spec.tiles[i], x = pad + (i % cols) * (tileW + pad);
     const y = head + Math.floor(i / cols) * (tileH + cap + pad);
     const im = new Image(); im.src = pictures[t.shot] || '';
-    try { await im.decode(); g.drawImage(im, x, y, tileW, tileH); }
+    try { await decoded(im); g.drawImage(im, x, y, tileW, tileH); }
     catch (e) { g.fillStyle = '#402020'; g.fillRect(x, y, tileW, tileH); }
     g.fillStyle = '#d6e8cd'; g.font = '18px system-ui, sans-serif';
     wrap(g, t.caption, tileW - 6).slice(0, 2).forEach((line, k) =>
@@ -460,16 +492,46 @@ async function sheet(spec, pictures, tileW, tileH) {
 }
 
 async function shots(w, job) {
-  const scenes = {}, pictures = {}, light = {};
+  const scenes = {}, pictures = {}, light = {}, hand = {}, read = new Set(); let stood = null;
+  // `still`: the viewer stops drawing frames of its own. A shot is drawn by
+  // permaSnapshot whatever the loop does, and on the runs where headless
+  // Chromium draws every frame of its page-time budget, thirty a second in
+  // software, a job of many shots took nine minutes in place of forty seconds
+  // (V4.52's plan has the measurements).
+  if (job.still) w.eval('renderer.setAnimationLoop(null)');
+  // `grass: false`: none that stands. A job of plants at Lifelike has some 370,000 triangles of it in every
+  // picture, more than half of what the picture takes in software, and looks at none of it (V5.12).
+  if (job.grass === false) w.eval('if (typeof BLADES !== "undefined") BLADES.reach = [0, 0, 0]');
+  // And its detail is what each shot says, not what this machine can keep moving.
+  if (typeof w.permaAdaptHold === 'function') w.permaAdaptHold();
   for (const s of job.shots) {
     if (!scenes[s.scene]) scenes[s.scene] = await (await fetch(s.scene)).json();
     const sc = scenes[s.scene];
-    await push(w, sc, s.quality == null ? 1 : s.quality);
+    // `once`: a scene that stands is not set down again for its next shot. (Each
+    // other job has every picture from a scene just set down.)
+    const now = s.scene + '|' + (s.quality == null ? 1 : s.quality);
+    if (!job.once || now !== stood) await push(w, sc, s.quality == null ? 1 : s.quality);
+    stood = now;
     look(w, sc, s.view);
+    // `moment`: the wind and the water held at that many seconds. `still` alone leaves them wherever the loop had
+    // come to when it was stopped, another moment in every run, and so another ripple under what floats (V5.03).
+    if (s.moment != null) w.eval('windUniforms.uTime.value = ' + Number(s.moment));
     pictures[s.name] = w.permaSnapshot({ width: job.width, height: job.height,
-      pixelRatio: 1, mime: 'image/jpeg', quality: 0.9 });
+      pixelRatio: 1, mime: 'image/jpeg', quality: 0.9, alone: !!job.still });
     if (job.measure_light) light[s.name] = await lightOf(w, pictures[s.name]);
+    // The plants made by hand (V4.54): how many are drawn whole and how many
+    // as cards in this shot, and what each sheet of pictures holds. A sheet is
+    // read once: reading them all for every shot was a third of a job of 120 (V4.90).
+    if (job.hand && typeof w.handNearNow === 'function') {
+      hand[s.name] = { now: w.handNearNow(), sheets: s.sheets !== false && typeof w.handCardsNow === 'function' ? w.handCardsNow(read) : null };
+      for (const c of hand[s.name].sheets || []) read.add(c.key);
+    }
     out.textContent = 'rendered ' + Object.keys(pictures).length + ' of ' + job.shots.length;
+  }
+  if (job.hand) {
+    const pre = document.createElement('pre');
+    pre.id = 'hand'; pre.textContent = JSON.stringify(hand);
+    document.body.appendChild(pre);
   }
   for (const spec of job.sheets || []) {
     const im = document.createElement('img');

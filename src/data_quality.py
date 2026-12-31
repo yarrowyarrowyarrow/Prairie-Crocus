@@ -40,6 +40,7 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
+from src.larval_hosts import young_eat_plants
 from src.plant_conditions import condition_tokens
 
 # Condition fields that may hold a comma-delimited list of enum values when a
@@ -157,7 +158,8 @@ GROWTH_FORMS      = {"erect", "ferny", "rosette", "clump", "grassy", "mat",
 # Empty is meaningful and common: a per-genus bark default and a matte leaf.
 # A tree's crown (schema v100, V3.50), read off a photograph of one grown in
 # the open: its outline and which way its main limbs go.
-CROWN_SHAPES      = ("conical", "spire", "oval", "rounded", "irregular")
+# (`vase`, V5.02: an elm, whose trunk divides low and whose arms arch out.)
+CROWN_SHAPES      = ("conical", "spire", "oval", "rounded", "irregular", "vase")
 LIMB_HABITS       = ("ascending", "spreading", "drooping")
 # A shrub's crown (V3.63), read off photographs of grown plants: the outline
 # from across a yard, which is what tells a saskatoon's vase from a
@@ -755,6 +757,10 @@ def validate_all() -> tuple[list[str], list[str]]:
                              ecoregion_keys=ecoregion_keys)
         errors.extend(e)
         warnings.extend(w)
+
+    # The fruit trees a yard can hold (V5.21) are in no plant catalogue.
+    from src import fruit_trees
+    errors.extend(fruit_trees.faults())
 
     # Fauna data spine: the bee attributes (F37) and fauna photo-licence
     # compliance (A1). Both read shipped data/*.json the app reseeds from.
@@ -1471,7 +1477,7 @@ def validate_sources() -> tuple[list[str], list[str]]:
             errors.append(f"sources: duplicate key {key!r}")
         seen.add(key)
         # A NOT_A_WORK entry is a holding pen for edges whose original source
-        # string named no work (see unattributed_prairie_pollination). It has no
+        # string named no work (the last twelve went in V5.25, F552). It has no
         # authors by definition; requiring them would force somebody to invent
         # one, which is the failure this whole file exists to prevent. It is
         # surfaced as a warning below instead of being quietly exempted.
@@ -1481,17 +1487,21 @@ def validate_sources() -> tuple[list[str], list[str]]:
         # the museum collection portals and GBIF dataset keys that GloBI
         # reports instead of a paper. A pinned beetle in the USDA-ARS
         # collection has a collector, a locality and a date, and no author —
-        # demanding one would mean writing a name nobody wrote.
-        _AUTHORLESS = {"NOT_A_WORK", "specimen_record", "dataset"}
+        # demanding one would mean writing a name nobody wrote. So too what
+        # the public photographs (`sighting_record`, F539).
+        _AUTHORLESS = {"NOT_A_WORK", "specimen_record", "sighting_record", "dataset"}
         is_work = (rec.get("kind") or "").strip() not in _AUTHORLESS
         required = ("authors", "title") if is_work else ("title",)
         for field in required:
             if not (rec.get(field) or "").strip():
                 errors.append(f"sources: {key}: missing {field}")
-        if not is_work:
+        if (rec.get("kind") or "").strip() == "NOT_A_WORK":
             warnings.append(
                 f"bibliography: {key} is a placeholder, not a work — every "
                 "edge citing it is effectively uncited and needs re-sourcing")
+        elif (rec.get("title") or "").startswith("GBIF dataset "):
+            warnings.append(
+                f"bibliography: {key} is known only by its key at gbif.org")
         conf = (rec.get("record_confidence") or "").strip()
         if conf not in ("verified", "unverified"):
             errors.append(
@@ -1502,9 +1512,8 @@ def validate_sources() -> tuple[list[str], list[str]]:
     if unverified:
         warnings.append(
             f"bibliography: {unverified} of {len(seen)} source records are "
-            "unverified — real works with genuine citations, but their "
-            "bibliographic details have not been checked against the works "
-            "(see data/sources_master.json)")
+            "unverified — from a short citation, or with a detail that could "
+            "not be settled (each says which in data/sources_master.json)")
     return errors, warnings
 
 
@@ -1538,12 +1547,12 @@ def validate_plant_fauna() -> tuple[list[str], list[str]]:
                     plant_names.add(r["common_name"])
         except (FileNotFoundError, json.JSONDecodeError):
             pass
-    fauna_names: set = set()
+    fauna_names: dict = {}
     try:
         for r in json.loads(
                 (DATA_DIR / "fauna_master.json").read_text(encoding="utf-8")):
             if isinstance(r, dict) and r.get("scientific_name"):
-                fauna_names.add(r["scientific_name"])
+                fauna_names[r["scientific_name"]] = r.get("taxon") or ""
     except (FileNotFoundError, json.JSONDecodeError):
         pass
 
@@ -1566,6 +1575,10 @@ def validate_plant_fauna() -> tuple[list[str], list[str]]:
         if rel not in valid_rel:
             errors.append(f"{label}: relationship {rel!r} not in the schema "
                           "vocabulary")
+        if (rel == "larval_host"
+                and not young_eat_plants(animal, fauna_names.get(animal, ""))):
+            errors.append(f"{label}: a larval host, and its young eat no plant "
+                          "(F544) — a visit is `nectar` or `pollen`")
         spec = (rec.get("specificity") or "").strip()
         if spec and spec not in ("specialist", "generalist"):
             errors.append(f"{label}: specificity {spec!r} not "

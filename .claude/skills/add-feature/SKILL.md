@@ -47,27 +47,30 @@ Exemplar to copy — the wind feature (V1.67/68):
   with an injectable fetcher, and `wind_rose_geometry` which pre-computes
   wedges **so the widget stays dumb**.
 - `src/wind_flow.py` — free functions taking `main`: `fetch_wind_for_site`
-  spins a `QThread` + worker, applies results to `main.analysis_panel`,
+  has a worker fetch beside the window, applies results to `main.analysis_panel`,
   persists to `site_config`, falls back to `data/wind_fallback_prairie.json`
   offline. Note the `_HAVE_QT` guard so the module still imports Qt-free.
-- `src/wind_rose_widget.py` — 69-line QPainter widget; `set_block(dict)` +
+- `src/wind_rose_widget.py` — a small QPainter widget; `set_block(dict)` +
   `paintEvent`. No network, no math beyond bearing→angle.
 - Wiring in `src/app.py` `_connect_signals`:
-  `self.analysis_panel.wind_data_requested.connect(self._map_events._on_fetch_wind_requested)`
+  `page.wind_data_requested.connect(events._on_fetch_wind_requested)`
   — and that controller method is 2 lines: import `wind_flow`, delegate.
 - JS-overlay variant: `src/wind_shadow.py` (shapely geometry, Qt-free) +
   `src/wind_shadow_flow.py` (pushes casters/angle to the map; live scrub is
-  JS-only, Python recomputes the authoritative merge on commit) — wired from
-  `app.py` **straight to the flow via lambdas** because both MainWindow and
-  `src/controllers/map_events.py` were full at the time.
+  JS-only, Python recomputes the authoritative merge on commit). Since V5.13
+  the flow **wires itself**: `install(main)` holds every connection of its page
+  and `app.py` has the one line that calls it, because both MainWindow and
+  `src/controllers/map_events.py` are full.
 - Tests: `tests/test_wind.py` (temp-DB + monkeypatched `wind._http_get_json`),
   `tests/test_wind_shadow.py`.
 
 ## The procedure
 
-1. **Branch**: work happens on the next `V<major>.<minor>` branch
-   (`.claude/hooks/branch_policy.py` auto-enforces; current is V2.19). Never
-   `claude/*` branches.
+1. **Branch and plan**: work happens on the next `V<major>.<minor>` branch,
+   never a `claude/*` one (CLAUDE.md, *Branch naming convention*; the
+   `start-work` skill). Then write `docs/plans/V<n>-<slug>.md` and its index
+   row in `docs/plans/README.md` first, before the code, and amend it as
+   you learn (CLAUDE.md, *Save the plan*).
 2. **Philosophy fit** (Step 0 above). Note the principle number(s).
 3. **Write the Qt-free core** `src/<feature>.py`. Rules:
    - No `PyQt6` import. Network via `src/http_utils.py:http_get_json`, always
@@ -77,13 +80,13 @@ Exemplar to copy — the wind feature (V1.67/68):
      `src/wind.py`) or fall back to a bundled `data/*fallback*.json`.
    - If strongly aligned with a principle, put the anchor in the module
      docstring: `Design principle P# — see docs/DESIGN_PHILOSOPHY.md`
-     (`tests/test_philosophy.py` validates the number is 1–12).
+     (`tests/test_philosophy.py` validates the number is 1–13).
 4. **Write the flow module** `src/<feature>_flow.py` if the feature touches
    MainWindow state, threads, or multiple widgets. Free functions taking
-   `main` as first arg. Off-thread work = `QThread` + worker object with a
-   `done` signal (copy `src/wind_flow.py:_WindFetchWorker` verbatim, including
-   the deleteLater/quit cleanup and holding `main._<x>_thread` refs so the
-   thread isn't GC'd mid-flight).
+   `main` as first arg. Off-thread work = a worker object with a `run` and a
+   `done` signal (copy `src/wind_flow.py:_WindFetchWorker`), handed to
+   `qt_safety.thread_for(worker, main).start()`, which keeps it while it runs
+   and lets go of it after. Never `moveToThread` or a `QThread` of your own.
 5. **Write the widget/UI**, if any: a paint-only widget module, a new sub-tab
    on an existing panel (panels emit signals; they never reach into `main`),
    or a self-managing `src/<feature>_window.py` opened from the menu via
@@ -96,9 +99,9 @@ Exemplar to copy — the wind feature (V1.67/68):
    the mutating handler with `@undoable("label")` from
    `src/controllers/undo_support.py` — that alone makes it undoable.
 8. **Tests** (stdlib `unittest`, no pytest):
-   - Core: pure unit tests, temp-DB pattern if it touches the DB
-     (redirect `src.db.plants._DATA_DIR`/`_DB_PATH` **before** importing
-     consumers — copy the header of `tests/test_wind.py`).
+   - Core: pure unit tests. If it touches the DB, `from tests._support
+     import temp_db` and call `temp_db()` **before** importing consumers (the
+     header of `tests/test_wind.py` shows it). Do not hand-roll the redirect.
    - If you added a MainWindow shim: nothing to do —
      `tests/test_controller_shims.py` statically checks every
      `self._<controller>.<method>()` in `MainWindow` resolves to a real
@@ -109,9 +112,15 @@ Exemplar to copy — the wind feature (V1.67/68):
    `docs/BACKLOG.md` row to `docs/BACKLOG_ARCHIVE.md` (see `philosophy-check`), and
    upgrade the principle's **State** marker in `docs/DESIGN_PHILOSOPHY.md` if
    your feature genuinely moved it (gap → partial → strong). Keep these honest
-   — an inflated State marker is worse than none.
+   — an inflated State marker is worse than none. **A new module gets a row
+   in `.claude/skills/codebase-map/modules.md` in the same commit when it
+   carries a rule its docstring does not** (grep that file, never read it
+   whole).
 10. **Validate** (see Validation) and run the app end-to-end before declaring
     done.
+11. **Hand back a test plan**: end the reply with *How to test this*, as
+    CLAUDE.md's *Hand back a test plan* sets out (click path, preconditions,
+    what to see, what broken looks like, what you could not test).
 
 ## Wiring from app.py
 
@@ -119,14 +128,17 @@ Exemplar to copy — the wind feature (V1.67/68):
   lambda, not a method — existing comment in `src/app.py`: *"Lambda (not a
   MainWindow method) on purpose: the window manages itself in
   src/scene3d_window.py and the architecture guard's method ceiling"*.
-- **Signals**: add to `MainWindow._connect_signals`. Three sanctioned shapes,
-  all present around the wind wiring in `src/app.py`:
+- **Signals**: in the feature's own `install(main)`, called once from
+  `MainWindow._connect_signals`. Three sanctioned shapes, all in
+  `src/wind_shadow_flow.py:install` and `src/follow_design.py`:
   1. panel signal → existing controller method:
-     `…wind_data_requested.connect(self._map_events._on_fetch_wind_requested)`
+     `page.wind_data_requested.connect(events._on_fetch_wind_requested)`
   2. panel signal → lambda → flow function:
-     `…wind_angle_changed_live.connect(lambda d: wind_shadow_flow.on_angle_live(self, d))`
-  3. map bridge signal → flow reaction:
-     `b.plant_moved.connect(lambda *a: wind_shadow_flow.on_plants_changed(self))`
+     `page.wind_angle_changed_live.connect(lambda d: on_angle_live(main, d))`
+  3. any edit → flow reaction: a call in `src/follow_design.py`, which hears
+     every change to the design, however it was made
+     (`wind_shadow_flow.request(main)`); not a map signal of your own, which
+     hears only a dragged plant
 - **New map JS?** Add the function in the right `html/map/0*.js` file, a typed
   builder in `src/map_js.py`, and a thin method on `src/map_widget.py`. Never
   format JS strings inline elsewhere (see the `map-frontend` skill).
@@ -137,14 +149,14 @@ Exemplar to copy — the wind feature (V1.67/68):
 
 - **Every file of the app's own stays at or under 1,000 lines** (`LINE_LIMIT`:
   `src/**/*.py`, and `html/`'s JavaScript and pages but `vendor/`).
-- **The 19 files already over it are held at their V3.93 size**
-  (`OVER_THE_LIMIT`), and those numbers only come down. Among them `src/app.py`
-  (2,415), `src/controllers/map_events.py` (2,068), `src/plant_panel.py`
-  (1,446), `html/map/06-overlays.js` (1,290) and `05-features.js` (1,029): **a
-  line added to one of these needs a line taken out of it.** A file that
+- **The files already over it are each held at a number** in
+  `OVER_THE_LIMIT`, and those numbers only come down. Read the table there,
+  not a copy of it. `src/app.py` and `src/controllers/map_events.py` are
+  among them: **a line added to one of these needs a line taken out of it.** A file that
   shrinks more than 20 lines under its number has the number brought down to
   it (the test says so), and one that falls under 1,000 leaves the table.
-- **`MainWindow` is capped at 140 methods** (124 at V3.93).
+- **`MainWindow` is capped at 140 methods**
+  (`test_mainwindow_method_ceiling`).
 
 **When one trips: extract, don't raise.** The correct responses:
 
@@ -159,13 +171,14 @@ Exemplar to copy — the wind feature (V1.67/68):
 
 ## Pitfalls & gotchas (real ones)
 
-- **`MainWindow` is near its method ceiling** (124 of 140 at V3.93). Going
+- **`MainWindow` has a method ceiling.** Going
   past it fails
   `tests/test_architecture_guard.py:test_mainwindow_method_ceiling`. This is
   by design — it forces the flow-module pattern. Note the existing trick:
   `_project`/`_placed_plants` are `property(lambda …)` class attributes, not
   `@property` methods, precisely so they don't count.
-- **`map_events.py` has no headroom**: it is held at its V3.93 size. A
+- **`map_events.py` has no headroom**: it is held at its number in
+  `OVER_THE_LIMIT`. A
   "small" handler there breaks the build. Delegate immediately (see `_on_fetch_wind_requested` — 2 lines).
 - **Shim typos fail at click-time, not import-time.** That's why
   `tests/test_controller_shims.py` exists (the V1.40 fallout). If you rename a
@@ -177,9 +190,9 @@ Exemplar to copy — the wind feature (V1.67/68):
 - **Qt import in a core module silently breaks headless tests + the agent
   API.** If a flow module must define a QObject worker, guard it like
   `src/wind_flow.py` (`try: from PyQt6… except ImportError`).
-- **Workers must be kept referenced** (`main._wind_thread = thread`) and
-  cleaned via `thread.finished` → `deleteLater`; otherwise Python GCs the
-  QThread mid-run and the app crashes intermittently.
+- **Work beside the window goes through `qt_safety.thread_for`** (F505). By
+  hand it has gone wrong both ways: a worker nobody kept was collected mid-run
+  and the app crashed, and one moved to its thread died there and froze the app.
 - **`_mark_modified()`** after every project mutation, or Save/autosave and
   the title-bar `*` silently stop reflecting the change.
 - **AnalysisPanel tabs:** every `_build_*_tab` must call `addTab` inside
@@ -211,10 +224,12 @@ python -m unittest tests.test_architecture_guard tests.test_controller_shims tes
 # If you touched placed-plant state:
 python -m unittest tests.test_project_store -v
 
-# Full suite (what CI runs; Qt tests self-skip headless):
-python -m unittest discover -s tests -t .
 ```
 
-All must pass with `OK`. Then actually run the feature (GUI or via the
+The suite: see CLAUDE.md, *Running tests*
+(`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`;
+read its `RESULT:` line).
+
+All must pass. Then actually run the feature (GUI or via the
 headless facade — see the `agent-api` skill for driving features without a
 display) before calling it shipped.

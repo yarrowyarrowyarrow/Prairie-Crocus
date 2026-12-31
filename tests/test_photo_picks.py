@@ -24,6 +24,7 @@ from src import data_quality, photo_picks as pp  # noqa: E402
 
 import fetch_photo_candidates as fetch  # noqa: E402
 import fold_photo_picks as fold  # noqa: E402
+import photos_still_up  # noqa: E402
 
 OPEN = "https://inaturalist-open-data.s3.amazonaws.com/photos"
 
@@ -296,7 +297,7 @@ document.title = 'MEASURED ' + exported();
             f.write(page)
         try:
             proc = subprocess.run(
-                [_chromium(), "--headless", "--no-sandbox",
+                [_chromium(), "--headless", "--no-sandbox", "--disk-cache-size=1",
                  "--host-resolver-rules=MAP * ~NOTFOUND",
                  "--virtual-time-budget=5000", "--dump-dom",
                  Path(path).as_uri()],
@@ -409,10 +410,61 @@ class TheNativesPhotographs(unittest.TestCase):
         pp.apply(payload["answers"], master, photos)
         self.assertEqual(photos, shipped)
 
+    def test_none_that_was_taken_down_is_shown(self):
+        """V5.24 (F545): an address holds nothing once its owner takes the
+        photograph down, and the page is left with a hole."""
+        import picks_from_model_review as from_review
+        shown = {pp.photo_id(url) for url in photos_still_up.shown()}
+        self.assertGreater(len(shown), 2500)
+        self.assertEqual(shown & from_review.GONE, set())
+
+    def test_no_answer_is_not_gone(self):
+        """A busy or an unreachable store says nothing about a photograph."""
+        said = {"there": 200, "down": 404, "shut": 403, "busy": 503,
+                "silent": None}
+        gone, unknown = photos_still_up.gone({u: "A plant" for u in said},
+                                             said.get)
+        self.assertEqual([url for _name, url in gone], ["down", "shut"])
+        self.assertEqual([url for _name, url in unknown], ["busy", "silent"])
+
+    def test_the_plants_off_the_list_lead_with_what_was_chosen(self):
+        """V5.24 (F545): 51 plants had none. A photograph that does not show
+        what its slot says is a wrong picture on a page, so each row was read
+        off the photographs, and the first of it is the one that leads."""
+        import picks_from_model_review as from_review
+        from src import native_here
+        self.assertFalse(set(from_review.READ) & native_here.native_names(),
+                         "a native's photographs are the review's to give")
+        with open(os.path.join(ROOT, "data", "plants_master.json"),
+                  encoding="utf-8") as f:
+            master = {r["scientific_name"]: r for r in json.load(f)}
+        for sci, words in from_review.READ.items():
+            lead, slot = words.split()[0].split(":")
+            self.assertEqual(pp.photo_id(master[sci]["image_url"]), int(lead),
+                             sci)
+            if slot != "flower":
+                self.assertIn(master[sci]["plant_type"],
+                              ("tree", "shrub", "grass", "sedge"), sci)
+
     def test_a_tree_with_no_showy_flower_leads_with_the_whole_plant(self):
         import picks_from_model_review as from_review
         lead = from_review.build()["answers"]["Betula papyrifera"]["picks"][0]
         self.assertEqual(lead["slot"], "habit")
+
+    def test_the_photograph_the_owner_chose_stands_for_the_plant(self):
+        """F427: the aspen's catkins read as a spider in the lists, so its
+        leaves lead. Folding the review again keeps them there, and loses none
+        of its other photographs."""
+        import picks_from_model_review as from_review
+        answers = from_review.build()["answers"]
+        for sci, photo in from_review.LEADS.items():
+            picks = answers[sci]["picks"]
+            self.assertEqual(picks[0]["photo"], photo, sci)
+            self.assertEqual(len({p["photo"] for p in picks}), len(picks), sci)
+        aspen = answers["Populus tremuloides"]["picks"]
+        self.assertEqual([p["slot"] for p in aspen],
+                         ["leaf", "flower", "habit", "fruit", "winter",
+                          "bark_stem"])
 
 
 if __name__ == "__main__":

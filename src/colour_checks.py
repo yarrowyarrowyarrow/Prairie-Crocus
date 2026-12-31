@@ -17,6 +17,9 @@ This module is the rule both sides share:
 - :func:`worklist` says which plants to look at, in which order;
 - :func:`validate` refuses an answer about a plant not on the list, or a colour
   that is not one of the buckets;
+- a check may hold the plant's own colour as well (``"hex"``), read off its
+  photographs, where its bucket's swatch is far from it (V5.07: a shooting
+  star's magenta, in a bucket whose swatch is pale pink);
 - :func:`apply` writes the answers into ``data/plants_master.json``'s rows, and
   :func:`load_checks` / :func:`agrees` keep ``data/flower_colour_checks.json``
   (the record of every answer, with the observations shown) and the catalogue
@@ -34,7 +37,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from src.flower_colour import (COLOUR_LABELS, COLOUR_SWATCHES,
-                               WIND_POLLINATED_TYPES)
+                               WIND_POLLINATED_TYPES, classify_hex)
 
 ROOT = Path(__file__).resolve().parent.parent
 MASTER = ROOT / "data" / "plants_master.json"
@@ -241,7 +244,7 @@ def apply(rows: list, checks: dict) -> dict:
             if not colours:
                 done["unchanged"] += 1
                 continue
-            row["flower_color"] = HEX[colours[0]]
+            row["flower_color"] = check.get("hex") or HEX[colours[0]]
             row["flower_colours"] = ",".join(colours) if len(colours) > 1 else ""
             row["flower_colour_source"] = SOURCE
             done["confirmed" if verdict == LOOKS_RIGHT else "set"] += 1
@@ -270,9 +273,19 @@ def agrees(rows: list, checks: dict) -> list:
                 out.append(f"{sci}: no showy flower, but a colour is recorded")
             continue
         want = list(check.get("colours") or [])
-        if want and list(_colours(row)) != want:
+        if not want:
+            continue
+        if list(_colours(row)) != want:
             out.append(f"{sci}: checked {want}, catalogue says "
                        f"{list(_colours(row))}")
+            continue
+        own = check.get("hex") or ""
+        if own and classify_hex(own) != want[0]:
+            out.append(f"{sci}: its own colour {own} is not {want[0]}")
+        elif (row.get("flower_color") or "") != (own or HEX[want[0]]):
+            # A hex typed into the catalogue alone lasts until the next fold.
+            out.append(f"{sci}: checked {own or HEX[want[0]]}, catalogue "
+                       f"says {row.get('flower_color')!r}")
     return out
 
 
@@ -300,6 +313,13 @@ def record(answers: dict, *, made: str, existing: Optional[dict] = None,
             entry["verdict"] = verdict
         else:
             entry["colours"] = list(answer.get("colours") or [])
+        # A colour read off this plant's photographs outlives a later answer
+        # that names the same bucket first.
+        before = out.get(sci) or {}
+        if before.get("hex") and entry.get("colours") and \
+                classify_hex(before["hex"]) == entry["colours"][0]:
+            entry.update({k: before[k] for k in ("hex", "corrected")
+                          if k in before})
         if sci in by_sci and "was" not in entry:
             entry["was"] = _source(by_sci[sci]) or "blank"
         out[sci] = entry

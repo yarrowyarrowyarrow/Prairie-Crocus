@@ -184,12 +184,14 @@ class ThroughBuildScene(unittest.TestCase):
 
     def test_the_yucca_is_drawn_blue_grey(self):
         """Its name is its glaucous leaves. As the shrub default it was the
-        green of a dogwood."""
+        green of a dogwood. (Read off six photographs in V5.19: a grey, with
+        nearly as much blue in it as green, where a green leaf has half.)"""
         from src.scene_contract import _FOLIAGE_BY_TYPE
         colour = self._plant("Yucca glauca")["color"]
         self.assertNotEqual(colour, _FOLIAGE_BY_TYPE["shrub"])
         r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
-        self.assertGreater(b, r, f"{colour} is not a blue-grey")
+        self.assertGreater(b, 0.8 * g, f"{colour} is not a blue-grey")
+        self.assertLess(r, g, f"{colour} is brown")
 
 
 class NoVineIsSeatedAtAYucca(unittest.TestCase):

@@ -212,16 +212,27 @@ def substitutes(plant_id: int, *, limit: int = DEFAULT_LIMIT,
                 supported_by: Optional[Callable] = None,
                 get_fauna: Optional[Callable] = None,
                 site_config: Optional[dict] = None,
-                native_only: bool = False) -> list:
+                native_only: bool = False,
+                in_place: Optional[Callable[[dict], Optional[int]]] = None
+                ) -> list:
     """Ecologically equivalent alternatives to ``plant_id``, best first.
     ``native_only`` keeps only plants native at ``site_config``'s pin (the
     region's list inside a pack, the province elsewhere; V3.27, OV-10).
+    ``in_place`` (V5.13) is asked of each candidate row how alike the two are
+    where the plants stand, ``None`` for one that would not do there
+    (``plan_shade.in_its_place``). It then comes first, and the animals order
+    what is as alike: they leave nothing out, since what a person asks for is
+    another plant for the same spot.
 
     Ranked by how much of the original's supported fauna the candidate keeps,
     then by how many species it adds. Native plants are preferred over
     non-natives at equal standing, because a native-habitat app substituting
     away from a native would be working against itself.
+
+    Never one rated highly poisonous to people (F410, V5.05): the Overview
+    offered Spreading Dogbane for two dozen plants and did not say so.
     """
+    from src.plan_leaves_out import rated_high
     if get_plant is None:
         from src.db.plants import get_plant as get_plant
     if all_plants is None:
@@ -243,22 +254,27 @@ def substitutes(plant_id: int, *, limit: int = DEFAULT_LIMIT,
             continue
         if native_only and not counts_native(cand):
             continue
+        if rated_high(cand):
+            continue
         if _layer_of(cand) != layer or not layer:
             continue
         if not _envelope_ok(original, cand):
+            continue
+        like = in_place(cand) if in_place is not None else 0
+        if like is None:
             continue
         cand_fauna = _fauna_for(cid, supported_by)
         kept_ids = origin_fauna & cand_fauna
         # Filter on retention only when the original is well enough recorded for
         # the ratio to be about the plants rather than about the data.
-        if (len(origin_fauna) >= MIN_FAUNA_TO_FILTER
+        if (in_place is None and len(origin_fauna) >= MIN_FAUNA_TO_FILTER
                 and (len(kept_ids) / len(origin_fauna)) < MIN_FAUNA_KEPT):
             continue
         from src.sourcing import plant_price_range
         lo, hi = plant_price_range(cand)
         cb = _bloom_start(cand)
         scored.append((
-            len(kept_ids),
+            like, len(kept_ids),
             len(cand_fauna - origin_fauna),
             1 if counts_native(cand) else 0,
             Swap(
@@ -276,8 +292,8 @@ def substitutes(plant_id: int, *, limit: int = DEFAULT_LIMIT,
                              else 0),
             ),
         ))
-    scored.sort(key=lambda t: (t[0], t[1], t[2]), reverse=True)
-    return [t[3] for t in scored[:max(1, int(limit))]]
+    scored.sort(key=lambda t: t[:-1], reverse=True)
+    return [t[-1] for t in scored[:max(1, int(limit))]]
 
 
 # ── Saying it out loud ───────────────────────────────────────────────────────
@@ -297,9 +313,9 @@ def swap_line(original_name: str, swap: Swap) -> str:
     required: the gain alone is a sales pitch, and the loss alone would stop
     somebody making a substitution that is, on balance, fine.
     """
-    parts = [f"{swap.common_name} for {original_name} "]
+    parts = [f"{swap.common_name} for {original_name}"]
     if swap.original_total:
-        parts.append(f"— keeps {swap.kept} of {swap.original_total} "
+        parts.append(f": keeps {swap.kept} of {swap.original_total} "
                      f"supported species")
         if swap.lost:
             shown = ", ".join(swap.lost[:2])
@@ -308,7 +324,7 @@ def swap_line(original_name: str, swap: Swap) -> str:
     else:
         # Honest about the reason there is no comparison to report, rather than
         # printing "keeps 0 of 0" as though that were a finding.
-        parts.append("— no wildlife relationships are recorded for "
+        parts.append(": nothing is recorded as eating "
                      f"{original_name}, so there is nothing to compare")
     if swap.gained:
         parts.append(f". Adds {swap.gained}")

@@ -10,6 +10,7 @@ footprint: the real script, not a description of it.
 
 import pathlib
 import unittest
+from src import map_js  # noqa: E402
 from tests._support import run_node, skip_without_node  # noqa: E402
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -44,9 +45,14 @@ function onMapClick(e) { calls.push(['click', e.latlng.lat, e.latlng.lng]); }
 function onMapMouseMove(e) { calls.push(['move', e.latlng.lat, e.latlng.lng]); }
 function finishDrawing() { calls.push(['finish']); }
 function hideCursorFootprint() { calls.push(['hide']); }
-function key(k, shift, on) {
+var corners = 0;
+function takeBackCorner() { calls.push(['back']); return corners-- > 0; }
+var drawn = null;
+function drawnCorners() { return drawn; }
+function deleteSelected() { calls.push(['delete']); }
+function key(k, shift, on, ctrl) {
   document.activeElement = on || container;
-  var ev = {key: k, shiftKey: !!shift, prevented: false,
+  var ev = {key: k, shiftKey: !!shift, ctrlKey: !!ctrl, prevented: false,
             preventDefault: function () { this.prevented = true; }};
   document.listeners.keydown.forEach(function (fn) { fn(ev); });
   return ev.prevented;
@@ -102,6 +108,26 @@ class TestEnterActsAtTheCentre(unittest.TestCase):
         self.assertIn(["finish"], got["calls"])
         self.assertNotIn("click", [c[0] for c in got["calls"]])
 
+    def test_enter_finishes_what_the_mouse_drew(self):
+        """Four corners of a bed by the mouse, then Enter for "done": a fifth
+        went down at the middle of the map, across the house (V5.13)."""
+        got = _run("currentMode = 'shape'; drawn = [1, 2, 3, 4]; mouse();"
+                   " out.prevented = key('Enter'); out.mark = mark();")
+        self.assertEqual(got["calls"], [["finish"]])
+        self.assertTrue(got["out"]["prevented"])
+        self.assertIn(got["out"]["mark"], ("absent", "none"))
+
+    def test_enter_adds_a_corner_once_the_keyboard_draws(self):
+        """An arrow key moved the map under the mark: the next is its corner.
+        So is the first of all, and one with nothing down yet."""
+        for first in ("drawn = [1, 2, 3]; mouse(); key('ArrowLeft');",
+                      "drawn = [1, 2, 3]; focusMapByKeyboard();",
+                      "drawn = []; mouse();"):
+            with self.subTest(first):
+                got = _run(f"currentMode = 'shape'; {first} key('Enter');")
+                self.assertIn(["click", 53.5, -113.5], got["calls"])
+                self.assertNotIn(["finish"], got["calls"])
+
     def test_enter_on_a_control_inside_the_map_presses_that_control(self):
         """The zoom buttons and the legend take Enter themselves."""
         got = _run("currentMode = 'plant'; out.prevented = key('Enter', false, other);")
@@ -110,7 +136,34 @@ class TestEnterActsAtTheCentre(unittest.TestCase):
 
 
 @skip_without_node
+class TestBackspace(unittest.TestCase):
+    """Chromium keeps it, so the window never heard it, and on a Mac it is the
+    key marked delete: what is selected stayed on the map (V5.13)."""
+
+    def test_it_takes_back_a_corner_or_deletes_what_is_selected(self):
+        got = _run("corners = 1; out.prevented = key('Backspace');")
+        self.assertEqual(got["calls"], [["back"]])
+        self.assertTrue(got["out"]["prevented"], "the window would hear it too")
+        got = _run("key('Backspace');")
+        self.assertEqual(got["calls"], [["back"], ["delete"]])
+
+    def test_not_from_a_control_inside_the_map(self):
+        self.assertEqual(_run("key('Backspace', false, other);")["calls"], [])
+
+
+@skip_without_node
 class TestTheCentreMark(unittest.TestCase):
+
+    def test_a_key_beside_the_mouse_does_not_bring_it_in(self):
+        """Ctrl+Z for a corner and R for a turn moved what was being drawn to
+        the middle of the map, from under the pointer (V5.13)."""
+        for press in ("key('Control'); key('z', false, null, true)", "key('r')",
+                      "key('R')", "key('Shift', true)", "key('Escape')",
+                      "key('Backspace')", "key('Delete')"):
+            with self.subTest(press):
+                got = _run(f"currentMode = 'shape'; {press}; out.mark = mark();")
+                self.assertIn(got["out"]["mark"], ("absent", "none"))
+                self.assertNotIn("move", [c[0] for c in got["calls"]])
 
     def test_the_mark_shows_while_the_keyboard_drives_a_tool(self):
         got = _run("currentMode = 'plant'; out.before = mark(); key('ArrowLeft');"
@@ -158,13 +211,29 @@ class TestTheMapsFocusRing(unittest.TestCase):
         self.assertTrue(got["out"]["ring"])
         self.assertEqual(got["out"]["mark"], "block")     # a tool is chosen
 
+    def test_a_press_never_frames_the_map(self):
+        """Leaflet gives the map the focus from a script as it is pressed, and
+        :focus-visible holds for that: the first click on the map drew a frame
+        round it, and every dialog that closed drew it again (V5.13)."""
+        got = _run("mouse(); container.focus();"
+                   " out.on = !!container.classes['sp-keyboard'];"
+                   " out.css = document.head.children.map("
+                   "function (c) { return c.textContent; }).join(' ');")
+        self.assertFalse(got["out"]["on"])
+        self.assertNotIn(":focus-visible", got["out"]["css"])
+
+    def test_tab_from_a_control_on_the_map_brings_the_ring(self):
+        got = _run("mouse(); key('Tab', true, other);"
+                   " out.on = container.classes['sp-keyboard'];")
+        self.assertTrue(got["out"]["on"])
+        self.assertEqual(map_js.reached_by_tab(), "_setKeyboardInUse(true);")
+
     def test_it_is_drawn_inside_the_edge_and_over_everything(self):
         got = _run("out.css = document.head.children.map("
                    "function (c) { return c.textContent; }).join(' ');")
         css = got["out"]["css"]
-        self.assertIn(".leaflet-container:focus-visible::after", css)
         self.assertIn(".leaflet-container.sp-keyboard:focus::after", css)
-        rule = css[css.index(".leaflet-container:focus-visible::after"):]
+        rule = css[css.index(".leaflet-container.sp-keyboard:focus::after"):]
         # Inset 0 on every side: Leaflet's own outline sits outside and is lost.
         for side in ("left: 0", "top: 0", "right: 0", "bottom: 0"):
             self.assertIn(side, rule)

@@ -1,0 +1,321 @@
+The owner's notes on the reference page, 21 December 2026
+=========================================================
+
+Source: the reference page for each native's photographs (tools/flower_refs/README.md names
+it), read on 21 December 2026 by the session that built V4.48. 73 plants were marked done,
+19 of them a favourite (*). Each plant below is as the owner left it: the boxes ticked under
+"what is most wrong with the model" (the page's own keys) and the note, word for word,
+spelling included. The photographs chosen and the colours clicked stay on the page, where
+a session reads them; they are not copied here.
+
+The message that came with them, word for word:
+
+"I've given my feedback for 73 plants and think they would be a good place to begin
+reworking the visuals to get to 9.8/10 realism.  Start with the favourited ones as I don't
+have much usage left and want some results that show we are moving in the right direction.
+Otherwise we correct course to get that realism. Another workflow is running animal photo
+fetch so do not interfere with that work. You can start with 5 plants and show me the
+before after and i will offer feedback."
+
+The page's five questions, as answered on 20 December 2026 (answers/decisions):
+  draw     yes    (may the catalogue record more of how a flower is drawn)
+  fruit    yes    (may fruit and seed be drawn for more plants from the colours picked)
+  texture  all    (which photograph licences may ship as a petal's texture)
+  credit   page   (where a photograph's credit shows)
+  focus    try    (depth of field in the Fly view)
+
+The keys a tick can be: colour, petals, size, centre, count, cluster, place, fruit, leaves,
+bark, habit, right ("this looks right").
+
+* Achillea borealis — Boreal Yarrow
+    ticked: (nothing)
+    note:   The flower head could be more dense.
+
+* Agastache foeniculum — Giant Hyssop
+    ticked: (nothing)
+    note:   This plant belongs in the mint family so it's leaves should be opposite on the stem. The flower also needs work. It also appears to me that each stem has 1 to a few flowers but that there should be more stems for multiple flowers (They do no all come off of 1). The "fruit" is really the dried out flower/seedhead which gradually turns brown.
+
+* Amelanchier alnifolia — Saskatoon Berry
+    ticked: habit, size, count, cluster
+    note:   (none)
+
+* Anemonastrum canadense — Canada Anemone
+    ticked: leaves, petals
+    note:   The leaves are more intricate and unique in shape than is currently reflected. The lobes of the flowers ought to be more round than pointy.
+
+* Antennaria rosea — Pink Pussytoes
+    ticked: place, habit, cluster
+    note:   The leaves part of the plant does lay low but not entirely flat against the gorund. The stems also have some thin leaves rather than being bare. The leave are green but also silvery.
+
+* Betula papyrifera — Paper Birch
+    ticked: bark
+    note:   The paper birch has a very unique papery appearance which changes as the plant ages and grows.
+
+* Chamaenerion angustifolium — Fireweed
+    ticked: petals, centre, colour, fruit
+    note:   The flower needs the most work here to approach it's distinctive layout. The yellowhead county photo is your best bet for capturing the true detail. The seed is very distinct and pithy
+
+* Eutrochium maculatum — Joe-Pye Weed
+    ticked: right, count, cluster, place, leaves
+    note:   This one looks mostly right. The flowers come from an individual stalk though some stalks are lumped together for the whole plant structure. Flower could be slightly more dense. The leaves come off the stem of the stalk individually. (the pisque island county photo may be the best representative)
+
+* Fragaria vesca — Woodland Strawberry
+    ticked: leaves, petals, size, count, cluster, place, habit
+    note:   The leaves need their serated edges reflected. The flowers are more sparse and sit closer to the ground. The flower shape needs work as the petals are separate and the yellow centre is more round and pronounced.
+
+* Fragaria virginiana — Wild Strawberry
+    ticked: habit, leaves, centre
+    note:   The plant ought to be more along the ground, similar to the other strawberry. It ought to have red runners
+
+* Geum triflorum — Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)
+    ticked: leaves, fruit, place, cluster, centre, size, petals, colour
+    note:   The flower is distinct, a closed bulb shape with a star of petals radiating from it. The leaves need work as well. The distinctive pattern of the seed head is also important as this give the flower its name.
+
+* Liatris ligulistylis — Meadow Blazingstar
+    ticked: leaves, habit, colour, size
+    note:   The flower is quite intricate. Celina Waldrens is the best representation. THe body of the plant is really a single stalk with leaves coming off
+
+* Monarda fistulosa — Wild Bergamot
+    ticked: petals
+    note:   This flower is unique as it has a head and individual bit coming off it. The petals coming off the centre are thin and delicate. Very distinct
+
+* Prunus virginiana — Chokecherry
+    ticked: (nothing)
+    note:   The flowers appear in large dense clusters. The berries are also in clusters but more sparse. Fruit develops from green to red to black. The berries are shiny rather than matte black so this should be reflected.
+
+* Pulsatilla nuttalliana — Prairie Crocus
+    ticked: cluster, place, count, leaves, colour, centre, habit
+    note:   The leaves are unique and should be matched/reflected. The colour needs to be adjsuted and the centre of the flower needs to be more bulbous. The seed head is also distinct and gives the plant it's nicknames. This is the namessake of the app and deserves as close to 10/10 as possible. As for the shape the plant does not get quite so tall above the foliage in flower.
+
+* Salix discolor — Pussy Willow
+    ticked: (nothing)
+    note:   This one is unqiue in that it has buds that progressively open then turn into green fruit/seed heads. The white buds are the most distinct part of the pussy willow which i selected the colours for as a flower.
+
+* Solidago rigida — Stiff Goldenrod
+    ticked: (nothing)
+    note:   Flower structure is very different from actual. The flowers ought to be more dense and the pistils ought to be coming out of the flowers too.
+
+* Symphyotrichum ciliolatum — Lindley's Aster
+    ticked: leaves, habit, centre, petals, colour
+    note:   The petals are more sparse/do not touch. They are oblong ovals rather than triangular. The centre is sometimes yellow, sometimes red and sometimes a mix of the 2. Ian Whyte's photo shows this. The leaves have pointed tips rather than being totally round.
+
+* Symphyotrichum laeve — Smooth Aster
+    ticked: centre, colour, petals
+    note:   The centre ought to be smaller relative to the petals. The part of the plant that was the bud, that sits below the flower, is distinct and should be represented. Some of the flowers leave a little room metween the petals where as the current graphic looks more dense. The center often has a little purple/red element in addition to the yellow.
+
+  Anemone cylindrica — Long-fruited Anemone
+    ticked: (nothing)
+    note:   (none)
+
+  Anemone multifida — Cut-leaved Anemone
+    ticked: leaves
+    note:   Leaves have a distinct shape not currently represented.  This plant appears to me not to be native to Edmonton. Perhaps worth a revisit for nativity.
+
+  Antennaria microphylla — Littleleaf Pussytoes
+    ticked: place, cluster, size
+    note:   plants are fluffy and cute, maybe more dense
+
+  Antennaria neglecta — Field Pussytoes
+    ticked: habit, leaves, centre, size, petals, colour, count, cluster, place, fruit
+    note:   There is nothing good about this model. Start from scratch on it.
+
+  Aquilegia brevistyla — Blue Columbine
+    ticked: colour, petals, size, centre, place
+    note:   Flower is more intracate and delicate with inner petals, outter petals and a centre
+
+  Arctostaphylos uva-ursi — Bearberry
+    ticked: habit, size, place, cluster
+    note:   Right now the green part of the plant lies flat while the flowers and fruits rise. The flat part is relatively flat but the parts that rise a little do still have some green leaves.
+
+  Artemisia frigida — Prairie Sagewort
+    ticked: leaves, habit, size, centre
+    note:   Leaves are much smaller. The flowers are subtle though larger than the current graphic (best shown by the Division 3 photo). The centre of the flower, the yellow poking through the silvery green, is the most distinct aspect of the flower visually.
+
+  Bouteloua gracilis — Blue Grama Grass
+    ticked: cluster, right
+    note:   This one is pretty well done. Just missing the little dangly part that leaves the purple seed head (best shown in the clareview road photo)
+
+  Calamagrostis canadensis — Bluejoint Reed Grass
+    ticked: leaves, cluster, habit
+    note:   Doesn't bend as dramatically as the graphic shows. The blades might bend a bit but the seed head is upright.
+
+  Campanula rotundifolia — Harebell
+    ticked: colour, petals, size, centre, count, cluster, place, habit, leaves
+    note:   The bell shape of the flower ought to be more closed. Its leaves are more round on the bottom and thinner up the stem.
+
+  Canadanthus modestus — Greater Northern Aster
+    ticked: petals, habit, leaves
+    note:   The flower petals should be oblong ovals not triangles. They are curl in at the tip of the petal, slightly.
+
+  Carex sprengelii — Sprengel's Sedge
+    ticked: cluster
+    note:   Seed head is much more unique than currently represented.
+
+  Cerastium arvense — Field Chickweed
+    ticked: habit
+    note:   The flowers are lower to the ground. The flowers are more closed than the graphic, ie. they ought to have a bit more of a trumpet shape.
+
+  Clematis occidentalis — Blue Clematis
+    ticked: leaves, fruit, centre, size, petals, colour
+    note:   The leaves are more pointy as are the flowers. The flowers should be more open and have a greenish tan centre. The flowers turn into these beautiful pillowy seed heads
+
+  Comarum palustre — Marsh Cinquefoil
+    ticked: leaves
+    note:   The leaves resemble a strawberries but with 5 leaves per. The flower needs a lot of work as this is a unique flower.
+
+  Cornus sericea — Red Osier Dogwood
+    ticked: habit, bark, leaves, colour, petals, size, centre, count, cluster, place, fruit
+    note:   (none)
+
+  Dasiphora fruticosa — Shrubby Cinquefoil
+    ticked: leaves, habit
+    note:   Petals should be more round than pointy. Leaves could be improved to represent the shape and structure.
+
+  Elaeagnus commutata — Silverberry
+    ticked: habit
+    note:   Should look more branched and like a shrub
+
+  Elymus canadensis — Canada Wild Rye
+    ticked: habit
+    note:   Seed heads should be closer to leaves. Robbie Hannawackers photo is the best representation.
+
+  Eurybia conspicua — Showy Aster
+    ticked: (nothing)
+    note:   Leaves are a bit longer and less wide than the graphic shows. Flowers petals are long oblong ovals not trianlges and petals appear a bit more sparse than solidly filled.
+
+  Festuca saximontana — Rocky Mountain Fescue
+    ticked: right, habit, cluster
+    note:   Grass leaves and seed heads should be on a more simlar level. Seed head could be a little smaller relatively.
+
+  Gaillardia aristata — Blanketflower
+    ticked: colour, habit, leaves
+    note:   (none)
+
+  Geum macrophyllum — Large-leaved Avens
+    ticked: leaves
+    note:   Leaves are the most egregious. They have a distinct lobe pattern
+
+  Glyceria grandis — Common Tall Manna Grass
+    ticked: cluster, habit, leaves
+    note:   (none)
+
+  Helianthus pauciflorus — Stiff Sunflower (Rhombic-leaved Sunflower)
+    ticked: petals, habit, leaves
+    note:   Petal shape should be oval not triangle. Foliage is more modest in real life than represented with individual leaves coming off the stem.
+
+  Heuchera richardsonii — Common Alumroot
+    ticked: colour, petals, centre, cluster, leaves
+    note:   The flowers are generally more yellow/green with the tip appearing red. The whole thing is not red. Leaves are less pokey and more round.
+
+  Juncus vaseyi — Big-head Rush
+    ticked: cluster, colour
+    note:   The sprite seed head is a bulky conglomeration when in reality the seed head is a group of individual seeds
+
+  Juniperus communis — Common Juniper
+    ticked: habit
+    note:   The shape is the least accurate aspect as it looks disconnected.
+
+  Lemna trisulca — Ivy-leaved Duckweed
+    ticked: (nothing)
+    note:   Plant should be a little more dense
+
+  Linum lewisii — Wild Blue Flax
+    ticked: habit, place, cluster, count, petals
+    note:   Wild flax often doesn't have as many flowers. Petals ought to be more round.
+
+  Lonicera dioica — Twining Honeysuckle (Limber Honeysuckle)
+    ticked: colour, petals, size, centre, count, cluster, place, fruit, leaves, bark, habit
+    note:   This whole plant but especially the flowers need work. Aaron Carlson's photo is a good representation
+
+  Lonicera involucrata — Bracted Honeysuckle
+    ticked: (nothing)
+    note:   The flowers are more complex than the current ones reflect. The fruits have coloured petals around it.
+
+  Maianthemum amplexicaule — False Solomon's Seal
+    ticked: (nothing)
+    note:   The real flower is more delicate and lacey, less blobby than the visual
+
+  Mitella nuda — Bishop's Cap
+    ticked: (nothing)
+    note:   Leaf shape could be more accurate, less blocky with more lobes than a solid shape. The flower is more delicate and intricate. The picture I selected for one flower really shows this well. There is a green centre and a gradient on the petal. There are also these hairs that surround the flower (pictured in the flower pic) which are quite distinctive.
+
+  Oenothera biennis — Evening Primrose
+    ticked: habit, place, petals, count, cluster, leaves
+    note:   The flowers appear as a series of buds in a cluster that open from the bottom
+
+  Pinus banksiana — Jack Pine
+    ticked: habit, leaves
+    note:   Needles should be in clumps, The tree form look sparse and deciduous. I'm not sure if the model includes cones
+
+  Populus balsamifera — Balsam Poplar
+    ticked: bark, habit
+    note:   Tree form is too skinny at maturity. The bark of a mature one is cracked and 2 toned. The flowers are maybe more like catkins that come from buds.
+
+  Rosa woodsii — Woods' Rose
+    ticked: leaves, habit, bark, place
+    note:   This one is pretty decent. The leaves could sue work.
+
+  Rubus arcticus — Dwarf Raspberry
+    ticked: centre, size, petals, colour, fruit
+    note:   petals ought to be more separate of eachother than the model reflects, more wrinkly. Leaves are okay but could use the texture/colour better. Fruit and flower should be seperate.
+
+  Rubus idaeus — Wild Raspberry
+    ticked: habit, leaves, bark, cluster
+    note:   These appear smaller in the pictures than in the graphic.
+
+  Rubus pubescens — Dewberry
+    ticked: (nothing)
+    note:   Leaves shape is okay but striation is necessary for the full effect. Foliage should be a bit bit more dense.
+
+  Salix bebbiana — Bebb's Willow
+    ticked: cluster, place
+    note:   It's mostly the way the satkin/flowers sit on the branches that is wrong.
+
+  Schizachne purpurascens — Purple Oat Grass
+    ticked: colour, cluster
+    note:   Seed head is not just purple but also has green and white. The lacombe county pic best represents this
+
+  Solidago lepida — Elegant Goldenrod
+    ticked: size, petals, count, centre
+    note:   The flower layout needs work.
+
+  Solidago missouriensis — Prairie Goldenrod
+    ticked: habit, place, cluster, size, petals
+    note:   Leaves ought to be thinner and more sparse as the climb the stem.
+
+  Spiranthes romanzoffiana — Hooded Ladies' Tresses
+    ticked: count, cluster, place, leaves, petals
+    note:   (none)
+
+  Symphoricarpos albus — Common Snowberry
+    ticked: cluster, count, petals, centre, size, colour, habit
+    note:   The outside of the flower petal is pink whereas the inside is white. Not all clusters of berries look the same
+
+  Symphyotrichum puniceum — Purple-stemmed Tall Aster (Swamp Aster)
+    ticked: (nothing)
+    note:   Flower colour and shape needs revision. Leaves come off the stem.
+
+  Thalictrum venulosum — Veiny Meadow-Rue
+    ticked: leaves, size, petals
+    note:   The flower is distinct with the center drooping down. The leaves are not far off but should be fuller and represent the uniqueness.
+
+  Viburnum opulus — Highbush Cranberry
+    ticked: (nothing)
+    note:   Flowers have the distinct false flowers surrounding the actual much smaller flowers in the center of the cluster. Leaves ought to resemble a maple leaf somewhat.  Karannina Schonwetter photo is the best representation.
+
+  Viola adunca — Early Blue Violet
+    ticked: colour, leaves
+    note:   The centre lower petal has stripes. Leaves are that distinct violet shape.
+
+  Viola palustris — Marsh Violet
+    ticked: (nothing)
+    note:   Flower has 4 petals in symmetry that are plain in design and the 5th lower central petal is multicolored and striped.
+
+  Viola rugulosa — Western Canada Violet
+    ticked: colour, habit, leaves, centre
+    note:   Flower ought to be white with that similar pattern of the center petal having stripes coming out from the centre. Leaves have that distinct violet shape and climb the stem toward the flower as well
+
+  Zizia aptera — Heart-leaved Alexanders (Golden Alexanders)
+    ticked: petals, size, leaves, habit
+    note:   The clustering of the model is good but the individual flowers are not. They model flowers appear more open than they should be.
+

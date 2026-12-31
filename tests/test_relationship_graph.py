@@ -280,22 +280,22 @@ class TestPanelLayerTable(unittest.TestCase):
 
     @staticmethod
     def _layers():
+        """``WEB_LAYERS`` as written: key, name, tip, ticked, kinds."""
         import ast
         from pathlib import Path
         root = Path(__file__).resolve().parent.parent
-        tree = ast.parse((root / "src" / "analysis_panel.py")
+        tree = ast.parse((root / "src" / "habitat_lenses.py")
                          .read_text(encoding="utf-8"))
-        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
-        for node in cls.body:
+        for node in tree.body:
             if (isinstance(node, ast.Assign)
-                    and getattr(node.targets[0], "id", "") == "_WEB_LAYERS"):
+                    and getattr(node.targets[0], "id", "") == "WEB_LAYERS"):
                 return ast.literal_eval(node.value)
-        raise AssertionError("AnalysisPanel._WEB_LAYERS not found")
+        raise AssertionError("habitat_lenses.WEB_LAYERS not found")
 
     def test_every_kind_is_offered_exactly_once(self):
         from src.db.relationships import EDGE_KINDS
         seen = set()
-        for _key, _label, _on, kinds in self._layers():
+        for _key, _label, _tip, _on, kinds in self._layers():
             for kind in kinds:
                 self.assertIn(kind, EDGE_KINDS,
                               f"panel offers unknown edge kind {kind!r}")
@@ -306,7 +306,7 @@ class TestPanelLayerTable(unittest.TestCase):
                          f"no checkbox reaches: {set(EDGE_KINDS) - seen}")
 
     def test_checked_by_default_matches_default_kinds(self):
-        checked = {k for _key, _l, on, kinds in self._layers() if on
+        checked = {k for _key, _l, _tip, on, kinds in self._layers() if on
                    for k in kinds}
         self.assertEqual(checked, set(DEFAULT_KINDS))
 

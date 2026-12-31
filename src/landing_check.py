@@ -100,11 +100,11 @@ def note(landing: Optional[Landing]) -> str:
     parts = []
     n = landing.placed
     if landing.outside:
-        parts.append(f"all {n} landed outside the boundary"
+        parts.append(f"all {n} landed outside your outline"
                      if landing.outside == n and n > 1
-                     else ("it landed outside the boundary" if n == 1
+                     else ("it landed outside your outline" if n == 1
                            else f"{landing.outside} of {n} landed outside "
-                                "the boundary"))
+                                "your outline"))
     if landing.on_top:
         k = len(landing.on_top)
         first = landing.on_top[0][1]

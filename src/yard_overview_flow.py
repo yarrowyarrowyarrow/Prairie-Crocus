@@ -11,7 +11,8 @@ replaced the Report card, retired in V3.55 (F270).
 
 :func:`run_action` turns a card's target into what its words say: a filter set
 on the plant list, Placement › Yard opened on the right kind (Draw › Shape
-until V3.72), the fill and swap
+until V3.72), **its drawing begun when the words say *Draw*** (``draw:bed``,
+V5.09, F417: the map had waited, unsaid, for one press more), the fill and swap
 dialogs (``src/yard_overview_dialogs.py``), Export PDF, Plan My Yard. A *More
 detail* link (MD-4) turns the Advanced tools on and shows the page that
 explains the item, and says once a session how to turn them off. The street
@@ -38,6 +39,25 @@ def install(main) -> None:
     main.overview_page = page
     main._overview_live = LiveRefresh(design, design._tabs,
                                       {page: lambda: fill(main)})
+    # Habitat's presses go where the Overview's do (V5.03): a suggestion to
+    # its filter or its yard kind, a plant to its page, an animal to its own
+    # on Through the year.
+    habitat = design._habitat_page
+    habitat.action_requested.connect(lambda target: run_action(main, target))
+    habitat.plant_requested.connect(lambda pid: _open_plant(main, pid))
+    habitat.animal_requested.connect(
+        lambda fid: run_action(main, f"page:year:animal:{fid}"))
+    design._food.month_opened.connect(lambda month: _month(main, month))
+
+
+def _month(main, month: int) -> None:
+    from src.scene3d_garden_flow import show_month
+    show_month(main, month)
+
+
+def _open_plant(main, plant_id: int) -> None:
+    from src.design_review_flow import open_plant
+    open_plant(main, plant_id)
 
 
 def fill(main) -> None:
@@ -92,32 +112,52 @@ def _advanced(main, which: str) -> None:
 def _page(main, which: str) -> None:
     """A page of the simple app, leaving the Advanced tools as they are:
     Planted, or Through the year (V3.55; the flowers and food items had
-    turned the Advanced tools on to reach it as Food)."""
+    turned the Advanced tools on to reach it as Food), at a month or an
+    animal when one was pressed (``year:6``, ``year:animal:12``, V5.03)."""
     from src.keyboard_help import show_panel
-    if which == "planted":
+    which, _, at = which.partition(":")
+    if which == "overview":
+        show_panel(main.overview_page)
+    elif which == "planted":
         show_panel(main.on_this_design)
     elif which == "year":
-        show_panel(main.analysis_panel._food)
+        page = main.analysis_panel._food
+        show_panel(page)
+        if at.isdigit():
+            page.open_month(int(at))
+        elif at:
+            page._on_link(at)
+
+
+#: The filter each word of a ``plants:`` target sets.
+_FACETS = {"blooms_in": "bloom_months", "use": "use", "type": "type"}
 
 
 def _plants(main, arg: str) -> None:
-    """Placement › Plants with the filters the button names."""
+    """Placement › Plants with the filter the button names:
+    ``blooms_in=4,10``, ``use=host_plant``, ``type=tree``."""
     from src.keyboard_help import show_panel
     panel = main.plant_panel
     show_panel(panel)
-    picker = panel.picker
     if arg == "caterpillars":
-        picker.set_facet("use", ["keystone_species"])
-    elif arg.startswith("blooms_in="):
-        picker.set_facet("bloom_months", [arg.split("=", 1)[1]])
+        arg = "use=keystone_species"
+    which, _, values = arg.partition("=")
+    if which in _FACETS:
+        panel.picker.set_facet(_FACETS[which],
+                               [v for v in values.split(",") if v])
 
 
 def _yard(main, key: str) -> None:
     """Placement › Yard, with the kind ``key`` chosen (V3.72; it was Draw ›
-    Shape's menu): its Draw on the map is one click away."""
+    Shape's menu), for a button that names a thing: its size or its kind may
+    be chosen before it goes on the map. ``building=house`` says which building
+    as well."""
     from src.keyboard_help import show_panel
     show_panel(main.yard_palette)
+    key, _, what = key.partition("=")
     main.yard_palette.choose(key)
+    if what:
+        main.yard_palette.set_building(what)
 
 
 def _export(main, _arg: str) -> None:
@@ -128,8 +168,14 @@ def _site(main, _arg: str) -> None:
     main.site_panel.focus_address_search()
 
 
-def _draw(main, _arg: str) -> None:
-    main._enter_boundary_mode()
+def _draw(main, key: str) -> None:
+    """The yard's outline, or a kind of the Yard list: the next click on the
+    map is its first corner, as the button says."""
+    if not key:
+        main._enter_boundary_mode()
+        return
+    _yard(main, key)
+    main.yard_palette.start()
 
 
 def _plan(main, _arg: str) -> None:

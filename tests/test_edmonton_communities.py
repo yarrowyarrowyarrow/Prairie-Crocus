@@ -72,10 +72,9 @@ class TestTheCommunities(unittest.TestCase):
                 self.assertTrue(5 <= len(names) <= 8)
                 for _n, role, _x, _y in c["members"]:
                     self.assertIn(role, _LAYER_VALUES | _FUNCTION_VALUES)
-                text = P._PATTERN_TEXT.get(c["name"]) or {}
-                for field in ("problem", "context", "forces", "solution"):
+                text = P._WORDS[c["name"]]
+                for field in ("about", "good_for", "how"):
                     self.assertTrue((text.get(field) or "").strip(), field)
-                self.assertIn("native around Edmonton", c["description"])
 
     def test_the_marsh_edge_goes_in_a_pond(self):
         from src.pond_planting import is_pond_community

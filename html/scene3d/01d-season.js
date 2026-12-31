@@ -40,6 +40,12 @@ function seasonLeavesDown(month) {
   return sceneSeason ? sceneSeason.leaves === 'bare' : _bareMonth(month || 0);
 }
 
+// How much of this fall's leaves lie on the ground, and of last year's in spring
+// (V4.83, 02k-litter.js): shares. None where the scene does not say.
+function seasonLitter() {
+  return { fallen: (sceneSeason && sceneSeason.fallen) || 0, kept: (sceneSeason && sceneSeason.kept) || 0 };
+}
+
 // ── one plant ───────────────────────────────────────────────────────────────
 
 // A woody plant with its leaves down: its foliage is not drawn. Trees, shrubs
@@ -75,20 +81,23 @@ const _DRY_GRASS = new THREE.Color('#c2ac74'), _DRY_STEM = new THREE.Color('#8e7
 const _GRASSY = { grass: 1, sedge: 1, rush: 1 };
 function _dryOf(p) { return _GRASSY[p.plant_type] ? _DRY_GRASS : _DRY_STEM; }
 const _TMP_COL = new THREE.Color();
+// What a woody plant's leaves turn to, and how far: most of the way to a recorded autumn colour (V2.29), else some of it
+// to the generic amber, of which felt shows next to nothing: a Rabbitbrush in September's flower is as grey as in July
+// (566538352, V5.19).
+const fallOf = (p) => (p.fall_color ? [p.fall_color, 0.8] : [_FALL_GENERIC, p.leaf_surface === 'pubescent' ? 0.08 : 0.55]);
 const SEASON_LOOK = {
   green: (c) => c,
   young: (c, s) => c.lerp(_YOUNG_GREEN, 0.34 - 0.16 * (s.t || 0)),
-  // A recorded autumn colour goes most of the way to it (V2.29); a woody
-  // plant without one takes the generic amber, a herb goes toward dry.
+  // To its autumn colour (fallOf), but a herb with none recorded goes toward dry.
   turning: (c, s, p) => {
-    const t = s.t == null ? 1 : s.t;
-    if (p.fall_color) return c.lerp(_TMP_COL.set(p.fall_color), 0.8 * t);
-    if (p.plant_type === 'tree' || p.plant_type === 'shrub' || p.plant_type === 'vine')
-      return c.lerp(_TMP_COL.set(_FALL_GENERIC), 0.55 * t);
+    const t = s.t == null ? 1 : s.t, [to, far] = fallOf(p);
+    if (p.fall_color || p.plant_type === 'tree' || p.plant_type === 'shrub' || p.plant_type === 'vine') return c.lerp(_TMP_COL.set(to), far * t);
     return c.lerp(_dryOf(p), 0.8 * t);
   },
   dry: (c, s, p) => c.lerp(_dryOf(p), 0.88),
-  held: (c) => c.lerp(_HELD_BRONZE, 0.55),
+  // Felt is dead hair, and as grey in January as in July (Silver Sagebrush
+  // 602392024, 168362271): a felted leaf hardly bronzes (V5.16).
+  held: (c, s, p) => c.lerp(_HELD_BRONZE, p.leaf_surface === 'pubescent' ? 0.18 : 0.55),
   bare: (c) => c,                    // nothing of this colour is drawn
 };
 function seasonColor(p, month) {

@@ -6,12 +6,12 @@
 2. **Outline a bed.** On the **Placement** tab, open **Yard**, choose **Bed**, press **Draw on the map**, click the bed's corners and click the first corner again to close it.
 3. **Plan my yard.** Press **Plan my yard** in the strip above the map. It fills the bed with plants native to your area, and **Try another** gives a different plan.
 4. **Look at the overview.** **Design → Overview** says what the plan feeds, when it flowers, how full it is and what it will take.
-5. **Print the plan.** **Share → Export → Export PDF…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
+5. **Print the plan.** **Share → Export → Print the plan (PDF)…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
 
 ## If something goes wrong
 
 - **Edit → Undo** (Ctrl+Z) takes back the last change. A whole plan comes back off in one step.
-- **File → Save** keeps your design. Next time, the start screen lists it under *Your designs*.
+- **File → Save** keeps your design. Next time, the start screen lists it under *Your yards*.
 - The rest of the tools wait behind **View → Advanced tools**. Turning them on or off changes nothing in your design.
 
 ## Learning about native plants
@@ -24,7 +24,17 @@ The photographs and descriptions help you choose what to plant. Check a plant's 
 
 ## What leaves your computer
 
-The address you type goes to OpenStreetMap's address search when you press Find. Your yard's location goes to Open-Meteo and SoilGrids for its climate and soil, and the map's tile servers see the part of the map on screen. When you ask, a box around your yard goes to Overpass, Natural Resources Canada or the City of Edmonton. Nothing else leaves: no account, no analytics. **Help → Where This Data Came From** credits every service.
+Your design stays on your computer. There is no account and no analytics. To look things up, the app sends:
+
+- The address you type or yard you click → OpenStreetMap
+- Your yard's pin → Open-Meteo and SoilGrids, for climate, wind and soil
+- A box around your yard → the City of Edmonton, Natural Resources Canada or Open-Meteo, for the height of its ground
+- **Scan this area**, the same box → OpenFreeMap (or Overpass, when that does not answer), and Meta's canopy map and Esri's satellite photos where the City has no survey
+- The part of the map on screen → the map's tile servers
+- Which photographs you are shown → iNaturalist's photo store
+- **Check for Updates** → GitHub, for the newest version
+
+Nothing else is sent, and feedback goes only when you send it. A photograph you add has its location removed. **Help → Where This Data Came From** credits every service.
 
 ## Feedback
 

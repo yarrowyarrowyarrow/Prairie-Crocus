@@ -123,7 +123,7 @@ def _identify_question(rng: random.Random, plants: list[dict],
         "explanation": (f"This is {target['common_name']}"
                         + (f" ({target['scientific_name']})"
                            if target.get("scientific_name") else "")
-                        + f" — {_traits(target)}."),
+                        + f": {_traits(target)}."),
     }
 
 
@@ -153,7 +153,7 @@ def _specialist_question(rng: random.Random, specialists: list[dict],
     kind = "caterpillar" if info["taxon"] == "lepidoptera" else "specialist"
     return {
         "type": "specialist",
-        "prompt": f"The {fauna} is a specialist — which plant does it depend on?",
+        "prompt": f"The {fauna} is a specialist. Which plant does it depend on?",
         "image_url": "",
         "hint": f"A specialist {kind} can only use particular host plants.",
         "options": opts,

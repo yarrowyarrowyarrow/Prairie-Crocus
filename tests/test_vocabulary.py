@@ -50,7 +50,8 @@ SIMPLE_MODULES = (
     # V3.76: the mulch rings' placing box, and the Water page's tap line.
     "mulch_rings_flow.py", "water_budget.py",
     # V3.83: where a downspout's water runs, and what a rain garden holds.
-    "runoff.py", "runoff_flow.py", "rain_garden_planting.py",
+    "runoff.py", "runoff_flow.py", "runoff_words.py",
+    "rain_garden_planting.py",
     # V3.87: what the water goes round, is caught by and runs over.
     "runoff_ground.py",
     # V3.84: how the 3D view is drawn, and the question before a restart.
@@ -62,26 +63,33 @@ SIMPLE_MODULES = (
     "plan_bar.py", "scene3d_window.py", "scene3d_toolbar.py",
     "scene3d_named_groups.py", "scene3d_stops.py", "scene3d_creatures.py",
     # V3.46 (F263): what the 3D preview says about the season and the years.
-    "scene_season.py", "scene_timeline.py",
+    "scene_season.py",
     # V3.55 (F270): Design › Through the year is in the simple app.
     "food_page.py", "through_the_year.py",
     # V3.81 (F276, F278): a tree already here, said on the Yard tab.
     "existing_trees.py", "tree_details.py",
+    # V4.03 (F327, F282): the 3D preview's three doors, the Walk door's
+    # trowel and net (Advanced tools' until now), and the Fly door's list.
+    "scene3d_doors.py", "scene3d_doors_flow.py", "scene3d_edit_flow.py",
+    "scene3d_creature_list.py", "scene3d_picker.py", "scene3d_tour_flow.py",
+    # V4.18 (F282): a creature's card beside the Fly as… list.
+    "scene3d_creature_card.py",
+    # V5.27 (F565): which of its flowers are lit while flying.
+    "scene3d_lights_flow.py",
+    # V5.13 (F435): the year's rain and snow, under Site Info's four lines.
+    "rain_picture.py",
+    # V5.13 (F453): a yard found by its address, or by a click.
+    "address_flow.py", "address_book.py",
+    # V5.22 (F526, F534): what a bed or a path is made of, and what it costs.
+    "loose_ground.py", "option_form.py", "area_details.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.
 KNOWN = {
-    ('controllers/map_events.py', 'polyculture'): 1,
     ('controllers/persistence.py', '.perma.geojson'): 1,
-    ('controllers/persistence.py', 'polyculture'): 2,
-    ('db/polycultures.py', 'Alberta native'): 2,
-    ('db/polycultures.py', 'guild'): 15,
-    ('db/polycultures.py', 'polyculture'): 5,
-    ('design_goals.py', 'pet friendly'): 2,
+    ('design_goals.py', 'pet friendly'): 1,
     ('feedback_flow.py', 'project'): 1,
-    ('landing_check.py', 'boundary'): 3,
     ('occurrence_points.py', 'project'): 2,
-    ('onboarding.py', 'forb'): 1,
     ('plant_filters.py', 'canopy'): 1,
     ('plant_filters.py', 'early successional'): 1,
     ('plant_filters.py', 'keystone'): 1,
@@ -90,14 +98,19 @@ KNOWN = {
     ('polyculture.py', 'polyculture'): 1,
     ('range_map.py', 'spec'): 1,
     ('saves.py', 'project'): 1,
-    ('site_panel.py', 'project'): 1,
-    ('species_page.py', 'species'): 2,
     # The file dialog's filter, moved from app.py with the dialog (V3.37).
     ('start_flow.py', '.perma.geojson'): 1,
 }
 
-_SQL = re.compile(r"^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|"
-                  r"PRAGMA|WITH)\b|\bFROM\b.*\bWHERE\b", re.I)
+#: Statements, in capitals as this code writes them. Until V5.09 any sentence
+#: that began with one of the words passed as SQL, and "Drop a property pin or
+#: draw a boundary first" was never read.
+_SQL = re.compile(
+    r"^\s*(SELECT\b|INSERT\s+(OR\s+\w+\s+)?INTO\b|UPDATE\s+\w+\s+SET\b|"
+    r"DELETE\s+FROM\b|CREATE\s+(TEMP\s+|UNIQUE\s+|VIRTUAL\s+)*"
+    r"(TABLE|INDEX|TRIGGER|VIEW)\b|DROP\s+(TABLE|INDEX|TRIGGER|VIEW)\b|"
+    r"ALTER\s+TABLE\b|PRAGMA\b|WITH\s+(RECURSIVE\s+)?\w+(\([^)]*\))?\s+AS\b)|"
+    r"\bFROM\b.*\bWHERE\b", re.S)
 _LOG = {"debug", "info", "warning", "error", "exception", "critical", "log"}
 
 
@@ -115,6 +128,15 @@ def prose(path: Path):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in _LOG):
             skip.update(id(n) for n in ast.walk(node))
+    # An f-string whole, a figure for each value: in pieces, "The plants (" and
+    # " species)" were each too short to read (V5.09).
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr) and id(node) not in skip:
+            text = "".join(v.value if isinstance(v, ast.Constant) else "7"
+                           for v in node.values)
+            skip.update(id(v) for v in node.values)
+            if " " in text.strip() and not _SQL.search(text):
+                yield text
     for node in ast.walk(tree):
         if (isinstance(node, ast.Constant) and isinstance(node.value, str)
                 and id(node) not in skip and " " in node.value.strip()
@@ -146,11 +168,78 @@ def counts() -> Counter:
     return out
 
 
+#: Where "boundary" is not the yard's outline: a map's or a region's edge, an
+#: ordinary word in a community's own text, or an error a script reads.
+NOT_THE_OUTLINE = {
+    "cues_to_care.py", "db/polycultures.py", "design_api.py",
+    "ecoregion_map.py", "glossary.py",
+}
+
+
 class TheGlossaryHolds(unittest.TestCase):
+
+    def test_a_yard_has_an_outline_and_never_a_boundary(self):
+        """V5.09 (F418): the button said *Boundary* and the steps above it
+        *Outline*; the map's menu, its legend, the undo line and the printed
+        plan each had their own of the two."""
+        word = re.compile(r"\bboundar(y|ies)\b", re.I)
+        said = {}
+        for path in sorted(_SRC.rglob("*.py")):
+            name = path.relative_to(_SRC).as_posix()
+            if name in EXEMPT or name.startswith(EXEMPT_PREFIXES):
+                continue
+            hits = [t for t in prose(path) if word.search(t)
+                    # what a script is told, not a person
+                    and "pass a boundary or site_config" not in t]
+            if hits:
+                said[name] = hits
+        self.assertEqual({k: v for k, v in said.items()
+                          if k not in NOT_THE_OUTLINE}, {})
+        html = _SRC.parent / "html" / "map"
+        labels = re.compile(r"""(?:label:|title:|\|\||')\s*'[^']*\bBoundar""")
+        for path in sorted(html.glob("*.js")):
+            self.assertIsNone(labels.search(path.read_text(encoding="utf-8")),
+                              path.name)
+
+    def test_the_pin_has_one_name_and_is_put_on_the_map(self):
+        """V5.09 (F418): "your yard's pin", which the button *Click my yard
+        on the map* puts there. Ten sentences said *site pin* or *property
+        pin*, and told a person to drop one, for a button gone since V3.30."""
+        old = re.compile(r"\b(site|property)[ -]pin\b"
+                         r"|\b(re-?)?drop\b[^.]{0,24}\bpin\b", re.I)
+        said = [(path.relative_to(_SRC).as_posix(), t)
+                for path in sorted(_SRC.rglob("*.py"))
+                if path.relative_to(_SRC).as_posix() not in EXEMPT
+                for t in prose(path) if old.search(t)]
+        self.assertEqual(said, [])
+
+    def test_a_sentence_that_starts_like_sql_is_read(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.py"
+            p.write_text('A = "Drop a pin or draw a boundary first."\n'
+                         'B = "SELECT id, name FROM plants"\n'
+                         'C = "Select a species from the list"\n'
+                         'D = "DROP TABLE IF EXISTS plants"\n',
+                         encoding="utf-8")
+            self.assertEqual(list(prose(p)),
+                             ["Drop a pin or draw a boundary first.",
+                              "Select a species from the list"])
+
+    def test_a_sentence_in_pieces_is_read_whole(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.py"
+            p.write_text('A = f"The plants ({n} species)"\n'
+                         'B = f"{n} species"\n'
+                         'C = f"{n}m"\n', encoding="utf-8")
+            self.assertEqual(list(prose(p)),
+                             ["The plants (7 species)", "7 species"])
 
     def test_the_table_is_what_09_says(self):
         self.assertIn("polyculture", vocabulary.NEVER)
         self.assertIn("pioneer", vocabulary.NEVER)
+        self.assertIn("climax", vocabulary.NEVER)       # the owner, V5.04
         self.assertIn("species", vocabulary.ADVANCED_ONLY)
         self.assertIn("boundary", vocabulary.ADVANCED_ONLY)
         self.assertFalse(set(vocabulary.NEVER) & set(vocabulary.ADVANCED_ONLY))

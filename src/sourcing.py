@@ -148,21 +148,32 @@ def trim_to_budget(items, budget, get_plant=None) -> tuple[list, int]:
 
 
 def format_cost(low: float, high: float) -> str:
-    """Compact ``$low–$high`` (whole-dollar) for UI/CLI display."""
+    """Compact ``$low–$high`` (whole-dollar) for UI/CLI display, where it is a
+    list's own total. In a sentence that says *about*, :func:`about_cost`."""
     return f"${low:,.0f}–${high:,.0f}"
+
+
+def about(amount: float) -> int:
+    """A price as a sentence says it (P9): to $10 under $100, to $50 under
+    $1,000, else to $100."""
+    step = 10 if amount < 100 else 50 if amount < 1000 else 100
+    return int(round(amount / step) * step)
+
+
+def about_cost(low: float, high: float) -> str:
+    """``format_cost`` for a sentence that says *about* (V5.09, F418): Plan my
+    yard said "about $4,600–$9,500" and the plan's own note, a minute later,
+    "About $4,567–$9,544"."""
+    return format_cost(about(low), about(high))
 
 
 # ── Whole-design costing (C1) ────────────────────────────────────────────────
 #
 # A design is more than its plants: structures (ponds, fences, raised beds…)
-# carry an install cost, and new beds need mulch. These let the app price the
-# *whole* design, not just the plant order — same estimate-with-a-disclaimer
-# spirit as the plant ranges above. Kept Qt-free and dependency-injectable.
-
-# Bulk landscape mulch, delivered (CAD per cubic metre). Coarse Alberta estimate;
-# arborist chips can be free, bagged retail is dearer — this brackets the middle.
-MULCH_PRICE_PER_M3: tuple[float, float] = (35.0, 75.0)
-
+# carry an install cost, and new beds need mulch (src/loose_ground.py prices
+# that, with the gravel). These let the app price the *whole* design, not just
+# the plant order — same estimate-with-a-disclaimer spirit as the plant ranges
+# above. Kept Qt-free and dependency-injectable.
 
 def structure_cost(structures, get_structure=None) -> tuple[float, float]:
     """Total estimated ``(low, high)`` CAD install cost across placed structures.
@@ -189,22 +200,6 @@ def structure_cost(structures, get_structure=None) -> tuple[float, float]:
             lo += float(ic[0]) * k
             hi += float(ic[1]) * k
     return (round(lo, 2), round(hi, 2))
-
-
-def mulch_cost(area_m2, depth_cm=None,
-               price_per_m3: tuple[float, float] = MULCH_PRICE_PER_M3
-               ) -> tuple[float, float]:
-    """Estimated ``(low, high)`` CAD to mulch ``area_m2``. ``depth_cm`` is a
-    ``(low, high)`` range or one depth; by default the site-prep sheet's
-    5–8 cm (``site_prep.MULCH_DEPTH_CM``), so the cost and the sheet's cubic
-    metres are one depth, not 7.5 cm here and 5–8 cm there (V3.20, OV-3)."""
-    if depth_cm is None:
-        from src.site_prep import MULCH_DEPTH_CM as depth_cm
-    shallow, deep = (depth_cm if isinstance(depth_cm, (tuple, list))
-                     else (depth_cm, depth_cm))
-    area = max(0.0, float(area_m2 or 0.0))
-    return (round(area * max(0.0, float(shallow)) / 100.0 * price_per_m3[0], 2),
-            round(area * max(0.0, float(deep)) / 100.0 * price_per_m3[1], 2))
 
 
 #: How readily a tier can be bought (V3.14). The generator ranks by it, so the

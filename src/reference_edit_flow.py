@@ -49,7 +49,7 @@ def build_tools(win):
     win._species.setMinimumWidth(220)
     win._species.setToolTip(
         "The species of this community. Deliberately not the whole "
-        "catalogue — a wild community is a set of plants that belong "
+        "catalogue. A wild community is a set of plants that belong "
         "together.")
     bar.addWidget(win._species)
 
@@ -62,7 +62,7 @@ def build_tools(win):
     win._pull_btn = QPushButton("✖ Pull")
     win._pull_btn.setCheckable(True)
     win._pull_btn.setToolTip(
-        "Click a plant to remove it — and see what loses support.")
+        "Click a plant to remove it, and see what loses support.")
     win._pull_btn.clicked.connect(lambda: win._set_mode("pull"))
     bar.addWidget(win._pull_btn)
 
@@ -73,9 +73,8 @@ def build_tools(win):
     win._net_btn = QPushButton("🥅 Net")
     win._net_btn.setCheckable(True)
     win._net_btn.setToolTip(
-        "Walk up to a creature until a ring appears round it, then "
-        "click anywhere to swing. Recorded in your field guide, then "
-        "released — caught counts for more than seen.")
+        "Walk up to a creature until a ring appears round it, then click "
+        "to swing. It goes in your field guide, and is let go.")
     win._net_btn.clicked.connect(lambda: win._set_mode("net"))
     # Hidden until walk mode — see _set_net_visible.
     win._net_btn.setVisible(False)
@@ -87,7 +86,7 @@ def build_tools(win):
     win._undo_btn = QPushButton("↶ Undo")
     win._undo_btn.setEnabled(False)
     win._undo_btn.setToolTip(
-        "Nothing to undo yet — plant or pull something first")
+        "Nothing to undo yet. Plant or pull something first")
     win._undo_btn.clicked.connect(lambda: on_undo(win))
     bar.addWidget(win._undo_btn)
 
@@ -127,6 +126,7 @@ def build_graduate_button(win):
 def on_plant_requested(win, x: float, y: float,
                         plant_id: int, common_name: str):
     from src.reference_edit import plant_at, plant_consequence
+    from src.scene3d_edit_flow import scene_center
     pick = win._current_pick()
     pid = int(plant_id) or int((pick or {}).get("plant_id") or 0)
     if not pid or not win._project:
@@ -134,7 +134,7 @@ def on_plant_requested(win, x: float, y: float,
     name = common_name or (pick or {}).get("common_name") or "plant"
     _remember(win, f"planting the {name}")
     try:
-        record = plant_at(win._project, pid, name, win._center, x, y,
+        record = plant_at(win._project, pid, name, scene_center(win), x, y,
                           planted_year=win._year)
     except Exception:      # noqa: BLE001
         return
@@ -148,11 +148,12 @@ def on_plant_requested(win, x: float, y: float,
 def on_pull_requested(win, x: float, y: float):
     from src.project_store import ProjectStore
     from src.reference_edit import nearest_plant, pull_at, pull_consequence
+    from src.scene3d_edit_flow import scene_center
     if not win._project:
         return
-    target = nearest_plant(win._project, win._center, x, y)
+    target = nearest_plant(win._project, scene_center(win), x, y)
     if target is None:
-        win._say.setText("Nothing there to pull — click closer to a plant.")
+        win._say.setText("Nothing there to pull. Click closer to a plant.")
         return
     # The verdict has to be computed BEFORE the removal: pull_plant_impact
     # simulates the pull itself and returns None for a plant already gone.
@@ -218,7 +219,7 @@ def _refresh_undo(win) -> None:
     elif can:
         btn.setToolTip("Undo your last change")
     else:
-        btn.setToolTip("Nothing to undo yet — plant or pull something first")
+        btn.setToolTip("Nothing to undo yet. Plant or pull something first")
 
 
 def on_undo(win):
@@ -283,7 +284,7 @@ def on_caught(win, name: str):
     except Exception:      # noqa: BLE001
         return
     if fresh:
-        win._say.setText(f"Caught {name} — new to your field guide! "
+        win._say.setText(f"Caught {name}, new to your field guide! "
                           f"Released back into the community.")
     else:
         win._say.setText(f"Caught {name} and let it go.")

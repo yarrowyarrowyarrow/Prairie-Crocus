@@ -44,6 +44,7 @@ from src import plant_page_sections as pps
 from src.month_tasks import month_runs as _month_runs  # noqa: F401
 from src.month_tasks import page_line as _calendar_tasks  # noqa: F401
 from src.month_tasks import _MONTHS
+from src.qt_safety import put_away
 
 _HEAD = "color: #e8f5e9; font-size: 18px; font-weight: bold;"
 _SCI = "color: #8fb98f; font-size: 13px; font-style: italic;"
@@ -59,6 +60,17 @@ _FIRST = 8
 
 #: The folds, by key: (title, what it holds). Both start closed (V3.56).
 ANIMALS, WILD = "animals", "wild"
+
+
+def whole_row(row: dict) -> dict:
+    """The plant's row as the plant list has it. A page opened from the map,
+    *Through the year*, *Planted*, a community or a swap knows its plant by
+    number alone, and until V5.13 its *Place* handed on just that and ended
+    in "Something went wrong"; a mix got a plant with no name."""
+    if row.get("common_name"):
+        return dict(row)
+    from src.db.plants import get_plant
+    return dict(get_plant(int(row["id"])) or row)
 
 
 class SpeciesPage(QWidget):
@@ -78,12 +90,10 @@ class SpeciesPage(QWidget):
 
     def __init__(self, parent=None, *, actions: bool = False,
                  closable: bool = False,
-                 entry_fn: Optional[Callable] = None,
-                 photo_warmer: Optional[Callable] = None):
+                 entry_fn: Optional[Callable] = None):
         super().__init__(parent)
         self.setObjectName("speciesPage")
         self._entry_fn = entry_fn
-        self._photo_warmer = photo_warmer
         self._photo_shown: dict = {}        # {scientific name: thumbnail}
         self._row: dict = {}
         self._entry: dict = {}
@@ -147,17 +157,22 @@ class SpeciesPage(QWidget):
         self._swap_btn = None
         if actions:
             from src.place_action import PlaceButton
-            row = QHBoxLayout()
+            self._line = row = QHBoxLayout()
             row.setSpacing(6)
             self._place_btn = PlaceButton("plant")
             self._place_btn.clicked.connect(
                 lambda: self._row and self.place_requested.emit(self._row))
             row.addWidget(self._place_btn, 1)
+            self._others = QWidget()
+            others = QHBoxLayout(self._others)
+            others.setContentsMargins(0, 0, 0, 0)
+            others.setSpacing(6)
+            row.addWidget(self._others)
             self._mix_btn = QPushButton("Add to mix")
             self._mix_btn.setObjectName("speciesPageMix")
             self._mix_btn.setToolTip(
                 "Add this plant to the mix under the plant list, to place "
-                "several species together in a row, grid, circle or area.")
+                "several plants together in a row, grid, circle or area.")
             self._mix_btn.setStyleSheet(
                 "QPushButton { background: #1e2e1e; color: #a5d6a7; "
                 "border: 1px solid #5a8a5a; border-radius: 4px; "
@@ -167,16 +182,16 @@ class SpeciesPage(QWidget):
                 "QPushButton:disabled { color: #7f9c82; }")
             self._mix_btn.clicked.connect(
                 lambda: self._row and self.mix_requested.emit(self._row))
-            row.addWidget(self._mix_btn)
+            others.addWidget(self._mix_btn)
             self._swap_btn = QPushButton("Swap…")
             self._swap_btn.setObjectName("speciesPageSwap")
             self._swap_btn.setToolTip(
-                "Put a plant that does a similar job here in its place, "
+                "Put a plant that suits the same spot in its place, "
                 "wherever it is in this design. Undo puts it back.")
             self._swap_btn.setStyleSheet(self._mix_btn.styleSheet())
             self._swap_btn.clicked.connect(
                 lambda: self._row and self.swap_requested.emit(self._row))
-            row.addWidget(self._swap_btn)
+            others.addWidget(self._swap_btn)
             self._actions = QWidget()
             self._actions.setLayout(row)
             outer.addWidget(self._actions)
@@ -186,7 +201,7 @@ class SpeciesPage(QWidget):
         self._col.setContentsMargins(0, 4, 6, 8)
         self._col.setSpacing(6)
         self._scroll = QScrollArea()
-        self._scroll.setAccessibleName("Species page")   # a Tab stop (V3.02)
+        self._scroll.setAccessibleName("Plant page")   # a Tab stop (V3.02)
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(
@@ -227,6 +242,7 @@ class SpeciesPage(QWidget):
         same in both modes but for the ID line under the photographs."""
         if self._mix_btn is not None:
             self._mix_btn.setVisible(bool(on))
+            self._fit_actions()
         if bool(on) != self._advanced:
             self._advanced = bool(on)
             if self._entry:
@@ -234,8 +250,9 @@ class SpeciesPage(QWidget):
 
     def show_plant(self, row: dict, *, placed: int = 0, in_mix: bool = False,
                    why: Optional[list] = None):
-        """Fill the page for ``row`` (a catalogue row; only its id is read
-        here, and it is what Place and Add to mix hand back). ``why`` is the
+        """Fill the page for ``row`` (a catalogue row, or its id alone: that is
+        all the map, a month's list and a community know, and :func:`whole_row`
+        makes it what Place and Add to mix hand back). ``why`` is the
         generator's reasons for one placed plant's spot (F19), shown first
         when the page was opened from that plant on the map."""
         self._why = [w for w in (why or []) if w]
@@ -247,22 +264,17 @@ class SpeciesPage(QWidget):
             self.show_empty()
             return
         same = self.shown_id() == int(row.get("id") or 0)
-        self._row, self._entry = dict(row), entry
+        self._row, self._entry = whole_row(row), entry
         self._placed, self._in_mix = int(placed or 0), bool(in_mix)
-        if self._photo_warmer is not None:
-            # The list warms a photo only when asked. Ask for this one now; the
-            # owner calls refresh_photo when it lands.
-            self._photo_warmer(row)
         self._render()
         if not same:
             self._scroll.verticalScrollBar().setValue(0)
 
-    def refresh_photo(self, plant_id: int):
-        """A photo finished downloading: redraw if it is this plant's."""
-        if self._entry and int(plant_id) == self.shown_id():
-            keep = self._scroll.verticalScrollBar().value()
-            self._render()
-            self._scroll.verticalScrollBar().setValue(keep)
+    def set_placed(self, placed: int):
+        """Some of it went into the design, or out of it, with the page open."""
+        if self._entry and int(placed) != self._placed:
+            self._placed = int(placed)
+            self._render_head()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape and self._close is not None:
@@ -296,6 +308,28 @@ class SpeciesPage(QWidget):
                 else f"Add {name} to the mix")
             self._swap_btn.setVisible(bool(self._placed))
             self._swap_btn.setAccessibleName(f"Swap {name} for another plant")
+            self._fit_actions()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_actions()
+
+    def _fit_actions(self):
+        """*Place* and the smaller buttons on one line, or *Place* on a line of
+        its own where they do not all fit: beside the 3D view the three were
+        squeezed until it read "lace Joe… or" (V5.13)."""
+        if self._place_btn is None:
+            return
+        shown = [b for b in (self._mix_btn, self._swap_btn) if not b.isHidden()]
+        self._others.setVisible(bool(shown))
+        edge, pad = self.layout().contentsMargins(), self._line.contentsMargins()
+        room = (self.width() - edge.left() - edge.right()
+                - pad.left() - pad.right())
+        needs = self._place_btn.minimumWidth() + sum(
+            b.sizeHint().width() + self._line.spacing() for b in shown)
+        self._line.setDirection(QHBoxLayout.Direction.LeftToRight
+                                if needs <= room
+                                else QHBoxLayout.Direction.TopToBottom)
 
     def _render(self):
         entry = self._entry
@@ -316,6 +350,9 @@ class SpeciesPage(QWidget):
                                 entry.get("fruit_months") or [])
                 if bloom or fruit:
                     self._col.addWidget(SeasonBar(bloom, fruit))
+            elif heading == pps.GROWING:
+                self._heading(heading, pps.growth_source(entry))
+                self._section("", body)
             elif body:
                 self._section(heading, body)
             else:
@@ -402,21 +439,30 @@ class SpeciesPage(QWidget):
         if origins:
             self._section("", "From " + "; ".join(origins) + ".", dim=True)
 
-    def _heading(self, text: str):
+    def _heading(self, text: str, why: str = ""):
         head = QLabel(text)
         head.setStyleSheet(_LABEL)
         head.setWordWrap(True)
         head.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse)
-        self._col.addWidget(head)
+        if not why:
+            self._col.addWidget(head)
+            return
+        from src.design_cards import Why, clear
+        holder = clear()
+        line = QHBoxLayout(holder)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(head)
+        line.addWidget(Why("how fast it grows", why))
+        line.addStretch()
+        self._col.addWidget(holder)
 
     def _clear(self):
         while self._col.count():
             item = self._col.takeAt(0)
             w = item.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
 
     def _section(self, heading: str, body: str, *, dim: bool = False,
                  rich: bool = False) -> Optional[QLabel]:

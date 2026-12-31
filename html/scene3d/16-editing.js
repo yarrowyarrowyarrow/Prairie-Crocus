@@ -36,7 +36,7 @@ let _ghost = null;
 // clicked, which looks almost right and is the reason it is written down here.
 const _GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _hitPoint = new THREE.Vector3();
-const _editRay = new THREE.Raycaster();
+const _editRay = pickingRay();
 const _editPtr = new THREE.Vector2();
 
 // Where a click meets the ground. Until V3.04 this was a horizontal plane at
@@ -77,6 +77,45 @@ function groundPointAt(clientX, clientY) {
   ray.at(b, _hitPoint);
   return { x: _hitPoint.x, y: -_hitPoint.z,
            h: terrainHeightAt(_hitPoint.x, -_hitPoint.z, t) };
+}
+
+// Where a press puts a plant: on the stage, where one can walk (08-modes.js,
+// keepOnStage). Near the horizon a finger's breadth is a hundred metres, and
+// what was put down there was in nobody's garden, and in no picture (F514).
+function plantSpotAt(clientX, clientY) {
+  const pt = groundPointAt(clientX, clientY), b = lastBounds, m = _STAGE_PAD_M;
+  return pt && (!b || (pt.x >= b.min_x - m && pt.x <= b.max_x + m
+                       && pt.y >= b.min_y - m && pt.y <= b.max_y + m)) ? pt : null;
+}
+
+// The plant a press is on, as the scene lists it: of its kind, the one whose
+// foot is nearest to where this body of it stands (05b-grow.js). Taking a plant
+// out went by the ground under the pointer until V5.13, which is behind the
+// plant, by metres for somebody who walks: the plant pressed was lifted, and
+// another one was gone, or none (F514). A young one that came up round it
+// (spreadPlacements, 04-quality.js) stands where no plant is listed: it is
+// given back as itself, or the nearest that was planted went for it (F560).
+const _footM = new THREE.Matrix4(), _foot = new THREE.Vector3();
+function plantPressed(hit) {
+  if (!hit || hit.type !== 'plant' || !hit.mesh || !lastSceneObj) return null;
+  hit.mesh.getMatrixAt(hit.nth, _footM);
+  _foot.setFromMatrixPosition(_footM).applyMatrix4(hit.mesh.matrixWorld);
+  const key = String(hit.key), x = _foot.x, y = -_foot.z;
+  const kin = lastSceneObj.plants.filter((p) => standing(p) && String(p.plant_id) === key);
+  const here = (px, py) => Math.hypot(px - x, py - y) < 0.01;      // a body stands at its foot to the hair; a flower beside it
+  const p = nearestPlanting(new Map([[key, kin]]), key, x, y);
+  if (p && !here(p.x, p.y)) for (const q of kin) {
+    if (spreadPlacements(q, lastSceneObj.year).some((s) => here(q.x + s.dx, q.y + s.dz))) return { ...q, x, y, recruit: true };
+  }
+  return p;
+}
+
+// Why it is not one to take out: nobody planted it.
+function notPlanted(p) {
+  if (p.existing) return '🌳 That tree was here before the design. Right-click it on the map to take it off.';
+  if (p.yard_tree) return '🌳 A fruit tree is put in from the Yard list. Right-click it on the map to take it out.';
+  if (p.recruit) return '🌱 That one came up by itself. Only what was planted can be taken out.';
+  return '';
 }
 
 // ── The ghost ────────────────────────────────────────────────────────────────
@@ -125,16 +164,17 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   // and in walk mode the net in his hand is the pointer (V2.46).
   if (_editMode === 'net') { hideGhost(); return; }
   if (_editMode === 'pull') {
-    // In pull mode the ghost marks what would go, not where something lands.
-    const hit = scenePick(e.clientX, e.clientY);
-    const pt = (hit && hit.type === 'plant') ? groundPointAt(e.clientX, e.clientY) : null;
-    moveGhost(pt, 0xef5350);
+    // In pull mode the ghost marks what would go, at its foot, not where
+    // something lands.
+    const p = plantPressed(scenePick(e.clientX, e.clientY));
+    moveGhost(p && !notPlanted(p)
+      ? { x: p.x, y: p.y, h: terrainHeightAt(p.x, p.y, lastTerrain) } : null, 0xef5350);
     return;
   }
-  moveGhost(groundPointAt(e.clientX, e.clientY), 0x9ccc65);
+  moveGhost(plantSpotAt(e.clientX, e.clientY), 0x9ccc65);
 });
 
-renderer.domElement.addEventListener('pointerleave', hideGhost);
+renderer.domElement.addEventListener('mouseleave', hideGhost);
 
 renderer.domElement.addEventListener('pointerup', (e) => {
   // Same gesture filter as the inspect card (10-inspect.js): left button, no
@@ -155,6 +195,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // Report what was clicked so the discovery ledger can record it. This runs
   // whether or not editing is on: walking up to a bee and clicking it is the
   // collection loop, and it should work in a landscape you are only looking at.
+  if (typeof benchTook === 'function' && benchTook(e)) return;             // it was a bench's (V4.98, 20d-bench.js)
   const hit = scenePick(e.clientX, e.clientY);
   if (_bridge && hit) {
     if (hit.type === 'fauna') _bridge.inspected('fauna', String(hit.key || ''));
@@ -168,6 +209,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // edit, which would wipe an animation already in flight, so the ordering is
   // the mechanism (see 17-anim.js). Every branch must reach its bridge call on
   // every path, or the edit is silently dropped.
+
+  // Both his hands are on his knees (V4.98): up first.
+  if (_editMode === 'net' && typeof benchOn === 'function' && benchOn()) {
+    viewerSay('🪑 He is sitting down. Press <b>E</b> to get up, then swing the net.', 5000);
+    return;
+  }
 
   if (_editMode === 'net') {
     // V2.46c — YOU SWING THE NET, you do not click the animal.
@@ -202,6 +249,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       // MISS and has to say so — a click that silently does nothing reads as a
       // broken button, which is half of "impossible".
       if (typeof walkerHasNet === 'function' && walkerHasNet()) {
+        // Said in this window (V4.01, F318), and told to Python for its record.
+        if (typeof viewerSay === 'function') viewerSay(netMissText(aimed), 6000);
         if (ai && ai.name) _bridge.outOfReach && _bridge.outOfReach(String(ai.name));
         return;
       }
@@ -212,6 +261,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
       // Nothing in reach and nothing aimed at. Say that too, rather than
       // leaving the user to wonder whether the button works.
       if (typeof walkerHasNet === 'function' && walkerHasNet()) {
+        if (typeof viewerSay === 'function') viewerSay(netMissText(null), 6000);
         _bridge.outOfReach && _bridge.outOfReach('');
       }
       return;
@@ -223,21 +273,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   }
 
   if (_editMode === 'pull') {
-    if (!hit || hit.type !== 'plant') return;
-    const pt = groundPointAt(e.clientX, e.clientY);
-    if (!pt) return;
-    const send = () => _bridge.pullAt(pt.x, pt.y);
-    // Animate the exact instance under the cursor. scenePick returns the plant
-    // *id*, which several instances share; pickInstance keeps the instanceId.
-    const inst = (typeof pickInstance === 'function')
-      ? pickInstance(e.clientX, e.clientY) : null;
-    if (inst && typeof animatePull === 'function') animatePull(inst, send);
+    const p = plantPressed(hit);
+    if (!p) return;
+    if (notPlanted(p)) { viewerSay(notPlanted(p), 6000); return; }
+    const send = () => _bridge.pullAt(p.x, p.y);
+    if (typeof animatePull === 'function') animatePull(hit, send);
     else send();
     return;
   }
 
-  const pt = groundPointAt(e.clientX, e.clientY);
-  if (!pt || !_editPick) return;
+  if (!_editPick) { viewerSay('🌱 Choose a plant in the Plants panel first.', 5000); return; }
+  const pt = plantSpotAt(e.clientX, e.clientY);
+  if (!pt) { viewerSay('🌱 Too far off to plant. Point at ground nearer by.', 5000); return; }
   const pid = Number(_editPick.plant_id) || 0;
   const name = String(_editPick.common_name || '');
   const send = () => _bridge.plantAt(pt.x, pt.y, pid, name);

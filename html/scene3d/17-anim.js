@@ -125,35 +125,13 @@ const _pullScale = new THREE.Vector3();
 const _pullTilt = new THREE.Quaternion();
 const _pullAxis = new THREE.Vector3(1, 0, 0);
 
-// Find the instance under the cursor, keeping the instanceId that `scenePick`
-// throws away — it returns the plant *id*, which several instances share, and
-// pulling has to move exactly the one that was clicked.
-function pickInstance(clientX, clientY) {
-  if (typeof plantsGroup === 'undefined' || !plantsGroup) return null;
-  const rect = renderer.domElement.getBoundingClientRect();
-  const ptr = new THREE.Vector2(
-    ((clientX - rect.left) / rect.width) * 2 - 1,
-    -((clientY - rect.top) / rect.height) * 2 + 1);
-  const ray = new THREE.Raycaster();
-  ray.setFromCamera(ptr, camera);
-  const meshes = [];
-  plantsGroup.traverse((o) => {
-    if (o.isInstancedMesh && (o.userData.pick || o.userData.pickId)) meshes.push(o);
-  });
-  if (!meshes.length) return null;
-  const hits = ray.intersectObjects(meshes, false);
-  for (const h of hits) {
-    if (h.instanceId != null) return { mesh: h.object, instanceId: h.instanceId };
-  }
-  return null;
-}
-
 // Tilt, lift and shrink — a plant being lifted out by the root ball rather than
-// dissolving. Falls straight through to `done` when there is nothing to
-// animate, so a miss still performs the edit.
+// dissolving. `hit` is scenePick's: the mesh, and which of its instances (`nth`),
+// for many share a plant's id. Falls straight through to `done` when there is
+// nothing to animate, so a miss still performs the edit.
 function animatePull(hit, done) {
-  if (!hit || !hit.mesh || hit.instanceId == null) { if (done) done(); return; }
-  const { mesh, instanceId } = hit;
+  if (!hit || !hit.mesh || hit.nth == null) { if (done) done(); return; }
+  const { mesh, nth: instanceId } = hit;
   mesh.getMatrixAt(instanceId, _pullM);
   _pullM.decompose(_pullPos, _pullQuat, _pullScale);
   const baseY = _pullPos.y;

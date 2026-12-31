@@ -617,8 +617,8 @@ class TestShadeMatch(unittest.TestCase):
         placed = [{"plant_id": 1, "lat": 53.5000, "lng": -113.5000,
                    "sun_requirement": "full_sun", "common_name": "Sun Lover"}]
         warns = check_shade_matches(placed, self.pk)
-        self.assertEqual(len(warns), 1)
-        self.assertIn("Sun Lover", warns[0])
+        self.assertEqual(
+            warns, ["Sun Lover wants full sun; it stands in full shade."])
 
     def test_match_is_silent(self):
         from src.placement_score import check_shade_matches
@@ -640,7 +640,22 @@ class TestShadeMatch(unittest.TestCase):
             {"plant_id": 7, "lat": 53.50001, "lng": -113.5000,
              "sun_requirement": "full_sun", "common_name": "Sun Lover"},
         ]
-        self.assertEqual(len(check_shade_matches(placed, self.pk)), 1)
+        self.assertEqual(
+            check_shade_matches(placed, self.pk),
+            ["Sun Lover wants full sun; all 2 stand in full shade."])
+        # One of three, and the kind with the most plants there comes first.
+        self._sz.store_zone_tags(self.pk, [
+            {"zone_id": "b", "shade_tag": "full_sun",
+             "centroid_lat": 53.5005, "centroid_lng": -113.5000}])
+        placed += [
+            {"plant_id": 7, "lat": 53.5005, "lng": -113.5000,
+             "sun_requirement": "full_sun", "common_name": "Sun Lover"},
+            {"plant_id": 8, "lat": 53.5005, "lng": -113.5000,
+             "sun_requirement": "full_shade", "common_name": "A Fern"}]
+        self.assertEqual(
+            check_shade_matches(placed, self.pk),
+            ["Sun Lover wants full sun; 2 of 3 stand in full shade.",
+             "A Fern wants full shade; it stands in full sun."])
 
 
 if __name__ == "__main__":

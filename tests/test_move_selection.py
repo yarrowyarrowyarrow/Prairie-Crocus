@@ -269,6 +269,35 @@ class OnTheRealMap(unittest.TestCase):
             self.assertEqual(after[key], before[key], key)
         return shift
 
+    def test_a_path_says_its_price_under_the_pointer(self):
+        """V5.22 (F534): and nothing is said of what has none."""
+        p = self.m["priced"]
+        self.assertEqual(p["path"][0], "Path: gravel")
+        self.assertRegex(p["path"][1], r"^Area: [\d.]+ m²$")
+        self.assertEqual(p["path"][2],
+                         "Gravel: about $110–$200, plus delivery")
+        self.assertEqual((len(p["path"]), len(p["bed"])), (4, 3))
+        # The new words take the old ones' place, and are words.
+        self.assertEqual((len(p["told"]), p["markup"]), (4, False))
+        self.assertIn("Wood chips", p["told"][2])
+
+    def test_its_menu_asks_what_it_is_made_of(self):
+        """V5.22 (F534): of a path or a bed, not of an older drawing whose
+        kind has nothing to ask."""
+        p = self.m["priced"]
+        self.assertTrue(any("Details…" in row for row in p["menu"]), p["menu"])
+        self.assertFalse(any("Details…" in row for row in p["bed_menu"]))
+        self.assertEqual(p["asked"], [["onAreaDetails", "path1"]])
+        self.assertEqual(p["tall"]["said"][2:4],
+                         ["Casts shade, 1.5 m tall", "Gravel: about $5"])
+        self.assertTrue(any("Details…" in row for row in p["tall"]["menu"]))
+
+    def test_a_reshaped_path_does_not_say_the_old_price(self):
+        said = self.m["priced"]["reshaped"]
+        self.assertEqual(said["sent"], 1)
+        self.assertEqual(len(said["said"]), 3)
+        self.assertNotIn("$", " ".join(said["said"]))
+
     def test_everything_is_selectable(self):
         self.assertEqual(self.m["selected"],
                          ["boundary", "line", "measure", "note", "plant",
@@ -300,6 +329,66 @@ class OnTheRealMap(unittest.TestCase):
     def test_plants_alone_keep_their_own_call(self):
         self.assertEqual(self.m["plants_only"], {"dragged": 0, "moved": 1})
 
+    def test_a_growth_ring_goes_with_its_plant(self):
+        """V4.23: a drag never redraws the timeline, and the growth sources'
+        ring (V4.21) stayed where the plant had stood."""
+        r = self.m["ring"]
+        self.assertEqual(r["rings"], 1)
+        self.assertLess(r["plant"][1], -113.4938 + 0.0002 - 1e-7,
+                        "the plant was dragged west")
+        self.assertEqual(r["ring"], r["plant"])
+        self.assertEqual(r["cleared"], 0)
+        self.assertEqual(r["old_ring"], r["plant"],
+                         "a ring cleared away still followed its plant")
+
+    def test_a_plant_is_as_wide_as_it_is_in_any_summer(self):
+        """V5.13 (F516): held at 60 cm across, a wildflower of 30 cm was
+        drawn twice as wide in its first summer as it ever gets, and the same
+        for twenty years; so was its growth source's ring."""
+        w = self.m["wide"]
+        self.assertEqual((w["drawn"], w["again"]), (30, 30))
+        self.assertEqual([w[y] for y in ("1", "2", "3", "20")],
+                         [[10, 15], [15, 21], [24, 27], [45, 41]])
+        self.assertEqual(w["redrawn"], [0, 0],
+                         "a design drawn again keeps the rings of the last")
+
+    def test_a_plant_let_go_of_is_as_faint_as_its_summer(self):
+        """V5.13 (F516): one Esc made every young plant of a chosen summer as
+        strong as a grown one, and filled in those that had given way."""
+        f = self.m["faint"]
+        self.assertEqual(f["young"][:2], [15, 42])
+        self.assertEqual(f["picked"], [55, 100, "#fdd835"])
+        for then in ("let_go", "dragged", "after_the_bee"):
+            self.assertEqual(f[then], f["young"], then)
+        self.assertEqual(f["drawn"], [35, 100, f["young"][2]])
+        self.assertEqual(f["drawn_let_go"], f["drawn"])
+
+    def test_a_summers_rings_go_with_the_plants(self):
+        """V5.13 (F516): with Plants switched off, they stood round nothing."""
+        h = self.m["hidden"]
+        self.assertEqual([h[k] for k in ("chosen_after", "back", "chosen_before")],
+                         [[1, False], [1, True], [1, False]])
+        self.assertEqual(h["drawn"], 0)
+
+    def test_canopy_is_each_plants_full_grown_width(self):
+        """V5.13 (F516): a metre for everything small, half its spacing for
+        the rest, and a ring stayed where a plant had been."""
+        c = self.m["crowns"]
+        self.assertEqual(c["told"], [[350], [45]])
+        self.assertEqual(c["untold"], [[300]], "one and a half spacings")
+        # A bed on the plain map is light green, as the ring was: it is dark
+        # there, and light over the photo, as an outline is.
+        self.assertEqual(c["inks"], [["#2e7d32"], ["#c0d8c2"], ["#2e7d32"]])
+        self.assertEqual(c["one_more"], [[45], [45]])
+        self.assertEqual(c["one_less"][0], c["one_less"][1])
+        self.assertEqual(c["moved"], [[45]])
+        # A park's two thousand lay on its flowers like a hatch: one that
+        # would lie on its plant's own edge waits for a closer zoom.
+        self.assertEqual(c["far"], [[350], []])
+        self.assertEqual(c["near"], [[350], [45]])
+        self.assertEqual(c["off"], [0, False])
+        self.assertEqual(c["still_off"], 0)
+
     def test_a_drawn_area_moves_only_once_picked(self):
         self.assertEqual(self.m["bed_unpicked"]["dragged"], 0)
         picked = self.m["bed_picked"]
@@ -328,6 +417,32 @@ class OnTheRealMap(unittest.TestCase):
         self.assertEqual(c["still_editing"], 3)
         self.assertEqual(c["after_escape"], 0)
         self.assertIn("Move its corners", c["menu"])
+
+    def test_what_a_menu_takes_away_is_not_selected_any_more(self):
+        """V5.13 (F512): pick a bed, a pond, a fence, a plant or the outline,
+        take it away by its own menu, and "1 selected · Delete · Clear" stayed
+        over the map, with a fence's handles on it."""
+        gone = dict(self.m["gone"])
+        two = gone.pop("one_of_two")
+        for kind, said in gone.items():
+            with self.subTest(kind):
+                self.assertEqual(said["was"]["badge"][:1],
+                                 "" if kind == "line_unpicked" else "1")
+                self.assertEqual(said["left"],
+                                 {"badge": "", "picked": 0, "handles": 0})
+        self.assertGreater(gone["line"]["was"]["handles"], 0)
+        self.assertGreater(gone["line_unpicked"]["was"]["handles"], 0)
+        self.assertEqual((two["badge"][:1], two["picked"]), ("1", 1))
+
+    def test_a_trees_label_follows_what_is_done_to_it(self):
+        """Its sign and its crown were what they had been, until the design
+        was opened again (F512)."""
+        t = self.m["tree"]
+        self.assertIn("🌲", t["conifer"])
+        self.assertIn("🌳", t["leafy"])
+        self.assertIn("Crown 6 m across", t["leafy"])
+        self.assertGreater(t["crown"], 6)
+        self.assertIn(f"Crown {t['crown']:g} m across", t["wider"])
 
 
 if __name__ == "__main__":

@@ -240,7 +240,7 @@ class TestHelpMenuWiring(unittest.TestCase):
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
 class TestWorkerEmitSafety(unittest.TestCase):
-    """Photo warms run on the global thread pool and signal the UI when one
+    """Photographs are fetched on other threads, which signal the UI when one
     lands. The fetch outlives the widget whenever a panel closes, a tab
     switches, or the app quits mid-flight — and emitting on a QObject whose C++
     half is gone is a use-after-free, which surfaces as a segfault with no
@@ -287,14 +287,19 @@ class TestWorkerEmitSafety(unittest.TestCase):
         self.assertFalse(emit_if_alive(None, "ping"))
         self.assertFalse(emit_if_alive(object(), "ping"))
 
-    def test_the_warming_workers_use_it(self):
-        """Both pre-existing warmers captured a bound signal, which keeps no
-        claim on the owner's C++ lifetime."""
-        import inspect
-        from src import analysis_panel, plant_list_view
-        for mod in (plant_list_view, analysis_panel):
-            src = inspect.getsource(mod)
-            self.assertIn("emit_if_alive", src, mod.__name__)
+    def test_whatever_fetches_a_photograph_uses_it(self):
+        """The first two captured a bound signal, which keeps no claim on its
+        owner's C++ lifetime. What ``image_cache.fetches`` is given to call, it
+        calls on the thread that fetched (V5.10)."""
+        import pathlib
+        src = pathlib.Path(__file__).resolve().parent.parent / "src"
+        asking = {p.name: words for p in src.rglob("*.py")
+                  if "fetches.ask(" in (words := p.read_text(encoding="utf-8"))}
+        self.assertGreaterEqual(set(asking), {"photo_strip.py",
+                                              "photo_tiles.py"})
+        for name, words in asking.items():
+            self.assertIn("emit_if_alive", words, name)
+
 
 if __name__ == "__main__":
     unittest.main()

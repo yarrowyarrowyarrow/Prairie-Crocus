@@ -37,19 +37,19 @@ broken.
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
-    QFrame, QLabel, QScrollArea, QStackedWidget, QTabWidget, QVBoxLayout,
-    QWidget,
+    QScrollArea, QStackedWidget, QTabWidget, QWidget,
 )
+
+from src.qt_safety import put_away
 
 #: The top-level tabs, in order.
 TOP_TABS = ("Site", "Placement", "Design", "Share", "Learn")
 
 #: Over time's sections, in reading order. This month went to Through the
-#: year in V3.55 (F270): one calendar, not two.
-OVER_TIME = ("Year by year", "Hours of work")
-
-_SECTION_STYLE = ("color: #a5d6a7; font-size: 13px; font-weight: bold; "
-                  "padding: 10px 6px 0 6px;")
+#: year in V3.55 (F270): one calendar, not two. The yard growing up leads
+#: since V5.03 (F408), and what can be done about it follows: when each part
+#: goes in (first from V4.37 until then), and the work it takes.
+OVER_TIME = ("Year by year", "Planted over the years", "Hours of work")
 
 
 def tab_owner(page: QWidget):
@@ -80,8 +80,7 @@ def _discard(widget: QWidget) -> None:
     removed page stays its old stack's child until it is deleted, and the
     window's walks (``accessible_names``, the guards) would still find it."""
     take_page(widget)
-    widget.setParent(None)
-    widget.deleteLater()
+    put_away(widget)
 
 
 def move_page(page: QWidget, to: QTabWidget, index: int,
@@ -108,39 +107,51 @@ def placement_tab(main) -> QWidget:
     # Yard (V3.72, the owner's Q1): everything else in a yard, which was
     # Structures here and Draw › Shape on the Draw row.
     inner.addTab(main.yard_palette, "Yard")
+    from src import yard_overview
+    main.yard_palette.buildings_here = (
+        lambda: yard_overview.buildings_here(main._project))
+    main.yard_palette.site = lambda: ((main._project or {}).get(
+        "properties") or {}).get("site_config")
     main._placement_tabs = inner
     return inner
 
 
 def over_time_page(main) -> QScrollArea:
-    """Design › Over time: how the design grows year by year, and the work
-    each year takes, as one page in that order. They were Planning's Timeline
-    and Effort, with Design › This Month first until V3.55; the owner merged
-    them ("Through the years")."""
+    """Design › Over time: how the design grows year by year, when each part
+    of it goes in, and the work each year takes, as one page in that order.
+    They were Planning's Timeline and Effort, with Design › This Month first
+    until V3.55; the owner merged them ("Through the years")."""
+    from src.design_cards import Page
+    from src.planting_years_panel import PlantingYears
     planning = main.planning_panel
-    take_page(planning._timeline_page)
-    take_page(planning._maint_page)
-
-    page = QScrollArea()
-    page.setWidgetResizable(True)
-    page.setFrameShape(QFrame.Shape.NoFrame)
-    page.setAccessibleName("Over time")
-    body = QWidget()
-    page.setWidget(body)
-    lay = QVBoxLayout(body)
-    lay.setContentsMargins(0, 0, 0, 0)
-    lay.setSpacing(0)
-    page.sections = {}
-    for heading, part in zip(OVER_TIME, (planning._timeline_page,
-                                         planning._maint_page)):
-        head = QLabel(heading)
-        head.setStyleSheet(_SECTION_STYLE)
-        head.setAccessibleName(heading)
-        lay.addWidget(head)
-        lay.addWidget(part)
+    main.planting_years_section = years = PlantingYears(main)
+    grows, hours = planning._timeline_page, planning._maint_page
+    grows.project = lambda: main._project
+    page = Page("Over time")
+    page.sections = dict(zip(OVER_TIME, (grows, years, hours)))
+    for part in page.sections.values():
+        take_page(part)
+        page.add(part)
         part.show()             # a strip hides the page it gives up
-        page.sections[heading] = part
-    lay.addStretch()
+    page.col.addStretch(1)
+
+    def to_the_years():
+        page.ensureWidgetVisible(years, 0, 8)
+        years.years.setFocus()
+    hours.split_asked.connect(to_the_years)
+    return page
+
+
+def water_page(main) -> QWidget:
+    """Design › Water, told where the design is and how to put what it asks
+    for in the hand: *Place the downspouts* had opened Placement › Yard on the
+    downspout, and the clicks on the house that followed placed none (F469)."""
+    from src import yard_kinds, yard_overview_flow
+    page = main.planning_panel._water_page
+    page.project = lambda: main._project
+    of = {k.water: k.key for k in yard_kinds.KINDS if k.water}
+    page.place_asked.connect(
+        lambda asks: yard_overview_flow.run_action(main, f"draw:{of[asks]}"))
     return page
 
 
@@ -170,7 +181,7 @@ def arrange(main) -> list:
     design._tabs.insertTab(1, main.on_this_design, "Planted")
     over_time = over_time_page(main)
     design._tabs.addTab(over_time, "Over time")
-    move_page(planning._water_page, design._tabs, design._tabs.count())
+    move_page(water_page(main), design._tabs, design._tabs.count())
     design._over_time_page = over_time
     design._tabs.setCurrentIndex(0)
     # Overview first (V3.27, OV-2).
@@ -179,7 +190,9 @@ def arrange(main) -> list:
     # Effort and Water fill themselves when on screen (src/live_refresh.py);
     # they are on screen in Design now.
     planning._live.move_to(design, design._tabs, {
-        over_time: planning._calc_maintenance,
+        over_time: lambda: (planning._timeline_page.refresh(),
+                            main.planting_years_section.refresh(),
+                            planning._calc_maintenance()),
         planning._water_page: planning._calc_water,
     })
     # Every page of Planning has gone: the panel stays, unseen, as the owner

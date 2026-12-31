@@ -38,11 +38,13 @@ class AreaFillController:
         if matrix:
             records = self._matrix_records(ring, member_specs, spacing_m, jitter, rng)
         if records is None:
-            records = area_fill.plan_fill(ring, member_specs, spacing_m, jitter, rng)
+            records = area_fill.plan_fill(ring, member_specs, spacing_m,
+                                          jitter or area_fill.BY_HAND,
+                                          rng or area_fill.hand(ring))
         n = self._place_plant_records(records, poly_name=poly_name)
         if n:
             self._main.statusBar().showMessage(
-                f"Filled area — placed {n} plants"
+                f"Filled area: placed {n} plants"
                 + (" as a matrix" if matrix and records is not None else "")
                 + (f" from “{poly_name}”" if poly_name else "")
                 + ". Fine-tune by dragging or deleting.", 5000)
@@ -154,7 +156,7 @@ class AreaFillController:
         n = self._place_plant_records(records, poly_name=polyculture.get("name", ""))
         if n:
             self._main.statusBar().showMessage(
-                f"Filled area — matrix planting of “{polyculture.get('name', '')}” "
+                f"Filled area: matrix planting of “{polyculture.get('name', '')}” "
                 f"({n} plants): ground layer knit together, taller plants spaced "
                 "by type.", 5000)
         return n
@@ -196,7 +198,7 @@ class AreaFillController:
         n = self._place_plant_records(records, poly_name="Community mix")
         if n:
             self._main.statusBar().showMessage(
-                f"Filled area — matrix planting of a {len(communities)}-community "
+                f"Filled area: matrix planting of a {len(communities)}-community "
                 f"mix ({n} plants): ground layer knit together, taller plants "
                 "spaced by type.", 5000)
         return n
@@ -249,7 +251,7 @@ class AreaFillController:
 
         self._finish_fill(n_plants)
         self._main.statusBar().showMessage(
-            f"Filled area — placed {len(anchors)} “{polyculture.get('name','')}” "
+            f"Filled area: placed {len(anchors)} “{polyculture.get('name','')}” "
             f"communities ({n_plants} plants). Fine-tune by dragging or deleting.",
             5000)
         return len(anchors)
@@ -316,7 +318,7 @@ class AreaFillController:
 
         self._finish_fill(n_plants)
         self._main.statusBar().showMessage(
-            f"Filled area — placed {len(anchors)} community units from a "
+            f"Filled area: placed {len(anchors)} community units from a "
             f"{len(communities)}-community mix ({n_plants} plants).", 5000)
         return len(anchors)
 

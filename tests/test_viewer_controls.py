@@ -1,5 +1,8 @@
 """
-The shared 3D toolbar, the edit animations, the net, and split view (V2.44).
+The shared 3D toolbar, the edit animations and the net (V2.44).
+
+Split view's tests were here until V4.04, when the 3D window itself moved beside
+the map and split view went; the dock's are in ``tests/test_scene3d_dock.py``.
 
 Author's report, in four parts:
 
@@ -47,6 +50,33 @@ def _read(*parts) -> str:
     return (_ROOT.joinpath(*parts)).read_text(encoding="utf-8")
 
 
+# ── What the app's own window sends the pages ────────────────────────────────
+
+class TestThePointerThatLeaves(unittest.TestCase):
+    """F521 (V5.20). A pointer that goes off a page in the app's window is told
+    to it as ``mouseout`` and ``mouseleave``, and never as ``pointerout`` or
+    ``pointerleave``, which an ordinary browser sends as well (read in Qt 6.7,
+    off three sides of the 3D beside the map). So the plant's name and
+    *Remove*'s mark stayed at the picture's edge while a person worked on the
+    map, and no test drawn in a browser could see it."""
+
+    def test_nothing_waits_for_what_is_never_sent(self):
+        waiting = [
+            f"{p.name}: {line.strip()}"
+            for folder in ("scene3d", "map")
+            for p in sorted((_ROOT / "html" / folder).glob("*.js"))
+            for line in p.read_text(encoding="utf-8").splitlines()
+            if "pointerleave'" in line and "addEventListener" in line
+            or "pointerout'" in line and "addEventListener" in line]
+        self.assertEqual(waiting, [])
+
+    def test_the_name_and_the_mark_go_with_it(self):
+        self.assertIn("addEventListener('mouseleave', () => showTip(''))",
+                      _read("html", "scene3d", "01-core.js"))
+        self.assertIn("addEventListener('mouseleave', hideGhost)",
+                      _read("html", "scene3d", "16-editing.js"))
+
+
 # ── The toolbar ──────────────────────────────────────────────────────────────
 
 class TestTheTwoWindowsCannotDrift(unittest.TestCase):
@@ -65,7 +95,9 @@ class TestTheTwoWindowsCannotDrift(unittest.TestCase):
     def test_both_windows_agree_on_the_stored_detail_key(self):
         from src import scene3d_toolbar, scene3d_window
         self.assertEqual(scene3d_window._DETAIL_KEY, scene3d_toolbar.DETAIL_KEY)
-        self.assertEqual(scene3d_window._MAX_YEAR, scene3d_toolbar.MAX_YEAR)
+        # V4.11 (F324): one year track, time_track.YEAR_TRACK, in both.
+        for name in ("scene3d_window.py", "scene3d_toolbar.py"):
+            self.assertIn("StepSlider(time_track.YEAR_TRACK", _read("src", name))
         self.assertEqual(scene3d_window._DETAIL_LABELS,
                          scene3d_toolbar.DETAIL_LABELS)
 
@@ -94,6 +126,85 @@ class TestTheTwoWindowsCannotDrift(unittest.TestCase):
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestEscInAWildLandscape(unittest.TestCase):
+    """The hint over a walk says "Esc back to Look". In the 3D preview it did;
+    in the wild landscapes nothing listened (V5.13)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests._support import temp_db
+        temp_db()
+        from src.db.plants import init_db
+        init_db()
+        cls._app = qapp()
+
+    def test_the_walk_ends(self):
+        from unittest import mock
+        from src.map3d_widget import Map3DWidget
+        from src.reference_ecosystem_window import ReferenceEcosystemWindow
+        sent = []
+        with mock.patch.object(Map3DWidget, "run_js",
+                               lambda _self, js, *a: sent.append(js)):
+            win = ReferenceEcosystemWindow("mixedgrass_prairie")
+            self.addCleanup(win.deleteLater)
+            doors = lambda: [js.split('"')[1] for js in sent if "SetDoor(" in js]
+            self.assertTrue(win.toolbar.is_walking())
+            self.assertEqual(doors()[-1], "walk", "the page is not told that he walks")
+            del sent[:]
+            win.viewer.bridge.backToLook()
+            self.assertFalse(win.toolbar.is_walking())
+            self.assertEqual(doors(), ["look"])
+            self.assertTrue([js for js in sent if "SetWalkMode(false" in js], sent)
+            self.assertTrue(win._net_btn.isHidden())
+            del sent[:]
+            win.viewer.bridge.backToLook()           # there already
+            self.assertEqual(sent, [])
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestAPlantStandsWhereItWasPressed(unittest.TestCase):
+    """The page says a press in the metres of its scene, so the window has to
+    turn it into a place by that scene's own zero point (V5.13, F515). It went
+    by the place the window was opened with: beside the spot after a few
+    plants, and on another day kilometres off."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests._support import temp_db
+        temp_db()
+        from src.db.plants import init_db
+        init_db()
+        cls._app = qapp()
+
+    def test_in_a_landscape_opened_from_another_place(self):
+        from unittest import mock
+        from src.map3d_widget import Map3DWidget
+        from src.reference_ecosystem_window import ReferenceEcosystemWindow
+        shown = []
+
+        def at(scene):
+            return {(p["plant_id"], round(p["x"], 1), round(p["y"], 1))
+                    for p in scene["plants"]}
+        with mock.patch.object(Map3DWidget, "run_js"), mock.patch.object(
+                Map3DWidget, "apply_scene",
+                lambda _self, scene, *a, **k: shown.append(scene)):
+            # The second opens what the first saved, from another design.
+            for centre, east in (((51.05, -114.07), 0), ((53.52, -113.51), 1)):
+                win = ReferenceEcosystemWindow("aspen_parkland", center=centre)
+                self.addCleanup(win.deleteLater)
+                pid = win._current_pick()["plant_id"]
+                for x, y in ((4.5 + east, 1.5), (-3.0 + east, 6.5), (9.0, -7.0)):
+                    before = at(shown[-1])
+                    win.viewer.bridge.plantAt(x, y, 0, "")
+                    self.assertEqual(at(shown[-1]) - before, {(pid, x, y)})
+                    self.assertEqual(before - at(shown[-1]), set(),
+                                     "the others were moved by it")
+                before = at(shown[-1])
+                win.viewer.bridge.pullAt(9.0, -7.0)
+                self.assertEqual(before - at(shown[-1]), {(pid, 9.0, -7.0)})
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
 class TestTheToolbarWidget(unittest.TestCase):
 
     @classmethod
@@ -102,10 +213,22 @@ class TestTheToolbarWidget(unittest.TestCase):
 
     def test_it_reports_what_the_user_set(self):
         from src.scene3d_toolbar import Scene3DToolBar
-        tb = Scene3DToolBar(year=12)
-        self.assertEqual(tb.year(), 12)
+        tb = Scene3DToolBar(year=15)
+        self.assertEqual(tb.year(), 15)
         tb.set_year(20)
         self.assertEqual(tb.year(), 20)
+
+    def test_a_year_between_two_stops_is_the_stop_it_shows(self):
+        """V5.13 (F517): a wild landscape opened in its twelfth summer, with
+        the slider at "yr 10", and the first touch of Season set it back."""
+        from src.reference_ecosystem_window import _DEFAULT_YEAR
+        from src.scene3d_toolbar import Scene3DToolBar
+        from src.time_track import YEAR_TRACK
+        self.assertIn(_DEFAULT_YEAR, YEAR_TRACK)
+        tb = Scene3DToolBar(year=12)
+        self.assertEqual((tb.year(), tb._year_lbl.text()), (10, "yr 10"))
+        tb.set_month(9)
+        self.assertEqual((tb.year(), tb.month()), (10, 9))
 
     def test_moving_a_time_slider_asks_for_one_rebuild(self):
         """Three sliders, one `time_changed` — three separate connections to
@@ -223,9 +346,9 @@ class TestTheNamedGroups(unittest.TestCase):
     def test_lists_and_sliders_in_one_bar_agree(self):
         from src.scene3d_toolbar import Scene3DToolBar, TIME, WHEN
         bar = Scene3DToolBar(groups=(WHEN, TIME), year=5, month=7, hour=15)
-        bar._year.setValue(12)
+        bar._year.setValue(15)
         self.assertEqual(bar._lists["year"][0].currentText(),
-                         "Twelfth summer")
+                         "Fifteenth summer")
         box = bar._lists["year"][0]
         box.setCurrentIndex(box.findText("First summer"))
         bar._on_list("year")
@@ -266,12 +389,14 @@ class TestTheNamedGroups(unittest.TestCase):
         """The walk window's toolbar: nothing it had has moved."""
         from PyQt6.QtWidgets import QComboBox, QSlider
         from src.scene3d_toolbar import Scene3DToolBar
-        bar = Scene3DToolBar(year=12)
+        bar = Scene3DToolBar(year=15)
         self.assertEqual(len(bar.findChildren(QSlider)), 3)
         self.assertEqual(len(bar.findChildren(QComboBox)), 1)     # Detail
-        self.assertEqual(bar._year_lbl.text(), "yr 12")
+        self.assertEqual(bar._year_lbl.text(), "yr 15")
         bar.set_year(0)
-        self.assertEqual(bar._year_lbl.text(), "now")
+        # Year 0 is the design fully grown, said so since V4.11 ("now" was
+        # never what it meant).
+        self.assertEqual(bar._year_lbl.text(), "fully grown")
         seen = []
         bar.hour_changed.connect(seen.append)
         bar._hour.setValue(20)
@@ -308,7 +433,7 @@ class TestTheEditAnimations(unittest.TestCase):
         the animation's completion callback, not the click handler's body."""
         editing = _read("html", "scene3d", "16-editing.js")
         for call in ("animatePlant(pt.x, pt.y, send)",
-                     "animatePull(inst, send)",
+                     "animatePull(hit, send)",
                      "animateCatch(critter, send)"):
             self.assertIn(call, editing,
                           "an edit is not being animated before it is sent")
@@ -321,11 +446,12 @@ class TestTheEditAnimations(unittest.TestCase):
                          "an animation path can swallow the edit")
 
     def test_pulling_animates_the_instance_that_was_clicked(self):
-        """scenePick returns the plant *id*, which several instances of a
-        species share; pulling has to move exactly the one under the cursor."""
+        """Several instances of a species share its id; pulling has to move
+        exactly the one under the cursor, which scenePick says."""
+        self.assertIn("mesh: h.object, nth: h.instanceId",
+                      _read("html", "scene3d", "01-core.js"))
         js = self._anim()
-        self.assertIn("function pickInstance", js)
-        self.assertIn("h.instanceId", js)
+        self.assertIn("{ mesh, nth: instanceId } = hit", js)
         self.assertIn("instanceMatrix.needsUpdate", js)
 
     def test_a_caught_creature_is_released(self):
@@ -352,69 +478,6 @@ class TestTheNet(unittest.TestCase):
         editing = _read("html", "scene3d", "16-editing.js")
         self.assertIn("'net'", editing)
         self.assertIn("bridge.caught(", editing)
-
-
-# ── Split view ───────────────────────────────────────────────────────────────
-
-class TestSplitView(unittest.TestCase):
-
-    def test_it_costs_mainwindow_no_methods(self):
-        """A controller shim, like persistence and map_events — the method
-        ceiling is meaningful and 126/140 is not much headroom."""
-        app = _read("src", "app.py")
-        self.assertIn("_split_view.toggle(self, checked)", app)
-        self.assertNotIn("def _on_toggle_split", app)
-
-    def test_the_map_is_kept_in_step_from_one_place(self):
-        """Every feature mutation in the app lands in _mark_modified. Wiring
-        this per call site would miss one within a release."""
-        persistence = _read("src", "controllers", "persistence.py")
-        fn = next(n for n in ast.walk(ast.parse(persistence))
-                  if isinstance(n, ast.FunctionDef)
-                  and n.name == "_mark_modified")
-        self.assertIn("request_sync", ast.dump(fn))
-
-    def test_syncing_is_debounced(self):
-        """Dragging a plant fires an update per mouse-move, and build_scene
-        walks every feature while the viewer rebuilds every instanced mesh."""
-        src = _read("src", "controllers", "split_view.py")
-        self.assertIn("QTimer", src)
-        self.assertIn("setSingleShot(True)", src)
-
-    def test_request_sync_is_safe_when_the_split_is_closed(self):
-        """Callers must never have to ask first."""
-        from src.controllers import split_view
-
-        class _Bare:
-            pass
-        split_view.request_sync(_Bare())          # must not raise
-
-    def test_the_pane_is_lazy(self):
-        """A second QWebEngineView is real memory and a real GPU context; a
-        user who never opens the split must pay nothing."""
-        from src.controllers import split_view
-
-        class _Bare:
-            pass
-        ctl = split_view.controller(_Bare())
-        self.assertFalse(ctl.active)
-        self.assertIsNone(ctl.viewer)
-
-    def test_it_closes_the_viewer_before_deleting_it(self):
-        """close() before deleteLater(), or closeEvent never runs and the
-        widget's workers are never stopped — the V2.40 'QThread destroyed while
-        still running' abort, which surfaces in an unrelated later test."""
-        src = _read("src", "controllers", "split_view.py")
-        i_close = src.index("self.viewer.close()")
-        i_delete = src.index("self.viewer.deleteLater()")
-        self.assertLess(i_close, i_delete)
-
-    def test_learn_mode_does_not_get_it(self):
-        """Deliberate: a second view of the same place is exactly the
-        complexity the Learn door exists to remove."""
-        learn = _read("src", "learn_flow.py") + _read("src", "learn_window.py")
-        self.assertNotIn("split_view", learn)
-
 
 
 class TestTheMouseButtons(unittest.TestCase):
@@ -476,129 +539,6 @@ class TestTheMouseButtons(unittest.TestCase):
             src = _read("html", "scene3d", chunk)
             if "to look" in src:
                 self.assertIn("right-drag to look", src, chunk)
-
-@unittest.skipUnless(_HAVE_WEBENGINE, "PyQt6-WebEngine not installed")
-class TestSplitViewReparenting(unittest.TestCase):
-    """The one piece of this increment with real bugs available.
-
-    Opening the split takes the map *out* of its column, puts it in a new
-    vertical splitter, and puts the splitter back where the map was; closing
-    undoes all of that. Get the order wrong and Qt takes the map down with the
-    splitter's parent, leaving a working app with no map in it.
-
-    A real ``Map3DWidget`` is a QWebEngineView, which is slow and needs a GPU,
-    so it is stubbed — the geometry being tested is Qt layout surgery and does
-    not care what the second pane contains.
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        cls._app = qapp()
-
-    def _fake_main(self):
-        from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
-        main = QWidget()
-        col = QWidget(main)
-        lay = QVBoxLayout(col)
-        # Something above the map, like app.py's getting-started strip — so the
-        # test would catch an index assumption that only works at position 0.
-        lay.addWidget(QLabel("strip"))
-        main.map_widget = QWidget(col)
-        lay.addWidget(main.map_widget, 1)
-        main._project = {"type": "FeatureCollection", "features": []}
-        self._keep = (main, col)          # keep alive for the test's lifetime
-        return main
-
-    def _patched(self):
-        """Stand in for Map3DWidget. A real one is a QWebEngineView — slow,
-        GPU-hungry, and irrelevant: the geometry under test is Qt layout
-        surgery and does not care what the second pane contains. The stub
-        still answers the viewer API the controller uses, so a call that goes
-        missing shows up here rather than at runtime."""
-        from unittest import mock
-        from PyQt6.QtWidgets import QWidget
-        import src.map3d_widget
-
-        class _StubViewer(QWidget):
-            bridge = None
-
-            def apply_scene(self, scene):
-                self.scenes = getattr(self, "scenes", []) + [scene]
-
-            def set_wildlife(self, creatures, summary=None):
-                pass
-
-        return mock.patch.object(src.map3d_widget, "Map3DWidget", _StubViewer)
-
-    def test_opening_puts_the_map_in_a_splitter_and_keeps_it_visible(self):
-        from PyQt6.QtWidgets import QSplitter
-        from src.controllers import split_view
-        main = self._fake_main()
-        ctl = split_view.controller(main)
-        with self._patched():
-            ctl.toggle(True)
-        self.assertTrue(ctl.active)
-        self.assertIsInstance(main.map_widget.parentWidget(), QSplitter)
-        # The strip is still above it — the map went back where it was, not to
-        # the top of the column.
-        col = self._keep[1]
-        self.assertEqual(col.layout().count(), 2)
-
-    def test_closing_gives_the_map_its_column_back(self):
-        from src.controllers import split_view
-        main = self._fake_main()
-        ctl = split_view.controller(main)
-        col = self._keep[1]
-        with self._patched():
-            ctl.toggle(True)
-            ctl.toggle(False)
-        self.assertFalse(ctl.active)
-        self.assertIsNone(ctl.viewer)
-        self.assertIs(main.map_widget.parentWidget(), col)
-        self.assertEqual(col.layout().indexOf(main.map_widget), 1)
-
-    def test_it_survives_being_opened_and_closed_repeatedly(self):
-        """The reparenting is the kind of code that works once and leaks or
-        crashes on the third round."""
-        from src.controllers import split_view
-        main = self._fake_main()
-        ctl = split_view.controller(main)
-        col = self._keep[1]
-        with self._patched():
-            for _ in range(3):
-                ctl.toggle(True)
-                ctl.toggle(False)
-        self.assertIs(main.map_widget.parentWidget(), col)
-        self.assertEqual(col.layout().count(), 2)
-
-    def test_a_debounced_rebuild_that_lands_after_close_is_survivable(self):
-        """The hazard the debounce creates: a sync requested during a drag can
-        fire *after* the user closed the split, by which point the viewer is a
-        half-torn-down C++ object. An exception escaping a Qt slot calls
-        qFatal() — a process abort with no traceback, surfacing in whatever ran
-        next. This app has been bitten by exactly that twice (V2.38, V2.40)."""
-        from src.controllers import split_view
-        main = self._fake_main()
-        ctl = split_view.controller(main)
-        with self._patched():
-            ctl.toggle(True)
-            ctl.request_sync()          # a drag lands...
-            ctl.toggle(False)           # ...and the user closes the split
-            ctl._rebuild_scene()        # the timer fires anyway
-        self.assertFalse(ctl.active)
-
-    def test_toggling_to_the_state_it_is_already_in_does_nothing(self):
-        from src.controllers import split_view
-        main = self._fake_main()
-        ctl = split_view.controller(main)
-        with self._patched():
-            ctl.toggle(True)
-            viewer = ctl.viewer
-            ctl.toggle(True)
-            self.assertIs(ctl.viewer, viewer, "the pane was rebuilt")
-            ctl.toggle(False)
-            ctl.toggle(False)
-        self.assertFalse(ctl.active)
 
 
 if __name__ == "__main__":

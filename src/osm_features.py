@@ -656,8 +656,11 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
         "geometry": {"type": "Polygon", "coordinates": [coords]},
         "properties": {
             "element_type": "canopy_footprint",
+            # What it is, said at once: a design had it from its next opening
+            # (yard_upgrade), and until then nothing had a word for it (V5.13).
+            "kind": "building",
             "shape_id": f"shape_osm_{uuid.uuid4().hex[:12]}",
-            "label": item.get("label") or "Building (OSM)",
+            "label": item.get("label") or "Building",
             "shape_type": "Building (OSM)",
             "fill_color": "#8d6e63",
             "stroke_color": "#5d4037",
@@ -673,8 +676,13 @@ def _osm_building_feature(item: dict) -> Optional[dict]:
             # V3.95: a height the city's LiDAR measured, not OSM's guess.
             **({"height_measured": True} if item.get("height_measured")
                else {}),
+            # V4.17 (F331): the roof's form as the same survey saw it.
+            **{k: item[k] for k in ROOF_KEYS if item.get(k) is not None},
         },
     }
+
+
+from src.lidar_features import ROOF_KEYS  # noqa: E402  (V4.17, F331)
 
 
 def add_features_to_project(features: list[dict], project_dict: dict) -> int:
@@ -736,8 +744,7 @@ def add_features_to_project(features: list[dict], project_dict: dict) -> int:
                 _DEFAULT_TREE_RADIUS_M if etype == "existing_tree"
                 else 4.0)),
             "label": item.get("label") or (
-                "Tree (OSM)" if etype == "existing_tree"
-                else "Building (OSM)"),
+                "Tree" if etype == "existing_tree" else "Building"),
             "struct_id": etype,
             "source": item.get("source") or "osm",
         }
@@ -781,7 +788,7 @@ def bbox_with_area_note(boundary, site_config: dict,
         raw = {"north": max(lats), "south": min(lats),
                "east": max(lngs), "west": min(lngs)}
         return (pad_bbox(raw, pad_m) if pad_m > 0 else raw,
-                f"your boundary + {pad_m:.0f} m margin")
+                f"your outline + {pad_m:.0f} m margin")
     lat, lng = site_config.get("latitude"), site_config.get("longitude")
     if lat is None or lng is None:
         return None, ""
@@ -790,8 +797,8 @@ def bbox_with_area_note(boundary, site_config: dict,
     dlng = radius_m / (M_PER_DEG_LAT * cos_lat)
     return ({"north": lat + dlat, "south": lat - dlat,
              "east": lng + dlng, "west": lng - dlng},
-            f"≈{radius_m:.0f} m around the pin — draw a property boundary "
-            "to control the area")
+            f"≈{radius_m:.0f} m around the pin. Draw an outline to control "
+            "the area")
 
 
 def bbox_from_boundary_or_pin(boundary, site_config: dict,
@@ -902,7 +909,7 @@ def import_osm_result(res: Optional[dict], project_dict: dict, *,
         pass
     msg = f"Found {len(feats)} nearby; "
     if boundary and len(boundary) >= 3:
-        msg += (f"kept {len(kept)} ({n_inside} inside your boundary + "
+        msg += (f"kept {len(kept)} ({n_inside} inside your outline + "
                 f"{n_neigh} neighbour{'s' if n_neigh != 1 else ''} within "
                 f"{margin_m:.0f} m); ")
     elif area_note:
@@ -912,7 +919,7 @@ def import_osm_result(res: Optional[dict], project_dict: dict, *,
         msg += (" Click an imported outline and press Delete to drop any "
                 "you don't want.")
     elif not feats:
-        msg += (" OSM knows no buildings/trees here — anything missing can "
+        msg += (" OSM knows no buildings/trees here. Anything missing can "
                 "be drawn by hand below.")
     if from_tiles:
         msg += (" " + TILES_NOTE)

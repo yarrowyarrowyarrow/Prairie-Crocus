@@ -1,6 +1,6 @@
 ---
 name: generate-design
-description: Use when touching the Generate Design pipeline — src/llm_design.py, src/design_critic.py, src/placement_score.py, src/habitat_score.py, src/design_goals.py, src/layout.py, src/zoning.py, src/exclusion.py, the generation controller/dialog/worker, or the offline generator. Covers the rank→place→repair pipeline, scored-cell placement and layer ordering, the plan's pieces (drifts, communities, mixes), the Habitat Value Score weights and its headline-stability rule, adding a design goal, and how to test the engine directly.
+description: Use when touching Plan My Yard (the code says Generate Design) — src/llm_design.py, src/planting_rules.py (every number and rule a plan follows), src/bed_composition.py, src/sight_lines.py, src/plan_layers.py, src/plan_cover.py, src/street_band.py, src/open_ground.py, src/design_critic.py, src/placement_score.py, src/habitat_score.py, src/design_goals.py, src/layout.py, src/zoning.py, src/exclusion.py, or the generation controller/dialog/worker. Covers the rank→place→repair pipeline, what decides where a plant stands (the composer, sight lines, cover), scored-cell placement and layer ordering, the plan's pieces (drifts, communities, mixes), the Habitat Value Score weights and its headline-stability rule, adding a design goal, and how to test the engine directly.
 ---
 
 # Plan My Yard — the rule-based planner and its placement engine
@@ -22,7 +22,7 @@ app's *Plan my yard*, `python -m src.cli generate` and the MCP
 `generate_design` tool all call it. It ranks the catalogue against the yard
 (`_rank_offline_plants`, `plan_layers`), picks communities and a meadow mix
 (`_select_offline_communities`, `_offline_community_plan`,
-`_offline_plant_mix`), trims to budget (`_trim_spec_to_budget`) and hands the
+`_offline_plant_mix`), sizes them to the budget (`src/plan_budget.py`) and hands the
 pieces to the placement engine. No model and no randomness; the ground's
 heights are read over the network when they can be (cached), and the plan
 is made without them when they cannot.
@@ -36,24 +36,47 @@ module keeps its old name. Do not bring a model back into the pipeline
 without the owner: `tests/test_no_ai_in_app.py` holds that no string in
 `src/` names it.
 
+## The rules, in one place (V4.42)
+
+Every number the planner plans by lives in `src/planting_rules.py`, and every
+rule a plan follows is a sentence there (`RULES`) whose numbers are read from
+the code, written out as `docs/PLANTING_RULES.md`. The underscored names
+below (`_DENSITY_FRACTION`, `_LAYER_ORDER`, `_DRIFT_MAX`; the 65 / 15 / 20
+split is `SCORED_WEIGHTS`) are `llm_design`'s imports of them. **Add a
+planning number there, named by a rule, never at the top of `llm_design` or
+`placement_score`**: `tests/test_planting_rules.py` fails on one. After
+changing a rule, write the list again:
+`python -m src.planting_rules > docs/PLANTING_RULES.md`. A change that moves a
+number moves plans: compare plans whole before and after, as V4.42's plan
+did, not only the suite. **Offline a plan gets no heights, so no cell is
+scored at all**: patch `zoning.plan_elevation_grid` with made-up ground (a
+fine grid with a slope and a hollow; V4.42's plan says how), or the comparison
+never reaches the cell weights. Then change the number on purpose and see the
+comparison notice: a weight no plant in the cases reaches compares equal
+whatever it is.
+
 ## Pipeline in one page
 
 ```
-GUI: src/generate_design_dialog.py  (goal checkboxes, budget, wildlife
-  │                                  picker, density, match-site)
+GUI: src/generate_design_dialog.py  (where, how full by cover, front or
+  │                                  back, must-haves, budget; more with
+  │                                  the Advanced tools on)
   ▼
 src/controllers/generation.py  GenerationController.open_dialog
   │   persists goals → site_config["priorities"], hands over existing features (F5)
   ▼
-src/generate_worker.py  GenerateWorker on a QThread
+src/generate_worker.py  GenerateWorker, beside the window (qt_safety.thread_for)
   ▼
 src/llm_design.py  generate_design_offline(…)
   │ 1. zone context up front: elevation grid + wet/dry zones (src/zoning.py),
   │    keep-out areas + fill regions (src/exclusion.py), scored cell map
   │    (src/placement_score.py build_cell_env_map)
   │ 2. rank the site's plants, pick the kinds by layer, communities and a
-  │    meadow mix; budget trim BEFORE placement (_trim_spec_to_budget)
-  │ 3. split_water: water plants and pond communities wait for a drawn pond
+  │    meadow mix, all to the share of the cover the budget buys
+  │    (plan_budget.afford)
+  │ 3. split_water: water plants and pond communities wait for a drawn pond;
+  │    the ground under the yard's own leafy trees is planted by its own
+  │    rule (src/under_trees.py), which everything after it keeps out of
   │ 4. _place_within_boundary: layer-ordered (_LAYER_ORDER: trees first,
   │    groundcover last), ScoredPositioner picks best-scoring free cells,
   │    dripline bonus pulls understory to new canopy, keep-out + fill-region
@@ -71,16 +94,80 @@ placement_group_id, pattern_kind="generated", through src/project_store.py)
 Headless callers: `python -m src.cli generate` and the MCP
 `generate_design` tool call the same function (see `agent-api`).
 
+## What decides where a plant stands since V3.88
+
+Every plan composes. The sections below this one describe the engine
+underneath; for most plants the layer here decides first. Each module has a
+row in `codebase-map/modules.md` (grep it for the file name) with the numbers
+and the owner's reasons.
+
+- **How many kinds, and which**: `plan_layers.kinds_for` sizes the plan by
+  area and `plan_layers.pick` chooses the kinds by layer; `_kinds_and_aim` in
+  `src/llm_design.py` puts the two together with the plant count the cover
+  target asks for (`plan_layers.plants_for_cover`, `woody_counts`).
+- **How full**: the dialog's answer is a cover target
+  (`plan_cover.target_for`, `COVER_TARGETS`), and after placement
+  `plan_cover.fill_to_cover` adds low fillers until the plan reaches it,
+  a dozen of its ranked list at a time and down the whole of it (V5.13).
+- **Inside the lot line**: a tree or a shrub stands half its grown width in
+  from it (`src/lot_line.py`, F446), or in the middle of a bed too shallow.
+- **The shade last**: `llm_design._fit_to_shade` trades what the preview would
+  kill (`src/plan_shade.py`), and where that bares 5 points of cover or more
+  the ground is planted again by the light there is (`Light`, F448). Choosing
+  the whole planting by its shade is F382, the owner's.
+- **Berries**: *Food for people* keeps its fruit, and flowers fill what it
+  leaves, never a poisonous one (`src/plan_food.py`, F447).
+- **Depth in the bed and the backdrop**: `bed_composition.Composer`
+  (`Composer.for_plan`) knows where each bed is seen from and gives a plant a
+  target depth by its height (`fit`, `role_of`, `drift_sizes`). A composed
+  cell scores by `_COMPOSED_WEIGHTS`: ecology, depth fit, arrangement beside
+  the drifts laid, and room for the drift. Ecology still weighs most. Trees,
+  vines and water plants keep their own rules (`bed_composition.OWN_RULES`).
+- **Sight lines** (V3.89): `sight_lines.views_for` finds the paths, patios,
+  decks and lawns, `sight_lines.tallest` says how tall a plant may be at a
+  distance from one, and `Composer.blocks_view` refuses a cell where the plant
+  would block the view.
+- **The street band**: `src/street_band.py` (`Band`, `fits`, `plant_band`)
+  keeps the strip along the street low.
+- **Rust hosts**: `src/rust_hosts.py` (`part`) keeps one plan from holding
+  both junipers and saskatoons or hawthorns (spacing cannot separate them),
+  and says which it left out.
+- **What a plan leaves out** (V5.05): `src/plan_leaves_out.py`. What is rated
+  highly poisonous to people, and what each ticked box refuses, are folded into
+  `site_filters` once (`refusals`), so the pool, the repairs and the top-ups
+  search by it; a community goes in short of a plant or two, or not at all
+  (`still_itself`), and `place_polyculture(without=)` places it. **A step that
+  picks from rows instead of searching asks `rated_high` itself.** Only an
+  animal the person chose, whose young eat nothing else here, lifts the rule
+  (`needed`); nothing lifts a box. A new *leave out* goal goes in `BOXES`.
+- **What is offered at all**: nativity is the pin's region's rule
+  (`native_near`, read through `src/native_here.py`; never type a place's name
+  or read `native_to_alberta` here), the order is `src/plant_priority.py` then
+  `site_fit.locality_rank`, and a plant with no record nearby ranks level and
+  is never dropped (P9).
+- **Try another**: `src/plan_variant.py` (`rotate_runs`, `grid_phase`,
+  `seed_offset`) turns the `variant` number into a different plan that is
+  the same every time it is asked for.
+
+The 65 / 15 / 20 split described below is the path for trees, vines, water
+plants, a plant with no recorded height, a community's pockets
+(`take_best({})`, no plant: its ground then reads only the slope) and any
+plan without a composer. In three plans on made-up ground (V4.42) the pockets
+were all it placed, 2 anchors of 24 and 4 of 52, and changing the split to
+(0.45, 0.35, 0.20) moved no plant: a test that changes it proves little
+without a tree or a vine in the plan.
+
 ## Placement engine facts (the deterministic half)
 
 - The anchor pool is `grid_cells_in_boundary` at `_SPACING_M` = 6 m
   (row-major from the NW corner — see the spread rule below for why that
   ordering must never drive selection). Anchors inside keep-out circles
-  (existing trees/buildings/water, `src/exclusion.py:keepout_circles`)
+  (existing trees/buildings/water, `src/exclusion.py:keepout_areas`)
   are removed; when the user drew restoration/lawn-conversion fill
-  zones, the pool is restricted to them (`fill_regions`) — guarded so an
-  empty restriction falls back to the whole boundary rather than
-  starving placement.
+  zones, the pool is restricted to them (`fill_regions`), and a bed the
+  grid misses is searched at finer steps (`exclusion.open_spots`, F467,
+  V5.13). Nothing falls back to the whole boundary: that had planted the
+  lawn beside a narrow bed. No open ground in any bed is said in words.
 - **Anchors spread by farthest-point sampling (V2.20).** Each anchor
   after the first prefers the free cell farthest from everything
   already placed. In `ScoredPositioner.take_best` this is a 20% score
@@ -102,7 +189,8 @@ Headless callers: `python -m src.cli generate` and the MCP
   plant_type tree→0 … groundcover→6 — so canopy anchors first and a
   **dripline bonus** attracts understory into the zone around freshly
   placed trees. Stable sort keeps the ranked order within a layer.
-- `ScoredPositioner.take_best` scores every free cell **65% ecological
+- Without a composer target, `ScoredPositioner.take_best` scores every free
+  cell **65% ecological
   fit** (`src/placement_score.py:score_cell_for_plant` over the
   pre-computed `cell_env_map` — shade, moisture, slope, edge), **15%
   composition** (`aesthetic_score` — tall-north gradient, bed cohesion,
@@ -169,10 +257,16 @@ the language-model planner's revision round; it went with that planner.)
 
 Everything the planner did to the user's request is reported in
 `properties.generation_warnings` (budget trims, goal/fauna top-ups,
-unbacked goals, water plants left out for want of a pond). The GUI shows
-them in a "Design notes" dialog, sorted by `src/plan_notes.py`. **This is
+unbacked goals, water plants left out for want of a pond). The GUI opens no
+box after a plan: the bar over the map (`src/plan_bar.py`) offers *About this
+plan* (`src/plan_about.py`, beside the map, never modal), which shows the
+summary from `src/plan_notes.py` and, with the Advanced tools on, these
+warnings. **This is
 the P9 honesty channel — when your change alters or drops something the
-user asked for, append a warning; never adjust silently.**
+user asked for, append a warning; never adjust silently.** Leave it with
+`plan_notes.leave(project, message, code, **fields)`, its code in that
+module's table, and **make the reason true of this plan**: "no open ground
+left" was said of a bed a third bare, and under a spruce (V5.13, F449).
 
 ## Habitat Value Score (`src/habitat_score.py`)
 
@@ -224,16 +318,19 @@ a filter that silently matches nothing —
 - **The GUI render path is sacrosanct**: `GenerationController._render`
   places through `store_for(main).add_plant(...)` under **one**
   `placement_group_id` with `pattern_kind="generated"`, wrapped in
-  `@undoable("generate design")` — the whole design is one undo step and
+  `@undoable("plan my yard")` — the whole design is one undo step and
   deletes as a unit. Bypassing the store trips
   `tests/test_project_store.py` (see `placed-plants`).
 - **Determinism is load-bearing.** *Try another* is a different
   `variant`, the same every time it is asked for; the tests compare
   placements coordinate for coordinate.
-- **Budget trims before placement**, not after — there is deliberately
-  no "remove placed plant" API in the generator. A community that alone
-  blows the budget is dropped only when individual plants remain to
-  carry the design.
+- **The budget sizes the plan before placement** (`src/plan_budget.py`,
+  F466, V5.13): the cover, the number of kinds, the communities and the
+  street's edge are what the money buys, and `trim_spec` stays as a check of
+  what is about to be placed. What the later steps add past it (a repair, a
+  goal's plant) `keep_to` takes back out of the biggest drifts. A step that
+  adds plants asks what is left; a budget that covers the plan changes
+  nothing, to the last plant.
 - **Everything degrades**: zone context, critic evaluation, fauna
   are all wrapped in broad try/excepts that fall back to
   simpler behaviour. A bug here often *looks* like "planner works but
@@ -256,13 +353,18 @@ a filter that silently matches nothing —
 
 | Path | What |
 |---|---|
-| `src/llm_design.py` | The planner: ranking, the plan's pieces, positioners, placement, water, top-ups (~3,500 lines since V3.92, still the app's largest module; the name is from the AI planner it held until then). |
+| `src/planting_rules.py`, `docs/PLANTING_RULES.md` | Every number and rule a plan follows, in one place, and the list written from it (F23, V4.42). |
+| `src/llm_design.py` | The planner: ranking, the plan's pieces, positioners, placement, water, top-ups (the app's largest module, held at its number in `OVER_THE_LIMIT`; the name is from the AI planner it held until V3.92). |
+| `src/bed_composition.py`, `src/sight_lines.py`, `src/plan_layers.py`, `src/plan_cover.py`, `src/street_band.py`, `src/rust_hosts.py`, `src/plan_variant.py`, `src/open_ground.py` | The composition layer: what decides where a plant stands (section above). |
+| `src/plan_bar.py`, `src/plan_about.py`, `src/plan_notes.py` | What the person sees after a plan. |
 | `src/design_critic.py` | evaluate → deterministic repairs. |
 | `src/placement_score.py` | Per-cell env map + plant-fit scoring + aesthetic terms + companion-proximity checks. |
 | `src/habitat_score.py` | The 0–100 Habitat Value Score + nudges (shared GUI/critic/API). |
 | `src/design_goals.py` | The `Goal` registry (single source for dialog/CLI/offline). |
 | `src/layout.py` / `src/zoning.py` / `src/exclusion.py` | Patterns; wet/dry/shaded micro-zones; keep-out + fill regions. |
+| `src/rain_garden_planting.py`, `src/pond_planting.py`, `src/under_trees.py` | Ground planted by a rule of its own: a rain garden, a pond, under a leafy tree already there. |
 | `src/sourcing.py` | Price estimates + `trim_to_budget`. |
+| `src/plan_budget.py` | What a budget buys, and keeping to it. |
 | `src/controllers/generation.py` + `src/generate_worker.py` + `src/generate_design_dialog.py` | Qt orchestration (dialog → thread → render). |
 | `src/design_api.py` | `DesignGenerator` — the programmatic builder the facade wraps. |
 | `src/pattern_language.py`, `src/succession.py`, `src/planting_spacing.py`, `src/lawn_zones.py`, `src/conversion_plan.py`, `src/polyculture.py` | Sibling Qt-free cores the generator draws on. |
@@ -270,8 +372,9 @@ a filter that silently matches nothing —
 
 ## Testing your change
 
-Two patterns, both with a temp-DB redirect (copy the
-`tests/test_llm_design.py` header):
+Two patterns, both with a temp database: `from tests._support import temp_db`
+and call `temp_db()` before importing consumers. Do not copy a hand-rolled
+redirect from an older test module.
 
 - **The whole plan:** call `generate_design_offline(site_config=…,
   boundary=…)` and assert an invariant (inside the boundary, every plant
@@ -303,9 +406,11 @@ python3 -m unittest tests.test_llm_design tests.test_design_critic \
 # Observe a real generated design headlessly (offline path, temp output):
 python3 -m src.cli generate --goal native_only --goal pollinator \
   --lat 53.5461 --lng -113.4938 --out /tmp/gen_check.perma.geojson
-
-python3 -m unittest discover -s tests -t .   # full suite before pushing
 ```
+
+The suite: see CLAUDE.md, *Running tests*
+(`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`;
+read its `RESULT:` line).
 
 The Qt dialog/controller layer only gets offscreen smoke coverage — for
 anything user-visible in the dialog or render path, see `verify`.

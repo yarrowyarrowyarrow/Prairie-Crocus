@@ -42,6 +42,7 @@ import zlib
 from typing import Iterable, Optional
 
 from src import http_utils
+from src.geometry import join_lines
 from src.http_utils import http_get_json
 
 # PyQt6 is optional at import time so the pure-Python helpers (and tests)
@@ -97,7 +98,7 @@ _MAX_BBOX_M = 4000.0         # 4 km on a side — fits a sub-neighbourhood
 # bogus over urban Alberta terrain.
 _DESPIKE_THRESHOLD_M = 10.0
 
-# Chaikin corner-cutting iterations applied to stitched contour polylines.
+# Chaikin corner-cutting iterations applied to joined contour polylines.
 # Two iterations are enough to produce visibly organic curves without
 # noticeably distorting the contour position.
 _CHAIKIN_ITERATIONS = 2
@@ -205,7 +206,7 @@ def validate_bbox(bbox: dict, resolution_m: float) -> Optional[str]:
     """Return an error string if the bbox would be too costly, else None."""
     width_m, height_m = bbox_size_m(bbox)
     if width_m <= 0 or height_m <= 0:
-        return "Empty area — drag a rectangle on the map."
+        return "Empty area. Drag a rectangle on the map."
     if max(width_m, height_m) > _MAX_BBOX_M:
         return (
             f"Area too large ({max(width_m, height_m):.0f} m on a side). "
@@ -371,7 +372,7 @@ def lookup_point_elevation_edmonton(
             "slope_pct":   None, "slope_deg": None,
             "aspect_deg":  None, "aspect":   "—",
             "sample_m":    sample_m,
-            "source":      "City of Edmonton — 0.5 m LiDAR (offline IDW, centre only)",
+            "source":      "City of Edmonton: 0.5 m LiDAR (offline IDW, centre only)",
         }
 
     dz_dx = (e - w) / (2.0 * sample_m)
@@ -395,7 +396,7 @@ def lookup_point_elevation_edmonton(
         "aspect_deg":  aspect_deg,
         "aspect":      aspect,
         "sample_m":    sample_m,
-        "source":      "City of Edmonton — 0.5 m LiDAR (offline IDW)",
+        "source":      "City of Edmonton: 0.5 m LiDAR (offline IDW)",
     }
 
 
@@ -779,8 +780,11 @@ def marching_squares(grid: list[list[float]], levels: list[float],
 
     For each level we walk every grid cell, classify the four corners as
     above/below the level, and emit zero, one, or two short line segments
-    via the standard 16-case lookup. Segments are returned unstitched —
-    fast to render in Leaflet, simple to test.
+    via the standard 16-case lookup. Each piece's ends are named by the grid
+    edge they cross, as ``city_ground._segments`` names them, and
+    :func:`geometry.join_lines` joins the pieces into whole lines whichever
+    way each runs (V4.43, F387: joined end to start only, a ramp's one line
+    came back in 25 pieces), then Chaikin smooths them.
     """
     if not grid or not grid[0] or not levels:
         return []
@@ -797,7 +801,7 @@ def marching_squares(grid: list[list[float]], levels: list[float],
 
     out: list[dict] = []
     for level in levels:
-        segments: list[list[list[float]]] = []
+        segments: list = []
         for r in range(rows - 1):
             for c in range(cols - 1):
                 tl = grid[r][c]
@@ -828,81 +832,29 @@ def marching_squares(grid: list[list[float]], levels: list[float],
                 R = (r + interp(tr, br), c + 1)
                 B = (r + 1, c + interp(bl, br))
                 L = (r + interp(tl, bl), c)
+                at = {"T": T, "R": R, "B": B, "L": L}
+                # The edge each crossing is on: across edges even, down
+                # edges odd, each by the grid point it starts at.
+                edge = {"T": (r * cols + c) * 2,
+                        "B": ((r + 1) * cols + c) * 2,
+                        "L": (r * cols + c) * 2 + 1,
+                        "R": (r * cols + c + 1) * 2 + 1}
 
-                pairs = _MS_CASES.get(idx, ())
-                for a, b in pairs:
-                    pa = {"T": T, "R": R, "B": B, "L": L}[a]
-                    pb = {"T": T, "R": R, "B": B, "L": L}[b]
-                    seg = [
-                        [lat_at(pa[0]), lng_at(pa[1])],
-                        [lat_at(pb[0]), lng_at(pb[1])],
-                    ]
-                    segments.append(seg)
+                for a, b in _MS_CASES.get(idx, ()):
+                    pa, pb = at[a], at[b]
+                    segments.append(
+                        ((edge[a], [lat_at(pa[0]), lng_at(pa[1])]),
+                         (edge[b], [lat_at(pb[0]), lng_at(pb[1])])))
 
         if segments:
-            # Stitch cell-aligned 2-point segments into continuous polylines
-            # (so a contour that crosses 30 cells becomes 1 line, not 30
-            # disconnected ones). Then apply Chaikin corner-cutting for the
-            # organic curves the user expects from a real contour map.
-            stitched = _stitch_segments(segments)
-            smoothed = [_chaikin(line, _CHAIKIN_ITERATIONS) for line in stitched]
+            # Whole lines (a contour that crosses 30 cells is 1 line, not 30
+            # pieces), then Chaikin corner-cutting for the organic curves the
+            # user expects from a real contour map.
+            joined = join_lines(segments)
+            smoothed = [_chaikin(line, _CHAIKIN_ITERATIONS) for line in joined]
             out.append({"elevation_m": round(level, 2),
                         "segments": smoothed})
     return out
-
-
-def _stitch_segments(segments: list[list[list[float]]]) -> list[list[list[float]]]:
-    """
-    Join 2-point segments whose endpoints coincide into longer polylines.
-
-    Marching squares emits one or two short segments per grid cell; adjacent
-    cells share edge crossings so neighbouring segments meet exactly at a
-    common point. Walking the start→end / end→start chains turns the bag
-    of segments into the polylines a human would draw.
-    """
-    if not segments:
-        return []
-
-    def key(p):
-        # Endpoints from a single grid agree to floating-point exactness,
-        # but we round defensively in case of identical-up-to-the-last-bit.
-        return (round(p[0], 9), round(p[1], 9))
-
-    by_start: dict = {}
-    by_end:   dict = {}
-    for i, seg in enumerate(segments):
-        by_start.setdefault(key(seg[0]),  []).append(i)
-        by_end.setdefault(  key(seg[-1]), []).append(i)
-
-    used = [False] * len(segments)
-    polylines: list[list[list[float]]] = []
-
-    for i, seg in enumerate(segments):
-        if used[i]:
-            continue
-        used[i] = True
-        line = [list(seg[0]), list(seg[-1])]
-
-        # Extend forward: seg ending at our tail.
-        while True:
-            k = key(line[-1])
-            nxt = next((j for j in by_start.get(k, []) if not used[j]), None)
-            if nxt is None:
-                break
-            used[nxt] = True
-            line.append(list(segments[nxt][-1]))
-
-        # Extend backward: seg starting at our head.
-        while True:
-            k = key(line[0])
-            nxt = next((j for j in by_end.get(k, []) if not used[j]), None)
-            if nxt is None:
-                break
-            used[nxt] = True
-            line.insert(0, list(segments[nxt][0]))
-
-        polylines.append(line)
-    return polylines
 
 
 def _chaikin(line: list[list[float]], iterations: int) -> list[list[float]]:
@@ -982,7 +934,7 @@ _MS_CASES = {
 CONTOUR_GRID_M = 3.0
 #: What a grid read from the City's contours says it is (V3.83: read by
 #: ``site_heights`` too, which may not name the place itself).
-CONTOUR_GRID_SOURCE = "City of Edmonton — LiDAR contours"
+CONTOUR_GRID_SOURCE = "City of Edmonton: LiDAR contours"
 CONTOUR_REACH_M = 80.0
 LIDAR_GRID_M = 2.0
 COARSE_GRID_M = 15.0
@@ -1299,7 +1251,7 @@ def _slope_to_rgba(slope_pct: float) -> tuple[int, int, int, int]:
     return _SLOPE_RAMP[-1][1]
 
 
-def encode_png_rgba(rgba: bytes, width: int, height: int) -> bytes:
+def encode_png_rgba(rgba: bytes, width: int, height: int, level: int = 9) -> bytes:
     """
     Minimal PNG encoder for 8-bit RGBA. Produces IHDR + one IDAT + IEND
     so we don't need PIL or QImage in the worker thread. Filter byte 0
@@ -1320,7 +1272,7 @@ def encode_png_rgba(rgba: bytes, width: int, height: int) -> bytes:
     for y in range(height):
         raw.append(0)  # filter: None
         raw.extend(rgba[y * stride:(y + 1) * stride])
-    idat = zlib.compress(bytes(raw), 9)
+    idat = zlib.compress(bytes(raw), level)
 
     return sig + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
 
@@ -1350,12 +1302,12 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     ``want_slope_overlay``, ``force_source`` ("auto" | "edmonton" | "hrdem" |
     "openmeteo").
 
-    Elevation-source precedence (``auto``): City of Edmonton 0.5 m LiDAR inside
+    Elevation-source precedence (``auto``): a city's own bare ground where its
+    pack has a LiDAR survey (``city_ground``, V4.38, F342: the slope over a
+    hillshade and the water as dots); the City of Edmonton's 0.5 m contours inside
     the Edmonton envelope; otherwise NRCan HRDEM 1–2 m LiDAR where it covers the
-    bbox (Regina/Saskatoon/Battleford and much of the settled prairie); otherwise
-    the 30 m Copernicus DEM via Open-Meteo. Each is labelled in ``source`` and the
-    coarse-DEM honesty flag (``stats["water_dem_coarse"]``) is set only for the
-    Copernicus fallback.
+    bbox; otherwise the 30 m Copernicus DEM via Open-Meteo, the only source that
+    sets the coarse-DEM honesty flag (``stats["water_dem_coarse"]``).
     """
     # The grid follows where the heights come from (V3.78, F289): a caller
     # may still name one (the scripting API, the tests), the panel no longer
@@ -1366,6 +1318,10 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
         return {"ok": False, "error": err, "contours": [], "slope_png_bytes": None}
 
     force = options.get("force_source", "auto")
+    from src import city_ground
+    city = city_ground.generate(bbox, options) if force == "auto" else {}
+    if city.get("ok"):
+        return city
     use_edm = (force == "edmonton") or (force == "auto" and bbox_in_edmonton(bbox))
     # HRDEM (NRCan 1–2 m LiDAR) is the national equivalent of the Edmonton
     # contour pack — tried for any non-Edmonton bbox (or when forced). It is
@@ -1383,7 +1339,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     contours: list[dict] = []
     source = ""
     stats: dict = {}
-    warnings: list[str] = []
+    warnings: list[str] = list(city.get("warnings") or [])
 
     if want_contours and use_edm:
         edm = fetch_edmonton_contours(bbox, interval_m=interval_m)
@@ -1403,7 +1359,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
                  "segments":   [f["coords"]]}
                 for f in edm
             ]
-            source = "City of Edmonton — Contour Lines 3TM (0.5 m LiDAR)"
+            source = "City of Edmonton: Contour Lines 3TM (0.5 m LiDAR)"
             elevs = [c["elevation_m"] for c in contours]
             stats["min_elev"] = min(elevs)
             stats["max_elev"] = max(elevs)
@@ -1451,7 +1407,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
                 used_res = resolution_m
             if elev is None:
                 warnings.append(
-                    "Open-Meteo elevation unreachable — try again, or pick a "
+                    "Open-Meteo elevation unreachable. Try again, or pick a "
                     "smaller area."
                 )
             else:
@@ -1492,21 +1448,12 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
     water_png: Optional[bytes] = None
     water_arrows: list = []
     if want_water and elev is not None:
-        from src import hydrology
-        on, flow = elev, None
-        drawn = options.get("features") or []
-        try:
-            from src import runoff
-            if runoff.stands_on(drawn):
-                # Round the design's buildings, walls and raised beds, with
-                # the roofs' water at the downspouts: the downspouts' paths
-                # and Plan My Yard's wet ground read the same (V3.87, F297).
-                ground = runoff.ground(drawn, options.get("boundary"), elev)
-                on, flow = ground.elev, ground.flow
-        except Exception:  # noqa: BLE001 — the bare ground's routing stands
-            on, flow = elev, None
-        if flow is None:
-            flow = hydrology.flow_accumulation(elev)
+        from src import hydrology, runoff
+        # Round the design's buildings, walls and raised beds, with the roofs'
+        # water at the downspouts: the downspouts' paths and Plan My Yard's wet
+        # ground read the same (V3.87, F297).
+        on, flow = runoff.water_for(elev, options.get("features"),
+                                    options.get("boundary"))
         water_png = hydrology.water_png(on, flow)
         water_arrows = hydrology.flow_arrows(on, flow)
         stats["n_ponding"] = flow["n_ponding"]
@@ -1540,7 +1487,7 @@ def generate_terrain(bbox: dict, options: dict) -> dict:
         "slope_bbox": bbox if slope_png else None,
         "water_png_bytes": water_png,
         "water_bbox": bbox if water_png else None,
-        "water_arrows": water_arrows,
+        "water_arrows": water_arrows, "elev": elev,
         "stats": stats,
         "warnings": warnings,
         "interval_m": interval_m,
@@ -1571,16 +1518,13 @@ if _HAVE_QT:
         Run terrain generation off the UI thread.
 
             worker = TerrainWorker(bbox, options)
-            worker.moveToThread(thread)
             worker.ready.connect(on_terrain_ready)
             worker.failed.connect(on_terrain_error)
-            thread.started.connect(worker.run)
-            thread.start()
+            qt_safety.thread_for(worker, window).start()
         """
 
         ready    = pyqtSignal(dict)        # generate_terrain() result
         failed   = pyqtSignal(str)         # error message
-        finished = pyqtSignal()
 
         def __init__(self, bbox: dict, options: dict, parent=None):
             super().__init__(parent)
@@ -1590,12 +1534,13 @@ if _HAVE_QT:
         def run(self):
             try:
                 result = generate_terrain(self._bbox, self._options)
+                if result.get("ok"):
+                    from src import yard_slope  # which way the yard falls (F458)
+                    result = yard_slope.tell(result, self._options)
             except Exception as exc:
                 self.failed.emit(f"Terrain generation failed: {exc}")
-                self.finished.emit()
                 return
-            if not result.get("ok"):
-                self.failed.emit(result.get("error") or "Unknown error")
-            else:
+            if result.get("ok"):
                 self.ready.emit(result)
-            self.finished.emit()
+            else:
+                self.failed.emit(result.get("error") or "Unknown error")

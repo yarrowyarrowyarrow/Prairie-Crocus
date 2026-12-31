@@ -26,17 +26,61 @@ from __future__ import annotations
 WALK_PROVINCE = "AB"
 
 
-def build(scene: dict, *, plantable=(), province: str = "") -> dict:
+def build(scene: dict, *, plantable=(), province: str = "",
+          plant_would: bool = False) -> dict:
     """The cards for everything in ``scene``: the dossier with each animal's
     plants beyond the scene (``what_it_feeds.animal_plans``). An empty dict on
-    failure: no card is a smaller fault than a broken window."""
+    failure: no card is a smaller fault than a broken window.
+
+    ``plant_would`` is the design's window (V4.09, F335): each animal's
+    months with nothing here for it name the natives that would feed it then,
+    each one *Plant one* can put on the trowel."""
     try:
         from src.scene_dossier import build_dossier
         from src.what_it_feeds import animal_plans
         return build_dossier(scene, animal_plans=animal_plans,
-                             plantable=tuple(plantable), province=province)
+                             plantable=tuple(plantable), province=province,
+                             plant_would=plant_would)
     except Exception:      # noqa: BLE001
         return {}
+
+
+def key(scene: dict) -> tuple:
+    """What :func:`build` reads of ``scene`` (V4.23): the place and the
+    plants standing in it. A window keeps its cards until this changes. The
+    month and the hour are not in it: they changed none of 20 plant cards and
+    494 animal cards, and the design's window built all of them afresh on
+    every tick of the Season and Time sliders, about two thirds of a tick's
+    work (``docs/plans/V4.23-where-the-features-meet.md``). Nor is the year
+    since V4.45 (F383): a card read it only to mark its row of the size over
+    time, which the viewer now marks from the scene, and on the example park
+    the plants standing changed once in the Year slider's ten stops while the
+    cards were built again at every one."""
+    from src.scene_contract import standing_plants
+    origin = scene.get("origin") or {}
+    return (origin.get("lat"), origin.get("lng"),
+            frozenset((int(p["plant_id"]), p.get("common_name") or "")
+                      for p in standing_plants(scene) if p.get("plant_id")))
+
+
+#: How many sets of cards the design's window keeps (V4.38, F340): going back
+#: to one of the last four sets of plants shown (a year when some kind had
+#: gone, since V4.45) builds none. One set on the example park is about 6 MB,
+#: and builds in a tenth of a second or more.
+KEPT = 4
+
+
+def kept(store: dict, key, make) -> dict:
+    """The cards for ``key`` (:func:`key`) from ``store``, else ``make()``'s,
+    kept there unless empty and the oldest let go past :data:`KEPT`.
+    ``store`` is the window's own dict: it empties it when any card may have
+    changed under the same key (a photo came, the window opened again)."""
+    cards = store.pop(key, None) or make()
+    if cards:
+        store[key] = cards
+        while len(store) > KEPT:
+            store.pop(next(iter(store)))
+    return cards
 
 
 def plantable(win) -> set:

@@ -38,11 +38,16 @@ class DesignGenerator:
         name = (site_config or {}).get("name", "Generated Design")
         self.project = new_project(name)
         if site_config:
+            # Every setting given is a setting saved (F339, V4.38). Until then
+            # eight keys were copied and the rest the app writes dropped, the
+            # street's side and the soil's pH among them: a scripted design
+            # saved without its street, and the app then assumed south (the
+            # V4.24 park lost its street this way). ``name`` names the design.
+            import copy
             sc = self.project["properties"]["site_config"]
-            for key in ("latitude", "longitude", "area_m2", "hardiness_zone",
-                        "soil_type", "sun_exposure", "wind_exposure", "priorities"):
-                if key in site_config:
-                    sc[key] = site_config[key]
+            for key, value in site_config.items():
+                if key != "name":
+                    sc[key] = copy.deepcopy(value)
 
     def set_boundary(self, coords: list[tuple[float, float]],
                      color: str = "green") -> None:
@@ -88,8 +93,10 @@ class DesignGenerator:
         self.project["features"].append(
             plant_feature(record, quantity=quantity))
 
-    def add_polyculture(self, polyculture_id: int, center_lat: float, center_lng: float) -> None:
-        """Place a full polyculture at the given center coordinates.
+    def add_polyculture(self, polyculture_id: int, center_lat: float,
+                        center_lng: float, *, without=()) -> None:
+        """Place a full polyculture at the given center coordinates, less the
+        plants in ``without`` (their ids; V5.05, ``src/plan_leaves_out.py``).
 
         Members carry the instance's center anchor (like GUI community
         placement), so each placed community selects/deletes as one unit
@@ -102,6 +109,8 @@ class DesignGenerator:
 
         m_lat, m_lng = metres_per_deg(center_lat)
         for m in members:
+            if m["plant_id"] in without:
+                continue
             mlat = center_lat + (m.get("offset_y", 0)) / m_lat
             mlng = center_lng + (m.get("offset_x", 0)) / m_lng
             self.add_plant(m["plant_id"], mlat, mlng,

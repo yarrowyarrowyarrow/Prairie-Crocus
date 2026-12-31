@@ -23,6 +23,21 @@ So the result always says which of the two it is — measured or assumed — and
 caller prints that word. A measurement that cannot say when it is a guess is
 worse than a guess that admits it.
 
+**Which side, since V5.13 (F454).** Until then the street was whatever road lay
+nearest the middle of the lot, and its direction the way from there to that
+point. Of 40 house lots drawn at random from Edmonton's, 18 have a back lane,
+and on all 18 the lane is the nearer: the front yard, the neat edge, the
+sidewalk and the first 3D view all faced the garages. So a lot has sides
+(:func:`sides_of`), and its front is the side a street runs square past, the
+nearer and the narrower first; a lane counts only where no street is in reach.
+Measured on 570 surveyed lots in St. Albert, whose addresses say which street
+is theirs: 99 in a hundred right, 86 before. ``bearing`` is the way that side
+faces, square to it, and no longer the way to a point on the road.
+
+A person's answer is one of eight words and a lot stands as it stands, so the
+word is read as the lot's own side nearest to it (:func:`side_toward`), and
+where a recorded street runs past that side the street is the recorded one.
+
 Qt-free and network-free: roads come in as data, so every case here is testable
 without touching Overpass.
 """
@@ -32,10 +47,31 @@ from __future__ import annotations
 import math
 from typing import NamedTuple, Optional
 
-#: A road further than this from the boundary is not this property's frontage —
-#: it is the next street over. Generous enough for a deep rural lot, tight
-#: enough that a parallel back lane does not win over the actual street.
+#: A road further than this from the middle of the lot is not this property's
+#: frontage — it is the next street over. Generous enough for a deep rural lot.
 MAX_ROAD_DISTANCE_M = 60.0
+
+#: OpenStreetMap's class for a back lane, a driveway and a car park's aisle.
+LANES = ("service",)
+#: Edges of an outline that turn less than this into one another are one side:
+#: a street that bends takes the lot line with it.
+ONE_SIDE_DEG = 30.0
+#: A street is a side's own where it runs past it square, within this. The cut
+#: corner of a corner lot looks at two streets from 45 degrees and is neither's.
+SQUARE_DEG = 30.0
+#: How far off its middle a side's own street can run.
+REACH_M = 40.0
+#: Of two sides that streets run past, a lot is entered over the narrower: what
+#: a metre of a side's length counts beside a metre to its street.
+NARROW = 0.3
+#: A shorter piece of the outline than this is a jog in a line, not a side.
+LEAST_SIDE_M = 5.5
+#: How far the side a person means can stand from the word they chose.
+TOLD_DEG = 60.0
+#: How far behind a lot its own back lane runs, to the lane's middle.
+LANE_M = 12.0
+#: And the longest a cut corner is, which nobody means.
+CUT_CORNER_M = 10.0
 
 #: Compass names for the eight sectors, used when reporting which edge it is.
 _COMPASS = ("north", "north-east", "east", "south-east",
@@ -46,9 +82,10 @@ _BEARINGS = {name: 45.0 * i for i, name in enumerate(_COMPASS)}
 class Frontage(NamedTuple):
     """Which way the property faces, and how confidently.
 
-    ``bearing`` is degrees clockwise from north, pointing *from* the property
-    centre *toward* the street. ``measured`` is False when this is the
-    south-edge fallback rather than a road observation.
+    ``bearing`` is degrees clockwise from north: the way the side toward the
+    street faces, square to it. ``measured`` is False when no recorded road
+    runs past that side. ``distance_m`` is from the side to the street's
+    centreline.
     """
     bearing: float
     side: str
@@ -85,64 +122,144 @@ def compass(bearing: float) -> str:
 ASSUMED = Frontage(bearing=180.0, side="south", measured=False)
 
 
-def _centroid(ring: list) -> Optional[tuple]:
-    """``(lat, lng)`` mean of a ``[[lng, lat], …]`` ring."""
-    pts = [(p[1], p[0]) for p in ring or []
-           if isinstance(p, (list, tuple)) and len(p) >= 2]
-    if not pts:
-        return None
-    return (sum(p[0] for p in pts) / len(pts),
-            sum(p[1] for p in pts) / len(pts))
+class Side(NamedTuple):
+    """One side of a lot, in metres."""
+    faces: float                    #: the way out over it, degrees from north
+    length_m: float
+    middle: tuple                   #: ``(x, y)``, halfway along it
+    cut: bool = False               #: the cut corner of a corner lot
 
 
-def _seg_nearest(pt: tuple, a: tuple, b: tuple) -> tuple:
-    """``(distance_m, (lat, lng))`` of the closest point on segment ``a``–``b``.
+def _turn(a: float, b: float) -> float:
+    """The angle between two bearings, 0 to 180."""
+    return abs((a - b + 180.0) % 360.0 - 180.0)
 
-    Returns the **projected** point, not the nearer endpoint. That distinction
-    is not academic: a residential street runs well past the lot it serves, so
-    both its endpoints can sit diagonally away from a property whose frontage is
-    dead ahead. Taking the endpoint put a due-east street at "south-east" in
-    testing — the frontage would have named the wrong edge on most real lots.
 
-    Flat-earth in the local metric, via the app's shared projection, so this
-    cannot drift from the geometry it is compared against.
-    """
-    from src.projection import metres_per_deg
+def _bearing(dx: float, dy: float) -> float:
+    return math.degrees(math.atan2(dx, dy)) % 360.0
 
-    m_lat, m_lng = metres_per_deg(pt[0])
-    ax, ay = (a[1] - pt[1]) * m_lng, (a[0] - pt[0]) * m_lat
-    bx, by = (b[1] - pt[1]) * m_lng, (b[0] - pt[0]) * m_lat
+
+def sides_of(ring_xy: Optional[list]) -> list:
+    """The sides of an outline ``[(x, y), …]`` in metres, in order round it:
+    edges that run into one another with less than :data:`ONE_SIDE_DEG` of
+    turn are one. ``[]`` for a ring with no corners."""
+    from src.geometry import signed_area
+    ring = [(float(p[0]), float(p[1])) for p in ring_xy or []]
+    ring = [p for i, p in enumerate(ring) if math.dist(p, ring[i - 1]) > 0.05]
+    n = len(ring)
+    if n < 3 or abs(signed_area(ring)) < 1.0:
+        return []
+    if signed_area(ring) < 0:
+        ring.reverse()                  # round to the left: out is to the right
+    way = [_bearing(ring[(i + 1) % n][0] - ring[i][0],
+                    ring[(i + 1) % n][1] - ring[i][1]) for i in range(n)]
+    corners = [i for i in range(n) if _turn(way[i], way[i - 1]) >= ONE_SIDE_DEG]
+    out = []
+    for a, b in zip(corners, corners[1:] + [n + corners[0]] if corners else []):
+        run = [ring[k % n] for k in range(a, b + 1)]
+        steps = [math.dist(p, q) for p, q in zip(run, run[1:])]
+        dx, dy = run[-1][0] - run[0][0], run[-1][1] - run[0][1]
+        if math.hypot(dx, dy) < 0.05:
+            continue
+        left, middle = sum(steps) / 2.0, run[0]
+        for (x0, y0), (x1, y1), step in zip(run, run[1:], steps):
+            if left <= step:
+                t = left / step
+                middle = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+                break
+            left -= step
+        out.append(Side(_bearing(dy, -dx), sum(steps), middle))
+    return [s._replace(cut=_is_cut(out, i)) for i, s in enumerate(out)]
+
+
+def _is_cut(sides: list, i: int) -> bool:
+    """Whether side ``i`` is a corner cut off, as they are where two streets
+    meet: short, between two longer sides, and turned from both."""
+    s, before, after = sides[i], sides[i - 1], sides[(i + 1) % len(sides)]
+    return (len(sides) > 4 and s.length_m <= CUT_CORNER_M
+            and min(before.length_m, after.length_m) > s.length_m
+            and all(ONE_SIDE_DEG <= _turn(s.faces, o.faces) <= 60.0
+                    for o in (before, after)))
+
+
+def side_toward(ring_xy: Optional[list], bearing: float) -> float:
+    """The way the lot's own side nearest to ``bearing`` faces: a side told as
+    one of eight words, on a lot that stands as it stands. ``bearing`` itself
+    where no side is within :data:`TOLD_DEG` of it (a corner to the street).
+
+    By the angle, and not by how long a side is: the long flank of a narrow
+    lot won over its front as soon as the lot stood turned from the compass."""
+    near = [(_turn(s.faces, bearing), -s.length_m, s.faces)
+            for s in sides_of(ring_xy) if not s.cut
+            and _turn(s.faces, bearing) <= TOLD_DEG]
+    if not near:
+        return float(bearing) % 360.0
+    least = min(near)[0]
+    return min((n for n in near if n[0] <= least + 2.0),
+               key=lambda n: n[1])[2]
+
+
+def _past(side: Side, line: list) -> tuple:
+    """``(metres, degrees off square)`` from a side's middle to the nearest
+    point of a street ``[(x, y), …]``."""
+    (px, py), best = side.middle, (float("inf"), 180.0)
+    for (ax, ay), (bx, by) in zip(line, line[1:]):
+        x, y = _nearest(px, py, ax, ay, bx, by)
+        d = math.hypot(x - px, y - py)
+        if d < best[0]:
+            best = (d, _turn(_bearing(x - px, y - py), side.faces)
+                    if d > 0.05 else 0.0)
+    return best
+
+
+def _nearest(px, py, ax, ay, bx, by) -> tuple:
+    """The nearest point on a segment, and not its nearer end: a street runs
+    well past the lot it serves, and both its ends lie off to a side."""
     dx, dy = bx - ax, by - ay
-    if dx == 0.0 and dy == 0.0:
-        t = 0.0
-    else:
-        t = max(0.0, min(1.0, (-ax * dx - ay * dy) / (dx * dx + dy * dy)))
-    nx, ny = ax + t * dx, ay + t * dy
-    # Back to lat/lng so the caller can take a bearing from it.
-    return (math.hypot(nx, ny),
-            (pt[0] + ny / (m_lat or 1.0), pt[1] + nx / (m_lng or 1.0)))
+    long = dx * dx + dy * dy
+    t = 0.0 if long == 0.0 else max(
+        0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / long))
+    return ax + t * dx, ay + t * dy
 
 
-def _bearing_to(origin: tuple, target: tuple) -> float:
-    """Degrees clockwise from north, ``origin`` → ``target``, both (lat, lng)."""
-    from src.projection import metres_per_deg
+def _front(sides: list, roads: list, reach: float = REACH_M
+           ) -> Optional[tuple]:
+    """``(side, road, metres)``: the side one of ``roads`` runs square past
+    within ``reach``, the nearer and the narrower first, or ``None``."""
+    least = min(LEAST_SIDE_M, 0.3 * max((s.length_m for s in sides),
+                                        default=0.0))
+    best = None
+    for s in sides:
+        if s.length_m < least:
+            continue
+        # A line with a jog in it is as long as its pieces together.
+        wide = sum(o.length_m for o in sides if _turn(o.faces, s.faces) < 15.0)
+        for road in roads:
+            d, off = _past(s, road["xy"])
+            if d > reach or off > SQUARE_DEG:
+                continue
+            cost = d + NARROW * wide
+            if best is None or cost < best[0]:
+                best = (cost, s, road, d)
+    return best[1:] if best else None
 
-    m_lat, m_lng = metres_per_deg(origin[0])
-    east = (target[1] - origin[1]) * m_lng
-    north = (target[0] - origin[0]) * m_lat
-    return math.degrees(math.atan2(east, north)) % 360.0
 
+def _in_metres(boundary_ring: Optional[list], roads: Optional[list]) -> tuple:
+    """``(ring, roads)`` about the lot's middle: the outline's corners as
+    ``(x, y)``, and each road with its line as ``xy``."""
+    from src.projection import Projector
 
-def _nearest_point_on_road(centre: tuple, line: list) -> tuple:
-    """``(distance_m, (lat, lng))`` of the closest point on a road line."""
-    best_d, best_pt = float("inf"), None
-    pts = [(p[1], p[0]) for p in line or []
-           if isinstance(p, (list, tuple)) and len(p) >= 2]
-    for a, b in zip(pts, pts[1:]):
-        d, pt = _seg_nearest(centre, a, b)
-        if d < best_d:
-            best_d, best_pt = d, pt
-    return (best_d, best_pt)
+    def pairs(line):
+        return [(float(p[1]), float(p[0])) for p in line or []
+                if isinstance(p, (list, tuple)) and len(p) >= 2]
+    corners = pairs(boundary_ring)
+    if len(corners) > 1 and corners[0] == corners[-1]:
+        corners = corners[:-1]                     # the closing point, twice
+    proj = Projector.for_positions(corners)
+    lines = [(road, proj.project_many(pairs(road.get("line"))))
+             for road in roads or []]
+    return (proj.project_many(corners),
+            [dict(road, xy=xy) for road, xy in lines if len(xy) >= 2])
 
 
 def frontage_from_roads(boundary_ring: list, roads: Optional[list],
@@ -155,52 +272,174 @@ def frontage_from_roads(boundary_ring: list, roads: Optional[list],
     there is no boundary, no road data, or nothing close enough — never raises,
     and never silently upgrades a guess into a measurement.
     """
-    centre = _centroid(boundary_ring)
-    if centre is None or not roads:
+    ring, lines = _in_metres(boundary_ring, roads)
+    if not ring or not lines:
         return ASSUMED
+    sides = sides_of(ring)
+    lanes = [r for r in lines if (r.get("highway") or "") in LANES]
+    for some in ([r for r in lines if r not in lanes], lanes):
+        got = _front(sides, some)
+        if got is None:
+            # None runs square past a side near by (a lot behind another, a
+            # bend): the side toward the nearest there is.
+            got = _nearest_road(ring, some, max_distance_m)
+        if got is None:
+            # Nor is one near (a house that looks out over a green): the
+            # street across it, before the lane behind.
+            got = _front(sides, some, max_distance_m)
+        if got is not None:
+            return _measured(*got)
+    return ASSUMED
 
+
+def _nearest_road(ring: list, roads: list, reach: float) -> Optional[tuple]:
+    """``(side, road, metres)`` for the road nearest the lot's middle."""
     best = None
     for road in roads:
-        line = road.get("line") or []
-        if len(line) < 2:
-            continue
-        dist, pt = _nearest_point_on_road(centre, line)
-        if pt is None or dist > max_distance_m:
-            continue
-        if best is None or dist < best[0]:
-            best = (dist, pt, road)
+        for (ax, ay), (bx, by) in zip(road["xy"], road["xy"][1:]):
+            x, y = _nearest(0.0, 0.0, ax, ay, bx, by)
+            d = math.hypot(x, y)
+            if d <= reach and (best is None or d < best[2]):
+                best = (_bearing(x, y), road, d)
     if best is None:
-        return ASSUMED
+        return None
+    return (Side(side_toward(ring, best[0]), 0.0, (0.0, 0.0)), *best[1:])
 
-    dist, pt, road = best
-    bearing = _bearing_to(centre, pt)
-    return Frontage(bearing=bearing, side=compass(bearing), measured=True,
-                    road_name=road.get("name") or "",
+
+def _measured(side: Side, road: dict, dist: float) -> Frontage:
+    return Frontage(bearing=side.faces, side=compass(side.faces),
+                    measured=True, road_name=road.get("name") or "",
                     distance_m=round(dist, 1))
 
 
-def frontage_for_project(project: dict, roads: Optional[list] = None
-                         ) -> Frontage:
+def frontage_for_project(project: dict, roads: Optional[list] = None,
+                         *, told: str = "") -> Frontage:
     """The project's frontage, from its stored roads unless some are passed in.
 
     Roads are read off the project so the answer survives offline: they are
     fetched once and kept with the design, exactly like the building footprints
     and the site's climate readings.
+
+    ``told`` is an answer the design does not hold yet (a plan being made).
+    The person's answer wins over the measured and the assumed (V3.29, PY-7):
+    they know where their street is. **An answer left as it was offered is the
+    measured one** (F454): Plan My Yard fills in what the roads say, and until
+    V5.13 pressing its button threw the street itself away and kept the word.
     """
-    told = (((project or {}).get("properties") or {}).get("site_config")
-            or {}).get("street_side") or ""
-    if told in _BEARINGS:
-        # The person's answer wins over the measured and the assumed
-        # (V3.29, PY-7): they know where their street is.
-        return Frontage(bearing=_BEARINGS[told], side=told, measured=False,
-                        told=True)
-    ring = _boundary_ring(project)
+    told = (told or (((project or {}).get("properties") or {}).get(
+        "site_config") or {}).get("street_side") or "").strip().lower()
+    ring = boundary_ring(project)
     if roads is None:
         roads = roads_in_project(project)
-    return frontage_from_roads(ring, roads)
+    seen = frontage_from_roads(ring, roads)
+    if told not in _BEARINGS:
+        if seen.measured or not ring:
+            return seen
+        return seen._replace(bearing=side_toward(_in_metres(ring, None)[0],
+                                                 seen.bearing))
+    if seen.measured and seen.side == told:
+        return seen._replace(told=True)
+    corners, lines = _in_metres(ring, roads)
+    faces = side_toward(corners, _BEARINGS[told])
+    said = Frontage(bearing=faces, side=told, measured=False, told=True)
+    # The street that runs past the side they named, if one is on record.
+    theirs = [s for s in sides_of(corners) if _turn(s.faces, faces) < 1.0]
+    got = _front(theirs, [r for r in lines
+                          if (r.get("highway") or "") not in LANES])
+    if got is None:
+        return said
+    return _measured(*got)._replace(side=told, told=True)
 
 
-def _boundary_ring(project: dict) -> list:
+def house_of(ring_xy: Optional[list], buildings_xy: list) -> Optional[list]:
+    """Which of ``buildings_xy`` (rings in metres) is the lot's own house: the
+    largest whose middle stands in the outline ``ring_xy``; where none does (a
+    back yard outlined up to its house), the one nearest to it, the larger of
+    two as near. With no outline the largest there is. ``None`` with none.
+
+    Until V5.13 (F454) two places took the largest building in the design,
+    which after *Scan this area* is a neighbour's as often as not."""
+    from src.geometry import in_ring, signed_area
+    rings = [r for r in buildings_xy or [] if len(r) >= 3]
+    if not rings:
+        return None
+
+    def size(r):
+        return abs(signed_area(r))
+    lot = [(float(p[0]), float(p[1])) for p in ring_xy or []]
+    if len(lot) < 3:
+        return max(rings, key=size)
+    inside = [r for r in rings
+              if in_ring(sum(p[0] for p in r) / len(r),
+                         sum(p[1] for p in r) / len(r), lot)]
+    if inside:
+        return max(inside, key=size)
+
+    def off(r):
+        edges = list(zip(lot, lot[1:] + lot[:1]))
+        return min(math.dist(p, _nearest(*p, *a, *b))
+                   for p in r for a, b in edges)
+    return min(rings, key=lambda r: (round(off(r)), -size(r)))
+
+
+def house_in(project: dict) -> Optional[dict]:
+    """The feature of a design that is the lot's own house
+    (:func:`house_of`), or ``None`` with no building."""
+    lot, walls = _walls(project)
+    house = house_of(lot, [ring for ring, _f in walls])
+    return next((f for ring, f in walls if ring is house), None)
+
+
+def roofs_in(project: dict) -> list:
+    """The area of each roof of the yard's own, m², the largest first (V5.13,
+    F459): the house, the garage, the shed, and not the neighbours' that a scan
+    brings for their shade. With no outline to say whose is whose, the one
+    building there is, and of several none."""
+    from src.geometry import in_ring, signed_area
+    lot, walls = _walls(project)
+    if len(lot) >= 3:
+        walls = [(ring, f) for ring, f in walls
+                 if in_ring(sum(p[0] for p in ring) / len(ring),
+                            sum(p[1] for p in ring) / len(ring), lot)]
+    elif len(walls) > 1:
+        return []
+    return sorted((abs(signed_area(ring)) for ring, _f in walls), reverse=True)
+
+
+def _walls(project: dict) -> tuple:
+    """``(the outline, [(a building's ring, its feature), …])``, in metres."""
+    from src import yard_kinds
+    from src.projection import Projector
+    walls = []
+    for f in (project or {}).get("features", []) or []:
+        if yard_kinds.is_building_footprint(f.get("properties") or {}):
+            ring = yard_kinds.footprint_ring(f)
+            if ring:
+                walls.append((ring, f))
+    if not walls:
+        return [], []
+    lng0, lat0 = walls[0][0][0][:2]
+    proj = Projector(lat0, lng0)
+
+    def metres(ring):
+        return [proj.to_xy(p[1], p[0]) for p in ring]
+    return (metres(boundary_ring(project)),
+            [(metres(ring), f) for ring, f in walls])
+
+
+def lane_behind(project: dict, front: Frontage) -> bool:
+    """Whether a recorded back lane runs past the side of the lot away from its
+    street (V5.13): what a back yard falls toward, or a gate opens on."""
+    ring, lines = _in_metres(boundary_ring(project), roads_in_project(project))
+    if not ring or not front.known:
+        return False
+    behind = [s for s in sides_of(ring) if _turn(s.faces, front.bearing) > 135.0]
+    lanes = [r for r in lines if (r.get("highway") or "") in LANES]
+    return any(d <= LANE_M and off <= SQUARE_DEG
+               for s in behind for d, off in (_past(s, r["xy"]) for r in lanes))
+
+
+def boundary_ring(project: dict) -> list:
     for f in (project or {}).get("features", []) or []:
         props = f.get("properties") or {}
         if props.get("element_type") != "property_boundary":

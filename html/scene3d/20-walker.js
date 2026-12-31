@@ -22,128 +22,151 @@
 // viewer in V2.46 (see `_loopFault` in 08-modes.js, and
 // tests/test_creature_scale.TestTheRenderLoopSurvivesItself).
 
-function makeWalker() {
-  const g = new THREE.Group();
-  const skin = _cmat('#c98d63', { flat: true });
-  const coat = _cmat('#4f6b8a', { flat: true });
-  const legM = _cmat('#3a4653', { flat: true });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.7, 8), coat);
-  torso.position.y = 1.15;
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), legM);
-  hips.scale.set(1, 0.6, 0.8); hips.position.y = 0.82;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skin);
-  head.position.y = 1.62;
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.12, 10),
-                             _cmat('#7a5a3a', { flat: true }));
-  hat.position.y = 1.74;
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12),
-                              _cmat('#7a5a3a', { flat: true }));
-  brim.position.y = 1.69;
-  g.add(torso, hips, head, hat, brim);
-  const legs = [], arms = [];
-  const legGeo = THREE.CapsuleGeometry
-    ? new THREE.CapsuleGeometry(0.075, 0.55, 3, 6)
-    : new THREE.CylinderGeometry(0.08, 0.06, 0.7, 6);
-  const armGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.55, 6);
-  for (const s of [-1, 1]) {
-    const legPivot = new THREE.Group(); legPivot.position.set(0.1 * s, 0.82, 0);
-    const leg = new THREE.Mesh(legGeo, legM); leg.position.y = -0.32;
-    legPivot.add(leg); g.add(legPivot); legs.push({ pivot: legPivot, sign: s });
-    const armPivot = new THREE.Group(); armPivot.position.set(0.26 * s, 1.42, 0);
-    const arm = new THREE.Mesh(armGeo, coat); arm.position.y = -0.28;
-    armPivot.add(arm); g.add(armPivot); arms.push({ pivot: armPivot, sign: s });
-  }
-  g.userData.legs = legs; g.userData.arms = arms;
-  // The net goes in his right hand (V2.46) — see makeNet. Hidden until the Net
-  // verb is on, so he is not permanently carrying one.
-  const rightArm = arms.find((a) => a.sign === 1);
-  if (rightArm) {
-    const net = makeNet();
-    net.visible = false;
-    rightArm.pivot.add(net);
-    g.userData.net = net;
-    g.userData.netArm = rightArm.pivot;
-    g.userData.netSwing = 0;
-  }
-  return g;
-}
+// The walker himself is 20b-gardener.js's since V4.14 (F328): `makeWalker`,
+// and `poseWalker`, his movements. This file keeps his kit: the net and what it
+// catches.
 
 // ── The net, held (V2.46) ────────────────────────────────────────────────────
 //
 // Author: *"I want to be able to … catch a bug in a net the guy holds, to make
-// it more like a game."* Until now the net was a hoop that flew in from the
+// it more like a game."* Until then the net was a hoop that flew in from the
 // camera on a click — a cursor effect, not a tool anybody was carrying.
 //
-// Built in the ARM PIVOT's frame so it swings with him for free: the walk cycle
-// already rotates that pivot, so a walking figure carries the net properly with
-// no extra code, and the catch is one more rotation on the same joint.
-//
-// Sized to a real aerial net — a 38 cm hoop on a metre of handle. That number
-// now MEANS something: since the creatures are drawn life size, an 8 cm
-// swallowtail is genuinely a fifth of the hoop it goes into.
-const NET_HOOP_R = 0.21;
+// Sized to a real aerial net: a 40 cm hoop on a metre of handle (V4.13, F329:
+// the owner's figure). That number MEANS something: since the creatures are
+// drawn life size, an 8 cm swallowtail is genuinely a fifth of the hoop.
+const NET_HOOP_R = 0.20;
+const NET_HANDLE_L = 1.0;
+// The bag is twice the hoop's width deep, as an aerial net's is: deep enough
+// that a flick of the wrist folds it over the hoop and shuts the insect in.
+const NET_BAG_L = 0.78;
 
-// A real aerial net (V2.46d). The first cut was a torus, a straight cone and a
-// stick — *"I also wonder if you can make the net look a little more
-// realistic."* The shape that reads as a butterfly net is the BAG: wide at the
-// mouth, narrowing through a belly, and closed with a soft round bottom. A
-// straight cone reads as a paper funnel, which is what it was.
+// A net that looks like a net (V4.13, F329; it was V2.46d's lathe). The
+// owner: *"The net should look like a bug net."* A screenshot showed why it
+// did not: the hoop was square to the handle, threaded on it like a ring on
+// a stick, and the bag stood straight out past it like a windsock of frosted
+// plastic. A real aerial net differs in three ways, and each is here:
 //
-// Built with a lathe so the profile is a curve rather than a bevel, plus a
-// ferrule where the hoop meets the handle — a small joint is most of what makes
-// a tool look like a tool rather than two primitives sharing a coordinate.
+//   * **The handle joins the rim.** The hoop lies in the handle's plane, its
+//     lowest point at the handle's end, with a ferrule over the joint.
+//   * **The bag hangs.** Its mouth is the hoop; it falls away on the side
+//     gravity pulls, its rings shrinking and sagging toward the ground, so a
+//     net held out forward has its bag drooping under the hoop.
+//   * **It is mesh.** A pale grid on a faint fill, drawn on a canvas: you see
+//     the weave up close and the far wall through the near one, and at a
+//     distance it mips to the white haze a net is from across a garden.
+//
+// It is made standing on the end of its handle, and hangs from his hand, so
+// that his arm carries it: 20b-gardener.js lays it in his fist so that it points
+// as NET_HELD says while his arm holds it out, and a swing is one more turn of his
+// shoulder. Gravity in its bag is worked out for that pose, at rest.
+const NET_HELD = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.05, 0, -0.18));   // out ahead of him (-z) and up, a little to the side
+const NET_GRIP_M = 0.08;                   // his fist is so far up the handle
 function makeNet() {
   const net = new THREE.Group();
   const wood = _cmat('#a1794c', { flat: true });
   const grip = _cmat('#3f4a52', { flat: true });
   const rim = new THREE.MeshStandardMaterial({ color: 0xd8dee2, roughness: 0.45,
                                                metalness: 0.55, flatShading: true });
-  // Two-sided and thin: you should see the far wall of the bag through the near
-  // one, which is the single strongest "this is gauze" cue.
-  const gauze = new THREE.MeshStandardMaterial({
-    color: 0xf4f8f0, roughness: 0.95, transparent: true, opacity: 0.26,
-    side: THREE.DoubleSide, depthWrite: false });
 
-  const HANDLE_L = 1.02;
   const handle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.014, 0.021, HANDLE_L, 8), wood);
-  handle.position.y = HANDLE_L / 2;
+    new THREE.CylinderGeometry(0.014, 0.021, NET_HANDLE_L, 8), wood);
+  handle.position.y = NET_HANDLE_L / 2;
   const butt = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.14, 8), grip);
   butt.position.y = 0.07;
   const ferrule = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.018, 0.018, 0.06, 8), rim);
-  ferrule.position.y = HANDLE_L - 0.01;
+    new THREE.CylinderGeometry(0.017, 0.017, 0.09, 8), rim);
+  ferrule.position.y = NET_HANDLE_L - 0.02;
 
+  // In the handle's plane (a torus is drawn in XY): its lowest point is the
+  // handle's end.
   const hoop = new THREE.Mesh(
-    new THREE.TorusGeometry(NET_HOOP_R, 0.009, 8, 28), rim);
-  hoop.position.y = HANDLE_L + NET_HOOP_R;
-  hoop.rotation.x = Math.PI / 2;                 // the mouth faces the way it points
-
-  // The bag profile, in the hoop's plane: mouth → belly → rounded bottom.
-  // Points are (radius, depth); depth runs away from the handle.
-  const BAG_DEPTH = 0.52;
-  const prof = [[1.00, 0.00], [0.97, 0.12], [0.88, 0.28], [0.72, 0.46],
-                [0.52, 0.64], [0.30, 0.81], [0.13, 0.93], [0.00, 1.00]];
-  const bag = new THREE.Mesh(
-    new THREE.LatheGeometry(
-      prof.map(([r, d]) => new THREE.Vector2(r * NET_HOOP_R, d * BAG_DEPTH)), 20),
-    gauze);
-  bag.position.y = hoop.position.y;
-  net.add(handle, butt, ferrule, hoop, bag);
+    new THREE.TorusGeometry(NET_HOOP_R, 0.0065, 6, 40), rim);
+  hoop.position.y = NET_HANDLE_L + NET_HOOP_R;
 
   // Held out and forward rather than shouldered: the mouth of the net is what
   // the user is aiming, so it has to be where they can see it.
-  net.position.set(0, -0.5, 0);
-  net.rotation.x = -1.05;
-  net.rotation.z = -0.18;
+  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(NET_HELD.clone().invert());
+
+  const bag = new THREE.Mesh(netBagGeometry(hoop.position, down),
+                             netMeshMaterial());
+  bag.renderOrder = 2;                 // after the solid parts, being see-through
+  net.add(handle, butt, ferrule, hoop, bag);
+  for (const o of [handle, butt, ferrule, hoop]) o.castShadow = true;
+  net.userData.bag = bag;
+  figureJoined(net, []);               // 07d-figures.js: one drawing of all but the bag, which is seen through
   return net;
+}
+
+// The bag: rings from the hoop's mouth to a closed bottom, each smaller and
+// further along the hoop's axis on gravity's side, and sagging toward
+// `down` the deeper it is. Exported for the test that measures it.
+const NET_BAG_PROFILE = [1.00, 0.995, 0.97, 0.93, 0.87, 0.79, 0.69, 0.58,
+                         0.46, 0.34, 0.22, 0.12, 0.05, 0.0];
+function netBagGeometry(centre, down) {
+  const R = NET_HOOP_R, L = NET_BAG_L, SEG = 28;
+  const axis = new THREE.Vector3(0, 0, down.z >= 0 ? 1 : -1);  // the hoop's normal
+  const sag = down.clone().sub(axis.clone().multiplyScalar(down.dot(axis)));
+  const pos = [], uv = [], idx = [];
+  const rings = NET_BAG_PROFILE.length;
+  for (let i = 0; i < rings; i++) {
+    const d = i / (rings - 1);
+    const r = R * NET_BAG_PROFILE[i];
+    // Out along the axis at first, then more and more down: a bag that
+    // hangs from its mouth, not a cone.
+    const off = axis.clone().multiplyScalar(L * (0.62 * d - 0.12 * d * d))
+      .add(sag.clone().multiplyScalar(L * 0.55 * d * d));
+    for (let k = 0; k <= SEG; k++) {
+      const a = (k / SEG) * Math.PI * 2;
+      pos.push(centre.x + off.x + r * Math.cos(a),
+               centre.y + off.y + r * Math.sin(a),
+               centre.z + off.z);
+      uv.push(k / SEG, d);
+    }
+  }
+  for (let i = 0; i < rings - 1; i++) {
+    for (let k = 0; k < SEG; k++) {
+      const a = i * (SEG + 1) + k, b = a + SEG + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// A pale grid on a faint fill: about 1.5 cm cells, the weave of a real net.
+let _netTex = null;
+function netMeshMaterial() {
+  if (!_netTex && typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    if (x) {
+      x.fillStyle = 'rgba(244,248,240,0.16)';
+      x.fillRect(0, 0, 64, 64);
+      x.fillStyle = 'rgba(250,252,248,0.9)';
+      for (let i = 0; i < 64; i += 8) { x.fillRect(i, 0, 1.5, 64); x.fillRect(0, i, 64, 1.5); }
+      _netTex = new THREE.CanvasTexture(c);
+      _netTex.wrapS = _netTex.wrapT = THREE.RepeatWrapping;
+      _netTex.repeat.set(10, 6);
+      _netTex.anisotropy = 4;
+      if (THREE.SRGBColorSpace) _netTex.colorSpace = THREE.SRGBColorSpace;
+    }
+  }
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: _netTex, roughness: 0.95, transparent: true,
+    side: THREE.DoubleSide, depthWrite: false });
 }
 
 // Show/hide the net in his hand. Safe before the walker exists — the mode can
 // be set while the window is still in the orbit view.
 function setWalkerNet(on) {
   if (!walkAvatar || !walkAvatar.userData.net) return;
-  walkAvatar.userData.net.visible = !!on;
+  walkAvatar.userData.net.visible = !!on && !(typeof benchOn === 'function' && benchOn());          // (both his hands are free on a bench)
 }
 
 function walkerHasNet() {
@@ -153,12 +176,21 @@ function walkerHasNet() {
 
 // How far he can reach with it. A creature further than this is not caught —
 // you walk up to it, which is the whole difference between a net and a click
-// (P11: the body knows things the screen does not).
-const NET_REACH_M = 3.0;
+// (P11: the body knows things the screen does not). 5 m since V4.01 (F318),
+// the owner's figure: *"The catch a bug feature is too hard and it should work
+// to catch whatever insect is nearest with say 5 meters."* It was 3 m.
+const NET_REACH_M = 5.0;
 
 // How far the LATCHED target may drift before it is genuinely gone. See
 // netTarget: the ring and the click must not be two independent queries.
-const NET_KEEP_M = 4.2;
+const NET_KEEP_M = 6.0;
+
+// What a net is for: insects (V4.01, F318). It caught the nearest creature of
+// any kind, so a chickadee in reach beat a bee, and nobody nets a bird.
+function netCatches(o) {
+  const info = o && o.userData && o.userData.critterInfo;
+  return !!(info && info.name && o.visible && INSECT_KINDS.has(info.kind));   // (07-wildlife.js)
+}
 
 function walkerCanReach(worldPos) {
   if (!walkAvatar || !worldPos) return false;
@@ -190,20 +222,92 @@ function walkerCanReach(worldPos) {
 // back in a milder form. If two creatures are in arm's reach, getting the other
 // one is not a failure — that is a net.
 function critterInReach() {
+  const n = nearestInsect();
+  return n && n.d <= NET_REACH_M ? n.o : null;
+}
+// The nearest insect out in the yard, at any distance, and how far it is from
+// the walker's hand: what the net would catch, and what a miss points to.
+function nearestInsect() {
   if (!walkAvatar || typeof wildlifeCritters === 'undefined') return null;
   let best = null, bestD = Infinity;
   for (const c of wildlifeCritters) {
     const o = c && c.obj;
-    const info = o && o.userData && o.userData.critterInfo;
-    if (!o || !info || !info.name || !o.visible) continue;
+    if (!netCatches(o)) continue;
     const dx = o.position.x - walkAvatar.position.x;
     const dz = o.position.z - walkAvatar.position.z;
     const dy = o.position.y - (walkAvatar.position.y + 1.4);
     const d2 = dx * dx + dz * dz + dy * dy;
     if (d2 < bestD) { bestD = d2; best = o; }
   }
-  if (!best || bestD > NET_REACH_M * NET_REACH_M) return null;
-  return best;
+  return best ? { o: best, d: Math.sqrt(bestD) } : null;
+}
+
+// What a swing that caught nothing says, in the 3D window (V4.01, F318): how
+// far the insect clicked on is, or the nearest one and which way, or that none
+// is out. *"Not catching anything feelings bad and like something is broken."*
+// The miss went to the main window's status bar, behind this one.
+function netMissText(aimed) {
+  const info = aimed && aimed.userData && aimed.userData.critterInfo;
+  if (info && info.name && !netCatches(aimed))
+    return '🥅 The net is for insects: the <b>' + _esc(info.name) + '</b> goes free.';
+  const n = info && info.name ? null : nearestInsect();
+  const o = n ? n.o : aimed;
+  if (!o || !walkAvatar) return '🥅 ' + (insectsOn ? 'No insect is out in the yard just now.' : INSECTS_OFF);
+  const dx = o.position.x - walkAvatar.position.x, dz = o.position.z - walkAvatar.position.z;
+  const d = n ? n.d : Math.hypot(dx, dz);
+  const arrow = _ARROWS[((Math.round((Math.atan2(dx, -dz) - walkYaw) / (Math.PI / 4)) % 8) + 8) % 8];
+  return '🥅 ' + (n ? 'Nothing within ' + NET_REACH_M + ' m. Nearest insect: ' : '')
+    + '<b>' + _esc(o.userData.critterInfo.name) + '</b>, ' + Math.max(1, Math.round(d))
+    + ' m ' + arrow + ': walk toward it until a ring appears round it, then swing.';
+}
+
+// A line in the 3D window for a few seconds, where the mode's hint is (V4.01,
+// F318); then the hint comes back. In the fly view it is the HUD's message.
+// Python's lines (a catch, a planting) arrive through window.permaSay.
+let _sayTimer = 0;
+function viewerSay(html, ms) {
+  const h = document.getElementById('bee-hint');
+  if (!h || !html) return;
+  if (beeMode) { beeMsg = html; beeMsgUntil = performance.now() + (ms || 4500); updateBeeHud(); return; }
+  h.style.display = 'block'; h.innerHTML = html;
+  clearTimeout(_sayTimer);
+  _sayTimer = setTimeout(() => {
+    if (beeMode) return;
+    if (walkMode) setWalkHintUI(true); else h.style.display = 'none';
+  }, ms || 4500);
+}
+window.permaSay = function (text) { viewerSay(_esc(String(text || ''))); };
+
+// ── Through a fence (V5.13, F445) ───────────────────────────────────────────
+//
+// A yard in town is fenced all round its back, and a fence on the map has no gate: nobody is asked where
+// theirs is. So the half of the yard where most of the planting is could not be walked into at all (a use test
+// of four Edmonton lots). No gate is drawn, for nobody said where it is; but whoever goes on walking at a fence
+// is through it in the time it takes to open one. A wall and a hedge stop him as before.
+const FENCE_OPENS_S = 0.6;
+let _fenceFor = 0, _fenceTold = false;
+// How far (x, z) is from the middle of a run of fence, and the way to it.
+function _toFence(o, x, z) {
+  const [ax, az, bx, bz] = o.seg, ex = bx - ax, ez = bz - az;
+  const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
+  const dx = ax + ex * t - x, dz = az + ez * t - z, d = Math.hypot(dx, dz) || 1e-6;
+  return { d, x: dx / d, z: dz / d };
+}
+// From walkStep, once he has been held off all that stops him. `way`: where he is walking, a unit vector, or null.
+function fenceStep(way, dt) {
+  const p = walkAvatar.position, at = [];
+  for (const o of walkObstacles) {
+    if (!o.fence) continue;
+    const to = _toFence(o, p.x, p.z), clear = o.r + _WALKER_R;
+    if (o.open) { if (to.d >= clear) o.open = false; continue; }          // he is past it: it shuts behind him
+    if (way && to.d < clear + 0.03 && way.x * to.x + way.z * to.z > 0.6) at.push(o);
+  }
+  if (!at.length) { _fenceFor = 0; return; }
+  if (!_fenceFor && !_fenceTold) viewerSay('🚪 Keep walking: you go through the fence, as by a gate.', 2500);
+  _fenceFor += dt;
+  if (_fenceFor < FENCE_OPENS_S) return;
+  for (const o of at) o.open = true;
+  _fenceFor = 0; _fenceTold = true;
 }
 
 // ── The one the ring is on, not "whatever is in reach right now" ────────────

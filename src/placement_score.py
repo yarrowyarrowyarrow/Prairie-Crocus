@@ -11,7 +11,7 @@ build_cell_env_map and reused across all plant queries in a design pass.
 Also provides companion-proximity checking: after placement, warns when
 friend pairs land too far apart or enemy pairs too close.
 
-Qt-free; no circular imports (depends only on src.db.plants and stdlib).
+Qt-free; no circular imports (its numbers are ``src.planting_rules``').
 
 Design principle P1 (living systems self-organize from generative rules, not
 top-down blueprints) and P2 (the best designs disappear into their context) —
@@ -27,7 +27,16 @@ from typing import Optional
 from src.plant_conditions import condition_tokens
 from src.projection import M_PER_DEG_LAT
 
-_SPACING_M = 6.0  # matches llm_design._SPACING_M
+# The weights and heights live in src/planting_rules.py, named by a rule
+# there (F23, V4.42); they keep their old names here.
+from src.planting_rules import (
+    ANCHOR_SPACING_M as _SPACING_M,
+    BORDER_LOW_M as LOW_HEIGHT_M,
+    BORDER_TALL_M as TALL_HEIGHT_M,
+    FIT_WEIGHTS,
+    LOOK_WEIGHTS,
+    LOOK_WEIGHTS_FLAT,
+)
 
 
 # ── Environmental snapshot for one placement cell ─────────────────────────────
@@ -247,7 +256,8 @@ def _edge_preference(uses: set, is_edge: bool) -> float:
 def score_cell_for_plant(plant: dict, cell: CellEnv) -> float:
     """Ecological fitness score (0–1) for placing plant at this cell.
 
-    Weights: shade 35%, moisture 35%, slope 15%, edge preference 15%.
+    Weights: ``FIT_WEIGHTS`` (shade, moisture, slope, edge preference;
+    ``src.planting_rules``).
     Any missing plant field defaults to a neutral 0.5 sub-score so the
     function never raises on incomplete plant dicts.
 
@@ -268,8 +278,10 @@ def score_cell_for_plant(plant: dict, cell: CellEnv) -> float:
     slope_s = _slope_suitability(plant_type, cell.slope_pct)
     edge_s = _edge_preference(uses, cell.is_edge)
 
+    w_shade, w_moist, w_slope, w_edge = FIT_WEIGHTS
     return max(0.0, min(1.0,
-        0.35 * shade_s + 0.35 * moist_s + 0.15 * slope_s + 0.15 * edge_s))
+        w_shade * shade_s + w_moist * moist_s + w_slope * slope_s
+        + w_edge * edge_s))
 
 
 #: Said when the generator had no terrain or shade for the site: the plant was
@@ -282,7 +294,7 @@ def explain_cell_for_plant(plant: dict, cell: CellEnv) -> list:
     """Why this cell, in words (F19, V3.05): the score above, read back.
 
     The light and the ground are always named, as they are what the score
-    weighs most (35% each); each says whether it suits the plant or was the
+    weighs most (``FIT_WEIGHTS``); each says whether it suits the plant or was the
     best left, so a compromise reads as one (P9). The slope and the edge are
     named only when they counted for the plant."""
     sun_tokens = condition_tokens(plant.get("sun_requirement")) or [""]
@@ -330,11 +342,11 @@ def explain_cell_for_plant(plant: dict, cell: CellEnv) -> list:
 #   * repetition rhythm — repeating a species is good design, but at a
 #     rhythmic distance, not as one mega-clump.
 #
-# Combined by ScoredPositioner at ~20% of the total score, so a strong
-# ecological signal (wrong shade/moisture) always outvotes composition.
-
-TALL_HEIGHT_M = 3.0    # mature height ≥ this → "back of border" plant
-LOW_HEIGHT_M = 1.0     # mature height < this → "front of border" plant
+# Combined by ScoredPositioner at its share of the total score
+# (``planting_rules.SCORED_WEIGHTS``), so a strong ecological signal
+# (wrong shade/moisture) always outvotes composition. A plant
+# ``TALL_HEIGHT_M`` or taller grown is a back-of-border plant, one under
+# ``LOW_HEIGHT_M`` a front-of-border one.
 
 
 def _latlng_dist_m(a: tuple, b: tuple) -> float:
@@ -397,9 +409,9 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     list of already-anchored groups as ``(lat, lng, plant_id, height_m)``
     tuples — see ``ScoredPositioner.note_anchor``.
 
-    Weights: height gradient 40%, bed cohesion 35%, repetition rhythm 25%.
-    ``gradient=False`` (V3.88) leaves the gradient out, cohesion 58% and
-    rhythm 42%: a plan whose beds know where they are seen from grades its
+    Weights: ``LOOK_WEIGHTS`` (height gradient, bed cohesion, repetition
+    rhythm). ``gradient=False`` (V3.88) leaves the gradient out, cohesion
+    and rhythm weighed by ``LOOK_WEIGHTS_FLAT``: a plan whose beds know where they are seen from grades its
     heights by that (``src/bed_composition.py``), not by north. Pass the
     plan's own group ``spacing_m``: at the 6 m default, in a bed both terms
     only pushed groups apart (the V3.88 plan).
@@ -424,8 +436,11 @@ def aesthetic_score(plant: dict, cell: tuple, *,
     r_s = _rhythm(d_same, spacing_m)
 
     if not gradient:
-        return max(0.0, min(1.0, 0.58 * c_s + 0.42 * r_s))
-    return max(0.0, min(1.0, 0.40 * h_s + 0.35 * c_s + 0.25 * r_s))
+        w_join, w_rhythm = LOOK_WEIGHTS_FLAT
+        return max(0.0, min(1.0, w_join * c_s + w_rhythm * r_s))
+    w_height, w_join, w_rhythm = LOOK_WEIGHTS
+    return max(0.0, min(1.0,
+                        w_height * h_s + w_join * c_s + w_rhythm * r_s))
 
 
 # ── Shade-tag matching against the cached zone tags ───────────────────────────
@@ -470,52 +485,64 @@ def check_shade_matches(placed_plants: list, project_key: str) -> list:
 
     ``placed_plants``: dicts with ``plant_id``/``lat``/``lng`` and optionally
     ``common_name`` and ``sun_requirement`` (looked up from the catalogue when
-    absent). One warning per plant species (deduped)."""
+    absent). One line a kind and a light, the kind with the most plants there
+    first, saying how many of its plants it is about (V5.13)."""
     if not placed_plants:
         return []
     try:
         from src.db import shade_zones
-        if not shade_zones.has_tags(project_key):
+        spots = shade_zones.Spots(project_key)
+        if not spots:
             return []
     except Exception:  # noqa: BLE001 — matching is best-effort
         return []
 
-    # Resolve sun requirement + display name per plant_id, catalogue-backed.
+    # Resolve sun requirement + display name once a kind, catalogue-backed.
+    known: dict = {}
+
     def _plant_meta(p):
         sun = p.get("sun_requirement")
         name = p.get("common_name")
         if sun is None or name is None:
-            try:
-                from src.db.plants import get_plant
-                row = get_plant(p.get("plant_id")) or {}
-                sun = sun if sun is not None else row.get("sun_requirement")
-                name = name if name is not None else row.get("common_name")
-            except Exception:  # noqa: BLE001
-                pass
+            pid = p.get("plant_id")
+            if pid not in known:
+                try:
+                    from src.db.plants import get_plant
+                    known[pid] = get_plant(pid) or {}
+                except Exception:  # noqa: BLE001
+                    known[pid] = {}
+            row = known[pid]
+            sun = sun if sun is not None else row.get("sun_requirement")
+            name = name if name is not None else row.get("common_name")
         return (sun or ""), (name or str(p.get("plant_id")))
 
-    warnings: list = []
-    seen: set = set()
+    wrong: dict = {}
+    of_kind: dict = {}
     for p in placed_plants:
         try:
             lat, lng = float(p["lat"]), float(p["lng"])
         except (KeyError, TypeError, ValueError):
             continue
         sun_req, name = _plant_meta(p)
-        tag = shade_zones.tag_at(project_key, lat, lng)
+        of_kind[p.get("plant_id")] = of_kind.get(p.get("plant_id"), 0) + 1
+        tag = spots.tag_at(lat, lng)
         if not tag or shade_tag_matches_plant(sun_req, tag):
             continue
         key = (p.get("plant_id"), tag)
-        if key in seen:
-            continue
-        seen.add(key)
-        want = _TAG_LABEL.get(sun_req, sun_req or "different light")
+        n = wrong[key][0] if key in wrong else 0
+        wrong[key] = (n + 1, name, sun_req)
+    out = []
+    for (pid, tag), (n, name, sun_req) in sorted(
+            wrong.items(), key=lambda kv: (-kv[1][0], str(kv[1][1]))):
+        want = " or ".join(_TAG_LABEL[t] for t in condition_tokens(sun_req)
+                           if t in _TAG_LABEL) or "different light"
         got = _TAG_LABEL.get(tag, tag)
-        warnings.append(
-            f"{name} wants {want} but is placed in a {got} spot — "
-            "consider moving it or choosing a shade-matched plant."
-        )
-    return warnings
+        many = of_kind[pid]
+        who = ("it stands" if many == 1 else
+               f"all {many} stand" if n == many else
+               f"{n} of {many} stand" + ("s" if n == 1 else ""))
+        out.append(f"{name} wants {want}; {who} in {got}.")
+    return out
 
 
 # ── Companion relationship graph ──────────────────────────────────────────────
@@ -621,12 +648,12 @@ def check_companion_spacing(placed_plants: list,
                 nb = names.get(other_id, "?")
                 if rel_type == "friends" and dist > combined * 3:
                     warnings.append(
-                        f"{na} and {nb} are companion plants — consider "
+                        f"{na} and {nb} are companion plants. Consider "
                         "moving them closer together."
                     )
                 elif rel_type == "enemies" and dist < combined:
                     warnings.append(
-                        f"{na} and {nb} inhibit each other — consider "
+                        f"{na} and {nb} inhibit each other. Consider "
                         "separating them further."
                     )
     return warnings

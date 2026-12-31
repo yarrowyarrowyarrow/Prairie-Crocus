@@ -54,17 +54,28 @@ class TheRules(unittest.TestCase):
         got = _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})"
                                    for n in names) + "]")
         self.assertEqual(got, [True, True, True, False, False, False])
+        # And the app's own question of it, before there is a page (V4.88,
+        # src/scene3d_early_flow.py), is the same one.
+        from src.graphics_mode import is_software
+        names += ["Swarplane 3", "WARP", "a softpipe", "Lavapipe", "SoftWare", None]
+        self.assertEqual([is_software(n) for n in names],
+                         _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})" for n in names) + "]"))
 
     def test_the_ladder_in_order_each_rung_once(self):
-        ctx = {"ratio": 1.5, "soft": True, "quality": 2}
-        got = _node(f"[A.nextRung(10, {json.dumps(ctx)}, []),"
-                    f" A.nextRung(10, {json.dumps(ctx)}, ['pixels']),"
-                    f" A.nextRung(10, {json.dumps(ctx)}, ['pixels','shadows']),"
-                    f" A.nextRung(10, {json.dumps(ctx)},"
-                    f"   ['pixels','shadows','fewer_pixels']),"
-                    f" A.nextRung(10, {json.dumps(ctx)}, A.RUNGS)]")
-        self.assertEqual(got, ["pixels", "shadows", "fewer_pixels", "detail",
-                               None])
+        ctx = {"ratio": 1.5, "soft": True, "map": 3072, "ground": True,
+               "quality": 2}
+        got = _node("[0,1,2,3,4,5,6].map((n) => A.nextRung(10, "
+                    f"{json.dumps(ctx)}, A.RUNGS.slice(0, n)))")
+        self.assertEqual(got, ["fine_shadows", "pixels", "shadows", "ground",
+                               "fewer_pixels", "detail", None])
+
+    def test_the_finer_shadow_is_the_first_to_go(self):
+        """V5.12 (F431) made the sun's shadow map two or three times as fine:
+        where that is too much for a machine it is as it was before anything
+        else is made plainer, and one that is as it was is not taken from."""
+        got = _node("[3072, 2048, 1024, 512].map((map) => A.nextRung(10, "
+                    "{ratio: 1, soft: true, map: map, ground: true, quality: 1}, []))")
+        self.assertEqual(got, ["fine_shadows", "fine_shadows", "shadows", "shadows"])
 
     def test_detail_waits_for_a_choppy_view(self):
         got = _node("[A.nextRung(18, {ratio: 0.75, soft: false, quality: 1},"
@@ -82,6 +93,55 @@ class TheRules(unittest.TestCase):
         got = _node("[A.nextRung(5, {ratio: 0.75, soft: false, quality: 0}, []),"
                     " A.nextRung(5, {ratio: 0.75, soft: false, quality: 1}, [])]")
         self.assertEqual(got, [None, "detail"])
+
+
+    def test_the_rate_is_that_of_the_middle_frame(self):
+        """Until V4.86 it was how many frames came in a while: one long wait
+        among good ones, or the loop's own limit, read as a slow computer, and
+        a yard was drawn plainer for the rest of the session on a graphics card
+        four fifths idle."""
+        good = [16.7] * 60
+        got = _node("[A.steadyFps([]), A.steadyFps([16, 17]), "
+                    f"A.steadyFps({good}), A.steadyFps({good + [900.0, 1400.0]}), "
+                    f"A.steadyFps({[33.4] * 30 + [50.0] * 20}), A.steadyFps({[70.0, 90.0, 60.0] * 9}), "
+                    "A.steadyFps(new Float32Array([40, 20, 30, 10])), A.SLOW_FPS]")
+        self.assertEqual(got[:2], [None, None], "too few to say")
+        slow = got[-1]
+        self.assertAlmostEqual(got[2], 59.9, 1)
+        self.assertEqual(got[3], got[2], "two long waits are two long waits")
+        self.assertGreater(got[4], slow, "a quiet view, unevenly drawn")
+        self.assertLess(got[5], slow, "one that is slow all the time")
+        self.assertEqual(got[6], 40.0, "the two in the middle, between them")
+
+
+class ThePictureTool(unittest.TestCase):
+    def test_a_picture_has_the_detail_it_asked_for(self):
+        """However slow the machine: on a busy one the yard's overhead view
+        came back Stylised among seventeen that were not (V4.64)."""
+        with open(_CHUNK, encoding="utf-8") as fh:
+            chunk = fh.read()
+        self.assertIn("window.permaAdaptHold = () => { state.held = true; };", chunk)
+        timer = chunk[chunk.index("setInterval(() => {"):]
+        self.assertIn("if (state.held ||", timer[:timer.index("nextRung(")])
+        page = os.path.join(os.path.dirname(_CHUNK), "..", "yard_probe.html")
+        with open(page, encoding="utf-8") as fh:
+            self.assertIn("w.permaAdaptHold()", fh.read())
+
+    def test_and_so_has_every_page_that_measures(self):
+        """V4.66's CI was red on two modules for one tree and one shrub, each
+        of which had been measured as the step down was taken. The script every
+        such page loads holds it; the page that tests the step loads another."""
+        html = os.path.join(os.path.dirname(_CHUNK), "..")
+        with open(os.path.join(html, "probe_watch.js"), encoding="utf-8") as fh:
+            self.assertIn("w.permaAdaptHold();", fh.read())
+        pages = [n for n in sorted(os.listdir(html)) if n.endswith("_probe.html")]
+        free = []
+        for name in pages:
+            with open(os.path.join(html, name), encoding="utf-8") as fh:
+                text = fh.read()
+            if "scene3d.html" in text and 'src="probe_watch.js"' not in text:
+                free.append(name)
+        self.assertEqual(free, ["graphics_probe.html"])
 
 
 def _probe(args: list, query: str) -> dict:
@@ -142,6 +202,12 @@ class DrawnInSoftware(unittest.TestCase):
         self.assertIs(self.m["in_view"], False)          # none at all
         self.assertEqual(self.m["animal"], {"ahead": True, "behind": False})
 
+    def test_a_photo_that_cannot_be_had_is_not_the_viewers_error(self):
+        # V4.44: the boot script's error listener wrote "3D viewer error:
+        # failed to load http://127.0.0.1:<port>/__image?k=..." over the
+        # picture whenever a card's photograph failed.
+        self.assertEqual(self.m["photo"], {"gone": True, "hud_kept": True})
+
     def test_the_loop_asks_it(self):
         with open(os.path.join(os.path.dirname(_CHUNK), "08-modes.js"),
                   encoding="utf-8") as fh:
@@ -162,6 +228,12 @@ class NoWebGL(unittest.TestCase):
         self.assertTrue(m["clicked_title"].startswith(
             "prairie-crocus:graphics:card:"))
         self.assertIn("map and everything else still work", m["message"])
+        # V4.44 (F388): the click is the page's listener, not an onclick the
+        # page's policy refuses; and a photograph that cannot be had takes
+        # its figure, or itself, away as its onerror used to.
+        self.assertEqual(m["inline_handlers"], 0)
+        self.assertEqual(m["gone"], {"figure": True, "picture": True,
+                                     "row_kept": True})
 
     def test_after_the_card_failed_elsewhere_it_offers_the_way_back(self):
         m = _probe(_NO_GL, "graphics=card&os=linux&undone=software")

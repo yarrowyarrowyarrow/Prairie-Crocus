@@ -10,41 +10,42 @@ MainWindow.
 
 from __future__ import annotations
 
+import os
+
 
 def on_export_order_file(main) -> None:
     """Ask where to put it, build the lines, write the CSV."""
-    from PyQt6.QtWidgets import QFileDialog, QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
 
-    from src import order_file
+    from src import export_place, order_file, plain_messages, sourcing
 
     placed = list(getattr(main, "_placed_plants", []) or [])
     if not placed:
         QMessageBox.information(
             main, "Nothing to order",
-            "Place some plants first — an order file of nothing is not much "
+            "Place some plants first. An order file of nothing is not much "
             "use to a nursery.")
         return
 
-    path, _ = QFileDialog.getSaveFileName(
-        main, "Export order file", "plant-order.csv",
-        "CSV for spreadsheets and nurseries (*.csv);;All Files (*)")
+    path = export_place.ask(
+        main, "Export order file",
+        export_place.file_name(main._project, "plant order", ".csv"),
+        "CSV for spreadsheets and nurseries (*.csv);;All Files (*)", ".csv")
     if not path:
         return
-    if not path.lower().endswith(".csv"):
-        path += ".csv"
 
     try:
         lines = order_file.build_order_lines(placed, main._project)
         order_file.write_order_file(path, lines, main._project)
-    except Exception as exc:                               # noqa: BLE001
-        QMessageBox.critical(main, "Order File Failed", str(exc))
+    except Exception:                                      # noqa: BLE001
+        plain_messages.tell_export_failed(main, os.path.basename(path))
         return
 
     qty, low, high = order_file.order_totals(lines)
-    groups = len(order_file.group_by_channel(lines))
     # Say what is in the file, not just that a file happened: the counts are
     # what tell a designer whether it is the design they meant to price.
     main.statusBar().showMessage(
-        f"Order file exported: {len(lines)} species, {qty} plants, "
-        f"{groups} sourcing channels, ${low:,.0f}–${high:,.0f} — {path}",
-        8000)
+        f"Order file saved: {qty} plant{'s' if qty != 1 else ''} of "
+        f"{len(lines)} kind{'s' if len(lines) != 1 else ''}, about "
+        f"{sourcing.about_cost(low, high)}, grouped by where to buy them: "
+        f"{path}", 8000)

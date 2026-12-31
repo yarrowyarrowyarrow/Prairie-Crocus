@@ -16,7 +16,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from tests._support import qapp, temp_db  # noqa: E402
+from tests._support import qapp, temp_db, words_on  # noqa: E402
 _TMP = temp_db("food_page.db")
 import src.db.plants as _plants_mod  # noqa: E402
 
@@ -120,151 +120,200 @@ class TestFoodPage(unittest.TestCase):
         to birds, the animals that depend on a few plants, then any animal."""
         from src.food_page import SECTIONS
         page = self._page()
-        layout = page.widget().layout()
-        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
-        heads = [w.text() for w in widgets
-                 if hasattr(w, "text") and w.text() in SECTIONS]
-        self.assertEqual(heads, list(SECTIONS))
-
-        def at(widget):
-            return layout.indexOf(widget)
-        self.assertLess(at(page._months[-1][0]), at(page._caterpillars))
-        self.assertLess(at(page._caterpillars), at(page._depends))
-        self.assertLess(at(page._depends), at(page._lookup))
+        year = page.year
+        self.assertEqual([year.year_card.title.text(),
+                          year.nest_card.title.text(),
+                          year.depends_card.title.text(),
+                          page._lookup_btn.text()], list(SECTIONS))
+        self.assertLess(year.col.indexOf(year.year_card),
+                        year.col.indexOf(year.stories))
+        self.assertLess(page.col.indexOf(year),
+                        page.col.indexOf(page._lookup_fold))
         # The look-up waits behind its heading (the owner: "be more concise").
         self.assertFalse(page._lookup.isVisibleTo(page))
         page._lookup_btn.click()
         self.assertTrue(page._lookup.isVisibleTo(page))
 
+    @staticmethod
+    def _names(shelf):
+        """The names under a shelf's photographs, or none when it is away."""
+        return [] if shelf.isHidden() else [t.name for t in shelf.grid.tiles()]
+
     def test_each_month_keeps_people_apart_and_last(self):
         page = self._page()
-        self.assertEqual(len(page._months), 12)
-        # Chokecherry fruits in August: a harvest for people, with its part,
-        # after the flowers and the fruit and in its own line.
-        import re
-        august = re.sub(r"<[^>]+>", "", page._months[7][1].text())
-        self.assertIn("To harvest: Chokecherry", august)
-        self.assertLess(august.index("Fruit:"), august.index("To harvest:"))
-        self.assertLess(august.index("To harvest:"), august.index("Look:"))
-        self.assertTrue(page._months[7][0].text().startswith("August"))
+        self.assertEqual(len(page.year.chart.months()), 12)
+        # Chokecherry fruits in August: a harvest for people, on a shelf of
+        # its own after the flowers and the fruit, and in the chart's own row.
+        page.open_month(8)
+        year = page.year
+        self.assertEqual(year.month_name.text(), "August")
+        self.assertIn("Chokecherry", self._names(year.harvest))
+        self.assertEqual(year.harvest.words.text(),
+                         f"{len(self._names(year.harvest))} to harvest")
+        col = year.year_card.col
+        self.assertLess(col.indexOf(year.flowers), col.indexOf(year._foods))
+        self.assertLess(col.indexOf(year._foods), col.indexOf(year.eating))
+        self.assertLess(col.indexOf(year.eating), col.indexOf(year.look))
+        august = year.chart.months()[7]
+        self.assertEqual(august.harvest, len(self._names(year.harvest)))
+        self.assertEqual(august.fruit, len(self._names(year.fruit)))
+        self.assertEqual(august.flowers, len(self._names(year.flowers)))
 
     def test_this_month_is_open_and_the_rest_wait(self):
         page = self._page()
+        year = page.year
         from src import through_the_year as ty
-        opened = [m for m, (button, text) in enumerate(page._months, 1)
-                  if button.isChecked()]
-        ahead = ty.next_active(ty.year(page._placed)["months"], page._now)
-        self.assertEqual(opened, [ahead])
-        # A quiet month opens the first one ahead with something in it
-        # instead, one month only.
-        page._now = 1
-        page._opened.clear()
+        ahead = ty.next_active(ty.year(page._placed)["months"], year.now)
+        self.assertEqual(year.month(), ahead)
+        self.assertEqual(year.chart.chosen(), ahead)
+        # A quiet month opens the first one ahead with something in it.
+        year.now = 1
         page.refresh()
-        opened = [m for m, (button, text) in enumerate(page._months, 1)
-                  if button.isChecked()]
-        self.assertEqual(len(opened), 1)
-        self.assertGreater(opened[0], 1)
-        self.assertIn("Flowers:", page._months[opened[0] - 1][1].text())
+        self.assertGreater(year.month(), 1)
+        self.assertTrue(self._names(year.flowers))
+        # This month pressed says that it is, and that it rests.
+        page.open_month(1)
+        self.assertEqual((year.month_name.text(), year.month_note.text()),
+                         ("January", "this month"))
+        # A month a person opens stays open through a redraw.
+        year.now = 7
+        page.open_month(8)
         page.refresh()
-        self.assertIn("(this month)", page._months[0][0].text())
-        # A month a person opens stays open, and this month stays as they
-        # left it, through a redraw.
-        page._now = 7
-        page._opened.clear()
-        page.refresh()
-        other = 8
-        page._months[other - 1][0].click()
-        page._months[page._now - 1][0].click()
-        page.refresh()
-        self.assertTrue(page._months[other - 1][0].isChecked())
-        self.assertFalse(page._months[page._now - 1][0].isChecked())
+        self.assertEqual((year.month(), year.chart.chosen()), (8, 8))
+        self.assertEqual(year.month_name.text(), "August")
+
+    def test_a_press_on_the_chart_opens_the_month(self):
+        page = self._page()
+        page.year.chart.choose(6)
+        self.assertEqual(page.year.month_name.text(), "June")
+        page.year.chart.choose(9)
+        self.assertEqual(page.year.month_name.text(), "September")
+
+    def test_a_month_somebody_pressed_is_told_and_a_redraw_is_not(self):
+        """What an open 3D view follows (F490, V5.13)."""
+        page = self._page()
+        told = []
+        page.month_opened.connect(told.append)
+        page.year.chart.choose(6)
+        page.open_month(9)                    # the Overview's chart
+        page.refresh()                        # the design changed
+        self.assertEqual(told, [6, 9])
+        page.year._year = None                # ...pressed before it is filled
+        page.open_month(4)
+        self.assertEqual(told, [6, 9, 4])
 
     def test_who_is_eating_here_names_one_species_by_its_english_name(self):
         page = self._page()
-        july = page._months[6][1].text()
-        self.assertIn("Eating here:", july)
-        self.assertNotIn("spp", july)
-        self.assertIn("recorded", page._near_note.text())
+        page.open_month(7)
+        eating = page.year.eating
+        names = self._names(eating)
+        self.assertTrue(names)
+        for name in names:
+            self.assertNotIn("spp", name)
+            self.assertNotRegex(name, r"^An? ")
+        self.assertIn("recorded", eating.words.text().lower())
+        self.assertIn("recorded", eating.why.toolTip().lower())
+        # Each says what it comes for, and from which plant.
+        for tile in eating.grid.tiles():
+            self.assertTrue(any(n in tile.note for n in
+                                ("Wild Bergamot", "Showy Milkweed",
+                                 "Chokecherry")), tile.note)
+            self.assertGreater(len(tile.note.split()), 2, tile.note)
 
     def test_the_milkweed_serves_the_monarch(self):
         page = self._page()
-        import re
-        self.assertIn("Monarch (Showy Milkweed)",
-                      re.sub(r"<[^>]+>", "", page._depends.text()))
-        self.assertIn("chickadees", page._caterpillars.text())
-        self.assertNotIn("keystone", page._caterpillars.text().lower())
+        year = page.year
+        notes = {t.name: t.note for t in year.depends.tiles()}
+        self.assertEqual(notes.get("Monarch"), "Showy Milkweed")
+        said = (year.nest_words.text() + year.nest_note.text()
+                + year.nest_card.accessibleDescription())
+        self.assertIn("chickadees", said)
+        self.assertNotIn("keystone", said.lower())
+        # An animal that a plant would bring is dashed and says which plant.
+        for t in year.depends.tiles():
+            self.assertEqual(t.faint, t.note.startswith("add "), t.name)
 
     def test_an_empty_design_says_so(self):
         page = self._page(ids=[])
+        year = page.year
         self.assertEqual(page._summary_line.text(),
                          "Place plants to see their year, and who they feed.")
-        self.assertFalse(any(b.isEnabled() for b, _t in page._months))
-        self.assertIn("Place plants", page._caterpillars.text())
+        for part in (year.chart, year.flowers, year.eating, year.stories):
+            self.assertTrue(part.isHidden())
+        self.assertTrue(page._credits.isHidden())
 
     def _busy_page(self):
-        """A design with more than four plants in flower in one month."""
+        """A design with more flowers in one month than two rows hold."""
         names = ("Fireweed", "Giant Hyssop", "Wild Bergamot", "Showy Milkweed",
-                 "Wild Raspberry", "Wild Vetch", "Smooth Aster", "Chokecherry")
-        page = self._page(ids=[self.rows[n]["id"] for n in names])
-        month = next(m for m in page._year["months"] if len(m["flowering"]) > 4)
+                 "Wild Raspberry", "Wild Vetch", "Smooth Aster", "Chokecherry",
+                 "Blanketflower", "Canada Goldenrod", "Late Goldenrod",
+                 "Prairie Crocus", "Wild Strawberry", "Smooth Blue Beardtongue")
+        page = self._page(ids=[self.rows[n]["id"] for n in names
+                               if n in self.rows])
+        page.resize(340, 700)
+        page.show()
+        for _ in range(5):
+            self._app.processEvents()
+        month = max(page.year._year["months"],
+                    key=lambda m: len(m["flowering"]))
+        page.open_month(month["month"])
+        self._app.processEvents()
         return page, month
 
     def test_plus_n_shows_the_whole_list_and_fewer_folds_it(self):
         """V3.55, the owner: "I want to be able to click the +# button to see
         the full list of plants"."""
         page, month = self._busy_page()
-        m, names = month["month"], month["flowering"]
-        text = page._months[m - 1][1].text()
-        self.assertIn(f"href='more:{m}:flowers'", text)
-        self.assertNotIn(names[-1], text)
-        page._on_link(f"more:{m}:flowers")
-        text = page._months[m - 1][1].text()
-        for name in names:
-            self.assertIn(name, text)
-        self.assertIn(f"href='less:{m}:flowers'", text)
-        page._on_link(f"less:{m}:flowers")
-        self.assertNotIn(names[-1], page._months[m - 1][1].text())
+        grid = page.year.flowers.grid
+        names = month["flowering"]
+        few = grid.shown()
+        self.assertLess(len(few), len(names))
+        self.assertEqual(page.year.flowers.words.text(),
+                         f"{len(names)} in flower")
+        more = grid.buttons()[-1]
+        self.assertEqual(more.accessibleName(),
+                         f"Show {len(names) - len(few)} more")
+        more.click()
+        self.assertEqual(sorted(grid.shown()), sorted(names))
+        fewer = grid.buttons()[-1]
+        self.assertEqual(fewer.accessibleName(), "Show fewer")
+        fewer.click()
+        self.assertEqual(grid.shown(), few)
 
     def test_a_plant_name_opens_its_page(self):
         """The owner: "click the individual plant and be brought to the read
         out of that plant"."""
-        import re
-        page, month = self._busy_page()
+        page, _month = self._busy_page()
         asked = []
         page.plant_requested.connect(asked.append)
-        text = page._months[month["month"] - 1][1].text()
-        pid = int(re.search(r"href='plant:(\d+)'", text).group(1))
-        page._on_link(f"plant:{pid}")
-        self.assertEqual(asked, [pid])
-        # The caterpillar line and the depends line name plants as links too.
-        self.assertIn("href='plant:", page._caterpillars.text())
-        self.assertIn("href='plant:", page._depends.text())
+        first = page.year.flowers.grid.buttons()[0]
+        first.click()
+        self.assertEqual(asked, [self.rows[first.tile.name]["id"]])
+        # The caterpillar plants are photographs to press as well, and under
+        # an animal the plant it is there for.
+        page.year.nest.buttons()[0].click()
+        self.assertEqual(len(asked), 2)
+        served = [t for t in page.year.depends.tiles() if t.note_key]
+        self.assertTrue(served)
+        self.assertTrue(all(t.note_key.startswith("plant:") for t in served))
 
     def test_an_animal_name_looks_it_up(self):
-        import re
-        page, month = self._busy_page()
-        text = "".join(t.text() for _b, t in page._months)
-        fid = int(re.search(r"href='animal:(\d+)'", text).group(1))
-        page._on_link(f"animal:{fid}")
+        page, _month = self._busy_page()
+        animal = page.year.eating.grid.buttons()[0]
+        fid = int(animal.tile.key.partition(":")[2])
+        animal.click()
         self.assertTrue(page._lookup.isVisibleTo(page))
         self.assertEqual(page._animal.currentData()["fid"], fid)
 
     def test_the_page_says_little(self):
         """The owner: "The Tab is still too verbose. No one will read all
-        that." What shows on arrival, July open, was about 755 words; it is
-        held under 300."""
-        import re
-        from PyQt6.QtWidgets import QAbstractButton, QLabel
+        that." (V3.55), and again with V5.03's screenshots, "overwhelming,
+        especially with text". 755 words in V3.54, 205 in V5.02; a page of
+        pictures is held to 130, the names under its photographs apart."""
         page = self._page()
-        page._now = 7
-        page._opened.clear()
+        page.year.now = 7
         page.refresh()
-        body = page.widget()
-        words = 0
-        for w in body.findChildren((QLabel, QAbstractButton)):
-            if w.isVisibleTo(body):
-                words += len(re.sub(r"<[^>]+>", " ", w.text()).split())
-        self.assertLess(words, 300)
+        self.assertLess(words_on(page.body), 130)
 
     def test_the_map_shows_the_plants_that_feed_it(self):
         page = self._page()
@@ -340,7 +389,7 @@ class TestPlantedSaysWhatEatsIt(unittest.TestCase):
             for pid in ids])
         text = panel._communities_list.item(0).text()
         first, line = text.split("\n")
-        self.assertTrue(first.startswith("Edge  — 1 instance, 2 members"))
+        self.assertTrue(first.startswith("Edge: 1 instance, 2 members"))
         n = sum(1 for a in animals_fed(ids) if a["food"])
         self.assertTrue(line.startswith("flowers "), line)
         self.assertIn(f" · food for {n} kind", line)

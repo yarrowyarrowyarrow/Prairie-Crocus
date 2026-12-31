@@ -55,9 +55,12 @@ Complex ecological order emerges from simple rules applied locally, not from top
 > **worked example** (`src/onboarding.py`, roadmap F44) follows the same discipline where it would
 > have been easiest not to: it is authored as species names plus offsets and *resolved against the
 > live catalogue* at open time, so the app's showcase design is a rule set rather than a frozen
-> file — and can never name a plant the catalogue doesn't have. The remaining gap is that the
-> placement rules themselves are still implicit in `placement_score`/`llm_design` rather than
-> declared and tweakable (F23).
+> file — and can never name a plant the catalogue doesn't have. **Since V4.42 the rules
+> themselves are declared** (F23): every number the planner plans by lives in
+> `src/planting_rules.py` with its reason, and every rule a plan follows is a sentence there
+> whose numbers are read from the code, written out for a reader as
+> [`PLANTING_RULES.md`](PLANTING_RULES.md). They are changed in one place, not per plan: a
+> plan made by a person's own rules waits on the owner's list (F380).
 
 ### 2. The best designs disappear into their context
 
@@ -136,12 +139,24 @@ Brand's shearing layers, Weaner's succession planting, Bridges' transition psych
 > the year its seasons** (F263): a building had shaded as a circle out to its farthest corner,
 > with every plant inside the circle standing "under" it, and a wildflower as an evergreen would,
 > all year. On the review lot 136 of 365 plants were "lost to shade" by the fifth summer and 14
-> are once a building casts its real outline and a herb gets a deciduous crown's break. What is
-> lost is now said where, which plants and by what, in the picture
-> ([`scene_timeline.py`](../src/scene_timeline.py)), and it was naming the cause that found the
-> faults. The month is drawn from the region's frost dates
+> are once a building casts its real outline and a herb gets a deciduous crown's break. **V5.13
+> took out a third** (F492): every plant tagged early in succession had died between its fourth
+> and eighth summer, Fireweed among them, and only the annuals and biennials do. What the years
+> took was said in the picture, bed by bed, from V3.46; the owner took that out in V5.13 as
+> clutter (F498), and View › Growth Snapshots still draws the ones lost, faint. The month is
+> drawn from the region's frost dates
 > ([`scene_season.py`](../src/scene_season.py)): herbs come up through April and May and stand
 > as dry stems from October through the snow, and a shrub drops its leaves when a tree does.
+> **V4.37 ended the install day** (F378): until then every plant of a design went in at once, a
+> 2,147-plant park included. [`planting_years.py`](../src/planting_years.py) gives each plant and
+> bed the year it goes in (what is built and every tree first, then place by place, the slowest to
+> grow in first), a person moves anything between years, and the preview holds only what is in the
+> ground by the slider's year. The hours of work still read one year.
+> **V4.99 slowed the trees down** (F407): one had been its full height times a curve that ended at
+> the catalogue's years, a poplar 6.5 m tall on planting day and a 25 m spruce grown in 25 years.
+> [`woody_growth.py`](../src/woody_growth.py) starts a tree or a shrub as a nursery sells it and has
+> a tree stand, twenty years on, where the USDA and the planting guides of Montana and Alberta say;
+> its page gives the height, the range and who says so.
 > **State: strong.**
 
 ### 5. Perception is constructed, not received
@@ -190,15 +205,19 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > why the generator put it there, in the terms of the score that chose the spot or the rule that
 > placed it (`src/why_here.py`, roadmap F19). Until then the generator's reasoning was computed
 > for every cell and thrown away.
+> Since V4.38 the Slope page draws a city's own bare ground where its pack has the survey
+> (`src/city_ground.py`, F342): the slope over a relief shading that shows a lawn's 2 or 3%, and
+> the water as dots that grow where it gathers, cyan where it stands, so the water a lot sheds is
+> seen at the scale of a bed, not a neighbourhood.
 > **State: strong** — site forces, seasonality, the real site, winter snow microsites, a single
 > bee's world, the food web itself, active recall, a guided course, a presentable tour and now the
 > catalogue as a reference work are all made visible. What is *not* yet visible is the thing the
 > eye judges first: the app can show you what a design **means** far better than it can show you
 > what it will **look like**. The 3D preview resolves 434 species into ~75 distinguishable looks
-> (`docs/archive/SPRITE_AUDIT.md`), and 111 of 434 species have no photograph at all while the named
-> photo-slot table (F70) ships empty — the directory now makes that gap *visible* rather than
-> merely true, which is the honest first step toward closing it (roadmap F63–F74 in
-> [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md)).
+> (`docs/archive/SPRITE_AUDIT.md`). **Photographs are the part that has closed**: 111 of 434 species
+> had none when this was written and the photo-slot table (F70) was empty; every one of the 424 has
+> one since V5.24 (F545), and since V5.10 a plant and a community are chosen from their photographs
+> ([`list_photos.py`](../src/list_photos.py), F414).
 
 ### 6. Conventional value metrics miss ecological value
 
@@ -262,7 +281,9 @@ Kintsugi philosophy, Cradle to Cradle design, regenerative landscaping, and myco
 > each downspout's water is followed over the ground on the City's LiDAR heights
 > (`src/runoff.py`, `src/site_heights.py`), a rain garden is offered where it runs, and a rain
 > garden is planted with what takes a soaking and dry weeks (`src/rain_garden_planting.py`), not
-> kept out of. **State: strong.**
+> kept out of. Since V5.13 (F463) so is the ground under a leafy tree already in the yard
+> (`src/under_trees.py`): low woodland plants between its roots, where the caterpillars it feeds
+> drop to pupate. **State: strong.**
 
 ### 9. Uncertainty is a feature, not a bug
 
@@ -361,7 +382,9 @@ Knowledge lives in hands, soil, wind, and direct observation — not only in abs
 > metrics** (`src/snow.py`) that model snow's insulation (cover-days, freeze–thaw, chinook thaw,
 > rain-on-snow) into honest, design-for-the-bad-year guidance; and the **phenology dashboard's
 > "go check outside" prompt** (`src/phenology.py`, roadmap F51) that turns each month's prediction
-> into a standing invitation to walk the ground and confirm it ("is it early, late, on time?").
+> into a standing invitation to walk the ground and confirm it ("is it early, late, on time?");
+> and in the 3D view a bench is sat on and looked out from, at the height of a person's eyes
+> ([`20d-bench.js`](../html/scene3d/20d-bench.js), F406).
 > **State: strong (was a gap)** — the app now *fetches* site data, *hands the user a field plan*,
 > *captures their own on-site observation*, *reads the winter the plants will actually face*, and
 > *sends the user out to verify its predictions*. V2.31 finished the artifact that goes outside:
@@ -372,7 +395,10 @@ Knowledge lives in hands, soil, wind, and direct observation — not only in abs
 > screenshot is unusable in a yard with a tape measure, and a keyed plan at a stated scale is what
 > you can lay out from. V3.05 printed the walk itself: Field Notes' ten questions on one page with
 > room to write (`src/field_sheet_flow.py`, roadmap F32), alone or as the design PDF's first job,
-> so the questions only the ground can answer no longer need a laptop carried into the yard. The
+> so the questions only the ground can answer no longer need a laptop carried into the yard. Since
+> V5.11 the whole plan is written to be read there: no type under 9 points, a photograph of each
+> plant to buy, and every bed drawn large on its own, measured from its own corner, with each plant
+> found by its number ([`planting_places.py`](../src/planting_places.py), F415). The
 > remaining reach: pinning individual observations to map points and feeding them back into
 > generation as soft constraints (the "pinned" slice of F6).
 
@@ -414,9 +440,9 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > revisited, and revisiting is the whole of stewardship. Naming the ceremony around the work
 > as part of whether the work happens is the same argument as the one about beauty; docent mode
 > ([`docent.py`](../src/docent.py)) exists explicitly to present a design to *"a neighbour, an
-> HOA board, a class"*; the lawn counterfactual is an argument aimed at a sceptic; and the
-> presentation still ([`presentation_still.py`](../src/presentation_still.py), F69) is the
-> first artefact the user can actually hand to the person whose agreement they need — including
+> HOA board, a class"*; the lawn counterfactual is an argument aimed at a sceptic; and a
+> picture of the 3D ([`scene3d_picture_flow.py`](../src/scene3d_picture_flow.py), F69; of the
+> view one has found oneself since V5.13, F485) is the first artefact the user can actually hand to the person whose agreement they need — including
 > a sidewalk camera at eye height, which is the view that decides whether a planting gets a
 > complaint or a question about where to buy the seeds. **Until V2.94 that eye-height view drew
 > every tree crown more than half near-black** (F186): leaves now let light through
@@ -424,10 +450,15 @@ Adopted in V2.33, on the owner's decision, from the proposal in [`ROADMAP_NEXT.m
 > its undersides. **Until V3.44 a homeowner could not reach that view at all**: the 3D preview
 > was behind the Advanced tools. It opens now from the Overview's street item and from the line
 > above the map after a plan, on the fifth summer, from where a neighbour stands
-> ([`scene3d_stops.py`](../src/scene3d_stops.py), F261). **Until V3.45 that picture was plants
+> ([`scene3d_stops.py`](../src/scene3d_stops.py), F261). **Until V4.03 flying as a bee, the
+> part people get excited about, was still behind them**: the window is three doors now, Look,
+> Walk and Fly, the same for everyone, and the Fly door's list starts with the bees and
+> butterflies recorded near the yard that its plants are recorded as food for
+> ([`scene3d_doors_flow.py`](../src/scene3d_doors_flow.py), F327).
+> **Until V3.45 that picture was plants
 > on one meadow running to the horizon**: the bed, the lawn, the path and the house's roof are
 > drawn now, and what nobody recorded (the ground outside the outline, a street whose side is only
-> assumed) is left pale or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until
+> assumed) is a quiet lawn that claims nothing, or left out ([`scene_site.py`](../src/scene_site.py), F262). **Until
 > V3.88 a plan's heights had no relation to where it is seen from** (a rank correlation of
 > about 0, two in five plants 90 cm or taller): every plan is graded now from the side a person
 > stands on, low plants in front and tall ones a few of many

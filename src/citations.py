@@ -16,13 +16,15 @@ formats a key into a citation a reader can take to a library.
 
 Two honesty rules it enforces at the render layer:
 
-* **A placeholder is never rendered as a citation.** ``NOT_A_WORK`` entries
-  (see ``unattributed_prairie_pollination``) say so in plain language instead.
-* **An unverified bibliographic record is not dressed up.** Every entry
-  currently reads ``unverified``, meaning the details were transcribed from the
-  seed data rather than checked against the work. :func:`disclaimer` is the one
-  line that should accompany any list of these, and it does not claim more than
-  the data supports.
+* **A placeholder is never rendered as a citation.** A ``NOT_A_WORK`` entry
+  says so in plain language instead. None is on file since V5.25, which took
+  out the last twelve links that named no work (F552).
+* **An unverified bibliographic record is not dressed up.** An entry says
+  whether its details were checked against a library catalogue or a publisher's
+  page (V5.24, F539) and its note says which. No entry's work has been opened
+  to see what it says of the claim citing it: :func:`disclaimer` is the line
+  that should accompany any list of these, and it does not claim more than the
+  data supports.
 
 Qt-free and dependency-free so panels, the PDF export and the scripting API can
 all use it.
@@ -107,7 +109,7 @@ def format_citation(source: str, *, short: bool = False) -> str:
     if rec is None:
         return s
     if (rec.get("kind") or "") == "NOT_A_WORK":
-        return "unattributed — no specific work recorded"
+        return "unattributed: no specific work recorded"
 
     authors = (rec.get("authors") or "").strip()
     year = rec.get("year")
@@ -119,7 +121,7 @@ def format_citation(source: str, *, short: bool = False) -> str:
 
     bits = []
     # **Do not restate an author the title already carries** (V2.65). 17 of the
-    # 114 records were parsed out of a GloBI study title, so `authors` is a
+    # 114 records of V2.65 were parsed out of a GloBI study title, so `authors` is a
     # prefix of `title` rather than a separate field, and printing both gave
     # "Robertson, C (1929). Robertson, C. 1929. Flowers and insects: …". That
     # was invisible while the bibliography was unpublished and is the first
@@ -135,7 +137,14 @@ def format_citation(source: str, *, short: bool = False) -> str:
             bits.append(title)
     container = (rec.get("container") or "").strip()
     if container:
-        bits.append(f"in {container}")
+        # "Oikos 117(12): 1796–1807": where in it, when it is known (F539). A
+        # book's own length is its `extent`, which is no place to look.
+        volume = (rec.get("volume") or "").strip()
+        pages = (rec.get("pages") or "").strip()
+        where = f"{container} {volume}".rstrip()
+        if (rec.get("kind") or "") == "chapter":
+            where = f"In {where}"
+        bits.append(f"{where}: {pages}" if pages else where)
     publisher = (rec.get("publisher") or "").strip()
     place = (rec.get("place") or "").strip()
     if publisher:
@@ -219,16 +228,16 @@ def disclaimer() -> str:
     """The sentence that has to travel with any list of these citations.
 
     Says two separate things, both of which are true and neither of which the
-    app may skip: the bibliographic details are transcribed rather than checked,
-    and nobody has confirmed that a cited work supports the specific claim
-    citing it. Saying where a claim came from is not the same as certifying it.
+    app may skip: nobody has opened the works, and nobody has confirmed that a
+    cited work supports the specific claim citing it. Saying where a claim came
+    from is not the same as certifying it.
     """
     # Three short sentences rather than one long one, and no em dash (V2.71).
     # The website normalises an em dash to a comma, which turned the last
     # clause into a comma splice on a public page; the fix belongs here, in the
     # sentence, rather than as an exception to the house style.
-    return ("These are the works the data cites. Their bibliographic details "
-            "were transcribed from the source records and have not been "
+    return ("These are the works the data cites. Their details come from the "
+            "source records and library catalogues, and have not been "
             "checked against the works themselves. Nor has anyone verified "
             "that a cited work supports the claim citing it: a citation tells "
             "you where a claim came from, not that it has been confirmed.")

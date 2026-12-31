@@ -1,0 +1,22 @@
+The owner on a use test before people are asked, and on the precipitation, 28 December 2026
+============================================================================================
+Word for word, the whole message:
+
+"I want you to select multiple Edmonton representative yards and use the app to create designs. I want
+only the app used as this is a reflection of the usability of the various features and how the end
+product in 3d looks. And not only the design and 3d view but also the various features such as slope,
+water run, wind, etc are genuinely useful in their current version. A true use test by you before I
+reach out to humans to use it. Be mindful there is other work currently being done on 3d yard assets.
+Note I would like the precipitation to be more nicely visually represented. You can do the yards one
+after the other rather than simultaneously."
+
+How it was read:
+
+  * The yards are designed in the app's own window, with a mouse and a keyboard, one after another.
+    Nothing is made through the scripting interface, the command line or a file edited by hand.
+  * Each feature is judged by whether it changed what a person would do in that yard, not by whether
+    it runs.
+  * "The precipitation" could be the year's rain and snow as the app says it (Site Info had it as a line
+    of figures), or the rain and snow that fall in the 3D view. Both were done.
+  * The yard's things in 3D are V5.12's, another session's work at the same time. What this test saw of
+    them is written down for that session and was not changed here.

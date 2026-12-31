@@ -227,7 +227,7 @@ def _run_walk_probe():
     try:
         url = f"http://127.0.0.1:{httpd.server_address[1]}/walk_probe.html"
         proc = subprocess.run(
-            [_find_chromium(), "--headless", "--no-sandbox",
+            [_find_chromium(), "--headless", "--no-sandbox", "--disk-cache-size=1",
              "--disable-gpu-sandbox", "--enable-unsafe-swiftshader",
              "--use-angle=swiftshader", "--virtual-time-budget=45000",
              "--dump-dom", url],
@@ -275,14 +275,24 @@ class AClickInTheWalkOpensTheCard(unittest.TestCase):
         self.assertEqual(card["name"], entry["name"])
         self.assertFalse(card["notes"], "no free-text notes on the card")
 
-    def test_it_leads_with_what_the_plant_is_food_for(self):
-        """V3.39: sentences first, eight animals, the rest folded, and
-        everything else the card had under More about this plant."""
+    def test_it_leads_with_the_plant_then_what_it_is_food_for(self):
+        """F320 (V4.01): the plant first and open, in the plant page's
+        sentences, with the design's native words; then the food sentences,
+        eight animals, the rest folded, the records elsewhere in a fold of
+        their own and the works behind them in another (V3.39 had led with
+        the animals and folded the plant under More about this plant)."""
         entry = self.dossier["plants"][self.card["key"]]
+        self.assertEqual(self.card["about"], len(entry["about"]))
+        self.assertTrue(self.card["about_first"])
+        if entry["native"]:
+            self.assertIn(entry["native"], self.card["facts"])
+        self.assertNotIn("AB,SK", self.card["facts"])
         self.assertEqual(self.card["does"], len(entry["does"]))
         self.assertLessEqual(self.card["shown"], 8)
         self.assertEqual(self.card["folded"], len(entry["users"]) > 8)
-        self.assertTrue(self.card["more"])
+        self.assertEqual(self.card["far"], bool(entry["elsewhere_users"]))
+        self.assertEqual(self.card["more"],
+                         bool((entry.get("sources") or {}).get("works")))
 
     def test_an_animal_on_the_card_opens_its_card_and_leads_back(self):
         card = self.card
@@ -303,6 +313,23 @@ class AClickInTheWalkOpensTheCard(unittest.TestCase):
         self.assertEqual(card["plant_one_sent"], card["plant_one_id"])
         self.assertIn(card["plant_one_id"], self.dossier["plantable"])
         self.assertIn("click the ground", card["plant_one_after"])
+
+    def test_pull_names_the_plant_under_the_pointer(self):
+        """V5.13, F514. The press sent the ground under the pointer, which is
+        behind the plant that hides it, and the plant nearest to that went.
+        V5.25, F560: a young one that came up round a planted one is told
+        apart. The nearest that was planted went for it, up to 3 m off."""
+        came_up = [p for p in self.card["pulls"] if p["of"] is None]
+        self.assertGreater(len(came_up), 0, "this walk shows no young ones")
+        for press in came_up:
+            self.assertFalse(press["planted"], press)
+            self.assertIn("came up by itself", press["said"])
+        pulls = [p for p in self.card["pulls"] if p["of"] is not None]
+        self.assertGreater(len(pulls), 20, "the sweep met hardly a plant")
+        self.assertEqual([p for p in pulls if p["of"] != p["key"]], [])
+        self.assertEqual([p for p in pulls if not p["under"]], [])
+        far = [p for p in pulls if p["behind"] is None or p["behind"] > 1.5]
+        self.assertGreater(len(far), 5, "no press here shows the difference")
 
     def test_the_roster_is_one_line_and_a_fold(self):
         self.assertIn("recorded as food for", self.card["roster_head"])
@@ -341,7 +368,8 @@ class TheWheelZoomsTheWalk(unittest.TestCase):
 
     def test_the_follow_camera_reads_it(self):
         text = _MODES.read_text(encoding="utf-8")
-        self.assertIn("addScaledVector(cam, _walkDist)", text)
+        self.assertIn("shelterClear(head, cam, _walkDist) : _walkDist)", text,
+                      "as far off as the wheel says, but for a wall (V5.21)")
         self.assertNotIn("_WALK_DIST)", text, "the old constant is gone")
         listener = text[text.index("addEventListener('wheel'"):]
         listener = listener[:listener.index("});")]

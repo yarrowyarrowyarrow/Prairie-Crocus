@@ -28,16 +28,16 @@ from datetime import datetime, timezone
 # yard — water and snow first (they shape everything), then soil, wind, light,
 # life, and finally the embodied "just stand here and notice".
 FIELD_PROMPTS: list[tuple[str, str]] = [
-    ("water_pools",   "Where does water pool, run, or stay soggy after rain or melt?"),
-    ("snow_drifts",   "Where does snow pile up or linger latest into spring?"),
-    ("soil_feel",     "Where is the soil hard, compacted, bare, or eroding?"),
-    ("wind",          "Where does wind funnel through or dry things out?"),
-    ("frost_pockets", "Where are the cold spots and frost pockets?"),
-    ("hot_dry",       "Where is it hottest and driest in mid-summer?"),
-    ("volunteers",    "What is already thriving here on its own?"),
-    ("foot_traffic",  "Where do people and pets actually walk?"),
-    ("sun_shade",     "Where does the sun fall in the morning vs. afternoon?"),
-    ("senses",        "Standing on the site — what do you see, hear, smell, feel?"),
+    ("water_pools",   "Where does water sit after rain?"),
+    ("snow_drifts",   "Where does snow last longest?"),
+    ("soil_feel",     "Where is the soil hard or bare?"),
+    ("wind",          "Where is it windy?"),
+    ("frost_pockets", "Where does frost settle?"),
+    ("hot_dry",       "Where is it hottest and driest?"),
+    ("volunteers",    "What already grows well?"),
+    ("foot_traffic",  "Where do people and pets walk?"),
+    ("sun_shade",     "Where is the sun, morning and afternoon?"),
+    ("senses",        "What do you see, hear and smell?"),
 ]
 
 _PROMPT_KEYS = {k for k, _ in FIELD_PROMPTS}

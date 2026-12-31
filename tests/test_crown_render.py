@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import render_yard                                            # noqa: E402
 from src import native_here, tree_habit                       # noqa: E402
 from scripts.lib import sprite_gallery as sg                          # noqa: E402
-from tests._support import slow                              # noqa: E402
+from tests._support import by_rule, slow                     # noqa: E402
 from tests.test_scene3d_render import fail_on_viewer_errors   # noqa: E402
 
 with open(os.path.join(ROOT, "data", "plants_master.json"), encoding="utf-8") as _fh:
@@ -51,7 +51,8 @@ def _scene(sci, month=7, quality=1, **over):
     sc = sg._scene_for(sg._species_specimen(row), 1, row["common_name"], 1,
                        when=datetime.datetime(2024, month, 15, 12, 0))
     sc["quality"] = quality
-    return sc
+    # by_rule (V4.55): the crowns are what is read back here, whatever is made by hand since.
+    return by_rule(sc)
 
 
 SCENES = {sci: _scene(sci) for sci in TREES}
@@ -118,6 +119,8 @@ class TheCrownInTheRealViewer(unittest.TestCase):
             b = self._crown(sci)
             self.assertLessEqual(b["whole"], b["plan"]["budget"] + 2, sci)
             self.assertTrue(1.0 <= b["plan"]["gain"] <= 3.0, sci)
+            if b["plan"].get("sprig"):                          # broad leaves (V4.64): each at its own size
+                self.assertEqual(b["plan"]["gain"], 1.0, sci)
             self.assertGreater(b["plan"]["cards"], 1000 if sci != "young" else 300, sci)
 
     def test_as_tall_and_as_wide_as_the_tree(self):
@@ -153,8 +156,15 @@ class TheCrownInTheRealViewer(unittest.TestCase):
         self.assertIn("branchlet", spray["Populus tremuloides"])
 
     def test_a_deciduous_tree_is_bare_in_winter_and_a_spruce_is_not(self):
-        self.assertLess(self._crown("aspen_winter")["scale"][1], 0.01)
+        """Bare is its fine twigs and their buds (V4.64), not nothing at all."""
+        bare, leafy = self._crown("aspen_winter")["pictured"], self._crown("Populus tremuloides")["pictured"]
+        self.assertEqual((bare["state"], leafy["state"]), ("bare", "leaf"))
+        self.assertLess(bare["cover"], 0.35 * leafy["cover"])
+        self.assertGreater(self._crown("aspen_winter")["scale"][1], 5)
         self.assertGreater(self._branches("aspen_winter")["scale"][1], 5)
+        spruce = self._crown("spruce_winter")["pictured"]          # its own needles since V4.65, and all of them kept
+        self.assertEqual(spruce["state"], "leaf")
+        self.assertAlmostEqual(spruce["cover"], self._crown("Picea glauca")["pictured"]["cover"], delta=0.02)
         self.assertGreater(self._crown("spruce_winter")["scale"][1], 5)
 
     def test_a_poplars_catkins_are_drawn_in_april(self):

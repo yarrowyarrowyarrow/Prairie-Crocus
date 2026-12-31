@@ -86,18 +86,18 @@ GOALS: list[Goal] = [
         # Backed by a denylist (schema v18): excludes plants classified toxic
         # to pets. Unassessed plants pass — hence the caveat.
         filters={"pet_safe_only": True},
-        caveat=("Pet friendly excludes plants known to be toxic to pets, but "
-                "the absence of a flag is not a guarantee of safety — confirm "
-                "before planting where it matters."),
+        caveat=("Plants known to be poisonous to pets are left out. That is "
+                "no guarantee: a plant nobody has checked is still offered, "
+                "so ask before you plant where it matters."),
     ),
     Goal(
         key="kid_friendly",
         label="Kid friendly",
         # Denylist: excludes plants toxic to people AND thorny ones.
         filters={"kid_safe_only": True},
-        caveat=("Kid friendly excludes plants known to be toxic to people and "
-                "those with thorns, but is not a guarantee of safety — confirm "
-                "before planting where children play."),
+        caveat=("Plants known to be poisonous to people, and those with "
+                "thorns, are left out. That is no guarantee: ask before you "
+                "plant where children play."),
     ),
     Goal(
         key="year_round_interest",
@@ -112,8 +112,8 @@ GOALS: list[Goal] = [
         label="Won't take over the yard",
         # Denylist: excludes aggressive rhizomatous spreaders + heavy self-seeders.
         filters={"well_behaved_only": True},
-        caveat=("Won't-take-over excludes plants known to spread aggressively; "
-                "unassessed plants are still shown."),
+        caveat=("Plants known to spread hard are left out. A plant nobody has "
+                "checked is still offered."),
     ),
     Goal(
         key="low_cost",
@@ -124,8 +124,8 @@ GOALS: list[Goal] = [
         filters={"common_only": True},
         # The communities built from plants people can buy (V3.14).
         community_hints=("Easy",),
-        caveat=("Budget-friendly uses estimated Alberta retail prices (ranges, "
-                "not quotes) and excludes only hard-to-source plants."),
+        caveat=("Plants that are hard to find are left out. Prices are "
+                "estimates for Alberta nurseries: ranges, not quotes."),
     ),
 ]
 
@@ -147,7 +147,7 @@ def local_goal(r) -> Goal:
         # The pack's seeded communities lead the planner's pick.
         community_hints=tuple(h for h in [(r.communities or {}).get("hint")]
                               if h),
-        caveat=(f"{r.short} natives only keeps plants collected at least "
+        caveat=("Only plants collected at least "
                 f"{r.min_collections} times within {km} km of "
                 f"{r.short}, or confirmed on review. A species the herbarium "
                 "record is too thin to settle is left out until it is "

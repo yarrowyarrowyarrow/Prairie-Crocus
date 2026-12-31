@@ -10,6 +10,8 @@ homeowner's path; View → Advanced tools shows everything else. The switch is
 remembered, and it **hides tools, never work**: what a design already holds
 (contours, measurements, notes, shapes) still draws, prints and undoes with it
 off, and turning it on or off changes nothing in the file or the undo stack.
+What a tool showed and no design holds (a grid, the relationship web, a layer
+switched off) goes with the tool (V5.13, F513): nothing else can take it off.
 
 This is not the mode split V2.42 argued against (``app_mode.py`` quotes it):
 nobody is asked to choose, and nothing is a second app.
@@ -47,7 +49,8 @@ ADVANCED_PAGES: tuple = (
 
 #: Menu actions, by object name (set where each is made).
 ADVANCED_ACTIONS: tuple = (
-    "view_split",                     # rank 6: the View menu's windows
+    "view_beside_map",                # rank 6: the View menu's windows
+                                      # (split view until V4.04)
     "view_3d_preview",                # M2: the simple app's doors to it are
                                       # the plan strip and the Overview
     "view_wild_landscape",
@@ -67,6 +70,19 @@ ADVANCED_TOOLBAR_ITEMS: tuple = (
     "toolbar._act_structures_layer",
 )
 
+#: What the tools above show or hide on the map and no design holds, each by its
+#: switch, and whether that is on as the app opens: it goes back to that as the
+#: tools go (V5.13, F513). The sun's arc, the wind and a chosen year have more
+#: to them than a switch (``advanced_tools_flow.nothing_left``).
+ADVANCED_LAYERS: tuple = (
+    ("toolbar._act_boundary_layer", True),
+    ("toolbar._act_measurements_layer", True),
+    ("toolbar._act_structures_layer", True),
+    ("toolbar._act_canopy", False),
+    ("toolbar._grid_btn", False),
+    ("analysis_panel._habitat_page.web.toggle", False),
+)
+
 #: Controls inside a page that stays: each a container made for the purpose,
 #: so nothing else that shows or hides the controls inside it is overruled.
 ADVANCED_CONTROLS: tuple = (
@@ -79,6 +95,7 @@ ADVANCED_CONTROLS: tuple = (
     "polyculture_panel._builder_rows",
     "polyculture_panel._mix_community_box",
     "share_panel.pictures",           # rank 7: Share's presentation pictures
+    "_sb_coords",                     # the pointer's latitude and longitude
 )
 
 #: Objects told the switch's state, for what is not a widget to hide: the
@@ -93,11 +110,9 @@ ADVANCED_HOOKS: tuple = (
     "species_flyout.community",       # the community page's pattern card
     "yard_palette",                   # Placement › Yard's Custom (V3.72)
     "site_panel",                     # Site Info opens on its details (WD-2)
-    # The 3D preview's fine sliders, Detail, Flyover, Identify, pollinator
-    # tools, Plant and Remove, and outputs (V3.44, F261). The window opens
-    # from the simple app (the plan strip, the Overview's street item) with
-    # its two short rows; this holder tells an open one the switch's state.
-    "scene3d_tools",
+    "planning_panel",                 # Site › Notes names 📝 Note (V5.09)
+    # The 3D preview left the switch in V4.03 (F327, the owner's YD12):
+    # its doors are the same window with Advanced tools on or off.
 )
 
 

@@ -1,6 +1,6 @@
 """
-tests/test_pdf_colours.py — the PDF's planting map in colour, with a key
-(V3.85, F287).
+tests/test_pdf_colours.py — the PDF's drawings of the beds in colour, with a
+key (V3.85, F287).
 
 The tester (V3.69, item 19): "there ought to be an option to have each species
 show a different colour with a legend, or even have the type colour for the
@@ -11,16 +11,13 @@ on its fill, and that the exported page follows the map legend's choice.
 """
 
 import os
-import shutil
-import subprocess
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from tests._support import qapp  # noqa: E402
+from tests._support import printed, qapp, section, temp_db  # noqa: E402
 from src import member_colors  # noqa: E402
 from src import planting_map as pm  # noqa: E402
 
@@ -91,8 +88,12 @@ except ImportError:                                        # pragma: no cover
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
 class TheNumbersStayReadable(unittest.TestCase):
-    def test_black_or_white_whichever_reads_better(self):
-        from src.pdf_export import number_ink
+    def test_a_number_reads_on_every_fill(self):
+        """Its plant is drawn pale (V5.11), so the number is always ink: until
+        then the fill was the colour itself and the number black or white,
+        whichever read better, which on some was 3:1."""
+        from src import pdf_places
+        from src.pdf_sheet import INK
 
         def contrast(a, b):
             def lum(h):
@@ -104,13 +105,11 @@ class TheNumbersStayReadable(unittest.TestCase):
             la, lb = sorted((lum(a), lum(b)), reverse=True)
             return (la + .05) / (lb + .05)
         fills = (list(member_colors.TYPE_COLORS.values())
-                 + list(pm.SPECIES_PALETTE) + [pm.OTHER_GREY])
+                 + list(pm.SPECIES_PALETTE) + [pm.OTHER_GREY]
+                 + ["#000000", "#1a237e", "not a colour"])
         for fill in fills:
-            ink = number_ink(fill)
-            other = "#ffffff" if ink != "#ffffff" else "#111111"
-            self.assertGreaterEqual(contrast(fill, ink), contrast(fill, other),
-                                    fill)
-            self.assertGreaterEqual(contrast(fill, ink), 3.0, fill)
+            self.assertGreaterEqual(
+                contrast(pdf_places.pale(fill).name(), INK), 4.5, fill)
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
@@ -118,43 +117,31 @@ class TheExportedPage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls._app = qapp()
-        import src.db.plants as plants
-        cls._saved = (plants._DATA_DIR, plants._DB_PATH)
-        tmp = tempfile.mkdtemp(prefix="pdf_colours_")
-        plants._DATA_DIR, plants._DB_PATH = tmp, os.path.join(tmp, "t.db")
-        plants.init_db()
+        temp_db(prefix="pdf_colours_")
+        from src.db.plants import init_db
+        init_db()
         from src.onboarding import build_example_project
         from src.project_store import ProjectStore
         cls.project, _missing = build_example_project()
         cls.placed = ProjectStore(cls.project).placed_plants
-        cls.out = tempfile.mkdtemp(prefix="pdf_colours_out_")
 
-    @classmethod
-    def tearDownClass(cls):
-        import src.db.plants as plants
-        plants._DATA_DIR, plants._DB_PATH = cls._saved
-
-    def _export(self, mode):
+    def _beds(self, mode):
         from unittest import mock
         from src import pdf_export
-        path = os.path.join(self.out, f"{mode}.pdf")
         with mock.patch.object(pdf_export, "_legend_plants",
                                return_value=mode):
-            pdf_export.export_pdf(path, self.project, self.placed, [])
-        self.assertGreater(os.path.getsize(path), 1000)
-        if shutil.which("pdftotext") is None:
-            self.skipTest("pdftotext not installed: the page's words unread")
-        return subprocess.run(["pdftotext", path, "-"], capture_output=True,
-                              text=True, encoding="utf-8").stdout
+            return section(printed(self.project, self.placed),
+                           "Where each plant goes")
 
     def test_by_type_the_kinds_are_keyed(self):
-        text = self._export("type")
+        text = self._beds("type")
         self.assertIn("Wildflowers", text)
         self.assertIn("Shrubs", text)
 
     def test_by_species_it_says_which_have_a_colour(self):
-        text = self._export("species")
+        text = self._beds("species")
         self.assertIn("most numerous kinds have a colour each", text)
+        self.assertNotIn("Wildflowers", text)
 
     def test_the_map_builds_its_colours_for_both(self):
         for mode in ("type", "species"):

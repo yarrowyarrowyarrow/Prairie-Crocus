@@ -51,12 +51,16 @@ AREA_LOOK = {"building": ("#d6d6d6", "#8a8a8a"),
              "path": ("#e6e2da", "#9a9488"),
              "lawn": ("#eef3e6", "#a9b99a"),
              "bed": ("#f4f0e6", "#c9bfa8"),
+             "dug": ("#e7f0ec", "#8fb3a8"),
+             "channel": ("#e1ebf0", "#8fabb8"),
              "water": ("#e8eef0", "#9fb3ba"),
              "other": ("#efefef", "#b0b0b0"),
              "canopy": ("", "#9e9e9e")}
 #: A drawn line's look: one that stands (a fence or a wall), an existing
-#: hedge, or any other (a swale).
-LINE_LOOK = {"built": "#6d6d6d", "hedge": "#8aa37b", "line": "#9a9a9a"}
+#: hedge, or any other; and a tick down into a rain garden or a swale
+#: (``src/hollow.py``, V5.21).
+LINE_LOOK = {"built": "#6d6d6d", "hedge": "#8aa37b", "line": "#9a9a9a",
+             "tick": "#7f9fa8"}
 _OWN_TYPES = {"tree": "tree", "shrub": "shrub", "vine": "vine",
               "aquatic": "water plant"}
 
@@ -72,6 +76,7 @@ class HeightMap:
     labels: list = field(default_factory=list)     # [(x, y, words, angle)]
     key: list = field(default_factory=list)        # [(band, words, count)]
     seen: list = field(default_factory=list)       # [(noun, count, tallest)]
+    frame: tuple = ()        # (centre lat, centre lng, x0, y0): V4.31's key
 
 
 def band_of(row: dict) -> str:
@@ -115,16 +120,20 @@ def _look(f: dict) -> Optional[str]:
         return "lawn"
     if yard_kinds.look_of(f) == "water":
         return "water"
+    if yard_kinds.is_dug(f):
+        return "dug"
     if yard_kinds.is_fill(f):
         return "bed"
     return "other" if kind is not None else None
 
 
-def build_height_map(project: dict, *, get_plant: Optional[Callable] = None
-                     ) -> HeightMap:
+def build_height_map(project: dict, *, get_plant: Optional[Callable] = None,
+                     sights: bool = True) -> HeightMap:
     """The height drawing of ``project``: its placed plants, what is drawn
     under them and the words for where it is seen from, in metres east and
-    north of the drawing's corner."""
+    north of the drawing's corner. ``sights=False`` leaves out how tall the
+    plants beside each path and lawn stand, half the work, for a drawing that
+    does not say it (``yard_sketch``, V5.03)."""
     from src.project_store import ProjectStore
     from src.projection import Projector
     from src.yard_overview import canopy_m
@@ -155,6 +164,7 @@ def build_height_map(project: dict, *, get_plant: Optional[Callable] = None
     x0, y0 = min(xs) - MARGIN_M, min(ys) - MARGIN_M
     hm.width_m = round(max(xs) + MARGIN_M - x0, 2)
     hm.height_m = round(max(ys) + MARGIN_M - y0, 2)
+    hm.frame = (proj.lat0, proj.lng0, x0, y0)
 
     def at(x, y):
         return (round(x - x0, 3), round(y - y0, 3))
@@ -177,7 +187,7 @@ def build_height_map(project: dict, *, get_plant: Optional[Callable] = None
     for band in BANDS:
         if band in ("low", "mid", "tall") or counts[band]:
             hm.key.append((band, key_words(band, order), counts[band]))
-    hm.seen = _seen(project, proj, raw)
+    hm.seen = _seen(project, proj, raw) if sights else []
     return hm
 
 
@@ -223,7 +233,8 @@ def _boundary(project: dict) -> list:
 
 def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
     """What the person drew, pale, and the words for each viewpoint."""
-    from src import sight_lines, yard_kinds
+    from src import hollow, sight_lines, yard_kinds
+    hollows = []
     for f in project.get("features") or []:
         props = f.get("properties") or {}
         et = props.get("element_type")
@@ -235,11 +246,20 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
                     if yard_kinds.line_height(f) else "line")
             pts = [at(*proj.to_xy(c[1], c[0]))
                    for c in geom.get("coordinates") or [] if len(c) >= 2]
-            if len(pts) >= 2:
+            if yard_kinds.is_dug(f):
+                ring, marks = hollow.drawn(f, pts, hollow.every(hm.width_m))
+                if ring:
+                    hm.areas.append(("channel", ring))
+                    hollows.append((ring, marks))
+            elif len(pts) >= 2:
                 hm.lines.append((look, pts))
             continue
         if et == "existing_tree" and geom.get("type") == "Point":
             hm.areas.append(("canopy", _circle(proj, at, geom, props)))
+            if props.get("to_plant"):           # a fruit tree, named (V5.21)
+                lng, lat = geom["coordinates"][:2]
+                hm.labels.append((*at(*proj.to_xy(lat, lng)),
+                                  str(props.get("label") or ""), 0))
             continue
         look = _look(f)
         ring = yard_kinds.footprint_ring(f) if look else None
@@ -247,6 +267,8 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
             continue
         xy = [at(*proj.to_xy(c[1], c[0])) for c in ring]
         hm.areas.append((look, xy))
+        if look == "dug":
+            hollows.append(hollow.drawn(f, xy, hollow.every(hm.width_m)))
         words = _object_words(f) if et == "structure" else ""
         if words:
             # A brush pile is a pale circle that reads as a plant with no
@@ -258,6 +280,26 @@ def _drawn(hm: HeightMap, project: dict, proj, at) -> None:
             noun = sight_lines.NOUNS.get(kind.key if kind else "", "path")
             x, y = _inside(xy)
             hm.labels.append((x, y, noun, 0))
+    hm.areas = largest_first(hm.areas)
+    ground = [ring for look, ring in hm.areas if look not in _ABOVE]
+    for ring, marks in hollows:
+        hm.lines += [("tick", list(t))
+                     for t in hollow.in_sight(marks, ring, ground)]
+
+
+#: What stands over the ground: it stays where it was drawn.
+_ABOVE = ("canopy", "building")
+
+
+def largest_first(areas: list) -> list:
+    """``areas`` (whose first two are a look and a ring) with the ground in
+    them largest first, as the map lays it: a deck drawn before the lawn it
+    stands on was under it on paper (V5.21). A house and a tree's crown keep
+    their places in the order."""
+    from src.geometry import signed_area
+    ground = iter(sorted((a for a in areas if a[0] not in _ABOVE),
+                         key=lambda a: -abs(signed_area(a[1]))))
+    return [a if a[0] in _ABOVE else next(ground) for a in areas]
 
 
 def _object_words(f: dict) -> str:

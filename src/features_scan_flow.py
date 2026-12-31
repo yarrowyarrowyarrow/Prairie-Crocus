@@ -16,8 +16,7 @@ read instead when the height map cannot be reached, corrected by the satellite
 alignment (``tree_detect_flow``, V2.26). *Scan this area* runs both at once,
 adds what they find as **one undo step**, and opens a **review**: each building
 and tree found, ticked, so what is not really there (a felled tree, a
-demolished garage, a shrub read as a tree) comes out in one go. A row frames
-its find on the map.
+demolished garage, a shrub read as a tree) comes out in one go.
 
 **Since V3.95 (F306) every source is read at once** (``scan_sources``):
 buildings and streets off the map tiles first, and, where the region pack has
@@ -29,7 +28,8 @@ at a placeholder height and replaces the trees it guessed (not one the person
 named); the status line says how many.
 
 **Since V3.96 (F307) the review says which row is which** on the map, and a
-find's size is said in it (``scan_review``, ``scan_review_map``).
+find's size is said in it (``scan_review``, ``scan_review_map``); since V5.13
+(F457) your own yard's finds come first and the map stays on the yard.
 """
 
 from __future__ import annotations
@@ -109,6 +109,10 @@ def scan_area(main) -> None:
         main.site_panel.set_osm_status(
             "Still scanning: what it finds will show here.")
         return
+    # What was in the hand is put down (V5.13): the line below went on saying
+    # "House — click its corners".
+    if getattr(main, "_current_mode", "none") != "none":
+        main._cancel_draw()
     sc = dict(main._project.get("properties", {}).get("site_config", {}) or {})
     boundary = main._map_events._project_boundary_latlng()
     margin = main.site_panel.osm_neighbour_margin()
@@ -134,7 +138,7 @@ def scan_area(main) -> None:
         min_height_m=min_h, cache_dir=city_lidar.cache_dir(), survey=survey))
     where = dict(boundary=boundary, margin=margin, area_note=area_note,
                  bbox=bbox, outline_feats=outline_feats)
-    main._scan_jobs = ([worker], [])             # kept alive while it runs
+    main._scan_jobs = True                       # until all have answered
     waiting = Waiting(lidar=survey is not None)
 
     def _start_trees():
@@ -143,7 +147,6 @@ def scan_area(main) -> None:
         from src import tree_detect_flow
         trees = tree_detect_flow._TreeDetectWorker(
             bbox, tree_detect_flow._building_anchors(main._project), min_h)
-        main._scan_jobs[0].append(trees)
         _run(main, trees, trees.done, lambda p: _arrived("trees", p))
 
     def _arrived(name, payload):
@@ -151,7 +154,7 @@ def scan_area(main) -> None:
         if step == Waiting.TREES:
             _start_trees()
         elif step == Waiting.APPLY:
-            main._scan_jobs = None
+            main._scan_jobs = False
             _apply(main, waiting.results, **where)
 
     _run(main, worker, worker.done, lambda g: _arrived("gathered", g))
@@ -183,15 +186,9 @@ class Waiting:
 def _run(main, worker, signal, then) -> None:
     """Run a worker on a thread of its own and hand its answer to ``then``
     on the UI thread."""
-    from PyQt6.QtCore import QThread
-    thread = QThread(main)
-    worker.moveToThread(thread)
-    thread.started.connect(worker.run)
+    from src.qt_safety import thread_for
     signal.connect(then)
-    signal.connect(thread.quit)
-    thread.finished.connect(thread.deleteLater)
-    main._scan_jobs[1].append(thread)
-    thread.start()
+    thread_for(worker, main).start()
 
 
 class _ScanWorker(QObject):
@@ -254,10 +251,7 @@ def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
             found, main if isinstance(main, QWidget) else None,
             run_js=getattr(widget, "run_js", None),
             clicks=getattr(getattr(widget, "bridge", None), "map_clicked",
-                           None))
-        review.frame_requested.connect(
-            lambda lat, lng: main.map_widget.fit_bounds(
-                lat - 0.0004, lng - 0.0006, lat + 0.0004, lng + 0.0006))
+                           None), project=main._project)
         review.accepted.connect(lambda: finish(main, review, keep_ticked=True))
         review.rejected.connect(lambda: finish(main, review, keep_ticked=False))
         main._scan_review = review

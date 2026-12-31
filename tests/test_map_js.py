@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.map_js as mj  # noqa: E402
+from tests._support import run_node, skip_without_node  # noqa: E402
 
 
 _HTML_PATH = Path(__file__).resolve().parent.parent / "html" / "map.html"
@@ -96,6 +97,7 @@ class TestJsEntryPointsExist(unittest.TestCase):
     JS_NAMES = [
         "setMode", "_pyModeSeq",
         "cancelDraw", "clearMeasure", "clearAll", "clearSelection",
+        "takeBackCorner", "forgetLastDesign",
         "deleteSelected", "toggleLegend",
         "setSatelliteVisible", "setBoundaryVisible", "setMeasureVisible",
         "setPlantsVisible", "setLabelsVisible", "setCanopyVisible",
@@ -121,6 +123,7 @@ class TestJsEntryPointsExist(unittest.TestCase):
         "drawWaterOverlay", "clearAutoTerrain",
         "drawShadeOverlay", "setShadeOverlayOpacity", "clearShadeOverlay",
         "drawShadeZones", "setShadeZonesVisible", "clearShadeZones",
+        "showGroundPicture",                 # V5.13, F460
         "drawSitePhotoOverlay", "setSitePhotoVisible", "setSitePhotoOpacity",
         "clearSitePhoto",
         "drawSnowCatch", "setSnowCatchVisible", "clearSnowCatch",
@@ -166,6 +169,11 @@ class TestJsEntryPointsExist(unittest.TestCase):
 
 class TestModeBuilders(unittest.TestCase):
 
+    def test_which_picture_of_the_ground_is_in_front(self):
+        self.assertEqual(mj.show_ground_picture("slope"),
+                         'showGroundPicture("slope");')
+        self.assertEqual(mj.show_ground_picture(""), 'showGroundPicture("");')
+
     def test_set_mode_simple(self):
         self.assertEqual(mj.set_mode("sun_anchor"),
                          'setMode("sun_anchor");')
@@ -198,6 +206,14 @@ class TestVisibilityToggles(unittest.TestCase):
         ]:
             self.assertEqual(builder(True), f"{js_name}(true);")
             self.assertEqual(builder(False), f"{js_name}(false);")
+
+    def test_canopy_carries_the_full_grown_widths(self):
+        """V5.13 (F516): the page knows a plant's spacing, not its crown."""
+        out = mj.set_canopy_visible(True, {312: 0.45})
+        self.assertTrue(out.startswith("setCanopyVisible(true, JSON.parse("), out)
+        self.assertIn("312", out)
+        self.assertEqual(mj.set_canopy_visible(False, {312: 0.45}),
+                         "setCanopyVisible(false);")
 
     def test_set_structures_visible_inlines_three_layer_loops(self):
         out = mj.set_structures_visible(True)
@@ -420,6 +436,12 @@ class TestSitePin(unittest.TestCase):
     def test_place_site_pin_escapes_label(self):
         out = mj.place_site_pin(0, 0, 'My "Garden" Plot')
         self.assertIn(r'\"Garden\"', out)
+
+    def test_one_put_back_is_quiet(self):
+        self.assertTrue(mj.place_site_pin(53.5, -113.5, "x", quiet=True)
+                        .endswith('"x", true);'))
+        self.assertTrue(mj.place_site_pin(53.5, -113.5, "x")
+                        .endswith('"x", false);'))
 
     def test_clear_site_pin(self):
         self.assertEqual(mj.clear_site_pin(), "clearSitePin(false);")
@@ -723,6 +745,25 @@ class TestLayerStackAndClickDispatch(unittest.TestCase):
         self.assertIsNotNone(poly)
         self.assertIn("pane: 'boundaryPane'", poly.group(0))
 
+    def test_the_slope_pages_pictures_lie_under_the_outline(self):
+        """V4.38 (F342): the slope over its light and the water are ground,
+        so the property outline and every shape draw over them, and the
+        tiles under them."""
+        core = self.src["01-core.js"]
+
+        def z(pane):
+            return int(re.search(
+                r"getPane\('" + pane + r"'\)\.style\.zIndex\s*=\s*(\d+)",
+                core).group(1))
+        self.assertIn("createPane('terrainPane')", core)
+        self.assertLess(z("satellitePane"), z("terrainPane"))
+        self.assertLess(z("terrainPane"), z("boundaryPane"))
+        overlays = self.src["06-overlays.js"]
+        for fn in ("drawSlopeOverlay", "drawWaterOverlay"):
+            body = overlays[overlays.index("function " + fn):]
+            body = body[:body.index("\n    }\n")]
+            self.assertIn("pane: 'terrainPane'", body, fn)
+
     def test_every_onmapclick_forward_stops_its_event_first(self):
         """A layer handler that forwards to onMapClick must also stop the
         event, so one physical click can only ever produce one anchor."""
@@ -756,6 +797,29 @@ class TestLayerStackAndClickDispatch(unittest.TestCase):
         handler = handler[:handler.index("\n    function ", 10)]
         self.assertIn("_MIN_ANCHOR_GAP_M", handler,
                       "the degenerate-anchor guard left _handlePatternClick")
+
+
+@skip_without_node
+class TestTheProbePages(unittest.TestCase):
+
+    def test_the_script_of_every_probe_page_can_be_read(self):
+        """A probe with a name declared twice runs nothing and reports nothing,
+        and its whole test class then counts as skipped, not failed: twenty
+        tests of the plants in a bed were gone and the run said OK (V5.20)."""
+        told = run_node('''
+const fs = require("fs"), vm = require("vm"), dir = %s, bad = [];
+const pages = fs.readdirSync(dir).filter(n => /probe[^.]*\\.html$/.test(n));
+for (const page of pages) {
+  const text = fs.readFileSync(dir + "/" + page, "utf8");
+  for (const [, tag, code] of text.matchAll(/<script([^>]*)>([^]*?)<\\/script>/g)) {
+    if (/\\b(src|type)=/.test(tag)) continue;
+    try { new vm.Script(code); } catch (e) { bad.push(page + ": " + e.message); }
+  }
+}
+console.log(JSON.stringify({ pages: pages.length, bad: bad }));
+''' % json.dumps(str(_HTML_PATH.parent)))
+        self.assertGreater(told["pages"], 30)
+        self.assertEqual(told["bad"], [])
 
 
 if __name__ == "__main__":

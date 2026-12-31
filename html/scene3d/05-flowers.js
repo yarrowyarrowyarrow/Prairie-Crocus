@@ -285,6 +285,7 @@ function buildFlowers(plants, month, terrain) {
   }
   const byForm = {}; ALL_FORMS.forEach(f => byForm[f] = []);
   const modelled = [], carded = [], nodding = [];
+  _simpleBlooms = [];
   for (const p of plants || []) {
     // A grass's inflorescence_form (schema v52) supersedes its flower_form,
     // which stays 'plume' for every graminoid because that column feeds the
@@ -404,7 +405,7 @@ function buildFlowers(plants, month, terrain) {
     // Oriented quads, not camera-facing points: each head is placed with the
     // attitude its form actually holds (see _FLOWER_ATTITUDE).
     if (!FLOWER_QUAD) FLOWER_QUAD = new THREE.PlaneGeometry(1, 1);
-    const base = (_FLOWER_SIZE[form] || 0.24) * (sceneNight ? 1.25 : 1);
+    const base = _FLOWER_SIZE[form] || 0.24;
     const mat = new THREE.MeshBasicMaterial({
       map: FLOWER_TEX[form], color: 0xffffff,
       // NOT vertexColors. The per-bloom colour rides on InstancedMesh's
@@ -414,9 +415,6 @@ function buildFlowers(plants, month, terrain) {
       // flower in the scene renders black.
       transparent: true, alphaTest: 0.4, depthWrite: false,
       side: THREE.DoubleSide,
-      // At night the blooms softly luminesce (additive) so they read like
-      // moonlit / moth-pollinated flowers instead of vanishing into the dark.
-      blending: sceneNight ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
     // MeshBasic, deliberately: a flower's colour is its whole point, and
     // shading a two-triangle card by a normal it does not really have made
@@ -447,6 +445,23 @@ function buildFlowers(plants, month, terrain) {
     mesh.userData.pick = names;
     mesh.userData.pickId = ids;
     plantsGroup.add(mesh);
+    _simpleBlooms.push(mesh);
+  }
+  lightBlooms();
+}
+
+// At night the simple blooms softly luminesce (additive, and a quarter larger) so
+// they read like moonlit / moth-pollinated flowers instead of vanishing into the
+// dark. A change of light, so that nothing is built again for it: until V4.86 a
+// slider that crossed dusk built the whole yard.
+let _simpleBlooms = [];
+let _nightQuad = null;
+function lightBlooms() {
+  if (sceneNight && !_nightQuad) _nightQuad = new THREE.PlaneGeometry(1.25, 1.25);
+  for (const m of _simpleBlooms) {
+    m.geometry = sceneNight ? _nightQuad : FLOWER_QUAD;
+    m.boundingSphere = null;
+    m.material.blending = sceneNight ? THREE.AdditiveBlending : THREE.NormalBlending;
   }
 }
 
@@ -454,15 +469,21 @@ function buildFlowers(plants, month, terrain) {
 // this out with the splat code it sat between, and every scene push threw here,
 // after the plants and before the sun, the shadows and the camera (V3.37).
 function buildStructures(group, structures, month) {
+  const own = [], things = [];
   for (const s of structures || []) {
+    const thing = typeof thingFor === 'function' && thingFor(s);  // 02m-things.js, V5.12
+    if (thing) { things.push(...thing); continue; }
     if (s.on_wall && buildWallObject(group, s, month)) continue;  // 02d, V3.76
-    // Blender GLB structure first (09-models.js), box as the fallback.
-    const glb = window.glbStructure && window.glbStructure(s);
+    // A bench and the fire pit are drawn by the viewer (02e-furniture.js,
+    // V4.29), the rest from their Blender models (09-models.js), and a box as
+    // the fallback.
+    const solids = typeof furnitureFor === 'function' && furnitureFor(s);
+    const glb = solids || (window.glbStructure && window.glbStructure(s));
     if (glb) {
-      glb.position.set(s.x, terrainHeightAt(s.x, s.y, lastTerrain), -s.y);
+      glb.position.set(s.x, thingFoot(s, lastTerrain), -s.y);                    // 02y-shelter.js
       glb.userData.structId = s.struct_id;            // probes find it by this
       structureWinter(glb, month);
-      group.add(glb);
+      if (solids) own.push(solids); else group.add(glb);
       continue;
     }
     const size = Math.max(0.3, s.size_m || 1), h = Math.max(0.3, s.height_m || 1);
@@ -475,6 +496,8 @@ function buildStructures(group, structures, month) {
     mesh.userData.structId = s.struct_id;
     group.add(mesh);
   }
+  if (own.length) furnitureJoined(group, own);                 // V4.92, 02e-furniture.js
+  if (things.length) thingsJoined(group, things);
 }
 
 // Winter on a structure (V3.70): its water ices and its soft or flat parts take
@@ -484,7 +507,7 @@ function buildStructures(group, structures, month) {
 // lawn patch stayed green through January (the V3.69 review). By part name:
 // the Blender builders name them (scripts/blender/assetlib/structures.py).
 const _STRUCT_ICE = new Set(['water']);
-const _STRUCT_SNOW = new Set(['turf', 'soil', 'mulch', 'mound', 'ash', 'gravel', 'roof']);
+const _STRUCT_SNOW = new Set(['turf', 'soil', 'mulch', 'mound', 'ash', 'gravel', 'roof', 'seat']);
 function structureWinter(g, month) {
   if (!seasonSnow(month)) return;
   g.traverse((o) => {
@@ -506,7 +529,9 @@ function structureWinter(g, month) {
 // completely.
 //
 // JPEG by default: a 480-tile sheet of PNGs is tens of megabytes of data URL and
-// the sky means there is no transparency to preserve.
+// the sky means there is no transparency to preserve. `alone`: nobody looks at
+// the live view, and it is not drawn again after (V4.90): in software that frame
+// took longer than the picture.
 window.permaSnapshot = function (opts) {
   opts = opts || {};
   const w = Math.max(16, Math.min(2048, Math.round(opts.width || 320)));
@@ -521,6 +546,13 @@ window.permaSnapshot = function (opts) {
   // what gets a ~300 dpi page image out of a viewport-sized capture.
   const prevRatio = renderer.getPixelRatio();
   const ratio = Math.max(1, Math.min(4, opts.pixelRatio || 0));
+  // A still is of what the eye is near now, not of what the loop last chose
+  // (V4.35, 15h-clusters.js).
+  if (typeof nearBloomsNow === 'function') nearBloomsNow();
+  if (typeof handNearNow === 'function') handNearNow();       // 15j-byhand.js (V4.48)
+  if (typeof woodyPartsNow === 'function') woodyPartsNow();   // 22k-woodyparts.js (V4.57)
+  if (typeof thingsNow === 'function') thingsNow();           // 02m-things.js (V5.12)
+  if (typeof bladesNow === 'function') bladesNow();           // 02r-blades.js (V5.12)
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);
@@ -539,7 +571,7 @@ window.permaSnapshot = function (opts) {
   renderer.setSize(prev.x, prev.y, false);
   camera.aspect = prevAspect;
   camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
+  if (!opts.alone) renderer.render(scene, camera);
   return url;
 };
 
@@ -554,7 +586,7 @@ window.permaSnapshot = function (opts) {
 // 'undefined'. try/catch is the honest guard.
 window.permaModelsReady = function () {
   try {
-    return MODEL_STATE !== 'loading';
+    return MODEL_STATE !== 'loading' && !(typeof thingsWaiting === 'function' && thingsWaiting());
   } catch (e) {
     return false;                 // 09-models.js has not evaluated yet
   }
@@ -566,41 +598,60 @@ window.permaModelsReady = function () {
 // per-rebuild instance buffers and fresh ground/boundary/building geometries
 // pile up in VRAM on every slider move until a weak GPU runs out and crashes.
 // Shared archetype geometry (TREE_CACHE/ARCH/GEO) and materials (MATS) are
-// reused across rebuilds, so they are skipped.
-function disposeDesignGroup(group) {
-  if (!group) return;
-  const sharedGeo = new Set();
-  for (const a of TREE_CACHE.values()) {
-    if (a.branchGeo) sharedGeo.add(a.branchGeo);
-    if (a.foliageGeo) sharedGeo.add(a.foliageGeo);
-  }
+// reused across rebuilds, so they are skipped. `living`: all that other months
+// are drawn with ({has}, 28i-stands.js), of which nothing goes, nor the graphics
+// card's copy of it.
+function disposeDesignGroup(group, living) { if (group) atOnce(disposeSteps(group, living)); }
+// What the builders keep from scene to scene, and nobody throws away with one: {geo, mat}.
+function buildersKeep() {
   // Every shared archetype is reused across rebuilds and must NOT be disposed:
-  // all ARCH variant arrays (peren/ground/grass/aquatic — iterate so adding or
-  // removing a category never breaks this), and the per-genus shrub cache
-  // (V1.94: shrubs moved out of ARCH into SHRUB_CACHE).
-  if (ARCH) for (const arr of Object.values(ARCH))
-    for (const g of arr) sharedGeo.add(g);
-  for (const a of SHRUB_CACHE.values()) {
-    if (a.foliageGeo) sharedGeo.add(a.foliageGeo);
-    if (a.stemGeo) sharedGeo.add(a.stemGeo);
-  }
-  for (const g of HERB_CACHE.values()) sharedGeo.add(g);
-  for (const k in GEO) sharedGeo.add(GEO[k]);
+  // the trees', the shrubs' and the herbs' bodies and all ARCH variant arrays, of
+  // each Detail that has any (04-quality.js bodiesHeld).
+  const geo = new Set(bodiesHeld()), mat = new Set();
+  for (const mats of [MATS, ...DETAIL.mats]) if (mats) for (const m of Object.values(mats)) mat.add(m);
+  for (const k in GEO) geo.add(GEO[k]);
   // GLB master geometries (09-models.js) survive cache clears — a quality (or
   // models-ready) rebuild clears the caches above, but the masters are re-served.
-  if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) sharedGeo.add(g);
-  const sharedMat = new Set(MATS ? Object.values(MATS) : []);
-  if (GROUND_MAT) sharedMat.add(GROUND_MAT);   // shared meadow texture lives on
-  if (GROUND_SNOW_MAT) sharedMat.add(GROUND_SNOW_MAT);   // and its winter twin
-  if (GROUND_DORMANT_MAT) sharedMat.add(GROUND_DORMANT_MAT);   // and October's
-  for (const m of siteSharedMats()) sharedMat.add(m);    // 02c-site.js (V3.45)
-  group.traverse(obj => {
-    if (obj.isInstancedMesh) obj.dispose();             // frees instance buffers only
-    if (obj.geometry && !sharedGeo.has(obj.geometry)) obj.geometry.dispose();
+  if (window.glbSharedGeos) for (const g of window.glbSharedGeos()) geo.add(g);
+  if (typeof siteSharedGeos === 'function') for (const g of siteSharedGeos()) geo.add(g);      // 02h-groundlook.js
+  if (typeof bladesShared === 'function') for (const g of bladesShared()) geo.add(g);      // 02r-blades.js (V5.12)
+  // The models made by hand and their materials (15j-byhand.js), and the pictures
+  // of a woody plant's parts (22k-woodyparts.js, V4.57).
+  for (const own of [window.handShared ? window.handShared() : null, window.woodyPartsShared ? window.woodyPartsShared() : null, typeof looseShared === 'function' ? looseShared() : null]) {
+    if (own) { own.geos.forEach(g => geo.add(g)); own.mats.forEach(m => mat.add(m)); }
+  }
+  mat.add(GROUND_MAT); mat.add(GROUND_SNOW_MAT); mat.add(GROUND_DORMANT_MAT);      // the meadow's texture lives on, and its winter's and October's
+  for (const m of siteSharedMats()) mat.add(m);    // 02c-site.js (V3.45)
+  if (typeof thingsShared === 'function') for (const m of thingsShared()) mat.add(m);      // 02m-things.js (V5.12)
+  return { geo: geo, mat: mat };
+}
+// The same some meshes at a time (04-quality.js atOnce), beside months that go on being drawn.
+const _NO_ROWS = new THREE.InstancedBufferAttribute(new Float32Array(0), 16);
+function* disposeSteps(group, living) {
+  const lives = (x) => !!living && living.has(x), all = [];
+  const { geo: sharedGeo, mat: sharedMat } = buildersKeep();
+  group.traverse(obj => { all.push(obj); });
+  for (let i = 0; i < all.length; i++) {
+    const obj = all[i], geo = obj.geometry;
+    if (living && i % 16 === 0) yield;
+    if (obj.isInstancedMesh) {                          // frees instance buffers only, and not what another month's rows are too (22kb-partlist.js)
+      if (lives(obj.instanceMatrix)) obj.instanceMatrix = _NO_ROWS;
+      if (lives(obj.instanceColor)) obj.instanceColor = null;
+      obj.dispose();
+    }
+    if (geo && !sharedGeo.has(geo) && !lives(geo)) {
+      // A made plant's mesh has the numbers of its model and one row of its own (15j-byhand.js _hdOwn): what
+      // another month wears of them stays on the card.
+      if (living) {
+        for (const name in geo.attributes) if (lives(geo.attributes[name])) delete geo.attributes[name];
+        if (lives(geo.index)) geo.index = null;
+      }
+      geo.dispose();
+    }
     const m = obj.material;
     if (m) for (const mm of (Array.isArray(m) ? m : [m]))
-      if (mm && !sharedMat.has(mm)) mm.dispose();
-  });
+      if (mm && !sharedMat.has(mm) && !lives(mm)) mm.dispose();
+  }
 }
 
 // Reaching here means the whole module body executed without throwing — the
@@ -610,33 +661,53 @@ function disposeDesignGroup(group) {
 window._pinglog && window._pinglog('registering hooks (boot OK)');
 
 let lastSceneObj = null;     // last full scene, so a quality change can re-render
-window.permaSetScene = function (sc) {
-  if (!sc || !sc.bounds) return;
+// What a builder asks of a scene beside what it is given.
+function sceneSays(sc) {
   lastSceneObj = sc;
-  if (designGroup) { disposeDesignGroup(designGroup); scene.remove(designGroup); }
-  designGroup = new THREE.Group();
-  scene.add(designGroup);
   lastOrigin = sc.origin || null;
   lastMonth = sc.month || 6;
   sceneMonth = sc.month || 6;         // bloom-gating + the seasonal-tour HUD
   sceneSeason = sc.season || null;    // 01d-season.js: before anything is built
-  sceneNight = !!sc.is_night;         // set before buildPlants so flowers night-glow
+  sceneNight = !!sc.is_night;         // set before buildPlants so flowers night-glow (lightBlooms)
+  lastYear = sc.year || 0;
+  lastBounds = sc.bounds;
+  lastFocus = sc.focus || null; lastViews = sc.views || null;   // V3.43
+  lastTerrain = sc.terrain || null;
+}
+// All that stands of a scene, put into `designGroup` one builder after the other. It
+// stops wherever another month may be drawn before the next (V4.88, 28i-stands.js).
+function* sceneSteps(sc) {
+  buildGround(designGroup, sc);
+  yield;
+  yield* siteSteps(designGroup, sc);    // V3.45: surfaces, lines, the street (02c-site.js)
+  buildBoundary(designGroup, sc.boundary, sc.terrain);
+  yield;
+  buildBuildings(designGroup, sc.buildings, sc.terrain, sc.month);
+  yield;
+  yield* plantsSteps(designGroup, sc.plants, sc.month, sc.year, sc.terrain);
+  yield;
+  buildStructures(designGroup, sc.structures, sc.month);
+}
+window.permaSetScene = function (sc) {
+  if (!sc || !sc.bounds) return;
+  const groundWas = lastTerrain;
+  if (typeof HAND_ASKS !== 'undefined' && !sc.part) HAND_ASKS.build++;   // 15id-handgeo.js: what is asked for from here on is this scene's (some of a yard's plants are on the way to it: 28n-waves.js)
+  // One that has been put together already takes its place (28i-stands.js); any other is built, here and now.
+  const stood = typeof standTake === 'function' && standTake(sc);
+  if (!stood) {
+    if (designGroup) { scene.remove(designGroup); disposeDesignGroup(designGroup, typeof standLiving === 'function' ? standLiving() : null); }
+    designGroup = new THREE.Group();
+    scene.add(designGroup);
+    if (typeof HAND_ASKS !== 'undefined') HAND_ASKS.by = new Set();
+    DETAIL.now = DETAIL.wanted;
+    sceneSays(sc);
+  }
   // The site's real wind for this month, and the lee of its own windbreaks
   // (F68). Uniforms only, so this re-aims every plant in the yard without
   // rebuilding or recompiling anything.
   if (window.applySceneWind) applySceneWind(sc.wind);
-  lastYear = sc.year || 0;
-  lastBounds = sc.bounds;
-  lastFocus = sc.focus || null; lastViews = sc.views || null;   // V3.43
-  const groundWas = groundKey(lastTerrain);
-  lastTerrain = sc.terrain || null;
-
-  buildGround(designGroup, sc);
-  buildSite(designGroup, sc);    // V3.45: surfaces, lines, the street (02c-site.js)
-  buildBoundary(designGroup, sc.boundary, sc.terrain);
-  buildBuildings(designGroup, sc.buildings, sc.terrain, sc.month);
-  buildPlants(designGroup, sc.plants, sc.month, sc.year, sc.terrain);
-  buildStructures(designGroup, sc.structures, sc.month);
+  if (!stood) atOnce(sceneSteps(sc));
+  if (!stood && typeof standsStill === 'function') standsStill(designGroup);   // 01f-still.js (one that was put together already does)
   if (sc.is_night) setNight();
   else { setDay(); if (sc.sun) setSun(sc.sun.azimuth_deg, sc.sun.altitude_deg); }
   placeShadow(sc);
@@ -653,8 +724,8 @@ window.permaSetScene = function (sc) {
     // cinematic flyover — those modes own the camera.
     if (!beeMode && !walkMode && !cinematic) frameCamera(frameBox());
     framedOrigin = o ? { lat: o.lat, lng: o.lng } : { lat: 0, lng: 0 };
-  } else if (groundKey(lastTerrain) !== groundWas && !beeMode && !walkMode && !cinematic) {
-    settleOrbitOnGround();   // the terrain came after the first push (V3.04)
+  } else if (groundKey(lastTerrain) !== groundKey(groundWas) && !beeMode && !walkMode && !cinematic) {
+    settleOrbitOnGround(groundWas);   // the terrain came after the first push (V3.04)
   }
   // Re-place the bee's flower beacons against the freshly-built scene.
   if (beeMode) rebuildBeacons();
@@ -666,9 +737,6 @@ window.permaSetScene = function (sc) {
   if (typeof buildCritterObstacles === 'function') buildCritterObstacles();
 
   document.getElementById('hud').innerHTML = hudText(sc);   // 01-core.js
-  // Where the losses are and which plants (25b-timeline.js, V3.46), after the
-  // line it sits under and after the scene its rings lie on.
-  if (typeof showTimeline === 'function') showTimeline();
 };
 
 window.permaSetSun = function (azDeg, altDeg) {
@@ -677,33 +745,26 @@ window.permaSetSun = function (azDeg, altDeg) {
 };
 // The light for the sun just placed, and the shadow map over the yard
 // (01e-light.js, V3.53), else 01-core.js's square over the stage.
-function placeShadow(sc) {
+function placeShadow(sc, moved) {
   if (typeof relight === 'function') relight();
-  if (typeof fitShadowToYard === 'function' && fitShadowToYard(sc)) return;
+  if (typeof fitShadowToYard === 'function' && fitShadowToYard(sc, moved)) return;
   const v = sun.position.clone().sub(sun.target.position).normalize();
   sun.target.position.set(0, 0, 0);
   sun.position.copy(v).multiplyScalar(300);
   fitShadow(sc.bounds);
+  if (typeof shadowFine === 'function') { const c = sun.shadow.camera; shadowFine(c.right - c.left, c.far - c.near); }
 }
 
-// Detail / quality knob (V1.94): 0 Stylised · 1 Balanced · 2 Lifelike. Drops the
-// cached archetypes (their density AND, at level 0, their whole construction
-// depend on QUALITY) and re-renders the current scene. Build-time only —
-// per-frame cost is unchanged.
+// Detail / quality knob (V1.94): 0 Stylised · 1 Balanced · 2 Lifelike. Lets the
+// other's bodies go (their density AND, at level 0, their whole construction
+// depend on it) and builds the current scene again, at once: for a test, a probe
+// and a still. The app's window asks for one with permaOfferQuality (28l-detail.js).
+// Build-time only — per-frame cost is unchanged.
 window.permaSetQuality = function (level) {
   const q = Math.max(0, Math.min(2, level | 0));
-  if (q === QUALITY) return;
-  QUALITY = q;
-  // Level 0 is a STYLE, not a thinning (V2.34) — it skips the baked GLB library
-  // and the surface textures, so the shared materials have to go with the
-  // archetypes. Leaving MATS standing was the bug this line exists to prevent:
-  // the scene would rebuild as faceted masses still wearing veined leaf shaders.
-  setStylised(q === 0);
-  MATS = null;
-  TREE_CACHE.clear();
-  SHRUB_CACHE.clear();
-  HERB_CACHE.clear();
-  ARCH = null;
+  if (q === DETAIL.now && q === DETAIL.wanted) return;
+  DETAIL.now = DETAIL.wanted = q;                  // 04-quality.js
+  bodiesLetGo(new Set([q]));
   if (lastSceneObj) permaSetScene(lastSceneObj);   // same origin → camera stays put
 };
 

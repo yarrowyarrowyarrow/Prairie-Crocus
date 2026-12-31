@@ -88,11 +88,17 @@ class OneHeightForAnObject(unittest.TestCase):
         self.assertAlmostEqual(scene_structures.drawn_height(props),
                                spec["height_m"] * 2, places=3)
         # A footprint model keeps its authored height (09-models.js).
-        fp = self._manifest()["fire_pit"]
+        fp = self._manifest()["raised_bed"]
         self.assertEqual(fp["scale_mode"], "footprint")
-        props = _object("fire_pit", fp["size_m"] * 2)["properties"]
+        props = _object("raised_bed", fp["size_m"] * 2)["properties"]
         self.assertAlmostEqual(scene_structures.drawn_height(props),
                                fp["height_m"], places=3)
+        # What the viewer draws itself casts at its own height (V4.29): the
+        # fire pit's grate post, a bench's back, at any size.
+        for sid, spec in scene_structures.VIEWER_DRAWN.items():
+            props = _object(sid, spec["size_m"] * 1.5)["properties"]
+            self.assertAlmostEqual(scene_structures.drawn_height(props),
+                                   spec["height_m"], places=3)
 
     def test_objects_a_metre_tall_cast_at_that_height(self):
         got = _casters(_object("snag", 1.0), _object("bee_hotel", 0.6, 5),
@@ -141,12 +147,14 @@ class TheDesignsPlants(unittest.TestCase):
     def test_plan_my_yard_reads_them_fully_grown(self):
         """It plans for the long run: ``_zone_context`` passes no year."""
         src = (_ROOT / "src" / "llm_design.py").read_text(encoding="utf-8")
-        self.assertIn("shade.shade_grid_for_design(project_dict, elev)", src)
+        # Since V4.38 (F296) what is drawn casts too, still with no year
+        # (tests/test_zones_see_the_lot.py spies on the call itself).
+        self.assertIn('shade.shade_grid_for_design({"features": drawn}, elev)',
+                      src)
 
     def test_the_words(self):
         self.assertEqual(shade.plants_year_words(5),
-                         "your trees and shrubs as they will be in the fifth "
-                         "summer")
+                         "your own plants in their fifth summer")
         self.assertIn("fully grown", shade.plants_year_words(0))
         self.assertIn("the 3D window's year",
                       shade.plants_year_words(3, from_3d=True))
@@ -210,7 +218,7 @@ class APlanSurvivesItsOwnObjects(unittest.TestCase):
     shade fit counts the plan's objects and looks again at what it swapped."""
 
     def test_objects_are_seated_clear_of_plants_already_there(self):
-        from src.llm_design import _seat_structures
+        from src import plan_structures
 
         class _Plan:
             def __init__(self):
@@ -231,7 +239,7 @@ class APlanSurvivesItsOwnObjects(unittest.TestCase):
                 f["geometry"]["coordinates"][1] = _LAT + n / ky
                 before.append(f)
         plan = _Plan()
-        _seat_structures(plan, ("bee_hotel",), ring, [], [], before)
+        plan_structures.seat(plan, ("bee_hotel",), ring, [], [], before)
         (_sid, lat, lng), = plan.seated
         nearest = min(math.hypot((lat - f["geometry"]["coordinates"][1]) * ky,
                                  (lng - f["geometry"]["coordinates"][0]) * kx)
@@ -239,7 +247,7 @@ class APlanSurvivesItsOwnObjects(unittest.TestCase):
         self.assertGreaterEqual(nearest, 2.5)
         # Without them, nothing was taken and the first cell won.
         plan = _Plan()
-        _seat_structures(plan, ("bee_hotel",), ring, [], [], [])
+        plan_structures.seat(plan, ("bee_hotel",), ring, [], [], [])
         self.assertEqual(len(plan.seated), 1)
 
     def test_the_fit_counts_the_plan_s_own_objects(self):

@@ -82,6 +82,14 @@ def _near(records, animal: dict) -> bool:
     return records.band(animal.get("scientific_name") or "") == HERE
 
 
+def nameable(records, animal: dict) -> bool:
+    """Whether the Overview may name ``animal`` for a yard with ``records``
+    (``fauna_fit.for_point``): one species with an English name, recorded
+    near the yard, or anywhere outside every pack. The 3D window's Fly
+    picker offers the same animals first (V4.03, ``scene3d_picker``)."""
+    return one_species(animal) and _near(records, animal)
+
+
 def _familiar(records, animal: dict) -> bool:
     return bool(records is not None
                 and records.familiar(animal.get("scientific_name") or ""))
@@ -109,28 +117,37 @@ def line(name: str, kind: str, taxon: str, plant: str) -> str:
 
 # ── Who eats here, month by month ───────────────────────────────────────────
 
-def _candidates(plant_ids, records, counts, connect) -> list:
+def _candidates(plant_ids, records, counts, connect, reads=None) -> list:
     """The animals that may be named, each with what it eats here when:
-    ``[{animal, familiar, by_month: {m: (kind, plant name)}}]``."""
+    ``[{animal, familiar, by_month: {m: (kind, plant name)}}]``. The
+    catalogue's answers come from ``reads`` (``catalogue_reads``; a 3D
+    window's own, V4.45), else are asked afresh; the counts only break ties."""
     from src.yard_overview_items import english_name
     ids = sorted({int(p) for p in plant_ids})
     if not ids:
         return []
-    food = feeds.plant_food(ids, connect=connect)
+    if reads is None:
+        from src.catalogue_reads import FRESH as reads
+    food = reads.plant_food(ids, connect=connect)
     names = {pid: r["common_name"]
-             for pid, r in feeds._plant_rows(ids, connect).items()}
+             for pid, r in reads.plant_rows(ids, connect).items()}
+    seasons = reads.animal_seasons()
     out = []
-    for a in feeds.animals_fed(ids, connect=connect):
-        if not a["food"] or not one_species(a) or not _near(records, a):
+    for a in reads.animals_fed(ids, connect=connect):
+        if not a["food"] or not nameable(records, a):
             continue
+        own = feeds.own_months(a["fauna_id"], seasons)
         by_month: dict = {}
         for pid, kinds in a["plants"].items():
             f = food.get(pid) or {}
             for kind in kinds:
                 if kind not in _KIND_RANK:
                     continue
-                for m in feeds.months_for(kind, f.get("bloom") or (),
-                                          f.get("fruit") or (), a["taxon"]):
+                # One rule (V4.06): the plant feeds it then, and it is about
+                # then; its caterpillars on their host in the leaf months.
+                for m in feeds.out_in(kind, f.get("bloom") or (),
+                                      f.get("fruit") or (), a["taxon"], own,
+                                      held=f.get("held") or ()):
                     best = by_month.get(m)
                     cand = (_KIND_RANK[kind], -counts.get(pid, 0),
                             names.get(pid, ""), kind)
@@ -203,14 +220,41 @@ def visitors(placed_plants, *, records=None, per_month: int = PER_MONTH,
     return out
 
 
-def named_animals(placed_plants, *, records=None, k: int = 3,
-                  connect: Optional[Callable] = None) -> list:
-    """The ``k`` animals the Overview names, by the same rule over the whole
-    year, a butterfly, a bird or a bee before a fly or a beetle: ``[name]``."""
+def candidates(placed_plants, *, records=None,
+               connect: Optional[Callable] = None, reads=None) -> list:
+    """Every animal :func:`visitors` may name for ``placed_plants``, with
+    what it eats here in each month: built once, read for any month by
+    :func:`eating` (the 3D window's *In this garden*, V4.06, which hands
+    over its ``catalogue_reads.Reads`` since V4.45)."""
+    counts = _counts(placed_plants)
+    return _candidates(counts, records, counts, connect, reads)
+
+
+def eating(cands: list, month: int) -> list:
+    """Everyone of :func:`candidates` eating here in ``month``, in the order
+    a month names them (:func:`visitors`, all of them rather than the
+    first three): ``[{name, taxon, kind, plant, fauna_id, line}]``."""
+    return [_row(c, c["by_month"][month])
+            for c in _pick(cands, month, len(cands))]
+
+
+def named_rows(placed_plants, *, records=None, k: int = 3,
+               connect: Optional[Callable] = None) -> list:
+    """The ``k`` animals the Overview shows, by the same rule over the whole
+    year, a butterfly, a bird or a bee before a fly or a beetle: ``[{name,
+    fauna_id, taxon}]`` (their photographs are found by the id, V5.03)."""
     counts = _counts(placed_plants)
     cands = _candidates(counts, records, counts, connect)
-    return [c["name"] for c in _pick(cands, None, k,
-                                     minor=("other_insect", "mammal"))]
+    return [{"name": c["name"], "fauna_id": c["animal"]["fauna_id"],
+             "taxon": c["animal"]["taxon"]}
+            for c in _pick(cands, None, k, minor=("other_insect", "mammal"))]
+
+
+def named_animals(placed_plants, *, records=None, k: int = 3,
+                  connect: Optional[Callable] = None) -> list:
+    """:func:`named_rows`' names: ``[name]``."""
+    return [r["name"] for r in named_rows(placed_plants, records=records, k=k,
+                                          connect=connect)]
 
 
 def names_for(fauna_ids, place: str = "") -> list:
@@ -385,9 +429,11 @@ CATERPILLAR_SOURCE = "Tallamy & Shropshire 2009; Narango, Tallamy & Shropshire 2
 
 
 def caterpillars(placed_plants, **inject) -> dict:
-    """``{status, headline, line, plants}``: whether the design's plants could
-    grow enough caterpillars to raise a nest of chickadees, in plain words.
-    ``status`` is ``chickadee_scenario``'s (none, short, partway, clears)."""
+    """``{status, headline, line, advice, plants}``: whether the design's
+    plants could grow enough caterpillars to raise a nest of chickadees, in
+    plain words. ``status`` is ``chickadee_scenario``'s (none, short, partway,
+    clears); ``advice`` which plants would grow the most, which the ``line``
+    gives unless there are enough."""
     from src.chickadee_scenario import _KEYSTONE_SUGGESTIONS, chickadee_provision
     r = chickadee_provision(list(placed_plants or []), **inject)
     names = [h["common_name"] for h in r["host_plants"][:3]]
@@ -409,7 +455,7 @@ def caterpillars(placed_plants, **inject) -> dict:
         headline = "No caterpillars recorded on these plants yet."
         text = more
     return {"status": status, "headline": headline, "line": text,
-            "plants": names}
+            "advice": more, "plants": names}
 
 
 # ── Animals that depend on a few plants ─────────────────────────────────────

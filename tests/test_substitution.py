@@ -115,6 +115,21 @@ class TestCandidateFiltering(unittest.TestCase):
         self.assertNotIn(1, [s.plant_id for s in sub.substitutes(1, **_KW)])
 
 
+class TestTheSpotTheyStandIn(unittest.TestCase):
+    """V5.13, F499: a person who swaps a plant wants another for its spot."""
+
+    def test_how_alike_they_are_there_comes_before_the_animals(self):
+        rank = {2: 1, 5: 3}
+        swaps = sub.substitutes(1, in_place=lambda r: rank.get(r["id"]), **_KW)
+        self.assertEqual([s.common_name for s in swaps],
+                         ["Unrelated Shrub", "Chokecherry"])
+
+    def test_one_that_would_not_live_there_is_left_out(self):
+        swaps = sub.substitutes(
+            1, in_place=lambda r: 2 if r["id"] == 5 else None, **_KW)
+        self.assertEqual([s.common_name for s in swaps], ["Unrelated Shrub"])
+
+
 class TestTheEnvelopeIsToleranceNotEquality(unittest.TestCase):
     """sun_requirement is comma-separated — "full_sun,partial_shade" is one
     plant tolerating both. Comparing whole strings rejected 76 of 80 candidate
@@ -208,7 +223,7 @@ class TestTheSentence(unittest.TestCase):
                         price_low=1.0, price_high=2.0, availability="",
                         bloom_shift=0)
         line = sub.swap_line("Mystery Plant", swap)
-        self.assertIn("no wildlife relationships are recorded", line)
+        self.assertIn("nothing is recorded as eating", line)
         self.assertNotIn("keeps 0 of 0", line)
 
 

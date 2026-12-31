@@ -24,6 +24,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from tests._support import qapp  # noqa: E402
 from src import runoff as R  # noqa: E402
+from src import runoff_words as W  # noqa: E402
 from src import yard_kinds as Y  # noqa: E402
 
 LAT0, LNG0 = 53.5207, -113.5304
@@ -101,7 +102,7 @@ class WhereItRuns(unittest.TestCase):
         self.assertEqual(r.ends, R.LEAVES)
         self.assertGreater(r.length_m, 10)
         self.assertGreater(r.fall_m, R.MIN_FALL_M)
-        self.assertEqual(R._direction(r.path), "east")
+        self.assertEqual(W._direction(r.path), "east")
 
     def test_into_a_dip_it_pools(self):
         def dip(e, n):
@@ -109,6 +110,26 @@ class WhereItRuns(unittest.TestCase):
             return 100.0 - 0.02 * e + (0.0 if d > 2.5 else -0.3 + 0.12 * d)
         r = self.follow(grid(dip))
         self.assertEqual(r.ends, R.POOLS)
+
+    def test_a_hollow_whose_bottom_is_off_the_lot_is_a_way_out(self):
+        """The street's gutter (F478, V5.13): the walk went down to the bottom
+        of the hollow without asking whose ground it was on, and 32,570 L of a
+        summer's roof water "pooled in a low spot in the yard"."""
+        def gutter(e, n):
+            d = math.hypot(e - 27.5, n - 12)
+            return 100.0 - 0.02 * e + (0.0 if d > 4 else -0.6 + 0.15 * d)
+        elev = grid(gutter)
+        r = self.follow(elev)
+        self.assertEqual(r.ends, R.LEAVES)
+        self.assertTrue(11 < r.length_m < 15, r.length_m)
+        self.assertTrue(R.in_ring(*r.path[-2], LOT))
+        self.assertFalse(R.in_ring(*r.path[-1], LOT), "one step past the line")
+        feats = [HOUSE, downspout(10.2, 12, 90)]
+        (told,) = R.follow(feats, LOT, elev, street=90.0)
+        self.assertEqual(told.exit, "street")
+        self.assertIn("leaves the yard toward the street.", W.route(told))
+        (open_ground,) = R.follow(feats, None, elev)
+        self.assertEqual(open_ground.ends, R.POOLS, "no outline, no way out")
 
     def test_a_rain_garden_on_its_way_catches_it(self):
         ring = [[pt(17 + 1.5 * math.cos(t), 12 + 1.5 * math.sin(t))[1],
@@ -122,22 +143,82 @@ class WhereItRuns(unittest.TestCase):
         self.assertEqual((r.ends, r.caught_by), (R.CAUGHT, "rain garden"))
         self.assertIsNone(r.spot)                  # nothing more to offer
 
+    def garden(self, east, north=12, radius=1.5):
+        ring = [[pt(east + radius * math.cos(t),
+                    north + radius * math.sin(t))[i] for i in (1, 0)]
+                for t in (i / 24 * math.tau for i in range(24))]
+        return {"type": "Feature",
+                "geometry": {"type": "Polygon",
+                             "coordinates": [ring + [ring[0]]]},
+                "properties": Y.drawn_props("rain_garden")}
+
+    def test_a_garden_it_is_led_into_needs_no_heights(self):
+        # Offline, the garden the app had just added was not known to catch
+        # anything, and a second one was offered beyond it (V5.13).
+        spout = downspout(10.2, 12, 90)
+        spout["properties"]["extension_m"] = 5.0
+        (r,) = R.follow([HOUSE, spout, self.garden(15.2)], LOT, None,
+                        "unreachable")
+        self.assertEqual((r.ends, r.caught_by), (R.CAUGHT, "rain garden"))
+        self.assertIsNone(r.spot)
+        self.assertEqual(W.short(r), ["Its water runs into the rain garden."])
+        said = " ".join(W.words(r))
+        self.assertIn("Its water runs into the rain garden.", said)
+        self.assertIn("Which way it spills", said)
+        # On heights too flat to tell, the same.
+        (r,) = R.follow([HOUSE, spout, self.garden(15.2)], LOT,
+                        grid(lambda e, n: 100.0))
+        self.assertEqual(r.ends, R.CAUGHT)
+        self.assertEqual(r.why_unknown, "")
+
+    def test_a_garden_already_there_is_used_before_another_is_offered(self):
+        spout = downspout(10.2, 12, 90)
+        feats = [HOUSE, spout, self.garden(16.2)]
+        (r,) = R.follow(feats, LOT, None, "unreachable")
+        self.assertIsNone(r.spot)
+        self.assertFalse(r.no_room)
+        self.assertAlmostEqual(r.reach_m, 6.0, delta=0.3)
+        self.assertIn("would lead it into the rain garden there",
+                      " ".join(W.short(r)))
+        spout["properties"]["extension_m"] = r.reach_m      # and it does
+        (r,) = R.follow(feats, LOT, None, "unreachable")
+        self.assertEqual(r.ends, R.CAUGHT)
+        # A pond is not one, nor is a garden with a house in the way.
+        pond = self.garden(16.2)
+        pond["properties"] = Y.drawn_props("pond")
+        plain = downspout(10.2, 12, 90)
+        (r,) = R.follow([HOUSE, plain, pond], LOT, None, "unreachable")
+        self.assertIsNone(r.reach_m)
+        shed = building(13, 11, 14, 13)
+        (r,) = R.follow([HOUSE, plain, shed, self.garden(16.2)], LOT, None,
+                        "unreachable")
+        self.assertIsNone(r.reach_m)
+
+    def test_a_run_of_no_length_is_still_a_sentence(self):
+        for ends, says in ((R.LEAVES, "Its water leaves the yard."),
+                           (R.POOLS, "Its water pools in a low spot."),
+                           (R.AGAINST, "Its water stands against the house."),
+                           (R.CAUGHT, "Its water runs into the pond.")):
+            r = R.Runoff("k", pt(12, 12), ends=ends, caught_by="pond",
+                         against="the house")
+            self.assertEqual(W.route(r), says)
+
     def test_too_flat_to_tell_is_said_not_guessed(self):
         r = self.follow(grid(lambda e, n: 100.0))
         self.assertEqual(r.ends, R.FLAT)
         self.assertEqual(r.path, [])
-        self.assertIn("too flat", " ".join(R.words(r)))
+        self.assertIn("too flat", " ".join(W.words(r)))
 
     def test_with_no_fine_heights_it_says_so(self):
         feats = [HOUSE, downspout(10.2, 12, 90)]
         (r,) = R.follow(feats, LOT, None, "coarse")
         self.assertEqual(r.ends, R.UNKNOWN)
-        self.assertIn("no heights fine enough", " ".join(R.words(r)))
+        self.assertIn("no heights fine enough", " ".join(W.words(r)))
         (r,) = R.follow(feats, LOT, None, "unreachable")
-        self.assertIn("could not be fetched", " ".join(R.words(r)))
+        self.assertIn("could not be fetched", " ".join(W.words(r)))
         # Straight out from the downspout, and said so.
         self.assertTrue(r.straight_out)
-        self.assertIn("extension", " ".join(R.words(r)))
+        self.assertIn("extension", " ".join(W.words(r)))
 
 
 class WhereTheGardenGoes(unittest.TestCase):
@@ -162,7 +243,7 @@ class WhereTheGardenGoes(unittest.TestCase):
         lot = [to_xy(p[0], p[1]) for p in LOT] + [to_xy(*LOT[0])]
         self.assertGreaterEqual(R._dist_to_ring(0, 0, lot) - radius,
                                 R.LOT_LINE_M - 0.01)
-        self.assertIn("would catch it", " ".join(R.words(r)))
+        self.assertIn("would catch it", " ".join(W.words(r)))
 
     def test_clear_of_a_path_and_of_plants(self):
         from src.exclusion import is_clear, keepout_areas
@@ -187,7 +268,7 @@ class WhereTheGardenGoes(unittest.TestCase):
         self.assertEqual((r.area_m2, r.small), (3.2, False))
         r = on(15.9)                    # only the smallest: said so
         self.assertEqual((r.area_m2, r.small), (R.MIN_GARDEN_M2, True))
-        self.assertIn("overflow in a heavy rain", " ".join(R.words(r)))
+        self.assertIn("overflow in a heavy rain", " ".join(W.words(r)))
         self.assertEqual(R.sizes_m2(64.0), [4.8, 3.2, 2.0])
 
     def test_no_room_is_said(self):
@@ -195,7 +276,7 @@ class WhereTheGardenGoes(unittest.TestCase):
         (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], tight, EAST_SLOPE)
         self.assertIsNone(r.spot)
         self.assertTrue(r.no_room)
-        self.assertIn("no room", " ".join(R.words(r)))
+        self.assertIn("no room", " ".join(W.words(r)))
 
     def test_its_outline_is_the_size_offered(self):
         ring = R.ring_for((LAT0, LNG0, 1.5))
@@ -206,18 +287,17 @@ class WhereTheGardenGoes(unittest.TestCase):
 class TheWords(unittest.TestCase):
     def test_the_roof_in_litres_and_the_guidance(self):
         (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], LOT, EAST_SLOPE)
-        text = " ".join(R.words(r))
+        text = " ".join(W.words(r))
         self.assertIn("64 m² of roof", text)
         self.assertIn("1,600 litres", text)
-        self.assertIn("5 to 10% of the roof", text)
-        for words in ("3 m from a house", "2 m from the house",
+        for words in ("5 to 10% of the roof", "3 m from a house", "2 m from the house",
                       "neighbour", "buried lines"):
-            self.assertIn(words, R.GUIDANCE)
+            self.assertIn(words, W.GUIDANCE)
 
     def test_no_word_a_homeowner_is_not_given(self):
         from src import vocabulary
         (r,) = R.follow([HOUSE, downspout(10.2, 12, 90)], LOT, EAST_SLOPE)
-        text = " ".join(R.words(r)) + " " + R.GUIDANCE
+        text = " ".join(W.words(r)) + " " + W.GUIDANCE
         for word in tuple(vocabulary.NEVER) + tuple(vocabulary.ADVANCED_ONLY):
             self.assertNotIn(f" {word} ", f" {text.lower()} ", word)
 
@@ -243,10 +323,8 @@ class ARainBarrel(unittest.TestCase):
 
     def test_the_offer_in_words(self):
         r, _f = self.follow()
-        text = R.barrel_words(r)
-        self.assertIn("200 litres for watering in a dry week", text)
-        # 200 L on 64 m² of roof: about 3 mm of rain fills it.
-        self.assertIn("the first 3 mm of a rain", text)
+        text = W.barrel_words(r)
+        self.assertIn("would keep the first 200 litres", text)
         self.assertIn("lid", text)
 
     def test_one_there_is_counted_not_offered_again(self):
@@ -255,10 +333,37 @@ class ARainBarrel(unittest.TestCase):
         self.assertEqual(Y.kind_of(barrel).water, "rain_barrels")
         r2, _f = self.follow([barrel])
         self.assertEqual((r2.barrels, r2.barrel_spot), (1, None))
-        self.assertEqual(R.barrel_words(r2), "")
+        self.assertEqual(W.barrel_words(r2), "")
         self.assertIn("The rain barrel at its foot holds 200 litres, full "
                       "after about 3 mm of rain on this roof; the rest "
-                      "overflows.", R.words(r2))
+                      "overflows.", W.words(r2))
+
+    def test_it_does_not_stand_in_its_own_water_s_way(self):
+        """The barrel the app offers stood 0.2 m from the pipe, and the answer
+        became "There is room to lead it only 0 m out, before the rain barrel"
+        (V5.13, F495)."""
+        r, _f = self.follow()
+        r2, _f = self.follow([R.barrel_feature(r)])
+        self.assertEqual((r2.lead_m, r2.lead_stop), (r.lead_m, ""))
+        self.assertEqual(W.short(r2), [
+            "The rain barrel at its foot takes the first 200 litres.",
+            *W.short(r)])
+
+    def test_a_barrel_further_out_does(self):
+        lat, lng = pt(12.0, 12)
+        r, _f = self.follow([{
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lng, lat]},
+            "properties": {"element_type": "structure",
+                           "struct_id": "rain_barrel", "size_m": 0.8}}])
+        self.assertEqual((r.barrels, r.lead_stop), (0, "the rain barrel"))
+        self.assertGreater(r.lead_m, 0.5)
+
+    def test_with_no_room_at_all_it_says_so(self):
+        r, _f = self.follow()
+        r.lead_m, r.lead_stop = 0.0, "the deck"
+        self.assertIn("There is no room to lead it out: the deck is in the "
+                      "way.", W.short(r))
 
     def test_a_barrel_across_the_yard_is_not_at_its_foot(self):
         lat, lng = pt(20, 5)
@@ -291,7 +396,7 @@ class ARainBarrel(unittest.TestCase):
                                 "struct_id": "downspout"}}
         (r,) = R.follow([HOUSE, loose], LOT, EAST_SLOPE)
         self.assertIsNone(r.barrel_spot)
-        self.assertEqual(R.barrel_words(r), "")
+        self.assertEqual(W.barrel_words(r), "")
 
 
 class TheHeights(unittest.TestCase):
@@ -340,6 +445,24 @@ class TheHeights(unittest.TestCase):
             got = runoff_flow.heights_for(b)
         self.assertEqual(got[:2], (None, "unreachable"))
         self.assertEqual(runoff_flow._GRIDS, {})
+
+    def test_the_downspouts_read_what_the_slope_page_draws(self):
+        """F386: the yard goes with the question (its ground may have been
+        dug up when it was flown), and the water's own step is asked for."""
+        from src import runoff_flow, site_heights
+        b = site_heights.bbox_round([pt(0, 0), pt(10, 10)])
+        runoff_flow._GRIDS.clear()
+        self.addCleanup(runoff_flow._GRIDS.clear)
+        with mock.patch.object(site_heights, "fine_grid", return_value=(
+                {"grid": [[1.0]]}, "City", 0.4)) as asked:
+            runoff_flow.heights_for(b, LOT)
+            runoff_flow.heights_for(b, LOT)              # read once
+            asked.assert_called_once()
+            self.assertEqual(asked.call_args.kwargs,
+                             {"lot": LOT, "for_water": True})
+            for k in range(runoff_flow.KEPT + 3):
+                runoff_flow.heights_for(b, [pt(k, 0), pt(9, 9), pt(0, 9)])
+        self.assertEqual(len(runoff_flow._GRIDS), runoff_flow.KEPT)
 
 
 try:
@@ -441,6 +564,47 @@ class TheWindowsSide(unittest.TestCase):
         self.assertEqual(runoff_flow.facing_words({"facing_deg": 90}),
                          "Downspout facing east")
 
+    def test_two_that_face_the_same_way_are_told_apart(self):
+        """A bungalow's four, one at each corner: two said "Downspout facing
+        south-east", with different water (V5.13)."""
+        from src.projection import Projector
+        from src.runoff_flow import names_of
+        proj = Projector(53.55, -113.45)
+
+        def rows(*spots):
+            return [(name, *proj.to_latlng(x, y),
+                     {} if faces is None else {"facing_deg": faces})
+                    for name, x, y, faces in spots]
+        got = names_of(rows(("a", 6, 4, 160), ("b", -2, -5, 160),
+                            ("c", -6, 4, 340), ("d", 3, 3, 90)))
+        self.assertEqual(got, {
+            "a": "Downspout facing south, the northern one",
+            "b": "Downspout facing south, the southern one",
+            "c": "Downspout facing north", "d": "Downspout facing east"})
+        # Along a wall that runs east and west, and more than two of them.
+        got = names_of(rows(("a", -9, 0, 180), ("b", 0, 1, 180), ("c", 9, 0, 180)))
+        self.assertEqual([got[k].split(", ")[1] for k in "abc"],
+                         ["the western one", "the middle one", "the eastern one"])
+        got = names_of(rows(*((str(n), 0, -n, None) for n in range(5))))
+        self.assertEqual([got[str(n)] for n in range(5)], [
+            f"Downspout, the {w}" for w in (
+                "northern one", "2nd from the north", "3rd from the north",
+                "4th from the north", "southern one")])
+
+    def test_the_panel_uses_those_names(self):
+        """In its headings and for a reader that says the controls."""
+        main, panel, _r = self._main()
+        spout = next(f for f in main._project["features"]
+                     if (f["properties"].get("element_type")) == "structure")
+        (lng, lat) = spout["geometry"]["coordinates"][:2]
+        twin = {**spout, "geometry": {"type": "Point", "coordinates": [
+            lng, lat - 0.00004]}}
+        main._project["features"].append(twin)
+        panel.show_results(list(main._runoff))
+        self.assertIn(", the northern one", panel.said())
+        (box,) = panel.extensions.values()
+        self.assertIn(", the northern one, in metres", box.accessibleName())
+
     def test_one_click_adds_the_rain_barrel_as_one_step(self):
         main, panel, results = self._main()
         (btn,) = panel.barrel_buttons.values()
@@ -464,6 +628,105 @@ class TheWindowsSide(unittest.TestCase):
         main.planning_panel = _Planning()
         runoff_flow._show(main, results)
         self.assertEqual(got, [results])
+
+    def test_it_is_short_and_the_rest_is_behind_the_i(self):
+        main, panel, results = self._main()
+        (r,) = results
+        said = panel.said()
+        self.assertIn("Downspout facing east", said)
+        self.assertIn("litres in a 25 mm rain", said)
+        self.assertIn(W.route(r), said)
+        # What took a paragraph each is one press away.
+        for words in ("5 to 10%", "mosquitoes", "m² of roof"):
+            self.assertNotIn(words, said)
+            self.assertIn(words, panel.whys[r.key].toolTip())
+        self.assertLess(len(said.split()), 60)
+
+    def test_what_nobody_can_say_is_said_once(self):
+        from src import runoff_flow
+        feats = [HOUSE, downspout(10.2, 12, 90), downspout(1.8, 16, 270)]
+        main = _Main(feats)
+        panel = runoff_flow.RunoffPanel(main)
+        self.addCleanup(panel.deleteLater)
+        main._runoff_panel = panel
+        runoff_flow._show(main, R.follow(feats, LOT, None, "unreachable"))
+        said = panel.said()
+        self.assertEqual(said.count("could not be fetched"), 1)
+        self.assertEqual(said.count("Watch where it goes"), 1)
+
+    def test_four_downspouts_scroll_and_none_is_cut(self):
+        from PyQt6.QtCore import QPoint, QRect
+        from PyQt6.QtWidgets import QLabel
+        from src import runoff_flow
+        feats = [HOUSE] + [downspout(*at) for at in (
+            (10.2, 12, 90), (10.2, 16, 90), (1.8, 12, 270), (1.8, 16, 270))]
+        main = _Main(feats)
+        panel = runoff_flow.RunoffPanel(main)
+        self.addCleanup(panel.deleteLater)
+        main._runoff_panel = panel
+        for wide in (340, 460):
+            panel.resize(wide, 300)
+            panel.show()
+            runoff_flow._show(main, R.follow(feats, LOT, EAST_SLOPE))
+            for _ in range(5):                 # the words wrap, then it fits
+                self._app.processEvents()
+            room = panel._room
+            self.assertEqual(room.height(), room.MOST_PX)
+            self.assertLessEqual(room.sizeHint().height(), room.MOST_PX)
+            self.assertGreater(room.verticalScrollBar().maximum(), 0)
+            self.assertEqual(room.horizontalScrollBar().maximum(), 0)
+            body = room.widget()
+            for lab in body.findChildren(QLabel):
+                if not lab.isVisibleTo(body):
+                    continue
+                where = QRect(lab.mapTo(body, QPoint(0, 0)), lab.size())
+                self.assertTrue(body.rect().contains(where), lab.text())
+                need = lab.heightForWidth(lab.width()) if lab.wordWrap() \
+                    else lab.sizeHint().height()
+                self.assertGreaterEqual(lab.height(), need, lab.text())
+
+    def test_nobody_is_asked_for_a_downspout_that_is_there(self):
+        """V5.21, F533. Until the ground had come, seconds on a real yard, the
+        panel said *Place a downspout on the house's wall* of four on it."""
+        from src import runoff_flow
+        main = _Main([])
+        panel = runoff_flow.RunoffPanel(main)
+        self.addCleanup(panel.deleteLater)
+        main._runoff_panel, main._runoff = panel, []
+        self.assertEqual(panel.said(), W.PLACE_ONE)
+
+        class _Timer:                       # the pause after an edit
+            on = False
+
+            def start(self):
+                self.on = True
+
+            def isActive(self):
+                return self.on
+        main._runoff_timer = timer = _Timer()
+        runoff_flow.request(main)           # an edit in a yard with none
+        self.assertEqual(panel.said(), W.PLACE_ONE)
+        main._project["features"] += [HOUSE, downspout(10.2, 12, 90)]
+        runoff_flow.request(main)
+        self.assertEqual(panel.said(), W.WORKING)
+        timer.on, main._runoff_job = False, object()     # it has begun
+        runoff_flow._show(main, [])
+        self.assertEqual(panel.said(), W.WORKING)
+        main._runoff_job = None             # it ended with nothing to show
+        runoff_flow._show(main, [])
+        self.assertEqual(panel.said(), W.FAILED)
+        with mock.patch.object(runoff_flow, "thread_for", side_effect=OSError):
+            main._map_events = mock.Mock()
+            panel.show_results([])
+            timer.on = True
+            runoff_flow.request(main)
+            self.assertEqual(panel.said(), W.WORKING)
+            timer.on = False
+            runoff_flow._start(main)        # and it could not begin at all
+        self.assertEqual(panel.said(), W.FAILED)
+        runoff_flow._show(main, R.follow(main._project["features"], LOT,
+                                         EAST_SLOPE))
+        self.assertIn("Downspout facing east", panel.said())
 
     def test_with_no_downspout_it_says_what_to_do(self):
         from src import runoff_flow

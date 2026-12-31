@@ -1,0 +1,14 @@
+The owner on the ground outside the outline in the 3D preview
+=============================================================
+26 December 2026, after V4.95 was handed back.
+
+The question, as it was asked (it had been open since V4.81, with the picture
+docs/plans/V4.81/outside.jpg, "The ground outside your outline: which way?"):
+
+"One decision is still open. The ground outside your outline is pale, as you chose in November, and next to a real lawn it looks like empty space. I'd make it a quiet lawn, paler than yours. Should it become a quiet lawn, or stay pale?"
+
+The answer:
+
+"Quiet lawn outside"
+
+It reverses the second half of D3 (13 November 2026: "Lawn inside the outline, pale outside"). The first half stands.

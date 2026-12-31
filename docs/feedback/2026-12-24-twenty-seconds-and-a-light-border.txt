@@ -1,0 +1,26 @@
+The owner on the speed of the 3D view and how plants look from a distance, 24 December 2026
+============================================================================================
+Word for word, sent with three screenshots:
+
+"Switch `yarrowyarrowyarrow/Prairie-Crocus` to the branch `V4.88`.
+
+Do not lose the further 3d work being done elsewhere. I think the 3d preview loading is
+still incredible slow. It takes 20 s from when I click the 3d preview button for the image
+to actually load and the sliders are not smooth whatsoever. I also dislike the white/light
+border the plants have from a distance, it detracts from the realism. The way plants appear
+from up close is realistic. I'm including some screenshots."
+
+What the screenshots show (described here; the pictures themselves are not kept):
+
+1. The example park walked at night, near the raised beds, Detail: Lifelike. Every plant past
+   a few steps has a pale outline, and the trees' crowns are full of white specks. The plants
+   at the walker's feet, which are drawn whole, have none.
+2. The park from above: seventh summer, June, 1:00, Lifelike. "2112 plants, 159 trees already
+   here, 3 lost to shade, 35 short-lived, gone". The note at the bottom: "To keep it moving, it
+   is drawn with plainer shadows, plainer ground and a lower resolution."
+3. The same view in May at 19:00, with the same note.
+
+At the top right of the second and third is the graphics driver's own readout (it is not the
+app's): "FPS 34, GPU 1 %, CPU 0 %" and "FPS 36, GPU 16 %, CPU 5 %, LAT 0 ms". So the owner has a
+graphics card, and it was four fifths idle while the app said it was keeping the view moving
+by drawing it plainer.

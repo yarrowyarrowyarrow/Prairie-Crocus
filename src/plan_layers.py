@@ -33,10 +33,12 @@ across three genera, three purple asters) waits like a crowded genus, because
 a look-alike adds a name to the list and nothing a person sees
 (``bed_composition``'s plan, F301).
 
-**Grasses are a minority** (the owner, V3.80: "Yes, a minority"): at most
-:data:`GRASS_SHARE` of a plan's plants. They stand for structure, winter cover
-and nest material, not food: the catalogue records almost no caterpillar on
-any grass here, so nothing says they feed one (P9).
+**Grasses are a minority in a pollinator plan** (the owner, V3.80, asked
+about grasses in a pollinator plan: "Yes, a minority"): at most
+:data:`GRASS_SHARE` of its plants (``llm_design`` passes the share only for
+that goal; V4.42 found this said of every plan). They stand for structure,
+winter cover and nest material, not food: the catalogue records almost no
+caterpillar on any grass here, so nothing says they feed one (P9).
 
 The numbers are judgements, written down here and measured in the plan; the
 layer shares follow the proportions of a layered planting (Rainer & West,
@@ -304,6 +306,17 @@ def kind_room(placed_rows: Iterable[dict],
         state["each"][row.get("id")] += 1
 
     ok.note = note                                  # type: ignore[attr-defined]
+    return ok
+
+
+def but_not(ids: Iterable[int]) -> Callable[[dict], bool]:
+    """``row -> bool``: any kind but these (F463, V5.13: the fill does not
+    grow what a plan put under a tree out into the bed's sun)."""
+    ids = frozenset(ids)
+
+    def ok(row: dict) -> bool:
+        return row.get("id") not in ids
+    ok.note = lambda row: None                      # type: ignore[attr-defined]
     return ok
 
 

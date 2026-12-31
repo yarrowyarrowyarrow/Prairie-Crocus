@@ -127,6 +127,25 @@ class TestHeightGrading(unittest.TestCase):
         self.assertIsNone(_cue(_project(plants=((1, 51.05, 2),)),
                                cc.HEIGHT_GRADED).present)
 
+    def test_the_back_is_away_from_the_street(self):
+        """V4.15: on a lot whose street is to the east, tall to the west is
+        tall at the back, whatever the north holds (it had always taken the
+        north for the back, so the worked example was judged across its
+        beds)."""
+        def east_lot(tall_lng, low_lng):
+            p = _project()
+            p["properties"]["site_config"] = {"street_side": "east"}
+            store = ProjectStore(p)
+            for i in range(3):
+                store.add_plant(2, "Saskatoon", 51.05 + i * 1e-5, tall_lng)
+            for i in range(4):
+                store.add_plant(1, "Wild Bergamot", 51.05 + i * 1e-5, low_lng)
+            return p
+        self.assertTrue(_cue(east_lot(-114.0710, -114.0700),
+                             cc.HEIGHT_GRADED).present)
+        self.assertFalse(_cue(east_lot(-114.0700, -114.0710),
+                              cc.HEIGHT_GRADED).present)
+
     def test_unknown_heights_vote_on_nothing(self):
         p = _project(plants=((99, 51.0500, 4),))     # not in the catalogue
         self.assertIsNone(_cue(p, cc.HEIGHT_GRADED).present)

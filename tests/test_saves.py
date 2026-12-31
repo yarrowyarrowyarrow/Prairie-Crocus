@@ -295,6 +295,67 @@ class TestSaveStopsAsking(unittest.TestCase):
                   if isinstance(n, ast.FunctionDef) and n.name == "_on_save_as")
         self.assertIn("getSaveFileName", ast.dump(fn))
 
+    def _save_as(self, typed, name="Our yard", works=True):
+        """Save As with ``typed`` in the box; what the design is called after."""
+        import types
+        from unittest import mock
+        from src.controllers import persistence
+        folder = tempfile.mkdtemp(prefix="sp_saves_")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = os.path.join(folder, name + saves.SAVE_SUFFIX)
+        main = types.SimpleNamespace(
+            _project=_project(name), _project_path=path, _modified=True,
+            setWindowTitle=lambda t: setattr(main, "title", t), title="",
+            statusBar=lambda: types.SimpleNamespace(showMessage=lambda *a: None))
+        flow = persistence.PersistenceController.__new__(
+            persistence.PersistenceController)
+        flow._main = main
+        with mock.patch.object(persistence.QFileDialog, "getSaveFileName",
+                               return_value=(os.path.join(folder, typed), "")), \
+                mock.patch.object(saves, "remember_last_design"), \
+                mock.patch.object(flow, "clear_autosave"), \
+                mock.patch("src.plain_messages.tell_save_failed"), \
+                mock.patch.object(persistence.project_io, "save_project",
+                                  side_effect=None if works else OSError()):
+            flow._on_save_as()
+        return main._project["properties"]["project_name"], main.title
+
+    def test_the_first_save_as_opens_where_designs_are_kept(self):
+        """V5.21, F531: on the first day that folder was not there yet, and
+        the box opened in the program's own."""
+        import types
+        from unittest import mock
+        from src.controllers import persistence
+        base = tempfile.mkdtemp(prefix="sp_first_day_")
+        self.addCleanup(shutil.rmtree, base, ignore_errors=True)
+        kept = os.path.join(base, "saves")
+        flow = persistence.PersistenceController.__new__(persistence.PersistenceController)
+        flow._main = types.SimpleNamespace(_project=_project("Our yard"), _project_path=None)
+        for can, folder in ((True, kept), (False, base)):
+            offered = []
+            with mock.patch.object(saves, "saves_dir", return_value=kept), \
+                    mock.patch("os.makedirs", side_effect=None if can else OSError(), wraps=os.makedirs if can else None), \
+                    mock.patch("src.export_place.folder", return_value=base), \
+                    mock.patch.object(persistence.QFileDialog, "getSaveFileName",
+                                      side_effect=lambda _w, _t, where, _f: offered.append(where) or ("", "")):
+                flow._on_save_as()
+            with self.subTest(can=can):
+                self.assertEqual(os.path.dirname(offered[0]), folder)
+                self.assertTrue(os.path.isdir(folder), "the box opens somewhere else")
+                self.assertIn("Our yard", offered[0])
+
+    def test_a_new_name_in_save_as_is_the_designs_name(self):
+        """V5.13, F499: the title bar went on saying the old one."""
+        name, title = self._save_as("Mum's yard")
+        self.assertEqual(name, "Mum's yard")
+        self.assertIn("Mum's yard", title)
+
+    def test_the_name_offered_changes_nothing(self):
+        self.assertEqual(self._save_as("Our yard.perma.geojson")[0], "Our yard")
+
+    def test_a_save_that_fails_leaves_the_name(self):
+        self.assertEqual(self._save_as("Mum's yard", works=False)[0], "Our yard")
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -403,12 +464,13 @@ class TestOpenGoesThroughTheList(unittest.TestCase):
         # One file dialog since V3.37, shared with the start screen's
         # Open a file….
         self.assertIn("ask_for_design_file", ast.dump(fn))
-        flow = (pathlib.Path(__file__).resolve().parent.parent
-                / "src" / "start_flow.py").read_text(encoding="utf-8")
-        shared = next(n for n in ast.walk(ast.parse(flow))
-                      if isinstance(n, ast.FunctionDef)
-                      and n.name == "ask_for_design_file")
-        self.assertIn("getOpenFileName", ast.dump(shared))
+        from unittest import mock
+        from src import start_flow
+        kept = os.path.join(tempfile.gettempdir(), "elsewhere.perma.geojson")
+        with mock.patch("PyQt6.QtWidgets.QFileDialog.getOpenFileName",
+                        return_value=(kept, "")) as box:
+            self.assertEqual(start_flow.ask_for_design_file(None), kept)
+        box.assert_called_once()
         opener = next(n for n in ast.walk(tree)
                       if isinstance(n, ast.FunctionDef) and n.name == "_on_open")
         self.assertIn("BROWSE", ast.dump(opener))

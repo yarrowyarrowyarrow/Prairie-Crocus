@@ -25,10 +25,12 @@ from PyQt6.QtWidgets import (
     QTabWidget, QVBoxLayout, QWidget,
 )
 
+from src import focus_ring, map_js
+
 #: Single keys the map answers to while it has focus: ``(key, action, words)``.
 #: ``action`` names what the window does; the window maps it to a method.
 MAP_LETTERS: tuple = (
-    ("B", "boundary", "Draw the property boundary"),
+    ("B", "boundary", "Outline your yard, or one bed"),
     ("M", "measure", "Measure a distance"),
     ("N", "note", "Pin a note"),
     ("L", "legend", "Show or hide the map legend"),
@@ -64,8 +66,10 @@ MAP_KEYS: tuple = (
     ("+  and  −", "Zoom in and out"),
     ("Enter", "With a tool chosen, act at the centre of the map: place, add a "
               "corner, measure, pin a note"),
-    ("Shift+Enter", "Finish a boundary, hedgerow, shape, fill area or contour"),
-    ("Esc", "Stop placing or drawing"),
+    ("Shift+Enter", "Finish an outline, hedge, shape, fill area or contour. "
+                    "Enter alone does, when the mouse drew it"),
+    ("Ctrl+Z, Backspace", "While drawing one: take back its last corner"),
+    ("Esc", "Stop placing or drawing, and let go of what is selected"),
     ("Delete, Backspace", "Delete what is selected on the map"),
 )
 
@@ -123,8 +127,13 @@ class PaneSwitch(QObject):
             QShortcut(QKeySequence(key), window).activated.connect(self.switch)
 
     def _remember(self, _old, new):
-        if new is not None and self._panel.isAncestorOf(new):
+        if new is None:
+            return
+        if self._panel.isAncestorOf(new):
             self._last = new
+        elif ((new is self._map or self._map.isAncestorOf(new))
+                and focus_ring.reached_by_tab()):
+            self._map.run_js(map_js.reached_by_tab())
 
     def switch(self) -> None:
         if not map_has_focus(self._map) or QApplication.focusWidget() is None:

@@ -91,6 +91,16 @@ def license_ok(code, accept=ACCEPT_LICENSES) -> bool:
     return (code or "").strip().lower() in accept
 
 
+#: What a photograph may be served as. A GIF on iNaturalist may be an
+#: animation: the Sandhill Crane's was six frames and 1 MB (V4.47).
+STILL = (".jpg", ".jpeg", ".png")
+
+
+def still(url) -> bool:
+    """Whether ``url`` names a still photograph, by its extension."""
+    return urllib.parse.urlparse(url or "").path.lower().endswith(STILL)
+
+
 def best_taxon(results, scientific_name):
     """Pick the taxon whose name exactly matches ``scientific_name`` (case-
     insensitive). Require an exact match so we never attach a photo of the wrong

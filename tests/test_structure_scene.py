@@ -105,7 +105,9 @@ class TheModelsAndTheCatalogueAgree(unittest.TestCase):
     def test_each_model_is_authored_at_the_catalogue_size_and_width(self):
         manifest, widths = _manifest(), _builder_widths()
         for s in STRUCTURES:
-            if s.get("on_wall"):         # drawn by the viewer (V3.76), no model
+            # Drawn by the viewer, with no model: an object on a wall (V3.76),
+            # a bench and the fire pit (V4.29, 02e-furniture.js).
+            if s.get("on_wall") or s["id"] in SS.VIEWER_DRAWN:
                 self.assertNotIn(s["id"], manifest)
                 continue
             entry = manifest[s["id"]]
@@ -169,6 +171,7 @@ class TheSizeBoxPerKind(unittest.TestCase):
     def test_the_box_says_what_it_measures(self):
         self.assertEqual(size_words(get_structure("raised_bed")), "Length (m):")
         self.assertEqual(size_words(get_structure("pond")), "Across (m):")
+        self.assertEqual(size_words(get_structure("door")), "Width (m):")
 
 
 class TheRoofsAreGables(unittest.TestCase):
@@ -215,6 +218,18 @@ function measure(w) {
       rec.parts[m.name] = m.material.color.getHex(); });
     out[o.userData.structId] = rec;
   });
+  // Those remade in V5.12 are joined by what they wear (02m-things.js): each is
+  // a run of points in every mesh it has something in.
+  const boxes = {};
+  w.eval('designGroup').traverse((o) => {
+    for (const a of (o.isMesh && o.name.startsWith('thing:') && o.userData.areas) || []) {
+      if (!a.id) continue;
+      const b = boxes[a.id] = boxes[a.id] || new w.THREE.Box3(), v = new w.THREE.Vector3();
+      for (let i = a.from; i < a.to; i++) b.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i));
+    }
+  });
+  for (const id of Object.keys(boxes)) out[id] = { ew: +(boxes[id].max.x - boxes[id].min.x).toFixed(3),
+    ns: +(boxes[id].max.z - boxes[id].min.z).toFixed(3), up: +(boxes[id].max.y - boxes[id].min.y).toFixed(3), parts: {} };
   return out;
 }
 (async function () {

@@ -39,12 +39,17 @@ from tests._support import qapp  # noqa: E402
 from src import glossary  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_PANEL = os.path.join(_ROOT, "src", "site_panel.py")
+#: The panel, and the card on it that is a module of its own (V5.13).
+_PANEL = [os.path.join(_ROOT, "src", name)
+          for name in ("site_panel.py", "rain_picture.py")]
 
 
 def _panel_source():
-    with open(_PANEL, "r", encoding="utf-8") as fh:
-        return fh.read()
+    source = ""
+    for path in _PANEL:
+        with open(path, "r", encoding="utf-8") as fh:
+            source += fh.read()
+    return source
 
 
 def _unwrap(html: str) -> str:
@@ -71,8 +76,9 @@ class TestGlossaryTable(unittest.TestCase):
     """The table itself, with no UI in the picture."""
 
     def test_every_entry_is_populated(self):
-        self.assertEqual(len(glossary.METRIC_KEYS), 20,
-                         "the Site Info tab has 20 metric rows")
+        self.assertEqual(len(glossary.METRIC_KEYS), 16,
+                         "Site Info has 15 metric rows, and a picture of the "
+                         "year's rain where five more were (V5.13)")
         for key in sorted(glossary.METRIC_KEYS):
             with self.subTest(metric=key):
                 self.assertTrue(glossary.term(key).strip(),

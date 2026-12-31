@@ -160,13 +160,6 @@ def set_line_corners(project: dict, hedge_id: str, points: list) -> bool:
 def _after_edit(main, *, plants: bool) -> None:
     main._mark_modified()
     main._sync_planning_panel()          # the notes list, the plant counts
-    if plants:
-        try:
-            from src import snow_microsite_flow, wind_shadow_flow
-            wind_shadow_flow.on_plants_changed(main)
-            snow_microsite_flow.on_plants_changed(main)
-        except Exception:                # pragma: no cover - optional overlays
-            pass
     refresh = getattr(getattr(main, "_map_events", None),
                       "_refresh_shade_if_active", None)
     if refresh:
@@ -183,12 +176,28 @@ def on_dragged(main, payload_json: str) -> int:
     if not isinstance(payload, dict):
         return 0
     from src.project_store import store_for
-    with main._persistence.checkpoint("move"):
-        count = apply_drag(main._project, store_for(main), payload)
+    if payload.get("stage_year"):
+        # Nothing moved: what is picked goes in in another year (V4.37, F378).
+        from src import planting_years_panel
+        return planting_years_panel.on_selection_staged(main, payload)
+    if payload.get("turn"):
+        # The selection turned as a whole (V4.37, F376): the same call, the
+        # same one undo step, ``selection_turn``'s arithmetic.
+        from src import selection_turn
+        with main._persistence.checkpoint("turn"):
+            count = selection_turn.apply_turn(main._project, store_for(main),
+                                              payload)
+        words = selection_turn.turned_words(
+            count, float((payload["turn"] or {}).get("deg") or 0.0))
+        rest = stayed_words(payload.get("stayed"))
+        words += " " + rest if rest else ""
+    else:
+        with main._persistence.checkpoint("move"):
+            count = apply_drag(main._project, store_for(main), payload)
+        words = moved_words(count, payload.get("stayed"))
     if count:
         _after_edit(main, plants=bool((payload.get("plants") or {})
                                       .get("originals")))
-    words = moved_words(count, payload.get("stayed"))
     if count or stayed_words(payload.get("stayed")):
         main.statusBar().showMessage(words, 8000)
     return count

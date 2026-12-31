@@ -4,7 +4,9 @@
 // The owner: "place multiple, like a row of raised beds ... Or a fill area of
 // bee logs. Basically, bring over the placement options from plants." The Yard
 // tab hands an object (structure mode) or an area placed as a rectangle or a
-// circle (shape mode) a `pattern`: { kind: row | grid | circle, gap_m, turn }.
+// circle (shape mode) a `pattern`: { kind: row | grid | circle, gap_m, turn },
+// and for a circle `arc: 'half'` (V4.37, F375): half way round, its middle
+// toward the second click.
 // The first click sets an anchor; until the second, every footprint the
 // pattern would put down follows the cursor; the second click sends them to
 // Python in one call (bridge.onYardPatternPlaced), which adds them as one undo
@@ -31,6 +33,9 @@
       if (isArea) {
         if (def.place === 'circle') {
           var a = +def.place_across_m || 3;
+          // A half circle fills a box half as long as it is wide (05c).
+          if (def.place_half) return { len: a / 2, wid: a, round: false,
+                                       half: true };
           return { len: a, wid: a, round: true };
         }
         return { len: +def.place_length_m || 3, wid: +def.place_width_m || 2,
@@ -44,8 +49,10 @@
     // Where a pattern puts its things: [{lat, lng, bearing}], bearing
     // clockwise from north (a rectangle's long side). `a` and `b` are the two
     // clicks ([lat, lng]); `fp` a footprint; `turn` 'along' (each long side
-    // along the row, or the ring) or 'across'. Pure.
-    function yardPatternLayout(kind, a, b, fp, gapM, turn) {
+    // along the row, or the ring) or 'across'. `arc` 'half' makes a circle
+    // half of one: from a quarter turn left of the second click to a quarter
+    // turn right of it, a thing at each end. Pure.
+    function yardPatternLayout(kind, a, b, fp, gapM, turn, arc) {
       var gap = Math.max(0, +gapM || 0);
       var ky = 111320, kx = 111320 * Math.cos(a[0] * Math.PI / 180);
       var dE = (b[1] - a[1]) * kx, dN = (b[0] - a[0]) * ky;
@@ -76,10 +83,15 @@
       } else if (kind === 'circle') {
         var rad = Math.sqrt(dE * dE + dN * dN);
         var tExt = fp.round ? fp.len : (along ? fp.len : fp.wid);
-        var m = rad > 0 ? Math.floor(2 * Math.PI * rad / (tExt + gap)) : 1;
+        var isHalf = arc === 'half', face = Math.atan2(dE, dN);
+        var m = rad <= 0 ? 1 : isHalf
+          ? Math.floor(Math.PI * rad / (tExt + gap) + 1e-9) + 1
+          : Math.floor(2 * Math.PI * rad / (tExt + gap));
         m = Math.max(1, Math.min(m, YARD_PATTERN_MAX));
         for (var k = 0; k < m; k++) {
-          var th = 2 * Math.PI * k / m, deg = th * 180 / Math.PI;
+          var th = !isHalf ? 2 * Math.PI * k / m
+            : face + (m > 1 ? Math.PI * (k / (m - 1) - 0.5) : 0);
+          var deg = th * 180 / Math.PI;
           at(rad * Math.sin(th), rad * Math.cos(th), fp.round ? 0 :
              (along ? deg + 90 : deg));
         }
@@ -100,7 +112,8 @@
       var pat = def && def.pattern;
       if (!pat || ['row', 'grid', 'circle'].indexOf(pat.kind) < 0) return null;
       return { def: def, isArea: isArea, kind: pat.kind, gap: +pat.gap_m || 0,
-               turn: pat.turn || 'along', fp: yardFootprint(def, isArea) };
+               turn: pat.turn || 'along', arc: pat.arc || '',
+               fp: yardFootprint(def, isArea) };
     }
 
     function _yardClear() {
@@ -109,7 +122,7 @@
 
     function _yardSpecKey(s) {
       return s ? [s.isArea, s.def.id || s.def.kind, s.kind, s.gap, s.turn,
-                  s.fp.len, s.fp.wid].join('|') : '';
+                  s.arc, s.fp.len, s.fp.wid].join('|') : '';
     }
 
     function _yardDraw(spec, items, cursor) {
@@ -123,6 +136,9 @@
         if (spec.fp.round)
           L.circle([it.lat, it.lng], Object.assign({ radius: spec.fp.len / 2 },
                                                    style)).addTo(g);
+        else if (spec.fp.half)
+          L.polygon(halfCircleOutline(it.lat, it.lng, spec.fp.wid, it.bearing),
+                    style).addTo(g);
         else
           L.polygon(_structureCorners(it.lat, it.lng, spec.fp.len, spec.fp.wid,
                                       it.bearing), style).addTo(g);
@@ -144,7 +160,7 @@
       if (!spec || !_yardAnchor) return false;
       _yardDraw(spec, yardPatternLayout(spec.kind, _yardAnchor,
                                         [latlng.lat, latlng.lng], spec.fp,
-                                        spec.gap, spec.turn), latlng);
+                                        spec.gap, spec.turn, spec.arc), latlng);
       return true;
     }
 
@@ -158,7 +174,7 @@
       if (!_yardAnchor) { _yardAnchor = [lat, lng]; return true; }
       if (haversineMeters(_yardAnchor, [lat, lng]) < 0.5) return true;
       var items = yardPatternLayout(spec.kind, _yardAnchor, [lat, lng],
-                                    spec.fp, spec.gap, spec.turn);
+                                    spec.fp, spec.gap, spec.turn, spec.arc);
       _yardAnchor = null;
       _yardClear();
       if (items.length && bridge && bridge.onYardPatternPlaced) {

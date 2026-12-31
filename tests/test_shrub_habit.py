@@ -200,8 +200,10 @@ class TheViewerAgrees(unittest.TestCase):
 
     def test_the_leaves_wear_their_outline_and_cast_its_shadow(self):
         woody, surface = _js("03d-woody.js"), _js("01b-surface.js")
-        self.assertIn("surfaceMaterial(MAT_PRESETS.shrubLeaf, surf, true, cut)", woody)
-        self.assertIn("foliage.customDepthMaterial = cut.depth", woody)
+        self.assertIn("surfaceMaterial(MAT_PRESETS[b.leaves], b.leaves === 'needle' ? '' : b.surf, true, cut)", woody)
+        self.assertIn("leaves: 'shrubLeaf'", woody)
+        self.assertIn("wearCut(foliage, cut, buckets[key], month)", woody)
+        self.assertIn("mesh.customDepthMaterial = cut.depth", _js("22f-spraylook.js"))
         self.assertIn("mat.alphaMap = opts.cut.map", surface)
         # The material cache must tell a cut-out from a plain leaf.
         self.assertIn("(cut ? '|' + cut.key : '')", surface)
@@ -216,8 +218,9 @@ class TheViewerAgrees(unittest.TestCase):
     def test_the_flowers_go_where_the_shoots_end(self):
         self.assertIn("geos[0].userData.crown", _js("15b-anchors.js"))
         woody = _js("03d-woody.js")
-        self.assertIn("foliageGeo.userData.crown =", woody)
-        self.assertIn("stemGeo.userData.crown =", woody)
+        self.assertIn("woodyTwigs(foliageGeo, P, G.tips, G.feet,", woody)
+        self.assertIn("woodyTwigs(stemGeo, P, G.shoots.map(s => s.b),", woody)
+        self.assertIn("once('crown', () => woodyEnds(", woody)
 
     def test_a_shrub_in_flower_is_handed_to_the_cluster_cards(self):
         """Before the floret layer, which would build each cluster a floret
@@ -288,9 +291,10 @@ class TheCatalogue(unittest.TestCase):
         self.assertEqual(left, [], "native shrubs still on the shared baked figure")
 
     def test_a_leaf_is_a_leaf_of_a_shrub(self):
-        """A unit slip (mm for cm): no shrub leaf here is under 1 cm or over 20."""
+        """A unit slip (mm for cm): no shrub leaf here is under 1 cm or over 20.
+        (A yucca is filed as a shrub, and its swords are half a metre long.)"""
         for r in self.shrubs:
-            if herb_habit.is_read(r):
+            if herb_habit.is_read(r) and r["branching"] != "rosette":
                 self.assertTrue(1.0 <= float(r["leaf_size_cm"]) <= 20.0, r["scientific_name"])
 
 

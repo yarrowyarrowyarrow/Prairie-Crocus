@@ -209,12 +209,21 @@ function refreshNoteSelection() {
 }
 
 // ── The press: is it on something selected? ───────────────────────────────
-function _plantUnder(lp) {
-  if (!plantLayerGroup || !map.hasLayer(plantLayerGroup)) return false;
-  return Object.keys(plantMarkers).some(function (k) {
-    var c = plantMarkers[k];
-    return c && c._containsPoint && c._point && c._containsPoint(lp);
-  });
+// A press is a click till the hand has gone 5 px, and moves nothing before it
+// has: `heldFrom(press)` gives what is asked with each move, and says so. The
+// drags of a plant and of a selection had the rule in their own words. An
+// outline's corner, a bed whose corners are out, a tree and a bench had none:
+// a second click on a bed was a move by nothing, with a step of its own for
+// Undo, and a hand that shook shifted what it pressed (V5.20, F523).
+function heldFrom(press) {
+  var x = press.clientX, y = press.clientY, gone = false;
+  return function (now) {
+    if (!gone && now) {
+      var dx = now.clientX - x, dy = now.clientY - y;
+      gone = dx * dx + dy * dy >= 25;
+    }
+    return gone;
+  };
 }
 
 function _selectedUnder(ev, latlng, lp) {
@@ -242,7 +251,8 @@ function _selPressStart(ev) {
   if (t.closest && t.closest('.leaflet-control, .sp-boundary-handle, .sp-line-handle'))
     return;
   var latlng = map.mouseEventToLatLng(ev), lp = map.mouseEventToLayerPoint(ev);
-  if (_plantUnder(lp)) return;          // the plant's drag carries the rest
+  var c = plantUnder(lp);               // 05j-plants-first.js
+  if (c && plantTakesPress(c._pd, ev)) return;    // its drag carries the rest
   if (!_selectedUnder(ev, latlng, lp)) return;
   ev.stopPropagation();
   ev.preventDefault();

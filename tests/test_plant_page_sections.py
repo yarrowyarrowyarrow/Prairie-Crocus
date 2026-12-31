@@ -8,6 +8,7 @@ that start closed. Never the notes (L8, P12).
 """
 
 import os
+import re
 import shutil
 import sys
 import unittest
@@ -20,6 +21,7 @@ _TMP = temp_db()
 import src.db.plants as _plants  # noqa: E402
 
 from src import plant_page_sections as pps  # noqa: E402
+from src.poison_words import CHECK_FIRST  # noqa: E402
 
 try:
     from PyQt6.QtWidgets import QApplication, QLabel, QPushButton  # noqa: F401 (is Qt here?)
@@ -34,8 +36,11 @@ _FORBIDDEN = ("VASCAN", "records, high confidence", "Estimate (",
               "Why it matters", "Toxicity not assessed", "(read V",
               "Where these numbers came from", "iNaturalist photographs")
 #: The words a page may run to (V3.56: the design details came onto it;
-#: the median plant is about 100, the longest about 170).
-_MOST_WORDS = 180
+#: the median plant is about 100, the longest about 170; V5.25 added how it
+#: spreads). What is said beside a part to eat (F425, V5.09, and a cherry's
+#: poisonous parts, F553) is a warning and is not counted.
+_MOST_WORDS = 182
+_CHERRY = "The leaves, twigs and stones are poisonous. "
 
 
 def tearDownModule():
@@ -87,20 +92,27 @@ class TheSimplePage(unittest.TestCase):
                          ["Why this plant", "Good to know",
                           "Growing it", pps.SEASON, "Buying it",
                           "Native around Edmonton."])
-        self.assertLessEqual(pps.word_count(sections), _MOST_WORDS)
         good = dict(sections)["Good to know"]
-        self.assertIn("Poisonous to pets if eaten", good)
+        self.assertTrue(good.endswith("Edible parts: fruit. " + _CHERRY
+                                      + CHECK_FIRST))
+        self.assertLessEqual(
+            pps.word_count(sections) - len((_CHERRY + CHECK_FIRST).split()),
+            _MOST_WORDS)
+        self.assertTrue(good.startswith("Spreads slowly. Poisonous to pets if "
+                                        "eaten. Low poison risk to people."))
         self.assertNotIn("Not checked for poison", good)   # said once
-        self.assertIn("Hardy to zone", dict(sections)["Growing it"])
+        self.assertIn("Hardy to: zone", dict(sections)["Growing it"])
         self.assertIn("White to cream flowers", dict(sections)[pps.SEASON])
 
     def test_animals_are_named_two_or_three_by_the_overview_rule(self):
         why = dict(pps.simple(_entry("Saskatoon Berry"),
                               place="edmonton"))["Why this plant"]
-        self.assertIn("Berries for 5 kinds of bird, among them", why)
+        self.assertIn("5 kinds of bird (berries)", why)
         self.assertNotIn("Berries or seed", why)
 
     def test_the_naming_shares_three_and_never_says_and_one_more(self):
+        """A few of a kind are named where they are counted; out of a crowd,
+        one or two after."""
         from src.plant_priority import Assessment
         a = Assessment(impact=5, band="Top pick",
                        reasons=["Caterpillar food for 4 kinds", "Seed for 2",
@@ -108,11 +120,10 @@ class TheSimplePage(unittest.TestCase):
                        who={"Caterpillar food for 4 kinds": {1, 2, 3, 4},
                             "Seed for 2": {5, 6}, "Visited by 9 kinds": {7}})
         names = {1: "A", 2: "B", 3: "C", 4: "D", 5: "E", 6: "F", 7: "G"}
-        got = pps.named_reasons(a, names_fn=lambda ids: sorted(
+        got = pps.why_words(a, names_fn=lambda ids: sorted(
             names[i] for i in ids))
-        self.assertEqual(got, ["Caterpillar food for 4 kinds, among them A "
-                               "and B", "Seed for 2: E and F",
-                               "Visited by 9 kinds"])
+        self.assertNotIn("one more", got)
+        self.assertLessEqual(len(re.findall(r"\b[A-G]s?\b", got)), 3, got)
 
     def test_a_wind_pollinated_tree_feeds_no_early_bee(self):
         """V3.56: a birch's April catkins were said to feed early bees, and

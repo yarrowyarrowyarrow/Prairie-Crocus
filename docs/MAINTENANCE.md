@@ -29,7 +29,7 @@ reaches nobody until you have tried it.
    `-Setup.exe`, install it over a copy you already have, and:
    - open the example (start screen → *Look at an example yard*),
    - plan a yard (find an Edmonton address, draw a bed, *Plan my yard*),
-   - print it (Share → Export → *Export PDF…*), and open the PDF.
+   - print it (Share → Export → *Print the plan (PDF)…*), and open the PDF.
    If anything there is wrong, fix it on the next V-branch; do not promote.
 4. **Promote it.** On the release page: *Edit* → untick *Set as a pre-release* →
    tick *Set as the latest release* → *Update release*. Installed copies offer it
@@ -58,9 +58,9 @@ folder, with a heading that says which version it ran. That is the file to open
 or pass on when something fails; each run replaces it, and git ignores it.
 
 The tests never touch the app's own data folder or settings, and on Windows
-they find Chrome or Edge by themselves. About 20 tests still skip on a Windows
-PC for tools it does not have (`pdftotext`, Blender's `bpy`, NSIS); the
-ceiling of 25 allows for them.
+they find Chrome or Edge by themselves. About a dozen tests still skip on a
+Windows PC for tools it does not have (Blender's `bpy`, NSIS); the ceiling of 25
+allows for them.
 
 ## The build's versions
 
@@ -82,6 +82,10 @@ After adding a library to `requirements.txt` or `html/vendor/`, run
   (`nurseries`): check each still sells native plants. Fold their new
   availability lists in through the stock review page
   ([`tools/stock_review/README.md`](../tools/stock_review/README.md)).
+- **Gravel prices.** `ground_prices` in the same file: road crush, gravel and
+  delivery, as Edmonton landscape yards publish them (the yards are listed in
+  [`REFERENCES.md`](REFERENCES.md)). They were read in December 2026 through a
+  search engine's summaries, so a call to one yard is worth more than all of it.
 - **Service terms.** Read again the terms of Open-Meteo (climate, free for
   non-commercial use, credit asked), OpenStreetMap's address search and tiles
   (no autocomplete, an identifying app name, at most a request a second), and

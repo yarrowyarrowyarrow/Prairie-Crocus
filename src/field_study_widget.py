@@ -94,12 +94,15 @@ class FieldStudyWidget(QWidget):
                 self._topic.addItem(words, key)
         self._add_heading("Mixed")
         self._topic.addItem("A bit of everything", MIXED)
-        self._topic.setCurrentIndex(self._topic.findData("any_plant"))
         form.addRow("Practise", self._topic)
         self._focus = QComboBox()
         self._focus.setAccessibleName("Which plants")
         for key, words in quiz_topics.focus_options():
             self._focus.addItem(words, key)
+        # The plants a person here meets, where a reviewed list says which
+        # (V5.09, F421: it began on all 424).
+        self._focus.setCurrentIndex(
+            max(0, self._focus.findData(quiz_topics.LOCAL)))
         form.addRow("Plants", self._focus)
         self._length = QComboBox()
         self._length.setAccessibleName("How many questions")
@@ -107,6 +110,7 @@ class FieldStudyWidget(QWidget):
             self._length.addItem(f"{n} questions", n)
         self._length.setCurrentIndex(self._length.findData(10))
         form.addRow("Length", self._length)
+        self.set_topic(self._first_topic())
         lay.addLayout(form)
         self._status = QLabel("")
         self._status.setWordWrap(True)
@@ -124,6 +128,7 @@ class FieldStudyWidget(QWidget):
         lay.addWidget(self._start_btn)
 
         self._progress = QLabel("")
+        self._progress.setWordWrap(True)     # it also says why there is no quiz
         self._progress.setStyleSheet("color: #a5d6a7; font-size: 12px; font-weight: bold;")
         lay.addWidget(self._progress)
 
@@ -193,6 +198,18 @@ class FieldStudyWidget(QWidget):
         if i >= 0:
             self._topic.setCurrentIndex(i)
 
+    def _first_topic(self) -> str:
+        """A topic this computer can ask about now (``quiz_topics``)."""
+        from src import quiz_topics
+        try:
+            from src.db.plants import get_all_plants
+            return quiz_topics.first_topic(
+                self._focus.currentData() or "all",
+                int(self._length.currentData() or 10), get_all_plants(),
+                quiz_topics._default_image_ok)
+        except Exception:      # noqa: BLE001 — the page opens either way
+            return quiz_topics.WITHOUT_PHOTOS
+
     def _choice(self) -> tuple:
         return (self._topic.currentData() or MIXED,
                 self._focus.currentData() or "all",
@@ -226,6 +243,7 @@ class FieldStudyWidget(QWidget):
         except Exception:      # noqa: BLE001 — a status line is a nicety
             pass
         self._status.setText(" ".join(lines))
+        self._status.setVisible(bool(lines))
 
     # ── flow ──────────────────────────────────────────────────────────────
 
@@ -246,10 +264,10 @@ class FieldStudyWidget(QWidget):
         from src import quiz_topics
         topic, _focus, _n = self._choice()
         if topic in quiz_topics.PHOTO_TOPICS:
-            return ("No photographs of these plants are on this computer yet. "
-                    "They download in the background while you are connected; "
-                    "try again in a minute, or choose a topic without "
-                    "photographs.")
+            words = quiz_topics.TOPIC_WORDS[quiz_topics.WITHOUT_PHOTOS]
+            return ("Too few photographs of these plants are on this computer "
+                    "yet. They download while you are connected: try again in "
+                    f"a minute, or practise “{words}”, which needs none.")
         if topic == "landscape":
             return ("Walk a landscape and plant in it first: these questions "
                     "are about the plants you walked among.")
@@ -283,13 +301,14 @@ class FieldStudyWidget(QWidget):
             try:
                 self._progress.setText(self._why_empty())
             except Exception:      # noqa: BLE001
-                self._progress.setText("Quiz unavailable — the plant database "
+                self._progress.setText("Quiz unavailable. The plant database "
                                        "couldn't be read.")
             return
         asked = self._choice()[2]
         if len(self._quiz) < asked:
             self._status.setText(f"Only {len(self._quiz)} questions could be "
                                  "made on this topic from these plants.")
+            self._status.setVisible(True)
         self._show()
 
     def _clear_question(self):
@@ -306,8 +325,9 @@ class FieldStudyWidget(QWidget):
 
     def _warm_photo_pool(self, limit: int = 8):
         """Fetch+cache a few not-yet-cached photos in the background, so the
-        identify pool grows with every quiz: the chosen topic's plants first,
-        up to 40 of them (V3.40), else a few from the whole catalogue.
+        identify pool grows with every quiz: up to 40 of the chosen plants
+        (V3.40), whatever the topic (V5.09: a quiz that needs no photograph is
+        when the first ones come), else a few from the whole catalogue.
 
         Sequential, via the shared :class:`~src.photo_warm.PhotoWarmer`, rather
         than the eight parallel tasks this used to start on the global pool.
@@ -322,6 +342,8 @@ class FieldStudyWidget(QWidget):
             from src.image_cache import get_cached_image
             from src.photo_warm import photo_rows
             topic, focus, _n = self._choice()
+            if topic not in quiz_topics.PHOTO_TOPICS:
+                topic = quiz_topics.NAMING
             catalogue = get_all_plants()
             chosen = quiz_topics.photo_plants(topic, focus, catalogue)
             if chosen:
@@ -449,7 +471,7 @@ class FieldStudyWidget(QWidget):
         self._hint.setVisible(False)
         self._next_btn.setVisible(False)
         pct = round(100 * self._score / total) if total else 0
-        self._prompt.setText(f"Quiz complete — {self._score} / {total} ({pct}%)")
+        self._prompt.setText(f"Quiz complete. {self._score} / {total} ({pct}%)")
         self._prompt.setVisible(True)
         try:
             from src import quiz_topics
@@ -461,7 +483,7 @@ class FieldStudyWidget(QWidget):
             pass
         msg = ("Field-ready! You know your natives and their relationships."
                if pct >= 80 else
-               "Good start — replay to lock it in, then go check outside."
+               "Good start. Replay to lock it in, then go check outside."
                if pct >= 50 else
                "Every naturalist starts here. Replay and watch the patterns click.")
         self._explain.setText(msg)

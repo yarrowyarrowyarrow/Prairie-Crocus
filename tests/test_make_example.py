@@ -154,6 +154,26 @@ class ADesignBecomesTheExample(unittest.TestCase):
                    if f["props"].get("shape_type") == "Garden Bed")
         self.assertNotIn("area_m2", bed["props"])
 
+    def test_a_beds_ground_and_a_led_downspout_travel(self):
+        """V5.13: without them the example's sod was not lifted and its rain
+        garden was fed by nothing."""
+        design = _design()
+        bed = next(f for f in design["features"]
+                   if f["properties"].get("label") == "Front bed")
+        bed["properties"].update(kind="bed", now="lawn")
+        design["features"].append(_pt(
+            "structure", 12.9, 5.8, struct_id="downspout", name="Downspout",
+            size_m=0.3, extension_m=5.2))
+        ex = make_example.example_from_design(design, self.pack)
+        self.assertEqual(region.example_errors(ex), [])
+        project, _ = onboarding.build_example_project(lookup=_lookup,
+                                                      example=ex)
+        props = [f["properties"] for f in project["features"]]
+        self.assertEqual([p["now"] for p in props if "now" in p], ["lawn"])
+        spout = next(p for p in props if p.get("struct_id") == "downspout")
+        self.assertEqual(spout["extension_m"], 5.2)
+        self.assertIn("facing_deg", spout, "and stands on its wall")
+
     def test_the_designs_notes_travel(self):
         self.assertEqual(self.example["notes"], "Two drifts along the walk.")
         self.assertEqual(onboarding.example_notes(self.example),
@@ -223,6 +243,31 @@ class TheRoundTrip(unittest.TestCase):
         pile = self._features(self.project, "structure")[0]
         self.assertEqual(pile["properties"]["struct_def"]["id"], "brush_pile")
         self.assertEqual(pile["properties"]["struct_def"]["size_m"], 1.5)
+
+    def test_a_pergola_comes_back_at_both_its_sizes(self):
+        """A pergola or a cabana is asked for its length and its width (V5.21);
+        a bench is asked for no width, and says none."""
+        from src.db.structures import placed_def
+        things = [("pergola", "Pergola", 4.0, 2.6), ("bench", "Bench", 1.6, None)]
+        self.design["features"] = [
+            f for f in self.design["features"]
+            if f["properties"]["element_type"] != "structure"] + [
+            _pt("structure", 5.0 + 3 * i, 5.0, struct_id=what, name=name,
+                size_m=long, bearing_deg=90.0,
+                struct_def=placed_def(what, name, long, wide))
+            for i, (what, name, long, wide) in enumerate(things)]
+        example = make_example.example_from_design(self.design,
+                                                   region.default())
+        self.assertEqual(region.example_errors(example), [])
+        said = [f["props"] for f in example["features"]
+                if f["kind"] == "structure"]
+        self.assertEqual([p.get("width_m") for p in said], [2.6, None])
+        project, _missing = onboarding.build_example_project(
+            _lookup, example=example)
+        back = [f["properties"]["struct_def"]
+                for f in self._features(project, "structure")]
+        self.assertEqual((back[0]["size_m"], back[0]["width_m"]), (4.0, 2.6))
+        self.assertEqual(back[1]["size_m"], 1.6)
 
     def test_a_fence_comes_back_where_it_was_drawn(self):
         """V3.54: the example carries lines, so the owner's lot keeps its

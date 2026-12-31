@@ -3861,16 +3861,6 @@
   "taxon": "other_insect",
   "verdict": "reject"
  },
- "Argynnis aphrodite": {
-  "ab_records": 683,
-  "establishment_means": [],
-  "in_catalogue": false,
-  "origin": "unstated",
-  "provinces": "AB,SK",
-  "sk_records": 279,
-  "taxon": "lepidoptera",
-  "verdict": "review"
- },
  "Argynnis coronis": {
   "ab_records": 1,
   "establishment_means": [],
@@ -3910,36 +3900,6 @@
   "sk_records": 0,
   "taxon": "lepidoptera",
   "verdict": "reject"
- },
- "Argynnis hydaspe": {
-  "ab_records": 1096,
-  "establishment_means": [],
-  "in_catalogue": false,
-  "origin": "unstated",
-  "provinces": "AB,SK",
-  "sk_records": 1,
-  "taxon": "lepidoptera",
-  "verdict": "review"
- },
- "Argynnis idalia": {
-  "ab_records": 1,
-  "establishment_means": [],
-  "in_catalogue": false,
-  "origin": "unstated",
-  "provinces": "AB,SK",
-  "sk_records": 5,
-  "taxon": "lepidoptera",
-  "verdict": "review"
- },
- "Argynnis mormonia": {
-  "ab_records": 1980,
-  "establishment_means": [],
-  "in_catalogue": false,
-  "origin": "unstated",
-  "provinces": "AB,SK",
-  "sk_records": 151,
-  "taxon": "lepidoptera",
-  "verdict": "review"
  },
  "Argyrogramma verruca": {
   "ab_records": 0,
@@ -28241,6 +28201,26 @@
   "origin": "unstated",
   "provinces": "AB,SK",
   "sk_records": 258,
+  "taxon": "lepidoptera",
+  "verdict": "review"
+ },
+ "Speyeria hydaspe": {
+  "ab_records": 1096,
+  "establishment_means": [],
+  "in_catalogue": false,
+  "origin": "unstated",
+  "provinces": "AB,SK",
+  "sk_records": 1,
+  "taxon": "lepidoptera",
+  "verdict": "review"
+ },
+ "Speyeria idalia": {
+  "ab_records": 1,
+  "establishment_means": [],
+  "in_catalogue": false,
+  "origin": "unstated",
+  "provinces": "AB,SK",
+  "sk_records": 5,
   "taxon": "lepidoptera",
   "verdict": "review"
  },

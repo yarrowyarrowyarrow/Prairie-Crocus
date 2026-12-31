@@ -195,7 +195,7 @@ STRUCTURES: list[dict] = [
         "color": "#7cb342",
         "fill_color": "#aed581",
         "fill_opacity": 0.30,
-        "description": "Low-mow native turf alternative — sedge meadow, blue grama, sheep fescue. Mow once or twice a year; supports ground-nesting bees.",
+        "description": "Low-mow native turf alternative: sedge meadow, blue grama, sheep fescue. Mow once or twice a year; supports ground-nesting bees.",
         "maintenance_hours_year": 4,
     },
 
@@ -271,7 +271,7 @@ STRUCTURES: list[dict] = [
         "color": "#78909c",
         "fill_color": "#90a4ae",
         "fill_opacity": 0.40,
-        "description": "Fence, wall, or windbreak. A native hedgerow is usually a better choice for habitat — see the Hedgerow tab.",
+        "description": "Fence, wall, or windbreak. A native hedge is usually a better choice for habitat: Placement → Communities has several.",
         "maintenance_hours_year": 4,
     },
     {
@@ -285,6 +285,61 @@ STRUCTURES: list[dict] = [
         "fill_color": "#ff7043",
         "fill_opacity": 0.35,
         "description": "Fire pit or outdoor cooking area. Keep clear of dry vegetation; treat as a gathering anchor for the human-use zone.",
+        "maintenance_hours_year": 3,
+    },
+    # A bench (V4.29, F345): the owner's park had its benches as Custom areas,
+    # drawn as flat patches in the 3D. It faces to the right of the way it is
+    # turned, the side away from its back, which the map draws heavier
+    # (``has_back``, html/map/05b-yard.js); the 3D draws it as a seat on two
+    # end frames with a back and arms (html/scene3d/02e-furniture.js).
+    {
+        "id": "bench",
+        "name": "Bench",
+        "category": "Infrastructure",
+        "icon": "\U0001F4BA",      # 💺
+        "shape": "rectangle",
+        "size_m": 1.8,
+        "width_m": 0.6,
+        "has_back": True,
+        "color": "#4e342e",
+        "fill_color": "#a1887f",
+        "fill_opacity": 0.6,
+        "description": "A bench with a back and arms. It faces away from its back, the heavier edge on the map: turn it with R or a right-click.",
+        "maintenance_hours_year": 1,
+    },
+    # A pergola and a cabana (V5.21, F528, the owner on the second park: "these
+    # should each be designed as features for the yard placement tab"). Both
+    # are as wide as is typed, not only as long (``width_range``); ``plan`` is
+    # what the map shows of one inside its outline (html/map/05b-yard.js); the
+    # 3D builds each of its own boards (tools/yard_things/shelter.py).
+    {
+        "id": "pergola",
+        "name": "Pergola",
+        "category": "Infrastructure",
+        "icon": "\u26F1\uFE0F",      # ⛱️
+        "shape": "rectangle",
+        "size_m": 3.6,
+        "width_m": 3.0,
+        "plan": "rafters",
+        "color": "#6d4c41",
+        "fill_color": "#d7ccc8",
+        "fill_opacity": 0.35,
+        "description": "Posts and beams with rafters over them, open to the sky between. About half of the midday sun comes through. It has no floor: draw a patio under it for one.",
+        "maintenance_hours_year": 2,
+    },
+    {
+        "id": "cabana",
+        "name": "Cabana",
+        "category": "Infrastructure",
+        "icon": "\U0001F6D6",      # 🛖
+        "shape": "rectangle",
+        "size_m": 3.6,
+        "width_m": 2.6,
+        "plan": "room",
+        "color": "#4e342e",
+        "fill_color": "#a1887f",
+        "fill_opacity": 0.6,
+        "description": "A small room to sit in: a roof, three walls, a wooden floor and a bench. The side with no heavy line on the map is its open front: turn it with R or a right-click.",
         "maintenance_hours_year": 3,
     },
 ]
@@ -312,6 +367,11 @@ _INSTALL_COST_CAD: dict[str, list[float]] = {
     "shed":             [400.0, 2500.0],
     "fence":            [250.0, 1500.0],
     "fire_pit":         [120.0, 900.0],
+    "bench":            [200.0, 1800.0],
+    # What kits cost in Canada in December 2026 (V5.21; docs/REFERENCES.md,
+    # *A pergola and a cabana*): built by somebody, either costs more.
+    "pergola":          [600.0, 6000.0],
+    "cabana":           [2000.0, 11000.0],
 }
 for _s in STRUCTURES:
     _s.setdefault("install_cost_cad", _INSTALL_COST_CAD.get(_s["id"], [0.0, 0.0]))
@@ -338,9 +398,20 @@ _SIZE_RANGE_M: dict[str, tuple[float, float]] = {
     "shed":             (1.5, 6.0),
     "fence":            (1.0, 50.0),
     "fire_pit":         (1.0, 4.0),
+    "bench":            (1.0, 3.0),
+    "pergola":          (2.0, 8.0),
+    "cabana":           (2.0, 5.0),
     "door":             (0.7, 2.5),
     "downspout":        (0.2, 0.6),
     "spigot":           (0.1, 0.5),
+}
+
+
+#: The two that are as wide as is typed (V5.21): what a board of the size they
+#: are drawn with carries across, about.
+_WIDTH_RANGE_M: dict[str, tuple[float, float]] = {
+    "pergola": (1.8, 4.5),
+    "cabana": (1.8, 4.0),
 }
 
 
@@ -349,9 +420,31 @@ def size_range(structure_id: str) -> tuple[float, float]:
     return _SIZE_RANGE_M.get(structure_id, (0.5, 50.0))
 
 
+def width_range(structure_id: str) -> tuple[float, float] | None:
+    """``(low, high)`` in metres for a structure's Width box, or ``None`` for
+    one whose width is the catalogue's (V5.21)."""
+    return _WIDTH_RANGE_M.get(structure_id)
+
+
+def placed_def(structure_id: str, name: str, size_m: float,
+               width_m: float | None = None) -> dict:
+    """The definition a placed structure keeps: the catalogue's, at the size
+    asked for, and at the width where it has one of its own to ask."""
+    sd = dict(get_structure(structure_id)
+              or {"id": structure_id, "name": name})
+    sd["size_m"] = size_m
+    if width_m and width_range(structure_id):
+        sd["width_m"] = float(width_m)
+    return sd
+
+
 def size_words(structure: dict) -> str:
     """What the Size box measures for a structure: a rectangle's length (its
-    width stays the catalogue's, as the map draws it), else its width across."""
+    width stays the catalogue's, as the map draws it, but for the two of
+    :func:`width_range`), a door's width along its wall, else the width
+    across."""
+    if structure.get("on_wall"):
+        return "Width (m):"
     return "Length (m):" if structure.get("shape") == "rectangle" \
         else "Across (m):"
 
@@ -375,6 +468,53 @@ def get_structure(structure_id: str) -> dict | None:
 def get_all_structures() -> list[dict]:
     """Return all structure definitions."""
     return STRUCTURES.copy()
+
+
+# The objects the 3D viewer draws itself, with no Blender model (V4.29,
+# html/scene3d/02e-furniture.js), and how tall it draws each: a bench (F345)
+# to the top of its back, and the fire pit (F348), a steel fire ring, to the
+# top of its grate's post. Neither height grows with the size. The shade map
+# casts at these (src/scene_structures.drawn_height), and
+# tests/test_furniture.py holds the viewer's numbers to them. A pergola's is to
+# the top of its laths and a cabana's to the front edge of its roof (V5.21).
+_VIEWER_DRAWN_HEIGHT_M: dict[str, float] = {
+    "bench": 0.85,
+    "fire_pit": 0.45,
+    "pergola": 2.6,
+    "cabana": 2.75,
+}
+
+
+# A roof of laths on posts lets light through (V5.21, F528): the share of the
+# sun it takes, how high the light comes in under it, and how far it hangs past
+# the outline on the map. Worked out with rays through the pergola's own boards
+# (tools/yard_things/shelter.py) at Edmonton's latitude, hour by hour on five
+# days from May to September: 0.62 to 0.64 of a day's sun by how it is turned,
+# about half at midsummer's noon and most of it when the sun is low.
+_OPEN_ROOF: dict[str, dict] = {
+    "pergola": {"takes": 0.6, "from_m": 2.4, "past_m": 0.35},
+}
+
+
+def open_roof(structure_id: Optional[str]) -> Optional[dict]:
+    """What a roof on posts takes of the sun, ``{takes, from_m, past_m}``;
+    ``None`` for what stands on the ground whole."""
+    return _OPEN_ROOF.get(structure_id or "")
+
+
+def viewer_drawn() -> dict[str, dict]:
+    """Each object the viewer draws itself, described as a model's manifest
+    entry describes a model: its catalogue size (and a rectangle's width),
+    the height it is drawn and how it scales, by its footprint."""
+    out = {}
+    for sid, height in _VIEWER_DRAWN_HEIGHT_M.items():
+        sd = _BY_ID[sid]
+        spec = {"size_m": sd["size_m"], "height_m": height,
+                "scale_mode": "footprint"}
+        if "width_m" in sd:
+            spec["width_m"] = sd["width_m"]
+        out[sid] = spec
+    return out
 
 
 # ── Existing on-site features (V1.49) ────────────────────────────────────────
@@ -432,4 +572,22 @@ def existing_feature_def(feature_id: str, *, size_m: float,
             "width_m": float(size_m), "color": "#5d4037",
             "fill_color": "#8d6e63", "fill_opacity": 0.3,
             "height_m": float(height_m), "category": "Existing"}
+
+
+def feature_def_of(props: dict) -> dict:
+    """:func:`existing_feature_def` out of a stored tree's or building's own
+    properties, under its name: what the map draws it with when a design
+    opens, and what a redo puts back. A fruit tree to plant wears its own
+    look (V5.21, ``src/fruit_trees.py``)."""
+    from src import fruit_trees
+    sd = existing_feature_def(
+        EXISTING_BUILDING_ID if props.get("element_type")
+        == EXISTING_BUILDING_ID else EXISTING_TREE_ID,
+        size_m=props.get("size_m")
+        or float(props.get("canopy_radius_m", 3.0)) * 2.0,
+        height_m=props.get("height_m") or 6.0,
+        foliage=props.get("tree_foliage") or "")
+    sd["name"] = props.get("label", sd["name"])
+    sd.update(fruit_trees.map_look(props))
+    return sd
 

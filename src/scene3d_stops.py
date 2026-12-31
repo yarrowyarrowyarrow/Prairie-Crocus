@@ -22,6 +22,8 @@ where the picture is, and not "Fifth summer", which is the nearest name.
 
 from __future__ import annotations
 
+from src.time_track import YEAR_TRACK
+
 #: How far the growth timeline runs (``scene3d_toolbar.MAX_YEAR``).
 _MAX_YEAR = 25
 
@@ -36,7 +38,7 @@ _ORDINALS = (
 _MONTHS = ("", "January", "February", "March", "April", "May", "June", "July",
            "August", "September", "October", "November", "December")
 
-#: Year 0 is the design fully grown (``scene3d.effective_age``, on purpose):
+#: Year 0 is the design fully grown (``scene3d.summers_standing``, on purpose):
 #: every plant at its grown size, none lost. Said in those words everywhere.
 FULLY_GROWN = "Fully grown"
 
@@ -88,6 +90,12 @@ def when_words(year: int, month: int = 7) -> str:
     if year <= len(_ORDINALS):
         return f"{_ORDINALS[year - 1]} {unit}"
     return f"Year {year}"
+
+
+def moment_words(year: int, month: int = 7) -> str:
+    """What a picture of that moment is called: "Fifth summer, July" (F485)."""
+    month = min(12, max(1, int(month or 7)))
+    return f"{when_words(year, month)}, {_MONTHS[month]}"
 
 
 def month_words(month: int) -> str:
@@ -145,20 +153,46 @@ def ordinals() -> tuple:
     return _ORDINALS
 
 
-def flyover_storyboard() -> list:
-    """The Flyover's ~60 s, three acts, as ``(year, month, hour, big, sub)``
+#: The last year the Year slider has: the Flyover's seasons, shower and night.
+GROWN = max(YEAR_TRACK)
+
+#: The Flyover's shower (V4.16): after the seasons turn, a June afternoon's
+#: rain over the grown yard and the roof's water down its downspouts, as the
+#: Water page traces it (``scene3d_rain_flow``). The owner, after V4.15's
+#: 🌧 button: *"I need less options not more"*: rain is a beat of the tour,
+#: not a button, and only on a design with a downspout to show.
+RAIN_BEAT = (GROWN, 6, 15, "A summer shower", "where the roof's water goes")
+#: The shower's length and its fade, s: the viewer's own (``RAIN`` in
+#: html/scene3d/28e-rain.js), held to these by tests/test_scene3d_stops.py.
+RAIN_SECONDS = 15
+RAIN_FADE_S = 2.4
+#: How long the Flyover holds on it, ms: the shower, its fade and a moment
+#: over (V4.23). Held for the 15 s alone, the next beat's scene stopped the
+#: rain (a new scene ends it, 28e-rain.js) the moment it began to fade: cut.
+RAIN_HOLD_MS = round((RAIN_SECONDS + RAIN_FADE_S) * 1000) + 300
+
+
+def flyover_storyboard(rain: bool = False) -> list:
+    """The Flyover's minute, three acts, as ``(year, month, hour, big, sub)``
     keyframes: the design grows at peak-summer midday, the seasons turn at
     maturity, and night falls (V2.13; here since V3.44, with the other named
     moments).
+
+    **The years are the Year slider's own** (F482, V5.13): it shows those and no
+    others since V4.11, and the tour had gone on saying "Year 9" and "Year 12"
+    over the tenth summer, and 18, 22 and 25 over the twentieth.
 
     No frame is year 0 (V3.43). It opened on "Year 0: the lawn, today", and
     year 0 is the design fully grown, so the tour began on the finished yard
     and then shrank it. It starts in the first summer; and it does not end on
     year 0 either, which would stand every plant the timeline has lost back
-    up."""
+    up.
+
+    ``rain``: the design has a downspout, so the seasons are followed by
+    :data:`RAIN_BEAT` (V4.16)."""
     frames = []
-    # Act 1 — growth (the first summer → year 25), July midday.
-    for y in (1, 2, 3, 5, 7, 9, 12, 15, 18, 22, 25):
+    # Act 1 — growth (the first summer to the last there is), July midday.
+    for y in sorted(y for y in YEAR_TRACK if y):
         sub = ("the first summer" if y == 1 else
                "settling in" if y <= 2 else
                "filling in" if y <= 9 else
@@ -170,9 +204,11 @@ def flyover_storyboard() -> list:
     season = {4: "the first green", 5: "first blooms", 7: "high summer",
               9: "autumn colour, seed & fruit", 11: "bare stems, standing seed"}
     for m in (4, 5, 7, 9, 11):
-        frames.append((25, m, 13, _MONTHS[m], season[m]))
+        frames.append((GROWN, m, 13, _MONTHS[m], season[m]))
+    if rain:
+        frames.append(RAIN_BEAT)
     # Act 3 — into the night (moths, bats, glowing blooms).
-    frames.append((25, 7, 18, "Evening", "the day shift clocks off"))
-    frames.append((25, 7, 21, "Dusk", "hawkmoths on the wing"))
-    frames.append((25, 7, 23, "Night", "moths, bats & moonlit blooms"))
+    frames.append((GROWN, 7, 18, "Evening", "the day shift clocks off"))
+    frames.append((GROWN, 7, 21, "Dusk", "hawkmoths on the wing"))
+    frames.append((GROWN, 7, 23, "Night", "moths, bats & moonlit blooms"))
     return frames

@@ -1,0 +1,22 @@
+The owner on the privacy words, 26 December 2026
+================================================
+Word for word:
+
+"Use privacy words"
+
+It answers the question V5.05's reply ended with, word for word: "Shall I put these privacy words in
+the app's About window, the README, the guide and the download page?"
+
+The words that reply showed, and so the words approved:
+
+    **What leaves your computer.** The address you type goes to OpenStreetMap's address search when
+    you press Find. A yard you click on the map goes there too, to look up its address. Your yard's
+    pin goes to Open-Meteo and SoilGrids, for its climate, wind and soil. A box around your yard goes
+    to the City of Edmonton or Natural Resources Canada, for the height of its ground. The map's tile
+    servers see the part of the map on screen, and iNaturalist's photo store sees which photographs
+    you are shown. **Scan this area** also sends the box to OpenFreeMap (or to Overpass, when that
+    does not answer), and to Meta's canopy map where the City has no survey. **Check for Updates**
+    asks GitHub for the newest version. Nothing else is sent: there is no account, no analytics, and
+    feedback goes only when you send it. A photograph you add has its location removed.
+
+The plan is docs/plans/V5.06-the-privacy-words.md.

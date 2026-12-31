@@ -28,6 +28,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 import src.project as project_io
+from src import drawing_flow, ground_picture, opened_design
 from src.app_version import running_version
 from src.branding import window_title
 from src.log import get_logger
@@ -113,17 +114,10 @@ class PersistenceController:
         self._main._modified = True
         if not self._main.windowTitle().endswith(' *'):
             self._main.setWindowTitle(self._main.windowTitle() + ' *')
-        # V2.44: keep the split view's 3D pane in step. Every feature mutation
-        # in the app lands here, which is exactly why it is the hook — a
-        # per-call-site wiring would miss one within a release. Debounced
-        # inside, and a no-op when the split is closed, so a plant drag pays
-        # nothing extra.
-        try:
-            from src.controllers import split_view
-            split_view.request_sync(self._main)
-        except Exception:                                  # noqa: BLE001
-            pass
-        # V3.08: the 3D preview and Growth Snapshots follow it too (F89).
+        # The 3D preview (in its window or beside the map, V4.04) and Growth
+        # Snapshots follow every edit (V3.08, F89). Every feature mutation in
+        # the app lands here, which is exactly why it is the hook: a
+        # per-call-site wiring would miss one within a release (V2.44).
         try:
             from src import follow_design
             follow_design.request_sync(self._main)
@@ -194,16 +188,40 @@ class PersistenceController:
         self._save_to_path(saves.unique_save_path(name, directory))
 
     def _on_save_as(self):
+        from src import saves
+        # Where it is saved now, under its own name; a design that is not yet
+        # goes where Save would put it (V5.13: it began in the program's own
+        # folder, with no name; and still did until the first Save had made the
+        # folder: V5.21, F531. A box cannot open in one that is not there).
+        where = self._main._project_path
+        if not where:
+            try:
+                directory = saves.ensure_saves_dir()
+            except OSError:
+                from src import export_place
+                directory = export_place.folder() or None
+            where = saves.unique_save_path(self._main._project.get(
+                "properties", {}).get("project_name") or "", directory)
         path, _ = QFileDialog.getSaveFileName(
-            self._main, "Save Design", "",
+            self._main, "Save Design", where,
             "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson)"
         )
-        if path:
-            if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
-                path += '.perma.geojson'
-            self._save_to_path(path)
+        if not path:
+            return
+        if not path.endswith('.perma.geojson') and not path.endswith('.geojson'):
+            path += '.perma.geojson'
+        # A name typed over the one offered is the design's name from here on
+        # (V5.13, F499): the title bar and *Your yards* had gone on saying the
+        # old one, two designs with one name.
+        props = self._main._project.setdefault("properties", {})
+        had, typed = props.get("project_name"), saves.file_stem(path)
+        if typed != saves.file_stem(where):
+            props["project_name"] = typed
+        if not self._save_to_path(path):
+            props["project_name"] = had
 
-    def _save_to_path(self, path: str):
+    def _save_to_path(self, path: str) -> bool:
+        """Write the design there and say so; False when it could not be."""
         try:
             project_io.save_project(self._main._project, path)
             self._main._project_path = path
@@ -217,12 +235,14 @@ class PersistenceController:
             # The design is now durably on disk — a crash-recovery copy from
             # before this save would only offer to roll the user back.
             self.clear_autosave()
+            return True
         except Exception:
             from src import plain_messages
             plain_messages.tell_save_failed(
                 self._main,
                 self._main._project.get("properties", {})
                 .get("project_name") or os.path.basename(path))
+            return False
 
     # ── Autosave + crash recovery ─────────────────────────────────────────────
     # The timer writes a recovery copy (with the design's real path stamped
@@ -265,8 +285,10 @@ class PersistenceController:
 
     def maybe_offer_autosave_recovery(self):
         """If the last session left an autosave behind, offer to restore it.
-        One-shot per launch; the file is consumed (deleted) either way —
-        declining means the user chose the on-disk version."""
+        One-shot per launch, and asked once: *Restore unsaved changes* on the
+        start screen is the answer, and until V5.13 it was asked again, with a
+        No that deleted the work. A No keeps it among the designs now, as every
+        other row of that screen does (S13)."""
         if getattr(self, "_recovery_checked", False):
             return
         if getattr(self, "_wrote_autosave", False):
@@ -310,23 +332,27 @@ class PersistenceController:
         except Exception:                                  # noqa: BLE001
             pass
         self._recovery_checked = True
-        r = QMessageBox.question(
-            self._main, "Restore autosaved design?",
-            f"Prairie Crocus closed without saving last time.\n\n"
-            f"An autosaved copy of “{name}” was recovered"
-            + (f" (last saved to:\n{source})" if source else "")
-            + ".\n\nRestore it now?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        if r == QMessageBox.StandardButton.Yes:
-            m = self._main
-            m._project = data          # → ProjectStore.set_project
-            m._project_path = source if source and os.path.exists(source) else None
-            m._modified = True         # recovered work is unsaved by definition
-            self.render_project_to_map(fit_view=True)
-            m.setWindowTitle(
-                window_title(name, version=running_version()) + " *")
-            m.statusBar().showMessage("Recovered autosaved design", 5000)
-            _log.info("restored autosave (source=%s)", source or "unsaved")
+        m = self._main
+        if not getattr(self, "_recovery_from_menu", False):
+            r = QMessageBox.question(
+                m, "Restore autosaved design?",
+                f"Prairie Crocus closed without saving last time.\n\n"
+                f"An autosaved copy of “{name}” was recovered"
+                + (f" (last saved to:\n{source})" if source else "")
+                + ".\n\nRestore it now? If not, it is kept among your designs.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if r != QMessageBox.StandardButton.Yes:
+                from src.start_flow import keep_passed_autosave
+                keep_passed_autosave()
+                return
+        m._project = data          # → ProjectStore.set_project
+        m._project_path = source if source and os.path.exists(source) else None
+        m._modified = True         # recovered work is unsaved by definition
+        self.render_project_to_map(fit_view=True)
+        opened_design.show(m)
+        m.setWindowTitle(window_title(name, version=running_version()) + " *")
+        m.statusBar().showMessage("Recovered autosaved design", 5000)
+        _log.info("restored autosave (source=%s)", source or "unsaved")
         self.clear_autosave()
 
     # ── Undo / redo ───────────────────────────────────────────────────────────
@@ -347,7 +373,8 @@ class PersistenceController:
 
     def _do_undo(self):
         m = self._main
-        if not m._undo_stack:
+        # The last corner of what is being drawn goes first (V5.13).
+        if drawing_flow.take_back(m) or not m._undo_stack:
             return
         entry = m._undo_stack.pop()
         pair = self._HANDLERS.get(entry["action"])
@@ -375,7 +402,8 @@ class PersistenceController:
         """Reflect the undo/redo stacks on both the Edit-menu actions and the
         toolbar buttons, so each greys out when its stack is empty."""
         m = self._main
-        has_undo, has_redo = bool(m._undo_stack), bool(m._redo_stack)
+        has_undo = bool(m._undo_stack or drawing_flow.corners(m))
+        has_redo = bool(m._redo_stack)
         m._act_undo.setEnabled(has_undo)
         m._act_redo.setEnabled(has_redo)
         tb = getattr(m, "toolbar", None)
@@ -494,6 +522,7 @@ class PersistenceController:
                 "angle": getattr(m, "_wind_shadow_angle", None),
             },
             "sun": getattr(m, "_active_sun_state", None),
+            "ground": ground_picture.state(m),
             "pin": {"lat": sc.get("latitude"), "lng": sc.get("longitude"),
                     "label": sc.get("pin_label")},
         }
@@ -570,9 +599,7 @@ class PersistenceController:
 
         tw = target.get("wind") or {}
         import src.wind_shadow_flow as wind_shadow_flow
-        if tw.get("angle") is not None:            # None → keep the flow default
-            m._wind_shadow_angle = tw.get("angle")
-        wind_shadow_flow.enable(m, bool(tw.get("on")))
+        wind_shadow_flow.restore(m, tw)
 
         ts = target.get("shade") or {}
         m._shade_overlay_active = bool(ts.get("active"))
@@ -588,8 +615,11 @@ class PersistenceController:
         if tsun:
             m._render_sun_path(tsun[0], tsun[1], tsun[2])
         else:
-            m.map_widget.clear_sun_path()
-            m._active_sun_state = None
+            opened_design.no_arc(m)
+        ground_picture.restore(m, target.get("ground"))      # last: it orders them
+        from src import advanced_tools, advanced_tools_flow
+        if not advanced_tools.is_on():   # a view from before they were put away
+            advanced_tools_flow.nothing_left(m)
 
     def _redraw_shade(self, payload, opacity):
         """Redraw a cached shade overlay synchronously (no worker) — raster or
@@ -638,6 +668,8 @@ class PersistenceController:
             lngs = [p[1] for p in first["points"]]
             m._set_zone_display(
                 get_zone(sum(lats) / len(lats), sum(lngs) / len(lngs)))
+        elif fit_view:
+            opened_design.look_at(m)
 
         # Backfill placement_group_id onto legacy plant features so a later
         # save persists the singleton groups project_to_map_data minted.
@@ -668,6 +700,9 @@ class PersistenceController:
             m.map_widget.load_hedgerow(h)
         for sh in data.get("shapes", []):
             m.map_widget.load_shape(sh)
+        # Who was placed with whom, for the badge's Whole group (V4.37, F376).
+        from src import selection_turn
+        selection_turn.tell_map(m.map_widget, proj)
         for ctr in data.get("contours", []):
             m.map_widget.apply_loaded_contour(ctr)
         for ann in data.get("annotations", []):
@@ -685,22 +720,25 @@ class PersistenceController:
                 color=auto_contours[0].get("color", "#44cc00"),
                 show_labels=True, interval_m=slope.get("interval_m"),
                 bbox=slope.get("bbox"))
-        if data.get("slope_overlay") or data.get("water_overlay"):
-            layers = []
-            if data.get("slope_overlay"):
-                layers.append("Slope ramp")
-            if data.get("water_overlay"):
-                layers.append("water overlay")
-            m.site_panel.set_auto_terrain_status(
-                " and ".join(layers)
-                + " not loaded — click Generate to recompute.")
+        # The words are made from the numbers kept with the design; the picture
+        # is this sitting's, or drawn again by Generate (F458).
+        from src import slope_page
+        slope_page.show_saved(m, data)
 
         # Site pin (clearAll wiped it), read from the project so an undo that
         # removed it clears it.
         sc = proj.get("properties", {}).get("site_config") or {}
         plat, plng = sc.get("latitude"), sc.get("longitude")
         if plat is not None and plng is not None:
-            m.map_widget.place_site_pin(plat, plng, sc.get("pin_label", ""))
+            # News only where an undo moved it. Else the Site page has it: told
+            # again, it came forward and asked for the site's data, after every
+            # undo and every edit in 3D (V4.90). Nor in a design just opened,
+            # whose own readings are shown by ``opened_design`` (V5.09): the
+            # report had marked every design changed by opening it.
+            m.map_widget.place_site_pin(
+                plat, plng, sc.get("pin_label", ""),
+                quiet=fit_view
+                or m.site_panel.current_coords() == (plat, plng))
         # Site photo underlay (F24) — same story: redraw from the project so
         # undo of an import that added/removed it stays in sync.
         from src import site_photo_flow
@@ -712,6 +750,7 @@ class PersistenceController:
         if getattr(m, "_runoff_panel", None) is not None:
             from src import runoff_flow
             runoff_flow.redraw(m)
+        m.toolbar.say_layers()           # what is switched off is off again
 
     # ── per-action handlers ──────────────────────────────────────────────────
 
@@ -787,7 +826,7 @@ class PersistenceController:
                        == "property_boundary"
                        and f["properties"].get("boundary_id") == bid),
             single=False)
-        m.statusBar().showMessage("Undo: removed boundary", 2000)
+        m.statusBar().showMessage("Undo: removed outline", 2000)
 
     def _redo_place_boundary(self, entry):
         m = self._main
@@ -803,7 +842,7 @@ class PersistenceController:
                 "showLengths": props.get("show_lengths", True),
                 "showArea": props.get("show_area", True),
             })
-        m.statusBar().showMessage("Redo: placed boundary", 2000)
+        m.statusBar().showMessage("Redo: placed outline", 2000)
 
     def _undo_place_contour(self, entry):
         m = self._main
@@ -842,7 +881,7 @@ class PersistenceController:
             entry,
             lambda f: f.get("properties", {}).get("hedge_id") == hid,
             single=False)
-        m.statusBar().showMessage("Undo: removed hedgerow", 2000)
+        m.statusBar().showMessage("Undo: removed line", 2000)
 
     def _redo_place_hedgerow(self, entry):
         m = self._main
@@ -850,7 +889,7 @@ class PersistenceController:
             line = project_io.feature_to_hedgerow(f)
             if line:
                 m.map_widget.load_hedgerow(line)
-        m.statusBar().showMessage("Redo: placed hedgerow", 2000)
+        m.statusBar().showMessage("Redo: placed line", 2000)
 
     def _undo_place_custom_shape(self, entry):
         m = self._main
@@ -914,12 +953,12 @@ class PersistenceController:
     def _undo_move_plant_group(self, entry):
         n = self._move_group(entry, forward=False)
         self._main.statusBar().showMessage(
-            f"Undo: polyculture move ({n} plants)", 2000)
+            f"Undo: community move ({n} plants)", 2000)
 
     def _redo_move_plant_group(self, entry):
         n = self._move_group(entry, forward=True)
         self._main.statusBar().showMessage(
-            f"Redo: polyculture move ({n} plants)", 2000)
+            f"Redo: community move ({n} plants)", 2000)
 
     def _undo_move_selection(self, entry):
         n = self._move_group(entry, forward=False)

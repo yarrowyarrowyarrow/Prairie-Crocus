@@ -32,7 +32,7 @@ _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MAP = _ROOT / "html" / "map"
 
 # A map 1e-6 degrees to the pixel on both axes, north up, enough of Leaflet
-# for handleBoundaryClick and the drawing line it redraws.
+# for handleBoundaryClick.
 _STUBS = r"""
 var K = 1e6;
 function pt(x, y) {
@@ -43,16 +43,12 @@ var map = {
   latLngToContainerPoint: function (ll) { return pt(ll.lng * K, -ll.lat * K); },
   removeLayer: function () {}
 };
-var drawn = {addTo: function () { return this; }};
 var L = {
   latLng: function (a, b) {
     return Array.isArray(a) ? {lat: a[0], lng: a[1]} : {lat: a, lng: b};
-  },
-  polyline: function () { return drawn; },
-  circleMarker: function () { return drawn; }
+  }
 };
-var polygonPoints = [], drawingPolygon = false, polygonPolyline = null;
-var drawnItems = {};
+var polygonPoints = [];
 var closed = 0;
 function press(xPx, yPx) { handleBoundaryClick(-yPx / K, xPx / K); }
 """
@@ -63,7 +59,10 @@ _SQUARE = [[_LAT - _D, _LNG - _D], [_LAT - _D, _LNG + _D],
 
 
 def _run(steps: str):
-    script = "\n".join([_STUBS, (_MAP / "02-boundary.js").read_text(encoding="utf-8"),
+    script = "\n".join([_STUBS, (_MAP / "05i-drawing.js").read_text(encoding="utf-8"),
+                        (_MAP / "02-boundary.js").read_text(encoding="utf-8"),
+                        # The dots and lines are tests/test_drawing.py's.
+                        "showCorners = function () {};",
                         # Closing is finishBoundaryPolygon's, not this test's.
                         "finishBoundaryPolygon = function () { closed += 1; };",
                         steps])

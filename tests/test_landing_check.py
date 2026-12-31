@@ -39,7 +39,7 @@ class TestWhereItLanded(unittest.TestCase):
         row = [at(8, 5), at(9.5, 5), at(11, 5), at(12.5, 5)]
         got = lc.check(row, [], [YARD], radius)
         self.assertEqual((got.placed, got.outside), (4, 2))
-        self.assertEqual(lc.note(got), "2 of 4 landed outside the boundary.")
+        self.assertEqual(lc.note(got), "2 of 4 landed outside your outline.")
 
     def test_on_top_of_a_grass(self):
         grass = at(5, 5, pid=2, name="Blue Grama Grass")
@@ -64,7 +64,7 @@ class TestWhereItLanded(unittest.TestCase):
         got = lc.check([at(5.2, 5), at(20, 5)], [grass], [YARD], radius)
         self.assertEqual(
             lc.note(got),
-            "1 of 2 landed outside the boundary; 1 sits inside Blue Grama "
+            "1 of 2 landed outside your outline; 1 sits inside Blue Grama "
             "Grass's circle.")
 
     def test_the_boundary_is_read_off_the_project(self):

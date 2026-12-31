@@ -22,41 +22,32 @@
         .distanceTo(map.latLngToContainerPoint(L.latLng(b)));
     }
 
+    // The corners, the lines through them and the lengths beside the pointer
+    // are 05i-drawing.js's, shared with the areas and the lines (V5.13).
     function handleBoundaryClick(lat, lng) {
-      // If clicking near the first point, close the polygon
-      if (polygonPoints.length >= 3 && _pxApart(polygonPoints[0], [lat, lng]) < 12) {
-        finishBoundaryPolygon();
-        return;
-      }
-      var last = polygonPoints[polygonPoints.length - 1];
-      if (last && _pxApart(last, [lat, lng]) < _SAME_CORNER_PX) return;
-
-      polygonPoints.push([lat, lng]);
-      drawingPolygon = true;
-      refreshPolygonPolyline();
-    }
-
-    function refreshPolygonPolyline() {
-      if (polygonPolyline) { map.removeLayer(polygonPolyline); }
-      if (polygonPoints.length >= 2) {
-        polygonPolyline = L.polyline(polygonPoints, {
-          color: '#66bb6a', weight: 2, dashArray: '6 4', opacity: 0.9
-        }).addTo(map);
-      }
-      // Draw a circle on first point so user knows they can close it
-      if (polygonPoints.length === 1) {
-        L.circleMarker(polygonPoints[0], {
-          radius: 6, color: '#66bb6a', fillColor: '#66bb6a', fillOpacity: 0.7
-        }).addTo(drawnItems);
+      var quick = quickPress();
+      if (closesArea(polygonPoints, lat, lng, quick)) finishBoundaryPolygon();
+      else if (!_onLastCorner(polygonPoints, lat, lng)) {
+        polygonPoints.push([lat, lng]);
+        showCorners();
       }
     }
 
-    function updatePolygonPreview(latlng) {
-      if (polygonPreview) { map.removeLayer(polygonPreview); }
-      var pts = polygonPoints.concat([[latlng.lat, latlng.lng]]);
-      polygonPreview = L.polyline(pts, {
-        color: '#66bb6a', weight: 2, dashArray: '4 4', opacity: 0.5
-      }).addTo(map);
+    function _onLastCorner(pts, lat, lng) {
+      var last = pts[pts.length - 1];
+      return !!last && _pxApart(last, [lat, lng]) < _SAME_CORNER_PX;
+    }
+
+    // Whether this press closes the area through `pts`: on its first corner, or
+    // a second time on its last, as a line has finished since V3.75 (until
+    // V5.13 an area took it for one more corner, on the same spot). A
+    // double-click's own second press is left to the double-click.
+    function closesArea(pts, lat, lng, quick) {
+      if (pts.length < 3) return false;
+      var first = _nearPx(pts[0], lat, lng);
+      if (!first && (quick || !_onLastCorner(pts, lat, lng))) return false;
+      finishedByClick();
+      return true;
     }
 
     // ── Boundary length labels ────────────────────────────────────────────────
@@ -110,11 +101,6 @@
     function finishBoundaryPolygon() {
       if (polygonPoints.length < 3) return;
 
-      // Cleanup drawing helpers
-      if (polygonPolyline) { map.removeLayer(polygonPolyline); polygonPolyline = null; }
-      if (polygonPreview)  { map.removeLayer(polygonPreview);  polygonPreview  = null; }
-      drawnItems.clearLayers();
-
       var bid   = _makeBoundaryId();
       var color = _nextBoundaryColor();
       _addBoundaryToMap(bid, polygonPoints, color, true, true);
@@ -130,8 +116,6 @@
         bridge.onBoundaryComplete(bid, JSON.stringify(polygonPoints), color);
       }
 
-      drawingPolygon = false;
-      polygonPoints  = [];
       setMode('none');
     }
 
@@ -193,7 +177,7 @@
       pts = boundaryCorners(pts);
       var c = BOUNDARY_COLORS[colorName] || BOUNDARY_COLORS['green'];
       var layer = L.polygon(pts, {
-        color: c.stroke, weight: 2,
+        color: photoEdge(c.stroke), weight: 2,
         fillColor: c.fill, fillOpacity: 0.18,
         // Not a click target itself: the map decides when a click is on it
         // (boundaryClicked below, V3.11), because the plants' canvas covers
@@ -215,6 +199,7 @@
         showHandles: showHandles !== false, name: name || ''
       };
       boundaries.push(entry);
+      showOutline(entry);                             // 05h-planted-areas.js
       return entry;
     }
 
@@ -338,6 +323,7 @@
       if (b.areaLabel)   { map.removeLayer(b.areaLabel);   b.areaLabel   = null; }
       if (b.showLengths) b.labelsLayer = _makeBoundaryLengthLabels(b.points, c.stroke);
       if (b.showArea)    b.areaLabel   = _makeBoundaryAreaLabel(b.points);
+      showOutline(b);                                 // 05h-planted-areas.js
     }
 
     function _showBoundaryContextMenu(x, y, id) {
@@ -362,14 +348,14 @@
         }),
         { label: 'Name…', action: function() { askBoundaryName([id], b.name); } },
         'sep',
-        { label: 'Remove Boundary', action: function() {
+        { label: 'Remove Outline', action: function() {
           if (boundaryEditId === id) exitBoundaryEditMode();
           _removeBoundaryEntry(id);
           if (bridge) bridge.onBoundaryRemoved(id);
         } },
         'sep',
         // Last: showContextMenu adds the swatches after the final item, and
-        // until V3.11 they sat under Remove Boundary, away from this label.
+        // until V3.11 they sat under the removal, away from this label.
         { label: 'Color:', action: function() {} }
       ];
       items._colorTarget = b.color;
@@ -388,7 +374,8 @@
 
     // Name boundaries for the legend (V3.11, F217), from this menu or a line of
     // the legend: Python asks, with a dialog of its own, as it does for a note,
-    // and answers through setBoundaryNames.
+    // and answers through setBoundaryNames. An area's menu asks here too (V5.13,
+    // 02b-shape-edit.js), and is answered by the area drawn again.
     function askBoundaryName(ids, current) {
       if (bridge && bridge.onBoundaryNameRequested) {
         bridge.onBoundaryNameRequested(JSON.stringify(ids), current || '');
@@ -408,7 +395,7 @@
       if (!b) return;
       b.color = newColor;
       var c = BOUNDARY_COLORS[newColor] || BOUNDARY_COLORS['green'];
-      b.layer.setStyle({ color: c.stroke, fillColor: c.fill });
+      b.layer.setStyle({ color: photoEdge(c.stroke), fillColor: c.fill });
       _refreshBoundaryLabels(id);
       _sendBoundaryProps(b);
     }
@@ -525,12 +512,13 @@
 
       marker.on('mousedown', function(e) {
         L.DomEvent.stop(e);
+        var held = heldFrom(e.originalEvent);
         isDragging = true;
         startLatLng = marker.getLatLng();
         map.dragging.disable();
 
         function onMove(ev) {
-          if (!isDragging) return;
+          if (!isDragging || !held(ev)) return;
           var ll = map.containerPointToLatLng([ev.clientX, ev.clientY]);
           marker.setLatLng(ll);
           var b = _getBoundaryEntry(bid);
@@ -546,7 +534,7 @@
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           var b = _getBoundaryEntry(bid);
-          if (b && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b.points));
+          if (held() && b && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b.points));
         }
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
@@ -586,9 +574,11 @@
         if (!b) return;
         var origPts = b.points.map(function(p) { return [p[0], p[1]]; });
         var origDiag = Math.sqrt(Math.pow(maxLat - minLat, 2) + Math.pow(maxLng - minLng, 2));
+        var held = heldFrom(e.originalEvent);
         map.dragging.disable();
 
         function onMove(ev) {
+          if (!held(ev)) return;
           var ll = map.containerPointToLatLng([ev.clientX, ev.clientY]);
           var dx = ll.lat - cLat, dy = ll.lng - cLng;
           var newDiag = Math.sqrt(dx * dx + dy * dy) * 2;
@@ -611,7 +601,7 @@
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           var b3 = _getBoundaryEntry(bid);
-          if (b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
+          if (held() && b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
         }
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
@@ -626,16 +616,16 @@
       var b = _getBoundaryEntry(bid);
       if (!b) return;
       var origPts = b.points.map(function(p) { return [p[0], p[1]]; });
-      var moved = false;
+      var held = heldFrom(e.originalEvent);
       map.dragging.disable();
 
       function onMove(ev) {
+        if (!held(ev)) return;
         var ll = map.containerPointToLatLng(map.mouseEventToContainerPoint(ev));
         var dLat = ll.lat - startLL.lat;
         var dLng = ll.lng - startLL.lng;
         var b2 = _getBoundaryEntry(bid);
         if (!b2) return;
-        moved = true;
         b2.points = origPts.map(function(p) { return [p[0] + dLat, p[1] + dLng]; });
         b2.layer.setLatLngs(b2.points);
         _refreshBoundaryLabels(bid);
@@ -651,7 +641,7 @@
         var b3 = _getBoundaryEntry(bid);
         // A press that never moved changed nothing; saying so would mark the
         // design modified for a click.
-        if (moved && b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
+        if (held() && b3 && bridge) bridge.onBoundaryGeomChanged(bid, JSON.stringify(b3.points));
       }
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);

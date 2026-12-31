@@ -85,7 +85,7 @@ class TheLibrary(unittest.TestCase):
                      "Southwest Alberta River Grove"):
             self.assertNotIn(gone, names)
         self.assertIn("Wet Meadow Asters", names)
-        self.assertTrue(all(k in names for k in P._PATTERN_TEXT))
+        self.assertTrue(all(k in names for k in P._WORDS))
 
     def test_the_chokecherry_community_is_a_planting(self):
         from src.db import polycultures as P

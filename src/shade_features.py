@@ -22,10 +22,11 @@ widget, and ``shade_features_flow`` connects it to the design.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QRect, QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QAbstractScrollArea, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QStyledItemDelegate, QStyleOptionViewItem,
+    QVBoxLayout, QWidget,
 )
 
 from src import sun_shade
@@ -34,6 +35,31 @@ from src.ui_style import BTN_SECONDARY
 TITLE = "Existing features"
 #: The list grows to this many rows, then scrolls inside the page.
 _ROWS_SHOWN = 8
+
+
+class _WrapToList(QStyledItemDelegate):
+    """A wrapped row as wide as its list, and as tall as its words need there.
+    Qt measured the wrap without the stylesheet's item padding, so the rows of
+    "what eats it" came out 12 to 30 px wider than the list (V3.08): a
+    sideways scroll bar under it, and the end of each line cut off."""
+
+    def __init__(self, view: QListWidget):
+        super().__init__(view)
+        self._view = view
+
+    def sizeHint(self, option, index):                    # noqa: N802
+        width = self._view.viewport().width()
+        if width <= 0:
+            return super().sizeHint(option, index)
+        opt = QStyleOptionViewItem(option)
+        room, hint = width, QSize()
+        for _ in range(3):              # padding is learnt from the overshoot
+            opt.rect = QRect(0, 0, room, 10000)
+            hint = super().sizeHint(opt, index)
+            if hint.width() <= width:
+                break
+            room -= hint.width() - width
+        return QSize(min(hint.width(), width), hint.height())
 
 
 class ShadeFeatures(QWidget):
@@ -85,7 +111,6 @@ class ShadeFeatures(QWidget):
         self.empty.setStyleSheet("color: #ffcc80; font-size: 12px;")
         body.addWidget(self.empty)
 
-        from src.on_this_design_panel import _WrapToList
         from src.plant_list_view import _RESULTS_LIST_STYLE
         self.list = QListWidget()
         self.list.setAccessibleName("Existing features: ticked ones cast shade")

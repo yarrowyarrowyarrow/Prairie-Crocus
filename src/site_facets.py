@@ -97,6 +97,18 @@ class Facet:
             return []
 
 
+def divides(key: str, entries) -> bool:
+    """Whether a filter tells any two plants apart. ``entries`` carry their
+    ``facets`` (:func:`index_row`).
+
+    One that every plant passes is a tick-box that does nothing, and the
+    search page leaves it out: *Photograph* was one from V5.24, when the last
+    of the 424 got its picture. Worked out from the catalogue, so it is back
+    with the first plant that has none."""
+    return len({tuple(sorted((e.get("facets") or {}).get(key) or []))
+                for e in entries}) > 1
+
+
 _TYPE = {
     "tree": "Tree", "shrub": "Shrub", "vine": "Vine", "wildflower": "Wildflower",
     "herb": "Herb / foliage", "groundcover": "Groundcover", "grass": "Grass",
@@ -158,7 +170,8 @@ def _ecoregion_options() -> tuple:
 
 FACETS: tuple = (
     # First, because it is the one filter used as a worklist rather than as a
-    # plant character, and the author asked for it near the top.
+    # plant character, and the author asked for it near the top. The page
+    # leaves it out while no plant is without one (`divides`, V5.24).
     Facet("photo", "Photograph",
           (("photo", "Has a photograph"), ("no-photo", "No photograph yet")),
           _photo, group="Looks",
@@ -247,10 +260,11 @@ FACETS: tuple = (
                "a species nobody has assessed passes, so silence is not a "
                "clearance."),
     Facet("behaviour", "Spread",
-          (("well-behaved", "Stays put"), ("spreads", "Spreads vigorously")),
+          (("well-behaved", "Stays put or spreads slowly"),
+           ("spreads", "Spreads vigorously")),
           _behaviour, group="Practical",
-          note="Only 19 species have an assessed spread habit; the rest "
-               "appear under neither."),
+          note="Only the plants somebody has looked up; the rest appear "
+               "under neither."),
     Facet("availability", "Where to buy",
           (("big_box", "Big-box store"), ("garden_centre", "Garden centre"),
            ("native_specialist", "Native nursery"),

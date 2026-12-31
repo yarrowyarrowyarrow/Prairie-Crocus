@@ -115,7 +115,7 @@ class TestFollowDesign(unittest.TestCase):
 
     def test_every_edit_and_every_opened_design_reaches_it(self):
         """The two places every change already passes: _mark_modified (each
-        edit, split view's hook since V2.44) and _sync_planning_panel (a
+        edit, split view's hook from V2.44 to V4.04) and _sync_planning_panel (a
         design opened, an undo)."""
         persistence = (_ROOT / "src" / "controllers" / "persistence.py"
                        ).read_text(encoding="utf-8")

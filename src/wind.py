@@ -14,6 +14,9 @@ no API key, from the same vendor/endpoint family as ``src/climate.py``:
     injectable for tests.
   * :func:`fetch_current_wind` — the "now" reading from the forecast endpoint
     (online-only; small banner alongside the historical rose).
+  * :func:`strong_winds`, :func:`strong_from` — where the wind that matters to a
+    garden comes from, out of the same rose (V5.13, F504). **It is not the
+    commonest one**, and whatever is planted, sheltered or drifted goes by these.
   * :func:`wind_rose_geometry` — pure rose→wedges for the UI to paint (keeps the
     drawing layer dumb and the maths unit-testable).
 
@@ -71,6 +74,76 @@ def _speed_bin(kmh: float) -> int:
         if kmh < edge:
             return i
     return len(_SPEED_EDGES)        # last (open-ended) bin
+
+
+#: The wind a hedge is planted against: 20 km/h and over, the rose's own Strong
+#: and Very strong, which moves small branches and lifts dry snow. A place with
+#: less than this much of it in a hundred hours is read by its common wind.
+_STRONG_BAND = _SPEED_EDGES.index(20.0) + 1
+_ENOUGH_PCT = 1.0
+
+
+def _hard(block: Optional[dict]) -> list:
+    """How much of the year each of the sixteen directions blows hard, or
+    ``[]`` where none does to speak of."""
+    matrix = (block or {}).get("matrix") or []
+    by = [sum(row[_STRONG_BAND:]) for row in matrix]
+    return by if len(by) == 16 and sum(by) >= _ENOUGH_PCT else []
+
+
+def strong_winds(block: Optional[dict]) -> list:
+    """Where the strong winds of a rose block come from, ``[(deg, share), …]``,
+    the commonest first, the shares making 1 (V5.13, F504).
+
+    The commonest wind is not the one to shelter from. In eight places of one
+    city it was west-north-west for four, south-south-east for three and
+    south-east for one, each with a tenth of the hours and so by the luck of a
+    few days, and half of them were told to plant a hedge across a light
+    southerly. Of the winds over 20 km/h six in ten came from between
+    west-north-west and north-north-west, in all eight.
+
+    With none so strong (a region's wind is one direction and one speed), the
+    common wind and the points either side of it: a direction to the degree is
+    more than anybody knows (P9)."""
+    by = _hard(block)
+    if by:
+        return [(i * 22.5, by[i] / sum(by))
+                for i in sorted(range(16), key=lambda i: (-by[i], i)) if by[i]]
+    deg = (block or {}).get("prevailing_deg")
+    if deg is None:
+        return []
+    return [(deg % 360.0, 0.5), ((deg - 22.5) % 360.0, 0.25),
+            ((deg + 22.5) % 360.0, 0.25)]
+
+
+def strong_from(block: Optional[dict]) -> Optional[dict]:
+    """The one direction to turn to the strong winds: ``{"deg", "label",
+    "words", "hard"}``, or ``None`` for a block with no direction at all.
+    ``hard`` is False where it is only the common wind (:func:`strong_winds`)."""
+    by = _hard(block)
+    if by:
+        # Its neighbours count a half: of two points as strong, the one the
+        # rest of them lie round.
+        i = max(range(16),
+                key=lambda k: by[k] + (by[k - 1] + by[(k + 1) % 16]) / 2.0)
+        deg = i * 22.5
+    else:
+        deg = (block or {}).get("prevailing_deg")
+        if deg is None:
+            return None
+    label = dir_label(deg)
+    return {"deg": float(deg), "label": label, "words": words_of(label),
+            "hard": bool(by)}
+
+
+def words_of(label: str) -> str:
+    """``WNW`` as it is said: *west and north-west*."""
+    from src.frontage import compass
+    deg = _DIRS_16.index(label) * 22.5
+    if len(label) < 3:
+        return compass(deg)
+    return f"{compass(_DIRS_16.index(label[0]) * 22.5)} and " \
+           f"{compass(_DIRS_16.index(label[1:]) * 22.5)}"
 
 
 def _http_get_json(url: str, timeout: float = 20.0) -> Optional[dict]:
@@ -244,25 +317,31 @@ def _axis_label(axis_deg: float) -> str:
 
 
 def windbreak_advice(rose: Optional[dict], *, exposed_kmh: float = 18.0):
-    """Design hint from a rose: which way to run a windbreak (perpendicular to
-    the prevailing wind) and whether the site is exposed. Returns
+    """Design hint from a rose: which way to run a windbreak (across the strong
+    winds, :func:`strong_from`) and whether the site is exposed. Returns
     ``{"orientation_axis_deg", "orientation_label", "exposed", "mean_speed",
-    "text"}`` or ``None`` when there's no prevailing direction."""
+    "text"}`` or ``None`` when there's no direction. What one yard needs is
+    :mod:`src.yard_wind`'s to say."""
     a = (rose or {}).get("annual") or {}
-    deg = a.get("prevailing_deg")
-    label = a.get("prevailing_label")
-    if deg is None:
+    strong = strong_from(a)
+    if strong is None:
         return None
     mean = float(a.get("mean_speed") or 0.0)
-    axis = (deg + 90.0) % 180.0          # barrier runs across the wind
+    axis = (strong["deg"] + 90.0) % 180.0    # barrier runs across the wind
     axis_label = _axis_label(axis)
     exposed = mean >= exposed_kmh
-    text = (f"Prevailing wind from {label} (~{mean:.0f} km/h). "
-            f"Run a windbreak/hedgerow {axis_label} (across the wind)")
-    text += (". Exposed site — shelter wind-sensitive plants such as fruit "
-             "trees and broadleaf evergreens." if exposed else ".")
+    text = (f"{coming(strong)} A hedge or a row of shrubs does most on "
+            + ("those sides." if " and " in strong["words"] else "that side."))
+    text += (" An exposed site: shelter wind-sensitive plants such as fruit "
+             "trees and broadleaf evergreens." if exposed else "")
     return {"orientation_axis_deg": axis, "orientation_label": axis_label,
             "exposed": exposed, "mean_speed": mean, "text": text}
+
+
+def coming(strong: dict) -> str:
+    """Where :func:`strong_from`'s wind is from, in a sentence."""
+    which = "The strong wind is mostly" if strong["hard"] else "Mostly"
+    return f"{which} from the {strong['words']}."
 
 
 def wind_rose_geometry(block: dict, *, max_radius: float = 1.0) -> list:

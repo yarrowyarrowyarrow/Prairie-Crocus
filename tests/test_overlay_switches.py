@@ -8,9 +8,9 @@ path's two shadow options, the wind overlay's two, and the relationship web's
 five filters. Each is now disabled until its overlay is on the map, with a
 tooltip (and a screen reader's description) saying what to do first, and
 enabled once it is, however the overlay came or went: the page's button, the
-map's own menu, File › New. The wind's two now also redraw a drawn overlay,
-which they never did. The other four, on Slope, choose what Generate draws, so
-they stay offered and say when they apply.
+map's own menu, File › New. The other four, on Slope, choose what Generate
+draws, so they stay offered and say when they apply. (The wind's act at once
+since V5.13: ``tests/test_wind_page.py``.)
 
 Builds a real MainWindow; skips without PyQt6 and its WebEngine.
 """
@@ -77,8 +77,7 @@ class OverlaySwitches(unittest.TestCase):
         self.a = self._win.analysis_panel
         # Every test starts with nothing drawn.
         self._win.map_widget.clear_sun_path()
-        self._win.map_widget.clear_wind_overlay()
-        self.a._web_toggle.setChecked(False)
+        self.a._habitat_page.web.toggle.setChecked(False)
         self.addCleanup(self._win._clear_undo)
 
     def _offered(self, boxes, need):
@@ -120,63 +119,35 @@ class OverlaySwitches(unittest.TestCase):
         win._on_new()
         self._held((a._sun_shadows, a._sun_shadow_length), self.S.SUN_FIRST)
 
-    # ── Wind ─────────────────────────────────────────────────────────────────
-
-    def test_the_wind_options_wait_for_the_overlay_then_redraw_it(self):
-        win, a = self._win, self.a
-        boxes = (a._wind_arrows, a._wind_shelter)
-        self._held(boxes, self.S.WIND_FIRST)
-        own = a._wind_shelter.property(self.S._OWN_TIP)
-        with mock.patch.object(win.map_widget, "run_js") as run:
-            a._on_show_wind()
-            self._offered(boxes, self.S.WIND_FIRST)
-            self.assertEqual(a._wind_shelter.toolTip(), own)   # its own again
-            run.reset_mock()
-            a._wind_arrows.toggle()                            # now it acts
-            drawn = [c[0][0] for c in run.call_args_list
-                     if c[0][0].startswith("drawWindOverlay(")]
-            self.assertEqual(len(drawn), 1)
-            self.assertIn('\\"show_arrows\\": false', drawn[0])
-            a._wind_arrows.toggle()
-            a.wind_cleared.emit()                              # Clear
-        self._held(boxes, self.S.WIND_FIRST)
-        # Ticked or not while it waits, it draws nothing.
-        with mock.patch.object(win.map_widget, "run_js") as run:
-            a._wind_arrows.setChecked(not a._wind_arrows.isChecked())
-            a._wind_arrows.setChecked(not a._wind_arrows.isChecked())
-        self.assertFalse([c for c in run.call_args_list
-                          if c[0][0].startswith("drawWindOverlay(")])
-
     # ── Habitat › the relationship web ───────────────────────────────────────
 
     def test_the_web_filters_wait_for_the_web(self):
-        a = self.a
-        boxes = tuple(a._web_layer_boxes.values())
+        web = self.a._habitat_page.web
+        boxes = tuple(web.boxes.values())
         self.assertEqual(len(boxes), 5)
         self._held(boxes, self.S.WEB_FIRST)
-        a._web_toggle.setChecked(True)
+        web.toggle.setChecked(True)
         self._offered(boxes, self.S.WEB_FIRST)
-        a._web_toggle.setChecked(False)
+        web.toggle.setChecked(False)
         self._held(boxes, self.S.WEB_FIRST)
 
     def test_a_held_web_filter_looks_held(self):
         """Its own stylesheet named one colour for every state, so a disabled
         filter read exactly like an offered one."""
-        box = next(iter(self.a._web_layer_boxes.values()))
+        box = next(iter(self.a._habitat_page.web.boxes.values()))
         self.assertIn("QCheckBox:disabled", box.styleSheet())
         from src.ui_style import APP_STYLE
         self.assertIn("QCheckBox:disabled", APP_STYLE)
         self.assertIn("QMenu::item:disabled", APP_STYLE)
 
-    # ── Slope: Generate's options, offered, and saying so ────────────────────
+    # ── Slope: its options, offered    ────────────────────
 
-    def test_the_slope_options_say_they_apply_on_generate(self):
+    def test_the_slope_options_are_offered_and_say_what_they_draw(self):
         sp = self._win.site_panel
         for box in (sp._auto_want_contours, sp._auto_want_slope,
                     sp._auto_want_water, sp._auto_show_labels):
             self.assertTrue(box.isEnabled(), box.text())
-            self.assertIn("Applies when you press Generate", box.toolTip(),
-                          box.text())
+            self.assertTrue(box.toolTip(), box.text())
 
 
 if __name__ == "__main__":

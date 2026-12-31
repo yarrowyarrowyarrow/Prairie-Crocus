@@ -152,7 +152,7 @@ class UpdateFlowController:
         from src.plant_page_sections import ID_LINE
         is_release = parse_version_branch(branch) is not None
         kind_note = "" if is_release else (
-            "\n\nYou're on a development branch — the V*.* branch "
+            "\n\nYou're on a development branch. The V*.* branch "
             "convention isn't being followed. Help → Check for Updates "
             "moves it to the newest release branch."
         )
@@ -202,7 +202,7 @@ class UpdateFlowController:
         if not repo_root:
             QMessageBox.information(
                 self._main, "Check for Updates",
-                "Not a git checkout — opening the releases page in your browser "
+                "Not a git checkout. Opening the releases page in your browser "
                 "so you can download the latest installer manually."
             )
             self._open_releases_page()
@@ -243,7 +243,7 @@ class UpdateFlowController:
                 f"Latest:      {newest}\n\n"
                 f"Recent changes in {newest}:\n{recent}\n\n"
                 "Update now switches to it in place and offers a restart. "
-                "(Any local source edits are set aside safely first — or do "
+                "(Any local source edits are set aside safely first, or do "
                 f"it from a terminal: {command})",
                 QMessageBox.StandardButton.NoButton, self._main,
             )
@@ -270,8 +270,8 @@ class UpdateFlowController:
         if behind.returncode != 0 or ahead.returncode != 0:
             QMessageBox.information(
                 self._main, "Check for Updates",
-                f"You're on '{current}', which has no configured upstream — "
-                "nothing to compare against. (Set one with `git branch "
+                f"You're on '{current}', which has no configured upstream. "
+                "Nothing to compare against. (Set one with `git branch "
                 "--set-upstream-to=origin/<branch>` if you want drift "
                 "reports here.)"
             )
@@ -291,8 +291,8 @@ class UpdateFlowController:
                 self._main, "Update available",
                 f"Branch '{current}' is {n_behind} commit(s) behind its "
                 f"upstream and {n_ahead} ahead (diverged). The app won't "
-                "auto-merge — resolve from a terminal:\n\n"
-                "    git rebase @{u}    (or merge — your call)\n\n"
+                "auto-merge. Resolve from a terminal:\n\n"
+                "    git rebase @{u}    (or merge, your call)\n\n"
                 "then relaunch the app."
             )
             return
@@ -355,7 +355,7 @@ class UpdateFlowController:
             f"{listed}\n\n"
             "That is usually left behind by an earlier update whose changes "
             f"couldn't be replayed cleanly.{where}\n\n"
-            "Discarding clears the half-applied merge (git reset --merge) — but "
+            "Discarding clears the half-applied merge (git reset --merge), but "
             "if you have been resolving these conflicts by hand, keep them "
             "instead and finish in a terminal with: git add <file>",
             QMessageBox.StandardButton.NoButton, self._main,
@@ -388,7 +388,7 @@ class UpdateFlowController:
         if dirty is None:
             QMessageBox.warning(
                 self._main, "Update failed",
-                "Couldn't inspect the working tree — is git on your PATH?")
+                "Couldn't inspect the working tree. Is git on your PATH?")
             return
         stash_label = None
         if dirty:
@@ -429,7 +429,7 @@ class UpdateFlowController:
             self._restart_app()
         else:
             self._main.statusBar().showMessage(
-                f"Updated to {version} — it loads next time you start "
+                f"Updated to {version}. It loads next time you start "
                 "the app.", 8000)
 
     def _restart_app(self):
@@ -442,7 +442,7 @@ class UpdateFlowController:
             subprocess.Popen(argv)
         else:
             self._main.statusBar().showMessage(
-                "Restart cancelled — the update loads next time you start "
+                "Restart cancelled. The update loads next time you start "
                 "the app.", 8000)
 
     # ── V<major>.<minor> release-line helpers ─────────────────────────────────
@@ -484,7 +484,7 @@ class UpdateFlowController:
         except Exception as exc:
             QMessageBox.warning(
                 self._main, "Check for Updates",
-                "Couldn't reach GitHub to check for updates — check your "
+                "Couldn't reach GitHub to check for updates. Check your "
                 "internet connection and try again.\n\n"
                 f"{type(exc).__name__}: {exc}"
             )
@@ -581,7 +581,8 @@ class UpdateFlowController:
         downloads = os.path.join(os.path.expanduser("~"), "Downloads")
         if not os.path.isdir(downloads):
             downloads = tempfile.gettempdir()
-        dest = os.path.join(downloads, asset.name or f"PrairieCrocus-{tag}")
+        dest = os.path.join(
+            downloads, os.path.basename(asset.name or "") or f"PrairieCrocus-{tag}")
 
         progress = QProgressDialog(
             f"Downloading {label}…", "Cancel", 0, 100, self._main
@@ -772,5 +773,5 @@ def _graphics_line() -> str:
 
 def _privacy() -> str:
     """About's paragraph on what leaves the computer (V3.31, FN-5)."""
-    from src.services import PRIVACY
-    return PRIVACY
+    from src.services import privacy_html
+    return privacy_html()

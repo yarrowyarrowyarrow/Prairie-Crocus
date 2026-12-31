@@ -24,7 +24,7 @@ withering, and presence fades all keep working (P4, P5); silhouettes aim for
 | Herbs (52 morphology variants) | erect, ferny, rosette, clump, grassy, mat, fern | `HERB_FORMS` growth form × leaf variant |
 | Layers | grass / aquatic / vine ×3 **aspect classes**, groundcover ×9 leaf variants | plant_type bucket; aspect from the species' height ÷ canopy |
 | Fauna | bee ×4 builds, lep ×4, bird ×3, fly ×2, beetle, bat, mammal | critter kind × **build**; species colours are tints |
-| Structures | all 15 placeables (pond, swale, rain garden, rain barrel, bee log, bee hotel, brush pile, snag, rock xeriscape, lawn patch, raised bed, compost bin, shed, fence, fire pit) | `struct_id` |
+| Structures | all 15 placeables (pond, swale, rain garden, rain barrel, bee log, bee hotel, brush pile, snag, rock xeriscape, lawn patch, raised bed, compost bin, shed, fence, fire pit). **Since V5.12 these are the fallback**: *The things in a yard*, below | `struct_id` |
 
 60 GLBs + `manifest.json` under `html/assets/models/` — ~22 MB total, 163
 instanceable plant units, every **unit** (a tier, a variant or a fauna build,
@@ -360,6 +360,27 @@ CHROME=$(ls /opt/pw-browsers/chromium*/chrome-linux/chrome | head -1)
 Prove the fallback by renaming `html/assets/models/` and reloading — the
 viewer must render today's procedural look with one `console.info` and no
 error overlay.
+
+## The person (V4.98)
+
+`html/assets/people/gardener.glb` is not one of these models and follows none of
+the rules above: he has pictures for a skin, a skeleton and recorded movements,
+and he comes from **Microsoft's Rocketbox Avatar Library** (MIT, "Copyright (c)
+2020 Microsoft"; the notice is `html/assets/people/LICENSE.txt` and goes
+wherever the file goes). `tools/person/README.md` says what was done to him and
+how he is made again; `html/scene3d/20b-gardener.js` reads him and
+`tests/test_gardener.py` holds the file to what the viewer needs of it. There is
+no stand-in: if the file cannot be read, a yard is walked with nobody in it.
+
+## The things in a yard (V5.12)
+
+`html/assets/things/` (twelve models and the sheets they wear, 14 MB) is what a yard's bee hotel,
+bee log, snag, brush pile, compost bin, rain barrel, fire ring, bench, door, downspout and tap are
+drawn with, and the stones of its rock gardens and walls. None of the rules above is theirs: each is
+at its own size in metres, a mesh to each *look* it wears, with how much sky each point sees in its
+colour's fourth number, and it is made by `tools/yard_things/` (its README is the procedure) and not
+by Blender. `html/scene3d/02m-things.js` reads them and `tests/test_yard_things.py` holds the files to
+what the viewer needs. The *Structures* of the table are drawn only where these could not be read.
 
 ## Follow-ups (out of scope so far)
 

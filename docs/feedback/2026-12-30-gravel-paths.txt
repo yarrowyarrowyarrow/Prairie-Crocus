@@ -1,0 +1,10 @@
+The owner, 30 December 2026, after the hand-back of V5.21, which had asked
+whether to build gravel as its own mulch. Kept word for word.
+
+"build gravel as it's own mulch so I can use this app to estimate the cost of
+gravel paths"
+
+It is the yes to F526 (the question of 29 December, 2026-12-29-gravel-mulch.txt)
+as docs/BACKLOG.md recommended it, and it says what for: the price of gravel
+paths. That second half is F534. Both are V5.22
+(docs/plans/V5.22-gravel-and-what-a-path-costs.md).

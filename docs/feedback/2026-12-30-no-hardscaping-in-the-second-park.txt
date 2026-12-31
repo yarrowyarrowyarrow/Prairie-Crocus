@@ -1,0 +1,7 @@
+The owner, 30 December 2026, about 06:14 UTC, while V5.22 (gravel, and the insects switch) was being tested. Word for
+word:
+
+"The example park design 2 should not include hardscaping. replace with gravel"
+
+"The example park design 2" is *Look at a second example park* on the start screen (V5.21). Two of its surfaces were paved,
+both in flagstone: the fire circle, and the ground under the pergola. Its paths were gravel already.

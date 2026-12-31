@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from src import citations
 from src.nativity import provinces
+from src.poison_words import edible_words
 from src.site_share import photo_card as share_photo
 from src.sourcing import describe as sourcing_text
 from src.static_site import _first_photo, hub_slug
@@ -25,6 +26,7 @@ from src.static_site_gallery import gallery_html
 from src.static_site_points import occurrence_map
 from src.static_site_range import range_section
 from src.static_site_render import _crumb, _esc, _page, _swatch, _up
+from src.woody_growth import after_figure
 
 
 def colour_cell_html(entry: dict, primary: str, depth: int) -> str:
@@ -239,7 +241,8 @@ def _facts_table(entry: dict, colour_cell: str, depth: int,
         ("Mature height", _esc(_metres(entry.get("mature_height_m")))),
         ("Mature spread", _esc(_metres(entry.get("mature_canopy_m")))),
         ("Spacing", _esc(_metres(entry.get("spacing_m")))),
-        ("Years to maturity", _esc(entry.get("years_to_maturity"))),
+        ("Years to maturity", _esc(_years(entry))),
+        ("Twenty years after planting", _esc(after_figure(entry))),
         ("Bloom", _esc(entry.get("bloom"))),
         ("Flower colour", colour_cell),
         ("In bloom", month_links),
@@ -274,6 +277,12 @@ def _tokens(value) -> str:
     if not parts:
         return ""
     return ", ".join([parts[0][:1].upper() + parts[0][1:]] + parts[1:])
+
+
+def _years(entry: dict) -> str:
+    """'6', or '4 to 6' where the growth sources leave a range (V4.20)."""
+    from src.growth_sources import years_text                # noqa: PLC0415
+    return years_text(entry)
 
 
 def _metres(value) -> str:
@@ -332,8 +341,9 @@ def _wildlife_section(entry: dict, model: dict, depth: int) -> str:
 
 def _extras_section(entry: dict, include_notes: bool = False) -> str:
     parts = []
-    fields = [("Safety", entry.get("safety")),
-              ("Edible parts", _tokens(entry.get("edible_parts")))]
+    fields = [("How it spreads", entry.get("spreads")),
+              ("Safety", entry.get("safety")),
+              ("Edible parts", _tokens(edible_words(entry)))]
     # `notes` is unaudited free text and ~43 rows of it describe traditional
     # medicinal and plant-use practice. Publishing that to the open web is a
     # different act from showing it in a desktop panel: indexed, scraped,

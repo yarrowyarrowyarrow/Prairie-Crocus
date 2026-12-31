@@ -98,52 +98,110 @@
       })).addTo(map);
     }
 
+    // ── A ring round a plant ─────────────────────────────────────────────────
+    // It goes where its plant is dragged, moved or turned (V4.23), as the
+    // plant's number does (13-species-numbers.js), and lets go of it when it
+    // is cleared away. Never clicked. `ink` is its colour on the plain map;
+    // over the photo it is lighter, as an outline is (photoEdge, 05-features).
+    function _ringRound(group, m, radius, ink, dash) {
+      var ring = L.circle(m.getLatLng(), {
+        radius: Math.max(radius, PLANT_LEAST_M),
+        color: photoEdge(ink), weight: 1, dashArray: dash, opacity: 0.8,
+        fill: false, interactive: false,
+        renderer: canvasRenderer,    // see placePlantMarker for the rationale
+      }).addTo(group);
+      var follow = function (ev) { ring.setLatLng(ev.latlng); };
+      m.on('move', follow);
+      ring._unfollow = function () { m.off('move', follow); };
+      ring._ink = ink;
+    }
+
+    // The photo has come under the rings, or gone (setSatelliteVisible).
+    function reinkRings() {
+      [canopyGroup, bandGroup].forEach(function (group) {
+        group.eachLayer(function (r) { r.setStyle({ color: photoEdge(r._ink) }); });
+      });
+    }
+
+    function _clearRings(group) {
+      group.eachLayer(function (r) { if (r._unfollow) r._unfollow(); });
+      group.clearLayers();
+    }
+
     // ── Canopy preview ───────────────────────────────────────────────────────
+    // Each plant's width when it is full grown, as the catalogue has it and the
+    // 3D draws it (V5.13, F516). It was half its spacing, and a metre across at
+    // the least: a wildflower of 30 cm had a ring of a metre, and a tree's lay
+    // on its own edge. A ring stayed when its plant went, and on the plain map
+    // it had a bed's own green, so nobody could see it.
+    var CANOPY_INK = '#2e7d32';
+    // A ring nearer its plant's own edge than this, in pixels, waits for a
+    // closer zoom: a park's two thousand lay on its flowers like a hatch.
+    var CANOPY_CLEAR_PX = 1.5;
     var canopyVisible = false;
     var canopyGroup = L.layerGroup();  // single group for all canopy circles
+    var canopyWidths = {};             // plant id -> metres across, full grown
 
-    function setCanopyVisible(visible) {
+    function setCanopyVisible(visible, widths) {
       canopyVisible = visible;
-      if (visible) {
-        rebuildCanopyGroup();
-        canopyGroup.addTo(map);
-      } else {
-        map.removeLayer(canopyGroup);
-      }
+      if (widths) canopyWidths = widths;
+      map[visible ? 'on' : 'off']('layeradd layerremove', _plantCameOrWent);
+      map[visible ? 'on' : 'off']('zoomend', rebuildCanopyGroup);
+      rebuildCanopyGroup();
+      if (visible) canopyGroup.addTo(map);
+      else map.removeLayer(canopyGroup);
     }
 
     function rebuildCanopyGroup() {
-      canopyGroup.clearLayers();
+      _clearRings(canopyGroup);
       if (!canopyVisible) return;
+      var clear = CANOPY_CLEAR_PX * _metresPerPixel();      // 11-map-furniture.js
 
       Object.keys(plantMarkers).forEach(function(mid) {
         var m = plantMarkers[mid];
         if (!m._pd) return;
-        var radius = Math.max((m._pd.spacingM || 1.0) / 2, 0.5);
-        L.circle(m.getLatLng(), {
-          radius: radius,
-          color: '#a5d6a7', weight: 1, dashArray: '4 3',
-          fillColor: '#a5d6a7', fillOpacity: 0.08,
-          interactive: false,
-          renderer: canvasRenderer,    // see placePlantMarker for the rationale
-        }).addTo(canopyGroup);
+        var apart = m._pd.spacingM || 1.0;
+        var wide = canopyWidths[m._pd.plantId] || apart * 1.5;
+        if (Math.abs(wide - apart) / 2 >= clear)
+          _ringRound(canopyGroup, m, wide / 2, CANOPY_INK, '4 3');
       });
     }
 
-    function drawCanopies() { rebuildCanopyGroup(); }
+    // A plant put in has its ring, and one taken out leaves none.
+    var _canopySoon = debounce(rebuildCanopyGroup, 60);
+    function _plantCameOrWent(e) {
+      if (plantLayerGroup.hasLayer(e.layer)) _canopySoon();
+    }
 
     // ── Timeline / succession visualization ─────────────────────────────────
     var timelineActive = false;
     var originalRadii = {};  // markerId -> original radius (for reset)
+    // The growth sources' rings (V4.21, F29; src/timeline_growth.py): where
+    // the USDA's growth rate and the catalogue's disagree, a faint dashed ring
+    // at the size the plant would be if the USDA's holds. Never clicked.
+    var bandGroup = L.layerGroup();
 
-    function setTimelineYearByPlantId(year, pidFactors, pidPresence, pidSpread) {
+    // The plants are off the map (clearAll, 05-features.js): so is what was
+    // kept of them. Over time sends its year again once they are back.
+    function forgetYears() {
+      _clearRings(bandGroup);
+      originalRadii = {};
+    }
+
+    function setTimelineYearByPlantId(year, pidFactors, pidPresence, pidSpread,
+                                      pidOther) {
       // pidFactors: {plantId: scaleFactor} where scaleFactor is 0.1 to 1.0
       // pidPresence (optional): {plantId: 0..1} succession opacity — pioneers
       //   fade out, climax species fade in. Absent ⇒ all fully present.
       // pidSpread (optional): {plantId: >=1.0} footprint expansion — self-
       //   spreaders widen their canopy as the colony fills in. Absent ⇒ 1.0.
+      // pidOther (optional): {plantId: 0..1} the size if the other growth
+      //   source's rate holds; drawn as a dashed ring. Absent ⇒ none.
       pidPresence = pidPresence || {};
       pidSpread = pidSpread || {};
+      pidOther = pidOther || {};
+      _clearRings(bandGroup);
+      if (map.hasLayer(plantLayerGroup)) bandGroup.addTo(map);
       if (year === 0) {
         // Reset all markers to original size
         timelineActive = false;
@@ -151,11 +209,11 @@
           var m = plantMarkers[mid];
           if (m && m.setRadius) {
             m.setRadius(originalRadii[mid]);
+            m._summer = null;
             m.setStyle({fillOpacity: 0.35, opacity: 1.0});
           }
         });
         originalRadii = {};
-        if (canopyVisible) rebuildCanopyGroup();
         _refitSpeciesNumbers();         // sizes changed (13-species-numbers.js)
         return;
       }
@@ -178,8 +236,15 @@
         var matureRadius = originalRadii[mid];
         // Growth scales the marker; spread additionally widens self-spreaders'
         // footprint (radius only) as the colony fills the gaps over time.
+        // Its own width, however small (V5.13, F516): held at 60 cm across, as
+        // when every marker was a metre, a wildflower was twice as wide in its
+        // first summer as it ever gets, and the same for twenty years.
         var currentRadius = matureRadius * factor * spread;
-        m.setRadius(Math.max(currentRadius, 0.3));
+        m.setRadius(Math.max(currentRadius, PLANT_LEAST_M));
+        var other = pidOther[m._pd.plantId];
+        if (other !== undefined) {
+          _ringRound(bandGroup, m, matureRadius * other * spread, '#8d6e63', '3 3');
+        }
 
         // Young plants more transparent; succession presence dims pioneers as
         // they fade and keeps climax species faint until they come up.
@@ -187,11 +252,10 @@
         if (presence === undefined) presence = 1.0;
         var fillOp = (0.15 + 0.20 * factor) * presence;
         var strokeOp = (0.4 + 0.6 * factor) * presence;
-        m.setStyle({fillOpacity: fillOp, opacity: strokeOp});
+        m._summer = {fillOpacity: fillOp, opacity: strokeOp};   // plantAtRest's
+        m.setStyle(m._summer);
       });
 
-      // Rebuild canopy if visible (canopy scales with markers)
-      if (canopyVisible) rebuildCanopyGroup();
       _refitSpeciesNumbers();
     }
 
@@ -371,6 +435,30 @@
         boundaries.forEach(function (b) { if (b.id === h.boundaryId) layer = b.layer; });
       }
       return !!layer && map.hasLayer(layer);
+    }
+
+    // What a menu has just taken off the map is not selected any more, and a
+    // fence that is gone has no corners to move (V5.13, F512). "1 selected ·
+    // Delete · Clear" stayed over the map, and the fence's handles on it.
+    function dropGone() {
+      if (_lineEditId && !hedgerowLayers[_lineEditId]) exitLineCorners();
+      var badge = document.getElementById('_pd_sel_badge');
+      selectedItems = selectedItems.filter(_isThere);
+      if (badge && parseInt(badge.textContent, 10) !== selectedItems.length)
+        _refreshSelectionVisuals();
+    }
+
+    function _isThere(h) {
+      if (h.kind === 'plant') return !!plantMarkers[h.markerId];
+      if (h.kind === 'structure') return !!structureMarkers[h.structureId];
+      if (h.kind === 'shape') return !!shapeLayers[h.shapeId];
+      if (h.kind === 'line') return !!hedgerowLayers[h.id];
+      if (h.kind === 'note') return !!annotations[h.id];
+      if (h.kind === 'sunpath') return !!sunPathLayer;
+      if (h.kind === 'boundary')
+        return boundaries.some(function (b) { return b.id === h.boundaryId; });
+      return measureLayers.some(function (g) {
+        return g._measure && g._measure.id === h.measureId; });
     }
 
     // Every measurement off the map and nothing said: a redraw is about to

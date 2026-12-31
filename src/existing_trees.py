@@ -35,7 +35,10 @@ Qt-free.
 
 from __future__ import annotations
 
+import math
 from typing import Optional
+
+from src import fruit_trees
 
 #: The list's first three answers; the rest are catalogue trees by name.
 NOT_SURE = ""
@@ -49,9 +52,17 @@ _FOLIAGE_OF = {CONIFER: "evergreen", BROADLEAF: "deciduous", NOT_SURE: ""}
 #: which tree it is: the region's commonest of each, both read (V3.50).
 STAND_INS = {"evergreen": "Picea glauca", "deciduous": "Populus tremuloides"}
 
-#: An unknown tree's crown colour: neither a conifer's blue-green nor a
-#: broadleaf's yellow-green.
-UNKNOWN_COLOUR = "#6b7d6a"
+#: An unknown tree's crown and bark: neither a conifer's blue-green nor a
+#: broadleaf's yellow-green, and as light as a tree in a yard is. Until V5.13
+#: (F479) they were a third darker and drew as near black.
+UNKNOWN_COLOUR = "#93a58f"
+UNKNOWN_BARK = "#8a8176"
+#: The crown it is drawn with: a yard tree's most usual, and no kind's own.
+PLAIN_CROWN = {"crown_shape": "rounded", "limb_habit": "spreading",
+               "crown_clear": 0.3, "woody_stems": 1, "leaf_shape": "ovate",
+               "leaf_size_cm": 6.0, "leaf_arrangement": "alternate"}
+#: How wide that crown is for its height where it is bare as far as that.
+PLAIN_WIDE = 0.5
 #: A conifer's or broadleaf's crown when no catalogue row could draw it (the
 #: muted green existing trees had before V3.81).
 KNOWN_COLOUR = "#4e6e52"
@@ -78,11 +89,19 @@ def catalogue_trees() -> list:
     return [(r[0], r[1], (r[2] or "").lower()) for r in rows if r[0]]
 
 
+def named_trees(trees: Optional[list] = None) -> list:
+    """Every tree a yard's may be said to be: the catalogue's (``trees``, or
+    read here), then the fruit trees, which are in no catalogue of native
+    plants (V5.21, F527). A scan's own match is the catalogue's alone."""
+    return ((catalogue_trees() if trees is None else list(trees))
+            + fruit_trees.catalogue())
+
+
 def choices(trees: Optional[list] = None) -> list:
     """The *What it is* list: ``(value, words)``, the three general answers
-    first, then each catalogue tree (its value is its scientific name)."""
-    trees = catalogue_trees() if trees is None else trees
-    return list(GENERAL) + [(sci, common) for sci, common, _f in trees]
+    first, then each named tree (its value is its scientific name)."""
+    return list(GENERAL) + [(sci, common)
+                            for sci, common, _f in named_trees(trees)]
 
 
 def choice_of(props: dict) -> str:
@@ -112,14 +131,15 @@ def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
         if before.get("tree_species"):
             props["label"] = PLAIN_LABEL
     else:
-        trees = catalogue_trees() if trees is None else trees
-        found = next((t for t in trees if t[0] == choice), None)
+        found = next((t for t in named_trees(trees) if t[0] == choice), None)
         if found is None:
             return False
         props["tree_species"] = found[0]
         props["label"] = found[1]
         if found[2] in ("evergreen", "deciduous"):
             props["tree_foliage"] = found[2]
+    if props.get(fruit_trees.MARK) and fruit_trees.to_plant(props) is None:
+        props.pop(fruit_trees.MARK)          # only a fruit tree is one to plant
     if height_m is not None and height_m > 0:
         props["height_m"] = round(float(height_m), 1)
     if crown_m is not None and crown_m > 0:
@@ -167,6 +187,79 @@ def describe(props: dict) -> str:
     return f"{icon} Tree ({foliage_words(props)}){height}"
 
 
+#: The lowest limb of a tree in a yard: people walk and mow under it.
+HEADROOM_M = 2.0
+
+
+def bare_trunk(clear: Optional[float], recorded: float, measured: float,
+               height_m: float) -> Optional[float]:
+    """The share of a yard tree's height that is bare trunk (V4.76), from its
+    species' own (``crown_clear``: ``clear``) and how wide its crown is for its
+    height, against how wide its species is recorded (``measured`` and
+    ``recorded``, each a crown's width over a height).
+
+    A tree sheds the limbs its neighbours shade. A Trembling Aspen is recorded
+    from a grove, a quarter as wide as it is high and bare for half its height;
+    one measured on a boulevard three quarters as wide has stood in the open,
+    and has kept them. Drawn with a grove's trunk it was an umbrella on a pole,
+    and it is the largest thing in most yards. So the bare share falls as the
+    crown is wider than the species', down to the headroom under a yard tree.
+    It is an estimate: a scan measures a crown's width and not its foot."""
+    if clear is None or not (recorded > 0 and measured > 0 and height_m > 0):
+        return clear
+    if measured <= recorded:
+        return clear
+    least = min(float(clear), HEADROOM_M / height_m)
+    return round(max(least, float(clear) * recorded / measured), 3)
+
+
+#: Each size a measured tree's crown is grown at is so many times the last
+#: (V4.93), from a tree ten metres high and a crown a quarter as wide as it is high.
+GROWN_STEP = 1.25
+_GROWN_HIGH_M, _GROWN_WIDE = 10.0, 0.25
+
+
+def grown_as(height_m: float, canopy_m: float) -> tuple:
+    """``(height, width)`` in metres that the crown of a tree measured at
+    ``height_m`` by ``canopy_m`` is grown at (V4.93, F401): the nearest of a row
+    of sizes. The viewer grows a crown from its numbers and scales it to where
+    the tree stands, so this decides which limbs a tree has, never how large it
+    is, and no crown is stretched by more than an eighth.
+
+    A catalogue tree shares its species' numbers with its kind. One that was
+    measured has its own, so each of the 155 trees of the example park's ravine
+    forest had a crown grown for it alone: a third of all the work of opening
+    the 3D view there, and two drawings a tree in every frame of it."""
+    def near(value: float, first: float) -> float:
+        return first * GROWN_STEP ** round(math.log(value / first, GROWN_STEP))
+
+    height_m, canopy_m = max(0.5, float(height_m)), max(0.1, float(canopy_m))
+    high = near(height_m, _GROWN_HIGH_M)
+    return round(high, 3), round(high * near(canopy_m / height_m, _GROWN_WIDE), 3)
+
+
+def plain_look(foliage: str, x: float, y: float, height_m: float,
+               canopy_m: float) -> dict:
+    """The colours and the crown of a tree drawn with no catalogue row: one
+    nobody has said the kind of, or (``foliage``: with no database) a conifer
+    or a broadleaf tree, which keeps the crown the viewer has for it.
+
+    The first had the viewer's oldest tree until V5.13 (F479), a pole with a
+    dozen dark clumps at its top, between crowns drawn from what was read; on a
+    scanned lot up to half the trees are that. It is drawn as they are, limb by
+    limb (``tree_habit``), at the size that was measured."""
+    if foliage:
+        return {"color": KNOWN_COLOUR}
+    from src import tree_habit
+    high, wide = grown_as(height_m, canopy_m)
+    crown = dict(PLAIN_CROWN, x=round(x, 2), y=round(y, 2),
+                 height_m=height_m, canopy_m=canopy_m, existing=True)
+    crown["crown_clear"] = bare_trunk(crown["crown_clear"], PLAIN_WIDE,
+                                      wide / high, high)
+    return {"color": UNKNOWN_COLOUR, "bark_color": UNKNOWN_BARK,
+            "drawn": tree_habit.drawn_block(crown, crown["crown_shape"])}
+
+
 def drawn_as(props: dict) -> tuple:
     """``(scientific_name or None, how)``: the species whose crown draws this
     tree, and ``"named"``, ``"stand_in"`` or ``"unknown"``."""
@@ -181,6 +274,9 @@ def drawn_as(props: dict) -> tuple:
 def drawn_words(props: dict) -> str:
     """How the tree is drawn in 3D, in a sentence (the form says it)."""
     _sci, how = drawn_as(props)
+    if fruit_trees.to_plant(props):
+        return ("One to plant: the height and the crown are its size when it "
+                "is grown, and in 3D it starts small.")
     if how == "named":
         return "In 3D it is drawn as its kind, at the height given here."
     if how == "stand_in":
@@ -192,16 +288,33 @@ def drawn_words(props: dict) -> str:
             "year and in 3D it is drawn as a plain crown.")
 
 
+#: The catalogue's ids by scientific name, and the in-memory catalogue they
+#: were read from (``plants._cached_plants``): made again whenever that is.
+_by_name: tuple = (None, {})
+
+
 def plant_by_name(scientific_name: str) -> Optional[dict]:
-    """The catalogue row for a scientific name, or ``None``."""
+    """The catalogue row for a scientific name, or ``None``.
+
+    Read from the catalogue the app keeps in memory, as ``get_plant`` is
+    (F340, V4.38). The 3D window asks once per existing tree at every tick of
+    its sliders, and until V4.38 each ask opened the database: on the example
+    park's 155 trees, a quarter of a tick. The answer is the query's: the same
+    name to the letter, and of two rows with one name the first written."""
+    global _by_name
     try:
-        from src.db.plants import get_connection, get_plant
-        conn = get_connection()
-        try:
-            row = conn.execute("SELECT id FROM plants WHERE scientific_name = ?",
-                               (scientific_name,)).fetchone()
-        finally:
-            conn.close()
-        return get_plant(row[0]) if row else None
+        from src.db import plants
+        rows = plants._cached_plants()
+        if _by_name[0] is not rows:
+            ids: dict = {}
+            for pid, p in rows.items():
+                name = p.get("scientific_name")
+                if name is not None and (name not in ids or pid < ids[name]):
+                    ids[name] = pid
+            _by_name = (rows, ids)
+        pid = _by_name[1].get(scientific_name)
+        if pid is not None:
+            return plants.get_plant(pid)
     except Exception:                                      # noqa: BLE001
-        return None
+        pass
+    return fruit_trees.record(scientific_name)

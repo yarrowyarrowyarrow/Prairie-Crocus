@@ -28,7 +28,8 @@ function _cmat(hex, opts) {
 }
 function _wingMat(hex) {
   return new THREE.MeshBasicMaterial({ color: new THREE.Color(hex || 0xeef4f8),
-    transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+    transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false,
+    forceSinglePass: true });       // (one plain colour: its two sides need no passes of their own, V4.92)
 }
 // `gain` scales the beat: 1 is full flight, 0 folds the wings to their resting
 // `base` angle. Birds use it to fold on the perch and beat while crossing the
@@ -97,12 +98,15 @@ function disposeWildlife() {
   scene.remove(wildlifeGroup);
   // Dispose per-critter geometry/materials, but NOT the shared contact-shadow
   // geometry/material (reused across rebuilds) or its shared SHADOW_TEX.
+  if (_critShadows) _critShadows.dispose();
+  _critShadows = null;
   wildlifeGroup.traverse(o => {
     // Skip sprite geometry (shared THREE internal) and the shared shadow geo.
-    if (o.geometry && !o.isSprite && o.geometry !== _CRIT_SHADOW_GEO) o.geometry.dispose();
+    const kept = (x) => typeof figureKept === 'function' && figureKept(x);         // the next one like it wears them (07d-figures.js)
+    if (o.geometry && !o.isSprite && o.geometry !== _CRIT_SHADOW_GEO && !kept(o.geometry)) o.geometry.dispose();
     const m = o.material;
     if (m) for (const mm of (Array.isArray(m) ? m : [m]))
-      if (mm && mm !== _CRIT_SHADOW_MAT) {
+      if (mm && mm !== _CRIT_SHADOW_MAT && !kept(mm)) {
         if (mm.map && mm.map !== SHADOW_TEX) mm.map.dispose();   // per-label canvas
         mm.dispose();
       }
@@ -112,15 +116,30 @@ function disposeWildlife() {
 
 // A soft contact-shadow disc on the ground under a critter — grounds the
 // hovering ones and helps you tell a low bee from a flower.
-let _CRIT_SHADOW_MAT = null, _CRIT_SHADOW_GEO = null;
+//
+// All of them are one mesh (V4.92). An animal's own `shadow` is only where its
+// disc lies, which whoever moves the animal writes; critShadowsNow puts the discs
+// there, last thing before the frame is drawn (08-modes.js's loop).
+let _CRIT_SHADOW_MAT = null, _CRIT_SHADOW_GEO = null, _critShadows = null;
 function makeCritShadow(r) {
+  const at = new THREE.Object3D();
+  at.scale.set(r, 1, r);
+  return at;
+}
+function critShadowsMade(n) {
   if (!SHADOW_TEX) SHADOW_TEX = makeShadowTexture();
   if (!_CRIT_SHADOW_MAT) _CRIT_SHADOW_MAT = new THREE.MeshBasicMaterial({
     map: SHADOW_TEX, transparent: true, depthWrite: false, color: 0x243018, opacity: 0.5 });
   if (!_CRIT_SHADOW_GEO) _CRIT_SHADOW_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const sh = new THREE.Mesh(_CRIT_SHADOW_GEO, _CRIT_SHADOW_MAT);
-  sh.scale.set(r, 1, r);
-  return sh;
+  _critShadows = new THREE.InstancedMesh(_CRIT_SHADOW_GEO, _CRIT_SHADOW_MAT, n);
+  _critShadows.name = 'animal-shadows'; _critShadows.frustumCulled = false;
+  _critShadows.renderOrder = -0.01;               // under a wing seen through, whichever is the nearer
+  wildlifeGroup.add(_critShadows);
+}
+function critShadowsNow() {
+  if (!_critShadows || !wildlifeGroup || !wildlifeGroup.visible) return;
+  wildlifeCritters.forEach((c, i) => { c.shadow.updateMatrix(); _critShadows.setMatrixAt(i, c.shadow.matrix); });
+  _critShadows.instanceMatrix.needsUpdate = true;
 }
 
 // ── Life size (V2.46) ────────────────────────────────────────────────────────
@@ -167,7 +186,7 @@ function makeCritShadow(r) {
 
 function _extentAlong(obj, axis) {
   obj.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(obj);
+  const box = new THREE.Box3().setFromObject(obj.userData.core || obj);
   if (box.isEmpty()) return 0;
   const s = box.getSize(new THREE.Vector3());
   return axis === 'x' ? s.x : (axis === 'y' ? s.y : s.z);
@@ -230,11 +249,48 @@ function _sizeLine(size) {
                             : Math.round(trueM * 100) + ' cm';
   if (size.what) measure = size.what + ' ' + measure;     // "wingspan 198 cm"
   const boost = Number(size.boost || 1);
-  if (boost < 1.15) return measure + ' — shown life size';
+  if (boost < 1.15) return measure + ', shown life size';
   // Under 2× a whole number reads "shown 1× life size" (V3.94): one decimal.
   const times = boost < 2 ? (Math.round(boost * 10) / 10).toFixed(1)
                           : String(Math.round(boost));
-  return measure + ' — shown ' + times + '× life size so you can see it';
+  return measure + ', shown ' + times + '× life size so you can see it';
+}
+
+// The animal of `spec` as it looks, finished, with nothing said of where it is or what
+// it does: a copy of one that was made before (07d-figures.js, V4.95), or made now. All
+// that decides its looks is in `key`; whatever else ever does belongs there too.
+function critterFigure(spec, app) {
+  const f = spec.flight, key = JSON.stringify([spec.kind, app, spec.size, f && [f.hz, f.render], !!sceneNight,
+    CRITTER_LIFE_SIZE, typeof MODEL_STATE !== 'undefined' && MODEL_STATE]);
+  const like = typeof figureLike === 'function' ? figureLike(key) : null;
+  if (like) return like;
+  // `typeof`-guarded: 21-critters.js loads after this chunk. This runs from
+  // permaSetWildlife, long after load, so the guard is belt-and-braces — but
+  // the 19-roster.js regression is what belt-and-braces is for.
+  const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
+  const make = F[spec.kind] || F[app.kind];
+  // Blender GLB critter first (09-models.js), procedural fallback.
+  const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
+  if (!obj) return null;
+  // Life size, before anything measures or positions it (V2.46).
+  scaleCritterToLife(obj, spec.size);
+  if (app.perch_pitch != null) obj.userData.perchPitch = app.perch_pitch;
+  // Yaw, then pitch about the bird's OWN wing axis. The default order pitched
+  // about the world's x, so a bird that turned to look around rolled over
+  // instead of sitting up; at a hawk's 1.0 rad that is a bird on its side.
+  obj.rotation.order = 'YXZ';
+  // At night, lift each critter's self-illumination so the moths & bats read
+  // against the dark instead of disappearing.
+  if (sceneNight) obj.traverse(o => {
+    const m = o.material;
+    if (m && m.emissive) m.emissiveIntensity = Math.min(1.5, (m.emissiveIntensity || 0.5) * 2.4);
+  });
+  // How its wings beat, and a blur for those that nobody sees (18-flight.js).
+  if (typeof figureFlies === 'function') figureFlies(obj, f);
+  // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
+  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || [])]);
+  if (typeof figureMade === 'function') figureMade(key, obj);
+  return obj;
 }
 
 function rebuildWildlife() {
@@ -243,35 +299,24 @@ function rebuildWildlife() {
   wildlifeGroup = new THREE.Group();
   for (const spec of WILDLIFE) {
     const app = spec.app || { kind: spec.kind };
-    // `typeof`-guarded: 21-critters.js loads after this chunk. This runs from
-    // permaSetWildlife, long after load, so the guard is belt-and-braces — but
-    // the 19-roster.js regression is what belt-and-braces is for.
-    const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
-    const make = F[spec.kind] || F[app.kind];
-    let obj;   // Blender GLB critter first (09-models.js), procedural fallback.
-    try { obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app)); }
+    let obj;
+    try { obj = critterFigure(spec, app); }
     catch (e) { continue; }
     if (!obj) continue;
-    // Life size, before anything measures or positions it (V2.46).
-    scaleCritterToLife(obj, spec.size);
-    if (app.perch_pitch != null) obj.userData.perchPitch = app.perch_pitch;
-    // Yaw, then pitch about the bird's OWN wing axis. The default order pitched
-    // about the world's x, so a bird that turned to look around rolled over
-    // instead of sitting up; at a hawk's 1.0 rad that is a bird on its side.
-    obj.rotation.order = 'YXZ';
-    // At night, lift each critter's self-illumination so the moths & bats read
-    // against the dark instead of disappearing.
-    if (sceneNight) obj.traverse(o => {
-      const m = o.material;
-      if (m && m.emissive) m.emissiveIntensity = Math.min(1.5, (m.emissiveIntensity || 0.5) * 2.4);
-    });
     const gy = terrainHeightAt(spec.x, spec.y, lastTerrain);
     const anchor = new THREE.Vector3(spec.x, gy, -spec.y);
-    obj.position.set(anchor.x, gy + (spec.h ?? 0.3), anchor.z);   // `??`: a bird's feet ARE at 0 (V2.97)
+    // `??`: a bird's feet ARE at 0 (V2.97). Nothing goes about under the snow (V4.83).
+    const upTo = (x, y, h) => Math.max(h ?? 0.3, typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0);
+    obj.position.set(anchor.x, gy + upTo(spec.x, spec.y, spec.h), anchor.z);
     // Backref so hover can name the creature + the plant it's using.
     obj.userData.critterInfo = { name: spec.name || '', on: spec.on || '',
                                  rel: spec.rel || '', kind: spec.kind,
                                  onId: spec.on_id,
+                                 // Its round (V4.10, F323): each route point's
+                                 // plant {id, name, rel}, or null (the sky, the
+                                 // water). 10c-rounds.js lists it on the card
+                                 // and 10-inspect.js draws the threads from it.
+                                 stops: Array.isArray(spec.stops) ? spec.stops : [],
                                  // How this species flies (V2.36) — see
                                  // _FLIGHT_STYLE. The key matches the column
                                  // name (lepidoptera_attributes.flight_style)
@@ -296,14 +341,13 @@ function rebuildWildlife() {
     const shadow = makeCritShadow(drawn > 0
       ? Math.max(0.05, Math.min(flier ? 0.5 : 0.4, drawn * 2.2))
       : (flier ? 0.5 : 0.4));
-    shadow.position.set(anchor.x, gy + 0.02, anchor.z);
-    wildlifeGroup.add(shadow);
+    shadow.position.set(anchor.x, gy + 0.02 + upTo(spec.x, spec.y, 0), anchor.z);
     // Route: the plants this species uses, as world targets (x, ground+perchH, z).
     // The animal travels between them (V2.13) instead of orbiting one plant.
     const route = (spec.route && spec.route.length ? spec.route
                    : [[spec.x, spec.y, spec.h ?? 0.3]]).map(w => {
       const wgy = terrainHeightAt(w[0], w[1], lastTerrain);
-      return new THREE.Vector3(w[0], wgy + (w[2] ?? 0.3), -w[1]);
+      return new THREE.Vector3(w[0], wgy + upTo(w[0], w[1], w[2]), -w[1]);
     });
     wildlifeCritters.push({
       obj, shadow, anchor, h: spec.h ?? 0.3, seed: (spec.seed || 0) % 1000,
@@ -324,6 +368,8 @@ function rebuildWildlife() {
     }
     wildlifeGroup.add(obj);
   }
+  if (typeof figuresTrim === 'function') figuresTrim(FIGURES.most);
+  critShadowsMade(wildlifeCritters.length); critShadowsNow();
   // V2.46c (F110): the other animals stay visible in bee mode. This was
   // `!beeMode` — right when the ambient creatures were cat-sized and would have
   // filled a bee's view; wrong now that they are honest, because sharing a
@@ -451,10 +497,10 @@ function _birdAttitude(c, o, flying, dt) {
 }
 
 function animateWildlife(tRaw) {
-  // Advance the clock BEFORE the visibility check, not after. 19-roster.js's
-  // spotlight creature reads the same clock, and it can be on screen in modes
-  // where `wildlifeGroup` is hidden — a clock that stalled here would freeze
-  // its wings in a mode where nothing is paused.
+  // Advance the clock BEFORE the visibility check, not after. Anything drawn
+  // outside `wildlifeGroup` that reads the same clock (V2.12's spotlight
+  // creature did, until V4.06) would otherwise freeze its wings in a mode
+  // where nothing is paused.
   const dt = _wildDt(tRaw);
   const t = _wildClock;    // creature-time; the whole body below is unchanged
   updateWildSpeedChip();   // diffs before touching the DOM; also hides the chip
@@ -645,6 +691,8 @@ function animateWildlife(tRaw) {
       }
     }
   }
+  // Of the labels wanted, the nearest of each name, none overlapping (F314).
+  if (wildLabelsOn && typeof declutterWildLabels === 'function') declutterWildLabels(wildlifeCritters);
 }
 // ── The creature clock (F121, V2.54) ────────────────────────────────────────
 //
@@ -756,18 +804,41 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
+// The insects, on or off (V5.22, F535; the ⚙ row's *Insects*). One switched
+// off is not in WILDLIFE, so that the lists, the cards and the net say what the
+// picture shows. The birds, the bats and the mice stay, and whoever you fly as.
+const INSECT_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
+const INSECTS_OFF = 'Insects are switched off: ⚙, then Insects.';
+let insectsOn = true;
+let _wildPlaced = [];                  // the animals of the scene, drawn or not
+function _wildStands() {
+  WILDLIFE = insectsOn ? _wildPlaced : _wildPlaced.filter((c) => !INSECT_KINDS.has(c.kind));
+  rebuildWildlife();
+  if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
+}
+// At once, and never held for a scene that is on its way: that one comes with
+// animals of its own.
+window.permaSetInsects = function (on) {
+  if (!!on === insectsOn) return;
+  insectsOn = !!on;
+  if (typeof holdPrograms === 'function') holdPrograms();
+  _wildStands();
+  if (typeof cardFollows === 'function') cardFollows();
+  if (typeof renderGarden === 'function') renderGarden();
+  if (typeof stayLively === 'function') stayLively();
+};
+
 window.permaSetWildlife = function (list, summary) {
-  WILDLIFE = Array.isArray(list) ? list : [];
+  _wildPlaced = Array.isArray(list) ? list : [];
   // Optional {taxon: distinct-species-count} the design supports (from the
   // Habitat Value Score's fauna tally) — shown as the roster headline so the
   // ecological reach behind the score is legible right where you see them.
   WILD_SUMMARY = summary && typeof summary === 'object' ? summary : null;
-  rebuildWildlife();
-  if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
+  _wildStands();
 };
 let WILD_SUMMARY = null;
 
-// The roster, the always-on labels and the "show its plants" spotlight are in
+// The roster and the always-on labels are in
 // 19-roster.js (split out at V2.46 when this file hit its ceiling). They are
 // *presentation over* the wildlife; everything above is the wildlife itself.
 // `wildLabelsOn` and `WILD_SUMMARY` stay declared here because this file

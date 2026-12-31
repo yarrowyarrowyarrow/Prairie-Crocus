@@ -4,18 +4,29 @@
 
 Prairie Crocus is a free desktop app for Windows and macOS. It needs no account, and your designs stay on your computer.
 
+![A front yard in its fifth July, drawn in 3D: blanketflower, wild bergamot and prairie smoke in flower in the bed beside the front walk, and a small rain garden to its right](docs/img/readme/example-yard-in-3d.jpg)
+
+<p align="center">
+  <img src="docs/img/readme/example-yard-overview.jpg" width="49%" alt="The Overview: what flowers from March to October, and 506 kinds of wildlife recorded as eating the yard's plants">
+  <img src="docs/img/readme/example-yard-printed-plan.png" width="47%" alt="A page of the printed plan: the bed by the garage and the rain garden, each drawn to scale on a grid of metres, its plants numbered, with a key to what each number is">
+</p>
+
+*The example yard, which the start screen opens: in 3D, on the Overview, and on paper.*
+
+<sub>Photographs in the Overview, cropped: Aphrodite Fritillary © Dan Vickers, Song Sparrow © Daniel Levitis, Golden Northern Bumble Bee © John Baker, each [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and from iNaturalist.</sub>
+
 ---
 
 ## What it does
 
-- **250 plants native to Edmonton.** Every plant the app offers is native within 50 km of the city, checked against herbarium collections and the national plant database (VASCAN). Each one has credited photographs, a page that opens with why to plant it and what it feeds, and the Edmonton native-plant nurseries to buy it from.
+- **233 plants native to Edmonton.** Every plant the app offers is native within 50 km of the city, checked against herbarium collections and the national plant database (VASCAN). Each one has credited photographs and a page that opens with why to plant it and what it feeds. For the 69 on a local nursery's list, it says which nursery.
 - **Plan my yard.** One button fills your beds in layers, from tall plants to groundcover. Plants go in drifts and repeated groups, with the tall ones placed behind the short ones as seen from your paths and windows. The planner reads the shade on your lot, keeps off lawns, paths and patios, and **Try another** gives you a different plan.
 - **Your lot, measured.** **Scan this area** finds the buildings and trees on and around your lot from OpenStreetMap and the City of Edmonton's 2025 LiDAR survey: real roof heights, each tree's height and crown, and the City's own name for the trees it looks after. You review what it found before it goes on the map.
 - **Sun, shade and water.** A shade map for any day and hour of the year. Water runs off your roofs and downspouts, around buildings and downhill. Rain gardens and rain barrels are planted for the wet ground they make.
-- **What your yard feeds.** The Overview tells you which bees, butterflies, moths and birds the plan supports, drawn from over 7,000 documented plant–animal links. It also shows what flowers month by month, how full the beds are, and how much work the yard will take.
-- **A 3D preview.** Walk around the design in 3D, lit by the sun for the month and hour you pick, and grown to the year you choose. Each of the 250 plants is modelled from its photographs.
+- **What your yard feeds.** The Overview tells you which bees, butterflies, moths and birds the plan supports, drawn from over 4,600 documented links between these plants and the animals that use them. It also shows what flowers month by month, how full the beds are, and how much work the yard will take.
+- **A 3D preview.** Walk around the design in 3D, lit by the sun for the month and hour you pick, and grown to the year you choose. Each of the 233 plants is modelled from its photographs.
 - **Plant communities.** Ready-made groups of Edmonton natives that grow well together, placed as one and turnable to fit your bed.
-- **A plan you can print.** The PDF holds the overview, ground preparation, a shopping list, a planting map, a height map and a care calendar.
+- **A plan to take outside.** The PDF has a shopping list with a photograph of each plant, every bed drawn to scale with its plants numbered, how to get the ground ready, and each year's work.
 - **Learn as you go.** An example yard, a wild landscape you can walk through and plant in, short lessons and quizzes.
 
 The simple app covers the path from address to printed plan. **View → Advanced tools** shows everything else.
@@ -26,7 +37,7 @@ The simple app covers the path from address to printed plan. **View → Advanced
 
 ### Download
 
-Download the newest installer from the [Releases page](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer.
+Download the installer from the [latest release](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/releases/latest): **`PrairieCrocus-V…-Setup.exe`** for Windows 10 or 11, **`PrairieCrocus-V….dmg`** for macOS 11 Big Sur or newer.
 
 The installers are not code-signed, so the first launch shows a warning once:
 
@@ -41,13 +52,23 @@ After that it opens normally, and **Help → Check for Updates** installs new ve
 2. **Outline a bed.** On the **Placement** tab, open **Yard**, choose **Bed**, press **Draw on the map**, click the bed's corners and click the first corner again to close it.
 3. **Plan my yard.** Press **Plan my yard** in the strip above the map. It fills the bed with plants native to your area, and **Try another** gives a different plan.
 4. **Look at the overview.** **Design → Overview** says what the plan feeds, when it flowers, how full it is and what it will take.
-5. **Print the plan.** **Share → Export → Export PDF…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
+5. **Print the plan.** **Share → Export → Print the plan (PDF)…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
 
 The same steps open from **Help → How to Plan Your Yard**.
 
 **It is not an identification guide.** The photographs and descriptions help you choose what to plant; check a plant's identity with a book or a person before you collect it from the wild or eat it.
 
-**What leaves your computer.** The address you type goes to OpenStreetMap's address search when you press Find. Your yard's location goes to Open-Meteo and SoilGrids for its climate and soil, and the map's tile servers see the part of the map on screen. When you ask, a box around your yard goes to Overpass, Natural Resources Canada or the City of Edmonton. Nothing else leaves: no account, no analytics. **Help → Where This Data Came From** credits every service.
+**What leaves your computer.** Your design stays on your computer. There is no account and no analytics. To look things up, the app sends:
+
+- The address you type or yard you click → OpenStreetMap
+- Your yard's pin → Open-Meteo and SoilGrids, for climate, wind and soil
+- A box around your yard → the City of Edmonton, Natural Resources Canada or Open-Meteo, for the height of its ground
+- **Scan this area**, the same box → OpenFreeMap (or Overpass, when that does not answer), and Meta's canopy map and Esri's satellite photos where the City has no survey
+- The part of the map on screen → the map's tile servers
+- Which photographs you are shown → iNaturalist's photo store
+- **Check for Updates** → GitHub, for the newest version
+
+Nothing else is sent, and feedback goes only when you send it. A photograph you add has its location removed. **Help → Where This Data Came From** credits every service.
 
 **Feedback.** **Help → Send Feedback…** copies your message, ready to email; or [open an issue](https://github.com/yarrowyarrowyarrow/Prairie-Crocus/issues/new) if you have a GitHub account.
 

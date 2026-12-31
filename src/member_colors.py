@@ -1,10 +1,11 @@
 """
 member_colors.py — the one colour table for plants.
 
-A plant is drawn in its type's colour everywhere: the plant list's dot, the map
-marker (``html/map/10-plant-key.js`` mirrors this table, and the map legend is
-built from it), the community builder's layout and the 3D scene contract. The
-colour a person gives a species (its ``marker_color``) wins over its type's.
+A plant is drawn in its type's colour everywhere: the line round its photograph
+in a list, the map marker (``html/map/10-plant-key.js`` mirrors this table, and
+the map legend is built from it), the community builder's layout and the 3D
+scene contract. The colour a person gives a species (its ``marker_color``) wins
+over its type's.
 
 Until V3.03 community members on the map were coloured by vegetation layer, in
 seven greens several of which were nearly the same, and only until the design

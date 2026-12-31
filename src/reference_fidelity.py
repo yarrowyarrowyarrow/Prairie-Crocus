@@ -131,7 +131,7 @@ def fidelity(placed_plants: list, ecoregion: Optional[str] = None, *,
                   for layer, names in ref_layers.items()}
 
     have: dict[str, int] = {layer: 0 for layer in LAYER_TYPES}
-    matched: set = set()
+    matched: dict[str, str] = {}           # the form matched -> its own name
     for p in placed_plants or []:
         layer = _layer_of(p)
         if not layer:
@@ -143,7 +143,12 @@ def fidelity(placed_plants: list, ecoregion: Optional[str] = None, *,
         if hit:
             # Report the longest form we matched on, so the sentence reads
             # "Amelanchier" or "Saskatoon Berry" rather than "saskatoon".
-            matched.add(max(hit, key=len))
+            form = max(hit, key=len)
+            common = p.get("common_name") or ""
+            # In the catalogue's own capitals: title case made "Lindley'S
+            # Aster" of Lindley's Aster (V5.03).
+            matched[form] = (common if form == common.strip().lower()
+                             else form.capitalize())
 
     # Nothing to compare against — say so rather than scoring it (P9).
     scorable = {l: w for l, w in want.items() if w > 0}
@@ -205,11 +210,9 @@ def fidelity(placed_plants: list, ecoregion: Optional[str] = None, *,
 
 def _why_unknown(scorable: dict, have: dict) -> str:
     if not scorable:
-        return ("No reference community resolved for this location, so there is "
-                "nothing to compare against yet.")
+        return ("There is no wild planting on file to compare this place with.")
     if not any(have.values()):
-        return ("Nothing is placed yet — the comparison starts once the design "
-                "has plants in it.")
+        return ("Place plants to compare them with a wild planting.")
     return "Not enough to compare."
 
 
@@ -217,7 +220,29 @@ _LAYER_WORD = {"canopy": "canopy trees", "shrub": "shrubs",
                "forb": "wildflowers", "grass": "grasses and sedges"}
 
 
-def _lines(ref: dict, layers: dict, matched: set, missing: list) -> list[str]:
+def said(result: dict) -> str:
+    """The Habitat page's ⓘ, in three short sentences (V5.28): "Compared with a
+    wild Aspen Parkland grove. You have most of its layers and 14 of its typical
+    plants. What is missing: tall trees." The names are in ``lines``."""
+    layers = (result or {}).get("layers") or {}
+    if not (result or {}).get("known") or not layers:
+        return " ".join((result or {}).get("lines") or [])
+    name = (result.get("reference") or "planting").replace(" / ", " or ")
+    here = sum(1 for d in layers.values() if d.get("present")) / len(layers)
+    some = ("all" if here == 1 else "most" if here > 0.5 else
+            "some" if here else "none")
+    n = len(result.get("matched_species") or [])
+    gone = [{"canopy": "tall trees"}.get(k, _LAYER_WORD.get(k, k))
+            for k in result.get("missing_layers") or []]
+    out = [f"Compared with a wild {name}.",
+           f"You have {some} of its layers and {n or 'none'} of its typical "
+           f"plant{'' if n == 1 else 's'}."]
+    if gone:
+        out.append(f"What is missing: {', '.join(gone)}.")
+    return " ".join(out)
+
+
+def _lines(ref: dict, layers: dict, matched: dict, missing: list) -> list[str]:
     """Plain sentences a panel can print without knowing the shape above."""
     name = (ref or {}).get("name") or "the reference community"
     out = [f"Compared with {name}."]
@@ -228,8 +253,8 @@ def _lines(ref: dict, layers: dict, matched: set, missing: list) -> list[str]:
         out.append("Every layer the reference community has is represented.")
     if matched:
         out.append(f"{len(matched)} of its characteristic species are in the "
-                   f"design: {', '.join(sorted(matched)).title()}.")
+                   f"design: {', '.join(sorted(matched.values()))}.")
     else:
-        out.append("None of its characteristic species are in the design — the "
+        out.append("None of its characteristic species are in the design. The "
                    "structure can still match without them.")
     return out

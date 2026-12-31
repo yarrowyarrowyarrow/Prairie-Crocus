@@ -17,6 +17,18 @@ packs exist today and share one architecture:
 - **Soil** (`soil/` GeoTIFFs) — Gridded Soil Landscapes of Canada, sampled by
   lat/lng.
 
+A fourth thing is kept on disk and is **not** a download-once pack: the
+**City LiDAR height tiles** (`src/city_lidar.py`, V3.95). *Scan this area*
+reads a yard's heights out of a city's published survey by ranged requests,
+one tile's compressed bytes at a time, from the offsets in the region pack's
+`lidar_index.json`, and keeps what it read in `lidar/` under the data folder
+(`city_lidar.cache_dir()`), so a later scan nearby fetches only what is new.
+There is no bulk downloader, no worker and no "complete" flag: it is a cache
+that fills as it is used, `city_lidar.forget(cache_dir)` empties it, and a read
+that fails returns a reason (`UNREACHABLE`, `NOT_COVERED`, `UNREADABLE`,
+`TOO_BIG`) that the scan says. Its tests are `tests/test_city_lidar.py`. The
+rest of this skill is about the three packs.
+
 Use this skill when adding a new pack, extending one, or changing the
 download/serve/orchestration wiring. The two tile packs (buildings, terrain)
 share `src/tile_store.py`; soil is a GeoTIFF pack that reuses the *pattern* but
@@ -34,15 +46,16 @@ pure core must stay Qt-free and headlessly testable.
 2. **Downloader** (`*_downloader.py`) — a **pure `download_*` function** (the
    network fetch/opener is an injectable kwarg) *plus* a thin Qt
    `QObject`/`pyqtSignal` worker defined only when PyQt6 imports. The pure
-   function is unit-tested headlessly; the worker just wraps it for a QThread.
+   function is unit-tested headlessly; the worker just wraps it, to be run
+   beside the window.
 3. **Flow** (`*_flow.py`) — free functions taking `main` (the MainWindow),
    kept **off** the controllers so they stay under the line limit. Wires
-   the worker on a `QThread` with `progress`/`finished`/`error`/`cancel`, and
+   the worker (`qt_safety.thread_for`) with `progress`/`finished`/`error`/`cancel`, and
    provides the per-use "serve from pack if present" fast path.
 
 ### `src/tile_store.py` — the shared primitives (buildings + terrain)
 
-Six functions, one definition each, so the two tile stores don't copy-paste:
+Five functions, one definition each, so the two tile stores don't copy-paste:
 - `connect(db_path)` — opens WAL mode, `synchronous=NORMAL`, 30 s busy timeout.
 - `ensure_schema(conn, ddl)` — applies a multi-statement idempotent DDL string.
 - `pack(obj)` / `unpack(blob)` — compact-JSON + zlib level 6 round-trip (the
@@ -131,10 +144,12 @@ when the pack is absent so the chain continues.
    (`progress`/`finished`/`error` signals, `cancel()`). Mark complete only if
    the loop ran to the end (respect `should_cancel`).
 4. **Write the flow** (`src/<thing>_flow.py`): a `start_<thing>_download(main)`
-   that wires the worker on a `QThread` (copy `soil_flow.start_soil_download` /
-   `building_flow.start_building_download` signal wiring verbatim — thread/worker
-   state on `main._<thing>_dl_thread`/`_worker`, disconnect the cancel button in
-   the `finished`-thread cleanup), and a per-use "serve from pack" helper.
+   that has the worker run beside the window (copy `soil_flow.start_soil_download` /
+   `building_flow.start_building_download`: `qt_safety.thread_for(worker, main)`,
+   the cancel button connected to `worker.cancel` and let go of when the thread is
+   over, "Download stopped." where it was), and a per-use "serve from pack" helper.
+   **Ask `should_cancel` often**, inside one large file too: the soil archive is read
+   a megabyte at a time so that a *Cancel* is heard in the middle of it.
 5. **Insert into the fetch chain** at the front, with an honest `source`.
 6. **Test headlessly** (next section).
 7. If the pack is a **seeded/derived DB table** (not a standalone file), it also
@@ -180,7 +195,7 @@ no Qt**. Patterns from the existing tests:
 | `src/building_downloader.py` | Pure `download_region` + `BuildingDownloadWorker`. |
 | `src/building_flow.py` | `start_building_download` (the scan reads the pack in `scan_sources.map_items`). |
 | `src/terrain_store.py` | `TerrainStore` (staging→commit contours + SRTM cache) + tile geometry helpers. |
-| `src/terrain_downloader.py` | Edmonton LiDAR bulk downloader (Socrata + bundled-seed fallback). |
+| `src/terrain_downloader.py` | Edmonton LiDAR bulk downloader (Socrata + bundled-seed fallback). **Whole, or what was there before** (V5.13): a page that does not come is asked for again and then said, never taken for the end, and the finished contours stay until the new ones are all there (`tests/test_contour_download.py`). |
 | `src/soil_grid.py` | GeoTIFF pack sampler (`sample_soil`, `has_soil_pack`, `soil_pack_dir`). |
 | `src/soil_downloader.py` | Pure `download_soil_pack(opener=)` + `SoilDownloadWorker`. |
 | `src/soil_flow.py` | `apply_soil_site_fields` + `start_soil_download`. |
@@ -198,9 +213,9 @@ no Qt**. Patterns from the existing tests:
   download will be served as complete.
 - **Optional deps degrade, don't crash.** `soil_grid`/`hrdem` import
   `rasterio`/`pyproj` lazily inside functions and return `None` on `ImportError`.
-  Frozen macOS/Windows builds ship them as *optional* (see the latest commit
-  moving rasterio/pyproj to optional reqs) — a pack that hard-imports them at
-  module top would break those builds.
+  Frozen macOS/Windows builds do not ship them (`requirements-optional.txt`
+  says why) — a pack that hard-imports them at module top would break those
+  builds.
 - **Dedupe identity is content-based.** Buildings dedupe by `sha1_json` of the
   footprint ring across tiles; a building on a 0.01° boundary lands in multiple
   tiles and must still return once (`test_dedup_across_tiles`). Keep dedupe in
@@ -224,10 +239,7 @@ From the repo root:
 # The offline-pack test spine (soil tests skip cleanly if rasterio is absent):
 python -m unittest tests.test_building_store tests.test_soil_grid tests.test_terrain_store \
     tests.test_soil_downloader tests.test_building_downloader tests.test_building_flow -v
-
-# Full suite before done (stdlib unittest only — no pytest):
-python -m unittest discover -s tests -t .
 ```
 
-The `unittest` command above was run in this session and passes (`OK`, with the
-rasterio-dependent soil cases auto-skipped when the lib is missing).
+The suite: see CLAUDE.md, *Running tests* (`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`; read its `RESULT:` line).
+The soil cases skip when `rasterio` is missing: read the skip count.

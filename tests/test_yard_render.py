@@ -241,9 +241,8 @@ def _scenes():
         legacy.pop(key)
     for b in legacy["buildings"]:
         b.pop("roof", None)
-    # ... and before V3.46: no season and no notes.
-    for key in ("season", "timeline_notes"):
-        legacy.pop(key)
+    # ... and before V3.46: no season.
+    legacy.pop("season")
     for p in legacy["plants"]:
         p.pop("season", None)
     winter = build_scene(_yard(), year=YEAR, get_plant=_PLANTS.get, wind=False,
@@ -298,6 +297,9 @@ class TheWholeYard(unittest.TestCase):
             raise unittest.SkipTest(f"Chromium would not run headlessly: {exc}")
         server.stop()
         fail_on_viewer_errors(dom)
+        if server.csp_reports:            # V4.44: refused in the app too
+            raise AssertionError("the viewer broke its Content-Security-Policy: "
+                                 + "; ".join(sorted(set(server.csp_reports))))
         match = re.search(r"<title>MEASURED (\{.*\})</title>", dom, re.S)
         if not match:
             raise unittest.SkipTest("the probe never reported: no WebGL in "
@@ -319,18 +321,21 @@ class TheWholeYard(unittest.TestCase):
                             standing_plants(self.scene)))
         self.assertTrue(self.scene["views"]["street"])
         self.assertTrue(self.scene["views"]["house"])
-        self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"]],
-                         ["lawn", "bed", "path", "lawn", "water", "mulch",
+        self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"] if not s_.get("base")],
+                         ["bed", "path", "lawn", "water", "mulch",
                           "custom", "bed", "deck", "flagstone", "rock",
                           "rain_garden"])
+        # The outline's inside, and what of it was meant to meet (V4.94, scene_seams).
+        self.assertEqual([s_["kind"] for s_ in self.scene["surfaces"] if s_.get("base")],
+                         ["lawn", "bed", "flagstone"])
         self.assertEqual([ln["kind"] for ln in self.scene["lines"]],
                          ["fence", "hedge", "wall", "strip", "fence", "fence",
                           "frame"])
         self.assertEqual(self.scene["street"]["how"], "told")
-        # V3.46: notes of more than one kind, and a herb that stands all year.
-        kinds = [n["kind"] for n in self.scene["timeline_notes"]["notes"]]
-        self.assertIn("shade", kinds)
-        self.assertIn("short_lived", kinds)
+        # V3.46: plants lost to shade and to their years, and a herb that
+        # stands all year.
+        self.assertLessEqual({"shade", "short_lived"},
+                             {p.get("gone") for p in plants})
         self.assertTrue(any(p["plant_id"] == DECLINING and not p.get("gone")
                             for p in plants))
 
@@ -361,35 +366,42 @@ class TheWholeYard(unittest.TestCase):
         self.assertEqual(drawn, ["surface:" + s_["kind"]
                                  for s_ in self.scene["surfaces"]])
         for row in self.got["site"]["surfaces"]:
-            self.assertEqual("surface:" + row["look"], row["name"])
+            # (Flagstones are laid one by one since V5.12: that look is of what is under them.)
+            look = "flagstone" if row["look"] == "flag_bed" else row["look"]
+            self.assertEqual("surface:" + look, row["name"])
 
     def test_a_bed_is_not_lawn_coloured(self):
         lawn, bed = self._surface("lawn")["colour"], self._surface("bed")["colour"]
-        self.assertGreater(self._apart(lawn, bed), 60,
+        # Grass and soil as they are (V4.81), not a pale green and a dark brown:
+        # nearer in lightness, and as far apart in green.
+        self.assertGreater(self._apart(lawn, bed), 30,
                            f"a bed {bed} reads as lawn {lawn}")
+        self.assertGreater(lawn[1] - lawn[0], bed[1] - bed[0] + 25, f"a bed {bed} is as green as the lawn {lawn}")
         self.assertGreater(lawn[1], lawn[0], "lawn is not green")
         self.assertGreater(bed[0], bed[1] - 1, "a bed is not soil-coloured")
-        for kind in ("path", "water", "mulch"):
+        # Water has no colour of its own since V4.83, but its bottom's and the
+        # sky's: tests/test_yard_year.py reads it off the picture.
+        for kind in ("path", "mulch"):
             other = self._surface(kind)["colour"]
-            self.assertGreater(self._apart(lawn, other), 40, (kind, other))
-            self.assertGreater(self._apart(bed, other), 25, (kind, other))
-        water = self._surface("water")["colour"]
-        self.assertGreater(water[2], water[0], "water is not blue")
+            self.assertGreater(self._apart(lawn, other), 30, (kind, other))
+            self.assertGreater(self._apart(bed, other), 20, (kind, other))
 
     def test_a_custom_shape_keeps_the_persons_colour(self):
         self.assertEqual(self._surface("custom")["colour"], [255, 136, 0])
 
-    def test_lawn_inside_the_outline_and_pale_outside(self):
-        """The owner's D3: where nothing is drawn."""
+    def test_lawn_inside_the_outline_and_a_quiet_one_outside(self):
+        """Where nothing is drawn: the owner's D3 inside, and since 26 December
+        2026 a lawn outside too, paler and greyer than the yard's own, so that
+        the yard is still seen for what it is."""
         ground = self.got["site"]["ground"]
-        self.assertEqual(ground["look"], "pale")
-        lawn = self._surface("lawn")["colour"]
-        self.assertGreater(self._apart(ground["colour"], lawn), 30,
+        self.assertEqual(ground["look"], "quiet_lawn")
+        lawn, out = self._surface("lawn")["colour"], ground["colour"]
+        self.assertGreater(self._apart(out, lawn), 20,
                            "the yard does not stand out from the ground round it")
-        r, g, b = ground["colour"]
-        self.assertLess(max(r, g, b) - min(r, g, b), 30,
-                        f"the ground outside is not neutral: {ground['colour']}")
-        self.assertGreater(min(r, g, b), 150, "the ground outside is not pale")
+        self.assertGreater(sum(out), sum(lawn) + 60, "it is not paler than the yard's")
+        self.assertEqual(max(out), out[1], f"the lawn outside is not green: {out}")
+        grey = lambda c: (max(c) - min(c)) / max(c)
+        self.assertLess(grey(out), grey(lawn), "it is not the quieter of the two")
 
     def test_a_path_lies_over_a_bed_and_a_bed_over_the_lawn(self):
         """The path crosses the bed in this yard. Each kind has its place in
@@ -403,14 +415,19 @@ class TheWholeYard(unittest.TestCase):
         self.assertLess(path["lift"], 0.05, "a path floats over the ground")
         self.assertGreater(base["lift"], self.got["site"]["ground"]["lift"])
 
-    def test_the_street_is_drawn_pale_where_its_side_is_known(self):
+    def test_the_street_is_drawn_where_its_side_is_known(self):
+        """Asphalt and a concrete walk since V4.81 (the owner: "Lawn, beds and
+        road"); both had been as pale as the empty ground round them."""
         names = sorted(s_["name"] for s_ in self.got["site"]["street"])
         self.assertEqual(names, ["street:road", "street:sidewalk"])
         for row in self.got["site"]["street"]:
             r, g, b = row["colour"]
             self.assertLess(max(r, g, b) - min(r, g, b), 20,
                             f"{row['name']} has a colour of its own")
-            self.assertGreater(min(r, g, b), 140, f"{row['name']} is not pale")
+        road, walk = (sum(s_["colour"]) / 3 for s_ in sorted(self.got["site"]["street"], key=lambda s_: s_["name"]))
+        self.assertGreater(walk, road + 40, "the walk does not stand out from the road")
+        road = next(s_["colour"] for s_ in self.got["site"]["street"] if s_["name"] == "street:road")
+        self.assertGreater(self._apart(self.got["site"]["ground"]["colour"], road), 40, "the road is lost in the ground round it")
 
     def test_a_house_has_a_roof_inside_its_recorded_height(self):
         """Plain massing: light walls, a darker roof, and never taller than
@@ -429,6 +446,25 @@ class TheWholeYard(unittest.TestCase):
         r, g, b = walls["colour"]
         self.assertLess(max(r, g, b) - min(r, g, b), 30, "the walls are coloured")
 
+    def test_a_drawn_surface_is_paint_on_the_ground(self):
+        """V4.76: it is laid before anything stands on it, over the ground and
+        by rank, and writes no depth, so nothing that grows in it is hidden by
+        it. Only a raised bed's soil is a thing to stand behind, and a deck's
+        floor since that is a step up (V5.12)."""
+        site = self.got["site"]
+        self.assertTrue(site["ground"]["solid"])
+        laid = site["surfaces"] + site["street"] + site["extras"]["shore"] + site["extras"]["floor"]
+        self.assertGreater(len(laid), 10)
+        for row in laid:
+            with self.subTest(row["name"], lift=row["lift"]):
+                self.assertGreater(row["order"], site["ground"]["order"])
+                self.assertLess(row["order"], 0)
+                self.assertEqual(row["solid"], row["lift"] > 0.1)
+        flat = [row["order"] for row in laid if not row["solid"]]
+        raised = [row["order"] for row in laid if row["solid"]]
+        self.assertEqual(len(raised), 2)
+        self.assertGreater(min(raised), max(flat))
+
     def test_a_raised_bed_a_wall_and_a_swale(self):
         """V3.72: what had only a model before the Yard palette drew it at its
         outline, plainly until V3.73."""
@@ -437,15 +473,28 @@ class TheWholeYard(unittest.TestCase):
         self.assertAlmostEqual(lines["walls"]["top"], 1.2, delta=0.02)
         r, g, b = lines["walls"]["colour"]
         self.assertLess(max(r, g, b) - min(r, g, b), 30, "a wall is coloured")
+        self.assertLess(max(r, g, b), 200, "white: its stones were not read")
         self.assertLess(lines["strip"]["top"], 0.05, "a swale stands up")
         beds = [s_ for s_ in self.got["site"]["surfaces"]
                 if s_["name"] == "surface:bed"]
-        self.assertEqual(len(beds), 2)
-        self.assertGreater(beds[1]["lift"], 0.44,
+        self.assertEqual(len(beds), 3)            # (and a piece of soil between one and what it was meant to meet)
+        *low, high = sorted(b["lift"] for b in beds)
+        self.assertGreater(high, 0.44,
                            "a raised bed's soil is at the ground")
-        self.assertLess(beds[0]["lift"], 0.05)
+        self.assertLess(max(low), 0.05)
         deck = self._surface("deck")["colour"]
         self.assertGreater(deck[0], deck[2], "a deck is not wood-coloured")
+
+    def test_a_path_goes_through_a_bed_and_not_over_its_heap(self):
+        """V5.12: the bed is heaped a hand's breadth; the path across it and
+        the frame that stands in it are on the ground the heap is on."""
+        bed = next(s_ for s_ in self.scene["surfaces"]
+                   if s_["kind"] == "bed" and s_.get("mound_m"))
+        got = self.got["heap"]
+        self.assertAlmostEqual(got["bed"], bed["mound_m"], delta=0.01)
+        self.assertAlmostEqual(got["path"], 0, delta=0.002)
+        self.assertAlmostEqual(got["frame"], 0, delta=0.002)
+        self.assertLess(got["beside"], 0.03, "the heap ends in a step at the path")
 
     def test_the_drawn_kinds_at_their_outlines(self):
         """V3.73: each kind's own look, from what was chosen."""
@@ -463,9 +512,9 @@ class TheWholeYard(unittest.TestCase):
         laid = [r for s_ in self.scene["surfaces"] for r in s_.get("rocks", [])]
         self.assertGreater(len(laid), 0)
         self.assertEqual(site["extras"]["rocks"]["count"], len(laid))
-        # The pond's shore, a strip a side of the four-sided pond, and two
-        # floors (the rain garden's, the swale's).
-        self.assertEqual(len(site["extras"]["shore"]), 4)
+        # The pond's shore, one band of stones round it (V4.83: it was a strip
+        # a side), and two floors (the rain garden's, the swale's).
+        self.assertEqual(len(site["extras"]["shore"]), 1)
         self.assertEqual(len(site["extras"]["floor"]), 2)
         # A board fence is closed and 1.8 m, a chain link one see-through.
         lines = site["lines"]
@@ -491,19 +540,21 @@ class TheWholeYard(unittest.TestCase):
         self.assertGreater(g, max(r, b), "a hedge is not green")
 
     def test_snow_lies_on_the_soft_ground_and_the_roofs(self):
+        """A layer over the ground since V4.83, and no longer the ground painted
+        white: how deep, and where, is tests/test_yard_year.py's."""
         winter = self.got["winter"]
-        by = {}
-        for row in winter["surfaces"]:
-            by.setdefault(row["look"], row)
-        for kind in ("lawn", "bed", "mulch", "path"):
-            self.assertTrue(by[kind]["snow"], f"{kind} is not under snow")
-        self.assertGreater(min(by["lawn"]["colour"]), 215)
-        self.assertLess(sum(by["path"]["colour"]), sum(by["lawn"]["colour"]),
-                        "a path under snow reads the same as a bed under snow")
-        self.assertFalse(by["water"]["snow"])
-        self.assertGreater(min(winter["roofs"]["colour"]), 215,
-                           "no snow on the roof")
-        self.assertNotEqual(winter["ground"]["look"], "pale")
+        shown = {row["look"] for row in winter["surfaces"] if row["shown"]}
+        for kind in ("lawn", "mulch", "water"):
+            self.assertNotIn(kind, shown, f"{kind} is not under the snow")
+        self.assertIn("path", shown, "nobody shovelled the path")
+        snow = winter["snow"]
+        for name in ("snow", "bed-snow", "roof-snow"):
+            self.assertGreater(min(snow[name]["colour"]), 200, name)
+        self.assertGreater(snow["snow"]["top"], 0.1)
+        self.assertGreater(snow["bed-snow"]["top"], 0.45, "none on the raised bed")
+        self.assertGreater(snow["roof-snow"]["top"], winter["roofs"]["top"], "none on the roof")
+        self.assertEqual(winter["ground"]["look"], "field")
+        self.assertEqual(self.got["site"]["snow"], {}, "snow in July")
 
     def test_a_scene_from_before_keeps_its_meadow_and_its_boxes(self):
         """The probes, the sprite gallery and any scene made before V3.45
@@ -616,74 +667,6 @@ class TheWholeYard(unittest.TestCase):
             r, g, b = hedge(self._then(name)["site"])
             self.assertGreaterEqual(r, g, f"a hedge is in leaf in {name}")
 
-    # ── what the years took, where and which (V3.46) ─────────────────────────
-
-    def _timeline(self, state):
-        if "timeline" not in self.got:
-            self.fail("the viewer shows no notes (before V3.46)")
-        return self.got["timeline"][state]
-
-    def _notes(self):
-        return self.scene["timeline_notes"]["notes"]
-
-    def test_the_notes_are_shut_until_asked_for(self):
-        shut = self._timeline("shut")
-        self.assertEqual(shut["chip"], "Show where, and which plants")
-        self.assertEqual(shut["rows"], [])
-        self.assertEqual(shut["rings"], [])
-
-    def test_opened_they_say_where_and_which_and_ring_every_spot(self):
-        """Finding 6: "136 lost to shade" said how many and nothing else."""
-        opened = self._timeline("open")
-        self.assertEqual(opened["chip"], "Hide where")
-        self.assertEqual(opened["heading"],
-                         "By " + self.scene["timeline_notes"]["when"])
-        self.assertEqual(opened["rows"],
-                         [n["text"] + n["kinds"] for n in self._notes()])
-        self.assertEqual(opened["about"], self.scene["timeline_notes"]["about"])
-        spots = sorted([round(x, 2), round(y, 2), n["kind"]]
-                       for n in self._notes() for x, y in n["spots"])
-        self.assertEqual(sorted([x, y, kind] for x, y, _h, kind
-                                in opened["rings"]), spots)
-        self.assertTrue(spots)
-        for _x, _y, height, _kind in opened["rings"]:
-            self.assertAlmostEqual(height, 0.05, delta=0.01,
-                                   msg="a ring is not lying on the ground")
-
-    def test_one_note_rings_only_its_own_spots(self):
-        one = self._timeline("one")
-        self.assertEqual(len(one["rings"]), len(self._notes()[0]["spots"]))
-        self.assertEqual({r[3] for r in one["rings"]},
-                         {self._notes()[0]["kind"]})
-        self.assertEqual(len(self._timeline("all_again")["rings"]),
-                         len(self._timeline("open")["rings"]))
-
-    def test_they_stay_open_through_a_slider_move(self):
-        """Every slider move rebuilds the scene; the list and the rings are
-        put back, or a person reading them loses them at the first touch."""
-        after = self._timeline("after_a_push")
-        self.assertEqual(after["rows"], self._timeline("open")["rows"])
-        self.assertEqual(len(after["rings"]), len(self._timeline("open")["rings"]))
-
-    def test_they_shut(self):
-        shut = self._timeline("shut_again")
-        self.assertEqual(shut["rows"], [])
-        self.assertEqual(shut["rings"], [])
-        self.assertEqual(shut["chip"], "Show where, and which plants")
-
-    def test_their_text_is_12_px_and_their_buttons_24(self):
-        opened = self._timeline("open")
-        size, tall = opened["chip_px"]
-        self.assertGreaterEqual(size, 12)
-        self.assertGreaterEqual(tall, 24)
-        self.assertGreaterEqual(opened["smallest_px"], 12)
-        for size, tall in opened["row_px"]:
-            self.assertGreaterEqual(size, 12)
-            self.assertGreaterEqual(tall, 24)
-
-    def test_a_scene_with_nothing_lost_has_no_button(self):
-        self.assertFalse(self.got["legacy"]["chip"])
-
     # ── the camera ───────────────────────────────────────────────────────────
 
     # ── the light (V3.53, F265) ──────────────────────────────────────────────
@@ -756,7 +739,7 @@ class TheWholeYard(unittest.TestCase):
         at = self.got["in_yard"]["at"]
         self.assertAlmostEqual(math.hypot(at[0] - lx, -at[2] - ly), 3.0,
                                delta=0.1)
-        self.assertAlmostEqual(at[1], 1.65, delta=0.02)
+        self.assertAlmostEqual(self.got["in_yard"]["over"], 1.65, delta=0.02)
 
     def test_a_scene_with_no_street_view_keeps_the_old_preset(self):
         self.assertGreater(self.got["legacy"]["street"]["at"][2], 30)
@@ -818,12 +801,10 @@ class TheWholeYard(unittest.TestCase):
         self.assertIn(when_words(YEAR, 7), hud)
         self.assertNotIn(f"Year {YEAR}", hud)
         self.assertIn("July", hud)
-        self.assertIn("1 tree already here", hud)
-        dead = sum(1 for p in self.scene["plants"] if p.get("gone") == "shade")
-        lived = sum(1 for p in self.scene["plants"]
-                    if p.get("gone") == "short_lived")
-        self.assertIn(f"{dead} lost to shade", hud)
-        self.assertIn(f"{lived} short-lived, gone", hud)
+        # No more than the moment and the plants that stand (V5.13, F498).
+        self.assertNotIn("already here", hud)
+        self.assertNotIn("died", hud)
+        self.assertEqual(self.got["hud_buttons"], 0)
         standing = sum(1 for p in standing_plants(self.scene)
                        if p.get("plant_id") is not None)
         self.assertIn(f"{standing} plants", hud)
@@ -833,7 +814,7 @@ class TheWholeYard(unittest.TestCase):
         hud = self.got["legacy"]["hud"]
         self.assertIn("Fully grown", hud)
         self.assertNotIn("Year 0", hud)
-        self.assertNotIn("lost to shade", hud)
+        self.assertNotIn("died", hud)
 
     # ── the named viewpoints (V3.44) ─────────────────────────────────────────
 
@@ -867,7 +848,8 @@ class TheWholeYard(unittest.TestCase):
         door, pipe, tap = ex["wall:door"], ex["wall:downspout"], ex["wall:spigot"]
         # The door on the back wall (y = 2.7), a person's height.
         self.assertAlmostEqual(door["y"], 2.7, delta=0.6)
-        self.assertAlmostEqual(door["top"], 2.2, delta=0.1)
+        # (With its casing, over a doorstep: V5.12.)
+        self.assertAlmostEqual(door["top"], 2.3, delta=0.1)
         # The downspout from near the eave down to its splash block.
         self.assertAlmostEqual(pipe["low"], 0.0, delta=0.05)
         self.assertGreater(pipe["top"], 3.0)
@@ -901,7 +883,10 @@ class TheWholeYard(unittest.TestCase):
                            0.8, "the yard is a small part of the picture")
         self.assertAlmostEqual(above["at"][0], cx, delta=0.05)
         self.assertAlmostEqual(above["looks_at"][0], cx, delta=0.05)
-        self.assertAlmostEqual(above["looks_at"][2], -cy, delta=0.05)
+        # The yard's middle, or north of it by what keeps the yard clear of the
+        # words over the picture (V5.13; tests/test_camera_moves.py).
+        self.assertLess(above["looks_at"][2], -cy + 0.05)
+        self.assertGreater(above["looks_at"][2], -cy - 4)
         self.assertGreater(above["at"][1], 20, "it is not looking down")
         # A hair south of the centre (+z is south), so north is at the top.
         self.assertGreater(above["at"][2], above["looks_at"][2])

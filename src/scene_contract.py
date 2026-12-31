@@ -26,16 +26,16 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   frames (src/scene_views.py, V3.43);
                                        #   None = frame `bounds`
       "views": {"street": {"eye": [x, y], "look": [x, y], "bearing": deg,
-                           "behind"?: true},
+                           "behind"?: true, "up"?: m},
                 "house": {"eye": [x, y], "look": [x, y]}},
                                        # street: where a neighbour stands,
                                        #   outside the edge facing the street,
-                                       #   clear of trunks. The sidewalk camera
+                                       #   clear of trunks, aimed 1 m over the
+                                       #   ground or `up`. The sidewalk camera
                                        #   and the walker start there; behind
                                        #   when a building hides the planting
-                                       #   or all of it is at the back (a
-                                       #   back-yard plan), so a window does not
-                                       #   open on it: opening_view. house
+                                       #   or it is all at the back, so a window
+                                       #   opens elsewhere: opening_view. house
                                        #   (V3.44): at the wall of the building
                                        #   inside the outline, looking out at
                                        #   the planting; absent when no
@@ -109,22 +109,24 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        # spread_factor: ≥1.0 colony widening
                                        # spread_rate: 0–1 aggressiveness (3D
                                        #   continuous year-by-year spread)
-      "buildings": [{ring: [[x, y], ...], height_m, kind, roof?}, ...],
+      "buildings": [{ring, height_m, kind, roof?, windows?, own?, paint?}],
                                        # kind: "building" | "canopy"
-                                       # roof (V3.45), on a building: {"form":
-                                       #   "gable", "ridge": [[x, y], [x, y]],
-                                       #   "rise_m"} on a clean four-corner
-                                       #   footprint of house size, its ridge
-                                       #   AT height_m; else {"form": "flat"}
-      "ground": "pale" | "meadow",     # V3.45 (src/scene_site.py, the owner's
-                                       #   D3): what the ground is where nothing
-                                       #   is drawn. pale for a yard, meadow for
-                                       #   a walk through a wild community. A
-                                       #   scene without it draws meadow
+                                       # roof, on a building: {"form": "gable" |
+                                       #   "hip", "ridge", "rise_m", "hip_m"?}, its
+                                       #   ridge AT height_m; over several parts
+                                       #   "faces" (src/scene_roofs.py, V5.13), the
+                                       #   highest ridge AT height_m; else
+                                       #   {"form": "flat"}
+      "ground": "quiet_lawn" | "parkland" | "forest" | ...,
+                                       # V3.45 (src/scene_site.py): where
+                                       #   nothing is drawn. A paler lawn round
+                                       #   a yard; in a walk in the wild that
+                                       #   community's own (src/wild_ground.py)
       "surfaces": [{kind, ring: [[x, y], ...], color?, label?, base?}, ...],
                                        # the ground's surfaces, bottom first:
                                        #   the outline's inside as lawn (base),
-                                       #   then every drawn area that lies flat.
+                                       #   the seams no mower fits (base), then
+                                       #   every drawn area that lies flat.
                                        #   kind: scene_site.KINDS; "custom"
                                        #   carries the person's color
       "lines": [{kind, points: [[x, y], ...], width_m, height_m}, ...],
@@ -132,26 +134,30 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   frame. A hedge (V3.75) carries its
                                        #   own height_m and hedge_kind; a
                                        #   fence's or wall's is an estimate
-      "season": {snow: bool, ground: snow | dormant | waking | green |
-                 turning, leaves, herbs, known: bool, basis: str},
+      "season": {snow: bool, snow_m, ground: snow | dormant | waking | green |
+                 turning, leaves, herbs, fallen, kept, known: bool, basis: str},
                                        # V3.46: the season, decided once from
                                        #   the region pack's frost dates. basis
-                                       #   is the sentence that says so
-      "timeline_notes": {when, about, notes: [{kind: shade | short_lived |
-                 self_seeded, text, plants: [[name, n]], kinds, spots: [[x, y]],
-                 where?, lost?, of?, struggling?, by?}]} | None,
-                                       # V3.46 (src/scene_timeline.py): what
-                                       #   the years took, by the drawn area
-                                       #   the plants are in, and what shades
-                                       #   them. None at year 0 and when
-                                       #   nothing is lost
+                                       #   is the sentence that says so. snow_m
+                                       #   (how deep it lies), and fallen and
+                                       #   kept (0-1, how much of this fall's
+                                       #   leaves, and in spring of last
+                                       #   year's, lie to be seen) are
+                                       #   estimates, V4.83, drawn and never
+                                       #   shown as numbers
+      "stage": {years, year, waiting, new, of} | None,
+                                       # V4.37 (src/planting_years.py): a
+                                       #   design planted over several years
+                                       #   holds only what is in by this one;
+                                       #   waiting plants are still to go in.
+                                       #   None when all goes in at once
       "street": {bearing, how: "told" | "measured", sidewalk?: ring,
                  road?: ring, roads?: [{points, width_m, name}]} | None,
                                        # a pale sidewalk and road on the street
                                        #   side, ONLY where that side is known
                                        #   (None where it is assumed, and with
-                                       #   no outline). roads: the recorded
-                                       #   lines, where there are any
+                                       #   no outline). roads: the recorded lines,
+                                       #   and how they lie: scene_site.street
       "structures": [{x, y, struct_id, name, size_m, height_m,
                       width_m?, bearing_deg?}, ...],  # V3.70: a rectangle's
                                        #   short side and the bearing of its
@@ -181,11 +187,12 @@ import zlib
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
+from src.lidar_features import ROOF_KEYS
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
-from src import scene_structures, yard_kinds
-from src.scene3d import plant_3d_state
+from src import scene_memo, scene_structures, yard_kinds
+from src.scene3d import first_summer, plant_3d_state
 
 SCENE_VERSION = 1
 
@@ -261,7 +268,7 @@ def _species_of(plant: dict) -> str:
     parts = (plant.get("scientific_name") or "").replace("'", " ").split()
     return " ".join(parts[:2]).lower() if len(parts) >= 2 else ""
 
-def _still_there(plant_id, lat, lng, share: float) -> bool:
+def still_there(plant_id, lat, lng, share: float) -> bool:
     """Whether this one plant of a short-lived kind still stands when ``share``
     of them do (V3.43). A fixed number per plant against a falling share, so a
     plant gone one year is gone every year after it."""
@@ -358,26 +365,6 @@ def _boundary_ring(project: dict) -> Optional[list]:
     return None
 
 
-def _scene_origin(project: dict, boundary: Optional[list]) -> tuple:
-    """Scene origin (lat, lng): boundary centroid → plant centroid →
-    site-config pin → (0, 0)."""
-    if boundary:
-        return (sum(p[0] for p in boundary) / len(boundary),
-                sum(p[1] for p in boundary) / len(boundary))
-    pts = []
-    for f in project.get("features", []):
-        rec = plant_record_from_feature(f)
-        if rec is not None:
-            pts.append((rec["lat"], rec["lng"]))
-    if pts:
-        return (sum(p[0] for p in pts) / len(pts),
-                sum(p[1] for p in pts) / len(pts))
-    sc = (project.get("properties", {}) or {}).get("site_config", {}) or {}
-    if sc.get("latitude") is not None and sc.get("longitude") is not None:
-        return float(sc["latitude"]), float(sc["longitude"])
-    return 0.0, 0.0
-
-
 def _square_ring(x: float, y: float, size_m: float) -> list:
     """Axis-aligned square ring (open) of side ``size_m`` centred on x, y."""
     h = max(0.25, float(size_m or 1.0)) / 2.0
@@ -401,6 +388,15 @@ def _is_night(lat: float, lng: float, when: datetime) -> bool:
     from src.solar import sun_position
     sun = sun_position(lat, lng, when + timedelta(hours=-lng / 15.0))
     return sun.altitude <= 0
+
+
+def light_at(origin: dict, when: datetime) -> dict:
+    """All of a scene that its hour decides (V4.86): the sun, None below the
+    horizon, and whether it is night. ``origin`` is the scene's. By night the
+    viewer draws moonlight, and nocturnal moths and bats for the day's
+    pollinators (V2.12)."""
+    lat, lng = origin.get("lat") or 0.0, origin.get("lng") or 0.0
+    return {"sun": _sun_for(lat, lng, when), "is_night": _is_night(lat, lng, when)}
 
 
 def _terrain_block(elevation: Optional[dict], proj: Projector) -> Optional[dict]:
@@ -443,67 +439,6 @@ def _wind_block(project, when, year, bounds, proj):
         return None
 
 
-def _succession_engine(memo, placed_recs, get_plant, casters, origin):
-    """The shade simulation for these plants, from ``memo`` when it was made
-    for the same ones (V3.44).
-
-    ``SuccessionEngine`` keeps what it has worked out per plant and year, and
-    a new engine for every scene threw that away: on a 367-plant lot a scene
-    cost 0.24 s at year 0 and 0.86 s at year 25, and stepping from year 24 to
-    25 cost the same as starting at 25. The key is everything the engine is
-    built from, so an edit to the design, a moved pin or another ``get_plant``
-    makes a new one.
-    """
-    from src.succession_engine import SuccessionEngine
-    if memo is None:
-        return SuccessionEngine(placed_recs, get_plant=get_plant,
-                                static_casters=casters, origin=origin)
-    key = (tuple((r.get("plant_id"), r.get("lat"), r.get("lng"),
-                  r.get("planted_year")) for r in placed_recs),
-           repr(casters), origin)
-    held = memo.get("succession")
-    if held and held[0] == key and held[1] is get_plant:
-        return held[2]
-    engine = SuccessionEngine(placed_recs, get_plant=get_plant,
-                              static_casters=casters, origin=origin)
-    memo["succession"] = (key, get_plant, engine)
-    return engine
-
-
-def _timeline_notes(memo, engine, year, placed, plants, surfaces, buildings,
-                    boundary, focus, street, house):
-    """``scene["timeline_notes"]`` (:mod:`src.scene_timeline`), kept in
-    ``memo`` per year while the shade simulation and the ground are what they
-    were: naming what shades each lost plant is the one part of a scene that
-    costs more with every plant lost. Best-effort, like the simulation."""
-    if int(year) <= 0 or not placed:
-        return None
-    try:
-        from src import scene3d_stops, scene_timeline
-        words = scene3d_stops.when_words(year)
-        when = ("the " if not words.startswith("Year") else "") + words.lower()
-
-        def build():
-            return scene_timeline.notes(
-                year=year, when_words=when, engine=engine, placed=placed,
-                plants=plants, surfaces=surfaces, buildings=buildings,
-                boundary=boundary, focus=focus,
-                street_bearing=street[0] if street[1] else None, house=house)
-        if memo is None or engine is None:
-            return build()
-        key = (year, repr(surfaces), repr(boundary), street,
-               tuple((p.get("gone"), p.get("health_state"))
-                     for p in placed.values()), len(plants))
-        held = memo.get("timeline")
-        if not held or held[0] is not engine:
-            held = memo["timeline"] = (engine, {})
-        if key not in held[1]:
-            held[1][key] = build()
-        return held[1][key]
-    except Exception:                                      # noqa: BLE001
-        return None
-
-
 def build_scene(project: dict, *, year: int = 0,
                 get_plant: Optional[Callable] = None,
                 elevation: Optional[dict] = None,
@@ -526,8 +461,8 @@ def build_scene(project: dict, *, year: int = 0,
     ``memo`` (V3.44) is a dict the caller keeps between calls for one design:
     the shade simulation is kept in it and reused while the placed plants, the
     shade casters and the origin are what they were, so a window moving its
-    year slider pays for each year once. Without it every call starts over,
-    as before.
+    year slider pays for each year once (:mod:`src.scene_memo` says what is
+    kept). Without it every call starts over, as before.
     """
     if get_plant is None:
         from src.db.plants import get_plant as _gp
@@ -538,8 +473,14 @@ def build_scene(project: dict, *, year: int = 0,
         def plant_by_name(_sci):
             return None
 
+    # Planted over several years (V4.37, F378): the design as it stands in
+    # this one, without what has not gone in yet. Untouched when it is not.
+    from src import planting_years, reference_ecosystem, scene_views
     boundary = _boundary_ring(project)
-    lat0, lng0 = _scene_origin(project, boundary)
+    lat0, lng0 = scene_views.origin_of(project, boundary)   # the same in each
+    project, stage = planting_years.present(project, year)
+    stood = reference_ecosystem.stood(project)
+
     proj = Projector(lat0, lng0)
 
     plants: list = []
@@ -677,8 +618,8 @@ def build_scene(project: dict, *, year: int = 0,
             d["recruit"] = True
         if gone:
             # Why a placed plant is not drawn this year (V3.43): "shade" (the
-            # succession engine's dead) or "short_lived" (a pioneer past its
-            # years). Additive; see standing_plants().
+            # succession engine's dead) or "short_lived" (an annual or biennial
+            # past its years). Additive; see standing_plants().
             d["gone"] = gone
         return d
 
@@ -690,7 +631,21 @@ def build_scene(project: dict, *, year: int = 0,
         rounded crown in a neutral colour that keeps its leaves all year, as
         the shade model counts it. Until V3.81 every tree that was not
         marked deciduous was drawn as a spruce, and none had a read crown."""
-        from src import existing_trees
+        from src import existing_trees, fruit_trees
+        fruit = fruit_trees.as_plant(props)
+        if fruit:
+            # One to plant (V5.21, F527): it grows as a plant of the design
+            # does, and is none: it has no number and nobody lifts it here.
+            d = _plant_scene_dict(
+                None, fruit_trees.tree_name(fruit), fruit, x, y,
+                plant_3d_state(fruit, lat, lng, year,
+                               planted_year=first_summer(props)),
+                opacity=1.0, health=1.0, health_state="healthy")
+            d["yard_tree"] = True
+            if not fruit_trees.bears(props, year):
+                d.update(bloom_start=0, bloom_end=0, fruit_start=0,
+                         fruit_end=0, fruit_held_until=0)
+            return d
         canopy = float(props.get("canopy_radius_m")
                        or (props.get("size_m") or 6.0) / 2.0) * 2.0
         height = float(props.get("height_m") or 6.0)
@@ -702,6 +657,11 @@ def build_scene(project: dict, *, year: int = 0,
                                   plant.get("common_name", ""), plant, x, y,
                                   st, opacity=1.0, health=1.0,
                                   health_state="healthy")
+            grown = existing_trees.grown_as(height, canopy)
+            d["crown_clear"] = existing_trees.bare_trunk(
+                d.get("crown_clear"),
+                d["mature_canopy_m"] / max(0.1, d["mature_height_m"]),
+                grown[1] / grown[0], grown[0])
             d.update({"height_m": height, "canopy_m": canopy,
                       "mature_height_m": height, "mature_canopy_m": canopy,
                       "plant_type": "tree", "scale_factor": 1.0,
@@ -728,8 +688,8 @@ def build_scene(project: dict, *, year: int = 0,
             # Existing trees are mature with no modelled colony spread.
             "scale_factor": 1.0, "spread_factor": 1.0, "spread_rate": 0.0,
             "growth_curve": "steady",
-            "color": (existing_trees.UNKNOWN_COLOUR if not fol
-                      else existing_trees.KNOWN_COLOUR),
+            # A plain crown in a neutral colour where nobody has said its kind.
+            **existing_trees.plain_look(fol, x, y, height, canopy),
             "flower_color": "", "flower_form": "none",
             "bloom_start": 0, "bloom_end": 0,
             "opacity": 1.0, "existing": True,
@@ -745,7 +705,6 @@ def build_scene(project: dict, *, year: int = 0,
     health_by_index: dict = {}
     recruit_list: list = []
     engine = None
-    placed_scene: dict = {}      # the engine's plant index -> its scene record
     try:
         from src.succession_engine import (
             SuccessionEngine, static_casters_from_project)
@@ -754,9 +713,9 @@ def build_scene(project: dict, *, year: int = 0,
                         for f in project.get("features", []))
                        if r is not None]
         if placed_recs:
-            engine = _succession_engine(
+            engine = scene_memo.engine(
                 memo, placed_recs, get_plant,
-                static_casters_from_project(project), (lat0, lng0))
+                static_casters_from_project(project), (lat0, lng0), stood)
             for info in engine.evaluate_year(int(year))["plants"]:
                 health_by_index[info["index"]] = info
             # Regeneration (V2.24): self-seeders that fill the gaps left by
@@ -776,10 +735,9 @@ def build_scene(project: dict, *, year: int = 0,
         rec = plant_record_from_feature(f)
         if rec is not None:
             plant = _plant_rec(rec["plant_id"])
-            # V2.44: the plant's own age when it carries a planting year, the
-            # design's age when it does not (which is everything from before).
+            # V2.44: at the plant's own age when it says which year it went in.
             st = plant_3d_state(plant, rec["lat"], rec["lng"], year,
-                                planted_year=rec.get("planted_year"))
+                                planted_year=first_summer(rec), stood=stood)
             x, y = proj.to_xy(rec["lat"], rec["lng"])
             # Fold succession health into visibility: a plant shaded to death by
             # the closing canopy drops out (opacity 0 → the viewer culls it),
@@ -800,7 +758,7 @@ def build_scene(project: dict, *, year: int = 0,
             if health_state == "dead":
                 opacity, gone = 0.0, "shade"
             elif (st.get("successional_role") == "pioneer"
-                  and not _still_there(rec["plant_id"], rec["lat"], rec["lng"],
+                  and not still_there(rec["plant_id"], rec["lat"], rec["lng"],
                                        st["presence_opacity"])):
                 opacity, gone = 0.0, "short_lived"
             elif health_state == "declining":
@@ -814,7 +772,6 @@ def build_scene(project: dict, *, year: int = 0,
                 rec["plant_id"], rec.get("common_name", ""), plant, x, y, st,
                 opacity=opacity, health=health, health_state=health_state,
                 gone=gone))
-            placed_scene[_placed_i - 1] = plants[-1]
             continue
 
         if etype == "existing_tree" and geom.get("type") == "Point":
@@ -849,11 +806,11 @@ def build_scene(project: dict, *, year: int = 0,
                 # canopy: the house a see-through green box.
                 crown = (props.get("caster_kind") == "tree"
                          or props.get("shape_type") == "Tree canopy")
-                buildings.append({
-                    "ring": ring,
-                    "height_m": float(props.get("height_m")),
-                    "kind": "canopy" if crown else "building",
-                })
+                buildings.append(dict(     # V4.17: a roof the LiDAR saw
+                    {k: props[k] for k in ROOF_KEYS if k in props}, ring=ring,
+                    height_m=float(props.get("height_m")),
+                    small_roof=props.get("building") == yard_kinds.SHED,
+                    kind="canopy" if crown else "building"))
 
         elif etype == "structure" and geom.get("type") == "Point":
             # Turned and sized as the map draws it (V3.70, src/scene_structures).
@@ -876,7 +833,7 @@ def build_scene(project: dict, *, year: int = 0,
         # A recruit that has lived out its years is not drawn, by the rule the
         # placed plants follow above (V3.43).
         if (st.get("successional_role") == "pioneer"
-                and not _still_there(rc["plant_id"], rc["lat"], rc["lng"],
+                and not still_there(rc["plant_id"], rc["lat"], rc["lng"],
                                      st["presence_opacity"])):
             continue
         plants.append(_plant_scene_dict(
@@ -920,8 +877,9 @@ def build_scene(project: dict, *, year: int = 0,
     # Each wetland plant's body, and the water it stands in (V2.90, F175): a
     # pond-lily's pads lie on a pond's surface, a pondweed shows only what
     # reaches it. Additive too; an older viewer draws the reed tuft it always did.
+    from src import scene_site
     from src.pond_habit import apply_pond_habits
-    apply_pond_habits(plants, structures)
+    apply_pond_habits(plants, structures, scene_site.pond_rings(project, proj))
     # A cactus's pads or ball, a yucca's swords, roseroot's fleshy stems
     # (V2.93, F177). Additive; an older viewer draws the mat or bush it did.
     from src.succulent_habit import apply_succulent_habits
@@ -953,51 +911,38 @@ def build_scene(project: dict, *, year: int = 0,
     season = scene_season.apply_seasons(
         plants, when or _DEFAULT_WHEN, props.get("site_config"))
 
+    # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
+    # the street where its side is known, and a roof hint on each building.
+    site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants)
+
     # What the camera frames and where a neighbour stands (V3.43): decided
     # here, once, for the orbit, the stills and the walker alike.
-    from src import scene_views
     views = {}
-    house_at = None              # the house's own outline, for the notes
     focus = scene_views.focus_box(boundary_xy, plants, structures)
-    # A yard with no outline drawn is still a yard (V3.44): the simple app's
-    # usual design is a pin and a bed, and until now it had no street view at
-    # all. Its own extent stands in for the outline. A walk through a wild
-    # community is not a yard: no street, and its walker keeps his centre.
+    # A yard with no outline drawn is still a yard (V3.44), for the simple
+    # app's usual design is a pin and a bed: its own extent stands in. A walk
+    # through a wild community is none: no street, its walker keeps his centre.
     yard = boundary_xy
-    if yard is None and "reference_version" not in props:
+    if yard is None and not scene_site.is_walk(project):
         yard = scene_views.extent_ring(focus)
     if yard:
+        # The house (V3.44): the building in the outline, or the one the
+        # yard's pin stands on when nothing is outlined.
+        at = props.get("site_config") or {}
+        pin = None
+        if at.get("latitude") is not None and at.get("longitude") is not None:
+            pin = proj.to_xy(float(at["latitude"]), float(at["longitude"]))
         street = scene_views.street_view(
-            yard, plants, buildings, scene_views.street_bearing(project)[0])
+            yard, plants, buildings, scene_views.street_bearing(project)[0],
+            house=scene_views.house_ring(boundary_xy, buildings, pin))
         if street:
             views["street"] = street
-        # From the house (V3.44): the building in the outline, or the one the
-        # yard's pin stands on when nothing is outlined.
-        site = props.get("site_config") or {}
-        pin = None
-        if site.get("latitude") is not None and site.get("longitude") is not None:
-            pin = proj.to_xy(float(site["latitude"]), float(site["longitude"]))
         house = scene_views.house_view(
             boundary_xy, plants, buildings, pin=pin, extent=yard,
             doors=[s for s in structures
                    if yard_kinds.is_door(s.get("struct_id"))])
         if house:
             views["house"] = house
-        house_at = scene_views.house_ring(boundary_xy, buildings, pin)
-
-    # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
-    # the street where its side is known, and a roof hint on each building.
-    from src import scene_site
-    site = scene_site.site_fields(project, proj, boundary_xy, buildings)
-
-    # What the years took, said where and which (V3.46, F263, decision D4):
-    # the shade model's own results, by the drawn area the plants are in.
-    # A walk through a wild community is not a plan: nothing was planned, so
-    # nothing is said to be lost.
-    timeline = None if scene_site.is_walk(project) else _timeline_notes(
-        memo, engine, int(year), placed_scene, plants, site["surfaces"],
-        buildings, boundary_xy, focus, scene_views.street_bearing(project),
-        house_at)
 
     return {
         "version": SCENE_VERSION,
@@ -1013,12 +958,9 @@ def build_scene(project: dict, *, year: int = 0,
         "structures": structures,
         **site,
         "season": season,
-        "timeline_notes": timeline,
+        "stage": stage,
         "terrain": _terrain_block(elevation, proj),
-        "sun": _sun_for(lat0, lng0, when or _DEFAULT_WHEN),
-        # Night when the sun is down (V2.12): the 3D view renders a moonlit
-        # scene and swaps day pollinators for nocturnal moths & bats.
-        "is_night": _is_night(lat0, lng0, when or _DEFAULT_WHEN),
+        **light_at({"lat": lat0, "lng": lng0}, when or _DEFAULT_WHEN),
         # The site's REAL prevailing wind for this month, plus the lee of the
         # design's own windbreaks as a coverage grid (V2.33, F68). Additive and
         # feature-checked by the viewer, so no SCENE_VERSION bump; None when the

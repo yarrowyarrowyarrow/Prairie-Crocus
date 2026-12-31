@@ -1,0 +1,370 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:640px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">pointing…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// A plant in a bed, or under a tree already there, has the pointer first (dev
+// page + the harness behind tests/test_plants_first.py, V5.13, F487). It drives
+// the real map.html with mouse events sent to whatever is under each point
+// (document.elementFromPoint, the browser's own hit test), as
+// html/boundary_probe.html does, so that a layer lying over another catches
+// them as it would a hand. Results go into document.title as JSON.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0001;      // 11.1 m north, 6.6 m east
+const out = {};
+let w, calls = [];
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function px(lat, lng, dx, dy) {
+  const p = w.map.latLngToContainerPoint([lat, lng]);
+  const r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x + (dx || 0), y: r.top + p.y + (dy || 0) };
+}
+function fire(type, p, mods) {
+  const el = w.document.elementFromPoint(p.x, p.y);
+  el.dispatchEvent(new w.MouseEvent(type, Object.assign({
+    bubbles: true, cancelable: true, view: w, clientX: p.x, clientY: p.y,
+    button: type === 'contextmenu' ? 2 : 0, detail: 1,
+    buttons: type === 'mousedown' ? 1 : 0 }, mods || {})));
+  return el;
+}
+function click(p, mods) { fire('mousedown', p, mods); fire('mouseup', p, mods); fire('click', p, mods); }
+// A click by a hand that shakes: it slips 3 px between the press and the release.
+async function shaky(p) {
+  fire('mousedown', p);
+  for (const d of [1, 2, 3]) { await wait(12); fire('mousemove', { x: p.x + d, y: p.y + 1 }, { buttons: 1 }); }
+  fire('mouseup', { x: p.x + 3, y: p.y + 1 }); fire('click', { x: p.x + 3, y: p.y + 1 });
+}
+// The canvas reads a move at most every 32 ms.
+async function drag(a, dx, dy) {
+  fire('mousedown', a);
+  for (let i = 1; i <= 4; i++) {
+    await wait(36);
+    fire('mousemove', { x: a.x + dx * i / 4, y: a.y + dy * i / 4 }, { buttons: 1 });
+  }
+  const b = { x: a.x + dx, y: a.y + dy };
+  fire('mouseup', b); fire('click', b);
+}
+// A hand's two last moves, with the outs and overs a browser sends when what is
+// under the pointer has changed.
+let last = null;
+async function move(q) {
+  await wait(40);
+  const el = q && w.document.elementFromPoint(q.x, q.y);
+  const say = (type, to, from) => to.dispatchEvent(new w.MouseEvent(type, {
+    bubbles: true, cancelable: true, view: w, clientX: q ? q.x : 0, clientY: q ? q.y : 0, relatedTarget: from }));
+  if (last && last !== el) { say('mouseout', last, el); if (el) say('mouseover', el, last); }
+  last = el;
+  if (q) fire('mousemove', q);
+}
+async function hover(p) {
+  for (const dx of [1, 0]) await move({ x: p.x + dx, y: p.y });
+  return said();
+}
+async function said() {
+  await wait(5);
+  return Array.from(w.document.querySelectorAll('.leaflet-tooltip.plant-marker-label'))
+    .map(t => t.innerText.replace(/\s*\n\s*/g, ' | '));
+}
+// A hand that goes fast: one move at each place, and then what still says its
+// name (V5.20, F522). `null` is off the map.
+async function past(...places) { for (const p of places) await move(p); return said(); }
+function sent(name) { return calls.filter(c => c[0] === name); }
+function menu() {
+  const m = w.document.getElementById('_pd_ctx_menu');
+  return m ? Array.from(m.querySelectorAll('div')).map(d => d.textContent.trim()).filter(t => t) : null;
+}
+function choose(words) {
+  const m = w.document.getElementById('_pd_ctx_menu');
+  const row = m && Array.from(m.querySelectorAll('div')).find(d => d.textContent.trim() === words);
+  if (row) row.click();
+  return !!row;
+}
+async function rightClick(p) { fire('contextmenu', p); await wait(5); const m = menu(); w.hideContextMenu(); return m; }
+function idle() {
+  w.hideContextMenu();
+  if (w.shapeEditId !== null) w.exitShapeEditMode();
+  if (w.boundaryEditId !== null) w.exitBoundaryEditMode();
+  w.setMode('none'); w.dropPick(); calls = [];
+}
+const ids = {};
+function plant(key, id, name, lat, lng, spacing, group, community) {
+  ids[key] = w.placePlantMarker(id, name, lat, lng, spacing, 'herb', null, group, community);
+}
+function at(key, dx, dy) { const d = w.plantMarkers[ids[key]]._pd; return px(d.lat, d.lng, dx, dy); }
+function places() {
+  const o = {};
+  Object.keys(ids).forEach(k => { const m = w.plantMarkers[ids[k]]; if (m) o[k] = [m._pd.lat, m._pd.lng]; });
+  return o;
+}
+function moved(before) {
+  const now = places();
+  return Object.keys(before).filter(k => !now[k] ||
+    Math.abs(now[k][0] - before[k][0]) > 1e-9 || Math.abs(now[k][1] - before[k][1]) > 1e-9);
+}
+function area(id, type, words, south, west, north, east, more) {
+  w.loadShape(Object.assign({ shape_id: id, shape_type: type, label: '', kind_words: words,
+    points: [[LAT + south * D, LNG + west * D], [LAT + south * D, LNG + east * D],
+             [LAT + north * D, LNG + east * D], [LAT + north * D, LNG + west * D]],
+    fill_color: '#4caf50', stroke_color: '#2e7d32', fill_opacity: 0.25, dash_array: '',
+    height_m: 0, planted: true }, more || {}));
+}
+function tree(lat, lng, size) {
+  w.loadStructure({ id: 'existing_tree', name: 'Elm', icon: '🌳', shape: 'circle', size_m: size,
+    color: '#33691e', fill_color: '#7cb342', fill_opacity: 0.3, height_m: 9, category: 'Existing' },
+    LAT + lat * D, LNG + lng * D);
+}
+// Pan or not: did the ground move under the pointer?
+function view() { const c = w.map.getCenter(); return [c.lat, c.lng]; }
+function panned(before) { return Math.round(w.map.distance(before, view())); }
+async function home() { w.map.setView([LAT, LNG], 20, { animate: false }); await wait(20); }
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer;
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  w.map._zoomAnimated = w.map._fadeAnimated = false; w.map.options.inertia = false;
+  await home();
+
+  // A yard: a bed with a plan's plants and one put there by hand, a lawn with
+  // an elm on it (drawn before the lawn was) and a plant under the elm, a large
+  // crown over a small bed, a house, and on the open ground a row of three and
+  // one more plant of the plan.
+  w.loadBoundary(JSON.stringify({ id: 'b1', color: 'green', points: [
+    [LAT - 2.2 * D, LNG - 5 * D], [LAT - 2.2 * D, LNG + 5 * D],
+    [LAT + 2.2 * D, LNG + 5 * D], [LAT + 2.2 * D, LNG - 5 * D]] }), false);
+  tree(-1.2, -3.2, 6);
+  area('lawn', 'Lawn Area', 'Lawn', -2, -4.6, -0.3, -1.6, { planted: false });
+  area('bed', 'Garden Bed', 'Planted bed', 0.2, -4.6, 1.8, -1.6);
+  area('small', 'Garden Bed', 'Planted bed', -1.4, 2.7, -1.0, 3.3);
+  tree(-1.2, 3.0, 12);
+  area('house', 'Building', 'House', 0.4, 1, 1.8, 4, { height_m: 5, planted: false });
+  plant('a', 1, 'Smooth Aster', LAT + 1.0 * D, LNG - 3.1 * D, 1, 'plan-1');
+  plant('b', 1, 'Smooth Aster', LAT + 1.4 * D, LNG - 2.2 * D, 1, 'plan-1');
+  plant('c', 2, 'Blue Grama', LAT + 0.5 * D, LNG - 4.0 * D, 1, 'plan-1', 'com-1');
+  plant('d', 2, 'Blue Grama', LAT + 0.5 * D, LNG - 3.6 * D, 1, 'plan-1', 'com-1');
+  plant('open', 3, 'Harebell', LAT + 1.0 * D, LNG - 0.4 * D, 1, 'plan-1');
+  plant('hand', 4, 'Wild Bergamot', LAT + 0.6 * D, LNG - 2.0 * D, 1, null);
+  plant('under', 5, 'Wild Strawberry', LAT - 1.3 * D, LNG - 3.0 * D, 1, null);
+  ['r1', 'r2', 'r3'].forEach((k, i) =>
+    plant(k, 6, 'Yarrow', LAT - 0.4 * D, LNG + (0.2 + 0.5 * i) * D, 1, 'row-1'));
+  w.setPlacementGroups({ shapes: {}, objects: [], plans: ['plan-1'] });
+  await wait(100);
+  const free = px(LAT + 1.5 * D, LNG - 3.9 * D);           // bare bed too, for the tool
+  const bare = px(LAT + 0.5 * D, LNG - 2.7 * D), open = px(LAT - 0.1 * D, LNG + 4.5 * D);
+  const pane = p => { const e = w.document.elementFromPoint(p.x, p.y).closest('.leaflet-pane');
+    return e ? e.className.replace('leaflet-pane ', '') : ''; };
+
+  // ── What answers the pointer ──────────────────────────────────────────────
+  out.hover = { plant: await hover(at('a')), bed: await hover(bare),
+                again: await hover(at('b')), open: await hover(open),
+                by_hand: await hover(at('hand')), loose: await hover(at('r2')),
+                house: await hover(px(LAT + 0.7 * D, LNG + 2.5 * D)),
+                crown: await hover(px(LAT - 1.2 * D, LNG + 3.7 * D)) };
+  out.panes = { house: pane(px(LAT + 0.7 * D, LNG + 2.5 * D)) };
+
+  // ── A fast hand leaves no name behind it ──────────────────────────────────
+  const wall = px(LAT + 0.7 * D, LNG + 2.5 * D);
+  await hover(open);
+  out.fast = { bed: await past(bare) };                    // the canvas had it
+  out.fast.bed_then_house = await past(wall);
+  await hover(open);
+  out.fast.bed_then_away = await past(bare, null);
+  await hover(bare);
+  out.fast.plant = await past(at('a'));                    // the bed had it
+  out.fast.plant_then_house = await past(wall);
+  await hover(bare);
+  out.fast.plant_then_away = await past(at('a'), null);
+  await hover(open);
+  out.fast.bed_twice = await past(bare, { x: bare.x + 3, y: bare.y });
+
+  // ── A click on a plant in a bed, the first the map hears of the pointer ───
+  idle(); await hover(open);
+  click(at('a'));
+  out.click = { told: sent('onPlantMarkerClick').map(c => c[2]), corners: w.shapeEditId,
+                outline: w.boundaryEditId, tip: await hover(at('a')) };
+  await hover(open); click(open);
+  out.put_down = { lit: w._scopeHighlighted.length, corners: w.boundaryEditId };
+  idle(); out.put_down.tip = await hover(at('a'));
+  idle(); click(bare);
+  out.click_bed = { corners: w.shapeEditId, told: sent('onPlantMarkerClick').length };
+
+  // ── A right-click ─────────────────────────────────────────────────────────
+  idle(); out.menu_plant = await rightClick(at('a'));
+  out.menu_member = await rightClick(at('c'));
+  out.menu_row = await rightClick(at('r2'));
+  out.menu_bed = await rightClick(bare);
+  out.menu_house = await rightClick(px(LAT + 0.7 * D, LNG + 2.5 * D));
+  out.menu_under = await rightClick(at('under'));
+  out.menu_elm = await rightClick(px(LAT - 1.05 * D, LNG - 3.35 * D));
+  out.menu_small = await rightClick(px(LAT - 1.2 * D, LNG + 3.0 * D));
+  out.menu_crown = await rightClick(px(LAT - 0.85 * D, LNG + 3.0 * D));
+  out.taken_away = calls.filter(c => /Removed/.test(c[0])).length;
+  // Opened at the map's corner it is all in sight; Escape closes it.
+  const box = w.map.getContainer().getBoundingClientRect();
+  w.showContextMenu(box.right - 3, box.bottom - 3, ['One', 'Two', 'Three'].map(l => ({ label: l, action: () => {} })));
+  const at_edge = w.document.getElementById('_pd_ctx_menu'), r = at_edge.getBoundingClientRect();
+  out.edge = { in_sight: r.right <= box.right && r.bottom <= box.bottom && r.left >= 0 && r.top >= 0,
+               serif: !/Segoe UI|sans-serif/.test(w.getComputedStyle(at_edge).fontFamily) };
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  out.edge.open_after_escape = !!w.document.getElementById('_pd_ctx_menu');
+
+  // ── A press that moves ────────────────────────────────────────────────────
+  idle(); let was = places(), from = view();
+  await drag(at('a'), 40, 10);
+  out.drag_unclicked = { panned: panned(from), moved: moved(was),
+                         page: sent('onPlantMarkerClick').length };
+  await home();
+  idle(); click(at('a')); was = places(); from = view();
+  await drag(at('a'), 40, 10);
+  out.drag_clicked = { panned: panned(from), moved: moved(was), told: sent('onPlantMoved').length };
+  was = places(); calls = [];
+  await drag(at('a'), -40, -10);                                  // still in the hand
+  out.nudged = { moved: moved(was), told: sent('onPlantMoved').length };
+  idle(); click(at('c')); click(at('c')); was = places();
+  out.community = { tip: await hover(at('c')) };
+  await drag(at('c'), 0, -12);
+  out.community.moved = moved(was); out.community.told = sent('onPlantGroupMoved').length;
+  idle(); was = places(); from = view();
+  await drag(at('open'), 0, 30);
+  out.drag_plan_open = { panned: panned(from), moved: moved(was) };
+  await home();
+  idle(); was = places(); from = view();
+  await drag(at('r2'), 0, 20);
+  out.drag_row = { panned: panned(from), moved: moved(was).sort(), told: sent('onPlantGroupMoved').length };
+  idle(); was = places();
+  w.selectedItems.push(w.plantMarkers[ids.a]._pd, w.plantMarkers[ids.b]._pd);
+  await drag(at('a'), 0, 12);
+  out.drag_selected = { moved: moved(was).sort(), told: sent('onSelectionMoved').length };
+  w.clearSelection(); w.selectedItems.length = 0;
+
+  // ── A click is no move: twice on a bed, by a hand that shakes, on a corner ─
+  const told = () => ['onShapeGeomChanged', 'onBoundaryGeomChanged', 'onExistingFeatureMoved', 'onPlantMoved']
+    .filter(n => sent(n).length);
+  const lies = () => JSON.stringify([w._getShapePolygon('bed')._shape.points, w._getBoundaryEntry('b1').points,
+    w.structureMarkers[Object.keys(w.structureMarkers)[0]]._pdExisting.lat]);
+  const corner_of = (pts, i) => px(pts[i][0], pts[i][1]);
+  idle(); let stood = lies();
+  click(bare); out.still = { bed_open: w.shapeEditId };
+  click(bare); await shaky(bare);
+  const bed_corner = corner_of(w._getShapePolygon('bed')._shape.points, 1);
+  click(bed_corner); await shaky(bed_corner);
+  out.still.bed = { told: told(), same: lies() === stood };
+  idle(); click(open); out.still.outline_open = w.boundaryEditId;
+  click(open); await shaky(open);
+  const yard_corner = corner_of(w._getBoundaryEntry('b1').points, 1);
+  click(yard_corner); await shaky(yard_corner);
+  out.still.outline = { told: told(), same: lies() === stood };
+  idle(); const elm = px(LAT - 1.05 * D, LNG - 3.35 * D);
+  click(elm); await shaky(elm);
+  out.still.tree = { told: told(), same: lies() === stood };
+  // Taken by its edge it goes as far as the hand, and not its middle to the hand.
+  const crown = () => { const st = w.structureMarkers[Object.keys(w.structureMarkers)[0]]._pdExisting; return px(st.lat, st.lng); };
+  const mid = crown(), edge = 0.7 * Math.abs(px(LAT - 1.05 * D + 2 / 111320, LNG - 3.35 * D).y - elm.y);
+  await drag({ x: elm.x, y: elm.y + edge }, 0, 12);
+  out.still.tree_dragged = { told: told(), same: lies() === stood, by: Math.round(crown().y - mid.y), from: Math.round(edge) };
+  await drag(px(LAT - 1.05 * D, LNG - 3.35 * D, 0, 12), 0, -12);
+
+  // ── A tree is clicked before it is dragged ────────────────────────────────
+  const big = w.structureMarkers[Object.keys(w.structureMarkers)[1]]._pdExisting;
+  const on = () => px(LAT - 0.85 * D, LNG + 3.7 * D), spot = () => [big.lat, big.lng].join();
+  const said = async () => ((await hover(on())).find(t => /Elm/.test(t)) || '').split(' | ').pop();
+  const look = () => [big.layer.options.color, big.layer.options.weight, big.layer._path.style.cursor];
+  const tug = async () => {                                // a drag from the crown: whose is it?
+    calls = []; const was = spot(), at0 = view();
+    await drag(on(), 30, 8);
+    const got = { panned: panned(at0) > 1, moved: spot() !== was, told: sent('onExistingFeatureMoved').length };
+    await home(); return got;
+  };
+  idle(); click(open); w.exitBoundaryEditMode && w.exitBoundaryEditMode(); await home();
+  out.tree = { at_rest: { say: await said(), look: look() }, unclicked: await tug() };
+  calls = []; click(on());
+  out.tree.clicked = { say: await said(), look: look(), corners: w.boundaryEditId, map_heard: sent('onMapClick').length };
+  out.tree.in_hand = await tug();
+  const again = w.boundaryEditId;
+  out.tree.still_in_hand = { corners: again, say: await said() };
+  click(open); out.tree.click_elsewhere = { say: await said(), look: look() };
+  idle(); w.exitBoundaryEditMode && w.exitBoundaryEditMode();
+  click(on()); w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  out.tree.escape = await said();
+  click(on()); idle(); click(at('r2')); out.tree.a_plant_instead = await said(); w.dropPick();
+  w.setMode('select'); click(on()); w.setMode('none');      // the Select tool's click is not this one
+  click(open); out.tree.after_select = { say: await said(), corners: w.boundaryEditId };
+  click(on()); out.tree.with_corners_out = { say: await said(), corners: w.boundaryEditId };
+  w.dropPick();
+  big.lat = LAT - 1.2 * D; big.lng = LNG + 3.0 * D; big._baseLat = big.lat; big._baseLng = big.lng; w._moveExistingLayer(big);
+  // And a press on a bed that slips 4 px opens its corners all the same.
+  idle(); fire('mousedown', bare);
+  for (const d of [2, 4]) { await wait(12); fire('mousemove', { x: bare.x + d, y: bare.y }, { buttons: 1 }); }
+  fire('mouseup', { x: bare.x + 4, y: bare.y }); fire('click', { x: bare.x + 4, y: bare.y });
+  out.still.slipped = w.shapeEditId; idle(); w.exitShapeEditMode && w.exitShapeEditMode();
+
+  // ── While the bed's corners are out ───────────────────────────────────────
+  idle(); click(bare); was = places();
+  const corner = () => w._getShapePolygon('bed')._shape.points[0][1];
+  const west = corner();
+  await drag(at('a'), 25, 0);
+  out.corners = { bed_moved: corner() > west + 1e-7, plants: moved(was), told: sent('onShapeGeomChanged').length };
+  await drag(at('a'), -25, 0);
+  calls = []; click(at('b'));
+  out.corners.click = { corners: w.shapeEditId, told: sent('onPlantMarkerClick').length };
+
+  // ── The areas switched off: nothing lies there ────────────────────────────
+  idle(); w.setPlantedAreasVisible(false); was = places();
+  await drag(at('hand'), 0, -10);
+  out.areas_off = { moved: moved(was), hover: await hover(bare) };
+  w.setPlantedAreasVisible(true); await wait(20);
+  out.areas_on = { hover: await hover(bare), plant: await hover(at('b')) };
+
+  // ── With a tool in the hand what is drawn is scenery ──────────────────────
+  idle(); w.setMode('plant', { id: 7, common_name: 'Sage', spacing_m: 0.3, plant_type: 'herb' });
+  await hover(at('a')); click(at('a'));
+  out.tool = { on_plant: sent('onPlantPlaced').length, page: sent('onPlantMarkerClick').length };
+  await hover(open); out.tool.tip = await hover(at('b')); out.tool.bed_tip = await hover(bare);
+  click(free);
+  out.tool.on_bed = sent('onPlantPlaced').length;
+  click(free, { detail: 2 });
+  out.tool.double_click = sent('onPlantPlaced').length;
+  w.setMode('plant', { id: 7, common_name: 'Sage', spacing_m: 0.3, plant_type: 'herb',
+                       pattern: { kind: 'row', params: {} } });
+  click(free);
+  out.tool.row_begun = w._patternStage;
+  out.tool.menu = await rightClick(at('b'));
+  out.tool.row_given_up = w._patternStage;
+
+  // ── A bed's name (F494): the window is asked, and draws it again with it ──
+  idle(); fire('contextmenu', bare); await wait(5);
+  const drawn = w._getShapePolygon('bed')._shape;
+  out.name = { chose: choose('🏷 Name it…'),
+               asked: sent('onBoundaryNameRequested').map(c => [JSON.parse(c[1]), c[2]]) };
+  w.loadShape({ points: drawn.points, shape_id: 'bed', shape_type: drawn.shapeType,
+                label: 'Front bed', kind_words: drawn.words, planted: true });
+  await hover(free);                      // off the plants the tool put there
+  out.name.tip = await hover(bare);
+  fire('contextmenu', bare); await wait(5);
+  out.name.menu = menu();
+  choose('🏷 Name it…');
+  out.name.asked_again = sent('onBoundaryNameRequested').map(c => c[2]);
+
+  // ── What the menus take away, each told once ──────────────────────────────
+  idle(); fire('contextmenu', bare); await wait(5);
+  out.remove_bed = { chose: choose('🗑 Remove Front bed'), told: sent('onShapeRemoved').map(c => c[1]),
+                     gone: !w.shapeLayers.bed };
+  idle(); fire('contextmenu', at('b')); await wait(5);
+  out.remove_plan = { chose: choose('Delete the whole plan (5 plants)'),
+                      told: sent('onPlantsRemovedBatch').map(c => JSON.parse(c[1]).length),
+                      one_by_one: sent('onPlantRemoved').length,
+                      left: Object.keys(places()).sort() };
+}
+
+function report(obj) {
+  document.title = 'MEASURED ' + JSON.stringify(obj);
+  document.getElementById('out').textContent = JSON.stringify(obj, null, 1);
+}
+run().then(() => report(out)).catch(e => report(Object.assign(out, { error: String(e && e.stack || e) })));
+</script>
+</body></html>

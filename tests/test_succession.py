@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.succession import (  # noqa: E402
     restoration_stage, year_label, successional_role, presence_factor,
+    presence_role, lives_briefly,
     timeline_max_years, years_to_maturity,
     TIMELINE_FLOOR_YEARS, TIMELINE_CAP_YEARS,
 )
@@ -24,15 +25,15 @@ class TestStages(unittest.TestCase):
     def test_stage_progression(self):
         self.assertEqual(restoration_stage(0), "Planting")
         self.assertEqual(restoration_stage(1), "First wildflowers")  # V3.19, WD-6
-        self.assertEqual(restoration_stage(3), "Forb–grass matrix")
+        self.assertEqual(restoration_stage(3), "Flowers and grasses fill in")
         self.assertEqual(restoration_stage(5), "Shrubs establishing")
-        self.assertEqual(restoration_stage(10), "Climax / canopy")
-        self.assertEqual(restoration_stage(45), "Climax / canopy")
+        self.assertEqual(restoration_stage(10), "Grown in")
+        self.assertEqual(restoration_stage(45), "Grown in")
 
     def test_year_label(self):
         self.assertEqual(year_label(0), "Year 0 (Planting)")
         self.assertIn("Year 3", year_label(3))
-        self.assertIn("Forb–grass", year_label(3))
+        self.assertIn("Flowers and grasses", year_label(3))
 
 
 class TestRole(unittest.TestCase):
@@ -57,6 +58,16 @@ class TestRole(unittest.TestCase):
             successional_role({"plant_type": "tree", "years_to_maturity": 8}),
             "mid")
 
+    def test_a_tree_that_grows_fast_is_no_climax_species_for_taking_long(self):
+        """V4.99: at their real pace every tree takes decades. A cottonwood is
+        25 m tall and 75 years about it, and a woodland does not end as one."""
+        self.assertEqual(
+            successional_role({"plant_type": "tree", "years_to_maturity": 75,
+                               "growth_rate": "fast"}), "mid")
+        self.assertEqual(
+            successional_role({"plant_type": "tree", "years_to_maturity": 75,
+                               "growth_rate": "moderate"}), "climax")
+
     def test_plain_herb_is_mid(self):
         self.assertEqual(successional_role({"plant_type": "herb"}), "mid")
 
@@ -66,6 +77,58 @@ class TestRole(unittest.TestCase):
             successional_role({"plant_type": "tree", "years_to_maturity": 40,
                                "permaculture_uses": "early_successional"}),
             "pioneer")
+
+
+class TestWhoDiesOfOldAge(unittest.TestCase):
+    """V5.13 (F492). The 3D told the owner that their Fireweed had "lived out
+    its years" by the fifth summer. A fireweed patch lives for decades."""
+
+    QUICK = {"permaculture_uses": "early_successional", "plant_type": "herb",
+             "years_to_maturity": 2}
+
+    def test_a_quick_starter_that_lives_long_stays(self):
+        fireweed = dict(self.QUICK, perennial_or_annual="perennial")
+        self.assertEqual(successional_role(fireweed), "pioneer")
+        self.assertEqual(presence_role(fireweed), "mid")
+        for year in range(0, 31):
+            self.assertEqual(
+                presence_factor(presence_role(fireweed), year, 2), 1.0)
+
+    def test_one_with_nothing_recorded_stays(self):
+        self.assertFalse(lives_briefly(self.QUICK))
+        self.assertEqual(presence_role(self.QUICK), "mid")
+
+    def test_an_annual_and_a_biennial_go(self):
+        for word in ("annual", "biennial", "Biennial "):
+            plant = dict(self.QUICK, perennial_or_annual=word)
+            self.assertTrue(lives_briefly(plant), word)
+            self.assertEqual(presence_role(plant), "pioneer")
+
+    def test_a_slow_tree_still_comes_up(self):
+        self.assertEqual(presence_role({"permaculture_uses": "climax"}),
+                         "climax")
+
+    def test_the_catalogues_quick_starters(self):
+        """Nothing that spreads by its roots, no shrub and no tree dies of its
+        years; every quick starter that does is recorded as living a year or
+        two."""
+        import json
+        path = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "data", "plants_master.json")
+        with open(path, encoding="utf-8") as f:
+            rows = [dict(r, perennial_or_annual=r.get("perennial_annual"))
+                    for r in json.load(f)]
+        quick = [r for r in rows if successional_role(r) == "pioneer"]
+        go = {r["common_name"] for r in quick if presence_role(r) == "pioneer"}
+        self.assertIn("Gumweed", go)
+        self.assertIn("Evening Primrose", go)
+        for name in ("Fireweed", "Canada Goldenrod", "Pearly Everlasting",
+                     "Western Wheatgrass", "Silverberry", "Trembling Aspen"):
+            self.assertIn(name, {r["common_name"] for r in quick})
+            self.assertNotIn(name, go)
+        self.assertFalse([r["common_name"] for r in quick
+                          if r["common_name"] in go
+                          and r["plant_type"] in ("tree", "shrub")])
 
 
 class TestPresence(unittest.TestCase):
@@ -91,6 +154,12 @@ class TestPresence(unittest.TestCase):
         self.assertLess(early, late)
         self.assertEqual(late, 1.0)
         self.assertGreaterEqual(early, 0.2)                         # never invisible
+
+    def test_a_climax_tree_is_up_by_its_twentieth_summer(self):
+        """V4.99: a spruce takes a hundred years to grow, and coming up over
+        all of them would leave it a ghost on the map for its first eighty."""
+        self.assertEqual(presence_factor("climax", 20, 100), 1.0)
+        self.assertAlmostEqual(presence_factor("climax", 10, 100), 0.5)
 
     def test_mid_constant(self):
         self.assertEqual(presence_factor("mid", 5, 5), 1.0)

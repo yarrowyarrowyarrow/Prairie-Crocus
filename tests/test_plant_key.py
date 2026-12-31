@@ -165,9 +165,11 @@ class TestTheLegend(unittest.TestCase):
 
     def test_the_dashed_ring_is_named_for_what_draws_it(self):
         """V3.02's legend called it "Community outline", and nothing on the
-        map draws one: the dashed light-green ring is the Canopy view's (and
-        the placing footprint's), and since V3.11 it is named only while the
-        Canopy view draws it."""
+        map draws one: the dashed green ring is the Canopy view's (and the
+        placing footprint's), and since V3.11 it is named only while the
+        Canopy view draws it. Light on the legend's dark ground and over the
+        photo; dark on the plain map, where the light one was a bed's own
+        green (V5.13, F516)."""
         plant = {"id": 1, "name": "Harebell", "type": "wildflower",
                  "colour": "#ab47bc", "custom": False}
         html = _legend_html({"plants": [plant], "canopy": True})
@@ -175,9 +177,11 @@ class TestTheLegend(unittest.TestCase):
         self.assertIn("Mature spread (Canopy view)", html)
         self.assertIn("border-color:#a5d6a7", html)
         self.assertNotIn("Mature spread", _legend_html({"plants": [plant]}))
-        for script in ("04-tools.js", "08-footprint.js"):
+        for script, how in (("04-tools.js", "wide / 2, CANOPY_INK"),
+                            ("08-footprint.js", "photoEdge(CANOPY_INK)"),
+                            ("03-plants.js", "photoEdge(CANOPY_INK)")):
             with self.subTest(script=script):
-                self.assertIn("color: '#a5d6a7'", (_MAP / script).read_text(encoding="utf-8"))
+                self.assertIn(how, (_MAP / script).read_text(encoding="utf-8"))
 
     def test_map_html_holds_the_hook_and_loads_the_scripts_in_order(self):
         page = (_ROOT / "html" / "map.html").read_text(encoding="utf-8")
@@ -274,8 +278,15 @@ class TestEveryMarkerIsStyledByTheKey(unittest.TestCase):
         plants = (_MAP / "03-plants.js").read_text(encoding="utf-8")
         core = (_MAP / "01-core.js").read_text(encoding="utf-8")
         self.assertIn("plantMarkerStyle(color)", plants)          # placing
-        self.assertIn("plantMarkerStyle(newColor)", plants)       # recolour
-        self.assertIn("plantMarkerStyle(plantColour(", core)      # deselect
+        # What is put back is the look the chosen summer has (V5.13, F516).
+        self.assertIn("c.setStyle(plantAtRest(c))", plants)       # recolour
+        self.assertIn("m.setStyle(plantAtRest(m))", plants)       # a drag's scope
+        self.assertIn(": plantAtRest(c)", core)                   # deselect
+        for path in sorted(_MAP.glob("*.js")):
+            if path.name != "10-plant-key.js":
+                with self.subTest(script=path.name):
+                    self.assertNotIn("plantMarkerStyle(plantColour(",
+                                     path.read_text(encoding="utf-8"))
 
 
 class TestPythonsColour(unittest.TestCase):

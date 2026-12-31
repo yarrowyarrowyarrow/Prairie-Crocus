@@ -9,6 +9,7 @@ tests/test_map_events_drag.py.
 
 import json
 import unittest
+from unittest import mock
 
 from src.controllers.map_events import MapEventRouter
 import src.shade as shade
@@ -173,6 +174,54 @@ class TestShapeHeightEdit(unittest.TestCase):
         casters = shade.casters_from_project(main._project)
         self.assertEqual(len(casters), 1)
         self.assertEqual(casters[0]["height_m"], 11.0)
+
+
+class TestShapeName(unittest.TestCase):
+    """V5.13 (F494): right-click › Name it… names a bed or a house, where the
+    map, the 3D notes and the printed plan already read it."""
+
+    def _named(self, *answers, height=0.0):
+        router, main = _router()
+        main.map_widget = mock.Mock()
+        router._on_shape_complete(
+            "s1", json.dumps(_PTS), "", "Garden Bed" if not height else "Custom",
+            "#4caf50", "#2e7d32", 0.25, "", 50.0, height)
+        props = main._project["features"][0]["properties"]
+        props.update({"kind": "bed"} if not height else
+                     {"kind": "building", "building": "shed"})
+        asked = []
+        with mock.patch("src.plain_messages.ask_words",
+                        side_effect=lambda *a: asked.append(a[1:]) or
+                        answers[len(asked) - 1]):
+            for _ in answers:
+                router._on_boundary_name_requested(["s1"], props.get("label") or "")
+        return main, props, asked
+
+    def test_a_bed_is_named_and_drawn_again(self):
+        main, props, asked = self._named("Berry border")
+        self.assertEqual(props["label"], "Berry border")
+        self.assertEqual(asked[0][0], "Name this bed")
+        self.assertIn("as “Bed”", asked[0][1])
+        drawn = main.map_widget.load_shape.call_args[0][0]
+        self.assertEqual((drawn["shape_id"], drawn["label"]),
+                         ("s1", "Berry border"))
+        main.map_widget.set_boundary_names.assert_not_called()
+
+    def test_a_cancel_and_the_same_name_draw_nothing(self):
+        main, props, _asked = self._named(None, "Berry border", "Berry border")
+        self.assertEqual(main.map_widget.load_shape.call_count, 1)
+        self.assertEqual(props["label"], "Berry border")
+
+    def test_an_empty_answer_takes_the_name_away(self):
+        _main, props, asked = self._named("Tool shed", "", height=3.0)
+        self.assertEqual(asked[0][0], "Name this shed")
+        self.assertEqual(asked[1][2], "Tool shed")
+        self.assertEqual(props["label"], "")
+
+    def test_the_printed_plan_says_it(self):
+        from src import planting_places
+        with open(planting_places.__file__, encoding="utf-8") as fh:
+            self.assertIn('props.get("label")', fh.read())
 
 
 class TestShapeGeometryEditController(unittest.TestCase):

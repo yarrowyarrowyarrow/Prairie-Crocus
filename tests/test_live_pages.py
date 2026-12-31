@@ -114,17 +114,56 @@ class TestLiveRefresh(unittest.TestCase):
         self.assertFalse(live.fill_now())
         self.assertEqual(calls, [])
 
-    def test_a_burst_of_edits_is_one_fill(self):
-        owner, tabs, live, calls = self._owner()
-        owner.show()
-        for _ in range(8):
-            live.poke()
+    def _wait_for(self, calls, n):
         import time
         deadline = time.monotonic() + 2.0
-        while time.monotonic() < deadline and not calls:
+        while time.monotonic() < deadline and len(calls) < n:
             self._app.processEvents()
         for _ in range(20):
             self._app.processEvents()
+
+    def test_a_burst_of_edits_is_one_fill(self):
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        del calls[:]                                # the fill of a page shown
+        for _ in range(8):
+            live.poke()
+        self.assertEqual(calls, [])
+        self._wait_for(calls, 1)
+        self.assertEqual(calls, ["a"])
+
+    def test_a_page_is_filled_before_it_is_drawn(self):
+        """V5.04: it was filled 150 ms after it came up, and until then
+        Through the year said "Nothing in flower" of a yard with 141 plants.
+        No turn of the event loop here: nothing has been drawn yet."""
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        self.assertEqual(calls, ["a"])
+        tabs.setCurrentIndex(1)
+        self.assertEqual(calls, ["a", "b"])
+
+    def test_a_page_already_filled_is_looked_over_behind_the_timer(self):
+        """It says what the design is, so going back to it costs nothing; it
+        is still refilled, since not every input pokes."""
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        tabs.setCurrentIndex(1)
+        del calls[:]
+        tabs.setCurrentIndex(0)
+        self.assertEqual(calls, [])
+        self._wait_for(calls, 1)
+        self.assertEqual(calls, ["a"])
+
+    def test_an_edit_makes_every_page_say_the_design_before_it(self):
+        owner, tabs, live, calls = self._owner()
+        owner.show()
+        tabs.setCurrentIndex(1)
+        live.poke()
+        self._wait_for(calls, 3)
+        del calls[:]
+        tabs.setCurrentIndex(0)                     # not filled since the edit
+        self.assertEqual(calls, ["a"])
+        tabs.setCurrentIndex(1)                     # filled since
         self.assertEqual(calls, ["a"])
 
     def test_an_event_after_deletion_does_not_raise(self):
@@ -168,12 +207,15 @@ class TestThePagesFillThemselves(unittest.TestCase):
         panel._tabs.setCurrentWidget(panel._habitat_page)
         panel.set_placed_plants(self._plants)
         panel._live.fill_now()
-        first = panel._habitat_score_label.text()
-        self.assertRegex(first, r"^\d+ / 100$")
+        page = panel._habitat_page
+        self.assertRegex(page.score_words(), r"^\d+ / 100$")
+        self.assertFalse(page.score_card.isHidden())
         panel.set_placed_plants([])
         panel._live.fill_now()
-        self.assertEqual(panel._habitat_score_label.text(), "—",
+        self.assertEqual(page.score_words(), "—",
                          "an emptied design kept its old score")
+        self.assertTrue(page.score_card.isHidden())
+        self.assertFalse(page.empty.isHidden())
         panel.close()
 
     def test_every_planning_page_fills_on_screen(self):
@@ -223,14 +265,16 @@ class TestThePagesFillThemselves(unittest.TestCase):
         live.move_to(new_owner, new_tabs, {page: lambda: filled.append(2)})
         new_owner.show()
         new_tabs.setCurrentWidget(page)
+        self.assertEqual(filled, [2])               # as it came up (V5.04)
         self.assertTrue(live.fill_now())
-        self.assertEqual(filled, [2])
+        self.assertEqual(filled, [2, 2])
         new_tabs.setCurrentWidget(other)
         self.assertFalse(live.fill_now())
         old_tabs.addTab(QLabel("left behind"), "Old")    # fires currentChanged
         old_owner.show()
         self.assertFalse(live._timer.isActive(),
                          "the strip it left still pokes it")
+        self.assertEqual(filled, [2, 2], "the strip it left still fills it")
         new_owner.close()
         old_owner.close()
 
@@ -253,8 +297,9 @@ class TestThePagesFillThemselves(unittest.TestCase):
         sip.delete(old_owner)
         self.assertFalse(sip.isdeleted(live), "the panel it left deleted it")
         new_owner.show()
-        self.assertTrue(live.fill_now())
         self.assertEqual(filled, [1])
+        self.assertTrue(live.fill_now())
+        self.assertEqual(filled, [1, 1])
         new_owner.close()
 
     def test_every_type_in_the_design_has_its_row_in_the_hours(self):
@@ -302,6 +347,69 @@ class TestThePagesFillThemselves(unittest.TestCase):
         self.assertNotIn("Year&nbsp;3+", text)
         self.assertNotIn("Year 3+", text)
 
+    def test_the_planted_ground_is_worked_out_for_somebody_looking(self):
+        """V4.90: a third of a second in a park of two thousand plants, and it
+        was worked out after every edit, whatever page was on the screen."""
+        from src.planning_panel import PlanningPanel
+        panel = PlanningPanel()
+        panel.resize(420, 700)
+        panel.set_placed_plants(self._plants)
+        asked = []
+
+        def ground():
+            asked.append(1)
+            return {"area_m2": 40.0, "covered_m2": 30.0}
+        panel.set_ground(ground)
+        panel._live.fill_now()
+        self.assertEqual(asked, [], "asked with nobody looking")
+        panel.show()
+        panel._tabs.setCurrentWidget(panel._maint_page)
+        panel._live.fill_now()
+        first = panel._maint_results.text()
+        panel._live.fill_now()
+        self.assertEqual(asked, [1], "asked again of the same design")
+        panel.set_ground({"area_m2": 40.0, "covered_m2": 30.0})
+        panel._live.fill_now()
+        self.assertEqual(panel._maint_results.text(), first)
+        panel.set_ground(lambda: {"area_m2": 400.0, "covered_m2": 300.0})
+        panel._live.fill_now()
+        self.assertNotEqual(panel._maint_results.text(), first,
+                            "the next edit's ground was not asked for")
+        panel.close()
+
+    def test_a_lesson_nobody_reads_waits_to_be_read_again(self):
+        """V4.90: its "your design" line was worked out twice after every edit,
+        behind the other tabs."""
+        from unittest import mock
+        from src import lessons
+        from src.learn_panel import LearnPanel
+        panel = LearnPanel()
+        panel.resize(420, 700)
+        track = panel._lesson_track
+        reads = []
+        real = lessons.landscape
+
+        def landscape(plants, **kw):
+            reads.append(len(plants))
+            return real(plants, **kw)
+        # The first page that says something of the design.
+        track._i = next(i for i, page in enumerate(track._steps)
+                        if page["readout"])
+        with mock.patch.object(lessons, "landscape", landscape):
+            panel.set_placed_plants(self._plants)
+            panel.set_structures([{"name": "Bee hotel"}])
+            self.assertEqual(reads, [], "read with nobody looking")
+            panel.show()
+            panel._tabs.setCurrentIndex(1)
+            self.assertEqual(reads, [len(self._plants)])
+            panel.set_placed_plants(self._plants[:1])     # on the screen: at once
+            self.assertEqual(reads[-1], 1)
+            panel._tabs.setCurrentIndex(0)
+            seen = len(reads)
+            panel._tabs.setCurrentIndex(1)                # nothing has changed
+            self.assertEqual(len(reads), seen)
+        panel.close()
+
     def test_water_starts_from_the_design(self):
         from src.planning_panel import PlanningPanel
         panel = PlanningPanel()
@@ -311,17 +419,24 @@ class TestThePagesFillThemselves(unittest.TestCase):
         self.assertEqual(panel._rain_barrels.value(), 1)
         self.assertEqual(panel._has_swale.value(), 0)
         self.assertAlmostEqual(panel._garden_area.value(), 88.0)
-        # No boundary: the area keeps what it had rather than reading 0.
+        # What a person types holds until the outline itself changes.
+        panel._garden_area.setValue(60.0)
+        panel.set_site_area(88.0)
+        self.assertAlmostEqual(panel._garden_area.value(), 60.0)
+        # No boundary: it does not read 0, and does not go on saying the size
+        # of the last design's (V5.13; until then it kept that).
         panel.set_site_area(0.0)
-        self.assertAlmostEqual(panel._garden_area.value(), 88.0)
+        self.assertAlmostEqual(panel._garden_area.value(), 200.0)
 
-    def test_notes_count_what_was_loaded(self):
+    def test_the_journal_shows_what_was_loaded(self):
+        """Its word count went in V5.28 (F566): nobody needs one."""
         from src.planning_panel import PlanningPanel
         panel = PlanningPanel()
         panel.set_notes("Soil felt like clay near the fence")
-        self.assertEqual(panel._notes_count.text(), "7 words")
+        self.assertEqual(panel._notes_edit.toPlainText(),
+                         "Soil felt like clay near the fence")
         panel.set_notes("")
-        self.assertEqual(panel._notes_count.text(), "0 words")
+        self.assertEqual(panel._notes_edit.toPlainText(), "")
 
 
 if __name__ == "__main__":

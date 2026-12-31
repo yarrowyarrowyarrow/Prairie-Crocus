@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:960px;height:700px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">measuring…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// The mode's instructions fold to the corner (dev page + the harness behind
+// tests/test_hint_fold.py, V4.37, F377). The hint, its − and the chip are
+// plain page, so they are measured in the real viewer's page whether or not
+// WebGL started, at the window's size and beside the map. Results go into
+// document.title as JSON for a headless `--dump-dom` run.
+
+const SIZES = [[960, 700], [446, 531]];
+const FLY = '✨ The glowing orbs are its flowers in bloom now: fly into one to drink. '
+  + '🐝 <b>Nectar 0/14</b> · nearest 6 m ↗ · WASD fly · Q/E up-down · '
+  + 'right-drag to look · left-click a plant to learn · <b>H</b>&nbsp;folds&nbsp;this&nbsp;away'
+  + ' · <b>Esc</b>&nbsp;back&nbsp;to&nbsp;Look · <b>F</b> = fly me there · 🌿 green = caterpillar host';
+
+function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function box(w, id) {
+  const el = w.document.getElementById(id);
+  if (!el || w.getComputedStyle(el).display === 'none') return null;
+  const r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const cs = w.getComputedStyle(el);
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+           width: r.width, height: r.height, font_px: parseFloat(cs.fontSize),
+           words: el.textContent };
+}
+function key(w, code) {
+  w.dispatchEvent(new w.KeyboardEvent('keydown', { code: code, bubbles: true, cancelable: true }));
+}
+
+async function measure(w, size) {
+  const d = w.document, h = d.getElementById('bee-hint'), out = { viewport: [w.innerWidth, w.innerHeight] };
+  w.permaFoldHint(false);
+  d.getElementById('offline').style.display = 'none';
+  // No hint, no button and no chip: Look has neither.
+  h.style.display = 'none';
+  await wait(60);
+  out.look = { fold: box(w, 'hint-fold'), chip: box(w, 'hint-chip') };
+  // The fly view's hint, open.
+  h.innerHTML = FLY; h.style.display = 'block';
+  await wait(60);
+  out.open = { hint: box(w, 'bee-hint'), fold: box(w, 'hint-fold'), chip: box(w, 'hint-chip') };
+  // Folded by the −.
+  d.getElementById('hint-fold').click();
+  await wait(60);
+  out.folded = { hint: box(w, 'bee-hint'), fold: box(w, 'hint-fold'), chip: box(w, 'hint-chip'),
+                 corner: box(w, 'corner'), body: d.body.classList.contains('hint-folded') };
+  // The hint written again, as the fly view does five times a second, stays folded.
+  h.innerHTML = FLY.replace('0/14', '1/14');
+  await wait(60);
+  out.rewritten = { hint: box(w, 'bee-hint'), chip: box(w, 'hint-chip') };
+  // The chip opens it; H folds and opens.
+  d.getElementById('hint-chip').click();
+  await wait(60);
+  out.chip_click = { hint: !!box(w, 'bee-hint'), chip: !!box(w, 'hint-chip') };
+  key(w, 'KeyH');
+  await wait(60);
+  out.key_once = { hint: !!box(w, 'bee-hint'), chip: !!box(w, 'hint-chip') };
+  key(w, 'KeyH');
+  await wait(60);
+  out.key_twice = { hint: !!box(w, 'bee-hint'), chip: !!box(w, 'hint-chip') };
+  // H with no hint showing is not taken.
+  h.style.display = 'none';
+  await wait(60);
+  const ev = new w.KeyboardEvent('keydown', { code: 'KeyH', bubbles: true, cancelable: true });
+  w.dispatchEvent(ev);
+  out.key_in_look = { taken: ev.defaultPrevented };
+  // A line that asks for an answer opens a folded hint, and the choice is kept.
+  h.style.display = 'block';
+  w.permaFoldHint(true);
+  await wait(60);
+  h.classList.add('acts');
+  await wait(60);
+  out.asked = { hint: !!box(w, 'bee-hint'), chip: !!box(w, 'hint-chip') };
+  h.classList.remove('acts');
+  w.permaFoldHint(true);
+  await wait(60);
+  out.kept = { stored: (() => { try { return w.localStorage.getItem('pc-hint-folded'); } catch (_) { return 'unreadable'; } })() };
+  out.chip_words = [w.hintChipWords(false), w.hintChipWords(true, '🐝', 0, 0, ''),
+                    w.hintChipWords(true, '🦋', 3, 14, '↗'), w.hintChipWords(true, '🐝', 14, 14, '↗')];
+  w.permaFoldHint(false);
+  return out;
+}
+
+let tries = 0;
+async function step() {
+  const w = document.getElementById('v').contentWindow;
+  const ready = w && w.document.readyState === 'complete'
+    && (w.permaBootError || typeof w.permaSetDoor === 'function')
+    && typeof w.permaFoldHint === 'function';
+  if (!ready) {
+    if (++tries > 300) {
+      document.title = 'MEASURED ' + JSON.stringify({
+        error: 'the viewer never loaded its hint fold',
+        boot: w && String(w.permaBootError || '') });
+      return;
+    }
+    setTimeout(step, 100);
+    return;
+  }
+  const frame = document.getElementById('v'), result = { booted: !w.permaBootError, sizes: [] };
+  try {
+    for (const [wd, ht] of SIZES) {
+      frame.style.width = wd + 'px'; frame.style.height = ht + 'px';
+      await wait(300);
+      result.sizes.push(await measure(w, [wd, ht]));
+    }
+  } catch (e) { result.error = String(e && e.stack || e); }
+  document.title = 'MEASURED ' + JSON.stringify(result);
+  document.getElementById('out').textContent = JSON.stringify(result, null, 2);
+}
+step();
+</script></body></html>

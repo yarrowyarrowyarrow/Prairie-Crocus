@@ -1,4 +1,116 @@
 {
+ "Abies balsamea": {
+  "refs": {
+   "habit": [
+    "52682838",
+    "178761946",
+    "92268704"
+   ],
+   "leaf": [
+    "322665353",
+    "588723901",
+    "160546039",
+    "266620436"
+   ],
+   "fruit": [
+    "12031941"
+   ],
+   "bark": [
+    "160546039"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "fruit"
+  ],
+  "note": "Photographs: a dense dark cone, narrow, ending in a thin steeple; blunt flat needles in two ranks along the twig like a comb, dark and shining above, two white lines beneath each; purple-grey cones like small barrels standing upright on the highest limbs, white with pitch; smooth pale grey bark. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
+ "Acer glabrum": {
+  "refs": {
+   "habit": [
+    "198301783"
+   ],
+   "winter": [
+    "261281036",
+    "261072909"
+   ],
+   "leaf": [
+    "386051182",
+    "395087984",
+    "50770885",
+    "175475493",
+    "224312040"
+   ],
+   "flower": [
+    "196532140",
+    "372155739"
+   ],
+   "fruit": [
+    "596335556",
+    "466253723"
+   ],
+   "bark": [
+    "50770905"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a tall shrub of many stems, vase-shaped, its bark smooth and grey and its shoots dark red; leaves of three main lobes and two small ones, sharply and doubly toothed, on long stalks; small hanging clusters of yellow-green stars between the first two leaves of a shoot; keys in bunches, tan, some of them on the bare shrub into winter. Model: a few thick bare sticks with large leaves at their ends, no flower and no key.",
+  "read_in": "V5.17"
+ },
+ "Acer negundo": {
+  "refs": {
+   "habit": [
+    "618201824"
+   ],
+   "winter": [
+    "353461945",
+    "604317932",
+    "621186559"
+   ],
+   "leaf": [
+    "426551311",
+    "281704202",
+    "486113480",
+    "359397818"
+   ],
+   "flower": [
+    "375486663",
+    "494767079",
+    "510028647",
+    "353461945"
+   ],
+   "fruit": [
+    "602401119",
+    "281704202",
+    "2369793"
+   ],
+   "bark": [
+    "47802719"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a short thick trunk that divides low and a broad crooked crown, its limbs near the ground; leaves of three to five coarsely cut leaflets, hanging; a male's tight bunches of dark red anthers on the bare twig in April, then threads hanging under the opening leaves; a female's keys in hanging bunches, green and rose, then tan, then brown on the bare tree all winter. Model: square poles sawn off at the top with a few large paddles, no flower and no key.",
+  "read_in": "V5.17"
+ },
  "Achillea alpina": {
   "refs": {
    "habit": [
@@ -1937,6 +2049,41 @@
    }
   ]
  },
+ "Artemisia cana": {
+  "refs": {
+   "habit": [
+    "160014048",
+    "41251168",
+    "46387068"
+   ],
+   "winter": [
+    "354131574",
+    "449541474"
+   ],
+   "leaf": [
+    "78862958",
+    "282810513"
+   ],
+   "flower": [
+    "456394798",
+    "41251169",
+    "117913"
+   ],
+   "fruit": [
+    "602392024",
+    "168362271"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "flower_arch"
+  ],
+  "note": "Photographs: a rounded silver bush a little wider than high, of many crooked stems, its shoots standing up and out; narrow untoothed silver leaves; in August and September leafy wands of small nodding yellow heads standing above the leaves, brown and still there in winter, when a good part of the leaves hold on. Model: a few thick bare sticks with narrow leaves at their ends.",
+  "read_in": "V5.16"
+ },
  "Artemisia frigida": {
   "refs": {
    "habit": [
@@ -2056,6 +2203,44 @@
     "note": "Photographs: a dense patch of leafy stems covered in narrow, silvery-white woolly leaves, topped by narrow grey plumes of tiny flower heads. Model: a colony of thin stems with pale grey leaves spaced up them and darker green leaves near the base; the silver-grey reads, but the patch is thin, the lower leaves are green, and no plume tops the stems."
    }
   ]
+ },
+ "Artemisia tridentata": {
+  "refs": {
+   "habit": [
+    "243209617",
+    "437231170",
+    "261097519",
+    "110262286"
+   ],
+   "winter": [
+    "618599523",
+    "618599454",
+    "471518763",
+    "629107290"
+   ],
+   "leaf": [
+    "156525749",
+    "203708804",
+    "193673520"
+   ],
+   "flower": [
+    "96211456"
+   ],
+   "fruit": [
+    "238209820",
+    "179998775"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "leaf_colour",
+   "flower_arch"
+  ],
+  "note": "Photographs: a broad grey cushion or an open vase on a few short twisted dark trunks that divide from the ground, bare below, its bark in shreds; small wedge leaves with a narrow foot and three blunt teeth at the end, blue-grey with felt, standing up in tufts along pale shoots and there in winter; from August narrow stiff plumes of tiny nodding greenish-yellow heads, many together, a hand or more above the leaves, straw and still standing the next year. Model: a few thick bare sticks with lobed paddles at their ends.",
+  "read_in": "V5.19"
  },
  "Asclepias ovalifolia": {
   "refs": {
@@ -2313,6 +2498,42 @@
     "note": "Photographs: a tufted wet-ground grass with a narrow panicle of short side branches, each a row of round, flat, overlapping spikelets like a string of beads. Model: an upright tussock with narrow pale braided spikes; it reads as a grass with narrow heads, but the beaded side-branches that name it are smoothed into plaits."
    }
   ]
+ },
+ "Betula glandulosa": {
+  "refs": {
+   "habit": [
+    "293556459",
+    "4244397"
+   ],
+   "winter": [
+    "345425200",
+    "111394471",
+    "261729070"
+   ],
+   "leaf": [
+    "411973876",
+    "144015653",
+    "354824045",
+    "51599292"
+   ],
+   "flower": [
+    "149463653",
+    "215880829"
+   ],
+   "fruit": [
+    "411973876",
+    "473821003"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_size",
+   "fruit"
+  ],
+  "note": "Photographs: thin straight grey-brown twigs rough with warts, small round leathery leaves scalloped at the edge, dark above and paler beneath, scarlet to orange in fall; stubby green cones standing two or three together among the leaves, brown on the bare twigs all winter. No photograph shows a whole shrub or its foot. Model: a few thick bare sticks with large leaves at their ends.",
+  "read_in": "V5.16"
  },
  "Betula occidentalis": {
   "refs": {
@@ -3771,6 +3992,48 @@
    }
   ]
  },
+ "Clematis ligusticifolia": {
+  "refs": {
+   "habit": [
+    "106791759",
+    "97085901",
+    "600989605"
+   ],
+   "leaf": [
+    "385506969",
+    "707780611",
+    "600989605"
+   ],
+   "flower": [
+    "707780611",
+    "106791785",
+    "49378720",
+    "106791759"
+   ],
+   "fruit": [
+    "97085901",
+    "618579755",
+    "359406263"
+   ],
+   "winter": [
+    "61757810",
+    "618579755",
+    "359406263"
+   ]
+  },
+  "score": 1,
+  "faults": [
+   "habit",
+   "sparse",
+   "leaf_shape",
+   "leaf_size",
+   "flower_shape",
+   "flower_count",
+   "fruit"
+  ],
+  "note": "Photographs: a long vine that clothes the shrub it climbs, leaves of three to five coarsely toothed pointed leaflets, clusters of five to twenty white four-pointed stars full of threads standing out of the leaf joints, then masses of white silky seed heads that last all winter on bare tan stems. Model: a bare thread or two over the host; no leaf, flower or seed head of it can be made out.",
+  "read_in": "V5.19"
+ },
  "Clematis occidentalis": {
   "refs": {
    "habit": [
@@ -4255,6 +4518,47 @@
     "note": "Photographs: a thorny, many-stemmed large shrub to small tree with a dense, rounded crown of toothed oval leaves, flat clusters of white flowers in May and red haws in August. Model: a multi-stemmed shrub with a full, irregular crown of round leaves; the shape reads, but the May picture shows no white flowers and the August one no red haws, which are what tell it from the other big shrubs."
    }
   ]
+ },
+ "Crataegus douglasii": {
+  "refs": {
+   "habit": [
+    "276419218",
+    "276419291",
+    "373614819"
+   ],
+   "leaf": [
+    "368778585",
+    "169516516",
+    "45568354",
+    "354837452",
+    "118308099",
+    "360199557"
+   ],
+   "flower": [
+    "382618488",
+    "75847219"
+   ],
+   "fruit": [
+    "151641387",
+    "354837452",
+    "45975959"
+   ],
+   "bark": [
+    "341376737",
+    "340197936"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "leaf_colour",
+   "flower_arch",
+   "fruit"
+  ],
+  "note": "Photographs: a round dense crown on several trunks close together, covered in May and June with flat clusters of eight to fifteen white flowers; leaves widest above the middle, shallowly lobed and saw-toothed there, dark and leathery; fruit in hung bunches of three to seven, wine-red and then black under a blue bloom; straight thorns 2 to 3 cm long on red-brown twigs, grey bark; yellow, orange and red in fall. Model: a few thick bare poles with paddles.",
+  "read_in": "V5.19"
  },
  "Cypripedium parviflorum": {
   "refs": {
@@ -4887,6 +5191,42 @@
    }
   ]
  },
+ "Endotropis alnifolia": {
+  "refs": {
+   "habit": [
+    "41864569",
+    "146781497"
+   ],
+   "leaf": [
+    "86841226",
+    "400491517",
+    "587488881"
+   ],
+   "flower": [
+    "608516675",
+    "389123864",
+    "579604453"
+   ],
+   "fruit": [
+    "8377177",
+    "4219248"
+   ],
+   "bark": [
+    "41864569"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_place",
+   "no_flower",
+   "fruit",
+   "photos"
+  ],
+  "note": "Photographs: grey-brown twigs and long yellow-green shoots, their leaves crowded toward the ends; an elliptic leaf with a short point, six to eight pairs of strong curved veins sunk in it, glossy, finely toothed; small yellow-green five-pointed stars on short stalks at the foot of the new shoots; berries by twos and threes, green, red-brown and then black. No photograph shows the whole shrub. Model: a few thick bare sticks with large leaves at their ends, no flower and no berry.",
+  "read_in": "V5.18"
+ },
  "Equisetum arvense": {
   "refs": {
    "habit": [
@@ -5035,6 +5375,47 @@
     "note": "Photographs: a low, dense tuft of very thin, dark green, evergreen stems, banded black and white at the joints, a few centimetres to 30 cm, each with a tiny pointed cone. Model: jointed, banded stems with pointed tips; it reads as a horsetail, but the stems are thick and leaning, more like a scouring-rush, where this one is wiry and fine."
    }
   ]
+ },
+ "Ericameria nauseosa": {
+  "refs": {
+   "habit": [
+    "325399794",
+    "566538352"
+   ],
+   "winter": [
+    "251213566",
+    "618600859",
+    "262345278"
+   ],
+   "leaf": [
+    "326849487",
+    "391413311",
+    "699676593",
+    "323151247",
+    "588305420"
+   ],
+   "flower": [
+    "12630",
+    "239930165",
+    "237524936"
+   ],
+   "fruit": [
+    "168562818",
+    "168501579",
+    "453609031"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "flower_shape",
+   "flower_arch",
+   "seed_head"
+  ],
+  "note": "Photographs: a dense rounded broom of straight rising stems, blue-green to white with felt above dark bare wood; thread-like curving leaves 3 to 5 cm long; rounded or flat-topped clusters 3 to 6 cm across at the end of every shoot, each head a narrow golden cylinder of about five florets above pale bracts in ranks; then cream fluff in tan bracts all over the shrub; in winter a bare vase of pale twigs with the tan heads still on. Model: a few thick bare sticks with yellow daisies.",
+  "read_in": "V5.19"
  },
  "Erigeron glabellus": {
   "refs": {
@@ -6445,6 +6826,44 @@
    }
   ]
  },
+ "Gutierrezia sarothrae": {
+  "refs": {
+   "habit": [
+    "418361662",
+    "11161005",
+    "11723957"
+   ],
+   "winter": [
+    "747887019",
+    "461174944",
+    "99478639",
+    "172514174"
+   ],
+   "leaf": [
+    "358295999",
+    "477865560",
+    "180165688"
+   ],
+   "flower": [
+    "417661380",
+    "304973872",
+    "11161458",
+    "615521369",
+    "498369"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "habit",
+   "sparse",
+   "stems",
+   "flower_size",
+   "flower_count",
+   "seed_head"
+  ],
+  "note": "Photographs: a low dome of very many thin stems from one woody crown, green narrow leaves 2 to 4 cm long up them and dead orange-brown ones at their feet; the whole dome covered at once with flat-topped clusters of tiny yellow heads, a green-yellow cup under five to eight short oval rays; in seed and in winter small tan five-pointed cups on tan stems, green tufts at the foot in spring. Model: a few bare sticks with large daisies.",
+  "read_in": "V5.19"
+ },
  "Hedysarum americanum": {
   "refs": {
    "habit": [
@@ -7376,6 +7795,35 @@
    }
   ]
  },
+ "Juniperus scopulorum": {
+  "refs": {
+   "habit": [
+    "630238520"
+   ],
+   "winter": [
+    "623222316",
+    "116149234"
+   ],
+   "leaf": [
+    "559055635",
+    "168435448",
+    "202484473"
+   ],
+   "fruit": [
+    "171263625",
+    "359531306"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "leaf_shape",
+   "leaf_colour",
+   "fruit"
+  ],
+  "note": "Photographs: a ragged pyramid, leafy to the ground, of steep limbs with their tips standing out like flames, grey-green; cords of tiny scales in ferny sprays that turn olive and rust in winter; powder-blue berries so thick on some trees that they colour them. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
  "Koeleria macrantha": {
   "refs": {
    "habit": [
@@ -7424,6 +7872,47 @@
     "note": "Photographs: a low tuft of fine grey-green leaves with many narrow, dense, silvery-cream spike-like panicles standing above it. Model: a dark tuft with dense cream spikes held above it; reads as June grass. The leaves are much darker and greener than the plant's grey-green."
    }
   ]
+ },
+ "Krascheninnikovia lanata": {
+  "refs": {
+   "habit": [
+    "311927652",
+    "261646569",
+    "136430124"
+   ],
+   "winter": [
+    "243979548"
+   ],
+   "leaf": [
+    "375365895",
+    "227756363"
+   ],
+   "flower": [
+    "305317209",
+    "398513083",
+    "213784150",
+    "76914055"
+   ],
+   "fruit": [
+    "478505033",
+    "311587012",
+    "107665272",
+    "32260642",
+    "107660048",
+    "484352869"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "habit",
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: upright, mostly unbranched wands white with felt from a woody foot, set all up with tufts of narrow leaves rolled at the edge, grey-green under white wool; small cream-yellow tufts of flowers among the leaves of the top third in May and June; from August the same length dense white to pinkish cotton; in winter tan-white stems with pinkish leaves and cotton still on. Model: a few bare sticks, no flower and no cotton.",
+  "read_in": "V5.19"
  },
  "Larix laricina": {
   "refs": {
@@ -8270,6 +8759,42 @@
     "note": "Photographs: a leafy upright plant with paired broad ovate leaves all the way up and nodding yellow star flowers 2 cm across from the upper leaf joints. Model: thin stems with small sparse paired leaves, a few tiny yellow dots and one big dark leaf-like card at the top of each stem; far too sparse and the flowers too small to see. V3.64: Yellow flowers a little larger."
    }
   ]
+ },
+ "Mahonia repens": {
+  "refs": {
+   "habit": [
+    "295465757",
+    "655362005"
+   ],
+   "winter": [
+    "457570035",
+    "615945808"
+   ],
+   "leaf": [
+    "239252107",
+    "329357419",
+    "261224225"
+   ],
+   "flower": [
+    "22787",
+    "141256123"
+   ],
+   "fruit": [
+    "349762019",
+    "548650522",
+    "431364054"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "habit",
+   "leaf_shape",
+   "leaf_colour",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a low patch of short stems with their leaves near the top, lying level; a leaf of five leaflets, or three or seven, each an oval with small spines at the ends of shallow scallops, dull blue-green, a few of them scarlet; dense upright spikes of round deep-yellow flowers; bunches of powder-blue berries with a dark scar; the leaves purple or dark red in winter. Model: a mat of bare sticks and single leaves, no flower and no berry.",
+  "read_in": "V5.18"
  },
  "Maianthemum amplexicaule": {
   "refs": {
@@ -9504,6 +10029,48 @@
    }
   ]
  },
+ "Paxistima myrsinites": {
+  "refs": {
+   "habit": [
+    "449334185",
+    "187620436",
+    "183046482",
+    "510537115"
+   ],
+   "winter": [
+    "596193648"
+   ],
+   "leaf": [
+    "187620436",
+    "705281308",
+    "607508163"
+   ],
+   "flower": [
+    "665469095",
+    "114904",
+    "705281308"
+   ],
+   "fruit": [
+    "50372957",
+    "327251130"
+   ],
+   "bark": [
+    "665469095"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "habit",
+   "sparse",
+   "stems",
+   "leaf_place",
+   "flower_shape",
+   "flower_size",
+   "fruit"
+  ],
+  "note": "Photographs: a dense low rounded evergreen, bright yellow-green at every shoot's end in spring; small leathery leaves in close pairs standing half up along red-brown ridged twigs, blunt, with a few small teeth past the middle; flowers of four millimetres, four blunt dark-red petals round a pale-yellow disc, three to six at each pair of last year's leaves; small dry tan cases after them. Model: a mat of thick bare sticks with a few leaves.",
+  "read_in": "V5.18"
+ },
  "Penstemon gracilis": {
   "refs": {
    "habit": [
@@ -9967,6 +10534,40 @@
    }
   ]
  },
+ "Pinus contorta": {
+  "refs": {
+   "habit": [
+    "603535494",
+    "355674335",
+    "129389453"
+   ],
+   "winter": [
+    "466254040"
+   ],
+   "leaf": [
+    "180617017",
+    "465824131",
+    "180865319"
+   ],
+   "flower": [
+    "158180638"
+   ],
+   "fruit": [
+    "45880976",
+    "13533051"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a tall narrow column of short limbs, bare below in a wood and leafy to its foot at the edge of one, yellower green than the spruces beside it; needles in pairs, in brushes a hand long at the ends of scaly twigs; egg-shaped cones of small square plates, each with a prickle; yellow and red pollen cones crowded round the foot of each new shoot in June. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
  "Polygala senega": {
   "refs": {
    "habit": [
@@ -10020,6 +10621,41 @@
     "note": "Photographs: a small clump of leafy stems with lance leaves, each topped by a dense, tapering spike of tiny white flowers like a little candle. Model: a clump of thin bare green stems with a few small leaves and no flower spikes in its flowering month; the white candles that identify it are missing. V3.66: A leafy clump; its white spikes are not drawn."
    }
   ]
+ },
+ "Populus angustifolia": {
+  "refs": {
+   "habit": [
+    "588919431"
+   ],
+   "winter": [
+    "258061752"
+   ],
+   "leaf": [
+    "153179944",
+    "153175152",
+    "381922879"
+   ],
+   "flower": [
+    "273820598"
+   ],
+   "fruit": [
+    "398627915"
+   ],
+   "bark": [
+    "588919431"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: several slender pale trunks and a narrow round-topped crown; leaves like a willow's, dark with a pale midrib, on short reddish stalks; red-brown pointed buds shining with resin on pale grey twigs; a female's yellow-green catkins among the new leaves and, in June, hung strings of round green capsules. No photograph shows a male's catkin or a trunk near. Model: square poles sawn off at the top with a few large paddles.",
+  "read_in": "V5.17"
  },
  "Populus balsamifera": {
   "refs": {
@@ -10076,6 +10712,50 @@
     "note": "Photographs: a tall straight tree with deeply furrowed grey bark, an upright, fairly narrow crown of dark glossy leaves pale beneath; long red then green catkins in spring. Model: a slender trunk bare to half its height under a small rounded crown of pale yellow-green speckle; the crown is too small and light, more aspen than balsam poplar."
    }
   ]
+ },
+ "Populus deltoides": {
+  "refs": {
+   "habit": [
+    "296800435",
+    "651392303"
+   ],
+   "winter": [
+    "351564397",
+    "38297204"
+   ],
+   "leaf": [
+    "281695816",
+    "175475117",
+    "102950100",
+    "194091429",
+    "106932253"
+   ],
+   "flower": [
+    "490868061",
+    "490431215"
+   ],
+   "fruit": [
+    "39325100",
+    "383589775",
+    "277990827"
+   ],
+   "bark": [
+    "241935992",
+    "206500724"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "bark",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: one thick leaning trunk in deep blocky grey ridges, a few great crooked limbs and an open uneven crown; broad three-cornered leaves with coarse round teeth, hung from flat yellow stalks as long as they are; a male's crimson catkins hanging from the bare twigs in April, a female's strings of fat green beads that split and let go white cotton in May and June. Model: square poles sawn off at the top with a few large paddles for leaves, no flower and no cotton.",
+  "read_in": "V5.17"
  },
  "Populus tremuloides": {
   "refs": {
@@ -10489,6 +11169,43 @@
    }
   ]
  },
+ "Pseudotsuga menziesii": {
+  "refs": {
+   "habit": [
+    "102119061",
+    "204696734"
+   ],
+   "winter": [
+    "482637536"
+   ],
+   "leaf": [
+    "159545535",
+    "360671521",
+    "146021534"
+   ],
+   "flower": [
+    "34300450"
+   ],
+   "fruit": [
+    "622247803",
+    "466058437"
+   ],
+   "bark": [
+    "354262321",
+    "580052883"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a broad cone of separate layers, limbs level and turned up at their ends, clothed nearly to the ground in the open, its top rounded when it is old; soft flat needles to two sides of a tan twig, a long pointed red-brown bud at its end; cones of a hand's width hanging, a three-pointed slip standing out from under each scale; grey smooth bark cracked into plates while young, dark and deeply furrowed with rust in the clefts when old. Model: a square pole sawn off at the top with a few tiers of plates.",
+  "read_in": "V5.16"
+ },
  "Pulsatilla nuttalliana": {
   "refs": {
    "habit": [
@@ -10597,6 +11314,45 @@
    }
   ]
  },
+ "Quercus macrocarpa": {
+  "refs": {
+   "habit": [
+    "230267712",
+    "40448957"
+   ],
+   "winter": [
+    "84622862"
+   ],
+   "leaf": [
+    "219256496",
+    "56307945",
+    "226864487"
+   ],
+   "flower": [
+    "39748785",
+    "278299048"
+   ],
+   "fruit": [
+    "166701087",
+    "422118444"
+   ],
+   "bark": [
+    "2757702",
+    "425051826"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: one stout trunk and great crooked limbs nearly level, a round crown; leaves crowded at the shoots' ends, a broad scalloped fan over a narrow waist, dark above and pale beneath; yellow-green tassels in May; acorns half sunk in a mossy fringed cup; deeply furrowed ash-grey bark. Model: square poles sawn off at the top with a few large paddles for leaves, no tassel and no acorn.",
+  "read_in": "V5.02"
+ },
  "Ranunculus rhomboideus": {
   "refs": {
    "habit": [
@@ -10699,6 +11455,46 @@
    }
   ]
  },
+ "Rhus aromatica": {
+  "refs": {
+   "habit": [
+    "532924496"
+   ],
+   "winter": [
+    "31703355"
+   ],
+   "leaf": [
+    "172993934",
+    "519294741",
+    "268603774",
+    "166464350"
+   ],
+   "flower": [
+    "380097378",
+    "24898749",
+    "475405335",
+    "117627269"
+   ],
+   "fruit": [
+    "310253516",
+    "628268074"
+   ],
+   "bark": [
+    "31703355"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a dense low mound broader than it is tall, dotted with red clusters; small glossy leaves of three stalkless leaflets, each a fan with a few round lobes, the middle one the largest; spikes of small yellow cups on the bare twigs in spring, one to five together; tight clusters of fuzzy globes, green and then orange-red; red-brown scaly catkin buds at grey twig ends in winter. The two photographs from the east show a leaf twice the size of the western plant's. Model: a few thick bare sticks with large single leaves, no flower and no fruit.",
+  "read_in": "V5.18"
+ },
  "Ribes americanum": {
   "refs": {
    "habit": [
@@ -10751,6 +11547,49 @@
     "note": "Photographs: an upright, open shrub of leafy stems with maple-like lobed leaves, drooping strings of yellow-green bell flowers among the new leaves in May, then black currants. Model: a dense dome of lobed leaves with red berries; the April picture is bare twigs with yellow specks, though the shrub flowers with its leaves out; the fruit is drawn red (recorded) where the photographs show black, and it is the same body as the other currants."
    }
   ]
+ },
+ "Ribes aureum": {
+  "refs": {
+   "habit": [
+    "195168218",
+    "40208355",
+    "276420907"
+   ],
+   "leaf": [
+    "716894826",
+    "541032424",
+    "282534719",
+    "523623884"
+   ],
+   "flower": [
+    "163767099",
+    "163767105",
+    "360100883",
+    "621205922",
+    "499593171",
+    "624093008"
+   ],
+   "fruit": [
+    "214012237",
+    "583843655",
+    "401451522",
+    "21368894"
+   ],
+   "bark": [
+    "583843655"
+   ]
+  },
+  "score": 3,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "leaf_size",
+   "flower_shape",
+   "fruit"
+  ],
+  "note": "Photographs: a loose shrub of long arching dark canes; small smooth leaves of three lobes with a wedge for a foot and a few blunt teeth; short strings of five to twelve narrow golden trumpets with five spread lobes and small red petals in the throat, going orange as they age; single round berries on short strings, amber, then red to black, the dry flower still at the end of each. Model: a few bare sticks with large round leaves and yellow balls.",
+  "read_in": "V5.19"
  },
  "Ribes glandulosum": {
   "refs": {
@@ -11334,6 +12173,48 @@
    }
   ]
  },
+ "Rubus parviflorus": {
+  "refs": {
+   "habit": [
+    "690217437",
+    "317422173"
+   ],
+   "winter": [
+    "172126289",
+    "360671180",
+    "488640869"
+   ],
+   "leaf": [
+    "706338737",
+    "14115563",
+    "21369926"
+   ],
+   "flower": [
+    "20875271",
+    "252018209",
+    "132211198"
+   ],
+   "fruit": [
+    "289001079",
+    "615772797"
+   ],
+   "bark": [
+    "317422173"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "stem_leaves",
+   "leaf_shape",
+   "leaf_size",
+   "stems",
+   "flower_shape",
+   "flower_size",
+   "fruit"
+  ],
+  "note": "Photographs: a thicket of thin red-brown canes, without a prickle, hidden by broad soft leaves that lie level and overlap; a leaf as wide as it is long, of five shallow pointed lobes, finely and doubly toothed, its veins sunk; white crinkled flowers of five petals round a pale dome, two to five together just above the leaves; soft red domes over long-tipped sepals; bare canes in winter. Model: thick poles with a few narrow paddles, small white stars beside the plant and not on it, no fruit.",
+  "read_in": "V5.18"
+ },
  "Rubus pubescens": {
   "refs": {
    "habit": [
@@ -11437,6 +12318,40 @@
    }
   ]
  },
+ "Salix amygdaloides": {
+  "refs": {
+   "habit": [
+    "242824297"
+   ],
+   "winter": [
+    "170702592"
+   ],
+   "leaf": [
+    "518940393",
+    "428684596",
+    "681313973",
+    "353085008"
+   ],
+   "flower": [
+    "637615164",
+    "509363097",
+    "509362732"
+   ],
+   "bark": [
+    "242824297"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower"
+  ],
+  "note": "Photographs: several short leaning trunks under a round crown of fine twigs, the outer ones arching over and hanging; broad lances with a long drawn-out tip, finely toothed, glossy above and blue-white beneath; a male's pale yellow catkins each at the end of a short leafy shoot. No photograph shows a female's catkin. Model: square poles sawn off at the top with a few large paddles, no flower.",
+  "read_in": "V5.17"
+ },
  "Salix bebbiana": {
   "refs": {
    "habit": [
@@ -11491,6 +12406,43 @@
     "note": "Photographs: a large shrub to small tree of several stems with dull grey-green elliptic leaves, an irregular spreading crown, woolly seed catkins in June. Model: a narrow column of several trunks with a blotchy crown in clumps of dark green and yellow-green speckle; the crown is too narrow and its colour patchy and too yellow."
    }
   ]
+ },
+ "Salix brachycarpa": {
+  "refs": {
+   "habit": [
+    "538637816",
+    "154207389"
+   ],
+   "leaf": [
+    "301972367",
+    "407179734",
+    "430159382",
+    "436527640",
+    "547708711",
+    "546637999"
+   ],
+   "flower": [
+    "301972367",
+    "407179734",
+    "320710816",
+    "512702872"
+   ],
+   "fruit": [
+    "426627197",
+    "430159382",
+    "742859902"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "flower_arch",
+   "flower_size"
+  ],
+  "note": "Photographs: a rounded grey-silver bush of many stems; small oval leaves close to the twig, grey-green with white hairs and paler beneath; short stubby catkins 1 to 2 cm long among the leaves, a female's of plump white-woolly capsules, tan to pinkish and open when they are ripe, a male's small and yellow; twigs red-brown going grey. Model: a few thick bare sticks with narrow leaves.",
+  "read_in": "V5.19"
  },
  "Salix discolor": {
   "refs": {
@@ -12620,6 +13572,45 @@
    }
   ]
  },
+ "Sorbus scopulina": {
+  "refs": {
+   "habit": [
+    "82337659",
+    "175472592",
+    "400955395"
+   ],
+   "winter": [
+    "462156757"
+   ],
+   "leaf": [
+    "316248636",
+    "448302325"
+   ],
+   "flower": [
+    "159356",
+    "520527790"
+   ],
+   "fruit": [
+    "331480622",
+    "175472358",
+    "94548889",
+    "310558482"
+   ],
+   "bark": [
+    "448302325"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a broad open shrub of several stems, flat creamy heads of a hundred small flowers held above its leaves all over its outside; a leaf of eleven to fifteen narrow leaflets, sharply toothed, glossy, folded a little along the midrib; flat bunches of berries, green, orange and then scarlet, a dark dried star at the end of each; smooth olive-grey bark with pale pores. Model: a few thick bare sticks with large single leaves, no flower and no berry.",
+  "read_in": "V5.18"
+ },
  "Sparganium eurycarpum": {
   "refs": {
    "habit": [
@@ -12727,6 +13718,31 @@
     "note": "Photographs: an upright shrub of many unbranched wand-like stems with narrow toothed leaves, each stem tipped with a narrow, pyramid-shaped white flower spike; brown seed spikes held through winter. Model: a dense, rounded bush of narrow leaves with white flower sprays all over its outside; it reads as a white-flowering shrub, but the upright wands, each ending in one spike, are lost in a rounded mass."
    }
   ]
+ },
+ "Spiraea betulifolia": {
+  "refs": {
+   "habit": [
+    "92781087"
+   ],
+   "leaf": [
+    "92781087"
+   ],
+   "fruit": [
+    "92781087"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_shape",
+   "flower_shape",
+   "flower_arch",
+   "seed_head",
+   "photos"
+  ],
+  "note": "The one photograph, of autumn: thin red-brown upright stems, each ending in a flat-topped head some eight centimetres across of small five-beaked seed cases, golden and rust; an oval leaf coarsely toothed on its upper half, green going purple from its edge. Its flowers are drawn from its kin the White Meadowsweet's. Model: thick bare sticks with single leaves and a few white stars.",
+  "read_in": "V5.18"
  },
  "Spiranthes romanzoffiana": {
   "refs": {
@@ -13921,6 +14937,46 @@
    }
   ]
  },
+ "Ulmus americana": {
+  "refs": {
+   "habit": [
+    "444313296",
+    "210352395"
+   ],
+   "winter": [
+    "262470616",
+    "60673620"
+   ],
+   "leaf": [
+    "12192109",
+    "12192107",
+    "661687534"
+   ],
+   "flower": [
+    "260412410",
+    "615044150"
+   ],
+   "fruit": [
+    "123069857",
+    "258924442"
+   ],
+   "bark": [
+    "261953088",
+    "12185806"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "crown",
+   "trunk",
+   "leaf_shape",
+   "leaf_size",
+   "no_flower",
+   "fruit"
+  ],
+  "note": "Photographs: a trunk that divides at a fifth of its height into steep arms that arch out to a wide flat-topped crown, its fine twigs hanging; toothed leaves in two rows, lopsided at the foot; red bunches of tiny flowers in April and flat fringed seeds in May, both on bare twigs; grey ridged bark. Model: square poles sawn off at the top with a few large paddles for leaves, no flower and no seed.",
+  "read_in": "V5.02"
+ },
  "Urtica gracilis": {
   "refs": {
    "habit": [
@@ -14098,6 +15154,42 @@
    }
   ]
  },
+ "Vaccinium myrtillus": {
+  "refs": {
+   "habit": [
+    "389157036",
+    "151338162"
+   ],
+   "winter": [
+    "602751233",
+    "626398260",
+    "119126782"
+   ],
+   "leaf": [
+    "387971481",
+    "462153425",
+    "152043238"
+   ],
+   "flower": [
+    "475679375",
+    "283006627"
+   ],
+   "fruit": [
+    "563057987",
+    "45113787",
+    "291198285"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_size",
+   "flower_shape"
+  ],
+  "note": "Photographs: a low broom of green, ridged stems, forty and more from one root, still green when the leaves are down; small thin bright green leaves finely toothed; one rosy round bell hanging under a leaf here and there; single blue-black berries under a pale bloom, and in fall every leaf crimson. Model: a few thick bare sticks with large leaves at their ends.",
+  "read_in": "V5.16"
+ },
  "Vaccinium oxycoccos": {
   "refs": {
    "habit": [
@@ -14179,6 +15271,46 @@
     "note": "V3.67b: Its flowers now hang as small pink swept-back darts on long stalks, the shooting-star shape the photographs show, and red berries in September; the darts are tiny at this distance, and the thread-thin red stems over the moss are still not drawn."
    }
   ]
+ },
+ "Vaccinium uliginosum": {
+  "refs": {
+   "habit": [
+    "206763793",
+    "241938591"
+   ],
+   "winter": [
+    "475491550"
+   ],
+   "leaf": [
+    "243481609",
+    "206078331",
+    "246742948"
+   ],
+   "flower": [
+    "114556200",
+    "64720729",
+    "49527979",
+    "49527980"
+   ],
+   "fruit": [
+    "56453133",
+    "176323848"
+   ],
+   "bark": [
+    "475491550"
+   ]
+  },
+  "score": 2,
+  "faults": [
+   "sparse",
+   "stems",
+   "leaf_colour",
+   "flower_shape",
+   "flower_size",
+   "fruit"
+  ],
+  "note": "Photographs: a low twiggy bush of many thin red-brown twigs; a small blunt leaf widest past its middle, dull blue-green with a fine net of veins and often a rosy edge; round urns of four to five millimetres, rose to white, one to four together under the new leaves; berries with a grey-blue bloom, a dark ring at the end of each; rose-red leaves in autumn. Model: thick bare sticks with a few leaves, no flower that reads and no berry.",
+  "read_in": "V5.18"
  },
  "Veronica americana": {
   "refs": {
@@ -14319,7 +15451,7 @@
    }
   ]
  },
- "Viburnum opulus": {
+ "Viburnum opulus var. americanum": {
   "refs": {
    "habit": [
     "51178525",
@@ -14619,6 +15751,50 @@
     "note": "Photographs: a leafy colony of broad, heart-shaped, toothed leaves on stems, with white violets with a yellow throat and purple lines held among the leaves. Model: broad heart leaves lying low, with long bare stalks carrying small pink flowers high above them; the flowers are drawn pink (the recorded colour, which is the owner's) where the photographs are white, and the stalks are too tall and bare."
    }
   ]
+ },
+ "Yucca glauca": {
+  "refs": {
+   "habit": [
+    "580762882",
+    "266310669",
+    "598272694",
+    "45358336",
+    "635174546"
+   ],
+   "winter": [
+    "250180552",
+    "257467289",
+    "257467322"
+   ],
+   "leaf": [
+    "497739950",
+    "280431004"
+   ],
+   "flower": [
+    "206993867",
+    "212731287",
+    "247707270",
+    "43818522",
+    "117308596"
+   ],
+   "fruit": [
+    "45358336",
+    "635174546",
+    "183483498",
+    "291109885"
+   ]
+  },
+  "score": 3,
+  "faults": [
+   "leaf_shape",
+   "leaf_colour",
+   "sparse",
+   "flower_shape",
+   "flower_place",
+   "fruit"
+  ],
+  "note": "Photographs: a stiff half globe of very many narrow blue-green blades with pale edges, out every way, dead tan ones hanging beneath; one stalk or a few, as high again as the leaves or twice, set from low down with hanging bells of three broad pointed cream-green petals over three more, flushed purple outside; fat green ribbed pods standing up in groups, then brown and open on a dry stalk for a year or more. Model: a loose rosette of a few broad green straps with white flowers scattered round a pole.",
+  "read_in": "V5.19"
  },
  "Zizia aptera": {
   "refs": {

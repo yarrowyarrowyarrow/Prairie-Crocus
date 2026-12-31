@@ -42,15 +42,21 @@ _TMP_DIR = tempfile.mkdtemp(prefix="permadesign_accuracy_test_")
 
 #: Raceme, panicle and spike species whose florets the audit measured at 7-15x
 #: their recorded size, and whose flowers topped the plant (Butte Primrose 3.4x).
+# (Harebell stood here until V4.52 made it by hand, 15y-harebell.js: the
+# Alaska harebell now.)
 _CLUSTERS = ("Scarlet Globemallow", "Canada Goldenrod", "Butte Primrose",
-             "Harebell")
+             "Alaska Harebell")
 #: A head was already drawn at its true diameter. It is the control: if this
 #: moves, the probe is measuring something other than the flower.
-_HEAD = "Wild Bergamot"
+# (Wild Bergamot until V4.48 made it by hand, and Blanketflower until V4.51:
+# each one's head is its own chunk's now.)
+_HEAD = "Nuttall's Sunflower"
 #: Recorded 60 cm and drawn as an 18 cm mat until V3.48, when its leaves and
 #: habit were read off photographs (45 cm, a colony of stems): its body is now
 #: its own (src/herb_habit.py), as tall as it is, and its flowers sit on that.
-_GROUNDCOVER = "Canada Anemone"
+# (Canada Anemone stood here until V4.49 made it by hand, 15p-anemone.js: the
+# bunchberry is a groundcover with a body of its own too.)
+_GROUNDCOVER = "Bunchberry"
 _SMALL_AQUATIC = "Ivy-leaved Duckweed"     # 2 cm recorded, drawn as a 0.5 m reed
 _BANDED_BEE = "American Bumble Bee"        # thorax black, so it rendered solid black
 #: V2.89: a vine beside a shrub climbs it; with nothing beside it, it lies low.
@@ -153,11 +159,13 @@ def _build_cases():
                              _SPRAWLER) + _HORSETAILS + (
                                  _FLOATING, _SUBMERGED, _BROADLEAF,
                                  _MARES_TAIL) + _SUCCULENTS:
-        plant = built(feature(name))[0]
+        # by_rule (V4.53): what is measured here is the general layers'
+        # drawing, whatever species is made by hand since.
+        plant = dict(built(feature(name))[0], by_rule=True)
         plants.append({"name": name, "month": _bloom_month(plant),
                        "plant": plant})
     plants.append({"name": _YUCCA_IN_WINTER, "month": 1,
-                   "plant": built(feature(_YUCCA))[0]})
+                   "plant": dict(built(feature(_YUCCA))[0], by_rule=True)})
     # V2.94: each tree alone in July under the sun build_scene gives a scene
     # (21 June, 13:00), with bounds wide enough for the shadow map to cover it.
     # V2.96: the shrubs whose shade is photographed from above, the same way.
@@ -185,7 +193,8 @@ def _build_cases():
                      "properties": {"element_type": "structure",
                                     "struct_def": dict(get_structure("pond"))}},
                     feature(_FLOATING))
-    plants.append({"name": _IN_A_POND, "month": 7, "plants": pond["plants"],
+    plants.append({"name": _IN_A_POND, "month": 7,
+                   "plants": [dict(p, by_rule=True) for p in pond["plants"]],
                    "structures": pond["structures"]})
 
     # The control bee: one whose look has generic bands and no recorded
@@ -213,7 +222,11 @@ def _build_cases():
     bird_cases = []
     for bird, plant_name in _BIRDS:
         sc = scene_of(feature(plant_name))
-        sc["month"], sc["is_night"] = 7, bird in _NIGHT_BIRDS
+        # September: since V4.06 a bird is drawn only when the one rule lets
+        # it out (what_it_feeds.out_in, F332), and four of these eat the
+        # plant's fruit or seed, which is on in August and September. What is
+        # measured here, the bird's look and size, is the same in any month.
+        sc["month"], sc["is_night"] = 9, bird in _NIGHT_BIRDS
         fid = bird_ids[bird]
         crit = scene_wildlife.wildlife_for_scene(
             sc, fauna_edges=lambda pids, fid=fid: [

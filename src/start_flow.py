@@ -18,8 +18,9 @@ import os
 from src import start_screen as screen
 
 #: A listed design's choice carries its path after this separator, so the
-#: launch sequence passes one string from the screen to the dispatch.
-_SEP = "\0"
+#: launch sequence passes one string from the screen to the dispatch (the
+#: screen's own since V4.24, when an example's choice carries its key too).
+_SEP = screen.SEP
 
 
 def path_choice(path: str) -> str:
@@ -27,7 +28,8 @@ def path_choice(path: str) -> str:
 
 
 def split_choice(choice: str) -> tuple[str, str]:
-    """``(key, path)``; ``path`` is ``""`` for every choice but a design."""
+    """``(key, path)``; ``path`` is ``""`` for every choice but a design,
+    and for an example's, the example's key (V4.24)."""
     key, _, path = (choice or "").partition(_SEP)
     return key, path
 
@@ -104,12 +106,11 @@ def choose_design(parent, *, listed: bool) -> str:
 def ask_for_design_file(parent) -> str:
     """The system's file dialog, for a design kept outside the saves
     folder (File › Open's Browse…, and the start screen's Open a file…)."""
-    from PyQt6.QtWidgets import QFileDialog
-    path, _ = QFileDialog.getOpenFileName(
-        parent, "Open Design", "",
+    from src import export_place
+    return export_place.pick(
+        parent, "Open Design",
         "Prairie Crocus Files (*.perma.geojson);;GeoJSON (*.geojson);;"
-        "All files (*)")
-    return path or ""
+        "All files (*)", "design")
 
 
 def rename_design(parent, path: str) -> str:
@@ -234,14 +235,31 @@ def dispatch(main, choice: str) -> bool:
     return True
 
 
-def _open(main, path: str) -> None:
+def may_go(main, closing: bool = False) -> bool:
+    """Whether the open design may give way: to a new yard, to another design,
+    to an example, or to the window's ``closing``. Unsaved work is asked after
+    in the same words every time (V5.13): File › Open… had asked nothing and
+    threw it away, and File › New could throw it away or stop there, and not
+    save it. ``tests/test_plain_messages.py`` finds whoever does not ask."""
+    if not getattr(main, "_modified", False):
+        return True
     from src import plain_messages
-    if path and main._modified and not plain_messages.ask_discard_for_new(
-            main, main._project.get("properties", {}).get("project_name", "")):
+    answer = plain_messages.ask_save_first(
+        main, main._project.get("properties", {}).get("project_name", ""),
+        closing)
+    if answer == "save":
+        main._on_save()
+        return not main._modified         # given up, or it could not be written
+    return answer == "discard"
+
+
+def _open(main, path: str) -> None:
+    if not path or not may_go(main):
         return
     try:
         main._load_from_path(path)
     except Exception:                                      # noqa: BLE001
+        from src import plain_messages
         plain_messages.tell_open_failed(main, path)
 
 

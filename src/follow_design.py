@@ -8,14 +8,17 @@ The 3D preview had a *Refresh from design* button, and Growth Snapshots a
 showed the old one until the button was pressed. The V3.05 surface audit called
 the preview's "a manual sync, the 3D form of finding 1" (a read-out that does
 not follow the design), and the owner said yes to the window following edits.
-Split view has followed them since V2.44 (``src/controllers/split_view.py``),
-and these windows follow by the same rule:
+Split view had followed them since V2.44, and these windows follow by the same
+rule (since V4.04 split view is gone: the 3D window itself moves beside the map,
+``src/scene3d_dock.py``, and follows by this rule docked or not):
 
-  * every edit ends in ``_mark_modified`` (the hook split view uses), and a
+  * every edit ends in ``_mark_modified`` (the hook split view used), and a
     design opened or undone ends in ``_sync_planning_panel``; both call
     :func:`request_sync`;
   * an open window rebuilds once the edits pause (a drag is one rebuild, not
     one per mouse move), and a closed one pays nothing: opening it rebuilds.
+    (The 3D view of somebody who uses it is made ready while it is closed, by a
+    slower rule of its own: ``src/scene3d_early_flow.py``, V4.88.)
 """
 
 from __future__ import annotations
@@ -23,8 +26,9 @@ from __future__ import annotations
 from PyQt6.QtCore import QEvent, QObject, QTimer
 
 #: After the last edit, before a rebuild. The 3D scene walks every feature and
-#: re-instances every mesh, so this is longer than split view's 220 ms; a drag
-#: of a plant is still one rebuild, after the mouse lets go.
+#: re-instances every mesh, so this is longer than split view's 220 ms was; a
+#: drag of a plant is still one rebuild, after the mouse lets go. Since V4.04
+#: it is the one rule for the 3D view, beside the map or in a window.
 DELAY_MS = 400
 
 #: After the last edit, before the shade on the map is worked out again
@@ -60,8 +64,16 @@ def request_sync(main) -> None:
     live = getattr(main, "_overview_live", None)
     if live is not None:
         live.poke()
-    # The shade on the map, while it is shown (V3.78).
+    # The shade on the map, while it is shown (V3.78), and the ground out of
+    # the wind (V5.13).
     _follow_shade(main)
+    if getattr(main, "analysis_panel", None) is not None:
+        from src import wind_shadow_flow
+        wind_shadow_flow.request(main)
+    # The 3D view of somebody who uses it, made ready before they ask (V4.88).
+    early = getattr(main, "_early_3d", None)
+    if early is not None:
+        early.poke()
     for attr, method in WINDOWS:
         win = getattr(main, attr, None)
         if win is None:

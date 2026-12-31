@@ -92,6 +92,60 @@ class TestWindRoseGeometry(unittest.TestCase):
         self.assertEqual(wind.wind_rose_geometry(wind._rose_block([])), [])
 
 
+class TestTheStrongWind(unittest.TestCase):
+    """The wind to shelter from is not the commonest one (V5.13, F504). Of
+    eight places in one city the commonest was west-north-west for four,
+    south-south-east for three and south-east for one, near enough a tie each
+    time; every wind over 20 km/h came out of the north-west."""
+
+    def _here(self, more=()):
+        """Light southerlies one hour more often than the north-westerlies."""
+        rows = (_rows(101, 7, 157.5, 9.0) + _rows(80, 1, 292.5, 10.0)
+                + _rows(20, 1, 292.5, 26.0) + _rows(12, 4, 315.0, 31.0)
+                + _rows(4, 7, 157.5, 21.0) + _rows(300, 7, 45.0, 1.0))
+        return wind.compute_wind_rose(rows + list(more))["annual"]
+
+    def test_it_is_not_the_commonest(self):
+        block = self._here()
+        self.assertEqual(block["prevailing_label"], "SSE")
+        strong = wind.strong_from(block)
+        self.assertEqual((strong["deg"], strong["label"], strong["words"]),
+                         (292.5, "WNW", "west and north-west"))
+        self.assertTrue(strong["hard"])
+
+    def test_each_counts_for_as_much_as_it_blows(self):
+        winds = wind.strong_winds(self._here())
+        self.assertEqual([deg for deg, _ in winds], [292.5, 315.0, 157.5])
+        self.assertAlmostEqual(sum(share for _, share in winds), 1.0)
+        self.assertAlmostEqual(winds[0][1], 20 / 36, places=2)
+
+    def test_of_two_as_strong_it_is_the_one_the_rest_lie_round(self):
+        rows = (_rows(10, 1, 270.0, 25.0) + _rows(10, 1, 90.0, 25.0)
+                + _rows(6, 1, 292.5, 25.0) + _rows(6, 1, 247.5, 25.0))
+        block = wind.compute_wind_rose(rows)["annual"]
+        self.assertEqual(wind.strong_from(block)["label"], "W")
+
+    def test_where_it_hardly_blows_it_is_the_common_wind_and_says_so(self):
+        block = wind.compute_wind_rose(
+            _rows(300, 7, 90.0, 8.0) + _rows(2, 7, 270.0, 25.0))["annual"]
+        strong = wind.strong_from(block)
+        self.assertEqual((strong["label"], strong["hard"]), ("E", False))
+        self.assertEqual(wind.coming(strong),
+                         "Mostly from the east.")
+        # A region's wind is one direction: the points beside it count too.
+        self.assertEqual(wind.strong_winds({"prevailing_deg": 0.0}),
+                         [(0.0, 0.5), (337.5, 0.25), (22.5, 0.25)])
+        for nothing in (None, {}, wind.compute_wind_rose([])["annual"]):
+            self.assertIsNone(wind.strong_from(nothing))
+            self.assertEqual(wind.strong_winds(nothing), [])
+
+    def test_every_direction_can_be_said(self):
+        said = [wind.words_of(label) for label in wind._DIRS_16]
+        self.assertEqual(said[:5], ["north", "north and north-east",
+                                    "north-east", "east and north-east", "east"])
+        self.assertEqual(len(set(said)), 16)
+
+
 class TestWindbreakAdvice(unittest.TestCase):
     def test_perpendicular_axis_and_exposed(self):
         rose = wind.compute_wind_rose(_rows(100, 7, 270.0, 25.0))  # strong W
@@ -99,13 +153,22 @@ class TestWindbreakAdvice(unittest.TestCase):
         # Wind from W (270) → barrier axis (270+90)%180 = 0 → N–S.
         self.assertEqual(adv["orientation_label"], "N–S")
         self.assertTrue(adv["exposed"])            # 25 km/h ≥ 18
-        self.assertIn("windbreak", adv["text"])
+        self.assertTrue(adv["text"].startswith(
+            "The strong wind is mostly from the west. A hedge or a row "
+            "of shrubs does most on that side."), adv["text"])
 
     def test_calm_site_not_exposed(self):
         rose = wind.compute_wind_rose(_rows(100, 7, 0.0, 8.0))      # light N
         adv = wind.windbreak_advice(rose)
         self.assertEqual(adv["orientation_label"], "E–W")          # N→axis 90
         self.assertFalse(adv["exposed"])
+
+    def test_it_is_across_the_strong_wind(self):
+        rose = wind.compute_wind_rose(_rows(100, 7, 180.0, 8.0)
+                                      + _rows(40, 1, 270.0, 25.0))
+        adv = wind.windbreak_advice(rose)
+        self.assertEqual(adv["orientation_label"], "N–S")
+        self.assertIn("from the west", adv["text"])
 
     def test_none_when_no_prevailing(self):
         self.assertIsNone(wind.windbreak_advice(wind.compute_wind_rose([])))

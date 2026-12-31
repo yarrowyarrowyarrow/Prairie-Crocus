@@ -28,31 +28,47 @@ class TheFourLines(unittest.TestCase):
         facts.update(kw)
         return dict(site_summary.lines(facts))
 
-    def test_all_four_with_the_yards_own_figures(self):
-        got = self._lines(zone="3b", frost=(132, 264), rain=RAIN, soil=SOIL)
-        self.assertEqual(list(got), ["Where", "Cold", "Rain", "Soil"])
+    def test_all_four(self):
+        got = self._lines(zone="3b", frost=(120, 278), rain=RAIN, soil=SOIL)
+        self.assertEqual(list(got), ["Where", "Cold", "Rain", "Soil", ""])
         self.assertEqual(got["Where"],
                          "10423 81 Avenue NW, Strathcona, in the Edmonton "
                          "region.")
         self.assertEqual(got["Cold"],
-                         "Plants hardy to zone 3b grow here. Frost-free from "
-                         "about May 12 to September 21.")
+                         "Zone 3b. Frost-free about May 15 to September 16.")
         self.assertEqual(got["Rain"],
-                         "About 460 mm a year, most of it in June and July.")
+                         "About 460 mm a year, most in June and July.")
         self.assertEqual(got["Soil"],
                          "Loam, slightly alkaline (pH 7.4), as mapped near "
                          "your yard.")
+        # Said once, after them (V5.28): it was in three of the four.
+        self.assertEqual(got[""],
+                         "Frost dates are typical for the Edmonton region, "
+                         "not measured in your yard.")
+
+    def test_the_frost_dates_are_the_ones_the_rest_of_the_app_goes_by(self):
+        """V5.13 (F502). Three recent springs, averaged, took the station's
+        place as soon as they came: April 30, for a city that froze on May 21
+        twice in the five years before. Outside every region they are the
+        only dates that are the yard's."""
+        from src import region_climate
+        dates = region_climate.frost_dates({"latitude": EDMONTON[0],
+                                            "longitude": EDMONTON[1]})
+        self.assertEqual((dates["last"], dates["first"]), ((5, 15), (9, 16)))
+        for own in (None, (120, 278)):
+            got = self._lines(frost=own)
+            self.assertIn("about May 15 to September 16", got["Cold"])
+            self.assertIn("ypical for the Edmonton region", got[""])
+        regina = dict(site_summary.lines({"lat": 50.45, "lng": -104.61,
+                                          "frost": (141, 253)}))
+        self.assertEqual(regina["Cold"],
+                         "Frost-free about May 21 to September 10.")
 
     def test_a_fallback_says_typical_for_the_region(self):
         got = self._lines(soil=dict(SOIL, fallback=True))
-        self.assertTrue(got["Cold"].endswith(
-            "(typical for the Edmonton region)."))
-        self.assertTrue(got["Rain"].endswith(
-            "(typical for the Edmonton region)."))
-        self.assertTrue(got["Soil"].endswith(
-            "typical for the Edmonton region."))
-        station = dict(RAIN, source="Environment Canada 1981–2010 normal")
-        self.assertIn("typical", self._lines(rain=station)["Rain"])
+        self.assertEqual("".join(got.values()).count("ypical for the"), 1)
+        self.assertNotIn("as mapped near your yard", got["Soil"])
+        self.assertIn("ypical for the Edmonton region", got[""])
 
     def test_no_line_for_what_the_app_does_not_have(self):
         far = dict(site_summary.lines(
@@ -97,8 +113,9 @@ class TheSiteInfoPage(unittest.TestCase):
     def test_four_lines_and_details_folded(self):
         panel = self._panel()
         text = panel.summary_text().splitlines()
-        self.assertEqual([t.split(":")[0] for t in text],
+        self.assertEqual([t.split(":")[0] for t in text[:4]],
                          ["Where", "Cold", "Rain", "Soil"])
+        self.assertEqual(len(text), 5)
         self.assertFalse(panel._details.isVisible())
         self.assertFalse(panel._summary_empty.isVisible())
         self.assertFalse(panel._lbl_coverage.isVisible(),
@@ -113,6 +130,42 @@ class TheSiteInfoPage(unittest.TestCase):
         self.assertTrue(panel._details.isVisible())
         panel.set_advanced_tools(False)
         self.assertFalse(panel._details.isVisible())
+
+    def test_the_winter_box_shows_all_of_its_words(self):
+        """V5.13 (F502): its lines were cut off, above and below, with empty
+        room under them."""
+        from PyQt6.QtWidgets import QLabel
+        panel = self._panel()
+        panel.resize(480, 760)
+        panel.set_advanced_tools(True)
+        self.app.processEvents()
+        panel._on_winter({
+            "reliability": "variable", "snow_cover_days": 107.0,
+            "snow_cover_range": [7, 149], "freeze_thaw_cycles": 63.5,
+            "midwinter_thaw_days": 29.2, "rain_on_snow_days": 2.2})
+        for _ in range(5):
+            self.app.processEvents()
+        labels = panel._winter_box.findChildren(QLabel)
+        self.assertGreaterEqual(len(labels), 5)
+        for lab in labels:
+            self.assertGreaterEqual(
+                lab.height(), lab.heightForWidth(lab.width()), lab.text())
+        self.assertIn("about 107 insulating days a winter (7 to 149)",
+                      panel._lbl_winter_cover.text())
+        panel._on_winter({"freeze_thaw_cycles": 56.0, "reliability": None,
+                          "midwinter_thaw_days": 25.0, "snow_cover_days": None})
+        self.assertEqual(panel._lbl_winter_cover.text(), "not known here")
+
+    def test_the_two_frost_figures_say_what_they_are(self):
+        """The station's on the line, the last three years' under Details."""
+        panel = self._panel()
+        panel._on_climate({"gdd5_mean": 1892.0, "last_spring_frost_doy": 120,
+                           "first_fall_frost_doy": 278, "frost_free_days": 158,
+                           "years_used": 3})
+        self.assertEqual(panel._lbl_frost.text(),
+                         "Apr 30 → Oct 5  (158 days, 3-yr avg)")
+        self.assertIn("about May 15 to September 16",
+                      panel.summary_text())
 
     def test_no_pin_says_what_to_do(self):
         from src.site_panel import SitePanel, SUMMARY_EMPTY

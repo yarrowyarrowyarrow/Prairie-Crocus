@@ -1,15 +1,25 @@
 """
-tests/test_services.py — every outside service is credited, and the app says
-who it is (FN-5, FN-6; V3.31; docs/homeowner/10-finishing.md §4).
+tests/test_services.py — every outside service is credited, the app says who it
+is (FN-5, FN-6; V3.31; docs/homeowner/10-finishing.md §4), and the promise about
+what leaves the computer is the owner's and names everyone it goes to (F423,
+V5.06). That each public page says the same words is
+tests/test_public_pages.py's.
 """
 
+import glob
+import html
 import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+
+from tests._support import temp_db  # noqa: E402
+
+temp_db()                               # the list of sources counts the plants
 
 from src import services  # noqa: E402
 
@@ -61,9 +71,76 @@ class EveryServiceIsCredited(unittest.TestCase):
                       "© OpenStreetMap contributors", "SoilGrids by ISRIC"):
             self.assertIn(words, text)
 
-    def test_the_privacy_paragraph(self):
+
+class ThePrivacyWords(unittest.TestCase):
+
+    def test_what_they_promise(self):
         for words in ("address you type", "no analytics", "location removed"):
             self.assertIn(words, services.PRIVACY)
+
+    def test_they_name_everyone_who_is_sent_something(self):
+        for s in services.SERVICES:
+            with self.subTest(s.name):
+                if s.said_as:
+                    self.assertIn(s.said_as, services.PRIVACY)
+                else:
+                    self.assertTrue(
+                        s.sent.startswith("nothing about you"),
+                        "say in said_as what the privacy words call it; if "
+                        "they do not name it, the owner has to approve that")
+
+    def test_who_measures_the_ground_and_who_a_scan_asks(self):
+        """V5.09: the words of V5.06 left out two the app asks a second thing:
+        Open-Meteo, for the height of the ground (every pin), and Esri, for
+        the satellite photo a scan tells the evergreens from."""
+        said = [s.lstrip("- ") for s in
+                services.PRIVACY.replace("**", "").splitlines()]
+        ground = [s for s in said if "the height of its ground" in s]
+        scan = [s for s in said if s.startswith("Scan this area")]
+        self.assertEqual((len(ground), len(scan)), (1, 1))
+        for name in ("City of Edmonton", "Natural Resources Canada",
+                     "Open-Meteo"):
+            self.assertIn(name, ground[0])
+        for name in ("OpenFreeMap", "Overpass", "Meta's canopy map",
+                     "Esri's satellite photos"):
+            self.assertIn(name, scan[0])
+
+    def test_a_word_changes_only_with_the_owners_yes(self):
+        """The words as they stand are quoted in a note of the owner's."""
+        words = " ".join(
+            f"**{services.PRIVACY_TITLE}.** {services.PRIVACY}".split())
+        notes = []
+        for path in glob.glob(os.path.join(ROOT, "docs", "feedback", "*.txt")):
+            with open(path, encoding="utf-8") as fh:
+                notes.append(" ".join(fh.read().split()))
+        self.assertTrue(any(words in note for note in notes),
+                        "services.PRIVACY is the owner's promise: ask them, "
+                        "and keep their answer in docs/feedback/")
+
+    def test_a_window_shows_them_with_their_bold(self):
+        shown = services.privacy_html()
+        for words in ("What leaves your computer.", "Scan this area",
+                      "Check for Updates"):
+            self.assertIn(f"<b>{words}</b>", shown)
+        self.assertEqual(shown.count("<li>"), services.PRIVACY.count("\n- "))
+
+        def said(text):
+            return re.sub(r"\s+", "", text)
+        self.assertEqual(
+            said(html.unescape(re.sub("<[^>]+>", "", shown))),
+            said(f"{services.PRIVACY_TITLE}. " + re.sub(
+                "(?m)^- ", "", services.PRIVACY.replace("**", ""))))
+
+    def test_about_and_the_list_of_sources_show_them(self):
+        try:
+            from src import data_sources_flow
+            from src.controllers import update_flow
+        except ImportError as exc:
+            self.skipTest(f"needs PyQt6: {exc}")
+        self.assertIn(services.privacy_html(), data_sources_flow._body_html())
+        with mock.patch.object(update_flow.QMessageBox, "information") as box:
+            update_flow.UpdateFlowController(None)._on_about()
+        self.assertIn(services.privacy_html(), box.call_args.args[2])
 
 
 class TheAppSaysWhoItIs(unittest.TestCase):
@@ -75,7 +152,7 @@ class TheAppSaysWhoItIs(unittest.TestCase):
         self.assertTrue(ua.startswith("PrairieCrocus/"), ua)
         self.assertIn(http_utils.APP_URL, ua)
         for name in ("osm_features", "tree_detect", "canopy_tiff",
-                     "soil_downloader", "terrain_downloader"):
+                     "soil_downloader", "terrain_downloader", "image_cache"):
             mod = __import__(f"src.{name}", fromlist=["_USER_AGENT"])
             self.assertEqual(mod._USER_AGENT, http_utils._USER_AGENT, name)
 
@@ -87,7 +164,9 @@ class TheAppSaysWhoItIs(unittest.TestCase):
                 if name.endswith(".py") and name != "http_utils.py":
                     with open(os.path.join(dirpath, name),
                               encoding="utf-8") as fh:
-                        self.assertNotIn("PermaDesign/1.0", fh.read(), name)
+                        said = fh.read()
+                    self.assertNotIn("PermaDesign/1.0", said, name)
+                    self.assertNotIn('"User-Agent": "', said, name)
 
     def test_the_address_search_is_asked_once_per_query(self):
         from unittest import mock

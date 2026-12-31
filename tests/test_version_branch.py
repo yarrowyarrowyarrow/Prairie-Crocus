@@ -265,12 +265,27 @@ class TestNextVersionBranch(unittest.TestCase):
         self.assertEqual(next_version_branch(gr, current="V3.1"), "V3.1")
         self.assertEqual(next_version_branch(gr, current="  V2.05 "), "V2.05")
 
-    def test_major_rollover_only_bumps_minor(self):
+    def test_after_99_the_next_major_starts_at_01(self):
+        # The owner's rule (V4.01): a minor only ever runs up to .99.
         self._make_remote_branch("V2.99")
         gr = self._git_runner()
         gr("fetch", "--quiet")
-        # By convention only the minor increments (V2.99 → V2.100).
-        self.assertEqual(next_version_branch(gr, current="main"), "V2.100")
+        self.assertEqual(next_version_branch(gr, current="main"), "V3.01")
+
+    def test_the_one_stray_100_leads_to_the_next_major(self):
+        # V3.100 went out before the rule was written; it ends V3 as well.
+        for name in ["V3.99", "V3.100"]:
+            self._make_remote_branch(name)
+        gr = self._git_runner()
+        gr("fetch", "--quiet")
+        self.assertEqual(next_version_branch(gr, current="main"), "V4.01")
+
+    def test_the_next_major_counts_on_from_its_own_01(self):
+        for name in ["V3.100", "V4.01"]:
+            self._make_remote_branch(name)
+        gr = self._git_runner()
+        gr("fetch", "--quiet")
+        self.assertEqual(next_version_branch(gr, current="main"), "V4.02")
 
 
 class TestVersionBranchSwitchCheckout(unittest.TestCase):

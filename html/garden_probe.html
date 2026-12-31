@@ -1,0 +1,478 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#101815;color:#dfe;font:14px system-ui}
+  iframe{width:1280px;height:820px;border:0;display:block}
+  #status{position:fixed;left:8px;top:8px;background:#000a;padding:6px 10px;
+          z-index:99;font-weight:600}
+</style></head><body>
+<div id="status">booting…</div>
+<iframe id="v" src="scene3d.html"></iframe>
+<script src="probe_watch.js"></script>
+<script>
+// In this garden, end to end (V4.06, F321; dev page, not shipped).
+// tests/test_garden_drawer.py serves garden_probe_data.json: the worked
+// example's July scene, wildlife, cards and month, built by the functions the
+// 3D window calls (build_scene → scene_wildlife, walk_cards, garden_list), and
+// the Fly door's first creature with its plants (scene3d_creatures). This opens
+// the drawer as the 🌼 button does, works it as a person would (hover, click,
+// back, the animals, a creature's card and its light, ✨ Show its plants, ×),
+// then puts the picture beside the map, and writes what it found into the
+// title:  GARDEN {…}  or  GARDEN_FAIL {"error": …}.
+const STEPS = [];
+const rect = (el) => { const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+const lit = (w) => { const g = w.eval('gardenGroup'); return g ? g.children.length / 2 : 0; };
+const hover = (w, el, on) => el.dispatchEvent(new w.MouseEvent(on ? 'mouseover' : 'mouseout',
+  { bubbles: true, relatedTarget: on ? null : w.document.body }));
+
+function run(w, D) {
+  const d = w.document, R = {}, G = D.garden;
+  const el = () => d.getElementById('garden');
+  const card = d.getElementById('inspect-card');
+  const shown = (x) => !!x && w.getComputedStyle(x).display !== 'none';
+  w.permaShowGarden(true);
+  const g = el();
+  R.open = d.body.classList.contains('garden-open') && shown(g);
+  R.head = g.querySelector('h3').textContent;
+  R.bars = g.querySelectorAll('.gbar').length;
+  R.now = [...g.querySelectorAll('.gbar')].findIndex((b) => b.classList.contains('now')) + 1;
+  R.tabs = [...g.querySelectorAll('[data-gtab]')].map((b) => b.textContent);
+  const rows = [...g.querySelectorAll('[role=tabpanel] > ul > [data-gplant]')];
+  R.rows = rows.map((r) => r.querySelector('.gname').textContent);
+  R.folds = [...g.querySelectorAll('details[data-gfold]')].map((x) =>
+    x.getAttribute('data-gfold') + (x.open ? ':open' : ''));
+  R.rect = rect(g);
+  // Hover lights that kind's plants, only those; leaving puts them out.
+  R.hover = rows.map((row) => {
+    const pid = Number(row.getAttribute('data-gplant'));
+    hover(w, row, true);
+    const n = lit(w);
+    const want = w.eval('lastSceneObj.plants.filter((p) => standing(p) && p.plant_id === '
+      + pid + ').length');
+    hover(w, row, false);
+    return { pid: pid, lit: n, standing: want, out: lit(w) };
+  });
+  // A click opens its card in the drawer's place, still lit; back returns.
+  const first = rows[0];
+  first.click();
+  R.card_open = shown(card) && d.body.classList.contains('card-open');
+  R.card_name = (card.querySelector('.iname') || {}).textContent || '';
+  R.drawer_under_card = !shown(el());
+  R.lit_with_card = lit(w);
+  const back = card.querySelector('[data-card-back]');
+  R.back = back ? back.textContent : '';
+  if (back) back.click();
+  R.back_to_drawer = shown(el()) && !shown(card);
+  R.lit_after_back = lit(w);
+  // The animals: the picture's, each once, with photographs where cached.
+  el().querySelector('[data-gtab="animals"]').click();
+  const a = el();
+  R.animal_rows = [...a.querySelectorAll('.arow[data-gcritter]')].map((r) =>
+    r.getAttribute('data-gcritter'));
+  R.drawn = w.eval('[...new Set(WILDLIFE.map((c) => c.name))].length');
+  R.recorded_rows = a.querySelectorAll('details[data-gfold="recorded"] li').length;
+  const crit = a.querySelector('.arow[data-open-fauna]');
+  if (crit) {
+    hover(w, crit, true);
+    R.ringed = w.eval('_gCrit !== null ? _gRingName : ""');
+    hover(w, crit, false);
+    R.unringed = w.eval('_gCrit === null');
+    // Its card, and the card's light: all its plants here, then none.
+    crit.click();
+    R.fauna_card = (card.querySelector('.iname') || {}).textContent || '';
+    const lb = card.querySelector('[data-light-plants]');
+    R.light_words = lb ? lb.textContent : '';
+    if (lb) {
+      const ids = lb.getAttribute('data-light-plants').split(',').filter(Boolean);
+      lb.click();
+      R.light_pressed = lb.getAttribute('aria-pressed');
+      R.light_lit = lit(w);
+      R.light_want = w.gardenPlants(ids).length;
+      lb.click();
+      R.light_off = lit(w);
+    }
+    const back2 = card.querySelector('[data-card-back]');
+    if (back2) back2.click();
+  }
+  el().querySelector('[data-gtab="plants"]').click();
+  // ✨ Show its plants: the Fly door's creature's card, with its own light
+  // pressed: what is lit is what the card lists, and pressing it puts it out.
+  w.permaShowCreature(D.creature);
+  R.show_card = shown(card) ? ((card.querySelector('.iname') || {}).textContent || '') : '';
+  R.show_lit = lit(w);
+  const sb = card.querySelector('[data-light-plants]');
+  R.show_pressed = sb ? sb.getAttribute('aria-pressed') : '';
+  R.show_want = sb ? w.gardenPlants(sb.getAttribute('data-light-plants').split(',')).length : -1;
+  R.show_words = sb ? sb.textContent : '';
+  if (sb) { sb.click(); R.show_pressed_again = lit(w); sb.click(); }
+  w.clearSelection();
+  R.show_off = lit(w);
+  // × closes it and tells the window, whose 🌼 button follows.
+  w.eval('_bridge = { gardenShown: function (on) { window.__shown = on; },'
+         + ' inspected: function () {} };');
+  el().querySelector('[data-gclose]').click();
+  R.closed = !d.body.classList.contains('garden-open') && !shown(el());
+  R.told = w.__shown;
+  w.eval('_bridge = null;');
+  return R;
+}
+
+// A month you can open (V4.08, F322). With a window listening for one, the
+// bars and a card's months are buttons: a bar asks for its month and the
+// drawer waits for it, dimmed, until the window's push brings it (or gives up);
+// a card's month opens the drawer on that month with a line about the card's
+// plant or animal and a way back; the arrow keys stay in a row of months.
+// Where no window listens (the reference window), the months are plain cells.
+const key = (w, el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown',
+  { key: k, bubbles: true, cancelable: true }));
+
+function months(w, D, R, done) {
+  const d = w.document, card = d.getElementById('inspect-card');
+  const el = () => d.getElementById('garden');
+  const shown = (x) => !!x && w.getComputedStyle(x).display !== 'none';
+  const at = () => d.activeElement && (d.activeElement.getAttribute('data-gmonth')
+    || d.activeElement.getAttribute('data-month'));
+  const tab = (g) => (g.querySelector('[data-gtab][aria-selected="true"]')
+    || { getAttribute: () => '' }).getAttribute('data-gtab');
+  const line = (g) => (g.querySelector('.gfromline') || {}).textContent || '';
+  const M = R.months = {};
+  w.__asked = [];
+  w.eval('_bridge = { monthChosen: function (m) { window.__asked.push(m); },'
+         + ' gardenShown: function (on) { window.__shown = on; }, inspected: function () {} };');
+  w.permaShowGarden(true);
+  let g = el();
+  const bars = [...g.querySelectorAll('button.gbar[data-gmonth]')];
+  M.bars = bars.length;
+  M.bar_labels = bars.map((b) => b.getAttribute('aria-label'));
+  M.bar_current = bars.filter((b) => b.getAttribute('aria-current') === 'true')
+    .map((b) => Number(b.getAttribute('data-gmonth')));
+  M.bar_stops = bars.filter((b) => b.tabIndex === 0).map((b) => Number(b.getAttribute('data-gmonth')));
+  // A bar asks for its month: named and ringed at once, the lists dimmed.
+  g.querySelector('[data-gmonth="6"]').click();
+  g = el();
+  M.asked = w.__asked.slice();
+  M.wait_head = g.querySelector('h3').textContent;
+  M.wait_ring = [...g.querySelectorAll('.gbar.now')].map((b) => Number(b.getAttribute('data-gmonth')));
+  const panel = g.querySelector('[role=tabpanel]');
+  M.wait_busy = panel.getAttribute('aria-busy') === 'true' && panel.classList.contains('gbusy');
+  M.wait_tab = g.querySelector('[data-gtab="animals"]').textContent;
+  M.wait_focus = at();
+  // The window's push brings it.
+  w.permaSetWildlife(D.june.wildlife, D.support);
+  w.permaSetGarden(D.june.garden);
+  g = el();
+  M.came_head = g.querySelector('h3').textContent;
+  M.came_busy = !!g.querySelector('[aria-busy]');
+  M.came_rows = [...g.querySelectorAll('[role=tabpanel] > ul > [data-gplant] .gname')]
+    .map((x) => x.textContent);
+  M.came_focus = at();
+  // The arrow keys move along the bars and ask for nothing.
+  key(w, d.activeElement, 'ArrowRight');
+  M.bar_key = at();
+  M.bar_key_asked = w.__asked.length;
+  // A month that never comes: the drawer gives up waiting for it.
+  el().querySelector('[data-gmonth="5"]').click();
+  M.wanted = w.eval('_gWant');
+  setTimeout(() => {
+    g = el();
+    M.gave_up_head = g.querySelector('h3').textContent;
+    M.gave_up_busy = !!g.querySelector('[aria-busy]');
+    onACard(w, D, M, card, el, shown, at, tab, line);
+    done();
+  }, 4300);
+}
+
+function onACard(w, D, M, card, el, shown, at, tab, line) {
+  const d = w.document;
+  const name = D.month_subject;
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('fauna', name, true);
+  const cb = [...card.querySelectorAll('button.mc[data-month]')];
+  M.card_buttons = cb.length;
+  M.card_words = [...card.querySelectorAll('.mword')].map((x) => x.textContent);
+  M.card_labels = cb.map((b) => b.getAttribute('aria-label'));
+  M.card_stops = cb.filter((b) => b.tabIndex === 0).map((b) => Number(b.getAttribute('data-month')));
+  // The keys stay in the row: the walker and the flight, listening on the
+  // window, hear none of them.
+  let heard = 0;
+  const ear = () => { heard++; };
+  w.addEventListener('keydown', ear);
+  cb.find((b) => b.tabIndex === 0).focus();
+  key(w, d.activeElement, 'ArrowRight'); M.key_right = at();
+  key(w, d.activeElement, 'End'); M.key_end = at();
+  key(w, d.activeElement, 'ArrowRight'); M.key_past_end = at();
+  key(w, d.activeElement, 'Home'); M.key_home = at();
+  key(w, d.activeElement, 'ArrowUp'); key(w, d.activeElement, 'ArrowDown');
+  w.removeEventListener('keydown', ear);
+  M.key_heard = heard;
+  M.key_stops = cb.filter((b) => b.tabIndex === 0).length;
+  // A month on the card: the drawer on its animals, waiting, with a way back.
+  card.querySelector('button.mc[data-month="7"]').click();
+  let g = el();
+  M.cf_card_shown = shown(card);
+  M.cf_open = shown(g);
+  M.cf_tab = tab(g);
+  M.cf_back = (g.querySelector('[data-gback]') || {}).textContent || '';
+  M.cf_asked = w.__asked[w.__asked.length - 1];
+  M.cf_busy = !!g.querySelector('[aria-busy="true"]');
+  M.cf_line_waiting = line(g);
+  M.cf_focus = at();
+  w.permaSetWildlife(D.wildlife, D.support);
+  w.permaSetGarden(D.garden);
+  g = el();
+  M.cf_line = line(g);
+  M.cf_marked = [...g.querySelectorAll('.gfrom')].map((x) => x.getAttribute('data-gcritter'));
+  g.querySelector('[data-gback]').click();
+  M.cf_back_card = shown(card) ? (card.querySelector('.iname') || {}).textContent || '' : '';
+  M.cf_drawer_under_card = !shown(el());
+  // A plant's month in flower, the month shown: nothing to wait for.
+  const pid = D.garden.flowering[0].plant_id;
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('plant', pid, true);
+  card.querySelector('button.mc[data-mrow="bloom"][data-month="7"]').click();
+  g = el();
+  M.pf_asked = w.__asked[w.__asked.length - 1];
+  M.pf_busy = !!g.querySelector('[aria-busy="true"]');
+  M.pf_tab = tab(g);
+  M.pf_line = line(g);
+  M.pf_marked = [...g.querySelectorAll('.gfrom')].map((x) => Number(x.getAttribute('data-gplant')));
+  M.pf_current = g.querySelectorAll('[data-gplant][aria-current="true"]').length;
+  w.permaShowGarden(false);
+  // No window listening (the reference community's): plain cells.
+  w.eval('_bridge = null;');
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('fauna', name, true);
+  M.ref_buttons = card.querySelectorAll('button.mc').length;
+  M.ref_cells = card.querySelectorAll('span.mc').length;
+  M.ref_hidden = [...card.querySelectorAll('.mrow')].every((r) =>
+    r.getAttribute('aria-hidden') === 'true');
+  w.clearSelection();
+}
+
+// Plant one from a month (V4.09, F335): a card's month with nothing here for
+// its animal names the natives that would feed it then, each with Plant one,
+// which asks the window to put that plant on the trowel.
+function plantOne(w, D, R) {
+  const d = w.document, P = R.plant_one = {};
+  const card = d.getElementById('inspect-card');
+  const el = () => d.getElementById('garden');
+  w.__asked = []; w.__chosen = [];
+  w.eval('_bridge = { monthChosen: function (m) { window.__asked.push(m); },'
+    + ' choosePlant: function (p) { window.__chosen.push(p); },'
+    + ' gardenShown: function () {}, inspected: function () {} };');
+  const W = D.would;
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('fauna', W.name, true);
+  const b = card.querySelector('button.mc[data-month="' + W.month + '"]');
+  P.card_month = !!b;
+  if (!b) { w.eval('_bridge = null;'); return; }
+  b.click();
+  P.asked = w.__asked[w.__asked.length - 1];
+  P.waiting = el().querySelectorAll('.gwould').length;
+  w.permaSetGarden(W.garden);
+  const g = el();
+  P.line = ((g.querySelector('.gfromline') || {}).textContent || '');
+  P.names = [...g.querySelectorAll('.gwould .wrow .gname')].map((x) => x.textContent);
+  const btns = [...g.querySelectorAll('.gwould [data-plant-one]')];
+  P.buttons = btns.map((x) => Number(x.getAttribute('data-plant-one')));
+  P.sizes = btns.map((x) => { const r = x.getBoundingClientRect(); return [r.width, r.height]; });
+  if (btns[0]) btns[0].click();
+  P.chosen = w.__chosen.slice();
+  P.after = btns[0] ? [btns[0].textContent, btns[0].disabled] : null;
+  w.permaShowGarden(false);
+  w.clearSelection();
+  w.eval('_bridge = null;');
+}
+
+// The food-web threads' labels (V4.09, F314): the plant with the most
+// creatures on it, its card open, the threads built and sized as the frame
+// loop does; every label's rectangle on screen, and which are shown.
+function threadLabels(w, D, R) {
+  const T = R.threads = {};
+  const per = {};
+  for (const c of D.wildlife) if (c.on_id) per[c.on_id] = (per[c.on_id] || 0) + 1;
+  const pid = Number(Object.keys(per).sort((a, b) => per[b] - per[a])[0]);
+  T.pid = pid; T.creatures = per[pid];
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('plant', pid, true);
+  w.stepThreads(1e9);
+  const labels = w.eval('threadGroup ? threadGroup.children.filter((o) => o.userData.threadLabel) : []');
+  const rects = labels.map((o) => w.labelRect(o));
+  const hit = (a, b) => a && b && Math.abs(a.x - b.x) * 2 < a.w + b.w
+    && Math.abs(a.y - b.y) * 2 < a.h + b.h;
+  const pairs = (idx) => { let n = 0;
+    for (let i = 0; i < idx.length; i++) for (let j = i + 1; j < idx.length; j++)
+      if (hit(rects[idx[i]], rects[idx[j]])) n++;
+    return n; };
+  const all = labels.map((_, i) => i);
+  const vis = all.filter((i) => labels[i].visible);
+  T.labels = labels.length;
+  T.measured = rects.filter(Boolean).length;
+  T.overlapping_before = pairs(all.filter((i) => rects[i]));
+  T.shown = vis.length;
+  T.overlapping_after = pairs(vis);
+  T.least_px = Math.min(...vis.map((i) => rects[i].h));
+  w.clearSelection();
+}
+
+// The card a person is reading, as the Season moves under it (V4.23): the
+// window sends the cards again only when what they say changes (other plants,
+// a photo come; since V4.45 not another year), and the creatures that come
+// last with each scene draw the moment into the open card, where it was
+// scrolled, with the folds it had open. Each push drew it afresh, at its top,
+// its folds shut.
+function redraw(w, D, R) {
+  const C = R.redraw = {};
+  const card = w.document.getElementById('inspect-card');
+  w.eval('_bridge = { monthChosen: function () {}, gardenShown: function () {},'
+         + ' inspected: function () {} };');
+  const P = D.dossier.plants;
+  const pid = Number(Object.keys(P).sort((a, b) =>
+    (P[b].users || []).length - (P[a].users || []).length)[0]);
+  card.style.maxHeight = '240px';               // so it scrolls in any frame
+  w.resetCardTrail(); w.eval('selection = null'); w.openCard('plant', pid, true);
+  const now = () => [...new Set([...card.querySelectorAll('button.mc.now')]
+    .map((b) => Number(b.getAttribute('data-month'))))];
+  const fold = () => card.querySelector('details');
+  const name = () => (card.querySelector('.iname') || {}).textContent || '';
+  // The year marked on its size over time (V4.45, F383): from the scene's.
+  const grown = () => [...card.querySelectorAll('.growrow.gnow .gy')]
+    .map((s) => Number(s.textContent.replace(/\D+/g, '')));
+  C.folds = card.querySelectorAll('details').length;
+  C.now_before = now();
+  C.grown_before = grown();
+  C.grow_rows = card.querySelectorAll('.growrow').length;
+  if (fold()) fold().open = true;
+  card.scrollTop = 120;
+  C.scrolled = card.scrollTop;
+  const was = name();
+  // June, as the Season slider brings it: the scene, then its creatures.
+  w.permaSetScene(D.june.scene);
+  w.permaSetWildlife(D.june.wildlife, D.support);
+  C.now_june = now();
+  C.open_june = card.style.display === 'block' && name() === was;
+  C.scroll_june = card.scrollTop;
+  C.fold_june = !!(fold() && fold().open);
+  // The same cards again, as when a photo comes: drawn where it was.
+  w.permaSetDossier(D.dossier);
+  C.scroll_cards = card.scrollTop;
+  C.fold_cards = !!(fold() && fold().open);
+  w.permaSetScene(D.scene);
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.now_july = now();
+  // Another year with the same plants standing, as the Year slider brings
+  // it since V4.45: the scene and its creatures, and no cards.
+  const scroll = card.scrollTop;
+  w.permaSetScene(Object.assign({}, D.scene, { year: 15 }));
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.grown_15 = grown();
+  C.open_15 = card.style.display === 'block' && name() === was;
+  C.scroll_15 = card.scrollTop === scroll;
+  C.fold_15 = !!(fold() && fold().open);
+  w.permaSetScene(Object.assign({}, D.scene, { year: 2 }));
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.grown_2 = grown();
+  w.permaSetScene(D.scene);
+  w.permaSetWildlife(D.wildlife, D.support);
+  C.grown_back = grown();
+  w.clearSelection();
+  card.style.maxHeight = '';
+  w.eval('_bridge = null;');
+}
+
+// The insects switched off and on again (V5.22, F535): what the picture draws,
+// what the drawer says of it and what the net would, through another month.
+function insects(w, D, R) {
+  const I = R.insects = {}, d = w.document;
+  const kinds = () => w.eval('wildlifeCritters.map((c) => c.obj.userData.critterInfo.kind).sort()');
+  const animals = () => {
+    d.querySelector('#garden [data-gtab="animals"]').click();
+    const g = d.getElementById('garden');
+    return { rows: g.querySelectorAll('.arow[data-gcritter]').length,
+             head: g.querySelector('[role=tabpanel] .gsec').textContent,
+             none: [...g.querySelectorAll('[role=tabpanel] > .gnone')].map((x) => x.textContent) };
+  };
+  w.permaSetScene(D.scene); w.permaSetWildlife(D.wildlife, D.support);
+  w.permaSetGarden(D.garden); w.permaShowGarden(true);
+  I.on = { kinds: kinds(), say: animals() };
+  // A photograph is as large as its row allows, whatever its file is (V5.22):
+  // none is downloaded here, so one of 500 px is put in a row's place for it.
+  const place = d.querySelector('#garden .athumb');
+  const photo = place.appendChild(d.createElement('img'));
+  photo.width = photo.height = 500;
+  I.photo = [place, photo].map((x) => { const r = x.getBoundingClientRect();
+    return [Math.round(r.width), Math.round(r.height)]; });
+  photo.remove();
+  w.permaSetInsects(false);
+  I.off = { kinds: kinds(), say: animals() };
+  w.permaSetScene(D.june.scene); w.permaSetWildlife(D.june.wildlife, D.support);
+  I.june = { kinds: kinds(), birds: D.june.wildlife.filter((c) => c.kind === 'bird' || c.kind === 'mammal').length };
+  w.permaSetScene(D.scene); w.permaSetWildlife(D.wildlife, D.support);
+  w.permaSetInsects(true);
+  I.back = { kinds: kinds(), say: animals() };
+  d.querySelector('#garden [data-gtab="plants"]').click();
+  w.permaShowGarden(false);
+}
+
+function beside(w, R, done) {
+  // The picture beside the map (V4.04): the drawer is a sheet over the top half.
+  const frame = document.getElementById('v');
+  frame.style.width = '446px'; frame.style.height = '531px';
+  setTimeout(() => {
+    const d = w.document;
+    w.permaShowGarden(true);
+    R.sheet = rect(d.getElementById('garden'));
+    R.sheet_vp = [w.innerWidth, w.innerHeight];
+    R.sheet_hides = ['hud', 'bee-hint'].filter((id) =>
+      w.getComputedStyle(d.getElementById(id)).display === 'none');
+    done();
+  }, 400);
+}
+
+fetch('./garden_probe_data.json').then((r) => r.json()).then((D) => {
+  const v = document.getElementById('v');
+  const status = document.getElementById('status');
+  let pushed = false;
+  const timer = setInterval(() => {
+    const w = v.contentWindow;
+    // Wait for the LAST chunk (29-camera.js defines permaSetDoor), as the
+    // app's widget holds every push until the page has loaded.
+    if (!w || typeof w.permaSetDoor !== 'function'
+        || typeof w.permaSetGarden !== 'function') return;
+    if (!pushed) {
+      w.permaSetScene(D.scene);
+      w.permaSetWildlife(D.wildlife, D.support);
+      w.permaSetDossier(D.dossier);
+      w.permaSetGarden(D.garden);
+      window.fewerFrames(w);
+      pushed = true;
+      status.textContent = 'pushed';
+      return;
+    }
+    clearInterval(timer);
+    let waited = 0;
+    const tick = () => {
+      if ((w.permaModelsReady && w.permaModelsReady()) || waited > 12000) {
+        setTimeout(() => {
+          let R;
+          try { R = run(w, D); } catch (e) {
+            document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
+            return;
+          }
+          const report = () => {
+            status.textContent = 'done';
+            document.title = 'GARDEN ' + JSON.stringify(R);
+          };
+          months(w, D, R, () => {
+            try { plantOne(w, D, R); threadLabels(w, D, R); redraw(w, D, R); insects(w, D, R); } catch (e) {
+              document.title = 'GARDEN_FAIL ' + JSON.stringify({ error: String(e && e.stack || e) });
+              return;
+            }
+            beside(w, R, report);
+          });
+        }, 800);
+        return;
+      }
+      waited += 100;
+      setTimeout(tick, 100);
+    };
+    tick();
+  }, 250);
+});
+</script>
+</body></html>

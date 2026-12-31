@@ -23,9 +23,23 @@ from PyQt6.QtWidgets import QComboBox, QPushButton
 
 from src import scene3d_stops as stops
 
-#: The group names, as ``scene3d_toolbar`` exports them.
+#: The group names, as ``scene3d_toolbar`` exports them. ``VIEWPOINTS`` is
+#: ``VIEWS`` without its label and its Walk: the 3D window's Look door (V4.03),
+#: where walking is a door of its own.
 WHEN = "when"
 VIEWS = "views"
+VIEWPOINTS = "viewpoints"
+
+#: The moment's three lists: ``(key, name, entries, tooltip)``.
+LISTS = (
+    ("year", "When", stops.when_entries,
+     "How long after planting: from the first summer to every plant fully "
+     "grown"),
+    ("month", "Season", stops.season_entries,
+     "The time of year: what is green, in flower, or under snow"),
+    ("hour", "Time of day", stops.day_entries,
+     "Where the sun is, and where the shade falls"),
+)
 
 
 class NamedGroups:
@@ -34,14 +48,7 @@ class NamedGroups:
     def _build_when(self, row):
         """The moment as three lists of named stops (V3.44)."""
         self._lists = {}
-        for key, words, entries, tip in (
-                ("year", "When", stops.when_entries,
-                 "How long after planting: from the first summer to every "
-                 "plant fully grown"),
-                ("month", "Season", stops.season_entries,
-                 "The time of year: what is green, in flower, or under snow"),
-                ("hour", "Time of day", stops.day_entries,
-                 "Where the sun is, and where the shade falls")):
+        for key, words, entries, tip in LISTS:
             box = QComboBox()
             box.setAccessibleName(words)
             box.setToolTip(tip)
@@ -60,6 +67,24 @@ class NamedGroups:
             if key == "month":
                 self._season_tip = tip
         self._fill_lists()
+
+    def moment_words(self) -> str:
+        """The moment as the lists say it: "Fifth summer · July · Afternoon"
+        (the 3D strip's folded moment, V4.04)."""
+        return " · ".join(box.currentText()
+                          for box, _e in getattr(self, "_lists", {}).values())
+
+    def moment_lists(self) -> list:
+        """``[(key, name, [(value, words, chosen)])]``: the three lists as
+        they stand, for a menu of them."""
+        out = []
+        for key, name, _entries, _tip in LISTS:
+            if key not in getattr(self, "_lists", {}):
+                continue
+            box, entries = self._lists[key]
+            out.append((key, name, [(v, w, v == self._at[key])
+                                    for v, w in entries(self._at[key])]))
+        return out
 
     def set_season_basis(self, words: str) -> None:
         """Say on the Season list what its seasons are drawn from (V3.46):
@@ -101,6 +126,10 @@ class NamedGroups:
         if row.count():
             row.addSpacing(10)
         row.addWidget(self._label("View:"))
+        self._build_viewpoints(row, walk=True)
+
+    def _build_viewpoints(self, row, walk: bool = False):
+        """The three named viewpoints, Walk when asked for, and Reset."""
         self.view_buttons = {}
         self._view_tips = {}
         for key, words, tip in stops.VIEWS:
@@ -111,18 +140,25 @@ class NamedGroups:
             row.addWidget(btn)
             self.view_buttons[key] = btn
             self._view_tips[key] = tip
-        self._walk_btn = QPushButton("Walk")
-        self._walk_btn.setCheckable(True)
-        self._walk_btn.setToolTip(
-            "Walk through the yard: arrow keys or W A S D to walk, drag with "
-            "the right button to look around, click a plant to read about "
-            "it. Press again to stop.")
-        self._walk_btn.toggled.connect(self.walk_toggled.emit)
-        row.addWidget(self._walk_btn)
+        if walk:
+            self._walk_btn = QPushButton("Walk")
+            self._walk_btn.setCheckable(True)
+            self._walk_btn.setToolTip(
+                "Arrow keys or W A S D to walk, right-drag to look "
+                "around, click a plant to read about it. Press again to "
+                "stop.")
+            self._walk_btn.toggled.connect(self.walk_toggled.emit)
+            row.addWidget(self._walk_btn)
         self._reset_btn = QPushButton("Reset view")
-        self._reset_btn.setToolTip("Show the whole yard again")
+        self._reset_btn.setToolTip(
+            "Show the whole yard again (or press R in the picture)")
         self._reset_btn.clicked.connect(self.reset_view.emit)
         row.addWidget(self._reset_btn)
+
+    def viewpoint_buttons(self) -> list:
+        """The viewpoints and Reset view, in order: the 3D strip places them
+        one by one, so a narrow row can keep the first (V4.04)."""
+        return [*self.view_buttons.values(), self._reset_btn]
 
     def set_view_available(self, key: str, on: bool, why: str = "") -> None:
         """Offer a viewpoint or not; when not, its tooltip says what it needs

@@ -1,0 +1,7 @@
+The owner, 30 December 2026, while V5.22 (gravel) was being built. Kept word
+for word.
+
+"Include a toggle in the 3d preview to turn insects on/off"
+
+F535. It went into the same release, V5.22
+(docs/plans/V5.22-gravel-and-what-a-path-costs.md), which had not gone out yet.

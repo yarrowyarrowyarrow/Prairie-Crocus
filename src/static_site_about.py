@@ -37,6 +37,15 @@ _PUBLISHED_KINDS = frozenset({
 })
 
 
+def _photographs(s: dict) -> str:
+    """How many species have a photograph, with the tag that closes the bold."""
+    have, every = s['with_photo'], s['species']
+    if have == every:
+        return f'All {every} species have a photograph I can credit.</strong>'
+    return (f'{have} of {every} species have a photograph I can credit.'
+            f'</strong> The other {every - have} show none.')
+
+
 def _sources_section() -> str:
     """The works the catalogue cites, published (V2.65).
 
@@ -47,9 +56,9 @@ def _sources_section() -> str:
     documented record with a source" showed the reader
     `globi_www_bumblebeewatch_org`.
 
-    The disclaimer above the list is not optional furniture. These details were
-    transcribed from source records rather than checked against the works, and
-    a bibliography that does not say so is claiming a verification nobody did.
+    The disclaimer above the list is not optional furniture. Nobody has opened
+    these works, and a bibliography that does not say so is claiming a
+    verification nobody did.
     V2.80 restated it in the author's own voice for this page; both halves of
     `citations.disclaimer()` are still said, and that function is still the
     wording every other surface prints.
@@ -74,10 +83,10 @@ def _sources_section() -> str:
     # surface uses; the website speaks in the first person and this is the one
     # page where that difference is the point.
     out = ['<h2>Where the data came from</h2>',
-           '<p class="lede">These are the works the data cites. I copied the '
-           'details out of the source records without opening the works '
-           'themselves, so I can\'t yet tell you whether they back the claim '
-           'citing it.</p>',
+           '<p class="lede">These are the works the data cites. I took the '
+           'details from the source records and library catalogues without '
+           'opening the works themselves, so I can\'t yet tell you whether '
+           'they back the claim citing it.</p>',
            '<p>A citation tells you where a claim came from. That\'s all.</p>']
     if published:
         out.append(f'<h3>Published works ({len(published)})</h3>'
@@ -85,8 +94,8 @@ def _sources_section() -> str:
     if collections_:
         out.append(
             f'<h3>Databases and specimen collections ({len(collections_)})</h3>'
-            '<p>Occurrence and interaction records exported from a collection '
-            'or an aggregator. A record here means somebody observed the '
+            '<p>Sightings, specimens and interaction records from a '
+            'collection or an aggregator. A record here means somebody observed the '
             'animal on the plant and filed it; it is not a paper arguing the '
             'relationship matters.</p>'
             f'<ul class="sources">{items(collections_)}</ul>')
@@ -137,9 +146,8 @@ three records doesn't look like one built from three hundred, because the count
 sits right next to it.</p>
 <p><strong>Every animal on a plant page comes from a sourced record.</strong>
 Nothing is inferred from what a related species does.</p>
-<p><strong>{s['with_photo']} of {s['species']} species have a photograph I can
-credit.</strong> The other {s['species'] - s['with_photo']} show none. If I
-can't name the photographer, there's no image.</p>
+<p><strong>{_photographs(s)} If I can't name the photographer, there's no
+image.</p>
 <p><strong>The occurrence records aren't identification-checked.</strong> They
 come out of GBIF as submitted, so misidentifications are in here the way
 they're in any occurrence dataset. I'm planning to check them against the

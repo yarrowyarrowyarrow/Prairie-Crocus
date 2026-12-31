@@ -130,7 +130,7 @@ new decisions:
 |---|---|---|---|---|---|
 | G1 | The four deletions (version picker, Import Yard Scan, the Learn door, `recipes.py`) and the AI leaving the app | Accept; accept some | **Accept all** | 1 (RM-1), 5 | **Recommended** |
 | G2 | The Learn tab (Field Study, Lessons) | Behind Advanced; retire (about 1,200 lines, 7 test modules) | **Behind Advanced** | 5 | **Recommended** |
-| G3 | Split view | Behind Advanced; delete (the 3D window follows the design since V3.08) | **Behind Advanced** | 5 | **Recommended** |
+| G3 | Split view | Behind Advanced; delete (the 3D window follows the design since V3.08) | **Behind Advanced** (V4.04: as *3D Beside the Map*, the 3D window itself beside the map; the Look door's ◫ offers it to everyone) | 5 | **Recommended** |
 | G4 | Freeze the 3D preview: no new features; short of a crash or a wrong plant, *won't fix* | Yes; no | **Yes** | 4 | **Recommended**. *Lifted by the owner on 11 November 2026 (V3.43): a review of the preview and "significant improvement", in eight increments ([plan](../plans/V3.43-the-3d-preview-reviewed.md))* |
 | G5 | Freeze the website at its current build, rebuilt only when the catalogue changes | Yes; no | **Yes** | 14 | **Other:** I do not want a website at this time. Donations are not neccesary at this stage |
 | G6 | Anything in 03 §5 wanted in the simple app after all (most likely Measure, or Walk a Wild Landscape) | Name them | **None to start; revisit after the sessions (FN-9)** | 4 | **Recommended** |

@@ -4,13 +4,13 @@ toolbar.py — Top toolbars for drawing tools, view layout, and project actions.
 Layout (two stacked rows):
 
   ┌────────────────────────────────────────────────────────────────┐
-  │ Draw: ⬡ Boundary ▱ Shape▼ 📏 Measure 📝 Note ⬚ Select ⤺ ⤻ ✕     │
+  │ Draw: ⬡ Outline 📏 Measure 📝 Note ⬚ Select ⤺ ⤻ ✕              │
   ├────────────────────────────────────────────────────────────────┤
-  │ View: 🛰 Satellite ⬡ Boundary 📏 Measurement # Grid▼            │
+  │ View: 🛰 Satellite ⬡ Outline 📏 Measurement # Grid▼             │
   │       ✿ Plants 🌳 Canopy 🏗 Structures 📷 Yard photo            │
   └────────────────────────────────────────────────────────────────┘
 
-The View row order is fixed: Satellite, Boundary, Measurement, Grid,
+The View row order is fixed: Satellite, Outline, Measurement, Grid,
 Plants, Canopy, Structures (per the UI spec). The Grid action exposes a
 popup menu for base size (1×1 / 5×5 / 10×10 / 100×100 m), opacity, and
 colour. The main click on Grid still toggles the snap on/off. The scroll-wheel
@@ -192,10 +192,14 @@ class MainToolbar(QToolBar):
     def _build_draw(self):
         self.addWidget(QLabel("  Draw: "))
 
-        self._act_boundary = QAction("⬡ Boundary", self)
+        # "Outline" since V5.09 (F418): the app's one word for it, on this
+        # button, the steps above the map and the Overview (src/vocabulary.py).
+        self._act_boundary = QAction("⬡ Outline", self)
         self._act_boundary.setCheckable(True)
-        self._act_boundary.setStatusTip("Draw property boundary polygon")
-        self._act_boundary.setToolTip("Click to add points; click first point (or double-click) to close")
+        self._act_boundary.setStatusTip("Outline your yard, or one bed")
+        self._act_boundary.setToolTip(
+            "Click around your yard, or around one bed. Click the first point\n"
+            "again, or double-click, to finish.")
         self._act_boundary.triggered.connect(self._on_boundary_toggled)
         self.addAction(self._act_boundary)
 
@@ -222,12 +226,12 @@ class MainToolbar(QToolBar):
 
         self._act_select = QAction("⬚ Select", self)
         self._act_select.setCheckable(True)
-        self._act_select.setStatusTip("Drag a box to select plants, structures, boundaries…")
+        self._act_select.setStatusTip(
+            "Drag a box on the map to select what is inside it")
         self._act_select.setToolTip(
-            "Box-select: drag a rectangle on the map to select everything inside\n"
-            "(plants, structures, boundaries). Then drag the\n"
-            "selection to move it, or press Delete. (Shift+drag works any time too.)"
-        )
+            "Drag a box to select what is inside it. Then drag it to move "
+            "it, or press Delete.\n"
+            "Shift+drag works any time.")
         self._act_select.triggered.connect(self._on_select_toggled)
         self.addAction(self._act_select)
 
@@ -243,7 +247,7 @@ class MainToolbar(QToolBar):
 
         # Undo (Ctrl+Z) / Redo (Ctrl+Shift+Z or Ctrl+Y) — reverse / re-apply
         # the last action. Distinct from Cancel, which only aborts the
-        # *current* in-progress drawing operation (e.g. mid-boundary). Held as
+        # *current* in-progress drawing operation (e.g. mid-outline). Held as
         # attributes + disabled initially so set_undo_redo_enabled() can grey
         # them out when the matching stack is empty.
         # Shortcuts live on MainWindow's window-level QActions (built in
@@ -252,7 +256,7 @@ class MainToolbar(QToolBar):
         self._act_undo = QAction("⤺ Undo", self)
         self._act_undo.setStatusTip("Undo the last action (Ctrl+Z)")
         self._act_undo.setToolTip(
-            "Undo the last action — placements, removals, edits, imports and\n"
+            "Undo the last action: placements, removals, edits, imports and\n"
             "overlay toggles (Ctrl+Z)."
         )
         self._act_undo.setEnabled(False)
@@ -269,12 +273,10 @@ class MainToolbar(QToolBar):
         self.addAction(self._act_redo)
 
         act_cancel = QAction("✕ Cancel", self)
-        act_cancel.setStatusTip("Cancel the current in-progress drawing")
+        act_cancel.setStatusTip("Stop drawing or placing (Esc)")
         act_cancel.setToolTip(
-            "Abort the drawing operation in progress (e.g. discards an\n"
-            "unfinished boundary, exits plant-placement mode).\n"
-            "Does not affect already-placed items — use Undo for that."
-        )
+            "Stop what you are drawing or placing (Esc).\n"
+            "What is already on the map stays: Undo takes that back.")
         act_cancel.triggered.connect(self._on_cancel)
         self.addAction(act_cancel)
 
@@ -294,7 +296,7 @@ class MainToolbar(QToolBar):
         self._act_redo.setEnabled(bool(redo))
 
     def _build_view(self):
-        # NOTE: ordering is fixed by spec — Satellite, Boundary,
+        # NOTE: ordering is fixed by spec — Satellite, Outline,
         # Measurement, Grid, Plants, Canopy, Structures.
         bar = self.layers_bar
         bar.addWidget(QLabel("  View: "))
@@ -305,10 +307,15 @@ class MainToolbar(QToolBar):
         self._act_satellite.toggled.connect(self.satellite_toggled)
         bar.addAction(self._act_satellite)
 
-        self._act_boundary_layer = QAction("⬡ Boundary", self)
+        self._act_boundary_layer = QAction("⬡ Outline", self)
         self._act_boundary_layer.setCheckable(True)
         self._act_boundary_layer.setChecked(True)
-        self._act_boundary_layer.setStatusTip("Toggle property boundary visibility")
+        # Every outline since V5.13 (F497): the yard's own, and the line round
+        # each bed and path (html/map/05h-planted-areas.js).
+        self._act_boundary_layer.setStatusTip("Show or hide the outlines")
+        self._act_boundary_layer.setToolTip(
+            "Show or hide the outlines: your yard's, with its lengths, and\n"
+            "the line round each bed, lawn and path. Their colours stay.")
         self._act_boundary_layer.toggled.connect(self.boundary_toggled)
         bar.addAction(self._act_boundary_layer)
 
@@ -365,8 +372,9 @@ class MainToolbar(QToolBar):
 
         self._act_canopy = QAction("🌳 Canopy", self)
         self._act_canopy.setCheckable(True)
-        self._act_canopy.setStatusTip("Show mature canopy spread preview")
-        self._act_canopy.setToolTip("Toggle semi-transparent canopy circles showing mature plant spread")
+        self._act_canopy.setStatusTip("Show how wide each plant grows")
+        self._act_canopy.setToolTip("How wide each plant grows: a dashed ring round it. "
+                                    "Zoom in for the small ones.")
         self._act_canopy.toggled.connect(self.canopy_toggled)
         bar.addAction(self._act_canopy)
 
@@ -398,6 +406,7 @@ class MainToolbar(QToolBar):
     def _on_boundary_toggled(self, checked: bool):
         if checked:
             self._uncheck_except(self._act_boundary)
+            self._act_boundary_layer.setChecked(True)   # to see what is drawn
             self.draw_boundary_requested.emit()
         else:
             self.cancel_draw_requested.emit()
@@ -423,17 +432,16 @@ class MainToolbar(QToolBar):
         else:
             self.cancel_draw_requested.emit()
 
-    def _uncheck_except(self, keep: QAction):
-        for act in [self._act_boundary, self._act_measure, self._act_annotate,
-                    self._act_select]:
+    def _uncheck_except(self, keep: QAction | None):
+        """One tool in the hand, or none: ⬚ Select is a tool too. Two of the
+        lists that said so left it out until V5.13, and it stayed lit after
+        Esc, when a drag moves the map again."""
+        for act in self._draw_group.actions():
             if act is not keep:
                 act.setChecked(False)
 
     def _on_cancel(self):
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
-        self._act_select.setChecked(False)
+        self._uncheck_except(None)
         self.cancel_draw_requested.emit()
 
     def _emit_grid_settings(self, *_):
@@ -443,6 +451,16 @@ class MainToolbar(QToolBar):
         self.grid_settings_changed.emit(payload)
 
     # ── Public helpers ────────────────────────────────────────────────────────
+
+    def say_layers(self):
+        """The whole design has just been drawn again (an undo, an opening): a
+        layer that is off here is off again (V5.13, F513). Its things had come
+        back, with the switch still saying off. The outlines, the measurements
+        and the canopy circles the map keeps count of itself."""
+        for act, told in ((self._act_plants_layer, self.plants_toggled),
+                          (self._act_structures_layer, self.structures_toggled)):
+            if not act.isChecked():
+                told.emit(False)
 
     def activate_boundary_tool(self):
         """Turn on the boundary tool from outside the toolbar (F44 — the
@@ -454,12 +472,8 @@ class MainToolbar(QToolBar):
 
     def reset_draw_buttons(self):
         """Uncheck all drawing buttons (called when a draw operation completes)."""
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
+        self._uncheck_except(None)
 
     def enter_plant_mode(self):
         """Called by plant panel 'Place on Map' — visually deactivate draw buttons."""
-        self._act_boundary.setChecked(False)
-        self._act_measure.setChecked(False)
-        self._act_annotate.setChecked(False)
+        self._uncheck_except(None)

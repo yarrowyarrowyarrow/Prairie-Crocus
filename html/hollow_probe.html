@@ -1,0 +1,156 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:640px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">digging…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// A swale and a rain garden on the map (dev page + the harness behind
+// tests/test_hollows.py, V5.21, F529). It drives the real map.html with mouse
+// events sent to whatever is under each point, as html/plants_first_probe.html
+// does, and reads what is drawn in metres. Results go into document.title.
+
+const LAT = 53.5461, LNG = -113.4938, KY = 111320, KX = KY * Math.cos(LAT * Math.PI / 180);
+const out = {};
+let w, calls = [];
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+const ll = (x, y) => [LAT + y / KY, LNG + x / KX];                 // metres east and north
+const xy = p => [(p.lng - LNG) * KX, (p.lat - LAT) * KY];
+function px(x, y) {
+  const p = w.map.latLngToContainerPoint(ll(x, y)), r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+function fire(type, p, mods) {
+  const el = w.document.elementFromPoint(p.x, p.y);
+  el.dispatchEvent(new w.MouseEvent(type, Object.assign({
+    bubbles: true, cancelable: true, view: w, clientX: p.x, clientY: p.y,
+    button: type === 'contextmenu' ? 2 : 0, detail: 1,
+    buttons: type === 'mousedown' ? 1 : 0 }, mods || {})));
+}
+function click(p) { fire('mousedown', p); fire('mouseup', p); fire('click', p); }
+function menu() {
+  const m = w.document.getElementById('_pd_ctx_menu');
+  return m ? Array.from(m.querySelectorAll('div')).map(d => d.textContent.trim()).filter(t => t) : null;
+}
+async function rightClick(p) { fire('contextmenu', p); await wait(5); const m = menu(); w.hideContextMenu(); return m; }
+// What is said under the pointer, with a browser's outs and overs (html/plants_first_probe.html).
+let last = null;
+async function hover(p) {
+  for (const dx of [1, 0]) {
+    await wait(40);
+    const q = { x: p.x + dx, y: p.y }, el = w.document.elementFromPoint(q.x, q.y);
+    const say = (type, to, from) => to.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, view: w, clientX: q.x, clientY: q.y, relatedTarget: from }));
+    if (last && last !== el) { say('mouseout', last, el); if (el) say('mouseover', el, last); }
+    last = el; fire('mousemove', q);
+  }
+  await wait(5);
+  return Array.from(w.document.querySelectorAll('.leaflet-tooltip')).filter(t => t.innerText.trim()).map(t => t.innerText.replace(/\s*\n\s*/g, ' | '));
+}
+const sent = name => calls.filter(c => c[0] === name).length;
+const flat = layer => { let l = layer.getLatLngs(); while (l.length && Array.isArray(l[0])) l = l[0]; return l.map(xy); };
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const inside = (p, ring) => ring.reduce((c, a, i) => { const b = ring[(i + 1) % ring.length]; return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] ? !c : c; }, false);
+
+// What of a hollow is drawn: its ring, its ticks (from, to), and how near one comes to the next on the screen.
+function hollow(id) {
+  const g = w.hedgerowLayers[id] || w.shapeLayers[id], h = g._hollow, band = h.wideM ? h.layers[0] : h.polygon, ticks = h.wideM ? h.layers[2] : h.layers[0];
+  const ring = flat(band), all = ticks.getLatLngs().map(l => l.map(xy)), marks = h.wideM ? all.slice(2) : all, from = marks.map(m => m[0]);
+  return { ring, sides: h.wideM ? all.slice(0, 2) : [], marks, look: ticks.options, band: band.options, line: h.wideM && h.layers[1].options,
+           gap: Math.min(...from.slice(1).map((p, i) => dist(p, from[i])).filter(d => d > 0.2)) * w._hollowPxPerM() };
+}
+function told(id) {
+  const h = hollow(id), half = h.sides.length ? (dist(h.sides[0][0], h.sides[1][h.sides[1].length - 1])) : 0;
+  return { wide: +half.toFixed(3), ticks: h.marks.length, gap: +h.gap.toFixed(2), sides: h.sides.length,
+           inward: h.marks.every(([, to]) => inside(to, h.ring)), on_edge: h.marks.every(([a]) => h.ring.some((p, i) => { const q = h.ring[(i + 1) % h.ring.length], l = dist(p, q); return l > 1e-6 && Math.abs(dist(a, p) + dist(a, q) - l) < 1e-3; })),
+           stroke: h.look.stroke, colour: h.look.color, fill: h.band.fillOpacity, band_stroke: h.band.stroke, stones: h.line && h.line.weight };
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow).map && w.map.getContainer && typeof w.dressSwale === 'function';
+  for (let i = 0; i < 100 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  w.map._zoomAnimated = w.map._fadeAnimated = false; w.map.options.inertia = false;
+  const zoom = async z => { w.map.setView([LAT, LNG], z, { animate: false }); await wait(30); };
+  await zoom(20);
+  const shape = (id, type, points, more) => w.loadShape(Object.assign({ shape_id: id, shape_type: type, label: '', points,
+    fill_color: '#4caf50', stroke_color: '#2e7d32', fill_opacity: 0.25, dash_array: '', height_m: 0, planted: true, area_m2: 1 }, more));
+  shape('lawn', 'Lawn Area', [ll(-22, -14), ll(22, -14), ll(22, 14), ll(-22, 14)], { planted: false });
+  shape('rain', 'Rain Garden', [ll(4, -3), ll(12, -3), ll(12, 3), ll(4, 3)], { dug: true });
+  shape('bed', 'Garden Bed', [ll(-20, 7), ll(-12, 7), ll(-12, 12), ll(-20, 12)]);
+  const line = (id, width_m, points) => w.loadHedgerow({ hedge_id: id, points, color: '#4fc3f7', width_m, spacing_m: 1, species: '', style: 'swale', kind: 'swale' });
+  line('s1', 2.0, [ll(-18, -8), ll(-10, -8), ll(-4, -4), ll(5, 0)]);
+  line('s2', 0.8, [ll(-18, 4), ll(-2, 4)]);
+
+  out.loaded = { sent: calls.map(c => c[0]), s1: told('s1'), s2: told('s2'), rain: told('rain'), bed: !!w.shapeLayers.bed._hollow, lawn: !!w.shapeLayers.lawn._hollow };
+  for (const z of [17, 19, 22]) { await zoom(z); out['zoom' + z] = { s1: told('s1'), rain: told('rain') }; }
+  await zoom(20);
+
+  // A click on the band, off its line: the line is picked; once more, and its corners come.
+  const off = px(-14, -8.7);
+  click(off); await wait(5);
+  out.click = { picked: w.selectedItems.map(s => s.kind + ':' + s.id), look: told('s1'), lawn_opened: w.shapeEditId };
+  click(off); await wait(5);
+  out.click.corners = w._lineHandles.length;
+  // A corner dragged: the band and its ticks go with it, and Python hears once.
+  calls = [];
+  const h = w._lineHandles[0], was = hollow('s1').ring[0];
+  h.setLatLng(ll(-18, -11)); h.fire('drag'); await wait(5);
+  out.dragged = Object.assign(told('s1'), { moved: +dist(was, hollow('s1').ring[0]).toFixed(2), sent: sent('onLineGeomChanged') });
+  h.fire('dragend'); await wait(5);
+  out.dropped = Object.assign(told('s1'), { sent: sent('onLineGeomChanged'), first: flat(w.hedgerowLayers.s1._lineMain)[0].map(v => +v.toFixed(2)) });
+  w.exitLineCorners(); w.selectedItems = []; w._refreshSelectionVisuals(); calls = [];
+  out.menu = { band: await rightClick(px(-7, -5.4)), lawn: await rightClick(px(15, 9)) };
+  // A plant that stands in it answers first.
+  w.placePlantMarker(1, 'Smooth Aster', ...ll(-6, 4.2), 0.4, 'herb', null, '', '');
+  await wait(40); calls = []; click(px(-6, 4.2)); await wait(20);
+  out.plant = { told: sent('onPlantMarkerClick'), picked: w.selectedItems.length, menu: await rightClick(px(-6, 4.2)) };
+  w.dropPick();
+  // And with a plant on the map, whose canvas lies over all of it, the band still answers.
+  out.plant.says = await hover(px(-6, 4.2));
+  out.under = { says: await hover(px(-14, 4.3)), rain: await hover(px(8, 1)), open: await hover(px(-21, -13)) };
+  click(px(-14, 4.3)); await wait(5); out.under.picked = w.selectedItems.map(s => s.kind + ':' + s.id);
+  w.dropPick(); w.selectedItems = []; w._refreshSelectionVisuals();
+
+  // A rain garden's corner dragged as its own edit does it, and the swale moved with the selection.
+  const poly = w.shapeLayers.rain._hollow.polygon;
+  poly.setLatLngs([ll(4, -3), ll(16, -3), ll(16, 3), ll(4, 3)]);
+  out.rain_dragged = told('rain');
+  const flipped = [ll(4, -3), ll(4, 3), ll(16, 3), ll(16, -3)];
+  poly.setLatLngs(flipped); out.rain_clockwise = told('rain');
+
+  // View > Outline: the lines go, the colour stays; and over the photograph the edge is lighter.
+  w.setBoundaryVisible(false); out.outline_off = { s1: told('s1'), rain: told('rain') };
+  w.setBoundaryVisible(true); out.outline_on = { s1: told('s1'), rain: told('rain') };
+  w.setSatelliteVisible(true); out.photo = { s1: told('s1').colour, rain: told('rain').colour };
+  w.setSatelliteVisible(false); out.plain = { s1: told('s1').colour, rain: told('rain').colour };
+
+  // A deck across the swale is its footbridge: solid, and over the band however large it is.
+  const deck = async (id, points) => { shape(id, 'Patio / Deck', points, { kind: 'deck', planted: false, fill_color: '#a1887f', stroke_color: '#6d4c41', fill_opacity: 0.4 }); await wait(20); };
+  const poly2 = id => w._getShapePolygon(id), solid = id => poly2(id).options.fillOpacity;
+  const above = (id, line) => w.hedgerowLayers[line]._hollow.layers.every(l => !!(l._path.compareDocumentPosition(poly2(id)._path) & 4));
+  await deck('bridge', [ll(-14.8, -13), ll(-13.2, -13), ll(-13.2, -8), ll(-14.8, -8)]);           // s1's first corner went to y -11
+  await deck('terrace', [ll(16, 8), ll(20, 8), ll(20, 12), ll(16, 12)]);
+  await deck('wide', [ll(-11, 1), ll(-3, 1), ll(-3, 7), ll(-11, 7)]);                              // 48 m² over a swale of 13
+  await deck('walk', [ll(9, 1), ll(10.5, 1), ll(10.5, 2.5), ll(9, 2.5)]);                          // inside the rain garden
+  const now = () => ({ bridge: solid('bridge'), terrace: solid('terrace'), wide: solid('wide'), walk: solid('walk') });
+  out.decks = { laid: now(), above: [above('bridge', 's1'), above('wide', 's2')], sent: 0 };
+  const course = flat(w.hedgerowLayers.s1._lineMain).map(p => ll(...p));
+  w.hedgerowLayers.s1._lineMain.setLatLngs(course.map(p => [p[0], p[1] - 40 / KX]));               // the swale dragged off to the west
+  out.decks.away = now();
+  w.hedgerowLayers.s1._lineMain.setLatLngs(course); out.decks.back = now();
+  poly2('bridge')._shape.points = [ll(-20, -13), ll(-18.6, -13), ll(-18.6, -12.4), ll(-20, -12.4)]; // the deck dragged to its end, and off it
+  poly2('bridge').setLatLngs(poly2('bridge')._shape.points); w._refreshShapeReadout(poly2('bridge')); await wait(20);
+  out.decks.moved = now();
+  ['bridge', 'terrace', 'wide', 'walk'].forEach(id => w.undoCustomShapeById(id)); await wait(20);
+
+  // Taken away, nothing of it is left.
+  const paths = () => w.document.querySelectorAll('.leaflet-areas-pane path, .leaflet-pane path').length, before = paths();
+  w.removeLineById('s2'); out.removed = { gone: before - paths(), kept: !!w.hedgerowLayers.s2 };
+  document.title = 'MEASURED ' + JSON.stringify(out);
+  document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+}
+run().catch(e => { document.title = 'MEASURED ' + JSON.stringify({ error: String(e && e.stack || e) }); });
+</script></body></html>

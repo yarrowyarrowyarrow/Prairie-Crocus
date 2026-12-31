@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -92,11 +93,19 @@ def _state(plant, lat, lng, year):
     return {"height_m": h * f, "canopy_m": h * 0.8 * f}
 
 
+#: Each animal's months (``what_it_feeds.animal_seasons``' shape) and the
+#: birds whose season was read off records: the waxwing's is a draft.
+_SEASONS = {10: frozenset(range(1, 13)), 11: frozenset({4, 5, 6, 7, 8, 9}),
+            12: frozenset({6, 7, 8, 9})}
+
+
 def _build(**kw):
     kw.setdefault("get_plant", _get_plant)
     kw.setdefault("fauna_edges", _edges)
     kw.setdefault("fauna_attrs", _attrs)
     kw.setdefault("plant_3d_state", _state)
+    kw.setdefault("seasons", _SEASONS)
+    kw.setdefault("checked", frozenset())
     return build_dossier(kw.pop("scene"), **kw)
 
 
@@ -211,22 +220,129 @@ class PlantEntryTest(unittest.TestCase):
         self.assertIn("High toxicity to pets", e["safety"])
         self.assertIn("Low toxicity to people", e["safety"])
         self.assertFalse(any("not assessed" in s for s in e["safety"]))
+        self.assertFalse(any("poisonous" in s for s in e["safety"]))
 
     def test_prices_are_labelled_estimates(self):
         e = _build(scene=_scene(1))["plants"]["1"]
         self.assertIn("estimate", e["sourcing"]["price"])
 
-    def test_timeline_uses_the_growth_module_and_marks_the_scene_year(self):
+    def test_timeline_uses_the_growth_module(self):
         e = _build(scene=_scene(1, year=5))["plants"]["1"]
         self.assertEqual([r["year"] for r in e["timeline"]], list(TIMELINE_YEARS))
         self.assertTrue(all(r["height_m"] > 0 for r in e["timeline"]))
-        now = [r for r in e["timeline"] if r["now"]]
-        self.assertEqual([r["year"] for r in now], [5])
+
+    def test_the_cards_are_the_same_in_every_year(self):
+        """The viewer marks the year's row from the scene (V4.45, F383), so
+        a window keeps one set of cards while the same plants stand: the
+        card was built again at every step of the Year slider for the one
+        flag it read of the year."""
+        cards = [_build(scene=_scene(1, year=y)) for y in (0, 1, 5, 25)]
+        for c in cards[1:]:
+            self.assertEqual(c, cards[0])
+        self.assertTrue(all(set(r) == {"year", "height_m", "canopy_m"}
+                            for r in cards[0]["plants"]["1"]["timeline"]))
 
     def test_badges_come_from_the_shared_ecological_role_module(self):
         e = _build(scene=_scene(2))["plants"]["2"]
         self.assertIn("Hosts 1 caterpillar", e["badges"])
         self.assertIn("Specialist host", e["badges"])
+
+
+class _Records:
+    """A stand-in for a pack's animal counts (``fauna_fit.Records``): the
+    band of each named animal, every other one too thinly recorded to tell."""
+    key = "edmonton"
+
+    def __init__(self, **bands):
+        self.bands = bands
+
+    def band(self, name):
+        return self.bands.get(name, "unrecorded")
+
+
+_EDMONTON = {"lat": 53.5461, "lng": -113.4938}
+
+
+class TheCardOpensOnThePlantTest(unittest.TestCase):
+    """F320 (V4.01), the owner's notes: "When a plant is selected I'd like the
+    'more about this plant' drop down to come first. I'd like this to be
+    revised to include useful information." and "AB and SK native can be
+    dropped as this app is focused on Edmonton now." """
+
+    def _entry(self, pid, origin=None, **kw):
+        scene = _scene(1, 2)
+        if origin:
+            scene["origin"] = origin
+        return _build(scene=scene, **kw)["plants"][str(pid)]
+
+    def test_native_is_the_designs_words_not_the_catalogues_provinces(self):
+        saskatoon = self._entry(1, _EDMONTON)
+        milkweed = self._entry(2, _EDMONTON)
+        self.assertEqual(saskatoon["native"], "native around Edmonton")
+        self.assertEqual(milkweed["native"], "not native around Edmonton")
+        self.assertNotIn("AB", saskatoon["native"] + milkweed["native"])
+
+    def test_about_speaks_in_the_plant_pages_words(self):
+        """One source: the card's lines are what ``plant_page_sections``
+        says about the same fields, so the card and the page cannot drift."""
+        from src.plant_page_sections import growing_words, size_words
+        e = self._entry(1, _EDMONTON)
+        self.assertIn(size_words(e), e["about"])
+        self.assertEqual(e["about"][-1], growing_words(e))
+        self.assertEqual(growing_words(e), "Full sun. Dry soil.")
+        self.assertTrue(size_words(e).startswith(
+            "Grows to 4 m tall in about 5 years."), size_words(e))
+        self.assertNotIn("A prairie keystone.", json.dumps(e["about"]))
+
+    def test_about_says_the_colour_in_words_never_the_hex(self):
+        plant = dict(_PLANTS[1], flower_colours="white")
+        e = self._entry(1, _EDMONTON,
+                        get_plant=lambda pid: plant if pid == 1 else _get_plant(pid))
+        self.assertTrue(e["about"][0].startswith("White flowers"), e["about"])
+        self.assertNotIn("#", " ".join(e["about"]))
+
+    def test_the_sentences_the_badges_and_the_list_count_the_same_animals(self):
+        """Fireweed's card said its flowers fed 120 kinds over a list of 142,
+        and "Hosts 6 caterpillars" over "the caterpillars of 5": the list and
+        the badges counted every record, the sentences only the animals
+        recorded near the yard or too thinly recorded to tell (F190)."""
+        far = _Records(**{"Danaus plexippus": "elsewhere"})
+        with unittest.mock.patch("src.scene_dossier.yard_records",
+                                 return_value=far):
+            e = self._entry(2, _EDMONTON)
+        self.assertEqual([u["name"] for u in e["users"]], ["Bumble Bee"])
+        self.assertEqual([u["name"] for u in e["elsewhere_users"]], ["Monarch"])
+        self.assertEqual(e["place"], "Edmonton")
+        self.assertEqual(e["does"],
+                         ["Its flowers are recorded as food for 1 bee."])
+        self.assertNotIn("Hosts 1 caterpillar", e["badges"])
+        self.assertNotIn("Specialist host", e["badges"])
+        # Pulling it loses no animal the card counts.
+        self.assertEqual(e["only_source"], [])
+
+    def test_a_caterpillar_badge_and_its_sentence_agree(self):
+        edges = _EDGES + [{"plant_id": 2, "id": 13, "common_name": "Queen",
+                           "scientific_name": "Danaus gilippus",
+                           "taxon": "lepidoptera",
+                           "relationship": "larval_host",
+                           "specificity": "specialist"}]
+        far = _Records(**{"Danaus gilippus": "stray"})
+        with unittest.mock.patch("src.scene_dossier.yard_records",
+                                 return_value=far):
+            e = self._entry(2, _EDMONTON, fauna_edges=lambda pids: [
+                dict(r) for r in edges if r["plant_id"] in pids])
+        self.assertIn("Hosts 1 caterpillar", e["badges"])
+        self.assertIn("Its leaves are recorded as food for the caterpillars "
+                      "of 1 butterfly or moth.", e["does"])
+        self.assertEqual([u["name"] for u in e["elsewhere_users"]], ["Queen"])
+
+    def test_without_a_pack_every_animal_counts(self):
+        with unittest.mock.patch("src.scene_dossier.yard_records",
+                                 return_value=None):
+            e = self._entry(2)
+        self.assertEqual(e["elsewhere_users"], [])
+        self.assertEqual(e["place"], "")
+        self.assertEqual(len(e["users"]), 2)
 
 
 class FaunaEntryTest(unittest.TestCase):
@@ -272,6 +388,44 @@ class FaunaEntryTest(unittest.TestCase):
         self.assertEqual(d["fauna"]["Monarch"]["elsewhere_total"], 5)
         self.assertEqual(d["plantable"], [8])
         self.assertNotIn("elsewhere", _build(scene=_scene(2))["fauna"]["Monarch"])
+
+    def test_the_designs_window_names_what_would_feed_it(self):
+        """V4.09 (F335): with ``plant_would`` each animal's gap months name
+        the natives that would feed it then, the names once, and those
+        plants are the ones Plant one may offer."""
+        calls = []
+
+        def plans(fids, pids, **kw):
+            calls.append(kw)
+            return {12: {"elsewhere": [], "elsewhere_total": 0,
+                         "gaps": [4, 9], "would": {4: [7], 9: [7, 8]},
+                         "would_names": {7: "Pussy Willow", 8: ""}}}
+        d = _build(scene=dict(_scene(2), origin={"lat": 53.5461,
+                                                 "lng": -113.4938}),
+                   animal_plans=plans, plant_would=True)
+        self.assertEqual(calls[0]["would"], 3)
+        self.assertTrue(callable(calls[0]["counts_native"]),
+                        "the design's own rule")
+        monarch = d["fauna"]["Monarch"]
+        self.assertEqual(monarch["gaps"], [4, 9])
+        self.assertEqual(monarch["would"], {"4": [7], "9": [7]},
+                         "a plant with no name is not named")
+        self.assertEqual(d["would_names"], {"7": "Pussy Willow"})
+        self.assertEqual(d["plantable"], [7])
+        json.loads(json.dumps(d))
+
+    def test_without_it_nothing_is_asked_or_sent(self):
+        calls = []
+
+        def plans(fids, pids, **kw):
+            calls.append(kw)
+            return {12: {"elsewhere": [], "gaps": [4],
+                         "would": {4: [7]}, "would_names": {7: "Pussy Willow"}}}
+        d = _build(scene=_scene(2), animal_plans=plans)
+        self.assertNotIn("would", calls[0])
+        self.assertNotIn("gaps", d["fauna"]["Monarch"])
+        self.assertNotIn("would_names", d)
+        self.assertNotIn("plantable", d)
 
     def test_the_reach_counts_food_once_and_not_shelter(self):
         edges = _EDGES + [{"plant_id": 1, "id": 30, "common_name": "Robin",
@@ -399,6 +553,35 @@ class PhotoTest(unittest.TestCase):
             self.assertEqual(entry["photo"]["key"], image_cache.cache_key(url))
         finally:
             image_cache.get_cached_image = real
+
+
+class TheMonthsTest(unittest.TestCase):
+    """V4.08 (F322): each card carries its rows of months
+    (``src/card_months.py``), which the page draws as buttons that open a
+    month; their words and rules are ``tests/test_card_months.py``'s."""
+
+    def test_a_plant_carries_its_flower_and_fruit_months(self):
+        e = _build(scene=_scene(1))["plants"]["1"]
+        self.assertEqual([(r["row"], r["months"]) for r in e["year"]],
+                         [("bloom", [5, 6]), ("fruit", [7, 8])])
+        self.assertEqual([r["color"] for r in e["year"]], ["#ffffff", "#4b2e63"])
+
+    def test_an_animal_carries_its_own_season(self):
+        f = _build(scene=_scene(1, 2))["fauna"]
+        self.assertEqual(f["Bumble Bee"]["year"], [
+            {"row": "flying", "words": "flying · Apr–Sep",
+             "months": [4, 5, 6, 7, 8, 9], "color": "#9ad0e8"}])
+        self.assertEqual(f["Monarch"]["year"][0]["words"], "flying · Jun–Sep")
+        self.assertEqual(f["Cedar Waxwing"]["year"][0]["words"],
+                         "here all year · a draft, not checked yet")
+
+    def test_a_bird_read_off_records_is_not_a_draft(self):
+        f = _build(scene=_scene(1), checked=frozenset({10}))["fauna"]
+        self.assertEqual(f["Cedar Waxwing"]["year"][0]["words"], "here all year")
+
+    def test_no_season_recorded_draws_no_row(self):
+        f = _build(scene=_scene(1, 2), seasons={})["fauna"]
+        self.assertEqual({n: e["year"] for n, e in f.items()}, {n: [] for n in f})
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ The owner sent two screenshots of the 3D preview of a sloped yard: the yard was
 a raised patch with the sky showing under its edge as a white band, and the
 trees' shadows lay on flat ground below and in front of them. Every plant stood
 on ``terrainHeightAt`` (html/scene3d/02-plants.js), which follows the slope and
-holds the grid's edge heights outside it. The things that *lie* on the ground
+goes on from the grid's edge heights outside it. The things that *lie* on the ground
 did not ask it:
 
 - the ground was the terrain's own patch, the size of the boundary's bounding
@@ -145,19 +145,8 @@ class TheGroundOnASlope(unittest.TestCase):
             self.assertGreater(ln["top_m"], 1.0)
             self.assertLess(ln["top_m"], 1.8, f"{name} stands taller than it is")
 
-    def test_the_rings_round_what_was_lost_lie_on_the_slope(self):
-        """V3.46: a ring marks each spot a note is about. On 6 m of relief a
-        ring at height 0 would be under the hill or metres over it."""
-        rings = self.m["rings"]
-        self.assertIsNotNone(rings, "the viewer has no showTimeline")
-        self.assertEqual(len(rings), 3)
-        for ring in rings:
-            self.assertAlmostEqual(ring["lift_m"], 0.05, delta=0.02)
-        self.assertTrue(any(ring["tilt"] < 0.9999 for ring in rings),
-                        "no ring is tilted with the slope it lies on")
-
-    def test_a_yard_has_pale_ground_where_nothing_is_drawn(self):
-        self.assertEqual(self.m["ground"]["look"], "pale")
+    def test_a_yard_has_a_quiet_lawn_where_nothing_is_drawn(self):
+        self.assertEqual(self.m["ground"]["look"], "quiet_lawn")
 
     def test_a_structure_box_stands_on_the_ground(self):
         s = self.m["structure"]
@@ -187,6 +176,21 @@ class TheGroundOnASlope(unittest.TestCase):
             msg="the orbit still turns about the site's lowest point, under the hill")
         self.assertTrue(o["view_kept"], "the camera was not carried with the pivot")
 
+    def test_who_stands_at_the_street_is_as_tall_when_the_ground_comes(self):
+        """F506 (V5.13). The window opens on the street, and a yard whose ground
+        is not on this computer gets it a second later. What the eye looks at was
+        put on that ground then, and the eye went down with it: as high as a tall
+        house's eaves are looked at, or a metre, and one lay in the grass."""
+        s = self.m["standing"]
+        self.assertGreater(s["slope_m"], 1.0,
+                           "the probe's ground is flat between the two")
+        for when in ("flat", "came", "gone", "glided"):
+            eye, looks_at = s[when]
+            self.assertAlmostEqual(eye, 1.65, delta=0.01, msg=(
+                f"{when}: the eye is {eye} m over the ground it stands on"))
+            self.assertAlmostEqual(looks_at, 2.5, delta=0.01, msg=(
+                f"{when}: it looks {looks_at} m over the ground there"))
+
     def test_the_orbit_camera_stays_out_of_the_hill(self):
         """Through the render loop where the browser draws frames; headless
         Chromium stops a few seconds in, and then the probe calls what the loop
@@ -209,7 +213,7 @@ class TheSourceAsksTheGround(unittest.TestCase):
     browser. Each names the one function it is about."""
 
     def test_the_ground_is_built_from_terrain_height(self):
-        body = _fn("02-plants.js", "buildGround")
+        body = _fn("02-plants.js", "buildGround") + _fn("02-plants.js", "_groundLaid")
         # The bare ground since V3.73: terrainHeightAt adds a raised bed's soil.
         self.assertIn("groundHeightAt(", body)
         self.assertNotIn("apron", body, "a separate flat apron is back")

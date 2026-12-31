@@ -23,10 +23,9 @@ from typing import Optional
 
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QSplitter,
-    QStatusBar, QLabel, QMessageBox, QFileDialog, QSizePolicy,
-    QTabWidget, QDialog,
+    QMessageBox, QTabWidget, QDialog,
 )
-from PyQt6.QtCore import Qt, QTimer, QThread, QEvent
+from PyQt6.QtCore import Qt, QTimer, QEvent
 from PyQt6.QtGui import QAction, QKeySequence, QShortcut
 
 from src.map_widget       import MapWidget
@@ -39,7 +38,6 @@ from src.planning_panel   import PlanningPanel
 from src.learn_panel      import LearnPanel
 from src.site_panel       import SitePanel
 from src.toolbar          import MainToolbar
-from src.climate          import zone_label
 from src.collapsible_panel import CollapsibleSidebar
 import src.project as project_io
 from src.controllers.update_flow import UpdateFlowController
@@ -49,16 +47,15 @@ from src.controllers.map_events import MapEventRouter
 from src.controllers.generation import GenerationController
 from src.controllers.area_fill_controller import AreaFillController
 from src.project_store import ProjectStore
-from src import accessible_names, data_sources_flow, feedback_flow, keyboard_help, tree_edit_flow
-from src import selection_move, tree_details
+from src import accessible_names, address_flow, data_sources_flow, drawing_flow
+from src import feedback_flow, keyboard_help, tree_edit_flow
+from src import area_details, selection_move, tree_details
 from src import indicator_style, target_size
-from src import month_tasks, onboarding_flow, start_flow
+from src import month_tasks, onboarding_flow, start_flow, status_line
 from src.yard_overview import bed_area_m2
-from src.elided_label import ElidedLabel
-from src.scene3d_window import (open_3d_view as _open_3d_view,
-                                tools_hook as _scene3d_tools_hook)
+from src.scene3d_window import open_3d_view as _open_3d_view
 from src.ui_style import APP_STYLE as _APP_STYLE
-from src.controllers import split_view as _split_view
+from src import scene3d_dock as _scene3d_dock
 from src.reference_ecosystem_window import (
     open_reference_ecosystem as _open_reference_ecosystem)
 from src.snapshot_window import open_snapshot_view as _open_snapshot_view
@@ -139,8 +136,7 @@ class MainWindow(QMainWindow):
         # mix of multiple plant communities).
         self._pending_community_pattern_mix: list[dict] | None = None
 
-        # Edmonton offline download thread/worker (None when idle)
-        self._dl_thread: Optional[QThread] = None
+        # Edmonton offline download worker (None when idle)
         self._dl_worker = None
 
         # Per-concern controllers (Chunk 5 of the strengthening roadmap).
@@ -225,9 +221,9 @@ class MainWindow(QMainWindow):
         for page, label in side_panel_layout.arrange(self):
             self._side_tabs.addTab(page, label)
         # Side panel width. 320 px is a modest floor (the five labels need
-        # about 270 in DejaVu Sans); drag the splitter (max 480) for more.
+        # about 270 in DejaVu Sans); drag the splitter (max 760) for more.
         self._side_tabs.setMinimumWidth(320)
-        self._side_tabs.setMaximumWidth(480)
+        self._side_tabs.setMaximumWidth(760)
         # Stretch the tabs to fill the whole tab strip (no empty gap to the
         # right of "Learn"); elide right on overflow instead of clipping.
         self._side_tabs.tabBar().setUsesScrollButtons(False)
@@ -291,29 +287,11 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(self._splitter)
 
-        # Status bar labels
-        self._sb_coords  = QLabel("Lat: — , Lng: —")
-        self._sb_zone    = QLabel("Zone: —")
-        self._sb_mode    = QLabel("Mode: Ready")
-
-        self._sb_coords.setMinimumWidth(220)
-        self._sb_zone.setMinimumWidth(100)
-
-        # This month's jobs for the design's own plants, or nothing (V3.19,
-        # QF-12): src/month_tasks.py, refreshed wherever the plants change.
-        # Cut to fit rather than widening the window (src/elided_label.py).
-        self._sb_tasks = ElidedLabel("")
-        self._sb_tasks.setStyleSheet("color: #a5d6a7; font-size: 12px;")
+        # The status bar (src/status_line.py), and in it this month's jobs for
+        # the design's own plants, or nothing (V3.19, QF-12): src/month_tasks.py,
+        # refreshed wherever the plants change.
+        self.setStatusBar(status_line.build(self))
         month_tasks.refresh(self)
-
-        sb = QStatusBar(self)
-        sb.addWidget(self._sb_coords)
-        sb.addWidget(_vsep())
-        sb.addWidget(self._sb_zone)
-        sb.addWidget(_vsep())
-        sb.addWidget(self._sb_tasks, 1)
-        sb.addPermanentWidget(self._sb_mode)
-        self.setStatusBar(sb)
 
         # Menu bar
         self._build_menu()
@@ -454,30 +432,26 @@ class MainWindow(QMainWindow):
 
         act_shopping = file_menu.addAction("Export Planting &Plan…")
         act_shopping.setStatusTip(
-            "Export a buy-it / plant-it planting plan — quantities, cost, spacing, "
-            "and a phased planting schedule, grouped by Alberta nursery source")
+            "Save what to buy, how far apart to plant it, and when, as "
+            "text")
         act_shopping.triggered.connect(self._on_export_shopping_list)
 
-        # Name what is in it. "Export as a presentation-quality PDF" told the
-        # user nothing about the numbered planting map, the key, the scale bar
-        # or the north arrow on page 4 — a tester asked for "a printable 2-D map
-        # of a design with legend" that had shipped in V2.31 and was simply
-        # unfindable (V2.37).
-        act_pdf = file_menu.addAction("Export &PDF (plan + planting map)…")
+        # Name what is in it: under "Export as a presentation-quality PDF" a
+        # tester could not find the "printable 2-D map of a design with legend"
+        # that they asked for, and that it was (V2.37).
+        act_pdf = file_menu.addAction("Pr&int the Plan (PDF)…")
+        act_pdf.setShortcut("Ctrl+P")
         act_pdf.setStatusTip(
-            "Export the whole design as a PDF — site prep, buy list, and a "
-            "numbered planting map drawn to scale with a key, scale bar and "
-            "north arrow")
+            "What to buy, a drawing of every bed, and each year's work")
         act_pdf.triggered.connect(self._on_export_pdf)
 
         # F92 — the order file. The PDF is what a client reads; this is what a
-        # nursery is sent. Beside Export PDF because it is the same act (getting
+        # nursery is sent. Beside the PDF because it is the same act (getting
         # the design out of the app) aimed at a different reader.
         act_order = file_menu.addAction("Export &order file (CSV)…")
         act_order.setStatusTip(
-            "Export the buy list as a spreadsheet grouped by where you can get "
-            "each plant — botanical names, quantities and price ranges, "
-            "numbered to match the planting map")
+            "Save the buy list as a spreadsheet, by where to get each "
+            "plant")
         act_order.triggered.connect(self._on_export_order_file)
 
         file_menu.addSeparator()
@@ -500,7 +474,7 @@ class MainWindow(QMainWindow):
         self._act_show_sidebar.setChecked(True)
         self._act_show_sidebar.setShortcut("Ctrl+\\")
         self._act_show_sidebar.setStatusTip(
-            "Toggle the right-hand panel (Site / Plants / Analysis / …)"
+            "Show or hide the side panel"
         )
         self._act_show_sidebar.triggered.connect(self._on_toggle_sidebar)
 
@@ -520,41 +494,34 @@ class MainWindow(QMainWindow):
 
         view_menu.addSeparator()
 
-        # V2.44: both views of the design at once — the map answers *where*,
-        # the 3D answers *what it will be like*, and until now answering one
-        # meant losing sight of the other. Lambda → controller shim, so this
-        # costs MainWindow no methods (src/controllers/split_view.py).
-        self._act_split = view_menu.addAction("S&plit view (map + 3D)")
-        self._act_split.setObjectName("view_split")
-        self._act_split.setCheckable(True)
-        self._act_split.setShortcut("Ctrl+Shift+3")
-        self._act_split.setStatusTip(
-            "Show the 3D scene under the map and keep the two in step — edit "
-            "in either one")
-        self._act_split.triggered.connect(
-            lambda checked: _split_view.toggle(self, checked))
+        # Both views of the design at once (V2.44's split view; since V4.04
+        # the 3D window itself, beside the map: src/scene3d_dock.py). A
+        # lambda, so it costs MainWindow no methods.
+        self._act_beside = view_menu.addAction("3D &Beside the Map")
+        self._act_beside.setObjectName("view_beside_map")
+        self._act_beside.setCheckable(True)
+        self._act_beside.setShortcut("Ctrl+Shift+3")
+        self._act_beside.setStatusTip(
+            "Show the 3D view next to the map")
+        self._act_beside.triggered.connect(
+            lambda checked: _scene3d_dock.toggle(self, checked))
 
         act_3d = view_menu.addAction("&3D Preview…")
 
         act_3d.setObjectName("view_3d_preview")
         act_3d.setStatusTip(
-            "Open the 3D view of this design — growth timeline, sun "
-            "shadows, terrain"
+            "See this design in 3D"
         )
         # Lambda (not a MainWindow method) on purpose: the window manages
         # itself in src/scene3d_window.py and the architecture guard's
         # method ceiling stays meaningful.
         act_3d.triggered.connect(lambda: _open_3d_view(self))
-        # What the Advanced tools switch tells its state for the 3D window,
-        # which does not exist until it is opened (V3.44).
-        self.scene3d_tools = _scene3d_tools_hook(self)
 
         act_reference = view_menu.addAction("Walk a &Wild Landscape…")
 
         act_reference.setObjectName("view_wild_landscape")
         act_reference.setStatusTip(
-            "Walk the natural community your ecoregion is reaching toward — "
-            "the reference target for this design (F50)"
+            "Walk through a wild place like the ones near you"
         )
         # Lambda (not a MainWindow method): the window lives in
         # src/reference_ecosystem_window.py, off MainWindow's method ledger.
@@ -565,8 +532,7 @@ class MainWindow(QMainWindow):
 
         act_snapshots.setObjectName("view_growth_snapshots")
         act_snapshots.setStatusTip(
-            "See this design side by side as it grows, from year 1 on — "
-            "watch the plants grow and fill in over time"
+            "See this design side by side as it grows"
         )
         # Lambda for the same reason as 3D Preview: the window lives in
         # src/snapshot_window.py, off MainWindow's method ledger.
@@ -621,8 +587,7 @@ class MainWindow(QMainWindow):
 
         act_example = help_menu.addAction("Open the &Example Design")
         act_example.setStatusTip(
-            "Open a worked front-yard lawn conversion — a finished design to "
-            "score, walk in 3D, and take apart")
+            "Open a finished front yard to look round and change")
         act_example.triggered.connect(
             lambda: onboarding_flow.open_example(self))
 
@@ -649,8 +614,7 @@ class MainWindow(QMainWindow):
         # see where it came from without cloning the repository.
         act_sources = help_menu.addAction("Where This &Data Came From…")
         act_sources.setStatusTip(
-            "The works the plant and wildlife data cites, how confident each "
-            "relationship is, and how the photographs are licensed")
+            "Where the plant and animal records and the photographs come from")
         act_sources.triggered.connect(
             lambda: data_sources_flow.show_data_sources(self))
 
@@ -658,17 +622,12 @@ class MainWindow(QMainWindow):
 
         act_about = help_menu.addAction(f"&About / Version: {version_disp}")
         act_about.setStatusTip(
-            "Show the current Prairie Crocus version, schema version, and "
-            "git commit hash"
+            "Show which version this is"
         )
         act_about.triggered.connect(self._on_about)
 
         act_update = help_menu.addAction("Check for &Updates…")
-        act_update.setStatusTip("One-click update to the newest version: "
-                                "switches a source install to the latest "
-                                "V-branch in place, or downloads and installs "
-                                "the newest release on packaged (.dmg/.exe) "
-                                "installs")
+        act_update.setStatusTip("Get the newest version")
         act_update.triggered.connect(self._on_check_for_updates)
 
     # ── Signal wiring ─────────────────────────────────────────────────────────
@@ -803,6 +762,8 @@ class MainWindow(QMainWindow):
             lambda *a: tree_edit_flow.on_existing_feature_foliage(self, *a))
         b.existing_tree_details.connect(                # V3.81, F276
             lambda *a: tree_details.open_for(self, *a))
+        b.area_details.connect(                         # V5.22, F534
+            lambda shape_id: area_details.open_for(self, shape_id))
         from src import yard_pattern_flow               # V3.82, F290
         b.yard_pattern_placed.connect(
             lambda payload: yard_pattern_flow.on_placed(self, payload))
@@ -810,6 +771,7 @@ class MainWindow(QMainWindow):
             lambda spec: yard_pattern_flow.arm_fill(self, spec))
         from src import runoff_flow                     # V3.83, F281
         runoff_flow.install(self, b)
+        drawing_flow.install(self)      # Ctrl+Z takes back a corner (V5.13)
         b.structure_turned.connect(                     # V3.72: an object turned
             lambda *a: tree_edit_flow.on_structure_turned(self, *a))
         b.hedgerow_complete.connect(self._on_hedgerow_complete)
@@ -909,44 +871,12 @@ class MainWindow(QMainWindow):
         self.site_panel.site_photo_clear_requested.connect(
             lambda: site_photo_flow.clear_site_photo(self))
 
-        self.analysis_panel.wind_requested.connect(self._on_wind_requested)
-        self.analysis_panel.wind_cleared.connect(self.map_widget.clear_wind_overlay)
-        # The sun path's, the wind overlay's and the relationship web's
-        # switches are offered only while their overlay is drawn (V3.19,
-        # QF-19; MainWindow is at its method ceiling).
-        from src import overlay_switches
+        # Switches offered only while their overlay is drawn (V3.19, QF-19), the
+        # Wind page's (V1.68, V5.13), and one picture of the ground at a time.
+        from src import ground_picture, overlay_switches, wind_shadow_flow
         overlay_switches.install(self)
-        # Straight to the controller (MainWindow is at its method ceiling).
-        self.analysis_panel.wind_data_requested.connect(
-            self._map_events._on_fetch_wind_requested)
-        # Live wind shadow (V1.68) — wired straight to the flow module (both
-        # MainWindow and the map-events controller are at their guard ceilings).
-        from src import wind_shadow_flow
-        # Toggle + committed-angle go through checkpointed controller handlers
-        # so they're undoable; the live scrub stays a direct (non-undoable) call.
-        self.analysis_panel.wind_shadow_toggled.connect(
-            self._map_events._on_wind_shadow_toggled)
-        self.analysis_panel.wind_angle_changed_live.connect(
-            lambda d: wind_shadow_flow.on_angle_live(self, d))
-        self.analysis_panel.wind_shadow_commit.connect(
-            self._map_events._on_wind_angle_commit)
-        # Snow-catch overlay (Step 3) — winter drifts in the lee of windbreaks;
-        # straight to the flow module (MainWindow is at its method ceiling).
-        from src import snow_microsite_flow
-        self.analysis_panel.snow_catch_toggled.connect(
-            lambda on: snow_microsite_flow.enable(self, on))
-        # Extra slot on the existing plant-move signals → rebuild the shelter +
-        # the snow-catch zones (both depend on where the sheltering plants are).
-        b.plant_moved.connect(lambda *a: wind_shadow_flow.on_plants_changed(self))
-        b.plant_group_moved.connect(
-            lambda *a: wind_shadow_flow.on_plants_changed(self))
-        b.selection_moved.connect(
-            lambda *a: wind_shadow_flow.on_plants_changed(self))
-        b.plant_moved.connect(lambda *a: snow_microsite_flow.on_plants_changed(self))
-        b.plant_group_moved.connect(
-            lambda *a: snow_microsite_flow.on_plants_changed(self))
-        b.selection_moved.connect(
-            lambda *a: snow_microsite_flow.on_plants_changed(self))
+        wind_shadow_flow.install(self)
+        ground_picture.install(self)
         # "What the bee sees" (F37): the Bees tab drives the map recolour direct
         # (payload is built panel-side, so no new MainWindow method is needed).
         self.analysis_panel.bee_map_overlay_requested.connect(
@@ -1048,6 +978,9 @@ class MainWindow(QMainWindow):
         # Address search → drop pin on map (the bridge then notifies us
         # back via site_pin_placed and the usual fetch flow runs).
         self.site_panel.address_resolved.connect(self._on_address_resolved)
+        # …or a street, whose houses it does not know: the next click is the yard.
+        self.site_panel.street_found.connect(
+            lambda *place: address_flow.ask_for_a_click(self, *place))
         # Manual contour drawing controls live on the Site tab now.
         self.site_panel.contour_requested.connect(self._on_contour_requested)
         self.site_panel.contour_cleared.connect(self._on_contour_cleared)
@@ -1070,7 +1003,7 @@ class MainWindow(QMainWindow):
 
     def _set_zone_display(self, zone):
         self._current_zone = zone
-        self._sb_zone.setText(zone_label(zone))
+        status_line.show_zone(self, zone)
         self._project["properties"]["hardiness_zone"] = zone
         self.plant_panel.set_zone(zone)
 
@@ -1153,16 +1086,16 @@ class MainWindow(QMainWindow):
             common_name = f"your {species_n}-plant mix"
         # When a polyculture is armed, the recipe persists until Esc, so
         # advertise that the user can drop multiple identical patterns.
-        tail = " (Esc to finish)" if poly else " — Esc to cancel"
+        tail = " (Esc to finish)" if poly else ". Esc to cancel"
         if kind == "single":
             qty_str = f" ×{quantity}" if quantity > 1 else ""
-            label = f"Placing: {common_name}{qty_str} — click map, press Esc to cancel"
+            label = f"Placing: {common_name}{qty_str}. Click map, press Esc to cancel"
         elif kind == "row":
-            label = f"Row of {common_name} — click start point, then end point{tail}"
+            label = f"Row of {common_name}. Click start point, then end point{tail}"
         elif kind == "grid":
-            label = f"Grid of {common_name} — click two opposite corners{tail}"
+            label = f"Grid of {common_name}. Click two opposite corners{tail}"
         elif kind == "circle":
-            label = f"Circle of {common_name} — click centre, then radius point{tail}"
+            label = f"Circle of {common_name}. Click centre, then radius point{tail}"
         else:
             label = f"Placing: {common_name}"
         self._set_mode_label(label)
@@ -1407,10 +1340,6 @@ class MainWindow(QMainWindow):
     def _on_dl_thread_done(self):
         return self._map_events._on_dl_thread_done()
 
-    def _on_wind_requested(self, config: dict):
-        # Shim → MapEventRouter; see src/controllers/map_events.py.
-        return self._map_events._on_wind_requested(config)
-
     # ── Draw-then-fill plant placement (F3) ──────────────────────────────────
 
     def _start_fill(self, members, spacing_m, name, matrix=False):
@@ -1501,7 +1430,7 @@ class MainWindow(QMainWindow):
         if n == 0:
             QMessageBox.information(
                 self, "Fill Area",
-                f"No room to place {what} in that area at this spacing — try a "
+                f"No room to place {what} in that area at this spacing. Try a "
                 "smaller spacing or a larger area.")
 
     def _enter_polyculture_mode(self, polyculture_data: dict):
@@ -1534,7 +1463,7 @@ class MainWindow(QMainWindow):
         from src.placement_footprint import community_footprint
         self.map_widget.set_polyculture_mode(community_footprint(polyculture_data))
         self._set_mode_label(
-            f"Placing plant community: {polyculture_data.get('name', '?')} — click map to place centre"
+            f"Placing {polyculture_data.get('name') or 'a community'}. Click where its middle goes"
         )
         try:
             self.map_widget.bridge.map_clicked.disconnect(self._on_polyculture_click)
@@ -1609,7 +1538,7 @@ class MainWindow(QMainWindow):
             "circle": "click centre, then radius point",
         }.get(kind, "click")
         self._set_mode_label(
-            f"Placing community '{community_name}' as {kind} — {gesture}. "
+            f"Placing community '{community_name}' as {kind}. {gesture}. "
             "Esc to cancel."
         )
 
@@ -1622,15 +1551,7 @@ class MainWindow(QMainWindow):
         self.map_widget.cancel_draw()
         # Also bail out of an armed manual pin-drop, since Esc / Cancel
         # is the user's universal "back out" gesture.
-        if getattr(self, "_site_pin_mode", False):
-            self._site_pin_mode = False
-            self.map_widget.set_site_pin_drop_mode(False)
-            try:
-                self.map_widget.bridge.map_clicked.disconnect(
-                    self._on_site_pin_click
-                )
-            except (TypeError, RuntimeError):
-                pass
+        address_flow.given_up(self)
         self._set_mode_label("Ready")
         self.toolbar.reset_draw_buttons()
         # Drop any in-flight polyculture recipe — the user explicitly
@@ -1758,81 +1679,15 @@ class MainWindow(QMainWindow):
 
     def _enter_site_pin_mode(self):
         """Manual pin-drop: next map click places the pin."""
-        self._site_pin_mode = True
-        self._set_mode_label("Click the map to drop the property pin")
-        # Visual affordance — switch the map cursor to a crosshair so the
-        # user can see that the next click is going to drop a point.
-        self.map_widget.set_site_pin_drop_mode(True)
-        # One-shot connection to map_clicked
-        try:
-            self.map_widget.bridge.map_clicked.disconnect(self._on_site_pin_click)
-        except Exception:
-            pass
-        self.map_widget.bridge.map_clicked.connect(self._on_site_pin_click)
+        address_flow.ask_for_it(self)
 
     def _on_site_pin_click(self, lat: float, lng: float):
         # Shim → MapEventRouter; see src/controllers/map_events.py.
         return self._map_events._on_site_pin_click(lat, lng)
 
     def _start_pin_reverse_geocode(self, lat: float, lng: float):
-        """Look up the actual address for a manually-dropped pin.
-
-        Runs Nominatim's reverse geocode off the UI thread; if it
-        succeeds we re-place the pin with the resolved label so the Site
-        panel shows a real address instead of just lat/lng.
-        """
-        # Cancel any prior reverse-geocode worker first.
-        prev_worker = getattr(self, "_revgeo_worker", None)
-        prev_thread = getattr(self, "_revgeo_thread", None)
-        self._revgeo_worker = None
-        self._revgeo_thread = None
-        if prev_worker is not None:
-            try:
-                prev_worker.results.disconnect()
-            except (TypeError, RuntimeError):
-                pass
-        # Use the same safe-isRunning pattern as site_panel — calling
-        # isRunning() on a QThread whose C++ side has been deleteLater'd
-        # raises RuntimeError, which used to crash the app on rapid
-        # consecutive pin actions.
-        from src.site_panel import _safe_is_running as _safe_is_running_thread
-        if _safe_is_running_thread(prev_thread):
-            try:
-                prev_thread.quit()
-            except RuntimeError:
-                pass
-
-        from PyQt6.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
-
-        class _RevGeoWorker(QObject):
-            results = pyqtSignal(float, float, str)  # lat, lng, label ("" on fail)
-
-            def __init__(self, lat: float, lng: float):
-                super().__init__()
-                self._lat = lat
-                self._lng = lng
-
-            @pyqtSlot()
-            def run(self):
-                try:
-                    from src.property_data import reverse_geocode
-                    label = reverse_geocode(self._lat, self._lng) or ""
-                except Exception:
-                    label = ""
-                self.results.emit(self._lat, self._lng, label)
-
-        thread = QThread(self)
-        worker = _RevGeoWorker(lat, lng)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.results.connect(self._on_pin_reverse_geocode_done)
-        # Auto-teardown chain (same pattern as site_panel._start_fetch).
-        worker.results.connect(thread.quit)
-        worker.results.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-        self._revgeo_worker = worker
-        self._revgeo_thread = thread
-        thread.start()
+        """Look up the actual address for a manually-dropped pin."""
+        address_flow.look_up(self, lat, lng)
 
     def _on_pin_reverse_geocode_done(self, lat: float, lng: float, label: str):
         # Shim → MapEventRouter; see src/controllers/map_events.py.
@@ -1852,12 +1707,8 @@ class MainWindow(QMainWindow):
         a new yard* and File › New both go through
         ``start_flow.start_new_yard``, which also puts the cursor in the
         address search."""
-        if self._modified:
-            from src import plain_messages
-            if not plain_messages.ask_discard_for_new(
-                    self, self._project.get("properties", {})
-                    .get("project_name", "")):
-                return False
+        if not start_flow.may_go(self):
+            return False
         name = project_io.new_project()["properties"]["project_name"]
 
         # Assigning _project routes through ProjectStore.set_project, which
@@ -1868,28 +1719,8 @@ class MainWindow(QMainWindow):
         self._clear_undo()
         # Renders of the old design must not reach the new one's PDF (V3.05).
         self._presentation_still = self._before_after = (None, "")
-        self._current_zone = None
-        self._sb_zone.setText("Zone: —")
-        self.map_widget.clear_all()
-        # clearAll leaves the map's notes and measurements, and until V3.11
-        # a new design kept the last one's on the map.
-        self.map_widget.clear_annotations()
-        self.map_widget.clear_measure()
-        self.map_widget.clear_site_pin()
-        self.site_panel.clear_pin()
-        self.plant_panel.clear_placed()
-        self.plant_panel.set_zone(None)
-        self.plant_panel.set_autodetected_ecoregion("")   # drop the pin's region
-        self.plant_panel.set_soil_ph(None)                # and its soil (V3.01)
-        self.planning_panel.set_notes("")
-        self.planning_panel.set_placed_plants([])
-        self.planning_panel.set_structures([])
-        self.analysis_panel.set_placed_plants([])
-        self.analysis_panel.set_structures([])
-        # Reset site-walk field notes (F6) and clear any site photo (F24).
-        self.site_panel.set_field_notes({})
-        from src import site_photo_flow
-        site_photo_flow.restore_site_photo(self)
+        from src import opened_design
+        opened_design.empty(self)       # the map, and every page beside it
         self.setWindowTitle(window_title(name, version=running_version()))
         self._set_mode_label("Ready")
         # Back to an empty project — step 1 again (F44), no jobs (QF-12) and
@@ -1917,7 +1748,7 @@ class MainWindow(QMainWindow):
             path = dlg.chosen()
         else:
             return
-        if not path:
+        if not path or not start_flow.may_go(self):
             return
         try:
             self._load_from_path(path)
@@ -1946,50 +1777,15 @@ class MainWindow(QMainWindow):
         # plants, structures, hedgerows, shapes, contours, annotations,
         # auto-terrain, site pin). Shared with undo/redo's
         # snapshot restore — see PersistenceController.render_project_to_map.
+        from src import opened_design
+        opened_design.put_away(self)
         self._persistence.render_project_to_map(fit_view=True)
-
-        # Replay the panel's cached site data (the map pin itself is placed by
-        # the re-render above). No network hit when the cache is present.
-        sc = proj.get("properties", {}).get("site_config") or {}
-        plat, plng = sc.get("latitude"), sc.get("longitude")
-        if plat is not None and plng is not None:
-            label = sc.get("pin_label", "")
-            has_cache = any(sc.get(k) for k in
-                            ("rainfall", "soil", "elevation", "hardiness"))
-            self.site_panel.set_pin(plat, plng, label, fetch=not has_cache)
-            for key, slot in (
-                ("hardiness", self.site_panel._on_hardiness),
-                ("elevation", self.site_panel._on_elevation),
-                ("rainfall",  self.site_panel._on_rainfall),
-                ("soil",      self.site_panel._on_soil),
-                ("winter",    self.site_panel._on_winter),
-            ):
-                if sc.get(key):
-                    slot(sc[key])
-            if has_cache:       # the wind too, from its cache (V3.07)
-                from src import wind_flow
-                wind_flow.show_cached(self, plat, plng)
-        # The soil-pH constraint from cached site data, or none: a design with no
-        # pin kept the last design's until V3.01, and its chip said "Your soil".
-        self.plant_panel.set_soil_ph(sc.get("soil_ph") if plat is not None
-                                     and plng is not None else None)
-
-        # Load notes
-        notes = proj.get("properties", {}).get("notes", "")
-        self.planning_panel.set_notes(notes)
-
-        # Site-walk field notes (F6). The site photo overlay (F24) is already
-        # restored by render_project_to_map above (shared with undo/redo).
-        from src import field_notes as _field_notes
-        self.site_panel.set_field_notes(_field_notes.get_field_notes(proj))
 
         name = proj.get("properties", {}).get("project_name", "Design")
         self.setWindowTitle(window_title(name, version=running_version()))
-
-        self._sync_planning_panel()
-        # A load bypasses _mark_modified (the project is clean), so the
-        # getting-started strip is refreshed here explicitly (F44).
-        onboarding_flow.refresh(self)
+        # The pages beside the map: the Site page's readings, the notes and
+        # every page that counts plants, with the design as saved as it was.
+        opened_design.show(self)
 
     def _on_save(self):
         # Shim → PersistenceController; see src/controllers/persistence.py.
@@ -2021,43 +1817,25 @@ class MainWindow(QMainWindow):
         Assembly lives in the Qt-free :mod:`src.planting_plan_export`, which
         orders the whole document (prep → buy → dig → phase → maintain) and is
         shared with the PDF export; this is just the file plumbing."""
-        if not self._placed_plants:
+        from src import export_place, plain_messages, planting_plan_export
+        text = planting_plan_export.document(self._project,
+                                             self._placed_plants)
+        if not text:
             QMessageBox.information(self, "Planting Plan", "No plants placed yet.")
             return
 
-        from src.planting_plan import build_planting_plan
-
-        # A drawn pond is bought as a pond (V3.71, src/yard_kinds.py).
-        from src.yard_kinds import structure_defs
-        structs = [sd for sd in structure_defs(self._project) if sd]
-        # The beds and any mulch rings outside them (V3.76).
-        from src.mulch_rings import mulch_area_m2
-        bed_area = mulch_area_m2(self._project)
-        plan = build_planting_plan(
-            self._placed_plants, structures=structs, bed_area_m2=bed_area,
-            site_config=self._project.get("properties", {}).get("site_config"))
-
-        # The document reads in the order the work happens: prep the ground
-        # (F43) → buy it (F40) → dig it in the right places (F41) → phase it
-        # (F17) → keep it alive (F42). Each section is best-effort: a section
-        # that can't be built must never cost the user the rest of the sheet.
-        from src import planting_plan_export
-        text = planting_plan_export.assemble(
-            self._project, self._placed_plants, structs, plan,
-            bed_area_m2=bed_area)
-
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Export Planting Plan", "planting_plan.txt",
-            "Text Files (*.txt);;CSV (*.csv);;All Files (*)"
-        )
+        path = export_place.ask(
+            self, "Export Planting Plan",
+            export_place.file_name(self._project, "planting plan", ".txt"),
+            "Text Files (*.txt);;CSV (*.csv);;All Files (*)", ".txt", ".csv")
         if not path:
             return
         try:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
             self.statusBar().showMessage(f"Planting plan saved: {path}", 3000)
-        except Exception as exc:
-            QMessageBox.critical(self, "Export failed", str(exc))
+        except Exception:                                  # noqa: BLE001
+            plain_messages.tell_export_failed(self, os.path.basename(path))
 
     # ── Undo / Redo ────────────────────────────────────────────────────────
 
@@ -2069,58 +1847,8 @@ class MainWindow(QMainWindow):
         return order_file_flow.on_export_order_file(self)
 
     def _on_export_pdf(self):
-        from src import map_furniture_flow
-        # The map picture leaves out the line that says the map needs a
-        # connection; the save box gives the page time to redraw (V3.19, QF-6).
-        with map_furniture_flow.offline_notice_held(self):
-            path, _ = QFileDialog.getSaveFileName(
-                self, "Export PDF", "design.pdf",
-                "PDF Files (*.pdf);;All Files (*)"
-            )
-            pixmap = self.map_widget.grab() if path else None
-        if not path:
-            return
-        if not path.endswith(".pdf"):
-            path += ".pdf"
-
-        try:
-            from src.pdf_export import export_pdf
-
-            # Enrich placed plants with type info for the PDF
-            enriched = []
-            for p in self._placed_plants:
-                entry = dict(p)
-                try:
-                    from src.db.plants import get_plant
-                    plant_data = get_plant(p["plant_id"])
-                    if plant_data:
-                        entry["plant_type"] = plant_data.get("plant_type", "herb")
-                except Exception:
-                    pass
-                enriched.append(entry)
-
-            # The structures, a drawn pond as a pond (V3.71, yard_kinds).
-            from src.yard_kinds import structure_defs
-            structs = structure_defs(self._project)
-
-            notes = self.planning_panel.get_notes()
-
-            # Before / after / in five years (F76), if the 3D window has
-            # rendered it. Passed through rather than re-rendered here: export
-            # is synchronous and the viewer's capture is a chain of callbacks.
-            ba_panels, ba_caption = getattr(self, "_before_after", (None, ""))
-            # F69's still, which never reached the PDF until F123 (V3.05):
-            # kept by the 3D window when one is rendered.
-            still, still_caption = getattr(self, "_presentation_still",
-                                           (None, ""))
-
-            export_pdf(path, self._project, enriched, structs, notes, pixmap,
-                       still_pixmap=still, still_caption=still_caption,
-                       before_after=ba_panels,
-                       before_after_caption=ba_caption)
-            self.statusBar().showMessage(f"PDF exported: {path}", 3000)
-        except Exception as exc:
-            QMessageBox.critical(self, "PDF Export Failed", str(exc))
+        from src import print_flow
+        print_flow.print_plan(self)
 
     # ── Design notes (V4) ────────────────────────────────────────────────
 
@@ -2175,9 +1903,8 @@ class MainWindow(QMainWindow):
         self.planning_panel.set_site_area(boundary_area_m2(self._project))
         self.plant_panel.set_site_area(boundary_area_m2(self._project))
         from src.maintenance_calendar import ground_of   # the hours (V3.80)
-        self.planning_panel.set_ground(ground_of(self._project))
-        from src.water_budget import tap_reach        # city water (V3.76)
-        self.planning_panel.set_tap_reach(tap_reach(self._project))
+        self.planning_panel.set_ground(lambda: ground_of(self._project))
+        self.planning_panel.set_water_from(self._project)   # taps, roofs
         self.planning_panel.set_site_config(
             self._project.get("properties", {}).get("site_config") or {})
 
@@ -2213,8 +1940,8 @@ class MainWindow(QMainWindow):
             # Lawn-to-habitat conversion tally (N2): the Habitat tab's
             # lawn-equivalent counterfactual (F10) and the phased conversion
             # plan (F17) read it.
-            from src.lawn_zones import conversion_summary
-            _conv = conversion_summary(self._project.get("features", []))
+            from src.lawn_zones import summary_of
+            _conv = summary_of(self._project)
             self.analysis_panel.set_lawn_conversion(_conv)
             # Year-by-year conversion schedule (F17) in the planning Timeline tab.
             try:
@@ -2297,18 +2024,11 @@ class MainWindow(QMainWindow):
         super().resizeEvent(event)
 
     def closeEvent(self, event):
-        if self._modified:
-            # V3.18 (WD-4): Save · Don't save · Cancel. It offered only
-            # "Exit anyway?", so saving meant cancelling and finding Save.
-            from src import plain_messages
-            choice = plain_messages.ask_save_before_closing(
-                self, self._project.get("properties", {})
-                .get("project_name", ""))
-            if choice == "save":
-                self._on_save()
-            if choice == "cancel" or (choice == "save" and self._modified):
-                event.ignore()        # cancelled, or the save did not happen
-                return
+        # V3.18 (WD-4): Save · Don't save · Cancel. It offered only "Exit
+        # anyway?", so saving meant cancelling and finding Save.
+        if not start_flow.may_go(self, closing=True):
+            event.ignore()            # cancelled, or the save did not happen
+            return
         # Clean exit (saved, or the user explicitly discarded unsaved work):
         # the crash-recovery autosave would only nag next launch. A crash
         # never reaches this line — which is exactly the point. Guarded on
@@ -2360,7 +2080,8 @@ class MainWindow(QMainWindow):
             super().keyPressEvent(event)
             return
         if key in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
-            self.map_widget.delete_selected()
+            if not drawing_flow.take_back(self):     # as 09-keyboard.js's does
+                self.map_widget.delete_selected()
             return
         show = keyboard_help.show_panel
         act = {
@@ -2395,11 +2116,3 @@ def _fmt_time(decimal_hour: float) -> str:
     ampm = "AM" if h < 12 else "PM"
     h12 = h % 12 or 12
     return f"{h12}:{m:02d} {ampm}"
-
-
-def _vsep() -> QWidget:
-    """Thin vertical separator widget for the status bar."""
-    w = QWidget()
-    w.setFixedWidth(1)
-    w.setStyleSheet("background: #37474f;")
-    return w

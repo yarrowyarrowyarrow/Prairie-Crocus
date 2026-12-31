@@ -12,13 +12,22 @@
 //   * TEXTURE, NEVER GEOMETRY (V2.29). A surface is a flat polygon with a quiet
 //     procedural texture. No blades of grass, no chips of mulch: invented
 //     ground cover "muddles the real plants from these fake ones".
-//   * WHAT IS NOT THE DESIGN IS PALE (the owner's D3). The ground outside the
-//     outline, the sidewalk and the road are pale and plain; houses are massing,
-//     with no window and no colour nobody recorded.
+//   * WHAT IS NOT THE DESIGN IS QUIET. The ground outside the outline is a lawn
+//     paler than the yard's own (the owner, 26 December 2026; until V4.97 it was
+//     bare and pale, their D3), with nothing on it nobody recorded; houses are
+//     massing with windows by rule (V4.15, the owner's YD4), and no colour
+//     nobody recorded.
 //   * ANYTHING LYING ON THE GROUND ASKS THE GROUND (V3.04; groundHeightAt since
 //     V3.73, terrainHeightAt being what stands on a raised bed). A surface is
 //     cut finer where there is terrain, so it follows a slope instead of
 //     cutting through it. tests/test_slope_render.py reads it back.
+//
+//   * A DRAWN SURFACE IS PAINT (V4.76). It is laid over the ground before
+//     anything stands on it and writes no depth, so it cannot hide what grows in
+//     it. Until then a bed was drawn last and wrote its depth where its pull had
+//     put it, three pixels toward the eye: three pixels of the foot of every
+//     plant in it were covered from any distance, and a bed of pussytoes and
+//     strawberries was bare earth from eight metres on.
 //
 // Loaded straight after 02-plants.js, whose buildBoundary and buildBuildings
 // moved here (that file was at 687 of its 700 lines). Nothing here runs per
@@ -27,8 +36,7 @@
 // ── looks ───────────────────────────────────────────────────────────────────
 // One quiet tileable texture per look, painted the way the meadow is. `tile`
 // is the metres one repeat covers; `rank` orders overlapping surfaces (a path
-// lies over a bed, which lies over the lawn) and is each look's depth offset,
-// so two surfaces a few millimetres apart do not flicker at a distance.
+// lies over a bed, which lies over the lawn).
 // src/scene_site.py:KINDS is the list of kinds; a test keeps the two equal.
 const SURFACE_LOOK = {
   lawn:         { rank: 1, tile: 5, base: '#7c9c62', soft: true, turns: true,
@@ -75,17 +83,24 @@ const SURFACE_LOOK = {
   deck:         { rank: 6, tile: 1.4, base: '#9c7a5b', hard: true, pattern: 'boards',
                   blobs: [[16, 14, 30, ['132,102,74', '170,136,104'], 0.12, 0.16]] },
   custom:       { rank: 7, tile: 1, soft: true },   // the person's own colour
-  // Not surfaces of the design: the ground where nothing is recorded, and the
-  // street. Pale, plain, and under everything.
-  pale:         { rank: 0, tile: 9, base: '#bfc3b2', soft: true,
-                  blobs: [[26, 24, 56, ['178,184,166', '204,206,192'], 0.12, 0.14]] },
+  // Not surfaces of the design: the ground where nothing is recorded, which is a
+  // quiet lawn (V4.97), and the street. Under everything.
+  quiet_lawn:   { rank: 0, tile: 9, base: '#a9bc88', soft: true, turns: true, open: true,
+                  blobs: [[26, 24, 56, ['158,178,124', '186,200,152'], 0.12, 0.14]],
+                  asleep: { base: '#c2bd9a',
+                    blobs: [[26, 24, 56, ['186,182,146', '172,176,138'], 0.12, 0.14]] } },
   sidewalk:     { rank: 0, tile: 1.5, base: '#d6d4cc', hard: true, joints: 1 },
   road:         { rank: 0, tile: 4, base: '#a9a9a5', hard: true,
                   specks: [400, 'rgba(120,120,116,0.4)', 0.4, 1.0] },
 };
 const _SITE_LIFT_M = 0.004;      // per rank, over the ground
-const _SITE_EDGE_M = 1.5;        // a draped surface's longest edge, on terrain
-const _SITE_MAX_CUTS = 5;
+const GROUND_ORDER = -20;        // drawn first: the ground,
+const SITE_ORDER = -10;          // then what is painted on it, by rank, a raised bed's soil last,
+const _SITE_UP = 8;              // and then all that stands
+// How many pixels toward the eye a surface is tried against the ground: it lies
+// where the ground lies (V5.13), 2 cm over it and less, and far off a card's depth
+// cannot tell the two. Nothing but the ground is there to be tried.
+const _SITE_PULL = 8;
 
 function _siteTexture(look, seed) {
   const s = 256, cv = document.createElement('canvas');
@@ -135,22 +150,50 @@ const SITE_MATS = {};
 const _LAWN_TINT = { dormant: 0xd9d2a2 };       // October: yellowing, still green
 function siteSharedMats() { return Object.values(SITE_MATS); }
 function _winter(month) { return seasonSnow(month); }      // 01d-season.js
+// What lies under the snow of a wild landscape and shows nowhere: a wood's floors, a stream and its stones. Past the snow's own
+// layer the ground is only white (02j-snow.js), and there they were lines drawn on it.
+function buried(sc, s) { return _winter(sc.month) && ((SURFACE_LOOK[s.kind] || {}).wild || (s.kind === 'water' && !/^(quiet_lawn)?$/.test(openGround(sc) || ''))); }
 
-function siteMat(kind, month) {
-  const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
-  const ground = seasonGround(month), winter = ground === 'snow';
-  // Asleep is its own painting, not the green one tinted (V3.46): a meadow
-  // from the frost until it greens up, a lawn while it is waking in spring
-  // (it stays green through October, yellowing a little).
-  const asleep = look.meadow ? ground === 'dormant' || ground === 'waking'
+function _sitePulled() {
+  return { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -_SITE_PULL,
+           polygonOffsetUnits: -2 * _SITE_PULL };
+}
+
+// Asleep is its own painting, not the green one tinted (V3.46): a meadow
+// from the frost until it greens up, a lawn while it is waking in spring
+// (it stays green through October, yellowing a little).
+function _siteAsleep(look, ground) {
+  return look.meadow ? ground === 'dormant' || ground === 'waking'
     : ground === 'waking' && !!look.asleep;
-  const key = kind + (winter ? '|w' : asleep ? '|d' : '');
+}
+// Which square of ground (02g-ground.js) siteMat will ask for, or null: for what
+// makes them before it does (28gb-aheadground.js).
+function siteSquare(kind, month) {
+  const ground = seasonGround(month), swept = SNOW_SWEPT[kind], own = GROUND_LOOK[kind === 'water' ? 'shore' : kind];
+  if (ground === 'snow') return swept ? GROUND_LOOK[swept.look].of : kind === 'water' ? null : 'snow';
+  return !own ? null : _siteAsleep(SURFACE_LOOK[kind] || SURFACE_LOOK.custom, ground) && own.asleep || own.of;
+}
+
+// `raised`: a raised bed's soil, which stands over what is behind it and hides
+// that like any solid thing.
+function siteMat(kind, month, raised) {
+  const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
+  const ground = seasonGround(month), winter = ground === 'snow', asleep = _siteAsleep(look, ground);
+  // Built of its own pieces and photographed (V4.81, 02h-groundlook.js), where
+  // the detail is not Stylised and the ground is not under snow.
+  const real = typeof groundMaterial === 'function' && QUALITY > 0, swept = winter && typeof SNOW_SWEPT !== 'undefined' ? SNOW_SWEPT[kind] : null;
+  const key = kind + (winter ? '|w' : asleep ? '|d' : '') + (raised ? '|up' : '') + (real ? '|real' + QUALITY : '');
   let mat = SITE_MATS[key];
   if (!mat) {
     const opts = { roughness: look.rough || 1, side: THREE.DoubleSide,
-                   polygonOffset: true, polygonOffsetFactor: -look.rank,
-                   polygonOffsetUnits: -2 * look.rank };
-    if (winter && kind === 'water') {
+                   depthWrite: !!raised || !!look.open };      // which is the ground itself
+    // Paint has one side: over the lip of a dip, what goes down out of sight showed through the lawn in thin lines (V5.12).
+    if (!opts.depthWrite) Object.assign(opts, _sitePulled(), { side: THREE.FrontSide });
+    mat = !real ? null : !winter ? (kind === 'water' && typeof waterMat === 'function' ? waterMat() : groundMaterial(kind, asleep, opts))
+      : swept ? groundMaterial(swept.look, false, opts, swept.left)      // shovelled (V4.83, 02j-snow.js)
+        : kind !== 'water' ? groundMaterial('snow', false, opts) : null;
+    if (mat && swept && swept.tint) mat.color.setRGB(...swept.tint);
+    if (mat) { /* its own square */ } else if (winter && kind === 'water') {
       Object.assign(opts, { color: 0xcbd9e4, roughness: 0.35 });      // ice
     } else if (winter) {
       // Snow lies on soft ground; a path, paving and the street are packed.
@@ -162,89 +205,70 @@ function siteMat(kind, month) {
       opts.map = _siteTexture(asleep ? Object.assign({}, look, look.asleep) : look,
                               451 + look.rank * 17 + kind.length);
     }
-    mat = SITE_MATS[key] = new THREE.MeshStandardMaterial(opts);
+    mat = SITE_MATS[key] = mat || new THREE.MeshStandardMaterial(opts);
     mat.userData.look = kind;
   }
   // Lawn and meadow turn with the season, as the ground always has.
   if (!winter && look.turns) {
     const tint = look.meadow ? _MEADOW_TINT : _LAWN_TINT;
-    mat.color.setHex(tint[ground] || (asleep ? 0xffffff : look.meadow || 0xffffff));
+    if (mat.userData.ground) groundTurn(mat, ground, kind);
+    else mat.color.setHex(tint[ground] || (asleep ? 0xffffff : look.meadow || 0xffffff));
   }
   return mat;
 }
 
-// The ground where nothing is drawn (the owner's D3): pale for a yard. A scene
-// that does not say (the probes, the sprite gallery, anything from before
-// V3.45) and a walk through a wild community keep the meadow.
-function sitePaleGround(sc) {
-  return sc && sc.ground === 'pale' && !_winter(sc.month)
-    ? siteMat('pale', sc.month) : null;
+// The ground where nothing is drawn: a quiet lawn round a yard (the owner, 26
+// December 2026; pale until V4.97, their D3 of November), and in a walk through a
+// wild community that community's own (V5.14, 02w-wildwalk.js), which is built of its
+// pieces and so has none at Stylised. Null for a scene that does not say (the probes,
+// the sprite gallery, anything from before V3.45): it keeps the painted meadow.
+function openGround(sc) {
+  const kind = sc && sc.ground, look = SURFACE_LOOK[kind];
+  return look && look.open && (kind === 'quiet_lawn' || QUALITY > 0) ? kind : null;
+}
+function siteOpenGround(sc) {
+  const kind = openGround(sc);
+  return kind && !_winter(sc.month) ? siteMat(kind, sc.month) : null;
 }
 
 // ── draped polygons ─────────────────────────────────────────────────────────
 
-// A ring ([[x, y], …], scene metres) as a mesh lying `lift` metres over the
-// ground. Where there is terrain each triangle is cut in four, the same way
-// for every triangle so neighbours share their new corners and no crack opens,
-// until none is longer than about a metre and a half.
+// A ring ([[x, y], …], scene metres) as a mesh lying `lift` metres over the ground:
+// where there is terrain, cut along the ground's own squares and lying on them
+// (02n-lie.js). Until V5.13 it was cut into triangles of its own, a metre and a half
+// to a side, and the ground stood through them wherever a real yard is not smooth.
 function drapedShape(ring, terrain, lift, tile) {
-  const flat = new THREE.ShapeGeometry(
-    new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], p[1]))));
-  const src = flat.attributes.position, pts = [];
-  for (let i = 0; i < src.count; i++) pts.push([src.getX(i), src.getY(i)]);
-  let tris = Array.from(flat.index.array);
-  flat.dispose();
-  let xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
-  const span = Math.max(Math.max(...xs) - Math.min(...xs),
-                        Math.max(...ys) - Math.min(...ys));
-  const cuts = terrain ? Math.max(0, Math.min(_SITE_MAX_CUTS,
-    Math.ceil(Math.log2(Math.max(1, span) / _SITE_EDGE_M)))) : 0;
-  for (let c = 0; c < cuts; c++) {
-    const made = new Map(), out = [];
-    const mid = (a, b) => {
-      const k = a < b ? a * 1e6 + b : b * 1e6 + a;
-      let i = made.get(k);
-      if (i === undefined) {
-        i = pts.length;
-        pts.push([(pts[a][0] + pts[b][0]) / 2, (pts[a][1] + pts[b][1]) / 2]);
-        made.set(k, i);
-      }
-      return i;
-    };
-    for (let i = 0; i < tris.length; i += 3) {
-      const a = tris[i], b = tris[i + 1], c2 = tris[i + 2];
-      const ab = mid(a, b), bc = mid(b, c2), ca = mid(c2, a);
-      out.push(a, ab, ca, ab, b, bc, ca, bc, c2, ab, bc, ca);
-    }
-    tris = out;
+  if (terrain && SITE_LINES) return shapedSurface(ring, terrain, lift, tile, null, true);
+  const geo = new THREE.ShapeGeometry(new THREE.Shape(ring.map((p) => new THREE.Vector2(p[0], p[1]))));
+  const pos = geo.attributes.position, uv = geo.attributes.uv, nor = geo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setXYZ(i, x, lift, -y); uv.setXY(i, x / tile, y / tile); nor.setXYZ(i, 0, 1, 0);
   }
-  const pos = new Float32Array(pts.length * 3), uv = new Float32Array(pts.length * 2);
-  pts.forEach(([x, y], i) => {
-    pos[i * 3] = x; pos[i * 3 + 1] = groundHeightAt(x, y, terrain) + lift;
-    pos[i * 3 + 2] = -y;
-    uv[i * 2] = x / tile; uv[i * 2 + 1] = y / tile;
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(tris);
-  geo.computeVertexNormals();
   return geo;
 }
 
-function _surfaceMesh(group, ring, kind, mat, terrain, name, lift) {
+let _streetRun = 0;          // how far along its street a stretch begins (V4.81)
+function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   if (!ring || ring.length < 3) return null;
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
-  const mesh = new THREE.Mesh(drapedShape(ring, terrain,
-    _SITE_LIFT_M * (look.rank + 1) + (lift || 0), look.tile), mat);
+  const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
+  const has = mat.defines || {}, size = has.GD_PLACED && mat.userData.ground.uGdSize.value.x, soft = !has.GD_PLACED && has.GD_SHORE && typeof softSurface === 'function', wide = soft && (GROUND_LOOK[mat.userData.look] || {}).soft;
+  const lay = () => (size ? stonesLaid(ring, terrain, up, 1 / size)      // stepping stones, whole ones (V4.81)
+    : typeof base === 'function' ? floorOver(ring, base, terrain, up, look.tile)       // a deck, over what was dug (V5.21)
+    : soft ? softSurface(ring, terrain, up, look.tile, wide)
+      : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile));      // V5.12: down a dip, over a mound
+  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
+  if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
   mesh.name = name;
   mesh.receiveShadow = true;
-  mesh.renderOrder = look.rank;
+  // Of two of a rank, the one drawn on the map last lies over the other.
+  mesh.renderOrder = SITE_ORDER + (lift > 0 ? _SITE_UP : look.rank) + Math.min(0.4, group.children.length * 1e-3);
   group.add(mesh);
   return mesh;
 }
 
-// A road line as wide quads, one per stretch, each a polygon of its own.
+// A line as wide quads, one per stretch, each a polygon of its own.
 function _ribbonRings(points, width) {
   const out = [], h = width / 2;
   for (let i = 0; i + 1 < points.length; i++) {
@@ -264,8 +288,9 @@ function _ribbonRings(points, width) {
 // A box from (ax, ay) to (bx, by), standing `up` metres over the ground at its
 // two ends and leaning with the slope between them. `top` narrows its top to
 // that share of its width: a clipped hedge is not a wall.
-function _boxBetween(ax, ay, bx, by, terrain, up, h, w, top) {
-  const ga = groundHeightAt(ax, ay, terrain), gb = groundHeightAt(bx, by, terrain);
+// `on(x, y, terrain)`: what it stands over, where that is not the ground (a fence hands its boards' number in that place).
+function _boxBetween(ax, ay, bx, by, terrain, up, h, w, top, on) {
+  const at = typeof on === 'function' ? on : groundHeightAt, ga = at(ax, ay, terrain), gb = at(bx, by, terrain);
   const dx = bx - ax, dz = -(by - ay), run = Math.hypot(dx, dz) || 1e-6;
   const geo = new THREE.BoxGeometry(Math.hypot(run, gb - ga), h, w);
   if (top) {
@@ -296,14 +321,26 @@ function _stops(points, step) {
 const _LINE_SOLID = { wall: 0x9a958c, frame: 0x8a6a4c };     // V3.72: slabs
 function buildLines(group, lines, terrain, month) {
   const fence = [], green = {}, slabs = { wall: [], frame: [] };
+  // Of boards and of stone where they can be (V4.82, 02i-uprights.js), else plain; and only where there are any (V4.86).
+  const real = typeof uprightMat === 'function', snow = seasonSnow(month);
+  const any = (kind) => real && (lines || []).some((ln) => ln.kind === kind && !_FENCE_KIND[ln.fence_kind] && (ln.points || []).length > 1);
+  const wood = any('fence') ? uprightMat('boards', 'boards', UP_WOOD.rail, snow) : null;
+  // A wall built of blocks, each its own stone, where that can be (V5.12, 02t-laid.js), and flat ones on top of it: all of a yard's walls, or none.
+  const walls = !any('wall') ? [] : lines.filter((ln) => ln.kind === 'wall' && (ln.points || []).length > 1).map((ln) => [ln.points, ln.height_m || 1.2, ln.width_m || 0.2]);
+  const blocks = walls.length && typeof wallLaid === 'function' && wallLaid(walls.map(([p, h, w]) => [p, h - COPING_M, w]), terrain);
+  if (blocks) thingsJoined(group, blocks)[0].name = 'walls';
+  const made = { wall: walls.length && !blocks ? uprightMat('stones', 'stones', null, snow) : null, frame: any('frame') ? uprightMat('boards', 'boards', UP_WOOD.frame, snow) : null };
+  const topped = (blocks || made.wall) && typeof copingLaid === 'function' && copingLaid(group, walls, terrain);
   for (const ln of lines || []) {
     const pts = ln.points || [];
-    if (pts.length < 2) continue;
+    if (pts.length < 2 || (blocks && ln.kind === 'wall')) continue;
     const h = ln.height_m || 1.2;
     if (ln.kind === 'strip') continue;        // on the ground: buildSite
     if (_LINE_SOLID[ln.kind]) {
-      // A wall, and a raised bed's frame (V3.72): plain slabs along the line.
-      for (let i = 0; i + 1 < pts.length; i++)
+      // A wall, and a raised bed's frame (V3.72): slabs along the line.
+      if (made[ln.kind] && ln.kind === 'wall') slabs.wall.push(uprightWall(pts, terrain, topped ? h - COPING_M : h, ln.width_m || 0.2));
+      else if (made[ln.kind]) slabs[ln.kind].push(...uprightRun(pts, terrain, h, ln.width_m || 0.2));
+      else for (let i = 0; i + 1 < pts.length; i++)
         slabs[ln.kind].push(_boxBetween(
           pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], terrain, 0, h,
           ln.width_m || 0.2));
@@ -313,73 +350,118 @@ function buildLines(group, lines, terrain, month) {
     if (ln.kind === 'fence') {
       // Posts and three rails: a fence a person can see through and over.
       const posts = _stops(pts, 2.4);
-      for (const [x, y] of posts) {
-        const p = new THREE.BoxGeometry(0.1, h + 0.08, 0.1);
-        p.translate(x, groundHeightAt(x, y, terrain) + (h + 0.08) / 2, -y);
-        fence.push(p);
-      }
-      for (let i = 0; i + 1 < posts.length; i++)
-        for (const up of [0.2, 0.5, 0.8])       // the top rail under the posts' tops
-          fence.push(_boxBetween(posts[i][0], posts[i][1], posts[i + 1][0],
-            posts[i + 1][1], terrain, up * h, 0.12 * h, 0.03));
+      const box = wood ? uprightBox : _boxBetween;
+      posts.forEach(([x, y], i) => fence.push(box(x - 0.05, y, x + 0.05, y, terrain, 0, h + 0.08, 0.1, !!wood, i * 0.33)));
+      // The rails are nailed to one face of the posts, end to end on them, with the post's shade behind and a line between
+      // two (V5.12: let into the middle of each, they grew out of it). At a bend one runs on to where it meets the next.
+      const thick = 0.026, off = 0.05 + thick / 2, way = posts.slice(1).map((q, i) => { const dx = q[0] - posts[i][0], dy = q[1] - posts[i][1], l = Math.hypot(dx, dy) || 1e-6; return [dx / l, dy / l]; });
+      const bend = (i) => { const a = way[i - 1], b = way[i]; if (!a || !b) return a || b ? 0.05 : 0; const t = Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]); return Math.max(-0.12, Math.min(0.12, off * Math.tan(Math.max(-2.4, Math.min(2.4, t)) / 2))) - 0.0015; };
+      way.forEach(([ux, uy], i) => {
+        const a = bend(i), b = bend(i + 1), nx = uy * off, ny = -ux * off, p = posts[i], q = posts[i + 1];
+        [0.2, 0.5, 0.8].forEach((up, k) => fence.push(box(p[0] + nx - ux * a, p[1] + ny - uy * a, q[0] + nx + ux * b, q[1] + ny + uy * b,      // the top rail under the posts' tops
+          terrain, up * h, 0.12 * h, thick, false, wood ? i * 3 + k : 0)));
+      });
     } else {
-      // An existing hedge (V3.75): one plain mass at its height and width,
-      // in its kind's green (HEDGE_LOOK, 02d-kinds.js).
-      const stops = _stops(pts, 2), w = ln.width_m || 1.5;
+      // An existing hedge (V3.75), at its height and width, in its kind's
+      // green (HEDGE_LOOK, 02d-kinds.js).
       const key = HEDGE_LOOK[ln.hedge_kind] ? ln.hedge_kind : 'other';
-      for (let i = 0; i + 1 < stops.length; i++)
-        (green[key] = green[key] || []).push(_boxBetween(stops[i][0], stops[i][1],
-          stops[i + 1][0], stops[i + 1][1], terrain, 0, h, w, 0.6));
+      (green[key] = green[key] || []).push([pts, h, ln.width_m || 1.5]);
     }
   }
-  const add = (geos, colour, name) => {
+  const add = (geos, colour, name, mat) => {
     if (!geos.length) return;
     const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false),
-      new THREE.MeshStandardMaterial({ color: colour, roughness: 1 }));
+      mat || new THREE.MeshStandardMaterial({ color: colour, roughness: 1 }));
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
-  add(fence, 0xb9a98c, 'fences');
-  add(slabs.wall, _LINE_SOLID.wall, 'walls');
-  add(slabs.frame, _LINE_SOLID.frame, 'frames');
-  for (const key in green)        // bare and twiggy with its leaves down
-    add(green[key], hedgeColour(key, month), 'hedges:' + key);
+  add(fence, 0xb9a98c, 'fences', wood);
+  add(slabs.wall, _LINE_SOLID.wall, 'walls', made.wall);
+  add(slabs.frame, _LINE_SOLID.frame, 'frames', made.frame);
+  // Of leaves, or bare and twiggy with them down (V4.82); one plain mass at its
+  // height and width where that cannot be drawn.
+  for (const key in green) if (!(typeof buildHedge === 'function' && buildHedge(group, key, green[key], terrain, month)))
+    add(green[key].flatMap(([pts, h, w]) => { const s = _stops(pts, 2); return s.slice(1).map((q, i) => _boxBetween(s[i][0], s[i][1], q[0], q[1], terrain, 0, h, w, 0.6)); }),
+        hedgeColour(key, month), 'hedges:' + key);
+}
+
+// ── one drawing for all of a kind ──────────────────────────────────────────
+
+// The example park has fifty-three beds and forty-seven lengths of gravel, and
+// the graphics card was told of each in every frame (V4.92, F400). Those of one
+// material are one mesh, each painted where the first of them was. So one may only
+// go forward past what it does not touch: what is painted between them lies
+// over the one and under the other. `userData.areas` says what a joined one was,
+// for a probe.
+function surfacesJoined(group) {
+  const kind = (o) => [o.material.uuid, !!o.geometry.index].concat(Object.keys(o.geometry.attributes).sort()).join();
+  const apart = (a, b) => a.max.x < b.min.x || b.max.x < a.min.x || a.max.z < b.min.z || b.max.z < a.min.z;
+  const painted = [];                    // in order: {kind, all: [mesh], boxes: [Box3]}
+  for (const o of group.children.filter((c) => c.isMesh && c.visible && c.renderOrder < 0).sort((a, b) => a.renderOrder - b.renderOrder)) {
+    const flat = /^(surface:|street:|strip$)/.test(o.name) && !Array.isArray(o.material) && !o.material.transparent && o.name !== 'surface:water';
+    const box = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position), mine = flat && kind(o);
+    let at = painted.length - 1;
+    while (flat && at >= 0 && painted[at].kind !== mine && painted[at].boxes.every((b) => apart(b, box))) at--;
+    if (flat && at >= 0 && painted[at].kind === mine) { painted[at].all.push(o); painted[at].boxes.push(box); }
+    else painted.push({ kind: mine, all: [o], boxes: [box] });
+  }
+  for (const { all: [first, ...rest] } of painted) {
+    const all = [first].concat(rest), geo = rest.length ? mergeGeometries(all.map((o) => o.geometry), false) : null;
+    if (!geo) continue;
+    let from = 0;
+    first.userData.areas = all.map((o) => { const at = from; from += o.geometry.attributes.position.count; return { name: o.name, order: o.renderOrder, from: at }; });
+    for (const o of all) o.geometry.dispose();
+    for (const o of rest) group.remove(o);
+    first.geometry = geo;
+  }
 }
 
 // ── everything on the ground ────────────────────────────────────────────────
 
-function buildSite(group, sc) {
+function buildSite(group, sc) { atOnce(siteSteps(group, sc)); }       // 04-quality.js
+function* siteSteps(group, sc) {
   const t = sc.terrain || null, m = sc.month;
-  setSiteRises(sc.surfaces);         // a raised bed's soil (V3.73, 02d-kinds.js)
-  const street = sc.street || null;
-  if (street) {
-    for (const r of street.roads || [])
-      for (const ring of _ribbonRings(r.points || [], r.width_m || 8))
-        _surfaceMesh(group, ring, 'road', siteMat('road', m), t, 'street:road');
-    _surfaceMesh(group, street.road, 'road', siteMat('road', m), t, 'street:road');
-    _surfaceMesh(group, street.sidewalk, 'sidewalk', siteMat('sidewalk', m), t,
-                 'street:sidewalk');
-  }
+  setSiteRises(sc.surfaces, sc);     // a raised bed's soil (V3.73, 02d-kinds.js), and a floor
+  setSeedbed(sc);                    // where what spreads may come up (V5.25, there too)
+  if (typeof groundShade === 'function' && QUALITY > 0) yield* groundShadeSteps(sc);       // V4.81
+  yield;
+  if (typeof buildWater === 'function') buildWater(sc);                        // V4.83
+  if (sc.street) yield* streetSteps(group, sc);                // 02u-street.js (V5.13)
   for (const s of sc.surfaces || []) {
-    const kind = SURFACE_LOOK[s.kind] ? s.kind : 'custom';
-    let mat = siteMat(kind, m);
+    const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
+    if (buried(sc, s)) continue;                                  // a wild landscape's floors and its water (V5.14)
+    let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
       // The person's own colour, flat: one material for this one surface.
-      mat = new THREE.MeshStandardMaterial({ color: s.color || '#9e9e9e',
-        roughness: 1, side: THREE.DoubleSide, polygonOffset: true,
-        polygonOffsetFactor: -SURFACE_LOOK.custom.rank,
-        polygonOffsetUnits: -2 * SURFACE_LOOK.custom.rank });
+      mat = new THREE.MeshStandardMaterial(Object.assign({ color: s.color || '#9e9e9e',
+        roughness: 1, side: s.lift_m > 0 ? THREE.DoubleSide : THREE.FrontSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
-    _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m);
+    const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : s.base);
+    if (s.base && mesh) group.userData.lawn = mesh.renderOrder;                     // (a swale in it is painted next, 02n-lie.js)
+    if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
+    yield;
   }
-  for (const ln of sc.lines || [])        // a swale: a strip at its width
-    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look])
-      for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5))
-        _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+  let lies = null;
+  for (const ln of sc.lines || [])        // a swale: a ditch in the lawn (V5.12, 02n-lie.js), or a strip at its width
+    if (ln.kind === 'strip' && SURFACE_LOOK[ln.look]) {
+      if (typeof buildSwale === 'function' && QUALITY > 0 && buildSwale(group, ln, t, m, sc)) (group.userData.dug = group.userData.dug || new Set()).add(ln);
+      else for (const ring of _ribbonRings(ln.points || [], ln.width_m || 1.5)) {       // (mown where the lawn is: a bed goes down it as it is)
+        lies = lies || _gdLies(sc); if (/lawn$/.test(_gdTopAt(lies, (ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2) || 'lawn')) _surfaceMesh(group, ring, ln.look, siteMat(ln.look, m), t, 'strip');
+      }
+    }
+  yield;
   buildLines(group, sc.lines, t, m);
-  buildKindExtras(group, sc);        // shores, floors, rocks (V3.73)
+  yield;
+  yield* kindExtrasSteps(group, sc);        // shores, floors, rocks (V3.73)
+  if (typeof buildFringe === 'function') buildFringe(group, sc);     // V4.81
+  yield;
+  if (typeof buildLitter === 'function') buildLitter(group, sc);     // V4.83
+  yield;
+  if (typeof buildSnow === 'function') yield* snowSteps(group, sc);  // V4.83
+  yield;
+  surfacesJoined(group);
 }
 
 // ── the outline ─────────────────────────────────────────────────────────────
@@ -394,7 +476,7 @@ function buildBoundary(group, ring, terrain) {
     const n = terrain ? Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))) : 1;
     for (let k = 0; k < n; k++) {
       const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
-      pts.push(new THREE.Vector3(x, groundHeightAt(x, y, terrain) + 0.12, -y));
+      pts.push(new THREE.Vector3(x, groundHeightAt(x, y, terrain) + 0.12 + (typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0), -y));
     }
   }
   pts.push(pts[0].clone());
@@ -407,12 +489,19 @@ function buildBoundary(group, ring, terrain) {
 
 // ── buildings / footprints ─────────────────────────────────────────────────
 
-// Plain massing (the owner's D3): light walls and a darker roof with an
-// overhang, and nothing nobody recorded: no window, no door, no colour. The
+// Massing (the owner's D3): light walls and a darker roof with an overhang,
+// and nothing nobody recorded: no colour. Since V4.15 (F330, YD4 reopening D3)
+// windows by rule (src/scene_house.py: where a house of this size would have
+// them, never where a real one does) and an eavestrough along every gable's
+// eaves, whose lines a downspout climbs to (_EAVES, read by 02d-kinds.js). The
 // roof is the scene's hint (src/scene_site.py:roof_for): a gable on a clean
 // four-corner footprint, its ridge AT the recorded height with the walls
-// stopping lower, so a house is never taller than the shade map's; flat on
-// anything else, and on a scene that carries no hint.
+// stopping lower, so a house is never taller than the shade map's; over a house
+// of several parts its faces (V5.13, _roofLaid); flat on anything else, and on
+// a scene that carries no hint. Since V4.17 (F331) the
+// hint follows the City's LiDAR where a scan measured the roof (flat, a gable
+// whichever way its ridge ran, or a hip), and your own house is painted by
+// rule while the neighbours' go quiet (below, _lookOf).
 //
 // Static footprints: each ring is extruded and all of a kind merged into one
 // mesh, so N buildings cost a few draw calls. The −90° turn is baked into each
@@ -438,14 +527,14 @@ function _faces(tris) {
   return geo;
 }
 
-function _gable(ring, roof, wallTop, ridgeY, walls, roofs) {
+function _gable(ring, roof, wallTop, ridgeY, walls, roofs, gutters) {
   const [[r0x, r0y], [r1x, r1y]] = roof.ridge;
   const len = Math.hypot(r1x - r0x, r1y - r0y) || 1;
   const ux = (r1x - r0x) / len, uy = (r1y - r0y) / len, vx = -uy, vy = ux;
   // Half the short side: how far the corners stand off the ridge line.
   const half = ring.reduce((s, [x, y]) =>
     s + Math.abs((x - r0x) * vx + (y - r0y) * vy), 0) / ring.length;
-  const o = _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
+  const o = roof.over_m || _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
   // The two gable ends, in the walls' own colour: each short side, up to the
   // ridge end that sits over its middle.
   for (let i = 0; i < ring.length; i++) {
@@ -464,11 +553,193 @@ function _gable(ring, roof, wallTop, ridgeY, walls, roofs) {
     const A = P(ax, ay, ridgeY), B = P(bx, by, ridgeY);
     const A2 = P(ax + ox, ay + oy, eave), B2 = P(bx + ox, by + oy, eave);
     roofs.push(_faces([[A, B, B2], [A, B2, A2]]));
+    // The eavestrough under this eave, and its line for the downspouts.
+    const gx = vx * side * (half + o + _DRIP), gy = vy * side * (half + o + _DRIP);
+    if (gutters) gutters.push(_trough(ax + gx, ay + gy, bx + gx, by + gy, eave - _TROUGH / 2));
+    _EAVES.push({ ax: ax + gx, ay: ay + gy, bx: bx + gx, by: by + gy, h: eave - _TROUGH / 2,
+                  wx: vx * side * half, wy: vy * side * half });
   }
 }
 
+// A roof over a house of several parts (V5.13, F465): its faces as src/scene_roofs.py worked them out, [x, y, height over
+// the walls' top] at each corner, every one a flat polygon drawn from its middle, so that two that meet share whole edges;
+// the walls up its gables; and an eavestrough along each of its eaves.
+function _roofLaid(roof, wallTop, walls, roofs, gutters) {
+  const at = ([x, y, h]) => [x, wallTop + h, -y], tris = [];
+  for (const f of roof.faces) {
+    const m = at([0, 1, 2].map((k) => f.reduce((s, p) => s + p[k], 0) / f.length));
+    f.forEach((p, i) => tris.push([m, at(p), at(f[(i + 1) % f.length])]));
+  }
+  roofs.push(_faces(tris));
+  for (const end of roof.ends || []) walls.push(_faces([end.map(at)]));
+  const h = wallTop + roof.eave_m - _TROUGH / 2;
+  for (const [ax, ay, bx, by, nx, ny] of roof.eaves || []) {
+    const e = { ax: ax + nx * _DRIP, ay: ay + ny * _DRIP, bx: bx + nx * _DRIP, by: by + ny * _DRIP, h, wx: nx, wy: ny };
+    if (gutters) gutters.push(_trough(e.ax, e.ay, e.bx, e.by, h));
+    _EAVES.push(e);
+  }
+}
+// How high such a roof is over its walls' top at (x, y), or null off it: scene_roofs.height_at.
+function roofFacesAt(faces, x, y) {
+  let best = null;
+  for (const f of faces) {
+    const [mx, my, mh] = [0, 1, 2].map((k) => f.reduce((s, p) => s + p[k], 0) / f.length);
+    f.forEach((a, i) => {
+      const b = f[(i + 1) % f.length], det = (a[0] - mx) * (b[1] - my) - (b[0] - mx) * (a[1] - my);
+      if (Math.abs(det) < 1e-12) return;
+      const s = ((x - mx) * (b[1] - my) - (b[0] - mx) * (y - my)) / det, t = ((a[0] - mx) * (y - my) - (x - mx) * (a[1] - my)) / det;
+      if (s < -1e-9 || t < -1e-9 || s + t > 1 + 1e-9) return;
+      const h = mh + s * (a[2] - mh) + t * (b[2] - mh);
+      if (best === null || h > best) best = h;
+    });
+  }
+  return best;
+}
+
+// ── eavestroughs and windows (V4.15, F330) ─────────────────────────────────
+// Every gable's eave line this push, [{ax, ay, bx, by, h, wx, wy}] in plan
+// metres, h the trough's height (absolute) and (wx, wy) from the ridge to the
+// wall below: a downspout on that wall climbs to it.
+let _EAVES = [];
+// The trough's middle stands `_DRIP` out from the roof's edge and its rim is as
+// high, so the roof runs 3 cm over it, as shingles do. Beside and below the edge
+// (to V4.81) it left a slit the sun came through: pale teeth in the eaves' shadow.
+const _TROUGH = 0.12, _DRIP = 0.03, _GLASS = 0x56697a, _TRIM = 0xf1ede4;
+
+// A box from (ax, ay) to (bx, by) at height h: the eavestrough.
+function _trough(ax, ay, bx, by, h) {
+  const len = Math.hypot(bx - ax, by - ay) || 0.01;
+  const geo = new THREE.BoxGeometry(len, _TROUGH, _TROUGH);
+  geo.rotateY(Math.atan2(by - ay, bx - ax));        // local x along it
+  geo.translate((ax + bx) / 2, h, -(ay + by) / 2);
+  return geo;
+}
+
+// One window: its trim and its glass, [x, y, nx, ny, width, sill, head] from
+// src/scene_house.py, its sill and head above the building's floor `lo`: the
+// highest ground it stands on, or on a slope they were in its foundation (V5.12).
+function _window(w, lo, trims, panes) {
+  const [x, y, nx, ny, width, sill, head] = w;
+  const h = head - sill, turn = Math.atan2(nx, -ny);      // local +z, out
+  const at = (geo, out) => {
+    geo.rotateY(turn);
+    geo.translate(x + nx * out, lo + sill + h / 2, -(y + ny * out));
+    return geo;
+  };
+  trims.push(at(new THREE.BoxGeometry(width + 0.16, h + 0.16, 0.05), 0.02));
+  panes.push(at(new THREE.BoxGeometry(width, h, 0.04), 0.035));
+  // A muntin down the middle of a house's window: two lights, not a hole.
+  if (width >= 1) trims.push(at(new THREE.BoxGeometry(0.05, h, 0.05), 0.045));
+}
+
+// ── whose house, and its paint (V4.17, F331) ───────────────────────────────
+// Three looks, none of them chosen by anyone (the owner, V4.16: "I need less
+// options not more"). A building the scene marks `own` (its middle inside the
+// outline, src/scene_house.py) wears its `paint`: lap siding painted here in
+// code, the trim's colour on its corners and windows, its roof's colour. A
+// neighbour's (`own: false`) is quieter: pale, its glass near the wall's own
+// tone, so a house is there and the eye goes past it. With no outline nobody's
+// house is known and every building is the plain massing of before (D3).
+const _QUIET = { siding: 0xdcd9d2, roof: 0xb4b0aa, trim: 0xe2dfd9, glass: 0xa3aab0 };
+const _PLAIN = { siding: 0xd8d1c3, roof: 0x80766c, trim: _TRIM, glass: _GLASS };
+const _COURSE_M = 0.18, _CORNER_M = 0.12;
+
+// Lap siding, one texture for every house, white so the paint tints it: five
+// courses a repeat, a shadow under each board's lip. The walls' UVs are in
+// metres (ExtrudeGeometry's), so a course is the same height on every wall.
+let _sidingTex = null;
+function _siding() {
+  if (_sidingTex) return _sidingTex;
+  const cv = document.createElement('canvas');
+  cv.width = 32; cv.height = 160;
+  const g = cv.getContext('2d'), course = cv.height / 5;
+  for (let i = 0; i < 5; i++) {
+    const y0 = i * course;
+    const grd = g.createLinearGradient(0, y0, 0, y0 + course);
+    grd.addColorStop(0, '#e4e4e4'); grd.addColorStop(0.85, '#ffffff');
+    grd.addColorStop(0.86, '#9a9a9a'); grd.addColorStop(1, '#cdcdcd');
+    g.fillStyle = grd; g.fillRect(0, y0, cv.width, course);
+  }
+  _sidingTex = new THREE.CanvasTexture(cv);
+  _sidingTex.wrapS = _sidingTex.wrapT = THREE.RepeatWrapping;
+  _sidingTex.repeat.set(0.5, 1 / (5 * _COURSE_M));
+  if ('colorSpace' in _sidingTex) _sidingTex.colorSpace = THREE.SRGBColorSpace;
+  return _sidingTex;
+}
+
+// The look a building is drawn in, and the key its meshes merge under.
+function _lookOf(bld) {
+  if (bld.own && bld.paint) {
+    const p = bld.paint, c = (h) => new THREE.Color(h).getHex();
+    return { key: 'own:' + p.siding + p.roof + p.trim, siding: c(p.siding),
+             roof: c(p.roof), trim: c(p.trim), glass: _GLASS, lap: true, corners: true };
+  }
+  if (bld.own === false) return Object.assign({ key: 'quiet' }, _QUIET);
+  return Object.assign({ key: 'plain' }, _PLAIN);
+}
+
+// A hip roof (V4.17: the City's LiDAR saw one): the ridge between the two
+// gable-end middles, drawn in by `hip_m` at each end, four slopes past the
+// walls by the overhang, an eavestrough round all four.
+function _hip(ring, roof, wallTop, ridgeY, roofs, gutters) {
+  const [[r0x, r0y], [r1x, r1y]] = roof.ridge;
+  const len = Math.hypot(r1x - r0x, r1y - r0y) || 1;
+  const ux = (r1x - r0x) / len, uy = (r1y - r0y) / len, vx = -uy, vy = ux;
+  const half = ring.reduce((s, [x, y]) =>
+    s + Math.abs((x - r0x) * vx + (y - r0y) * vy), 0) / ring.length;
+  const o = roof.over_m || _ROOF_OVERHANG_M, P = (x, y, h) => [x, h, -y];
+  const cx = (r0x + r1x) / 2, cy = (r0y + r1y) / 2, L = len / 2;
+  const hip = Math.min(roof.hip_m || half, L);
+  const R0 = P(cx - ux * (L - hip), cy - uy * (L - hip), ridgeY);
+  const R1 = P(cx + ux * (L - hip), cy + uy * (L - hip), ridgeY);
+  const eave = ridgeY - (ridgeY - wallTop) * (half + o) / half;
+  const E = (a, b) => [cx + ux * a * (L + o) + vx * b * (half + o),
+                       cy + uy * a * (L + o) + vy * b * (half + o)];
+  const at = ([x, y]) => P(x, y, eave);
+  const [A, B, C, D] = [E(-1, 1), E(1, 1), E(1, -1), E(-1, -1)];
+  roofs.push(_faces([[R0, R1, at(B)], [R0, at(B), at(A)],      // +v side
+                     [R1, R0, at(D)], [R1, at(D), at(C)],      // −v side
+                     [R0, at(A), at(D)], [R1, at(C), at(B)]]));// the hips
+  for (const [p, q] of [[A, B], [B, C], [C, D], [D, A]]) {
+    const mx = (p[0] + q[0]) / 2 - cx, my = (p[1] + q[1]) / 2 - cy;
+    const k = _DRIP / (Math.hypot(mx, my) || 1);
+    const [ax, ay, bx, by] = [p[0] + mx * k, p[1] + my * k, q[0] + mx * k, q[1] + my * k];
+    if (gutters) gutters.push(_trough(ax, ay, bx, by, eave - _TROUGH / 2));
+    _EAVES.push({ ax, ay, bx, by, h: eave - _TROUGH / 2, wx: mx, wy: my });
+  }
+}
+
+// Corner boards: a trim-coloured post at every corner of the walls.
+function _corners(ring, lo, top, trims) {
+  const wallTop = top - 0.05;                       // the roof comes down over it (its head stood out through one until V5.12)
+  for (const [x, y] of ring) {
+    const geo = new THREE.BoxGeometry(_CORNER_M, wallTop - lo, _CORNER_M);
+    geo.translate(x, (lo + wallTop) / 2, -y);
+    trims.push(geo);
+  }
+}
+
+// Give hand-made faces metre UVs like the extrusions': along their own base
+// line, and up from the building's base, so the siding's courses run on.
+function _lapUV(geo, lo) {
+  const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i += 3) {
+    const ax = pos.getX(i), az = pos.getZ(i), bx = pos.getX(i + 1), bz = pos.getZ(i + 1);
+    const l = Math.hypot(bx - ax, bz - az) || 1;
+    for (let k = 0; k < 3; k++) {
+      uv[(i + k) * 2] = ((pos.getX(i + k) - ax) * (bx - ax) + (pos.getZ(i + k) - az) * (bz - az)) / l;
+      uv[(i + k) * 2 + 1] = 1 - (pos.getY(i + k) - lo);   // as ExtrudeGeometry's: 1 − depth
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
 function buildBuildings(group, buildings, terrain, month) {
-  const walls = [], roofs = [], canopies = [];
+  const canopies = [], looks = {};
+  _EAVES = [];
+  const bucket = (look) => looks[look.key] || (looks[look.key] = {
+    look, walls: [], roofs: [], gutters: [], trims: [], panes: [], houses: [], eaves: [] });
   for (const bld of buildings || []) {
     const ring = bld.ring || [];
     if (ring.length < 3) continue;
@@ -476,11 +747,18 @@ function buildBuildings(group, buildings, terrain, month) {
     const lo = Math.min(...hs), hi = Math.max(...hs);
     const height = Math.max(0.3, bld.height_m || 3), top = hi + height;
     if (bld.kind === 'canopy') { canopies.push(_extruded(ring, lo, top - lo)); continue; }
-    const roof = bld.roof || {};
-    if (roof.form === 'gable' && roof.ridge && roof.rise_m > 0) {
-      const wallTop = top - roof.rise_m;
+    const look = _lookOf(bld), b = bucket(look);
+    const walls = [], roof = bld.roof || {}, eaves = _EAVES.length;
+    let wallTop = top;
+    if ((roof.form === 'gable' || roof.form === 'hip') && roof.ridge && roof.rise_m > 0) {
+      wallTop = top - roof.rise_m;
       walls.push(_extruded(ring, lo, wallTop - lo));
-      _gable(ring, roof, wallTop, top, walls, roofs);
+      if (roof.form === 'hip') _hip(ring, roof, wallTop, top, b.roofs, b.gutters);
+      else _gable(ring, roof, wallTop, top, walls, b.roofs, b.gutters);
+    } else if (roof.faces && roof.faces.length) {
+      wallTop = top - roof.rise_m;
+      walls.push(_extruded(ring, lo, wallTop - lo));
+      _roofLaid(roof, wallTop, walls, b.roofs, b.gutters);
     } else if (roof.form === 'flat' && height > 1) {
       // A slab a little wider than the walls, about the footprint's middle.
       const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
@@ -488,19 +766,25 @@ function buildBuildings(group, buildings, terrain, month) {
       const cy = (Math.min(...ys) + Math.max(...ys)) / 2, d = Math.max(...ys) - Math.min(...ys);
       const kx = (w + 2 * _ROOF_OVERHANG_M) / Math.max(w, 0.1);
       const ky = (d + 2 * _ROOF_OVERHANG_M) / Math.max(d, 0.1);
-      walls.push(_extruded(ring, lo, top - _FLAT_ROOF_M - lo));
-      roofs.push(_extruded(ring.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]),
-                           top - _FLAT_ROOF_M, _FLAT_ROOF_M));
+      wallTop = top - _FLAT_ROOF_M;
+      walls.push(_extruded(ring, lo, wallTop - lo));
+      b.roofs.push(_extruded(ring.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]),
+                             top - _FLAT_ROOF_M, _FLAT_ROOF_M));
     } else {
       walls.push(_extruded(ring, lo, top - lo));      // no hint: a box, as before
     }
+    // The extrusions' UVs are metres; the gable ends get the same.
+    for (const w of walls) b.walls.push(look.lap ? (w.attributes.uv ? w : _lapUV(w, lo)) : w);
+    if (look.corners) _corners(ring, lo, wallTop, b.trims);
+    b.houses.push({ ring, lo, hi, wallTop, walls, windows: bld.windows, small: top - hi < 3.4, pitched: wallTop < top - _FLAT_ROOF_M - 0.01 }); b.eaves.push(..._EAVES.slice(eaves));
+    for (const w of bld.windows || []) _window(w, hi, b.trims, b.panes);
   }
-  const add = (geos, mat, name) => {
+  const add = (geos, mat, name, keepUV) => {
     if (!geos.length) return;
     // The extrusions carry an index and UVs and the hand-made faces neither.
     const plain = geos.map((g) => {
       const n = g.index ? g.toNonIndexed() : g;
-      n.deleteAttribute('uv');
+      if (!keepUV) n.deleteAttribute('uv');
       if (n !== g) g.dispose();
       return n;
     });
@@ -509,11 +793,28 @@ function buildBuildings(group, buildings, terrain, month) {
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
-  add(walls, new THREE.MeshStandardMaterial({ color: 0xd8d1c3, roughness: 0.95,
-    side: THREE.DoubleSide }), 'buildings');
-  add(roofs, new THREE.MeshStandardMaterial({      // snow lies on a roof too
-    color: _winter(month) ? 0xe6ebf1 : 0x80766c, roughness: 0.9,
-    side: THREE.DoubleSide }), 'roofs');
+  const snow = _winter(month);
+  if (snow && typeof snowOnRoofs === 'function') snowOnRoofs(group, Object.values(looks).flatMap((b) => b.roofs));      // V4.83
+  for (const { look, walls, roofs, gutters, trims, panes, houses, eaves } of Object.values(looks)) {
+    if (typeof houseDressed === 'function' && houseDressed(group, look, { roofs, houses, eaves }, snow)) continue;      // V5.12, 02q-house.js
+    // Yours and an unknown's keep the names they had ('buildings', 'roofs', …;
+    // the two never share a scene: an unknown is one with no outline), a
+    // neighbour's are marked quiet.
+    const q = look.key === 'quiet' ? '-quiet' : '';
+    const nm = (base) => base + q;
+    add(walls, new THREE.MeshStandardMaterial({ color: look.siding, roughness: 0.95,
+      map: look.lap ? _siding() : null, side: THREE.DoubleSide,
+      shadowSide: THREE.BackSide }), nm('buildings'), look.lap);      // its far side casts: a wall the sun grazed was striped by its own shadow (V4.81)
+    add(roofs, new THREE.MeshStandardMaterial({      // snow lies on a roof too
+      color: snow ? 0xe6ebf1 : look.roof, roughness: 0.9,
+      side: THREE.DoubleSide }), nm('roofs'));
+    add(gutters, new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.6 }),
+        nm('eavestroughs'));
+    add(trims, new THREE.MeshStandardMaterial({ color: look.trim, roughness: 0.7 }),
+        nm('window-trim'));
+    add(panes, new THREE.MeshStandardMaterial({ color: look.glass, roughness: 0.2 }),
+        nm('windows'));
+  }
   add(canopies, new THREE.MeshStandardMaterial({ color: 0x4e6e52, roughness: 1,
     transparent: true, opacity: 0.85 }), 'canopys');
 }

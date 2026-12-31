@@ -16,7 +16,7 @@ somewhere can import it.
 
 from __future__ import annotations
 
-#: Qt's line separator, as ``src/two_line_rows.py`` writes a fold.
+#: Qt's line separator, as ``src/community_rows.py`` writes a fold.
 LINE = chr(0x2028)
 
 

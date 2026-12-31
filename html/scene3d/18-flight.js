@@ -65,18 +65,24 @@ function initFlight(c, flight) {
   if (!flight || !flight.hz) { c.flight = null; return; }
   c.flight = flight;
   c.beatPhase = ((c.seed || 0) % 100) / 100;      // desynchronise the flock
-  const fp = c.obj && c.obj.userData && c.obj.userData.flap;
-  if (fp) {
-    fp.speed = hzToFlapSpeed(flight.hz);
-    // Blur: the wing stops being a wing, so it should not swing far either.
-    if (flight.render === 'blur') fp.amp = (fp.amp || 0.75) * 0.35;
-  }
-  if (flight.render === 'blur') _makeWingsBlurry(c.obj);
   // Put the number where a person can read it (P5). The hover tip and the
   // dossier both draw from critterInfo, so setting it here means the label and
   // the animation cannot disagree about what the animal is doing.
   const info = c.obj && c.obj.userData && c.obj.userData.critterInfo;
   if (info) info.beat = flightLabel(c);
+}
+
+// And what it does to the figure: how fast its wings beat, how far, and whether there is
+// a wing to be seen. Once, as the figure is made (07-wildlife.js critterFigure, V4.95).
+function figureFlies(obj, flight) {
+  if (!flight || !flight.hz) return;
+  const fp = obj && obj.userData && obj.userData.flap;
+  if (fp) {
+    fp.speed = hzToFlapSpeed(flight.hz);
+    // Blur: the wing stops being a wing, so it should not swing far either.
+    if (flight.render === 'blur') fp.amp = (fp.amp || 0.75) * 0.35;
+  }
+  if (flight.render === 'blur') _makeWingsBlurry(obj);
 }
 
 // A blurred wing is translucent and doubled in the sweep direction — the

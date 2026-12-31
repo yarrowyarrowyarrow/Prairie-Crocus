@@ -133,9 +133,14 @@ class TestTheClassifierAgainstTheShippedData(unittest.TestCase):
     #: 343, 25 blanks gained one and duckweed's guess was cleared; each answer
     #: with the observations shown is in `data/flower_colour_checks.json`.
     #: Blue -12 is the largest move: most "blue" flowers look purple.
+    #: V5.07: pink -1, purple +1, the Northern Gentian (violet in all ten
+    #: photographs measured; the owner's word).
+    #: V5.08: four more on the owner's word. Western Canada Violet pink to
+    #: white, Common Alumroot red to green, Bracted Honeysuckle red to yellow,
+    #: Tall Cinquefoil yellow to cream (so yellow stands where it did).
     EXPECTED = {
-        "straw": 78, "yellow": 85, "white": 85, "purple": 43, "pink": 46,
-        "blue": 16, "cream": 14, "red": 13, "green": 5, "orange": 5, "brown": 7,
+        "straw": 78, "yellow": 85, "white": 86, "purple": 44, "pink": 44,
+        "blue": 16, "cream": 15, "red": 11, "green": 6, "orange": 5, "brown": 7,
     }
 
     def test_every_seeded_species_lands_where_it_did(self):

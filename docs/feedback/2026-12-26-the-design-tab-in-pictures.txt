@@ -1,0 +1,33 @@
+The owner on the Design tab and its six pages, 26 December 2026
+===============================================================
+Word for word, sent with seven screenshots:
+
+"Next work on the design tab and its subtabs. I feel this tab is still not laying out the
+information beautifully and rather it is overwhelming, especially with text. Consider what
+visuals might look better than what is currently there or how the data could be laid out more
+succinctly and beautifully. Here are some screen shots."
+
+What the screenshots show (described here; the pictures themselves are not kept). The example
+park (2,347 plants, 106 kinds) on Windows, with the Advanced tools on, the side panel some 615
+pixels wide and every page stopping at 480 of them, so a dark band stands empty down the right:
+
+1. Water. A grey paragraph; two green ones (about 16,360 L a week; the farthest plant 61 m from
+   the spigot, what a 15 m and a 23 m hose reach, 1,363 minutes at the tap); five boxes to fill
+   in (the garden's area, rain barrels, roof, swales, ponds); a table by type of plant; what
+   falls and what the roof sheds, in lines of text.
+2. Over time, upper half. "Planted over the years" in two paragraphs and a control; "Year by
+   year", a slider under a sentence; "Phased conversion plan", a box of text that scrolls inside
+   a page that scrolls; "Hours of work" over a table. A thick yellow ring round the whole page.
+3. Habitat, lower half. Two strips of photographs, stretched, their names cut off by a scroll
+   bar; the relationship web's six tick boxes; pull a plant; a reference.
+4. Habitat, upper half. 100 / 100 in a box; the lawn it replaces, in three lines; what would
+   raise it; "How sure are we?", the longest text of the tab, 31 species by name in one block
+   ("Lindley'S Aster", "Old Man'S Whiskers").
+5. Planted. The list, two or three lines of text a species ("flowers May-Jun · fruit Jun-Jul ·
+   food for 100 kinds: 42 bees, 28 butterflies and moths, 30 other insects").
+6. Through the year. Twelve rows of words, March open; the caterpillars; the animals that depend
+   on a few plants, in a block of links.
+7. Overview. Six cards of sentences; the flowers' months a line of numbers ("Apr 8 May 34 Jun 60
+   Jul 48 Aug 33 Sep 19 Oct 1"). A yellow ring round the design's name, which it cuts through.
+
+In all of them the track of a scroll bar is a grey and white stipple.

@@ -1,0 +1,5 @@
+The owner on what comes next in the 3D preview: how fast it loads and changes
+=============================================================================
+24 December 2026, while the close-up lawn was being made.
+
+"Next focus on improving the speed at which 3d scene loads and also speed at which scene changes for the months time of day and years sliders. I do not want to drop quality"

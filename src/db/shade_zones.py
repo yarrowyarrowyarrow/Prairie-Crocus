@@ -143,52 +143,96 @@ def has_tags(project_key: str) -> bool:
         conn.close()
 
 
+#: The side of the squares the spots are sorted into, metres (:class:`Spots`).
+_SQUARE_M = 5.0
+
+
+class Spots:
+    """One project's spots, read once, to ask about many plants (V5.13: each
+    plant had read them all afresh, and there are a hundred times as many
+    since ``src/sun_spots.py`` lays them)."""
+
+    def __init__(self, project_key: str):
+        self._squares: dict = {}
+        for info in get_zone_tags(project_key).values():
+            lat, lng = info.get("centroid_lat"), info.get("centroid_lng")
+            if lat is None or lng is None:
+                continue
+            if not self._squares:
+                self._lat0, self._lng0 = lat, lng
+                self._kx = M_PER_DEG_LAT * (math.cos(math.radians(lat)) or 1e-9)
+            x, y = self._metres(lat, lng)
+            self._squares.setdefault(self._square(x, y), []).append(
+                (x, y, info.get("shade_tag")))
+
+    def __bool__(self) -> bool:
+        return bool(self._squares)
+
+    def _metres(self, lat, lng) -> tuple:
+        return ((lng - self._lng0) * self._kx,
+                (lat - self._lat0) * M_PER_DEG_LAT)
+
+    @staticmethod
+    def _square(x, y) -> tuple:
+        return int(x // _SQUARE_M), int(y // _SQUARE_M)
+
+    def tag_at(self, lat: float, lng: float,
+               max_dist_m: float = 30.0) -> Optional[str]:
+        """The tag of the spot nearest ``(lat, lng)``, or ``None`` when the
+        nearest is farther than ``max_dist_m``: a plant well outside the yard
+        is not given a distant spot's light."""
+        if not self._squares:
+            return None
+        x, y = self._metres(lat, lng)
+        i, j = self._square(x, y)
+        best = (max_dist_m * max_dist_m, None)
+        for ring in range(int(max_dist_m // _SQUARE_M) + 2):
+            # A square this many away holds nothing nearer than this.
+            if ((ring - 1) * _SQUARE_M) ** 2 > best[0] and ring:
+                break
+            for di in range(-ring, ring + 1):
+                edge = abs(di) == ring
+                for dj in (range(-ring, ring + 1) if edge
+                           else sorted({-ring, ring})):
+                    for sx, sy, tag in self._squares.get((i + di, j + dj), ()):
+                        d2 = (sx - x) ** 2 + (sy - y) ** 2
+                        if d2 <= best[0]:
+                            best = (d2, tag)
+        return best[1]
+
+
 def tag_at(project_key: str, lat: float, lng: float,
            max_dist_m: float = 30.0) -> Optional[str]:
-    """Return the cached shade tag for the zone nearest ``(lat, lng)``, or
-    ``None`` when there are no tags or the nearest zone centroid is farther than
-    ``max_dist_m`` (so a point well outside the classified grid isn't matched to
-    a distant cell). Uses the same cosLat planar metric as the rest of the app.
+    """The tag of the spot nearest one place (:meth:`Spots.tag_at`); for many
+    places, keep a :class:`Spots`."""
+    return Spots(project_key).tag_at(lat, lng, max_dist_m)
 
-    Reads the derived tag cache only — geometry stays in the project file."""
-    tags = get_zone_tags(project_key)
-    if not tags:
-        return None
-    cos_lat = math.cos(math.radians(lat)) or 1e-9
-    best_tag = None
-    best_d2 = None
-    for info in tags.values():
-        clat = info.get("centroid_lat")
-        clng = info.get("centroid_lng")
-        if clat is None or clng is None:
-            continue
-        dx = (clng - lng) * M_PER_DEG_LAT * cos_lat
-        dy = (clat - lat) * M_PER_DEG_LAT
-        d2 = dx * dx + dy * dy
-        if best_d2 is None or d2 < best_d2:
-            best_d2 = d2
-            best_tag = info.get("shade_tag")
-    if best_d2 is None or best_d2 > max_dist_m * max_dist_m:
-        return None
-    return best_tag
+
+def _percent(n: int, of: int) -> str:
+    share = 100.0 * n / of
+    return "under 1%" if 0 < share < 1 else f"{share:.0f}%"
 
 
 def format_classification_status(n_spots: int, counts: dict,
                                  mismatches: Optional[list] = None) -> str:
-    """Build the one-line (plus mismatch detail) status string shown after a
-    'Classify planting zones' run. Qt-free so it can be unit-tested and reused.
-
-    ``counts`` is a ``{tag: n}`` dict (e.g. from :func:`tag_counts`);
-    ``mismatches`` is the list of shade-mismatch warning strings (or None)."""
-    status = (
-        f"Classified {n_spots} spots — "
-        f"{counts.get('full_sun', 0)} full sun, "
-        f"{counts.get('partial_shade', 0)} partial, "
-        f"{counts.get('full_shade', 0)} full shade.")
+    """What the page says when the yard has been read: how much of its ground
+    is in each light, then the kinds that stand in the wrong one, the first
+    three of them. Until V5.13 it counted "spots", which nobody can picture."""
+    if not n_spots:
+        return ""
+    status = ("Of the ground round your buildings, "
+              f"{_percent(counts.get('full_sun', 0), n_spots)} is in full sun, "
+              f"{_percent(counts.get('partial_shade', 0), n_spots)} in part "
+              "shade and "
+              f"{_percent(counts.get('full_shade', 0), n_spots)} in full "
+              "shade.")
     if mismatches:
-        shown = "  ".join(f"• {m}" for m in mismatches[:3])
-        more = f"  (+{len(mismatches) - 3} more)" if len(mismatches) > 3 else ""
-        status += f"\n{len(mismatches)} shade mismatch(es): {shown}{more}"
+        n = len(mismatches)
+        status += (f"\n{n} kind{'s' if n != 1 else ''} "
+                   f"stand{'' if n != 1 else 's'} in the wrong light:")
+        status += "".join(f"\n• {m}" for m in mismatches[:3])
+        if n > 3:
+            status += f"\n(+{n - 3} more)"
     return status
 
 

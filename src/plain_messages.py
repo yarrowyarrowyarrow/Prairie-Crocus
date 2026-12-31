@@ -35,9 +35,25 @@ def save_failed_text(name: str) -> str:
             "open; try Save As… to a different folder.")
 
 
+def export_failed_text(name: str) -> str:
+    """The printed plan's, the planting plan's and the order file's (V5.09):
+    a file open in its reader cannot be written on Windows."""
+    return (f"Couldn't save \"{name}\". If it is open in another program, "
+            "close it there and try again, or give it another name.")
+
+
+def printed_without_text(name: str, lacking: list) -> str:
+    """The printed plan was saved, but a part of it could not be drawn (V5.11):
+    said, because a person would find out at the nursery."""
+    said = (lacking[0] if len(lacking) == 1
+            else f"{', '.join(lacking[:-1])} and {lacking[-1]}")
+    return (f"\"{name}\" was saved without {said}, which could not be drawn. "
+            "Your design is safe. Try printing it again.")
+
+
 def plan_failed_text(detail: str = "") -> str:
     """The plan's failure in words, by its cause. The generator's own
-    message goes to the log; these are the two failures a person can act on,
+    message goes to the log; these are the failures a person can act on,
     and the plan's general advice for the rest."""
     d = (detail or "").lower()
     if "no plants or communities" in d:
@@ -48,17 +64,17 @@ def plan_failed_text(detail: str = "") -> str:
         return ("Couldn't make a plan: the design has no yard outline or "
                 "address yet. Draw your yard or find its address, then try "
                 "again.")
+    if "no open ground" in d:
+        return ("Couldn't make a plan: there is no open ground in your bed. "
+                "An evergreen tree, a patio, a path or a building covers all "
+                "of it. Draw a bed in the open, then try again.")
     return ("Couldn't make a plan. Check that your yard outline or bed is "
             "closed, then try again.")
 
 
-def save_before_closing_text(name: str) -> str:
-    return f"Save changes to \"{name or 'this design'}\" before closing?"
-
-
-def discard_for_new_text(name: str) -> str:
-    return (f"Discard unsaved changes to \"{name or 'this design'}\" and "
-            "start a new yard?")
+def save_first_text(name: str, closing: bool = False) -> str:
+    return (f"Save changes to \"{name or 'this design'}\" "
+            + ("before closing?" if closing else "first?"))
 
 
 def bin_name() -> str:
@@ -122,17 +138,32 @@ def tell_save_failed(parent, name: str) -> None:
               details=details_text()))
 
 
+def tell_export_failed(parent, name: str) -> None:
+    """Call from the ``except`` block of a failed export."""
+    log.exception("could not export %s", name)
+    _run(_box(parent, "Couldn't save", export_failed_text(name),
+              details=details_text()))
+
+
+def tell_printed_without(parent, name: str, lacking: list) -> None:
+    """The log has why already (``pdf_sheet.Paper.without``)."""
+    _run(_box(parent, "Part of the plan is missing",
+              printed_without_text(name, lacking), details=details_text()))
+
+
 def tell_plan_failed(parent, detail: str) -> None:
     log.warning("the plan failed: %s", detail)
     _run(_box(parent, "Couldn't make a plan", plan_failed_text(detail),
               details=details_text()))
 
 
-def ask_save_before_closing(parent, name: str) -> str:
-    """``"save"``, ``"discard"`` or ``"cancel"``."""
+def ask_save_first(parent, name: str, closing: bool = False) -> str:
+    """``"save"``, ``"discard"`` or ``"cancel"``: the one question about a
+    design with unsaved work, as the window closes and as another design takes
+    its place (``start_flow.may_go``)."""
     from PyQt6.QtWidgets import QMessageBox
     B = QMessageBox.StandardButton
-    box = _box(parent, "Unsaved changes", save_before_closing_text(name),
+    box = _box(parent, "Unsaved changes", save_first_text(name, closing),
                warning=False)
     box.setStandardButtons(B.Save | B.Discard | B.Cancel)
     box.button(B.Discard).setText("Don't save")
@@ -143,15 +174,6 @@ def ask_save_before_closing(parent, name: str) -> str:
     if answer == B.Discard:
         return "discard"
     return "cancel"
-
-
-def ask_discard_for_new(parent, name: str) -> bool:
-    from PyQt6.QtWidgets import QMessageBox
-    B = QMessageBox.StandardButton
-    box = _box(parent, "New yard", discard_for_new_text(name), warning=False)
-    box.setStandardButtons(B.Discard | B.Cancel)
-    box.setDefaultButton(B.Cancel)
-    return _run(box) == B.Discard
 
 
 def ask_delete_design(parent, name: str) -> bool:
@@ -179,11 +201,22 @@ def ask_design_name(parent, *, title: str = "Save design",
     """A name for a design, or ``""`` if the person cancelled or gave none
     (V3.23: asked at the first save only when the address has not named the
     design, ST-5, and by File › Rename Design…, ST-7)."""
-    from PyQt6.QtWidgets import QInputDialog
+    return ask_words(parent, title, label, suggested) or ""
+
+
+#: The line a person types in, wide enough for a street address (V5.09,
+#: F418): Qt opens its question box 200 px wide, and only its line can widen it.
+ASK_WIDTH = 396
+
+
+def ask_words(parent, title: str, label: str, suggested: str = ""):
+    """One line of words, its spaces tidied, or None when the person cancels."""
+    from PyQt6.QtWidgets import QInputDialog, QLineEdit
     box = QInputDialog(parent)
     box.setWindowTitle(title)
     box.setLabelText(label)
     box.setTextValue(suggested)
+    box.findChild(QLineEdit).setMinimumWidth(ASK_WIDTH)
     if not _run(box):
-        return ""
+        return None
     return " ".join((box.textValue() or "").split())

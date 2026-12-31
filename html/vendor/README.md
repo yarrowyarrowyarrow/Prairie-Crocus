@@ -24,6 +24,11 @@ network once" notice even online. Vendoring removes that whole class of failure.
 | `three/addons/utils/BufferGeometryUtils.js` | npm `three` → `examples/jsm/utils/` | 0.180.0 (MIT) |
 | `three/addons/loaders/GLTFLoader.js` | npm `three` → `examples/jsm/loaders/` (Blender GLB assets, V2.27; its `../utils/BufferGeometryUtils.js` import resolves to the row above) | 0.180.0 (MIT) |
 
+The person who walks a yard (`html/assets/people/gardener.glb`, V4.98) is
+somebody else's work too: Microsoft's Rocketbox Avatar Library, MIT, with its
+notice beside him in `html/assets/people/LICENSE.txt`. `tools/person/README.md`
+says how he is made from it.
+
 The directory layout mirrors the old importmap keys, so the importmap in
 `scene3d.html` just points at `./vendor/...`. The trailing
 `//# sourceMappingURL=` comments were stripped (the `.map` files are not

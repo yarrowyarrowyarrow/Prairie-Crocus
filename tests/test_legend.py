@@ -23,6 +23,7 @@ species numbers are laid out at every zoom by ``html/map/13-species-numbers.js``
 import json
 import os
 import pathlib
+import re
 import sys
 import unittest
 
@@ -89,12 +90,30 @@ class TestOnlyWhatIsDrawn(unittest.TestCase):
                 "shapes": [{"label": "Building (OSM)", "stroke": "#546e7a",
                             "fill": "#90a4ae", "dashed": True, "casts": True}],
                 "measurements": 3,
-                "analysis": {"sun": True, "shade": False, "contour": "#44cc00", "wind": False}}
+                "analysis": {"sun": True, "shade": False, "contour": "#44cc00", "wind": False,
+                             "calm": True, "snow": True}}
         labels, _ = _model(snap)
         self.assertEqual(labels, {
             "structures": ["💧 Pond"],                       # two ponds, one line
             "other": ["Fence", "Building (OSM), casts shade", "Measurement"],
-            "analysis": ["Sun path", "Contour"]})
+            "analysis": ["Sun path", "Contour",
+                         "Out of the wind (darker is calmer)",
+                         "Snow drifts (darker is deeper)"]})
+
+    def test_the_planting_zones_in_their_own_three_colours(self):
+        """They were one grey "Shadow", like the shade at an hour (V5.13,
+        F460)."""
+        overlays = (_MAP / "06-overlays.js").read_text(encoding="utf-8")
+        table = re.search(r"var SHADE_ZONE_COLORS = \{.*?\};", overlays,
+                          re.S).group(0)
+        got = _run(table + " out.s = legendModel({analysis: {zones: true}}, "
+                   "legendDetail); out.t = SHADE_ZONE_COLORS;")
+        self.assertEqual([s["title"] for s in got["s"]], ["Planting zones"])
+        self.assertEqual({i["label"]: i["swatch"]["colour"]
+                          for i in got["s"][0]["items"]},
+                         {"Full sun": got["t"]["full_sun"],
+                          "Part shade": got["t"]["partial_shade"],
+                          "Full shade": got["t"]["full_shade"]})
 
     def test_the_old_fixed_entries_are_gone_from_the_page(self):
         page = (_ROOT / "html" / "map.html").read_text(encoding="utf-8")
@@ -230,15 +249,15 @@ class TestBoundaries(unittest.TestCase):
     def test_simple_is_one_line_with_a_swatch_per_colour(self):
         _, sections = _model({"boundaries": self._B})
         items = sections[0]["items"]
-        self.assertEqual([i["label"] for i in items], ["Boundary"])
+        self.assertEqual([i["label"] for i in items], ["Outline"])
         self.assertEqual([s["colour"] for s in items[0]["swatches"]], ["#4caf50", "#2196f3"])
         self.assertNotIn("ids", items[0])
 
     def test_named_is_a_line_per_colour_and_name_naming_every_boundary_on_it(self):
         _, sections = _model({"boundaries": self._B}, boundaries="named")
         self.assertEqual([(i["label"], i["ids"]) for i in sections[0]["items"]],
-                         [("Boundary", ["b1"]), ("Private lot", ["b2", "b3"]),
-                          ("Boundary", ["b4"])])
+                         [("Outline", ["b1"]), ("Private lot", ["b2", "b3"]),
+                          ("Outline", ["b4"])])
 
     def test_each_section_carries_its_switch(self):
         _, sections = _model({"plants": _PLANTS, "boundaries": self._B},
@@ -342,9 +361,17 @@ class OnTheMap(unittest.TestCase):
     def test_everything_drawn_is_named(self):
         self.assertEqual(self.m["everything"], {
             "plants": ["Tree", "Wildflower", "Prairie Smoke"],
-            "boundaries": ["Boundary"],
+            "boundaries": ["Outline"],
             "structures": ["💧 Pond", "🌲 Existing tree, coniferous"],
-            "other": ["Fence", "Shed", "Building (OSM), casts shade", "Measurement"]})
+            # The scan's own word for a neighbour's was "Building (OSM)" (V5.13).
+            "other": ["Fence", "Shed", "Building, casts shade",
+                      "House, casts shade", "Measurement"]})
+
+    def test_a_house_is_called_a_house(self):
+        """V5.09 (F418): the map called it "🏠 6m", the height that casts its
+        shade, which its tooltip says."""
+        self.assertEqual(self.m["shape_labels"],
+                         ["Shed", "🏠 Building", "🏠 House"])
 
     def test_hidden_with_the_view_bar_it_leaves_the_legend(self):
         self.assertFalse(self.m["boundaries_hidden"])
@@ -353,7 +380,7 @@ class OnTheMap(unittest.TestCase):
         self.assertEqual((self.m["canopy_on"], self.m["canopy_off"]), (1, 0))
 
     def test_simple_boundaries(self):
-        self.assertEqual(self.m["boundaries_simple"], {"lines": ["Boundary"], "swatches": 2})
+        self.assertEqual(self.m["boundaries_simple"], {"lines": ["Outline"], "swatches": 2})
 
     def test_species_numbered_on_the_map_and_remembered(self):
         s = self.m["species"]
@@ -405,7 +432,7 @@ class OnTheMap(unittest.TestCase):
 
     def test_named_boundaries(self):
         n = self.m["named"]
-        self.assertEqual(n["lines"], ["Boundary", "Boundary"])
+        self.assertEqual(n["lines"], ["Outline", "Outline"])
         self.assertEqual(n["told"], ["species", "named"])
         self.assertEqual(n["after"], ["City park land", "Private lot"])
         self.assertEqual(n["asked"], [[["b2"], "Private lot"]])
@@ -419,7 +446,7 @@ class OnTheMap(unittest.TestCase):
         b = self.m["back"]
         self.assertEqual(b["detail"], {"plants": "type", "boundaries": "simple"})
         self.assertEqual(b["plants"], ["Tree", "Wildflower", "Prairie Smoke"])
-        self.assertEqual(b["boundaries"], ["Boundary"])
+        self.assertEqual(b["boundaries"], ["Outline"])
         self.assertEqual(b["numbers"], 0)
 
 

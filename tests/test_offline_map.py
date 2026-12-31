@@ -246,6 +246,26 @@ class TheMapPageOffline(unittest.TestCase):
     def test_it_goes_when_a_tile_draws(self):
         self.assertFalse(self.m["after_a_tile"])
 
+    def test_nothing_lies_on_the_maps_credits(self):
+        """F520 (V5.20): the scale box hid half of "Esri and its data
+        partners" where the map stands beside the 3D, and cut the tops off its
+        letters everywhere else."""
+        for name in ("places", "places_narrow"):
+            at = self.m[name]
+            credits = at["credits"]
+            tall = credits["bottom"] - credits["top"]
+            with self.subTest(name, credits=credits):
+                self.assertGreater(tall, 12)
+                for what in ("scale", "legend", "line"):
+                    self.assertLessEqual(at[what]["bottom"], credits["top"], what)
+                self.assertLessEqual(at["line"]["bottom"], at["scale"]["top"])
+        self.assertGreater(
+            self.m["places_narrow"]["credits"]["bottom"]
+            - self.m["places_narrow"]["credits"]["top"],
+            1.5 * (self.m["places"]["credits"]["bottom"]
+                   - self.m["places"]["credits"]["top"]),
+            "the narrow map's credits take two lines, or this tried nothing")
+
     def test_the_line_sits_off_the_yard_and_clear_of_the_scale(self):
         """The review: centred, it covered the middle of the yard (what the
         view frames) for as long as the person was offline. Now one line at

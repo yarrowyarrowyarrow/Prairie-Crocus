@@ -79,14 +79,16 @@ class ThePaletteTable(unittest.TestCase):
                           "other"])
 
     def test_the_owners_surfaces(self):
-        """Q6, answered "those surfaces are fine"."""
+        """Q6, answered "those surfaces are fine"; and gravel for a patio since
+        V5.22 (F537): "should not include hardscaping. replace with gravel", of
+        a park whose fire circle is one."""
         path = Y.option(Y.BY_KEY["path"], "surface")
         patio = Y.option(Y.BY_KEY["patio"], "surface")
         self.assertEqual([w for _v, w in path.choices],
                          ["Flagstone", "Pavers", "Gravel", "Wood chips",
                           "Stepping stones"])
         self.assertEqual([w for _v, w in patio.choices],
-                         ["Pavers", "Flagstone", "Concrete"])
+                         ["Pavers", "Flagstone", "Concrete", "Gravel"])
         self.assertEqual(Y.BY_KEY["deck"].options, ())      # a deck is wood
 
     def test_the_height_box_is_only_on_a_building_and_a_hedge(self):
@@ -237,7 +239,9 @@ class TheYardTab(unittest.TestCase):
 
     def test_every_row_highlights_alike(self):
         """The owner: "only every 2nd item on the yard list highlights". The
-        alternate rows' colour had been declared after the chosen one's."""
+        alternate rows' colour had been declared after the chosen one's. The
+        colour is the plant and community lists' own since V5.12."""
+        from src.list_photos import CHOSEN
         from src.yard_palette import LIST_STYLE
         self.assertNotIn("alternate", LIST_STYLE)
         self.assertFalse(self.p._list.alternatingRowColors())
@@ -253,7 +257,7 @@ class TheYardTab(unittest.TestCase):
             colours.append(image.pixelColor(rect.right() - 6,
                                             rect.center().y()).name())
         self.assertEqual(len(set(colours)), 1, colours)
-        got, want = QColor(colours[0]), QColor("#2e6a36")
+        got, want = QColor(colours[0]), QColor(CHOSEN)
         for a, b in ((got.red(), want.red()), (got.green(), want.green()),
                      (got.blue(), want.blue())):
             self.assertLessEqual(abs(a - b), 3, colours[0])
@@ -287,6 +291,25 @@ class TheYardTab(unittest.TestCase):
         self.assertEqual(len(icons), len(set(icons)))
 
     # ── Choosing while placing switches (V3.78, F294) ────────────────────────
+
+    def test_the_kind_chosen_is_in_sight(self):
+        """A press on a small picture opened its group, chose the kind, and
+        left its row under the bottom of the list, which the kind's own form
+        had just made shorter (V5.13)."""
+        self.p.resize(400, 560)
+        self.p.show()
+        self.addCleanup(self.p.hide)
+        for key in ("downspout", "bench", "bee_hotel", "existing_tree"):
+            with self.subTest(key=key):
+                self.assertTrue(self.p.choose(key))
+                for _ in range(4):
+                    self._app.processEvents()
+                tree = self.p._list
+                row = tree.visualItemRect(tree.currentItem())
+                seen = tree.viewport().rect()
+                self.assertGreater(row.height(), 0)
+                self.assertGreaterEqual(row.top(), seen.top())
+                self.assertLessEqual(row.bottom(), seen.bottom() + 1)
 
     def test_choosing_another_kind_while_placing_switches_to_it(self):
         """The owner's fire pit came down as the object chosen before it: the
@@ -344,6 +367,107 @@ class TheYardTab(unittest.TestCase):
                          ("path", "gravel", "Pathway"))
         self.assertEqual(d["height_m"], 0.0)
 
+    def _choose(self, key, box, value):
+        self.p.choose(key)
+        self._answer(box, value)
+
+    def _answer(self, box, value):
+        w = {**self.p._inputs, **self.p._shape, **self.p._pattern}[box]
+        if hasattr(w, "findData"):
+            w.setCurrentIndex(w.findData(value))
+        else:
+            w.setValue(value)
+
+    def _price(self):
+        return "" if self.p._price.isHidden() else self.p._price.text()
+
+    def test_how_deep_is_asked_of_a_loose_path(self):
+        """V5.22, F534: in the words of what it is made of, and of no path
+        that is laid stone by stone."""
+        form = self.p._form
+        self.p.choose("path")
+        deep = self.p._inputs["depth_cm"]
+        self.assertFalse(form.isRowVisible(deep))
+        self.assertNotIn("depth_cm", self.p.payload())
+        for surface, words in (("gravel", "Gravel to add"),
+                               ("wood_chips", "Wood chips to add")):
+            self._answer("surface", surface)
+            self.assertTrue(form.isRowVisible(deep))
+            self.assertEqual(form.labelForField(deep).text(), words + ":")
+            self.assertEqual(deep.accessibleName(), words)
+            self.assertEqual(self.p.payload()["depth_cm"], 10.0)
+        self._answer("surface", "pavers")
+        self.assertFalse(form.isRowVisible(deep))
+        self.assertNotIn("depth_cm", self.p.payload())
+
+    def test_what_a_path_costs_before_it_is_drawn(self):
+        """V5.22, F534, the owner: "so I can use this app to estimate the cost
+        of gravel paths"."""
+        self.p.choose("path")
+        self.assertEqual(self._price(), "")                 # flagstone
+        self._answer("surface", "gravel")
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ a m², "
+                                        "plus delivery$")
+        self._answer("place", "line")
+        self._answer("line_width", 1.0)
+        thin = self._price()
+        self.assertRegex(thin, r"^Gravel: about \$\d+–\$\d+ a metre, ")
+        self._answer("line_width", 2.0)
+        self.assertNotEqual(self._price(), thin)
+        self._answer("depth_cm", 0)
+        self.assertEqual(self._price(), "Nothing to buy")
+        self.assertEqual(self.p._inputs["depth_cm"].text(),
+                         "None, it is there already")
+        self._answer("surface", "flagstone")
+        self.assertEqual(self._price(), "")
+
+    def test_a_patio_of_gravel_is_asked_and_priced_as_a_path_is(self):
+        """V5.22, F537: paving has neither question nor price."""
+        deep_is_asked = lambda: self.p._form.isRowVisible(    # noqa: E731
+            self.p._inputs["depth_cm"])
+        self.p.choose("patio")
+        self.assertEqual((self.p.payload()["surface"], deep_is_asked(),
+                          self._price()), ("pavers", False, ""))
+        self._answer("surface", "gravel")
+        self.assertTrue(deep_is_asked())
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ a m², "
+                                        "plus delivery$")
+        sent = self.p.payload()
+        self.assertEqual((sent["surface"], sent["depth_cm"],
+                          sent["fill_color"]),
+                         ("gravel", 10.0, Y.GRAVEL_COLOURS[0]))
+        self._answer("surface", "concrete")
+        self.assertEqual((deep_is_asked(), self._price()), (False, ""))
+        self.assertNotIn("depth_cm", self.p.payload())
+
+    def test_a_rectangles_price_is_the_whole_of_it(self):
+        self._choose("bed", "place", "rectangle")
+        self.assertEqual(self._price(), "")                 # wood chips
+        self._answer("covered", "gravel")
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+, "
+                                        "plus delivery$")
+        self._answer("how", "row")
+        self.assertRegex(self._price(), r"^Gravel: about \$\d+–\$\d+ each, ")
+
+    def test_an_answer_while_drawing_is_the_answer_drawn(self):
+        """V5.22: a path started as flagstone and then made gravel came down as
+        flagstone. The map is told again, and that it is the same thing in the
+        hand, so that its corners and the box being typed in are left alone."""
+        self.p.choose("path")
+        self.p._on_verb()
+        self.p.map_mode("shape")
+        self.assertNotIn("again", self.sent[-1][1])
+        self._answer("surface", "gravel")
+        self.assertEqual((self.sent[-1][1]["surface"],
+                          self.sent[-1][1]["again"]), ("gravel", True))
+        many = len(self.sent)
+        self._answer("depth_cm", 14)
+        self.assertEqual(len(self.sent), many + 1)
+        self.assertEqual(self.sent[-1][1]["depth_cm"], 14.0)
+        self.p.map_mode("none")                             # drawn, or Esc
+        self._answer("depth_cm", 9)
+        self.assertEqual(len(self.sent), many + 1)
+
     def test_a_building_follows_what_it_is_until_changed(self):
         self.p.choose("building")
         what = self.p._inputs["building"]
@@ -355,6 +479,36 @@ class TheYardTab(unittest.TestCase):
         _what, d = self.sent[-1]
         self.assertEqual((d["kind"], d["building"], d["height_m"]),
                          ("building", "house", 7.5))
+
+    def test_the_first_building_is_the_house(self):
+        """V5.13: the form had opened on a shed 2.4 m tall every time, and a
+        house placed as a rectangle had started at a shed's 3 x 2.4 m."""
+        here = set()
+        self.p.buildings_here = lambda: here
+        opens_on = []
+        for drawn in ("house", "garage", "shed", None):
+            self.p.choose("pond")
+            self.p.choose("building")
+            opens_on.append((self.p._inputs["building"].currentData(),
+                             self.p._inputs["height_m"].value(),
+                             self.p._shape["length"].value(),
+                             self.p._shape["width"].value()))
+            here.add(drawn)
+        self.assertEqual(opens_on, [("house", 6.0, 12.0, 8.0),
+                                    ("garage", 4.0, 6.0, 6.0),
+                                    ("shed", 2.4, 3.0, 2.4),
+                                    ("shed", 2.4, 3.0, 2.4)])
+
+    def test_a_buildings_sides_follow_what_it_is(self):
+        self.p.choose("building")
+        self.p.set_building("garage")
+        self.assertEqual([self.p._shape[k].value()
+                          for k in ("length", "width")], [6.0, 6.0])
+        self.p.set_building("palace")               # not one of ours
+        self.assertEqual(self.p._inputs["building"].currentData(), "garage")
+        self.p.choose("pond")
+        self.p.set_building("house")                # and a pond is not one
+        self.assertEqual(self.p.kind().key, "pond")
 
     def test_a_fence_draws_a_line_of_its_kind(self):
         self.p.choose("fence")
@@ -432,6 +586,21 @@ class TheYardTab(unittest.TestCase):
         self.assertEqual((what, d["id"], d["size_m"]),
                          ("object", "bee_hotel", 0.9))
 
+    def test_a_downspout_and_a_tap_are_asked_for_no_length(self):
+        """A downspout's "Length: 0.3 m" was its splash block's, and read as
+        how far its pipe runs."""
+        from src.db.structures import get_structure
+        for key in ("downspout", "spigot"):
+            with self.subTest(key=key):
+                self.p.choose(key)
+                self.assertNotIn("size_m", self.p._inputs)
+                self.p._verb.click()
+                what, d = self.sent[-1]
+                self.assertEqual((what, d["id"], d["size_m"]), (
+                    "object", key, get_structure(key)["size_m"]))
+        self.p.choose("door")
+        self.assertIn("size_m", self.p._inputs, "a door's width is known")
+
     def test_a_raised_bed(self):
         self.p.choose("bed")
         raised = self.p._inputs["raised_cm"]
@@ -490,6 +659,18 @@ class WhatTheMapHandlersStore(unittest.TestCase):
                          ("canopy_footprint", "building", "garage", 4.0))
         self.assertTrue(props["cast_shade"])
         self.assertGreater(props["canopy_radius_m"], 0)
+
+    def test_a_size_typed_while_placing_keeps_the_keys(self):
+        """The map takes the keys for R when it is given a rectangle to put
+        down, and not while the form is being typed in (V5.22)."""
+        from src.controllers.mode import ModeController
+        payload = {**Y.drawn_props("bed"), "place": "rectangle",
+                   "place_length_m": 3, "place_width_m": 1}
+        for again, focus in ((False, 1), (True, 0)):
+            main = self._main()
+            ModeController(main)._enter_shape_mode(
+                dict(payload, **({"again": True} if again else {})))
+            self.assertEqual(main.map_widget.setFocus.call_count, focus)
 
     def test_an_area_from_site_features_is_not_given_a_kind(self):
         """An outline armed with no kind (as Site › Features' Draw building

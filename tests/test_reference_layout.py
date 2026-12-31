@@ -82,8 +82,9 @@ class TheRulesOnPlainRows(unittest.TestCase):
         self.assertTrue(all(c < 1.0 for c in shade), shade)
 
     def test_the_walker_starts_in_a_clearing(self):
-        """The scene's origin is the plants' centroid (scene_contract), and
-        the walker starts there (08-modes.js walkSpawn)."""
+        """The walker starts at the scene's origin (08-modes.js walkSpawn),
+        the point a walk is laid out round (``scene_views.origin_of``), and
+        the lay-out puts the middle of its plants there."""
         out = RL.lay_out(self.layers, size_m=26)
         cx = sum(x for _r, x, _y in out) / len(out)
         cy = sum(y for _r, _x, y in out) / len(out)

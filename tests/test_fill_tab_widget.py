@@ -14,6 +14,11 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._support import qapp  # noqa: E402
 
+try:
+    from PyQt6.QtCore import Qt
+except ImportError:                                  # pragma: no cover
+    Qt = None
+
 
 def _qt_available():
     try:
@@ -57,10 +62,6 @@ class TestFillTabWidget(unittest.TestCase):
         self.assertGreater(min(widths), 30)
         w.hide()
         w.deleteLater()
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
@@ -115,3 +116,76 @@ class TestNoLabelIsCutOff(unittest.TestCase):
             self._settle(panel)
             self._assert_whole(panel._tabs, cls.__name__)
             panel.close()
+
+
+@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
+class TestTheFewestNamesAreCut(unittest.TestCase):
+    """F426 (V5.09): with the advanced tools on, five of the Design tab's six
+    page names were cut on a 1400-wide screen ("Habi…"), with room for all."""
+
+    _app = None
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        cls._app = qapp()
+
+    def test_the_longest_gives_way_first(self):
+        from src.fill_tab_widget import LEAST, shared_out
+        natural = [66, 106, 51, 49, 63, 42]
+        self.assertEqual(shared_out(natural, 354), [66, 83, 51, 49, 63, 42])
+        self.assertEqual(shared_out(natural, 325), [66, 54, 51, 49, 63, 42])
+        self.assertEqual(shared_out(natural, 310), [57, LEAST, 51, 49, 63, 42])
+        # A strip being laid out has almost no width for a moment.
+        for room in (0, 1, 7, 100, 200, 286, 287, 310, 376):
+            out = shared_out(natural, room)
+            self.assertEqual(sum(out), room)
+            self.assertTrue(all(0 <= w <= n for w, n in zip(out, natural)))
+
+    def _drawn(self, tabs) -> list:
+        """The names as the bar draws them, dots and all."""
+        from PyQt6.QtWidgets import QStyleOptionTab
+        bar, out = tabs.tabBar(), []
+        for i in range(bar.count()):
+            opt = QStyleOptionTab()
+            bar.initStyleOption(opt, i)
+            out.append(opt.text)
+        return out
+
+    def test_a_name_with_room_is_not_cut(self):
+        """Qt cuts a name by the bar's font and draws it in the tab's: every
+        strip's stylesheet gives both the same."""
+        from PyQt6.QtGui import QFont, QFontMetrics
+        from PyQt6.QtWidgets import QVBoxLayout, QWidget
+        from src import ui_style
+        from src.fill_tab_widget import FillTabWidget
+        names = ["Overview", "Through the year", "Planted", "Habitat",
+                 "Over time", "Water"]
+        for style in (ui_style.top_tab_stylesheet, ui_style.inner_tab_stylesheet,
+                      ui_style.leaf_tab_stylesheet):
+            with self.subTest(style.__name__):
+                window = QWidget()          # whose larger letters are the
+                window.setStyleSheet("QWidget { font-size: 17px; }")   # bar's
+                lay = QVBoxLayout(window)
+                lay.setContentsMargins(0, 0, 0, 0)
+                w = FillTabWidget(window, allow_shrink=True)
+                lay.addWidget(w)
+                w.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
+                w.setStyleSheet(style() + "QTabBar::tab { padding: 4px 3px; }")
+                for name in names:
+                    w.addTab(QWidget(), name)
+                font = QFont(w.tabBar().font())
+                font.setPixelSize(12)
+                fm = QFontMetrics(font)
+                # Each name, its 6 px of padding and its frame, and 4 to spare.
+                window.resize(
+                    sum(fm.horizontalAdvance(n) + 13 for n in names), 90)
+                window.show()
+                for _ in range(4):
+                    self._app.processEvents()
+                self.assertEqual(self._drawn(w), names)
+                window.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

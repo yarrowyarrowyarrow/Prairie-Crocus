@@ -17,6 +17,7 @@ them, so no window is built. The JS that puts an edited outline back
 import os
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -88,6 +89,7 @@ class _FakeMain:
         self.map_widget = _Recorder()
         self.toolbar = _Recorder()
         self.undo_entries, self.modified, self.labels = [], 0, []
+        self.said = []
         self._current_zone = "3a"
 
     def _push_undo(self, entry):
@@ -101,6 +103,10 @@ class _FakeMain:
 
     def _set_zone_display(self, zone):
         self._current_zone = zone
+
+    def statusBar(self):                                    # noqa: N802
+        return SimpleNamespace(
+            showMessage=lambda text, ms=0: self.said.append(text))
 
 
 def _boundary(bid, points):
@@ -131,6 +137,8 @@ class TestTheMapHandler(unittest.TestCase):
         self.assertIn(("undo_boundary", "b1"), main.map_widget.calls)
         self.assertIn(("reset_draw_buttons",), main.toolbar.calls)
         self.assertEqual(self.told, [False])
+        # The box says why; nothing about it stays on the tool's line (V5.09).
+        self.assertEqual(main.labels, ["Ready"])
 
     def test_a_drawn_square_is_stored_as_before(self):
         main = _FakeMain()
@@ -139,6 +147,8 @@ class TestTheMapHandler(unittest.TestCase):
         self.assertEqual(f["geometry"]["coordinates"],
                          [outline_check.closed_ring(SQUARE)])
         self.assertEqual(main.undo_entries[0]["action"], "place_boundary")
+        self.assertEqual((main.labels, main.said),
+                         (["Ready"], ["Outline added"]))
         self.assertEqual(main.map_widget.calls, [])
         self.assertEqual(self.told, [])
 

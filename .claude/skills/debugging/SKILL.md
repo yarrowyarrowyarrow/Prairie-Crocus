@@ -1,11 +1,21 @@
 ---
 name: debugging
-description: Use when chasing a runtime bug — empty panels or "no such table", stale seed data after editing data/*.json, FK constraint failures, a blank/white map, dead network features, or frozen-build-only crashes. Symptom→cause→fix playbook plus where the real user DB lives per-OS, how to inspect it, where Qt warnings and JS console output go, and the SSL/resource-path traps specific to this app.
+description: Use when chasing a runtime bug — empty panels or "no such table", stale seed data after editing data/*.json, FK constraint failures, a blank/white map, dead network features, or frozen-build-only crashes. Symptom→cause→fix playbook plus where the real user DB lives per-OS, how to inspect it, the two log files, where Qt warnings and JS console output go, and the SSL/resource-path traps specific to this app.
 ---
 
 # Debugging playbook
 
-Start from the symptom. Each row links to the detail section below.
+**Ask for the logs first.** The app writes two, and a person reporting by
+screenshot has both:
+
+| File | What is in it |
+|---|---|
+| `<data folder>/logs/app.log` | The Python side (`src/log.py`): a small rotating log, set up by `main.py`. A button that failed (`src/slot_errors.py`), a refused Overpass request and a swallowed fetch are all in it. Loggers are named `sitepattern.<module path>`. |
+| `~/site-and-pattern-debug.log` | The map page (`src/map_widget.py`, `_dbg`): `console.log`, info and warn go **only** here. JS errors go here and to stderr. |
+
+`<data folder>` is the per-OS folder in §4.
+
+Then start from the symptom. Each row links to the detail section below.
 
 | Symptom | Most likely cause | Fix |
 |---|---|---|
@@ -37,12 +47,14 @@ Two distinct causes:
 
 `init_db()` only reseeds when it decides `needs_reseed` — which is
 `count < 100` **or** `current_version < _SCHEMA_VERSION`. So editing seed
-JSON without bumping `_SCHEMA_VERSION` (`src/db/plants.py`, currently 70)
+JSON without bumping `_SCHEMA_VERSION` (`src/db/plants.py`)
 means existing installs keep the old rows: the version check is the *only*
 trigger that fires the reseed on a populated DB. This is the #1 "my data
 change didn't show up" cause. See the `schema-change` and `seed-data`
-skills. To force it locally, bump the version, or just delete the user DB
-(§4) so the next launch reseeds from scratch.
+skills. To force a reseed in a source checkout, bump the version, or launch
+against a scratch data folder, which touches nothing of the person's (Linux:
+`XDG_DATA_HOME=/tmp/scratch-data python main.py`; the folder is built and
+seeded from nothing). Do not delete the person's database to force one (§4).
 
 ## 3. FK constraint failures
 
@@ -65,7 +77,8 @@ after. If you hit a FK error:
 ## 4. Where the real user DB lives (per-OS) + inspecting it
 
 The single source of truth is `src/user_paths.py`. The per-user data folder
-is `<base>/Prairie Crocus/`, where `<base>` is:
+is `<base>/Site & Pattern/` (`branding.DATA_DIR_NAME`: it kept the old name
+through the rename because it holds every design), where `<base>` is:
 
 | OS | Base | Full DB path |
 |---|---|---|
@@ -94,15 +107,28 @@ The `_schema_version` table is where the schema version is stored (not
 (`_get_schema_version` / `_set_schema_version`); compare it to
 `_SCHEMA_VERSION` in `src/db/plants.py` to see whether a reseed is pending.
 
-**Reset to clean state (destroys the user's designs in that DB):** delete
-the `permadesign.db` file (or the whole `Site & Pattern` folder) — the next
-launch recreates and reseeds it. Warn the user first; saved
-`.perma.geojson` project files elsewhere are unaffected.
+**Never delete the `Site & Pattern` folder, and never delete the database.**
+The folder holds every design (`saves/`, `src/saves.py`), the autosave, the
+logs, the photo cache and the downloaded terrain, building, soil and LiDAR
+data. The database holds the catalogue, which a launch rebuilds, and the
+person's own communities and plant mixes, which it does not.
+
+- To see a clean first launch, or to force a reseed, use a scratch data folder
+  (§2). Nothing of the person's is touched.
+- To rebuild the catalogue on a person's own machine: only with the owner's
+  say-so, close the app and **rename** `permadesign.db` (to
+  `permadesign.db.aside`, say). The next launch builds a new one. Their
+  communities and plant mixes stay in the renamed file and are not carried
+  across, so say that before they agree.
+- A database older than v46 is handled without anyone's help:
+  `src/db/migration_floor.py` renames it `permadesign.db.before-v46`, rebuilds,
+  and copies the person's communities and plant mixes across. Seeing that file
+  in the folder is that, not a fault.
 
 ## 5. Blank / white map
 
 The map is Leaflet inside `QWebEngineView` (`src/map_widget.py`), loading
-`html/map.html` + the six `html/map/*.js` files. Causes:
+`html/map.html` + the numbered `html/map/*.js` scripts. Causes:
 
 - Web assets not resolved in a frozen build — same `resource_path` / `.spec`
   `datas` issue as §1, but for `html/`.
@@ -117,9 +143,10 @@ The map is Leaflet inside `QWebEngineView` (`src/map_widget.py`), loading
 
 **Seeing JS console output / renderer errors:** `src/map_widget.py` routes
 the embedded page's `console.*` messages into Python
-(`javaScriptConsoleMessage` on the page). Run the app from a terminal and
-watch stdout/stderr. See the `map-frontend` skill for the bridge and console
-routing detail.
+(`javaScriptConsoleMessage` on the page). JS errors print to stderr;
+`console.log`, info and warn go only to `~/site-and-pattern-debug.log`.
+Python-side failures are in `<data folder>/logs/app.log`. See the
+`map-frontend` skill for the bridge and console routing detail.
 
 ## 6. Network features dead (photos / elevation / OSM / climate)
 
@@ -138,8 +165,10 @@ feature is usually **certs**, not logic:
 
 ## 7. Frozen build differs from source
 
-- Run the installed binary from a terminal to see the traceback:
-  - Windows: `"C:\Program Files\Site & Pattern\SiteAndPattern.exe"`
+- Read `<data folder>/logs/app.log` first; then run the installed binary from
+  a terminal to see what never reached the log:
+  - Windows: `"C:\Program Files\Prairie Crocus\SiteAndPattern.exe"` (the
+    installer's default; an older install keeps the folder it was first put in)
   - macOS: `dist/SiteAndPattern.app/Contents/MacOS/SiteAndPattern`
   - Linux: `./dist/SiteAndPattern/SiteAndPattern`
 - "Missing module": add it to `hiddenimports` in
@@ -170,6 +199,9 @@ feature is usually **certs**, not logic:
 | `src/http_utils.py` | Shared fetch helpers + timeouts. |
 | `main.py` | Qt warning-message filter; app entry. |
 | `src/map_widget.py` | Map view; JS console-message routing. |
+| `src/log.py` | The one logging setup: `logs/app.log` in the data folder. |
+| `src/saves.py` | Where designs live: `saves/` in the data folder. |
+| `src/db/migration_floor.py` | Sets a database older than v46 aside as `permadesign.db.before-v46` and rebuilds. |
 | `src/errors.py` | Typed exception hierarchy. |
 | `docs/BUILD.md` | Troubleshooting section for installed builds. |
 

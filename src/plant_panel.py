@@ -38,6 +38,7 @@ from src.plant_list_view import (  # noqa: F401  (re-exports)
     _PLANT_MIME,
 )
 from src.filter_widgets import CheckableComboBox  # noqa: F401  (re-export)
+from src.qt_safety import put_away
 from src.plant_facets import (  # noqa: E402,F401  (re-export, not a use)
     _TYPE_LABELS, _DECIDUOUS_LABELS, _LIFECYCLE_LABELS, _MONTH_LABELS,
     _ECOREGION_CHOICES, _ECOREGION_DISPLAY, _AB_ECOREGION_CHOICES,
@@ -221,6 +222,7 @@ class PlantPanel(QWidget):
         self.picker = PlantPicker(self, draggable=True,
                                   scope=catalogue_scope())
         self.picker.results_changed.connect(self._on_results)
+        self.color_changed.connect(self.picker.model.recolour)
         self._results_list = self.picker.view
         self._results_model = self.picker.model
         self._search_box = self.picker.search_box
@@ -595,7 +597,7 @@ class PlantPanel(QWidget):
         )
         self._mix_clear_btn.setToolTip(
             "Empty the current mix. Plants already placed on the map stay\n"
-            "where they are — use Undo (Ctrl+Z) to take those back."
+            "where they are. Use Undo (Ctrl+Z) to take those back."
         )
         self._mix_clear_btn.clicked.connect(self._clear_mix)
         self._mix_clear_btn.setEnabled(False)
@@ -610,8 +612,8 @@ class PlantPanel(QWidget):
             "QPushButton:disabled { color: #455a64; border-color: #2e4a2e; }"
         )
         self._mix_save_btn.setToolTip(
-            "Hex-pack the current stack into a disc and save it as a "
-            "named Plant Community (appears in the Plant Community tab)."
+            "Save these plants, set out in a circle, as a community of your\n"
+            "own. It is listed under Placement → Communities."
         )
         self._mix_save_btn.clicked.connect(self._on_save_stack_as_community)
         self._mix_save_btn.setEnabled(False)
@@ -805,8 +807,7 @@ class PlantPanel(QWidget):
             item = self._mix_rows_layout.takeAt(0)
             w = item.widget()
             if w is not None:
-                w.setParent(None)
-                w.deleteLater()
+                put_away(w)
 
         n = len(self._mix_species)
         self._mix_place_btn.setEnabled(n >= 2)
@@ -833,7 +834,7 @@ class PlantPanel(QWidget):
         all_sp = [float(s.get("spacing_meters") or 1.0) for s in self._mix_species]
         eff = max(all_sp) if all_sp else 1.0
         if n == 1:
-            self._mix_status.setText("1 species — add ≥1 more to activate.")
+            self._mix_status.setText("1 species. Add ≥1 more to activate.")
         else:
             ratios = ":".join(str(int(s.get("_weight", 1) or 1))
                               for s in self._mix_species)
@@ -918,9 +919,8 @@ class PlantPanel(QWidget):
         spin.setValue(int(species.get("_weight", 1) or 1))
         spin.setFixedWidth(46)
         spin.setToolTip(
-            "Ratio: how many of this species per cycle.\n"
-            "Equal numbers (default 1:1:1…) ⇒ exact even split.\n"
-            "Set 2 to get twice as many of this species, etc."
+            "How many of this plant in each round. Set 2 to get twice as "
+            "many of it."
         )
         spin.setStyleSheet(_QTY_SPIN_STYLE)
         # Capture idx by default-arg so each row's signal binds to its own row.
@@ -1015,15 +1015,11 @@ class PlantPanel(QWidget):
         return out
 
     def _prompt_unique_community_name(self, default: str) -> Optional[str]:
-        from PyQt6.QtWidgets import QInputDialog, QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
         from src.db import polycultures
-        name, ok = QInputDialog.getText(
-            self, "Save Plant Community",
-            "Name for the new plant community:", text=default,
-        )
-        if not ok:
-            return None
-        name = name.strip()
+        from src.plain_messages import ask_words
+        name = ask_words(self, "Save Plant Community",
+                         "Name for the new plant community:", default)
         if not name:
             return None
         if polycultures.get_polyculture_by_name(name) is not None:
@@ -1064,8 +1060,8 @@ class PlantPanel(QWidget):
         self.communityCreated.emit()
         QMessageBox.information(
             self, "Saved",
-            f"Plant community '{name}' saved with {len(members)} "
-            f"members. Find it under the Plant Community tab."
+            f"“{name}” is saved, with {len(members)} plants. "
+            "It is under Placement → Communities."
         )
 
     def _on_open_stack_in_builder(self):

@@ -119,6 +119,151 @@ gave them.*
 - Beverley Gray — *The Boreal Herbal* (2011)
 - Kristin Ohlson — *The Soil Will Save Us* (2014)
 - Judith Schwartz — *Water in Plain Sight* (2016)
+- Cooperative Extension — *Ask Extension: Planting Common Lilac and Foundations* —
+  <https://ask.extension.org/kb/faq.php?id=757266>. A shrub's width is measured from
+  its middle, so a stem nearer the lot line than half of it hangs over the neighbour's
+  yard: the rule a plan's trees and shrubs keep since V5.13 (`src/lot_line.py`).
+
+### Wind and shelter
+- University of Nebraska — *How Windbreaks Work* — <https://nfs.unl.edu/how-windbreaks-work>
+  and EC1763 (2006): a windbreak is to be ten times as long as it is tall before its lee
+  reaches as far as the tables say.
+- Utah State University Extension — *Windbreak Benefits and Design* —
+  <https://extension.usu.edu/forestry/publications/utah-forest-facts/005-windbreak-benefits-and-design.php>
+- University of Florida, IFAS Extension — FR289 — <https://ask.ifas.ufl.edu/publication/fr289>:
+  wind comes round the ends of a short one.
+  All three are why a single shrub or a house shelters only as far as it is wide on the
+  Wind page since V5.13 (`src/wind_shadow.py`), not as a shelterbelt does.
+
+### What the use test read (V5.13)
+
+*These pages, those on wind and shelter above and the one on lilacs were read through a
+search engine's summary of them, not at the page: the session could not reach them. Open
+one before a number of it is leaned on harder than it is.*
+
+- **Under a tree that is there already** (`src/under_trees.py`, `src/exclusion.py`): how near the
+  trunk, small plants between the roots, no soil added over them.
+  Penn State Extension — [*Underplanting Trees: Respect the Roots*](https://extension.psu.edu/underplanting-trees-respect-the-roots);
+  University of Vermont Extension — [*Planting under Trees*](https://www.uvm.edu/extension/news/planting-under-trees);
+  University of Nebraska-Lincoln Extension — [*Planting Under Trees*](https://lancaster.unl.edu/planting-under-trees);
+  [*Fine Gardening*](https://www.finegardening.com/planting-under-tree).
+- **Why there of all places**: a tree's caterpillars drop to pupate in the litter under it.
+  [Penn State Extension](https://extension.psu.edu/soft-landings-benefits-insects-and-gardeners),
+  [Illinois Extension](https://extension.illinois.edu/news-releases/give-caterpillars-chance-soft-landings-under-trees),
+  [Prairie Nursery](https://www.prairienursery.com/resources-guides/underplanting-for-biodiversity/),
+  [Homegrown National Park](https://homegrownnationalpark.org/soft-landings/).
+- **Not under a conifer**: University of Saskatchewan —
+  [*Soil pH under conifers*](https://gardening.usask.ca/articles-and-lists/articles-healthysoils/soil-ph-under-conifers.php);
+  [Ask Extension on spruces](https://ask.extension.org/kb/faq.php?id=871272);
+  the Morton Arboretum's advice [in the *Daily Southtown*](https://www.pressreader.com/usa/daily-southtown/20200806/281663962353543).
+- **The ground beside a house, and where a downspout may let go** (`src/yard_slope.py`, `src/runoff.py`):
+  City of Edmonton — [*Residential Lot Grading Guidelines*](https://www.gov.edmonton.ab.ca/sites/default/files/public-files/assets/ResidentialGuidelines.pdf),
+  [*Lot Grading Inspection*](https://www.edmonton.ca/residential_neighbourhoods/documents/LotGradingInspection.pdf),
+  [*Lot Grading Maintenance*](https://www.edmonton.ca/residential_neighbourhoods/documents/LotGradingMaintenance.pdf),
+  [*Surface Drainage Problems*](https://www.edmonton.ca/residential_neighbourhoods/SurfaceDrainageProblems.pdf),
+  [the questions people ask](https://edmonton.ca/residential_neighbourhoods/lot_grading/lot-grading-faq).
+- **What a lot in Edmonton measures**, for choosing the yards of the test: the Zoning Bylaw's
+  [standard zones](https://zoningbylaw.edmonton.ca/part-2-standard-zones-and-overlays) and its
+  [small scale flex zone](https://zoningbylaw.edmonton.ca/part-2-standard-zones-and-overlays/residential-zones/220-rsf-small-scale-flex-residential-zone),
+  and the City's [*Infill Information Sheet*](https://www.gov.edmonton.ab.ca/sites/default/files/public-files/Infill-Information-Sheet.pdf).
+- **How long the first ones stay** (`src/succession.py`: only a plant recorded as living a year or
+  two gives way): on Fireweed, NRCS —
+  [plant guide](https://webarchive.library.unt.edu/web/20170128032954/https://www.nrcs.usda.gov/Internet/FSE_PLANTMATERIALS/publications/wapmspg12854.pdf)
+  and the US Forest Service — [FEIS](https://research.fs.usda.gov/feis/species-reviews/chaang);
+  what "short" means there, USDA — [the characteristics of the PLANTS Database](https://plants.usda.gov/assets/docs/Charinfo.pdf);
+  on Pearly Everlasting, [University of Minnesota](https://conservancy.umn.edu/bitstream/handle/11299/208642/Anaphalis%20margaritiacea%20-%20New%20Crop%20Report.pdf).
+- **The Canada Anemone's poison**, whose rating had been lost with its old name
+  (`scripts/apply_safety_tags.py`): [Cornell on ranunculoside](https://poisonousplants.ansci.cornell.edu/toxicagents/ranunculoside.html),
+  [Botanical Dermatology Database, Ranunculaceae](https://www.botanical-dermatology-database.info/BotDermFolder/RANU.html).
+
+### Fruit trees, and what a yard is sat in (V5.21)
+
+*Read through a search engine's summary, as the pages above were, but for the photographs, which were looked at.*
+
+- **How large, how old before they bear, and which kinds are hardy here** (`data/fruit_trees.json`;
+  the kinds are the region pack's, `fruit_trees`): apple 'Goodland',
+  [Prairie Hardy Nursery](https://prairiehardynursery.ca/products/goodland-apple) and the
+  [University of Saskatchewan](https://research-groups.usask.ca/fruit/documents/apples/Goodland.pdf);
+  'Norkent', [Prairie Gardens](https://prairiegardens.org/garden-center/fruit-trees/); pear 'Ure',
+  [University of Minnesota Extension](https://extension.umn.edu/fruit/growing-pears), and 'Early Gold',
+  [NDSU](https://www.ndsu.edu/agriculture/node/991); plum 'Brookgold',
+  [Blue Grass Nursery](https://bluegrassnursery.com/product/brookgold-plum/), and 'Pembina',
+  [Prairie Gardens](https://prairiegardens.org/shop/tree-nursery/fruit/prunus-plum/pembina-plum/);
+  cherry 'Evans', [Blue Grass Nursery](https://bluegrassnursery.com/product/evans-cherry/) and the
+  [University of Minnesota](https://trees.umn.edu/evans-bali-cherry-prunus-cerasus-evans-bali).
+  Near full size at seven to ten years: [Michigan State University Extension](https://www.canr.msu.edu/uploads/resources/pdfs/backyard%20tree%20fruit%20-%20web.pdf).
+  For plum, pear and cherry nobody gave the years before they bear: those are an estimate.
+- **What each asks for**: a second kind near by, [Illinois Extension](https://extension.illinois.edu/apples_sp);
+  wild plums for a garden plum, [University of Saskatchewan](https://research-groups.usask.ca/fruit/documents/other-crops-/plums-pdf.pdf);
+  black knot cut out while the tree sleeps, [City of Edmonton](https://www.edmonton.ca/programs_services/pests/black-knot)
+  and [Government of Alberta](https://alberta.ca/black-knot).
+- **Poisonous to pets**, all but the fruit's flesh: the ASPCA on
+  [apple](https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/apple) and
+  [cherry](https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/cherry);
+  pear seeds, [the Illinois State Veterinary Medical Association's list](https://www.isvma.org/wp-content/uploads/2019/10/ISVMAToxicPlants.pdf).
+- **What they look like**: about 300 photographs on iNaturalist, the numbers of those read in each row's
+  `leaf_data_citation`. A flower's width: [OECD on the biology of apple](https://www.oecd.org/en/publications/2022/05/safety-assessment-of-transgenic-organisms-in-the-environment-volume-9_06cdeea5/full-report/component-9.html);
+  the other three are estimates off the photographs.
+- **A pergola and a cabana** (`src/db/structures.py`): sizes and prices of kits sold in Canada in December 2026,
+  [a 10 by 12 ft pergola's drawings](https://homesteadsupplier.com/products/outdoor-living-today-10x12-breeze-cedar-pergola-kit)
+  for its posts and height, [Canadian Tire](https://www.canadiantire.ca/en/pdp/yardistry-arched-roof-pergola-kit-12-x-12-ft-0881673p.html),
+  [Walmart](https://www.walmart.ca/en/c/kp/wooden-pergola) and Rona for prices;
+  cabanas at [Rona](https://rona.ca/en/product/cedarshed-10-ft-x-8-ft-cedar-cabana-storage-shed-dutch-door-and-3-window-c108-330002506)
+  and [Summerwood](https://www.summerwood.com/products/pool-cabanas/surfside/47781). Nobody to put it up is in them.
+- **What gravel costs in Edmonton, and how deep a path is** (`src/loose_ground.py`, `ground_prices` in
+  `data/regions/edmonton/region.json`), read in December 2026 **through a search engine's summaries, not at the pages**: [Top Landscape](https://toplandscape.ca/),
+  [White Rock](https://whiterocklandscape.com/product/road-crush-34-20mm), [RCL](https://rclcanada.com/landscaping-supplies-edmonton/),
+  [Earth and Turf](https://www.earthandturf.ca/product/3-4-road-crush/), [Black Dirt](https://blackdirtcompany.com/road-crush-washed-rock/),
+  [City Landscape](https://citylandscapesuppliesdepot.com/shop), [ProZone](https://prozoneltd.ca/product/road-crush/),
+  [Whyte Ave](https://whyteavelandscaping.ca/products/20mm-road-crush/), [All Star](https://allstarlandscaping.ca/landscape-supply/) and
+  [Edmonton Landscape Center](https://edmontonlandscapecenter.com/product/pea-gravel-10mm/);
+  a path's depth, [Lawn Love](https://lawnlove.com/blog/how-to-build-a-gravel-path/) and the City of Edmonton's granular walkway,
+  [Volume 5, 2021](https://www.edmonton.ca/sites/default/files/public-files/assets/PDF/Design_and_Construction_Landscaping_Volume5_2021.pdf).
+  How much more to order because crushed stone packs down (up to 15%) is an estimate of ours: no Alberta figure was found.
+- **What wood chips cost in Edmonton** (`src/loose_ground.py`, `ground_prices.wood_chips`; V5.25), read the same way, a
+  cubic yard of undyed wood mulch: [Black Dirt](https://blackdirtcompany.com) $42, [City Landscape](https://citylandscapesuppliesdepot.com/shop)
+  $44 to 55, Quality Landscaping Supplies $46 to 69, [ProZone](https://prozoneltd.ca) $49 to 65,
+  Whyte Ave [$50](https://whyteavelandscaping.ca/products/premium-mulch/) to [60](https://whyteavelandscaping.ca/products/shredded-cedar-mulch/),
+  Edmonton Landscape Center [$51](https://edmontonlandscapecenter.com/product/spruce-mulch/) to [73](https://edmontonlandscapecenter.com/product/cedar-mulch/),
+  [Earth and Turf](https://www.earthandturf.ca) $54 to 63 and [White Rock](https://whiterocklandscape.com/product/cedar-mulch) $65: taken as $55 to 92 a m³
+  before anybody brings it. Often free: an arborist's, or
+  [the City's at the Kennedale Eco Station](https://www.edmonton.ca/residential_neighbourhoods/gardens_lawns_trees/mulch).
+- **A swale and a rain garden** (`src/scene_kinds.py`): a dry creek at least 15 cm deep, its soil heaped gently along both sides,
+  [University of California Master Gardeners](https://ucanr.edu/blog/real-dirt/article/creating-rain-garden-your-home-landscape);
+  sides of a wet swale no steeper than 3 to 1, [Minnesota Stormwater Manual](https://stormwater.pca.state.mn.us/design_criteria_for_wet_swale_wetland_channel);
+  small stone in the middle and larger along the sides, [Hunker](https://www.hunker.com/13728023/how-to-build-your-own-dry-creek-bed);
+  a rain garden shallower on clay, its overflow wide and on the downhill side,
+  [Alberta Clean Runoff Action Guide](https://www.alidp.org/assets/pdfs/CRAG-2020-FINAL-feb-21-Rain-Gardens.pdf);
+  25 to 45 cm of its own soil, [EPCOR](https://www.epcor.com/ca/en/ab/edmonton/conservation/home/rain-garden.html);
+  level, its long side across the slope, [City of Saskatoon](https://www.d10webprd.saskatoon.ca/sites/default/files/documents/corporate-performance/environmental-corporate-initiatives/community-environmental-programs/brochure_healthy_yards_rain_gardens.pdf).
+  **Not read, and it should be**: Edmonton's own
+  [Low Impact Development design guide](https://www.epcor.com/content/dam/epcor/documents/supporting-documents/low-impact-development-best-management-practices-design-guide.pdf),
+  which no session has been able to open.
+- **Digging near the top of a ravine's bank** (the second example park): the ravine overlay asks 7.5 m at least,
+  [Edmonton's zoning bylaw](https://zoningbylaw.edmonton.ca/part-2-standard-zones-and-overlays/overlays/2260-rvo-north-saskatchewan-river-valley-and-ravine-system-protection-overlay);
+  the [Top of Bank Policy, C542](https://www.edmonton.ca/city_government/urban_planning_and_design/top-of-bank-policy)
+  names drainage and geotechnical reports. No rule on letting water into the ground there was found, which is not to say there is none.
+
+### Poison, thorns, spreading, rain and the width of a bed (V5.23, V5.24)
+
+*Read through a search engine's summaries; no page was opened.*
+
+- **Which plants are poisonous, and which have thorns** (`scripts/apply_safety_tags.py`): [every plant looked up, with its
+  sources](plans/V5.24/poison-and-thorns.md). Chiefly the ASPCA's
+  [list](https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants), the
+  [Pet Poison Helpline](https://www.petpoisonhelpline.com/), the
+  [Merck Veterinary Manual](https://www.merckvetmanual.com/toxicology/food-hazards/garlic-and-onion-allium-spp-toxicosis-in-animals),
+  the US FDA on [lilies and cats](https://www.fda.gov/animalveterinary/resourcesforyou/animalhealthliteracy/ucm206751.htm),
+  Health Canada on [fiddleheads](https://www.canada.ca/en/health-canada/services/food-safety-fruits-vegetables/fiddlehead-safety-tips.html),
+  [NC State Extension](https://plants.ces.ncsu.edu/) and, for thorns, the
+  [Flora of North America](https://floranorthamerica.org/Elaeagnus).
+- **How 86 plants spread**: [each with what its sources say](plans/V5.24/spread.md); not in the catalogue until the owner says so.
+- **Edmonton's rain, month by month** (`data/rainfall_fallback_prairie.json`): Environment and Climate Change Canada's normals of
+  1981 to 2010 for Edmonton City Centre, as [Wikipedia's table](https://en.wikipedia.org/wiki/Module:Weather_box/doc) gives them; the
+  [official page](https://climate.weather.gc.ca/climate_normals/index_e.html) could not be opened.
+- **How wide a bed is, and the path beside it** (the second example park): [University of Georgia](https://fieldreport.caes.uga.edu/publications/C1027-4/),
+  [Colorado State](https://cmg.extension.colostate.edu/Gardennotes/713.pdf),
+  [Oklahoma State](https://extension.okstate.edu/fact-sheets/raised-bed-gardening.html).
 
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)
@@ -190,17 +335,37 @@ Every `source` field in the biological seed data resolves to a key there, and
 does not. Full coverage numbers are in [`DATA_AUDIT.md`](DATA_AUDIT.md).
 
 **A caution that belongs with the list (P9).** Each entry is marked
-`record_confidence` in the registry, and at the time of writing **all of them
-read `unverified`**. That does *not* mean the citations are doubtful — the works
-are real and the seed data genuinely cites them. It means the bibliographic
-details below (an edition year, a publisher, an author list) were transcribed
-from the shorthand citations already in the data and have **not** been checked
-against the works themselves. Nor has anyone confirmed that a given work
-supports the specific claim citing it. The app can say where a claim came from;
-it does not certify the claim.
+`record_confidence` in the registry. **33 of the 42 read `verified`** since V5.24:
+author, year, title and publisher were compared with library catalogues, the
+publishers and the collections themselves, through a search engine, and the
+entry's `record_note` names which. Nine read `unverified`, and say what could not
+be found. **`verified` is about the work, not the claim**: nobody has confirmed
+that a given work supports the specific claim citing it. The app can say where a
+claim came from; it does not certify the claim.
+
+### Growth rates
+- USDA, NRCS — *The PLANTS Database*, plant characteristics (Growth Rate,
+  Lifespan, Height at 20 Years, Height Mature), read on 15 December 2026 by the
+  owner's run of `scripts/fetch_growth_sources.py` (V4.19). Public domain, a US
+  government work. The species' own record only; 200 of 424 plants. What the
+  app does with it is `src/growth_sources.py` (V4.20). Its heights at 20 years
+  are what `src/woody_growth.py` grows the trees by (V4.99).
+- USDA, NRCS Montana — [*Conservation Trees and Shrubs for Montana*](https://www.nrcs.usda.gov/resources/guides-and-instructions/conservation-trees-and-shrubs-for-montana):
+  the height to expect twenty years after planting (`data/tree_growth.json`).
+- Alberta Agriculture — [*Shelterbelt Varieties for Alberta*](https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex981)
+  (Agdex 981): growth a year, from fair ground to good; and the
+  [*Saskatoon Berry Production Manual*](https://www1.agric.gov.ab.ca/$department/deptdocs.nsf/all/agdex14362).
+- USDA, NRCS North Dakota — [*Expected 20-Year Tree Heights*](https://efotg.sc.egov.usda.gov/references/public/ND/Expected_20-Year_Tree_Heights.pdf),
+  and [Alberta's spruce plantations at fifteen years](https://www.sciencedirect.com/science/article/abs/pii/S0378112724001671):
+  what the result was checked against, never what it was made from.
+- Sherwood's Forests, Alberta — [the sizes native stock is sold at](https://sherwoods-forests.com/Ideas/Naturalization.html).
+- The five above were read on 26 December 2026 **through a search service**,
+  which quotes a page second hand; the pages themselves could not be opened
+  from there. Whoever has one open can correct `data/tree_growth.json`.
 
 ### Lepidoptera
-- John Acorn & Ian Sheldon — *Butterflies of Alberta* (Lone Pine, cited as 2006)
+- John Acorn — *Butterflies of Alberta* (Lone Pine, 1993; cited until V5.24 as
+  Acorn & Sheldon 2006, which is *Butterflies of British Columbia*)
 - G.R. Pohl, J.-F. Landry, B.C. Schmidt et al. — *Annotated Checklist of the
   Moths and Butterflies (Lepidoptera) of Canada and Alaska* (Pensoft, 2018)
 - G.R. Pohl, G.G. Anweiler, B.C. Schmidt & N.G. Kondla — *An annotated list of
@@ -214,21 +379,33 @@ it does not certify the claim.
 - C.S. Sheffield, S.D. Frier & S. Dumesh — *The bees of the Prairies Ecozone*,
   in *Arthropods of Canadian Grasslands* (Biological Survey of Canada, 2014)
 - Laurence Packer — *Bees of Canada* — **the least resolved entry in the
-  registry**: the seed citation gives author and short title only, and the
-  specific work is not established. Highest-priority citation to pin down.
-- Alberta Native Bee Council — Alberta native bee compilation
-- John Acorn — *Bugs of Alberta* (Lone Pine)
+  registry**: the seed citation gives author and short title only. The name
+  belongs to a gallery of bee photographs from his laboratory; that it is what
+  was meant is a guess.
+- Alberta Native Bee Council — an Alberta native bee compilation, cited in the
+  seed data and not found by that name (V5.24)
+- John Acorn & Ian Sheldon — *Bugs of Alberta* (Lone Pine, 2000)
+- The U.S. National Pollinating Insects Collection (USDA Agricultural Research
+  Service, Logan, Utah), one record since V5.24 for the pinned bees GloBI hands
+  on as seventy studies
 
 ### Birds & mammals
 - Cornell Lab of Ornithology — *Birds of the World* — <https://birdsoftheworld.org/>
   (a continuously revised database, not a fixed edition; a proper citation needs
   an access date and a species account, and the current data records neither)
-- Donald Pattie & Chris Fisher — *Mammals of Alberta* (Lone Pine)
+- Donald Pattie & Chris Fisher — *Mammals of Alberta* (Lone Pine, 1999)
 
-### Not a source
-- `unattributed_prairie_pollination` — 16 plant↔fauna edges were seeded with the
-  string *"Prairie-composite pollination literature; Acorn & Sheldon 2006"*,
-  whose first half names no work. They are parked under an explicit placeholder
-  key rather than quietly promoted to the Acorn & Sheldon citation, because the
-  original author cited two things and only one can be checked. Re-sourcing
-  those 16 edges is the single highest-value citation task in the repository.
+### Taken out: links that named no source
+- Sixteen plant↔fauna links were seeded with the string *"Prairie-composite
+  pollination literature; Acorn & Sheldon 2006"*, whose first half names no
+  work. V5.24 found a source for four; the other twelve were taken out in V5.25
+  with the owner's yes (F552,
+  [the plan](plans/V5.25-the-five-changes.md) lists them). A link comes back
+  with a work that names the animal on the plant.
+
+## Models and movements of people
+
+- Microsoft — *Rocketbox Avatar Library* (2020; MIT licence) —
+  <https://github.com/microsoft/Microsoft-Rocketbox>. The man who walks a yard
+  in the 3D view and his recorded steps (V4.98). How he was changed:
+  `tools/person/README.md`.

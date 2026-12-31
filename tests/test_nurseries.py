@@ -119,6 +119,22 @@ class TestNativeSourcesFraming(unittest.TestCase):
         self.assertIn("km", N.access_label(
             {"kind": "native_nursery", "city": "Saskatoon", "distance_km": 2, "ships": 0}))
 
+    def test_a_citys_own_society_is_not_called_the_provinces(self):
+        """V5.24 (F546): Edmonton's said "province-wide"."""
+        self.assertEqual(
+            N.access_label({"kind": "society", "city": "Edmonton", "ships": 0}),
+            "native plant sales & education · Edmonton")
+        self.assertIn("province-wide", N.access_label(
+            {"kind": "society", "city": "Saskatoon", "ships": 1}))
+
+    def test_a_distance_claims_no_more_than_the_place_does(self):
+        """The places are a community's, so the distance is in whole
+        kilometres: a market across the city read "0.5 km" (V5.24)."""
+        for km, said in ((0.2, "1 km"), (8.4, "8 km"), (11.7, "12 km")):
+            self.assertEqual(N.access_label(
+                {"kind": "native_nursery", "city": "Edmonton",
+                 "distance_km": km}), f"Edmonton · {said}")
+
     def test_reseed_idempotent(self):
         before = len(N.all_nurseries())
         init_db()
@@ -153,6 +169,19 @@ class OneListForTheRegion(unittest.TestCase):
             for line in suppliers_for(channel, lat, lng):
                 self.assertTrue(any(line.startswith(name) for name in pack),
                                 (channel, line))
+
+    def test_an_edmonton_pin_says_where_each_one_really_is(self):
+        """V5.24 (F546). Two suppliers had no web address, one's place was
+        the middle of the city, and one's was the wrong side of it."""
+        from src.db.nurseries import region_nurseries
+        rows = {n["name"]: n for n in region_nurseries(53.55, -113.49)}
+        without = {name for name, n in rows.items() if not n["url"]}
+        self.assertEqual(without, {"Arnica Wildflowers"})    # it has none
+        self.assertIn("Callingwood Farmers' Market",
+                      rows["Arnica Wildflowers"]["access"])
+        self.assertGreater(rows["Arnica Wildflowers"]["distance_km"], 5)
+        self.assertNotIn("province-wide",
+                         rows["Edmonton Native Plant Society"]["access"])
 
     def test_a_pin_outside_every_pack_gets_its_nearest(self):
         from src.db.nurseries import region_nurseries

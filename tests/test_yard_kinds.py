@@ -308,12 +308,15 @@ class PlanMyYardPlantsWhereTheTableSays(unittest.TestCase):
 #: module or a higher count fails (ask ``src/yard_kinds.py``); a lower count
 #: fails until it is lowered here, so the list only shrinks.
 OWNERS = {"src/yard_kinds.py", "src/db/structures.py", "src/lawn_zones.py",
+          # The Yard list's own headings, words and pictures: a part of
+          # yard_kinds until V5.21, which hands them on.
+          "src/yard_list.py",
           # The conversion on open names what it converts (V3.72).
           "src/yard_upgrade.py"}
 KNOWN = {
     "src/bee_habitat.py": 5,        # which structures a bee nests in
     "src/bird_body_plan.py": 1,     # a duck stands on a pond
-    "src/llm_design.py": 2,         # the back yard's two structures (Y5)
+    "src/plan_structures.py": 2,    # the back yard's two structures (Y5)
     "src/plan_notes.py": 2,         # their words in a plan's notes
     "src/pond_habit.py": 1,         # the pond's water surface
     "src/pond_planting.py": 1,      # a pond is the pond kind

@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -61,7 +62,7 @@ class TheBudget(unittest.TestCase):
         self.assertEqual(months, tuple(pack.climate["monthly_precip_mm"]))
         self.assertEqual(source, f"{pack.climate['station']} normal, "
                                  f"{pack.climate['period']}")
-        self.assertAlmostEqual(sum(months[4:9]), 340.5)
+        self.assertAlmostEqual(sum(months[4:9]), 322.8)
         site = {"rainfall": {"monthly_mm": [20.0] * 12,
                              "source": "ERA5-Land 1991–2020"}}
         months, source = wb.rainfall(site)
@@ -109,7 +110,7 @@ class ThePage(unittest.TestCase):
     def test_the_sites_rainfall_changes_the_rain_line(self):
         edmonton = self._page()
         # The source has its own line since V3.55 (it ended in ")))").
-        self.assertIn("340 mm May–Sep<br>", edmonton)
+        self.assertIn("323 mm May–Sep<br>", edmonton)
         self.assertIn("Edmonton City Centre A normal", edmonton)
         site = self._page({"rainfall": {"monthly_mm": [10.0] * 12,
                                         "source": "ERA5-Land"}})
@@ -188,6 +189,87 @@ class TheRoofOnThePage(unittest.TestCase):
         self.assertIn("Leaves the yard", text)
         self.assertIn("from 81 m² of roof", text)
         self.assertNotIn("the box above", text)
+
+    def test_it_starts_from_the_yards_own_roofs(self):
+        """The scan had measured this house at 137 m² and the page said "A roof
+        of 80 m² sheds about 21,790 L" (V5.13, F459)."""
+        from src import runoff as R
+        from src import water_words as ww
+        from src.planning_panel import PlanningPanel
+        panel = PlanningPanel()
+        self.addCleanup(panel.close)
+        panel.set_placed_plants(PLANTS)
+        with mock.patch("src.frontage.roofs_in", return_value=[137.4, 39.2]):
+            panel.set_water_from({})
+        self.assertAlmostEqual(panel._roof_area.value(), 176.6)
+        panel._calc_water()
+        self.assertIn("Your 2 roofs, 177 m² together, shed about",
+                      panel._water_page.rain.text())
+        text = panel._water_results.text()
+        self.assertIn("Off your 2 roofs, 177 m²", text)
+        self.assertNotIn("the box above", text)
+        # Typed over, it is nobody's in particular, and an edit leaves it.
+        panel._roof_area.setValue(100.0)
+        panel.set_roof_water([])
+        panel._calc_water()
+        self.assertIn("A roof of 100 m² sheds about",
+                      panel._water_page.rain.text())
+        # The downspouts say which roof is meant, and give it back.
+        panel.set_roof_water([R.Runoff(key="a", start=(0, 0), ends=R.LEAVES,
+                                       roof_m2=81.0)])
+        self.assertEqual(panel._roof_area.value(), 81.0)
+        panel.set_roof_water([])
+        self.assertAlmostEqual(panel._roof_area.value(), 176.6)
+        # Another design, with no house in it.
+        with mock.patch("src.frontage.roofs_in", return_value=[]):
+            panel.set_water_from({})
+        self.assertEqual(panel._roof_area.value(), 80.0)
+        self.assertEqual(ww.roof_line(
+            {"downspouts": 0}, ww.Given(200.0, 137.4, roofs=1), 300.0),
+            "Your roof, 137 m², sheds about 32,980 L of it.")
+
+    def test_nobody_is_asked_for_downspouts_that_are_there(self):
+        """V5.21, F533. Their water is followed beside the window, and until
+        it came the page offered *Place the downspouts* to a yard with four."""
+        from src.planning_panel import PlanningPanel
+        spout = {"type": "Feature",
+                 "geometry": {"type": "Point", "coordinates": [-113.5, 53.5]},
+                 "properties": {"element_type": "structure",
+                                "struct_id": "downspout",
+                                "struct_def": {"id": "downspout"}}}
+        for plants in (PLANTS, []):
+            panel = PlanningPanel()
+            self.addCleanup(panel.close)
+            panel.set_placed_plants(plants)
+            page = panel._water_page
+            with mock.patch("src.frontage.roofs_in", return_value=[137.4]):
+                panel.set_water_from({"features": []})
+                panel._calc_water()
+                self.assertFalse(page.place_spout.isHidden())
+                panel.set_water_from({"features": [spout]})
+                panel._calc_water()
+                self.assertTrue(page.place_spout.isHidden())
+                panel.set_water_from({})
+                panel._calc_water()
+                self.assertFalse(page.place_spout.isHidden())
+
+    def test_a_roof_needs_no_plants_to_shed_rain(self):
+        """With water found running to the wall, a person's next page was blank
+        until something was planted (V5.13, F475)."""
+        from src.planning_panel import PlanningPanel
+        panel = PlanningPanel()
+        self.addCleanup(panel.close)
+        page = panel._water_page
+        panel._calc_water()
+        self.assertTrue(page.sky.isHidden())           # no roof, nothing to say
+        with mock.patch("src.frontage.roofs_in", return_value=[137.4]):
+            panel.set_water_from({})
+        panel._calc_water()
+        self.assertFalse(page.sky.isHidden() or page.empty.isHidden())
+        self.assertIn("Your roof, 137 m², sheds about", page.rain.text())
+        self.assertFalse(page.place_spout.isHidden())
+        for part in (page.pair, page.given, page.numbers):
+            self.assertTrue(part.isHidden())
 
 
 if __name__ == "__main__":

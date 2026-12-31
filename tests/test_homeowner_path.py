@@ -248,8 +248,9 @@ class TheSevenTasks(unittest.TestCase):
     def _see_it_in_3d(self):
         """The same question, as a picture (V3.44; the owner's M2): the
         Overview's link opens the 3D preview from the street, on the fifth
-        summer, with the two short rows, and the app stays simple (D1)."""
-        from PyQt6.QtWidgets import QComboBox, QPushButton, QSlider
+        summer, in the Look door (V4.03), and the app stays simple (D1). The
+        Fly door is there, with one of this plan's visitors to fly as."""
+        from PyQt6.QtWidgets import QAbstractButton, QComboBox, QSlider
         from src import advanced_tools
         win = self.win
         self.assertIsNone(getattr(win, "_scene3d_window", None))
@@ -274,17 +275,27 @@ class TheSevenTasks(unittest.TestCase):
             self.app.processEvents()
         view = win._scene3d_window
         self.assertIsNotNone(view, "See it in 3D opened nothing")
+        # As it opens on a laptop. It opens inside its screen (V5.05), and a
+        # test's is 800 wide, where the strip folds some of these away.
+        from src.scene3d_doors_flow import open_width
+        view.resize(open_width(view), 700)
+        self.app.processEvents()
         try:
             self.assertTrue(view.isVisible())
             self.assertFalse(advanced_tools.is_on(),
                              "the door turned Advanced tools on")
-            self.assertFalse(view.advanced_rows.isVisible())
+            self.assertEqual(view._door, "look")
             shown = [w.accessibleName() or w.text() for w in
-                     view.findChildren((QComboBox, QPushButton, QSlider))
+                     view.findChildren((QComboBox, QAbstractButton, QSlider))
                      if w.isVisible()]
-            self.assertEqual(shown, ["When", "Season", "Time of day",
-                                     "From the street", "From the house",
-                                     "From above", "Walk", "Reset view"])
+            # In this garden is row 1's, every door's (V4.06, F321).
+            self.assertCountEqual(shown, [
+                "Look", "Walk", "Fly", "When", "Season", "Time of day",
+                "In this garden", "Exact time, detail and insects", "From the street",
+                "From the house", "From above", "Reset view",
+                "Beside the map", "🎬 Flyover", "Save a picture"])
+            first = view._bee_combo.itemData(0)
+            self.assertIsInstance(first, dict, "nothing to fly as")
             scene = view._scene
             self.assertEqual((scene["year"], scene["month"]), (5, 7))
             placed = [p for p in scene["plants"] if p.get("plant_id")]
@@ -359,11 +370,11 @@ class TheSevenTasks(unittest.TestCase):
         order = os.path.join(_TMP, "order.csv")
         import src.app as app_mod
         from PyQt6.QtWidgets import QFileDialog
-        with mock.patch.object(app_mod.QFileDialog, "getSaveFileName",
+        with mock.patch.object(QFileDialog, "getSaveFileName",
                                return_value=(pdf, "")), \
                 mock.patch.object(app_mod.QMessageBox, "critical",
                                   side_effect=AssertionError):
-            share.buttons["Export PDF…"].click()
+            share.buttons["Print the plan (PDF)…"].click()
         self.assertGreater(os.path.getsize(pdf), 10_000)
         with mock.patch.object(QFileDialog, "getSaveFileName",
                                return_value=(order, "")):

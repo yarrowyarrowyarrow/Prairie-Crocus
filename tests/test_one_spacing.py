@@ -12,6 +12,7 @@ file's key. These read the real catalogue row.
 """
 
 import os
+import re
 import shutil
 import sys
 import unittest
@@ -82,20 +83,6 @@ def _example():
             store.add_plant(berg["id"], "Wild Bergamot",
                             first["lat"] + k * 0.3 / 111320.0, first["lng"])
     return project, store.placed_plants
-
-
-class _Recorder:
-    """A painter that keeps the text it is asked to draw and ignores the
-    rest, so a PDF page's words can be read without a PDF reader."""
-
-    def __init__(self):
-        self.texts = []
-
-    def drawText(self, *args):
-        self.texts.append(str(args[-1]))
-
-    def __getattr__(self, _name):
-        return lambda *a, **k: None
 
 
 class TestTheNumberTold(unittest.TestCase):
@@ -170,28 +157,22 @@ class TestWildBergamotAgrees(unittest.TestCase):
         self.assertFalse(any("0.9 m" in ln for ln in berg), berg)
 
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
-    def test_the_pdf_key_and_buy_list(self):
+    def test_the_printed_list_and_the_beds_keys(self):
         _app()
-        from src import pdf_export
-        from src.planting_map import build_planting_map
-        from src.planting_plan import build_planting_plan
+        from tests._support import printed, section
         project, placed = _example()
-        plan = build_planting_plan(placed)
-
-        page = _Recorder()
-        pdf_export._draw_planting_map(
-            page, 600.0, 800.0, build_planting_map(placed, project, plan=plan),
-            1.0)
-        key = [t for t in page.texts if "Wild Bergamot" in t]
-        self.assertEqual(len(key), 1, page.texts)
+        said = printed(project, placed)
         n = sum(p["common_name"] == "Wild Bergamot" for p in placed)
-        self.assertTrue(key[0].endswith(f"×{n}  ·  0.3 m apart"), key)
 
-        page = _Recorder()
-        pdf_export._draw_planting_plan(page, 600.0, 800.0, plan, 1.0)
-        at = page.texts.index("Wild Bergamot")
-        # Species, Form, Qty, then Space.
-        self.assertEqual(page.texts[at + 3], "0.3 m")
+        listed = section(said, "What to buy")
+        after = listed[listed.index("Wild Bergamot"):][:90]
+        self.assertIn("0.3 m apart", after)
+        self.assertIn(f"×{n}", after)
+
+        # One line in the key of each bed that has it, and they add up.
+        key = re.findall(r"Wild Bergamot (?:0.3 m apart )?×(\d+)",
+                         section(said, "Where each plant goes"))
+        self.assertEqual(sum(map(int, key)), n)
 
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
     def test_the_plant_page(self):
@@ -204,9 +185,9 @@ class TestWildBergamotAgrees(unittest.TestCase):
         for advanced in (False, True):
             page.set_advanced_tools(advanced)
             size = [lbl.text() for lbl in page.findChildren(QLabel)
-                    if "apart" in lbl.text() and lbl.isVisibleTo(page)]
+                    if "Spacing" in lbl.text() and lbl.isVisibleTo(page)]
             self.assertEqual(len(size), 1, size)
-            self.assertIn("Plant 0.3 m apart.", size[0])
+            self.assertRegex(size[0], r"Spacing\W.*0\.3 m")
 
 
 if __name__ == "__main__":

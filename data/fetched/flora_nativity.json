@@ -7337,23 +7337,24 @@
    "verdict": "confirm",
    "why": "VASCAN records it native in AB, SK."
   },
-  "Viburnum opulus": {
+  "Viburnum opulus var. americanum": {
    "matched": true,
-   "accepted_name": "Viburnum opulus Linnaeus",
+   "accepted_name": "Viburnum opulus var. americanum Aiton",
    "is_synonym": false,
-   "taxonomic_status": "accepted",
+   "taxonomic_status": "",
    "provinces": {
     "AB": "native",
-    "SK": "native",
-    "MB": "native"
+    "MB": "native",
+    "SK": "native"
    },
-   "raw_matches": 8,
    "has_distribution": true,
-   "taxon_rank": "species",
+   "taxon_rank": "variety",
    "native_provinces": "AB,SK",
    "origin": "native",
    "verdict": "confirm",
-   "why": "VASCAN records it native in AB, SK."
+   "why": "VASCAN records it native in AB, SK.",
+   "vascan_matches": 1,
+   "asked": "VASCAN's search, 2026-12-30"
   },
   "Vicia americana": {
    "matched": true,

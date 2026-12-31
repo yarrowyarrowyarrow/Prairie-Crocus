@@ -32,7 +32,7 @@ def _use_our_db() -> None:
 
 
 import src.llm_design as llm  # noqa: E402
-from src import vine_seating as vs  # noqa: E402
+from src import plan_notes, vine_seating as vs  # noqa: E402
 from src.projection import Projector  # noqa: E402
 
 _LAT, _LNG = 53.5461, -113.4938
@@ -185,7 +185,7 @@ def _generate(plants, review=True):
     if review:
         ground = llm._open_ground(project, b, center)
         apply_repairs(project, query_plants, ground.spot_for)
-    llm._note_vines_without_support(project, None)
+    plan_notes.note_vines(project, None)
     return project
 
 
@@ -297,8 +297,7 @@ class TheGenerator(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_the_planner_ends_with_the_note(self):
-        self.assertIn("_note_vines_without_support(project, "
-                      "existing_features)",
+        self.assertIn("plan_notes.note_vines(project, existing_features)",
                       inspect.getsource(llm.generate_design_offline))
 
 

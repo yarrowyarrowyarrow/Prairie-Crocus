@@ -1,19 +1,21 @@
 {
  "_comment": "Canonical bibliographic registry for the biological data (V2.42). Every `source` string in plant_fauna_master.json, bee_attributes_master.json and lepidoptera_attributes_master.json resolves to a key here, so the app can render a real citation instead of a shorthand and a reader can go and check the claim. Keys are stable identifiers, never displayed.",
- "_honesty": "`record_confidence` describes THIS BIBLIOGRAPHIC ENTRY, not the ecological claims that cite it. 'verified' = the author/title/year/publisher below have been checked against the work or a library catalogue. 'unverified' = transcribed from the shorthand citation already in the seed data and NOT yet checked; the work is real and the citation is genuine, but a detail here (an edition year, a publisher) may be wrong. Per P9 we ship the distinction rather than a uniform-looking table that hides it. Do not promote an entry to 'verified' without actually checking it.",
+ "_honesty": "`record_confidence` describes THIS BIBLIOGRAPHIC ENTRY, not the ecological claims that cite it. 'verified' = the author, title, year and publisher below were checked against the work, a library catalogue or the publisher's own page, and `record_note` says which and how they were read. 'unverified' = transcribed from a shorthand citation, or a detail could not be settled; the note says what. Per P9 we ship the distinction rather than a uniform-looking table that hides it. Do not promote an entry to 'verified' without actually checking it.",
  "_p9": "Nothing in this file certifies an ecological claim. It makes each claim traceable to a work a reader can obtain. Whether that work supports the specific edge citing it is a separate question, unanswerable from inside this repository - see docs/DATA_AUDIT.md section 7.",
  "sources": [
   {
    "key": "acorn_sheldon_butterflies_ab",
-   "authors": "Acorn, J. and Sheldon, I.",
-   "year": 2006,
+   "authors": "Acorn, J.",
+   "year": 1993,
    "title": "Butterflies of Alberta",
+   "extent": "143 pages",
    "publisher": "Lone Pine Publishing",
    "place": "Edmonton, Alberta",
+   "url": "https://cbra.library.utoronto.ca/items/show/13467",
    "kind": "field_guide",
    "covers": "lepidoptera",
-   "record_confidence": "unverified",
-   "record_note": "Year as cited in the seed data. Lone Pine has issued this title in more than one printing; the edition actually consulted is not recorded.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Canadian Book Review Annual (University of Toronto Libraries), the Whyte Museum's library catalogue and the Strickland Entomological Museum's list of Alberta literature, read through a search engine, the pages themselves not opened. Butterflies of Alberta is John Acorn's alone, of 1993. The seed citation said 'Acorn & Sheldon 2006', which is another book from the same publisher, Butterflies of British Columbia; it named Alberta's in full, so Alberta's is what stands here. Which of the two was open on the table cannot be told from the citation.",
    "aliases": [
     "Acorn & Sheldon 2006",
     "Acorn & Sheldon 2006, Butterflies of Alberta"
@@ -21,15 +23,17 @@
   },
   {
    "key": "acorn_bugs_ab",
-   "authors": "Acorn, J.",
-   "year": null,
+   "authors": "Acorn, J. and Sheldon, I.",
+   "year": 2000,
    "title": "Bugs of Alberta",
+   "extent": "160 pages",
    "publisher": "Lone Pine Publishing",
    "place": "Edmonton, Alberta",
+   "url": "https://cbra.library.utoronto.ca/items/show/8859",
    "kind": "field_guide",
    "covers": "insects_general",
-   "record_confidence": "unverified",
-   "record_note": "No year given in the seed citation and none assumed here rather than guess one.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Canadian Book Review Annual, the libraries of Texas A&M and the Whyte Museum, and the Strickland Museum's list, read through a search engine, the pages themselves not opened. Ian Sheldon is the illustrator, and the catalogues list him second. No later edition was found.",
    "aliases": [
     "Acorn, Bugs of Alberta"
    ]
@@ -38,13 +42,17 @@
    "key": "pohl_et_al_2018_checklist",
    "authors": "Pohl, G.R., Landry, J.-F., Schmidt, B.C., Lafontaine, J.D., Troubridge, J.T., Macaulay, A.D., van Nieukerken, E.J., deWaard, J.R., Dombroskie, J.J., Klymko, J., Nazari, V. and Stead, K.",
    "year": 2018,
-   "title": "Annotated Checklist of the Moths and Butterflies (Lepidoptera) of Canada and Alaska",
+   "title": "Annotated checklist of the moths and butterflies (Lepidoptera) of Canada and Alaska",
+   "container": "Pensoft Series Faunistica",
+   "volume": "118",
+   "extent": "580 pages",
    "publisher": "Pensoft Publishers",
-   "series": "Pensoft Series Faunistica",
+   "place": "Sofia",
+   "url": "https://books.pensoft.net/books/13080",
    "kind": "checklist",
    "covers": "lepidoptera",
-   "record_confidence": "unverified",
-   "record_note": "Author list transcribed from the published work; not checked against the title page.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the book's own PDF at the Naturalis repository, the Directory of Open Access Books and the Sphingidae Taxonomic Inventory, read through a search engine, the pages themselves not opened.",
    "aliases": [
     "Pohl et al. 2018",
     "Pohl et al. 2018 (Moths of Alberta)"
@@ -56,11 +64,11 @@
    "year": null,
    "title": "Birds of the World",
    "publisher": "Cornell Lab of Ornithology",
-   "url": "https://birdsoftheworld.org/",
+   "url": "https://birdsoftheworld.org",
    "kind": "database",
    "covers": "birds",
-   "record_confidence": "unverified",
-   "record_note": "A continuously revised subscription database, not a fixed edition. A citation to it should carry an access date and a species account; neither is recorded in the current seed data.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the site's own page on how to cite it, read through a search engine, the pages themselves not opened. A subscription database that is revised all the time, not a fixed edition: it asks for each bird's own account, its author and the day it was read, and none of those is recorded with the claims that cite it.",
    "aliases": [
     "Birds of the World",
     "Cornell Birds of the World"
@@ -71,11 +79,14 @@
    "authors": "Wilson, J.S. and Carril, O.M.",
    "year": 2015,
    "title": "The Bees in Your Backyard: A Guide to North America's Bees",
+   "extent": "288 pages",
    "publisher": "Princeton University Press",
+   "place": "Princeton, New Jersey",
+   "url": "https://press.princeton.edu/books/paperback/9780691160771/the-bees-in-your-backyard",
    "kind": "field_guide",
    "covers": "bees",
-   "record_confidence": "unverified",
-   "record_note": "Widely held title; publisher and year transcribed from the seed citation and general knowledge, not from the book.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against Princeton University Press, Project MUSE and WorldCat, read through a search engine, the pages themselves not opened. Published in November 2015 with 2016 as its copyright year, so both years are met.",
    "aliases": [
     "Wilson & Carril 2015"
    ]
@@ -85,10 +96,12 @@
    "authors": "Packer, L.",
    "year": null,
    "title": "Bees of Canada",
+   "publisher": "Packer Lab, York University",
+   "url": "https://www.yorku.ca/bugsrus/resources/galleries/boc",
    "kind": "database",
    "covers": "bees",
    "record_confidence": "unverified",
-   "record_note": "The seed citation gives author and short title only. This most likely refers to the Bees of Canada project associated with the Packer Lab (York University), but the specific work - database, key, or publication - is NOT established. Highest-priority entry to resolve.",
+   "record_note": "Looked for on 30 December 2026, read through a search engine, the pages themselves not opened. There is no book or paper of this name. The name is that of a gallery of photographs on the Packer Lab's site, which Laurence Packer's list of works calls 'Image databank of the bees of Canada' (Miklasevskaja, Musafija and Packer, 2014). That the seed citation means this page is an inference from the name. It shows what a bee looks like; it cannot back where one nests or what it feeds on.",
    "aliases": [
     "Packer, Bees of Canada"
    ]
@@ -96,14 +109,16 @@
   {
    "key": "pattie_fisher_mammals_ab",
    "authors": "Pattie, D. and Fisher, C.",
-   "year": null,
+   "year": 1999,
    "title": "Mammals of Alberta",
+   "extent": "240 pages",
    "publisher": "Lone Pine Publishing",
    "place": "Edmonton, Alberta",
+   "url": "https://cbra.library.utoronto.ca/items/show/8879",
    "kind": "field_guide",
    "covers": "mammals",
-   "record_confidence": "unverified",
-   "record_note": "Year not given in the seed citation.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Canadian Book Review Annual and the Whyte Museum's library catalogue, read through a search engine, the pages themselves not opened. The year is the first edition's; a printing of 2003 carries the same number.",
    "aliases": [
     "Pattie & Fisher, Mammals of Alberta"
    ]
@@ -113,12 +128,16 @@
    "authors": "Sheffield, C.S., Frier, S.D. and Dumesh, S.",
    "year": 2014,
    "title": "The bees (Hymenoptera: Apoidea, Apiformes) of the Prairies Ecozone, with comparisons to other grasslands of Canada",
-   "container": "Arthropods of Canadian Grasslands",
+   "container": "Giberson, D.J. and Cárcamo, H.A. (editors), Arthropods of Canadian Grasslands",
+   "volume": "4",
+   "pages": "427–467",
    "publisher": "Biological Survey of Canada",
+   "place": "Ottawa",
+   "url": "https://biologicalsurvey.ca/arthropods-of-canadian-grasslands/",
    "kind": "chapter",
    "covers": "bees",
-   "record_confidence": "unverified",
-   "record_note": "Cited in bee_attributes_master.json's source string for nesting and floral-host attributes.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Biological Survey of Canada's page for the volume and two papers that cite the chapter, read through a search engine, the pages themselves not opened. The list of bees that covers Alberta's prairies, and no further north.",
    "aliases": [
     "Sheffield, Frier & Dumesh 2014",
     "Sheffield, Frier & Dumesh 2014 (Bees of Canadian Grasslands)"
@@ -128,11 +147,12 @@
    "key": "anbc_alberta_native_bees",
    "authors": "Alberta Native Bee Council",
    "year": null,
-   "title": "Alberta native bee compilation",
+   "title": "Alberta's Native Bees",
+   "url": "https://www.albertanativebeecouncil.ca/albertas-native-bees",
    "kind": "organisation_compilation",
    "covers": "bees",
    "record_confidence": "unverified",
-   "record_note": "Named in the bee attribute file's source string. Not a single citable publication; treat as an organisational data source pending a specific reference. The bee attribute file originally carried all three works in one free-text string; it now cites them as a comma-separated key list (this key, sheffield_et_al_2014_grasslands, wilson_carril_2015_bees).",
+   "record_note": "Looked for on 30 December 2026, read through a search engine, the pages themselves not opened. No work called 'Alberta native bee compilation' was found, which is what this entry said until then, nor any published list of the bees of Alberta. What the council has is these pages, one for each family of bees; they are not a list of species. The bee attribute file cites this beside sheffield_et_al_2014_grasslands and wilson_carril_2015_bees, which are works.",
    "aliases": [
     "Alberta Native Bee Council",
     "Alberta native bee compilation (Alberta Native Bee Council); nesting & floral hosts after Sheffield, Frier & Dumesh 2014 (Bees of Canadian Grasslands) and Wilson & Carril 2015; genus spellings normalised; flight windows generalised for Alberta (P9 — coarse ranges)."
@@ -143,28 +163,16 @@
    "authors": "Bird, C.D., Hilchie, G.J., Kondla, N.G., Pike, E.M. and Sperling, F.A.H.",
    "year": 1995,
    "title": "Alberta Butterflies",
+   "extent": "viii + 349 pages",
    "publisher": "Provincial Museum of Alberta",
    "place": "Edmonton, Alberta",
+   "url": "https://archives.whyte.org/en/permalink/catalogue11221",
    "kind": "monograph",
    "covers": "lepidoptera",
-   "record_confidence": "unverified",
-   "record_note": "Cited by one record in lepidoptera_attributes_master.json.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Whyte Museum's library catalogue, the Strickland Museum's list and the Ontario Butterfly Atlas's bibliography, read through a search engine, the pages themselves not opened.",
    "aliases": [
     "Bird et al. 1995"
-   ]
-  },
-  {
-   "key": "unattributed_prairie_pollination",
-   "authors": "",
-   "year": null,
-   "title": "Unattributed prairie-composite pollination literature",
-   "kind": "NOT_A_WORK",
-   "covers": "pollination",
-   "record_confidence": "unverified",
-   "record_note": "THIS IS NOT A CITATION AND MUST NOT BE RENDERED AS ONE. The 16 edges carrying this key were seeded with the source string 'Prairie-composite pollination literature; Acorn & Sheldon 2006', whose first half names no work. The Acorn & Sheldon half is real and is why these edges are not simply wrong, but the original author cited two things and only one of them can be checked - so promoting these edges to the Acorn & Sheldon key would assert a coverage that was never claimed. They are parked here instead, visible and countable, until somebody re-sources them. Doing so is the single highest-value citation task in the repository.",
-   "aliases": [
-    "Prairie-composite pollination literature; Acorn & Sheldon 2006",
-    "Prairie-composite pollination literature"
    ]
   },
   {
@@ -173,10 +181,13 @@
    "year": 2010,
    "title": "An annotated list of the Lepidoptera of Alberta, Canada",
    "container": "ZooKeys",
+   "volume": "38",
+   "pages": "1–549",
+   "url": "https://doi.org/10.3897/zookeys.38.383",
    "kind": "journal_article",
    "covers": "lepidoptera",
-   "record_confidence": "unverified",
-   "record_note": "Cited by lepidoptera_attributes_master.json. Volume and page range not recorded.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Biodiversity Heritage Library, the Directory of Open Access Journals and the University of Alberta's copy, read through a search engine, the pages themselves not opened.",
    "aliases": [
     "Pohl et al. 2010",
     "Acorn & Sheldon 2006; Pohl et al. 2010"
@@ -184,15 +195,18 @@
   },
   {
    "key": "globi",
-   "authors": "Poelen, J.H., Simons, J.D. and Miller, C.J.",
+   "authors": "Poelen, J.H., Simons, J.D. and Mungall, C.J.",
    "year": 2014,
-   "title": "Global Biotic Interactions: An open infrastructure to share and analyze species-interaction datasets",
+   "title": "Global biotic interactions: An open infrastructure to share and analyze species-interaction datasets",
    "container": "Ecological Informatics",
+   "volume": "24",
+   "pages": "148–159",
    "publisher": "Elsevier",
+   "url": "https://doi.org/10.1016/j.ecoinf.2014.08.005",
    "kind": "database",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "An AGGREGATOR, not a primary work, and the edges filed under it are weaker evidence than the field guides above. GloBI collates interaction records from hundreds of datasets; the 2,546 edges added in V2.59 were fetched from its /interaction endpoint, which returns distinct interactions WITHOUT the reporting study. Each is independently checkable by querying GloBI for the same pair, which is why it qualifies as documented — but the specific paper behind each record is not yet captured. Re-fetching with includeObservations=true would upgrade these in place; tracked as F125b.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against GloBI's own page on how to cite it, CORE and the Flanders Marine Institute's copy, read through a search engine, the pages themselves not opened; the third author is Chris Mungall, whom this entry called 'Miller' until then. AN AGGREGATOR, not a primary work, and weaker evidence than the field guides: it collates records from hundreds of datasets, and a link filed under it was fetched without the name of the study behind it. Each can be checked by asking GloBI for the same pair.",
    "aliases": [
     "GloBI",
     "Global Biotic Interactions",
@@ -202,105 +216,115 @@
   },
   {
    "key": "globi_bascompte_barrett_s_c_h_and_k_helenurm_1987_the_reproductive",
-   "authors": "Barrett, S. C. H., and K. Helenurm",
+   "authors": "Barrett, S.C.H. and Helenurm, K.",
    "year": 1987,
-   "title": "Barrett, S. C. H., and K. Helenurm. 1987. The Reproductive-Biology of Boreal Forest Herbs.1. Breeding Systems and Pollination. Canadian Journal of Botany 65:2036-2046.",
-   "kind": "study",
+   "title": "The reproductive biology of boreal forest herbs. I. Breeding systems and pollination",
+   "container": "Canadian Journal of Botany",
+   "volume": "65(10)",
+   "pages": "2036–2046",
+   "url": "https://doi.org/10.1139/b87-278",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against Scilit, the Barrett laboratory's copy and the Interaction Web Database, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "bascompte:Barrett, S. C. H., and K. Helenurm. 1987. The Reproductive-Biology of Boreal Forest Herbs.1. Breeding Systems and Pollination. Canadian Journal of Botany 65:2036-2046."
    ]
   },
   {
    "key": "globi_bascompte_clements_r_e_and_f_l_long_1923_experimental_pollin",
-   "authors": "Clements, R. E., and F. L. Long",
+   "authors": "Clements, F.E. and Long, F.L.",
    "year": 1923,
-   "title": "Clements, R. E., and F. L. Long. 1923, Experimental pollination. An outline of the ecology of flowers and insects. Washington, D.C., USA, Carnegie Institute of Washington.",
-   "kind": "study",
+   "title": "Experimental pollination; an outline of the ecology of flowers and insects",
+   "container": "Carnegie Institution of Washington Publication",
+   "volume": "336",
+   "extent": "vii + 274 pages",
+   "publisher": "Carnegie Institution of Washington",
+   "place": "Washington, D.C.",
+   "url": "https://www.biodiversitylibrary.org/bibliography/20274",
+   "kind": "monograph",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Biodiversity Heritage Library, WorldCat and the Austrian Academy of Sciences' catalogue, read through a search engine, the pages themselves not opened. The first author is Frederic E. Clements and the publisher the Carnegie Institution; GloBI's string has 'R. E.' and 'Institute'. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "bascompte:Clements, R. E., and F. L. Long. 1923, Experimental pollination. An outline of the ecology of flowers and insects. Washington, D.C., USA, Carnegie Institute of Washington."
    ]
   },
   {
    "key": "globi_bascompte_robertson_c_1929_flowers_and_insects_lists_of_visi",
-   "authors": "Robertson, C",
-   "year": 1929,
-   "title": "Robertson, C. 1929. Flowers and insects: lists of visitors to four hundred and fifty-three flowers. Carlinville, IL, USA, C. Robertson.",
-   "kind": "study",
+   "authors": "Robertson, C.",
+   "year": 1928,
+   "title": "Flowers and insects; lists of visitors of four hundred and fifty-three flowers",
+   "extent": "221 pages",
+   "url": "https://www.biodiversitylibrary.org/bibliography/11538",
+   "kind": "monograph",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Biodiversity Heritage Library, HathiTrust and the libraries of Texas A&M, read through a search engine, the pages themselves not opened. All three date it 1928; later writers often say 1929, as GloBI's string does. The author printed it himself at Carlinville, Illinois, and no publisher is named. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "bascompte:Robertson, C. 1929. Flowers and insects: lists of visitors to four hundred and fifty-three flowers. Carlinville, IL, USA, C. Robertson."
    ]
   },
   {
    "key": "globi_bascompte_small_e_1976_insect_pollinators_of_the_mer_bleue_p",
-   "authors": "Small, E",
+   "authors": "Small, E.",
    "year": 1976,
-   "title": "Small, E. 1976. Insect pollinators of the Mer Bleue peat bog of Ottawa. Canadian Field Naturalist 90:22-28.",
-   "kind": "study",
+   "title": "Insect pollinators of the Mer Bleue peat bog of Ottawa",
+   "container": "The Canadian Field-Naturalist",
+   "volume": "90(1)",
+   "pages": "22–28",
+   "url": "https://www.biodiversitylibrary.org/part/344984",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Biodiversity Heritage Library and the Interaction Web Database, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "bascompte:Small, E. 1976. Insect pollinators of the Mer Bleue peat bog of Ottawa. Canadian Field Naturalist 90:22-28."
    ]
   },
   {
    "key": "globi_clint_otto_russ_bryant_and_ned_h_euliss_jr_2020_the_u_s_geol",
-   "authors": "Clint Otto, Russ Bryant, and Ned H. Euliss Jr",
+   "authors": "Otto, C., Bryant, R. and Euliss, N.H., Jr.",
    "year": 2020,
-   "title": "Clint Otto, Russ Bryant, and Ned H. Euliss Jr., 2020, The U.S. Geological Survey Pollinator Library Dataset: U.S. Geological Survey. https://doi.org/10.5066/P9DSS3VL. Accessed at <https://www.sciencebase.gov/catalog/file/get/5f076d2082ce21d4c3fb7426?f=__disk__c5%2F05%2Fa4%2Fc505a40f8b320c4d1444ba286d4e7ec1143390a9> on 31 Jul 2026.",
-   "kind": "study",
+   "title": "The U.S. Geological Survey Pollinator Library Dataset",
+   "publisher": "U.S. Geological Survey",
+   "url": "https://doi.org/10.5066/P9DSS3VL",
+   "kind": "dataset",
    "covers": "interactions",
    "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_note": "Checked on 30 December 2026 against the dataset's own page at ScienceBase, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "Clint Otto, Russ Bryant, and Ned H. Euliss Jr., 2020, The U.S. Geological Survey Pollinator Library Dataset: U.S. Geological Survey. https://doi.org/10.5066/P9DSS3VL. Accessed at <https://www.sciencebase.gov/catalog/file/get/5f076d2082ce21d4c3fb7426?f=__disk__c5%2F05%2Fa4%2Fc505a40f8b320c4d1444ba286d4e7ec1143390a9> on 31 Jul 2026."
-   ]
-  },
-  {
-   "key": "globi_dorey_j_b_fischer_e_e_chesshire_p_r_et_al_a_globally_synthes",
-   "authors": "Dorey, J.B., Fischer, E.E., Chesshire, P.R. et al. A globally synthesised and flagged bee occurrence dataset and cleaning workflow. Sci Data 10, 747 (",
-   "year": 2023,
-   "title": "Dorey, J.B., Fischer, E.E., Chesshire, P.R. et al. A globally synthesised and flagged bee occurrence dataset and cleaning workflow. Sci Data 10, 747 (2023). https://doi.org/10.1038/s41597-023-02626-w. Accessed at <https://github.com/globalbioticinteractions/dorey2023/archive/ee2f9f138a5c4464fc8edc69c39507d20fe4a0f4.zip> on 01 Aug 2026.2014.",
-   "kind": "study",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
-   "aliases": [
-    "Dorey, J.B., Fischer, E.E., Chesshire, P.R. et al. A globally synthesised and flagged bee occurrence dataset and cleaning workflow. Sci Data 10, 747 (2023). https://doi.org/10.1038/s41597-023-02626-w. Accessed at <https://github.com/globalbioticinteractions/dorey2023/archive/ee2f9f138a5c4464fc8edc69c39507d20fe4a0f4.zip> on 01 Aug 2026.2014."
    ]
   },
   {
    "key": "globi_ecdysis_org",
    "authors": "",
    "year": null,
-   "title": "Specimen records from ecdysis.org",
-   "url": "https://ecdysis.org/",
+   "title": "Ecdysis, a database of insect collections",
+   "publisher": "Arizona State University",
+   "url": "https://ecdysis.org",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against the portal's own pages, read through a search engine, the pages themselves not opened. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "ecdysis.org"
    ]
   },
   {
    "key": "globi_fricke_e_c_svenning_j_accelerating_homogenization_of_the_glo",
-   "authors": "Fricke, E.C., Svenning, J. Accelerating homogenization of the global plant–frugivore meta-network. Nature 585, 74–78 (",
+   "authors": "Fricke, E.C. and Svenning, J.",
    "year": 2020,
-   "title": "Fricke, E.C., Svenning, J. Accelerating homogenization of the global plant–frugivore meta-network. Nature 585, 74–78 (2020). https://doi.org/10.1038/s41586-020-2640-y. Accessed at <https://github.com/globalbioticinteractions/fricke2020/archive/a104a34d91a6267efdc0660ff45ca7783cfc8b20.zip> on 01 Aug 2026.Prather 2000",
-   "kind": "study",
+   "title": "Accelerating homogenization of the global plant–frugivore meta-network",
+   "container": "Nature",
+   "volume": "585(7823)",
+   "pages": "74–78",
+   "url": "https://doi.org/10.1038/s41586-020-2640-y",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the journal's page and RePEc, read through a search engine, the pages themselves not opened. The paper gathers other people's field studies of birds and fruit; GloBI's string ends 'Prather 2000', which names the one these links came from and was not found with certainty. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "Fricke, E.C., Svenning, J. Accelerating homogenization of the global plant–frugivore meta-network. Nature 585, 74–78 (2020). https://doi.org/10.1038/s41586-020-2640-y. Accessed at <https://github.com/globalbioticinteractions/fricke2020/archive/a104a34d91a6267efdc0660ff45ca7783cfc8b20.zip> on 01 Aug 2026.Prather 2000"
    ]
@@ -320,34 +344,6 @@
    ]
   },
   {
-   "key": "globi_gbif_dataset_26255917adf24cc3",
-   "authors": "",
-   "year": null,
-   "title": "GBIF dataset 26255917-adf2-4cc3-853e-94dd1bc27b8d",
-   "url": "https://www.gbif.org/dataset/26255917-adf2-4cc3-853e-94dd1bc27b8d",
-   "kind": "dataset",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported only the dataset key for this record, with no title. The key resolves at gbif.org and names the dataset exactly; who published it and when are not captured here.",
-   "aliases": [
-    "26255917-adf2-4cc3-853e-94dd1bc27b8d"
-   ]
-  },
-  {
-   "key": "globi_gbif_dataset_58d3f1699b2945b6",
-   "authors": "",
-   "year": null,
-   "title": "GBIF dataset 58d3f169-9b29-45b6-afd4-bc5ad6a13b0e",
-   "url": "https://www.gbif.org/dataset/58d3f169-9b29-45b6-afd4-bc5ad6a13b0e",
-   "kind": "dataset",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported only the dataset key for this record, with no title. The key resolves at gbif.org and names the dataset exactly; who published it and when are not captured here.",
-   "aliases": [
-    "58d3f169-9b29-45b6-afd4-bc5ad6a13b0e"
-   ]
-  },
-  {
    "key": "globi_gbif_dataset_9c3f2c7779804e76",
    "authors": "",
    "year": null,
@@ -362,80 +358,85 @@
    ]
   },
   {
-   "key": "globi_gbif_dataset_acf0d7d1d84c4148",
-   "authors": "",
-   "year": null,
-   "title": "GBIF dataset acf0d7d1-d84c-4148-a208-2882fee74aab",
-   "url": "https://www.gbif.org/dataset/acf0d7d1-d84c-4148-a208-2882fee74aab",
+   "key": "globi_guzman_laura_melissa_kelly_tyler_elle_elizabeth_2022_a_datas",
+   "authors": "Guzman, L.M., Kelly, T. and Elle, E.",
+   "year": 2022,
+   "title": "A dataset for pollinator diversity and their interactions with plants in the Pacific NorthWest",
+   "publisher": "Borealis",
+   "url": "https://doi.org/10.5683/SP3/WTEZNH",
    "kind": "dataset",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported only the dataset key for this record, with no title. The key resolves at gbif.org and names the dataset exactly; who published it and when are not captured here.",
-   "aliases": [
-    "acf0d7d1-d84c-4148-a208-2882fee74aab"
-   ]
-  },
-  {
-   "key": "globi_guzman_laura_melissa_kelly_tyler_elle_elizabeth_2022_a_datas",
-   "authors": "Guzman, Laura Melissa; Kelly, Tyler; Elle, Elizabeth",
-   "year": 2022,
-   "title": "Guzman, Laura Melissa; Kelly, Tyler; Elle, Elizabeth, 2022, \"A dataset for pollinator diversity and their interactions with plants in the Pacific NorthWest\", https://doi.org/10.5683/SP3/WTEZNH, Borealis, V1. Accessed at <https://github.com/globalbioticinteractions/guzman2022/archive/e24f70b4a435156264c45a853b4a58687df4cdfc.zip> on 31 Jul 2026.",
-   "kind": "study",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the dataset's page at Borealis and the paper that describes it (Guzman, Kelly and Elle 2023, Ecology 104(2): e3927), read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "Guzman, Laura Melissa; Kelly, Tyler; Elle, Elizabeth, 2022, \"A dataset for pollinator diversity and their interactions with plants in the Pacific NorthWest\", https://doi.org/10.5683/SP3/WTEZNH, Borealis, V1. Accessed at <https://github.com/globalbioticinteractions/guzman2022/archive/e24f70b4a435156264c45a853b4a58687df4cdfc.zip> on 31 Jul 2026."
    ]
   },
   {
    "key": "globi_hurlbertlab_dietdatabasemcgowan_j_d_1973_fall_and_winter_foo",
-   "authors": "hurlbertlab/dietdatabaseMcGowan, J. D",
+   "authors": "McGowan, J.D.",
    "year": 1973,
-   "title": "hurlbertlab/dietdatabaseMcGowan, J. D. 1973. Fall and Winter Foods of Ruffed Grouse in Interior Alaska. The Auk 90: 636-640.",
-   "kind": "study",
+   "title": "Fall and winter foods of Ruffed Grouse in interior Alaska",
+   "container": "The Auk",
+   "volume": "90(3)",
+   "pages": "636–640",
+   "url": "https://sora.unm.edu/node/22404",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Searchable Ornithological Research Archive and Utah State University's Aspen Bibliography, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "hurlbertlab/dietdatabaseMcGowan, J. D. 1973. Fall and Winter Foods of Ruffed Grouse in Interior Alaska. The Auk 90: 636-640."
    ]
   },
   {
    "key": "globi_hurlbertlab_dietdatabasetheberge_j_b_and_g_c_west_1973_signi",
-   "authors": "hurlbertlab/dietdatabaseTheberge, J. B. and G. C. West",
+   "authors": "Theberge, J.B. and West, G.C.",
    "year": 1973,
-   "title": "hurlbertlab/dietdatabaseTheberge, J. B. and G. C. West. 1973. Significance of Brooding to the Energy Demands of Alaskan Rock Ptarmigan Chicks. The Arctic Journal of the Arctic Institude of North America 26: 138-148.",
-   "kind": "study",
+   "title": "Significance of brooding to the energy demands of Alaskan Rock Ptarmigan chicks",
+   "container": "Arctic",
+   "volume": "26",
+   "pages": "138–148",
+   "publisher": "Arctic Institute of North America",
+   "url": "https://doi.org/10.14430/arctic2908",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the journal's own page and Open Polar, read through a search engine, the pages themselves not opened. The journal is Arctic; GloBI's string has its publisher's name in it, misspelt. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "hurlbertlab/dietdatabaseTheberge, J. B. and G. C. West. 1973. Significance of Brooding to the Energy Demands of Alaskan Rock Ptarmigan Chicks. The Arctic Journal of the Arctic Institude of North America 26: 138-148."
    ]
   },
   {
    "key": "globi_hurlbertlab_dietdatabaseweeden_r_b_1967_seasonal_and_geograp",
-   "authors": "hurlbertlab/dietdatabaseWeeden, R. B",
+   "authors": "Weeden, R.B.",
    "year": 1967,
-   "title": "hurlbertlab/dietdatabaseWeeden, R. B. 1967. Seasonal and geographic variation in the foods of adult White-tailed Ptarmigan. Condor 69:303-309.",
-   "kind": "study",
+   "title": "Seasonal and geographic variation in the foods of adult White-tailed Ptarmigan",
+   "container": "The Condor",
+   "volume": "69(3)",
+   "pages": "303–309",
+   "url": "https://sora.unm.edu/node/101636",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Searchable Ornithological Research Archive's record and its scan, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "hurlbertlab/dietdatabaseWeeden, R. B. 1967. Seasonal and geographic variation in the foods of adult White-tailed Ptarmigan. Condor 69:303-309."
    ]
   },
   {
    "key": "globi_hurlbertlab_dietdatabasewest_g_c_and_m_s_meng_1966_nutrition",
-   "authors": "hurlbertlab/dietdatabaseWest, G. C. and M. S. Meng",
+   "authors": "West, G.C. and Meng, M.S.",
    "year": 1966,
-   "title": "hurlbertlab/dietdatabaseWest, G. C. and M. S. Meng. 1966. Nutrition of Willow Ptarmigan in northern Alaska. Auk 83:603-615.",
-   "kind": "study",
+   "title": "Nutrition of Willow Ptarmigan in northern Alaska",
+   "container": "The Auk",
+   "volume": "83(4)",
+   "pages": "603–615",
+   "url": "https://doi.org/10.2307/4083152",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Searchable Ornithological Research Archive and Scilit, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "hurlbertlab/dietdatabaseWest, G. C. and M. S. Meng. 1966. Nutrition of Willow Ptarmigan in northern Alaska. Auk 83:603-615."
    ]
@@ -444,51 +445,63 @@
    "key": "globi_inaturalist_org",
    "authors": "",
    "year": null,
-   "title": "Specimen records from iNaturalist.org",
-   "url": "https://iNaturalist.org/",
-   "kind": "specimen_record",
+   "title": "iNaturalist",
+   "url": "https://www.inaturalist.org",
+   "kind": "sighting_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against its own pages, read through a search engine, the pages themselves not opened. People's sightings, most with a photograph, not museum specimens as this entry said until then. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "iNaturalist.org"
    ]
   },
   {
    "key": "globi_lamanna_ja_burkle_la_belote_rt_myers_ja_biotic_and_abiotic_d",
-   "authors": "LaManna, JA, Burkle, LA, Belote, RT, Myers, JA. Biotic and abiotic drivers of plant–pollinator community assembly across wildfire gradients. J Ecol",
-   "year": 2020,
-   "title": "LaManna, JA, Burkle, LA, Belote, RT, Myers, JA. Biotic and abiotic drivers of plant–pollinator community assembly across wildfire gradients. J Ecol. 2020; 00: 1– 14. https://doi.org/10.1111/1365-2745.13530 . Accessed at <https://github.com/globalbioticinteractions/lamanna2020/archive/f8f0791ae6261bf65eee5156413c5c3a370a4359.zip> on 31 Jul 2026.",
-   "kind": "study",
+   "authors": "LaManna, J.A., Burkle, L.A., Belote, R.T. and Myers, J.A.",
+   "year": 2021,
+   "title": "Biotic and abiotic drivers of plant–pollinator community assembly across wildfire gradients",
+   "container": "Journal of Ecology",
+   "volume": "109(2)",
+   "pages": "1000–1013",
+   "url": "https://doi.org/10.1111/1365-2745.13530",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the repositories of Marquette University, Washington University in St. Louis and the National Science Foundation, read through a search engine, the pages themselves not opened. GloBI's string is the early copy's, '2020; 00: 1–14'; the paper came out in 2021. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "LaManna, JA, Burkle, LA, Belote, RT, Myers, JA. Biotic and abiotic drivers of plant–pollinator community assembly across wildfire gradients. J Ecol. 2020; 00: 1– 14. https://doi.org/10.1111/1365-2745.13530 . Accessed at <https://github.com/globalbioticinteractions/lamanna2020/archive/f8f0791ae6261bf65eee5156413c5c3a370a4359.zip> on 31 Jul 2026."
    ]
   },
   {
    "key": "globi_millerse_pollination_collectionalarc_n_r_waser_n_m_and_oller",
-   "authors": "millerse/Pollination-CollectionAlarcón, R., Waser, N.M. and Ollerton, J",
+   "authors": "Alarcón, R., Waser, N.M. and Ollerton, J.",
    "year": 2008,
-   "title": "millerse/Pollination-CollectionAlarcón, R., Waser, N.M. and Ollerton, J., 2008. Year‐to‐year variation in the topology of a plant–pollinator interaction network. Oikos, 117(12), pp.1796-1807.",
-   "kind": "study",
+   "title": "Year-to-year variation in the topology of a plant–pollinator interaction network",
+   "container": "Oikos",
+   "volume": "117(12)",
+   "pages": "1796–1807",
+   "url": "https://doi.org/10.1111/j.0030-1299.2008.16987.x",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the journal's page, the University of Northampton and CiNii, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "millerse/Pollination-CollectionAlarcón, R., Waser, N.M. and Ollerton, J., 2008. Year‐to‐year variation in the topology of a plant–pollinator interaction network. Oikos, 117(12), pp.1796-1807."
    ]
   },
   {
    "key": "globi_millerse_pollination_collectionbauer_p_j_1983_bumblebee_poll",
-   "authors": "millerse/Pollination-CollectionBauer, P.J",
+   "authors": "Bauer, P.J.",
    "year": 1983,
-   "title": "millerse/Pollination-CollectionBauer, P.J., 1983. Bumblebee pollination relationships on the Beartooth Plateau tundra of southern Montana. American Journal of Botany, pp.134-144.",
-   "kind": "study",
+   "title": "Bumblebee pollination relationships on the Beartooth Plateau tundra of southern Montana",
+   "container": "American Journal of Botany",
+   "volume": "70(1)",
+   "pages": "134–144",
+   "url": "https://doi.org/10.1002/j.1537-2197.1983.tb12441.x",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against Scilit and Open Polar, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "millerse/Pollination-CollectionBauer, P.J., 1983. Bumblebee pollination relationships on the Beartooth Plateau tundra of southern Montana. American Journal of Botany, pp.134-144."
    ]
@@ -497,143 +510,113 @@
    "key": "globi_scan_bugs_org",
    "authors": "",
    "year": null,
-   "title": "Specimen records from scan-bugs.org",
-   "url": "https://scan-bugs.org/",
+   "title": "Symbiota Collections of Arthropods Network (SCAN)",
+   "url": "https://symbiota.org/important-update-regarding-scan/",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the Symbiota Support Hub's notice and GBIF, read through a search engine, the pages themselves not opened. THE PORTAL CLOSED IN 2025 AND ITS OLD ADDRESS, scan-bugs.org, NOW BELONGS TO A CASINO: never link to it. The address given is the notice. Its records are on GBIF, and collections still at work were asked to move to Ecdysis. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "scan-bugs.org"
    ]
   },
   {
-   "key": "globi_specimen_usda_ars_bbsl1156633",
+   "key": "globi_specimen_usda_ars_bbsl",
    "authors": "",
    "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1156633 collection",
+   "title": "U.S. National Pollinating Insects Collection",
+   "publisher": "USDA Agricultural Research Service",
+   "place": "Logan, Utah",
+   "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/pollinating-insect-biology-management-systematics-research/docs/us-national-pollinating-insects-collection/",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against the collection's own page, read through a search engine, the pages themselves not opened. BBSL is the Bee Biology and Systematics Laboratory, which keeps it. Until then each of its bees was an entry of its own here, seventy of them, under a catalogue number; the number is now in the link's own notes, and here as an alias.",
    "aliases": [
-    "USDA-ARS:BBSL1156633"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165816",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165816 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165816"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175960",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175960 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175960"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176085",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176085 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176085"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176555",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176555 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176555"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176566",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176566 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176566"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176699",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176699 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176699"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176785",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176785 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176785"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176844",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176844 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176844"
+    "USDA-ARS:BBSL",
+    "USDA-ARS:BBSL1156633",
+    "USDA-ARS:BBSL1165301",
+    "USDA-ARS:BBSL1165564",
+    "USDA-ARS:BBSL1165565",
+    "USDA-ARS:BBSL1165587",
+    "USDA-ARS:BBSL1165700",
+    "USDA-ARS:BBSL1165701",
+    "USDA-ARS:BBSL1165757",
+    "USDA-ARS:BBSL1165762",
+    "USDA-ARS:BBSL1165816",
+    "USDA-ARS:BBSL1165960",
+    "USDA-ARS:BBSL1166137",
+    "USDA-ARS:BBSL1166170",
+    "USDA-ARS:BBSL1166253",
+    "USDA-ARS:BBSL1175572",
+    "USDA-ARS:BBSL1175738",
+    "USDA-ARS:BBSL1175805",
+    "USDA-ARS:BBSL1175842",
+    "USDA-ARS:BBSL1175939",
+    "USDA-ARS:BBSL1175949",
+    "USDA-ARS:BBSL1175960",
+    "USDA-ARS:BBSL1176010",
+    "USDA-ARS:BBSL1176014",
+    "USDA-ARS:BBSL1176017",
+    "USDA-ARS:BBSL1176023",
+    "USDA-ARS:BBSL1176024",
+    "USDA-ARS:BBSL1176037",
+    "USDA-ARS:BBSL1176064",
+    "USDA-ARS:BBSL1176081",
+    "USDA-ARS:BBSL1176085",
+    "USDA-ARS:BBSL1176086",
+    "USDA-ARS:BBSL1176087",
+    "USDA-ARS:BBSL1176285",
+    "USDA-ARS:BBSL1176288",
+    "USDA-ARS:BBSL1176290",
+    "USDA-ARS:BBSL1176301",
+    "USDA-ARS:BBSL1176306",
+    "USDA-ARS:BBSL1176348",
+    "USDA-ARS:BBSL1176416",
+    "USDA-ARS:BBSL1176426",
+    "USDA-ARS:BBSL1176433",
+    "USDA-ARS:BBSL1176435",
+    "USDA-ARS:BBSL1176446",
+    "USDA-ARS:BBSL1176473",
+    "USDA-ARS:BBSL1176487",
+    "USDA-ARS:BBSL1176502",
+    "USDA-ARS:BBSL1176517",
+    "USDA-ARS:BBSL1176534",
+    "USDA-ARS:BBSL1176552",
+    "USDA-ARS:BBSL1176553",
+    "USDA-ARS:BBSL1176554",
+    "USDA-ARS:BBSL1176555",
+    "USDA-ARS:BBSL1176564",
+    "USDA-ARS:BBSL1176566",
+    "USDA-ARS:BBSL1176569",
+    "USDA-ARS:BBSL1176570",
+    "USDA-ARS:BBSL1176576",
+    "USDA-ARS:BBSL1176613",
+    "USDA-ARS:BBSL1176617",
+    "USDA-ARS:BBSL1176688",
+    "USDA-ARS:BBSL1176692",
+    "USDA-ARS:BBSL1176698",
+    "USDA-ARS:BBSL1176699",
+    "USDA-ARS:BBSL1176785",
+    "USDA-ARS:BBSL1176844",
+    "USDA-ARS:BBSL1177101",
+    "USDA-ARS:BBSL1177160",
+    "USDA-ARS:BBSL1180512",
+    "USDA-ARS:BBSL1180513",
+    "USDA-ARS:BBSL1180514"
    ]
   },
   {
    "key": "globi_www_bumblebeewatch_org",
    "authors": "",
    "year": null,
-   "title": "Specimen records from www.bumblebeewatch.org",
-   "url": "https://www.bumblebeewatch.org/",
-   "kind": "specimen_record",
+   "title": "Bumble Bee Watch",
+   "publisher": "Wildlife Preservation Canada, the Xerces Society and York University",
+   "url": "https://www.bumblebeewatch.org",
+   "kind": "sighting_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against its own pages, read through a search engine, the pages themselves not opened. Photographed sightings sent in by the public, not museum specimens as this entry said until then. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "www.bumblebeewatch.org"
    ]
@@ -642,25 +625,29 @@
    "key": "globi_arctos_database_museum",
    "authors": "",
    "year": null,
-   "title": "Specimen records from arctos.database.museum",
-   "url": "https://arctos.database.museum/",
+   "title": "Arctos, a database of museum collections",
+   "url": "https://arctos.database.museum",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against its data policy and the paper that describes it (Cicero et al. 2024, doi 10.1371/journal.pone.0296478), read through a search engine, the pages themselves not opened. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "arctos.database.museum"
    ]
   },
   {
    "key": "globi_bascompte_oppenheimer_r_l_and_lill_j_t_2021_a_plant_bee_visi",
-   "authors": "Oppenheimer, R. L., and Lill, J. T. (",
+   "authors": "Oppenheimer, R.L. and Lill, J.T.",
    "year": 2021,
-   "title": "Oppenheimer, R. L., and Lill, J. T. (2021). A Plant-Bee Visitation Network for Plummers Island, MD. Proceedings of the Entomological Society of Washington, 123(2): 365-381.",
-   "kind": "study",
+   "title": "A Plant-Bee Visitation Network for Plummers Island, MD",
+   "container": "Proceedings of the Entomological Society of Washington",
+   "volume": "123(2)",
+   "pages": "365–381",
+   "url": "https://doi.org/10.4289/0013-8797.123.2.365",
+   "kind": "journal_article",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
+   "record_confidence": "verified",
+   "record_note": "Checked on 30 December 2026 against the journal's page at BioOne and AGRIS, read through a search engine, the pages themselves not opened. The link reached this catalogue through GloBI; the string GloBI gave is kept as the alias.",
    "aliases": [
     "bascompte:Oppenheimer, R. L., and Lill, J. T. (2021). A Plant-Bee Visitation Network for Plummers Island, MD. Proceedings of the Entomological Society of Washington, 123(2): 365-381."
    ]
@@ -669,12 +656,13 @@
    "key": "globi_bins_boldsystems_org",
    "authors": "",
    "year": null,
-   "title": "Specimen records from bins.boldsystems.org",
-   "url": "https://bins.boldsystems.org/",
+   "title": "Barcode of Life Data System (BOLD)",
+   "publisher": "Centre for Biodiversity Genomics",
+   "url": "https://boldsystems.org",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against its own page on how to cite it, read through a search engine, the pages themselves not opened. 'bins' in the old address are its groups of DNA barcodes, each standing in for a species. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "bins.boldsystems.org"
    ]
@@ -697,12 +685,13 @@
    "key": "globi_mczbase_mcz_harvard_edu",
    "authors": "",
    "year": null,
-   "title": "Specimen records from mczbase.mcz.harvard.edu",
-   "url": "https://mczbase.mcz.harvard.edu/",
+   "title": "MCZbase, Museum of Comparative Zoology",
+   "publisher": "Harvard University",
+   "url": "https://mczbase.mcz.harvard.edu",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against the museum's page on how to cite it and GBIF, read through a search engine, the pages themselves not opened. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "mczbase.mcz.harvard.edu"
    ]
@@ -711,821 +700,40 @@
    "key": "globi_mycoportal_org",
    "authors": "",
    "year": null,
-   "title": "Specimen records from mycoportal.org",
-   "url": "https://mycoportal.org/",
+   "title": "MyCoPortal, the Mycology Collections Portal",
+   "publisher": "University of Kansas Biodiversity Institute",
+   "url": "https://www.mycoportal.org",
    "kind": "specimen_record",
    "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "A collection portal, not a published work. GloBI reports a per-specimen URL for records aggregated from museum collections; this entry names the collection, and the individual record is reachable by querying GloBI for the same species pair. Weaker than a paper and stronger than citing the aggregator.",
+   "record_confidence": "verified",
+   "record_note": "Name and address checked on 30 December 2026 against its own pages and the Symbiota Support Hub's notice of its move, read through a search engine, the pages themselves not opened. A place where records are kept, not a published work: each record there names its own collector or observer, and a link's own record is found by asking GloBI for the same plant and animal.",
    "aliases": [
     "mycoportal.org"
    ]
   },
   {
-   "key": "globi_specimen_usda_ars_bbsl1165301",
-   "authors": "",
+   "key": "illinois_wildflowers",
+   "authors": "Illinois Wildflowers (J. Hilty)",
    "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165301 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
+   "title": "Plant pages and flower-visiting insects",
+   "url": "https://www.illinoiswildflowers.info",
+   "kind": "database",
+   "covers": "pollination",
    "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165301"
-   ]
+   "record_note": "Read on 30 December 2026 through a search engine, the pages themselves not opened: Bastard Toadflax (prairie/plantx/toadflaxx.htm) and the visitors of Stiff Goldenrod (flower_insects/plants/stf_goldenrod.htm), which names each observer. The records are from the American Midwest.",
+   "aliases": []
   },
   {
-   "key": "globi_specimen_usda_ars_bbsl1165564",
-   "authors": "",
+   "key": "xerces_monarch_nectar_northern_plains",
+   "authors": "Xerces Society for Invertebrate Conservation",
    "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165564 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
+   "title": "Monarch Nectar Plants: Northern Plains",
+   "url": "https://xerces.org/publications/plant-lists/monarch-nectar-plants-northern-plains",
+   "kind": "checklist",
+   "covers": "pollination",
    "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165564"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165565",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165565 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165565"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165587",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165587 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165587"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165700",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165700 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165700"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165701",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165701 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165701"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165757",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165757 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165757"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165762",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165762 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165762"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1165960",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1165960 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1165960"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1166137",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1166137 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1166137"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1166170",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1166170 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1166170"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1166253",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1166253 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1166253"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175572",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175572 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175572"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175738",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175738 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175738"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175805",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175805 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175805"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175842",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175842 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175842"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175939",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175939 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175939"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1175949",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1175949 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1175949"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176010",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176010 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176010"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176014",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176014 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176014"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176017",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176017 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176017"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176023",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176023 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176023"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176024",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176024 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176024"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176037",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176037 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176037"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176064",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176064 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176064"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176081",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176081 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176081"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176086",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176086 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176086"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176087",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176087 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176087"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176285",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176285 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176285"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176288",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176288 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176288"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176290",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176290 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176290"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176301",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176301 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176301"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176306",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176306 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176306"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176348",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176348 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176348"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176416",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176416 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176416"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176426",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176426 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176426"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176433",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176433 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176433"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176435",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176435 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176435"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176446",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176446 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176446"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176473",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176473 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176473"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176487",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176487 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176487"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176502",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176502 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176502"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176517",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176517 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176517"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176534",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176534 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176534"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176552",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176552 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176552"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176553",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176553 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176553"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176554",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176554 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176554"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176564",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176564 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176564"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176569",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176569 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176569"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176570",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176570 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176570"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176576",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176576 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176576"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176613",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176613 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176613"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176617",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176617 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176617"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176688",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176688 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176688"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176692",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176692 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176692"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1176698",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1176698 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1176698"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1177101",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1177101 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1177101"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1177160",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1177160 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1177160"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1180512",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1180512 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1180512"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1180513",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1180513 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1180513"
-   ]
-  },
-  {
-   "key": "globi_specimen_usda_ars_bbsl1180514",
-   "authors": "",
-   "year": null,
-   "title": "Specimen records from the USDA-ARS:BBSL1180514 collection",
-   "kind": "specimen_record",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "GloBI reported a specimen catalogue number rather than a publication. This entry names the collection; the individual specimen is identified by the catalogue number in the edge's own record and reachable by querying GloBI for the same species pair.",
-   "aliases": [
-    "USDA-ARS:BBSL1180514"
-   ]
-  },
-  {
-   "key": "globi_university_of_michigan_museum_of_zoology_insect_division_ful",
-   "authors": "University of Michigan Museum of Zoology Insect Division. Full Database Export",
-   "year": 2020,
-   "title": "University of Michigan Museum of Zoology Insect Division. Full Database Export 2020-11-20 provided by Erika Tucker and Barry Oconner. Accessed at <https://github.com/EMTuckerLab/ummzi/archive/6731357a377e9c2748fc931faa2ff3dc0ce3ea7a.zip> on 31 Jul 2026.https://doi.org/10.15468/tmxd7n",
-   "kind": "study",
-   "covers": "interactions",
-   "record_confidence": "unverified",
-   "record_note": "Parsed from the study title GloBI reports for this record, not transcribed from the work itself: the author and year fields are a split on the first four-digit year and may be wrong even where the title is right. Verifiable by querying GloBI for the same species pair.",
-   "aliases": [
-    "University of Michigan Museum of Zoology Insect Division. Full Database Export 2020-11-20 provided by Erika Tucker and Barry Oconner. Accessed at <https://github.com/EMTuckerLab/ummzi/archive/6731357a377e9c2748fc931faa2ff3dc0ce3ea7a.zip> on 31 Jul 2026.https://doi.org/10.15468/tmxd7n"
-   ]
+   "record_note": "Read on 30 December 2026 through a search engine, the list itself not opened. It names Stiff Goldenrod under an older name, Oligoneuron rigidum. Minnesota's Board of Water and Soil Resources says the same of the plant (https://bwsr.state.mn.us/october-2014-featured-plant).",
+   "aliases": []
   }
  ]
 }

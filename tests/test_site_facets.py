@@ -52,7 +52,8 @@ def _use_our_db() -> None:
     _plants_mod._DB_PATH = _DB_PATH
     init_db()
 from src.site_facets import (                               # noqa: E402
-    FACETS, FACETS_BY_KEY, GROUPS, HUB_FACETS, WITHHELD_ROLES, index_row,
+    FACETS, FACETS_BY_KEY, GROUPS, HUB_FACETS, WITHHELD_ROLES, divides,
+    index_row,
 )
 from src.static_site import is_publishable                  # noqa: E402
 
@@ -83,15 +84,15 @@ class TestTheFacetsAgainstTheRealCatalogue(unittest.TestCase):
                 if not any(f.values(row) for row in self.rows)]
         self.assertEqual(dead, [])
 
-    def test_a_facet_with_one_value_everywhere_would_be_useless(self):
-        """Not an error, but worth knowing: a filter every plant passes filters
-        nothing. None exists today."""
-        useless = []
-        for facet in FACETS:
-            used = {tuple(sorted(facet.values(row))) for row in self.rows}
-            if len(used) == 1 and used != {()}:
-                useless.append(facet.key)
-        self.assertEqual(useless, [])
+    def test_a_filter_every_plant_passes_is_not_offered(self):
+        """A tick-box that hides nothing. *Photograph* became one in V5.24,
+        when the last plant got its picture: the page leaves such a filter
+        out, and has it again with the first plant that has none."""
+        entries = [{"facets": index_row(row)} for row in self.rows]
+        self.assertLessEqual(
+            {f.key for f in FACETS if not divides(f.key, entries)}, {"photo"})
+        bare = dict(self.rows[0], image_url="", image_attribution="")
+        self.assertTrue(divides("photo", entries + [{"facets": index_row(bare)}]))
 
     def test_absence_is_never_defaulted_into_a_value(self):
         """44 species record no flower colour and 148 no fruit window. They
@@ -220,13 +221,15 @@ class TestTheReportedFilterBugs(unittest.TestCase):
         self.assertEqual(wrong, [])
 
     def test_the_photograph_gap_is_searchable(self):
-        """Requested as a worklist: which species still need a photograph."""
+        """Requested as a worklist: which species still need a photograph.
+        None does since V5.24, so the gap is made here."""
         facet = FACETS_BY_KEY["photo"]
         self.assertEqual({v for v, _ in facet.options}, {"photo", "no-photo"})
         have = self._count("photo", ["photo"])
         missing = self._count("photo", ["no-photo"])
-        self.assertGreater(missing, 0)
         self.assertEqual(have + missing, len(self.rows))
+        bare = dict(self.rows[0], image_url="", image_attribution="")
+        self.assertEqual(facet.values(bare), ["no-photo"])
 
     def test_the_photograph_filter_comes_first(self):
         self.assertEqual(FACETS[0].key, "photo")

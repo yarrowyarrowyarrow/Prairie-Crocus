@@ -71,22 +71,61 @@ class TestDiscoveryLedger(_TempDataDir):
         self.assertFalse(progress.record_seen("fauna", "Bombus huntii"))
 
     def test_reseeing_does_not_rewrite_the_first_sighting(self):
-        """The first time you found something is the fact worth keeping. An
-        "inspected" that later became "caught" used to be the kind of thing a
-        naive upsert would quietly overwrite."""
+        """The first time you found something is the fact worth keeping: its
+        date never moves."""
         from src.db import progress
         from src.db.plants import get_connection
         progress.record_seen("fauna", "Danaus plexippus",
                              how=progress.HOW_INSPECTED)
+        conn = get_connection()
+        first = conn.execute(
+            "SELECT first_seen_at FROM discovered_species "
+            " WHERE scientific_name = 'Danaus plexippus'").fetchone()[0]
+        conn.close()
         progress.record_seen("fauna", "Danaus plexippus",
                              how=progress.HOW_CAUGHT)
         conn = get_connection()
         row = conn.execute(
-            "SELECT how, times_seen FROM discovered_species "
+            "SELECT first_seen_at, times_seen FROM discovered_species "
             " WHERE scientific_name = 'Danaus plexippus'").fetchone()
         conn.close()
-        self.assertEqual(row[0], progress.HOW_INSPECTED)
+        self.assertEqual(row[0], first)
         self.assertEqual(row[1], 2)
+
+    def test_a_catch_raises_how_and_nothing_lowers_it(self):
+        """V4.13 (F329): looking closer at a monarch and then netting it is a
+        catch, which the field journal shows. Until then the first ``how``
+        stood forever, and the journal would have denied the catch the window
+        had just announced. Nothing takes a catch away again."""
+        from src.db import progress
+        progress.record_seen("fauna", "Danaus plexippus",
+                             how=progress.HOW_INSPECTED)
+        progress.record_seen("fauna", "Danaus plexippus",
+                             how=progress.HOW_CAUGHT)
+        progress.record_seen("fauna", "Danaus plexippus",
+                             how=progress.HOW_INSPECTED)
+        row = [r for r in progress.ledger("fauna")
+               if r["name"] == "Danaus plexippus"]
+        self.assertEqual(len(row), 1)
+        self.assertEqual(row[0]["how"], progress.HOW_CAUGHT)
+        self.assertEqual(row[0]["times_seen"], 3)
+
+    def test_the_ledger_reads_newest_first(self):
+        from src.db import progress
+        from src.db.plants import get_connection
+        progress.record_seen("fauna", "Bombus huntii")
+        progress.record_seen("plant", "Liatris punctata",
+                             how=progress.HOW_PLANTED)
+        conn = get_connection()
+        with conn:
+            conn.execute("UPDATE discovered_species SET last_seen_at = "
+                         "'2026-01-01T00:00:00+00:00' WHERE scientific_name"
+                         " = 'Bombus huntii'")
+        conn.close()
+        self.assertEqual([r["name"] for r in progress.ledger()],
+                         ["Liatris punctata", "Bombus huntii"])
+        self.assertEqual([r["name"] for r in progress.ledger("fauna")],
+                         ["Bombus huntii"])
 
     def test_it_survives_a_reseed(self):
         """THE test in this file.
@@ -354,22 +393,32 @@ class TestTheLearnScreens(_TempDataDir):
         self.addCleanup(dlg.deleteLater)
         return dlg
 
-    def test_the_learn_card_offers_four_doors_in_order(self):
+    def test_the_learn_card_offers_its_doors_in_order(self):
         """V3.42 (the owner): the example, the walk, the lessons and the
         quizzes, grouped as Learn on the start screen, Lessons and Quizzes as
-        separate items. V3.22 took the Plant Directory out (RM-10, S4)."""
+        separate items. V3.22 took the Plant Directory out (RM-10, S4). V4.24
+        (F337): the pack's example park follows the example yard; V4.27
+        (F341): the park's second version follows it. V4.28 (F346): its
+        third version takes that row. V4.37 (F374, the owner: "Keep only
+        version 3 but call it \"Look at an example park\""): one park, the
+        third version, under the first's title and key. V5.21 (F530, the
+        owner, of the park with an orchard): "I want it to appear as a second
+        park design in the app rather than replacing this one"."""
         from src.start_rows import LearnCard
         dlg = self._screen()
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
-                         ["Look at an example yard", "Walk a wild landscape",
-                          "Lessons", "Quizzes"])
+                         ["Look at an example yard", "Look at an example park",
+                          "Look at a second example park",
+                          "Walk a wild landscape", "Lessons", "Quizzes"])
 
     def test_each_learn_door_returns_its_key(self):
         from src import app_mode
         from src import start_screen as s
         from src.start_rows import LearnCard
-        keys = [s.EXAMPLE, app_mode.WALK, app_mode.LESSONS, app_mode.QUIZZES]
+        keys = [s.EXAMPLE, s.example_choice("ravine_park"),
+                s.example_choice("orchard_park"), app_mode.WALK,
+                app_mode.LESSONS, app_mode.QUIZZES]
         for i, key in enumerate(keys):
             dlg = self._screen()
             dlg.findChild(LearnCard).rows[i].click()
@@ -435,7 +484,7 @@ class TestTheLearnScreens(_TempDataDir):
 
     def test_no_window_has_present(self):
         """V3.38 (F258): the tour told a wild community it "began as lawn".
-        The owner retired it in V3.79; its script stays for the 3D stills."""
+        The owner retired it in V3.79; its script stays for the scripting API."""
         from src.learn_window import LearnStudioWindow
         from src.learn_panel import LearnPanel
         win = LearnStudioWindow([], "")
@@ -448,9 +497,8 @@ class TestTheLearnScreens(_TempDataDir):
         panel = LearnPanel()
         self.assertFalse(hasattr(panel, "_present_page"))
         panel.deleteLater()
-        from src import docent, presentation_still          # the script stays
+        from src import docent                              # the script stays
         self.assertTrue(callable(docent.build_docent_script))
-        self.assertTrue(presentation_still.__doc__)
 
     def test_lessons_and_quizzes_each_open_their_own_page(self):
         """V3.42 (the owner): separate doors, so each window shows the page
@@ -461,7 +509,7 @@ class TestTheLearnScreens(_TempDataDir):
                                    (app_mode.QUIZZES, "Quizzes", "_field_study")):
             win = LearnStudioWindow([], "Aspen Parkland grove", page=page)
             self.assertEqual(win.windowTitle(),
-                             f"Prairie Crocus: {title} — Aspen Parkland grove")
+                             f"Prairie Crocus: {title} (Aspen Parkland grove)")
             tabs = win.panel._tabs
             self.assertTrue(tabs.currentWidget().isAncestorOf(
                 getattr(win.panel, shown)), page)
@@ -494,16 +542,66 @@ class TestTheLearnScreens(_TempDataDir):
         read as unclear. The first landscape is named for what it is, and a
         walk can be chosen instead."""
         from src.learn_window import LearnStudioWindow
-        win = LearnStudioWindow([], title="Aspen Parkland grove")
+        win = LearnStudioWindow([{"plant_id": 1, "common_name": "Yarrow"}],
+                                title="Aspen Parkland grove")
         w = win.panel._lesson_track
         self.assertEqual(w._about.itemText(0),
                          "The walk you planted in: Aspen Parkland grove")
+        self.assertEqual(w._about.currentIndex(), 0)
         walk = next(i for i in range(w._about.count())
                     if w._about.itemData(i) == ("walk", "boreal_mixedwood"))
         w._about.setCurrentIndex(walk)
         self.assertTrue(w._readout.isVisibleTo(w))
         self.assertIn("Boreal Mixedwood", w._readout.text())
         self.assertIn("caterpillar", w._readout.text())
+        win.close()
+
+    def test_the_first_lesson_is_about_a_walk_with_plants_in_it(self):
+        """F421 (V5.09): on a new install it was about "The walk you planted
+        in: Nothing is planted here yet." """
+        from src.learn_window import LearnStudioWindow
+        win = LearnStudioWindow([], "")
+        w = win.panel._lesson_track
+        words = [w._about.itemText(i) for i in range(w._about.count())]
+        self.assertFalse([x for x in words if "planted in" in x], words)
+        self.assertEqual(w._about.currentData(), ("walk", "aspen_parkland"))
+        self.assertIn("The walk: Aspen Parkland grove", w._readout.text())
+        self.assertNotIn("Nothing is planted", w._readout.text())
+        win.close()
+
+    def test_a_walk_visited_and_not_planted_in_is_talked_about(self):
+        from src.learn_window import LearnStudioWindow
+        win = LearnStudioWindow([], "Boreal Mixedwood")
+        w = win.panel._lesson_track
+        self.assertEqual(w._about.currentData(), ("walk", "boreal_mixedwood"))
+        self.assertEqual(win.windowTitle(),
+                         "Prairie Crocus: Lessons (Boreal Mixedwood)")
+        win.close()
+
+    def test_the_walk_planted_in_comes_and_goes_with_its_plants(self):
+        """The window is kept and raised again (V3.42), so a walk planted in
+        since it opened has to come onto the list, and a reset one go."""
+        from src.learn_window import LearnStudioWindow
+        plants = [{"plant_id": 1, "common_name": "Yarrow"}]
+        win = LearnStudioWindow([], "")
+        w = win.panel._lesson_track
+
+        def offered():
+            return [w._about.itemData(i) for i in range(w._about.count())]
+        w._about.setCurrentIndex(offered().index(("walk", "riparian")))
+        win.set_walk([], "Wet Meadow / Marsh")             # nothing has changed
+        self.assertEqual(w._about.currentData(), ("walk", "riparian"))
+        win.set_walk(plants, "Boreal Mixedwood")
+        self.assertEqual(w._about.currentText(),
+                         "The walk you planted in: Boreal Mixedwood")
+        self.assertEqual(win.windowTitle(),
+                         "Prairie Crocus: Lessons (Boreal Mixedwood)")
+        w._about.setCurrentIndex(offered().index(("walk", "riparian")))
+        win.set_walk(plants, "Boreal Mixedwood")           # nor has it here
+        self.assertEqual(w._about.currentData(), ("walk", "riparian"))
+        win.set_walk([], "Boreal Mixedwood")
+        self.assertEqual(w._about.currentData(), ("walk", "boreal_mixedwood"))
+        self.assertNotIn(("here", ""), offered())
         win.close()
 
     def test_the_lessons_door_opens_its_window(self):
@@ -556,8 +654,12 @@ class TestTheEditingBridge(unittest.TestCase):
     def test_the_chunk_is_loaded_by_the_viewer(self):
         import pathlib
         html_dir = pathlib.Path(__file__).resolve().parent.parent / "html"
-        html = (html_dir / "scene3d.html").read_text(encoding="utf-8")
-        self.assertIn("qwebchannel.js", html)
+        # The channel script reaches the page before its own scripts: put in
+        # by the viewer widget since V4.04, where a qrc: tag on a page served
+        # over http is refused by newer Qt WebEngine (tests/test_scene3d_dock).
+        widget = (html_dir.parent / "src" / "map3d_widget.py").read_text(
+            encoding="utf-8")
+        self.assertIn("inject_channel_script(self.page())", widget)
         # The chunk list left the page in V3.39 (html/scene3d/chunks.js).
         chunks = (html_dir / "scene3d" / "chunks.js").read_text(
             encoding="utf-8")

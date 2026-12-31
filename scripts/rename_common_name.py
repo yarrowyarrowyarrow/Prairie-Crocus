@@ -38,9 +38,11 @@ and ``common_renamed_why`` -- so the retired name stays findable by somebody
 who only knows the plant by it, and the reason travels with the row rather
 than living in a commit message.
 
-Nothing reads those fields yet. The obvious next use is the website's search
-index: a reader who knows the plant as *Yellow Pucoon* now finds nothing at
-all, and the retired name is sitting right there on the row.
+``common_renamed_from`` is one name, or a list of them once a plant has been
+renamed twice. ``src/design_plants.py`` reads it (V4.79): a design saved under
+an old name is opened with the plant it means. The obvious next use is the
+website's search index: a reader who knows the plant as *Yellow Pucoon* finds
+nothing there, and the retired name is sitting right on the row.
 """
 
 from __future__ import annotations
@@ -155,7 +157,11 @@ def apply(s: dict, reason: str) -> None:
     for row in rows:
         if isinstance(row, dict) and row.get("scientific_name") == s["scientific"]:
             row["common_name"] = s["new"]
-            row["common_renamed_from"] = s["old"]
+            # Every name it has had: a design saved under any of them is
+            # opened by it (src/design_plants.py).
+            had = row.get("common_renamed_from") or []
+            had = [had] if isinstance(had, str) else had
+            row["common_renamed_from"] = [*had, s["old"]] if had else s["old"]
             row["common_renamed_on"] = date.today().isoformat()
             row["common_renamed_why"] = reason
     _save(s["plant_file"], rows)

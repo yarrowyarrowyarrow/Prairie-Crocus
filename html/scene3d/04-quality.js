@@ -27,6 +27,62 @@ function qn(n) {                      // scale + round a count, never below 1
 // exercised, never a second renderer that rots.
 function useGLB() { return !STYLISED; }
 
+// ── one Detail beside another (V4.90, F398) ─────────────────────────────────
+// A change of it is made beside the picture that stands (28l-detail.js), so for a
+// while there are two. `now` is the one that what stands is drawn in, or what is
+// being built: QUALITY, STYLISED, and what is made once for all the plants of a
+// Detail, which is kept here while the other's is in its place. `wanted` is the
+// one last chosen, and what is begun from then on is made in it.
+const DETAIL = {
+  wanted: QUALITY,
+  mats: [null, null], arch: [null, null, null],      // MATS, drawn as itself and Stylised; ARCH of each
+  made: new Set([QUALITY]),                          // those that something may have been made in
+  get now() { return QUALITY; },
+  set now(q) {
+    if (q === QUALITY) return;
+    DETAIL.mats[+STYLISED] = MATS; DETAIL.arch[QUALITY] = ARCH;
+    QUALITY = q; setStylised(q === 0);               // level 0 is a STYLE, not a thinning (V2.34)
+    MATS = DETAIL.mats[+STYLISED]; ARCH = DETAIL.arch[q];
+    DETAIL.made.add(q);
+  },
+};
+// `fn` as if what stands were drawn in `q`.
+function detailAs(q, fn) {
+  const was = DETAIL.now;
+  DETAIL.now = q;
+  try { return fn(); } finally { DETAIL.now = was; }
+}
+// The bodies the caches hold, of Detail `q` or of every one. (Every key of theirs ends with its Detail.)
+function bodiesHeld(q) {
+  const out = [], add = (a) => { for (const g of a.isBufferGeometry ? [a] : Object.values(a)) if (g && g.isBufferGeometry) out.push(g); };
+  for (const all of [TREE_CACHE, SHRUB_CACHE, HERB_CACHE]) for (const [key, a] of all) if (q == null || key.endsWith('q' + q)) add(a);
+  [0, 1, 2].forEach((d) => { const arch = d === QUALITY ? ARCH : DETAIL.arch[d]; if (arch && (q == null || q === d)) for (const list of Object.values(arch)) list.forEach((g) => g && add(g)); });
+  return out;
+}
+// The bodies are other than they were: the baked models have come (09-models.js).
+function bodiesForget() {
+  TREE_CACHE.clear(); SHRUB_CACHE.clear(); HERB_CACHE.clear();
+  ARCH = null; DETAIL.arch.fill(null);
+}
+// Those of every Detail but `stays` go, the graphics card's copies with them.
+function bodiesLetGo(stays) {
+  const gone = [];
+  for (const q of DETAIL.made) {
+    if (stays.has(q)) continue;
+    gone.push(...bodiesHeld(q));
+    for (const all of [TREE_CACHE, SHRUB_CACHE, HERB_CACHE, TUFT_CACHE]) for (const key of [...all.keys()]) if (key.endsWith('q' + q)) all.delete(key);
+    DETAIL.arch[q] = null;
+    if (q === QUALITY) ARCH = null;
+  }
+  DETAIL.made = new Set(stays);
+  const { geo } = buildersKeep();                    // (a baked model's is every Detail's: 05-flowers.js)
+  for (const g of gone) {
+    if (geo.has(g)) continue;
+    g.dispose();
+    for (const read of [_TIP_CACHE, _CROWN_CACHE, _VPROF]) read.delete(g.uuid);          // what was read off it (15b-anchors.js, 22-vines.js)
+  }
+}
+
 // One low-poly foliage mass — a faceted icosahedron (not a smooth sphere)
 // squashed to an ellipsoid by `shape`, so a clump reads as angular leaf masses
 // rather than blobs while staying very cheap (20 faces).
@@ -246,6 +302,7 @@ let MATS = null;     // shared plant materials (per-instance colour does the res
 let SHADOW_TEX = null;
 const TREE_SUBVARS = 3;    // distinct random branchings per species, so a stand
                            // of one species reads as individuals, not clones
+const TREE_WOOD = 24;      // measured trees, above which a yard has a wood of them (treeBuckets)
 
 // How tall a plant is DRAWN, in metres: one answer for the body and for
 // everything that sits on it (V2.88). Each layer floors the recorded height
@@ -365,31 +422,28 @@ function groundcoverBucket(p) {
   return i == null ? hashPid(p.plant_id) : i;
 }
 
+// Shrubs (SHRUB_CACHE) and herbs (HERB_CACHE) are built per-profile on demand; the
+// rest are these shared variant arrays, each one built when a plant asks for it
+// (V4.86: every yard built them all, four horsetails for a quarter of a second).
 function buildArchetypes() {
-  if (ARCH) return;
-  // Shrubs (SHRUB_CACHE) and herbs (HERB_CACHE) are built per-profile on demand;
-  // the rest are the cheap shared variant arrays.
-  const ground = [], grass = [], aquatic = [];
-  const glb = (kind, i) =>
-    useGLB() && window.glbLayerArch && window.glbLayerArch(kind, i);
-  // Groundcover ships one unit per (blade class × grain class) its 32 species
-  // use, so the count comes from the manifest rather than a hard-coded 2. Two
-  // procedural seeds remain the fallback when there are no baked models.
-  const nGround = (useGLB() && window.glbLayerCount
-                   && window.glbLayerCount('groundcover')) || 0;
-  if (nGround) {
-    for (let i = 0; i < nGround; i++) ground.push(glb('groundcover', i));
-  } else {
-    [331, 379].forEach((sd) => ground.push(buildGroundcoverGeo(mulberry32(sd))));
-  }
-  [421, 457, 503].forEach((sd, i) =>
-    grass.push(glb('grass', i) || buildGrassGeo(mulberry32(sd))));
-  [541, 587, 631].forEach((sd, i) =>
-    aquatic.push(glb('aquatic', i) || buildAquaticGeo(mulberry32(sd))));
-  // Plain, whorled at the middle nodes, whorled throughout, mare's-tail.
-  const horsetail = [0, 1, 2, 3].map((v) => buildHorsetailGeo(mulberry32(811 + 37 * v), v));
-  ARCH = { ground, grass, aquatic, horsetail };
+  if (!ARCH) ARCH = { ground: [], grass: [], aquatic: [], horsetail: [] };
 }
+const _glbLayer = (kind, i) => useGLB() && window.glbLayerArch && window.glbLayerArch(kind, i);
+// Groundcover ships one unit per (blade class × grain class) its 32 species
+// use, so the count comes from the manifest rather than a hard-coded 2. Two
+// procedural seeds remain the fallback when there are no baked models.
+const _archMany = {
+  ground: () => (useGLB() && window.glbLayerCount && window.glbLayerCount('groundcover')) || 2,
+  grass: () => 3, aquatic: () => 3,
+  horsetail: () => 4,           // plain, whorled at the middle nodes, whorled throughout, mare's-tail
+};
+const _ARCH_MAKE = {
+  ground: (v) => _glbLayer('groundcover', v) || buildGroundcoverGeo(mulberry32([331, 379][v % 2])),
+  grass: (v) => _glbLayer('grass', v) || buildGrassGeo(mulberry32([421, 457, 503][v])),
+  aquatic: (v) => _glbLayer('aquatic', v) || buildAquaticGeo(mulberry32([541, 587, 631][v])),
+  horsetail: (v) => buildHorsetailGeo(mulberry32(811 + 37 * v), v),
+};
+function layerArch(layer, v) { return ARCH[layer][v] || (ARCH[layer][v] = _ARCH_MAKE[layer](v)); }
 
 
 // Presets for the surfaces that vary BY SPECIES (F63). `surfaceMaterial(preset,
@@ -397,38 +451,50 @@ function buildArchetypes() {
 // bark and an oak's furrowed bark are genuinely different shaders' worth of
 // look, and plants are already bucketed into one InstancedMesh per archetype
 // variant, so this is one lookup per bucket rather than a per-plant cost.
+//
+// `wind` is how far a plant bends, a share of its height at its top in a fresh
+// wind: SWAY for everything that stands on one skeleton, its wood, its leaves
+// and what a model puts among them (V4.76). Until then a crown's leaves had a
+// figure four times its branches', and slid over them: at the top of a grown
+// birch by a metre each way. A crown too full to see into had hidden it.
+//
+// `toss` is how its leaves move on the twigs that hold them, and the STIFFNESS
+// CLASS (F68), ordered the way the plants are: a mature spruce's needles (0.03)
+// barely move in wind that has a grass blade (0.11) lying flat, a broadleaf
+// crown (0.07) tosses, and a forb leaf (0.09) flutters. Multiplied by the site's
+// real wind speed through uWindAmp, so a calm June day and a 40 km/h chinook
+// are visibly different weather on the same yard.
+const SWAY = 0.015;
 const MAT_PRESETS = {
-  bark: { key: 'bark', detailKind: 'bark', roughness: 0.92, wind: 0.015,
+  bark: { key: 'bark', detailKind: 'bark', roughness: 0.92, wind: SWAY,
           vertexColors: true, detailScale: 1.0, detailAmount: 0.5 },
-  crown: { key: 'crown', detailKind: 'leaf', roughness: 0.85, wind: 0.07,
+  crown: { key: 'crown', detailKind: 'leaf', roughness: 0.85, wind: SWAY, toss: 0.07,
            vertexColors: true, doubleSide: true, detailScale: 9.0,
            detailAmount: 0.34 },
   shrubLeaf: { key: 'shrubLeaf', detailKind: 'leaf', roughness: 0.82,
-               wind: 0.06, vertexColors: true, flatShading: true,
+               wind: SWAY, toss: 0.06, vertexColors: true, flatShading: true,
                doubleSide: true, detailScale: 12.0, detailAmount: 0.30 },
   herbLeaf: { key: 'herbLeaf', detailKind: 'leaf', roughness: 0.8, wind: 0.09,
               vertexColors: true, doubleSide: true, detailScale: 14.0,
               detailAmount: 0.28 },
   // Conifers wear needles, which have one surface and no class axis — their one
   // visible mark is the pale stomatal band running the needle's length.
-  //
-  // `wind` is also the STIFFNESS CLASS (F68). It always varied by material and
-  // nothing said why; the values are now deliberate and ordered the way the
-  // plants are: a trunk (0.015) is rigid, a mature spruce's needle crown (0.03)
-  // barely moves in wind that has a grass blade (0.11) lying flat, a broadleaf
-  // crown (0.07) tosses, and a forb leaf (0.09) flutters. Multiplied by the
-  // site's real wind speed through uWindAmp, so a calm June day and a 40 km/h
-  // chinook are visibly different weather on the same yard.
-  needle: { key: 'needle', detailKind: 'needle', roughness: 0.88, wind: 0.03,
+  needle: { key: 'needle', detailKind: 'needle', roughness: 0.88, wind: SWAY, toss: 0.03,
             vertexColors: true, doubleSide: true, detailScale: 22.0,
             detailAmount: 0.30 },
 };
+
+// (Blended in the opaque pass, after the ground and before the wood that stands in
+// it: it lies 3 cm up, and cut a dark band across every stem's foot until V4.63.)
+const softShadow = (opacity) => new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  depthWrite: false, color: 0x2b3a20, opacity });
 
 function ensurePlantMats() {
   if (MATS) return;
   if (!SHADOW_TEX) SHADOW_TEX = makeShadowTexture();
   MATS = {
-    branch:  plantMaterial({ roughness: 0.92, wind: 0.015,
+    branch:  plantMaterial({ roughness: 0.92, wind: SWAY,
                detail: 'bark.furrowed', detailScale: 1.0, detailAmount: 0.5 }),
     // Tree crowns became part-ribbon in V2.29: the OUTERMOST clumps are now
     // rosettes of real leaf cards (assetlib/flora_trees.py) so a birch's
@@ -459,8 +525,10 @@ function ensurePlantMats() {
     simple:  plantMaterial({ roughness: 0.9, wind: 0.06 }),
     ground:  plantMaterial({ roughness: 0.95, wind: 0.02, vertexColors: true }),
     // Slightly lighter than pre-V2.12 — ACES tone mapping deepens darks.
-    shadow:  new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true,
-               depthWrite: false, color: 0x2b3a20, opacity: 0.7 }),
+    shadow: softShadow(0.7),
+    // Under a crown on a trunk there is less sky and as much sun: as dark as a shrub's
+    // it was a second shadow beside the tree's own (V5.12).
+    shade: softShadow(0.2),
   };
 }
 
@@ -478,7 +546,8 @@ const GEO = {
 // for even areal density — so as `year` reveals more of them (K below), the
 // ones already shown stay put and new ones appear at the growing frontier.
 // Returns {dx, dz (scene metres from the plant), mul (archetype scale)} per
-// instance; non-spreaders get a single full-size placement.
+// instance; non-spreaders get a single full-size placement. One that would come
+// up on a path or in the lawn is left out (SEEDBED, 02d-kinds.js, V5.25).
 const _NO_SPREAD = [{ dx: 0, dz: 0, mul: 1 }];
 const _GOLDEN = Math.PI * (3 - Math.sqrt(5));   // golden angle ≈ 137.5°
 function spreadPlacements(p, year) {
@@ -492,15 +561,15 @@ function spreadPlacements(p, year) {
   const reach = c * (1.4 + rate * 2.2);         // frontier grows with aggressiveness
   const base = hashPid(p.plant_id) % 97;
   const phase = (hashPid(p.plant_id) % 360) * Math.PI / 180;
-  const out = [{ dx: 0, dz: 0, mul: 1 }];
+  const out = [{ dx: 0, dz: 0, mul: 1 }], may = SEEDBED && SEEDBED(p);
   for (let k = 1; k <= K; k++) {
     const f = k / cap;                          // 0 near … 1 frontier (stable per k)
     const j = Math.sin((k + base) * 12.9898) * 43758.5453;
     const jr = 0.78 + 0.22 * (j - Math.floor(j));   // deterministic radial jitter
     const rr = reach * Math.sqrt(f) * jr;
-    const ang = phase + k * _GOLDEN;
-    out.push({ dx: Math.cos(ang) * rr, dz: Math.sin(ang) * rr,
-               mul: 0.72 - 0.34 * f });          // newer/outer offspring are smaller
+    const ang = phase + k * _GOLDEN, dx = Math.cos(ang) * rr, dz = Math.sin(ang) * rr;
+    if (may && !may(p.x + dx, p.y + dz)) continue;
+    out.push({ dx, dz, mul: 0.72 - 0.34 * f });  // newer/outer offspring are smaller
   }
   return out;
 }
@@ -595,8 +664,8 @@ function morphOf(p, family) {
   };
 }
 
-function buildHerbLayer(list, month, year, terrain) {
-  if (!list || !list.length) return;
+// Which of a herb's bodies each of `list` wears, and who else does.
+function herbBuckets(list) {
   const buckets = {};
   for (const p of list) {
     const own = window.leafyKeyFor && leafyKeyFor(p);   // its own numbers (V3.48)
@@ -616,13 +685,19 @@ function buildHerbLayer(list, month, year, terrain) {
       || { formName, v, vkey, surf, morph: own ? p : morphOf(p, 'herb'), items: [] })
       .items.push(p);
   }
+  return buckets;
+}
+function herbArchOf(b) { return getHerbArch(b.formName, b.v, b.vkey, b.morph); }
+
+function buildHerbLayer(list, month, year, terrain) {
+  if (!list || !list.length) return;
+  const buckets = herbBuckets(list);
   for (const key in buckets) {
-    const { formName, v, vkey, morph, surf, items } = buckets[key];
-    const arch = getHerbArch(formName, v, vkey, morph);
+    const { surf, items } = buckets[key], arch = herbArchOf(buckets[key]);
     const places = items.map(p => spreadPlacements(p, year));
     const total = places.reduce((s, pl) => s + pl.length, 0);
     const mesh = instancedMesh(arch, total,
-      surfaceMaterial(MAT_PRESETS.herbLeaf, surf, true));
+      surfaceMaterial(MAT_PRESETS.herbLeaf, surf, true, null, !!arch.attributes.uv));
     const cards = window.leafyCardsMesh && leafyCardsMesh(arch, total, surf);   // a mat (V3.65)
     const names = new Array(total), ids = new Array(total);
     let idx = 0;
@@ -650,27 +725,15 @@ function buildHerbLayer(list, month, year, terrain) {
   }
 }
 
-function buildPlants(group, plants, month, year, terrain) {
-  if (plantsGroup) { disposeDesignGroup(plantsGroup); group.remove(plantsGroup); }
-  plantsGroup = new THREE.Group();
-  group.add(plantsGroup);
-  buildArchetypes();
-  ensurePlantMats();
-  month = month || 6;
-  year = year || 0;
-
-  // Succession: drop plants the closing canopy has shaded to death (V2.21), so
-  // the year-N scene is the climax community — the survivors — not every plant
-  // ever placed. Undefined health_state (older scenes / existing trees) is kept.
-  // The scene's own list is kept too: a vine names its host by index into it.
-  const scenePlants = plants || [];
-  plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
-  if (window.vinesReset) vinesReset();
-  if (window.bloomBodiesReset) bloomBodiesReset();
-
+// Which layer draws each of `plants`: {byKind: {tree, shrub, ...}, byHand}.
+function plantsByKind(plants) {
   const byKind = { tree: [], shrub: [], vine: [], groundcover: [], grass: [],
                    aquatic: [], herb: [], horsetail: [], pond: [], succulent: [], tuft: [] };
+  // A species with a model made by hand is drawn whole by it: body, flowers,
+  // seed (15j-byhand.js, V4.48), and by no other layer.
+  const byHand = [];
   for (const p of plants || []) {
+    if (window.handModelFor && handModelFor(p)) { byHand.push(p); continue; }
     // A horsetail is jointed stems whatever its type (V2.89); a wetland plant or a
     // succulent is the body Python gave it (V2.90 23-pond.js, V2.93 24-succulents.js).
     const pb = p.drawn && p.drawn.body;
@@ -686,47 +749,92 @@ function buildPlants(group, plants, month, year, terrain) {
     const k = byKind[t] ? t : 'herb';
     byKind[k].push(p);
   }
+  return { byKind, byHand };
+}
 
-  // Trees — bucketed by crown class (conifer vs deciduous) × crown form (from
-  // the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
-  // trees are simpler) × per-individual sub-variation (so repeats of one
-  // species aren't identical clones).
+// Trees, bucketed by crown class (conifer vs deciduous) × crown form (from
+// the plant's aspect ratio: slender/oval/spreading) × maturity tier (young
+// trees are simpler) × per-individual sub-variation (so repeats of one
+// species aren't identical clones).
+// A wood that was measured tree by tree (V4.93, F401: the example park's ravine
+// forest) is drawn from a crown of each size there is in it (src/existing_trees.py
+// grown_as), and each size has a branching of its own: one build of each will do.
+function treeBuckets(list, month, all) {
+  const buckets = {}, wood = (all || list).filter((p) => p.existing && takesRoom(p)).length > TREE_WOOD;     // (all: with those still to come, 28n-waves.js)
+  for (const p of list) {
+    const prof = profileFor(p);
+    // A genus profile may force a needle crown (larch keeps deciduous needle-
+    // drop) or a crown form, so a species reads right regardless of dimensions.
+    const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
+    const form = treeFormFor(p, prof);
+    const t = tierFor(p);
+    const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
+    // Surface classes join the bucket key (F63): one InstancedMesh carries one
+    // material, so a papery-barked birch and a furrowed-barked oak cannot share
+    // a bucket even when everything else about them matches.
+    const bark = barkClassFor(p);
+    const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
+    // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
+    const own = window.crownKeyFor && crownKeyFor(p);
+    const sub = wood && own && p.existing ? hashPid(own) % 7 : indHash(p) % TREE_SUBVARS;
+    const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
+      + '_' + sub + '_' + bark + '_' + surf + woodyWornKey(p, month);
+    (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, leaves: surf === 'needle' ? surf : 'crown', items: [] })
+      .items.push(p);
+  }
+  return buckets;
+}
+function treeArchOf(b) { return b.own ? getCrownArch(b.items[0], b.sub) : getTreeArch(b.cls, b.prof, b.form, b.t, b.sub); }
+
+// A builder that can stop (V4.88, 28i-stands.js: a month is put together a few ms at a time beside the one
+// that stands) is written as a generator, `…Steps`: it stops where another month may be drawn before it goes
+// on, so never with anything in hand that is shared (`_m`, `_v` and the like). This is all of it, at once.
+function atOnce(steps) {
+  for (;;) { const s = steps.next(); if (s.done) return s.value; }
+}
+function buildPlants(group, plants, month, year, terrain) {
+  if (plantsGroup) { group.remove(plantsGroup); disposeDesignGroup(plantsGroup, typeof standLiving === 'function' ? standLiving() : null); }
+  atOnce(plantsSteps(group, plants, month, year, terrain));
+}
+function* plantsSteps(group, plants, month, year, terrain) {
+  plantsGroup = new THREE.Group();
+  group.add(plantsGroup);
+  buildArchetypes();
+  ensurePlantMats();
+  month = month || 6;
+  year = year || 0;
+
+  // Succession: drop plants the closing canopy has shaded to death (V2.21), so
+  // the year-N scene is the climax community — the survivors — not every plant
+  // ever placed. Undefined health_state (older scenes / existing trees) is kept.
+  // The scene's own list is kept too: a vine names its host by index into it.
+  const scenePlants = plants || [];
+  plants = scenePlants.filter(standing);     // 01-core.js: nor `gone` (V3.43)
+  if (typeof lateBegins === 'function') lateBegins();           // 28o-late.js
+  if (window.vinesReset) vinesReset();
+  if (window.bloomBodiesReset) bloomBodiesReset();
+
+  const { byKind, byHand } = plantsByKind(plants);
+  yield;
+
+  // Trees: one pair of meshes a bucket, its wood and its leaves.
   if (byKind.tree.length) {
-    const buckets = {};
-    for (const p of byKind.tree) {
-      const prof = profileFor(p);
-      // A genus profile may force a needle crown (larch keeps deciduous needle-
-      // drop) or a crown form, so a species reads right regardless of dimensions.
-      const cls = (p.foliage_type === 'evergreen' || prof.conifer) ? 'conifer' : 'deciduous';
-      const form = treeFormFor(p, prof);
-      const t = tierFor(p);
-      const sub = indHash(p) % TREE_SUBVARS;
-      const ck = cls === 'conifer' ? (prof.conifer || 'standard') : 'd';
-      // Surface classes join the bucket key (F63): one InstancedMesh carries one
-      // material, so a papery-barked birch and a furrowed-barked oak cannot share
-      // a bucket even when everything else about them matches.
-      const bark = barkClassFor(p);
-      const surf = cls === 'conifer' ? 'needle' : leafSurfaceFor(p);
-      // A tree whose crown was read is drawn from it (03e-crowns.js, V3.50).
-      const own = window.crownKeyFor && crownKeyFor(p);
-      const key = (own ? 'own|' + own : cls + '_' + ck + '_' + prof.id + '_' + form + '_' + t)
-        + '_' + sub + '_' + bark + '_' + surf;
-      (buckets[key] = buckets[key] || { cls, prof, form, t, sub, bark, surf, own, items: [] })
-        .items.push(p);
-    }
+    const buckets = treeBuckets(byKind.tree, month, scenePlants);
     for (const key in buckets) {
-      const { cls, prof, form, t, sub, bark, surf, own, items } = buckets[key];
-      const arch = own ? getCrownArch(items[0], sub) : getTreeArch(cls, prof, form, t, sub);
-      const cut = arch.foliageGeo.userData.cut;           // its leaves' outline
+      yield;
+      const { prof, bark, surf, own, items } = buckets[key];
+      const arch = treeArchOf(buckets[key]);
+      // Its leaves' outline, or a leafy branch end's pictures as they are this month (22f-spraylook.js).
+      const cut = crownLook(arch.foliageGeo, items[0], month);
       const places = items.map(p => spreadPlacements(p, year));
       const total = places.reduce((s, pl) => s + pl.length, 0);
       const vcBark = !!arch.vertexColorBark;
       const branch = instancedMesh(arch.branchGeo, total,
-        surfaceMaterial(MAT_PRESETS.bark, bark, vcBark));
+        woodMaterial(items[0], bark, arch.branchGeo, vcBark));
+      branch.renderOrder = WOOD_ORDER;                          // over the shadow it stands in (02f-bark.js)
       const foliage = instancedMesh(arch.foliageGeo, total,
-        surf === 'needle' ? surfaceMaterial(MAT_PRESETS.needle, '', true, cut)
-                          : surfaceMaterial(MAT_PRESETS.crown, surf, true, cut));
-      if (cut) foliage.customDepthMaterial = cut.depth;
+        crownMaterial(buckets[key], cut));                      // 03d-woody.js
+      wearCut(foliage, cut, buckets[key], month);               // 22f-spraylook.js
       const names = new Array(total), ids = new Array(total);
       let idx = 0;
       items.forEach((p, ii) => {
@@ -736,7 +844,7 @@ function buildPlants(group, plants, month, year, terrain) {
         const bare = leafless(p, month);               // 01d-season.js
         // The species' own bark colour (schema v47) if the seed data has it,
         // else the genus default the viewer has always used.
-        const bcol = fadeToward(p.bark_color || prof.bark || '#5d4433', p.opacity);
+        const bcol = fadeToward(woodColour(p, arch.branchGeo, p.bark_color || prof.bark || '#5d4433'), p.opacity);
         const fcol = bodyColor(p, month);
         places[ii].forEach((pl, k) => {
           const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz, z = -wy;
@@ -749,7 +857,7 @@ function buildPlants(group, plants, month, year, terrain) {
                          x, gy, z, c * m, h * m, rotY);
           }
           setInst2(branch, idx, x, gy, z, c * m, h * m, c * m, rotY, bcol);
-          if (bare) setInst2(foliage, idx, x, gy, z, 0.001, 0.001, 0.001, rotY, _white);
+          if (bare && !(cut && cut.sprig)) setInst2(foliage, idx, x, gy, z, 0.001, 0.001, 0.001, rotY, _white);
           else setInst2(foliage, idx, x, gy, z, c * m, h * m, c * m, rotY, fcol);
           names[idx] = p.common_name || '';
           ids[idx] = p.plant_id;
@@ -765,35 +873,41 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Shrubs — bucketed by genus profile so dogwood shows red stems, willow stands
   // upright, etc. (V1.94). One InstancedMesh per (profile × variant).
+  yield;
   buildShrubLayer(byKind.shrub, month, year, terrain);
+  yield;
 
   // Herbaceous plants (wildflower / herb / fern) — built to each species' growth
   // form (V1.98): fireweed erect, yarrow ferny, fleabane rosette, etc.
   buildHerbLayer(byKind.herb, month, year, terrain);
+  yield;
 
   // Grasses / sedges / rushes — dense flat-blade tufts (V1.92).
-  buildLayer(byKind.grass, 3, MATS.blade, (v) => ARCH.grass[v],
+  buildLayer(byKind.grass, _archMany.grass(), MATS.blade, (v) => layerArch('grass', v),
              (p) => [Math.max(0.16, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.16, p.canopy_m)], month, year, false, terrain,
              (p) => aspectBucket(p, 'grass'));
 
   buildTuftLayer(byKind.tuft, month, year, terrain);     // 03f-tufts.js (V3.51)
+  yield;
 
   // Aquatic / emergent marsh plants — tall erect reed/strap-leaf clumps; the
   // cattail's brown spike comes from the flower layer (V1.92).
-  buildLayer(byKind.aquatic, 3, MATS.blade, (v) => ARCH.aquatic[v],
+  buildLayer(byKind.aquatic, _archMany.aquatic(), MATS.blade, (v) => layerArch('aquatic', v),
              (p) => [Math.max(0.18, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.18, p.canopy_m)], month, year, false, terrain,
              (p) => aspectBucket(p, 'aquatic'));
   // Horsetails — jointed stems, whorled or plain as the species records its
   // branching (V2.89, 14-layers.js buildHorsetailGeo).
-  buildLayer(byKind.horsetail, ARCH.horsetail.length, MATS.blade, (v) => ARCH.horsetail[v],
+  buildLayer(byKind.horsetail, _archMany.horsetail(), MATS.blade, (v) => layerArch('horsetail', v),
              (p) => [Math.max(0.1, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.1, p.canopy_m)], month, year, false, terrain,
              horsetailBucket);
   // Vines — on the tree or shrub beside them, or on the ground (V2.89,
   // 22-vines.js). After the trees and shrubs, which note where they stand.
-  if (window.buildVines) buildVines(byKind.vine, scenePlants, month, year, terrain);
+  if (window.noteHandHosts) noteHandHosts(byHand, month, terrain);
+  yield;
+  if (window.buildVines) yield* vinesSteps(byKind.vine, scenePlants, month, year, terrain);
   // Floating leaves, submerged plants, broad leaves on stalks (V2.90, 23-pond.js).
   if (window.buildPond) buildPond(byKind.pond, month, year, terrain);
   // Pads, balls, swords, fleshy stems (V2.93, 24-succulents.js), before the flowers.
@@ -801,30 +915,46 @@ function buildPlants(group, plants, month, year, terrain) {
 
   // Groundcover — a creeping mat of REAL leaves since V2.29 (it was faceted
   // domes), so each species gets the unit carrying its own leaf outline.
-  buildLayer(byKind.groundcover, ARCH.ground.length, MATS.leaf,
-             (v) => ARCH.ground[v],
+  buildLayer(byKind.groundcover, _archMany.ground(), MATS.leaf,
+             (v) => layerArch('ground', v),
              (p) => [Math.max(0.18, p.canopy_m), bodyHeightOf(p),
                      Math.max(0.18, p.canopy_m)], month, year, true, terrain,
              groundcoverBucket);
 
+  yield;
   // Contact shadows under trees and tall shrubs, not near-vanished ones, on the slope (V3.04).
   const shadowed = byKind.tree
     .concat(byKind.shrub.filter(p => (p.height_m || 0) > 1.2))
     .filter(p => (p.opacity ?? 1) >= 0.2);
-  if (shadowed.length) {
-    const sh = instancedMesh(GEO.shadow, shadowed.length, MATS.shadow, false);
-    shadowed.forEach((p, i) => {
+  const clear = (p) => p.plant_type === 'tree' && p.foliage_type !== 'evergreen';
+  for (const [under, mat] of [[shadowed.filter((p) => !clear(p)), MATS.shadow], [shadowed.filter(clear), MATS.shade]]) {
+    if (!under.length || (typeof snowLies === 'function' && snowLies())) continue;      // (on snow a flat disc is half under it: 02j-snow.js)
+    const sh = instancedMesh(GEO.shadow, under.length, mat, false);
+    under.forEach((p, i) => {
       const c = Math.max(0.4, p.canopy_m) * 1.35;
       onGround(p.x, p.y, terrain, 0.03); _s.set(c, 1, c);   // sets _v and _q
       _m.compose(_v, _q, _s);
       sh.setMatrixAt(i, _m);
     });
-    sh.name = 'contact-shadows'; plantsGroup.add(sh);
+    sh.name = 'contact-shadows'; sh.renderOrder = WOOD_ORDER - 1; plantsGroup.add(sh);
   }
 
+  if (byHand.length) {
+    yield* handLayerSteps(byHand, month, year, terrain, scenePlants);
+    const drawn = new Set(byHand);
+    plants = plants.filter(p => !drawn.has(p));
+  }
+  // A tree or a shrub whose parts are made by hand carries them on the body
+  // drawn above (22k-woodyparts.js, V4.57): its blossom and its fruit are
+  // then the model's, and the two general layers below leave that plant out.
+  yield;
+  const made = window.buildWoodyParts && (yield* woodyPartsSteps(plants, month, year, terrain));
+  yield;
   // Flowers — real-coloured blooms on plants in flower for this month (V1.90).
-  buildFlowers(plants, month, terrain);
+  buildFlowers(plants.filter(p => !(made && made.flowers.has(p))), month, terrain);
+  yield;
   // Fruit — berries on fleshy-fruited plants in their fruit season (V2.0).
-  buildFruit(plants, month, terrain);
+  buildFruit(plants.filter(p => !(made && made.fruit.has(p))), month, terrain);
+  if (typeof handTrims === 'function') handTrims();          // what other months were drawn with (15id-handgeo.js)
 }
 

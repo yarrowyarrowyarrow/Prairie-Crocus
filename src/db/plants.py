@@ -20,6 +20,7 @@ import shutil
 import sqlite3
 from typing import Optional
 
+from src.db import seed_birds
 from src.log import get_logger
 from src.resources import resource_path
 
@@ -78,7 +79,6 @@ _GARDEN_JSON_PATH       = resource_path("data", "garden_plants.json")
 _FAUNA_JSON_PATH        = resource_path("data", "fauna_master.json")
 _PLANT_FAUNA_JSON_PATH  = resource_path("data", "plant_fauna_master.json")
 _BEE_ATTR_JSON_PATH     = resource_path("data", "bee_attributes_master.json")
-_BIRD_MORPH_JSON_PATH   = resource_path("data", "bird_morphology_master.json")
 _LEP_ATTR_JSON_PATH     = resource_path("data", "lepidoptera_attributes_master.json")
 _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 
@@ -588,10 +588,14 @@ _NURSERIES_JSON_PATH    = resource_path("data", "nurseries_master.json")
 # (lanceolate, the narrow whorled leaves the photographs show, not obovate)
 # and the leaf colours of the bedstraw and the bog cranberry.
 # v110 (V3.79): no DDL. A reseed to take the German Yellowjacket (*Vespula
-# germanica*) out, with its six edges: it is introduced in North America and
-# had been filed as a native ground yellowjacket by a genus rule (F159, the
-# owner: "if introduced remove").
-_SCHEMA_VERSION = 110
+# germanica*) out, with its six edges: introduced in North America, and filed as
+# a native by a genus rule (F159, the owner: "if introduced remove").
+# v111 (V4.06): +bird_seasons (data/bird_seasons_master.json), the months each
+# bird is about, which `what_it_feeds.out_in` asks (YD19); a new table, no
+# migration. Reseeds: v112 (V4.07) and v113 (V4.39), the birds, Speyeria (F333)
+# and F384's communities; v114 and v115 (V4.47), birds' 2nd run, animal photos;
+# v116 (V4.99), 38 woody plants' years; v117 (V5.02), elm, oak; v118-v120, 14 colours, F418; v121 (V5.11), the aspen's leaves (F427); v124-v126 (V5.17-V5.19), 21 shrubs (F402); v127 (V5.24), thorns, poison ratings, photographs, light, soil and months from named sources (F539-F550, F385)
+_SCHEMA_VERSION = 129  # V5.28: what each community says of itself (F566); v128, V5.25: how 77 more plants spread, 12 links with no source out, the parts of the two cherries that poison, 19 plants native in Saskatchewan too (F542, F552-F554)
 
 # Tolerance (pH units) added at each end of a plant's soil-pH bracket when
 # matching against a site's (often coarse, regional) pH estimate. See the
@@ -1543,65 +1547,6 @@ def _seed_bee_attributes(conn: sqlite3.Connection) -> int:
     return len(rows)
 
 
-def _seed_bird_morphology(conn: sqlite3.Connection) -> int:
-    """
-    Load ``data/bird_morphology_master.json`` into ``bird_morphology``
-    (schema v63, V2.45) — mass, wingspan and flight style for the 24 birds, so
-    :mod:`src.flight_model` can compute wingbeat frequency instead of the
-    viewer using a hardcoded constant.
-
-    Mirrors :func:`_seed_bee_attributes` exactly, including the dependency:
-    must run *after* ``_seed_fauna`` so scientific_name resolves to fauna_id.
-    Birds not in the fauna registry are skipped rather than inserted orphaned.
-
-    ``verified`` rides along per row (P9). Every row ships 0 — the values are
-    from published literature but were entered without network access to check
-    them against the primary sources, and a number nobody has verified must not
-    be presented as one that has been.
-    """
-    import json as _json
-
-    if not os.path.exists(_BIRD_MORPH_JSON_PATH):
-        return 0
-
-    with open(_BIRD_MORPH_JSON_PATH, "r", encoding="utf-8") as f:
-        entries = _json.load(f)
-
-    sci_to_fid = {
-        row["scientific_name"]: row["id"]
-        for row in conn.execute(
-            "SELECT id, scientific_name FROM fauna WHERE taxon = 'bird'"
-        ).fetchall()
-    }
-
-    rows: list[tuple] = []
-    for e in entries:
-        if "scientific_name" not in e:
-            continue
-        fid = sci_to_fid.get(e["scientific_name"])
-        if fid is None:
-            continue
-        rows.append((
-            fid,
-            e.get("mass_g"),
-            e.get("wingspan_mm"),
-            e.get("wing_area_cm2"),
-            e.get("flight_style") or "unknown",
-            e.get("morph_data_source") or "",
-            e.get("morph_data_citation") or "",
-            1 if e.get("verified") else 0,
-            e.get("notes") or "",
-        ))
-
-    if rows:
-        conn.executemany(
-            "INSERT OR IGNORE INTO bird_morphology "
-            "  (fauna_id, mass_g, wingspan_mm, wing_area_cm2, flight_style, "
-            "   morph_data_source, morph_data_citation, verified, notes) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
-    return len(rows)
-
-
 def _seed_lepidoptera_attributes(conn: sqlite3.Connection) -> int:
     """
     Load ``data/lepidoptera_attributes_master.json`` into the
@@ -2112,6 +2057,7 @@ def init_db() -> None:
             conn.execute("DELETE FROM bee_attributes")   # child of fauna — wipe first
             conn.execute("DELETE FROM lepidoptera_attributes")   # child of fauna
             conn.execute("DELETE FROM bird_morphology")   # child of fauna
+            conn.execute("DELETE FROM bird_seasons")      # child of fauna (v111)
             conn.execute("DELETE FROM plant_fauna")
             # schema v61 (V2.42): derived edges are recomputed from the attribute
             # files on every reseed, so they must be wiped like any other seeded
@@ -2192,7 +2138,9 @@ def init_db() -> None:
             # Lepidoptera attributes (F37 "fly as a butterfly") — same dependency.
             _seed_lepidoptera_attributes(conn)
             # Bird morphology (V2.45) — same dependency; feeds flight_model.
-            _seed_bird_morphology(conn)
+            seed_birds.morphology(conn)
+            # Bird seasons (V4.06) — same dependency; who is out in a month.
+            seed_birds.seasons(conn)
             # Derived edges (V2.42) — must run after BOTH attribute seeders and
             # after _seed_fauna, since it expands their genus lists against the
             # seeded plants and resolves fauna ids.
@@ -2593,6 +2541,7 @@ def search_plants(
     pet_safe_only: bool = False,
     kid_safe_only: bool = False,
     well_behaved_only: bool = False,
+    not_highly_poisonous: bool = False,
     max_unit_price: Optional[float] = None,
     common_only: bool = False,
     availability_in: Optional[list] = None,
@@ -2608,9 +2557,8 @@ def search_plants(
     stock_in: Optional[list] = None,
     stock_region: str = "",
 ) -> list[dict]:
-    """
-    Return plants matching all supplied filters.
-    Empty string / None values for a filter means "no restriction".
+    """Return plants matching all supplied filters; an empty string, ``None`` or
+    ``False`` restricts nothing.
 
     ``native_near`` is a place with a local list ("edmonton", F220): only the
     species native around it, by ``src.native_here``. Applied in Python, after
@@ -2804,11 +2752,11 @@ def search_plants(
     # caveat in the UI (see src/design_goals.py).
     if pet_safe_only:
         sql += " AND COALESCE(toxicity_pets,'') NOT IN ('low','high')"
-
     if kid_safe_only:
         sql += (" AND COALESCE(toxicity_humans,'') NOT IN ('low','high')"
                 " AND COALESCE(has_thorns,0) = 0")
-
+    if not_highly_poisonous:     # what a plan leaves out (src/plan_leaves_out.py)
+        sql += " AND COALESCE(toxicity_humans,'') != 'high'"
     if well_behaved_only:
         sql += (" AND COALESCE(spread_habit,'') NOT IN "
                 "('aggressive_rhizomatous','self_seeding')")
@@ -3048,8 +2996,8 @@ def get_calendar(plant_id: int) -> list[dict]:
 def get_month_tasks(plant_ids, month: int) -> list[dict]:
     """
     The planting-calendar rows of ``month`` for these plants only, as
-    ``{plant_id, common_name, status, edible_parts}``, dormant and growing
-    left out (they are not jobs). No ids, no rows.
+    ``{plant_id, common_name, status, edible_parts, toxicity_humans}``,
+    dormant and growing left out (they are not jobs). No ids, no rows.
 
     Until V3.19 this was ``get_current_month_tasks()``, which took no plants
     and so answered for the whole catalogue: the status bar named "the first
@@ -3063,7 +3011,7 @@ def get_month_tasks(plant_ids, month: int) -> list[dict]:
     try:
         rows = conn.execute(
             f"""SELECT p.id AS plant_id, p.common_name, p.edible_parts,
-                       c.status
+                       p.toxicity_humans, c.status
                 FROM planting_calendar c
                 JOIN plants p ON p.id = c.plant_id
                 WHERE c.month = ? AND c.plant_id IN ({marks})

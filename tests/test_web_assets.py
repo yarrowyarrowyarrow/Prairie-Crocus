@@ -11,12 +11,14 @@ cache and nowhere else — and this is the test that keeps it that way.
 
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -101,6 +103,98 @@ class ImageRouteTest(unittest.TestCase):
         self.assertEqual(self._image(meta.stem)[0], 404)
 
 
+class WhatTheWindowHasForItsPageTest(unittest.TestCase):
+    """A scene of the 3D view and its cards, fetched by the page (V4.88, F397).
+    They hold a person's design and where they live, and any program on this
+    computer can ask this server."""
+
+    def setUp(self):
+        self.base = wa._ensure_server()
+        self.addCleanup(wa.let_texts_go)
+
+    def test_it_is_served_under_the_name_it_is_held_by(self):
+        from src import scene_text
+        at = wa.hold_text(scene_text.name(), b'{"plants":[]}')
+        with urllib.request.urlopen(self.base + at, timeout=10) as resp:
+            self.assertEqual(resp.read(), b'{"plants":[]}')
+            self.assertEqual(resp.headers["Cache-Control"], "no-store")
+            self.assertTrue(resp.headers["Content-Type"].startswith("text/plain"))
+            self.assertIsNone(resp.headers["Access-Control-Allow-Origin"], "another site's page can read none of it")
+
+    def test_nobody_else_can_find_it(self):
+        """The name is too long to guess, no address lists them, and a wrong one
+        is not said back; nor is a right one written in the log."""
+        from src import scene_text
+        names = {scene_text.name() for _ in range(50)}
+        self.assertEqual(len(names), 50)
+        self.assertGreaterEqual(min(map(len, names)), 22, "128 bits")
+        at = wa.hold_text(names.pop(), b"where they live")
+        said = []
+        with mock.patch.object(wa, "_log", said.append):
+            for path in (wa.TEXT_PATH, wa.TEXT_PATH[:-1], wa.TEXT_PATH + "..", at[:-1], at + "/", "/__text/%2e%2e/x"):
+                status, body, _mime = _get(self.base + path)
+                self.assertEqual(status, 404, path)
+                self.assertNotIn(b"where they live", body)
+                self.assertNotIn(at[len(wa.TEXT_PATH):-1].encode(), body)
+            self.assertEqual(_get(self.base + at)[0], 200)
+        self.assertNotIn(at[len(wa.TEXT_PATH):-1], " ".join(said))
+
+    def test_the_newest_are_held_and_none_once_the_window_has_closed(self):
+        ats = [wa.hold_text(f"name{n}", str(n).encode()) for n in range(wa._TEXTS_HELD + 2)]
+        wa.hold_text("name2", b"2")                       # asked for again: the newest now
+        wa.hold_text("one more", b"")
+        self.assertEqual([at for at in ats if _get(self.base + at)[0] == 200],
+                         [ats[2], *ats[4:]])
+        wa.let_texts_go()
+        self.assertEqual({_get(self.base + at)[0] for at in ats}, {404})
+
+    def test_a_page_that_reads_no_further_is_nothing_wrong(self):
+        """A newer one was offered: the page lets go of the old one half read."""
+        import socket
+        at = wa.hold_text("long", b"x" * 20_000_000)
+        said = []
+        with mock.patch.object(wa, "_log", said.append), mock.patch("sys.stderr") as err:
+            with socket.create_connection(self.base.removeprefix("http://").split(":"), timeout=10) as s:
+                s.sendall(f"GET {at} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+                self.assertIn(b"200", s.recv(100))
+            self.assertEqual(_get(self.base + wa.hold_text("next", b"ok"))[:2], (200, b"ok"))
+        self.assertEqual(said, [])
+        err.write.assert_not_called()
+
+    def test_nor_is_a_page_that_goes_away_between_two_requests(self):
+        """Or before its first. The server waited for the next request with
+        nothing round it, so a connection dropped just then was a traceback on
+        the error stream. ``test_one_connection_carries_many_files`` leaves its
+        last answer unread, and on GitHub's slower machine its traceback was
+        still being printed when the test above began to watch (V5.04)."""
+        import socket
+        import struct
+        import threading
+        at = wa.hold_text("short", b"y" * 5000)
+
+        def leaves_the_answer(s):
+            s.sendall(f"GET {at} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+            self.assertIn(b"200", s.recv(100))
+
+        srv = wa._server
+        serve, let_go = srv.finish_request, srv.shutdown_request
+        for before_it_goes in (leaves_the_answer, lambda s: None):
+            taken, over = threading.Event(), threading.Event()
+            # The server says it lets a connection go after any traceback of it.
+            with mock.patch.object(srv, "finish_request", lambda *a: (taken.set(), serve(*a))), \
+                 mock.patch.object(srv, "shutdown_request", lambda r: (let_go(r), over.set())), \
+                 mock.patch("sys.stderr") as err:
+                s = socket.create_connection(self.base.removeprefix("http://").split(":"), timeout=10)
+                self.assertTrue(taken.wait(10), "nobody took the connection")
+                before_it_goes(s)
+                # A reset, as a page's process that has gone sends: not a goodbye.
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
+                             struct.pack("hh" if os.name == "nt" else "ii", 1, 0))
+                s.close()
+                self.assertTrue(over.wait(10), "the connection was never let go")
+                err.write.assert_not_called()
+
+
 class ContainmentTest(unittest.TestCase):
     """The pre-existing routes, pinned alongside the new one."""
 
@@ -131,6 +225,130 @@ class ContainmentTest(unittest.TestCase):
             self.assertFalse(hasattr(wa, "local_file_url"))
         finally:
             os.unlink(ply)
+
+
+class TheMapIsServedHereTest(unittest.TestCase):
+    """The map left ``file://`` in V4.40 (F353). There, with local content
+    allowed both the web and the disk (V4.04's ``allow_local_page``), script
+    in the map read a file of a tester's choosing and could send it on (V4.32's
+    proof). Served here, a page reaches the ``html/`` tree and the photo cache,
+    as the 3D viewer always has, and the relaxation is gone from both views."""
+
+    _ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = wa._ensure_server()
+
+    def _page(self):
+        return (self._ROOT / "html" / "map.html").read_text(encoding="utf-8")
+
+    def test_the_map_is_served(self):
+        self.assertEqual(wa.map_url(), self.base + "/map.html")
+        status, body, ctype = _get(wa.map_url())
+        self.assertEqual(status, 200)
+        self.assertIn(b'<div id="map">', body)
+        self.assertTrue(ctype.startswith("text/html"), ctype)
+
+    def test_every_script_and_stylesheet_it_names_is_served_as_itself(self):
+        """A script served as anything but JavaScript is not run; a sheet
+        that is not CSS is not applied. Either is an empty map."""
+        page = self._page()
+        scripts = re.findall(r'<script[^>]+src="([^"]+)"', page)
+        sheets = re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"',
+                            page)
+        self.assertGreater(len(scripts), 20)
+        self.assertEqual(len(sheets), 2)
+        for refs, kind in ((scripts, "text/javascript"), (sheets, "text/css")):
+            for ref in refs:
+                status, _body, ctype = _get(self.base + "/" + ref)
+                self.assertEqual(status, 200, ref)
+                self.assertTrue(ctype.startswith(kind), f"{ref}: {ctype}")
+
+    def test_every_picture_its_stylesheets_name_is_served(self):
+        """Leaflet's marker and layer icons and the drawing toolbar's
+        sprites, relative to the sheet that names them: a missing one is a
+        blank button, not an error."""
+        page = self._page()
+        for sheet in re.findall(
+                r'<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"', page):
+            folder = sheet.rsplit("/", 1)[0]
+            css = (self._ROOT / "html" / sheet).read_text(encoding="utf-8")
+            refs = [r for r in re.findall(r"url\(['\"]?([^'\")]+)['\"]?\)", css)
+                    if not r.startswith("#")]
+            self.assertTrue(refs, sheet)
+            for ref in refs:
+                status, _body, ctype = _get(f"{self.base}/{folder}/{ref}")
+                self.assertEqual(status, 200, f"{sheet}: {ref}")
+                self.assertTrue(ctype.startswith("image/"), f"{ref}: {ctype}")
+
+    def test_the_page_asks_for_no_qrc_script(self):
+        """Qt's qwebchannel.js is put in by Python (``web_page.
+        inject_channel_script``): Qt WebEngine refuses an http page a qrc:
+        script without a word, and the bridge never comes up."""
+        self.assertNotIn('src="qrc:', self._page())
+
+    def test_neither_view_relaxes_local_content(self):
+        for name in ("map_widget.py", "map3d_widget.py", "web_assets.py",
+                     "web_page.py"):
+            text = (self._ROOT / "src" / name).read_text(encoding="utf-8")
+            self.assertNotIn("LocalContentCanAccess", text, name)
+            self.assertNotIn("allow_local_page(", text, name)
+        self.assertFalse(hasattr(wa, "allow_local_page"))
+
+    def test_both_views_put_the_channel_script_in_themselves(self):
+        for name in ("map_widget.py", "map3d_widget.py"):
+            text = (self._ROOT / "src" / name).read_text(encoding="utf-8")
+            self.assertIn("inject_channel_script(self.page())", text, name)
+
+    def test_the_maps_own_files_stay_out_of_the_debug_log(self):
+        """About fifty files on every launch, and the 3D viewer's two hundred
+        (V4.86), into a log nothing trims; a failure is still written, and the
+        3D page itself, whose script says how far it got."""
+        lines = []
+        with mock.patch.object(wa, "_log", lines.append):
+            for path in ("/map.html", "/map/01-core.js",
+                         "/vendor/leaflet/leaflet.js",
+                         "/vendor/leaflet-draw/leaflet.draw.js",
+                         "/scene3d/01-core.js", "/vendor/three/three.core.js",
+                         "/assets/models/manifest.json",
+                         "/scene3d/no-such-chunk.js",
+                         "/map/no-such-script.js", "/scene3d.html"):
+                _get(self.base + path)
+        trace = "\n".join(lines)
+        for quiet in ("200 /scene3d/", "200 /vendor/three", "200 /assets"):
+            self.assertNotIn(quiet, trace)
+        self.assertIn("404 (missing) /scene3d/no-such-chunk.js", trace)
+        self.assertNotIn("200 /map", trace)
+        self.assertNotIn("200 /vendor/leaflet", trace)
+        self.assertIn("404 (missing) /map/no-such-script.js", trace)
+        self.assertIn("200 /scene3d.html", trace)
+
+    def test_one_connection_carries_many_files(self):
+        """V4.86: the viewer asks for two hundred, and each was a connection
+        of its own. A refusal, an empty answer and a report too long to read
+        whole leave the connection fit for the next, or close it."""
+        import http.client
+        conn = http.client.HTTPConnection(urllib.parse.urlparse(self.base).netloc,
+                                          timeout=10)
+        self.addCleanup(conn.close)
+        for path, status in (("/scene3d/01-core.js", 200), ("/favicon.ico", 204),
+                             ("/__log?m=ok", 204), ("/scene3d/chunks.js", 200)):
+            conn.request("GET", path)
+            sock = conn.sock
+            with mock.patch.object(wa, "_log", lambda _line: None):
+                resp = conn.getresponse()
+                body = resp.read()
+            self.assertEqual(resp.status, status, path)
+            self.assertEqual(bool(body), status == 200, path)
+            self.assertIs(conn.sock, sock, path)      # still the same one
+        conn.request("POST", wa.REPORT_PATH, b"{" + b" " * (wa._REPORT_MAX + 9))
+        resp = conn.getresponse()
+        resp.read()
+        self.assertEqual(resp.status, 204)
+        conn.request("GET", "/scene3d/chunks.js")
+        self.assertEqual(conn.getresponse().status, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

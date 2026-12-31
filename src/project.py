@@ -127,8 +127,13 @@ def load_project(path: str) -> dict:
     way; nothing is written back until it is saved)."""
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
-    from src import yard_upgrade
+    # Checked before it is upgraded, drawn or remembered: the file may be a
+    # stranger's (src/design_safety.py, V4.32).
+    from src import design_plants, design_safety, yard_upgrade
+    design_safety.check(data)
     yard_upgrade.upgrade(data)
+    # Its plants by name: their numbers are the catalogue's it was saved with.
+    design_plants.repoint(data)
     return data
 
 
@@ -151,6 +156,8 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         return None
     # canopy_footprint carries a height (it casts shade); plain shapes default
     # to 0. `or 0.0` coalesces a demoted shape's explicit None height.
+    from src import yard_kinds
+    from src.loose_ground import words_for
     return {
         "points": points,
         "shape_id": props.get("shape_id"),
@@ -164,11 +171,41 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         # What the map writes on it (V3.72): the kind's words, since a drawn
         # kind keeps an older shape type for older copies of the app.
         "kind": props.get("kind") or "",
-        "kind_words": _kind_words(feature),
+        "kind_words": kind_words(feature),
+        # Ground the plants stand in, which View → Planted Areas takes off
+        # the map (V4.37, F379).
+        "planted": _is_planted_area(feature),
+        # A rain garden: ticks inside its edge say it goes down (V5.21).
+        "dug": _is_dug(feature),
+        # What it costs, under the pointer, and whether its right-click asks
+        # what it is made of (V5.22, src/area_details.py).
+        "note": words_for(feature),
+        "details": yard_kinds.has_details(feature),
     }
 
 
-def _kind_words(feature: dict) -> str:
+def _is_dug(feature: dict) -> bool:
+    from src.yard_kinds import is_dug
+    return is_dug(feature)
+
+
+def _is_planted_area(feature: dict) -> bool:
+    from src.planted_areas import is_planted_area
+    return is_planted_area(feature)
+
+
+def scans_word(props: dict) -> bool:
+    """Whether a building's label is the word the scan writes on every roof,
+    "Building", and no name anybody gave it."""
+    return ((props or {}).get("label") or "").startswith("Building")
+
+
+def kind_words(feature: dict) -> str:
+    """What the map writes on a drawn area with no name of its own: "House",
+    "Raised bed, 30 cm", "Path: flagstone", and "Bed: gravel" where gravel
+    covers it (V5.22; wood chips go unsaid). Asked for one still being drawn
+    too (``controllers/mode.py``), which had said "Building" until the map was
+    next drawn afresh (V5.13)."""
     from src import yard_kinds
     k = yard_kinds.kind_of(feature)
     if k is None:
@@ -183,6 +220,9 @@ def _kind_words(feature: dict) -> str:
         opt = yard_kinds.option(k, "surface")
         words += ": " + dict(opt.choices).get(props["surface"],
                                               props["surface"]).lower()
+    if (yard_kinds.option(k, "covered") is not None
+            and yard_kinds.covered_with(feature) == yard_kinds.GRAVEL):
+        words += ": gravel"
     return words
 
 
@@ -342,23 +382,12 @@ def project_to_map_data(project: dict) -> dict:
             # V1.49: user-marked existing trees/buildings. Reconstruct a
             # structure-style def so they render through the same map path
             # (loadStructure) on reload.
+            # Its crown's foliage goes with it, so that the map colours a
+            # conifer and a broadleaf apart (V2.26).
             lng, lat = geom["coordinates"]
-            from src.db.structures import existing_feature_def
-            sid = ("existing_tree" if etype == "existing_tree"
-                   else "existing_building")
-            size_m = props.get("size_m")
-            if not size_m:
-                size_m = float(props.get("canopy_radius_m", 3.0)) * 2.0
-            # Forward the crown's foliage so the map can colour conifer vs
-            # deciduous (and so it survives a save/reload) — previously
-            # dropped here, which is why detected/marked trees all looked
-            # identical on the 2D map regardless of type (V2.26).
-            sd = existing_feature_def(sid, size_m=size_m,
-                                      height_m=props.get("height_m") or 6.0,
-                                      foliage=props.get("tree_foliage") or "")
-            sd["name"] = props.get("label", sd["name"])
+            from src.db.structures import feature_def_of
             result["structures"].append({
-                "lat": lat, "lng": lng, "struct_def": sd,
+                "lat": lat, "lng": lng, "struct_def": feature_def_of(props),
             })
 
         elif etype == "structure" and geom.get("type") == "Point":

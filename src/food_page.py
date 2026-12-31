@@ -1,6 +1,7 @@
 """
-food_page.py — Design › Through the year: the design's year month by month,
-who eats here when, and any animal looked up (V3.08; reordered V3.55, F270).
+food_page.py — Design › Through the year: the design's year (``year_cards``)
+and, folded at its foot, any animal looked up (V3.08; reordered V3.55, F270;
+in pictures since V5.03, F408).
 
 Design principle P10 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -8,19 +9,15 @@ The owner's "what it feeds" page, from the V3.05 surface audit (Analysis ›
 Bees, Planning's Wildlife and Harvest calendars), and since V3.55 Over time's
 *This month* too: one calendar, not two. Reviewing it, the owner: the month by
 month "is far and away the most useful information", and "most people do not
-know or aim to create a yard for a specific creature". So, top to bottom, in
-the owner's order, and in the simple app:
+know or aim to create a yard for a specific creature". So the year comes first
+and the animals come to the person (``src/year_cards.py``, which draws it), and
+this module keeps the page together and its last part:
 
-  * **the year**: twelve months, each a line that opens to what is in flower,
-    in fruit and to harvest (people kept apart and in their own colour), who is
-    eating here, one thing to go and look at, and the month's jobs; this month
-    open on arrival;
-  * **caterpillars to birds**: the chickadee nest, in plain words;
-  * **animals that depend on a few plants**, and whether the yard has one;
-  * **look up any animal**: the old page's list, last. A bee keeps what the
+  * **look up any animal**: the old page's list, folded. A bee keeps what the
     Bees page said (``bee_habitat``: tongue fit, nesting, its flight season);
     any other animal gets ``what_it_feeds.animal_plan``. *Show it on the map*
     greys every plant that does not feed it.
+  * **photo credits**: whose every photograph on the page is, folded.
 
 The arithmetic is ``src/through_the_year.py``, ``src/what_it_feeds.py`` and
 ``src/bee_habitat.py``; this only draws. The page fills itself when it is on
@@ -29,17 +26,19 @@ screen and the design changes (the Design tab's ``LiveRefresh``).
 
 from __future__ import annotations
 
-from datetime import datetime
-
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtCore import QRectF, QTimer, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+    QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
 )
 
-from src import through_the_year as year_of
 from src import what_it_feeds as feeds
+from src.design_cards import Card, Fold, Page, action, text
+from src.photo_tiles import (
+    PhotoCredits, Tile, credit, draw_photo, photos,
+)
+from src.pictures import Picture
+from src.year_cards import SECTIONS as YEAR_SECTIONS
+from src.year_cards import YearCards
 
 #: Tongue-fit chips for a bee's floral hosts (moved with the Bees page).
 _FIT_CHIP = {
@@ -48,14 +47,8 @@ _FIT_CHIP = {
     "unknown":   ("#37474f", "#b0bec5", "—"),
 }
 
-#: A month's lines, in order, each in its own colour: the foods, people last
-#: of the three and in their own colour, then who eats, what to look at, jobs.
-_FLOWER, _FRUIT, _PEOPLE = "#e6a5d0", "#ffcc80", "#80deea"
-_WHO, _LOOK, _JOB = "#a5d6a7", "#ffe0b2", "#cfd8dc"
-
 #: The page's headings, in reading order.
-SECTIONS = ("The year, month by month", "Caterpillars to birds",
-            "Animals that depend on a few plants", "Look up any animal")
+SECTIONS = YEAR_SECTIONS + ("Look up any animal",)
 
 
 def _month_cell(abbr: str, style: str) -> str:
@@ -73,35 +66,6 @@ def _month_strip(cells: list) -> str:
     return "&nbsp;".join(cells[:half]) + " " + "&nbsp;".join(cells[half:])
 
 
-_BODY_STYLE = ("color: #c8e6c9; font-size: 12px; padding: 8px; "
-               "background: #1a2a1a; border: 1px solid #2e4a2e; "
-               "border-radius: 4px;")
-_HEAD_STYLE = ("color: #a5d6a7; font-size: 13px; font-weight: bold; "
-               "padding: 10px 0 2px 0;")
-_MUTED = "color: #90a4ae; font-size: 12px;"
-_MONTH_STYLE = (
-    "QToolButton { color: #c8e6c9; font-size: 12px; text-align: left; "
-    "border: none; padding: 3px 2px; }"
-    "QToolButton:checked { color: #e8f5e9; font-weight: bold; }"
-    "QToolButton:hover { background: #1e2e1e; }")
-_GAP_STYLE = _MONTH_STYLE.replace("color: #c8e6c9", "color: #ef9a9a")
-
-
-def short_credit(attribution: str, licence: str) -> str:
-    """'© Drepanostoma, CC BY' from iNaturalist's "(c) Drepanostoma, some
-    rights reserved (CC BY), uploaded by Drepanostoma": the photographer and
-    the licence, which is what a credit must carry, in five words rather than
-    fifteen. ``""`` when the attribution is not in that shape."""
-    import re
-    m = re.match(r"\s*\(c\)\s*([^,]+)", attribution or "")
-    lic = (licence or "").strip().upper().replace("CC-", "CC ")
-    if not m:
-        return ""
-    if lic == "CC0":
-        return f"{m.group(1).strip()}, CC0"
-    return f"© {m.group(1).strip()}, {lic}" if lic else f"© {m.group(1).strip()}"
-
-
 #: A name that opens something: underlined, in the text's own light green.
 _LINK = "color: #e8f5e9; text-decoration: underline;"
 
@@ -111,23 +75,42 @@ def _esc(text: str) -> str:
             .replace(">", "&gt;"))
 
 
-class FoodPage(QScrollArea):
-    """Design › Through the year. ``warm_images`` fetches photographs off the
-    UI thread (the Design tab's photo warmer); call :meth:`on_image_ready`
-    when one lands."""
+class _Portrait(Picture):
+    """The animal looked up, cropped to its frame and never stretched."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(128, 97)
+        self._tile = Tile("", "")
+        photos().landed.connect(self._landed)
+
+    def show_tile(self, tile: Tile) -> None:
+        self._tile = tile
+        self.say(f"Photograph of {tile.name}" if tile.url else tile.name)
+        self.update()
+
+    def _landed(self, url: str) -> None:
+        if url == self._tile.url:
+            self.update()
+
+    def paintEvent(self, _event):                        # noqa: N802 (Qt)
+        if self._tile.key:
+            draw_photo(self._painter(), QRectF(self.rect()), self._tile)
+
+
+class FoodPage(Page):
+    """Design › Through the year."""
 
     map_overlay_requested = pyqtSignal(dict)   # {"bee": label, "styles": {pid: fit}}
     map_overlay_cleared = pyqtSignal()
-    #: A plant's name was clicked: its page opens over the map (V3.55, the
-    #: owner: "click the individual plant and be brought to the read out").
+    #: A plant was pressed: its page opens over the map (V3.55, the owner:
+    #: "click the individual plant and be brought to the read out").
     plant_requested = pyqtSignal(int)
+    #: A month was pressed: the 3D view, where it is open, goes there (F490).
+    month_opened = pyqtSignal(int)
 
-    def __init__(self, warm_images=None, parent=None):
-        super().__init__(parent)
-        self.setWidgetResizable(True)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self._warm = warm_images
-        self._warmed: set = set()
+    def __init__(self, parent=None):
+        super().__init__("Through the year", parent)
         self._placed: list = []
         self._plant_ids: list = []
         self._site = (None, None)
@@ -136,109 +119,50 @@ class FoodPage(QScrollArea):
         self._plan_is_bee = False
         self._fed: list = []
         self._catalogue = None       # the catalogue's animals, read once
-        self._opened: set = set()    # the months a person opened or closed
-        self._expanded: set = set()  # (month, list) shown whole after "+N"
-        self._ids: dict = {}         # plant name -> id, for the links
-        self._now = datetime.now().month
+        self._seek = False           # show the look-up once the page is filled
         # Until a person picks one, the look-up shows the animal the design
         # feeds most; after, it keeps theirs while the design changes.
         self._user_chose = False
-        body = QWidget()
-        self.setWidget(body)
-        layout = QVBoxLayout(body)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(4)
+        self.year = YearCards()
+        self.year.plant_requested.connect(self.plant_requested)
+        self.year.animal_requested.connect(self._look_up)
+        self.year.month_opened.connect(self.month_opened)
+        self.add(self.year)
+        self._build_look_up()
+        self._credits = PhotoCredits(self.year.tiles)
+        self.add(self._credits)
+        self.col.addStretch()
+        self._fill_animals()
 
-        # ── The year ────────────────────────────────────────────────────────
-        layout.addWidget(self._heading(SECTIONS[0]))
-        self._summary_line = QLabel("")
-        self._summary_line.setWordWrap(True)
-        self._summary_line.setTextFormat(Qt.TextFormat.RichText)
-        self._summary_line.setStyleSheet("color: #c8e6c9; font-size: 13px;")
-        layout.addWidget(self._summary_line)
-        self._months = []
-        for m in range(1, 13):
-            button = QToolButton()
-            button.setCheckable(True)
-            button.setAutoRaise(True)
-            button.setToolButtonStyle(
-                Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            button.setArrowType(Qt.ArrowType.RightArrow)
-            button.setText(year_of.MONTHS[m - 1])
-            button.setAccessibleName(year_of.MONTHS[m - 1])
-            button.setSizePolicy(QSizePolicy.Policy.Expanding,
-                                 QSizePolicy.Policy.Fixed)
-            button.setStyleSheet(_MONTH_STYLE)
-            text = QLabel("")
-            text.setWordWrap(True)
-            text.setTextFormat(Qt.TextFormat.RichText)
-            text.setAlignment(Qt.AlignmentFlag.AlignTop)
-            text.setStyleSheet(_BODY_STYLE)
-            text.setVisible(False)
-            self._linked(text, f"{year_of.MONTHS[m - 1]} in detail")
-            button.toggled.connect(
-                lambda on, m=m: self._on_month_toggled(m, on))
-            layout.addWidget(button)
-            layout.addWidget(text)
-            self._months.append((button, text))
-        self._near_note = QLabel("")
-        self._near_note.setWordWrap(True)
-        self._near_note.setStyleSheet(_MUTED + " font-style: italic;")
-        layout.addWidget(self._near_note)
+    @property
+    def _summary_line(self) -> QLabel:
+        """The year's line: when it flowers, how many kinds it feeds."""
+        return self.year.summary
 
-        # ── Caterpillars to birds ───────────────────────────────────────────
-        layout.addWidget(self._heading(SECTIONS[1]))
-        self._caterpillars = QLabel("")
-        self._caterpillars.setWordWrap(True)
-        self._caterpillars.setTextFormat(Qt.TextFormat.RichText)
-        self._caterpillars.setStyleSheet(
-            "color: #cfe3f0; font-size: 12px; padding: 8px; "
-            "background: #12202a; border: 1px solid #1e4a5a; border-radius: 4px;")
-        self._linked(self._caterpillars, SECTIONS[1])
-        layout.addWidget(self._caterpillars)
+    def open_month(self, month: int) -> None:
+        """The Overview's chart leads here, at the month pressed."""
+        self.year.open_month(month)
+        self.verticalScrollBar().setValue(0)
 
-        # ── Animals that depend on a few plants ─────────────────────────────
-        layout.addWidget(self._heading(SECTIONS[2]))
-        self._depends = QLabel("")
-        self._depends.setWordWrap(True)
-        self._depends.setTextFormat(Qt.TextFormat.RichText)
-        self._depends.setStyleSheet(_BODY_STYLE)
-        self._linked(self._depends, SECTIONS[2])
-        layout.addWidget(self._depends)
+    # ── Look up any animal, folded (the owner: "be more concise") ───────────
 
-        # ── Look up any animal, folded (the owner: "be more concise") ───────
-        self._lookup_btn = QToolButton()
-        self._lookup_btn.setText(SECTIONS[3])
-        self._lookup_btn.setAccessibleName(SECTIONS[3])
-        self._lookup_btn.setCheckable(True)
-        self._lookup_btn.setAutoRaise(True)
-        self._lookup_btn.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self._lookup_btn.setArrowType(Qt.ArrowType.RightArrow)
-        self._lookup_btn.setStyleSheet(
-            "QToolButton { color: #a5d6a7; font-size: 13px; font-weight: bold; "
-            "border: none; padding: 10px 0 2px 0; }")
-        layout.addWidget(self._lookup_btn)
-        self._lookup = QWidget()
-        self._lookup.setVisible(False)
-        outer = layout
-        layout = QVBoxLayout(self._lookup)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
-        outer.addWidget(self._lookup)
-
-        def _fold(on: bool):
-            self._lookup.setVisible(on)
-            self._lookup_btn.setArrowType(
-                Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
-        self._lookup_btn.toggled.connect(_fold)
+    def _build_look_up(self) -> None:
+        self._lookup_fold = Fold(SECTIONS[3])
+        self._lookup_btn = self._lookup_fold.button
+        self._lookup = self._lookup_fold.body
+        self.add(self._lookup_fold)
+        col = QVBoxLayout(self._lookup)
+        col.setContentsMargins(0, 0, 0, 0)
+        card = Card()
+        card.setAccessibleName(SECTIONS[3])
+        col.addWidget(card)
         self._find = QLineEdit()
         self._find.setPlaceholderText("Find an animal…")
         self._find.setAccessibleName("Find an animal in the list")
         self._find.setClearButtonEnabled(True)
         self._find.textChanged.connect(self._chose)
         self._find.textChanged.connect(self._fill_animals)
-        layout.addWidget(self._find)
+        card.add(self._find)
         self._animal = QComboBox()
         self._animal.setAccessibleName("Animal to look at")
         self._animal.setSizeAdjustPolicy(
@@ -246,86 +170,60 @@ class FoodPage(QScrollArea):
         self._animal.setMinimumContentsLength(18)
         self._animal.currentIndexChanged.connect(self._show_animal)
         self._animal.activated.connect(self._chose)
-        layout.addWidget(self._animal)
+        card.add(self._animal)
 
-        self._map_btn = QPushButton("🗺  Show it on the map")
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        self._photo = _Portrait()
+        row.addWidget(self._photo, 0, Qt.AlignmentFlag.AlignTop)
+        self._who = self._rich("What is known of it")
+        row.addWidget(self._who, 1)
+        card.col.addLayout(row)
+        # Visible photo credit — required for CC-BY reuse (harmless for CC0).
+        self._credit = card.add(text("", "note"))
+        self._map_btn: QPushButton = action("Show it on the map")
         self._map_btn.setCheckable(True)
         self._map_btn.setToolTip("Grey every plant on the map that does not "
                                  "feed this animal")
         self._map_btn.toggled.connect(self._on_map_toggle)
-        layout.addWidget(self._map_btn)
+        card.row(self._map_btn, None)
+        self._plants_box = self._section(card, "Plants that feed it")
+        self._needs_box = self._section(card, "What else it needs")
+        self._when_box = self._section(card, "When it finds food here")
+        self._footnote = card.add(text("", "note"))
 
-        summ = QHBoxLayout()
-        summ.setSpacing(8)
-        photo_col = QVBoxLayout()
-        photo_col.setSpacing(2)
-        self._photo = QLabel("🐝")
-        self._photo.setFixedSize(96, 72)
-        self._photo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._photo.setStyleSheet("border: 1px solid #2e4a2e; border-radius: 3px; "
-                                  "background: #14241a; font-size: 30px;")
-        photo_col.addWidget(self._photo)
-        # Visible photo credit — required for CC-BY reuse (harmless for CC0).
-        self._credit = QLabel("")
-        self._credit.setFixedWidth(96)
-        self._credit.setWordWrap(True)
-        self._credit.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        self._credit.setVisible(False)
-        photo_col.addWidget(self._credit)
-        summ.addLayout(photo_col, 0)
-        self._who = QLabel("")
-        self._who.setWordWrap(True)
-        self._who.setTextFormat(Qt.TextFormat.RichText)
-        self._who.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self._who.setStyleSheet("color: #c8e6c9; font-size: 12px;")
-        summ.addWidget(self._who, 1)
-        layout.addLayout(summ)
-
-        self._plants_box = self._section(layout, "Plants that feed it")
-        self._needs_box = self._section(layout, "What else it needs")
-        self._when_box = self._section(layout, "When it finds food here")
-        self._footnote = QLabel("")
-        self._footnote.setWordWrap(True)
-        self._footnote.setStyleSheet(
-            "color: #90a4ae; font-size: 12px; font-style: italic;")
-        layout.addWidget(self._footnote)
-        outer.addStretch()
-        self._fill_animals()
-
-    # ── Building blocks ──────────────────────────────────────────────────────
-
-    def _linked(self, label: QLabel, name: str) -> None:
+    def _rich(self, name: str) -> QLabel:
         """A label whose names are links, by mouse and by keyboard; a label
         the keyboard reaches is a control, so it carries a name."""
+        label = text("")
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setAlignment(Qt.AlignmentFlag.AlignTop)
         label.setTextInteractionFlags(
             Qt.TextInteractionFlag.LinksAccessibleByMouse
             | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
         label.setOpenExternalLinks(False)
         label.setAccessibleName(name)
         label.linkActivated.connect(self._on_link)
+        return label
+
+    def _section(self, card: Card, title: str) -> QLabel:
+        head = card.add(text(title, "head"))
+        body = card.add(self._rich(title))
+        body.heading = head
+        return body
 
     def _on_link(self, href: str) -> None:
         """``plant:<id>`` opens the plant's page, ``animal:<id>`` looks the
-        animal up below, ``more:<month>:<list>`` / ``less:…`` show a month's
-        list whole or short again."""
+        animal up."""
         kind, _, arg = (href or "").partition(":")
         if kind == "plant" and arg.isdigit():
             self.plant_requested.emit(int(arg))
         elif kind == "animal" and arg.isdigit():
             self._look_up(int(arg))
-        elif kind in ("more", "less"):
-            m, _, which = arg.partition(":")
-            key = (int(m), which)
-            (self._expanded.add if kind == "more"
-             else self._expanded.discard)(key)
-            if self._year:
-                self._months[key[0] - 1][1].setText(
-                    self._month_html(self._year["months"][key[0] - 1]))
 
     def _look_up(self, fid: int) -> None:
         """Open *Look up any animal* on this animal."""
-        if not self._lookup_btn.isChecked():
-            self._lookup_btn.setChecked(True)
+        self._lookup_fold.open()
         self._user_chose = True
         if self._find.text():
             self._find.clear()
@@ -334,55 +232,23 @@ class FoodPage(QScrollArea):
             if data and data.get("fid") == fid:
                 self._animal.setCurrentIndex(i)
                 break
-        self.ensureWidgetVisible(self._animal)
+        self._seek = True
+        QTimer.singleShot(0, self._show_look_up)
 
-    def _pid(self, name: str):
-        """The id of the plant called ``name``: the design's first, then the
-        catalogue's (a plant that would serve an animal), remembered."""
-        if name not in self._ids:
-            try:
-                from src.db.plants import get_connection
-                conn = get_connection()
-                try:
-                    row = conn.execute("SELECT id FROM plants WHERE "
-                                       "common_name = ?", (name,)).fetchone()
-                finally:
-                    conn.close()
-                self._ids[name] = row[0] if row else None
-            except Exception:                              # noqa: BLE001
-                self._ids[name] = None
-        return self._ids[name]
-
-    def _plant(self, name: str) -> str:
-        pid = self._pid(name)
-        if not pid:
-            return _esc(name)
-        return f"<a href='plant:{pid}' style='{_LINK}'>{_esc(name)}</a>"
+    def _show_look_up(self) -> None:
+        """Bring the look-up into view, once what is above it has its size."""
+        try:
+            if self._seek and self.isVisible():
+                self.verticalScrollBar().setValue(
+                    self._lookup_fold.mapTo(self.body, self._lookup_fold
+                                            .rect().topLeft()).y())
+        except RuntimeError:             # the page went while this waited
+            pass
 
     @staticmethod
-    def _animal_link(name: str, fid) -> str:
-        return (f"<a href='animal:{int(fid)}' style='{_LINK}'>{_esc(name)}</a>"
-                if fid else _esc(name))
-
-    @staticmethod
-    def _heading(text: str) -> QLabel:
-        label = QLabel(text)
-        label.setStyleSheet(_HEAD_STYLE)
-        return label
-
-    def _section(self, layout, title: str) -> QLabel:
-        head = QLabel(title)
-        head.setStyleSheet("color: #a5d6a7; font-size: 12px; font-weight: "
-                           "bold; padding: 4px 0 2px 0;")
-        layout.addWidget(head)
-        body = QLabel("")
-        body.setWordWrap(True)
-        body.setTextFormat(Qt.TextFormat.RichText)
-        body.setAlignment(Qt.AlignmentFlag.AlignTop)
-        body.setStyleSheet(_BODY_STYLE)
-        layout.addWidget(body)
-        body.heading = head
-        return body
+    def _plant(name: str, pid) -> str:
+        return (f"<a href='plant:{int(pid)}' style='{_LINK}'>{_esc(name)}</a>"
+                if pid else _esc(name))
 
     # ── Inputs ───────────────────────────────────────────────────────────────
 
@@ -421,240 +287,27 @@ class FoodPage(QScrollArea):
         except Exception:                                  # noqa: BLE001
             self._fed = []
         records = self._records()
-        self._fill_months(records)
-        self._summary_line.setText(self._fed_summary(records))
-        self._fill_stories(records)
+        self.year.show_design(self._placed, records, self._structures,
+                              self._fed_words(records))
         self._fill_animals()
+        self._credits.fill()
+        if self._seek:
+            QTimer.singleShot(0, self._show_look_up)
+            QTimer.singleShot(0, lambda: setattr(self, "_seek", False))
 
-    def _fed_summary(self, records=None) -> str:
-        if not self._plant_ids:
-            return "Place plants to see their year, and who they feed."
-        lines = [f"<b>{_esc(self._flowering)}</b>"] if self._flowering else []
-        # The Overview's count: only animals recorded near the yard, or too
-        # thinly recorded to tell (F190, V3.79).
-        food = [a for a in self._fed
-                if a["food"] and feeds.counted(records, a)]
-        if not food:
-            lines.append("No animal is recorded eating these plants yet.")
-            return "<br>".join(lines)
+    def _fed_words(self, records=None) -> str:
+        """'Recorded as food for 742 kinds of wildlife.': the Overview's and
+        Habitat's count, in their words (V3.20, OV-5), of the animals recorded
+        near the yard or too thinly recorded to tell (F190, V3.79). The count
+        by group went in V3.55 (the owner: "be more concise")."""
         counts: dict = {}
-        for a in food:
-            counts[a["taxon"]] = counts.get(a["taxon"], 0) + 1
-        # The Overview's and Habitat's count, in their words (V3.20, OV-5);
-        # the count by group went in V3.55 (the owner: "be more concise").
+        for a in self._fed:
+            if a["food"] and feeds.counted(records, a):
+                counts[a["taxon"]] = counts.get(a["taxon"], 0) + 1
+        if not counts:
+            return "No animal is recorded eating these plants yet."
         words = feeds.food_words(counts)
-        lines.append(words[0].upper() + words[1:] + ".")
-        return "<br>".join(lines)
-
-    # ── The year ─────────────────────────────────────────────────────────────
-
-    _flowering = ""
-
-    def _fill_months(self, records=None):
-        """The twelve months: a line each, opened to the month's detail. This
-        month is open until a person opens or closes one, or in a quiet month
-        the first one ahead with something in flower or fruit instead: in
-        November the page had opened on "resting"."""
-        try:
-            data = (year_of.year(self._placed, records=records,
-                                 structures=self._structures)
-                    if self._plant_ids else None)
-        except Exception:                                  # noqa: BLE001
-            data = None
-        self._year = data
-        try:
-            self._ids = {r["common_name"]: pid for pid, r in
-                         feeds._plant_rows(self._plant_ids, None).items()}
-        except Exception:                                  # noqa: BLE001
-            self._ids = {}
-        self._photos = self._visitor_photos(data)
-        self._flowering = (year_of.flowering_line(data["months"])
-                           if data else "")
-        ahead = year_of.next_active(data["months"], self._now) if data else 0
-        for m, (button, text) in enumerate(self._months, start=1):
-            name = year_of.MONTHS[m - 1]
-            if data is None:
-                button.setText(name)
-                button.setAccessibleName(name)
-                button.setStyleSheet(_MONTH_STYLE)
-                text.setText("")
-                button.setEnabled(False)
-                self._open(m, False)
-                continue
-            month = data["months"][m - 1]
-            now = " (this month)" if m == self._now else ""
-            button.setText(f"{name}{now}: {year_of.summary(month)}")
-            button.setAccessibleName(button.text())
-            button.setStyleSheet(_GAP_STYLE if month["gap"] else _MONTH_STYLE)
-            button.setEnabled(True)
-            text.setText(self._month_html(month))
-            if not self._opened:
-                self._open(m, m == ahead)
-        self._near_note.setText(
-            "" if data is None else
-            "Eating here: " + (year_of.NEAR_WORDS if data["near"]
-                               else year_of.FAR_WORDS).lower())
-        self._near_note.setToolTip(
-            "The month is when the plant offers the food: its flowers, its "
-            "fruit, or its leaves from May to September.")
-
-    def _open(self, m: int, on: bool) -> None:
-        button, text = self._months[m - 1]
-        button.blockSignals(True)
-        button.setChecked(on)
-        button.blockSignals(False)
-        button.setArrowType(Qt.ArrowType.DownArrow if on
-                            else Qt.ArrowType.RightArrow)
-        text.setVisible(on)
-
-    def _on_month_toggled(self, m: int, on: bool) -> None:
-        self._opened.add(m)
-        self._open(m, on)
-
-    _year = None
-    _photos: dict = {}
-
-    def _visitor_photos(self, data) -> dict:
-        """``{fauna_id: (local path or "", credit)}`` for the animals the year
-        names that have a photograph: drawn where it is cached, fetched off
-        the UI thread where it is not (the page redraws when one lands)."""
-        if not data:
-            return {}
-        fids = {v["fauna_id"] for m in data["months"] for v in m["visitors"]}
-        if not fids:
-            return {}
-        try:
-            from src.db.plants import get_connection
-            from src.image_cache import credit_line, get_cached_image
-            conn = get_connection()
-            try:
-                ph = ",".join("?" * len(fids))
-                rows = conn.execute(
-                    f"SELECT id, image_url, image_attribution, image_license "
-                    f"FROM fauna WHERE id IN ({ph}) AND image_url != ''",
-                    sorted(fids)).fetchall()
-            finally:
-                conn.close()
-        except Exception:                                  # noqa: BLE001
-            return {}
-        out, want = {}, []
-        for r in rows:
-            url = r["image_url"]
-            path = get_cached_image(url) or ""
-            out[r["id"]] = (path, short_credit(r["image_attribution"] or "",
-                                               r["image_license"] or "")
-                            or credit_line(r["image_attribution"] or "",
-                                           r["image_license"] or ""))
-            if not path and url not in self._warmed and self._warm:
-                self._warmed.add(url)
-                want.append((url, r["image_attribution"] or "",
-                             r["image_license"] or ""))
-        if want:
-            self._warm(want)
-        return out
-
-    def _visitor_html(self, v: dict) -> str:
-        """One line of who is eating here, the animal and the plant each a
-        link, with the animal's photograph and its credit where it has one (a
-        credit is the licence's condition)."""
-        path, credit = self._photos.get(v.get("fauna_id"), ("", ""))
-        what = v["line"][len(v["name"]) + 2:]
-        rest = what[:len(what) - len(v["plant"])]
-        line = (self._animal_link(v["name"], v.get("fauna_id")) + ": "
-                + _esc(rest) + self._plant(v["plant"]))
-        if not path:
-            return f"<div style='padding:0 0 0 10px;'>• {line}</div>"
-        from PyQt6.QtCore import QUrl
-        src = QUrl.fromLocalFile(path).toString()
-        return (f"<table cellspacing='0' cellpadding='2' style='margin-left:8px;'>"
-                f"<tr><td valign='top'><img src='{src}' width='44' height='33'>"
-                f"</td><td valign='top'>{line}<br>"
-                f"<span style='color:#90a4ae;'>{_esc(credit)}</span></td></tr>"
-                f"</table>")
-
-    def _month_html(self, month: dict) -> str:
-        def row(colour, label, body):
-            return (f"<div style='padding:1px 0;'><b style='color:{colour}'>"
-                    f"{label}</b> {body}</div>")
-        m = month["month"]
-
-        def few(names, which):
-            """Four names, each a link to its plant, then "+N" (the owner:
-            "no one will read all that"), which shows the rest; "fewer"
-            folds them again."""
-            names = list(names)
-            whole = (m, which) in self._expanded
-            shown = names if whole else names[:4]
-            text = ", ".join(self._plant(n) for n in shown)
-            if len(names) > 4:
-                text += (f" <a href='less:{m}:{which}' style='{_LINK}'>fewer"
-                         f"</a>" if whole else
-                         f" <a href='more:{m}:{which}' style='{_LINK}'>"
-                         f"+{len(names) - 4}</a>")
-            return text
-        parts = []
-        if month["flowering"]:
-            parts.append(row(_FLOWER, "Flowers:",
-                             few(month["flowering"], "flowers")))
-        if month["fruit"]:
-            parts.append(row(_FRUIT, "Fruit:", few(month["fruit"], "fruit")))
-        if month["harvest"]:
-            parts.append(row(_PEOPLE, "To harvest:", few(
-                (name for name, _part in month["harvest"]), "harvest")))
-        if month["gap"]:
-            parts.append("<div style='color:#ef9a9a; padding:1px 0;'>Nothing "
-                         "in flower.</div>")
-        if month["visitors"]:
-            parts.append(row(_WHO, "Eating here:", "") + "".join(
-                self._visitor_html(v) for v in month["visitors"]))
-        if month["look"]:
-            parts.append(row(_LOOK, "Look:", _esc(month["look"])))
-        if month["jobs"]:
-            parts.append(row(_JOB, "Jobs:", _esc("; ".join(month["jobs"]))))
-        return "".join(parts) or "<i>Nothing recorded this month.</i>"
-
-    # ── The two stories ──────────────────────────────────────────────────────
-
-    def _fill_stories(self, records=None):
-        if not self._plant_ids:
-            self._caterpillars.setText("<i>Place plants to see whether they "
-                                       "could feed a nest of chickadees.</i>")
-            self._depends.setText("<i>Place plants to see.</i>")
-            return
-        try:
-            c = year_of.caterpillars(self._placed)
-        except Exception:                                  # noqa: BLE001
-            c = None
-        if c is not None:
-            line = _esc(c["line"])
-            for name in sorted(c["plants"], key=len, reverse=True):
-                line = line.replace(_esc(name), self._plant(name), 1)
-            self._caterpillars.setText(f"<b>{_esc(c['headline'])}</b><br>{line}")
-            self._caterpillars.setToolTip(
-                f"{year_of.CATERPILLAR_WHY} A rough estimate from the "
-                f"caterpillars recorded on each plant. Sources: "
-                f"{year_of.CATERPILLAR_SOURCE}.")
-        try:
-            d = year_of.depends(self._plant_ids, records=records)
-        except Exception:                                  # noqa: BLE001
-            d = {"served": [], "missing": []}
-        def entry(r, join, plants):
-            return (self._animal_link(r["name"], r.get("fauna_id")) + " ("
-                    + join.join(self._plant(p) for p in plants) + ")")
-        rows = []
-        if d["served"]:
-            rows.append("<b>Fed here:</b> " + ", ".join(
-                entry(r, ", ", r["plants"]) for r in d["served"]))
-        else:
-            rows.append("<i>None is fed here yet.</i>")
-        if d["missing"]:
-            rows.append("<b>Could add:</b> " + ", ".join(
-                entry(r, " or ", r["plants"][:2]) for r in d["missing"]))
-        self._depends.setToolTip(
-            "Only animals the records say depend on a few plants; most "
-            "animals have many.")
-        self._depends.setText("".join(
-            f"<div style='padding:1px 0;'>{r}</div>" for r in rows))
+        return words[0].upper() + words[1:] + "."
 
     # ── The animal list ──────────────────────────────────────────────────────
 
@@ -847,14 +500,16 @@ class FoodPage(QScrollArea):
         rows = []
         if plan["here"]:
             rows.append("<b>In your design:</b>")
-            rows += [f"★ {e['name']} <span style='color:#90a4ae;'>· "
+            rows += [f"★ {self._plant(e['name'], e['plant_id'])} "
+                     f"<span style='color:#90a4ae;'>· "
                      f"{self._kinds(e['kinds'], taxon)}</span>"
                      for e in plan["here"]]
         if plan["elsewhere"]:
             more = plan["elsewhere_total"] - len(plan["elsewhere"])
             rows.append("<br><b>Would feed it too:</b>" if plan["here"]
                         else "<b>Plants that would feed it:</b>")
-            rows += [f"{e['name']} <span style='color:#90a4ae;'>· "
+            rows += [f"{self._plant(e['name'], e['plant_id'])} "
+                     f"<span style='color:#90a4ae;'>· "
                      f"{self._kinds(e['kinds'], taxon)}</span>"
                      for e in plan["elsewhere"]]
             if more > 0:
@@ -890,7 +545,7 @@ class FoodPage(QScrollArea):
             note = (f"Growing-season months with nothing for it here: "
                     f"{feeds.span(plan['gaps'])}.")
         else:
-            note = "Something for it all through the growing season."
+            note = "Something for it in every growing-season month it is about."
         return _month_strip(cells) + f"<div style='padding-top:4px;'>{note}</div>"
 
     # ── A bee (the Bees page's renderers, moved in V3.08) ────────────────────
@@ -921,8 +576,8 @@ class FoodPage(QScrollArea):
             bits.append(f"<span style='color:#c8e6c9;'>{bee['description']}</span>")
         return "<br>".join(bits)
 
-    @staticmethod
-    def _bee_match_row(m) -> str:
+    @classmethod
+    def _bee_match_row(cls, m) -> str:
         bg, fg, txt = _FIT_CHIP.get(m.tongue_form_fit, _FIT_CHIP["unknown"])
         chip = (f"<span style='background:{bg}; color:{fg}; border-radius:3px; "
                 f"padding:0 4px; font-size:12px;'>{txt}</span>"
@@ -932,12 +587,13 @@ class FoodPage(QScrollArea):
         basis = ("" if m.confidence == "documented" else
                  " <span style='color:#90a4ae; font-size:12px;'>(genus match)</span>")
         star = "★ " if m.in_users_list else ""
-        return f"{star}{m.common_name} {chip}{bloom}{basis}"
+        return (f"{star}{cls._plant(m.common_name, m.plant_id)} "
+                f"{chip}{bloom}{basis}")
 
     def _bee_floral(self, plan) -> str:
         matches = plan.floral_matches or []
         if not matches:
-            return ("<i>No floral-host plants matched — this is often a cuckoo "
+            return ("<i>No floral-host plants matched. This is often a cuckoo "
                     "bee that feeds itself by parasitising a host bee (see "
                     "Nesting).</i>")
         in_design = [m for m in matches if m.in_users_list]
@@ -996,7 +652,7 @@ class FoodPage(QScrollArea):
         if self._plan is None:
             return {}
         if self._plan_is_bee:
-            return self._plan.bee or {}
+            return dict(self._plan.bee or {}, taxon="bee")
         fid = self._plan["fauna"]["id"]
         try:
             from src.db.fauna import get_fauna
@@ -1004,44 +660,19 @@ class FoodPage(QScrollArea):
         except Exception:                                  # noqa: BLE001
             return {}
 
-    def on_image_ready(self) -> None:
-        """A photograph finished downloading: draw it if it is this one, and
-        any the year's months name."""
-        self._render_photo()
-        if self._year:
-            self._photos = self._visitor_photos(self._year)
-            for month, (_b, text) in zip(self._year["months"], self._months):
-                text.setText(self._month_html(month))
-
     def _render_photo(self):
         row = self._animal_row()
-        icon = "🐝" if self._plan_is_bee else (row.get("icon") or "🐾")
-        url = row.get("image_url") or ""
-        path = None
-        if url:
-            try:
-                from src.image_cache import get_cached_image
-                path = get_cached_image(url)
-            except Exception:                              # noqa: BLE001
-                path = None
-        pm = QPixmap(path) if path else QPixmap()
-        if not pm.isNull():
-            self._photo.setText("")
-            self._photo.setScaledContents(True)
-            self._photo.setPixmap(pm)
-            from src.image_cache import credit_line
-            text = credit_line(row.get("image_attribution", ""),
-                               row.get("image_license", ""))
-            self._credit.setText(text or "")
-            self._credit.setVisible(bool(text))
-            return
-        self._photo.setPixmap(QPixmap())
-        self._photo.setText(icon)
-        self._credit.setVisible(False)
-        if url and url not in self._warmed and self._warm is not None:
-            self._warmed.add(url)
-            self._warm([(url, row.get("image_attribution", ""),
-                         row.get("image_license", ""))])
+        tile = Tile(f"animal:{row.get('id')}" if row else "",
+                    row.get("common_name") or "", "",
+                    row.get("image_url") or "",
+                    row.get("image_attribution") or "",
+                    row.get("image_license") or "", taxon=row.get("taxon")
+                    or "other_insect")
+        self._photo.show_tile(tile)
+        self._photo.setVisible(bool(row))
+        said = credit(tile)
+        self._credit.setText(f"Photograph {said}" if said else "")
+        self._credit.setVisible(bool(said))
 
     # ── The map ──────────────────────────────────────────────────────────────
 

@@ -14,23 +14,31 @@ map until the review closes; a click on a number, or in a crown or an outline,
 chooses its row (``scan_review_map``, ``html/map/14-scan-review.js``). A
 tree's kind, height and crown across, and a building's height, are said beside
 the list (``tree_details.TreeDetailsForm``) and written when it closes.
+
+**Since V5.13 (F457) it starts with your own yard**: what stands inside the
+outline under a heading of its own, the house by that name, then the rest with
+how far off each is. Nothing is chosen until a person chooses it, and it opens
+over the side panel, clear of the map it asks about.
 """
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import (
     QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLabel,
     QListWidget, QListWidgetItem, QVBoxLayout, QWidget,
 )
 
-from src import existing_trees, scan_review_map
-from src.sun_shade import describe_feature
+from src import existing_trees, scan_review_map, sun_shade, window_place
 
-INTRO = ("Each find is numbered on the map. Click a row, or a number on the "
-         "map, to ring it; untick what is not really there and it leaves "
-         "the map. Say what a tree is and how big, or how tall a building "
-         "is, below.")
+INTRO = ("Untick what is not really there. Click a row, or a number on the "
+         "map, to see which is which, and to say what a tree is or how tall "
+         "something stands.")
+
+#: The headings, when the yard has an outline.
+MINE = "In your yard"
+OTHERS = "Around it: their shade falls here, and 3D shows them"
 
 #: The height a person may give a building, metres.
 BUILDING_RANGE = (1.0, 60.0)
@@ -53,15 +61,17 @@ class _BuildingForm(QWidget):
 class ScanReview(QDialog):
     """The finds, numbered as on the map. ``run_js`` sends the map its calls
     (``MapWidget.run_js``); ``clicks`` is the map's click signal, read while
-    the review is open."""
+    the review is open; ``project`` says which of them are the yard's own."""
 
-    frame_requested = pyqtSignal(float, float)
-
-    def __init__(self, found: list, parent=None, *, run_js=None, clicks=None):
+    def __init__(self, found: list, parent=None, *, run_js=None, clicks=None,
+                 project=None):
         super().__init__(parent)
         self.setWindowTitle("What the scan found")
         self.setModal(False)
-        self._found = list(found)
+        mine, others, self._house = scan_review_map.in_order(found, project)
+        self._found = mine + others
+        self._middle = sun_shade.default_anchor(project, None) if mine else None
+        self._n_mine = len(mine)
         self._run_js = run_js or (lambda _js: None)
         self._clicks = clicks
         self._spots = [scan_review_map.spot(f, i + 1)
@@ -78,13 +88,22 @@ class ScanReview(QDialog):
         self.list = QListWidget()
         self.list.setAccessibleName("Buildings and trees the scan found")
         self.list.setMouseTracking(True)
+        # A tree that has a name has the longest row: it went on past the edge,
+        # with a bar to follow it (V5.13).
+        self.list.setWordWrap(True)
+        self.list.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         for i in range(len(self._found)):
+            if mine and i in (0, self._n_mine):
+                self._heading(OTHERS if i else MINE)
             item = QListWidgetItem(self._words(i))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked)
             item.setData(Qt.ItemDataRole.UserRole, i)
             self.list.addItem(item)
-        self.list.currentItemChanged.connect(self._chosen)
+        # The selection and not the current row: Qt makes the first row current
+        # as the list takes the focus, and the map went there.
+        self.list.itemSelectionChanged.connect(self._chosen)
         self.list.itemEntered.connect(self._pointed)
         self.list.viewportEntered.connect(self._unpointed)
         self.list.viewport().installEventFilter(self)
@@ -109,10 +128,20 @@ class ScanReview(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         lay.addWidget(buttons)
-        self.resize(460, 580)
+        window_place.fit(self, 460, 580)
+        window_place.over_panel(self)
         self._run_js(scan_review_map.show(self._spots))
         if clicks is not None:
             clicks.connect(self.choose_at)
+
+    def _heading(self, words: str) -> None:
+        item = QListWidgetItem(words)
+        item.setFlags(Qt.ItemFlag.NoItemFlags)
+        font = item.font()
+        font.setBold(True)
+        item.setFont(font)
+        item.setForeground(QBrush(QColor("#a5d6a7")))
+        self.list.addItem(item)
 
     # ── A find as it stands, answers and all ─────────────────────────────────
 
@@ -131,7 +160,18 @@ class ScanReview(QDialog):
         return props
 
     def _words(self, i) -> str:
-        return f"{i + 1}.  {describe_feature({'properties': self._props(i)})}"
+        feature, props = self._found[i], self._props(i)
+        if feature is self._house:
+            props = dict(props, label="Your house")
+        bits = [sun_shade.describe_feature({"properties": props})]
+        if i < self._n_mine:
+            area = None if self._is_tree(i) else scan_review_map.area_m2(feature)
+            if area:
+                bits.append(f"{area:.0f} m²")
+        elif self._middle:
+            bits.append(sun_shade.where_from(sun_shade.feature_centre(feature),
+                                             self._middle))
+        return f"{i + 1}.  {' · '.join(b for b in bits if b)}"
 
     def _spot(self, i):
         spot = self._spots[i]
@@ -147,17 +187,17 @@ class ScanReview(QDialog):
 
     # ── The list and the map ─────────────────────────────────────────────────
 
-    def _chosen(self, item, _previous=None):
-        i = None if item is None else item.data(Qt.ItemDataRole.UserRole)
-        spot = None if i is None else self._spot(i)
-        self._run_js(scan_review_map.ring(spot))
-        if spot is not None and not self._from_map:
-            self.frame_requested.emit(spot["lat"], spot["lng"])
+    def _chosen(self):
+        rows = self.list.selectedItems()
+        i = rows[0].data(Qt.ItemDataRole.UserRole) if rows else None
+        self._run_js(scan_review_map.ring(
+            None if i is None else self._spot(i), show=not self._from_map))
         self._show_details(i)
 
     def _pointed(self, item):
         i = item.data(Qt.ItemDataRole.UserRole)
-        self._run_js(scan_review_map.ring(self._spot(i), "hover"))
+        self._run_js(scan_review_map.ring(
+            None if i is None else self._spot(i), "hover"))
 
     def _unpointed(self):
         self._run_js(scan_review_map.ring(None, "hover"))
@@ -171,7 +211,7 @@ class ScanReview(QDialog):
     def _ticked(self, item):
         i = item.data(Qt.ItemDataRole.UserRole)
         hidden = item.checkState() != Qt.CheckState.Checked
-        if hidden == (i in self._unticked):
+        if i is None or hidden == (i in self._unticked):
             return                  # its words changed, not its tick
         (self._unticked.add if hidden else self._unticked.discard)(i)
         if self._spots[i] is not None:
@@ -249,6 +289,4 @@ class ScanReview(QDialog):
                     "height_m")]
 
     def unticked(self) -> list:
-        return [self._found[self.list.item(r).data(Qt.ItemDataRole.UserRole)]
-                for r in range(self.list.count())
-                if self.list.item(r).checkState() != Qt.CheckState.Checked]
+        return [self._found[i] for i in sorted(self._unticked)]

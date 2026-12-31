@@ -1499,9 +1499,25 @@
     295858943
    ],
    "colours": [
-    "yellow"
+    "cream",
+    "white"
    ],
-   "was": "estimated"
+   "was": "estimated",
+   "corrected": {
+    "made": "2026-12-27",
+    "was": {
+     "hex": "#f2c11e",
+     "colours": [
+      "yellow"
+     ]
+    },
+    "photos": [
+     286034378,
+     529068598,
+     615320735,
+     395605537
+    ]
+   }
   },
   "Echinacea angustifolia": {
    "made": "2026-10-19",
@@ -1963,10 +1979,33 @@
     42931793
    ],
    "colours": [
-    "pink",
-    "purple"
+    "purple",
+    "pink"
    ],
-   "was": "flora"
+   "was": "flora",
+   "hex": "#a886cb",
+   "corrected": {
+    "made": "2026-12-26",
+    "was": {
+     "hex": "#e58fb0",
+     "colours": [
+      "pink",
+      "purple"
+     ]
+    },
+    "photos": [
+     88154258,
+     314219601,
+     303362525,
+     461755754,
+     464441373,
+     541562662,
+     542581878,
+     542581883,
+     4194582,
+     93441711
+    ]
+   }
   },
   "Geranium richardsonii": {
    "made": "2026-10-19",
@@ -2291,11 +2330,28 @@
     55437782
    ],
    "colours": [
-    "red",
-    "purple",
-    "green"
+    "green",
+    "red"
    ],
-   "was": "flora"
+   "was": "flora",
+   "hex": "#adbd62",
+   "corrected": {
+    "made": "2026-12-27",
+    "was": {
+     "hex": "#d6453a",
+     "colours": [
+      "red",
+      "purple",
+      "green"
+     ]
+    },
+    "photos": [
+     20073995,
+     398504967,
+     395602527,
+     410702835
+    ]
+   }
   },
   "Hieracium umbellatum": {
    "made": "2026-10-19",
@@ -2617,10 +2673,27 @@
     391978271
    ],
    "colours": [
-    "red",
-    "yellow"
+    "yellow",
+    "red"
    ],
-   "was": "flora"
+   "was": "flora",
+   "hex": "#d2be2c",
+   "corrected": {
+    "made": "2026-12-27",
+    "was": {
+     "hex": "#d6453a",
+     "colours": [
+      "red",
+      "yellow"
+     ]
+    },
+    "photos": [
+     214352465,
+     249312756,
+     677166766,
+     718294007
+    ]
+   }
   },
   "Lupinus argenteus": {
    "made": "2026-10-19",
@@ -3651,7 +3724,29 @@
     "pink",
     "purple"
    ],
-   "was": "flora"
+   "was": "flora",
+   "hex": "#c855c0",
+   "corrected": {
+    "made": "2026-12-26",
+    "was": {
+     "hex": "#e58fb0",
+     "colours": [
+      "pink",
+      "purple"
+     ]
+    },
+    "photos": [
+     197377759,
+     46351011,
+     282364683,
+     366706943,
+     135652978,
+     78311234,
+     38438030,
+     142754868,
+     201779383
+    ]
+   }
   },
   "Prosartes trachycarpa": {
    "made": "2026-10-19",
@@ -5032,7 +5127,7 @@
    ],
    "was": "estimated"
   },
-  "Viburnum opulus": {
+  "Viburnum opulus var. americanum": {
    "made": "2026-10-19",
    "observations": [
     194779148,
@@ -5135,10 +5230,26 @@
     307788370
    ],
    "colours": [
-    "pink",
-    "cream"
+    "white",
+    "pink"
    ],
-   "was": "estimated"
+   "was": "estimated",
+   "corrected": {
+    "made": "2026-12-27",
+    "was": {
+     "hex": "#e58fb0",
+     "colours": [
+      "pink",
+      "cream"
+     ]
+    },
+    "photos": [
+     428354065,
+     520469500,
+     452363438,
+     505738521
+    ]
+   }
   },
   "Yucca glauca": {
    "made": "2026-10-19",

@@ -64,8 +64,7 @@ class FeedbackDialog(QDialog):
         root.setSpacing(8)
 
         intro = QLabel(
-            "Anything you noticed is worth sending — including the things that "
-            "are just confusing, and the things that worked.")
+            "Anything helps: what confused you, what broke, what worked.")
         intro.setWordWrap(True)
         intro.setStyleSheet("color: #90a4ae; font-size: 12px;")
         root.addWidget(intro)
@@ -97,8 +96,8 @@ class FeedbackDialog(QDialog):
         self._attach = QCheckBox("Include my setup details")
         self._attach.setChecked(True)
         self._attach.setToolTip(
-            "The version and operating system — what makes a report reproducible.\n"
-            "Nothing about your design, your address or your site is included.")
+            "The version and operating system, shown below. Nothing about your "
+            "design, address or yard.")
         self._attach.stateChanged.connect(self._sync_diag)
         root.addWidget(self._attach)
 

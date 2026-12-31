@@ -35,6 +35,12 @@ list for the screens the simple app keeps, with file and line.
 
 These add to `UI_PRINCIPLES.md`'s checklist; they do not replace it.
 
+0. **Few of them** (the owner, V5.28: "text heavy to the point people turn
+   away"). What to do next comes first, then the answer for this yard, then
+   what could hurt someone or waste money, then why, then where it came from.
+   A menu hint is at most 15 words, a pop-up 25, an ⓘ 40, a page on arrival
+   150, and nothing is said twice (`tests/test_word_limits.py`). No long dash:
+   a full stop or a comma.
 1. **The reader's words, not the data's.** "Plants that feed the most
    caterpillars", not "keystone species". The data's word may follow in
    Advanced.
@@ -83,6 +89,7 @@ These add to `UI_PRINCIPLES.md`'s checklist; they do not replace it.
 | Poisonous | **poisonous to pets / to people if eaten** | toxicity | pet friendly, pet safe (they promise too much, R10) |
 | The first two years | **the first two summers**, *getting it started* | establishment | — |
 | Early plants that fade | **fills in first, then gives way** | early successional | **pioneer**, colonizer (`review.md`) |
+| Trees that outgrow the rest late on (V5.04) | **slow trees** | | **climax** |
 | The habitat score | — (the overview has no 0–100 number, O1) | Habitat score | Habitat Value Score in simple text |
 | A natural region | **the Edmonton region** | ecoregion, natural subregion | — |
 | The middle of the moisture scale | **medium moisture** (neither dry nor wet; the Water filter's *Medium*) | — | mesic (the owner, V3.37: "not understandable to many") |

@@ -48,10 +48,10 @@ class TestTotals(unittest.TestCase):
 
 class TestEstimatedSplit(unittest.TestCase):
     def setUp(self):
-        # Edmonton-ish monthly normal totals.
-        self.rain = {"monthly_mm": [22.5, 13.8, 16.1, 26.5, 49.3, 87.1,
-                                    91.7, 69.0, 43.4, 21.0, 16.8, 14.5],
-                     "annual_mm": 471.7}
+        # Edmonton's monthly normals (the pack's, V5.24).
+        self.rain = {"monthly_mm": [21.7, 12.0, 15.8, 28.8, 46.1, 77.5,
+                                    93.8, 61.9, 43.5, 21.7, 18.0, 15.0],
+                     "annual_mm": 455.7}
 
     def test_adds_split_keys_and_conserves_total(self):
         out = ps.add_estimated_split(self.rain)

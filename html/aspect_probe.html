@@ -84,7 +84,7 @@ const out = document.getElementById('out');
 
 function step() {
   const w = document.getElementById('v').contentWindow;
-  if (!w || typeof w.permaSetScene !== 'function'
+  if (!w || w.document.readyState !== 'complete' || typeof w.permaSetScene !== 'function'
       || typeof w.permaMeasure !== 'function') { setTimeout(step, 250); return; }
   // Wait for the GLB registry before the first measurement, so the numbers
   // describe the assets that actually ship (the procedural fallback is measured

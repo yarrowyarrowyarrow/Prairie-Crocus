@@ -234,6 +234,17 @@ class TestDownloadAsset(unittest.TestCase):
         self.assertFalse(os.path.exists(self.dest))
         self.assertFalse(os.path.exists(self.dest + ".part"))
 
+    def test_a_download_cut_short_is_not_kept(self):
+        """V4.32: 1,000 bytes of a declared 1,000,000 were kept and would have
+        been opened as the installer."""
+        def opener(_req, timeout=0):
+            return _FakeResponse([b"abc"], total=6)
+
+        with self.assertRaises(ghr.IncompleteDownload):
+            ghr.download_asset(self.asset, self.dest, opener=opener)
+        self.assertFalse(os.path.exists(self.dest))
+        self.assertFalse(os.path.exists(self.dest + ".part"))
+
     def test_error_removes_partial(self):
         class Boom(Exception):
             pass

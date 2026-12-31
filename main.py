@@ -82,6 +82,10 @@ def main():
     app.setApplicationVersion("1.0.0")
     app.setOrganizationName("PermaDesign")
 
+    # What the 3D view's browser may keep between launches (V4.86, F396).
+    from src import viewer_profile
+    viewer_profile.install(app)
+
     # One ring that follows keyboard focus in every window, the start screen
     # included (F195, V3.02): the panels' own stylesheets remove Qt's.
     # V3.05: an exception escaping a button's code is logged and reported,
@@ -116,7 +120,19 @@ def main():
     # dialog already has the map loading behind it. Nothing is shown until a
     # door is picked.
     built: dict = {}
-    QTimer.singleShot(0, lambda: built.setdefault("window", MainWindow()))
+
+    def the_window():
+        """The main window, made once, whichever of its two callers comes first."""
+        if "window" not in built:
+            built["window"] = MainWindow()
+            # Where it was left, and on a screen it fits (V5.05, F412).
+            from src import window_place
+            window_place.install(built["window"])
+            # The 3D view of somebody who uses it is begun before they ask (V4.88, F397).
+            from src import scene3d_early_flow
+            scene3d_early_flow.install(built["window"], app)
+        return built["window"]
+    QTimer.singleShot(0, the_window)
     # The graphics choice this launch runs with works once it has run a while
     # (V3.84), counted from here: the window and its web pages start behind
     # the start screen, whose own event loop runs this timer.
@@ -133,7 +149,7 @@ def main():
         QTimer.singleShot(0, app.quit)
         sys.exit(app.exec())
 
-    window = built.get("window") or MainWindow()
+    window = the_window()
     # V2.43 — the Learn door does not open the design app. Its surfaces are
     # standalone windows (a walkable landscape, the Field Guide, the lessons),
     # and *not showing the map and the six side tabs* is the whole of the

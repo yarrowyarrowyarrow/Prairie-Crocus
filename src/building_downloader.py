@@ -10,7 +10,7 @@ later design in that area imports its buildings straight from disk (offline).
 
 The download loop (:func:`download_region`) is a pure function with the network
 fetch injectable, so it is unit-testable headlessly. ``BuildingDownloadWorker``
-is the thin Qt/QThread wrapper (defined only when PyQt6 is importable), with the
+is the thin Qt wrapper (defined only when PyQt6 is importable), with the
 same ``progress``/``finished``/``error`` signals + ``cancel()`` as
 ``EdmontonDownloadWorker`` so the site-panel download UI wires up identically.
 """
@@ -154,10 +154,10 @@ if _HAVE_QT:
             super().__init__()
             self._bbox = region_bbox
             self._region_name = region_name
-            self._cancel = False
+            self.cancelled = False
 
         def cancel(self) -> None:
-            self._cancel = True
+            self.cancelled = True
 
         def run(self) -> None:
             store = BuildingStore()
@@ -166,13 +166,13 @@ if _HAVE_QT:
             def _progress(total_new, done, total):
                 self.progress.emit(
                     total_new, done,
-                    f"Tile {done}/{total} — {total_new:,} buildings stored…")
+                    f"Tile {done}/{total}. {total_new:,} buildings stored…")
 
             try:
                 total = download_region(
                     self._bbox, store,
                     on_progress=_progress,
-                    should_cancel=lambda: self._cancel,
+                    should_cancel=lambda: self.cancelled,
                     region_name=self._region_name)
             except DownloadFailed as exc:
                 self.error.emit(str(exc))
@@ -180,6 +180,6 @@ if _HAVE_QT:
             except Exception as exc:  # noqa: BLE001 — never crash the thread
                 self.error.emit(f"Building download failed: {exc}")
                 return
-            if self._cancel:
+            if self.cancelled:
                 return                        # partial cache; has_data() stays False
             self.finished.emit(total)

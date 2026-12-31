@@ -30,11 +30,23 @@ lives — into a small coverage grid over the scene's own bounds, which the
 viewer uploads as one shared texture and samples by world position. One
 uniform, no per-instance attribute, and it works identically for the baked and
 the procedural plant paths.
+
+**It had never been drawn (V5.13, F438).** The bands come as polygons, each a
+list of rings; this read each polygon as one ring, which failed on the first of
+them, and ``scene_contract._wind_block`` turns a failure into no wind at all. So
+from V2.33 on every design with a tree or a shrub in it, which is every planned
+one, swayed in the viewer's made-up diagonal, and only an empty yard had its
+real wind. The tests all had empty yards. (Behind it stood a second fault: the
+scene's projector takes latitude first, and was given longitude.)
 """
 
 from __future__ import annotations
 
 from typing import Optional
+
+from src.log import get_logger
+
+_log = get_logger("wind_scene")
 
 # Grid resolution over the scene bounds. A yard is tens of metres and a shelter
 # band is metres wide, so this is roughly a 0.5–1 m cell — finer than the eye
@@ -48,6 +60,9 @@ SHELTER_ROWS = 64
 # direction (P9). 50% porosity gives ~50-70% reduction at 5H downwind in the
 # literature; the strongest band lands near the low end of that.
 _BAND_KEEP = {"strong": 0.35, "moderate": 0.60, "weak": 0.82}
+
+#: The last few yards' grids, by what they were worked out from.
+_GRIDS: dict = {}
 
 _SEASON_OF = {12: "winter", 1: "winter", 2: "winter",
               3: "spring", 4: "spring", 5: "spring",
@@ -122,50 +137,59 @@ def _rose_for(project: dict, month: int, get_rose=None):
 
 
 def _shelter_grid(project, from_deg, year, bounds, origin, get_plant=None):
-    """Rasterise the merged lee bands into a 0–255 coverage grid, or None."""
+    """The merged lee bands as a 0–255 coverage grid, or None. A failure here
+    is a yard with no shelter in it, never one with no wind (V5.13)."""
     try:
-        from shapely.geometry import Point, Polygon        # noqa: PLC0415
-        from src.wind_shadow import casters_from_project, merged_shelter
+        return _grid(project, from_deg, year, bounds, origin, get_plant)
     except Exception:                                      # noqa: BLE001
+        _log.warning("the shelter grid failed", exc_info=True)
         return None
+
+
+def _grid(project, from_deg, year, bounds, origin, get_plant):
+    try:
+        import numpy as np                                 # noqa: PLC0415
+        import shapely                                     # noqa: PLC0415
+    except ImportError:
+        return None
+    from src.wind_shadow import casters_from_project, merged_shelter
     casters = casters_from_project(project, year=year, get_plant=get_plant)
     if not casters:
         return None
-    merged = merged_shelter(casters, from_deg)
-    bands = merged.get("bands") or []
-    if not bands:
-        return None
-    # merged_shelter hands back lat/lng rings (it feeds a Leaflet overlay);
-    # the scene is local metres about `origin`, so project them back.
-    shapes = []
-    for band in bands:
-        keep = _BAND_KEEP.get(band.get("strength"), 0.8)
-        for ring in band.get("rings") or []:
-            pts = [origin.to_xy(lng, lat) for lat, lng in ring]
-            if len(pts) >= 3:
-                poly = Polygon(pts)
-                if poly.is_valid and not poly.is_empty:
-                    shapes.append((poly, keep))
-    if not shapes:
-        return None
     x0, y0 = bounds["min_x"], bounds["min_y"]
-    dx = (bounds["max_x"] - x0) / SHELTER_COLS
-    dy = (bounds["max_y"] - y0) / SHELTER_ROWS
-    cells = []
-    for r in range(SHELTER_ROWS):
-        cy = y0 + (r + 0.5) * dy
-        for c in range(SHELTER_COLS):
-            pt = Point(x0 + (c + 0.5) * dx, cy)
-            keep = 1.0
-            for poly, k in shapes:
-                if k < keep and poly.contains(pt):
-                    keep = k
-            cells.append(int(round(keep * 255)))
-    return {"cols": SHELTER_COLS, "rows": SHELTER_ROWS,
+    # The same yard under the same wind is the same grid: a drag along the
+    # Season slider asks for it at every tick.
+    key = (repr(casters), from_deg, tuple(sorted(bounds.items())),
+           origin.to_latlng(0.0, 0.0))
+    if key in _GRIDS:
+        return dict(_GRIDS[key])
+    xs = x0 + (np.arange(SHELTER_COLS) + 0.5) * (
+        (bounds["max_x"] - x0) / SHELTER_COLS)
+    ys = y0 + (np.arange(SHELTER_ROWS) + 0.5) * (
+        (bounds["max_y"] - y0) / SHELTER_ROWS)
+    east, north = np.meshgrid(xs, ys)
+    keep = np.ones(east.shape)
+    # merged_shelter hands back lat/lng (it feeds a Leaflet overlay); the scene
+    # is local metres about `origin`, so its polygons are projected back.
+    for band in merged_shelter(casters, from_deg).get("bands") or []:
+        share = _BAND_KEEP.get(band.get("strength"), 0.8)
+        for rings in band.get("rings") or []:
+            outline, *holes = [[origin.to_xy(lat, lng) for lat, lng in ring]
+                               for ring in rings]
+            inside = shapely.contains_xy(
+                shapely.Polygon(outline, holes).buffer(0), east, north)
+            keep[inside] = np.minimum(keep[inside], share)
+    if keep.min() >= 1.0:
+        return None
+    grid = {"cols": SHELTER_COLS, "rows": SHELTER_ROWS,
             "min_x": round(x0, 2), "min_y": round(y0, 2),
             "max_x": round(bounds["max_x"], 2),
             "max_y": round(bounds["max_y"], 2),
-            "keep": cells}
+            "keep": [int(v) for v in np.rint(keep * 255).ravel()]}
+    while len(_GRIDS) >= 8:
+        _GRIDS.pop(next(iter(_GRIDS)), None)
+    _GRIDS[key] = grid
+    return dict(grid)
 
 
 def wind_block(project: dict, *, month: int = 7, year: int = 0,

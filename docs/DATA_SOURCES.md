@@ -98,13 +98,22 @@ BEE_ACCEPT_LICENSES = {cc0, cc-by}                    # stricter, no ShareAlike
 NonCommercial, NoDerivatives and all-rights-reserved photos are **skipped**, not
 downgraded or used anyway.
 
+Since V3.35 a plant has up to six, chosen among iNaturalist's by a person or by a
+session that looked at each (`scripts/picks_from_model_review.py`; the last 51
+plants in V5.24, [each with its photographer](plans/V5.24/photographs.md)). Their
+owners may take a photograph down at any time: `scripts/photos_still_up.py` asks
+about every address and names those that are gone.
+
 **What we owe:** attribution. CC BY and CC BY-SA both require the photographer be
 credited wherever the photo appears. Every photo carries an `attribution` string
 verbatim from iNaturalist, and it is rendered by one shared formatter —
-`src/image_cache.py:credit_line` — at every call site
-(`plant_list_view.py`, `analysis_panel.py`, `scene_dossier.py`). The formatter
-exists precisely because three call sites once built that string separately and
-one of them dropped the licence.
+`src/image_cache.py:credit_line` — under a photograph shown on its own (a plant's
+page, the 3D card, a shared page, the website), or in its short form,
+`src/photo_tiles.py:credit` ("© the photographer, CC BY"), where many share a
+page. Such a page ends in one *Photo credits* that names every photograph on it:
+the Design tab's since V5.03, and the plant list, the community list and a
+community's page since V5.10. The formatter exists precisely because three call
+sites once built that string separately and one of them dropped the licence.
 
 **Enforced, not just intended:** `src/data_quality.py` fails validation if any
 non-CC0 photo has an empty attribution — for plant photos
@@ -255,15 +264,16 @@ A draft is in [`FNA_PERMISSION_LETTER.md`](FNA_PERMISSION_LETTER.md).
 | Data | Source | Terms |
 |---|---|---|
 | Species list, habitat and culture data | Native-plant references for Alberta and the prairie provinces (see [`REFERENCES.md`](REFERENCES.md)); compiled for this project | ours |
-| Toxicity / pet-and-child safety | `scripts/apply_safety_tags.py`, each record carrying its own `safety_source` string | ours, sourced per record |
+| Toxicity / pet-and-child safety, and thorns | `scripts/apply_safety_tags.py`, each record carrying its own `safety_source` string, with the address for what V5.24 added; [every plant looked up](plans/V5.24/poison-and-thorns.md) | ours, sourced per record |
 | Hardiness zones | Natural Resources Canada plant hardiness data | Government of Canada |
 | Soil | Gridded Soil Landscapes of Canada (AAFC); SoilGrids v2.0 (ISRIC, `rest.isric.org`) | GoC open data; ISRIC CC BY 4.0 |
-| Elevation / terrain | Open-Meteo elevation API (Copernicus DEM 30 m) | Copernicus free and open |
+| Elevation / terrain | In Edmonton the City's LiDAR survey of June 2025, its bare ground (0.2 m tiles, `src/city_ground.py`): the Slope page since V4.38; the downspouts' water, Plan My Yard's wet and dry ground and the 3D's ground since V5.13 (F386). Where that does not answer, or flew a yard while it was dug up for building, the City's older 0.5 m contours (`src/terrain.py`). Elsewhere Open-Meteo's elevation API (Copernicus DEM 30 m) | Open Government Licence – City of Edmonton; Copernicus free and open |
 | Building footprints & existing trees | OpenStreetMap: its map tiles from OpenFreeMap (`src/vector_tiles.py`, first for *Scan this area* since V3.95), via Overpass (`src/osm_features.py`), and the offline pack (`src/building_downloader.py`) | **ODbL — share-alike applies to the data**, credited on the map |
-| Heights of buildings and trees, tree crowns, roofs no map has (*Scan this area*, V3.95) | The City of Edmonton's LiDAR survey of June 2025 (Full Feature and Bare Earth, 0.2 m GeoTIFF tiles), read a yard at a time (`src/city_lidar.py`, `src/lidar_features.py`, `scripts/build_lidar_index.py`) | City of Edmonton Open Data Licence |
-| City trees' names, and evergreen or not (*Scan this area*, V3.95) | The City of Edmonton's tree inventory (`eecg-fc54`) and tree canopy map (`kz6v-4ubf`), asked for the yard's box (`src/city_trees.py`) | City of Edmonton Open Data Licence |
+| Heights of buildings and trees, tree crowns, roofs no map has (*Scan this area*, V3.95) | The City of Edmonton's LiDAR survey of June 2025 (Full Feature and Bare Earth, 0.2 m GeoTIFF tiles), read a yard at a time (`src/city_lidar.py`, `src/lidar_features.py`, `scripts/build_lidar_index.py`) | [Open Government Licence – City of Edmonton](https://data.edmonton.ca/stories/s/Open-Government-Licence-Edmonton/msh8-if28/), version 1.0 (this table called it the *Open Data Licence* until V5.13) |
+| City trees' names, and evergreen or not (*Scan this area*, V3.95) | The City of Edmonton's tree inventory (`eecg-fc54`) and tree canopy map (`kz6v-4ubf`), asked for the yard's box (`src/city_trees.py`) | Open Government Licence – City of Edmonton |
 | Trees outside the City's survey | High Resolution Canopy Height Maps by Meta and WRI (`src/canopy_tiff.py`) | CC BY 4.0 |
-| Geocoding | Nominatim (OpenStreetMap) | ODbL; usage policy requires a descriptive User-Agent |
+| **Every address in Edmonton** (F453, V5.13): 348,417 on 2,920 streets, each with its point to the metre, in `data/regions/edmonton/addresses.txt.gz` (0.75 MB). Searched on the person's own computer (`src/address_book.py`) | The City of Edmonton's *Parcel Addresses* (`ut27-nrpn`, which the City updates weekly), written by `python scripts/build_address_list.py edmonton`; taken 28 December 2026. Run it again before a release that has been long in coming: a house newer than the list falls through to OpenStreetMap, as before | Open Government Licence – City of Edmonton: *Contains information licensed under the Open Government Licence – City of Edmonton*, which the app says in *Where This Data Came From* |
+| Geocoding, for an address the region pack's own list does not have | Nominatim (OpenStreetMap) | ODbL; usage policy requires a descriptive User-Agent |
 | Climate and wind | [Open-Meteo](https://open-meteo.com/) (ERA5-Land archive + forecast) | free for non-commercial use, CC BY 4.0 |
 | Map tiles | OpenStreetMap + CARTO; Esri and Mapbox satellite layers | attributed in the Leaflet control (`html/map/01-core.js`, `05-features.js`) |
 | Fauna records and plant↔fauna links | Compiled for this project from published host-plant and pollinator literature | ours |

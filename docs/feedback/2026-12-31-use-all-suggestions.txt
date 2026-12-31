@@ -1,0 +1,44 @@
+The owner, 31 December 2026
+===========================
+Word for word, the first message:
+
+"Reduce the verbosity of the whole app page by page and tab by tab. And do a review of what sounds inhuman or is overly text
+heavy to the point people turn away not reading it. in such instances what is to be prioritized. Lay it out and I will choose
+what to reduce or rephrase."
+
+They were given a page of 51 items, most with the words as they stood beside a shorter version, each to be answered with
+"Use the new", "Keep the old" or "My way", or all at once by saying "use all my suggestions" in chat. Word for word, the
+second message:
+
+"Use all suggestions"
+
+What that says yes to: the 49 items the page suggested. Two were left on the page as theirs to choose and were not
+suggested, so they are not done: leaving the lessons long, and printing a short version by default.
+
+The privacy words
+-----------------
+One item was the privacy words, which are the owner's promise. What the page showed, word for word:
+
+    Your design stays on your computer. There is no account and no analytics. To look things up, the app sends:
+    - The address you type or yard you click -> OpenStreetMap
+    - Your yard's pin -> Open-Meteo and SoilGrids, for climate, wind and soil
+    - A box around your yard -> ... (every service listed, as now)
+
+and why: "A promise, so nothing is dropped. It becomes a list that opens with the answer people want."
+
+The lines from "every service listed, as now" on were not shown in full. The session wrote them from the words approved on
+26 and 27 December, with every service and what it is sent kept, and showed the owner the whole in its reply. So the words:
+
+**What leaves your computer.** Your design stays on your computer. There is no account and no analytics. To look things up, the app sends:
+
+- The address you type or yard you click → OpenStreetMap
+- Your yard's pin → Open-Meteo and SoilGrids, for climate, wind and soil
+- A box around your yard → the City of Edmonton, Natural Resources Canada or Open-Meteo, for the height of its ground
+- **Scan this area**, the same box → OpenFreeMap (or Overpass, when that does not answer), and Meta's canopy map and Esri's satellite photos where the City has no survey
+- The part of the map on screen → the map's tile servers
+- Which photographs you are shown → iNaturalist's photo store
+- **Check for Updates** → GitHub, for the newest version
+
+Nothing else is sent, and feedback goes only when you send it. A photograph you add has its location removed.
+
+The plan is docs/plans/V5.28-say-it-shorter.md.

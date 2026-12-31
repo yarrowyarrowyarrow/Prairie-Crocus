@@ -11,8 +11,8 @@ tests all share one definition of:
     maturity heuristic so long-lived canopy species read as climax even when
     untagged — the feature works on today's data, and an explicit ``climax`` tag
     (added later by the dataset workflow) is honoured the moment it appears;
-  * the **presence factor** (0..1 opacity) that fades pioneers *out* and climax
-    species *in* as the design matures;
+  * the **presence factor** (0..1 opacity) that fades the short-lived pioneers
+    *out* and climax species *in* as the design matures;
   * the dynamic **time horizon** — the slider extends to the longest
     ``years_to_maturity`` in the design so slow trees actually reach full size.
 
@@ -30,6 +30,15 @@ TIMELINE_CAP_YEARS = 60
 # (kept in step with the controller's own default so estimates don't drift).
 _DEFAULT_YTM = {"tree": 15, "shrub": 5, "herb": 2, "groundcover": 1,
                 "vine": 2, "root": 2}
+
+
+#: An untagged tree that takes this long to grow, and does not grow fast, is one
+#: of those a woodland ends as.
+_CLIMAX_YEARS = 15
+#: A climax species has come up through the others by this summer at the latest,
+#: however long it then goes on growing (V4.99: a spruce's hundred years, taken
+#: for this, left it a ghost on the map for all of its first twenty).
+_CLIMAX_UP_BY = 20
 
 
 def years_to_maturity(plant: dict) -> int:
@@ -50,10 +59,13 @@ def restoration_stage(year: int) -> str:
         # (V3.19, WD-6; docs/homeowner/09-words.md).
         return "First wildflowers"
     if year <= 4:
-        return "Forb–grass matrix"
+        # Was "Forb–grass matrix", and the last "Climax / canopy", until the
+        # owner asked for plainer names (V5.04). Not "Full grown": Over time
+        # draws the trees at year ten well short of an outline it calls that.
+        return "Flowers and grasses fill in"
     if year <= 9:
         return "Shrubs establishing"
-    return "Climax / canopy"
+    return "Grown in"
 
 
 def year_label(year: int) -> str:
@@ -67,9 +79,10 @@ def successional_role(plant: dict) -> str:
     """Return ``'pioneer'`` / ``'climax'`` / ``'mid'`` for a plant record.
 
     Reads the ``permaculture_uses`` comma-blob first (``early_successional`` /
-    ``pioneer`` → pioneer, ``climax`` → climax). Untagged long-lived woody
-    species fall back to climax via a maturity heuristic so the timeline does
-    something sensible on today's (mostly untagged) data."""
+    ``pioneer`` → pioneer, ``climax`` → climax). Untagged slow trees fall back
+    to climax so the timeline does something sensible on today's (mostly
+    untagged) data. A fast one is neither (V4.99: with trees at their real pace
+    every tree takes long, and a cottonwood is no climax species for it)."""
     uses = (plant.get("permaculture_uses") or "").lower()
     tags = {t.strip() for t in uses.split(",") if t.strip()}
     if "early_successional" in tags or "pioneer" in tags:
@@ -77,13 +90,39 @@ def successional_role(plant: dict) -> str:
     if "climax" in tags:
         return "climax"
     ptype = (plant.get("plant_type") or "").lower()
-    if ptype == "tree" and years_to_maturity(plant) >= 15:
+    fast = (plant.get("growth_rate") or "").strip().lower() == "fast"
+    if (ptype == "tree" and not fast
+            and years_to_maturity(plant) >= _CLIMAX_YEARS):
         return "climax"
     return "mid"
 
 
+def lives_briefly(plant: dict) -> bool:
+    """Whether the plant's own record says it lives a year or two.
+
+    The record's word and nothing else: the USDA's "short" is one herb beside
+    another and has no years to it (Pearly Everlasting has it, and spreads)."""
+    return ((plant.get("perennial_or_annual") or "").strip().lower()
+            in ("annual", "biennial"))
+
+
+def presence_role(plant: dict) -> str:
+    """The role :func:`presence_factor` is asked with.
+
+    :func:`successional_role`, but **a pioneer fades only where it lives
+    briefly** (V5.13, F492). A fireweed, a goldenrod, a silverberry comes up
+    first and then stays: its roots go on for decades, and what ends it is
+    shade, which the shade model says by itself. Until then the fifth summer
+    told people that their Fireweed had "lived out its years"."""
+    role = successional_role(plant)
+    if role == "pioneer" and not lives_briefly(plant):
+        return "mid"
+    return role
+
+
 def presence_factor(role: str, year: int, ytm: int) -> float:
-    """Opacity 0..1 expressing how *present* a species is at ``year``.
+    """Opacity 0..1 expressing how *present* a species is at ``year``
+    (``role`` as :func:`presence_role` gives it).
 
     ``pioneer`` species hold full presence through their early window then fade
     to a faint remnant; ``climax`` species start faint and rise toward full by
@@ -92,10 +131,9 @@ def presence_factor(role: str, year: int, ytm: int) -> float:
     if year <= 0:
         return 1.0
     if role == "pioneer":
-        # Pioneers hold while establishing, then fade as later layers close in.
-        # The fade is scaled to the species' own lifecycle: short-lived forbs
-        # fade within a few years; long-lived pioneer trees (lodgepole, aspen)
-        # persist for decades rather than vanishing at full canopy size.
+        # An annual or a biennial (presence_role) seeds itself while there is
+        # open ground, and there is less of it as the others fill in: whole
+        # through the first four summers, a remnant by the eighth.
         m = max(1, int(ytm or 2))
         hold = max(4, 2 * m)   # full presence through ~2× maturity
         tail = max(8, 4 * m)   # faded to a remnant by ~4× maturity
@@ -105,7 +143,7 @@ def presence_factor(role: str, year: int, ytm: int) -> float:
             return 0.2
         return 1.0 - 0.8 * (year - hold) / (tail - hold)
     if role == "climax":
-        m = max(1, int(ytm or 15))
+        m = max(1, min(_CLIMAX_UP_BY, int(ytm or 15)))
         return max(0.2, min(1.0, year / m))
     return 1.0
 

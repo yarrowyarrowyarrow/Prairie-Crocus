@@ -47,12 +47,23 @@
 <title>Prairie Crocus 3D</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3f2; }
+  /* The overlays share the app's dark surface (V4.03, F308's part): a white
+     box on a pale sky read as a hole in the picture. The summary keeps every
+     word, losses included (V3.43: what died is not hidden behind a click);
+     it stops short of the roster and an open card, and wraps instead. */
   #hud {
     position: absolute; top: 10px; left: 10px; z-index: 5;
-    font-family: system-ui, sans-serif; font-size: 13px; color: #1b3a26;
-    background: rgba(255,255,255,.82); border-radius: 8px; padding: 7px 12px;
-    pointer-events: none; line-height: 1.45;
+    font-family: system-ui, sans-serif; font-size: 13px; color: #eef4ec;
+    background: rgba(18,28,20,.86); border: 1px solid #3a5a3a;
+    border-radius: 16px; padding: 6px 14px; box-sizing: border-box;
+    max-width: calc(100% - 20px); pointer-events: none; line-height: 1.45;
   }
+  /* Clear of the roster while it shows (264 px wide with its padding, 10 px
+     in) and of an open card (360 px, 12 px in), with 10 px between. Until
+     V4.04 it kept clear of the roster always: beside the map, where the
+     picture can be 446 px, that left the summary 150 px and five lines. */
+  body.roster-open #hud { max-width: calc(100% - 296px); }
+  body.card-open #hud { max-width: calc(100% - 394px); }
   #offline {
     position: absolute; inset: 0; display: none; z-index: 10;
     align-items: center; justify-content: center; text-align: center;
@@ -60,19 +71,42 @@
   }
   #offline-msg { max-width: 34em; line-height: 1.5; padding: 0 16px; }
   /* V3.84 (F267): the next way to draw, on the error screen. */
-  #offline .gfx-ask, #gfx-note button {
+  #offline .gfx-ask {
     font: 14px system-ui, sans-serif; padding: 7px 14px; margin: 4px;
     border-radius: 6px; border: 1px solid #5d4037; background: #fff;
     color: #3e2723; cursor: pointer;
   }
-  #offline .gfx-ask:focus, #gfx-note button:focus { outline: 3px solid #2e7d32; }
+  #offline .gfx-ask:focus { outline: 3px solid #2e7d32; }
+  /* Along the bottom (V4.03): a column in the corner, the graphics note over
+     the creature-speed chips, and the mode's hint centred in what is left.
+     They overlapped, both placed at the corner, whenever the note showed. */
+  #bottom-row {
+    position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 7;
+    display: flex; flex-wrap: wrap-reverse; align-items: flex-start;
+    gap: 6px 10px; pointer-events: none;
+  }
+  /* Where the two do not fit side by side, the hint goes up a line (the
+     wrap is reversed, so the first line is the bottom one). */
+  body.card-open #bottom-row { right: 384px; }
+  #corner {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    max-width: 100%; pointer-events: none;
+  }
+  #corner > * { pointer-events: auto; }
   /* How it is being drawn, when that is worth saying (28-adapt.js). */
   #gfx-note {
-    position: absolute; left: 10px; bottom: 10px; z-index: 6; display: none;
-    max-width: 30em; font: 13px/1.45 system-ui, sans-serif; color: #1b3a26;
-    background: rgba(255,255,255,.9); border-radius: 8px; padding: 7px 12px;
+    display: none; max-width: 30em; box-sizing: border-box;
+    font: 13px/1.45 system-ui, sans-serif; color: #eef4ec;
+    background: rgba(18,28,20,.86); border: 1px solid #3a5a3a;
+    border-radius: 8px; padding: 7px 12px;
   }
-  #gfx-note button { font-size: 13px; padding: 3px 10px; margin: 6px 0 0 0; }
+  #gfx-note button {
+    font: 13px system-ui, sans-serif; padding: 3px 10px; margin: 6px 0 0 0;
+    border-radius: 6px; border: 1px solid #5f8a5a; min-height: 24px;
+    background: rgba(90,140,70,.22); color: #eef4ec; cursor: pointer;
+  }
+  #gfx-note button:hover { background: rgba(90,140,70,.38); }
+  #gfx-note button:focus { outline: 3px solid #b6dfa6; }
   #plant-tip {
     position: absolute; z-index: 6; display: none; pointer-events: none;
     font-family: system-ui, sans-serif; font-size: 12.5px; color: #eafaea;
@@ -91,10 +125,10 @@
       linear-gradient(rgba(70,110,255,.06), rgba(150,70,210,.08));
   }
   #bee-hint {
-    position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-    z-index: 7; display: none; pointer-events: none;
-    font-family: system-ui, sans-serif; font-size: 12.5px; color: #f3e9ff;
-    background: rgba(30,12,60,.80); border: 1px solid #6a4ea0;
+    margin: 0 auto; flex: 0 1 auto; min-width: min(260px, 100%); max-width: 46em;
+    box-sizing: border-box; display: none; pointer-events: none;
+    font-family: system-ui, sans-serif; font-size: 12.5px; color: #eef4ec;
+    background: rgba(18,28,20,.86); border: 1px solid #3a5a3a;
     border-radius: 8px; padding: 6px 12px; line-height: 1.4; text-align: center;
   }
   /* "Who lives here" roster (V2.13): the wildlife the design's plants support,
@@ -117,7 +151,7 @@
      can actually look at one. Bottom-left, clear of the roster (top-right) and
      the bee hint (bottom-centre). Shown only while there are creatures. */
   #wild-speed {
-    position: absolute; left: 10px; bottom: 10px; z-index: 7; display: none;
+    display: none;
     font-family: system-ui, sans-serif; font-size: 12px; color: #eef4ec;
     background: rgba(18,28,20,.86); border: 1px solid #3a5a3a;
     border-radius: 8px; padding: 5px 7px; line-height: 1.4;
@@ -154,6 +188,21 @@
   }
   #cine-cap .big { font-size: 26px; font-weight: 700; }
   #cine-cap .sub { font-size: 14px; opacity: .9; margin-top: 2px; }
+  /* What the keys do in the Flyover (V3.99, F309), in the bottom bar. */
+  #cine-bottom { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .cine-hint { font: 13px system-ui, sans-serif; color: #c9d1c6; letter-spacing: .2px; }
+  /* The Flyover is the presentation mode (V4.18, F308): every overlay goes,
+     by one rule, so one added later goes too; the letterbox, its caption and
+     the shower's note stay, being the show, and so does the way out. */
+  body.cinematic > :not(canvas):not(.cine-bar):not(#cine-cap):not(#rain-note):not(#offline):not(script):not(style) {
+    visibility: hidden !important;
+  }
+  #cine-exit {
+    pointer-events: auto; margin-left: 18px; min-height: 26px; padding: 3px 12px;
+    font: 13px system-ui, sans-serif; color: #f4f7f2; background: #2c3a2a;
+    border: 1px solid #6f8a68; border-radius: 13px; cursor: pointer;
+  }
+  #cine-exit:hover, #cine-exit:focus-visible { background: #3d5039; outline: none; }
 
   /* Click-to-inspect card (V2.29) — the learning panel for a clicked plant or
      creature. Scrolls on its own so a long species list never pushes past the
@@ -165,6 +214,13 @@
     padding: 14px 15px 16px; box-shadow: 0 6px 26px rgba(0,0,0,.45);
     font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.45;
     backdrop-filter: blur(3px);
+  }
+  /* Narrow (beside the map, V4.04): at 360 px the card would leave the
+     picture's words a column of 60 px, so it takes the width and they wait
+     under it till it closes. After the card's own rule, which it overrides. */
+  @media (max-width: 600px) {
+    #inspect-card { left: 12px; width: auto; }
+    body.card-open #hud, body.card-open #bottom-row { display: none; }
   }
   #inspect-close {
     position: absolute; right: 8px; top: 6px; background: none; border: 0;
@@ -219,19 +275,8 @@
   #inspect-card .isrc, #inspect-card .inotes {
     margin-top: 9px; color: #a9bda2; font-size: 12px;
   }
-  /* season strip: one row per activity, twelve month cells */
-  #inspect-card .season { margin: 10px 0 2px; }
-  #inspect-card .srow { display: flex; align-items: center; gap: 2px; margin-bottom: 3px; }
-  #inspect-card .slab {
-    width: 58px; flex: none; font-size: 12px; color: #93a88b; text-align: right;
-    padding-right: 5px;
-  }
-  #inspect-card .srow i {
-    flex: 1; height: 15px; border-radius: 2px; background: rgba(255,255,255,.09);
-    font-style: normal; font-size: 12px; text-align: center; color: #8b9d84;
-    line-height: 15px;
-  }
-  #inspect-card .srow i.nowm { outline: 1px solid #ffe89a; }
+  /* The months on a card are buttons since V4.08 (F322): their rules are
+     28c-months.js's, with the strip. */
   /* growth strip: height at years 1 / 5 / 15 / 25 */
   #inspect-card .grow { margin: 11px 0 2px; }
   #inspect-card .ghead {
@@ -250,6 +295,8 @@
   /* The V3.39 cards (25-cards.js): what it is food for first, animals as
      links with a photograph or their group's sign, the rest folded. */
   #inspect-card .does p { margin: 8px 0 0; font-size: 13.5px; color: #eef5ea; }
+  /* F320 (V4.01): the plant first, in the plant page's sentences. */
+  #inspect-card .iabout p { margin: 6px 0 0; font-size: 13px; color: #e3eedd; }
   #inspect-card .arow, #inspect-card .prow, #wild-roster .link { cursor: pointer; }
   #inspect-card .arow { display: flex; gap: 8px; align-items: flex-start; }
   #inspect-card .arow:hover b, #inspect-card .prow:hover b,
@@ -270,31 +317,35 @@
   #inspect-card .idesc { margin-top: 9px; color: #c9d8c2; font-size: 12px; }
   #inspect-card .dim { color: #7d8f77; font-style: italic; }
   #wild-roster summary { cursor: pointer; color: #b7d8ea; margin-top: 4px; }
-  /* An open card takes the right; the walk's hint steps left of it. */
-  body.card-open #bee-hint { left: calc(50% - 175px); max-width: calc(100% - 400px); }
+  /* An open card takes the right; the bottom row stops short of it (above). */
 </style>
 </head>
 <body>
 <div id="hud">3D view — loading…</div>
-<div id="gfx-note" role="status"></div>
 <div id="plant-tip"></div>
 <div id="offline"><div id="offline-msg"><b>3D viewer couldn't start</b><br>
 The bundled 3D engine failed to load. The 2D map is unaffected.</div></div>
 <div id="wild-roster"></div>
-<div id="wild-speed"></div>
 <div id="bee-vision"></div>
-<div id="bee-hint"></div>
+<div id="bottom-row">
+  <div id="corner">
+    <div id="gfx-note" role="status"></div>
+    <div id="wild-speed"></div>
+  </div>
+  <div id="bee-hint"></div>
+</div>
 <div id="cine-top" class="cine-bar"></div>
 <div id="cine-bottom" class="cine-bar"></div>
 <div id="cine-cap"><div class="big"></div><div class="sub"></div></div>
 <div id="inspect-card"></div>
 
-<!-- Qt WebChannel (V2.43) — the viewer's first Python channel, used by
-     scene3d/16-editing.js to report a click back. The qrc: URL only resolves
-     inside QtWebEngine; in a plain browser this 404s and 16-editing.js's
-     guards turn every bridge call into a no-op, which is the intended
-     degraded behaviour rather than an error. -->
-<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<!-- Qt WebChannel (V2.43) — the viewer's Python channel, used by
+     scene3d/16-editing.js to report a click back. Qt's qwebchannel.js is put
+     into the page by src/map3d_widget.py (inject_channel_script) before this
+     page's scripts run, since V4.04: this page is served over http, and a
+     newer Qt WebEngine refuses an http page a qrc: script. In a plain browser
+     there is none, and 16-editing.js's guards turn every bridge call into a
+     no-op, which is the intended degraded behaviour rather than an error. -->
 
 <script type="importmap">
 {
@@ -346,6 +397,10 @@ The bundled 3D engine failed to load. The 2D map is unaffected.</div></div>
   // capture = true so module/resource load failures (which don't bubble) are
   // caught too, not just thrown exceptions.
   window.addEventListener('error', function (e) {
+    // A photograph that cannot be had is not the viewer's error: 01-core.js
+    // takes away what its data-gone names (V4.44).
+    var t = e && e.target;
+    if (t && t.tagName === 'IMG' && t.dataset && t.dataset.gone) return;
     var d = (e && (e.message || (e.error && e.error.message)))
       || (e && e.target && (e.target.src || e.target.href)
           ? 'failed to load ' + (e.target.src || e.target.href) : 'unknown error');
@@ -382,17 +437,21 @@ window._pinglog && window._pinglog('module-eval-start (three OK)');
   if (!FILES.length && window._showViewerError) {
     window._showViewerError('failed to load scene3d/chunks.js');
   }
-  let i = 0;
-  (function next() {
-    if (i >= FILES.length) { window._pinglog && window._pinglog('chunks loaded'); return; }
+  // All asked for at once and run in the order listed (`async = false` is what
+  // keeps the order): one after another was a hundred and forty waits (V4.86).
+  let left = FILES.length;
+  for (const f of FILES) {
     const s = document.createElement('script');
-    s.src = FILES[i++];
-    s.onload = next;
+    s.async = false;
+    s.src = f;
+    s.onload = function () {
+      if (--left === 0 && window._pinglog) window._pinglog('chunks loaded');
+    };
     s.onerror = function () {
       window._showViewerError && window._showViewerError('failed to load ' + s.src);
     };
     document.head.appendChild(s);
-  })();
+  }
 })();
 </script>
 </body>

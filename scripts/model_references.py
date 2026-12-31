@@ -96,6 +96,20 @@ def _load(path: Path, default):
 
 # ── which plants ────────────────────────────────────────────────────────────
 
+def rows_by_name() -> dict:
+    """``{scientific name: row}`` of everything the viewer draws a body of its
+    own for: the catalogue's plants, and the fruit trees a yard can hold
+    (``data/fruit_trees.json``, V5.21), which are no plants of the catalogue.
+    A row filed as a variety is found by its genus and species as well (V5.24),
+    which is the name the viewer knows its model by."""
+    from src import fruit_trees
+    rows = {r["scientific_name"]: r
+            for r in (*_load(MASTER, []), *fruit_trees.trees())}
+    for name in [n for n in rows if len(n.split()) > 2 and "'" not in n]:
+        rows.setdefault(" ".join(name.split()[:2]), rows[name])
+    return rows
+
+
 def plants(args) -> list:
     """Catalogue rows for the plants asked for, in catalogue order."""
     rows = _load(MASTER, [])
@@ -253,13 +267,20 @@ def views(plant: dict) -> dict:
                      "looks_at": [0, h * 0.45, 0]}}
 
 
-def scene_for(row: dict, i: int, month: int) -> dict:
+def scene_for(row: dict, i: int, month: int, by_rule: bool = False) -> dict:
     """The plant's specimen scene in ``month``, by the gallery's own builder,
-    so it is the sprite a design holding that plant shows."""
+    so it is the sprite a design holding that plant shows. ``by_rule`` marks
+    its plants to be drawn by the general layers even where a model is made
+    for the species (``15j-byhand.js: handModelFor``): what a test of those
+    layers asks for, and a picture of a plant before it was made by hand."""
     import datetime
     from scripts.lib import sprite_gallery as sg
-    return sg._scene_for(sg._species_specimen(row), i + 1, row["common_name"], i + 1,
-                         when=datetime.datetime(2024, month, 15, 12, 0))
+    scene = sg._scene_for(sg._species_specimen(row), i + 1, row["common_name"], i + 1,
+                          when=datetime.datetime(2024, month, 15, 12, 0))
+    if by_rule:
+        for plant in scene.get("plants") or []:
+            plant["by_rule"] = True
+    return scene
 
 
 def _subject(scene: dict, row: dict) -> dict:

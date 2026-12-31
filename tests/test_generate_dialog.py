@@ -15,6 +15,7 @@ when PyQt6 is unavailable. Run locally with::
 """
 
 import os
+import re
 import sys
 import unittest
 
@@ -203,7 +204,7 @@ class TestWhatIsMissing(unittest.TestCase):
         from src.generate_design_dialog import NEXT_STEP
         for kw, want in (({"has_pin": False}, ["site"]),
                          ({"has_boundary": False, "areas": {}},
-                          ["draw", "yard:bed"])):
+                          ["draw", "draw:bed"])):
             for i, target in enumerate(want):
                 dlg = _dialog(**kw)
                 dlg._step_buttons[i].click()
@@ -220,11 +221,102 @@ class TestWhatIsMissing(unittest.TestCase):
         main.site_panel.focus_address_search.assert_called_once()
         yard_overview_flow.run_action(main, "draw")
         main._enter_boundary_mode.assert_called_once()
-        # Placement › Yard on a bed since V3.72 (it was Draw › Shape).
+        # Placement › Yard on a bed since V3.72 (it was Draw › Shape), and
+        # drawing it since V5.09: the map waited for one press more (F417).
         with mock.patch("src.keyboard_help.show_panel") as show:
-            yard_overview_flow.run_action(main, "yard:bed")
+            yard_overview_flow.run_action(main, "draw:bed")
         show.assert_called_once_with(main.yard_palette)
-        main.yard_palette.choose.assert_called_once_with("bed")
+        self.assertEqual(main.yard_palette.method_calls,
+                         [mock.call.choose("bed"), mock.call.start()])
+        main._enter_boundary_mode.assert_called_once()       # and not again
+
+
+@unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
+class TestWhatIsNotDrawn(unittest.TestCase):
+    """V5.13: a plan that goes anywhere in the outline says what the map does
+    not hold, the house it would plant through and a bed, and leads to it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = qapp()
+
+    def _said(self, **areas):
+        dlg = _dialog(areas=areas)
+        self.addCleanup(dlg.deleteLater)
+        return dlg, ("" if dlg._not_drawn.isHidden() else
+                     [b.text() for b in dlg._draw_first])
+
+    def test_only_what_is_missing(self):
+        for areas, want in (
+                ({"beds": 0, "yard_m2": 380.0, "house": False},
+                 ["Draw my house", "Draw a bed"]),
+                ({"beds": 0, "yard_m2": 260.0, "house": True},
+                 ["Draw a bed"])):
+            dlg, said = self._said(**areas)
+            self.assertEqual(said, want)
+            from PyQt6.QtWidgets import QLabel
+            self.assertEqual(len(dlg._not_drawn.findChildren(QLabel)),
+                             len(want), "a line for each button")
+            self.assertEqual(
+                dlg.state, "ready", "said, and the plan is still theirs")
+
+    def test_beds_have_their_own_place(self):
+        """Nothing is said of a plan for the beds; "anywhere" with beds drawn
+        may still go through the house."""
+        dlg, said = self._said(beds=2, beds_m2=70.0, yard_m2=260.0,
+                               house=False)
+        self.assertEqual((dlg.where(), said), ("beds", ""))
+        dlg._where["yard"].setChecked(True)
+        self.assertFalse(dlg._not_drawn.isHidden())
+        self.assertEqual([b.text() for b in dlg._draw_first],
+                         ["Draw my house"])
+        dlg._where["beds"].setChecked(True)
+        self.assertTrue(dlg._not_drawn.isHidden())
+        _dlg, said = self._said(beds=2, beds_m2=70.0, yard_m2=260.0,
+                                house=True)
+        self.assertEqual(said, "")
+
+    def test_a_rain_garden_is_not_the_bed_the_rest_would_stand_in(self):
+        """F508: the Water page's advice taken first, and then the plan. It
+        said nothing of the lawn, for one bed was drawn."""
+        from PyQt6.QtWidgets import QLabel
+        dlg, said = self._said(beds=1, rain_gardens=1, beds_m2=5.0,
+                               yard_m2=460.0, house=True)
+        self.assertIn("In the rain garden I drew (about 5 m²)", _texts(dlg))
+        self.assertEqual((dlg.where(), said), ("beds", ""))
+        dlg._where["yard"].setChecked(True)
+        self.assertFalse(dlg._not_drawn.isHidden())
+        self.assertEqual([b.text() for b in dlg._draw_first], ["Draw a bed"])
+        self.assertIn("beside the rain garden",
+                      dlg._not_drawn.findChildren(QLabel)[0].text())
+        # With a bed as well, there is where to put them.
+        dlg, said = self._said(beds=2, rain_gardens=1, beds_m2=25.0,
+                               yard_m2=460.0, house=True)
+        self.assertIn("In the beds I drew (2 beds, about 25 m²)", _texts(dlg))
+        dlg._where["yard"].setChecked(True)
+        self.assertTrue(dlg._not_drawn.isHidden())
+
+    def test_each_button_closes_with_its_step(self):
+        from src.generate_design_dialog import NEXT_STEP
+        for i, target in enumerate(("draw:building=house", "draw:bed")):
+            dlg, _said = self._said(beds=0, yard_m2=380.0, house=False)
+            dlg._draw_first[i].click()
+            self.assertEqual((dlg.result(), dlg.next_step),
+                             (NEXT_STEP, target))
+
+    def test_the_house_is_a_house_when_the_map_is_armed(self):
+        from unittest import mock
+        from src import yard_overview_flow
+        from src.yard_palette import YardPalette
+        main = mock.MagicMock()
+        main.yard_palette = p = YardPalette()
+        self.addCleanup(p.deleteLater)
+        sent = []
+        p.draw_area_requested.connect(sent.append)
+        with mock.patch("src.keyboard_help.show_panel"):
+            yard_overview_flow.run_action(main, "draw:building=house")
+        self.assertEqual((sent[0]["kind"], sent[0]["building"],
+                          sent[0]["height_m"]), ("building", "house", 6.0))
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
@@ -269,10 +361,96 @@ class TestTheFourQuestions(unittest.TestCase):
         self.assertNotEqual(dlg._full["now"].text(), bed)
         dlg.deleteLater()
 
+    def test_the_estimate_is_for_the_ground_that_is_open(self):
+        """F471 (V5.13): less of a bed is open under a spruce, and more plants
+        go to the same ground in the shade; the area said is the bed's."""
+        from src.plan_cover import Ground
+
+        def plants(*bed):
+            dlg = _dialog(areas={"beds": 1, "beds_m2": 40.0, "yard_m2": 0.0,
+                                 "ground": {"beds": Ground(*bed)} if bed
+                                 else {}}, has_boundary=False)
+            said = dlg._full["now"].text()
+            self.assertIn("about 40 m²", " ".join(_texts(dlg)))
+            dlg.deleteLater()
+            return int(said.split("about ")[1].split()[0])
+        plain = plants(40.0, 40.0)
+        self.assertLess(plants(40.0, 20.0), plain)
+        self.assertGreater(plants(40.0, 40.0, 1.0), 1.4 * plain)
+        # Not known, or none of it open: the ground as drawn, never "0 plants".
+        self.assertEqual(plants(), plain)
+        self.assertEqual(plants(40.0, 0.0), plain)
+
+    def test_ground_one_plan_cannot_fill(self):
+        """Said once, under the choice made, and only where it is so."""
+        def said(dlg):
+            return {key: note.text() for key, note in dlg._ceiling.items()
+                    if not note.isHidden()}
+        dlg = _dialog(areas={"beds": 0, "beds_m2": 0.0, "yard_m2": 106.0})
+        self.assertEqual(said(dlg), {})
+        dlg.deleteLater()
+        dlg = _dialog(areas={"beds": 2, "beds_m2": 230.0, "yard_m2": 400.0})
+        most = "The most one plan holds: about "
+        self.assertEqual(said(dlg), {
+            "now": most + "60% of this ground once grown."})
+        dlg._where["yard"].setChecked(True)
+        self.assertEqual(said(dlg), {
+            "now": most + "50% of this ground once grown."})
+        dlg._full["summers"].setChecked(True)       # 400 m² it can fill
+        self.assertEqual(said(dlg), {})
+        dlg.deleteLater()
+        dlg = _dialog(areas={"beds": 2, "beds_m2": 230.0, "yard_m2": 800.0})
+        dlg._where["yard"].setChecked(True)
+        dlg._full["summers"].setChecked(True)
+        self.assertEqual(said(dlg), {
+            "summers": most + "30% of this ground once grown."})
+        dlg._where["beds"].setChecked(True)
+        self.assertEqual(said(dlg), {})
+        # Each stands under its own choice.
+        col = dlg._full["now"].parentWidget().layout()
+        for key, note in dlg._ceiling.items():
+            self.assertEqual(col.indexOf(note),
+                             col.indexOf(dlg._full[key]) + 1, key)
+        dlg.deleteLater()
+
+    def test_a_plan_of_berries_has_a_price_of_its_own(self):
+        """It said "up to" until V5.13: berries alone left ground open, and
+        flowers fill it now (F447), which the box's own tip says. Its plants
+        are as many as any other plan's and cost more (F551, V5.25), so the
+        price follows the box, and what a budget buys follows the price."""
+        dlg = _dialog(preselected=["food_producing"])
+
+        def said():
+            words = dlg._full["now"].text()
+            self.assertTrue(words.startswith("Fill it now: about "), words)
+            n, *price = [int(w.replace(",", "")) for w in
+                         re.findall(r"\d[\d,]*", words)]
+            return n, price, dlg._buys.text()
+        dlg._budget.setValue(800)
+        n, price, buys = said()
+        dlg._musts["food_producing"].setChecked(False)
+        n_plain, price_plain, buys_plain = said()
+        self.assertEqual(n, n_plain)
+        self.assertTrue(all(a > b for a, b in zip(price, price_plain)),
+                        (price, price_plain))
+        self.assertIn("Your $800 buys about ", buys)
+        self.assertNotEqual(buys, buys_plain)
+        dlg._musts["food_producing"].setChecked(True)
+        self.assertEqual(said(), (n, price, buys))
+        self.assertIn("The flowers between them are for the bees",
+                      dlg._musts["food_producing"].toolTip())
+        dlg.deleteLater()
+
     def test_must_haves_word_for_word(self):
         dlg = _dialog(place="Edmonton",
                       preselected=["well_behaved", "low_cost"])
         self.assertEqual([cb.text() for cb in dlg._musts.values()], [
+            "spread", "Easy to buy around Edmonton", "poison pets",
+            "poison people", "Food for people: berries and fruit"])
+        # "Leave out" is said once over them (V5.28), and whole to a reader
+        # that hears one box at a time.
+        self.assertIn("Leave out plants known to:", _texts(dlg))
+        self.assertEqual([cb.accessibleName() for cb in dlg._musts.values()], [
             "Leave out plants known to spread",
             "Easy to buy around Edmonton",
             "Leave out plants known to be poisonous to pets",
@@ -334,12 +512,18 @@ class TestTheEstimate(unittest.TestCase):
         self.assertLess(now["low"], now["high"])
         self.assertEqual(estimate(0, 0.7)["plants"], 0)
 
-    def test_it_is_near_what_the_probe_yard_placed(self):
-        """248 and 92 plants were placed on the probe's 150 m² (V3.29;
-        267 and 95 in V3.28, before the fill took the widest plants)."""
-        from src.plan_cover import estimate
-        self.assertLess(abs(estimate(150, 0.70)["plants"] - 248), 248 * 0.25)
-        self.assertLess(abs(estimate(150, 0.40)["plants"] - 92), 92 * 0.25)
+    def test_it_never_promises_more_than_a_plan_holds(self):
+        """400 m² was quoted 690 plants at $6,200 to $13,100 (F411); what the
+        plans hold is ``tests/test_first_price.py``'s."""
+        from src.plan_cover import COVER_TARGETS, estimate
+        from src.planting_rules import MAX_GENERATED_PLANTS
+        for target in COVER_TARGETS.values():
+            said = [estimate(m2, target) for m2 in range(5, 3000, 35)]
+            plants = [e["plants"] for e in said]
+            self.assertEqual(plants, sorted(plants))
+            self.assertEqual(max(plants), MAX_GENERATED_PLANTS)
+            self.assertEqual(said[0]["cover"], target)
+            self.assertLess(said[-1]["cover"], target)
 
 
 if __name__ == "__main__":

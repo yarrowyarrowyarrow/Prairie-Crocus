@@ -1,0 +1,45 @@
+common_name,scientific_name,kind,starred,reviewed,grown_h_m,grown_w_m,body,form,crown_or_limbs,stems_or_trunks,leaf_mask,leaf_m,balanced_triangles,balanced_wood_triangles,balanced_budget,balanced_cards,balanced_gain,balanced_leafy_ends,balanced_twig_ends,lifelike_triangles,lifelike_wood_triangles,lifelike_budget,lifelike_cards,lifelike_gain,lifelike_leafy_ends,lifelike_twig_ends,sprays_needed_at_life_size
+Pin Cherry,Prunus pensylvanica,tree,False,False,8.0,4.5,crown,oval,,1,cut:branchlet-cut:lanceolate|1,0.09,7600,1064,7600,3268,1.36,1079,120,12800,1448,12800,5676,1.032,1874,183,6045
+Water Birch,Betula occidentalis,tree,False,False,8.0,4.5,crown,rounded,,6,cut:branchlet-cut:ovate|1,0.04,7598,1398,7600,3101,2.41,1023,144,12800,1794,12800,5503,1.809,1816,209,18015
+Jack Pine,Pinus banksiana,tree,False,True,15.0,4.5,crown,irregular,,1,cut:needle-tuft,0.54,5610,1148,11333,2232,1,737,121,5610,1148,19333,2232,1,737,121,2231
+Paper Birch,Betula papyrifera,tree,True,True,20.0,7.5,crown,oval,,2,cut:branchlet-cut:ovate|1,0.07,13998,1746,14000,6127,1.701,2022,207,24000,2778,24000,10611,1.293,3502,374,17728
+Tamarack,Larix laricina,tree,False,False,20.0,6.0,crown,conical,,1,cut:needle-rosette,0.25,14000,3582,14000,5209,1.794,1714,436,23998,4374,24000,9813,1.307,3238,567,16763
+White Spruce,Picea glauca,tree,False,False,25.0,7.5,crown,conical,,1,cut:needle-frond,0.288,13998,2158,14000,5921,1.817,1943,201,24000,4966,24000,9517,1.433,3138,653,19538
+Black Spruce,Picea mariana,tree,False,False,15.0,4.5,crown,spire,,1,cut:needle-frond,0.16,11330,2062,11333,4635,1.963,1522,186,19330,3724,19333,7804,1.513,2571,463,17860
+Balsam Poplar,Populus balsamifera,tree,False,True,25.0,12.0,crown,oval,,1,cut:branchlet-cut:ovate|1,0.09,13998,1776,14000,6112,1.694,2017,207,23998,2790,24000,10605,1.286,3500,374,17530
+Trembling Aspen,Populus tremuloides,tree,False,False,20.0,7.5,crown,oval,,1,cut:branchlet-cut:orbicular|1,0.05,13998,3050,14000,5475,1.907,1807,441,23998,2430,24000,10785,1.359,3559,338,19906
+Bebb's Willow,Salix bebbiana,tree,False,True,8.0,4.5,crown,rounded,,5,cut:branchlet-cut:elliptic|1,0.06,7600,1310,7600,3145,1.923,1038,135,12800,1700,12800,5550,1.448,1832,197,11630
+Pussy Willow,Salix discolor,shrub,True,True,6.0,3.0,woody,clump,vase,8,cut:elliptic|1,0.08,5998,2064,6000,1968,2.083,650,312,10000,2496,10000,3752,1.509,1239,383,8541
+Wild Raspberry,Rubus idaeus,shrub,False,True,1.2,0.9,woody,arching,spreading,18,cut:trifoliate|1,0.1,920,504,3013,208,1,56,18,920,504,5333,208,1,56,18,207
+Saskatoon Berry,Amelanchier alnifolia,shrub,True,True,4.0,3.75,woody,clump,vase,18,cut:obovate|1,0.04,6000,1440,6000,2280,3,753,173,9998,3672,10000,3164,2.96,1044,541,27729
+Chokecherry,Prunus virginiana,shrub,True,True,5.0,4.5,woody,clump,rounded,12,cut:obovate|1,0.08,5998,2448,6000,1776,2.41,586,361,10000,3096,10000,3452,1.729,1140,468,10319
+Woods' Rose,Rosa woodsii,shrub,False,True,1.5,2.25,woody,thicket,upright,15,cut:compound_pinnate|1,0.07,3330,900,3333,1216,1.287,380,95,5352,1320,5833,2016,1,636,164,2015
+Canada Buffaloberry,Shepherdia canadensis,shrub,False,False,2.5,2.25,woody,clump,irregular,8,cut:elliptic|2,0.04,4400,1660,4400,1370,1.842,447,241,7498,2096,7500,2702,1.311,889,312,4646
+Shrubby Cinquefoil,Dasiphora fruticosa,shrub,False,True,1.0,1.5,woody,clump,mound,20,cut:compound_pinnate|1,0.02,2800,1080,2800,860,3,224,101,4998,2160,5000,1420,2.78,394,284,10971
+Velvet-leaf Blueberry,Vaccinium myrtilloides,shrub,False,False,0.5,0.75,woody,clump,mound,15,cut:elliptic|1,0.03,2798,810,2800,995,1.247,249,78,4292,1200,5000,1547,1,404,139,1547
+Highbush Cranberry,Viburnum opulus,shrub,False,True,3.5,3.0,woody,clump,spreading,10,cut:palmately_lobed|2,0.09,5464,2040,5467,1713,1.079,544,301,6028,2040,9167,1995,1,644,301,1994
+Prairie Rose,Rosa arkansana,shrub,False,False,0.5,1.2,woody,thicket,mound,6,cut:compound_pinnate|1,0.09,830,324,2800,253,1,64,30,830,324,5000,253,1,64,30,252
+Red Osier Dogwood,Cornus sericea,shrub,False,True,3.0,3.0,woody,clump,spreading,25,cut:ovate|2,0.08,4724,1500,4933,1613,1,517,157,4724,1500,8333,1613,1,517,157,1612
+Silverberry,Elaeagnus commutata,shrub,False,True,3.0,3.0,woody,thicket,upright,12,cut:elliptic|1,0.05,4930,1056,4933,1938,2.504,618,131,8330,2448,8333,2942,2.032,939,361,12148
+Common Snowberry,Symphoricarpos albus,shrub,False,True,1.5,1.5,woody,clump,rounded,20,cut:ovate|2,0.03,3332,1080,3333,1126,1.595,369,106,5832,2440,5833,1696,1.3,551,330,2866
+Western Snowberry,Symphoricarpos occidentalis,shrub,False,False,1.0,1.5,woody,thicket,upright,20,cut:ovate|2,0.045,2800,1080,2800,860,1.042,275,105,2950,1080,5000,935,1,298,105,934
+Northern Black Currant,Ribes hudsonianum,shrub,False,False,1.5,1.8,woody,clump,rounded,8,cut:palmately_lobed|1,0.08,2928,724,3333,1103,1,361,88,3686,1480,5833,1103,1,361,214,1103
+Prickly Wild Rose,Rosa acicularis,shrub,False,False,1.5,1.5,woody,thicket,rounded,15,cut:compound_pinnate|1,0.09,2286,810,3333,739,1,223,80,2286,810,5833,739,1,223,80,739
+Wild Gooseberry,Ribes oxyacanthoides,shrub,False,False,1.0,1.5,woody,arching,mound,8,cut:palmately_lobed|1,0.03,2798,640,2800,1080,2.066,351,77,4998,1632,5000,1684,1.654,555,241,4608
+Skunk Currant,Ribes glandulosum,shrub,False,False,0.6,1.5,woody,arching,mat,6,cut:palmately_lobed|1,0.05,2800,576,2800,1112,1.029,362,74,3576,1224,5000,1177,1,387,181,1176
+Low-bush Cranberry,Viburnum edule,shrub,False,False,2.0,2.25,woody,clump,irregular,6,cut:palmately_lobed|2,0.07,3864,1332,3867,1267,1.085,413,181,4614,1632,6667,1491,1,490,234,1491
+Round-leaved Hawthorn,Crataegus chrysocarpa,shrub,False,False,5.0,4.5,woody,clump,rounded,4,cut:orbicular|1,0.05,6000,1320,6000,2340,2.728,773,192,9998,1752,10000,4124,2.055,1361,263,17420
+Beaked Hazelnut,Corylus cornuta,shrub,False,False,3.0,3.0,woody,clump,vase,15,cut:ovate|1,0.08,4932,1200,4933,1866,1.342,616,144,8330,3060,8333,2636,1.129,870,451,3359
+Wild Black Currant,Ribes americanum,shrub,False,False,1.2,2.25,woody,clump,rounded,8,cut:palmately_lobed|1,0.06,3012,708,3013,1152,1.387,381,88,5332,1632,5333,1850,1.094,607,241,2215
+Bristly Black Currant,Ribes lacustre,shrub,False,False,1.5,1.5,woody,arching,mound,6,cut:palmately_lobed|1,0.045,3332,1268,3333,1032,1.645,340,181,5830,1596,5833,2118,1.148,698,234,2793
+Wild Red Currant,Ribes triste,shrub,False,False,0.8,1.5,woody,arching,mat,5,cut:palmately_lobed|1,0.07,1926,480,2800,724,1,236,62,1926,480,5000,724,1,236,62,723
+Basket Willow,Salix petiolaris,shrub,False,False,3.0,3.0,woody,clump,vase,20,cut:lanceolate|1,0.08,4932,2160,4933,1386,2.443,453,284,8330,1760,8333,3286,1.587,1085,218,8271
+Common Juniper,Juniperus communis,shrub,False,True,1.5,2.25,woody,mat,mound,10,cut:needle|2,0.012,3330,828,3333,1252,3,413,96,5830,2068,5833,1882,2.961,621,301,16500
+Green Alder,Alnus alnobetula,shrub,False,False,4.0,3.75,woody,clump,spreading,10,cut:ovate|1,0.07,6000,2056,6000,1972,1.913,640,301,10000,2588,10000,3706,1.396,1207,390,7220
+Thinleaf Alder,Alnus incana,shrub,False,False,6.0,4.5,woody,clump,vase,6,cut:ovate|1,0.09,6000,1552,6000,2224,1.844,734,234,9998,1884,10000,4058,1.365,1339,288,7563
+Creeping Juniper,Juniperus horizontalis,groundcover,False,False,0.3,2.25,woody,mat,mat,14,cut:needle|2,0.005,8398,2856,8400,2772,5.855,910,426,14998,3612,15000,5694,4.086,1878,550,95043
+Labrador Tea,Ledum groenlandicum,shrub,False,False,1.0,1.2,woody,clump,mound,12,cut:lanceolate|1,0.04,2798,720,2800,1040,2.1,241,74,5000,1056,5000,1972,1.525,483,128,4588
+Bracted Honeysuckle,Lonicera involucrata,shrub,False,True,2.0,2.25,woody,clump,rounded,10,cut:elliptic|2,0.1,1870,624,3867,623,1,201,63,1870,624,6667,623,1,201,63,622
+Sandbar Willow,Salix interior,shrub,False,False,3.0,2.25,woody,thicket,upright,30,cut:linear|1,0.09,4930,1620,4933,1656,1.256,499,159,7206,1980,8333,2613,1,809,215,2613
+Twining Honeysuckle (Limber Honeysuckle),Lonicera dioica,vine,False,True,3.0,3.0,vine (climbing),,,,,,9012,7488,,762,,,,11830,10064,,883,,,,
+Blue Clematis,Clematis occidentalis,vine,False,True,3.0,3.0,vine (climbing),,,,,,8476,7488,,494,,,,11542,10208,,667,,,,

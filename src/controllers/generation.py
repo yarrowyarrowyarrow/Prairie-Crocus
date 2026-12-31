@@ -3,22 +3,24 @@ src/controllers/generation.py — the Plan My Yard controller (named Generate
 Design until V3.28).
 
 Owns the Plan My Yard flow, extracted from MainWindow per this package's
-controller pattern: show the goal dialog, run generation on a background
-``QThread`` (:mod:`src.generate_worker`), and render the resulting plants onto
-the map and into the live project. Living here (not as fat methods on
-MainWindow) keeps ``src/app.py`` under the architecture-guard ceiling.
+controller pattern: show the goal dialog, plan beside the window
+(:mod:`src.generate_worker`), and render the resulting plants onto the map and
+into the live project. Living here (not as fat methods on MainWindow) keeps
+``src/app.py`` under the architecture-guard ceiling.
 """
 
 from __future__ import annotations
 
 from typing import Optional
 
-from PyQt6.QtCore import QThread
 from PyQt6.QtWidgets import QDialog, QMessageBox
 
 import src.project as project_io
+from src import selection_turn
 from src.controllers.undo_support import undoable
 from src.project_store import last_plan, store_for, without_plan
+from src.qt_safety import thread_for
+from src.yard_overview import keep_where, where_asked
 
 
 class GenerationController:
@@ -30,8 +32,7 @@ class GenerationController:
 
     def __init__(self, main_window):
         self._main = main_window
-        self._thread: Optional[QThread] = None
-        self._worker = None
+        self._thread = None                 # while a yard is being planned
         # The plan this run replaces (V3.18, PY-5): its ``plan_run``, or "".
         self._replacing = ""
         # The last plan's answers, for Try another (V3.29, PY-6), and its
@@ -56,14 +57,10 @@ class GenerationController:
         # beginner defaults (native, feeds something, stays put, buyable) —
         # only when the project has none of its own, so a user who
         # deliberately cleared every goal keeps that choice.
-        from src.onboarding import FIRST_RUN_GOALS
+        from src.onboarding import first_run_goals
         from src import design_goals, region
-        # The pin's pack's first-run goals (ED-10, V3.26), else the beginner
-        # defaults.
-        first_run = (region.for_site(site_config).defaults.get(
-            "first_run_goals") or list(FIRST_RUN_GOALS))
         preselected = design_goals.normalize(
-            site_config.get("priorities") or list(first_run))
+            site_config.get("priorities") or first_run_goals(site_config))
 
         # A second run replaced nothing until V3.18: the generator is
         # deterministic, so every plant landed on its own twin (R2).
@@ -88,6 +85,7 @@ class GenerationController:
             coverage_warns=cov.kind in (region.PROVINCE, region.OUTSIDE),
             areas=yard_overview.where_areas(main._project),
             mulch_rings=bool(site_config.get("plan_mulch_rings")),
+            fullness=site_config.get("plan_fullness") or "now",
             place=pack.short if pack is not None else "",
             advanced=advanced,
             fauna_options=self._fauna_options() if advanced else [],
@@ -112,6 +110,7 @@ class GenerationController:
         stored["priorities"] = goals
         stored["yard_setting"] = dlg.setting()
         stored["plan_mulch_rings"] = dlg.mulch_rings()           # V3.76
+        stored["plan_fullness"] = dlg.fullness()                 # V5.13
         self._mulch = dlg.mulch_rings()
         if dlg.setting() == "front":
             stored["street_side"] = dlg.street_side()
@@ -140,8 +139,8 @@ class GenerationController:
         if answers.get("where") == "yard":
             # Anywhere in the outline: the beds stop being the only ground. A
             # rain garden is still one, planted by its own rule (V3.83).
-            existing_features = [f for f in existing_features
-                                 if not _is_bed(f)]
+            from src.exclusion import opened
+            existing_features = opened(existing_features, _is_bed)
         else:
             from src import yard_kinds
             # The beds asked for, and every one a rain garden: plant only them.
@@ -175,7 +174,7 @@ class GenerationController:
         answers = self._answers or {}
         summary = plan_notes.summary(
             main._project, props.get("generation_notes") or [],
-            where=answers.get("where", ""),
+            where=where_asked(main._project, run) or answers.get("where", ""),
             setting=answers.get("setting", ""), plan_run=run)
         notes = (props.get("generation_warnings") or []
                  if advanced_tools.is_on() else [])
@@ -207,7 +206,6 @@ class GenerationController:
             pass
         main.statusBar().showMessage("Planning your yard…")
 
-        thread = QThread(main)
         worker = GenerateWorker(site_config=site_config,
                                 boundary=boundary, goals=goals,
                                 budget=budget, fauna_ids=fauna_ids,
@@ -216,24 +214,11 @@ class GenerationController:
                                 street_side=street_side, variant=variant,
                                 existing_features=existing_features,
                                 own_only=own_only)
-        worker.moveToThread(thread)
-
-        thread.started.connect(worker.run)
         worker.progress.connect(self._on_progress)
         worker.finished.connect(self._on_finished)
         worker.failed.connect(self._on_failed)
-
-        # Auto-teardown: quit the loop on a terminal signal, then schedule both
-        # objects for deletion once the thread has actually stopped.
-        worker.finished.connect(thread.quit)
-        worker.failed.connect(thread.quit)
-        worker.finished.connect(worker.deleteLater)
-        worker.failed.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-
-        self._thread = thread
-        self._worker = worker
-        thread.start()
+        self._thread = thread_for(worker, main)
+        self._thread.start()
 
     def _on_progress(self, msg: str):
         self._main.statusBar().showMessage(msg)
@@ -261,7 +246,6 @@ class GenerationController:
         except AttributeError:
             pass
         self._thread = None
-        self._worker = None
         self._replacing = ""
 
     # ── Helpers ──────────────────────────────────────────────────────────────
@@ -353,6 +337,11 @@ class GenerationController:
             _draw_on_map(main.map_widget, feature)
             placed_structures += 1
 
+        # The ground it was asked for goes with it: the Overview, the mulch and
+        # the printed plan measure that ground (F471, V5.13).
+        keep_where(main._project, group_id,
+                   (self._answers or {}).get("where", ""))
+        selection_turn.tell_map(main.map_widget, main._project)
         main.plant_panel.on_plants_placed_batch(batch)
         main._mark_modified()
         main._sync_planning_panel()

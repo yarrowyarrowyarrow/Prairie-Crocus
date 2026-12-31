@@ -388,6 +388,32 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.assertEqual(self.picker.why_empty.label.text(),
                          "No plant\u2019s name or role contains \u201czzzz\u201d.")
 
+    def test_a_plant_the_list_leaves_out_is_named(self):
+        """V5.13, F499: a plant three local suppliers sell, that the owner
+        ruled not native around the region, was "no plant's name"."""
+        from src import region
+        from src.native_here import left_out_words
+        from src.plant_filters import catalogue_scope
+        from src.plant_picker import PlantPicker
+        picker = PlantPicker(self.holder, scope=catalogue_scope())
+        def said(text):
+            picker.search_box.setText(text)
+            picker.refresh()
+            return picker.why_empty.label.text()
+        out = said("meadowsweet")
+        self.assertEqual(picker.rows(), [])
+        self.assertTrue(out.startswith("Meadowsweet is not on the list"), out)
+        self.assertIn(f"native around {region.default().short}", out)
+        self.assertIn("contains \u201czzzz\u201d", said("zzzz"))
+        said("yarrow")
+        self.assertTrue(picker.rows(), "one that is on it")
+        # By the name, not by a role or a word of its notes.
+        self.assertEqual(left_out_words("host plant", [{"common_name": "A"}]), "")
+        many = [{"common_name": f"Rose {c}"} for c in "ABCD"]
+        self.assertTrue(left_out_words("rose", many[:2]).startswith("Rose A and Rose B are"))
+        self.assertTrue(left_out_words("rose", many).startswith(
+            "Rose A, Rose B and 2 more like them are"))
+
     def test_when_no_single_filter_is_to_blame_it_says_so(self):
         self.picker.set_facet("type", ["fern"])
         self.picker.set_facet("bloom_months", ["1"])
@@ -411,13 +437,11 @@ class TestFiltersPeopleCanRead(unittest.TestCase):
         self.assertTrue(self.picker.soil_toggle.isChecked())
         self.assertEqual(self.picker.count_label.text(), f"{every} plants")
         chip = self.picker.filter_line.chips()[0]
-        self.assertIn(f"{later} that may not grow at it come after",
-                      chip.toolTip())
-        self.assertIn("none is hidden", chip.toolTip())
+        self.assertIn("None is hidden", chip.toolTip())
         # Rich text, so Qt wraps it (plain, it ran 1,340 px across a 1,366 px
         # screen); a screen reader is handed the words, not the markup.
         self.assertTrue(chip.toolTip().startswith("<p>"))
-        self.assertIn(f"{later} that may not grow", chip.accessibleDescription())
+        self.assertIn("pH 8.0 come first", chip.accessibleDescription())
         self.assertNotIn("<", chip.accessibleDescription())
 
     def test_removing_the_soil_ph_holds_through_a_refetch(self):
@@ -470,22 +494,43 @@ class TestWhatARowSays(unittest.TestCase):
     def setUp(self):
         from src.plant_list_view import PlantRowDelegate
         self.delegate = PlantRowDelegate()
-        self.rect = QRect(0, 0, 420, 26)
+        self.rect = QRect(0, 0, 387, 52)
 
-    def _at(self, part, placed=0):
-        lay = self.delegate._layout(self._PLANT, self.rect, placed)
-        return self.delegate.tooltip_at(self._PLANT, self.rect, placed,
-                                        lay[part].center())
+    def _at(self, part, placed=0, plant=None):
+        plant = plant or self._PLANT
+        lay = self.delegate._layout(plant, self.rect, placed)
+        box = lay[part][0] if part == "name" else lay[part]
+        return self.delegate.tooltip_at(plant, self.rect, placed,
+                                        box.center())
 
-    def test_each_badge_says_what_it_is(self):
-        self.assertEqual(self._at("dot"), "Shrub")
-        self.assertEqual(self._at("zone"), "Hardy in zones 2 to 7")
-        self.assertEqual(self._at("native"), "Native to Alberta")
+    def test_each_part_says_what_it_is(self):
+        """The photograph's frame is its kind's colour; its tip has the word,
+        and whose the photograph is."""
+        self.assertEqual(self._at("photo"), "Shrub")
+        self.assertEqual(
+            self._at("photo", plant=dict(
+                self._PLANT, image_url="https://x/1.jpg",
+                image_attribution="(c) A. Person, some rights reserved "
+                                  "(CC BY)", image_license="cc-by")),
+            "Shrub\nPhotograph © A. Person, CC BY")
         self.assertEqual(self._at("name"),
                          "Saskatoon Berry (Amelanchier alnifolia)")
+        self.assertEqual(self._at("latin"),
+                         "Saskatoon Berry (Amelanchier alnifolia)")
+
+    def test_the_kind_is_said_in_a_word(self):
+        """It was a dot's colour, and its tip "Aquatic / Wetland"."""
+        for kind, word in (("shrub", "Shrub"), ("aquatic", "Water plant"),
+                           ("herb", "Herb"), ("sedge", "Sedge")):
+            lay = self.delegate._layout(dict(self._PLANT, plant_type=kind),
+                                        self.rect, 0)
+            self.assertEqual(lay["kind_text"], word)
 
     def test_the_count_says_it_is_this_design(self):
         self.assertIn("2 in this design", self._at("name", placed=2))
+        self.assertIn("2 in this design", self._at("count", placed=2))
+        self.assertIsNone(self.delegate._layout(self._PLANT, self.rect, 0)
+                          ["count"], "a plant not in the design says nothing")
 
     def test_a_non_native_says_so(self):
         from src.plant_list_view import native_words
@@ -515,14 +560,11 @@ class TestWhatARowSays(unittest.TestCase):
         plant or one not native here."""
         from unittest import mock
         import src.plant_list_view as plv
-        self.assertIsNotNone(self.delegate._layout(self._PLANT, self.rect, 0)
-                             ["zone"], "the advanced row keeps its badges")
         with mock.patch.dict(plv._BANDS, {(7, "edmonton"): (
                 "Top pick", ["Berries or seed for 5 kinds of bird"])}):
             self.delegate.place = "edmonton"
             self.assertIsNone(self.delegate._layout(self._PLANT, self.rect, 0)
-                              ["zone"])
-            self.assertEqual(self.delegate._right_w(self._PLANT), 0)
+                              ["chip"])
             text = plv.row_description(self._PLANT, 0, "AB", "edmonton")
             self.assertTrue(text.startswith(
                 "Saskatoon Berry, Amelanchier alnifolia. Berries "
@@ -530,7 +572,7 @@ class TestWhatARowSays(unittest.TestCase):
             self.assertNotIn("Top pick", text)
         with mock.patch.dict(plv._BANDS, {(7, "edmonton"): (
                 "For a pond", ["Visited by 5 kinds of native bee"])}):
-            self.assertEqual(self._at("native"), "Needs a pond. Visited by 5 "
+            self.assertEqual(self._at("chip"), "Needs a pond. Visited by 5 "
                              "kinds of native bee.")
 
     def test_the_card_is_gone(self):
@@ -543,11 +585,26 @@ class TestWhatARowSays(unittest.TestCase):
         self.assertFalse(hasattr(PlantRowDelegate, "_paint_calendar"))
         self.assertFalse(hasattr(PlantRowDelegate, "took_click"))
 
-    def test_a_long_name_wraps_rather_than_hiding_its_badges(self):
-        long = dict(self._PLANT, common_name="White-grained Mountain Rice Grass")
-        lay = self.delegate._layout(long, QRect(0, 0, 220, 44), 0)
-        self.assertTrue(lay["wrapped"])
-        self.assertFalse(lay["name"].intersects(lay["native"]))
+    def test_a_long_name_takes_two_lines_in_the_same_row(self):
+        """The longest in the list. A name was cut where its row had no room
+        ("White-grained Mountain Rice Gra…"), and a row grew for one."""
+        from PyQt6.QtWidgets import QStyleOptionViewItem
+        from PyQt6.QtCore import QModelIndex, QRect
+        from PyQt6.QtGui import QFontMetrics
+        first, other = "Three Flowered Avens", "(Prairie Smoke, Old Man's Whiskers)"
+        long = dict(self._PLANT, common_name=f"{first} {other}")
+        # Room for the longer half, in whatever lettering this machine has.
+        row = QRect(0, 0, 160 + QFontMetrics(
+            self.delegate._name_font).horizontalAdvance(other), 52)
+        lay = self.delegate._layout(long, row, 3)
+        self.assertEqual(lay["lines"], [first, other])
+        parts = lay["name"] + [lay["kind"], lay["count"]]
+        for i, one in enumerate(parts):
+            self.assertTrue(row.contains(one), one)
+            for other in parts[i + 1:]:
+                self.assertFalse(one.intersects(other), (one, other))
+        self.assertEqual(self.delegate.sizeHint(
+            QStyleOptionViewItem(), QModelIndex()).height(), 52)
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")

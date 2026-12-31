@@ -46,7 +46,8 @@ _FAKE_PLANTS = {
         "fruit_color": "#46295e"},
     # Regeneration fixtures: a fast deciduous overstory, a full-sun forb it shades
     # out, and a self-seeding native that colonises the gap.
-    7: {"plant_type": "tree", "years_to_maturity": 12, "growth_curve": "fast_early",
+    7: {"plant_type": "tree", "years_to_maturity": 25, "growth_curve": "fast_early",
+        "growth_rate": "fast",
         "mature_height_meters": 11.0, "mature_canopy_m": 8.0,
         "deciduous_evergreen": "deciduous", "common_name": "Aspen"},
     8: {"plant_type": "wildflower", "years_to_maturity": 2, "growth_curve": "steady",
@@ -56,9 +57,10 @@ _FAKE_PLANTS = {
         "mature_height_meters": 0.7, "mature_canopy_m": 0.5,
         "sun_requirement": "full_sun,partial_shade", "spread_habit": "self_seeding",
         "common_name": "Selfseeder"},
-    # What stands (V3.43): a short-lived forb, tagged as the catalogue tags
-    # fireweed, and a long-lived tree left untagged, as most trees are.
+    # What stands (V3.43): a short-lived forb, tagged and recorded as the
+    # catalogue has gumweed, and a long-lived tree left untagged, as most are.
     10: {"plant_type": "wildflower", "years_to_maturity": 2,
+         "perennial_or_annual": "biennial",
          "growth_curve": "steady", "mature_height_meters": 1.5,
          "mature_canopy_m": 0.7, "permaculture_uses": "early_successional",
          "common_name": "Short-lived forb"},
@@ -169,6 +171,9 @@ class TestExistingTreeFoliageShape(unittest.TestCase):
         self.assertEqual(p["foliage_type"], "unknown")
         self.assertEqual(p["drawn_as"], "unknown")
         self.assertEqual(p.get("season"), {"look": "green"})
+        self.assertEqual(p["drawn"]["body"], "crown")          # F479, V5.13
+        self.assertEqual(p["drawn"]["height_m"], p["height_m"])
+        self.assertEqual((p["drawn"]["x"], p["drawn"]["y"]), (p["x"], p["y"]))
 
 
 class TestSceneBasics(unittest.TestCase):
@@ -201,11 +206,14 @@ class TestSceneBasics(unittest.TestCase):
             plant_feature({"plant_id": 1, "common_name": "Tree",
                            "lat": _LAT, "lng": _LNG}),
         ])
+        from src.scene3d import plant_3d_state
         mature = build_scene(proj, year=0, get_plant=_get_plant)["plants"][0]
         young = build_scene(proj, year=10, get_plant=_get_plant)["plants"][0]
+        state = plant_3d_state(_get_plant(1), _LAT, _LNG, 10)
         self.assertEqual(mature["height_m"], 10.0)
-        self.assertEqual(young["height_m"], 5.0)    # linear, 10/20 years
-        self.assertEqual(young["canopy_m"], 3.0)
+        self.assertEqual(young["height_m"], state["height_m"])
+        self.assertEqual(young["canopy_m"], state["canopy_m"])
+        self.assertLess(young["height_m"], 5.0)     # ten summers in (V4.99)
         self.assertEqual(mature["plant_type"], "tree")
 
     def test_regeneration_recruits_fill_gaps(self):
@@ -223,14 +231,14 @@ class TestSceneBasics(unittest.TestCase):
                            "lat": _LAT + n8, "lng": _LNG}),
         ])
         young = build_scene(proj, year=1, get_plant=_get_plant)["plants"]
-        mature = build_scene(proj, year=25, get_plant=_get_plant)["plants"]
+        mature = build_scene(proj, year=40, get_plant=_get_plant)["plants"]
         # Nothing recruited before anything died.
         self.assertFalse(any(p.get("recruit") for p in young))
         # The forb has been shaded out (opacity 0) and a recruit has grown in.
         forb = next(p for p in mature if p["common_name"] == "Sun forb")
         self.assertEqual(forb["health_state"], "dead")
         recruits = [p for p in mature if p.get("recruit")]
-        self.assertTrue(recruits, "the gap should be colonised by year 25")
+        self.assertTrue(recruits, "the gap should be colonised by year 40")
         self.assertEqual(recruits[0]["plant_type"], "wildflower")
         # It renders as a real (young, healthy) plant, not a ghost.
         self.assertEqual(recruits[0]["health_state"], "healthy")
@@ -340,9 +348,11 @@ class TestSceneBasics(unittest.TestCase):
         ])
         mature = build_scene(proj, year=0, get_plant=_get_plant)["plants"][0]
         young = build_scene(proj, year=10, get_plant=_get_plant)["plants"][0]
-        # year 0 = mature reference (full size); year 10 of 20 = half-grown.
+        # year 0 = mature reference (full size); it is its height's share.
         self.assertEqual(mature["scale_factor"], 1.0)
-        self.assertEqual(young["scale_factor"], 0.5)
+        self.assertAlmostEqual(young["scale_factor"],
+                               young["height_m"] / mature["height_m"], places=3)
+        self.assertTrue(0.1 < young["scale_factor"] < 0.6)
         # No spread_habit on the fake plant → no colony widening or spread.
         self.assertEqual(mature["spread_factor"], 1.0)
         self.assertEqual(mature["spread_rate"], 0.0)
@@ -365,7 +375,7 @@ class TestSceneBasics(unittest.TestCase):
 class TestWhatStands(unittest.TestCase):
     """``presence_opacity`` is one number with two meanings, and the viewer
     drew both by blending the plant toward the sky (V3.43): a newly planted oak
-    and a fireweed patch in its twentieth year were the same pale ghost."""
+    and a gumweed patch in its twentieth year were the same pale ghost."""
 
     def _forbs(self, n=60):
         step = 1.0 / 111320.0
@@ -704,6 +714,82 @@ class TestSceneWind(unittest.TestCase):
             sc = build_scene(self._project(), get_plant=lambda _i: {},
                              when=datetime(2025, 7, 21, 15, 0))
         self.assertAlmostEqual(sc["wind"]["from_deg"], 250.0)
+
+    # ── a yard with something in it (V5.13, F438) ────────────────────────────
+
+    def _a_yard(self):
+        """The wind from the west; a house, a spruce in the open, and a shrub
+        6 m behind the house."""
+        import math
+        lat, lng, k = 51.05, -114.07, 111320.0
+        kx = k * math.cos(math.radians(lat))
+
+        def at(x, y):
+            return [lng + x / kx, lat + y / k]
+        project = self._project(wind_prevailing_deg=270.0, wind_mean_kmh=17.0)
+        ring = [at(-4, -8), at(4, -8), at(4, 8), at(-4, 8), at(-4, -8)]
+        project["features"] = [
+            {"type": "Feature", "geometry": {"type": "Polygon",
+                                             "coordinates": [ring]},
+             "properties": {"element_type": "canopy_footprint",
+                            "caster_kind": "building", "height_m": 6.0}},
+            {"type": "Feature", "geometry": {"type": "Point",
+                                             "coordinates": at(0, 18)},
+             "properties": {"element_type": "plant", "plant_id": 1,
+                            "common_name": "White Spruce"}},
+            {"type": "Feature", "geometry": {"type": "Point",
+                                             "coordinates": at(10, 0)},
+             "properties": {"element_type": "plant", "plant_id": 2,
+                            "common_name": "Saskatoon"}}]
+        rows = {1: {"id": 1, "common_name": "White Spruce",
+                    "plant_type": "tree", "mature_height_meters": 12.0,
+                    "mature_canopy_m": 5.0, "deciduous_evergreen": "Evergreen"},
+                2: {"id": 2, "common_name": "Saskatoon", "plant_type": "shrub",
+                    "mature_height_meters": 3.0, "mature_canopy_m": 2.0}}
+        from unittest import mock
+        with mock.patch("src.db.plants.get_plant", rows.get):
+            return build_scene(project)
+
+    @staticmethod
+    def _sway(scene, x, y):
+        """How much of its sway a plant keeps where it stands, 0 to 1: the
+        cell the viewer's shader reads."""
+        g = scene["wind"]["shelter"]
+        col = int((x - g["min_x"]) / (g["max_x"] - g["min_x"]) * g["cols"])
+        row = int((y - g["min_y"]) / (g["max_y"] - g["min_y"]) * g["rows"])
+        return g["keep"][row * g["cols"] + col] / 255.0
+
+    def test_a_yard_with_a_tree_in_it_has_its_wind_too(self):
+        """From V2.33 to V5.13 only an empty yard did: the shelter grid failed
+        on the first polygon, and a failure here is no wind at all."""
+        from unittest import mock
+        from src import wind_scene
+        sc = self._a_yard()
+        self.assertAlmostEqual(sc["wind"]["from_deg"], 270.0)
+        self.assertIn("shelter", sc["wind"])
+        # Whatever else goes wrong with it, the wind itself is not lost.
+        with mock.patch.object(wind_scene, "_grid",
+                               side_effect=ValueError("a bad ring")):
+            self.assertAlmostEqual(self._a_yard()["wind"]["from_deg"], 270.0)
+
+    def test_what_stands_behind_the_house_sways_less(self):
+        sc = self._a_yard()
+        by_name = {p["common_name"]: p for p in sc["plants"]}
+        shrub, spruce = by_name["Saskatoon"], by_name["White Spruce"]
+        self.assertLess(self._sway(sc, shrub["x"], shrub["y"]), 0.5)
+        self.assertEqual(self._sway(sc, spruce["x"], spruce["y"]), 1.0)
+        # Downwind is east: as far off to the west it is as windy as it was.
+        self.assertEqual(self._sway(sc, shrub["x"] - 20.0, shrub["y"]), 1.0)
+
+    def test_the_same_yard_is_worked_out_once(self):
+        """A drag along the Season slider builds a scene at every tick."""
+        from unittest import mock
+        from src import wind_shadow
+        self._a_yard()
+        with mock.patch.object(wind_shadow, "merged_shelter") as work:
+            again = self._a_yard()
+        work.assert_not_called()
+        self.assertIn("shelter", again["wind"])
 
     def test_viewer_reads_the_block(self):
         """A contract test, not a style one: the scene can carry wind all day

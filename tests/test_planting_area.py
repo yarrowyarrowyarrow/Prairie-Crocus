@@ -15,7 +15,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src import sourcing, yard_overview  # noqa: E402
+from src import loose_ground, yard_overview  # noqa: E402
 
 try:
     import shapely  # noqa: F401
@@ -98,18 +98,17 @@ class OneDepthOfMulch(unittest.TestCase):
         self.assertEqual((prep.mulch_m3_low, prep.mulch_m3_high),
                          (round(20 * MULCH_DEPTH_CM[0] / 100, 1),
                           round(20 * MULCH_DEPTH_CM[1] / 100, 1)))
-        lo, hi = sourcing.mulch_cost(20.0)
-        self.assertAlmostEqual(lo, prep.mulch_m3_low
-                               * sourcing.MULCH_PRICE_PER_M3[0], places=1)
-        self.assertAlmostEqual(hi, prep.mulch_m3_high
-                               * sourcing.MULCH_PRICE_PER_M3[1], places=1)
+        at = loose_ground.prices()
+        ((_m, _some, (lo, hi)),) = loose_ground.chips_cost(
+            {loose_ground.WOOD_CHIPS: loose_ground.cover_cubic(20.0)}, at).rows
+        price = at[loose_ground.WOOD_CHIPS]
+        self.assertAlmostEqual(lo, prep.mulch_m3_low * price[0], places=1)
+        self.assertAlmostEqual(hi, prep.mulch_m3_high * price[1], places=1)
 
-    def test_a_path_does_not_change_the_mulch_cost(self):
-        with_path = sourcing.mulch_cost(
-            yard_overview.bed_area_m2(_project(BOUNDARY, BED, PATH)))
-        without = sourcing.mulch_cost(
+    def test_a_path_does_not_change_the_mulch(self):
+        self.assertEqual(
+            yard_overview.bed_area_m2(_project(BOUNDARY, BED, PATH)),
             yard_overview.bed_area_m2(_project(BOUNDARY, BED)))
-        self.assertEqual(with_path, without)
 
 
 class NoPlaceSumsTheShapesItself(unittest.TestCase):

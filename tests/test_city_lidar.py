@@ -205,6 +205,40 @@ class TheRead(unittest.TestCase):
         self.assertLess(float(np.nanmax(np.abs(h.nd[h.nd < 1.0]))), 1e-3)
         self.assertLess(float(np.nanmax(np.abs(h.top[h.top < 1.0]))), 1e-3)
 
+    def test_the_bare_ground_comes_back_and_can_be_read_alone(self):
+        """V4.38 (F342): the Slope page's maps are drawn from the ground, so
+        ``read`` returns it, and with ``layers=(GROUND,)`` fetches nothing
+        else (half the bytes) and measures nothing standing on it."""
+        fake = Fake()
+        yard = fake.bbox(11.0, 11.0, 28.0, 32.0)
+        both = cl.read(yard, fake.survey, stream=fake.stream, margin_m=1.0)
+        fake.asked.clear()
+        alone = cl.read(yard, fake.survey, stream=fake.stream, margin_m=1.0,
+                        layers=(cl.GROUND,))
+        self.assertEqual({u for u, _s, _e in fake.asked},
+                         {fake.urls[cl.GROUND]})
+        self.assertIsNone(alone.nd)
+        self.assertIsNone(alone.top)
+        np.testing.assert_array_equal(alone.ground, both.ground)
+        self.assertEqual((alone.x0, alone.y_top, alone.cell),
+                         (both.x0, both.y_top, both.cell))
+        # Each pooled cell is the mean of the ground's four under it.
+        j0 = round((alone.x0 - fake.west) / CELL - 1)
+        g1 = round((alone.y_top - fake.south) / CELL)
+        g = fake.ground.copy()
+        g[g <= NODATA + 1] = np.nan
+        for i, k in ((3, 4), (20, 30), (40, 10)):
+            want = np.nanmean(g[g1 - 2 * i - 1:g1 - 2 * i + 1,
+                                j0 + 2 * k:j0 + 2 * k + 2])
+            self.assertAlmostEqual(float(alone.ground[i, k]), float(want),
+                                   places=3)
+
+    def test_every_read_measures_from_the_ground(self):
+        fake = Fake()
+        with self.assertRaises(ValueError):
+            cl.read(fake.bbox(11.0, 11.0, 28.0, 32.0), fake.survey,
+                    stream=fake.stream, layers=(cl.SURFACE,))
+
     def test_an_unsurveyed_cell_is_nothing_not_nought(self):
         fake = Fake()
         h = cl.read(fake.bbox(0.4, 0.4, 6.0, 6.0), fake.survey,

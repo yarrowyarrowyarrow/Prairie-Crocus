@@ -1,0 +1,617 @@
+{
+  "type": "FeatureCollection",
+  "properties": {
+    "schema_version": "1.11",
+    "project_name": "Hedges, fences, a wall and raised beds",
+    "created": "2026-12-23T22:31:34.853923",
+    "hardiness_zone": null,
+    "notes": "",
+    "site_config": {
+      "latitude": 53.5176206,
+      "longitude": -113.4750171,
+      "area_m2": null,
+      "hardiness_zone": null,
+      "soil_type": null,
+      "sun_exposure": null,
+      "wind_exposure": null,
+      "priorities": [],
+      "street_side": "south"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.4750171,
+              53.5176206
+            ],
+            [
+              -113.47471493110446,
+              53.5176206
+            ],
+            [
+              -113.47471493110446,
+              53.517800262235
+            ],
+            [
+              -113.4750171,
+              53.517800262235
+            ],
+            [
+              -113.4750171,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "property_boundary",
+        "boundary_id": "b_api_1569a4b1",
+        "color": "green",
+        "show_lengths": true,
+        "show_area": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47497177466568,
+              53.517656532447
+            ],
+            [
+              -113.47492644933133,
+              53.517656532447
+            ],
+            [
+              -113.47492644933133,
+              53.5176673121811
+            ],
+            [
+              -113.47497177466568,
+              53.5176673121811
+            ],
+            [
+              -113.47497177466568,
+              53.517656532447
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bed",
+        "now": "lawn",
+        "raised_cm": 45,
+        "element_type": "custom_shape",
+        "shape_type": "Garden Bed",
+        "fill_color": "#4caf50",
+        "stroke_color": "#2e7d32",
+        "fill_opacity": 0.25,
+        "dash_array": "",
+        "shape_id": "shape_api_1",
+        "label": "",
+        "area_m2": 3.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4749627095988,
+          53.51766237146964
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 134,
+        "common_name": "Harebell",
+        "feature_id": "pf_0e975686d425",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4749491119985,
+          53.51766237146964
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 386,
+        "common_name": "Wild Strawberry",
+        "feature_id": "pf_1a45c100a167",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47493702524268,
+          53.51766237146964
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 198,
+        "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+        "feature_id": "pf_020243f25303",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47489623244178,
+              53.517656532447
+            ],
+            [
+              -113.47485090710745,
+              53.517656532447
+            ],
+            [
+              -113.47485090710745,
+              53.5176673121811
+            ],
+            [
+              -113.47489623244178,
+              53.5176673121811
+            ],
+            [
+              -113.47489623244178,
+              53.517656532447
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bed",
+        "now": "lawn",
+        "raised_cm": 60,
+        "element_type": "custom_shape",
+        "shape_type": "Garden Bed",
+        "fill_color": "#4caf50",
+        "stroke_color": "#2e7d32",
+        "fill_opacity": 0.25,
+        "dash_array": "",
+        "shape_id": "shape_api_5",
+        "label": "",
+        "area_m2": 3.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47488414568596,
+          53.51766237146964
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 374,
+        "common_name": "Wild Bergamot",
+        "feature_id": "pf_e8645b2570a4",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47486752639671,
+          53.51766237146964
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 43,
+        "common_name": "Boreal Yarrow",
+        "feature_id": "pf_4b07cfde352a",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.4748206902179,
+              53.517656532447
+            ],
+            [
+              -113.47477536488357,
+              53.517656532447
+            ],
+            [
+              -113.47477536488357,
+              53.5176673121811
+            ],
+            [
+              -113.4748206902179,
+              53.5176673121811
+            ],
+            [
+              -113.4748206902179,
+              53.517656532447
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bed",
+        "now": "lawn",
+        "raised_cm": 30,
+        "element_type": "custom_shape",
+        "shape_type": "Garden Bed",
+        "fill_color": "#4caf50",
+        "stroke_color": "#2e7d32",
+        "fill_opacity": 0.25,
+        "dash_array": "",
+        "shape_id": "shape_api_8",
+        "label": "",
+        "area_m2": 3.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4747995383952,
+          53.51766237146964
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 34,
+        "common_name": "Blanketflower",
+        "feature_id": "pf_fd9d9c1c854f",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47476327812774,
+              53.517656532447
+            ],
+            [
+              -113.4747391046161,
+              53.517656532447
+            ],
+            [
+              -113.4747391046161,
+              53.5176673121811
+            ],
+            [
+              -113.47476327812774,
+              53.5176673121811
+            ],
+            [
+              -113.47476327812774,
+              53.517656532447
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bed",
+        "now": "lawn",
+        "raised_cm": 90,
+        "element_type": "custom_shape",
+        "shape_type": "Garden Bed",
+        "fill_color": "#4caf50",
+        "stroke_color": "#2e7d32",
+        "fill_opacity": 0.25,
+        "dash_array": "",
+        "shape_id": "shape_api_10",
+        "label": "",
+        "area_m2": 1.9
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47500199155523,
+            53.51770144800575
+          ],
+          [
+            -113.47495062284298,
+            53.51770144800575
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "hedge_11",
+        "species": "",
+        "style": "hedge",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "hedge",
+        "hedge_kind": "cotoneaster",
+        "height_m": 1.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47494457946507,
+            53.51770144800575
+          ],
+          [
+            -113.47489321075282,
+            53.51770144800575
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "hedge_12",
+        "species": "",
+        "style": "hedge",
+        "color": "#4caf50",
+        "width_m": 1.5,
+        "spacing_m": 1.0,
+        "kind": "hedge",
+        "hedge_kind": "caragana",
+        "height_m": 2.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47488716737492,
+            53.51770144800575
+          ],
+          [
+            -113.47483579866268,
+            53.51770144800575
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "hedge_13",
+        "species": "",
+        "style": "hedge",
+        "color": "#4caf50",
+        "width_m": 2.0,
+        "spacing_m": 1.0,
+        "kind": "hedge",
+        "hedge_kind": "lilac",
+        "height_m": 2.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47482975528476,
+            53.51770144800575
+          ],
+          [
+            -113.47477838657252,
+            53.51770144800575
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "hedge_14",
+        "species": "",
+        "style": "hedge",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "hedge",
+        "hedge_kind": "cedar",
+        "height_m": 3.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47477234319462,
+            53.51770144800575
+          ],
+          [
+            -113.47472097448237,
+            53.51770144800575
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "hedge_15",
+        "species": "",
+        "style": "hedge",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "hedge",
+        "hedge_kind": "other",
+        "height_m": 1.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47499443733284,
+            53.51773738045275
+          ],
+          [
+            -113.47499443733284,
+            53.5177822960115
+          ],
+          [
+            -113.47492644933133,
+            53.5177822960115
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "hedge_16",
+        "species": "",
+        "style": "hedge",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "hedge",
+        "hedge_kind": "cotoneaster",
+        "height_m": 1.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47489623244178,
+            53.5177463635645
+          ],
+          [
+            -113.47484486372954,
+            53.5177463635645
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "fence_17",
+        "species": "",
+        "style": "fence",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "fence",
+        "fence_kind": "rail"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47483882035164,
+            53.5177463635645
+          ],
+          [
+            -113.47478745163939,
+            53.5177463635645
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "fence_18",
+        "species": "",
+        "style": "fence",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "fence",
+        "fence_kind": "board"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47478140826148,
+            53.5177463635645
+          ],
+          [
+            -113.47473003954923,
+            53.5177463635645
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "fence_19",
+        "species": "",
+        "style": "fence",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "fence",
+        "fence_kind": "chain_link"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -113.47489623244178,
+            53.51777331289975
+          ],
+          [
+            -113.47480558177313,
+            53.51777331289975
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "hedgerow",
+        "hedge_id": "wall_20",
+        "species": "",
+        "style": "wall",
+        "color": "#4caf50",
+        "width_m": 1.0,
+        "spacing_m": 1.0,
+        "kind": "wall"
+      }
+    }
+  ]
+}

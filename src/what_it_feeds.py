@@ -36,6 +36,7 @@ from __future__ import annotations
 from typing import Callable, Iterable, Optional
 
 from src.habitat_score import GROWING_SEASON_MONTHS, parse_month_range
+from src.poison_words import edible_parts
 
 #: Edge kinds that are food, in the order a row names them.
 FOOD_KINDS = ("nectar", "pollen", "larval_host", "fruit_food", "seed_food")
@@ -129,6 +130,111 @@ def months_for(kind: str, bloom: Iterable[int], fruit: Iterable[int],
     return set()
 
 
+# ── Who is out in a month: one rule (V4.06, the owner's YD19) ───────────────
+# The Design tab's *Through the year*, the 3D view's *In this garden* and the
+# animals the 3D view draws all ask :func:`out_in`. Before V4.06 the tab asked
+# only the plant (it named a Monarch at Smooth Aster in October, two months
+# after its last flight) and the 3D view only the animal (birds had no season,
+# so a Ruby-throated Hummingbird sipped nectar in January).
+
+#: An animal with no season of its own on record is about April to October:
+#: absence of a season is not evidence of a winter one (P9). The 3D view's
+#: rule for an insect since V2.63; everyone's since V4.06.
+WARM_MONTHS = frozenset(range(4, 11))
+
+
+def animal_seasons() -> dict:
+    """``{fauna_id: frozenset(months)}``: each animal's own recorded season,
+    a bee's, butterfly's or moth's flight season and a bird's season (schema
+    v111). Read once per answer, never once per animal. Empty when the
+    catalogue cannot be read, which leaves everyone to the warm months."""
+    try:
+        from src.db.fauna import (bee_flight_seasons, bird_seasons,
+                                  lep_activity_seasons)
+        out = {}
+        for fid, text in bee_flight_seasons().items():
+            months = frozenset(parse_month_range(text or ""))
+            if months:
+                out[fid] = months
+        for fid, (_activity, text) in lep_activity_seasons().items():
+            months = frozenset(parse_month_range(text or ""))
+            if months:
+                out[fid] = months
+        out.update(bird_seasons())
+        return out
+    except Exception:                                      # noqa: BLE001
+        return {}
+
+
+def own_months(fauna_id, seasons: dict) -> frozenset:
+    """The months an animal is about: its own season, else the warm months."""
+    return seasons.get(fauna_id) or WARM_MONTHS
+
+
+def held_months(fruit: Iterable[int], held_until) -> set:
+    """The months a plant's fruit hangs on after it ripens, through
+    ``fruit_held_until`` (schema v104), across the new year: Highbush
+    Cranberry fruits August to October and holds to March, so November to
+    March. Nothing when nothing is held or no fruiting is recorded."""
+    fruit = set(fruit or ())
+    try:
+        m = int(held_until or 0)
+    except (TypeError, ValueError):
+        return set()
+    if not fruit or not 1 <= m <= 12:
+        return set()
+    out: set = set()
+    while m not in fruit and len(out) < 12:
+        out.add(m)
+        m = 12 if m == 1 else m - 1
+    return out if len(out) < 12 else set()
+
+
+def out_in(kind: str, bloom: Iterable[int], fruit: Iterable[int],
+           taxon: str = "", own: Iterable[int] = WARM_MONTHS, *,
+           adults: bool = False, held: Iterable[int] = ()) -> set:
+    """The months an animal is at a plant for this ``kind``: the plant's
+    months for it (:func:`months_for`) within the animal's own (``own``, from
+    :func:`own_months`).
+
+    Fruit still hanging after it ripens (``held``, from :func:`held_months`)
+    is fruit to eat, so a Bohemian Waxwing, about October to April, is at a
+    Highbush Cranberry all winter. A caterpillar on its host eats the leaves
+    whatever months its parents fly, so a host's leaf months are the answer
+    for it; ``adults=True`` asks about the adult instead, as the 3D view,
+    which draws the adult, does. A bee's host plant is its flowers, which the
+    adult provisions. Shelter (a nest site, cover) is not food: the animal
+    uses it while it is about."""
+    own = set(own or WARM_MONTHS)
+    if kind in SHELTER_KINDS:
+        return own
+    months = months_for(kind, bloom, fruit, taxon)
+    if kind == "fruit_food":
+        months |= set(held or ())
+    if kind == "larval_host" and taxon != "bee" and not adults:
+        return months
+    return months & own
+
+
+def _months_of(p: dict) -> dict:
+    """A plant row's ``{"bloom", "fruit", "held"}`` months, the one reading
+    of when a plant is food that :func:`out_in`'s callers share."""
+    fruit = parse_month_range(p.get("fruit_period") or "")
+    return {"bloom": parse_month_range(p.get("bloom_period") or ""),
+            "fruit": fruit,
+            "held": sorted(held_months(fruit, p.get("fruit_held_until")))}
+
+
+def plant_months(plant_ids: Iterable[int], *,
+                 connect: Optional[Callable] = None) -> dict:
+    """``{plant_id: {"bloom": [m…], "fruit": [m…], "held": [m…]}}``: when
+    each plant flowers and fruits, and holds its fruit after, by the
+    catalogue's own periods (the 3D scene's bloom window falls back to summer
+    to draw a flower that has no record; this does not)."""
+    return {pid: _months_of(p)
+            for pid, p in _plant_rows(plant_ids, connect).items()}
+
+
 def _plant_rows(plant_ids, connect) -> dict:
     ids = sorted({int(p) for p in plant_ids})
     if not ids:
@@ -137,8 +243,10 @@ def _plant_rows(plant_ids, connect) -> dict:
     try:
         ph = ",".join("?" * len(ids))
         rows = conn.execute(
-            f"SELECT id, common_name, plant_type, flower_form, bloom_period, "
-            f"fruit_period, edible_parts, native_provinces FROM plants "
+            f"SELECT id, common_name, scientific_name, plant_type, flower_form, "
+            f"bloom_period, fruit_period, fruit_held_until, edible_parts, "
+            f"toxicity_humans, native_provinces "
+            f"FROM plants "
             f"WHERE id IN ({ph})",
             ids).fetchall()
         return {r["id"]: dict(r) for r in rows}
@@ -218,7 +326,8 @@ def animal_plan(fauna_id: int, plant_ids: Iterable[int], *,
 
 def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
                  elsewhere: int = 8, prefer: Iterable[int] = (),
-                 province: str = "",
+                 province: str = "", would: int = 0,
+                 counts_native: Optional[Callable] = None,
                  connect: Optional[Callable] = None) -> dict:
     """:func:`animal_plan` for many animals at once (V3.39): ``{fauna_id:
     plan}``, from four queries however many animals, because a walk's card
@@ -227,7 +336,16 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
 
     ``prefer`` puts those plants first among a plan's elsewhere after food
     (the walk offers its own community's plants); ``province`` keeps the
-    elsewhere to plants native there (the walks are Alberta's)."""
+    elsewhere to plants native there (the walks are Alberta's), and
+    ``counts_native`` (``design_native.rule``) keeps it to the design's own
+    natives where it is given.
+
+    ``would`` (V4.09, F335): each plan also says, for each of its ``gaps``,
+    up to that many plants not in the design that would feed it then by the
+    one rule (:func:`out_in`), as ``would: {month: [plant_id…]}`` with
+    ``would_names: {plant_id: name}``: the plants
+    that would fill the most of its gaps first, then the documented records,
+    the plants recorded as food for the most animals, and the name."""
     present = {int(p) for p in plant_ids}
     preferred = {int(p) for p in prefer}
     fids = sorted({int(f) for f in fauna_ids})
@@ -264,6 +382,18 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
     plants = _plant_rows({pid for by in edges.values() for pid in by},
                          connect)
     order = {k: i for i, k in enumerate(kinds)}
+    seasons = animal_seasons()
+    native_memo: dict = {}
+    months_memo: dict = {}
+
+    def months_of(pid):
+        # Each plant's months parsed once a call, not once an animal it feeds
+        # (V4.23): the design's cards plan for hundreds of animals at once,
+        # and the same plants' periods were parsed for each of them.
+        if pid not in months_memo:
+            months_memo[pid] = _months_of(plants.get(pid) or {})
+        return months_memo[pid]
+
     out = {}
     for frow in frows:
         fid = frow["id"]
@@ -276,10 +406,16 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
                     "kinds": sorted(by_plant[pid], key=order.get)}
 
         def native(pid):
-            if not province:
-                return True
-            have = (plants.get(pid) or {}).get("native_provinces") or ""
-            return province in [v.strip() for v in str(have).split(",")]
+            if pid not in native_memo:
+                row = plants.get(pid) or {}
+                ok = True
+                if counts_native is not None:
+                    ok = bool(row) and bool(counts_native(row))
+                if ok and province:
+                    have = row.get("native_provinces") or ""
+                    ok = province in [v.strip() for v in str(have).split(",")]
+                native_memo[pid] = ok
+            return native_memo[pid]
 
         here = sorted((entry(pid) for pid in by_plant if pid in present),
                       key=lambda e: e["name"].lower())
@@ -295,15 +431,19 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
             e["plant_id"] not in docs,
             -fed.get(e["plant_id"], 0),
             e["name"].lower()))
+        # The months it finds food here by the one rule (V4.06): the plant's
+        # months within its own, so a gap is a month it is about and finds
+        # nothing, never a month it is not here at all.
+        own = own_months(fid, seasons)
         months: set = set()
         for e in here:
-            p = plants.get(e["plant_id"]) or {}
-            bloom = parse_month_range(p.get("bloom_period") or "")
-            fruit = parse_month_range(p.get("fruit_period") or "")
+            f = months_of(e["plant_id"])
             for k in e["kinds"]:
-                months |= months_for(k, bloom, fruit, frow["taxon"])
-        gaps = ([m for m in GROWING_SEASON_MONTHS if m not in months]
-                if here else [])
+                if k in FOOD_KINDS:
+                    months |= out_in(k, f["bloom"], f["fruit"], frow["taxon"],
+                                     own, held=f["held"])
+        gaps = ([m for m in GROWING_SEASON_MONTHS
+                 if m in own and m not in months] if here else [])
         hosts_here = any("larval_host" in e["kinds"] for e in here)
         hosts_known = any("larval_host" in ks for ks in by_plant.values())
         out[fid] = {
@@ -314,7 +454,43 @@ def animal_plans(fauna_ids: Iterable[int], plant_ids: Iterable[int], *,
             "no_host": (frow["taxon"] == "lepidoptera" and hosts_known
                         and not hosts_here),
         }
+        if would and gaps:
+            out[fid]["would"] = _would_feed(others, gaps, plants, frow["taxon"],
+                                            own, would, months_of=months_of)
+            out[fid]["would_names"] = {
+                pid: (plants.get(pid) or {}).get("common_name") or ""
+                for ids in out[fid]["would"].values() for pid in ids}
     return out
+
+
+def _would_feed(others: list, gaps: list, plants: dict, taxon: str,
+                own: Iterable[int], limit: int, *,
+                months_of: Optional[Callable] = None) -> dict:
+    """``{month: [plant_id…]}`` for each gap month: up to ``limit`` of
+    ``others`` (the plants it uses that are not in the design, already
+    native and already in :func:`animal_plans`' order) that would feed it in
+    that month by :func:`out_in`. A plant with no recorded period feeds it in
+    no month: the scene's summer fallback is a drawing, not a record (P9).
+    ``months_of(plant_id)`` is :func:`animal_plans`' memo of
+    :func:`_months_of` (V4.23); without it each plant is read from ``plants``."""
+    if months_of is None:
+        def months_of(pid):
+            return _months_of(plants.get(pid) or {})
+    feeds = []
+    for e in others:
+        f = months_of(e["plant_id"])
+        months: set = set()
+        for k in e["kinds"]:
+            if k in FOOD_KINDS:
+                months |= out_in(k, f["bloom"], f["fruit"], taxon, own,
+                                 held=f["held"])
+        hit = months & set(gaps)
+        if hit:
+            feeds.append((e["plant_id"], hit))
+    # Python's sort is stable: within the same number of gaps filled, the
+    # plan's own order stands.
+    feeds.sort(key=lambda t: -len(t[1]))
+    return {m: [pid for pid, hit in feeds if m in hit][:limit] for m in gaps}
 
 
 def month_by_month(plant_ids: Iterable[int], *,
@@ -356,7 +532,7 @@ def month_by_month(plant_ids: Iterable[int], *,
                 months[m - 1]["pollinators"].append(name)
         for m in fruit:
             months[m - 1]["birds"].append(name)
-        part = (p.get("edible_parts") or "").strip()
+        part = ", ".join(edible_parts(p))
         if part:
             for m in sorted(harvest.get(pid) or fruit):
                 months[m - 1]["people"].append((name, part))
@@ -372,14 +548,12 @@ def month_by_month(plant_ids: Iterable[int], *,
 
 def plant_food(plant_ids: Iterable[int], *,
                connect: Optional[Callable] = None) -> dict:
-    """``{plant_id: {"animals": {taxon: n}, "bloom": [m…], "fruit": [m…]}}``:
-    for each plant, how many animals of each group it feeds (food edges only),
-    and when it flowers and fruits."""
+    """``{plant_id: {"animals": {taxon: n}, "bloom": [m…], "fruit": [m…],
+    "held": [m…]}}``: for each plant, how many animals of each group it feeds
+    (food edges only), when it flowers and fruits, and the months its fruit
+    hangs on after (:func:`held_months`)."""
     plants = _plant_rows(plant_ids, connect)
-    out = {pid: {"animals": {}, "bloom": parse_month_range(
-                     p.get("bloom_period") or ""),
-                 "fruit": parse_month_range(p.get("fruit_period") or "")}
-           for pid, p in plants.items()}
+    out = {pid: {"animals": {}, **_months_of(p)} for pid, p in plants.items()}
     fed: dict = {}
     for e in _animal_edges(plants, connect):
         if e.kind in FOOD_KINDS:

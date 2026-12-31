@@ -1,5 +1,60 @@
 [
  {
+  "scientific_name": "Acer negundo",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/281704202/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-20",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Acer negundo",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/726652406/medium.jpg",
+  "attribution": "no rights reserved, uploaded by darylnolan",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2026-08-30",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Acer negundo",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/375486663/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by dghjertaas",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-04-26",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Acer negundo",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/486113480/medium.jpg",
+  "attribution": "(c) Jay Pruett, some rights reserved (CC BY), uploaded by Jay Pruett",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Acer negundo",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/602401119/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-12-24",
+  "rank": 4,
+  "notes": ""
+ },
+ {
   "scientific_name": "Achillea alpina",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/93565998/medium.jpeg",
@@ -990,6 +1045,61 @@
   "notes": ""
  },
  {
+  "scientific_name": "Andropogon gerardi",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/402830172/medium.jpg",
+  "attribution": "no rights reserved, uploaded by courtneyalley",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-07-04",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Andropogon gerardi",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/21863355/medium.jpg",
+  "attribution": "no rights reserved, uploaded by bobhoard",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2018-07-23",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Andropogon gerardi",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4377833/medium.jpeg",
+  "attribution": "(c) aarongunnar, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2016-07-27",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Andropogon gerardi",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/44745225/medium.jpg",
+  "attribution": "no rights reserved, uploaded by askalotl",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2019-07-12",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Andropogon gerardi",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606946197/medium.jpg",
+  "attribution": "(c) Sam Turner, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-01-10",
+  "rank": 4,
+  "notes": ""
+ },
+ {
   "scientific_name": "Anemonastrum canadense",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/162600164/medium.jpg",
@@ -1135,11 +1245,11 @@
  {
   "scientific_name": "Anemone multifida",
   "slot": "habit",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/396772600/medium.jpg",
-  "attribution": "(c) Daughter Dad, some rights reserved (CC BY)",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/45891027/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
   "license": "cc-by",
   "source": "inaturalist",
-  "taken_on": "2024-06-19",
+  "taken_on": "2019-07-22",
   "rank": 1,
   "notes": ""
  },
@@ -1178,12 +1288,12 @@
  },
  {
   "scientific_name": "Anemone multifida",
-  "slot": "habit",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/45891027/medium.jpeg",
-  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
-  "license": "cc-by",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/326324681/medium.jpg",
+  "attribution": "no rights reserved, uploaded by huntingbon",
+  "license": "cc0",
   "source": "inaturalist",
-  "taken_on": "2019-07-22",
+  "taken_on": "2015-07-25",
   "rank": 5,
   "notes": ""
  },
@@ -1251,6 +1361,50 @@
   "source": "inaturalist",
   "taken_on": "2022-08-01",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Angelica dawsonii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112436487/medium.jpeg",
+  "attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2011-06-30",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Angelica dawsonii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/518564796/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-06-07",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Angelica dawsonii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/526605078/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-24",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Angelica dawsonii",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/22870062/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2018-08-09",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -1980,6 +2134,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Arnica cordifolia",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206714854/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-06-16",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Arnica cordifolia",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/106668014/medium.jpg",
+  "attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2020-08-26",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Arnica cordifolia",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112614913/medium.jpg",
+  "attribution": "no rights reserved, uploaded by dougbrown",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2019-06-08",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Arnica fulgens",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/527345392/medium.jpg",
@@ -2043,6 +2230,17 @@
   "source": "inaturalist",
   "taken_on": "2026-05-09",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Arnica lonchophylla",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/606351700/medium.jpg",
+  "attribution": "no rights reserved, uploaded by jonnytoste",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-09",
+  "rank": 0,
   "notes": ""
  },
  {
@@ -2442,6 +2640,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Avenula hookeri",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/307804134/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Avenula hookeri",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/519300091/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-09",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Avenula hookeri",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/518252563/medium.jpg",
+  "attribution": "no rights reserved, uploaded by Kallum McDonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Beckmannia syzigachne",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/305035185/medium.jpeg",
@@ -2598,11 +2829,11 @@
  {
   "scientific_name": "Betula papyrifera",
   "slot": "fruit",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/419527233/medium.jpg",
-  "attribution": "(c) Daughter Dad, some rights reserved (CC BY)",
-  "license": "cc-by",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/230578240/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by enspring",
+  "license": "cc0",
   "source": "inaturalist",
-  "taken_on": "2024-08-05",
+  "taken_on": "2022-09-04",
   "rank": 2,
   "notes": ""
  },
@@ -2901,6 +3132,83 @@
   "source": "inaturalist",
   "taken_on": "2018-06-25",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamagrostis purpurascens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/742632750/medium.jpg",
+  "attribution": "(c) Matt Berger, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-08-29",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamagrostis purpurascens",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/396492719/medium.jpg",
+  "attribution": "no rights reserved, uploaded by katykatekatkit",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-06-18",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamagrostis purpurascens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/548621811/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-06",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamagrostis purpurascens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/540559172/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-07-20",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamovilfa longifolia",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/154463587/medium.jpeg",
+  "attribution": "(c) Doug Macaulay, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2021-08-31",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamovilfa longifolia",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/415202558/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-08-03",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Calamovilfa longifolia",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11789353/medium.jpeg",
+  "attribution": "(c) psweet, some rights reserved (CC BY-SA), uploaded by psweet",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 2,
   "notes": ""
  },
  {
@@ -3231,6 +3539,50 @@
   "source": "inaturalist",
   "taken_on": "2023-08-14",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Capnoides sempervirens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/683857748/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2026-06-21",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Capnoides sempervirens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/467402539/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-06-21",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Capnoides sempervirens",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/413955007/medium.jpeg",
+  "attribution": "(c) Bryce, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-07-31",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Capnoides sempervirens",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/331794125/medium.jpg",
+  "attribution": "(c) Tom Scavo, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-10-26",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -3696,6 +4048,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Carex raymondii",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23703763/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by agbelliveau",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Carex raymondii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/740203303/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-06-10",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Carex raymondii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/400834412/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by marc_aurele",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-06-29",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Carex retrorsa",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/159513791/medium.jpeg",
@@ -4023,6 +4408,28 @@
   "source": "inaturalist",
   "taken_on": "2022-06-29",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Castilleja lutescens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/137050990/medium.jpg",
+  "attribution": "no rights reserved, uploaded by noam_chimpsky",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2021-06-17",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Castilleja lutescens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/541780259/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-07-18",
+  "rank": 1,
   "notes": ""
  },
  {
@@ -4818,6 +5225,61 @@
   "notes": ""
  },
  {
+  "scientific_name": "Crataegus douglasii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/382618488/medium.jpeg",
+  "attribution": "(c) Ian Adams, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-05-17",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Crataegus douglasii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/276419218/medium.jpg",
+  "attribution": "(c) machaut2, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-05",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Crataegus douglasii",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/151641387/medium.jpeg",
+  "attribution": "(c) Steven Bodzin, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2021-08-17",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Crataegus douglasii",
+  "slot": "bark_stem",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/341376737/medium.jpeg",
+  "attribution": "(c) Ian Adams, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-12-17",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Crataegus douglasii",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/589189218/medium.jpg",
+  "attribution": "(c) Elliott Gordon, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-11-07",
+  "rank": 4,
+  "notes": ""
+ },
+ {
   "scientific_name": "Cypripedium parviflorum",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/591355633/medium.jpg",
@@ -5016,6 +5478,50 @@
   "notes": ""
  },
  {
+  "scientific_name": "Deschampsia cespitosa",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/555191146/medium.jpg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-19",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Deschampsia cespitosa",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/298842865/medium.jpeg",
+  "attribution": "(c) Марина Садыкова, some rights reserved (CC BY), uploaded by Марина Садыкова",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Deschampsia cespitosa",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/156515221/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Deschampsia cespitosa",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/427207555/medium.jpeg",
+  "attribution": "(c) Sascha Nunheim, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-09-01",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Doellingeria umbellata",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/308687263/medium.jpeg",
@@ -5079,6 +5585,28 @@
   "source": "inaturalist",
   "taken_on": "2019-10-20",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Draba incerta",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/132742291/medium.jpg",
+  "attribution": "no rights reserved, uploaded by jon_ferreira",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2021-05-29",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Draba incerta",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/2036816/medium.jpg",
+  "attribution": "(c) J Brew, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "2015-06-20",
+  "rank": 1,
   "notes": ""
  },
  {
@@ -5211,6 +5739,50 @@
   "source": "inaturalist",
   "taken_on": "2020-08-12",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Echinacea angustifolia",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/287768467/medium.jpg",
+  "attribution": "(c) Catherine C. Galley, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-06-06",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Echinacea angustifolia",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/276725512/medium.jpeg",
+  "attribution": "(c) saltyhiker, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-05",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Echinacea angustifolia",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/700416712/medium.jpg",
+  "attribution": "(c) Jackson Withey, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-07-18",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Echinacea angustifolia",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/553478519/medium.jpg",
+  "attribution": "(c) Logan, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-15",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -5544,6 +6116,50 @@
   "notes": ""
  },
  {
+  "scientific_name": "Endotropis alnifolia",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/8377177/medium.jpg",
+  "attribution": "(c) Derek, some rights reserved (CC BY), uploaded by Derek",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Endotropis alnifolia",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/501021036/medium.jpeg",
+  "attribution": "(c) Loïc Mathieu, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-05-05",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Endotropis alnifolia",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4219248/medium.JPG",
+  "attribution": "no rights reserved, uploaded by fungee",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2016-07-06",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Endotropis alnifolia",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/587488881/medium.jpg",
+  "attribution": "(c) Sam Turner, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-11-02",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Equisetum arvense",
   "slot": "habit",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/136372994/medium.jpg",
@@ -5764,6 +6380,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Erigeron caespitosus",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/548730162/medium.jpg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-05",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Erigeron caespitosus",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/548732777/medium.jpg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-05",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Erigeron caespitosus",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/417498259/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-08-09",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Erigeron glabellus",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/211257396/medium.jpeg",
@@ -5896,6 +6545,94 @@
   "notes": ""
  },
  {
+  "scientific_name": "Eriocoma richardsonii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/432175370/medium.jpeg",
+  "attribution": "(c) J Straka, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-09-17",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriocoma richardsonii",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/471110577/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "2024-07-23",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriocoma richardsonii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/742573116/medium.jpg",
+  "attribution": "(c) Matt Berger, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-08-28",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriocoma richardsonii",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/662482045/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2026-05-18",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriogonum umbellatum",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/222101751/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-08-12",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriogonum umbellatum",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/143933437/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2021-07-13",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriogonum umbellatum",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/160915457/medium.jpg",
+  "attribution": "(c) Bob Walker, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2021-09-23",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Eriogonum umbellatum",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/354128253/medium.jpeg",
+  "attribution": "(c) Eric Schmidt, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-01-05",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Eriophorum angustifolium",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/627392634/medium.jpg",
@@ -5959,6 +6696,39 @@
   "source": "inaturalist",
   "taken_on": "2022-08-09",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Erythronium grandiflorum",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/110286775/medium.jpeg",
+  "attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2014-07-17",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Erythronium grandiflorum",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/669951850/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-05-30",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Erythronium grandiflorum",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/424473608/medium.jpg",
+  "attribution": "(c) Étienne Léveillé-Bourret, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-08-27",
+  "rank": 2,
   "notes": ""
  },
  {
@@ -7458,6 +8228,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Hedysarum mackenziei",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42106999/medium.jpg",
+  "attribution": "(c) naokitakebayashi, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "2019-06-15",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Hedysarum mackenziei",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6758898/medium.jpg",
+  "attribution": "(c) Alex Abair, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2016-06-19",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Hedysarum mackenziei",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/542608047/medium.jpg",
+  "attribution": "(c) Donald Hampton, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "2025-07-02",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Helenium autumnale",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/548647033/medium.jpg",
@@ -7532,6 +8335,61 @@
   "source": "inaturalist",
   "taken_on": "",
   "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Helianthus maximiliani",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/21877547/medium.jpg",
+  "attribution": "(c) Mary Krieger, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2018-07-23",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Helianthus maximiliani",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/438526985/medium.jpeg",
+  "attribution": "(c) Tom Norton, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-09-30",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Helianthus maximiliani",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/553019502/medium.jpg",
+  "attribution": "(c) Alexia Lorentz, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-13",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Helianthus maximiliani",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/170965098/medium.jpeg",
+  "attribution": "(c) Michelle W. （鍾偉瑋）, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2021-12-01",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Helianthus maximiliani",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/98056374/medium.jpeg",
+  "attribution": "(c) Michelle W. （鍾偉瑋）, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2020-09-29",
+  "rank": 4,
   "notes": ""
  },
  {
@@ -7898,6 +8756,50 @@
   "notes": ""
  },
  {
+  "scientific_name": "Heuchera cylindrica",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79984752/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by benkeen",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2020-06-20",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Heuchera cylindrica",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/102916056/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by spidermanjohn",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2019-07-26",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Heuchera cylindrica",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/425551745/medium.jpeg",
+  "attribution": "(c) Syd Cannings, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-08-29",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Heuchera cylindrica",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/554831527/medium.jpg",
+  "attribution": "(c) Logan J.L. Bradley, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-08-19",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Heuchera richardsonii",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/20073995/medium.jpg",
@@ -8093,6 +8995,61 @@
   "source": "inaturalist",
   "taken_on": "2022-08-06",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Iliamna rivularis",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/106771330/medium.jpg",
+  "attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2020-07-12",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Iliamna rivularis",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/176337967/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by megan_blackmore",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2019-09-03",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Iliamna rivularis",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/411222329/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-07-20",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Iliamna rivularis",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/354840770/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-08-04",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Iliamna rivularis",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/541305525/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-07-19",
+  "rank": 4,
   "notes": ""
  },
  {
@@ -8379,6 +9336,50 @@
   "source": "inaturalist",
   "taken_on": "",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Juniperus scopulorum",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/171263625/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by darylnolan",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2021-11-11",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Juniperus scopulorum",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/630238520/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-03-27",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Juniperus scopulorum",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/559055635/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-08-28",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Juniperus scopulorum",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/359531306/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by darylnolan",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-03-20",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -9281,6 +10282,61 @@
   "source": "inaturalist",
   "taken_on": "",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Mahonia repens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/141256123/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Mahonia repens",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/295465757/medium.jpg",
+  "attribution": "(c) Stephen Hornbeck, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-06-30",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Mahonia repens",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/349762019/medium.jpg",
+  "attribution": "no rights reserved, uploaded by zx3lvta7us",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2023-07-26",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Mahonia repens",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/615945808/medium.jpg",
+  "attribution": "(c) Ian Adams, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-02-14",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Mahonia repens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/22787/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 4,
   "notes": ""
  },
  {
@@ -10208,6 +11264,83 @@
   "notes": ""
  },
  {
+  "scientific_name": "Oenothera cespitosa",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/93495/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oenothera cespitosa",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/200494325/medium.jpeg",
+  "attribution": "(c) Lauren Markewicz, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-05-23",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oenothera cespitosa",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/279563386/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-13",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oenothera cespitosa",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/249053998/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-07-05",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oenothera nuttallii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/411262165/medium.jpeg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-07-09",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oenothera nuttallii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/174423424/medium.jpg",
+  "attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2021-06-20",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oenothera nuttallii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/712917285/medium.jpg",
+  "attribution": "no rights reserved, uploaded by tonyblake",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2026-08-03",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Oenothera suffrutescens",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/205056/medium.jpg",
@@ -10604,6 +11737,182 @@
   "notes": ""
  },
  {
+  "scientific_name": "Oxytropis monticola",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/88284687/medium.jpg",
+  "attribution": "(c) Rob Foster, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2020-08-04",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis monticola",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/78054130/medium.jpeg",
+  "attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2004-07-09",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis monticola",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4217803/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by tonyblake",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2016-07-08",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis monticola",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/314670810/medium.jpeg",
+  "attribution": "(c) James H. Thomas, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-08-25",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis sericea",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/338931338/medium.jpg",
+  "attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-23",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis sericea",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/280634902/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-17",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis sericea",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/340106397/medium.jpg",
+  "attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-31",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis sericea",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/46562245/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2019-07-29",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis splendens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/182137257/medium.jpg",
+  "attribution": "(c) Alina Martin, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2019-07-10",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis splendens",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/212411659/medium.jpeg",
+  "attribution": "(c) rosaceae_roberts, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-07-05",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis splendens",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/276536187/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by benkeen",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2023-05-05",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Oxytropis splendens",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/254971688/medium.jpeg",
+  "attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2017-08-25",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Packera cana",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/717743/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Packera cana",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/518838370/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-07",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Packera cana",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/301887520/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by arianne35",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2023-05-22",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Packera cana",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/209186940/medium.jpg",
+  "attribution": "(c) Rose Zappa, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-06-23",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Pascopyrum smithii",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/398512516/medium.jpg",
@@ -10667,6 +11976,94 @@
   "source": "inaturalist",
   "taken_on": "2025-05-29",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Pediomelum esculentum",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/172171417/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Pediomelum esculentum",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/8678925/medium.jpg",
+  "attribution": "(c) Doug Macaulay, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2017-06-20",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Pediomelum esculentum",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/526394737/medium.jpg",
+  "attribution": "no rights reserved, uploaded by mattkenne1",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-24",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Pediomelum esculentum",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/416811703/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-08-07",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon eriantherus",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/661813123/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-05-17",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon eriantherus",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/615155493/medium.jpg",
+  "attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-06-02",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon eriantherus",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/661808545/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-05-17",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon eriantherus",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/388419349/medium.jpeg",
+  "attribution": "(c) Anders Hastings, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-05-30",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -10736,6 +12133,50 @@
   "notes": ""
  },
  {
+  "scientific_name": "Penstemon lyallii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28368432/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2014-07-07",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon lyallii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/528724088/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-24",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon lyallii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/528313133/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-25",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Penstemon lyallii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/354935102/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-08-06",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Penstemon procerus",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/395594198/medium.jpg",
@@ -10799,6 +12240,61 @@
   "source": "inaturalist",
   "taken_on": "",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Peritoma serrulata",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206644253/medium.jpg",
+  "attribution": "(c) Mike Duran, some rights reserved (CC BY), uploaded by Mike Duran",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Peritoma serrulata",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/220070131/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by tonyblake",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2022-08-03",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Peritoma serrulata",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/335260498/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-09-20",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Peritoma serrulata",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/529086868/medium.jpg",
+  "attribution": "(c) Jared Lincenberg, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-06-29",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Peritoma serrulata",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/197404913/medium.jpg",
+  "attribution": "no rights reserved, uploaded by Ethan Wright-Magoon",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 4,
   "notes": ""
  },
  {
@@ -10934,6 +12430,94 @@
   "notes": ""
  },
  {
+  "scientific_name": "Phacelia sericea",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/261660005/medium.jpg",
+  "attribution": "(c) Peter L Achuff, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-06-10",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phacelia sericea",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/301724282/medium.jpg",
+  "attribution": "no rights reserved, uploaded by noam_chimpsky",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2023-07-15",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phacelia sericea",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/233475167/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by bradenjudson",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2022-08-21",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phacelia sericea",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/429554153/medium.jpeg",
+  "attribution": "(c) John Brew, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-09-05",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phacelia sericea",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/29783384/medium.jpg",
+  "attribution": "(c) J Straka, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2013-07-05",
+  "rank": 4,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phlox hoodii",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/108824312/medium.jpeg",
+  "attribution": "(c) Todd Boland, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2015-05-22",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phlox hoodii",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/494581308/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by k-simpkins",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-04-27",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Phlox hoodii",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/272786294/medium.jpg",
+  "attribution": "(c) Whitney Brook Matson, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-04-29",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Physostegia ledinghamii",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/217516224/medium.jpg",
@@ -10975,6 +12559,39 @@
   "source": "inaturalist",
   "taken_on": "2025-08-25",
   "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Physostegia parviflora",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/304635890/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by leannestacy",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2023-07-21",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Physostegia parviflora",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4608212/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by tonyblake",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2016-08-18",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Physostegia parviflora",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/231961392/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by megan_blackmore",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2022-09-18",
+  "rank": 2,
   "notes": ""
  },
  {
@@ -11176,6 +12793,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Piptatherum canadense",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/738076610/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-09-20",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Piptatherum canadense",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/707046022/medium.jpg",
+  "attribution": "(c) Dustin Snider, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-07-27",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Piptatherum canadense",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/274907832/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by allan7",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2005-07-02",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Polygala senega",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/131495592/medium.jpeg",
@@ -11239,6 +12889,50 @@
   "source": "inaturalist",
   "taken_on": "2024-06-08",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus angustifolia",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/588919431/medium.jpg",
+  "attribution": "(c) Dave Eslinger, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-11-05",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus angustifolia",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/381922879/medium.jpeg",
+  "attribution": "(c) Anders Hastings, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-05-15",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus angustifolia",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/398627915/medium.jpg",
+  "attribution": "(c) Mark Pollock, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-06-07",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus angustifolia",
+  "slot": "bark_stem",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/177246/medium.jpg",
+  "attribution": "(c) Matt Lavin, some rights reserved (CC BY-SA)",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -11308,47 +13002,69 @@
   "notes": ""
  },
  {
-  "scientific_name": "Populus tremuloides",
-  "slot": "flower",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/492512289/medium.jpeg",
-  "attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
+  "scientific_name": "Populus deltoides",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/296800435/medium.jpeg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
   "license": "cc-by",
   "source": "inaturalist",
-  "taken_on": "2025-04-25",
+  "taken_on": "2023-07-03",
   "rank": 0,
   "notes": ""
  },
  {
-  "scientific_name": "Populus tremuloides",
-  "slot": "habit",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/196870304/medium.jpg",
-  "attribution": "(c) machaut2, some rights reserved (CC BY)",
+  "scientific_name": "Populus deltoides",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/281695816/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
   "license": "cc-by",
   "source": "inaturalist",
-  "taken_on": "2022-05-11",
+  "taken_on": "2023-05-20",
   "rank": 1,
   "notes": ""
  },
  {
-  "scientific_name": "Populus tremuloides",
-  "slot": "fruit",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/666246901/medium.jpg",
-  "attribution": "no rights reserved, uploaded by kallummcdonald",
-  "license": "cc0",
+  "scientific_name": "Populus deltoides",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/490868061/medium.jpg",
+  "attribution": "(c) Sandy Wolkenberg, some rights reserved (CC BY)",
+  "license": "cc-by",
   "source": "inaturalist",
-  "taken_on": "2026-05-24",
+  "taken_on": "2025-04-24",
   "rank": 2,
   "notes": ""
  },
  {
-  "scientific_name": "Populus tremuloides",
-  "slot": "winter",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/362675227/medium.jpeg",
-  "attribution": "(c) Loren Cassin Sackett, some rights reserved (CC BY)",
+  "scientific_name": "Populus deltoides",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/39325100/medium.jpg",
+  "attribution": "(c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg",
   "license": "cc-by",
   "source": "inaturalist",
-  "taken_on": "2007-12-26",
+  "taken_on": "",
   "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus deltoides",
+  "slot": "bark_stem",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/241935992/medium.jpeg",
+  "attribution": "(c) Tom Norton, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-11-05",
+  "rank": 4,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus deltoides",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/351564397/medium.jpg",
+  "attribution": "(c) naturalist charlie, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-02-15",
+  "rank": 5,
   "notes": ""
  },
  {
@@ -11359,6 +13075,50 @@
   "license": "cc-by",
   "source": "inaturalist",
   "taken_on": "2026-06-13",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus tremuloides",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/492512289/medium.jpeg",
+  "attribution": "(c) Eric Lamb, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-04-25",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus tremuloides",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/196870304/medium.jpg",
+  "attribution": "(c) machaut2, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-05-11",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus tremuloides",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/666246901/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2026-05-24",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Populus tremuloides",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/362675227/medium.jpeg",
+  "attribution": "(c) Loren Cassin Sackett, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2007-12-26",
   "rank": 4,
   "notes": ""
  },
@@ -12760,6 +14520,50 @@
   "notes": ""
  },
  {
+  "scientific_name": "Rubus pedatus",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/705057257/medium.jpg",
+  "attribution": "(c) Jo Roberts, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-07-23",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Rubus pedatus",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/660462395/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-05-15",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Rubus pedatus",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/252017502/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2022-09-04",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Rubus pedatus",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/47523873/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2019-08-06",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Rubus pubescens",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/3674707/medium.JPG",
@@ -12849,24 +14653,13 @@
  },
  {
   "scientific_name": "Sagittaria cuneata",
-  "slot": "fruit",
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/713636848/medium.jpg",
-  "attribution": "(c) Daughter Dad, some rights reserved (CC BY)",
-  "license": "cc-by",
-  "source": "inaturalist",
-  "taken_on": "2026-08-08",
-  "rank": 2,
-  "notes": ""
- },
- {
-  "scientific_name": "Sagittaria cuneata",
   "slot": "leaf",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/44084396/medium.jpeg",
   "attribution": "(c) Rob Foster, some rights reserved (CC BY), uploaded by Rob Foster",
   "license": "cc-by",
   "source": "inaturalist",
   "taken_on": "",
-  "rank": 3,
+  "rank": 2,
   "notes": ""
  },
  {
@@ -12877,7 +14670,7 @@
   "license": "cc-by",
   "source": "inaturalist",
   "taken_on": "2024-08-16",
-  "rank": 4,
+  "rank": 3,
   "notes": ""
  },
  {
@@ -12888,7 +14681,51 @@
   "license": "cc0",
   "source": "inaturalist",
   "taken_on": "2024-07-24",
+  "rank": 4,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Sagittaria cuneata",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/48915188/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2019-08-20",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix amygdaloides",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/30609383/medium.png",
+  "attribution": "(c) Colin Croft, some rights reserved (CC BY), uploaded by Colin Croft",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix amygdaloides",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/637615164/medium.jpg",
+  "attribution": "(c) Austin Saunders, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2026-04-12",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix amygdaloides",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/518940393/medium.jpg",
+  "attribution": "(c) Jo Roberts, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2025-06-10",
+  "rank": 2,
   "notes": ""
  },
  {
@@ -12955,6 +14792,50 @@
   "source": "inaturalist",
   "taken_on": "2025-10-07",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix brachycarpa",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/301972367/medium.jpeg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-07-17",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix brachycarpa",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/538637816/medium.jpg",
+  "attribution": "no rights reserved, uploaded by marc_aurele",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-07-13",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix brachycarpa",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/426627197/medium.jpeg",
+  "attribution": "(c) Logan J.L. Bradley, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-09-01",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Salix brachycarpa",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/320710816/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2023-09-17",
+  "rank": 3,
   "notes": ""
  },
  {
@@ -14278,6 +16159,138 @@
   "notes": ""
  },
  {
+  "scientific_name": "Spartina gracilis",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/213667342/medium.jpeg",
+  "attribution": "(c) Celina Waldron, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-07-12",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina gracilis",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/329884398/medium.jpg",
+  "attribution": "(c) Solomiya, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-07-15",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina gracilis",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/329884294/medium.jpg",
+  "attribution": "(c) Solomiya, some rights reserved (CC BY), uploaded by Solomiya",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina gracilis",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/329242000/medium.jpg",
+  "attribution": "(c) Solomiya, some rights reserved (CC BY), uploaded by Solomiya",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina pectinata",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23577945/medium.jpg",
+  "attribution": "(c) aarongunnar, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2018-08-14",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina pectinata",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/22265965/medium.jpg",
+  "attribution": "(c) Mike B, some rights reserved (CC BY-SA), uploaded by Mike B",
+  "license": "cc-by-sa",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina pectinata",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/4419519/medium.jpeg",
+  "attribution": "(c) aarongunnar, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2016-08-01",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Spartina pectinata",
+  "slot": "winter",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28445815/medium.jpeg",
+  "attribution": "(c) cwhippo, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2018-11-23",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Sphaeralcea coccinea",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/398505409/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-06-23",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Sphaeralcea coccinea",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/59087747/medium.jpg",
+  "attribution": "(c) Alison Northup, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2019-05-26",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Sphaeralcea coccinea",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/279375847/medium.jpg",
+  "attribution": "(c) Caleb Catto, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-05-13",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Sphaeralcea coccinea",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/398515129/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-06-23",
+  "rank": 3,
+  "notes": ""
+ },
+ {
   "scientific_name": "Spiraea alba",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/615314264/medium.jpg",
@@ -15455,6 +17468,39 @@
   "notes": ""
  },
  {
+  "scientific_name": "Townsendia parryi",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/207771120/medium.jpeg",
+  "attribution": "(c) mfeaver, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2022-06-19",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Townsendia parryi",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/8230301/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by tonyblake",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2017-06-04",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Townsendia parryi",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/528254759/medium.jpg",
+  "attribution": "no rights reserved, uploaded by kallummcdonald",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2025-06-26",
+  "rank": 2,
+  "notes": ""
+ },
+ {
   "scientific_name": "Typha latifolia",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/524112851/medium.jpg",
@@ -15518,6 +17564,61 @@
   "source": "inaturalist",
   "taken_on": "2022-07-14",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Ulmus americana",
+  "slot": "habit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/262470616/medium.jpeg",
+  "attribution": "(c) Tom Norton, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-03-21",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Ulmus americana",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/12192109/medium.jpg",
+  "attribution": "(c) Terry Woodward, some rights reserved (CC BY), uploaded by Terry Woodward",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Ulmus americana",
+  "slot": "fruit",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/258924442/medium.jpeg",
+  "attribution": "(c) Michelle W. （鍾偉瑋）, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-03-03",
+  "rank": 2,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Ulmus americana",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/260412410/medium.jpeg",
+  "attribution": "(c) Michael, Antoni and Nihat Hinczewski, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2023-03-11",
+  "rank": 3,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Ulmus americana",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/429534737/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by darylnolan",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2024-09-10",
+  "rank": 4,
   "notes": ""
  },
  {
@@ -15917,7 +18018,7 @@
   "notes": ""
  },
  {
-  "scientific_name": "Viburnum opulus",
+  "scientific_name": "Viburnum opulus var. americanum",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/517977602/medium.jpg",
   "attribution": "no rights reserved, uploaded by methirsty",
@@ -15928,7 +18029,7 @@
   "notes": ""
  },
  {
-  "scientific_name": "Viburnum opulus",
+  "scientific_name": "Viburnum opulus var. americanum",
   "slot": "habit",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/51178525/medium.jpeg",
   "attribution": "(c) Tom Norton, some rights reserved (CC BY), uploaded by Tom Norton",
@@ -15939,7 +18040,7 @@
   "notes": ""
  },
  {
-  "scientific_name": "Viburnum opulus",
+  "scientific_name": "Viburnum opulus var. americanum",
   "slot": "fruit",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/301071062/medium.jpg",
   "attribution": "(c) Irina Mitine, some rights reserved (CC BY)",
@@ -15950,7 +18051,7 @@
   "notes": ""
  },
  {
-  "scientific_name": "Viburnum opulus",
+  "scientific_name": "Viburnum opulus var. americanum",
   "slot": "winter",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/58344451/medium.jpeg",
   "attribution": "(c) Lauren Markewicz, some rights reserved (CC BY)",
@@ -15961,7 +18062,7 @@
   "notes": ""
  },
  {
-  "scientific_name": "Viburnum opulus",
+  "scientific_name": "Viburnum opulus var. americanum",
   "slot": "leaf",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/677454238/medium.jpg",
   "attribution": "no rights reserved, uploaded by kallummcdonald",
@@ -15972,7 +18073,7 @@
   "notes": ""
  },
  {
-  "scientific_name": "Viburnum opulus",
+  "scientific_name": "Viburnum opulus var. americanum",
   "slot": "flower",
   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/353432172/medium.jpg",
   "attribution": "no rights reserved, uploaded by methirsty",
@@ -16112,6 +18213,39 @@
   "source": "inaturalist",
   "taken_on": "2021-10-11",
   "rank": 5,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Viola orbiculata",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/399264528/medium.jpg",
+  "attribution": "(c) machaut2, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2024-06-25",
+  "rank": 0,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Viola orbiculata",
+  "slot": "leaf",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/46448021/medium.jpeg",
+  "attribution": "(c) J Straka, some rights reserved (CC BY)",
+  "license": "cc-by",
+  "source": "inaturalist",
+  "taken_on": "2019-07-28",
+  "rank": 1,
+  "notes": ""
+ },
+ {
+  "scientific_name": "Viola orbiculata",
+  "slot": "flower",
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/218683458/medium.jpeg",
+  "attribution": "no rights reserved, uploaded by shanebustapbj",
+  "license": "cc0",
+  "source": "inaturalist",
+  "taken_on": "2022-07-23",
+  "rank": 2,
   "notes": ""
  },
  {

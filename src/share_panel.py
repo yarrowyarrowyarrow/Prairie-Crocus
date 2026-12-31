@@ -9,13 +9,13 @@ off Site Info, and said yes to the 3D preview's outputs going here too. One
 page since V3.79, when the owner retired Present (F258):
 
   * **Export** — the PDF, the planting plan, the order file, Growth Snapshots,
-    the presentation still and before / after, and **Where to buy**, beside the
-    buy list it serves.
+    a 3D picture and before / after, and **Where to buy**, beside the buy list
+    it serves.
 
 The Export page only calls what the File menu and the 3D preview already do;
-nothing here is a second way of exporting. The 3D outputs open the preview and
-ask it, because that is where they render; the moment and the file are asked
-for while its scene loads.
+nothing here is a second way of exporting. The 3D outputs open the preview,
+because that is where they are drawn; a picture is of the view the person finds
+there (F485, V5.13).
 """
 
 from __future__ import annotations
@@ -35,14 +35,17 @@ _HEAD_STYLE = ("color: #a5d6a7; font-size: 13px; font-weight: bold; "
 _NOTE_STYLE = "color: #90a4ae; font-size: 12px;"
 
 
-def _open_still(main):
+def _open_picture(main):
+    from src.scene3d_picture_flow import find_a_view
     from src.scene3d_window import open_3d_view
-    open_3d_view(main)._on_presentation_still()
+    # Neither picture wants a glide to the plant whose page is open over the
+    # map, whose card would be left open over it (V4.23).
+    find_a_view(open_3d_view(main, chosen=False))
 
 
 def _open_before_after(main):
     from src.scene3d_window import open_3d_view
-    open_3d_view(main)._on_before_after()
+    open_3d_view(main, chosen=False)._on_before_after()
 
 
 def _open_snapshots(main):
@@ -72,7 +75,8 @@ def snapshots_gives(project) -> str:
 #: depends on it.
 EXPORTS = (
     ("Take it outside", (
-        ("Export PDF…", "the whole plan: prep, buy list, planting map, care",
+        ("Print the plan (PDF)…",
+         "what to buy, a drawing of every bed, and each year's work",
          lambda main: main._on_export_pdf()),
         ("Planting plan…", "what to buy and where it goes, as text",
          lambda main: main._on_export_shopping_list()),
@@ -81,8 +85,8 @@ EXPORTS = (
     )),
     ("Pictures", (
         ("Growth Snapshots…", snapshots_gives, _open_snapshots),
-        ("Presentation still…", "a 3D render at print size, for a proposal",
-         _open_still),
+        ("3D picture…", "opens the 3D view: find the view you like there, then "
+         "press Save a picture", _open_picture),
         ("Before / after…", "the yard now beside the design grown",
          _open_before_after),
     )),
@@ -147,7 +151,6 @@ class SharePanel(QWidget):
                 row = QHBoxLayout()
                 btn = QPushButton(words)
                 btn.setStyleSheet(_PRIMARY)
-                btn.setMinimumWidth(150)
                 btn.clicked.connect(lambda _c=False, a=action: a(self._main))
                 row.addWidget(btn)
                 note = QLabel("")
@@ -162,6 +165,12 @@ class SharePanel(QWidget):
                 self.buttons[words] = btn
                 self.notes[words] = note
         self.pictures = self.sections["Pictures"]
+        # One width, so what each gives lines up beside it (V5.09).
+        for btn in self.buttons.values():
+            btn.ensurePolished()
+        width = max(b.sizeHint().width() for b in self.buttons.values())
+        for btn in self.buttons.values():
+            btn.setMinimumWidth(width)
         self.refresh_lines()
         # Where to buy arrives here from Site Info (src/side_panel_layout.py).
         self._export_layout = lay
@@ -193,4 +202,5 @@ class SharePanel(QWidget):
 
 def _say(btn: QPushButton, note: QLabel, gives: str) -> None:
     note.setText(gives)
-    btn.setToolTip(gives[:1].upper() + gives[1:])
+    # Beside the button, so not in a pop-up over it as well (V5.28).
+    btn.setAccessibleDescription(gives[:1].upper() + gives[1:])

@@ -15,8 +15,12 @@
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; background: #1a1a2e; }
-    #map { width: 100%; height: 100%; }
+    /* The font is for what the scripts add beside the map: the right-click
+       menus were in the browser's own, a serif (V5.13). */
+    html, body { width: 100%; height: 100%; background: #1a1a2e;
+                 font-family: 'Segoe UI', Arial, sans-serif; }
+    /* Nothing on it is text to mark: a double-click turned the + sign blue. */
+    #map { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
 
     .plant-marker-label {
       /* 0.92, not 0.85: its grey second line holds 6.3:1 over the yard or a
@@ -59,7 +63,7 @@
     /* ── Map legend ─────────────────────────────────────────────────── */
     #map-legend {
       position: absolute;
-      bottom: 30px;
+      bottom: calc(var(--credits, 18px) + 12px);
       left: 10px;
       z-index: 1000;
       background: rgba(26, 42, 26, 0.94);
@@ -166,7 +170,7 @@
     }
     #legend-toggle {
       position: absolute;
-      bottom: 30px;
+      bottom: calc(var(--credits, 18px) + 12px);
       left: 10px;
       z-index: 1001;
       background: rgba(26, 42, 26, 0.9);
@@ -219,6 +223,28 @@
       white-space: nowrap;
     }
 
+    /* ── Labels given room by rule (V4.30, map/11c-label-room.js) ──── */
+    /* Sized to their words and centred on what they name. An object's and an
+       area's label had been a box 0 px wide, so its dark ground was a pill
+       beside its words, and a side's length began at the side's middle. */
+    .pd-room {
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      translate: -50% -50%;
+    }
+    /* An object too small on screen for its name keeps its icon. The name is
+       taken out of the line (font-size 0), not drawn small. */
+    .label-icon-only {
+      background: none !important;
+      border: 0 !important;
+      padding: 0 !important;
+      font-size: 0 !important;
+    }
+    .label-icon-only .struct-icon {
+      text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+    }
+
     /* Site search bar moved out of the map — it lives in the Site panel
        (right sidebar) so it no longer obscures the map visual. The
        placeSitePin / clearSitePin JS functions below are still called
@@ -228,11 +254,33 @@
       font-size: 12px;
     }
 
+    /* Beside the pointer while something is drawn corner by corner: how long
+       this side is, and how to finish (map/05i-drawing.js, V5.13). */
+    #sp-draw-say {
+      position: absolute; left: 0; top: 0; z-index: 700; display: none;
+      pointer-events: none; white-space: nowrap;
+      background: rgba(20, 34, 20, 0.92); border: 1px solid #66bb6a;
+      border-radius: 4px; padding: 3px 8px; font-size: 12px; line-height: 1.4;
+      color: #c8e6c9;
+    }
+    #sp-draw-say b { font-size: 14px; color: #ffffff; }
+    #sp-draw-say span { display: block; }
+    #sp-draw-say b:empty, #sp-draw-say span:empty { display: none; }
+
     /* While a placement tool is armed (setMode adds .placing), keep the
        crosshair over interactive layers — shapes, markers — instead of
        Leaflet's default pointer, so hovering one still reads as "click to
        place here". Idle mode keeps the pointer. */
     .leaflet-container.placing .leaflet-interactive { cursor: crosshair !important; }
+    /* Nor does it say then what a press on a house or a tree would do (V5.13):
+       a press draws, and the words lay over the ground being drawn on. */
+    .leaflet-container.placing .tip-acts { display: none; }
+    /* What was pressed with the mouse wears no frame (V5.13): a thing with a
+       tip takes the browser's focus, and its orange box stayed round the house. */
+    .leaflet-container:not(.sp-keyboard) path.leaflet-interactive:focus { outline: none; }
+    /* Drawn ground under the pointer and no plant: the plants' canvas, which
+       covers the map, lets the ground have it (map/05j-plants-first.js, V5.13). */
+    .leaflet-container.sp-ground .leaflet-overlay-pane canvas { pointer-events: none; }
     /* Idle, over a boundary: it can be pressed to edit it (boundaryHover,
        V3.11). Not while the map is being dragged, which keeps its own hand. */
     body:not(.leaflet-dragging) .leaflet-container.sp-over-boundary { cursor: pointer; }
@@ -241,9 +289,9 @@
 <body>
   <div id="map"></div>
 
-  <button id="legend-toggle" onclick="toggleLegend()">Legend</button>
+  <button id="legend-toggle">Legend</button>
   <div id="map-legend">
-    <h4>Legend <button class="legend-close" onclick="toggleLegend()" aria-label="Close the legend">&times;</button></h4>
+    <h4>Legend <button class="legend-close" aria-label="Close the legend">&times;</button></h4>
     <!-- Built from what is on the map by html/map/12-legend.js (V3.11). -->
     <div id="legend-body"></div>
   </div>
@@ -251,8 +299,9 @@
   <!-- Leaflet JS + Leaflet Draw (vendored; see the note in <head>) -->
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/leaflet-draw/leaflet.draw.js"></script>
-  <!-- Qt WebChannel -->
-  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+  <!-- Qt's qwebchannel.js is put into the page by Python before any of
+       these run (web_page.inject_channel_script, V4.40): the page is served
+       over http, and Qt WebEngine refuses an http page a qrc: script. -->
 
   <script src="map/01-core.js"></script>
   <script src="map/02-boundary.js"></script>
@@ -260,6 +309,8 @@
   <script src="map/03-plants.js"></script>
   <script src="map/04-tools.js"></script>
   <script src="map/04b-move.js"></script>
+  <script src="map/04c-group-turn.js"></script>
+  <script src="map/04d-years.js"></script>
   <script src="map/05-features.js"></script>
   <script src="map/05b-yard.js"></script>
   <script src="map/05c-areas.js"></script>
@@ -267,14 +318,20 @@
   <script src="map/05e-lines.js"></script>
   <script src="map/05f-yardpatterns.js"></script>
   <script src="map/05g-runoff.js"></script>
+  <script src="map/05h-planted-areas.js"></script>
+  <script src="map/05i-drawing.js"></script>
+  <script src="map/05j-plants-first.js"></script>
+  <script src="map/05k-hollows.js"></script>
   <script src="map/06-overlays.js"></script>
   <script src="map/06b-contours.js"></script>
+  <script src="map/06c-one-picture.js"></script>
   <script src="map/07-network.js"></script>
   <script src="map/08-footprint.js"></script>
   <script src="map/09-keyboard.js"></script>
   <script src="map/10-plant-key.js"></script>
   <script src="map/11-map-furniture.js"></script>
   <script src="map/11b-turn.js"></script>
+  <script src="map/11c-label-room.js"></script>
   <script src="map/12-legend.js"></script>
   <script src="map/13-species-numbers.js"></script>
   <script src="map/14-scan-review.js"></script>

@@ -56,6 +56,7 @@ def open_studio(main, page: str = LESSONS) -> None:
     a second click (V3.42: the start screen's Lessons and Quizzes are
     separate doors).
     """
+    from src import window_place
     from src.learn_window import TITLES, LearnStudioWindow
     page = page if page in TITLES else LESSONS
 
@@ -68,10 +69,8 @@ def open_studio(main, page: str = LESSONS) -> None:
         if win is None:
             win = windows[page] = LearnStudioWindow(plants, title, page=page)
         else:
-            win.set_plants(plants)
-        win.show()
-        win.raise_()
-        win.activateWindow()
+            win.set_walk(plants, title)
+        window_place.to_front(win)
 
     _safely(_go, "The Quizzes" if page == QUIZZES else "The Lessons")
 

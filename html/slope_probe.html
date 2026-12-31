@@ -14,7 +14,8 @@ iframe{width:900px;height:600px;border:0;display:block}
 // asks terrainHeightAt (02-plants.js); this page pushes a sloped scene and asks
 // each thing that LIES on the ground whether it agrees: the ground itself, the
 // contact shadows, the boundary line, a building, a structure, the planting
-// animation, where a click lands, and where the orbit camera may go.
+// animation, where a click lands, and where the orbit camera may go. And that a
+// person who stands at the street is as tall once the ground has come (F506).
 //
 // Results go into document.title as JSON so a headless `--dump-dom` run can read
 // them without CDP, as aspect_probe.html does.
@@ -58,16 +59,19 @@ function scene(terrain) {
     structures: [{ x: 5, y: 5, size_m: 1, height_m: 1 }],    // no struct_id: the box
     terrain: terrain, plants: PLANTS.map(plant),
     // V3.45: what lies on the ground (src/scene_site.py's fields).
-    ground: 'pale',
+    ground: 'quiet_lawn',
     surfaces: [{ kind: 'lawn', base: true, ring: [[-9, -9], [9, -9], [9, 9], [-9, 9]] },
                { kind: 'bed', ring: [[1, -8], [8, -8], [8, -1], [4, 1], [1, -1]] }],
     lines: [{ kind: 'fence', points: [[-9, -9], [9, -9], [9, 2]], width_m: 0.1, height_m: 1.2 },
             { kind: 'hedge', points: [[-9, 0], [-9, 9]], width_m: 1.5, height_m: 1.2 }],
-    // V3.46: what the years took (src/scene_timeline.py), for its rings.
-    timeline_notes: { when: 'the fifth summer', about: '', notes: [
-      { kind: 'shade', text: 'Two.', spots: [[-7, -7], [7, 6]] },
-      { kind: 'short_lived', text: 'One.', spots: [[0, 8]] }] },
   };
+}
+
+// Surfaces and streets of one look are one mesh (surfacesJoined, scene3d/02c-site.js,
+// V4.92): each of them as it was before, `from` and `to` its own vertices in it.
+function areas(o) {
+  const all = o.userData.areas || [{ name: o.name, order: o.renderOrder, from: 0 }], n = o.geometry.attributes.position.count;
+  return all.map((a, i) => ({ name: a.name, order: a.order, from: a.from, to: i + 1 < all.length ? all[i + 1].from : n }));
 }
 
 function measure(w) {
@@ -110,10 +114,10 @@ function measure(w) {
   out.ground.reaches_fog = far.every(Boolean);
 
   // 2. The contact shadows: on the ground under each plant, tilted with it.
-  const shadowMat = E('MATS.shadow');
-  const sh = plantsGroup.children.find(o => o.isInstancedMesh && o.material === shadowMat);
-  out.shadows = { count: sh ? sh.count : 0, worst_m: 0, worst_dot: 1 };
-  if (sh) {
+  // (Those of the trees that stand on a trunk are lighter, and a mesh of their own: V5.12.)
+  out.shadows = { count: 0, worst_m: 0, worst_dot: 1 };
+  for (const sh of plantsGroup.children.filter(o => o.isInstancedMesh && o.name === 'contact-shadows')) {
+    out.shadows.count += sh.count;
     const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(),
           s = new THREE.Vector3(), n = new THREE.Vector3(), want = new THREE.Vector3();
     for (let i = 0; i < sh.count; i++) {
@@ -159,18 +163,20 @@ function measure(w) {
   out.surfaces = {};
   for (const o of group.children) {
     if (!o.isMesh || !/^surface:/.test(o.name)) continue;
-    const a = o.geometry.attributes.position, idx = o.geometry.index.array;
+    for (const of of areas(o)) {
+    const a = o.geometry.attributes.position, idx = o.geometry.index.array.filter((i) => i >= of.from && i < of.to);
     const lift = (i) => a.getY(i) - H(a.getX(i), -a.getZ(i));
     let lo = 9, hi = -9, mid = 0;
-    for (let i = 0; i < a.count; i++) { lo = Math.min(lo, lift(i)); hi = Math.max(hi, lift(i)); }
+    for (let i = of.from; i < of.to; i++) { lo = Math.min(lo, lift(i)); hi = Math.max(hi, lift(i)); }
     for (let i = 0; i < idx.length; i += 3) for (const [p, q] of [[0, 1], [1, 2], [2, 0]]) {
       const u = idx[i + p], v = idx[i + q];
       const x = (a.getX(u) + a.getX(v)) / 2, z = (a.getZ(u) + a.getZ(v)) / 2;
       mid = Math.max(mid, Math.abs((a.getY(u) + a.getY(v)) / 2 - H(x, -z) - lo));
     }
-    out.surfaces[o.name] = { lowest_lift_m: +lo.toFixed(4), highest_lift_m: +hi.toFixed(4),
+    out.surfaces[of.name] = { lowest_lift_m: +lo.toFixed(4), highest_lift_m: +hi.toFixed(4),
                              worst_between_m: +mid.toFixed(3), triangles: idx.length / 3,
                              look: o.material.userData.look || '' };
+    }
   }
   out.lines = {};
   for (const o of group.children) {
@@ -185,22 +191,6 @@ function measure(w) {
   }
   const gm = group.children.find(o => o.name === 'ground');
   out.ground.look = gm && gm.material.userData.look || 'meadow';
-
-  // 4c. The rings round what the years took (V3.46, 25b-timeline.js): each
-  // lies a few centimetres over the ground where it is, tilted with it.
-  out.rings = null;
-  if (typeof w.showTimeline === 'function') {
-    E('TL_OPEN = true; showTimeline()');
-    out.rings = [];
-    const rg = group.getObjectByName('timeline-rings');
-    const m4 = new THREE.Matrix4(), p3 = new THREE.Vector3(), up = new THREE.Vector3();
-    for (const o of rg ? rg.children : []) for (let i = 0; i < o.count; i++) {
-      o.getMatrixAt(i, m4); p3.setFromMatrixPosition(m4);
-      up.set(0, 1, 0).transformDirection(m4);
-      out.rings.push({ lift_m: +(p3.y - H(p3.x, -p3.z)).toFixed(3), tilt: +up.y.toFixed(4) });
-    }
-    E('TL_OPEN = false; showTimeline()');
-  }
 
   // 5. The structure drawn as a box (no model for it): its foot on the ground.
   const box = group.children.find(o => o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry');
@@ -245,11 +235,12 @@ const out = document.getElementById('out');
 let phase = 0, result = null, booting = 0;
 // Every viewer function this page calls, across the chunks that define them
 // (V3.93). It waited for groundPointAt (16-editing.js) alone, and the chunks
-// after it load one at a time: on a busy machine showTimeline (25b) had not
-// arrived when the rings were measured. A chunk that never arrives is
-// reported, so the test fails rather than skips (accuracy_probe's way).
+// after it load one at a time: on a busy machine a later one had not arrived
+// when what it draws was measured. A chunk that never arrives is reported, so
+// the test fails rather than skips (accuracy_probe's way).
 const NEEDS = ['permaSetScene', 'groundPointAt', 'terrainHeightAt',
-               'animatePlant', 'showTimeline', 'keepAboveGround'];
+               'animatePlant', 'keepAboveGround', 'permaShowView', 'moveCamera',
+               'stepTweens'];
 function step() {
   const w = document.getElementById('v').contentWindow;
   const missing = !w || !w.document ? NEEDS
@@ -281,6 +272,7 @@ function step() {
                         ground_m: +w.terrainHeightAt(t.x, -t.z, T).toFixed(3),
                         view_kept: Math.abs(E('camera.position.y - controls.target.y')
                                             - before.gap) < 1e-6 } };
+    result.standing = standing(w);
     setTimeout(step, 1500);
     return;
   }
@@ -306,6 +298,33 @@ function step() {
                     ground_m: +w.terrainHeightAt(c.x, -c.z, w.eval('lastTerrain')).toFixed(3) };
   document.title = 'MEASURED ' + JSON.stringify(result);
   out.textContent = JSON.stringify(result, null, 2);
+}
+
+// The yard's ground comes a second after the window has opened on the street, from
+// the network: there and on the way there (a glide), and back on the flat. How high
+// the eye and what it looks at are over the ground under each (V5.13, F506).
+function standing(w) {
+  const E = (s) => w.eval(s);
+  const views = { street: { eye: [1, -14], look: [-1, 6], bearing: 180, up: 2.5 } };
+  const push = (t) => w.permaSetScene(Object.assign(scene(t), { views: views }));
+  const up = () => ['camera.position', 'controls.target'].map((what) => {
+    const v = E(what);
+    return +(v.y - w.terrainHeightAt(v.x, -v.z, E('lastTerrain'))).toFixed(3);
+  });
+  push(null);
+  w.permaShowView('street');
+  const flat = up();
+  push(TERRAIN);
+  const came = up();
+  push(null);
+  const gone = up();
+  // On its way there by a button, from above, when the ground comes.
+  w.permaShowView('above');
+  w.permaShowView('street', true);
+  push(TERRAIN);
+  for (let i = 0; i < 400 && E('_tweens.length'); i++) E('stepTweens(performance.now() + 5000)');
+  return { flat: flat, came: came, gone: gone, glided: up(), slope_m: w.terrainHeightAt(-1, 6, TERRAIN)
+             - w.terrainHeightAt(1, -14, TERRAIN) };
 }
 
 // Call done(n) once the viewer's render loop has drawn n frames, or after

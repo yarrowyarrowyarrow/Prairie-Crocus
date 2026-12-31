@@ -140,14 +140,15 @@ class TestTotalsWithStructuresAndMulch(unittest.TestCase):
 
     def test_structure_and_mulch_costs(self):
         self.assertEqual((self.plan.struct_low, self.plan.struct_high), (40.0, 80.0))
-        # 10 m² at the site-prep sheet's 5–8 cm (V3.20, OV-3): 0.5 m³ × $35
-        # to 0.8 m³ × $75.
-        self.assertEqual((self.plan.mulch_low, self.plan.mulch_high), (17.5, 60.0))
+        # 10 m² at the site-prep sheet's 5–8 cm (V3.20, OV-3): 0.5 m³ of wood
+        # chips × $55 to 0.8 m³ × $92, and one load of $120 to $150 (V5.25).
+        self.assertEqual((self.plan.mulch_low, self.plan.mulch_high),
+                         (27.5 + 120.0, 73.6 + 150.0))
         self.assertEqual(len(self.plan.structures_detail), 1)
 
     def test_grand_total_is_plants_plus_structures_plus_mulch(self):
-        self.assertEqual(self.plan.grand_low, 208.0 + 40.0 + 17.5)
-        self.assertEqual(self.plan.grand_high, 446.0 + 80.0 + 60.0)
+        self.assertEqual(self.plan.grand_low, 208.0 + 40.0 + 147.5)
+        self.assertEqual(self.plan.grand_high, 446.0 + 80.0 + 223.6)
 
 
 class TestRenderText(unittest.TestCase):
@@ -172,7 +173,7 @@ class TestRenderText(unittest.TestCase):
         text = pp.render_plan_text(plan, sources=[
             ("Arnica Wildflowers", "Edmonton · 3 km", ""),
             ("TreeTime.ca", "Edmonton · 6 km", "https://www.treetime.ca")])
-        self.assertIn("Arnica Wildflowers — Edmonton · 3 km", text)
+        self.assertIn("Arnica Wildflowers, Edmonton · 3 km", text)
         self.assertIn("https://www.treetime.ca", text)
         for gone in ("ALCLA", "Bow Valley", "Bedrock", "sources:"):
             self.assertNotIn(gone, text)

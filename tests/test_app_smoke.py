@@ -101,6 +101,20 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(self._win.windowTitle(),
                          window_title(version=running_version()))
 
+    def test_where_it_was_left_is_remembered(self):
+        """``src/window_place.py`` asks the real window for its panel and the
+        splitter (F412, V5.05); how it comes back is
+        ``tests/test_window_place.py``'s, on a window without a map."""
+        import tempfile
+        from PyQt6.QtCore import QSettings
+        from src import window_place
+        kept = QSettings(os.path.join(tempfile.mkdtemp(), "s.ini"),
+                         QSettings.Format.IniFormat)
+        window_place.remember(self._win, kept)
+        self.assertTrue(kept.value(window_place.KEY_PLACE))
+        self.assertEqual(kept.value(window_place.KEY_PANEL),
+                         " ".join(map(str, self._win._splitter.sizes())))
+
     def test_initial_project_state(self):
         self.assertEqual(self._win._project["type"], "FeatureCollection")
         self.assertEqual(self._win._project["features"], [])
@@ -141,7 +155,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         # text after the call.
         self._win._set_mode_label("BoundaryProbe")
         self.assertTrue(hasattr(self._win, "_sb_mode"))
-        self.assertEqual(self._win._sb_mode.text(), "Mode: BoundaryProbe")
+        self.assertEqual(self._win._sb_mode.text(), "BoundaryProbe")
 
     def test_required_mode_methods_exist(self):
         for name in (
@@ -525,6 +539,10 @@ class TestMainWindowSmoke(unittest.TestCase):
         page = keyboard_help.help_html(self._win)
         self.assertIn("Undo", page)            # read from the menus
         self.assertIn("<b>B</b>", page)
+        self.assertEqual([a.text().replace("&", "")
+                          for a in self._win.findChildren(QAction)
+                          if a.shortcut().toString() == "Ctrl+P"],
+                         ["Print the Plan (PDF)…"])    # as everywhere (V5.13)
 
     def test_no_key_is_bound_twice_in_the_window(self):
         """Qt does not drop a duplicate binding: it calls the two ambiguous and
@@ -582,7 +600,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(win._current_mode, "none")
         self.assertFalse(panel._armed)
         self.assertEqual(win.placement_bar.source, "")
-        self.assertEqual(win._sb_mode.text(), "Mode: Ready")
+        self.assertEqual(win._sb_mode.text(), "")      # no tool: nothing
 
     def test_a_community_pattern_steps_at_community_spacing(self):
         """It stepped at its preview member's own spacing: a 4.65 m row laid 16
@@ -818,15 +836,14 @@ class TestMainWindowSmoke(unittest.TestCase):
         import tempfile
         from unittest import mock
         from PyQt6.QtGui import QColor, QPixmap
-        from src.scene3d_window import keep_still
+        from src.scene3d_picture_flow import keep
         win = self._win
         self.addCleanup(setattr, win, "_presentation_still", (None, ""))
         png = os.path.join(tempfile.mkdtemp(), "still.png")
         pm = QPixmap(64, 48)
         pm.fill(QColor("#4c7a3a"))
         pm.save(png)
-        self.assertTrue(keep_still(win, png, {"caption": "Year 5, June",
-                                              "title": "Five years on"}))
+        self.assertTrue(keep(win, png, "Fifth summer, June."))
         out = os.path.join(tempfile.mkdtemp(), "design.pdf")
         seen = {}
         with mock.patch("PyQt6.QtWidgets.QFileDialog.getSaveFileName",
@@ -836,7 +853,7 @@ class TestMainWindowSmoke(unittest.TestCase):
             win._on_export_pdf()
         self.assertIsNotNone(seen.get("still_pixmap"))
         self.assertEqual(seen["still_pixmap"].width(), 64)
-        self.assertEqual(seen.get("still_caption"), "Year 5, June")
+        self.assertEqual(seen.get("still_caption"), "Fifth summer, June.")
 
     def test_export_pdf_grabs_the_map_without_the_offline_line(self):
         """V3.19 (QF-6, the review): offline, the map page's line "The map
@@ -905,7 +922,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         # Well outside the 7 m square drawn above.
         win._map_events._on_plant_placed(shrub["id"], shrub["common_name"],
                                          lat0 + 0.001, lng0 + 0.001)
-        self.assertEqual(bar.note_text(), "It landed outside the boundary.")
+        self.assertEqual(bar.note_text(), "It landed outside your outline.")
         self.assertTrue(bar._undo.isVisibleTo(bar))
         bar._undo.click()                                  # the real undo
         self.assertEqual(len(win._placed_plants), 0)
@@ -942,6 +959,51 @@ class TestMainWindowSmoke(unittest.TestCase):
             "m1", row["id"], 53.5, -113.5)
         self.assertIn("Why here", page_says())
         self.assertIn("Full sun, as it likes.", page_says())
+
+    def test_a_page_from_the_map_gives_way_to_any_tool(self):
+        """V5.13 (F511). Placing put the page away only when the plant list had
+        opened it: one opened from a plant on the map stood over half the yard
+        with a plant or a bench in the hand, and went on counting 45 in this
+        design with the 46th in the ground."""
+        from src.db.plants import search_plants
+        from src.project_store import store_for
+        win = self._win
+        fly, bridge = win.species_flyout, win.map_widget.bridge
+        self.addCleanup(fly.hide)
+        self.addCleanup(lambda: win._project["features"].clear())
+        self.addCleanup(lambda: win._placed_plants.clear())
+        self.addCleanup(setattr, win, "_modified", False)
+        win._cancel_draw()
+        row = search_plants()[0]
+        store_for(win).add_plant(row["id"], row["common_name"], 53.5, -113.5)
+        for tool in ("plant", "structure", "shape", "measure"):
+            win._plant_moved_at = -9.0
+            bridge.plant_marker_clicked.emit("m1", row["id"], 53.5, -113.5)
+            self.assertFalse(fly.isHidden())
+            seq = win.map_widget.mode_seq
+            bridge.mode_changed.emit("none", seq)
+            bridge.mode_changed.emit(tool, seq - 1)        # crossed a newer one
+            self.assertFalse(fly.isHidden())
+            bridge.mode_changed.emit(tool, seq)
+            self.assertTrue(fly.isHidden(), tool)
+            win._cancel_draw()
+
+    def test_an_open_page_counts_what_goes_in(self):
+        from src.db.plants import search_plants
+        win = self._win
+        fly, panel = win.species_flyout, win.plant_panel
+        self.addCleanup(fly.hide)
+        row = search_plants()[0]
+        fly.show_plant({"id": row["id"]}, placed=0)
+        self.assertTrue(fly.page._swap_btn.isHidden())
+        for want in ("1 in this design", "2 in this design"):
+            panel.on_plant_placed(row["id"], row["common_name"])
+            self.assertEqual(fly.page._placed_line.text(), want)
+        self.assertFalse(fly.page._swap_btn.isHidden())
+        for _ in range(2):
+            panel.on_plant_removed(row["id"])
+        self.assertTrue(fly.page._placed_line.isHidden())
+        self.assertTrue(fly.page._swap_btn.isHidden())
 
     def test_a_new_design_drops_the_old_designs_renders(self):
         """A still or before/after of the last design must not land in the
@@ -1085,13 +1147,16 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIsNone(win.planning_panel._tabs)
         self.assertFalse(win.planning_panel.isVisibleTo(win))
 
-    def test_over_time_reads_the_years_then_the_hours(self):
+    def test_over_time_opens_on_the_picture_then_the_years_then_the_hours(
+            self):
+        """The picture of the yard growing leads since V5.03 (F408)."""
         from src.side_panel_layout import OVER_TIME
         win = self._win
         page = win.analysis_panel._over_time_page
         self.assertEqual(tuple(page.sections), OVER_TIME)
         self.assertEqual(list(page.sections.values()),
                          [win.planning_panel._timeline_page,
+                          win.planting_years_section,
                           win.planning_panel._maint_page])
         lay = page.widget().layout()
         at = [lay.indexOf(w) for w in page.sections.values()]
@@ -1143,6 +1208,12 @@ class TestMainWindowSmoke(unittest.TestCase):
         walk = win.site_panel._fn_free
         journal = win.planning_panel._notes_edit
         pins = win.planning_panel._map_notes_header
+        # The simple app lists the map's notes once there is one: the button
+        # that pins them is an advanced tool (V5.09).
+        self.addCleanup(win.planning_panel.set_map_notes, [])
+        win.planning_panel.set_map_notes(
+            [{"id": "a", "text": "A wet spot", "lat": 53.5, "lng": -113.5}])
+        self._app.processEvents()
         for w in (walk, journal, pins):
             self.assertTrue(page.isAncestorOf(w))
             self.assertTrue(w.isVisible(), type(w).__name__)
@@ -1158,7 +1229,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertFalse(win.site_panel.info_page.isAncestorOf(
             win.site_panel._nursery_box))
         with mock.patch.object(win, "_on_export_pdf") as pdf:
-            share.buttons["Export PDF…"].click()
+            share.buttons["Print the plan (PDF)…"].click()
         pdf.assert_called_once()
 
     def test_a_community_opens_its_page_and_placing_closes_it(self):
@@ -1174,6 +1245,37 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertEqual(fly.community.shown_id(), cid)
         win.polyculture_panel.armedChanged.emit({"armed": True})
         self.assertTrue(fly.isHidden())
+
+    def test_a_colour_picked_in_the_bar_is_in_both_lists(self):
+        """V5.10: *Colour* gives a plant's marker a colour of its own, and the
+        line round its photograph is its marker's colour."""
+        from unittest import mock
+        from PyQt6.QtGui import QColor
+        from src.community_rows import PLANTS_ROLE
+        from src.db.plants import get_plant, update_marker_color
+        win = self._win
+        panel, tree = win.plant_panel, win.polyculture_panel.polyculture_tree
+
+        def in_both(pid):
+            return ({p.get("marker_color") for p in panel.picker.model.plants()
+                     if p["id"] == pid},
+                    {p.get("marker_color")
+                     for i in range(tree.topLevelItemCount())
+                     for p in tree.topLevelItem(i).data(0, PLANTS_ROLE) or ()
+                     if p["id"] == pid})
+        pid = tree.topLevelItem(0).data(0, PLANTS_ROLE)[0]["id"]
+
+        def as_it_was(armed=panel._armed_plant):
+            panel._armed_plant = armed
+            update_marker_color(pid, None)
+            panel.color_changed.emit(pid, None)
+        self.addCleanup(as_it_was)
+        self.assertEqual(in_both(pid), ({None}, {None}))
+        panel._armed_plant = get_plant(pid)
+        with mock.patch("src.plant_panel.QColorDialog.getColor",
+                        return_value=QColor("#ff00ff")):
+            panel._on_color_pick()
+        self.assertEqual(in_both(pid), ({"#ff00ff"}, {"#ff00ff"}))
 
     def test_a_click_after_placing_opens_the_page_and_stops_placing(self):
         """V3.60, the owner: "No page opens". After Place the map stays ready
@@ -1210,7 +1312,7 @@ class TestMainWindowSmoke(unittest.TestCase):
     def test_no_community_name_is_cut_at_a_laptops_width(self):
         """V3.19 (QF-10, R21): at 1366 px Placement › Communities cut every
         name to about twelve characters ("Boreal Conifer…", "Boreal
-        Peavin…"); names and facts now fold onto a second line instead."""
+        Peavin…"); a name has the whole line now, and folds onto a second."""
         from src.keyboard_help import show_panel
         from tests._cell_fit import cut_cells
         win = self._win
@@ -1224,7 +1326,7 @@ class TestMainWindowSmoke(unittest.TestCase):
         tree = win.polyculture_panel.polyculture_tree
         self.assertTrue(tree.isVisible())
         self.assertGreater(tree.topLevelItemCount(), 20)
-        self.assertEqual(cut_cells(tree, columns=(0, 1)), [])
+        self.assertEqual(cut_cells(tree), [])
 
     def test_a_jump_opens_its_page_from_anywhere(self):
         """Every jump goes by the page, through every level it is in: three
@@ -1244,6 +1346,30 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.assertIs(win._side_tabs.currentWidget(), win.site_panel)
         self.assertIs(win.site_panel._tabs.currentWidget(),
                       win.site_panel.info_page)
+
+    def test_a_month_pressed_moves_the_open_3d_there(self):
+        """F490 (V5.13), the owner: "when the 3 panels are up for the 2d map
+        and 3d view and panel and i click on the month flower stack, for the
+        month in the 3d to change to that month". From both charts, and not
+        while the 3D is shut."""
+        from types import SimpleNamespace
+        from unittest import mock
+        win = self._win
+        year = win.analysis_panel._food.year
+        self.addCleanup(setattr, year, "_picked", year._picked)
+        for tabs in (win._side_tabs, win.analysis_panel._tabs):
+            self.addCleanup(tabs.setCurrentIndex, tabs.currentIndex())
+        month = mock.Mock()
+        view = SimpleNamespace(_month=month, isVisible=lambda: True,
+                               isMinimized=lambda: False)
+        with mock.patch.object(win, "_scene3d_window", view, create=True):
+            win.overview_page.action_requested.emit("page:year:10")
+            month.setValue.assert_called_once_with(10)
+            year.month_opened.emit(5)
+            month.setValue.assert_called_with(5)
+            view.isVisible = lambda: False
+            year.month_opened.emit(8)
+        self.assertEqual(month.setValue.call_count, 2)
 
     def test_food_follows_the_design_where_it_sits(self):
         from src.keyboard_help import show_panel
@@ -1329,7 +1455,8 @@ class TestMainWindowSmoke(unittest.TestCase):
                         "mean_speed": 16.0, "calm_pct": 2.0},
              "source": "test"})
         self.assertEqual(win.analysis_panel._wind_dial.value(), 315)
-        self.assertIn("Prevailing NW", win.analysis_panel._wind_status_lbl.text())
+        self.assertIn("Most often from the NW",
+                      win.analysis_panel._wind_status_lbl.text())
         self.assertEqual(sc.get("wind_prevailing_deg"), 315.0)
 
     def test_the_sprite_gallery_left_the_view_menu(self):

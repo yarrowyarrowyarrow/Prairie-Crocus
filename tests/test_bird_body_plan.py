@@ -351,7 +351,12 @@ class ThroughTheSceneTest(unittest.TestCase):
         finally:
             conn.close()
 
-    def _one(self, bird, plant, pond=False, night=False):
+    def _one(self, bird, plant, pond=False, night=False, month=7):
+        """The one ``bird`` the scene draws at ``plant`` in ``month``. Since
+        V4.06 a bird is drawn only in a month the one rule lets it out
+        (``what_it_feeds.out_in``, F332): its season, and for fruit or seed,
+        the months the plant has them. So a bird that eats the plant's fruit
+        is asked about in September, when the fruit is on."""
         from src.db.fauna import fauna_for_plants
         from src.db.structures import get_structure
         from src.project_store import plant_feature
@@ -367,7 +372,7 @@ class ThroughTheSceneTest(unittest.TestCase):
                                          "struct_def": dict(get_structure("pond"))}})
         sc = build_scene({"type": "FeatureCollection", "properties": {"site_config": {}},
                           "features": feats}, year=0, wind=False)
-        sc["month"], sc["is_night"] = 7, night
+        sc["month"], sc["is_night"] = month, night
         fid = self.fauna_id[bird]
         found = wildlife_for_scene(
             sc, fauna_edges=lambda ids: [r for r in fauna_for_plants(ids)
@@ -385,7 +390,7 @@ class ThroughTheSceneTest(unittest.TestCase):
 
     def test_a_young_spruce_sends_the_owl_to_the_aspen_it_nests_in(self):
         """The owl's best-ranked tie is cover in White Spruce; it also nests in
-        Trembling Aspen. In year 1 the spruce is under 3 m and the aspen is not,
+        Trembling Aspen. In year 5 the spruce is under 3 m and the aspen is not,
         so the owl belongs on the aspen, not out of the scene."""
         from src.db.fauna import fauna_for_plants
         from src.project_store import plant_feature
@@ -395,7 +400,7 @@ class ThroughTheSceneTest(unittest.TestCase):
                                 "lat": 51.05, "lng": -114.07 + dx / 70000.0})
                  for n, dx in (("White Spruce", 0), ("Trembling Aspen", 8))]
         sc = build_scene({"type": "FeatureCollection", "properties": {"site_config": {}},
-                          "features": feats}, year=1, wind=False)
+                          "features": feats}, year=5, wind=False)
         sc["month"], sc["is_night"] = 7, True
         heights = {p["common_name"]: p["height_m"] for p in sc["plants"]}
         self.assertLess(heights["White Spruce"], BP.TREE_MIN_M)
@@ -410,11 +415,11 @@ class ThroughTheSceneTest(unittest.TestCase):
         self.assertGreater(owl[0]["h"], heights["Trembling Aspen"])
 
     def test_the_grouse_is_on_the_ground_by_its_bearberry(self):
-        grouse, _sc = self._one("Ruffed Grouse", "Bearberry")
+        grouse, _sc = self._one("Ruffed Grouse", "Bearberry", month=9)
         self.assertEqual((grouse["h"], grouse["app"]["anim"]), (0.0, "walk"))
 
     def test_the_goose_is_on_the_pond(self):
-        goose, sc = self._one("Snow Goose", "Saltgrass", pond=True)
+        goose, sc = self._one("Snow Goose", "Saltgrass", pond=True, month=9)
         pond = sc["structures"][0]
         self.assertGreater(math.hypot(goose["x"] - sc["plants"][0]["x"],
                                       goose["y"] - sc["plants"][0]["y"]), 3.0,
@@ -424,7 +429,8 @@ class ThroughTheSceneTest(unittest.TestCase):
                         POND_WATER_RX * pond["size_m"])
 
     def test_the_label_says_what_the_size_is(self):
-        crane, _sc = self._one("Sandhill Crane", "Broad-leaved Arrowhead")
+        crane, _sc = self._one("Sandhill Crane", "Broad-leaved Arrowhead",
+                               month=9)
         self.assertEqual(crane["size"].get("what"), "wingspan")
         from src.scene_wildlife import size_sentence
         self.assertTrue(size_sentence(crane["size"]).startswith("wingspan 198 cm"),

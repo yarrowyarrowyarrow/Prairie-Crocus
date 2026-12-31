@@ -151,6 +151,10 @@ class TestGraduate(unittest.TestCase):
         self.assertEqual(out["properties"]["graduated_from"], "aspen_parkland")
 
     def test_the_name_keeps_the_place_and_drops_the_demo_word(self):
+        # A long dash until V5.28, and what was saved with one still opens.
+        new = _sandbox(name="Reference: Aspen Parkland grove")
+        self.assertEqual(graduation.graduated_name(new),
+                         graduation.graduated_name(_sandbox()))
         out = graduation.graduate(_sandbox(), _EDMONTON)
         name = out["properties"]["name"]
         self.assertIn("Aspen Parkland grove", name)

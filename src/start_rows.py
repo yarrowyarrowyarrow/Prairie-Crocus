@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.elided_label import ElidedLabel
+from src.qt_safety import put_away
 
 #: A row's colours. Every pair clears 4.5 : 1 on the row and on its hover
 #: (``tests/test_front_door.py``).
@@ -204,9 +205,7 @@ def clear_layout(layout) -> None:
             # Out of the window now, deleted later: hiding a box hides its
             # Rename and Delete only to the eye, and they stayed the screen's
             # children (and a screen reader's) until the deferred delete.
-            w.hide()
-            w.setParent(None)
-            w.deleteLater()
+            put_away(w)
         elif item.layout() is not None:
             clear_layout(item.layout())
 

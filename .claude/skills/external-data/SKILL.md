@@ -1,6 +1,6 @@
 ---
 name: external-data
-description: Use when adding or changing a networked data source (Open-Meteo, SoilGrids, Nominatim, Overpass/OSM, NRCan, iNaturalist images) or its cache/fallback — anything calling http_utils.http_get_json or urllib. Covers the offline-first discipline (graceful degradation, DB-cached results, regional fallback JSONs), the fetch-order chains in property_data.py, SSL bootstrap for frozen builds, timeout discipline, and testing network code without a network.
+description: Use when adding or changing a networked data source (any host listed in src/services.py: Open-Meteo, SoilGrids, Nominatim, Overpass/OSM, OpenFreeMap, NRCan, iNaturalist images and the rest) or its cache/fallback — anything calling http_utils.http_get_json or urllib. Covers the offline-first discipline (graceful degradation, DB-cached results, regional fallback JSONs), the fetch-order chains in property_data.py, SSL bootstrap for frozen builds, timeout discipline, and testing network code without a network.
 ---
 
 # Networked data sources (Prairie Crocus)
@@ -55,7 +55,10 @@ The User-Agent is one string, `http_utils.user_agent()`
 the map's tiles (V3.31, FN-6). It kept the pre-rebrand `PermaDesign/1.0` until
 then "for providers' allow-lists", but no provider has an entry for it. Import
 `_USER_AGENT` from `http_utils`; never write a copy. A new host goes in
-`src/services.py` with its credit, or `tests/test_services.py` fails.
+`src/services.py` with its credit, or `tests/test_services.py` fails. What it is
+sent goes there too, and **into the privacy words, which are the owner's to
+change: ask first**, also when a service already there is to be asked for
+something new (V5.06's draft had missed Open-Meteo's heights that way).
 
 ### Timeout discipline
 
@@ -65,7 +68,7 @@ Defaults exist for a reason — match the endpoint's cost:
   hardiness stays at the 8 s default.
 - `wind.fetch_current_wind` uses `12.0`; the hourly archive fetch uses the 20 s
   default (it's ~17k rows).
-- `osm_features._TIMEOUT = 25.0`, `hrdem._TIMEOUT = 25.0`,
+- `osm_features._TIMEOUT = 30.0`, `hrdem._TIMEOUT = 25.0`,
   `soil_downloader` opener `120.0` (a large one-time download).
 Pick a timeout proportional to the payload; a too-short timeout on a big archive
 call silently degrades to the fallback on slow connections.
@@ -75,6 +78,10 @@ call silently degrades to the fallback on slow connections.
 `property_data.py` is the aggregator (`fetch_all` calls each). Learn the chains —
 they encode the offline-first priority and are the model for any new source:
 
+- **The archive's model is `climate.ARCHIVE_MODEL`** wherever rain or snow is
+  asked: `era5_land` by itself has no precipitation there and answers with a
+  blank for every day (F502, V5.13). **A blank is not a zero**: hand it on as
+  `None`, and say nothing of what it would have told.
 - **`fetch_rainfall`**: bundled EC climate normal within `_NORMAL_MAX_KM` (150
   km) → live Open-Meteo ERA5-Land (10-yr mean, labelled *not a normal*) →
   nearest EC normal regardless of distance (last-resort offline).
@@ -117,15 +124,23 @@ you add one, add it to the reseed wipe list (see the `schema-change` skill).
 ## Off-thread fetching (the Qt worker pattern)
 
 Network fetches must not block the UI thread. `src/wind_flow.py` is the canonical
-`main`-taking flow: build a `QThread` + a `_WindFetchWorker(QObject)` with a
-`done = pyqtSignal(object)`, `moveToThread`, connect `started→run`,
-`done→apply`, `done→quit`, `finished→cleanup`, `start()`. The worker's `run`
-wraps each fetch in `try/except → None` and, when the live fetch yields nothing,
-falls back to the bundled regional approximation (`wind_flow._fallback_rose`
-reads `data/wind_fallback_prairie.json` by nearest centroid). Keep worker/thread
-state on `main` (`main._wind_thread`/`_wind_worker`) so it isn't GC'd. The flow
-lives **off** the controllers (the line limit). Copy this for any new
-off-thread source.
+`main`-taking flow: a `_WindFetchWorker(QObject)` with a `done = pyqtSignal(object)`
+and a `run`; connect `done` to what applies the answer, then
+`qt_safety.thread_for(worker, main).start()`. That is all of it: the thread keeps
+the worker while it runs, and both are let go of when it is over.
+
+**Always `thread_for`, never `moveToThread` or a `QThread` of your own**
+(`tests/test_qt_safety.py` fails on either). A Qt object that dies beside the
+window can stop the app for good (F505), and a *Cancel* button did not reach a
+worker that had been moved until its work was done. `run` calls nothing of Qt but
+its signals' `emit`. A worker that can be stopped has a `cancel()` that sets a
+flag, which `run` reads often.
+
+The worker's `run` wraps each fetch in `try/except → None` and, when the live
+fetch yields nothing, falls back to the bundled regional approximation
+(`wind_flow._fallback_rose` reads `data/wind_fallback_prairie.json` by nearest
+centroid). The flow lives **off** the controllers (the line limit). Copy this for
+any new off-thread source.
 
 ## `src/ssl_bootstrap.py` — HTTPS for frozen builds
 
@@ -203,7 +218,7 @@ Every test in this repo runs offline. Patterns:
 | `src/wind.py` | Wind rose fetch + pure aggregation + `wind_cache` DB cache. |
 | `src/wind_flow.py` | Off-thread wind fetch worker + regional fallback (`wind_fallback_prairie.json`). |
 | `src/osm_features.py` | Overpass buildings/trees import: three servers in turn, a certifi second opinion on a certificate, and each failure kept as an `Unanswered` kind, logged and said by `failure_words` with each server's answer (V3.37) — the pattern for a fetch the person asked for. |
-| `src/vector_tiles.py` | The buildings off OpenFreeMap's OpenStreetMap map tiles when no Overpass server answers (V3.37): a plain-Python vector-tile decoder for the `building` layer, tile arithmetic, `fetch_buildings` with an injectable `_get`. |
+| `src/vector_tiles.py` | The buildings off OpenFreeMap's OpenStreetMap map tiles (V3.37): a plain-Python vector-tile decoder, tile arithmetic, `fetch_buildings` with an injectable `_get`. Asked first by Scan this area since V3.95 (`fetch_map`); the Overpass servers second. |
 | `src/hrdem.py` | NRCan HRDEM elevation (STAC + COG windowed reads; injectable seams). |
 | `src/image_cache.py` | Open-licensed photo cache + attribution sidecar. |
 | `data/rainfall_fallback_prairie.json` / `soil_fallback_prairie.json` / `wind_fallback_prairie.json` / `hardiness_zones.json` | Bundled regional fallbacks / lookups. |
@@ -229,7 +244,7 @@ Every test in this repo runs offline. Patterns:
   suspect the CA bundle (`ssl_bootstrap`), and follow the proxy README rather
   than disabling verification.
 - **Politeness.** Public Overpass/Nominatim rate-limit hard; `osm_features`
-  retries once + tries a mirror. Don't hammer them in a loop without pacing.
+  asks three Overpass servers in turn. Don't hammer them in a loop without pacing.
 - **P12.** External sources can carry Indigenous plant-use / traditional-knowledge
   content in their metadata. Do **not** ingest or operationalize it into the data
   model, recommendations, or UI without free, prior, and informed consent — stop
@@ -240,21 +255,16 @@ Every test in this repo runs offline. Patterns:
 From the repo root:
 
 ```bash
-# The networked-source test spine (all real unittest.TestCase modules; run fully offline):
-python -m unittest tests.test_wind tests.test_climate_cache tests.test_image_cache \
+# The networked-source test spine (runs fully offline):
+python -m unittest tests.test_property_data tests.test_climate tests.test_wind \
+    tests.test_climate_cache tests.test_image_cache \
     tests.test_ssl_bootstrap tests.test_osm_features tests.test_hrdem -v
-
-# Full suite before done (stdlib unittest only — no pytest):
-python -m unittest discover -s tests -t .
 ```
 
-The `unittest` command above was run in this session and passes (`OK`, one
-rasterio-dependent case skipped). **Gotcha:** `tests/test_property_data.py` and
-`tests/test_climate.py` are written as **bare pytest-style `def test_*`
-functions with no `unittest.TestCase` class**, so `python -m unittest
-tests.test_property_data` collects **0 tests** (it exits `OK` but runs nothing),
-and `unittest discover` does not execute their assertions either. There is no
-pytest configured in this repo, so those modules' assertions currently don't run
-in the standard gate — if you rely on them, add a `unittest.TestCase` wrapper or
-run them under pytest explicitly. Prefer the TestCase-based modules above for a
-signal that actually executes.
+The suite: see CLAUDE.md, *Running tests*
+(`python scripts/run_tests.py --exclude tests.test_undo_redo --max-skips 25`;
+read its `RESULT:` line).
+
+`tests/test_property_data.py` and `tests/test_climate.py` are written as bare
+`def test_*` functions; a `load_tests` hook in each runs them under unittest,
+so both commands above execute them. Write new tests as `TestCase`s.

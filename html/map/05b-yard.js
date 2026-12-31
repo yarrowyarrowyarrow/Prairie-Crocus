@@ -22,62 +22,23 @@
       // an area's first point takes.
       // A double-click's second click lands on the last point too: it is left
       // to the double-click, which finishes the line without zooming the map.
-      var n = hedgerowPoints.length, now = Date.now();
-      var quick = now - _lineClickAt < LINE_DOUBLE_MS;
-      _lineClickAt = now;
+      var n = hedgerowPoints.length, quick = quickPress();     // 05i-drawing.js
       if (n >= 2 && _nearPx(hedgerowPoints[n - 1], lat, lng)) {
-        if (!quick) finishHedgerow();
+        if (!quick) { finishedByClick(); finishHedgerow(); }
         return;
       }
       if (n >= 3 && _nearPx(hedgerowPoints[0], lat, lng)) {
         hedgerowPoints.push(hedgerowPoints[0].slice());
+        finishedByClick();
         finishHedgerow();
         return;
       }
       hedgerowPoints.push([lat, lng]);
-
-      // Draw vertex marker
-      L.circleMarker([lat, lng], {
-        radius: 4,
-        color: currentHedgerow ? currentHedgerow.color : '#4caf50',
-        fillColor: currentHedgerow ? currentHedgerow.color : '#4caf50',
-        fillOpacity: 1
-      }).addTo(drawnItems);
-
-      refreshHedgerowPolyline();
-    }
-
-    var _lineClickAt = 0, LINE_DOUBLE_MS = 400;
-
-    function _nearPx(pt, lat, lng) {
-      var a = map.latLngToContainerPoint(L.latLng(pt));
-      var b = map.latLngToContainerPoint(L.latLng(lat, lng));
-      return Math.hypot(a.x - b.x, a.y - b.y) < 12;
-    }
-
-    function refreshHedgerowPolyline() {
-      if (hedgerowPreview) { map.removeLayer(hedgerowPreview); hedgerowPreview = null; }
-      if (hedgerowPoints.length >= 2) {
-        var color = currentHedgerow ? currentHedgerow.color : '#4caf50';
-        hedgerowPreview = L.polyline(hedgerowPoints, {
-          color: color, weight: 3, opacity: 0.7, dashArray: '6 4'
-        }).addTo(map);
-      }
-    }
-
-    function updateHedgerowPreview(latlng) {
-      if (hedgerowPreview) { map.removeLayer(hedgerowPreview); }
-      var color = currentHedgerow ? currentHedgerow.color : '#4caf50';
-      var pts = hedgerowPoints.concat([[latlng.lat, latlng.lng]]);
-      hedgerowPreview = L.polyline(pts, {
-        color: color, weight: 3, opacity: 0.5, dashArray: '4 4'
-      }).addTo(map);
+      showCorners();
     }
 
     function finishHedgerow() {
       if (hedgerowPoints.length < 2) return;
-      if (hedgerowPreview) { map.removeLayer(hedgerowPreview); hedgerowPreview = null; }
-      drawnItems.clearLayers();
 
       var cfg = currentHedgerow || {};
       // A saved line keeps the id the design knows it by (V3.72), so a
@@ -100,22 +61,25 @@
         'hedge':       { weight: 8, opacity: 0.75, dashArray: null,  fillDots: false },
         'fence':       { weight: 3, opacity: 0.8, dashArray: '8 6',  fillDots: false },
         'wall':        { weight: 5, opacity: 0.85, dashArray: null,   fillDots: false },
-        'swale':       { weight: 9, opacity: 0.45, dashArray: '2 6', fillDots: false },
+        // The stones down its middle; its band and its ticks are 05k-hollows.js's.
+        'swale':       { weight: 5, opacity: 1, dashArray: '0.1 8', fillDots: false,
+                         color: '#78909c', pane: 'areasPane' },
         // A path drawn along its middle (V3.82): Python keeps its strip.
         'path':        { weight: 10, opacity: 0.5, dashArray: '8 4', fillDots: false }
       };
       var s = styleMap[style] || styleMap['hedge'];
 
       // Main polyline
+      var ink = s.color || color;
       var mainLine = L.polyline(hedgerowPoints, {
-        color: color,
+        color: ink, pane: s.pane || 'overlayPane',
         weight: s.weight,
         opacity: s.opacity,
         dashArray: s.dashArray,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(group);
-      mainLine._restStyle = { color: color, weight: s.weight, opacity: s.opacity };
+      mainLine._restStyle = { color: ink, weight: s.weight, opacity: s.opacity };
       group._lineMain = mainLine;
       group._lineCfg = Object.assign({}, cfg, { points: hedgerowPoints.slice(),
                                                 hedge_id: id });   // redrawLine
@@ -200,7 +164,7 @@
         (numPlants ? '~' + Number(numPlants) + ' plants · ' : '') +
         totalLen.toFixed(1) + 'm<br>Click to pick it, again to move its corners' +
         ' · drag it once picked · right-click for more</span>';
-      mainLine.bindTooltip(tooltipText, { className: 'plant-marker-label' });
+      mainLine.bindTooltip(tooltipText, { className: 'plant-marker-label tip-acts' });
 
       // Store metadata
       mainLine._hedge = {
@@ -237,14 +201,18 @@
       });
 
       hedgerowLayers[id] = group;
+      if (style === 'swale') {
+        dressSwale(group, mainLine, +widthM || 1.5, color).layers[0]
+          .bindTooltip(tooltipText, { className: 'plant-marker-label tip-acts' });
+      }
 
       // Notify Python of a line just drawn, never of a saved one being drawn
       // again (V3.72): that told Python a line had been drawn, so every open
       // added a copy of each hedge and fence and asked to be saved.
-      if (bridge && !cfg._suppressBridge)
+      if (cfg._suppressBridge) return;          // loadHedgerow's: no tool's doing
+      if (bridge)
         bridge.onHedgerowComplete(id, JSON.stringify(hedgerowPoints.slice()), species, style, totalLen, numPlants);
 
-      hedgerowPoints = [];
       setMode('none');
     }
 
@@ -259,13 +227,14 @@
 
     // Load a hedgerow from saved project
     function loadHedgerow(hedgeDef) {
+      var inHand = [hedgerowPoints, currentHedgerow];    // as loadShape does
       hedgerowPoints = hedgeDef.points || [];
       currentHedgerow = Object.assign({}, hedgeDef, { _suppressBridge: true });
       if (hedgerowPoints.length >= 2) {
         finishHedgerow();
       }
-      hedgerowPoints = [];
-      currentHedgerow = null;
+      hedgerowPoints = inHand[0];
+      currentHedgerow = inHand[1];
     }
 
     // ── Objects: drawn turned, dragged, and turned 45° (V3.72) ──────────────
@@ -289,7 +258,30 @@
         st.layer.setLatLngs(_structureCorners(st.lat, st.lng, st.sizeM,
                                               st.widthM, st.bearing));
       if (st.label && st.label.setLatLng) st.label.setLatLng([st.lat, st.lng]);
+      if (st.back) st.back.setLatLngs(_insideLines(st));
       st.group._pdStruct.lat = st.lat; st.group._pdStruct.lng = st.lng;
+    }
+
+    // A bench's back (V4.29, F345): the long edge on the left of its bearing,
+    // drawn heavier, so the map shows the way it faces, to the bearing's
+    // right, as the 3D draws it (html/scene3d/02e-furniture.js).
+    function _backEdge(st) {
+      var c = _structureCorners(st.lat, st.lng, st.sizeM, st.widthM, st.bearing);
+      return [c[0], c[3]];
+    }
+
+    // What an object shows of itself inside its outline: a bench's back, a
+    // cabana's three walls (V5.21, F528), so that the side with none is its
+    // open front, or a pergola's rafters, as far apart as the 3D lays them.
+    var RAFTER_M = 0.44;
+    function _insideLines(st) {
+      if (!st.plan) return _backEdge(st);
+      var c = _structureCorners(st.lat, st.lng, st.sizeM, st.widthM, st.bearing);
+      if (st.plan === 'room') return [c[1], c[0], c[3], c[2]];
+      var n = Math.max(2, Math.round(st.sizeM / RAFTER_M)), out = [];
+      function on(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+      for (var i = 1; i < n; i++) out.push([on(c[0], c[3], i / n), on(c[1], c[2], i / n)]);
+      return out;
     }
 
     // Turn an object 45° clockwise and tell Python (one undo step there).
@@ -305,6 +297,8 @@
     function turnHoveredObject() {
       // A rectangle being placed turns first (05c-areas.js, V3.75).
       if (typeof turnPlacingArea === 'function' && turnPlacingArea()) return true;
+      // Two or more things picked turn together (04c-group-turn.js, V4.37).
+      if (typeof turnSelectionKey === 'function' && turnSelectionKey()) return true;
       if (!_hoverObject || currentMode !== 'none') return false;
       turnObject(_hoverObject, 45);
       return true;
@@ -317,8 +311,15 @@
       var st = { id: id, structId: structDef.id, lat: lat, lng: lng,
                  sizeM: sizeM, widthM: widthM, bearing: +structDef.bearing_deg || 0,
                  layer: layer, label: label, group: group, name: name,
-                 onWall: !!structDef.on_wall };   // stays with its wall (04b-move.js)
+                 onWall: !!structDef.on_wall,     // stays with its wall (04b-move.js)
+                 plan: structDef.plan || '' };
       group._pdObject = st;
+      if (structDef.has_back || st.plan) {
+        var thick = st.plan === 'rafters' ? 1.5 : 5;
+        st.back = L.polyline(_insideLines(st), { color: structDef.color || '#4e342e', weight: thick,
+                                                 interactive: false }).addTo(group);
+        st.back._own = thick;                    // however often a selection changes
+      }
       var el = layer.getElement && layer.getElement();
       if (el) el.style.cursor = 'move';
       layer.on('mouseover', function() { _hoverObject = st; });
@@ -327,16 +328,19 @@
         L.DomEvent.stop(e);
         var oe = e.originalEvent;
         if (typeof showContextMenu !== 'function') { remove(); return; }
-        showContextMenu(oe.clientX, oe.clientY, [
+        showContextMenu(oe.clientX, oe.clientY, groupMenuItems(
+          { kind: 'structure', structureId: id, structId: st.structId,
+            lat: st.lat, lng: st.lng }).concat([
           { label: '↻ Turn 45°', action: function() { turnObject(st, 45); } },
           'sep',
           { label: '🗑 Remove ' + name, action: remove },
-        ]);
+        ]));
       });
-      var dragging = false, moved = false, base = null;
+      var dragging = false, held = null, base = null, grab = null;
       function onMove(e) {
-        moved = true;
-        st.lat = e.latlng.lat; st.lng = e.latlng.lng;
+        if (!held(e.originalEvent)) return;
+        st.lat = base[0] + e.latlng.lat - grab.lat;
+        st.lng = base[1] + e.latlng.lng - grab.lng;
         _redrawObject(st);
       }
       function onUp() {
@@ -344,7 +348,7 @@
         dragging = false;
         map.off('mousemove', onMove); map.off('mouseup', onUp);
         try { map.dragging.enable(); } catch (_) {}
-        if (moved && bridge && bridge.onExistingFeatureMoved)
+        if (held() && bridge && bridge.onExistingFeatureMoved)
           bridge.onExistingFeatureMoved(st.id, st.structId, base[0], base[1],
                                         st.lat, st.lng);
       }
@@ -354,7 +358,7 @@
         if (oe && oe.button !== undefined && oe.button !== 0) return;
         if (oe && (oe.shiftKey || oe.ctrlKey || oe.metaKey)) return;
         L.DomEvent.stop(e);
-        dragging = true; moved = false; base = [st.lat, st.lng];
+        dragging = true; held = heldFrom(oe); base = [st.lat, st.lng]; grab = e.latlng;
         try { map.dragging.disable(); } catch (_) {}
         map.on('mousemove', onMove); map.on('mouseup', onUp);
       });

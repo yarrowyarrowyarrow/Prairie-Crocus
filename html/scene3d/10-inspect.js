@@ -21,6 +21,7 @@
 let DOSSIER = { plants: {}, fauna: {} };
 let selection = null;             // {type:'plant'|'fauna', key, x, y}
 let threadGroup = null;
+let _cardMoment = '';             // what of the moment the card shows (V4.23)
 
 function inspectCard() { return document.getElementById('inspect-card'); }
 
@@ -70,6 +71,8 @@ function addThread(group, from, to, label, index) {
     // Stagger where each label sits along its thread. Animals cluster on the
     // plant they use, so labels pinned to the midpoint pile into one unreadable
     // slab — walking them apart down the curve keeps a busy plant legible.
+    // Since V4.09 (F314, 10b-labels.js) the ones that still collide on screen
+    // are hidden, the nearest winning, and the same words are said once.
     const t = 0.3 + ((index || 0) % 5) * 0.13;
     const at = pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))];
     sp.position.set(at.x, at.y + 0.25, at.z);
@@ -79,6 +82,7 @@ function addThread(group, from, to, label, index) {
     // slab. Same distance-scaled sizing as the wildlife labels (07-wildlife.js)
     // so a thread stays legible up close and shrinks out of the way from orbit.
     sp.userData.threadLabel = true;
+    sp.userData.labelText = label;
     scaleThreadLabel(sp);
     group.add(sp);
   }
@@ -104,31 +108,58 @@ function plantWorldPos(pid) {
   return null;
 }
 
+// Since V4.10 (F323) the threads follow the creatures' rounds: a plant's go to
+// every creature whose round takes in that plant, from the planting it visits,
+// so they say who is using this plant now; a creature's go to each stop on its
+// round. A creature with no round (an old push) falls back on its anchor.
+function _roundOf(obj) {
+  if (typeof wildlifeCritters === 'undefined') return null;
+  for (const c of wildlifeCritters) if (c.obj === obj) return c;
+  return null;
+}
+
 function buildThreads() {
   clearThreads();
   if (!selection) return;
   threadGroup = new THREE.Group();
   const crits = critterAnchors();
+  let i = 0;
   if (selection.type === 'plant') {
     const pid = selection.key;
-    const from = plantWorldPos(pid);
-    if (from) {
-      let i = 0;
-      for (const c of crits) {
-        if (c.info.onId !== pid) continue;
-        addThread(threadGroup, from, c.obj.position.clone(),
-                  (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.name, i++);
-      }
+    for (const c of crits) {
+      const stops = c.info.stops || [];
+      const k = stops.findIndex((s) => s && s.rel && s.id === pid);
+      const r = _roundOf(c.obj);
+      let from = null, rel = c.info.rel;
+      if (k >= 0 && r && r.route[k]) { from = r.route[k].clone(); rel = stops[k].rel; }
+      else if (!stops.length && c.info.onId === pid) from = plantWorldPos(pid);
+      if (!from) continue;
+      addThread(threadGroup, from, c.obj.position.clone(),
+                (REL_WORDS_SHORT[rel] || '') + ' ' + c.info.name, i++);
     }
   } else {
-    // From a creature: a thread to each of ITS plants standing in this design.
+    // From a creature: a thread to each plant on ITS round in this design.
     const name = selection.key;
-    let i = 0;
     for (const c of crits) {
       if (c.info.name !== name) continue;
-      const to = plantWorldPos(c.info.onId);
-      if (to) addThread(threadGroup, c.obj.position.clone(), to,
-                        (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.on, i++);
+      const stops = c.info.stops || [];
+      const r = _roundOf(c.obj);
+      const seen = new Set();
+      if (stops.length && r) {
+        stops.forEach((s, k) => {
+          if (!s || !r.route[k]) return;
+          const at = r.route[k];
+          const key = at.x.toFixed(2) + ',' + at.z.toFixed(2);
+          if (seen.has(key)) return;
+          seen.add(key);
+          addThread(threadGroup, c.obj.position.clone(), at.clone(),
+                    (REL_WORDS_SHORT[s.rel] || '') + ' ' + s.name, i++);
+        });
+      } else {
+        const to = plantWorldPos(c.info.onId);
+        if (to) addThread(threadGroup, c.obj.position.clone(), to,
+                          (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.on, i++);
+      }
     }
   }
   if (threadGroup.children.length) scene.add(threadGroup);
@@ -153,61 +184,32 @@ function chips(list, cls) {
     (b) => '<span class="chip ' + (cls || '') + '">' + esc(b) + '</span>').join('') + '</div>';
 }
 
-// Bloom / fruit against the month on screen, so the season slider becomes a
-// teaching instrument: the bar lights up the months this plant is doing
-// something, and marks where you currently are (P4).
-function seasonBar(entry) {
-  const sc = lastSceneObj || {};
-  const now = sc.month || 0;
-  const rows = [];
-  const add = (label, span, color) => {
-    if (!span) return;
-    rows.push({ label: label, span: span, color: color });
-  };
-  add('bloom', entry.bloom, entry.bloom_color || '#e8c454');
-  add('fruit', entry.fruit, entry.fruit_color || '#b5462e');
-  if (entry.season) add('flying', entry.season, '#9ad0e8');
-  if (!rows.length) return '';
-  const MON = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-  let html = '<div class="season">';
-  html += '<div class="srow"><span class="slab"></span>'
-    + MON.map((m, i) => '<i class="' + (i + 1 === now ? 'nowm' : '') + '">'
-      + m + '</i>').join('') + '</div>';
-  for (const r of rows) {
-    const months = monthsOf(r.span);
-    html += '<div class="srow"><span class="slab">' + esc(r.label) + '</span>'
-      + MON.map((_m, i) => '<i class="' + (months.has(i + 1) ? 'on' : '')
-        + (i + 1 === now ? ' nowm' : '') + '" style="'
-        + (months.has(i + 1) ? 'background:' + esc(r.color) : '') + '"></i>').join('')
-      + '</div>';
-  }
-  return html + '</div>';
-}
-
-// 'May–Jul' / 'April-September' → the set of month numbers it covers.
-const _MON3 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7,
-                aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-function monthsOf(span) {
-  const out = new Set();
-  if (!span) return out;
-  const parts = String(span).toLowerCase().replace(/[–—]/g, '-').split('-');
-  const nums = parts.map((p) => _MON3[p.trim().slice(0, 3)]).filter(Boolean);
-  if (!nums.length) return out;
-  const a = nums[0], b = nums[nums.length - 1];
-  for (let m = a; ; m = (m % 12) + 1) { out.add(m); if (m === b) break; }
-  return out;
-}
+// The months on a card (bloom, fruit, flying, here) are 28c-months.js's
+// `seasonBar` since V4.08 (F322): each a button that opens its month, from
+// rows Python sends (src/card_months.py). Until then this file read the
+// months out of words ("May–Jul") and drew a row for any words at all, so a
+// flight season recorded as "unknown" drew an empty row that said "never".
 
 // Size at years 1/5/15/25 as proportional bars — "when does this stop looking
-// like a twig?", the question the year slider exists to answer (P4).
+// like a twig?", the question the year slider exists to answer (P4). The row
+// of the year on screen is marked from the scene's own year (V4.45, F383):
+// the cards no longer come with each year, so the window keeps one set while
+// the same plants stand, and cardMoment (below) draws an open card again when
+// the year moves.
+function sceneYear() {
+  return Number((typeof lastSceneObj !== 'undefined' && lastSceneObj
+                 && lastSceneObj.year) || 0);
+}
+
 function growthStrip(entry) {
   const t = entry.timeline || [];
   if (!t.length) return '';
   const maxH = Math.max.apply(null, t.map((r) => r.height_m).concat([0.1]));
+  const year = sceneYear();
   let html = '<div class="grow"><div class="ghead">size over time</div>';
   for (const r of t) {
     const pct = Math.max(3, Math.round((r.height_m / maxH) * 100));
-    html += '<div class="growrow' + (r.now ? ' gnow' : '') + '">'
+    html += '<div class="growrow' + (r.year === year ? ' gnow' : '') + '">'
       + '<span class="gy">yr ' + r.year + '</span>'
       + '<span class="gbar"><i style="width:' + pct + '%"></i></span>'
       + '<span class="gv">' + r.height_m.toFixed(1) + ' m tall · '
@@ -230,8 +232,7 @@ function photoBlock(e) {
   // view the moment it exists — deferring it just delays the photo the user is
   // looking at (and never resolves at all under a headless virtual clock).
   return '<figure class="iphoto"><img src="/__image?k=' + encodeURIComponent(p.key)
-    + '" alt="' + esc(e.name) + '" decoding="async"'
-    + ' onerror="this.closest(\'figure\').remove()">'
+    + '" alt="' + esc(e.name) + '" decoding="async" data-gone="figure">'
     + '<figcaption>' + esc(p.credit) + '</figcaption></figure>';
 }
 
@@ -245,6 +246,7 @@ function showCard(entry) {
     + cardHtml(entry);
   card.style.display = 'block';
   card.scrollTop = 0;
+  _cardMoment = cardMoment();           // the moment it shows (V4.23, below)
   document.body.classList.add('card-open');
   const btn = document.getElementById('inspect-close');
   if (btn) btn.addEventListener('click', clearSelection);
@@ -257,6 +259,8 @@ function clearSelection() {
   const card = inspectCard();
   if (card) { card.style.display = 'none'; card.innerHTML = ''; }
   document.body.classList.remove('card-open');
+  // What the card lit goes out (28b-garden.js, loaded later; V4.06).
+  if (typeof gardenCardClosed === 'function') gardenCardClosed();
 }
 
 // ── picking ─────────────────────────────────────────────────────────────────
@@ -291,21 +295,24 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   // already registered.
   if (window.__permaEditMode) return;
   const hit = scenePick(e.clientX, e.clientY);
+  if (typeof benchClick === 'function' && benchClick(e, hit)) return;      // to sit down on (V4.98, 20d-bench.js)
   if (!hit) { clearSelection(); return; }
   const entry = hit.type === 'fauna'
     ? DOSSIER.fauna[hit.key] : DOSSIER.plants[String(hit.key)];
   // A hit we have no dossier entry for is NOT a miss — keep whatever card is
   // open rather than closing it out from under the user, which is what a
   // near-miss used to do.
-  if (!entry) return;
+  if (!entry) { wantCard(hit.type, hit.key); return; }
   resetCardTrail();      // a card opened from the scene starts a new trail
   selection = hit;
   showCard(entry);
   buildThreads();
 });
 
+// Esc closes an open card first; only the next Esc goes back to Look
+// (29-camera.js reads defaultPrevented, V4.03).
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && selection) clearSelection();
+  if (e.key === 'Escape' && selection) { clearSelection(); e.preventDefault(); }
 });
 
 // The threads are anchored to live creature positions and to plants whose size
@@ -314,14 +321,19 @@ addEventListener('keydown', (e) => {
 let _threadT = 0;
 function stepThreads(t) {
   if (!selection || !threadGroup) return;
-  // Labels re-scale every frame (they track the camera); the geometry only
-  // needs rebuilding as the creatures move.
+  // The geometry only needs rebuilding as the creatures move; the labels
+  // re-scale every frame (they track the camera), and then the ones that
+  // collide are hidden (F314), so a rebuilt label never shows for a frame
+  // before the rule has seen it.
+  if (t - _threadT >= 120) {
+    _threadT = t;
+    buildThreads();
+    if (!threadGroup) return;
+  }
   for (const o of threadGroup.children) {
     if (o.userData && o.userData.threadLabel) scaleThreadLabel(o);
   }
-  if (t - _threadT < 120) return;
-  _threadT = t;
-  buildThreads();
+  if (typeof declutterThreadLabels === 'function') declutterThreadLabels(threadGroup);
 }
 
 // ── measurement hook (V2.29) ────────────────────────────────────────────────
@@ -485,14 +497,69 @@ window.permaVisibility = function () {
 };
 
 // ── host hook ───────────────────────────────────────────────────────────────
-// Pushed alongside each scene by src/scene3d_window.py. Re-selecting after a
-// push keeps the card live while the year / season sliders move underneath it.
+// Pushed by src/scene3d_window.py when what the cards say changes: another
+// year, other plants, another place, a photo come (V4.23; until then with
+// every scene). Re-selecting after a push keeps the card live.
 window.permaSetDossier = function (d) {
   DOSSIER = d && d.plants ? d : { plants: {}, fauna: {} };
+  cardsCame();
   // The roster's count and links read the cards (V3.39, 19-roster.js).
   if (typeof updateRoster === 'function' && wildLabelsOn) updateRoster();
+  redrawCard();
+};
+
+// The cards follow the picture (V4.86, src/scene3d_settle_flow.py): a plant
+// or an animal clicked in the moment between has its card as soon as it is
+// here, and not if it comes after they have gone on.
+const CARD_WAITS = 6000;                 // ms
+let _cardWanted = null;                  // {type, key, at}
+function wantCard(type, key) { _cardWanted = { type: type, key: key, at: performance.now() }; }
+function cardsCame() {
+  const w = _cardWanted;
+  _cardWanted = null;
+  if (w && !selection && performance.now() - w.at < CARD_WAITS && typeof openCard === 'function') openCard(w.type, w.key, true);
+}
+
+// The open card drawn again, where the person had scrolled it and with the
+// folds they had opened (V4.23). Each push drew it afresh at its top with its
+// folds shut, under the hand reading it, as the Flyover or a slider went on.
+function redrawCard() {
   if (!selection) return;
   const entry = selection.type === 'fauna'
     ? DOSSIER.fauna[selection.key] : DOSSIER.plants[String(selection.key)];
-  if (entry) { showCard(entry); buildThreads(); } else clearSelection();
-};
+  if (!entry) { clearSelection(); return; }
+  const card = inspectCard();
+  const top = card ? card.scrollTop : 0;
+  const opened = new Set();
+  const folds = () => (card ? [...card.querySelectorAll('details')] : [])
+    .map((d, i) => [d, d.className + ' ' + i]);
+  for (const [d, k] of folds()) if (d.open) opened.add(k);
+  showCard(entry);
+  for (const [d, k] of folds()) if (opened.has(k)) d.open = true;
+  if (card) card.scrollTop = top;
+  buildThreads();
+}
+
+// What a card shows of the moment on screen: the year marked on its size over
+// time (growthStrip, V4.45), the month marked now on its rows (28c-months.js)
+// and the creatures out, first among a plant's animals (25-cards.js). The
+// cards no longer come with a month's scene, nor since V4.45 with a year's, so
+// the creatures, which come last with each one, draw the card again for it.
+function cardMoment() {
+  const month = (typeof lastSceneObj !== 'undefined' && lastSceneObj
+                 && lastSceneObj.month) || 0;
+  const out = typeof outNowNames === 'function' ? [...outNowNames()].sort() : [];
+  return sceneYear() + '|' + month + '|' + out.join('|');
+}
+function cardFollows() {
+  if (selection && cardMoment() !== _cardMoment) redrawCard();
+}
+(function () {
+  const setWildlife = window.permaSetWildlife;
+  if (typeof setWildlife !== 'function') return;
+  window.permaSetWildlife = function () {
+    const r = setWildlife.apply(this, arguments);
+    cardFollows();
+    return r;
+  };
+})();

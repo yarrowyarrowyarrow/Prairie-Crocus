@@ -28,17 +28,22 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import outline_check, shade_words
-from src.climate import get_zone, zone_label
+from src import (address_flow, ground_picture, naming_flow, outline_check, shade_words,
+                 site_data_flow, slope_page, status_line)
+from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
+from src.qt_safety import thread_for
 
 # The zoom a pin a person sets is shown at (V3.19, QF-2, R7): about 160 m
 # across a laptop's map at Edmonton's latitude, a yard and its neighbours, so
 # the next step, drawing the outline, starts at the yard; and the deepest zoom
-# the street map has its own tiles for. Only a Pin Drop click and a chosen
+# the street map has its own tiles for. Only a click on the yard and a chosen
 # address ask for it; an open, an undo or a dragged pin never moves the map.
 PIN_ZOOM = 19
+
+# What the sun and the shade say with nowhere to work out.
+PIN_FIRST = "Put your yard's pin on the map, or outline your yard, first."
 
 
 def _when_from_config(config: dict):
@@ -52,26 +57,6 @@ def _when_from_config(config: dict):
         return None
     minute = int(w[3]) if len(w) > 3 else 0
     return datetime(2025, int(w[0]), int(w[1]), int(w[2]), minute)
-
-
-def name_boundaries(project: dict, ids, name: str) -> bool:
-    """Give these boundaries the name the legend shows, or with an empty name
-    take it away (F217, V3.11). ``True`` when any boundary changed. Pure, so
-    the handler's dialog is all a test has to stand in for."""
-    wanted = {str(i) for i in ids or []}
-    changed = False
-    for f in project.get("features", []):
-        props = f.get("properties") or {}
-        if (props.get("element_type") != "property_boundary"
-                or props.get("boundary_id") not in wanted
-                or (props.get("name") or "") == name):
-            continue
-        if name:
-            props["name"] = name
-        else:
-            props.pop("name", None)
-        changed = True
-    return changed
 
 
 class MapEventRouter:
@@ -96,7 +81,7 @@ class MapEventRouter:
         if kept is None:
             m.map_widget.undo_boundary(bid)
             m.toolbar.reset_draw_buttons()
-            m._set_mode_label("Outline not kept: it crosses itself")
+            m._set_mode_label("Ready")            # the box says why
         else:
             ring = (kept.get("geometry") or {}).get("coordinates") or [[]]
             m.map_widget.restore_boundary(
@@ -134,11 +119,10 @@ class MapEventRouter:
 
         self._main._mark_modified()
         self._main.toolbar.reset_draw_buttons()
-        self._main._set_mode_label(
-            f"Boundary added ({color}) — " + zone_label(self._main._current_zone)
-        )
+        self._main._set_mode_label("Ready")
+        self._main.statusBar().showMessage("Outline added", 2500)
 
-    @undoable("edit boundary")
+    @undoable("edit outline")
     def _on_boundary_geom_changed(self, bid: str, coords: list):
         """Update geometry of an existing boundary after vertex/move/scale drag.
         A corner dragged across another side is refused and put back
@@ -158,7 +142,7 @@ class MapEventRouter:
                 break
         self._main._mark_modified()
 
-    @undoable("edit boundary")
+    @undoable("edit outline")
     def _on_boundary_props_changed(self, bid: str, color: str,
                                     show_lengths: bool, show_area: bool,
                                     show_handles: bool = True):
@@ -174,26 +158,10 @@ class MapEventRouter:
                 break
         self._main._mark_modified()
 
-    @undoable("name boundary")
+    @undoable("change of name")
     def _on_boundary_name_requested(self, ids: list, current: str):
-        """Ask for the name the legend shows for these boundaries (F217,
-        V3.11): from a line of the legend, which can stand for several
-        boundaries of one colour, or from one boundary's menu. A cancelled
-        dialog changes nothing, so it leaves no undo step."""
-        from PyQt6.QtWidgets import QInputDialog
-        many = len(ids) > 1
-        name, ok = QInputDialog.getText(
-            self._main, "Name boundary",
-            (f"Name these {len(ids)} boundaries in the legend:" if many
-             else "Name this boundary in the legend:")
-            + "\n(Leave it empty to show it as “Boundary”.)",
-            text=current or "")
-        if not ok:
-            return
-        name = " ".join(name.split())[:60]
-        if name_boundaries(self._main._project, ids, name):
-            self._main.map_widget.set_boundary_names(ids, name)
-            self._main._mark_modified()
+        """The page asks for a name, for outlines or for one area."""
+        naming_flow.ask(self._main, ids, current)
 
     # ── Measurement handlers (F215, V3.11) ───────────────────────────────────
 
@@ -239,7 +207,7 @@ class MapEventRouter:
         if gone.get("sunpath"):
             self._on_sun_path_removed()
 
-    @undoable("remove boundary")
+    @undoable("remove outline")
     def _on_boundary_removed(self, bid: str):
         """Remove a boundary from the project."""
         self._main._project["features"] = [
@@ -253,7 +221,7 @@ class MapEventRouter:
 
     def _on_structure_placed(self, struct_id: str, name: str, lat: float,
                               lng: float, size_m: float):
-        from src.db.structures import get_structure, EXISTING_FEATURE_IDS
+        from src.db.structures import placed_def, EXISTING_FEATURE_IDS
 
         # V1.49: reserved ids mean the user marked an EXISTING on-site tree /
         # building (a shade caster for the generator), not a placeable
@@ -262,13 +230,8 @@ class MapEventRouter:
             self._on_existing_feature_placed(struct_id, name, lat, lng, size_m)
             return
 
-        struct_def = get_structure(struct_id)
-        if struct_def:
-            struct_def = dict(struct_def)
-            struct_def["size_m"] = size_m
-        else:
-            struct_def = {"id": struct_id, "name": name, "size_m": size_m}
-
+        struct_def = placed_def(struct_id, name, size_m, getattr(
+            self._main, "_structure_width_m", None))
         props = {"element_type": "structure", "struct_id": struct_id,
                  "name": name, "size_m": size_m, "struct_def": struct_def}
         # A door, a downspout or a spigot goes onto the nearest wall (V3.76).
@@ -317,9 +280,9 @@ class MapEventRouter:
         # only meaningful on trees, absent on legacy marks.
         if etype == "existing_tree" and foliage:
             props["tree_foliage"] = foliage
-        species = getattr(self._main, "_existing_feature_species", None)
-        if etype == "existing_tree" and species:            # V3.81, F276
-            props["tree_species"] = species
+        if etype == "existing_tree":                        # V3.81, F276
+            props.update(getattr(self._main, "_existing_feature_kind", None)
+                         or {})
         self._main._project["features"].append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
@@ -328,18 +291,16 @@ class MapEventRouter:
         # Carry the FULL render def (green circle / building rect) on the undo
         # entry — the same one the reload path rebuilds — so redo draws it
         # identically. A bare {id,name,size_m} would render as the default box.
-        from src.db.structures import existing_feature_def
-        full_def = existing_feature_def(
-            struct_id, size_m=size_m, height_m=props["height_m"],
-            foliage=props.get("tree_foliage", ""))
-        full_def["name"] = name
+        from src.db.structures import feature_def_of
+        full_def = feature_def_of(props)
         self._main._push_undo({
             "action": "place_structure", "struct_id": struct_id,
             "name": name, "lat": lat, "lng": lng, "size_m": size_m,
             "struct_def": full_def,
         })
         self._main._mark_modified()
-        self._main.statusBar().showMessage(f"Marked {name}", 2000)
+        self._main.statusBar().showMessage(
+            f"{'Placed' if props.get('to_plant') else 'Marked'} {name}", 2000)
 
     @undoable("remove structure")
     def _on_structure_removed(self, marker_id: str, struct_id: str,
@@ -398,7 +359,7 @@ class MapEventRouter:
         self._main.statusBar().showMessage(f"Line drawn: {length_m:.1f} m",
                                            3000)
 
-    @undoable("remove hedgerow")
+    @undoable("remove line")
     def _on_hedgerow_removed(self, hedge_id: str, points_json: str):
         self._main._project["features"] = [
             f for f in self._main._project["features"]
@@ -457,26 +418,24 @@ class MapEventRouter:
                 fol = getattr(self._main, "_tree_canopy_foliage", None)
                 if fol:
                     props["tree_foliage"] = fol
-        self._main._project["features"].append({
-            "type": "Feature",
-            "geometry": {"type": "Polygon", "coordinates": [ring]},
-            "properties": props,
-        })
+        area = {"type": "Feature", "properties": props,
+                "geometry": {"type": "Polygon", "coordinates": [ring]}}
+        self._main._project["features"].append(area)
+        what = label or cfg.get("kind_words") or shape_type
         self._main._push_undo({
             "action": "place_custom_shape",
             "shape_id": shape_id,
-            "label": label,
+            "label": what,
             "shape_type": shape_type,
         })
         self._main._mark_modified()
         self._main._set_mode_label("Ready")
         area_str = f"{area_m2:.1f} m²" if area_m2 < 10000 else f"{area_m2/10000:.2f} ha"
-        extra = f", {height_m:.1f} m tall — casts shade" if casts_shade else ""
-        # A lawn zone's "converted so far" line went with the zones (V3.82,
-        # F292): a bed says whether it is on lawn now.
+        extra = f", {height_m:.1f} m tall. Casts shade" if casts_shade else ""
+        from src.area_details import priced             # V5.22, F534
+        price = priced(self._main, area)
         self._main.statusBar().showMessage(
-            f"Shape placed: {label or shape_type} ({area_str}{extra})", 3000
-        )
+            f"{what} added ({area_str}{extra}){price}", 9000 if price else 3000)
         if casts_shade:
             self._refresh_shade_if_active()   # new caster updates a live overlay
 
@@ -525,8 +484,11 @@ class MapEventRouter:
         """A drawn/imported shape's outline was dragged in edit mode — update the
         project geometry and refresh a live shade overlay so the shadow follows
         the edited footprint. Thin wrapper over project.update_shape_geometry."""
+        from src.area_details import priced
+        from src.naming_flow import area
         from src.project import update_shape_geometry
         if update_shape_geometry(self._main._project, shape_id, points):
+            priced(self._main, area(self._main._project, [shape_id]) or {})
             self._main._mark_modified()
         self._refresh_shade_if_active()
 
@@ -593,11 +555,9 @@ class MapEventRouter:
 
     @undoable("add note")
     def _on_annotate_requested(self, lat: float, lng: float):
-        from PyQt6.QtWidgets import QInputDialog
-        text, ok = QInputDialog.getText(
-            self._main, "Add Note", "Note text:", text=""
-        )
-        if not ok or not text.strip():
+        from src.plain_messages import ask_words
+        text = ask_words(self._main, "Add Note", "Note text:")
+        if not text:
             return
         ann_id = f"ann_{int(lat*1e6)}_{int(lng*1e6)}_{id(self._main)}"
         self._main.map_widget.place_annotation(ann_id, lat, lng, text.strip())
@@ -643,6 +603,8 @@ class MapEventRouter:
             "new_lat":  new_lat, "new_lng": new_lng,
         })
         self._main._mark_modified()
+        self._main.statusBar().showMessage(
+            "Plant moved. Ctrl+Z puts it back.", 4000)
 
     def _on_plant_group_moved(self, group_id: str,
                               originals_json: str, moved_json: str):
@@ -686,8 +648,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved polyculture group ({len(originals)} plants)", 2000
-        )
+            f"{len(originals)} plants moved. Ctrl+Z puts them back.", 4000)
 
     def _on_selection_moved(self, originals_json: str, moved_json: str):
         """User dragged a marquee selection of plants as a unit (G1). Unlike
@@ -725,8 +686,7 @@ class MapEventRouter:
         })
         self._main._mark_modified()
         self._main.statusBar().showMessage(
-            f"Moved selection ({len(originals)} plants)", 2000
-        )
+            f"{len(originals)} plants moved. Ctrl+Z puts them back.", 4000)
 
     # ── Ready / mouse-move ───────────────────────────────────────────────────
 
@@ -734,7 +694,7 @@ class MapEventRouter:
         self._main._set_mode_label("Ready")
 
     def _on_mouse_moved(self, lat: float, lng: float):
-        self._main._sb_coords.setText(f"Lat: {lat:.5f} , Lng: {lng:.5f}")
+        status_line.show_pointer(self._main, lat, lng)
 
     # ── Sun-path anchor handlers ─────────────────────────────────────────────
 
@@ -749,7 +709,8 @@ class MapEventRouter:
     def _on_sun_path_removed(self):
         self._main.map_widget.clear_sun_path()
         self._main._active_sun_state = None
-        self._main._set_mode_label("Sun path removed")
+        self._main._set_mode_label("Ready")
+        self._main.statusBar().showMessage("Sun path removed", 2500)
 
     def _on_anchor_cancelled(self, mode: str):
         self._main.toolbar.reset_draw_buttons()
@@ -777,6 +738,8 @@ class MapEventRouter:
         # Persist coordinates immediately; site data fills in when fetcher returns.
         sc = self._main._project["properties"].setdefault("site_config", {})
         moved = (sc.get("latitude"), sc.get("longitude")) != (lat, lng)
+        if moved:                 # another place, with its own soil and wind
+            site_data_flow.forget(self._main, sc)
         sc["latitude"]  = lat
         sc["longitude"] = lng
         if label:
@@ -792,20 +755,18 @@ class MapEventRouter:
             # wrong place on the printed plan (V3.18).
             sc.pop("pin_label", None)
         self._main._mark_modified()
-        self._main._set_mode_label("Property pin set — fetching site data")
+        self._main._set_mode_label(site_data_flow.ASKING)
 
     @undoable("remove pin")
     def _on_site_pin_removed(self):
         self._main.site_panel.clear_pin()
         sc = self._main._project["properties"].setdefault("site_config", {})
-        for key in ("latitude", "longitude", "pin_label",
-                    "rainfall", "soil", "soil_ph", "soil_texture", "elevation",
-                    "hardiness", "data_fetched_at"):
+        for key in ("latitude", "longitude", "pin_label"):
             sc.pop(key, None)
-        # The pin's soil filtered Browse until V3.01 after the pin was gone.
-        self._main.plant_panel.set_soil_ph(None)
+        site_data_flow.forget(self._main, sc)
         self._main._mark_modified()
-        self._main._set_mode_label("Property pin removed")
+        self._main._set_mode_label("Ready")
+        self._main.statusBar().showMessage("Pin removed", 2500)
 
     # ── Plant placement / removal handlers ──────────────────────────────────
 
@@ -886,13 +847,13 @@ class MapEventRouter:
     # Spans both MapBridge slots (bbox_cancelled / bbox_ready) and worker
     # signals (ready / failed / thread_done). All terrain-queue state
     # (_pending_terrain_config, _terrain_queue, _terrain_running,
-    # _terrain_render_prefs, _terrain_thread, _terrain_worker) lives on
-    # MainWindow; the controller pokes it through self._main.
+    # _terrain_render_prefs) lives on MainWindow; the controller pokes it
+    # through self._main.
 
     def _on_auto_terrain_requested(self, config: dict):
         """Stash config, then ask the JS map for the bbox to compute over."""
-        self._main._pending_terrain_config = dict(config)
-        area = config.get("area_source", "viewport")
+        config = self._main._pending_terrain_config = dict(config)
+        area = slope_page.area(self._main, config)
         if area == "viewport":
             self._main.map_widget.request_terrain_viewport()
         elif area == "boundary":
@@ -928,6 +889,7 @@ class MapEventRouter:
             # What the water goes round, and the lot (V3.87, F297).
             "features": list(self._main._project.get("features") or []),
             "boundary": self._project_boundary_latlng(),
+            **slope_page.asked(self._main, cfg),
         }
         prefs = {
             "color":       cfg.get("color", "#44cc00"),
@@ -954,22 +916,15 @@ class MapEventRouter:
         options = job["options"]
         self._main._terrain_render_prefs = job["prefs"]
 
-        from PyQt6.QtCore import QThread
         from src.terrain import (TerrainWorker, grid_dims, auto_resolution_m,
                                  COARSE_GRID_M)
         self._main._terrain_running = True
-        self._main._terrain_thread = QThread(self._main)
-        self._main._terrain_worker = TerrainWorker(bbox, options)
-        self._main._terrain_worker.moveToThread(self._main._terrain_thread)
-        self._main._terrain_thread.started.connect(self._main._terrain_worker.run)
-        self._main._terrain_worker.ready.connect(self._on_terrain_ready)
-        self._main._terrain_worker.failed.connect(self._on_terrain_failed)
-        self._main._terrain_worker.finished.connect(self._main._terrain_thread.quit)
-        self._main._terrain_worker.finished.connect(
-            self._main._terrain_worker.deleteLater
-        )
-        self._main._terrain_thread.finished.connect(self._on_terrain_thread_done)
-        self._main._terrain_thread.start()
+        worker = TerrainWorker(bbox, options)
+        worker.ready.connect(self._on_terrain_ready)
+        worker.failed.connect(self._on_terrain_failed)
+        thread = thread_for(worker, self._main)
+        thread.finished.connect(self._on_terrain_thread_done)
+        thread.start()
 
         self._main._set_mode_label("Generating slope contours…")
         cols, rows = grid_dims(bbox, options["resolution_m"]
@@ -980,8 +935,8 @@ class MapEventRouter:
             # ~0.3 s pacing per batch + request time ≈ 0.5 s/batch end-to-end.
             est_seconds = max(5, int(round(n_samples / 100 * 0.6)))
             self._main.site_panel.set_auto_terrain_status(
-                f"{prefix}Fetching elevation data for {cols}×{rows} samples "
-                f"— ~{est_seconds} s for an area this size…"
+                f"{prefix}Fetching elevation data for {cols}×{rows} samples, "
+                f"about {est_seconds} seconds…"
             )
         else:
             self._main.site_panel.set_auto_terrain_status(
@@ -1002,22 +957,9 @@ class MapEventRouter:
             )
 
     def _on_terrain_thread_done(self):
-        """Clear stale references after a TerrainWorker run finishes, then
-        start the next queued job (if any).
-
-        Connected to QThread.finished. Drops the Python references *before*
-        scheduling deleteLater on the thread, so the next Generate click
-        can't observe a half-deleted wrapper.
-        """
-        from PyQt6.QtCore import QTimer
-        thread = self._main._terrain_thread
-        self._main._terrain_thread = None
-        self._main._terrain_worker = None
+        """The heights are read, or could not be: the next job in the queue."""
         self._main._terrain_running = False
-        if thread is not None:
-            thread.deleteLater()
-        # Defer the next start so deleteLater settles cleanly.
-        QTimer.singleShot(0, self._maybe_start_next_terrain_job)
+        self._maybe_start_next_terrain_job()
 
     @undoable("generate terrain")
     def _on_terrain_ready(self, result: dict):
@@ -1070,12 +1012,7 @@ class MapEventRouter:
 
         # Render slope ramp overlay.
         if png_bytes and slope_bbox:
-            import base64
-            data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
-            self._main.map_widget.draw_slope_overlay(
-                data_url, slope_bbox,
-                opacity=prefs.get("opacity", 0.6),
-            )
+            slope_page.draw(self._main, result, prefs.get("opacity", 0.6))
             # Persist a marker feature so projects re-open with overlay
             # information (the PNG itself is regenerated on demand).
             ring = [
@@ -1106,26 +1043,7 @@ class MapEventRouter:
         self._main._mark_modified()
         self._main._set_mode_label("Ready")
 
-        stats = result.get("stats", {})
-        from src.terrain import grid_words
-        bits = [f"Source: {result.get('source', '')}"
-                + grid_words(result.get("resolution_m"))]
-        if "max_slope_pct" in stats:
-            bits.append(
-                f"Max slope: {stats['max_slope_pct']:.1f}%, "
-                f"mean: {stats.get('mean_slope_pct', 0):.1f}%"
-            )
-        if "dominant_aspect" in stats:
-            share_pct = int(round(stats.get("dominant_aspect_share", 0) * 100))
-            bits.append(
-                f"Aspect: {stats['dominant_aspect']} ({share_pct}% of slope ≥2%)"
-            )
-        if drew_water:
-            bits.extend(water_flow.water_status_bits(stats))
-        bits.append(f"{len(contours)} contour level(s)")
-        for w in (result.get("warnings") or []):
-            bits.append("⚠ " + w)
-        self._main.site_panel.set_auto_terrain_status(" — ".join(bits))
+        slope_page.show(self._main, result, drew_water)
 
     def _on_terrain_failed(self, message: str):
         from PyQt6.QtWidgets import QMessageBox
@@ -1147,7 +1065,7 @@ class MapEventRouter:
                 ("auto_contour", "slope_overlay", "water_overlay")
         ]
         self._main._mark_modified()
-        self._main.site_panel.set_auto_terrain_status("")
+        slope_page.clear(self._main.site_panel)
 
     # ── Shade overlay (V1.51) ────────────────────────────────────────────────
 
@@ -1165,20 +1083,13 @@ class MapEventRouter:
         return None
 
     def _run_worker(self, worker, on_ready, attr_prefix: str):
-        """Run a QObject worker (with ``run``/``ready``/``finished``) on its own
-        QThread and auto-tear-down. Keeps a ref on the main window under
-        ``_{attr_prefix}_thread``/``_worker`` so it isn't GC'd mid-flight.
-        Shared by the shade overlay + zone-classify flows."""
-        from PyQt6.QtCore import QThread
-        thread = QThread(self._main)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
+        """Have a worker (with ``run`` and ``ready``) work beside the window.
+        Its thread is kept as ``_{attr_prefix}_thread``, for whoever asks
+        whether it is still at it (``follow_design``). Shared by the shade
+        overlay + zone-classify flows."""
+        thread = thread_for(worker, self._main)
         worker.ready.connect(on_ready)
-        worker.finished.connect(thread.quit)
-        worker.finished.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
         setattr(self._main, f"_{attr_prefix}_thread", thread)
-        setattr(self._main, f"_{attr_prefix}_worker", worker)
         thread.start()
 
     def _on_shade_requested(self, config: dict):
@@ -1202,7 +1113,7 @@ class MapEventRouter:
         boundary = self._project_boundary_latlng()
         if boundary is None and sc.get("latitude") is None:
             self._main.statusBar().showMessage(
-                "Drop a property pin or draw a boundary first.", 4000)
+                PIN_FIRST, 4000)
             return
 
         when = _when_from_config(config)    # (month, day, hour[, minute]) local
@@ -1309,10 +1220,10 @@ class MapEventRouter:
         boundary = self._project_boundary_latlng()
         if boundary is None and sc.get("latitude") is None:
             self._main.analysis_panel.set_shade_zone_status(
-                "Drop a property pin or draw a boundary first.")
+                PIN_FIRST)
             return
 
-        self._main.analysis_panel.set_shade_zone_status("Classifying planting zones…")
+        self._main.analysis_panel.set_shade_zone_status("Reading the sun and shade…")
         from src.follow_design import shade_plants_year
         self._run_worker(ShadeZoneWorker(
             self._main._project, boundary, sc,
@@ -1321,8 +1232,7 @@ class MapEventRouter:
 
     def _on_shade_zones_ready(self, rows):
         if not rows:
-            self._main.analysis_panel.set_shade_zone_status(
-                "Couldn't classify — no terrain grid for this site yet.")
+            self._main.analysis_panel.set_shade_zone_status(PIN_FIRST)
             return
         from src.db import shade_zones
         pk = shade_zones.project_key_for(getattr(self._main, "_project_path", None))
@@ -1348,8 +1258,7 @@ class MapEventRouter:
             d_lat = self._grid_spacing([r["centroid_lat"] for r in rows]) or 0.00004
             d_lng = self._grid_spacing([r["centroid_lng"] for r in rows]) or 0.00006
             if cells:
-                self._main.map_widget.draw_shade_zones(cells, d_lat, d_lng)
-                self._main.analysis_panel.mark_zones_shown()
+                ground_picture.show_zones(self._main, cells, d_lat, d_lng)
         except Exception:  # noqa: BLE001 — visualisation is best-effort
             pass
         self._main.statusBar().showMessage("Planting zones classified.", 3000)
@@ -1413,26 +1322,19 @@ class MapEventRouter:
                     self._main.map_widget.load_shape(sh)
 
     # ── Edmonton offline dataset download ────────────────────────────────────
-    # State on MainWindow: _dl_thread, _dl_worker.
+    # State on MainWindow: _dl_worker.
 
     def _on_download_edmonton_requested(self):
-        from PyQt6.QtCore import QThread
         from src.terrain_downloader import EdmontonDownloadWorker
-        self._main._dl_thread = QThread(self._main)
-        self._main._dl_worker = EdmontonDownloadWorker()
-        self._main._dl_worker.moveToThread(self._main._dl_thread)
-        self._main._dl_thread.started.connect(self._main._dl_worker.run)
-        self._main._dl_worker.progress.connect(self._on_edmonton_dl_progress)
-        self._main._dl_worker.finished.connect(self._on_edmonton_dl_finished)
-        self._main._dl_worker.error.connect(self._on_edmonton_dl_error)
-        self._main._dl_worker.finished.connect(self._main._dl_thread.quit)
-        self._main._dl_worker.error.connect(self._main._dl_thread.quit)
-        self._main._dl_thread.finished.connect(self._on_dl_thread_done)
+        worker = self._main._dl_worker = EdmontonDownloadWorker()
+        worker.progress.connect(self._on_edmonton_dl_progress)
+        worker.finished.connect(self._on_edmonton_dl_finished)
+        worker.error.connect(self._on_edmonton_dl_error)
         # Wire the Cancel button to the worker's cancel() slot
-        self._main.site_panel._terrain_cancel_btn.clicked.connect(
-            self._main._dl_worker.cancel
-        )
-        self._main._dl_thread.start()
+        self._main.site_panel._terrain_cancel_btn.clicked.connect(worker.cancel)
+        thread = thread_for(worker, self._main)
+        thread.finished.connect(self._on_dl_thread_done)
+        thread.start()
 
     def _on_edmonton_dl_progress(self, features_stored: int, page_num: int,
                                    text: str):
@@ -1444,7 +1346,7 @@ class MapEventRouter:
         self._main.site_panel.set_terrain_status()
         self._main.statusBar().showMessage(
             f"{self._main.site_panel._contour_place} terrain download "
-            f"complete — {total:,} features stored offline.",
+            f"complete: {total:,} contour lines kept on this computer.",
             8000,
         )
 
@@ -1462,14 +1364,9 @@ class MapEventRouter:
             )
         except Exception:
             pass
-        if (hasattr(self._main, "_dl_worker")
-                and self._main._dl_worker is not None):
-            self._main._dl_worker.deleteLater()
-            self._main._dl_worker = None
-        if (hasattr(self._main, "_dl_thread")
-                and self._main._dl_thread is not None):
-            self._main._dl_thread.deleteLater()
-            self._main._dl_thread = None
+        self._main._dl_worker = None
+        # A cancelled one says neither that it finished nor that it failed.
+        self._main.site_panel.set_terrain_status()
 
     def _on_download_buildings_requested(self):
         # Orchestration lives in src/building_flow.py (keeps this controller
@@ -1502,15 +1399,15 @@ class MapEventRouter:
             # Nothing to centre on yet — say so rather than silently opening a
             # click mode the user didn't ask for.
             self._main.statusBar().showMessage(
-                "Drop a property pin or draw a boundary first — or use "
-                "‘Move…’ to click the centre yourself.", 5000)
+                f"{PIN_FIRST} Or press ‘Move…’ and click the centre "
+                "yourself.", 5000)
             return
 
         self._main._pending_sun_config = config
         self._main._pending_sun_anchor = None
         self._main.map_widget.enter_sun_anchor_mode()
         self._main._set_mode_label(
-            "Click map to place sun path anchor — right-click to cancel"
+            "Click map to place sun path anchor. Right-click to cancel"
         )
 
     def _on_contour_requested(self, config: dict):
@@ -1520,15 +1417,7 @@ class MapEventRouter:
         self._main.toolbar.reset_draw_buttons()
         elev = config.get("elevation_m", 0)
         self._main._set_mode_label(
-            f"Drawing contour at {elev:.1f}m — click points, double-click to finish"
-        )
-
-    def _on_wind_requested(self, config: dict):
-        """A4: Draw wind overlay with shelter zones."""
-        self._main.map_widget.draw_wind_overlay(config)
-        self._main._set_mode_label(
-            f"Wind from {config.get('direction_from', '?')}° "
-            f"({config.get('speed_label', '')})"
+            f"Drawing contour at {elev:.1f}m. Click points, double-click to finish"
         )
 
     def _on_fetch_wind_requested(self):
@@ -1580,29 +1469,11 @@ class MapEventRouter:
         self._main.map_widget.zoom_to_site_pin(lat, lng, PIN_ZOOM)
 
     def _on_site_pin_click(self, lat: float, lng: float):
-        if not getattr(self._main, "_site_pin_mode", False):
-            return
-        self._main._site_pin_mode = False
-        self._main.map_widget.set_site_pin_drop_mode(False)
-        try:
-            self._main.map_widget.bridge.map_clicked.disconnect(
-                self._main._on_site_pin_click
-            )
-        except Exception:
-            pass
-        # Drop the pin immediately with just coordinates so the user gets
-        # instant feedback, then resolve the actual address in the
-        # background and refresh the pin label once we have it.
-        self._main.map_widget.place_site_pin(lat, lng, "")
-        # The map stayed at city scale, seven zoom levels from the yard the
-        # next step draws round (V3.19, QF-2, R7).
-        self._main.map_widget.zoom_to_site_pin(lat, lng, PIN_ZOOM)
-        self._main._start_pin_reverse_geocode(lat, lng)
+        address_flow.clicked(self._main, lat, lng)
 
     def _on_pin_reverse_geocode_done(self, lat: float, lng: float,
                                        label: str):
         self._main._revgeo_worker = None
-        self._main._revgeo_thread = None
         if not label:
             return
         # Re-place the pin with the resolved label so the marker tooltip
@@ -1610,150 +1481,20 @@ class MapEventRouter:
         self._main.map_widget.place_site_pin(lat, lng, label)
 
     def _on_site_data_updated(self, result: dict):
-        """SitePanel finished fetching; persist results into project state."""
-        from src.project import _utc_now_iso
-        sc = self._main._project["properties"].setdefault("site_config", {})
-        # "winter" (snow-cover + survival metrics) is cached here because — unlike
-        # the DB-cached climate summary — it has no other persistence; this keeps
-        # it with the saved project so it survives reload without a refetch.
-        for key in ("rainfall", "soil", "elevation", "hardiness", "winter"):
-            if result.get(key) is not None:
-                sc[key] = result[key]
-        # Make soil actionable: pH/texture → flat site_config + plant matching.
-        from src import soil_flow
-        soil_flow.apply_soil_site_fields(self._main, result.get("soil"))
-        sc["data_fetched_at"] = _utc_now_iso()
-        # The Water page's rainfall is the site's own once fetched (OV-7).
-        self._main.planning_panel.set_site_config(sc)
-
-        # Mirror the auto-filled hardiness zone into the existing
-        # top-level project field so the rest of the app picks it up.
-        hard = result.get("hardiness") or {}
-        zone = hard.get("zone")
-        if zone is not None:
-            self._main._set_zone_display(zone)
-
-        self._main._mark_modified()
-        # Not "ready" for a pin outside the provinces (V3.25, ED-8).
-        from src import region
-        outside = region.coverage(sc.get("latitude"), sc.get(
-            "longitude")).kind == region.OUTSIDE
-        self._main._set_mode_label("Site data: what this pin allows"
-                                   if outside else "Site data ready")
+        """The Site page finished asking about the pin's place."""
+        site_data_flow.arrived(self._main, result)
 
     # ── Growth timeline ──────────────────────────────────────────────────────
 
     def _on_timeline_year_changed(self, year: int):
-        """Compute per-plant scale factors for the timeline year and send to JS."""
+        """The growth timeline at ``year``: sizes, fade, spread and the growth
+        sources' rings to the map (the arithmetic is
+        ``src/timeline_growth.py``, which Design › Over time says too)."""
         from src.db.plants import get_plant
-        from src.scene3d import growth_scale_factor, spread_scale_factor
-        from src.succession import (
-            successional_role, presence_factor, restoration_stage,
-        )
-
-        _DEFAULT_YTM = {"tree": 15, "shrub": 5, "herb": 2, "groundcover": 1,
-                        "vine": 2, "root": 2}
-
-        # Build a mapping from markerId patterns to placed plants
-        # MarkerIds follow pattern: {plantId}_{timestamp}_{random}
-        # We need to iterate plantMarkers in JS, so we build scale data keyed by markerIds
-        # Since we don't have JS markerIds in Python, we build per-plant-id scale factors
-        # and let JS match by plantId
-        plant_cache = {}  # plant_id -> (ytm, curve, ptype, role, spread_habit)
-        summary_trees = 0
-        summary_mature = 0
-        summary_fading = 0
-        summary_emerging = 0
-        summary_spreading = 0
-        summary_total = len(self._main._placed_plants)
-
-        for p in self._main._placed_plants:
-            pid = p["plant_id"]
-            if pid not in plant_cache:
-                plant = get_plant(pid)
-                if plant:
-                    ytm = plant.get("years_to_maturity") or _DEFAULT_YTM.get(
-                        plant.get("plant_type", "herb"), 2)
-                    curve = plant.get("growth_curve") or "steady"
-                    ptype = plant.get("plant_type", "herb")
-                    role = successional_role(plant)
-                    spread = plant.get("spread_habit") or ""
-                else:
-                    ytm = 2
-                    curve = "steady"
-                    ptype = "herb"
-                    role = "mid"
-                    spread = ""
-                plant_cache[pid] = (ytm, curve, ptype, role, spread)
-
-            ytm, curve, ptype, role, spread = plant_cache[pid]
-            pres = presence_factor(role, year, ytm)
-            if role == "pioneer" and pres < 0.9:
-                summary_fading += 1
-            elif role == "climax" and pres < 0.9:
-                summary_emerging += 1
-
-            factor = growth_scale_factor(year, ytm, curve)
-
-            if ptype == "tree":
-                summary_trees += 1
-            if factor >= 0.95:
-                summary_mature += 1
-            if spread_scale_factor(year, spread, ytm) > 1.01:
-                summary_spreading += 1
-
-        # Build summary text
-        if year == 0:
-            summary = "Planting day — all plants at initial size."
-        else:
-            pct_mature = int(summary_mature / max(1, summary_total) * 100)
-            summary = (
-                f"Year {year} — {restoration_stage(year)}: "
-                f"{summary_mature}/{summary_total} plants at maturity "
-                f"({pct_mature}%)."
-            )
-            if summary_fading:
-                summary += (    # not "pioneer" (V3.19, WD-6)
-                    f"\n{summary_fading} early "
-                    f"plants giving way as the canopy fills in."
-                )
-            if summary_emerging:
-                summary += (
-                    f"\n{summary_emerging} climax species still coming up."
-                )
-            if summary_spreading:
-                summary += (
-                    f"\n{summary_spreading} spreading "
-                    f"species filling in the gaps."
-                )
-            if summary_trees > 0:
-                # Average tree growth — same curve as the markers (scene3d).
-                tree_scales = [
-                    growth_scale_factor(year, *plant_cache[p["plant_id"]][:2])
-                    for p in self._main._placed_plants
-                    if plant_cache[p["plant_id"]][2] == "tree"
-                ]
-                avg_tree = sum(tree_scales) / len(tree_scales) if tree_scales else 0
-                summary += f"\nTrees: ~{int(avg_tree * 100)}% of mature canopy."
-
-        self._main.planning_panel.update_timeline_summary(summary)
-
-        # Send scale data to JS — we use a per-plantId approach
-        # JS will iterate plantMarkers and look up scaleFactor by plantId.
-        # pid_presence carries the succession fade (pioneers out, climax in).
-        pid_factors = {}
-        pid_presence = {}
-        pid_spread = {}
-        for pid, (ytm, curve, ptype, role, spread) in plant_cache.items():
-            # Shared with the 3D view via src.scene3d so the two never drift on
-            # the growth/spread curves. Growth scales the whole marker; spread
-            # additionally widens self-spreaders' footprint as the colony fills in.
-            pid_factors[pid] = growth_scale_factor(year, ytm, curve)
-            pid_presence[pid] = presence_factor(role, year, ytm)
-            pid_spread[pid] = spread_scale_factor(year, spread, ytm)
-
+        from src.timeline_growth import at_year
+        t = at_year(year, self._main._placed_plants, get_plant)
         self._main.map_widget.set_timeline_year_by_plant_id(
-            year, pid_factors, pid_presence, pid_spread)
+            year, t.factors, t.presence, t.spread, t.other)
 
     # ── Polyculture click placement ──────────────────────────────────────────
 
@@ -1814,11 +1555,11 @@ class MapEventRouter:
         self._main._mark_modified()
         self._main._sync_planning_panel()
         self._main._set_mode_label(
-            f"Placed plant community '{poly_name}'. Click again for another, "
-            f"or press Esc to finish."
+            f"Placing {poly_name}. Click again for another, or press Esc "
+            "to finish"
         )
         self._main.statusBar().showMessage(
-            f"Placed plant community '{poly_name}' with {len(members)} members", 2500
+            f"Placed {poly_name}: {len(members)} plants", 2500
         )
 
     # ── Pattern placement (Burst / Row / Grid / Circle, including mixes
@@ -1992,13 +1733,11 @@ class MapEventRouter:
         if assignments is not None:
             n_species = len({s["id"] for s in poly["species"]})
             self._main.statusBar().showMessage(
-                f"Placed {len(positions)} plants — "
-                f"{n_species}-species plant community ({pattern_kind})", 3000
+                f"Placed {len(positions)} plants of {n_species} kinds "
+                f"({pattern_kind})", 3000
             )
             self._main._set_mode_label(
-                f"Placed plant community ({pattern_kind}). Click again for another, "
-                f"or press Esc to finish."
-            )
+                "Click again for another, or press Esc to finish")
         else:
             self._main.statusBar().showMessage(
                 f"Placed {len(positions)} {common_name} ({pattern_kind})", 2500

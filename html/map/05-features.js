@@ -29,7 +29,9 @@
           color: color,
           weight: 2,
           fillColor: fillColor,
-          fillOpacity: fillOpacity
+          fillOpacity: fillOpacity,
+          // Under the plants that stand under it (05j-plants-first.js).
+          pane: structDef.id === 'existing_tree' ? 'areasPane' : 'overlayPane'
         }).addTo(group);
 
         // Spiral: add decorative inner arcs
@@ -78,13 +80,14 @@
       var labelMarker = L.marker([lat, lng], { icon: labelIcon, interactive: false }).addTo(group);
 
       // Tooltip on hover
+      // (What is there already says its own: existingTip, 05j-plants-first.js.)
       mainLayer.bindTooltip(
         '<b>' + escH(icon) + ' ' + escH(name) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) + 'm' +
+        '<span style="color:#b0bec5;font-size:12px">' + Number(sizeM) +
+        (structDef.plan ? ' × ' + Number(widthM) : '') + ' m' +
         (structDef.maintenance_hours_year ? ' · ~' + Number(structDef.maintenance_hours_year) + ' hrs/yr' : '') +
-        (structDef.category === 'Existing' ? '<br>Right-click to remove'
-         : '<br>Drag to move · R or right-click to turn') + '</span>',
-        { className: 'plant-marker-label' }
+        '<br>Drag to move · R or right-click to turn</span>',
+        { className: 'plant-marker-label tip-acts' }
       );
 
       // Store metadata
@@ -100,10 +103,10 @@
         maintenance: structDef.maintenance_hours_year || 0
       };
 
-      // Right-click: existing trees get a small menu (switch conifer/
-      // deciduous, or remove); a building mark removes directly; an object's
-      // menu (Turn 45°, Remove) is 05b-yard.js's. Uses the group's live
-      // position so a dragged marker removes at its real spot.
+      // Right-click: a small menu. An existing tree's has conifer/deciduous,
+      // its details and Remove; an old building mark's Remove (it went at once
+      // until V5.13); an object's (Turn 45°, Remove) is 05b-yard.js's. Uses the
+      // group's live position so a dragged marker removes at its real spot.
       function _remove() {
         var pos = group._pdStruct || { lat: lat, lng: lng };
         map.removeLayer(group);
@@ -116,28 +119,23 @@
                            lng, sizeM, widthM, name, _remove);
       } else mainLayer.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
-        if (structDef.id === 'existing_tree' &&
-            typeof showContextMenu === 'function') {
-          var oe = e.originalEvent;
-          showContextMenu(oe.clientX, oe.clientY, [
-            { label: '🌲 Make coniferous', action: function() {
-                if (group._pdExisting)
-                  _setExistingFoliage(group._pdExisting, 'evergreen'); } },
-            { label: '🌳 Make deciduous', action: function() {
-                if (group._pdExisting)
-                  _setExistingFoliage(group._pdExisting, 'deciduous'); } },
-            // What it is and how tall (V3.81, F276: src/tree_details.py).
-            { label: '📝 Tree details…', action: function() {
-                var st = group._pdExisting;
-                if (st && bridge && bridge.onExistingTreeDetails)
-                  bridge.onExistingTreeDetails(st.id, st.structId, st.lat,
-                                               st.lng); } },
-            'sep',
-            { label: '🗑 Remove tree', action: _remove },
-          ]);
-          return;
+        if (rightClickGivesUp()) return;
+        var oe = e.originalEvent;
+        // What it is and how tall (V3.81, F276: src/tree_details.py). A fruit
+        // tree to plant is one kind or another, never a conifer (V5.21, F527).
+        var details = { label: '📝 Tree details…', action: function() {
+              var st = group._pdExisting;
+              if (st && bridge && bridge.onExistingTreeDetails)
+                bridge.onExistingTreeDetails(st.id, st.structId, st.lat, st.lng); } };
+        function make(what, foliage) {
+          return { label: what, action: function() {
+            if (group._pdExisting) _setExistingFoliage(group._pdExisting, foliage); } };
         }
-        _remove();
+        showContextMenu(oe.clientX, oe.clientY, structDef.id !== 'existing_tree' ? [
+            { label: '🗑 Remove ' + name, action: _remove },
+          ] : (structDef.to_plant ? [] : [make('🌲 Make coniferous', 'evergreen'),
+                                          make('🌳 Make deciduous', 'deciduous')])
+            .concat([details, 'sep', { label: '🗑 Remove tree', action: _remove }]));
       });
 
       // Stash identifying metadata on the group so undoStructureAt can
@@ -145,14 +143,17 @@
       group._pdStruct = { structId: structDef.id, lat: lat, lng: lng };
       structureMarkers[id] = group;
 
-      // Existing tree/building marks are editable like plants (V2.26): drag
-      // to the real spot, scroll to match the crown size. An object moves and
+      // Existing tree/building marks are editable like plants (V2.26): a click
+      // and a drag to the real spot, Shift and the wheel for the crown's size.
+      // An object moves and
       // turns by 05b-yard.js's makeObjectEditable (V3.72), and is not resized
       // by the wheel: its Size is chosen in the Yard tab.
       if (structDef.category === 'Existing') {
         _makeExistingEditable(group, mainLayer, labelMarker, id,
                               structDef.id, lat, lng, sizeM, shape, widthM,
-                              name);
+                              name, icon);
+        group._pdExisting.toPlant = structDef.to_plant;
+        existingLooks(group._pdExisting);                     // 05j-plants-first.js
       }
       return id;
     }
@@ -168,10 +169,12 @@
     function _setExistingFoliage(st, foliage) {
       var s = _FOLIAGE_STYLE[foliage];
       if (!s) return;
-      if (st.layer.setStyle) st.layer.setStyle({ color: s.color,
-                                                 fillColor: s.fill });
+      if (st.layer.setStyle) st.layer.setStyle({ fillColor: s.fill });
       st.foliage = foliage;
-      scheduleLegend();                                   // 12-legend.js
+      st.icon = s.icon;
+      st.ink = s.color;
+      existingLooks(st);                                      // 05j-plants-first.js
+      scheduleLegend(); scheduleLabelRoom();   // 12-legend.js, 11c-label-room.js
       if (st.label && st.label.setIcon) {
         st.label.setIcon(L.divIcon({ className: 'structure-label',
           html: '<span class="struct-icon">' + s.icon + '</span> ' +
@@ -183,9 +186,10 @@
                                         foliage);
     }
 
-    // ── Editable existing features (drag + scroll-resize, V2.26) ─────────────
-    // Detected/marked trees & buildings can be dragged to their true spot and
-    // scroll-resized to match the satellite photo. Persisted via the bridge
+    // ── Editable existing features (drag, and Shift with the wheel, V2.26) ───
+    // Detected/marked trees & buildings can be dragged to their true spot, once
+    // a click has picked them up (05j-plants-first.js, F532), and
+    // a tree's crown made to match the satellite photo. Persisted via the bridge
     // (src/tree_edit_flow.py); the marker itself moves/resizes live here.
     var _existingWheelReady = false;
     var _existingResizeTimer = null, _existingResizePending = null;
@@ -201,17 +205,17 @@
     }
 
     function _makeExistingEditable(group, layer, label, id, structId,
-                                   lat, lng, sizeM, shape, widthM, name) {
+                                   lat, lng, sizeM, shape, widthM, name, icon) {
       var st = { id: id, structId: structId, lat: lat, lng: lng,
                  sizeM: sizeM, widthM: widthM || sizeM, layer: layer,
-                 label: label, group: group, name: name };
+                 label: label, group: group, name: name, icon: icon,
+                 ink: layer.options.color };
       group._pdExisting = st;                   // read by the wheel handler
-      var el = layer.getElement && layer.getElement();
-      if (el) el.style.cursor = 'move';
-      var dragging = false, moved = false;
+      var dragging = false, held = null, grab = null;
       function onMove(e) {
-        moved = true;
-        st.lat = e.latlng.lat; st.lng = e.latlng.lng;
+        if (!held(e.originalEvent)) return;
+        st.lat = st._baseLat + e.latlng.lat - grab.lat;
+        st.lng = st._baseLng + e.latlng.lng - grab.lng;
         _moveExistingLayer(st);
       }
       function onUp() {
@@ -219,7 +223,7 @@
         dragging = false;
         map.off('mousemove', onMove); map.off('mouseup', onUp);
         try { map.dragging.enable(); } catch (_) {}
-        if (moved && bridge && bridge.onExistingFeatureMoved) {
+        if (held() && bridge && bridge.onExistingFeatureMoved) {
           bridge.onExistingFeatureMoved(st.id, st.structId,
                                         st._baseLat, st._baseLng,
                                         st.lat, st.lng);
@@ -228,32 +232,42 @@
         group._pdStruct.lat = st.lat; group._pdStruct.lng = st.lng;
       }
       st._baseLat = lat; st._baseLng = lng;
+      layer.on('click', function(e) { existingClicked(st, e); });
       layer.on('mousedown', function(e) {
         if (currentMode !== 'none' && currentMode !== 'select') return;
         var oe = e.originalEvent;
         if (oe && oe.button !== undefined && oe.button !== 0) return;
+        if (!inTheHand(st)) return;             // the map's press: it pans
         L.DomEvent.stop(e);
-        dragging = true; moved = false;
+        // As far as the hand goes, from where it took hold: the crown's middle
+        // had jumped to the pointer (04b-move.js, V5.20, F523).
+        dragging = true; held = heldFrom(oe); grab = e.latlng;
         try { map.dragging.disable(); } catch (_) {}
         map.on('mousemove', onMove); map.on('mouseup', onUp);
       });
       _initExistingWheel();
     }
 
-    // One container-level wheel handler resizes the existing-feature circle
-    // under the cursor (instead of zooming). When the cursor isn't over one,
-    // it does nothing and Leaflet zooms as normal.
+    // One container-level wheel handler: Shift and the wheel over a tree change
+    // how wide its crown is. The wheel alone zooms, over a tree as anywhere
+    // (V5.13, F455): until then it changed the tree, without a word, and after
+    // a scan of 27 trees that was half the map. Tree details… has Crown across.
     function _initExistingWheel() {
       if (_existingWheelReady) return;
       _existingWheelReady = true;
       map.getContainer().addEventListener('wheel', function(ev) {
+        if (!ev.shiftKey || (currentMode !== 'none' && currentMode !== 'select'))
+          return;
         var st = _existingCircleUnderCursor(ev);
         if (!st) return;                        // not over a tree → zoom
         ev.preventDefault(); ev.stopPropagation();
+        // (With Shift held some systems turn the wheel into a sideways one.)
         var newR = Math.max(0.5, st.layer.getRadius() +
-                            (ev.deltaY < 0 ? 0.5 : -0.5));
+                            ((ev.deltaY || ev.deltaX) < 0 ? 0.5 : -0.5));
         st.layer.setRadius(newR);
+        orderGround();                                        // 05j-plants-first.js
         st.sizeM = newR * 2;
+        existingLooks(st);                                    // 05j-plants-first.js
         _existingResizePending = st;
         if (_existingResizeTimer) clearTimeout(_existingResizeTimer);
         _existingResizeTimer = setTimeout(function() {
@@ -316,65 +330,17 @@
     function handleShapeClick(lat, lng) {
       // A rectangle or circle of the size typed goes down whole (05c-areas.js).
       if (typeof placeAreaAt === 'function' && placeAreaAt(lat, lng)) return;
-      // Close polygon if clicking near first point
-      if (shapePoints.length >= 3) {
-        var first = shapePoints[0];
-        var firstPx = map.latLngToContainerPoint(L.latLng(first));
-        var clickPx = map.latLngToContainerPoint(L.latLng(lat, lng));
-        var dist = Math.sqrt(Math.pow(firstPx.x - clickPx.x, 2) + Math.pow(firstPx.y - clickPx.y, 2));
-        if (dist < 12) {
-          if (currentMode === 'fill') { finishFillArea(); } else { finishShape(); }
-          return;
-        }
+      var quick = quickPress();
+      if (closesArea(shapePoints, lat, lng, quick)) {          // 02-boundary.js
+        if (currentMode === 'fill') { finishFillArea(); } else { finishShape(); }
+      } else if (!_onLastCorner(shapePoints, lat, lng)) {
+        shapePoints.push([lat, lng]);
+        showCorners();                                        // 05i-drawing.js
       }
-
-      shapePoints.push([lat, lng]);
-
-      // Draw vertex marker
-      var strokeColor = currentShape ? currentShape.stroke_color : '#2e7d32';
-      L.circleMarker([lat, lng], {
-        radius: 4, color: strokeColor,
-        fillColor: strokeColor, fillOpacity: 1
-      }).addTo(drawnItems);
-
-      // Show close indicator on first point
-      if (shapePoints.length === 1) {
-        L.circleMarker([lat, lng], {
-          radius: 6, color: strokeColor,
-          fillColor: strokeColor, fillOpacity: 0.5
-        }).addTo(drawnItems);
-      }
-
-      refreshShapePolyline();
-    }
-
-    function refreshShapePolyline() {
-      if (shapePreview) { map.removeLayer(shapePreview); shapePreview = null; }
-      if (shapePoints.length >= 2) {
-        var color = currentShape ? currentShape.stroke_color : '#2e7d32';
-        shapePreview = L.polyline(shapePoints, {
-          color: color, weight: 2, opacity: 0.7, dashArray: '6 4'
-        }).addTo(map);
-      }
-    }
-
-    function updateShapePreview(latlng) {
-      if (shapePreview) { map.removeLayer(shapePreview); }
-      var color = currentShape ? currentShape.stroke_color : '#2e7d32';
-      var pts = shapePoints.concat([[latlng.lat, latlng.lng]]);
-      // Close preview polygon
-      if (pts.length >= 3) {
-        pts.push(pts[0]);
-      }
-      shapePreview = L.polyline(pts, {
-        color: color, weight: 2, opacity: 0.5, dashArray: '4 4'
-      }).addTo(map);
     }
 
     function finishShape() {
       if (shapePoints.length < 3) return;
-      if (shapePreview) { map.removeLayer(shapePreview); shapePreview = null; }
-      drawnItems.clearLayers();
 
       var cfg = currentShape || {};
       // Reuse an existing id when re-drawing in place (height edit) or loading a
@@ -404,35 +370,32 @@
       // A shade caster (heightM > 0) reads distinctly from a flat area shape:
       // a dashed stroke and a thin diagonal-hatch feel via a heavier border.
       var castsShade = heightM > 0;
+      var treeCaster = /tree/i.test(shapeType) || cfg.caster_kind === 'tree';
 
-      // Main polygon
+      // Main polygon. What is flat on the ground, and a tree's crown, lie under
+      // the plants (05j-plants-first.js); a building stands over them.
       var polygon = L.polygon(shapePoints, {
-        color: strokeColor,
+        color: castsShade ? strokeColor : photoEdge(strokeColor),
+        stroke: areaLineShows({ id: id, heightM: heightM, fillOpacity: fillOpacity }),
         weight: castsShade ? 3 : 2,
         fillColor: fillColor,
         fillOpacity: fillOpacity,
-        dashArray: castsShade ? '6 4' : (dashArray || null)
+        dashArray: castsShade ? '6 4' : (dashArray || null),
+        pane: castsShade && !treeCaster ? 'overlayPane' : 'areasPane'
       }).addTo(group);
 
-      // Calculate area
       var areaM2 = _polygonArea(shapePoints);
-      var areaStr = areaM2 < 10000 ?
-        areaM2.toFixed(1) + ' m²' :
-        (areaM2 / 10000).toFixed(2) + ' ha';
 
-      // Centre label. A shade caster shows a compact badge — a house/tree icon
-      // (by what it represents) plus the height, e.g. "🏠 5m" / "🌳 5m" —
-      // instead of the busier "<label> ☀ 5m". A flat area shape keeps its text
-      // label. Hidden together with the shape via the "Structures" view toggle.
+      // Centre label. A shade caster's has a house's or a tree's icon before
+      // its name; its height is in the tooltip (until V5.09 the label was the
+      // height, and a house was called "🏠 5.5m"). A flat area shape keeps its
+      // text label. Hidden with the shape by the "Structures" view toggle.
       var center = polygon.getBounds().getCenter();
       if (label || shapeType !== 'Custom' || castsShade) {
-        var displayLabel;
-        if (castsShade) {
-          var treeCaster = /tree/i.test(shapeType) || cfg.caster_kind === 'tree';
-          displayLabel = (treeCaster ? '🌳 ' : '🏠 ') + heightM + 'm';
-        } else {
-          displayLabel = label || cfg.kind_words || shapeType || 'Shape';
-        }
+        var displayLabel = !castsShade
+          ? label || cfg.kind_words || shapeType || 'Shape'
+          : treeCaster ? '🌳 ' + (label || 'Tree')
+          : '🏠 ' + (label || cfg.kind_words || 'Building');
         var labelIcon = L.divIcon({
           className: 'shape-label',
           html: escH(displayLabel),
@@ -442,65 +405,32 @@
         L.marker(center, { icon: labelIcon, interactive: false }).addTo(group);
       }
 
-      // Tooltip
-      var shadeLine = castsShade
-        ? '<br>Casts shade — ' + escH(String(heightM)) + ' m tall'
-          + '<br>Click to edit outline · right-click for height/remove'
-        : '<br>Click to edit outline · right-click to remove';
-      polygon.bindTooltip(
-        '<b>' + escH(label || cfg.kind_words || shapeType) + '</b><br>' +
-        '<span style="color:#b0bec5;font-size:12px">Area: ' + escH(areaStr)
-          + shadeLine + '</span>',
-        { className: 'plant-marker-label' }
-      );
-
       // Metadata
       polygon._shape = {
         id: id,
         points: shapePoints.slice(),
         shapeType: shapeType,
-        label: label,
+        label: label, words: cfg.kind_words || '',    // "House", for the legend
         fillColor: fillColor,
         strokeColor: strokeColor,
         fillOpacity: fillOpacity,
         dashArray: dashArray,
         areaM2: areaM2,
-        heightM: heightM,
+        heightM: heightM, planted: !!cfg.planted,       // ground plants stand in (05h)
+        boards: cfg.kind === 'deck',                    // solid over a swale (05k)
+        note: cfg.note || '', details: !!cfg.details,   // its price, its Details… (02b)
         casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
       };
 
-      // Right-click: edit height (shade casters) or remove. A shade caster
-      // offers a height prompt; anything else just removes.
+      if (cfg.dug) dressDug(group, polygon, strokeColor);    // 05k-hollows.js
+
+      // What it says under the pointer, and its right-click menu
+      // (02b-shape-edit.js).
+      polygon.bindTooltip(areaTip(polygon._shape),
+                          { className: 'plant-marker-label tip-acts' });
       polygon.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
-        if (shapeEditId === id) exitShapeEditMode();   // tearing this shape down
-        if (castsShade) {
-          var entry = prompt(
-            'Height of this shade caster in metres (blank or 0 to remove):',
-            String(heightM));
-          if (entry === null) return;          // cancelled
-          var newH = parseFloat(entry);
-          if (!isNaN(newH) && newH > 0) {
-            if (bridge) bridge.onShapeHeightChanged(id, newH);
-            // Redraw in place with the new height.
-            map.removeLayer(group);
-            delete shapeLayers[id];
-            currentShape = {
-              shape_id: id,
-              points: shapePoints.length ? shapePoints : polygon._shape.points,
-              shape_type: shapeType, label: label,
-              fill_color: fillColor, stroke_color: strokeColor,
-              fill_opacity: fillOpacity, dash_array: dashArray,
-              height_m: newH, _suppressBridge: true
-            };
-            shapePoints = polygon._shape.points.slice();
-            finishShape();
-            return;
-          }
-        }
-        map.removeLayer(group);
-        delete shapeLayers[id];
-        if (bridge) bridge.onShapeRemoved(id);
+        if (!rightClickGivesUp() && !plantAnswers(e)) showAreaMenu(e, id);
       });
 
       // Left-click → edit the outline (drag vertices), mirroring boundaries.
@@ -514,6 +444,7 @@
         // gives a pattern two identical anchors and drops the whole row on one
         // spot.
         L.DomEvent.stop(e);
+        if (!toolInHand() && plantAnswers(e)) return;     // 05j-plants-first.js
         if (oe && (oe.shiftKey || oe.ctrlKey || oe.metaKey)) {
           if (typeof toggleSelection === 'function') {
             toggleSelection({ kind: 'shape', shapeId: id });
@@ -534,11 +465,11 @@
       // Notify Python (trailing heightM; >0 promotes this to a shade caster).
       // _suppressBridge avoids a duplicate append when re-drawing in place
       // (height edit) or loading a saved shape.
-      if (bridge && !(currentShape && currentShape._suppressBridge)) {
+      if (cfg._suppressBridge) return;             // loadShape's: no tool's doing
+      if (bridge) {
         bridge.onShapeComplete(id, JSON.stringify(shapePoints.slice()), label, shapeType, fillColor, strokeColor, fillOpacity, dashArray, areaM2, heightM);
       }
 
-      shapePoints = [];
       setMode('none');
     }
 
@@ -548,9 +479,6 @@
     function finishFillArea() {
       if (shapePoints.length < 3) return;
       var pts = shapePoints.slice();
-      if (shapePreview) { map.removeLayer(shapePreview); shapePreview = null; }
-      drawnItems.clearLayers();   // remove the temporary vertex/preview artifacts
-      shapePoints = [];
       setMode('none');
       if (bridge && bridge.onFillAreaComplete) {
         bridge.onFillAreaComplete(JSON.stringify(pts));
@@ -570,12 +498,15 @@
     function loadShape(shapeDef) {
       var pts = shapeDef.points || [];
       if (pts.length < 3) return;
-      shapePoints = pts;
       // Rendering a saved shape must not notify Python (the feature already
-      // exists in the project); suppress the bridge for this redraw.
+      // exists in the project), nor put down the tool in hand and the corners
+      // drawn with it: until V5.13 every redraw did.
+      var inHand = [shapePoints, currentShape];
+      shapePoints = pts;
       currentShape = Object.assign({}, shapeDef, { _suppressBridge: true });
       finishShape();
-      shapePoints = [];
+      shapePoints = inHand[0];
+      currentShape = inHand[1];
     }
 
     // Approximate polygon area in m² using the Shoelace formula
@@ -613,7 +544,10 @@
     // src/app.py:_on_polyculture_click. (The old SVG-batch path lived here.)
     // ── Mode control (called from Python) ────────────────────────────────────
     function setMode(mode, data) {
-      var wasMode  = currentMode;
+      // The same tool again keeps the corners down; any other starts with none
+      // (05i-drawing.js, V5.13).
+      if (!sameToolAgain(currentMode, currentShape || currentHedgerow, mode, data))
+        dropDrawing();
       currentMode  = mode;
       currentPlant = null;
       currentCommunity = null;
@@ -628,9 +562,6 @@
       switch (mode) {
         case 'boundary':
           map.getContainer().style.cursor = 'crosshair';
-          drawingPolygon = false;
-          polygonPoints  = [];
-          drawnItems.clearLayers();
           break;
         case 'plant':
           currentPlant = data || null;
@@ -649,8 +580,6 @@
           // Box-select mode: a plain drag draws the marquee (see _marqueeOnDown),
           // no Shift needed. A crosshair signals "drag to select".
           map.getContainer().style.cursor = 'crosshair';
-          drawingPolygon = false;
-          polygonPoints  = [];
           break;
         case 'structure':
           currentStructure = data || null;
@@ -667,12 +596,10 @@
           break;
         case 'hedgerow':
           currentHedgerow = data || null;
-          hedgerowPoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'shape':
           currentShape = data || null;
-          shapePoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'fill':
@@ -680,13 +607,10 @@
           // finishFillArea() → onFillAreaComplete (scatters plants, makes no shape).
           currentShape = {stroke_color: '#66bb6a', fill_color: '#66bb6a',
                           fill_opacity: 0.12, _fillMode: true};
-          // Re-arming a fill mid-drawing swaps the plants, not the corners.
-          if (wasMode !== 'fill') shapePoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'contour':
           currentContour = data || null;
-          contourPoints = [];
           map.getContainer().style.cursor = 'crosshair';
           break;
         case 'sun_anchor':
@@ -706,21 +630,10 @@
           break;
         default:
           map.getContainer().style.cursor = '';
-          if (polygonPolyline) { map.removeLayer(polygonPolyline); polygonPolyline = null; }
-          if (polygonPreview)  { map.removeLayer(polygonPreview);  polygonPreview  = null; }
-          if (hedgerowPreview) { map.removeLayer(hedgerowPreview); hedgerowPreview = null; }
-          if (shapePreview)    { map.removeLayer(shapePreview);    shapePreview    = null; }
-          if (contourPreview)  { map.removeLayer(contourPreview);  contourPreview  = null; }
           if (_anchorPreviewMarker) { map.removeLayer(_anchorPreviewMarker); _anchorPreviewMarker = null; }
           if (_terrainRectPreview) { map.removeLayer(_terrainRectPreview); _terrainRectPreview = null; }
           _terrainRectStart = null;
-          drawingPolygon = false;
-          polygonPoints  = [];
-          hedgerowPoints = [];
-          shapePoints    = [];
-          contourPoints  = [];
           _resetPatternState();
-          drawnItems.clearLayers();
       }
       // Keep the placement crosshair over interactive layers (shapes,
       // markers, …) instead of Leaflet's default pointer, so hovering one
@@ -899,8 +812,23 @@
       _updateSatLayer();
     }
 
+    // The edge of what is drawn, as the map under it asks (V5.13, F481): over
+    // the photo a bed's dark green line lay on dark lawn and could not be found,
+    // so there an edge is its own colour most of the way to white. A building's
+    // keeps its dashes (01-core.js and 02-boundary.js ask here too).
+    function photoEdge(colour) {
+      var hex = _satVisible && /^#([0-9a-f]{6})$/i.exec(colour);
+      if (!hex) return colour;
+      return '#' + [0, 2, 4].map(function (i) {
+        var part = Math.round(0.3 * parseInt(hex[1].substr(i, 2), 16) + 0.7 * 255);
+        return part.toString(16).padStart(2, '0');
+      }).join('');
+    }
+
     function setSatelliteVisible(visible) {
       _satVisible = visible;
+      _refreshSelectionVisuals();                       // 01-core.js: every edge again
+      reinkRings();                                     // and every ring, 04-tools.js
       if (visible) {
         osmLayer.remove();
         _updateSatLayer();
@@ -916,26 +844,12 @@
     // an SVG layer re-enters its pane at the end of the child list. It now
     // lives in `boundaryPane` (z 350, below overlayPane), so toggling it can no
     // longer change what is on top of what — see the pane table in 01-core.js.
-    function setBoundaryVisible(visible) {
-      boundaries.forEach(function(b) {
-        if (visible) {
-          b.layer.addTo(map);
-          if (b.labelsLayer) b.labelsLayer.addTo(map);
-          if (b.areaLabel)   b.areaLabel.addTo(map);
-        } else {
-          map.removeLayer(b.layer);
-          if (b.labelsLayer) map.removeLayer(b.labelsLayer);
-          if (b.areaLabel)   map.removeLayer(b.areaLabel);
-        }
-      });
-    }
-
     function setPlantsVisible(visible) {
-      if (visible) {
-        plantLayerGroup.addTo(map);
-      } else {
-        map.removeLayer(plantLayerGroup);
-      }
+      // A chosen summer's dashed rings are the plants': they go with them
+      // (V5.13, F516), or they would stand round nothing.
+      [plantLayerGroup, bandGroup].forEach(function(group) {
+        if (visible) group.addTo(map); else map.removeLayer(group);
+      });
       // Existing trees now live with the plants (V2.26): a tree IS a plant,
       // so it toggles here, not with Structures. Buildings stay under
       // Structures (see map_js.set_structures_visible, which skips trees).
@@ -958,6 +872,7 @@
       boundaries = [];
       plantLayerGroup.clearLayers();
       plantMarkers = {};
+      forgetYears();                                              // 04-tools.js
       Object.values(plantLabels).forEach(function(l) { map.removeLayer(l); });
       plantLabels = {};
       Object.values(structureMarkers).forEach(function(g) { map.removeLayer(g); });
@@ -972,7 +887,7 @@
       clearWindOverlay();
       clearShadeZones();
       clearSitePin(false);
-      drawnItems.clearLayers();
+      showCorners();      // a redraw leaves what is half drawn (05i-drawing.js)
       clearSelection();   // its badge and Edit › Delete go too (V3.19, QF-15)
     }
 
@@ -1008,10 +923,11 @@
     }
 
     // Frame a lat/lng box with padding (V2.13). Used by the On This Design
-    // list to zoom to one species' placements or a community instance.
+    // list to zoom to one species' placements or a community instance, and by
+    // a design with no outline as it opens (V5.13), behind the start screen.
     function fitMapBounds(south, west, north, east) {
-      map.fitBounds([[south, west], [north, east]],
-                    { padding: [40, 40], maxZoom: 21 });
+      fitWhenShown([[south, west], [north, east]],
+                   { padding: [40, 40], maxZoom: 21 });
     }
 
     function cancelDraw() {

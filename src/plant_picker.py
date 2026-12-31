@@ -44,16 +44,16 @@ from PyQt6.QtWidgets import (
 
 from src import plant_filters as pf
 from src.filter_area import FilterArea
-from src.filter_status import DIM as _DIM, FilterLine, WhyEmpty, wrapped
+from src.filter_status import (
+    DIM as _DIM, SEARCH, FilterLine, WhyEmpty, wrapped,
+)
 from src.filter_widgets import COMBO_STYLE
+from src.list_photos import STEP
+from src.photo_tiles import PhotoCredits, plant_tile
 from src.plant_list_view import (
     _PLANT_OBJ_ROLE, _RESULTS_LIST_STYLE, PlantListModel, PlantRowDelegate,
+    PlantRows,
 )
-
-_SEARCH = ("QLineEdit { background: #16241a; border: 1px solid #5a8a5a; "
-           "border-radius: 4px; padding: 5px 8px; color: #c8e6c9; "
-           "font-size: 13px; }"
-           "QLineEdit:focus { border: 2px solid #ffe082; }")
 
 
 class PlantPicker(QWidget):
@@ -87,7 +87,6 @@ class PlantPicker(QWidget):
         # takes it off, and then off for the session (V3.01).
         self._soil_ph: Optional[float] = None
         self._soil_off = False
-        self._soil_hidden = 0
         self._catalogue: Optional[int] = None
         # "suits" needs a site; set_site makes it the order once there is one.
         self._order = order if order != "suits" else "priority"
@@ -107,7 +106,7 @@ class PlantPicker(QWidget):
             "Search plants by name…")
         self.search_box.setAccessibleName("Search plants")
         self.search_box.setClearButtonEnabled(True)
-        self.search_box.setStyleSheet(_SEARCH)
+        self.search_box.setStyleSheet(SEARCH)
         self.search_box.setText(self._criteria.get("query") or "")
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
@@ -150,14 +149,19 @@ class PlantPicker(QWidget):
         col.addWidget(self.why_empty)
 
         self.model = PlantListModel(self)
-        self.view = QListView()
+        self.view = PlantRows()
         self.view.setAccessibleName("Plants")
         self.delegate = PlantRowDelegate(self.view)
         self.view.setModel(self.model)
         self.view.setItemDelegate(self.delegate)
         self.view.setSelectionMode(QListView.SelectionMode.SingleSelection)
-        self.view.setUniformItemSizes(False)
+        # One height for every row since a row is its photograph (V5.10); the
+        # list's width decides only how a long name is folded inside it.
+        self.view.setUniformItemSizes(True)
+        self.view.setResizeMode(QListView.ResizeMode.Adjust)
+        self.view.viewport().setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         self.view.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
+        self.view.verticalScrollBar().setSingleStep(STEP)
         self.view.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.view.setStyleSheet(_RESULTS_LIST_STYLE)
@@ -165,8 +169,14 @@ class PlantPicker(QWidget):
             self.view.setDragEnabled(True)
             self.view.setDragDropMode(QListView.DragDropMode.DragOnly)
             self.view.setDefaultDropAction(Qt.DropAction.CopyAction)
+        # Whose the photographs are, of every plant the list holds now.
+        self.credits = PhotoCredits(lambda: map(plant_tile, self._rows),
+                                    high=140)
+        self.results_changed.connect(self.credits.fill)
+        self.delegate.place = self.model.place = self.place()
         if not list_apart:
             col.addWidget(self.view, 1)
+            col.addWidget(self.credits)
 
     # ── The filter line and the filters ─────────────────────────────────────
 
@@ -215,8 +225,8 @@ class PlantPicker(QWidget):
         tips = {}
         if self.soil_applies():
             entries.append(("soil", pf.soil_label(self._soil_ph)))
-            tips["soil"] = (pf.soil_tip(self._soil_ph, self._soil_hidden)
-                            + " Click to remove it.")
+            tips["soil"] = (pf.soil_tip(self._soil_ph)
+                            + " Click to remove.")
         self.filter_line.set_entries(entries, tips)
         self.filter_area.show_hidden_on(self._criteria)
 
@@ -341,8 +351,7 @@ class PlantPicker(QWidget):
         btn.setChecked(self.soil_applies())
         btn.blockSignals(False)
         btn.setText(pf.soil_label(self._soil_ph))
-        tip = pf.soil_tip(self._soil_ph, self._soil_hidden
-                          if self.soil_applies() else None)
+        tip = pf.soil_tip(self._soil_ph)
         btn.setToolTip(wrapped(tip))
         btn.setAccessibleDescription(tip)
 
@@ -386,19 +395,15 @@ class PlantPicker(QWidget):
         return province_at(*self._site[:2]) if self._site else ""
 
     def set_advanced_tools(self, on: bool) -> None:
-        """The simple app's rows show the band's chip (PR-3, V3.26)."""
+        """The simple app's first screen is a mix of kinds (PR-3, V3.26)."""
         self._simple = not on
         self._follow_province(self.province())
-        self._reorder()                 # the first screen's mix (PR-3)
-        self.view.scheduleDelayedItemsLayout()      # the chip's width
+        self._reorder()
 
     def _follow_province(self, before: str) -> None:
         """Native and the row badge name the pin's province (F200, V3.05)."""
         shown = self.province() or "AB"
         self.delegate.province = self.model.province = shown
-        # The band's chip on every row in both apps since V3.57: the zone
-        # chip read Z2-7 down a whole list of natives, and AB on every row of
-        # a list already filtered to natives.
         self.delegate.place = self.model.place = self.place()
         self.filter_area.describe("native_only", pf.native_tip(shown))
         if self.province() != before and self._criteria.get("native_only"):
@@ -432,8 +437,8 @@ class PlantPicker(QWidget):
                 item.setEnabled(self._site is not None)
                 if self._site is None:
                     item.setToolTip(wrapped(
-                        "Drop a pin on your site to rank plants by what has "
-                        "been recorded near it."))
+                        "Put your yard's pin on the map to rank plants by "
+                        "what has been recorded near it."))
         idx = self.order_combo.findData(self._order)
         self.order_combo.blockSignals(True)
         self.order_combo.setCurrentIndex(max(0, idx))
@@ -450,9 +455,8 @@ class PlantPicker(QWidget):
             from src.plant_priority import interleave       # PR-3, §5
             rows = interleave(rows, place=self.place())
         if self.soil_applies():            # F201 (V3.79): an order, not a filter
-            from src.site_fit import soil_first, soil_fits
+            from src.site_fit import soil_first
             rows = soil_first(rows, self._soil_ph)
-            self._soil_hidden = sum(not soil_fits(r, self._soil_ph) for r in rows)
         return rows
 
     def _reorder(self):
@@ -467,12 +471,14 @@ class PlantPicker(QWidget):
 
     # ── Searching ───────────────────────────────────────────────────────────
 
-    def _search(self, criteria: dict, *, soil: bool = False) -> list:
+    def _search(self, criteria: dict, *, soil: bool = False,
+                scope: Optional[dict] = None) -> list:
         """Never by the soil pH, which orders the list (F201, V3.79)."""
         search_fn = self._search_fn
         if search_fn is None:
             from src.db.plants import search_plants as search_fn
-        return search_fn(**pf.criteria_to_kwargs({**criteria, **self._scope},
+        inside = self._scope if scope is None else scope
+        return search_fn(**pf.criteria_to_kwargs({**criteria, **inside},
                                                  self.province()))
 
     def refresh(self):
@@ -520,7 +526,17 @@ class PlantPicker(QWidget):
             return
         self.why_empty.explain(*pf.what_emptied(
             self._criteria, lambda criteria, _on: len(self._search(criteria)),
-            soil=None), tab_between=(self.order_combo, self.view))
+            soil=None), tab_between=(self.order_combo, self.view),
+            left_out=self._left_out())
+
+    def _left_out(self) -> str:
+        """The plant searched for by name, when it is one the scope leaves out
+        (``native_here.left_out_words``)."""
+        name = {"query": (self._criteria.get("query") or "").strip()}
+        if not name["query"] or not self._scope or self._search(name):
+            return ""
+        from src.native_here import left_out_words
+        return left_out_words(name["query"], self._search(name, scope={}))
 
     def _take_offer(self, key: Optional[str]):
         """An empty state's offer, taken. The button goes with the empty state,

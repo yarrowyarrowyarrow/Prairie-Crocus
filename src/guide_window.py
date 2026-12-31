@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QPushButton, QTextBrowser, QVBoxLayout, QWidget,
 )
 
-from src import guide
+from src import guide, window_place
 from src.branding import APP_NAME
 from src.ui_style import WINDOW_STYLE
 
@@ -40,7 +40,7 @@ class GuideWindow(QDialog):
         self.setWindowTitle(f"{APP_NAME}: How to Plan Your Yard")
         self.setModal(False)
         self.setStyleSheet(WINDOW_STYLE + _PAGE)
-        self.resize(620, 640)
+        window_place.fit(self, 620, 640)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 12, 12, 10)
@@ -85,7 +85,5 @@ def open_guide(main) -> GuideWindow:
     if win is None:
         win = GuideWindow(main)
         main._guide_window = win
-    win.show()
-    win.raise_()
-    win.activateWindow()
+    window_place.to_front(win)
     return win

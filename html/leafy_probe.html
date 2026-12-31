@@ -138,7 +138,7 @@ async function run(w, job) {
     }
     const ok = await until(() => {
       const w = viewer();
-      return w && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function';
+      return w && w.document.readyState === 'complete' && typeof w.permaSetScene === 'function' && typeof w.permaShowView === 'function';
     }, 60000);
     if (!ok) throw new Error('the viewer never finished loading its chunks');
     const res = await run(viewer(), await (await fetch(q.get('job'))).json());

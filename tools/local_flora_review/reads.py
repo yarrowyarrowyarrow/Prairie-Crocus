@@ -13,7 +13,7 @@ file; the owner's rulings are what count, and they live in
 
 READS = {
     # ---- 1-2 collections within 50 km ----
-    "Viburnum opulus": ("native", "The native race (subsp. trilobum) grows in moist river-valley woods and ravines. The observations mix it with the European race planted in yards."),
+    "Viburnum opulus var. americanum": ("native", "The native race grows in moist river-valley woods and ravines. The observations mix it with the European race planted in yards."),
     "Fragaria vesca": ("native", "A woodland strawberry of aspen and mixed woods across central Alberta."),
     "Salix interior": ("native", "Forms thickets on the North Saskatchewan's sandbars and banks."),
     "Glycyrrhiza lepidota": ("native", "A plant of moist prairie, slough margins and river flats in the parkland."),

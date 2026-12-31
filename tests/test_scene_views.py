@@ -37,6 +37,93 @@ FRONT_BED = [plant(-6 + i, -15 + (i % 3)) for i in range(8)]
 BACK_BED = [plant(-5 + i, 15) for i in range(6)]
 
 
+class OriginTest(unittest.TestCase):
+    """F486 (V5.13): where the scene is measured from stays put while things
+    are added, because another origin is another yard to the 3D."""
+
+    PIN = (53.55, -113.5)
+
+    def _at(self, x, y):
+        from src.projection import Projector
+        return Projector(*self.PIN).to_latlng(x, y)
+
+    def _plant(self, x, y):
+        lat, lng = self._at(x, y)
+        return plant_feature({"plant_id": 1, "common_name": "Harebell",
+                              "lat": lat, "lng": lng})
+
+    def _bed(self, x, y):
+        ring = [self._at(x + dx, y + dy)
+                for dx, dy in ((-2, -2), (2, -2), (2, 2), (-2, 2), (-2, -2))]
+        return {"type": "Feature",
+                "geometry": {"type": "Polygon", "coordinates": [
+                    [[lng, lat] for lat, lng in ring]]},
+                "properties": {"element_type": "custom_shape"}}
+
+    def _origin(self, features, pin=None, **props):
+        if pin:
+            props["site_config"] = {"latitude": pin[0], "longitude": pin[1]}
+        project = {"type": "FeatureCollection", "features": features,
+                   "properties": props}
+        got = build_scene(project, get_plant=lambda _pid: {
+            "plant_type": "wildflower", "mature_height_meters": 0.4,
+            "spacing_meters": 0.3})["origin"]
+        return got["lat"], got["lng"]
+
+    def _same(self, a, b):
+        self.assertAlmostEqual(a[0], b[0], places=6)
+        self.assertAlmostEqual(a[1], b[1], places=6)
+
+    def test_a_pin_and_a_bed_stay_put_as_plants_go_in(self):
+        """The simple app's usual design. It moved with every plant."""
+        bed = [self._bed(6, 4)]
+        self._same(self._origin(bed, self.PIN), self.PIN)
+        for more in ([self._plant(6, 4)],
+                     [self._plant(6, 4), self._plant(-9, 12)]):
+            self._same(self._origin(bed + more, self.PIN), self.PIN)
+
+    def test_without_a_pin_the_first_thing_there_holds_it(self):
+        first = self._origin([self._plant(6, 4)])
+        self._same(first, self._at(6, 4))
+        self._same(self._origin([self._plant(6, 4), self._plant(30, 4),
+                                 self._bed(0, 0)]), first)
+        self._same(self._origin([self._bed(6, 4), self._plant(30, 4)]), first)
+
+    def test_a_pin_of_another_place_does_not_hold_it(self):
+        self._same(self._origin([self._bed(400, 0)], self.PIN),
+                   self._at(400, 0))
+
+    def test_a_tree_alone_is_not_off_africa(self):
+        lat, lng = self._at(3, 2)
+        tree = {"type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [lng, lat]},
+                "properties": {"element_type": "existing_tree",
+                               "height_m": 9.0, "canopy_radius_m": 3.0}}
+        self._same(self._origin([tree]), (lat, lng))
+        self.assertEqual(self._origin([]), (0.0, 0.0))
+
+    def test_a_wild_landscape_keeps_the_place_it_was_laid_out_round(self):
+        """Its walk starts there. By the plants' own middle the whole landscape
+        moved with every one that was put in or pulled out (V5.13, F515)."""
+        wild = dict(reference_version=2, reference_center=list(self._at(3, 4)))
+        for there in ([self._plant(0, 0), self._plant(6, 8)],
+                      [self._plant(0, 0), self._plant(6, 8), self._plant(12, 0)],
+                      [self._plant(6, 8)], []):
+            self._same(self._origin(there, **wild), self._at(3, 4))
+
+    def test_a_file_that_does_not_say_where_still_opens(self):
+        here = [self._plant(6, 4), self._plant(30, 4)]
+        for said in (None, [], "53.5", [53.5], [float("nan"), 1.0], {"lat": 1}):
+            self._same(self._origin(here, reference_version=2,
+                                    reference_center=said), self._at(6, 4))
+
+    def test_one_taken_into_design_is_a_yard(self):
+        self._same(self._origin(
+            [self._plant(6, 4), self._plant(30, 4)], self.PIN,
+            reference_version=2, reference_center=list(self._at(900, 0)),
+            graduated_from="aspen_parkland"), self.PIN)
+
+
 class FocusBoxTest(unittest.TestCase):
 
     def test_it_is_the_outline_padded_with_no_floor(self):
@@ -75,7 +162,7 @@ class StreetViewTest(unittest.TestCase):
     def test_without_an_outline_there_is_no_street(self):
         self.assertIsNone(V.street_view(None, FRONT_BED, [], 180.0))
 
-    def test_it_stands_a_sidewalk_out_from_the_street_edge(self):
+    def test_it_stands_at_the_curb_of_the_street_edge(self):
         view = V.street_view(LOT, FRONT_BED + BACK_BED, [HOUSE], 180.0)
         ex, ey = view["eye"]
         self.assertAlmostEqual(ey, -18.3 - V.STREET_STANDOFF_M, places=2)
@@ -193,6 +280,109 @@ class StreetViewTest(unittest.TestCase):
         trunk = plant(-2.5, -19.5, kind="tree", height=14.0, pid=7)
         self.assertNotIn("behind", V.street_view(
             LOT, FRONT_BED + [trunk], [], 180.0))
+
+
+class TheHouseHasARoofTest(unittest.TestCase):
+    """F480 (V5.13). Two of five real lots of the use test have a two-storey
+    house five or six metres behind the lot line. From the kerb each was a wall
+    that ran out of the top of the picture, in the first picture of the yard a
+    person is shown."""
+
+    def _house(self, wall, height, rise=0.0):
+        """One ``wall`` metres behind LOT's south edge."""
+        lo = -18.3 + wall
+        roof = {"form": "hip", "rise_m": rise} if rise else {}
+        return {"kind": "building", "height_m": height, "roof": roof,
+                "ring": [[-5.4, lo], [5.4, lo], [5.4, lo + 12], [-5.4, lo + 12]]}
+
+    def _view(self, house, plants=FRONT_BED, bearing=180.0):
+        return V.street_view(LOT, plants, [house], bearing,
+                             house=V.house_ring(LOT, [house]))
+
+    def _sees(self, view, house, eaves):
+        """(degrees between the top of the picture and the eaves, and between
+        its foot and the yard's edge); less than zero is out of the picture."""
+        ex, ey = view["eye"]
+        off = math.dist(view["eye"], view["look"])
+        tilt = math.degrees(math.atan2(
+            view.get("up", V.AIM_UP_M) - V.EYE_UP_M, off))
+        wall = min(y for _, y in house["ring"]) - ey
+        top = math.degrees(math.atan2(eaves - V.EYE_UP_M, wall))
+        foot = math.degrees(math.atan2(V.EYE_UP_M, -18.3 - ey))
+        return tilt + V.HALF_PICTURE_DEG - top, V.HALF_PICTURE_DEG - tilt - foot
+
+    def test_the_eaves_of_a_tall_near_house_are_in_the_picture(self):
+        for wall, height, rise in ((5.5, 8.5, 1.4), (6.3, 9.4, 3.9),
+                                   (6.0, 6.5, 1.5), (7.0, 9.0, 1.5)):
+            house = self._house(wall, height, rise)
+            with self.subTest(wall=wall, height=height):
+                view = self._view(house)
+                over, under = self._sees(view, house, height - rise)
+                self.assertGreater(over, 1.0, "the roof is cut off")
+                self.assertGreater(under, 1.0, "the garden's edge is cut off")
+                # The garden is what is shown: a step or two back, no more.
+                self.assertLessEqual(-18.3 - view["eye"][1], 6.0 + 1e-6)
+
+    def test_a_low_or_a_far_house_is_seen_as_it_was(self):
+        for house in (self._house(9.0, 4.8, 1.3), self._house(14.0, 8.5, 1.4)):
+            self.assertEqual(self._view(house),
+                             V.street_view(LOT, FRONT_BED, [house], 180.0))
+
+    def test_one_too_tall_for_the_street_leaves_the_garden_as_it_was(self):
+        """A slab nine metres tall three metres behind the line: no place on a
+        street shows its top, so the garden is not made small for it."""
+        house = self._house(3.0, 10.5)
+        self.assertEqual(self._view(house),
+                         V.street_view(LOT, FRONT_BED, [house], 180.0))
+
+    def test_it_is_the_same_in_every_year(self):
+        house = self._house(5.5, 8.5, 1.4)
+        thinned = [dict(p, height_m=0.1, gone="shade") for p in FRONT_BED]
+        self.assertEqual(self._view(house), self._view(house, thinned))
+
+    def test_what_is_planted_on_the_boulevard_is_before_the_neighbour(self):
+        boulevard = [plant(2 + i / 2, -22.0) for i in range(4)]
+        view = V.street_view(LOT, FRONT_BED + boulevard, [], 180.0)
+        self.assertAlmostEqual(view["eye"][1], -22.0 - V._BOULEVARD_CLEAR_M,
+                               places=2)
+        # ... to the middle of the road at most, and a bed down the street that
+        # is not before this yard says nothing about where to stand.
+        far = [plant(0.0, -30.0)]
+        self.assertAlmostEqual(
+            V.street_view(LOT, FRONT_BED + far, [], 180.0)["eye"][1],
+            -18.3 - V.STREET_FARTHEST_M, places=2)
+        aside = [plant(20.0, -22.0)]
+        self.assertAlmostEqual(
+            V.street_view(LOT, FRONT_BED + aside, [], 180.0)["eye"][1],
+            -18.3 - V.STREET_STANDOFF_M, places=2)
+
+    def test_a_street_tree_some_way_off_may_be_in_the_picture(self):
+        """From the road, over a boulevard with a tree every eight metres,
+        nowhere has every trunk out of the frame; near the lens it has to be."""
+        boulevard = [plant(2 + i / 2, -22.0) for i in range(4)]
+        clear = V.street_view(LOT, FRONT_BED + boulevard, [], 180.0)
+        elm = {"plant_id": None, "existing": True, "plant_type": "tree",
+               "height_m": 10.0, "x": clear["eye"][0] + 2.6, "y": -20.5}
+        beside = V.street_view(LOT, FRONT_BED + boulevard + [elm], [], 180.0)
+        self.assertEqual(beside["eye"], clear["eye"])
+        before = dict(elm, x=clear["eye"][0])
+        moved = V.street_view(LOT, FRONT_BED + boulevard + [before], [], 180.0)
+        self.assertNotEqual(moved["eye"], clear["eye"])
+
+    def test_the_viewer_has_the_same_eye(self):
+        """The heights and the lens are the page's; the sums here are only as
+        good as these three numbers."""
+        def js(name):
+            with open(os.path.join(os.path.dirname(os.path.dirname(
+                    os.path.abspath(__file__))), "html", "scene3d", name),
+                    encoding="utf-8") as fh:
+                return fh.read()
+        self.assertIn(f"new THREE.PerspectiveCamera({2 * V.HALF_PICTURE_DEG:.0f},",
+                      js("01-core.js"))
+        modes = js("08-modes.js")
+        self.assertIn(f"camera.position.set(px, groundAt(px, -py) + {V.EYE_UP_M}, -py)",
+                      modes)
+        self.assertIn(f"(inYard ? 1.0 : st.up || {V.AIM_UP_M})", modes)
 
 
 class OpeningViewTest(unittest.TestCase):
@@ -400,11 +590,19 @@ class InTheSceneTest(unittest.TestCase):
         did, at the centre its layout leaves clear for him."""
         project = _project()
         project["features"] = project["features"][1:]
-        project["properties"]["reference_version"] = 3
+        project["properties"].update(
+            reference_version=3, reference_center=[_LAT, _LNG])
         scene = build_scene(project, get_plant=_get_plant, wind=False)
         self.assertEqual(scene["views"], {})
         self.assertIsNotNone(scene["focus"])
         self.assertLess(scene["focus"]["max_x"] - scene["focus"]["min_x"], 20)
+        # Taken into Design it is a yard, on a lawn and seen from its street
+        # (V5.13, F515): it had stood on a meadow, with no view but the whole.
+        project["properties"]["graduated_from"] = "aspen_parkland"
+        yard = build_scene(project, get_plant=_get_plant, wind=False)
+        self.assertIn("street", yard["views"])
+        self.assertEqual(yard["ground"], "quiet_lawn")
+        self.assertNotEqual(scene["ground"], "quiet_lawn")
 
     def test_a_yard_with_nothing_outlined_is_seen_from_its_street_side(self):
         """V3.44. The simple app's usual design is a pin and a bed, with no
@@ -428,6 +626,24 @@ class InTheSceneTest(unittest.TestCase):
                                         wind=False)["views"], sort_keys=True)
                  for y in (1, 5, 25)}
         self.assertEqual(len(years), 1, "the same spot in every year")
+
+    def test_a_tall_house_near_the_street_is_looked_up_at(self):
+        """F480, through the whole scene: the house's own eaves, once its roof
+        is known, whether it stands in an outline or under the pin."""
+        ring = [_ll(x, y) for x, y in
+                [[-5.4, -12.8], [5.4, -12.8], [5.4, 0.0], [-5.4, 0.0]]]
+        house = {"type": "Feature",
+                 "geometry": {"type": "Polygon",
+                              "coordinates": [ring + [ring[0]]]},
+                 "properties": {"element_type": "canopy_footprint",
+                                "kind": "building", "height_m": 8.5}}
+        project = _project()
+        project["features"] = [f for f in project["features"] if
+                               (f["properties"].get("element_type")
+                                != "canopy_footprint")] + [house]
+        scene = build_scene(project, get_plant=_get_plant, wind=False)
+        self.assertGreater(scene["views"]["street"]["up"], V.AIM_UP_M)
+        self.assertIsNotNone(scene["buildings"][0].get("roof"))
 
     def test_with_nothing_outlined_the_house_is_the_one_under_the_pin(self):
         project = _project()

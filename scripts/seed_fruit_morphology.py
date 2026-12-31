@@ -69,13 +69,18 @@ FIELD = "fruit_form"
 # scientific_name -> fruit_form
 FRUIT_FORM = {
     # ── round single berries ────────────────────────────────────────────
-    "Actaea rubra":                "berry",   # glossy red, stalked cluster
+    # V5.07: three herbs whose berries were not recorded. Their colours, and the
+    # photographs they were read off, are in FRUIT_COLOR_FIX below.
+    "Aralia nudicaulis":           "berry",   # in round umbels under the leaf
+    "Calla palustris":             "berry",   # packed into one upright head
+    "Comandra umbellata":          "berry",   # one or two, the calyx on top
+    "Prosartes trachycarpa":       "berry",   # V5.08: one or two at a shoot's end, rough-skinned
     "Arctostaphylos uva-ursi":     "berry",   # dull red mealy drupe
     "Lonicera dioica":             "berry",   # paired orange-red
     "Lonicera involucrata":        "berry",   # paired black in red bracts
     "Mahonia repens":              "berry",   # blue, glaucous
     "Maianthemum canadense":       "berry",
-    "Maianthemum racemosum":       "berry",
+    "Maianthemum amplexicaule":    "berry",   # M. racemosum until its rename
     "Maianthemum stellatum":       "berry",
     "Ribes oxyacanthoides":        "berry",   # gooseberry: single, not a strig
     "Shepherdia argentea":         "berry",
@@ -85,6 +90,7 @@ FRUIT_FORM = {
     # V3.63, read off their photographs: a juniper's dusty blue berry-cones
     # and a silverberry's silvery drupes stay on the bare twigs all winter.
     "Juniperus communis":          "berry",
+    "Juniperus horizontalis":      "berry",   # V5.08: the same berry-cones, paler
     "Elaeagnus commutata":         "berry",
     "Vaccinium myrtilloides":      "berry",
     "Vaccinium myrtillus":         "berry",
@@ -99,6 +105,9 @@ FRUIT_FORM = {
     "Ribes triste":                "strig",
     # ── the confusable cherries ─────────────────────────────────────────
     "Prunus virginiana":           "raceme",  # chokecherry: drooping raceme
+    # V3.67 read the baneberry again, a stalked cluster above the leaves; this
+    # table still said "berry" until V5.07, so running it undid the reading.
+    "Actaea rubra":                "raceme",  # glossy red
     "Prunus pensylvanica":         "cherry",  # pin cherry: long-stalked bunches
     # ── pomes with a calyx eye ──────────────────────────────────────────
     "Amelanchier alnifolia":       "pome",
@@ -117,13 +126,16 @@ FRUIT_FORM = {
     "Rubus parviflorus":           "aggregate",
     "Rubus pedatus":               "aggregate",
     "Rubus pubescens":             "aggregate",
+    # V5.08: no Rubus, but its flower clusters swell into fleshy red lumps up
+    # the stem, each as knobbly as a raspberry.
+    "Blitum capitatum":            "aggregate",
     # ── flat-topped bunches ─────────────────────────────────────────────
     "Cornus canadensis":           "flat_cluster",
     "Cornus sericea":              "flat_cluster",
     "Rhus aromatica":              "flat_cluster",
     "Sorbus scopulina":            "flat_cluster",
     "Viburnum edule":              "flat_cluster",
-    "Viburnum opulus":             "flat_cluster",
+    "Viburnum opulus var. americanum": "flat_cluster",
 }
 
 # Fruit colours corrected while authoring the shapes. Pin cherry is the reason
@@ -144,6 +156,18 @@ FRUIT_COLOR_FIX = {
     # Fruit nothing recorded, which is what these two are in winter.
     "Juniperus communis":    "#4a5a7a",   # dusty blue berry-cones
     "Elaeagnus commutata":   "#b5b6a4",   # silvery mealy drupes
+    # V5.07 (docs/plans/V5.07-five-colours-from-their-photographs.md): three
+    # that had no colour recorded, measured on iNaturalist photographs. The ripe
+    # colour, as everywhere here.
+    "Aralia nudicaulis":     "#2b2536",   # purple-black: 539890885 (Edmonton), 112488, 697513970, 700205406
+    "Calla palustris":       "#cc3f33",   # red: 244181498 and 308254883 (Alberta), 422120846
+    "Comandra umbellata":    "#9a6447",   # chestnut: 96610239 (Alberta, 11 August); green through July
+    # V5.08 (docs/plans/V5.08-nine-more-colours.md): one recorded red that its
+    # own name calls black, and three with no colour, measured the same way.
+    "Crataegus douglasii":   "#28232e",   # black: 318270785, 153445079, 440195079, 354837452
+    "Prosartes trachycarpa": "#e2321f",   # orange (421704829), then red: 307889150, 154110190
+    "Blitum capitatum":      "#a12846",   # crimson: 711141226, 99685917, 408192845, 303653158
+    "Juniperus horizontalis": "#a7bcd9",  # blue under a white bloom: 112894772 (paler in 320833218, 96949699)
 }
 
 

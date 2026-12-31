@@ -780,7 +780,7 @@ def detect_trees(bbox: dict, *,
 
         {"trees": [{"kind": "tree", "lat", "lng", "radius_m", "height_m",
                     "foliage": "evergreen"|"deciduous"|None,
-                    "detect_confidence": str, "label": "Tree (detected)",
+                    "detect_confidence": str, "label": "Tree",
                     "source": "imagery", "dedupe_m": …}, …],
          "zoom": int, "m_per_px": float,
          "tiles_ok": int, "tiles_failed": int, "capped": bool,
@@ -1059,7 +1059,7 @@ def detect_trees(bbox: dict, *,
             "lat": lat, "lng": lng,
             "radius_m": round(radius_m, 1),
             "height_m": round(height_m, 1),
-            "label": "Tree (detected)",
+            "label": "Tree",
             "source": "imagery",
             "foliage": foliage,
             "detect_confidence": confidence,
@@ -1105,7 +1105,7 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
     if res is None:
         return {"added": 0, "kept": 0, "found": 0,
                 "message": ("Couldn't read the satellite imagery (offline or "
-                            "the tile server refused) — nothing was imported. "
+                            "the tile server refused). Nothing was imported. "
                             "Try again in a minute, or mark trees by hand "
                             "below.")}
     items = []
@@ -1118,20 +1118,20 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
     msg = (f"Scanned the satellite photo at {res.get('m_per_px', 0):.2f} m/px; "
            f"spotted {len(items)} tree crown{'s' if len(items) != 1 else ''}")
     if boundary and len(boundary) >= 3:
-        msg += (f"; kept {len(kept)} ({n_inside} inside your boundary + "
+        msg += (f"; kept {len(kept)} ({n_inside} inside your outline + "
                 f"{n_neigh} neighbour{'s' if n_neigh != 1 else ''} within "
                 f"{margin_m:.0f} m)")
     elif area_note:
         msg += f" ({area_note})"
     msg += f"; added {added} new."
     if res.get("tiles_failed"):
-        msg += (f" ({res['tiles_failed']} imagery tile(s) didn't load — "
+        msg += (f" ({res['tiles_failed']} imagery tile(s) didn't load: "
                 "part of the area wasn't scanned.)")
     if res.get("partial"):
-        msg += (" (The boundary is larger than one scan covers — only the "
+        msg += (" (The outline is larger than one scan covers. Only the "
                 "central area was scanned.)")
     if res.get("capped"):
-        msg += (" (Very busy photo — kept only the strongest reads at the "
+        msg += (" (Very busy photo. Kept only the strongest reads at the "
                 "safety cap.)")
     d = res.get("dropped") or {}
     n_dropped = sum(d.values())
@@ -1141,7 +1141,7 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
                 f"(pointing ≈{bearing})")
         if n_dropped:
             msg += (f"; {n_dropped} look-alike patch"
-                    f"{'es' if n_dropped != 1 else ''} (grass/shrub — no "
+                    f"{'es' if n_dropped != 1 else ''} (grass/shrub, no "
                     "matching shadow or ground contrast) dropped")
         msg += "."
     elif n_dropped:
@@ -1156,14 +1156,14 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
                     f"{anchor['shadow_m']:g} m shadow.")
         elif anchor.get("type") == "allometry":
             msg += (" Heights are estimated from shadow lengths (scale from "
-                    "typical crown proportions — import a building for a "
+                    "typical crown proportions. Import a building for a "
                     "true reference).")
         elif bearing:
             msg += (" Shadow lengths weren't readable enough to measure "
                     "heights, so they're rough estimates from crown size.")
         else:
             msg += (" No legible shadows in this photo (even after a "
-                    "high-sun retry) — only the strongest reads were kept; "
+                    "high-sun retry). Only the strongest reads were kept; "
                     "heights are rough estimates from crown size.")
         n_ev = sum(1 for t in kept if t.get("foliage") == "evergreen")
         n_de = sum(1 for t in kept if t.get("foliage") == "deciduous")
@@ -1174,7 +1174,7 @@ def import_detected_trees(res: Optional[dict], project_dict: dict, *,
                 "Delete to drop any false hits.")
     elif not items:
         msg += (" Crowns need to read as darker, textured green blobs "
-                "against the ground — leaf-off deciduous trees may be "
+                "against the ground, leaf-off deciduous trees may be "
                 "invisible in the photo. Mark or draw missed trees by "
                 "hand below.")
     return {"added": added, "kept": len(kept), "found": len(items),

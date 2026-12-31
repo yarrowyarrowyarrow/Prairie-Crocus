@@ -1,0 +1,21 @@
+The owner on the four fixes, 26 December 2026
+=============================================
+Word for word:
+
+"Start the four fixes"
+
+It answers the question V5.04's reply ended with, word for word: "Shall I make the four app fixes
+next, as V5.05: poisonous plants out of default plans, a first price that matches the plan, a
+window that fits the screen, and corrected public pages?"
+
+What that reply said each fix would be:
+
+* poison: "I'd leave out the four plants rated that way for people unless someone asks for them,
+  and name any poisonous plant on the plan."
+* price: "A 400 m² yard is quoted 690 plants at $6,200–$13,100, but plans stop at 300 plants."
+* window: "On a 1080p laptop at 150% scaling, the whole Share tab is off the edge."
+* pages: "The README says 250 plants (it's 233), and its download link lists unpromoted builds
+  first. The download page names a button that's gone. The privacy words leave out plant photos,
+  update checks and ground heights, so I'd draft new ones for you to approve."
+
+The plan is docs/plans/V5.05-four-fixes-before-it-is-shared.md.

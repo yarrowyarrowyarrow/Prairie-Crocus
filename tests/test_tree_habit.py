@@ -137,8 +137,8 @@ class TheViewerAgrees(unittest.TestCase):
     def test_the_tree_layer_asks_for_its_own_crown_first(self):
         quality = _js("04-quality.js")
         self.assertIn("crownKeyFor(p)", quality)
-        self.assertIn("own ? getCrownArch(items[0], sub)", quality)
-        self.assertIn("foliage.customDepthMaterial = cut.depth", quality)
+        self.assertIn("b.own ? getCrownArch(b.items[0], b.sub)", quality)
+        self.assertIn("wearCut(foliage, cut, buckets[key], month)", quality)      # and its leaves cast their own shadow
 
     def test_the_chunks_load_in_order(self):
         order = re.findall(r"'scene3d/([\w-]+\.js)'", _js("chunks.js"))

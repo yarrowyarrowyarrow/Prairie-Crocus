@@ -96,15 +96,15 @@ def zone_label(zone: Optional[int]) -> str:
 def zone_description(zone: Optional[int]) -> str:
     """Human-readable description of a zone for the status bar tooltip."""
     _desc = {
-        1: "Zone 1 — extreme cold (< -45 °C winters)",
-        2: "Zone 2 — very cold (-45 to -40 °C winters)",
-        3: "Zone 3 — cold (-40 to -34 °C winters) — Edmonton, Regina, Saskatoon area",
-        4: "Zone 4 — moderate-cold (-34 to -29 °C winters) — Calgary area",
-        5: "Zone 5 — mild-cold (-29 to -23 °C winters) — Lethbridge / Medicine Hat area",
-        6: "Zone 6 — mild (-23 to -18 °C winters)",
-        7: "Zone 7 — temperate (-18 to -12 °C winters)",
-        8: "Zone 8 — warm-temperate (-12 to -7 °C winters) — Vancouver",
-        9: "Zone 9 — warm (-7 to -1 °C winters) — Victoria",
+        1: "Zone 1: extreme cold (< -45 °C winters)",
+        2: "Zone 2: very cold (-45 to -40 °C winters)",
+        3: "Zone 3: cold (-40 to -34 °C winters). Edmonton, Regina and Saskatoon",
+        4: "Zone 4: moderate-cold (-34 to -29 °C winters). Calgary",
+        5: "Zone 5: mild-cold (-29 to -23 °C winters). Lethbridge and Medicine Hat",
+        6: "Zone 6: mild (-23 to -18 °C winters)",
+        7: "Zone 7: temperate (-18 to -12 °C winters)",
+        8: "Zone 8: warm-temperate (-12 to -7 °C winters). Vancouver",
+        9: "Zone 9: warm (-7 to -1 °C winters). Victoria",
     }
     return _desc.get(zone, zone_label(zone))
 
@@ -222,6 +222,14 @@ def frost_window(daily_rows: list[dict]) -> dict:
     }
 
 
+#: The archive's model that is asked for rain and snow. Never ``era5_land`` by
+#: itself, as until V5.13 (F502): the archive holds no precipitation of that one
+#: and answers with a blank for every day of every year, and the blanks were
+#: read as winters without snow. This is ERA5-Land where that has a figure, and
+#: ERA5 for the rest.
+ARCHIVE_MODEL = "era5_seamless"
+
+
 def _http_get_json(url: str, timeout: float = 20.0) -> Optional[dict]:
     """Module-local alias for :func:`src.http_utils.http_get_json`, kept so
     tests can monkeypatch ``climate._http_get_json``."""
@@ -236,11 +244,12 @@ def fetch_historical_temps(
     (ERA5-Land). Returns a list of ``{date, tmin, tmax}`` dicts in
     chronological order, or ``None`` on any failure.
 
-    Default ``years=3`` since V1.37 — the GDD + frost-window stats
-    are stable across 3+ year windows in continental climates, and
-    the smaller payload halves the on-pin-drop fetch time vs. the
-    original 5-year window. Caller can pass a larger ``years`` for
-    higher-resolution averaging when latency doesn't matter.
+    Default ``years=3`` since V1.37: the smaller payload halves the
+    on-pin-drop fetch time vs. the original 5-year window. That is enough for
+    the warmth of a summer and **not for a date to plant by** (V5.13): three
+    springs that ended about April 30 followed two that froze on May 21, so
+    Site Info's own line gives the station's thirty years
+    (``site_summary.cold_line``) and these stand in its Details.
 
     Same vendor / endpoint / timeout policy as
     ``property_data.fetch_rainfall`` — keeping the network surface
@@ -328,7 +337,9 @@ def fetch_daily_temp_precip(
 ) -> Optional[list[dict]]:
     """Fetch the last ``years`` complete calendar years of daily min/max
     temperature **and** precipitation for (lat, lng) from Open-Meteo (ERA5-Land).
-    Returns ``[{date, tmin, tmax, precip}]`` chronologically, or ``None``.
+    Returns ``[{date, tmin, tmax, precip}]`` chronologically, or ``None``; a
+    day whose precipitation the archive does not say has ``precip`` ``None``,
+    which is not a dry day (V5.13).
 
     Same vendor/endpoint as :func:`fetch_historical_temps`; precipitation is
     included so the snow model (:mod:`src.snow`) can build a snowpack alongside
@@ -341,7 +352,7 @@ def fetch_daily_temp_precip(
         f"latitude={lat:.4f}&longitude={lng:.4f}"
         f"&start_date={start.isoformat()}&end_date={end_d.isoformat()}"
         "&daily=temperature_2m_min,temperature_2m_max,precipitation_sum"
-        "&models=era5_land&timezone=UTC"
+        f"&models={ARCHIVE_MODEL}&timezone=UTC"
     )
     data = _http_get_json(url, timeout=20.0)
     if not data or "daily" not in data:
@@ -361,7 +372,7 @@ def fetch_daily_temp_precip(
             "date":   t,
             "tmin":   tmins[i],
             "tmax":   tmaxs[i],
-            "precip": precs[i] if i < len(precs) and precs[i] is not None else 0.0,
+            "precip": precs[i] if i < len(precs) else None,
         })
     return out
 

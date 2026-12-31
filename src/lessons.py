@@ -39,103 +39,65 @@ LESSONS = (
     ("biodiversity", "Designing for biodiversity", (
         {"title": "Some plants feed far more than others",
          "text": (
-             "Most of the animals in a yard are insects, and most insects eat "
-             "plants. But not all plants are equal. A few kinds of native "
-             "plant are food for most of the caterpillars of butterflies and "
-             "moths: willows, poplars and aspen, birches, the native cherries, "
-             "and among the wildflowers, the goldenrods and asters. In the "
-             "records this app holds, a willow or an aspen is food for a "
-             "dozen or more kinds of caterpillar, where many garden flowers "
-             "are food for none.",
-             "Doug Tallamy, an entomologist at the University of Delaware, "
-             "spent years counting which plants feed which caterpillars. He "
-             "calls the plants that feed the most keystone plants. His books, "
-             "Bringing Nature Home and Nature's Best Hope, are where most "
-             "people first meet the idea. A design with a few of them does "
-             "more than one with many plants that feed little."),
-         "look": ("In the walk, click a Trembling Aspen and read how many "
-                  "caterpillars it is recorded as food for. Then click a "
-                  "grass and compare."),
+             "A few native plants feed most of the caterpillars: willows, "
+             "aspen, birches, native cherries, goldenrods and asters. Many "
+             "garden flowers feed none.",
+             "The entomologist Doug Tallamy calls these keystone plants. A "
+             "few of them do more than a long list of others."),
+         "look": ("In the walk, click a Trembling Aspen, then a grass, and "
+                  "compare."),
          "sources": ("Tallamy 2007", "Tallamy 2019"),
          "readout": "keystone"},
         {"title": "Plant, caterpillar, bird",
          "text": (
-             "Even birds that eat seeds as adults raise their young on "
-             "insects, mostly caterpillars, because a nestling needs soft, "
-             "rich food. One brood of chickadees eats somewhere between 6,000 "
-             "and 9,000 caterpillars before it leaves the nest.",
-             "So a yard feeds birds twice: with berries and seeds through the "
-             "year, and with the caterpillars its plants grow in spring and "
-             "summer. A design that has berries but no plants for "
-             "caterpillars draws birds that cannot nest there; one with "
-             "caterpillars but no fruit or seed loses the birds after the "
-             "nesting season. The chain needs both ends."),
+             "Birds that eat seeds still raise their young on insects, mostly "
+             "caterpillars. One brood of chickadees eats 6,000 to 9,000.",
+             "So a yard feeds birds twice: with berries and seeds, and with "
+             "the caterpillars its plants feed. Birds need both to stay and "
+             "nest."),
          "look": ("In the walk, click a Chokecherry: its leaves feed "
-                  "caterpillars, and its fruit feeds birds in late summer."),
+                  "caterpillars, its fruit feeds birds."),
          "sources": ("Tallamy 2019",),
          "readout": "food_web"},
         {"title": "One plant, many neighbours",
          "text": (
-             "A plant is worth what it does for the things around it. Look "
-             "at a plant's card in the walk and most of it is a list of "
-             "animals: the bees at its flowers, the caterpillars on its "
-             "leaves, the birds at its fruit.",
-             "Some animals can use only one plant, or a few. The Monarch's "
-             "caterpillars eat only milkweeds; pull the milkweed and the "
-             "Monarch has nothing. Other animals use many plants, so losing "
-             "one plant costs them little. A healthy planting has several "
-             "plants doing each job, so that no animal hangs by a single "
-             "thread."),
-         "look": ("In the walk, click an animal on a plant's card and read "
-                  "which plants it uses here, and which it uses that are not "
-                  "here yet."),
+             "Some animals can use only one or two kinds of plant. Monarch "
+             "caterpillars eat only milkweeds. Take those away and the "
+             "Monarch has nothing.",
+             "Others use many plants, so losing one costs them little. Have "
+             "several plants doing each job."),
+         "look": ("In the walk, click an animal on a plant's card to see "
+                  "which plants it uses."),
          "sources": ("Tallamy 2019",),
          "readout": "neighbours"},
         {"title": "Plants change over time",
          "text": (
-             "A planting is not finished on the day it goes in. Some plants "
-             "start quickly: they flower in their first summer, cover bare "
-             "ground, and then fade as slower plants fill in. Others take "
-             "years: shrubs, trees, and many prairie grasses spend their "
-             "first seasons growing roots. Gardeners say a native planting "
-             "sleeps the first year, creeps the second and leaps the third.",
-             "Design for the year it is planted and for ten years on. Mix a "
-             "few quick starters with plants that last, so the ground is "
-             "covered now and the planting still holds together as it "
-             "grows."),
-         "look": ("In the walk, move the year slider from 1 to 15 and watch "
-                  "the shrubs and trees take over."),
+             "Some plants flower in their first summer, then fade as others "
+             "fill in. Shrubs, trees and many prairie grasses spend their "
+             "first years growing roots.",
+             "Gardeners say a native planting sleeps, then creeps, then "
+             "leaps. Mix a few quick plants with ones that last."),
+         "look": ("In the walk, move the year slider from 1 to 15."),
          "sources": ("Rainer & West 2015",),
          "readout": "over_time"},
         {"title": "Places to shelter",
          "text": (
-             "Animals need places to nest and to spend the winter as well as "
-             "food. Most of the bees here nest in the ground, in bare, sunny "
-             "soil that nobody digs. Many butterflies and moths spend the "
-             "winter in fallen leaves. Woodpeckers and many other birds nest "
-             "in standing dead trees. A brush pile shelters birds and small "
-             "animals through the cold.",
-             "Leaving the leaves on the beds in fall, a sunny patch of bare "
-             "ground, a brush pile in a corner and a dead tree left standing "
-             "where it is safe do more for wildlife than most things you can "
-             "buy. A bee hotel helps some bees, but its tubes must be "
-             "cleaned or replaced every year, or they spread parasites and "
-             "disease."),
-         "look": ("In a design, Placement › Yard has brush piles, bee logs, "
-                  "rock gardens and ponds to put in."),
+             "Most bees here nest in bare, sunny ground. Many butterflies and "
+             "moths spend the winter in fallen leaves.",
+             "Leave the leaves on the beds, a patch of bare soil and a brush "
+             "pile. A bee hotel helps some bees, but clean or replace its "
+             "tubes every year, or they spread disease."),
+         "look": ("In a design, Placement › Yard has brush piles, bee logs "
+                  "and ponds."),
          "sources": ("Tallamy 2019", "MacIvor & Packer 2015"),
          "readout": "shelter"},
         {"title": "Ranges, not certainties",
          "text": (
-             "Every number in this app is an estimate. A count of the "
-             "animals a plant is recorded as food for comes from people who "
-             "saw an animal at a plant somewhere in the prairie provinces; "
-             "it does not promise that animal will come to your yard. A "
-             "flowering time shifts with the spring. A chickadee brood needs "
-             "6,000 to 9,000 caterpillars, not exactly 7,500.",
-             "Treat the numbers as a guide to what is likely, and then go "
-             "outside and look. What visits your plants in July is the real "
-             "answer, and it is worth writing down."),
+             "Every number in this app is an estimate. It comes from people "
+             "who saw an animal at a plant somewhere on the prairies, not in "
+             "your yard.",
+             "Use the numbers as a guide, then go outside and look. What "
+             "visits your plants in July is the real answer."),
          "look": ("In a design, Site › Notes has a sheet to print and take "
                   "outside."),
          "sources": (),
@@ -144,185 +106,144 @@ LESSONS = (
     ("site", "Site factors to consider in design", (
         {"title": "Sun and shade",
          "text": (
-             "Light decides more about what will grow than anything else. A "
-             "plant labelled full sun needs about six hours of direct sun in "
-             "summer; part shade means three to six; shade, less than three. "
-             "Watch the yard at breakfast, at noon and late in the afternoon, "
-             "and note where the shadows fall.",
-             "The sun is higher in June than in April or September, so a "
-             "spot can be sunny in summer and shaded in spring. Trees leaf "
-             "out in May around {place}, so ground under them is sunny "
-             "early in the season and shaded after. The north side of a house "
-             "is in shade nearly all day."),
-         "look": ("In a design, Site › Sun & Shade draws the shade of the "
-                  "trees and buildings on your lot through the day."),
+             "Full sun is about six hours of direct sun in summer. Part shade "
+             "is three to six, and shade is less than three.",
+             "Look at breakfast, noon and late afternoon. Around {place} "
+             "trees leaf out in May, so the ground under them is sunny in "
+             "spring and shaded after."),
+         "look": ("In a design, Site › Sun & Shade draws the shade through "
+                  "the day."),
          "sources": (),
          "readout": "sun"},
         {"title": "Water",
          "text": (
-             "Find out how fast your ground drains. Dig a hole about 30 cm "
-             "deep, fill it with water, and see how long it takes to empty: "
-             "within a day is well drained, longer means a wet spot. After a "
-             "heavy rain, notice where the water stands.",
-             "Roofs and driveways send water to particular places: the end "
-             "of a downspout is a natural spot for plants that like it wet, "
-             "while the strip under the eaves stays dry because the roof "
-             "keeps the rain off. Put plants that like it dry where the "
-             "water leaves, and plants that like it moist where it "
-             "collects."),
+             "Dig a hole 30 cm deep, fill it with water and time it. Empty "
+             "within a day is well drained. Longer is a wet spot.",
+             "Plants that like it moist do well where a downspout lets out. "
+             "Under the eaves it stays dry."),
          "look": ("In a design, Site › Site Info says how much rain falls in "
-                  "a year at your pin."),
+                  "a year."),
          "sources": (),
          "readout": "water"},
         {"title": "Soil",
          "text": (
-             "Squeeze a handful of damp soil. If it feels gritty and falls "
-             "apart, it is sandy and drains fast; if it is sticky and holds "
-             "a shape, it is clay and holds water; most garden soil is in "
-             "between.",
-             "Most prairie wildflowers and grasses grew up in lean soil. "
-             "Compost and fertiliser make them grow tall and floppy and help "
-             "the weeds beat them, so leave the soil as it is unless it has "
-             "been scraped down to subsoil. A soil test tells you the pH; "
-             "most native plants here grow in a wide range of it."),
-         "look": "In a design, Site › Site Info has a line on the soil.",
+             "Squeeze a handful of damp soil. Sand feels gritty and falls "
+             "apart, and drains fast. Clay is sticky, holds a shape, and "
+             "holds water.",
+             "Don't feed it. Compost and fertiliser help the weeds more than "
+             "prairie plants, unless the ground was scraped down to subsoil."),
+         "look": ("In a design, Site › Site Info has a line on the soil."),
          "sources": (),
          "readout": "soil"},
         {"title": "Slope",
          "text": (
-             "Water runs downhill, so the top of a slope dries out first and "
-             "the bottom stays wet longest. Put plants that like it dry at "
-             "the top and plants that like it moist at the bottom.",
-             "On a steep slope, plant across it rather than up and down, so "
-             "the roots and stems slow the water and hold the soil. Grasses "
-             "and spreading plants with deep roots are good at this."),
+             "The top of a slope dries out first and the bottom stays wet "
+             "longest. Match the plants to that.",
+             "On a steep slope, plant in rows across it, not up and down. "
+             "Roots and stems slow the water and hold the soil."),
          "look": ("In a design, with View › Advanced tools on, Site › Slope "
-                  "draws the contours and the way the water runs."),
+                  "shows which way the water runs."),
          "sources": (),
          "readout": "slope"},
         {"title": "Wind and snow",
          "text": (
-             "Wind dries plants out and drops snow where it slows down: "
-             "behind fences, shrubs and buildings. A deep drift is good for "
-             "plants under it, because snow keeps the ground from freezing "
-             "hard, but heavy, wet drifts can break shrubs.",
-             "Think about where the snow goes when you shovel. The strip "
-             "along a sidewalk or driveway gets heavy, salty snow all winter; "
-             "plants that put up with salt, or a strip you leave for the "
-             "snow, are better there than a bed you care about."),
+             "Wind dries plants out. It drops snow behind fences, shrubs and "
+             "buildings, where a deep drift keeps the ground from freezing "
+             "hard. Heavy, wet snow can break shrubs.",
+             "The strip along a sidewalk or driveway gets salty snow all "
+             "winter. Use plants that take salt there, or leave it bare."),
          "look": ("In a design, with View › Advanced tools on, Site › Wind "
-                  "shows which way the wind comes from in each season."),
+                  "shows where the wind comes from."),
          "sources": (),
          "readout": "wind"},
         {"title": "Frost and cold",
          "text": (
-             "Around {place}, the last frost of spring and the first of fall "
-             "leave a short growing season, and winters are cold. A plant "
-             "native here is already fitted to that: it knows when to wake "
-             "up and when to stop growing.",
-             "Plant in spring after the last frost, or in early fall, when "
-             "the soil is warm and the rain comes back. Water new plants "
-             "through their first summer, while their roots are short."),
-         "look": ("In a design, Site › Site Info gives the frost dates and "
-                  "the hardiness zone at your pin."),
+             "Winters around {place} are cold and the growing season is "
+             "short. Plants native here are used to both.",
+             "Plant in spring after the last frost, or in early fall while "
+             "the soil is warm. Water new plants all through their first "
+             "summer."),
+         "look": ("In a design, Site › Site Info gives your frost dates and "
+                  "hardiness zone."),
          "sources": (),
          "readout": "frost"},
         {"title": "What is already there",
          "text": (
-             "Start from what the yard already has. A big tree shades the "
-             "ground and drinks the water around it; dig gently under it, "
-             "because most of its roots are in the top 30 cm. Note the paths "
-             "people and dogs already walk, and keep them as paths.",
-             "Before you dig anywhere, find the buried lines. In Alberta, a "
-             "free locate from Utility Safety Partners (Click Before You Dig) "
-             "marks gas, power and other lines a few days before you start."),
+             "A big tree shades the ground and drinks the water around it. "
+             "Dig gently there: most of its roots are in the top 30 cm. Where "
+             "people and dogs already walk, keep a path.",
+             "Before you dig anywhere, find the buried lines. In Alberta, "
+             "Utility Safety Partners (Click Before You Dig) marks them for "
+             "free, a few days ahead."),
          "look": ("In a design, Placement › Yard › Already here finds the "
-                  "trees and buildings on your lot: Scan this area adds "
-                  "them, and you say what each tree is."),
+                  "trees and buildings on your lot."),
          "sources": (),
          "readout": "already"},
     )),
     ("looks", "Aesthetic considerations", (
         {"title": "Three ways to lay a bed out",
          "text": (
-             "A wild bed mixes its plants the way a meadow does: grasses "
-             "between the flowers, nothing in rows. A structured bed uses "
-             "clear shapes: blocks of one plant, straight or curved edges, "
-             "clipped shrubs. A themed bed is organised by what it does: a "
-             "bed for pollinators, a rain garden, a bed of plants with "
-             "berries.",
-             "All three can be native. A wild bed suits a back yard or a "
-             "large space; a structured one reads as tidy on a street where "
-             "every lawn is cut. Many people put a structured edge around a "
+             "A wild bed mixes its plants like a meadow. A structured bed "
+             "uses clear shapes, with blocks of one plant. A themed bed has "
+             "one job, like a rain garden.",
+             "All three can be native. Many people put a neat edge around a "
              "wild middle."),
-         "look": ("Placement › Communities has ready-made plantings of each "
-                  "kind to try."),
+         "look": ("Placement › Communities has plantings of each kind to try."),
          "sources": ("Rainer & West 2015",),
          "readout": "layout"},
         {"title": "Height",
          "text": (
-             "When a bed is seen from one side, put the tall plants at the "
-             "back and the short ones at the front. An island bed seen from "
-             "all sides has its tallest plants in the middle.",
-             "Some tall plants are see-through: a few airy stems with "
-             "flowers at the top, like the asters and blazingstars. They can "
-             "stand near the front without hiding what is behind them. Keep "
-             "plants low where people need to see past them, at a corner or "
-             "beside a driveway."),
+             "Seen from one side, a bed has its tall plants at the back and "
+             "short ones in front. Seen from all sides, the tallest go in the "
+             "middle.",
+             "Airy plants like asters and blazingstars can stand near the "
+             "front. Keep plants low at a corner or beside a driveway, so "
+             "people can see."),
          "look": ("In a design, with View › Advanced tools on, View › 3D "
-                  "Preview shows the planting at its height in any year."),
+                  "Preview shows the planting's height in any year."),
          "sources": (),
          "readout": "height"},
         {"title": "Layers and filling the ground",
          "text": (
-             "Wild plantings have layers. A few tall, long-lived plants give "
-             "the bed its shape all year: shrubs and the big grasses. Showy "
+             "Shrubs and big grasses give a bed its shape all year. Showy "
              "plants flower in their season. Low plants cover the ground "
-             "between them, so weeds find no bare soil.",
-             "Plant closer than you think you should. Bare ground between "
-             "plants fills with weeds; ground covered by plants keeps itself. "
-             "Each plant's page says how far apart to plant it."),
-         "look": ("In a design, Design › Overview says how full the beds "
-                  "will be once the plants are grown."),
+             "between them.",
+             "Plant closer than you think you should. Bare ground fills with "
+             "weeds."),
+         "look": ("In a design, Design › Overview says how full the beds will "
+                  "be."),
          "sources": ("Rainer & West 2015",),
          "readout": "layers"},
         {"title": "Drifts and repetition",
          "text": (
              "One of each plant looks like a collection. Groups of three, "
-             "five or seven of a plant, repeated through the bed, look like "
-             "a place. The eye reads repetition as intention.",
-             "In a real prairie a few grasses make most of the cover and the "
-             "flowers come through them. A design can do the same: choose a "
-             "few plants to repeat, and a few to stand out."),
-         "look": ("In the walk, look at how the wildflowers stand in drifts "
-                  "and the grasses fill the ground between."),
+             "five or seven, repeated through the bed, look planned.",
+             "In a real prairie a few grasses cover most of the ground, with "
+             "flowers coming through. Choose a few plants to repeat and a few "
+             "to stand out."),
+         "look": ("In the walk, see how the wildflowers stand in drifts among "
+                  "the grasses."),
          "sources": ("Rainer & West 2015",),
          "readout": "drifts"},
         {"title": "Colour through the year",
          "text": (
-             "Plan for something to look at in every month, not one burst "
-             "in June. Prairie crocus flowers as the snow goes, golden bean "
-             "in May, bergamot and blanketflower in July, asters and "
+             "Plan something for every month: prairie crocus as the snow "
+             "goes, golden bean in May, bergamot in July, asters and "
              "goldenrods into September.",
-             "Colour is not only flowers. Red osier dogwood has red stems "
-             "all winter; many shrubs turn red and orange in fall; grasses "
-             "turn gold and stand up through the snow. Leave the stems and "
-             "seed heads standing over winter: they feed birds, shelter "
-             "insects, and catch the snow."),
-         "look": ("The plant list's Colour and Flowers in filters find "
-                  "plants by colour and month."),
+             "In winter, red osier dogwood has red stems and grasses stand "
+             "gold. Leave stems and seed heads up: they feed birds and "
+             "shelter insects."),
+         "look": ("The plant list's Colour and Flowers in filters find plants "
+                  "by colour and month."),
          "sources": (),
          "readout": "colour"},
         {"title": "Showing it is on purpose",
          "text": (
-             "A native planting can look untidy to a neighbour used to a cut "
-             "lawn. Small signs of care tell them it is on purpose: a mown "
-             "edge along the sidewalk, a path, a low fence, a bench, a bird "
-             "bath, a small sign naming the planting.",
-             "Joan Nassauer, a landscape architect, called this an orderly "
-             "frame around a messy ecosystem. The frame is what lets the "
-             "planting inside it be wild, and it is often what makes "
-             "neighbours start their own."),
+             "A native planting can look untidy beside cut lawns. Small signs "
+             "of care show it is meant: a mown edge, a path, a low fence, a "
+             "bench or a small sign.",
+             "The landscape architect Joan Nassauer called this an orderly "
+             "frame around a messy ecosystem."),
          "look": ("In a design, Placement › Yard draws a path, a fence or a "
                   "mown edge."),
          "sources": ("Nassauer 1995",),
@@ -587,7 +508,8 @@ def _already(land, **_kw) -> str:
              "canopy_footprint": ("tree crown", "tree crowns")}
     counts: dict = {}
     for f in land["features"]:
-        k = (f.get("properties") or {}).get("element_type")
+        props = f.get("properties") or {}
+        k = "" if props.get("to_plant") else props.get("element_type")
         if k in kinds:
             counts[k] = counts.get(k, 0) + 1
     if not counts:

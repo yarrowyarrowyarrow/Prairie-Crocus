@@ -23,6 +23,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -167,6 +168,26 @@ class TestExampleResolution(unittest.TestCase):
         self.assertEqual(placements, [])
         self.assertEqual(len(missing), len(onboarding.EXAMPLE_PLANTING))
 
+    def test_each_name_is_asked_once(self):
+        """V4.90: the park's 2,147 plants are of a hundred kinds, and each plant
+        was a connection and a query of its own: 1.2 s of the 2 it took to open."""
+        asked = []
+        known = _fake_lookup({"Yarrow", "Bluebell"})
+
+        def lookup(name):
+            asked.append(name)
+            return known(name)
+        planting = [(("Yarrow",), (1.0, 2.0)), (("Golden Bean", "Bluebell"), (3.0, 4.0)),
+                    (("Yarrow",), (5.0, 6.0)), (("Nobody",), (0.0, 0.0)),
+                    (("Golden Bean", "Bluebell"), (7.0, 8.0)), (("Nobody",), (0.0, 1.0))]
+        placements, missing = onboarding.resolve_example_planting(
+            lookup, planting=planting)
+        self.assertEqual(sorted(asked), ["Bluebell", "Golden Bean", "Nobody", "Yarrow"])
+        self.assertEqual([(p["common_name"], p["east_m"], p["north_m"]) for p in placements],
+                         [("Yarrow", 1.0, 2.0), ("Bluebell", 3.0, 4.0),
+                          ("Yarrow", 5.0, 6.0), ("Bluebell", 7.0, 8.0)])
+        self.assertEqual(missing, ["Nobody", "Nobody"])
+
     def test_every_authored_name_resolves_against_the_real_catalogue(self):
         # The point of authoring names instead of ids: this test tells us the
         # day a seed-data change breaks the example, instead of a user finding
@@ -250,11 +271,20 @@ class TestExampleProject(unittest.TestCase):
         self.assertAlmostEqual(sc["latitude"],
                                onboarding.EXAMPLE_DEFAULT_LATLNG[0], places=4)
 
-    def test_the_example_carries_its_own_priorities(self):
+    def test_the_example_asks_for_what_a_new_yard_does(self):
+        """V5.13: it carried the province's natives, and planned again was
+        given four kinds its own Overview then said are not native there."""
+        from src import region
         project, _ = self._build()
-        self.assertEqual(
-            project["properties"]["site_config"]["priorities"],
-            list(onboarding.FIRST_RUN_GOALS))
+        sc = project["properties"]["site_config"]
+        self.assertEqual(sc["priorities"], region.for_site(sc).defaults[
+            "first_run_goals"])
+        self.assertEqual(sc["priorities"], onboarding.first_run_goals(sc))
+        self.assertIn("local_native", sc["priorities"])
+        with mock.patch.object(region, "for_site", return_value=mock.Mock(
+                defaults={})):
+            self.assertEqual(onboarding.first_run_goals({}),
+                             list(onboarding.FIRST_RUN_GOALS))
 
 
 # ── Widgets ──────────────────────────────────────────────────────────────────
@@ -306,7 +336,8 @@ class TestFirstStepBar(unittest.TestCase):
         bar._chips[2].click()
         self.assertEqual(got, ["plants"])
 
-    def test_detail_is_elided_not_clipped(self):
+    def test_the_detail_is_whole_sentences_or_nothing(self):
+        """V5.09 (F418): at 1366 px it was cut to "Click around …"."""
         bar = self._bar()
         bar.resize(300, 30)
         # Shown, so the layout gives the label its real share of the 300 px:
@@ -315,17 +346,26 @@ class TestFirstStepBar(unittest.TestCase):
         bar.show()
         self.addCleanup(bar.close)
         self._app.processEvents()
-        # Any detail too long for its room (V3.30's are short enough to fit).
-        current = dict(onboarding.first_step(_project()),
-                       detail="Type your address, or click your yard on the "
-                              "map, and the climate and soil fill in below "
-                              "once the fetch has finished.")
+        first = "Click around your yard, or around one bed."
+        full = first + " Click the first point again to finish."
+        current = dict(onboarding.first_step(_project()), detail=full)
         bar.set_progress(onboarding.steps_progress(_project()), current)
-        shown = bar._detail.text()
-        full = current["detail"]
-        self.assertNotEqual(shown, full)
+        self.assertEqual(bar._detail.text(), "")
         self.assertEqual(bar._detail.toolTip(), full,
                          "the full sentence must survive as a tooltip")
+        metrics = bar._detail.fontMetrics()
+        # Wide enough for one sentence, then for both. The label takes two
+        # parts in three of what is over (the stretch beside it the third).
+        shown = []
+        for text in (first, full):
+            need = metrics.horizontalAdvance(text) + 4
+            width = 300
+            while bar._detail.width() < need and width < 6000:
+                width += 20
+                bar.resize(width, 30)
+                self._app.processEvents()
+            shown.append(bar._detail.text())
+        self.assertEqual(shown, [first, full])
 
 
 @unittest.skipUnless(_qt_available(), "PyQt6 not installed in this env")
@@ -380,8 +420,12 @@ class TestWiringContract(unittest.TestCase):
                       self._src("src/controllers/persistence.py"))
         app = self._src("src/app.py")
         self.assertGreaterEqual(
-            app.count("onboarding_flow.refresh(self)"), 3,
-            "expected refresh on construction, on load, and on new project")
+            app.count("onboarding_flow.refresh(self)"), 2,
+            "expected refresh on construction and on new project")
+        # A design just opened (V5.09, F416).
+        self.assertIn("opened_design.show(self)", app)
+        self.assertIn("onboarding_flow.refresh(main)",
+                      self._src("src/opened_design.py"))
 
     def test_generate_is_reachable_without_opening_a_menu(self):
         # F44's point stands — the easiest path out of a blank map must not be

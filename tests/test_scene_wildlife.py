@@ -113,22 +113,34 @@ class TestSceneWildlife(unittest.TestCase):
         self.assertTrue(any(len(c["route"]) > 1 for c in self.crit),
                         "expected some multi-plant routes")
 
-    def test_rangers_patrol_the_whole_design(self):
-        # V2.24: ranging fliers get scene-wide patrol waypoints so they forage
-        # across the yard instead of orbiting their anchor's bed (the reported
-        # clustering). At least one flier's route reaches well beyond its anchor.
-        import math
-        reached = 0.0
+    def test_every_stop_is_one_of_its_own_plants(self):
+        # V4.10 (F323): the round is the plantings the animal uses, each stop
+        # naming its plant and what it does there. The V2.24 patrol sent two
+        # of every three legs to plants it had no record with.
+        from src.db.fauna import fauna_for_plants
+        ids = [p["plant_id"] for p in self.scene["plants"]]
+        uses = {}
+        for r in fauna_for_plants(ids):
+            uses.setdefault(r["common_name"], {})[r["plant_id"]] = True
+        at = {(round(p["x"], 2), round(p["y"], 2)): p["plant_id"]
+              for p in self.scene["plants"]}
+        checked = 0
         for c in self.crit:
-            if c["kind"] not in W._RANGING:
-                continue
-            ax, ay = c["route"][0][0], c["route"][0][1]
-            for wp in c["route"][1:]:
-                reached = max(reached, math.hypot(wp[0] - ax, wp[1] - ay))
-        # The synthetic scene spans ~18 m; a patrol leg should clear the anchor
-        # ring by a good margin (much more than the ~2 m own-host spacing).
-        self.assertGreaterEqual(reached, W._PATROL_MIN_M,
-                                "rangers should patrol across the design")
+            self.assertEqual(len(c["stops"]), len(c["route"]), c["name"])
+            if c["kind"] == "bird":
+                continue          # a hawk's lookout is a perch, said with rel ""
+            for wp, st in zip(c["route"], c["stops"]):
+                self.assertIn(st["id"], uses[c["name"]], c["name"])
+                self.assertTrue(st["rel"], c["name"])
+                self.assertEqual(at[(round(wp[0], 2), round(wp[1], 2))],
+                                 st["id"], c["name"])
+                checked += 1
+        self.assertGreater(checked, len(self.crit))
+
+    def test_no_patrol_left(self):
+        self.assertFalse(hasattr(W, "_PATROL_MIN_M"))
+        self.assertFalse(hasattr(W, "_PATROL_WAYPOINTS"))
+
 
     def test_no_creature_floats_above_its_plant(self):
         """A creature's height must stay inside the plant it is on.
@@ -182,16 +194,16 @@ class TestSceneWildlife(unittest.TestCase):
         self.assertGreater(checked, 0, "no waypoint landed on a plant to check")
 
     def test_ground_critters_do_not_patrol(self):
-        # Mammals / beetles keep to their patch — their route never gains a
-        # far-flung patrol leg (movement stays local).
+        # Mammals / beetles keep to their patch: since V4.10 (F323) every stop
+        # is within PATCH_M of the anchor.
         import math
         for c in self.crit:
             if c["kind"] not in ("mammal", "beetle"):
                 continue
             ax, ay = c["route"][0][0], c["route"][0][1]
             for wp in c["route"][1:]:
-                # own-host legs can exist but never a scene-wide patrol jump
-                self.assertLess(math.hypot(wp[0] - ax, wp[1] - ay), 30.0)
+                self.assertLessEqual(math.hypot(wp[0] - ax, wp[1] - ay),
+                                     W.PATCH_M + 0.01)
 
     def test_deterministic(self):
         again = W.wildlife_for_scene(self.scene)
@@ -228,6 +240,47 @@ class TestSceneWildlife(unittest.TestCase):
         scene = {"plants": [{"plant_id": -999, "common_name": "x", "x": 0, "y": 0,
                              "height_m": 1, "canopy_m": 1}]}
         self.assertEqual(W.wildlife_for_scene(scene), [])
+
+
+
+class TestForagingRound(unittest.TestCase):
+    """``foraging_round`` alone: which plantings, and in what order."""
+
+    @staticmethod
+    def _pl(pid, x, y):
+        return {"plant_id": pid, "common_name": f"p{pid}", "x": x, "y": y}
+
+    def test_its_kinds_first_then_nearest_neighbour(self):
+        a = self._pl(1, 0, 0)
+        near_same = [self._pl(1, 1, 0), self._pl(1, 1.5, 0), self._pl(1, 2, 0)]
+        far_kind = self._pl(2, 8, 0)
+        other = self._pl(3, 0.5, 0)          # nothing to do with it
+        plants = [a, *near_same, far_kind, other]
+        got = W.foraging_round(a, plants, {1: "nectar", 2: "pollen"}, True,
+                               limit=3)
+        # The far aster's kind is on the round although three of its own kind
+        # are nearer, and the unrelated plant never is.
+        self.assertIn(far_kind, got)
+        self.assertNotIn(other, got)
+        self.assertEqual(got, [a, near_same[0], far_kind])
+
+    def test_flower_head_to_flower_head(self):
+        a = self._pl(1, 0, 0)
+        pts = [self._pl(1, 3, 0), self._pl(1, 1, 0), self._pl(1, 2, 0)]
+        got = W.foraging_round(a, [a, *pts], {1: "nectar"}, True)
+        self.assertEqual([q["x"] for q in got], [0, 1, 2, 3])
+
+    def test_a_walker_keeps_to_its_patch(self):
+        a = self._pl(1, 0, 0)
+        near, far = self._pl(1, 3, 0), self._pl(1, W.PATCH_M + 1, 0)
+        got = W.foraging_round(a, [a, near, far], {1: "host"}, False)
+        self.assertEqual(got, [a, near])
+        got = W.foraging_round(a, [a, near, far], {1: "host"}, True)
+        self.assertEqual(got, [a, near, far])
+
+    def test_alone_it_stays(self):
+        a = self._pl(1, 0, 0)
+        self.assertEqual(W.foraging_round(a, [a], {1: "nectar"}, True), [a])
 
 
 class TestSeasonalDiel(unittest.TestCase):

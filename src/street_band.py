@@ -13,22 +13,28 @@ behind it.
 
 The street side is the person's answer, else the measured one, else south
 (:func:`side_for`, which ``frontage`` also reads). The band is the planting
-ground within :data:`DEPTH_M` of the outline's street-most extent along that
-bearing: exact for a rectangular lot, and for any lot the strip a passer-by
-sees first.
+ground within :data:`DEPTH_M` of the outline's street-most extent, square to
+the lot's own side toward it (``frontage.side_toward``, V5.13, F454): the word
+is one of eight, and along the word itself the metre of a lot that stands
+turned from the compass was a wedge in one corner of it.
 
 Qt-free; needs shapely for the band (none without it).
 """
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+import math
+from collections import Counter
+from typing import Callable, Iterable, Optional
 
 DEPTH_M = 1.0
 MAX_HEIGHT_M = 0.6
 #: Spacing of the band's drifts, and how many of one plant make a drift.
 SPACING_M = 0.45
 DRIFT = 3
+#: What stands nearer than this to a seat of the edge is where its plant goes:
+#: half the way to the next (V5.25).
+CLEAR_M = SPACING_M / 2.0
 _SPREADERS = ("aggressive_rhizomatous", "self_seeding")
 _NOT_IN_BAND = ("tree", "vine", "aquatic")
 
@@ -68,13 +74,15 @@ def fits(row: dict) -> bool:
 
 
 class Band:
-    """The band for an outline (``[[lat, lng], …]``) and a street side."""
+    """The band for an outline (``[[lat, lng], …]``) and a street side.
+    ``keep(lat, lng)`` says whether a spot of it is open ground."""
 
     def __init__(self, boundary, side: str = "south",
-                 depth_m: float = DEPTH_M):
-        import math
+                 depth_m: float = DEPTH_M,
+                 keep: Callable = lambda la, ln: True):
         from shapely.geometry import Polygon
         from src.projection import Projector
+        self.keep = keep
         self.side = side if side in SIDES else "south"
         pts = [(float(p[0]), float(p[1])) for p in boundary or []]
         self.proj = Projector.for_positions(pts) if len(pts) >= 3 else None
@@ -83,7 +91,10 @@ class Band:
             return
         ring = Polygon([self.proj.to_xy(la, ln) for la, ln in pts])
         ring = ring if ring.is_valid else ring.buffer(0)
-        b = math.radians(SIDES[self.side])
+        from src.frontage import side_toward
+        b = math.radians(side_toward(ring.exterior.coords, SIDES[self.side])
+                         if ring.geom_type == "Polygon"
+                         else SIDES[self.side])
         self.ux, self.uy = math.sin(b), math.cos(b)    # toward the street
         far = max(x * self.ux + y * self.uy
                   for x, y in ring.exterior.coords)
@@ -127,6 +138,32 @@ class Band:
             t += spacing_m
         return out
 
+    def drifts(self, most: Optional[int] = None) -> list:
+        """The seats on open ground, :data:`DRIFT` at a time:
+        ``[[(lat, lng), …], …]`` along the street. With ``most`` plants to
+        spend (a budget, F466, V5.13) as many whole drifts as they make, spread
+        along all of the edge: planted from one end of it, the same plants
+        would read as a bed that ran out."""
+        seats = self.seats()
+        whole = [[s for s in seats[i:i + DRIFT] if self.keep(*s)]
+                 for i in range(0, len(seats), DRIFT)]
+        if most is None or most >= sum(len(d) for d in whole):
+            return whole
+        whole = [d for d in whole if d]
+        n = min(len(whole), int(round(max(0, most) / DRIFT)))
+        return [whole[int((k + 0.5) * len(whole) / n)] for k in range(n)]
+
+    def covers(self, widths: Iterable[float]) -> float:
+        """The square metres an edge of plants this wide once grown takes, a
+        drift of each in turn (V5.25)."""
+        from shapely.geometry import Point
+        from shapely.ops import unary_union
+        wide = list(widths)
+        if not wide or self.proj is None:
+            return 0.0
+        return unary_union([
+            Point(*self.proj.to_xy(*seat)).buffer(wide[i % len(wide)] / 2.0)
+            for i, drift in enumerate(self.drifts()) for seat in drift]).area
 
     def toward_street(self, lat: float, lng: float) -> float:
         """How far toward the street, in metres along the bearing."""
@@ -209,31 +246,65 @@ def _coords(geom) -> list:
     return []
 
 
+def chosen(pool: list) -> list:
+    """The band's plants: the first one or two showy ones of ``pool`` that
+    fit it."""
+    return _showy_first([r for r in pool if fits(r)])[:2]
+
+
+def its_cover(band: Optional[Band], pool: list, area_m2: float,
+              target: float) -> float:
+    """The share of ``area_m2`` the edge covers once grown, which the rest of
+    the plan leaves to it (V5.25): half of the ``target`` cover at most. It is
+    planted last, and a bed of 12 m² asked to fill in over the summers had
+    been planted to 40% before it and stood at 56% after."""
+    if band is None or area_m2 <= 0:
+        return 0.0
+    from src.yard_overview import canopy_m
+    return min(target / 2.0,
+               band.covers(canopy_m(r) for r in chosen(pool)) / area_m2)
+
+
 def plant_band(project, band: Band, pool: list, *,
-               get_plant: Callable, keep: Callable = lambda la, ln: True
-               ) -> dict:
+               get_plant: Callable, most: Optional[int] = None) -> dict:
     """Clear the band of plants that do not fit, then plant it with repeated
-    drifts of the pool's first one or two showy plants that do (``keep``
-    says whether a seat is open ground). Returns ``{"removed", "added",
-    "names"}``."""
+    :meth:`Band.drifts` of its :func:`chosen` plants, about ``most`` of them.
+    What stands where one goes makes room for it (V5.25: an edge was planted
+    over what the plan had there already, two plants 4 cm apart), unless it is
+    of that kind or the last of its own: then it is the edge's plant there.
+    Returns ``{"removed", "added", "names"}``."""
     from src.project_store import ProjectStore
     if band.poly is None or band.poly.is_empty:
         return {"removed": 0, "added": 0, "names": []}
     store = ProjectStore(project.as_dict())
-    out = [(p["plant_id"], p["lat"], p["lng"]) for p in store.placed_plants
-           if band.contains(p["lat"], p["lng"])
-           and not fits(get_plant(p["plant_id"]) or {})]
-    store.remove_plants_batch(out)
-    low = _showy_first([r for r in pool if fits(r)])[:2]
-    added = 0
-    if low:
-        for i, (lat, lng) in enumerate(band.seats()):
-            if not keep(lat, lng):
+    left, here, out = Counter(), [], []
+    for p in store.placed_plants:
+        if not band.contains(p["lat"], p["lng"]):
+            left[p["plant_id"]] += 1
+        elif not fits(get_plant(p["plant_id"]) or {}):
+            out.append(p)
+        else:
+            left[p["plant_id"]] += 1
+            here.append((*band.proj.to_xy(p["lat"], p["lng"]), p))
+    low, edge = chosen(pool), []
+    for i, drift in enumerate(band.drifts(most) if low else []):
+        pid = low[i % len(low)]["id"]
+        for lat, lng in drift:
+            x, y = band.proj.to_xy(lat, lng)
+            near = [q for q in here if math.hypot(q[0] - x, q[1] - y) < CLEAR_M]
+            if any(q["plant_id"] == pid or left[q["plant_id"]] < 2
+                   for _x, _y, q in near):
                 continue
-            row = low[(i // DRIFT) % len(low)]
-            project.place_plant(row["id"], lat, lng, quantity=1)
-            added += 1
-    return {"removed": len(out), "added": added,
+            for q in near:
+                here.remove(q)
+                out.append(q[2])
+                left[q[2]["plant_id"]] -= 1
+            edge.append((pid, lat, lng))
+    store.remove_plants_batch([(p["plant_id"], p["lat"], p["lng"])
+                               for p in out])
+    for pid, lat, lng in edge:
+        project.place_plant(pid, lat, lng, quantity=1)
+    return {"removed": len(out), "added": len(edge),
             "names": [r.get("common_name") or "" for r in low]}
 
 

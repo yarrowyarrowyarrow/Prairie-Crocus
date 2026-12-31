@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower reference photos</title>
+<meta name="claude:search" content="A picking tool for the reference photographs each native plant's 3D model is drawn from. For each plant it shows the model as it is drawn now beside open-licensed photographs, and you mark which show its flower, cluster, fruit, leaf, bark and whole shape, pick its colours from the photographs, say what looks wrong and star your favourites. It starts with the plants most likely to be planted, and can show every native. Picks are saved as you go. A photo reference picker, a plant model review sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* A herbarium sheet's cool paper, the crocus's own violet for what is picked.
+     Layout: a list of plants at the left, one plant's sheet at the right. */
+  --paper: #f2f4f0;
+  --card: #ffffff;
+  --ink: #1b2320;
+  --muted: #5a6661;
+  --line: #d5dbd4;
+  --accent: #5b3f96;
+  --accent-ink: #ffffff;
+  --accent-soft: #ebe5f6;
+  --good: #2c6e49;
+  --warn: #9a5b12;
+  --frame: #171d1a;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #141917; --card: #1d2421; --ink: #e8ede8; --muted: #9aa8a1; --line: #303a35;
+    --accent: #b39ae4; --accent-ink: #1a1228; --accent-soft: #2e2745; --good: #7cc79b;
+    --warn: #e0a85c; --frame: #0d1110;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #141917; --card: #1d2421; --ink: #e8ede8; --muted: #9aa8a1; --line: #303a35;
+  --accent: #b39ae4; --accent-ink: #1a1228; --accent-soft: #2e2745; --good: #7cc79b;
+  --warn: #e0a85c; --frame: #0d1110;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--body); display: flex; flex-direction: column; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+header.top h1 { font: 600 22px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.progress { display: flex; align-items: center; gap: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { width: 140px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--good); }
+.status { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.status.saved .dot { background: var(--good); }
+.status.problem .dot { background: var(--warn); }
+.status.problem { color: var(--warn); }
+.ghost { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; min-height: 32px; }
+.ghost:hover { border-color: var(--accent); }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); }
+nav.list { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--card); }
+.filters { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+.filters input, .filters select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); min-height: 34px; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 6px; min-height: 32px; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#plants { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; }
+#plants button { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; width: 100%; text-align: left; border: 0; background: none; padding: 7px 12px; min-height: 36px; }
+#plants button:hover { background: var(--paper); }
+#plants button[aria-current="true"] { background: var(--accent-soft); }
+#plants .tick { color: var(--good); font-weight: 600; }
+#plants .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#plants .score { font-size: 12px; color: var(--muted); }
+section.sheet { overflow-y: auto; padding: 18px 20px 60px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; }
+.head h2 { font: 600 28px/1.1 var(--display); margin: 0; text-wrap: balance; }
+.head .sci { font: italic 400 19px var(--display); color: var(--muted); }
+.why { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.head .kind { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.recorded { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.recorded span { font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.recorded b { font-weight: 500; color: var(--muted); margin-right: 4px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -1px; margin-right: 4px; }
+.read { color: var(--muted); font-size: 14px; max-width: 78ch; margin: 8px 0 0; }
+.read b { color: var(--ink); font-weight: 500; }
+h3 { font: 600 13px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 24px 0 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+figure.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.cell { aspect-ratio: 1; background-color: var(--frame); background-repeat: no-repeat; border: 0; padding: 0; width: 100%; display: block; }
+figure.model .cell { cursor: zoom-in; }
+figcaption { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.roles { display: flex; flex-wrap: wrap; gap: 5px; }
+.roles button { flex: 1 1 auto; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 4px 6px; min-height: 30px; font-size: 13px; white-space: nowrap; }
+.roles button.more { flex: 0 0 auto; color: var(--muted); }
+.roles button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+.credit { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.credit a { color: inherit; }
+.model-note { font-size: 13px; color: var(--muted); padding: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; min-height: 32px; }
+.chips button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+textarea { width: 100%; max-width: 78ch; min-height: 76px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 9px 16px; min-height: 40px; font-weight: 500; }
+.hint { color: var(--muted); font-size: 13px; max-width: 78ch; }
+dialog { border: 0; padding: 0; background: var(--frame); color: #e8ede8; max-width: min(94vw, 900px); width: 100%; border-radius: 10px; }
+dialog::backdrop { background: rgba(0, 0, 0, .7); }
+#big { width: min(100%, 70vh); aspect-ratio: 1; margin: 0 auto; background-repeat: no-repeat; background-color: var(--frame); }
+#big.aim { cursor: crosshair; }
+.have { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 2px; }
+.have span { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--card); }
+.have span.got { border-color: var(--good); color: var(--good); }
+.have span.need { border-style: dashed; color: var(--muted); }
+.star { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 12px; min-height: 32px; }
+.star[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.swatches button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 4px 10px 4px 5px; min-height: 34px; font-size: 13px; }
+.swatches button i { width: 22px; height: 22px; border-radius: 5px; border: 1px dashed var(--muted); display: inline-block; }
+.swatches button.set i { border-style: solid; border-color: var(--line); }
+.swatches button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.dlg-bar .swatches button { background: #232b27; border-color: #3a4640; color: #e8ede8; }
+.dlg-bar .swatches button[aria-pressed="true"] { border-color: #b39ae4; box-shadow: 0 0 0 2px #b39ae4; }
+.rec { margin: 10px 0 4px; }
+.rec summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.asks { padding: 18px 18px 4px; max-height: 72vh; overflow-y: auto; background: var(--card); color: var(--ink); }
+.asks h4 { font: 600 16px/1.3 var(--body); margin: 18px 0 4px; max-width: 70ch; }
+.asks h4:first-child { margin-top: 0; }
+.asks p { margin: 0 0 8px; color: var(--muted); font-size: 14px; max-width: 70ch; }
+#asksdlg { max-width: min(94vw, 760px); background: var(--card); }
+#asksdlg .dlg-bar { background: var(--frame); }
+.dlg-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; }
+.dlg-bar .roles { flex: 1; min-width: 220px; }
+.dlg-bar .roles button { background: #232b27; border-color: #3a4640; color: #e8ede8; }
+.dlg-bar .roles button[aria-pressed="true"] { background: #b39ae4; color: #1a1228; border-color: #b39ae4; }
+.dlg-bar .ghost { border-color: #3a4640; color: #e8ede8; }
+#copybox { width: 100%; height: 40vh; background: #101412; color: #dfe; border: 0; padding: 10px; font: 12px ui-monospace, monospace; }
+.empty { padding: 30px 12px; color: var(--muted); }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+  nav.list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 38vh; }
+  .status { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Flower reference photos</h1>
+  <div class="progress"><span id="count">0 of 0 plants done</span><span class="bar" aria-hidden="true"><i id="barfill"></i></span></div>
+  <button class="ghost" id="asks" type="button">Five questions, once</button>
+  <div class="status" id="status" role="status"><span class="dot"></span><span id="statustext">Loading…</span>
+    <button class="ghost" id="copyall" type="button">Copy all my picks</button></div>
+</header>
+<main>
+  <nav class="list" aria-label="Plants">
+    <div class="filters">
+      <input id="search" type="search" placeholder="Find a plant" aria-label="Find a plant">
+      <div class="seg" role="group" aria-label="Which plants">
+        <button type="button" data-show="todo" aria-pressed="true">To do</button>
+        <button type="button" data-show="done" aria-pressed="false">Done</button>
+        <button type="button" data-show="all" aria-pressed="false">All</button>
+      </div>
+      <select id="focus" aria-label="Which plants to show">
+        <option value="most">Most likely planted</option>
+        <option value="some">Most and sometimes planted</option>
+        <option value="all">Every native</option>
+      </select>
+      <select id="order" aria-label="Order">
+        <option value="planted">Most likely planted first</option>
+        <option value="score">Weakest model first</option>
+        <option value="name">A to Z</option>
+        <option value="type">By kind of plant</option>
+      </select>
+    </div>
+    <ul id="plants"></ul>
+  </nav>
+  <section class="sheet" id="sheet" aria-live="polite"><p class="empty">Loading the plants…</p></section>
+</main>
+
+<dialog id="zoom" aria-label="A photograph, larger">
+  <div id="big"></div>
+  <div class="dlg-bar" id="zoomcolours"></div>
+  <div class="dlg-bar">
+    <div class="roles" id="zoomroles"></div>
+    <span class="credit" id="zoomcredit"></span>
+    <button class="ghost" id="zprev" type="button">Previous</button>
+    <button class="ghost" id="znext" type="button">Next</button>
+    <button class="ghost" id="zclose" type="button">Close</button>
+  </div>
+</dialog>
+<dialog id="asksdlg" aria-label="Five questions, once">
+  <div class="asks" id="asksbody"></div>
+  <div class="dlg-bar"><span class="credit">Answer any you can; each saves when you press it. You can change an answer later.</span>
+    <button class="ghost" id="asksclose" type="button">Close</button></div>
+</dialog>
+<dialog id="copydlg" aria-label="Your picks, as text">
+  <div class="dlg-bar"><span>Your picks, as text. Select all and copy, or use the button, then paste it into a message.</span>
+    <button class="ghost" id="copydo" type="button">Copy</button><button class="ghost" id="copyclose" type="button">Close</button></div>
+  <textarea id="copybox" readonly></textarea>
+</dialog>
+
+<script>
+// The page a person picks each plant's reference photographs on. Built by
+// tools/flower_refs/build.py (Prairie Crocus, V4.35; every part of every
+// native in one pass, V4.36): plants.json and one sheet of pictures a plant
+// under p/. Picks are one document a plant in the artifact's database
+// (picks/<plant id>), which a session reads back; the five questions asked
+// once are answers/decisions. Where the database is not available everything
+// stays in this browser, and "Copy all my picks" hands it over as text.
+//
+// A plant's id and a part's key are what the picks are saved under: neither
+// may change, and what was saved before a part existed must still load.
+
+// Every part a photograph can be a reference for; a plant has some of them
+// (plants.json `parts`, with its own words for each).
+const PART_KEYS = ['flower', 'side', 'cluster', 'fruit', 'leaf', 'bark', 'plant', 'winter'];
+// Which parts are offered under a photograph, by the kind of photograph it
+// was fetched as. "More" offers the rest.
+const GROUP_PARTS = { flower: ['flower', 'side', 'cluster', 'plant'], chosen: ['flower', 'side', 'cluster', 'plant'],
+  now: ['flower', 'cluster', 'plant'], fruit: ['fruit', 'cluster', 'leaf'], plant: ['leaf', 'plant', 'bark'],
+  winter: ['winter', 'bark', 'fruit'] };
+const GROUP_WORDS = { flower: 'In flower', chosen: 'From its iNaturalist page', now: "The app's own photograph",
+  fruit: 'In fruit or seed', plant: 'Leaves and the whole plant', winter: 'In winter' };
+// What can be most wrong, by the part it is about; a plant is offered the
+// ones its parts allow.
+const WRONG = [['colour', 'Flower colour', 'flower'], ['petals', 'Petal shape', 'flower'], ['size', 'Flower size', 'flower'],
+  ['centre', 'The centre', 'flower'], ['count', 'How many flowers', 'cluster'], ['cluster', 'How they are held', 'cluster'],
+  ['place', 'Where they sit', 'cluster'], ['fruit', 'Fruit or seed', 'fruit'], ['leaves', 'The leaves', 'leaf'],
+  ['bark', 'Bark or stems', 'bark'], ['habit', 'The whole shape', 'plant'], ['right', 'It looks right', '']];
+// A grass, a sedge or a rush has no petals to be wrong: the same keys, its own words.
+const WRONG_GRAM = [['cluster', 'The seed head', 'cluster'], ['colour', 'Its colour', ''], ['leaves', 'The blades', 'leaf'],
+  ['habit', 'The whole shape', 'plant'], ['right', 'It looks right', '']];
+// The colours that can be picked off a photograph, by the part each is of.
+const COLOURS = [['tip', 'Petal, at its tip', 'flower'], ['base', 'Petal, at its base', 'flower'], ['centre', 'Centre', 'flower'],
+  ['head', 'Seed head', 'cluster'], ['fruit', 'Fruit', 'fruit'], ['leaf', 'Leaf', 'leaf'], ['bark', 'Bark', 'bark']];
+const RECORD_WORDS = { flower_arch: 'held as', petal_count: 'petals', petal_shape: 'petal', flower_symmetry: 'symmetry',
+  flower_color: 'colour', flower_center_color: 'centre', flower_diameter_cm: 'across (cm)', florets_per_head: 'flowers a cluster',
+  bloom_period: 'in flower', inflorescence_form: 'head', head_length_cm: 'head long (cm)', head_color: 'head colour',
+  head_attitude: 'head held', fruit_form: 'fruit', fruit_color: 'fruit colour', fruit_period: 'in fruit',
+  leaf_shape: 'leaf', leaf_size_cm: 'leaf long (cm)', leaf_color: 'leaf colour', fall_color: 'in fall',
+  bark_texture: 'bark', bark_color: 'bark colour', mature_height_m: 'tall (m)' };
+// Asked once, for every plant. The keys are saved: add, never rename.
+const ASKS = [
+  ['draw', 'May the catalogue record more of how a flower is drawn?',
+   'A petal\u2019s colour at its base and at its tip, its markings, and later about ten more characters (drooping rays, a tube, a spur). These are for drawing only: the flower colour the app filters by stays as it is.',
+   [['yes', 'Yes'], ['colours', 'Colours only, for now'], ['no', 'No']]],
+  ['fruit', 'May fruit and seed be drawn for more plants, from what you pick here?',
+   'Fruit is drawn today only for the 37 natives with a fleshy fruit recorded (a berry, a hip, a cherry). About 115 more have a fruit season and nothing drawn: a few have berries nobody recorded (wild sarsaparilla, fairy bells, water arum), and most go to seed (a goldenrod\u2019s fluff, prairie smoke\u2019s plumes, a grass\u2019s head). Yes records a colour for the missed berries and a seed colour for the rest, for drawing only.',
+   [['yes', 'Yes'], ['show', 'Show me each first'], ['no', 'No']]],
+  ['texture', 'May a petal\u2019s texture be cut from a photograph and shipped in the app?',
+   'It is what carries the veins and blotches no rule can state. Every photograph here is CC0, CC BY or CC BY-SA; CC BY asks for a credit, and CC BY-SA also that what is made from it is shared alike.',
+   [['cc0', 'CC0 only'], ['ccby', 'CC0 and CC BY'], ['all', 'All three'], ['none', 'No photographs as texture']]],
+  ['credit', 'Where should a photograph\u2019s credit show?', '',
+   [['page', 'On the plant\u2019s page'], ['credits', 'In the app\u2019s credits'], ['both', 'Both']]],
+  ['focus', 'In the Fly view, one flower sharp and the garden behind it soft?',
+   'It is the strongest mark of a real photograph, and it costs speed. It would step down by itself on a slow laptop.',
+   [['try', 'Try it, I will measure'], ['no', 'Not now']]],
+];
+const LS = 'flower-refs-picks-v1', LS_ASKS = 'flower-refs-asks-v1';
+
+const S = { plants: [], byId: {}, picks: {}, current: null, show: 'todo', order: 'planted', focus: 'most', q: '', db: null, timers: {}, zoom: -1,
+            loaded: null, isLoaded: null, more: {}, aim: '', asks: {}, sheets: {} };
+S.loaded = new Promise((r) => { S.isLoaded = r; });
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, kids) => {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    if (k === 'text') e.textContent = props[k];
+    else if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else e.setAttribute(k, props[k]);
+  }
+  for (const c of kids || []) if (c) e.appendChild(c);
+  return e;
+};
+
+function setStatus(kind, text) {
+  $('status').className = 'status ' + kind;
+  $('statustext').textContent = text;
+}
+
+// ── a plant's picks ─────────────────────────────────────────────────────────
+// {<part>: [photo ids], wrong: [...], colours: {<key>: {hex, photo, cx, cy}}, star, note, done}
+function blank(p) {
+  const pk = { wrong: [], colours: {}, star: false, note: '', done: false, touched: false };
+  for (const k of PART_KEYS) pk[k] = [];
+  // An earlier reading's choices, offered and not saved until something
+  // changes: at most two a part, since every one offered is one to check.
+  for (const ph of p.photos) for (const k of ph.suggested || []) if (pk[k] && pk[k].length < 2) pk[k].push(ph.id);
+  return pk;
+}
+function picksOf(id) {
+  if (!S.picks[id]) S.picks[id] = blank(S.byId[id]);
+  return S.picks[id];
+}
+function countOf(pk) { return new Set(PART_KEYS.flatMap((k) => pk[k] || [])).size; }
+function docOf(id) {
+  const p = S.byId[id], pk = picksOf(id), d = { sci: p.sci, common: p.common };
+  for (const k of PART_KEYS) d[k] = (pk[k] || []).slice();
+  d.wrong = pk.wrong.slice(); d.colours = JSON.parse(JSON.stringify(pk.colours || {}));
+  d.star = !!pk.star; d.note = pk.note; d.done = !!pk.done; d.at = new Date().toISOString();
+  return d;
+}
+function fromDoc(d) {
+  const arr = (v) => Array.isArray(v) ? v.map(String) : [];
+  const pk = { wrong: arr(d.wrong), colours: {}, star: !!d.star, note: typeof d.note === 'string' ? d.note : '',
+               done: !!d.done, touched: true };
+  // What was saved before a part existed has no list for it: an empty one.
+  for (const k of PART_KEYS) pk[k] = arr(d[k]);
+  if (d.colours && typeof d.colours === 'object') {
+    for (const k in d.colours) {
+      const c = d.colours[k];
+      if (c && /^#[0-9a-f]{6}$/i.test(String(c.hex))) pk.colours[k] = { hex: String(c.hex), photo: String(c.photo || ''), cx: +c.cx || 0, cy: +c.cy || 0 };
+    }
+  }
+  return pk;
+}
+
+function local(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; }
+}
+function keepLocal(id) {
+  try { const all = local(LS); all[id] = docOf(id); localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { /* no storage */ }
+}
+
+// One write at a time a plant, a moment after the last change.
+function changed(id) {
+  const pk = picksOf(id);
+  pk.touched = true;
+  keepLocal(id);
+  clearTimeout(S.timers[id]);
+  setStatus('', 'Saving…');
+  S.timers[id] = setTimeout(() => save(id), 700);
+  drawList(); drawProgress();
+}
+async function save(id) {
+  // Nothing is written before the saved picks have answered: a write
+  // replaces the whole document, and what is stored may be more than this
+  // browser knows of.
+  await S.loaded;
+  S.timers[id] = null;
+  if (!S.db) { setStatus('problem', 'Kept in this browser only. Use "Copy all my picks" to hand them over.'); return; }
+  try {
+    await S.db.doc('picks/' + id).set(docOf(id));
+    setStatus('saved', 'Saved');
+  } catch (e) {
+    setStatus('problem', 'Not saved (' + String(e && e.message || e).slice(0, 80) + '). Kept in this browser; use "Copy all my picks".');
+  }
+}
+
+// ── the list ────────────────────────────────────────────────────────────────
+// How likely a plant is to be planted in the region (V4.46, F390; likely.py):
+// its group, most 2, sometimes 1, rarely 0, and its share of the test plans.
+const TIER = { most: 2, some: 1, rare: 0 };
+const TIER_WORDS = { most: 'Most likely planted', some: 'Sometimes planted', rare: 'Rarely planted' };
+function tierOf(p) { return TIER[(p.planted || {}).tier] || 0; }
+function shareOf(p) { return (p.planted || {}).share || 0; }
+function inFocus(p, focus) { return focus === 'all' || tierOf(p) >= (focus === 'most' ? 2 : 1); }
+function drawFocus() {
+  for (const o of $('focus').options) {
+    const n = S.plants.filter((p) => inFocus(p, o.value)).length;
+    o.textContent = o.textContent.replace(/ \(\d+\)$/, '') + ' (' + n + ')';
+  }
+}
+function listed() {
+  const q = S.q.trim().toLowerCase();
+  let rows = S.plants.filter((p) => {
+    const pk = S.picks[p.id], done = !!(pk && pk.done);
+    if (S.show === 'todo' && done) return false;
+    if (S.show === 'done' && !done) return false;
+    if (!inFocus(p, S.focus)) return false;
+    return !q || (p.common + ' ' + p.sci).toLowerCase().includes(q);
+  });
+  const by = { planted: (a, b) => tierOf(b) - tierOf(a) || shareOf(b) - shareOf(a) || a.common.localeCompare(b.common),
+               name: (a, b) => a.common.localeCompare(b.common),
+               type: (a, b) => (a.type || '').localeCompare(b.type || '') || a.common.localeCompare(b.common),
+               score: (a, b) => (a.score == null ? 99 : a.score) - (b.score == null ? 99 : b.score) || a.common.localeCompare(b.common) };
+  return rows.sort(by[S.order] || by.score);
+}
+function drawList() {
+  const ul = $('plants'), rows = listed();
+  ul.textContent = '';
+  if (!rows.length) { ul.appendChild(el('li', { class: 'empty', text: S.show === 'todo' ? (S.focus === 'all' ? 'Nothing left to do here.' : 'Nothing left to do among these. Show more plants above to go on.') : 'No plant matches.' })); return; }
+  for (const p of rows) {
+    const pk = S.picks[p.id], n = pk && pk.touched ? countOf(pk) : 0;
+    const b = el('button', { type: 'button', 'aria-current': String(p.id === S.current), onclick: () => open(p.id) }, [
+      el('span', { class: 'tick', text: pk && pk.done ? '✓' : (pk && pk.star ? '★' : '') }),
+      el('span', {}, [el('span', { text: p.common }), el('span', { class: 'score', text: p.score == null ? '' : '  ' + p.score + '/10' })]),
+      el('span', { class: 'n', text: n ? n + ' picked' : '' })]);
+    ul.appendChild(el('li', {}, [b]));
+  }
+}
+function drawProgress() {
+  const done = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].done).length;
+  const stars = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].star).length;
+  const mine = S.plants.filter((p) => inFocus(p, S.focus)), mineDone = mine.filter((p) => S.picks[p.id] && S.picks[p.id].done).length;
+  const what = S.focus === 'all' ? '' : (S.focus === 'most' ? ' most likely planted' : ' most and sometimes planted');
+  $('count').textContent = mineDone + ' of ' + mine.length + what + ' plants done' + (S.focus === 'all' ? '' : ' (' + done + ' of ' + S.plants.length + ' in all)') + (stars ? ' · ' + stars + ' favourite' + (stars === 1 ? '' : 's') : '');
+  $('barfill').style.width = (mine.length ? 100 * mineDone / mine.length : 0) + '%';
+  const answered = ASKS.filter(([k]) => S.asks[k]).length;
+  $('asks').textContent = answered === ASKS.length ? 'Five questions: answered' : 'Five questions, once (' + answered + ' of ' + ASKS.length + ')';
+}
+
+// ── one plant's sheet ───────────────────────────────────────────────────────
+function cellStyle(node, p, index) {
+  const cols = p.sheet.cols, rows = p.sheet.rows, c = index % cols, r = Math.floor(index / cols);
+  node.style.backgroundImage = 'url("p/' + p.id + '.jpg")';
+  node.style.backgroundSize = (cols * 100) + '% ' + (rows * 100) + '%';
+  node.style.backgroundPosition = (cols > 1 ? c / (cols - 1) * 100 : 0) + '% ' + (rows > 1 ? r / (rows - 1) * 100 : 0) + '%';
+}
+const wordsOf = (p, key) => (p.parts.find((q) => q[0] === key) || [key, key])[1];
+const hasPart = (p, key) => p.parts.some((q) => q[0] === key);
+
+// The parts offered under a photograph: the likely ones for its kind, any it
+// is already marked for, and the rest behind "More".
+function roleButtons(p, ph, after, all) {
+  const pk = picksOf(p.id), box = el('div', { class: 'roles', role: 'group', 'aria-label': 'What this photograph is a reference for' });
+  const mine = p.parts.map((q) => q[0]);
+  const likely = (GROUP_PARTS[ph.group] || []).filter((k) => mine.includes(k));
+  const open = all || S.more[p.id + ':' + ph.id];
+  const show = mine.filter((k) => open || likely.includes(k) || (pk[k] || []).includes(ph.id));
+  for (const key of show) {
+    box.appendChild(el('button', { type: 'button', 'aria-pressed': String(pk[key].includes(ph.id)), text: wordsOf(p, key), onclick: () => {
+      const i = pk[key].indexOf(ph.id);
+      if (i >= 0) pk[key].splice(i, 1); else pk[key].push(ph.id);
+      changed(p.id); after();
+    } }));
+  }
+  if (!open && show.length < mine.length) {
+    box.appendChild(el('button', { type: 'button', class: 'more', text: 'More', 'aria-label': 'More parts this photograph could show',
+      onclick: () => { S.more[p.id + ':' + ph.id] = true; after(); } }));
+  }
+  return box;
+}
+function creditLine(ph) {
+  const span = el('span', { class: 'credit' });
+  // The licence, unless the credit already names it.
+  const named = /\bCC\b|no rights reserved/i.test(ph.credit || '');
+  span.appendChild(document.createTextNode([ph.credit, named ? '' : (ph.licence || '').toUpperCase(), ph.place, ph.taken].filter(Boolean).join(' · ') + ' '));
+  if (ph.obs && /^\d+$/.test(String(ph.obs))) {
+    span.appendChild(el('a', { href: 'https://www.inaturalist.org/observations/' + ph.obs, target: '_blank', rel: 'noopener', text: 'Full size on iNaturalist' }));
+  }
+  return span;
+}
+// The colours this plant can have picked off its photographs.
+// A seed head's colour is a grass's, sedge's or rush's; a wildflower's cluster is its flowers.
+function coloursOf(p) { return COLOURS.filter(([key, , part]) => hasPart(p, part) && (key !== 'head' || p.kind === 'gram')); }
+function swatches(p, after) {
+  const pk = picksOf(p.id), box = el('div', { class: 'swatches', role: 'group', 'aria-label': 'Colours picked from the photographs' });
+  for (const [key, words] of coloursOf(p)) {
+    const c = pk.colours[key], chip = el('i');
+    if (c) chip.style.background = c.hex;
+    box.appendChild(el('button', { type: 'button', class: c ? 'set' : '', 'aria-pressed': String(S.aim === key),
+      title: c ? c.hex + ' (press to pick it again)' : 'Press, then click the spot in a photograph', onclick: () => {
+        S.aim = S.aim === key ? '' : key; after();
+      } }, [chip, document.createTextNode(words + (c ? ' ' + c.hex : ''))]));
+  }
+  return box;
+}
+function open(id) {
+  if (!S.byId[id]) return;
+  S.current = id; S.aim = '';
+  if (location.hash !== '#' + id.replace(/_/g, '-')) { try { history.replaceState(null, '', '#' + id.replace(/_/g, '-')); } catch (e) { /* sandbox */ } }
+  drawList(); drawSheet();
+  $('sheet').scrollTop = 0;
+}
+function drawSheet() {
+  const p = S.byId[S.current], sheet = $('sheet'), keepTop = sheet.scrollTop;
+  sheet.textContent = '';
+  if (!p) { sheet.appendChild(el('p', { class: 'empty', text: 'Choose a plant at the left.' })); return; }
+  const pk = picksOf(p.id), redraw = () => drawSheet();
+  const why = (p.planted || {}).why || [];
+  sheet.appendChild(el('div', { class: 'head' }, [el('h2', { text: p.common }), el('span', { class: 'sci', text: p.sci }), el('span', { class: 'kind', text: p.type || '' }),
+    el('button', { class: 'star', type: 'button', 'aria-pressed': String(!!pk.star), text: pk.star ? '★ A favourite' : '☆ A favourite',
+      title: 'Star about thirty: those get a flower made by hand.', onclick: () => { pk.star = !pk.star; changed(p.id); redraw(); } })]));
+  sheet.appendChild(el('p', { class: 'why', text: (TIER_WORDS[(p.planted || {}).tier] || 'Rarely planted') + (why.length ? ': ' + why.join(' · ') : ': nothing says it is sold here, and Plan My Yard does not place it') }));
+  // What is chosen so far, part by part: the plant's own checklist.
+  const have = el('div', { class: 'have', 'aria-label': 'References chosen so far' });
+  for (const [key, words] of p.parts) {
+    const n = (pk[key] || []).length;
+    have.appendChild(el('span', { class: n ? 'got' : 'need', text: words + (n ? ' ✓' + (n > 1 ? ' ' + n : '') : ': none yet') }));
+  }
+  sheet.appendChild(have);
+  const rec = el('details', { class: 'rec' }, [el('summary', { text: 'What the catalogue records, and the last reading of its model' + (p.score == null ? '' : ' (' + p.score + ' of 10)') })]);
+  for (const [part, fields] of p.recorded || []) {
+    const line = el('div', { class: 'recorded' });
+    for (const k in fields) {
+      const v = fields[k], item = el('span', {}, [el('b', { text: RECORD_WORDS[k] || k })]);
+      if (/^#[0-9a-f]{6}$/i.test(String(v))) { const sw = el('i', { class: 'sw' }); sw.style.background = v; item.appendChild(sw); }
+      item.appendChild(document.createTextNode(String(v)));
+      line.appendChild(item);
+    }
+    rec.appendChild(line);
+  }
+  if (p.read) rec.appendChild(el('p', { class: 'read', text: p.read }));
+  sheet.appendChild(rec);
+
+  const models = p.sheet.models || [];
+  sheet.appendChild(el('h3', { text: 'The model as it is drawn now' }));
+  if (models.length) {
+    const g = el('div', { class: 'grid' });
+    models.forEach((words, i) => {
+      const cell = el('button', { class: 'cell', type: 'button', 'aria-label': 'The 3D model, larger', onclick: () => zoomTo(i) });
+      cellStyle(cell, p, i);
+      g.appendChild(el('figure', { class: 'model' }, [cell, el('div', { class: 'model-note', text: words })]));
+    });
+    sheet.appendChild(g);
+  } else sheet.appendChild(el('p', { class: 'hint', text: 'No picture of this model was drawn for this page.' }));
+
+  let lastGroup = '', grid = null;
+  p.photos.forEach((ph, j) => {
+    if (ph.group !== lastGroup) {
+      lastGroup = ph.group;
+      sheet.appendChild(el('h3', { text: GROUP_WORDS[ph.group] || ph.group }));
+      grid = el('div', { class: 'grid' }); sheet.appendChild(grid);
+    }
+    const index = models.length + j;
+    const cell = el('button', { class: 'cell', type: 'button', 'aria-label': 'This photograph, larger', onclick: () => zoomTo(index) });
+    cellStyle(cell, p, index);
+    const picked = PART_KEYS.some((k) => (pk[k] || []).includes(ph.id));
+    grid.appendChild(el('figure', { class: picked ? 'picked' : '' }, [cell, el('figcaption', {}, [roleButtons(p, ph, redraw), creditLine(ph)])]));
+  });
+  if (!p.photos.length) sheet.appendChild(el('p', { class: 'hint', text: 'No open-licensed photograph was found for this plant.' }));
+
+  if (coloursOf(p).length) {
+    sheet.appendChild(el('h3', { text: 'Its colours, from the photographs (if you like)' }));
+    sheet.appendChild(swatches(p, redraw));
+    sheet.appendChild(el('p', { class: 'hint', text: S.aim
+      ? 'Now click a photograph to make it large, then click the spot that is that colour.'
+      : 'Press a colour, open a photograph, and click the spot. Three clicks give a petal its tip, its base and its centre.' }));
+  }
+  sheet.appendChild(el('h3', { text: 'What is most wrong with the model' }));
+  const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'What is most wrong with the model' });
+  for (const [key, words, part] of (p.kind === 'gram' ? WRONG_GRAM : WRONG)) {
+    if (part && !hasPart(p, part)) continue;
+    chips.appendChild(el('button', { type: 'button', 'aria-pressed': String(pk.wrong.includes(key)), text: words, onclick: () => {
+      const i = pk.wrong.indexOf(key);
+      if (i >= 0) pk.wrong.splice(i, 1); else pk.wrong.push(key);
+      changed(p.id); redraw();
+    } }));
+  }
+  sheet.appendChild(chips);
+  sheet.appendChild(el('h3', { text: 'What the photographs show that the model lacks' }));
+  const note = el('textarea', { id: 'note', 'aria-label': 'What the photographs show that the model lacks', placeholder: 'For example: the rays are yellow with a red base and three teeth at the tip; the hips are orange and stay all winter.' });
+  note.value = pk.note;
+  note.addEventListener('input', () => { pk.note = note.value; changed(p.id); });
+  sheet.appendChild(note);
+  const rows = listed(), at = rows.findIndex((r) => r.id === p.id), next = rows[at + 1] || rows.find((r) => r.id !== p.id);
+  sheet.appendChild(el('div', { class: 'actions' }, [
+    el('button', { class: 'primary', type: 'button', text: pk.done ? 'Done. Next plant' : 'These are right. Next plant', onclick: () => {
+      pk.done = true; changed(p.id);
+      if (next) open(next.id); else drawSheet();
+    } }),
+    pk.done ? el('button', { class: 'ghost', type: 'button', text: 'Not done after all', onclick: () => { pk.done = false; changed(p.id); drawSheet(); } }) : null,
+    next ? el('button', { class: 'ghost', type: 'button', text: 'Skip for now', onclick: () => open(next.id) }) : null]));
+  sheet.appendChild(el('p', { class: 'hint', text: 'Most plants arrive with photographs already marked, from an earlier reading. Unmark what is wrong, mark a better one where there is one, and go on. One good photograph for a part is enough; a part with no good photograph can stay empty.' }));
+  sheet.scrollTop = keepTop;
+}
+
+// ── a photograph, larger; and a colour taken off it ─────────────────────────
+function zoomTo(index) {
+  const p = S.byId[S.current];
+  if (!p) return;
+  const models = (p.sheet.models || []).length, n = models + p.photos.length;
+  S.zoom = (index + n) % n;
+  cellStyle($('big'), p, S.zoom);
+  const ph = p.photos[S.zoom - models], roles = $('zoomroles'), credit = $('zoomcredit'), cols = $('zoomcolours');
+  const again = () => { zoomTo(S.zoom); drawSheet(); };
+  roles.textContent = ''; credit.textContent = ''; cols.textContent = '';
+  if (ph) {
+    roles.appendChild(roleButtons(p, ph, again, true)); credit.appendChild(creditLine(ph));
+    if (coloursOf(p).length) {
+      cols.appendChild(swatches(p, again));
+      cols.appendChild(el('span', { class: 'credit', text: S.aim ? 'Click the spot in the photograph.' : 'To take a colour: press one, then click the spot.' }));
+    }
+  } else credit.textContent = 'The 3D model as it is drawn now: ' + ((p.sheet.models || [])[S.zoom] || '') + '.';
+  $('big').className = ph && S.aim ? 'aim' : '';
+  if (!$('zoom').open) $('zoom').showModal();
+}
+// A plant's sheet as pixels, to read a colour from.
+function sheetPixels(p) {
+  if (S.sheets[p.id]) return S.sheets[p.id];
+  S.sheets = {};                                   // one at a time: a sheet is large
+  S.sheets[p.id] = new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      g.drawImage(im, 0, 0);
+      resolve(g);
+    };
+    im.onerror = () => reject(new Error('the pictures did not load'));
+    im.src = 'p/' + p.id + '.jpg';
+  });
+  return S.sheets[p.id];
+}
+$('big').addEventListener('click', async (e) => {
+  const p = S.byId[S.current];
+  if (!p || !S.aim) return;
+  const models = (p.sheet.models || []).length, ph = p.photos[S.zoom - models];
+  if (!ph) return;
+  const box = $('big').getBoundingClientRect();
+  const cx = Math.min(0.999, Math.max(0, (e.clientX - box.left) / box.width));
+  const cy = Math.min(0.999, Math.max(0, (e.clientY - box.top) / box.height));
+  try {
+    const g = await sheetPixels(p), cell = g.canvas.width / p.sheet.cols;
+    const x = Math.round((S.zoom % p.sheet.cols + cx) * cell), y = Math.round((Math.floor(S.zoom / p.sheet.cols) + cy) * cell);
+    // The mean of a small patch, so one bright pixel is not the colour.
+    const d = g.getImageData(Math.max(0, x - 3), Math.max(0, y - 3), 7, 7).data;
+    let r = 0, gr = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; }
+    const k = d.length / 4, hex = '#' + [r / k, gr / k, b / k].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const pk = picksOf(p.id), list = coloursOf(p).map((c) => c[0]), was = S.aim;
+    pk.colours[was] = { hex, photo: ph.id, cx: +cx.toFixed(4), cy: +cy.toFixed(4) };
+    // On to the next colour of the same part not picked yet, so a petal's
+    // tip, base and centre are three clicks.
+    const part = (COLOURS.find((c) => c[0] === was) || [])[2];
+    const nextOne = list.slice(list.indexOf(was) + 1).find((key) => !pk.colours[key] && (COLOURS.find((c) => c[0] === key) || [])[2] === part);
+    S.aim = nextOne || '';
+    changed(p.id); zoomTo(S.zoom); drawSheet();
+  } catch (err) { setStatus('problem', 'That colour could not be read: ' + String(err && err.message || err).slice(0, 80)); }
+});
+$('zprev').addEventListener('click', () => zoomTo(S.zoom - 1));
+$('znext').addEventListener('click', () => zoomTo(S.zoom + 1));
+$('zclose').addEventListener('click', () => $('zoom').close());
+$('zoom').addEventListener('close', () => { if (S.aim) { S.aim = ''; drawSheet(); } });
+$('zoom').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); zoomTo(S.zoom - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); zoomTo(S.zoom + 1); }
+});
+
+// ── the questions asked once ────────────────────────────────────────────────
+function drawAsks() {
+  const body = $('asksbody');
+  body.textContent = '';
+  for (const [key, question, why, choices] of ASKS) {
+    body.appendChild(el('h4', { text: question }));
+    if (why) body.appendChild(el('p', { text: why }));
+    const chips = el('div', { class: 'chips', role: 'group', 'aria-label': question });
+    for (const [value, words] of choices) {
+      chips.appendChild(el('button', { type: 'button', 'aria-pressed': String(S.asks[key] === value), text: words, onclick: () => {
+        S.asks[key] = S.asks[key] === value ? '' : value;
+        saveAsks(); drawAsks(); drawProgress();
+      } }));
+    }
+    body.appendChild(chips);
+  }
+  body.appendChild(el('h4', { text: 'Anything to add to those answers' }));
+  const note = el('textarea', { id: 'asksnote', 'aria-label': 'Anything to add to those answers' });
+  note.value = S.asks.note || '';
+  note.addEventListener('input', () => { S.asks.note = note.value; clearTimeout(S.timers._asks); S.timers._asks = setTimeout(saveAsks, 800); });
+  body.appendChild(note);
+}
+async function saveAsks() {
+  try { localStorage.setItem(LS_ASKS, JSON.stringify(S.asks)); } catch (e) { /* no storage */ }
+  await S.loaded;
+  if (!S.db) return;
+  try {
+    await S.db.doc('answers/decisions').set(Object.assign({}, S.asks, { at: new Date().toISOString() }));
+    setStatus('saved', 'Saved');
+  } catch (e) { setStatus('problem', 'Your answers are kept in this browser; use "Copy all my picks".'); }
+}
+$('asks').addEventListener('click', () => { drawAsks(); $('asksdlg').showModal(); });
+$('asksclose').addEventListener('click', () => $('asksdlg').close());
+
+// ── handing the picks over as text ──────────────────────────────────────────
+function allPicks() {
+  const out = { answers: S.asks, picks: {} };
+  for (const p of S.plants) { const pk = S.picks[p.id]; if (pk && pk.touched) out.picks[p.id] = docOf(p.id); }
+  return out;
+}
+$('copyall').addEventListener('click', () => { $('copybox').value = JSON.stringify(allPicks(), null, 1); $('copydlg').showModal(); $('copybox').select(); });
+$('copyclose').addEventListener('click', () => $('copydlg').close());
+$('copydo').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('copybox').value); $('copydo').textContent = 'Copied'; }
+  catch (e) { $('copybox').select(); $('copydo').textContent = 'Select all, then copy'; }
+});
+addEventListener('claude:export', (e) => {
+  const rows = S.plants.filter((p) => S.picks[p.id] && S.picks[p.id].touched).map((p) => {
+    const d = docOf(p.id), row = { Plant: p.common, 'Scientific name': p.sci };
+    for (const [key, words] of p.parts) row[words] = d[key].join(' ');
+    row.Colours = Object.keys(d.colours).map((k) => k + ' ' + d.colours[k].hex).join(', ');
+    row['Likely planted'] = TIER_WORDS[(p.planted || {}).tier] || '';
+    row['Most wrong'] = d.wrong.join(', '); row.Note = d.note; row.Favourite = d.star ? 'yes' : ''; row.Done = d.done ? 'yes' : 'no';
+    return row;
+  });
+  try { e.detail.setRows('#plants', rows); } catch (err) { /* older host */ }
+});
+
+// ── filters ─────────────────────────────────────────────────────────────────
+$('search').addEventListener('input', (e) => { S.q = e.target.value; drawList(); });
+$('order').addEventListener('change', (e) => { S.order = e.target.value; drawList(); });
+$('focus').addEventListener('change', (e) => { S.focus = e.target.value; drawProgress(); drawList(); });
+for (const b of document.querySelectorAll('.seg button')) {
+  b.addEventListener('click', () => {
+    S.show = b.dataset.show;
+    for (const o of document.querySelectorAll('.seg button')) o.setAttribute('aria-pressed', String(o === b));
+    drawList();
+  });
+}
+addEventListener('hashchange', () => { const id = location.hash.slice(1).replace(/-/g, '_'); if (S.byId[id] && id !== S.current) open(id); });
+
+// ── start ───────────────────────────────────────────────────────────────────
+async function start(hot) {
+  let plants = [];
+  try { plants = await (await fetch('plants.json')).json(); }
+  catch (e) { $('sheet').textContent = 'The plants did not load: ' + String(e && e.message || e); setStatus('problem', 'The plants did not load'); return; }
+  S.plants = plants; S.byId = Object.fromEntries(plants.map((p) => [p.id, p]));
+  drawFocus();
+  // What this browser kept, until the saved picks answer.
+  const kept = local(LS);
+  for (const id in kept) if (S.byId[id]) S.picks[id] = fromDoc(kept[id]);
+  S.asks = local(LS_ASKS);
+  drawProgress();
+  const from = (hot && hot.plant) || location.hash.slice(1).replace(/-/g, '_');
+  open(S.byId[from] ? from : (listed()[0] || plants[0] || {}).id);
+  setStatus('', 'Looking for saved picks…');
+  let answered = false;
+  const giveUp = setTimeout(() => { if (!answered) setStatus('problem', 'Saved picks have not answered yet. What you pick is kept in this browser meanwhile.'); }, 10000);
+  try {
+    const db = self.claude && self.claude.use ? await self.claude.use('db') : null;
+    S.db = db;
+    if (!db) { answered = true; clearTimeout(giveUp); S.isLoaded(); setStatus('problem', 'Picks are kept in this browser only. Use "Copy all my picks" to hand them over.'); return; }
+    const [snap, asked] = await Promise.all([db.collection('picks').get(), db.doc('answers/decisions').get()]);
+    answered = true; clearTimeout(giveUp);
+    for (const d of snap.docs) {
+      const id = d.id, data = d.data();
+      // What is saved wins over this browser's copy, unless a change here is still waiting to be written.
+      if (S.byId[id] && data && !S.timers[id]) S.picks[id] = fromDoc(data);
+    }
+    if (asked.exists && !S.timers._asks) {
+      const a = asked.data() || {}; S.asks = {};
+      for (const [key] of ASKS) if (typeof a[key] === 'string') S.asks[key] = a[key];
+      if (typeof a.note === 'string') S.asks.note = a.note;
+    }
+    S.isLoaded();
+    drawList(); drawProgress();
+    if (!document.activeElement || document.activeElement.id !== 'note') drawSheet();
+    setStatus('saved', snap.docs.length ? 'Saved picks loaded' : 'Ready. Picks save as you go');
+  } catch (e) {
+    answered = true; clearTimeout(giveUp); S.db = null; S.isLoaded();
+    setStatus('problem', 'Saved picks could not be read (' + String(e && e.message || e).slice(0, 80) + '). Kept in this browser meanwhile.');
+  }
+}
+const hot = self.claude && self.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ plant: S.current }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>

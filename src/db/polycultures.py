@@ -839,7 +839,7 @@ def import_polyculture(data):
             break
 
     polyculture_id = create_polyculture(
-        data.get("name", "Imported Polyculture"),
+        data.get("name", "Imported community"),
         data.get("description", ""),
         center_plant_id,
         problem=data.get("problem") or None,
@@ -870,495 +870,23 @@ def import_polyculture(data):
     return polyculture_id, warnings
 
 
-# ── Alexander pattern-language text (F4) ────────────────────────────────────────────
-# Authored problem / context / forces / solution for each seeded community, keyed by
-# name. Kept separate from the spatial member layout in EXAMPLE_POLYCULTURES so the
-# editorial voice is easy to read and edit. The *measured* parts of each pattern
-# (site envelope, ecological forces, related patterns) are NOT stored here — they are
-# derived live from member data in src/pattern_language.py and appended at display
-# time, so they never drift as the catalogue grows.
-#
-#   problem  — the need / conflict the community resolves (Alexander's bold headline)
-#   context  — where & when to reach for it (the larger situation it serves)
-#   forces   — the competing considerations it balances
-#   solution — the instruction ("Therefore: …")
-_PATTERN_TEXT = {
-    # ── Fruit & nut tree guilds ──────────────────────────────────────────────
-    "Chokecherry Community": {
-        "problem": "A lone fruit tree on mown grass competes with turf for water "
-                   "and nutrients, feeds little wildlife, and leans on you for "
-                   "fertiliser and pest control.",
-        "context": "A sunny spot with room for a small tree, where you want fruit "
-                   "for the kitchen and a self-supporting guild rather than a "
-                   "specimen in a lawn.",
-        "forces": "The tree wants nutrients, pollination, and fewer pests; you want "
-                  "low maintenance and a harvest. Bare ground under a tree invites "
-                  "weeds, while the right companions feed the soil and the bees "
-                  "instead.",
-        "solution": "Therefore: plant the chokecherry at the centre and ring it with a "
-                    "working guild. Add a nutrient accumulator and nitrogen fixer to "
-                    "feed the soil, alliums and aromatic herbs to deter pests, a "
-                    "pollinator magnet for fruit set, and a living groundcover to "
-                    "hold moisture and shade out weeds.",
-    },
-    "Shade-Tolerant": {
-        "problem": "North-facing or partly shaded yards still want a fruit guild, "
-                   "but sun-loving prairie companions sulk and fail there.",
-        "context": "The same chokecherry guild, sited where buildings, fences, or taller "
-                   "trees cast shade for part of the day.",
-        "forces": "Fruit trees tolerate some shade, but most understory companions "
-                  "need full sun; choosing shade-adapted natives keeps the guild "
-                  "functioning where light is limited.",
-        "solution": "Therefore: keep the chokecherry but swap the understory for "
-                    "shade-tolerant natives: woodland-edge shrubs, shade-happy mint, "
-                    "and a creeping evergreen groundcover that thrives out of full sun.",
-    },
-    "Saskatoon Berry Community": {
-        "problem": "Saskatoon is the prairie's most reliable berry, but planted "
-                   "alone it asks for weeding and watering and gives nothing back to "
-                   "the soil.",
-        "context": "An open, prairie-adapted yard (Zone 2–4) where you want a tough, "
-                   "fruiting shrub guild that shrugs off cold and drought.",
-        "forces": "The shrub wants pollinators and fertile soil; you want fruit with "
-                  "little fuss. Prairie companions can fix nitrogen and draw bees "
-                  "without needing pampering.",
-        "solution": "Therefore: anchor with saskatoon and surround it with a "
-                    "nitrogen-fixing lupine, a nutrient-accumulating yarrow, an "
-                    "allium pest-deterrent, a pollinator forb, and a strawberry "
-                    "groundcover for a second, ground-level harvest.",
-    },
-    "Berry Focus": {
-        "problem": "When the goal is a serious berry harvest, ornamental companions "
-                   "earn their space only if they also produce.",
-        "context": "A saskatoon guild on a productive site where you are willing to "
-                   "trade a little pollinator flash for more fruit.",
-        "forces": "Every slot in a small guild is a choice; replacing flowers with "
-                  "fruiting shrubs raises yield but must not starve the bees that "
-                  "set that fruit.",
-        "solution": "Therefore: keep the nitrogen fixer and one pollinator, but fill "
-                    "the rest with extra berry shrubs (gooseberry, currant) for a "
-                    "layered, fruit-forward planting.",
-    },
-    "Pin Cherry Community": {
-        "problem": "Sour cherries set heavily on the prairies but draw aphids and "
-                   "borers, and a cherry in turf competes for everything it needs.",
-        "context": "A Zone 3–4 yard with room for a small fruit tree, where you want "
-                   "pie cherries and a guild that manages its own pests.",
-        "forces": "The tree needs pollination and protection; you want fruit without "
-                  "spraying. Aromatic and allium companions confuse pests while "
-                  "natives feed the soil and the bees.",
-        "solution": "Therefore: centre the cherry and ring it with chop-and-drop "
-                    "nettle, aphid-deterring chives and sage, a nitrogen-fixing "
-                    "clover, a bee-balm pollinator, and a weed-suppressing strawberry "
-                    "groundcover.",
-    },
-    "Native Understory": {
-        "problem": "Gardeners who want a strictly native planting need a cherry guild "
-                   "with no introduced companions.",
-        "context": "A pin cherry guild for purists restoring local biodiversity, "
-                   "or sites where only Alberta natives are wanted.",
-        "forces": "Native-only narrows the palette, but Alberta's prairie flora "
-                  "covers every guild role: nutrient accumulation, pest deterrence, "
-                  "nitrogen fixing, and pollination.",
-        "solution": "Therefore: keep the cherry and fill every support role with "
-                    "natives (yarrow, nodding onion, Canada milk vetch, and wild "
-                    "bergamot) for a guild that is functional and fully local.",
-    },
-    # ── Pollinator & wildflower communities ──────────────────────────────────
-    "Prairie Pollinator Garden": {
-        "problem": "A flowerbed that blooms all at once leaves pollinators hungry for "
-                   "the rest of the season.",
-        "context": "A sunny bed or border where you want colour and a continuous "
-                   "nectar supply built on aspen-parkland wildflowers.",
-        "forces": "Different bees and butterflies fly at different times; bloom has to "
-                  "be spread across spring, summer, and fall, and bees need bare ground "
-                  "and grass stems to overwinter, not bare mulch.",
-        "solution": "Therefore: choose species that hand the baton along the season: "
-                    "crocus first, bergamot and blanketflower in summer, goldenrod and "
-                    "aster into fall. Add a nitrogen-fixing clover, and leave a "
-                    "bunchgrass for nesting. Plant in clumps of 3–8.",
-    },
-    "Tall Prairie Meadow": {
-        "problem": "Short pollinator beds can read as tidy plantings; sometimes you "
-                   "want the drama and bird-seed of a tall-grass prairie.",
-        "context": "An open, sunny area with room for waist-to-shoulder-high forbs and "
-                   "grasses that won't shade out a path.",
-        "forces": "Height brings presence and seed for birds but can flop or crowd "
-                  "neighbours; sunflowers and tall grasses need full sun and space.",
-        "solution": "Therefore: anchor with a giant sunflower for birds, layer in "
-                    "Stiff sunflower, black-eyed Susan, and beardtongue for a "
-                    "mid-to-late display, add early flax for mason bees, and let a tall "
-                    "grass hold it together.",
-    },
-    "Aromatic Herb Circle": {
-        "problem": "Herb gardens are often a tidy row of single plants that do little "
-                   "for wildlife and need replanting each year.",
-        "context": "A sunny, well-drained spot near the kitchen or path where scent, "
-                   "tea, and bees are all welcome.",
-        "forces": "You want fragrance and useful leaves; pollinators want nectar. "
-                  "Hardy native perennials give both and come back every year, "
-                  "tolerating dry summers once rooted.",
-        "solution": "Therefore: ring a wild-bergamot centre with yarrow, mint, hyssop, "
-                    "and wild chives, a circle of aromatic Zone-3 perennials "
-                    "that feeds bees and the teapot alike.",
-    },
-    "Native Prairie Aromatics": {
-        "problem": "An all-native aromatic planting needs species that are fragrant, "
-                   "bee-friendly, and genuinely local, not garden-centre herbs.",
-        "context": "A sunny prairie-restoration bed where strong scent and a long "
-                   "bloom window are wanted from Alberta natives only.",
-        "forces": "The native aromatic palette is narrower but drought-tough; chosen "
-                  "well it covers June into September with nectar and scent.",
-        "solution": "Therefore: combine wild bergamot, sweetgrass, prairie sage, rat "
-                    "root, wild licorice, seneca snakeroot, and yarrow for a fragrant, "
-                    "fully native, low-water circle.",
-    },
-    "Keystone Pollinator Mound": {
-        "problem": "Most plantings spread effort across many average species when a "
-                   "few keystone plants would do far more ecological work.",
-        "context": "Any sunny spot where you want the biggest habitat return from a "
-                   "single placement: the 80/20 of native gardening.",
-        "forces": "A handful of Tallamy keystone genera (willow, aspen, goldenrod, "
-                  "aster) host the lion's share of caterpillars and anchor the food "
-                  "web; concentrating on them beats scattering generalists.",
-        "solution": "Therefore: build the planting almost entirely from keystones: an "
-                    "aspen and willows for caterpillar diversity, goldenrods, asters, "
-                    "and sunflower for late pollen and bird seed.",
-    },
-    "Caterpillar Host Garden": {
-        "problem": "Nectar gardens feed adult butterflies but starve their "
-                   "caterpillars, and without caterpillars there are almost no baby "
-                   "birds.",
-        "context": "A sunny bed for gardeners who want to breed butterflies and feed "
-                   "nesting songbirds, not just host visiting adults.",
-        "forces": "Specialist caterpillars can only eat specific host plants "
-                  "(monarchs need milkweed, fritillaries need violets); a real "
-                  "butterfly garden has to grow the leaves, not only the flowers.",
-        "solution": "Therefore: plant documented Alberta host plants together "
-                    "(willows, milkweeds, violets, columbine, and aster) so the whole "
-                    "life cycle, caterpillar to bird, has what it needs.",
-    },
-    "Songbird Berry Patch": {
-        "problem": "Birds need fruit across many months, but a single berry shrub "
-                   "gives one short glut and then nothing.",
-        "context": "A yard corner or border where you want to feed songbirds from "
-                   "early summer straight through winter.",
-        "forces": "Fruiting windows are short and species-specific; staggering "
-                  "early, mid, and winter-persistent berries keeps the buffet open, "
-                  "and a nitrogen fixer keeps the shrubs productive.",
-        "solution": "Therefore: stack the harvest: strawberry and saskatoon for early "
-                    "summer, raspberry and chokecherry for late summer, and "
-                    "cranberry, snowberry, and rose hips that cling through winter, "
-                    "with a buffaloberry to feed the soil.",
-    },
-    "Continuous Bloom Pollinator Strip": {
-        "problem": "The Wildlife Forage calendar keeps flagging nectar gaps: weeks "
-                   "in the season when nothing in the yard is flowering.",
-        "context": "Any sunny strip dropped in specifically to close bloom gaps the "
-                   "analysis shows across the Apr–Oct growing season.",
-        "forces": "Pollinators need uninterrupted nectar; one missing month can break "
-                  "the chain. The fix is deliberate bloom hand-off, not more of the "
-                  "same flower.",
-        "solution": "Therefore: line up bloom from first to last frost: pussy willow "
-                    "and crocus in early spring, golden bean and strawberry into June, "
-                    "bergamot in July, blazingstar in late summer, goldenrod and aster "
-                    "to frost.",
-    },
-    # ── Habitat-structure & ecoregion communities ────────────────────────────
-    "Aspen Parkland Edge": {
-        "problem": "Single-layer plantings (just shrubs, or just flowers) leave most "
-                   "wildlife niches empty.",
-        "context": "A yard edge or open bed with room for a small tree, mirroring the "
-                   "layered structure of central Alberta's richest ecoregion.",
-        "forces": "Birds and insects nest and feed at every height; a design that fills "
-                  "canopy, understory, shrub, herb, and ground layers offers far more "
-                  "homes than any single layer.",
-        "solution": "Therefore: stack every canonical layer: aspen overstory, "
-                    "chokecherry understory, saskatoon shrub layer, goldenrod and aster "
-                    "herbs, and a strawberry groundcover.",
-    },
-    "Boreal Shade Community": {
-        "problem": "The ground beneath existing spruce, poplar, or birch is dry, "
-                   "shaded, acidic, and usually written off as a dead zone.",
-        "context": "Under or north of an established conifer or aspen canopy, modelled "
-                   "on the natural boreal forest floor.",
-        "forces": "Sun-loving plants fail in deep shade and acid soil, but a specific "
-                  "boreal-floor community evolved for exactly these conditions and "
-                  "knits together where little else will grow.",
-        "solution": "Therefore: plant the classic boreal companions (sarsaparilla, "
-                    "bunchberry, twinflower, and a shade-tolerant highbush cranberry) "
-                    "that naturally grow together in Alberta woodlands.",
-    },
-    "Edible Boreal Understory": {
-        "problem": "A shady forest-floor planting can do more than look natural; it "
-                   "can also feed you.",
-        "context": "The same boreal understory, on a site where edible and useful "
-                   "plants are preferred.",
-        "forces": "Shade limits the edible palette, but several boreal natives "
-                  "(cranberries, Labrador tea, mint) are both shade-tolerant and "
-                  "useful.",
-        "solution": "Therefore: keep the spruce frame and swap in low-bush and bog "
-                    "cranberry, Labrador tea, and moisture-loving mint for an edible, "
-                    "aromatic shade carpet.",
-    },
-    "Boreal Woodland Floor": {
-        "problem": "Shaded northern yards are the hardest niche to plant for bird "
-                   "food, so they usually offer none.",
-        "context": "A north-facing site or established conifer/aspen understory where "
-                   "you still want to feed wildlife.",
-        "forces": "Few fruiting plants tolerate deep shade; the boreal-floor mosaic is "
-                  "one of the only communities that delivers berries and groundcover "
-                  "in low light.",
-        "solution": "Therefore: combine a bunchberry, twinflower, and "
-                    "lily-of-the-valley mosaic with hazelnut, bog cranberry, and "
-                    "strawberry so even the shadiest corner feeds birds.",
-    },
-    "Riparian Willow Thicket": {
-        "problem": "Wet, low, or streamside ground waterlogs ordinary plants and is "
-                   "often left as a soggy, weedy gap.",
-        "context": "A pond edge, swale, ditch, or any spot that stays damp, where you "
-                   "want a thicket that thrives on wet feet.",
-        "forces": "Most plants drown in saturated soil, but the willow guild loves it, "
-                  "and willows happen to be keystone, host, and bird-food plants all "
-                  "at once, so a wet problem becomes a habitat jackpot.",
-        "solution": "Therefore: build a willow thicket on the wet edge: pussy and "
-                    "sandbar willow with red osier dogwood and highbush cranberry, "
-                    "underplanted with milkweed and fireweed for summer bloom.",
-    },
-    # ── Lawn-to-habitat starter communities ──────────────────────────────────
-    "Native Berry Hedge": {
-        "problem": "A bare property line or fence does nothing but mark a boundary, "
-                   "while a living hedge could screen, shelter, and feed you.",
-        "context": "A property edge or windbreak line where you want a productive, "
-                   "layered living fence instead of cedar boards or chain-link.",
-        "forces": "A hedge must screen and shelter, but a single-species row is "
-                  "vulnerable and dull; mixing berry shrubs, a nitrogen fixer, and "
-                  "thorny security builds a resilient, productive barrier.",
-        "solution": "Therefore: plant a layered line: saskatoon and chokecherry for "
-                    "the tall backbone, haskap in the mid layer, thorny rose and "
-                    "raspberry at the base, and lupine to feed the soil between.",
-    },
-    "Wildlife Corridor Hedge": {
-        "problem": "When a hedge's job is habitat connection rather than the kitchen, "
-                   "its species should be chosen for birds first.",
-        "context": "A boundary planting meant to link your yard to nearby green space "
-                   "as a wildlife corridor.",
-        "forces": "Bird and pollinator value rises with winter-persistent fruit and "
-                  "dense cover; choosing for wildlife slightly lowers the human "
-                  "harvest but raises the habitat payoff.",
-        "solution": "Therefore: build the hedge from highbush cranberry, elderberry, "
-                    "snowberry, and buffaloberry for fall-and-winter bird food, with a "
-                    "silver-leaved wolf willow windbreak at the base.",
-    },
-    "Boulevard Pollinator Strip": {
-        "problem": "A sun-baked boulevard or hellstrip is the hardest scrap of a "
-                   "yard: salt, drought, and mowing leave it a sterile green "
-                   "rectangle that feeds nothing.",
-        "context": "A narrow curb strip, hellstrip, or boulevard in full sun where "
-                   "plants must stay low for sightlines and shrug off salt and "
-                   "drought.",
-        "forces": "The strip has to look kept and keep sightlines open, yet survive "
-                  "with no watering and feed pollinators, which rules out tall or "
-                  "thirsty plants and rules in a tough, low native matrix.",
-        "solution": "Therefore: lay a fine warm-season grass matrix (blue grama) and "
-                    "scatter drought-tough forbs through it: blanketflower, "
-                    "black-eyed Susan, and bergamot for summer, prairie clover for "
-                    "nitrogen, prairie goldenrod for fall nectar. Mow once in spring; "
-                    "never water once established.",
-    },
-    "Backyard Meadow Patch": {
-        "problem": "A back corner of mown lawn is weekly work for zero habitat and a "
-                   "monoculture of grass.",
-        "context": "A sunny residential-scale corner you're ready to convert from turf "
-                   "to a low-care native meadow.",
-        "forces": "A meadow must read as intentional, not neglected; a grass matrix "
-                  "with scattered forbs gives structure and bloom while cutting mowing "
-                  "to once a year.",
-        "solution": "Therefore: set a fine fescue and little-bluestem matrix and weave "
-                    "in coneflower, blanketflower, and bergamot for layered bloom, a "
-                    "lupine for nitrogen, and a strawberry to knit the ground.",
-    },
-    "Hedgerow Shelterbelt": {
-        "problem": "An exposed property edge offers no shelter from prairie wind and "
-                   "no habitat, just a line on a map.",
-        "context": "A windward property edge or acreage boundary where you want a "
-                   "fast, layered native windbreak that also feeds birds.",
-        "forces": "A shelterbelt needs quick height and density to break wind, but "
-                  "should earn its space with fruit and habitat rather than being a "
-                  "single-species screen.",
-        "solution": "Therefore: plant a row that climbs in layers: aspen for fast "
-                    "height, chokecherry and saskatoon for fruit, buffaloberry to fix "
-                    "nitrogen and feed waxwings, cranberry for winter fruit, and "
-                    "snowberry filling the low layer.",
-    },
-    "Native Edible Garden": {
-        "problem": "A vegetable patch is annual work and bare soil; a native food "
-                   "garden could feed you and the wildlife with perennials that "
-                   "return on their own.",
-        "context": "A sunny bed for gardeners who want a staggered, low-input harvest "
-                   "of native fruits and nuts.",
-        "forces": "Harvest windows are short and species-specific; spreading them "
-                  "across the season keeps fresh food coming, and most native fruit "
-                  "doubles as bird food and habitat.",
-        "solution": "Therefore: stagger the harvest from June to October: strawberry, "
-                    "saskatoon, raspberry, pin and chokecherry, highbush cranberry, "
-                    "and hazelnut, most of which feed birds too.",
-    },
-    # ── Communities of the Edmonton region (F221, V3.12) ─────────────────────
-    "Edmonton Aspen Grove": {
-        "problem": "A lone aspen on a lawn is a tree, not a woods: nothing nests "
-                   "under it and the ground beneath it is mown bare.",
-        "context": "A yard corner or back lot in the Edmonton region with room for "
-                   "a clump of aspen, in sun to part shade.",
-        "forces": "Aspen suckers into a grove, and the grove's understory is where "
-                  "the parkland's birds and bumble bees live; that layer needs "
-                  "shade-tolerant natives, not the sun perennials a bed is "
-                  "usually planted with.",
-        "solution": "Therefore: let aspen make the canopy and fill the shade under "
-                    "it as the region's own groves do: hazelnut and low-bush "
-                    "cranberry for the shrub layer, prickly rose at the sunny "
-                    "edge, sarsaparilla, lungwort and peavine through the herb "
-                    "layer, and wild lily-of-the-valley to close the ground.",
-    },
-    "Edmonton River Valley Spruce": {
-        "problem": "The shady north side of a house or a ravine lot defeats sun "
-                   "plants and is usually left to a lawn that thins out.",
-        "context": "A shaded, moist corner of an Edmonton-region yard, or a lot "
-                   "backing onto a ravine or the river valley, with room for one "
-                   "conifer.",
-        "forces": "Spruce shade and needle litter suit few garden plants, but the "
-                  "river valley's north-facing slopes carry a whole community "
-                  "made for cool, damp ground under evergreen cover.",
-        "solution": "Therefore: plant the valley's north slope: a white spruce with "
-                    "a birch beside it, dogwood, honeysuckle and currant for "
-                    "berries and cover, and coltsfoot, bishop's cap and "
-                    "twinflower on the shaded floor.",
-    },
-    "Edmonton Fescue Slope": {
-        "problem": "A hot, dry, south-facing slope or boulevard browns out every "
-                   "summer as lawn and takes watering to keep green.",
-        "context": "A sunny, well-drained slope, boulevard or front yard in the "
-                   "Edmonton region where you want to stop watering.",
-        "forces": "Bunchgrasses root deep and leave gaps between their clumps, "
-                  "and those gaps are where the slope's wildflowers and "
-                  "ground-nesting bees live; a sod-forming lawn grass closes "
-                  "them.",
-        "solution": "Therefore: plant rough fescue as the matrix with porcupine "
-                    "grass and June grass, and set crocus, sagewort, harebell, "
-                    "prairie goldenrod and blanketflower in the gaps for bloom "
-                    "from early spring to September.",
-    },
-    "Edmonton Slough Margin": {
-        "problem": "A low corner where water sits after rain kills lawn and stays "
-                   "muddy, so it gets drained or filled.",
-        "context": "A damp low spot, rain garden or downspout outlet in the "
-                   "Edmonton region: wet in spring and moist through summer, but "
-                   "not standing water.",
-        "forces": "Wet ground is the richest habitat in the parkland when it is "
-                  "planted with what grows around its sloughs; draining it loses "
-                  "that, and dry-ground plants rot in it.",
-        "solution": "Therefore: plant the slough's own margin: a basket willow for "
-                    "early catkins, bluejoint and water sedge to hold the soil, "
-                    "and aster, skullcap, mint, goldenrod and hedge nettle for "
-                    "bloom from June to the first frost.",
-    },
-    "Edmonton Berry Thicket": {
-        "problem": "A property line of lawn or a single-species hedge gives birds "
-                   "nowhere to nest and nothing to eat.",
-        "context": "A sunny or part-shade edge in the Edmonton region where a band "
-                   "of shrubs three to five metres deep can grow.",
-        "forces": "A thicket needs several shrubs that fruit at different times "
-                  "and a tangle dense enough to nest in; one species gives a week "
-                  "of fruit and a gap underneath.",
-        "solution": "Therefore: mix saskatoon and chokecherry for summer fruit, "
-                    "rose hips and snowberries that hang into winter, buffaloberry "
-                    "to fix nitrogen, honeysuckle to knit them together, and aster "
-                    "and strawberry along the sunny edge.",
-    },
-    "Edmonton Pollinator Meadow": {
-        "problem": "A front lawn feeds nothing, and a pollinator bed built from "
-                   "nursery perennials often flowers for a month and is done.",
-        "context": "A sunny front yard or boulevard in the Edmonton region being "
-                   "converted from lawn.",
-        "forces": "Bees need flowers from spring to frost without a gap, and the "
-                  "plants that fill this region's late-summer gap are its own "
-                  "blazingstars, hyssops, goldenrods and asters.",
-        "solution": "Therefore: plant a June grass matrix with something in bloom "
-                    "every month: crocus, then golden alexanders, oval-leaf milkweed "
-                    "(a recorded monarch host), giant hyssop, meadow blazingstar "
-                    "and stiff goldenrod, and smooth aster to finish.",
-    },
-    "Edmonton Marsh Edge": {
-        "problem": "A backyard pond with lawn to its edge has no shallows and no "
-                   "cover, so frogs, dragonflies and birds have nowhere to use "
-                   "it.",
-        "context": "The edge of a pond or wetland in the Edmonton region, with a "
-                   "shallow shelf along part of the shore.",
-        "forces": "Most of a pond's life is at its edge, in water shallow enough "
-                  "for emergent plants; a steep or bare edge removes it.",
-        "solution": "Therefore: plant the shallows with the region's emergents "
-                    "(cattail, bur-reed, arrowhead, water parsnip, horsetail), "
-                    "bulrush and water arum at the waterline, and marsh marigold "
-                    "on the wet shore.",
-    },
-    # ── Communities of plants people can buy (V3.14) ─────────────────────────
-    "Easy Pollinator Border": {
-        "problem": "A pollinator garden planned from a native-plant list can "
-                   "stall at the nursery: half the list is not for sale.",
-        "context": "A sunny bed or boulevard where the plants will be bought this "
-                   "spring, from the garden centre down the road.",
-        "forces": "Bees need flowers from spring to frost; a garden centre's "
-                  "natives are few, so each one has to cover part of the season.",
-        "solution": "Therefore: build the border from the natives garden centres "
-                    "actually sell, chosen so one is in flower every month: "
-                    "crocus, flax, harebell, blanketflower, bergamot, hyssop, "
-                    "aster, and a potentilla flowering through all of it.",
-    },
-    "Easy Berry Hedge": {
-        "problem": "A hedge of one cultivar gives birds one week of fruit and "
-                   "nowhere to nest.",
-        "context": "A property line or a windbreak in sun or part shade, planted "
-                   "from stock any garden centre carries.",
-        "forces": "The shrubs that are easiest to buy are also the region's best "
-                  "bird shrubs; mixing them spreads the fruit from June into "
-                  "winter.",
-        "solution": "Therefore: alternate saskatoon, chokecherry, highbush "
-                    "cranberry, dogwood and snowberry, with silverberry and "
-                    "buffaloberry to feed the soil.",
-    },
-    "Easy Shady Corner": {
-        "problem": "The shady side of a house grows nothing but moss and a lawn "
-                   "that will not fill in.",
-        "context": "A north or east side, or under a neighbour's tree, with soil "
-                   "that stays moist.",
-        "forces": "Shade-tolerant natives are scarce in garden centres; the few "
-                  "that are sold have to carry the whole planting.",
-        "solution": "Therefore: a paper birch for light shade, dogwood and "
-                    "cranberry under it, fern and lungwort beneath, and two "
-                    "spreading groundcovers to close the soil.",
-    },
-    "Easy Dry Slope": {
-        "problem": "A hot, dry bank burns out every summer and is hard to mow.",
-        "context": "A south-facing slope or the strip along a south wall, with "
-                   "no water to spare.",
-        "forces": "The prairie's dry-ground plants need no watering once rooted, "
-                  "and several are sold as ordinary garden plants.",
-        "solution": "Therefore: knit the bank with creeping juniper and "
-                    "bearberry, and fill between with crocus, prairie smoke, "
-                    "yarrow, harebell, everlasting and sagewort.",
-    },
-    "Easy Rain Garden": {
-        "problem": "Runoff from a roof or a driveway pools on the lawn, or runs "
-                   "straight to the storm drain.",
-        "context": "A low spot or a dug basin that is wet after rain and dry a "
-                   "few days later.",
-        "forces": "Plants for a rain garden must take both flooding and drought; "
-                  "the region's wet-meadow natives do.",
-        "solution": "Therefore: plant dogwood at the back, Joe-Pye weed and "
-                    "aster for late flowers, mint and loosestrife between, and "
-                    "marsh marigold where the water stands longest.",
-    },
-}
+#: What each ready-made community says of itself, by its name: ``about`` (its
+#: description), and ``good_for`` and ``how`` (the two lines of its card).
+#: ``plan_words`` are read by :func:`plan_words` and never shown (V5.28).
+def _community_words() -> dict:
+    from src.resources import resource_path                # noqa: PLC0415
+    with open(resource_path("data/community_words.json"), encoding="utf-8") as f:
+        return json.load(f)["communities"]
+
+
+_WORDS = _community_words()
+
+
+def plan_words(name: str) -> str:
+    """The words Plan My Yard goes by, beside a community's name and
+    description, when it matches one to a goal or a region: those a shorter
+    description no longer says, so that shortening it moved no plan."""
+    return " ".join((_WORDS.get(name or "") or {}).get("plan_words") or ())
 
 
 # ── Example polyculture presets ────────────────────────────────────────────────────
@@ -1370,22 +898,18 @@ EXAMPLE_POLYCULTURES = [
         # tree at the same scale and keeps the guild's shape: a small tree at
         # the centre with support plants filling the layers under it.
         "name": "Chokecherry Community",
-        "description": "Native fruit tree community for Zone 3-4. Chokecherry at centre "
-                       "with support plants filling understory and ground layer.",
         "members": [
             # (common_name, role, offset_x, offset_y)
             ("Chokecherry",           "overstory",       0,    0),
             ("Stinging Nettle",       "soil_builder",    1.5,  0.8),
-            ("Wild Chives",           "pest_deterrent", -1.2,  1.0),
-            ("Purple Prairie Clover", "nitrogen_fixer",  0,    1.5),
+            ("Nodding Onion",         "pest_deterrent", -1.2,  1.0),
+            ("Wild Vetch",            "nitrogen_fixer",  0,    1.5),
             ("Boreal Yarrow",                "pollinator",      1.0, -1.2),
             ("Wild Strawberry",       "groundcover",    -0.8, -1.0),
         ],
         "variations": [
             {
                 "name": "Shade-Tolerant",
-                "description": "Chokecherry community variant using shade-tolerant understory plants. "
-                               "Better for north-facing or partially shaded sites.",
                 "members": [
                     ("Chokecherry",              "overstory",       0,    0),
                     ("Stinging Nettle",          "soil_builder",    1.5,  0.8),
@@ -1399,21 +923,17 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Saskatoon Berry Community",
-        "description": "Prairie-adapted shrub polyculture built around Saskatoon berry. "
-                       "Great for Zone 2-4 native habitat plantings.",
         "members": [
             ("Saskatoon Berry",          "overstory",       0,    0),
             ("Canada Milk Vetch",           "nitrogen_fixer",  1.0,  0.5),
             ("Boreal Yarrow",                   "soil_builder",   -0.8,  0.8),
             ("Wild Strawberry",          "groundcover",     0.5, -0.8),
-            ("Wild Chives",              "pest_deterrent", -0.5, -0.6),
+            ("Nodding Onion",            "pest_deterrent", -0.5, -0.6),
             ("Wild Bergamot", "pollinator",      0.8, -0.5),
         ],
         "variations": [
             {
                 "name": "Berry Focus",
-                "description": "Saskatoon community variant emphasizing fruit production. "
-                               "Adds more berry-producing understory shrubs.",
                 "members": [
                     ("Saskatoon Berry",   "overstory",       0,    0),
                     ("Canada Milk Vetch",    "nitrogen_fixer",  1.0,  0.5),
@@ -1432,17 +952,11 @@ EXAMPLE_POLYCULTURES = [
         # native cherry of this ground, so the community keeps both its
         # identity and its shape.
         "name": "Pin Cherry Community",
-        "description": "Fruit tree polyculture centred on pin cherry, the native cherry of the "
-                       "prairies and parkland. Stinging nettle accumulates deep nutrients and provides "
-                       "chop-and-drop mulch. Wild chives and prairie sage repel aphids and borers "
-                       "common on cherries. Purple prairie clover fixes nitrogen as a native ground "
-                       "layer, while bee balm attracts native pollinators for improved fruit set. "
-                       "Wild strawberry suppresses weeds and yields an additional ground-level harvest.",
         "members": [
             ("Pin Cherry",                "overstory",       0,    0),
             ("Stinging Nettle",           "soil_builder",    1.8,  0),
-            ("Wild Chives",               "pest_deterrent", -1.0,  1.2),
-            ("Purple Prairie Clover",     "nitrogen_fixer",  0,    2.0),
+            ("Nodding Onion",             "pest_deterrent", -1.0,  1.2),
+            ("Wild Vetch",                "nitrogen_fixer",  0,    2.0),
             ("Wild Bergamot",  "pollinator",     -1.5, -1.0),
             ("Wild Strawberry",           "groundcover",     1.0, -1.5),
             ("Prairie Sage",              "pest_deterrent",  0,   -1.3),
@@ -1450,10 +964,6 @@ EXAMPLE_POLYCULTURES = [
         "variations": [
             {
                 "name": "Native Understory",
-                "description": "Pin cherry community variant using exclusively native prairie plants. "
-                               "Yarrow is a native nutrient accumulator and pollinator attractor; "
-                               "nodding onion provides allium-family pest deterrence; Canada milk vetch "
-                               "fixes nitrogen in dappled light; wild bergamot draws native bumble bees.",
                 "members": [
                     ("Pin Cherry",                "overstory",       0,    0),
                     ("Boreal Yarrow",                    "soil_builder",    1.8,  0),
@@ -1468,18 +978,10 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Prairie Pollinator Garden",
-        "description": "Native wildflower grouping designed to provide continuous bloom from "
-                       "spring through fall for Edmonton-area pollinators. Based on aspen parkland "
-                       "ecoregion recommendations. Prairie crocus blooms first in spring, followed "
-                       "by wild bergamot and blanketflower in summer, with goldenrod and smooth "
-                       "aster extending into late fall. Purple prairie clover is a critical native "
-                       "bumble bee food source. Rough fescue provides overwintering habitat for "
-                       "native bees. Group plants in clumps of 3-8 as recommended by pollinator "
-                       "habitat guides.",
         "members": [
             ("Wild Bergamot",  "pollinator",          0,    0),
             ("Blanketflower",             "pollinator",          0.8,  0.5),
-            ("Purple Prairie Clover",     "nitrogen_fixer",     -0.7,  0.6),
+            ("Ascending Milkvetch",       "nitrogen_fixer",     -0.7,  0.6),
             ("Late Goldenrod",          "pollinator",          0.5, -0.8),
             ("Smooth Aster",              "pollinator",         -0.8, -0.5),
             ("Prairie Crocus",            "pollinator",          0,    0.9),
@@ -1497,19 +999,13 @@ EXAMPLE_POLYCULTURES = [
                 # it left. The description is edited too: a community whose
                 # prose names a plant its member list no longer contains is
                 # the drift V2.74 went looking for.
-                "description": "Taller prairie pollinator variant featuring sunflowers and "
-                               "penstemons. Stiff sunflower anchors the centre, providing "
-                               "seeds for birds well into autumn. Nuttall's sunflower, meadow "
-                               "blazingstar, and slender blue beardtongue create a dramatic "
-                               "mid-to-late summer display. "
-                               "Wild blue flax adds early blue blooms that attract mason bees.",
                 "members": [
                     ("Stiff Sunflower (Rhombic-leaved Sunflower)",      "pollinator",          0,    0),
                     ("Nuttall's Sunflower",       "pollinator",          0.8,  0.5),
                     ("Meadow Blazingstar",        "pollinator",         -0.7,  0.6),
                     ("Slender Blue Beardtongue",   "pollinator",          0.5, -0.8),
                     ("Wild Blue Flax",            "pollinator",         -0.8, -0.5),
-                    ("Purple Prairie Clover",     "nitrogen_fixer",      0,    0.9),
+                    ("Canada Milk Vetch",         "nitrogen_fixer",      0,    0.9),
                     ("Canada Wild Rye",               "other",              -0.5, -0.9),
                 ],
             },
@@ -1517,13 +1013,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Boreal Shade Community",
-        "description": "Understory polyculture for shaded or north-facing areas beneath existing "
-                       "spruce, poplar, or birch canopy. Modelled on natural boreal forest floor "
-                       "communities. Wild sarsaparilla, bunchberry, and twinflower are classic "
-                       "boreal companions found growing together in Alberta woodlands. Highbush "
-                       "cranberry is a shade-tolerant native shrub that produces edible fruit. "
-                       "Star-flowered Solomon's seal thrives in dappled woodland light. All "
-                       "species tolerate the acidic soils typical under conifer canopy.",
         "members": [
             ("White Spruce",                    "overstory",              0,    0),
             ("Highbush Cranberry",              "understory",          2.5,  1.0),
@@ -1536,11 +1025,6 @@ EXAMPLE_POLYCULTURES = [
         "variations": [
             {
                 "name": "Edible Boreal Understory",
-                "description": "Boreal shade community variant emphasizing edible plants. Low-bush "
-                               "cranberry and Labrador tea replace ornamental groundcovers. Wild "
-                               "mint fills the ground layer with a useful aromatic herb that "
-                               "thrives in moist shade. Red osier dogwood provides winter colour "
-                               "and bird habitat.",
                 "members": [
                     ("White Spruce",              "overstory",              0,    0),
                     ("Low-bush Cranberry",        "understory",          2.5,  1.0),
@@ -1560,17 +1044,12 @@ EXAMPLE_POLYCULTURES = [
         # had always been six species with one of them planted twice under two
         # names. V2.80 consolidated the rows, which made the duplication
         # visible.
-        "description": "A circle of five hardy native perennials with strong aromatics and "
-                       "pollinator value. Wild bergamot anchors the centre as a magnet for native "
-                       "bumble bees; yarrow, wild mint, giant hyssop and wild chives fill "
-                       "the surround. All species are Zone 3 proven in Alberta gardens and tolerate "
-                       "dry summers once established.",
         "members": [
             ("Wild Bergamot",             "pollinator",      0,    0),
             ("Boreal Yarrow",             "soil_builder",    0.8,  0.5),
             ("Wild Mint",                 "pest_deterrent", -0.7,  0.7),
             ("Giant Hyssop",              "pollinator",      0.5, -0.8),
-            ("Wild Chives",            "other",          -0.8, -0.3),
+            ("Nodding Onion",          "other",          -0.8, -0.3),
         ],
         "variations": [
             {
@@ -1581,12 +1060,6 @@ EXAMPLE_POLYCULTURES = [
                 # these are real native prairie species hardy in Zone 3 —
                 # but the framing is now strictly horticultural.
                 "name": "Native Prairie Aromatics",
-                "description": "Seven Alberta-native prairie perennials chosen for strong aromatics, "
-                               "pollinator support, and Zone 3 cold tolerance: wild bergamot, "
-                               "sweetgrass, prairie sage, rat root, wild licorice, seneca snakeroot, "
-                               "and yarrow. The species mix favours drought-tolerant plants once "
-                               "established and provides a long bloom window from June into "
-                               "September.",
                 "members": [
                     ("Wild Bergamot",             "pollinator",      0,    0),
                     ("Sweetgrass",                "other",           0.8,  0.5),
@@ -1601,13 +1074,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Native Berry Hedge",
-        "description": "Linear polyculture for property edges and windbreaks, arranged as a layered "
-                       "hedgerow. Combines native berry-producing shrubs with nitrogen fixers and "
-                       "pollinator plants to create a productive living fence. Saskatoon berry and "
-                       "chokecherry form the tall backbone spaced 2-3m apart. Haskap fills the "
-                       "mid layer at 1m spacing. Prickly wild rose and wild raspberry provide thorny "
-                       "security at the base. Canada milk vetch fixes nitrogen between shrubs. Use "
-                       "offset_y as distance along the hedge line.",
         "members": [
             ("Saskatoon Berry",           "overstory",       0,    0),
             ("Chokecherry",               "understory",      0,    3.0),
@@ -1620,16 +1086,10 @@ EXAMPLE_POLYCULTURES = [
         "variations": [
             {
                 "name": "Wildlife Corridor Hedge",
-                "description": "Native berry hedge variant optimized for bird and pollinator "
-                               "habitat. Highbush cranberry and round-leaved hawthorn provide fall and "
-                               "winter bird food. Western snowberry adds winter interest and food "
-                               "for waxwings. Silver buffaloberry fixes nitrogen while producing "
-                               "tart edible fruit. Silverberry (wolf willow) provides a "
-                               "silver-leaved windbreak at the base.",
                 "members": [
                     ("Highbush Cranberry",        "overstory",              0,    0),
                     ("Round-leaved Hawthorn",            "understory",          0,    3.0),
-                    ("Silver Buffaloberry",       "nitrogen_fixer",      0,    1.5),
+                    ("Canada Buffaloberry",       "nitrogen_fixer",      0,    1.5),
                     ("Western Snowberry",         "understory",          0.8,  0.8),
                     ("Silverberry",               "windbreak",           0.8,  2.2),
                     ("Beaked Hazelnut",           "understory",         -0.5,  3.8),
@@ -1641,11 +1101,6 @@ EXAMPLE_POLYCULTURES = [
     # ── Habitat-focused communities (designed around Habitat Value Score + forage) ───
     {
         "name": "Keystone Pollinator Mound",
-        "description": "Maximises the Habitat Value 'keystone species' score. Built almost entirely "
-                       "from Tallamy-style Alberta keystone species — willows and aspens that host "
-                       "the most caterpillar diversity, and goldenrods / asters that anchor "
-                       "late-season pollinator and bird-food webs. Expect significant lifts to the "
-                       "keystone, host-plant, and bird-food categories from a single placement.",
         "members": [
             ("Trembling Aspen",            "overstory",       0,     0),
             ("Pussy Willow",               "shrub_layer",     2.5,   1.2),
@@ -1658,12 +1113,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Caterpillar Host Garden",
-        "description": "Built for the Habitat Value 'host plants' category. Each member is a "
-                       "documented host for specialist Alberta butterfly or moth caterpillars — "
-                       "willows host mourning cloak and swallowtails; milkweeds host monarch; "
-                       "violets host fritillaries; columbine hosts columbine duskywing. This is the "
-                       "single highest-impact community for caterpillar biodiversity, which feeds "
-                       "almost all songbird nestlings.",
         "members": [
             ("Pussy Willow",               "shrub_layer",     0,     0),
             ("Sandbar Willow",             "shrub_layer",     2.5,   1.5),
@@ -1675,11 +1124,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Songbird Berry Patch",
-        "description": "Designed for the Habitat Value 'bird food' category and to stagger fruit "
-                       "across the Wildlife Forage calendar from early summer into winter. "
-                       "Strawberry (June) → saskatoon (July) → raspberry (July-Aug) → chokecherry "
-                       "(Aug-Sep) → highbush cranberry & snowberry & wild rose hips (winter persistent). "
-                       "Plants also appear on Human Forage tab.",
         "members": [
             ("Saskatoon Berry",            "shrub_layer",     0,     0),
             ("Chokecherry",                "understory",      2.5,   1.5),
@@ -1687,18 +1131,12 @@ EXAMPLE_POLYCULTURES = [
             ("Highbush Cranberry",         "shrub_layer",     2.0,  -2.0),
             ("Common Snowberry",           "shrub_layer",    -2.0,  -1.5),
             ("Prickly Wild Rose",          "shrub_layer",     1.0,  -2.5),
-            ("Silver Buffaloberry",        "nitrogen_fixer", -1.5,   2.0),
+            ("Canada Buffaloberry",        "nitrogen_fixer", -1.5,   2.0),
             ("Wild Strawberry",            "groundcover",     0.5,  -1.0),
         ],
     },
     {
         "name": "Continuous Bloom Pollinator Strip",
-        "description": "Closes nectar gaps across the entire Apr–Oct growing season — pussy willow "
-                       "and prairie crocus carry early spring, golden bean and wild strawberry "
-                       "cover May–June, wild bergamot anchors July, blazingstar carries late summer, "
-                       "and goldenrod + smooth aster extend into the first frost. Drop this anywhere "
-                       "the Wildlife Forage tab shows nectar gaps and the gap warning typically "
-                       "clears in one placement.",
         "members": [
             ("Pussy Willow",               "shrub_layer",     0,     0),
             ("Prairie Crocus",             "herbaceous",      1.5,   1.0),
@@ -1712,11 +1150,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Native Edible Garden",
-        "description": "Tuned for the Human Forage calendar. Every member has documented edible parts "
-                       "and the harvest windows are staggered: wild strawberry (Jun-Jul), saskatoon "
-                       "(Jul), wild raspberry (Jul-Aug), pin cherry (Aug), chokecherry (Aug-Sep), "
-                       "highbush cranberry (Sep-Oct), beaked hazelnut (Sep-Oct). Most members are "
-                       "also tagged as bird food, so they boost wildlife forage and habitat value too.",
         "members": [
             ("Saskatoon Berry",            "shrub_layer",     0,     0),
             ("Chokecherry",                "understory",      2.5,   1.2),
@@ -1729,11 +1162,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Aspen Parkland Edge",
-        "description": "Maximises the Habitat Value 'vegetation layers' score — every canonical "
-                       "layer is represented (overstory aspen, understory chokecherry, shrub layer "
-                       "saskatoon, herbaceous goldenrod, groundcover strawberry). Mirrors the natural "
-                       "edge structure of central Alberta's aspen parkland, the most species-rich "
-                       "ecoregion in the province. Strong all-round lift to habitat value.",
         "members": [
             ("Trembling Aspen",            "overstory",       0,     0),
             ("Chokecherry",                "understory",      3.0,   1.5),
@@ -1746,11 +1174,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Boreal Woodland Floor",
-        "description": "Shade-tolerant community for north-facing sites or established conifer / "
-                       "aspen understory. Bunchberry, twinflower, and wild lily-of-the-valley form "
-                       "a classic boreal-floor mosaic; beaked hazelnut, bog cranberry, and wild "
-                       "strawberry add bird food and edible berries. Most members are bird_food-tagged, "
-                       "boosting that Habitat Value category in the hardest-to-plant niche.",
         "members": [
             ("White Spruce",               "overstory",       0,     0),
             ("Beaked Hazelnut",            "shrub_layer",     2.5,   1.5),
@@ -1763,11 +1186,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Riparian Willow Thicket",
-        "description": "Streamside / wet-edge community built around the willow guild — pussy willow "
-                       "and sandbar willow are both Tallamy keystones AND host plants AND bird food, "
-                       "so this single community lifts all three categories at once. Red osier dogwood "
-                       "adds winter colour and bird food. Oval-leaf milkweed and fireweed bring "
-                       "summer-long bloom and additional caterpillar hosting.",
         "members": [
             ("Pussy Willow",               "overstory",       0,     0),
             ("Sandbar Willow",             "shrub_layer",     2.5,   1.5),
@@ -1784,32 +1202,21 @@ EXAMPLE_POLYCULTURES = [
     # patch", "a shelterbelt"). All members are confirmed native catalogue rows.
     {
         "name": "Boulevard Pollinator Strip",
-        "description": "A tough, low-growing nectar strip for hellstrips and "
-                       "boulevards — sun-baked, salt- and drought-tolerant natives "
-                       "kept short for sightlines. Blue grama forms a fine "
-                       "warm-season matrix; blanketflower, prairie coneflower and wild "
-                       "bergamot carry summer bloom; purple prairie clover fixes "
-                       "nitrogen and prairie goldenrod extends nectar into fall.",
         "members": [
             ("Wild Bergamot",          "pollinator",      0,    0),
             ("Blanketflower",          "pollinator",      1.0,  0.6),
-            ("Prairie Coneflower",     "pollinator",     -1.0,  0.6),
-            ("Purple Prairie Clover",  "nitrogen_fixer",  0.0, -0.8),
+            ("Hairy Golden Aster",     "pollinator",     -1.0,  0.6),
+            ("Ascending Milkvetch",    "nitrogen_fixer",  0.0, -0.8),
             ("Blue Grama Grass",       "groundcover",     1.2, -0.6),
             ("Prairie Goldenrod",      "pollinator",     -1.2, -0.5),
         ],
     },
     {
         "name": "Backyard Meadow Patch",
-        "description": "A residential-scale sunny meadow for a back corner. Little "
-                       "bluestem and sheep fescue form the grass matrix; prairie "
-                       "coneflower, blanketflower and wild bergamot bring layered "
-                       "bloom; Canada milk vetch fixes nitrogen and wild strawberry "
-                       "knits the ground layer.",
         "members": [
             ("Canada Wild Rye",    "matrix_grass",    0,    0),
             ("Rocky Mountain Fescue", "matrix_grass",    1.2,  0.8),
-            ("Prairie Coneflower", "pollinator",     -1.0,  0.8),
+            ("Meadow Blazingstar", "pollinator",     -1.0,  0.8),
             ("Blanketflower",      "pollinator",      1.0, -0.8),
             ("Canada Milk Vetch",     "nitrogen_fixer", -1.1, -0.7),
             ("Wild Strawberry",    "groundcover",     0.2,  1.3),
@@ -1817,12 +1224,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Hedgerow Shelterbelt",
-        "description": "A layered native windbreak and bird hedge for a property "
-                       "edge. Trembling aspen gives quick height and shelter; "
-                       "chokecherry and saskatoon supply fruit; buffaloberry fixes "
-                       "nitrogen and feeds waxwings; highbush cranberry holds winter "
-                       "fruit; snowberry fills the low layer. Plant in a row along "
-                       "the boundary you want to screen.",
         "members": [
             ("Trembling Aspen",     "overstory",       0,    0),
             ("Chokecherry",         "shrub_layer",     2.5,  0.4),
@@ -1835,11 +1236,6 @@ EXAMPLE_POLYCULTURES = [
     # ── Ecosystem-function & niche communities (full retail-native coverage) ──
     {
         "name": 'Parkland Berry Thicket',
-        "description": 'A dense aspen-parkland shrub thicket of native currants and small '
-                       'fruit that feeds songbirds from midsummer into fall. Black '
-                       'hawthorn anchors a thorny, nest-friendly backbone while the '
-                       "currants, wild raspberry and blueberry stagger ripe fruit; Woods' "
-                       'rose holds the thorny edge.',
         "members": [
             ("Round-leaved Hawthorn", 'shrub_layer', 0.0, 0.0),
             ("Wild Gooseberry", 'shrub_layer', 1.5, 0.0),
@@ -1852,10 +1248,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Parkland Woodland Wildflowers',
-        "description": 'A dappled-shade understory for the parkland forest floor. Paper '
-                       "birch lets filtered light through to a carpet of false Solomon's "
-                       'seal, sweet cicely, violets and cranesbill, with a peavine vine '
-                       'threading the layer and bedstraw knitting the ground.',
         "members": [
             ('Paper Birch', 'overstory', 0.0, 0.0),
             ("False Solomon's Seal", 'herbaceous', 1.5, 0.0),
@@ -1870,10 +1262,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Parkland Goldenrod & Aster Bank',
-        "description": 'A late-season nectar and bird-seed bank of keystone goldenrods and '
-                       'asters that fuels migrating monarchs and overwintering queen '
-                       'bumble bees, then holds seedheads for finches. Most members are '
-                       'Tallamy keystone genera.',
         "members": [
             ('Late Goldenrod', 'pollinator', 0.0, 0.0),
             ('Prairie Goldenrod', 'pollinator', 1.5, 0.0),
@@ -1887,10 +1275,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Parkland Sunny Meadow',
-        "description": 'A bright parkland meadow of tall sunflowers and prairie forbs for '
-                       'full sun. Common and Jerusalem-artichoke sunflowers give late '
-                       'height and bird seed; paintbrush, evening primrose, harebell and '
-                       'golden alexanders carry colour and pollen across the season.',
         "members": [
             ("Stiff Sunflower (Rhombic-leaved Sunflower)", 'pollinator', 0.0, 0.0),
             ("Nuttall's Sunflower", 'pollinator', 1.5, 0.0),
@@ -1905,26 +1289,18 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Parkland Conifer Edge',
-        "description": 'An evergreen parkland shelter edge mixing white spruce, juniper and '
-                       'silver-leaved shrubs for year-round cover and windbreak. Northern '
-                       'black currant and shrubby cinquefoil hold a long-blooming, erosion-proof '
-                       'skirt; silverberry fixes nitrogen on the dry margin.',
         "members": [
             ("White Spruce", 'overstory', 0.0, 0.0),
             ('Common Juniper', 'shrub_layer', 1.5, 0.0),
             ('Creeping Juniper', 'groundcover', 1.1, 1.8),
             ("Northern Black Currant", 'shrub_layer', -0.7, 1.3),
-            ('Meadowsweet', 'shrub_layer', -2.1, 0.0),
+            ('Prickly Wild Rose', 'shrub_layer', -2.1, 0.0),
             ('Shrubby Cinquefoil', 'shrub_layer', -0.8, -1.3),
             ('Silverberry', 'shrub_layer', 1.1, -1.8),
         ],
     },
     {
         "name": 'Moist Parkland Hollow',
-        "description": 'A damp parkland hollow under balsam poplar where moisture-loving '
-                       'forbs thrive. Joe-Pye weed and shooting star draw long-tongued '
-                       'bees; horsetail and palmate-leaved coltsfoot fill the spring ground layer '
-                       'before the canopy leafs out.',
         "members": [
             ('Balsam Poplar', 'overstory', 0.0, 0.0),
             ('Joe-Pye Weed', 'pollinator', 1.5, 0.0),
@@ -1937,10 +1313,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Parkland Groundcover Carpet',
-        "description": 'A weed-suppressing living carpet for sunny parkland openings and '
-                       'path edges. Anemone, cinquefoil-like silverweed, pussytoes and '
-                       'chickweed knit the soil, with a limber-honeysuckle vine for '
-                       'hummingbirds and dewberry for fruit.',
         "members": [
             ('Canada Anemone', 'groundcover', 0.0, 0.0),
             ('Dewberry', 'groundcover', 1.5, 0.0),
@@ -1953,10 +1325,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Boreal Conifer Understory',
-        "description": 'A jack-pine understory of acid-loving boreal berries and '
-                       'forest-floor forbs. Bilberry, dwarf raspberry and skunk currant '
-                       "feed birds and bears; pyrola and bishop's cap thrive in the deep "
-                       'shade and needle duff.',
         "members": [
             ('Jack Pine', 'overstory', 0.0, 0.0),
             ("Velvet-leaf Blueberry", 'shrub_layer', 1.5, 0.0),
@@ -1964,16 +1332,12 @@ EXAMPLE_POLYCULTURES = [
             ('Dwarf Raspberry', 'groundcover', -0.3, 1.5),
             ('Pink Pyrola', 'groundcover', -1.9, 0.9),
             ("Bishop's Cap", 'groundcover', -1.4, -0.7),
-            ('Pearly Everlasting', 'pollinator', -0.5, -2.0),
+            ('Showy Aster', 'pollinator', -0.5, -2.0),
             ('Northern Bedstraw', 'pollinator', 0.9, -1.2),
         ],
     },
     {
         "name": 'Boreal Peavine & Aster Thicket',
-        "description": 'A boreal-mixedwood edge where nitrogen-fixing peavines scramble '
-                       "through asters and avens. Lindley's aster is a keystone late "
-                       'bloomer; the peavines and northern hedysarum build soil nitrogen '
-                       'in dappled light.',
         "members": [
             ('Cream-Coloured Peavine', 'vine', 0.0, 0.0),
             ('Purple Peavine', 'vine', 1.5, 0.0),
@@ -1982,15 +1346,11 @@ EXAMPLE_POLYCULTURES = [
             ('Yellow Avens', 'pollinator', -1.9, 0.9),
             ('Narrow-leaved Hawkweed', 'pollinator', -1.4, -0.7),
             ('Rough-fruited Fairy Bells', 'herbaceous', -0.5, -2.0),
-            ('Northern Hedysarum', 'nitrogen_fixer', 0.9, -1.2),
+            ('Alpine Hedysarum (Bear Root)', 'nitrogen_fixer', 0.9, -1.2),
         ],
     },
     {
         "name": 'Boreal Bog Edge',
-        "description": 'A black-spruce bog margin of evergreen ericads and acid-tolerant '
-                       'berries. Labrador tea, velvet-leaf blueberry and bog cranberry form a '
-                       'spongy, pollinator-rich mat over peat; all tolerate saturated, '
-                       'acidic ground.',
         "members": [
             ('Black Spruce', 'overstory', 0.0, 0.0),
             ('Tamarack', 'understory', 1.5, 0.0),
@@ -2003,42 +1363,30 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Dry Prairie Wildflower Tapestry',
-        "description": 'A sun-baked mixedgrass tapestry of drought-proof forbs in '
-                       'continuous bloom. Blanketflower, gumweed, tickseed and '
-                       'beardtongues carry colour from June to frost on the driest, '
-                       'leanest soils; prairie smoke knits the ground.',
         "members": [
             ('Blanketflower', 'pollinator', 0.0, 0.0),
             ('Gumweed', 'pollinator', 1.5, 0.0),
-            ('Golden Tickseed', 'pollinator', 1.1, 1.8),
-            ('Scarlet Butterfly Plant', 'pollinator', -0.7, 1.3),
+            ('Hairy Golden Aster', 'pollinator', 1.1, 1.8),
+            ('Wild Blue Flax', 'pollinator', -0.7, 1.3),
             ("Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)", 'pollinator', -2.1, 0.0),
             ('Slender Blue Beardtongue', 'pollinator', -0.8, -1.3),
-            ("Lilac Penstemon", 'pollinator', 1.1, -1.8),
+            ("Many-flowered Aster (Tufted White Prairie Aster)", 'pollinator', 1.1, -1.8),
         ],
     },
     {
         "name": 'Prairie Spring Ephemerals',
-        "description": 'The first prairie flush — low spring bloomers that feed emerging '
-                       'queen bees before the grasses close in. Buttercup, anemone, '
-                       'arnica and wild chives open early; western Canada violet hosts fritillary '
-                       'caterpillars.',
         "members": [
             ('Prairie Buttercup', 'pollinator', 0.0, 0.0),
             ('Cut-leaved Anemone', 'pollinator', 1.5, 0.0),
             ("Meadow Arnica", 'pollinator', 1.1, 1.8),
             ('Long-fruited Anemone', 'pollinator', -0.7, 1.3),
             ("Western Canada Violet", 'pollinator', -2.1, 0.0),
-            ("Wild Chives", 'pollinator', -0.8, -1.3),
+            ("Prairie Crocus", 'pollinator', -0.8, -1.3),
             ('Pale Agoseris', 'pollinator', 1.1, -1.8),
         ],
     },
     {
         "name": 'Prairie Grassland Forbs',
-        "description": 'A classic prairie forb mix to interplant among bunchgrasses, '
-                       'from purple avens and Philadelphia fleabane to cinquefoils, pussytoes and '
-                       'meadow-rue. Meadow arnica and purple avens lift the display; the '
-                       'pussytoes host painted-lady caterpillars.',
         "members": [
             ("Purple Avens (Water Avens)", 'pollinator', 0.0, 0.0),
             ("Philadelphia Fleabane", 'pollinator', 1.5, 0.0),
@@ -2053,13 +1401,9 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Riparian Willow & Alder Grove',
-        "description": 'A streamside keystone grove — willows and alders host more '
-                       'caterpillar species than almost any other prairie plants, feed '
-                       'early-spring bees with pollen, and fix nitrogen (alders) while '
-                       'armouring the bank.',
         "members": [
             ("Bebb's Willow", 'overstory', 0.0, 0.0),
-            ('Narrow-leaf Willow', 'shrub_layer', 1.5, 0.0),
+            ('Pussy Willow', 'shrub_layer', 1.5, 0.0),
             ('Basket Willow', 'shrub_layer', 1.1, 1.8),
             ("Sandbar Willow", 'shrub_layer', -0.7, 1.3),
             ('Green Alder', 'shrub_layer', -2.1, 0.0),
@@ -2069,10 +1413,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Streambank Stabilizer Strip',
-        "description": 'A bank-binding riparian filter strip of deep-rooted shrubs and '
-                       'moisture-loving forbs that catch runoff and hold soil. Dogwood, '
-                       'currant and maple knit the edge; brooklime and coltsfoot filter '
-                       "the water's margin.",
         "members": [
             ('Wild Black Currant', 'shrub_layer', 0.0, 0.0),
             ('Bracted Honeysuckle', 'shrub_layer', 1.5, 0.0),
@@ -2087,10 +1427,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Wet Meadow Asters',
-        "description": 'A wet-meadow community of moisture-loving asters, all native '
-                       'around Edmonton. The swamp and willow asters host specialist '
-                       'butterflies and carry late nectar into the autumn, when little '
-                       'else is in flower.',
         # "Wet Meadow Aster & Monkeyflower" until V3.59: neither monkeyflower
         # is native around Edmonton, so both went and the name with them.
         "members": [
@@ -2105,10 +1441,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Marsh Margin Forbs',
-        "description": 'A marsh-margin forb community for pond edges and ditches that stay '
-                       'wet. Marsh marigold opens the season; skullcap, woundwort, water '
-                       'avens and obedient plant feed bees through summer while binding '
-                       'the saturated edge.',
         "members": [
             ('Marsh Marigold', 'pollinator', 0.0, 0.0),
             ('Marsh Hedge Nettle', 'pollinator', 1.5, 0.0),
@@ -2121,10 +1453,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Pond & Aquatic Edge',
-        "description": 'A planted pond and slow-water community that oxygenates, filters '
-                       'and shelters amphibians and dragonflies. Arrowhead, pond-lily and '
-                       "bur-reed give structure above water; submergents and mare's-tail "
-                       'clean it below.',
         "members": [
             ("Broad-leaved Water-plantain", 'other', 0.0, 0.0),
             ('Arum-leaved Arrowhead', 'other', 1.5, 0.0),
@@ -2139,10 +1467,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Open Water Submergents',
-        "description": 'A submerged and floating-leaved community for deeper open water — '
-                       'the engine room of a healthy pond. Waterweed, milfoil and pondweed '
-                       'oxygenate and feed waterfowl; duckweed and floating marigold shade '
-                       'out algae.',
         "members": [
             ('Spiked Water-milfoil', 'other', 1.5, 0.0),
             ('Sago Pondweed', 'other', 1.3, 1.6),
@@ -2155,10 +1479,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Wet Meadow Sunflower Patch',
-        "description": "A tall wet-meadow patch anchored by Nuttall's sunflower — a "
-                       'keystone that feeds specialist sunflower bees and, later, finches. '
-                       "Ladies' tresses, leafy arnica and streamside fleabane fill the "
-                       'damp matrix.',
         "members": [
             ("Nuttall's Sunflower", 'pollinator', 0.0, 0.0),
             ("Hooded Ladies' Tresses", 'pollinator', 1.5, 0.0),
@@ -2170,10 +1490,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": 'Fritillary Violet Carpet',
-        "description": 'A shaded violet carpet built for the greater fritillaries, whose '
-                       'caterpillars feed only on native violets. Five violet species plus '
-                       'woodland strawberry knit a host-plant groundcover under light '
-                       'shade.',
         "members": [
             ('Early Blue Violet', 'groundcover', 0.0, 0.0),
             ('Western Canada Violet', 'pollinator', 0.6, 2.0),
@@ -2190,17 +1506,12 @@ EXAMPLE_POLYCULTURES = [
     # their fruit (F169).
     {
         "name": 'Coulee Hawthorn Thicket',
-        "description": 'The thorny shrub thicket of prairie coulees and aspen '
-                       'edges. Round-leaved hawthorn and chokecherry flower for bees '
-                       'in late spring and fruit for birds into winter, and the '
-                       'thorns give songbirds nesting cover. Keep junipers well '
-                       'away: they carry the rust that spots hawthorn fruit.',
         "members": [
             ('Round-leaved Hawthorn', 'overstory', 0.0, 0.0),
             ('Chokecherry', 'shrub_layer', 2.5, 1.0),
             ('Prairie Rose', 'shrub_layer', -2.5, 1.0),
             ('Western Snowberry', 'shrub_layer', 0.0, -2.5),
-            ('Silver Buffaloberry', 'nitrogen_fixer', 3.0, -1.5),
+            ('Silverberry', 'nitrogen_fixer', 3.0, -1.5),
             ('Golden Bean', 'pollinator', -2.0, -1.5),
             ('Smooth Aster', 'pollinator', 1.0, 2.5),
         ],
@@ -2214,12 +1525,6 @@ EXAMPLE_POLYCULTURES = [
     # tests/test_edmonton_communities.py holds them to it.
     {
         "name": "Edmonton Aspen Grove",
-        "description": "The aspen woods of the Edmonton region's uplands: "
-                       "trembling aspen over beaked hazelnut, low-bush "
-                       "cranberry and prickly rose, with wild sarsaparilla, tall "
-                       "lungwort and cream-coloured peavine beneath and wild "
-                       "lily-of-the-valley on the ground. Every member is native "
-                       "around Edmonton.",
         "members": [
             ("Trembling Aspen", "overstory", 0.0, 0.0),
             ("Beaked Hazelnut", "understory", 2.5, 1.0),
@@ -2233,12 +1538,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Edmonton River Valley Spruce",
-        "description": "The cool north-facing woods of the North Saskatchewan "
-                       "valley: white spruce and paper birch over red osier "
-                       "dogwood, bracted honeysuckle and wild red currant, with "
-                       "palmate-leaved coltsfoot, bishop's cap and twinflower in "
-                       "the shade. For the shady, moist side of a yard. Every "
-                       "member is native around Edmonton.",
         "members": [
             ("White Spruce", "overstory", 0.0, 0.0),
             ("Paper Birch", "understory", 3.0, 1.0),
@@ -2252,12 +1551,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Edmonton Fescue Slope",
-        "description": "The rough fescue grassland of the region's dry, "
-                       "south-facing slopes: rough fescue, western porcupine "
-                       "grass and June grass with prairie crocus, prairie "
-                       "sagewort, harebell, prairie goldenrod and blanketflower. "
-                       "Full sun, dry, no watering once established. Every "
-                       "member is native around Edmonton.",
         "members": [
             ("Rough Fescue", "herbaceous", 0.0, 0.0),
             ("Western Porcupine Grass", "herbaceous", 1.0, 0.6),
@@ -2271,11 +1564,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Edmonton Slough Margin",
-        "description": "The wet meadow around a prairie slough: basket willow "
-                       "over bluejoint and water sedge, with purple-stemmed "
-                       "aster, marsh skullcap, wild mint, flat-topped goldenrod "
-                       "and marsh hedge nettle. For ground that stays damp but is "
-                       "not under water. Every member is native around Edmonton.",
         "members": [
             ("Basket Willow", "shrub_layer", 0.0, 0.0),
             ("Bluejoint Reed Grass", "herbaceous", 1.8, 0.8),
@@ -2289,12 +1577,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Edmonton Berry Thicket",
-        "description": "The shrub thickets of the parkland's edges and ravines: "
-                       "saskatoon and chokecherry with western snowberry, Woods' "
-                       "rose and Canada buffaloberry, twining honeysuckle through "
-                       "them, and smooth aster and wild strawberry at their feet. "
-                       "Fruit from June into winter for people and birds. Every "
-                       "member is native around Edmonton.",
         "members": [
             ("Saskatoon Berry", "shrub_layer", 0.0, 0.0),
             ("Chokecherry", "understory", 2.5, 1.2),
@@ -2308,12 +1590,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Edmonton Pollinator Meadow",
-        "description": "A lawn-conversion meadow that flowers from prairie crocus "
-                       "in early spring to smooth aster at the first frost: "
-                       "meadow blazingstar, giant hyssop, stiff goldenrod, golden "
-                       "alexanders and oval-leaf milkweed, with June grass as the "
-                       "matrix. Full sun, little water once established. Every "
-                       "member is native around Edmonton.",
         "members": [
             ("Meadow Blazingstar", "pollinator", 0.0, 0.0),
             ("Giant Hyssop", "pollinator", 1.0, 0.6),
@@ -2328,12 +1604,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Edmonton Marsh Edge",
-        "description": "The emergent edge of a pond: cattail, giant bur-reed, "
-                       "arum-leaved arrowhead, water parsnip and swamp horsetail "
-                       "in the shallows, small-fruited bulrush and water arum at "
-                       "the waterline, and marsh marigold on the wet shore. A pond "
-                       "community, placed in a pond rather than on dry ground. "
-                       "Every member is native around Edmonton.",
         "members": [
             ("Cattail", "herbaceous", 0.0, 0.0),
             ("Giant Bur-reed", "herbaceous", 1.5, 0.8),
@@ -2353,12 +1623,6 @@ EXAMPLE_POLYCULTURES = [
     # Budget-friendly goal's community hint matches (src/design_goals.py).
     {
         "name": "Easy Pollinator Border",
-        "description": "A sunny border of plants garden centres sell, in flower "
-                       "from April to the first frost: prairie crocus, then wild "
-                       "blue flax, harebell, blanketflower, wild bergamot and "
-                       "giant hyssop, with smooth aster to finish, around a "
-                       "potentilla that flowers all summer. Full sun, little water "
-                       "once established. Every member is native around Edmonton.",
         "members": [
             ("Shrubby Cinquefoil", "shrub_layer", 0.0, 0.0),
             ("Wild Bergamot", "pollinator", 1.2, 0.6),
@@ -2372,12 +1636,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Easy Berry Hedge",
-        "description": "A bird hedge from shrubs garden centres and big-box stores "
-                       "carry: saskatoon and chokecherry for summer fruit, "
-                       "highbush cranberry and snowberry that hang into winter, "
-                       "red osier dogwood for red winter stems, and silverberry "
-                       "and silver buffaloberry to fix nitrogen. Sun to part "
-                       "shade. Every member is native around Edmonton.",
         "members": [
             ("Saskatoon Berry", "shrub_layer", 0.0, 0.0),
             ("Chokecherry", "understory", 2.6, 0.8),
@@ -2385,17 +1643,11 @@ EXAMPLE_POLYCULTURES = [
             ("Red Osier Dogwood", "shrub_layer", 1.4, -2.0),
             ("Common Snowberry", "shrub_layer", -1.2, -1.8),
             ("Silverberry", "nitrogen_fixer", 3.0, -1.2),
-            ("Silver Buffaloberry", "nitrogen_fixer", -3.0, -0.8),
+            ("Canada Buffaloberry", "nitrogen_fixer", -3.0, -0.8),
         ],
     },
     {
         "name": "Easy Shady Corner",
-        "description": "For the shady, moist side of a house or fence: paper birch "
-                       "over red osier dogwood and highbush cranberry, ostrich fern "
-                       "and tall lungwort beneath, woodland strawberry and wild "
-                       "lily-of-the-valley on the ground. Garden centres sell most "
-                       "of it; the lungwort and the lily-of-the-valley come from "
-                       "native nurseries. Every member is native around Edmonton.",
         "members": [
             ("Paper Birch", "overstory", 0.0, 0.0),
             ("Red Osier Dogwood", "shrub_layer", 2.2, 1.0),
@@ -2408,12 +1660,6 @@ EXAMPLE_POLYCULTURES = [
     },
     {
         "name": "Easy Dry Slope",
-        "description": "A hot, dry bank or the strip along a south wall: creeping "
-                       "juniper and bearberry as evergreen cover, prairie crocus "
-                       "and prairie smoke in spring, yarrow, harebell and pearly "
-                       "everlasting through summer, and prairie sagewort's silver "
-                       "all year. Full sun, no watering once established. Every "
-                       "member is native around Edmonton.",
         "members": [
             ("Creeping Juniper", "groundcover", 0.0, 0.0),
             ("Bearberry", "groundcover", 1.8, 0.6),
@@ -2422,19 +1668,12 @@ EXAMPLE_POLYCULTURES = [
              "pollinator", 0.9, -1.1),
             ("Boreal Yarrow", "pollinator", -0.8, -1.2),
             ("Harebell", "herbaceous", 1.4, 1.5),
-            ("Pearly Everlasting", "herbaceous", -1.8, -0.2),
+            ("Pink Pussytoes", "herbaceous", -1.8, -0.2),
             ("Prairie Sagewort", "herbaceous", 0.3, 1.8),
         ],
     },
     {
         "name": "Easy Rain Garden",
-        "description": "A shallow dip that catches roof or driveway runoff and "
-                       "dries out between storms: red osier dogwood at the back, "
-                       "Joe-Pye weed and purple-stemmed aster for late bees and "
-                       "butterflies, wild mint and fringed loosestrife between, "
-                       "and marsh marigold in the wettest spot. The dogwood and "
-                       "Joe-Pye weed are garden-centre plants; the rest come from "
-                       "native nurseries. Every member is native around Edmonton.",
         "members": [
             ("Red Osier Dogwood", "shrub_layer", 0.0, 0.0),
             ("Joe-Pye Weed", "pollinator", 1.5, 0.6),
@@ -2445,6 +1684,11 @@ EXAMPLE_POLYCULTURES = [
         ],
     },
 ]
+
+
+for _top in EXAMPLE_POLYCULTURES:
+    for _one in [_top, *(_top.get("variations") or ())]:
+        _one["description"] = _WORDS[_one["name"]]["about"]
 
 
 def seed_example_polycultures():
@@ -2465,17 +1709,13 @@ def seed_example_polycultures():
         center_name = poly_def["members"][0][0]
         center_plant = _get_plant_by_name(center_name)
         center_id = center_plant["id"] if center_plant else None
-        # Authored Alexander pattern text lives in _PATTERN_TEXT keyed by name
-        # (kept separate from the spatial member layout above); an inline key on
-        # the community dict, if present, wins.
-        text = _PATTERN_TEXT.get(poly_def["name"], {})
+        # Its words are data/community_words.json's, kept apart from the
+        # members' layout above.
+        text = _WORDS[poly_def["name"]]
         poly_id = create_polyculture(
             poly_def["name"], poly_def["description"], center_id,
             parent_id=parent_id,
-            problem=poly_def.get("problem") or text.get("problem"),
-            context=poly_def.get("context") or text.get("context"),
-            forces=poly_def.get("forces") or text.get("forces"),
-            solution=poly_def.get("solution") or text.get("solution"),
+            context=text.get("good_for"), solution=text.get("how"),
             origin="seed",
         )
         # Laid out by rule since V3.59 (src/community_layout.py): drifts by

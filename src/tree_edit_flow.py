@@ -1,5 +1,5 @@
 """
-tree_edit_flow.py — persist drag / scroll-resize of existing tree & building
+tree_edit_flow.py — persist drag / resize of existing tree & building
 marks (V2.26), and the move and turn of a placed object (V3.72).
 
 Free functions taking ``main`` (kept off MainWindow/the map controller, both at
@@ -7,7 +7,7 @@ their guard ceilings; wired from ``app.py`` via lambdas). Existing on-site
 features — detected trees, and anything placed with Mark tree / Mark building —
 are ``existing_tree`` / ``existing_building`` Point features (shade casters, not
 design plants). The map now lets the user drag them to the real spot and
-scroll-resize the crown to match the photo; these handlers write the new
+make the crown match the photo (Shift and the wheel); these handlers write the new
 position / canopy radius back onto the feature so it survives save, reload,
 shade and the 3D view.
 
@@ -129,8 +129,9 @@ def on_existing_feature_foliage(main, marker_id: str, struct_id: str,
 def on_existing_feature_resized(main, marker_id: str, struct_id: str,
                                 lat: float, lng: float,
                                 new_diameter_m: float) -> None:
-    """Write a scroll-resized existing feature's new crown size (diameter →
-    ``canopy_radius_m``, the value shade + keep-out read) onto its feature."""
+    """Write the crown size a person gave an existing tree with Shift and the
+    wheel (diameter → ``canopy_radius_m``, the value shade + keep-out read)
+    onto its feature."""
     feat = _find(main, struct_id, lat, lng)
     if feat is None:
         return

@@ -30,6 +30,8 @@ from PyQt6.QtWidgets import (
     QLineEdit, QRadioButton, QSlider, QWidget,
 )
 
+from src import second_click, tips, wheel
+
 try:
     from PyQt6 import sip
 except ImportError:                                         # pragma: no cover
@@ -105,12 +107,25 @@ def _floor(widget: QWidget, dim: str) -> None:
 
 
 class TargetSize(QObject):
-    """Install with :func:`install`."""
+    """Install with :func:`install`. Every event of the app comes through
+    here, so a tip is broken into lines here too (``src/tips.py``, V5.13), half
+    a double-click kept from what it was not meant for
+    (``src/second_click.py``) and the wheel left to the page (``src/wheel.py``,
+    both V5.20): a filter of their own would be asked as often again."""
 
     def eventFilter(self, obj, event):  # noqa: N802 (Qt override)
-        if (event.type() in (QEvent.Type.Polish, QEvent.Type.Show)
-                and isinstance(obj, CONTROLS)):
-            fit(obj)
+        kind = event.type()
+        if kind in (QEvent.Type.Polish, QEvent.Type.Show):
+            if isinstance(obj, CONTROLS):
+                fit(obj)
+            if isinstance(obj, wheel.TURNED):
+                wheel.wait_for_a_press(obj)
+        elif kind == QEvent.Type.Wheel:
+            return wheel.is_the_pages(obj, event)
+        elif kind == QEvent.Type.ToolTip:
+            return tips.say(obj, event)
+        elif kind in second_click.KINDS:
+            return second_click.stray(obj, event)
         return False
 
 

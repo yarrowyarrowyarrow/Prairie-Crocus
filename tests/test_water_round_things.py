@@ -28,6 +28,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from tests._support import qapp  # noqa: E402
 from src import hydrology as H  # noqa: E402
 from src import runoff as R  # noqa: E402
+from src import runoff_words as W  # noqa: E402
 from src import runoff_ground as G  # noqa: E402
 from src import yard_kinds as Y  # noqa: E402
 from src.geometry import point_in_polygon  # noqa: E402
@@ -194,7 +195,7 @@ class WhereTheWaterGoes(unittest.TestCase):
         r = follow(elev=bowl)
         self.assertEqual(r.ends, R.AGAINST)
         self.assertTrue(r.against)
-        text = " ".join(R.words(r))
+        text = " ".join(W.words(r))
         self.assertIn("stands against", text)
         self.assertIn("falls toward it", text)
 
@@ -208,13 +209,13 @@ class WhereTheWaterGoes(unittest.TestCase):
         ((thing, metres),) = r.along
         self.assertEqual(thing, G.thing_words(HOUSE))
         self.assertGreaterEqual(metres, G.ALONG_MIN_M)
-        text = " ".join(R.words(r))
+        text = " ".join(W.words(r))
         self.assertIn(f"It runs along {thing} for about", text)
-        self.assertIn(R.ADVICE, text)
+        self.assertIn(W.ADVICE, text)
         # Water that runs away from the house says nothing of the kind.
         away = follow()
         self.assertEqual(away.along, [])
-        self.assertNotIn(R.ADVICE, " ".join(R.words(away)))
+        self.assertNotIn(W.ADVICE, " ".join(W.words(away)))
 
     def test_a_swale_that_falls_carries_it_to_its_lower_end(self):
         r = follow([line("swale", [(14, 3), (14, 19)])])
@@ -223,7 +224,7 @@ class WhereTheWaterGoes(unittest.TestCase):
         self.assertAlmostEqual(metres, 7.0, delta=1.0)  # 12 m north to 19 m
         self.assertIn((14.0, 19.0), [tuple(round(v, 1) for v in en(p))
                                      for p in r.path])
-        self.assertIn("The swale carries it about", " ".join(R.words(r)))
+        self.assertIn("The swale carries it about", " ".join(W.words(r)))
 
     def test_a_level_swale_holds_it(self):
         level = grid(lambda e, n: 100.0 - 0.02 * e)
@@ -243,13 +244,40 @@ class WhereTheWaterGoes(unittest.TestCase):
         self.assertEqual((r.ends, r.caught_by), (R.CAUGHT, "rain garden"))
         self.assertEqual(r.overflow["ends"], R.LEAVES)
         self.assertIn("When it fills in a heavy rain, the overflow runs",
-                      " ".join(R.words(r)))
+                      " ".join(W.words(r)))
         self.assertIn("overflow", r.as_map())
+
+    def test_what_it_spills_next_door_is_said_as_that(self):
+        """The Yard tab warned about the neighbour under "Its water runs into
+        the rain garden", and did not say what of (V5.13)."""
+        from dataclasses import replace
+        r = follow([area("rain_garden", 14, 10, 17, 14)])
+        self.assertEqual(r.ends, R.CAUGHT)
+        aside = replace(r, overflow=dict(r.overflow, exit="north"))
+        said = " ".join(W.short(aside))
+        self.assertIn("When it fills in a heavy rain, the overflow leaves "
+                      "onto the neighbour's yard to the north", said)
+        self.assertNotIn(W.NEIGHBOUR, said)
+        self.assertIn(W.NEIGHBOUR, W.words(aside))
+        street = replace(r, overflow=dict(r.overflow, exit="street"))
+        self.assertNotIn("neighbour", " ".join(W.short(street)))
+
+    def test_what_it_spills_back_at_the_house_is_said(self):
+        """Behind the ⓘ alone until F478 (V5.13): the row said the water runs
+        into the rain garden, and nothing of the garden's running back."""
+        from dataclasses import replace
+        r = follow([area("rain_garden", 14, 10, 17, 14)])
+        back = replace(r, overflow=dict(r.overflow, ends=R.AGAINST, exit="",
+                                        against="the house"))
+        self.assertIn("When it fills in a heavy rain, the overflow stands "
+                      "against the house: lead that away from it, with a "
+                      "swale.", W.short(back))
+        self.assertNotIn("stands against", " ".join(W.short(r)))
 
     def test_over_paving_it_is_said(self):
         r = follow([area("patio", 12, 9, 16, 15, surface="concrete")])
         self.assertEqual(r.crosses, ["the patio"])
-        self.assertIn("freeze in a thaw", " ".join(R.words(r)))
+        self.assertIn("freeze in a thaw", " ".join(W.words(r)))
         gravel = follow([area("path", 12, 9, 16, 15, surface="gravel")])
         self.assertEqual(gravel.crosses, [])
 
@@ -257,14 +285,14 @@ class WhereTheWaterGoes(unittest.TestCase):
         said = {}
         for street in (90, 270, 180, None):
             r = follow(street=street)
-            said[street] = (r.exit, " ".join(R.words(r)))
+            said[street] = (r.exit, " ".join(W.words(r)))
         self.assertEqual(said[90][0], G.TO_STREET)
         self.assertIn("leaves the yard toward the street.", said[90][1])
         self.assertIn("leaves the yard out the back.", said[270][1])
         self.assertIn("onto the neighbour's yard to the east", said[180][1])
-        self.assertIn(R.NEIGHBOUR, said[180][1])
+        self.assertIn(W.NEIGHBOUR, said[180][1])
         self.assertIn("east and leaves the yard.", said[None][1])
-        self.assertNotIn(R.NEIGHBOUR, said[None][1])
+        self.assertNotIn(W.NEIGHBOUR, said[None][1])
 
     def test_with_no_heights_nothing_is_walked(self):
         r = follow(elev=None)
@@ -278,7 +306,7 @@ class TheLanding(unittest.TestCase):
         (r,) = R.follow([HOUSE, spout], LOT, EAST_SLOPE)
         self.assertAlmostEqual(r.lead_m, 6.0, delta=0.05)
         self.assertAlmostEqual(en(r.start)[0], 16.2, delta=0.05)
-        self.assertIn("An extension leads it 6 m out.", R.words(r))
+        self.assertIn("An extension leads it 6 m out.", W.words(r))
         self.assertEqual(r.as_map()["lead"][0], list(r.spout))
 
     def test_the_length_is_kept_in_range(self):
@@ -291,7 +319,7 @@ class TheLanding(unittest.TestCase):
         r = follow([named(building(11.2, 8, 14, 16), "Garage")])
         self.assertLess(r.lead_m, 1.0)
         self.assertEqual(r.lead_stop, "the garage")
-        self.assertIn("There is room to lead it only", " ".join(R.words(r)))
+        self.assertIn("There is room to lead it only", " ".join(W.words(r)))
 
     def test_stopped_inside_the_lot_line(self):
         r = follow(spout=(1.95, 14, 270))
@@ -315,7 +343,7 @@ class TheLanding(unittest.TestCase):
         self.assertTrue(r.straight_out)
         lead = R.lead_to_spot(r)
         self.assertAlmostEqual(lead, en(r.spot[:2])[0] - 10.2, delta=0.1)
-        self.assertIn("Adding it sets the extension.", " ".join(R.words(r)))
+        self.assertIn("Adding it sets the extension", " ".join(W.words(r)))
         self.assertIsNone(R.lead_to_spot(follow()))
 
 

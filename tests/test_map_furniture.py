@@ -157,8 +157,10 @@ class TestTheSwitches(unittest.TestCase):
         return [a.text().replace("&", "") for a in self.menu.actions()]
 
     def test_both_on_and_automatic_until_changed(self):
+        # Planted Areas (V4.37, F379) follows them; it has its own tests
+        # (tests/test_planted_areas_switch.py).
         self.assertEqual(self._labels(), ["North Arrow", "Scale Bar",
-                                          "Scale Units"])
+                                          "Scale Units", "Planted Areas"])
         units = self.menu.actions()[2].menu()
         self.assertEqual([a.text().replace("&", "") for a in units.actions()],
                          ["Automatic", "Kilometres", "Metres"])

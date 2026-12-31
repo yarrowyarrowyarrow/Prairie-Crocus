@@ -15,17 +15,17 @@
 // `rebuildWildlife` reads `_CRITTER_FACTORY` at runtime — when Python pushes a
 // wildlife list, long after every chunk has loaded — and guards for it anyway.
 //
-// `_cmat`, `_wingMat`, `makeBeeAvatar` and `makeButterflyAvatar` all live in
-// earlier chunks and are reached through the shared global scope, as everywhere
+// `_cmat`, `_wingMat`, `makeBeeAvatar` and `makeButterflyAvatar` (06c-flyer.js)
+// all live in earlier chunks and are reached through the shared global scope, as everywhere
 // else in this viewer.
 
 // Bees + butterflies/moths reuse the (species-styled) avatar bodies, scaled down.
 function makeBeeCritter(app) {
-  const g = makeBeeAvatar(app); g.scale.multiplyScalar(0.85);
+  const g = makeBeeAvatar(app, 0); g.scale.multiplyScalar(0.85);   // 0: seen from afar
   g.userData.anim = 'flier'; return g;
 }
 function makeButterflyCritter(app) {
-  const g = makeButterflyAvatar(app.kind === 'moth', app);
+  const g = makeButterflyAvatar(app.kind === 'moth', app, 0);
   g.scale.multiplyScalar(1.15); g.userData.anim = 'flier'; return g;
 }
 

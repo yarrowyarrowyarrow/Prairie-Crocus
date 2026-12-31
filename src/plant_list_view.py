@@ -13,11 +13,14 @@ trailing comma and the next line drew over it, nothing could be selected, and a
 screen reader was given nothing. A plant's page now opens beside the list as
 widgets (``src/species_page.py``).
 
-**Each badge says what it is** (finding 5 of the V2.98 review): the dot names
-the type, the zone chip the hardiness range, the AB chip the nativity, and
-"[2×]" that two are in this design. Until V3.00 every part of a row showed one
-tooltip, the plant's name. A row's accessible text carries the same facts, so a
-screen reader is not left with the common name alone.
+**A row is its photograph** (F414, V5.10; the owner: "Add the photos"): the
+plant, its name, and under the name its kind in a word and its Latin name. The
+photograph's thin frame is the kind's colour, which the word beside it explains;
+it had been a dot that nothing did. ``src/list_photos.py`` has what this list
+and the community list draw alike. How many are in the design stands at the
+right as "×2", and each part has its own tip (finding 5 of the V2.98 review). A
+row's accessible text carries the same facts, so a screen reader is not left
+with the common name alone.
 
 The leading-underscore names are kept for parity with the pre-split history;
 they are imported by name from the panels.
@@ -28,14 +31,14 @@ from __future__ import annotations
 from typing import Optional
 
 from PyQt6.QtCore import (
-    Qt, QAbstractListModel, QModelIndex, QRect, QSize, QEvent,
-    QRunnable, QThreadPool, pyqtSignal, QMimeData, QByteArray,
+    Qt, QAbstractListModel, QModelIndex, QRect, QRectF, QSize, QEvent,
+    pyqtSlot, QMimeData, QByteArray,
 )
 from PyQt6.QtGui import (
     QColor, QIcon, QPixmap, QPainter, QFont, QBrush, QPen, QFontMetrics,
 )
 from PyQt6.QtWidgets import (
-    QStyledItemDelegate, QStyle, QStyleOptionViewItem, QToolTip,
+    QListView, QStyledItemDelegate, QStyle, QStyleOptionViewItem, QToolTip,
 )
 
 
@@ -47,7 +50,12 @@ from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 # ── Vocabulary labels ────────────────────────────────────────────────────────
 # One vocabulary since V3.00 (src/plant_filters.py); these names are the ones
 # the panels and the species page have always imported from here.
-from src.plant_facets import _TYPE_LABELS
+from src import picture_style as ps
+from src.list_photos import (
+    CHOSEN, GROUND, HOVER, PHOTO, RULE, carry, folded, framed, photo_words,
+)
+from src.photo_tiles import photos
+from src.plant_facets import KIND_WORD
 from src.plant_filters import (  # noqa: F401  (re-exported)
     AVAILABILITY_LABELS as _AVAILABILITY_LABELS,
     ROLE_LABELS as _USE_LABELS,
@@ -140,13 +148,13 @@ _PLANT_MIME = "application/x-sap-plant-id"
 # ── What a row says ───────────────────────────────────────────────────────────
 
 def type_words(plant: dict) -> str:
-    """"Shrub", the word the type dot stands for."""
+    """"Shrub", the word the photograph's frame stands for."""
     ptype = plant.get("plant_type") or ""
-    return _TYPE_LABELS.get(ptype, ptype.replace("_", " ").title())
+    return KIND_WORD.get(ptype, ptype.replace("_", " ").title())
 
 
 def zone_words(plant: dict) -> str:
-    """"Hardy in zones 2 to 7", from the same fields as the zone chip."""
+    """"Hardy in zones 2 to 7", for a screen reader."""
     zmin = plant.get("hardiness_zone_min")
     zmax = plant.get("hardiness_zone_max")
     if zmin and zmax and str(zmin) != str(zmax):
@@ -206,33 +214,15 @@ def band_of(plant: dict, place: str) -> tuple:
     return _BANDS[key]
 
 
-def _zone_badge_text(plant: dict) -> str:
-    zmin = plant.get("hardiness_zone_min")
-    zmax = plant.get("hardiness_zone_max")
-    if zmin and zmax:
-        return f"Z{zmin}–{zmax}"
-    if zmin:
-        return f"Z{zmin}+"
-    return ""
-
-
 # ── Model ─────────────────────────────────────────────────────────────────────
 
 class PlantListModel(QAbstractListModel):
-    """The rows a picker shows, how many of each are in the design, and their
-    photos, fetched off the UI thread on request."""
-
-    # Emitted (from a worker thread) when a plant's photo finishes caching, so
-    # an open species page can redraw with it. Carries the plant id.
-    imageReady = pyqtSignal(int)
+    """The rows a picker shows, and how many of each are in the design."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._plants: list[dict] = []
         self._placed_counts: dict[int, int] = {}
-        # Plant ids whose photo we've already kicked a background fetch for.
-        self._img_prefetched: set[int] = set()
-        self.imageReady.connect(self._on_image_ready)
 
     # Standard model API -------------------------------------------------
 
@@ -295,6 +285,14 @@ class PlantListModel(QAbstractListModel):
     def plants(self) -> list[dict]:
         return list(self._plants)
 
+    def recolour(self, plant_id: int, colour: str):
+        """A person has given a plant a colour of its own (*Colour*, in the
+        bar): the line round its photograph follows its marker (V5.10)."""
+        for row, plant in enumerate(self._plants):
+            if plant.get("id") == plant_id:
+                plant["marker_color"] = colour
+                self.dataChanged.emit(self.index(row), self.index(row))
+
     def placed_count(self, plant_id) -> int:
         return int(self._placed_counts.get(plant_id, 0))
 
@@ -305,75 +303,26 @@ class PlantListModel(QAbstractListModel):
             bot = self.index(len(self._plants) - 1)
             self.dataChanged.emit(top, bot, [_PLANT_PLACED_COUNT_ROLE])
 
-    def warm_photo(self, plant: dict):
-        """Start caching one plant's photo now, for the species page.
 
-        Public since V2.41: the Directory's page is a consumer that never
-        expanded a row, which was the only trigger, so its photo said "not
-        downloaded yet" for the whole session.
-        """
-        self._prefetch_image(plant)
+class PlantRows(QListView):
+    """The list itself. A row is dragged as its photograph."""
 
-    def _prefetch_image(self, plant: dict):
-        """Kick a one-time background fetch of a plant's photo into the local
-        cache (I1). Off the UI thread; emits ``imageReady`` when done. No-op
-        without a URL, when already cached, or if Qt threading is
-        unavailable."""
-        url = (plant or {}).get("image_url")
-        pid = plant.get("id")
-        if not url or pid is None or pid in self._img_prefetched:
-            return
-        self._img_prefetched.add(pid)
-        try:
-            from src.image_cache import get_cached_image
-            if get_cached_image(url):
-                return  # already available — nothing to fetch
-        except Exception:
-            return
-        attribution = plant.get("image_attribution", "")
-        license_str = plant.get("image_license", "")
-        # Bind the OWNER, not its bound signal. A bound signal keeps no strong
-        # claim on the object's C++ lifetime, so a fetch that finishes after the
-        # model has gone (close the panel, switch tabs, end a test) emits into
-        # freed memory — a hard crash from a nicety. `emit_if_alive` checks the
-        # wrapper before touching it.
-        owner = self
-
-        class _FetchTask(QRunnable):
-            def run(self):
-                try:
-                    from src.image_cache import resolve_image
-                    from src.qt_safety import emit_if_alive
-                    if resolve_image(url, attribution, license_str):
-                        emit_if_alive(owner, "imageReady", pid)
-                except Exception:
-                    pass
-
-        try:
-            QThreadPool.globalInstance().start(_FetchTask())
-        except Exception:
-            pass
-
-    def _on_image_ready(self, plant_id: int):
-        for row, p in enumerate(self._plants):
-            if p.get("id") == plant_id:
-                idx = self.index(row)
-                self.dataChanged.emit(idx, idx, [_PLANT_OBJ_ROLE])
-                break
+    def startDrag(self, _actions) -> None:                     # noqa: N802
+        chosen = self.selectionModel().selectedIndexes()
+        if chosen:
+            carry(self, self.model().mimeData(chosen),
+                  [at.data(_PLANT_OBJ_ROLE) for at in chosen])
 
 
 # ── Delegate ──────────────────────────────────────────────────────────────────
 #
-# One row per plant: ~26 px, or two lines (~44 px) when a long common name
-# cannot fit beside its badges, so the bold name is always whole.
+# One height for every row, a photograph's and a little. A name too long for its
+# line takes two, and the three lines still fit.
 
-_ROW_H_COMPACT  = 26
-_ROW_H_WRAPPED  = 44    # two-line variant for very long common names
-_ZONE_BADGE_W   = 56
-_NATIVE_BADGE_W = 22    # the AB badge, wide enough for 12 px text
-_BAND_W         = 84    # "Needs a pond", 12 px (V3.58; PR-3's chip was 70)
-#: The simple app's chip per band, as (background, text); a band not here
-#: draws no chip. Every pair clears 4.5:1.
+ROW_H = 52
+_CHIP = QSize(84, 16)       # "Needs a pond", 12 px (V3.58; PR-3's chip was 70)
+#: A row's chip per band, as (background, text); a band not here draws none.
+#: Every pair clears 4.5:1.
 #: Since V3.58 a row is never graded (the owner: "Top pick" and "Good pick"
 #: imply the rest are not good, and every plant here is a good native). The
 #: list's order still leads with what feeds the most; the one chip left is a
@@ -384,140 +333,77 @@ _BAND_TEXT = {"For a pond": "Needs a pond", "Not native here": "Not native"}
 
 
 class PlantRowDelegate(QStyledItemDelegate):
-    """Paints one row (left → right):
+    """Paints one row: the photograph in its kind's colour; the common name,
+    bold, and how many are in the design; the kind and the Latin name; a chip
+    only for a plant that needs a pond or is not native here (V3.58: no
+    grades).
 
-      · plant-type dot
-      · common name (bold) and the placed count ([N×]) · scientific name
-      · zone badge (Z3–5), dropped when the name needs the room
-      · native-AB chip ("AB" when native, "–" otherwise)
-
-    Every part has its own tooltip (:meth:`helpEvent`). In the simple app
-    (``place`` set, PR-3, V3.26) the zone and native badges give way to the
-    reasons in the chip's place's tooltip; a chip only for a plant that needs
-    a pond or is not native here (V3.58: no grades).
+    The zone and "AB" chips the community builder still drew went in V5.10.
+    They had gone from the Plants tab in V3.57, being the same down a whole
+    list of natives; a row's accessible text has both.
     """
 
-    #: The region whose band the chip shows, or None for the advanced row.
-    place: Optional[str] = None
+    #: The region a row's chip and reasons speak for (``PlantPicker.place``).
+    place: str = ""
 
-    DOT_W = 14
-    LEFT_PAD = 6
-    RIGHT_PAD = 6
-
-    # Colours for the native-AB badge.
-    AB_NATIVE_BG  = "#1b5e20"
-    AB_NATIVE_FG  = "#e8f5e9"
-    AB_OTHER_BG   = "#37474f"
-    AB_OTHER_FG   = "#cfd8dc"
+    PAD, GAP = 6, 10
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._sci_font = QFont()
-        self._sci_font.setItalic(True)
-        # The badges' text: 12 px, the app's floor (V3.03). It had been the
-        # application font one point down, about 11 px on Windows.
-        self._small_font = QFont()
-        self._small_font.setPixelSize(12)
-        self._bold_font = QFont()
-        self._bold_font.setBold(True)
+        self._name_font = QFont()
+        self._name_font.setPixelSize(ps.TEXT)
+        self._name_font.setBold(True)
+        self._small_font = QFont()       # 12 px, the app's floor (V3.03)
+        self._small_font.setPixelSize(ps.SMALL)
+        self._latin_font = QFont(self._small_font)
+        self._latin_font.setItalic(True)
+        photos().landed.connect(self._landed)
+
+    @pyqtSlot(str)
+    def _landed(self, _url: str) -> None:
+        if self.parent() is not None:
+            self.parent().viewport().update()
 
     # Geometry -----------------------------------------------------------
 
-    def _compact_height_for(self, plant: dict, panel_w: int) -> int:
-        """1 line (26 px) or 2 (44 px). A long common name ("White-grained
-        Mountain Rice Grass") that cannot fit beside the AB badge on one line
-        takes the wrapped layout, so the user always sees it in full.
-
-        Slack is generous (32 px) so the wrap kicks in before Qt clips on
-        Windows DPI scaling, whose font metrics often report 5–15 px less than
-        the rendered ink.
-        """
-        common = plant.get("common_name") or ""
-        if not common:
-            return _ROW_H_COMPACT
-        fm_b = QFontMetrics(self._bold_font)
-        common_render = max(
-            fm_b.horizontalAdvance(common),
-            fm_b.boundingRect(common).width(),
-        ) + 32
-        lean_budget = max(40, panel_w - self.LEFT_PAD - self.DOT_W
-                          - (self._right_w(plant) + self.RIGHT_PAD + 8))
-        return _ROW_H_COMPACT if common_render <= lean_budget else _ROW_H_WRAPPED
-
-    def _right_w(self, plant: Optional[dict] = None) -> int:
-        """The right-hand chip's width: none on an ungraded row (V3.58), so
-        the Latin name has the room."""
-        if self.place is None:
-            return _NATIVE_BADGE_W
-        if plant is not None and band_of(plant, self.place)[0] not in _BAND_CHIP:
-            return 0
-        return _BAND_W
-
     def _layout(self, plant: dict, rect: QRect, placed: int) -> dict:
         """Where each part of the row goes. Painting and the tooltips both read
-        this, so they cannot disagree about where a badge is."""
-        compact_h = self._compact_height_for(plant, rect.width())
-        wrapped = compact_h == _ROW_H_WRAPPED
-        compact = QRect(rect.left(), rect.top(), rect.width(), compact_h)
-        line_h = compact_h // 2 if wrapped else compact_h
-
-        dot_x = compact.left() + self.LEFT_PAD
-        dot_centre_y = compact.top() + (line_h // 2 if wrapped
-                                        else compact_h // 2)
-        dot = QRect(dot_x, dot_centre_y - 5, 10, 10)
-        x = dot_x + self.DOT_W
-
-        native = QRect(compact.right() - self.RIGHT_PAD - self._right_w(plant),
-                       compact.bottom() - line_h + (line_h - 16) // 2,
-                       self._right_w(plant), 16)
-        zone_rect = QRect(native.left() - 4 - _ZONE_BADGE_W,
-                          compact.bottom() - line_h + (line_h - 16) // 2,
-                          _ZONE_BADGE_W, 16)
-        right_full = compact.right() - zone_rect.left() + 6
-        right_lean = compact.right() - native.left() + 6
-
-        common = plant.get("common_name", "")
-        count_badge = f"  [{placed}×]" if placed > 0 else ""
-        common_text = common + count_badge
-        fm_b = QFontMetrics(self._bold_font)
-        # max(advance, boundingRect) + 24 px slack for the right side bearing:
-        # Windows bold glyphs often ink past the advance and Qt clips at the
-        # rect's edge. Must be ≤ the wrap decision's 32 px slack.
-        common_render = max(fm_b.horizontalAdvance(common_text),
-                            fm_b.boundingRect(common_text).width()) + 24
-
-        if wrapped:
-            name_w_max = max(40, compact.right() - x - self.RIGHT_PAD)
-            name_w = min(common_render, name_w_max)
-            name = QRect(x, compact.top(), name_w, line_h)
-            show_zone = True
-            sci = QRect(x, compact.top() + line_h,
-                        max(0, compact.right() - right_full - x), line_h)
-        else:
-            max_full = max(40, compact.right() - x - right_full)
-            max_lean = max(40, compact.right() - x - right_lean)
-            show_zone = common_render <= max_full
-            text_max = max_full if show_zone else max_lean
-            name_w = min(common_render, text_max)
-            name = QRect(x, compact.top(), name_w, compact_h)
-            after = x + name_w + 6
-            right = right_full if show_zone else right_lean
-            sci = QRect(after, compact.top(),
-                        max(0, compact.right() - right - after), compact_h)
+        this, so they cannot disagree about where a part is."""
+        name_m = QFontMetrics(self._name_font)
+        small_m = QFontMetrics(self._small_font)
+        photo = QRect(rect.left() + self.PAD,
+                      rect.top() + (ROW_H - PHOTO.height()) // 2,
+                      PHOTO.width(), PHOTO.height())
+        x = photo.right() + 1 + self.GAP
+        room = max(40, rect.right() - self.PAD - x)
+        count_w = (small_m.horizontalAdvance(f"×{placed}") + 6) if placed else 0
+        lines = folded(plant.get("common_name") or "", name_m,
+                       room - count_w - (self.GAP if placed else 0))
+        top, tall, under = ((1, 16, 33) if len(lines) > 1 else (7, 18, 27))
+        chip = None
+        if band_of(plant, self.place)[0] in _BAND_CHIP:
+            chip = QRect(x + room - _CHIP.width(), rect.top() + under,
+                         _CHIP.width(), _CHIP.height())
+        kind = type_words(plant)
+        kind_w = small_m.horizontalAdvance(kind)
+        if chip and x + kind_w + 6 > chip.left():
+            kind = ""        # a narrow list: the chip is what a person needs
+        latin = x + kind_w + 8
         return {
-            "compact": compact, "wrapped": wrapped, "line_h": line_h,
-            "dot": dot, "name": name, "name_text": common_text,
-            "elide": common_render > name.width(), "sci": sci,
-            "zone": zone_rect if (show_zone and _zone_badge_text(plant)
-                                  and self.place is None) else None,
-            "native": native,
+            "photo": photo, "lines": lines,
+            "name": [QRect(x, rect.top() + top + i * tall, room - count_w,
+                           tall) for i in range(len(lines))],
+            "count": QRect(x + room - count_w, rect.top() + top, count_w,
+                           tall) if placed else None,
+            "kind": QRect(x, rect.top() + under, kind_w + 2, 16),
+            "kind_text": kind,
+            "latin": QRect(latin, rect.top() + under, max(
+                0, (chip.left() - 6 if chip else x + room) - latin), 16),
+            "chip": chip,
         }
 
     def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
-        plant = index.data(_PLANT_OBJ_ROLE) or {}
-        view = self.parent()
-        panel_w = (view.viewport().width() if view else option.rect.width()) or 280
-        return QSize(0, self._compact_height_for(plant, panel_w))
+        return QSize(0, ROW_H)
 
     # Painting -----------------------------------------------------------
 
@@ -526,75 +412,47 @@ class PlantRowDelegate(QStyledItemDelegate):
         placed = index.data(_PLANT_PLACED_COUNT_ROLE) or 0
         rect = option.rect
         lay = self._layout(plant, rect, placed)
+        chosen = bool(option.state & QStyle.StateFlag.State_Selected)
+        over = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        left = int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
 
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-
-        selected = bool(option.state & QStyle.StateFlag.State_Selected)
-        painter.fillRect(rect, QColor("#2e5a2e") if selected else QColor("#1a2a1a"))
-        painter.setPen(QPen(QColor("#1f341f"), 1))
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.fillRect(rect, QColor(CHOSEN if chosen else
+                                      HOVER if over else GROUND))
+        painter.setPen(QPen(QColor(RULE), 1))
         painter.drawLine(rect.left(), rect.bottom(), rect.right(), rect.bottom())
+        framed(painter, QRectF(lay["photo"]), plant)
 
-        # Plant-type dot.
-        painter.setBrush(QColor(_TYPE_COLORS.get(plant.get("plant_type", ""), "#78909c")))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawEllipse(lay["dot"])
+        painter.setFont(self._name_font)
+        painter.setPen(QColor(ps.INK))
+        for box, words in zip(lay["name"], lay["lines"]):
+            painter.drawText(box, left, words)
 
-        # Common name (+ placed count).
-        painter.setFont(self._bold_font)
-        fm_b = QFontMetrics(self._bold_font)
-        name = lay["name"]
-        text = lay["name_text"]
-        if lay["elide"]:
-            text = fm_b.elidedText(text, Qt.TextElideMode.ElideRight, name.width())
-        painter.setPen(QColor("#e8f5e9") if selected else QColor("#c8e6c9"))
-        painter.drawText(name, int(Qt.AlignmentFlag.AlignVCenter
-                                   | Qt.AlignmentFlag.AlignLeft), text)
-
-        # Scientific name.
-        sci = plant.get("scientific_name") or ""
-        if sci and lay["sci"].width() > 12:
-            painter.setFont(self._sci_font)
-            painter.setPen(QColor("#90a4ae"))
-            fm_s = QFontMetrics(self._sci_font)
-            painter.drawText(
-                lay["sci"], int(Qt.AlignmentFlag.AlignVCenter
-                                | Qt.AlignmentFlag.AlignLeft),
-                fm_s.elidedText(sci, Qt.TextElideMode.ElideRight,
-                                lay["sci"].width()))
-
-        # Zone badge — only when there was room for the name beside it.
-        if lay["zone"] is not None:
-            painter.setBrush(QColor("#37474f"))
-            painter.setPen(QPen(QColor("#546e7a"), 1))
-            painter.drawRoundedRect(lay["zone"], 3, 3)
-            painter.setPen(QColor("#cfd8dc"))
-            painter.setFont(self._small_font)
-            painter.drawText(lay["zone"], int(Qt.AlignmentFlag.AlignCenter),
-                             _zone_badge_text(plant))
-
-        if self.place is not None:
-            self._paint_band(painter, plant, lay["native"])
-            painter.restore()
-            return
-        # Native badge: the pin's province ("AB" or "SK", F200) if native
-        # there, an en dash otherwise, so it reads without the colour.
-        from src.plant_filters import native_in
-        province = getattr(self, "province", "AB") or "AB"
-        is_native = native_in(plant, province)
-        painter.setBrush(QColor(self.AB_NATIVE_BG if is_native else self.AB_OTHER_BG))
-        painter.setPen(QPen(QColor("#0d160d"), 0.5))
-        painter.drawRoundedRect(lay["native"], 3, 3)
-        painter.setPen(QColor(self.AB_NATIVE_FG if is_native else self.AB_OTHER_FG))
         painter.setFont(self._small_font)
-        painter.drawText(lay["native"], int(Qt.AlignmentFlag.AlignCenter),
-                         province if is_native else "–")
+        if lay["count"] is not None:
+            painter.setPen(QColor(ps.HEAD))
+            painter.drawText(lay["count"], int(
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight),
+                f"×{placed}")
+        painter.setPen(QColor(ps.BODY))
+        painter.drawText(lay["kind"], left, lay["kind_text"])
+        if lay["latin"].width() > 12:
+            painter.setFont(self._latin_font)
+            # Quieter than the kind, but not on the chosen row's lighter ground,
+            # where the quiet colour is 4:1.
+            painter.setPen(QColor(ps.BODY if chosen else ps.MUTED))
+            painter.drawText(lay["latin"], left, QFontMetrics(
+                self._latin_font).elidedText(
+                plant.get("scientific_name") or "",
+                Qt.TextElideMode.ElideRight, lay["latin"].width()))
+        if lay["chip"] is not None:
+            self._paint_chip(painter, plant, lay["chip"])
         painter.restore()
 
-    def _paint_band(self, painter: QPainter, plant: dict, rect: QRect):
+    def _paint_chip(self, painter: QPainter, plant: dict, rect: QRect):
         band = band_of(plant, self.place)[0]
-        if band not in _BAND_CHIP:
-            return
         bg, fg = _BAND_CHIP[band]
         painter.setBrush(QColor(bg))
         painter.setPen(QPen(QColor("#0d160d"), 0.5))
@@ -609,16 +467,12 @@ class PlantRowDelegate(QStyledItemDelegate):
     def tooltip_at(self, plant: dict, rect: QRect, placed: int, pos) -> str:
         """The tooltip for whatever part of the row is under ``pos``."""
         lay = self._layout(plant, rect, placed)
-        if lay["dot"].adjusted(-3, -3, 3, 3).contains(pos):
-            return type_words(plant)
-        if lay["zone"] is not None and lay["zone"].contains(pos):
-            return zone_words(plant)
-        if lay["native"].contains(pos) and self.place is not None:
+        if lay["photo"].contains(pos):
+            return "\n".join(w for w in (type_words(plant), photo_words(plant))
+                             if w)
+        if lay["chip"] is not None and lay["chip"].contains(pos):
             band, reasons = band_of(plant, self.place)
-            head = [_BAND_TEXT[band]] if band in _BAND_CHIP else []
-            return ". ".join([*head, *reasons]) + "."
-        if lay["native"].contains(pos):
-            return native_words(plant, getattr(self, "province", "AB"))
+            return ". ".join([_BAND_TEXT[band], *reasons]) + "."
         text = (f"{plant.get('common_name', '')} "
                 f"({plant.get('scientific_name') or '—'})")
         if placed:

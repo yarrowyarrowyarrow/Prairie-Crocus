@@ -36,7 +36,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src import measurements as M                              # noqa: E402
-from src.controllers.map_events import MapEventRouter, name_boundaries  # noqa: E402
+from src.controllers.map_events import MapEventRouter  # noqa: E402
+from src.naming_flow import name_boundaries  # noqa: E402
 from src.project import (load_project, new_project,             # noqa: E402
                          project_to_map_data, save_project)
 
@@ -148,6 +149,10 @@ class _Main:
         self.modified = 0
         self.names = []
         self.map_widget = mock.Mock()
+        self.bar = mock.Mock()
+
+    def statusBar(self):                                    # noqa: N802
+        return self.bar
 
     def _mark_modified(self):
         self.modified += 1
@@ -191,6 +196,8 @@ class TestTheHandlers(unittest.TestCase):
                 for f in main._project["features"]]
         self.assertEqual(left, ["b2"])
         main.map_widget.clear_sun_path.assert_called_once()
+        # In passing: it stayed on the tool's line until V5.09.
+        main.bar.showMessage.assert_called_once_with("Sun path removed", 2500)
 
     def test_a_payload_it_cannot_read_does_nothing(self):
         main = _Main([_boundary("b1")])
@@ -314,13 +321,13 @@ class TestUndo(unittest.TestCase):
         self.assertEqual(sorted(self._kinds()), ["hedgerow", "property_boundary"])
 
     def test_naming_is_one_step_and_a_cancel_is_none(self):
-        from PyQt6.QtWidgets import QInputDialog
+        from src import plain_messages
         self.main._project["features"] += [_boundary("b1"), _boundary("b2")]
-        with mock.patch.object(QInputDialog, "getText", return_value=("", False)):
+        with mock.patch.object(plain_messages, "ask_words", return_value=None):
             self.router._on_boundary_name_requested(["b1", "b2"], "")
         self.assertEqual(self.main._undo_stack, [])
-        with mock.patch.object(QInputDialog, "getText",
-                               return_value=("  City   park land ", True)):
+        with mock.patch.object(plain_messages, "ask_words",
+                               return_value="City park land"):
             self.router._on_boundary_name_requested(["b1", "b2"], "")
         self.assertEqual(len(self.main._undo_stack), 1)
         names = [f["properties"].get("name") for f in self.main._project["features"]]
@@ -345,6 +352,9 @@ class TestTheRedrawAndANewDesign(unittest.TestCase):
         src = (_ROOT / "src" / "app.py").read_text(encoding="utf-8")
         body = src[src.index("self._project      = project_io.new_project(name)"):]
         body = body[:body.index("self.setWindowTitle(")]
+        self.assertIn("opened_design.empty(self)", body)
+        src = (_ROOT / "src" / "opened_design.py").read_text(encoding="utf-8")
+        body = src[src.index("def empty(main)"):]
         self.assertIn("clear_measure()", body)
         self.assertIn("clear_annotations()", body)
 
@@ -425,7 +435,7 @@ class OnTheMap(unittest.TestCase):
     def test_the_boundary_menu_has_the_switch_and_the_name(self):
         labels = [re.sub(r"^✓", "", t) for t in self.m["menu"]["labels"] if t]
         self.assertEqual(labels, ["Edge Labels", "Area Label", "Corner Handles",
-                                  "Name…", "Remove Boundary", "Color:"])
+                                  "Name…", "Remove Outline", "Color:"])
         self.assertTrue(self.m["menu"]["swatches_follow_colour"],
                         "the colour swatches are not under their label")
 

@@ -35,6 +35,7 @@ accident.
 import ast
 import inspect
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -94,25 +95,19 @@ class TestStructuralCeilings(unittest.TestCase):
 
     #: The files over ``LINE_LIMIT``, at their size on V3.93. Only down.
     OVER_THE_LIMIT = {
-        "src/db/plants.py": 3206,
-        "src/llm_design.py": 3464,
-        "src/db/polycultures.py": 2509,
-        "src/polyculture_panel.py": 2502,
-        "src/site_panel.py": 2429,
+        "src/db/plants.py": 3154,
+        "src/llm_design.py": 3211,
+        "src/db/polycultures.py": 1749,
+        "src/polyculture_panel.py": 2447,
+        "src/site_panel.py": 1656,
         "src/data_quality.py": 2422,
-        "src/app.py": 2405,
-        "src/controllers/map_events.py": 2005,
-        "src/analysis_panel.py": 1831,
-        "src/terrain.py": 1601,
+        "src/app.py": 2118,
+        "src/controllers/map_events.py": 1751,
+        "src/terrain.py": 1548,
         "src/plant_panel.py": 1446,
-        "src/pdf_export.py": 1367,
-        "src/map_widget.py": 1243,
+        "src/map_widget.py": 1242,
         "src/tree_detect.py": 1220,
-        "src/food_page.py": 1068,
-        "src/scene_contract.py": 1028,
-        "src/yard_kinds.py": 1020,
-        "html/map/06-overlays.js": 1290,
-        "html/map/05-features.js": 1029,
+        "html/map/06-overlays.js": 1220,
     }
 
     @staticmethod
@@ -126,6 +121,14 @@ class TestStructuralCeilings(unittest.TestCase):
             if (path.suffix in (".js", ".html")
                     and "vendor" not in path.relative_to(html).parts):
                 yield path
+
+    def test_a_page_is_emptied_in_one_way(self):
+        """``qt_safety.put_away``: a widget taken off a page that Qt has not
+        shown yet opens as a window of its own unless it is hidden first."""
+        pair = re.compile(r"(\w+)\.setParent\(None\)\s+\1\.deleteLater\(\)")
+        self.assertEqual(
+            [p.name for p in sorted(_SRC.rglob("*.py"))
+             if pair.search(p.read_text(encoding="utf-8"))], ["qt_safety.py"])
 
     def test_no_file_grows_past_its_limit(self):
         root = _SRC.parent

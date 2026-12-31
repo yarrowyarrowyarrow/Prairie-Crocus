@@ -106,6 +106,40 @@ class TestTheWordsThatReplaceIt(unittest.TestCase):
         self.assertIn("First wildflowers", text)
         self.assertNotIn("pioneer", text.lower())
 
+    def test_the_later_stages_are_in_plain_words_too(self):
+        """"Forb–grass matrix" and "Climax / canopy" until V5.04 (the owner:
+        "Use plainer names"), on the slider, in the plan and in the care
+        plan."""
+        from src import conversion_plan as cp, maintenance_calendar as mc
+        from src import timeline_growth as tg
+        plants = {1: {"id": 1, "common_name": "White Spruce",
+                      "plant_type": "tree", "permaculture_uses": "climax",
+                      "years_to_maturity": 40, "mature_height_meters": 20.0},
+                  2: {"id": 2, "common_name": "Blue Grama",
+                      "plant_type": "herb", "years_to_maturity": 3}}
+        get = lambda pid: dict(plants[pid])                       # noqa: E731
+        placed = [{"plant_id": 1, "common_name": "White Spruce"},
+                  {"plant_id": 2, "common_name": "Blue Grama"}]
+        plan = cp.render_schedule_text(
+            cp.build_conversion_schedule(placed, get_plant=get))
+        self.assertIn("Years 3–4 · Flowers and grasses fill in", plan)
+        self.assertIn("Plant into the gaps between: Blue Grama.", plan)
+        self.assertIn("Year 10+ · Grown in", plan)
+        self.assertIn("The slow trees (White Spruce) become the canopy.", plan)
+        care = mc.render_maintenance_text(mc.build_maintenance_calendar(
+            placed, get_plant=get, fauna_edges=lambda _ids: []))
+        slider = " ".join(tg.at_year(y, placed, get).summary
+                          for y in (1, 3, 6, 10, 20))
+        self.assertIn("1 slow tree still coming up.", slider)
+        from src import planting_plan
+        from src.reference_ecosystem import REFERENCE_COMMUNITIES
+        phases = " ".join(name for name, _when in planting_plan.PHASES)
+        walks = " ".join(c["description"]
+                         for c in REFERENCE_COMMUNITIES.values())
+        for text in (plan, care, slider, phases, walks):
+            for word in ("climax", "matrix", "forb"):
+                self.assertNotIn(word, text.lower())
+
     def test_the_lesson_says_quick_starters(self):
         from src.lesson_track import _step_succession
         early = {"common_name": "Fireweed", "plant_type": "herb",
@@ -115,7 +149,8 @@ class TestTheWordsThatReplaceIt(unittest.TestCase):
         for rows in ([early, late], [early], [late], []):
             step = _step_succession(rows)
             words = " ".join(str(v) for v in step.values())
-            self.assertNotIn("pioneer", words.lower(), rows)
+            for word in ("pioneer", "climax", "mid-succession"):
+                self.assertNotIn(word, words.lower(), rows)
         self.assertIn("quick starter",
                       _step_succession([early, late])["your_design"])
 

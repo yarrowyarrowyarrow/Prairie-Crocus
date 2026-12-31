@@ -61,7 +61,7 @@ function _leafyStalk(B, P, c, h, lean, bloom, rng) {
                (foot[2] + tip[2]) / 2 + Math.sin(a) * lean * 0.15];
   // A hanging flower's bare stalk is drawn with it, in its colour (15f-nodding.js).
   if (!P.hangs) _lbTube(B, [foot, mid, tip], r, r * 0.6, shade);
-  _lbTip(B, [tip[0], c[1] + h, tip[2]], bloom, rng, shade);
+  _lbTip(B, [tip[0], c[1] + h, tip[2]], bloom, rng, shade, [tip, mid, foot]);
 }
 
 // The leaves of a mat that no budget draws one by one: a low mound under the
@@ -171,12 +171,13 @@ function _leafyUmbrella(B, P, bloom, rng) {
     const c = [Math.cos(a) * R * f, 0, Math.sin(a) * R * f];
     const h = H * (UMBRELLA_FLOWERS[0] + (UMBRELLA_FLOWERS[1] - UMBRELLA_FLOWERS[0]) * rng());
     const tip = [c[0], h, c[2]];
-    _lbTube(B, [c, [c[0], h * 0.5, c[2]], tip], r0 * 0.8, r0 * 0.5, 0.6);
+    const scape = [c, [c[0], h * 0.5, c[2]], tip];
+    _lbTube(B, scape, r0 * 0.8, r0 * 0.5, 0.6);
     for (let k = 0; k < 3; k++) {
       const az = k * 2.094 + rng(), ray = Math.max(0.03, L * 0.2);
       const end = [tip[0] + Math.cos(az) * ray, h + ray * 0.6, tip[2] + Math.sin(az) * ray];
       _lbTube(B, [tip, end], 0.0012, 0.001, 0.6);
-      _lbTip(B, end, bloom, rng, 0.6);
+      _lbTip(B, end, bloom, rng, 0.6, [tip, scape[1], c]);
     }
   }
 }
@@ -259,6 +260,8 @@ function whorlSpray(shape) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(W / 2, H); g.lineTo(W / 2, H * 0.1); g.stroke();
+  const relief = document.createElement('canvas');                    // V4.34: its leaves' relief
+  relief.width = W; relief.height = H; g._shade = relief.getContext('2d');
   const nodes = Math.max(2, Math.floor((H * 0.9) / (len * 1.5)));
   for (let j = 0; j < nodes; j++) {
     const y = H - len * (0.9 + 1.5 * j);
@@ -268,7 +271,7 @@ function whorlSpray(shape) {
       g.restore();
     }
   }
-  const mk = woodyMask('whorl|' + shape, cv);
+  const mk = woodyMask('whorl|' + shape, cv, relief);
   sp = Object.assign(mk, { w: wide, h: H / len, leaves: nodes * WHORL_LEAVES, cluster: false,
                            leafCover: mk.cover });
   _WHORL_SPRAYS.set(shape, sp);

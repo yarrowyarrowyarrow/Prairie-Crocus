@@ -194,6 +194,15 @@ class TestTheIngestProposesAndDoesNotApply(unittest.TestCase):
         self.assertEqual(len(b["confirm"]), 1)
         self.assertEqual(b["narrow"], [])
 
+    def test_a_province_we_do_not_claim_is_proposed_with_what_it_adds(self):
+        """Until V5.25 this was filed under *confirm*, and thirty-seven plants
+        VASCAN records native in Saskatchewan too were never shown to anybody
+        (F554)."""
+        b = self._buckets({"verdict": "confirm", "origin": "native",
+                           "native_provinces": "AB,SK"}, claimed="AB")
+        self.assertEqual([p["adds"] for p in b["widen"]], ["SK"])
+        self.assertEqual((b["confirm"], b["narrow"]), ([], []))
+
     def test_a_synonym_goes_to_the_name_bucket_and_nowhere_else(self):
         b = self._buckets({"verdict": "confirm", "origin": "native",
                            "native_provinces": "AB,SK", "is_synonym": True,
@@ -441,6 +450,33 @@ class TestTheApplyWritesOnlyWhatVascanEarns(unittest.TestCase):
         row = by["Amelanchier alnifolia"]
         self.assertEqual(row["native_provinces"], "AB,SK")
         self.assertEqual(row[self.I.SOURCE_KEY], "flora")
+
+    def test_a_list_grows_only_where_the_owner_said_yes(self):
+        """To call a plant native where the catalogue did not is a word people
+        read (F554)."""
+        self.rows += [
+            {"scientific_name": n, "native_provinces": "AB",
+             "native_to_alberta": 1, self.I.SOURCE_KEY: "flora"}
+            for n in ("Festuca hallii", "Fragaria vesca")]
+        (self.tmp / "data" / "plants_master.json").write_text(
+            json.dumps(self.rows), encoding="utf-8")
+        self.buckets["widen"] = [
+            {"scientific_name": n, "vascan": "AB,SK"}
+            for n in ("Festuca hallii", "Fragaria vesca")]
+        out, by = self._run()
+        self.assertEqual(out["widened"], [("Festuca hallii", "AB", "AB,SK")])
+        self.assertEqual(by["Festuca hallii"]["native_provinces"], "AB,SK")
+        self.assertEqual(by["Fragaria vesca"]["native_provinces"], "AB")
+        self.assertEqual(out["ab_flag"], [("Echinacea angustifolia", 0)])
+
+    def test_the_nineteen_are_in_the_catalogue(self):
+        rows = json.loads((self._root / "data" / "plants_master.json")
+                          .read_text(encoding="utf-8"))
+        have = {r["scientific_name"]: r for r in rows}
+        self.assertEqual(len(self.I.WIDEN_APPROVED), 19)
+        for name in self.I.WIDEN_APPROVED:
+            self.assertEqual(have[name]["native_provinces"], "AB,SK", name)
+            self.assertEqual(have[name][self.I.SOURCE_KEY], "flora", name)
 
     def test_the_three_unresolved_buckets_are_left_completely_alone(self):
         """A removal, a rename, and a lineage the reader could not follow.

@@ -67,7 +67,7 @@ CHANNEL_LABELS = {
     "seed_or_plug": "Seed house / plug grower",
     "garden_centre": "Often sold (native-plant nurseries)",
     "big_box": "Widely sold (native-plant nurseries)",
-    "rare": "Rare — specialist or collector",
+    "rare": "Rare: specialist or collector",
     "": "Sourcing channel not recorded",
 }
 

@@ -260,7 +260,7 @@ class TestFieldNotesQuestionsWrap(unittest.TestCase):
     """A checkbox's words cannot wrap: at 12 px in DejaVu Sans, the font CI
     draws in, the longest question needed 392 px and the tab scrolled
     sideways. The box keeps the question as its name; the words beside it
-    wrap and tick it."""
+    wrap, and open its answer (V5.28)."""
 
     @classmethod
     def setUpClass(cls):
@@ -274,8 +274,8 @@ class TestFieldNotesQuestionsWrap(unittest.TestCase):
         cls._panel.deleteLater()
 
     def _words(self, box):
-        from src.site_panel import _QuestionWords
-        return next(w for w in self._panel.findChildren(_QuestionWords)
+        from src.site_walk import QuestionWords
+        return next(w for w in self._panel.findChildren(QuestionWords)
                     if w._box is box)
 
     def test_each_box_is_named_by_its_question_whose_words_wrap(self):
@@ -289,16 +289,28 @@ class TestFieldNotesQuestionsWrap(unittest.TestCase):
                 self.assertEqual(words.text(), prompt)
                 self.assertTrue(words.wordWrap())
 
-    def test_a_click_on_the_words_ticks_the_box(self):
+    def test_a_click_on_the_words_opens_one_answer_and_shuts_the_last(self):
         from PyQt6.QtCore import QPoint
         from PyQt6.QtTest import QTest
-        box = self._panel._fn_checks["water_pools"]
-        box.setChecked(False)
-        words = self._words(box)
-        QTest.mouseClick(words, Qt.MouseButton.LeftButton, pos=QPoint(5, 5))
-        self.assertTrue(box.isChecked())
-        QTest.mouseClick(words, Qt.MouseButton.LeftButton, pos=QPoint(5, 5))
-        self.assertFalse(box.isChecked())
+        panel = self._panel
+
+        def press(key):
+            QTest.mouseClick(self._words(panel._fn_checks[key]),
+                             Qt.MouseButton.LeftButton, pos=QPoint(5, 5))
+            return [k for k, le in panel._fn_notes.items()
+                    if not le.isHidden()]
+        panel.set_field_notes({})
+        first, second = list(panel._fn_notes)[:2]
+        self.assertEqual(press(first), [first])
+        panel._fn_notes[first].setText("By the gate")
+        self.assertEqual(press(second), [second])
+        # What was written stays on the page, and is saved without a tick.
+        self.assertEqual(panel._fn_said[first].text(), "By the gate")
+        self.assertFalse(panel._fn_said[first].isHidden())
+        self.assertEqual(panel.get_field_notes()["observations"][first]["note"],
+                         "By the gate")
+        self.assertEqual(press(second), [])
+        panel.set_field_notes({})
 
 
 if __name__ == "__main__":

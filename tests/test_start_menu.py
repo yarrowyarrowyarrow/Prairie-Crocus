@@ -85,13 +85,15 @@ class TestWhatTheMenuOffers(unittest.TestCase):
     def test_learn_is_a_card_beside_your_yards(self):
         """V3.42 (the owner): the example, the walk, the lessons and the
         quizzes grouped as Learn, beside the yards rather than a link below
-        them; the card is one of the three doors H3 outlines."""
+        them; the card is one of the three doors H3 outlines. The second park
+        is its own row since V5.21, at the owner's asking."""
         from src.start_rows import OUTLINED, LearnCard
         dlg = self._screen(designs=self._designs(2), total=2)
         card = dlg.findChild(LearnCard)
         self.assertEqual([r.words[0] for r in card.rows],
-                         ["Look at an example yard", "Walk a wild landscape",
-                          "Lessons", "Quizzes"])
+                         ["Look at an example yard", "Look at an example park",
+                          "Look at a second example park",
+                          "Walk a wild landscape", "Lessons", "Quizzes"])
         self.assertIn(OUTLINED["border"], card.styleSheet())
         self.assertNotIn("Learn about native plants", self._links(dlg))
         dlg.adjustSize()
@@ -485,11 +487,23 @@ class TestItOpensBeforeTheMap(unittest.TestCase):
         a straight regression in perceived speed."""
         import ast
         tree = self._tree("main.py")
+        # Built by one function that both callers ask (V4.88): with the start
+        # screen turned off, the timer built a second, hidden one.
+        built = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "MainWindow"]
+        self.assertEqual(len(built), 1, "two places build a main window")
+        makers = [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
+                  and f.name != "main" and built[0] in ast.walk(f)]
+        self.assertEqual(len(makers), 1)
+        asked = min(n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call)
+                    and isinstance(n.func, ast.Attribute)
+                    and n.func.attr == "choose_start_action")
         warmed = [n for n in ast.walk(tree)
                   if isinstance(n, ast.Call)
                   and isinstance(n.func, ast.Attribute)
-                  and n.func.attr == "singleShot"
-                  and "MainWindow" in ast.dump(n)]
+                  and n.func.attr == "singleShot" and n.lineno < asked
+                  and any(isinstance(a, ast.Name) and a.id == makers[0].name
+                          for a in n.args)]
         self.assertTrue(warmed,
                         "MainWindow is not built behind the start screen — "
                         "picking a door will then wait on the map")
@@ -699,7 +713,7 @@ class TestRecoveryIsNotConditionalOnAPreference(unittest.TestCase):
         import ast
         fn = self._recovery_fn()
         # The method deletes the autosave in two places (unreadable, and after
-        # a restore or a decline); it is the *first* that has to come early —
+        # a restore); it is the *first* that has to come early —
         # before the "the menu will offer it" early return, or it is
         # unreachable while the menu is on.
         discard = min(n.lineno for n in ast.walk(fn)
@@ -710,6 +724,67 @@ class TestRecoveryIsNotConditionalOnAPreference(unittest.TestCase):
                           if isinstance(n, ast.Name)
                           and n.id == "should_show_welcome")
         self.assertLess(discard, stand_aside)
+
+    def _recover(self, *, from_menu: bool, answer):
+        """The recovery with a crash's file waiting: ``(questions asked, is
+        the file still there, the kept designs, the open project)``."""
+        import json
+        from types import SimpleNamespace
+        from unittest import mock
+        from PyQt6.QtWidgets import QMessageBox
+        from src import opened_design, saves
+        from src.controllers import persistence
+        d = tempfile.mkdtemp(prefix="sp_recover_")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        auto = os.path.join(d, "autosave.perma.geojson")
+        kept = os.path.join(d, "saves")
+        os.mkdir(kept)
+        with open(auto, "w", encoding="utf-8") as fh:
+            json.dump({"type": "FeatureCollection", "features": [],
+                       "properties": {"project_name": "Our yard"}}, fh)
+        main = SimpleNamespace(
+            _project=None, _project_path=None, _modified=False,
+            setWindowTitle=lambda *_: None,
+            statusBar=lambda: SimpleNamespace(showMessage=lambda *_: None))
+        flow = persistence.PersistenceController.__new__(
+            persistence.PersistenceController)
+        flow._main = main
+        flow._recovery_from_menu = from_menu
+        flow.render_project_to_map = lambda **_: None
+        asked = []
+
+        def question(*args, **_kw):
+            asked.append(args[2])
+            return getattr(QMessageBox.StandardButton, answer)
+        with mock.patch.object(persistence, "autosave_path", lambda: auto), \
+                mock.patch.object(QMessageBox, "question", question), \
+                mock.patch.object(opened_design, "show", lambda *_: None), \
+                mock.patch.object(saves, "ensure_saves_dir", lambda: kept), \
+                mock.patch("src.onboarding_flow.should_show_welcome",
+                           lambda: from_menu):
+            flow.maybe_offer_autosave_recovery()
+        return asked, os.path.exists(auto), os.listdir(kept), main
+
+    def test_the_screens_own_row_is_not_asked_again(self):
+        """V5.13: *Restore unsaved changes* opened an empty map with "Restore
+        it now?" over it, and a No there deleted the work."""
+        asked, waiting, kept, main = self._recover(from_menu=True, answer="No")
+        self.assertEqual((asked, waiting, kept), ([], False, []))
+        self.assertEqual(main._project["properties"]["project_name"],
+                         "Our yard")
+        self.assertTrue(main._modified)
+
+    def test_a_no_keeps_the_work(self):
+        asked, waiting, kept, main = self._recover(from_menu=False,
+                                                   answer="No")
+        self.assertEqual((len(asked), waiting, main._project),
+                         (1, False, None))
+        self.assertEqual(len(kept), 1)
+        self.assertIn("unsaved changes from", kept[0])
+        asked, waiting, kept, main = self._recover(from_menu=False,
+                                                   answer="Yes")
+        self.assertEqual((len(asked), waiting, kept), (1, False, []))
+        self.assertIsNotNone(main._project)
 
     def test_the_legacy_autosave_is_migrated_before_the_menu_asks(self):
         """V2.40 moved the menu ahead of the MainWindow, which is where the

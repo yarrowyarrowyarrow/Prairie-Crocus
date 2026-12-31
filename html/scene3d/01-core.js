@@ -57,6 +57,8 @@ const _dryCol = new THREE.Color(0x8a7a3c);
 function standing(p) {
   return !p.gone && p.health_state !== 'dead';
 }
+// Or will as soon as it is made (V4.93, 28n-waves.js): it is in no picture yet, but nobody is put where it will be.
+function takesRoom(p) { return standing(p) || p.gone === 'coming'; }
 
 // `fallHex` (V2.29) is the species' own autumn colour from the seed data
 // (schema v47 fall_color) — an aspen's clear yellow, a dogwood's red, a
@@ -102,6 +104,24 @@ const GRAPHICS_WORDS = {
 window.permaAskGraphics = function (mode) {
   document.title = 'prairie-crocus:graphics:' + mode + ':' + Date.now();
 };
+// No inline handlers in this page's markup (V4.44, F388): its policy refuses
+// them. A button that asks for a way of drawing says which in data-graphics,
+// and a photograph that may be missing says in data-gone what goes with it
+// ("figure", else the picture alone). On the document, in the capture phase,
+// so a message written again, a card rebuilt or a handler that stops the
+// click on its way up changes nothing; and set before the renderer is tried,
+// since the graphics buttons are the screen shown when it fails.
+document.addEventListener('click', function (ev) {
+  const b = ev.target && ev.target.closest
+    ? ev.target.closest('button[data-graphics]') : null;
+  if (b) window.permaAskGraphics(b.dataset.graphics);
+}, true);
+document.addEventListener('error', function (ev) {
+  const img = ev.target;
+  if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.gone) return;
+  const gone = img.dataset.gone === 'figure' ? img.closest('figure') : img;
+  if (gone) gone.remove();
+}, true);
 function bootGraphicsHtml(params) {
   const mode = params.get('graphics') || 'auto';
   const win = (params.get('os') || '') === 'win'
@@ -118,7 +138,7 @@ function bootGraphicsHtml(params) {
       + 'start.',
   }[mode] || '';
   const buttons = offer.map((m) => '<button type="button" class="gfx-ask" '
-    + 'onclick="permaAskGraphics(\'' + m + '\')">' + GRAPHICS_WORDS[m]
+    + 'data-graphics="' + m + '">' + GRAPHICS_WORDS[m]
     + '</button>').join(' ');
   const undone = params.get('undone') ? 'The way of drawing you chose last '
     + 'time did not start, so it is drawn as before. ' : '';
@@ -140,8 +160,13 @@ try {
 }
 // Cap the pixel ratio so 4K / Retina panels don't render 4× the fragments on
 // modest GPUs (the visual gain past ~1.5× is negligible here).
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
+let viewRatioMost = 1.5;                 // (less where 28-adapt.js turns it down)
+function viewRatio() { return Math.min(window.devicePixelRatio, viewRatioMost); }
+renderer.setPixelRatio(viewRatio());
+// One made ready before its window was ever shown has no size yet, nor its screen's scale (V4.88,
+// src/scene3d_early_flow.py): it is drawn at a usual one until the window says (08-modes.js).
+function viewSize() { return [innerWidth || 1200, innerHeight || 760]; }
+renderer.setSize(...viewSize());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // Filmic tone mapping (V2.12): rolls highlights off gently and deepens the
@@ -151,16 +176,93 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 document.body.appendChild(renderer.domElement);
 
+// ── What the browser loses is said again (V4.86) ────────────────────────────
+//
+// In the app's own window the browser sometimes drops the page's depth test in
+// the middle of a frame. It goes on answering that the test is on, and for that
+// reason throws away every "on" three.js says after it, so from then on
+// whatever is drawn last is in front: the sky over the ground, a house seen
+// through its own front, for as many frames as it takes something to switch the
+// test for a reason of its own. (Seen on Linux, Qt 6.12 over Mesa, which Qt says
+// it does not support: 14 frames of 128. V4.80 did it too. Never in a browser by
+// itself, and nobody has looked for it on Windows.)
+//
+// Off and then on does reach it. So a frame begins with that, and its picture
+// does again once its shadows are drawn. It goes through three.js's own record
+// of what is set, and ends as three.js thinks it is: where nothing was lost,
+// nothing changes.
+function sayDepthAgain() {
+  const st = renderer.state;
+  st.buffers.depth.setTest(false); st.buffers.depth.setTest(true);
+  st.buffers.depth.setMask(false); st.buffers.depth.setMask(true);
+  // Which sides are left out is lost with it; every material says its own.
+  st.disable(renderer.getContext().CULL_FACE); st.setFlipSided(true); st.setFlipSided(false);
+}
+
+// ── A picture nothing shows through (V4.86) ─────────────────────────────────
+//
+// three.js always asks for a canvas that can be seen through, whatever it is
+// told, and the browser lays it over the page. A plant drawn from its picture
+// writes how much of itself is there at each edge (alphaToCoverage: that is what
+// softens it), and that stayed in the canvas: a dot a third see-through, on a
+// page of #cfe3f2. So every far plant wore a pale outline and every crown was
+// salted with white, worst by night, from V4.56 on. The owner, 24 December 2026:
+// *"I also dislike the white/light border the plants have from a distance"*.
+// None of our own pictures had it: they are read from the canvas, and a JPEG has
+// nothing behind it.
+//
+// So when a frame is drawn its dots are made solid, all at once, and their
+// colours are left as they are.
+const _clearWas = new THREE.Color();
+function closeTheCanvas() {
+  const gl = renderer.getContext(), st = renderer.state.buffers.color;
+  st.setClear(0, 0, 0, 1);
+  gl.colorMask(false, false, false, true);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  st.setMask(false); st.setMask(true);   // (three.js keeps its own record of the mask: this says it whatever that was)
+  renderer.setClearColor(renderer.getClearColor(_clearWas), renderer.getClearAlpha());   // and what it clears with
+}
+{
+  const draw = renderer.render;
+  let shadows = null;
+  renderer.render = function (...of) {
+    if (renderer.shadowMap !== shadows) {   // three.js makes another for a card that came back
+      shadows = renderer.shadowMap;
+      const cast = shadows.render;
+      shadows.render = function (...what) { if (typeof castShadows === 'function') castShadows(cast, this, what); else cast.apply(this, what); sayDepthAgain(); };
+    }
+    sayDepthAgain();
+    draw.apply(this, of);
+    if (!renderer.getRenderTarget()) closeTheCanvas();
+  };
+}
+
 const scene = new THREE.Scene();
+scene.matrixAutoUpdate = false;           // it is nowhere but here, or all that stands in it is placed again in every frame (01f-still.js)
 // The gradient sky dome (below) is the backdrop; fog blends the ground plane
 // into its horizon band. Both colours track the sun via updateAtmosphere.
 scene.fog = new THREE.Fog(0xeaf2f8, 380, 1500);
 
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 4000);
+const camera = new THREE.PerspectiveCamera(50, viewSize()[0] / viewSize()[1], 0.1, 4000);
 camera.position.set(45, 38, 55);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.maxPolarAngle = Math.PI / 2 - 0.02;   // never go underground
+// Never go underground: as low as what it turns about, and lower where the ground
+// under the eye lies lower. A person at the street looks up, at a tall house or at a
+// yard above the road; held level with what they look at, their eyes were up to a
+// metre too high (V5.13, F506).
+const _LEVEL = Math.PI / 2 - 0.02, _MOST_UP = Math.PI / 2 + 0.35;
+controls.maxPolarAngle = _LEVEL;
+const _orbitUpdate = controls.update;
+controls.update = function (dt) {
+  if (typeof terrainHeightAt === 'function' && typeof lastTerrain !== 'undefined') {
+    const p = camera.position, far = p.distanceTo(controls.target);
+    const floor = terrainHeightAt(p.x, -p.z, lastTerrain) + 0.5 - controls.target.y;
+    const low = far > 0.01 ? Math.acos(Math.max(-1, Math.min(1, floor / far))) : _LEVEL;
+    controls.maxPolarAngle = Math.min(_MOST_UP, Math.max(_LEVEL, low));
+  }
+  return _orbitUpdate.call(controls, dt);
+};
 controls.target.set(0, 0, 0);
 // LEFT IS THE ACTION BUTTON. RIGHT IS THE CAMERA. (V2.45, user feedback:
 // *"I want the L click to be the action button (catch, plant, remove, identify,
@@ -198,9 +300,26 @@ scene.add(camera);
 // (so you can tell what a bug is — "Bumble bee · nectar on Wild Bergamot"), then
 // fall back to the instanced plant meshes (each carries userData.pick = [name
 // per instance]). Throttled; flower point-sprites aren't pickable.
-const _ray = new THREE.Raycaster();
+const CASTS_ONLY = 1;                    // the layer of what is drawn for its shadow and not for the picture (V4.92, 01f-still.js)
+function pickingRay() { const r = new THREE.Raycaster(); r.layers.enable(CASTS_ONLY); return r; }      // (a click finds that too)
+const _ray = pickingRay();
 const _ptr = new THREE.Vector2();
 let _lastPick = 0;
+// The name beside the pointer is of what was under it when it last moved. Where
+// the picture moves on under a pointer that rests, it goes: another design's 3D
+// had "Shrubby Cinquefoil" in the middle of every view (V5.13). stepTip, from
+// the loop, sees a camera that moved and a yard that was swapped.
+const _tip = { up: false, from: new THREE.Vector3(), turned: new THREE.Quaternion(), yard: null };
+function showTip(html) {
+  const tip = document.getElementById('plant-tip');
+  if (tip) { if (html) tip.innerHTML = html; tip.style.display = html ? 'block' : 'none'; }
+  _tip.up = !!(tip && html);
+  if (_tip.up) { _tip.from.copy(camera.position); _tip.turned.copy(camera.quaternion); _tip.yard = designGroup; }
+}
+function stepTip() {
+  if (_tip.up && (_tip.yard !== designGroup || _tip.from.distanceToSquared(camera.position) > 4e-4
+      || _tip.turned.angleTo(camera.quaternion) > 0.004)) showTip('');
+}
 // Forward-declared here (the FIRST chunk) though it's built in 07-wildlife.js:
 // the pointermove handler just below reads wildlifeGroup, and can fire while
 // chunks 02–07 are still async-loading. Declaring it in 07 left a window where
@@ -259,6 +378,7 @@ function scenePick(clientX, clientY, opts) {
     });
   }
   for (const [dx, dy] of _PICK_OFFSETS) {
+    const exact = !dx && !dy;              // under the pointer itself; `d`: how far from the eye (V4.98, for 20d-bench.js)
     _ptr.x = ((clientX + dx - rect.left) / rect.width) * 2 - 1;
     _ptr.y = -((clientY + dy - rect.top) / rect.height) * 2 + 1;
     _ray.setFromCamera(_ptr, camera);
@@ -268,7 +388,7 @@ function scenePick(clientX, clientY, opts) {
       const ch = _ray.intersectObjects(critters, false);
       if (ch.length) {
         const info = _critterAt(ch[0].object);
-        if (info && info.name) return { type: 'fauna', key: info.name, info };
+        if (info && info.name) return { type: 'fauna', key: info.name, info, exact, d: ch[0].distance };
       }
     }
     if (plants.length) {
@@ -277,7 +397,7 @@ function scenePick(clientX, clientY, opts) {
         const ud = h.object.userData;
         const id = ud.pickId && ud.pickId[h.instanceId];
         const nm = ud.pick && ud.pick[h.instanceId];
-        if (id != null || nm) return { type: 'plant', key: id, name: nm || '' };
+        if (id != null || nm) return { type: 'plant', key: id, name: nm || '', exact, d: h.distance, mesh: h.object, nth: h.instanceId };
       }
     }
   }
@@ -293,30 +413,29 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   _lastPick = now;
   const hit = scenePick(ev.clientX, ev.clientY);
   let html = '';
-  if (hit && hit.type === 'fauna') {
+  if (typeof benchUnder === 'function' && benchUnder(ev.clientX, ev.clientY, hit)) html = benchWords();
+  else if (hit && hit.type === 'fauna') {
     const info = hit.info;
     const verb = _REL_WORDS[info.rel] || 'uses';
-    html = '🐾 <b>' + info.name + '</b>'
-      + (info.on ? ' · ' + verb + ' ' + info.on : '')
+    html = '🐾 <b>' + esc(info.name) + '</b>'
+      + (info.on ? ' · ' + verb + ' ' + esc(info.on) : '')
       // V2.45: the wingbeat, banded and labelled with its basis. A number
       // nobody can see teaches nothing (P5), and "measured" vs "estimated" is
       // a distinction the tip has to keep (P9).
-      + (info.beat ? '<br><span style="opacity:.75">' + info.beat + '</span>' : '')
+      + (info.beat ? '<br><span style="opacity:.75">' + esc(info.beat) + '</span>' : '')
       // V2.46c: how big it really is, and whether the screen is exaggerating.
       // This replaced a "Creatures: x3" dropdown — a control that told you the
       // whole scene was magnified but not which animals or by how much. Per
       // creature, only when it matters, with the real measurement in it.
-      + (info.size ? '<br><span style="opacity:.75">' + info.size + '</span>' : '');
+      + (info.size ? '<br><span style="opacity:.75">' + esc(info.size) + '</span>' : '');
   } else if (hit) {
-    html = hit.name || '';
+    html = esc(hit.name);   // a design file's own words: text, never markup (V4.32)
   }
-  tip.innerHTML = html;
-  tip.style.display = html ? 'block' : 'none';
+  showTip(html);
 });
-renderer.domElement.addEventListener('pointerleave', () => {
-  const tip = document.getElementById('plant-tip');
-  if (tip) tip.style.display = 'none';
-});
+// 'mouseleave', never 'pointerleave': the app's own window sends the page no
+// such event, and a name was left standing at the picture's edge (F521).
+renderer.domElement.addEventListener('mouseleave', () => showTip(''));
 
 const hemi = new THREE.HemisphereLight(0xdfeefc, 0x5d6e51, 0.9);
 scene.add(hemi);
@@ -342,6 +461,10 @@ const skyU = {
   uSunDir:  { value: new THREE.Vector3(0, 1, 0) },
   uSunGlow: { value: new THREE.Color(0xfff2cc) },
   uGlowAmt: { value: 0.3 },
+  // A shower's cloud, how far it has closed, and where it has blown to (28e-rain.js, V5.13).
+  uClouds:  { value: 0 },
+  uCloudMap: { value: null },
+  uCloudGo: { value: new THREE.Vector2() },
 };
 const skyDome = new THREE.Mesh(
   new THREE.SphereGeometry(2600, 32, 15),
@@ -359,12 +482,19 @@ const skyDome = new THREE.Mesh(
       'varying vec3 vDir;',
       'uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunGlow;',
       'uniform vec3 uSunDir; uniform float uGlowAmt;',
+      'uniform float uClouds; uniform sampler2D uCloudMap; uniform vec2 uCloudGo;',
       'void main() {',
       '  float h = clamp(vDir.y, 0.0, 1.0);',
       '  float t = pow(1.0 - h, 2.2);',                 // haze thickens low
       '  vec3 col = mix(uZenith, uHorizon, t);',
       '  float s = clamp(dot(normalize(vDir), normalize(uSunDir)), 0.0, 1.0);',
       '  col += uSunGlow * (pow(s, 350.0) * 1.1 + pow(s, 24.0) * uGlowAmt);',
+      '  if (uClouds > 0.0) {',                          // a low ceiling, its folds closer together toward the horizon
+      '    vec2 p = normalize(vDir).xz / (h + 0.16);',
+      '    vec4 broad = texture2D(uCloudMap, p * 0.034 + uCloudGo), fold = texture2D(uCloudMap, p * 0.11 + uCloudGo * 1.8);',
+      '    float heavy = smoothstep(0.28, 0.78, broad.r * 0.62 + fold.r * 0.26 + fold.b * 0.12);',
+      '    col *= 1.0 + uClouds * smoothstep(0.02, 0.3, h) * mix(0.2, -0.25, heavy);',
+      '  }',
       '  gl_FragColor = vec4(col, 1.0);',
       '}',
     ].join('\n'),
@@ -387,8 +517,13 @@ function updateAtmosphere(altDeg) {
   sun.color.copy(_ATM.sunLow).lerp(_ATM.sunNoon, t);
   sun.intensity = 1.5 + 0.9 * t;                       // softer key when low
   hemi.intensity = 0.55 + 0.35 * t;
-  scene.fog.color.copy(skyU.uHorizon.value);           // ground melts into haze
+  _hazeOfSky();                                        // ground melts into haze
 }
+// The dome writes its colours as they are and all else through the screen's own
+// curve, so the haze in the sky's colour came out lighter than the sky: a white
+// band along the horizon by day and a blue one by night, seen since the ground
+// there is a lawn (V4.97).
+function _hazeOfSky() { scene.fog.color.copy(skyU.uHorizon.value).convertSRGBToLinear(); }
 
 // ── Night (V2.12) ────────────────────────────────────────────────────────────
 // A moonlit render for when the sun is down: a deep sky, a moon disc high in the
@@ -398,7 +533,7 @@ let sceneNight = false;
 let moonMesh = null, starField = null;
 const _NIGHT = {
   zen: new THREE.Color(0x0b1430), hor: new THREE.Color(0x243a5a),
-  moon: new THREE.Color(0xdfe6f2), fog: new THREE.Color(0x1a2740),
+  moon: new THREE.Color(0xdfe6f2),
 };
 function ensureNightSky() {
   if (starField) return;
@@ -447,7 +582,7 @@ function setNight() {
   skyU.uSunDir.value.copy(moonDir);       // the "sun" glow becomes the moon glow
   skyU.uSunGlow.value.copy(_NIGHT.moon);
   skyU.uGlowAmt.value = 0.12;
-  scene.fog.color.copy(_NIGHT.fog);
+  _hazeOfSky();
   // Dim, cool moonlight from the moon's direction — enough to read the foliage
   // as silhouettes with a hint of colour, but unmistakably night.
   sun.color.set(0xaec4ee); sun.intensity = 0.6;
@@ -457,8 +592,9 @@ function setNight() {
   moonMesh.position.copy(moonDir).multiplyScalar(1900); moonMesh.visible = true;
   starField.visible = true;
 }
+// (Whatever sceneNight says: permaSetScene has set it by the time it asks, and
+// until V4.86 a day built after a night kept the moon and the stars.)
 function setDay() {
-  if (!sceneNight) return;
   sceneNight = false;
   hemi.color.set(0xdfeefc); hemi.groundColor.set(0x5d6e51);
   renderer.toneMappingExposure = 1.15;
@@ -527,7 +663,7 @@ function frameCamera(bounds) {
 }
 
 // The orbit on a slope (V3.04). The terrain's heights are metres above the
-// site's lowest point, and maxPolarAngle only keeps the camera above the plane
+// site's lowest point, and maxPolarAngle only kept the camera above the plane
 // through its pivot, so with the pivot at 0 an orbit turned low went into the
 // hill on the uphill side, where the one-sided ground vanishes and the sky
 // shows through. The pivot sits on the ground (frameCamera, and here when the
@@ -536,10 +672,21 @@ function frameCamera(bounds) {
 function groundKey(t) {
   return t ? [t.base_m, t.rows, t.cols, t.min_x, t.min_y, t.max_x, t.max_y].join() : '';
 }
-function settleOrbitOnGround() {
-  const dy = terrainHeightAt(controls.target.x, -controls.target.z, lastTerrain)
-    - controls.target.y;
-  controls.target.y += dy; camera.position.y += dy;
+// A person's eye is not carried with it (V5.13, F506): who stands at the street, where
+// the window opens, stands on the ground there, and looks a metre or two over the
+// ground of the yard. What they looked at was put ON that ground, a second after a yard
+// had opened whose ground came from the network, and the eye went down after it, to
+// the height of a knee. `was` is the ground until now; a move under way settles too.
+const _STANDS_M = 3;                     // an eye lower than this over the ground is a person's
+function settleOrbitOnGround(was) {
+  const rose = (p) => landHeightAt(p.x, -p.z, lastTerrain) - landHeightAt(p.x, -p.z, was);
+  const views = [[camera.position, controls.target]];
+  if (typeof moveEnds === 'function') views.push(...moveEnds());        // 29-camera.js
+  for (const [eye, pivot] of views) {
+    const stands = eye.y - terrainHeightAt(eye.x, -eye.z, was) < _STANDS_M;
+    eye.y += rose(stands ? eye : pivot);
+    pivot.y += rose(pivot);
+  }
   controls.update();
 }
 function keepAboveGround() {
@@ -554,26 +701,29 @@ function fadeToward(hex, opacity) {
 }
 
 // The line at the top left, in plain words (V3.43). It read "Year 0 · 367 plants
-// · 4 structure footprint(s)": year 0 is the design fully grown, the count
-// included the trees already there and every plant that had died, and nothing
-// said that any had.
+// · 4 structure footprint(s)": year 0 is the design fully grown, and the count
+// included the trees already there and every plant that had died. It is the
+// moment and the plants that stand, and no more: what the years had taken stood
+// beside it until V5.13, with a list behind a button (F498; the owner: "I want
+// it to feel less cluttered").
 const _HUD_MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
 function hudText(sc) {
-  const all = sc.plants || [], placed = all.filter(p => p.plant_id != null);
   const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-  const here = placed.filter(standing).length;
-  const shade = placed.filter(p => p.health_state === 'dead').length;
-  const lived = placed.filter(p => p.gone === 'short_lived').length;
-  const trees = all.filter(p => p.existing).length;
+  let here = 0;
+  for (const p of sc.plants || []) if (p.plant_id != null && standing(p)) here++;   // null: nobody placed it
   // The toolbar's own words for the year (27-views.js, V3.44).
   const when = typeof whenWords === 'function' ? whenWords(sc.year, sc.month)
     : (sc.year ? 'Year ' + sc.year : 'Fully grown');
   const parts = ['<b>' + when + '</b>',
-                 _HUD_MONTHS[sc.month] || '', n(here, 'plant', 'plants')];
-  if (trees) parts.push(n(trees, 'tree', 'trees') + ' already here');
-  if (shade) parts.push(shade + ' lost to shade');
-  if (lived) parts.push(lived + ' short-lived, gone');
+                 _HUD_MONTHS[sc.month] || '', here ? n(here, 'plant', 'plants') : ''];
+  // Planted over several years (V4.37, src/planting_years.py): what this
+  // year's planting was, and what has not gone in yet.
+  const st = sc.stage;
+  if (st && st.year > 0 && st.year <= st.years) {
+    parts.push('year ' + st.year + ' of ' + st.years + ' of planting');
+    if (st.waiting) parts.push(st.waiting.toLocaleString('en') + ' still to go in');
+  }
   return parts.filter(Boolean).join(' &nbsp;·&nbsp; ');
 }
 
@@ -589,44 +739,112 @@ function witherColor(col, health) {
   return col.clone().lerp(new THREE.Color(0x8a7a3c), (0.85 - h) / 0.85 * 0.9);
 }
 
-// ── Precipitation: falling snow in winter (V2.24) ────────────────────────────
-// Matches the snow ground: a single-moment WINTER view of a prairie yard is
-// snowy, so showing snow then is honest (P9). Rain is weather, not season —
-// without a real "it's raining now" signal we don't invent it, but the system
-// below would drive it the day that signal exists. A camera-followed box of
-// ~1400 point flakes falling straight down; drawn behind the design, hidden
-// outside winter and before any scene has been pushed.
-let precipGroup = null, _precipLast = 0;
-const _PRECIP = { half: 46, yTop: 34, yBot: -16, n: 1400 };
-
-function _makeFlakeTexture() {
-  const s = 32, cv = document.createElement('canvas'); cv.width = cv.height = s;
-  const g = cv.getContext('2d');
-  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grd.addColorStop(0, 'rgba(255,255,255,0.95)');
-  grd.addColorStop(0.45, 'rgba(255,255,255,0.5)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, s, s);
-  return new THREE.CanvasTexture(cv);
+// ── What falls (V2.24; redrawn V5.13, F434) ─────────────────────────────────
+// Snow through the winter months, and rain while a shower lasts (28e-rain.js).
+//
+// Snow matches the snowy ground: a single-moment WINTER view of a prairie yard is
+// snowy, so showing snow then is honest (P9). Rain is weather, not season: it falls
+// in the Flyover's shower, which says what it is, and nowhere else.
+//
+// What is seen of either in the air is its depth: a few drops near the eye, large,
+// soft and quick across the view, and behind them more and more, finer and fainter,
+// until they are a haze. So each falls in three depths (`FALLS`, and RAIN's), and each
+// depth is a box of drops ahead of the eye. The box goes with the eye, and the drops do
+// not: one left behind at this side comes in at that one, so whoever walks or turns goes
+// through them. The graphics card moves them all; the page says how far they have
+// fallen and nothing more. (Until V5.13 it moved 1,400 flakes itself, one to
+// every three hundred cubic metres, and carried them about with the camera.)
+//
+//   fallingDepth(d)                 one depth: d.n drops in a box d.box [across, high] m,
+//                                   d.wide m across, never under d.least pixels
+//   fallingGoes(mesh, by, much, t)  each frame: `by` [x, y, z] m farther, `much` of them (0 to 1)
+const FALLS = {
+  snow: {
+    fall: 0.95, sway: 0.16,            // metres a second, and to either side as it comes
+    depths: [
+      { n: 1400, box: [13, 9], wide: 0.03, least: 2, most: 18, alpha: 0.6 },
+      { n: 11000, box: [40, 24], wide: 0.045, least: 2, most: 8, alpha: 0.9 },
+      { n: 16000, box: [120, 60], wide: 0.09, least: 1.8, most: 4, alpha: 0.85 },
+    ],
+  },
+};
+const _FALL_VERT = `attribute vec4 aDrop;
+uniform vec3 uMid, uBox, uGone, uLong; uniform vec2 uView; uniform float uWide, uLeast, uMost, uMuch, uSway, uNow, uFocal;
+varying vec2 vAt; varying float vMuch, vSky;
+void main() {
+  // Each has a pace of its own, and stands in the world: the box is what goes with the eye.
+  float own = fract( aDrop.w * 13.7 ), turn = 6.2832 * fract( aDrop.w * 57.3 );
+  vec3 p = aDrop.xyz * uBox + uGone * ( 0.8 + 0.4 * own );
+  p = mod( p - uMid + 0.5 * uBox, uBox ) + uMid - 0.5 * uBox;
+  vec3 edge = abs( p - uMid ) / ( 0.5 * uBox );
+  p.xz += uSway * vec2( sin( uNow * ( 0.7 + own ) + turn ), cos( uNow * ( 0.55 + 0.8 * own ) + turn * 1.7 ) );
+  vec4 a = viewMatrix * vec4( p, 1.0 ), b = viewMatrix * vec4( p - uLong * ( 0.75 + 0.5 * own ), 1.0 );
+  vMuch = step( aDrop.w, uMuch ) * ( 1.0 - smoothstep( 0.78, 1.0, max( edge.x, max( edge.y, edge.z ) ) ) );
+  vAt = vec2( position.x, position.y ); vSky = normalize( p - cameraPosition ).y;
+  if ( vMuch <= 0.0 || a.z > - 0.35 || b.z > - 0.35 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+  vec4 A = projectionMatrix * a, B = projectionMatrix * b;
+  float half_ = uWide * uFocal / A.w, drawn = clamp( half_, uLeast, uMost );
+  // One finer than a pixel is drawn a pixel wide and as much fainter.
+  vMuch *= sqrt( min( 1.0, half_ / drawn ) ) * smoothstep( 0.35, 1.4, A.w );
+  vec2 run = B.xy / B.w * uView - A.xy / A.w * uView; float long_ = length( run );
+  vec2 up = long_ > 0.01 ? run / long_ : vec2( 0.0, 1.0 ), side = vec2( - up.y, up.x );
+  vec4 at = mix( A, B, position.y );
+#ifdef FALLS_ROUND
+  at = A; at.xy += ( side * position.x + up * ( position.y * 2.0 - 1.0 ) ) * drawn / uView * A.w;
+  vMuch *= 0.78 + 0.22 * sin( uNow * ( 2.0 + 3.0 * own ) + turn );            // it turns over as it comes
+#else
+  at.xy += ( side * position.x * drawn + up * ( position.y * 2.0 - 1.0 ) * uLeast ) / uView * at.w;
+#endif
+  gl_Position = at;
+}`;
+const _FALL_FRAG = `uniform vec3 uTint; uniform float uAlpha;
+varying vec2 vAt; varying float vMuch, vSky;
+void main() {
+#ifdef FALLS_ROUND
+  float there = smoothstep( 1.0, 0.25, length( vec2( vAt.x, vAt.y * 2.0 - 1.0 ) ) );
+  vec3 col = uTint * mix( 1.0, 0.86, smoothstep( 0.0, 0.2, vSky ) );          // against the sky a flake is the darker of the two
+#else
+  float there = ( 1.0 - vAt.x * vAt.x ) * smoothstep( 0.0, 0.3, vAt.y ) * smoothstep( 1.0, 0.35, vAt.y );
+  vec3 col = uTint;
+#endif
+  gl_FragColor = vec4( col, there * vMuch * uAlpha );
+}`;
+const _fallAhead = new THREE.Vector3();
+function fallingDepth(d, round) {
+  const geo = new THREE.InstancedBufferGeometry(), rng = mulberry32(7001 + d.n);
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.setAttribute('aDrop', new THREE.InstancedBufferAttribute(Float32Array.from({ length: d.n * 4 }, () => rng()), 4));
+  geo.instanceCount = d.n;
+  const u = { uMid: { value: new THREE.Vector3() }, uBox: { value: new THREE.Vector3(d.box[0], d.box[1], d.box[0]) }, uGone: { value: new THREE.Vector3() },
+    uLong: { value: new THREE.Vector3() }, uView: { value: new THREE.Vector2(1, 1) }, uFocal: { value: 1 }, uWide: { value: d.wide / 2 }, uLeast: { value: d.least / 2 }, uMost: { value: d.most / 2 },
+    uMuch: { value: 1 }, uSway: { value: 0 }, uNow: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uAlpha: { value: d.alpha } };
+  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: _FALL_VERT, fragmentShader: _FALL_FRAG,
+    defines: round ? { FALLS_ROUND: 1 } : {}, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false; mesh.renderOrder = 60;          // over all that stands
+  mesh.raycast = () => {};
+  mesh.userData = { u, box: d.box, on: d.n };
+  return mesh;
+}
+function fallingGoes(mesh, by, much, t) {
+  const { u, box } = mesh.userData, el = renderer.domElement;
+  // Ahead of the eye, but for a little of it: what is behind is not seen.
+  camera.getWorldDirection(_fallAhead);
+  u.uMid.value.copy(camera.position).addScaledVector(_fallAhead, 0.42 * Math.min(box[0], box[1] * 1.6));
+  u.uGone.value.x += by[0]; u.uGone.value.y += by[1]; u.uGone.value.z += by[2];
+  if (u.uGone.value.lengthSq() > 4e8) u.uGone.value.set(0, 0, 0);         // (after six hours of it)
+  u.uView.value.set(el.width / 2, el.height / 2);
+  u.uFocal.value = el.height / 2 * camera.projectionMatrix.elements[5];
+  u.uNow.value = (t / 1000) % 3600; u.uMuch.value = much;
+  mesh.visible = much > 0;
 }
 
+let precipGroup = null, _precipLast = 0;
 function ensurePrecip() {
   if (precipGroup) return precipGroup;
-  const n = _PRECIP.n, pos = new Float32Array(n * 3), spd = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    pos[i * 3]     = (Math.random() - 0.5) * 2 * _PRECIP.half;
-    pos[i * 3 + 1] = _PRECIP.yBot + Math.random() * (_PRECIP.yTop - _PRECIP.yBot);
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 2 * _PRECIP.half;
-    spd[i] = 0.9 + Math.random() * 1.5;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.userData.spd = spd;
-  const mat = new THREE.PointsMaterial({
-    map: _makeFlakeTexture(), size: 0.32, transparent: true, depthWrite: false,
-    opacity: 0.9, sizeAttenuation: true });
-  precipGroup = new THREE.Points(geo, mat);
-  precipGroup.frustumCulled = false;
+  precipGroup = new THREE.Group();
+  precipGroup.name = 'falling-snow';
+  for (const d of FALLS.snow.depths) precipGroup.add(fallingDepth(d, true));
   precipGroup.visible = false;
   scene.add(precipGroup);
   return precipGroup;
@@ -638,18 +856,16 @@ function updatePrecip(t) {
   const snowing = (typeof lastSceneObj !== 'undefined' && lastSceneObj)
     && seasonSnow(sceneMonth);                 // 01d-season.js
   if (!snowing) { if (precipGroup) precipGroup.visible = false; return; }
-  const p = ensurePrecip();
-  p.visible = true;
-  p.position.copy(camera.position);            // the flurry follows the camera
-  const dt = _precipLast ? Math.min(0.05, (t - _precipLast) / 1000) : 0.016;
+  const group = ensurePrecip(), S = FALLS.snow;
+  group.visible = true;
+  const dt = _precipLast ? Math.min(0.1, Math.max(0, t - _precipLast) / 1000) : 0.016;
   _precipLast = t;
-  const pos = p.geometry.attributes.position, spd = p.geometry.userData.spd;
-  const span = _PRECIP.yTop - _PRECIP.yBot;
-  for (let i = 0; i < spd.length; i++) {
-    let y = pos.getY(i) - spd[i] * dt * 1.7;
-    if (y < _PRECIP.yBot) y += span;           // wrap back to the top
-    pos.setY(i, y);
+  // It goes the way the wind does, as far as the design says there is one (windUniforms).
+  const w = windUniforms.uWindDir.value, amp = 0.35 * Math.min(1.6, windUniforms.uWindAmp.value) * dt;
+  for (const mesh of group.children) {
+    const u = mesh.userData.u;
+    u.uSway.value = S.sway;
+    u.uTint.value.setRGB(...(sceneNight ? [0.5, 0.56, 0.68] : [0.98, 0.99, 1]));
+    fallingGoes(mesh, [w.x * amp, -S.fall * dt, w.y * amp], 1, t);
   }
-  pos.needsUpdate = true;
 }
-

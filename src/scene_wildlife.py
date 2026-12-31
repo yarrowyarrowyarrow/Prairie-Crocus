@@ -24,20 +24,19 @@ import zlib
 from typing import Callable, Optional
 
 from src import bird_body_plan, fauna_body_plan, scene_season
+from src.forage_round import PATCH_M, ROUND_STOPS, foraging_round  # noqa: F401
+from src.forage_round import stop as _stop
 from src.vine_habit import drawn_frame
 
 # Per-taxon caps so a diverse yard shows a balanced community, not 40 bees.
 _TAXON_CAP = {"bee": 8, "lepidoptera": 7, "bird": 6, "other_insect": 5, "mammal": 3}
 _TOTAL_CAP = 26
 
-# Home-range patrol (V2.24). Ranging fliers forage over the whole yard, so they
-# get scene-wide route waypoints and stop clumping in the one bed their anchor
-# plant happens to sit in (the reported "insects cluster on one part of the map").
-# Movement only — the documented host and identity stay put (P9). Ground / crawling
-# critters keep to their patch.
+# Who ranges over the yard and who keeps to its patch, and the round each
+# visits: src/forage_round.py (V4.10, F323, imported above), which also says
+# why the home-range patrol of V2.24 went.
+
 _RANGING = frozenset({"bee", "fly", "butterfly", "moth", "bird"})
-_PATROL_MIN_M = 3.0      # only patrol to plants at least this far from the anchor
-_PATROL_WAYPOINTS = 2    # extra scene-wide legs added to a ranger's route
 
 # Relationships that make sense to *stand an animal on*, best-first per taxon —
 # a bird on a fruiting shrub, a bee on a nectar flower, a mammal by cover.
@@ -446,8 +445,8 @@ def size_sentence(size: dict) -> str:
         # butterfly drawn 1.3 times too big (V3.94), so it keeps one decimal.
         times = (f"{_round_half_up(boost * 10) / 10:.1f}" if boost < 2
                  else f"{_round_half_up(boost)}")
-        return f"{measure} — shown {times}× life size so you can see it"
-    return f"{measure} — shown life size"
+        return f"{measure}, shown {times}× life size so you can see it"
+    return f"{measure}, shown life size"
 
 
 def _round_half_up(x: float) -> int:
@@ -613,13 +612,13 @@ def _appearance_for(row: dict, morph: dict = None,
     return None
 
 
-# ── Season + day/night activity (V2.12) ───────────────────────────────────────
-# When each animal is out. Documented flight seasons gate the bees & leps by
-# month; birds/mammals are treated as year-round, insects as a warm-season
-# default (a coarse, honest heuristic — not per-species precision, P9). Diel:
+# ── Season + day/night activity (V2.12; the season one rule since V4.06) ──
+# When each animal is out. Whether it is about this month, and at this plant,
+# is `what_it_feeds.out_in`, the rule the Design tab and *In this garden* ask
+# too (V4.06): its own season (a bee's, butterfly's or moth's flight season, a
+# bird's season, else the warm months) and the plant feeding it then. Diel:
 # bees + most birds + flower/dragonflies are day; owls, moths, bats are night;
 # hawkmoths/hummingbird clearwings ("day_dusk") and small mammals are both.
-_WARM_MONTHS = frozenset({4, 5, 6, 7, 8, 9, 10})   # insects / bats default season
 
 
 def _diel(taxon: str, name: str, lep_activity: Optional[str]) -> str:
@@ -639,40 +638,27 @@ def _diel(taxon: str, name: str, lep_activity: Optional[str]) -> str:
     return "day"
 
 
-def _season_months(taxon: str, fid: int,
-                   bee_seasons: dict, lep_seasons: dict) -> frozenset:
-    """The months (1-12) this creature is out; empty = no seasonal gate."""
-    from src.habitat_score import parse_month_range
-    # An UNRECORDED flight season falls back to the warm months, not to "no
-    # gate" (V2.63). Only 69 bees and 31 lepidoptera have an attributes row, so
-    # `bee_seasons.get(fid)` is empty for most of the catalogue — and empty
-    # used to mean unrestricted, which put a solitary bee in an Alberta yard in
-    # January. F127's 159 new animals made that visible by arriving without
-    # attribute rows; the bug was always there, waiting for a bee nobody had
-    # measured. Absence of a season is not evidence of a winter flier (P9).
-    if taxon == "bee":
-        return (frozenset(parse_month_range(bee_seasons.get(fid) or ""))
-                or _WARM_MONTHS)
-    if taxon == "lepidoptera":
-        _act, season = lep_seasons.get(fid, (None, None))
-        return frozenset(parse_month_range(season or "")) or _WARM_MONTHS
-    if taxon in ("other_insect", "mammal"):
-        return _WARM_MONTHS
-    return frozenset()                        # birds: year-round
-
-
-def _active_now(taxon: str, name: str, fid: int, month: int, is_night: bool,
-                bee_seasons: dict, lep_seasons: dict) -> bool:
-    diel = _diel(taxon, name,
-                 (lep_seasons.get(fid, (None, None))[0]) if taxon == "lepidoptera" else None)
+def _out_now(row: dict, pid, month: int, is_night: bool, seasons: dict,
+             food_months: dict, lep_seasons: dict) -> bool:
+    """Whether this creature is out at this plant now: awake at this hour,
+    and, in a month, there by the one rule (``what_it_feeds.out_in``) for the
+    adult the scene draws. No month known: no season asked (a probe's scene)."""
+    from src import what_it_feeds as feeds
+    taxon, fid = row.get("taxon"), row.get("id")
+    diel = _diel(taxon, row.get("common_name", ""),
+                 lep_seasons.get(fid, (None, None))[0]
+                 if taxon == "lepidoptera" else None)
     if is_night and diel == "day":
         return False
     if (not is_night) and diel == "night":
         return False
-    months = _season_months(taxon, fid, bee_seasons, lep_seasons)
-    if month and months and month not in months:
-        return False
-    return True
+    if not month:
+        return True
+    f = food_months.get(pid) or {}
+    return month in feeds.out_in(row.get("relationship", ""),
+                                 f.get("bloom") or (), f.get("fruit") or (),
+                                 taxon or "", feeds.own_months(fid, seasons),
+                                 adults=True, held=f.get("held") or ())
 
 
 # ── Placement height above the anchor plant's base (metres) ───────────────────
@@ -729,17 +715,23 @@ def _drawn_height(pl: dict) -> float:
 def wildlife_for_scene(scene: dict, *,
                        fauna_edges: Optional[Callable] = None,
                        locality: Optional[Callable] = None,
-                       max_creatures: int = _TOTAL_CAP) -> list[dict]:
+                       max_creatures: int = _TOTAL_CAP,
+                       reads=None) -> list[dict]:
     """Return ambient creatures for ``scene`` (a ``build_scene`` result).
 
     ``fauna_edges`` resolves ``plant_ids -> list of fauna+relationship rows``
     (defaults to ``src.db.fauna.fauna_for_plants``; injectable for tests). Each
-    returned creature: ``{kind, x, y, h, name, on, rel, seed, app}``.
+    returned creature: ``{kind, x, y, h, name, on, rel, seed, app, route,
+    stops}``, ``stops`` naming each route point's plant (V4.10, F323).
 
     ``locality`` is ``scientific_name -> band`` (``src.fauna_fit``; by default
     for the scene's ``origin``): an animal recorded only far from the yard, or
     only as a stray, is not drawn (F190, V3.37), so an Edmonton yard's
     bearberry no longer brings a ptarmigan down from the mountains.
+
+    ``reads`` is a window's ``catalogue_reads.Reads`` (V4.45, F383): the
+    catalogue's answers kept while the same kinds stand. Without one each
+    question is asked afresh.
     """
     # Each plant where it is DRAWN: a vine is on its host's crown (V2.89).
     # ... and only a plant that stands this year (V3.43): a bee had been sent
@@ -750,15 +742,15 @@ def wildlife_for_scene(scene: dict, *,
     if not plants:
         return []
     by_id = {p["plant_id"]: p for p in plants}
-    # Every plant position in the design — a ranger's home-range patrol samples
-    # these so it forages across the whole yard, not just its anchor's bed.
-    # The whole plant record, not just its position: a patrol waypoint's HEIGHT
-    # has to come from the plant it is over. Keeping only (x, y) here is what
-    # made a bird anchored on a 5 m saskatoon rest 3.6 m above a 0.4 m
-    # coneflower — it carried its anchor's perch height to every waypoint.
+    # Every planting in the design, whole: a bird's stance looks for its trees
+    # here, and a stop's HEIGHT comes from the plant it is over (an anchor's
+    # perch height carried to every waypoint once rested a bird 3.6 m above a
+    # 0.4 m coneflower).
     all_pl = list(plants)
+    if reads is None:
+        from src.catalogue_reads import FRESH as reads
     if fauna_edges is None:
-        from src.db.fauna import fauna_for_plants as fauna_edges
+        fauna_edges = reads.fauna_for_plants
 
     rows = fauna_edges(list(by_id.keys()))
     if not rows:
@@ -775,26 +767,26 @@ def wildlife_for_scene(scene: dict, *,
     # out. Attribute maps are best-effort — if unavailable, nothing is gated.
     month = int(scene.get("month") or 0)
     is_night = bool(scene.get("is_night"))
+    seasons = reads.animal_seasons()
     try:
-        from src.db.fauna import (bee_flight_seasons, bee_morphology,
-                                  lep_activity_seasons, lep_morphology)
-        bee_seasons = bee_flight_seasons()
-        lep_seasons = lep_activity_seasons()
+        food_months = reads.plant_months(list(by_id))
+    except Exception:      # noqa: BLE001
+        food_months = {}
+    try:
+        lep_seasons = reads.lep_activity_seasons()
         # Two queries for the whole roster (schema v58) rather than one per
         # creature — the same shape as the season lookups above.
-        bee_morph = bee_morphology()
-        lep_morph = lep_morphology()
+        bee_morph = reads.bee_morphology()
+        lep_morph = reads.lep_morphology()
         # V2.45: mass + wingspan + flight style, the input to flight_model.
-        from src.db.fauna import bird_morphology
-        bird_morph = bird_morphology()
+        bird_morph = reads.bird_morphology()
     except Exception:      # noqa: BLE001
-        bee_seasons, lep_seasons = {}, {}
+        lep_seasons = {}
         bee_morph, lep_morph, bird_morph = {}, {}, {}
     try:
         # V2.88: moth or butterfly, as recorded. Its own guard, so that losing
         # it degrades to the name test instead of taking the seasons with it.
-        from src.db.fauna import lep_kinds
-        lep_kind = lep_kinds()
+        lep_kind = reads.lep_kinds()
     except Exception:      # noqa: BLE001
         lep_kind = {}
 
@@ -811,9 +803,10 @@ def wildlife_for_scene(scene: dict, *,
         pid = r.get("plant_id")
         if fid is None or pid not in by_id:
             continue
-        # Season + day/night: skip creatures that aren't out right now.
-        if not _active_now(r.get("taxon"), r.get("common_name", ""), fid,
-                           month, is_night, bee_seasons, lep_seasons):
+        # Season + day/night: skip a creature that is not out at this plant
+        # now (V4.06: the plant feeds it this month, and it is about).
+        if not _out_now(r, pid, month, is_night, seasons, food_months,
+                        lep_seasons):
             continue
         prio = _REL_PRIORITY.get(r.get("taxon"), ())
         rank = prio.index(r["relationship"]) if r.get("relationship") in prio else len(prio)
@@ -879,37 +872,13 @@ def wildlife_for_scene(scene: dict, *,
                 bh = max(2.5, float(pl.get("height_m") or 1.0) + 1.5)
             return bh
         base_h = _ph(p)
-        # A route of the plants this species uses (present ones), nearest first —
-        # the viewer moves the animal between them so it visits its plants instead
-        # of orbiting one (V2.13). Cap at 4 waypoints; a single-plant species just
-        # wanders locally.
-        others = [q for q in c["plants"] if q != pid and q in by_id]
-        others.sort(key=lambda q: (by_id[q]["x"] - p["x"]) ** 2
-                    + (by_id[q]["y"] - p["y"]) ** 2)
-        route = [[p["x"], p["y"], round(base_h, 2)]]
-        for q in others[:3]:
-            pq = by_id[q]
-            route.append([pq["x"], pq["y"], round(_ph(pq), 2)])
-        # Home-range patrol: a ranging flier (bee/fly/butterfly/moth/bird) also
-        # visits spread-out plants across the design so it roams the whole yard
-        # instead of orbiting its anchor — the fix for wildlife clumping in one
-        # bed. Walk the plant list at a seed-dependent stride so different
-        # creatures head to different corners rather than all to the same plant.
-        if app["kind"] in _RANGING and len(all_pl) > 2:
-            stride = 1 + (seed % (len(all_pl) - 1))
-            j = seed % len(all_pl)
-            added = 0
-            for _ in range(len(all_pl)):
-                pq = all_pl[j]
-                qx, qy = pq["x"], pq["y"]
-                j = (j + stride) % len(all_pl)
-                if (qx - p["x"]) ** 2 + (qy - p["y"]) ** 2 >= _PATROL_MIN_M ** 2:
-                    # _ph of the plant being VISITED — same as the host loop
-                    # above. Using base_h (the anchor's) here was the bug.
-                    route.append([round(qx, 2), round(qy, 2), round(_ph(pq), 2)])
-                    added += 1
-                    if added >= _PATROL_WAYPOINTS:
-                        break
+        # Its round (V4.10, F323): the plantings that feed it now, in a
+        # foraging order, each stop saying which plant it is and why.
+        tie = {q: rel for q, (_rk, rel) in tied.get(_fid, {}).items()}
+        visits = foraging_round(p, plants, tie, app["kind"] in _RANGING)
+        route = [[q["x"], q["y"], round(_ph(q), 2)] for q in visits]
+        route[0][2] = round(base_h, 2)
+        stops = [_stop(q, tie) for q in visits]
         crit = {
             "kind": app["kind"],
             "x": round(p["x"] + math.cos(ang) * rad, 2),
@@ -942,6 +911,9 @@ def wildlife_for_scene(scene: dict, *,
             "size": _size_for(r, app, bee_morph.get(_fid),
                               lep_morph.get(_fid), bird_morph.get(_fid)),
             "route": route,
+            # What each route point is: the plant, its name and what the
+            # animal does there, or None for a point that is not a plant.
+            "stops": stops,
             "_ax": p["x"], "_ay": p["y"],
         }
         # Where its body stands (V2.97): a hawk in a tall tree, a grouse on

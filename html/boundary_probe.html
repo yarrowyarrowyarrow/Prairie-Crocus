@@ -129,7 +129,7 @@ async function run() {
 
   idle(); fire('contextmenu', ground);
   const menu = w.document.getElementById('_pd_ctx_menu');
-  out.right_click = { menu: !!menu, remove: !!menu && menu.textContent.indexOf('Remove Boundary') >= 0 };
+  out.right_click = { menu: !!menu, remove: !!menu && menu.textContent.indexOf('Remove Outline') >= 0 };
 
   // In edit mode: a drag in the middle moves the boundary, once.
   idle(); click(ground);

@@ -79,7 +79,7 @@
         var bits = [escH(n.label || '')];
         if (n.scientific_name) bits.push('<i>' + escH(n.scientific_name) + '</i>');
         bits.push(n.count + ' plant' + (n.count === 1 ? '' : 's') + ' here support it');
-        if (n.specialist) bits.push('<b>specialist</b> — nowhere else to go');
+        if (n.specialist) bits.push('<b>specialist</b>: nowhere else to go');
         if (n.only_source) bits.push('<b>only one source in this design</b>');
         return bits.join('<br>');
       }
@@ -104,7 +104,7 @@
           h += '<br><i style="color:#7a8a7a;">' + escH(n.scientific_name) + '</i>';
         }
         if (n.specialist) {
-          h += '<br><span style="color:#e57373;"><b>Specialist</b> — it can ' +
+          h += '<br><span style="color:#e57373;"><b>Specialist</b>: it can ' +
                'only use these plants, nowhere else to go.</span>';
         }
         var by = n.supported_by || [];
@@ -124,7 +124,7 @@
         var sup = n.supports || [];
         if (!sup.length) {
           h += '<div style="margin-top:6px;color:#7a8a7a;">No recorded animal ' +
-               'relationships yet — unrecorded, not necessarily absent.</div>';
+               'relationships yet. Unrecorded, not necessarily absent.</div>';
         } else {
           h += '<div style="margin-top:6px;padding-top:5px;' +
                'border-top:1px solid #cfd8cf;"><b>Supports ' + sup.length +
@@ -156,7 +156,8 @@
       if (!el) {
         el = document.createElement('div');
         el.id = 'rel-web-legend';
-        el.style.cssText = 'position:absolute;right:10px;bottom:12px;z-index:1000;' +
+        el.style.cssText = 'position:absolute;right:10px;z-index:1000;' +
+          'bottom:calc(var(--credits, 18px) + 6px);' +
           'max-width:250px;font-family:system-ui,sans-serif;font-size:12px;' +
           'color:#dcedc8;background:rgba(20,32,22,.94);border:1px solid #3e5c3e;' +
           'border-radius:8px;padding:7px 10px;line-height:1.6;' +
@@ -186,12 +187,12 @@
       var s = payload.stats || {};
       var foot = '<div style="margin-top:5px;padding-top:5px;' +
         'border-top:1px solid #3e5c3e;color:#a5c8a5;">' +
-        'Animals sit on a ring — a diagram, not a place.';
+        'Animals sit on a ring: a diagram, not a place.';
       // The concentric rings look like they encode something. They do not:
       // they are spillover lanes so chips at similar bearings stop colliding.
       // Saying so is cheaper than a reader inventing a meaning for them.
       if ((payload.ring || {}).lanes > 1) {
-        foot += '<br><b>Rings carry no meaning</b> — extra rings are only ' +
+        foot += '<br><b>Rings carry no meaning</b>: extra rings are only ' +
                 'spacing so crowded labels do not overlap.';
       }
       if (s.derived_edges) foot += '<br>Dashed = inferred, not a record.';

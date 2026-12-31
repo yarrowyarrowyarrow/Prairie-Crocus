@@ -183,7 +183,8 @@ not Delete.
   their widgets) and 7 test modules, but undoes a recent choice.
 - **G3.** Split view: keep it behind Advanced (recommended), or delete it,
   since the 3D preview window now follows the design (V3.08) and split view is
-  a second way to see the same thing?
+  a second way to see the same thing? *(Answered: behind Advanced. Since V4.04
+  it is the 3D window itself beside the map, one view rather than two.)*
 - **G4.** Freeze the 3D preview (§5.1): no new 3D features; anything short of a
   crash or a wrong plant is *won't fix*. Recommended: yes.
 - **G5.** Freeze the website at its current build, rebuilt only when the

@@ -178,14 +178,13 @@ class TestFoodMonthByMonth(unittest.TestCase):
             page.set_placed_plants([{"plant_id": i} for i in ids])
             page.refresh()
             for m in (6, 7):
-                import re
-                text = re.sub(r"<[^>]+>", "", page._months[m - 1][1].text())
-                if out[m]:
-                    self.assertIn("Flowers: " + ", ".join(out[m][:4]),
-                                  text)
-                else:
-                    self.assertNotIn("Flowers:", text)
-                    self.assertIn("Nothing in flower", text)
+                page.open_month(m)
+                shelf = page.year.flowers
+                shown = ([] if shelf.isHidden()
+                         else [t.name for t in shelf.grid.tiles()])
+                self.assertEqual(sorted(shown), sorted(out[m]))
+                self.assertEqual(page.year.chart.months()[m - 1].flowers,
+                                 len(out[m]))
             return out, page._summary_line.text()
         finally:
             page.close()

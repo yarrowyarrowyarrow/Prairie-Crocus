@@ -1,0 +1,18 @@
+
+The owner's notes, 19 December 2026, after the park's third version (V4.28)
+and the reference page (V4.36). Word for word.
+
+
+Keep only version 3 but call it "Look at an example park"
+
+Few edits/additions I want.
+
+For bed (and other feature) placements ability to place a half circle (this can be added within the circle option). The ability to select and rotate/move as a whole the beds (or other elements) that were placed together or selected together.
+
+When I open "fly as", the instructions should be minimizable, the whole tab can be minimized to the corner to no block the view of the bee visually.
+
+Desperately need an option that takes a design and spreads the planting/placement of elements over the course of X years. Currently the design is all planted on year 1 and this does not reflect the reality that it takes multiple seasons to plan a space this large as the park example. This brings in the time component
+
+On the design you did, park version 3, I need an explanation of the areas you laid out and how this was done. They interfere a bit with selecting a plant as they lay over top so they should be able to be toggled off.
+
+When it comes to the generate a design feature I'd like to be able to recreate some of the rules that i have for planting in the creation of the MCHP design that could be applied to other landscapes. (Just note this, later work.)

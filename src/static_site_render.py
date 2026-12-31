@@ -56,7 +56,7 @@ from typing import Callable, Optional
 
 from src.name_variants import searchable
 from src.site_analytics import Analytics, NONE as ANALYTICS_NONE, configure
-from src.site_facets import FACETS, GROUPS
+from src.site_facets import FACETS, GROUPS, divides
 from src.site_share import NONE as SHARE_NONE, Share, page_title
 from src.site_share import configure as configure_share
 from src.site_share import default_card as share_default
@@ -413,7 +413,8 @@ def render_browse(model: dict, photo_src: dict) -> str:
 
     panels = []
     for group in GROUPS:
-        facets = [f for f in FACETS if f.group == group]
+        facets = [f for f in FACETS
+                  if f.group == group and divides(f.key, model["species"])]
         if not facets:
             continue
         blocks = []

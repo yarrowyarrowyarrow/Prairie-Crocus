@@ -5,8 +5,9 @@ library list (V3.19, QF-10, R21).
 The first review: at 1366 px Placement › Communities cut the names to about
 twelve characters, "Boreal Conifer…", "Boreal Peavin…", "Boreal Shade …",
 "Boreal Woodl…", because the facts column took 288 of the list's 392 px and
-left the names 104. Names and facts now share the row and fold onto a second
-line before either is cut (``src/two_line_rows.py``).
+left the names 104. A name now has its row's whole line, over the community's
+photographs, and folds onto a second before it is cut
+(``src/community_rows.py``, V5.10).
 
 The check reads the row as Qt lays it out: the text the delegate draws, split
 into its lines, against the cell's own rectangle (``visualRect``), so it does
@@ -67,22 +68,19 @@ class TestNoNameIsCut(unittest.TestCase):
     def test_every_name_fits_at_the_laptop_width(self):
         tree = self._panel().polyculture_tree
         self.assertGreater(tree.topLevelItemCount(), 20)
-        self.assertEqual(cut_cells(tree, columns=(0, 1)), [])
+        self.assertEqual(cut_cells(tree), [])
 
-    def _narrow(self, width=240):
-        """A bare two-column list ``width`` px wide, too narrow for the
-        longest name on one line (the panel will not go below about 360)."""
-        from PyQt6.QtWidgets import QTreeWidget, QTreeWidgetItem
-        from src.two_line_rows import TwoLineRows
-        tree = QTreeWidget()
+    def _narrow(self, width=200):
+        """The list on its own, ``width`` px wide: too narrow for the longest
+        name on one line (the panel will not go below about 320)."""
+        from src.community_rows import CommunityTree
+        tree = CommunityTree()
         self.addCleanup(tree.close)
-        tree.setHeaderHidden(True)
-        tree.setColumnCount(2)
-        TwoLineRows(tree)                      # the tree owns it
-        for name in ("Boreal Peavine & Aster Thicket", "Prairie Pothole Margin",
-                     "Bur Oak Community"):
-            tree.addTopLevelItem(QTreeWidgetItem(
-                [name, "8 plants \u00b7 Partial Shade \u00b7 Dry \u00b7 2 hard to find"]))
+        for i, name in enumerate(("Boreal Peavine & Aster Thicket",
+                                  "Prairie Pothole Margin",
+                                  "Bur Oak Community")):
+            tree.addTopLevelItem(tree.item(
+                {"id": i + 1, "name": name, "member_ids": []}, name))
         tree.resize(width, 300)
         tree.show()
         self._settle()
@@ -96,16 +94,21 @@ class TestNoNameIsCut(unittest.TestCase):
         tree.itemDelegate().initStyleOption(option, tree.indexFromItem(item, 0))
         self.assertIn(LINE, option.text)
         self.assertEqual(option.text.replace(LINE, " "), item.text(0))
-        self.assertGreater(tree.visualItemRect(item).height(),
-                           1.8 * tree.fontMetrics().height())
-        # This narrow, the facts give way before a name does.
         self.assertEqual(cut_cells(tree), [])
+        # Its row is a line taller, and only its row.
+        long, short = (tree.visualItemRect(tree.topLevelItem(i)).height()
+                       for i in (0, 2))
+        self.assertEqual(long - short, tree.itemDelegate().LINE_H)
 
-    def test_a_short_row_stays_one_line(self):
-        tree = self._panel().polyculture_tree
-        heights = {tree.visualItemRect(tree.topLevelItem(i)).height()
-                   for i in range(tree.topLevelItemCount())}
-        self.assertLess(min(heights), 1.8 * tree.fontMetrics().height())
+    def test_a_list_made_wider_puts_the_name_back_on_one_line(self):
+        """Qt keeps a row's height until it is told a row has changed."""
+        tree = self._narrow()
+        two = tree.visualItemRect(tree.topLevelItem(0)).height()
+        tree.resize(400, 300)
+        self._settle()
+        self.assertLess(tree.visualItemRect(tree.topLevelItem(0)).height(),
+                        two)
+        self.assertEqual(cut_cells(tree), [])
 
     def test_the_item_keeps_its_whole_name(self):
         """What a screen reader, the tooltip and Place read."""
@@ -124,26 +127,11 @@ class TestNoNameIsCut(unittest.TestCase):
         panel._group_by = "habitat"
         panel._refresh_polyculture_list()
         self._settle()
-        self.assertEqual(cut_cells(panel.polyculture_tree, columns=(0, 1)), [])
-
-    def test_the_facts_break_between_parts(self):
-        from src.community_page import two_lines
-
-        class _Metrics:                     # 8 px a character
-            def horizontalAdvance(self, text):
-                return 8 * len(text)
-
-            def elidedText(self, text, _mode, width):
-                return text if 8 * len(text) <= width else \
-                    text[:width // 8 - 1] + "…"
-
-        facts = "8 plants · Partial Shade · Dry · 2 hard to find"
-        self.assertEqual(two_lines(facts, _Metrics(), 200, " · "),
-                         "8 plants · Partial Shade\nDry · 2 hard to find")
+        self.assertEqual(cut_cells(panel.polyculture_tree), [])
 
     def test_no_line_ends_on_an_ampersand(self):
         """The V3.19 review saw "Wet Meadow Aster & / Monkeyflower"."""
-        from src.community_page import fold_parts, two_lines
+        from src.list_photos import fold_parts, two_lines
 
         class _Metrics:                     # 8 px a character
             def horizontalAdvance(self, text):

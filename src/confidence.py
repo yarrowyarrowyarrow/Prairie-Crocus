@@ -91,7 +91,7 @@ SCALES: dict[str, dict[str, Band]] = {
         "high": Band(
             "high", "Well recorded here",
             "Twenty or more georeferenced records of this species in your "
-            "ecoregion — a documented population, not an outlier."),
+            "ecoregion. A documented population, not an outlier."),
         "medium": Band(
             "medium", "Recorded here",
             "Between eight and nineteen georeferenced records in your "
@@ -191,12 +191,12 @@ class Mark:
 MARKS: dict[str, Mark] = {
     # ── the edges layer (V2.42) ──
     "documented": Mark(
-        "documented", "✓", "documented — a record, with a source cited",
+        "documented", "✓", "documented: a record, with a source cited",
         inferred=False),
     "recorded": Mark(
         "recorded", "–", "recorded, but no source named", inferred=True),
     "derived": Mark(
-        "derived", "≈", "derived — computed from other records, not "
+        "derived", "≈", "derived: computed from other records, not "
         "observed", inferred=True),
     # ── seed-data provenance (V2.35 flower/leaf, V2.48 colour, v58 fauna) ──
     "measured": Mark(

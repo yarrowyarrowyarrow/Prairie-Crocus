@@ -47,6 +47,16 @@ FIRST_RUN_GOALS: tuple[str, ...] = (
     "native_only", "pollinator", "well_behaved", "low_cost",
 )
 
+
+
+def first_run_goals(site_config: Optional[dict] = None) -> list:
+    """What Plan My Yard has ticked for a design that has chosen nothing: its
+    pin's region pack's (ED-10, V3.26), else :data:`FIRST_RUN_GOALS`."""
+    from src import region                                   # noqa: PLC0415
+    return list(region.for_site(site_config or {}).defaults.get(
+        "first_run_goals") or FIRST_RUN_GOALS)
+
+
 # ── The three-step path ──────────────────────────────────────────────────────
 # Three, because that is what it actually takes to reach a design — not a tour
 # of the app. Each step's `done` is read from the project, so the guidance is
@@ -189,21 +199,10 @@ EXAMPLE_PLANTING: tuple[tuple[tuple[str, ...], tuple[float, float]], ...] = tupl
     for names, off in _example()["planting"])
 
 EXAMPLE_NOTES = (
-    "This is a worked example, not a recommendation for your yard.\n\n"
-    "It converts about 88 m² of front lawn into one bed: three "
-    "fruiting/host shrubs for structure, a nectar relay that carries from "
-    "spring (Golden Bean, Prairie Crocus) through midsummer (Wild Bergamot, "
-    "Oval-leaf Milkweed) into fall (Stiff Goldenrod), and a short grass "
-    "matrix along the street edge so it still reads as tended. Every plant "
-    f"in it is native around {_example_place()}.\n\n"
-    "Things worth doing to it, with View → Advanced tools on:\n"
-    "  • Design → Habitat: see its score, then tick “Show the "
-    "relationship web” to see which animals each plant feeds.\n"
-    "  • Design → Habitat → Pull-a-plant: remove the "
-    "milkweed and watch what it costs.\n"
-    "  • View → 3D Preview: drag the year slider and watch the "
-    "shrubs close over the forbs.\n"
-    "  • File → Export Planting Plan…: what to buy, and when to plant it."
+    "A worked example, not a recommendation for your yard.\n\n"
+    "One bed in place of about 88 m² of front lawn, in flower from spring to "
+    f"fall. Every plant in it is native around {_example_place()}.\n\n"
+    "See Design → Overview for what it feeds and what it takes."
 )
 
 
@@ -286,13 +285,50 @@ def example_features(sw_lat: float, sw_lng: float,
                            "name": props.get("name", "")})
                 if props.get("size_m"):
                     sd["size_m"] = props["size_m"]
+                if props.get("width_m"):      # kept where placing one keeps it
+                    sd["width_m"] = props.pop("width_m")
                 props["struct_def"] = sd
             else:
                 props["struct_id"] = kind
                 props["source"] = "example"
         out.append({"type": "Feature", "geometry": geometry,
                     "properties": props})
+    _onto_walls(out)
+    _group_by_name(out)
     return out
+
+
+def _group_by_name(features: list) -> None:
+    """Drawn areas that share a name are one placement group (V4.37, F376):
+    the park's twenty raised beds were laid out by one rule, as a row from the
+    Yard tab is, and the map then offers the whole group when one is picked.
+    An area named once, or not named, is in none."""
+    named: dict = {}
+    for f in features:
+        props = f["properties"]
+        if props.get("element_type") == "custom_shape" and props.get("label"):
+            named.setdefault((props.get("kind") or "", props["label"]),
+                             []).append(props)
+    for n, group in enumerate(sorted(named.items())):
+        if len(group[1]) >= 2:
+            for props in group[1]:
+                props["placement_group_id"] = f"example-group-{n}"
+
+
+def _onto_walls(features: list) -> None:
+    """Stand the example's doors, downspouts and spigots on the wall nearest
+    each, turned and facing out, as a person's placing them does (V4.15,
+    F330; ``src/wall_objects.py``): the pack keeps only where each was put."""
+    from src import wall_objects                            # noqa: PLC0415
+    project = {"features": features}
+    for f in features:
+        props = f["properties"]
+        if props.get("element_type") != "structure" or \
+                not wall_objects.is_wall_object(props.get("struct_def")):
+            continue
+        lng, lat = f["geometry"]["coordinates"]
+        lat, lng = wall_objects.place(project, props, lat, lng)
+        f["geometry"]["coordinates"] = [round(lng, 7), round(lat, 7)]
 
 
 def _default_lookup(name: str) -> Optional[dict]:
@@ -328,11 +364,14 @@ def resolve_example_planting(lookup: Optional[Callable] = None, *,
     ``planting`` defaults to the pack's (:data:`EXAMPLE_PLANTING`).
     """
     lookup = lookup or _default_lookup
+    known: dict = {}            # each name asked once: the park's 2,147 plants are of a hundred kinds (V4.90)
     placements, missing = [], []
     for candidates, (east, north) in (EXAMPLE_PLANTING if planting is None
                                       else planting):
         for name in candidates:
-            hit = lookup(name)
+            if name not in known:
+                known[name] = lookup(name)
+            hit = known[name]
             if hit:
                 placements.append({"plant_id": int(hit["id"]),
                                    "common_name": hit["common_name"],
@@ -381,7 +420,9 @@ def build_example_project(lat: Optional[float] = None,
     # answer: the 3D window stands there, and draws the street only when told.
     if ex.get("street_side"):
         site_config["street_side"] = ex["street_side"]
-    site_config["priorities"] = list(FIRST_RUN_GOALS)
+    # Its region's, as a new yard's are: planned again, it had been given
+    # plants native to the province and not to the place (V5.13).
+    site_config["priorities"] = first_run_goals(site_config)
 
     ring = example_boundary_ring(sw_lat, sw_lng, outline=ex.get("outline"),
                                  width_m=width, depth_m=depth)
@@ -409,7 +450,23 @@ def build_example_project(lat: Optional[float] = None,
     return store.project, missing
 
 
-def example_filename() -> str:
+def example_filename(key: Optional[str] = None) -> str:
     """Filename the example is written under, so re-opening it overwrites the
-    same file rather than accumulating copies."""
-    return "example-front-yard-conversion.perma.geojson"
+    same file rather than accumulating copies: one file for each of the
+    pack's examples (V4.24, F337), the first keeping its old name."""
+    if not key:
+        return "example-front-yard-conversion.perma.geojson"
+    return f"example-{str(key).replace('_', '-')}.perma.geojson"
+
+
+def example_for(key: Optional[str] = None) -> dict:
+    """The pack's worked example named ``key`` (V4.24, F337): its first, the
+    ``example`` block, without one, else the one of its ``examples`` with that
+    key. Raises ``KeyError`` for a key the pack does not hold."""
+    if not key:
+        return _example()
+    from src import region                                   # noqa: PLC0415
+    for entry in region.default().examples:
+        if entry.get("key") == key:
+            return entry
+    raise KeyError(key)

@@ -8,16 +8,22 @@
 // being able to select which to keep is not yet useful." While *What the scan
 // found* is open (src/features_scan_flow.py, the calls src/scan_review_map.py
 // writes):
-//   - every find carries its row's number;
+//   - every find carries its row's number, and the words under a number wait
+//     (11c-label-room.js, V5.13: "Tree" and "Building" lay beneath them);
 //   - the chosen row's find is ringed, the one under the pointer lightly;
 //   - an unticked find is off the map until the review closes;
 //   - a click on a number is the map's own click at the find's middle
-//     (bridge.onMapClick), which the review reads to choose its row.
+//     (bridge.onMapClick), which the review reads to choose its row;
+//   - a find chosen in the list that is out of sight is brought in with the
+//     map drawn back, so that the yard stays in the picture, and closing the
+//     review puts the map back where it was (V5.13: it went to a neighbour's
+//     house, and stayed there).
 // The rings take no click; a number's click is stopped there.
 
     var _scanTags = {};          // number -> its tag (an L.marker)
     var _scanRings = { chosen: null, hover: null };
     var _scanHidden = {};        // number -> the layers it took off the map
+    var _scanView = null;        // {home, went}: where the map was, where it was put
 
     function _scanPane() {
       if (!map.getPane('scanReviewPane')) {
@@ -72,7 +78,38 @@
       });
     }
 
-    function scanReviewRing(spot, how) {
+    function _scanAt() {
+      return { at: map.getCenter(), zoom: map.getZoom(), box: map.getBounds() };
+    }
+
+    // Whether the map still stands where the review put it: moved since, the
+    // view is the person's own and is left alone.
+    function _scanPutIt() {
+      return !!_scanView && (_scanView.going ||
+        (map.getZoom() === _scanView.went.zoom &&
+         map.distance(map.getCenter(), _scanView.went.at) < 2));
+    }
+
+    function _scanGo(at, zoom) {
+      _scanView.went = { at: at, zoom: zoom };
+      _scanView.going = true;
+      map.once('moveend', function() { if (_scanView) _scanView.going = false; });
+      map.setView(at, zoom);
+    }
+
+    // The find in sight, and what the person was looking at with it.
+    function _scanInSight(box) {
+      if (!_scanPutIt()) _scanView = null;
+      var home = _scanView ? _scanView.home : _scanAt();
+      if (!_scanView && home.box.contains(box)) return;
+      _scanView = _scanView || { home: home };
+      if (home.box.contains(box)) { _scanGo(home.at, home.zoom); return; }
+      var both = L.latLngBounds(home.box.getSouthWest(), home.box.getNorthEast())
+                  .extend(box);
+      _scanGo(both.getCenter(), map.getBoundsZoom(both));
+    }
+
+    function scanReviewRing(spot, how, show) {
       var slot = how === 'hover' ? 'hover' : 'chosen';
       if (_scanRings[slot]) {
         map.removeLayer(_scanRings[slot]);
@@ -93,6 +130,7 @@
                                                   style));
       layer.addTo(map);
       _scanRings[slot] = layer;
+      if (show) _scanInSight(layer.getBounds());
       if (slot === 'chosen') {
         _scanRings.chosenN = spot.n;
         var tag = _scanTags[spot.n];
@@ -128,4 +166,6 @@
       scanReviewRing(null, 'chosen');
       scanReviewRing(null, 'hover');
       delete _scanRings.chosenN;
+      if (_scanPutIt()) map.setView(_scanView.home.at, _scanView.home.zoom);
+      _scanView = null;
     }

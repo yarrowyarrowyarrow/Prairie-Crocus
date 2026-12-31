@@ -250,8 +250,16 @@ class VertexColourFlagTest(unittest.TestCase):
         self.assertGreaterEqual(len(calls), 15, "the surfaceMaterial calls moved")
         for name, line, args in calls:
             with self.subTest(f"{name}:{line}"):
-                # A fourth argument is a leaf cut-out (03d-woody.js, V3.49);
-                # the third is still the caller's word on colours.
+                # A fourth argument is a leaf cut-out (03d-woody.js, V3.49),
+                # a fifth whether the geometry says where each vertex is on
+                # its leaf (01c-leaves.js, V4.34: with no cut-out, so the
+                # fourth is null); the third is still the caller's word on
+                # colours.
+                if len(args) == 5:
+                    self.assertEqual(args[3], "null", f"{name}:{line}")
+                    self.assertIn("attributes.uv", args[4],
+                                  f"{name}:{line}: a relief the geometry does not ask for")
+                    continue
                 self.assertIn(
                     len(args), (3, 4),
                     f"{name}:{line} calls surfaceMaterial({', '.join(args)}) "
@@ -309,11 +317,10 @@ class StylisedModeTest(unittest.TestCase):
         self.assertIn("STYLISED ? '|s' : ''", surface,
                       "surfaceMaterial's cache key stopped naming the mode, so "
                       "one style would be served the other's materials")
-        flowers = _read_js("05-flowers.js")
-        self.assertIn("setStylised(q === 0)", flowers,
-                      "permaSetQuality no longer flips the style")
-        self.assertIn("MATS = null", flowers,
-                      "permaSetQuality drops the archetype caches but not MATS "
+        self.assertIn("setStylised(q === 0)", quality,
+                      "a change of Detail no longer flips the style")
+        self.assertIn("MATS = DETAIL.mats[+STYLISED]", quality,
+                      "a change of Detail brings its own bodies but not its MATS "
                       "— the scene would rebuild as faceted masses still "
                       "wearing veined leaf shaders")
 
@@ -338,6 +345,34 @@ class StylisedModeTest(unittest.TestCase):
 def _read_js(name):
     with open(os.path.join(_HTML, "scene3d", name), encoding="utf-8") as fh:
         return fh.read()
+
+
+class TheProbesWaitForTheWholeViewer(unittest.TestCase):
+    """V4.67: the viewer's scripts load one after another, and a page that hands
+    it a scene as soon as ``permaSetScene`` is there is some fifty scripts
+    early. On a quick machine they win; on a busy one the scene was built before
+    22k-woodyparts.js was in, and this module failed on a name nobody had
+    misspelt. The window itself waits for the page to have loaded. V4.95: nor may
+    one that asks for less detail as soon as that script is in."""
+
+    def test_no_page_asks_anything_of_it_before_the_last_script(self):
+        last = re.findall(r"'(scene3d/[^']+\.js)'", self._read("scene3d/chunks.js"))[-1]
+        for name in ("\nfunction moveCamera(", "\nwindow.permaSetDoor ="):
+            self.assertTrue(name in self._read(last), f"{last}: {name.strip()} is no longer the last script's")
+        pages = [n for n in sorted(os.listdir(_HTML)) if n.endswith("_probe.html")
+                 and re.search(r"permaSetScene\(|permaAdaptStep\(", self._read(n))]
+        self.assertGreater(len(pages), 13)
+        self.assertIn("graphics_probe.html", pages)
+        for name in pages:
+            with self.subTest(name):
+                page = self._read(name)
+                self.assertTrue(re.search(r"readyState [!=]== 'complete'|typeof w\.(moveCamera|permaSetDoor) [!=]== 'function'", page),
+                                "wait for w.document.readyState === 'complete', or for a function of the last script's")
+
+    @staticmethod
+    def _read(name):
+        with open(os.path.join(_HTML, *name.split("/")), encoding="utf-8") as fh:
+            return fh.read()
 
 
 if __name__ == "__main__":

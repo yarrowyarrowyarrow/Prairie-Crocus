@@ -1,0 +1,14 @@
+The owner, 29 December 2026, while the merged release (V5.20) was being tested.
+Kept word for word.
+
+"is gravel mulch considered and seperated from wood mulch?"
+
+How it was answered: no. Everywhere the app says mulch it means wood chips (the
+Mulch area in Placement > Yard, the amount and the price on the Overview and on
+the printed plan, the topping up in the care calendar). Gravel is known as a
+path's surface only; there it is told apart from wood chips and drawn otherwise
+in 3D. And a fault the question showed: a rock garden of 20 square metres is
+told to buy 1.0 to 1.6 cubic metres of wood chips ($35 to $120), as a bed is.
+
+Nothing was built on it: it is a question, an option more, and a change to
+amounts people see. It is F526 in docs/BACKLOG.md, with a recommendation.

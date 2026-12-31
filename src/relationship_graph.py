@@ -513,11 +513,11 @@ def summary_lines(graph: dict) -> list[str]:
         lines.append(
             f"{s['recorded_edges']} further link"
             f"{'' if s['recorded_edges'] == 1 else 's'} are recorded in the "
-            f"catalogue but carry no citation — mostly companion pairings")
+            f"catalogue but carry no citation: mostly companion pairings")
     if s.get("specialists"):
         lines.append(
             f"{s['specialists']} specialist"
-            f"{'s' if s['specialists'] != 1 else ''} — animals with nowhere "
+            f"{'s' if s['specialists'] != 1 else ''}: animals with nowhere "
             f"else to go if their host leaves")
     if s.get("single_support"):
         one = s["single_support"] == 1
@@ -531,7 +531,7 @@ def summary_lines(graph: dict) -> list[str]:
         # so the wording can no longer name one mechanism.
         lines.append(
             f"{s['derived_edges']} inferred link"
-            f"{'' if s['derived_edges'] == 1 else 's'} — shown dashed. Either "
+            f"{'' if s['derived_edges'] == 1 else 's'}. Shown dashed. Either "
             f"two plants feeding the same animal, or a host record published "
             f"for the genus rather than this species. Not documented records.")
     if s.get("isolated"):
@@ -542,6 +542,6 @@ def summary_lines(graph: dict) -> list[str]:
         one = s["dropped_fauna"] == 1
         lines.append(
             f"{s['dropped_fauna']} further wildlife species "
-            f"{'is' if one else 'are'} supported but not drawn — the web "
+            f"{'is' if one else 'are'} supported but not drawn. The web "
             f"would stop being readable")
     return lines

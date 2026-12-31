@@ -81,8 +81,12 @@ class TheYear(unittest.TestCase):
                 self.assertNotIn("spp", v["line"])
                 self.assertTrue(v["line"].startswith(v["name"] + ": "))
                 pid = self.ids[v["plant"]]
-                months = feeds.months_for(v["kind"], food[pid]["bloom"],
-                                          food[pid]["fruit"], v["taxon"])
+                # The one rule (V4.06): the plant feeds it then, held fruit
+                # included, within the animal's own months.
+                months = feeds.out_in(v["kind"], food[pid]["bloom"],
+                                      food[pid]["fruit"], v["taxon"],
+                                      own=range(1, 13),
+                                      held=food[pid]["held"])
                 self.assertIn(m, months, v["line"])
         self.assertGreater(named, 10)
 

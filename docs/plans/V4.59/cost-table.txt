@@ -1,0 +1,49 @@
+errors []
+
+A frame of the yard on 21 January (twenty shrubs, five trees; before: the pussy willow by rule; after: made, a female)
+| | default before | default after | Lifelike before | Lifelike after |
+|---|---|---|---|---|
+| bodies, each pass | 123,780 (50, 50) | 123,780 (50, 50) | 190,120 (50, 50) | 190,120 (50, 50) |
+| general flower cards (cards, meshes) | 0 | 0 | 0 | 0 |
+| pictures of parts (pictures, meshes) | 0 | 3,588 (897, 3) | 0 | 3,600 (900, 3) |
+| across the yard: screen + shadow | 126,154 + 123,780 = 249,934 | 129,742 + 123,780 = 253,522 | 192,650 + 190,120 = 382,770 | 196,250 + 190,120 = 386,370 |
+|   draw calls, screen + shadow | 57 + 50 | 60 + 50 | 57 + 50 | 60 + 50 |
+| beside the willow: screen + shadow | 22,322 + 123,780 = 146,102 | 61,925 + 123,780 = 185,705 | 31,050 + 190,120 = 221,170 | 91,734 + 190,120 = 281,854 |
+|   draw calls, screen + shadow | 13 + 50 | 21 + 50 | 13 + 50 | 22 + 50 |
+|   of that, near the eye | - | parts 36,015 (5 full, 595 lighter of 897) | - | parts 57,084 (96 full, 486 lighter of 900) |
+
+A frame of the yard on 21 March (twenty shrubs, five trees; before: the pussy willow by rule; after: made, a female)
+| | default before | default after | Lifelike before | Lifelike after |
+|---|---|---|---|---|
+| bodies, each pass | 123,780 (50, 50) | 123,780 (50, 50) | 190,120 (50, 50) | 190,120 (50, 50) |
+| general flower cards (cards, meshes) | 1,248 (312, 1) | 0 | 1,532 (383, 1) | 0 |
+| pictures of parts (pictures, meshes) | 0 | 3,588 (897, 3) | 0 | 3,600 (900, 3) |
+| across the yard: screen + shadow | 127,188 + 123,780 = 250,968 | 129,528 + 123,780 = 253,308 | 193,968 + 190,120 = 384,088 | 196,036 + 190,120 = 386,156 |
+|   draw calls, screen + shadow | 58 + 50 | 60 + 50 | 58 + 50 | 60 + 50 |
+| beside the willow: screen + shadow | 29,114 + 123,780 = 152,894 | 70,841 + 123,780 = 194,621 | 46,442 + 190,120 = 236,562 | 134,282 + 190,120 = 324,402 |
+|   draw calls, screen + shadow | 15 + 50 | 21 + 50 | 15 + 50 | 22 + 50 |
+|   of that, near the eye | clusters {"cards": 312, "shown": 44, "pools": 1} | parts 44,931 (3 full, 102 lighter of 897) | clusters {"cards": 383, "shown": 110, "pools": 1} | parts 99,632 (16 full, 176 lighter of 900) |
+
+A frame of the yard on 21 April (twenty shrubs, five trees; before: the pussy willow by rule; after: made, a female)
+| | default before | default after | Lifelike before | Lifelike after |
+|---|---|---|---|---|
+| bodies, each pass | 123,780 (50, 50) | 123,780 (50, 50) | 190,120 (50, 50) | 190,120 (50, 50) |
+| general flower cards (cards, meshes) | 1,808 (452, 2) | 560 (140, 1) | 2,344 (586, 2) | 812 (203, 1) |
+| pictures of parts (pictures, meshes) | 0 | 3,588 (897, 3) | 0 | 3,600 (900, 3) |
+| across the yard: screen + shadow | 126,524 + 123,780 = 250,304 | 128,864 + 123,780 = 252,644 | 193,400 + 190,120 = 383,520 | 195,468 + 190,120 = 385,588 |
+|   draw calls, screen + shadow | 56 + 50 | 58 + 50 | 56 + 50 | 58 + 50 |
+| beside the willow: screen + shadow | 28,802 + 123,780 = 152,582 | 70,377 + 123,780 = 194,157 | 46,130 + 190,120 = 236,250 | 133,992 + 190,120 = 324,112 |
+|   draw calls, screen + shadow | 14 + 50 | 20 + 50 | 14 + 50 | 21 + 50 |
+|   of that, near the eye | clusters {"cards": 452, "shown": 44, "pools": 1} | clusters {"cards": 140, "shown": 0, "pools": 0}; parts 44,779 (3 full, 70 lighter of 897) | clusters {"cards": 586, "shown": 110, "pools": 1} | clusters {"cards": 203, "shown": 0, "pools": 0}; parts 99,654 (12 full, 127 lighter of 900) |
+
+A frame of the yard on 21 May (twenty shrubs, five trees; before: the pussy willow by rule; after: made, a female)
+| | default before | default after | Lifelike before | Lifelike after |
+|---|---|---|---|---|
+| bodies, each pass | 123,780 (50, 50) | 123,780 (50, 50) | 190,120 (50, 50) | 190,120 (50, 50) |
+| general flower cards (cards, meshes) | 7,588 (2,625, 7) | 7,588 (2,625, 7) | 7,588 (2,625, 7) | 7,588 (2,625, 7) |
+| pictures of parts (pictures, meshes) | 2,800 (700, 3) | 5,600 (1,400, 6) | 2,800 (700, 3) | 5,600 (1,400, 6) |
+| across the yard: screen + shadow | 135,104 + 123,780 = 258,884 | 137,904 + 123,780 = 261,684 | 201,444 + 190,120 = 391,564 | 204,244 + 190,120 = 394,364 |
+|   draw calls, screen + shadow | 64 + 50 | 67 + 50 | 64 + 50 | 67 + 50 |
+| beside the willow: screen + shadow | 26,944 + 123,780 = 150,724 | 74,552 + 123,780 = 198,332 | 39,242 + 190,120 = 229,362 | 141,898 + 190,120 = 332,018 |
+|   draw calls, screen + shadow | 14 + 50 | 23 + 50 | 14 + 50 | 23 + 50 |
+|   of that, near the eye | clusters {"cards": 2625, "shown": 0, "pools": 0}; parts 0 (0 full, 0 lighter of 700) | clusters {"cards": 2625, "shown": 0, "pools": 0}; parts 44,808 (3 full, 86 lighter of 1400) | clusters {"cards": 2625, "shown": 0, "pools": 0}; parts 0 (0 full, 0 lighter of 700) | clusters {"cards": 2625, "shown": 0, "pools": 0}; parts 99,856 (7 full, 192 lighter of 1400) |

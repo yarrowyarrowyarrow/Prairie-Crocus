@@ -3,8 +3,8 @@
 scripts/render_yard.py — a whole yard through the real 3D viewer, as pictures
 (V3.43).
 
-    python scripts/render_yard.py --out /tmp/yard
-    python scripts/render_yard.py --out /tmp/yard --design my-yard.perma.geojson
+    python scripts/render_yard.py --still --out /tmp/yard
+    python scripts/render_yard.py --still --out /tmp/yard --design my-yard.perma.geojson
 
 Writes two contact sheets, ``yard.jpg`` (the yard and its setting: as the
 window opens, from the house, from above, the whole yard, from inside) and
@@ -38,10 +38,12 @@ installer leaves it and ``html/yard_probe.html`` out.
 from __future__ import annotations
 
 import argparse
+import atexit
 import base64
 import json
 import math
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -58,7 +60,7 @@ if ROOT not in sys.path:
 HTML = os.path.join(ROOT, "html")
 
 #: The pages this checkout always serves itself, whichever viewer is under test.
-_OWN_PAGES = ("/yard_probe.html", "/probe_watch.js")
+_OWN_PAGES = ("/yard_probe.html", "/far_probe.html", "/probe_watch.js")
 
 # ── the browser ──────────────────────────────────────────────────────────────
 
@@ -112,10 +114,41 @@ def installed_browsers():
 
 
 class _Handler(SimpleHTTPRequestHandler):
+    """``html/`` and the routes, with the app's Content-Security-Policy on the
+    viewer (V4.44, F388) and ``'unsafe-eval'`` added, as ``tests/_support``
+    adds it: the probe reads the viewer's own variables with the frame's
+    eval. What the viewer reports it was refused is kept in ``reports``."""
     routes: dict = {}
+    reports: list = []
+    said: "queue.Queue | None" = None
 
     def log_message(self, *args):
         pass
+
+    def end_headers(self):
+        from src import web_assets
+        path = self.path.split("?")[0]
+        if path in web_assets._POLICY_HOSTS:
+            try:
+                with open(self.translate_path(path), "rb") as fh:
+                    self.send_header("Content-Security-Policy", web_assets.policy_for(
+                        path, fh.read(), extra_script=("'unsafe-eval'",)))
+            except OSError:
+                pass
+        super().end_headers()
+
+    def do_POST(self):                                       # noqa: N802
+        from src import web_assets
+        size = int(self.headers.get("Content-Length") or 0)
+        path = self.path.split("?")[0]
+        body = self.rfile.read(size if path == SAID else min(size, 16384)) if size > 0 else b""
+        if path == web_assets.REPORT_PATH:
+            self.reports.append(web_assets.report_line(body) or repr(body[:200]))
+        elif path == SAID and self.said is not None:
+            self.said.put(body)
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):                                        # noqa: N802
         path = self.path.split("?")[0]
@@ -141,10 +174,15 @@ class Server:
     viewer; the probe page itself always comes from this checkout."""
 
     def __init__(self, routes: dict | None = None, viewer_root: str = HTML):
+        #: What the viewer reported its policy refused (V4.44): empty, or the
+        #: app would have refused it too.
+        self.csp_reports: list = []
         handler = type("YardHandler", (_Handler,), {"routes": {
             path: (body if isinstance(body, bytes)
                    else json.dumps(body).encode("utf-8"))
-            for path, body in (routes or {}).items()}})
+            for path, body in (routes or {}).items()},
+            "reports": self.csp_reports, "said": queue.Queue()})
+        self.said = handler.said
         self.httpd = ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(handler, directory=viewer_root))
         self.port = self.httpd.server_address[1]
@@ -165,11 +203,42 @@ def run_probe(url: str, *, budget_ms: int = 120000, timeout: int = 900) -> str:
     if chrome is None:
         raise RuntimeError("no Chromium or Chrome binary: set CHROME= to one")
     proc = subprocess.run(
-        [chrome, "--headless", "--no-sandbox", "--disable-gpu-sandbox",
+        [chrome, "--headless", "--no-sandbox", "--disk-cache-size=1",
+         "--disable-gpu-sandbox",
          "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
          f"--virtual-time-budget={int(budget_ms)}", "--dump-dom", url],
         capture_output=True, text=True, timeout=timeout, encoding="utf-8")
     return proc.stdout
+
+
+#: Where a page opened by ``run_live`` posts what it found.
+SAID = "/__said"
+
+
+def run_live(srv: Server, page: str, *, timeout: int = 1000) -> dict:
+    """What ``page`` posts to ``SAID`` (JSON), opened by the clock on the wall
+    (V4.86). ``run_probe`` hurries a page's clock on whenever the page itself
+    is idle, and a page that waits for a background thread or for the graphics
+    card is: its timeouts come at once. So a page that is about what is done
+    meanwhile is opened here, and says when it has finished. (A minute of it
+    has been seven on GitHub's machine; a module of tests has twenty.)"""
+    chrome = find_chromium()
+    if chrome is None:
+        raise RuntimeError("no Chromium or Chrome binary: set CHROME= to one")
+    with tempfile.TemporaryDirectory(prefix="run_live_", ignore_cleanup_errors=True) as profile:
+        proc = subprocess.Popen(
+            [chrome, "--headless", "--no-sandbox", "--disk-cache-size=1", "--disable-gpu-sandbox",
+             "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--no-first-run", "--disable-background-networking", "--disable-component-update",
+             "--remote-debugging-port=0", f"--user-data-dir={profile}", srv.url(page)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            return json.loads(srv.said.get(timeout=timeout))
+        except queue.Empty:
+            raise RuntimeError(f"{page} had said nothing after {timeout} s"
+                               + ("" if proc.poll() is None else f": the browser had stopped ({proc.returncode})")) from None
+        finally:
+            proc.kill()
+            proc.wait()
 
 
 # ── the yard ─────────────────────────────────────────────────────────────────
@@ -226,7 +295,7 @@ def _tree(east, north, height, radius, foliage):
             "geometry": {"type": "Point", "coordinates": [lng, lat]},
             "properties": {"element_type": "existing_tree", "height_m": height,
                            "canopy_radius_m": radius,
-                           "label": "Tree (canopy map)",
+                           "label": "Tree",
                            "struct_id": "existing_tree", "source": "canopy",
                            "tree_foliage": foliage}}
 
@@ -258,8 +327,11 @@ LINES = [_line("fence", [(0.0, 21.0), (0.0, D), (8.0, D)]),
 
 
 def use_throwaway_database() -> str:
+    """A seeded catalogue of this process's own, gone when it ends (V4.76: 590
+    of them, 2 GB, were lying in one session's temp folder)."""
     import src.db.plants as plants
     tmp = tempfile.mkdtemp(prefix="render_yard_")
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
     plants._DATA_DIR = tmp
     plants._DB_PATH = os.path.join(tmp, "render_yard.db")
     plants.init_db()
@@ -475,6 +547,12 @@ def main(argv=None) -> int:
     ap.add_argument("--tiles", action="store_true",
                     help="also save every tile on its own")
     ap.add_argument("--size", default="1280x760", help="a tile, WxH")
+    ap.add_argument("--still", action="store_true",
+                    help="stop the viewer drawing frames of its own between "
+                         "pictures (a picture is drawn all the same). On a run "
+                         "where headless Chromium draws every frame of its "
+                         "page-time budget in software, the sheets take hours "
+                         "without it (V4.54)")
     ap.add_argument("--light", action="store_true",
                     help="the light sheet instead, each picture measured "
                          "(light.jpg and light.json)")
@@ -489,8 +567,11 @@ def main(argv=None) -> int:
     width, height = (int(v) for v in args.size.lower().split("x"))
 
     if args.design:
-        with open(args.design, encoding="utf-8") as fh:
-            lot = json.load(fh)
+        # As the app opens one: its plants found by name, for their numbers are
+        # those of the catalogue it was saved with (V5.13; every plant of a
+        # design saved elsewhere had been drawn as the same stand-in).
+        from src.project import load_project
+        lot = load_project(args.design)
         name = os.path.basename(args.design).split(".")[0]
     else:
         print("planning the review lot…")
@@ -511,6 +592,7 @@ def main(argv=None) -> int:
     spec = (light_job(label, width, height) if args.light
             else job(label, name, with_example, width, height))
     spec["keep_shots"] = bool(args.tiles)
+    spec["still"] = bool(args.still)
     # "As the window opens" is the view the window would choose for that
     # scene (V3.44): the street, or the house or the whole yard where the
     # street cannot see the planting.
@@ -530,6 +612,9 @@ def main(argv=None) -> int:
     errors = re.search(r'<pre id="probe-errors"[^>]*>(.*?)</pre>', dom, re.S)
     if errors and errors.group(1).strip():
         print("the viewer threw:\n" + errors.group(1).strip())
+    if server.csp_reports:
+        print("the viewer's policy refused:\n  "
+              + "\n  ".join(sorted(set(server.csp_reports))))
     sheets = images(dom, "sheet")
     if not sheets:
         print("No pictures came back: the viewer did not start (no WebGL "

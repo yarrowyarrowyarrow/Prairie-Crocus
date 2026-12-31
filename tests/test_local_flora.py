@@ -212,37 +212,37 @@ class TestAReviewIsFoldedIn(unittest.TestCase):
         from scripts.derive_local_flora import merge_rulings
         changes = merge_rulings({"places": {"edmonton": {
             "Prunus pensylvanica": {"ruling": "native", "on": "2026-10-07"},
-            "Viburnum opulus": {"ruling": "native", "on": "2026-10-07 "},
+            "Viburnum opulus var. americanum": {"ruling": "native", "on": "2026-10-07 "},
             "Linum lewisii": {"ruling": "unsettled", "on": "2026-10-07"},
         }}}, self.path)
         self.assertEqual(changes, [
             ("edmonton", "Prunus pensylvanica", "not_native -> native"),
-            ("edmonton", "Viburnum opulus", "native")])
+            ("edmonton", "Viburnum opulus var. americanum", "native")])
         doc = self._doc()
         self.assertEqual(doc["comment"], "kept")
         self.assertEqual(doc["places"]["edmonton"], {
             "Prunus pensylvanica": {"ruling": "native", "on": "2026-10-07"},
-            "Viburnum opulus": {"ruling": "native", "on": "2026-10-07"}})
+            "Viburnum opulus var. americanum": {"ruling": "native", "on": "2026-10-07"}})
         self.assertEqual(merge_rulings({"places": {"edmonton": {
-            "Viburnum opulus": {"ruling": "unsettled"}}}}, self.path),
-            [("edmonton", "Viburnum opulus", "native removed")])
+            "Viburnum opulus var. americanum": {"ruling": "unsettled"}}}}, self.path),
+            [("edmonton", "Viburnum opulus var. americanum", "native removed")])
         self.assertEqual(merge_rulings({"places": {"edmonton": {
             "Prunus pensylvanica": {"ruling": "native", "on": "2026-10-07"}}}},
             self.path), [])
 
     def test_a_reason_in_a_review_is_dropped(self):
         from scripts.derive_local_flora import merge_rulings
-        merge_rulings({"places": {"edmonton": {"Viburnum opulus": {
+        merge_rulings({"places": {"edmonton": {"Viburnum opulus var. americanum": {
             "ruling": "native", "reason": "SHOULD NOT SHIP"}}}}, self.path)
         self.assertNotIn("SHOULD NOT SHIP",
                          self.path.read_text(encoding="utf-8"))
-        self.assertEqual(self._doc()["places"]["edmonton"]["Viburnum opulus"],
+        self.assertEqual(self._doc()["places"]["edmonton"]["Viburnum opulus var. americanum"],
                          {"ruling": "native"})
 
     def test_one_bad_row_writes_nothing(self):
         from scripts.derive_local_flora import merge_rulings
         before = self.path.read_text(encoding="utf-8")
-        good = {"Viburnum opulus": {"ruling": "native"}}
+        good = {"Viburnum opulus var. americanum": {"ruling": "native"}}
         for bad, msg in (
                 ({"Quercus macrocarpa": {"ruling": "native"}}, "VASCAN"),
                 ({"Nope nope": {"ruling": "native"}}, "not in the catalogue"),
@@ -261,10 +261,10 @@ class TestAReviewIsFoldedIn(unittest.TestCase):
         (rows / "Viburnum_opulus.json").write_text(json.dumps({
             "by": "u_x", "common_name": "Highbush Cranberry", "group": "thin",
             "my_read": "native", "on": "2026-10-07",
-            "ruling": "native", "scientific_name": "Viburnum opulus"}),
+            "ruling": "native", "scientific_name": "Viburnum opulus var. americanum"}),
             encoding="utf-8")
         review = read_review(self.dir / "dump")
-        self.assertEqual(review, {"places": {"edmonton": {"Viburnum opulus": {
+        self.assertEqual(review, {"places": {"edmonton": {"Viburnum opulus var. americanum": {
             "ruling": "native", "on": "2026-10-07"}}}})
         self.assertEqual(read_review(rows), review)
         export = self.dir / "export.json"

@@ -104,6 +104,34 @@ class TestTheFocusRing(unittest.TestCase):
         self._app.processEvents()
         self.assertIsNone(self.ring.ringed())
 
+    def test_a_key_held_for_the_mouse_does_not_bring_it(self):
+        """V5.03: the owner's screenshots showed a thick yellow line round
+        whole pages. Holding Shift for the map, or pressing the keys that
+        take the picture, had counted as getting about by keyboard."""
+        Mod = Qt.KeyboardModifier
+        held = [(Qt.Key.Key_Shift, Mod.ShiftModifier),
+                (Qt.Key.Key_Control, Mod.ControlModifier),
+                (Qt.Key.Key_Alt, Mod.AltModifier),
+                (Qt.Key.Key_CapsLock, Mod.NoModifier),
+                (Qt.Key.Key_Print, Mod.NoModifier),
+                (Qt.Key.Key_Meta, Mod.MetaModifier)]
+        if sys.platform != "darwin":        # Win+Shift+S, a screen snip
+            held.append((Qt.Key.Key_S, Mod.MetaModifier | Mod.ShiftModifier))
+        self._press_mouse(self.a)
+        self.a.setFocus()
+        for key, mods in held:
+            with self.subTest(key=key):
+                _key(self.a, key, mods)
+                self._app.processEvents()
+                self.assertFalse(self.ring.keyboard_in_use())
+                self.assertIsNone(self.ring.ringed())
+        # Shift+Tab is getting about, though Shift is held: from the first
+        # button of two it goes round to the second.
+        _key(self.a, Qt.Key.Key_Backtab, Mod.ShiftModifier)
+        self._app.processEvents()
+        self.assertTrue(self.ring.keyboard_in_use())
+        self.assertIs(self.ring.ringed(), self.b)
+
     def test_install_gives_one_ring_per_application(self):
         from src import focus_ring
         self.assertIs(focus_ring.install(self._app), focus_ring.install(self._app))
@@ -305,6 +333,32 @@ class TestTheShortcutTable(unittest.TestCase):
         self._app.processEvents()
         self.assertIs(QApplication.focusWidget(), the_map)
 
+    def test_the_map_is_told_when_tab_brought_the_focus_to_it(self):
+        """The page draws the map's frame and cannot see how the focus came:
+        Tab brings the frame, a press or a dialog that closes does not."""
+        from unittest import mock
+        from src import focus_ring
+        from src.keyboard_help import PaneSwitch
+
+        class _Map(QWidget):
+            sent = []
+
+            def run_js(self, js):
+                _Map.sent.append(js)
+
+        window = QWidget()
+        self.addCleanup(window.deleteLater)
+        the_map, panel, inside = _Map(window), QTabWidget(window), None
+        inside = QWidget(the_map)
+        switch = PaneSwitch(window, the_map, panel)
+        for tabbed, now, sent in ((False, inside, 0), (True, panel, 0),
+                                  (True, None, 0), (True, inside, 1),
+                                  (True, the_map, 2)):
+            with mock.patch.object(focus_ring, "reached_by_tab", lambda: tabbed):
+                switch._remember(None, now)
+            self.assertEqual(len(_Map.sent), sent, (tabbed, now))
+        self.assertEqual(set(_Map.sent), {"_setKeyboardInUse(true);"})
+
     def test_containers_are_named_after_the_tab_they_sit_in(self):
         from PyQt6.QtWidgets import QScrollArea
         from src.accessible_names import name_containers
@@ -488,8 +542,10 @@ class TestNamesOutsideTheWindow(unittest.TestCase):
                              delete=lambda *a: None)
         self.addCleanup(screen.deleteLater)
         rows = screen.findChildren(Row)
-        # Restore, Plan a new yard, the design, and the Learn card's four.
-        self.assertEqual(len(rows), 7)
+        # Restore, Plan a new yard, the design, and the Learn card's six
+        # (the example yard, the example park since V4.24, the second park
+        # since V5.21, Walk, Lessons, Quizzes).
+        self.assertEqual(len(rows), 9)
         for row in rows:
             self.assertTrue(row.accessibleName(), row)
             self.assertTrue(row.accessibleDescription(), row)

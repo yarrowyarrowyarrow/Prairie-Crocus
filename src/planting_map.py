@@ -184,12 +184,14 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
     a number on the buy list are the same number. Without one, the same ordering
     (by common name) is reproduced locally.
     """
+    from src.design_plants import told_apart
+    placed_plants = told_apart(placed_plants)       # numbered as the list is
     pm = PlantingMap()
     points = [(float(p["lat"]), float(p["lng"]))
               for p in (placed_plants or [])
               if p.get("lat") is not None and p.get("lng") is not None]
     if not points:
-        pm.caveats.append("No plants placed yet — nothing to draw.")
+        pm.caveats.append("No plants placed yet. Nothing to draw.")
         return pm
 
     rings = _boundary_rings(project or {})
@@ -218,11 +220,11 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
             pm.boundary.append(pm.boundary[0])
         if len(rings) > 1:
             pm.caveats.append(
-                f"{len(rings)} boundaries are drawn; the plan shows the first. "
+                f"{len(rings)} outlines are drawn; the plan shows the first. "
                 f"Plant positions are all shown regardless.")
     else:
         pm.caveats.append(
-            "No property boundary drawn, so the plan has no outline — only the "
+            "No outline is drawn on the map, so the plan shows only the "
             "planted positions and the scale.")
 
     numbers = _numbering(placed_plants, plan, get_plant)
@@ -247,7 +249,7 @@ def build_planting_map(placed_plants: list, project: Optional[dict] = None, *,
         entry.color = colours.get(entry.plant_id, "")
     pm.caveats.append(
         "Positions are where the plants sit on the map, to about a "
-        "centimetre — but the map is only as right as your boundary. Measure "
+        "centimetre, but the map is only as right as your outline. Measure "
         "from a fixed edge (a fence, a wall, the sidewalk), not from the "
         "drawing's corner.")
     return pm
@@ -314,7 +316,7 @@ def render_map_key_text(pm: PlantingMap) -> str:
     plant's offset, which is enough to lay the bed out with a tape measure and
     no printer.
     """
-    lines = ["PLANTING MAP — KEY", "=" * 44, ""]
+    lines = ["PLANTING MAP: KEY", "=" * 44, ""]
     if not pm.placements:
         lines.append("No plants placed yet.")
         return "\n".join(lines) + "\n"
@@ -325,7 +327,7 @@ def render_map_key_text(pm: PlantingMap) -> str:
         lines.append(
             f"  {entry.number:>3}.  {entry.common_name}"
             + (f" ({entry.scientific_name})" if entry.scientific_name else "")
-            + f" — {entry.qty} plant{'s' if entry.qty != 1 else ''}"
+            + f": {entry.qty} plant{'s' if entry.qty != 1 else ''}"
             + (f", {_spacing_str(entry.spacing_m)} apart"
                if entry.spacing_m else ""))
     lines.append("")

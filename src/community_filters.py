@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from src.filter_status import DIM, FilterLine
+from src.filter_status import DIM, SEARCH, FilterLine
 from src.filter_widgets import COMBO_STYLE, make_multi_combo
 
 #: How each facet reads, the plant filters' words, over the index's labels.
@@ -89,6 +89,7 @@ class CommunityFilters(QWidget):
         self.search_box.setPlaceholderText("Search communities…")
         self.search_box.setAccessibleName("Search communities")
         self.search_box.setClearButtonEnabled(True)
+        self.search_box.setStyleSheet(SEARCH)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(200)

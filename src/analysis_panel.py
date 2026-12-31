@@ -4,8 +4,7 @@ analysis_panel.py — the Design tab's widget, and the builder of two Site pages
 Builds:
   A1: Sun Path / Shadow overlay   } Site › Sun & Shade and Site › Wind since
   A4: Wind / Windbreak effect     } V3.07 (src/side_panel_layout.py moves them)
-  H1: Habitat Value Score (Tallamy-style composite scoring of native habitat quality)
-  F51: This Month (phenology), the first section of Design › Over time (V3.08)
+  H1: Habitat (src/habitat_page.py since V5.03): the score and what is behind it
   Through the year: src/food_page.py, the Bees page, the Wildlife and Harvest
         calendars (V3.08) and This Month (V3.55) as one; Food until V3.55
 The Design tab's other pages (Overview, Planted, Over time, Water) are built
@@ -20,17 +19,13 @@ Present teaching tabs moved to the top-level Learn tab — src/learn_panel.py.)
 
 from __future__ import annotations
 
-from datetime import date
-
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QComboBox, QSpinBox,
     QFormLayout, QSlider, QCheckBox,
-    QGroupBox, QFrame, QDial, QScrollArea, QToolButton,
+    QGroupBox, QFrame, QScrollArea,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QThreadPool, QRunnable, QTimer
-from PyQt6.QtGui import QPixmap
-
+from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 
 # One colour for the main action, the app's green, and grey for the rest
 # (F209, V3.08): Sun & Shade's primary was orange, Wind's teal and blue.
@@ -56,7 +51,7 @@ class AnalysisPanel(QWidget):
     shade_zones_visible_changed = pyqtSignal(bool)  # show/hide the zone grid
 
     # A4: Wind/windbreak
-    wind_requested = pyqtSignal(dict)       # {direction, speed_label, show_shelter}
+    wind_requested = pyqtSignal(dict)   # {direction_from, speed_label, words}: the arrows
     wind_cleared = pyqtSignal()
     wind_data_requested = pyqtSignal()      # fetch real wind data for the site
     # Live wind-shadow overlay (V1.68).
@@ -77,18 +72,10 @@ class AnalysisPanel(QWidget):
     relationship_overlay_requested = pyqtSignal(dict)
     relationship_overlay_cleared = pyqtSignal()
 
-    # A cached species photo finished downloading off-thread — re-render the
-    # Habitat tab's species gallery (F11 / I1). Emitted from a worker thread;
-    # Qt delivers it to the GUI thread.
-    galleryImageReady = pyqtSignal()
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self._placed_plants: list[dict] = []
         self._structures: list[dict] = []
-        self._last_habitat_result = None          # for the species gallery re-render
-        self._gallery_warmed: set[str] = set()    # image urls already fetched once
-        self._lawn_conversion: dict | None = None  # for the F10 counterfactual
         # Sun & Shade: the site's location, so the clock can span this site's
         # real daylight before anything has been drawn.
         self._sun_lat: float | None = None
@@ -110,12 +97,11 @@ class AnalysisPanel(QWidget):
         self._tabs.tabBar().setUsesScrollButtons(False)
         self._tabs.tabBar().setExpanding(True)
         self._tabs.tabBar().setElideMode(Qt.TextElideMode.ElideRight)
-        # Tighter horizontal padding than the stock sub-tab style: this strip
-        # has to fit the side panel's 300px minimum on macOS too, whose system
-        # font renders wider than Windows/Linux at the same 11px (same trick
-        # as the top-level strip in app.py).
+        # Tighter horizontal padding than the stock sub-tab style: six names in
+        # a panel of 320 to 480 px. It is the least a name keeps, not what it
+        # gets: the bar shares out whatever room is left (V5.09, F426).
         self._tabs.setStyleSheet(inner_tab_stylesheet()
-                                 + "QTabBar::tab { padding: 4px 6px; }")
+                                 + "QTabBar::tab { padding: 4px 3px; }")
 
         self._build_sun_tab()
         # Manual contour drawing moved to Site → Slope analysis (it's
@@ -135,7 +121,7 @@ class AnalysisPanel(QWidget):
         # result that went stale with the next edit (src/live_refresh.py).
         from src.live_refresh import LiveRefresh
         self._live = LiveRefresh(self, self._tabs,
-                                 {self._habitat_page: self._calc_habitat_score,
+                                 {self._habitat_page: self._habitat_page.refresh,
                                   self._food: self._food.refresh})
 
     # ═════════════════════════════════════════════════════════════════════════
@@ -181,14 +167,6 @@ class AnalysisPanel(QWidget):
         self._caster_summary.linkActivated.connect(
             lambda _href: self.add_casters_requested.emit())
         layout.addWidget(self._caster_summary)
-
-        info = QLabel(
-            "Pick a date and drag the clock: the sun moves, and the shadows "
-            "with it."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
 
         self._build_sun_when_group(layout)
         # The shade first (V3.14, the owner's ask): where the shadow falls is
@@ -253,13 +231,7 @@ class AnalysisPanel(QWidget):
         self._sun_time_slider.setPageStep(60)
         self._sun_time_slider.setValue(15 * 60)   # mid-afternoon: long, clearly
                                                   # directional shadows to start
-        self._sun_time_slider.setToolTip(
-            "Drag to move the sun along its arc and swing the shadows with it.\n"
-            "Range is that date's sunrise to sunset.\n\n"
-            "This is SUN time, not clock time: 12:00 is when the sun is "
-            "highest.\nIn Alberta that lands about 1½ hours before noon on a "
-            "summer clock\n(daylight saving plus the distance to the "
-            "time-zone meridian).")
+        self._sun_time_slider.setToolTip(sun_shade.sun_time_tip())
         self._sun_time_label = QLabel("Sun time  15:00")
         # addRow(label, field) does not link them (only addRow("text", field)
         # does), and the label carries the time too: name the slider itself.
@@ -279,9 +251,10 @@ class AnalysisPanel(QWidget):
         # Leaf-off honesty note (V2.13): shown for leaf-off dates so the
         # lighter shadows under tagged deciduous trees aren't read as a bug.
         self._shade_leafoff_note = QLabel(
-            "🍂 Deciduous trees are shown leaf-off for this date — bare "
-            "branches cast ~30% shade. Trees marked without a type still "
-            "cast full shade.")
+            "🍂 The leaves are down on this date, so bare trees cast about 30% "
+            "shade.")
+        self._shade_leafoff_note.setToolTip(
+            "A tree with no kind recorded is counted as an evergreen.")
         self._shade_leafoff_note.setWordWrap(True)
         self._shade_leafoff_note.setStyleSheet("color: #90a4ae; font-size: 12px;")
         self._shade_leafoff_note.setVisible(False)
@@ -318,7 +291,7 @@ class AnalysisPanel(QWidget):
         self._sun_arc_radius.setSuffix(" m")
         self._sun_arc_radius.setToolTip(
             "Minimum arc radius in metres. The arc auto-sizes to ~22% of the\n"
-            "viewport so it's always legible — this value sets a lower bound."
+            "viewport so it's always legible. This value sets a lower bound."
         )
         arc_row.addWidget(self._sun_arc_radius)
         arc_row.addStretch()
@@ -362,8 +335,6 @@ class AnalysisPanel(QWidget):
         """The shade the site's trees and buildings actually cast, at that hour."""
         box = QGroupBox("Cast shade")
         box.setStyleSheet(self._GROUP_STYLE)
-        box.setToolTip("Cast shade from existing trees/buildings and the "
-                       "design's own canopy, at the date and time above.")
         v = QVBoxLayout(box)
         v.setContentsMargins(6, 6, 6, 6)
         v.setSpacing(4)
@@ -389,9 +360,7 @@ class AnalysisPanel(QWidget):
 
         btn_row = QHBoxLayout()
         btn_show = QPushButton("Show shade")
-        btn_show.setToolTip(
-            "Cast the shade of the site's trees, buildings and the design's "
-            "own canopy\nat the date and time above.")
+        btn_show.setToolTip("At the date and time above.")
         # The primary button, as ui_style's tiers always said it was; it had
         # a grey of its own beside a green Show sun path (V3.14).
         btn_show.setStyleSheet(BTN_PRIMARY)
@@ -407,7 +376,7 @@ class AnalysisPanel(QWidget):
 
     def _build_shade_zones_group(self, layout):
         """Classify every planting spot full sun / partial / full shade."""
-        box = QGroupBox("Planting zones")
+        box = QGroupBox("Sunny and shady spots")
         box.setStyleSheet(self._GROUP_STYLE)
         v = QVBoxLayout(box)
         v.setContentsMargins(6, 6, 6, 6)
@@ -416,24 +385,24 @@ class AnalysisPanel(QWidget):
         # Classify each planting cell from the season-average grid and cache
         # the tags (src/db/shade_zones.py) so plant matching can read them
         # without recomputing.
-        btn_classify = QPushButton("Classify planting zones")
+        btn_classify = QPushButton("Map the sunny and shady spots")
         btn_classify.setStyleSheet(BTN_SECONDARY)
         btn_classify.setToolTip(
-            "Tag every spot full sun / partial shade / full shade from the "
-            "season-average shade, and cache it for plant matching.")
+            "Marks full sun, part shade and full shade over the season. Your "
+            "plant list and Plan my yard then go by it.")
         btn_classify.clicked.connect(self.shade_zones_requested.emit)
         v.addWidget(btn_classify)
 
         zrow = QHBoxLayout()
         self._zones_show_cb = QCheckBox("Show on map")
         self._zones_show_cb.setChecked(True)
-        self._zones_show_cb.setToolTip(
-            "Show/hide the classified planting zones on the map.")
+        self._zones_show_cb.setAccessibleName(
+            "Show the sunny and shady spots on the map")
         self._zones_show_cb.toggled.connect(self.shade_zones_visible_changed.emit)
         zrow.addWidget(self._zones_show_cb)
         legend = QLabel(
             '<span style="color:#ffd54f">■</span> Full sun&nbsp;&nbsp;'
-            '<span style="color:#fb8c00">■</span> Partial&nbsp;&nbsp;'
+            '<span style="color:#fb8c00">■</span> Part shade&nbsp;&nbsp;'
             '<span style="color:#5c6bc0">■</span> Full shade')
         legend.setStyleSheet("font-size: 12px;")
         zrow.addWidget(legend)
@@ -528,15 +497,16 @@ class AnalysisPanel(QWidget):
         self._reclamp_time_to_date()
         # Through the year names the animals recorded near the pin (V3.55).
         self._food.set_site(lat, lng)
+        self._habitat_page.set_site(lat, lng)
         self._live.poke()
         # The Wind tab's empty state asked for a pin that was already down
         # (V3.05 audit); say what is actually missing. Since V3.07 the rose
         # comes with the pin's site data (src/wind_flow.py).
-        if not getattr(self, "_wind_fetched", False):
+        if self._wind_shown is None:
             self.set_wind_status(
-                "No wind yet: it comes with the site pin (Site Info)."
-                if lat is None else "No wind for this pin yet: it arrives with "
-                "the site's data, or press Refresh wind data.")
+                self._NO_WIND_YET if lat is None else
+                "No wind for this pin yet: it arrives with the site's data, or "
+                "press Refresh wind data.")
 
     def _reclamp_time_to_date(self):
         from src import sun_shade
@@ -631,11 +601,11 @@ class AnalysisPanel(QWidget):
         sc = ((project_dict or {}).get("properties") or {}).get("site_config")
         self.shade_features.refresh(project_dict, sc)
 
-    def mark_zones_shown(self):
-        """Re-check the 'Show on map' box (without re-emitting) after a classify
-        run draws the zones, so the toggle reflects what's on the map."""
+    def tick_zones(self, on: bool):
+        """'Show on map' says whether the zones are on it (without re-emitting),
+        whoever put them there or took them off (src/ground_picture.py)."""
         self._zones_show_cb.blockSignals(True)
-        self._zones_show_cb.setChecked(True)
+        self._zones_show_cb.setChecked(on)
         self._zones_show_cb.blockSignals(False)
 
     def set_shade_zone_status(self, text: str):
@@ -654,6 +624,8 @@ class AnalysisPanel(QWidget):
         "left: 6px; padding: 0 3px; }"
     )
 
+    _NO_WIND_YET = "No wind yet: it comes with your yard's pin (Site Info)."
+
     def _build_wind_tab(self):
         # Scrollable page — three grouped steps stack taller than the panel
         # at small window heights.
@@ -666,13 +638,18 @@ class AnalysisPanel(QWidget):
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(8)
 
-        info = QLabel(
-            "Where the wind comes from, and which parts of the site it misses. "
-            "The rose comes with the site pin."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
+        # What the wind does in this yard, said first, as the Slope page does
+        # (F504; src/yard_wind.py reads it, src/wind_shadow_flow.py asks).
+        from src import design_cards as dc, yard_wind
+        said_group = QGroupBox("The wind in your yard")
+        said_group.setStyleSheet(self._GROUP_STYLE)
+        sg = QHBoxLayout(said_group)
+        sg.setSpacing(4)
+        self._wind_said = dc.text(yard_wind.BEFORE, "body")
+        sg.addWidget(self._wind_said, 1)
+        sg.addWidget(dc.Why("the wind in your yard", yard_wind.WHY), 0,
+                     Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(said_group)
 
         # ── Step 1: real wind data (seasonal rose + current reading) ────────
         data_group = QGroupBox("1 · This site's wind")
@@ -694,41 +671,38 @@ class AnalysisPanel(QWidget):
         from src.wind_rose_widget import WindRoseWidget
         self._wind_rose = WindRoseWidget()
         self._wind_rose.setToolTip(
-            "Wind rose: each petal points where wind blows FROM; a longer "
-            "petal = wind from there more often. Colour is strength — light "
-            "blue (calm/light) through green and orange to red (very strong).")
+            "Each petal points where the wind blows from. Longer means "
+            "more often. Blue is light wind, orange and red strong.")
         dg.addWidget(self._wind_rose)
 
         self._wind_current_lbl = QLabel("")
         self._wind_current_lbl.setStyleSheet("color: #b3e5fc; font-size: 12px;")
+        self._wind_current_lbl.hide()             # it has a line when it has words
         dg.addWidget(self._wind_current_lbl)
 
-        self._wind_status_lbl = QLabel(
-            "No wind yet: it comes with the site pin (Site Info).")
+        self._wind_shown: dict | None = None      # the rose the page shows
+        self._wind_status_lbl = QLabel(self._NO_WIND_YET)
         self._wind_status_lbl.setWordWrap(True)
         self._wind_status_lbl.setStyleSheet("color: #90a4ae; font-size: 12px;")
         dg.addWidget(self._wind_status_lbl)
 
         layout.addWidget(data_group)
 
-        # ── Step 2: one direction control (the dial) + typical strength ─────
-        dir_group = QGroupBox("2 · Prevailing wind")
+        # ── Step 2: the wind the map draws (the dial) ───────────────────────
+        dir_group = QGroupBox("2 · Which wind to look at")
         dir_group.setStyleSheet(self._GROUP_STYLE)
         rg = QVBoxLayout(dir_group)
         rg.setSpacing(6)
 
         dial_row = QHBoxLayout()
-        self._wind_dial = QDial()
+        from src.compass_dial import CompassDial
+        self._wind_dial = CompassDial()
         self._wind_dial.setAccessibleName("Wind direction")
-        self._wind_dial.setRange(0, 359)
-        self._wind_dial.setWrapping(True)
-        self._wind_dial.setNotchesVisible(True)
         self._wind_dial.setValue(270)
-        self._wind_dial.setFixedSize(90, 90)
+        self._wind_dial.setFixedSize(96, 96)
         self._wind_dial.setToolTip(
-            "The direction the wind blows FROM (0° = N, 90° = E…).\n"
-            "Set automatically from fetched data; drag to test other "
-            "directions — the live wind shadow follows as you turn.")
+            "The side the wind comes from, north at the top. Drag it to "
+            "try another.")
         self._wind_dial.valueChanged.connect(self._on_wind_dial)
         self._wind_dial.sliderReleased.connect(
             lambda: self.wind_shadow_commit.emit(self._wind_dial.value()))
@@ -740,29 +714,14 @@ class AnalysisPanel(QWidget):
         self._wind_dial_lbl.setStyleSheet(
             "color: #b3e5fc; font-size: 13px; font-weight: bold;")
         dial_text.addWidget(self._wind_dial_lbl)
-        dial_hint = QLabel("Drag the dial to test other directions.")
+        dial_hint = QLabel("Your yard's strong wind sets it. Turn the dial to "
+                           "try another.")
         dial_hint.setWordWrap(True)
         dial_hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
         dial_text.addWidget(dial_hint)
-        speed_row = QHBoxLayout()
-        speed_label = QLabel("Typical strength:")
-        speed_row.addWidget(speed_label)
-        self._wind_speed = QComboBox()
-        speed_label.setBuddy(self._wind_speed)
-        self._wind_speed.addItems(["Light", "Moderate", "Strong", "Very Strong"])
-        self._wind_speed.setCurrentIndex(1)
-        speed_row.addWidget(self._wind_speed)
-        speed_row.addStretch()
-        dial_text.addLayout(speed_row)
         dial_text.addStretch()
         dial_row.addLayout(dial_text, 1)
         rg.addLayout(dial_row)
-
-        self._wind_advice_lbl = QLabel("")
-        self._wind_advice_lbl.setWordWrap(True)
-        self._wind_advice_lbl.setStyleSheet(
-            "color: #c5e1a5; font-size: 12px; font-style: italic;")
-        rg.addWidget(self._wind_advice_lbl)
 
         layout.addWidget(dir_group)
 
@@ -772,58 +731,36 @@ class AnalysisPanel(QWidget):
         og = QVBoxLayout(overlay_group)
         og.setSpacing(6)
 
-        # Live wind shadow (V1.68): per-plant sheltered zones that update as
-        # you turn the dial or drag a plant.
-        self._wind_shadow_chk = QCheckBox("Live wind shadow (sheltered zones)")
+        # Each acts at once and follows the design (V5.13, F438; wired in
+        # src/wind_shadow_flow.py). What one is still waiting for is said below.
+        self._wind_shadow_chk = QCheckBox("Sheltered ground")
         self._wind_shadow_chk.setToolTip(
-            "Show the leeward shelter of trees/shrubs, merged and porosity-aware. "
-            "Turn the dial or drag a plant to see it update live.")
+            "What buildings, fences, trees and your grown plants keep the wind "
+            "off. The darker, the calmer.")
         self._wind_shadow_chk.toggled.connect(self.wind_shadow_toggled.emit)
         og.addWidget(self._wind_shadow_chk)
 
         # Snow-catch microsites (Step 3): winter snow drifts into the lee of
         # windbreaks — deeper-insulated, moister, slightly warmer planting spots.
-        self._snow_catch_chk = QCheckBox("Snow catch (winter drifts in lee)")
+        self._snow_catch_chk = QCheckBox("Where snow drifts")
         self._snow_catch_chk.setToolTip(
-            "Show where winter snow drifts into the shelter of trees, shrubs and "
-            "structures — insulated, moister microsites. Uses the prevailing "
-            "winter wind from the fetched wind rose.")
+            "Snow settles behind whatever stands in the winter wind. The "
+            "ground there is warmer in winter and damper in spring.")
         self._snow_catch_chk.toggled.connect(self.snow_catch_toggled.emit)
         og.addWidget(self._snow_catch_chk)
 
-        self._wind_arrows = QCheckBox("Wind direction arrows")
-        self._wind_arrows.setChecked(True)
+        self._wind_arrows = QCheckBox("Wind arrows")
         self._wind_arrows.setToolTip(
-            "Arrows across the map showing which way the prevailing wind blows.")
+            "Which way the wind on the dial blows.")
+        self._wind_arrows.toggled.connect(self._on_wind_arrows)
         og.addWidget(self._wind_arrows)
 
-        self._wind_shelter = QCheckBox("Shelter zones behind windbreaks")
-        self._wind_shelter.setChecked(True)
-        self._wind_shelter.setToolTip(
-            "Hedgerows and windbreak structures show a\n"
-            "sheltered zone (10× height) on the leeward side")
-        og.addWidget(self._wind_shelter)
-
-        btn_row = QHBoxLayout()
-        btn_show = QPushButton("Show Wind Overlay")
-        btn_show.setToolTip(
-            "Draw the arrows and windbreak shelter zones for the direction on "
-            "the dial. Once it is drawn, the switches above change it at "
-            "once.")
-        btn_show.setStyleSheet(BTN_PRIMARY)
-        btn_show.clicked.connect(self._on_show_wind)
-        btn_row.addWidget(btn_show)
-
-        btn_clear = QPushButton("Clear")
-        btn_clear.setToolTip("Remove the arrows + windbreak shelter overlay.")
-        btn_clear.setStyleSheet(
-            "QPushButton { background: #37474f; color: #b0bec5; border: 1px solid #546e7a; "
-            "border-radius: 4px; padding: 6px; }"
-            "QPushButton:hover { background: #455a64; }"
-        )
-        btn_clear.clicked.connect(self.wind_cleared.emit)
-        btn_row.addWidget(btn_clear)
-        og.addLayout(btn_row)
+        self._wind_needs: dict = {}
+        self._wind_need_lbl = QLabel("")
+        self._wind_need_lbl.setWordWrap(True)
+        self._wind_need_lbl.setStyleSheet("color: #ffcc80; font-size: 12px;")
+        self._wind_need_lbl.hide()
+        og.addWidget(self._wind_need_lbl)
 
         layout.addWidget(overlay_group)
 
@@ -838,31 +775,78 @@ class AnalysisPanel(QWidget):
         from src.wind import dir_label
         return f"Wind from {dir_label(deg)} ({deg % 360}°)"
 
-    def _on_show_wind(self):
+    # What the page's switches say and are told (src/wind_shadow_flow.py).
+
+    def wind_from(self) -> int:
+        """Where the wind on the page is from, in degrees: the dial."""
+        return self._wind_dial.value()
+
+    def wind_rose(self) -> dict | None:
+        """The rose the page shows, or None before there is one."""
+        return self._wind_shown
+
+    def show_wind_from(self, deg) -> None:
+        """Turn the dial without its layers being asked again."""
+        blocked = self._wind_dial.blockSignals(True)
+        self._wind_dial.setValue(int(deg) % 360)
+        self._wind_dial.blockSignals(blocked)
+        self._wind_dial_lbl.setText(self._dir_text(int(deg)))
+
+    def show_wind_shadow_on(self, on: bool) -> None:
+        blocked = self._wind_shadow_chk.blockSignals(True)
+        self._wind_shadow_chk.setChecked(on)
+        self._wind_shadow_chk.blockSignals(blocked)
+
+    def _on_wind_arrows(self, on: bool) -> None:
+        if not on:
+            self.wind_cleared.emit()
+            return
+        from src.wind import speed_category
+        annual = (self._wind_shown or {}).get("annual") or {}
         self.wind_requested.emit({
-            "direction_from": self._wind_dial.value(),
-            "speed_label": self._wind_speed.currentText(),
-            "show_shelter": self._wind_shelter.isChecked(),
-            "show_arrows": self._wind_arrows.isChecked(),
+            "direction_from": self.wind_from(),
+            "speed_label": speed_category(annual.get("mean_speed")),
+            "words": self._dir_text(self.wind_from()),
         })
+
+    def wind_arrows_on(self) -> bool:
+        return self._wind_arrows.isChecked()
+
+    def wind_arrows_again(self) -> None:
+        if self._wind_arrows.isChecked():
+            self._on_wind_arrows(True)
+
+    def set_wind_need(self, layer: str, words: str) -> None:
+        """What a ticked layer is still waiting for, under the switches."""
+        self._wind_needs[layer] = words
+        said = "\n".join(dict.fromkeys(w for w in self._wind_needs.values() if w))
+        self._wind_need_lbl.setText(said)
+        self._wind_need_lbl.setVisible(bool(said))
 
     # ── Real wind data (V1.67) ──────────────────────────────────────────────
 
     def set_wind_status(self, text: str):
         self._wind_status_lbl.setText(text)
 
-    def set_wind_advice(self, text: str):
-        self._wind_advice_lbl.setText(text or "")
+    def add_wind_status(self, text: str):
+        """Said before what is there, where it is read first."""
+        self.set_wind_status(f"{text}\n{self._wind_status_lbl.text()}")
+
+    def set_wind_words(self, lines: list) -> None:
+        """What the wind does in this yard, a sentence each."""
+        from src import design_cards, yard_wind
+        design_cards.say(self._wind_said, lines or [yard_wind.BEFORE])
 
     def _on_wind_dial(self, value: int):
         self._wind_dial_lbl.setText(self._dir_text(value))
+        self.wind_arrows_again()
         self.wind_angle_changed_live.emit(value)
 
     def set_wind_data(self, rose: dict, current: dict | None):
         """Populate the Wind tab from a fetched rose + current reading: draw the
-        rose, set the prevailing-direction/speed controls to the data, and show
-        the live reading. Also surfaces a windbreak hint via the design hook in
-        the controller (which reads the same rose from the cache)."""
+        rose, turn the dial to its strong wind (F504; its commonest, until
+        then), and show the live reading."""
+        self._wind_shown = rose or None
         if not rose:
             self.set_wind_status(
                 "Wind data unavailable (offline and nothing cached).")
@@ -870,19 +854,12 @@ class AnalysisPanel(QWidget):
             return
         annual = rose.get("annual") or {}
         self._wind_rose.set_block(annual)
-        self._wind_fetched = True
 
-        from src.wind import speed_category
-        prevailing = annual.get("prevailing_deg")
-        if prevailing is not None:
-            blocked = self._wind_dial.blockSignals(True)
-            self._wind_dial.setValue(int(prevailing) % 360)
-            self._wind_dial.blockSignals(blocked)
-            self._wind_dial_lbl.setText(self._dir_text(int(prevailing)))
-        cat = speed_category(annual.get("mean_speed"))
-        idx = self._wind_speed.findText(cat)
-        if idx >= 0:
-            self._wind_speed.setCurrentIndex(idx)
+        from src.wind import strong_from
+        strong = strong_from(annual)
+        if strong:
+            self.show_wind_from(strong["deg"])
+        self.wind_arrows_again()
 
         if current:
             self._wind_current_lbl.setText(
@@ -891,941 +868,85 @@ class AnalysisPanel(QWidget):
                    else ""))
         else:
             self._wind_current_lbl.setText("")
+        self._wind_current_lbl.setVisible(bool(current))
 
-        label = annual.get("prevailing_label") or "—"
+        label = annual.get("prevailing_label")
         mean = annual.get("mean_speed")
-        calm = annual.get("calm_pct")
-        src = rose.get("source", "")
+        # A region's wind is one direction and one speed: nobody counted its
+        # calm hours, and "calm 0%" was said of them all the same (P9).
+        calm = "" if rose.get("approximate") else (
+            f" · calm {annual.get('calm_pct') or 0:.0f}%")
+        from src.plain_sources import words                  # noqa: PLC0415
+        src = words(rose.get("source", ""))
+        where = (f"Most often from the {label}" if label
+                 else "From no one direction")
+        if strong and strong["hard"]:
+            where += (", the strong winds (orange and red, 20 km/h and over) "
+                      "too" if strong["label"] == label else
+                      "; the strong winds (orange and red, 20 km/h and over) "
+                      f"mostly from the {strong['label']}")
         self.set_wind_status(
-            f"Prevailing {label} · mean {mean:.0f} km/h · calm {calm:.0f}%  "
-            f"({src}). The dial below is set to match — step 3 draws it "
-            f"on the map.")
+            f"{where} · mean {mean:.0f} km/h{calm}" + (f" ({src})." if src else "."))
 
-    # ═════════════════════════════════════════════════════════════════════════
-    #  F51 — Phenology "what's happening now" dashboard
-    # ═════════════════════════════════════════════════════════════════════════
+    def untick_wind(self) -> None:
+        for box in (self._wind_shadow_chk, self._snow_catch_chk,
+                    self._wind_arrows):
+            box.setChecked(False)
 
-    # ═════════════════════════════════════════════════════════════════════════
-    #  H1 — Habitat Value Score
-    # ═════════════════════════════════════════════════════════════════════════
+    def forget_wind(self) -> None:
+        """Another design takes this one's place, with a wind of its own."""
+        self._wind_shown = None
+        self._wind_rose.set_block(None)
+        self._wind_current_lbl.hide()
+        self.show_wind_from(270)
+        self.set_wind_status(self._NO_WIND_YET)
+        self.set_wind_words([])
+
+    # ── Habitat and Through the year ─────────────────────────────────────
 
     def _build_habitat_tab(self):
-        # Scrollable page: this tab is tall (score, value, species gallery,
-        # breakdown and its parts) and used to overlap when squeezed into a fixed
-        # height. A scroll area lets it grow instead (matches site_panel).
-        page = QScrollArea()
-        page.setWidgetResizable(True)
-        page.setFrameShape(QFrame.Shape.NoFrame)
-        tab = QWidget()
-        page.setWidget(tab)
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(6, 6, 6, 6)
-        layout.setSpacing(8)
-
-        info = QLabel(
-            "How much habitat the design provides, out of 100, and what would "
-            "raise it. Who it feeds, month by month, is on Through the year."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(info)
-
-        # Big score readout
-        self._habitat_score_label = QLabel("—")
-        self._habitat_score_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._habitat_score_label.setStyleSheet(
-            "color: #c8e6c9; font-size: 32px; font-weight: bold; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px; padding: 12px;"
-        )
-        layout.addWidget(self._habitat_score_label)
-
-        # Lawn-equivalent counterfactual (F10, P6/P8): the Tallamy contrast made
-        # explicit — what this design provides vs. the ≈0 a conventional lawn of
-        # the same ground would. Hidden until a score is computed.
-        self._lawn_counterfactual_label = QLabel("")
-        self._lawn_counterfactual_label.setWordWrap(True)
-        self._lawn_counterfactual_label.setVisible(False)
-        self._lawn_counterfactual_label.setStyleSheet(
-            "color: #dcedc8; font-size: 12px; padding: 8px; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px;"
-        )
-        layout.addWidget(self._lawn_counterfactual_label)
-
-        # What would raise it (V3.55): the Report card's "Where to grow next"
-        # (V2.13), moved here when the Report card was retired (F270), so the
-        # score reads as a to-do list, not a verdict.
-        raise_head = QLabel("What would raise it")
-        raise_head.setStyleSheet(
-            "color: #a5d6a7; font-size: 12px; font-weight: bold; padding: 4px 0 2px 0;")
-        layout.addWidget(raise_head)
-        self._raise_text = QLabel("")
-        self._raise_text.setWordWrap(True)
-        self._raise_text.setTextFormat(Qt.TextFormat.RichText)
-        self._raise_text.setStyleSheet(
-            "color: #c8e6c9; font-size: 12px; padding: 8px; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px;")
-        layout.addWidget(self._raise_text)
-
-        # ── How sure are we? (F13 + F14) — the confidence block ───────────
-        self._build_confidence_block(layout)
-
-        # Species galleries (F11 / I1) — photos that make the value tangible.
-        # "Species doing the work" = the plants (keystone / host / bird-food
-        # first); "Species supported" = the fauna those plants feed/host. Both
-        # show cached photos immediately and warm the rest in the background.
-        def _gallery_strip(title: str):
-            lbl = QLabel(title)
-            lbl.setStyleSheet(
-                "color: #a5d6a7; font-size: 12px; font-weight: bold; "
-                "padding: 4px 0 2px 0;")
-            lbl.setVisible(False)
-            area = QScrollArea()
-            area.setWidgetResizable(True)
-            area.setFrameShape(QFrame.Shape.NoFrame)
-            area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-            area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            area.setFixedHeight(122)
-            area.setVisible(False)
-            area.setStyleSheet(
-                "background: #14241a; border: 1px solid #2e4a2e; border-radius: 4px;")
-            inner = QWidget()
-            row = QHBoxLayout(inner)
-            row.setContentsMargins(6, 6, 6, 6)
-            row.setSpacing(8)
-            row.addStretch()   # keep cards left-aligned
-            area.setWidget(inner)
-            layout.addWidget(lbl)
-            layout.addWidget(area)
-            return lbl, area, row
-
-        (self._species_gallery_label, self._species_gallery,
-         self._species_gallery_row) = _gallery_strip("Species doing the work")
-        (self._fauna_gallery_label, self._fauna_gallery,
-         self._fauna_gallery_row) = _gallery_strip("Species supported")
-        self.galleryImageReady.connect(self._on_gallery_image_ready)
-
-        # Breakdown, folded (V3.55): the detail behind the number, for whoever
-        # asks, after what the number means and what would raise it.
-        self._breakdown_toggle = QToolButton()
-        self._breakdown_toggle.setText("What the score is made of")
-        self._breakdown_toggle.setAccessibleName("What the score is made of")
-        self._breakdown_toggle.setCheckable(True)
-        self._breakdown_toggle.setAutoRaise(True)
-        self._breakdown_toggle.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self._breakdown_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self._breakdown_toggle.setStyleSheet(
-            "QToolButton { color: #a5d6a7; font-size: 12px; font-weight: bold; "
-            "border: none; padding: 4px 0; }")
-        layout.addWidget(self._breakdown_toggle)
-        self._habitat_breakdown = QLabel("")
-        self._habitat_breakdown.setWordWrap(True)
-        self._habitat_breakdown.setStyleSheet(
-            "color: #c8e6c9; font-size: 12px; padding: 8px; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px; "
-            "font-family: 'Consolas', 'Courier New', monospace;"
-        )
-        self._habitat_breakdown.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self._habitat_breakdown.setVisible(False)
-        layout.addWidget(self._habitat_breakdown)
-
-        def _fold(on: bool):
-            self._habitat_breakdown.setVisible(on)
-            self._breakdown_toggle.setArrowType(
-                Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
-        self._breakdown_toggle.toggled.connect(_fold)
-
-
-        # ── Relationship web (F5) — the design drawn as a living network ───
-        self._build_relationship_web_block(layout)
-
-        # ── Pull-a-plant impact simulator (F46) — learn by breaking it ─────
-        pull_label = QLabel("Pull-a-plant — what does each plant hold up?")
-        pull_label.setStyleSheet(
-            "color: #a5d6a7; font-size: 12px; font-weight: bold; padding: 6px 0 2px 0;")
-        layout.addWidget(pull_label)
-
-        pull_hint = QLabel(
-            "Pick a plant to see what removing it would cost: the animals "
-            "left with nothing, and the score.")
-        pull_hint.setWordWrap(True)
-        pull_hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(pull_hint)
-
-        self._pull_combo = QComboBox()
-        self._pull_combo.setAccessibleName("Plant to pull")
-        self._pull_combo.setToolTip("Preview the impact of removing this plant")
-        self._pull_combo.currentIndexChanged.connect(self._on_pull_plant)
-        layout.addWidget(self._pull_combo)
-
-        self._pull_result = QLabel("")
-        self._pull_result.setWordWrap(True)
-        self._pull_result.setVisible(False)
-        self._pull_result.setStyleSheet(
-            "color: #ffe0b2; font-size: 12px; padding: 8px; "
-            "background: #241a12; border: 1px solid #5a3a1e; border-radius: 4px;")
-        layout.addWidget(self._pull_result)
-
-        # Reference link
-        # R37 (V3.20, OV-11): the finding is about caterpillars, not
-        # every insect (it had said "of insect biodiversity").
-        ref = QLabel(
-            "Based on Doug Tallamy's keystone-plant research: about 14% of "
-            "native plant genera host about 90% of caterpillar species "
-            "(Narango, Tallamy & Shropshire 2020)."
-        )
-        ref.setWordWrap(True)
-        ref.setStyleSheet("color: #90a4ae; font-size: 12px; font-style: italic;")
-        layout.addWidget(ref)
-
-        # Short tab label so all five fit the strip even with macOS's wider
-        # font; the page itself carries the full "Habitat Value" wording.
-        self._habitat_page = page
+        """Design › Habitat (src/habitat_page.py since V5.03): the score, how
+        sure we are, who does the work, and the two lenses, whose web goes to
+        the map through this panel's signals."""
+        from src.habitat_page import HabitatPage
+        page = self._habitat_page = HabitatPage()
+        page.web.overlay_requested.connect(self.relationship_overlay_requested)
+        page.web.overlay_cleared.connect(self.relationship_overlay_cleared)
         self._tabs.addTab(page, "Habitat")
-
-    # ═════════════════════════════════════════════════════════════════════════
-    #  Relationship web (F5) — P3/P5/P10
-    # ═════════════════════════════════════════════════════════════════════════
-
-    # Layer name → the edge kinds it turns on (src.db.relationships.EDGE_KINDS).
-    # Grouped rather than listed one-per-kind: seven trophic checkboxes is a
-    # database schema wearing a UI, and the useful question is "show me the food
-    # web" / "show me the horticulture", not "show me seed_food".
-    _WEB_LAYERS = [
-        ("food", "Food web — who eats, sips and lays eggs here", True,
-         ("larval_host", "nectar", "pollen", "fruit_food", "seed_food")),
-        ("shelter", "Shelter — nest sites and cover", True,
-         ("nesting", "cover")),
-        ("companion", "Companion pairings — good together / keep apart", False,
-         ("companion_friend", "companion_enemy")),
-        ("community", "Shares an authored plant community", False,
-         ("co_planted",)),
-        ("derived", "Inferred: plants feeding the same wildlife", False,
-         ("shared_fauna",)),
-    ]
-
-    def _build_confidence_block(self, layout):
-        """"How sure are we?" — the establishment and fidelity bands (F13/F14).
-
-        The Habitat Value Score is a confident-looking number out of 100, and
-        until now nothing beside it said how much of that rests on evidence.
-        These two read-outs are the counterweight, and both are **bands, never
-        percentages** — see :mod:`src.confidence`, which owns the words so the
-        two cannot end up on different scales.
-        """
-        head = QLabel("How sure are we?")
-        head.setStyleSheet(
-            "color: #a5d6a7; font-size: 12px; font-weight: bold; "
-            "padding: 6px 0 2px 0;")
-        layout.addWidget(head)
-
-        hint = QLabel(
-            "What the score cannot say: whether these species are recorded "
-            "growing near you, and whether the design has the shape of the "
-            "natural community here.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(hint)
-
-        self._confidence_text = QLabel(
-            "Place plants to fill this in.")
-        self._confidence_text.setWordWrap(True)
-        self._confidence_text.setTextFormat(Qt.TextFormat.RichText)
-        self._confidence_text.setStyleSheet(
-            "color: #c8e6c9; font-size: 12px; padding: 8px; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; "
-            "border-radius: 4px;")
-        layout.addWidget(self._confidence_text)
-
-    def _refresh_confidence(self, placed_plants, ecoregion):
-        """Recompute both bands. Never raises — a missing band is a blank line,
-        not a broken panel."""
-        from src.confidence import UNKNOWN                   # noqa: PLC0415
-        blocks = []
-        try:
-            from src.establishment import (                  # noqa: PLC0415
-                establishment_for_design, summary_band)
-            est = establishment_for_design(placed_plants, ecoregion)
-            band = summary_band(est)
-            blocks.append(self._band_html(
-                "Recorded growing here", band, est.get("lines") or []))
-        except Exception as exc:                             # noqa: BLE001
-            blocks.append(self._band_html(
-                "Recorded growing here", UNKNOWN, [f"Unavailable: {exc}"]))
-        try:
-            from src.reference_fidelity import fidelity      # noqa: PLC0415
-            fid = fidelity(placed_plants, ecoregion)
-            blocks.append(self._band_html(
-                "Like the natural community", fid["band"],
-                fid.get("lines") or []))
-        except Exception as exc:                             # noqa: BLE001
-            blocks.append(self._band_html(
-                "Like the natural community", UNKNOWN, [f"Unavailable: {exc}"]))
-        self._confidence_text.setText("<br><br>".join(blocks))
-
-    @staticmethod
-    def _band_html(title: str, band, lines: list) -> str:
-        """One band as a heading, its label, its basis, and the detail lines.
-
-        The blurb is always shown, because a band label read without what it is
-        based on is exactly the false confidence this block exists to prevent.
-        """
-        colour = {"high": "#a5d6a7", "medium": "#ffcc80",
-                  "low": "#ef9a9a"}.get(band.key, "#90a4ae")
-        body = "".join(f"<br>{ln}" for ln in lines if ln)
-        return (f"<b>{title}:</b> <span style='color:{colour};'>"
-                f"{band.label}</span>"
-                f"<br><span style='color:#90a4ae;'>{band.blurb}</span>{body}")
-
-    def _build_relationship_web_block(self, layout):
-        """The relationship-web controls on the Habitat tab.
-
-        The overlay itself is the feature; this block is a toggle, a layer
-        filter and an honest read-out of what the picture contains.
-        """
-        head = QLabel("Relationship web — the design as a network")
-        head.setStyleSheet(
-            "color: #a5d6a7; font-size: 12px; font-weight: bold; "
-            "padding: 6px 0 2px 0;")
-        layout.addWidget(head)
-
-        hint = QLabel(
-            "Draws on the map which plants feed, host and shelter which "
-            "animals. The animals sit on a ring outside the planting: a "
-            "diagram, not where they live.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        layout.addWidget(hint)
-
-        self._web_toggle = QCheckBox("Show the relationship web on the map")
-        self._web_toggle.setStyleSheet("color: #c8e6c9; font-size: 12px;")
-        self._web_toggle.toggled.connect(self._on_web_toggled)
-        layout.addWidget(self._web_toggle)
-
-        self._web_layer_boxes = {}
-        for key, label, on, _kinds in self._WEB_LAYERS:
-            box = QCheckBox(label)
-            box.setChecked(on)
-            # Offered only while the web is drawn (src/overlay_switches.py,
-            # V3.19, QF-19), and dimmed when not: a widget's own colour holds
-            # in every state unless it names the disabled one.
-            box.setStyleSheet(
-                "QCheckBox { color: #b0bec5; font-size: 12px; "
-                "padding-left: 16px; } QCheckBox:disabled { color: #6b8a72; }")
-            box.toggled.connect(self._on_web_layers_changed)
-            layout.addWidget(box)
-            self._web_layer_boxes[key] = box
-
-        self._web_summary = QLabel("")
-        self._web_summary.setWordWrap(True)
-        self._web_summary.setVisible(False)
-        self._web_summary.setStyleSheet(
-            "color: #c8e6c9; font-size: 12px; padding: 8px; "
-            "background: #16221f; border: 1px solid #2e4a4a; "
-            "border-radius: 4px;")
-        layout.addWidget(self._web_summary)
-
-    def _web_kinds(self) -> tuple:
-        """The edge kinds the current layer checkboxes select."""
-        kinds: list[str] = []
-        for key, _label, _on, kind_names in self._WEB_LAYERS:
-            box = self._web_layer_boxes.get(key)
-            if box is not None and box.isChecked():
-                kinds.extend(kind_names)
-        return tuple(kinds)
-
-    def _on_web_toggled(self, on: bool):
-        if on:
-            self._refresh_relationship_web()
-        else:
-            self._web_summary.setVisible(False)
-            self.relationship_overlay_cleared.emit()
-
-    def _on_web_layers_changed(self, _checked: bool):
-        if getattr(self, "_web_toggle", None) is not None \
-                and self._web_toggle.isChecked():
-            self._refresh_relationship_web()
-
-    def _refresh_relationship_web(self):
-        """Rebuild and re-emit the graph. Never raises — the web is a lens on
-        the design, and a lens that can crash the panel is worse than no lens."""
-        if getattr(self, "_web_toggle", None) is None \
-                or not self._web_toggle.isChecked():
-            return
-        kinds = self._web_kinds()
-        try:
-            from src.relationship_graph import (build_relationship_graph,
-                                                summary_lines)
-            graph = build_relationship_graph(self._placed_plants or [],
-                                             kinds=kinds)
-            lines = summary_lines(graph)
-        except Exception as exc:  # noqa: BLE001
-            self._web_summary.setText(
-                f"Relationship web unavailable: {exc}")
-            self._web_summary.setVisible(True)
-            self.relationship_overlay_cleared.emit()
-            return
-        if not kinds:
-            lines = ["Pick at least one layer to draw."]
-        self._web_summary.setText("<br>".join(lines))
-        self._web_summary.setVisible(True)
-        self.relationship_overlay_requested.emit(graph)
 
     def _build_food_tab(self):
         """Design › Through the year (src/food_page.py): the owner's "what it
         feeds" page, the Bees page, Planning's Wildlife and Harvest calendars
-        and, since V3.55, This Month, in one; called Food until V3.55. It
-        borrows this panel's photo warmer, and its map view rides the Bees
-        page's two signals, which app.py already sends to the map."""
+        and, since V3.55, This Month, in one; called Food until V3.55. Its
+        map view rides the Bees page's two signals, which app.py already sends
+        to the map."""
         from src.food_page import FoodPage
-        self._food = FoodPage(warm_images=self._warm_gallery_images)
+        self._food = FoodPage()
         self._food.map_overlay_requested.connect(self.bee_map_overlay_requested)
         self._food.map_overlay_cleared.connect(self.bee_map_overlay_cleared)
-        self.galleryImageReady.connect(self._food.on_image_ready)
         self._tabs.addTab(self._food, "Through the year")
 
-    # ── Pull-a-plant impact simulator (F46) ───────────────────────────────
-
-    def _populate_pull_combo(self):
-        """Fill the pull-a-plant selector with the design's distinct species.
-
-        V2.42: this used to run **only** from ``_calc_habitat_score``, which is
-        wired to a button. So the list was a snapshot of whatever was planted
-        the last time somebody pressed *Calculate* — it did not follow the
-        design, and after a few edits it listed species that were no longer
-        placed while missing the ones that were. It read as an arbitrary list
-        because that is what it had become. It is now also called from
-        :meth:`set_placed_plants`, so it follows every edit.
-
-        The selection is preserved across a refresh (rebuilding a combo the
-        user has already chosen from is its own bug — it would silently reset
-        their choice on every plant placed), and dropped only when the species
-        it names actually leaves the design.
-        """
-        combo = getattr(self, "_pull_combo", None)
-        if combo is None:
-            return
-        previous = combo.currentData()
-        combo.blockSignals(True)
-        combo.clear()
-        by_id: dict = {}
-        for p in (self._placed_plants or []):
-            pid = p.get("plant_id")
-            if pid is not None and pid not in by_id:
-                by_id[pid] = p.get("common_name") or f"plant {pid}"
-        if not by_id:
-            combo.addItem("Place plants first", userData=None)
-            combo.setEnabled(False)
-            combo.blockSignals(False)
-            self._pull_result.setVisible(False)
-            return
-
-        combo.setEnabled(True)
-        combo.addItem("— pick a plant to test —", userData=None)
-        for pid, name in sorted(by_id.items(), key=lambda kv: kv[1].lower()):
-            combo.addItem(name, userData=pid)
-        restored = False
-        if previous is not None and previous in by_id:
-            idx = combo.findData(previous)
-            if idx >= 0:
-                combo.setCurrentIndex(idx)
-                restored = True
-        combo.blockSignals(False)
-        if restored:
-            # The design changed under a live answer, so the answer is stale
-            # too — recompute it rather than leave a number that no longer
-            # describes anything.
-            self._on_pull_plant()
-        else:
-            self._pull_result.setVisible(False)
-
-    def _on_pull_plant(self, *_):
-        """Render the impact of removing the selected plant (F46)."""
-        combo = self._pull_combo
-        pid = combo.currentData()
-        if pid is None:
-            self._pull_result.setVisible(False)
-            return
-        try:
-            from src.plant_impact import pull_plant_impact
-            r = pull_plant_impact(self._placed_plants, self._structures, int(pid))
-        except Exception:      # noqa: BLE001 — never let the sim break the tab
-            self._pull_result.setVisible(False)
-            return
-        if r is None:
-            self._pull_result.setVisible(False)
-            return
-        detail = (f"Habitat Score {r['score_before']} → {r['score_after']}"
-                  f"   ·   this plant feeds {r['species_supported']} species")
-        lost_bits = []
-        for taxon, names in r["species_lost_by_taxon"].items():
-            shown = ", ".join(names[:4]) + ("…" if len(names) > 4 else "")
-            lost_bits.append(shown)
-        lost_line = ("<br><span style='color:#ffab91'>Lost: "
-                     + "; ".join(lost_bits) + "</span>") if lost_bits else ""
-        self._pull_result.setText(
-            f"<b>{r['verdict']}</b><br><span style='color:#c8b08a'>{detail}"
-            f"</span>{lost_line}")
-        self._pull_result.setVisible(True)
+    # ── What the pages are told ──────────────────────────────────────────
 
     def set_placed_plants(self, plants: list[dict]):
         """Update the list of placed plants (from app.py)."""
         self._placed_plants = plants
-        # Food fills itself when it is on screen (the LiveRefresh poke below).
+        # The web and the list of plants to pull follow every edit, seen or
+        # not (V2.42); the rest of both pages fills itself when it is on
+        # screen (the LiveRefresh poke).
         self._food.set_placed_plants(plants)
-        # The relationship web is a view of the design, so it follows every
-        # edit — placing a keystone shrub should visibly grow the network (F5).
-        self._refresh_relationship_web()
-        # Pull-a-plant is a view of the design too, and was not following it:
-        # its list was only rebuilt when the habitat score was recalculated by
-        # hand, so it drifted out of step with what was actually planted.
-        self._populate_pull_combo()
-        # Same rule for the confidence bands (F13/F14) — a read-out that only
-        # updates when a button is pressed is the V2.42 stale-list bug, and
-        # both of these change the moment a species is added or removed.
-        self._refresh_confidence(self._placed_plants or [],
-                                 self._site_ecoregion())
-        self._live.poke()                  # the score follows it too (V3.05)
-
-    @staticmethod
-    def _layer_lines(result) -> list:
-        """The vegetation-layer rows, which say what they were scored against.
-
-        F129 (V2.65) re-bases this component onto the reference community's own
-        layers where one is known, so the denominator is no longer a fixed 5.
-        The row has to name the basis: a user who sees 15/15 for three layers
-        needs to know it was three layers *their grassland actually has*, and
-        not a bug.
-        """
-        if result.layer_basis and result.layer_detail:
-            detail = result.layer_detail
-            filled = sum(1 for d in detail.values() if d.get("present"))
-            thin = sorted(k for k, d in detail.items()
-                          if not d.get("present") and d.get("have"))
-            absent = sorted(k for k, d in detail.items()
-                            if not d.get("present") and not d.get("have"))
-            rows = [f"Vegetation layers  {filled:4d}/{len(detail)}   "
-                    f"{result.score_layers:4.1f} / 15",
-                    f"  (vs {result.layer_basis})"]
-            if thin:
-                rows.append(f"  thin: {', '.join(thin)}")
-            if absent:
-                rows.append(f"  absent: {', '.join(absent)}")
-            return rows
-        return [f"Vegetation layers  {len(result.layers_present):4d}/5   "
-                f"{result.score_layers:4.1f} / 15",
-                f"  ({', '.join(result.layers_present) or '—'})"]
-
-    def _site_ecoregion(self):
-        """The site's ecoregion key, cached against the pin.
-
-        ``lookup_ecoregion`` is a point-in-polygon sweep over the shipped
-        GeoJSON and this is called on every plant placement, so the answer is
-        memoised on the coordinates rather than recomputed per edit.
-        """
-        lat = getattr(self, "_sun_lat", None)
-        lng = getattr(self, "_sun_lng", None)
-        if lat is None or lng is None:
-            return None
-        if getattr(self, "_ecoregion_at", None) == (lat, lng):
-            return self._ecoregion_cache
-        try:
-            from src.ecoregion import lookup_ecoregion       # noqa: PLC0415
-            self._ecoregion_cache = lookup_ecoregion(lat, lng)
-        except Exception:                                    # noqa: BLE001
-            self._ecoregion_cache = None
-        self._ecoregion_at = (lat, lng)
-        return self._ecoregion_cache
+        self._habitat_page.set_placed_plants(plants)
+        self._live.poke()
 
     def set_structures(self, structures: list[dict]):
         """Update the list of placed structures (from app.py)."""
         self._structures = structures
         # A bee hotel's yearly job is in Through the year's months (V3.79).
         self._food.set_structures(structures)
+        self._habitat_page.set_structures(structures)
         self._live.poke()
 
     def set_lawn_conversion(self, summary: dict | None):
-        """Store the lawn-conversion summary (from ``lawn_zones.conversion_summary``)
-        so the F10 counterfactual can ground its contrast in the converted area.
-        Re-renders the counterfactual if a score is already on screen."""
-        self._lawn_conversion = summary or None
-        if getattr(self, "_last_habitat_result", None) is not None:
-            self._render_lawn_counterfactual(self._last_habitat_result)
-
-    def _render_lawn_counterfactual(self, result):
-        """Show the design's habitat value beside the ≈0 of an equivalent lawn
-        (F10). Never raises — the counterfactual is a nicety, not the score."""
-        lbl = getattr(self, "_lawn_counterfactual_label", None)
-        if lbl is None:
-            return
-        try:
-            from src.lawn_zones import lawn_counterfactual, format_lawn_counterfactual
-            cf = lawn_counterfactual(result, self._lawn_conversion)
-            lines = format_lawn_counterfactual(cf)
-        except Exception:  # noqa: BLE001
-            lines = []
-        if not lines:
-            lbl.setVisible(False)
-            return
-        head = lines[0]
-        rest = lines[1:]
-        html = (f"<b>Against the lawn it replaces</b><br>{head}"
-                + ("<br><span style='color:#90a4ae;font-size:12px;'>"
-                   + "<br>".join(rest) + "</span>" if rest else ""))
-        lbl.setText(html)
-        lbl.setVisible(True)
-
-    def _render_raise(self, result) -> None:
-        """What would raise the score (``habitat_score.habitat_nudges``): the
-        biggest gaps as ranged, actionable suggestions (P6/P9)."""
-        try:
-            from src.habitat_score import habitat_nudges
-            nudges = habitat_nudges(result, limit=3)
-        except Exception:                                  # noqa: BLE001
-            nudges = []
-        if not nudges:
-            self._raise_text.setText(
-                "This design already covers the habitat basics.")
-            return
-        self._raise_text.setText("".join(
-            f"<div style='padding:1px 0;'>• {nd['text']}</div>" for nd in nudges))
-
-    def _calc_habitat_score(self):
-        # Scoring maths moved to src/habitat_score.py (Chunk 6) so the
-        # headless scripting API and this panel share one implementation.
-        # The panel keeps all the rendering below.
-        from src.habitat_score import (STRUCTURE_POINTS, HabitatScoreError,
-                                       compute_habitat_score)
-        try:
-            # The ecoregion re-bases the layer component onto the reference
-            # community's own layers (F129) — a prairie planting is no longer
-            # marked against a forest-garden stack it was never going to fill.
-            result = compute_habitat_score(
-                self._placed_plants, self._structures,
-                ecoregion=self._site_ecoregion(),
-                site_config={"latitude": getattr(self, "_sun_lat", None),
-                             "longitude": getattr(self, "_sun_lng", None)})
-        except HabitatScoreError:
-            self._habitat_score_label.setText("?")
-            self._habitat_breakdown.setText("Plant database unavailable.")
-            self._lawn_counterfactual_label.setVisible(False)
-            return
-        if result is None:
-            self._habitat_score_label.setText("—")
-            self._habitat_breakdown.setText("Place some plants and structures first.")
-            self._raise_text.setText("Place some plants and structures first.")
-            self._lawn_counterfactual_label.setVisible(False)
-            return
-
-        total_int = result.total
-        grade = result.grade
-
-        # Score colour
-        if total_int >= 75:
-            color = "#a5d6a7"
-        elif total_int >= 50:
-            color = "#dcedc8"
-        elif total_int >= 25:
-            color = "#fff59d"
-        else:
-            color = "#ffab91"
-
-        self._habitat_score_label.setText(f"{total_int} / 100")
-        self._habitat_score_label.setStyleSheet(
-            f"color: {color}; font-size: 32px; font-weight: bold; "
-            "background: #1a2a1a; border: 1px solid #2e4a2e; border-radius: 4px; padding: 12px;"
-        )
-
-        # Lawn-equivalent counterfactual (F10): this design vs. the ≈0 of an
-        # equivalent lawn, grounded in the converted area when zones are drawn.
-        self._last_habitat_result = result
-        self._render_lawn_counterfactual(result)
-        self._populate_pull_combo()
-        self._render_raise(result)
-
-        # Species photos that make the value tangible (F11 / I1): the plants
-        # doing the work and the fauna they support.
-        try:
-            self._render_galleries(result)
-        except Exception:  # noqa: BLE001 — galleries are a nicety, never break the score
-            for w in (self._species_gallery_label, self._species_gallery,
-                      self._fauna_gallery_label, self._fauna_gallery):
-                w.setVisible(False)
-
-        # Breakdown text — layout unchanged from the pre-extraction code;
-        # values now come off the HabitatScore result.
-        lines = [
-            f"{grade}",
-            "",
-            f"Native ratio        {result.native_ratio*100:5.0f}%    {result.score_native:4.1f} / 20",
-            f"  ({result.native_species} of {result.n_species} species native to AB)",
-            "",
-            f"Keystone species   {len(result.keystone_species):4d}     {result.score_keystone:4.1f} / 15",
-            f"Host plants        {len(result.host_species):4d}     {result.score_host:4.1f} / 10",
-            f"Bird-food species  {len(result.bird_species):4d}     {result.score_bird:4.1f} / 10",
-            "",
-            *self._layer_lines(result),
-            "",
-            f"Habitat structures {len(result.habitat_struct_types):4d}     {result.score_structs:4.1f} / 10",
-            # Each kind by what it does (F256, V3.79): its points beside it.
-            "  (" + (", ".join(
-                f"{t.replace('_', ' ')} {STRUCTURE_POINTS.get(t, 0)}"
-                for t in result.habitat_struct_types) or "—") + ")",
-            "",
-            f"Bloom continuity   {len(result.bloom_months)}/7 mo   {result.score_bloom:4.1f} / 20",
-            "",
-            # Informational fauna support (NOT summed into the headline, so
-            # existing scores stay stable as the fauna dataset grows). The
-            # lepidoptera line counts larval-host species (schema v13); the
-            # per-taxon line counts distinct native fauna the design supports
-            # across all taxa (schema v20 expansion).
-            f"Lepidoptera supported  {result.n_lepidoptera_supported:4d}    (larval-host species)",
-        ]
-        # Food edges only, as Through the year and the Overview count them
-        # (V3.20, OV-5); "supported" claimed more than the records say.
-        try:
-            from src.what_it_feeds import food_counts, group_words
-            fed = food_counts({p.get("plant_id") for p in self._placed_plants},
-                              lat=self._sun_lat, lng=self._sun_lng)
-        except Exception:                                  # noqa: BLE001
-            fed = {}
-        if fed:
-            lines.append(f"Recorded as food for {sum(fed.values())} kinds   "
-                         + ", ".join(group_words(t, n) for t, n in fed.items()))
-        # Food-web completeness (F3): does the design close the Tallamy chain
-        # (host plants → caterpillars → the birds that eat them)? Informational,
-        # never summed into the headline.
-        food_web = getattr(result, "food_web", None)
-        if food_web:
-            _food_web_msg = {
-                "complete": "Food web   supports caterpillars and the "
-                            "birds that eat them",
-                # V2.58: this state used to be reported as "complete". Both
-                # links come from use TAGS with no wildlife record behind
-                # either, and saying "supports the birds that eat them" about a
-                # design we hold no bird records for is a claim the data cannot
-                # carry.
-                "unverified": "Food web   the plant tags suggest hosts and "
-                              "bird food, but no wildlife records back it yet",
-                "no_birds": "Food web   caterpillars, but no bird support "
-                            "yet; add berry/seed plants",
-                "no_hosts": "Food web   birds, but no host plants yet; "
-                            "add caterpillar hosts",
-                "empty":    "Food web   no host plants or bird support yet",
-            }
-            _fw_line = _food_web_msg.get(food_web.get("status"))
-            if _fw_line:
-                lines.append(_fw_line)
-            # Coverage (V2.58). Absence of data must never read as absence of
-            # relationships — the failure that made 16 native plants look like
-            # a broken app rather than a thin catalogue.
-            _scored = int(food_web.get("species_scored") or 0)
-            _known = int(food_web.get("species_with_records") or 0)
-            if _scored and _known < _scored:
-                _rest = _scored - _known
-                lines.append(
-                    f"  Wildlife records exist for {_known} of your {_scored} "
-                    f"species. Nothing is recorded yet for the other {_rest}"
-                    f"{'' if _rest == 1 else ' together'}: a gap in the "
-                    f"records, not a sign {'it feeds' if _rest == 1 else 'they feed'} "
-                    f"nothing.")
-        if result.gap_months:
-            month_names = ["Jan","Feb","Mar","Apr","May","Jun",
-                           "Jul","Aug","Sep","Oct","Nov","Dec"]
-            lines.append(
-                "  Gap months: " + ", ".join(month_names[m-1] for m in result.gap_months)
-            )
-            # Name the way through (F45). Reporting the gap and leaving the user
-            # to find the plants that fill it was the complaint: "gap months are
-            # shown for a design but there is no option to choose plants that
-            # flower or fruit a particular month". There is one now.
-            lines.append("    → Placement → Plants → “Blooms in…” to fill them")
-        lines.append("")
-        lines.append(f"Total {result.n_total_plants} plants, {result.n_species} species")
-
-        # Estimated plant cost (schema v19) — a range, AB retail estimate.
-        try:
-            from src.sourcing import estimate_cost, format_cost
-            low, high = estimate_cost(self._placed_plants)
-            if high > 0:
-                from src.planting_plan import price_words
-                lines.append(
-                    f"Plant cost    {format_cost(low, high)}   "
-                    f"({price_words({'latitude': self._sun_lat, 'longitude': self._sun_lng})})")
-        except Exception:  # noqa: BLE001 — cost is a nicety, never break the score
-            pass
-
-        self._habitat_breakdown.setText("\n".join(lines))
-
-    # ── Species gallery (F11 / I1): photos of the design's high-value species ──
-
-    def _gallery_species(self, result) -> list:
-        """The design's species worth picturing, highest-value first (keystone →
-        host → bird-food → other natives), limited to those with an image URL.
-        Returns ``(name, cached_path_or_None, url, attribution, license)`` tuples."""
-        from src.db.plants import get_plant
-        from src.image_cache import get_cached_image
-        recs: dict = {}
-        for pid in getattr(result, "scored_plant_ids", None) or []:
-            try:
-                r = get_plant(pid)
-            except Exception:  # noqa: BLE001
-                r = None
-            if r and r.get("image_url") and r.get("common_name"):
-                recs.setdefault(r["common_name"], r)
-        priority = (list(result.keystone_species) + list(result.host_species)
-                    + list(result.bird_species))
-        out: list = []
-        seen: set = set()
-
-        def _add(r):
-            nm = r.get("common_name")
-            if not nm or nm in seen:
-                return
-            seen.add(nm)
-            url = r.get("image_url")
-            out.append((nm, get_cached_image(url), url,
-                        r.get("image_attribution", ""), r.get("image_license", "")))
-
-        for nm in priority:
-            if nm in recs:
-                _add(recs[nm])
-        from src import design_native
-        native = design_native.rule({"latitude": getattr(self, "_sun_lat", None),
-                                     "longitude": getattr(self, "_sun_lng", None)})
-        for r in recs.values():
-            if native(r):
-                _add(r)
-        return out[:12]
-
-    def _make_species_card(self, name: str, path: str,
-                           attribution: str = "", license_str: str = "") -> QWidget:
-        """A small thumbnail + caption card for one species. The photo credit is
-        shown as the thumbnail's tooltip so CC-BY photos carry a visible credit,
-        formatted by the one shared formatter (src/image_cache.credit_line)."""
-        card = QWidget()
-        v = QVBoxLayout(card)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(2)
-        thumb = QLabel()
-        thumb.setFixedSize(96, 72)
-        thumb.setScaledContents(True)
-        pm = QPixmap(path)
-        if not pm.isNull():
-            thumb.setPixmap(pm)
-        from src.image_cache import credit_line
-        credit = credit_line(attribution, license_str)
-        if credit:
-            thumb.setToolTip(credit)
-        thumb.setStyleSheet("border: 1px solid #2e4a2e; border-radius: 3px;")
-        cap = QLabel(name)
-        cap.setWordWrap(True)
-        cap.setFixedWidth(96)
-        cap.setStyleSheet("color: #c8e6c9; font-size: 12px;")
-        v.addWidget(thumb)
-        v.addWidget(cap)
-        return card
-
-    def _fauna_gallery_species(self, result) -> list:
-        """The fauna the design supports, deduped, limited to those with an image
-        URL. Returns ``(name, cached_path_or_None, url, attribution, license)``."""
-        from src.db.fauna import fauna_for_plants
-        from src.image_cache import get_cached_image
-        ids = list(getattr(result, "scored_plant_ids", None) or [])
-        if not ids:
-            return []
-        try:
-            rows = fauna_for_plants(ids)
-        except Exception:  # noqa: BLE001
-            return []
-        out: list = []
-        seen: set = set()
-        for f in rows:
-            nm = f.get("common_name")
-            url = f.get("image_url")
-            key = f.get("id") if f.get("id") is not None else nm
-            if not nm or not url or key in seen:
-                continue
-            seen.add(key)
-            out.append((nm, get_cached_image(url), url,
-                        f.get("image_attribution", ""), f.get("image_license", "")))
-        return out[:12]
-
-    def _fill_gallery(self, label, area, row, items) -> list:
-        """Fill one gallery strip: cached photos become cards now; the rest are
-        returned as ``(url, attr, lic)`` pending tuples to warm. Shows the strip
-        only when at least one photo is ready."""
-        while row.count() > 1:                       # keep the trailing stretch
-            it = row.takeAt(0)
-            w = it.widget()
-            if w is not None:
-                w.deleteLater()
-        pending: list = []
-        shown = 0
-        for name, path, url, attr, lic in items:
-            if path:
-                row.insertWidget(row.count() - 1,
-                                 self._make_species_card(name, path, attr, lic))
-                shown += 1
-            elif url and url not in self._gallery_warmed:
-                pending.append((url, attr, lic))
-        label.setVisible(shown > 0)
-        area.setVisible(shown > 0)
-        return pending
-
-    def _render_galleries(self, result):
-        """Render both photo strips (plants doing the work + fauna supported),
-        warming any not-yet-cached photos; the strips re-render as they land."""
-        pending = self._fill_gallery(
-            self._species_gallery_label, self._species_gallery,
-            self._species_gallery_row, self._gallery_species(result))
-        pending += self._fill_gallery(
-            self._fauna_gallery_label, self._fauna_gallery,
-            self._fauna_gallery_row, self._fauna_gallery_species(result))
-        if pending:
-            for url, _attr, _lic in pending:
-                self._gallery_warmed.add(url)
-            self._warm_gallery_images(pending)
-
-    def _warm_gallery_images(self, pending: list):
-        """Fetch+cache the not-yet-cached species photos off the UI thread,
-        re-rendering the strip as each lands (mirrors plant_list_view's warm)."""
-        # Bind the OWNER, not its bound signal — see src/qt_safety.py. A
-        # gallery warm that lands after the panel is gone used to emit into
-        # freed memory.
-        owner = self
-
-        class _FetchTask(QRunnable):
-            def __init__(self, url, attr, lic):
-                super().__init__()
-                self._url, self._attr, self._lic = url, attr, lic
-
-            def run(self):
-                try:
-                    from src.image_cache import resolve_image
-                    from src.qt_safety import emit_if_alive
-                    if resolve_image(self._url, self._attr, self._lic):
-                        emit_if_alive(owner, "galleryImageReady")
-                except Exception:  # noqa: BLE001 — a missing photo is not an error
-                    pass
-
-        for url, attr, lic in pending:
-            QThreadPool.globalInstance().start(_FetchTask(url, attr, lic))
-
-    def _on_gallery_image_ready(self):
-        res = self._last_habitat_result
-        if res is not None:
-            try:
-                self._render_galleries(res)
-            except Exception:  # noqa: BLE001
-                pass
-
-    # Canonical layer names paired with the plant_types that fulfil them.
-    _LAYER_TO_PLANT_TYPES = {
-        "overstory":   ["tree"],
-        "shrub":       ["shrub"],
-        "herbaceous":  ["herb", "root"],
-        "groundcover": ["groundcover"],
-        "vine":        ["vine"],
-    }
-
+        """The lawn-conversion summary (``lawn_zones.conversion_summary``), so
+        Habitat's comparison names the ground it is about (F10)."""
+        self._habitat_page.set_lawn(summary)

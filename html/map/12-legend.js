@@ -29,6 +29,8 @@
       plants: [['type', 'Type'], ['species', 'Species']],
       boundaries: [['simple', 'Simple'], ['named', 'Named']]
     };
+    var _ZONE_WORDS = [['full_sun', 'Full sun'], ['partial_shade', 'Part shade'],
+                       ['full_shade', 'Full shade']];
     var _HEDGE_WORDS = { hedge: 'Hedge', fence: 'Fence',
                          living_fence: 'Living fence', windbreak: 'Windbreak' };
 
@@ -121,7 +123,7 @@
         // One line for any number of boundaries, a swatch per colour in use.
         return [{ swatches: _uniqBy(list, function (b) { return b.colour; })
                     .map(function (b) { return { kind: 'area', colour: b.colour }; }),
-                  label: 'Boundary' }];
+                  label: 'Outline' }];
       }
       // A line per colour and name; a click on one names every boundary on it.
       var lines = {}, order = [];
@@ -129,7 +131,7 @@
         var k = b.colour + '|' + (b.name || '');
         if (!lines[k]) {
           lines[k] = { swatch: { kind: 'area', colour: b.colour },
-                       label: b.name || 'Boundary', name: b.name || '', ids: [] };
+                       label: b.name || 'Outline', name: b.name || '', ids: [] };
           order.push(k);
         }
         lines[k].ids.push(b.id);
@@ -145,7 +147,9 @@
     //   hedgerows   [{label, colour, dashed}]
     //   shapes      [{label, stroke, fill, dashed, casts}]
     //   measurements  how many are shown
-    //   analysis    {sun, shade, contour (its colour), wind}
+    //   analysis    {slope ([{colour, label}, …], as its picture was sent),
+    //               water, stands, sun, shade, zones, contour (its colour),
+    //               wind (the arrows), calm (the ground out of it), snow}
     // Sections in order, each {key, title, items, options?, value?}; empty ones
     // are left out, so nothing is named that is not drawn.
     function legendModel(snap, detail) {
@@ -159,7 +163,7 @@
         out.push(s);
       }
       add('plants', 'Plants', _plantItems(snap, detail.plants), true);
-      add('boundaries', 'Boundaries', _boundaryItems(snap.boundaries || [], detail.boundaries), true);
+      add('boundaries', 'Outlines', _boundaryItems(snap.boundaries || [], detail.boundaries), true);
       add('structures', 'Structures', _uniqBy(snap.structures || [], function (s) {
         return s.icon + s.name + '|' + s.fill + '|' + s.stroke;
       }).map(function (s) {
@@ -181,10 +185,29 @@
       }
       add('other', 'Other', other);
       var a = snap.analysis || {}, an = [];
+      // The slope's colours, only those its picture has (V5.13, F458): it had
+      // been drawn since V1.40 and never named one of them.
+      add('slope', 'How steep the ground is', (a.slope || []).map(function (k) {
+        return { swatch: { kind: 'solid', colour: k.colour }, label: k.label };
+      }));
+      // And the planting zones' three (F460): they were "Shadow", in grey.
+      add('zones', 'Planting zones', (a.zones ? _ZONE_WORDS : []).map(function (z) {
+        return { swatch: { kind: 'solid', colour: SHADE_ZONE_COLORS[z[0]] }, label: z[1] };
+      }));
+      if (a.water) an.push({ swatch: { kind: 'dot', colour: '#1565c0' },
+                             label: 'Where rain gathers (bigger is more)' });
+      if (a.stands) an.push({ swatch: { kind: 'solid', colour: '#00e5ff' },
+                              label: 'Where rain would stand' });
       if (a.sun) an.push({ swatch: { kind: 'dot', colour: '#ffb300' }, label: 'Sun path' });
-      if (a.shade) an.push({ swatch: { kind: 'dot', colour: '#455a64' }, label: 'Shadow' });
+      // As it looks over a light map; the layer's own indigo was near black here.
+      if (a.shade) an.push({ swatch: { kind: 'solid', colour: '#9fa8da' },
+                             label: 'Shade at the chosen hour' });
       if (a.contour) an.push({ swatch: { kind: 'line', colour: a.contour }, label: 'Contour' });
-      if (a.wind) an.push({ swatch: { kind: 'dot', colour: '#42a5f5' }, label: 'Wind' });
+      if (a.wind) an.push({ swatch: { kind: 'line', colour: '#0d47a1' }, label: 'Wind direction' });
+      if (a.calm) an.push({ swatch: { kind: 'dot', colour: '#5fa3c4' },
+                            label: 'Out of the wind (darker is calmer)' });
+      if (a.snow) an.push({ swatch: { kind: 'area', colour: '#90caf9', edge: '#1976d2' },
+                            label: 'Snow drifts (darker is deeper)' });
       add('analysis', 'Analysis', an);
       return out;
     }
@@ -198,6 +221,8 @@
         cls += ' outline-only'; st = 'border-color:' + c;
       } else if (sw.kind === 'line') {
         cls += ' legend-line'; st = 'border-top:3px ' + line + ' ' + c;
+      } else if (sw.kind === 'solid') {
+        cls += ' legend-area'; st = 'background:' + c + ';border-color:' + c;
       } else if (sw.kind === 'area') {
         cls += ' legend-area';
         st = 'background:' + (/^#[0-9a-fA-F]{6}$/.test(c) ? c + '59' : c) +
@@ -280,7 +305,7 @@
           s.plants.push({ id: pd.plantId, name: pd.commonName || '', type: pd.plantType || '',
                           colour: colour, custom: colour.toLowerCase() !== typed.toLowerCase() });
         });
-        s.canopy = !!canopyVisible && _shown(canopyGroup);
+        s.canopy = _shown(canopyGroup) && canopyGroup.getLayers().length > 0;
       }
       boundaries.forEach(function (b) {
         if (!_shown(b.layer)) return;
@@ -317,8 +342,11 @@
           var sh = l._shape;
           if (!sh) return;
           var casts = sh.heightM > 0;
-          s.shapes.push({ label: sh.label || (sh.shapeType && sh.shapeType !== 'Custom'
-                                              ? sh.shapeType : 'Shape'),
+          // Its name, else what it is, as the map writes on it: a scanned
+          // building was "Building (OSM)" here until V5.13.
+          s.shapes.push({ label: sh.label || sh.words
+                            || (sh.shapeType && sh.shapeType !== 'Custom'
+                                ? sh.shapeType : 'Shape'),
                           stroke: sh.strokeColor, fill: sh.fillColor, casts: casts,
                           dashed: casts || !!sh.dashArray });
         });
@@ -328,10 +356,14 @@
       contourLayers.forEach(function (g) { if (!contour && _shown(g)) contour = _firstColour(g); });
       if (!contour && _shown(autoContourLayer)) contour = _firstColour(autoContourLayer) || '#44cc00';
       s.analysis = {
+        slope: _shown(slopeOverlayLayer) ? slopeOverlayLayer._key || [] : [],
+        water: _shown(waterOverlayLayer),
+        stands: _shown(waterOverlayLayer) && !!waterOverlayLayer._stands,
         sun: _shown(sunPathLayer),
-        shade: _shown(shadeOverlayLayer) || _shown(shadowPolyLayer) || _shown(shadeZonesLayer),
+        shade: _shown(shadeOverlayLayer) || _shown(shadowPolyLayer), zones: _shown(shadeZonesLayer),
         contour: contour,
-        wind: _shown(windLayer) || _shown(windShadowLayer) || _shown(windGhostLayer)
+        wind: _shown(windLayer), snow: _shown(snowCatchLayer),
+        calm: _shown(windShadowLayer) || _shown(windGhostLayer)
       };
       return s;
     }
@@ -412,8 +444,14 @@
         scheduleLegend();
       });
       map.on('zoomend', _refitSpeciesNumbers);
+      // The button and the legend's x: listeners, not onclick in the page,
+      // which the page's policy refuses (V4.44, F388).
+      var tog = document.getElementById('legend-toggle');
+      if (tog) tog.addEventListener('click', function () { toggleLegend(); });
       var el = document.getElementById('map-legend');
       if (!el) return;
+      var shut = el.querySelector('.legend-close');
+      if (shut) shut.addEventListener('click', function () { toggleLegend(); });
       el.addEventListener('click', _onLegendClick);
       el.addEventListener('mouseover', function (ev) { _hoverFind(ev, true); });
       el.addEventListener('mouseout', function (ev) { _hoverFind(ev, false); });

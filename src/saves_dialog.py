@@ -145,7 +145,7 @@ class SavesDialog(QDialog):
             self._list.setCurrentRow(0)
         else:
             self._blurb.setText(
-                "No saved designs yet. Anything you save goes here — use "
+                "No saved designs yet. Anything you save goes here. Use "
                 "Browse… to open a design kept elsewhere.")
         self._sync_buttons()
 

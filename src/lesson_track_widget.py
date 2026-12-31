@@ -29,12 +29,15 @@ from PyQt6.QtWidgets import (
 
 #: How many saved designs the chooser offers, newest first.
 SAVED_SHOWN = 8
+#: The landscape this window is about, in the chooser: (what it is, which).
+HERE = ("here", "")
 
 
 class LessonTrackWidget(QWidget):
     """The lessons. ``plants_provider`` / ``structures_provider`` return the
     landscape this window is about (the open design, or the walk planted in),
-    the chooser's first entry; :meth:`set_here_label` names it."""
+    the chooser's first entry; :meth:`set_here` names it, or says there is
+    none."""
 
     def __init__(self, plants_provider: Optional[Callable] = None,
                  structures_provider: Optional[Callable] = None, parent=None):
@@ -43,7 +46,8 @@ class LessonTrackWidget(QWidget):
         self._structures_provider = structures_provider
         self._steps: list[dict] = []
         self._i = 0
-        self._lands: dict = {}
+        self._lands: dict = {}   # each landscape read once, by its chooser data
+        self._stale = False      # to be read again when it is next on the screen
         self._build()
 
     def _build(self):
@@ -51,13 +55,6 @@ class LessonTrackWidget(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
         lay.setSpacing(8)
-
-        intro = QLabel(
-            "Three short lessons. Each page ends with what it means for a "
-            "landscape you choose: a walk, or one of your designs.")
-        intro.setWordWrap(True)
-        intro.setStyleSheet("color: #90a4ae; font-size: 12px;")
-        lay.addWidget(intro)
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
@@ -94,6 +91,16 @@ class LessonTrackWidget(QWidget):
             "color: #a5d6a7; font-size: 15px; font-weight: bold; padding: 2px 0;")
         lay.addWidget(self._title)
 
+        # What the page means for the chosen landscape, under the title: the
+        # part about your own plants comes before the general one (V5.28).
+        self._readout = QLabel("")
+        self._readout.setWordWrap(True)
+        self._readout.setTextFormat(Qt.TextFormat.RichText)
+        self._readout.setStyleSheet(
+            "font-size: 12px; padding: 8px; background: #1a2a1a; "
+            "border: 1px solid #2e4a2e; border-radius: 4px;")
+        lay.addWidget(self._readout)
+
         self._lesson = QLabel("")
         self._lesson.setWordWrap(True)
         self._lesson.setTextFormat(Qt.TextFormat.RichText)
@@ -105,14 +112,6 @@ class LessonTrackWidget(QWidget):
         self._look.setTextFormat(Qt.TextFormat.RichText)
         self._look.setStyleSheet("color: #9ccc9c; font-size: 12px;")
         lay.addWidget(self._look)
-
-        self._readout = QLabel("")
-        self._readout.setWordWrap(True)
-        self._readout.setTextFormat(Qt.TextFormat.RichText)
-        self._readout.setStyleSheet(
-            "font-size: 12px; padding: 8px; background: #1a2a1a; "
-            "border: 1px solid #2e4a2e; border-radius: 4px;")
-        lay.addWidget(self._readout)
 
         self._sources = QLabel("")
         self._sources.setWordWrap(True)
@@ -142,11 +141,12 @@ class LessonTrackWidget(QWidget):
     def _fill_about(self):
         """The landscapes a lesson can talk about: this window's, each walk,
         then the newest saved designs."""
-        self._about.addItem("This design", ("here", ""))
+        self._about.addItem("This design", HERE)
         try:
             from src.reference_ecosystem import REFERENCE_COMMUNITIES
             for key, spec in REFERENCE_COMMUNITIES.items():
-                self._about.addItem(f"The walk: {spec['name']}", ("walk", key))
+                self._about.addItem(self._walk_words(spec["name"]),
+                                    ("walk", key))
         except Exception:      # noqa: BLE001
             pass
         try:
@@ -157,18 +157,42 @@ class LessonTrackWidget(QWidget):
         except Exception:      # noqa: BLE001
             pass
 
-    def set_here_label(self, words: str):
-        """Name the first landscape ("The walk you planted in")."""
-        self._about.setItemText(0, words)
+    @staticmethod
+    def _walk_words(name: str) -> str:
+        return f"The walk: {name}"
+
+    def set_here(self, words: str, walk: str = ""):
+        """Name the first landscape ("The walk you planted in"), or, with no
+        words, take it off the list and talk about the walk named ``walk``,
+        else the first one: a new install's first lesson was about a walk with
+        nothing planted in it (V5.09, F421). A choice the reader has made
+        stands until the first landscape comes or goes."""
+        there = self._about.itemData(0) == HERE
+        if words and there:
+            self._about.setItemText(0, words)
+        elif words:
+            self._about.insertItem(0, words, HERE)
+            self._about.setCurrentIndex(0)
+        elif there:
+            self._about.removeItem(0)
+            self._about.setCurrentIndex(
+                max(0, self._about.findText(self._walk_words(walk))))
 
     # ── flow ────────────────────────────────────────────────────────────────
 
     def refresh(self):
         """The landscape this window is about changed: read it again, keeping
-        the lesson and the page."""
-        self._lands.pop(0, None)
-        if self._steps:
+        the lesson and the page. While nobody is looking at them, when somebody
+        does (V4.90: it was done after every edit, whatever was on the screen)."""
+        self._lands.pop(HERE, None)
+        self._stale = not self.isVisible()
+        if not self._stale:
             self._show()
+
+    def showEvent(self, event):                              # noqa: N802
+        if self._stale:
+            self._show()
+        super().showEvent(event)
 
     def _on_lesson(self, _index: int):
         self._i = 0
@@ -202,10 +226,9 @@ class LessonTrackWidget(QWidget):
     def _land(self) -> dict:
         """The chosen landscape, read once per choice."""
         from src import lessons
-        index = self._about.currentIndex()
-        if index in self._lands:
-            return self._lands[index]
-        kind, value = self._about.currentData() or ("here", "")
+        chosen = kind, value = self._about.currentData() or HERE
+        if chosen in self._lands:
+            return self._lands[chosen]
         land: dict = {}
         try:
             if kind == "here":
@@ -220,10 +243,11 @@ class LessonTrackWidget(QWidget):
                     land = lessons.from_project(json.load(fh))
         except Exception:      # noqa: BLE001 — a readout is a nicety
             land = {}
-        self._lands[index] = land
+        self._lands[chosen] = land
         return land
 
     def _show(self):
+        self._stale = False
         if not self._steps:
             return
         from src import lessons

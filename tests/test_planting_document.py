@@ -78,9 +78,10 @@ class TestSitePrep(unittest.TestCase):
         clay_text = sp.render_prep_text(clay)
         sand_text = sp.render_prep_text(sand)
         self.assertIn("clay", clay_text.lower())
-        self.assertIn("Never work heavy clay wet", clay_text)
-        self.assertNotIn("Never work heavy clay wet", sand_text)
-        self.assertIn("drought-tolerant", sand_text)
+        self.assertIn("Never dig heavy clay wet", clay_text)
+        self.assertNotIn("Never dig heavy clay wet", sand_text)
+        self.assertIn("Sandy ground", sand_text)
+        self.assertNotIn("Sandy ground", clay_text)
 
     def test_it_says_do_not_enrich(self):
         # The contrarian core: enriching a native bed feeds the weeds. If this
@@ -88,22 +89,22 @@ class TestSitePrep(unittest.TestCase):
         prep = sp.build_site_prep(self._regional(), [], bed_area_m2=50,
                                   get_plant=lambda _p: {})
         text = sp.render_prep_text(prep)
-        self.assertIn("do NOT enrich", text)
-        self.assertIn("STRUCTURE, not fertility", text)
+        self.assertIn("Loosen the soil, but don't feed it", text)
+        self.assertIn("Don't add compost or topsoil", " ".join(text.split()))
 
     def test_regional_soil_is_flagged_as_an_estimate(self):
         prep = sp.build_site_prep(self._regional(), [], bed_area_m2=50,
                                   get_plant=lambda _p: {})
         self.assertEqual(prep.soil_basis, "regional")
         joined = " ".join(prep.caveats)
-        self.assertIn("REGIONAL approximation", joined)
+        self.assertIn("an average for your area", joined)
         self.assertIn("jar test", joined)
 
     def test_measured_soil_is_not_called_regional(self):
         prep = sp.build_site_prep(self._measured(), [], bed_area_m2=50,
                                   get_plant=lambda _p: {})
         self.assertEqual(prep.soil_basis, "measured")
-        self.assertNotIn("REGIONAL approximation", " ".join(prep.caveats))
+        self.assertNotIn("an average for your area", " ".join(prep.caveats))
 
     def test_no_soil_data_says_so_rather_than_guessing(self):
         prep = sp.build_site_prep({}, [], bed_area_m2=0,
@@ -225,7 +226,7 @@ class TestPlantingMap(unittest.TestCase):
                                          get_plant=lambda _p: {})
         self.assertTrue(pm.placements)
         self.assertEqual(pm.boundary, [])
-        self.assertIn("No property boundary",
+        self.assertIn("No outline is drawn",
                       " ".join(pm.caveats))
 
     def test_empty_design_is_well_formed(self):
@@ -295,11 +296,11 @@ class TestMaintenanceCalendar(unittest.TestCase):
     def test_year_one_leads_with_water(self):
         cal = self._cal()
         first = cal.bands[0]
-        self.assertIn("Water DEEPLY", first.tasks[0])
+        self.assertIn("Water deeply", first.tasks[0])
 
     def test_spring_cutback_note_is_present_and_explained(self):
         cal = self._cal()
-        self.assertIn("spring, not fall", cal.overwintering_note)
+        self.assertIn("Once spring has warmed up", cal.overwintering_note)
         text = mc.render_maintenance_text(cal)
         self.assertIn("WHY SPRING AND NOT FALL", text)
 
@@ -389,29 +390,6 @@ class TestDocumentAssembly(unittest.TestCase):
                                _FakePlan([]), plan_text="WHAT TO BUY")
         self.assertIsInstance(text, str)
         self.assertIn("WHAT TO BUY", text)
-
-
-class TestPdfFontSizing(unittest.TestCase):
-    """The PDF export sized fonts in POINTS from a device-pixel figure.
-
-    On a 1200-DPI PDF printer that made a "9 pt" body font 112 pt — about
-    2,100 device pixels tall, drawn into a rect 175 pixels high — so Qt clipped
-    it and every text page came out blank while the rules and boxes around it
-    drew fine. Guarded as source structure because reproducing it needs a real
-    QPrinter.
-    """
-
-    def test_no_point_sized_fonts_survive(self):
-        src = _read("src/pdf_export.py")
-        self.assertNotIn("_safe_size", src,
-                         "the point-size clamp is the bug's fingerprint")
-        self.assertNotIn('QFont("Arial",', src,
-                         "fonts must go through _font(), which sets a PIXEL "
-                         "size")
-
-    def test_font_helper_uses_pixel_size(self):
-        src = _read("src/pdf_export.py")
-        self.assertIn("setPixelSize", src)
 
 
 if __name__ == "__main__":

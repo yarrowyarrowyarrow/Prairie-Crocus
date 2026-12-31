@@ -11,7 +11,6 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests._support import qapp  # noqa: E402
@@ -84,23 +83,46 @@ class TestTheWindFlow(unittest.TestCase):
         self.assertTrue(rose.get("approximate"))
         self.assertIn("Regional approximation", rose.get("source", ""))
 
-    def test_opening_a_design_shows_the_cached_rose_and_changes_nothing(self):
+    def test_a_refresh_owns_up_to_what_did_not_come(self):
+        """The page looked the same after a Refresh whether the service had
+        answered or not (V5.13)."""
         from src import wind_flow
-        main = _Recorder()
-        with mock.patch("src.db.plants.get_cached_wind", return_value=_rose()):
-            wind_flow.show_cached(main, 53.5, -113.5)
-        (rose, _current), = main.told("set_wind_data")
-        self.assertTrue(rose["cached"])
-        self.assertEqual(main.modified, 0)
-        self.assertNotIn("wind_prevailing_deg",
-                         main._project["properties"]["site_config"])
+        said = {}
+        for case, rose, now in (
+                ("all", _rose(), {"speed": 9.0}),
+                ("not now", _rose(), None),
+                ("nothing", dict(_rose(), approximate=True), None)):
+            main = _Recorder()
+            wind_flow._refreshed(main, {"rose": rose, "current": now})
+            self.assertTrue(main.told("set_wind_data"))
+            said[case] = [a[0] for a in main.told("add_wind_status")]
+        self.assertEqual(said["all"], [])
+        self.assertIn("about the wind now", said["not now"][0])
+        self.assertIn("region's wind and not your yard's", said["nothing"][0])
 
-    def test_nothing_cached_shows_nothing(self):
+    def _opened(self, rose, **saved):
         from src import wind_flow
         main = _Recorder()
-        with mock.patch("src.db.plants.get_cached_wind", return_value=None):
-            wind_flow.show_cached(main, 53.5, -113.5)
-        self.assertEqual(main.calls, [])
+        sc = main._project["properties"]["site_config"]
+        sc.update(saved)
+        main.site_panel.opening = True
+        wind_flow.on_site_wind(main, rose)
+        self.assertTrue(main.told("set_wind_data"), "the Wind page is filled")
+        self.assertEqual(main.modified, 0, "opening a design changed it")
+        return sc
+
+    def test_opening_a_design_shows_the_rose_and_is_no_change(self):
+        """One saved without its wind takes it, and is still as saved as it
+        was (V5.09, F416)."""
+        self.assertEqual(self._opened(_rose())["wind_prevailing_deg"], 292.5)
+
+    def test_a_design_keeps_the_wind_it_was_saved_with(self):
+        """Offline, the region's approximation would have replaced it."""
+        for rose in (_rose(), None):
+            sc = self._opened(rose, wind_prevailing_deg=180.0,
+                              wind_mean_kmh=9.0)
+            self.assertEqual((sc["wind_prevailing_deg"], sc["wind_mean_kmh"]),
+                             (180.0, 9.0))
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
@@ -118,21 +140,21 @@ class TestTheSitePanelPassesItOn(unittest.TestCase):
         panel.wind_rose_ready.connect(got.append)
         panel._on_wind(_rose())
         self.assertEqual(len(got), 1)
-        self.assertIn("WNW", panel._lbl_info_wind.text())
+        self.assertIn("west-northwest", panel._lbl_info_wind.text())
         # The offline fallback is the region's wind, and says so.
         panel.show_wind(dict(_rose(), approximate=True))
-        self.assertIn("a regional estimate", panel._lbl_info_wind.text())
+        self.assertIn("(regional)", panel._lbl_info_wind.text())
 
     def test_the_wind_page_says_where_its_rose_comes_from(self):
         from src.analysis_panel import AnalysisPanel
         panel = AnalysisPanel()
         self.addCleanup(panel.deleteLater)
-        self.assertIn("site pin", panel._wind_status_lbl.text())
+        self.assertIn("your yard's pin", panel._wind_status_lbl.text())
         panel.set_site_location(53.5, -113.5)
         self.assertIn("arrives with the site's data",
                       panel._wind_status_lbl.text())
         panel.set_wind_data(_rose(), None)
-        self.assertIn("Prevailing WNW", panel._wind_status_lbl.text())
+        self.assertIn("Most often from the WNW", panel._wind_status_lbl.text())
 
 
 if __name__ == "__main__":

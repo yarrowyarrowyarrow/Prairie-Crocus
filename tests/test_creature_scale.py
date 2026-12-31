@@ -319,7 +319,7 @@ class TestFlapFlapGlide(unittest.TestCase):
         # And the held pose must be a shallow V *above* the bottom of the
         # stroke, not `base` — parking a sailing monarch at the bottom of its
         # downstroke reads as a dead butterfly.
-        for name in ("06-fly.js", "09-models.js"):
+        for name in ("06c-flyer.js", "09-models.js"):
             src = _code(name)
             for m in re.finditer(r"base:\s*(-?[\d.]+),\s*amp:\s*([\d.]+)"
                                  r"[^}]*hold:\s*(-?[\d.]+)", src):
@@ -439,9 +439,13 @@ class TestTheNetIsHeld(unittest.TestCase):
         self.assertIn("function makeNet", code)
         self.assertIn("g.userData.net", code,
                       "the net is not attached to the walker")
-        self.assertIn("rightArm.pivot.add(net)", code,
-                      "the net must hang off the ARM PIVOT so the walk cycle "
-                      "carries it for free")
+        # Since V4.98 (F406) he is a man out of a file, and the net hangs from
+        # the bone of his right hand, so his arm carries it for free (that it
+        # does is seen in tests/test_figures.py and tests/test_bench.py).
+        self.assertIn("const hand = man.bones.R_Hand;", code)
+        self.assertIn("hand.add(net);", code,
+                      "the net must be held in the hand, at the end of the "
+                      "arm's chain, so the walk cycle carries it for free")
 
     def test_it_has_a_reach_and_the_miss_is_reported(self):
         """A held net has a reach — that is the whole difference between a net
@@ -559,6 +563,104 @@ class TestTheNetIsHeld(unittest.TestCase):
         self.assertIn("__permaEditVerb", code,
                       "enterWalkMode no longer re-reads the edit verb, so a "
                       "net armed before walking will not appear")
+
+
+def _net_run(scenario: str):
+    """The net's own functions from ``20-walker.js`` (its reach to the end of
+    the miss text) and the arrows from ``06-fly.js``, run under Node with a
+    walker at the origin facing north and ``scenario`` after them."""
+    walker = _js("20-walker.js")
+    start = walker.index("const NET_REACH_M")
+    end = walker.index("// A line in the 3D window")
+    arrows = re.search(r"^const _ARROWS = .*;$", _js("06-fly.js"), re.M).group(0)
+    # Which are insects, and what is said while they are switched off (V5.22).
+    insects = re.search(r"^const INSECT_KINDS = .*?^let insectsOn = true;$",
+                        _js("07-wildlife.js"), re.M | re.S).group(0)
+    script = "\n".join([
+        "var walkAvatar = {position: {x: 0, y: 0, z: 0}}, walkYaw = 0;",
+        "var _esc = function (s) { return String(s); };",
+        "var wildlifeCritters = [];",
+        "function critter(name, kind, x, z) { return {obj: {visible: true,",
+        "  position: {x: x, y: 1.4, z: z},",
+        "  userData: {critterInfo: {name: name, kind: kind}}}}; }",
+        arrows, insects, walker[start:end], scenario])
+    return run_node(script)
+
+
+@skip_without_node
+class TestTheNetCatchesTheNearestInsect(unittest.TestCase):
+    """V4.01 (F318), the owner's notes: *"The catch a bug feature is too hard
+    and it should work to catch whatever insect is nearest with say 5 meters.
+    Not catching anything feelings bad and like something is broken."*"""
+
+    def test_the_reach_is_the_owners_five_metres(self):
+        code = _code("20-walker.js")
+        reach = float(re.search(r"NET_REACH_M = ([\d.]+)", code).group(1))
+        self.assertEqual(reach, 5.0)
+        # The window's own words say the same number (one number, one source).
+        from src.scene3d_edit_flow import MISS_HINT
+        self.assertIn(f"{reach:g} m", MISS_HINT)
+
+    def test_it_takes_the_nearest_insect_never_a_bird(self):
+        out = _net_run("""
+          var chickadee = critter('Black-capped Chickadee', 'bird', 0, -1);
+          var bee = critter('Bumble Bee', 'bee', 0, -4);
+          wildlifeCritters = [chickadee, critter('Mourning Cloak', 'butterfly', 0, -8), bee];
+          var first = critterInReach();
+          bee.obj.position.z = -6;
+          console.log(JSON.stringify({first: first && first.userData.critterInfo.name,
+                                      far: critterInReach()}));""")
+        self.assertEqual(out["first"], "Bumble Bee")
+        self.assertIsNone(out["far"], "a bee 6 m off is out of a 5 m reach")
+
+    def test_every_insect_the_scene_draws_can_be_netted(self):
+        """The net's kinds are the insects' (``fauna_body_plan`` draws every
+        other insect as a fly or a beetle), and no bird or mammal is one."""
+        from src import fauna_body_plan
+        kinds = {v["kind"] for v in fauna_body_plan._LOOK.values()}
+        kinds |= {"bee", "butterfly", "moth"}
+        out = _net_run("console.log(JSON.stringify(%s.map(function (k) {"
+                       " return netCatches(critter('x', k, 0, -1).obj); })));"
+                       % json.dumps(sorted(kinds) + ["bird", "mammal"]))
+        self.assertEqual(out, [True] * len(kinds) + [False, False])
+
+    def test_a_miss_says_where_the_nearest_insect_is(self):
+        out = _net_run("""
+          var bird = critter('Black-capped Chickadee', 'bird', 0, -1);
+          var bee = critter('Bumble Bee', 'bee', 0, -6);
+          wildlifeCritters = [bird, bee];
+          var r = {nothing: netMissText(null), bird: netMissText(bird.obj),
+                   aimed: netMissText(bee.obj)};
+          wildlifeCritters = [bird, critter('Mourning Cloak', 'butterfly', 7, 0)];
+          r.east = netMissText(null);
+          walkYaw = Math.PI / 2;
+          r.ahead = netMissText(null);
+          wildlifeCritters = [bird];
+          r.none = netMissText(null);
+          insectsOn = false;
+          r.off = netMissText(null);
+          console.log(JSON.stringify(r));""")
+        self.assertIn("Nothing within 5 m. Nearest insect: <b>Bumble Bee</b>, "
+                      "6 m ↑: walk toward it until a ring appears round it",
+                      out["nothing"])
+        self.assertIn("the <b>Black-capped Chickadee</b> goes free", out["bird"])
+        self.assertNotIn("Nothing within", out["aimed"])
+        self.assertIn("<b>Bumble Bee</b>, 6 m ↑", out["aimed"])
+        self.assertIn("<b>Mourning Cloak</b>, 7 m →", out["east"])
+        self.assertIn("<b>Mourning Cloak</b>, 7 m ↑", out["ahead"])
+        self.assertIn("No insect is out in the yard just now", out["none"])
+        # Not "none is out" while the person has switched them off (F535).
+        self.assertEqual(out["off"],
+                         "🥅 Insects are switched off: ⚙, then Insects.")
+
+    def test_the_miss_is_said_in_the_3d_window(self):
+        """It went to the main window's status bar, behind this one."""
+        edit = _code("16-editing.js")
+        self.assertEqual(edit.count("viewerSay(netMissText("), 2,
+                         "both misses (none in reach, and aimed past) speak")
+        self.assertIn("window.permaSay = function", _code("20-walker.js"))
+        flow = (_ROOT / "src" / "scene3d_edit_flow.py").read_text(encoding="utf-8")
+        self.assertIn("win.viewer.say(", flow)
 
 
 class TestTheDesignCanBeEditedToo(unittest.TestCase):

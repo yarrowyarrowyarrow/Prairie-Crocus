@@ -62,10 +62,40 @@ class TestFieldStudyWidgetFlow(unittest.TestCase):
 
     # ── the topics (V3.40, F208) ─────────────────────────────────────────────
 
-    def test_the_topics_are_grouped_and_any_plant_comes_first(self):
+    def test_the_first_quiz_asks_what_needs_no_photograph(self):
+        """F421 (V5.09): a new install's first quiz was "No photographs of
+        these plants are on this computer yet…", on every plant there is, in
+        a line cut off by the window's edge."""
+        from unittest import mock
+        from src import quiz_topics
+        from src.field_study_widget import FieldStudyWidget
+        with mock.patch.object(quiz_topics, "_default_image_ok",
+                               lambda url: False):
+            w = FieldStudyWidget(None)
+            self.assertEqual(w._choice(), ("flowering", "local", 10))
+            w._warm_photo_pool = lambda *a, **k: None
+            w.new_quiz()
+            self.assertEqual(len(w._quiz), 10)
+            w.set_topic("any_plant")
+            w.new_quiz()
+        self.assertEqual(w._quiz, [])
+        self.assertTrue(w._progress.wordWrap())
+        # "Too few", not "No": the line above it can say "1 of 70".
+        self.assertIn("Too few photographs", w._progress.text())
+        self.assertIn("“When it flowers”", w._progress.text())
+
+    def test_it_opens_on_naming_plants_once_their_photographs_are_here(self):
+        from unittest import mock
+        from src import quiz_topics
+        from src.field_study_widget import FieldStudyWidget
+        with mock.patch.object(quiz_topics, "_default_image_ok",
+                               lambda url: True):
+            w = FieldStudyWidget(None)
+        self.assertEqual(w._choice(), ("any_plant", "local", 10))
+
+    def test_the_topics_are_grouped(self):
         from src.field_study_widget import FieldStudyWidget
         w = FieldStudyWidget(None)
-        self.assertEqual(w._topic.currentData(), "any_plant")
         headings = [w._topic.itemText(i) for i in range(w._topic.count())
                     if not w._topic.model().item(i).isEnabled()]
         self.assertEqual(headings, ["Name the plant", "Who uses whom",
@@ -187,6 +217,23 @@ class TestFieldStudyWidgetFlow(unittest.TestCase):
                          f"unbalanced braces — Qt drops the sheet: {sheet!r}")
 
     # ── the photo warm ───────────────────────────────────────────────────────
+
+    def test_the_first_photographs_come_during_the_first_quiz(self):
+        """Its topic needs none, so they are asked for by name: the plants a
+        *Name the plant* quiz will show next (V5.09)."""
+        from unittest import mock
+        import PyQt6.QtCore as qtcore
+        from src import quiz_topics
+        from src.db.plants import get_all_plants
+        from src.field_study_widget import FieldStudyWidget
+        w = FieldStudyWidget(None)
+        w.set_topic("flowering")
+        with mock.patch.object(qtcore.QThreadPool, "globalInstance"):
+            w._warm_photo_pool()
+        self.assertEqual(len(w._warmed), 40)
+        local = {p["image_url"].strip() for p in quiz_topics.photo_plants(
+            "any_plant", "local", get_all_plants())}
+        self.assertLessEqual(w._warmed, local)
 
     def test_warm_pool_is_serial_and_deduped(self):
         """It used to start eight parallel fetches on the global pool on every

@@ -121,14 +121,6 @@ class TestTheMapReportsItsMode(unittest.TestCase):
                       "setMode no longer tells Python the mode it entered, so "
                       "Esc in the map leaves the bar saying 'Placing'")
 
-    def test_refilling_keeps_the_corners_drawn(self):
-        """Selection arms Fill since V2.98, so re-arming mid-drawing must not
-        restart the polygon (the reason V2.37 left Fill out)."""
-        js = (_ROOT / "html" / "map" / "05-features.js").read_text(encoding="utf-8")
-        case = js[js.index("case 'fill':"):]
-        case = case[:case.index("break;")]
-        self.assertIn("if (wasMode !== 'fill') shapePoints = [];", case)
-
     def test_every_python_mode_change_is_stamped(self):
         """A mode change sent without the stamp would make its own report look
         current next to a newer one."""

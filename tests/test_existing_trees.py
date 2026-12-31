@@ -10,6 +10,7 @@ undo step from the map's *Tree details…*, and what each answer draws.
 """
 
 import os
+import random
 import sys
 import unittest
 from contextlib import contextmanager
@@ -19,8 +20,10 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from tests._support import qapp  # noqa: E402
+from tests._support import qapp, temp_db  # noqa: E402
 from src import existing_trees as et  # noqa: E402
+from src import fruit_trees  # noqa: E402
+from src import tree_habit  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
 _TREES = [("Betula papyrifera", "Paper Birch", "deciduous"),
@@ -38,7 +41,23 @@ class TestTheAnswers(unittest.TestCase):
     def test_the_list_starts_with_the_general_answers(self):
         values = [v for v, _w in et.choices(_TREES)]
         self.assertEqual(values[:3], ["", "conifer", "broadleaf"])
-        self.assertEqual(values[3:], [t[0] for t in _TREES])
+        # The catalogue's trees, then the fruit trees, which are in no
+        # catalogue of native plants (V5.21, F527).
+        self.assertEqual(values[3:], [t[0] for t in _TREES]
+                         + [t["scientific_name"] for t in fruit_trees.trees()])
+
+    def test_only_a_fruit_tree_stays_one_to_plant(self):
+        """V5.21, F527: *Tree details…* on a planted apple. Another fruit is
+        still to be planted; a birch or a conifer is a tree that stands."""
+        apple = fruit_trees.props_for("apple", 4.5, 4.5)
+        pear = dict(apple)
+        et.apply_choice(pear, "Pyrus communis", trees=_TREES)
+        self.assertTrue(fruit_trees.to_plant(pear))
+        self.assertEqual(pear["label"], "Pear tree")
+        for other in ("Betula papyrifera", et.CONIFER, et.NOT_SURE):
+            props = dict(apple)
+            et.apply_choice(props, other, trees=_TREES)
+            self.assertNotIn(fruit_trees.MARK, props, other)
 
     def test_a_named_tree_sets_its_foliage_and_label(self):
         props = {"label": "Tree (detected)", "height_m": 9.0}
@@ -132,6 +151,141 @@ class TestTheAnswers(unittest.TestCase):
     def test_the_example_pack_may_carry_a_species(self):
         from src import region
         self.assertIn("tree_species", region.EXAMPLE_POINTS["existing_tree"])
+
+
+class TestHowMuchIsBareTrunk(unittest.TestCase):
+    """V4.76: a tree wide for its height has stood in the open and kept its
+    low limbs. A boulevard tree 14 m high and 11 wide, drawn with a grove
+    aspen's trunk, was an umbrella on a pole."""
+
+    def test_the_wider_the_crown_the_lower_it_starts(self):
+        # An aspen: 0.55 of its height bare, recorded 5 m wide at 20.
+        got = [et.bare_trunk(0.55, 0.25, w / 14.0, 14.0)
+               for w in (3.0, 3.5, 5.0, 7.0, 9.0)]
+        self.assertEqual(got[:2], [0.55, 0.55], "no wider than recorded: as recorded")
+        self.assertEqual(got, sorted(got, reverse=True))
+        self.assertLess(got[-1], 0.25)
+
+    def test_there_is_room_to_walk_under_it(self):
+        self.assertAlmostEqual(14.0 * et.bare_trunk(0.55, 0.25, 2.0, 14.0),
+                               et.HEADROOM_M, places=1)
+        # And a tree that never had a bare trunk is given none.
+        self.assertEqual(et.bare_trunk(0.02, 0.2, 0.9, 14.0), 0.02)
+
+    def test_nothing_known_is_left_alone(self):
+        for args in ((None, 0.25, 0.8, 14.0), (0.55, 0.0, 0.8, 14.0),
+                     (0.55, 0.25, 0.0, 14.0), (0.55, 0.25, 0.8, 0.0)):
+            self.assertEqual(et.bare_trunk(*args), args[0])
+
+    def test_the_scene_is_built_by_it(self):
+        from src.db.plants import init_db
+        from src.scene_contract import build_scene
+        temp_db()
+        init_db()
+
+        def tree(i, h, across, **props):
+            return {"type": "Feature",
+                    "properties": dict({"element_type": "existing_tree",
+                                        "height_m": h,
+                                        "canopy_radius_m": across / 2}, **props),
+                    "geometry": {"type": "Point",
+                                 "coordinates": [-113.5 + 3e-4 * i, 53.5]}}
+
+        scene = build_scene({"type": "FeatureCollection", "properties": {},
+                             "features": [
+            tree(0, 14.0, 11.0, tree_foliage="deciduous"),
+            tree(1, 20.0, 5.0, tree_foliage="deciduous"),
+            tree(2, 12.0, 4.0, tree_foliage="evergreen")]}, year=5)
+        clear = [p["drawn"]["clear"] for p in scene["plants"]]
+        # (0.55, 7.7 m of pole, before.)
+        self.assertLess(clear[0] * 14.0, 4.0, "a boulevard tree's lowest limbs")
+        self.assertEqual(clear[1], 0.55, "one as narrow as a grove's is as recorded")
+        self.assertEqual(clear[2], 0.02)
+
+
+class TestTheCrownItIsGrownAs(unittest.TestCase):
+    """V4.93 (F401): a measured tree shares its crown with those of about its
+    size. The example park's ravine forest had one grown for each of its 155
+    trees, a third of all the work of opening the 3D view there."""
+
+    @classmethod
+    def setUpClass(cls):
+        rng = random.Random(493)
+        cls.wood = [(round(rng.uniform(2.4, 26.0), 1), round(rng.uniform(1.6, 17.0), 1))
+                    for _ in range(400)]
+
+    def test_no_crown_is_stretched_by_more_than_an_eighth(self):
+        most = et.GROWN_STEP ** 0.5 + 1e-3
+        for h, across in self.wood:
+            high, wide = et.grown_as(h, across)
+            for a, b in ((h, high), (across / h, wide / high)):
+                self.assertLess(max(a / b, b / a), most, (h, across))
+
+    def test_a_size_of_the_row_is_itself(self):
+        # Or a tree would be given another crown each time it was asked for.
+        for h, across in self.wood:
+            size = et.grown_as(h, across)
+            for x, y in zip(et.grown_as(*size), size):
+                self.assertAlmostEqual(x, y, places=2)
+
+    def test_there_are_few_of_them(self):
+        forest = [(h, w) for h, w in self.wood if 0.15 < w / h < 1.15][:150]
+        self.assertEqual(len(forest), 150)
+        self.assertLess(len({et.grown_as(*t) for t in forest}), 75)
+
+    def test_the_tree_is_as_large_as_it_was_measured(self):
+        plants = [{"plant_type": "tree", "existing": True, "height_m": 13.7, "canopy_m": 7.8,
+                   "mature_height_m": 13.7, "mature_canopy_m": 7.8, "scientific_name": "Populus tremuloides",
+                   "leaf_data_source": "photo", "leaf_shape": "orbicular", "leaf_size_cm": 5.0,
+                   "crown_shape": "oval", "crown_clear": 0.3, "limb_habit": "ascending", "woody_stems": 1}]
+        plants.append({**plants[0], "existing": False})
+        tree_habit.apply_tree_habits(plants)
+        here, other = (p["drawn"] for p in plants)
+        self.assertEqual((here["height_m"], here["canopy_m"]), (13.7, 7.8))
+        self.assertEqual((here["mature_h"], here["mature_w"]), et.grown_as(13.7, 7.8))
+        self.assertEqual((other["mature_h"], other["mature_w"]), (13.7, 7.8),
+                         "a catalogue tree's numbers are its species' own")
+        self.assertEqual(plants[0]["mature_height_m"], 13.7)
+
+
+class TestATreeNobodyHasSaid(unittest.TestCase):
+    """F479 (V5.13): on a scanned lot up to half the trees have no kind, and in
+    3D each was a black pole with a dozen black clumps, between crowns drawn
+    limb by limb. The use test took them for palms."""
+
+    def test_it_is_grown_as_the_others_are_at_its_own_size(self):
+        look = et.plain_look("", 3.0, -4.0, 9.4, 3.6)
+        d = look["drawn"]
+        self.assertEqual(d["body"], tree_habit.BODY)
+        self.assertIn(d["form"], tree_habit.SHAPES)
+        self.assertIn(d["limbs"], tree_habit.LIMBS)
+        self.assertEqual(d["spray"], "leaf", "leaves, as nobody said needles")
+        self.assertFalse(d["catkins_hang"])
+        self.assertEqual((d["height_m"], d["canopy_m"], d["x"], d["y"]),
+                         (9.4, 3.6, 3.0, -4.0))
+        self.assertEqual((d["mature_h"], d["mature_w"]), et.grown_as(9.4, 3.6))
+
+    def test_the_wider_it_is_the_lower_its_crown_begins(self):
+        clear = [et.plain_look("", 0, 0, 12.0, w)["drawn"]["clear"]
+                 for w in (3.0, 6.0, 9.0, 12.0)]
+        self.assertEqual(clear, sorted(clear, reverse=True))
+        self.assertEqual(clear[0], et.PLAIN_CROWN["crown_clear"])
+        self.assertGreaterEqual(12.5 * clear[-1], et.HEADROOM_M - 0.05)
+
+    def test_it_is_as_light_as_a_tree_and_no_kinds_green(self):
+        def rgb(hexed):
+            return [int(hexed[i:i + 2], 16) for i in (1, 3, 5)]
+
+        def light(c):
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        crown, bark = rgb(et.UNKNOWN_COLOUR), rgb(et.UNKNOWN_BARK)
+        self.assertGreater(light(crown), 145)
+        self.assertGreater(light(bark), 115)
+        self.assertLess(max(crown) - min(crown), 30, "neutral")
+
+    def test_a_conifer_with_no_row_to_draw_it_keeps_the_viewers_own(self):
+        self.assertEqual(et.plain_look("evergreen", 0, 0, 9.0, 4.0),
+                         {"color": et.KNOWN_COLOUR})
 
 
 class _Main:

@@ -36,26 +36,28 @@ except ImportError:                                        # pragma: no cover
     _HAVE_SHAPELY = False
 
 
-def _emitted_codes() -> set:
-    """Every code ``llm_design`` can give a note, read from its source: the
-    third argument or ``code=`` of each ``_add_warning`` call, the codes in
-    the goal feedback's ``(message, code)`` pairs, and ``_water_code``'s."""
-    with open(os.path.join(ROOT, "src", "llm_design.py"),
-              encoding="utf-8") as fh:
-        src = fh.read()
-    tree = ast.parse(src)
+def _emitted_codes() -> tuple:
+    """``(codes, uncoded)``: every code the planner can give a note, read from
+    its source: the third argument or ``code=`` of each ``_add_warning`` call
+    of ``llm_design`` and each ``leave`` of ``plan_notes`` and
+    ``under_trees`` (V5.13), the codes in the goal feedback's ``(message,
+    code)`` pairs, and ``_water_code``'s."""
     codes, uncoded = set(), []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        name = getattr(node.func, "id", "")
-        if name == "_add_warning" and node.lineno:
+    for module, call in (("plan_notes", "leave"), ("under_trees", "leave"),
+                         ("llm_design", "_add_warning")):
+        with open(os.path.join(ROOT, "src", f"{module}.py"),
+                  encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if (not isinstance(node, ast.Call)
+                    or getattr(node.func, "id", "") != call):
+                continue
             arg = (node.args[2] if len(node.args) > 2 else next(
                 (k.value for k in node.keywords if k.arg == "code"), None))
             if isinstance(arg, ast.Constant):
                 codes.add(arg.value)
             elif arg is None:
-                uncoded.append(node.lineno)
+                uncoded.append(f"{module}:{node.lineno}")
     for node in ast.walk(tree):
         if (isinstance(node, ast.Tuple) and len(node.elts) == 2
                 and isinstance(node.elts[1], ast.Constant)
@@ -86,7 +88,9 @@ class TheNotesTable(unittest.TestCase):
     def test_every_code_is_in_the_table(self):
         codes, _ = _emitted_codes()
         self.assertTrue({"cover_short", "vine_alone", "repair",
-                         "no_pond", "pond_full"} <= codes, codes)
+                         "no_pond", "pond_full", "soil_misfit",
+                         "berries_and_bees", "shade_swap", "rust_left",
+                         "under_tree", "hard_to_find"} <= codes, codes)
         self.assertEqual(codes - plan_notes.known_codes(), set())
 
     def test_could_not_lines(self):
@@ -100,7 +104,7 @@ class TheNotesTable(unittest.TestCase):
         self.assertEqual(len(lines), plan_notes.MAX_COULD_NOT)
         self.assertIn("for Wild Vetch and Wild Clematis to climb yet, so "
                       "they lie", lines[0])
-        self.assertTrue(lines[1].startswith("It covers about 61%"))
+        self.assertTrue(lines[1].startswith("It will cover about 61%"))
 
     def test_the_words_have_no_banned_word(self):
         for words in plan_notes.COULD_NOT.values():
@@ -163,6 +167,28 @@ class TryAnotherAndFrontOrBack(unittest.TestCase):
             self.assertTrue(street_band.fits(get_plant(pid) or {}),
                             get_plant(pid)["common_name"])
 
+    def test_the_edge_is_not_planted_over_what_stands_there(self):
+        """V5.25: the edge is planted last, and was planted over what the plan
+        had there already: a strawberry and a blueberry 4 cm apart."""
+        import math
+        from src import street_band, why_here
+        from src.projection import Projector
+        plants = [f for f in self.front["features"]
+                  if f["properties"].get("plant_id")]
+        proj = Projector(self.probe.SITE["latitude"],
+                         self.probe.SITE["longitude"])
+        at = [proj.to_xy(*reversed(f["geometry"]["coordinates"][:2]))
+              for f in plants]
+        edge = [i for i, f in enumerate(plants) if why_here.STREET
+                in (f["properties"].get("why_here") or [])]
+        self.assertGreater(len(edge), 5)
+        for i in edge:
+            near = min(math.dist(at[i], at[j])
+                       for j in range(len(at)) if j != i)
+            self.assertGreaterEqual(
+                near, street_band.CLEAR_M - 0.001,
+                plants[i]["properties"]["common_name"])
+
     def test_a_front_yard_reads_as_cared_for(self):
         """Its heights step up from the street, and it has every cue the
         plain plan has. Until V3.88 it also had one cue more, because only
@@ -209,7 +235,7 @@ class AStructureIsSeatedWhole(unittest.TestCase):
 
     def test_the_most_open_corner_is_not_over_the_lot_line(self):
         import math
-        from src.llm_design import BACK_YARD_STRUCTURES, _seat_structures
+        from src import plan_structures
         lat0, lng0 = 53.5, -113.5
         kx = 111320.0 * math.cos(math.radians(lat0))
 
@@ -225,8 +251,8 @@ class AStructureIsSeatedWhole(unittest.TestCase):
             def place_structure(self, sid, lat, lng):
                 placed.append((sid, lat, lng))
         boundary = [ll(0, 0), ll(10, 0), ll(10, 10), ll(0, 10)]
-        self.assertEqual(_seat_structures(Plan(), BACK_YARD_STRUCTURES,
-                                          boundary, [], None), 2)
+        self.assertEqual(plan_structures.seat(
+            Plan(), plan_structures.BACK_YARD, boundary, [], None), 2)
         reach = {"brush_pile": 1.25, "bee_hotel": math.hypot(0.6, 0.3) / 2}
         for sid, lat, lng in placed:
             e, n = (lng - lng0) * kx, (lat - lat0) * 111320.0
@@ -355,8 +381,15 @@ class TheWidgets(unittest.TestCase):
         self.assertFalse(any(b.isEnabled() for b in bar.buttons))
         bar.set_busy(False)
         self.assertTrue(bar.label.text().startswith("Your plan"))
-        bar.follow({"features": [_plant(1, 53.5, -113.5, run="run1")]})
+        bar.follow({"features": [_plant(n, 53.5, -113.5, run="run1")
+                                 for n in (1, 2, 2)]})
         self.assertTrue(bar.isVisible())
+        self.assertEqual(bar.label.text(), "Your plan: 3 plants of 2 kinds.")
+        bar.set_busy(True)
+        bar.follow({"features": [_plant(1, 53.5, -113.5, run="run1")]})
+        self.assertEqual(bar.label.text(), "Planning another…")
+        bar.set_busy(False)
+        self.assertEqual(bar.label.text(), "Your plan: 1 plant of 1 kind.")
         bar.follow({"features": []})
         self.assertFalse(bar.isVisible())
         bar.deleteLater()
@@ -393,7 +426,7 @@ class TheWidgets(unittest.TestCase):
                         ["English note."])
         self.assertFalse(dlg.isModal())
         text = dlg.text()
-        self.assertIn("What I could not do", text)
+        self.assertIn("Where it fell short", text)
         self.assertIn("Design notes", text)
         dlg.deleteLater()
 
@@ -408,6 +441,22 @@ class TheWidgets(unittest.TestCase):
         self.assertEqual(dlg.setting(), "back")
         self.assertFalse(dlg._street.isEnabled())
         dlg.deleteLater()
+
+    def test_the_dialog_opens_on_how_full_the_last_plan_was(self):
+        """The front planned for three summers, then the back: *How full?* was
+        at *Fill it now* again, twice the plants (V5.13)."""
+        from src.generate_design_dialog import GenerateDesignDialog
+        ask = dict(has_boundary=True, has_pin=True, areas={"yard_m2": 150.0})
+        for given, opens, advanced in (
+                (None, "now", False), ("summers", "summers", False),
+                ("sparse", "sparse", True), ("sparse", "now", False),
+                ("no such thing", "now", True)):
+            with self.subTest(given=given, advanced=advanced):
+                dlg = GenerateDesignDialog(
+                    **ask, advanced=advanced,
+                    **({"fullness": given} if given else {}))
+                self.assertEqual(dlg.fullness(), opens)
+                dlg.deleteLater()
 
 
 if __name__ == "__main__":

@@ -78,6 +78,22 @@ BY_SCIENTIFIC = ("plant_ecoregions.json", "plant_ranges.json",
                  "fetched/plant_occurrences.json")
 PLANT_FILES = ("plants_master.json", "garden_plants.json")
 
+#: ``{file: the key its species are under}``, ``""`` where the file is the map
+#: itself: read by name while the app runs, or by the scripts that choose a
+#: plant's photographs, and not known to this script until V5.24 (F385). A row
+#: renamed without them kept its page and lost the reading of its colour, its
+#: USDA growth, every photograph but one and the photographs to pick from.
+KEYED_BY_NAME = {"flower_colour_checks.json": "checks",
+                 "growth_sources.json": "plants",
+                 "fetched/photo_candidates.json": "",
+                 "fetched/model_review.json": "",
+                 "fetched/open_photo_counts.json": ""}
+PHOTOS = "plant_photos.json"            # a list, a row to a photograph
+
+#: Where a scientific name may be typed by hand: nothing here is rewritten,
+#: the report says which files to open.
+CODE = ("src", "scripts", "tools", "tests")
+
 #: The VASCAN extract, keyed by the name that was **asked about** rather than by
 #: the name the checklist answered with (V2.82).
 NATIVITY = "fetched/flora_nativity.json"
@@ -97,13 +113,30 @@ def _save(name: str, data) -> None:
     to 9.5 MB and 3.3 MB across 960,000 lines, which is a 3.4x repository cost
     and a diff nobody can read, for a change of one dictionary key.
 
-    So the existing file decides: one line in, one line out.
+    So the existing file decides: one line in, one line out, and a file written
+    on Windows keeps its line endings.
     """
     path = PROJECT_ROOT / "data" / name
     text = json.dumps(data, indent=_indent_of(path), ensure_ascii=False) \
         if _indent_of(path) else \
         json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    path.write_text(text + "\n", encoding="utf-8")
+    with open(path, "rb") as fh:
+        ends = "\r\n" if fh.readline().endswith(b"\r\n") else "\n"
+    path.write_text(text + "\n", encoding="utf-8", newline=ends)
+
+
+def named_in_code(old: str, new: str) -> list:
+    """The files under :data:`CODE` that name ``old`` and not as the start of
+    ``new``: a table there goes by the old name until somebody opens it."""
+    out = []
+    for folder in CODE:
+        for path in sorted((PROJECT_ROOT / folder).rglob("*")):
+            if path.suffix in (".py", ".js", ".mjs", ".json") \
+                    and path.stat().st_size < 2_000_000:
+                text = path.read_text(encoding="utf-8", errors="replace")
+                if old in text.replace(new, ""):
+                    out.append(path.relative_to(PROJECT_ROOT).as_posix())
+    return out
 
 
 def _rekey(mapping: dict, old: str, new: str) -> dict:
@@ -192,6 +225,13 @@ def survey(old: str, new: str) -> dict:
         if old in species:
             hits[name] = species[old]
 
+    for name, under in KEYED_BY_NAME.items():
+        blob = _load(name)
+        if old in ((blob.get(under) if under else blob) or {}):
+            hits[name] = under
+    if any(r.get("scientific_name") == old for r in _load(PHOTOS)):
+        hits[PHOTOS] = ""
+
     # Is the new name the one the archive itself resolved the old one to? If so
     # the recorded province list is about the taxon we are renaming TO, and
     # clearing its source would throw away a sourced fact to avoid a
@@ -219,6 +259,8 @@ def report(s: dict) -> None:
     for place in s.get("local_rulings") or {}:
         print(f"  carry the owner's {place} ruling in "
               f"data/local_flora_rulings.json, then re-derive local_flora.json")
+    for path in named_in_code(s["old"], s["new"]):
+        print(f"  by hand: {path} names it")
     if s["shares_common"]:
         print(f"  WARNING: another species shares the common name "
               f"'{s['common']}', so the slug is tie-broken by scientific name "
@@ -283,10 +325,25 @@ def apply(s: dict, authority: str) -> None:
         blob = _load(NATIVITY)
         blob["results"] = _rekey(blob["results"], s["old"], s["new"])
         _save(NATIVITY, blob)
+    elif s["nativity"]:
+        # An answer about a name the catalogue no longer holds is asked by
+        # nobody, and the ingest would report it as a species it cannot place.
+        blob = _load(NATIVITY)
+        blob["results"].pop(s["old"])
+        _save(NATIVITY, blob)
 
-    for name, value in s["data_files"].items():
+    for name in s["data_files"]:
         blob = _load(name)
-        blob["species"] = _rekey(blob["species"], s["old"], s["new"])
+        if name == PHOTOS:
+            for row in blob:
+                if row.get("scientific_name") == s["old"]:
+                    row["scientific_name"] = s["new"]
+        else:
+            under = KEYED_BY_NAME.get(name, "species")
+            if under:
+                blob[under] = _rekey(blob[under], s["old"], s["new"])
+            else:
+                blob = _rekey(blob, s["old"], s["new"])
         _save(name, blob)
 
     # The local lists (F220): the owner's rulings follow the name, and the

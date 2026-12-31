@@ -12,9 +12,9 @@ offline with nothing cached, mirroring the rainfall/soil fallbacks.
 with every pin since V2.13, for one line on Site Info, and the Wind page never
 saw it: it waited for its own button and fetched the same rose again. The
 owner said yes to fetching it with the pin's other site data on the V3.05
-surface audit, so :func:`on_site_wind` fills the page from the pin's rose, and
-:func:`show_cached` from the local cache when a design is opened. The page's
-Refresh is :func:`fetch_wind_for_site`, which adds the reading of the wind now.
+surface audit, so :func:`on_site_wind` fills the page from the pin's rose, a
+design's own pin when one is opened included. The page's Refresh is
+:func:`fetch_wind_for_site`, which adds the reading of the wind now.
 """
 
 from __future__ import annotations
@@ -70,10 +70,12 @@ def _site_latlng(main):
     return lat, lng
 
 
-def _apply(main, result: dict, *, persist: bool = True) -> None:
+def _apply(main, result: dict, *, persist: bool = True,
+           changed: bool = True) -> None:
     """Show a rose (and the wind now, when there is a reading) on the Wind page
     and Site Info's one line, and keep the prevailing wind on the design
-    (``persist``), where the generator and the 3D scene read it."""
+    (``persist``), where the generator and the 3D scene read it. ``changed``:
+    whether that is a change a person would be asked to save."""
     rose = result.get("rose")
     main.analysis_panel.set_wind_data(rose, result.get("current"))
     if rose:
@@ -81,6 +83,9 @@ def _apply(main, result: dict, *, persist: bool = True) -> None:
             main.site_panel.show_wind(rose)
         except Exception:  # noqa: BLE001 — a panel without the row
             pass
+    from src import wind_shadow_flow
+    wind_shadow_flow.follow(main)          # the layers on the map, if any are on
+    wind_shadow_flow.poke(main)            # and what the page says of the yard
     advice = wind.windbreak_advice(rose) if rose else None
     if rose and persist:
         a = rose.get("annual") or {}
@@ -90,38 +95,44 @@ def _apply(main, result: dict, *, persist: bool = True) -> None:
         sc["wind_mean_kmh"] = a.get("mean_speed")
         sc["wind_exposure"] = ("exposed" if (advice and advice["exposed"])
                                else "moderate")
-        try:
-            main._mark_modified()
-        except Exception:  # noqa: BLE001
-            pass
-    if advice:
-        main.analysis_panel.set_wind_advice(advice["text"])
+        if changed:
+            try:
+                main._mark_modified()
+            except Exception:  # noqa: BLE001
+                pass
 
 
 def on_site_wind(main, rose) -> None:
     """The pin's fetch read the rose: fill the Wind page from it, without a
     second fetch. Offline with nothing cached, the regional approximation, as
-    Refresh gives."""
+    Refresh gives.
+
+    A design just opened keeps the wind it was saved with, one saved without
+    takes this one, and neither is a change (V5.09, F416)."""
     if not rose:
         lat, lng = _site_latlng(main)
         rose = (_fallback_rose(lat, lng)
                 if lat is not None and lng is not None else None)
     if rose:
-        _apply(main, {"rose": rose, "current": None})
+        opening = getattr(main.site_panel, "opening", False) is True
+        sc = (main._project.get("properties", {}) or {}).get("site_config") or {}
+        _apply(main, {"rose": rose, "current": None}, changed=not opening,
+               persist=not (opening
+                            and sc.get("wind_prevailing_deg") is not None))
 
 
-def show_cached(main, lat: float, lng: float) -> None:
-    """A design opened with a pin and its site data cached: the rose from the
-    local cache, with no network and nothing written to the design (opening
-    one must not mark it changed). Nothing cached shows nothing."""
-    try:
-        from src.db.plants import get_cached_wind
-        rose = get_cached_wind(lat, lng)
-    except Exception:  # noqa: BLE001
-        rose = None
-    if rose:
-        rose["cached"] = True
-        _apply(main, {"rose": rose, "current": None}, persist=False)
+def _refreshed(main, result: dict) -> None:
+    """What a Refresh brought, and what it could not: it had looked the same
+    whether the service had answered or not (V5.13)."""
+    _apply(main, result)
+    rose = result.get("rose") or {}
+    if rose.get("approximate"):
+        main.analysis_panel.add_wind_status(
+            "The weather service did not answer, so this is still the "
+            "region's wind and not your yard's own. Try again later.")
+    elif rose and not result.get("current"):
+        main.analysis_panel.add_wind_status(
+            "The weather service did not answer about the wind now.")
 
 
 def fetch_wind_for_site(main) -> None:
@@ -130,28 +141,14 @@ def fetch_wind_for_site(main) -> None:
     lat, lng = _site_latlng(main)
     if lat is None or lng is None:
         main.analysis_panel.set_wind_status(
-            "Drop a property pin or set a location first.")
+            "Put your yard's pin on the map first.")
         return
     main.analysis_panel.set_wind_status("Fetching wind data…")
 
-    from PyQt6.QtCore import QThread
-    thread = QThread(main)
+    from src.qt_safety import thread_for
     worker = _WindFetchWorker(lat, lng)
-    worker.moveToThread(thread)
-    main._wind_thread = thread
-    main._wind_worker = worker
-
-    def _done():
-        worker.deleteLater()
-        thread.deleteLater()
-        main._wind_worker = None
-        main._wind_thread = None
-
-    thread.started.connect(worker.run)
-    worker.done.connect(lambda result: _apply(main, result))
-    worker.done.connect(thread.quit)
-    thread.finished.connect(_done)
-    thread.start()
+    worker.done.connect(lambda result: _refreshed(main, result))
+    thread_for(worker, main).start()
 
 
 try:

@@ -113,7 +113,7 @@ BARK_TEXTURE = {
     "Rhus aromatica": "smooth",
     "Shepherdia canadensis": "smooth",
     "Viburnum edule": "smooth",
-    "Viburnum opulus": "smooth",
+    "Viburnum opulus var. americanum": "smooth",
     "Vaccinium myrtilloides": "smooth",
     "Vaccinium myrtillus": "smooth",
     "Vaccinium uliginosum": "smooth",

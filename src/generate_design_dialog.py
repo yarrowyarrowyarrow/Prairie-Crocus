@@ -28,7 +28,8 @@ from PyQt6.QtWidgets import (
 )
 
 from src.design_goals import GOALS, LOCAL_KEY
-from src.plan_cover import COVER_TARGETS, estimate
+from src.plan_cover import COVER_TARGETS, SHORT_BY, estimate, plants_for
+from src.poison_words import CHECK_FIRST
 
 TITLE = "Plan my yard"
 
@@ -48,31 +49,62 @@ FIRST_LINES = {
 NEXT_STEPS = {
     NEEDS_PIN: (("Find my yard", "site"),),
     NEEDS_OUTLINE: (("Outline my yard", "draw"),
-                    ("Draw a bed", "yard:bed")),
+                    ("Draw a bed", "draw:bed")),
+}
+
+#: What the map lacks for a plan that goes anywhere in the outline (V5.13):
+#: ``(words, button, target)``. Both were found by planning yards in the app.
+#: With no house drawn a plan plants through where it stands; with no bed its
+#: plants stand in the lawn, where in the 3D view they read as weeds, and with
+#: one the same plants are a garden. Said, never insisted on: a front lawn
+#: outlined by itself has no house in it. Who takes the Water page's advice
+#: first has a rain garden and no bed, and it takes what stands wet and dry,
+#: and nothing else (F508).
+NOT_DRAWN = {
+    "house": ("Your house is not drawn. If it is inside the outline, draw it "
+              "first, or plants go where it stands.",
+              "Draw my house", "draw:building=house"),
+    "beds": ("No bed is drawn, so the plants would stand in your lawn, where "
+             "they can look like weeds. In a bed they look like a garden.",
+             "Draw a bed", "draw:bed"),
+    "bed beside the rain garden": (
+        "No bed is drawn beside the rain garden, so the other plants would "
+        "stand in your lawn, where they can look like weeds. In a bed they "
+        "look like a garden.", "Draw a bed", "draw:bed"),
 }
 
 #: What :meth:`exec` returns when a next-step button closed the dialog.
 NEXT_STEP = 2
 
+#: The goal whose plan has a price of its own (``plan_cover.FOOD_COSTS``).
+FOOD = "food_producing"
 #: The must-haves (§4.3, decision Y6): ``(goal key, words)``. The words say
 #: what the data supports: most plants have no toxicity record, so a box
 #: leaves out plants *known* to be poisonous and promises nothing more.
+LEAVE_OUT = "Leave out plants known to"
+#: What stands beside each box under :data:`LEAVE_OUT`, said once (V5.28).
+_LEFT_OUT = {"well_behaved": "spread", "pet_friendly": "poison pets",
+             "kid_friendly": "poison people"}
 MUST_HAVES = (
     ("well_behaved", "Leave out plants known to spread"),
     ("low_cost", "Easy to buy around {place}"),
     ("pet_friendly", "Leave out plants known to be poisonous to pets"),
     ("kid_friendly", "Leave out plants known to be poisonous to people"),
-    ("food_producing", "Food for people: berries and fruit"),
+    (FOOD, "Food for people: berries and fruit"),
 )
 _MUST_TIPS = {
-    "well_behaved": ("Leaves out plants recorded as spreading by roots or "
-                     "seeding heavily. Plants with no record are kept."),
-    "pet_friendly": ("Most plants have no record either way, so this leaves "
-                     "out only the ones known to be poisonous to cats and "
-                     "dogs. It does not promise the rest are safe."),
-    "kid_friendly": ("Most plants have no record either way, so this leaves "
-                     "out only the ones known to be poisonous to people, and "
-                     "thorny ones. It does not promise the rest are safe."),
+    "well_behaved": ("By their roots or by heavy seeding. Plants with no "
+                     "record are kept."),
+    "pet_friendly": ("Cats and dogs. Most plants have no record either way, "
+                     "so this does not promise the rest are safe."),
+    # Every plan leaves out what is rated highly poisonous (F410, V5.05).
+    "kid_friendly": ("Thorny plants go too. Every plan leaves out the most "
+                     "poisonous. Most plants have no record either way, so "
+                     "this does not promise the rest are safe."),
+    # F447 (V5.13).
+    "food_producing": ("Plants with fruit, berries or nuts people eat come "
+                       "first. The flowers between them are for the bees, not "
+                       f"for eating. {CHECK_FIRST}"),
 }
 
 #: How full (§4.3, decision Y3): ``(key, density for the main pass)``. The
@@ -116,10 +148,12 @@ def must_have_words(place: str = "") -> list:
     return out
 
 
-def fullness_words(key: str, area_m2: float) -> str:
-    """A How-full choice with its estimate (§4.3): "Fill it now: about 260
-    plants, about $2,300–$4,900"."""
-    est = estimate(area_m2, COVER_TARGETS[key])
+def fullness_words(key: str, ground, food: bool = False) -> str:
+    """A How-full choice with its estimate (§4.3): "Fill it now: about 230
+    plants, about $2,100–$4,100". A plan of berries (``food``) said "up to"
+    until V5.13, when flowers began to fill the ground they leave (F447), and
+    has a price of its own since V5.25 (F551)."""
+    est = estimate(ground, COVER_TARGETS[key], food)
     n = f"about {est['plants']:,} plant{'s' if est['plants'] != 1 else ''}"
     cost = f"about ${est['low']:,}–${est['high']:,}"
     if key == "now":
@@ -129,6 +163,30 @@ def fullness_words(key: str, area_m2: float) -> str:
     share = f"{COVER_TARGETS[key]:.0%}"
     name = "Sparse" if key == "sparse" else "Balanced"
     return f"{name}: {share} covered once grown, {n}"
+
+
+def ceiling_words(key: str, ground) -> str:
+    """What the choice comes to on ground one plan cannot fill (F411, V5.05),
+    or ``""`` on ground it can. The app had promised to fill any yard, at a
+    price for plants no plan would hold. That a bed says where they go is
+    :data:`NOT_DRAWN`'s to say, above (V5.13)."""
+    reach = estimate(ground, COVER_TARGETS[key])["cover"]
+    if COVER_TARGETS[key] - reach < SHORT_BY:
+        return ""
+    return (f"The most one plan holds: about {round(reach, 1):.0%} of this "
+            "ground once grown.")
+
+
+def budget_words(key: str, ground, budget: float | None,
+                 food: bool = False) -> str:
+    """What a budget buys of the choice ticked (F466, V5.13), or ``""`` with
+    none, or one that buys it all: said here, so a plan of eight plants for
+    $100 surprises nobody."""
+    n = plants_for(ground, COVER_TARGETS[key], budget, food)
+    if not n:
+        return ""
+    whole = estimate(ground, COVER_TARGETS[key])["plants"]
+    return f"Your ${budget:,.0f} buys about {n:,} of the {whole:,} plants."
 
 
 def _area_words(m2: float) -> str:
@@ -149,7 +207,7 @@ class GenerateDesignDialog(QDialog):
                  areas: dict | None = None, place: str = "",
                  advanced: bool = False,
                  setting: str = "front", street_side: str = "south",
-                 mulch_rings: bool = False,
+                 mulch_rings: bool = False, fullness: str = "now",
                  parent: QWidget | None = None):
         super().__init__(parent)
         self.setWindowTitle(TITLE)
@@ -165,11 +223,14 @@ class GenerateDesignDialog(QDialog):
         self._match_site_check: QCheckBox | None = None
         self._where: dict = {}
         self._full: dict = {}
+        self._ceiling: dict = {}
+        self._buys: QLabel | None = None
         self._musts: dict = {}
         self._yard: dict = {}
         self._street: QComboBox | None = None
         self._more: dict = {}
         self._mulch_start = bool(mulch_rings)
+        self._full_start = fullness
         self._mulch_check: QCheckBox | None = None
         self.next_step = ""
         self.state = state_for(
@@ -282,12 +343,15 @@ class GenerateDesignDialog(QDialog):
 
     def _build_where(self, layout, has_boundary: bool) -> None:
         beds, yard = self._areas.get("beds", 0), has_boundary
+        rain = self._areas.get("rain_gardens", 0)
         box = QGroupBox("Where should the plants go?")
         col = QVBoxLayout(box)
         group = QButtonGroup(self)
         if beds:
-            n = f"{beds} bed{'s' if beds != 1 else ''}"
-            r = QRadioButton(f"In the beds I drew ({n}, "
+            drawn, n = "beds", f"{beds} bed{'s' if beds != 1 else ''}, "
+            if rain >= beds:                # and no other bed (F508)
+                drawn, n = f"rain garden{'s' if rain != 1 else ''}", ""
+            r = QRadioButton(f"In the {drawn} I drew ({n}"
                              f"{_area_words(self._areas.get('beds_m2', 0))})")
             self._where["beds"] = r
         if yard:
@@ -299,13 +363,48 @@ class GenerateDesignDialog(QDialog):
             group.addButton(r)
             col.addWidget(r)
             r.toggled.connect(self._say_fullness)
+        self._not_drawn = QWidget()
+        self._build_not_drawn(self._not_drawn)
+        col.addWidget(self._not_drawn)
+        if yard:
+            self._where["yard"].toggled.connect(self._say_not_drawn)
         next(iter(self._where.values())).setChecked(True)
+        self._say_not_drawn()
         if len(self._where) == 1:
             # One place to plant: said, not asked.
             only = next(iter(self._where.values()))
             only.setEnabled(False)
             only.setToolTip("Draw a bed to plant only part of your yard.")
         layout.addWidget(box)
+
+    def _build_not_drawn(self, box: QWidget) -> None:
+        """:data:`NOT_DRAWN`, for what this map lacks: the words, then a button
+        for each thing."""
+        rain = self._areas.get("rain_gardens", 0)
+        lacks = [] if self._areas.get("house") else ["house"]
+        if self._areas.get("beds", 0) <= rain:
+            lacks.append("bed beside the rain garden" if rain else "beds")
+        col = QVBoxLayout(box)
+        col.setContentsMargins(24, 0, 0, 0)
+        row = QHBoxLayout()
+        self._draw_first = []
+        for key in lacks:
+            words, label, target = NOT_DRAWN[key]
+            said = QLabel(words)
+            said.setWordWrap(True)
+            col.addWidget(said)
+            b = QPushButton(label)
+            b.setAutoDefault(False)         # Return is still "Plan my yard"
+            b.clicked.connect(lambda _c=False, t=target: self._go(t))
+            row.addWidget(b)
+            self._draw_first.append(b)
+        row.addStretch(1)
+        col.addLayout(row)
+
+    def _say_not_drawn(self, *_args) -> None:
+        """Only of a plan that goes anywhere: beds have their own place."""
+        self._not_drawn.setVisible(bool(self._draw_first)
+                                   and self.where() == "yard")
 
     def _build_yard(self, layout, setting: str, street_side: str) -> None:
         """Front or back (PY-7, Y2): what a beginner can answer, where a
@@ -350,33 +449,62 @@ class GenerateDesignDialog(QDialog):
             group.addButton(r)
             col.addWidget(r)
             self._full[key] = r
-        self._full["now"].setChecked(True)
+            # Under the choice it is said of, while that one is ticked.
+            note = self._ceiling[key] = QLabel()
+            note.setWordWrap(True)
+            note.setIndent(24)
+            col.addWidget(note)
+        # As answered last, remembered with the design like the rest: the back
+        # yard, planned after the front, came out twice as full (V5.13).
+        self._full.get(self._full_start, self._full["now"]).setChecked(True)
         self._full["summers"].setToolTip(
             "Fewer plants now, which fill in as they grow. Mulch the ground "
             "between them meanwhile.")
+        for r in self._full.values():
+            r.toggled.connect(self._say_fullness)
         self._say_fullness()
         layout.addWidget(box)
 
     def _say_fullness(self, *_args) -> None:
         if not self._full:
             return
-        m2 = self.area_m2()
+        ground = self.ground()
         for key, r in self._full.items():
-            r.setText(fullness_words(key, m2))
+            r.setText(fullness_words(key, ground, self.food()))
+            said = r.isChecked() and ceiling_words(key, ground)
+            self._ceiling[key].setText(said or "")
+            self._ceiling[key].setVisible(bool(said))
+        self._say_budget()
+
+    def _say_budget(self, *_args) -> None:
+        if self._buys is None:
+            return
+        key = next((k for k, r in self._full.items() if r.isChecked()), "now")
+        said = budget_words(key, self.ground(), self.budget(), self.food())
+        self._buys.setText(said)
+        self._buys.setVisible(bool(said))
 
     def _build_musts(self, layout, place: str) -> None:
         box = QGroupBox("Anything it must do?")
         col = QVBoxLayout(box)
         offered = {g.key for g in self._goals}
-        for key, words in must_have_words(place):
-            if key not in offered:
-                continue
-            cb = QCheckBox(words)
+        musts = [(k, w) for k, w in must_have_words(place) if k in offered]
+        if any(k in _LEFT_OUT for k, _w in musts):
+            col.addWidget(QLabel(LEAVE_OUT + ":"))
+        boxes = {}
+        for key, words in sorted(musts, key=lambda m: m[0] not in _LEFT_OUT):
+            cb = QCheckBox(_LEFT_OUT.get(key, words))
+            cb.setAccessibleName(words)
             cb.setChecked(key in self._preselected)
             if key in _MUST_TIPS:
                 cb.setToolTip(_MUST_TIPS[key])
             col.addWidget(cb)
-            self._musts[key] = cb
+            boxes[key] = cb
+            if key == FOOD:             # the price above is with it, or without
+                cb.toggled.connect(self._say_fullness)
+        # In the table's order, which is the order the goals are handed on in.
+        self._musts = {k: boxes[k] for k, _w in musts}
+        self._say_fullness()
         layout.addWidget(box)
 
     def _build_budget(self, layout) -> None:
@@ -389,11 +517,16 @@ class GenerateDesignDialog(QDialog):
         self._budget.setSpecialValueText("no limit")  # shown at value 0
         self._budget.setAccessibleName("Budget for plants, optional")
         self._budget.setToolTip(
-            "About how much to spend on plants. The priciest are left out to "
+            "About how much to spend on plants. The plan is made smaller to "
             "fit. Prices are estimates, not quotes.")
         row.addWidget(self._budget)
         row.addStretch(1)
         layout.addLayout(row)
+        self._buys = QLabel()
+        self._buys.setIndent(24)
+        self._buys.setVisible(False)
+        layout.addWidget(self._buys)
+        self._budget.valueChanged.connect(self._say_budget)
         # A ring of mulch round each plant (V3.76, the owner's Q4): off until
         # ticked, remembered with the design.
         self._mulch_check = QCheckBox("A ring of mulch round each plant")
@@ -425,10 +558,8 @@ class GenerateDesignDialog(QDialog):
             "Match to site conditions && terrain")
         self._match_site_check.setChecked(True)
         self._match_site_check.setToolTip(
-            "Place moisture-loving plants in low/wet ground, drought-tolerant "
-            "plants on dry slopes, and shade plants in shade, using the "
-            "terrain around your pin and outline and any existing trees or "
-            "buildings you've marked. Needs elevation data (online).")
+            "Puts plants that like it wet in low ground, dry ones on "
+            "slopes and shade ones in shade. Needs the internet.")
         layout.addWidget(self._match_site_check)
 
     def _build_fauna(self, layout, fauna_options: list) -> None:
@@ -508,7 +639,20 @@ class GenerateDesignDialog(QDialog):
         return float(self._areas.get(
             "beds_m2" if self.where() == "beds" else "yard_m2", 0.0) or 0.0)
 
-    def _fullness(self) -> str:
+    def ground(self):
+        """The ground asked for, as its figures read it (F471, V5.13):
+        ``plan_cover.Ground``, or its m² as drawn where that is not known or
+        nothing of it is open."""
+        found = (self._areas.get("ground") or {}).get(self.where())
+        return found if found and found.open_m2 > 0 else self.area_m2()
+
+    def food(self) -> bool:
+        """Whether *Food for people* is ticked."""
+        box = self._musts.get(FOOD)
+        return box is not None and box.isChecked()
+
+    def fullness(self) -> str:
+        """*How full?* as ticked: a key of :data:`FULLNESS`."""
         for key, r in self._full.items():
             if r.isChecked():
                 return key
@@ -516,12 +660,12 @@ class GenerateDesignDialog(QDialog):
 
     def cover(self) -> float:
         """The cover once grown the plan aims for (PY-4)."""
-        return COVER_TARGETS[self._fullness()]
+        return COVER_TARGETS[self.fullness()]
 
     def density(self) -> str:
         """The main pass's density: 'sparse' | 'balanced' (V1.50)."""
         return dict(FULLNESS + ADVANCED_FULLNESS).get(
-            self._fullness(), "balanced")
+            self.fullness(), "balanced")
 
     def match_site(self) -> bool:
         """Whether to derive wet/dry/shaded micro-zones from the terrain and

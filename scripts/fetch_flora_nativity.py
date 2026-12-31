@@ -318,6 +318,21 @@ def fetch_all(names, *, verbose=True, throttle=None, get_json=None) -> dict:
     return {"results": out, "failed": failed}
 
 
+def merge(results: dict, *, path=OUTPUT_PATH) -> dict:
+    """A few species asked by name, put in among those already there (V5.24,
+    F385). ``--species`` used to write a file that held nothing else, and the
+    next ingest would have read the whole catalogue as unanswered. Each says
+    when it was asked: the file's own date is the archive's."""
+    blob = json.loads(path.read_text(encoding="utf-8"))
+    today = date.today().isoformat()
+    for name, row in results.items():
+        blob["results"][name] = {**row, "asked": f"VASCAN's search, {today}"}
+    blob["results"] = dict(sorted(blob["results"].items()))
+    path.write_text(json.dumps(blob, indent=1, ensure_ascii=False) + "\n",
+                    encoding="utf-8")
+    return blob
+
+
 def write(results: dict, failed: list, *, path=OUTPUT_PATH) -> dict:
     blob = {
         "version": FILE_VERSION,
@@ -590,7 +605,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Asking VASCAN about {len(names)} species. One request each.\n")
     got = fetch_all(names, verbose=not args.quiet)
-    blob = write(got["results"], got["failed"])
+    blob = (merge(got["results"]) if args.species and OUTPUT_PATH.exists()
+            else write(got["results"], got["failed"]))
 
     verdicts: dict = {}
     for row in got["results"].values():

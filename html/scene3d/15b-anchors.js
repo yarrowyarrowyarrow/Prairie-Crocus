@@ -23,9 +23,10 @@
 // Vines and succulents keep their own anchors (22-vines.js, 24-succulents.js).
 // An anchor is {x, y, z, nx, nz, top}: a point in the scene, the way out from
 // the plant there, and `top` when the bloom's top is to be at the point (a
-// stem's tip) and not its middle (a twig in a crown).
+// stem's tip) and not its middle (a twig in a crown). `twig` says the point is
+// the very end of a twig that is drawn, so what grows there starts at it (V4.64).
 
-const _BLOOM_BODY = new Map();       // plant -> where its body was drawn
+let _BLOOM_BODY = new Map();         // plant -> where its body was drawn
 const _TIP_CACHE = new Map();        // geometry uuid -> stem tips, unit frame
 const _CROWN_CACHE = new Map();      // geometry uuid -> crown points, unit frame
 
@@ -105,7 +106,17 @@ function _toScene(points, b, top) {
   return points.map((u) => {
     _bp.set(u.x, u.y, u.z).applyMatrix4(_bm);
     const dx = _bp.x - b.x, dz = _bp.z - b.z, d = Math.hypot(dx, dz) || 1;
-    return { x: _bp.x, y: _bp.y, z: _bp.z, nx: top ? 0 : dx / d, nz: top ? 0 : dz / d, top };
+    const a = { x: _bp.x, y: _bp.y, z: _bp.z, nx: top ? 0 : dx / d, nz: top ? 0 : dz / d, top };
+    // The points the stem was drawn through below its tip, where the body
+    // noted them (V4.41, F363): a flower's stalk leaves the stem on them
+    // (15i-backs.js stalkFrom).
+    if (u.down) {
+      a.down = u.down.map((q) => {
+        _bp.set(q[0], q[1], q[2]).applyMatrix4(_bm);
+        return { x: _bp.x, y: _bp.y, z: _bp.z };
+      });
+    }
+    return a;
   });
 }
 
@@ -124,12 +135,17 @@ function bloomAnchors(p, count, month) {
   const woody = window.vineHostOf && vineHostOf(p);
   if (!woody || !woody.geos.length) return null;
   // A shrub notes its leaves first and its stems second; out of leaf, a flower
-  // is on the twigs.
-  const bare = typeof leafless === 'function' && leafless(p, month);
+  // is on the twigs. A crown whose branch ends are built leaf by leaf
+  // (22d-woodysprays.js) has the same twigs in every month.
+  const twigs = !!(woody.geos[0].userData && woody.geos[0].userData.sprig);
+  const bare = !twigs && typeof leafless === 'function' && leafless(p, month);
   const geos = bare && p.plant_type === 'shrub' && woody.geos.length > 1
     ? [woody.geos[1]] : woody.geos;
   const pts = _crownPoints(geos);
-  return pts.length ? _toScene(pts, woody, false) : null;
+  if (!pts.length) return null;
+  const out = _toScene(pts, woody, false);
+  if (twigs) for (const a of out) a.twig = true;
+  return out;
 }
 
 // How many inflorescences a shrub or tree carries: by the size of its crown,
@@ -149,8 +165,12 @@ function woodyBloomCount(p) {
 // stands for many, the trade V2.88 made inside a cluster: at life size a 4 m
 // saskatoon's flowers were single pixels and the shrub never read as in flower.
 // 1 up to 1.5 m, rising to 2.5 at 6 m and over. An estimate: nothing records
-// how much of a crown its flowers cover.
+// how much of a crown its flowers cover. A crown whose leaves are their own
+// size (22d-woodysprays.js) carries flowers and fruit of theirs: a dogwood's
+// berries were as large as grapes beside them (V4.64).
 function woodyBloomGain(p) {
+  const host = window.vineHostOf && p.plant_type !== 'vine' && vineHostOf(p);
+  if (host && host.geos.length && host.geos[0].userData.sprig) return 1;
   // A vine is seen on its host from the host's distance (V3.67b): at life size
   // a vetch's racemes and a honeysuckle's clusters were specks on a shrub, and
   // at 1.4 a peavine's still were among the leaves it lies over. 1.8, an

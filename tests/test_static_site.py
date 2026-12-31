@@ -1103,6 +1103,18 @@ class TestThePagesClaimTheGroundTheyActuallyCover(unittest.TestCase):
         self.assertIn("stop at the saskatchewan border", flat)
         self.assertIn("boreal or montane ground", flat)
 
+    def test_the_photographs_are_counted_whether_or_not_any_is_missing(self):
+        """Every plant has had one since V5.24 (F545), and "the other 0 show
+        none" is no sentence."""
+        from src.static_site_about import _photographs
+        self.assertEqual(
+            _photographs({"with_photo": 5, "species": 5}),
+            "All 5 species have a photograph I can credit.</strong>")
+        self.assertEqual(
+            _photographs({"with_photo": 3, "species": 5}),
+            "3 of 5 species have a photograph I can credit.</strong> "
+            "The other 2 show none.")
+
 
 class TestNoEmDashReachesAPage(unittest.TestCase):
     """The rule CLAUDE.md said was guarded, and was not (V2.75).

@@ -44,84 +44,95 @@ from __future__ import annotations
 
 from typing import Optional
 
-#: What to say when a swing finds nothing at all (V2.46c).
+#: What to say when a swing finds nothing at all (V2.46c). The viewer says
+#: more in its own window since V4.01 (F318): which insect is nearest, and
+#: which way (``netMissText``, html/scene3d/20-walker.js).
 MISS_HINT = (
-    "Nothing in reach — walk right up to a creature until a ring appears "
-    "round it, then swing.")
+    "No insect within 5 m. Walk toward one until a ring appears round it, "
+    "then swing.")
 
 #: The three verbs, and the attribute each button hangs off ``win``.
 _TOOLS = (
     ("plant", "_plant_btn", "🌱 Plant",
-     "Click the ground to plant the species selected in the Plants panel — "
+     "Click the ground to put in the plant chosen in the Plants panel, "
      "at the year on the slider, so it grows in from nursery stock."),
     ("pull", "_pull_btn", "✖ Remove",
-     "Click a plant to take it out — and see what loses support."),
+     "Click a plant to take it out, and see what loses support."),
     ("net", "_net_btn", "🥅 Net",
-     "Walk up to a creature until a ring appears round it, then click "
-     "anywhere to swing. Recorded in your field guide, then released — "
+     "Walk within 5 m of an insect until a ring appears round it, then "
+     "click anywhere to swing. Kept in your 📓 field journal, then released: "
      "caught counts for more than seen."),
 )
 
 
-def build_tools(win):
-    """The edit row for :class:`~src.scene3d_window.Scene3DWindow`.
+#: The Walk door's first tool, the one on when no verb is (V4.03).
+LOOK_CLOSER = (
+    "🔍 Look closer",
+    "Click a plant or an animal to read about it: what it is, what it is "
+    "recorded as food for and what it is recorded eating")
+
+
+def build_walk_tools(win) -> list:
+    """The Walk door's tools (V4.03, F327): *Look closer*, then the three
+    verbs, as one choice, and the line that says what the chosen one does.
 
     Built here rather than in the window for the reason every flow module
-    exists: the window stays a layout, and one file owns this whole feature —
-    the buttons, the mode, the bridge and the handlers — so none of them can be
-    changed without the others being visible.
+    exists: one file owns this whole feature — the buttons, the mode, the
+    bridge and the handlers. Until V4.03 they were Advanced tools' *Edit:*
+    row, and clicking the active verb again was the way back to looking; now
+    *Look closer* is that way, and it is on whenever no verb is.
     """
-    from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton
+    from PyQt6.QtWidgets import QButtonGroup, QLabel, QPushButton
 
-    bar = QHBoxLayout()
-    lab = QLabel("Edit:")
-    lab.setStyleSheet("color: #90a4ae; font-size: 12px;")
-    bar.addWidget(lab)
+    group = QButtonGroup(win)
+    group.setExclusive(True)
+    look = QPushButton(LOOK_CLOSER[0])
+    look.setCheckable(True)
+    look.setToolTip(LOOK_CLOSER[1])
+    look.clicked.connect(lambda _c=False: clear_mode(win))
+    group.addButton(look)
+    win._look_btn = look
+    widgets = [look]
     for mode, attr, text, tip in _TOOLS:
         btn = QPushButton(text)
         btn.setCheckable(True)
         btn.setToolTip(tip)
         btn.clicked.connect(lambda _c=False, m=mode: set_mode(win, m))
+        group.addButton(btn)
         setattr(win, attr, btn)
-        bar.addWidget(btn)
-    # Hidden until he is actually walking — see set_walking.
-    win._net_btn.setVisible(False)
+        widgets.append(btn)
+    look.setChecked(True)
     win._edit_hint = QLabel("")
     win._edit_hint.setStyleSheet("color: #cfe8d2; font-size: 12px;")
-    bar.addWidget(win._edit_hint)
-    bar.addStretch(1)
-    return bar
+    return widgets
 
 
 def set_walking(win, on: bool) -> None:
-    """Show the net only while he is out there to hold it (V2.46d).
+    """Leaving the walk puts every verb down (V4.03).
 
-        *"The buttons for the human character should only be visible when you
-        enter that character mode."*
-
-    Right, and it was worse than clutter: the net is the WALKER's tool — it has
-    a hand, an arm and a 3 m reach — so out of walk mode the button was offering
-    a verb that could not work the way its own tooltip described. Plant and
-    Remove stay visible, because clicking the ground from the overview is a
-    perfectly good way to place a plant and has nothing to do with the avatar.
+    V2.46d showed the net only while the walker was out there to hold it, and
+    kept Plant and Remove in the overview, reasoning that clicking the ground
+    from above is a good way to place a plant. Since V4.03 all three are the
+    Walk door's (the owner's YD12: *"walking as a person (this can include the
+    planting/removing plants, catching creatures…)"*), so their row shows only
+    while walking, and a trowel left out would plant on the next click in
+    Look: leaving the walk clears it.
     """
-    btn = getattr(win, "_net_btn", None)
-    if btn is None:
-        return
-    btn.setVisible(bool(on))
-    if not on and btn.isChecked():
-        btn.setChecked(False)
-        set_mode(win, "net")          # clears it, since the button is now off
+    if not on:
+        clear_mode(win)
 
 
 def set_mode(win, mode: str) -> None:
-    """Turn one verb on and the other two off (click again to turn it off).
+    """Turn one verb on and the other two off.
 
-    Checkable buttons in a plain row are not a QButtonGroup, so the exclusivity
-    is explicit — and clicking the *active* verb clears it, which is what makes
-    it possible to get back to plain looking without a fourth button.
+    Since V4.03 the verbs and *Look closer* are one ``QButtonGroup``, so
+    clicking the active verb leaves it on and *Look closer* is the way back to
+    looking. A window without the group (a test's stand-in) still clears a
+    verb whose button is off.
     """
     want = mode if getattr(win, _button_attr(mode)).isChecked() else ""
+    if not want and getattr(win, "_look_btn", None) is not None:
+        win._look_btn.setChecked(True)
     for m, attr, _t, _tip in _TOOLS:
         getattr(win, attr).setChecked(m == want)
     hint = ""
@@ -131,9 +142,23 @@ def set_mode(win, mode: str) -> None:
         hint = "Click a plant to remove it."
     elif want == "net":
         hint = "Walk up to a creature until a ring appears, then swing."
-    win._edit_hint.setText(hint)
     pick = win._current_plant_pick() if want == "plant" else None
     win.viewer.set_edit_mode(want, pick)
+    _hint(win, hint)        # after it: the mode's own words take the same place
+
+
+def _hint(win, words: str) -> None:
+    """What the chosen tool does, in the line beside the tools. Beside the map
+    there is no room for one, and the picture says it (F518, V5.20): the row
+    had been measured while the line was empty, and its words then squeezed
+    the tools until theirs were cut."""
+    win._edit_hint.setText(words)
+    doors = getattr(win, "doors", None)
+    if doors is None:
+        return
+    doors.fit()
+    if words and not doors.has_room_for(win._edit_hint):
+        _say(win, words)
 
 
 def _plant_hint(win) -> str:
@@ -141,7 +166,7 @@ def _plant_hint(win) -> str:
     in (V2.44), and since V3.44 the window opens on the fifth summer."""
     pick = win._current_plant_pick()
     if not pick:
-        return "Pick a species in the Plants panel first."
+        return "Choose a plant in the Plants panel first."
     from src.scene3d_stops import when_words
     year = int(win._year.value())
     when = f" in the {when_words(year).lower()}" if year > 0 else ""
@@ -152,19 +177,23 @@ def refresh_hint(win) -> None:
     """The year moved while the trowel was out: say when it plants now."""
     btn = getattr(win, "_plant_btn", None)
     if btn is not None and btn.isChecked():
-        win._edit_hint.setText(_plant_hint(win))
+        _hint(win, _plant_hint(win))
 
 
 def clear_mode(win) -> None:
-    """Put every verb down (V3.44): the Advanced tools switch is hiding these
-    buttons, and a trowel left out would plant on the next click."""
+    """Put every verb down and *Look closer* up (V3.44; V4.03): the walk is
+    being left, and a trowel left out would plant on the next click."""
+    # A plant Plant one put on the trowel goes down with it (V4.09, F335).
+    win._trowel_pick = None
+    look = getattr(win, "_look_btn", None)
+    if look is not None:
+        look.setChecked(True)         # the group puts the verbs down
     for _m, attr, _t, _tip in _TOOLS:
         btn = getattr(win, attr, None)
         if btn is not None and btn.isChecked():
             btn.setChecked(False)
-    hint = getattr(win, "_edit_hint", None)
-    if hint is not None:
-        hint.setText("")
+    if getattr(win, "_edit_hint", None) is not None:
+        _hint(win, "")
     win.viewer.set_edit_mode("", None)
 
 
@@ -195,6 +224,43 @@ def connect_bridge(win) -> bool:
         lambda kind, key: on_inspected(win, kind, key))
     bridge.species_caught.connect(lambda name: on_caught(win, name))
     bridge.out_of_reach.connect(lambda name: on_out_of_reach(win, name))
+    bridge.plant_chosen.connect(lambda pid: on_plant_chosen(win, pid))
+    return True
+
+
+def on_plant_chosen(win, plant_id: int, *, get_plant=None) -> bool:
+    """*Plant one* beside a native that would feed a creature in a month
+    with nothing here for it (V4.09, F335; the drawer and the tour's empty
+    month): that plant on the trowel, and the window in Walk with 🌱 Plant
+    on, since the trowel is the Walk door's (V4.03). It stays on the trowel
+    until the trowel goes down (:func:`clear_mode`), then the Plants panel's
+    choice is the trowel's again.
+
+    Only a native by the design's rule is put there, whatever the page
+    sends: the page offers nothing else, and the window does not take its
+    word for it. False when nothing changed."""
+    if get_plant is None:
+        from src.db.plants import get_plant                 # noqa: PLC0415
+    try:
+        pid = int(plant_id)
+        row = get_plant(pid) or {}
+    except (TypeError, ValueError):
+        return False
+    name = (row.get("common_name") or "").strip()
+    if not row or not name:
+        return False
+    from src import design_native                            # noqa: PLC0415
+    if not design_native.rule(win._site_config())(row):
+        _say(win, f"{name} is not {design_native.words(win._site_config())}, "
+                  f"so it is not offered here.")
+        return False
+    from src import scene3d_doors_flow                       # noqa: PLC0415
+    from src.scene3d_doors import WALK                       # noqa: PLC0415
+    scene3d_doors_flow.enter(win, WALK)
+    win._trowel_pick = {"plant_id": pid, "common_name": name}
+    win._plant_btn.setChecked(True)
+    set_mode(win, "plant")
+    _say(win, f"Click the ground to plant {name}.")
     return True
 
 
@@ -206,16 +272,20 @@ def on_out_of_reach(win, name: str):
     that silently does nothing is indistinguishable from a broken button, and
     that was half of *"catching the bugs is impossible"*.
     """
-    _say(win, f"{name} is out of reach — walk closer and swing again."
-         if name else MISS_HINT)
+    # The viewer has said it already, in its own window and with more to say
+    # (which insect is nearest, and which way): this is the main window's copy.
+    _say(win, f"{name} is out of reach. Walk closer and swing again."
+         if name else MISS_HINT, in_view=False)
 
 
 def scene_center(win) -> Optional[tuple]:
     """The (lat, lng) the viewer's scene metres are measured from.
 
-    ``Scene3DWindow`` stashes ``build_scene``'s origin as ``_last_origin`` on
-    every push. Without one there is no way to turn a click into a place, and
-    every verb below declines rather than guessing.
+    Both 3D windows stash ``build_scene``'s origin as ``_last_origin`` on
+    every push. The wild landscapes' went by the place it was opened with until
+    V5.13 (F515): a plant went down beside the spot that was pressed, and on
+    another day 5.5 km from it. Without one there is no way to turn a click
+    into a place, and every verb below declines rather than guessing.
     """
     o = getattr(win, "_last_origin", None) or {}
     try:
@@ -224,13 +294,20 @@ def scene_center(win) -> Optional[tuple]:
         return None
 
 
-def _say(win, text: str) -> None:
-    """Put a line where the user is looking.
+def _say(win, text: str, *, in_view: bool = True) -> None:
+    """Put a line where the user is looking: in the 3D window, where the
+    mode's hint is (V4.01, F318), and in the main window's status bar, the
+    surface every other design edit reports through.
 
-    The 3D window has no consequence row of its own, so this uses the main
-    window's status bar — the surface every other design edit already reports
-    through.
+    Until V4.01 it went only to the status bar, behind the 3D window, so a
+    catch, a miss or a planting said nothing anyone could see: *"Not catching
+    anything feelings bad and like something is broken."*
     """
+    if in_view:
+        try:
+            win.viewer.say(text)
+        except Exception:      # noqa: BLE001
+            pass
     try:
         win._main.statusBar().showMessage(text, 6000)
     except Exception:      # noqa: BLE001
@@ -250,7 +327,7 @@ def on_plant_requested(win, x: float, y: float,
     pick = win._current_plant_pick()
     pid = int(plant_id or 0) or int((pick or {}).get("plant_id") or 0)
     if center is None or not pid:
-        _say(win, "Pick a species to plant first.")
+        _say(win, "Choose a plant in the Plants panel first.")
         return
     name = common_name or (pick or {}).get("common_name") or "plant"
     lat, lng = offset_latlng(center[0], center[1], float(x), float(y))
@@ -270,7 +347,7 @@ def on_plant_requested(win, x: float, y: float,
         pid, name, lat, lng, placement_group_id=group_id,
         # The year on the slider is when this went in the ground, so it grows
         # from nursery stock rather than appearing as mature as its neighbours
-        # (V2.44, src/scene3d.effective_age).
+        # (V2.44, src/scene3d.first_summer).
         planted_year=int(win._year.value()))
     _resync(win, main)
     _say(win, plant_consequence(record))
@@ -288,7 +365,7 @@ def on_pull_requested(win, x: float, y: float):
     main = win._main
     target = nearest_plant(main._project, center, float(x), float(y))
     if target is None:
-        _say(win, "Nothing there to remove — click closer to a plant.")
+        _say(win, "Nothing there to remove. Click closer to a plant.")
         return
     # The verdict is computed BEFORE the removal: pull_plant_impact simulates
     # the pull itself and returns nothing for a plant already gone.
@@ -327,6 +404,7 @@ def on_inspected(win, kind: str, key: str):
     if kind == "fauna":
         progress.record_seen(progress.FAUNA, key,
                              how=progress.HOW_INSPECTED, where="design")
+        _journal(win)
         return
     try:
         _record_seen_plant(int(key), how=progress.HOW_INSPECTED)
@@ -342,8 +420,15 @@ def on_caught(win, name: str):
                                      how=progress.HOW_CAUGHT, where="design")
     except Exception:      # noqa: BLE001
         return
-    _say(win, f"Caught {name} — new to your field guide! Released."
+    _journal(win)
+    _say(win, f"Caught {name}: new in your 📓 field journal! Released."
          if fresh else f"Caught {name} and let it go.")
+
+
+def _journal(win) -> None:
+    """The open field journal shows what was just written (V4.13)."""
+    from src import scene3d_journal_flow
+    scene3d_journal_flow.refresh(win)
 
 
 # ── Shared tail ──────────────────────────────────────────────────────────────
@@ -377,9 +462,9 @@ def _resync(win, main) -> None:
         except Exception:      # noqa: BLE001
             pass
     try:
-        win._push_scene()
-        # Pushed already: the rebuild the edit queued would be a second one.
-        from src import follow_design
+        # Asked for already: the rebuild the edit queued would be a second one.
+        from src import follow_design, scene3d_make_flow
+        scene3d_make_flow.changed(win)
         follow_design.settled(win)
     except Exception:      # noqa: BLE001
         pass

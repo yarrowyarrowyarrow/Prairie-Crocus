@@ -76,7 +76,7 @@ class TheStepsNameRealControls(unittest.TestCase):
     # so the test passed while step 2 named a button that was gone. A bed is
     # drawn from Placement › Yard › Bed, held below by the yard's own table.
     CONTROLS = ("Click my yard on the map", "Draw on the map",
-                "Plan my yard", "Try another", "Export PDF",
+                "Plan my yard", "Try another", "Print the plan (PDF)",
                 "Where This &Data Came From", "Send &Feedback",
                 "&Start Screen",
                 # V3.42: the guide sent people to "Learn about native

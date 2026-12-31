@@ -242,3 +242,61 @@ a tree is planted under it.
 | 8 | *"I'd like the shade to reflect on the map as well the trees and shrubs and structures we are adding (I believe they already do a good job in the 3D view so this should not be difficult."* | 🐞 + 🕳 | **F293**, D6. The map counts planted woody plants from 2 m, fully grown; never objects (the catalogue gives them no height); and the shade on screen is not redrawn after placing a plant, object or line. |
 | 9 | *"The fire pit has turned into a shed for some reason, this needs to be added to the 3D work."* | 🐞 | **F288.** Not reproduced: the real viewer draws a fire pit as stones, ash and logs. Likeliest: the placeholder box for an object whose model has not loaded, a 2 × 2 m box in the Building's brown. Needs the design or a screenshot. |
 | 10 | *"Lastly I think the emojis are useful in the context on the yard tab as it helps catch the eye what you are looking for, lets fill in the gaps for the ones without emojis."* | 🕳 | **F292**, D7. 21 of the 31 kinds (every area and line) have none; a proposed set is in the plan. |
+
+## 2026-12 — an outside review of the 3D view and the UI
+
+The owner passed on a written specification, *"Prairie Crocus: 3D Viewport &
+Application UI/UX Polish Specification"*, five sections and about forty asks.
+It is kept **word for word** in
+[`feedback/2026-12-11-3d-and-ui-polish-spec.txt`](feedback/2026-12-11-3d-and-ui-polish-spec.txt);
+too long to quote here, so this table gives each section its verdict and
+[the plan](plans/V3.98-the-3d-polish-review.md) goes ask by ask.
+
+**The shape of this round:** about a third already existed, some under another
+name (ACES tone mapping, the sky and ground light of V3.53, instancing, the bee's
+E/Q/F keys, a 3D button on the plan bar, the map on canvas). Several asks run
+against decisions already taken (D3's plain ground past the lot, V3.84's 30
+frames a second, D7's detail nouns, drawn sizes being true sizes). What is left
+agrees with what the V3.43 review and the testers found: the window's controls
+take three rows, the camera cuts, the walker walks through fences.
+
+| # | Section | Verdict | Where it went |
+|---|---|---|---|
+| 1 | Look and light: ground past the lot, tone mapping, sky, shadows, snow, assets, markers, plant variation, growth between years | ◐ mostly built; three agreed; cascaded shadows and ±15 % size declined | **F311**, **F312**, **F313**; F118 and F266 extended; the light waits on the owner's D6 |
+| 2 | Camera and modes: presets, eased moves, Reset on R, spawn and collision, key map, tours | 🕳 eased moves and fences missing; most presets and keys exist | **F309**, **F310** |
+| 3 | The window's controls: one header, summary pill, drawer, labels, dark panels, slider marks | 🕳 agreed: three rows of controls, a summary across the picture, labels that pile up | **F308**, **F314**, **F315** |
+| 4 | The rest of the app: white flash, copy, inspector, 3D button, 60 fps, detail presets, Leaflet | ◐ 3D button and canvas map exist; 60 fps and four presets declined (V3.84, D7) | **F316** (look first) |
+
+
+## 2026-12 — the owner, after many sessions with the 3D preview
+
+The owner's own notes from using the 3D preview, kept **word for word** in
+[`feedback/2026-12-12-owner-3d-notes.txt`](feedback/2026-12-12-owner-3d-notes.txt), with the
+ask: "look at it from a beginners mind perspective and come up with some creative solutions for
+integration. The current state of the 3d is like a demo and I want to work toward a final
+product." [The plan](plans/V3.100-from-a-demo-to-a-place.md) walks the preview as a newcomer
+meets it, with screenshots, and goes note by note; this table is the short form.
+
+**The shape of this round:** most of the notes have a cause that can be pointed at in the code.
+The bee starts at the stage's centre, which is in the neighbour's yard; nothing in its flight
+checks a building; the tour moves the month on a 4-second timer; the net's miss is said in the
+main window, behind the 3D one; the creatures' routes ignore what is in flower. And the parts the
+owner calls exciting (Fly as a bee, the tour, the net) are behind Advanced tools, so a newcomer
+never meets them. The plan's answer is one design: three doors, Look, Walk and Fly, each showing
+only what it needs.
+
+| # | Note | Verdict | Where it went |
+|---|---|---|---|
+| 1 | Too many buttons; split by use: view beside the map, walk, fly | 🕳 27 controls with Advanced on | **F327** (absorbs F308) |
+| 2 | Fly as a bee: through buildings, starts in the neighbour's yard | 🕳 both, causes found | **F317** |
+| 3 | Plants more realistic, from images the owner picks | ◐ read off photographs since V3.48, none picked by the owner | **F268**, YD8 |
+| 4 | The walker more human and part of the garden | 🕳 | **F328** |
+| 5 | Catching too hard; nearest insect in 5 m; a real net | ◐ 3 m, birds too, the miss said out of sight | **F318**, **F329** |
+| 6 | Tour the year: all the plants, say when none, only its months | 🕳 a fixed 4 s a month | **F319** |
+| 7 | Click a month for what is in bloom and in flight | 🕳 | **F322** |
+| 8 | The year and season sliders emphasise the wrong part; growth rates doubtful | 🕳 equal steps; no source for growth | **F324**, **F325**, **F326** |
+| 9 | Bugs fly arbitrarily; the lines are not useful | 🕳 routes ignore bloom | **F323** |
+| 10 | "More about this plant" first and useful; drop AB and SK | ✋ V3.39's order, on the owner's word then | **F320** |
+| 11 | Houses closer to reality, small and not intrusive | ✋ D3 | **F331**, YD4 |
+| 12 | Show its plants clutters; a hover list instead | 🕳 74 labels in the example | **F321** |
+| 13 | The example yard: door, windows, spigot, eavestroughs | ◐ drawable since V3.76, none placed | **F330** |

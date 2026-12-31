@@ -41,31 +41,29 @@ from typing import Callable, Optional
 # see the module docstring on why fertility advice is mostly wrong here.
 _TEXTURE_ADVICE = {
     "Clay": ("heavy clay",
-             "Holds water and compacts hard. Loosen the top 20–30 cm with a "
-             "fork — lever, don't turn the soil over — and plant when it "
-             "crumbles rather than smears. Avoid working it wet.",
+             "Holds water and packs hard. Loosen the top 20–30 cm with a fork, "
+             "without turning it over, on a day it crumbles and doesn't "
+             "smear.",
              ("dry_out", "deep_loosen")),
     "Silty clay": ("heavy clay", None, ("dry_out", "deep_loosen")),
     "Sandy clay": ("clay", None, ("deep_loosen",)),
     "Clay loam": ("clay loam",
-                  "Good structure once loosened. Fork the top 15–20 cm where "
-                  "it's been driven or walked on; otherwise leave it be.",
+                  "Fork the top 15–20 cm where it has been driven or walked "
+                  "on. Leave the rest.",
                   ("deep_loosen",)),
     "Silty clay loam": ("clay loam", None, ("deep_loosen",)),
     "Sandy clay loam": ("sandy clay loam", None, ()),
     "Loam": ("loam",
-             "The easy case. Loosen only where it's compacted; no amendment "
-             "needed for natives.", ()),
+             "The easy case: it needs nothing added.", ()),
     "Silt loam": ("silt loam", None, ()),
     "Silt": ("silt",
-             "Packs down and crusts on top after rain. Loosen only where it's "
-             "compacted, and keep the surface mulched so it never bakes hard.",
+             "Packs down and crusts after rain. Loosen it where it is packed "
+             "hard, and keep it mulched.",
              ("crust",)),
     "Sandy loam": ("sandy loam", None, ("drought",)),
     "Loamy sand": ("sandy",
-                   "Drains fast and dries out fast. Do NOT dig in compost to "
-                   "'improve' it — choose drought-tolerant natives instead and "
-                   "mulch the surface to slow evaporation.", ("drought",)),
+                   "Drains and dries out fast. Choose plants that take dry "
+                   "ground, and mulch the surface.", ("drought",)),
     "Sand": ("sand", None, ("drought",)),
 }
 
@@ -81,8 +79,7 @@ _BORROWS_ADVICE = {
 
 _TEXTURE_FALLBACK = (
     "",
-    "Do the jar test below before deciding anything — texture is the single "
-    "fact that changes the prep.",
+    "Do the jar test first: it says how to loosen your soil.",
     (),
 )
 
@@ -96,33 +93,29 @@ LAWN_METHODS = (
     {
         "key": "sheet",
         "title": "Sheet mulch (smother)",
-        "detail": "Mow low, water, overlap plain cardboard with no tape or "
-                  "glossy print, and top with 8–10 cm of wood chip. Cut "
-                  "planting holes straight through it.",
+        "detail": "Mow low, water, and overlap plain cardboard with no tape "
+                  "or glossy print. Top it with 8–10 cm of wood chip. Plant "
+                  "through holes cut in it.",
         "timing": "Lay in fall to plant the next spring, or allow 3–6 months",
-        "why": "Keeps the soil structure and the fungal network intact, and "
-               "the sod feeds the bed as it breaks down. The best result for "
-               "the least work — if you can wait.",
+        "why": "The best result for the least work, if you can wait.",
     },
     {
         "key": "sod_cut",
         "title": "Cut and lift the sod",
         "detail": "Rent a sod cutter, or slice and roll by hand. Compost the "
-                  "turf face-down somewhere out of the way.",
+                  "turf face-down.",
         "timing": "Plant the same week",
-        "why": "The fast route when you want to plant now. Costs you the "
-               "topsoil that leaves with the sod, and exposes the weed seed "
-               "bank, so expect a weedier first year.",
+        "why": "The fast way. Some topsoil goes with the sod, and the first "
+               "year is weedier.",
     },
     {
         "key": "solarize",
         "title": "Solarise",
-        "detail": "Clear plastic pinned tight over mown, watered turf through "
-                  "the hottest part of summer.",
-        "timing": "6–10 weeks of real summer heat",
-        "why": "Only worth it for tough perennial weeds like quackgrass. It "
-               "cooks soil life along with the weeds, so it is the last "
-               "choice, not the first.",
+        "detail": "Pin clear plastic tight over mown, watered turf in the "
+                  "hottest part of summer.",
+        "timing": "6–10 weeks of summer heat",
+        "why": "Only for tough weeds like quackgrass: it kills the life in "
+               "the soil too.",
     },
 )
 
@@ -150,6 +143,8 @@ class SitePrep:
     lawn_line: str = ""
     mulch_m3_low: float = 0.0
     mulch_m3_high: float = 0.0
+    #: The gravel and the road crush to buy, in words; "" with none (V5.22).
+    gravel_line: str = ""
     caveats: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -258,11 +253,45 @@ def ph_mismatches(placed_plants: list, ph: Optional[float],
 
 # ── The sheet ────────────────────────────────────────────────────────────────
 
+def _path_step(surface: str, deep: float, m2: float, what: str) -> PrepStep:
+    """Laying a path of gravel or of wood chips, or a patio of gravel, before
+    the beds (V5.22); ``what`` says which."""
+    from src import loose_ground as lg
+    much = {material: lg.cubic_words(some) for material, some in
+            lg.path_cubic(surface, deep, m2).items()}
+    if surface == lg.WOOD_CHIPS:
+        title = f"Lay the wood-chip {what}"
+        detail = (f"Overlap plain cardboard on the ground over {m2:.0f} m² and "
+                  f"put {deep:g} cm of wood chip on it, roughly "
+                  f"{much[lg.WOOD_CHIPS]}. There is nothing to dig.  It breaks "
+                  "down: top it up every year or two.")
+    elif lg.ROAD_CRUSH not in much:
+        title = f"Lay the gravel {what}"
+        detail = (f"Rake {deep:g} cm of gravel level over {m2:.0f} m², roughly "
+                  f"{much[lg.GRAVEL]}, on firm ground.")
+    else:
+        title = f"Lay the gravel {what}"
+        detail = (f"Dig out {deep:g} cm over {m2:.0f} m². Spread "
+                  f"{deep - lg.TOP_CM:g} cm of road crush, roughly "
+                  f"{much[lg.ROAD_CRUSH]}, a layer at a time, damp each and "
+                  f"tamp it hard. Rake {lg.TOP_CM:g} cm of gravel level on it, "
+                  f"roughly {much[lg.GRAVEL]}.  An edge of stone, steel or "
+                  "wood keeps it out of the beds.")
+    return PrepStep(order=0, title=title, detail=detail,
+                    when="Before the beds, so that nothing heavy crosses them "
+                         "afterwards", basis="measured")
+
+
 def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
                     bed_area_m2: float = 0.0,
                     lawn_summary: Optional[dict] = None,
-                    get_plant: Optional[Callable] = None) -> SitePrep:
-    """Assemble the do-this-first sheet for a site and its design."""
+                    get_plant: Optional[Callable] = None,
+                    ground=None) -> SitePrep:
+    """Assemble the do-this-first sheet for a site and its design. ``ground``
+    is what its paths and beds are covered with (``loose_ground.of``, V5.22):
+    the amounts here are then the ones that are priced, wood chips for the beds
+    under them and gravel for the others; without it every bed is mulched with
+    wood chips."""
     sc = site_config or {}
     basis = _soil_basis(sc)
     texture = _texture_of(sc)
@@ -291,6 +320,14 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
                           else "not known yet")
 
     order = 1
+    paths = [_path_step(*path) for path in ground.paths] if ground else []
+
+    def lay_the_paths() -> None:
+        nonlocal order
+        while paths:
+            step = paths.pop(0)
+            step.order, order = order, order + 1
+            prep.steps.append(step)
 
     # 1. Removing what's there. This is the step that actually converts lawn to
     #    habitat, so it leads (P8).
@@ -306,8 +343,8 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
         prep.lawn_line = "Nothing to clear: the beds are bare ground"
         prep.steps.append(PrepStep(
             order=order, title="Nothing to clear first",
-            detail="Your beds are on bare ground, so there is no sod to take "
-                   "off. Pull any weeds that have come up before you plant.",
+            detail="Your beds are on bare ground. Pull any weeds before you "
+                   "plant.",
             basis="general"))
         order += 1
     elif lawn_m2 > 0 or converted_m2 > 0 or bed_area_m2 > 0:
@@ -316,33 +353,33 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
             if area > 0 else "Area not measured yet")
         for method in LAWN_METHODS:
             prep.steps.append(PrepStep(
-                order=order, title=f"Clear the ground — {method['title']}",
+                order=order, title=f"Clear the ground: {method['title'].lower()}",
                 detail=f"{method['detail']}  {method['why']}",
                 when=method["timing"], basis="general"))
             order += 1
     else:
+        lay_the_paths()                  # with no bed, they are the work there is
         prep.steps.append(PrepStep(
             order=order,
-            title="Decide how the existing cover comes off",
+            title="Clear what is growing there now",
             # The lawn and its conversion zones are drawn from Placement ›
             # Yard (V3.72; Draw › Shape from V3.07); this pointed at Site →
             # Features, which holds buildings and trees (V3.19, QF-11, R24).
             detail="Draw your beds on the map first, from Placement › Yard, "
-                   "and say whether each is on lawn now: this sheet will size "
-                   "the job. The three methods are sheet mulch, cutting the "
-                   "sod, and solarising.",
+                   "and say whether each is on lawn now. This page then says "
+                   "how much there is to clear.",
             basis="general"))
         order += 1
+
+    lay_the_paths()          # while a wheelbarrow may still go anywhere (V5.22)
 
     # 2. Structure, not fertility — the sheet's contrarian core.
     prep.steps.append(PrepStep(
         order=order,
-        title="Loosen compaction — but do NOT enrich",
-        detail=(f"{advice}  The instinct to dig in compost and topsoil comes "
-                f"from vegetable growing and works against a native planting: "
-                f"a fertility spike favours the weeds that outcompete young "
-                f"natives, and these species are adapted to the soil you "
-                f"already have. Compaction is the real enemy, not poverty."),
+        title="Loosen the soil, but don't feed it",
+        detail=(f"{advice}  Don't add compost or topsoil: it helps the weeds "
+                "more than the plants. Just loosen any ground that is packed "
+                "hard."),
         when="Right before planting, when the soil is moist but not wet",
         basis="regional" if texture and basis != "measured" else
               ("measured" if texture else "general")))
@@ -350,47 +387,64 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
 
     if "drought" in (flags or ()):
         prep.steps.append(PrepStep(
-            order=order, title="Sandy ground — choose, don't amend",
-            detail="Adding organic matter to sand is a treadmill; it burns off "
-                   "in a season or two. Lean on drought-tolerant natives and "
-                   "surface mulch instead, and water deeply through the first "
-                   "summer only.",
+            order=order, title="Sandy ground: water deeply in the first summer",
+            detail="Compost dug into sand is gone in a season or two. Plants "
+                   "that take dry ground, and mulch, do more.",
             basis="general"))
         order += 1
     if "dry_out" in (flags or ()):
         prep.steps.append(PrepStep(
-            order=order, title="Never work heavy clay wet",
-            detail="Squeeze a handful: if it ribbons and smears, wait. Working "
-                   "clay wet destroys its structure for years, and no amount "
-                   "of amendment undoes it.",
-            when="Test on the day, every day you plan to dig",
+            order=order, title="Never dig heavy clay wet",
+            detail="Squeeze a handful. If it smears, wait: digging it wet "
+                   "spoils it for years.",
+            when="Every day you plan to dig",
             basis="general"))
         order += 1
 
     # 3. Mulch — the one material worth buying, sized as a range.
+    from src import loose_ground                                # noqa: PLC0415
+    if ground is not None:
+        area = ground.chips_m2 if ground.chips_m2 >= 0.05 else 0.0
+    lo, hi = loose_ground.cover_cubic(area)
+    chips = ground.of(loose_ground.WOOD_CHIPS) if ground else (lo, hi)
+    prep.mulch_m3_low, prep.mulch_m3_high = (round(v, 1) for v in chips)
     if area > 0:
-        lo = area * MULCH_DEPTH_CM[0] / 100.0
-        hi = area * MULCH_DEPTH_CM[1] / 100.0
-        prep.mulch_m3_low, prep.mulch_m3_high = round(lo, 1), round(hi, 1)
         prep.steps.append(PrepStep(
             order=order, title="Mulch the surface after planting",
             detail=(f"{MULCH_DEPTH_CM[0]}–{MULCH_DEPTH_CM[1]} cm of wood chip "
-                    f"over {area:.0f} m² — roughly {lo:.1f}–{hi:.1f} m³. Keep "
-                    f"it off the stems. Arborist chip is usually free for the "
-                    f"asking; skip dyed bark and landscape fabric, which stops "
-                    f"the self-seeding this design depends on."),
-            when="Immediately after planting, then top up every 2–3 years",
+                    f"over {area:.0f} m², roughly {lo:.1f}–{hi:.1f} m³. Keep "
+                    f"it off the stems. Tree services often give chips away. "
+                    f"Don't use dyed bark or landscape fabric."),
+            when="Right after planting, then top up every 2–3 years",
             basis="measured"))
         order += 1
+    if ground is not None and ground.gravel_m2 >= 0.05:
+        much = loose_ground.cubic_words(
+            loose_ground.cover_cubic(ground.gravel_m2))
+        prep.steps.append(PrepStep(
+            order=order, title="Spread the gravel after planting",
+            detail=(f"{MULCH_DEPTH_CM[0]}–{MULCH_DEPTH_CM[1]} cm of gravel over "
+                    f"{ground.gravel_m2:.0f} m², roughly {much}, around the "
+                    "plants and off their stems.  It suits dry, sunny ground, "
+                    "and is hard to take out again. Under trees and in shade, "
+                    "wood chips do better."),
+            when="Right after planting. Rake it clean of leaves each spring",
+            basis="measured"))
+        order += 1
+    if ground is not None:
+        prep.gravel_line = " and ".join(
+            f"{loose_ground.cubic_words(ground.of(material))} of {words}"
+            for material, words in ((loose_ground.GRAVEL, "gravel"),
+                                    (loose_ground.ROAD_CRUSH, "road crush"))
+            if ground.of(material)[1] > 0)
 
     # 4. Ground-nesting bees need bare ground — the step every mulch guide
     #    forgets, and the app has the data to know it matters here.
     prep.steps.append(PrepStep(
         order=order, title="Leave some ground bare",
-        detail="About 70% of native bees nest in bare, undisturbed soil. Leave "
-               "a sunny, unmulched patch — even a square metre on a south-facing "
-               "edge — and do not landscape-fabric it. Design → Through the "
-               "year names the bees this serves in your design.",
+        detail="About 70% of native bees nest in bare soil. Leave them a "
+               "sunny patch with no mulch, even one square metre on a "
+               "south-facing edge.",
         basis="general"))
     order += 1
 
@@ -402,11 +456,10 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
             n = len(prep.ph_mismatch)
             prep.steps.append(PrepStep(
                 order=order,
-                title=f"{n} species may not suit this pH"
-                      if n != 1 else "One species may not suit this pH",
-                detail=("Swap them rather than treating the soil: shifting a "
-                        "whole bed's pH is expensive, temporary, and works "
-                        "against the plants that do suit it. "
+                title=f"{n} plants may not suit this pH"
+                      if n != 1 else "One plant may not suit this pH",
+                detail=("Swap them. Changing a bed's pH costs a lot and doesn't "
+                        "last. "
                         + "; ".join(prep.ph_mismatch[:6])
                         + ("…" if len(prep.ph_mismatch) > 6 else "")),
                 basis="regional" if basis != "measured" else "measured"))
@@ -418,34 +471,24 @@ def build_site_prep(site_config: dict, placed_plants: Optional[list] = None, *,
     # ── Honesty about the numbers above ──────────────────────────────────────
     if basis == "regional":
         prep.caveats.append(
-            "The soil figures above are a REGIONAL approximation, not a "
-            "measurement of your yard — they can be a full pH unit and a "
-            "texture class out. Before spending money on amendment: do the jar "
-            "test (a handful of soil in a jar of water, shaken and left to "
-            "settle into sand/silt/clay bands overnight), and consider a lab "
-            "test — about the price of one shrub, and it settles pH, texture "
-            "and organic matter together.")
+            "These soil figures are an average for your area and could be "
+            "well off. Do the jar test before you spend money on soil. A lab "
+            "test costs about as much as one shrub.")
     elif basis == "unknown":
         prep.caveats.append(
-            "No soil data for this site yet. Drop a property pin on the Site "
-            "tab to fetch an estimate, and do the jar test — texture is the "
-            "one fact that changes everything above.")
+            "No soil data for this yard yet. Put your yard's pin on the map "
+            "for an estimate, and do the jar test.")
     else:
         prep.caveats.append(
-            "Soil figures are sampled from the Gridded Soil Landscapes of "
-            "Canada for your location — real data, but still a landscape-scale "
-            "average. A jar test on your own ground takes ten minutes and "
-            "beats it.")
-    prep.caveats.append(
-        "Everything here is about STRUCTURE, not fertility. If you take one "
-        "thing outside: loosen compaction, mulch the surface, and leave the "
-        "soil chemistry alone.")
+            "The soil figures are for your location, from the Gridded Soil "
+            "Landscapes of Canada, and average a wide area. A jar test of your "
+            "own soil is better.")
     return prep
 
 
 def render_prep_text(prep: SitePrep) -> str:
     """Plain-text section for the Planting Plan export."""
-    lines = ["SITE PREP — DO THIS FIRST", "=" * 44, ""]
+    lines = ["SITE PREP: DO THIS FIRST", "=" * 44, ""]
     lines.append(f"Soil:  {prep.soil_line}")
     if prep.ph_line:
         lines.append(f"       {prep.ph_line}")
@@ -454,6 +497,8 @@ def render_prep_text(prep: SitePrep) -> str:
     if prep.mulch_m3_low:
         lines.append(f"Mulch: {prep.mulch_m3_low:.1f}–{prep.mulch_m3_high:.1f} m³ "
                      f"of wood chip")
+    if prep.gravel_line:
+        lines.append(f"Stone: {prep.gravel_line}")
     lines.append("")
     for step in prep.steps:
         lines.append(f"{step.order}. {step.title}")

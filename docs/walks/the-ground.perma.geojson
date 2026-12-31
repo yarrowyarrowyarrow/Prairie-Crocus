@@ -1,0 +1,1161 @@
+{
+  "type": "FeatureCollection",
+  "properties": {
+    "schema_version": "1.11",
+    "project_name": "The ground: every kind, and a street",
+    "created": "2026-12-23T18:55:47.938375",
+    "hardiness_zone": null,
+    "notes": "",
+    "site_config": {
+      "latitude": 53.5176206,
+      "longitude": -113.4750171,
+      "area_m2": null,
+      "hardiness_zone": null,
+      "soil_type": null,
+      "sun_exposure": null,
+      "wind_exposure": null,
+      "priorities": [],
+      "street_side": "south"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.4750171,
+              53.5176206
+            ],
+            [
+              -113.47473759377162,
+              53.5176206
+            ],
+            [
+              -113.47473759377162,
+              53.5178541609055
+            ],
+            [
+              -113.4750171,
+              53.5178541609055
+            ],
+            [
+              -113.4750171,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "property_boundary",
+        "boundary_id": "b_api_4db01594",
+        "color": "green",
+        "show_lengths": true,
+        "show_area": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47497177466568,
+              53.5177930757456
+            ],
+            [
+              -113.47479047332834,
+              53.5177930757456
+            ],
+            [
+              -113.47479047332834,
+              53.517845177793745
+            ],
+            [
+              -113.47497177466568,
+              53.517845177793745
+            ],
+            [
+              -113.47497177466568,
+              53.5177930757456
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "building",
+        "building": "house",
+        "height_m": 6.0,
+        "element_type": "canopy_footprint",
+        "shape_type": "Building",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.3,
+        "dash_array": "",
+        "cast_shade": true,
+        "shape_id": "shape_api_1",
+        "label": "",
+        "area_m2": 69.6,
+        "canopy_radius_m": 6.664057520548882
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47489018906387,
+              53.5176206
+            ],
+            [
+              -113.47487205893015,
+              53.5176206
+            ],
+            [
+              -113.47487205893015,
+              53.51779127912325
+            ],
+            [
+              -113.47489018906387,
+              53.51779127912325
+            ],
+            [
+              -113.47489018906387,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "path",
+        "surface": "flagstone",
+        "element_type": "custom_shape",
+        "shape_type": "Pathway",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.35,
+        "dash_array": "8 4",
+        "shape_id": "shape_api_2",
+        "label": "",
+        "area_m2": 22.8
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47486299386327,
+              53.51775893992095
+            ],
+            [
+              -113.47480860346208,
+              53.51775893992095
+            ],
+            [
+              -113.47480860346208,
+              53.51778768587855
+            ],
+            [
+              -113.47486299386327,
+              53.51778768587855
+            ],
+            [
+              -113.47486299386327,
+              53.51775893992095
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "patio",
+        "surface": "pavers",
+        "element_type": "custom_shape",
+        "shape_type": "Patio / Deck",
+        "fill_color": "#78909c",
+        "stroke_color": "#546e7a",
+        "fill_opacity": 0.4,
+        "dash_array": "",
+        "shape_id": "shape_api_3",
+        "label": "",
+        "area_m2": 11.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47479651670625,
+              53.51775893992095
+            ],
+            [
+              -113.47475119137192,
+              53.51775893992095
+            ],
+            [
+              -113.47475119137192,
+              53.51778768587855
+            ],
+            [
+              -113.47479651670625,
+              53.51778768587855
+            ],
+            [
+              -113.47479651670625,
+              53.51775893992095
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "deck",
+        "element_type": "custom_shape",
+        "shape_type": "Patio / Deck",
+        "fill_color": "#a1887f",
+        "stroke_color": "#6d4c41",
+        "fill_opacity": 0.4,
+        "dash_array": "",
+        "shape_id": "shape_api_4",
+        "label": "",
+        "area_m2": 9.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47485695048536,
+              53.51763317635645
+            ],
+            [
+              -113.47483882035164,
+              53.51763317635645
+            ],
+            [
+              -113.47483882035164,
+              53.5177499568092
+            ],
+            [
+              -113.47485695048536,
+              53.5177499568092
+            ],
+            [
+              -113.47485695048536,
+              53.51763317635645
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "path",
+        "surface": "gravel",
+        "element_type": "custom_shape",
+        "shape_type": "Pathway",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.35,
+        "dash_array": "8 4",
+        "shape_id": "shape_api_5",
+        "label": "",
+        "area_m2": 15.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47482975528476,
+              53.51763317635645
+            ],
+            [
+              -113.47481162515103,
+              53.51763317635645
+            ],
+            [
+              -113.47481162515103,
+              53.5177499568092
+            ],
+            [
+              -113.47482975528476,
+              53.5177499568092
+            ],
+            [
+              -113.47482975528476,
+              53.51763317635645
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "path",
+        "surface": "wood_chips",
+        "element_type": "custom_shape",
+        "shape_type": "Pathway",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.35,
+        "dash_array": "8 4",
+        "shape_id": "shape_api_6",
+        "label": "",
+        "area_m2": 15.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47480256008417,
+              53.51763317635645
+            ],
+            [
+              -113.47478745163939,
+              53.51763317635645
+            ],
+            [
+              -113.47478745163939,
+              53.5177499568092
+            ],
+            [
+              -113.47480256008417,
+              53.5177499568092
+            ],
+            [
+              -113.47480256008417,
+              53.51763317635645
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "path",
+        "surface": "stepping_stones",
+        "element_type": "custom_shape",
+        "shape_type": "Pathway",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.35,
+        "dash_array": "8 4",
+        "shape_id": "shape_api_7",
+        "label": "",
+        "area_m2": 13.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47477838657252,
+              53.517692464894
+            ],
+            [
+              -113.47475119137192,
+              53.517692464894
+            ],
+            [
+              -113.47475119137192,
+              53.5177499568092
+            ],
+            [
+              -113.47477838657252,
+              53.5177499568092
+            ],
+            [
+              -113.47477838657252,
+              53.517692464894
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "patio",
+        "surface": "concrete",
+        "element_type": "custom_shape",
+        "shape_type": "Patio / Deck",
+        "fill_color": "#78909c",
+        "stroke_color": "#546e7a",
+        "fill_opacity": 0.4,
+        "dash_array": "",
+        "shape_id": "shape_api_8",
+        "label": "",
+        "area_m2": 11.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47477838657252,
+              53.51763317635645
+            ],
+            [
+              -113.47475119137192,
+              53.51763317635645
+            ],
+            [
+              -113.47475119137192,
+              53.5176852784046
+            ],
+            [
+              -113.47477838657252,
+              53.5176852784046
+            ],
+            [
+              -113.47477838657252,
+              53.51763317635645
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "remnant",
+        "element_type": "custom_shape",
+        "shape_type": "Existing remnant",
+        "fill_color": "#00695c",
+        "stroke_color": "#004d40",
+        "fill_opacity": 0.35,
+        "dash_array": "",
+        "shape_id": "shape_api_9",
+        "label": "",
+        "area_m2": 10.4
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47500199155523,
+              53.5176277864894
+            ],
+            [
+              -113.47490529750866,
+              53.5176277864894
+            ],
+            [
+              -113.47490529750866,
+              53.51764036284585
+            ],
+            [
+              -113.47500199155523,
+              53.51764036284585
+            ],
+            [
+              -113.47500199155523,
+              53.5176277864894
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bare_ground",
+        "element_type": "custom_shape",
+        "shape_type": "Custom",
+        "fill_color": "#d9b98a",
+        "stroke_color": "#a1887f",
+        "fill_opacity": 0.35,
+        "dash_array": "",
+        "shape_id": "shape_api_10",
+        "label": "",
+        "area_m2": 9.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47490627031307,
+              53.5177427703198
+            ],
+            [
+              -113.47490678798754,
+              53.51774589881094
+            ],
+            [
+              -113.47491129805857,
+              53.517749073851995
+            ],
+            [
+              -113.47491865686779,
+              53.51775199070558
+            ],
+            [
+              -113.47492713912985,
+              53.51775433231786
+            ],
+            [
+              -113.47493550528601,
+              53.517755859739275
+            ],
+            [
+              -113.47494361176378,
+              53.517756477135045
+            ],
+            [
+              -113.47495213368747,
+              53.517756244987424
+            ],
+            [
+              -113.47496164336142,
+              53.5177553371637
+            ],
+            [
+              -113.47497177365787,
+              53.517753961412396
+            ],
+            [
+              -113.47498112756432,
+              53.51775227816047
+            ],
+            [
+              -113.47498802559792,
+              53.51775035256972
+            ],
+            [
+              -113.47499154197583,
+              53.51774815966595
+            ],
+            [
+              -113.47499205272763,
+              53.517745638619914
+            ],
+            [
+              -113.47499087760383,
+              53.5177427703198
+            ],
+            [
+              -113.47498927399687,
+              53.51773964182866
+            ],
+            [
+              -113.47498752659355,
+              53.5177364667876
+            ],
+            [
+              -113.47498480551134,
+              53.51773354993402
+            ],
+            [
+              -113.47497989091279,
+              53.51773120832174
+            ],
+            [
+              -113.47497221501368,
+              53.517729680900324
+            ],
+            [
+              -113.47496243865713,
+              53.517729063504554
+            ],
+            [
+              -113.47495213368747,
+              53.517729295652174
+            ],
+            [
+              -113.47494281646807,
+              53.5177302034759
+            ],
+            [
+              -113.4749350639302,
+              53.5177315792272
+            ],
+            [
+              -113.47492837578137,
+              53.517733262479126
+            ],
+            [
+              -113.47492187695437,
+              53.51773518806988
+            ],
+            [
+              -113.47491531344086,
+              53.51773738097365
+            ],
+            [
+              -113.4749095667183,
+              53.517739902019684
+            ],
+            [
+              -113.47490627031307,
+              53.5177427703198
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bed",
+        "now": "lawn",
+        "raised_cm": 0,
+        "element_type": "custom_shape",
+        "shape_type": "Garden Bed",
+        "fill_color": "#4caf50",
+        "stroke_color": "#2e7d32",
+        "fill_opacity": 0.25,
+        "dash_array": "",
+        "shape_id": "shape_api_11",
+        "label": "",
+        "area_m2": 13.1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47497479635463,
+          53.51773648214157
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 198,
+        "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+        "feature_id": "pf_0c75a7587acb",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47495968790984,
+          53.51774726187568
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 374,
+        "common_name": "Wild Bergamot",
+        "feature_id": "pf_478d0034eec2",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47494155777612,
+          53.5177463635645
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 301,
+        "common_name": "Smooth Aster",
+        "feature_id": "pf_5747459039fd",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47495666622089,
+          53.51773738045275
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 386,
+        "common_name": "Wild Strawberry",
+        "feature_id": "pf_042dfd60d158",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47494609030954,
+          53.5177355838304
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 386,
+        "common_name": "Wild Strawberry",
+        "feature_id": "pf_eafb0e2769f6",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47493551439821,
+          53.51773648214157
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 134,
+        "common_name": "Harebell",
+        "feature_id": "pf_136ebbd1872e",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47492644933133,
+          53.51774097369745
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 43,
+        "common_name": "Boreal Yarrow",
+        "feature_id": "pf_280ec2e1c9c9",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47496573128775,
+          53.51773468551922
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 210,
+        "common_name": "Pink Pussytoes",
+        "feature_id": "pf_e6c22a2e3b26",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47491118424604,
+              53.51770504125045
+            ],
+            [
+              -113.47491164645538,
+              53.51770785689247
+            ],
+            [
+              -113.47491567330454,
+              53.51771071442943
+            ],
+            [
+              -113.4749222436699,
+              53.51771333959765
+            ],
+            [
+              -113.47492981711817,
+              53.5177154470487
+            ],
+            [
+              -113.47493728690046,
+              53.51771682172797
+            ],
+            [
+              -113.47494452482702,
+              53.51771737738417
+            ],
+            [
+              -113.47495213368747,
+              53.51771716845131
+            ],
+            [
+              -113.47496062446778,
+              53.51771635140996
+            ],
+            [
+              -113.47496966937533,
+              53.51771511323379
+            ],
+            [
+              -113.47497802107752,
+              53.517713598307054
+            ],
+            [
+              -113.47498418003609,
+              53.51771186527538
+            ],
+            [
+              -113.47498731965922,
+              53.51770989166199
+            ],
+            [
+              -113.47498777568761,
+              53.51770762272055
+            ],
+            [
+              -113.47498672646992,
+              53.51770504125045
+            ],
+            [
+              -113.474985294678,
+              53.51770222560843
+            ],
+            [
+              -113.47498373449646,
+              53.517699368071476
+            ],
+            [
+              -113.47498130495879,
+              53.517696742903254
+            ],
+            [
+              -113.47497691692436,
+              53.517694635452195
+            ],
+            [
+              -113.47497006344302,
+              53.51769326077292
+            ],
+            [
+              -113.47496133455324,
+              53.51769270511673
+            ],
+            [
+              -113.47495213368747,
+              53.51769291404959
+            ],
+            [
+              -113.47494381474158,
+              53.51769373109094
+            ],
+            [
+              -113.47493689283276,
+              53.51769496926711
+            ],
+            [
+              -113.47493092127131,
+              53.51769648419385
+            ],
+            [
+              -113.4749251187472,
+              53.51769821722552
+            ],
+            [
+              -113.47491925846728,
+              53.517700190838916
+            ],
+            [
+              -113.474914127465,
+              53.517702459780345
+            ],
+            [
+              -113.47491118424604,
+              53.51770504125045
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "mulch",
+        "element_type": "custom_shape",
+        "shape_type": "Mulch Area",
+        "fill_color": "#795548",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.3,
+        "dash_array": "",
+        "shape_id": "shape_api_20",
+        "label": "",
+        "area_m2": 10.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47497177466568,
+          53.51770593956162
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 283,
+        "common_name": "Shrubby Cinquefoil",
+        "feature_id": "pf_2fd139db1bfa",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4749491119985,
+          53.517700549694574
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 34,
+        "common_name": "Blanketflower",
+        "feature_id": "pf_6595364ba26c",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47493551439821,
+          53.51770773618397
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 226,
+        "common_name": "Prairie Goldenrod",
+        "feature_id": "pf_0d4cd0fffdd4",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47495213368747,
+          53.51770863449515
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 198,
+        "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+        "feature_id": "pf_bef25e1ec327",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47491446020135,
+              53.5176673121811
+            ],
+            [
+              -113.47491488543395,
+              53.517670023540084
+            ],
+            [
+              -113.47491859013516,
+              53.51767277524233
+            ],
+            [
+              -113.4749246348713,
+              53.5176753031821
+            ],
+            [
+              -113.4749316024437,
+              53.51767733257942
+            ],
+            [
+              -113.47493847464342,
+              53.51767865634464
+            ],
+            [
+              -113.47494513353587,
+              53.51767919142098
+            ],
+            [
+              -113.47495213368747,
+              53.51767899022637
+            ],
+            [
+              -113.47495994520536,
+              53.51767820344581
+            ],
+            [
+              -113.47496826652029,
+              53.51767701112802
+            ],
+            [
+              -113.4749759500863,
+              53.51767555230968
+            ],
+            [
+              -113.4749816163282,
+              53.51767388346436
+            ],
+            [
+              -113.47498450478147,
+              53.51767198294777
+            ],
+            [
+              -113.4749849243276,
+              53.5176697980412
+            ],
+            [
+              -113.47498395904734,
+              53.5176673121811
+            ],
+            [
+              -113.47498264179876,
+              53.517664600822116
+            ],
+            [
+              -113.47498120643175,
+              53.51766184911987
+            ],
+            [
+              -113.47497897125709,
+              53.5176593211801
+            ],
+            [
+              -113.47497493426542,
+              53.51765729178278
+            ],
+            [
+              -113.47496862906257,
+              53.51765596801756
+            ],
+            [
+              -113.47496059848397,
+              53.51765543294122
+            ],
+            [
+              -113.47495213368747,
+              53.51765563413583
+            ],
+            [
+              -113.47494448025725,
+              53.51765642091639
+            ],
+            [
+              -113.47493811210114,
+              53.517657613234185
+            ],
+            [
+              -113.4749326182646,
+              53.51765907205252
+            ],
+            [
+              -113.47492727994242,
+              53.51766074089784
+            ],
+            [
+              -113.4749218884849,
+              53.51766264141443
+            ],
+            [
+              -113.47491716796279,
+              53.517664826321
+            ],
+            [
+              -113.47491446020135,
+              53.5176673121811
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "rain_garden",
+        "element_type": "custom_shape",
+        "shape_type": "Custom",
+        "fill_color": "#4db6ac",
+        "stroke_color": "#00796b",
+        "fill_opacity": 0.3,
+        "dash_array": "",
+        "shape_id": "shape_api_25",
+        "label": "",
+        "area_m2": 9.3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47495968790984,
+          53.517668210492275
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 356,
+        "common_name": "Western Blue Iris",
+        "feature_id": "pf_83b4333e7d90",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47494306862059,
+          53.5176673121811
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 312,
+        "common_name": "Sprengel's Sedge",
+        "feature_id": "pf_364ac3de256e",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47499292648835,
+          53.5177715162774
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 202,
+        "common_name": "Paper Birch",
+        "feature_id": "pf_56483e61e713",
+        "quantity": 1
+      }
+    }
+  ]
+}

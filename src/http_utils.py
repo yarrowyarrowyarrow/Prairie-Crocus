@@ -15,8 +15,10 @@ here, in one place, instead of being copy-pasted four ways.
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from typing import Optional
 
 from src.log import get_logger
@@ -58,6 +60,22 @@ GARBLED = "garbled"           # an answer that was not JSON
 REFUSED = "refused"           # any other HTTP error: asking again changes nothing
 UNREACHABLE = "unreachable"   # no connection at all: offline, no DNS, refused
 
+_only = threading.local()     # .here: this thread asks nobody
+
+
+@contextmanager
+def from_this_computer():
+    """In here, on this thread, the network is not asked (V4.88): what was
+    fetched before is found where it is kept, and anything else is
+    :data:`UNREACHABLE`, as it is offline. For what the app works out before a
+    person has asked for it (``scene3d_early_flow``): what may leave the
+    computer, and when, is a promise (``services.PRIVACY``)."""
+    was, _only.here = getattr(_only, "here", False), True
+    try:
+        yield
+    finally:
+        _only.here = was
+
 
 def get_json(url: str, timeout: float = 20.0) -> tuple[Optional[dict], Optional[str]]:
     """GET a URL: ``(parsed JSON, None)``, or ``(None, why)`` with ``why``
@@ -68,6 +86,8 @@ def get_json(url: str, timeout: float = 20.0) -> tuple[Optional[dict], Optional[
     didn't parse" (WARNING, a bug or an API change we should hear about).
     """
     import socket
+    if getattr(_only, "here", False):
+        return None, UNREACHABLE
     try:
         req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
         with urllib.request.urlopen(req, timeout=timeout) as resp:

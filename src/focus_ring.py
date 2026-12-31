@@ -14,7 +14,11 @@ So the ring is drawn by a ``QFocusFrame``, which sits around the focused control
 rather than inside its stylesheet, and moves with focus from window to window.
 It shows while the keyboard is in use and hides on a mouse press, the way a
 browser's ``:focus-visible`` does: a ring around every clicked button is noise
-to a mouse user, and no ring at all is the bug for a keyboard user.
+to a mouse user, and no ring at all is the bug for a keyboard user. **A modifier
+on its own is not the keyboard in use** (V5.03): holding Shift to select on the
+map, or the keys that take a picture of the screen, put a thick yellow line
+round a whole page of the Design tab in the owner's screenshots
+(:func:`_gets_about`).
 
 **The ring is drawn over the control, just inside its edge.** Qt's own frame
 (Fusion) sits *under* the control and shows only in a margin around it, so it
@@ -28,11 +32,13 @@ as a dark panel.
 
 The map is not ringed here: focus inside it moves between the page's own
 controls, which Qt cannot see, so the page draws its focus itself
-(``html/map/09-keyboard.js``).
+(``html/map/09-keyboard.js``). The page cannot see how the focus came to it:
+:func:`reached_by_tab` tells ``keyboard_help.PaneSwitch``, which tells the page.
 """
 
 from __future__ import annotations
 
+import sys
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, QObject, QRectF, Qt
@@ -52,6 +58,25 @@ RING_COLOUR = "#ffe082"
 #: The line just inside it, so the ring holds 3:1 on a light field too
 #: (#1a2a1a on white is 15:1), where yellow alone is about 1.3:1.
 RING_EDGE = "#1a2a1a"
+
+#: Keys that say nothing of how a person gets about: one held for a click or a
+#: drag, a lock, and the key that takes a picture of the screen.
+_HELD = frozenset((
+    Qt.Key.Key_Shift, Qt.Key.Key_Control, Qt.Key.Key_Alt, Qt.Key.Key_AltGr,
+    Qt.Key.Key_Meta, Qt.Key.Key_Super_L, Qt.Key.Key_Super_R,
+    Qt.Key.Key_CapsLock, Qt.Key.Key_NumLock, Qt.Key.Key_ScrollLock,
+    Qt.Key.Key_Print, Qt.Key.Key_SysReq))
+
+
+def _gets_about(key, modifiers) -> bool:
+    """Whether a key press means a person is getting about by keyboard. Not a
+    key of :data:`_HELD`, and not one pressed with the Windows key, which
+    belongs to the system (a Mac's Meta is its Ctrl key, and Ctrl+Tab does move
+    from tab to tab there)."""
+    if key in _HELD:
+        return False
+    return (sys.platform == "darwin"
+            or not modifiers & Qt.KeyboardModifier.MetaModifier)
 
 
 class _AboveStyle(QProxyStyle):
@@ -96,6 +121,7 @@ class FocusRing(QObject):
     def __init__(self, app: QApplication):
         super().__init__(app)
         self._keyboard = False
+        self._tabbed = False
         self._frame: Optional[QFocusFrame] = None
         app.installEventFilter(self)
         app.focusChanged.connect(self._on_focus_changed)
@@ -105,11 +131,14 @@ class FocusRing(QObject):
     def eventFilter(self, obj, event):  # noqa: N802 (Qt override)
         kind = event.type()
         if kind == QEvent.Type.KeyPress:
-            if not self._keyboard:
+            self._tabbed = event.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab)
+            if not self._keyboard and _gets_about(event.key(),
+                                                  event.modifiers()):
                 self._keyboard = True
                 self._ring(QApplication.focusWidget())
         elif kind in (QEvent.Type.MouseButtonPress,
                       QEvent.Type.MouseButtonDblClick):
+            self._tabbed = False
             if self._keyboard:
                 self._keyboard = False
                 self._ring(None)
@@ -120,6 +149,11 @@ class FocusRing(QObject):
 
     def keyboard_in_use(self) -> bool:
         return self._keyboard
+
+    def tabbed(self) -> bool:
+        """Whether Tab is the last key or button that was pressed: the focus
+        came by it to where it has just come."""
+        return self._tabbed
 
     # ── The frame ───────────────────────────────────────────────────────────
 
@@ -169,6 +203,13 @@ def _wants_ring(widget: QWidget) -> bool:
 
 
 _installed: Optional[FocusRing] = None
+
+
+def reached_by_tab() -> bool:
+    """What has the focus now was reached with Tab, and not by a press, a key
+    that closed a dialog, or the window coming back."""
+    return (_installed is not None and not sip.isdeleted(_installed)
+            and _installed.tabbed())
 
 
 def install(app: Optional[QApplication] = None) -> FocusRing:

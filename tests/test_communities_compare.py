@@ -52,14 +52,14 @@ class TestTheRowSaysWhatItIs(unittest.TestCase):
         from src.polyculture_panel import PolyculturePanel
         panel = PolyculturePanel()
         tree = panel.polyculture_tree
-        self.assertEqual(tree.columnCount(), 2)
+        self.assertEqual(tree.columnCount(), 1)
         rows = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
         rows = [r for r in rows if r.data(0, 0x0100) is not None]   # UserRole
         self.assertGreater(len(rows), 20)
-        # Since V3.60 a row is its name: the facts moved to the tooltip and
-        # the page (the owner: not useful "for selecting them").
+        # Since V3.60 no fact stands beside a name: they moved to the tooltip
+        # and the page (the owner: not useful "for selecting them").
         for r in rows:
-            self.assertEqual(r.text(1), "")
+            self.assertNotRegex(r.text(0), r"\d+ plants?")
             self.assertRegex(r.toolTip(0).split("\n")[1], r"^\d+ plants?")
 
 

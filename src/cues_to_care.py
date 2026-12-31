@@ -28,8 +28,9 @@ and answered it in a comment — it uses the south edge, "because that is the
 street side of a north-facing prairie lot far more often than not". This module
 makes the **same** assumption, so the two cannot disagree, and **names it in the
 line it affects**, because an assumption stated is a different object from a
-measurement implied. Only :data:`MOWN_EDGE` depends on it; the other five are
-frontage-free, so a wrong guess costs one line rather than the feature.
+measurement implied. :data:`MOWN_EDGE` depends on it, and since V4.15
+:data:`HEIGHT_GRADED` too (the back is away from the street; it had silently
+taken the north for the back); the other four are frontage-free.
 
 Qt-free, and the catalogue is reached through an injected ``get_plant``, so this
 is testable with no database and no display.
@@ -140,13 +141,12 @@ def _cue_mown_edge(project: dict) -> Cue:
     has = bool({"lawn"} & _kind_cues(project))
     if has:
         return Cue(MOWN_EDGE, True,
-                   "There is a mown or managed strip — the strongest single "
-                   "signal that the planting behind it is intended.")
+                   "There is a mown strip, which shows the planting behind it "
+                   "is meant.")
     return Cue(MOWN_EDGE, False,
                f"No mown or managed strip along the frontage "
-               f"({frontage_for(project).note}). A mown metre at the front is "
-               f"the cheapest way to make everything behind it read as "
-               f"deliberate.")
+               f"({frontage_for(project).note}). One mown metre at the front "
+               f"shows that what is behind it is meant.")
 
 
 def _cue_crisp_border(project: dict) -> Cue:
@@ -155,12 +155,10 @@ def _cue_crisp_border(project: dict) -> Cue:
                or _has_boundary(project))
     if has:
         return Cue(CRISP_BORDER, True,
-                   "The planting has a defined edge — a bed line, boundary or "
-                   "fence gives the eye somewhere to stop.")
+                   "The planting has a clear edge.")
     return Cue(CRISP_BORDER, False,
-               "No defined edge around the planting. An edge — a bed line, a "
-               "low fence, even a cut margin — is what separates 'wild' from "
-               "'abandoned' to someone walking past.")
+               "The planting has no clear edge. A bed line, a low fence or a "
+               "cut strip shows that somebody looks after it.")
 
 
 def _cue_height_graded(project: dict,
@@ -170,18 +168,29 @@ def _cue_height_graded(project: dict,
     Reuses ``placement_score._height_gradient`` rather than restating the
     thresholds, so the critique and the generator's own aesthetic scoring agree
     about what "graded" means.
+
+    **The back is away from the street** (V4.15): measured along the
+    frontage the mown edge reads (:func:`frontage_for`), so with no street
+    known it is the north, as it always was, and on a lot whose street is to
+    the east it is the west. Until V4.15 it was always the north, which on
+    the worked example (street to the east) judged the planting across its
+    beds rather than from the street.
     """
+    import math
     from src.placement_score import _height_gradient
 
-    plants = _placed(project)
+    plants = [p for p in _placed(project)
+              if p.get("lat") is not None and p.get("lng") is not None]
     if len(plants) < 3:
         return Cue(HEIGHT_GRADED, None, "")
-    lats = [p.get("lat") for p in plants if p.get("lat") is not None]
-    if not lats:
-        return Cue(HEIGHT_GRADED, None, "")
-    lo, hi = min(lats), max(lats)
+    toward = math.radians(frontage_for(project).bearing)
+    ux, uy = math.sin(toward), math.cos(toward)
+    cos_lat = math.cos(math.radians(float(plants[0]["lat"])))
+    back = {id(p): -(ux * float(p["lng"]) * cos_lat + uy * float(p["lat"]))
+            for p in plants}
+    lo, hi = min(back.values()), max(back.values())
     span = hi - lo
-    if span <= 0:
+    if span <= 1e-12:
         return Cue(HEIGHT_GRADED, None, "")
 
     if get_plant is None:
@@ -204,8 +213,7 @@ def _cue_height_graded(project: dict,
             height = 0.0
         if height <= 0:
             continue                    # unknown height votes on nothing
-        north_frac = (float(p["lat"]) - lo) / span
-        scores.append(_height_gradient(height, north_frac))
+        scores.append(_height_gradient(height, (back[id(p)] - lo) / span))
     if not scores:
         return Cue(HEIGHT_GRADED, None, "")
 
@@ -216,9 +224,8 @@ def _cue_height_graded(project: dict,
                    "visible from the front.")
     if mean <= GRADED_LOW:
         return Cue(HEIGHT_GRADED, False,
-                   "The tallest plants are toward the front, which screens "
-                   "everything behind them — from the street this reads as a "
-                   "thicket rather than as a planting.")
+                   "The tallest plants are toward the front, and hide what is "
+                   "behind them.")
     return Cue(HEIGHT_GRADED, None, "")
 
 
@@ -226,11 +233,10 @@ def _cue_visible_path(project: dict) -> Cue:
     """A path or entry. Access is a cue: it says a person comes in here."""
     if "path" in _kind_cues(project):
         return Cue(VISIBLE_PATH, True,
-                   "There is a path or hard surface — a way in tells people "
-                   "the space is used, not just left.")
+                   "There is a path, which shows that the yard is used.")
     return Cue(VISIBLE_PATH, False,
-               "No path or entry drawn. Even a short mown or gravel way in "
-               "signals that somebody tends this.")
+               "No path is drawn. Even a short one shows that somebody looks "
+               "after this.")
 
 
 def _cue_showy_repeat(project: dict,
@@ -278,23 +284,19 @@ def _cue_showy_repeat(project: dict,
                                  or p.get("common_name") or "one species"), n
     if best_n:
         return Cue(SHOWY_REPEAT, True,
-                   f"{best_name} repeats {best_n} times — a repeated showy "
-                   f"plant is what makes a mixed planting read as composed "
-                   f"rather than accidental.")
+                   f"{best_name} repeats {best_n} times, which makes the "
+                   f"planting look planned.")
     return Cue(SHOWY_REPEAT, False,
-               f"No showy species is repeated {REPEAT_MIN}+ times. One "
-               f"conspicuous plant, used again and again, does more for how "
-               f"this is received than any other single change.")
+               f"No showy plant is repeated {REPEAT_MIN} times or more. "
+               f"Repeating one makes the planting look planned.")
 
 
 def _cue_sign() -> Cue:
     """Not a check. Nothing in this app represents a sign, so this is offered as
     a suggestion — and saying otherwise would be a measurement of nothing."""
     return Cue(SIGN, None,
-               "Consider room for a small sign. Naming the planting — "
-               "\"pollinator garden\", a habitat certification — converts it "
-               "from something odd into something explained, and it is the "
-               "cheapest cue to care there is.")
+               "A small sign that names the planting tells people what it "
+               "is.")
 
 
 # ── The public API ───────────────────────────────────────────────────────────

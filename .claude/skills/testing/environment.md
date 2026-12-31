@@ -27,7 +27,13 @@ redirected output is in the code page, and the first failure with an arrow in it
 
 `tests/__init__.py` gives the suite's QtWebEngine `--disable-gpu`, and `--no-sandbox` as root on
 Linux (V3.90): no test needs the graphics card, and a driver fault inside the in-process GPU
-thread ends the test process. **Each test process also gets its own data folder and settings, and
+thread ends the test process. **Under it Qt WebEngine offers a page no WebGL**, even with
+SwiftShader's switches, and the 3D viewer's chunks throw at load. A test that needs the 3D page
+running inside Qt runs its window in a child process with `--disable-gpu` taken out and
+`_support.SWIFTSHADER` put in, so no other test's process sees either switch:
+`tests/test_scene3d_round_trip.py` is the pattern (V4.08). To open a design in the app's own 3D
+window with no screen, run `python tools/app_3d_window.py DESIGN OUT` (V4.81): it names the shaders a
+second driver refuses and keeps a picture of each view; its docstring says what to install. **Each test process also gets its own data folder and settings, and
 on Windows fonts** (V3.90; `tests/test_suite_setup.py`): `APPDATA` / `XDG_DATA_HOME` and
 QSettings (as INI) point at a temp folder, because the owner's PC had read the app's real data
 folder and a Windows QSettings with no organisation name saves nothing; `QT_QPA_FONTDIR` points
@@ -70,6 +76,21 @@ dependent on somebody else's uptime, and a user on Windows started getting
 `HTTP 429` back mid-run. `tests/__init__.py` now raises `URLError` for anything
 past the machine (`file://` and localhost still work, since neither is the
 internet). `SITEANDPATTERN_ALLOW_NETWORK=1` lifts it; nothing needs it today.
+
+**The guard covers Python's fetches only.** It patches Python's own URL
+opening, so a page a test opens in Chromium (the map, the 3D viewer) is a
+separate program and can still ask the map-tile servers. A probe test keeps
+its page offline with Chromium's own flags (`--no-proxy-server` and
+`--host-resolver-rules`, as `_run_probe` in `tests/test_boundary_press.py`
+does); a new test that boots `html/map.html` must do the same.
+
+**Every headless Chromium is started with `--disk-cache-size=1` (V4.78)**, and
+`tests/test_suite_setup.py` fails on one that is not. Without it each run leaves
+a 36 MB profile in `~/.cache/google-chrome-for-testing-headless` that nothing
+takes away: two days of tests and pictures filled 54 GB, and tests then failed
+for want of disk. With it a run leaves under 1 MB and takes as long. If a
+machine's disk is full, look there first; what is in it is only cache.
+
 **A failure it causes must cost nothing (V3.90)**: `terrain` asked each failed
 elevation request four times with 3.5 s of pauses, so the suite spent 560 s of
 its 25 minutes asleep. Retry only through `http_utils.get_json`, which says why
@@ -140,13 +161,17 @@ under `gdb -batch -ex run -ex bt --args python …` (gdb is in the container) fo
 the native frame. A subset that includes `test_app_smoke` needs
 `import PyQt6.QtWebEngineWidgets` before any `QApplication`, or its tests skip.
 
-**The one that is not fixable in code:** with the three above cleared,
-`tests/test_undo_redo.py` segfaults (139) *mid-run* in its own `tearDown`, at
-`processEvents()` after `deleteLater()` — Chromium tearing a `QWebEngineView`
-down in a GPU-less, dbus-less container, once per test. Reproduces identically
-on a stashed tree, so it is the environment, not the diff. In a container, leave it out
-(`--exclude tests.test_undo_redo`, as CI does) and run it on a real desktop; since V3.90 its crash
-would end only its own process, reported as crashed.
+**`tests/test_undo_redo.py`: excluded, and no longer known to crash.** With the
+aborts above cleared, it used to segfault (139) *mid-run* in its own `tearDown`,
+at `processEvents()` after `deleteLater()`: Chromium tearing a `QWebEngineView`
+down in a GPU-less, dbus-less container, once per test, identically on a
+stashed tree. **It passed three times in a Linux container on 18 December 2026
+(37 of 37, about 52 s)**, with `tests/__init__.py` setting `--disable-gpu` for
+every module; which change settled it has not been established. So: it is
+still excluded in CI and in the documented command until a CI trial confirms
+it; run it alone with `python scripts/run_tests.py tests.test_undo_redo` after
+touching anything undoable. If it does crash, the runner ends only that
+module's process and reports it as crashed (V3.90).
 
 Each test module redirects the DB to a temp directory (`tests._support.temp_db()`)
 so tests never touch the real user DB at `~/.local/share/Site & Pattern/`.

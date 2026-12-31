@@ -25,6 +25,7 @@ builder here and a unit test in ``tests/test_map_js.py``.
 from __future__ import annotations
 
 import json
+import math
 from typing import Any, Optional
 
 # ── Low-level escape helpers ─────────────────────────────────────────────────
@@ -37,6 +38,23 @@ def _jsbool(b: bool) -> str:
 def _jsstr(s: str) -> str:
     """Embed a Python string as a JS string literal, properly escaped."""
     return json.dumps(s)
+
+
+def _num(v: Any) -> str:
+    """A number as a JS number, or ``ValueError``.
+
+    Every coordinate goes through here (V4.32). A design file is somebody
+    else's JSON: a latitude that was the string ``0);evil()//`` used to be
+    pasted into the script as written and ran in the map page. ``float()``
+    refuses it, and a NaN or an infinity is refused too, since neither is a
+    place. ``tests/test_hostile_design.py`` holds every builder to it.
+    """
+    if isinstance(v, bool):
+        raise ValueError("not a number")
+    f = float(v)
+    if not math.isfinite(f):
+        raise ValueError("not a finite number")
+    return repr(f)
 
 
 def _jslit(v: Any) -> str:
@@ -71,6 +89,16 @@ def cancel_draw() -> str:
     return "cancelDraw();"
 
 
+def take_back_corner() -> str:
+    """Ctrl+Z while something is being drawn (05i-drawing.js, V5.13)."""
+    return "takeBackCorner();"
+
+
+def forget_last_design() -> str:
+    """Another design is on the map (05i-drawing.js, V5.13)."""
+    return "forgetLastDesign();"
+
+
 def stamp_mode(seq: int) -> str:
     """Prefix for a mode change: the stamp the map echoes back with its mode
     report, so Python can ignore a report that crossed a newer change (V2.98)."""
@@ -103,7 +131,10 @@ def set_labels_visible(visible: bool) -> str:
     return f"setLabelsVisible({_jsbool(visible)});"
 
 
-def set_canopy_visible(visible: bool) -> str:
+def set_canopy_visible(visible: bool, widths: Optional[dict] = None) -> str:
+    """``widths``: ``{plant_id: metres across, full grown}``."""
+    if visible and widths:
+        return f"setCanopyVisible({_jsbool(visible)}, {_jsobj(widths)});"
     return f"setCanopyVisible({_jsbool(visible)});"
 
 
@@ -183,10 +214,15 @@ def focus_by_keyboard() -> str:
     return "focusMapByKeyboard();"
 
 
+def reached_by_tab() -> str:
+    """The keyboard is in use: the map's own frame shows (09-keyboard.js)."""
+    return "_setKeyboardInUse(true);"
+
+
 # ── Map view ────────────────────────────────────────────────────────────────
 
 def set_view(lat: float, lng: float, zoom: int = 14) -> str:
-    return f"setView({lat}, {lng}, {zoom});"
+    return f"setView({_num(lat)}, {_num(lng)}, {int(zoom)});"
 
 
 def fit_bounds(south: float, west: float, north: float, east: float) -> str:
@@ -272,7 +308,7 @@ def load_plant_marker(
     community = _jsstr(community_id) if community_id else "null"
     return (
         f"loadPlantMarker({int(plant_id)}, {_jsstr(common_name)}, "
-        f"{lat}, {lng}, {float(spacing_m)}, {_jsstr(plant_type)}, "
+        f"{_num(lat)}, {_num(lng)}, {float(spacing_m)}, {_jsstr(plant_type)}, "
         f"{color}, {group}, {community});"
     )
 
@@ -296,7 +332,7 @@ def place_plant_marker(
     community_arg = _jsstr(community_id) if community_id else "null"
     return (
         f"placePlantMarker({int(plant_id)}, {_jsstr(common_name)}, "
-        f"{lat}, {lng}, {float(spacing_m)}, {_jsstr(plant_type)}, "
+        f"{_num(lat)}, {_num(lng)}, {float(spacing_m)}, {_jsstr(plant_type)}, "
         f"{color_arg}, {group_arg}, {community_arg});"
     )
 
@@ -304,7 +340,7 @@ def place_plant_marker(
 def set_plant_group_for_latest(plant_id: int, lat: float, lng: float,
                                 group_id: str) -> str:
     return (
-        f"setPlantGroupForLatest({int(plant_id)}, {lat}, {lng}, "
+        f"setPlantGroupForLatest({int(plant_id)}, {_num(lat)}, {_num(lng)}, "
         f"{_jsstr(group_id)});"
     )
 
@@ -315,7 +351,7 @@ def update_marker_color(plant_id: int, color: str) -> str:
 
 def place_annotation(ann_id: str, lat: float, lng: float, text: str) -> str:
     return (
-        f"placeAnnotation({_jsstr(ann_id)}, {lat}, {lng}, {_jsstr(text)});"
+        f"placeAnnotation({_jsstr(ann_id)}, {_num(lat)}, {_num(lng)}, {_jsstr(text)});"
     )
 
 
@@ -338,8 +374,8 @@ def undo_place_plant(plant_id: int, lat: float, lng: float) -> str:
         "  for (var i = keys.length - 1; i >= 0; i--) {"
         "    var m = plantMarkers[keys[i]];"
         f"    if (m._pd && m._pd.plantId === {int(plant_id)}"
-        f"        && Math.abs(m._pd.lat - {lat}) < 1e-7"
-        f"        && Math.abs(m._pd.lng - {lng}) < 1e-7) {{"
+        f"        && Math.abs(m._pd.lat - {_num(lat)}) < 1e-7"
+        f"        && Math.abs(m._pd.lng - {_num(lng)}) < 1e-7) {{"
         "      map.removeLayer(m);"
         "      if (plantLabels[keys[i]]) { map.removeLayer(plantLabels[keys[i]]); delete plantLabels[keys[i]]; }"
         "      delete plantMarkers[keys[i]];"
@@ -363,12 +399,12 @@ def revert_plant_position(
         "  for (var i = keys.length - 1; i >= 0; i--) {"
         "    var m = plantMarkers[keys[i]];"
         f"    if (m._pd && m._pd.plantId === {int(plant_id)}"
-        f"        && Math.abs(m._pd.lat - {from_lat}) < 1e-7"
-        f"        && Math.abs(m._pd.lng - {from_lng}) < 1e-7) {{"
-        f"      m.setLatLng([{to_lat}, {to_lng}]);"
-        f"      m._pd.lat = {to_lat}; m._pd.lng = {to_lng};"
+        f"        && Math.abs(m._pd.lat - {_num(from_lat)}) < 1e-7"
+        f"        && Math.abs(m._pd.lng - {_num(from_lng)}) < 1e-7) {{"
+        f"      m.setLatLng([{_num(to_lat)}, {_num(to_lng)}]);"
+        f"      m._pd.lat = {_num(to_lat)}; m._pd.lng = {_num(to_lng)};"
         "      var lbl = plantLabels[keys[i]];"
-        f"      if (lbl) lbl.setLatLng([{to_lat}, {to_lng}]);"
+        f"      if (lbl) lbl.setLatLng([{_num(to_lat)}, {_num(to_lng)}]);"
         "      break;"
         "    }"
         "  }"
@@ -378,8 +414,9 @@ def revert_plant_position(
 
 # ── Site pin ────────────────────────────────────────────────────────────────
 
-def place_site_pin(lat: float, lng: float, label: str = "") -> str:
-    return f"placeSitePin({lat}, {lng}, {_jsstr(label)});"
+def place_site_pin(lat: float, lng: float, label: str = "",
+                   quiet: bool = False) -> str:
+    return f"placeSitePin({_num(lat)}, {_num(lng)}, {_jsstr(label)}, {_jsbool(quiet)});"
 
 
 def clear_site_pin() -> str:
@@ -399,7 +436,7 @@ def set_site_pin_drop_mode(active: bool) -> str:
 # ── Structures / hedgerows / shapes ─────────────────────────────────────────
 
 def load_structure(struct_def: dict, lat: float, lng: float) -> str:
-    return f"loadStructure({_jsobj(struct_def)}, {lat}, {lng});"
+    return f"loadStructure({_jsobj(struct_def)}, {_num(lat)}, {_num(lng)});"
 
 
 def turn_hovered_object() -> str:
@@ -407,7 +444,7 @@ def turn_hovered_object() -> str:
 
 
 def undo_structure_at(struct_id: str, lat: float, lng: float) -> str:
-    return f"undoStructureAt({_jsstr(struct_id)}, {lat}, {lng});"
+    return f"undoStructureAt({_jsstr(struct_id)}, {_num(lat)}, {_num(lng)});"
 
 
 def load_hedgerow(hedge_def: dict) -> str:
@@ -432,6 +469,35 @@ def load_shape(shape_def: dict) -> str:
     return f"loadShape({_jsobj(shape_def)});"
 
 
+def set_area_note(shape_id: str, words: str) -> str:
+    """The line an area says under its size, what it costs (V5.22,
+    ``src/area_details.py``); "" takes it away."""
+    return f"setAreaNote({_jsstr(shape_id)}, {_jsstr(words or '')});"
+
+
+def set_planted_areas_visible(visible: bool) -> str:
+    """View → Planted Areas (V4.37, F379): the ground plants stand in, on or
+    off the map (``html/map/05h-planted-areas.js``)."""
+    return f"setPlantedAreasVisible({_jsbool(visible)});"
+
+
+def select_stage(spots: dict) -> str:
+    """Pick a year of the planting on the map (V4.37, F378):
+    ``planting_years.plant_spots``' answer."""
+    return f"selectStage({_jsobj(spots)});"
+
+
+def stage_selection(year: int) -> str:
+    """Ask the map to name what is picked, to go in in ``year`` (V4.37)."""
+    return f"stageSelection({int(year)});"
+
+
+def set_placement_groups(groups: dict) -> str:
+    """Who was placed with whom (V4.37, F376): ``selection_turn.
+    groups_for_map``'s answer, for the selection badge's *Whole group*."""
+    return f"setPlacementGroups({_jsobj(groups)});"
+
+
 def undo_custom_shape_by_id(shape_id: str) -> str:
     return f"undoCustomShapeById({_jsstr(shape_id)});"
 
@@ -441,7 +507,7 @@ def undo_custom_shape_by_id(shape_id: str) -> str:
 def draw_sun_path(data: dict, lat: Optional[float] = None,
                    lng: Optional[float] = None) -> str:
     if lat is not None and lng is not None:
-        return f"drawSunPath({_jsobj(data)}, {lat}, {lng});"
+        return f"drawSunPath({_jsobj(data)}, {_num(lat)}, {_num(lng)});"
     return f"drawSunPath({_jsobj(data)});"
 
 
@@ -504,22 +570,22 @@ def clear_relationship_graph() -> str:
 
 def set_timeline_year_by_plant_id(year: int, pid_factors: dict,
                                   pid_presence: dict | None = None,
-                                  pid_spread: dict | None = None) -> str:
+                                  pid_spread: dict | None = None,
+                                  pid_other: dict | None = None) -> str:
     """Drive the growth-timeline animation: each entry in ``pid_factors`` is
     plant_id → maturity-factor (0..1) for size. Optional ``pid_presence`` maps
     plant_id → presence-opacity (0..1) so pioneers fade out and climax species
     fade in along the succession timeline (N5); omitted ⇒ all fully present.
     Optional ``pid_spread`` maps plant_id → footprint-expansion (≥1.0) so self-
-    spreaders widen their canopy as the colony fills in (F35)."""
-    pres = pid_presence or {}
-    spread = pid_spread or {}
-    if spread:
-        return (f"setTimelineYearByPlantId({int(year)}, {_jslit(pid_factors)}, "
-                f"{_jslit(pres)}, {_jslit(spread)});")
-    if pid_presence:
-        return (f"setTimelineYearByPlantId({int(year)}, {_jslit(pid_factors)}, "
-                f"{_jslit(pid_presence)});")
-    return f"setTimelineYearByPlantId({int(year)}, {_jslit(pid_factors)});"
+    spreaders widen their canopy as the colony fills in (F35). Optional
+    ``pid_other`` maps plant_id → the size if the other growth source's rate
+    holds, drawn as a dashed ring (F29, V4.21, ``src/timeline_growth.py``)."""
+    args = [str(int(year)), _jslit(pid_factors)]
+    tail = [pid_presence or {}, pid_spread or {}, pid_other or {}]
+    while tail and not tail[-1]:
+        tail.pop()
+    args += [_jslit(t) for t in tail]
+    return f"setTimelineYearByPlantId({', '.join(args)});"
 
 
 # ── Contours / auto-terrain ─────────────────────────────────────────────────
@@ -576,12 +642,12 @@ def draw_auto_contours(contours: list[dict], color: str,
     return f"drawAutoContours({_jsobj(payload)});"
 
 
-def draw_slope_overlay(png_data_url: str, bbox: dict, opacity: float) -> str:
-    payload = {
-        "image": png_data_url,
-        "bbox": bbox,
-        "opacity": float(opacity),
-    }
+def draw_slope_overlay(png_data_url: str, bbox: dict, opacity: float,
+                       key: list = ()) -> str:
+    """The slope's colours, and ``key`` for the legend: ``[{"colour",
+    "label"}, …]`` (V5.13, F458)."""
+    payload = {"image": png_data_url, "bbox": bbox, "opacity": float(opacity),
+               "key": list(key)}
     return f"drawSlopeOverlay({_jsobj(payload)});"
 
 
@@ -688,6 +754,12 @@ def set_shade_zones_visible(visible: bool) -> str:
 
 def clear_shade_zones() -> str:
     return "clearShadeZones();"
+
+
+def show_ground_picture(name: str) -> str:
+    """Which coloured picture of the ground is in front (V5.13, F460): "slope",
+    "shade", "zones" or "wind"; "" shows all there are."""
+    return f"showGroundPicture({_jsstr(name)});"
 
 
 def draw_shadow_polygons(polygons: list, bbox: dict, opacity: float) -> str:

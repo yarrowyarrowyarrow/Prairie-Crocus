@@ -9,10 +9,9 @@ seeded reference data every project draws from.
   loaded on every `init_db`)
 - **Access layer:** [`src/db/plants.py`](../src/db/plants.py),
   [`polycultures.py`](../src/db/polycultures.py),
-  [`recipes.py`](../src/db/recipes.py),
   [`structures.py`](../src/db/structures.py),
   [`fauna.py`](../src/db/fauna.py)
-- **Current schema version:** `101` (`src/db/plants.py:_SCHEMA_VERSION` — the
+- **Current schema version:** `129` (`src/db/plants.py:_SCHEMA_VERSION` — the
   authoritative value; this doc's narrative may lag, the code wins). It sat at
   `75` here through nine bumps, which is what the parenthesis above is for and
   is also why it is worth re-reading it whenever you bump.
@@ -48,9 +47,9 @@ One row per species. Key columns (full list in the DDL):
 | `native_to_alberta` | 1 = native |
 | `edible_parts`, `deciduous_evergreen`, `soil_ph_min/max`, `perennial_or_annual` | |
 | `marker_color` | custom map-marker hex |
-| `growth_rate`, `years_to_maturity`, `growth_curve` | succession/timeline (curve: fast_early \| steady \| slow_start) |
+| `growth_rate`, `years_to_maturity`, `growth_curve` | succession/timeline (curve: fast_early \| steady \| slow_start). A tree's or a shrub's years are `src/woody_growth.py`'s, to nine tenths of its height (v116) |
 | `ab_ecoregion` | comma-separated AB ecoregion tags |
-| `leaf_shape`, `leaf_size_cm`, `leaf_arrangement` | botanical morphology (v47). `leaf_size_cm` sets 3D foliage grain in real metres — a 20 cm bur oak leaf reads coarse, a 2 cm dwarf-birch leaf fine, at the same crown size |
+| `leaf_shape`, `leaf_size_cm`, `leaf_arrangement` | botanical morphology (v47). `leaf_size_cm` sets 3D foliage grain in real metres — a 14 cm bur oak leaf reads coarse, a 2 cm dwarf-birch leaf fine, at the same crown size |
 | `bark_color`, `fall_color` | hex (v47). The species' real trunk colour and autumn colour; `fall_color` empty = evergreen or no colouring, an honest empty rather than a guess |
 | `branching` | excurrent \| decurrent \| multi_stem \| suckering \| arching \| prostrate \| rosette (v47) — woody habit |
 | `growth_form` | herbaceous habit (v48). The **source of truth** for which 3D archetype a non-woody plant gets; the viewer's genus table is now only a fallback. `jointed` (v89) is the horsetails: the body is the jointed stems, whatever `plant_type` (herb, rush or aquatic) says about where they grow. `submerged` (v90) lives under the water, only its flowers and shoot tips reaching the surface, where `floating` is leaves lying on it; with `emergent` these pick a wetland plant's body (`src/pond_habit.py`). `pads` and `globose` (v91) are the cacti, whose bodies are their stems: chains of flat pads and a spiny ball; with `succulent` they pick a succulent's body (`src/succulent_habit.py`) |
@@ -71,7 +70,7 @@ One row per species. Key columns (full list in the DDL):
 | `basal_rosette` | 0/1 (v53) |
 | `stem_leaf_nodes` | Leaves, pairs or whorls up one stem of a grown plant (v98, V3.48). Counted off a photograph and covered by the leaf provenance pair; NULL leaves the 3D viewer to space leaves by a multiple of their length, which it says is an estimate |
 | `woody_stems` | The woody stems a grown shrub sends up from the ground, or a tree's trunks (v99, V3.49; trees V3.50): 25 for a red-osier dogwood, 4 for a hawthorn. Counted off a photograph, most easily a winter one, and covered by the leaf provenance pair. With the leaf numbers it is what `src/shrub_habit.py` draws a shrub from; the stems' thickness follows from their number. NULL keeps the shrub on the shared baked figure |
-| `crown_shape` | A grown tree's outline (v100, V3.50): conical \| spire \| oval \| rounded \| irregular. Read off a photograph of one grown in the open, covered by the leaf provenance pair; with `crown_clear` and `limb_habit` it is what `src/tree_habit.py` draws a tree from. Empty keeps the tree on the baked crown. **A shrub's crown (V3.63)** is in a shrub's own words: vase \| rounded \| mound \| spreading \| upright \| irregular \| mat, with `crown_clear` where it stands on a short bare trunk; drawn by `src/shrub_habit.py`, and empty keeps its form's outline |
+| `crown_shape` | A grown tree's outline (v100, V3.50): conical \| spire \| oval \| rounded \| irregular \| vase (an elm: a trunk that divides low into arching arms, v117, V5.02). Read off a photograph of one grown in the open, covered by the leaf provenance pair; with `crown_clear` and `limb_habit` it is what `src/tree_habit.py` draws a tree from. Empty keeps the tree on the baked crown. **A shrub's crown (V3.63)** is in a shrub's own words: vase \| rounded \| mound \| spreading \| upright \| irregular \| mat, with `crown_clear` where it stands on a short bare trunk; drawn by `src/shrub_habit.py`, and empty keeps its form's outline |
 | `crown_clear` | The share of a grown tree's height that is bare trunk below the lowest live limb (v100): 0.02 a white spruce, 0.55 an aspen |
 | `limb_habit` | Which way a tree's main limbs go (v100): ascending \| spreading \| drooping |
 | `leaf_color` | A species' leaves as a photograph shows them in summer (v101, V3.51), `#rrggbb`; the 3D body's colour when set, else the type's or genus's green. Not a flower colour. Covered by the leaf provenance pair |
@@ -265,14 +264,17 @@ prints the actual heuristic, which for them is still true.
 
 ### `plants.flower_colour_source` (schema v64, V2.48)
 
-Where a species' `flower_color` hex came from. One column, three values, and it
-exists because the hex was **seeded per genus** and nothing said so.
+Where a species' `flower_color` hex came from. One column, and it exists because
+the hex was **seeded per genus** and nothing said so.
 
 ```sql
 plants.flower_colour_source TEXT DEFAULT ''
   -- 'name'      the accepted common name states it ("Yellow Columbine")
   -- 'epithet'   the Latin states it (flavescens, candida, ochroleucus)
   -- 'estimated' the genus default, i.e. not observed for this species
+  -- 'flora'     read from a published flora (V2.80)
+  -- 'photo'     read off photographs (V3.34; data/flower_colour_checks.json, and
+  --             for a grass, sedge or rush seed_flower_colour.py's HEADS, V5.08)
   -- ''          no colour recorded at all
 ```
 
@@ -328,6 +330,47 @@ until V2.45.
   (Tobias et al. 2022, CC BY 4.0) and Dunning's *CRC Handbook of Avian Body
   Masses* (2nd ed., 2008), then flip the flag. `tests/test_flight_model.py`
   asserts that nothing currently claims verification.
+
+### `bird_seasons` (schema v111, V4.06)
+
+The months each bird is about: the bird's own season, which the one rule for
+who is out in a month reads (`what_it_feeds.out_in`, the owner's YD19), as it
+reads a bee's or a butterfly's flight season. Since V4.07, 38 of them are read
+off GBIF's records near the Edmonton pack (below).
+
+```sql
+bird_seasons(fauna_id PK → fauna, season, months, season_source,
+             season_citation, verified, notes)
+```
+
+* **`season`** is one of `resident`, `summer`, `winter`, `passage` or
+  `irregular`; **`months`** is a comma string (`"5,6,7,8,9"`), read by
+  `src/db/fauna.py:bird_seasons` into a frozenset. A month counts when the bird
+  is regularly here for a good part of it.
+* **Seeded from `data/bird_seasons_master.json`**, one row for each of the 49
+  birds, wiped and re-seeded with `fauna` like `bird_morphology`: shipped
+  data, not a person's.
+* **46 rows are read from records, 3 are still drafts (P9).** V4.06 drafted
+  all 49 (`season_source` "draft", `verified` 0) from the catalogue's notes
+  without network access. `scripts/fetch_bird_months.py` counts each bird's
+  GBIF records by month within 50 km of the pack and across its province;
+  V4.07 read the owner's first run (`data/fetched/bird_months.json`) and gave
+  each bird the records could read their months, `season_source` "records",
+  `verified` 1 and a citation with the count. V4.47's second run, made in a
+  session, asked the province by its outline and two birds under their second
+  names, and read 8 of the 11 left. The three ptarmigans stay drafts: they are
+  recorded when people climb to them, so the records cannot read their months
+  (`RECORDED_WHEN_VISITED` in the script).
+  `tests/test_fetch_bird_months.py` holds every shipped row to its records;
+  a row is marked verified only with a source other than the draft
+  (`tests/test_who_is_out.py`).
+* **The months are true near one pack.** They were read near Edmonton, and
+  the table has one row per bird, not one per pack: a second pack wants its
+  own months, read the same way (docs/plans/V4.07-the-birds-checked.md).
+* **Fruit held into winter is a winter month's food** (V4.06): the rule adds
+  the months a fruit hangs on (`what_it_feeds.held_months`, from
+  `fruit_held_until`) to a fruit eater's months, so a Bohemian Waxwing finds
+  held Highbush Cranberry from November to March.
 
 ### `discovered_species` / `learn_state` (schema v62, V2.43)
 

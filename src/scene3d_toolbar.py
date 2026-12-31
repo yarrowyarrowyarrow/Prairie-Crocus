@@ -53,9 +53,12 @@ from PyQt6.QtWidgets import (
 )
 
 from src.scene3d_named_groups import NamedGroups
+from src import time_track
+from src.step_slider import StepSlider
 
-#: How far the growth timeline runs. Matches ``scene3d_window._MAX_YEAR`` —
-#: imported from here by that module now, so there is one number.
+#: The furthest year the words can tell (a design saved on an older year
+#: slider can carry one). The sliders themselves stop at the years of
+#: ``time_track.YEAR_TRACK`` since V4.11 (F324).
 MAX_YEAR = 25
 
 #: Viewer detail. Level 0 is a STYLE, not a thinning (see 13-stylised.js), which
@@ -81,9 +84,10 @@ VIEW = "view"        # reset view · walk · identify
 ALL = (TIME, DETAIL, VIEW)
 #: V3.44: the same moment as named stops, and named places to look from.
 #: Not in ``ALL``: a window asks for them by name.
-from src.scene3d_named_groups import WHEN, VIEWS  # noqa: E402
+from src.scene3d_named_groups import WHEN, VIEWS, VIEWPOINTS  # noqa: E402
 #: WHEN: When · Season · Time of day, as lists. VIEWS: From the street · From
-#: the house · From above · Walk · Reset view.
+#: the house · From above · Walk · Reset view. VIEWPOINTS (V4.03): VIEWS
+#: without its Walk, the 3D window's Look door.
 SIMPLE = (WHEN, VIEWS)
 
 
@@ -106,6 +110,9 @@ class Scene3DToolBar(NamedGroups, QWidget):
     identify_toggled = pyqtSignal(bool)
     #: A named viewpoint was asked for: a key of ``scene3d_stops.VIEWS``.
     view_requested = pyqtSignal(str)
+    #: What the bar shows moved, quietly or not (the 3D strip's folded
+    #: moment says it, V4.04).
+    shown = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None, *,
                  groups=ALL, year: int = 0, month: int = 6, hour: int = 13):
@@ -126,6 +133,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
             self._build_detail(row)
         if VIEWS in self._groups:
             self._build_views(row)
+        if VIEWPOINTS in self._groups:
+            self._build_viewpoints(row)
         if VIEW in self._groups:
             self._build_view(row)
         row.addStretch()
@@ -133,16 +142,16 @@ class Scene3DToolBar(NamedGroups, QWidget):
     # ── Sections ────────────────────────────────────────────────────────────
 
     def _build_time(self, row, year: int, month: int, hour: int):
-        self._year = QSlider(Qt.Orientation.Horizontal)
-        self._year.setRange(0, MAX_YEAR)
-        self._year.setValue(int(year))
-        self._year.setToolTip("Watch it grow — drag to a future year")
+        # V4.11 (F324): planting summer to Fully grown, the first five summers
+        # a step each (src/time_track.py). F325's months as wide as what
+        # flowers are the 3D window's, which knows the design; here they are
+        # equal until a caller lays a track (``set_month_track``).
+        self._year = StepSlider(time_track.YEAR_TRACK, int(year))
+        self._year.setToolTip("Watch it grow: drag to a future year")
         self._year_lbl = QLabel()
 
-        self._month = QSlider(Qt.Orientation.Horizontal)
-        self._month.setRange(1, 12)
-        self._month.setValue(int(month))
-        self._month.setToolTip("Season — shifts foliage colour and the sun")
+        self._month = StepSlider(time_track.month_track({}), int(month))
+        self._month.setToolTip("Season: shifts foliage colour and the sun")
         self._month_lbl = QLabel()
 
         self._hour = QSlider(Qt.Orientation.Horizontal)
@@ -151,12 +160,16 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._hour.setRange(0, 23)
         self._hour.setValue(int(hour))
         self._hour.setToolTip(
-            "Time of day — drives the sun; drag past dusk for a moonlit night "
+            "Time of day: drives the sun; drag past dusk for a moonlit night "
             "(moths, bats and glowing blooms)")
         self._hour_lbl = QLabel()
 
-        self._year.valueChanged.connect(self._on_year)
-        self._month.valueChanged.connect(self._on_month)
+        # A year between two stops is the stop it shows (V5.13, F517): kept as
+        # it was given, it stood until the next slider moved.
+        self._at["year"] = self._year.value()
+
+        self._year.stepped.connect(self._on_year)
+        self._month.stepped.connect(self._on_month)
         self._hour.valueChanged.connect(self._on_hour)
 
         row.addWidget(self._label("Year:"))
@@ -174,11 +187,9 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._detail = QComboBox()
         self._detail.addItems(DETAIL_LABELS)
         self._detail.setToolTip(
-            "Stylised — faceted low-poly plants: a clear diagram of the "
-            "planting, and by far the fastest\n"
-            "Balanced — the built-in geometry\n"
-            "Lifelike — the full modelled library: real leaves, bark grain "
-            "and each plant's own shape")
+            "Stylised: simple shapes, the fastest\n"
+            "Balanced: some detail\n"
+            "Lifelike: real leaves and bark, the slowest")
         self._detail.setCurrentIndex(self.stored_detail())
         self._detail.currentIndexChanged.connect(self._on_detail)
         row.addWidget(self._label("Detail:"))
@@ -186,7 +197,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
 
     def _build_view(self, row):
         self._reset_btn = QPushButton("Reset view")
-        self._reset_btn.setToolTip("Re-center the camera")
+        self._reset_btn.setToolTip("Re-center the camera (or press R in the picture)")
         self._reset_btn.clicked.connect(self.reset_view.emit)
         row.addWidget(self._reset_btn)
 
@@ -197,8 +208,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._walk_btn = QPushButton("🚶 Walk")
         self._walk_btn.setCheckable(True)
         self._walk_btn.setToolTip(
-            "Stroll through in third person — WASD/arrows to walk, "
-            "right-drag to look around — and meet the creatures the plants "
+            "Stroll through in third person: WASD/arrows to walk, "
+            "right-drag to look around, and meet the creatures the plants "
             "support. Toggle off for the overview.")
         self._walk_btn.toggled.connect(self.walk_toggled.emit)
         row.addWidget(self._walk_btn)
@@ -206,7 +217,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
         self._id_btn = QPushButton("🔎 Identify")
         self._id_btn.setCheckable(True)
         self._id_btn.setToolTip(
-            "Label every creature and list who lives here — the wildlife the "
+            "Label every creature and list who lives here: the wildlife the "
             "plants support, without having to hover.")
         self._id_btn.toggled.connect(self.identify_toggled.emit)
         row.addWidget(self._id_btn)
@@ -249,6 +260,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
                     self._at[key] = slider.value()
         self._sync_labels()
         self._fill_lists()
+        self.shown.emit()
         if quiet or not changed:
             return
         for key in changed:
@@ -263,7 +275,7 @@ class Scene3DToolBar(NamedGroups, QWidget):
         if TIME not in self._groups:
             return
         y = self._year.value()
-        self._year_lbl.setText("now" if y <= 0 else f"yr {y}")
+        self._year_lbl.setText("fully grown" if y <= 0 else f"yr {y}")
         self._month_lbl.setText(_MONTHS[self._month.value()])
         self._hour_lbl.setText(f"{self._hour.value():02d}:00")
 
@@ -312,3 +324,8 @@ class Scene3DToolBar(NamedGroups, QWidget):
 
     def is_walking(self) -> bool:
         return self._has_walk() and self._walk_btn.isChecked()
+
+    def stop_walking(self) -> None:
+        """What a click on Walk does while he walks: Esc in the picture."""
+        if self.is_walking():
+            self._walk_btn.setChecked(False)

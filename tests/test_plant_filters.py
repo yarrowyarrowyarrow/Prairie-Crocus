@@ -265,14 +265,10 @@ class TestTheSoilWords(unittest.TestCase):
         self.assertEqual(pf.soil_label(7.84), "Your soil: pH 7.8")
 
     def test_the_tip_says_what_the_comparison_rests_on(self):
-        from src.db.plants import _SOIL_PH_TOLERANCE
-        tip = pf.soil_tip(8.0, 105)
-        self.assertIn("estimate for the area", tip)
-        self.assertIn(f"{_SOIL_PH_TOLERANCE:g}", tip)
+        tip = pf.soil_tip(8.0)
+        self.assertIn("estimate for your area", tip)
         # It orders and never hides since V3.79 (F201).
-        self.assertIn("none is hidden", tip)
-        self.assertIn("105 that may not grow at it come after", tip)
-        self.assertNotIn("come after", pf.soil_tip(8.0, 0))
+        self.assertIn("pH 8.0 come first. None is hidden", tip)
 
 
 def _row(name, *, sci="", ptype="wildflower", water="medium", zmin=None,

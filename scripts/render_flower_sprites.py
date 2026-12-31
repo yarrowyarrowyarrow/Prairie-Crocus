@@ -118,7 +118,8 @@ def main():
 
     try:
         cmd = [
-            _chrome(), "--headless", "--no-sandbox", "--disable-gpu",
+            _chrome(), "--headless", "--no-sandbox", "--disk-cache-size=1",
+            "--disable-gpu",
             "--hide-scrollbars", "--force-device-scale-factor=2",
             f"--window-size={width},{height}",
             f"--screenshot={OUT}",

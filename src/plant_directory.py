@@ -38,6 +38,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.nativity import SOURCE_FIELD
+from src.poison_words import edible_parts
 
 # ── The filter vocabulary ────────────────────────────────────────────────────
 #
@@ -109,6 +110,7 @@ def species_entry(plant_id: int, *,
 
     from src.ecological_role import ecological_role_summary    # noqa: PLC0415
     from src.phenology_bar import parse_period                 # noqa: PLC0415
+    from src.plant_priority import spreads                     # noqa: PLC0415
     from src.planting_spacing import spacing_to_plant_m        # noqa: PLC0415
     from src.scene_dossier import (_bloom_pair, _fruit_pair,   # noqa: PLC0415
                                    _month_span, _morphology,
@@ -149,6 +151,8 @@ def species_entry(plant_id: int, *,
         "mature_height_m": plant.get("mature_height_meters"),
         "mature_canopy_m": plant.get("mature_canopy_m"),
         "years_to_maturity": plant.get("years_to_maturity"),
+        # Read with the years, for their source and range (V4.20, F326).
+        "growth_rate": plant.get("growth_rate") or "",
         "bloom": _month_span(*_bloom_pair(plant)),
         "bloom_color": plant.get("flower_color") or "",
         # The colour as a WORD, plus whether anyone checked it (V2.48). The hex
@@ -165,8 +169,10 @@ def species_entry(plant_id: int, *,
         "fruit_color": plant.get("fruit_color") or "",
         "morphology": _morphology(plant),
         "safety": _safety_notes(plant),
+        "spreads": spreads(plant),
         "sourcing": _sourcing(plant),
-        "edible_parts": plant.get("edible_parts") or "",
+        # None of a plant rated highly poisonous to people (F425, V5.09).
+        "edible_parts": ", ".join(edible_parts(plant)),
         "notes": plant.get("notes") or "",
         "image_url": plant.get("image_url") or "",
         "image_attribution": plant.get("image_attribution") or "",
@@ -353,7 +359,7 @@ def _provenance(plant: dict) -> list[str]:
         # An unrecognised seed word still shows itself rather than vanishing
         # behind "not recorded" — the value IS there, we just have no wording.
         word = m.label if m.recorded else source
-        out.append(f"{what} detail: {word}" + (f" — {cite}" if cite else ""))
+        out.append(f"{what} detail: {word}" + (f", {cite}" if cite else ""))
     return out
 
 

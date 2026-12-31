@@ -10,8 +10,8 @@ how the painted card it replaces ended up filling the list on its own. In place
 of the list, it is roomy, and the list is gone while you read, so comparing two
 plants means going back and forth. **Beside the list** the list stays where it
 is, the arrow keys step through it and the page follows, and the map it covers
-is not in use while you are reading: placing closes the page (the panel's
-``_announce_armed``), and no page opens while the map is placing.
+is not in use while you are reading: any tool the map takes up closes the page
+(:func:`_make_room`), and no page opens while the map is placing.
 
 It is the map's sibling in the map's column, positioned over the map's right
 edge, like the placement bar over its top: ``QWebEngineView``'s accessible
@@ -43,8 +43,7 @@ _WATCHED = (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show,
 class SpeciesFlyout(QFrame):
     """A :class:`SpeciesPage` in a frame over the right edge of ``anchor``."""
 
-    def __init__(self, parent: QWidget, anchor: QWidget, *,
-                 photo_warmer=None):
+    def __init__(self, parent: QWidget, anchor: QWidget):
         super().__init__(parent)
         self.setObjectName("speciesFlyout")
         self.setAccessibleName("Plant page")
@@ -56,8 +55,7 @@ class SpeciesFlyout(QFrame):
         self._anchor = anchor
         col = QVBoxLayout(self)
         col.setContentsMargins(1, 1, 1, 1)
-        self.page = SpeciesPage(self, actions=True, closable=True,
-                                photo_warmer=photo_warmer)
+        self.page = SpeciesPage(self, actions=True, closable=True)
         col.addWidget(self.page)
         self.hide()
         anchor.installEventFilter(self)
@@ -102,9 +100,7 @@ def install(main) -> None:
     from src import community_flyout
     holder = main.map_widget.parentWidget()
     panel = main.plant_panel
-    fly = community_flyout.CommunityFlyout(
-        holder, anchor=main.map_widget,
-        photo_warmer=panel.picker.model.warm_photo)
+    fly = community_flyout.CommunityFlyout(holder, anchor=main.map_widget)
     main.species_flyout = fly
     panel.page_requested.connect(lambda info: _on_page_requested(main, info))
     panel.page_closed.connect(fly.hide)
@@ -113,8 +109,6 @@ def install(main) -> None:
     fly.page.mix_requested.connect(panel.add_to_mix)
     fly.page.swap_requested.connect(lambda row: _swap(main, row))
     fly.page.place_fn = panel.picker.place       # the region it speaks for
-    # The list fetches photos on a worker thread; the page asked for this one.
-    panel.picker.model.imageReady.connect(fly.page.refresh_photo)
     # A plant on the map opens its page too (F19, V3.05): until now a click
     # on a placed plant showed nothing about it, in a window whose whole
     # argument is what each plant is for. A drag ends in a click as well, so a
@@ -126,13 +120,28 @@ def install(main) -> None:
                                           time.monotonic()))
     bridge.plant_marker_clicked.connect(
         lambda _mid, pid, lat, lng: on_plant_clicked(main, pid, lat, lng))
+    bridge.mode_changed.connect(lambda mode, seq: _make_room(main, mode, seq))
+    panel.placed_counts_changed.connect(lambda: fly.page.set_placed(
+        panel.placed_count(fly.page.shown_id())))
     community_flyout.wire(main, fly)
+
+
+def _make_room(main, mode: str, seq: int) -> None:
+    """The map took up a tool, and has to be clear for the click. Until V5.13
+    only placing from the plant list put the page away: one opened from a plant
+    on the map stood over half the yard, and over the placing bar's words. A
+    report older than Python's latest change is dropped, as the bar drops it."""
+    if mode != "none" and seq >= main.map_widget.mode_seq:
+        main.plant_panel.close_page()
+        main.species_flyout.hide()
 
 
 def _on_page_requested(main, info: dict) -> None:
     fly = getattr(main, "species_flyout", None)
     if fly is None:
         return
+    from src import scene3d_chosen       # a page from the list: no map plant
+    scene3d_chosen.forget(main)
     fly.show_plant(info.get("plant") or {}, placed=int(info.get("placed") or 0),
                    in_mix=bool(info.get("in_mix")),
                    focus=bool(info.get("focus")))
@@ -156,6 +165,8 @@ def on_plant_clicked(main, plant_id: int, lat: float, lng: float) -> bool:
                  and abs(p.get("lng", 0) - lng) < 1e-6), {})
     placed = sum(1 for p in plants if p.get("plant_id") == plant_id)
     fly.show_plant({"id": plant_id}, placed=placed, why=here.get("why_here"))
+    from src import scene3d_chosen       # the 3D opens here (V4.22, F308)
+    scene3d_chosen.remember(main, plant_id, lat, lng)
     return True
 
 
@@ -171,6 +182,16 @@ def _swap(main, row: dict) -> None:
         fly.show_plant({"id": new_id}, placed=placed)
 
 
+def put_away(main) -> None:
+    """No page open, and no plant chosen on the map."""
+    main.plant_panel.close_page()
+    from src import scene3d_chosen       # nothing chosen now (V4.22)
+    scene3d_chosen.forget(main)
+    fly = getattr(main, "species_flyout", None)
+    if fly is not None:
+        fly.hide()
+
+
 def _on_close(main) -> None:
     """The ✕ or Esc on the page: put it away, and the keyboard back in the
     list it was opened from."""
@@ -179,8 +200,6 @@ def _on_close(main) -> None:
     focused = QApplication.focusWidget()
     had_focus = (fly is not None and focused is not None
                  and fly.isAncestorOf(focused))
-    main.plant_panel.close_page()
-    if fly is not None:
-        fly.hide()
+    put_away(main)
     if had_focus:
         main.plant_panel.focus_list()

@@ -58,8 +58,8 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "aspen_parkland": {
         "name": "Aspen Parkland grove",
         "description": ("Clumps of trembling aspen over a saskatoon–rose–"
-                        "snowberry shrub ring, with a goldenrod-and-aster forb "
-                        "matrix in fescue grassland — the classic parkland mosaic."),
+                        "snowberry shrub ring, with goldenrods and asters "
+                        "through the fescue grassland: the classic parkland mosaic."),
         "layers": {
             "canopy": {"lead": [("Trembling Aspen", 6), ("Balsam Poplar", 1)],
                        "genera": ["Populus", "Betula"], "count": 7,
@@ -86,7 +86,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "mixedgrass_prairie": {
         "name": "Mixedgrass Prairie",
         "description": ("A near-treeless sea of grama and needlegrass, threaded "
-                        "with blanketflower, blazingstar, milkvetch and sage — "
+                        "with blanketflower, blazingstar, milkvetch and sage: "
                         "the driest, most open native community."),
         "layers": {
             "canopy": {"genera": [], "count": 0},
@@ -110,7 +110,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "fescue_foothills": {
         "name": "Foothills Rough Fescue grassland",
         "description": ("Dense rough-fescue bunchgrass with shrubby cinquefoil "
-                        "and a rich avens–cinquefoil–aster forb layer, aspen "
+                        "and a rich layer of avens, cinquefoils and asters, aspen "
                         "groves gathering in the coulees."),
         "layers": {
             "canopy": {"lead": [("Trembling Aspen", 5)],
@@ -134,8 +134,8 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "boreal_mixedwood": {
         "name": "Boreal Mixedwood",
         "description": ("White spruce and aspen over an alder–viburnum–rose "
-                        "understory, with a bunchberry–twinflower–lily forb "
-                        "carpet — the northern forest."),
+                        "understory, with a carpet of bunchberry, twinflower "
+                        "and lilies: the northern forest."),
         "layers": {
             "canopy": {"lead": [("White Spruce", 4), ("Trembling Aspen", 5),
                                 ("Balsam Poplar", 1), ("Paper Birch", 1)],
@@ -159,7 +159,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
     "riparian": {
         "name": "Riparian streamside",
         "description": ("Balsam poplar and willow thickets over red-osier "
-                        "dogwood and alder, with a lush moist-ground forb layer — "
+                        "dogwood and alder, with lush moist-ground wildflowers: "
                         "the wettest, most productive edge."),
         "layers": {
             "canopy": {"lead": [("Balsam Poplar", 4)],
@@ -184,7 +184,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
         "name": "Wet Meadow / Marsh",
         "description": ("Sedge meadow and manna grass with willow and bog birch "
                         "at the margins, marsh-marigold and blue iris in the wet "
-                        "hollows — standing-water habitat."),
+                        "hollows: standing-water habitat."),
         "layers": {
             "canopy": {"genera": [], "count": 0},
             "shrub": {"lead": ["Dwarf Birch", "Pussy Willow", "Sandbar Willow"],
@@ -203,7 +203,7 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
         "name": "Subalpine / Montane",
         "description": ("Lodgepole pine, spruce and Douglas fir over buffaloberry "
                         "and juniper, with mountain avens and arnica in the "
-                        "openings — the high country, montane-leaning (the "
+                        "openings: the high country, montane-leaning (the "
                         "catalogue has no Engelmann spruce or subalpine fir)."),
         "layers": {
             "canopy": {"lead": [("Lodgepole Pine", 4), ("White Spruce", 3),
@@ -230,6 +230,22 @@ REFERENCE_COMMUNITIES: dict[str, dict] = {
 #: for good: a saved walk is never built again. Bump it with any change to the
 #: lists, the counts or the layout.
 COMMUNITY_VERSION = 2
+
+#: How many summers a wild landscape's trees and shrubs had behind them when
+#: its timeline begins (V4.99). A walk is a place that has stood for a long
+#: time, and what a person plants in it is measured against that; with trees
+#: at the pace they really grow (src/woody_growth.py) its aspens would be
+#: saplings at the twelfth year it opens on. Fifty is a grown, not an old, one:
+#: aspens of 17 m and spruces of 18.
+STOOD_SUMMERS = 50
+
+
+def stood(project: Optional[dict]) -> int:
+    """:data:`STOOD_SUMMERS` for a walk, 0 for a yard. One graduated into a
+    design is a yard: its plants are still to be bought and planted."""
+    from src.scene_site import is_walk
+    return STOOD_SUMMERS if is_walk(project) else 0
+
 
 #: The side of the square a walk is planted in, in metres. 20 until V3.39;
 #: the grove needs the room.
@@ -506,7 +522,7 @@ def build_reference_project(ecoregion: Optional[str], *,
         "type": "FeatureCollection",
         "features": features,
         "properties": {
-            "name": f"Reference — {spec['name']}",
+            "name": f"Reference: {spec['name']}",
             "reference_ecoregion": ecoregion or _DEFAULT_KEY,
             "reference_version": COMMUNITY_VERSION,
             "reference_center": [center_lat, center_lng],

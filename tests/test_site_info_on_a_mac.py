@@ -97,7 +97,51 @@ class TestSiteInfoValuesDrawWhole(unittest.TestCase):
         host.show()
         for _ in range(3):
             self._app.processEvents()
+        self.assertEqual(self._cut(page, forms), [])
+        self.assertIn("→", panel._lbl_frost.text())       # the row was filled
 
+    def test_a_row_that_comes_cuts_no_other(self):
+        """F519 (V5.20): *Advanced tools* puts a line under the ecoregion, and
+        on a small laptop the last lines of the frost dates and of the
+        ecoregion were gone until the window was made another size."""
+        from src.site_panel import SitePanel
+        host = QWidget()
+        self.addCleanup(host.deleteLater)
+        QVBoxLayout(host).setContentsMargins(0, 0, 0, 0)
+        panel = SitePanel()
+        host.layout().addWidget(panel)
+        page = panel.info_page.widget()
+        panel._browse_box.setVisible(False)              # the simple app
+        panel._on_ecoregion({"key": "aspen_parkland",
+                             "label": "Aspen Parkland (central AB / SK)"})
+        panel._lbl_hard_src.setText("NRCan plant hardiness zones (local)")
+        panel._lbl_frost.setText(
+            "May 15 → Sep 16  (Edmonton City Centre A normal, 1981–2010)")
+        host.resize(390, 489)                # beside the map at 1280 × 672
+        host.show()
+        self._settle()
+        values = [panel._lbl_hard_src, panel._lbl_frost, panel._lbl_ecoregion]
+        for v in values:
+            box = v.parentWidget()
+            while box is not page:           # the fold its box is in
+                box.setVisible(True)
+                box = box.parentWidget()
+        self._settle()
+        self.assertTrue(all(v.isVisible() for v in values))
+        forms = [panel._hard_form]
+        self.assertGreater(panel._lbl_ecoregion.height(),
+                           panel._lbl_gdd.height(), "one line: nothing to cut")
+        for on in (True, False, True):
+            panel._browse_box.setVisible(on)
+            self._settle()
+            self.assertEqual(self._cut(page, forms), [], f"the link {on}")
+
+    def _settle(self):
+        for _ in range(6):
+            self._app.processEvents()
+
+    def _cut(self, page, forms) -> list:
+        """Each value on ``forms`` that stands shorter than its words."""
         cut = []
         for form in forms:
             for row in range(form.rowCount()):
@@ -109,8 +153,7 @@ class TestSiteInfoValuesDrawWhole(unittest.TestCase):
                     if need > value.height():
                         cut.append(f"{value.text()!r}: {value.width()} px wide, "
                                    f"{value.height()} tall, needs {need}")
-        self.assertEqual(cut, [])
-        self.assertIn("→", panel._lbl_frost.text())       # the row was filled
+        return cut
 
 
 if __name__ == "__main__":

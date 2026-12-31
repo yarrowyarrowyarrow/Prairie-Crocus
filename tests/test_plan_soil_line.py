@@ -63,19 +63,6 @@ def _example():
     return project, ProjectStore(project).placed_plants
 
 
-class _Recorder:
-    """A painter that keeps the text it is asked to draw."""
-
-    def __init__(self):
-        self.texts = []
-
-    def drawText(self, *args):
-        self.texts.append(str(args[-1]))
-
-    def __getattr__(self, _name):
-        return lambda *a, **k: None
-
-
 class TestTheSoilLine(unittest.TestCase):
 
     def test_every_spelling_of_a_class_is_that_class(self):
@@ -93,7 +80,7 @@ class TestTheSoilLine(unittest.TestCase):
                       "summary": {"texture_class": "loamy_sand"}}},
             [], bed_area_m2=20, get_plant=lambda _p: {})
         self.assertEqual(prep.soil_line, "loamy sand")
-        self.assertIn("Sandy ground — choose, don't amend",
+        self.assertIn("Sandy ground: water deeply in the first summer",
                       [s.title for s in prep.steps])
 
     def test_no_texture_prints_none_as_its_advice(self):
@@ -154,30 +141,35 @@ class TestTheWorkedExample(unittest.TestCase):
             project, placed, [], build_planting_plan(placed))
         self.assertIn("Soil:  loam\n", text)
         self.assertNotIn("unknown texture", text)
+        # Its beds say what is there now, so the job has a size (V5.13).
+        self.assertIn("m² to clear", text)
+        for f in project["features"]:
+            f["properties"].pop("now", None)
+        text = planting_plan_export.assemble(
+            project, placed, [], build_planting_plan(placed))
+        self.assertNotIn("m² to clear", text)
         flat = " ".join(text.split())
         self.assertIn("Draw your beds on the map first, from Placement › "
-                      "Yard, and say whether each is on lawn now: this sheet "
-                      "will size the job.",
+                      "Yard, and say whether each is on lawn now. This page "
+                      "then says how much there is to clear.",
                       flat)
         self.assertNotIn("Site → Features", text)
 
     @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
-    def test_its_site_prep_page(self):
+    def test_its_printed_page(self):
         global _APP
         _APP = qapp()
-        from src import pdf_export
-        from src.lawn_zones import conversion_summary
+        from tests._support import printed, section
         project, placed = _example()
-        prep = site_prep.build_site_prep(
-            project["properties"]["site_config"], placed,
-            lawn_summary=conversion_summary(project["features"]))
-        page = _Recorder()
-        pdf_export._draw_site_prep(page, 600.0, 800.0, prep, 1.0)
-        self.assertEqual(page.texts[1], "Soil: loam   ·   pH 6.5")
-        drawn = " ".join(" ".join(page.texts).split())
-        self.assertIn("from Placement › Yard,", drawn)
-        self.assertNotIn("unknown texture", drawn)
-        self.assertNotIn("Site → Features", drawn)
+        page = section(printed(project, placed), "Get the ground ready")
+        self.assertIn("Soil: loam · pH 6.5", " ".join(page.split()))
+        self.assertNotIn("unknown texture", page)
+        # The example draws its beds; a design with none is told where to.
+        project["features"] = [f for f in project["features"]
+                               if f["geometry"]["type"] == "Point"]
+        page = section(printed(project, placed), "Get the ground ready")
+        self.assertIn("from Placement › Yard,", page)
+        self.assertNotIn("Site → Features", page)
 
 
 class TestSiteInfo(unittest.TestCase):

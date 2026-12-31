@@ -271,16 +271,23 @@ class ThePage(unittest.TestCase):
     def setUpClass(cls):
         cls._app = qapp()
 
-    def _draw(self, hm, w=794, h=1123):
+    def _draw(self, hm):
+        """The page's drawing on a picture, eight dots to the millimetre."""
         from PyQt6.QtGui import QColor, QImage, QPainter
-        from src.pdf_height_map import draw_height_map
-        img = QImage(w, h, QImage.Format.Format_RGB32)
+        from src import pdf_height_map
+        from src.pdf_sheet import Paper
+        out = os.path.join(tempfile.mkdtemp(prefix="heights_"), "p.pdf")
+        paper = Paper(out)
+        img = QImage(1520, 2000, QImage.Format.Format_RGB32)
         img.fill(QColor("#ffffff"))
-        painter = QPainter(img)
+        real, paper.painter = paper.painter, QPainter(img)
+        paper.painter.scale(8, 8)
         try:
-            draw_height_map(painter, w, h, hm, 1.0)
+            pdf_height_map.draw(paper, hm)
         finally:
-            painter.end()
+            paper.painter.end()
+            paper.painter = real
+            paper.close()
         return img
 
     def test_each_band_is_drawn_in_its_colour(self):
@@ -301,8 +308,9 @@ class ThePage(unittest.TestCase):
                     if isinstance(n, ast.Constant)
                     and isinstance(n.value, str) and n.value.startswith("#")
                     and len(n.value) == 7}
-        # Shapes and halos only: every word is INK, HEAD or MUTED.
-        self.assertLessEqual(literals, {"#fbfdf9", "#9a9a9a", "#555555",
+        # Shapes and halos, and the names of what stands in the yard, in a grey
+        # that reads on paper: every other word is INK, HEAD or MUTED.
+        self.assertLessEqual(literals, {"#9a9a9a", "#555555", "#4c4c4c",
                                         "#ffffff"})
 
 
@@ -312,49 +320,43 @@ class ThePageInTheDesignPdf(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        import src.db.plants as plants
-        cls._saved = (plants._DATA_DIR, plants._DB_PATH)
-        cls._tmp = tempfile.mkdtemp(prefix="height_map_pdf_")
-        plants._DATA_DIR = cls._tmp
-        plants._DB_PATH = os.path.join(cls._tmp, "t.db")
-        plants.init_db()
+        from tests._support import temp_db
+        temp_db(prefix="height_map_pdf_")
+        from src.db.plants import init_db
+        init_db()
         cls._app = qapp()
-
-    @classmethod
-    def tearDownClass(cls):
-        import src.db.plants as plants
-        plants._DATA_DIR, plants._DB_PATH = cls._saved
-
-    def _text(self, project):
-        import shutil
-        import subprocess
-        if not shutil.which("pdftotext"):
-            self.skipTest("pdftotext not installed")
-        from src.pdf_export import export_pdf
-        from src.project_store import ProjectStore
-        out = os.path.join(self._tmp, f"h{id(project)}.pdf")
-        export_pdf(out, project, list(ProjectStore(project).placed_plants),
-                   [], notes="")
-        text = subprocess.run(["pdftotext", "-layout", out, "-"],
-                              capture_output=True, text=True,
-                              encoding="utf-8").stdout
-        return " ".join(text.split())
 
     def test_the_example_yards_pdf_has_the_height_page(self):
         from src.onboarding import build_example_project
         from src.pdf_height_map import TITLE
+        from tests._support import printed, section
         project, _missing = build_example_project()
-        flat = self._text(project)
-        self.assertIn(TITLE, flat)
-        self.assertIn("plants by how tall they grow", flat)
+        flat = section(printed(project), TITLE)
+        self.assertIn("darker the taller", flat)
         for words in ("Under 40 cm", "40 to 90 cm", "90 cm and taller"):
             self.assertIn(words, flat)
 
+    def test_it_names_where_it_is_seen_from_only_where_the_drawing_does(self):
+        from src import pdf_height_map as page
+        from tests._support import printed, section
+        from src.onboarding import build_example_project
+        project, _missing = build_example_project()
+        self.assertIn(page.NAMED.strip(), section(printed(project),
+                                                  page.TITLE))
+        project["features"] = [
+            f for f in project["features"] if (f.get("geometry") or {})
+            .get("type") == "Point" and (f.get("properties") or {})
+            .get("element_type") == "plant"]
+        said = section(printed(project), page.TITLE)
+        self.assertIn("darker the taller", said)
+        self.assertNotIn(page.NAMED.strip(), said)
+
     def test_no_plants_no_height_page(self):
         from src.pdf_height_map import TITLE
-        flat = self._text({"type": "FeatureCollection", "properties": {},
-                           "features": []})
-        self.assertNotIn(TITLE, flat)
+        from tests._support import printed
+        said = printed({"type": "FeatureCollection", "properties": {},
+                        "features": []})
+        self.assertNotIn(TITLE, [s.words for s in said])
 
 
 if __name__ == "__main__":

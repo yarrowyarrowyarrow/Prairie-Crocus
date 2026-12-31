@@ -76,6 +76,8 @@ data/fetched/dwca-*/
 
 # Saved designs. The worked example is authored in code, never shipped as one.
 *.perma.geojson
+# The two yards the owner walks through (tools/hand_models/walk.py) are ours.
+!docs/walks/*.perma.geojson
 3d-debug.log
 # PyInstaller by-product. The real spec is scripts/packaging/permadesign.spec.
 /main.spec
@@ -130,6 +132,9 @@ data/fetched/photo_review.html
 # session by scripts/model_references.py (hundreds of MB; the candidate list
 # data/fetched/photo_candidates.json IS committed, it is what rebuilds them)
 data/fetched/model_refs/
+# The page the owner picks flower references on, built from them by
+# tools/flower_refs/build.py and published as an artifact (V4.35).
+data/fetched/flower_refs/
 
 # Dev artefacts written into the repo root by scripts that render a preview.
 # `plot_occurrences.py` writes an 11 MB specimens.html; `retag_releases.py`
@@ -151,3 +156,10 @@ data/fetched/model_refs/
 .test-times.json
 # ...and its report, written on every run to read or pass on
 /test-results.txt
+
+# The USDA's raw growth answers (V4.19, F326): the owner's run makes it, and
+# scripts/apply_growth_sources.py reads it into the committed
+# data/growth_sources.json. Not committed: 1.1 MB of raw rows, and a tracked
+# copy would block the owner's `git switch` over their own untracked one
+# (bird_months.json did, V4.19).
+data/fetched/growth_sources.json

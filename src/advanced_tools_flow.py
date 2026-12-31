@@ -74,6 +74,7 @@ def apply(main, on=None) -> None:
     on = advanced_tools.is_on() if on is None else bool(on)
     if not on:
         _disarm(main)
+        nothing_left(main)
     strips: set = set()
     for path in advanced_tools.ADVANCED_PAGES:
         page = resolve(main, path)
@@ -122,6 +123,29 @@ def _disarm(main) -> None:
         bar._on_cancel()
 
 
+def nothing_left(main) -> None:
+    """The map without what only a hidden tool could take off it, or bring back
+    (V5.13, F513). Unticked after a look round the pages, the switch had left
+    the simple app with a grid, 1,400 lines of the relationship web and its
+    legend, or a map with no house and no beds, and nothing in sight to change
+    any of it. Asked again after an undo, whose view may be from before."""
+    from src import opened_design, wind_shadow_flow
+    for path, as_it_opens in advanced_tools.ADVANCED_LAYERS:
+        act = resolve(main, path)
+        if act is not None and act.isChecked() != as_it_opens:
+            act.setChecked(as_it_opens)
+    if getattr(main, "_active_sun_state", None):
+        opened_design.no_arc(main)
+    arrows = resolve(main, "analysis_panel.wind_arrows_on")
+    if (getattr(main, "_wind_shadow_on", False)
+            or getattr(main, "_snow_catch_on", False)
+            or (arrows and arrows())):
+        wind_shadow_flow.switch_off(main)
+    start_over = resolve(main, "planning_panel.start_over")
+    if start_over:
+        start_over()
+
+
 def install(main, view_menu) -> None:
     """Add View → Advanced tools. The window calls :func:`apply` once
     everything the registry names exists (the plant page comes last)."""
@@ -129,8 +153,8 @@ def install(main, view_menu) -> None:
     act.setObjectName("view_advanced_tools")
     act.setCheckable(True)
     act.setStatusTip(
-        "Show the tools for terrain, wind, habitat analysis, 3D and "
-        "presentations. Your design is the same either way.")
+        "Show the tools for slope, wind, habitat and 3D. Your design "
+        "stays the same.")
     act.triggered.connect(lambda checked: set_and_apply(main, checked))
     main._act_advanced = act
 
@@ -199,8 +223,9 @@ class AdvancedBar(QFrame):
         row.addWidget(self.label, 1)
         self.show_btn = QPushButton("Show them")
         self.show_btn.setStyleSheet(
-            "QPushButton { background: #2e4a2e; color: #e8f5e9; border: none; "
-            "border-radius: 4px; padding: 3px 12px; font-size: 13px; }"
+            "QPushButton { background: #2e4a2e; color: #e8f5e9; "
+            "border: 2px solid transparent; "
+            "border-radius: 4px; padding: 1px 10px; font-size: 13px; }"
             "QPushButton:focus { border: 2px solid #ffe082; }")
         self.show_btn.clicked.connect(lambda: _show_them(main))
         row.addWidget(self.show_btn)

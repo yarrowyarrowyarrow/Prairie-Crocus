@@ -1,0 +1,672 @@
+{
+ "Malus domestica": {
+  "found": true,
+  "fetched": "2026-12-29",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.21)",
+  "groups": {
+   "flower": [
+    {
+     "photo": 38839712,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/38839712/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/38839712/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1702174
+    },
+    {
+     "photo": 379591544,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/379591544/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/379591544/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1427630
+    },
+    {
+     "photo": 264869311,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/264869311/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/264869311/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4174890
+    },
+    {
+     "photo": 199428862,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/199428862/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/199428862/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3277351
+    },
+    {
+     "photo": 494195765,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/494195765/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/494195765/small.jpg",
+     "license": "cc0",
+     "observer": 1845576
+    },
+    {
+     "photo": 333975583,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/333975583/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/333975583/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 5118350
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 419331091,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/419331091/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/419331091/small.jpg",
+     "license": "cc-by-nc-nd",
+     "observer": 1099503
+    },
+    {
+     "photo": 222674949,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/222674949/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/222674949/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 2514524
+    },
+    {
+     "photo": 437987461,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/437987461/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/437987461/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4994433
+    },
+    {
+     "photo": 179775019,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/179775019/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/179775019/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 4372337
+    },
+    {
+     "photo": 212675006,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/212675006/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/212675006/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1543321
+    },
+    {
+     "photo": 407578186,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/407578186/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/407578186/small.jpeg",
+     "license": "cc-by-nd",
+     "observer": 7891385
+    },
+    {
+     "photo": 12496450,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/12496450/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/12496450/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 368287
+    },
+    {
+     "photo": 29251667,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/29251667/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/29251667/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 526877
+    },
+    {
+     "photo": 354423868,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/354423868/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/354423868/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 5203532
+    }
+   ],
+   "tree": [
+    {
+     "photo": 230897714,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/230897714/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/230897714/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 5841641
+    },
+    {
+     "photo": 349984344,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/349984344/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/349984344/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 7081758
+    },
+    {
+     "photo": 451417866,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/451417866/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/451417866/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4610755
+    },
+    {
+     "photo": 361353296,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/361353296/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/361353296/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 7778153
+    },
+    {
+     "photo": 37781917,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/37781917/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/37781917/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1626235
+    }
+   ],
+   "bark": [
+    {
+     "photo": 359754790,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/359754790/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/359754790/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2493307
+    },
+    {
+     "photo": 111511988,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/111511988/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/111511988/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 120779
+    },
+    {
+     "photo": 109026542,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/109026542/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/109026542/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 289145
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 130442744,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/130442744/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/130442744/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4308442
+    },
+    {
+     "photo": 212675006,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/212675006/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/212675006/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1543321
+    }
+   ]
+  }
+ },
+ "Pyrus communis": {
+  "found": true,
+  "fetched": "2026-12-29",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.21)",
+  "groups": {
+   "flower": [
+    {
+     "photo": 345492967,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/345492967/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/345492967/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 7387916
+    },
+    {
+     "photo": 272335393,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/272335393/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/272335393/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6067042
+    },
+    {
+     "photo": 364105918,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/364105918/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/364105918/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4803378
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 415779991,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/415779991/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/415779991/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4500123
+    },
+    {
+     "photo": 100235453,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/100235453/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/100235453/small.jpeg",
+     "license": "cc-by",
+     "observer": 2593867
+    },
+    {
+     "photo": 229438004,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/229438004/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/229438004/small.jpeg",
+     "license": "cc0",
+     "observer": 1692440
+    },
+    {
+     "photo": 149383917,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/149383917/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/149383917/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4686027
+    }
+   ],
+   "tree": [
+    {
+     "photo": 388609320,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/388609320/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/388609320/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6699638
+    },
+    {
+     "photo": 365998566,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/365998566/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/365998566/small.jpg",
+     "license": "cc-by",
+     "observer": 2788401
+    },
+    {
+     "photo": 454629351,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/454629351/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/454629351/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6461406
+    },
+    {
+     "photo": 400141693,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/400141693/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/400141693/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 7678950
+    }
+   ],
+   "bark": [
+    {
+     "photo": 32965558,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/32965558/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/32965558/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 362446
+    },
+    {
+     "photo": 440019436,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/440019436/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/440019436/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1617768
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 438245940,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/438245940/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/438245940/small.jpeg",
+     "license": "cc0",
+     "observer": 1005840
+    },
+    {
+     "photo": 236095636,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/236095636/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/236095636/small.jpeg",
+     "license": "cc-by",
+     "observer": 303791
+    },
+    {
+     "photo": 239682277,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/239682277/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/239682277/small.jpeg",
+     "license": "cc-by",
+     "observer": 4831715
+    },
+    {
+     "photo": 439395056,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/439395056/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/439395056/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3716360
+    },
+    {
+     "photo": 171692012,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/171692012/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/171692012/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1749012
+    }
+   ]
+  }
+ },
+ "Prunus domestica": {
+  "found": true,
+  "fetched": "2026-12-29",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.21)",
+  "groups": {
+   "flower": [
+    {
+     "photo": 245597043,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/245597043/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/245597043/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3726386
+    },
+    {
+     "photo": 362356573,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/362356573/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/362356573/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 4469916
+    },
+    {
+     "photo": 362584997,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/362584997/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/362584997/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 6954963
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 308334876,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/308334876/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/308334876/small.jpeg",
+     "license": "cc0",
+     "observer": 109695
+    },
+    {
+     "photo": 151850323,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/151850323/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/151850323/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 949125
+    },
+    {
+     "photo": 352961709,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/352961709/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/352961709/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 2463161
+    },
+    {
+     "photo": 444071392,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/444071392/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/444071392/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 5079682
+    },
+    {
+     "photo": 307827163,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/307827163/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/307827163/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 5973482
+    },
+    {
+     "photo": 155748431,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/155748431/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/155748431/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 4456210
+    },
+    {
+     "photo": 220769708,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/220769708/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/220769708/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4104627
+    },
+    {
+     "photo": 301602812,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/301602812/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/301602812/small.jpeg",
+     "license": "cc0",
+     "observer": 1236256
+    },
+    {
+     "photo": 219472630,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/219472630/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/219472630/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1543321
+    },
+    {
+     "photo": 48345193,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/48345193/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/48345193/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 790453
+    }
+   ],
+   "tree": [
+    {
+     "photo": 434511868,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/434511868/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/434511868/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4966577
+    },
+    {
+     "photo": 31317306,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/31317306/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/31317306/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 94819
+    },
+    {
+     "photo": 366295637,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/366295637/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/366295637/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 7823680
+    },
+    {
+     "photo": 235284433,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/235284433/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/235284433/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6218622
+    }
+   ],
+   "bark": [
+    {
+     "photo": 101587381,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/101587381/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/101587381/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3606330
+    },
+    {
+     "photo": 21067119,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/21067119/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/21067119/small.jpg",
+     "license": "cc-by",
+     "observer": 296618
+    },
+    {
+     "photo": 533212390,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/533212390/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/533212390/small.jpg",
+     "license": "cc-by-nc-nd",
+     "observer": 7880802
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 368507712,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/368507712/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/368507712/small.jpeg",
+     "license": "cc0",
+     "observer": 1005840
+    },
+    {
+     "photo": 334245673,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/334245673/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/334245673/small.jpeg",
+     "license": "cc-by-nc-nd",
+     "observer": 134993
+    },
+    {
+     "photo": 159356380,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/159356380/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/159356380/small.jpg",
+     "license": "cc-by",
+     "observer": 296618
+    },
+    {
+     "photo": 159989228,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/159989228/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/159989228/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2855537
+    }
+   ]
+  }
+ },
+ "Prunus cerasus": {
+  "found": true,
+  "fetched": "2026-12-29",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.21)",
+  "groups": {
+   "flower": [
+    {
+     "photo": 445032975,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/445032975/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/445032975/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2604796
+    },
+    {
+     "photo": 262574315,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/262574315/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/262574315/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 148220
+    },
+    {
+     "photo": 377556830,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/377556830/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/377556830/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4401160
+    },
+    {
+     "photo": 375096428,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/375096428/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/375096428/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2076026
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 229210963,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/229210963/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/229210963/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6129041
+    },
+    {
+     "photo": 239588038,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/239588038/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/239588038/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6231264
+    },
+    {
+     "photo": 415404686,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/415404686/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/415404686/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 8412654
+    },
+    {
+     "photo": 408068951,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/408068951/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/408068951/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 5354207
+    },
+    {
+     "photo": 296079387,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/296079387/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/296079387/small.jpg",
+     "license": "cc-by",
+     "observer": 5868658
+    }
+   ],
+   "tree": [
+    {
+     "photo": 282480767,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/282480767/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/282480767/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 6613628
+    },
+    {
+     "photo": 168216186,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/168216186/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/168216186/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 5178880
+    }
+   ],
+   "bark": [
+    {
+     "photo": 108992015,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/108992015/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/108992015/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 543609
+    },
+    {
+     "photo": 236055603,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/236055603/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/236055603/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4217635
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 230957265,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/230957265/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/230957265/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 4684124
+    },
+    {
+     "photo": 417602377,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/417602377/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/417602377/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 7099639
+    },
+    {
+     "photo": 239116842,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/239116842/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/239116842/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1426686
+    },
+    {
+     "photo": 165041047,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/165041047/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/165041047/small.jpeg",
+     "license": "cc-by",
+     "observer": 2777621
+    },
+    {
+     "photo": 241415009,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/241415009/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/241415009/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 6087101
+    },
+    {
+     "photo": 103450204,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/103450204/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/103450204/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2751643
+    }
+   ]
+  }
+ }
+}

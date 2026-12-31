@@ -401,9 +401,11 @@ def split_water(p_items, p_mixes, c_groups, c_mixes, *,
 
 def seat_water(project, water, pond_communities, seats: PondSeats, *,
                row_of: Optional[Callable] = None,
-               community_of: Optional[Callable] = None) -> list:
+               community_of: Optional[Callable] = None,
+               left_out=frozenset()) -> list:
     """Seat the spec's water plants and pond communities in the design's ponds
-    (``seats``). Returns the design notes: what was left out, and why."""
+    (``seats``), less the plants this plan leaves out (V5.05). Returns the
+    design notes: what did not fit, and why."""
     row_of = row_of or _catalogue_row
     community_of = community_of or _community
     if not water and not pond_communities:
@@ -427,6 +429,8 @@ def seat_water(project, water, pond_communities, seats: PondSeats, *,
         name, members = community_of(cid)
         for _ in range(max(0, int(count))):
             for row in members:
+                if row.get("id") in left_out:
+                    continue
                 spot = seats.seat(row)
                 if spot is None:
                     short.append((row.get("common_name") or "plant", 0, 1))
@@ -468,3 +472,20 @@ def _short_note(short: list) -> str:
         merged[name] = (p + placed, a + asked)
     parts = [f"{p} of the {a} {n}" for n, (p, a) in merged.items()]
     return f"The pond had room for {_names(parts)}."
+
+
+def water_only_note(animal: str, supporters: list) -> str:
+    """The design note for a chosen animal whose every recorded plant grows in
+    standing water, which the follow-up steps never add (F183, V2.91)."""
+    names = [p.get("common_name") for p in supporters if p.get("common_name")]
+    if not names:
+        return (f"No plant was added for {animal}: every plant recorded "
+                f"supporting it grows in standing water.")
+    if len(names) == 1:
+        return (f"No plant was added for {animal}: the only plant recorded "
+                f"supporting it, {names[0]}, grows in standing water. Where "
+                f"you have a pond or wet ground, plant it there by hand.")
+    listed = ", ".join(names[:-1]) + " and " + names[-1]
+    return (f"No plant was added for {animal}: the plants recorded supporting "
+            f"it ({listed}) all grow in standing water. Where you have a pond "
+            f"or wet ground, plant one there by hand.")

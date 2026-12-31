@@ -11,11 +11,14 @@ both halves of that contract (known-bad excluded, benign-unassessed kept).
 Headless; redirects the DB to a tempdir so the real user DB is untouched.
 """
 
+import json
 import os
+import re
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _ROOT)
 
 from tests._support import temp_db  # noqa: E402
 
@@ -48,6 +51,69 @@ class TestSafetyFilters(unittest.TestCase):
             if "camas" in row["common_name"].lower():
                 self.assertEqual(row["toxicity_humans"], "high",
                                  f"{row['common_name']} should be high-toxic")
+
+    def test_the_curated_list_and_the_catalogue_agree(self):
+        """``scripts/apply_safety_tags.py`` run again changes nothing, and
+        every species it names is a plant here under that name. The Canada
+        Anemone was filed as *Anemonastrum* and its rating stayed behind with
+        the old name, so the boxes that leave out poisonous plants planted 39
+        of it (F450, V5.13)."""
+        from scripts import apply_safety_tags as tags
+        with open(tags._FILES[0], encoding="utf-8") as fh:
+            rows = json.load(fh)
+        would = {r["common_name"]: changed for r in rows
+                 for changed in [{k: v for k, v in tags._classify(r).items()
+                                  if (r.get(k) or "") != (v or "")}]
+                 if changed}
+        self.assertEqual(would, {})
+        here = {tags._species_key(r["scientific_name"]) for r in rows}
+        named = (set(tags._TOXIC_BY_SPECIES) | set(tags._SPREAD_BY_SPECIES)
+                 | tags._THORNY_SPECIES)
+        # Listed against the day one is added: the tansy is a noxious weed
+        # here, and the gooseberry no plant of the catalogue.
+        self.assertEqual(named - here, {"Tanacetum vulgare",
+                                        "Ribes hirtellum"})
+
+    def test_what_was_looked_up_is_what_is_recorded(self):
+        """F542, F246: V5.24 looked 86 plants up, the owner said yes to the
+        list and V5.25 recorded it. The page of sources and the catalogue say
+        the same of each, so neither can move without the other."""
+        with open(os.path.join(_ROOT, "docs", "plans", "V5.24", "spread.md"),
+                  encoding="utf-8") as fh:
+            parts = fh.read().split("\n## ")[1:]
+        found = {}
+        for heading, habit in (("takes over", "aggressive_rhizomatous"),
+                               ("seeds itself heavily", "self_seeding"),
+                               ("a third more room", "slow_spreader"),
+                               ("Stays where it is put", "clumping")):
+            part, = (p for p in parts if heading in p.split("\n")[0])
+            names = re.findall(r"^\| [^|]*\(\*([^*]+)\*\)", part, re.M)
+            self.assertTrue(names, heading)
+            self.assertIn(f"({len(names)})", part.split("\n")[0])
+            found.update(dict.fromkeys(names, habit))
+        self.assertEqual(len(found), 77)
+        said = {r["scientific_name"]: r["spread_habit"]
+                for r in search_plants() if r["scientific_name"] in found}
+        self.assertEqual(said, found)
+
+    def test_the_box_leaves_out_what_is_known_to_spread(self):
+        """The plan window's box, ticked when it opens, on plants a plan here
+        used to plant by the dozen."""
+        kept = _names(search_plants(well_behaved_only=True))
+        for name in ("Prairie Goldenrod", "Gumweed", "Field Chickweed",
+                     "Northern Bedstraw", "Wild Raspberry", "Prickly Wild Rose"):
+            self.assertIn(name, self.all_names)
+            self.assertNotIn(name, kept)
+        for name in ("Saskatoon Berry", "Smooth Aster", "Prairie Crocus",
+                     "Little Bluestem"):
+            self.assertIn(name, kept)
+
+    def test_an_anemone_is_an_anemone_whatever_its_genus(self):
+        for name in ("Canada Anemone", "Cut-leaved Anemone", "Prairie Crocus"):
+            row = search_plants(query=name)[0]
+            self.assertEqual((row["toxicity_pets"], row["toxicity_humans"]),
+                             ("low", "low"), name)
+            self.assertIn("protoanemonin", row["safety_source"])
 
     # ── pet_safe_only ───────────────────────────────────────────────────────
     def test_pet_safe_excludes_known_toxic(self):

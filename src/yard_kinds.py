@@ -45,7 +45,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from typing import Iterable, Optional
-from src.projection import M_PER_DEG_LAT
 
 #: What Plan My Yard does with a kind's ground: plants into it, or keeps out.
 FILL = "fill"
@@ -84,6 +83,10 @@ class Option:
     hi: float = 0.0
     step: float = 0.0
     text: bool = False
+    #: Asked only while another option has one of these answers: ``(its key,
+    #: (values…))``. Its words may name that answer: ``{surface}`` (V5.22).
+    only: tuple = ()
+    least: str = ""                  # what a number at ``lo`` reads as
 
 
 @dataclass(frozen=True)
@@ -141,7 +144,26 @@ PATH_SURFACES = (("flagstone", "Flagstone"), ("pavers", "Pavers"),
                  ("gravel", "Gravel"), ("wood_chips", "Wood chips"),
                  ("stepping_stones", "Stepping stones"))
 PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
-                  ("concrete", "Concrete"))
+                  ("concrete", "Concrete"), ("gravel", "Gravel"))
+#: What covers the ground of a bed or a mulched area (V5.22, F526), which is
+#: also what a path can be made of and is bought loose, by the cubic metre
+#: (F534). How much of it, and what it costs, is ``src/loose_ground.py``'s.
+WOOD_CHIPS, GRAVEL = "wood_chips", "gravel"
+COVERS = ((WOOD_CHIPS, "Wood chips"), (GRAVEL, "Gravel"))
+COVERED = Option("covered", "Covered with", COVERS, WOOD_CHIPS)
+#: A mulched area under gravel on the map, or a patio of it: the brown is the
+#: wood chips', the blue-grey the paving's.
+GRAVEL_COLOURS = ("#a9a59c", "#6b675f")
+#: Asked of an area, not answering them means something: a bed from before
+#: V3.82 is read as it was, and a converted path has its kind's own look.
+UNSAID = ("now", "surface")
+#: How deep a new path is laid, base and all: garden guides say 10 to 15 cm. A
+#: patio of gravel is laid as one (F537).
+PATH_DEPTH_CM = 10.0
+TO_ADD = Option("depth_cm", "{surface} to add", default=PATH_DEPTH_CM,
+                unit="cm", lo=0.0, hi=30.0, step=1.0,
+                only=("surface", (GRAVEL, WOOD_CHIPS)),
+                least="None, it is there already")
 #: What a bed is on now (V3.82, F292, the owner's D3): lawn means the sod
 #: comes off first, which the site prep sheet, the conversion schedule and the
 #: lawn contrast count (the *Lawn — to convert* area did until then). A bed
@@ -158,6 +180,7 @@ FENCE_KINDS = (("rail", "Rail"), ("board", "Board"),
 #: box beside it is theirs to change.
 BUILDING_HEIGHT_M = {"house": 6.0, "garage": 4.0, "shed": 2.4}
 BUILDINGS = (("house", "House"), ("garage", "Garage"), ("shed", "Shed"))
+SHED = BUILDINGS[2][0]      # the 3D gives one a shed's own roof (V5.12)
 
 
 #: A hedge already growing in the yard (V3.75, the owner: "most likely
@@ -255,11 +278,12 @@ KINDS: tuple = (
          drawn_twin="raised_bed",
          about="Ground to plant. Raised, it is a bed built up in a frame.",
          options=(Option("now", "There now", BED_NOW, "lawn"),
-                  Option("raised_cm", "Raised", RAISED_CM, 0)),
+                  Option("raised_cm", "Raised", RAISED_CM, 0), COVERED),
          colours=("#4caf50", "#2e7d32", 0.25, ""), legacy_shape="Garden Bed"),
     Kind("mulch", "Mulch", AREA, shape_types=("Mulch Area",), planting=FILL,
          cue="bed", look="mulch",
-         about="A mulched bed: ground to plant, under wood chips.",
+         about="Ground to plant, under wood chips or gravel.",
+         options=(COVERED,),
          colours=("#795548", "#5d4037", 0.30, ""), legacy_shape="Mulch Area"),
     # The Lawn conversion group (Lawn — to convert, Restoration Year 1 and
     # Year 3, Established native) was retired in V3.82 (F292, the owner's D3):
@@ -285,12 +309,14 @@ KINDS: tuple = (
          points=1),
     Kind("path", "Path", AREA, shape_types=("Pathway",), planting=KEEP_OUT,
          cue="path", look="path", about="A path you walk on.",
-         options=(Option("surface", "Surface", PATH_SURFACES, "flagstone"),),
+         options=(Option("surface", "Surface", PATH_SURFACES, "flagstone"),
+                  TO_ADD),
          colours=("#8d6e63", "#5d4037", 0.35, "8 4"), legacy_shape="Pathway"),
     Kind("patio", "Patio", AREA, shape_types=("Patio / Deck",),
          planting=KEEP_OUT, cue="path", look="patio",
-         about="Paving to sit out on.",
-         options=(Option("surface", "Surface", PATIO_SURFACES, "pavers"),),
+         about="Paving or gravel to sit out on.",
+         options=(Option("surface", "Surface", PATIO_SURFACES, "pavers"),
+                  TO_ADD),
          colours=("#78909c", "#546e7a", 0.40, ""),
          legacy_shape="Patio / Deck"),
     Kind("pond", "Pond", AREA, shape_types=("Water Feature",),
@@ -359,9 +385,10 @@ KINDS: tuple = (
     # A line with a look lies on the ground as a strip at its width (V3.72).
     Kind("swale", "Swale", LINE, struct_ids=("swale",), line_styles=("swale",),
          planting=KEEP_OUT, ground=WET, habitat=True, water="swales",
-         drawn_twin="swale", look="rain_garden",
+         drawn_twin="swale", look="swale",
          about="A shallow ditch along the slope that slows rain and soaks "
-               "it in. Draw it along the slope's contour.",
+               "it in. Draw it along the slope's contour. A deck drawn "
+               "across it is its footbridge.",
          options=(Option("width_m", "Width", default=1.5, unit="m", lo=0.5,
                          hi=3.0, step=0.25),),
          colours=("#4fc3f7",),
@@ -417,6 +444,12 @@ KINDS: tuple = (
          water_way=BLOCKS),
     Kind("fire_pit", "Fire pit", OBJECT, struct_ids=("fire_pit",),
          planting=KEEP_OUT, water_way=BLOCKS),
+    Kind("bench", "Bench", OBJECT, struct_ids=("bench",), planting=KEEP_OUT),
+    # To sit under and in (V5.21, F528). A pergola's rain falls through it.
+    Kind("pergola", "Pergola", OBJECT, struct_ids=("pergola",),
+         planting=KEEP_OUT),
+    Kind("cabana", "Cabana", OBJECT, struct_ids=("cabana",),
+         planting=KEEP_OUT, water_way=BLOCKS),
     # A deck sits after the objects so the readers' derived tuples keep the
     # order they had: it has no shape type of its own (V3.72).
     Kind("deck", "Deck", AREA, planting=KEEP_OUT, cue="path", look="deck",
@@ -429,71 +462,14 @@ _BY_SHAPE: dict = {t: k for k in KINDS for t in k.shape_types}
 _BY_STRUCT: dict = {s: k for k in KINDS for s in k.struct_ids}
 _BY_STYLE: dict = {s: k for k in KINDS for s in k.line_styles}
 
-#: A kind's emoji on the Yard list (V3.78, F292; the owner's D7: "the emojis
-#: are useful ... it helps catch the eye"). Until V3.78 only the objects had
-#: one, from the catalogue, so 21 of 31 rows had none. An object's is its
-#: catalogue icon, which the map's marker draws (a test holds them equal); the
-#: pond is a frog because the downspout keeps the drop. Every one is in Emoji
-#: 13 or older, which Windows 10 draws. A screen reader hears the name alone.
-ICONS: dict = {
-    "bed": "\U0001F331", "mulch": "\U0001F342", "lawn": "\U0001F7E9",
-    "path": "\U0001F463", "patio": "\U0001FA91", "deck": "\U0001F7EB",
-    "remnant": "\U0001F3DE\uFE0F",
-    "pond": "\U0001F438", "rain_garden": "\U0001F327\uFE0F",
-    "swale": "\U0001F30A", "rock_garden": "\U0001FAA8",
-    "native_lawn": "\U0001F33C",
-    "fence": "\U0001F6A7", "wall": "\U0001F9F1", "hedge": "\U0001F33F",
-    "building": "\U0001F3E0", "custom": "\u270F\uFE0F",
-    "door": "\U0001F6AA", "downspout": "\U0001F4A7", "spigot": "\U0001F6B0",
-    "bee_hotel": "\U0001F41D", "bee_log": "\U0001FAB5", "snag": "\U0001F332",
-    "brush_pile": "\U0001F343", "compost_bin": "\u267B\uFE0F",
-    "rain_barrel": "\U0001FAA3", "fire_pit": "\U0001F525",
-    "leaf_litter": "\U0001F341", "bare_ground": "\U0001F573\uFE0F",
-}
-
-
-def icon_of(key: str) -> str:
-    """A kind's emoji on the Yard list, or "" for one with none."""
-    return ICONS.get(key, "")
-
-
-#: Rows of the Yard list that are not kinds (V3.81, F278): what is already
-#: here is found by a scan or marked as a tree, neither of which draws a kind.
-#: ``(words, about)``; the palette gives each its own options and verb.
-ACTIONS: dict = {
-    "scan": ("Scan this area",
-             "Finds the buildings and trees in your outline and 30 m around "
-             "it, and how tall they are, then lists them for you to check."),
-    "existing_tree": ("Tree",
-                      "A tree already growing here. Its shade is counted "
-                      "on the map, in the planting zones and by Plan My "
-                      "Yard, and nothing is planted in its trunk's place."),
-}
-ICONS.update({"scan": "\U0001F6F0\uFE0F", "existing_tree": "\U0001F333"})
-
-#: The group a person adds what is already there with, first (V3.81, the
-#: owner's D4 in V3.77: "all under the Yard tab"). Its sentence is said at its
-#: head on the Sun & Shade page's link.
-ALREADY_HERE = "Already here"
-ALREADY_HERE_WORDS = "Shade comes from what is already here: add it first."
-
-#: Placement › Yard (V3.72): the headings, and the kinds under each in the
-#: order shown. Every kind is under exactly one (a test holds it), and the two
-#: ``ACTIONS`` are under *Already here*.
-PALETTE: tuple = (
-    # The buildings, trees, hedges, fences and walls already on the lot, and
-    # the scan that finds them (V3.81, F278): Site › Features until then, a
-    # tab away from the Yard and after the Sun & Shade page that needs them.
-    # A door is on a building's wall, so it is here with the building.
-    (ALREADY_HERE, ("scan", "building", "existing_tree", "hedge", "fence",
-                    "wall", "door")),
-    ("Beds and ground", ("bed", "mulch", "lawn", "path", "patio", "deck")),
-    ("Water", ("pond", "rain_garden", "swale", "rain_barrel", "downspout",
-               "spigot")),
-    ("For wildlife", ("native_lawn", "rock_garden", "remnant", "leaf_litter",
-                      "bare_ground", "brush_pile", "bee_hotel", "bee_log",
-                      "snag")),
-    ("Around the yard", ("compost_bin", "fire_pit", "custom")),
+# The Yard list's own headings, emojis and the rows that are no kind
+# (src/yard_list.py, V5.21), under the names they have always had here.
+from src.yard_list import (  # noqa: E402,F401
+    ACTIONS, ALREADY_HERE, ALREADY_HERE_WORDS, ICONS, PALETTE, icon_of,
+)
+# Where a thing lies and how big it is (src/yard_footprints.py, V5.22).
+from src.yard_footprints import (  # noqa: E402,F401
+    footprint_ring, footprint_rings, line_length_m, line_strips, ring_area_m2,
 )
 
 
@@ -561,12 +537,28 @@ MULCHED_LOOKS = ("bed", "mulch")
 
 
 def is_mulched(feature: dict) -> bool:
-    """Whether a drawn area is mulched ground (:data:`MULCHED_LOOKS`)."""
+    """Whether a drawn area is mulched ground: with wood chips
+    (:data:`MULCHED_LOOKS`) or with gravel, a rock garden among it (V5.22). A
+    plant there needs no ring of its own."""
     props = (feature or {}).get("properties") or {}
     if props.get("element_type") not in ("custom_shape",):
         return False
     k = kind_of(feature)
-    return k is not None and k.look in MULCHED_LOOKS
+    return k is not None and (k.look in MULCHED_LOOKS
+                              or covered_with(feature) == GRAVEL)
+
+
+def covered_with(feature: dict) -> str:
+    """What is spread over a bed's ground (V5.22, F526): the answer to its
+    *Covered with*, wood chips where nobody said, gravel on a rock garden; ""
+    for ground that is not planted."""
+    k = kind_of(feature)
+    if k is None or k.planting != FILL:
+        return ""
+    if k.ground == DRY:
+        return GRAVEL
+    said = ((feature or {}).get("properties") or {}).get("covered")
+    return GRAVEL if option(k, "covered") and said == GRAVEL else WOOD_CHIPS
 
 
 def is_door(struct_id: str) -> bool:
@@ -626,11 +618,6 @@ def kind_of(feature: dict) -> Optional[Kind]:
 #: path and a flagstone path differ. A path or patio with none chosen (every
 #: converted one) keeps its kind's own look.
 MATERIAL_LOOKS = {value: value for value, _w in PATH_SURFACES + PATIO_SURFACES}
-#: What each is called where the 3D names a place (``scene_timeline``).
-MATERIAL_WORDS = {"flagstone": "flagstone", "pavers": "paving",
-                  "gravel": "gravel", "wood_chips": "wood-chip path",
-                  "stepping_stones": "stepping stones",
-                  "concrete": "concrete"}
 
 
 def look_of(feature: dict) -> str:
@@ -643,6 +630,8 @@ def look_of(feature: dict) -> str:
     surface = ((feature or {}).get("properties") or {}).get("surface")
     if option(k, "surface") is not None and surface in MATERIAL_LOOKS:
         return MATERIAL_LOOKS[surface]
+    if option(k, "covered") and covered_with(feature) == GRAVEL:
+        return GRAVEL                       # a bed under gravel (V5.22)
     return k.look or "custom"
 
 
@@ -657,6 +646,14 @@ def is_keep_out(feature: dict) -> bool:
     """Ground Plan My Yard keeps out of."""
     k = kind_of(feature)
     return k is not None and k.planting == KEEP_OUT
+
+
+def is_dug(feature: dict) -> bool:
+    """Ground dug out for water and with none standing in it, a rain garden or a
+    swale: the map and the printed plan draw it as a hollow (V5.21, F529)."""
+    k = kind_of(feature)
+    return (k is not None and k.ground == WET and k.verb != OBJECT
+            and k.look != "water")
 
 
 def own_planting_of(feature: dict) -> str:
@@ -724,84 +721,6 @@ def bed_edge(feature: dict) -> str:
             else "front" if key in BED_VIEWPOINTS else "")
 
 
-# ── where it is ─────────────────────────────────────────────────────────────
-
-_M_PER_DEG = M_PER_DEG_LAT
-_CIRCLE_SIDES = 32
-
-
-def footprint_ring(feature: dict) -> Optional[list]:
-    """The feature's outline as a closed ring of ``[lng, lat]``: a drawn
-    area's own ring, or a placed structure's as the 2D map draws it (a circle
-    of ``size_m`` for a circle or an ellipse, otherwise a rectangle ``size_m``
-    north-south by ``width_m`` east-west, ``src/scene_structures.footprint``).
-    ``None`` for a line or anything else."""
-    geom = (feature or {}).get("geometry") or {}
-    props = (feature or {}).get("properties") or {}
-    if geom.get("type") == "Polygon":
-        ring = (geom.get("coordinates") or [None])[0]
-        return ring if ring and len(ring) >= 3 else None
-    if props.get("element_type") != "structure" or geom.get("type") != "Point":
-        return None
-    coords = geom.get("coordinates") or []
-    if len(coords) < 2:
-        return None
-    from src.scene_structures import footprint
-    fp = footprint(props)
-    lng0, lat0 = float(coords[0]), float(coords[1])
-    kx = _M_PER_DEG * (math.cos(math.radians(lat0)) or 1e-9)
-    if fp["shape"] in ("circle", "ellipse"):
-        r = fp["size_m"] / 2.0
-        pts = [(r * math.cos(t), r * math.sin(t))
-               for t in (i / _CIRCLE_SIDES * math.tau
-                         for i in range(_CIRCLE_SIDES))]
-    else:
-        hn, he = fp["size_m"] / 2.0, fp["width_m"] / 2.0
-        b = math.radians(fp.get("bearing_deg") or 0.0)
-        cb, sb = math.cos(b), math.sin(b)
-        # Turned clockwise from north, as the map turns it (V3.72).
-        pts = [(e * cb + n * sb, -e * sb + n * cb)
-               for e, n in ((-he, -hn), (he, -hn), (he, hn), (-he, hn))]
-    ring = [[lng0 + e / kx, lat0 + n / _M_PER_DEG] for e, n in pts]
-    return ring + [ring[0]]
-
-
-def footprint_rings(feature: dict) -> list:
-    """The ground a feature covers, as rings: an area's or a placed
-    structure's one (:func:`footprint_ring`), or a line's strip, one
-    rectangle a segment at its ``width_m`` (V3.72: a swale drawn as a line is
-    still ground the planner keeps out of, as its placed rectangle was)."""
-    ring = footprint_ring(feature)
-    if ring:
-        return [ring]
-    geom = (feature or {}).get("geometry") or {}
-    props = (feature or {}).get("properties") or {}
-    if geom.get("type") != "LineString":
-        return []
-    return line_strips(geom.get("coordinates") or [],
-                       float(props.get("width_m") or 1.0))
-
-
-def line_strips(pts: list, width_m: float) -> list:
-    """A ``[lng, lat]`` line as closed rings, one rectangle a segment,
-    ``width_m`` across."""
-    half = float(width_m) / 2.0
-    out = []
-    for a, b in zip(pts, pts[1:]):
-        kx = _M_PER_DEG * math.cos(math.radians((a[1] + b[1]) / 2.0))
-        de, dn = (b[0] - a[0]) * kx, (b[1] - a[1]) * _M_PER_DEG
-        length = math.hypot(de, dn)
-        if length <= 0:
-            continue
-        ue, un = -dn / length * half, de / length * half      # across it
-        corners = [(a, 1), (b, 1), (b, -1), (a, -1)]
-        ring = [[p[0] + s * ue / kx, p[1] + s * un / _M_PER_DEG]
-                for p, s in corners]
-        out.append(ring + [ring[0]])
-    return out
-
-
-#: The lines planted along (V3.74): the kinds whose options are plants.
 def hedge_kind(feature: dict) -> str:
     """What an existing hedge is (:data:`HEDGE_KINDS`), ``""`` for any other
     feature. A line from before V3.75 is read by the words typed on it."""
@@ -860,26 +779,6 @@ def shade_height(feature: dict) -> float:
             not in SHADING_FENCES:
         return 0.0
     return line_height(feature)
-
-
-def ring_area_m2(ring: list) -> float:
-    """A ``[lng, lat]`` ring's area in square metres (the shoelace formula
-    over the cosLat metric, ``src/projection.py``'s default)."""
-    if not ring or len(ring) < 3:
-        return 0.0
-    lat0 = sum(p[1] for p in ring) / len(ring)
-    kx = _M_PER_DEG * math.cos(math.radians(lat0))
-    from src.geometry import signed_area
-    return abs(signed_area((p[0] * kx, p[1] * _M_PER_DEG) for p in ring))
-
-
-def line_length_m(points: list) -> float:
-    """A ``[lng, lat]`` line's length in metres."""
-    total = 0.0
-    for a, b in zip(points or [], (points or [])[1:]):
-        kx = _M_PER_DEG * math.cos(math.radians((a[1] + b[1]) / 2.0))
-        total += math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * _M_PER_DEG)
-    return total
 
 
 def features_of(project_or_features) -> list:
@@ -942,7 +841,8 @@ def structure_defs(project_or_features: Iterable) -> list:
     page, the care hours and the buy list read them: each placed structure's
     stored ``struct_def``, and **a drawn kind's twin** (:func:`twin_of`: a
     drawn pond is a pond, with the catalogue pond's definition, marked
-    ``drawn`` and carrying its ``scale``)."""
+    ``drawn`` and carrying its ``scale``), and a fruit tree to plant."""
+    from src import fruit_trees
     from src.db.structures import get_structure
     out = []
     for f in features_of(project_or_features):
@@ -950,6 +850,10 @@ def structure_defs(project_or_features: Iterable) -> list:
         if props.get("element_type") == "structure":
             sd = props.get("struct_def") or {}
             out.append(sd if sd else {"id": struct_id_of(props)})
+            continue
+        if props.get(fruit_trees.MARK):         # one to plant (V5.21, F527)
+            tree = fruit_trees.structure(props)
+            out.extend([tree] if tree else [])
             continue
         sid = twin_of(f)
         if sid:
@@ -982,6 +886,8 @@ def drawn_props(key: str, **options) -> dict:
     props: dict = {"kind": key}
     for o in k.options:
         value = options.get(o.key, o.default)
+        if o.only and props.get(o.only[0]) not in o.only[1]:
+            continue                        # not asked of this one (V5.22)
         if value is not None and value != "":
             props[o.key] = value
     if k.verb == LINE:
@@ -998,6 +904,8 @@ def drawn_props(key: str, **options) -> dict:
                 what, k.colours[0])
         return props
     fill, stroke, opacity, dash = k.colours
+    if GRAVEL == props.get({"mulch": "covered", "patio": "surface"}.get(key)):
+        fill, stroke = GRAVEL_COLOURS
     props.update({
         "element_type": "custom_shape",
         "shape_type": k.legacy_shape or k.words,
@@ -1015,3 +923,43 @@ def drawn_props(key: str, **options) -> dict:
                                   or BUILDING_HEIGHT_M.get(kind, 2.4))
         props.update({"element_type": "canopy_footprint", "cast_shade": True})
     return props
+
+
+def has_details(feature: dict) -> bool:
+    """Whether a drawn area has something about it to change once it is on the
+    map (``src/area_details.py``): what a path is made of, what covers a bed.
+    A building's height has a line of its own in the menu."""
+    k = kind_of(feature)
+    return (k is not None and k.verb == AREA and bool(k.options)
+            and k.key != "building")
+
+
+def answers_of(feature: dict) -> dict:
+    """What a drawn area says of its kind's options: the default where it says
+    nothing, and ``None`` where saying nothing is an answer (:data:`UNSAID`)."""
+    from src.design_safety import is_number
+    k = kind_of(feature)
+    props = (feature or {}).get("properties") or {}
+    out = {}
+    for o in (k.options if k is not None else ()):
+        said = props.get(o.key)
+        if said in (None, "") or not (o.choices or o.text or is_number(said)):
+            said = None if o.key in UNSAID else o.default
+        out[o.key] = said
+    return out
+
+
+def answered(feature: dict, answers: dict) -> dict:
+    """The properties of a drawn area with its options answered anew, as
+    :func:`drawn_props` stores them: an option no longer asked goes, and the
+    map's colours follow unless a person chose others."""
+    k = kind_of(feature)
+    props = (feature or {}).get("properties") or {}
+    asked = {o.key for o in k.options}
+    was = drawn_props(k.key, **{key: props[key] for key in asked
+                                if key in props})
+    out = {key: value for key, value in props.items() if key not in asked}
+    for key, value in drawn_props(k.key, **answers).items():
+        if key in asked or key == "kind" or props.get(key) == was.get(key):
+            out[key] = value
+    return out

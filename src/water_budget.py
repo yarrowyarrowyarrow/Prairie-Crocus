@@ -168,6 +168,23 @@ def tap_reach(project) -> dict:
     return {"taps": len(taps), "metres": metres}
 
 
+def tap_time(litres: float) -> str:
+    """How long ``litres`` takes at the tap: *70 minutes*, *23 hours*."""
+    minutes = max(1, int(round(litres / TAP_L_MIN)))
+    return (f"{minutes} minute{'' if minutes == 1 else 's'}"
+            if minutes < 120 else f"{minutes / 60:.0f} hours")
+
+
+def hose_counts(reach: dict) -> tuple:
+    """``(within the short hose, within the long one only, past both)``, in
+    plants."""
+    metres = (reach or {}).get("metres") or []
+    short, long_ = HOSE_M
+    near = sum(m <= short for m in metres)
+    far = sum(m > long_ for m in metres)
+    return near, len(metres) - near - far, far
+
+
 def tap_words(reach: dict, plants) -> str:
     """What the Water page says about city water: how far the planting is
     from a spigot, how much of it a garden hose reaches, and how long the
@@ -194,9 +211,8 @@ def tap_words(reach: dict, plants) -> str:
                   f"{n_long}.")
     words += " Going round the house takes more hose."
     if litres > 0:
-        minutes = max(1, int(round(litres / TAP_L_MIN)))
         words += (f" The first summer's weekly watering, about "
-                  f"{round_litres(litres)} L, is about {minutes} minutes "
+                  f"{round_litres(litres)} L, is about {tap_time(litres)} "
                   f"at the tap.")
     return words
 
@@ -207,6 +223,11 @@ def tap_words(reach: dict, plants) -> str:
 #: ``src/runoff_ground.py`` measured against the street (V3.87).
 _LEAVES = {"street": "Leaves the yard toward the street",
            "back": "Leaves the yard out the back"}
+
+
+#: What becomes of a downspout's water, by :func:`_where`'s order.
+FATES = ("caught", "stays", "against", "runs on", "leaves", "leaves",
+         "unknown")
 
 
 def _where(r) -> tuple:
@@ -237,8 +258,8 @@ def roof_water(results, season_mm: float) -> dict:
     """What the roof sends down the design's downspouts May–Sep and where
     it goes, from each downspout's water as ``src/runoff.py`` followed it
     (``runoff.follow``): ``{"downspouts", "roof_m2", "litres", "rows":
-    [(words, litres)], "barrels", "barrel_litres", "barrel_roof_m2",
-    "unroofed"}``. A
+    [(words, litres)], "fates": [each row's place in :data:`FATES`],
+    "barrels", "barrel_litres", "barrel_roof_m2", "unroofed"}``. A
     downspout on no drawn building has no roof to count (``unroofed``)."""
     from src import runoff                                   # noqa: PLC0415
     by: dict = {}
@@ -256,7 +277,9 @@ def roof_water(results, season_mm: float) -> dict:
                                       * runoff.ROOF_SHED)
     rows = [(words, litres) for (_o, words), litres in sorted(by.items())]
     return {"downspouts": len(results or []), "roof_m2": roof,
-            "litres": sum(by.values()), "rows": rows, "barrels": barrels,
+            "litres": sum(by.values()), "rows": rows,
+            "fates": [FATES[order] for order, _words in sorted(by)],
+            "barrels": barrels,
             "barrel_litres": barrels * runoff.BARREL_L,
             "barrel_roof_m2": barrel_roof, "unroofed": unroofed}
 

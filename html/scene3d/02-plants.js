@@ -126,7 +126,7 @@ function ensureGroundDormantMat() {
 const _MEADOW_TINT = { waking: 0xdfe8c0, turning: 0xe6dca6 };
 function groundMatFor(month) {
   const g = seasonGround(month);
-  if (g === 'snow') return ensureGroundSnowMat();        // snow on the ground
+  if (g === 'snow') return (typeof snowMat === 'function' && snowMat('field')) || ensureGroundSnowMat();        // snow on the ground
   const asleep = g === 'dormant' || g === 'waking';
   const mat = asleep ? ensureGroundDormantMat() : ensureGroundMat();
   mat.color.setHex(_MEADOW_TINT[g] || 0xffffff);
@@ -141,22 +141,53 @@ function groundMatFor(month) {
 // the boundary stood on air at the edge's height with its shadow on the apron
 // below: the owner's screenshots of a sloped yard showed all three. Now the
 // ground IS terrainHeightAt: the grid's own vertices inside, its edge carried
-// outward by the same clamp, so the ground and what stands on it cannot
+// outward by the same rule (heightPast), so the ground and what stands on it cannot
 // disagree, out to where the fog has taken it, so no edge of the world shows.
 // Drawn 2 cm under, as the apron was, so nothing lying on it z-fights.
 const _GROUND_REACH_M = 1500;              // 01-core.js: the fog is opaque at 1500 m
-function _groundLines(lo, hi, a, b, n) {   // vertex positions along one axis
-  const out = [Math.min(lo, a - 1)];
+// How many lines the ground's mesh has along one axis where the heights as read have `n`: a square
+// to about a metre. Between those heights the ground is smooth (landHeightAt), and a square of the
+// mesh is two flat halves: over the City's, 3 m apart, the two were up to 13 cm from each other on a
+// real yard, and what grows or lies there goes by the first (V5.13, F461).
+const _GROUND_CELL_M = 1, _GROUND_MOST = 240;
+function _groundFiner(a, b, n) {
+  const each = Math.max(1, Math.round((b - a) / (n - 1) / _GROUND_CELL_M));
+  return (n - 1) * Math.min(each, Math.max(1, Math.floor(_GROUND_MOST / (n - 1)))) + 1;
+}
+// Vertex positions along one axis: the grid's own from a to b, and then wider and
+// wider out to the reach. As one square 3 km wide (flat ground until V4.76), its
+// depth near the eye was worked out from corners 1.5 km off, and from some places
+// it came out nearer than the lawn that lies on it: the lawn was not drawn.
+function _groundLines(mid, a, b, n) {
+  const out = [];
   for (let i = 0; i < n; i++) out.push(a + (b - a) * i / (n - 1));
-  out.push(Math.max(hi, b + 1));
+  for (let step = 8; out[0] > mid - _GROUND_REACH_M; step *= 1.6) out.unshift(out[0] - step);
+  for (let step = 8; out[out.length - 1] < mid + _GROUND_REACH_M; step *= 1.6) out.push(out[out.length - 1] + step);
   return out;
 }
 function buildGround(group, sc) {
   const b = sc.bounds, t = sc.terrain && sc.terrain.rows > 1 && sc.terrain.cols > 1
     ? sc.terrain : null;
-  const cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2, R = _GROUND_REACH_M;
-  const xs = t ? _groundLines(cx - R, cx + R, t.min_x, t.max_x, t.cols) : [cx - R, cx + R];
-  const ys = t ? _groundLines(cy - R, cy + R, t.min_y, t.max_y, t.rows) : [cy - R, cy + R];
+  const cx = (b.min_x + b.max_x) / 2, cy = (b.min_y + b.max_y) / 2;
+  const flat = (lo, hi, mid) => _groundLines(mid, lo, hi, 2 + Math.min(40, Math.ceil((hi - lo) / 8)));
+  const read = (lo, hi, mid, n) => _groundLines(mid, lo, hi, _groundFiner(lo, hi, n));
+  let xs = t ? read(t.min_x, t.max_x, cx, t.cols) : flat(b.min_x, b.max_x, cx);
+  let ys = t ? read(t.min_y, t.max_y, cy, t.rows) : flat(b.min_y, b.max_y, cy);
+  if (typeof setSiteShapes === 'function') {     // a dip, a mound (V5.12, 02n-lie.js)
+    setSiteShapes(sc);
+    xs = shapedLines(xs, 'x'); ys = shapedLines(ys, 'y'); SITE_LINES = { xs, ys };
+  }
+  const geo = typeof lieKept === 'function' ? lieKept('ground', () => _groundLaid(xs, ys, t)) : _groundLaid(xs, ys, t);
+  // A quiet lawn round a yard, a wild community's own in a walk (02c-site.js); the
+  // painted meadow for any scene that does not say.
+  const open = typeof siteOpenGround === 'function' ? siteOpenGround(sc) : null;
+  const mesh = new THREE.Mesh(geo, stageGround(open || groundMatFor(sc.month), b));
+  mesh.name = 'ground';
+  mesh.renderOrder = GROUND_ORDER;           // under what is painted on it (02c-site.js)
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+function _groundLaid(xs, ys, t) {
   const geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, ys.length - 1);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   // PlaneGeometry's row 0 is its +y edge, which is north: the contract's
@@ -170,13 +201,61 @@ function buildGround(group, sc) {
     }
   }
   geo.computeVertexNormals();
-  // Pale where nothing is recorded (a yard, the owner's D3: 02c-site.js);
-  // meadow for a walk and for any scene that does not say.
-  const pale = typeof sitePaleGround === 'function' ? sitePaleGround(sc) : null;
-  const mesh = new THREE.Mesh(geo, pale || groundMatFor(sc.month));
-  mesh.name = 'ground';
-  mesh.receiveShadow = true;
-  group.add(mesh);
+  return geo;
+}
+
+// The ground past the stage fades into the haze (V3.99, F313). The open
+// ground was one 9 m tile repeated to the fog at 1.5 km, and the fog is
+// opaque only there, so from every view a person uses the yard sat on a flat
+// table that went on for ever. Nothing is added past the lot but the quiet lawn
+// (V4.97): only a little grain at two sizes, so the painted tile does
+// not repeat as a pattern, and a fade into the fog's own colour from the
+// stage's edge to STAGE_FADE_TO stages out, so it follows the sun and the
+// night as the horizon does. The ground's materials are only the ground's
+// (02c-site.js copies their textures, never the materials), so they are
+// patched in place, once, and share one set of uniforms set per scene.
+const STAGE_FADE_TO = 4;
+const _STAGE_U = {
+  uStageC: { value: new THREE.Vector2() },
+  uStageR: { value: new THREE.Vector2(1e6, 2e6) },
+};
+const _STAGE_GLSL = [
+  'uniform vec2 uStageC;', 'uniform vec2 uStageR;', 'varying vec3 vStageW;',
+  'float sgHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+  'float sgNoise(vec2 p) {',
+  '  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);',
+  '  return mix(mix(sgHash(i), sgHash(i + vec2(1.0, 0.0)), u.x),',
+  '             mix(sgHash(i + vec2(0.0, 1.0)), sgHash(i + vec2(1.0, 1.0)), u.x), u.y);',
+  '}'].join('\n');
+function stageGround(mat, bounds) {
+  const w = bounds.max_x - bounds.min_x, d = bounds.max_y - bounds.min_y;
+  const r = Math.hypot(w, d) / 2;
+  _STAGE_U.uStageC.value.set((bounds.min_x + bounds.max_x) / 2, -(bounds.min_y + bounds.max_y) / 2);
+  _STAGE_U.uStageR.value.set(r, r * STAGE_FADE_TO);
+  // Ground with a look of its own fades by the same two numbers (02h-groundlook.js).
+  if (mat.userData.stageGround || mat.userData.ground) return mat;
+  mat.userData.stageGround = true;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, _STAGE_U);
+    shader.vertexShader = 'varying vec3 vStageW;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvStageW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = _STAGE_GLSL + '\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', [
+        '#include <map_fragment>',
+        // About ±4 %: a 23 m mottle and a 5 m one, in the ground's own metres.
+        'diffuseColor.rgb *= 1.0 + (sgNoise(vStageW.xz * 0.043) - 0.5) * 0.08',
+        '                        + (sgNoise(vStageW.xz * 0.21) - 0.5) * 0.05;'].join('\n'))
+      .replace('#include <fog_fragment>', [
+        '#ifdef USE_FOG',
+        'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor,',
+        '  smoothstep(uStageR.x, uStageR.y, distance(vStageW.xz, uStageC)));',
+        '#endif',
+        '#include <fog_fragment>'].join('\n'));
+  };
+  mat.customProgramCacheKey = () => 'stage-ground';
+  mat.needsUpdate = true;
+  return mat;
 }
 
 // The ground stays a PAINTED plane (makeMeadowTexture / makeSnowTexture).
@@ -189,6 +268,11 @@ function buildGround(group, sc) {
 // one (P9): the 3D view shows what is planted, and inventing ground vegetation
 // to make it look full works against the thing the view is for. Texture is the
 // right place to say "there is lawn here"; geometry is not.
+//
+// (A walk through a wild community is the one exception, since V5.14: it is a
+// place and nobody's design, so no plant in it can be taken for one somebody
+// chose. Its grass stands, 02w-wildwalk.js, and is kept low round the walk's own
+// plants, so that they still say what grows there. In a yard the lesson holds.)
 
 // The outline (buildBoundary), the buildings (buildBuildings) and everything
 // else that lies on the ground are in 02c-site.js since V3.45: this file was
@@ -208,7 +292,8 @@ function instancedMesh(geo, count, mat, shadow = true) {
 }
 
 // What a plant, a flower, an animal or the walker stands on: the ground, plus
-// a raised bed's soil where one is (V3.73, siteRiseAt in 02d-kinds.js). The
+// a raised bed's soil where one is (V3.73, siteRiseAt in 02d-kinds.js), or a
+// cabana's floor (V5.21). The
 // ground's own mesh, the draped surfaces, the lines and the buildings ask
 // groundHeightAt, the bare ground, so a raised bed lifts what stands in it and
 // nothing else.
@@ -220,9 +305,15 @@ function terrainHeightAt(sceneX, sceneY, terrain) {
 // Sample terrain height (world Y) at a scene position (sceneX, sceneY).
 // Uses bilinear interpolation over the terrain grid; returns 0 when no terrain.
 // terrain.heights[r][c]: r=0 is north edge (max sceneY), r=rows-1 is south (min sceneY).
+// The ground as it lies: the land, and what was dug in it or heaped on it (V5.12, 02n-lie.js).
 function groundHeightAt(sceneX, sceneY, terrain) {
+  return landHeightAt(sceneX, sceneY, terrain)
+    + (typeof siteShapeAt === 'function' && SITE_SHAPES.length ? siteShapeAt(sceneX, sceneY) : 0);
+}
+function landHeightAt(sceneX, sceneY, terrain) {
   if (!terrain || terrain.rows < 2 || terrain.cols < 2) return 0;
   const t = terrain;
+  if (sceneX < t.min_x || sceneX > t.max_x || sceneY < t.min_y || sceneY > t.max_y) return heightPast(sceneX, sceneY, t);
   const col = (sceneX - t.min_x) / (t.max_x - t.min_x) * (t.cols - 1);
   const row = (t.max_y - sceneY) / (t.max_y - t.min_y) * (t.rows - 1);
   const c0 = Math.max(0, Math.min(t.cols - 2, Math.floor(col)));
@@ -233,9 +324,9 @@ function groundHeightAt(sceneX, sceneY, terrain) {
   // the terrain it is supposed to follow. Measured on a 2 m-over-100 m slope —
   // an utterly ordinary yard — a point 200 m outside the grid came back 6 m up,
   // and 1 km out, 22 m: the "plants flying in the air" a tester reported
-  // (V2.38). Clamping makes a point outside the grid take the nearest EDGE
-  // height, which is also the honest answer: there is no elevation data out
-  // there, so extending the last known slope forever invents terrain we never
+  // (V2.38). A point outside the grid takes the nearest EDGE's height
+  // (heightPast), which is also the honest answer: there is no elevation data
+  // out there, so extending the last known slope forever invents terrain we never
   // measured (P9).
   const fc = Math.min(1, Math.max(0, col - c0));
   const fr = Math.min(1, Math.max(0, row - r0));
@@ -243,15 +334,55 @@ function groundHeightAt(sceneX, sceneY, terrain) {
   const h10 = t.heights[r0 + 1][c0], h11 = t.heights[r0 + 1][c0 + 1];
   return (h00 * (1 - fc) + h01 * fc) * (1 - fr) + (h10 * (1 - fc) + h11 * fc) * fr;
 }
+// Past the heights that were read, the ground goes on level from the nearest edge: d metres out,
+// at the mean of a stretch of that edge d metres long. Carried straight out until V5.26 (F563), every
+// bump along a ravine's lip was a furrow to the horizon, and the trees behind the example park stood
+// before a fan of them. At the edge it is the edge's own height, and past a corner the corner's, so
+// nothing jumps; and it lies on the flat halves the ground is drawn in (_groundLines), so a tree or a
+// house out there stands on what is seen.
+const _EDGES = new WeakMap();              // a grid's heights → its four edges, each with its sums
+function _edgesOf(h) {
+  if (!_EDGES.has(h)) {
+    const last = h[0].length - 1, kept = (line) => { const sum = [0]; for (let i = 1; i < line.length; i++) sum.push(sum[i - 1] + (line[i - 1] + line[i]) / 2); return { line, sum }; };
+    _EDGES.set(h, { n: kept(h[0]), s: kept(h[h.length - 1]), w: kept(h.map((r) => r[0])), e: kept(h.map((r) => r[last])) });
+  }
+  return _EDGES.get(h);
+}
+function _edgeMean(x, y, t) {
+  const dx = Math.max(t.min_x - x, x - t.max_x, 0), dy = Math.max(t.min_y - y, y - t.max_y, 0), of = _edgesOf(t.heights);
+  const cx = (t.max_x - t.min_x) / (t.cols - 1), cy = (t.max_y - t.min_y) / (t.rows - 1), side = dx ? dx > dy : !dy && (x <= t.min_x || x >= t.max_x);
+  const { line, sum } = side ? (x <= t.min_x ? of.w : of.e) : (y >= t.max_y ? of.n : of.s), n = line.length - 1;
+  const at = side ? (t.max_y - y) / cy : (x - t.min_x) / cx, half = Math.max(1e-3, side ? dx / 2 / cy : dy / 2 / cx);
+  const to = (s) => {                      // all of the edge up to s, level past its ends
+    if (s <= 0) return line[0] * s;
+    if (s >= n) return sum[n] + line[n] * (s - n);
+    const i = Math.floor(s), f = s - i;
+    return sum[i] + f * (line[i] + (line[i + 1] - line[i]) * f / 2);
+  };
+  return (to(at + half) - to(at - half)) / (2 * half);
+}
+// The two lines of the ground's mesh that `v` lies between, along one axis (_groundLines).
+function _linesRound(v, lo, hi, n) {
+  if (v >= lo && v <= hi) { const m = _groundFiner(lo, hi, n) - 1, w = (hi - lo) / m, i = Math.min(m - 1, Math.floor((v - lo) / w)); return [lo + i * w, lo + (i + 1) * w]; }
+  let a = 0, b = 8; for (let step = 8; (v < lo ? lo - v : v - hi) > b;) { step *= 1.6; a = b; b += step; }
+  return v < lo ? [lo - b, lo - a] : [hi + a, hi + b];
+}
+function heightPast(x, y, t) {
+  const [x0, x1] = _linesRound(x, t.min_x, t.max_x, t.cols), [y0, y1] = _linesRound(y, t.min_y, t.max_y, t.rows);
+  const u = (x - x0) / (x1 - x0), v = (y - y0) / (y1 - y0), a = _edgeMean(x0, y0, t), c = _edgeMean(x1, y1, t);
+  const b = u > v ? _edgeMean(x1, y0, t) : _edgeMean(x0, y1, t);
+  return u > v ? a + u * (b - a) + v * (c - b) : a + v * (b - a) + u * (c - b);
+}
 
 // Lay something flat on the ground at scene (x, y), `lift` metres up: sets _v
 // to the spot and _q to the turn from +y onto the ground's normal there, so a
-// contact shadow lies along a slope instead of cutting into it (V3.04).
+// contact shadow lies along a slope instead of cutting into it (V3.04). In winter
+// that is on the snow (snowTopAt, 02j-snow.js).
 const _gn = new THREE.Vector3();
 function onGround(x, y, terrain, lift) {
   const e = 0.5, h = (dx, dy) => terrainHeightAt(x + dx, y + dy, terrain);
   _gn.set(h(-e, 0) - h(e, 0), 2 * e, h(0, e) - h(0, -e)).normalize();
-  _v.set(x, h(0, 0) + lift, -y);
+  _v.set(x, h(0, 0) + lift + (typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0), -y);
   _q.setFromUnitVectors(_yAxis, _gn);
 }
 

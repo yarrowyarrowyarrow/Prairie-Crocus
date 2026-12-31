@@ -166,23 +166,23 @@ def _verdict(status: str, cap_low: int, cap_high: int,
     cap = _fmt_range(cap_low, cap_high)
     tops = _top_names(host_plants)
     if status == "none":
-        return (f"A chickadee brood needs {need} caterpillars to fledge — and "
+        return (f"A chickadee brood needs {need} caterpillars to fledge. And "
                 f"this design grows no larval-host plants, so a brood would go "
                 f"hungry. Start with keystone hosts: {_KEYSTONE_SUGGESTIONS}.")
     if status == "clears":
         return (f"🐦 This design could raise a chickadee brood. Its "
                 f"{len(host_plants)} caterpillar-host plant"
                 f"{'s' if len(host_plants) != 1 else ''} could produce {cap} "
-                f"caterpillars a season — a brood needs {need}. The keystone "
+                f"caterpillars a season. A brood needs {need}. The keystone "
                 f"workhorses: {tops}.")
     if status == "partway":
         return (f"Partway there: {cap} caterpillars against the {need} a brood "
                 f"needs. {tops} carr{'y' if _ends_plural(tops) else 'ies'} what "
-                f"there is — add more keystone hosts ({_KEYSTONE_SUGGESTIONS}) "
+                f"there is. Add more keystone hosts ({_KEYSTONE_SUGGESTIONS}) "
                 f"to close the gap.")
     return (f"A chickadee brood would go hungry here: only {cap} caterpillars "
             f"against the {need} needed. {tops} carr"
-            f"{'y' if _ends_plural(tops) else 'ies'} the load — add keystone "
+            f"{'y' if _ends_plural(tops) else 'ies'} the load. Add keystone "
             f"hosts ({_KEYSTONE_SUGGESTIONS}) to build real capacity.")
 
 

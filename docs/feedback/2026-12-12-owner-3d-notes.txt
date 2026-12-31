@@ -1,0 +1,25 @@
+
+My notes from using the 3D view.
+
+
+The amount of buttons and toggles is overwhelming. One way this can be broken down is by isolating features to specific use cases. 1. simply viewing (could be side by side with the main map edit mode) 2. walking as a person (this can include the planting/removing plants, catching creatures, exploring the different relationships in the garden) 3. flying as a bug (this can include selecting the species)
+
+Fly as a bee is what excites people but it needs a lot of work. For one you can fly through buildings which shouldn't happen. You also should start in the front yard not an arbitrary point (you start in the neighbour yard in the example). The plants need to be even more realistic than they currently look, if this requires more research, more example images to base it off of so be it, I'm happy to select the best images to base design off of like we had in the works at one point. 
+
+The walk as a person mode should be improved. The figure needs to be more human than it currently looks and should interact with the environment more.The catch a bug feature is too hard and it should work to catch whatever insect is nearest with say 5 meters. Not catching anything feelings bad and like something is broken. The net should look like a proper bug-catching net too.
+
+Tour the year rapidly flies through as many plants as it can before the month moves forward. It should be able to get through all the plants before the month moves forward. If there are no plants it states this before moving forward. It should only be flying during the months listed that it flies.
+
+After using the app for many sessions I finally discovered that you can click on an insect within the clicked on a plant menu. It opens to show which months an insect flies in. I'd like to be able to click a month and not only see the visual but see a drop down of the plants in bloom and insects in flights.
+
+The time scale emphasizes the wrong part. The initial years are when things change the most and also what users are more likely interested in. I'm skeptical about the growth rates as well so perhaps more research needs to be done there. The time of year slider similarly should emppasize the months things actually grow if there is any emphasis at all. Currently the largest part of the slider is winter when not much is happening.
+
+The bugs fly around from plant to plant but it is seemingly arbitrary, so the lines going from plant to bug are not the most useful. 
+
+When a plant is selected I'd like the "more about this plant" drop down to come first. I'd like this to be revised to include useful information. 
+
+AB and SK native can be dropped as this app is focused on Edmonton now. As far as the visual goes, it would be cool if it reflected reality better. I mean this in terms of the texture of the house, the neighbouring houses. Is there a way to map this without it being a huge file or being intrusive with peoples personal info.
+
+Show it's plants currently highlights all the plants and puts the labels on them but this clutters the map and makes it not useful. More usefull would be a drop down list of the plants which you can hover over to highlight the plant on the 3D view. Clicking it can open the plant info. This whole list of plants and animals can be integrated in a much better, more intuitive, helpful and insightful way.
+
+The example yard needs a revamp as well to include the door and windows on the house, to include the spigot on the back of the house and the eavesthroughs providing water.

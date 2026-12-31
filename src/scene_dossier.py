@@ -37,7 +37,9 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from src import card_months
 from src.nativity import SOURCE_FIELD as _NATIVITY_SOURCE
+from src.poison_words import edible_parts, poisonous_parts
 from src.what_it_feeds import counted, yard_records
 
 # Relationship → how it reads on the card, from the plant's side and the
@@ -79,19 +81,19 @@ _NESTING_LABEL = {
     "cavity": "nests in cavities (bee hotels, hollow stems)",
     "pithy_stem": "excavates pithy stems",
     "social_ground": "social colonies in ground cavities",
-    "cleptoparasite": "cuckoo bee — lays in another bee's nest",
+    "cleptoparasite": "cuckoo bee: lays in another bee's nest",
 }
 _TONGUE_LABEL = {
-    "short": "short tongue — needs open, shallow flowers",
+    "short": "short tongue: needs open, shallow flowers",
     "medium": "medium tongue",
-    "long": "long tongue — reaches deep tubular flowers",
+    "long": "long tongue: reaches deep tubular flowers",
 }
 _OVERWINTER_LABEL = {
     "egg": "overwinters as an egg",
     "larva": "overwinters as a caterpillar",
     "pupa": "overwinters as a chrysalis / cocoon",
     "adult": "overwinters as an adult",
-    "migrant": "migrates — does not overwinter here",
+    "migrant": "migrates, does not overwinter here",
 }
 
 
@@ -120,10 +122,12 @@ def _safety_notes(plant: dict) -> list[str]:
         level = (plant.get(field) or "").strip()
         if level in ("low", "high"):
             out.append(f"{level.capitalize()} toxicity to {who}")
+    if poisonous_parts(plant):                 # a cherry's (V5.25, F553)
+        out.append(poisonous_parts(plant))
     if plant.get("has_thorns"):
         out.append("Has thorns or prickles")
     if not (plant.get("toxicity_pets") or plant.get("toxicity_humans")):
-        out.append("Toxicity not assessed — absence of a warning is not a "
+        out.append("Toxicity not assessed. Absence of a warning is not a "
                    "guarantee of safety")
     return out
 
@@ -146,10 +150,16 @@ def _sourcing(plant: dict) -> dict:
     return out
 
 
-def _timeline(plant: dict, scene_year: int, plant_3d_state=None) -> list[dict]:
+def _timeline(plant: dict, plant_3d_state=None) -> list[dict]:
     """Height and spread at TIMELINE_YEARS, straight from the module the growth
     slider and the 2D timeline use — so the card can never disagree with the
-    thing on screen next to it."""
+    thing on screen next to it.
+
+    The row of the year on screen is marked by the viewer from the scene's
+    own year (``growthStrip`` in ``html/scene3d/10-inspect.js``), not here
+    (V4.45, F383): that flag was all a card read of the year, and a big
+    design's window built every card again at each step of the Year slider
+    for it, a tenth of a second on the example park."""
     if plant_3d_state is None:
         from src.scene3d import plant_3d_state          # noqa: PLC0415
     out = []
@@ -160,8 +170,7 @@ def _timeline(plant: dict, scene_year: int, plant_3d_state=None) -> list[dict]:
             continue
         out.append({"year": year,
                     "height_m": round(float(st["height_m"]), 2),
-                    "canopy_m": round(float(st["canopy_m"]), 2),
-                    "now": year == scene_year})
+                    "canopy_m": round(float(st["canopy_m"]), 2)})
     return out
 
 
@@ -196,23 +205,37 @@ def _photo(row: dict) -> Optional[dict]:
 
 
 def _plant_entry(plant: dict, edges: list, only_source: list,
-                 scene_year: int, plant_3d_state=None, records=None) -> dict:
+                 plant_3d_state=None, records=None,
+                 native=None, place: str = "") -> dict:
     """One plant's card. ``edges`` are its documented fauna rows; ``only_source``
-    the names of animals this plant alone supports in the current design."""
+    the names of animals this plant alone supports in the current design;
+    ``native`` the design's ``(rule, words)`` from ``design_native``, and
+    ``place`` the short name of the place ``records`` count near."""
     from src.ecological_role import ecological_role_summary   # noqa: PLC0415
 
     from src.citations import (                              # noqa: PLC0415
         format_sources, is_placeholder)
+    from src.plant_directory import _bloom_colour            # noqa: PLC0415
+    from src.planting_spacing import spacing_to_plant_m      # noqa: PLC0415
 
-    users = _users(edges, format_sources, is_placeholder)
+    everyone = _users(edges, format_sources, is_placeholder)
+    # F320 (V4.01): the sentences, the badges and the list count the same
+    # animals, the ones recorded near the yard or too thinly recorded to tell
+    # (F190, `counted`). Fireweed's card said its flowers fed 120 kinds over a
+    # list of 142, and "Hosts 6 caterpillars" over "the caterpillars of 5".
+    users = [u for u in everyone if counted(records, u)]
+    near = [r for r in edges if counted(records, r)]
 
     entry = {
         "kind": "plant",
         "name": plant.get("common_name") or "",
         "scientific_name": plant.get("scientific_name") or "",
         "plant_type": plant.get("plant_type") or "",
-        "badges": ecological_role_summary(plant, fauna_rows=edges),
-        "native": plant.get("native_provinces") or plant.get("native_region") or "",
+        "badges": ecological_role_summary(plant, fauna_rows=near),
+        # What native means for the design on screen (`design_native`), never
+        # the catalogue's provinces. The owner, V4.01: "AB and SK native can
+        # be dropped as this app is focused on Edmonton now."
+        "native": _native_words(plant, native),
         # Same reason as `plant_directory.species_entry`: this dict is
         # what the inspect card renders, and dropping the key here makes
         # every plant read "not checked against a published flora"
@@ -225,32 +248,75 @@ def _plant_entry(plant: dict, edges: list, only_source: list,
         "bloom_color": plant.get("flower_color") or "",
         "fruit": _month_span(*_fruit_pair(plant)),
         "fruit_color": plant.get("fruit_color") or "",
+        # Its months as rows a person can open (V4.08, F322), in the reading
+        # In this garden lists it by, held fruit included.
+        "year": card_months.plant_rows(plant),
         # What it looks like (schema v47) — the same fields that shape the 3D
         # model, said in words, so the card explains the thing on screen.
         "morphology": _morphology(plant),
         "mature_height_m": plant.get("mature_height_meters"),
         "mature_canopy_m": plant.get("mature_canopy_m"),
         "years_to_maturity": plant.get("years_to_maturity"),
-        "timeline": _timeline(plant, scene_year, plant_3d_state),
-        # What it is food for, in sentences (V3.39): the card's first lines,
-        # counting the animals recorded near the scene or too thinly recorded
-        # to tell (F190, V3.79), as the Overview does.
-        "does": _does([u for u in users if counted(records, u)]),
+        # Read with the years, for their source and range (V4.20, F326).
+        "growth_rate": plant.get("growth_rate") or "",
+        # The one spacing a person is told (QF-9), as the plant page's.
+        "spacing_m": spacing_to_plant_m(plant),
+        "timeline": _timeline(plant, plant_3d_state),
+        # What it is food for, in sentences (V3.39), counting the animals
+        # recorded near the scene or too thinly recorded to tell (F190,
+        # V3.79), as the Overview does; `users` lists the same animals.
+        "does": _does(users),
         "users": users,
+        # The rest of the records, folded under their own line (F320): an
+        # animal recorded with the plant somewhere in the two provinces, and
+        # rarely or never near the place.
+        "elsewhere_users": [u for u in everyone if not counted(records, u)],
+        "place": place,
         "only_source": sorted(only_source),
         "safety": _safety_notes(plant),
         "sourcing": _sourcing(plant),
         # No free-text notes (V3.38): the plant page dropped them in V3.26
         # (L8, P12), because about 43 seeded notes describe traditional plant
         # use, and the card is shown in the Learn walk too now.
-        "edible_parts": plant.get("edible_parts") or "",
+        "edible_parts": ", ".join(edible_parts(plant)),
         # The works behind the wildlife rows above, deduped and in full (F12).
         "sources": _source_block(edges),
     }
+    entry.update(_bloom_colour(plant))
+    entry.pop("bloom_colours", None)     # a tuple the card does not read
+    entry["about"] = _about(entry, plant)
     photo = _photo(plant)
     if photo:
         entry["photo"] = photo
     return entry
+
+
+def _native_words(plant: dict, native) -> str:
+    """"native around Edmonton" or "not native around Edmonton" for the
+    design's ``(rule, words)``; empty when there is no rule."""
+    if not native:
+        return ""
+    rule, words = native
+    try:
+        return words if rule(plant) else f"not {words}"
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+def _about(entry: dict, plant: dict) -> list[str]:
+    """The card's first lines (F320, V4.01): how the plant looks, how big it
+    grows and how soon, and the sun and soil it wants, in the plant page's
+    own words (``plant_page_sections``), so the card and the page say the
+    same thing about the same plant. The owner, V4.01: "When a plant is
+    selected I'd like the 'more about this plant' drop down to come first.
+    I'd like this to be revised to include useful information."
+    """
+    from src.plant_page_sections import (                    # noqa: PLC0415
+        growing_words, looks_words, season_words, size_words)
+    looks = " ".join(p for p in (season_words(entry, plant),
+                                 looks_words(entry, plant)) if p)
+    return [line for line in (looks, size_words(entry), growing_words(entry))
+            if line]
 
 
 def _users(edges: list, format_sources, is_placeholder) -> list:
@@ -468,7 +534,7 @@ def _fauna_entry(row: dict, uses: list, attrs: dict) -> dict:
         if tongue:
             facts.append(tongue)
         if attrs.get("pollen_specialist"):
-            facts.append("pollen specialist — depends on a narrow set of plants")
+            facts.append("pollen specialist: depends on a narrow set of plants")
         if attrs.get("host_genus"):
             facts.append(f"host: {attrs['host_genus']} bees")
     elif taxon == "lepidoptera":
@@ -510,7 +576,10 @@ def build_dossier(scene: dict, *,
                   plant_3d_state: Optional[Callable] = None,
                   animal_plans: Optional[Callable] = None,
                   plantable: tuple = (),
-                  province: str = "") -> dict:
+                  province: str = "",
+                  seasons: Optional[dict] = None,
+                  checked: Optional[frozenset] = None,
+                  plant_would: bool = False) -> dict:
     """Learning content for everything in ``scene``, ready to push to the viewer.
 
     Returns ``{"plants": {plant_id: entry}, "fauna": {name: entry}, "reach":
@@ -525,6 +594,18 @@ def build_dossier(scene: dict, *,
     after food; each says whether it is ``plantable``. Opt-in: without it no
     entry is looked up beyond the scene, which keeps this a pure function for
     the tests.
+
+    Each card's rows of months (V4.08, F322; ``src/card_months.py``) take
+    every animal's own season from ``seasons`` and the birds whose season is
+    checked from ``checked``, each read from the catalogue once when not given.
+
+    ``plant_would`` (V4.09, F335; the design's own window) adds to each
+    animal its ``gaps`` (the growing-season months of its own season when
+    nothing here feeds it) and, for each, up
+    to :data:`WOULD_LIMIT` natives not in the design that would
+    (``would: {month: [plant_id…]}``), their names once in ``would_names``
+    and their ids in ``plantable``, so *Plant one* is offered beside them.
+    Native is the design's rule at the scene's pin (``design_native``).
 
     Every collaborator is injectable for tests; each is called **once for the
     whole design**, not once per plant, so a 119-plant yard costs one edge query
@@ -545,9 +626,10 @@ def build_dossier(scene: dict, *,
 
     pids = sorted({int(p["plant_id"]) for p in plants})
     names = {int(p["plant_id"]): p.get("common_name") or "" for p in plants}
-    year = int(scene.get("year") or 0)
     origin = scene.get("origin") or {}
     records = yard_records(origin.get("lat"), origin.get("lng"))
+    native = _design_native(origin)
+    place = _place(records)
 
     try:
         rows = list(fauna_edges(pids))
@@ -575,19 +657,26 @@ def build_dossier(scene: dict, *,
         if not plant:
             continue
         edges = by_plant.get(pid, [])
+        # Of the animals the card lists (F320): one never recorded near the
+        # yard is not lost to it when the plant is pulled.
         only = [r.get("common_name") or "" for r in edges
-                if len(supporters.get(r.get("id"), ())) == 1]
+                if len(supporters.get(r.get("id"), ())) == 1
+                and counted(records, r)]
         plant_entries[str(pid)] = _plant_entry(
-            plant, edges, only, year, plant_3d_state, records)
+            plant, edges, only, plant_3d_state, records, native, place)
 
     # Fauna are keyed by common name: that is what the scene's wildlife records
     # carry (src/scene_wildlife.py), and it is what a click has to work from.
     plans = {}
     if animal_plans is not None and fauna_rows:
         try:
+            extra = {}
+            if plant_would:
+                extra = {"would": WOULD_LIMIT,
+                         "counts_native": native[0] if native else None}
             plans = animal_plans(sorted(fauna_rows), pids, elsewhere=6,
                                  prefer=tuple(plantable),
-                                 province=province) or {}
+                                 province=province, **extra) or {}
         except Exception:                                    # noqa: BLE001
             plans = {}
     can_plant = {int(p) for p in plantable}
@@ -595,12 +684,21 @@ def build_dossier(scene: dict, *,
     # per animal: a walk's cards cover 450 animals and are rebuilt on every
     # edit, and the per-animal lookups were half the build (V3.41).
     preloaded = (_attrs_for(fauna_rows) if fauna_attrs is None else {})
+    # Each animal's own months as a row a person can open (V4.08, F322): the
+    # one rule's seasons and which birds' are checked, read once.
+    if seasons is None:
+        from src.what_it_feeds import animal_seasons           # noqa: PLC0415
+        seasons = animal_seasons() if fauna_rows else {}
+    if checked is None:
+        checked = card_months.checked_birds() if fauna_rows else frozenset()
     rels: dict = {}
     for r in rows:
         if r.get("id") is not None and r.get("plant_id") is not None:
             rels.setdefault((r["id"], int(r["plant_id"])), []).append(
                 r.get("relationship") or "")
     fauna_entries = {}
+    would_ids: set = set()
+    would_names: dict = {}
     for fid, row in fauna_rows.items():
         if fauna_attrs is not None:
             attrs = fauna_attrs(fid, row.get("taxon")) or {}
@@ -614,6 +712,8 @@ def build_dossier(scene: dict, *,
         name = row.get("common_name") or ""
         if name:
             entry = _fauna_entry(row, uses, attrs)
+            entry["year"] = card_months.animal_rows(
+                fid, row.get("taxon") or "", seasons, checked)
             plan = plans.get(fid)
             if plan:
                 entry["elsewhere"] = [
@@ -622,13 +722,76 @@ def build_dossier(scene: dict, *,
                      "plantable": e["plant_id"] in can_plant}
                     for e in plan.get("elsewhere") or []]
                 entry["elsewhere_total"] = plan.get("elsewhere_total", 0)
+                if plant_would and plan.get("gaps"):
+                    entry["gaps"] = list(plan["gaps"])
+                if plant_would and plan.get("would"):
+                    entry["would"] = {str(m): list(ids)
+                                      for m, ids in plan["would"].items()}
+                    for pid, nm in (plan.get("would_names") or {}).items():
+                        if nm:
+                            would_names[str(pid)] = nm
+                            would_ids.add(int(pid))
+                    entry["would"] = {m: [i for i in ids if str(i) in would_names]
+                                      for m, ids in entry["would"].items()}
             fauna_entries[name] = entry
 
     out = {"plants": plant_entries, "fauna": fauna_entries,
            "reach": _reach(rows, records)}
-    if can_plant:
-        out["plantable"] = sorted(can_plant)
+    if would_names:
+        out["would_names"] = would_names
+    if can_plant or would_ids:
+        out["plantable"] = sorted(can_plant | would_ids)
     return out
+
+
+def fauna_card(fid: int, *, get_fauna: Optional[Callable] = None,
+               fauna_attrs: Optional[Callable] = None) -> dict:
+    """One animal's card by its id, for a creature no plant in the scene is
+    recorded as food for (the *Fly as…* list, V4.18, F282): who it is and how
+    it lives, with no ``uses``. ``{}`` when it cannot be read. A creature the
+    scene does feed has its card in :func:`build_dossier`'s ``fauna``."""
+    try:
+        if get_fauna is None:
+            from src.db.fauna import get_fauna                  # noqa: PLC0415
+        row = get_fauna(int(fid)) or {}
+        if not row:
+            return {}
+        if fauna_attrs is not None:
+            attrs = fauna_attrs(int(fid), row.get("taxon")) or {}
+        else:
+            attrs = _attrs_for({int(fid): row}).get(int(fid), {})
+        return _fauna_entry(row, [], attrs)
+    except Exception:                                        # noqa: BLE001
+        return {}
+
+
+#: How many natives a month with nothing here for an animal names (F335),
+#: as many as the tour names for its empty month.
+WOULD_LIMIT = 3
+
+
+
+def _design_native(origin: dict):
+    """``(rule, words)``: what native means for a design at the scene's pin
+    (``design_native``), or ``None`` when that cannot be worked out."""
+    try:
+        from src import design_native                        # noqa: PLC0415
+        site = {"latitude": origin.get("lat"), "longitude": origin.get("lng")}
+        return design_native.rule(site), design_native.words(site)
+    except Exception:                                        # noqa: BLE001
+        return None
+
+
+def _place(records) -> str:
+    """The short name of the place ``records`` count near ("Edmonton"), or
+    ``""`` without them (the Overview's caveat, ``yard_overview_items``)."""
+    if records is None:
+        return ""
+    try:
+        from src import region                               # noqa: PLC0415
+        return region.regions()[records.key].short
+    except Exception:                                        # noqa: BLE001
+        return ""
 
 
 def _reach(rows: list, records=None) -> dict:

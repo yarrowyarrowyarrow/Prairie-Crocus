@@ -8,15 +8,17 @@ facts (habitat score, species supported, food-web status, keystone plants,
 seasonal bloom, the chickadee-brood story) — so the tour is always true to the
 project in front of you, never boilerplate.
 
-The beats carry the camera/season state a 3D flyover could sync to; the shipped
-UI walks them as an on-screen guided tour, and the same script can feed an
-offscreen-capture booklet later.
+**Nothing in the app reads it.** The guided tour was retired in V3.79 (F258), and
+the 3D window's pictures, which were to be made from its beats, never were
+(F485, V5.13). It stays for the scripting API, whose names are frozen
+(``permadesign_api.docent_script``): the beats carry the year, the month and the
+camera a page of pictures could be made from.
 
 Design principle P5 (perception is constructed — a narrated sequence teaches a
 viewer to *see* the ecology) — see docs/DESIGN_PHILOSOPHY.md.
 
-Qt-free and dependency-injectable: the presentation widget renders it, the
-scripting layer and the tests share one definition.
+Qt-free and dependency-injectable: the scripting layer and the tests share one
+definition.
 """
 
 from __future__ import annotations
