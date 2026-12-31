@@ -62,16 +62,23 @@ You can edit an outline later by clicking it, anywhere inside it or on its line 
 Once there is a pin and an outline or a bed, **Plan my yard** in the strip over the map (**File → Plan My
 Yard**, Ctrl+G) makes a whole planting for you. It asks:
 
-- **Where:** in the beds you drew, or anywhere in the outline. **Draw your house and a bed first.** If either
-  is missing the window says so, with a button that starts drawing it: plants go where an undrawn house stands,
-  and in a lawn they look like weeds where in a bed they look like a garden. A plan for anywhere in the outline
-  leaves room to walk past the house, the garage and the shed; draw a bed there if you would rather have plants.
-- **Front yard or back yard:** a front has a neat edge and shorter plants along the street; a back has room for
-  a wilder look.
+- **Front yard or back yard**, and which side the street is on: a front has a neat edge and shorter plants along
+  the street; a back has room for a wilder look.
+- **Where:** in your beds; in **new beds, laid out for me**; or anywhere in the outline. **Draw your house first**
+  (or **Scan this area**): if it is missing the window says so, with a button that starts drawing it, for plants
+  and beds go where an undrawn house stands. A plan for anywhere in the outline leaves room to walk past the
+  house, the garage and the shed, and in a lawn its plants look like weeds where in a bed they look like a garden.
 - **How full:** *Fill it now*, or *Over two or three summers* with fewer plants, and about what each costs.
 - **Anything it must do:** leave out plants known to spread or to be poisonous, keep to what is easy to buy,
   grow berries (flowers fill the ground between them), or keep to a budget. A smaller budget makes a smaller plan;
   the window says about how many plants the money buys.
+
+**New beds** go along the fences and the walls, take less than a third of the lawn, and leave the way open to the
+gate, the shed, the paths and the street. You see them on the map before anything is kept. Click a bed, or its tick
+in the strip, to leave it out; **Other beds**, **Smaller** and **Bigger** do what they say; **Plant these** keeps
+the ticked ones and plants them, and one **Undo** takes it all back. The app does not know about a driveway or a
+gate nobody has drawn: leave out a bed that covers one, or draw it (**Placement → Yard → Path**) and the beds are
+laid again round it. Afterwards they are beds like any you drew.
 
 The strip then says how many plants of how many kinds, with **See it in 3D**, **Try another** (a different plan
 as good), **About this plan** (what it did, and what it could not do) and **Undo**.

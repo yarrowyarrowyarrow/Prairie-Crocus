@@ -75,7 +75,8 @@ class TheStepsNameRealControls(unittest.TestCase):
     # Shape went in V3.72; the source still held it as a legacy shape type,
     # so the test passed while step 2 named a button that was gone. A bed is
     # drawn from Placement › Yard › Bed, held below by the yard's own table.
-    CONTROLS = ("Click my yard on the map", "Draw on the map",
+    CONTROLS = ("Click my yard on the map", "Draw on the map", "Outline",
+                "Scan this area",
                 "Plan my yard", "Try another", "Print the plan (PDF)",
                 "Where This &Data Came From", "Send &Feedback",
                 "&Start Screen",
@@ -90,7 +91,8 @@ class TheStepsNameRealControls(unittest.TestCase):
             with self.subTest(control=control):
                 self.assertIn(control, source)
 
-    def test_step_two_names_the_yard_tab_and_its_bed(self):
+    def test_a_bed_of_your_own_names_the_yard_tab_and_its_bed(self):
+        """Step two's until V5.29, when a plan began to lay beds itself."""
         from src import yard_kinds                     # Qt-free
         layout = (_ROOT / "src" / "side_panel_layout.py").read_text(
             encoding="utf-8")                          # imports Qt: read it
@@ -102,10 +104,16 @@ class TheStepsNameRealControls(unittest.TestCase):
         self.assertIn(beds[0].key, listed)
         self.assertEqual(yard_kinds.VERB_WORDS[beds[0].verb],
                          "Draw on the map")
-        step = guide.numbered_steps(guide.guide_text())[1]
-        for words in ("**Placement**", "**Yard**", "**Bed**",
-                      "**Draw on the map**"):
-            self.assertIn(words, step)
+        for name in ("README.md", "data/guide.md"):
+            own, = [line for line in (_ROOT / name).read_text(
+                encoding="utf-8").splitlines()
+                if line.startswith("**To choose the place yourself**")]
+            for words in ("**Placement**", "**Yard**", "**Bed**",
+                          "**Draw on the map**"):
+                self.assertIn(words, own, name)
+        # And step two, how the house is found.
+        self.assertIn(yard_kinds.ACTIONS["scan"][0],
+                      guide.numbered_steps(guide.guide_text())[1])
 
     def test_the_guide_names_them(self):
         text = guide.guide_text()

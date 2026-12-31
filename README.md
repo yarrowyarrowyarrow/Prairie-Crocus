@@ -20,7 +20,7 @@ Prairie Crocus is a free desktop app for Windows and macOS. It needs no account,
 ## What it does
 
 - **233 plants native to Edmonton.** Every plant the app offers is native within 50 km of the city, checked against herbarium collections and the national plant database (VASCAN). Each one has credited photographs and a page that opens with why to plant it and what it feeds. For the 69 on a local nursery's list, it says which nursery.
-- **Plan my yard.** One button fills your beds in layers, from tall plants to groundcover. Plants go in drifts and repeated groups, with the tall ones placed behind the short ones as seen from your paths and windows. The planner reads the shade on your lot, keeps off lawns, paths and patios, and **Try another** gives you a different plan.
+- **Plan my yard.** One button fills your beds in layers, from tall plants to groundcover. No beds yet? It lays some out and shows them to you before it plants. Plants go in drifts and repeated groups, with the tall ones placed behind the short ones as seen from your paths and windows. The planner reads the shade on your lot, keeps off lawns, paths and patios, and **Try another** gives you a different plan.
 - **Your lot, measured.** **Scan this area** finds the buildings and trees on and around your lot from OpenStreetMap and the City of Edmonton's 2025 LiDAR survey: real roof heights, each tree's height and crown, and the City's own name for the trees it looks after. You review what it found before it goes on the map.
 - **Sun, shade and water.** A shade map for any day and hour of the year. Water runs off your roofs and downspouts, around buildings and downhill. Rain gardens and rain barrels are planted for the wet ground they make.
 - **What your yard feeds.** The Overview tells you which bees, butterflies, moths and birds the plan supports, drawn from over 4,600 documented links between these plants and the animals that use them. It also shows what flowers month by month, how full the beds are, and how much work the yard will take.
@@ -49,10 +49,12 @@ After that it opens normally, and **Help → Check for Updates** installs new ve
 ### Your first yard, in five steps
 
 1. **Find your yard.** On the **Site** tab, type your address and press **Find**, or press **Click my yard on the map** and click it.
-2. **Outline a bed.** On the **Placement** tab, open **Yard**, choose **Bed**, press **Draw on the map**, click the bed's corners and click the first corner again to close it.
-3. **Plan my yard.** Press **Plan my yard** in the strip above the map. It fills the bed with plants native to your area, and **Try another** gives a different plan.
+2. **Outline your yard.** Press **Outline** above the map, click your yard's corners and click the first corner again to close it. Then find your house: on the **Placement** tab, open **Yard**, choose **Scan this area** and press the button.
+3. **Plan my yard.** Press **Plan my yard** in the strip above the map. It lays out beds and shows them to you, then fills the ones you keep with plants native to your area. **Try another** gives a different plan.
 4. **Look at the overview.** **Design → Overview** says what the plan feeds, when it flowers, how full it is and what it will take.
 5. **Print the plan.** **Share → Export → Print the plan (PDF)…** gives the overview, the ground preparation, a shopping list, a planting map and a care calendar.
+
+**To choose the place yourself**, draw a bed first: on the **Placement** tab, open **Yard**, choose **Bed**, press **Draw on the map**, click the bed's corners and click the first corner again to close it. The plan then fills your bed.
 
 The same steps open from **Help → How to Plan Your Yard**.
 
