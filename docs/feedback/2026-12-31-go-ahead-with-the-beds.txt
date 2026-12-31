@@ -1,0 +1,20 @@
+The owner, 31 December 2026, after V5.28 was handed back.
+
+They asked "Tell me is there anything outstanding left to work on with this app", then "Tell me about what 3d work could
+be done?", then:
+
+"What would be most impactful?"
+
+The answer they were given: "Have Plan My Yard draw its own beds when you haven't drawn any. [...] Today, if someone
+outlines their yard and asks for a plan without drawing a bed, the plants stand straight in the lawn. The use test found
+that they look like weeds, both in 3D and on the ground, while the same plan with beds looks like a garden. [...] The app
+would draw beds around the plan's own groups of plants, and show them to you before anything is kept. [...] Shall I build
+the automatic beds, shown to you before they're kept?"
+
+Their answer, whole:
+
+"Go ahead with this and when you are done start on improving the insects"
+
+What it is about: the row "Should a plan lay its own beds when none are drawn?" in the backlog's table of what waits on the
+owner (V5.13's use test, docs/USE_TEST_2026-12.md, "What matters most"), F567 in V5.29; and F173, the insects' own bodies in
+the 3D view, in the release after it.
