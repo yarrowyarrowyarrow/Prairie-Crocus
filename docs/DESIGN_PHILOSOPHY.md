@@ -60,7 +60,10 @@ Complex ecological order emerges from simple rules applied locally, not from top
 > `src/planting_rules.py` with its reason, and every rule a plan follows is a sentence there
 > whose numbers are read from the code, written out for a reader as
 > [`PLANTING_RULES.md`](PLANTING_RULES.md). They are changed in one place, not per plan: a
-> plan made by a person's own rules waits on the owner's list (F380).
+> plan made by a person's own rules waits on the owner's list (F380). **Since V5.29 a yard with
+> no bed is given some by one rule too** (`src/bed_layout.py`, F567): whatever a bed can lean on
+> draws the ground beside it, whatever must stay open holds it off, and the ground drawn hardest
+> is the bed. No shape of bed is written down anywhere.
 
 ### 2. The best designs disappear into their context
 
@@ -398,7 +401,10 @@ Knowledge lives in hands, soil, wind, and direct observation — not only in abs
 > so the questions only the ground can answer no longer need a laptop carried into the yard. Since
 > V5.11 the whole plan is written to be read there: no type under 9 points, a photograph of each
 > plant to buy, and every bed drawn large on its own, measured from its own corner, with each plant
-> found by its number ([`planting_places.py`](../src/planting_places.py), F415). The
+> found by its number ([`planting_places.py`](../src/planting_places.py), F415). **And where the
+> app lays out beds it asks first** (`src/bed_preview.py`, F567, V5.29): a driveway, a gate or a
+> side door that nobody drew it cannot know and the person standing there can, so the beds are
+> shown over the picture of the yard and nothing is kept until they say which. The
 > remaining reach: pinning individual observations to map points and feeding them back into
 > generation as soft constraints (the "pinned" slice of F6).
 

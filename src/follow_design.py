@@ -52,6 +52,9 @@ def request_sync(main) -> None:
     bar = getattr(main, "plan_bar", None)
     if bar is not None:
         bar.follow(getattr(main, "_project", None))
+    # New beds on the map, not kept yet, go round what is drawn (V5.29).
+    from src import bed_preview_flow
+    bed_preview_flow.request(main)
     # The map's mulch rings follow the plants (V3.76).
     if getattr(main, "map_widget", None) is not None:
         from src import mulch_rings_flow

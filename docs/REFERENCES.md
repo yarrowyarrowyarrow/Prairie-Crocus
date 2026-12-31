@@ -265,6 +265,30 @@ one before a number of it is leaned on harder than it is.*
   [Colorado State](https://cmg.extension.colostate.edu/Gardennotes/713.pdf),
   [Oklahoma State](https://extension.okstate.edu/fact-sheets/raised-bed-gardening.html).
 
+### How deep a bed is, and how much of a lawn (V5.29)
+
+*Read through a search engine's summaries; no page was opened. They disagree, and the rule
+(`src/bed_layout.py`) is a judgement between them.*
+
+- **How deep.** [*Horticulture*](https://www.hortmag.com/weekly-tips/gardensizes): most borders are made too narrow; 3 feet at
+  the least, 6 "barely adequate", 10 better, and not run parallel to the fence.
+  Virginia Tech Extension,
+  [426-202](https://webarchive.library.unt.edu/eot2008/20090115214109/http:/www.ext.vt.edu/pubs/envirohort/426-202/426-202.pdf):
+  2 or 3 feet in a small yard, 6 or 8 where there is room, and no plant taller than two thirds of the bed's width.
+  [Storey](https://www.hachettebookgroup.com/storey/nancy-j-ondra-gentle-plea-for-pathways/?lens=storey) and
+  Colorado State ([PlantTalk 1124](https://planttalk.colostate.edu/topics/design/1124-flower-bed-dimensions)): about 3 feet
+  where it is reached from one side, 6 from both.
+  [Monrovia](https://monrovia.com/be-inspired/design-school-breaking-down-borders.html): a foot deep for every three long.
+- **Beside a wall and beside grass.** Kansas State, [MF2925](https://bookstore.ksre.ksu.edu/pubs/MF2925.pdf); University of
+  Arizona, [*Perennial Border Design*](https://www.extension.arizona.edu/sites/default/files/2024-10/PerennialBorderDesign.pdf):
+  room left to mow.
+- **No more than half the lawn**: Tallamy asks people
+  [to halve it](https://www.yaleclimateconnections.org/2019/09/professor-doug-tallamy-urges-homeowners-to-cut-lawn-area-in-half/).
+  A first plan lays under a third.
+- **The mown strip along the street** is Nassauer's cue to care, cited above.
+- **3 m round a fire pit** is the City of Edmonton's distance, as the backlog's open question about
+  every plan has it (F562). Here it only holds new beds off.
+
 ### Mycology
 - Merlin Sheldrake — *Entangled Life* (2020)
 - Paul Stamets — *Mycelium Running* (2005)

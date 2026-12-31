@@ -285,6 +285,7 @@ MODULES = {
     "placement_score": "src.placement_score",
     "plan_layers": "src.plan_layers",
     "bed_composition": "src.bed_composition",
+    "bed_layout": "src.bed_layout",
     "plan_cover": "src.plan_cover",
     "bed_shares": "src.bed_shares",
     "plan_budget": "src.plan_budget",
@@ -673,6 +674,18 @@ RULES: tuple = (
          "Decision Y5 (docs/homeowner/07): at most two.",
          also=("plan_structures.BACK_YARD",)),
     # ── Where a plant stands ──
+    Rule("new_beds", "Where a plant stands",
+         "Asked for new beds, it lays them before it plans, along the lot "
+         "line, the house's front wall and a shed: {bed_layout.SHARE:.0%} of "
+         "the open ground and {bed_layout.MOST_M2:g} m² at most, none under "
+         "{bed_layout.NARROWEST_M:g} m wide, {bed_layout.LAWN_M:g} m of lawn "
+         "between two, {bed_layout.STREET_M:g} m mown along the street, "
+         "{bed_layout.WALK_M:g} m to walk round the house and no part of "
+         "the yard shut off. A person sees them and says which to keep.",
+         "Since V5.29 (F567)",
+         "With no bed, a plan stood in the lawn and its plants read as "
+         "weeds. A line drawn round its groups took in two thirds of a yard.",
+         also=("bed_layout.MOST", "bed_layout.PASSAGE_M")),
     Rule("composed", "Where a plant stands",
          "A plant its bed gives a depth (in a plan with an outline, every "
          "plant but those of the next rule) takes the free cell that scores "

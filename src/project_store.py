@@ -117,10 +117,49 @@ def last_plan(features: Iterable[dict]) -> tuple[str, int]:
     return run, plants
 
 
-def without_plan(features: Iterable[dict], run: str) -> list:
-    """``features`` less every one that belongs to plan ``run``."""
-    return [f for f in (features or [])
-            if not (run and _in_plan(f.get("properties") or {}, run))]
+#: What marks a bed a plan laid (F567, V5.29): that plan's ``plan_run``, and
+#: the bed as it was laid. Not ``plan_run`` itself, for the bed outlives the
+#: plants: another plan can be made for it.
+LAID_BY, LAID_AS = "laid_by", "laid_as"
+
+
+def _as_it_is(bed: dict) -> str:
+    from src.yard_kinds import footprint_ring, ring_area_m2
+    ring = footprint_ring(bed) or [[0.0, 0.0]]
+    return (f"{ring[0][0]:.7f} {ring[0][1]:.7f} {ring_area_m2(ring):.1f} "
+            f"{(bed.get('properties') or {}).get('label') or ''}")
+
+
+def laid(bed: dict, run: str) -> dict:
+    """``bed``, marked as laid by plan ``run``."""
+    bed["properties"].update({LAID_BY: run, LAID_AS: _as_it_is(bed)})
+    return bed
+
+
+def laid_beds(features: Iterable[dict], run: str) -> list:
+    """The beds plan ``run`` laid that are still the plan's: a bed a person has
+    reshaped, moved, named or planted something of their own in is theirs."""
+    from src.geometry import point_in_ring
+    from src.yard_kinds import footprint_ring
+    features = list(features or [])
+    beds = [f for f in features if run
+            and (f.get("properties") or {}).get(LAID_BY) == run
+            and f["properties"].get(LAID_AS) == _as_it_is(f)]
+    own = [f["geometry"]["coordinates"] for f in features if beds
+           and (f.get("properties") or {}).get("element_type") == "plant"
+           and not _in_plan(f["properties"], run)]
+    return [b for b in beds if not any(
+        point_in_ring(at[1], at[0], footprint_ring(b)) for at in own)]
+
+
+def without_plan(features: Iterable[dict], run: str,
+                 beds: bool = False) -> list:
+    """``features`` less every one that belongs to plan ``run``, and with
+    ``beds`` the beds it laid (:func:`laid_beds`)."""
+    features = list(features or [])
+    gone = {id(b) for b in laid_beds(features, run)} if beds else ()
+    return [f for f in features if id(f) not in gone
+            and not (run and _in_plan(f.get("properties") or {}, run))]
 
 
 def _close(a: float, b: float, tol: float = COORD_TOL_DEG) -> bool:
@@ -272,13 +311,14 @@ class ProjectStore:
         building richer records than the bare feature rebuild gives)."""
         self._placed[:] = list(records)
 
-    def remove_plan(self, run: str) -> int:
+    def remove_plan(self, run: str, beds: bool = False) -> int:
         """Remove every feature of generated plan ``run``, plants and
-        structures alike, and bring the index back into agreement. Returns
-        how many features went. Hand-placed plants are never in a plan."""
+        structures alike and with ``beds`` the beds it laid, and bring the
+        index back into agreement. Returns how many features went. Hand-placed
+        plants are never in a plan."""
         if not run:
             return 0
-        kept = without_plan(self.features, run)
+        kept = without_plan(self.features, run, beds)
         gone = len(self.features) - len(kept)
         if gone:
             self.features[:] = kept

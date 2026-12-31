@@ -4,14 +4,20 @@ docs/homeowner/07-plan-my-yard.md §4.2-§4.3, §4.7).
 
 It opens whatever the state of the design and says first what is missing,
 with a button that does it: no pin, nothing outlined, or a pin outside the two
-provinces (:func:`state_for`). Ready, it asks four plain questions: where the
-plants go (the beds, when there are any, or the yard outline), how full (by
+provinces (:func:`state_for`). Ready, it asks four plain questions: front or
+back yard (V3.29, PY-7), where in it the plants go (new beds laid for them,
+since V5.29, F567; the beds there are; or the yard outline), how full (by
 cover once grown: *Fill it now*, 70%, or *Over two or three summers*, 40%;
-:mod:`src.plan_cover`), front or back yard (V3.29, PY-7), what it must do (the must-haves, worded as the data
+:mod:`src.plan_cover`), what it must do (the must-haves, worded as the data
 supports them) and an optional budget. The goals a beginner should not have to
 pick (native here, food for pollinators) are applied without a box. With the
 Advanced tools on it adds the rest: the densities as cover targets, the other
 goals, the wildlife picker and *Match to site conditions*.
+
+**A yard with no bed is offered new ones** (``new_beds``, a
+:class:`src.bed_preview.Offer`), ticked until a person says otherwise: laid
+here, so that their size and price are said before they are seen, and shown on
+the map by the button (:mod:`src.bed_preview_flow`), where they are kept or not.
 
 The class keeps its old name, which the controller and tests import. The AI
 wording, the brief only the AI read, and *Build without AI* went in V3.22
@@ -52,25 +58,25 @@ NEXT_STEPS = {
                     ("Draw a bed", "draw:bed")),
 }
 
-#: What the map lacks for a plan that goes anywhere in the outline (V5.13):
-#: ``(words, button, target)``. Both were found by planning yards in the app.
-#: With no house drawn a plan plants through where it stands; with no bed its
-#: plants stand in the lawn, where in the 3D view they read as weeds, and with
-#: one the same plants are a garden. Said, never insisted on: a front lawn
-#: outlined by itself has no house in it. Who takes the Water page's advice
-#: first has a rain garden and no bed, and it takes what stands wet and dry,
-#: and nothing else (F508).
+#: What the map lacks (V5.13): ``(words, button, target, the answers to *Where*
+#: it is said of)``. Both were found by planning yards in the app. With no house
+#: drawn a plan plants through where it stands, and lays its beds there (F567);
+#: with no bed, a plan for anywhere in the outline stands its plants in the
+#: lawn, where in the 3D view they read as weeds, and with one the same plants
+#: are a garden. Said, never insisted on: a front lawn outlined by itself has no
+#: house in it. Who takes the Water page's advice first has a rain garden and no
+#: bed, and it takes what stands wet and dry, and nothing else (F508).
 NOT_DRAWN = {
     "house": ("Your house is not drawn. If it is inside the outline, draw it "
               "first, or plants go where it stands.",
-              "Draw my house", "draw:building=house"),
+              "Draw my house", "draw:building=house", ("new", "yard")),
     "beds": ("No bed is drawn, so the plants would stand in your lawn, where "
              "they can look like weeds. In a bed they look like a garden.",
-             "Draw a bed", "draw:bed"),
+             "Draw a bed", "draw:bed", ("yard",)),
     "bed beside the rain garden": (
         "No bed is drawn beside the rain garden, so the other plants would "
         "stand in your lawn, where they can look like weeds. In a bed they "
-        "look like a garden.", "Draw a bed", "draw:bed"),
+        "look like a garden.", "Draw a bed", "draw:bed", ("yard",)),
 }
 
 #: What :meth:`exec` returns when a next-step button closed the dialog.
@@ -189,9 +195,23 @@ def budget_words(key: str, ground, budget: float | None,
     return f"Your ${budget:,.0f} buys about {n:,} of the {whole:,} plants."
 
 
+def new_beds_budget_words(beds, budget: float) -> str:
+    """:func:`budget_words` of new beds the budget made smaller
+    (``bed_preview.Preview.cut``): it buys all that goes in them."""
+    return f"Your ${budget:,.0f} fills {_area_words(beds.m2)} of bed."
+
+
 def _area_words(m2: float) -> str:
     from src.yard_overview import about_m2
     return about_m2(m2) if m2 > 0 else "size not known"
+
+
+def new_beds_words(beds) -> str:
+    """The choice of new beds, with what would be laid
+    (``bed_preview.Preview``)."""
+    n, size = len(beds.beds), _area_words(beds.m2)
+    return (f"In new beds, laid out for me ({n} beds, {size})" if n != 1
+            else f"In a new bed, laid out for me ({size})")
 
 
 class GenerateDesignDialog(QDialog):
@@ -208,7 +228,7 @@ class GenerateDesignDialog(QDialog):
                  advanced: bool = False,
                  setting: str = "front", street_side: str = "south",
                  mulch_rings: bool = False, fullness: str = "now",
-                 parent: QWidget | None = None):
+                 new_beds=None, parent: QWidget | None = None):
         super().__init__(parent)
         self.setWindowTitle(TITLE)
         self.setMinimumWidth(520)
@@ -217,7 +237,13 @@ class GenerateDesignDialog(QDialog):
         self._advanced = bool(advanced)
         self._preselected = set(preselected or [])
         self._goals = [g for g in (goals or GOALS) if g.backed]
+        self._offer = new_beds              # bed_preview.Offer, or None
+        self._last_plan = int(last_plan)
+        self._said: set = set()             # what a person has answered
+        self._settling = False
         self._add_check: QCheckBox | None = None
+        self._ok: QPushButton | None = None         # with it, all are here
+        self._budget: QSpinBox | None = None
         self._fauna_list: QListWidget | None = None
         self._fauna_find: QLineEdit | None = None
         self._match_site_check: QCheckBox | None = None
@@ -258,8 +284,8 @@ class GenerateDesignDialog(QDialog):
             if coverage_warns:
                 where.setStyleSheet("color: #ffcc80;")
             layout.addWidget(where)
-        self._build_where(layout, has_boundary)
         self._build_yard(layout, setting, street_side)
+        self._build_where(layout, has_boundary)
         self._build_fullness(layout)
         self._build_musts(layout, place)
         self._build_budget(layout)
@@ -278,31 +304,23 @@ class GenerateDesignDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel)
-        ok_button = buttons.button(QDialogButtonBox.StandardButton.Ok)
-        ok_button.setText(TITLE)
+        self._ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
         # V3.18 (PY-5): a second run replaces the last plan, and says so
         # before it does. Plants placed by hand are never part of a plan.
         replace_h = 0
+        self._replaces = QLabel()
+        self._replaces.setWordWrap(True)
+        self._replaces.hide()
+        outer.addWidget(self._replaces)
         if last_plan:
-            replace = QLabel(
-                f"Your last plan ({last_plan} plant"
-                f"{'s' if last_plan != 1 else ''}) will be replaced. "
-                "Plants you placed yourself stay.")
-            replace.setWordWrap(True)
             self._add_check = QCheckBox("Add to it instead")
             self._add_check.setToolTip(
                 "Keep the last plan and put this one beside it.")
-
-            def _name_button(adding: bool) -> None:
-                replace.setVisible(not adding)
-                ok_button.setText("Add to my plan" if adding
-                                  else "Replace my plan")
-
-            self._add_check.toggled.connect(_name_button)
-            _name_button(False)
-            outer.addWidget(replace)
+            self._add_check.toggled.connect(lambda: self._answered("add"))
             outer.addWidget(self._add_check)
-            replace_h = (replace.sizeHint().height()
+        self._settle()
+        if last_plan:
+            replace_h = (self._replaces.sizeHint().height()
                          + self._add_check.sizeHint().height())
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -342,40 +360,104 @@ class GenerateDesignDialog(QDialog):
     # ── The four questions (§4.3) ────────────────────────────────────────────
 
     def _build_where(self, layout, has_boundary: bool) -> None:
-        beds, yard = self._areas.get("beds", 0), has_boundary
-        rain = self._areas.get("rain_gardens", 0)
+        beds, rain = (self._areas.get(k, 0) for k in ("beds", "rain_gardens"))
         box = QGroupBox("Where should the plants go?")
         col = QVBoxLayout(box)
         group = QButtonGroup(self)
         if beds:
-            drawn, n = "beds", f"{beds} bed{'s' if beds != 1 else ''}, "
+            size = _area_words(self._areas.get("beds_m2", 0))
+            mine = f"beds ({beds} beds, {size})" if beds != 1 \
+                else f"bed ({size})"
             if rain >= beds:                # and no other bed (F508)
-                drawn, n = f"rain garden{'s' if rain != 1 else ''}", ""
-            r = QRadioButton(f"In the {drawn} I drew ({n}"
-                             f"{_area_words(self._areas.get('beds_m2', 0))})")
-            self._where["beds"] = r
-        if yard:
-            r = QRadioButton(
+                mine = f"rain garden{'s' if rain != 1 else ''} ({size})"
+            self._where["beds"] = QRadioButton(f"In my {mine}")
+        if self._offer is not None:
+            self._where["new"] = QRadioButton()     # _say_new_beds words it
+            self._where["new"].setToolTip(
+                "You see them on the map first, and keep the ones you like.")
+        if has_boundary:
+            self._where["yard"] = QRadioButton(
                 "Anywhere in my yard outline ("
                 f"{_area_words(self._areas.get('yard_m2', 0))} to plant)")
-            self._where["yard"] = r
         for r in self._where.values():
             group.addButton(r)
             col.addWidget(r)
-            r.toggled.connect(self._say_fullness)
+            r.toggled.connect(lambda: self._answered("where"))
         self._not_drawn = QWidget()
         self._build_not_drawn(self._not_drawn)
         col.addWidget(self._not_drawn)
-        if yard:
-            self._where["yard"].toggled.connect(self._say_not_drawn)
-        next(iter(self._where.values())).setChecked(True)
-        self._say_not_drawn()
-        if len(self._where) == 1:
-            # One place to plant: said, not asked.
-            only = next(iter(self._where.values()))
-            only.setEnabled(False)
-            only.setToolTip("Draw a bed to plant only part of your yard.")
+        next(r for k, r in self._where.items() if k != "new").setChecked(True)
         layout.addWidget(box)
+
+    def _answered(self, what: str) -> None:
+        """Moved, and not by :meth:`_settle`: it is a person's answer."""
+        if self._ok is not None and not self._settling:
+            self._said.add(what)
+            self._settle()
+
+    def _settle(self, *_args) -> None:
+        """Every line follows an answer. What nobody has answered is what is
+        likeliest for the yard named: its own beds, or new ones where it has
+        none (F567), beside the last plan when that is in the other yard."""
+        if self._ok is None or self._settling:
+            return
+        self._settling = True               # its own changes, all at once
+        self._settle_where()
+        if self._add_check is not None and "add" not in self._said:
+            self._add_check.setChecked(not self._replaced_by(self.where()))
+        self._settling = False
+        self._say_fullness()
+        self._say_not_drawn()
+        self._say_replaced()
+
+    def _settle_where(self) -> None:
+        new, beds = self._where.get("new"), self.new_beds()
+        if new is not None:
+            new.setVisible(beds is not None)
+            if "where" not in self._said or (beds is None and new.isChecked()):
+                has_one, _plan = self._offer.stands(self.setting(),
+                                                    self.street_side())
+                other = next(r for k, r in self._where.items() if k != "new")
+                (new if beds is not None and not has_one
+                 else other).setChecked(True)
+        # One place to plant: said, not asked.
+        shown = [r for r in self._where.values()
+                 if r is not new or beds is not None]
+        for r in shown:
+            r.setEnabled(len(shown) > 1)
+        shown[-1].setToolTip("" if len(shown) > 1 else
+                             "Draw a bed to plant only part of your yard.")
+
+    def _replaced_by(self, where: str) -> bool:
+        """Whether the last plan goes, should the plants go ``where``."""
+        if self._add_check is None:
+            return False
+        if "add" in self._said:
+            return not self._add_check.isChecked()
+        return where != "new" or self._offer.stands(
+            self.setting(), self.street_side())[1]
+
+    def new_beds(self):
+        """The new beds for the yard answered (``bed_preview.Preview``), or
+        ``None``: none are offered, or it has no room for one."""
+        return self._offer.beds(
+            self.setting(), self.street_side(),
+            self._replaced_by("new")) if self._offer is not None else None
+
+    def _say_replaced(self) -> None:
+        """What becomes of the last plan, and the button's words."""
+        where, replaced = self.where(), self.replace_last()
+        self._ok.setText("Show me the beds" if where == "new" else
+                         TITLE if self._add_check is None else
+                         "Replace my plan" if replaced else "Add to my plan")
+        n = self._last_plan
+        beds = (self._offer.going if self._offer is not None
+                and where != "beds" else 0)
+        self._replaces.setText(
+            f"Your last plan ({n} plant{'s' if n != 1 else ''}"
+            + (f" and {beds} bed{'s' if beds != 1 else ''}" if beds else "")
+            + ") will be replaced. Plants you placed yourself stay.")
+        self._replaces.setVisible(replaced)
 
     def _build_not_drawn(self, box: QWidget) -> None:
         """:data:`NOT_DRAWN`, for what this map lacks: the words, then a button
@@ -387,9 +469,9 @@ class GenerateDesignDialog(QDialog):
         col = QVBoxLayout(box)
         col.setContentsMargins(24, 0, 0, 0)
         row = QHBoxLayout()
-        self._draw_first = []
+        self._draw_first, self._said_of = [], []
         for key in lacks:
-            words, label, target = NOT_DRAWN[key]
+            words, label, target, where = NOT_DRAWN[key]
             said = QLabel(words)
             said.setWordWrap(True)
             col.addWidget(said)
@@ -398,13 +480,18 @@ class GenerateDesignDialog(QDialog):
             b.clicked.connect(lambda _c=False, t=target: self._go(t))
             row.addWidget(b)
             self._draw_first.append(b)
+            self._said_of.append((where, said, b))
         row.addStretch(1)
         col.addLayout(row)
 
-    def _say_not_drawn(self, *_args) -> None:
-        """Only of a plan that goes anywhere: beds have their own place."""
-        self._not_drawn.setVisible(bool(self._draw_first)
-                                   and self.where() == "yard")
+    def _say_not_drawn(self) -> None:
+        """Only of a plan it matters to: beds have their own place."""
+        where = self.where()
+        for places, *widgets in self._said_of:
+            for w in widgets:
+                w.setVisible(where in places)
+        self._not_drawn.setVisible(
+            any(where in places for places, *_w in self._said_of))
 
     def _build_yard(self, layout, setting: str, street_side: str) -> None:
         """Front or back (PY-7, Y2): what a beginner can answer, where a
@@ -421,22 +508,22 @@ class GenerateDesignDialog(QDialog):
             note.setIndent(24)
             col.addWidget(note)
             self._yard[key] = r
-            if key == "front":
-                row = QHBoxLayout()
-                row.setContentsMargins(24, 0, 0, 0)
-                row.addWidget(QLabel("The street is to the"))
-                self._street = QComboBox()
-                self._street.setAccessibleName("Which side the street is on")
-                for side in STREET_SIDES:
-                    self._street.addItem(side[0].upper() + side[1:], side)
-                i = self._street.findData(street_side)
-                self._street.setCurrentIndex(max(0, i))
-                row.addWidget(self._street)
-                row.addStretch(1)
-                col.addLayout(row)
-                r.toggled.connect(self._street.setEnabled)
+        # Asked of either yard since V5.29: which side of the house is the
+        # back is the street's to say, and new beds are laid there.
+        row = QHBoxLayout()
+        row.addWidget(QLabel("The street is to the"))
+        self._street = QComboBox()
+        self._street.setAccessibleName("Which side the street is on")
+        for side in STREET_SIDES:
+            self._street.addItem(side[0].upper() + side[1:], side)
+        self._street.setCurrentIndex(
+            max(0, self._street.findData(street_side)))
+        row.addWidget(self._street)
+        row.addStretch(1)
+        col.addLayout(row)
         self._yard.get(setting, self._yard["front"]).setChecked(True)
-        self._street.setEnabled(self._yard["front"].isChecked())
+        self._yard["front"].toggled.connect(self._settle)
+        self._street.currentIndexChanged.connect(self._settle)
         layout.addWidget(box)
 
     def _build_fullness(self, layout) -> None:
@@ -462,12 +549,12 @@ class GenerateDesignDialog(QDialog):
             "between them meanwhile.")
         for r in self._full.values():
             r.toggled.connect(self._say_fullness)
-        self._say_fullness()
         layout.addWidget(box)
 
     def _say_fullness(self, *_args) -> None:
-        if not self._full:
+        if self._ok is None:
             return
+        self._say_new_beds()
         ground = self.ground()
         for key, r in self._full.items():
             r.setText(fullness_words(key, ground, self.food()))
@@ -476,11 +563,20 @@ class GenerateDesignDialog(QDialog):
             self._ceiling[key].setVisible(bool(said))
         self._say_budget()
 
-    def _say_budget(self, *_args) -> None:
-        if self._buys is None:
-            return
-        key = next((k for k, r in self._full.items() if r.isChecked()), "now")
-        said = budget_words(key, self.ground(), self.budget(), self.food())
+    def _say_new_beds(self) -> None:
+        """New beds follow the answers: no bigger than the budget fills."""
+        beds = self.new_beds()
+        if beds is not None:
+            from src.bed_preview import Asked
+            beds.ask(Asked(self.cover(), self.budget(), self.food()))
+            self._where["new"].setText(new_beds_words(beds))
+
+    def _say_budget(self) -> None:
+        beds = self.new_beds() if self.where() == "new" else None
+        said = (new_beds_budget_words(beds, self.budget())
+                if beds is not None and beds.cut else
+                budget_words(self.fullness(), self.ground(), self.budget(),
+                             self.food()))
         self._buys.setText(said)
         self._buys.setVisible(bool(said))
 
@@ -504,7 +600,6 @@ class GenerateDesignDialog(QDialog):
                 cb.toggled.connect(self._say_fullness)
         # In the table's order, which is the order the goals are handed on in.
         self._musts = {k: boxes[k] for k, _w in musts}
-        self._say_fullness()
         layout.addWidget(box)
 
     def _build_budget(self, layout) -> None:
@@ -526,7 +621,7 @@ class GenerateDesignDialog(QDialog):
         self._buys.setIndent(24)
         self._buys.setVisible(False)
         layout.addWidget(self._buys)
-        self._budget.valueChanged.connect(self._say_budget)
+        self._budget.valueChanged.connect(self._say_fullness)
         # A ring of mulch round each plant (V3.76, the owner's Q4): off until
         # ticked, remembered with the design.
         self._mulch_check = QCheckBox("A ring of mulch round each plant")
@@ -619,7 +714,8 @@ class GenerateDesignDialog(QDialog):
         return self._mulch_check is not None and self._mulch_check.isChecked()
 
     def where(self) -> str:
-        """``"beds"`` or ``"yard"``: where the plants go."""
+        """Where the plants go: ``"beds"``, those there are; ``"new"``, those
+        :meth:`new_beds` lays; or ``"yard"``."""
         for key, r in self._where.items():
             if r.isChecked():
                 return key
@@ -636,6 +732,8 @@ class GenerateDesignDialog(QDialog):
                 else "south") or "south"
 
     def area_m2(self) -> float:
+        if self.where() == "new":
+            return self.new_beds().m2
         return float(self._areas.get(
             "beds_m2" if self.where() == "beds" else "yard_m2", 0.0) or 0.0)
 
@@ -643,7 +741,8 @@ class GenerateDesignDialog(QDialog):
         """The ground asked for, as its figures read it (F471, V5.13):
         ``plan_cover.Ground``, or its m² as drawn where that is not known or
         nothing of it is open."""
-        found = (self._areas.get("ground") or {}).get(self.where())
+        found = (self.new_beds().ground() if self.where() == "new" else
+                 (self._areas.get("ground") or {}).get(self.where()))
         return found if found and found.open_m2 > 0 else self.area_m2()
 
     def food(self) -> bool:
@@ -699,7 +798,7 @@ class GenerateDesignDialog(QDialog):
 
     def budget(self) -> float | None:
         """Total plant budget in CAD, or ``None`` for no limit (value 0)."""
-        if self.state != READY:
+        if self._budget is None:
             return None
         v = self._budget.value()
         return float(v) if v > 0 else None

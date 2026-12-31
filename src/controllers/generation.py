@@ -7,6 +7,10 @@ controller pattern: show the goal dialog, plan beside the window
 (:mod:`src.generate_worker`), and render the resulting plants onto the map and
 into the live project. Living here (not as fat methods on MainWindow) keeps
 ``src/app.py`` under the architecture-guard ceiling.
+
+Asked for new beds (F567, V5.29) it shows them on the map first
+(:mod:`src.bed_preview_flow`), and plans when a person has said which to keep:
+the beds come into the design with their plants, in one step to undo.
 """
 
 from __future__ import annotations
@@ -16,11 +20,16 @@ from typing import Optional
 from PyQt6.QtWidgets import QDialog, QMessageBox
 
 import src.project as project_io
-from src import selection_turn
+from src import bed_preview_flow, plan_notes, selection_turn
 from src.controllers.undo_support import undoable
-from src.project_store import last_plan, store_for, without_plan
+from src.project_store import (
+    laid, laid_beds, last_plan, store_for, without_plan,
+)
 from src.qt_safety import thread_for
 from src.yard_overview import keep_where, where_asked
+
+#: What is remembered of the answers and not the planner's to read.
+_OURS = ("where", "beds", "mulch")
 
 
 class GenerationController:
@@ -39,6 +48,9 @@ class GenerationController:
         # notes and where it went, for About this plan (PY-8).
         self._answers: Optional[dict] = None
         self._about = None
+        # New beds that come into the design with this run's plants (F567).
+        self._beds: list = []
+        self._unwanted = False              # its design was put away meanwhile
 
     # ── Entry point (shim target on MainWindow) ──────────────────────────────
 
@@ -74,16 +86,19 @@ class GenerationController:
         pack = (region.at(site_config["latitude"], site_config["longitude"])
                 if has_pin else None)
         advanced = advanced_tools.is_on()
-        from src import street_band
+        from src import bed_preview, street_band
+        street = street_band.side_for(site_config, main._project)
         dlg = GenerateDesignDialog(
             setting=site_config.get("yard_setting") or "front",
-            street_side=street_band.side_for(site_config, main._project),
+            street_side=street,
             has_boundary=bool(boundary), has_pin=has_pin,
             preselected=preselected, last_plan=last_plants,
             goals=design_goals.goals_for_site(site_config),
             coverage=region.message(cov), outside=cov.kind == region.OUTSIDE,
             coverage_warns=cov.kind in (region.PROVINCE, region.OUTSIDE),
             areas=yard_overview.where_areas(main._project),
+            new_beds=(bed_preview.Offer(main._project, last_run)
+                      if boundary else None),
             mulch_rings=bool(site_config.get("plan_mulch_rings")),
             fullness=site_config.get("plan_fullness") or "now",
             place=pack.short if pack is not None else "",
@@ -98,7 +113,6 @@ class GenerationController:
             return
         if result != QDialog.DialogCode.Accepted:
             return
-        self._replacing = last_run if dlg.replace_last() else ""
 
         goals = dlg.selected_goals()
         # Persist the chosen goals into the project's site_config priorities —
@@ -111,8 +125,7 @@ class GenerationController:
         stored["yard_setting"] = dlg.setting()
         stored["plan_mulch_rings"] = dlg.mulch_rings()           # V3.76
         stored["plan_fullness"] = dlg.fullness()                 # V5.13
-        self._mulch = dlg.mulch_rings()
-        if dlg.setting() == "front":
+        if dlg.setting() == "front" or dlg.street_side() != street:
             stored["street_side"] = dlg.street_side()
         site_config = dict(stored)
         main._mark_modified()
@@ -121,20 +134,43 @@ class GenerationController:
         # buildings, existing-remnant + hardscape zones, restoration fill zones)
         # so it plants into the right areas and avoids the rest. Not the plan
         # being replaced: its pond would keep the new plan out of the water.
-        self._answers = dict(
+        answers = dict(
             site_config=site_config or None, boundary=boundary, goals=goals,
             budget=dlg.budget(), fauna_ids=dlg.selected_fauna(),
             match_site=dlg.match_site(), density=dlg.density(),
             cover=dlg.cover(), setting=dlg.setting(),
             street_side=dlg.street_side() if dlg.setting() == "front" else "",
-            variant=0, where=dlg.where())
+            variant=0, where=dlg.where(), mulch=dlg.mulch_rings())
+        if dlg.where() == "new":
+            bed_preview_flow.begin(
+                main, dlg.new_beds(),
+                lambda beds: self._plant_beds(beds, answers))
+            return
+        bed_preview_flow.put_away(main)
+        self._replacing = last_run if dlg.replace_last() else ""
+        self._answers = answers
+        self._run(answers)
+
+    def _plant_beds(self, beds, answers: dict) -> None:
+        """*Plant these* (F567): a plan for the beds a person kept of those
+        shown (``bed_preview.Preview``), and for no others."""
+        self._beds = beds.features()
+        self._replacing = beds.replacing
+        self._answers = dict(
+            answers, where="beds",
+            beds=[b["properties"]["shape_id"] for b in self._beds],
+            boundary=self._main._map_events._project_boundary_latlng())
         self._run(self._answers)
 
     def _run(self, answers: dict) -> None:
         """Plan from ``answers``, on the ground the last plan is not on."""
         main = self._main
         existing_features = without_plan(
-            main._project.get("features", []) or [], self._replacing)
+            main._project.get("features", []) or [], self._replacing,
+            beds=self._beds_go(answers)) + self._beds
+        if answers.get("beds"):
+            from src.bed_preview import only_beds
+            existing_features = only_beds(existing_features, answers["beds"])
         own_only = False
         if answers.get("where") == "yard":
             # Anywhere in the outline: the beds stop being the only ground. A
@@ -147,14 +183,25 @@ class GenerationController:
             own_only = (any(yard_kinds.own_planting_of(f)
                             for f in existing_features)
                         and not any(_is_bed(f) for f in existing_features))
-        kw = {k: v for k, v in answers.items() if k != "where"}
+        kw = {k: v for k, v in answers.items() if k not in _OURS}
         self._start(existing_features=existing_features, own_only=own_only,
                     **kw)
+
+    def _beds_go(self, answers: dict) -> bool:
+        """Whether the beds the last plan laid go with it: not when it is for
+        them that this one is made."""
+        return bool(self._beds) or answers.get("where") == "yard"
 
     def try_another(self) -> None:
         """PY-6: the same answers, the next variant, replacing the plan just
         made. One undo step, like any plan."""
         if self._answers is None or self._thread is not None:
+            return
+        if self._answers.get("beds") and not any(
+                (f.get("properties") or {}).get("shape_id")
+                in self._answers["beds"]
+                for f in self._main._project.get("features") or []):
+            self.open_dialog()              # its beds are gone: ask again
             return
         self._answers = dict(self._answers,
                              variant=self._answers.get("variant", 0) + 1)
@@ -164,9 +211,14 @@ class GenerationController:
             bar.set_busy(True)
         self._run(self._answers)
 
+    def forget(self) -> None:
+        """Another design takes this one's place. A plan still being made was
+        this one's, and until V5.29 it landed in the other."""
+        self._unwanted = self._thread is not None
+
     def show_about(self) -> None:
         """PY-8: About this plan, beside the map; never modal."""
-        from src import advanced_tools, plan_notes
+        from src import advanced_tools
         from src.plan_about import AboutPlan
         main = self._main
         props = main._project.get("properties") or {}
@@ -225,12 +277,16 @@ class GenerationController:
 
     def _on_finished(self, project):
         try:
-            self._render(project)
+            if not self._unwanted:
+                self._render(project)
         finally:
             self._finish_ui()
 
     def _on_failed(self, message: str):
+        unwanted = self._unwanted
         self._finish_ui()
+        if unwanted:
+            return
         bar = getattr(self._main, "plan_bar", None)
         if bar is not None and bar.isVisible():
             bar.set_busy(False)
@@ -245,8 +301,9 @@ class GenerationController:
             main.first_step_bar.set_generate_enabled(True)
         except AttributeError:
             pass
-        self._thread = None
-        self._replacing = ""
+        self._thread, self._unwanted = None, False
+        self._replacing, self._beds = "", []
+        bed_preview_flow.set_busy(main, False)
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -292,12 +349,23 @@ class GenerationController:
 
         # Replace, not stack (V3.18, PY-5): the last plan goes in the same
         # checkpoint the new one arrives in, so one Ctrl+Z brings it back.
+        # The beds it laid go too, or are this plan's from now on (F567).
+        bed_preview_flow.put_away(main)
+        answers = self._answers or {}
+        group_id = project_io.new_placement_group_id()
         replaced = bool(self._replacing) and bool(
-            store_for(main).remove_plan(self._replacing))
+            store_for(main).remove_plan(self._replacing,
+                                        beds=self._beds_go(answers)))
+        if replaced:
+            for bed in laid_beds(main._project["features"], self._replacing):
+                laid(bed, group_id)
+        main._project["features"] += [laid(b, group_id) for b in self._beds]
         if replaced and getattr(main, "_persistence", None) is not None:
             main._persistence.redraw()
+        else:
+            for bed in self._beds:
+                _draw_on_map(main.map_widget, bed)
 
-        group_id = project_io.new_placement_group_id()
         batch: list[tuple[int, str]] = []
         for props, lat, lng in plants:
             pid = props.get("plant_id")
@@ -317,7 +385,7 @@ class GenerationController:
                 polyculture_name=poly_name, pattern_kind="generated",
                 quantity=qty, why_here=props.get("why_here"),
                 plan_run=group_id,
-                mulch_ring=bool(getattr(self, "_mulch", False)))
+                mulch_ring=bool(answers.get("mulch")))
             batch.append((pid, name))
 
         # The structures come too (V2.95, F185). The generator places a pond,
@@ -339,15 +407,18 @@ class GenerationController:
 
         # The ground it was asked for goes with it: the Overview, the mulch and
         # the printed plan measure that ground (F471, V5.13).
-        keep_where(main._project, group_id,
-                   (self._answers or {}).get("where", ""))
+        keep_where(main._project, group_id, answers.get("where", ""))
         selection_turn.tell_map(main.map_widget, main._project)
         main.plant_panel.on_plants_placed_batch(batch)
         main._mark_modified()
         main._sync_planning_panel()
         main.statusBar().showMessage(
-            ("Replaced your last plan" if replaced else "Planned your yard")
-            + f": placed {len(batch)} plants"
+            ("Replaced your last plan: " if replaced
+             else "Planned your yard: ")
+            + (f"laid {len(self._beds)} bed"
+               f"{'s' if len(self._beds) != 1 else ''}, " if self._beds
+               else "")
+            + f"placed {len(batch)} plants"
             + (f" and {placed_structures} structure"
                + ("s" if placed_structures != 1 else "")
                if placed_structures else "")
@@ -356,6 +427,8 @@ class GenerationController:
         # The notes stay with the design and wait behind About this plan
         # (V3.29, PY-8): a modal box after every plan stood between the
         # person and the map they had just asked for.
+        plan_notes.note_beds(
+            project, laid_beds(main._project["features"], group_id))
         props = project.as_dict().get("properties", {})
         stored = main._project.setdefault("properties", {})
         for key in ("generation_warnings", "generation_notes"):

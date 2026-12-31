@@ -26,11 +26,11 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
 
 # A clear border at rest: with none, the focused button's took two pixels off
 # each end of its words (V5.13).
-_BUTTON = ("QPushButton { background: #2e4a2e; color: #e8f5e9; "
-           "border: 2px solid transparent; "
-           "border-radius: 4px; padding: 1px 10px; font-size: 13px; }"
-           "QPushButton:disabled { color: #9fb59f; }"
-           "QPushButton:focus { border: 2px solid #ffe082; }")
+BUTTON = ("QPushButton { background: #2e4a2e; color: #e8f5e9; "
+          "border: 2px solid transparent; "
+          "border-radius: 4px; padding: 1px 10px; font-size: 13px; }"
+          "QPushButton:disabled { color: #9fb59f; }"
+          "QPushButton:focus { border: 2px solid #ffe082; }")
 
 
 class PlanBar(QFrame):
@@ -65,7 +65,7 @@ class PlanBar(QFrame):
                  "What this plan holds and what it could not do."),
                 ("Undo", self.undo, "Take the plan off the map (Ctrl+Z).")):
             b = QPushButton(text)
-            b.setStyleSheet(_BUTTON)
+            b.setStyleSheet(BUTTON)
             b.setToolTip(tip)
             b.clicked.connect(signal)
             row.addWidget(b)

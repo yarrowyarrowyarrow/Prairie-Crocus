@@ -130,7 +130,7 @@ class Side(NamedTuple):
     cut: bool = False               #: the cut corner of a corner lot
 
 
-def _turn(a: float, b: float) -> float:
+def turn(a: float, b: float) -> float:
     """The angle between two bearings, 0 to 180."""
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
@@ -153,7 +153,7 @@ def sides_of(ring_xy: Optional[list]) -> list:
         ring.reverse()                  # round to the left: out is to the right
     way = [_bearing(ring[(i + 1) % n][0] - ring[i][0],
                     ring[(i + 1) % n][1] - ring[i][1]) for i in range(n)]
-    corners = [i for i in range(n) if _turn(way[i], way[i - 1]) >= ONE_SIDE_DEG]
+    corners = [i for i in range(n) if turn(way[i], way[i - 1]) >= ONE_SIDE_DEG]
     out = []
     for a, b in zip(corners, corners[1:] + [n + corners[0]] if corners else []):
         run = [ring[k % n] for k in range(a, b + 1)]
@@ -178,7 +178,7 @@ def _is_cut(sides: list, i: int) -> bool:
     s, before, after = sides[i], sides[i - 1], sides[(i + 1) % len(sides)]
     return (len(sides) > 4 and s.length_m <= CUT_CORNER_M
             and min(before.length_m, after.length_m) > s.length_m
-            and all(ONE_SIDE_DEG <= _turn(s.faces, o.faces) <= 60.0
+            and all(ONE_SIDE_DEG <= turn(s.faces, o.faces) <= 60.0
                     for o in (before, after)))
 
 
@@ -189,9 +189,9 @@ def side_toward(ring_xy: Optional[list], bearing: float) -> float:
 
     By the angle, and not by how long a side is: the long flank of a narrow
     lot won over its front as soon as the lot stood turned from the compass."""
-    near = [(_turn(s.faces, bearing), -s.length_m, s.faces)
+    near = [(turn(s.faces, bearing), -s.length_m, s.faces)
             for s in sides_of(ring_xy) if not s.cut
-            and _turn(s.faces, bearing) <= TOLD_DEG]
+            and turn(s.faces, bearing) <= TOLD_DEG]
     if not near:
         return float(bearing) % 360.0
     least = min(near)[0]
@@ -207,7 +207,7 @@ def _past(side: Side, line: list) -> tuple:
         x, y = _nearest(px, py, ax, ay, bx, by)
         d = math.hypot(x - px, y - py)
         if d < best[0]:
-            best = (d, _turn(_bearing(x - px, y - py), side.faces)
+            best = (d, turn(_bearing(x - px, y - py), side.faces)
                     if d > 0.05 else 0.0)
     return best
 
@@ -233,7 +233,7 @@ def _front(sides: list, roads: list, reach: float = REACH_M
         if s.length_m < least:
             continue
         # A line with a jog in it is as long as its pieces together.
-        wide = sum(o.length_m for o in sides if _turn(o.faces, s.faces) < 15.0)
+        wide = sum(o.length_m for o in sides if turn(o.faces, s.faces) < 15.0)
         for road in roads:
             d, off = _past(s, road["xy"])
             if d > reach or off > SQUARE_DEG:
@@ -343,7 +343,7 @@ def frontage_for_project(project: dict, roads: Optional[list] = None,
     faces = side_toward(corners, _BEARINGS[told])
     said = Frontage(bearing=faces, side=told, measured=False, told=True)
     # The street that runs past the side they named, if one is on record.
-    theirs = [s for s in sides_of(corners) if _turn(s.faces, faces) < 1.0]
+    theirs = [s for s in sides_of(corners) if turn(s.faces, faces) < 1.0]
     got = _front(theirs, [r for r in lines
                           if (r.get("highway") or "") not in LANES])
     if got is None:
@@ -433,7 +433,7 @@ def lane_behind(project: dict, front: Frontage) -> bool:
     ring, lines = _in_metres(boundary_ring(project), roads_in_project(project))
     if not ring or not front.known:
         return False
-    behind = [s for s in sides_of(ring) if _turn(s.faces, front.bearing) > 135.0]
+    behind = [s for s in sides_of(ring) if turn(s.faces, front.bearing) > 135.0]
     lanes = [r for r in lines if (r.get("highway") or "") in LANES]
     return any(d <= LANE_M and off <= SQUARE_DEG
                for s in behind for d, off in (_past(s, r["xy"]) for r in lanes))

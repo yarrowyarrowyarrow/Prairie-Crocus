@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101815;color:#dfe;font:13px system-ui}
+iframe{width:900px;height:600px;border:0;display:block}
+#out{padding:8px;white-space:pre;font-family:ui-monospace,monospace}</style>
+</head><body>
+<div id="out">showing…</div>
+<iframe id="m" src="map.html"></iframe>
+<script>
+// New beds shown on the real map (dev page + the harness behind
+// tests/test_bed_preview.py, V5.29, F567). The node tests there run
+// html/map/15-bed-preview.js over a stand-in for Leaflet; this runs it over the
+// real one, in the real map.html, and presses it with mouse events sent to
+// whatever is under each point (document.elementFromPoint, the browser's own
+// hit test), as html/boundary_probe.html does. It holds what the stand-in
+// cannot: that a bed is on top of what is drawn and planted under it, that a
+// click on it or on its number reaches Python once and the map never, and that
+// with a tool in hand the click is the tool's.
+//
+// Results go into document.title as JSON.
+
+const LAT = 53.5461, LNG = -113.4938, D = 0.0001;
+const PLANT = [LAT + D, LNG + 0.4 * D];
+function bed(n, x, on) {        // a square, its number in the middle
+  const w0 = LNG + x * D, e0 = w0 + 2 * D, s0 = LAT, n0 = LAT + 2 * D;
+  return { n: n, on: on, lat: LAT + D, lng: w0 + D,
+           ring: [[s0, w0], [s0, e0], [n0, e0], [n0, w0], [s0, w0]] };
+}
+const ONE = bed(1, 0, true), TWO = bed(2, 3, false), FAR = bed(3, 60, true);
+const out = {};
+let w, calls = [], mapped = 0;
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+function px(lat, lng) {
+  const p = w.map.latLngToContainerPoint([lat, lng]);
+  const r = w.map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+function fire(type, p) {
+  const el = w.document.elementFromPoint(p.x, p.y);
+  el.dispatchEvent(new w.MouseEvent(type, {
+    bubbles: true, cancelable: true, view: w, clientX: p.x, clientY: p.y,
+    button: 0, buttons: type === 'mousedown' ? 1 : 0 }));
+  return el;
+}
+function pressed(at) {          // one click, and what came of it
+  calls = []; mapped = 0;
+  const p = px(at[0], at[1]);
+  fire('mousemove', p); fire('mousedown', p); fire('mouseup', p);
+  const el = fire('click', p), pane = el.closest('.leaflet-pane');
+  return { on: pane ? pane.className.replace(/.*leaflet-([a-zA-Z-]+)-pane.*/, '$1') : '',
+           python: calls.map(c => [c[0]].concat(c.slice(1, 3))), map: mapped };
+}
+function inPanes() {
+  const area = w.map.getPane('bedPreviewPane'), tag = w.map.getPane('bedPreviewTagPane');
+  return { beds: area ? area.querySelectorAll('path').length : 0,
+           numbers: tag ? tag.querySelectorAll('.leaflet-marker-icon').length : 0,
+           faint: ['overlayPane', 'areasPane'].map(n => w.map.getPane(n).style.opacity) };
+}
+function stands() {
+  const c = w.map.getCenter(), b = w.map.getBounds();
+  return { off: Math.round(w.map.distance(c, [LAT + D, LNG + 2.5 * D])), zoom: w.map.getZoom(),
+           one: b.contains(ONE.ring), far: b.contains(FAR.ring) };
+}
+
+async function run() {
+  const ready = () => (w = document.getElementById('m').contentWindow) && w.document
+    && w.document.readyState === 'complete' && w.map && w.map.getContainer;
+  for (let i = 0; i < 200 && !ready(); i++) await wait(50);
+  if (!ready()) throw new Error('the map never started');
+  w.bridge = new Proxy({}, { get: (t, name) => (...args) => { calls.push([name].concat(args)); } });
+  w.map._zoomAnimated = false;
+  w.map.setView([LAT + D, LNG + 2.5 * D], 20, { animate: false });
+  w.map.on('click', () => { mapped++; });
+  w.placePlantMarker(7, 'A plant', PLANT[0], PLANT[1], 0.5, 'wildflower', null, '', '');
+
+  w.bedPreviewShow([ONE, TWO], true, true);
+  await wait(60);
+  out.open = inPanes();
+  out.kept_the_view = stands();
+
+  // On the plant in the bed, on the bed's bare ground, on its number, on the
+  // other (left out), and on the lawn between.
+  out.on_a_plant = pressed(PLANT);
+  out.on_a_bed = pressed([LAT + 0.3 * D, LNG + 1.6 * D]);
+  out.on_its_number = pressed([ONE.lat, ONE.lng]);
+  out.on_one_left_out = pressed([LAT + 0.3 * D, LNG + 3.4 * D]);
+  out.on_the_lawn = pressed([LAT + D, LNG + 2.5 * D]);
+
+  // A driveway can be drawn across one: with a tool in hand the click is the
+  // tool's.
+  const beside = w.map.unproject(w.map.project([ONE.lat, ONE.lng]).add([6, 6]));
+  w.setMode('measure');
+  out.with_a_tool = pressed([LAT + 0.3 * D, LNG + 1.6 * D]);
+  out.a_tool_on_its_number = pressed([beside.lat, beside.lng]);
+  out.a_tool_on_its_number.off_px = Math.round(10 * w.map.project([ONE.lat, ONE.lng]).distanceTo(
+    w.map.project(out.a_tool_on_its_number.python[0].slice(1)))) / 10;
+  w.cancelDraw();
+  out.its_number_again = pressed([beside.lat, beside.lng]);
+
+  // Drawn again: these, and no others.
+  w.bedPreviewShow([TWO], false, false);
+  await wait(60);
+  out.again = inPanes();
+
+  // One out of sight brings the map to it.
+  w.bedPreviewShow([ONE, FAR], false, false);
+  await wait(60);
+  const stayed = stands();
+  w.bedPreviewShow([ONE, FAR], true, false);
+  await wait(60);
+  out.looked = [stayed, stands()];
+
+  w.bedPreviewClear();
+  w.bedPreviewClear();
+  out.closed = inPanes();
+}
+
+function report(obj) {
+  document.title = 'MEASURED ' + JSON.stringify(obj);
+  document.getElementById('out').textContent = JSON.stringify(obj, null, 1);
+}
+
+run().then(() => report(out)).catch(e => report(Object.assign(out, { error: String(e && e.stack || e) })));
+</script>
+</body></html>

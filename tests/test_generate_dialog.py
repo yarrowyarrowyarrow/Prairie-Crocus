@@ -282,7 +282,7 @@ class TestWhatIsNotDrawn(unittest.TestCase):
         from PyQt6.QtWidgets import QLabel
         dlg, said = self._said(beds=1, rain_gardens=1, beds_m2=5.0,
                                yard_m2=460.0, house=True)
-        self.assertIn("In the rain garden I drew (about 5 m²)", _texts(dlg))
+        self.assertIn("In my rain garden (about 5 m²)", _texts(dlg))
         self.assertEqual((dlg.where(), said), ("beds", ""))
         dlg._where["yard"].setChecked(True)
         self.assertFalse(dlg._not_drawn.isHidden())
@@ -292,7 +292,7 @@ class TestWhatIsNotDrawn(unittest.TestCase):
         # With a bed as well, there is where to put them.
         dlg, said = self._said(beds=2, rain_gardens=1, beds_m2=25.0,
                                yard_m2=460.0, house=True)
-        self.assertIn("In the beds I drew (2 beds, about 25 m²)", _texts(dlg))
+        self.assertIn("In my beds (2 beds, about 25 m²)", _texts(dlg))
         dlg._where["yard"].setChecked(True)
         self.assertTrue(dlg._not_drawn.isHidden())
 
@@ -335,7 +335,7 @@ class TestTheFourQuestions(unittest.TestCase):
         dlg = _dialog(areas={"beds": 2, "beds_m2": 31.0, "yard_m2": 150.0})
         self.assertEqual(list(dlg._where), ["beds", "yard"])
         self.assertEqual(dlg.where(), "beds")              # chosen first
-        self.assertIn("In the beds I drew (2 beds, about 30 m²)", _texts(dlg))
+        self.assertIn("In my beds (2 beds, about 30 m²)", _texts(dlg))
         dlg._where["yard"].setChecked(True)
         self.assertEqual(dlg.where(), "yard")
         dlg.deleteLater()
@@ -499,6 +499,189 @@ class TestTheFourQuestions(unittest.TestCase):
         ok = box.button(QDialogButtonBox.StandardButton.Ok)
         self.assertEqual(ok.text(), "Plan my yard")
         self.assertEqual(dlg.windowTitle(), "Plan my yard")
+        dlg.deleteLater()
+
+
+def _shapely():
+    try:
+        import shapely  # noqa: F401
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+@unittest.skipUnless(_qt_available() and _shapely(), "needs PyQt6 and shapely")
+class TestNewBeds(unittest.TestCase):
+    """F567 (V5.29): a yard with no bed is offered new ones, and it is what
+    the window opens on. The yard is made up (``tests/test_bed_layout.py``),
+    24 m by 36 with the street to the south."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = qapp()
+
+    def _dialog(self, project, last="", **kw):
+        from src.bed_preview import Offer
+        from src.project_store import last_plan
+        from src.yard_overview import where_areas
+        kw.setdefault("setting", "back")
+        dlg = _dialog(areas=where_areas(project), street_side="south",
+                      last_plan=last_plan(project["features"])[1]
+                      if last else 0,
+                      new_beds=Offer(project, last), **kw)
+        self.addCleanup(dlg.deleteLater)
+        return dlg
+
+    def _lot(self):
+        from tests.test_bed_preview import _yard
+        return _yard()
+
+    def test_a_yard_with_no_bed_opens_on_new_ones(self):
+        from src.yard_overview import about_m2
+        dlg = self._dialog(self._lot().project)
+        beds = dlg.new_beds()
+        self.assertEqual(list(dlg._where), ["new", "yard"])
+        self.assertEqual(dlg.where(), "new")
+        self.assertEqual(dlg._ok.text(), "Show me the beds")
+        self.assertEqual(
+            dlg._where["new"].text(),
+            f"In new beds, laid out for me ({len(beds.beds)} beds, "
+            f"{about_m2(beds.m2)})")
+        # Its price is the beds', and nothing is said of plants in a lawn.
+        self.assertEqual(dlg.ground(), beds.ground())
+        self.assertTrue(dlg._not_drawn.isHidden())
+        dlg._where["yard"].setChecked(True)
+        self.assertEqual(dlg._ok.text(), "Plan my yard")
+        self.assertFalse(dlg._not_drawn.isHidden())
+        self.assertNotEqual(dlg.ground(), beds.ground())
+
+    def test_the_words_of_one_bed(self):
+        from types import SimpleNamespace
+        from src.generate_design_dialog import new_beds_words
+        self.assertEqual(
+            new_beds_words(SimpleNamespace(beds=[1], m2=21.0)),
+            "In a new bed, laid out for me (about 20 m²)")
+
+    def test_no_house_drawn_is_said_of_new_beds_too(self):
+        """They would be laid through where it stands."""
+        from tests.test_bed_layout import Lot
+        dlg = self._dialog(Lot(size=(24, 36)).project, setting="")
+        self.assertEqual(dlg.where(), "new")
+        shown = [b.text() for b in dlg._draw_first if not b.isHidden()]
+        self.assertEqual(shown, ["Draw my house"])
+
+    def test_front_and_back_have_beds_of_their_own(self):
+        from src.yard_overview import about_m2
+        dlg = self._dialog(self._lot().project)
+        back = dlg.new_beds()
+        dlg._yard["front"].setChecked(True)
+        front = dlg.new_beds()
+        self.assertIsNot(front, back)
+        self.assertEqual(front.setting, "front")
+        self.assertIn(about_m2(front.m2), dlg._where["new"].text())
+        dlg._yard["back"].setChecked(True)
+        self.assertIs(dlg.new_beds(), back, "laid once")
+
+    def test_a_yard_with_a_bed_opens_on_it_and_the_other_on_new_ones(self):
+        """The front planted last year, and now the back."""
+        project = self._lot().area("bed", 1, 1, 5, 3).project
+        dlg = self._dialog(project, setting="front")
+        self.assertEqual(list(dlg._where), ["beds", "new", "yard"])
+        self.assertEqual(dlg.where(), "beds")
+        dlg._yard["back"].setChecked(True)
+        self.assertEqual(dlg.where(), "new")
+        # Answered, it stays answered.
+        dlg._where["beds"].setChecked(True)
+        dlg._yard["front"].setChecked(True)
+        dlg._yard["back"].setChecked(True)
+        self.assertEqual(dlg.where(), "beds")
+
+    def test_no_room_for_one(self):
+        from tests.test_bed_layout import Lot
+        project = Lot(size=(12, 9)).area("patio", 0, 0, 12, 9).project
+        dlg = self._dialog(project)
+        self.assertIsNone(dlg.new_beds())
+        self.assertTrue(dlg._where["new"].isHidden())
+        self.assertEqual(dlg.where(), "yard")
+        self.assertFalse(dlg._where["yard"].isEnabled(), "said, not asked")
+        self.assertEqual(dlg._ok.text(), "Plan my yard")
+
+    def test_chosen_and_then_no_room(self):
+        """The front's whole, the back's all patio: the answer moves on with
+        the yard and does not stay on a choice that is not there."""
+        project = self._lot().area("patio", 0, 13, 24, 23).project
+        dlg = self._dialog(project, setting="front")
+        dlg._where["yard"].setChecked(True)
+        dlg._where["new"].setChecked(True)
+        dlg._yard["back"].setChecked(True)
+        self.assertIsNone(dlg.new_beds())
+        self.assertEqual(dlg.where(), "yard")
+
+    def test_the_last_plan_and_its_beds(self):
+        from tests.test_bed_preview import _planned
+        project = _planned(self._lot(), run="r1")
+        n = sum(f["properties"].get("laid_by") == "r1"
+                for f in project["features"])
+        dlg = self._dialog(project, last="r1")
+        # The back has its beds: the likeliest is another plan for them.
+        self.assertEqual((dlg.where(), dlg.replace_last()), ("beds", True))
+        self.assertEqual(dlg._replaces.text(),
+                         f"Your last plan ({n} plants) will be replaced. "
+                         "Plants you placed yourself stay.")
+        self.assertEqual(dlg._ok.text(), "Replace my plan")
+        dlg._where["new"].setChecked(True)
+        self.assertEqual(dlg._replaces.text(),
+                         f"Your last plan ({n} plants and {n} beds) will be "
+                         "replaced. Plants you placed yourself stay.")
+        self.assertEqual(dlg._ok.text(), "Show me the beds")
+        self.assertEqual(dlg.new_beds().replacing, "r1")
+        dlg._add_check.setChecked(True)
+        self.assertFalse(dlg.replace_last())
+        self.assertTrue(dlg._replaces.isHidden())
+
+    def test_a_plan_in_the_other_yard_is_added_to(self):
+        """Planning the front was not asking for the back's to go."""
+        from tests.test_bed_preview import _planned
+        dlg = self._dialog(_planned(self._lot(), run="r1"), last="r1",
+                           setting="front")
+        self.assertEqual((dlg.where(), dlg.replace_last()), ("new", False))
+        self.assertTrue(dlg._add_check.isChecked())
+        self.assertEqual(dlg.new_beds().replacing, "")
+        dlg._yard["back"].setChecked(True)
+        self.assertTrue(dlg.replace_last(), "nobody had answered it")
+        dlg._yard["front"].setChecked(True)
+        dlg._add_check.setChecked(False)            # a person did, now
+        dlg._yard["back"].setChecked(True)
+        dlg._yard["front"].setChecked(True)
+        self.assertTrue(dlg.replace_last())
+        self.assertEqual(dlg.new_beds().replacing, "r1")
+
+    def test_a_budget_makes_smaller_beds_and_says_so(self):
+        from src.yard_overview import about_m2
+        dlg = self._dialog(self._lot().project)
+        whole, plants = dlg.new_beds().m2, dlg._full["now"].text()
+        self.assertTrue(dlg._buys.isHidden())
+        dlg._budget.setValue(900)
+        cut = dlg.new_beds().m2
+        self.assertLess(cut, 0.6 * whole)
+        self.assertIn(about_m2(cut), dlg._where["new"].text())
+        self.assertEqual(dlg._buys.text(),
+                         f"Your $900 fills {about_m2(cut)} of bed.")
+        self.assertNotEqual(dlg._full["now"].text(), plants)
+        # Of any other ground it buys fewer plants, as it did.
+        dlg._where["yard"].setChecked(True)
+        self.assertIn("buys about", dlg._buys.text())
+        dlg._where["new"].setChecked(True)
+        dlg._budget.setValue(0)
+        self.assertAlmostEqual(dlg.new_beds().m2, whole, delta=0.5)
+        self.assertEqual(dlg._full["now"].text(), plants)
+
+    def test_none_is_offered_with_no_outline(self):
+        """Beds alone, and nothing round them to lay more in."""
+        dlg = _dialog(has_boundary=False, new_beds=None,
+                      areas={"beds": 1, "beds_m2": 18.0, "yard_m2": 0.0})
+        self.assertEqual(list(dlg._where), ["beds"])
+        self.assertIsNone(dlg.new_beds())
         dlg.deleteLater()
 
 

@@ -270,12 +270,14 @@ class OnTheRealMap(unittest.TestCase):
 
 class ThePageLoadsIt(unittest.TestCase):
 
-    def test_the_map_page_loads_it_last(self):
+    def test_the_map_page_loads_it_after_what_it_reads(self):
         page = (_ROOT / "html" / "map.html").read_text(encoding="utf-8")
         scripts = [line.strip() for line in page.splitlines()
                    if line.strip().startswith('<script src="map/')]
-        self.assertEqual(scripts[-1],
-                         '<script src="map/14-scan-review.js"></script>')
+        at = scripts.index('<script src="map/14-scan-review.js"></script>')
+        for before in ("05-features.js", "06-overlays.js", "01-core.js"):
+            self.assertLess(scripts.index(
+                f'<script src="map/{before}"></script>'), at)
 
 
 if __name__ == "__main__":

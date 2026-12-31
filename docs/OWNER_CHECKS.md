@@ -1526,7 +1526,19 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: five rows (six since V5.21, *Look at a second example park* the third of them): Look at an example yard, Look at an example park, Walk a wild landscape, Lessons, Quizzes. The park opens with twenty raised beds in a half circle round the fire.
   - Wrong if: "Look at the park, version 3" is still a row, or the park that opens has no half circle of beds.
   - From: [V4.37](plans/V4.37-one-park-half-circles-and-the-years.md) (F374)
-- [ ] **Your own yard open → Overview → Plan my yard → write down the number of plants and the price it says → press Plan my yard at the window's foot → read the line above the map that begins "Your plan:".**
+- [ ] **Your own yard, outlined and scanned, with no bed drawn → View → Satellite → Plan my yard → *Front yard* → read *Where should the plants go?* → press *Show me the beds* → look at the dashed shapes over the photograph.**
+  - Should see: the window already on *In new beds, laid out for me*. On the map one to four numbered beds along the fences and the house's front wall, a strip of grass left along the street, and nothing over the walk to your door. The line above the map says how much bed, how many plants and the price.
+  - Wrong if: a bed lies where you would never put one, and say why (that is the finding this most needs); a bed's edge is hard to see over the photograph; or its number covers something you had to read.
+  - From: [V5.29](plans/V5.29-a-plan-lays-its-own-beds.md) (F567)
+- [ ] **With those beds showing: untick one that covers your driveway or a gate → press *Other beds*, then *Bigger*, then *Smaller* → then Placement → Yard → Path → draw the driveway → press *Plant these* → See it in 3D → From the street.**
+  - Should see: what you unticked stays an outline and the rest keep clear of it. Once the driveway is drawn the beds are laid again beside it. *Plant these* plants only the ticked ones, and one Undo takes the beds and the plants away together. In 3D it reads as a garden with a mown edge, not as plants standing in a lawn.
+  - Wrong if: a bed crosses the driveway you drew, a bed you unticked is planted, or anything stays behind after the Undo.
+  - From: [V5.29](plans/V5.29-a-plan-lays-its-own-beds.md) (F567)
+- [ ] **Hand that same yard, outlined, to somebody who has never seen the app: "Plan this yard." Say nothing more.**
+  - Should see: they press *Show me the beds*, and then *Plant these*, without asking what either means.
+  - Wrong if: they look for the plants after *Show me the beds* and think it has not worked, or do not see the line above the map.
+  - From: [V5.29](plans/V5.29-a-plan-lays-its-own-beds.md) (F567)
+- [ ] **Your own yard open → Overview → Plan my yard → write down the number of plants and the price it says → press the button at the window's foot (and *Plant these*, when it shows you beds first) → read the line above the map that begins "Your plan:".**
   - Should see: about the number it said (nine plans in ten came within 20% under and 40% over), and its price within the range or close to it.
   - Wrong if: the plan holds twice or half what was said. Write down the yard's size and which answers you chose: the figure was measured on made-up yards.
   - From: [V5.05](plans/V5.05-four-fixes-before-it-is-shared.md) (F411)
@@ -1534,11 +1546,11 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: low plants in patches between the roots, right up to a hand's width or two from the trunk, and nothing tall or woody under the crown. About this plan says "Under the tree already here it planted …". Mark the same tree as an evergreen and plan again: the ground under it stays bare.
   - Wrong if: a bare circle of soil lies round a leafy tree, the plants there stand in rows, or a shrub stands under the crown.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F463)
-- [ ] **Draw the back yard as a lawn (Placement → Yard → Lawn) → draw a bed on it → Plan my yard, *in the beds I drew*, type 300 in Budget → read the line under the budget → press Plan my yard → About this plan.**
+- [ ] **Draw the back yard as a lawn (Placement → Yard → Lawn) → draw a bed on it → Plan my yard, *In my bed*, type 300 in Budget → read the line under the budget → press Plan my yard → About this plan.**
   - Should see: a line such as "Your $300 buys about 20 of the 80 plants."; about that many planted, all of them inside the bed, in groups of two or more for the most part, taller ones at the back; and *About this plan* naming a cost whose middle is within $300. Take the budget off and *Try another* plan: the bed fills.
   - Wrong if: a plant stands on the lawn beside the bed, the bed is a flat carpet of creeping plants, nearly every plant is the only one of its kind, or the cost named is well over what you typed.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F466, F467, F468)
-- [ ] **A yard with three beds or more, one of them a narrow strip along the side → Plan my yard, *in the beds I drew*, *Over two or three summers* → Plan my yard → look at each bed on the map, then See it in 3D → From above.**
+- [ ] **A yard with three beds or more, one of them a narrow strip along the side → Plan my yard, *In my beds*, *Over two or three summers* → Plan my yard → look at each bed on the map, then See it in 3D → From above.**
   - Should see: every bed about as full as the next, plants all along the strip too, with room between them everywhere.
   - Wrong if: the beds at the front are full while one at the back or the side has two or three plants or none.
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F477)
@@ -1621,6 +1633,10 @@ No session can time a graphics card, so the numbers that count are the ones your
 Set the Windows display scale to 125%, start the app, walk these, and repeat
 at 150%. Every measurement in the plans was made at 100%.
 
+- [ ] **At 150% on the laptop alone → your own yard, outlined, no bed in it → Plan my yard → *Show me the beds* → read the line above the map from end to end.**
+  - Should see: a tick for each bed, "Untick any that cover a driveway or a gate." (on two or three short lines), and all four buttons, *Bigger* the last of them, whole.
+  - Wrong if: a button is cut off at the map's edge, or the side panel was squeezed to make room.
+  - From: [V5.29](plans/V5.29-a-plan-lays-its-own-beds.md) (F567)
 - [ ] **V5.20 or later, at 150% → Look at an example yard → tick *Advanced tools* → Site → Site Info → open *Details* and read it to its end → View → *3D Beside the Map* → 🚶 Walk → press *Remove*, *Plant* and *Net* in turn.**
   - Should see: every line under *Details* whole, the last of the frost dates too; the 3D's tools with their words whole whichever is pressed, and what it does said at the foot of the picture; along the foot of the map its credits in full, the scale above them.
   - Wrong if: a line stops half way down its letters, a button has lost its last ones, or the scale lies on the credits. It was looked at on Linux in a window of the same size, in another typeface.

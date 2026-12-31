@@ -82,6 +82,8 @@ SIMPLE_MODULES = (
     "address_flow.py", "address_book.py",
     # V5.22 (F526, F534): what a bed or a path is made of, and what it costs.
     "loose_ground.py", "option_form.py", "area_details.py",
+    # V5.29 (F567): new beds, shown before a plan keeps any.
+    "bed_preview.py", "bed_preview_flow.py",
 )
 
 #: Today's uses, ``{(module, word): count}``: WD-2 to WD-6 take these out.

@@ -126,6 +126,12 @@ pond). A plant placed by hand has none, and an empty list is not written,
 so every file made before V3.05 reads unchanged. Optional, so the
 format's version does not change.
 
+A plan's plants and structures also carry `plan_run`, the plan's own id. **A
+bed the plan laid (V5.29) carries `laid_by` with that id instead**, and
+`laid_as`, the bed as it was laid (`src/project_store.py`): it is a bed like
+any other, outlives the plan's plants, and while the two still agree the next
+plan for new beds takes it away. Both optional.
+
 ### `structure` — Point
 ```jsonc
 {

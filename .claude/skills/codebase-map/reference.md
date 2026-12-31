@@ -211,6 +211,9 @@ added; trust the source over this list).
 | `src/city_lidar.py` | A city's LiDAR read a yard at a time by ranged reads, kept in the data folder (V3.95) |
 | `src/lidar_features.py` | Buildings, roof heights and tree crowns measured from LiDAR heights (V3.95); each measured roof's form, flat, gable or hip, and its ridge's bearing (`roof_shape`, V4.17) |
 | `src/city_trees.py` | A city's tree inventory and canopy map: names and evergreen for the scan's trees (V3.95) |
+| `src/bed_layout.py` | Beds for a yard that has none, by one rule: what pulls a bed and what holds it off (F567, V5.29) |
+| `src/bed_preview.py` | Those beds shown before any is kept: which are ticked, how big, what they cost; Qt-free (V5.29) |
+| `src/bed_preview_flow.py` | The line above the map that asks which to keep, and the calls to `html/map/15-bed-preview.js` (V5.29) |
 | `src/scan_review.py` | The scan's review: which row is which find, numbered and ringed on the map, unticked finds off it, a tree's kind, height and crown and a building's height said beside the list (F307, V3.96) |
 | `src/scan_review_map.py` | Where each find of the review is, which one a map click is in, and the calls to `html/map/14-scan-review.js`; Qt-free (V3.96) |
 | `src/building_store.py` | SQLite-backed offline store for building footprints (V1.66) |

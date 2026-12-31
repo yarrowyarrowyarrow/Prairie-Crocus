@@ -111,6 +111,8 @@ class Kind:
     care: tuple = ()                 # its yearly job: (month, words) (V3.79)
     water: str = ""                  # the Water page's input it answers
     water_way: str = ""              # BLOCKS: water goes round it (V3.87)
+    clear_m: float = 0.0             # no bed the app lays comes nearer its
+                                     # middle (V5.29, src/bed_layout.py)
     cue: str = ""                    # a care cue: lawn | bed | path | border
     look: str = ""                   # its 3D surface (scene_site)
     drawn_twin: str = ""             # the structure a drawn one counts as
@@ -442,8 +444,9 @@ KINDS: tuple = (
     Kind("rain_barrel", "Rain barrel", OBJECT, struct_ids=("rain_barrel",),
          planting=KEEP_OUT, ground=WET, water="rain_barrels",
          water_way=BLOCKS),
+    # 3 m: the distance the City asks for (F562 asks it of every plan).
     Kind("fire_pit", "Fire pit", OBJECT, struct_ids=("fire_pit",),
-         planting=KEEP_OUT, water_way=BLOCKS),
+         planting=KEEP_OUT, water_way=BLOCKS, clear_m=3.0),
     Kind("bench", "Bench", OBJECT, struct_ids=("bench",), planting=KEEP_OUT),
     # To sit under and in (V5.21, F528). A pergola's rain falls through it.
     Kind("pergola", "Pergola", OBJECT, struct_ids=("pergola",),

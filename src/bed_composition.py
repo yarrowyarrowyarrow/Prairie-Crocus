@@ -723,7 +723,7 @@ def _sources(proj, lot: list, features: list, setting: str,
         line = LineString([a, b])
         if line.length <= 0:
             continue
-        if street_bearing is not None and _faces(a, b, ccw, street_bearing):
+        if street_bearing is not None and faces_toward(a, b, ccw, street_bearing):
             fronts.append(line)
         else:
             backs.append(line)
@@ -768,7 +768,7 @@ def _along_house(lines: list, lot: list, house: list) -> list:
     return [g for g in (ln.difference(near) for ln in lines) if not g.is_empty]
 
 
-def _faces(a, b, ccw: bool, bearing: float) -> bool:
+def faces_toward(a, b, ccw: bool, bearing: float) -> bool:
     """Whether the lot edge ``a``→``b`` faces ``bearing`` (within 50°)."""
     dx, dy = b[0] - a[0], b[1] - a[1]
     nx, ny = (dy, -dx) if ccw else (-dy, dx)          # outward normal

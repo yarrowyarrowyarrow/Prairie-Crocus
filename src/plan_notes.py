@@ -95,11 +95,14 @@ DID = {
 #: Codes said in the summary's first line, not as a line of their own
 #: (V3.88, F301: a composed plan's beds are graded; V5.13, F472: a plan for
 #: anywhere leaves the way past a building open; F483: a light one is thin on
-#: purpose, and its bare ground wants mulch, as the window said beforehand).
+#: purpose, and its bare ground wants mulch, as the window said beforehand;
+#: F567: one made for new beds laid them).
 FIRST_LINE = {"graded": "taller ones behind",
               "way_past": "There is room left to walk past {names}.",
               "fills_in": "Room is left between the plants to fill in over "
-                          "two or three summers: mulch it until then."}
+                          "two or three summers: mulch it until then.",
+              # F567 (V5.29).
+              "beds_laid": "It laid {beds} for them, {size}."}
 
 #: Codes that stay in the advanced Design notes, with why.
 ADVANCED_ONLY = {
@@ -209,6 +212,8 @@ def summary(project: dict, notes: list, *, where: str = "",
     lines = []
     said = {(n or {}).get("code"): n for n in notes or []}
     first = []
+    if "beds_laid" in said:
+        first.append(FIRST_LINE["beds_laid"].format(**said["beds_laid"]))
     if setting == "front" or "graded" in said:
         low = ("Short plants along the street" if setting == "front"
                else "Low plants in front")
@@ -322,6 +327,18 @@ def note_cover(project, done: Optional[dict], target: float) -> None:
     leave(project, COULD_NOT["cover_short"].format(
         cover=cover, target=aim, reason=reason), "cover_short", cover=cover, target=aim,
           reason=reason)
+
+
+def note_beds(project, beds: list) -> None:
+    """The beds this plan laid for itself (F567, V5.29), if it laid any."""
+    if not beds:
+        return
+    from src.yard_kinds import footprint_ring, ring_area_m2
+    from src.yard_overview import about_m2
+    n = f"{len(beds)} beds" if len(beds) > 1 else "a bed"
+    size = about_m2(sum(ring_area_m2(footprint_ring(b)) for b in beds))
+    leave(project, f"Laid {n} for its plants, {size}.", "beds_laid",
+          beds=n, size=size)
 
 
 def note_budget(project, budget: Optional[float], dropped: int = 0) -> None:

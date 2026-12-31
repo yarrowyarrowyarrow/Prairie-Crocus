@@ -38,7 +38,7 @@ def _use_our_db():
 
 from tests._support import qapp  # noqa: E402
 from src.project_store import (  # noqa: E402
-    ProjectStore, last_plan, without_plan,
+    ProjectStore, laid, laid_beds, last_plan, without_plan,
 )
 
 # The probe's yard: 15 x 10 m in south Edmonton.
@@ -122,6 +122,11 @@ def _pond(lat, lng, **props):
             "properties": p}
 
 
+def _in_yard(pid, x, y, **props):
+    """A plant so many metres into the yard."""
+    return _plant(pid, LAT0 + y / KY, LNG0 + x / KX, **props)
+
+
 class TestTheLastPlan(unittest.TestCase):
 
     def test_none_without_a_generated_plant(self):
@@ -162,6 +167,44 @@ class TestTheLastPlan(unittest.TestCase):
         self.assertEqual(store.check_consistency(), [])
         self.assertEqual(store.remove_plan(""), 0)
 
+    def test_the_beds_a_plan_laid_go_with_it_or_stay(self):
+        """F567 (V5.29). They outlive its plants where the next plan is for
+        them, and one a person has had a hand in is theirs."""
+        def design():
+            beds = [_drawn("Garden Bed", x, 1, x + 4, 4) for x in (0, 5, 10)]
+            for i, bed in enumerate(beds):
+                bed["properties"].update(kind="bed", shape_id=f"b{i}",
+                                         label="")
+                laid(bed, "a")
+            return beds, {"features": beds + [
+                _in_yard(1, 1, 2, plan_run="a"), _drawn(
+                    "Garden Bed", 0, 6, 4, 9)]}
+        beds, project = design()
+        feats = project["features"]
+        self.assertEqual(laid_beds(feats, "a"), beds)
+        self.assertEqual(laid_beds(feats, "b") + laid_beds(feats, ""), [])
+        self.assertEqual(without_plan(feats, "a"), beds + feats[-1:])
+        self.assertEqual(without_plan(feats, "a", beds=True), feats[-1:])
+        # A design opened again is as it was saved.
+        again = json.loads(json.dumps(feats))
+        self.assertEqual(len(laid_beds(again, "a")), 3)
+        # Named, reshaped, moved, and planted in by hand: each a person's.
+        beds[0]["properties"]["label"] = "Mum's bed"
+        self.assertEqual(laid_beds(feats, "a"), beds[1:])
+        beds[0]["properties"]["label"] = ""
+        beds[1]["geometry"]["coordinates"][0][2][1] += 1.0 / KY
+        self.assertEqual(laid_beds(feats, "a"), [beds[0], beds[2]])
+        for corner in beds[2]["geometry"]["coordinates"][0]:
+            corner[0] += 0.5 / KX
+        self.assertEqual(laid_beds(feats, "a"), beds[:1])
+        feats.append(_in_yard(9, 2, 3))
+        self.assertEqual(laid_beds(feats, "a"), [])
+        # The store takes them in the same breath as the plants.
+        beds, project = design()
+        store = ProjectStore(project)
+        self.assertEqual(store.remove_plan("a", beds=True), 4)
+        self.assertEqual(len(project["features"]), 1)
+
     def test_the_run_rides_on_the_plant_and_its_index_entry(self):
         store = ProjectStore({"features": []})
         rec = store.add_plant(7, "P7", 53.5, -113.5, plan_run="r1")
@@ -174,13 +217,15 @@ class _Generated:
     """What the worker hands ``_render``: two plants and a pond."""
 
     def __init__(self, shift=0.0):
-        self._feats = [_plant(11, 53.50 + shift, -113.50),
-                       _plant(12, 53.50 + shift, -113.5001),
-                       _pond(53.5002 + shift, -113.50)]
+        # One dict, as ``permadesign_api.Project`` keeps: the controller
+        # leaves a note of its own in it (V5.29).
+        self._project = {"features": [
+            _plant(11, 53.50 + shift, -113.50),
+            _plant(12, 53.50 + shift, -113.5001),
+            _pond(53.5002 + shift, -113.50)], "properties": {}}
 
     def as_dict(self):
-        return {"features": json.loads(json.dumps(self._feats)),
-                "properties": {}}
+        return self._project
 
 
 class TestRunningItTwice(unittest.TestCase):
@@ -304,6 +349,147 @@ class TestRunningItTwice(unittest.TestCase):
             self.assertEqual(exclusion.opened_rings(given), (
                 [] if where == "beds" else bed["geometry"]["coordinates"]))
         self.assertIn(bed, self.main._project["features"])
+
+    # ── New beds (F567, V5.29) ───────────────────────────────────────────
+
+    def _new_beds(self, *corners):
+        """What ``bed_preview.Preview`` hands over: beds 4 m by 3."""
+        class Beds:
+            replacing = last_plan(self.main._project["features"])[0]
+            laid = [_drawn("Garden Bed", x, y, x + 4, y + 3)
+                    for x, y in corners]
+
+            def features(self):
+                return self.laid
+        for i, bed in enumerate(Beds.laid):
+            bed["properties"].update(kind="bed", label="",
+                                     shape_id=f"new{corners[i]}")
+        return Beds()
+
+    def _plant_beds(self, beds, shift=0.0, **answers):
+        """*Plant these*, with the planner's answer made up; what it was
+        handed."""
+        with mock.patch.object(self.ctl, "_start") as start:
+            self.ctl._plant_beds(beds, dict({"where": "new", "goals": []},
+                                            **answers))
+        with mock.patch.object(self.gen, "QMessageBox"):
+            self.ctl._render(_Generated(shift))
+        self.ctl._finish_ui()
+        return start.call_args.kwargs
+
+    def _beds(self):
+        return [f["properties"]["shape_id"]
+                for f in self.main._project["features"]
+                if f["properties"].get("kind") == "bed"]
+
+    def test_the_beds_come_in_with_their_plants_in_one_step(self):
+        mine = _drawn("Garden Bed", 0, 6, 4, 9)
+        mine["properties"].update(kind="bed", shape_id="mine")
+        self.main._project["features"].append(mine)
+        before = json.dumps(self.main._project["features"], sort_keys=True)
+        beds = self._new_beds((0, 0), (6, 0))
+        said = self._plant_beds(beds)
+        self.assertEqual(
+            [f["properties"].get("shape_id")
+             for f in said["existing_features"]],
+            [None, "new(0, 0)", "new(6, 0)"], "a bed of one's own is let be")
+        self.assertFalse(set(said) & {"where", "beds", "mulch"})
+        self.assertEqual(self._beds(), ["mine", "new(0, 0)", "new(6, 0)"])
+        run, plants = last_plan(self.main._project["features"])
+        self.assertEqual((plants, len(laid_beds(
+            self.main._project["features"], run))), (2, 2))
+        self.assertEqual(self.main.map_widget.load_shape.call_count, 3,
+                         "each bed, and the plan's pond")
+        self.assertEqual(len(self.checkpoints), 1)
+        self.assertEqual(self.checkpoints[0][0], before, "one Undo")
+        notes = self.main._project["properties"]["generation_notes"]
+        self.assertEqual([n["code"] for n in notes], ["beds_laid"])
+        self.assertIn("laid 2 beds, placed 2 plants", self.main.statusBar()
+                      .showMessage.call_args.args[0])
+
+    def test_try_another_plants_the_same_beds(self):
+        self._plant_beds(self._new_beds((0, 0), (6, 0)))
+        with mock.patch.object(self.ctl, "_start") as start:
+            self.ctl.try_another()
+        self.assertEqual(start.call_args.kwargs["variant"], 1)
+        given = start.call_args.kwargs["existing_features"]
+        self.assertEqual([f["properties"].get("shape_id") for f in given
+                          if f["properties"].get("kind") == "bed"],
+                         ["new(0, 0)", "new(6, 0)"])
+        with mock.patch.object(self.gen, "QMessageBox"):
+            self.ctl._render(_Generated(0.0001))
+        self.ctl._finish_ui()
+        self.assertEqual(self._beds(), ["new(0, 0)", "new(6, 0)"])
+        run, plants = last_plan(self.main._project["features"])
+        self.assertEqual((plants, len(laid_beds(
+            self.main._project["features"], run))), (2, 2),
+            "they are the new plan's now")
+        self.assertIn("beds_laid", [
+            n["code"] for n in
+            self.main._project["properties"]["generation_notes"]])
+
+    def test_new_beds_take_the_place_of_the_last_ones(self):
+        self._plant_beds(self._new_beds((0, 0), (6, 0)))
+        first = json.dumps(self.main._project["features"], sort_keys=True)
+        said = self._plant_beds(self._new_beds((3, 5)), 0.0001)
+        self.assertEqual([f["properties"].get("shape_id")
+                          for f in said["existing_features"]],
+                         [None, "new(3, 5)"])
+        self.assertEqual(self._beds(), ["new(3, 5)"])
+        self.assertEqual(self.checkpoints[-1][0], first)
+
+    def test_a_plan_for_anywhere_takes_them_and_one_for_beds_does_not(self):
+        for where, kept in (("beds", ["new(0, 0)"]), ("yard", [])):
+            self.setUp()
+            self._plant_beds(self._new_beds((0, 0)))
+            self.ctl._answers = {"where": where}
+            self._run(0.0001, replace=True)
+            self.assertEqual(self._beds(), kept, where)
+
+    def test_with_its_beds_gone_another_is_asked_for_again(self):
+        self._plant_beds(self._new_beds((0, 0)))
+        self.main._project["features"] = [
+            f for f in self.main._project["features"]
+            if f["properties"].get("kind") != "bed"]
+        with mock.patch.object(self.ctl, "open_dialog") as asked, \
+                mock.patch.object(self.ctl, "_start") as start:
+            self.ctl.try_another()
+        asked.assert_called_once()
+        start.assert_not_called()
+
+    def test_a_plan_of_no_plants_leaves_the_beds_on_show(self):
+        class _Empty:
+            def as_dict(self):
+                return {"features": [], "properties": {}}
+        before = json.dumps(self.main._project["features"], sort_keys=True)
+        with mock.patch.object(self.ctl, "_start"):
+            self.ctl._plant_beds(self._new_beds((0, 0)), {"goals": []})
+        with mock.patch.object(self.gen, "QMessageBox"), \
+                mock.patch.object(self.gen, "bed_preview_flow") as flow:
+            self.ctl._render(_Empty())
+            self.ctl._finish_ui()
+        self.assertEqual(json.dumps(self.main._project["features"],
+                                    sort_keys=True), before)
+        flow.put_away.assert_not_called()
+        flow.set_busy.assert_called_once_with(self.main, False)
+        self.assertEqual(self.ctl._beds, [])
+
+    def test_a_plan_lands_in_the_design_it_was_asked_for(self):
+        """V5.29: File › New while one was made, and it was planted there."""
+        self.ctl._thread = mock.Mock()
+        self.ctl.forget()
+        before = json.dumps(self.main._project["features"], sort_keys=True)
+        self.ctl._on_finished(_Generated())
+        self.assertEqual(json.dumps(self.main._project["features"],
+                                    sort_keys=True), before)
+        with mock.patch("src.plain_messages.tell_plan_failed") as told:
+            self.ctl._thread = mock.Mock()
+            self.ctl.forget()
+            self.ctl._on_failed("no")
+        told.assert_not_called()
+        self.ctl.forget()                   # none being made: the next counts
+        self.ctl._on_finished(_Generated())
+        self.assertEqual(self._kinds()["generated"], 2)
 
     def test_an_empty_result_replaces_nothing(self):
         self._run(0.0, replace=False)

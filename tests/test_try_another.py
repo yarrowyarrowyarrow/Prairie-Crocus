@@ -439,7 +439,9 @@ class TheWidgets(unittest.TestCase):
         self.assertEqual(dlg.street_side(), "east")
         dlg._yard["back"].setChecked(True)
         self.assertEqual(dlg.setting(), "back")
-        self.assertFalse(dlg._street.isEnabled())
+        # Of a back yard too since V5.29: new beds are laid on the side of
+        # the house the street is not.
+        self.assertTrue(dlg._street.isEnabled())
         dlg.deleteLater()
 
     def test_the_dialog_opens_on_how_full_the_last_plan_was(self):

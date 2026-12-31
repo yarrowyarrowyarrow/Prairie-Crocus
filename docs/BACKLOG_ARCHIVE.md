@@ -455,6 +455,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.29
+
+*[The plan](plans/V5.29-a-plan-lays-its-own-beds.md). From* Waiting on the owner*, on the owner's "Go ahead with this" (31 December
+2026, [word for word](feedback/2026-12-31-go-ahead-with-the-beds.txt)).*
+
+| What | What became of it |
+|---|---|
+| ~~**Should a plan lay its own beds when none are drawn?**~~ | ✅ **F567, shipped in V5.29.** Asked for new beds, *Plan my yard* lays some and shows them on the map before anything is kept. **Not** drawn round the plan's own groups, as the row recommended: tried on four real lots, a line round those groups took in two thirds of the yard in up to nine pieces, so the beds are laid first and planted. *As it stood:* Without one the plants stand in the lawn and read as weeds, in 3D and on the ground; with one the same plan is a garden. Since V5.13 the plan window says so and offers to draw one (F451). Recommended: yes, the plan's own groups drawn as beds, shown before they are kept ([report](USE_TEST_2026-12.md#what-matters-most)) |
+
 ### Shipped in V5.28
 
 *[The plan](plans/V5.28-say-it-shorter.md). F566 (the whole app said shorter, and a word limit on every page) came with the

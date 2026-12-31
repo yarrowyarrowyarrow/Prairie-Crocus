@@ -101,6 +101,13 @@ underneath; for most plants the layer here decides first. Each module has a
 row in `codebase-map/modules.md` (grep it for the file name) with the numbers
 and the owner's reasons.
 
+- **Which ground** (V5.29, F567): a yard with no bed is offered new ones,
+  laid by one rule before the plan is made (`src/bed_layout.py`) and shown on
+  the map before any is kept (`src/bed_preview.py`, `src/bed_preview_flow.py`).
+  To the planner they are beds like any other: `_render` marks them
+  `laid_by` this plan, and nothing in `llm_design` knows of them. The CLI and
+  MCP lay none; `bed_layout.Yard.read(project, setting=).lay()` and
+  `feature_of` give them to a script.
 - **How many kinds, and which**: `plan_layers.kinds_for` sizes the plan by
   area and `plan_layers.pick` chooses the kinds by layer; `_kinds_and_aim` in
   `src/llm_design.py` puts the two together with the plant count the cover
@@ -367,6 +374,7 @@ a filter that silently matches nothing —
 | `src/plan_budget.py` | What a budget buys, and keeping to it. |
 | `src/controllers/generation.py` + `src/generate_worker.py` + `src/generate_design_dialog.py` | Qt orchestration (dialog → thread → render). |
 | `src/design_api.py` | `DesignGenerator` — the programmatic builder the facade wraps. |
+| `src/bed_layout.py`, `src/bed_preview.py`, `src/bed_preview_flow.py` | New beds where none are drawn, shown before they are kept (F567). |
 | `src/pattern_language.py`, `src/succession.py`, `src/planting_spacing.py`, `src/lawn_zones.py`, `src/conversion_plan.py`, `src/polyculture.py` | Sibling Qt-free cores the generator draws on. |
 | `tests/test_llm_design.py` | The planner end to end, and the engine driven directly (`TestPlacementSpread`). |
 

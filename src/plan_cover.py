@@ -173,6 +173,14 @@ def plants_for(ground: Union[Ground, float], target: float,
     return max(1, _round(est["plants"] * budget / whole))
 
 
+def area_for(budget: float, target: float, food: bool = False) -> float:
+    """How much plain ground, m², ``budget`` fills to ``target``: the beds a
+    plan lays are no bigger (F567, V5.29). :func:`estimate` the other way."""
+    n = budget / (1.5 * PRICE_A_PLANT * (FOOD_COSTS if food else 1.0))
+    return (n / (PLANTS_PER_COVER * target ** PLANTS_BY_COVER)) ** (
+        1.0 / PLANTS_BY_AREA)
+
+
 def _round(x: float) -> int:
     """To 1 under 20, 5 under 100, 10 under 1,000, else 50."""
     for top, step in ((20, 1), (100, 5), (1000, 10), (float("inf"), 50)):
