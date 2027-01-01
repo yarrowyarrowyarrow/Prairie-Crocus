@@ -392,6 +392,7 @@ function glbCritter(kind, app) {
   app = app || {};
   const spec = _GLB_CRITTER[kind === 'mammal' && app.form === 'bat' ? 'bat' : kind];
   if (!spec) return null;
+  if (app.look) return null;                                               // (a bird is built: 21k-birds.js, V5.38)
   const rec = MODEL_FAUNA.get(spec.key);
   if (!rec) return null;
   let root = rec.template;

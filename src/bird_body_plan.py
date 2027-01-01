@@ -35,6 +35,7 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
+from src import bird_forms
 from src.pond_habit import POND_WATER_RX, POND_WATER_RY, WATER_SURFACE_M
 
 # ── The body ──────────────────────────────────────────────────────────────────
@@ -117,6 +118,7 @@ def appearance(name: str, scientific_name: str = "") -> dict:
     :func:`plan_for`."""
     n = (name or "").lower()
     plan = plan_for(scientific_name, name)
+    look = bird_forms.look_for(scientific_name, plan)
 
     def spec(body, belly, wing, size=1.0):
         out = {"kind": "bird", "body": body, "belly": belly, "wing": wing,
@@ -124,6 +126,8 @@ def appearance(name: str, scientific_name: str = "") -> dict:
                "anim": "hover" if plan == "hummer" else "perch"}
         if plan in PERCH_PITCH:
             out["perch_pitch"] = PERCH_PITCH[plan]
+        if look:
+            out["look"] = look
         return out
     if "hummingbird" in n:          return spec("#2f7d4f", "#d8cbb0", "#3a2a20", 0.5)
     if "goldfinch" in n:            return spec("#e8c72e", "#f0e6b0", "#1c1c14", 0.7)

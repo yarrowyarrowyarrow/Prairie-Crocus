@@ -22,6 +22,7 @@
 
 // A perched (or hovering, for hummingbirds) low-poly bird.
 function makeBirdCritter(app) {
+  if (app.look && typeof makeBird === 'function') return makeBird(app);      // (21k-birds.js, V5.38)
   const g = new THREE.Group();
   const body = _cmat(app.body, { flat: true }), belly = _cmat(app.belly, { flat: true });
   const wing = _cmat(app.wing, { flat: true });
