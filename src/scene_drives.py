@@ -45,6 +45,10 @@ from __future__ import annotations
 import math
 from functools import lru_cache
 
+from src.log import get_logger
+
+_log = get_logger(__name__)
+
 #: The least width a car comes in by, and the most that is one drive, metres.
 LEAST_M, MOST_M = 1.8, 12.0
 #: A drive ends at the outline when it stops no farther short of it than this.
@@ -75,14 +79,25 @@ def add(site: dict, drawn: list, plants: list, boundary_xy) -> None:
     on_it = [s for s in site.get("surfaces") or ()
              if not s.get("base") and not s.get("lift_m")]
     drives = [s for s in on_it if s.get("driven") and len(s["ring"]) >= 3]
-    crossings, longer, lips = _worked_out(
-        _flat(boundary_xy), _rings(street.get("asphalt") or [street.get("road")]),
-        _rings([street.get("sidewalk")]), _rings([s["ring"] for s in drives]),
-        tuple(_doors(drawn)),
-        _rings([b["ring"] for b in drawn if b.get("kind") != "canopy"]),
-        tuple((p["x"], p["y"]) for p in plants
-              if p.get("existing") and p.get("plant_type") == "tree"),
-        _rings([s["ring"] for s in on_it if s["kind"] in PAVED]))
+    try:
+        crossings, longer, lips = _worked_out(
+            _flat(boundary_xy),
+            _rings(street.get("asphalt") or [street.get("road")]),
+            # The yard's own stretch of sidewalk, and how that goes on.
+            _rings([street.get("sidewalk")]),
+            tuple((_flat(w["points"]), float(w["width_m"]))
+                  for w in street.get("walks") or ()),
+            _rings([s["ring"] for s in drives]),
+            tuple(_doors(drawn)),
+            _rings([b["ring"] for b in drawn if b.get("kind") != "canopy"]),
+            tuple((p["x"], p["y"]) for p in plants
+                  if p.get("existing") and p.get("plant_type") == "tree"),
+            _rings([s["ring"] for s in on_it if s["kind"] in PAVED]))
+    except Exception:                                       # noqa: BLE001
+        # shapely refuses a shape now and then, and a yard without its ways out
+        # to the road is still a yard: without a scene there is none to see.
+        _log.exception("no driveway's way out to the road was worked out")
+        return
     for which, ring in longer:
         drives[which]["ring"] = [list(p) for p in ring]
     if crossings:
@@ -133,19 +148,21 @@ def _doors(drawn: list) -> list:
 
 
 @lru_cache(maxsize=8)
-def _worked_out(lot: tuple, roads: tuple, walks: tuple, drives: tuple,
-                doors: tuple, solid: tuple, trunks: tuple,
+def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
+                drives: tuple, doors: tuple, solid: tuple, trunks: tuple,
                 laid: tuple) -> tuple:
     """``(crossings, longer, lips)``: ``((ring, at, width), …)``, ``((which of
     drives, its ring), …)`` and rings."""
     try:
-        from shapely.geometry import Point, Polygon
+        from shapely.geometry import LineString, Point, Polygon
         from shapely.ops import unary_union
     except ImportError:                                     # pragma: no cover
         return (), (), ()
     yard = Polygon(lot).buffer(0)
-    road, walk = (unary_union([Polygon(r).buffer(0) for r in rings])
-                  for rings in (roads, walks))
+    road = unary_union([Polygon(r).buffer(0) for r in roads])
+    walk = unary_union([Polygon(r).buffer(0) for r in sidewalk] + [
+        LineString(line).buffer(wide / 2, cap_style=2)
+        for line, wide in walks if len(line) > 1])
     if yard.is_empty or road.is_empty:
         return (), (), ()
     walls = [Polygon(r).buffer(0) for r in solid]
@@ -173,7 +190,9 @@ def _worked_out(lot: tuple, roads: tuple, walks: tuple, drives: tuple,
             continue
         strips += _slabs(way.difference(yard), (x, y, nx, ny), wide)
     lips: list = []
-    beside = unary_union([walk, *(Polygon(r) for r, _at, _w in strips)])
+    # (To the centimetre a strip's own corners can cross each other.)
+    beside = unary_union([walk, *(Polygon(r).buffer(0)
+                                  for r, _at, _w in strips)])
     if not beside.is_empty:
         under = beside.buffer(LIP_M).intersection(yard)
         for ring in laid:

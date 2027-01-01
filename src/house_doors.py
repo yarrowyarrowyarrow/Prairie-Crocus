@@ -454,6 +454,15 @@ def _driven(wall: Wall, drives, out: float = DRIVE_OUT) -> Optional[Wall]:
     return wall._replace(ax=ax, ay=ay, bx=bx, by=by, long=wide)
 
 
+def _opens_on(doors, drives) -> bool:
+    """Whether every one of ``doors`` opens on to a driveway, from side to side."""
+    h = DRIVE_TO_M + 0.05
+    return bool(doors) and all(any(in_ring(
+        d.x + d.nx * h - d.ny * t, d.y + d.ny * h + d.nx * t, ring)
+        for ring in drives)
+        for d in doors for t in (0.2 - d.width / 2, 0.0, d.width / 2 - 0.2))
+
+
 def _driven_to(house: House, houses: list, drives, placed: list,
                pick: int) -> Optional[Garage]:
     """The garage of a house by the driveway that ends against a wall of it."""
@@ -476,8 +485,8 @@ def _driven_to(house: House, houses: list, drives, placed: list,
     part, wall, on = max(rows, key=lambda r: (r[2].long, r[0] is not None))
     if part is None:
         return Garage(_garage_doors(None, on, house.top, pick, placed,
-                                    house.mains), None, (on.nx, on.ny), (on,),
-                      True)
+                                    house.mains, TRIPLE_M), None,
+                      (on.nx, on.ny), (on,), True)
     low = house.lows[part]
     return Garage(_garage_doors(part, on, low["eave_m"], pick, placed,
                                 (low["ring"],), TRIPLE_M), part,
@@ -486,10 +495,17 @@ def _driven_to(house: House, houses: list, drives, placed: list,
 
 def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
                     pick: int = 0, drives=()) -> Garage:
-    """The garage that is built on to a house."""
-    said = _driven_to(house, houses, drives, placed, pick)
-    if said is not None:
-        return said
+    """The garage that is built on to a house: as the rule has it, or where the
+    design's own driveway ends. One that comes to the rule's doors, as the one
+    that a scan offers does (``driveway.py``), moves none of them."""
+    own = _garage_by_rule(house, houses, ways, placed, pick)
+    if _opens_on(own.doors, drives):
+        return own
+    return _driven_to(house, houses, drives, placed, pick) or own
+
+
+def _garage_by_rule(house: House, houses: list, ways: Ways, placed: list,
+                    pick: int) -> Garage:
     if _has_garage(house, houses):
         return Garage()
     wings, rows = _wings(house.ring), []
@@ -545,14 +561,22 @@ def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
 
 def garage_by_itself(house: House, ways: Ways, placed: list,
                      pick: int = 0, drives=()) -> Garage:
-    """A garage that stands by itself."""
+    """A garage that stands by itself: its door to the lane or the street, or to
+    the driveway that ends at it."""
     sides = [w for w in _squared_walls(house.ring) or walls(house.ring)
              if w.long >= GARAGE_M]
+    own = _alone_by_rule(house, ways, placed, pick, sides)
     said = [on for on in (_driven(w, drives, 0.0) for w in sides) if on]
-    if said:
-        on = max(said, key=lambda w: w.long)
-        return Garage(_garage_doors(None, on, house.top, pick, placed,
-                                    (house.ring,)), None, (on.nx, on.ny), (on,))
+    if not said or _opens_on(own.doors, drives):
+        return own
+    on = max(said, key=lambda w: w.long)
+    return Garage(_garage_doors(None, on, house.top, pick, placed,
+                                (house.ring,), TRIPLE_M), None,
+                  (on.nx, on.ny), (on,))
+
+
+def _alone_by_rule(house: House, ways: Ways, placed: list, pick: int,
+                   sides: list) -> Garage:
     best = None
     for lines, reach in ((ways.lanes, LANE_M), (ways.streets, STREET_M)):
         seen = [(looks_on(w, lines, reach, (0.0,)), -w.long, w) for w in sides]

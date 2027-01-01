@@ -66,6 +66,19 @@ class WhereEachFindIs(unittest.TestCase):
                           drawn["lng"]),
                          (spot["struct_id"], spot["lat"], spot["lng"]))
 
+    def test_what_is_only_offered_is_told_how_to_look(self):
+        """The driveway the review offers (V5.37) is in no design, so the map
+        has no layer of it to ring or to take off."""
+        from src import yard_kinds
+        drive = {"type": "Feature", "geometry": _building(
+            -113.5, 53.5)["geometry"],
+            "properties": yard_kinds.drawn_props("driveway")}
+        kind = yard_kinds.BY_KEY["driveway"]
+        self.assertEqual(srm.spot(drive, 2, offer=True)["offer"], {
+            "fill": kind.colours[0], "stroke": kind.colours[1],
+            "opacity": kind.colours[2]})
+        self.assertNotIn("offer", srm.spot(drive, 2))
+
     def test_a_click_is_in_the_find_it_falls_in(self):
         spots = [srm.spot(_building(-113.5, 53.5), 1),
                  srm.spot(_tree(-113.4997, 53.5, radius=3.0), 2),
@@ -97,6 +110,7 @@ function layer(kind, opts) {
     addTo: function(m) { if (onMap.indexOf(l) < 0) onMap.push(l); return l; },
     on: function(ev, fn) { l.handlers[ev] = fn; return l; },
     setIcon: function(i) { l.opts.icon = i; },
+    setStyle: function(s) { for (var k in s) l.opts[k] = s[k]; },
     setOpacity: function(o) { l.opacity = o; }};
   return l;
 }
@@ -145,6 +159,43 @@ class TheMapNumbersRingsAndHides(unittest.TestCase):
                         "shape_id": "shape_b1",
                         "ring": [[53.5, -113.5], [53.5, -113.4999],
                                  [53.5001, -113.4999]]})
+
+    DRIVE = json.dumps({"n": 3, "lat": 53.4999, "lng": -113.49995,
+                        "shape_id": "shape_d1",
+                        "offer": {"fill": "#90979b", "stroke": "#5f676b",
+                                  "opacity": 0.45},
+                        "ring": [[53.5, -113.5], [53.5, -113.4999],
+                                 [53.4998, -113.4999], [53.4998, -113.5]]})
+
+    def test_what_is_offered_is_a_broken_line_until_it_is_ticked(self):
+        got = _run(f"""
+            var drive = {self.DRIVE};
+            function look() {{ return onMap.filter(function(l) {{
+              return l.kind === 'polygon'; }}).map(
+              function(l) {{ return [l.opts.color, l.opts.dashArray,
+                l.opts.fillColor, l.opts.fillOpacity, l.opts.interactive]; }});
+            }}
+            scanReviewShow([{self.HOUSE}, drive]);
+            out.kinds = kinds();
+            out.offered = look();
+            scanReviewHide(drive, false);
+            out.ticked = look();
+            out.dim = onMap[onMap.length - 1].opacity;
+            scanReviewHide(drive, true);
+            out.again = look();
+            scanReviewClear();
+            out.closed = kinds();""")
+        # Under its number, and over nothing that is the design's.
+        self.assertEqual(got["kinds"], ["tree", "tree", "shape", "tag",
+                                        "polygon", "tag"])
+        (color, dash, fill, opacity, clicks), = got["offered"]
+        self.assertEqual((color, fill, clicks), ("#ffffff", "#90979b", False))
+        self.assertTrue(dash)
+        self.assertEqual(got["ticked"], [["#5f676b", "", "#90979b", 0.45,
+                                          False]])
+        self.assertEqual(got["dim"], 1)
+        self.assertEqual(got["again"], got["offered"])
+        self.assertEqual(got["closed"], ["tree", "tree", "shape"])
 
     def test_every_find_is_numbered_and_its_number_chooses_it(self):
         got = _run(f"""
@@ -238,6 +289,19 @@ class OnTheRealMap(unittest.TestCase):
         self.assertEqual(call[0], "onMapClick")
         self.assertAlmostEqual(call[1], 53.54615, places=6)   # its middle
         self.assertAlmostEqual(call[2], -113.49375, places=6)
+
+    def test_an_offered_driveway_is_seen_and_takes_no_press(self):
+        """A click on it, off its number, is a click on the map there: the
+        review reads that and chooses its row."""
+        self.assertEqual(self.m["offer"]["numbers"], 3)
+        self.assertEqual(self.m["offer"]["rings"], 1)
+        self.assertTrue(self.m["offer"]["broken"])
+        self.assertFalse(self.m["offer"]["broken_when_ticked"])
+        ((name, lat, lng),) = self.m["offer"]["clicks"]
+        self.assertEqual(name, "onMapClick")
+        self.assertAlmostEqual(lat, 53.5461 - 0.00003, places=5)
+        self.assertAlmostEqual(lng, -113.4938 + 0.00002, places=5)
+        self.assertEqual(self.m["offer"]["closed"], {"numbers": 0, "rings": 0})
 
     def test_the_rings_take_no_press_from_what_they_ring(self):
         """A crown or an outline under a ring keeps its own press (moving

@@ -333,7 +333,7 @@ class TestTheScanRunsOnItsThreads(unittest.TestCase):
 def _row(review, first_word):
     """The row whose words (after its number) start with ``first_word``."""
     return next(i for i in range(review.list.count())
-                if review.list.item(i).text().split(".  ", 1)[1]
+                if review.list.item(i).text().split(".  ", 1)[-1]
                 .startswith(first_word))
 
 
@@ -642,6 +642,185 @@ class TestScanThenReview(unittest.TestCase):
         review.list.item(0).setCheckState(Qt.CheckState.Unchecked)
         review.reject()
         self.assertEqual(len(main._project["features"]), 2)
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TheDrivewayItOffers(unittest.TestCase):
+    """V5.37 (F581). Nobody's map has a yard's driveway, and before every one
+    of 72 garages looked at there was one: so the review offers it, one row
+    more, a guess, and nothing is kept until a person ticks it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = qapp()
+        try:
+            import shapely  # noqa: F401
+        except ImportError:                                 # pragma: no cover
+            raise unittest.SkipTest("shapely not installed")
+
+    def _scan(self, *there, found=True):
+        """A yard that is scanned: a house with a garage before it, and a tree
+        beside the way in; or with ``found`` off nothing that is new."""
+        from src import features_scan_flow as scan
+        from tests import _houses as made
+        main = _Main()
+        main._project = made.yard(made.STREET, *there)
+        house = made.front_garage()
+        props = house["properties"]
+        building = dict({k: props[k] for k in (
+            "lat", "lng", "height_m", "height_measured", "roof_parts")},
+            kind="building", radius_m=8.0,
+            footprint=house["geometry"]["coordinates"][0])
+        lng, lat = made.ll(5, -14)
+        tree = {"kind": "tree", "lat": lat, "lng": lng, "height_m": 7.0,
+                "radius_m": 2.0, "source": "lidar", "label": "Tree (LiDAR)",
+                "foliage": None}
+        gathered = {"map": {"buildings": [], "roads": None, "from": "tiles"},
+                    "buildings": [building] if found else [], "updates": [],
+                    "trees": [tree] if found else [], "measured": True,
+                    "survey": None, "lidar_why": None}
+        scan._apply(main, {"gathered": gathered}, boundary=None, margin=30.0,
+                    area_note="", bbox=_BBOX)
+        review = getattr(main, "_scan_review", None)
+        if review is not None:
+            self.addCleanup(review.close)
+        return main, review
+
+    @staticmethod
+    def _kinds(main):
+        from src import yard_kinds
+        return [getattr(yard_kinds.kind_of(f), "key", "")
+                for f in main._project["features"]]
+
+    def _tick(self, review, on=True):
+        from PyQt6.QtCore import Qt
+        item = review.list.item(_row(review, "Driveway"))
+        item.setCheckState(Qt.CheckState.Checked if on
+                           else Qt.CheckState.Unchecked)
+
+    def test_a_row_of_its_own_and_unticked(self):
+        from PyQt6.QtCore import Qt
+        main, review = self._scan()
+        words = [review.list.item(r).text() for r in range(review.list.count())]
+        self.assertRegex(words[1], r"^1\.  Your house")
+        self.assertRegex(words[2], r"^2\.  Driveway: a guess, tick it if it is "
+                                   r"there · 4\d m²$")
+        self.assertRegex(words[3], r"^3\.  Tree")
+        self.assertEqual([review.list.item(r).checkState() for r in (1, 2, 3)],
+                         [Qt.CheckState.Checked, Qt.CheckState.Unchecked,
+                          Qt.CheckState.Checked])
+        # It is in no design yet, so the map is told what to draw of it.
+        house, drive, tree = _js_args(main.js[0])[0]
+        self.assertNotIn("offer", house)
+        self.assertNotIn("offer", tree)
+        self.assertEqual(set(drive["offer"]), {"fill", "stroke", "opacity"})
+        self.assertNotIn("driveway", self._kinds(main))
+        self.assertIn("1 building and 1 tree", main.status[-1])
+        # Chosen, no form stands beside it: it is no building of some height.
+        review.list.setCurrentRow(1)
+        self.assertTrue(review.building.isVisibleTo(review))
+        review.list.setCurrentRow(2)
+        self.assertFalse(review.building.isVisibleTo(review))
+        self.assertFalse(review.details.isVisibleTo(review))
+
+    def test_left_alone_it_is_not_there(self):
+        main, review = self._scan()
+        before = list(main._project["features"])
+        review.accept()
+        self.assertEqual(main._project["features"], before)
+        self.assertEqual(main.checkpoints, ["scan this area"])
+
+    def test_ticked_it_goes_in_as_one_step(self):
+        from src import scene_parts
+        main, review = self._scan()
+        doors = scene_parts.doors_of(main._project, "south")
+        self._tick(review)
+        self.assertFalse(_js_args(main.js[-1])[1])      # drawn whole now
+        review.accept()
+        self.assertEqual(self._kinds(main).count("driveway"), 1)
+        self.assertEqual(main.checkpoints,
+                         ["scan this area", "add the driveway"])
+        self.assertIn("The driveway is on the map", main.status[-1])
+        self.assertEqual(scene_parts.doors_of(main._project, "south"), doors)
+        self.assertEqual(len(main._project["features"]), 5)  # nothing went
+
+    def test_with_something_taken_out_it_is_still_one_step(self):
+        from PyQt6.QtCore import Qt
+        main, review = self._scan()
+        review.list.item(_row(review, "Tree")).setCheckState(
+            Qt.CheckState.Unchecked)
+        self._tick(review)
+        review.accept()
+        self.assertEqual(main.checkpoints,
+                         ["scan this area", "remove scanned features"])
+        self.assertEqual(self._kinds(main).count("driveway"), 1)
+        self.assertNotIn("existing_tree", self._kinds(main))
+        self.assertIn("Took out the 1 you unticked.", main.status[-1])
+
+    def test_keep_all_keeps_it_and_the_cross_does_not(self):
+        from PyQt6.QtWidgets import QDialogButtonBox
+        main, review = self._scan()
+        box = review.findChild(QDialogButtonBox)
+        next(b for b in box.buttons() if b.text() == "Keep all").click()
+        self.assertEqual(self._kinds(main).count("driveway"), 1)
+        main, review = self._scan()
+        review.close()                                      # the window's ✕
+        self.assertNotIn("driveway", self._kinds(main))
+        main, review = self._scan()
+        self._tick(review)
+        review.close()
+        self.assertEqual(self._kinds(main).count("driveway"), 1)
+
+    def test_offered_on_its_own_where_nothing_else_is_new(self):
+        """A yard scanned before V5.37 is asked about its driveway the next
+        time, and a yard that has one is not."""
+        from src import scan_review
+        from tests import _houses as made
+        house = made.front_garage()
+        main, review = self._scan(house, found=False)
+        self.assertEqual(main.checkpoints, ["scan this area"])
+        self.assertIsNotNone(review)
+        intro = review.layout().itemAt(0).widget().text()
+        self.assertEqual(intro, scan_review.INTRO_OFFER)
+        self.assertRegex(review.list.item(1).text(), r"^1\.  Driveway")
+        _main, review = self._scan(house, made.area("driveway", made.box(
+            -5.6, -18, -0.2, -10)), found=False)
+        self.assertIsNone(review)
+
+    def test_what_cannot_be_guessed_costs_nobody_a_scan(self):
+        from src import features_scan_flow
+        from src.log import get_logger
+        with mock.patch("src.driveway.guess", side_effect=ValueError("x")), \
+                self.assertLogs(get_logger(features_scan_flow.__name__)):
+            _main, review = self._scan()
+        self.assertEqual([review.list.item(r).text()[:2] for r in (1, 2)],
+                         ["1.", "2."])
+
+    def test_another_design_is_opened_while_it_asks(self):
+        """The review went on over the next design, and *Keep the ticked* put
+        what it had found, or took out what it had not, there."""
+        from src import features_scan_flow as scan
+        main, review = self._scan()
+        self._tick(review)
+        main._scan_jobs = object()
+        main._project = nxt = {"type": "FeatureCollection", "features": [
+            _tree(-113.5, 53.5)], "properties": {}}
+        scan.put_away(main)
+        self.assertFalse(review.isVisible())
+        self.assertIsNone(main._scan_review)
+        self.assertIsNone(main._scan_jobs)
+        self.assertEqual(len(nxt["features"]), 1)
+        self.assertEqual(main.checkpoints, ["scan this area"])
+        self.assertEqual(main.js[-1], "scanReviewClear();")
+        scan.put_away(main)                     # and with none open, nothing
+
+
+class TheReviewAndTheScanGoWithTheirDesign(unittest.TestCase):
+
+    def test_whatever_opens_a_design_puts_them_away(self):
+        from src import opened_design
+        with open(opened_design.__file__, encoding="utf-8") as fh:
+            self.assertIn("features_scan_flow.put_away(main)", fh.read())
 
 
 if __name__ == "__main__":

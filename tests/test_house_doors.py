@@ -178,6 +178,132 @@ class TheGaragesDoor(unittest.TestCase):
         self.assertGreater(got[1] - 4.9 / 2, -5.2 + 0.45)
 
 
+class WhereADrivewayEnds(unittest.TestCase):
+    """V5.37 (F581). A garage flush with the front of its house is no wing and
+    no low part, so nothing said that it was there; the drive to it does."""
+
+    def drive(self, x0, y0, x1, y1, surface="concrete"):
+        return made.area("driveway", made.box(x0, y0, x1, y1), surface=surface)
+
+    def found(self, *features, **more):
+        """``[(kind, its middle, its width, the way it looks)]``."""
+        scene = made.scene(made.yard(*features, **more))
+        return sorted((d["kind"], round(d["at"][0], 1), round(d["at"][1], 1),
+                       d["w"], round(math.degrees(math.atan2(
+                           d["at"][2], d["at"][3]))) % 360)
+                      for b in scene["buildings"] for d in b.get("doors", ()))
+
+    def garages(self, *features, **more):
+        return [d[1:] for d in self.found(*features, **more)
+                if d[0] == "garage"]
+
+    def setUp(self):
+        self.house = mine(made.box(-6, -6, 6, 6), 6.2)
+
+    def test_in_a_wall_that_says_nothing(self):
+        self.assertEqual(kinds(self.found(self.house, made.STREET)), ["front"])
+        front, garage = self.found(self.house, made.STREET,
+                                   self.drive(-5.8, -18, -0.3, -6))
+        self.assertEqual(garage, ("garage", -3.1, -6.0, 4.9, S))
+        # And the house is gone into beside it, not through it.
+        self.assertEqual(front[0], "front")
+        self.assertGreater(front[1] - front[3] / 2, -3.1 + 4.9 / 2)
+
+    def test_a_patio_there_decides_nothing(self):
+        """What is called a patio is where people sit."""
+        patio = made.area("patio", made.box(-5.8, -18, -0.3, -6))
+        self.assertEqual(self.garages(self.house, patio, made.STREET), [])
+
+    def test_as_many_cars_wide_as_the_drive(self):
+        """Two cars' drive of 5.2 m had one car's door: a wall 0.3 m wider
+        than the drive was a little short of two cars'."""
+        for wide, widths in ((2.6, [2.5]), (3.7, [2.7]), (4.5, [4.9]),
+                             (5.2, [4.9]), (8.8, [2.45, 4.9])):
+            house = mine(made.box(-8.5, -6, 8.5, 6), 6.2)
+            got = self.garages(house, self.drive(-6, -18, -6 + wide, -6),
+                               made.STREET)
+            with self.subTest(wide=wide):
+                self.assertEqual(sorted(w for _x, _y, w, _f in got), widths)
+                for x, _y, w, _facing in got:       # each opens on to it
+                    self.assertGreater(x - w / 2, -6 - 0.6)
+                    self.assertLess(x + w / 2, -6 + wide + 0.6)
+        # And into a garage by itself, whose door by rule is to the lane.
+        got = self.garages(mine(made.box(-6, -6, 1, 4), 4.6), made.garage(
+            3.2, 13, 9.2, 6.4), self.drive(-1.2, 6, 7.6, 9.8), made.STREET,
+            LANE)
+        self.assertEqual(sorted(w for _x, _y, w, _f in got), [2.45, 4.9])
+
+    def test_in_a_wall_with_just_the_room(self):
+        garage = made.building(made.box(2.3, 10.6, 7.9, 17), 3.9,
+                               building="garage")
+        house = mine(made.box(-6, -6, 1.6, 6), 4.6)
+        self.assertEqual(self.garages(house, garage, made.STREET, self.drive(
+            2.4, -18, 7.8, 10.6)), [(5.1, 10.6, 4.9, S)])
+
+    def test_past_the_house_to_the_garage_behind(self):
+        """Into that, not into the house it goes by; and not to the lane, where
+        a garage by itself has its door by rule."""
+        garage = made.building(made.box(2.3, 10.6, 7.9, 17), 3.9,
+                               building="garage")
+        house = mine(made.box(-6, -6, 4.6, 6), 4.6)
+        ((x, y, _w, facing),) = self.garages(house, garage, made.STREET, LANE)
+        self.assertEqual((y, facing), (17.0, N))
+        ((x, y, _w, facing),) = self.garages(
+            house, garage, made.STREET, LANE, self.drive(5, -18, 7.8, 10.6))
+        self.assertEqual((y, facing), (10.6, S))
+        self.assertTrue(5 < x < 7.8)
+
+    def test_into_its_side(self):
+        garage = made.building(made.box(-8, 10, -1.6, 17), 3.9,
+                               building="garage")
+        self.assertEqual(self.garages(
+            mine(made.box(-6, -6, 4.6, 6), 4.6), garage, made.STREET, LANE,
+            self.drive(-1.6, 11, 9, 16))[0][0::3], (-1.6, E))
+
+    def test_a_court_before_it_is_the_garages(self):
+        """The cars turn between the house and a garage behind it: the court
+        comes to the back wall of the one and to the doors of the other."""
+        court = made.area("driveway", [
+            (-1.6, 6.3), (4.4, 6.3), (4.4, 7.2), (9, 7.2), (9, 9.2),
+            (4.4, 9.2), (4.4, 10.4), (-1.6, 10.4)])
+        garage = made.building(made.box(-2, 10.6, 4.6, 17), 3.9,
+                               building="garage")
+        got = self.garages(mine(made.box(-6, -6, 4.6, 6), 4.6), garage, court,
+                           made.STREET, LANE)
+        self.assertEqual([d[1:] for d in got], [(10.6, 4.9, S)])
+
+    def test_one_that_goes_along_a_wall_does_not_end_there(self):
+        stepped = mine([(-6, -6), (6, -6), (6, -2), (4, -2), (4, 6), (-6, 6)],
+                       6.2)
+        for what, house, pad in (
+                ("a pad beside it", self.house, (6.1, -5.5, 8.9, 0.5)),
+                ("one that goes by", self.house, (6.1, -18, 8.9, 17)),
+                ("and by a short wall", stepped, (6.1, -18, 8.9, 17))):
+            with self.subTest(what=what):
+                self.assertEqual(self.garages(
+                    house, self.drive(*pad), made.STREET), [])
+
+    def test_one_that_comes_to_the_rules_doors_moves_none(self):
+        """The one that a scan offers, taken, made two doors into one on two of
+        some hundred real houses, and moved others by a hand's breadth."""
+        wide = mine([(-8, -10), (1, -10), (1, -4), (7, -4), (7, 8), (-8, 8)],
+                    7.9, made.part(made.box(-8, -10, 1, -4), 4.5, 2.8, 1, 3))
+        for house, drive in ((wide, self.drive(-7.6, -18, 0.6, -10)),
+                             (made.front_garage(building="house"),
+                              self.drive(-5.9, -18, 0.1, -10))):
+            self.assertEqual(self.found(house, made.STREET, drive),
+                             self.found(house, made.STREET))
+
+    def test_the_planner_sees_what_the_picture_does(self):
+        """It reads only what stands near the yard (``scene_parts.doors_of``)."""
+        yard = [self.house, self.drive(-5.8, -18, -0.3, -6), made.STREET]
+        block = [made.front_garage(x) for x in (-52.5, -35, -17.5, 17.5, 35)]
+        alone, among = (scene_parts.doors_of(made.yard(*yard, *more))
+                        for more in ((), block))
+        self.assertEqual([d["kind"] for d in alone], ["garage", "front"])
+        self.assertEqual(alone, among)
+
+
 class TheFrontDoor(unittest.TestCase):
 
     def front(self, *features, **more):

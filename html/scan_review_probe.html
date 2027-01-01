@@ -98,6 +98,22 @@ async function run() {
   out.closed = { tree: w.map.hasLayer(treeLayer()), house: w.map.hasLayer(w.shapeLayers.shape_b1),
                  pane: inPane() };
 
+  // A driveway the review offers (V5.37) is in no design: the page draws it, broken
+  // until its row is ticked, and a press on it is the map's.
+  const DRIVE = { n: 3, lat: LAT - D / 2, lng: LNG + D / 2, shape_id: '',
+    offer: { fill: '#90979b', stroke: '#5f676b', opacity: 0.45 },
+    ring: [[LAT - 0.02 * D, LNG], [LAT - 0.02 * D, LNG + D], [LAT - D, LNG + D], [LAT - D, LNG]] };
+  w.scanReviewShow([TREE, HOUSE, DRIVE]);
+  const broken = () => !!w.map.getPane('scanReviewPane').querySelector('path').getAttribute('stroke-dasharray');
+  out.offer = Object.assign(inPane(), { broken: broken() });
+  w.scanReviewHide(DRIVE, false);
+  out.offer.broken_when_ticked = broken();
+  calls = [];
+  click(px(LAT - D * 0.3, LNG + D * 0.2));
+  out.offer.clicks = clicksTo('onMapClick');
+  w.scanReviewClear();
+  out.offer.closed = inPane();
+
   // Where the map stands (V5.13). Chosen in sight: it stays. Out of sight: drawn
   // back until the yard and the find are both in it; the next in sight of the
   // yard: back at the yard; closed: back at the yard. Moved by hand since: left.
