@@ -13,16 +13,19 @@ Edmonton 161 have a part 1.8 m or more lower than that height.
 
 1. **The outline is laid on its own roof first**, up to :data:`LAY_M`. The map's
    are off by that much, each its own way, and a strip of lawn inside the line
-   reads as a low roof. Only the reading moves, never the outline.
+   reads as a low roof. It is laid by least squares, with what is no roof left
+   out: a roof is wider than the line of its walls, and a tree may stand at a
+   corner. Only the reading moves, never the outline.
 2. **Is there a gap in the heights?** Between two storeys and one there are few
    cells. Where the best cut still has more than :data:`GAP_SHARE` of them near
    it there is nothing to part: a steep bungalow roof has every height there is,
    and was cut half way up when this was not asked.
 3. **The largest rectangles of low roof**, three at most, in the house's own
-   axes. A side near one of the outline's is put on it. Every other side must
-   have a **step** of :data:`STEP_M` up to the house behind it, in the median
-   along the whole side: asked of every cell, a chimney or a branch lost a third
-   of the real garages of one block.
+   axes. A side near one of the outline's is put on it, and one that ends at
+   open ground on a line a little further off. Every other side must have a
+   **step** of :data:`STEP_M` up to the house behind it, in the median along the
+   side and by the highest cell past it: asked of every cell, a chimney or a
+   branch lost a third of the real garages of one block.
 4. **The roof's own slopes are fitted to its cells**: which of its sides on the
    outline it falls to, how high its eave is, how steep it is.
 
@@ -57,8 +60,9 @@ except ImportError:  # pragma: no cover
     np = None
 
 #: The raster a house is read on, metres; how far its outline may be laid over
-#: to its own roof; and what a cell of that costs, in cells of fit.
-CELL_M, LAY_M, _LAY_COSTS = 0.4, 1.6, 0.3
+#: to its own roof; from how far either side of the line it is pulled, in cells;
+#: and what a cell of moving costs (of two places as good, the nearer).
+CELL_M, LAY_M, _LAY_FAR, _LAY_COSTS = 0.4, 1.6, 3, 0.3
 #: A smaller building has no low part (a garage is one itself), m².
 LEAST_HOUSE_M2 = 60.0
 #: Lower than this is no roof, metres; higher than this and no roof of the
@@ -75,8 +79,9 @@ LEAST_M2, _LEAST_CELLS, MOST_PARTS, LONGEST = 5.0, 4, 3, 8.0
 #: A side this near one of the outline's is on it, metres, where they share at
 #: least half of it.
 ON_OUTLINE_M = 1.0
-#: How far the house stands over a low part at a side they share, metres.
-STEP_M = 1.2
+#: How far the house stands over a low part at a side they share, metres, and
+#: within how many cells of it.
+STEP_M, _PAST = 1.2, 4
 #: How steep a low roof may be, metres a metre (8 in 12), and how low its eave.
 STEEPEST, LOWEST_EAVE_M = 0.7, 2.1
 #: The most a low roof's cells may miss the slopes fitted to them by, metres
@@ -94,6 +99,7 @@ class _House:
     the survey's roofs, ``planar`` its flat cells, ``inside`` the outline."""
 
     def __init__(self, heights, ring, union, planar):
+        from src.lidar_features import _dilate
         lng0, lat0 = ring[0][:2]
         self.m_lat, self.m_lng = metres_per_deg(lat0)
         self.origin = (lng0, lat0)
@@ -133,7 +139,11 @@ class _House:
             if va != vb:
                 inside ^= ((va > vv) != (vb > vv)) \
                     & (uu < (ub - ua) * (vv - va) / (vb - va) + ua)
-        a, b = _laid(inside, z >= ROOF_M, reach)
+        # A roof's flat cells and what is beside them; of what is low (an
+        # entry's roof has none, and eaves), a little more; not the tree.
+        flat = on & (planar | union)[row, col]
+        a, b = _laid(inside, (z >= ROOF_M) & (_dilate(flat, 1) | (
+            (z < TREE_M) & _dilate(flat, _LAY_FAR))), reach)
         window = (slice(pad + a, pad + a + nu), slice(pad + b, pad + b + nv))
         self.z = z[window]
         self.roof = (on & union[row, col])[window]
@@ -147,16 +157,25 @@ class _House:
                 self.origin[1] + (u * s + v * c) / self.m_lat]
 
 
-def _laid(inside, raised, reach: int) -> tuple:
-    """How many cells each way the outline is moved to lie on its own roof:
-    most raised cells in it, fewest in a band of two cells round it."""
-    from src.lidar_features import _dilate, _shifted
-    round_it = _dilate(inside, 2) & ~inside
+def _laid(inside, roofs, reach: int) -> tuple:
+    """How many cells each way the outline is moved to lie on its own roof: the
+    least squares of how far a cell of roof lies outside the line, and how far
+    inside it one that is no roof. (Only counted, the cells of a roof wider than
+    the line, as eaves make it, pushed the line to one side by half a metre.)"""
+    from src.lidar_features import _dilate
+    weight = np.where(inside, float(_LAY_FAR ** 2), 0.0)
+    out, back = inside, ~inside
+    for k in range(_LAY_FAR):
+        wider, deeper = _dilate(out, 1), _dilate(back, 1)
+        weight[wider & ~out] = -(k + 0.5) ** 2
+        weight[deeper & ~back] = (k + 0.5) ** 2
+        out, back = wider, deeper
+    weight = np.pad(weight, reach)
+    row, col = (at + reach for at in np.nonzero(roofs))
     best = None
     for a in range(-reach, reach + 1):
         for b in range(-reach, reach + 1):
-            fit = (int((_shifted(inside, a, b) & raised).sum())
-                   - int((_shifted(round_it, a, b) & raised).sum())
+            fit = (float(weight[row - a, col - b].sum())
                    - _LAY_COSTS * (abs(a) + abs(b)))
             if best is None or fit > best[0]:
                 best = (fit, a, b)
@@ -179,36 +198,37 @@ def _heaviest(w) -> tuple:
     return best
 
 
-def _across(z, seen, side: str, cells: tuple, deep: int = 3) -> tuple:
-    """``(past, within)``: the heights of the ``deep`` rows of cells past a
-    box's side and within it, NaN where not ``seen``."""
+def _across(z, seen, side: str, cells: tuple) -> tuple:
+    """``(past, within)``: the heights of the rows of cells past a box's side,
+    :data:`_PAST` of them, and of as many within it, NaN where not ``seen``."""
     i0, i1, j0, j1 = cells
-    n, m = z.shape
-    shown = np.where(seen, z, np.nan)
+    shown = np.pad(np.where(seen, z, np.nan), _PAST, constant_values=np.nan)
+    i0, i1, j0, j1 = (at + _PAST for at in (i0, i1, j0, j1))
     if side[0] == "u":
-        rows = range(i0 - deep, i0 + deep) if side == "u0" \
-            else range(i1 + deep - 1, i1 - deep - 1, -1)
-        got = [shown[i, j0:j1] if 0 <= i < n else np.full(j1 - j0, np.nan)
-               for i in rows]
+        at = i0 if side == "u0" else i1
+        before, after = shown[at - _PAST:at, j0:j1], shown[at:at + _PAST, j0:j1]
     else:
-        rows = range(j0 - deep, j0 + deep) if side == "v0" \
-            else range(j1 + deep - 1, j1 - deep - 1, -1)
-        got = [shown[i0:i1, j] if 0 <= j < m else np.full(i1 - i0, np.nan)
-               for j in rows]
-    return np.array(got[:deep]), np.array(got[deep:])
+        at = j0 if side == "v0" else j1
+        before, after = (shown[i0:i1, at - _PAST:at].T,
+                         shown[i0:i1, at:at + _PAST].T)
+    return (before, after) if side[1] == "0" else (after, before)
 
 
 def _step(past, within) -> Optional[float]:
-    """How far the median past a side stands over the median within it, or
-    ``None`` where nothing of the house is past it (another low part is: an
-    entry's own little roof beside the garage)."""
-    if np.isnan(past).all() or np.isnan(within).all():
+    """How far what is past a side stands over the low roof within it: the
+    median along the side of the highest cell past it. ``None`` where nothing
+    of the house is past it (another low part is: an entry's own little roof
+    beside the garage)."""
+    there = ~np.isnan(past).all(0)
+    if not there.any() or np.isnan(within).all():
         return None
-    return float(np.nanmedian(past) - np.nanmedian(within))
+    return float(np.median(np.nanmax(past[:, there], 0)) - np.nanmedian(within))
 
 
-def _on_outline(corners: list, side: str, box: list) -> Optional[float]:
-    """Where the outline runs beside a box's side, or ``None``."""
+def _on_outline(corners: list, side: str, box: list, near: float,
+                share: float = 0.5) -> Optional[float]:
+    """Where the outline runs within ``near`` of a box's side and beside at
+    least ``share`` of it, or ``None``."""
     level = side[0] == "u"
     at = box[_AT[side]]
     a, b = (box[1], box[3]) if level else (box[0], box[2])
@@ -218,8 +238,8 @@ def _on_outline(corners: list, side: str, box: list) -> Optional[float]:
             continue
         line = ua if level else va
         p, q = sorted((va, vb) if level else (ua, ub))
-        if (abs(line - at) <= ON_OUTLINE_M
-                and min(b, q) - max(a, p) >= 0.5 * (b - a)
+        if (abs(line - at) <= near
+                and min(b, q) - max(a, p) >= share * (b - a)
                 and (best is None or abs(line - at) < abs(best - at))):
             best = line
     return best
@@ -294,11 +314,15 @@ def _parts(house: _House) -> list:
         seen = inside & (house.roof | (z < cut)) & ~taken
         free, against = {}, []
         for side in _RING_SIDES:
-            line = _on_outline(house.corners, side, box)
+            past, within = _across(z, seen, side, (i0, i1, j0, j1))
+            line = _on_outline(house.corners, side, box, ON_OUTLINE_M)
+            if line is None and (past < ROOF_M).sum() > 0.5 * past.size:
+                # It ends at open ground: the map's line is beyond it, if near.
+                line = _on_outline(house.corners, side, box, LAY_M, 0.8)
             if line is not None:
                 free[side] = line
                 continue
-            step = _step(*_across(z, seen, side, (i0, i1, j0, j1)))
+            step = _step(past, within)
             if step is not None:
                 against.append(step)
         if not free or not against or min(against) < STEP_M:

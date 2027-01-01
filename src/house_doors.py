@@ -60,6 +60,9 @@ _SAME_WAY = 0.7
 #: two doors, where the garage is a part of its own, and in a wing, which may
 #: have a room beside it.
 GARAGE_M, DOUBLE_WALL_M, TRIPLE_M, TRIPLE_WING_M = 3.2, 5.6, 8.5, 10.5
+#: A garage is read as a squared shape and its door hangs on the wall as drawn: how
+#: far that may be from the squared one, and what in a tenth is a step in it, metres.
+DRAWN_M, STEP_M = 1.3, 0.06
 #: How wide each door is, metres, how far from the other, and how high.
 SINGLE_W, DOUBLE_W, BESIDE_W, BETWEEN_M, GARAGE_H = 2.7, 4.9, 2.45, 0.4, 2.1
 #: With a lane behind, a low part is a garage from this deep, metres, or at the
@@ -249,8 +252,72 @@ def _has_garage(house: House, houses: list) -> bool:
 
 # ── the garage door ──────────────────────────────────────────────────────────
 
+def _line(wall: Wall, rings) -> list:
+    """How the drawn outlines run along ``wall``, which is squared: ``[(t, off),
+    …]`` to a tenth, ``off`` how far before it they are or ``None``."""
+    runs = [list(ring) + [ring[0]] for ring in rings]
+    n = max(2, round(wall.long / 0.1))
+    out = []
+    for i in range(n):
+        t = wall.long * (i + 0.5) / n
+        x, y = wall.at(t)
+        far = _hits(x + wall.nx * DRAWN_M, y + wall.ny * DRAWN_M, -wall.nx,
+                    -wall.ny, runs, 2 * DRAWN_M)
+        out.append((t, None if far is None else DRAWN_M - far))
+    return out
+
+
+def _even(line: list) -> list:
+    """What of a line has no step in it: ``[(from, to), …]``, metres."""
+    half, out, start = line[0][0], [], None
+    for k, (t, off) in enumerate(line):
+        if off is not None and (start is None or abs(
+                off - line[k - 1][1]) > STEP_M):
+            if start is not None:
+                out.append((start, t - half))
+            start = t - half
+        elif off is None and start is not None:
+            out.append((start, t - half))
+            start = None
+    return out + [(start, line[-1][0] + half)] if start is not None else out
+
+
+def _hung(door: Door, wall: Wall, line: list) -> Door:
+    """A door of a squared wall, on the drawn one: against it at both its sides,
+    and out as far as the wall comes out between them."""
+    at, _off = wall.along(door.x, door.y)
+    on = [(*wall.at(t), off) for t, off in line
+          if off is not None and abs(t - at) <= door.width / 2]
+    if len(on) < 2:
+        return door
+    pts = [(x + wall.nx * off, y + wall.ny * off) for x, y, off in on]
+    (ax, ay), (bx, by) = pts[0], pts[-1]
+    long = math.dist(pts[0], pts[-1])
+    nx, ny = (by - ay) / long, -(bx - ax) / long
+    if nx * wall.nx + ny * wall.ny < 0:
+        nx, ny = -nx, -ny
+    out = max((x - ax) * nx + (y - ay) * ny for x, y in pts)
+    return door._replace(x=(ax + bx) / 2 + nx * out, y=(ay + by) / 2 + ny * out,
+                         nx=nx, ny=ny)
+
+
 def _garage_doors(part: Optional[int], wall: Wall, top: float, pick: int,
-                  placed: list, triple: float = TRIPLE_WING_M) -> tuple:
+                  placed: list, rings, triple: float = TRIPLE_WING_M) -> tuple:
+    """The doors of a garage's ``wall``, hung on ``rings``, the outlines it is a
+    wall of: one or two, and where its front has a step one on each side of it
+    that has the room."""
+    line, out = _line(wall, rings), []
+    for a, b in [s for s in _even(line) if s[1] - s[0] >= GARAGE_M] or [
+            (0.0, wall.long)]:
+        (ax, ay), (bx, by) = wall.at(a), wall.at(b)
+        out += [_hung(d, wall, line) for d in _in_wall(
+            part, wall._replace(ax=ax, ay=ay, bx=bx, by=by, long=b - a), top,
+            pick, placed, triple)]
+    return tuple(out)
+
+
+def _in_wall(part: Optional[int], wall: Wall, top: float, pick: int,
+             placed: list, triple: float) -> tuple:
     """The door, or the two, of a garage's wall, clear of a door that a person
     put in it."""
     free = beside_doors(wall, [(0.0, wall.long)], placed)
@@ -345,18 +412,6 @@ def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
     if _has_garage(house, houses):
         return Garage()
     wings, rows = _wings(house.ring), []
-    laned = _area(house.ring) < WITH_GARAGE_M2
-    for k, low in enumerate(house.lows):
-        for end, deep in _away(low):
-            if (end.long < GARAGE_M
-                    or looks_on(end, ways.streets, STREET_M) is None
-                    or deep < DEEP_M and (laned or end.long < WING_M[0])
-                    and _lane_behind(end, house, ways.lanes)):
-                continue
-            # A narrow one is a garage where no wing is.
-            wide = end.long >= WING_M[0]
-            rows.append(((2 if wide else 0, end.long * deep), k, end, next(
-                (w for w in wings if _same(end, w.end)), None)))
     for w in wings:
         x, y = w.end.at(w.end.long / 2)
         off = looks_on(w.end, ways.streets, STREET_M)
@@ -366,6 +421,22 @@ def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
                            for m in house.mains)):
             continue
         rows.append(((1, w.end.long <= WING_M[2], -off), None, w.end, w))
+    ends = [row[2] for row in rows]
+    laned = _area(house.ring) < WITH_GARAGE_M2
+    for k, low in enumerate(house.lows):
+        for end, deep in _away(low):
+            if (end.long < GARAGE_M
+                    or looks_on(end, ways.streets, STREET_M) is None
+                    or deep < DEEP_M and (laned or end.long < WING_M[0])
+                    and _lane_behind(end, house, ways.lanes)):
+                continue
+            # A garage before any wing of the house: a narrow one is not, nor a
+            # shallow one that a wing stands out beside, to the same street.
+            best = end.long >= WING_M[0] and (deep >= DEEP_M or not any(
+                _faces(w, (end.nx, end.ny))
+                and end.along(w.ax, w.ay)[1] > 0.5 for w in ends))
+            rows.append(((2 if best else 0, end.long * deep), k, end, next(
+                (w for w in wings if _same(end, w.end)), None)))
     if not rows:
         return Garage()
     _rank, part, end, wing = max(rows, key=lambda r: r[0])
@@ -373,10 +444,11 @@ def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
     top, triple = (house.top, TRIPLE_WING_M) if low is None else (
         low["eave_m"], TRIPLE_M)
     way = end.nx, end.ny
+    rings = house.mains if low is None else (low["ring"],)
     if (wing is None or wing.stands < FROM_SIDE[0]
             or end.long > FROM_SIDE[1]):
-        return Garage(_garage_doors(part, end, top, pick, placed, triple),
-                      part, way, (end,))
+        return Garage(_garage_doors(part, end, top, pick, placed, rings,
+                                    triple), part, way, (end,))
     if low is None:
         b = min(SIDE_M, wing.side.long)
         side = wing.side._replace(
@@ -386,7 +458,8 @@ def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
                      and w.nx * wing.side.nx + w.ny * wing.side.ny
                      > _SAME_WAY), None)
     return Garage(() if side is None else _garage_doors(
-        part, side, top, pick, placed, triple), part, way, (end, wing.side))
+        part, side, top, pick, placed, rings, triple), part, way,
+        (end, wing.side))
 
 
 def garage_by_itself(house: House, ways: Ways, placed: list,
@@ -407,8 +480,9 @@ def garage_by_itself(house: House, ways: Ways, placed: list,
         best = max(mine, key=lambda w: w.long, default=None)
     if best is None:
         return Garage()
-    return Garage(_garage_doors(None, best, house.top, pick, placed), None,
-                  (best.nx, best.ny), (best,))
+    return Garage(_garage_doors(None, best, house.top, pick, placed,
+                                (house.ring,)), None, (best.nx, best.ny),
+                  (best,))
 
 
 # ── what the other low parts are ─────────────────────────────────────────────
@@ -492,7 +566,8 @@ def _front(house: House, garage: Garage, used: tuple, ways: Ways,
         free = _unplanted(wall, stretches(wall, closed), beds)
         # One that looks at the house's own garage is seen from no street, and
         # is taken only where there is none that is.
-        for seen, spans in ((1, _in_sight(wall, free, house.ring)), (0, free)):
+        for seen, spans in ((1, _in_sight(wall, free, (
+                *house.mains, *closed))), (0, free)):
             for a, b in spans:
                 if b - a < FRONT_WALL_M:
                     continue
@@ -506,10 +581,11 @@ def _front(house: House, garage: Garage, used: tuple, ways: Ways,
     return Door("front", None, *wall.at(t), wall.nx, wall.ny, FRONT_W, FRONT_H)
 
 
-def _in_sight(wall: Wall, spans: list, ring) -> list:
+def _in_sight(wall: Wall, spans: list, rings) -> list:
     """What of ``spans`` of a wall looks straight out past the rest of its own
-    house."""
-    for p, q in zip(ring, list(ring[1:]) + [ring[0]]):
+    house: the ``rings`` of all of it that has walls."""
+    for p, q in ((p, q) for ring in rings
+                 for p, q in zip(ring, list(ring[1:]) + [ring[0]])):
         (t0, off0), (t1, off1) = wall.along(*p), wall.along(*q)
         if max(off0, off1) <= 0.3:
             continue
@@ -571,6 +647,12 @@ def _place(wall: Wall, a: float, b: float, porches, garages, house, paths,
                    [low["ring"] for low in house.lows]) or any(
             math.dist(p, (x, y)) < 0.4 for p in house.mains[0])
     path = _path_end(wall, a, b, paths)
+    if path is None and paths:           # or to the edge of the porch before it
+        path = next((t for ring in porches for w in walls(ring)
+                     if _faces(w, (wall.nx, wall.ny))
+                     for end in [_path_end(w, 0.0, w.long, paths)]
+                     if end is not None
+                     for t in [wall.along(*w.at(end))[0]] if a <= t <= b), None)
     if path is not None:
         return (4, b - a), held(path)
     for ring in porches:

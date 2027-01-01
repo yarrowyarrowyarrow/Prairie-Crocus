@@ -89,6 +89,8 @@ STREET_M, WALK_M, DOOR_M = 1.0, 1.2, 0.9
 #: Before a door that is drawn: this far out. And what a car needs past either
 #: side of a garage's door.
 DOORSTEP_M, DRIVE_M = 3.0, 0.3
+#: A path that ends this near a front door comes to it: at the edge of a porch.
+PORCH_M = 3.2
 #: What a person walks on though no plant goes there: a bed never shuts one
 #: off (the drive on the back lane is where the bins go out).
 PAVED = ("path", "patio", "deck")
@@ -642,10 +644,21 @@ class _Standing:
                 if not exclusion.planted_under(props(f)):
                     self.bare.append(crown.intersection(lot))
 
+    def front(self) -> Optional[tuple]:
+        """Where the front door is supposed, or ``None``."""
+        from shapely.geometry import Point
+        return next((d.at for d in self.ruled if d.kind == "front"
+                     and self.house.distance(Point(d.at)) < 0.5), None)
+
     def paved_way(self, lot) -> bool:
-        """Whether paving is drawn from the house to the lot line: the way in
-        is known, and none has to be supposed."""
-        return any(p.distance(self.house) < 1.0
+        """Whether paving is drawn from the front door to the lot line, or from
+        the house where nobody can say which wall that is in: the way in is
+        known, and none has to be supposed. A drive to the garage is no way to
+        the door (V5.36)."""
+        from shapely.geometry import Point
+        door = self.front()
+        to = self.house if door is None else Point(door)
+        return any(p.distance(to) < (1.0 if door is None else PORCH_M)
                    and p.distance(lot.exterior) < 1.5
                    for p in _polygons(self.keep, 0.5))
 
@@ -739,10 +752,8 @@ class _Edges:
                 out.append((at, (math.sin(b), math.cos(b)), DOORSTEP_M))
         if (fronts and not any(far > DOORSTEP_M for *_x, far in out)
                 and not stand.paved_way(lot)):
-            out.append((next((d.at for d in stand.ruled if d.kind == "front"
-                              and stand.house.distance(Point(d.at)) < 0.5),
-                             max(fronts, key=lambda s: s.length_m).middle),
-                        toward, 60.0))
+            out.append((stand.front() or max(
+                fronts, key=lambda s: s.length_m).middle, toward, 60.0))
         out = [(*way, DOOR_M) for way in out]
         # What a car comes in by, as far as the next building in its way, where
         # no drive is drawn.

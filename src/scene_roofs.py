@@ -746,8 +746,9 @@ def of_part(box: tuple, turn: float, falls: tuple, rise_m: float,
         rows = [((p, q, r)[1 if k < 2 else 0],
                  p * at + r if k < 2 else q * at + r)
                 for p, q, r in planes.values()]
-        turns = {(d2 - d1) / (m1 - m2) for m1, d1 in rows for m2, d2 in rows
-                 if abs(m1 - m2) > 1e-9}
+        turns = {round(t, 9) for m1, d1 in rows for m2, d2 in rows
+                 if abs(m1 - m2) > 1e-9 for t in [(d2 - d1) / (m1 - m2)]
+                 if m1 * t + d1 < up(t) + 1e-6}
         line = [a, *sorted(t for t in turns if a + 1e-6 < t < b - 1e-6), b]
         wall = [(a, 0.0), (b, 0.0)] + [(t, up(t)) for t in reversed(line)
                                        if up(t) > 1e-3]

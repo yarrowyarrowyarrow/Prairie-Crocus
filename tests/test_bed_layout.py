@@ -14,12 +14,14 @@ the south.
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src import bed_layout, yard_kinds  # noqa: E402
+from src import bed_layout, scene_parts, yard_kinds  # noqa: E402
 from src.bed_layout import Yard  # noqa: E402
 from src.projection import Projector  # noqa: E402
+from tests import _houses as made  # noqa: E402
 
 try:
     from shapely.geometry import LineString, Point, Polygon, box
@@ -419,6 +421,82 @@ class WhatIsDrawn(unittest.TestCase):
                 self.assertGreater(bed.distance(out),
                                    bed_layout.LAWN_M - 0.1)
         self.assertEqual(yard.less([]).lay().beds[0].wkt, out.wkt)
+
+
+@unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")
+class TheDoorsNobodyDrew(unittest.TestCase):
+    """V5.36 (F580): of 36 real lots, 9 had a bed across the way to the front
+    door or into the garage that the 3D draws on the house. Both ask one rule
+    now (``scene_parts.doors_of``)."""
+
+    def _ways(self, project):
+        """``[(kind, the ground from each door to the street or the lane)]``."""
+        out = []
+        for d in scene_parts.doors_of(project):
+            x, y = made.metres(d["lng"], d["lat"])
+            far = -18 if d["bearing"] == 180 else 18
+            half = d["width_m"] / 2 if d["kind"] == "garage" else 0.8
+            out.append((d["kind"], box(x - half, min(y, far), x + half,
+                                       max(y, far))))
+        return out
+
+    def _in_the_way(self, project, setting="front"):
+        """How much bed lies in each, the most over the sets and the sizes."""
+        ways, most = self._ways(project), {}
+        yard = Yard.read(project, setting=setting)
+        for share, variant in ((0.3, 0), (0.3, 1), (0.3, 2), (0.15, 0),
+                               (0.5, 0)):
+            beds = unary_union([Polygon([made.metres(*q) for q in
+                                         yard.ring(b)])
+                                for b in yard.lay(share, variant).beds])
+            for kind, way in ways:
+                most[kind] = max(most.get(kind, 0.0),
+                                 beds.intersection(way).area)
+        return most
+
+    def _without_the_rule(self, project):
+        ways = self._ways(project)
+        with mock.patch.object(scene_parts, "doors_of", lambda *a: []), \
+                mock.patch.object(self, "_ways", lambda _p: ways):
+            return self._in_the_way(project)
+
+    def test_both_are_left_open(self):
+        for house in (made.front_garage(), made.bungalow()):
+            project = made.yard(house, made.STREET)
+            for kind, area in self._in_the_way(project).items():
+                self.assertLess(area, 0.1, kind)
+        # And beds would lie there, had nobody asked.
+        was = self._without_the_rule(made.yard(made.front_garage(),
+                                               made.STREET))
+        self.assertGreater(was["front"], 3.0)
+        self.assertGreater(was["garage"], 3.0)
+
+    def test_the_way_into_a_garage_on_the_lane(self):
+        project = made.yard(made.bungalow(), made.garage(4, 13), made.STREET,
+                            made.road(-90, 24, 90, 24, "service"))
+        self.assertEqual({k for k, _w in self._ways(project)},
+                         {"front", "garage"})
+        self.assertLess(self._in_the_way(project, "back")["garage"], 0.1)
+
+    def test_a_drive_is_the_way_in_where_one_is_drawn(self):
+        """Beside it a bed may stand before the rest of the door. And it is no
+        way to the front door: until V5.36 any paving to the house was."""
+        drive = made.area("patio", made.box(-4.4, -18, -1.4, -10))
+        most = self._in_the_way(made.yard(made.front_garage(), made.STREET,
+                                          drive))
+        self.assertLess(most["front"], 0.1)
+        self.assertGreater(most["garage"], 1.0)
+
+    def test_a_path_is_the_way_to_the_door_it_comes_to(self):
+        """The door by rule is where it ends, and the beds come up to it."""
+        path = made.area("path", made.box(3, -18, 4.2, -6))
+        project = made.yard(made.front_garage(), made.STREET, path)
+        (way,) = [w for k, w in self._ways(project) if k == "front"]
+        self.assertAlmostEqual(way.centroid.x, 3.6, delta=0.1)
+        self.assertGreater(self._in_the_way(project)["front"], 0.5)
+        walk = [("path", box(3, -18, 4.2, -6))]
+        with mock.patch.object(self, "_ways", lambda _p: walk):
+            self.assertLess(self._in_the_way(project)["path"], 0.1)
 
 
 @unittest.skipUnless(_HAVE_SHAPELY, "shapely not installed")

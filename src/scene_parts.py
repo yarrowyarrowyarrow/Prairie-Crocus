@@ -4,11 +4,12 @@ height, and its doors (V5.36, F579 and F580;
 ``docs/plans/V5.36-a-garage-a-porch-and-a-front-door.md``).
 
 Design principle P2 (the best designs disappear into their context) — see
-docs/DESIGN_PHILOSOPHY.md. The rest of a scene reads a building as one outline
-at one height, and is to go on doing so: whose it is and its paint, the lawn's
-seams, where a neighbour stands to look. So what is *drawn* of it is made last,
-once all of that has been worked out. ``build_scene`` keeps with each building
-what its roof was read as (:func:`told`) and hands the list to :func:`finish`.
+docs/DESIGN_PHILOSOPHY.md. Most of a scene reads a building as one outline at
+one height, and is to go on doing so: whose it is and its paint, the lawn's
+seams, which of them is the house. So ``build_scene`` keeps with each building
+what its roof was read as (:func:`told`), and hands the list to :func:`finish`
+once that has been worked out. What comes back is what is *drawn*, and what a
+neighbour looks up at from the street (``scene_views.street_view``).
 
 A building with low parts (``src/house_parts.py``) comes back as several records
 in place of one, the house first, each with its own ``ring``, ``height_m``,
@@ -17,8 +18,9 @@ in place of one, the house first, each with its own ``ring``, ``height_m``,
 * ``outline``: the whole building's ring. All of its parts stand on one level,
   that of the highest ground round it, as the whole of it did;
 * ``corners``, but on a porch: for each corner of its ring, how high over that
-  level the board on it starts: 0 at the house's own corners, the low roof's
-  height where one is built against it, ``None`` where a part meets the house;
+  level the board on it starts: 0 at the house's own corners, which are seen
+  under a porch's roof too, the low roof's height where a part with walls is
+  built against one, ``None`` where a part meets the house;
 * ``nooks``, on a low part with walls: the inside corners where one of them comes
   up against another of the house's, ``[[x, y, ux, uy, vx, vy, high], …]``: the
   place, the way each of the two walls goes from it, and how high the lower is;
@@ -235,12 +237,15 @@ def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
         roofs.append(roof)
     stand = [h for h in houses if h is not None]
     return tuple(() if house is None else
-                 _records(house, roof, stand, ways, list(placed), paths, beds)
-                 for house, roof in zip(houses, roofs))
+                 _records(house, roof, stand, ways, list(placed), paths, beds,
+                          bool(row[6]))
+                 for row, house, roof in zip(rows, houses, roofs))
 
 
 def _records(house, roofs: list, houses: list, ways, placed: list,
-             paths: tuple, beds: tuple) -> tuple:
+             paths: tuple, beds: tuple, roofless: bool) -> tuple:
+    """A building's records, or none where it is drawn as it is. ``roofless``:
+    low parts were told of it, so ``scene_site.add_roofs`` left it to this."""
     pick = int(round(abs(signed_area(house.ring)) * 10))
     garage, used, front = house_doors.Garage(), (), None
     if house_doors.is_garage(house):
@@ -253,7 +258,7 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
             beds if house.own else (), pick)
     used = used or ("room",) * len(house.lows)
     doors = list(garage.doors) + ([front] if front else [])
-    if not doors and not house.lows:
+    if not doors and not house.lows and not roofless:
         return ()
     holes = placed + [(d.x, d.y, d.width) for d in doors]
     closed = [low["ring"] for low, use in zip(house.lows, used)
@@ -261,10 +266,13 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
     porches = [low for low, use in zip(house.lows, used) if use == "porch"]
     lows = _low_roofs(house, roofs[0])
 
-    def over(x, y):
-        """How high what is built on comes at a place, over the floor."""
+    def over(x, y, walled=False):
+        """How high what is built on comes at a place, over the floor;
+        ``walled``: what of it has walls."""
         high = []
-        for low, roof in zip(house.lows, lows):
+        for low, roof, use in zip(house.lows, lows, used):
+            if walled and use == "porch":
+                continue
             up = scene_roofs.height_at(roof, x, y)
             if up is not None:
                 high.append(low["eave_m"] + up)
@@ -301,7 +309,8 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
         else:
             bld.update(_porch(low, others, front))
             before = next((d for d in out[0].get("doors", ())
-                           if front and _before(front, (low,))), None)
+                           if d["kind"] == "front"
+                           and _before(front, (low,))), None)
             bld["floor"] = round((before["sill"] if before else
                                   scene_house.FLOOR_M) - SILL_UP_M, 2)
         out.append(bld)
@@ -332,10 +341,11 @@ def _corners(ring: list, whole: list, over) -> list:
             # Where a low part comes up against the house there is none.
             out.append(0.0 if over or stands_out else None)
             continue
-        high = [h for h in (over(x + i * 0.05, y + j * 0.05)
-                            for i in (-1, 1) for j in (-1, 1)) if h is not None
-                ] if over else []
-        out.append(round(max(high), 2) if high else None)
+        by = [(x + i * 0.05, y + j * 0.05) for i in (-1, 1) for j in (-1, 1)]
+        high = [h for p in by if over for h in [over(*p, walled=True)]
+                if h is not None]
+        porch = over and any(over(*p) is not None for p in by)
+        out.append(round(max(high), 2) if high else 0.0 if porch else None)
     return out
 
 

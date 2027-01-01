@@ -587,7 +587,8 @@ function _roofLaid(roof, wallTop, walls, roofs, gutters) {
     f.forEach((p, i) => tris.push([m, at(p), at(f[(i + 1) % f.length])]));
   }
   roofs.push(_faces(tris));
-  for (const end of roof.ends || []) walls.push(_faces([end.map(at)]));
+  // (A low part's may have four corners: it is a wall up to where its slopes are. Never hollow.)
+  for (const end of roof.ends || []) walls.push(_faces(end.slice(2).map((p, i) => [at(end[0]), at(end[i + 1]), at(p)])));
   const h = wallTop + roof.eave_m - _TROUGH / 2;
   for (const [ax, ay, bx, by, nx, ny] of roof.eaves || []) {
     const e = { ax: ax + nx * _DRIP, ay: ay + ny * _DRIP, bx: bx + nx * _DRIP, by: by + ny * _DRIP, h, wx: nx, wy: ny };

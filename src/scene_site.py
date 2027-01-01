@@ -629,12 +629,14 @@ def _in_parts(pts: list, measured: dict, most_rise_m: float,
 def add_roofs(buildings: list) -> None:
     """Give each building (not a drawn tree crown) its ``roof`` hint, from
     what the LiDAR measured of it where it did (the fields are spent here:
-    the viewer reads only the hint)."""
+    the viewer reads only the hint). A house with low parts has a roof over each
+    instead, and gets them last (``scene_parts.finish``, V5.36)."""
     from src.lidar_features import ROOF_KEYS
+    from src.scene_parts import TOLD
     for bld in buildings or []:
         measured = {k: bld.pop(k) for k in ROOF_KEYS if k in bld}
         shed = bool(bld.pop("small_roof", False))
-        if bld.get("kind") == "canopy":
+        if bld.get("kind") == "canopy" or (bld.get(TOLD) or {}).get("low"):
             continue
         bld["roof"] = roof_for(bld.get("ring") or [], bld.get("height_m") or 0,
                                measured, shed)

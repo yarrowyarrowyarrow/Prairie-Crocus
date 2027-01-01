@@ -263,12 +263,13 @@ def _walls(buildings: list) -> list:
             if bld.get("kind") != "canopy" and len(bld.get("ring") or []) >= 3]
 
 
-def _tilt(out: float, off: float, wall: float, eaves: float
-          ) -> Optional[float]:
+def _tilt(out: float, off: float, fronts: list) -> Optional[float]:
     """How far the eye looks up (radians; less than zero is down) from ``out``
-    metres outside the street edge, for the eaves of a house ``wall`` metres
-    behind that edge to be in the picture. What is looked at is ``off`` metres
-    away. ``None`` where the eaves and the yard's edge are not both in it.
+    metres outside the street edge, for the eaves of a house to be in the
+    picture: ``fronts``, ``(how far behind that edge a wall is, how high its
+    eaves)``, more than one where a garage stands lower before the house
+    (V5.36). What is looked at is ``off`` metres away. ``None`` where the eaves
+    and the yard's edge are not both in it.
 
     F480 (V5.13): a two-storey house six metres behind its lot line was a wall
     without a roof from the kerb. Standing further back mended that and made
@@ -276,7 +277,8 @@ def _tilt(out: float, off: float, wall: float, eaves: float
     needs a metre and leaves the garden as it was."""
     half = math.radians(HALF_PICTURE_DEG)
     now = math.atan2(AIM_UP_M - EYE_UP_M, off)
-    need = math.atan2(eaves + _OVER_THE_EAVES_M - EYE_UP_M, out + wall) - half
+    need = max(math.atan2(eaves + _OVER_THE_EAVES_M - EYE_UP_M, out + wall)
+               for wall, eaves in fronts) - half
     most = min(math.radians(_MOST_UP_DEG),
                half - math.radians(_FOOT_DEG) - math.atan2(EYE_UP_M, out))
     if need <= now:
@@ -337,14 +339,15 @@ def street_view(boundary: Optional[list], plants: list, buildings: list,
 
     trunks = _trunks(plants)
     rings = _walls(buildings)
-    front = next(((t_edge - max(to_ts(*q)[0] for q in r), wall_top(bld))
-                  for bld in buildings or [] for r in _walls([bld])
-                  if r == house), None)
+    fronts = [(t_edge - max(to_ts(*q)[0] for q in r), wall_top(bld))
+              for bld in buildings or [] for r in _walls([bld])
+              if house and house in (r, [tuple(q) for q in bld.get(
+                  "outline") or []])]
     kerb = STREET_STANDOFF_M
-    if front:
+    if fronts:
         aim = t_edge - to_ts(lx, ly)[0]
         kerb = next((out for out in _FOR_THE_ROOF_M
-                     if _tilt(out, out + aim, *front) is not None), kerb)
+                     if _tilt(out, out + aim, fronts) is not None), kerb)
     beyond = [t - t_edge for t, s in (to_ts(p["x"], p["y"]) for p in placed)
               if t > t_edge and s_lo - 2 <= s <= s_hi + 2]
     if beyond:
@@ -371,9 +374,9 @@ def street_view(boundary: Optional[list], plants: list, buildings: list,
     view = {"eye": [round(eye[0], 2), round(eye[1], 2)],
             "look": [round(look[0], 2), round(look[1], 2)],
             "bearing": round(float(bearing) % 360.0, 1)}
-    if front:
+    if fronts:
         off = math.hypot(look[0] - eye[0], look[1] - eye[1])
-        tilt = _tilt(max(1.0, to_ts(*eye)[0] - t_edge), off, *front)
+        tilt = _tilt(max(1.0, to_ts(*eye)[0] - t_edge), off, fronts)
         if tilt is not None and off * math.tan(tilt) > AIM_UP_M - EYE_UP_M + 0.01:
             view["up"] = round(EYE_UP_M + off * math.tan(tilt), 2)
     if best[0] <= -1.0 or (placed and not street_half):

@@ -320,6 +320,108 @@ class TheRoof(unittest.TestCase):
         self.assertTrue(json.dumps(R.over(ring, form="hip", rise_m=1.6)))
 
 
+class TheRoofOfALowPart(unittest.TestCase):
+    """A garage or a porch lower in the wall than its house (V5.36, F579)."""
+
+    BOX = (1.0, -7.0, 6.0, -1.0)
+
+    def _each(self):
+        for falls in (("v0",), ("u0", "u1"), ("v0", "u1"), ("u0", "u1", "v0"),
+                      ("u1", "v0", "v1")):
+            # How far it goes on past each side: an eave's width, and at the
+            # back, where the house is, in under the house's own roof.
+            back = 0.4 if "v1" in falls else -0.5
+            yield falls, R.of_part(self.BOX, 0.4, falls, 1.6,
+                                   (0.4, 0.4, 0.4, back))
+
+    def _high(self, falls, u, v):
+        u0, v0, u1, v1 = self.BOX
+        off = {"u0": u - u0, "u1": u1 - u, "v0": v - v0, "v1": v1 - v}
+        in_m = R.reach_in(u1 - u0, v1 - v0, falls)
+        return min(off[s] for s in falls) * 1.6 / in_m
+
+    def _at(self, u, v):
+        return (u * math.cos(0.4) - v * math.sin(0.4),
+                u * math.sin(0.4) + v * math.cos(0.4))
+
+    def test_it_rises_from_the_sides_it_falls_to_and_has_no_hole(self):
+        for falls, roof in self._each():
+            highest = 0.0
+            for i in range(41):
+                for k in range(41):
+                    u, v = 0.65 + 5.7 * i / 40, -7.35 + 6.7 * k / 40
+                    up = R.height_at(roof, *self._at(u, v))
+                    self.assertIsNotNone(up, (falls, u, v))
+                    self.assertAlmostEqual(up, self._high(falls, u, v), 2)
+                    if 1 <= u <= 6 and -7 <= v <= -1:
+                        highest = max(highest, up)
+            self.assertAlmostEqual(highest, roof["rise_m"], delta=0.15)
+            self.assertLessEqual(highest, roof["rise_m"] + 1e-6)
+
+    def test_a_wall_goes_up_to_it_where_it_does_not_fall(self):
+        """Of three corners or four; and none at the back, in the house."""
+        sides = {"u0": (1, None), "u1": (6, None), "v0": (None, -7)}
+        corners = {}
+        for falls, roof in self._each():
+            want = [s for s in ("u0", "u1", "v0") if s not in falls]
+            self.assertEqual(len(roof["ends"]), len(want), falls)
+            for side, end in zip(want, roof["ends"]):
+                corners[falls, side] = len(end)
+                own = [(x * math.cos(0.4) + y * math.sin(0.4),
+                        -x * math.sin(0.4) + y * math.cos(0.4), h)
+                       for x, y, h in end]
+                at, other = sides[side]
+                for u, v, h in own:
+                    self.assertAlmostEqual(u if at is not None else v,
+                                           at if at is not None else other, 3)
+                    if h > 0.01:
+                        self.assertAlmostEqual(h, self._high(falls, u, v), 2)
+                # Against the clock as one stands before it.
+                out = {"u0": (-1, 0), "u1": (1, 0), "v0": (0, -1)}[side]
+                flat = [(u * -out[1] + v * out[0], h) for u, v, h in own]
+                self.assertGreater(signed_area(flat), 0.3, (falls, side))
+        self.assertEqual(corners, {
+            (("v0",), "u0"): 3, (("v0",), "u1"): 3,
+            (("u0", "u1"), "v0"): 3, (("v0", "u1"), "u0"): 4,
+            (("u1", "v0", "v1"), "u0"): 3})
+
+    def test_it_has_an_eave_along_each_side_it_falls_to(self):
+        for falls, roof in self._each():
+            self.assertEqual(len(roof["eaves"]), len(falls), falls)
+            for ax, ay, bx, by, nx, ny in roof["eaves"]:
+                mid = ((ax + bx) / 2 + nx * 0.1, (ay + by) / 2 + ny * 0.1)
+                self.assertIsNone(R.height_at(roof, *mid), falls)
+            self.assertLess(roof["eave_m"], 0)
+
+    def test_where_another_is_the_higher_it_ends(self):
+        """Two that lie over each other: one of them everywhere, and where they
+        meet both are as high."""
+        ours, theirs = ((0, -4, 6, 0), ("v0",), 1.5), ((-5, -8, 2, 0),
+                                                       ("u0", "u1"), 1.5)
+        past = (0.4, 0.4, 0.4, -0.3)
+        plan = lambda b: (b[0] - .4, b[1] - .4, b[2] + .4, b[3] + .3)  # noqa: E731
+        one = R.of_part(ours[0], 0.0, ours[1], ours[2], past,
+                        ((plan(theirs[0]), R.slopes(*theirs)),))
+        two = R.of_part(theirs[0], 0.0, theirs[1], theirs[2], past,
+                        ((plan(ours[0]), R.slopes(*ours)),))
+        both = 0
+        for i in range(81):
+            for k in range(41):
+                x, y = -0.35 + 2.7 * i / 80, -4.35 + 4.3 * k / 40
+                up = [R.height_at(r, x, y) for r in (one, two)]
+                self.assertTrue(any(u is not None for u in up), (x, y))
+                if None not in up:
+                    both += 1
+                    self.assertAlmostEqual(*up, delta=0.03)
+        self.assertLess(both, 81 * 41 * 0.04)
+
+    def test_a_flat_one_is_flat(self):
+        for box, rise in (((0, 0, 0.6, 4), 1.0), (self.BOX, 0.1)):
+            self.assertEqual(R.of_part(box, 0.0, ("u0", "u1"), rise,
+                                       (0.4,) * 4), {"form": "flat"})
+            self.assertEqual(R.slopes(box, ("u0", "u1"), rise), ())
+
+
 class TheBuildings(unittest.TestCase):
     """What ``scene_site`` gives the viewer (``roof_for``)."""
 

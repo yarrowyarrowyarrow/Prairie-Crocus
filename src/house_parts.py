@@ -54,8 +54,10 @@ WITHIN_SHARE, EDGE_SHARE = 0.85, 0.5
 #: A piece of the house left narrower than this beside a low part belongs to the
 #: part, metres (the step in a garage's front wall).
 SLIVER_M = 1.5
-#: The house itself keeps at least this: m², and a share of the whole.
-LEAST_REST_M2, LEAST_REST_SHARE = 25.0, 0.3
+#: The house itself keeps at least this: m², and a share of the whole. A piece
+#: of it that a low part cuts off is at least this, m²: a smaller one is no
+#: building, it is a line on the map that the roofs do not follow.
+LEAST_REST_M2, LEAST_REST_SHARE, LEAST_BODY_M2 = 25.0, 0.3, 12.0
 
 _SIDES = ("v0", "u1", "v1", "u0")           # as a part's ring runs
 
@@ -293,7 +295,9 @@ def _apart(ring: tuple, parts: tuple, height_m: float) -> Optional[tuple]:
         return None
     _slivers(grid)
     whole = abs(signed_area(corners))
-    if grid.area(-1) < max(LEAST_REST_M2, LEAST_REST_SHARE * whole):
+    mains = grid.rings(-1)
+    if (grid.area(-1) < max(LEAST_REST_M2, LEAST_REST_SHARE * whole)
+            or any(signed_area(r) < LEAST_BODY_M2 for r in mains)):
         return None
     place = _placer(turn, corners, ring)
     lows = []
@@ -310,7 +314,7 @@ def _apart(ring: tuple, parts: tuple, height_m: float) -> Optional[tuple]:
                      "free": tuple(free),
                      "out": tuple(s for s in _SIDES if open_[s] > 0.05),
                      "height_m": part["height_m"], "eave_m": part["eave_m"]})
-    return [[place(p) for p in r] for r in grid.rings(-1)], lows
+    return [[place(p) for p in r] for r in mains], lows
 
 
 def _stands(grid: _Grid, k: int, box: list) -> bool:

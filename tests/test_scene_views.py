@@ -335,6 +335,29 @@ class TheHouseHasARoofTest(unittest.TestCase):
         self.assertEqual(self._view(house),
                          V.street_view(LOT, FRONT_BED, [house], 180.0))
 
+    def test_a_garage_before_it_is_as_high_as_it_is(self):
+        """V5.36: each part of a house comes with its own height. The eaves of
+        the tall part further back and of the low one in front are both seen,
+        and a garage is no longer looked up to as if it were two storeys."""
+        whole = [[-5.4, -12.8], [0.6, -12.8], [0.6, -6.8], [5.4, -6.8],
+                 [5.4, 5.2], [-5.4, 5.2]]
+        main = {"kind": "building", "height_m": 8.5, "outline": whole,
+                "roof": {"form": "hip", "rise_m": 1.4},
+                "ring": [[-5.4, -6.8], [5.4, -6.8], [5.4, 5.2], [-5.4, 5.2]]}
+        low = {"kind": "building", "height_m": 4.3, "outline": whole,
+               "part": "garage", "roof": {"form": "gable", "rise_m": 1.5},
+               "ring": [[-5.4, -12.8], [0.6, -12.8], [0.6, -6.8], [-5.4, -6.8]]}
+        one = {"kind": "building", "height_m": 8.5, "ring": whole,
+               "roof": {"form": "hip", "rise_m": 1.4}}
+        ring = V.house_ring(LOT, [one])
+        view = V.street_view(LOT, FRONT_BED, [main, low], 180.0, house=ring)
+        for part, eaves in ((main, 7.1), (low, 2.8)):
+            over, under = self._sees(view, part, eaves)
+            self.assertGreater(over, 1.0, "its roof is cut off")
+            self.assertGreater(under, 1.0, "the garden's edge is cut off")
+        tall = V.street_view(LOT, FRONT_BED, [one], 180.0, house=ring)
+        self.assertLess(view.get("up", V.AIM_UP_M), tall["up"])
+
     def test_it_is_the_same_in_every_year(self):
         house = self._house(5.5, 8.5, 1.4)
         thinned = [dict(p, height_m=0.1, gone="shade") for p in FRONT_BED]

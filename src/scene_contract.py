@@ -924,6 +924,9 @@ def build_scene(project: dict, *, year: int = 0,
     # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
     # the street where its side is known, and a roof hint on each building.
     site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants)
+    # And how its buildings stand: each part of a house at its own height, and
+    # its doors (V5.36). Whoever goes by a whole outline reads ``buildings``.
+    drawn = scene_parts.finish(buildings, project, proj, boundary_xy, site)
 
     # What the camera frames and where a neighbour stands (V3.43): decided
     # here, once, for the orbit, the stills and the walker alike.
@@ -943,7 +946,7 @@ def build_scene(project: dict, *, year: int = 0,
         if at.get("latitude") is not None and at.get("longitude") is not None:
             pin = proj.to_xy(float(at["latitude"]), float(at["longitude"]))
         street = scene_views.street_view(
-            yard, plants, buildings, scene_views.street_bearing(project)[0],
+            yard, plants, drawn, scene_views.street_bearing(project)[0],
             house=scene_views.house_ring(boundary_xy, buildings, pin))
         if street:
             views["street"] = street
@@ -953,10 +956,6 @@ def build_scene(project: dict, *, year: int = 0,
                    if yard_kinds.is_door(s.get("struct_id"))])
         if house:
             views["house"] = house
-
-    # Last, for all before this goes by a building's whole outline: each part
-    # of a house at its own height, and its doors (V5.36).
-    buildings = scene_parts.finish(buildings, project, proj, boundary_xy, site)
 
     return {
         "version": SCENE_VERSION,
@@ -968,7 +967,7 @@ def build_scene(project: dict, *, year: int = 0,
         "views": views,
         "boundary": boundary_xy,
         "plants": plants,
-        "buildings": buildings,
+        "buildings": drawn,
         "structures": structures,
         **site,
         "season": season,
