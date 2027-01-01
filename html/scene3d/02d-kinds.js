@@ -36,6 +36,10 @@ Object.assign(SURFACE_LOOK, {
                      blobs: [[30, 10, 24, ['134,164,104', '108,142,88'], 0.14, 0.22]] },
   concrete:        { rank: 6, tile: 3.0, base: '#c3c1ba', hard: true, joints: 2,
                      specks: [500, 'rgba(140,138,130,0.35)', 0.4, 1.0] },
+  // V5.37: a driveway of it; and one of gravel in winter, when a path of it is left under the snow (layAs).
+  asphalt:         { rank: 6, tile: 4.0, base: '#9b9b97', hard: true,
+                     specks: [500, 'rgba(96,96,92,0.45)', 0.4, 1.0] },
+  gravel_drive:    { rank: 5, tile: 1.2, base: '#9d8e72', hard: true },
   // Not a kind's own look: a pond's shore and a wet kind's floor.
   shore:           { rank: 5, tile: 1.0, base: '#968e82', hard: true, pattern: 'pebbles',
                      stones: ['#b3aa9c', '#857d72', '#a49b8d', '#c2baad'] },

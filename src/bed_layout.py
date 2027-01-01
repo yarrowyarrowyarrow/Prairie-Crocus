@@ -23,9 +23,10 @@ heights, no strip of lawn too narrow to mow, a metre of grass along the street
 (the neat edge: ``street_band``, ``cues_to_care``), room to walk round the house,
 and no piece of the yard shut off from the rest.
 
-**What it cannot know** is what nobody has drawn: a driveway, a gate, a side
-door. So nothing here is kept by itself: ``bed_preview_flow`` shows the beds on
-the map, over the satellite picture, and a person says which to keep. Where the
+**What it cannot know** is what nobody has drawn: a gate, a side door, a
+driveway (which has been a kind to draw since V5.37, and is kept off). So nothing
+here is kept by itself: ``bed_preview_flow`` shows the beds on the map, over the
+satellite picture, and a person says which to keep. Where the
 front door is and the garage's it supposes as the 3D does
 (``scene_parts.doors_of``, V5.36), and leaves the way to each open.
 
@@ -91,9 +92,6 @@ STREET_M, WALK_M, DOOR_M = 1.0, 1.2, 0.9
 DOORSTEP_M, DRIVE_M = 3.0, 0.3
 #: A path that ends this near a front door comes to it: at the edge of a porch.
 PORCH_M = 3.2
-#: What a person walks on though no plant goes there: a bed never shuts one
-#: off (the drive on the back lane is where the bins go out).
-PAVED = ("path", "patio", "deck")
 #: What a person with a mower gets through, and the way cut in a bed that shuts
 #: off a piece of the yard, metres. A cut that makes two beds of one is taken
 #: only when it saves this much bed, m².
@@ -602,7 +600,8 @@ class _Standing:
         self.lawns = kept([f for f in rest if key(f) == "lawn"
                            or yard_kinds.is_fill(f)]).difference(self.keep)
 
-        self.paved = kept([f for f in rest if key(f) in PAVED]).intersection(
+        # (A bed never shuts off the drive on a lane: the bins go out there.)
+        self.paved = kept(list(filter(yard_kinds.is_laid, rest))).intersection(
             lot).difference(self.built)
         self.lines, self.doors, self.beds, apart = [], [], [], []
         for f in feats:

@@ -100,7 +100,7 @@ SQUARE_SIDE = 0.4
 SOFT_CUT = 0.05
 SOFT_CUT_M = (0.18, 0.6)
 HEAPED = ("bed", "mulch")          # what is dug, by its look
-BUILT = ("patio", "deck", "custom")
+BUILT = ("patio", "deck", "driveway", "custom")
 #: And a corner this near to something else drawn lies against it: the widest
 #: gap that is the drawing's and not the yard's (``scene_seams.SEAM_M``).
 BESIDE_M = 0.3
@@ -444,7 +444,8 @@ def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
     """Add a drawn area's extras to its surface ``row`` (in place, and
     returned): by its kind's answers, a shore for water; for wet ground a dip
     and its floor; for dry ground a mound and rocks; for a bed or mulch the
-    slight heap of what was dug; for a deck its floor one step up."""
+    slight heap of what was dug; for a deck its floor one step up; and of a
+    driveway that it is one."""
     k = yard_kinds.kind_of(feature)
     if k is None or len(ring) < 3:
         return row
@@ -471,6 +472,8 @@ def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
         row["bank_m"] = round(min(HEAP_SIDE_M, 0.75 * half), 2)
     elif k.look == "deck" and not row.get("lift_m"):
         row["lift_m"], row["edge"] = DECK_M, "boards"
+    elif k.key == "driveway":
+        row["driven"] = True             # it reaches the road, and is ploughed (V5.37)
     return row
 
 

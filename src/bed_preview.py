@@ -123,6 +123,12 @@ class Preview:
             self.on = [on for _bed, on in both]
         self._ground = {}
 
+    @property
+    def drive(self) -> bool:
+        """Whether a driveway is drawn, which the beds then keep off (V5.37)."""
+        return any(getattr(yard_kinds.kind_of(f), "key", "") == "driveway"
+                   for f in self._feats or ())
+
     # ── What a person can ask of it ──────────────────────────────────────
 
     def tick(self, i: int, on: bool) -> None:

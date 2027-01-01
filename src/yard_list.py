@@ -29,6 +29,7 @@ ICONS: dict = {
     "native_lawn": "\U0001F33C",
     "fence": "\U0001F6A7", "wall": "\U0001F9F1", "hedge": "\U0001F33F",
     "building": "\U0001F3E0", "custom": "\u270F\uFE0F",
+    "driveway": "\U0001F697",
     "door": "\U0001F6AA", "downspout": "\U0001F4A7", "spigot": "\U0001F6B0",
     "bee_hotel": "\U0001F41D", "bee_log": "\U0001FAB5", "snag": "\U0001F332",
     "brush_pile": "\U0001F343", "compost_bin": "\u267B\uFE0F",
@@ -76,9 +77,10 @@ PALETTE: tuple = (
     # The buildings, trees, hedges, fences and walls already on the lot, and
     # the scan that finds them (V3.81, F278): Site › Features until then, a
     # tab away from the Yard and after the Sun & Shade page that needs them.
-    # A door is on a building's wall, so it is here with the building.
-    (ALREADY_HERE, ("scan", "building", "existing_tree", "hedge", "fence",
-                    "wall", "door")),
+    # A door is on a building's wall, so it is here with the building; and a
+    # driveway leads up to one (V5.37).
+    (ALREADY_HERE, ("scan", "building", "driveway", "existing_tree", "hedge",
+                    "fence", "wall", "door")),
     ("Beds and ground", ("bed", "mulch", "lawn", "path", "patio", "deck")),
     ("Water", ("pond", "rain_garden", "swale", "rain_barrel", "downspout",
                "spigot")),

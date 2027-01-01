@@ -147,6 +147,9 @@ PATH_SURFACES = (("flagstone", "Flagstone"), ("pavers", "Pavers"),
                  ("stepping_stones", "Stepping stones"))
 PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
                   ("concrete", "Concrete"), ("gravel", "Gravel"))
+#: And a driveway (V5.37, F581), the usual one here first.
+DRIVE_SURFACES = (("concrete", "Concrete"), ("asphalt", "Asphalt"),
+                  ("pavers", "Pavers"), ("gravel", "Gravel"))
 #: What covers the ground of a bed or a mulched area (V5.22, F526), which is
 #: also what a path can be made of and is bought loose, by the cubic metre
 #: (F534). How much of it, and what it costs, is ``src/loose_ground.py``'s.
@@ -221,6 +224,7 @@ HEDGE_OPTIONS = (
 #: usual one, the person's to change. Anything not listed: 3 x 2 m, 3 m across.
 SHAPE_SIZE_M = {"bed": (3.0, 1.2), "mulch": (3.0, 2.0), "path": (5.0, 1.0),
                 "patio": (4.0, 3.0), "deck": (4.0, 3.0), "pond": (3.0, 2.0),
+                "driveway": (6.0, 5.5),
                 "rain_garden": (3.0, 2.0), "rock_garden": (3.0, 2.0),
                 "building": (3.0, 2.4), "bare_ground": (1.5, 1.0)}
 SHAPE_ACROSS_M = {"pond": 3.0, "rain_garden": 3.0, "rock_garden": 2.5,
@@ -458,6 +462,14 @@ KINDS: tuple = (
     Kind("deck", "Deck", AREA, planting=KEEP_OUT, cue="path", look="deck",
          about="A wooden deck.", colours=("#a1887f", "#6d4c41", 0.40, ""),
          legacy_shape="Patio / Deck"),
+    # And a driveway (V5.37, F581). No care cue: a path says that somebody
+    # walks in here, and there is a drive before a house nobody looks after.
+    Kind("driveway", "Driveway", AREA, planting=KEEP_OUT, look="concrete",
+         about="Where a car is driven in and parked. Nothing is planted on "
+               "it, and rain runs off it.",
+         options=(Option("surface", "Surface", DRIVE_SURFACES, "concrete"),),
+         colours=("#90979b", "#5f676b", 0.45, ""),
+         legacy_shape="Patio / Deck"),
 )
 
 BY_KEY: dict = {k.key: k for k in KINDS}
@@ -620,7 +632,8 @@ def kind_of(feature: dict) -> Optional[Kind]:
 #: What a chosen surface is drawn as in 3D (V3.73): a look each, so a gravel
 #: path and a flagstone path differ. A path or patio with none chosen (every
 #: converted one) keeps its kind's own look.
-MATERIAL_LOOKS = {value: value for value, _w in PATH_SURFACES + PATIO_SURFACES}
+MATERIAL_LOOKS = {value: value for value, _w
+                  in PATH_SURFACES + PATIO_SURFACES + DRIVE_SURFACES}
 
 
 def look_of(feature: dict) -> str:
@@ -691,13 +704,13 @@ def blocks_water(feature: dict) -> bool:
 
 
 #: The surfaces water runs straight over, and freezes on in a thaw (V3.87).
-PAVED_SURFACES = ("flagstone", "pavers", "concrete")
+PAVED_SURFACES = ("flagstone", "pavers", "concrete", "asphalt")
 
 
 def is_paved(feature: dict) -> bool:
-    """A path or a patio of flagstone, pavers or concrete (its kind's own
-    surface when none was chosen): ground a downspout's water runs over
-    rather than into (V3.87)."""
+    """A path, a patio or a driveway of flagstone, pavers, concrete or asphalt
+    (its kind's own surface when none was chosen): ground a downspout's water
+    runs over rather than into (V3.87)."""
     k = kind_of(feature)
     if k is None or option(k, "surface") is None:
         return False
@@ -706,11 +719,21 @@ def is_paved(feature: dict) -> bool:
     return surface in PAVED_SURFACES
 
 
+#: What is laid to walk, sit or drive on, whatever it is made of: a plan keeps
+#: off it and a bed gives way to it (one list since V5.37, for four readers).
+LAID = ("path", "patio", "deck", "driveway")
+
 #: What a planted bed is seen against, and seen from (V3.88, F301,
 #: ``src/bed_composition.py``): a bed's edge along a building, a fence, a wall
 #: or a hedge is its back; along ground a person stands on, its front.
 BED_BACKDROPS = ("building", "fence", "wall", "hedge")
-BED_VIEWPOINTS = ("path", "patio", "deck", "lawn", "native_lawn")
+BED_VIEWPOINTS = LAID + ("lawn", "native_lawn")
+
+
+def is_laid(feature: dict) -> bool:
+    """Whether an area is laid to walk, sit or drive on (:data:`LAID`)."""
+    k = kind_of(feature)
+    return k is not None and k.key in LAID
 
 
 def bed_edge(feature: dict) -> str:
@@ -907,7 +930,8 @@ def drawn_props(key: str, **options) -> dict:
                 what, k.colours[0])
         return props
     fill, stroke, opacity, dash = k.colours
-    if GRAVEL == props.get({"mulch": "covered", "patio": "surface"}.get(key)):
+    if GRAVEL == props.get({"mulch": "covered", "patio": "surface",
+                            "driveway": "surface"}.get(key)):
         fill, stroke = GRAVEL_COLOURS
     props.update({
         "element_type": "custom_shape",

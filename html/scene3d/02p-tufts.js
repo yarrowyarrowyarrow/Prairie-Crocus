@@ -118,7 +118,7 @@ function tuftCards(tufts, of, terrain) {
 // clump comes to the next; `most` in a yard.
 const FEET = { tall: [0.035, 0.1], foot: [0.05, 0.16], stream: [0.05, 0.2], low: 0.09, cell: 0.05, most: 8000 };
 // What a mower's wheel goes along and its blade does not reach: grass stands there, and leans over the edge.
-const EDGED = /^(flagstone|pavers|concrete|gravel|deck)$/, EDGE_MOST = 2600;
+const EDGED = /^(flagstone|pavers|concrete|asphalt|gravel|deck)$/, EDGE_MOST = 2600;
 // Whether a yard has any: something of ours standing, a fence, a wall or bare ground, with a lawn drawn round it.
 const hasFeet = (sc) => (sc.surfaces || []).some((s) => s.kind === 'lawn') && ((sc.structures || []).length || sc.surfaces.some((s) => EDGED.test(s.kind) || s.shore_m > 0) || (sc.lines || []).some((l) => l.floor_m > 0) || (sc.lines || []).some((l) => l.kind === 'fence' || l.kind === 'wall') || sc.surfaces.some((s) => s.kind === 'bare') || treesByFoot(sc).length);
 // The trees with a trunk to mow round, [x, y, how far out its foot is]: as thick as its height makes it (03e-crowns.js), and it flares.

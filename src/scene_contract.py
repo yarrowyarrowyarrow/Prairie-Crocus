@@ -201,7 +201,8 @@ from typing import Callable, Optional
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
-from src import scene_memo, scene_parts, scene_structures, yard_kinds
+from src import scene_drives, scene_memo, scene_parts, scene_structures
+from src import yard_kinds
 from src.scene3d import first_summer, plant_3d_state
 
 SCENE_VERSION = 1
@@ -927,6 +928,8 @@ def build_scene(project: dict, *, year: int = 0,
     # And how its buildings stand: each part of a house at its own height, and
     # its doors (V5.36). Whoever goes by a whole outline reads ``buildings``.
     drawn = scene_parts.finish(buildings, project, proj, boundary_xy, site)
+    # Then how a driveway goes on to the road (V5.37).
+    scene_drives.add(site, drawn, plants, boundary_xy)
 
     # What the camera frames and where a neighbour stands (V3.43): decided
     # here, once, for the orbit, the stills and the walker alike.

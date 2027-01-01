@@ -34,6 +34,8 @@ const SNOW_SWEPT = {
   path:      { look: 'concrete', tint: [1.0, 0.95, 0.87], left: 0.36 },
   patio:     { look: 'concrete', left: 0.36 },
   concrete:  { look: 'concrete', left: 0.36 },
+  asphalt:   { look: 'asphalt', left: 0.4 },
+  gravel_drive: { look: 'gravel', left: 0.72 },             // ploughed, and packed (layAs)
   pavers:    { look: 'pavers', left: 0.38 },
   flagstone: { look: 'flagstone', left: 0.42 },
   sidewalk:  { look: 'sidewalk', left: 0.42 },
@@ -90,7 +92,7 @@ function _snowRing(ring) {
 // What is shovelled: the walks and drives of the yard, its doorsteps, and the street.
 function snowSwept(sc) {
   const out = [], add = (ring) => { if (ring && ring.length > 2) out.push(_snowRing(ring)); };
-  for (const s of sc.surfaces || []) if (SNOW_SWEPT[s.kind] && !(s.lift_m > 0)) add(s.ring);
+  for (const s of sc.surfaces || []) if (SNOW_SWEPT[layAs(s, sc.month)] && !(s.lift_m > 0)) add(s.ring);
   if (typeof doorSteps === 'function') doorSteps(sc).forEach(add);
   if (typeof shelterRooms === 'function') for (const ring of shelterRooms(sc)) { add(ring); out[out.length - 1].room = true; }       // none lies on a floor under a roof (02y-shelter.js)
   for (const [, ring] of streetLies(sc)) add(ring);           // 02u-street.js

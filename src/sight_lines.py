@@ -24,8 +24,9 @@ planting is seen from the path, low plants first. The base lets a low edge run
 up to the path, as path-edge guides plant it. Both numbers are the owner's to
 change; neither is a measurement.
 
-Only what a person drew counts: a path, patio, deck, lawn or native lawn
-(``yard_kinds.BED_VIEWPOINTS``). The street keeps its own band
+Only what a person drew counts: a path, patio, deck, driveway, lawn or native
+lawn (``yard_kinds.BED_VIEWPOINTS``; from a drive, whoever backs out sees over
+it too). The street keeps its own band
 (``street_band``), and the house in a back yard keeps V3.88's depth, since a
 window is a metre or more above the ground. Every viewpoint is kept out of
 (``exclusion``), so no plant stands on one.
@@ -49,7 +50,7 @@ BESIDE_M = 1.5
 BESIDE = "Beside the {}, low enough to see over"
 #: What each viewpoint is called in those words.
 NOUNS = {"path": "path", "patio": "patio", "deck": "deck", "lawn": "lawn",
-         "native_lawn": "lawn"}
+         "native_lawn": "lawn", "driveway": "driveway"}
 
 
 def tallest(distance_m: float) -> float:

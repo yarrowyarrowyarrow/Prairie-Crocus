@@ -15,6 +15,9 @@ no more than :data:`PORCH_M` deep and looks on the street; else a *room*.
 **A garage door** (tried over satellite pictures of eight Edmonton blocks, where
 the driveways can be seen), in this order:
 
+0. where a driveway that the person drew ends against a wall (V5.37, F581): it
+   is one of the few things here that somebody said. It is how a garage flush
+   with the front of its house has a door, and a house that was drawn by hand;
 1. none on a house with a garage of its own beside it or behind it;
 2. in a low part, the side away from the house that looks out on a street: on
    any street, for the *nearest* was wrong on corner lots. Where a lane runs
@@ -97,6 +100,11 @@ ENTRY_M, ENTRY_OUT_M = 4.2, (0.6, 3.0)
 #: before one where it is so far out from it.
 PATH_TO_WALL_M, BED_BEFORE_M = 1.5, (0.25, 0.8)
 
+#: A driveway comes to a wall where it ends this near it, metres, and is a car's
+#: width there; it runs out from it so much of that width at least, and past the
+#: wall's ends no farther than that: one that lies along a wall does not end there.
+DRIVE_TO_M, DRIVE_LEAST_M, DRIVE_OUT, DRIVE_PAST_M = 0.8, 2.2, 0.6, 1.0
+
 _OPP = {"u0": "u1", "u1": "u0", "v0": "v1", "v1": "v0"}
 
 
@@ -140,11 +148,13 @@ class Door(NamedTuple):
 class Garage(NamedTuple):
     """The garage of a house, or that is a building: its ``doors``; the low
     ``part`` it is, or ``None``; the ``way`` its wing stands out, toward the
-    street; and the ``walls`` of that wing, where no front door goes."""
+    street; and the ``walls`` of that wing, where no front door goes, unless it
+    is ``flush``: then the wall goes on beside it."""
     doors: tuple = ()
     part: Optional[int] = None
     way: Optional[tuple] = None
     walls: tuple = ()
+    flush: bool = False
 
 
 # ── walls, and what they look out on ─────────────────────────────────────────
@@ -406,9 +416,73 @@ def _lane_behind(wall: Wall, house: House, lanes) -> bool:
     return looks_on(behind, lanes, LANE_BEHIND_M) is not None
 
 
+def _driven(wall: Wall, drives, out: float = DRIVE_OUT) -> Optional[Wall]:
+    """The stretch of a wall that one of ``drives`` ends against, or ``None``;
+    ``out``: how much of its width it runs out from the wall at least."""
+    best, h = None, DRIVE_TO_M + 0.05
+    for ring in drives:
+        cuts = []                                    # of a line along the wall
+        for p, q in zip(ring, list(ring[1:]) + [ring[0]]):
+            (t0, off0), (t1, off1) = wall.along(*p), wall.along(*q)
+            if (off0 > h) != (off1 > h):
+                cuts.append(t0 + (t1 - t0) * (h - off0) / (off1 - off0))
+        cuts.sort()
+        for a, b in zip(cuts[::2], cuts[1::2]):
+            lo, hi = max(a, 0.0), min(b, wall.long)
+            if (hi - lo < DRIVE_LEAST_M or a < -DRIVE_PAST_M
+                    or b > wall.long + DRIVE_PAST_M):
+                continue
+            x, y = wall.at((lo + hi) / 2)
+            far = _hits(x + wall.nx * h, y + wall.ny * h, wall.nx, wall.ny,
+                        [list(ring) + [ring[0]]], 200.0) or 0.0
+            if far + h >= max(1.0, out * (hi - lo)) and (
+                    best is None or hi - lo > best[1] - best[0]):
+                best = (lo, hi)
+    if best is None:
+        return None
+    # A car's width each side of the middle, and the jambs; inside the wall.
+    wide = min(wall.long, max(GARAGE_M, best[1] - best[0] + 0.3))
+    a = min(max(0.0, (best[0] + best[1] - wide) / 2), wall.long - wide)
+    (ax, ay), (bx, by) = wall.at(a), wall.at(a + wide)
+    return wall._replace(ax=ax, ay=ay, bx=bx, by=by, long=wide)
+
+
+def _driven_to(house: House, houses: list, drives, placed: list,
+               pick: int) -> Optional[Garage]:
+    """The garage of a house by the driveway that ends against a wall of it."""
+    if not drives:
+        return None
+    # One that leads to a garage of the yard is that one's.
+    drives = [ring for ring in drives if not any(
+        _driven(w, [ring], 0.0) for other in houses
+        if other is not house and is_garage(other)
+        for w in _squared_walls(other.ring) or walls(other.ring))]
+    rows = []
+    for k, low in enumerate(house.lows):
+        rows += [(k, w, _driven(w, drives)) for s, w in _low_walls(low).items()
+                 if s in low["free"]]
+    rows += [(None, w, _driven(w, drives))
+             for ring in house.mains for w in walls(ring)]
+    rows = [row for row in rows if row[2] is not None]
+    if not rows:
+        return None
+    part, wall, on = max(rows, key=lambda r: (r[2].long, r[0] is not None))
+    if part is None:
+        return Garage(_garage_doors(None, on, house.top, pick, placed,
+                                    house.mains), None, (on.nx, on.ny), (on,),
+                      True)
+    low = house.lows[part]
+    return Garage(_garage_doors(part, on, low["eave_m"], pick, placed,
+                                (low["ring"],), TRIPLE_M), part,
+                  (on.nx, on.ny), (wall,))
+
+
 def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
-                    pick: int = 0) -> Garage:
+                    pick: int = 0, drives=()) -> Garage:
     """The garage that is built on to a house."""
+    said = _driven_to(house, houses, drives, placed, pick)
+    if said is not None:
+        return said
     if _has_garage(house, houses):
         return Garage()
     wings, rows = _wings(house.ring), []
@@ -463,10 +537,15 @@ def garage_of_house(house: House, houses: list, ways: Ways, placed: list,
 
 
 def garage_by_itself(house: House, ways: Ways, placed: list,
-                     pick: int = 0) -> Garage:
+                     pick: int = 0, drives=()) -> Garage:
     """A garage that stands by itself."""
     sides = [w for w in _squared_walls(house.ring) or walls(house.ring)
              if w.long >= GARAGE_M]
+    said = [on for on in (_driven(w, drives, 0.0) for w in sides) if on]
+    if said:
+        on = max(said, key=lambda w: w.long)
+        return Garage(_garage_doors(None, on, house.top, pick, placed,
+                                    (house.ring,)), None, (on.nx, on.ny), (on,))
     best = None
     for lines, reach in ((ways.lanes, LANE_M), (ways.streets, STREET_M)):
         seen = [(looks_on(w, lines, reach, (0.0,)), -w.long, w) for w in sides]
@@ -561,9 +640,12 @@ def _front(house: House, garage: Garage, used: tuple, ways: Ways,
     mine = [w.at(w.long / 2) for w in garage.walls[:1]]
     best = None
     for wall in sides:
-        if any(_same(wall, w) for w in garage.walls):
+        free = stretches(wall, closed)
+        if garage.flush:
+            free = _beside(wall, free, garage.doors)
+        elif any(_same(wall, w) for w in garage.walls):
             continue
-        free = _unplanted(wall, stretches(wall, closed), beds)
+        free = _unplanted(wall, free, beds)
         # One that looks at the house's own garage is seen from no street, and
         # is taken only where there is none that is.
         for seen, spans in ((1, _in_sight(wall, free, (
@@ -579,6 +661,18 @@ def _front(house: House, garage: Garage, used: tuple, ways: Ways,
         return None
     _rank, wall, t = best
     return Door("front", None, *wall.at(t), wall.nx, wall.ny, FRONT_W, FRONT_H)
+
+
+def _beside(wall: Wall, spans: list, doors) -> list:
+    """What of ``spans`` of a wall is beside the garage's ``doors`` in it."""
+    for door in doors:
+        t, off = wall.along(door.x, door.y)
+        if abs(off) > 0.6 or wall.nx * door.nx + wall.ny * door.ny < _SAME_WAY:
+            continue
+        lo, hi = t - door.width / 2 - 0.3, t + door.width / 2 + 0.3
+        spans = [(a, b) for s, e in spans
+                 for a, b in ((s, min(e, lo)), (max(s, hi), e)) if b > a]
+    return spans
 
 
 def _in_sight(wall: Wall, spans: list, rings) -> list:

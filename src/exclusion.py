@@ -370,7 +370,7 @@ def ways_past(boundary, features) -> list:
             continue
         if yard_kinds.is_building_footprint(f.get("properties") or {}):
             built.append((ring, f))
-        elif getattr(yard_kinds.kind_of(f), "cue", "") == "path":
+        elif yard_kinds.is_laid(f):
             walks.append(ring)
     if len(pts) < 3 or not built:
         return []
@@ -460,10 +460,9 @@ def beds_on(features, gardens=()):
     def on(f, ring) -> list:
         if (f.get("properties") or {}).get("element_type") == WAY:
             return beds                     # a bed drawn there is planted
-        cue = getattr(yard_kinds.kind_of(f), "cue", "")
-        if cue == "lawn":
+        if getattr(yard_kinds.kind_of(f), "cue", "") == "lawn":
             return [b for b in beds if not _lies_in(ring, b)]
-        return raised if cue == "path" else []
+        return raised if yard_kinds.is_laid(f) else []
     return on
 
 

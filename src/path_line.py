@@ -1,5 +1,5 @@
 """
-path_line.py — a path drawn as a line at a width (V3.82, F291).
+path_line.py — a path, or a driveway, drawn as a line at a width (V3.82, F291).
 
 Design principle P2 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -18,7 +18,8 @@ edited as a line later. Storing it as a line kind instead would have meant
 teaching every area reader about lines, for nothing a person sees (the V3.77
 plan). Joins are mitred and the ends square; a corner sharper than the mitre
 limit is bevelled, and a path that crosses itself is refused, as an outline is
-(``outline_check``).
+(``outline_check``). A driveway is drawn the same way since V5.37 (F581): a click
+at the garage and one at the street, and it is as wide as one usually is.
 
 The geometry is Qt-free plain cosLat arithmetic, as the map's.
 """
@@ -33,11 +34,17 @@ from src import yard_kinds
 from src.projection import M_PER_DEG_LAT
 
 #: A path's width when drawn as a line, metres: ``SHAPE_SIZE_M``'s path.
-WIDTH_M = 1.0
+WIDTH_M = yard_kinds.SHAPE_SIZE_M["path"][1]
 #: A mitred corner longer than this many half-widths is bevelled instead, or a
 #: sharp turn would throw a spike far past the path.
 MITRE_LIMIT = 3.0
 _M_PER_DEG = M_PER_DEG_LAT
+
+
+def width_of(key: str) -> float:
+    """How wide a ``key`` drawn as a line starts out (m), the person's to
+    change."""
+    return yard_kinds.SHAPE_SIZE_M.get(key, (0.0, WIDTH_M))[1]
 
 
 def _dedupe(points: list) -> list:
@@ -102,15 +109,21 @@ def crosses_itself(ring: list) -> bool:
     return _crosses([[p[1], p[0]] for p in ring[:-1]])
 
 
+def _kind(config: dict):
+    return yard_kinds.BY_KEY.get(config.get("kind") or "",
+                                 yard_kinds.BY_KEY["path"])
+
+
 def feature(points: list, config: dict) -> Optional[dict]:
     """A path area for the line ``points`` with the Yard tab's ``config`` (its
-    surface, how deep it is laid and its width), or ``None`` when it has no
-    outline or crosses itself."""
-    width = float(config.get("width_m") or WIDTH_M)
+    surface, how deep it is laid and its width), or a driveway's where its
+    ``kind`` is one; ``None`` when it has no outline or crosses itself."""
+    key = _kind(config).key
+    width = float(config.get("width_m") or width_of(key))
     ring = strip(points, width)
     if ring is None or crosses_itself(ring):
         return None
-    props = yard_kinds.drawn_props("path", surface=config.get("surface"),
+    props = yard_kinds.drawn_props(key, surface=config.get("surface"),
                                    depth_cm=config.get("depth_cm"))
     props.update({"shape_id": f"shape_{uuid.uuid4().hex[:12]}",
                   "label": config.get("label") or "",
@@ -129,18 +142,18 @@ def store(main, points: list) -> bool:
     drawn again from the design either way, so the line the tool left gives
     way to the path, or goes."""
     cfg = dict(getattr(main, "_hedge_config", None) or {})
-    f = feature(points, cfg)
+    f, words = feature(points, cfg), _kind(cfg).words
     if f is not None:
         main._project.setdefault("features", []).append(f)
         main._mark_modified()
         from src.loose_ground import words_for           # V5.22, F534
         price = words_for(f)
-        words = (f"Path drawn: {f['properties']['area_m2']:.1f} m², "
+        words = (f"{words} drawn: {f['properties']['area_m2']:.1f} m², "
                  f"{f['properties']['width_m']:g} m wide"
                  + (f". {price}" if price else ""))
     else:
-        words = ("A path that crosses itself is not kept: draw it again "
-                 "without crossing")
+        words = (f"A {words.lower()} that crosses itself is not kept: draw it "
+                 "again without crossing")
     persistence = getattr(main, "_persistence", None)
     if persistence is not None:
         persistence.render_project_to_map()

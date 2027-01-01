@@ -38,7 +38,13 @@ from src.plan_bar import BUTTON
 DELAY_MS = 400
 
 _MAIN = BUTTON + ("QPushButton { background: #2e7d32; font-weight: bold; }")
-_HINT = "Untick any that cover a driveway or a gate."
+#: What the beds may lie on, for nobody has drawn it: (the words, where to draw
+#: it). The first until a driveway is drawn.
+_HINTS = (("Untick any that cover a driveway or a gate.",
+           "Or draw it (Placement, Yard, Driveway) and the beds go round it."),
+          ("Untick any that cover a gate.",
+           "Or draw the way in (Placement, Yard, Path) and the beds go round "
+           "it."))
 
 
 class BedBar(QFrame):
@@ -81,9 +87,7 @@ class BedBar(QFrame):
         self._ticks = QHBoxLayout()
         self.ticks: list = []
         row.addLayout(self._ticks)
-        self.hint = QLabel(_HINT)
-        self.hint.setToolTip("Or draw it (Placement, Yard, Path) and the "
-                             "beds go round it.")
+        self.hint = QLabel("")
         # Beside the buttons where there is room, else on lines of its own
         # width: at 150% on a small laptop the map's column is some 590 px,
         # and the strip would have run off it, *Bigger* first.
@@ -128,6 +132,9 @@ class BedBar(QFrame):
         for box, on in zip(self.ticks, preview.on):
             box.setChecked(on)
             box.setEnabled(not busy)
+        words, tip = _HINTS[bool(preview.drive)]
+        self.hint.setText(words)
+        self.hint.setToolTip(tip)
         self.hint.setVisible(bool(preview.beds) and not busy)
         for text, can in (("Plant these", any(preview.on)),
                           ("Other beds", preview.can_differ()),

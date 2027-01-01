@@ -149,8 +149,9 @@ def _flat(ring) -> tuple:
 
 
 def _ground(buildings: list, project: dict, proj) -> tuple:
-    """``(paths, beds)`` of the design that come near a house of its own: a door
-    is where a path comes, and never behind a bed (or a pond)."""
+    """``(paths, beds, drives)`` of the design that come near a house of its own:
+    a door is where a path comes, and never behind a bed (or a pond); a garage's
+    where a driveway ends."""
     from src.scene_site import _flat_areas
     boxes = []
     for bld in buildings:
@@ -158,10 +159,11 @@ def _ground(buildings: list, project: dict, proj) -> tuple:
             xs, ys = [p[0] for p in bld["ring"]], [p[1] for p in bld["ring"]]
             boxes.append((min(xs) - PATH_NEAR_M, min(ys) - PATH_NEAR_M,
                           max(xs) + PATH_NEAR_M, max(ys) + PATH_NEAR_M))
-    paths, beds = [], []
+    paths, beds, drives = [], [], []
     for f, ring in _flat_areas(project, proj) if boxes else ():
         kind = yard_kinds.kind_of(f)
         into = None if kind is None else paths if kind.key == "path" else (
+            drives if kind.key == "driveway" else
             beds if kind.planting == yard_kinds.FILL
             or kind.ground == yard_kinds.WET else None)
         # Its box, and not its corners: a path may pass with none of them near.
@@ -170,7 +172,7 @@ def _ground(buildings: list, project: dict, proj) -> tuple:
                 min(xs) <= x1 and max(xs) >= x0 and min(ys) <= y1
                 and max(ys) >= y0 for x0, y0, x1, y1 in boxes):
             into.append(_flat(ring))
-    return tuple(paths), tuple(beds)
+    return tuple(paths), tuple(beds), tuple(drives)
 
 
 def _ways(project: dict, proj, boundary_xy, site: dict) -> house_doors.Ways:
@@ -213,7 +215,7 @@ def _behind(ring: list, front: tuple) -> tuple:
 
 @lru_cache(maxsize=16)
 def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
-           paths: tuple, beds: tuple) -> tuple:
+           paths: tuple, beds: tuple, drives: tuple = ()) -> tuple:
     """For each of ``rows`` the records it is drawn as: what of each differs
     from the building's own, or nothing where that is drawn as it is."""
     from src.scene_site import roof_for
@@ -238,20 +240,22 @@ def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
     stand = [h for h in houses if h is not None]
     return tuple(() if house is None else
                  _records(house, roof, stand, ways, list(placed), paths, beds,
-                          bool(row[6]))
+                          drives, bool(row[6]))
                  for row, house, roof in zip(rows, houses, roofs))
 
 
 def _records(house, roofs: list, houses: list, ways, placed: list,
-             paths: tuple, beds: tuple, roofless: bool) -> tuple:
+             paths: tuple, beds: tuple, drives: tuple, roofless: bool) -> tuple:
     """A building's records, or none where it is drawn as it is. ``roofless``:
     low parts were told of it, so ``scene_site.add_roofs`` left it to this."""
     pick = int(round(abs(signed_area(house.ring)) * 10))
     garage, used, front = house_doors.Garage(), (), None
     if house_doors.is_garage(house):
-        garage = house_doors.garage_by_itself(house, ways, placed, pick)
+        garage = house_doors.garage_by_itself(
+            house, ways, placed, pick, drives if house.own else ())
     elif house_doors.is_house(house):
-        garage = house_doors.garage_of_house(house, houses, ways, placed, pick)
+        garage = house_doors.garage_of_house(
+            house, houses, ways, placed, pick, drives if house.own else ())
         used = house_doors.uses(house, garage, ways, placed)
         front = house_doors.front_door(
             house, garage, used, ways, placed, paths if house.own else (),

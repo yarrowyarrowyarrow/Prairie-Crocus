@@ -38,8 +38,9 @@ from src.yard_rows import YardTree, words_of
 PLACE_AS = (("outline", "Outline"), ("rectangle", "Rectangle"),
             ("circle", "Circle"))
 
-#: The areas that can also be drawn as a line along their middle (V3.82, F291).
-PLACE_AS_LINE = ("path",)
+#: The areas that can also be drawn as a line along their middle (V3.82, F291;
+#: a driveway since V5.37).
+PLACE_AS_LINE = ("path", "driveway")
 
 #: The list round its rows, which ``yard_rows`` paints: every one highlights the
 #: same way, hovered or chosen (V3.75, the owner: "only every 2nd item
@@ -481,14 +482,15 @@ class YardPalette(QWidget):
             place.addItem("A line, along its middle", "line")
         place.setAccessibleName("Place it as")
         length, width = self._first_size(kind)
-        from src.path_line import WIDTH_M
+        from src.path_line import width_of
         self._shape = {"place": place,
                        "length": self._metres("Length", length),
                        "width": self._metres("Width", width),
                        "across": self._metres("Across",
                                               yk.SHAPE_ACROSS_M.get(kind.key,
                                                                     3.0)),
-                       "line_width": self._metres("Path width", WIDTH_M)}
+                       "line_width": self._metres(f"{kind.words} width",
+                                                  width_of(kind.key))}
         self._form.addRow("Place it as:", place)
         for key in ("length", "width", "across", "line_width"):
             box = self._shape[key]
@@ -741,10 +743,11 @@ class YardPalette(QWidget):
         return props
 
     def path_line(self, payload: dict) -> dict:
-        """What the line tool is handed for a path drawn along its middle:
-        the line's look while it is drawn and, for ``path_line.store``, the
-        surface, how deep it is laid and the width (V3.82, F291)."""
-        return {"style": "path", "kind": "path", "path_line": True,
+        """What the line tool is handed for a path or a driveway drawn along
+        its middle: the line's look while it is drawn and, for
+        ``path_line.store``, the surface, how deep it is laid and the width
+        (V3.82, F291)."""
+        return {"style": "path", "kind": payload["kind"], "path_line": True,
                 "surface": payload.get("surface"),
                 "depth_cm": payload.get("depth_cm"),
                 "color": payload.get("stroke_color") or "#5d4037",

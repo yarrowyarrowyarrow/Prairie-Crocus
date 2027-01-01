@@ -174,6 +174,8 @@ function siteSquare(kind, month) {
   return !own ? null : _siteAsleep(SURFACE_LOOK[kind] || SURFACE_LOOK.custom, ground) && own.asleep || own.of;
 }
 
+// What a surface is laid as: its kind, where there is a look for it; and a drive of gravel in winter as what was ploughed (V5.37).
+function layAs(s, month) { return s.driven && s.kind === 'gravel' && _winter(month) ? 'gravel_drive' : SURFACE_LOOK[s.kind] ? s.kind : 'custom'; }
 // `raised`: a raised bed's soil, which stands over what is behind it and hides
 // that like any solid thing.
 function siteMat(kind, month, raised) {
@@ -259,7 +261,7 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
     : soft ? softSurface(ring, terrain, up, look.tile, wide)
       : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile));      // V5.12: down a dip, over a mound
   const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
-  if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun);
+  if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun); else if (mat.defines && mat.defines.GD_RUN) slabRun(mesh.geometry, ring);
   mesh.name = name;
   mesh.receiveShadow = true;
   // Of two of a rank, the one drawn on the map last lies over the other.
@@ -429,7 +431,7 @@ function* siteSteps(group, sc) {
   if (typeof buildWater === 'function') buildWater(sc);                        // V4.83
   if (sc.street) yield* streetSteps(group, sc);                // 02u-street.js (V5.13)
   for (const s of sc.surfaces || []) {
-    const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom';       // whole stones, on grit (V5.12, 02t-laid.js)
+    const flags = typeof flagsLie === 'function' && flagsLie(s, m), kind = flags ? 'flag_bed' : layAs(s, m);       // whole stones, on grit (V5.12, 02t-laid.js)
     if (buried(sc, s)) continue;                                  // a wild landscape's floors and its water (V5.14)
     let mat = siteMat(kind, m, s.lift_m > 0);
     if (kind === 'custom' && !_winter(m)) {
@@ -442,7 +444,7 @@ function* siteSteps(group, sc) {
     // (src/scene_seams.py) lies on the ground as they do: on the level between two heaps, the grass of outside the yard
     // stood through it, a pale patch with a hard edge (V5.32, F564).
     const lawn = s.base && s.kind === 'lawn';
-    const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : lawn);
+    const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + (s.driven ? kind : s.kind), s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : lawn);
     if (lawn && mesh) group.userData.lawn = mesh.renderOrder;                       // (a swale in it is painted next, 02n-lie.js)
     if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
     yield;

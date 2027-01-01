@@ -21,7 +21,8 @@
 //     One picture of the yard from above says how much (`groundShade`).
 //
 // And two things at an edge: grass hangs over a bed's (`buildFringe`), and a
-// road has a gutter, a sidewalk its joints (the `run` of a street).
+// road has a gutter, a sidewalk its joints (the `run` of a street). A slab of
+// concrete has its own, along its own sides (`slabRun`, V5.37).
 //
 // Stylised detail and winter keep the painted look (02c-site.js).
 
@@ -42,6 +43,7 @@ const GROUND_LOOK = {
   seeded:      { of: 'lawn_asleep', tint: [1.0, 0.86, 0.76], vary: [0.1, 0.16, 0.2], shine: 0.02, glow: 0 },
   // What else is laid or left in a yard, of the same few squares and four more.
   concrete:    { of: 'sidewalk', vary: [0.05, 0.1, 0.04], shine: 0.02, glow: 0, run: 3 },
+  asphalt:     { of: 'road', vary: [0.05, 0.16, 0], shine: 0.05, glow: 0 },      // a driveway's: a street's stuff, and none of its marks (V5.37)
   flagstone:   { of: 'flagstone', vary: [0.04, 0.1, 0.06], shine: 0.03, glow: 0 },
   pavers:      { of: 'pavers', vary: [0.07, 0.2, 0.08], shine: 0.02, glow: 0 },
   deck:        { of: 'deck', vary: [0.04, 0.12, 0.05], shine: 0.03, glow: 0, sunk: 0.2 },      // a gap is narrower than one step of the eye's way down: straight, by its colour (V5.12)
@@ -92,7 +94,7 @@ function _gdTurf() {
 // ── the shader ──────────────────────────────────────────────────────────────
 
 const _GD_VERT = `varying vec3 vGdW;
-#if defined( GD_RUN ) && GD_RUN < 3
+#ifdef GD_RUN
 attribute vec3 aRun; varying vec3 vGdRun;
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
@@ -119,8 +121,8 @@ uniform vec2 uGdLow;
 #ifdef GD_PAST
 uniform vec3 uGdPast; uniform vec2 uGdPastR;      // what stands on it stands so far, [from, to] metres: past that the ground is as light as that was
 #endif
-#if defined( GD_RUN ) && GD_RUN < 3
-varying vec3 vGdRun;                             // metres along the street, metres from its middle, half its width
+#ifdef GD_RUN
+varying vec3 vGdRun;                             // metres along the street, metres from its middle, half its width (of a slab poured in place: slabRun)
 float gdHash( float n ) { return fract( sin( n * 91.3458 ) * 47453.5453 ); }
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
@@ -459,8 +461,9 @@ if ( vGdRun.z > 2.6 ) {
 gdColour.rgb *= 0.93 + 0.15 * gdHash( gdSlab ) + 0.05 * ( gdWideB.r - 0.5 );
 gdColour.rgb *= 1.0 - 0.62 * ( 1.0 - smoothstep( 0.004, 0.006 + gdW, gdJoint ) ) * min( 1.0, 0.012 / gdW );
 gdColour.rgb *= 1.0 - 0.1 * smoothstep( 0.06, 0.0, gdJoint ) - 0.12 * smoothstep( 0.09, 0.0, gdRim );`,
-  // A slab poured in place: tooled both ways, a metre and a half apart.
-  3: `vec2 gdSlabs = gdM / 1.5, gdWs = max( fwidth( gdM ), vec2( 0.0008 ) ), gdJoints = abs( fract( gdSlabs + 0.5 ) - 0.5 ) * 1.5;
+  // A slab poured in place: tooled both ways, along its own sides (slabRun). Until V5.37 they went north and east,
+  // a metre and a half apart, and over any patio that stood askew they ran slantwise.
+  3: `float gdEach = vGdRun.z; vec2 gdSlabs = vGdRun.xy, gdWs = max( fwidth( gdSlabs ) * gdEach, vec2( 0.0008 ) ), gdJoints = abs( fract( gdSlabs + 0.5 ) - 0.5 ) * gdEach;
 gdColour.rgb *= 0.96 + 0.08 * fract( sin( dot( floor( gdSlabs ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
 vec2 gdCuts = ( 1.0 - smoothstep( vec2( 0.004 ), 0.006 + gdWs, gdJoints ) ) * min( vec2( 1.0 ), 0.012 / gdWs );
 gdColour.rgb *= 1.0 - 0.6 * max( gdCuts.x, gdCuts.y );`,
@@ -490,7 +493,7 @@ function groundLit(mat, made, look, run, edge) {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage || look.haze ? _STAGE_U : {});
     shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
-#if defined( GD_RUN ) && GD_RUN < 3
+#ifdef GD_RUN
 vGdRun = aRun;
 #endif
 #if defined( GD_EDGE ) || defined( GD_PLACED )
@@ -631,6 +634,33 @@ function groundRun(geo, ring, from) {
   return len;
 }
 
+// How concrete is tooled: across its narrow side in two, or in more where a slab
+// would be wider than `most`; not at all where one would be less than `least`; and
+// along it in slabs about as long as they are wide.
+const SLAB_M = { least: 1.1, most: 3.0 };
+// [how many slabs, along its longest side and across, how long one is]. `own`: the
+// ring in metres along that side and across it, from one corner of its box.
+function slabsOf(ring) {
+  let ux = 1, uy = 0, most = 0;
+  ring.forEach(([ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay); if (l > most) { most = l; ux = (bx - ax) / l; uy = (by - ay) / l; } });
+  const s = ring.map(([x, y]) => x * ux + y * uy), c = ring.map(([x, y]) => y * ux - x * uy), s0 = Math.min(...s), c0 = Math.min(...c);
+  const long = Math.max(0.01, Math.max(...s) - s0), wide = Math.max(0.01, Math.max(...c) - c0), in_ = (by, m) => Math.max(1, Math.round(by / m));
+  const across = Math.min(long, wide) < 2 * SLAB_M.least ? 1 : Math.max(2, Math.ceil(Math.min(long, wide) / SLAB_M.most - 0.05)), each = Math.min(long, wide) / across;
+  const n = long >= wide ? [in_(long, each), across] : [across, in_(wide, each)];
+  return { ux, uy, s0, c0, n, pitch: [long / n[0], wide / n[1]] };
+}
+// Where each corner of it lies in its slabs, on the mesh as `aRun`: slabs along, slabs across, and how long one is.
+// (Counted from a number of its own, for each slab is a little paler or darker than the next, and no two drives alike.)
+function slabRun(geo, ring) {
+  const { ux, uy, s0, c0, pitch } = slabsOf(ring), pos = geo.attributes.position, run = new Float32Array(pos.count * 3);
+  const from = Math.abs(Math.floor(ring[0][0] * 7 + ring[0][1] * 13)) % 97;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = -pos.getZ(i);
+    run[i * 3] = from + (x * ux + y * uy - s0) / pitch[0]; run[i * 3 + 1] = (y * ux - x * uy - c0) / pitch[1]; run[i * 3 + 2] = (pitch[0] + pitch[1]) / 2;
+  }
+  geo.setAttribute('aRun', new THREE.BufferAttribute(run, 3));
+}
+
 // ── stones let into a lawn ──────────────────────────────────────────────────
 
 // Where whole stones lie in a ring, [x, y, how large, which way] each: none over
@@ -742,7 +772,7 @@ function buildFringe(group, sc) {
 }
 // Where a spade went down along a lawn there is a step, a hand wide, that little light gets into: how dark, by what lies
 // on its far side (V5.12; a bed lay in the lawn like a carpet).
-const CUT = { wide: 0.085, dark: { bed: 0.62, mulch: 0.6, rain_garden: 0.45, rock: 0.45, gravel: 0.42, wood_chips: 0.55, flagstone: 0.3, pavers: 0.34, concrete: 0.34 }, row: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.085, 0]],
+const CUT = { wide: 0.085, dark: { bed: 0.62, mulch: 0.6, rain_garden: 0.45, rock: 0.45, gravel: 0.42, wood_chips: 0.55, flagstone: 0.3, pavers: 0.34, concrete: 0.34, asphalt: 0.34 }, row: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.085, 0]],
   // What was dug is damp along its edge, a foot in, and dry on its crown; and nobody holds a spade to a line.
   dug: /^(bed|mulch|rain_garden)$/, damp: [[-0.012, 0], [0.004, 1], [0.022, 0.85], [0.08, 0.42], [0.2, 0.2], [0.42, 0]] };
 function cutMat() { return SITE_MATS.cut || (SITE_MATS.cut = new THREE.MeshBasicMaterial(Object.assign({ color: 0x0c0805, vertexColors: true }, _gdBlend(), _sitePulled()))); }

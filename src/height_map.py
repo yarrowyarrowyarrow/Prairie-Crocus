@@ -114,7 +114,7 @@ def _look(f: dict) -> Optional[str]:
         return "building"
     kind = yard_kinds.kind_of(f)
     key = kind.key if kind is not None else ""
-    if key in ("path", "patio", "deck"):
+    if yard_kinds.is_laid(f):
         return "path"
     if key in ("lawn", "native_lawn"):
         return "lawn"

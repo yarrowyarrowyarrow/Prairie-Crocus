@@ -29,7 +29,7 @@ function groundWants(sc) {
   if (snow) want('snow');
   for (const s of surfaces) {
     const flags = typeof flagsLie === 'function' && flagsLie(s, m); if (s.kind === 'pavers' && !snow) want('course');       // V5.12, 02t-laid.js
-    lies(flags ? 'flag_bed' : SURFACE_LOOK[s.kind] ? s.kind : 'custom');
+    lies(flags ? 'flag_bed' : layAs(s, m));
     if (s.shore_m) lies('shore');
     if (s.floor) lies('rain_floor');
     if (s.edge === 'boards') want('boards');
@@ -86,7 +86,7 @@ function yardMaterials(sc) {
   const m = sc.month || 6, snow = seasonSnow(m), had = new Set(Object.keys(SITE_MATS)), lines = (sc.lines || []).map((l) => l.kind);
   _gdStandIn = _agNothing || (_agNothing = new THREE.DataTexture(new Uint8Array(4), 1, 1));
   try {
-    for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [SURFACE_LOOK[s.kind] ? s.kind : 'custom', s.shore_m && 'shore', s.floor && 'rain_floor']),
+    for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [layAs(s, m), s.shore_m && 'shore', s.floor && 'rain_floor']),
       ...(sc.street ? ['road', 'sidewalk'] : []), ...(!snow && firesOnLawn(sc).length ? ['scorch', 'dead_grass'] : [])])) if (kind) siteMat(kind, m);
     siteOpenGround(sc);
     { const open = openGround(sc); if (open && TUFTS[open]) uprightMat(tuftsOf(open, m), open, wildTone(open, m), false); if (typeof horizonMats === 'function') horizonMats(sc); }

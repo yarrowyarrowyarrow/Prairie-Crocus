@@ -40,6 +40,7 @@ from typing import Callable, NamedTuple, Optional
 
 from src import hollow
 from src.geometry import in_ring, ring_box, ring_within, signed_area
+from src.yard_kinds import LAID
 
 #: Two drawn pieces of one name are one place when they are this near (m).
 TOUCH_M = 1.5
@@ -58,7 +59,7 @@ ELSEWHERE, THE_YARD = "Elsewhere in the yard", "The yard"
 #: two flowers a hand's width outside one had a drawing of the whole yard (m).
 BESIDE_M = 0.6
 #: The drawn kinds plants are not *in*: a tree on the lawn is in the yard.
-_NOT_BEDS = ("lawn", "path", "patio", "deck", "building")
+_NOT_BEDS = ("lawn", "building") + LAID
 
 # ── How large a number is on the paper (mm): 9-point type ───────────────────
 #: One figure's width, and a number's height, with the air round it.
