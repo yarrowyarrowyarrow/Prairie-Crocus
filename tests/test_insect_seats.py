@@ -270,9 +270,9 @@ blows(2.5); out.blown = at().map(([p, s], k) => (wildlifeCritters[k].goes.at ===
 blows(amp);
 
 // Somebody goes up to one that sits on a plant made by hand: the plant is drawn whole from there, and it sits on that one.
-{ const k = wildlifeCritters.findIndex((c) => c.goes.at === 'sit' && !c.goes.hovers && c.goes.seat && !c.goes.seat.host && c.goes.left > 1), c = wildlifeCritters[k], old = c.goes.seat, p = c.obj.position.clone();
+{ const k = wildlifeCritters.findIndex((c) => c.goes.at === 'sit' && !c.goes.hovers && c.goes.seat && !c.goes.seat.host && c.goes.left > 1), c = wildlifeCritters[k], old = c.goes.seat, p = c.obj.position.clone(), L = c.goes.L;
   camera.position.set(p.x + 0.3, p.y + 0.15, p.z + 0.3); camera.lookAt(p); camera.updateMatrixWorld(); handNearNow(); const gone = !old.stands();
-  for (const s of S) { s.step = 0; s.turn = 0; } step(1, look); const sat = c.goes.seat; step(30, look); out.near = { gone, same: c.goes.seat === old, step: S[k].step, off: p.distanceTo(c.obj.position), stands: !!(sat && sat.stands()), at: c.goes.at }; }
+  for (const s of S) { s.step = 0; s.turn = 0; } step(1, look); const sat = c.goes.seat; step(30, look); const now = c.goes.seat; out.near = { long: [L, c.goes.L], feet: now && c.goes.at === 'sit' ? seatNow(now, Q).distanceTo(c.obj.position) / c.goes.L : null, gone, same: c.goes.seat === old, step: S[k].step, off: p.distanceTo(c.obj.position), stands: !!(sat && sat.stands()), at: c.goes.at }; }
 // And for a picture all of them are somewhere at once.
 permaSetWildlife(LIST, null); _SEATS_KEPT.clear(); insectsNow(); out.still = wildlifeCritters.map((c) => [c.goes.at, c.obj.visible]);
 out.names = LIST.map((l) => l.name); return out;
@@ -322,7 +322,7 @@ class TestTheirRounds(unittest.TestCase):
         for n, ((kind, app, size), row) in enumerate(zip(who, rows)):
             two = placed[2 * row:2 * row + 2]
             route = [[p["x"], p["y"], round(min(p["height_m"], 1.6) * 0.9, 2)] for p in two]
-            animals.append({"kind": kind, "app": app, "size": {"m": size, "true_m": size / 3, "axis": "z", "boost": 3}, "name": f"{n} {kind}", "on": two[0]["common_name"],
+            animals.append({"kind": kind, "app": app, "size": {"m": size, "true_m": size / 3, "near_m": size / 3, "axis": "z", "boost": 3}, "name": f"{n} {kind}", "on": two[0]["common_name"],
                             "on_id": two[0]["plant_id"], "rel": _ROWS[row][1], "seed": 1000 + 77 * n, "x": route[0][0], "y": route[0][1], "h": route[0][2], "route": route,
                             "stops": [{"id": p["plant_id"], "name": p["common_name"], "rel": _ROWS[row][1]} for p in two]})
         scene["animals"] = animals
@@ -423,6 +423,11 @@ class TestTheirRounds(unittest.TestCase):
         self.assertFalse(near["same"])
         self.assertTrue(near["stands"])
         self.assertLess(near["step"], 0.02, "it jumped")
+        # … and the insect is as large as it is from there, its feet where they were (V5.31).
+        afar, here = near["long"]
+        self.assertAlmostEqual(here, afar / 3, places=6)
+        self.assertEqual(near["at"], "sit")
+        self.assertLess(near["feet"], 0.15, "of its own length from its seat")
 
     def test_they_are_there_from_the_start(self):
         """In the first frame, and in a picture that waits for nobody."""

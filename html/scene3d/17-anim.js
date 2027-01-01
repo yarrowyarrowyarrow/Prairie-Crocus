@@ -163,6 +163,7 @@ function animatePull(hit, done) {
 // makes a collection worth having.
 function animateCatch(critter, done) {
   if (!critter) { if (done) done(); return; }
+  critter.userData.caught = true;        // its scale is this movement's until it is over (critterSeenFrom, 07-wildlife.js)
 
   // V2.46: when he is actually holding one, HE swings it — the hoop in his hand
   // sweeps through the creature and there is no second hoop flying in from the
@@ -175,7 +176,7 @@ function animateCatch(critter, done) {
       // Taken as the hoop arrives, at the same fraction of the swing as below.
       const c = Math.max(0, (k - 0.45) / 0.55);
       critter.scale.set(s0.x * (1 - c), s0.y * (1 - c), s0.z * (1 - c));
-    }, () => { critter.scale.copy(s0); if (done) done(); });
+    }, () => { critter.scale.copy(s0); critter.userData.caught = false; if (done) done(); });
     return;
   }
 
@@ -208,7 +209,7 @@ function animateCatch(critter, done) {
     // Put the creature back. It was caught, looked at and released — which is
     // both the honest field practice and the only option that does not make a
     // learning tool teach children to remove pollinators from a habitat (P11).
-    critter.scale.copy(s0);
+    critter.scale.copy(s0); critter.userData.caught = false;
     if (done) done();
   });
 }

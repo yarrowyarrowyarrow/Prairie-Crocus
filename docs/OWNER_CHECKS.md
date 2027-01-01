@@ -976,7 +976,7 @@ Preview… → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk.
   - Wrong if: it is still a black hole, or it is as bright as soil in the open.
   - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
 
-### The insects (V5.30)
+### The insects (V5.30 and V5.31)
 
 Every insect has the body, the colours and the length of its own genus since V5.30, and sits on what it visits. Compare with
 [twelve of them before and now](plans/V5.30/before-and-now.jpg), [one of every body](plans/V5.30/every-body.jpg) and
@@ -986,6 +986,14 @@ Every insect has the body, the colours and the length of its own genus since V5.
   - Should see: the picture going to the animal in about a second, and along with it after that, from a side you can see it from. It sits on a flower with its feet on it, leans and sways as the flower does, and after some seconds flies to another. A butterfly shuts its wings over its back or opens and closes them slowly; a bee and a wasp lay theirs back along the body. In the air all of them beat.
   - Wrong if: one hangs beside its flower or under a leaf, stands in the petals up to its middle, slides about as the flower sways, or jumps from one place to another; or you come to it and see only leaves for more than a few seconds; or the wheel takes you away from it. Write which animal, on which plant.
   - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) (F173, F568)
+- [ ] **V5.31: Example yard → 3D window → 🌼 In this garden → Animals → click *Tricoloured Bumble Bee* → when the picture has settled, roll the wheel slowly away from it until the whole bed is in the picture, and slowly back again.**
+  - Should see: beside you a bee as large as a bee, standing on its flower. As you draw back it grows to a little over twice that, smoothly, so that you can still find it from two or three metres off. Put the pointer on it near and far: its name says *15 mm, shown life size*, and then how many times life size it is shown.
+  - Wrong if: it swells or shrinks in a jump, its feet leave the flower, the flower or the bee is cut open when you are close, the picture stops short of it, or you can no longer find it from two metres off. Compare with [two bees from five distances](plans/V5.31/before-and-now.jpg).
+  - From: [V5.31](plans/V5.31-life-size-up-close.md) (F571)
+- [ ] **V5.31: stay beside that bee until it flies to another plant.**
+  - Should see: the picture draws back a little as it takes off, goes along with it, and comes near again when it has settled.
+  - Wrong if: you lose it, or the movement makes you queasy: say so, for it can be slower.
+  - From: [V5.31](plans/V5.31-life-size-up-close.md) (F571)
 - [ ] **The same at ⚙ → Detail: Lifelike, with one that you know by sight: a bumble bee, a hoverfly, a lady beetle, a yellowjacket, a Mourning Cloak.**
   - Should see: the animal you know, by its shape, its colours and the marks on its wings above and below. A bee's fur has a soft edge, and clear wings have fine dark veins.
   - Wrong if: you would not have known it, or its fur or the veins flicker as you move. Write its name and what is wrong with it. The colours were read off the app's own photographs, the lengths are what is typical of its genus, and nobody who knows insects has looked at any of them.

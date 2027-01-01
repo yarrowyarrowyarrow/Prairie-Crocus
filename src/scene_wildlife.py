@@ -355,13 +355,30 @@ _CROWD_BOOST = 3.0
 #:   asked for, in one line rather than a control they have to think about.
 VISIBLE_FLOOR_M = 0.032
 
+#: **Where an insect stops shrinking as somebody comes near it** (V5.31, F571), in metres.
+#:
+#: The floor above is for who stands two to four metres away, and it was the same
+#: from everywhere. Since V5.30 an insect sits on the flower it visits, and a bee as
+#: large as a violet sat there from close by. So an insect is drawn at two sizes:
+#: ``m`` from afar and ``near_m`` from close by, and the viewer goes from the one to
+#: the other by how far the eye is (`critterSizeAt`, html/scene3d/07-wildlife.js). The
+#: owner, 1 January 2027, asked whether they should come down to life size, "stopping
+#: at about 1 cm for the smallest so you can still see them": *"Shrink them up close"*.
+NEAR_FLOOR_M = 0.010
+
+#: The kinds that shrink; a bird, a bat and a mouse are as large as they are from
+#: anywhere. The viewer's `INSECT_KINDS` (tests/test_near_size.py holds them equal).
+INSECTS = frozenset({"bee", "butterfly", "moth", "fly", "wasp", "beetle", "bug",
+                     "ant", "grasshopper"})
+
 #: Never claim a boost below this in the label — 1.05x is not worth a sentence.
 _BOOST_WORTH_SAYING = 1.15
 
 
-def size_sentence(size: dict) -> str:
+def size_sentence(size: dict, drawn_m: float = None) -> str:
     """One honest line about how big this animal is, and whether the screen is
-    lying about it (P5 + P9).
+    lying about it (P5 + P9). ``drawn_m`` is how large it is drawn where somebody
+    asks (V5.31); without it, as large as it is from afar.
 
     This is what the removed dropdown was really for. A control that says
     "x3" tells you the scene is exaggerated but not *which* animals or *by how
@@ -372,6 +389,8 @@ def size_sentence(size: dict) -> str:
     try:
         true_m = float(size.get("true_m") or size.get("m") or 0)
         boost = float(size.get("boost") or 1.0)
+        if drawn_m and true_m > 0:
+            boost = float(drawn_m) / true_m
     except (TypeError, ValueError):
         return ""
     if true_m <= 0:
@@ -420,11 +439,21 @@ def _drawn_size(m: float) -> float:
     return math.sqrt(m * m + VISIBLE_FLOOR_M * VISIBLE_FLOOR_M)
 
 
+def _near_size(m: float) -> float:
+    """The size an insect of real size ``m`` is drawn at from close by: its own, and
+    about a centimetre where it is smaller than that (:data:`NEAR_FLOOR_M`). The
+    smaller of two stays the smaller one: 2 mm is drawn 8.2 mm, 6 mm 9.4 and 8 mm 9.7.
+    """
+    m = max(0.0, float(m))
+    return m if m >= NEAR_FLOOR_M else NEAR_FLOOR_M * (m / NEAR_FLOOR_M) ** 0.125
+
+
 def _size_for(row: dict, app: dict, bee_m: dict = None, lep_m: dict = None,
               bird_m: dict = None) -> dict:
     """``{m, true_m, axis, boost}`` — how big to draw this animal, how big it
     really is, and along which model axis to measure that; ``about`` where that
-    is its genus's typical length and nobody's measurement (V5.30).
+    is its genus's typical length and nobody's measurement (V5.30); ``near_m``
+    how big to draw an insect from close by (V5.31).
 
     ``m`` is the *drawn* size (the visibility floor applied); ``true_m`` is the
     measurement. Both travel, because the viewer needs the first and the label
@@ -467,6 +496,10 @@ def _size_for(row: dict, app: dict, bee_m: dict = None, lep_m: dict = None,
     }
     if about:
         out["about"] = True
+    if kind in INSECTS:
+        # (A crowd of aphids is some six of their lengths across, and over a
+        # centimetre as it is, so each of them comes down to its own size.)
+        out["near_m"] = round(m if crowd else min(drawn, _near_size(m)), 4)
     return out
 
 

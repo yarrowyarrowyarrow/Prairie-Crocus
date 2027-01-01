@@ -1,0 +1,21 @@
+The owner, 1 January 2027, after V5.29 and V5.30 were handed back.
+
+The question they were asked (the row "How large an insect is drawn in 3D" in the backlog's table of what waits on the
+owner, with a picture of three insects as they are drawn and at their own size, docs/plans/V5.30/how-large.jpg):
+
+"Insects are drawn larger than life so you can spot them from a path; a bee is two to three times its real size. Now that
+they sit on flowers, that looks big up close, as the last picture shows. I'd shrink them as you get near, stopping at about
+1 cm for the smallest so you can still see them. Should insects shrink towards life size as you come close?"
+
+Their answer, whole:
+
+"Shrink them up close"
+
+Sent while that was being built, whole:
+
+"And when you finish take on some more 3d work"
+
+What it is about: the first is V5.31 (F571). The second is the go-ahead for more of the list of 3D work they were given on
+31 December 2026 ("There's plenty, even though the biggest job is done: [...]"), whose first group was beds that look full, and
+of which they had been told: "I'd start with group 1 plus the small fixes, because they improve every yard and don't need new
+plant data. Flowers would come next."

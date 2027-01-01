@@ -548,6 +548,7 @@ window.permaSnapshot = function (opts) {
   const ratio = Math.max(1, Math.min(4, opts.pixelRatio || 0));
   // A still is of what the eye is near now, not of what the loop last chose
   // (V4.35, 15h-clusters.js).
+  eyeRange();                                                 // 01-core.js (V5.31)
   if (typeof nearBloomsNow === 'function') nearBloomsNow();
   if (typeof handNearNow === 'function') handNearNow();       // 15j-byhand.js (V4.48)
   if (typeof woodyPartsNow === 'function') woodyPartsNow();   // 22k-woodyparts.js (V4.57)

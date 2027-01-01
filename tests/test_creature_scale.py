@@ -28,7 +28,7 @@ import re
 import struct
 import unittest
 
-from tests._support import run_node, skip_without_node
+from tests._support import run_node, skip_without_node, viewer_function
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _SCENE3D = _ROOT / "html" / "scene3d"
@@ -209,8 +209,10 @@ class TestHowBigTheyAre(unittest.TestCase):
 
     def test_the_size_line_reaches_the_hover_tip(self):
         """The label is what the dropdown was actually for, so it has to be on
-        screen — per creature, where you are already looking."""
-        self.assertIn("size: _sizeLine(spec.size)", _code("07-wildlife.js"))
+        screen — per creature, where you are already looking. It is asked for
+        each time: an insect is smaller from near by (V5.31)."""
+        self.assertIn("get size() { return _sizeLine(spec.size, drawnSizeOf(obj)); }",
+                      _code("07-wildlife.js"))
         self.assertIn("info.size", _code("01-core.js"),
                       "the hover tip does not show how big the creature is")
 
@@ -234,10 +236,7 @@ class TestTheViewerSaysWhatPythonSays(unittest.TestCase):
 
     def test_every_size_reads_the_same_in_both(self):
         from src.scene_wildlife import _drawn_size, size_sentence
-        source = re.search(r"^function _sizeLine\(size\) \{.*?^\}",
-                           (_SCENE3D / "07-wildlife.js").read_text(
-                               encoding="utf-8"), re.S | re.M)
-        self.assertIsNotNone(source, "_sizeLine moved or was renamed")
+        source = viewer_function("_sizeLine", "07-wildlife.js")
         cases = [{"true_m": mm / 1000, "boost": round(_drawn_size(mm / 1000)
                                                      / (mm / 1000), 2)}
                  for mm in [x / 2 for x in range(1, 400)]]
@@ -246,10 +245,16 @@ class TestTheViewerSaysWhatPythonSays(unittest.TestCase):
                   {"m": 0.04}, {"true_m": 0.02, "boost": 1.14},
                   {"true_m": 0.02, "boost": 1.15}, {"true_m": 0.02, "boost": 2.5},
                   {"true_m": 0}, {}]
-        got = run_node(source.group(0) + "\nconsole.log(JSON.stringify("
-                       + json.dumps(cases) + ".map(_sizeLine)));")
-        for case, line in zip(cases, got):
-            self.assertEqual(line, size_sentence(case), case)
+        # … from afar, and as large as it is drawn from nearer (V5.31).
+        asked = [(case, None) for case in cases]
+        asked += [(case, k * case["true_m"]) for case in cases if case.get("true_m")
+                  for k in (1, 1.14, 1.16, 1.97, 2.5, 4.1)]
+        asked += [({"m": 0.04}, 0.06), ({"true_m": 0.008, "about": True, "boost": 4.1}, 0.0097)]
+        got = run_node(source + "\nconsole.log(JSON.stringify("
+                       + json.dumps(asked) + ".map(([size, drawn]) => _sizeLine(size, drawn))));")
+        self.assertEqual(len(got), len(asked))
+        for (case, drawn), line in zip(asked, got):
+            self.assertEqual(line, size_sentence(case, drawn), (case, drawn))
 
 
 class TestFlapFlapGlide(unittest.TestCase):

@@ -252,12 +252,29 @@ const controls = new OrbitControls(camera, renderer.domElement);
 // yard above the road; held level with what they look at, their eyes were up to a
 // metre too high (V5.13, F506).
 const _LEVEL = Math.PI / 2 - 0.02, _MOST_UP = Math.PI / 2 + 0.35;
+// How near the eye may come, as it comes near to what it looks at (V5.31, F571). It stayed
+// half a metre over the ground and saw nothing nearer than ten centimetres. An insect on a low
+// flower is as large as it is now, when somebody comes near, and it takes a hand's breadth to
+// look at one. From three quarters of a metre off and farther both are what they were.
+// `far`: how far the eye is from what it looks at, m.
+function eyeSees(far) { return Math.max(0.01, Math.min(0.1, 0.2 * far)); }        // nothing nearer than this is drawn
+function eyeStands(far) { return Math.min(0.5, 0.05 + 0.6 * far); }               // over the ground
+controls.minDistance = 0.025;
+function eyeFloorAt(x, z, far) {         // the lowest it goes there: over the snow as well
+  const snow = typeof snowTopAt === 'function' ? snowTopAt(x, -z) + 0.05 : 0;
+  return terrainHeightAt(x, -z, lastTerrain) + Math.max(eyeStands(far), snow);
+}
+function eyeRange() {                    // in Look, once a frame (08-modes.js) and for a picture (05-flowers.js); Walk and Fly have their own
+  if (walkMode || beeMode) return;
+  const near = eyeSees(camera.position.distanceTo(controls.target));
+  if (Math.abs(near - camera.near) > 0.02 * near) _setCameraRange(near, camera.far);         // 06-fly.js
+}
 controls.maxPolarAngle = _LEVEL;
 const _orbitUpdate = controls.update;
 controls.update = function (dt) {
   if (typeof terrainHeightAt === 'function' && typeof lastTerrain !== 'undefined') {
     const p = camera.position, far = p.distanceTo(controls.target);
-    const floor = terrainHeightAt(p.x, -p.z, lastTerrain) + 0.5 - controls.target.y;
+    const floor = eyeFloorAt(p.x, p.z, far) - controls.target.y;
     const low = far > 0.01 ? Math.acos(Math.max(-1, Math.min(1, floor / far))) : _LEVEL;
     controls.maxPolarAngle = Math.min(_MOST_UP, Math.max(_LEVEL, low));
   }
@@ -690,7 +707,7 @@ function settleOrbitOnGround(was) {
   controls.update();
 }
 function keepAboveGround() {
-  const g = terrainHeightAt(camera.position.x, -camera.position.z, lastTerrain) + 0.5;
+  const g = eyeFloorAt(camera.position.x, camera.position.z, camera.position.distanceTo(controls.target));
   if (camera.position.y < g) camera.position.y = g;
 }
 

@@ -455,6 +455,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.31
+
+*[The plan](plans/V5.31-life-size-up-close.md). From* Waiting on the owner*, on the owner's "Shrink them up close" (1 January
+2027, [word for word](feedback/2027-01-01-shrink-them-up-close.txt)).*
+
+| What | What became of it |
+|---|---|
+| ~~**How large an insect is drawn in 3D**~~ | ✅ **Shipped in V5.31** (F571), the second of the two ways. *As it stood:* **How large an insect is drawn in 3D.** Each is drawn larger than it is so that it can be seen from a path: a bee about three times, a gall wasp thirteen, and its name says so. Since [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) they sit on the flowers, so close by a bee is as large as a violet. **Two ways** ([both, side by side](plans/V5.30/how-large.jpg)): leave it, or let each shrink to life size as you come near. Recommended: the second, with the smallest stopping at about a centimetre, for at life size a lady beetle is a red dot from 25 cm away. It would change the line that says how many times larger one is shown |
+
 ### Shipped in V5.30
 
 *[The plan](plans/V5.30-insects-with-bodies-of-their-own.md). On the owner's "when you are done start on improving the insects"

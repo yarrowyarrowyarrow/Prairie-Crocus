@@ -797,7 +797,7 @@ Rules that keep it green:
   `scripts/blender/README.md`. Smoke probe: `html/model_probe.html`
   (`?month=1` winter bareness, `?close=1` critters).
 
-## The insects (V5.30, F173 and F568; `docs/plans/V5.30-insects-with-bodies-of-their-own.md`)
+## The insects (V5.30, F173 and F568; V5.31, F571; `docs/plans/V5.30-insects-with-bodies-of-their-own.md`)
 
 - **Python says which body, the viewer draws it, and it knows no species.**
   `src/insect_forms.py` (bees, wasps, flies, beetles, bugs, ants, grasshoppers)
@@ -823,6 +823,11 @@ Rules that keep it green:
 - **A click on an animal's name comes near to it** (`10d-cometo.js`), from a side
   that small pictures of the animal itself found open. A probe that reads the
   camera after a card was opened by name gives it its two seconds.
+- **An insect is as large as it is from close by and larger from afar** (F571,
+  `critterSizeAt`, `07-wildlife.js`): ask `drawnSizeOf(obj)` each time, keep no length
+  of one, and say `userData.caught` while something else has its scale. In Look the
+  near plane and the lowest the eye stands come down with it (`eyeSees`, `eyeStands`,
+  `01-core.js`): never write 0.1 or 0.5 for them. `tests/test_near_size.py`.
 - **The yard's light takes the green and the blue out of a dark colour**: a brown
   eye written `#6e1f14` comes out pure red. Mix a small dark part in the yard's
   light and look (V5.30).
@@ -854,6 +859,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | `src/scene_wildlife.py` | `tests/test_scene_wildlife.py` |
 | an insect's body, its look or its table (`src/insect_forms.py`, `src/lep_looks.py`, `21b` to `21f`, `06ca-lepwings.js`) | `tests/test_insect_forms.py` (the tables against the catalogue and the viewer's own lists; every body built under Node), with `--all` `tests/test_figures.py` and `tests/test_accuracy_render.py` (a bee's recorded bands) |
 | where an insect sits or what it does (`21g-seats.js`, `21h-goings.js`), the wind a plant stands in | `tests/test_insect_seats.py` (the seats and the wind's sum under Node; with `--all`, a yard of them in the real viewer for half a minute of its own time) |
+| how large an animal is drawn (`src/scene_wildlife.py` `_size_for`, `critterSizeAt` in `07-wildlife.js`), how near the eye sees or how low it stands (`eyeSees`, `eyeStands`, `01-core.js`) | `tests/test_creature_scale.py`, `tests/test_near_size.py` and, with `--all`, `tests/test_come_to_it.py` and `tests/test_insect_seats.py`; then photograph one from 3 m, 70 cm and 12 cm |
 | `scripts/lib/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |
 | `html/scene3d/09-models.js` / `html/assets/models/` | `tests/test_model_assets.py` + `tests/test_scene3d_assets.py` + `tests/test_bridge_contract.py` |
 | `scripts/blender/assetlib` generators | regenerate (`docs/3D_ASSETS.md`), then `tests/test_model_assets.py` + the model_probe screenshots |

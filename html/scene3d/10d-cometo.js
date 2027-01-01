@@ -27,11 +27,15 @@
 //   * **The wheel goes to the animal** (29-camera.js). It went to what the pointer was on,
 //     which beside a bee is the ground behind it, and the following then carried the eye as
 //     far away from the bee as that was.
+//   * **From close by it is as large as it is** (V5.31, 07-wildlife.js), so the eye comes to a
+//     hand's breadth of a bee, and draws back while she flies to the next plant, or she would be
+//     out of the picture before it had turned.
 //   * **A view that is asked for lets go of it** (moveCamera): the eye was drawn back to it.
 
 const COMES = {
   s: 0.9, turns: 0.9,                    // seconds to come to it; and to go round where it sits next, so many more for each radian
-  share: 1 / 9, least: 0.25,             // of the picture's height, how long it is then; and no nearer than this, m
+  share: 1 / 9, least: 0.1,              // of the picture's height, how long it is then; and no nearer than this, m
+  off: 0.33, back: 2.5,                  // m: from no nearer than this the eye goes along with one that flies; and 1/s, how fast it draws back
   ease: 3, leash: 0.15,                  // 1/s: how fast the eye catches up. Twice as fast when it is this share of the distance out of the middle, and so on
   jump: 3,                               // m: a longer step than this is no flight (TRAIL_JUMP_M), and it is come to anew
   hid: 4, worth: 0.5,                    // what it costs to be hidden, beside what a turn does (comeSides); and how much better another side has to be, once the eye is there
@@ -114,7 +118,7 @@ function comeSides(at, up, o, d, round, ground, stays) {
   const az = Math.atan2(o.x, o.z), el = Math.asin(Math.max(-1, Math.min(1, o.y / (_comeLen(o) || 1e-6))));
   const side = (a, e, turned) => {
     const c = Math.cos(e) * d, q = { x: Math.sin(a) * c, y: Math.sin(e) * d, z: Math.cos(a) * c };
-    q.y = Math.max(q.y, ground(at.x + q.x, at.z + q.z) + 0.5 - at.y);                                // (keepAboveGround, 01-core.js)
+    q.y = Math.max(q.y, ground(at.x + q.x, at.z + q.z) + eyeStands(d) - at.y);                       // (keepAboveGround, 01-core.js)
     const faces = (q.x * up.x + q.y * up.y + q.z * up.z) / _comeLen(q);
     q.cost = 0.35 * turned + 3 * Math.max(0, 0.45 - faces) + comeHidden(at, q, round);
     return q;
@@ -164,17 +168,18 @@ function stepLooks() {
   const r = renderer, c = w.c, o = c.obj, info = r.info.render, was = { target: r.getRenderTarget(), colour: r.getClearColor(new THREE.Color()), alpha: r.getClearAlpha(), auto: r.autoClear,
     shadows: r.shadowMap.autoUpdate, world: scene.matrixWorldAutoUpdate, shown: o.visible, calls: info.calls, triangles: info.triangles, points: info.points, lines: info.lines };
   try {
-    const { rt, stage, cam, looks, there, middle } = _cmStage(), D = COMES.dots, L = drawnSizeOf(o) || 0.03, first = a.next, many = a.stays && !first ? 1 : Math.min(COMES.atonce, a.sides.length - first);
+    const { rt, stage, cam, looks, there, middle } = _cmStage(), D = COMES.dots, first = a.next, many = a.stays && !first ? 1 : Math.min(COMES.atonce, a.sides.length - first);
     o.getWorldPosition(_rAt); _comeWhere(c);
-    there.copy(_comeSits(c) ? _rAt : _cmP); middle.copy(there).addScaledVector(_cmU, 0.25 * L);
+    there.copy(_comeSits(c) ? _rAt : _cmP);
     r.shadowMap.autoUpdate = r.autoClear = scene.matrixWorldAutoUpdate = false;
     r.setClearColor(0x000000, 0);
     stage.children = [o];                                                                             // (it stays where it is: it is only drawn from here)
     for (let i = 0; i < many; i++) {
-      const q = a.sides[first + i];
-      cam.position.set(there.x + q.x, there.y + q.y, there.z + q.z);
+      const q = a.sides[first + i], L = _comeLong(c, _comeLen(q));
+      if (typeof critterSeenFrom === 'function') { critterSeenFrom(o, _comeLen(q)); o.updateMatrixWorld(true); }      // as large as it will be from there
+      cam.position.set(there.x + q.x, there.y + q.y, there.z + q.z); middle.copy(there).addScaledVector(_cmU, 0.25 * L);
       const far = cam.position.distanceTo(middle);
-      cam.near = camera.near; cam.far = far + 2 * L; cam.fov = 2 * Math.asin(Math.min(0.9, 0.6 * L / far)) * 180 / Math.PI;
+      cam.near = eyeSees(far); cam.far = far + 2 * L; cam.fov = 2 * Math.asin(Math.min(0.9, 0.6 * L / far)) * 180 / Math.PI;
       cam.lookAt(middle); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       rt.viewport.set(i * D, 0, D, D); rt.scissor.copy(rt.viewport);
       rt.isXRRenderTarget = true; r.setRenderTarget(rt); r.clear();
@@ -198,6 +203,7 @@ function stepLooks() {
     console.warn('[scene3d] no look at it: ' + e);
   } finally {
     o.visible = was.shown; if (_cmEye.stage) _cmEye.stage.children = [];
+    if (typeof critterSeenFrom === 'function') { critterSeenFrom(o, camera.position.distanceTo(o.position)); o.updateMatrixWorld(true); }
     r.setRenderTarget(was.target); r.setClearColor(was.colour, was.alpha); r.autoClear = was.auto; r.shadowMap.autoUpdate = was.shadows; scene.matrixWorldAutoUpdate = was.world;
     info.calls = was.calls; info.triangles = was.triangles; info.points = was.points; info.lines = was.lines;    // (26-perf.js reads the frame's)
   }
@@ -224,10 +230,17 @@ function comeEye(c) {
   const far = _cmTo.subVectors(camera.position, controls.target).length();
   return far > 1e-6 && far < COMES.with ? _cmTo.divideScalar(far) : null;
 }
-// How far off: as near as makes it that long, and never farther than the person already is.
+// How long it is drawn from so far off, m: an insect is the smaller, the nearer the eye is (07-wildlife.js).
+function _comeLong(c, far) {
+  const size = c.obj.userData && c.obj.userData.lifeSize;
+  return (size && typeof critterSizeAt === 'function' ? critterSizeAt(size, far) : drawnSizeOf(c.obj)) || 0.03;
+}
+// How far off: as near as makes it that share of the picture, and never farther than the person already is.
 function _comeFar(c, now) {
-  const L = drawnSizeOf(c.obj) || 0.03;
-  return Math.min(now, Math.max(COMES.least, L / (2 * COMES.share * Math.tan((camera.fov || 50) * Math.PI / 360))));
+  const all = 2 * COMES.share * Math.tan((camera.fov || 50) * Math.PI / 360);
+  let far = COMES.with;
+  for (let i = 0; i < 12; i++) far = Math.max(COMES.least, _comeLong(c, far) / all);                 // (as long as it is from there, and so on)
+  return Math.min(now, far);
 }
 
 // Whether the eye is to go round, and which way: asked as soon as it is known where the animal goes next, and once in a
@@ -247,7 +260,7 @@ function _comeTurns(c, n, o, dt) {
   n.asks = null; n.look = COMES.looks;
   if (a.stays && !i) return;
   const q = a.sides[i], turn = Math.atan2(q.x, q.z) - Math.atan2(o.x, o.z), E = camera.position;
-  n.from = o; n.to = q; n.s = 0; n.turns++;
+  n.from = n.o || o; n.to = q; n.s = 0; n.turns++;
   n.lift = n.come ? 0 : Math.min(8, 0.18 * Math.hypot(_cmP.x + q.x - E.x, _cmP.z + q.z - E.z));     // over what is on the way
   n.T = COMES.s + (n.come ? COMES.turns * Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) : 0);
   n.come = true;
@@ -263,7 +276,7 @@ function _stepFollow(dt) {
   if (named || !same || w.c !== c || Math.hypot(_rAt.x - w.last.x, _rAt.y - w.last.y, _rAt.z - w.last.z) > COMES.jump) {
     const near = named || (same && w.near && w.near.hand === _handMoves());
     w = _coming = { c, key: selection.key, s: 0, aim: { x: T.x, y: T.y, z: T.z }, last: { x: 0, y: 0, z: 0 },
-                    near: near ? { hand: _handMoves(), far: _comeFar(c, _comeLen(o)), at: null, s: 1, T: COMES.s, from: o, to: o, lift: 0, come: false, look: 0, turns: 0, seat: null, asks: null } : null };
+                    near: near ? { hand: _handMoves(), far: _comeFar(c, _comeLen(o)), at: null, s: 1, T: COMES.s, from: o, to: o, o: null, back: 0, lift: 0, come: false, look: 0, turns: 0, seat: null, asks: null } : null };
     if (typeof stayLively === 'function') stayLively(1500);
   }
   w.last.x = _rAt.x; w.last.y = _rAt.y; w.last.z = _rAt.z;
@@ -280,15 +293,18 @@ function _stepFollow(dt) {
   // … and from where.
   if (n) {
     n.s = Math.min(1, n.s + dt / n.T);
-    o = comeBetween(n.from, n.to, _comeSmooth(n.s));
+    n.o = o = comeBetween(n.from, n.to, _comeSmooth(n.s));
+    n.back += ((c.goes && c.goes.at === 'air' ? 1 : 0) - n.back) * (1 - Math.exp(-COMES.back * dt));
+    const off = 1 + n.back * Math.max(0, COMES.off / n.far - 1);
+    o = { x: o.x * off, y: o.y * off, z: o.z * off };
   } else {                                                                                           // the wheel stops before it is through it
-    const least = (camera.near || 0.1) + 0.8 * (drawnSizeOf(c.obj) || 0.03), l = _comeLen(o);
+    const L = drawnSizeOf(c.obj) || 0.03, least = 0.8 * L + Math.min(0.1, 2.5 * L), l = _comeLen(o);
     if (l > 1e-6 && l < least) { o.x *= least / l; o.y *= least / l; o.z *= least / l; }
   }
   T.x = to.x; T.y = to.y; T.z = to.z;
   E.x = to.x + o.x; E.y = to.y + o.y + (n ? n.lift * Math.sin(Math.PI * _comeSmooth(n.s)) : 0); E.z = to.z + o.z;
   if (n) {
-    E.y = Math.max(E.y, terrainHeightAt(E.x, -E.z, lastTerrain) + 0.5);
+    E.y = Math.max(E.y, eyeFloorAt(E.x, E.z, _comeLen(o)));
     if (camera.lookAt) camera.lookAt(T.x, T.y, T.z);
   }
 }

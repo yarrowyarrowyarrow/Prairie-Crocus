@@ -189,8 +189,6 @@ function _extentAlong(obj, axis) {
   return axis === 'x' ? s.x : (axis === 'y' ? s.y : s.z);
 }
 
-// Returns the factor applied (1 = left alone), so a caller can size a shadow
-// or a label to match.
 // ── Whose eyes are you looking through? (V2.46d) ────────────────────────────
 //
 // The visibility floor is a statement about a HUMAN's view: at two to four
@@ -214,31 +212,55 @@ function setCritterLifeSize(on) {
   if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
 }
 
-function scaleCritterToLife(obj, size) {
-  if (!obj || !size || !(size.m > 0)) return 1;
-  const have = _extentAlong(obj, size.axis || 'z');
-  if (!(have > 1e-6)) return 1;                  // no geometry to measure
-  const want = (CRITTER_LIFE_SIZE && size.true_m > 0) ? size.true_m : size.m;
-  const k = want / have;
-  obj.scale.multiplyScalar(k);
-  obj.userData.lifeSize = size;
-  obj.userData.lifeScale = k;
-  return k;
+// ── From afar, and from close by (V5.31, F571) ──────────────────────────────
+//
+// The floor was the same from everywhere, and since V5.30 insects sit on the flowers: from
+// close by a bee was as large as a violet. The owner, 1 January 2027: "Shrink them up
+// close". So Python sends a second size, `near_m`: an insect's own, and about a centimetre
+// where it is smaller than that. From three metres off it is drawn as it was, from half a
+// metre in as `near_m` says, and between the two by the same share for each step of the way.
+// (So whoever comes nearer never sees one grow smaller in the picture: a gall wasp, which
+// comes down the most, goes from 10 dots to 16 on the way, a bumble bee from 11 to 29.)
+const CRITTER_COMES = { from: 3, to: 0.5 };      // m from the eye
+
+// How large an animal of `size` is drawn from `far` metres off. Pure, for the test.
+function critterSizeAt(size, far) {
+  if (CRITTER_LIFE_SIZE && size.true_m > 0) return size.true_m;
+  const near = size.near_m, { from, to } = CRITTER_COMES;
+  if (!(near > 0 && near < size.m) || far >= from) return size.m;
+  return near * Math.pow(size.m / near, Math.log(Math.max(far, to) / to) / Math.log(from / to));
 }
 
-// How big this creature is drawn, in metres — the number the shadow, the label
-// offset and the collision radius all key off. Zero for a creature from an
+// `obj`, as it was built, made as long as its animal is drawn from afar.
+function scaleCritterToLife(obj, size) {
+  if (!obj || !size || !(size.m > 0)) return;
+  const have = _extentAlong(obj, size.axis || 'z');
+  if (!(have > 1e-6)) return;                    // no geometry to measure
+  obj.userData.lifeSize = size;
+  obj.userData.metre = obj.scale.clone().divideScalar(have);       // its scale, if it were a metre long
+  critterSeenFrom(obj, Infinity);
+}
+
+// … and now it is seen from there. (One that is being caught is on its way into the net: 17-anim.js.)
+function critterSeenFrom(obj, far) {
+  const u = obj.userData, size = u.lifeSize;
+  if (!size || u.caught) return;
+  const now = critterSizeAt(size, far);
+  if (now !== u.drawn) obj.scale.copy(u.metre).multiplyScalar(u.drawn = now);
+}
+
+// How big this creature is drawn now, in metres — the number the label, the
+// threads and its feet on the flower all key off. Zero for a creature from an
 // older scene with no size block, which every caller treats as "leave it".
 function drawnSizeOf(obj) {
-  const s = obj && obj.userData && obj.userData.lifeSize;
-  if (!s || !(s.m > 0)) return 0;
-  return (CRITTER_LIFE_SIZE && s.true_m > 0) ? s.true_m : s.m;
+  return (obj && obj.userData && obj.userData.drawn) || 0;
 }
 
 // One line about how big it really is, for the hover tip and the dossier.
 // Mirrors src/scene_wildlife.size_sentence — an animal shown larger than life
 // has to say so, or the app teaches that a leafcutter bee is walnut-sized.
-function _sizeLine(size) {
+// `drawn`: how large it is drawn where somebody asks; without it, as from afar.
+function _sizeLine(size, drawn) {
   if (!size) return '';
   const trueM = Number(size.true_m || size.m || 0);
   if (!(trueM > 0)) return '';
@@ -246,7 +268,7 @@ function _sizeLine(size) {
                             : Math.round(trueM * 100) + ' cm';
   if (size.about) measure = 'about ' + measure;           // its genus's typical length, nobody's measurement of it (V5.30)
   if (size.what) measure = size.what + ' ' + measure;     // "wingspan 198 cm"
-  const boost = Number(size.boost || 1);
+  const boost = drawn > 0 ? drawn / trueM : Number(size.boost || 1);
   if (boost < 1.15) return measure + ', shown life size';
   // Under 2× a whole number reads "shown 1× life size" (V3.94): one decimal.
   const times = boost < 2 ? (Math.round(boost * 10) / 10).toFixed(1)
@@ -330,8 +352,10 @@ function rebuildWildlife() {
                                  // removed Creatures: dropdown was actually
                                  // for — except it names the animal, the real
                                  // measurement and the exact factor, only when
-                                 // there is one (P5 + P9).
-                                 size: _sizeLine(spec.size) };
+                                 // there is one (P5 + P9). Read when it is
+                                 // asked for: an insect is not as large from
+                                 // near as from afar (V5.31).
+                                 get size() { return _sizeLine(spec.size, drawnSizeOf(obj)); } };
     const flier = obj.userData.anim === 'flier' || obj.userData.anim === 'hover';
     // The contact shadow follows the animal's real size too — a half-metre
     // smudge under an 11 mm bee is the same mistake in a second place, and it

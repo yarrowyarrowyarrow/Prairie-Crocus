@@ -13,6 +13,8 @@ the picture's height, from a side on which nothing stands before it
 * **The following.** A bee that flies stays in the picture; a hand on the camera keeps the
   angle; an animal clicked in the picture is followed from where the person stands, as it was
   (``tests/test_creature_rounds.py``).
+* **How near.** Since V5.31 (F571) an insect is as large as it is from close by, so the eye
+  comes to a hand's breadth of a small one, and draws back while it flies.
 * **The small pictures.** They are drawn with the viewer's own renderer after a frame. With
   ``--all`` the example yard is put into the real viewer, and every picture before and after
   a look must be the same to the last dot, its shadows kept and no program asked for.
@@ -21,6 +23,7 @@ the picture's height, from a side on which nothing stands before it
 import json
 import os
 import pathlib
+import re
 import sys
 import unittest
 
@@ -46,8 +49,15 @@ const out = {};
 """
 
 
+#: How near the eye sees and how low it stands (V5.31): three functions that stand together, the first two on a line each.
+_EYE = viewer_function("eyeSees", "01-core.js")
+#: How large an insect is drawn from so far off.
+_SIZES = ("const CRITTER_LIFE_SIZE = false;\n" + re.search(r"^const CRITTER_COMES = .*?;", (_S3D / "07-wildlife.js").read_text(encoding="utf-8"), re.M).group(0)
+          + "\n" + viewer_function("critterSizeAt", "07-wildlife.js"))
+
+
 def _run(scenario: str):
-    code = (viewer_function("ringNearest", "08-modes.js")
+    code = (_EYE + viewer_function("ringNearest", "08-modes.js")
             + (_S3D / "10c-rounds.js").read_text(encoding="utf-8")
             + (_S3D / "10d-cometo.js").read_text(encoding="utf-8"))
     return run_node(
@@ -80,8 +90,8 @@ const open = sides(round()); out.open = { first: open[0], far: open.map(len), lo
 out.house = sides(round([], wall(0.2, 6)))[0]; out.faces = sides(round(), false, o, { x: 0, y: 0.1, z: -1 })[0];
 // From where it is, whatever that is.
 const was = { x: 0.3, y: 0.1, z: -0.4 }; out.stays = [sides(round(), true, was)[0], len(was)];
-// Near the ground the eye stays half a metre over it.
-out.low = comeSides({ x: 0, y: 0.05, z: 0 }, up, o, 0.3, round(), flat, false).map((q) => q.y);
+// Near the ground the eye stays over it, and the higher, the farther it is from what it looks at.
+out.low = [0.1, 0.3, 1].map((d) => 0.05 + Math.min(...comeSides({ x: 0, y: 0.05, z: 0 }, up, o, d, round(), flat, false).map((q) => q.y)));
 // What the scene says stands there: no plant that is gone, a house by its walls, a fence, a bed's line not.
 lastSceneObj = { plants: [{ x: 0.5, y: 0, canopy_m: 0.4, height_m: 0.6, plant_type: 'forb' }, { x: 0.5, y: 0, canopy_m: 0.4, height_m: 0.6, plant_type: 'forb', gone: 'shade' }, { x: 1.5, y: 0, canopy_m: 3, height_m: 5, crown_clear: 0.3, plant_type: 'tree' }, { x: 30, y: 0, canopy_m: 1, height_m: 1, plant_type: 'shrub' }],
   buildings: [{ kind: 'building', height_m: 6, ring: [[-9, 0.5], [9, 0.5], [9, 9], [-9, 9]] }, { kind: 'canopy', height_m: 7, ring: [[-1.5, -1.5], [-0.5, -1.5], [-0.5, -0.5], [-1.5, -0.5]] }],
@@ -130,7 +140,8 @@ out.stands = standsRound(at, 1);
             self.assertAlmostEqual(here[k], want * 0.5 / far, places=6)
 
     def test_not_under_the_ground(self):
-        self.assertTrue(all(y >= 0.45 - 1e-9 for y in self.out["low"]), self.out["low"])
+        for low, want in zip(self.out["low"], (0.11, 0.23, 0.5)):
+            self.assertAlmostEqual(low, want, places=6)
 
     def test_what_the_scene_says(self):
         stands = self.out["stands"]
@@ -239,6 +250,34 @@ out.most = most; out.far = d;
         self.assertLess(got["most"], 0.95, "out of the picture")
         self.assertLess(got["far"], 0.6)
 
+    def test_one_that_is_smaller_from_near_by(self):
+        """V5.31: a bee of a centimetre from a hand's breadth, a monarch from where she is a ninth of the picture, and a
+        bird, which is as large from anywhere, as it was. The sum knows that each is the smaller, the nearer the eye."""
+        for size, far in (({"m": 0.0335, "near_m": 0.01, "true_m": 0.01}, 0.1), ({"m": 0.0322, "near_m": 0.0086, "true_m": 0.003}, 0.1),
+                          ({"m": 0.1, "near_m": 0.095, "true_m": 0.095}, 0.924), ({"m": 0.03, "true_m": 0.03}, 0.29)):
+            with self.subTest(size):
+                got = _run(_SIZES + _BEE + "bee.obj.userData.lifeSize = %s; click(true); step(4); out.there = see();" % json.dumps(size))
+                self.assertAlmostEqual(got["there"]["far"], far, delta=0.02 * far)
+
+    def test_it_draws_back_while_a_small_one_flies(self):
+        """From a hand's breadth a bee would be out of the picture before it had turned. It comes in again as she sits."""
+        got = _run(_SIZES + _BEE + """
+bee.obj.userData.lifeSize = { m: 0.0335, near_m: 0.01, true_m: 0.01 }; click(true); step(4); out.there = see();
+bee.goes.at = 'air'; bee.goes.seat = null; bee.ri = 1; let most = 0, d = 0, was = E.distanceTo(T), pace = 0;
+const look = () => { const o = E.distanceTo(T); pace = Math.max(pace, Math.abs(o - was)); was = o; d = Math.max(d, o); most = Math.max(most, T.distanceTo(bee.obj.at) / (o * Math.tan(25 * Math.PI / 180))); };
+// As fast as they fly: 1.1 m a second, and it gathers that in half a second.
+let v = 0; step(3, (dt) => { v = Math.min(1.1, v + 2.2 * dt); bee.obj.at.x += 0.79 * v * dt; bee.obj.at.z -= 0.61 * v * dt; look(); }); out.most = most; out.far = d;
+bee.goes.at = 'sit'; bee.goes.n = 2; bee.goes.seat = { x: bee.obj.at.x, y: bee.obj.at.y, z: bee.obj.at.z }; step(4, look); out.again = see(); out.pace = pace;
+// A hop to the next flower of the same plant is no flight: it stays as near as it is.
+bee.goes.at = 'land'; d = 0; step(1, (dt) => { bee.obj.at.x += 0.1 * dt; look(); }); out.hop = d;
+""")
+        self.assertAlmostEqual(got["there"]["far"], 0.1, delta=0.002)
+        self.assertTrue(0.3 < got["far"] < 0.34, got["far"])
+        self.assertLess(got["most"], 0.95, "out of the picture")
+        self.assertAlmostEqual(got["again"]["far"], 0.1, delta=0.004)
+        self.assertLess(got["pace"], 0.03, "it jumped back, or in again")
+        self.assertLess(got["hop"], 0.12)
+
     def test_a_hand_on_the_camera_keeps_what_the_person_chose(self):
         got = _run(_BEE + """
 click(true); step(3); _camMove++; const o = [0.4, 0.5, 0.6]; E.set(T.x + o[0], T.y + o[1], T.z + o[2]); step(4);
@@ -253,7 +292,7 @@ E.set(0, 5, 10); _camMove++; step(1); out.away = E.distanceTo(bee.obj.at); comeT
         self.assertEqual(got["o"], [0.4, 0.5, 0.6])
         self.assertEqual(got["next"], [0.4, 0.5, 0.6])
         self.assertLess(got["off"], 0.01)
-        self.assertGreaterEqual(got["least"], 0.12)
+        self.assertAlmostEqual(got["least"], 0.8 * 0.03 + 2.5 * 0.03, places=6)
         self.assertGreater(got["away"], 5)
         self.assertLess(got["again"], 0.4)
 
@@ -292,7 +331,7 @@ const animal = (name) => wildlifeCritters.find((c) => c.obj.userData.critterInfo
 // A frame of the viewer's loop, its clock in our hands: all that moves the animals, the eye and the plants near it. What the eye comes near is
 // made whole as it goes, where the app's threads have it a few frames later: a flower stands elsewhere then, and whoever sits on it looks again.
 let ticks = 0, lag = 0;
-const tick = (ms) => { t += ms; windUniforms.uTime.value = t / 1000; controls.update(); keepAboveGround(); animateWildlife(t); stepBrush(t); stepNearBlooms(t); stepHandModels(t); stepWoodyParts(t); stepThreads(t); stepRounds(t); stepTweens(t);
+const tick = (ms) => { t += ms; windUniforms.uTime.value = t / 1000; controls.update(); keepAboveGround(); eyeRange(); animateWildlife(t); stepBrush(t); stepNearBlooms(t); stepHandModels(t); stepWoodyParts(t); stepThreads(t); stepRounds(t); stepTweens(t);
   if (threadGroup) for (const q of threadGroup.userData.threads) { const p = q.line.geometry.attributes.position; lag = Math.max(lag, Math.hypot(p.getX(0) - q.obj.position.x, p.getY(0) - q.obj.position.y, p.getZ(0) - q.obj.position.z)); }
   if (++ticks % 8 === 0) { handNearNow(); woodyPartsNow(); } };
 const draw = () => { renderer.render(scene, camera); _viewNo++; }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -336,7 +375,7 @@ out.all = { looks, programs: renderer.info.programs.length - many };
 // ── each of them come to, and stayed with ──
 for (const name of WHO) {
   click(name); const c = animal(name), from = far(c); await follow(3); draw();
-  const v = c.obj.position.clone().project(camera), L = drawnSizeOf(c.obj), row = { name, from, far: far(c), tall: L / (2 * far(c) * Math.tan(camera.fov * Math.PI / 360)), at: [v.x, v.y], follows: following(), seen: [], out: 0 }, lines = threadGroup && threadGroup.userData.threads;
+  const v = c.obj.position.clone().project(camera), L = drawnSizeOf(c.obj), row = { name, from, far: far(c), tall: L / (2 * far(c) * Math.tan(camera.fov * Math.PI / 360)), long: L, size: c.obj.userData.lifeSize, says: c.obj.userData.critterInfo.size, near: camera.near, over: camera.position.y - terrainHeightAt(camera.position.x, -camera.position.z, lastTerrain), at: [v.x, v.y], follows: following(), seen: [], out: 0 }, lines = threadGroup && threadGroup.userData.threads;
   row.sits = () => (c.goes ? c.goes.at === 'sit' : c.dwell > 0); lag = 0; row.lines = lines ? lines.length : 0;
   for (let k = 0; k < 6; k++) {
     if (k) await follow(1);
@@ -353,7 +392,7 @@ for (const name of WHO) {
 }
 // Another view is asked for: it is let go of, and the eye glides to where that view has it.
 click(WHO[1]); await follow(2); const F = camera.position.clone(); permaShowView('above', true); out.view = { follows: following(), way: [] };
-for (let i = 0; i < 40; i++) { tick(33.4); out.view.way.push(camera.position.distanceTo(F)); } const P = camera.position.clone(); permaShowView('above'); out.view.off = P.distanceTo(camera.position);
+for (let i = 0; i < 40; i++) { tick(33.4); out.view.way.push(camera.position.distanceTo(F)); } const P = camera.position.clone(); permaShowView('above'); out.view.off = P.distanceTo(camera.position); tick(33); out.view.near = camera.near; out.view.long = wildlifeCritters.every((c) => far(c) < 3 || drawnSizeOf(c.obj) === c.obj.userData.lifeSize.m);
 // A picture is taken for the before and after, with the card open: the eye is given back to the animal.
 click(WHO[1]); await follow(3); const K = camera.position.clone(); permaSetCameraPreset('here'); permaSetCameraPreset('sidewalk'); const S = camera.position.clone(); tick(33); tick(33); out.preset = { away: K.distanceTo(S), kept: S.distanceTo(camera.position) }; permaSetCameraPreset('back'); out.preset.back = K.distanceTo(camera.position);
 return out;
@@ -429,6 +468,24 @@ class TestInTheYard(unittest.TestCase):
                 self.assertTrue(0.05 < row["tall"] < 0.2, row["tall"])
                 self.assertLess(max(map(abs, row["at"])), 0.5, "not in the middle")
                 self.assertLess(row["out"], 1, "it got out of the picture")
+
+    def test_as_large_as_it_is_from_there(self):
+        """V5.31: an insect is at its own size when the eye has come to it, and says so; a bird as from anywhere."""
+        from src.scene_wildlife import size_sentence
+        for row in self.got["rows"]:
+            with self.subTest(row["name"]):
+                size = row["size"]
+                self.assertEqual(row["says"], size_sentence(size, row["long"]))
+                self.assertLessEqual(row["near"], 0.1)
+                self.assertLess(row["near"], 0.3 * row["far"], "the picture is cut open before it")
+                self.assertGreater(row["over"], 0.05, "under the ground")
+                if "near_m" not in size:
+                    self.assertEqual(row["long"], size["m"])
+                elif row["far"] < 0.5:
+                    self.assertAlmostEqual(row["long"], size["near_m"], places=6)
+        self.assertGreaterEqual(len([1 for row in self.got["rows"] if "near_m" in row["size"] and row["far"] < 0.4]), 2, self.got["rows"])
+        self.assertAlmostEqual(self.got["view"]["near"], 0.1, places=6)
+        self.assertTrue(self.got["view"]["long"], "one stayed small when the eye had gone away")
 
     def test_it_is_to_be_seen(self):
         """Of a bee deep among leaves no side shows all. So every second that one of them sits is a look, and of all the looks it is most."""

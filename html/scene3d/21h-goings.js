@@ -141,7 +141,7 @@ function _goesUp(c, g) {                 // off, to the plant at c.ri
 function _goesNew(c) {
   const o = c.obj, kind = o.userData.critterInfo.kind, V = () => new THREE.Vector3();
   return { at: 'new', is: GOES[c.anim === 'still' ? 'crowd' : kind] || GOES.bee, walks: c.anim === 'crawl' || c.anim === 'still', seat: null, n: 0, left: 0, more: 0, look: 0, since: 9, hang: 0,
-    face: 0, yaw: o.rotation.y, nose: 0, s: 0, T: 1, y0: 0, far: 1, hovers: false, L: drawnSizeOf(o) || 0.03, r: c.shadow ? c.shadow.scale.x : 0, wall: 0, v: V(), v0: V(), from: V(), slip: V(), ground: V() };
+    face: 0, yaw: o.rotation.y, nose: 0, s: 0, T: 1, y0: 0, far: 1, hovers: false, L: 0.03, r: c.shadow ? c.shadow.scale.x / (drawnSizeOf(o) || 0.03) : 0, wall: 0, v: V(), v0: V(), from: V(), slip: V(), ground: V() };
 }
 // Where it is when somebody first looks: on its flower, or a little way off and coming. It is not drawn until that is known.
 function _goesBegin(c, g, t) {
@@ -245,6 +245,8 @@ function _goesFlies(c, g, dt, t) {
 // One insect, one frame. `now`: for a picture, which waits for nobody.
 function insectGoes(c, dt, t, now) {
   const o = c.obj, g = c.goes || (c.goes = _goesNew(c));
+  if (typeof critterSeenFrom === 'function') critterSeenFrom(o, camera.position.distanceTo(o.position));      // (so large from there, 07-wildlife.js)
+  g.L = drawnSizeOf(o) || 0.03;
   if (g.at === 'new' && !_goesBegin(c, g, t)) { if (c.shadow) c.shadow.scale.set(0, 1, 0); return; }
   if (g.at === 'sit') _goesRests(c, g, dt, t, now);
   else if (g.at === 'land') _goesLands(c, g, dt, t, now);
@@ -257,7 +259,8 @@ function insectGoes(c, dt, t, now) {
   if (up) flapWings(o, t, typeof beatGain === 'function' ? beatGain(c, t) : 1, c.wanderPh, true);
   else if (o.userData.pose) restWings(o, t, c.wanderPh, now ? 1 : Math.min(1, 9 * dt));
   if (!c.shadow) return;
-  c.shadow.scale.set(up ? g.r : 0, 1, up ? g.r : 0);
+  const r = up ? g.r * g.L : 0;            // (its shadow is as much smaller as it is)
+  c.shadow.scale.set(r, 1, r);
   if (up) c.shadow.position.set(c.pos.x, _goesGround(c.pos.x, c.pos.z) + 0.02, c.pos.z);
 }
 

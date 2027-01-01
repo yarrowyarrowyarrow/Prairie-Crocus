@@ -484,6 +484,7 @@ function setWalkHintUI(on) {
 
 function enterWalkMode() {
   controls.enabled = false;
+  _setCameraRange(_ORBIT_NEAR, _ORBIT_FAR);                 // (Look sees nearer things from close by: eyeRange, 01-core.js)
   if (!walkAvatar) { walkAvatar = makeWalker(); scene.add(walkAvatar); }
   walkAvatar.visible = true;
   // The walker is built lazily, so the Net verb may already have been on
@@ -845,7 +846,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
     windUniforms.uTime.value = clock.getElapsedTime();
     if (beeMode) beeStep(t);
     else if (walkMode) walkStep(t);
-    else { if (cinematic) cineStep(t); controls.update(); keepAboveGround(); }   // dolly, then auto-orbit
+    else { if (cinematic) cineStep(t); controls.update(); keepAboveGround(); eyeRange(); }   // dolly, then auto-orbit
     animateWildlife(t);             // ambient life (no-op when the group is hidden)
     // The garden answers the walker: plants lean, insects lift (V4.14, F328).
     // After the creatures move, so a lifted insect is drawn from where its
