@@ -151,6 +151,16 @@ A cover, a light and a contrast of 1 are right, and an `apart` and a colour of
 0. **Look at a bed as well**: V4.61's two worst faults (plants that were a pale
 double of themselves, and plants washed out) passed every number.
 
+```bash
+python tools/hand_models/far.py --hour 19 --bed 5 "Monarda fistulosa"         # five by five of it, at seven in the evening
+```
+
+`--bed N` stands N by N of the plant in each other's shade, and `--hour H` is the
+hour of the day, with the sun's shadows laid as they are in a yard (V5.35). The
+last two numbers are the light of the lowest and of the highest third of what is
+seen. At noon a plant by itself hides what a bed shows in the evening: until
+V5.35 a far bed was lit to the soil.
+
 **`patches.py`** (V5.32) says how many plants a grown patch is, for every kind
 that creeps, runs, seeds itself or is a ground cover: it builds the model, looks
 at it from above and counts how much of its circle it hides. The viewer's table

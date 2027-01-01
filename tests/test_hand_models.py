@@ -831,7 +831,7 @@ console.log(JSON.stringify([HAND_CARD.low, HAND_CARD.swap[1], HAND_CARD.texel, [
 Object.assign(THREE, { MeshLambertMaterial: class {}, Vector4: class {}, Vector2: class { constructor(x, y) { this.x = x; this.y = y; } } });
 const flat = Array(HAND_CARD.bends).fill(0);
 const mat = _hdCardMaterial({}, true, { R: 1, top: 1, over: 1, low: 0.2, spans: [[0, 1], [0, 1]], bends: [flat, flat] }, 256, false, %s);
-const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>\\n#include <worldpos_vertex>',
+const shader = { uniforms: {}, vertexShader: '#include <shadowmap_pars_vertex>\\n#include <begin_vertex>',
                  fragmentShader: '#include <map_pars_fragment>\\n#include <map_fragment>' };
 mat.onBeforeCompile(shader);
 """

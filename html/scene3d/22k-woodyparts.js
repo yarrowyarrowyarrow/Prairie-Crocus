@@ -512,7 +512,7 @@ ${spSeen()}varying vec3 vWpRight, vWpUp, vWpOut;        // the picture's right, 
   }`);
   };
   mat.customProgramCacheKey = () => 'woody-part' + (soft ? '-soft' + E.join('-') : '-dots')
-    + JSON.stringify([HAND_CARD.through, HAND_CARD.room, HAND_CARD.sheen]);
+    + JSON.stringify([HAND_CARD.through, HAND_CARD.room]);
   return mat;
 }
 

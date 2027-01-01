@@ -1083,6 +1083,23 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.34/before-
   - Wrong if: its colour changes as you come near, or another plant is the light one in another month or year.
   - From: [V5.34](plans/V5.34-grass-that-bends.md) (F266)
 
+### The evening light on a bed (V5.35)
+
+Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-and-now.jpg).
+
+- [ ] **On each computer you have, Windows above all: example yard → 3D window → Season: July → Time of day: Midday → look at the front bed from the street.**
+  - Should see: every plant there, near and far, as full as before.
+  - Wrong if: the plants past about five metres are missing, black, or flat patches of colour, and come back as you walk up to them. Say which computer: the far pictures ask the graphics card for the sun's shadow in a place where they had not before, and a driver could refuse it.
+  - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
+- [ ] **The same yard → Time of day: Evening → 🚶 Walk → round the house into the back garden → look across the beds from about ten metres, then walk slowly up to them.**
+  - Should see: the tops of the plants in the low sun and their feet in the dark, over soil that is dark as well. It stays so as you come near and the nearest turn into whole plants.
+  - Wrong if: a far bed is one bright green down to the soil, as it was until V5.35; a plant goes suddenly darker or lighter about five metres from you; or patches of shade jump or flicker on the far plants as you walk.
+  - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
+- [ ] **The same → Season: July → go through Time of day: Morning, Midday, Afternoon, Evening, from the street.**
+  - Should see: the beds are darker between the plants than they were in the release before, most of all in the morning and at midday, and the flowers stand out more.
+  - Wrong if: a bed is too dark to read, or its plants look dirty or grey.
+  - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**

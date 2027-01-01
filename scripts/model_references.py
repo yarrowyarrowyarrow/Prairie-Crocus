@@ -267,7 +267,7 @@ def views(plant: dict) -> dict:
                      "looks_at": [0, h * 0.45, 0]}}
 
 
-def scene_for(row: dict, i: int, month: int, by_rule: bool = False) -> dict:
+def scene_for(row: dict, i: int, month: int, by_rule: bool = False, hour: int = 12) -> dict:
     """The plant's specimen scene in ``month``, by the gallery's own builder,
     so it is the sprite a design holding that plant shows. ``by_rule`` marks
     its plants to be drawn by the general layers even where a model is made
@@ -276,7 +276,7 @@ def scene_for(row: dict, i: int, month: int, by_rule: bool = False) -> dict:
     import datetime
     from scripts.lib import sprite_gallery as sg
     scene = sg._scene_for(sg._species_specimen(row), i + 1, row["common_name"], i + 1,
-                          when=datetime.datetime(2024, month, 15, 12, 0))
+                          when=datetime.datetime(2024, month, 15, hour, 0))
     if by_rule:
         for plant in scene.get("plants") or []:
             plant["by_rule"] = True

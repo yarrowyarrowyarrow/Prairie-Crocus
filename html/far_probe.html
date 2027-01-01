@@ -66,12 +66,20 @@ function compare(w, plant, job) {
       m += l * c; q += l * l * c; n += c;
     }
     const mean = n ? m / n : 0;
-    return { cover, sum, rgb: rgb.map((v) => (sum ? v / sum : 0)), black: got[0],
+    // And how light its lowest third is, its middle and its highest, in a thousandth of white: what is seen of it, shared
+    // out by height (the picture's first row is its lowest).
+    const thirds = [[0, 0], [0, 0], [0, 0]];
+    for (let i = 0, t = 0; i < px * px; i++) {
+      if (!cover[i]) continue;
+      const k = Math.min(2, Math.floor(3 * t / sum)); t += cover[i];
+      thirds[k][0] += (0.2126 * got[0][i * 4] + 0.7152 * got[0][i * 4 + 1] + 0.0722 * got[0][i * 4 + 2]) / 0.255; thirds[k][1] += cover[i];
+    }
+    return { cover, sum, rgb: rgb.map((v) => (sum ? v / sum : 0)), black: got[0], thirds: thirds.map(([l, c]) => (c ? l / c : 0)),
              spread: mean ? Math.sqrt(Math.max(0, q / n - mean * mean)) / mean : 0 };
   };
   const block = Math.max(2, Math.round(px / 40)), turns = job.round.length;
   for (const up of job.up) {
-    const row = { up: up, whole: 0, far: 0, apart: 0, rgbW: [0, 0, 0], rgbF: [0, 0, 0], sW: 0, sF: 0 };
+    const row = { up: up, whole: 0, far: 0, apart: 0, rgbW: [0, 0, 0], rgbF: [0, 0, 0], sW: 0, sF: 0, tW: [0, 0, 0], tF: [0, 0, 0] };
     let metres = 0;                                              // a pixel's side, at the plant
     for (const round of job.round) {
       const e = up * Math.PI / 180, a = round * Math.PI / 180, mid = 0.5 * H;
@@ -83,7 +91,7 @@ function compare(w, plant, job) {
       cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       const W = draw(true), F = draw(false);
       row.whole += W.sum; row.far += F.sum; row.sW += W.spread; row.sF += F.spread;
-      for (let k = 0; k < 3; k++) { row.rgbW[k] += W.rgb[k]; row.rgbF[k] += F.rgb[k]; }
+      for (let k = 0; k < 3; k++) { row.rgbW[k] += W.rgb[k]; row.rgbF[k] += F.rgb[k]; row.tW[k] += W.thirds[k]; row.tF[k] += F.thirds[k]; }
       let off = 0;
       for (let y = 0; y < px; y += block) for (let x = 0; x < px; x += block) {
         let d = 0;
@@ -96,7 +104,8 @@ function compare(w, plant, job) {
     const cm2 = (v) => Math.round(v / turns * metres * metres * 1e4);
     rows.push({ up: up, whole_cm2: cm2(row.whole), far_cm2: cm2(row.far), apart: +(row.apart / turns).toFixed(3),
                 spread_whole: +(row.sW / turns).toFixed(3), spread_far: +(row.sF / turns).toFixed(3),
-                rgb_whole: row.rgbW.map((v) => srgb(v / turns)), rgb_far: row.rgbF.map((v) => srgb(v / turns)) });
+                rgb_whole: row.rgbW.map((v) => srgb(v / turns)), rgb_far: row.rgbF.map((v) => srgb(v / turns)),
+                light_whole: row.tW.map((v) => +(v / turns).toFixed(1)), light_far: row.tF.map((v) => +(v / turns).toFixed(1)) });
   }
   if (pics.length) picture(plant.name, pics, px);
   near.reach = was.reach; near.tris = was.tris; cam.fov = was.fov; cam.aspect = was.aspect; cam.updateProjectionMatrix();

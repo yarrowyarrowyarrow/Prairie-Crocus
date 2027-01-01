@@ -55,9 +55,16 @@
 // and dark in it of a near one, and an aster was a third too bright.)
 //
 // **A plant shades itself** (hdStands): what has more of the plant between it
-// and the sun gets less of the sun. Shade from anything else, a tree or a
-// fence, is read once a plant, at its top: a card shaded point by point takes
-// the shadow of its own light plant as dark streaks.
+// and the sun gets less of the sun.
+//
+// **And it stands in the shade of what is round it from its foot up** (V5.35,
+// F577; _hdCardSunlit). At each corner of each row the sun's shadow is looked
+// up at eight places about there, and the row gets the share of the sun that
+// reaches them: in the evening a bed's tops are lit and its feet are dark, as
+// whole plants' are. Until then it was read once a plant, at its top, for a
+// card shaded point by point takes the shadow of its own light plant as dark
+// streaks: and with the sun 8 degrees up every plant past five metres was one
+// bright tone from foot to tip. A mean of eight has no streaks.
 //
 // A sheet is taken once for a kind, stage, size and leaf colour, of the kind's
 // first variant: the variants differ by a stem or two, which a distance does
@@ -111,11 +118,15 @@ const HAND_CARD = {
                             // behind it; at two fifths eight such plants are as bright as whole ones from four sides
   room: 0.6,                // the share of a sheet's full scale that white is written at, so that it can hold what is
                             // brighter: cut off at white, a crocus from across a yard was a quarter too dark
-  sheen: 0.012,             // the whiteness a leaf takes from the sun
-  sky: 0.05,                // and from the sky (V4.84: 01c-leaves.js LEAF_SKIN, over all the ways its leaves face)
-  shade: { reach: 0.14, side: 0.16, sun: 0.4, sky: 0.4 }, // a plant shades itself: how far toward the light it is
+  sky: 0.05,                // the whiteness a leaf takes from the sky (V4.84: 01c-leaves.js LEAF_SKIN, over all the ways its leaves face)
+  shade: { reach: 0.14, side: 0.16, sun: 0.4, sky: 0.6 }, // a plant shades itself: how far toward the light it is
                             // looked for and over how wide a square, in shares of a picture's side, and how much of
                             // the sun's light and of the sky's it keeps off where there is nothing but plant
+  sunlit: { reads: 8, deep: 0.15, off: 0.03 }, // how many places the sun's shadow is looked up at about a corner of the
+                            // card, how far before it and behind it (shares of the plant's half width), and how many
+                            // metres toward the sun from there, or every leaf would lie in the shade of itself
+  under: 0.25,              // a picture looked at from lower than it was taken shows more of the plant's lit tops than
+                            // there are to see: it is darker by so much for each unit between the sines of the two
   keep: 96,                 // megabytes of the graphics card's memory for sheets the standing scene is not drawn with:
                             // a year looked through leaves one a kind for each month that changes it (a sheet is 1
                             // to 16 MB; before V4.61 forty-eight of any size were kept, the scene's own among them)
@@ -168,8 +179,12 @@ function _hdCardViews(px, lowUp, fine) {
 // still has its leaves on the ground and its stems at their height. From
 // nearly overhead a flat card (`uv` 2 to 3 up) with the view from above takes
 // its place, at the height of what is seen from there.
+// Last, how much of the sun reaches that corner: of some places spread evenly
+// over its share of the card, and a little before and behind it, those that no
+// shadow lies on. (The shares of a turn are the golden ones of three numbers
+// at once, so that few places are spread as evenly as few can be.)
 function _hdCardVertex() {
-  const C = HAND_CARD, f = (v) => Number(v).toFixed(5), [low, high] = C.rings;
+  const C = HAND_CARD, f = (v) => Number(v).toFixed(5), [low, high] = C.rings, L = C.sunlit;
   const c1 = f(Math.cos(high.up * _HD_DEG)), s1 = f(Math.sin(high.up * _HD_DEG));
   return `
 #ifdef USE_INSTANCING
@@ -189,7 +204,7 @@ function _hdCardVertex() {
   if ( uv.y > 1.5 ) {
     transformed = vec3( ( 2.0 * uv.x - 1.0 ) * hdR, uHdBox.y + hdOwn, ( 5.0 - 2.0 * uv.y ) * hdR );
     vHdAt = vec4( uv.x, uv.y - 2.0, 0.0, 0.0 ); vHdFront = normalize( hdZ.xz );
-    vHdA = hdPicture( 15.0, 1.0 ); vHdB = vec4( 0.0 ); vHdFlat = 1.0;
+    vHdA = hdPicture( 15.0, 1.0 ); vHdB = vec4( 0.0 ); vHdFlat = 1.0; vHdLow = 1.0;
   } else {
     float hdWas = aView.x > 14.5 ? aView.y : aView.x, hdIs = aView.y > 14.5 ? aView.x : aView.y;
     float hdHigh = mix( step( ${f(low.n - 0.5)}, hdWas ), step( ${f(low.n - 0.5)}, hdIs ), hdNew ), hdC0 = uHdLow.x, hdS0 = uHdLow.y;
@@ -205,12 +220,45 @@ function _hdCardVertex() {
     vHdAt = vec4( uv.x, ( hdH * hdC0 + hdS * hdS0 - uHdSpan.x ) / ( uHdSpan.y - uHdSpan.x ),
                   uv.x, ( hdH * ${c1} + hdS * ${s1} - uHdSpan.z ) / ( uHdSpan.w - uHdSpan.z ) );
     vHdA = hdPicture( hdWas, 1.0 - hdNew ); vHdB = hdPicture( hdIs, hdNew ); vHdFlat = 0.0;
+    float hdUp = hdTo.y / hdTall;
+    vHdLow = mix( clamp( 1.0 + ${f(C.under)} * ( hdUp / max( length( vec2( hdAway, hdUp ) ), 0.0001 ) - hdS0 ), 0.7, 1.2 ), 1.0, hdHigh );
   }
-  vHdSky = ${HAND_CROWD_SKY('transformed.y')};
+  vHdSky = ${HAND_CROWD_SKY('transformed.y')}; vHdSun = 1.0;
   // Whichever does not show at all is not drawn.
   if ( uv.y > 1.5 ? vHdOver <= 0.0 : vHdOver >= 1.0 ) transformed = vec3( 0.0 );
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  else if ( aGone < 0.5 ) {
+    vec3 hdSun = - normalize( vec3( directionalShadowMatrix[ 0 ][ 0 ].z, directionalShadowMatrix[ 0 ][ 1 ].z, directionalShadowMatrix[ 0 ][ 2 ].z ) );
+    vHdSun = 0.0;
+    for ( int k = 0; k < ${L.reads}; k ++ ) {
+      vec3 g = fract( 0.5 + float( k ) * vec3( 0.8191725, 0.6710436, 0.5497005 ) ), at = transformed;
+      if ( uv.y > 1.5 ) at.xz *= g.xy;
+      else {
+        at.xz = mix( hdFront * dot( at.xz, hdFront ), at.xz, g.x ) + hdFront * ( 2.0 * g.z - 1.0 ) * ${f(L.deep)} * hdR;
+        at.y = max( 0.01, at.y + ( g.y - 0.5 ) / ${f(C.bends - 1)} );
+      }
+      vHdSun += hdSunlit( at, hdSun );
+    }
+    vHdSun = mix( 1.0, vHdSun / ${f(L.reads)}, directionalLightShadows[ 0 ].shadowIntensity );
+  }
+#endif
 #endif
   transformed *= 1.0 - aGone;`;
+}
+
+// Whether the sun reaches a place, in the plant's own measure: what the whole
+// plants' own shader asks of the same map, for one point and with no blur.
+function _hdCardSunlit() {
+  return `
+#include <packing>
+#if defined( USE_SHADOWMAP ) && defined( USE_INSTANCING ) && NUM_DIR_LIGHT_SHADOWS > 0
+uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+float hdSunlit( vec3 at, vec3 sun ) {
+  vec4 c = directionalShadowMatrix[ 0 ] * vec4( ( modelMatrix * instanceMatrix * vec4( at, 1.0 ) ).xyz + ${HAND_CARD.sunlit.off.toFixed(4)} * sun, 1.0 );
+  if ( min( c.x, c.y ) < 0.0 || max( max( c.x, c.y ), c.z ) > 1.0 ) return 1.0;        // past the map's edge nothing is known to shade it
+  return step( c.z + directionalLightShadows[ 0 ].shadowBias, unpackRGBAToDepth( textureLod( directionalShadowMap[ 0 ], c.xy, 0.0 ) ) );
+}
+#endif`;
 }
 
 // The card's material: the picture each plant shows, drawn by its cover
@@ -237,7 +285,8 @@ uniform vec2 uHdSheet;            // a low picture's share of the sheet's height
 uniform vec2 uHdBend[ ${C.bends} ];        // how far back each row stands, for the low ring's pictures and for the high one's
 varying vec4 vHdAt, vHdA, vHdB;   // its place in a low picture and a high one; the picture it showed and the one it shows
 varying vec2 vHdFront;            // level, toward the eye: which way the card faces in the world
-varying float vHdOver, vHdFlat, vHdSky; // how far the view from above has taken over; this is the flat card; what sky is left it
+varying float vHdOver, vHdFlat;   // how far the view from above has taken over; this is the flat card
+varying float vHdSky, vHdSun, vHdLow; // what sky is left it, what sun, and both by how low it is looked at from
 // Picture \`k\`: where it is on the sheet, how large (less than none: a high one), and how much of it shows.
 vec4 hdPicture( float k, float share ) {
   if ( k < ${f(C.rings[0].n - 0.5)} ) return vec4( mod( k, 4.0 ) * 0.25, floor( ( k + 0.5 ) / 4.0 ) * uHdSheet.x, 1.0, share );
@@ -245,17 +294,13 @@ vec4 hdPicture( float k, float share ) {
   return vec4( mod( n, wide ) / wide, ( 2.0 + floor( ( n + 0.5 ) / wide ) * uHdSheet.y ) * uHdSheet.x, - uHdSheet.y, share );
 }
 ` + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + _hdCardVertex())
-      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
-// Sun or shade for the whole plant, read at its top.
-#if defined( USE_SHADOWMAP ) && defined( USE_INSTANCING )
-  worldPosition = modelMatrix * instanceMatrix * vec4( 0.0, 1.0, 0.0, 1.0 );
-#endif`);
+      .replace('#include <shadowmap_pars_vertex>', '#include <shadowmap_pars_vertex>' + _hdCardSunlit());
     handCardLit(shader, surf);
     // (After `map`'s own line, which the pictures are read from.)
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>${HAND_PASS}
 varying vec4 vHdAt, vHdA, vHdB;
 varying vec2 vHdFront;
-varying float vHdOver, vHdFlat, vHdSky;
+varying float vHdOver, vHdFlat, vHdSky, vHdSun, vHdLow;
 uniform float uHdClear;
 uniform vec2 uHdLow, uHdSheet;
 vec4 hdSum = vec4( 0.0 );         // the colours times their cover, and the cover
@@ -319,9 +364,9 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
   hdFacing = ( viewMatrix * vec4( hdRight * hdWay.x + vec3( 0.0, hdWay.y, 0.0 ) + hdToward * hdWay.z, 0.0 ) ).xyz;
   // What its neighbours leave of the sky, to a leaf and to a petal (15ib-handdepth.js).
   float hdLeft = mix( dot( hdPass( diffuseColor.rgb, 0.8, 1.0 - vHdSky ), vec3( 0.2126, 0.7152, 0.0722 ) ), vHdSky, hdLeaf( diffuseColor.rgb ) );
-  hdReach = ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( mix( 1.0, hdLeft, ${f(BAKE_ON_SUN)} ), hdLeft );`);
+  hdReach = vHdLow * ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( vHdSun * mix( 1.0, hdLeft, ${f(BAKE_ON_SUN)} ), hdLeft );`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.sheen, C.shade]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.shade, C.sunlit, C.under]);
   return mat;
 }
 
@@ -347,10 +392,10 @@ float hdSunOn( float c, float m ) {
 // `surf`: what its leaves' surface is, matte unless said.
 function handCardLit(shader, surf) {
   const C = HAND_CARD, f = (v) => Number(v).toFixed(4), S = LEAF_SKIN[surf] || LEAF_SKIN.matte;
-  shader.uniforms.uHdSkin = { value: new THREE.Vector3(S.sun[0], S.sun[1], C.sky * S.sky / LEAF_SKIN.matte.sky) };
+  shader.uniforms.uHdSkin = { value: new THREE.Vector4(S.sun[0], S.sun[1], C.sky * S.sky / LEAF_SKIN.matte.sky, Math.pow(S.rough, 4)) };
   const leafy = 'vec3( ' + LEAF_THROUGH.map((v) => f(v * LEAF_TRANSLUCENCY.herbLeaf)).join(', ') + ' )';
   shader.fragmentShader = `uniform sampler2D uHdFaces;
-uniform vec3 uHdSkin;              // its leaves' gleam in the sun, how tight it is, and the sky's light on them (LEAF_SKIN)
+uniform vec4 uHdSkin;              // its leaves' gleam in the sun, how tight it is, the sky's light on them, and how rough their skin is (LEAF_SKIN)
 vec3 hdFacing = vec3( 0.0 );
 vec2 hdReach = vec2( 1.0 );
 // How much of what is in a pixel is leaf, by how green it is, and what comes through it: what
@@ -362,14 +407,26 @@ vec3 hdWhichWay( vec2 p, vec2 dx, vec2 dy ) {
   vec4 n = textureGrad( uHdFaces, p, dx, dy );
   return ( n.rgb * 2.0 - 1.00392 ) / max( n.a, 0.02 );
 }${HAND_SUN_ON}` + shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
+// The gleam of a spread of leaves about \`n\` (\`m\`, how long their mean is): what one of them would show at \`h\`, half way
+// from the sun to the eye, \`k\` how tight that is, over all the ways they face. So a far plant in low sun is flecked
+// with light as a whole one is (V5.35), and takes it where the few that face that way are.
+float hdGleam( vec3 n, float m, vec3 h, float k ) {
+  float w = max( 0.02, m * ( 3.0 - m * m ) / max( 1.0 - m * m, 0.02 ) ), L = length( n * w + h * k );
+  return w / ( 1.0 - exp( - 2.0 * w ) ) * exp( L - w - k ) / max( L, 0.01 );
+}
 void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal,
     const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material,
     inout ReflectedLight reflectedLight ) {
   float c = dot( geometryNormal, directLight.direction ), m = min( 1.0, length( geometryNormal ) ), on = hdSunOn( c, m );
+  vec3 h = directLight.direction + geometryViewDir, n = geometryNormal / max( m, 0.001 );
+  float lh = max( 0.05, 0.5 * length( h ) ), leafy = hdLeaf( material.diffuseColor ), a2 = mix( 0.0625, uHdSkin.w, leafy );
+  h = normalize( h );
+  // The light on them and through them; what their skin mirrors, by the law a whole plant's material goes by, its
+  // roughness a leaf's or a petal's; and what goes pale between the sun and the eye (LEAF_SKIN).
   reflectedLight.directDiffuse += directLight.color * hdReach.x
     * ( ( on + hdThrough( material.diffuseColor ) * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor )
-      // and the gleam of its leaves that face between the sun and the eye (LEAF_SKIN), the wider the more ways they face here
-      + on * mix( ${f(C.sheen)}, uHdSkin.x * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) / max( m, 0.05 ) ), uHdSkin.y * m * m ) * ( 0.2 + 0.8 * m * m ), hdLeaf( material.diffuseColor ) ) );
+      + lh * ( RECIPROCAL_PI / a2 * 0.25 / ( lh * sqrt( lh * lh * ( 1.0 - a2 ) + a2 ) ) * ( 0.04 + 0.96 * exp2( ( - 5.55473 * lh - 6.98316 ) * lh ) ) * hdGleam( n, m, h, 2.0 / a2 )
+        + leafy * uHdSkin.x * hdGleam( n, m, h, uHdSkin.y ) ) );
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Card`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -661,7 +718,7 @@ function handCardsFor(b, leafCol) {
 // 01f-still.js), but for those of `H.shown`, which are drawn whole and show neither.
 function handCardOn(H, b, c) {
   const n = b.count, geo = _hdOwn(c.geo, n, 0, b.crowd), card = b.card = new THREE.InstancedMesh(geo, c.mat, n);
-  card.castShadow = false; card.receiveShadow = true;
+  card.castShadow = card.receiveShadow = false;                          // (which shade it stands in, its own shader asks: _hdCardSunlit)
   Object.assign(card.userData, b.ref.userData, { part: 'hand_card' });      // (whose each is: so the year slider grows it and a click finds it)
   b.over = c.shape.over;
   card.instanceMatrix.array.set(b.ref.instanceMatrix.array);

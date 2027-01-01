@@ -7,6 +7,7 @@ picture is, by numbers.
     python tools/hand_models/far.py --look DIR "Mitella nuda"         # and a picture of the two, one above the other
     python tools/hand_models/far.py --root OLD/html "Mitella nuda"    # another checkout's viewer, for a before
     python tools/hand_models/far.py --set '{"edge": [0.1, 0.8]}' "Mitella nuda"   # a setting of HAND_CARD's to try
+    python tools/hand_models/far.py --hour 19 --bed 3 "Mitella nuda"  # three by three of it in the evening (V5.35)
 
 From a distance a made plant is pictures of its own whole model
 (``html/scene3d/15ia-handcards.js``), so the whole model, drawn from the same
@@ -21,8 +22,15 @@ straight overhead and from three sides, and prints for each height of the eye:
 - light: how bright the picture is, as a share of the plant. 1.00 is right.
 
 and under the table, for all the plants together, ``contrast`` (how much light
-and dark there is within the picture, as a share of the plant's) and ``colour``
-(how far apart the mean colours are, in steps of 255).
+and dark there is within the picture, as a share of the plant's), ``colour``
+(how far apart the mean colours are, in steps of 255), and ``foot`` and ``top``
+(the light of the lowest third of what is seen, and of the highest, as shares of
+the plant's).
+
+Unless an hour is said, the plant stands alone at noon and nothing casts a
+shadow on it. ``--hour`` lays the sun's shadow on it, as in a yard, and ``--bed N``
+stands N by N of it as close as they are planted: in low sun such a bed is lit at
+its tops and dark at its feet, which one plant alone at noon says nothing of.
 
 The plant is drawn as large as a screen 1,080 pixels tall shows it from eight
 metres, where a thin blade is a share of a pixel, as it is for whoever looks;
@@ -40,6 +48,7 @@ Dev tool: nothing in ``src/`` imports it.
 from __future__ import annotations
 
 import argparse
+import copy
 import html
 import json
 import math
@@ -63,11 +72,13 @@ PX, SCREEN, DIST = 240, 1080, 8.0
 
 
 def measure(names: list, months: dict | None = None, root: str = "", look: str = "", opts: dict | None = None,
-            screen: int = SCREEN, dist: float = DIST, up: tuple = UP, around: tuple = ROUND) -> dict:
+            screen: int = SCREEN, dist: float = DIST, up: tuple = UP, around: tuple = ROUND,
+            hour: int = 0, bed: int = 1) -> dict:
     """{scientific name: {"side": texels, "rows": [a row an elevation]}}, and
     under "faults" whatever the page complained of. ``root``: another
     checkout's html/. ``look``: a folder for a picture a plant. ``opts``:
-    settings of HAND_CARD's to try. ``screen``: 0 to fill the picture."""
+    settings of HAND_CARD's to try. ``screen``: 0 to fill the picture. ``hour``:
+    0 for noon with no shadows. ``bed``: so many by so many of the plant."""
     import model_references as mr
     import render_yard as ry
     import shoot
@@ -77,13 +88,18 @@ def measure(names: list, months: dict | None = None, root: str = "", look: str =
     plan, routes, plants, by = shoot.spec(), {}, [], {}
     for i, sci in enumerate(names):
         month = (months or {}).get(sci) or shoot.flower_month(rows[sci], plan.get(sci, {}))
-        scene = mr.scene_for(rows[sci], i, month)
+        scene = mr.scene_for(rows[sci], i, month, hour=hour or 12)
         subject = mr._subject(scene, rows[sci])
+        wide = float(subject.get("canopy_m") or 0.3)
+        if bed > 1:
+            scene["plants"], wide = stand(subject, bed)
+        if hour:                                                 # (the sun's shadow is laid over what the scene is about)
+            scene["focus"] = {"min_x": -wide - 1, "max_x": wide + 1, "min_y": -wide - 1, "max_y": wide + 1}
         slug = f"{mr.slug(sci)}_m{month}"
         routes[f"/__yard/{slug}.json"] = scene
         by[slug] = sci
         plants.append({"name": slug, "scene": f"/__yard/{slug}.json",
-                       "height": float(subject.get("height_m") or 0.3), "width": float(subject.get("canopy_m") or 0.3)})
+                       "height": float(subject.get("height_m") or 0.3), "width": wide})
     # Two browsers at once: a plant is a hundred pictures drawn in software.
     halves = [half for half in (plants[::2], plants[1::2]) if half]
     for i, half in enumerate(halves):
@@ -112,6 +128,15 @@ def measure(names: list, months: dict | None = None, root: str = "", look: str =
     return {**{sci: got[sci] for sci in names if sci in got}, "faults": sorted(set(faults))}
 
 
+def stand(plant: dict, each: int) -> tuple:
+    """(``each`` by ``each`` of a plant about the middle, how wide that is): as
+    close as a plan sets them, nine tenths of a grown one's width."""
+    step = 0.9 * float(plant.get("canopy_m") or 0.3)
+    at = [(i - (each - 1) / 2) * step for i in range(each)]
+    return ([dict(copy.deepcopy(plant), id=1 + k * each + j, x=round(x, 3), y=round(y, 3))
+             for k, y in enumerate(at) for j, x in enumerate(at)], step * each)
+
+
 def _bright(colour) -> float:
     """How bright a colour in steps of 255 is, as light."""
     return sum(k * (v / 255) ** 2.2 for k, v in zip((.2126, .7152, .0722), colour))
@@ -122,6 +147,8 @@ def verdict(row: dict) -> dict:
     return {"cover": row["far_cm2"] / max(1, row["whole_cm2"]), "apart": row["apart"],
             "light": _bright(row["rgb_far"]) / max(1e-3, _bright(row["rgb_whole"])),
             "contrast": row["spread_far"] / max(0.01, row["spread_whole"]),
+            "foot": row["light_far"][0] / max(1e-3, row["light_whole"][0]),
+            "top": row["light_far"][2] / max(1e-3, row["light_whole"][2]),
             "colour": math.dist(row["rgb_whole"], row["rgb_far"])}
 
 
@@ -132,11 +159,11 @@ def table(got: dict, up: tuple = UP) -> str:
     for sci in names:
         lines.append(f"{sci[:28]:28}{got[sci]['side']:>5} " + "".join(
             f"  {v['cover']:4.2f} {v['apart']:4.2f} {v['light']:4.2f}" for v in said[sci]))
-    for what in ("cover", "apart", "light", "contrast", "colour") if names else ():
+    for what in ("cover", "apart", "light", "contrast", "colour", "foot", "top") if names else ():
         cells = []
         for i in range(len(up)):
             values = [max(1e-3, said[sci][i][what]) for sci in names]
-            ratio = what in ("cover", "light", "contrast")
+            ratio = what not in ("apart", "colour")
             cells.append(math.exp(sum(map(math.log, values)) / len(values)) if ratio else sum(values) / len(values))
         lines.append(f"{'all together: ' + what:34}" + "".join(f"{c:16.2f}" for c in cells))
     return "\n".join(lines)
@@ -152,6 +179,8 @@ def main(argv=None) -> int:
     ap.add_argument("--root", default="", help="another checkout's html/: a release's own viewer")
     ap.add_argument("--screen", type=int, default=SCREEN, help="how many pixels tall the screen is; 0 to fill the picture")
     ap.add_argument("--dist", type=float, default=DIST, help="metres off")
+    ap.add_argument("--hour", type=int, default=0, help="an hour of the day, with the sun's shadow laid as in a yard")
+    ap.add_argument("--bed", type=int, default=1, metavar="N", help="N by N of the plant, as close as they are planted")
     ap.add_argument("--set", default="", help="settings of HAND_CARD's to try, as JSON")
     ap.add_argument("--json", default="", help="write the numbers here too")
     args = ap.parse_args(argv)
@@ -160,7 +189,8 @@ def main(argv=None) -> int:
     if not names:
         ap.error("name a plant, or --all")
     got = measure(names, {n: args.month for n in names} if args.month else None, args.root, args.look,
-                  json.loads(args.set) if args.set else None, 0 if args.look else args.screen, args.dist)
+                  json.loads(args.set) if args.set else None, 0 if args.look else args.screen, args.dist,
+                  hour=args.hour, bed=args.bed)
     print(table(got))
     for fault in got["faults"]:
         print("FAULT", fault)
