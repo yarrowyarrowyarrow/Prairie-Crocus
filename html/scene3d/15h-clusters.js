@@ -356,6 +356,7 @@ function nearBloomsRegister(mesh, specs) {
   const gone = new THREE.InstancedBufferAttribute(new Float32Array(mesh.count), 1);
   gone.setUsage(THREE.DynamicDrawUsage);
   mesh.geometry.setAttribute('aGone', gone);
+  mesh.userData.specs = specs;                        // (an insect sits on one of its flowers: 21g-seats.js)
   const m = new THREE.Matrix4(), v = new THREE.Vector3();
   for (let i = 0; i < mesh.count; i++) {
     if (!specs[i]) continue;

@@ -9,6 +9,8 @@ assembled in JavaScript.
 
 import json
 import os
+import pathlib
+import re
 import sys
 import unittest
 import unittest.mock
@@ -16,6 +18,9 @@ import unittest.mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.scene_dossier import build_dossier, TIMELINE_YEARS   # noqa: E402
+from tests._support import run_node, skip_without_node, viewer_function  # noqa: E402
+
+_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def _scene(*plant_ids, year=0, month=6):
@@ -446,6 +451,51 @@ class FaunaEntryTest(unittest.TestCase):
         f = _build(scene=_scene(2))["fauna"]["Monarch"]
         self.assertEqual(f["status"], "At Risk")
         self.assertTrue(any("migrat" in s.lower() for s in f["facts"]))
+
+    def test_a_blank_field_is_not_an_adult_that_does_not_feed(self):
+        """Said only where somebody wrote it down (V5.30): of 310 butterflies and moths it was read off a field nobody filled."""
+        said = lambda attrs: "does not feed as an adult" in _build(
+            scene=_scene(2), fauna_attrs=lambda fid, taxon: attrs)["fauna"]["Monarch"]["facts"]
+        self.assertFalse(said({"kind": "butterfly", "source": "globi", "nectar_flower_genera": None}))
+        self.assertFalse(said({"kind": "butterfly"}))
+        self.assertFalse(said({}))
+        self.assertFalse(said({"source": "pohl_et_al_2010", "nectar_flower_genera": "Asclepias"}))
+        self.assertTrue(said({"source": "pohl_et_al_2010", "nectar_flower_genera": None}))
+
+
+    def test_a_card_says_a_sentence_once(self):
+        """Of 998 animals of 1,140 the description and the word on its range are the same (V5.30)."""
+        says = lambda **row: _build(scene=_scene(2), fauna_edges=lambda ids: [dict(_EDGES[3], **row)])["fauna"]["Monarch"]
+        same = says(description="Mason bees.", range_notes="Mason bees.")
+        self.assertEqual((same["description"], same["range_notes"]), ("Mason bees.", ""))
+        two = says(description="Mason bees.", range_notes="In the foothills.")
+        self.assertEqual((two["description"], two["range_notes"]), ("Mason bees.", "In the foothills."))
+
+
+class TheSignOfAnInsect(unittest.TestCase):
+    """Without a photograph an animal wears a sign, and until V5.30 every wasp, fly and ant wore a ladybird."""
+
+    def test_the_card_says_what_kind_it_is(self):
+        edges = [dict(_EDGES[0], id=20 + i, common_name=name, scientific_name=name, taxon="other_insect", relationship="nectar", description=says)
+                 for i, (name, says) in enumerate((("Volucella bombylans", "Hoverflies, nest inquilines."), ("Ammophila procera", "Thread-waisted wasps.")))]
+        fauna = _build(scene=_scene(1), fauna_edges=lambda ids: edges)["fauna"]
+        self.assertEqual({n: e["insect"] for n, e in fauna.items()}, {"Volucella bombylans": "hoverfly", "Ammophila procera": "wasp"})
+        self.assertNotIn("insect", _build(scene=_scene(1, 2))["fauna"]["Bumble Bee"])
+
+    @skip_without_node
+    def test_and_the_page_gives_it_its_own(self):
+        """A wasp, a true bug and a dragonfly have no sign: none is better than another animal's."""
+        from src.fauna_body_plan import GROUPS
+        cards = (_ROOT / "html" / "scene3d" / "25-cards.js").read_text(encoding="utf-8")
+        tables = "".join(re.search(rf"^const {n} = .*?;\n", cards, re.S | re.M).group(0) for n in ("_GROUP_SIGN", "_INSECT_SIGN"))
+        got = run_node("const DOSSIER = { fauna: {" + "".join(f"'{g}': {{ insect: '{g}' }}, " for g in GROUPS) + "} };" + tables
+                       + viewer_function("animalSign", "25-cards.js") + f"const out = {{}}; for (const g of {json.dumps(GROUPS)}) out[g] = animalSign(g, 'other_insect');"
+                       "console.log(JSON.stringify([out, animalSign('x', 'bee'), animalSign('nobody', 'other_insect'), animalSign('x', 'another')]))")
+        self.assertEqual({g for g, sign in got[0].items() if sign == "🪰"}, {"hoverfly", "bee_fly", "fly"})
+        self.assertEqual({g for g, sign in got[0].items() if sign == "🐞"}, {"beetle", "lady_beetle"})
+        self.assertEqual((got[0]["ant"], got[0]["grasshopper"]), ("🐜", "🦗"))
+        self.assertEqual({g for g, sign in got[0].items() if not sign}, {"odonata", "lacewing", "social_wasp", "wasp", "sawfly", "bug", "thrips"})
+        self.assertEqual(got[1:], ["🐝", "", ""])
 
 
 class ResilienceTest(unittest.TestCase):

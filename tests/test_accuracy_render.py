@@ -12,7 +12,7 @@ were fed that was wrong.
 So this boots the real viewer in headless Chromium (``html/accuracy_probe.html``),
 pushes one catalogue plant at a time exactly as ``build_scene`` sends it, and
 reads back what was built: each floret's drawn diameter, where the flowers top
-out, how tall the plant is, and which rings the baked bee wears in which colours.
+out, how tall the plant is, and the colours along a described bee's abdomen.
 The cases go to the page in the URL fragment, so the page holds no copy of the
 data to drift from the catalogue.
 
@@ -197,18 +197,20 @@ def _build_cases():
                    "plants": [dict(p, by_rule=True) for p in pond["plants"]],
                    "structures": pond["structures"]})
 
-    # The control bee: one whose look has generic bands and no recorded
-    # tergites, so the three baked shells must still be doing the job.
+    # The control bee: one whose look has bands and no recorded tergites, so
+    # she wears bands of her own two colours and no more.
     plain = None
     for fid in bees:
         app = scene_wildlife.appearance_for_fauna(fid)
         if app and not app.get("band_colours") and app.get("bands"):
             plain = (fid, app)
             break
-    bee_cases = [{"name": _BANDED_BEE,
-                  "app": scene_wildlife.appearance_for_fauna(banded)}]
+    app = scene_wildlife.appearance_for_fauna(banded)
+    bee_cases = [{"name": _BANDED_BEE, "app": app,
+                  "among": sorted(set(app["band_colours"]))}]
     if plain:
-        bee_cases.append({"name": "plain bee %d" % plain[0], "app": plain[1]})
+        bee_cases.append({"name": "plain bee %d" % plain[0], "app": plain[1],
+                          "among": [plain[1]["fuzz"], plain[1]["dark"]]})
 
     # V2.97 (F174): each bird alone with a plant it is tied to, through
     # wildlife_for_scene; the probe gets the appearance and size it returns.
@@ -309,13 +311,15 @@ class AccuracyRenderTest(unittest.TestCase):
         return max(0.08, h)
 
     def _bee(self, name):
-        if not self.result["models"]:
-            self.skipTest("the baked models did not load in this browser, and "
-                          "the bands are painted on the baked bee")
         for b in self.result["bees"]:
             if b["name"] == name:
-                self.assertTrue(b["built"], f"{name}: glbCritter built nothing")
-                return b
+                self.assertTrue(b["built"], f"{name}: critterFigure built nothing")
+                for i, plate in enumerate(b["plates"]):
+                    for where, got in plate.items():
+                        self.assertGreater(got["seen"], 200,
+                                           f"{name}: too little of T{i + 1} ({where}) "
+                                           f"is seen to say its colour")
+                return b["among"], b["plates"]
         self.fail(f"{name}: the probe did not report it")
 
     # ── A1: a flower in a cluster is the size of a flower ────────────────────
@@ -656,44 +660,41 @@ class AccuracyRenderTest(unittest.TestCase):
                     f"{name}: its shade takes {1 - ratio:.0%} of its brightness "
                     f"from above. Is it baked with CROWN_AO (build_all.py)?")
 
-    # ── A4: the baked bee wears the recorded bands ───────────────────────────
+    # ── A4: a described bee wears the recorded bands ─────────────────────────
 
-    def test_the_recorded_bands_ring_the_baked_bee(self):
-        bee = self._bee(_BANDED_BEE)
+    def test_a_described_bee_wears_her_recorded_bands(self):
+        """Six colours on record, six plates from front to back: seen from above,
+        each is its own recorded colour over most of it. Not all: the hair of
+        her thorax lies over the front of the first, and of each over the next."""
+        among, plates = self._bee(_BANDED_BEE)
         app = next(b["app"] for b in self.cases["bees"]
                    if b["name"] == _BANDED_BEE)
         want = app["band_colours"]
-        got = [t["colour"] for t in bee["tergites"]]
-        self.assertEqual(
-            len(got), len(want),
-            f"{_BANDED_BEE}: {len(want)} tergite colours recorded, "
-            f"{len(got)} rings drawn")
-        for i, (g, w) in enumerate(zip(got, want), 1):
-            self.assertTrue(_same_colour(g, w),
-                            f"{_BANDED_BEE}: T{i} drawn {g}, recorded {w}")
-        self.assertTrue(all(t["on_abdomen"] and t["visible"]
-                            for t in bee["tergites"]),
-                        "a ring is not a visible child of the Abdomen node, so "
-                        "the build's abdomen rescale would not carry it")
-        self.assertTrue(bee["bands"], "the baked bee lost its Band shells")
-        self.assertFalse(any(b["visible"] for b in bee["bands"]),
-                         "the generic thorax-coloured shells still show over "
-                         "the recorded rings")
-        self.assertTrue(bee["tip"] and _same_colour(bee["tip"], want[-1]),
-                        f"the tip is {bee['tip']}, not the last band {want[-1]}")
+        self.assertGreater(len(among), 1, "pick a bee of two colours or more")
+        self.assertEqual(len(plates), len(want))
+        for i, (plate, w) in enumerate(zip(plates, want), 1):
+            self.assertGreater(
+                plate["whole"]["of"][among.index(w)], 0.65,
+                f"{_BANDED_BEE}: T{i} is recorded {w} and seen as "
+                f"{dict(zip(among, plate['whole']['of']))}")
 
-    def test_a_bee_without_recorded_bands_keeps_its_shells(self):
+    def test_a_bee_without_recorded_bands_wears_her_own_two_colours(self):
+        """Nothing recorded: as many bands of her own hair as her genus has, at
+        the hind edge of the first plates, and none beyond."""
         plain = [b for b in self.cases["bees"] if b["name"] != _BANDED_BEE]
         if not plain:
-            self.skipTest("no catalogue bee has generic bands and no recorded "
+            self.skipTest("no catalogue bee has bands and no recorded "
                           "tergites any more")
-        bee = self._bee(plain[0]["name"])
-        self.assertEqual(bee["tergites"], [],
-                         "rings were invented for a bee with nothing recorded")
+        _own, plates = self._bee(plain[0]["name"])
         n = plain[0]["app"]["bands"]
-        for b in bee["bands"]:
-            self.assertEqual(b["visible"], b["i"] < n,
-                             f"Band{b['i']} visibility is wrong for bands={n}")
+        self.assertTrue(0 < n < 6)
+        for i, plate in enumerate(plates):
+            if i < n:
+                self.assertGreater(plate["rear"]["of"][0], 0.8,
+                                   f"T{i + 1} of {n} has lost its band")
+            else:
+                self.assertLess(plate["whole"]["of"][0], 0.1,
+                                f"T{i + 1} wears a band, and she has {n}")
 
     # ── V2.97 (F174): a bird is drawn at its own size ────────────────────────
 
@@ -740,14 +741,6 @@ class AccuracyRenderTest(unittest.TestCase):
                 self.assertTrue(self._bird(name)["folded"],
                                 f"{name}: the spread wings still show at rest, "
                                 f"or the folded pair is missing")
-
-
-def _same_colour(a, b, tol=2):
-    """Hex colours equal to within a unit or two per channel: three.js keeps
-    material colours in linear space, so the sRGB round trip may drift by one."""
-    a, b = a.lstrip("#"), b.lstrip("#")
-    return all(abs(int(a[i:i + 2], 16) - int(b[i:i + 2], 16)) <= tol
-               for i in (0, 2, 4))
 
 
 class DrawnHeightIsOneNumberTest(unittest.TestCase):

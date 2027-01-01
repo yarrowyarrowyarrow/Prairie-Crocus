@@ -132,7 +132,7 @@ function ringNearest(ring, x, z) {
 // Trees block at the TRUNK, not the canopy — a bird lands in foliage, it does
 // not bounce off it — which is the same call `buildWalkObstacles` makes and for
 // the same reason.
-let critterObstacles = [];              // {x, z, r, top}
+let critterObstacles = [];              // {x, z, r, top}, and of a house its walls: {ring, …}, r to its farthest corner
 
 function buildCritterObstacles() {
   critterObstacles = [];
@@ -141,7 +141,7 @@ function buildCritterObstacles() {
   for (const p of sc.plants || []) {
     const h = p.height_m || 0, tree = p.plant_type === 'tree';
     if ((!tree && (p.plant_type !== 'shrub' || h <= 1.2)) || !standing(p)) continue;
-    critterObstacles.push(tree ? { x: p.x, z: -p.y, r: 0.32, top: Math.max(1, h) } : { x: p.x, z: -p.y, r: 0.3, top: h });
+    critterObstacles.push({ x: p.x, z: -p.y, r: tree ? 0.32 : 0.3, top: terrainHeightAt(p.x, p.y, lastTerrain) + Math.max(1, h) });
   }
   for (const b of sc.buildings || []) {
     const ring = b.ring || [];
@@ -151,8 +151,10 @@ function buildCritterObstacles() {
     cx /= ring.length; cy /= ring.length;
     let r = 0;
     for (const pt of ring) r = Math.max(r, Math.hypot(pt[0] - cx, pt[1] - cy));
-    // The full footprint, not a trunk: nothing flies through a house.
-    critterObstacles.push({ x: cx, z: -cy, r: r * 0.9, top: (b.height_m || 4) });
+    // Nothing flies through a house: it is its walls (V5.30; 18b-ways.js says how they find the way past
+    // it, and why it is no circle any more). A crown that was drawn as a building is a tree.
+    const top = terrainHeightAt(cx, cy, lastTerrain) + (b.height_m || 4);
+    critterObstacles.push(b.kind === 'canopy' ? { x: cx, z: -cy, r: 0.32, top } : { x: cx, z: -cy, r, top, ring: ring.map((pt) => [pt[0], -pt[1]]) });
   }
 }
 
@@ -165,6 +167,13 @@ function resolveCritterCollision(pos, radius, target) {
   for (let pass = 0; pass < 2; pass++) {
     for (const o of critterObstacles) {
       if (pos.y > o.top) continue;                 // clearing it from above
+      if (o.ring) {                                // a house: a hand's breadth off its wall, unless it is going to what stands there
+        if (Math.hypot(pos.x - o.x, pos.z - o.z) > o.r + rad + 0.2) continue;
+        const to = target && ringNearest(o.ring, target.x, target.z), q = ringNearest(o.ring, pos.x, pos.z);
+        const off = rad + (to ? Math.min(0.2, to.d) : 0.2), k = (q.inside ? -1 : 1) * off / (q.d || 1e-4);
+        if (!(to && to.inside) && (q.inside || q.d < off)) { pos.x = q.x + (pos.x - q.x) * k; pos.z = q.z + (pos.z - q.z) * k; }
+        continue;
+      }
       if (target) {
         const tx = target.x - o.x, tz = target.z - o.z;
         // Its destination is inside/against this obstacle → it belongs there.
@@ -881,6 +890,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
   renderer.render(scene, camera);
   _viewNo++;
   if (warmed) warmed();
+  if (typeof stepLooks === 'function') stepLooks();                // V5.30, 10d-cometo.js: from where can the animal be seen that the view goes to?
   if (come) come();
 });
 

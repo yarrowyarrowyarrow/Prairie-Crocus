@@ -38,6 +38,8 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src import card_months
+from src.fauna_body_plan import insect_group
+from src.lep_habitat import never_feeds
 from src.nativity import SOURCE_FIELD as _NATIVITY_SOURCE
 from src.poison_words import edible_parts, poisonous_parts
 from src.what_it_feeds import counted, yard_records
@@ -545,7 +547,7 @@ def _fauna_entry(row: dict, uses: list, attrs: dict) -> dict:
             facts.append(str(attrs["voltinism"]))
         if attrs.get("larval_host_note"):
             facts.append(str(attrs["larval_host_note"]))
-        if attrs.get("nectar_flower_genera") is None and attrs:
+        if never_feeds(attrs):
             facts.append("does not feed as an adult")
 
     from src.yard_overview_items import english_name           # noqa: PLC0415
@@ -561,8 +563,13 @@ def _fauna_entry(row: dict, uses: list, attrs: dict) -> dict:
         "status": attrs.get("conservation_status") or "",
         "facts": facts,
         "uses": uses,
-        "range_notes": row.get("range_notes") or "",
+        # Of most the two are one sentence, and the card said it twice until V5.30.
+        "range_notes": ("" if row.get("range_notes") == row.get("description")
+                        else row.get("range_notes") or ""),
     }
+    if taxon == "other_insect":      # whose sign it wears where it has no photograph
+        entry["insect"] = insect_group(entry["scientific_name"],
+                                       entry["name"], entry["description"])
     photo = _photo(row)
     if photo:
         entry["photo"] = photo

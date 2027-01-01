@@ -18,15 +18,15 @@ iframe{width:900px;height:600px;border:0;display:block}
 // catalogue through src/scene_contract.build_scene, so this page measures what
 // the app would send and holds no copy of the data to drift:
 //
-//   { plants: [{ name, month, plant }], bees: [{ name, app }],
+//   { plants: [{ name, month, plant }], bees: [{ name, app, among }],
 //     birds: [{ name, app, size }] }
 //
 // For each plant it pushes a one-plant scene in the plant's bloom month and reads
 // window.permaMeasure — the union box, and per mesh its extent and instance scale
 // (a floret is built 1.0 across, so its scale IS its drawn diameter). For each
-// bee it builds the baked bee with window.glbCritter and reads back the tergite
-// rings, their colours and the generic Band shells. The answer goes into
-// document.title as JSON, so a headless `--dump-dom` run can read it without CDP.
+// bee it makes the figure the yard draws (07-wildlife.js critterFigure) and reads
+// back the colours along her abdomen. The answer goes into document.title as
+// JSON, so a headless `--dump-dom` run can read it without CDP.
 let CASES = null;
 try {
   CASES = JSON.parse(decodeURIComponent(location.hash.slice(1)));
@@ -50,26 +50,54 @@ function scene(c) {
   };
 }
 
-// One baked bee, taken apart: which rings it wears, in what colours, and
-// whether the three generic shells the rings replace are still showing.
+// A bee as the yard draws her (V5.30; until then the baked one), photographed from
+// straight above with her wings put away and no light on her: of each of the six
+// plates of her abdomen, front to back, the share that is seen in each of the
+// colours `among`: of the whole plate, and of where a band of hair at its hind edge
+// would lie (`rear`). What is seen, and not what was coloured:
+// her hairs lean back over the next plate. A hair is dark at its root and pale at
+// its tip, so a colour is known by its hue at any shade down to under a half.
+const BEE_SRC = `(function (app, among) {
+  const g = critterFigure({ kind: 'bee', app: app }, app);
+  if (!g) return null;
+  for (const o of [...g.userData.wings.map((x) => x.pivot), ...g.userData.folds, ...g.userData.air]) o.visible = false;
+  const flat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
+  g.traverse((o) => { if (o.isMesh) o.material = flat; });
+  // Where a place along her abdomen lies on her back: it hangs down, so its rings lean.
+  const F = IN_FORMS[app.form], ab = inAbdomen(inPen(), F, inLook(app)), on = (t) => _inSpot(ab, t, Math.PI / 2)[2];
+  const N = 420, mid = (on(0) + on(1)) / 2, half = (on(1) - on(0)) * 0.6, k = g.scale.x, box = new THREE.Scene();
+  box.add(g); g.updateMatrixWorld(true);
+  const eye = new THREE.OrthographicCamera(-half * k, half * k, half * k, -half * k, 0.001, 40);
+  eye.position.set(0, 20, mid * k); eye.up.set(0, 0, -1); eye.lookAt(0, 0, mid * k); eye.updateMatrixWorld();
+  const to = new THREE.WebGLRenderTarget(N, N), was = renderer.getRenderTarget(), clear = renderer.getClearAlpha();
+  renderer.setRenderTarget(to); renderer.setClearAlpha(0); renderer.clear(); renderer.render(box, eye);
+  const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(to, 0, 0, N, N, px);
+  renderer.setRenderTarget(was); renderer.setClearAlpha(clear); to.dispose(); flat.dispose();
+  const of = among.map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
+  const nearest = (r, gr, b) => {
+    let best = 0, least = 1e9;
+    of.forEach((c, i) => {
+      const s = Math.min(1.25, Math.max(0.4, (r * c[0] + gr * c[1] + b * c[2]) / (c[0] * c[0] + c[1] * c[1] + c[2] * c[2])));
+      const d = (r - s * c[0]) ** 2 + (gr - s * c[1]) ** 2 + (b - s * c[2]) ** 2;
+      if (d < least) { least = d; best = i; }
+    });
+    return best;
+  };
+  const share = (from, upto) => {                    // of the middle half of her, between two places along her back
+    const n = of.map(() => 0), a = on(from), b = on(upto);
+    let all = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const z = mid + half - 2 * half * (y + 0.5) / N, side = Math.abs(2 * half * (x + 0.5) / N - half), i = 4 * (y * N + x);      // (the picture's first row is its lowest: her tail)
+      if (z < a || z > b || side > F.ab.w * 0.5 || px[i + 3] < 200) continue;
+      n[nearest(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255)]++; all++;
+    }
+    return { seen: all, of: n.map((v) => +(v / Math.max(1, all)).toFixed(3)) };
+  };
+  return [0, 1, 2, 3, 4, 5].map((i) => ({ whole: share(i / 6, (i + 1) / 6), rear: share((i + 0.72) / 6, (i + 0.95) / 6) }));
+})`;
 function beeReport(w, b) {
-  const g = w.glbCritter('bee', b.app);
-  if (!g) return { name: b.name, built: false };
-  const r = { name: b.name, built: true, tergites: [], bands: [], tip: null };
-  g.traverse((o) => {
-    const t = /Tergite(\d+)$/.exec(o.name || '');
-    if (t) r.tergites.push({
-      i: +t[1], colour: '#' + o.material.color.getHexString(),
-      on_abdomen: !!(o.parent && /Abdomen$/.test(o.parent.name)),
-      visible: o.visible });
-    const band = /Band(\d)$/.exec(o.name || '');
-    if (band) r.bands.push({ i: +band[1], visible: o.visible });
-    if (/Tip$/.test(o.name || '') && o.isMesh)
-      r.tip = '#' + o.material.color.getHexString();
-  });
-  r.tergites.sort((a, b) => a.i - b.i);
-  r.bands.sort((a, b) => a.i - b.i);
-  return r;
+  const plates = w.eval(BEE_SRC)(b.app, b.among);
+  return { name: b.name, built: !!plates, among: b.among, plates: plates || [] };
 }
 
 // A bird as the scene draws it (V2.97, F174): its baked build, scaled to life by
@@ -205,7 +233,7 @@ const result = { models: false, plants: [], bees: [], birds: [] };
 // Every viewer function this page calls, across the chunks that define them,
 // and the last chunk to load (V2.93), without which a cactus is a herb mat.
 const NEEDS = ['permaSetScene', 'permaMeasure', 'permaModelsReady',
-               'floretsApply', 'glbCritter', 'buildSucculents'];
+               'floretsApply', 'glbCritter', 'buildSucculents', 'critterFigure', 'makeInsect'];
 let i = 0, waited = 0, booting = 0;
 
 function finish() {
@@ -216,8 +244,7 @@ function finish() {
       + (fl.length ? '  floret ' + Math.max(...fl.map((q) => q.s_med || 0))
          + ' m, top ' + Math.max(...fl.map((q) => q.top)) : '  no florets');
   }).concat(result.bees.map((b) => b.name.padEnd(22) + ' '
-    + (b.built ? b.tergites.map((t) => t.colour).join(' ') || 'generic bands'
-               : 'not built'))).concat(result.birds.map((b) => b.name.padEnd(22)
+    + (b.built ? b.plates.map((t) => t.whole.of.map((v) => Math.round(v * 100)).join('/')).join('  ') : 'not built'))).concat(result.birds.map((b) => b.name.padEnd(22)
     + (b.built ? ' span ' + b.span_m + ' m, length ' + b.length_m + ' m, height '
                  + b.height_m + ' m' : ' not built'))).join('\n');
 }
@@ -253,8 +280,8 @@ function step() {
     return;
   }
   // Measure the baked models the app ships, not the procedural fallback that
-  // stands in while they load. Give up waiting after 20 s and say so: the bee
-  // needs the models, the plant checks do not.
+  // stands in while they load. Give up waiting after 20 s and say so: the birds
+  // need the models, the plant checks do not.
   if (i === 0 && !w.permaModelsReady() && waited < 20000) {
     waited += 250; setTimeout(step, 250); return;
   }

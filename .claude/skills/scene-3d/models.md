@@ -93,7 +93,8 @@ January 2027**. Read these before changing how the window behaves:
 the flyer and the plants from as close as the fly view puts the eye, and its finding is the one to
 carry: **every reading above scored form from two metres; what an insect sees is surface**, which no
 reading had scored. It rebuilt the gardener (lofted parts, until V4.98) and the insect you fly
-as (`06c-flyer.js`: from its parts, by its record), and gave every plant a surface: petals with an
+as (`06c-flyer.js`: from its parts, by its record; the insects of the yard have had bodies of their own since
+[V5.30](../../../docs/plans/V5.30-insects-with-bodies-of-their-own.md)), and gave every plant a surface: petals with an
 outline, a curve and a pigment by a triangle budget (`15g-petals.js`), a blade's midrib, veins and
 fold in the shader (`01c-leaves.js applyLeafRelief`), and a painted relief beside every card
 (`03d-woody.js cardShade`). Its *How far from 9.8* is the ranking of what is left: a cluster is

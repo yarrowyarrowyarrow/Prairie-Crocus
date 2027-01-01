@@ -233,6 +233,12 @@ class TestBeeMode(unittest.TestCase):
         self.assertIn('"#3fae5a"', js)
         self.assertIn("null", m3.set_bee_targets([1]))   # default appearance
 
+    def test_set_bee_targets_says_who_does_not_feed(self):
+        """Nobody, unless it is said (V5.30)."""
+        self.assertTrue(m3.set_bee_targets([1]).endswith("null, true);"))
+        js = m3.set_bee_targets([], "Cecropia Moth", "moth", [3], {"kind": "moth"}, False)
+        self.assertTrue(js.endswith('{"kind": "moth"}, false);'), js)
+
 
 class TestShowView(unittest.TestCase):
     """V3.44: the window's named viewpoints (html/scene3d/27-views.js)."""

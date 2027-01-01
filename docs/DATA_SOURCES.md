@@ -138,7 +138,8 @@ of the catalogue.
 
 **Why 62 of 69 bees have no photograph.** Not an oversight. Bee photos are held
 to the stricter CC0/CC-BY bar and most iNaturalist bee photos are NonCommercial.
-The V2.33 procedural bee models exist because of that decision.
+The bees' models in the 3D view exist because of that decision (V2.33; since V5.30
+each genus has its own).
 
 ### Your own photographs
 
@@ -283,6 +284,7 @@ A draft is in [`FNA_PERMISSION_LETTER.md`](FNA_PERMISSION_LETTER.md).
 | **Botanical diagrams** — the 33 leaf shapes, inflorescence architectures and leaf arrangements | Drawn as code in [`html/botany/diagrams.js`](../html/botany/diagrams.js) from the botanical definitions. **Not traced from any published figure**, which matters because good ones exist and are copyrighted: a raceme is a raceme, the term is nobody's property, and the drawing is ours. Committed to `docs/img/botany/` by `scripts/render_botany_diagrams.js` | ours |
 | **Fauna diagrams** — wing shapes, wing patterns, resting postures, flight styles, bee builds, scopa positions | As above, in [`html/botany/fauna.js`](../html/botany/fauna.js) → `docs/img/fauna/` | ours |
 | **Fauna morphology** (schema v58) — bumblebee band patterns, wingspans, wing colours and shapes, flight styles | Genus-level and field-mark-level judgement in `scripts/seed_fauna_morphology.py`, carrying forward what `src/scene_wildlife.py` already asserted. **Every record ships `morph_data_source: estimated` with a blank citation.** Nothing is copied from a key or a plate; a band pattern here is what a species is generally described as, not a transcription. Raised to `photo`/`flora`/`measured` in `scripts/tune_fauna.py` as somebody checks it — at which point the citation becomes mandatory. The position on reading facts out of a copyrighted guide is the same one argued above for floras: **"T2 orange" is a fact, and facts are nobody's property** | ours, per-record provenance |
+| **How an insect looks in the 3D view where nothing is recorded** (V5.30) — its genus's body, colours and typical length | `src/insect_forms.py` and `src/lep_looks.py`. The colours were read by eye off the photographs the app already shows (`data/fauna_master.json`), a genus at a time; the lengths are typical ones from general field-guide knowledge, copied from no single guide. **Estimates, all of them**: they are in no table of the catalogue, on no card and in no score, and the picture says *about 12 mm* where nobody measured. A recorded colour, band or length wins over them | ours |
 
 ### What is deliberately absent
 

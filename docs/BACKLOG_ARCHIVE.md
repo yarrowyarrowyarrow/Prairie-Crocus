@@ -455,6 +455,18 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.30
+
+*[The plan](plans/V5.30-insects-with-bodies-of-their-own.md). On the owner's "when you are done start on improving the insects"
+(31 December 2026, [word for word](feedback/2026-12-31-go-ahead-with-the-beds.txt)). F568 (an insect sits on the flower it visits,
+and a click on its name takes you to it) and F569 (the animals go round a house) came with it and were never in the backlog. Cut to
+what is left of them: F107, F118 and F172.*
+
+| What | What became of it |
+|---|---|
+| ~~**F173**~~ | ✅ **Shipped in V5.30.** Not only the five kinds that borrowed a model, and not in Blender: each of the 1,085 insects has the body, the colours and the length of its genus, 94 bodies in 670 looks, built by the viewer from what `src/insect_forms.py` and `src/lep_looks.py` say. Eleven that were drawn as the wrong kind of insect are drawn as what they are. *As it stood:* **Insect body plans.** A wasp, a true bug, an ant, a grasshopper, a moth at rest; V2.88 put these on the nearest model and flagged them `interim`. Reaches 92 wasps and sawflies, 33 bugs, 6 ants, 7 grasshoppers and 189 moths |
+| ~~**F114**~~ | ✅ **Shipped in V5.30**, as paint and not as geometry: a butterfly's and a moth's wings are painted mark by mark, eyespots and bands among them, above and below (`html/scene3d/06ca-lepwings.js`). *As it stood:* **Wing patterns as geometry**: eyespots and bands, deferred from F84. Written and removed once (the marks would not render, a coplanar ordering problem); the data, vocabulary and bench are in place |
+
 ### Shipped in V5.29
 
 *[The plan](plans/V5.29-a-plan-lays-its-own-beds.md). From* Waiting on the owner*, on the owner's "Go ahead with this" (31 December

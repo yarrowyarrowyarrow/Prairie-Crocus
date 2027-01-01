@@ -388,7 +388,8 @@ anything you add to it:
   example alone. Leaving it
   gives back the year, season and hour it was started from
   (`scene3d_flyover_flow._go_home`), unless Space holds it.
-- **The wheel goes to what the pointer is on** (V5.13, F439), and another
+- **The wheel goes to what the pointer is on** (V5.13, F439), but to the animal
+  while one is followed (V5.30), and another
   design starts the window over (`scene3d_doors_flow.start_over`): whatever a
   door or a view remembers of a yard is put away there.
 - **A fence opens to somebody who keeps walking at it** (V5.13, F445;
@@ -775,7 +776,8 @@ Rules that keep it green:
   bidirectional); the `window.glb*` functions are invisible to it.
 - Imported GLB **materials are discarded**; geometry joins the viewer's own
   `plantMaterial`s. `COLOR_0` is grayscale AO — all seasonal/health tints
-  multiply through. Fauna materials are swapped by NAME (`MatFuzz`…).
+  multiply through. Fauna materials are swapped by NAME (`MatBody`…). **No
+  insect is a GLB since V5.30** (the next section): birds, the bat and the mouse.
 - GLB master geometries are protected from `disposeDesignGroup` via
   `window.glbSharedGeos` (05-flowers.js) — keep that hook if you touch
   disposal.
@@ -794,6 +796,36 @@ Rules that keep it green:
   one shared build path); contract + regen commands: `docs/3D_ASSETS.md` and
   `scripts/blender/README.md`. Smoke probe: `html/model_probe.html`
   (`?month=1` winter bareness, `?close=1` critters).
+
+## The insects (V5.30, F173 and F568; `docs/plans/V5.30-insects-with-bodies-of-their-own.md`)
+
+- **Python says which body, the viewer draws it, and it knows no species.**
+  `src/insect_forms.py` (bees, wasps, flies, beetles, bugs, ants, grasshoppers)
+  and `src/lep_looks.py` (butterflies, moths) have a row for each genus: a `form`,
+  a typical length, a look. `tests/test_insect_forms.py` fails on a name that one
+  side uses and the other has not, and on a genus of the catalogue without a row.
+  Both tables are estimates and go into no card, list or score (P9).
+- **What is built whole is not joined again** (`kept` looks, `makeInsect`): one to
+  five drawings each. A new body is a row of `IN_FORMS`, or a maker in
+  `IN_MAKERS`; whatever decides its look is in `critterFigure`'s key.
+- **A seat is a point of the plant that is drawn** (`21g-seats.js`), read again in
+  every frame, so an insect goes with its flower. **`swayNow` is the shader's own
+  sum**: change `_windSway` (`01b-surface.js`) and change it too, which
+  `tests/test_insect_seats.py` holds. A plant made by hand, a crown and a plant of
+  the general layers are each asked in their own way (`_seatHerbs`, `_seatCrown`,
+  `_seatOthers`): **a new way to draw flowers needs its seats there**, or its bees
+  sit on its leaves.
+- **What an insect does is `insectGoes`** (`21h-goings.js`), not the birds' loop in
+  `07-wildlife.js`. Its chance has a seed (F69): no `Math.random`. A picture for
+  somebody calls `insectsNow()`.
+- **To an animal a house is its walls** (F569, `18b-ways.js`). Whatever moves one
+  heads for what `critterAim` says, never straight for its plant.
+- **A click on an animal's name comes near to it** (`10d-cometo.js`), from a side
+  that small pictures of the animal itself found open. A probe that reads the
+  camera after a card was opened by name gives it its two seconds.
+- **The yard's light takes the green and the blue out of a dark colour**: a brown
+  eye written `#6e1f14` comes out pure red. Mix a small dark part in the yard's
+  light and look (V5.30).
 
 ## Yard scan and splat backdrop: removed (V3.22)
 
@@ -820,6 +852,8 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | old designs carrying a `splat_backdrop` feature | `tests/test_old_scan_designs.py` |
 | `src/footprint_ndsm.py` / `src/footprint_extract.py` | `tests/test_footprint_ndsm.py`, `tests/test_footprint_extract.py` |
 | `src/scene_wildlife.py` | `tests/test_scene_wildlife.py` |
+| an insect's body, its look or its table (`src/insect_forms.py`, `src/lep_looks.py`, `21b` to `21f`, `06ca-lepwings.js`) | `tests/test_insect_forms.py` (the tables against the catalogue and the viewer's own lists; every body built under Node), with `--all` `tests/test_figures.py` and `tests/test_accuracy_render.py` (a bee's recorded bands) |
+| where an insect sits or what it does (`21g-seats.js`, `21h-goings.js`), the wind a plant stands in | `tests/test_insect_seats.py` (the seats and the wind's sum under Node; with `--all`, a yard of them in the real viewer for half a minute of its own time) |
 | `scripts/lib/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |
 | `html/scene3d/09-models.js` / `html/assets/models/` | `tests/test_model_assets.py` + `tests/test_scene3d_assets.py` + `tests/test_bridge_contract.py` |
 | `scripts/blender/assetlib` generators | regenerate (`docs/3D_ASSETS.md`), then `tests/test_model_assets.py` + the model_probe screenshots |

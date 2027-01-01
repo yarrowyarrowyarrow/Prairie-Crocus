@@ -4,28 +4,33 @@ tests/test_creature_rounds.py — a creature's round, seen (V4.10, F323).
 ``html/scene3d/10c-rounds.js`` run under Node word for word: the trail that
 fades behind a creature, the camera that follows one whose card is open, and
 the card's list of the plants on its round. The round itself is Python's
-(``src/scene_wildlife.foraging_round``, ``tests/test_scene_wildlife.py``).
+(``src/scene_wildlife.foraging_round``, ``tests/test_scene_wildlife.py``). How
+the camera follows is ``10d-cometo.js`` since V5.30, and that one chosen by its
+name is come near to is held by ``tests/test_come_to_it.py``.
 """
 
 import json
 import pathlib
 import unittest
 
-from tests._support import run_node, skip_without_node
+from tests._support import run_node, skip_without_node, viewer_function
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _ROUNDS = _ROOT / "html" / "scene3d" / "10c-rounds.js"
+_COMES = _ROOT / "html" / "scene3d" / "10d-cometo.js"
 
 # What the chunk reads from its siblings, as little as it needs.
 _STUBS = """
 function V(x, y, z) { this.x = x || 0; this.y = y || 0; this.z = z || 0; }
 V.prototype.copy = function (o) { this.x = o.x; this.y = o.y; this.z = o.z; return this; };
 const THREE = { Vector3: V };
+const drawnSizeOf = () => 0.03;
 """
 
 
 def _run(scenario: str):
-    return run_node(_STUBS + _ROUNDS.read_text(encoding="utf-8") + "\n" + scenario)
+    return run_node(_STUBS + _ROUNDS.read_text(encoding="utf-8") + "\n"
+                    + _COMES.read_text(encoding="utf-8") + "\n" + scenario)
 
 
 def _js(value) -> str:
@@ -157,6 +162,61 @@ class TheCameraFollows(unittest.TestCase):
         self.assertEqual(out, [False, True])
 
 
+@skip_without_node
+class WhatLetsGoOfIt(unittest.TestCase):
+    """What looks somewhere else, and nothing else (V5.30): a left drag moves no camera and lost the animal all the same."""
+
+    def _after(self, *did) -> bool:
+        return run_node("""
+          const on = {}, here = { addEventListener: (k, f) => { on[k] = f; } }, renderer = { domElement: here };
+          globalThis.addEventListener = here.addEventListener;
+          const document = { addEventListener() {}, querySelector: () => null, getElementById: () => null };
+          """ + _STUBS + _ROUNDS.read_text(encoding="utf-8") + """
+          const c = { obj: { userData: { critterInfo: { name: 'Bee' } } }, dwell: 1, ri: 0, route: [], stops: [] };
+          let selection = { type: 'fauna', key: 'Bee' }, wildlifeCritters = [c], wildlifeGroup = { visible: true };
+          const before = following();
+          """ + " ".join(f"on.{kind}({json.dumps(event)});" for kind, event in did)
+                        + "console.log(JSON.stringify([before, following()]));")
+
+    def _drag(self, button):
+        return self._after(("pointerdown", {"button": button, "clientX": 100, "clientY": 100}),
+                           ("pointermove", {"clientX": 140, "clientY": 100}), ("pointerup", {}))
+
+    def test_a_drag(self):
+        self.assertEqual(self._drag(1), [True, False])      # the middle button: a pan
+        self.assertEqual(self._drag(2), [True, True])       # the right one goes round it
+        self.assertEqual(self._drag(0), [True, True])       # the left one does nothing
+
+    def test_a_key(self):
+        self.assertEqual(self._after(("keydown", {"code": "ArrowLeft"})), [True, False])
+        self.assertEqual(self._after(("keydown", {"code": "KeyR"})), [True, True])
+
+
+@skip_without_node
+class TheLinesToItsPlants(unittest.TestCase):
+    """Since V5.30 they begin a little way off their animal: a bee close by was under all ten of them."""
+
+    def _clear(self, *asked):
+        inspect = (_ROOT / "html" / "scene3d" / "10-inspect.js").read_text(encoding="utf-8")
+        consts = "".join(line + "\n" for line in inspect.splitlines() if line.startswith("const THREAD_"))
+        return run_node(consts + viewer_function("threadClear", "10-inspect.js")
+                        + f"console.log(JSON.stringify([{', '.join('threadClear(%s, %s)' % a for a in asked)}]))")
+
+    def test_clear_of_it_by_its_own_length(self):
+        (none, whole), = self._clear((0.03, 10))
+        self.assertAlmostEqual(none * 10, 0.036)               # a bee 3 cm long: nothing for 3.6 cm
+        self.assertAlmostEqual(whole * 10, 0.108)              # and all of it 11 cm on, which is nothing from across a yard
+
+    def test_never_most_of_a_line(self):
+        """A grouse is half a metre long and may stand beside its plant."""
+        (none, whole), = self._clear((0.5, 2))
+        self.assertEqual(whole, 0.25)
+        self.assertLess(none, whole)
+
+    def test_nowhere_to_go_and_no_size(self):
+        self.assertEqual(self._clear((0.03, 0), (0, 5)), [[0, 0], [0, 0]])
+
+
 class TheWiring(unittest.TestCase):
 
     def test_loaded_after_the_threads_and_called_from_the_loop(self):
@@ -166,13 +226,18 @@ class TheWiring(unittest.TestCase):
                         chunks.index("'scene3d/10c-rounds.js'"))
         self.assertIn("if (typeof stepRounds === 'function') stepRounds(t);", modes)
         self.assertLess(modes.index("stepThreads(t)"), modes.index("stepRounds(t)"))
+        # How it follows is a chunk of its own, and the small pictures it goes by are taken
+        # after the frame, of what stands as it was drawn (V5.30).
+        self.assertLess(chunks.index("'scene3d/10c-rounds.js'"), chunks.index("'scene3d/10d-cometo.js'"))
+        loop = modes[modes.index("renderer.setAnimationLoop(viewLoop"):]
+        self.assertLess(loop.index("renderer.render(scene, camera)"), loop.index("stepLooks()"))
 
     def test_the_threads_read_the_round(self):
         inspect = (_ROOT / "html" / "scene3d" / "10-inspect.js").read_text(encoding="utf-8")
         wild = (_ROOT / "html" / "scene3d" / "07-wildlife.js").read_text(encoding="utf-8")
         self.assertIn("stops: Array.isArray(spec.stops) ? spec.stops : []", wild)
-        build = inspect[inspect.index("function buildThreads()"):]
-        self.assertIn("c.info.stops", build[:build.index("\n}\n")])
+        wanted = inspect[inspect.index("function threadsWanted()"):]
+        self.assertIn("c.info.stops", wanted[:wanted.index("\n}\n")])
 
 
 if __name__ == "__main__":                         # pragma: no cover

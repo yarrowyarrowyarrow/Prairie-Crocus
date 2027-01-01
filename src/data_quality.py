@@ -230,9 +230,9 @@ WING_PATTERNS     = ("plain", "veined", "spotted", "banded", "checkered",
 # (`wings_up`), most moths tent or wrap them, satyrs bask flat.
 RESTING_POSTURES  = ("wings_up", "wings_flat", "tent", "wrapped", "swept")
 
-# Bee body plan. Mirrors assetlib/fauna_variants.BEE_VARIANTS — the mesh the
-# viewer picks — with `leafcutter` kept because a Megachile's broad head and
-# flat scopa-bearing abdomen is what a non-specialist actually notices.
+# Bee body plan, as a non-specialist reads it off a bee (`leafcutter`: a Megachile's
+# broad head and flat scopa-bearing abdomen). It shapes the bee one flies as; in a
+# yard 3D draws each genus its own body (insect_forms.BEES, V5.30).
 BEE_BUILDS        = ("round", "stout", "slender", "leafcutter")
 # Where a female carries pollen. Diagnostic and cheap to see: Megachile carry it
 # under the abdomen, most others on the hind leg, cuckoo bees not at all —

@@ -141,7 +141,7 @@ class BothKindsAreWired(unittest.TestCase):
         step = step[:step.index("\n}\n")]
         self.assertLess(step.index("scaleThreadLabel(o)"),
                         step.index("declutterThreadLabels(threadGroup)"))
-        self.assertLess(step.index("buildThreads()"),
+        self.assertLess(step.index("buildThreads(want)"),
                         step.index("declutterThreadLabels(threadGroup)"),
                         "a rebuilt label is never drawn before the rule sees it")
         self.assertIn("declutterWildLabels(wildlifeCritters)", wild)

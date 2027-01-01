@@ -104,8 +104,8 @@ function _jRow(e) {
   const thumb = e.photo
     ? '<span class="athumb"><img src="/__image?k=' + encodeURIComponent(e.photo.key)
       + '" alt="" decoding="async" data-gone="img"></span>'
-    : '<span class="athumb sign">' + ((typeof _GROUP_SIGN !== 'undefined'
-        && _GROUP_SIGN[e.group]) || '•') + '</span>';
+    : '<span class="athumb sign">' + ((typeof animalSign === 'function'
+        && animalSign(e.name, e.group)) || '•') + '</span>';
   return '<li class="arow"' + (card ? ' data-open-fauna="' + esc(e.name)
       + '" tabindex="0" title="Open its card"' : '') + '>'
     + thumb + '<span class="atext"><b>' + esc(e.name) + '</b>'
@@ -148,6 +148,7 @@ function _jClick(ev) {
   if (typeof resetCardTrail === 'function') resetCardTrail();
   selection = null;
   openCard('fauna', name, true);
+  if (typeof comeToIt === 'function') comeToIt(name);       // 10d-cometo.js (V5.30)
 }
 
 // Open or close. ``fromPage``: closed by its own ×, so the window's 📓

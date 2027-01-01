@@ -326,7 +326,9 @@ Every one of those values is now `morph_data_source: estimated` with a blank
 citation — better than before and still not *checked*. `scripts/tune_fauna.py`
 is where they get raised; see
 [`FAUNA_FIELD_GUIDE.md`](FAUNA_FIELD_GUIDE.md) for what to log. Birds (24 → 16
-looks), other insects and mammals still have no morphology columns at all.
+looks), other insects and mammals still have no morphology columns at all. What the
+3D view draws of an insect nobody described is, since V5.30, a likeness of its genus
+(`src/insect_forms.py`, `src/lep_looks.py`): an estimate kept in the code, and not data.
 
 **Where the real numbers are.** They exist, and they are not importable: Flora
 of North America gives ray counts and laminae lengths outright (vols 19–21 cover

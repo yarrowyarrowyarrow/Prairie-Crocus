@@ -26,11 +26,6 @@ function _cmat(hex, opts) {
     emissive: c.clone().multiplyScalar(0.28), emissiveIntensity: 0.6,
     flatShading: !!opts.flat });
 }
-function _wingMat(hex) {
-  return new THREE.MeshBasicMaterial({ color: new THREE.Color(hex || 0xeef4f8),
-    transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false,
-    forceSinglePass: true });       // (one plain colour: its two sides need no passes of their own, V4.92)
-}
 // `gain` scales the beat: 1 is full flight, 0 folds the wings to their resting
 // `base` angle. Birds use it to fold on the perch and beat while crossing the
 // yard; everything else leaves it at 1 and flaps continuously.
@@ -272,9 +267,9 @@ function critterFigure(spec, app) {
   // the 19-roster.js regression is what belt-and-braces is for.
   const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
   const make = F[spec.kind] || F[app.kind];
-  // An insect is built here (21b-insects.js, V5.30). A bird, a bat or a mouse is its baked
-  // model first (09-models.js), and the one in code where that is not there.
-  const obj = (!INSECT_KINDS.has(spec.kind) && window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
+  // A bird, a bat or a mouse is its baked model first (09-models.js), and the one in code
+  // where that is not there. An insect has no baked one: it is built (21b-insects.js, V5.30).
+  const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
   if (!obj) return null;
   // Life size, before anything measures or positions it (V2.46).
   scaleCritterToLife(obj, spec.size);
@@ -350,9 +345,12 @@ function rebuildWildlife() {
     // The animal travels between them (V2.13) instead of orbiting one plant.
     const route = (spec.route && spec.route.length ? spec.route
                    : [[spec.x, spec.y, spec.h ?? 0.3]]).map(w => {
-      const wgy = terrainHeightAt(w[0], w[1], lastTerrain);
-      return new THREE.Vector3(w[0], wgy + upTo(w[0], w[1], w[2]), -w[1]);
+      const at = new THREE.Vector3(w[0], 0, -w[1]);
+      if (obj.userData.anim === 'walk' || obj.userData.anim === 'ground') resolveCritterCollision(at, 0.25);      // beside its plant, and not in the garage (V5.30)
+      at.y = terrainHeightAt(at.x, -at.z, lastTerrain) + upTo(at.x, -at.z, w[2]);
+      return at;
     });
+    if (obj.userData.anim === 'walk' || obj.userData.anim === 'ground') obj.position.copy(route[0]);
     wildlifeCritters.push({
       obj, shadow, anchor, h: spec.h ?? 0.3, seed: (spec.seed || 0) % 1000,
       anim: obj.userData.anim, route, ri: 0, dwell: 0,
@@ -506,15 +504,16 @@ function animateWildlife(tRaw) {
       _labelNow(c);
       continue;
     }
-    const tgt = c.route[c.ri];
-    const single = c.route.length < 2;
+    const single = c.route.length < 2, stop = c.route[c.ri];
+    const tgt = c.dwell > 0 || typeof critterAim !== 'function' ? stop : critterAim(c, stop, dt);     // … or a corner it goes round first (18b-ways.js)
+    if (!tgt) { c.ri = (c.ri + 1) % c.route.length; continue; }
     if (c.dwell > 0) {
       c.dwell -= dt;                              // resting at / on a plant
       if (c.dwell <= 0 && !single) c.ri = (c.ri + 1) % c.route.length;
     } else {
       _WV.subVectors(tgt, c.pos); _WV.y = 0;
       const flat = _WV.length();
-      if (flat < 0.25) {                          // arrived → dwell
+      if (flat < 0.25 && tgt === stop) {          // arrived → dwell
         if (c.anim === 'soar') c.ri = (c.ri + 1) % c.route.length;
         else c.dwell = mv.dwell * (0.6 + (c.seed % 40) / 50);
       } else if (c.anim === 'perch' || c.anim === 'soar') {
@@ -533,7 +532,7 @@ function animateWildlife(tRaw) {
         // metres wide and a creature that is gone before you can look at it
         // teaches nothing (P5). This is a deliberate legibility choice, not a
         // claim about airspeed — unlike the wingbeat, which stays exact.
-        _WV.multiplyScalar(1 / flat);
+        _WV.multiplyScalar(1 / (flat || 1));
         c.pos.addScaledVector(_WV, Math.min(flat, mv.spd * c.speed * dt));
         c.pos.y += (tgt.y - c.pos.y) * Math.min(1, dt * 2.2);
         c._vh = mv.spd * c.speed;        // what _birdAttitude pitches against
@@ -548,7 +547,7 @@ function animateWildlife(tRaw) {
         // heading fix left because it only touched the generic branch.
         o.rotation.y = critterHeading(tgt.x - c.pos.x, tgt.z - c.pos.z);
       } else {
-        _WV.multiplyScalar(1 / flat);
+        _WV.multiplyScalar(1 / (flat || 1));
         c.pos.addScaledVector(_WV, Math.min(flat, mv.spd * c.speed * dt));
         // Climb or descend toward the waypoint's own height. Without this a
         // flier keeps the altitude it SPAWNED at for the whole cruise (the
@@ -616,6 +615,9 @@ function animateWildlife(tRaw) {
       o.position.y = c.anchor.y + 0.02 + hop;
       if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
     }
+    // It turns round, and does not snap (V5.30): at the corner of a house, as it comes down, as it is off again.
+    if (c.yaw !== undefined) { const d = o.rotation.y - c.yaw; o.rotation.y = c.yaw + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 7 * dt); }
+    c.yaw = o.rotation.y;
     _labelNow(c);
   }
   // Of the labels wanted, the nearest of each name, none overlapping (F314).

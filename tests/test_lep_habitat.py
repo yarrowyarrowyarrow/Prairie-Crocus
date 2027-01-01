@@ -115,6 +115,20 @@ class TestNectarAndHostSelection(unittest.TestCase):
             self.assertGreater(len(LH.larval_host_ids_for_lep(fid)), 0,
                                f"{sci} should still have larval hosts")
 
+    def test_who_is_said_not_to_feed(self):
+        """Only those somebody wrote it of, and none that is on record at a flower (V5.30; 310 of 341 were said to)."""
+        leps = F.list_lepidoptera_with_attributes()
+        never = [lp for lp in leps if LH.adult_never_feeds(lp["id"])]
+        self.assertGreaterEqual(len(never), 4)
+        self.assertGreater(len(leps), 300)
+        for lp in never:
+            with self.subTest(lp["scientific_name"]):
+                self.assertIn("feed", F.lep_attributes_for(lp["id"])["notes"])
+                self.assertEqual(LH.nectar_plant_ids_for_lep(lp["id"]), [])
+        self.assertFalse(LH.adult_never_feeds(_fid("Speyeria cybele")))
+        self.assertFalse(LH.never_feeds({}))
+        self.assertFalse(LH.never_feeds(None))
+
     def test_flight_months_parse(self):
         fid = _fid("Danaus plexippus")
         months = LH.flight_months_for_lep(fid)

@@ -491,7 +491,7 @@ function buildFlorets(plants, month, terrain) {
       // A disc whose shape is its name: a column, a cone, a ball (15i-backs.js).
       const disc = b.profile !== 'dome' && typeof discProfileGeometry === 'function'
         ? discProfileGeometry(b.profile, tier) : discGeometry(b.arch, b.sym, tier, b.petals);
-      _addFloretMesh(disc, d.discXf, d.discCol, d.discNames, d.discIds);
+      _addFloretMesh(disc, d.discXf, d.discCol, d.discNames, d.discIds).userData.disc = true;      // (where an insect sits on it: 21g-seats.js)
     }
     if (backs && d.backXf.length) {
       addFlowerBacks(backGeometry(b.back, b.petals, b.profile, backs[i]),
@@ -572,6 +572,7 @@ function _addFloretMesh(geo, xf, col, names, ids) {
   mesh.userData.pickId = ids;
   mesh.userData.part = 'floret';        // named for permaMeasure (V2.88)
   plantsGroup.add(mesh);
+  return mesh;
 }
 
 window.buildFlorets = buildFlorets;

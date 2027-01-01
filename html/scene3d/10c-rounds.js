@@ -16,8 +16,9 @@
 //  * a TRAIL of the last TRAIL_MS behind each creature, fading to nothing, so a
 //    line on screen means "it just came from there";
 //  * a creature's card (from the picture, the drawer or a link) makes the
-//    camera FOLLOW it in Look, keeping the person's angle and distance; a pan
-//    (the left drag), the card's *Stop following*, Esc or ✕ lets go;
+//    camera FOLLOW it in Look; a pan, another view asked for, the card's *Stop
+//    following*, Esc or ✕ lets go. How it follows, and that one chosen by its
+//    name is come near to, is 10d-cometo.js (V5.30);
 //  * the card lists the plants on its ROUND, the one it is at (or flying to)
 //    marked, refreshed as it goes.
 //
@@ -28,7 +29,6 @@ const TRAIL_MS = 2500;          // how long a trail remembers
 const TRAIL_POINTS = 32;        // samples along it
 const TRAIL_ALPHA = 0.5;        // its opacity at the creature, fading to 0 behind
 const TRAIL_JUMP_M = 3.0;       // a step longer than this is a re-placement, not flight
-const FOLLOW_EASE = 3.0;        // 1/s: how fast the camera catches up
 
 let trailGroup = null;
 const _trails = new Map();      // critter obj -> {line, pts: [{x,y,z,t}], last}
@@ -124,38 +124,29 @@ function followedCritter() {
 }
 
 // Is the camera following one now? Not in Walk, Fly, the tour or the
-// cinematic orbit, which own the camera; not once the person let go.
+// cinematic orbit, which own the camera; not while a picture is taken from
+// somewhere else (permaSetCameraPreset 'here' to 'back', V5.30: an open card
+// drew the before/after pictures after its animal); not once the person let go.
 function following() {
   if (_followOff) return false;
   if ((typeof beeMode !== 'undefined' && beeMode) ||
       (typeof walkMode !== 'undefined' && walkMode) ||
+      (typeof _presetHome !== 'undefined' && _presetHome) ||
       (typeof cinematic !== 'undefined' && cinematic)) return false;
   return !!followedCritter();
 }
 
 function stopFollowing() { _followOff = true; _renderRound(true); }
 
-function _stepFollow(dt) {
-  if (!following() || typeof controls === 'undefined') return;
-  const c = followedCritter();
-  c.obj.getWorldPosition(_rAt);
-  // Move the target and the camera together: the person's angle and distance
-  // stay theirs, and the wheel and the rotate drag go on working.
-  const k = Math.min(1, dt * FOLLOW_EASE);
-  const dx = (_rAt.x - controls.target.x) * k;
-  const dy = (_rAt.y - controls.target.y) * k;
-  const dz = (_rAt.z - controls.target.z) * k;
-  controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
-  camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
-}
-
-// A pan is the left drag (01-core.js, V2.37): the person is looking somewhere
-// else, so the camera lets go. A rotate (right) or the wheel keeps following.
+// A pan is the middle button or an arrow key (01-core.js): the person is looking
+// somewhere else, so the camera lets go. A rotate (right) or the wheel keeps
+// following, and so does a left drag, which moves nothing since V2.45: it is what
+// a hand tries first to go round an animal, and until V5.30 it lost it.
 (function () {
   if (typeof renderer === 'undefined' || !renderer.domElement) return;
   let down = null;
   renderer.domElement.addEventListener('pointerdown', (e) => {
-    down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+    down = e.button === 1 ? { x: e.clientX, y: e.clientY } : null;
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (!down || !following()) return;
@@ -165,6 +156,9 @@ function _stepFollow(dt) {
     }
   });
   addEventListener('pointerup', () => { down = null; });
+  addEventListener('keydown', (e) => {
+    if (/^Arrow/.test(e.code || '') && !(typeof _typingIn === 'function' && _typingIn(e.target)) && following()) stopFollowing();
+  });
 })();
 
 // ── the card's round ────────────────────────────────────────────────────────
@@ -203,7 +197,7 @@ function _roundHtml(c) {
   }
   h += '</ul>';
   if (following()) {
-    h += '<button class="lightbtn" data-stop-follow>📍 Following it · Stop</button>';
+    h += '<button class="ilight" data-stop-follow>📍 Following it · Stop</button>';
   }
   return h;
 }
@@ -255,6 +249,6 @@ function stepRounds(t) {
   const key = (typeof selection !== 'undefined' && selection) ? selection.type + ':' + selection.key : null;
   if (key !== _followKey) { _followKey = key; _followOff = false; }
   stepTrails(t);
-  _stepFollow(dt);
+  if (typeof _stepFollow === 'function') _stepFollow(dt);          // 10d-cometo.js
   if (t - _roundsT >= 200) { _roundsT = t; _renderRound(false); }
 }

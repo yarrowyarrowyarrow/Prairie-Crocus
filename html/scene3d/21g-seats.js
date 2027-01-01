@@ -31,6 +31,7 @@ const SEATS = {
   low: 0.25, high: 2.2,                  // m over the ground: where on a shrub or a tree, if there is a choice
   near: 1.5, round: 0.6,                 // m from its stop: the plant that is meant, and others of the kind beside it
   clear: 0.11,                           // m between two insects
+  faces: 1.2, side: 0.25,                // for one that is looked at: what it is worth that a seat faces the eye, and is so far (m) on its side of the plant
   asked: 48, crown: 10,                  // of a crown's flowers: so many are looked at, and so many gone over
   frame: 2, kept: 500,                   // shapes gone over in one frame, and kept
 };
@@ -144,8 +145,8 @@ function seatsIn(P, m, want) {
 const _SEATS_KEPT = new Map();           // a shape's name and what is wanted of it -> its seats
 let _seatsMay = SEATS.frame;             // how many more may be gone over in this frame
 function seatsAfresh(n) { _seatsMay = n == null ? SEATS.frame : n; }          // (07-wildlife.js, each frame)
-// … or null: not in this frame.
-function _seatsOf(name, want, m, points, cost) {
+// … or null: not in this frame. `tall`: the points are so many times as high as the shape itself has them, for it is drawn so.
+function _seatsOf(name, want, m, points, cost, tall) {
   const key = name + '|' + want;
   let q = _SEATS_KEPT.get(key);
   if (!q) {
@@ -153,6 +154,7 @@ function _seatsOf(name, want, m, points, cost) {
     _seatsMay -= cost || 1;
     if (_SEATS_KEPT.size >= SEATS.kept) _SEATS_KEPT.delete(_SEATS_KEPT.keys().next().value);
     _SEATS_KEPT.set(key, q = seatsIn(points(), m, want));
+    if (tall) for (const s of q) { s[1] /= tall; s[4] *= tall; }
   }
   return q;
 }
@@ -252,15 +254,29 @@ function _seatCrown(id, x, z, turn) {
 
 // A flower on its card, at Stylised, is held on to in its middle: to the side of it that looks up, or outward from the foot at (x, z).
 function _seatCard(mesh, i, x, z) {
-  const N = mesh.geometry.attributes.normal.array, s = { mesh: mesh, i: i, x: 0, y: 0, z: 0, ux: N[0], uy: N[1], uz: N[2], k: 0, host: false };
+  const N = mesh.geometry.attributes.normal.array, C = (mesh.geometry.boundingBox || (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox)).getCenter(new THREE.Vector3());
+  const s = { mesh: mesh, i: i, x: C.x, y: C.y, z: C.z, ux: N[0], uy: N[1], uz: N[2], k: 0, host: false };
   seatNow(s, _sP, _sU);
   const way = 3 * _sU.y * _sP.distanceTo(_sO.set(x, _sP.y, z)) + _sU.x * (_sP.x - x) + _sU.z * (_sP.z - z) < 0 ? -1 : 1;
-  return [[0, 0, 0, way * N[0], way * N[1], way * N[2], 1]];
+  return [[C.x, C.y, C.z, way * N[0], way * N[1], way * N[2], 1]];
 }
-// Anything else that stands there: a body of leaves, or a flower on its card.
-const _SEAT_STANDS = new WeakMap();      // the plants of a scene -> the meshes of them that are neither of those
+// A spike or a head of many is a picture from a distance and its flowers from near by, in the same place (15h-clusters.js):
+// it is sat on as its flowers are, whichever is drawn.
+function _seatCluster(mesh, i, x, z) {
+  const spec = (mesh.userData.specs || [])[i], e = mesh.instanceMatrix.array, o = 16 * i;
+  if (!spec) return _seatCard(mesh, i, x, z);
+  const wide = Math.hypot(e[o], e[o + 1], e[o + 2]), tall = Math.hypot(e[o + 4], e[o + 5], e[o + 6]) / wide;
+  return _seatsOf(clusterKey(spec) + '|' + tall.toFixed(2) + '|' + Math.round(6 * Math.log2(wide)), 'flower', wide, () => {
+    const P = seatPoints(_seatBodies([clusterGeometry(spec)]), 'flower');
+    for (const q of P) q[1] *= tall;
+    return P;
+  }, 1, tall);
+}
+// Anything else that stands there, of a plant without a model of its own: a body of leaves, and its flowers, each on a card
+// or a shape by itself (15-florets.js, 15f-nodding.js), which no wind moves. One with a middle is sat on there.
+const _SEAT_STANDS = new WeakMap();      // the plants of a scene -> the meshes of them that are neither of those above
 function _seatOthers(id, x, z, turn, want) {
-  const group = plantsGroup, here = [], isCard = (q) => q.o.geometry.attributes.position.count <= 8;
+  const group = plantsGroup, here = [], isCard = (q) => q.o.geometry.attributes.position.count <= 8, part = (q) => q.o.userData.part || '';
   let stands = _SEAT_STANDS.get(group);
   if (!stands) {
     _SEAT_STANDS.set(group, stands = []);
@@ -273,11 +289,13 @@ function _seatOthers(id, x, z, turn, want) {
       if (far < SEATS.near) here.push({ o: o, i: i, far: far, y: m[16 * i + 13], m: Math.hypot(m[16 * i + 4], m[16 * i + 5], m[16 * i + 6]) || 1 });
     }
   }
-  const cards = here.filter(isCard), bodies = here.filter((q) => !isCard(q));
-  if (cards.length && (want === 'flower' || !bodies.length)) {
-    const foot = terrainHeightAt(x, -z, lastTerrain), low = cards.filter((q) => q.y - foot < SEATS.high), from = low.length ? low : cards, n = Math.min(from.length, SEATS.asked);
+  const heads = here.filter((q) => part(q) === 'floret'), discs = heads.filter((q) => q.o.userData.disc), flowers = here.filter(isCard).concat(discs.length ? discs : heads);
+  const bodies = here.filter((q) => !isCard(q) && !/^flo(wer|ret)/.test(part(q)));
+  if (flowers.length && (want === 'flower' || !bodies.length)) {
+    const foot = terrainHeightAt(x, -z, lastTerrain), low = flowers.filter((q) => q.y - foot < SEATS.high), from = low.length ? low : flowers, n = Math.min(from.length, SEATS.asked);
     return Array.from({ length: n }, (_, j) => from[n < SEATS.asked ? j : Math.floor(((turn + j * 0.7548776662) % 1) * from.length)]).map((q) => (
-      { mesh: q.o, i: q.i, k: 0, host: false, on: 'flower', stands: () => group === plantsGroup, seats: () => _seatCard(q.o, q.i, x, z) }));
+      { mesh: q.o, i: q.i, k: 0, host: false, on: 'flower', stands: () => group === plantsGroup,
+        seats: () => (isCard(q) ? _seatCluster(q.o, q.i, x, z) : _seatsOf(q.o.geometry.uuid + '|' + Math.round(6 * Math.log2(q.m)), 'flower', q.m, () => seatFaces(q.o.geometry, Infinity))) }));
   }
   return _seatNearest(bodies, (q) => q.far).map((q) => {
     const top = SEATS.high / q.m;
@@ -292,20 +310,22 @@ function _seatOthers(id, x, z, turn, want) {
 // the next one of this plant's. `like`: whichever is nearest to there.
 function seatFor(c, id, at, want, n, from, like) {
   if (!plantsGroup || id == null) return null;
-  const turn = seatChance(c.seed, n, 1), others = [];
+  const turn = seatChance(c.seed, n, 1), others = [], eye = typeof comeEye === 'function' ? comeEye(c) : null;      // (somebody is looking at it from near by, 10d-cometo.js)
   for (const o of wildlifeCritters) if (o !== c && o.goes && o.goes.seat) others.push(seatNow(o.goes.seat, new THREE.Vector3()));
   for (const kind of want === 'flower' ? ['flower', 'leaf'] : [want, want === 'tip' ? 'leaf' : 'flower']) {
     let plants = _seatHerbs(id, at.x, at.z);
     if (!plants.length) plants = _seatCrown(id, at.x, at.z, turn);
     if (!plants.length) plants = _seatOthers(id, at.x, at.z, turn, kind);
-    let best = null, most = -Infinity, wait = false;
+    let best = null, most = -Infinity, wait = false, some = false;
     plants.forEach((h, a) => {
       const seats = h.seats(kind);
       if (!seats) { wait = true; return; }
+      some = some || seats.length > 0;
       seats.forEach((q, j) => {
         const s = { mesh: h.mesh, i: h.i, x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], uz: q[5], k: h.k, host: h.host, on: h.on || kind, stands: h.stands };
-        seatNow(s, _sP);
+        seatNow(s, _sP, _sU);
         let worth = 0.5 * q[6] / seats[0][6] + 0.9 * seatChance(c.seed, n, 7 + a * 31 + j);
+        if (eye) worth += SEATS.faces * (_sU.dot(eye) + Math.max(-1, Math.min(1, ((_sP.x - at.x) * eye.x + (_sP.y - at.y) * eye.y + (_sP.z - at.z) * eye.z) / SEATS.side)));
         if (like) worth = -_sP.distanceTo(like);
         else if (from) { const d = _sP.distanceTo(from); if (d < 0.035) return; worth -= 2.2 * d; }
         for (const p of others) { const d = p.distanceTo(_sP); if (d < (like ? 0.04 : SEATS.clear)) worth -= 2 - d / SEATS.clear; }
@@ -314,6 +334,7 @@ function seatFor(c, id, at, want, n, from, like) {
     });
     if (best && !(wait && like)) return best;
     if (wait) return undefined;
+    if (some) return null;               // (it has this plant's only flower: it stays there, and does not go and sit on a leaf)
   }
   return null;
 }

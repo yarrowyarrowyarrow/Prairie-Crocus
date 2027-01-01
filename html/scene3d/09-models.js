@@ -19,9 +19,9 @@
 //     seasonal/health/presence tints multiply through unchanged.
 //   · imported materials are DISCARDED — geometry marries the viewer's own
 //     plantMaterial instances (wind sway, vertexColors, shared in MATS).
-//   · fauna: one template per kind with named nodes (WingL/WingR pivots at
-//     the hinge, Band0..2, Spots, Beak…) and named materials (MatFuzz,
-//     MatBody…) that map onto the existing per-species appearance bags.
+//   · fauna (the birds, the bat, the mouse): one template per kind with named
+//     nodes (WingL/WingR pivots at the hinge, FoldL/FoldR, Beak…) and named
+//     materials (MatBody, MatWing…) that map onto the per-species appearance bags.
 // This chunk registers NO window.perma* hooks (the bridge contract in
 // tests/test_bridge_contract.py pins viewer hooks to map3d_js builders).
 
@@ -318,28 +318,14 @@ window.glbLayerVariantIndex = glbLayerVariantIndex;
 
 // Per-kind animation + scale constants, copied from the procedural critter
 // factories so a GLB critter moves exactly like its procedural sibling
-// (makeBeeAvatar/makeButterflyAvatar in 06-fly.js; makeBirdCritter etc. in
-// 07-wildlife.js). Scale formulas match each factory's final setScalar.
+// (makeBirdCritter etc. in 21-critters.js). Scale formulas match each factory's
+// final setScalar. Birds, the bat and the mouse only: an insect is built by its own
+// form since V5.30 (21b-insects.js), and the four baked ones went.
 const _GLB_CRITTER = {
-  // `node` picks the BUILD inside a multi-variant file (V2.33, F67) — the
-  // mechanism the fly's hover/darner pair established. A build the file does
+  // `node` picks the BUILD inside a multi-variant file (V2.33, F67). A build the file does
   // not carry falls back to the first, which is the honest degradation: the
   // creature still flies, in the wrong silhouette, rather than vanishing.
-  bee:       { key: 'bee', anim: 'flier',
-               node: (a) => a.build || a.shape || 'stout',
-               flap: { base: 0.2, amp: 0.75, speed: 0.09 },
-               scale: (a) => 0.2 * (0.82 + 0.32 * (a.size || 1)) * 0.85 },
-  // `skew` mirrors the procedural avatars in 06-fly.js — a slow lift and a
-  // quick downstroke. The two flap tables have to agree or the baked and
-  // procedural butterflies beat differently in the same scene.
-  butterfly: { key: 'lep', anim: 'flier',
-               node: (a) => a.build || 'butterfly',
-               flap: { base: -1.05, amp: 2.20, speed: 0.028, skew: 0.64, hold: 0.18 },
-               scale: () => 0.46 * 1.15 },
-  moth:      { key: 'lep', anim: 'flier',
-               node: (a) => a.build || 'moth',
-               flap: { base: -0.75, amp: 1.55, speed: 0.055, skew: 0.58, hold: 0.10 },
-               scale: () => 0.42 * 1.15 },
+  //
   // `node` was MISSING here until V2.45, and it is why birds never flapped.
   //
   // Without it `root` stayed the whole multi-variant file rather than one
@@ -372,13 +358,6 @@ const _GLB_CRITTER = {
                flap: (a) => a.hummer ? { base: 0, amp: 1.1, speed: 0.4 }
                                      : { base: -0.55, amp: 1.7, speed: 0.22, hold: 0.0 },
                scale: (a) => 0.9 * (a.size || 1) },
-  fly:       { key: 'fly', node: (a) => a.elongate ? 'darner' : 'hover',
-               anim: (a) => a.elongate ? 'hover' : 'flier',
-               flap: (a) => a.elongate ? { base: 0, amp: 0.25, speed: 0.3 }
-                                       : { base: 0.1, amp: 0.8, speed: 0.5 },
-               scale: (a) => 0.9 * (a.size || 1) },
-  beetle:    { key: 'beetle', anim: 'crawl', flap: null,
-               scale: (a) => 1.1 * (a.size || 1) },
   bat:       { key: 'bat', anim: 'flier',
                flap: { base: 0, amp: 0.9, speed: 0.28 },
                scale: (a) => 1.1 * (a.size || 1) },
@@ -387,34 +366,15 @@ const _GLB_CRITTER = {
 };
 
 // GLB material names → the SAME material factories the procedural critters
-// use (_cmat/_wingMat from 07-wildlife.js), tinted from the appearance bag.
+// use (_cmat from 07-wildlife.js), tinted from the appearance bag.
 // Defaults mirror the procedural builders so a missing field looks identical.
-function _glbFaunaMat(name, app, kind) {
-  const met = { flat: true, metal: !!app.metallic };
-  const moth = kind === 'moth';
-  const lep = (hex, fb) => (hex ? new THREE.Color(hex).getHex() : fb);
+function _glbFaunaMat(name, app) {
   switch (name) {
-    case 'MatFuzz': return _cmat(app.fuzz || '#d99b26', met);
-    case 'MatDark': return _cmat(app.dark || '#201a14', met);
-    case 'MatWing':
-      // Bird wings/tail are solid feather colour (procedural uses _cmat);
-      // insect wings are the translucent membrane material.
-      return kind === 'bird' ? _cmat(app.wing || '#6b7686', { flat: true })
-                             : _wingMat(app.wing);
-    case 'MatBody': return _cmat(app.body || '#5b6675',
-      { flat: true, metal: kind === 'beetle' || (kind === 'fly' && !app.elongate) });
+    case 'MatDark': return _cmat(app.dark || '#201a14', { flat: true });
+    case 'MatWing': return _cmat(app.wing || '#6b7686', { flat: true });
+    case 'MatBody': return _cmat(app.body || '#5b6675', { flat: true });
     case 'MatBelly': return _cmat(app.belly || '#e8e2d4', { flat: true });
     case 'MatFur': return _cmat(app.body || '#3a2f28', { flat: true });
-    case 'MatFore': case 'MatHind': {
-      const c = name === 'MatFore' ? lep(app.fore, moth ? 0xb8a274 : 0xe6912f)
-                                   : lep(app.hind, moth ? 0x9c8763 : 0xd8701f);
-      return new THREE.MeshStandardMaterial({ color: c, roughness: 0.7,
-        emissive: c, emissiveIntensity: 0.28, side: THREE.DoubleSide,
-        flatShading: true });
-    }
-    case 'MatEdge': return new THREE.MeshBasicMaterial({
-      color: lep(app.edge, moth ? 0x5c4a30 : 0x2a1c10), side: THREE.DoubleSide,
-      transparent: true, opacity: 0.5, forceSinglePass: true });
     case 'MatMembrane': return new THREE.MeshStandardMaterial({
       color: 0x2a2430, roughness: 0.9, emissive: 0x0e0b12,
       emissiveIntensity: 0.5, side: THREE.DoubleSide, flatShading: true });
@@ -422,75 +382,11 @@ function _glbFaunaMat(name, app, kind) {
   }
 }
 
-// A described bee's OWN tergite colours, T1 to T6 front to back (V2.88).
-//
-// `band_colours` (schema v58) reached only the fly-as-a-bee avatar
-// (06-fly.js makeBeeAvatar). The ambient bees are this baked model, whose three
-// generic `Band` shells are the THORAX colour, so 54 of the 69 described bees
-// showed the wrong pattern and the American Bumble Bee, thorax recorded black,
-// was a solid black bee. The generic shells go and the abdomen is ringed one
-// band per recorded tergite instead, each following the abdomen's taper, as
-// CHILDREN of the Abdomen node so the build's shape rescale carries them. The
-// tip takes the last band's colour, as a bumble bee's tail hair does.
-function _glbBeeBands(byName, app) {
-  const cols = Array.isArray(app.band_colours) ? app.band_colours : null;
-  const abd = byName('Abdomen');
-  if (!cols || !cols.length || !abd || !abd.geometry) return;
-  for (let i = 0; i < 3; i++) {
-    const band = byName('Band' + i);
-    if (band) band.visible = false;
-  }
-  abd.geometry.computeBoundingBox();
-  const bb = abd.geometry.boundingBox;
-  const xr = (bb.max.x - bb.min.x) / 2, yr = (bb.max.y - bb.min.y) / 2;
-  const cy = (bb.min.y + bb.max.y) / 2, zr = (bb.max.z - bb.min.z) / 2;
-  const cz = (bb.min.z + bb.max.z) / 2;
-  // The body axis runs +Z from the thorax (Blender +Y forward = -Z here), so
-  // T1 is the ring nearest the waist. Each tergite is a SLEEVE — a short
-  // tapered cylinder following the abdomen's profile at both of its ends — not
-  // a ball: balls bulge at their centres and let the abdomen show between them,
-  // which reads as thin stripes on a dark bee rather than as segments.
-  // The thorax overlaps the front of the abdomen, so the tergites start where
-  // the abdomen EMERGES from it; started at the abdomen's own front, T1 and T2
-  // were drawn inside the thorax and a bee lost two of its six bands.
-  const th = byName('Body');
-  let z0 = bb.min.z + zr * 0.08;
-  if (th && th.geometry) {
-    // Measured in the ABDOMEN's frame. The shipped bee bakes every node
-    // transform into its geometry, so this is identity today; it keeps a model
-    // exported with a node offset from misplacing every ring without a sound.
-    th.geometry.computeBoundingBox();
-    th.updateWorldMatrix(true, false); abd.updateWorldMatrix(true, false);
-    const tb = th.geometry.boundingBox.clone().applyMatrix4(th.matrixWorld)
-      .applyMatrix4(abd.matrixWorld.clone().invert());
-    z0 = Math.max(z0, Math.min(cz, tb.max.z - zr * 0.05));
-  }
-  const step = (bb.max.z - zr * 0.04 - z0) / cols.length;
-  const prof = (z) => 1.05 * Math.sqrt(Math.max(0.12, 1 - ((z - cz) / zr) ** 2));
-  const met = { flat: true, metal: !!app.metallic };
-  for (let i = 0; i < cols.length; i++) {
-    const za = z0 + step * i, zb = za + step;
-    // Cylinder axis is +Y; rotateX(+90deg) turns its top toward +Z (the rear).
-    const geo = new THREE.CylinderGeometry(prof(zb), prof(za), step, 16, 1);
-    geo.rotateX(Math.PI / 2);
-    const ring = new THREE.Mesh(geo, _cmat(cols[i], met));
-    ring.scale.set(xr, yr, 1);
-    ring.position.set((bb.min.x + bb.max.x) / 2, cy, (za + zb) / 2);
-    ring.name = 'Tergite' + (i + 1);
-    abd.add(ring);
-  }
-  const tip = byName('Tip');
-  if (tip && tip.isMesh) {
-    if (tip.material && tip.material.dispose) tip.material.dispose();
-    tip.material = _cmat(cols[cols.length - 1], met);
-  }
-}
-
 // Build one critter from its GLB template: deep-clone (cloning geometry too,
 // so disposeWildlife's per-critter geometry.dispose() stays correct), swap
-// every material for a viewer-built one keyed by the GLB material's name,
-// apply the appearance toggles, and wire the named wing nodes into the
-// userData.wings/flap/anim contract animateWildlife + flapWings expect.
+// every material for a viewer-built one keyed by the GLB material's name, and
+// wire the named wing nodes into the userData.wings/flap/anim contract
+// animateWildlife + flapWings expect.
 function glbCritter(kind, app) {
   if (MODEL_STATE !== 'ready') return null;
   app = app || {};
@@ -503,8 +399,8 @@ function glbCritter(kind, app) {
     const want = spec.node(app);
     root = root.getObjectByName(want)
       // A build this file doesn't carry means the appearance layer and the
-      // generator's variant list have drifted (src/scene_wildlife.py ↔
-      // assetlib/fauna_variants.py). Degrade to the first build rather than
+      // generator's variant list have drifted (src/bird_body_plan.py ↔
+      // assetlib/bird_builds.py). Degrade to the first build rather than
       // dropping the creature out of the scene entirely.
       || ((rec.spec && rec.spec.nodes && rec.spec.nodes.length)
           ? root.getObjectByName(rec.spec.nodes[0]) : null);
@@ -516,36 +412,18 @@ function glbCritter(kind, app) {
     if (!o.isMesh) return;
     o.geometry = o.geometry.clone();
     const mname = (o.material && o.material.name) || '';
-    o.material = _glbFaunaMat(mname, app, kind);
+    o.material = _glbFaunaMat(mname, app);
   });
   // Node names inside a multi-variant file are prefixed with the variant
-  // root's name ('hover_WingL') — Blender object names are unique per file.
+  // root's name ('hawk_WingL') — Blender object names are unique per file.
   const prefix = spec.node ? root.name + '_' : '';
   const byName = (n) => g.getObjectByName(n) || (prefix && g.getObjectByName(prefix + n));
-  // Appearance toggles by node name.
-  const nb = Math.max(0, Math.min(3, app.bands | 0));
-  for (let i = 0; i < 3; i++) {
-    const band = byName('Band' + i);
-    if (band) band.visible = i < nb;
-  }
-  if (kind === 'bee') _glbBeeBands(byName, app);
-  const spots = byName('Spots');
-  if (spots) spots.visible = !!app.spots;
   // A bird's folded wings (V2.97): shown at rest, the spread pair in the air.
   const folds = ['FoldL', 'FoldR'].map(byName).filter(Boolean);
   if (folds.length) g.userData.folds = folds;
-  // Bee body form: the GLB abdomen is authored 'round'; slender/stout are
-  // relative rescales (ratios from makeBeeAvatar's shape table, 06-fly.js).
-  const abd = byName('Abdomen');
-  if (abd && kind === 'bee' && app.shape && app.shape !== 'round') {
-    const r = app.shape === 'slender' ? [0.89, 0.91, 1.17] : [1.11, 1.08, 0.83];
-    abd.scale.set(abd.scale.x * r[0], abd.scale.y * r[1], abd.scale.z * r[2]);
-  }
   // Wing pivots: wrap each wing node in a fresh Group at its position, so
   // flapWings' pivot.rotation.z drives a clean roll in the critter's frame
   // regardless of any rotation the exporter baked onto the node itself.
-  // Front pair only — a rear (dragonfly) pair stays static, matching the
-  // procedural darner.
   const wings = [];
   for (const [n, sign] of [['WingL', -1], ['WingR', 1]]) {
     const node = byName(n);
@@ -557,27 +435,6 @@ function glbCritter(kind, app) {
     node.position.set(0, 0, 0);
     node.quaternion.identity();
     pivot.add(node);
-    // LEPIDOPTERA: WingL/WingR are EMPTY grouping nodes, and the wing geometry
-    // is their SIBLINGS — ForeL/HindL/RimL per side (V2.45b). Birds, bees and
-    // flies carry the mesh on WingL/WingR itself, so this loop finds nothing
-    // extra for them and costs nothing.
-    //
-    // This is why butterflies were reported "horizontal and flat and just
-    // glide along": the pivot was rotating an empty node at the correct rate
-    // while the six meshes that are actually the wings sat untouched in their
-    // authored pose. It matched the procedural avatar's own structure all
-    // along — 06-fly.js does `pivot.add(fore, hind, rim)` — which is exactly
-    // why the fallback butterfly flapped and the baked one did not.
-    const side = n.slice(-1);                     // 'L' | 'R'
-    for (const part of ['Fore', 'Hind', 'Rim']) {
-      const m = byName(part + side);
-      if (!m || m === node) continue;
-      // three.js `add` does not preserve world transform, and a pivot with a
-      // non-zero offset would otherwise shift the part it adopts. Zero for the
-      // leps, but the compensation keeps this correct for any future model.
-      m.position.sub(pivot.position);
-      pivot.add(m);
-    }
     wings.push({ pivot, sign });
   }
   if (wings.length) g.userData.wings = wings;

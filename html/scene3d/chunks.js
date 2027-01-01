@@ -128,6 +128,8 @@ window.SCENE3D_CHUNKS = [
   // V4.10 (F323): a creature's round seen: its trail, the camera following
   // it, and its card listing the plants it visits.
   'scene3d/10c-rounds.js',
+  // V5.30 (F568): how it follows, and that one chosen by its name is come near to.
+  'scene3d/10d-cometo.js',
   'scene3d/11-fruit.js',
   'scene3d/12-seedheads.js',
   'scene3d/13-stylised.js',
@@ -354,6 +356,7 @@ window.SCENE3D_CHUNKS = [
   // chunk has loaded, so it does not need to load first.
   'scene3d/17-anim.js',
   'scene3d/18-flight.js',   // V2.45: real wingbeats (src/flight_model.py)
+  'scene3d/18b-ways.js',    // V5.30 (F569): the way past a house, for whatever flies or runs; called by 07 and 21h through guards
   // V2.46: the roster and labels (the spotlight went in V4.06), split out of 07-wildlife.js when
   // life-size scaling and creature collision took it past its ceiling.
   'scene3d/19-roster.js',

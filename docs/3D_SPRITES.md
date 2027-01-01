@@ -198,8 +198,10 @@ because it is visible.
 
 **What this bench does not do yet is painting.** A per-species wing *texture* —
 the author drawing a monarch's veins rather than choosing three colours — is
-F107 in [`ROADMAP_NEXT.md`](archive/ROADMAP_NEXT.md), and it is a real piece of work
-because the fauna GLBs ship with no UVs and no textures by design.
+F107 in the backlog. Since V5.30 there is somewhere for it to go: a butterfly's
+wings are painted by rule, mark by mark, on one sheet of four (fore and hind,
+above and below; `html/scene3d/06ca-lepwings.js`), and a drawn one would take
+the place of that sheet.
 
 **The vocabulary is drawn (V2.36).** Asking somebody to choose *corymb* or
 *cyme* from a dropdown of bare words is a coin flip with extra steps, so each
@@ -365,9 +367,9 @@ archetypes wherever the difference would be visible:
   attitude machinery, so a nodding brome nods. They are held from flowering
   through winter rather than only in bloom, because that persistence is most of
   what a prairie grass gives a yard from October to April.
-- **Fauna builds** — four bee body plans, four lepidopteran wing plans, three
-  bird outlines, selected by `app.build` from `src/scene_wildlife.py`. The
-  procedural critters draw the colourway only; the baked ones carry the shape.
+- **Bird builds** — nine outlines since V2.97, selected by `app.build` from
+  `src/bird_body_plan.py`. (The bees' and butterflies', four of each, went in
+  V5.30: below.)
 - **Sway follows the site's real wind** (`applySceneWind`), damped inside the
   design's own windbreaks, with each material's wind constant acting as a
   stiffness class.
@@ -394,6 +396,51 @@ each form also has a surface, shared by every species:
   (`15h-clusters.js`), by the cluster's architecture, with buds at a spike's
   tip and an axis and stalks. What is next for flowers is
   [the road to 9.8](plans/V4.35-the-road-to-9.8-for-flowers.md).
+
+## What V5.30 added: insects with bodies of their own
+
+Until V5.30 the catalogue's 1,085 insects wore four baked models: a bee, a
+butterfly, a fly and a beetle, which a wasp, an ant and a grasshopper borrowed.
+Each now has the body, the colours and the length of its genus
+([plan](plans/V5.30-insects-with-bodies-of-their-own.md)).
+
+| Listed under | Kinds | Bodies | Built by |
+|---|---|---|---|
+| Bees | 338 | 12: bumble, mining, mason, leafcutter, sweat, digger, long-horned, cuckoo, carpenter, sharp-tailed, carder, masked | `21c-insectforms.js` |
+| Wasps & sawflies | 91 | 17, from yellowjacket and thread-waist to horntail and gall wasp | `21c` |
+| Flies & dragonflies | 189 | 22, from hoverfly, bee fly and blow fly to midge, damselfly and lacewing | `21c`, `21e-hoppers.js` |
+| Beetles | 78 | 11 | `21d-crawlers.js` |
+| True bugs & aphids | 35 | 14; aphids, woolly aphids and scales as a colony on a stem | `21d`, `21e` |
+| Ants | 6 | 1 | `21d` |
+| Grasshoppers & crickets | 7 | 4 | `21e` |
+| Butterflies | 152 | 4: butterfly, blue, swallowtail, skipper | `21f-scalewings.js` |
+| Moths | 189 | 9, from silk moth and hawk moth to clearwing and plume moth | `21f` |
+
+- **Python says which, the viewer draws it.** `src/insect_forms.py` has a row for
+  each genus of bee, wasp, fly, beetle, bug, ant and grasshopper (`form`, a
+  typical length, a `look`), and `src/lep_looks.py` one for each genus of
+  butterfly and moth (its wings' marks above and below, and how it folds them).
+  The viewer knows no species. `tests/test_insect_forms.py` fails on a name one
+  side uses and the other has not, and on a genus of the catalogue with no row.
+- **A body is rings along a line** (`inSolid`), its colour said point by point, so
+  bands, stripes and two-coloured backs cost no triangles. Wasps, flies and bees
+  are one builder (`makeWinged`) with a row of proportions each (`IN_FORMS`).
+  Hair is slivers, a thousand or so to a bumble bee's thorax.
+- **Wings are painted** on a sheet that is made once to a look and worn by all
+  that have it: the veins of a bee's, a fly's or a lacewing's (`inSheet`), and
+  the scales of a butterfly's, in fifty patterns above and a dozen below
+  (`LEP_TOP`, `LEP_UNDER`).
+- **They sit** (`21g-seats.js`, `21h-goings.js`): on top of a daisy, on the side
+  of a spike, in a cup, on a leaf where the record is of a leaf; wings folded as
+  their kind folds them; moved by the same wind as the flower under them. So they
+  do on the plants without a model of their own, whose flowers are the florets and
+  the cards above.
+- **Figures in pieces are still joined** (`07d-figures.js`); an insect is made
+  joined already, one to five drawings each.
+
+**To add a genus**: a row in one of the two tables, its colours read off the
+photograph the app shows. **To add a body**: a row in `IN_FORMS`, or a builder
+in `IN_MAKERS` if no present one can stand for it.
 
 ## Regenerating the gallery & images
 

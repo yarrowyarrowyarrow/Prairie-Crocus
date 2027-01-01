@@ -207,7 +207,7 @@
       disc: { rad: 0.0095, dome: 0.55 }, disc0: '#d7a01e', disc1: '#2c100e', cup: '#4c5236', ball: '#5a3c34',
       leaves: { n: [5, 3], from: 0.08, to: 0.52, per: 2, len: 0.085, wide: 0.24, teeth: 0 }, basal: 0, seed: '#3b2b22', fuzzy: false },
     'gaillardia aristata': {
-      green: '#8fa582', stems: [8, 7, 5], out: 0.16, lean: 0.3, thick: 0.002, stemA: '#8d9a76', stemB: '#9aa784',
+      green: '#8fa582', stems: [8, 7, 5], out: 0.16, lean: 0.3, thick: 0.002, stemA: '#8d9a76', stemB: '#9aa784', wool: 110, stand: [0.95, 0.2],
       rays: [12, 5], ray: { len: 0.022, wide: 0.5, peak: 0.84, tip: 0.3, teeth: 3 }, ray0: '#f2b616', ray1: '#f6d430', foot: '#b5381c',
       disc: { rad: 0.012, dome: 0.9 }, disc0: '#b1341c', disc1: '#c8b53c', cup: '#8a9a72', ball: '#8c9a70',
       leaves: { n: [3, 2], from: 0.1, to: 0.5, per: 1, len: 0.11, wide: 0.2, teeth: 2 }, basal: 9, seed: '#b9b5a8', fuzzy: true, back: true },

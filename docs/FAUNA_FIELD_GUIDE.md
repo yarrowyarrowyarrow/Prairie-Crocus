@@ -51,9 +51,14 @@ which is what `morph_data_source` says, and what the bench is for.
 | `flight_style` | **How the animal moves** — a skipper darts, a monarch sails, a sphinx hangs. |
 | `hair_colour`, `integument_colour` | The pile and the cuticle under it. |
 | `forewing/hindwing/margin_colour` | The wing colours. |
-| `build`, `metallic` | Which body mesh, and whether it has a metallic sheen. |
-| `wing_shape` | `tailed` selects the swallowtail silhouette. |
-| `wing_pattern`, `eyespot_count`, `resting_posture`, `scopa_position`, `wing_tint` | **Recorded, not yet drawn** — see the note at the end. |
+| `metallic` | Whether the body shines like metal. |
+| `build` | The outline of the bee you fly as. In the yard a bee's body is her genus's (`src/insect_forms.py`, V5.30). |
+| `wing_shape` | The outline of the wing: rounded, broad, narrow, angular, or `tailed`. |
+| `eyespot_count` | How many eyespots a wing has, where its genus has any. |
+| `resting_posture` | How it holds its wings when it sits: up together, flat, or as a roof. |
+| `scopa_position` | Where a bee carries her pollen, and that a cuckoo carries none. |
+| `wing_tint` | Clear, smoky, amber or dark wings. |
+| `wing_pattern` | The marks of a wing **whose genus nobody has looked at**. Every genus in the catalogue has marks of its own since V5.30 (`src/lep_looks.py`), so today this draws nothing. |
 
 ---
 
@@ -199,18 +204,20 @@ Nothing reads them and nothing is planned to. Put anything you want to keep in
 
 ---
 
-## Not yet drawn
+## What an animal nobody has described is drawn by
 
-`wing_pattern`, `eyespot_count`, `resting_posture`, `scopa_position` and
-`wing_tint` are **recorded and validated but do not yet change the 3D preview.**
-A first attempt at laying eyespots and bands on the wing as procedural decals
-was written and removed: the marks attached and positioned correctly and would
-not render — a coplanar-decal ordering problem that resisted the usual fixes
-(polygon offset, depth test, explicit render order) inside a reasonable budget.
+Most of them: 69 of the 338 bees and 31 of the 341 butterflies and moths have a
+record here, and none of the 406 other insects. Since V5.30 each of those has its
+**genus's** body, colours and typical length, read off the app's own photographs
+and from general field-guide knowledge: `src/insect_forms.py` and
+`src/lep_looks.py`. They are a likeness and not a record. Nothing in them goes
+into the catalogue, a card or a list, and the picture says *about 12 mm* where
+nobody measured. **A field filled in here wins over them**, so a record is still
+what makes one species another.
 
-The data is not wasted: it is what the bench edits, what the field guide
-teaches, and what a plant-and-animal identification lesson (F83) would use. The
-geometry is logged as follow-on work rather than left half-built.
+(Until V5.30 this section said that five of the fields above were recorded and
+not drawn. The first try, in V2.36, laid bands and eyespots on the wing as
+pieces of their own, which would not show. They are painted on the wing now.)
 
 ## See also
 

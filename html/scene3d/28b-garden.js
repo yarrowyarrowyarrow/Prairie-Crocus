@@ -537,6 +537,7 @@ function _gClick(ev) {
   } else {
     _gRing('');
     _gOpenCard('fauna', t.getAttribute('data-open-fauna'));
+    if (typeof comeToIt === 'function') comeToIt(t.getAttribute('data-open-fauna'));       // 10d-cometo.js (V5.30)
   }
 }
 

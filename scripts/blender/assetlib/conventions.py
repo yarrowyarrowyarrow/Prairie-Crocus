@@ -783,28 +783,19 @@ TRI_BUDGETS = {
 # Fauna node names (the JS animation/appearance contract).
 NODE_BODY = "Body"
 NODE_HEAD = "Head"
-NODE_ABDOMEN = "Abdomen"
 NODE_WING_L = "WingL"
 NODE_WING_R = "WingR"
-NODE_WING_L2 = "WingL2"      # rear (dragonfly) pair — never flapped
-NODE_WING_R2 = "WingR2"
 NODE_BEAK = "Beak"
 NODE_TAIL = "Tail"
 NODE_EAR_L = "EarL"
 NODE_EAR_R = "EarR"
-NODE_SPOTS = "Spots"         # beetle spot cluster (visibility-toggled)
-NODE_BANDS = ("Band0", "Band1", "Band2")   # bee stripes (visibility-toggled)
 
 # Fauna material names → what the viewer tints them with (09-models.js
 # _glbFaunaMat). The Blender materials are neutral-coloured placeholders.
-MAT_FUZZ = "MatFuzz"          # bee fuzz          <- app.fuzz
-MAT_DARK = "MatDark"          # dark chitin/head  <- app.dark
-MAT_BODY = "MatBody"          # bird/fly/beetle   <- app.body
+MAT_DARK = "MatDark"          # beak, legs, eyes  <- app.dark
+MAT_BODY = "MatBody"          # bird              <- app.body
 MAT_BELLY = "MatBelly"        # bird belly        <- app.belly
-MAT_WING = "MatWing"          # translucent wing  <- app.wing
-MAT_FORE = "MatFore"          # lep forewing      <- app.fore
-MAT_HIND = "MatHind"          # lep hindwing      <- app.hind
-MAT_EDGE = "MatEdge"          # lep wing rim      <- app.edge
+MAT_WING = "MatWing"          # bird wing, tail   <- app.wing
 MAT_FUR = "MatFur"            # mammal fur        <- app.body
 MAT_MEMBRANE = "MatMembrane"  # bat wing membrane (fixed dark)
 

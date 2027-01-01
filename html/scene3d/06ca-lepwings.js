@@ -62,6 +62,13 @@ function _lepOutline(shape, moth) {
   return { fore: fore[S] || fore.rounded, hind: hind[S] || hind.rounded };
 }
 
+// How far back the front edge and the hind edge of a fore wing lie on its sheet: what comes down to
+// the leaf when it is folded, and what meets the other's along the back.
+function lepHems(shape, moth) {
+  const p = _lepOutline(shape, moth).fore, m = p.map((a, i) => (a[1] + p[(i + 1) % p.length][1]) / 2);      // (the curve goes through the middles of its points)
+  return [Math.min(...m), Math.max(...m)];
+}
+
 function _lepPath(g, pts, W, H) {
   g.beginPath();
   const n = pts.length;

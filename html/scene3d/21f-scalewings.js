@@ -34,7 +34,7 @@ Object.assign(IN_FORMS, {
   moth: _MOTH,
   geometer: _inLike(_MOTH, { head: [0.062, 0.058, 0.045, 0.004, -0.17], eye: [0.03, 0.036, 0.032, 0.05, 0.004, -0.176], tho: [0.075, 0.075, 0.135], ab: { w: 0.05, h: 0.05, len: 0.62 }, leg: [0.72, 0.008, 1.1], fur: { tho: [360, 0.045], head: [60, 0.03], ab: [120, 0.02] },
     wing: { fore: [1.34, 0.84], hind: [1.08, 0.9], root: [0.035, 0.05, -0.04], rest: 'press', sweep: 0.22 } }),
-  silkmoth: _inLike(_MOTH, { stand: 0.17, feel: ['feather', 0.34, 0.01], head: [0.085, 0.08, 0.05, -0.01, -0.2], tho: [0.16, 0.15, 0.2], waist: [0, 0.14], ab: { w: 0.135, h: 0.13, len: 0.52 }, leg: [0.6, 0.016, 1], fur: { tho: [1100, 0.085], head: [200, 0.06], ab: [700, 0.05] },
+  silkmoth: _inLike(_MOTH, { stand: 0.195, feel: ['feather', 0.34, 0.01], head: [0.085, 0.08, 0.05, -0.01, -0.2], tho: [0.16, 0.15, 0.2], waist: [0, 0.14], ab: { w: 0.135, h: 0.13, len: 0.52 }, leg: [0.6, 0.016, 1], fur: { tho: [1100, 0.085], head: [200, 0.06], ab: [700, 0.05] },
     wing: { fore: [1.72, 1.12], hind: [1.3, 1.18], root: [0.07, 0.08, -0.06], rest: 'flat', sweep: 0.02 } }),
   hawkmoth: _inLike(_MOTH, { stand: 0.16, head: [0.09, 0.085, 0.07, 0.004, -0.24], eye: [0.042, 0.052, 0.048, 0.072, 0.004, -0.25], feel: ['horn', 0.3, 0.013], tho: [0.125, 0.125, 0.2], ab: { w: 0.105, h: 0.1, len: 0.58, up: 0, line: [[0, 1], [0.4, 0.94], [0.75, 0.62], [1, 0.2]], ends: [0.06, 0.06] }, leg: [0.6, 0.012, 1],
     fur: { tho: [900, 0.045], head: [160, 0.035], ab: [420, 0.024] }, wing: { fore: [0.98, 0.5], hind: [0.58, 0.5], root: [0.07, 0.08, -0.06], rest: 'delta', sweep: 0.12 }, flap: { base: -0.5, amp: 1.3, speed: 0.07, hold: 0.1 } }),
@@ -93,7 +93,7 @@ function inScaleWings(F, L, g, air, rest, app) {
   }
   g.userData.pose = IN_POSES[W.rest] || null;
   if (!g.userData.pose) {
-    const Q = inWingPen(), back = S + F.ab.h + 0.02;
+    const Q = inWingPen(), back = S + F.ab.h + 0.02, [brow, hem] = lepHems(app.wing_shape, app.kind === 'moth');
     for (const s of [-1, 1]) {
       const over = s > 0 ? 0.008 : 0, root = [rx * 0.8, S + ry + over, rz];
       if (W.rest === 'jet') {                 // a skipper's: the hind pair flat, the fore pair half up
@@ -102,14 +102,14 @@ function inScaleWings(F, L, g, air, rest, app) {
       } else if (W.rest === 'side') {         // a clearwing's, a wasp's pose
         inWing(Q, s, { root: [rx, S + ry - 0.01, rz + 0.07], len: hl, wid: hw, yaw: 1.02, roll: 0.15, rise: -0.05, cup: 0.02, hinge: 0.2, box: H4 });
         inWing(Q, s, { root: root, len: fl, wid: fw, yaw: 1.16, roll: 0.3, rise: -0.05, cup: 0.02, hinge: 0.62, box: F4 });
-      } else if (W.rest === 'wrap') {         // a small moth's, wrapped round it
-        inWing(Q, s, { root: [rx * 0.5, back + over, rz], len: fl, wid: fw, yaw: 1.42, roll: 0.72, rise: -0.05, cup: 0.01, sag: 0.16, hinge: 0.78, box: F4 });
       } else if (W.rest === 'tee') {          // a plume moth's, straight out and rolled up thin
         inWing(Q, s, { root: root, len: fl, wid: fw * 0.5, yaw: 0.06, rise: 0.05, cup: 0, hinge: 0.5, box: F4 });
-      } else if (W.rest === 'roof') {         // a roof over its back
-        inWing(Q, s, { root: [rx * 0.5, back + over + 0.012, rz], len: fl, wid: fw, yaw: 1.34, roll: 0.72, rise: -0.1, cup: 0.01, sag: 0.05, hinge: 0.84, box: F4 });
-      } else {                                // laid back in a triangle, the hind pair under it
-        inWing(Q, s, { root: root, len: fl, wid: fw, yaw: F.feel[0] === 'horn' ? 0.98 : 1.2, roll: 0.2, rise: -0.07, cup: 0.015, sag: 0.04, hinge: 0.62, box: F4 });
+      } else if (F.feel[0] === 'horn') {      // a hawk moth's, swept back to either side of it
+        inWing(Q, s, { root: root, len: fl, wid: fw, yaw: 0.98, roll: 0.2, rise: -0.07, cup: 0.015, sag: 0.04, hinge: 0.62, box: F4 });
+      } else {                                // laid back with the hind edges together along its back, and the hind pair under them: near flat (`delta`), a roof down to what it sits on, or drawn in about it (`wrap`)
+        const [narrow, sag, up, fall] = W.rest === 'wrap' ? [0.7, 0.1, 0.035, 0.03] : [1, 0.04, 0.02, 0.06], wide = fw * narrow, top = back + over + up + sag * wide;
+        const roll = Math.min(W.rest === 'delta' ? 0.26 : 1, inRoof(top - fall * 0.7 - sag * wide * 0.8 - S - F.ab.up, F.ab.w + 0.02, F.ab.h + 0.005, top - fall - 0.02 - 2 * sag * wide, (hem - brow) * wide));
+        inWing(Q, s, { root: [0.03, top, rz], len: fl, wid: wide, yaw: 1.69, roll: roll, rise: -fall / fl, cup: 0, sag: sag, hinge: hem, box: F4 });
       }
     }
     const fold = inWingMesh(Q, sheet, 'fold');

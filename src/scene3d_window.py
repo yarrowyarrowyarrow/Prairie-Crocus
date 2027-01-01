@@ -541,7 +541,7 @@ class Scene3DWindow(QWidget):
         nectar_ids: list = []
         host_ids: list = []
         flight: list = []
-        appearance = None
+        appearance, feeds = None, True
         try:
             if creature["taxon"] == "bee":
                 from src.bee_habitat import (target_plant_ids_for_bee,
@@ -551,15 +551,18 @@ class Scene3DWindow(QWidget):
             else:
                 from src.lep_habitat import (nectar_plant_ids_for_lep,
                                              larval_host_ids_for_lep,
-                                             flight_months_for_lep)
+                                             flight_months_for_lep,
+                                             adult_never_feeds)
                 nectar_ids = nectar_plant_ids_for_lep(fid)
                 host_ids = larval_host_ids_for_lep(fid)
                 flight = flight_months_for_lep(fid)
+                feeds = not adult_never_feeds(fid)
             from src.scene_wildlife import appearance_for_fauna
             appearance = appearance_for_fauna(fid)   # style the avatar to species
         except Exception:      # noqa: BLE001
             nectar_ids, host_ids = [], []
-        self.viewer.set_bee_targets(nectar_ids, name, kind, host_ids, appearance)
+        self.viewer.set_bee_targets(nectar_ids, name, kind, host_ids,
+                                    appearance, feeds)
         # The tour's months, and what would flower in each (V4.01, F319).
         tour_flow.push_plan(self, nectar_ids, flight)
 

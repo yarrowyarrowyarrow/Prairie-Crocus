@@ -10,8 +10,8 @@
 // flower of that plant, and then to the next plant of its round, which Python gave it. A
 // bird, a bat and a mouse move as they did, over there.
 //
-//   * **Its way through the air is steered, not drawn beforehand**: it is turned off walls
-//     and trunks as it goes, and comes down on a flower that is moving.
+//   * **Its way through the air is steered, not drawn beforehand**: round a house and over a
+//     fence by 18b-ways.js, off a trunk as it goes, and down on a flower that is moving.
 //   * **`c.dwell` above 0 says it is at its plant**, to the card, the trail and whoever
 //     walks by, also while it hops from flower to flower there.
 //   * **How long it stays and how many flowers it works is its kind's habit** (GOES): an
@@ -28,6 +28,7 @@ const GOES = {
 };
 const GOES_SEATED = 0.72;                // of ten animals so many sit when a scene opens, and the others are coming
 const GOES_LANDS = 0.45;                 // m from its flower: from there it comes down
+const GOES_WATCHED = 1.7;                // so many times as long on a flower while somebody is with it (comeEye, 10d-cometo.js), or it is off before it has been seen
 const _HOVERS = new Set(['hawkmoth', 'clearhawk', 'beefly']);                                      // they feed without sitting down
 const _HANGS = new Set(['hoverfly', 'slimhover', 'wandhover', 'dronefly', 'furryhover', 'wasphover', 'woodhover']);      // they stand in the air
 
@@ -77,7 +78,7 @@ function _goesSeat(c, g, from, like) {
   const stop = _goesStop(c);
   return stop ? seatFor(c, stop.id, c.route[c.ri], _goesFor(c, stop.rel), g.n, from, like) : null;
 }
-const _goesStay = (c, g) => g.is.stay * (0.6 + 0.8 * seatChance(c.seed, g.n, 2));
+const _goesStay = (c, g) => g.is.stay * (0.6 + 0.8 * seatChance(c.seed, g.n, 2)) * (typeof comeEye === 'function' && comeEye(c) ? GOES_WATCHED : 1);
 const _goesMore = (c, g) => { const [a, b] = g.is.flowers; return a - 1 + Math.floor((b - a + 1) * seatChance(c.seed, g.n, 4)); };
 
 // ── how it sits ─────────────────────────────────────────────────────────────
@@ -132,8 +133,7 @@ function _goesOn(c, g) {                 // done with this flower
   _goesUp(c, g);
 }
 function _goesUp(c, g) {                 // off, to the plant at c.ri
-  const to = c.route[c.ri];
-  g.at = 'air'; g.seat = null; g.hovers = false; g.look = 0; g.since = 0; g.y0 = c.pos.y; g.far = Math.max(0.5, Math.hypot(to.x - c.pos.x, to.z - c.pos.z));
+  g.at = 'air'; g.seat = null; g.hovers = false; g.look = 0; g.since = 0; g.y0 = c.pos.y; g.by = c.way = null;
   g.v.set(0, 0.35, 0);
   g.hang = _HANGS.has(c.form) && seatChance(c.seed, g.n, 6) < 0.5 ? 0.8 + 1.8 * seatChance(c.seed, g.n, 8) : 0;
 }
@@ -141,7 +141,7 @@ function _goesUp(c, g) {                 // off, to the plant at c.ri
 function _goesNew(c) {
   const o = c.obj, kind = o.userData.critterInfo.kind, V = () => new THREE.Vector3();
   return { at: 'new', is: GOES[c.anim === 'still' ? 'crowd' : kind] || GOES.bee, walks: c.anim === 'crawl' || c.anim === 'still', seat: null, n: 0, left: 0, more: 0, look: 0, since: 9, hang: 0,
-    face: 0, yaw: o.rotation.y, nose: 0, s: 0, T: 1, y0: 0, far: 1, hovers: false, L: drawnSizeOf(o) || 0.03, r: c.shadow ? c.shadow.scale.x : 0, v: V(), v0: V(), from: V(), slip: V(), ground: V() };
+    face: 0, yaw: o.rotation.y, nose: 0, s: 0, T: 1, y0: 0, far: 1, hovers: false, L: drawnSizeOf(o) || 0.03, r: c.shadow ? c.shadow.scale.x : 0, wall: 0, v: V(), v0: V(), from: V(), slip: V(), ground: V() };
 }
 // Where it is when somebody first looks: on its flower, or a little way off and coming. It is not drawn until that is known.
 function _goesBegin(c, g, t) {
@@ -209,9 +209,12 @@ function _goesFlies(c, g, dt, t) {
     if (s !== undefined) { g.seat = s; g.look = 0.5; }
   }
   if (g.seat) seatNow(g.seat, _gT, _gU); else _gT.copy(c.route[c.ri]);
-  const dx = _gT.x - c.pos.x, dz = _gT.z - c.pos.z, flat = Math.hypot(dx, dz), dist = Math.hypot(dx, _gT.y - c.pos.y, dz), here = Math.max(1e-4, flat);
-  const fast = _WILD_MOVE.flier.spd * c.speed * (g.walks ? 0.7 : 1), wob = _wander3(t, c.wanderPh, fs.rate), open = Math.min(1, flat / 0.6, g.since / 0.5);
-  const waits = !g.seat && flat < 0.25, still = g.hang > 0;
+  const by = typeof critterAim === 'function' ? critterAim(c, _gT, dt) : _gT, last = by === _gT;                // … or a corner that it goes round first (18b-ways.js)
+  if (!by) { c.ri = (c.ri + 1) % c.route.length; g.n++; _goesUp(c, g); return; }
+  const dx = by.x - c.pos.x, dz = by.z - c.pos.z, flat = Math.hypot(dx, dz), dist = Math.hypot(dx, by.y - c.pos.y, dz), here = Math.max(1e-4, flat);
+  if (g.by !== by) { g.by = by; g.y0 = c.pos.y; g.far = Math.max(0.5, flat); }
+  const fast = _WILD_MOVE.flier.spd * c.speed * (g.walks ? 0.7 : 1), wob = _wander3(t, c.wanderPh, fs.rate), open = Math.min(1, last ? flat / 0.6 : 1, g.since / 0.5);
+  const waits = last && !g.seat && flat < 0.25, still = g.hang > 0;
   if (waits) {                                                                 // there is no flower to be seen: it stands over the place, and looks again
     if (c.dwell <= 0) g.left = _goesStay(c, g);
     if ((g.left -= dt) <= 0) { c.ri = (c.ri + 1) % c.route.length; g.n++; _goesUp(c, g); }
@@ -220,8 +223,8 @@ function _goesFlies(c, g, dt, t) {
   // Faster away from both ends, over what stands between them, and never into the ground.
   const p = Math.min(1, flat / g.far), high = info.kind === 'grasshopper' ? Math.min(1.3, 0.35 * g.far) : Math.min(0.35, 0.12 * g.far);
   const ground = _goesGround(c.pos.x, c.pos.z), dip = typeof boundOffset === 'function' ? boundOffset(c, t) : 0;
-  const y = still ? g.y0 + 0.14 : Math.max(ground + 0.08, _gT.y + (g.y0 - _gT.y) * p + 4 * high * p * (1 - p) + (wob.b * fs.lift + dip) * open);
-  const pace = still ? 0 : waits ? 2 * flat : fast * Math.min(1, 0.3 + dist / 0.8), side = wob.a * fs.side * (still ? 0.2 : open), k = Math.min(1, dt * 5);
+  const y = still ? g.y0 + 0.14 : Math.max(ground + 0.08, by.y + (g.y0 - by.y) * p + 4 * high * p * (1 - p) + (wob.b * fs.lift + dip) * open);
+  const pace = still ? 0 : waits ? 2 * flat : fast * (last || by.over ? Math.min(1, 0.3 + dist / 0.8) : 1), side = wob.a * fs.side * (still ? 0.2 : open) * (1 - 0.8 * g.wall), k = Math.min(1, dt * 5);
   g.v.x += (dx / here * pace - dz / here * side - g.v.x) * k;
   g.v.z += (dz / here * pace + dx / here * side - g.v.z) * k;
   g.v.y += (Math.max(-1.2, Math.min(1.2, (y - c.pos.y) * 3)) - g.v.y) * Math.min(1, dt * 7);
@@ -232,10 +235,11 @@ function _goesFlies(c, g, dt, t) {
     resolveCritterCollision(c.pos, c.bodyR, _gT);
     const off = _gW.distanceTo(c.pos), most = 1.5 * fast * dt;
     if (off > most) c.pos.lerpVectors(_gW, c.pos, most / off);
+    g.wall = off > 1e-5 ? 1 : g.wall * Math.exp(-dt / 1.5);                    // (along a wall it flies straighter, and not flat against it)
   }
   c.pos.y = Math.max(c.pos.y, ground + 0.03);
   _goesTurns(o, g, Math.hypot(g.v.x, g.v.z) > 0.05 ? critterHeading(g.v.x, g.v.z) : g.yaw, wob.a * fs.roll * open, dt);
-  if (g.at === 'air' && g.seat && !still && dist < GOES_LANDS) _goesLand(c, g, Math.max(0.4, Math.min(1.5, 2 * dist / Math.max(0.3, g.v.length()))), _gT);
+  if (g.at === 'air' && last && g.seat && !still && dist < GOES_LANDS) _goesLand(c, g, Math.max(0.4, Math.min(1.5, 2 * dist / Math.max(0.3, g.v.length()))), _gT);
 }
 
 // One insect, one frame. `now`: for a picture, which waits for nobody.

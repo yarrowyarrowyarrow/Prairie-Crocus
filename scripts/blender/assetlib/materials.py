@@ -46,14 +46,10 @@ def preview_material():
 # Neutral defaults that echo the procedural critters, so MCP screenshots
 # read right; the viewer overrides all of these by material NAME.
 _FAUNA_DEFAULTS = {
-    C.MAT_FUZZ: ((0.85, 0.61, 0.15, 1.0), 0.9, 0.0),
     C.MAT_DARK: ((0.13, 0.10, 0.08, 1.0), 0.85, 0.0),
     C.MAT_BODY: ((0.36, 0.40, 0.46, 1.0), 0.8, 0.0),
     C.MAT_BELLY: ((0.91, 0.89, 0.83, 1.0), 0.85, 0.0),
     C.MAT_WING: ((0.93, 0.96, 0.98, 1.0), 0.3, 0.0),
-    C.MAT_FORE: ((0.90, 0.57, 0.18, 1.0), 0.7, 0.0),
-    C.MAT_HIND: ((0.85, 0.44, 0.12, 1.0), 0.7, 0.0),
-    C.MAT_EDGE: ((0.16, 0.11, 0.06, 1.0), 0.7, 0.0),
     C.MAT_FUR: ((0.23, 0.18, 0.16, 1.0), 0.9, 0.0),
     C.MAT_MEMBRANE: ((0.16, 0.14, 0.19, 1.0), 0.9, 0.0),
 }

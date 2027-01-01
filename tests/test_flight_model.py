@@ -438,8 +438,7 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
 
     def test_the_spec_table_parsed(self):
         specs = self._specs()
-        self.assertIn("bird", specs)
-        self.assertIn("butterfly", specs)
+        self.assertEqual(set(specs), {"bird", "bat", "mammal"})
         self.assertTrue(specs["bird"]["flaps"])
 
     def test_a_multi_variant_model_must_have_a_node_picker(self):
@@ -501,13 +500,9 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
     def test_every_appearance_build_has_a_model_variant(self):
         """The same class of bug as the bird, generalised: a `build` the GLB
         does not carry degrades silently to the first variant, so every
-        woodpecker would render as a passerine and nobody would be told.
-
-        Only birds were actually broken — lep builds (butterfly / skipper /
-        swallowtail) and bee builds (round / stout / slender / leafcutter) all
-        matched. This is here so the next drift between
-        `src/scene_wildlife.py` and the exported models fails a test instead of
-        quietly changing what an animal looks like.
+        woodpecker would render as a passerine and nobody would be told. Every
+        bird of the catalogue; an insect has no baked model to miss since V5.30
+        (its form is held by `tests/test_insect_forms.py`).
         """
         models = self._models_dir()
         if not models.exists():                    # pragma: no cover
@@ -518,29 +513,16 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
         fauna = json.loads((root / "data" / "fauna_master.json")
                            .read_text(encoding="utf-8"))
         from src.bird_body_plan import appearance as _bird_appearance
-        from src.scene_wildlife import _bee_appearance, _lep_appearance
-        wanted = {"bird": set(), "lep": set(), "bee": set()}
-        for r in fauna:
-            name = r.get("common_name", "")
-            sci = r.get("scientific_name", "") or " "
-            if r.get("taxon") == "bird":
-                wanted["bird"].add(_bird_appearance(name, sci).get("build"))
-            elif r.get("taxon") == "lepidoptera":
-                wanted["lep"].add(
-                    _lep_appearance(name, sci, "butterfly", None).get("build"))
-            elif r.get("taxon") == "bee":
-                wanted["bee"].add(
-                    _bee_appearance(sci.split(" ")[0], name, None).get("build"))
-        for key, builds in wanted.items():
-            glb = models / f"fauna_{key}.glb"
-            if not glb.exists():
-                continue
-            _names, roots = self._glb_nodes(glb)
-            missing = {b for b in builds if b} - set(roots)
-            self.assertFalse(
-                missing,
-                f"fauna_{key}.glb has no variant for builds {missing} — "
-                f"they will silently render as {roots[0] if roots else '?'}")
+        builds = {_bird_appearance(r.get("common_name", ""),
+                                   r.get("scientific_name", "") or " ").get("build")
+                  for r in fauna if r.get("taxon") == "bird"}
+        self.assertGreater(len(builds), 3)
+        _names, roots = self._glb_nodes(models / "fauna_bird.glb")
+        missing = {b for b in builds if b} - set(roots)
+        self.assertFalse(
+            missing,
+            f"fauna_bird.glb has no variant for builds {missing} — "
+            f"they will silently render as {roots[0] if roots else '?'}")
 
     def test_birds_travel_at_constant_speed_not_an_exponential_ease(self):
         """`pos.lerp(tgt, dt * k)` launches a bird at enormous speed and
@@ -567,16 +549,13 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
     def test_a_wing_pivot_must_actually_contain_geometry(self):
         """The bug that made butterflies "horizontal and flat" (V2.45b).
 
-        Birds, bees and flies carry the wing mesh on the ``WingL``/``WingR``
-        node itself. **Lepidoptera do not**: theirs are EMPTY grouping nodes
-        and the geometry is in six siblings — ``ForeL/HindL/RimL`` per side.
-        So the pivot rotated an empty node at exactly the right frequency
-        while the meshes that are actually the wings sat untouched.
-
-        Finding the node is not the same as finding the wing, and this is the
-        test that knows the difference. It reads the real .glb files and, for
-        every variant that flaps, asserts that some geometry is reachable under
-        each side once the adoption rule in 09-models.js has been applied.
+        The wing nodes of the baked butterfly were EMPTY: the geometry was in
+        six siblings, so the pivot rotated nothing at exactly the right
+        frequency while the meshes that were the wings sat untouched. Finding
+        the node is not the same as finding the wing, and this is the test that
+        knows the difference: in the real .glb files, some geometry hangs on
+        each wing of every variant that flaps. (An insect's own wings, built by
+        the viewer since V5.30: `tests/test_insect_forms.py`.)
         """
         models = self._models_dir()
         if not models.exists():                    # pragma: no cover
@@ -595,65 +574,24 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
                 off += 8 + clen + ((4 - clen % 4) % 4)
             return {}
 
-        # The parts 09-models.js adopts into a wing pivot when the wing node
-        # itself is empty — READ FROM THE CODE, not restated here. A copy in
-        # the test would keep passing after somebody deleted the adoption loop,
-        # which is exactly the failure this test exists to prevent (and is what
-        # the first cut of it did).
-        import pathlib
-        import re
-        js = (pathlib.Path(__file__).resolve().parent.parent / "html"
-              / "scene3d" / "09-models.js").read_text(encoding="utf-8")
-        m = re.search(r"for \(const part of \[([^\]]*)\]\)", js)
-        ADOPTED = tuple(re.findall(r"'(\w+)'", m.group(1))) if m else ()
-        problems = []
+        problems, seen = [], 0
         for kind, spec in self._specs().items():
             if not spec["flaps"] or not spec["key"]:
                 continue
-            glb = models / f"fauna_{spec['key']}.glb"
-            if not glb.exists():
-                continue
-            j = doc(glb)
-            nodes = j.get("nodes", [])
-            named = {n.get("name", ""): n for n in nodes}
+            nodes = doc(models / f"fauna_{spec['key']}.glb").get("nodes", [])
 
             def has_geom(node):
-                if node is None:
-                    return False
-                if "mesh" in node:
-                    return True
-                return any(has_geom(nodes[c]) for c in node.get("children", []))
+                return "mesh" in node or any(has_geom(nodes[c])
+                                             for c in node.get("children", []))
 
-            for wing in [n for n in named if n.endswith("WingL")]:
-                variant = wing[:-5]              # strip 'WingL'
-                side = "L"
-                reachable = has_geom(named.get(wing))
-                if not reachable:
-                    reachable = any(has_geom(named.get(variant + p + side))
-                                    for p in ADOPTED)
-                if not reachable:
-                    problems.append(
-                        f"{kind}: {glb.name} → {wing} has no geometry and no "
-                        f"{'/'.join(variant + p + side for p in ADOPTED)} to "
-                        f"adopt, so its pivot rotates nothing")
+            for node in nodes:
+                if node.get("name", "").endswith(("WingL", "WingR")):
+                    seen += 1
+                    if not has_geom(node):
+                        problems.append(f"{kind}: {node['name']} carries nothing, "
+                                        f"so its pivot rotates nothing")
         self.assertFalse(problems, "\n".join(problems))
-
-    def test_the_lep_models_are_the_case_that_needs_adoption(self):
-        """Pins WHY the adoption rule exists, so nobody deletes it as dead
-        code: the lep wing nodes really are empty in the shipped model."""
-        models = self._models_dir()
-        glb = models / "fauna_lep.glb"
-        if not glb.exists():                       # pragma: no cover
-            self.skipTest("model assets not present in this checkout")
-        names, _roots = self._glb_nodes(glb)
-        for part in ("butterfly_ForeL", "butterfly_HindL", "butterfly_RimL"):
-            self.assertIn(part, names,
-                          "the lep wing parts moved — update the adoption "
-                          "list in 09-models.js to match")
-        import pathlib
-        js = (pathlib.Path(__file__).resolve().parent.parent / "html"
-              / "scene3d" / "09-models.js").read_text(encoding="utf-8")
-        self.assertIn("['Fore', 'Hind', 'Rim']", js)
+        self.assertGreaterEqual(seen, 2 * 10)      # nine birds and the bat
 
     def test_the_diagnostic_hook_exists(self):
         """`permaFlightReport()` answers "why isn't this flapping?" in one

@@ -29,8 +29,8 @@
 // A BUTTERFLY or MOTH: forewings that are triangles and hindwings that are
 // fans, cut to the species' recorded outline (`wing_shape`: rounded, broad,
 // narrow, angular, falcate, tailed), painted with veins, a dark margin with
-// its row of pale spots, and what its record says is on the wing
-// (`wing_pattern`: veined, spotted, banded, checkered, mottled, eyespots); a
+// its row of pale spots, and the marks of its genus (`wings`, 06ca-lepwings.js;
+// its record's `wing_pattern` where nobody has looked at the genus); a
 // furred body in three parts; clubbed antennae on a butterfly, feathered on a
 // moth; a coiled tongue; legs.
 //
@@ -504,15 +504,18 @@ function _lepWingPlate(w, d, rootV, box) {
 }
 
 // A butterfly (or moth) riding low-forward of the camera. Colours, outline
-// and pattern from the species' record (schema v58), the name-keyed table
-// behind it (src/scene_wildlife.py).
+// and pattern from the species' record (schema v58), the table of its genus
+// behind it (src/lep_looks.py); its body in the colours of the one that flies in
+// the yard (_lepBody, 21f-scalewings.js; V5.30: every one of them was the same brown).
 function makeButterflyAvatar(moth, app, lod) {
   app = app || {};
   const near = lod == null ? 1 : lod;
   const g = new THREE.Group();
   const skipper = app.build === 'skipper';
-  const bodyHex = moth ? '#4a3d2e' : '#2a2320';
-  const bodyM = _flyMat(bodyHex, { roughness: 0.9 });
+  const own = typeof _lepBody === 'function' ? _lepBody(Object.assign({}, app, { kind: moth ? 'moth' : 'butterfly' })) : {};
+  const bodyHex = own.thorax || (moth ? '#4a3d2e' : '#2a2320');
+  const made = new Map(), skin = (hex) => { if (!made.has(hex)) made.set(hex, _flyMat(hex, { roughness: 0.9 })); return made.get(hex); };
+  const bodyM = skin(bodyHex), abdM = skin(own.abdomen || bodyHex), legM = skin(own.legs || bodyHex), feelM = skin(own.feel || bodyHex);
   const stout = moth || skipper ? 1.45 : 1.0;      // a moth's body is the thicker
   // A body in three: the head, a furred thorax, a long abdomen in segments.
   const thorax = _flyBall(0.085 * stout, 0.085 * stout, 0.17, bodyM, 14);
@@ -522,7 +525,7 @@ function makeButterflyAvatar(moth, app, lod) {
   const abd = new THREE.Group();
   for (let i = 0; i < 6; i++) {
     const t = i / 5, r = 0.062 * stout * (1 - 0.62 * t * t);
-    const seg = _flyBall(r, r, 0.062, bodyM, 10);
+    const seg = _flyBall(r, r, 0.062, abdM, 10);
     seg.position.set(0, -0.012 - 0.01 * t, 0.17 + i * 0.082);
     abd.add(seg);
   }
@@ -535,16 +538,16 @@ function makeButterflyAvatar(moth, app, lod) {
     if (moth) {
       // A moth's antenna: a feather, the shaft and its comb.
       const shaft = [[0.03 * s, 0.05, -0.24], [0.1 * s, 0.11, -0.36], [0.19 * s, 0.13, -0.5]];
-      g.add(_flyTube(shaft, 0.008, 0.004, bodyM, 4));
-      const comb = _flyBall(0.026, 0.005, 0.15, _flyMat('#7a6a50', { roughness: 1 }), 8);
+      g.add(_flyTube(shaft, 0.008, 0.004, feelM, 4));
+      const comb = _flyBall(0.026, 0.005, 0.15, skin(own.feelend || '#7a6a50'), 8);
       comb.position.set(0.11 * s, 0.105, -0.37);
       comb.rotation.set(0.25, -s * 0.6, s * 0.3);
       g.add(comb);
     } else {
       // A butterfly's: a fine shaft out and forward, ending in a club.
       const tip = skipper ? [0.2 * s, 0.1, -0.5] : [0.15 * s, 0.17, -0.6];
-      g.add(_flyTube([[0.028 * s, 0.05, -0.24], [0.08 * s, 0.13, -0.4], tip], 0.007, 0.006, bodyM, 4));
-      const club = _flyBall(0.016, 0.016, 0.034, bodyM, 6);
+      g.add(_flyTube([[0.028 * s, 0.05, -0.24], [0.08 * s, 0.13, -0.4], tip], 0.007, 0.006, feelM, 4));
+      const club = _flyBall(0.016, 0.016, 0.034, skin(own.feelend || bodyHex), 6);
       club.position.set(tip[0], tip[1], tip[2]);
       club.rotation.y = -s * 0.3;
       g.add(club);
@@ -552,7 +555,7 @@ function makeButterflyAvatar(moth, app, lod) {
     // Legs, drawn up under the thorax in flight.
     for (const z of [-0.08, 0.0, 0.08]) {
       g.add(_flyTube([[0.04 * s, -0.06, z], [0.11 * s, -0.13, z + 0.03], [0.08 * s, -0.2, z + 0.1]],
-                     0.009, 0.005, bodyM, 4));
+                     0.009, 0.005, legM, 4));
     }
   }
   // The tongue, coiled under the head.
@@ -564,12 +567,12 @@ function makeButterflyAvatar(moth, app, lod) {
   }
   // The thorax and the head in fur.
   const furN = Math.round((near ? 900 : 90) * (moth ? 1.4 : 1));
-  const furCol = new THREE.Color(app.edge || bodyHex).lerp(new THREE.Color(bodyHex), 0.5);
+  const coat = own.hair || app.edge || bodyHex, pale = own.stripes;      // (a sphinx has two, along its back)
   g.add(_flyHair([0, 0, 0], [0.085 * stout, 0.085 * stout, 0.17], furN, 0.045 * stout,
-                 () => furCol, (x, y, z) => y > -0.5, 51));
+                 (x) => (pale && Math.abs(Math.abs(x) - 0.45) < 0.11 ? pale : coat), (x, y, z) => y > -0.5, 51));
   if (moth) {
     g.add(_flyHair([0, -0.02, 0.38], [0.058 * stout, 0.058 * stout, 0.24], Math.round(furN * 0.6),
-                   0.04, () => furCol, null, 67));
+                   0.04, () => own.hairab || coat, null, 67));
   }
 
   // A wing = a fore and a hind plate on one pivot at the body's side, so the

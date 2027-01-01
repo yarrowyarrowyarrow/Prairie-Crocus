@@ -10,7 +10,8 @@
 <script src="probe_watch.js" data-seen></script>
 <script>
 // GLB model smoke probe (dev page, sprite_gallery.html precedent): pushes a
-// synthetic scene exercising every archetype family + five critter kinds,
+// synthetic scene exercising every archetype family + five animals (a bird's is the one
+// model of theirs that is baked since V5.30; the four insects are built in code),
 // then reports whether the GLB registry went active — via the window.glb*
 // functions (let-globals inside the iframe aren't reachable; functions are).
 // Query params: ?month=1 winter-bareness check · ?close=1 critter close-up.
@@ -79,17 +80,22 @@ const scene = {
   plants: plants, buildings: [], structures: close ? [] : structs,
   terrain: null,
 };
+// Their looks as Python says them (src/insect_forms.py, src/lep_looks.py, src/bird_body_plan.py).
+const size = (mm, axis) => ({ m: Math.hypot(mm / 1000, 0.032), true_m: mm / 1000, axis: axis || 'z', boost: 1 });
 const wildlife = [
-  {kind:'bee', name:'Bumble bee', x:-2, y:5, h:1.4, seed:11, route:[[-2,5,1.4],[4,4,1.2]],
-   app:{kind:'bee', fuzz:'#e0a428', dark:'#241c12', bands:2, shape:'round', size:1.1}},
-  {kind:'butterfly', name:'Monarch', x:2, y:0, h:1.2, seed:23, route:[[2,0,1.2],[-6,1,1.0]],
-   app:{kind:'butterfly', fore:'#e58121', hind:'#c96a12', edge:'#2a1c10', size:1.1}},
+  {kind:'bee', name:'Bumble bee', x:-2, y:5, h:1.4, seed:11, route:[[-2,5,1.4],[4,4,1.2]], size: size(15),
+   app:{kind:'bee', form:'bumble', mm:15, fuzz:'#f2c12e', dark:'#26211c', bands:2, metallic:false, shape:'round', build:'round', size:1.07}},
+  {kind:'butterfly', name:'Monarch', x:2, y:0, h:1.2, seed:23, route:[[2,0,1.2],[-6,1,1.0]], size: size(95, 'x'),
+   app:{kind:'butterfly', form:'butterfly', mm:95, wings:'monarch', fore:'#e2711d', hind:'#e2711d', edge:'#1c140e', under:'',
+        under_fore:'#dc8440', under_hind:'#e0a86a', wing_shape:'broad', look:{body:'#16120f', hair:'#2c241d', hairab:'#1c1714'}, build:'butterfly', size:1.31}},
   {kind:'bird', name:'Chickadee', x:6, y:7, h:2.4, seed:31, route:[[6,7,2.4]],
    app:{kind:'bird', body:'#8a8f96', belly:'#e8e2d4', wing:'#5b6675', size:0.9}},
-  {kind:'beetle', name:'Ladybug', x:-4, y:-3, h:0.3, seed:41, route:[[-4,-3,0.3]],
-   app:{kind:'beetle', body:'#c23b2a', spots:true, size:1}},
-  {kind:'fly', name:'Hover fly', x:0, y:-1, h:0.8, seed:51, route:[[0,-1,0.8]],
-   app:{kind:'fly', body:'#c9a52e', wing:'#eef4f8', elongate:false, size:1}},
+  {kind:'beetle', name:'Ladybug', x:-4, y:-3, h:0.3, seed:41, route:[[-4,-3,0.3]], size: size(6),
+   app:{kind:'beetle', group:'lady_beetle', form:'ladybeetle', mm:6, look:{body:'#dc5a20', abdomen:'#dc5a20', pron:'#191613', pronedge:'#f0e6cf',
+        head:'#191613', legs:'#191613', dots:['#191613','thirteen']}}},
+  {kind:'fly', name:'Hover fly', x:0, y:-1, h:0.8, seed:51, route:[[0,-1,0.8]], size: size(11),
+   app:{kind:'fly', group:'hoverfly', form:'hoverfly', mm:11, look:{body:'#33402a', abdomen:'#191613', legs:'#d9a23a', scut:'#c9b44a', face:'#e6d27a',
+        eyes:'#6e1f14', wing:'clear', bands:['#f0c52c','bars']}}},
 ];
 
 const v = document.getElementById('v');

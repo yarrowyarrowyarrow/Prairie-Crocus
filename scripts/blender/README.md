@@ -71,8 +71,9 @@ seeds, same bytes) if you want CI-style confidence.
   frame base z=0 / height 1 / half-width 0.5; `COLOR_0` = grayscale AO
   (the app tints per instance — never bake hue); deciduous `bark` is a
   complete winter silhouette.
-- **Fauna**: named nodes (`WingL`/`WingR` origin at the hinge, `Band0..2`,
-  `Spots`, `Beak`…) and named materials (`MatFuzz`, `MatBody`…) — the
+- **Fauna** (birds, the bat and the mouse; an insect is built in the viewer
+  since V5.30): named nodes (`WingL`/`WingR` origin at the hinge, `Beak`,
+  `EarL`, `Tail`…) and named materials (`MatBody`, `MatWing`…) — the
   viewer swaps materials by name and animates the wing nodes.
 - **Budgets**: `conventions.TRI_BUDGETS` — the build **fails** on violation.
 

@@ -221,7 +221,7 @@ def set_bee_mode(on: bool, ease: bool = False) -> str:
 
 def set_bee_targets(plant_ids: list, bee_label: str = "",
                     kind: str = "bee", host_ids: list = None,
-                    appearance: dict = None) -> str:
+                    appearance: dict = None, feeds: bool = True) -> str:
     """JS to mark the plants a chosen pollinator uses, so the fly-through floats
     a glowing nectar beacon over each one (F37 increment 2; lepidoptera V2.12).
 
@@ -234,13 +234,16 @@ def set_bee_targets(plant_ids: list, bee_label: str = "",
     "caterpillar nursery" markers — present-gated, not bloom-gated, and never
     collectable. ``appearance`` is the flown creature's look spec (from
     ``scene_wildlife.appearance_for_fauna``) so the avatar matches the species —
-    a green sweat bee ≠ a bumble bee. Guarded with ``&&``."""
+    a green sweat bee ≠ a bumble bee. ``feeds`` is False only for an adult that
+    is known not to feed (``lep_habitat.never_feeds``): with no nectar plant the
+    hint says that of it, and of any other that no flower is on record (V5.30).
+    Guarded with ``&&``."""
     ids = [int(p) for p in (plant_ids or [])]
     hosts = [int(p) for p in (host_ids or [])]
     return ("window.permaSetBeeTargets && window.permaSetBeeTargets("
             f"{json.dumps(ids)}, {json.dumps(str(bee_label or ''))}, "
             f"{json.dumps(str(kind or 'bee'))}, {json.dumps(hosts)}, "
-            f"{json.dumps(appearance or None)});")
+            f"{json.dumps(appearance or None)}, {json.dumps(bool(feeds))});")
 
 
 def set_bee_lights(which: str) -> str:

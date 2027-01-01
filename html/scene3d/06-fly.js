@@ -17,6 +17,7 @@ let beeApp = null;                       // avatar appearance spec (styles the f
 let beeTargetIds = new Set();            // String(plant_id) of the adult nectar plants
 let beeHostIds = new Set();              // String(plant_id) of larval host plants (leps)
 let beeLabel = '';                       // display name of the chosen creature (HUD)
+let beeFeeds = true;                     // false of an adult known not to feed: a silk moth (V5.30)
 let beaconGroup = null;
 let beeBeacons = [];                     // [{key,pid,name,pos,phase,visited}], drawn by 06d-markers.js
 let beeHosts = [];                       // [{key,pid,pos,phase}] caterpillar-host markers
@@ -493,13 +494,14 @@ function updateBeeHud(t) {
 
   if (!total) {
     // No collectable nectar THIS MONTH. Distinguish "not in bloom now" from
-    // "adult doesn't feed" (non-feeding moths) from "no nectar plants at all".
+    // "adult doesn't feed" (the few it is known of) from "no flower on record"
+    // and from "no plants for it at all".
     if (beeTargetIds.size > 0) {
       h.innerHTML = icon + ' <b>' + who + '</b>: nothing it drinks from is in bloom in '
         + _MONTHS3[sceneMonth] + '. Try <b>🌸 Tour its year</b> or the Season list.'
         + hostHint;
     } else if (beeHostIds.size > 0) {
-      h.innerHTML = icon + ' <b>' + who + '</b> doesn\'t feed as an adult'
+      h.innerHTML = icon + ' <b>' + who + (beeFeeds ? '</b>: no flower is on record as its food' : '</b> doesn\'t feed as an adult')
         + (beeLights === 'none' ? '. ' : '. The 🌿 green markers are its caterpillar host plants. ') + controls;
     } else {
       h.innerHTML = icon + ' <b>' + who + '</b>: no plants for it in this design yet · '
@@ -818,12 +820,14 @@ window.permaSetBeeMode = function (on, ease) {
 };
 // Set the chosen pollinator's plants + avatar kind. ``ids`` are adult nectar
 // plants (bloom-gated beacons); ``hostIds`` are larval hosts (butterflies/moths)
-// shown as green nursery markers; ``kind`` picks the flying avatar.
-window.permaSetBeeTargets = function (ids, label, kind, hostIds, appearance) {
+// shown as green nursery markers; ``kind`` picks the flying avatar; ``feeds`` is
+// false of an adult known not to feed.
+window.permaSetBeeTargets = function (ids, label, kind, hostIds, appearance, feeds) {
   beeTargetIds = new Set((ids || []).map(String));
   beeHostIds = new Set((hostIds || []).map(String));
   beeLabel = String(label || '');
   beeApp = appearance || null;
+  beeFeeds = feeds !== false;
   const k = (kind === 'butterfly' || kind === 'moth') ? kind : 'bee';
   beeKind = k;
   if (beeMode) { ensureAvatar(); beeAvatar.visible = true; setBeeVisionUI(true); }

@@ -23,10 +23,10 @@ withering, and presence fades all keep working (P4, P5); silhouettes aim for
 | Shrubs (8 silhouettes × leaf variants) | vase, spreading, mound, thicket, irregular, **arching, prostrate, upright** | `SHRUB_FORMS` silhouette × leaf variant; silhouette from the species' own `branching` |
 | Herbs (52 morphology variants) | erect, ferny, rosette, clump, grassy, mat, fern | `HERB_FORMS` growth form × leaf variant |
 | Layers | grass / aquatic / vine ×3 **aspect classes**, groundcover ×9 leaf variants | plant_type bucket; aspect from the species' height ÷ canopy |
-| Fauna | bee ×4 builds, lep ×4, bird ×3, fly ×2, beetle, bat, mammal | critter kind × **build**; species colours are tints |
+| Fauna | bird ×9 builds, bat, mammal | critter kind × **build**; species colours are tints. **No insect since V5.30**: they are built in the viewer (*What V5.30 added* in [`3D_SPRITES.md`](3D_SPRITES.md)) |
 | Structures | all 15 placeables (pond, swale, rain garden, rain barrel, bee log, bee hotel, brush pile, snag, rock xeriscape, lawn patch, raised bed, compost bin, shed, fence, fire pit). **Since V5.12 these are the fallback**: *The things in a yard*, below | `struct_id` |
 
-60 GLBs + `manifest.json` under `html/assets/models/` — ~22 MB total, 163
+60 GLBs + `manifest.json` under `html/assets/models/` — ~30 MB total, 163
 instanceable plant units, every **unit** (a tier, a variant or a fauna build,
 which is what gets instanced) within the triangle budgets in
 `scripts/blender/assetlib/conventions.py`.
@@ -110,14 +110,14 @@ Defined once in `scripts/blender/assetlib/conventions.py`; the loader side is
   viewer's own `plantMaterial` instances (wind sway, `vertexColors: true`),
   and `COLOR_0` is **grayscale AO** — per-instance tints multiply through.
   Never bake hue.
-- **Fauna:** named nodes are the animation/appearance contract — `WingL` /
-  `WingR` pivots **with origin at the hinge** (the viewer wraps them and
-  drives the flap), `Band0..2` (bee stripes, shown per `app.bands`), `Spots`,
-  `Beak` (stretched for hummingbirds), `EarL/R`, `Tail`. Named materials
-  (`MatFuzz`, `MatBody`, `MatFore`…) are placeholders the viewer swaps for
-  `_cmat`/`_wingMat`-built materials tinted from the species appearance bag
+- **Fauna** (birds, the bat and the mouse; the insects' went in V5.30): named
+  nodes are the animation/appearance contract — `WingL` / `WingR` pivots **with
+  origin at the hinge** (the viewer wraps them and drives the flap), `Beak`
+  (stretched for hummingbirds), `EarL/R`, `Tail`. Named materials (`MatBody`,
+  `MatBelly`, `MatWing`…) are placeholders the viewer swaps for its own
+  (`_glbFaunaMat`), tinted from the species appearance bag
   (`src/scene_wildlife.py`). Multi-variant files prefix node names
-  (`hover_WingL`).
+  (`raptor_WingL`).
 - **Growth tiers:** trees ship `tier0/1/2` matching `tierFor(scale_factor)`;
   the young-tree structural simplification is authored, not decimated.
 - **A crown leaf card is sized by the SPECIES' LEAF, never by the clump**
@@ -160,13 +160,13 @@ Defined once in `scripts/blender/assetlib/conventions.py`; the loader side is
   draws of one shape picked by a plant-id hash, while the catalogue's graminoids
   run 0.56:1 to 2.67:1 against a pooled 1.31:1 archetype — up to a 2x stretch.
   Same payload, three real shapes, chosen by the species' own height ÷ canopy.
-- **Fauna files carry BUILDS** (V2.33, `assetlib/fauna_variants.py`) under the
-  multi-variant node layout the fly established (`round_WingL`). Four bee body
-  plans, four lepidopteran wing plans, three bird outlines. This is not
-  cosmetic: 62 of the catalogue's 69 native bees have no photograph and will not
-  get one under the licence policy, so where there is no photo the MODEL carries
-  the identification. `src/scene_wildlife.py` names the build; a parity guard
-  fails if it can ask for one the file does not hold.
+- **The bird file carries BUILDS** (V2.33, `assetlib/bird_builds.py`) under a
+  multi-variant node layout (`raptor_WingL`): nine outlines since V2.97.
+  `src/bird_body_plan.py` names the build; a parity guard fails if it can ask
+  for one the file does not hold. Bees and butterflies had builds too until
+  V5.30, four of each, because most of the catalogue's bees have no photograph
+  and the model has to carry what they are: that is now what the ninety-odd
+  bodies of `src/insect_forms.py` and `src/lep_looks.py` are for.
 - **Leaf variants (V2.29):** a herb or shrub file ships one unit per **(blade
   class × grain class)** its family's species actually use, and the manifest
   publishes the mapping as `variant_keys: {"broad_1": 0, "compound_2": 3, …}`.
@@ -341,7 +341,7 @@ python -m unittest tests.test_scene3d_render      # prints the worst error on pa
 ## Smoke probe
 
 `html/model_probe.html` (a dev page like the sprite gallery) pushes a
-synthetic scene covering every archetype family + five critter kinds into the
+synthetic scene covering every archetype family + five animals into the
 real viewer and banners `MODELS ACTIVE` / fallback:
 
 ```bash

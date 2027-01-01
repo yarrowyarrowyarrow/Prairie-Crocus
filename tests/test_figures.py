@@ -16,6 +16,9 @@ Season slider has its own animals, most of them like those of the step before,
 and the next one like it is a copy with joints of its own. There the faults
 would be one that beats with its neighbour's wings, one that looks as another
 was made, and shapes that are thrown away while they are worn, or never.
+
+An insect is built whole since V5.30 (html/scene3d/21b-insects.js): there is
+nothing in it to join, and the rest of this holds of it as of the others.
 """
 
 from __future__ import annotations
@@ -24,29 +27,56 @@ import json
 import re
 import unittest
 
+from src import fauna_body_plan, scene_wildlife
 from tests._support import slow
 from tests.test_quick_scene import _BUILT, _PAGE, _chunks, _js, live_yard
 
-#: One animal of every form that 09-models.js or 21-critters.js can make.
+
+def _as_told(taxon, name, size, lep="butterfly", **record):
+    """A bee, a butterfly or a moth as Python tells the viewer of it."""
+    row = {"taxon": taxon, "scientific_name": name, "common_name": name}
+    app = scene_wildlife._appearance_for(row, record, lep_kind=lep)
+    return (app["kind"], app, size)
+
+
+def _insect(group, name, size):
+    """And any other insect."""
+    app = fauna_body_plan.insect_appearance(group, name)
+    return (app["kind"], app, size)
+
+
+#: One animal of every make: the insects', each of the files 21c to 21f has its
+#: own, then the birds and mammals of 09-models.js.
 _ANIMALS = [
-    ("bee", {"fuzz": "#f2c12e", "dark": "#26211c", "bands": 2, "shape": "round", "build": "round",
-             "band_colours": ["#f2c12e", "#f2c12e", "#b5541c", "#26211c", "#26211c", "#e8e2d4"]}, 0.045),
-    ("bee", {"fuzz": "#3a6b63", "dark": "#1d2b33", "bands": 0, "shape": "stout", "build": "stout", "metallic": True}, 0.034),
-    ("bee", {"fuzz": "#8a7a63", "dark": "#2a2520", "bands": 3, "shape": "slender", "build": "slender"}, 0.034),
-    ("butterfly", {"fore": "#6a5638", "hind": "#c06a38", "edge": "#c9a45a", "build": "butterfly"}, 0.06),
-    ("butterfly", {"fore": "#8fb2e6", "hind": "#a8c6ee", "edge": "#2a2c34", "build": "swallowtail"}, 0.08),
-    ("butterfly", {"fore": "#c08a3a", "hind": "#7a5228", "edge": "#2a1c10", "build": "skipper"}, 0.055),
-    ("moth", {"fore": "#8a7a5a", "hind": "#6a5a44", "edge": "#3a3020", "build": "moth"}, 0.05),
+    _as_told("bee", "Bombus ternarius", 0.045, band_pattern="yellow,yellow,orange,orange,yellow,black,black"),
+    _as_told("bee", "Agapostemon virescens", 0.034),
+    _as_told("bee", "Megachile frigida", 0.034),
+    _as_told("lepidoptera", "Danaus plexippus", 0.08),
+    _as_told("lepidoptera", "Celastrina lucia", 0.06),
+    _as_told("lepidoptera", "Epargyreus clarus", 0.055, lep="skipper"),
+    _as_told("lepidoptera", "Pyrrharctia isabella", 0.05, lep="moth"),
     ("bird", {"body": "#7a5a3a", "belly": "#e0d2b0", "wing": "#3a2a1e", "build": "raptor", "anim": "perch", "perch_pitch": 1.0}, 0.56),
     ("bird", {"body": "#2f7d4f", "belly": "#d8cbb0", "wing": "#3a2a20", "hummer": True, "build": "hummer", "anim": "hover"}, 0.1),
     ("bird", {"body": "#7a6a4a", "belly": "#c0a878", "wing": "#3a3020", "build": "grouse", "anim": "walk"}, 0.56),
     ("bird", {"body": "#b79a72", "belly": "#d8c8a0", "wing": "#3a2c22", "build": "passerine", "anim": "perch"}, 0.2),
-    ("fly", {"group": "bee_fly", "body": "#a88a60", "wing": "#eef4f8", "elongate": False}, 0.038),
-    ("fly", {"body": "#3a6a8a", "wing": "#eef4f8", "elongate": True}, 0.07),
-    ("beetle", {"body": "#b3261e", "spots": True}, 0.033),
+    _insect("hoverfly", "Syrphus ribesii", 0.034),
+    _insect("bee_fly", "Bombylius major", 0.038),
+    _insect("odonata", "Anax junius", 0.07),
+    _insect("social_wasp", "Vespula alascensis", 0.034),
+    _insect("lady_beetle", "Hippodamia convergens", 0.033),
+    _insect("bug", "Cosmopepla lintneriana", 0.033),
+    _insect("ant", "Formica obscuripes", 0.033),
+    _insect("grasshopper", "Melanoplus bivittatus", 0.046),
+    _insect("bug", "Macrosiphum albifrons", 0.03),
     ("mammal", {"body": "#3a2f28", "form": "bat"}, 0.2),
     ("mammal", {"body": "#8a6f52", "form": "mouse"}, 0.2),
 ]
+_WHOLE = {"bee", "butterfly", "moth", "fly", "wasp", "beetle", "bug", "ant", "grasshopper"}
+
+
+def _named(app):
+    return app.get("form") or app.get("build")
+
 
 _FIGURES = _BUILT + """
 const LIST = %s.map(([kind, app, m], i) => ({ kind, app: Object.assign({ kind, size: 1 }, app), size: { m, true_m: m, axis: 'z', boost: 1 }, name: 'animal ' + i, on: '', rel: '', on_id: 0,
@@ -60,7 +90,8 @@ const draw = (at, far, from) => { eye.position.set(at.x + far * from[0], at.y + 
 const other = (a, b, by) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > by) n++; return n; };
 const pieces = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh) n += o.material.transparent && o.material.side === THREE.DoubleSide && !o.material.forceSinglePass ? 2 : 1; }); return n; };
 const casts = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh && o.castShadow) n++; }); return n; };
-const joined = figureJoined, twice = (root) => root.traverse((o) => { if (o.material && o.material.transparent) o.material.forceSinglePass = false; });
+const kept_look = (m) => !!(m && m.userData && m.userData.kept);          // (one that every animal of a kind wears: nobody's to change or to throw away)
+const joined = figureJoined, twice = (root) => root.traverse((o) => { if (o.material && o.material.transparent && !kept_look(o.material)) o.material.forceSinglePass = false; });
 // The same thing twice: apart as it was built, each wing in its two passes; and as it is now.
 const both = (make) => { figuresTrim(0); figureJoined = (r) => r; const was = make(true); figuresTrim(0); figureJoined = joined; const is = make(false); return [was, is]; };
 
@@ -72,7 +103,7 @@ for (const dark of [false, true]) {
       shots.push(wildlifeCritters.map((c) => { const m = drawnSizeOf(c.obj); return [draw(c.obj.position, 2.4 * m, [0.7, 0.5, 0.6]), draw(c.obj.position, 2.4 * m, [-0.3, 0.9, -0.4])]; })); }
     return { shots, of: wildlifeCritters.map((c) => pieces(c.obj)) }; });
   wildlifeGroup.visible = false; const none = wildlifeCritters.map((c) => draw(c.obj.position, 2.4 * drawnSizeOf(c.obj), [0.7, 0.5, 0.6])); wildlifeGroup.visible = true;
-  LIST.forEach((l, i) => { out[dark ? 'night' : 'animals'][i + ' ' + l.kind + ' ' + (l.app.build || l.app.form || '')] = {
+  LIST.forEach((l, i) => { out[dark ? 'night' : 'animals'][i + ' ' + l.kind + ' ' + (l.app.form || l.app.build || '')] = {
     off: Math.max(...[0, 1].flatMap((b) => [0, 1].map((v) => other(rows[0].shots[b][i][v], rows[1].shots[b][i][v], 3)))), there: other(rows[1].shots[1][i][0], none[i], 3),
     beats: other(rows[1].shots[0][i][0], rows[1].shots[1][i][0], 3), was: rows[0].of[i], is: rows[1].of[i],
     glows: day ? other(day[i], rows[1].shots[1][i][0], 3) : 0 }; });
@@ -130,7 +161,7 @@ for (const [kind, i] of [['bee', 0], ['butterfly', 3], ['moth', 6]]) {
   const bare = async () => { permaSetWildlife([], {}); figuresTrim(0); }, worn = () => { const all = new Set(); for (const c of wildlifeCritters) c.obj.traverse((o) => { for (const x of [o.geometry, o.material]) if (x) all.add(x); }); return all; };
   const off = (shots, dark) => Math.max(...shots.map((s, i) => other(s, asMade[dark][i], 0)));
   await bare(); sceneNight = false; permaSetWildlife(LIST, {}); const first = worn(), those = wildlifeCritters.map((c) => c.obj), again = out.again = { first: off(shoot(), false), made: _figuresMade.size };
-  let gone = 0; const own = [...first].filter((x) => x.dispose !== [..._figureLooks.values()][0].dispose && ![..._figureLooks.values()].includes(x)); for (const x of own) x.addEventListener('dispose', () => { gone++; });
+  let gone = 0; const own = [...first].filter((x) => !kept_look(x)); for (const x of own) x.addEventListener('dispose', () => { gone++; });
   for (let i = 0; i < 3; i++) permaSetWildlife(LIST, {});
   Object.assign(again, { own: own.length, copies: wildlifeCritters.every((c, i) => c.obj !== those[i]), same: [...worn()].every((x) => first.has(x)) && worn().size === first.size, second: off(shoot(), false), stays: _figuresMade.size, thrown: gone });
   sceneNight = true; permaSetWildlife(LIST, {}); again.night = off(shoot(), true); again.nights = _figuresMade.size; sceneNight = false;
@@ -145,7 +176,7 @@ for (const [kind, i] of [['bee', 0], ['butterfly', 3], ['moth', 6]]) {
   const still = wing(b).rotation.toArray().join(); wing(a).rotation.z += 0.5; out.bees.still = wing(b).rotation.toArray().join() === still;
   for (let i = 0; i < 30; i++) permaSetWildlife(three(), {}); out.bees.later = amps();
   // More kinds than are kept: those that were not asked for the longest go.
-  const most = FIGURES.most, names = () => [..._figuresMade.keys()].map((k) => JSON.parse(k)[1].build); FIGURES.most = 4;
+  const most = FIGURES.most, names = () => [..._figuresMade.keys()].map((k) => { const app = JSON.parse(k)[1]; return app.form || app.build; }); FIGURES.most = 4;
   permaSetWildlife(LIST.slice(0, 6), {}); out.bees.kept = names(); permaSetWildlife([LIST[2], LIST[6]], {}); out.bees.then = names(); FIGURES.most = most; await bare(); }
 return out;
 """ % json.dumps(_ANIMALS)
@@ -205,8 +236,12 @@ class TheSamePicture(unittest.TestCase):
                 with self.subTest(name, when=when):
                     self.assertGreater(row["there"], 250, "it is not in the picture: it proves nothing")
                     self.assertLessEqual(row["off"], 6, "it looks another than it did in pieces")
-                    self.assertLessEqual(row["is"], 6)
-                    self.assertLess(row["is"], row["was"])
+                    if name.split()[1] in _WHOLE:
+                        self.assertEqual(row["is"], row["was"], "it is built whole: there is nothing to join")
+                        self.assertLessEqual(row["is"], 5)
+                    else:
+                        self.assertLessEqual(row["is"], 6)
+                        self.assertLess(row["is"], row["was"])
                     if when == "night" and "bat" not in name:          # (whose fur is all but black)
                         self.assertGreater(row["glows"], 200, "it does not stand out from the dark")
 
@@ -276,7 +311,7 @@ class TheSamePicture(unittest.TestCase):
         self.assertAlmostEqual(large / small, 2, places=3)
 
     def test_those_not_asked_for_the_longest_go(self):
-        builds = [app.get("build") for _, app, _ in _ANIMALS]
+        builds = [_named(app) for _, app, _ in _ANIMALS]
         self.assertEqual(self.got["bees"]["kept"], builds[2:6])
         self.assertEqual(self.got["bees"]["then"], [builds[i] for i in (4, 5, 2, 6)], "the third was asked for again, so the fourth goes")
 

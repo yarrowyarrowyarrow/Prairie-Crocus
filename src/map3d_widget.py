@@ -403,14 +403,15 @@ class Map3DWidget(QWebEngineView):
 
     def set_bee_targets(self, plant_ids: list, bee_label: str = "",
                         kind: str = "bee", host_ids: list = None,
-                        appearance: dict = None):
+                        appearance: dict = None, feeds: bool = True):
         """Mark the chosen pollinator's plants so the fly-through beacons them
         (F37 increment 2). ``plant_ids`` are adult nectar plants; ``bee_label``
         names the creature in the HUD; ``kind`` picks the avatar
         (bee/butterfly/moth); ``host_ids`` are larval-host "nursery" markers;
-        ``appearance`` styles the avatar to the species (V2.12)."""
+        ``appearance`` styles the avatar to the species (V2.12); ``feeds`` is
+        False for an adult known not to feed (V5.30)."""
         self.run_js(map3d_js.set_bee_targets(
-            plant_ids, bee_label, kind, host_ids, appearance))
+            plant_ids, bee_label, kind, host_ids, appearance, feeds))
 
     def set_bee_lights(self, which: str):
         """Which of its flowers are lit: all, one of each kind, or none

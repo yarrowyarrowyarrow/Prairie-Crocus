@@ -139,8 +139,7 @@ def _apply_bee_morph(out: dict, morph: dict) -> dict:
         # so a typo shows as a missing segment instead of a plausible bee.
         out["band_colours"] = [c for c in cols[1:] if c]
         # How many of T1..T6 are a contrasting (non-black) colour — the number
-        # a person means by "a two-banded bee", and what the GLB's Band0/1/2
-        # toggles still key off.
+        # a person means by "a two-banded bee".
         out["bands"] = min(3, sum(1 for t in toks[1:] if t != "black"))
     if morph.get("body_length_mm"):
         mm = float(morph["body_length_mm"])

@@ -48,6 +48,8 @@ function easeMs(metres) {
 }
 
 function moveCamera(place, ease) {
+  // Somewhere else is asked for: an animal whose card is open is let go of (V5.30, 10c-rounds.js), or the eye was drawn back to it.
+  if (typeof following === 'function' && following()) stopFollowing();
   // Walking and flying own the camera every frame: their own steps place it.
   if (!ease || walkMode || beeMode || typeof addTween !== 'function') {
     _camMove++; place(); return;
@@ -429,6 +431,8 @@ function cineGo(t, dt) {
 // eye already looks: nothing in the picture moves, and each notch then takes
 // the eye the same share of the way there, never through it. Turning the view
 // afterwards goes round that plant. Over the sky it is the middle, as it was.
+// While the picture follows an animal it is that animal (V5.30, 10d-cometo.js):
+// what the pointer is on is the ground beyond it as often as not.
 const WHEEL_REST_MS = 350, WHEEL_SAME_PX = 12;
 const _wheel = { at: -1e9, x: 0, y: 0 };
 const _wheelRay = new THREE.Raycaster(), _wheelTo = new THREE.Vector3();
@@ -454,6 +458,7 @@ function eyeTo(clientX, clientY) {
 
 renderer.domElement.addEventListener('wheel', (e) => {
   if (!controls.enabled || walkMode || beeMode) return;      // theirs is the walker's distance
+  if (typeof following === 'function' && following()) { controls.zoomToCursor = false; _wheel.at = -1e9; return; }
   const now = performance.now(), moved = Math.hypot(e.clientX - _wheel.x, e.clientY - _wheel.y);
   if (now - _wheel.at > WHEEL_REST_MS || moved > WHEEL_SAME_PX) {
     const d = cinematic ? 0 : eyeTo(e.clientX, e.clientY);   // (the Flyover's orbit is round the yard)

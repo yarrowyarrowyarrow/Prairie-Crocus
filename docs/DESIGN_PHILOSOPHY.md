@@ -212,6 +212,9 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > (`src/city_ground.py`, F342): the slope over a relief shading that shows a lawn's 2 or 3%, and
 > the water as dots that grow where it gathers, cyan where it stands, so the water a lot sheds is
 > seen at the scale of a bed, not a neighbourhood.
+> Since V5.30 the insects of a yard are drawn in 3D as what they are (`src/insect_forms.py`,
+> `src/lep_looks.py`, F173, F568): each with the body, the colours and the length of its genus,
+> sitting on a flower of the plant it is recorded on, and a click on its name takes the eye to it.
 > **State: strong** — site forces, seasonality, the real site, winter snow microsites, a single
 > bee's world, the food web itself, active recall, a guided course, a presentable tour and now the
 > catalogue as a reference work are all made visible. What is *not* yet visible is the thing the

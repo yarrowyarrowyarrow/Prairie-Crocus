@@ -58,34 +58,61 @@ function threadCurve(a, b) {
   return new THREE.QuadraticBezierCurve3(a, mid, b);
 }
 
-function addThread(group, from, to, label, index) {
-  const pts = threadCurve(from, to).getPoints(24);
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
-    color: 0xffe89a, transparent: true, opacity: 0.85, depthTest: false }));
-  line.renderOrder = 6;
-  group.add(line);
-  if (label) {
-    const sp = makeTextSprite();
-    setSpriteText(sp, label);
-    // Stagger where each label sits along its thread. Animals cluster on the
-    // plant they use, so labels pinned to the midpoint pile into one unreadable
-    // slab — walking them apart down the curve keeps a busy plant legible.
-    // Since V4.09 (F314, 10b-labels.js) the ones that still collide on screen
-    // are hidden, the nearest winning, and the same words are said once.
-    const t = 0.3 + ((index || 0) % 5) * 0.13;
-    const at = pts[Math.min(pts.length - 1, Math.round(t * (pts.length - 1)))];
-    sp.position.set(at.x, at.y + 0.25, at.z);
+// Since V5.30 a thread begins a little way off its animal and is all there some of the animal's own lengths on: from across
+// the yard that is nothing, and from beside it nothing lies over the animal and the flower it is on. It goes where the
+// animal goes, in every frame, and the one to the plant the animal is on is not drawn: it is there.
+const THREAD_CLEAR = [1.2, 3.6];  // of its own lengths: to here nothing, and from there on all of it
+const THREAD_SHARE = 0.25;        // but never more than this of a thread: a grouse is long and its plant may be near
+const THREAD_POINTS = 27;
+
+// How far along a thread is clear of its animal, [to here nothing, from here on all of it]: `L` the animal's length (m), `away`
+// how fast the thread leaves it (m, for the whole of the way). Pure, for the test.
+function threadClear(L, away) {
+  const k = away > 0 ? Math.min(THREAD_SHARE, THREAD_CLEAR[1] * L / away) : 0;
+  return [k * THREAD_CLEAR[0] / THREAD_CLEAR[1], k];
+}
+
+// `q`: {obj: the animal, at: its plant's place, round: it is the animal's card, label, along: how far along from the animal the
+// label is}, and now its line and its sprite.
+function addThread(group, q) {
+  const geo = new THREE.BufferGeometry(), seen = new Float32Array(4 * THREAD_POINTS).fill(1);
+  if (drawnSizeOf(q.obj) > 0) seen[3] = seen[7] = 0;
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * THREAD_POINTS), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(seen, 4));
+  q.line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+    color: 0xffe89a, vertexColors: true, transparent: true, opacity: 0.85, depthTest: false }));
+  q.line.renderOrder = 6;
+  q.line.frustumCulled = false;     // its points move; the bound would go stale
+  group.add(q.line);
+  if (q.label) {
+    const sp = q.sprite = makeTextSprite();
+    setSpriteText(sp, q.label);
     sp.renderOrder = 7;
     // setSpriteText only records the texture's aspect — the caller owns the
     // world size, and leaving it at the default 1×1 renders an unreadable white
     // slab. Same distance-scaled sizing as the wildlife labels (07-wildlife.js)
     // so a thread stays legible up close and shrinks out of the way from orbit.
     sp.userData.threadLabel = true;
-    sp.userData.labelText = label;
-    scaleThreadLabel(sp);
+    sp.userData.labelText = q.label;
     group.add(sp);
   }
+  threadGoes(q);
+  if (q.sprite) scaleThreadLabel(q.sprite);
+  return q;
+}
+
+const _thP = new THREE.Vector3();
+function threadGoes(q) {
+  const arc = threadCurve(q.obj.position, q.at), pos = q.line.geometry.attributes.position;
+  const [none, all] = threadClear(drawnSizeOf(q.obj), 2 * arc.v1.distanceTo(arc.v0));
+  for (let i = 0; i < THREAD_POINTS; i++) {
+    arc.getPoint(i < 2 ? i * none : all + (1 - all) * (i - 2) / (THREAD_POINTS - 3), _thP);
+    pos.setXYZ(i, _thP.x, _thP.y, _thP.z);
+  }
+  pos.needsUpdate = true;
+  const c = q.round ? _roundOf(q.obj) : null, at = c && c.dwell > 0 ? c.route[c.ri] : null;
+  q.line.visible = !(at && Math.hypot(at.x - q.at.x, at.z - q.at.z) < 0.02);
+  if (q.sprite) { arc.getPoint(q.along, q.sprite.position); q.sprite.position.y += 0.25; }
 }
 
 function scaleThreadLabel(sp) {
@@ -118,52 +145,58 @@ function _roundOf(obj) {
   return null;
 }
 
-function buildThreads() {
-  clearThreads();
-  if (!selection) return;
-  threadGroup = new THREE.Group();
-  const crits = critterAnchors();
-  let i = 0;
-  if (selection.type === 'plant') {
+function threadsWanted() {
+  const out = [], crits = selection ? critterAnchors() : [];
+  // Stagger where each label sits along its thread. Animals cluster on the
+  // plant they use, so labels pinned to the midpoint pile into one unreadable
+  // slab — walking them apart down the curve keeps a busy plant legible.
+  // Since V4.09 (F314, 10b-labels.js) the ones that still collide on screen
+  // are hidden, the nearest winning, and the same words are said once.
+  const along = () => 0.3 + (out.length % 5) * 0.13;
+  if (selection && selection.type === 'plant') {
     const pid = selection.key;
     for (const c of crits) {
       const stops = c.info.stops || [];
       const k = stops.findIndex((s) => s && s.rel && s.id === pid);
       const r = _roundOf(c.obj);
-      let from = null, rel = c.info.rel;
-      if (k >= 0 && r && r.route[k]) { from = r.route[k].clone(); rel = stops[k].rel; }
-      else if (!stops.length && c.info.onId === pid) from = plantWorldPos(pid);
-      if (!from) continue;
-      addThread(threadGroup, from, c.obj.position.clone(),
-                (REL_WORDS_SHORT[rel] || '') + ' ' + c.info.name, i++);
+      let at = null, rel = c.info.rel;
+      if (k >= 0 && r && r.route[k]) { at = r.route[k]; rel = stops[k].rel; }
+      else if (!stops.length && c.info.onId === pid) at = plantWorldPos(pid);
+      if (at) out.push({ obj: c.obj, at: at.clone(), round: false, along: 1 - along(), label: (REL_WORDS_SHORT[rel] || '') + ' ' + c.info.name });
     }
-  } else {
-    // From a creature: a thread to each plant on ITS round in this design.
-    const name = selection.key;
-    for (const c of crits) {
-      if (c.info.name !== name) continue;
-      const stops = c.info.stops || [];
-      const r = _roundOf(c.obj);
-      const seen = new Set();
-      if (stops.length && r) {
-        stops.forEach((s, k) => {
-          if (!s || !r.route[k]) return;
-          const at = r.route[k];
-          const key = at.x.toFixed(2) + ',' + at.z.toFixed(2);
-          if (seen.has(key)) return;
-          seen.add(key);
-          addThread(threadGroup, c.obj.position.clone(), at.clone(),
-                    (REL_WORDS_SHORT[s.rel] || '') + ' ' + s.name, i++);
-        });
-      } else {
-        const to = plantWorldPos(c.info.onId);
-        if (to) addThread(threadGroup, c.obj.position.clone(), to,
-                          (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.on, i++);
-      }
+    return out;
+  }
+  // From a creature: a thread to each plant on ITS round in this design.
+  for (const c of crits) {
+    if (c.info.name !== selection.key) continue;
+    const stops = c.info.stops || [];
+    const r = _roundOf(c.obj);
+    const seen = new Set();
+    if (stops.length && r) {
+      stops.forEach((s, k) => {
+        if (!s || !r.route[k]) return;
+        const at = r.route[k];
+        const key = at.x.toFixed(2) + ',' + at.z.toFixed(2);
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ obj: c.obj, at: at.clone(), round: true, along: along(), label: (REL_WORDS_SHORT[s.rel] || '') + ' ' + s.name });
+      });
+    } else {
+      const at = plantWorldPos(c.info.onId);
+      if (at) out.push({ obj: c.obj, at: at, round: false, along: along(), label: (REL_WORDS_SHORT[c.info.rel] || '') + ' ' + c.info.on });
     }
   }
-  if (threadGroup.children.length) scene.add(threadGroup);
-  else threadGroup = null;
+  return out;
+}
+
+function buildThreads(want) {
+  clearThreads();
+  const all = want || threadsWanted();
+  if (!all.length) return;
+  threadGroup = new THREE.Group();
+  for (const q of all) addThread(threadGroup, q);
+  threadGroup.userData.threads = all;
+  scene.add(threadGroup);
 }
 
 const REL_WORDS_SHORT = {
@@ -315,21 +348,23 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && selection) { clearSelection(); e.preventDefault(); }
 });
 
-// The threads are anchored to live creature positions and to plants whose size
-// changes with the year slider, so they're rebuilt on the animation loop's
-// slower cadence rather than per frame.
+// Which threads there are is asked eight times a second (a push brings other
+// animals, the year other plants) and they are made anew only when it is others:
+// until V5.30 every one of them was, its words painted again, and hung behind an
+// animal in flight. Where they are is the animal's place in every frame.
 let _threadT = 0;
 function stepThreads(t) {
   if (!selection || !threadGroup) return;
-  // The geometry only needs rebuilding as the creatures move; the labels
-  // re-scale every frame (they track the camera), and then the ones that
-  // collide are hidden (F314), so a rebuilt label never shows for a frame
-  // before the rule has seen it.
   if (t - _threadT >= 120) {
     _threadT = t;
-    buildThreads();
+    const want = threadsWanted(), are = threadGroup.userData.threads;
+    if (want.length !== are.length || want.some((q, i) => q.obj !== are[i].obj || q.label !== are[i].label || !q.at.equals(are[i].at))) buildThreads(want);
     if (!threadGroup) return;
   }
+  for (const q of threadGroup.userData.threads) threadGoes(q);
+  // The labels re-scale every frame (they track the camera), and then the ones
+  // that collide are hidden (F314), so a new label never shows for a frame
+  // before the rule has seen it.
   for (const o of threadGroup.children) {
     if (o.userData && o.userData.threadLabel) scaleThreadLabel(o);
   }

@@ -133,7 +133,7 @@ function askCameras() {
   if (!_lnBeside() || DETAIL.wanted === 0) return 0;
   const stage = new THREE.Scene(), keep = renderer.getRenderTarget(), had = (renderer.info.programs || []).length, half = _hdHalves().mat;
   _lnCameras = { ground: [_gdCameras().mat], sprig: [_spPhotoLeaf(), _spPhotoWood(), half], plant: HAND_PARTS.map((part) => _hdPhotoMaterial(part)) };
-  for (const mat of [..._lnCameras.ground, ..._lnCameras.sprig]) stage.add(new THREE.Mesh(lnPiece(), mat));
+  for (const mat of [..._lnCameras.ground, ..._lnCameras.sprig, ...(typeof comeLooks === 'function' ? comeLooks() : [])]) stage.add(new THREE.Mesh(lnPiece(), mat));
   HAND_PARTS.forEach((part, i) => stage.add(_lnMany(lnPiece(part), _lnCameras.plant[i])));
   _lnCameras.plant.push(half);
   _lnReady();

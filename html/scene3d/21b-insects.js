@@ -293,6 +293,13 @@ function inWing(W, side, o) {
   }
 }
 
+// How steep a roof of wings may be, its ridge `up` above the middle of a body half `w` wide and half
+// `h` high, before it cuts into that body; and how steep before its eaves, `wid` from the ridge, come
+// lower than `fall` below it.
+function inRoof(up, w, h, fall, wid) {
+  return Math.min(Math.atan(Math.sqrt(Math.max(0, up * up - h * h)) / w), Math.asin(Math.max(0, Math.min(0.95, fall / wid))));
+}
+
 // What a clear wing looks like: a membrane, and the veins of its order. One sheet to each
 // kind, tint and mark there is, kept (its `dispose` does nothing): the card has it once.
 const _inSheets = new Map();

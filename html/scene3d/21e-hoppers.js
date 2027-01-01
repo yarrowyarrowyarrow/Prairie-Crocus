@@ -17,7 +17,7 @@ Object.assign(IN_FORMS, {
   dragonfly: _ODONATE,
   damselfly: _inLike(_ODONATE, { stand: 0.1, head: [0.058, 0.03, 0.022, 0.006, -0.108], eye: [0.024, 0.026, 0.024, 0.052, 0.008, -0.11], tho: [0.033, 0.045, 0.085], ab: { w: 0.0165, h: 0.0165, len: 0.79, line: [[0, 1.3], [0.06, 1], [0.5, 0.9], [0.9, 1.15], [1, 0.8]] }, leg: [0.42, 0.0045, 1.1],
     wing: { fore: [0.58, 0.105], hind: [0.55, 0.105], root: [0.02, 0.045, 0], rest: 'shut', apart: [0.055, 0.1] } }),
-  lacewing: _inLike(_WASP, { stand: 0.15, head: [0.07, 0.055, 0.045, 0, -0.18], eye: [0.032, 0.036, 0.034, 0.062, 0.008, -0.184], feel: ['thread', 1, 0.006], tho: [0.055, 0.058, 0.14], waist: [0, 0.05], ab: { w: 0.05, h: 0.055, len: 0.64, line: 'tube', droop: 0.06, ends: [0.05, 0.12], plates: 8 }, leg: [0.85, 0.0065, 1.15],
+  lacewing: _inLike(_WASP, { stand: 0.19, head: [0.07, 0.055, 0.045, 0, -0.18], eye: [0.032, 0.036, 0.034, 0.062, 0.008, -0.184], feel: ['thread', 1, 0.006], tho: [0.055, 0.058, 0.14], waist: [0, 0.05], ab: { w: 0.05, h: 0.055, len: 0.64, line: 'tube', droop: 0.06, ends: [0.05, 0.12], plates: 8 }, leg: [0.85, 0.0065, 1.15],
     wing: { fore: [1.2, 0.4], hind: [1.05, 0.34], root: [0.045, 0.05, -0.05], rest: 'roof', sheet: 'lace', sweep: 0.28, apart: [0.08, 0.2] }, fur: null }),
   // ── hoppers: `wing` how far its covers reach past the tail and how tall they are, `thigh` [length, thickness], `shin` its length
   grasshopper: { of: 'hopper', stand: 0.15, head: [0.072, 0.105, 0.062], slant: 0.35, pron: [0.084, 0.1, 0.13], body: [0.07, 0.08, 0.66], wing: [0.02, 0.066], thigh: [0.44, 0.034], shin: 0.4, leg: [0.62, 0.0105], feel: ['thread', 0.26, 0.0095], eye: [0.03, 0.042, 0.034] },
@@ -45,10 +45,11 @@ function makeHopper(app, F) {
     const [past, tall] = F.wing, zt = zp + pl * 0.7 + bl * (1 + past), from = zp + pl * 0.9, roof = inEnds(inCurve([[0, 0.8], [0.25, 1], [0.7, 0.92], [1, 0.5]]), 0.06, 0.14);
     inSolid(P, { t: inRings(0.06, 0.14, [0.25, 0.4, 0.55, 0.7]), seg: 14, box: 1.25, shine: IN_SILK, at: (t) => [0, S + 0.02 + tall * 0.1, from + (zt - from) * t], girth: (t) => { const q = roof(t); return [(bw + 0.006) * (1 - 0.45 * t) * q, (tall + 0.02) * q, tall * 0.75 * q]; }, colour: (t, a) => (pale && Math.sin(a) > 0.1 && Math.abs(Math.cos(a)) > 0.3 && Math.abs(Math.cos(a)) < 0.62 ? pale : inShade(cover, L.fleck && Math.sin(t * 41 + Math.cos(a) * 11) > 0.55 ? 0.6 : 1)) });
   }
+  let flat = null;
   if (F.flat) {                                                               // a tree cricket's, laid flat and clear
     const Q = inWingPen();
     for (const s of [-1, 1]) inWing(Q, s, { root: [0.02, S + bh + 0.012 + (s > 0 ? 0.006 : 0), z0 - 0.02], len: F.flat[0], wid: F.flat[1], yaw: 1.5, roll: 0.06, rise: -0.05, cup: 0 });
-    g.add(inWingMesh(Q, inSheet('lace', L.wing || 'green')));
+    flat = inWingMesh(Q, inSheet('lace', L.wing || 'green')); g.add(flat);
   }
   const [tl, tr] = F.thigh, [k, r] = F.leg;
   for (const s of [-1, 1]) {
@@ -65,7 +66,8 @@ function makeHopper(app, F) {
   g.add(inMesh(P, 'body'));
   g.userData.long = { z: zp + pl * 0.7 + bl * (1 + (F.wing ? Math.max(0, F.wing[0]) : 0)) - (zn - hl), x: pw * 2 };
   g.userData.anim = 'crawl';
-  inAirWings(g, [pw * 0.5, S + bh * 0.9, z0], 0.72, 0.3);
+  inAirWings(g, [pw * 0.5, S + bh * 0.9, z0], 0.72, 0.3, L.wing);
+  if (flat) g.userData.folds.push(flat);
   return g;
 }
 

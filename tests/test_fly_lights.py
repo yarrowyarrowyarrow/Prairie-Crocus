@@ -15,7 +15,7 @@ import re
 import unittest
 from pathlib import Path
 
-from tests._support import run_node, skip_without_node
+from tests._support import run_node, skip_without_node, viewer_function
 
 _ROOT = Path(__file__).resolve().parent.parent
 _FLY = _ROOT / "html" / "scene3d" / "06-fly.js"
@@ -151,6 +151,36 @@ class DrinkingWithOneOfEachKindLit(unittest.TestCase):
 
     def test_on_the_tour_each_month_begins_with_all_its_kinds(self):
         self.assertEqual((self.out["tour_before"], self.out["tour"]), ([], ["3"]))
+
+
+@skip_without_node
+class WhatTheHintSaysOfOneWithNoFlower(unittest.TestCase):
+    """Of a silk moth that the adult does not feed, and of a moth nobody has recorded at a flower only that (V5.30)."""
+
+    def _says(self, feeds: str) -> str:
+        return run_node("""
+          const h = { innerHTML: '', classList: { remove() {} } }, document = { getElementById: () => h }, _CREATURE_ICON = {}, _MONTHS3 = [], _esc = String;
+          let beeMode = true, beeMsg = '', beeMsgUntil = 0, beeKind = 'moth', beeLabel = 'Acleris celiana', beeHosts = [1], beeLights = 'all', tourMode = false,
+              beeTargetIds = new Set(), beeHostIds = new Set(['1']), sceneMonth = 7, beeFeeds = true;
+          const nectarCount = () => ({ got: 0, total: 0 });
+          """ + viewer_function("updateBeeHud", "06-fly.js") + f"beeFeeds = {feeds}; updateBeeHud(0); console.log(JSON.stringify(h.innerHTML));")
+
+    def test_nobody_has_recorded_one(self):
+        said = self._says("true")
+        self.assertIn("<b>Acleris celiana</b>: no flower is on record as its food.", said)
+        self.assertNotIn("feed as an adult", said)
+        self.assertIn("caterpillar host plants", said)
+
+    def test_it_does_not_feed(self):
+        said = self._says("false")
+        self.assertIn("<b>Acleris celiana</b> doesn't feed as an adult.", said)
+        self.assertNotIn("on record", said)
+
+    def test_the_window_says_which(self):
+        fly = _FLY.read_text(encoding="utf-8")
+        self.assertIn("beeFeeds = feeds !== false;", fly)
+        window = (_ROOT / "src" / "scene3d_window.py").read_text(encoding="utf-8")
+        self.assertIn("feeds = not adult_never_feeds(fid)", window)
 
 
 def _webengine():

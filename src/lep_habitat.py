@@ -63,10 +63,27 @@ def _genera_list(csv: Optional[str]) -> list[str]:
     return [g.strip() for g in (csv or "").split(",") if g.strip()]
 
 
+def never_feeds(attrs: Optional[dict]) -> bool:
+    """True where somebody wrote down that the adult does not feed: a row of
+    ``lepidoptera_attributes`` written from a checklist, with no nectar genus
+    in it (the giant silk moths and some sphinxes). A row that came with a
+    GloBI record says the animal's family and no more, and its blank is no
+    answer (P9). Until V5.30 it was read as one: 310 of 341 butterflies and
+    moths were said not to feed, 239 of them on record at a flower."""
+    return (bool(attrs) and (attrs.get("source") or "globi") != "globi"
+            and not attrs.get("nectar_flower_genera"))
+
+
+def adult_never_feeds(fauna_id: int) -> bool:
+    """:func:`never_feeds` of one butterfly or moth of the catalogue."""
+    return never_feeds(_fauna.lep_attributes_for(fauna_id))
+
+
 def nectar_plant_ids_for_lep(fauna_id: int) -> list[int]:
     """DB plant ids the ADULT nectars at: documented ``plant_fauna`` nectar edges
-    unioned with a genus fallback from ``nectar_flower_genera``. Empty for
-    non-feeding adults (their ``nectar_flower_genera`` is NULL) — never guessed.
+    unioned with a genus fallback from ``nectar_flower_genera``. Empty for the
+    adults that do not feed (:func:`never_feeds`) and for those nobody has
+    recorded at a flower: never guessed.
     These drive the fly-through's collectable nectar beacons (bloom-gated in the
     viewer against the scene month)."""
     ids: set[int] = set()

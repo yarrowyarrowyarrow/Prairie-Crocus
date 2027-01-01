@@ -360,6 +360,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: a faint trail of about two and a half seconds behind each creature; clicking one opens its card, the camera follows it, and the card lists the plants on its round with the one it is at marked. A left drag of more than a few pixels, Esc, or the card's ✕ lets go of it.
   - Wrong if: the trails cannot be seen at all on your screen (the lines are one pixel wide whatever is asked), they clutter the picture, or the camera keeps following after you drag.
   - From: [V4.10](plans/V4.10-creatures-with-somewhere-to-go.md)
+  - Since V5.30 most insects sit on a flower at any moment, so the trails are those of the ones that are on their way. And a drag with the left button, which moves nothing, no longer lets go of the animal: *Following it · Stop* on its card does, and so do Esc, ✕, another view, an arrow key and a drag with the middle button.
 - [ ] **3D window → click a plant with several visitors so its threads and their labels show; orbit the picture.**
   - Should see: a few labels, none overlapping, with words about as tall as the window's other small text; one label for each species with a count such as "×3".
   - Wrong if: labels pile on each other, or the words are too small to read.
@@ -974,6 +975,37 @@ Preview… → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk.
   - Wrong if: it is still a black hole, or it is as bright as soil in the open.
   - From: [V4.83](plans/V4.83-five-more-of-their-own-kinds.md)
 
+### The insects (V5.30)
+
+Every insect has the body, the colours and the length of its own genus since V5.30, and sits on what it visits. Compare with
+[twelve of them before and now](plans/V5.30/before-and-now.jpg), [one of every body](plans/V5.30/every-body.jpg) and
+[eight on their plants](plans/V5.30/on-their-plants.jpg), all drawn without a graphics card.
+
+- [ ] **Example yard → 3D window → 🌼 In this garden → Animals → click a butterfly's name → roll the wheel to come nearer → hold the right mouse button and drag to go round it → *← back to In this garden* → then the same with a bee, and with a wasp or a fly (open the line "and … known only by a Latin name" under their heading first).**
+  - Should see: the picture going to the animal in about a second, and along with it after that, from a side you can see it from. It sits on a flower with its feet on it, leans and sways as the flower does, and after some seconds flies to another. A butterfly shuts its wings over its back or opens and closes them slowly; a bee and a wasp lay theirs back along the body. In the air all of them beat.
+  - Wrong if: one hangs beside its flower or under a leaf, stands in the petals up to its middle, slides about as the flower sways, or jumps from one place to another; or you come to it and see only leaves for more than a few seconds; or the wheel takes you away from it. Write which animal, on which plant.
+  - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) (F173, F568)
+- [ ] **The same at ⚙ → Detail: Lifelike, with one that you know by sight: a bumble bee, a hoverfly, a lady beetle, a yellowjacket, a Mourning Cloak.**
+  - Should see: the animal you know, by its shape, its colours and the marks on its wings above and below. A bee's fur has a soft edge, and clear wings have fine dark veins.
+  - Wrong if: you would not have known it, or its fur or the veins flicker as you move. Write its name and what is wrong with it. The colours were read off the app's own photographs, the lengths are what is typical of its genus, and nobody who knows insects has looked at any of them.
+  - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) (F173)
+- [ ] **A new design near Edmonton → Placement → Plants → place five *Star-flowered Solomon's Seal* and nothing else → View → 3D Preview… → 🌼 In this garden → click June among its twelve bars → Animals.**
+  - Should see: an ant on the flowers, under a heading of its own (open "and 1 known only by a Latin name"), and with it three flies and a very small wasp. In most yards an ant or a grasshopper is a rare sight: of all that are recorded on a yard's plants five at most are drawn that are no bee, butterfly or moth.
+  - Wrong if: the list names an ant and you cannot find it: point at its name and look for the ring.
+  - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) (F173)
+- [ ] **🚶 Walk in the example yard in July, at the Detail you use → stand by the front bed → Ctrl+Shift+F → write down the frames a second → ⚙ → untick *Shown* beside *Insects* → write them down again.**
+  - Should see: the same number twice, or nearly.
+  - Wrong if: the insects cost more than three frames a second. Each is finer than it was (1,600 to 6,100 triangles, for 200 to 900), and only a graphics card can say what that costs.
+  - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) (F173)
+- [ ] **Example yard → 3D window → 🌼 In this garden → Animals → click *Ruby-throated Hummingbird*, or *Silvery Blue* → stay with it for two minutes, in which it goes from the front of the house to the back and again to the front.**
+  - Should see: it goes round the house, and over a fence where one stands in its way.
+  - Wrong if: it stands in the air between two houses and does not get away, goes through a wall, a roof or a fence, or slides along a wall. Before V5.30, 7 of this yard's 22 animals hung between two houses within their first minute.
+  - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) (F569)
+- [ ] **Example yard → 3D window → put the pointer on the stem of a Blanketflower in the front bed → roll the wheel until the stem is as thick as a pencil on the screen.**
+  - Should see: short fine hairs standing off the stem.
+  - Wrong if: white dashes lie along the stem, as they did until V5.30. Tall Cinquefoil, Three Flowered Avens and Wild Strawberry still have them (F570).
+  - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
@@ -1001,6 +1033,7 @@ Preview… → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk.
   - Should see: the insect in the lower middle of the picture, seen from above and behind so its back faces you. The bee: a furry thorax, an abdomen in bands of its own colours (Hunt's is yellow, orange, orange, yellow, then black), two pairs of clear veined wings beating, antennae, legs trailing. The swallowtail: yellow wings with black stripes, a black border with pale spots, and tails on the hind wings. The moth: narrower wings swept back, a thick furred body, feathered antennae.
   - Wrong if: you see it tail first with its wings edge on, it fills the lower half of the picture like a windscreen, it sits behind the line of help text along the bottom, the wings are plain discs, a butterfly's wings are red where they should be orange or yellow, or the hair shimmers and crawls as you fly. Write the frames a second (Ctrl+Shift+F) with a bee and with none: the bee's coat is 3,000 hairs.
   - From: [V4.34](plans/V4.34-closer-to-life.md)
+  - Since V5.30 a butterfly or a moth one flies as has its own species' colours on its body as well. Until then one brown was every butterfly's, and another every moth's.
 - [ ] **In the Fly door, fly up to a daisy-like flower (a blanketflower or a coneflower in the front bed) until it is as big as your hand on the screen, then to a leaf beside it, then to a tall spike of flowers (fireweed, by the house at the back).**
   - Should see: petals that curve and are darker toward the middle, no two quite alike; a centre that is a bumpy dome, darker in the middle (a white anemone's or a rose's centre is a ring of small yellow stamens instead). On the leaf a paler line down the middle, fine veins running out from it, and one half a little brighter than the other. The spike made of separate flowers in slightly different tones with darker centres, darker toward its foot.
   - Wrong if: a flower or a leaf is black or pure white, every petal is one flat colour, a leaf has a pale stripe down the middle and nothing else at every distance, the veins flicker as you move, or the flowers are slower to appear than before. Tell me which of these looks worst to you: the flat spike of flowers is the one I would do next.
@@ -1446,6 +1479,7 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the animals as in V4.90: wings that beat, a bird that folds them when it lands, a small round shadow under each, colours that stand out at night. Your own figure's knees and elbows bend as you walk, and the net comes out with a click.
   - Wrong if: a wing, a leg or a head stands still or stays behind, a piece has the wrong colour or is seen from the inside, a shadow lies where no animal is, or a click no longer names the animal.
   - From: [V4.92](plans/V4.92-a-frame-of-fewer-drawings.md) (F400)
+  - Since V5.30 an insect that sits has folded wings and no shadow under it. In the air its wings beat and its shadow is there, as a bird's and a bat's are.
 - [ ] **V4.93 or later: start the app → straight away Learn → Look at an example park → View → 3D Preview… (without waiting) → keep turning the view with the mouse → Ctrl+Shift+F when the plants are there.**
   - Should see: the park's ground and house after a few seconds, then its plants in two to four lots, the ones that fill the picture first, and the picture moving all the while; over it "drawing the plants…" until the last are there. The box says "opened in", and after it "its first plants after". Please send a screenshot of the box.
   - Wrong if: the ground stands empty for a long time and then everything comes at once, a plant that was there vanishes or changes its shape or place when more come, the picture stands still, or the words never go.
@@ -1466,10 +1500,6 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: the plants growing and shrinking under your hand, each year there as you reach it. The year you stop at grows into place in half a second.
   - Wrong if: a plant that is the same size in both years jumps or slides, plants pop from one size to another without growing, or the picture waits.
   - From: [V4.95](plans/V4.95-the-month-first-its-pictures-after.md) (F404)
-- [ ] **V4.95 or later: 🚶 Walk in the example yard in July → stand by the flowers and look closely at a few bees.**
-  - Should see: every bee's wings beating, all of them the whole time.
-  - Wrong if: a bee's wings stand still, or beat so wide that they turn over.
-  - From: [V4.95](plans/V4.95-the-month-first-its-pictures-after.md) (found on the way)
 - [ ] **V4.90 or later, the example park in 3D at Detail: Lifelike → 🚶 Walk → keep turning the view with the mouse while ⚙ → Detail goes to Balanced, then back to Lifelike, then to Balanced again.**
   - Should see: at the end of the line over the picture, "drawing it in less detail…" (or "more"), and the yard moving as before while it says so. Then the plants change all at once and the words go. In a yard of ordinary size the second time and every one after it is at once.
   - Wrong if: the picture stands still for more than about half a second, plants of both kinds stand side by side, the words never go, or the picture ends in another Detail than the list says.
@@ -1812,6 +1842,7 @@ These need your yard, your PC's network or a phone call. No screen in a session 
 - **The park opening from the start screen by hand** ([V4.24](plans/V4.24-an-example-park.md), [V4.27](plans/V4.27-the-parks-second-version.md), [V4.28](plans/V4.28-the-parks-third-version.md)): you opened it and sent pictures of its 3D (the fire circle on sloping ground, [V4.26](plans/V4.26-the-ground-under-the-3d.md)) and of its map ("The labels are overwhelming", [V4.30](plans/V4.30-the-maps-labels-given-room.md)). The Mac's start screen is still under *macOS only*.
 - **The 3D rain button of V4.15**: replaced. [V4.16](plans/V4.16-fewer-buttons.md) took the button out and made the shower a beat of the Flyover, which is under *The Look door*.
 - **Split view** (View menu, before V4.04): replaced by ◫ Beside the map in [V4.04](plans/V4.04-beside-the-map.md).
+- **Every bee's wings beating the whole time** ([V4.95](plans/V4.95-the-month-first-its-pictures-after.md)): replaced. Since [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) a bee that sits on a flower folds its wings, and beats them in the air. How that looks is under *The insects (V5.30)*.
 - **The growth figures having no source** ([V3.100](plans/V3.100-from-a-demo-to-a-place.md)): answered by your four runs of the USDA probe in [V4.19](plans/V4.19-where-the-growth-rates-come-from.md), built in [V4.20](plans/V4.20-the-growth-rates-sourced.md). What is left is under *Facts only you can check*.
 
 ## How a session adds to this

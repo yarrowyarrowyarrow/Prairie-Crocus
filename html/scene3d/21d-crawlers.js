@@ -69,7 +69,7 @@ Object.assign(IN_FORMS, {
   leafhopper: _inLike(_BUG, { body: [0.115, 0.1, 0.46], line: [[0, 0.5], [0.12, 0.94], [0.24, 1], [0.6, 0.84], [0.88, 0.5], [1, 0.28]], ends: [0.1, 0.06], keel: 0.7, shield: [0.22, 0.14, 0.46], film: 0.86, head: [0.1, 0.06, 0.055], feel: ['stub', 0.1, 0.006], leg: [0.75, 0.0105, 1.45], eye: 0.028 }),
   treehopper: _inLike(_BUG, { body: [0.13, 0.17, 0.44], line: [[0, 0.55], [0.14, 0.95], [0.34, 1], [0.66, 0.64], [0.9, 0.3], [1, 0.14]], ends: [0.1, 0.05], keel: 1.35, shield: null, film: 2, horn: [0.24, 0.045], head: [0.09, 0.09, 0.045], feel: null, leg: [0.7, 0.0125, 1.2], eye: 0.024 }),
   spittlebug: _inLike(_BUG, { body: [0.24, 0.19, 0.42], line: [[0, 0.62], [0.25, 1], [0.6, 0.92], [0.86, 0.56], [1, 0.26]], ends: [0.16, 0.14], keel: 0.9, shield: [0.26, 0.16, 0.5], film: 2, head: [0.17, 0.1, 0.06], feel: ['stub', 0.1, 0.007], leg: [0.65, 0.013, 1.2], eye: 0.034 }),
-  cicada: _inLike(_BUG, { stand: 0.14, body: [0.16, 0.14, 0.4], line: [[0, 0.8], [0.2, 1], [0.5, 0.9], [0.85, 0.5], [1, 0.2]], ends: [0.08, 0.08], shield: null, film: 2, head: [0.155, 0.085, 0.06], feel: ['stub', 0.1, 0.006], leg: [0.7, 0.013, 1.05], eye: 0.04, glass: { fore: [1.02, 0.32], root: [0.1, 0.06, -0.18], tint: 'clear' } }),
+  cicada: _inLike(_BUG, { stand: 0.14, body: [0.16, 0.14, 0.4], line: [[0, 0.8], [0.2, 1], [0.5, 0.9], [0.85, 0.5], [1, 0.2]], ends: [0.08, 0.08], shield: null, film: 2, head: [0.155, 0.085, 0.06], feel: ['stub', 0.1, 0.006], leg: [0.7, 0.013, 1.05], eye: 0.04, glass: { fore: [1.02, 0.36], root: [0.02, 0.19, -0.2], tint: 'clear' } }),
   thrips: _inLike(_BUG, { body: [0.085, 0.07, 0.44], line: [[0, 0.55], [0.2, 0.9], [0.5, 1], [0.8, 0.6], [1, 0.16]], ends: [0.06, 0.04], shield: null, film: 0.3, head: [0.065, 0.06, 0.06], feel: ['thread', 0.2, 0.012], leg: [0.6, 0.012, 1.1], eye: 0.02 }),
   ant: { of: 'ant', stand: 0.19, head: [0.105, 0.085, 0.115], tho: [0.062, 0.068, 0.17], ab: [0.11, 0.1, 0.17], feel: ['elbow', 0.44, 0.01], leg: [1.25, 0.011, 1.25], eye: 0.02 },
 });
@@ -93,7 +93,7 @@ function inHorns(P, F, L, c, r) {
 }
 // What is painted on a wing case: dots (`t` down it, `x` from the seam to its edge, how large), by name.
 const IN_DOTS = {
-  two: [[0.44, 0.5, 0.075]], seven: [[0.24, 0.42, 0.055], [0.5, 0.72, 0.055], [0.66, 0.34, 0.055], [0.1, 0, 0.05]],
+  two: [[0.44, 0.5, 0.075]],
   nine: [[0.2, 0.46, 0.04], [0.44, 0.24, 0.045], [0.48, 0.8, 0.042], [0.72, 0.46, 0.046], [0.1, 0, 0.042]],
   thirteen: [[0.14, 0.45, 0.026], [0.28, 0.72, 0.03], [0.34, 0.26, 0.03], [0.55, 0.62, 0.034], [0.62, 0.24, 0.034], [0.8, 0.44, 0.032], [0.08, 0, 0.03]],
   brackets: [[0.14, 0.45, 0.024], [0.3, 0.78, 0.026], [0.62, 0.66, 0.05], [0.72, 0.28, 0.05], [0.8, 0.46, 0.04]],
@@ -108,7 +108,7 @@ const IN_CASES = {
   patch: (t, x) => t > 0.34 && t < 0.86 && x < 0.62 - Math.abs(t - 0.6) * 0.9,
   spotlong: (t, x) => t > 0.44 && t < 0.92 && x > 0.2 && x < 0.86,
   tip: (t) => t > 0.72, root: (t) => t < 0.22, seam: (t, x) => x < 0.18, edge: (t, x) => x > 0.74,
-  stripe: (t, x) => Math.abs(x - 0.5) < 0.17, stripes: (t, x) => Math.abs(x - 0.28) < 0.1 || Math.abs(x - 0.72) < 0.11,
+  stripes: (t, x) => Math.abs(x - 0.28) < 0.1 || Math.abs(x - 0.72) < 0.11,
   red: (t) => (t > 0.1 && t < 0.28) || (t > 0.44 && t < 0.62) || t > 0.9,
   flecks: (t, x) => Math.sin(t * 61 + x * 17) * Math.sin(x * 23 - t * 13) > 0.42,
 };
@@ -137,12 +137,13 @@ function makeBeetle(app, F) {
   inBall(P, c, [hw, hh, hl], inRgb(L.head || L.pron || L.body), shine, 0.25, 12);
   inEyesOn(P, c, [hw, hh, hl], F.eye, L); inHorns(P, F, L, c, [hw, hh, hl]);
   if (F.jaw) for (const s of [-1, 1]) inLimb(P, [[s * hw * 0.5, c[1], hz - hl * 0.8], [s * hw * 0.55, c[1] - 0.005, hz - hl * 1.3], [0, c[1] - 0.008, hz - hl * 1.55]], [F.jaw, F.jaw * 0.8, F.jaw * 0.3], 4, inRgb('#1a1512'));
-  if (F.fur) { const hair = inRgb(L.hair || L.body); inFur(P, pron, F.fur[0], F.fur[1], 0.011, (t, a) => (Math.sin(a) < 0 ? null : hair), 5); inFur(P, cases, F.fur[0] * 0.8, F.fur[1] * 0.6, 0.011, (t, a) => (Math.sin(a) < 0.1 ? null : hair), 6); }
+  const coat = F.fur || (L.hair ? [90, 0.03] : null), lie = F.fur ? 0.55 : 1.5;      // a scarab's stands; another's, where `hair` names its colour, is down and lies back
+  if (coat) { const hair = inRgb(L.hair || L.body); inFur(P, pron, coat[0], coat[1], 0.011, (t, a) => (Math.sin(a) < 0 ? null : hair), 5, lie); inFur(P, cases, coat[0] * (F.fur ? 0.8 : 2), coat[1] * (F.fur ? 0.6 : 1), 0.011, (t, a) => (Math.sin(a) < 0.1 ? null : hair), 6, lie); }
   inWalkers(P, F, L, [[pw * 0.55, S - 0.02, pz], [ew * 0.5, S - 0.015, z0 + el * 0.35], [ew * 0.5, S - 0.015, z0 + el * 0.8]], L.thigh ? 0.028 : 0);
   g.add(inMesh(P, 'body'));
   g.userData.long = { z: z0 + el * 2 + (F.tailed || 0) - (hz - hl), x: ew * 2 };
   g.userData.anim = 'crawl';
-  inAirWings(g, [pw * 0.5, yE + eh * 0.8, z0 + 0.02], el * 2.3, el * 0.85);
+  inAirWings(g, [pw * 0.5, yE + eh * 0.8, z0 + 0.02], el * 2.3, el * 0.85, L.wing);
   return g;
 }
 
@@ -161,7 +162,6 @@ const IN_LAID = {
   lines: (P, o, c, w) => { inStripe(P, o, [0.05, Math.PI / 2], [0.25, Math.PI / 2], w * 0.1, c); _inSides((q) => inStripe(P, o, q(0.32, 0.3), q(0.7, 0.72), w * 0.07, c)); },
   marks: (P, o, c, w) => _inSides((q) => { inStripe(P, o, q(0.5, 0.3), q(0.62, 0.14), w * 0.1, c); }),
   stripes: (P, o, c, w) => _inSides((q) => { inStripe(P, o, q(0.27, 0.36), q(0.86, 0.16), w * 0.2, c); inStripe(P, o, q(0.3, 0.82), q(0.8, 0.62), w * 0.16, c); }),
-  patches: (P, o, c, w) => _inSides((q) => { inStripe(P, o, q(0.34, 0.66), q(0.44, 0.5), w * 0.22, c); inStripe(P, o, q(0.64, 0.7), q(0.7, 0.44), w * 0.18, c); }),
 };
 function makeBug(app, F) {
   const g = new THREE.Group(), L = inLook(app), P = inPen(), S = F.stand, [w, h, l] = F.body, [hw, hh, hl] = F.head;
@@ -198,14 +198,16 @@ function makeBug(app, F) {
   }
   inWalkers(P, F, L, [[w * 0.45, S - 0.02, -l * 0.62], [w * 0.5, S - 0.02, -l * 0.25], [w * 0.5, S - 0.02, l * 0.1]], F.thigh);
   g.add(inMesh(P, 'body'));
+  let roof = null;
   if (F.glass) {                                                              // a cicada's, a roof over it
-    const Q = inWingPen(), G = F.glass;
-    for (const s of [-1, 1]) inWing(Q, s, { root: [G.root[0], S + G.root[1], G.root[2]], len: G.fore[0], wid: G.fore[1], yaw: 1.36, roll: 0.72, rise: -0.06, cup: 0.02 });
-    g.add(inWingMesh(Q, inSheet('lace', L.wing || G.tint, 'sparse')));
+    const Q = inWingPen(), G = F.glass, [x, up, z] = G.root, roll = inRoof(up - 0.02, w, h, S + up - 0.06, 0.9 * G.fore[1]);
+    for (const s of [-1, 1]) inWing(Q, s, { root: [x, S + up + (s > 0 ? 0.006 : 0), z], len: G.fore[0], wid: G.fore[1], yaw: 1.6, roll: roll, rise: -0.05, cup: 0, hinge: 0.94 });
+    roof = inWingMesh(Q, inSheet('lace', L.wing || G.tint, 'sparse')); g.add(roof);
   }
   g.userData.long = { z: 2 * l + hl * 1.45, x: w * 2 };
   g.userData.anim = 'crawl';
-  inAirWings(g, [w * 0.45, S + h * 0.9, -l * 0.5], l * 1.75, l * 0.6);
+  inAirWings(g, [w * 0.45, S + h * 0.9, -l * 0.5], l * 1.75, l * 0.6, L.wing);
+  if (roof) g.userData.folds.push(roof);
   return g;
 }
 

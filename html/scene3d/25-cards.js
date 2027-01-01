@@ -29,13 +29,20 @@
 let cardTrail = [];          // the cards you came through: [{type, key}]
 const CARD_ROWS = 8;         // animals listed before the rest are folded
 
-const _GROUP_SIGN = { bee: '🐝', lepidoptera: '🦋', bird: '🐦',
-  other_insect: '🐞', mammal: '🦇' };
+const _GROUP_SIGN = { bee: '🐝', lepidoptera: '🦋', bird: '🐦', mammal: '🦇' };
 const _GROUP_ONE = { bee: 'bee', lepidoptera: 'butterfly or moth',
   bird: 'bird', other_insect: 'other insect', mammal: 'mammal' };
 const _GROUP_MANY = { bee: 'bees', lepidoptera: 'butterflies and moths',
   bird: 'birds', other_insect: 'other insects', mammal: 'mammals' };
 const _GROUP_ORDER = ['bee', 'lepidoptera', 'bird', 'other_insect', 'mammal'];
+
+// The sign of an animal without a photograph: its group's, and of another insect its own kind's. A wasp, a
+// true bug and a dragonfly have none of their own, and a ladybird's, which all of them wore until V5.30, is not it.
+const _INSECT_SIGN = { fly: '🪰', hoverfly: '🪰', bee_fly: '🪰', beetle: '🐞', lady_beetle: '🐞', ant: '🐜', grasshopper: '🦗' };
+function animalSign(name, taxon) {
+  const f = DOSSIER && DOSSIER.fauna && DOSSIER.fauna[name];
+  return (taxon === 'other_insect' ? f && _INSECT_SIGN[f.insect] : _GROUP_SIGN[taxon]) || '';
+}
 
 function groupWords(taxon, n) {
   return n + ' ' + (n === 1 ? (_GROUP_ONE[taxon] || 'animal')
@@ -81,7 +88,7 @@ function animalThumb(name, taxon) {
     return '<span class="athumb"><img src="/__image?k=' + encodeURIComponent(p.key)
       + '" alt="" decoding="async" data-gone="img"></span>';
   }
-  return '<span class="athumb sign">' + (_GROUP_SIGN[taxon] || '•') + '</span>';
+  return '<span class="athumb sign">' + (animalSign(name, taxon) || '•') + '</span>';
 }
 
 function animalRow(u) {
@@ -220,7 +227,7 @@ function canPlant(pid) {
 function faunaCardHtml(e) {
   let h = backLink() + photoBlock(e);
   if (!faunaPhoto(e.name)) {
-    h += '<div class="asign">' + (_GROUP_SIGN[e.taxon] || '') + '</div>';
+    h += '<div class="asign">' + animalSign(e.name, e.taxon) + '</div>';
   }
   h += cardHead(e, e.scientific_name + (e.taxon_label ? ' · ' + e.taxon_label : ''));
   if (e.status) h += chips([e.status], 'warn');
@@ -310,6 +317,7 @@ function onCardClick(ev) {
     else if (prev) openCard(prev.type, prev.key, true);
   } else if (t.hasAttribute('data-open-fauna')) {
     openCard('fauna', t.getAttribute('data-open-fauna'));
+    if (typeof comeToIt === 'function') comeToIt(t.getAttribute('data-open-fauna'));       // 10d-cometo.js (V5.30)
   } else {
     openCard('plant', t.getAttribute('data-open-plant'));
   }

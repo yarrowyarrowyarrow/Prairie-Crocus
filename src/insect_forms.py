@@ -5,16 +5,16 @@ it is coloured (V5.30, F173).
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md. Until V5.30 every wasp, sawfly,
 hoverfly and true fly was one ball with two discs, and every beetle, bug, ant and
 grasshopper one dome: 406 kinds on two models, with six groups marked as stand-ins. The
-viewer now builds some sixty bodies (``html/scene3d/21c-insectforms.js``,
-``21d-crawlers.js``, ``21e-hoppers.js``), and **this table says which one a kind has**.
-The viewer knows no species, only what it is told here.
+viewer now has 69 bodies for them and twelve for the bees
+(``html/scene3d/21c-insectforms.js``, ``21d-crawlers.js``, ``21e-hoppers.js``), and **this
+table says which one a kind has**. The viewer knows no species, only what it is told here.
 
 What a row is, and what it is not:
 
 * **A body plan by genus.** Its name must be a row of ``IN_FORMS`` in the viewer;
   ``tests/test_insect_forms.py`` holds the two lists equal, both ways.
-* **Colours read off the app's own photographs** (``data/fauna_photos.json``), a genus at
-  a time and a kind by itself where its photograph differs. They are a likeness, not a
+* **Colours read off the app's own photographs** (``data/fauna_master.json`` names them), a
+  genus at a time and a kind by itself where its photograph differs. They are a likeness, not a
   record: nothing here goes into the catalogue, a card, a list or a score.
 * **A typical body length, in millimetres, from general field-guide knowledge.** An
   estimate, and the caption in the picture says so (*about 12 mm*). A length on record
@@ -36,7 +36,9 @@ _C = "#ece6d2"           # cream
 _R = "#c8381c"           # red
 _O = "#d8742a"           # orange
 _RUST = "#7a3418"
-_RED_EYE = "#7a2018"
+_RED_EYE = "#7c3a28"     # brick red. The light of a yard takes what little green and blue a dark red has:
+_DARK_EYE = "#6c3424"    # #7a2018, as it was, came out (109, 6, 9), a ladybird's red
+_BROWN_EYE = "#5a3022"
 
 # What the viewer reads of a look (21c-insectforms.js says it in full): `body` and its parts
 # (head, thorax, abdomen, belly, legs, shin, face, eyes, feel, hair, hairab …); `bands`
@@ -51,21 +53,21 @@ def _row(form: str, mm: float, body: str = _K, **look) -> dict:
 def _syrphid(mm, band=_Y, lie="bars", form="hoverfly", **look):
     """A hoverfly of the common sort: bronze in front, yellow on black behind."""
     base = dict(abdomen=_K, legs="#d9a23a", scut="#c9b44a", face="#e6d27a",
-                eyes="#6e1f14", wing="clear")
+                eyes=_BROWN_EYE, wing="clear")
     if band:
         base["bands"] = [band, lie]
     return _row(form, mm, **{"body": "#33402a", **base, **look})
 
 
 def _dark_fly(mm, form="slimfly", body="#55565a", **look):
-    return _row(form, mm, body, **{"legs": _K, "eyes": "#6a2018", "hair": _K, "hairab": _K,
+    return _row(form, mm, body, **{"legs": _K, "eyes": _DARK_EYE, "hair": _K, "hairab": _K,
                                    "wing": "clear", **look})
 
 
 def _flesh_fly(mm):
     """Grey, black-striped in front and checkered behind, red-eyed."""
     return _row("blowfly", mm, "#8e8d86", abdomen="#4a4a48", stripes=_K, bands=["#a8a79e", "check"],
-                legs=_K, eyes="#a82a1c", hair=_K, hairab=_K, wing="clear")
+                legs=_K, eyes="#a84432", hair=_K, hairab=_K, wing="clear")
 
 
 def _gall_midge(mm):
@@ -235,11 +237,11 @@ GENUS = {
     "Poecilognathus": _row("flatbeefly", 5, "#a89a64", abdomen="#d8cc8a", bands=["#a8985a", "thin"], hair="#d8d0a8", legs="#4a3f28", wing="clear"),
     "Villa": _row("flatbeefly", 12, bands=["#e8dfc8", "rear"], hair="#b9924e", legs=_K, wing="clear"),
     # ── other flies
-    "Lucilia": _row("blowfly", 9, "#2e9a4e", abdomen="#2f9f56", metal=1, legs=_K, eyes="#8c2418", hair=_K, hairab=_K, wing="clear"),
-    "Calliphora": _row("blowfly", 11, "#2f3440", abdomen="#2a3a66", metal=1, legs=_K, eyes="#8c2418", hair=_K, hairab=_K, face="#a8823a", wing="clear"),
-    "Cynomya": _row("blowfly", 11, "#26324a", abdomen="#2a4a8a", metal=1, legs=_K, eyes="#7a2018", hair=_K, hairab=_K, face="#c9a03a", wing="clear"),
-    "Phormia": _row("blowfly", 8, "#1f3a34", abdomen="#1f4038", metal=1, legs=_K, eyes="#6a1c14", hair=_K, hairab=_K, wing="clear"),
-    "Mesembrina": _row("blowfly", 13, "#1a1c26", hair=_K, hairab=_K, eyes="#6a2018", wing="clear", wingmark="root"),
+    "Lucilia": _row("blowfly", 9, "#2e9a4e", abdomen="#2f9f56", metal=1, legs=_K, eyes="#8a3a26", hair=_K, hairab=_K, wing="clear"),
+    "Calliphora": _row("blowfly", 11, "#2f3440", abdomen="#2a3a66", metal=1, legs=_K, eyes="#8a3a26", hair=_K, hairab=_K, face="#a8823a", wing="clear"),
+    "Cynomya": _row("blowfly", 11, "#26324a", abdomen="#2a4a8a", metal=1, legs=_K, eyes=_RED_EYE, hair=_K, hairab=_K, face="#c9a03a", wing="clear"),
+    "Phormia": _row("blowfly", 8, "#1f3a34", abdomen="#1f4038", metal=1, legs=_K, eyes=_DARK_EYE, hair=_K, hairab=_K, wing="clear"),
+    "Mesembrina": _row("blowfly", 13, "#1a1c26", hair=_K, hairab=_K, eyes=_DARK_EYE, wing="clear", wingmark="root"),
     "Sarcophaga": _flesh_fly(11), "Blaesoxipha": _flesh_fly(9), "Senotainia": _flesh_fly(6), "Sphenometopa": _flesh_fly(7),
     "Limnophora": _dark_fly(5, bands=["#8a8a84", "front"]), "Lispe": _dark_fly(7), "Phaonia": _dark_fly(9, stripes=_K),
     "Myospila": _dark_fly(8, stripes=_K), "Botanophila": _dark_fly(6), "Chirosia": _dark_fly(6), "Morellia": _dark_fly(7, "blowfly", "#3a4048", stripes=_K),
@@ -269,12 +271,12 @@ GENUS = {
     "Terellia": _row("fruitfly", 5, "#b0a060", abdomen="#b8a868", bands=[_K, "spots"], legs="#c9a24a", eyes="#4a7a4a", hair=_K, wing="clear", wingmark="bands"),
     "Eurosta": _row("fruitfly", 6, "#7a5630", abdomen="#8a6236", legs="#a8763a", eyes="#5a3a24", hair=_K, wing="brown", wingmark="net"),
     "Eutreta": _row("fruitfly", 6, "#3a2c24", abdomen="#8a3a20", legs="#7a4a28", eyes="#3a5a3a", hair=_K, wing="dark", wingmark="net"),
-    "Tritoxa": _row("fruitfly", 7, "#26202c", legs=_K, eyes="#5a2018", hair=_K, wing="dark", wingmark="white"),
-    "Agromyza": _row("fruitfly", 3, legs=_K, eyes="#5a2018", hair=_K, wing="clear"),
-    "Aulagromyza": _row("fruitfly", 2.5, legs="#6a5a3a", eyes="#5a2018", hair=_K, wing="clear"),
-    "Phytomyza": _row("fruitfly", 2.5, "#3a3a34", legs="#8a7a4a", eyes="#5a2018", hair=_K, wing="clear"),
-    "Euhexomyza": _row("fruitfly", 3, legs=_K, eyes="#5a2018", hair=_K, wing="clear"),
-    "Liriomyza": _row("fruitfly", 2, "#2a2820", abdomen="#4a4424", bands=["#d8c44a", "thin"], face=_Y, scut=_Y, legs="#d8c44a", eyes="#5a2018", hair=_K, wing="clear"),
+    "Tritoxa": _row("fruitfly", 7, "#26202c", legs=_K, eyes=_BROWN_EYE, hair=_K, wing="dark", wingmark="white"),
+    "Agromyza": _row("fruitfly", 3, legs=_K, eyes=_BROWN_EYE, hair=_K, wing="clear"),
+    "Aulagromyza": _row("fruitfly", 2.5, legs="#6a5a3a", eyes=_BROWN_EYE, hair=_K, wing="clear"),
+    "Phytomyza": _row("fruitfly", 2.5, "#3a3a34", legs="#8a7a4a", eyes=_BROWN_EYE, hair=_K, wing="clear"),
+    "Euhexomyza": _row("fruitfly", 3, legs=_K, eyes=_BROWN_EYE, hair=_K, wing="clear"),
+    "Liriomyza": _row("fruitfly", 2, "#2a2820", abdomen="#4a4424", bands=["#d8c44a", "thin"], face=_Y, scut=_Y, legs="#d8c44a", eyes=_BROWN_EYE, hair=_K, wing="clear"),
     "Asteromyia": _gall_midge(2), "Blaesodiplosis": _gall_midge(2.5), "Contarinia": _gall_midge(2), "Dasineura": _gall_midge(2),
     "Rabdophaga": _gall_midge(3), "Rhopalomyia": _gall_midge(2.5),
     "Atrichopogon": _row("midge", 2, "#3a322a", legs="#8a7a54", wing="clear"),
@@ -305,7 +307,7 @@ GENUS = {
     "Gnathacmaeops": _row("longhorn", 9, abdomen="#a8824a", legs="#5a3c20", hair="#a8986a"),
     "Grammoptera": _row("longhorn", 7, "#3a382f", hair="#b8b4a0", legs="#5a4024"),
     "Lepturobosca": _row("longhorn", 13, "#5a4420", abdomen="#b8923a", hair="#e0bc54", legs="#7a5428"),
-    "Molorchus": _row("longhorn", 6, abdomen="#6a3a20", tail="#2a201a", legs="#6a3a20"),
+    "Molorchus": _row("longhorn", 6, abdomen="#6a3a20", legs="#6a3a20"),
     "Pidonia": _row("longhorn", 9, "#a8622a", abdomen="#c9a050", mark=[_K, "edge"], legs="#a8622a", feel="#8a4e24"),
     "Pseudogaurotina": _row("longhorn", 11, "#1f4a4a", abdomen="#1f5a66", metal=1, legs=_O, feel=_K),
     "Saperda": _row("longhorn", 12, "#3a3a34", hair="#a8a070", dots=["#b8a85a", "pairs"], legs="#3a3a34"),
@@ -368,7 +370,7 @@ SPECIES = {
     "Melanoplus bivittatus": dict(mm=33, body="#7a7a34", abdomen="#a8a04a", cover="#6a5a34", stripe="#e0cc7a", fleck=None, legs="#8a8a3a", bars="#2a2418", shin="#8a3a3a"),
     "Melanoplus infantilis": dict(mm=17, body="#6a6250", abdomen="#a89a68", cover="#5a5344", shin="#5a7a8a"),
     "Oecanthus nigricornis": dict(legs="#2a2820", feel=_K, head="#3a3a28"),
-    "Eristalis tenax": dict(mm=14, body="#4a3a22", front=["#c8742a", 0.36], bands=["#d98b36", "sides", 2], eyes="#5a2014"),
+    "Eristalis tenax": dict(mm=14, body="#4a3a22", front=["#c8742a", 0.36], bands=["#d98b36", "sides", 2], eyes="#4a2a20"),
     "Eristalis dimidiata": dict(body="#26241f", bands=["#dcd8c8", "thin"], hair="#8a8068", scut="#3a3428"),
     "Eristalis obscura": dict(bands=["#d8b45a", "thin"]),
     "Eristalis stipator": dict(body="#5a5f44", bands=["#d8cc94", "thin"], front=["#c9a85a", 0.24], hair="#a8a070"),

@@ -596,44 +596,38 @@ class ModelAssetsTest(unittest.TestCase):
 
     # ── GLB structure ───────────────────────────────────────────────────────
 
-    def test_every_fauna_build_the_app_can_ask_for_is_baked(self):
-        """Every `build` src/scene_wildlife.py emits must exist in the file.
+    def test_every_bird_build_the_app_can_ask_for_is_baked(self):
+        """Every `build` src/bird_body_plan.py gives must exist in the file.
 
         This is the fauna half of "every catalogue species resolves to a baked
-        variant". The appearance layer names a body plan per genus and per
-        common-name rule; the generator bakes a fixed list
-        (assetlib/fauna_variants.py). If the two drift, a leafcutter silently
-        degrades to whatever build happens to be first and nobody notices —
-        which matters more here than anywhere else in the library, because 62 of
-        the 69 native bees have no photograph and the MODEL is the whole
-        identification (F67).
+        variant". The appearance layer names a body plan per genus; the generator
+        bakes a fixed list (assetlib/bird_builds.py). If the two drift, a crane
+        silently degrades to whatever build happens to be first and nobody
+        notices.
         """
-        try:
-            from src import bird_body_plan, scene_wildlife   # noqa: PLC0415
-        except Exception:                             # noqa: BLE001
-            self.skipTest("src.scene_wildlife not importable")
-        wanted = {"bee": set(), "lep": set(), "bird": set()}
-        for genus in list(scene_wildlife._BEE_BUILD) + [
-                "bombus", "andrena", "osmia", "halictus", "nomada", "unknown"]:
-            wanted["bee"].add(
-                scene_wildlife._bee_appearance(genus, "")["build"])
-        for name, kind in (("Swallowtail", "butterfly"), ("Skipper", "butterfly"),
-                           ("Monarch", "butterfly"), ("Sphinx Moth", "moth"),
-                           ("Nothing In Particular", "butterfly")):
-            wanted["lep"].add(scene_wildlife._lep_appearance(name, "", kind)["build"])
+        from src import bird_body_plan   # noqa: PLC0415
         # Birds by genus since V2.97 (src/bird_body_plan.py): every build the
         # genus table can name, and the name-word fallback for a bird with none.
-        for genus in list(bird_body_plan.PLAN_BY_GENUS) + ["turdus"]:
-            wanted["bird"].add(bird_body_plan.appearance("", genus + " x")["build"])
-        wanted["bird"].add(bird_body_plan.appearance("Pileated Woodpecker", "")["build"])
-        for key, builds in wanted.items():
-            declared = set(self.mf["fauna"][key].get("nodes", []))
-            missing = builds - declared
-            self.assertFalse(
-                missing,
-                f"fauna.{key}: src/scene_wildlife.py can ask for {sorted(missing)} "
-                f"but the baked file only carries {sorted(declared)} — rebuild "
-                f"html/assets/models, or reconcile assetlib/fauna_variants.py")
+        wanted = {bird_body_plan.appearance("", genus + " x")["build"]
+                  for genus in list(bird_body_plan.PLAN_BY_GENUS) + ["turdus"]}
+        wanted.add(bird_body_plan.appearance("Pileated Woodpecker", "")["build"])
+        declared = set(self.mf["fauna"]["bird"].get("nodes", []))
+        missing = wanted - declared
+        self.assertFalse(
+            missing,
+            f"fauna.bird: src/bird_body_plan.py can ask for {sorted(missing)} "
+            f"but the baked file only carries {sorted(declared)} — rebuild "
+            f"html/assets/models, or reconcile assetlib/bird_builds.py")
+
+    def test_no_insect_is_baked(self):
+        """An insect is built by its own form (html/scene3d/21b-insects.js) since
+        V5.30. Until then four files stood for a thousand kinds, and a page that
+        drew none of them any more would go on fetching 360 KB of them at every
+        opening: nothing else would have said so."""
+        self.assertEqual(set(self.mf["fauna"]), {"bird", "bat", "mammal"})
+        self.assertEqual(
+            sorted(f for f in os.listdir(_MODELS) if f.startswith("fauna_")),
+            sorted(e["file"] for e in self.mf["fauna"].values()))
 
     def test_glbs_have_no_textures(self):
         for fname, (gltf, _bin) in self.gltf.items():
@@ -986,19 +980,8 @@ class ModelAssetsTest(unittest.TestCase):
         for key, entry in self.mf["fauna"].items():
             gltf, _ = self.gltf[entry["file"]]
             names = _node_names(gltf)
-            prefixes = [""]
-            if key == "fly":
-                prefixes = ["hover_", "darner_"]
-                names_ok = {"hover", "darner"} <= names
-                self.assertTrue(names_ok, "fly: variant roots missing")
             for node in entry["nodes"]:
-                if node in ("hover", "darner"):
-                    continue
-                found = any(p + node in names for p in prefixes)
-                # Rear dragonfly wings exist only on the darner variant.
-                if node in ("WingL2", "WingR2"):
-                    found = any(p + node in names for p in ["darner_", ""])
-                self.assertTrue(found, f"fauna.{key}: node {node} missing")
+                self.assertIn(node, names, f"fauna.{key}: node {node} missing")
 
     def test_structure_keys_match_catalogue(self):
         # The placeable ids are string literals in src/db/structures.py;
@@ -1084,10 +1067,9 @@ class ModelAssetsTest(unittest.TestCase):
                     f"{key}/{name}: over triangle budget")
         for key, entry in self.mf["fauna"].items():
             gltf, _ = self.gltf[entry["file"]]
-            # A fauna file may hold several BUILDS (V2.33, F67: four bees, four
-            # leps, three birds, and the fly's hover/darner pair since V2.27).
-            # The budget belongs to the unit the viewer instances — a bumblebee
-            # is one critter on screen, not a quarter of one — so it is checked
+            # A fauna file may hold several BUILDS (V2.33, F67: nine birds).
+            # The budget belongs to the unit the viewer instances — a crane
+            # is one critter on screen, not a ninth of one — so it is checked
             # per variant root, exactly as a tree's tiers are.
             idx = {n.get("name", ""): i
                    for i, n in enumerate(gltf.get("nodes", []))}
