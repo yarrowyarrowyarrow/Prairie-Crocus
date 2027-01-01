@@ -356,7 +356,22 @@ class TestSceneBasics(unittest.TestCase):
         # No spread_habit on the fake plant → no colony widening or spread.
         self.assertEqual(mature["spread_factor"], 1.0)
         self.assertEqual(mature["spread_rate"], 0.0)
+        self.assertEqual(mature["patch"], 0.0)
         self.assertEqual(mature["growth_curve"], "steady")
+
+    def test_how_much_of_its_patch_has_come_up(self):
+        """V5.32: 0 in the first summer and 1 when it has filled its circle, by
+        the plant's own age."""
+        creeps = dict(_get_plant(2), plant_type="wildflower",
+                      spread_habit="slow_spreader", years_to_maturity=2)
+
+        def at(year, **more):
+            return build_scene(_project([plant_feature(dict(
+                {"plant_id": 2, "common_name": "Strawberry",
+                 "lat": _LAT, "lng": _LNG}, **more))]), year=year,
+                get_plant=lambda _pid: creeps)["plants"][0]["patch"]
+        self.assertEqual([at(y) for y in (1, 2, 3, 9, 0)], [0, 0.5, 1, 1, 1])
+        self.assertEqual(at(9, planted_year=9), 0)
 
     def test_marker_color_wins_over_type_color(self):
         proj = _project([

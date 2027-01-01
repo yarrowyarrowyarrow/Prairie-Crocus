@@ -783,7 +783,7 @@ window.permaSetPlants = function (records) {
     height_m: r.height_m, canopy_m: r.canopy_m,
     plant_type: r.plant_type, foliage_type: r.foliage_type,
     scale_factor: r.scale_factor, spread_factor: r.spread_factor,
-    spread_rate: r.spread_rate,
+    spread_rate: r.spread_rate, patch: r.patch,
     color: r.color, opacity: r.presence_opacity,
     flower_color: r.flower_color, flower_form: r.flower_form,
     bloom_start: r.bloom_start, bloom_end: r.bloom_end,

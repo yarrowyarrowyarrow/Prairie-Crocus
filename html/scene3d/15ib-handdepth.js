@@ -134,16 +134,19 @@ const HAND_CROWD = {
 };
 // For the plants of a scene: a function that says of one of them, standing at
 // `x`, `y` and `h` metres tall, how much of the sky the others keep off it:
-// [at its foot, at its top].
-function handCrowds(all, month) {
+// [at its foot, at its top]. `thick` (15ie-patch.js patchThick) says how much more there is
+// of one that stands as a patch: so much denser it is to its neighbours, and its own shoots
+// stand in one another's shade at the foot. They are all about as tall, and so not at the top.
+function handCrowds(all, month, thick) {
   // Each is found from the square it stands in: 2 m of them for what reaches no further, and for the rest one sheet
   // of squares for each power of two. (Two squares far apart may go by one number: whoever is too far is left out.)
   const C = HAND_CROWD, step = 2, boxes = new Map(), large = new Map(), down = seasonLeavesDown(month), square = (a, b) => a * 4096 + b;
   let nth = 0;
   for (const q of all || []) {
     const h = typeof bodyHeightOf === 'function' ? bodyHeightOf(q) : q.height_m || 0.3, woody = /tree|shrub/.test(q.plant_type || '');
-    const o = { q: q, x: q.x, y: q.y, h: h, r: Math.max(0.05, (q.canopy_m || 0.3) / 2), low: woody && h > 2.5 ? C.bole * h : 0,
-                k: (woody ? C.thick : C.herb) * (woody && h > 2.5 ? C.over : 1) * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
+    const many = thick && !woody ? thick(q) : null, herb = (n) => 1 - (1 - C.herb) ** n;
+    const o = { q: q, x: q.x, y: q.y, h: h, r: Math.max(0.05, (q.canopy_m || 0.3) / 2), low: woody && h > 2.5 ? C.bole * h : 0, self: many ? herb(many.within) : 0,
+                k: (woody ? C.thick : many && many.beside > 1 ? herb(many.beside) : C.herb) * (woody && h > 2.5 ? C.over : 1) * (woody && down && !/evergreen/.test(q.foliage_type || '') ? C.bare : 1) };
     const reach = o.r + C.reach * h, far = reach > step, wide = far ? 2 ** Math.ceil(Math.log2(reach * 1.001)) : step;
     if (far && !large.has(wide)) large.set(wide, new Map());
     const sheet = far ? large.get(wide) : boxes, at = square(Math.floor(q.x / wide), Math.floor(q.y / wide));
@@ -183,7 +186,8 @@ function handCrowds(all, month) {
     let foot = 1, top = 1;
     for (const o of near(x, y)) {
       const dx = o.x - x, dy = o.y - y, far = o.r + C.reach * o.h;
-      if (o.q === p || dx * dx + dy * dy > far * far * 1.0001) continue;
+      if (o.q === p) { if (o.self) foot *= 1 - o.self * (1 - 0.5 * Math.min(1, long(dx, dy) / o.r)); continue; }
+      if (dx * dx + dy * dy > far * far * 1.0001) continue;
       const d = long(dx, dy);
       if (d > far) continue;
       foot *= 1 - keeps(o, d, 0); top *= 1 - keeps(o, d, h);

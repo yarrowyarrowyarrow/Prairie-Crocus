@@ -20,7 +20,9 @@
 // shoulder not at all: he walks round a tree. Every instance of a planting
 // is turned about the planting's own base, found as V4.12's growth finds it
 // (`nearestPlanting`, `pickId`), and its built matrix put back exactly when
-// it stands again.
+// it stands again. A plant that stands as a patch (V5.32, 15ie-patch.js) does not
+// tip over as one plate: each of its shoots leans about its own foot, and by how
+// near he is to that one.
 //
 // **Insects lift.** An insect resting on a plant (bees, butterflies, moths,
 // flies, beetles: the net's own list) within reach of him lifts off, a
@@ -91,16 +93,34 @@ function springStep(s, want, dt) {
   return s;
 }
 
+// What is to lean: the planting `p`, or one body of it, and what it turns about.
+function _brushEntry(p, gx, gy, gz) {
+  return { p: p, sx: { a: 0, v: 0 }, sy: { a: 0, v: 0 }, inst: [], moving: false, ax: 0, ay: 0, gx: gx, gy: gy, gz: gz };
+}
+// Whether he brushes it at all.
+function _brushes(p) { return p.plant_id != null && standing(p) && Number(p.height_m) <= BRUSH.tallest; }
+// One for each body of `mesh`, which is made by hand and says whose each is (`own`): for a shoot of a patch, as if it
+// were a plant of its own. Null for what he does not brush.
+function _brushBodies(mesh, plants) {
+  const { own, shoot } = mesh.userData, a = mesh.instanceMatrix.array;
+  return Array.from(own, (j, i) => {
+    const p = plants[j], q = 16 * i + 12;
+    if (!p || !_brushes(p)) return null;
+    const one = shoot[i] || +p.patch        // (as wide as 15j-byhand.js _hdStand draws it)
+      ? Object.assign(Object.create(p), { x: a[q], y: -a[q + 2], canopy_m: p.canopy_m / (+p.patch ? p.spread_factor || 1 : 1) }) : p;
+    return _brushEntry(one, a[q], a[q + 1], a[q + 2]);
+  });
+}
+
 function _brushIndex() {
   if (_brush) return _brush;
   _brush = { plants: [], meshes: new Map() };
   const sc = typeof lastSceneObj !== 'undefined' ? lastSceneObj : null;
   if (typeof plantsGroup === 'undefined' || !plantsGroup || !sc) return _brush;
-  const byId = new Map(), all = [];
+  const byId = new Map(), all = [], bodies = new Map();
   for (const p of sc.plants || []) {
-    if (p.plant_id == null || !standing(p) || !(Number(p.height_m) <= BRUSH.tallest)) continue;
-    const e = { p: p, sx: { a: 0, v: 0 }, sy: { a: 0, v: 0 }, inst: [], moving: false, ax: 0, ay: 0,
-                gx: p.x, gy: terrainHeightAt(p.x, p.y, lastTerrain), gz: -p.y };
+    if (!_brushes(p)) continue;
+    const e = _brushEntry(p, p.x, terrainHeightAt(p.x, p.y, lastTerrain), -p.y);
     const k = String(p.plant_id);
     if (!byId.has(k)) byId.set(k, []);
     byId.get(k).push(e.p);
@@ -112,7 +132,11 @@ function _brushIndex() {
   plantsGroup.traverse((o) => {
     if (!o.isInstancedMesh || !o.userData.pickId) return;
     let used = false;
-    for (let i = 0; i < o.count; i++) {
+    const own = o.userData.own;
+    if (own) {
+      if (!bodies.has(own)) { bodies.set(own, _brushBodies(o, sc.plants)); for (const e of bodies.get(own)) if (e) all.push(e); }
+      bodies.get(own).forEach((e, i) => { if (e) { e.inst.push({ mesh: o, i: i }); used = true; } });
+    } else for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m);
       v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
       const p = nearestPlanting(byId, o.userData.pickId[i], v.x, -v.z);
@@ -132,7 +156,7 @@ function brushToo(mesh, like) {
   const base = _brush && _brush.meshes.get(like);
   if (!base) return;
   _brush.meshes.set(mesh, base);
-  for (const e of _brush.plants) for (const o of e.inst.filter((q) => q.mesh === like)) e.inst.push({ mesh: mesh, i: o.i });
+  for (const e of _brush.plants) { const o = e.inst.find((q) => q.mesh === like); if (o) e.inst.push({ mesh: mesh, i: o.i }); }
 }
 
 const _bM = new THREE.Matrix4(), _bT = new THREE.Matrix4(), _bR = new THREE.Matrix4();

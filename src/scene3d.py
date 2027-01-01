@@ -164,6 +164,39 @@ def spread_aggressiveness(spread_habit: str) -> float:
     return max(0.0, final - 1.0)
 
 
+#: What climbs or grows in water makes no patch on the ground of a bed, and a
+#: tree or a shrub is not drawn as a colony (the note in ``plant_3d_state``).
+_NO_PATCH = frozenset(("tree", "shrub", "vine", "aquatic"))
+
+
+def patch_share(plant: dict, summers: int) -> float:
+    """How much of its own patch ``plant`` has filled in summer number
+    ``summers`` of its life in the yard (0: fully grown), 0 to 1.
+
+    A strawberry roots wherever a runner touches the ground, a goldenrod comes
+    up again from its own roots, a Blanketflower's seedlings stand beside it,
+    and a ground cover is a mat. The plan counts the whole of such a plant's
+    circle as covered, and the 3D drew the one plant that was put in, in the
+    middle of it (F572, V5.32): a bed of them called 70 % covered looked half
+    bare. This is how far that circle has filled with shoots of the plant's own.
+    It goes with :func:`spread_scale_factor`: none in the first summer, and all
+    in as many more as the plant takes to grow.
+
+    0 for a plant nobody has recorded as spreading and that is no ground cover:
+    it stays the one plant it is (P9). How many shoots a full patch has is the
+    viewer's, which knows how much of the ground its models hide
+    (``html/scene3d/15ie-patch.js``)."""
+    ptype = (plant.get("plant_type") or "").lower()
+    if ptype in _NO_PATCH or woody_growth.is_woody(plant):
+        return 0.0
+    if ptype != "groundcover" and not spread_aggressiveness(
+            plant.get("spread_habit") or ""):
+        return 0.0
+    if summers <= 0:
+        return 1.0
+    return max(0.0, min(1.0, (summers - 1) / years_to_maturity(plant)))
+
+
 # Fallback mature dimensions (metres) when a record lacks them — keeps a 3D
 # scene sane for sparsely-populated rows.
 _DEFAULT_HEIGHT_M = {"tree": 8.0, "shrub": 2.0, "herb": 0.5,
@@ -220,6 +253,9 @@ def plant_3d_state(plant: dict, lat: float, lng: float, year: int, *,
         # viewer can grow a colony continuously over the timeline rather than
         # plateauing with spread_factor at maturity.
         "spread_rate": round(rate, 4),
+        # 0–1 (V5.32): how much of its patch has come up. The viewer draws that
+        # share of the patch's shoots, and none for a plant that makes none.
+        "patch": round(patch_share(plant, year), 4),
         # Growth scales the whole plant (a young tree narrower for its height
         # than an old one, V4.99); spread additionally widens the ground
         # footprint (canopy) as the colony fills in — height is unaffected.

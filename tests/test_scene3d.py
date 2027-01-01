@@ -197,6 +197,45 @@ class TestPlant3DState(unittest.TestCase):
         self.assertGreater(st["canopy_m"], 0)
 
 
+class TestPatchShare(unittest.TestCase):
+    """How much of its own circle a plant that spreads has filled (V5.32,
+    F572): the 3D stands that share of its shoots."""
+
+    def _share(self, year, **more):
+        plant = dict({"plant_type": "wildflower", "years_to_maturity": 3,
+                      "mature_height_meters": 0.3, "mature_canopy_m": 0.45,
+                      "spread_habit": "slow_spreader"}, **more)
+        return plant_3d_state(plant, 0, 0, year)["patch"]
+
+    def test_it_fills_as_the_circle_widens(self):
+        """None in its first summer, all of it when the circle is as wide as it
+        will be, and the same share of the way in every summer between."""
+        for habit, final in (("slow_spreader", 1.3), ("self_seeding", 1.6),
+                             ("aggressive_rhizomatous", 2.0)):
+            for year in range(1, 8):
+                wide = spread_scale_factor(year, habit, 3)
+                self.assertAlmostEqual(self._share(year, spread_habit=habit),
+                                       (wide - 1) / (final - 1), places=3)
+        self.assertEqual([self._share(y) for y in (1, 4, 25)], [0.0, 1.0, 1.0])
+
+    def test_fully_grown_is_all_of_it(self):
+        self.assertEqual(self._share(0), 1.0)
+
+    def test_a_ground_cover_is_a_mat_whatever_is_recorded_of_its_habit(self):
+        for habit in ("", "clumping", None):
+            self.assertEqual(self._share(25, plant_type="groundcover",
+                                         spread_habit=habit), 1.0)
+
+    def test_what_nobody_recorded_as_spreading_stays_one_plant(self):
+        """A crocus stands on bare soil (P9)."""
+        for habit in ("", "clumping", None):
+            self.assertEqual(self._share(25, spread_habit=habit), 0.0)
+
+    def test_nor_what_climbs_grows_in_water_or_is_woody(self):
+        for what in ("tree", "shrub", "vine", "aquatic"):
+            self.assertEqual(self._share(25, plant_type=what), 0.0, what)
+
+
 class TestPlacedPlants3DState(unittest.TestCase):
     _FAKE = {
         1: {"plant_type": "tree", "years_to_maturity": 20, "growth_curve": "steady",

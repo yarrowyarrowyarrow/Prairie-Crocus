@@ -66,8 +66,9 @@ const HAND_PARTS = ['leaf', 'pig', 'fuzz'];
 const handOrder = (part) => 0.1 * HAND_PARTS.indexOf(part);
 const HAND_NEAR = {
   reach: [0, 3.0, 5.0],              // metres from the eye a plant is drawn whole, by Detail
-  tris: [0, 220000, 520000],         // triangles the whole plants may spend together
-  most: 48,                          // of one kind, stage and variant at once
+  tris: [0, 380000, 900000],         // triangles the whole plants may spend together (1.7 times as many since V5.32:
+                                     // a plant that spreads is a patch of them)
+  most: 96,                          // of one kind, stage and variant at once
   keep: 1.15,                        // one already whole stays to this share of the reach
   every: 180,                        // ms between choosing again
   cone: 0.33, beside: 6,             // as NEAR_BLOOMS: in front of the eye counts nearer
@@ -689,9 +690,11 @@ function _hdOwn(master, count, gone0, crowd) {
 // How large a plant is drawn and which way it is turned: [across, tall, turn].
 // A young one is the grown one smaller, flowers and all, never under six
 // tenths; a herb coming up in spring (`rises`) is shorter more than narrower.
+// (`canopy_m` is the circle that one which spreads has filled. It does so with shoots
+// as large as itself, 15ie-patch.js: until V5.32 it grew taller for it.)
 function _hdStand(p, mh, mw, rises) {
   const grown = Math.max(0.6, Math.min(1.25, Math.sqrt(
-    Math.max(0.05, (+p.height_m || mh) / mh) * Math.max(0.05, (+p.canopy_m || mw) / mw))));
+    Math.max(0.05, (+p.height_m || mh) / mh) * Math.max(0.05, (+p.canopy_m || mw) / (+p.patch ? p.spread_factor || 1 : 1) / mw))));
   const up = rises ? seasonUp(p) : 1;
   return [mh * grown * (0.55 + 0.45 * up), mh * grown * up, (indHash(p) % 628) / 100];
 }
@@ -782,12 +785,12 @@ function* handLayerSteps(list, month, year, terrain, all) {
   if (!list || !list.length) return;
   const by = handBuckets(list, month, all, terrain);
   const H = { group: plantsGroup, items: [], buckets: [], shown: new Set(), at: [], last: -1e9 };
-  const crowd = typeof handCrowds === 'function' ? handCrowds(all, month) : null;
+  const crowd = typeof handCrowds === 'function' ? handCrowds(all, month, patchThick) : null;
+  const feet = patchFeet(all), casts = patchCasts(all), nth = new Map(all.map((p, i) => [p, i]));
   for (const b of by.values()) {
     yield;
     const far = handGeometry(b.model, b.stage, b.v, 1, b.mh, b.mw);
-    const places = b.plants.map((p) => spreadPlacements(p, year));
-    const total = places.reduce((s, pl) => s + pl.length, 0);
+    const bodies = patchBodies(b.plants, year, feet), total = bodies.length;
     b.count = total; b.far = {}; b.near = b.ref = b.card = null; b.from = H.items.length;
     b.crowd = crowd && !b.model.afloat ? new THREE.InstancedBufferAttribute(new Float32Array(2 * total), 2) : null;
     for (const part of HAND_PARTS) {
@@ -799,40 +802,40 @@ function* handLayerSteps(list, month, year, terrain, all) {
       b.ref = b.ref || mesh;
     }
     if (!b.ref) continue;
-    const names = new Array(total), ids = new Array(total);
+    const names = new Array(total), ids = new Array(total), own = new Int32Array(total), shoot = new Int8Array(total);
     const rises = !!(b.model.rises && b.model.rises[b.stage]);
-    let idx = 0;
-    b.plants.forEach((p, ii) => {
-      const [sxz, sy, rot0] = _hdStand(p, b.mh, b.mw, rises);
+    const each = b.plants.map((p) => {
       const as = Object.create(p);
       as.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || p.color;
-      const leafCol = bodyColor(as, month);
-      const pigCol = fadeColor(witherColor(_HD_WHITE, p.health), p.opacity);
-      places[ii].forEach((pl, k) => {
-        const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz;
-        const gy = handFoot(p, x, wy, terrain), rotY = rot0 + (k ? pl.dx * 3 : 0);
-        for (const part of HAND_PARTS) {
-          if (b.far[part]) {
-            setInst2(b.far[part], idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rotY,
-                     part === 'leaf' ? leafCol : pigCol);
-          }
-        }
-        if (b.crowd) b.crowd.setXY(idx, ...crowd(p, x, wy, sy * m));
-        const over = _hdHolds(p, sy * m, x, wy, all, terrain);
-        if (over) for (const mesh of Object.values(b.far)) _hdLean(mesh, idx, over);
-        names[idx] = p.common_name || '';
-        ids[idx] = p.plant_id;
-        H.items.push({ b, i: idx, x, y: gy + sy * m * 0.6, z: -wy, leafCol, pigCol });
-        idx++;
-      });
+      return { stand: _hdStand(p, b.mh, b.mw, rises), leafCol: bodyColor(as, month), pigCol: fadeColor(witherColor(_HD_WHITE, p.health), p.opacity),
+               at: nth.has(p) ? nth.get(p) : nth.get(Object.getPrototypeOf(p)) };                    // (one that is laid down is a copy)
     });
+    for (let idx = 0; idx < total; idx++) {
+      if (idx % 400 === 399) yield;
+      const pl = bodies[idx], p = b.plants[pl.nth], { stand: [sxz, sy, rot0], leafCol, pigCol, at } = each[pl.nth];
+      const m = pl.mul, x = p.x + pl.dx, wy = p.y + pl.dz;
+      const gy = handFoot(p, x, wy, terrain);
+      for (const part of HAND_PARTS) {
+        if (b.far[part]) {
+          setInst2(b.far[part], idx, x, gy, -wy, sxz * m, sy * m, sxz * m, rot0 + pl.turn,
+                   part === 'leaf' ? leafCol : pigCol);
+        }
+      }
+      if (b.crowd) b.crowd.setXY(idx, ...crowd(p, x, wy, sy * m));
+      const over = _hdHolds(p, sy * m, x, wy, all, terrain);
+      if (over) for (const mesh of Object.values(b.far)) _hdLean(mesh, idx, over);
+      names[idx] = p.common_name || '';
+      ids[idx] = p.plant_id; own[idx] = at; shoot[idx] = pl.k;
+      H.items.push({ b, i: idx, x, y: gy + sy * m * 0.6, z: -wy, leafCol, pigCol });
+    }
+    const cast = bodies.filter((s) => s.k <= casts).length;
     for (const part of HAND_PARTS) {
       const mesh = b.far[part];
       if (!mesh) continue;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.userData.pick = names;
-      mesh.userData.pickId = ids;
+      Object.assign(mesh.userData, { pick: names, pickId: ids, own, shoot });
+      if (cast < total) castsFirst(mesh, cast);
       plantsGroup.add(mesh);
     }
     H.buckets.push(b);

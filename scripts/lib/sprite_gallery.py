@@ -322,6 +322,15 @@ def _pond_for(p0):
             "properties": {"element_type": "structure", "struct_def": sd}}
 
 
+def _one_each(scene):
+    """``scene`` with one plant where one was put. A specimen is fully grown, when
+    one that spreads has filled its circle with shoots of its own (V5.32,
+    ``src/scene3d.py`` ``patch_share``); a model is looked at one at a time."""
+    for p in scene["plants"]:
+        p["patch"] = 0.0
+    return scene
+
+
 def _scene_for(plant, pid, name, i, when=None):
     """One specimen's scene. ``when`` is July noon unless a caller wants the
     plant in another month (scripts/model_references.py draws each plant in
@@ -334,13 +343,13 @@ def _scene_for(plant, pid, name, i, when=None):
     feat = plant_feature({"plant_id": pid, "common_name": name,
                           "lat": LAT0, "lng": LNG0})
     proj = _fc([_boundary(LAT0, LNG0, 8.0), feat])
-    sc = build_scene(proj, year=0, when=when, get_plant=lambda _id: plant)
+    sc = _one_each(build_scene(proj, year=0, when=when, get_plant=lambda _id: plant))
     p0 = sc["plants"][0] if sc["plants"] else {}
     # A floating or submerged plant is shown on a pond's water (V2.90): on the
     # lawn a pond-lily is a scatter of pads on grass.
     if (p0.get("drawn") or {}).get("body") in ("floating", "submerged"):
         proj = _fc([_boundary(LAT0, LNG0, 8.0), _pond_for(p0), feat])
-        sc = build_scene(proj, year=0, when=when, get_plant=lambda _id: plant)
+        sc = _one_each(build_scene(proj, year=0, when=when, get_plant=lambda _id: plant))
         p0 = next(p for p in sc["plants"] if p.get("plant_id") == pid)
     h = float(p0.get("height_m") or 1.0)
     c = float(p0.get("canopy_m") or 0.5)
@@ -564,8 +573,8 @@ def gallery_scenes(include_species: bool = True) -> dict:
                                     "common_name": example or name,
                                     "lat": lat, "lng": lng}))
         plant_by_id[1000 + i] = plant
-    all_scene = build_scene(_fc(feats), year=0, when=WHEN,
-                            get_plant=lambda pid: plant_by_id.get(pid, {}))
+    all_scene = _one_each(build_scene(_fc(feats), year=0, when=WHEN,
+                                      get_plant=lambda pid: plant_by_id.get(pid, {})))
     out["all"] = {"name": "All sprites (grid)",
                   "desc": "One of every archetype + flower form, on a grid.",
                   "example": "", "group": GROUP_GEOMETRY, "scene": all_scene}

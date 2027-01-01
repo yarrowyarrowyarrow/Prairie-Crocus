@@ -748,39 +748,61 @@ class TheCards(unittest.TestCase):
         """Eight from a walker's height, seven from half way up the sky and one
         from straight above: inside the sheet, none over another, and where the
         shader looks for them. A picture in another's place is a plant that
-        turns into another view of itself as the eye goes round."""
-        views, grid = run_node(_STUBS + _cards_code() + """
-console.log(JSON.stringify([_hdCardViews(256, 0.3), _HD_GRID]));""")
-        wide, high = grid["cols"] * 256, grid["rows"] * 256
-        self.assertEqual(len(views), 16)
-        taken = [(v["x"], v["y"], v["x"] + v["side"], v["y"] + v["side"]) for v in views]
-        self.assertEqual(sum(v["side"] ** 2 for v in views), wide * high, "bare room on the sheet, or an overlap")
-        for n, (x0, y0, x1, y1) in enumerate(taken):
-            self.assertTrue(0 <= x0 and 0 <= y0 and x1 <= wide and y1 <= high, views[n])
-            for a0, b0, a1, b1 in taken[:n]:
-                self.assertTrue(x1 <= a0 or a1 <= x0 or y1 <= b0 or b1 <= y0, views[n])
-        # The shader's own addresses, by its own function: `hdPicture` reads as
-        # JavaScript once `vec4`, `mod` and `floor` are there for it.
-        asked = run_node(_STUBS + _cards_code() + self._SHADER + """
+        turns into another view of itself as the eye goes round. A low plant's
+        sheet is another (``fine``): its pictures from higher up are as large
+        as the rest (V5.32)."""
+        for fine, shares in ((False, {1, 0.5}), (True, {1})):
+            views, grid = run_node(_STUBS + _cards_code() + """
+console.log(JSON.stringify([_hdCardViews(256, 0.3, %s), _HD_GRID]));""" % json.dumps(fine))
+            wide, high = grid["cols"] * 256, grid["fine" if fine else "rows"] * 256
+            self.assertEqual(len(views), 16)
+            self.assertEqual({v["side"] / 256 for v in views}, shares)
+            taken = [(v["x"], v["y"], v["x"] + v["side"], v["y"] + v["side"]) for v in views]
+            self.assertEqual(sum(v["side"] ** 2 for v in views), wide * high, "bare room on the sheet, or an overlap")
+            for n, (x0, y0, x1, y1) in enumerate(taken):
+                self.assertTrue(0 <= x0 and 0 <= y0 and x1 <= wide and y1 <= high, views[n])
+                for a0, b0, a1, b1 in taken[:n]:
+                    self.assertTrue(x1 <= a0 or a1 <= x0 or y1 <= b0 or b1 <= y0, views[n])
+            # The shader's own addresses, by its own function: `hdPicture` reads as
+            # JavaScript once `vec4`, `mod`, `floor` and its uniform are there for
+            # it. A picture of the high ring's says its size less than none.
+            asked = run_node(_STUBS + _cards_code() + self._SHADER % json.dumps(fine) + """
 const vec4 = (...a) => a, mod = (a, b) => a - b * Math.floor(a / b), floor = Math.floor;
 const text = shader.vertexShader.match(/vec4 (hdPicture)\\( float k, float share \\) (\\{[^}]*\\})/);
-const hdPicture = eval('(function (k, share) ' + text[2] + ')');
+const uHdSheet = shader.uniforms.uHdSheet.value, hdPicture = eval('(function (k, share) ' + text[2].replace(/float /g, 'let ') + ')');
 console.log(JSON.stringify([...Array(16).keys()].map((k) => hdPicture(k, 1))));""")
-        for n, (v, (x, y, size, share)) in enumerate(zip(views, asked)):
-            with self.subTest(picture=n):
-                self.assertAlmostEqual(v["x"] / wide, x)
-                self.assertAlmostEqual(v["y"] / high, y)
-                self.assertEqual((v["side"] / 256, share), (size, 1))
-        for ring, ups in ((views[:8], {0.3}), (views[8:15], {views[8]["up"]}), (views[15:], {views[15]["up"]})):
-            self.assertEqual({v["up"] for v in ring}, ups)
-            turn = [v["az"] for v in ring]
-            self.assertEqual(turn, [k * turn[1] if k else 0 for k in range(len(ring))], "evenly round the plant")
+            for n, (v, (x, y, size, share)) in enumerate(zip(views, asked)):
+                with self.subTest(picture=n, fine=fine):
+                    self.assertAlmostEqual(v["x"] / wide, x)
+                    self.assertAlmostEqual(v["y"] / high, y)
+                    self.assertEqual((v["side"] / 256, share), (abs(size), 1))
+                    self.assertEqual(size > 0, n < 8, "the shader reads it with the other ring's place and slope")
+            for ring, ups in ((views[:8], {0.3}), (views[8:15], {views[8]["up"]}), (views[15:], {views[15]["up"]})):
+                self.assertEqual({v["up"] for v in ring}, ups)
+                turn = [v["az"] for v in ring]
+                self.assertEqual(turn, [k * turn[1] if k else 0 for k in range(len(ring))], "evenly round the plant")
+
+    @skip_without_node
+    def test_a_low_plants_high_pictures_are_fine_enough_to_stand_over(self):
+        """Whoever stands over a mat sees it from half way up the sky from three
+        metres and nearer, and the few plants that are drawn whole are spent
+        before that. Half as fine as the rest, its pictures were a blur at
+        one's feet (V5.32). How low is low follows from where a plant goes
+        over to them: for the tallest of the low ones that is under three
+        metres from a standing eye, where the screen shows 2.9 mm a pixel."""
+        low, swap, texel, sizes = run_node(_STUBS + _cards_code() + """
+console.log(JSON.stringify([HAND_CARD.low, HAND_CARD.swap[1], HAND_CARD.texel, [0.15, 0.6, 0.65, 0.9].map((mh) => mh <= HAND_CARD.low)]));""")
+        self.assertEqual(sizes, [True, True, True, False])
+        self.assertLess((1.65 - low / 2) / math.tan(math.radians(swap)), 3.0)
+        self.assertGreater((1.65 - low / 2) / math.tan(math.radians(swap)), 2.0, "these are the ones seen whole from there")
+        self.assertLess(texel, 0.0029)
+        self.assertIn("fine = b.mh <= HAND_CARD.low", _js("15ia-handcards.js"))
 
     #: The card's two shaders as three.js would hand them over to be compiled.
     _SHADER = """
-Object.assign(THREE, { MeshLambertMaterial: class {}, Vector4: class {}, Vector2: class {} });
+Object.assign(THREE, { MeshLambertMaterial: class {}, Vector4: class {}, Vector2: class { constructor(x, y) { this.x = x; this.y = y; } } });
 const flat = Array(HAND_CARD.bends).fill(0);
-const mat = _hdCardMaterial({}, true, { R: 1, top: 1, over: 1, low: 0.2, spans: [[0, 1], [0, 1]], bends: [flat, flat] }, 256);
+const mat = _hdCardMaterial({}, true, { R: 1, top: 1, over: 1, low: 0.2, spans: [[0, 1], [0, 1]], bends: [flat, flat] }, 256, false, %s);
 const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>\\n#include <worldpos_vertex>',
                  fragmentShader: '#include <map_pars_fragment>\\n#include <map_fragment>' };
 mat.onBeforeCompile(shader);

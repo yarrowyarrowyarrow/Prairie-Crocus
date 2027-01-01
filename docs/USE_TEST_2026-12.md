@@ -211,7 +211,8 @@ Smaller, or not mine to change. Each is in the [backlog](BACKLOG.md).
 - **Once the strip over the map is closed there is no plain way to 3D** in the simple app: a link at the foot
   of the Overview. (You decided the View menu keeps it for *Advanced tools*. I would look at that again.)
 - **Strawberries and other mats stay separate tufts in 3D**, so a bed the plan calls 70% covered looks half
-  bare in its fifth summer.
+  bare in its fifth summer. **Since V5.32 they knit**
+  ([plan](plans/V5.32-beds-that-look-full.md)).
 - **Mulch meant wood chips, everywhere.** You asked on the 29th whether gravel is told apart: it was as what a path is
   made of, and nowhere else. **Since V5.22 it is** ([plan](plans/V5.22-gravel-and-what-a-path-costs.md)): a bed says what
   covers it, a rock garden buys gravel, and a gravel path has a price.

@@ -221,6 +221,61 @@ out.rising = all.every((v, i) => !i || v > all[i - 1]);""" % json.dumps({"surfac
 
 
 @skip_without_node
+class WhatReachesFromBedToBed(unittest.TestCase):
+    """A hand's breadth between two heaped beds is soil (``src/scene_seams.py``). It
+    was laid on the level, as the lawn is, and in a yard as large as the example
+    park the ground's own squares are wide enough to go from the one heap to the
+    other: the grass of outside stood through it, up to 8 cm (V5.32, F564)."""
+
+    def _laid(self, gap, terrain):
+        """How far the ground's own mesh stands over what is painted on it, at the least and at the most."""
+        from src import scene_seams
+        way = math.radians(24)            # aslant, as most beds are: the ground's lines run along the sides of one that is not
+        box = lambda x0, y0, x1, y1: [[x * math.cos(way) - y * math.sin(way), x * math.sin(way) + y * math.cos(way)]      # noqa: E731
+                                      for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+        yard = box(-24, -32, 24, 32)
+        rows = [{"kind": "lawn", "ring": yard, "base": True}]
+        beds = [{"kind": "bed", "mound_m": 0.12, "bank_m": 0.42, "ring": box(x, y, x + 22 - gap, y + 20 - gap)}
+                for x in (-22, 0) for y in (-30, -10, 10)]
+        seams = scene_seams.seams(rows + beds, yard)
+        self.assertTrue(seams and all(s["kind"] == "bed" for s in seams))
+        site = "\n".join(re.search(r"^function\*? " + n + r"\(.*?^\}", _text(c), re.S | re.M).group(0)
+                         for n, c in (("siteSteps", "02c-site.js"), ("_surfaceMesh", "02c-site.js"), ("drapedShape", "02c-site.js"),
+                                      ("_groundLines", "02-plants.js"), ("_groundLaid", "02-plants.js")))
+        return _run("""const SITE_ORDER = -10, _SITE_UP = 8, _GROUND_TILE_M = 9, _GROUND_REACH_M = 60; let _streetRun = 0;
+const nothing = () => {}, none = function* () {}, setSiteRises = nothing, setSeedbed = nothing, buried = nothing, buildLines = nothing, surfacesJoined = nothing, kindExtrasSteps = none;
+const siteMat = () => new THREE.MeshBasicMaterial(); groundShadeSteps = none; buildFringe = nothing;
+%s
+const sc = { month: 7, terrain: %s, surfaces: %s }, group = new THREE.Group();
+setSiteShapes(sc); SITE_LINES = { xs: shapedLines(_groundLines(0, -40, 40, 12), 'x'), ys: shapedLines(_groundLines(0, -40, 40, 12), 'y') };
+for (const _ of siteSteps(group, sc));
+const { xs, ys } = SITE_LINES, P = _groundLaid(xs, ys, sc.terrain).attributes.position, w = xs.length, n = ys.length;
+const cell = (all, v) => { let i = 0, j = all.length - 1; while (j - i > 1) { const k = (i + j) >> 1; if (all[k] <= v) i = k; else j = k; } return i; }, h = (i, j) => P.getY((n - 1 - j) * w + i);
+const mesh = (x, y) => { const i = cell(xs, x), j = cell(ys, y), u = (x - xs[i]) / (xs[i + 1] - xs[i]), v = (y - ys[j]) / (ys[j + 1] - ys[j]); return u > v ? h(i, j) + u * (h(i + 1, j) - h(i, j)) + v * (h(i + 1, j + 1) - h(i + 1, j)) : h(i, j) + v * (h(i, j + 1) - h(i, j)) + u * (h(i + 1, j + 1) - h(i, j + 1)); };
+out.laid = group.children.map((m) => {
+  const q = m.geometry.attributes.position, ix = m.geometry.index.array; let low = 1e9, high = -1e9, top = -1e9;
+  for (let i = 0, each = 3 * Math.ceil(ix.length / 12000); i < ix.length; i += each) for (let a = 0; a <= 6; a++) for (let b = 0; a + b <= 6; b++) {
+    const s = a / 6, t = b / 6, at = [0, 1, 2].map((k) => q.getComponent(ix[i], k) * (1 - s - t) + q.getComponent(ix[i + 1], k) * s + q.getComponent(ix[i + 2], k) * t);
+    const over = mesh(at[0], -at[2]) - at[1]; low = Math.min(low, over); high = Math.max(high, over); top = Math.max(top, at[1]);
+  }
+  return { base: m.renderOrder === group.userData.lawn, low, high, top };
+});""" % (site, json.dumps(terrain), json.dumps(rows + seams + beds)))["laid"], len(seams)
+
+    def test_none_of_the_ground_stands_through_it(self):
+        for gap in (0.03, 0.15):
+            for terrain in (None, {}):            # level ground, and ground whose heights were read
+                with self.subTest(gap=gap, terrain=terrain):
+                    (lawn, *soil), seams = self._laid(gap, terrain)
+                    self.assertEqual(len(soil), seams + 6)
+                    for what, of in (("between two beds", soil[:seams]), ("in a bed", soil[seams:])):
+                        self.assertLess(max(o["high"] for o in of), -0.03, "the ground stands through the soil " + what)
+                        self.assertGreater(min(o["low"] for o in of), -0.045, "the soil hangs over the ground " + what)
+                    # The lawn runs on level under all of it, and a swale is painted straight after the lawn.
+                    self.assertLess(lawn["top"], 0.01)
+                    self.assertEqual([o["base"] for o in [lawn] + soil], [True] + [False] * len(soil))
+
+
+@skip_without_node
 class WhatIsLaid(unittest.TestCase):
 
     @classmethod

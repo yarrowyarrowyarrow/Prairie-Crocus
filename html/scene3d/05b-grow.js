@@ -102,7 +102,9 @@ function _shownNow(t) {
 // plants, or -1. It is worked out once (V4.95): a month that is kept comes back with the same things (28k-kept.js).
 const _growOwn = new WeakMap();                                            // mesh -> one number for each of its instances
 const _gP = new THREE.Vector3();
+// What is made by hand says so itself (`own`, V5.32): a shoot of one plant may stand nearer to another of its kind.
 function _plantingsOf(mesh, byId) {
+  if (mesh.userData.own) return mesh.userData.own;
   let own = _growOwn.get(mesh);
   if (own && own.length === mesh.count) return own;
   const a = mesh.instanceMatrix.array, ids = mesh.userData.pickId;

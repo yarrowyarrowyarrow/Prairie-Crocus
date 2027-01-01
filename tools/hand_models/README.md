@@ -151,6 +151,19 @@ A cover, a light and a contrast of 1 are right, and an `apart` and a colour of
 0. **Look at a bed as well**: V4.61's two worst faults (plants that were a pale
 double of themselves, and plants washed out) passed every number.
 
+**`patches.py`** (V5.32) says how many plants a grown patch is, for every kind
+that creeps, runs, seeds itself or is a ground cover: it builds the model, looks
+at it from above and counts how much of its circle it hides. The viewer's table
+(`HAND_PATCH` in `html/scene3d/15ie-patch.js`) is written by it. **Run it with
+`--write` after making or changing a model of a plant that spreads**, or
+`tests/test_patches.py` fails.
+
+```bash
+python tools/hand_models/patches.py                        # every kind, beside the table; a few seconds
+python tools/hand_models/patches.py "Fragaria virginiana"  # one
+python tools/hand_models/patches.py --write                # and write the table
+```
+
 ## A batch by several agents at once (V4.55)
 
 ```bash

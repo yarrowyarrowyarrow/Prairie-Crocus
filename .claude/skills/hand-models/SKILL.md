@@ -468,7 +468,7 @@ Read this before step 3. Each cost a round of pictures at least once.
 `check.py` prints them and `tests/test_hand_models.py` holds them: a light
 plant under 5,200 triangles and lighter than the whole one; a whole one under
 95,000, and over 45,000 it is called heavy (the whole plants near the eye
-share 520,000 at Lifelike). No part more than 0.8 of the plant's width from
+share 900,000 at Lifelike). No part more than 0.8 of the plant's width from
 its middle, none under the ground. The first month of flowering is `bud` or
 `flower`, the last `flower`, `full` or `late`, and a plant that has died back
 is `dry` or `rest`.
@@ -477,7 +477,8 @@ is `dry` or `rest`.
 
 Updates: the chunk or the row; `html/scene3d/chunks.js` (a new chunk goes
 between `15j-byhand.js` and `16-editing.js`, whatever its name); the plant's
-row in `tools/hand_models/shots.json`; `queue.md` by its script; the plan
+row in `tools/hand_models/shots.json`; `queue.md` by its script; for a plant that
+spreads, how many of it a grown patch is (`tools/hand_models/patches.py --write`, V5.32); the plan
 with its sheets (`docs/plans/README.md` has the house style); one line in
 `docs/OWNER_CHECKS.md`; `docs/ID_LEDGER.md`'s F369 row.
 

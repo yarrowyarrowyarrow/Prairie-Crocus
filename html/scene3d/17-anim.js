@@ -132,26 +132,31 @@ const _pullAxis = new THREE.Vector3(1, 0, 0);
 
 // Tilt, lift and shrink — a plant being lifted out by the root ball rather than
 // dissolving. `hit` is scenePick's: the mesh, and which of its instances (`nth`),
-// for many share a plant's id. Falls straight through to `done` when there is
-// nothing to animate, so a miss still performs the edit.
+// for many share a plant's id. One that stands as a patch is one plant, and the
+// whole of it comes out (V5.32, 15ie-patch.js patchOf), whichever shoot was pressed.
+// Falls straight through to `done` when there is nothing to animate, so a miss
+// still performs the edit.
 function animatePull(hit, done) {
   if (!hit || !hit.mesh || hit.nth == null) { if (done) done(); return; }
   const { mesh, nth: instanceId } = hit;
-  mesh.getMatrixAt(instanceId, _pullM);
-  _pullM.decompose(_pullPos, _pullQuat, _pullScale);
-  const baseY = _pullPos.y;
-  const sx = _pullScale.x, sy = _pullScale.y, sz = _pullScale.z;
+  const all = (typeof patchOf === 'function' && patchOf(mesh, instanceId)) || [{ mesh: mesh, i: instanceId }];
+  for (const b of all) {
+    b.mesh.getMatrixAt(b.i, _pullM);
+    _pullM.decompose(b.at = new THREE.Vector3(), b.turn = new THREE.Quaternion(), b.size = new THREE.Vector3());
+  }
 
   addTween(ANIM_PULL_MS, (k) => {
     const e = _outCubic(k);
     const s = Math.max(0.001, 1 - e);
     _pullTilt.setFromAxisAngle(_pullAxis, e * 0.6);       // lean over
-    _pullM.compose(
-      _pullPos.setY(baseY + e * 0.35),                     // lifted clear
-      _pullQuat.clone().multiply(_pullTilt),
-      _pullScale.set(sx * s, sy * s, sz * s));
-    mesh.setMatrixAt(instanceId, _pullM);
-    mesh.instanceMatrix.needsUpdate = true;
+    for (const b of all) {
+      _pullM.compose(
+        _pullPos.copy(b.at).setY(b.at.y + e * 0.35),        // lifted clear
+        _pullQuat.copy(b.turn).multiply(_pullTilt),
+        _pullScale.copy(b.size).multiplyScalar(s));
+      b.mesh.setMatrixAt(b.i, _pullM);
+      b.mesh.instanceMatrix.needsUpdate = true;
+    }
   }, done);
 }
 

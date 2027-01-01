@@ -172,6 +172,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/15ic-photograph.js',
   // V4.86 (F396): a made plant's geometry, worked out here or by a thread.
   'scene3d/15id-handgeo.js',
+  // V5.32 (F572): one that spreads stands as a patch. Called by 15j-byhand.js at build.
+  'scene3d/15ie-patch.js',
   'scene3d/15j-byhand.js',
   'scene3d/15k-crocus.js',
   'scene3d/15l-bergamot.js',

@@ -1015,6 +1015,32 @@ Every insect has the body, the colours and the length of its own genus since V5.
   - Wrong if: white dashes lie along the stem, as they did until V5.30. Tall Cinquefoil, Three Flowered Avens and Wild Strawberry still have them (F570).
   - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md)
 
+### Fuller beds (V5.32)
+
+A plant that creeps, runs or seeds itself stands as a patch of itself since V5.32. Compare with
+[the front bed before and now](plans/V5.32/before-and-now.jpg), drawn without a graphics card.
+
+- [ ] **Example yard → 3D window → 🚶 Walk → along the front walk to the strawberries at the edge of the front bed → stand still and look down at them → then ⚙ → Year to 1, 2, 3 and back to 5.**
+  - Should see: in the fifth summer one green mat with soil showing here and there. In the first, each strawberry by itself on bare soil; more of them round it in the second; the mat from the third on.
+  - Wrong if: they are still separate tufts in the fifth summer, the bed is full in the first, a plant jumps or swells as you step nearer, or the mat looks stamped from one plant.
+  - From: [V5.32](plans/V5.32-beds-that-look-full.md) (F572)
+- [ ] **The same yard, fifth summer, ⚙ → Detail: Lifelike → 🚶 Walk → into the Blanketflowers → Ctrl+Shift+F → walk about among them for half a minute and read the frames a second, standing and walking.**
+  - Should see: close to what you had there before V5.32. There are three times as many plants in the picture, in no more drawings; about every five seconds their shadows are drawn again, which takes twice as long as it did.
+  - Wrong if: it falls under 30 where it did not before, or the picture catches every few seconds. Write both numbers: the shadows are the first thing to make cheaper.
+  - From: [V5.32](plans/V5.32-beds-that-look-full.md) (F572)
+- [ ] **Example yard → 3D window → 🚶 Walk → ✖ Remove → rest the pointer on a strawberry at the edge of its patch, then press it → main window, Edit → Undo.**
+  - Should see: the name of the strawberry wherever in the patch the pointer is; the whole patch lifted out at once, and its neighbours closing in a little; the Undo bringing it back.
+  - Wrong if: one shoot goes and the rest stay, a neighbour goes instead, or a press on a shoot does nothing.
+  - From: [V5.32](plans/V5.32-beds-that-look-full.md) (F572)
+- [ ] **Example park → 3D window → 🚶 Walk → look down at the soil where two beds meet; the same in the second example park.**
+  - Should see: soil that runs on from one bed into the next.
+  - Wrong if: a thin pale green line runs between them, in pieces, as it did until V5.32.
+  - From: [V5.32](plans/V5.32-beds-that-look-full.md#the-crack-between-two-beds-f564) (F564)
+- [ ] **Start screen → Learn → Walk a wild landscape → Mixedgrass Prairie → walk to the tall goldenrod at the back of the middle, and to the grey-blue wheatgrass beside it.**
+  - Should see: clumps that are highest in their middle and lower at their edge, as a clump is that has spread from one plant.
+  - Wrong if: one stands like a piece of hedge, all of one height, or looks planted.
+  - From: [V5.32](plans/V5.32-beds-that-look-full.md) (F572)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**

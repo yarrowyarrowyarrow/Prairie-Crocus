@@ -133,7 +133,8 @@ drawn whole, through its year, by that chunk and by none of the general layers. 
 by where the eye is:**
 
 - **whole**, within `HAND_NEAR.reach` (5 m at Lifelike, 3 m at the default Detail) and a budget of
-  triangles: the model's full geometry, in pools that copy the light mesh's matrix each frame.
+  triangles (`HAND_NEAR.tris`, 1.7 times as many since V5.32): the model's full geometry, in pools that copy the
+  light mesh's matrix each frame.
   The threads work it out before the eye is there (V4.90, `28m-near.js`); until it has come
   the plant stays its card;
 - **as a card beyond that** (V4.54, remade in V4.61, `15ia-handcards.js`): the whole model photographed
@@ -145,7 +146,13 @@ by where the eye is:**
   the next in a quarter of a second. A model's chunk holds two things for its card, each only where it is
   so: `card: { texel: 0.0025 }` where its blades are a millimetre or two wide (every plant gets 2.8 mm a
   texel), and `card: { each: true }` where its variants are its sexes, so each has pictures of its own.
+  A plant up to 65 cm tall is looked down on by whoever stands beside it, so its pictures from above are as large
+  as those from the side (`HAND_CARD.low`, V5.32); a taller one's are half as large.
   `tools/hand_models/far.py` measures a far picture beside the whole plant;
+- **as a patch of itself, where it spreads** (V5.32, F572, `15ie-patch.js`): a plant that creeps, runs or seeds
+  itself, or is a ground cover, fills its own circle with shoots as its summers go by (`patch`, `src/scene3d.py`).
+  How many a full patch is comes from how much ground the model hides, and `tools/hand_models/patches.py --write`
+  writes it after the model. A shoot is the plant's own in everything: what is pressed, pulled, grown and leant;
 - **a woody plant is not made whole** (V4.57): it keeps its body (`03d-woody.js`, `03e-crowns.js`) and
   its species' model in `WOODY_MODELS` gives it parts made with the same kit, set on the crown's own twig
   ends by `22k-woodyparts.js` (the body now keeps each end *with where its twig starts*:

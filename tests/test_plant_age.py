@@ -125,6 +125,7 @@ class TestItActuallyGrows(unittest.TestCase):
         young = _state(spreader, 20, planted_year=20)
         old = _state(spreader, 20)
         self.assertLess(young["spread_factor"], old["spread_factor"])
+        self.assertEqual((young["patch"], old["patch"]), (0.0, 1.0))
 
 
 class TestWhichSummerIsItsFirst(unittest.TestCase):

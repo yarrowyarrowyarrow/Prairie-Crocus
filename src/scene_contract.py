@@ -47,7 +47,7 @@ Scene schema (``SCENE_VERSION`` = 1)::
       "boundary": [[x, y], ...] | None,              # property outline
       "plants": [{plant_id, x, y, height_m, canopy_m, plant_type,
                   foliage_type, scale_factor, spread_factor, spread_rate,
-                  growth_curve, color, opacity, health, health_state,
+                  patch, growth_curve, color, opacity, health, health_state,
                   common_name, bark_color, fall_color, leaf_size_cm,
                   leaf_shape, leaf_arrangement, growth_form,
                   existing?, recruit?, drawn?, gone?, season?}, ...],
@@ -109,6 +109,11 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        # spread_factor: ≥1.0 colony widening
                                        # spread_rate: 0–1 aggressiveness (3D
                                        #   continuous year-by-year spread)
+                                       # patch (V5.32): 0–1, how much of the
+                                       #   circle that one which creeps, runs,
+                                       #   seeds itself or is a ground cover
+                                       #   fills has filled with its own shoots;
+                                       #   0 or absent: it stands as one plant
       "buildings": [{ring, height_m, kind, roof?, windows?, own?, paint?}],
                                        # kind: "building" | "canopy"
                                        # roof, on a building: {"form": "gable" |
@@ -517,6 +522,7 @@ def build_scene(project: dict, *, year: int = 0,
             "scale_factor": st["scale_factor"],
             "spread_factor": st["spread_factor"],
             "spread_rate": st["spread_rate"],
+            "patch": st["patch"],
             "growth_curve": plant.get("growth_curve") or "steady",
             "color": _foliage_color(plant),
             "flower_color": plant.get("flower_color") or "",
@@ -665,7 +671,7 @@ def build_scene(project: dict, *, year: int = 0,
             d.update({"height_m": height, "canopy_m": canopy,
                       "mature_height_m": height, "mature_canopy_m": canopy,
                       "plant_type": "tree", "scale_factor": 1.0,
-                      "spread_factor": 1.0, "spread_rate": 0.0,
+                      "spread_factor": 1.0, "spread_rate": 0.0, "patch": 0.0,
                       "flower_form": "none", "existing": True,
                       "drawn_as": how})
             return d
@@ -687,7 +693,7 @@ def build_scene(project: dict, *, year: int = 0,
             "foliage_type": fol or "unknown",
             # Existing trees are mature with no modelled colony spread.
             "scale_factor": 1.0, "spread_factor": 1.0, "spread_rate": 0.0,
-            "growth_curve": "steady",
+            "patch": 0.0, "growth_curve": "steady",
             # A plain crown in a neutral colour where nobody has said its kind.
             **existing_trees.plain_look(fol, x, y, height, canopy),
             "flower_color": "", "flower_form": "none",

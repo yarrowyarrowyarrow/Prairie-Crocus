@@ -438,8 +438,12 @@ function* siteSteps(group, sc) {
         roughness: 1, side: s.lift_m > 0 ? THREE.DoubleSide : THREE.FrontSide }, s.lift_m > 0 ? {} : _sitePulled()));
       mat.userData.look = 'custom';
     }
-    const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : s.base);
-    if (s.base && mesh) group.userData.lawn = mesh.renderOrder;                     // (a swale in it is painted next, 02n-lie.js)
+    // The yard's own lawn runs on level over what was heaped and dug in it. What reaches from one bed to the next
+    // (src/scene_seams.py) lies on the ground as they do: on the level between two heaps, the grass of outside the yard
+    // stood through it, a pale patch with a hard edge (V5.32, F564).
+    const lawn = s.base && s.kind === 'lawn';
+    const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + s.kind, s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : lawn);
+    if (lawn && mesh) group.userData.lawn = mesh.renderOrder;                       // (a swale in it is painted next, 02n-lie.js)
     if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
     yield;
   }
