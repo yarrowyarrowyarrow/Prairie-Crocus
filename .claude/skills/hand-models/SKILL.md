@@ -282,9 +282,11 @@ Read this before step 3. Each cost a round of pictures at least once.
   there is thin in the model. And it is the shadow: a flat ribbon for a head one can see
   through is a black bar on the ground (`check.py` names it, V4.88). A few threads for such a
   head, a thin tube for a dense one.
-- **A tuft that never bends.** Until V4.88 the grass kit took a blade's own foot, 4 mm up, for a blade
-  that touches the ground, and cut its `arch` to an eighth. A new row says `hang: true` in its `blade`; the
-  eight grasses of `15zb-grasses.js` were tuned without it and the owner has seen them so. Look at a tuft with
+- **A tuft that never bends, and one with a hole in it.** Until V4.88 the grass kit took a blade's own foot,
+  4 mm up, for a blade that touches the ground, and cut its `arch` to a tenth; the switch that let a row out of
+  it (`hang: true`) went in V5.34, when the last eight were mended. A tuft that bends sinks, and has a V of
+  nothing in its middle: longer blades that lean less (`len`, `most`, `lean`) bring back its height, `mix` sends
+  the blades of the middle every way, and `slump` says how much more the lowest hang. Look at a tuft with
   `side.py` before any picture: grass hangs.
 - **Black and white dots.** Anything thinner than a pixel (an awn, a hair, the pale edge of a
   scale) breaks up from two metres on if it has two colours across it. One colour, and little

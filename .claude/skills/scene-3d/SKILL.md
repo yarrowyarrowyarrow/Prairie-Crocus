@@ -217,6 +217,11 @@ the one place the viewer reads it. The rules for anything you add:
   directly (that is the fallback for a plant with no `season`: an evergreen,
   an older scene). A new `look` needs a row in `scene_season.LOOKS` and in the
   chunk's `SEASON_LOOK`; a test holds them equal.
+- **A plant has a green and a size of its own** (V5.34, F266; `ownLook` in the same chunk, by
+  where it stands). `bodyColor` has it in it. What a plant wears that is no leaf goes through
+  `ownTone(p, colour)`, so that all of it is one tone near by and from afar, and **a picture of a
+  kind is taken in `kindColor`**: in one plant's own colour there would be a picture to a plant.
+  `tests/test_own_look.py` holds how far a plant may differ, and that no chunk goes round it.
 - **A plant's `height_m` is never changed by the season.** A herb coming up
   carries `season.up`, and `bodyHeightOf(p)` is `fullBodyHeightOf(p)` times
   it. Anything that sits on a plant (a bloom, a berry, a perching animal)

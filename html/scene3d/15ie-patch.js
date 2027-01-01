@@ -46,7 +46,7 @@ const HAND_PATCH = {
     'achillea borealis': 12, 'agastache foeniculum': 4, 'anemonastrum canadense': 10, 'antennaria microphylla': 3,
     'antennaria neglecta': 5, 'antennaria parvifolia': 5, 'antennaria rosea': 3, 'apocynum androsaemifolium': 12,
     'aralia nudicaulis': 4, 'arctostaphylos uva-ursi': 9, 'artemisia frigida': 4, 'artemisia ludoviciana': 12,
-    'asclepias ovalifolia': 12, 'astragalus canadensis': 2, 'calamagrostis canadensis': 12, 'carex sprengelii': 5,
+    'asclepias ovalifolia': 12, 'astragalus canadensis': 2, 'calamagrostis canadensis': 11, 'carex sprengelii': 5,
     'chamaenerion angustifolium': 9, 'cornus canadensis': 2, 'dryas drummondii': 2, 'dryas hookeriana': 2,
     'equisetum arvense': 12, 'equisetum hyemale': 12, 'equisetum variegatum': 12, 'eurybia sibirica': 4,
     'euthamia graminifolia': 12, 'eutrochium maculatum': 6, 'fragaria vesca': 11, 'fragaria virginiana': 11,

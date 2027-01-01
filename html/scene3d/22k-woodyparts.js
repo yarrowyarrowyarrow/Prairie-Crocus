@@ -680,7 +680,7 @@ function _wpSheetColour(p, month, bare) {
   if (bare) return new THREE.Color(p.bark_color || '#6b5236');
   const tint = Object.create(p);
   tint.health = 1; tint.opacity = 1;
-  return bodyColor(tint, month);
+  return kindColor(tint, month);
 }
 // Every picture the parts of `p` may be drawn with this month, as partPicture is asked for them
 // (28g-ahead.js, for a scene that is not built yet): [[model, part, stage, v, colour, surface, kind]].
@@ -732,7 +732,7 @@ function* woodyPartsSteps(plants, month, year, terrain) {
     if (!F || !F.n) continue;
     const surf = leafSurfaceFor(p), sheetCol = _wpSheetColour(p, month, F.bare);
     const leafCol = F.bare ? fadeToward(p.bark_color || '#6b5236', p.opacity) : bodyColor(p, month);
-    const pigCol = fadeColor(witherColor(T.white, p.health), p.opacity);
+    const plain = fadeColor(witherColor(T.white, p.health), p.opacity), pigCol = F.bare ? plain : ownTone(p, plain);      // (bark is not green: 01d-season.js)
     const larger = F.bare ? 1 : 1 + (F.gain - 1) * WOODY_PARTS.size, rnd = mulberry32(hashPid(p.plant_id) + 7129), tw = F.bare ? null : F.twig;
     const twig = tw && { r: tw.r * F.gain * F.scale, col: fadeColor(witherColor(new THREE.Color(tw.col).lerp(new THREE.Color(tw.old || tw.col), 0.5), p.health), p.opacity) };
     const from = S.n, kind = woodyKindOf(p), at = F.at;                      // one kind a plant, by where it stands

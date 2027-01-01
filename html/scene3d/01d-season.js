@@ -105,11 +105,26 @@ function seasonColor(p, month) {
   if (!look) return seasonalColor(p.color, p.foliage_type, month, p.fall_color);
   return look(new THREE.Color(p.color || '#66bb6a'), s, p);
 }
-// A plant body's colour: the season, then decline (witherColor, fadeColor).
-// Every body layer asks this one function.
-function bodyColor(p, month) {
-  return fadeColor(witherColor(seasonColor(p, month), p.health), p.opacity);
+// What is a plant's own beside the rest of its kind (V5.34, F266): how tall, how wide, how light a green and how yellow a one,
+// each a number that its kind's is multiplied by. By where it stands, as the way it is turned is (04-quality.js indHash), so it
+// is the same in every month and every year, whatever is planted next to it. The size is never more than a twentieth off what
+// is recorded: a card says "90 cm tall", and so it is. At Stylised, which is a diagram, a kind is one green.
+const OWN_LOOK = { size: 0.05, light: 0.16, warm: 0.08 };
+function ownLook(p) {
+  const rnd = mulberry32(indHash(p)), near = (far) => 1 + far * (2 * rnd() - 1);
+  return { tall: near(OWN_LOOK.size), wide: near(OWN_LOOK.size), light: near(OWN_LOOK.light), warm: near(OWN_LOOK.warm) };
 }
+// `col` as this plant has it. All of a plant made by hand is multiplied alike, its flowers with its leaves: for from a distance
+// it is a picture of its kind, which has one colour to be multiplied by (15ia-handcards.js), and may not change as one comes near.
+function ownTone(p, col) {
+  if (STYLISED) return col;
+  const { light, warm } = ownLook(p);
+  return col.setRGB(col.r * light * warm, col.g * light, col.b * light / warm);
+}
+// A plant body's colour: the season, then decline (witherColor, fadeColor), then its own. Every body layer asks this one
+// function; the pictures of a kind are taken in `kindColor`, which is nobody's.
+function kindColor(p, month) { return fadeColor(witherColor(seasonColor(p, month), p.health), p.opacity); }
+function bodyColor(p, month) { return ownTone(p, kindColor(p, month)); }
 // A grass holds its seed head on its dry stems right through the winter
 // (05-flowers.js gates a head by month, which stopped it at December).
 function holdsSeedHead(p) {

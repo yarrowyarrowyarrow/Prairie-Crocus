@@ -1066,6 +1066,23 @@ Three of them before and now, drawn without a graphics card: [the picture](plans
   - Wrong if: stems stand up through the air to the leaves over them, or the first lies on the ground as well.
   - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F575)
 
+### Grass that bends, and plants that differ (V5.34)
+
+Before and now, drawn without a graphics card: [the picture](plans/V5.34/before-and-now.jpg).
+
+- [ ] **Placement → Plants → place a Rocky Mountain Fescue, a Blue Grama Grass, a Purple Oat Grass and a Rough Fescue two steps apart → 3D window → Season: June, then July → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each and look at it from the side.**
+  - Should see: a full tuft. Its blades rise and hang over at their ends, the lowest nearly to the ground, and its middle is as thick as its sides. The stems stand up through it with the heads where they were.
+  - Wrong if: the blades are straight spokes, the tuft has a hole or a V of nothing in its middle, it lies flat, or its fine blades flicker as you walk. Say also if one hangs more or less than the plant you know.
+  - From: [V5.34](plans/V5.34-grass-that-bends.md) (F369)
+- [ ] **Example yard → 3D window → look at the front bed from the street → 🚶 Walk → walk up to the Blanketflowers, then to the strawberries.**
+  - Should see: neighbours of one kind that differ a little, one a little taller, one of a slightly yellower or darker green, its flowers with it. The bed as a whole is as green as it was.
+  - Wrong if: you cannot tell that they differ (say so: one line says how much), the bed looks patchy, a plant looks ill beside its neighbours, or one of them looks like another kind.
+  - From: [V5.34](plans/V5.34-grass-that-bends.md) (F266)
+- [ ] **The same bed → note one plant that is lighter than its neighbours → walk away from it to the street and back → Season: June, July, August → Year: 4, 5, 6.**
+  - Should see: it stays the lighter one throughout.
+  - Wrong if: its colour changes as you come near, or another plant is the light one in another month or year.
+  - From: [V5.34](plans/V5.34-grass-that-bends.md) (F266)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
@@ -1174,6 +1191,7 @@ plant yourself only where a line asks for a bed, a pond or a slope.
   - From: [V4.54](plans/V4.54-the-made-plants-from-a-distance.md)
 - [ ] **Place a Canada Wild Rye, a Purple Oat Grass, a Rocky Mountain Fescue, a Blue Grama, a Sprengel's Sedge, a Wild Blue Flax and a Prairie Sagewort a metre apart → View → 3D Preview → ⚙ → Detail: Lifelike → 🚶 Walk → walk up to each → Season: May, June, July, September, January.**
   - Should see: each plant as on its sheet in `docs/plans/V4.55/`. The wild rye a leafy clump with bristly spikes nodding among its upper leaves; the oat grass a low dark tuft with thread stems hanging a few purple, green and white spikelets; the fescue a grey-green dome with its small heads just clear of the blades; the grama's purple combs held out like flags, cream threads hanging under them in July; the sedge's stems arching over, loose spikes hanging from them; the flax a sheaf of wiry leafy stems with a dozen or so round-petalled blue flowers, buds above and round seed cases below; the sagewort a silver mat with spires of small grey heads, each with a yellow middle. In January the grasses and sedges stand straw-coloured in the snow.
+  - Since V5.34 the blades of the wild rye, the oat grass, the fescue and the grama hang over at their ends, which those sheets do not show: *Grass that bends, and plants that differ*, above.
   - Wrong if: a head is a solid lozenge or a wire with specks; the fescue's or the grama's heads stand far above the leaves; the flax is a blue dome; the sagewort is stems with no mat under them; any of the seven is drawn twice (the old tuft showing through); or a thread-thin stem (the oat grass's, a rush's) shows as a row of dashes close to (it does in the pictures made here, and nobody here can tell whether that is the software drawing).
   - From: [V4.55](plans/V4.55-three-families-by-several-hands.md)
 - [ ] **With those seven still placed → ⚙ → Detail: Balanced (the default) → 🚶 Walk → stand three to four metres from the fescue and the grama and look at them; then step back to eight metres.**

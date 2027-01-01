@@ -113,11 +113,12 @@
   // how wide (m; at its foot 0.55 of that, or V4.88 the share `heel` says), how
   // far the outer ones lean, how far they arch, rows and columns, how much
   // wider on the light plant, and V4.88 `wind`: how far they all lean one way,
-  // as a tuft in the open does, and `hang`: they arch as far as `arch` says (without
-  // it a blade that starts at the ground is taken to have met it, and keeps an eighth
-  // of its bend; the eight kinds of this chunk were tuned that way and are left so),
+  // as a tuft in the open does,
   // and `gone`: the share of them that are straw (`col.straw`) by the time the heads
-  // are ripe, more of the low ones. In the pig part: the season turns the leaf part. `stem`: the leaves up each
+  // are ripe, more of the low ones. In the pig part: the season turns the leaf part. And
+  // V5.34 `mix`: how far (radians) the blades of the middle go any way and not outward,
+  // or a tuft that hangs has a V of nothing in it; and `slump`: how much further one of
+  // last year's hangs in winter (1.5 where it does not say). `stem`: the leaves up each
   // culm (how many, how far up, how long; how far `out` from it they stand and
   // how `uneven` their places are; V4.88: `sheath`, the share of the culm each
   // is wrapped round below its blade, `wrap` and `knee` how much thicker than
@@ -133,49 +134,49 @@
   const KINDS = {
     'elymus canadensis': {
       green: '#66796a', head: 'rye', foot: 0.2, spread: 0.5, tall: [0.55, 0.45], culms: [26, 23, 7], thick: 0.0019,
-      blade: { n: 64, far: 26, len: 0.34, most: 0.3, wid: 0.011, lean: 0.8, arch: 1.3, cols: 2, fat: 1.5 },
+      blade: { n: 64, far: 26, len: 0.34, most: 0.3, wid: 0.011, mix: 5, lean: 0.6, arch: 1.3, cols: 2, fat: 1.5 },
       stem: { n: 6, to: 0.78, len: 0.27 }, shoots: 8, thatch: 18, spike: 0.155, over: 0.3, fling: 0.75, awn: 0.032, awns: 4,
       col: { culm: '#93a47a', h0: '#8fb088', h1: '#b4cc9c', awn: '#a3bb8c', seed: '#cdbf95', dry: '#bdb8aa', anther: '#e8dc98' } },
     'schizachne purpurascens': {
       green: '#4f7a3e', head: 'oat', foot: 0.13, spread: 0.4, tall: [0.6, 0.4], culms: [16, 14, 6], thick: 0.0009,
-      blade: { n: 150, far: 44, len: 0.31, most: 0.36, wid: 0.003, lean: 0.55, arch: 0.6, fat: 2.5 },
+      blade: { n: 150, far: 44, len: 0.31, most: 0.36, wid: 0.003, mix: 5, slump: 1.2, lean: 0.45, arch: 0.55, fat: 2.5 },
       thatch: 24, spike: 0.09, over: 0.25, fling: 1.0, grains: [5, 4],
       grain: { len: 0.02, wid: 0.004, n: 4, glume: 0.42, lem: 0.55, fan: 0.14, awn: 0.013, keel: 0.5, cap: 0.4 },
       col: { culm: '#8fa66a', h0: '#6d2b4a', h1: '#6f9d48', h2: '#eef0df', seed: '#d9cfae', dry: '#ddd6c2', anther: '#e9dc8c' } },
     'festuca saximontana': {
       green: '#788c78', head: 'narrow', evergreen: true, foot: 0.15, spread: 0.46, tall: [0.6, 0.4], culms: [46, 40, 9], thick: 0.00045,
-      blade: { n: 420, far: 64, len: 0.22, most: 0.75, wid: 0.0014, lean: 1.0, arch: 0.5, rows: 4, fat: 4 },
+      blade: { n: 420, far: 64, len: 0.22, most: 0.78, wid: 0.0014, mix: 5, lean: 0.85, arch: 0.5, rows: 4, fat: 4 },
       thatch: 40, spike: 0.038, over: 1, fling: 0.4, grains: [11, 6], gape: 0.45,
       grain: { len: 0.0062, wid: 0.0017, n: 4, glume: 0.5, lem: 0.56, fan: 0.28, awn: 0.0016 },
       col: { culm: '#93a27e', h0: '#7d6a80', h1: '#98a384', h2: '#b9b29c', seed: '#c9aa6a', dry: '#cdb98c', anther: '#e6d98a' } },
     'bouteloua gracilis': {
       green: '#7f946c', head: 'comb', foot: 0.2, spread: 0.5, tall: [0.62, 0.38], culms: [30, 26, 8], thick: 0.0005,
-      blade: { n: 230, far: 56, len: 0.17, most: 0.6, wid: 0.0018, lean: 1.1, arch: 1.2, curl: 4, rows: 5, fat: 3 },
+      blade: { n: 230, far: 56, len: 0.2, most: 0.7, wid: 0.0018, mix: 5, slump: 1.2, lean: 0.8, arch: 1.2, curl: 4, rows: 5, fat: 3 },
       thatch: 24, spike: 0.034, over: 0.3, fling: 1.1, tooth: 0.0062, anthers: 14,
       col: { culm: '#9aa878', h0: '#74485f', h1: '#c2ac9f', h2: '#e8e6c6', seed: '#cbb88a', dry: '#c9b993', anther: '#ebe6a2' } },
     'festuca hallii': {
       green: '#7c8f74', head: 'narrow', foot: 0.16, spread: 0.42, tall: [0.7, 0.3], culms: [24, 21, 7], thick: 0.0007,
-      blade: { n: 280, far: 60, len: 0.32, most: 0.56, wid: 0.0014, lean: 0.55, arch: 0.6, rows: 5, fat: 3.5 },
+      blade: { n: 280, far: 60, len: 0.36, most: 0.62, wid: 0.0014, mix: 5, slump: 1.1, lean: 0.45, arch: 0.7, rows: 5, fat: 3.5 },
       thatch: 50, spike: 0.09, over: 1, fling: 0.5, grains: [8, 5], gape: 0.3, nod: 0.3,
       grain: { len: 0.0098, wid: 0.0034, n: 3, glume: 0.85, lem: 0.68, fan: 0.2, awn: 0, keel: 0.3 },
       col: { culm: '#97a57e', h0: '#c0c5a4', h1: '#9aab7c', h2: '#a58a98', seed: '#d6cdb0', dry: '#d9d3c0', anther: '#e6d98a' } },
     'calamagrostis canadensis': {
       green: '#6c9a48', head: 'plume', foot: 0.26, spread: 0.36, tall: [0.74, 0.26], culms: [30, 26, 8], thick: 0.0015,
-      blade: { n: 150, far: 46, len: 0.42, most: 0.3, wid: 0.006, lean: 0.8, arch: 1.0, rows: 5, fat: 1.6 },
+      blade: { n: 150, far: 46, len: 0.6, most: 0.42, wid: 0.006, mix: 5, lean: 0.5, arch: 1.2, rows: 5, fat: 1.6 },
       stem: { n: 5, to: 0.7, len: 0.3 }, shoots: 22, thatch: 20, spike: 0.17, over: 1, fling: 0.4,
       nodes: 9, whorl: [3, 2], reach: 0.36, out: 0.85, droop: 0.12, shut: 1.3, per: 500, bare: 0.25, nod: 0.06,
       grain: { len: 0.0052, wid: 0.0017 },
       col: { culm: '#93a862', h0: '#8a6878', h1: '#a59684', h2: '#b5ae8c', seed: '#c9ae78', dry: '#cdb98f', anther: '#e2d58a' } },
     'glyceria grandis': {
       green: '#668a2c', head: 'plume', foot: 0.2, spread: 0.3, tall: [0.8, 0.2], culms: [10, 9, 5], thick: 0.0038,
-      blade: { n: 36, far: 18, len: 0.4, most: 0.24, wid: 0.012, lean: 0.8, arch: 1.2, cols: 2, fat: 1.3 },
+      blade: { n: 36, far: 18, len: 0.4, most: 0.24, wid: 0.012, mix: 5, lean: 0.6, arch: 1.2, cols: 2, fat: 1.3 },
       stem: { n: 8, to: 0.82, len: 0.36 }, shoots: 9, thatch: 8, spike: 0.3, over: 1, fling: 0.55,
       nodes: 10, whorl: [3, 3], reach: 0.5, out: 1.15, droop: 1.0, shut: 0.5, per: 225, bare: 0.3, twigs: 3, nod: 0.15,
       grain: { len: 0.0062, wid: 0.0023 },
       col: { culm: '#9db85e', h0: '#7c554d', h1: '#6a4a5c', h2: '#a3a070', seed: '#a88a68', dry: '#bfa98a', anther: '#e6da90' } },
     'elymus trachycaulus': {
       green: '#7a9759', head: 'braid', foot: 0.2, spread: 0.5, tall: [0.6, 0.4], culms: [40, 36, 9], thick: 0.0013,
-      blade: { n: 48, far: 24, len: 0.27, most: 0.34, wid: 0.006, lean: 0.7, arch: 0.25, cols: 2, fat: 1.7 },
+      blade: { n: 48, far: 24, len: 0.27, most: 0.34, wid: 0.006, mix: 5, slump: 1.2, lean: 0.7, arch: 0.3, cols: 2, fat: 1.7 },
       stem: { n: 3, to: 0.5, len: 0.24, out: 0.68, uneven: 0.16 }, shoots: 9, thatch: 40, shed: 0.55, spike: 0.135, over: 1, fling: 0.25, joint: 0.0058, stays: 0.65,
       col: { culm: '#8aa468', low: '#a08a72', h0: '#7f9a54', h1: '#bccf8e', h2: '#6b3848', seed: '#cdb686', dry: '#cbb898', anther: '#f0ead0' } },
   };
@@ -207,7 +208,9 @@
   };
 
   // A blade from `o`, rising at `el` round `az` and arching over by `arch`
-  // radians toward its tip. Where it would end in the ground it arches less,
+  // radians toward its tip. Where it would end in the ground it arches less
+  // (its own foot, 4 mm up, is no such end: until V4.88 it was taken for one, and until
+  // V5.34 in eight kinds, and no blade of a tuft bent),
   // and where it would leave the plant's width it is shorter. Its face is
   // turned about its own length, so a tuft is never all edge from one side.
   // `dead`: last year's, in its own tan (the thatch round a tussock's foot).
@@ -215,7 +218,7 @@
     const bl = T.blade, C = colours();
     if (bl.wind) { const d = _hdUnit(_hdAdd(handDir(az, el), [bl.wind, 0, bl.wind * 0.6])); az = Math.atan2(d[2], d[0]); el = Math.asin(d[1]); }
     for (let t = 0; t < 6; t++) {
-      let y = o[1], low = bl.hang ? 1 : y, run = 0;
+      let y = o[1], low = 1, run = 0;
       for (let i = 0; i < 8; i++) {
         const e = el - arch * Math.pow((i + 0.5) / 8, 1.6);
         y += len / 8 * Math.sin(e); run += len / 8 * Math.cos(e); low = Math.min(low, y);
@@ -541,9 +544,9 @@
     const nb = Math.round(B.n(bl.n, bl.far) * (low ? 0.7 : 1));
     for (let i = 0; i < nb; i++) {
       const u = (i + 0.5) / nb, az = i * 2.39996 + rnd() * 0.5, r = foot * Math.sqrt(u);
-      blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], az + (rnd() - 0.5) * 0.9,
+      blade(B, [Math.cos(az) * r, 0.004, Math.sin(az) * r], az + (rnd() - 0.5) * (0.9 + (bl.mix || 0) * (1 - Math.sqrt(u))),
             (1.5 - bl.lean * Math.sqrt(u) * (0.6 + 0.6 * rnd())) * (low ? 0.8 : 1),
-            most * (0.5 + 0.6 * rnd()), bl.arch * (0.4 + rnd()) * (low ? 1.5 : 1), rnd);
+            most * (0.5 + 0.6 * rnd()), bl.arch * (0.4 + rnd()) * (low ? bl.slump || 1.5 : 1), rnd);
     }
     for (let i = 0; i < (B.whole() ? T.thatch : 0); i++) {
       const az = i * 2.39996 + 2, r = foot * (0.4 + 0.6 * rnd());

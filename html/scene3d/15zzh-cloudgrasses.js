@@ -377,7 +377,7 @@
   const KINDS = {
     'agrostis scabra': {
       green: '#73863f', build: haze, foot: 0.12, fan: 0.66, stage: later, culms: [66, 62, 16], thick: 0.0007, hair: 0.00031,
-      blade: { n: 260, far: 60, hang: true, len: 0.105, most: 0.2, wid: 0.0011, lean: 1.25, arch: 0.5, rows: 4, fat: 3 },
+      blade: { n: 260, far: 60, len: 0.105, most: 0.2, wid: 0.0011, lean: 1.25, arch: 0.5, rows: 4, fat: 3 },
       thatch: 40, spike: 0.21, nodes: 8, whorl: [3, 2], grain: { len: 0.0029, wid: 0.00062 },
       col: { culm: '#96944c', straw: '#dcbe80', sheath: '#94654a', hair: '#a05f76', wire: '#c9a064', h0: '#9d5a70', h1: '#a59c4e', h2: '#f2dadb', seed: '#d8b073', dry: '#c0a068', anther: '#e2d58a' },
       stages: {
@@ -390,7 +390,7 @@
       } },
     'glyceria striata': {
       green: '#789a3e', build: clump, hang: strings, foot: 0.16, fan: 0.42, bend: 0.7, tall: [0.7, 0.3], culms: [18, 16, 5], thick: 0.0016, stays: 0.75,
-      blade: { n: 100, far: 24, hang: true, len: 0.32, most: 0.32, wid: 0.0042, lean: 0.95, arch: 1.1, rows: 5, cols: 2, fat: 2 },
+      blade: { n: 100, far: 24, len: 0.32, most: 0.32, wid: 0.0042, lean: 0.95, arch: 1.1, rows: 5, cols: 2, fat: 2 },
       stem: { n: 4, to: 0.7, len: 0.24, out: 0.4, uneven: 0.1, sheath: 0.13, wrap: 1.3, knee: 1.6 }, shoots: 6, thatch: 14,
       spike: 0.22, neck: 0.08, over: 0.25, fling: 0.85, nodes: 7, grain: { len: 0.0037, fat: 0.4, gap: 0.0017 },
       col: { culm: '#a6ba62', stalk: '#a8a662', sheath: '#a6bd72', joint: '#8b8a42', h0: '#9ab238', h1: '#c6c95c', h2: '#eef2cf', h3: '#3b2630', h4: '#a8866a', margin: '#cdb6b0', seed: '#a8926a', dry: '#c9ab78', anther: '#d9cf86' },
@@ -404,7 +404,7 @@
       } },
     'cinna latifolia': {
       green: '#6c945f', build: clump, hang: tails, leaf: flag, foot: 0.14, fan: 0.3, bend: 0.75, tall: [0.74, 0.26], culms: [11, 10, 4], thick: 0.0015, stays: 0.45,
-      blade: { n: 14, far: 8, hang: true, len: 0.27, most: 0.23, wid: 0.0135, heel: 0.3, lean: 0.9, arch: 1.0, rows: 9, cols: 2, fat: 1.3, curl: 0.7 },
+      blade: { n: 14, far: 8, len: 0.27, most: 0.23, wid: 0.0135, heel: 0.3, lean: 0.9, arch: 1.0, rows: 9, cols: 2, fat: 1.3, curl: 0.7 },
       stem: { n: 6, to: 0.86, len: 0.27, out: 0.75, uneven: 0.06, sheath: 0.12, wrap: 1.3, knee: 1.4, paper: 0.005 }, shoots: 6, thatch: 14,
       spike: 0.29, neck: 0.06, over: 0.3, fling: 0.7, nodes: 7, whorl: [4.4, 2.1], grain: { len: 0.0044, fat: 0.25, per: 960, girth: 0.0014, step: 0.008 },
       col: { culm: '#94ad62', stalk: '#b0a570', sheath: '#8fae72', joint: '#8a9048', shade: '#6f9a3c', h0: '#a0c56c', h1: '#bcd89e', h2: '#f4f9ea', h3: '#94807a', margin: '#efebdc', seed: '#c6bd96', dry: '#c4b890', anther: '#d9cf86', thatch: '#a38c66' },

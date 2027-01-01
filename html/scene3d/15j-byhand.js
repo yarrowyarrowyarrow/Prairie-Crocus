@@ -695,8 +695,8 @@ function _hdOwn(master, count, gone0, crowd) {
 function _hdStand(p, mh, mw, rises) {
   const grown = Math.max(0.6, Math.min(1.25, Math.sqrt(
     Math.max(0.05, (+p.height_m || mh) / mh) * Math.max(0.05, (+p.canopy_m || mw) / (+p.patch ? p.spread_factor || 1 : 1) / mw))));
-  const up = rises ? seasonUp(p) : 1;
-  return [mh * grown * (0.55 + 0.45 * up), mh * grown * up, (indHash(p) % 628) / 100];
+  const up = rises ? seasonUp(p) : 1, own = ownLook(p);                          // (01d-season.js)
+  return [mh * grown * (0.55 + 0.45 * up) * own.wide, mh * grown * up * own.tall, (indHash(p) % 628) / 100];
 }
 // A plant's grown size, as its model is built to: [tall, across].
 function _hdGrown(p) {
@@ -776,7 +776,7 @@ function handSheetColour(b, month) {
   const tint = Object.create(b.plants[0]);
   tint.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || tint.color;
   tint.health = 1; tint.opacity = 1;
-  return bodyColor(tint, month);
+  return kindColor(tint, month);
 }
 
 function buildHandLayer(list, month, year, terrain, all) { atOnce(handLayerSteps(list, month, year, terrain, all)); }      // 04-quality.js
@@ -807,7 +807,7 @@ function* handLayerSteps(list, month, year, terrain, all) {
     const each = b.plants.map((p) => {
       const as = Object.create(p);
       as.color = (b.model.leafAt && b.model.leafAt[b.stage]) || b.model.leaf || p.color;
-      return { stand: _hdStand(p, b.mh, b.mw, rises), leafCol: bodyColor(as, month), pigCol: fadeColor(witherColor(_HD_WHITE, p.health), p.opacity),
+      return { stand: _hdStand(p, b.mh, b.mw, rises), leafCol: bodyColor(as, month), pigCol: ownTone(p, fadeColor(witherColor(_HD_WHITE, p.health), p.opacity)),
                at: nth.has(p) ? nth.get(p) : nth.get(Object.getPrototypeOf(p)) };                    // (one that is laid down is a copy)
     });
     for (let idx = 0; idx < total; idx++) {

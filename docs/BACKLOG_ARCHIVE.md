@@ -455,6 +455,17 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.34
+
+*[The plan](plans/V5.34-grass-that-bends.md). On the owner's "when you finish take on some more 3d work" (1 January 2027,
+[word for word](feedback/2027-01-01-shrink-them-up-close.txt)), from the list they had been given. Cut to what is left of them: F266
+and F369.*
+
+| What | What became of it |
+|---|---|
+| ~~**Eight grasses that stand too straight**~~ (of F369) | ✅ **Shipped in V5.34.** Letting the blades bend was the smaller half: the tufts sank and had a V of nothing in their middle, so each grass was brought back to the height its photographs and the owner's eye had given it, and the blades of the middle go every way. The switch for the fault is gone from the kit, and three wheatgrasses made since lost nine dead blades that pointed up. *As it stood:* the eight grasses made before V4.88, whose tufts stand straight by a fault of the kit found since (`hang: true` lets a blade bend, [V4.88](plans/V4.88-grasses-sedges-and-rushes.md); each would need looking at again, for the owner has seen them as they are) |
+| ~~**No two plants of a kind the same**~~ (of F266) | ✅ **Shipped in V5.34.** Each was turned already, by where it stands. By the same it has a green of its own now, and one made by hand a height and a width. *As it stood:* each plant turned and tinted a little, its drawn size within ±5 % (so the size a card states is the size drawn) |
+
 ### Shipped in V5.33
 
 *[The plan](plans/V5.33-small-things-in-the-3d.md). On the owner's "when you finish take on some more 3d work" (1 January 2027,

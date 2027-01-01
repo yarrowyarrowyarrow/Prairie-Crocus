@@ -10,7 +10,7 @@ Chromium (``html/tuft_probe.html``) and reads back what was built:
 * every read native is its own body, blades, stems and head, and nothing else
   is drawn for it (no billboard, no baked tuft);
 * within its budget, as tall as it is recorded and its heads inside that;
-* the blades in the species' read colour, the heads in theirs;
+* the blades in the species' read colour, under the shade that is each plant's own, the heads in theirs;
 * the heads come with flowering and stand on the dry stems in winter, except
   the cotton, which is gone;
 * a leafless rush or bulrush has no blades;
@@ -117,7 +117,8 @@ class TheTuftInTheRealViewer(unittest.TestCase):
     def test_the_blades_and_heads_wear_their_read_colours(self):
         for sci in READ:
             row, parts = _ROWS[sci], self._parts(sci)
-            self.assertEqual(parts[0]["colour"], row["leaf_color"], sci)
+            # The blades in the species' green, in this plant's own shade of it (V5.34, 01d-season.js).
+            self.assertEqual(parts[0]["kind"], row["leaf_color"], sci)
             d = SCENES[sci]["plants"][0]["drawn"]
             if d["head_from"] <= 7 <= d["ripe"] - 2 or d["head"] == "cotton":   # as read
                 self.assertEqual(parts[-1]["colour"], row["head_color"], sci)

@@ -263,6 +263,7 @@ const told = [];
 function noteVineHost(p, bodies, x, y, z, across, tall, turn) { told.push([p.key, bodies, x, y, z, across, tall]); }
 function terrainHeightAt() { return 3; }
 function indHash() { return 5; }
+function ownLook() { return { tall: 1.04, wide: 0.97 }; }
 handModelFor = (p) => HAND_MODELS[p.key];
 handGeometry = (m, stage, v, lod, mh, mw) => ({ leaf: 'leaf ' + lod, pig: 'pig ' + lod });
 const at = { x: 2, y: 7, bloom_start: 6, bloom_end: 7, opacity: 1, height_m: 1.2, canopy_m: 0.9 };
@@ -270,7 +271,9 @@ noteHandHosts([Object.assign({ key: 'rubus idaeus' }, at), Object.assign({ key: 
 console.log(JSON.stringify(told));""")
         self.assertEqual(len(got), 1, "a herb is nothing to climb")
         self.assertEqual(got[0][:5], ["rubus idaeus", ["leaf 1", "pig 1"], 2, 3, -7])
-        self.assertAlmostEqual(got[0][6], 1.2)
+        # As tall and as wide as this one is, and not as its kind is (V5.34).
+        self.assertAlmostEqual(got[0][6], 1.2 * 1.04)
+        self.assertAlmostEqual(got[0][5] / got[0][6], 0.97 / 1.04)
 
     @skip_without_node
     def test_a_leaf_may_be_felted_beneath(self):
@@ -647,6 +650,31 @@ console.log(JSON.stringify(out));""" % json.dumps(pairs_of + ["agrimonia striata
         single = got["agrimonia striata"]
         self.assertGreater(len(single), 20)
         self.assertGreater(_joints(single)[1] / len(single), 0.8)
+
+    def test_a_blade_of_grass_bends(self):
+        """V5.34. A blade's own foot, 4 mm up, was taken for where it meets the ground,
+        and it kept a tenth of its bend: every tuft was a fan of spokes. V4.88 found it
+        and mended the grasses it made; the eight that were made before it had been tuned
+        without, and waited. Now no blade that starts at the ground is built straight."""
+        got = run_node(_all_code() + """
+const sheet = handSheet, out = {}; let bends = [];
+handSheet = function (part, o, d, up, q) {
+  const T = globalThis.handGrass.T;
+  if (o[1] === 0.004 && q.cup === 0.45 && T.blade) bends.push([-q.bend(1), T.blade.arch]);
+  return sheet.apply(null, arguments);
+};
+for (const key in HAND_MODELS) {
+  bends = []; HAND_MODELS[key].build(handPen(2), { stage: 'leaf', v: 0, H: 0.8, W: 0.45, rnd: mulberry32(7) });
+  if (bends.length > 20) out[key] = bends.reduce((s, b) => s + b[0] / b[1], 0) / bends.length;
+}
+console.log(JSON.stringify(out));""")
+        for key in ("elymus canadensis", "schizachne purpurascens", "festuca saximontana", "bouteloua gracilis",
+                    "festuca hallii", "calamagrostis canadensis", "glyceria grandis", "elymus trachycaulus"):
+            self.assertIn(key, got)
+        self.assertGreater(len(got), 20, "and the ones made since")
+        for key, share in got.items():
+            with self.subTest(key):
+                self.assertGreater(share, 0.5, "of the bend its row asks for")
 
     def test_what_hangs_hangs_until_it_ripens(self):
         """V4.83. A nodding onion is named for it: every stalk of a head leaves one

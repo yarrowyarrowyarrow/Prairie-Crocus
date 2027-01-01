@@ -398,7 +398,7 @@
   const KINDS = {
     'hesperostipa comata': {
       green: '#9a9b7c', head: head, build: bunch, stages: STAGES, stage: year(true), foot: 0.085, spread: 0.21, tall: [0.62, 0.3], culms: [17, 15, 12], thick: 0.0008,
-      blade: { n: 640, far: 80, hang: true, len: 0.29, most: 0.42, wid: 0.0011, lean: 0.8, arch: 1.1, wind: 0.08, rows: 5, fat: 3 }, old: 270, mat: 330, dead: 1, thatch: 0,
+      blade: { n: 640, far: 80, len: 0.29, most: 0.42, wid: 0.0011, lean: 0.8, arch: 1.1, wind: 0.08, rows: 5, fat: 3 }, old: 270, mat: 330, dead: 1, thatch: 0,
       stem: { n: 2, to: 0.42, len: 0.17, out: 0.3, uneven: 0.2, sheath: 0.14, wrap: 1.2, knee: 1.5 }, boot: { a: 0.78, fat: 0.0017, long: 0.13 },
       spike: 0.12, over: 1, fling: 0.4, nod: 1.25, count: 24, per: 2.6, axis: 0.00045, stalk: [0.01, 0.028], splay: [0.04, 0.17], fan: 0.16, sweep: 0.35, awn: thread, long: 0.138,
           catches: true,
@@ -409,7 +409,7 @@
              strawLow: '#9c7458', husk: '#cfb48e', huskTip: '#eadfc4', coat: '#a07c46', point: '#6e4420', awnLow: '#665344', awnTip: '#d9cda6' } },
     'hesperostipa curtiseta': {
       green: '#a8a468', head: head, build: bunch, stages: STAGES, stage: year(true), foot: 0.1, spread: 0.2, tall: [0.7, 0.25], culms: [19, 16, 14], thick: 0.001,
-      blade: { n: 210, far: 60, hang: true, len: 0.42, most: 0.56, wid: 0.0022, lean: 0.5, arch: 1.7, wind: 0.1, rows: 7, fat: 2 }, old: 130, stale: 0.8, mat: 210, dead: 0.55, thatch: 0,
+      blade: { n: 210, far: 60, len: 0.42, most: 0.56, wid: 0.0022, lean: 0.5, arch: 1.7, wind: 0.1, rows: 7, fat: 2 }, old: 130, stale: 0.8, mat: 210, dead: 0.55, thatch: 0,
       stem: { n: 3, to: 0.5, len: 0.2, out: 0.35, uneven: 0.15, sheath: 0.15, wrap: 1.2, knee: 1.5 }, boot: { a: 0.64, fat: 0.0017, long: 0.12 },
       spike: 0.092, over: 1, fling: 0.4, nod: 0.25, count: 10, per: 1.2, axis: 0.00055, stalk: [0.002, 0.009], splay: [0.03, 0.12], fan: 0.07, sweep: 0.05, awn: kneed, long: 0.072,
       legs: [0.42, 0.11, 0.385], bends: [0.65, 1.6], knees: 0.72, pitch: 0.0018, awnWide: [0.00042, 0.0002], keeps: 0.4,
@@ -422,7 +422,7 @@
                  awnTip: '#e6d5a6' } },
     'nassella viridula': {
       green: '#7f8f4e', head: plume, build: bunch, stages: STAGES, stage: year(false), foot: 0.15, spread: 0.24, tall: [0.72, 0.26], culms: [20, 18, 14], thick: 0.0015, stays: 0.5,
-      blade: { n: 420, far: 90, hang: true, len: 0.56, most: 0.58, wid: 0.0022, lean: 0.55, arch: 1.8, wind: 0.1, rows: 7, fat: 2 }, old: 60, stale: 0.42, mat: 120, lie: 0.38, dead: 0.6, thatch: 0,
+      blade: { n: 420, far: 90, len: 0.56, most: 0.58, wid: 0.0022, lean: 0.55, arch: 1.8, wind: 0.1, rows: 7, fat: 2 }, old: 60, stale: 0.42, mat: 120, lie: 0.38, dead: 0.6, thatch: 0,
       stem: { n: 3, to: 0.5, len: 0.22, out: 0.35, uneven: 0.12, sheath: 0.16, wrap: 1.2, knee: 1.28 }, boot: { a: 0.7, fat: 0.00115, long: 0.11, wide: 0.0014 },
       spike: 0.148, over: 1, fling: 0.3, nod: 0.5, uneven: [0.35, 0.06], joints: 11, arm: 0.04, step: 0.0043, slim: 0.0017, loose: 0.12, splay: [0.01, 0.12], axis: 0.00055,
       long: 0.029, bends: [0.35, 0.45], knees: 0.85, keeps: 0.5, sway: 0.5, awnWide: [0.0004, 0.00018],

@@ -258,13 +258,13 @@
   const KINDS = {
     'beckmannia syzigachne': {
       green: '#7da248', head: coins, stages: YEAR, foot: 0.13, spread: 0.42, tall: [0.72, 0.28], culms: [10, 9, 5], thick: 0.0021,
-      blade: { n: 44, far: 14, hang: true, len: 0.4, most: 0.47, wid: 0.0092, heel: 0.3, lean: 0.6, arch: 1.35, wind: 0.1, cols: 2, fat: 1.4, rows: 7, gone: 0.4 },
+      blade: { n: 44, far: 14, len: 0.4, most: 0.47, wid: 0.0092, heel: 0.3, lean: 0.6, arch: 1.35, wind: 0.1, cols: 2, fat: 1.4, rows: 7, gone: 0.4 },
       stem: { n: 5, to: 0.94, len: 0.19, out: 0.35, uneven: 0.05, sheath: 0.13, wrap: 1.35, knee: 1.45 }, shoots: 5, thatch: 0, spike: 0.152, over: 1, fling: 0.3, stays: 0.7,
       loose: 0.2, coin: { r: 0.0016, h: 0.00067, pile: 0.00124, anthers: 0.11 },
       col: { culm: '#93b05e', sheath: '#9ab765', joint: '#7f9a4c', axis: '#86a653', h0: '#93b04c', h1: '#b4cb72', h2: '#e3e6c6', seed: '#c4b36e', seedTop: '#dccf98', dry: '#c3b48c', straw: '#c6b27c', anther: '#ebe2a8' } },
     'koeleria macrantha': {
       green: '#8e9e8a', head: plait, stages: JUNE, build: tuft, foot: 0.15, spread: 0.18, tall: [0.86, 0.14], jag: 0.26, culms: [22, 19, 14], thick: 0.001,
-      blade: { n: 250, far: 60, hang: true, len: 0.18, most: 0.37, wid: 0.002, lean: 0.75, arch: 1.35, wind: 0.08, rows: 5, fat: 2.6 },
+      blade: { n: 250, far: 60, len: 0.18, most: 0.37, wid: 0.002, lean: 0.75, arch: 1.35, wind: 0.08, rows: 5, fat: 2.6 },
       stem: { n: 1, to: 0.12, len: 0.08 }, thatch: 0, litter: 60, spike: 0.09, over: 1, fling: 0.3, stays: 0.05,
       arm: 0.0061, gap: 0.0049, pitch: 0.0007, anthers: 0.7, grain: { len: 0.0049, wid: 0.0013 },
       col: { culm: '#a3ab69', axis: '#c0bd8c', h0: '#869e57', h1: '#d3deb1', h2: '#c1d498', seed: '#ccaa7e', seed2: '#f2dab6', dry: '#a89a80', frost: '#9c9587', dusk: '#94808f', litter: '#b3a88f', anther: '#c6db7f' } },

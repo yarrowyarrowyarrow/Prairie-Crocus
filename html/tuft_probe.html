@@ -14,7 +14,8 @@ iframe{width:640px;height:480px;border:0;display:block}
 //
 // For each scene it pushes it and reports every tuft mesh: which part it is
 // (body, stems, heads), its triangles, its height and reach in the unit frame,
-// the scale it was placed at and the colour it was given, and whether the
+// the scale it was placed at, the colour it was given (and that colour with
+// what is this plant's own shade taken out of it, V5.34), and whether the
 // viewer drew anything else for it as well, a billboard or the baked tuft
 // (it must not). Then it builds
 // every head form at every attitude, leafy and leafless, off the scene, and
@@ -30,7 +31,7 @@ async function until(test, ms) {
 function viewer() { return document.getElementById('v').contentWindow; }
 
 function meshes(w) {
-  const found = [];
+  const found = [], own = w.ownTone(w.eval('lastSceneObj').plants[0], new w.THREE.Color(1, 1, 1));
   let billboards = 0;
   w.eval('plantsGroup').traverse((o) => {
     if (!o.isInstancedMesh) return;
@@ -50,8 +51,9 @@ function meshes(w) {
     }
     const c = new w.THREE.Color();
     if (o.instanceColor) o.getColorAt(0, c);
+    const kind = c.clone().setRGB(c.r / own.r, c.g / own.g, c.b / own.b);
     found.push({ triangles: (g.index ? g.index.count : pos.count) / 3, top, half,
-                 scale: [s.x, s.y], colour: '#' + c.getHexString(),
+                 scale: [s.x, s.y], colour: '#' + c.getHexString(), kind: '#' + kind.getHexString(),
                  tuft: g.userData.tuft || null });
   });
   return { meshes: found, billboards };
