@@ -305,8 +305,10 @@ ROOF_FLAT_SLOPE = 0.12
 ROOF_RIDGE_SHARE = 0.2
 ROOF_GABLE_RUN = 0.75
 #: Its fields, kept on the building (``osm_features``, ``scan_sources``) and
-#: read by the 3D (``scene_site.roof_for``).
-ROOF_KEYS = ("roof_form", "roof_ridge_deg", "roof_rise_m")
+#: read by the 3D (``scene_site.roof_for``). The last is the building's low
+#: parts (V5.36, ``src/low_roofs.py``; read by ``src/house_parts.py`` alone),
+#: an empty list where there are none; the others then say the roof of the rest.
+ROOF_KEYS = ("roof_form", "roof_ridge_deg", "roof_rise_m", "roof_parts")
 
 
 def _slope(z, on, cell: float) -> float:
@@ -534,6 +536,32 @@ def classes_grid(heights, canopy: list, shape: tuple):
     return out
 
 
+def _roof_of(heights, ring, inside, union, planar) -> dict:
+    """A measured building's :data:`ROOF_KEYS`."""
+    from src import low_roofs
+    parts, rest = low_roofs.read(heights, ring, union, planar)
+    whole = rest if parts else roof_shape(heights.nd, inside, planar & union,
+                                          heights.cell)
+    return dict(whole or {}, roof_parts=parts)
+
+
+def _lies_as_mapped(item: dict, outlines: list, moved: tuple,
+                    gain: int) -> bool:
+    """Whether an outline of the design's lies where the map has it now, and so
+    makes the map's shift with the new ones, or where an earlier scan laid it
+    (V5.36: one whose roof nobody had seen was moved again at every scan, and
+    the map's copy of it put down once more). One the map has no copy of goes
+    by its roof: ``gain``, how many more raised cells the shift would give it."""
+    m_lat, m_lng = metres_per_deg(item["lat"])
+
+    def off(east, north):
+        return min((math.hypot((o["lng"] - item["lng"]) * m_lng + east,
+                               (o["lat"] - item["lat"]) * m_lat + north)
+                    for o in outlines if "seen" not in o), default=math.inf)
+    as_mapped, as_laid = off(0.0, 0.0), off(*moved)
+    return as_mapped < as_laid if min(as_mapped, as_laid) <= 2.0 else gain > 0
+
+
 def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
             bridges: list = (),
             min_height_m: float = MIN_HEIGHT_M) -> dict:
@@ -541,7 +569,11 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
 
     ``outlines``: building items from the map (``osm_features``' shape, each
     with a ``footprint`` ``[[lng, lat], …]``), measured and returned moved
-    onto the roofs. ``seeds``: known trunks ``(lat, lng, anything)``.
+    onto the roofs: one shift for the whole of them. One that is in the design
+    already (it has a ``"seen"``) is measured with them and does not say what
+    the shift is; it makes it only where it lies as the map has it
+    (:func:`_lies_as_mapped`).
+    ``seeds``: known trunks ``(lat, lng, anything)``.
     ``canopy``: a canopy map's ``(ring, "evergreen" | "deciduous")``.
     ``bridges``: the map's bridges, as lines ``[[lng, lat], …]``: a deck
     stands as high over a ravine as a roof over a lawn, so a roof of the
@@ -560,17 +592,22 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
     z = np.nan_to_num(nd, nan=0.0)
     masks = [ring_mask(heights, it["footprint"], shape) for it in outlines]
     every = np.zeros(shape, bool)
-    for m in masks:
-        every |= m
-    raised = (z >= MIN_HEIGHT_M) & _box_mean(planar, 1).astype(bool)
-    dy, dx = fit_outlines(every, raised | union, cell)
+    for it, m in zip(outlines, masks):
+        if "seen" not in it:
+            every |= m
+    raised = ((z >= MIN_HEIGHT_M) & _box_mean(planar, 1).astype(bool)) | union
+    dy, dx = fit_outlines(every, raised, cell)
     moved = (dx * cell, -dy * cell)               # east, north in metres
     buildings, covered = [], np.zeros(shape, bool)
     for item, m in zip(outlines, masks):
-        m = _shifted(m, dy, dx) if (dy or dx) else m
+        there = _shifted(m, dy, dx) if (dy or dx) else m
+        moves = bool(dy or dx) and ("seen" not in item or _lies_as_mapped(
+            item, outlines, moved, int((there & raised).sum())
+            - int((m & raised).sum())))
+        m = there if moves else m
         covered |= m
         got = dict(item)
-        if dy or dx:
+        if moves:
             got["footprint"] = _move_ring(item["footprint"], moved[1],
                                           moved[0])
             m_lat, m_lng = metres_per_deg(item["lat"])
@@ -582,7 +619,7 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
         if top is not None:
             got["height_m"] = top
             got["height_measured"] = True
-            got.update(roof_shape(nd, m, planar & union, cell) or {})
+            got.update(_roof_of(heights, got["footprint"], m, union, planar))
         buildings.append(got)
     # The map's bridges, moved as its outlines were.
     decks = np.zeros(shape, bool)
@@ -618,7 +655,7 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
             "radius_m": round(math.sqrt(area / math.pi), 1),
             "footprint": ring, "label": "Building",
             "source": "lidar", "height_measured": True,
-            **(roof_shape(nd, roof, planar, cell) or {})})
+            **_roof_of(heights, ring, roof, union, planar)})
     # Walls, eaves, parapets and what stands on a roof are no tree.
     blocked = _dilate(covered | union, int(round(EAVE_M / cell)))
     seed_rc = []

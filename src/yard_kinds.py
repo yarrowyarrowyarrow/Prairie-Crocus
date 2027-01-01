@@ -182,7 +182,7 @@ FENCE_KINDS = (("rail", "Rail"), ("board", "Board"),
 #: box beside it is theirs to change.
 BUILDING_HEIGHT_M = {"house": 6.0, "garage": 4.0, "shed": 2.4}
 BUILDINGS = (("house", "House"), ("garage", "Garage"), ("shed", "Shed"))
-SHED = BUILDINGS[2][0]      # the 3D gives one a shed's own roof (V5.12)
+HOUSE, GARAGE, SHED = (b[0] for b in BUILDINGS)      # the 3D gives a shed its own roof (V5.12), a garage its door (V5.36)
 
 
 #: A hedge already growing in the yard (V3.75, the owner: "most likely

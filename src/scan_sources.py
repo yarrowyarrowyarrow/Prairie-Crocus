@@ -106,21 +106,22 @@ def gather(bbox: dict, *, outlines: list = (), catalogue: Optional[list] = None,
            scan: Optional[dict] = None) -> dict:
     """Read every source for ``bbox`` at once and measure what stands there.
 
-    ``outlines``: buildings already in the design that an earlier scan left
-    unmeasured (``{"lat", "lng", "footprint"}``), measured along with the
-    new ones. Returns::
+    ``outlines``: buildings already in the design that there is something left
+    to measure of (:func:`unmeasured_outlines`), along with the new ones.
+    Returns::
 
         {"map": map_items' result, "survey": the Survey or None,
          "lidar_why": "" or city_lidar's reason (None: no LiDAR here),
          "buildings": items to add,
-         "updates": [(i, height_m or None, footprint or None)],
+         "updates": [(i, height_m or None, footprint or None, its roof)],
          "trees": items to add, "measured": bool,
          "records": city trees found, "named": crowns a city tree named,
          "canopy": canopy pieces read, "moved_m": (east, north),
          "seconds": how long it took}
 
-    ``updates`` are for ``outlines[i]``: a height when its roof was seen, a
-    footprint when the outlines were moved. ``measured`` says whether the trees
+    ``updates`` are for ``outlines[i]``: a height when its roof was seen for
+    the first time, a footprint when it was moved, and what
+    ``lidar_features.ROOF_KEYS`` say of it. ``measured`` says whether the trees
     are the LiDAR's; when not, the caller asks the canopy-height map.
     Everything that reads the network is injectable for tests."""
     from src import city_lidar, city_trees
@@ -204,16 +205,19 @@ def _measure(heights, new_buildings: list, outlines: list, records: list,
     buildings = measured[:len(with_ring)] + without
     # An outline already in the design moves with the new ones (the fit is
     # one shift for the map's whole box), measured or not: else the map's
-    # copy of it, moved, is no longer within a duplicate's reach of it.
-    moved = got["moved_m"] != (0.0, 0.0)
+    # copy of it, moved, is no longer within a duplicate's reach of it. One
+    # measured before lies on its roof already, and keeps its height: what a
+    # person typed since is theirs (V5.36).
     updates = []
     for i, item in enumerate(measured[len(with_ring):len(with_ring) + len(old)]):
-        height = item["height_m"] if item.get("height_measured") else None
-        if height is not None or moved:
-            from src.lidar_features import ROOF_KEYS
-            roof = {k: item[k] for k in ROOF_KEYS if item.get(k) is not None}
-            updates.append((old_at[i], height,
-                            item["footprint"] if moved else None, roof))
+        roof = {k: item[k] for k in lidar_features.ROOF_KEYS
+                if item.get(k) is not None}
+        height = item["height_m"] if item.get("height_measured") \
+            and not old[i].get("seen") else None
+        footprint = item["footprint"] \
+            if item["footprint"] != old[i]["footprint"] else None
+        if height is not None or footprint or roof:
+            updates.append((old_at[i], height, footprint, roof))
     buildings += measured[len(with_ring) + len(old):]       # the LiDAR's own
     trees = got["trees"]
     named = sum(1 for t in trees if isinstance(t.get("seed"), dict))
@@ -242,9 +246,11 @@ def _in_box(lat, lng, bbox: dict) -> bool:
 
 
 def unmeasured_outlines(project: dict, bbox: dict) -> tuple:
-    """``(features, outlines)``: the buildings an earlier scan left at a
-    placeholder height in the box, or measured without the roof's form (a
-    scan before V4.17), and their outlines for :func:`gather`."""
+    """``(features, outlines)``: the buildings in the box an earlier scan left
+    something of to measure, and their outlines for :func:`gather`: at a
+    placeholder height, or, measured before V5.36, without the low parts of
+    their roofs (and before V4.17 without its form). One whose height was
+    measured or typed is marked ``"seen"``: it keeps it."""
     from src.osm_features import SCANNED
     feats, outlines = [], []
     for f in project.get("features", []):
@@ -252,13 +258,13 @@ def unmeasured_outlines(project: dict, bbox: dict) -> tuple:
         ring = ((f.get("geometry") or {}).get("coordinates") or [None])[0]
         if (p.get("element_type") != "canopy_footprint"
                 or p.get("source") not in SCANNED
-                # Measured before V4.17 kept no roof form: measured again.
-                or (p.get("height_measured") and "roof_form" in p)
+                or "roof_parts" in p
                 or not ring or not _in_box(p.get("lat"), p.get("lng"), bbox)):
             continue
         feats.append(f)
         outlines.append({"lat": p["lat"], "lng": p["lng"],
-                         "footprint": [list(pt) for pt in ring]})
+                         "footprint": [list(pt) for pt in ring],
+                         "seen": "height_measured" in p})
     return feats, outlines
 
 
@@ -282,8 +288,10 @@ def apply_to_project(project: dict, gathered: dict, *, bbox: dict,
     makes it one undo step): the buildings and streets, the heights measured
     for buildings already there, and, when the trees were measured, the trees,
     replacing those an earlier scan guessed. Returns ``{"osm":
-    import_osm_result's answer, "updated" (heights measured), "moved"
+    import_osm_result's answer, "updated" (buildings there was something new to
+    say of: a height, or a low garage or porch), "moved"
     (outlines moved), "replaced", "trees_added"}``."""
+    from src.lidar_features import ROOF_KEYS
     from src.osm_features import (add_features_to_project, filter_to_boundary,
                                   import_osm_result, ring_centroid)
     # The outlines already here first: moved onto the roofs, the new copies
@@ -297,7 +305,12 @@ def apply_to_project(project: dict, gathered: dict, *, bbox: dict,
         if height is not None:
             props["height_m"] = float(height)
             props["height_measured"] = True
-            props.update(roof[0] if roof else {})     # V4.17: its roof's form
+        of_it = roof[0] if roof else {}
+        if of_it:                         # V4.17, V5.36: what its roof is
+            for key in ROOF_KEYS:
+                props.pop(key, None)
+            props.update(of_it)
+        if height is not None or of_it.get("roof_parts"):
             updated += 1
         if footprint:
             feat["geometry"] = {"type": "Polygon", "coordinates": [footprint]}

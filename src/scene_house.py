@@ -12,8 +12,10 @@ photograph or from anything recorded about it.
 So nothing here says where a real window is. The rule puts a window where a
 house of this size would have one: a storey for every 2.7 m of wall (each its
 share of a taller one), a window 1.2 m wide every 3 m along a wall, none within
-0.9 m of a corner, and none over a door the design has (``wall_objects``: a door
-is a person's to place).
+0.9 m of a corner, and none over a door (one a person placed, ``wall_objects``,
+or one the rule puts there, ``src/house_doors.py``): what a door leaves of the
+wall on either side has its own (V5.36). Nor behind a garage built on: the ground
+floor's stand beside it, and one over its roof has its sill there.
 A building too small to be a house (an outbuilding, under 75 m² and 3.5 m to
 its eaves: a double garage is 50 to 65) gets one small window every 4 m of its
 longest wall without a door, and as low as a shed's walls ask (V5.12, F431: a
@@ -39,7 +41,7 @@ Qt-free, DB-free and network-free: ``build_scene`` runs it on every slider tick.
 from __future__ import annotations
 
 import math
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from src import yard_kinds
 from src.geometry import in_ring, signed_area
@@ -71,6 +73,9 @@ DOOR_ON_WALL_M = 1.5
 DOOR_CLEAR_M = 0.3
 #: A door's width when its definition does not say, metres.
 DOOR_W = 0.9
+#: A window over a garage's roof stands this clear of it, and is no lower than
+#: that from sill to head, metres.
+OVER_ROOF_M, LEAST_WINDOW_M = 0.25, 0.7
 
 
 def wall_top(bld: dict) -> float:
@@ -113,77 +118,148 @@ def doors(project: Optional[dict], proj) -> list:
     return out
 
 
-def _slots(length: float) -> list:
-    """Where along a wall ``length`` long the windows' middles go."""
-    usable = length - 2 * CORNER_M
-    if usable < WINDOW_W:
-        return []
-    n = max(1, int((usable + PITCH_M - WINDOW_W) // PITCH_M))
-    return [CORNER_M + usable * (i + 0.5) / n for i in range(n)]
+# ── a wall ───────────────────────────────────────────────────────────────────
+
+class Wall(NamedTuple):
+    """A straight wall from ``a`` to ``b``; ``n`` is the way out."""
+    ax: float
+    ay: float
+    bx: float
+    by: float
+    nx: float
+    ny: float
+    long: float
+
+    def at(self, t: float) -> tuple:
+        k = t / self.long
+        return (self.ax + (self.bx - self.ax) * k,
+                self.ay + (self.by - self.ay) * k)
+
+    def along(self, x: float, y: float) -> tuple:
+        """``(t, off)``: how far along the wall a place is, and how far out."""
+        ux, uy = (self.bx - self.ax) / self.long, (self.by - self.ay) / self.long
+        return ((x - self.ax) * ux + (y - self.ay) * uy,
+                (x - self.ax) * self.nx + (y - self.ay) * self.ny)
+
+    def holds(self, x: float, y: float) -> bool:
+        """Whether a door that stands at a place is in this wall."""
+        t, off = self.along(x, y)
+        return (-0.5 <= t <= self.long + 0.5
+                and -0.2 <= off <= DOOR_ON_WALL_M)
 
 
-def _walls(ring: list):
-    """``(ax, ay, ux, uy, nx, ny, length)`` per wall, ``n`` pointing out."""
+def walls(ring) -> list:
+    """A ring's walls, whichever way round it runs."""
     pts = [(float(p[0]), float(p[1])) for p in ring]
-    for i, (ax, ay) in enumerate(pts):
-        bx, by = pts[(i + 1) % len(pts)]
-        length = math.hypot(bx - ax, by - ay)
-        if length < 1e-6:
-            continue
-        ux, uy = (bx - ax) / length, (by - ay) / length
-        nx, ny = uy, -ux
-        mx, my = ax + ux * length / 2, ay + uy * length / 2
-        if in_ring(mx + nx * 0.1, my + ny * 0.1, pts):
-            nx, ny = -nx, -ny
-        yield ax, ay, ux, uy, nx, ny, length
-
-
-def _doors_on(wall, door_list) -> list:
-    """``(t, half-width)`` along ``wall`` of each door on it."""
-    ax, ay, ux, uy, nx, ny, length = wall
+    way = 1.0 if signed_area(pts) >= 0 else -1.0
     out = []
-    for x, y, w in door_list:
-        t = (x - ax) * ux + (y - ay) * uy
-        off = (x - ax) * nx + (y - ay) * ny
-        if -0.5 <= t <= length + 0.5 and -0.2 <= off <= DOOR_ON_WALL_M:
-            out.append((t, w / 2.0))
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        long = math.hypot(bx - ax, by - ay)
+        if long > 1e-6:
+            out.append(Wall(ax, ay, bx, by, way * (by - ay) / long,
+                            -way * (bx - ax) / long, long))
     return out
 
 
-def _clear(t: float, half: float, on_wall: list) -> bool:
-    return all(abs(t - dt) >= half + dh + DOOR_CLEAR_M for dt, dh in on_wall)
+def stretches(wall: Wall, bodies) -> list:
+    """What of a wall has none of ``bodies`` (rings) before it: ``[(from, to),
+    …]`` along it, metres, to a tenth."""
+    if not bodies:
+        return [(0.0, wall.long)]
+    n = max(1, int(round(wall.long / 0.1)))
+    start, out = None, []
+    for i in range(n + 1):
+        x, y = wall.at(wall.long * min(i + 0.5, n - 0.01) / n)
+        free = i < n and not any(
+            in_ring(x + wall.nx * 0.25, y + wall.ny * 0.25, b) for b in bodies)
+        if free and start is None:
+            start = i
+        elif not free and start is not None:
+            out.append((wall.long * start / n, wall.long * i / n))
+            start = None
+    return out
 
 
-def windows_for(bld: dict, door_list: list) -> list:
-    """The windows on one building record, by the rule above."""
+def beside_doors(wall: Wall, spans: list, door_list) -> list:
+    """``spans`` of a wall without its doors and the clear wall beside each:
+    ``[(from, to, a door at from, a door at to), …]``."""
+    gaps = sorted((wall.along(x, y)[0], w / 2 + DOOR_CLEAR_M)
+                  for x, y, w in door_list if wall.holds(x, y))
+    out = []
+    for a, b in spans:
+        by_door = False
+        for t, half in gaps:
+            if t + half <= a or t - half >= b:
+                continue
+            if t - half > a:
+                out.append((a, t - half, by_door, True))
+            a, by_door = max(a, t + half), True
+        if b > a:
+            out.append((a, b, by_door, False))
+    return out
+
+
+def _slots(a: float, b: float, by_door: bool, to_door: bool) -> list:
+    """Where along a wall the middles of a stretch's windows go."""
+    a, b = a + (0.0 if by_door else CORNER_M), b - (0.0 if to_door else CORNER_M)
+    usable = b - a
+    if usable < WINDOW_W:
+        return []
+    n = max(1, int((usable + PITCH_M - WINDOW_W) // PITCH_M))
+    return [a + usable * (i + 0.5) / n for i in range(n)]
+
+
+# ── the windows ──────────────────────────────────────────────────────────────
+
+def is_small(bld: dict) -> bool:
+    """An outbuilding, by its size: a garage, a shed."""
+    return (abs(signed_area(bld.get("ring") or [])) < OUTBUILDING_M2
+            and wall_top(bld) < OUTBUILDING_WALL_M)
+
+
+def windows_for(bld: dict, door_list: list, *, small: Optional[bool] = None,
+                before=(), over=None) -> list:
+    """The windows on one building record, by the rule above.
+
+    ``small``: whether it is an outbuilding, where its size is not to say so (a
+    room built on). ``before``: the rings of what stands against its walls at
+    the ground floor. ``over(x, y)``: how high the roof of what stands just
+    outside a wall there comes, or ``None`` (``src/scene_parts.py``)."""
     ring = bld.get("ring") or []
     top = wall_top(bld)
     if bld.get("kind") == "canopy" or len(ring) < 3:
         return []
-    small = (abs(signed_area(ring)) < OUTBUILDING_M2
-             and top < OUTBUILDING_WALL_M)
+    if small is None:
+        small = is_small(bld)
     if top < (SMALL_MIN_WALL_M if small else MIN_WALL_M):
         return []
-    walls = list(_walls(ring))
-    out = []
+    sides, out = walls(ring), []
 
     def add(wall, t, w, sill, head):
-        ax, ay, ux, uy, nx, ny, _ = wall
-        out.append([round(ax + ux * t, 2), round(ay + uy * t, 2),
-                    round(nx, 3), round(ny, 3), w, round(sill, 2),
-                    round(head, 2)])
+        x, y = wall.at(t)
+        out.append([round(x, 2), round(y, 2), round(wall.nx, 3),
+                    round(wall.ny, 3), w, round(sill, 2), round(head, 2)])
 
     if small:
         head = min(SMALL_HEAD, top - 0.42)         # clear of the gutter
-        for wall in sorted(walls, key=lambda w: -w[6]):
-            if (wall[6] >= SMALL_W + 2 * CORNER_M
-                    and not _doors_on(wall, door_list)):
-                n = max(1, int(wall[6] // SMALL_PITCH_M))
+        for wall in sorted(sides, key=lambda w: -w.long):
+            if (wall.long >= SMALL_W + 2 * CORNER_M
+                    and not any(wall.holds(x, y) for x, y, _w in door_list)):
+                n = max(1, int(wall.long // SMALL_PITCH_M))
                 for i in range(n):
-                    add(wall, wall[6] * (i + 0.5) / n, SMALL_W,
+                    add(wall, wall.long * (i + 0.5) / n, SMALL_W,
                         head - SMALL_H, head)
                 break
         return out
+
+    def clear_of_roofs(wall, t, sill):
+        """The sill of a window there, over whatever roof comes up to it."""
+        for k in (-WINDOW_W / 2, 0.0, WINDOW_W / 2):
+            x, y = wall.at(t + k)
+            up = over(x + wall.nx * 0.25, y + wall.ny * 0.25)
+            if up is not None:
+                sill = max(sill, up + OVER_ROOF_M)
+        return sill
 
     levels = storeys(top)
     each = max(STOREY_M, (top - FLOOR_M) / levels)
@@ -192,11 +268,17 @@ def windows_for(bld: dict, door_list: list) -> list:
         head = min(floor + HEAD_M, top - 0.25)
         if head - (floor + SILL_M) < 0.6:
             continue
-        for wall in walls:
-            on = _doors_on(wall, door_list) if level == 0 else []
-            for t in _slots(wall[6]):
-                if _clear(t, WINDOW_W / 2.0, on):
-                    add(wall, t, WINDOW_W, floor + SILL_M, head)
+        for wall in sides:
+            rows = [(0.0, wall.long, False, False)] if level else \
+                beside_doors(wall, stretches(wall, before), door_list)
+            for row in rows:
+                for t in _slots(*row):
+                    sill = floor + SILL_M
+                    if level and over is not None:
+                        sill = clear_of_roofs(wall, t, sill)
+                        if head - sill < LEAST_WINDOW_M:
+                            continue
+                    add(wall, t, WINDOW_W, sill, head)
     return out
 
 
@@ -239,12 +321,12 @@ def palette_for(bld: dict) -> dict:
     area to 5 m² and the bearing of its long side to 10°), so the same house
     is the same colour on every push and nothing about it is claimed."""
     ring = bld.get("ring") or []
-    walls = list(_walls(ring)) if len(ring) >= 3 else []
+    sides = walls(ring) if len(ring) >= 3 else []
     area = abs(signed_area([tuple(p) for p in ring])) if len(ring) >= 3 else 0
     bearing = 0
-    if walls:
-        ux, uy = max(walls, key=lambda w: w[6])[2:4]
-        bearing = int(round(math.degrees(math.atan2(ux, uy))
+    if sides:
+        w = max(sides, key=lambda w: w.long)
+        bearing = int(round(math.degrees(math.atan2(w.bx - w.ax, w.by - w.ay))
                             % 180.0 / 10.0)) % 18
     key = int(round(area / 5.0)) * 31 + bearing
     return dict(PALETTES[key % len(PALETTES)])

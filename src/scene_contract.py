@@ -192,11 +192,10 @@ import zlib
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
-from src.lidar_features import ROOF_KEYS
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
-from src import scene_memo, scene_structures, yard_kinds
+from src import scene_memo, scene_parts, scene_structures, yard_kinds
 from src.scene3d import first_summer, plant_3d_state
 
 SCENE_VERSION = 1
@@ -813,9 +812,8 @@ def build_scene(project: dict, *, year: int = 0,
                 crown = (props.get("caster_kind") == "tree"
                          or props.get("shape_type") == "Tree canopy")
                 buildings.append(dict(     # V4.17: a roof the LiDAR saw
-                    {k: props[k] for k in ROOF_KEYS if k in props}, ring=ring,
+                    scene_parts.told(props, proj), ring=ring,
                     height_m=float(props.get("height_m")),
-                    small_roof=props.get("building") == yard_kinds.SHED,
                     kind="canopy" if crown else "building"))
 
         elif etype == "structure" and geom.get("type") == "Point":
@@ -949,6 +947,10 @@ def build_scene(project: dict, *, year: int = 0,
                    if yard_kinds.is_door(s.get("struct_id"))])
         if house:
             views["house"] = house
+
+    # Last, for all before this goes by a building's whole outline: each part
+    # of a house at its own height, and its doors (V5.36).
+    buildings = scene_parts.finish(buildings, project, proj, boundary_xy, site)
 
     return {
         "version": SCENE_VERSION,

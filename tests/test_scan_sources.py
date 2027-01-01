@@ -339,7 +339,13 @@ class IntoTheDesign(unittest.TestCase):
         project["features"][0]["properties"]["height_measured"] = True
         # Measured before V4.17, with no roof's form: measured again.
         self.assertEqual(len(ss.unmeasured_outlines(project, BOX)[0]), 1)
+        # With its roof's form and nothing of its low parts (before V5.36):
+        # once more, and its outline is the map's own, as a scan left it.
         project["features"][0]["properties"]["roof_form"] = "gable"
+        (again,) = ss.unmeasured_outlines(project, BOX)[1]
+        self.assertTrue(again["seen"])
+        # Looked at, and none found: not again.
+        project["features"][0]["properties"]["roof_parts"] = []
         self.assertEqual(ss.unmeasured_outlines(project, BOX), ([], []))
         guessed = ss.guessed_trees(project, BOX)
         self.assertEqual(guessed, [project["features"][2]])

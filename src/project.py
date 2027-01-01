@@ -276,6 +276,7 @@ def update_shape_geometry(project: dict, shape_id: str,
     Pure — mutates ``project`` in place (Qt-free, unit-testable)."""
     if not points_latlng or len(points_latlng) < 3:
         return False
+    from src import house_parts
     from src.osm_features import SCANNED_SOURCES, ring_centroid, ring_radius_m
     ring = [[pt[1], pt[0]] for pt in points_latlng]    # [lat,lng] → [lng,lat]
     ring.append(ring[0])                               # close the ring
@@ -284,6 +285,8 @@ def update_shape_geometry(project: dict, shape_id: str,
         if props.get("shape_id") != shape_id:
             continue
         geom = f.setdefault("geometry", {})
+        if house_parts.KEY in props:            # its garage goes along (V5.36)
+            house_parts.moved(props, (geom.get("coordinates") or [[]])[0], ring)
         geom["type"] = "Polygon"
         geom["coordinates"] = [ring]
         props["area_m2"] = _ring_area_m2(ring)         # keep the area readout fresh

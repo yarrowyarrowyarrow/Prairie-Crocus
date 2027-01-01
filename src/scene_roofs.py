@@ -26,8 +26,11 @@ end is hipped, is known only as far as the City's survey says it for the whole
 roof (``lidar_features.roof_shape``: its form, how far it rises, the way its
 ridge runs). An outline that is not made of square corners, or a building too
 wide to be a house, gives ``None``, and the caller keeps the flat roof it had
-(P9). A part that is lower in the wall than the rest (a one-storey garage before
-a house of two) is drawn as high as the rest: one height is recorded for all.
+(P9). One height is recorded for all of an outline, and all of it is drawn that
+high; where a scan saw a part that is lower in the wall than the rest (a garage
+one storey high before a house of two: ``src/low_roofs.py``, V5.36), the outline
+is cut before it comes here (``src/scene_parts.py``), and :func:`of_part` is the
+roof over such a part.
 
 The result is the viewer's to draw and nothing's to work out again
 (``html/scene3d/02c-site.js:_roofLaid``)::
@@ -658,6 +661,95 @@ def _over(ring: tuple, form: str, pitch, rise_m, ridge_deg, most_rise_m,
     return {"form": form, "rise_m": round(pitch * in_m, 2),
             "eave_m": round(low, 4), "faces": [[shown[k] for k in idx]
                                                for idx in faces],
+            "ends": ends, "eaves": eaves}
+
+
+# ── a part lower than the rest of the house (V5.36, F579) ────────────────────
+
+def reach_in(wide: float, deep: float, falls) -> float:
+    """How far in from its eaves the ridge of a low roof is, metres, over a box
+    ``wide`` (u) by ``deep`` (v) whose roof falls to the sides ``falls``."""
+    u = [s for s in falls if s[0] == "u"]
+    v = [s for s in falls if s[0] == "v"]
+    each = ([wide / len(u)] if u else []) + ([deep / len(v)] if v else [])
+    return min(each) if each else 0.0
+
+
+@lru_cache(maxsize=512)
+def of_part(box: tuple, turn: float, falls: tuple, rise_m: float,
+            past: tuple) -> dict:
+    """The roof over one low part of a house: a slope to each side it ``falls``
+    to, rising ``rise_m`` over its walls, and a wall up to it at the others.
+
+    ``box`` (u0, v0, u1, v1) is in the house's axes, turned by ``turn``.
+    ``past``: for each of ``u0, u1, v0, v1``, how far the roof goes on past that
+    side: out past a wall, or (less than zero) that much in under the house's
+    own roof, where there is no wall. What it gives is :func:`over`'s, and
+    shared as that is."""
+    falls = tuple(s for s in _SIDES if s in falls)
+    in_m = reach_in(box[2] - box[0], box[3] - box[1], falls)
+    if in_m < 0.5 or rise_m < 0.2:
+        return {"form": "flat"}
+    pitch = rise_m / in_m
+    planes = _planes(box, pitch, frozenset(_SIDES) - frozenset(falls))
+    u0, v0, u1, v1 = box
+    o = [abs(p) for p in past]
+    grown = _box(u0 - o[0], v0 - o[2], u1 + o[1], v1 + o[3])
+    pieces = []
+    for side, plane in planes.items():
+        poly = grown
+        for other, (a, b, c) in planes.items():
+            if other != side:
+                poly = _clip(poly, a - plane[0], b - plane[1], c - plane[2])
+        if _area(poly) >= _SPECK_M2:
+            pieces.append((poly, plane))
+    points, faces = _joined(pieces)
+    c, s = math.cos(turn), math.sin(turn)
+
+    def out_of(u, v):
+        return u * c - v * s, u * s + v * c
+
+    def place(p):
+        x, y = out_of(p[0], p[1])
+        return [round(x, 4), round(y, 4), round(p[2], 4)]
+
+    ends = []
+    for k, side in enumerate(_SIDES):
+        if side in planes or past[k] <= 0:
+            continue
+        at, a, b = (box[(0, 2, 1, 3)[k]],
+                    *((v0, v1) if k < 2 else (u0, u1)))
+
+        def up(t):
+            u, v = (at, t) if k < 2 else (t, at)
+            return max(0.0, min(p * u + q * v + r
+                                for p, q, r in planes.values()))
+        # Where two slopes meet over this wall it has a corner.
+        rows = [((p, q, r)[1 if k < 2 else 0],
+                 p * at + r if k < 2 else q * at + r)
+                for p, q, r in planes.values()]
+        turns = {(d2 - d1) / (m1 - m2) for m1, d1 in rows for m2, d2 in rows
+                 if abs(m1 - m2) > 1e-9}
+        line = [a, *sorted(t for t in turns if a + 1e-6 < t < b - 1e-6), b]
+        wall = [(a, 0.0), (b, 0.0)] + [(t, up(t)) for t in reversed(line)
+                                       if up(t) > 1e-3]
+        if side in ("u0", "v1"):                # against the clock from outside
+            wall.reverse()
+        if len(wall) >= 3:
+            ends.append([place((at, t, h) if k < 2 else (t, at, h))
+                         for t, h in wall])
+    low = -pitch * OVERHANG_M
+    eaves = []
+    for au, av, bu, bv, nu, nv in _eaves(points, faces, low):
+        ax, ay = out_of(au, av)
+        bx, by = out_of(bu, bv)
+        nx, ny = out_of(nu, nv)
+        eaves.append([round(ax, 3), round(ay, 3), round(bx, 3), round(by, 3),
+                      round(nx, 4), round(ny, 4)])
+    shown = [place(p) for p in points]
+    return {"form": "gable" if len(falls) < 3 else "hip",
+            "rise_m": round(pitch * in_m, 2), "eave_m": round(low, 4),
+            "faces": [[shown[k] for k in idx] for idx in faces],
             "ends": ends, "eaves": eaves}
 
 

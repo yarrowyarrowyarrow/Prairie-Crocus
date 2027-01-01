@@ -201,8 +201,16 @@ class TheExampleHouse(unittest.TestCase):
                             get_plant=lambda _i: None)
         house = scene["buildings"][0]          # the pack's first: House
         self.assertEqual(house["roof"]["form"], "gable")
-        # 11.7 m walls hold three, 13.9 m walls four; less one at each door.
-        self.assertEqual(len(house["windows"]), 3 + 4 + 3 + 4 - 2)
+        # 11.7 m walls hold three; of the 13.9 m walls, each with a door in
+        # it, what is left on either side two (V5.36: until then a door took
+        # a window's place, and a wall with one had fewer).
+        self.assertEqual(len(house["windows"]), 3 + (2 + 2) + 3 + (2 + 2))
+        doors = [s for s in scene["structures"] if s["struct_id"] == "door"]
+        self.assertEqual(len(doors), 2)
+        for x, y, _nx, _ny, width, _sill, _head in house["windows"]:
+            for d in doors:
+                self.assertGreater(math.hypot(x - d["x"], y - d["y"]),
+                                   (width + d["size_m"]) / 2 + 0.1)
 
 
 def _runoff(ends, path=(), barrels=0):

@@ -112,6 +112,19 @@ def _caster(lat: float, lng: float, height_m: float, radius_m: float,
     return c
 
 
+def _part_casters(props: dict, ring: list) -> list[dict]:
+    """A building with a garage or a porch one storey high casts as it stands
+    (V5.36, F579): each of its bodies from its own height."""
+    from src import house_parts
+    from src.osm_features import ring_centroid, ring_radius_m
+    out = []
+    for part, high in house_parts.bodies(props, ring):
+        lat, lng = ring_centroid(part)
+        out.append(_caster(lat, lng, high, ring_radius_m(part),
+                           footprint=part, kind="building"))
+    return out
+
+
 def _line_casters(feature: dict) -> list[dict]:
     """A wall's or a board fence's shade, the owner's Q3 (V3.74), and an
     existing hedge's (V3.75): each segment a strip extruded to its height, as
@@ -182,7 +195,7 @@ def casters_from_project(project_dict: dict, *,
     ``get_plant`` is injectable for tests (defaults to the DB)."""
     casters: list[dict] = []
     feats = (project_dict or {}).get("features") or []
-    from src import fruit_trees
+    from src import fruit_trees, house_parts
     from src.reference_ecosystem import stood
     before = stood(project_dict)
 
@@ -259,7 +272,10 @@ def casters_from_project(project_dict: dict, *,
         elif et == "canopy_footprint":
             # User-drawn canopy/structure perimeter with a height attribute.
             h = props.get("height_m", 0.0)
-            if h and h > 0:
+            if h and h > 0 and kind == "building" and props.get(
+                    house_parts.KEY):
+                casters.extend(_part_casters(props, ring))
+            elif h and h > 0:
                 casters.append(_caster(lat, lng, h,
                                        props.get("canopy_radius_m", 3.0),
                                        footprint=ring, kind=kind,
