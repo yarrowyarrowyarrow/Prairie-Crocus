@@ -219,7 +219,7 @@ function doorThings(group) {
     const made = 0.18, k = Math.min(1, d.h / 2.05), at = groundHeightAt(x, y, lastTerrain);
     for (const row of _tgOnWall(s, spec, doorFaces(parts.filter((p) => p.look !== 'concrete')))) {
       const up = new THREE.Matrix4().makeScale(1, k, 1).setPosition(0, sill - made * k - at * k, 0);
-      out.push(Object.assign(row, { at: up.multiply(row.at) }));
+      out.push(Object.assign(row, { id: 'front door', at: up.multiply(row.at) }));      // (a placed one is 'door')
     }
   }
   return out;

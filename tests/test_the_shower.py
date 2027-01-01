@@ -59,6 +59,7 @@ class TheRules(unittest.TestCase):
         ell = [[20, 0], [32, 0], [32, 8], [25, 8], [25, 13], [20, 13]]
         got = run_node(_piece(_js("02d-kinds.js"), "function _inRing(", "\n}\n") + "\n}\n"
                        + _piece(_js("02c-site.js"), "function roofFacesAt(", "\n}\n") + "\n}\n"
+                       + _piece(_js("02c-site.js"), "function houseLevel(", "\n}\n") + "\n}\n"
                        + _piece(_js("08-modes.js"), "let _flySolidsFor", "// Keep the flyer out")
                        + _piece(_js("28e-rain.js"), "function _rainOnRoof(", "function _flecks(") + """
 const groundHeightAt = () => 1, lastTerrain = null;

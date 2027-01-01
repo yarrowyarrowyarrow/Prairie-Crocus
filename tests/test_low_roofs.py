@@ -236,6 +236,19 @@ class AScanKeepsThem(unittest.TestCase):
             where, [(0, 0), (12, 0), (12, 12), (0, 12)])])["buildings"][0]
         self.assertEqual(got["roof_parts"], [])
 
+    def test_a_low_roof_round_a_house_has_its_own_roof(self):
+        """One the map leaves out is outlined by the smallest rectangle round
+        it, and that takes in the corner of the house it goes round: the house's
+        roof is no part of it, nor it of a house as low as itself."""
+        where = Surveyed(HOUSE, ((-5, -5, 12, 0.4), 2.6, 0.2, "v0"),
+                         ((-5, -5, 0.4, 12), 2.6, 0.2, "u0"))
+        house, low = lf.measure(where.h, [self.item(
+            where, [(0, 0), (12, 0), (12, 12), (0, 12)])])["buildings"]
+        self.assertEqual((house["source"], low["source"]), ("osm", "lidar"))
+        self.assertEqual(low["roof_parts"], [])
+        self.assertAlmostEqual(low["height_m"], 3.6, delta=0.2)
+        self.assertLess(low["roof_rise_m"], 1.1)
+
     def test_what_an_earlier_scan_laid_right_is_not_moved_again(self):
         """Until V5.36 a building whose roof nobody had seen was moved by every
         scan, and the map's copy of it put down once more."""

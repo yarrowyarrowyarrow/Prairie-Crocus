@@ -536,10 +536,16 @@ def classes_grid(heights, canopy: list, shape: tuple):
     return out
 
 
-def _roof_of(heights, ring, inside, union, planar) -> dict:
-    """A measured building's :data:`ROOF_KEYS`."""
-    from src import low_roofs
+def _roof_of(heights, ring, top: float, inside, union, planar) -> dict:
+    """A measured building's :data:`ROOF_KEYS`; ``top``, its height. Low parts
+    only where it can be cut along them: the smallest rectangle round a garage
+    the map leaves out takes in some of the house beside it, whose roof is then
+    no part of this one's."""
+    from src import house_parts, low_roofs
     parts, rest = low_roofs.read(heights, ring, union, planar)
+    if parts and len(house_parts.bodies(
+            {"height_m": top, house_parts.KEY: parts}, ring)) == 1:
+        parts = []
     whole = rest if parts else roof_shape(heights.nd, inside, planar & union,
                                           heights.cell)
     return dict(whole or {}, roof_parts=parts)
@@ -619,7 +625,8 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
         if top is not None:
             got["height_m"] = top
             got["height_measured"] = True
-            got.update(_roof_of(heights, got["footprint"], m, union, planar))
+            got.update(_roof_of(heights, got["footprint"], top, m, union,
+                                planar))
         buildings.append(got)
     # The map's bridges, moved as its outlines were.
     decks = np.zeros(shape, bool)
@@ -655,7 +662,7 @@ def measure(heights, outlines: list, seeds: list = (), *, canopy: list = (),
             "radius_m": round(math.sqrt(area / math.pi), 1),
             "footprint": ring, "label": "Building",
             "source": "lidar", "height_measured": True,
-            **_roof_of(heights, ring, roof, union, planar)})
+            **_roof_of(heights, ring, top, roof, union, planar)})
     # Walls, eaves, parapets and what stands on a roof are no tree.
     blocked = _dilate(covered | union, int(round(EAVE_M / cell)))
     seed_rc = []

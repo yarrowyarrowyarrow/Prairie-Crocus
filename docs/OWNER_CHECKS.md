@@ -357,6 +357,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Should see: a pitched roof over each part of every house, meeting in hips and valleys, with eavestroughs under the low edges; two rows of windows on a house of two storeys; the chickadee going over the roof and never through it.
   - Wrong if: a house that has a pitched roof in life is a flat block, a gable shows sky through its wall, a roof's edge flickers against the one beside it, or your own house's roof has another shape than the real one (say which; a garage one storey high is known to be drawn too tall).
   - From: [V5.13](plans/V5.13-a-use-test-and-the-rain.md) (F465)
+  - Since V5.36 (F579) a garage one storey high stands at its own height, once the yard has been scanned again: *The house*, below.
 - [ ] **3D window → 👁 Look → watch the bees and butterflies for a minute → click one → drag the picture with the left button.**
   - Should see: a faint trail of about two and a half seconds behind each creature; clicking one opens its card, the camera follows it, and the card lists the plants on its round with the one it is at marked. A left drag of more than a few pixels, Esc, or the card's ✕ lets go of it.
   - Wrong if: the trails cannot be seen at all on your screen (the lines are one pixel wide whatever is asked), they clutter the picture, or the camera keeps following after you drag.
@@ -1103,6 +1104,35 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-
   - Should see: every bed green, the one to the right of the front walk as well, its flowers in their own colours and a pale glint on a leaf here and there.
   - Wrong if: the plants past about five metres are as pale as straw while the nearest ones are green.
   - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
+
+### The house: a garage, a porch and a front door (V5.36)
+
+Before and now, drawn without a graphics card, of a made-up yard: [the picture](plans/V5.36/before-and-now.jpg).
+
+- [ ] **Your own yard in Edmonton, or that of somebody with a garage in front, internet on → right panel → Placement → Yard → Already here → Scan this area → 3D window → 👁 Look → From the street, then From above.**
+  - Should see: a garage or a porch one storey high under a roof of its own, and the house of two storeys behind it; a garage door where the driveway is; a front door with its steps. The neighbours' houses too, paler.
+  - Wrong if: a garage is as high as the house or stands where there is none, its door is on the wrong wall, or there is a hole or a flickering edge where two roofs meet. Say which house, and where its garage door and front door are: the rule was made from eight blocks, and a few houses of each are known to be wrong.
+  - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F579, F580)
+- [ ] **A design you scanned before V5.36 → open it → 3D window; then close that and Scan this area once more, and open the 3D again.**
+  - Should see: the doors at once, and the low garages and porches after the scan. The line under the button says how many buildings already on the map were measured, and on the map nothing has moved.
+  - Wrong if: a building has moved or is there twice, or a height you had typed is another.
+  - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F579)
+- [ ] **The same yard → 🚶 Walk → to the garage door, then up the steps to the front door and along the porch, if there is one, and look up. Then Season: January.**
+  - Should see: the steps and the porch's floor carry him, the doors and the posts stop him, and there is a ceiling over the porch. In January the snow is swept before both doors and none lies on the porch.
+  - Wrong if: he stands in the floor or in the air, goes through a post or a door, or the picture jerks as he takes a step up.
+  - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F580)
+- [ ] **Help → Open the Example Design → 3D window → 👁 Look → From the street, then 🚶 Walk round to the back.**
+  - Should see: the two doors the house had, as they were, and now a wide door in its garage, on the side away from the house. The neighbours' houses have a front door to the street and their garages a door, as quiet as their windows.
+  - Wrong if: a door is black, hangs off its wall, or has a window of the house cutting into it.
+  - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F580)
+- [ ] **A yard with a garage in front, outlined and scanned, with no bed drawn → Plan my yard → front yard → Show me the beds.**
+  - Should see: the way to the garage door and the way to the front door left open.
+  - Wrong if: a bed lies before either.
+  - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F580)
+- [ ] **That yard → Site → Sun & Shade → Show shade, in the afternoon; then plant something before the garage or the porch → Design → Over time.**
+  - Should see: the garage's shade shorter than the house's; and in the picture from the side the low garage before the house, with what you planted in front of it.
+  - Wrong if: the shade beside the garage is as long as beside the house, or the plants are missing from the picture.
+  - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F579)
 
 ### The Fly door
 

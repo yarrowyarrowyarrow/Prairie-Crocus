@@ -320,6 +320,32 @@ class ItCastsAsItStands(unittest.TestCase):
         self.assertEqual(drawn, cast)
 
 
+class SeenFromTheSide(unittest.TestCase):
+    """*Over time* and the print draw the yard from the side."""
+
+    @staticmethod
+    def blocks(*houses):
+        from src import growth_picture
+        at = growth_picture._looking(180.0, Projector(made.LAT, made.LNG))
+        return growth_picture._blocks(made.yard(*houses), at, [])
+
+    def test_the_garage_and_the_porch_stand_before_the_house(self):
+        house, garage, porch = self.blocks(made.front_garage())
+        self.assertEqual([b.look for b in (house, garage, porch)],
+                         ["building"] * 3)
+        for got, like in ((house, (-6, 6, -4, 7.9)),
+                          (garage, (-6, 0.2, -10, 4.5)),
+                          (porch, (0.2, 6, -6, 3.5))):
+            for a, b in zip((got.left, got.right, got.back, got.tall), like):
+                self.assertAlmostEqual(a, b, delta=0.06)
+
+    def test_a_house_with_none_is_one_block_as_it_was(self):
+        (house,) = self.blocks(made.bungalow())
+        self.assertAlmostEqual(house.tall, 4.6, 2)
+        for a, b in zip((house.left, house.right, house.back), (-5.5, 5.5, -6)):
+            self.assertAlmostEqual(a, b, delta=0.02)
+
+
 class TheSceneGoesOnReadingOneBuilding(unittest.TestCase):
 
     def test_what_goes_by_where_it_is_does_not_change(self):

@@ -260,20 +260,33 @@ def _blocks(project: dict, at: Callable, lot: list) -> list:
                 continue                        # (one to plant: _fruit)
             x, y = at(coords[1], coords[0])
             r = _metres(props, "canopy_radius_m", 3.0)
-            block = Block(x - r, x + r, y, _metres(props, "height_m", 6.0),
-                          "conifer" if props.get("tree_foliage") == "evergreen"
-                          else "tree")
+            tree = Block(x - r, x + r, y, _metres(props, "height_m", 6.0),
+                         "conifer" if props.get("tree_foliage") == "evergreen"
+                         else "tree")
         elif (yard_kinds.is_building_footprint(props)
               and geom.get("type") == "Polygon"):
             ring = [at(c[1], c[0]) for c in coords[0]]
             xs, ys = [q[0] for q in ring], [q[1] for q in ring]
             x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-            block = Block(min(xs), max(xs), min(ys),
-                          _metres(props, "height_m", 5.0))
+            tree = None
         else:
             continue
         if len(lot) < 3 or point_in_ring(y, x, lot):
-            out.append(block)
+            out += [tree] if tree else _as_it_stands(props, coords[0], at)
+    return out
+
+
+def _as_it_stands(props: dict, outline: list, at: Callable) -> list:
+    """A building, and before it or beside it each garage and porch of it that
+    is one storey high (V5.36): what stands behind those is seen over them."""
+    from src import house_parts
+    tall = _metres(props, "height_m", 5.0)
+    bodies = house_parts.bodies(dict(props, height_m=tall), outline)
+    house = [p for ring, high in bodies if high == tall for p in ring]
+    out = []
+    for ring, high in [(house, tall)] + [b for b in bodies if b[1] != tall]:
+        xs, ys = zip(*(at(p[1], p[0]) for p in ring))
+        out.append(Block(min(xs), max(xs), min(ys), high))
     return out
 
 

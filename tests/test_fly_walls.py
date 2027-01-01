@@ -42,6 +42,10 @@ def _run(scenario: str, scene=None, views=_STREET):
     ring = text[start:text.index("\n}\n", start) + 3]
     start = text.index("// Where the street view's line of sight")
     section = text[start:text.index("function setWalkHintUI(")]
+    # How high a building's walls start, which a house and its low parts share (V5.36).
+    site = (_MODES.parent / "02c-site.js").read_text(encoding="utf-8")
+    start = site.index("function houseLevel(")
+    level = site[start:site.index("\n}\n", start) + 3]
     script = "\n".join([
         "var lastSceneObj = %s, lastViews = %s, lastTerrain = null;"
         % (json.dumps(scene or _SCENE), json.dumps(views)),
@@ -49,7 +53,7 @@ def _run(scenario: str, scene=None, views=_STREET):
         "function terrainHeightAt() { return 0; }",
         "function standing() { return true; }",
         "function P(x, y, z) { return {x: x, y: y, z: z}; }",
-        ring, section, scenario])
+        ring, level, section, scenario])
     return run_node(script)
 
 

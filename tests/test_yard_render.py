@@ -831,7 +831,8 @@ class TheWholeYard(unittest.TestCase):
         at, looks = got["at"], got["looks_at"]
         self.assertAlmostEqual(at[0], ex, delta=0.02)
         self.assertAlmostEqual(at[2], -ey, delta=0.02)
-        self.assertAlmostEqual(at[1], 1.65, delta=0.02)      # eye height
+        # Eye height, over the step of the door placed there (V5.36).
+        self.assertAlmostEqual(at[1], 1.65 + 0.17, delta=0.02)
         self.assertAlmostEqual(looks[0], lx, delta=0.02)
         self.assertAlmostEqual(looks[2], -ly, delta=0.02)
         self.assertLess(looks[1], at[1], "it looks down at the planting")
