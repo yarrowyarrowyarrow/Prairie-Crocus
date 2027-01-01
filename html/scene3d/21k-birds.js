@@ -142,18 +142,24 @@ function bdLegs(P, C, skin, look, stem) {
     }
   }
 }
+// Its twig comes up out of the plant at one end, runs level under its feet, and thins out to a bud at the other.
 function bdTwig(P, look, stem) {
-  const q = look.perch, [f, y] = look.legs.foot, L = q.long, t = Math.tan(q.tilt || 0), c = inRgb(q.c), roll = inDice(23), K = [], pts = [], rs = [], cs = [];
-  for (let i = 0; i <= 16; i++) {
-    const k = -1 + i / 8, p = stem ? stem.at(k * L, 0, -stem.r) : null, near = Math.abs(k) < 0.3 ? 0 : 1;      // (even where it is held)
-    K.push(k); pts.push(stem ? [0.05 * L * k * k, p[1], p[2]] : [k * L, y - q.r + t * k * L - 0.10 * L * k * k * (k < 0 ? 0.6 : 1), -f - 0.07 * L * Math.abs(k) * k * k]);
-    rs.push(q.r * (1 - 0.42 * Math.pow(Math.abs(k), 2.4) * (stem ? 0.5 : 1)) * (1 + near * 0.1 * (roll() - 0.5))); cs.push(inShade(c, 0.78 + 0.42 * roll()));
+  const q = look.perch, [f, y] = look.legs.foot, L = q.long, t = Math.tan(q.tilt || 0), c = inRgb(q.c), roll = inDice(23), pts = [], rs = [], cs = [], low = [[-0.26, 0], [-0.52, 0], [-0.76, -0.1], [-1.06, -0.48]];
+  const put = (p, r) => { pts.push(p); rs.push(q.r * r); cs.push(inShade(c, 0.9 + 0.16 * roll())); }, at = (x, d, back) => [x * L, y - q.r + t * x * L + d * L, -f + back * L];
+  const bow = (k) => { const m = 1 - k, a = (i) => m * m * m * low[0][i] + 3 * m * m * k * low[1][i] + 3 * m * k * k * low[2][i] + k * k * k * low[3][i]; return [a(0), a(1)]; };
+  if (stem) for (let i = 0; i <= 14; i++) { const k = -1.5 + 2.4 * i / 14, up = Math.max(0, k - 0.3), p = stem.at(k * L, 0, -stem.r); put([0.07 * L * up * up, p[1], p[2]], i === 14 ? 0.3 : (1 - 0.34 * _plSoft(0.2, 0.9, k) + 0.12 * _plSoft(-0.8, -1.5, k)) * (k > -0.9 && k < 0.3 ? 1 : 0.95 + 0.1 * roll())); }
+  else {
+    for (let i = 8; i >= 1; i--) { const [x, d] = bow(i / 8); put(at(x, d, 0.16 * (i / 8) * (i / 8)), i === 8 ? 0.7 : 1 + 0.1 * (roll() - 0.5)); }
+    for (let i = 0; i <= 3; i++) put(at(-0.26 + 0.52 * i / 3, 0, 0), 1);                                          // (straight and even where it is held)
+    for (let i = 1; i <= 6; i++) { const k = i / 6; put(at(0.26 + 0.74 * k, 0.1 * k * k + 0.012 * (i % 2), -0.08 * k * k), 1 - 0.68 * Math.pow(k, 1.2)); }
   }
   inLimb(P, pts, rs, 9, cs, IN_MATT);
-  for (const [i, up] of [[3, 1], [13, -0.4]]) {                     // where it has branched: a stub and a bud
-    const a = pts[i], d = stem ? _inUnit([0.7 * up, 0.5, -0.5]) : _inUnit([Math.sign(a[0]) * 0.55, 0.75 * up, -0.3]), k = stem ? 1.6 : 1;
-    inLimb(P, [a, _bdAdd(a, d, L * 0.13 * k), _bdAdd(a, d, L * 0.2 * k)], [q.r * 0.55, q.r * 0.42, q.r * 0.1], 5, inShade(c, 0.95), IN_MATT);
+  const bud = (p, d, r) => inLimb(P, [_bdAdd(p, d, -r), _bdAdd(p, d, 0.9 * r), _bdAdd(p, d, 2.4 * r), _bdAdd(p, d, 3.6 * r)], [0.75 * r, 1.15 * r, 0.8 * r, 0.1 * r], 6, inShade(inMix(c, [0.16, 0.05, 0.03], 0.45), 0.9), IN_SILK);
+  for (const [i, x, up, back, long] of stem ? [[10, 0.75, 0.5, -0.3, 0.3], [2, -0.8, 0.5, 0.2, 0.22]] : [[14, 0.8, 0.42, -0.35, 0.3], [16, 0.75, -0.25, 0.5, 0.16], [4, -0.85, 0.3, 0.3, 0.2]]) {
+    const a = pts[i], d = _inUnit([x, up, back]), r = Math.min(rs[i] * 0.62, q.r * 0.5), e = _bdAdd(_bdAdd(a, d, long * L), [0, 1, 0], 0.16 * long * L);
+    inLimb(P, [a, _bdAdd(a, d, long * L * 0.5), e], [r, r * 0.8, r * 0.55], 6, inShade(c, 0.95), IN_MATT); bud(e, _inUnit(_inSub(e, a)), r * 0.62);
   }
+  if (!stem) bud(pts[pts.length - 1], _inUnit(_inSub(pts[pts.length - 1], pts[pts.length - 2])), q.r * 0.34);
 }
 // In the air: a songbird's feet lie closed under its tail; a crane's legs trail behind it.
 function bdFeetUp(P, skin, look) {
@@ -174,7 +180,7 @@ function _bdTurned(P, by) {                // everything drawn with this pen, tu
 }
 function makeBird(app) {
   const look = app.look, skin = birdSkin(look), mat = birdCoat(look, skin), g = new THREE.Group(), walks = look.legs.on === 'ground';
-  const tailAt = (flying) => { const q = skin.ring(skin.ofU(1), flying); return [0, (q.T[1] + q.B[1]) / 2, -(q.T[0] + q.B[0]) / 2]; };
+  const tailAt = (flying) => { const q = skin.ring(skin.ofS(skin.end), flying); return [0, (q.T[1] + q.B[1]) / 2, -(q.T[0] + q.B[0]) / 2]; };
   const tail = (P, flying) => {
     const a = flying && !look.hover ? 0.03 : (look.tail.dir || 0), back = [0, Math.sin(a), Math.cos(a)], up = [0, Math.cos(a), -Math.sin(a)];
     bdTail(P, look, _bdAdd(tailAt(flying), back, -0.25 * look.tail.long), back, up, flying);

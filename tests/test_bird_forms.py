@@ -141,8 +141,13 @@ for (const [name, app] of %(apps)s) {
   pose(g, 0);                                // (every number of it, wings and all)
   if (rest) {
     const q = pose(rest, walks ? 0 : pitch), at = looked(q, false), P = q.parts, legs = P.legs[0], wide = Math.max(...Array.from({ length: 60 }, (_, i) => skin.ofU(i / 59).w));
-    // how far a folded wing stands out of the body beside it
-    let out = 0; for (const l of P.fold) for (const p of l) { const s = skin.aside(p[0], p[1], 0); if (s) out = Math.max(out, Math.abs(p[2]) - s.x); }
+    // how far a folded wing stands off the body where it lies on it: to the nearest of the skin's own ring there
+    let out = 0; for (const l of P.fold) for (const p of l) {
+      const s = skin.aside(p[0], p[1], 0), x = Math.abs(p[2]);
+      if (!s || x < s.x) continue;
+      let near = 1e9; for (let i = 0; i <= 24; i++) { const q = skin.point(s.u, Math.max(0, s.a - 0.6) + i / 24 * 1.2, false, 1); near = Math.min(near, Math.hypot(q[0] - x, -q[2] - p[0], q[1] - p[1])); }
+      out = Math.max(out, near);
+    }
     at.fold = [out / wide, Math.max(...P.fold.flat().map((p) => Math.abs(p[2]))) / wide, box(P.fold)[1]];
     at.feet = [box([legs])[2], box([legs])[3]]; at.under = box([P.feathers])[2]; at.coatlow = box(P.coat)[2];
     if (P.twig) {                            // the twig's own line, its top, and who holds it
@@ -412,8 +417,8 @@ class TestEveryBirdIsBuilt(unittest.TestCase):
         def check(r, _):
             if r.get("rest"):
                 out, wide, _front = r["rest"]["fold"]
-                if out > 0.55 or wide > 1.25:
-                    yield f"its folded wings stand {out:.2f} of its half width out of it ({wide:.2f} of it from the middle)"
+                if out > 0.42 or wide > 1.25:
+                    yield f"its folded wings stand {out:.2f} of its half width off it ({wide:.2f} of it from the middle)"
         self._faults(check)
 
     def test_left_is_as_right(self):

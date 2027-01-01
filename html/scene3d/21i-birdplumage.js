@@ -85,9 +85,10 @@ const _plWide = new Float32Array(PLUME.w * 2), _plFade = new Float32Array(PLUME.
 function _plLay(px, x, y, long, half, hide, got, seed, fluff, grain) {
   const W = PLUME.w, H = PLUME.coat, x0 = Math.max(0, Math.floor(x + long * (hide - 0.24))), x1 = Math.min(W - 1, Math.ceil(x + long)), y0 = Math.max(0, Math.floor(y - half)), y1 = Math.min(H - 1, Math.ceil(y + half));
   if (x1 < x0 || y1 < y0) return;
-  const e = got.each || {}, c = got.c, tone = 1 + (plHash(seed * 7 + 3) - 0.5) * 0.5 * grain, soft = 0.16 + 0.44 * fluff, hairy = plHash(seed * 3 + 1) < fluff * 1.15, dim = 0.24 - 0.17 * fluff;
+  const e = got.each || {}, c = got.c, tone = 1 + (plHash(seed * 7 + 3) - 0.5) * 0.5 * grain, soft = 0.16 + 0.44 * fluff, hairy = plHash(seed * 3 + 1) < fluff * 1.15, dim = 0.19 - 0.13 * fluff;
   const streak = e.streak && plRgb(e.streak[0]), spot = e.spot && plRgb(e.spot[0]), edge = e.edge && plRgb(e.edge[0]), bar = e.bar && plRgb(e.bar[0]), tip = e.tip && plRgb(e.tip[0]);
-  const sw = streak ? e.streak[1] : 0, sk = streak && e.streak[2] != null ? e.streak[2] : 1, sr = spot ? e.spot[1] : 0, sp = spot && e.spot[2] != null ? e.spot[2] : 0.55, sq = spot && e.spot[3] || 1, ew = edge ? e.edge[1] : 0, ek = edge && e.edge[2] != null ? e.edge[2] : 1, tw = tip ? e.tip[1] : 0;
+  const sw = streak ? e.streak[1] * (0.7 + 0.55 * plHash(seed * 5 + 2)) : 0, sk = (streak && e.streak[2] != null ? e.streak[2] : 1) * Math.min(1, 0.3 + 1.1 * plHash(seed * 9 + 4)),          // (no two streaks are alike)
+     sr = spot ? e.spot[1] : 0, sp = spot && e.spot[2] != null ? e.spot[2] : 0.55, sq = spot && e.spot[3] || 1, ew = edge ? e.edge[1] : 0, ek = edge && e.edge[2] != null ? e.edge[2] : 1, tw = tip ? e.tip[1] : 0;
   const bn = bar ? e.bar[1] : 0, bw = bar && e.bar[2] != null ? e.bar[2] : 0.45, bk = bar && e.bar[3] != null ? e.bar[3] : 1, shaft = 0.05 * (1 - fluff) * 46, fade = 0.35 + 0.5 * fluff;
   for (let i = x0; i <= x1; i++) {
     const p = (i - x) / long, k = i - x0, v = p < 0.5 ? 0 : (p - 0.5) * 2, seen = (p - hide) / (1 - hide);
@@ -134,7 +135,7 @@ function plCoat(px, look, skin) {
     const u = Math.max(0, Math.min(1, x / W)), step = skin.step(u), sx = step / skin.along(u), long = sx * 2.6, hide = 0.6, half = Math.max(1.6, step * 0.78 / skin.round(u));
     const n = Math.max(3, Math.round(H / (half * 1.18))), g = H / n, shift = (row % 2) * 0.5;
     for (let k = 0; k <= n; k++) {
-      const seed = row * 977 + k * 13 + 5, y = (k + shift) * g + (plHash(seed) - 0.5) * g * 0.5, root = x - long * hide + (plHash(seed + 1) - 0.5) * sx * 0.7, a = round(y);
+      const seed = row * 977 + k * 13 + 5, y = (k + shift) * g + (plHash(seed) - 0.5) * g * 0.5, root = x - long * hide + (plHash(seed + 1) - 0.5) * sx * 0.45, a = round(y);
       // it has the colour of the middle of what is seen of it
       const got = plFeather(marks, skin.at(Math.max(0, Math.min(1, (root + long * 0.8) / W)), a), plHash(seed + 2));
       _plLay(px, root, y, long * (0.92 + 0.16 * plHash(seed + 3)), half, hide, got, seed, skin.fluff(u, a), grain);
@@ -203,7 +204,7 @@ function plSheet(look, skin) {
 // ── what wears it ───────────────────────────────────────────────────────────
 const _plSheets = new Map();             // the look asked for last is the last
 function birdCoat(look, skin) {
-  const night = typeof sceneNight !== 'undefined' && !!sceneNight, key = JSON.stringify([look.paint, look.rest, look.head, night]);
+  const night = typeof sceneNight !== 'undefined' && !!sceneNight, key = JSON.stringify([look.paint, look.rest, look.head, look.tail, night]);
   let mat = _plSheets.get(key);
   if (mat) { _plSheets.delete(key); _plSheets.set(key, mat); return mat; }
   const tex = new THREE.DataTexture(plSheet(look, skin), PLUME.w, PLUME.h, THREE.RGBAFormat), gone = tex.dispose.bind(tex);

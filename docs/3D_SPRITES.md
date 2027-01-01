@@ -468,10 +468,10 @@ each part. Each now has its own form and its own plumage
 | woodpecker | Downy Woodpecker, Northern Flicker |
 | hummer | three hummingbirds |
 | hawk, falcon, owl | Red-tailed Hawk, Merlin, American Kestrel, Great Horned Owl |
-| grouse | Ruffed Grouse, three ptarmigans |
+| grouse, ptarmigan | Ruffed Grouse, three ptarmigans |
 | duck, goose, crane | Northern Shoveler, Snow Goose, Sandhill Crane |
 
-- **Python says what, the viewer draws it.** `src/bird_forms.py` has seventeen
+- **Python says what, the viewer draws it.** `src/bird_forms.py` has eighteen
   shapes and a row for each bird (span, length, tail, bill, and what else
   differs); `src/bird_plumage.py` its colours, as marks on the head and the body
   (a crown, a bib, a flank; each may streak, spot, bar or edge its feathers) and a
@@ -481,8 +481,9 @@ each part. Each now has its own form and its own plumage
   the body's coat on it feather by feather, and under it a strip for each quill.
   Birds of a kind share it.
 - **The body is its outline from the side** (`21j-birdbody.js`): ten or twelve
-  stations of back, belly and width, with feathers standing off its edges; the
-  folded wing is laid on it quill by quill, the spread one is built to the span.
+  stations of back, belly and width, with feathers standing off its edges, which
+  run on over the tail's root; the folded wing is laid on it quill by quill, a
+  share of the span long, and the spread one is built to the span.
 - **Bill, eye, legs, and what it holds** (`21k-birds.js`): a songbird brings a
   short twig, for it sits on the axis of its plant where no branch may be; a
   woodpecker a length of stem; who walks or swims stands on its own feet.

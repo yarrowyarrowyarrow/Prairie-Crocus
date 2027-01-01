@@ -846,7 +846,7 @@ Rules that keep it green:
 ## The birds (V5.38, F118; `docs/plans/V5.38-birds-with-feathers.md`)
 
 - **Python says what, the viewer draws it, and it knows no species.**
-  `src/bird_forms.py` (seventeen `SHAPES`, a row of `BIRDS` for each) and
+  `src/bird_forms.py` (eighteen `SHAPES`, a row of `BIRDS` for each) and
   `src/bird_plumage.py` (its colours: `head(…)`, `body(…)`, `quills(…)`).
   `tests/test_bird_forms.py` builds all of them under Node and fails on a word one
   side uses and the other has not, a span that is not the recorded one, feet off
@@ -857,10 +857,13 @@ Rules that keep it green:
   back by the perch pitch, which the viewer puts on again.
 - **Where a bird stands is `src/bird_body_plan.py`'s** and was not changed: a hawk's
   and an owl's soles are `PERCH_FOOT` of the span under the middle (`foot_at`).
-- **A colour is read off the photograph as it is** and compared there: in the yard's
-  light a mid tone comes out as it was written, white a little under it, and the
-  shaded side much darker and redder. The feathers have a light of their own for
-  that (`PLUME.lit`).
+- **A colour is read off the photograph and written a fifth darker**: in the yard's
+  light the sunlit side comes out that much lighter and a little yellower than it
+  was written, white a little under it, and the shaded side darker and redder (the
+  feathers have a light of their own for that, `PLUME.lit`). Then draw the bird as
+  its photograph shows it, put the two side by side and sample both.
+- **A folded wing is a `share` of the span** and `cover` says how far the coverts run
+  out on the tail: wings drawn by eye came out 14 to 31% too short.
 - **What is painted is made once to a look** (`birdCoat`): `_plSheets` keeps 28.
   Its program, and the thinned one of a hummingbird's wing, are asked for ahead
   (`birdLooks`, `28ga-links.js`).
