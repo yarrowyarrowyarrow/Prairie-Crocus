@@ -82,7 +82,7 @@ await put(null, 'its programs');
 await settle(); out.stands = run(4); out.looks = run(3, 100, () => { controls.target.x += 0.6; camera.position.x += 1.2; });
 CASTS.on = false; const drew = calls(); CASTS.on = true; run(2); out.calls = [calls(), drew];
 out.places = { july: places() };
-CASTS.sure = 0; out.sure = run(2); CASTS.sure = 1e9; out.sure.after = sure;
+const floor = CASTS.frames; CASTS.sure = CASTS.frames = 0; out.sure = run(2); CASTS.frames = 3; out.floor = run(6); CASTS.sure = 1e9; CASTS.frames = floor; out.sure.after = [sure, floor];
 
 // 2. What is drawn for its shadow alone: in the picture it is nothing, and a click finds it.
 { const light = []; scene.traverse((o) => { if (o.layers.mask === 1 << CASTS_ONLY) light.push(o); });
@@ -230,7 +230,13 @@ class AYardThatStandsStill(unittest.TestCase):
                 self.assertEqual(set(self.got[name]["how"]), {"kept"})
         self._right(self.got["sure"], "for safety's sake")
         self.assertEqual(self.got["sure"]["how"], ["still", "still"], "what the browser lost in the middle of them would stay")
-        self.assertLessEqual(self.got["sure"]["after"], 10000)
+        ms, frames = self.got["sure"]["after"]
+        self.assertLessEqual(ms, 10000)
+        self.assertTrue(30 <= frames <= 150, "no oftener than that, and at thirty a second still every five seconds")
+        # V5.32: on a computer where drawing all of them takes as long as the five seconds are, each
+        # frame came after them and drew all of them again.
+        self._right(self.got["floor"], "no oftener than so many frames")
+        self.assertEqual(self.got["floor"]["how"], ["kept", "kept", "kept", "still", "kept", "kept"])
         kept, before = self.got["calls"]
         self.assertLess(kept, 0.7 * before, "a frame makes as many drawings as it did")
 

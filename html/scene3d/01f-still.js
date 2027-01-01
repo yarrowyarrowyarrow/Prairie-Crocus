@@ -29,6 +29,8 @@
 // 22f-spraylook.js: theirs do not); whoever makes one that does must call
 // castsAgain(). And a browser can lose what three.js has told it in the middle of
 // a frame (sayDepthAgain, 01-core.js): so a map is never kept for good either.
+// (Once in five seconds and no oftener than in sixty frames, V5.32: where there is
+// no graphics card all of them can take seconds, and then little else was done.)
 //
 // ITS PLACE. three.js works out where every object is from its position, turn and
 // size in every frame. Nothing of the design moves as an object once it stands
@@ -41,12 +43,13 @@ const CASTS = {
   on: true,                // (off: every frame draws all of them, as it did)
   rest: 500,               // ms since it last moved until a thing is one of the still ones again
   again: 1500,             // and since those were last drawn, where it is only for its sake
-  sure: 5000,              // and until they are drawn again whatever anybody has seen
+  sure: 5000,              // and until they are drawn again whatever anybody has seen,
+  frames: 60,              // and that so many frames later at the soonest
 };
 const _cs = {
   of: null, given: null,   // whose map it is (three.js makes another for a card that came back), and the one it was last given
   still: null, over: null, // the map of what stands still, and that with what moves drawn over it
-  stale: true, at: 0,      // the still ones have to be drawn again; when they last were
+  stale: true, at: 0, drew: 0,       // the still ones have to be drawn again; when they last were, and in which frame
   fresh: true,             // and so has what moves, over them
   rec: new Map(),          // what casts -> how it was when it was last looked at
   turn: 0, seen: 0,
@@ -127,7 +130,7 @@ function _csDraw(cast, map, of, now) {
     for (const m of [_cs.still, _cs.over]) if (m && m !== shadow.map) m.dispose();
     _cs.still = shadow.map; _cs.over = null; _cs.stale = true;
   }
-  if (_csSun(map) || !_cs.still || now - _cs.at > CASTS.sure) _cs.stale = true;
+  if (_csSun(map) || !_cs.still || (now - _cs.at > CASTS.sure && _cs.turn - _cs.drew >= CASTS.frames)) _cs.stale = true;
   _cs.turn++; _cs.seen = 0; _cs.moving.length = _cs.tops.length = 0; _cs.fresh = false;
   _csLook(scene, camera, now, _cs.stale || now - _cs.at > CASTS.again, false);
   if (_cs.rec.size !== _cs.seen) for (const [o, r] of _cs.rec) if (r.turn !== _cs.turn) { _cs.rec.delete(o); _cs.fresh = true; if (!r.moves) _cs.stale = true; }
@@ -137,7 +140,7 @@ function _csDraw(cast, map, of, now) {
     shadow.map = _cs.still;              // (three.js makes one where there is none)
     for (const o of _cs.moving) o.castShadow = false;
     try { cast.apply(map, of); } finally { for (const o of _cs.moving) o.castShadow = true; }
-    _cs.still = shadow.map; _cs.stale = false; _cs.at = now;
+    _cs.still = shadow.map; _cs.stale = false; _cs.at = now; _cs.drew = _cs.turn;
   }
   if (over) {
     const clear = renderer.clear;
