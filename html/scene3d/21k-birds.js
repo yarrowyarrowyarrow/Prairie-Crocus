@@ -155,7 +155,7 @@ function bdTwig(P, look, stem) {
   }
   inLimb(P, pts, rs, 9, cs, IN_MATT);
   const bud = (p, d, r) => inLimb(P, [_bdAdd(p, d, -r), _bdAdd(p, d, 0.9 * r), _bdAdd(p, d, 2.4 * r), _bdAdd(p, d, 3.6 * r)], [0.75 * r, 1.15 * r, 0.8 * r, 0.1 * r], 6, inShade(inMix(c, [0.16, 0.05, 0.03], 0.45), 0.9), IN_SILK);
-  for (const [i, x, up, back, long] of stem ? [[10, 0.75, 0.5, -0.3, 0.3], [2, -0.8, 0.5, 0.2, 0.22]] : [[14, 0.8, 0.42, -0.35, 0.3], [16, 0.75, -0.25, 0.5, 0.16], [4, -0.85, 0.3, 0.3, 0.2]]) {
+  for (const [i, x, up, back, long] of stem ? [[11, 0.34, 0.5, -0.8, 0.28], [2, -0.8, 0.5, 0.2, 0.22]] : [[14, 0.8, 0.42, -0.35, 0.3], [16, 0.75, -0.25, 0.5, 0.16], [4, -0.85, 0.3, 0.3, 0.2]]) {
     const a = pts[i], d = _inUnit([x, up, back]), r = Math.min(rs[i] * 0.62, q.r * 0.5), e = _bdAdd(_bdAdd(a, d, long * L), [0, 1, 0], 0.16 * long * L);
     inLimb(P, [a, _bdAdd(a, d, long * L * 0.5), e], [r, r * 0.8, r * 0.55], 6, inShade(c, 0.95), IN_MATT); bud(e, _inUnit(_inSub(e, a)), r * 0.62);
   }

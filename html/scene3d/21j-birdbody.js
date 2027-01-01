@@ -42,9 +42,9 @@ const _bdDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // last of them its coverts run on over the tail's root, above and below, and thin out on it (`look.tail.cover`, how far).
 function _bdCoverts(look) {
   const t = look.tail, a = look.rest[look.rest.length - 1], d = t.dir || 0, M = [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2], deep = Math.hypot(a[0] - a[2], a[1] - a[3]) / 2, low = bdRoof(t) * t.half;
-  return [0.5, 1].map((q) => {
+  return [[0.5, 1], [0.84, 0.88], [1, 0.34]].map(([q, wide]) => {                                  // (and end in a tongue)
     const s = t.cover * q, k = _plSoft(0, 1.15, q), T = _bdLerp(deep, 0.1 * t.half, k), B = _bdLerp(deep, 0.5 * low, k), c = [M[0] - Math.cos(d) * s, M[1] + Math.sin(d) * s], up = [Math.sin(d), Math.cos(d)];
-    return [c[0] + up[0] * T, c[1] + up[1] * T, c[0] - up[0] * B, c[1] - up[1] * B, _bdLerp(a[4], 0.9 * t.half, k), 0.5];
+    return [c[0] + up[0] * T, c[1] + up[1] * T, c[0] - up[0] * B, c[1] - up[1] * B, _bdLerp(a[4], 0.9 * t.half, k) * wide, 0.5];
   });
 }
 function birdSkin(look) {
@@ -277,7 +277,7 @@ function bdPlate(look, skin) {
   // under the breast's feathers at the bend, under the flank's along its lower edge, and over the back
   const tuck = (s, w) => _plSoft(0, 0.18, s) * _plSoft(-0.02, 0.15, w) * (1 - 0.72 * _plSoft(0.8, 1.02, w)) * (1 - _plSoft(1.0, 1.12, w));
   const bare = (s, w0) => {             // (a feather that hangs over its upper edge turns down onto the back, and ends in its feathers)
-    const w = w0 > 0.96 ? 0.96 + 0.4 * (w0 - 0.96) : w0, [f, y] = side(s, w), r = skin.aside(f, y), X0 = x(s, w);
+    const w = w0 > 0.96 ? 0.96 + 0.4 * (w0 - 0.96) : w0, [f, y] = side(s, w), r = w0 > 0.6 && skin.aside(f, y), X0 = x(s, w);
     return [r ? _bdLerp(X0, Math.min(X0, r.x + 0.1 * D * (1 - _plSoft(0.92, 1.1, w0))), Math.max(_plSoft(0.8, 0.95, r.k), _plSoft(0.86, 1.04, w0))) : X0, y, -f];
   };
   const at = (s, w, above, sign) => {

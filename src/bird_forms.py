@@ -278,7 +278,7 @@ SHAPES: dict = {
         "perch": {"r": 1, "long": 1}},
     # a duck: low, its head sunk, its bill a shovel
     "duck": {
-        "rest": [[15.6, 19.6, 15.6, 16.9, 1.15, .5], [14.4, 21.6, 14.7, 15.7, 1.85, .5],
+        "rest": [[16.7, 18.9, 16.7, 16.1, 1.2, .5], [15.0, 21.0, 15.2, 15.5, 1.8, .5],
                  [12.5, 22.7, 13.6, 14.7, 2.3, .5], [10.2, 22.2, 12.7, 13.4, 2.45, .48],
                  [8.2, 19.8, 12.6, 11.2, 2.7, .48], [5.6, 17.0, 11.8, 8.2, 4.3, .46],
                  [1.0, 15.9, 7.8, 5.9, 5.5, .46], [-4.8, 15.2, .6, 5.3, 5.6, .47],
@@ -353,7 +353,7 @@ BIRDS: dict = {
                             "crown": [.06, .34, .62, .12], "plumes": [{"s": [1.3, 3.0], "a": [.04, .3], "many": 13, "long": 2.3, "half": .26, "go": [.8, .6, .0], "point": .85}]},
     "perisoreus canadensis": {"shape": "jay", "span": 45.0, "long": 29.0, "tail": 14.0, "bill": [1.8, .86, .8, {"full": .3, "curve": .06}], "plump": 1.06},
     "pica hudsonia": {"shape": "jay", "span": 60.0, "long": 50.0, "tail": 28.0, "bill": [3.2, 1.55, 1.2, {"full": .6, "curve": .08, "hook": .12}], "tails": {"shape": -.58, "grade": .9, "half": 1.15}},
-    "quiscalus quiscula": {"shape": "jay", "span": 43.2, "long": 31.0, "tail": 13.5, "bill": [2.9, 1.12, .92, {"full": .2, "curve": .08}], "plump": .92, "head": .92},
+    "quiscalus quiscula": {"shape": "jay", "span": 43.2, "long": 31.0, "tail": 13.5, "bill": [3.1, 1.3, .95, {"full": .34, "curve": .15}], "plump": .92, "head": .92},
     "zenaida macroura": {"shape": "dove", "span": 45.5, "long": 31.0, "tail": 15.0, "bill": [1.4, .42, .42, {"full": .3, "hook": .2}]},
     # woodpeckers
     "dryobates pubescens": {"shape": "woodpecker", "span": 28.0, "long": 16.0, "tail": 5.8, "bill": [1.6, .58, .6, {"full": .25}]},
@@ -371,10 +371,10 @@ BIRDS: dict = {
     "bonasa umbellus": {"shape": "grouse", "span": 56.0, "long": 45.0, "tail": 16.0, "bill": [1.6, 1.25, 1.05, {"full": .7, "hook": .25, "curve": .15}],
                        "plumes": [{"s": [1.1, 3.0], "a": [.05, .36], "many": 15, "long": 4.2, "half": .32, "go": [.62, .8, .02], "point": .85}]},
     "lagopus lagopus": {"shape": "ptarmigan", "span": 60.0, "long": 38.0, "tail": 11.5, "bill": [1.2, 1.02, .86, {"full": .7, "hook": .2, "curve": .12}], "plump": 1.06, "legs": {"r": .95}},
-    "lagopus muta": {"shape": "ptarmigan", "span": 54.0, "long": 35.0, "tail": 11.0, "bill": [1.08, .84, .74, {"full": .6, "hook": .2, "curve": .12}], "legs": {"r": .95}, "tails": {"cover": 6.4}, "feathers": {"scapulars": 9, "as": {"secondary": "tertial"}}},
+    "lagopus muta": {"shape": "ptarmigan", "span": 54.0, "long": 35.0, "tail": 11.0, "bill": [1.08, .84, .74, {"full": .6, "hook": .2, "curve": .12}], "legs": {"r": .95}, "tails": {"cover": 6.4}, "feathers": {"scapulars": 11}},
     "lagopus leucura": {"shape": "ptarmigan", "span": 51.0, "long": 32.0, "tail": 10.0, "bill": [1.02, .8, .7, {"full": .6, "hook": .2, "curve": .12}], "legs": {"r": .95}, "fold": {"front": [8.0, 17.4], "wide": 1.8}, "feathers": {"scapulars": 9, "as": {"secondary": "tertial"}}},
     "anser caerulescens": {"shape": "goose", "span": 145.0, "long": 74.0, "tail": 13.5, "bill": [5.5, 3.6, 2.7, {"full": .55, "flat": .15, "lip": "#2c1f20", "bristles": 0}]},
-    "anas clypeata": {"shape": "duck", "span": 76.0, "long": 48.0, "tail": 8.5, "bill": [6.4, 3.0, 2.4, {"full": .35, "spoon": .75, "flat": .4, "bristles": 0}],
+    "anas clypeata": {"shape": "duck", "span": 76.0, "long": 48.0, "tail": 8.5, "bill": [6.4, 2.9, 2.3, {"full": .8, "spoon": .8, "flat": .6, "dip": .24, "curve": -.05, "bristles": 0}],
                       "feathers": {"scapulars": 9, "as": {"lesser": "scapular", "median": "scapular", "greater": "scapular", "secondary": "tertial"}}},
     "grus canadensis": {"shape": "crane", "span": 198.0, "long": 112.0, "tail": 17.0, "bill": [13.0, 2.7, 2.1, {"full": .3, "bristles": 0}]},
 }

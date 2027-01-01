@@ -252,7 +252,7 @@ _bird("falco sparverius", [
     head("#7a8794", "crown", .05, .03, plain=True), head("#b0683a", [[.35, .8], [-.4, .7], [-.9, .45], [-1.2, 1.2], [.2, 1.6]], .1, plain=True), head("#c98f5d", "nape", .1, plain=True), head("#f4eee2", [[1.3, .12], [.5, .18], [-.3, .1], [-1.0, -.1], [-1.15, -.6], [-.7, -1.15], [1.4, -1.7]], .05, plain=True),
     head("#231c1a", [[.46, .0], [.2, .02], [.12, -.4], [.1, -.95], [.34, -1.05], [.44, -.5]], .04, .02, plain=True), head("#231c1a", [[-.42, .08], [-.66, .02], [-.78, -.4], [-.72, -.9], [-.5, -.86], [-.48, -.4]], .04, .02, plain=True), head("#231c1a", [[-1.15, .2], [-1.3, .16], [-1.42, -.2], [-1.24, -.3]], .05, plain=True)],
     quills("#3a2c24", cover="#b0714a", small="#b0714a", scap="#b0714a", primary={"c": "#3b2d25", "spots": ["#c98f5f", 7, .44]}, secondary={"c": "#a86c47", "bars": ["#2f221b", 8, .28]}, tertial={"c": "#b0714a", "bars": ["#2f221b", 8, .26]}, primary_under={"c": "#8a7462", "spots": ["#eedfc6", 7, .56]}, secondary_under={"c": "#d8bd9a", "bars": ["#8a6a50", 6, .28]},
-           greater={"c": "#b0714a", "bars": ["#2f221b", 4.6, .26]}, median={"c": "#b0714a", "bars": ["#2f221b", 3, .28]}, scapular={"c": "#b0714a", "bars": ["#2f221b", 5, .26]}, lesser={"c": "#b57648", "edge": ["#5a3a28", .5]}, under_covert={"c": "#ecdcc0", "edge": ["#a8764c", .5]},
+           greater={"c": "#b0714a", "bars": ["#2f221b", 4.6, .26]}, median={"c": "#b0714a", "bars": ["#2f221b", 3, .28]}, scapular={"c": "#b0714a", "bars": ["#2f221b", 5, .26]}, lesser={"c": "#b57648", "edge": ["#5a3a28", .5]}, under_covert={"c": "#ecdcc0", "edge": ["#a8764c", .18]},
            **{k: {"c": "#b9734a", "bars": ["#2f221b", 9, .28, .04, .84], "bands": [["#241a16", .87, .95]], "tip": ["#f0e2ca", .05]} for k in ("tail", "tail_mid", "tail_outer")}, **{k: {"c": "#dcae86", "bars": ["#8f6044", 9, .26, .04, .84], "bands": [["#5b3a2a", .87, .95]], "tip": ["#f0e2ca", .05]} for k in ("tail_under", "tail_outer_under")}),
     bill={"c": "#78838d", "tip": ["#1f2024", .5], "cere": "#d9b23c"}, eye={"iris": "#2b180e", "pupil": .7}, legs={"c": "#dcaa34"})
 
@@ -453,8 +453,8 @@ _bird("dumetella carolinensis", [
     bill={"c": "#232225"}, legs={"c": "#3a3637"}, grain=.14)
 
 _bird("toxostoma rufum", [
-    {"c": "#925d40"}, body("#8f583a", "mantle", .1), body("#96603f", "rump", .1), body("#f2e8d6", "under", .07, .05), body("#f0e4cf", [[-.3, .56], [.4, .52], [.8, .44], [.8, .1], [.5, .06], [.2, .0], [-.3, .0]], .06, .05, spot=["#33261f", .5, .62, .3]), body("#eedfc6", "vent", .1),
-    head("#8d5f46", "all", .1), head("#94806d", "cheek", .16, streak=["#75604e", .2]), head("#94816e", "lores", .14), head("#f3eada", "throat", .06, plain=True)],
+    {"c": "#925d40"}, body("#8f583a", "mantle", .1), body("#96603f", "rump", .1), body("#f2e8d6", "under", .07, .05), body("#f0e4cf", [[-.05, .54], [.4, .52], [.8, .44], [.8, .1], [.5, .06], [.2, .0], [-.0, .1]], .06, .05, spot=["#33261f", .5, .62, .3]), body("#eedfc6", "vent", .1),
+    head("#8d5f46", "all", .1, plain=True), head("#8f857a", "cheek", .18, plain=True, streak=["#6f6459", .2]), head("#8f857a", "lores", .14, plain=True), head("#efe6d6", [[1.6, -.1], [.95, -.2], [.55, -.48], [.25, -.9], [-.1, -1.4], [-.3, -2.6], [2, -2.6]], .08, plain=True), head("#efe6d6", "malar", .06, .04, plain=True, streak=["#4a382e", .34])],
     quills("#6f4530", ["#9a6244", .3], cover="#875238", scap="#8f583a", secondary={"c": "#7a4a32", "edge": ["#9a6040", .4]}, tertial={"c": "#814e34", "edge": ["#9c6343", .2]}, greater={"c": "#845037", "bands": [["#2f241e", .76, .87]], "tip": ["#f2ead9", .13]}, median={"c": "#845037", "bands": [["#2f241e", .7, .83]], "tip": ["#f2ead9", .17]}, tails="#8c5538", tail_outer={"c": "#8c5538", "tip": ["#cda079", .08]}, tail_under={"c": "#c69a72"}),
     bill={"c": "#3f3a37", "low": "#857669"}, eye={"iris": "#e2b030", "pupil": .46, "lid": "#8a6a50"}, legs={"c": "#a38a72"}, grain=.17)
 
@@ -481,9 +481,9 @@ _bird("perisoreus canadensis", [
     bill={"c": "#232325"}, legs={"c": "#29282a"}, grain=.15)
 
 _bird("quiscalus quiscula", [
-    {"c": "#2a2644", "shine": [.45, .22]}, body("#262c56", [[-1.5, 1.3], [.04, 1.3], [.1, .5], [.1, -.3], [-1.5, -.3]], .1, .08, shine=[.42, .26]), body("#201d2e", "belly", .2, shine=[.5, .2]), body("#1a1a24", "vent", .2, shine=[.5, .2]),
-    head("#22305e", "all", .2, shine=[.42, .28]), head("#1c1f2c", "lores", .08, shine=[.5, .3])],
-    quills("#1f1d2e", cover="#2d2748", small="#322a52", scap="#2d2848", tails="#1c1d30", tertial={"c": "#28233e"}, tail={"c": "#1f2136", "edge": ["#2d2d4c", .3]}),
+    {"c": "#1c1a29", "shine": [.45, .22]}, body("#3a2c3c", "mantle", .2, .1, shine=[.42, .24]), body("#1f4a55", [[-.3, 1.3], [.12, 1.3], [.2, .5], [.1, .3], [-.3, .3]], .14, .12, shine=[.4, .28]), body("#232a55", [[-1.5, 1.3], [-.04, 1.3], [.04, .5], [.2, .1], [.2, -.3], [-1.5, -.3]], .12, .1, shine=[.42, .26]), body("#16151d", "belly", .2, shine=[.5, .18]), body("#141319", "vent", .2, shine=[.5, .18]),
+    head("#272a66", "all", .2, shine=[.4, .3]), head("#14141b", [[1.3, .34], [.6, .5], [-.1, .36], [-.4, -.1], [-.1, -.5], [.6, -.6], [1.3, -.4]], .18, .05, shine=[.5, .26])],
+    quills("#17161f", ["#2a2a48", .2], cover="#262250", small="#2a3460", scap="#33273c", tails="#15151d", secondary={"c": "#1e1b31", "edge": ["#33305a", .3]}, tertial={"c": "#241f36", "edge": ["#3b3350", .2]}, greater={"c": "#262148", "edge": ["#383366", .3]}, tail={"c": "#17171f", "edge": ["#24283c", .3]}),
     bill={"c": "#1e1d20"}, eye={"iris": "#ece08c", "pupil": .42, "lid": "#16151a"}, legs={"c": "#211f21"}, wing={"shine": [.46, .24]}, tail={"shine": [.44, .24]}, grain=.15)
 
 _bird("zenaida macroura", [
@@ -494,10 +494,10 @@ _bird("zenaida macroura", [
     bill={"c": "#2f2b2b"}, eye={"lid": "#8fb0b8", "lid_wide": .26}, legs={"c": "#b8605a", "claw_c": "#2a2524"}, grain=.13)
 
 # ── the two other ptarmigans
-_COMB = [[.82, .36], [.62, .62], [.3, .76], [-.1, .66], [-.3, .42], [.0, .4], [.34, .46], [.62, .36]]
+_COMB = [[.56, .4], [.46, .64], [.2, .78], [-.14, .68], [-.3, .46], [-.06, .42], [.24, .47], [.46, .38]]
 _bird("lagopus muta", [
-    {"c": "#57524c", "each": {"bar": ["#211f1d", 1.6, .46, .9], "edge": ["#97907f", .2, .6]}}, body(_WHITE, [[.1, .56], [.5, .58], [.9, .56], [1.3, .5], [1.3, -.3], [.24, -.3], [.14, .2]], .05, .08, plain=True), body("#45413c", "breast", .1, .08, plain=True, bar=["#1f1d1b", 1.6, .4, .8], edge=["#aaa498", .2, .6]), body(_WHITE, [[.3, .46], [.6, .4], [.6, -.3], [.3, -.3]], .06, .1, plain=True),
-    head("#4f4a45", "all", .1, plain=True, bar=["#1f1d1b", 1.4, .4, .8], edge=["#b9b3a7", .18, .6]), head("#ded8cc", "chin", .1, plain=True), head("#1e1b1a", "lores", .1, plain=True), head("#d23f2c", _COMB, .02, .01, plain=True)],
+    {"c": "#57524c", "each": {"bar": ["#211f1d", 1.6, .46, .9], "edge": ["#97907f", .2, .6]}}, body(_WHITE, [[.1, .56], [.5, .58], [.9, .56], [1.3, .5], [1.3, -.3], [.24, -.3], [.14, .2]], .05, .08, plain=True), body("#45413c", "breast", .1, .08, plain=True, bar=["#1f1d1b", 1.6, .4, .8], edge=["#aaa498", .2, .6], spot=["#e6e1d6", .3, .8, .7]), body(_WHITE, [[.3, .46], [.6, .4], [.6, -.3], [.3, -.3]], .06, .1, plain=True),
+    head("#4f4a45", "all", .1, plain=True, bar=["#1f1d1b", 1.4, .4, .8], edge=["#b9b3a7", .18, .5], spot=["#ebe7dd", .31, .78, .7]), head("#ded8cc", "chin", .1, plain=True), head("#1e1b1a", "lores", .1, plain=True), head("#d23f2c", _COMB, .02, .01, plain=True)],
     quills(_WHITE, cover=_WHITE, pale="#e6e6e6", primary={"c": _WHITE, "shaft": "#5b5855"}, tertial={"c": "#57524c", "bars": ["#26231f", 7, .4], "edge": ["#a09885", .14]}, scapular={"c": "#57524c", "bars": ["#211f1d", 4, .4], "edge": ["#a09885", .16]}, tail={"c": "#5a4f43", "bars": ["#26211d", 6, .4]}, tail_mid={"c": "#232123", "tip": [_WHITE, .05]}, tail_outer={"c": "#232123", "tip": [_WHITE, .05]}, tail_under={"c": "#2b292b"}, tail_outer_under={"c": "#2b292b"}),
     bill={"c": "#1f1e20"}, eye={"lid": "#463d35"}, legs={"c": "#ece9e3", "claw_c": "#4a4642"}, grain=.24)
 
