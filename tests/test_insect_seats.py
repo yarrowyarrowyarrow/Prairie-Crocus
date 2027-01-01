@@ -270,9 +270,13 @@ blows(2.5); out.blown = at().map(([p, s], k) => (wildlifeCritters[k].goes.at ===
 blows(amp);
 
 // Somebody goes up to one that sits on a plant made by hand: the plant is drawn whole from there, and it sits on that one.
-{ const k = wildlifeCritters.findIndex((c) => c.goes.at === 'sit' && !c.goes.hovers && c.goes.seat && !c.goes.seat.host && c.goes.left > 1), c = wildlifeCritters[k], old = c.goes.seat, p = c.obj.position.clone(), L = c.goes.L;
-  camera.position.set(p.x + 0.3, p.y + 0.15, p.z + 0.3); camera.lookAt(p); camera.updateMatrixWorld(); handNearNow(); const gone = !old.stands();
-  for (const s of S) { s.step = 0; s.turn = 0; } step(1, look); const sat = c.goes.seat; step(30, look); const now = c.goes.seat; out.near = { long: [L, c.goes.L], feet: now && c.goes.at === 'sit' ? seatNow(now, Q).distanceTo(c.obj.position) / c.goes.L : null, gone, same: c.goes.seat === old, step: S[k].step, off: p.distanceTo(c.obj.position), stands: !!(sat && sat.stands()), at: c.goes.at }; }
+// (To the one that has longest to sit: from a flower that is now more than 12 cm off it flies over, and that takes a while.)
+{ const stays = (c, i) => (out.byhand[i] && c.goes.at === 'sit' && !c.goes.hovers && c.goes.seat && !c.goes.seat.host ? c.goes.left : 0), k = wildlifeCritters.reduce((b, c, i, all) => (stays(c, i) > stays(all[b], b) ? i : b), 0);
+  const c = wildlifeCritters[k], old = c.goes.seat, p = c.obj.position.clone(), L = c.goes.L, up = (q) => { camera.position.set(q.x + 0.17, q.y + 0.08, q.z + 0.17); camera.lookAt(q); camera.updateMatrixWorld(); };
+  up(p); handNearNow(); const gone = !old.stands();
+  for (const s of S) { s.step = 0; s.turn = 0; } step(1, look); const sat = c.goes.seat; step(30, look); for (let i = 0; i < 120 && c.goes.at === 'land'; i++) step(1, look);
+  up(c.obj.position); step(1, look); const now = c.goes.seat;
+  out.near = { long: [L, c.goes.L], feet: now && c.goes.at === 'sit' ? seatNow(now, Q).distanceTo(c.obj.position) / c.goes.L : null, gone, same: c.goes.seat === old, step: S[k].step, off: p.distanceTo(c.obj.position), stands: !!(sat && sat.stands()), at: c.goes.at }; }
 // And for a picture all of them are somewhere at once.
 permaSetWildlife(LIST, null); _SEATS_KEPT.clear(); insectsNow(); out.still = wildlifeCritters.map((c) => [c.goes.at, c.obj.visible]);
 out.names = LIST.map((l) => l.name); return out;
