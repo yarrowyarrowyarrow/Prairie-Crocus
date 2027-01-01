@@ -195,9 +195,10 @@ function bdBrow(P, skin, flying, look, side) {
 }
 // Feathers that stand off it: a crest, an owl's ears, a crane's bustle. `look.plumes`, one to a bunch: s [from, to] the
 // stations they root at, a [from, to] how far round from the back, many to a side, long, half, go [back, up, out] the way
-// they run, bend how far they droop, point, quill (or they wear the coat where they root).
+// they run, bend how far they droop, point, quill (or they wear the coat where they root), rest (only while it sits or stands).
 function bdPlumes(P, skin, flying, look) {
   (look.plumes || []).forEach((q, b) => {
+    if (flying && q.rest) return;
     const roll = inDice(31 + b), n = q.many || 5;
     for (let i = 0; i < n; i++) for (const side of [1, -1]) {
       const o = n > 1 ? i / (n - 1) : 0, u = skin.u(_bdLerp(q.s[0], q.s[1], o)), a = _bdLerp(q.a[0], q.a[1], o) + (roll() - 0.5) * 0.12, p = skin.point(u, a, flying, side), m = skin.normal(u, a, flying, side);
@@ -275,7 +276,7 @@ function bdPlate(look, skin) {
   return { at: at, wide: wide, side: side };
 }
 function bdFold(P, look, skin, plate, sign) {
-  const f = look.wing.feathers || {}, chord = plate.wide(0.3), cut = look.wing.cut || 0;
+  const f = look.wing.feathers || {}, chord = plate.wide(0.3), cut = look.wing.cut || 0, as = (name) => QUILLS[(f.as || {})[name] || name];
   // a feather from (s, w) to (s, w) on the plate, half so wide (of the wing's depth)
   const lay = (a, b, half, slot, above, o) => {
     const q = o || {}, rows = _BD_ALONG.map((t) => {
@@ -288,14 +289,14 @@ function bdFold(P, look, skin, plate, sign) {
   const np = f.primaries || 7, ns = f.secondaries || 6, reach = f.reach == null ? 0.64 : f.reach, pace = (f.step || 0.045) * 7 / np;
   // the primaries: the longest lowest, each next one shorter and over it
   for (let i = 0; i < np; i++) lay([0.34, 0.14 + 0.055 * i], [1 - pace * Math.pow(i, 1.12), 0.24 + 0.085 * i], f.primary || 0.15, QUILLS.primary, 0.002 + 0.0055 * i, { blunt: look.wing.blunt == null ? 0.35 : look.wing.blunt, under: QUILLS.primary_under, cut: cut * 0.5 });
-  for (let i = 0; i < ns; i++) lay([0.24, 0.16 + 0.09 * i], [reach + 0.012 * i, 0.2 + 0.1 * i], 0.14, QUILLS.secondary, 0.044 + 0.005 * i, { blunt: 0.7 });
+  for (let i = 0; i < ns; i++) lay([0.24, 0.16 + 0.09 * i], [reach + 0.012 * i, 0.2 + 0.1 * i], 0.14, as('secondary'), 0.044 + 0.005 * i, { blunt: 0.7 });
   for (let i = 0; i < 3; i++) lay([0.18, 0.72 + 0.05 * i], [reach + 0.1 - 0.085 * i, 0.72 + 0.1 * i], 0.19, QUILLS.tertial, 0.074 + 0.007 * i, { blunt: 0.8 });
   const g = f.greater || 8, m = f.median || 7;
-  for (let i = 0; i < g; i++) lay([0.1, 0.1 + 0.82 * i / (g - 1)], [(f.greater_to || 0.4) + 0.014 * i, 0.1 + 0.8 * i / (g - 1)], 0.62 / g, QUILLS.greater, 0.094 + 0.0035 * i, { blunt: 0.85, from: 0.25 });
-  for (let i = 0; i < m; i++) lay([0.04, 0.12 + 0.84 * i / (m - 1)], [(f.median_to || 0.25) + 0.012 * i, 0.1 + 0.84 * i / (m - 1)], 0.66 / m, QUILLS.median, 0.118 + 0.003 * i, { blunt: 0.9, from: 0.35 });
+  for (let i = 0; i < g; i++) lay([0.1, 0.1 + 0.82 * i / (g - 1)], [(f.greater_to || 0.4) + 0.014 * i, 0.1 + 0.8 * i / (g - 1)], 0.62 / g, as('greater'), 0.094 + 0.0035 * i, { blunt: 0.85, from: 0.25 });
+  for (let i = 0; i < m; i++) lay([0.04, 0.12 + 0.84 * i / (m - 1)], [(f.median_to || 0.25) + 0.012 * i, 0.1 + 0.84 * i / (m - 1)], 0.66 / m, as('median'), 0.118 + 0.003 * i, { blunt: 0.9, from: 0.35 });
   // the lesser coverts, small and close, over the shoulder
   const from = P.pos.length / 3, S = [0, 0.05, 0.1, 0.145, 0.18], V = [0, 0.16, 0.34, 0.52, 0.7, 0.88, 1.02];
-  for (const s of S) for (const w of V) { const q = plate.at(s, w, 0.125 - 0.05 * _plSoft(0.1, 0.2, s), sign); _bdPut(P, q.p, q.n, (QUILLS.lesser + 0.06 + 1.88 * Math.min(1, w)) * PLUME.quill / PLUME.w, (PLUME.coat + 3 + 98 * s / 0.18) / PLUME.h, look.wing.shine || [0.7, 0]); }
+  for (const s of S) for (const w of V) { const q = plate.at(s, w, 0.125 - 0.05 * _plSoft(0.1, 0.2, s), sign); _bdPut(P, q.p, q.n, (as('lesser') + 0.06 + (f.as && f.as.lesser ? 0.88 : 1.88) * Math.min(1, w)) * PLUME.quill / PLUME.w, (PLUME.coat + 3 + 98 * s / 0.18) / PLUME.h, look.wing.shine || [0.7, 0]); }
   for (let i = 0; i + 1 < S.length; i++) for (let j = 0; j + 1 < V.length; j++) { const a = from + i * V.length + j; _bdQuad(P, a, a + 1, a + V.length, a + V.length + 1); }
   // and the scapulars, off the back and down over its upper edge
   const many = f.scapulars == null ? 7 : f.scapulars;
@@ -310,9 +311,10 @@ function bdTail(P, look, root, back, up, open) {
   for (let i = n - 1; i >= 0; i--) for (const side of [1, -1]) {
     const o = i / (n - 1), a = side * (0.12 / n + spread * (i + 0.3) / (n - 0.7)), d = [0, 1, 2].map((k) => back[k] * Math.cos(a) + right[k] * Math.sin(a)), e = [0, 1, 2].map((k) => right[k] * Math.cos(a) - back[k] * Math.sin(a));
     const long = t.long * (1 + (t.shape || 0) * Math.pow(o, t.grade || 1.4)), half = t.half * (1 - 0.12 * o), low = -(0.014 * i + 0.003 * (side > 0 ? 1 : 0)) * t.half * 2, out = side * (open ? 0.1 : 0.16) * t.half * i;
+    const roof = open ? 0.12 * o : 0.62 * Math.pow(o, 0.8) + 0.04, fall = open ? 0.05 * i : 0.15 * i;         // shut, it is a roof: the outer ones lie lower, and lean
     const rows = _BD_ALONG.map((s) => {
-      const k = _bdWide(s, t.point == null ? 0.72 : 1 - t.point, 0), sag = (t.bend || 0) * s * s * long, p = [0, 1, 2].map((m) => root[m] + d[m] * long * s + up[m] * (low * (1 + s) - sag) + right[m] * out), w = half * k;
-      return { l: _bdAdd(p, e, side * w), c: _bdAdd(p, up, 0.05 * w), r: _bdAdd(p, e, -side * w), n: _inUnit(_bdAdd(up, right, side * 0.16 * o)), t: s, k: k };
+      const out2 = _plSoft(0.18, 0.5, s), k = _bdWide(s, t.point == null ? 0.72 : 1 - t.point, 0) * (0.6 + 0.4 * _plSoft(0.05, 0.3, s)), sag = (t.bend || 0) * s * s * long, p = [0, 1, 2].map((m) => root[m] + d[m] * long * s + up[m] * (low - fall * t.half * out2 - sag) + right[m] * out * (0.4 + 0.6 * out2)), w = half * k, lean = roof * out2;
+      return { l: _bdAdd(_bdAdd(p, e, side * w), up, -lean * w), c: _bdAdd(p, up, 0.05 * w), r: _bdAdd(_bdAdd(p, e, -side * w), up, 0.3 * lean * w), n: _inUnit(_bdAdd(up, right, side * (0.1 + lean))), t: s, k: k };
     });
     bdFeather(P, rows, i === 0 ? QUILLS.tail : i < n - 2 ? QUILLS.tail_mid : QUILLS.tail_outer, i < n - 2 ? QUILLS.tail_under : QUILLS.tail_outer_under, t.shine || look.wing.shine);
   }
@@ -363,7 +365,7 @@ function bdWing(P, look, reach, sign) {
   for (const way of [1, -1]) {
     const from = P.pos.length / 3;
     for (let i = 0; i <= NX; i++) {
-      const o = i / NX, x = o * (wristX + reach * 0.3), past = Math.max(0, (x - wristX) / (reach * 0.3)), lead = (x < wristX ? _bdLerp(-c * 0.06, wristZ, _plSoft(0, 1, x / wristX)) : wristZ + (W.sweep || 0) * c * 0.25 * past * past), wide = c * (x < wristX ? 0.42 : _bdLerp(0.42, 0.1, past)) * (W.coverts || 1), thick = c * 0.075 * (1 - 0.72 * o) + deep * 0.5;
+      const o = i / NX, x = o * (wristX + reach * 0.3), past = Math.max(0, (x - wristX) / (reach * 0.3)), lead = (x < wristX ? _bdLerp(-c * 0.06, wristZ, _plSoft(0, 1, x / wristX)) : wristZ + (W.sweep || 0) * c * 0.25 * past * past), wide = c * (x < wristX ? 0.42 : _bdLerp(0.42, 0.015, Math.pow(past, 0.8))) * (W.coverts || 1), thick = (c * 0.075 * (1 - 0.72 * o) + deep * 0.5) * (1 - 0.7 * past * past);
       for (const z of Z) { const y = way * thick * Math.sqrt(Math.max(0, z < 0.3 ? 1 - Math.pow((0.3 - z) / 0.3, 2) : 1 - 0.62 * Math.pow((z - 0.3) / 0.7, 1.4))), p = [x * fit, 0, lead + wide * z], hump = (W.camber == null ? 0.07 : W.camber) * c * Math.sin(Math.min(1, Math.max(0, p[2] / c + 0.25)) * Math.PI); _bdPut(P, [sign * p[0], hump + y, p[2]], _inUnit([0, way * (0.35 + z), z < 0.3 ? -(0.6 - 2 * z) : 0.15]), (QUILLS.lesser + 0.08 + 1.84 * Math.abs((o * 3 + 1) % 2 - 1)) * PLUME.quill / PLUME.w, (PLUME.coat + (way > 0 ? 3 : 107) + 96 * z) / PLUME.h, S); }
     }
     for (let i = 0; i < NX; i++) for (let j = 0; j + 1 < Z.length; j++) { const a = from + i * Z.length + j; _bdQuad(P, a, a + 1, a + Z.length, a + Z.length + 1); }

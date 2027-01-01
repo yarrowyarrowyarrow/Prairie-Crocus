@@ -113,7 +113,7 @@ SHAPES: dict = {
         "legs": {"on": "twig", "r": .09, "toe": 1.0, "claw": .42, "heel": [.35, -2.35], "foot": [.9, -3.25], "apart": .5},
         "tail": {"half": .48, "dir": -.78, "fan": .26, "shape": 0, "point": .1},
         "wing": {"chord": 4.3, "hand": .64, "round": .04, "blunt": .2, "broad": .047, "peak": .9, "sweep": .22},
-        "plumes": [{"s": [1.5, 3.1], "a": [.06, .34], "many": 13, "long": 1.55, "half": .15, "go": [.9, .42, .0], "point": .9}],
+        "plumes": [{"s": [1.5, 3.1], "a": [.06, .34], "many": 13, "long": 1.55, "half": .15, "go": [.96, .24, .0], "point": .9}],
         "perch": {"r": .3, "long": 5.2}},
     # a jay: a strong bill, a long tail held off the line of the back
     "jay": {
@@ -174,17 +174,17 @@ SHAPES: dict = {
     # a hummingbird as it hovers: its body hung at a slant under level wings
     "hummer": {
         "hover": True,
-        "rest": [[2.02, 1.92, 2.02, 1.72, .10, .5], [1.84, 2.18, 1.90, 1.46, .36, .5],
-                 [1.48, 2.38, 1.72, 1.22, .50, .48], [.98, 2.36, 1.52, .90, .55, .46],
-                 [.55, 2.00, 1.38, .48, .56, .46], [.18, 1.48, 1.22, -.02, .66, .47],
-                 [-.28, .80, .86, -.58, .72, .48], [-.74, .06, .30, -1.04, .62, .48],
-                 [-1.12, -.64, -.38, -1.34, .42, .5], [-1.48, -1.28, -1.06, -1.60, .22, .5]],
-        "neck": 4, "head": [1.36, 1.80, .62],
-        "eye": {"at": [.30, .06], "r": .125, "sunk": .36},
+        "rest": [[1.98, 1.95, 1.98, 1.72, .10, .5], [1.80, 2.24, 1.88, 1.42, .40, .5],
+                 [1.42, 2.46, 1.72, 1.15, .57, .48], [.88, 2.42, 1.58, .80, .63, .46],
+                 [.46, 2.04, 1.52, .36, .68, .46], [.10, 1.52, 1.40, -.16, .82, .47],
+                 [-.34, .84, 1.00, -.70, .86, .48], [-.78, .10, .38, -1.10, .72, .48],
+                 [-1.14, -.62, -.34, -1.38, .47, .5], [-1.48, -1.28, -1.06, -1.60, .24, .5]],
+        "neck": 4, "head": [1.32, 1.82, .66],
+        "eye": {"at": [.34, .08], "r": .135, "sunk": .36},
         "fold": {"front": [1.0, .6], "top": [.1, 1.4], "tip": [-1.9, -1.4], "wide": .2, "low": .1, "up": .05},
         "legs": {"on": "air", "r": .028, "toe": .3, "claw": .14, "heel": [0, -1.0], "foot": [.1, -1.2], "apart": .2},
         "tail": {"half": .30, "dir": -.92, "fan": .42, "shape": -.05, "point": .35, "feathers": 5},
-        "wing": {"chord": 1.5, "hand": .80, "round": .06, "blunt": .3, "broad": .075, "peak": .94, "sweep": .55, "secondaries": 6, "bend": .1, "high": .8, "at": 5.0},
+        "wing": {"chord": 1.5, "hand": .80, "round": .06, "blunt": .3, "broad": .075, "peak": .94, "sweep": .55, "secondaries": 6, "bend": .1, "high": .8},
         "perch": {"r": .1, "long": 1}},
     # a hawk upright on a tree: a flat crown over the brow, broad shoulders, a full chest
     "hawk": {
@@ -196,9 +196,9 @@ SHAPES: dict = {
         "neck": 4, "head": [3.9, 18.0, 3.9],
         "eye": {"at": [.46, .20], "r": .74, "sunk": .42, "ahead": .5, "brow": .24},
         "fold": {"front": [5.0, 10.4], "top": [-3.0, 14.4], "tip": [-8.4, -14.8], "wide": 3.6, "low": 1.2, "up": .6},
-        "legs": {"on": "twig", "r": .62, "toe": 4.6, "claw": 2.5, "heel": [1.4, -8.6], "foot": [2.6, -14.3], "apart": 3.1, "thigh": .46, "hip": .1},
+        "legs": {"on": "twig", "r": .62, "toe": 4.6, "claw": 2.5, "heel": [1.4, -8.6], "foot": [2.6, -14.3], "foot_at": .1052, "apart": 3.1, "thigh": .46},
         "tail": {"half": 2.6, "dir": -1.32, "fan": .55, "shape": -.05, "point": .08},
-        "wing": {"chord": 24.0, "hand": .52, "round": .34, "blunt": .6, "broad": .052, "peak": .6, "cut": .5, "secondaries": 13, "primaries": 10, "curl": .09},
+        "wing": {"chord": 24.0, "hand": .52, "round": .34, "blunt": .6, "broad": .052, "peak": .6, "cut": .62, "secondaries": 13, "primaries": 10, "curl": .09},
         "perch": {"r": 1.5, "long": 17.0}},
     # a falcon: slighter, its wings long and pointed
     "falcon": {
@@ -210,7 +210,7 @@ SHAPES: dict = {
         "neck": 4, "head": [2.45, 9.95, 2.05],
         "eye": {"at": [.42, .16], "r": .46, "sunk": .38, "ahead": .4, "brow": .16, "lid": "#d9b23c", "lid_wide": .3},
         "fold": {"front": [2.9, 6.0], "top": [-1.0, 8.0], "tip": [-5.4, -10.6], "wide": 1.2, "low": .6, "up": .3},
-        "legs": {"on": "twig", "r": .32, "toe": 2.6, "claw": 1.1, "heel": [.8, -4.4], "foot": [1.5, -7.1], "apart": 1.35, "thigh": .42, "hip": .12},
+        "legs": {"on": "twig", "r": .32, "toe": 2.6, "claw": 1.1, "heel": [.8, -4.4], "foot": [1.5, -7.1], "foot_at": .1052, "apart": 1.35, "thigh": .42},
         "tail": {"half": 1.25, "dir": -1.28, "fan": .3, "shape": -.12, "point": .1},
         "wing": {"chord": 9.8, "hand": .62, "round": .03, "blunt": .2, "broad": .046, "peak": .92, "sweep": .42},
         "perch": {"r": .75, "long": 9.0}},
@@ -219,28 +219,28 @@ SHAPES: dict = {
         "rest": [[7.7, 18.6, 7.7, 16.2, 1.5, .5], [7.3, 22.6, 7.5, 13.2, 5.4, .55],
                  [5.2, 25.1, 6.9, 10.6, 7.0, .55], [1.5, 26.0, 6.6, 7.9, 7.4, .54],
                  [-2.7, 23.9, 6.9, 4.5, 7.4, .5], [-5.6, 18.4, 7.3, -.2, 8.5, .48],
-                 [-7.3, 9.9, 6.4, -6.2, 8.8, .48], [-7.9, 1.0, 3.6, -11.4, 7.5, .48],
-                 [-7.6, -7.4, -1.2, -14.6, 4.8, .5], [-7.6, -14.4, -4.2, -17.0, 2.4, .5]],
+                 [-7.3, 9.9, 6.5, -6.6, 8.8, .48], [-7.9, 1.0, 4.4, -12.9, 7.8, .48],
+                 [-7.6, -7.4, .0, -15.9, 5.2, .5], [-7.6, -14.4, -4.2, -17.0, 2.4, .5]],
         "neck": 4, "head": [3.2, 17.9, 6.4],
         "eye": {"at": [.60, .04], "x": .45, "r": 1.25, "sunk": .45, "ahead": 1.6, "iris": "#e8b51e", "pupil": .5, "lid": "#17120f"},
         "fold": {"front": [5.0, 9.0], "top": [-3.6, 16.0], "tip": [-8.8, -16.0], "wide": 4.0, "low": 1.4, "up": .7},
-        "legs": {"on": "twig", "r": 1.0, "toe": 4.4, "claw": 2.8, "heel": [1.0, -12.4], "foot": [2.6, -17.3], "apart": 3.0, "thigh": .36, "hip": .1, "downy": True},
+        "legs": {"on": "twig", "r": 1.0, "toe": 4.4, "claw": 2.8, "heel": [1.4, -13.2], "foot": [2.6, -17.3], "foot_at": .1367, "apart": 3.0, "thigh": .36},
         "tail": {"half": 2.7, "dir": -1.36, "fan": .5, "shape": -.06, "point": .05},
         "wing": {"chord": 27.0, "hand": .50, "round": .3, "blunt": .8, "broad": .055, "peak": .62, "cut": .2, "secondaries": 13, "primaries": 10, "curl": .03},
         "plumes": [{"s": [2.3, 2.9], "a": [.5, .74], "many": 10, "long": 6.6, "half": .72, "go": [.12, .9, .42], "point": .85}],
         "perch": {"r": 1.9, "long": 18.0}},
     # a grouse on the ground: a small head, a deep body, a broad tail
     "grouse": {
-        "rest": [[15.1, 27.1, 15.1, 25.5, .62, .5], [14.0, 28.7, 14.2, 23.8, 1.6, .5],
-                 [12.2, 30.0, 13.1, 22.2, 2.1, .48], [9.6, 30.2, 12.1, 19.9, 2.35, .46],
-                 [7.1, 27.6, 11.5, 16.5, 3.0, .46], [4.3, 24.4, 10.7, 11.6, 4.7, .46],
-                 [.4, 21.6, 7.9, 7.9, 6.2, .46], [-5.0, 19.3, 1.9, 6.5, 6.4, .47],
-                 [-10.4, 17.0, -5.9, 8.4, 4.6, .5], [-15.3, 14.6, -13.0, 11.7, 2.1, .5]],
-        "neck": 4, "head": [11.7, 25.9, 2.9],
+        "rest": [[13.6, 31.5, 13.6, 30.0, .60, .5], [12.7, 32.9, 12.9, 28.5, 1.50, .5],
+                 [11.0, 33.9, 12.0, 27.0, 2.00, .48], [8.7, 33.6, 11.0, 24.6, 2.15, .46],
+                 [6.8, 30.4, 10.7, 20.9, 2.55, .46], [4.9, 25.8, 11.1, 14.6, 4.35, .46],
+                 [.9, 22.2, 9.0, 8.9, 6.20, .46], [-4.9, 19.6, 2.4, 6.7, 6.50, .47],
+                 [-10.5, 16.9, -5.6, 8.3, 4.70, .5], [-15.4, 14.2, -13.2, 11.4, 2.10, .5]],
+        "neck": 4, "head": [10.6, 30.3, 2.8],
         "eye": {"at": [.34, .16], "r": .5, "sunk": .38},
-        "fold": {"front": [8.3, 15.4], "top": [3.6, 22.4], "tip": [-13.5, 13.0], "wide": 2.4, "low": 1.0, "up": .6},
-        "legs": {"on": "ground", "r": .36, "toe": 3.3, "claw": .9, "heel": [-.7, 6.9], "foot": [.7, 0], "apart": 2.1, "thigh": .4, "hip": .1},
-        "tail": {"half": 2.1, "dir": .02, "fan": .55, "shape": -.03, "point": .03, "feathers": 8},
+        "fold": {"front": [8.0, 16.2], "top": [2.8, 22.6], "tip": [-13.5, 12.6], "wide": 2.4, "low": 1.0, "up": .6},
+        "legs": {"on": "ground", "r": .36, "toe": 3.3, "claw": .9, "heel": [-.7, 6.9], "foot": [.7, 0], "apart": 2.1, "thigh": .4},
+        "tail": {"half": 2.1, "dir": -.06, "fan": .55, "shape": -.03, "point": .03, "feathers": 8},
         "wing": {"chord": 13.0, "hand": .54, "round": .3, "blunt": .6, "broad": .056, "peak": .6, "cut": .15, "curl": .05},
         "perch": {"r": 1, "long": 1}},
     # a goose standing, or afloat to its waterline: a long neck up off a boat
@@ -254,7 +254,7 @@ SHAPES: dict = {
         "neck": 6, "head": [21.9, 45.3, 3.6],
         "eye": {"at": [.36, .26], "r": .5, "sunk": .4},
         "fold": {"front": [14.6, 22.6], "top": [6.0, 30.0], "tip": [-27.5, 23.4], "wide": 3.6, "low": 2.2, "up": .8},
-        "legs": {"on": "ground", "r": .62, "toe": 6.4, "claw": .7, "heel": [-1.2, 12.6], "foot": [1.0, 0], "apart": 3.6, "thigh": .3, "hip": .1, "web": True},
+        "legs": {"on": "ground", "r": .62, "toe": 6.4, "claw": .7, "heel": [-1.2, 12.6], "foot": [1.0, 0], "apart": 3.6, "thigh": .3, "web": True},
         "tail": {"half": 2.1, "dir": .02, "fan": .4, "shape": -.12, "point": .1, "feathers": 8},
         "wing": {"chord": 24.0, "hand": .54, "round": .1, "blunt": .3, "broad": .046, "peak": .84, "sweep": .2, "secondaries": 14, "primaries": 10},
         "perch": {"r": 1, "long": 1}},
@@ -268,7 +268,7 @@ SHAPES: dict = {
         "neck": 4, "head": [12.0, 18.7, 3.1],
         "eye": {"at": [.28, .32], "r": .42, "sunk": .4},
         "fold": {"front": [6.6, 13.2], "top": [3.2, 16.4], "tip": [-15.6, 13.3], "wide": 1.5, "low": .5, "up": .4},
-        "legs": {"on": "ground", "r": .34, "toe": 4.0, "claw": .45, "heel": [-1.4, 5.0], "foot": [.2, 0], "apart": 2.0, "thigh": .3, "hip": .1, "web": True},
+        "legs": {"on": "ground", "r": .34, "toe": 4.0, "claw": .45, "heel": [-1.4, 5.0], "foot": [.2, 0], "apart": 2.0, "thigh": .3, "web": True},
         "tail": {"half": 1.1, "dir": .10, "fan": .4, "shape": -.25, "point": .45, "feathers": 7},
         "wing": {"chord": 11.0, "hand": .58, "round": .06, "blunt": .25, "broad": .046, "peak": .9, "sweep": .25, "secondaries": 11, "primaries": 10},
         "perch": {"r": 1, "long": 1}},
@@ -283,10 +283,10 @@ SHAPES: dict = {
         "neck": 6, "head": [30.6, 99.0, 4.2],
         "eye": {"at": [.34, .2], "r": .62, "sunk": .4, "iris": "#c8781e", "pupil": .5},
         "fold": {"front": [18.0, 56.0], "top": [5.0, 65.0], "tip": [-31.0, 47.0], "wide": 7.0, "low": 2.0, "up": 1.6},
-        "legs": {"on": "ground", "r": .68, "toe": 8.0, "claw": 1.2, "heel": [-3.0, 30.0], "foot": [0, 0], "apart": 3.4, "thigh": .24, "hip": .12, "trail": True, "knee": [-1.0, 46.0]},
+        "legs": {"on": "ground", "r": .68, "toe": 8.0, "claw": 1.2, "heel": [-3.0, 30.0], "foot": [0, 0], "apart": 3.4, "thigh": .24, "trail": True, "knee": [-1.0, 46.0]},
         "tail": {"half": 2.9, "dir": -.45, "fan": .3, "shape": -.06, "point": .1},
-        "wing": {"chord": 33.0, "hand": .48, "round": .28, "blunt": .5, "broad": .042, "peak": .66, "cut": .42, "secondaries": 15, "primaries": 10, "curl": .05},
-        "plumes": [{"s": [9.2, 10.4], "a": [.2, 1.25], "many": 9, "long": 25.0, "half": 2.6, "go": [.95, -.1, .1], "bend": .55, "point": .5, "quill": "tertial", "even": True}],
+        "wing": {"chord": 33.0, "hand": .48, "round": .28, "blunt": .5, "broad": .042, "peak": .66, "cut": .55, "secondaries": 15, "primaries": 10, "curl": .05},
+        "plumes": [{"s": [9.2, 10.4], "a": [.2, 1.25], "many": 9, "long": 25.0, "half": 2.6, "go": [.95, -.1, .1], "bend": .55, "point": .5, "quill": "tertial", "even": True, "rest": True}],
         "perch": {"r": 1, "long": 1}},
 }
 
@@ -304,19 +304,19 @@ BIRDS: dict = {
     "bombycilla cedrorum": {"shape": "waxwing", "span": 29.0, "long": 16.0, "tail": 5.6, "bill": [.82, .52, .56, {"full": .35, "curve": .12, "hook": .12}]},
     "bombycilla garrulus": {"shape": "waxwing", "span": 34.0, "long": 20.0, "tail": 6.6, "bill": [1.0, .62, .66, {"full": .35, "curve": .12, "hook": .12}], "plump": 1.06},
     # finches, sparrows, and the grosbeaks and crossbills beside them
-    "spinus tristis": {"shape": "finch", "span": 22.5, "long": 12.5, "tail": 4.6, "bill": [.95, .74, .64, {"full": .7}]},
+    "spinus tristis": {"shape": "finch", "span": 22.5, "long": 12.5, "tail": 4.6, "bill": [.92, .74, .64, {"full": .7}], "fold": {"front": [2.1, .35], "top": [.66, 1.95], "tip": [-4.5, -1.2], "wide": .7}, "feathers": {"scapulars": 5}},
     "spinus pinus": {"shape": "finch", "span": 22.0, "long": 12.5, "tail": 4.7, "bill": [1.0, .54, .46, {"full": .15}], "plump": .94, "head": .94},
     "acanthis flammea": {"shape": "finch", "span": 22.0, "long": 13.0, "tail": 5.6, "bill": [.78, .56, .5, {"full": .4}]},
     "melospiza melodia": {"shape": "finch", "span": 21.0, "long": 15.0, "tail": 6.7, "bill": [1.1, .74, .62, {"full": .5}]},
     "junco hyemalis": {"shape": "finch", "span": 23.0, "long": 15.0, "tail": 6.7, "bill": [1.05, .68, .58, {"full": .5}]},
     "pipilo maculatus": {"shape": "finch", "span": 27.9, "long": 20.5, "tail": 9.8, "bill": [1.3, .92, .78, {"full": .6}]},
-    "haemorhous purpureus": {"shape": "finch", "span": 25.4, "long": 14.8, "tail": 5.7, "bill": [1.1, .98, .86, {"full": .75}], "head": 1.06,
-                             "plumes": [{"s": [1.5, 2.8], "a": [.05, .3], "many": 7, "long": .9, "half": .14, "go": [.8, .6, .0], "point": .8}]},
-    "haemorhous mexicanus": {"shape": "finch", "span": 25.4, "long": 14.0, "tail": 5.9, "bill": [.98, .88, .8, {"full": .95, "curve": .14}], "plump": .96},
-    "pinicola enucleator": {"shape": "finch", "span": 35.0, "long": 23.0, "tail": 9.2, "bill": [1.4, 1.25, 1.1, {"full": 1, "hook": .3, "curve": .1}], "plump": 1.06},
+    "haemorhous purpureus": {"shape": "finch", "span": 25.4, "long": 14.8, "tail": 5.7, "bill": [1.1, .98, .86, {"full": .75}], "head": 1.06, "crown": [.05, .16, .14, .03],
+                             "plumes": [{"s": [1.3, 2.7], "a": [.04, .26], "many": 9, "long": .75, "half": .13, "go": [.75, .7, .0], "point": .85}]},
+    "haemorhous mexicanus": {"shape": "finch", "span": 25.4, "long": 14.0, "tail": 5.9, "bill": [.84, .9, .8, {"full": .95, "curve": .14}], "plump": .96},
+    "pinicola enucleator": {"shape": "finch", "span": 35.0, "long": 23.0, "tail": 9.2, "bill": [1.22, 1.16, 1.0, {"full": 1, "hook": .3, "curve": .1}], "plump": 1.06},
     "loxia leucoptera": {"shape": "finch", "span": 26.9, "long": 16.5, "tail": 6.3, "bill": [1.65, .92, .74, {"full": .5, "curve": .1, "cross": True}]},
     "loxia curvirostra": {"shape": "finch", "span": 27.9, "long": 16.5, "tail": 5.8, "bill": [1.75, 1.05, .84, {"full": .55, "curve": .1, "cross": True}], "head": 1.06},
-    "pheucticus melanocephalus": {"shape": "finch", "span": 31.8, "long": 20.0, "tail": 7.8, "bill": [1.8, 1.6, 1.4, {"full": 1}], "head": 1.06},
+    "pheucticus melanocephalus": {"shape": "finch", "span": 31.8, "long": 20.0, "tail": 7.8, "bill": [1.55, 1.42, 1.24, {"full": 1}], "head": 1.06},
     "piranga ludoviciana": {"shape": "finch", "span": 29.0, "long": 18.0, "tail": 7.2, "bill": [1.5, .9, .78, {"full": .5, "curve": .06}], "plump": .94},
     "agelaius phoeniceus": {"shape": "finch", "span": 33.0, "long": 19.5, "tail": 7.2, "bill": [2.0, .98, .82, {"full": .2}], "plump": .96, "head": .94},
     # warblers, vireos, the oriole
@@ -329,10 +329,10 @@ BIRDS: dict = {
     "turdus migratorius": {"shape": "thrush", "span": 34.0, "long": 25.0, "tail": 9.9, "bill": [2.0, .78, .72, {"full": .2, "curve": .08}]},
     "dumetella carolinensis": {"shape": "thrush", "span": 27.9, "long": 22.0, "tail": 9.8, "bill": [1.6, .54, .52, {"full": .15, "curve": .06}], "stand": -.22, "plump": .94},
     "toxostoma rufum": {"shape": "thrush", "span": 33.0, "long": 28.5, "tail": 13.2, "bill": [2.5, .66, .62, {"full": .1, "curve": .18}], "stand": -.2, "plump": .94, "head": .96},
-    "tyrannus tyrannus": {"shape": "thrush", "span": 36.8, "long": 21.0, "tail": 8.5, "bill": [1.7, .68, .95, {"full": .25, "hook": .16}], "stand": .06, "head": 1.08, "plump": .95},
+    "tyrannus tyrannus": {"shape": "thrush", "span": 36.8, "long": 21.0, "tail": 8.5, "bill": [1.7, .68, .95, {"full": .25, "hook": .16}], "stand": .06, "head": 1.1, "plump": .95, "crown": [.05, .14, .18, .06]},
     # jays, the magpie, the grackle
     "cyanocitta cristata": {"shape": "jay", "span": 41.0, "long": 28.0, "tail": 13.0, "bill": [2.4, 1.08, .95, {"full": .3, "curve": .05}],
-                            "plumes": [{"s": [1.5, 3.2], "a": [.05, .36], "many": 13, "long": 2.9, "half": .3, "go": [.86, .5, .0], "point": .85}]},
+                            "crown": [.06, .34, .62, .12], "plumes": [{"s": [1.3, 3.0], "a": [.04, .3], "many": 13, "long": 2.3, "half": .26, "go": [.8, .6, .0], "point": .85}]},
     "perisoreus canadensis": {"shape": "jay", "span": 45.0, "long": 29.0, "tail": 14.0, "bill": [1.8, .86, .8, {"full": .3, "curve": .06}], "plump": 1.06},
     "pica hudsonia": {"shape": "jay", "span": 60.0, "long": 50.0, "tail": 28.0, "bill": [3.2, 1.4, 1.15, {"full": .4, "curve": .08, "hook": .1}], "tails": {"shape": -.58, "grade": .9, "half": 1.15}},
     "quiscalus quiscula": {"shape": "jay", "span": 43.2, "long": 31.0, "tail": 13.5, "bill": [2.9, 1.12, .92, {"full": .2, "curve": .08}], "plump": .92, "head": .92},
@@ -351,13 +351,14 @@ BIRDS: dict = {
     "bubo virginianus": {"shape": "owl", "span": 115.0, "long": 55.0, "tail": 21.0, "bill": [2.5, 2.4, 1.7, {"full": .8, "hook": .6, "curve": .45, "dip": .75}]},
     # grouse, the goose, the duck, the crane
     "bonasa umbellus": {"shape": "grouse", "span": 56.0, "long": 45.0, "tail": 16.0, "bill": [1.6, 1.25, 1.05, {"full": .7, "hook": .25, "curve": .15}],
-                       "plumes": [{"s": [1.2, 3.0], "a": [.08, .4], "many": 13, "long": 3.9, "half": .34, "go": [.72, .7, .02], "point": .85}]},
+                       "plumes": [{"s": [1.1, 3.0], "a": [.05, .36], "many": 15, "long": 4.2, "half": .32, "go": [.62, .8, .02], "point": .85}]},
     "lagopus lagopus": {"shape": "grouse", "span": 60.0, "long": 38.0, "tail": 11.5, "bill": [1.5, 1.35, 1.1, {"full": .8, "hook": .25, "curve": .15}], "plump": 1.05, "legs": {"r": .95, "toe": 3.6}},
     "lagopus muta": {"shape": "grouse", "span": 54.0, "long": 35.0, "tail": 11.0, "bill": [1.3, 1.05, .9, {"full": .7, "hook": .25, "curve": .15}], "legs": {"r": .95, "toe": 3.6}},
-    "lagopus leucura": {"shape": "grouse", "span": 51.0, "long": 32.0, "tail": 10.0, "bill": [1.2, 1.0, .85, {"full": .7, "hook": .25, "curve": .15}], "legs": {"r": .95, "toe": 3.6}},
-    "anser caerulescens": {"shape": "goose", "span": 145.0, "long": 74.0, "tail": 13.5, "bill": [5.5, 3.6, 2.7, {"full": .55, "flat": .15, "lip": "#2c1f20"}]},
-    "anas clypeata": {"shape": "duck", "span": 76.0, "long": 48.0, "tail": 8.5, "bill": [6.4, 2.6, 2.3, {"full": .2, "spoon": .75, "flat": .5}]},
-    "grus canadensis": {"shape": "crane", "span": 198.0, "long": 112.0, "tail": 17.0, "bill": [13.0, 3.3, 2.4, {"full": .35}]},
+    "lagopus leucura": {"shape": "grouse", "span": 51.0, "long": 32.0, "tail": 10.0, "bill": [1.2, 1.0, .85, {"full": .7, "hook": .25, "curve": .15}], "legs": {"r": .95, "toe": 3.6}, "fold": {"front": [8.0, 17.4], "wide": 1.8}, "feathers": {"scapulars": 9, "as": {"secondary": "tertial"}}},
+    "anser caerulescens": {"shape": "goose", "span": 145.0, "long": 74.0, "tail": 13.5, "bill": [5.5, 3.6, 2.7, {"full": .55, "flat": .15, "lip": "#2c1f20", "bristles": 0}]},
+    "anas clypeata": {"shape": "duck", "span": 76.0, "long": 48.0, "tail": 8.5, "bill": [6.4, 2.6, 2.3, {"full": .2, "spoon": .75, "flat": .5, "bristles": 0}],
+                      "feathers": {"scapulars": 9, "as": {"lesser": "scapular", "median": "scapular", "greater": "scapular", "secondary": "tertial"}}},
+    "grus canadensis": {"shape": "crane", "span": 198.0, "long": 112.0, "tail": 17.0, "bill": [13.0, 3.3, 2.4, {"full": .35, "bristles": 0}]},
 }
 
 
@@ -382,6 +383,9 @@ def _shaped(shape: dict, row: dict) -> dict:
             q = 1 + (k - 1) * t
             r[0], r[1], r[2], r[3], r[4] = hf + (r[0] - hf) * q, hy + (r[1] - hy) * q, hf + (r[2] - hf) * q, hy + (r[3] - hy) * q, r[4] * q
         s["head"] = [hf, hy, hr * k]
+    for i, up in enumerate(row.get("crown", ())):       # a raised crown: so much more, in heads, at each station from the second
+        r = rest[i + 1]
+        r[0], r[1] = r[0] - up * hr * 0.35, r[1] + up * hr
     k = row.get("plump", 1.0)
     if k != 1.0:
         for i, r in enumerate(rest[neck:-1]):
@@ -456,6 +460,8 @@ def _built(row: dict, colours: dict) -> dict:
     for key in ("heel", "foot", "knee"):
         if key in legs:
             legs[key] = cm(legs[key])
+    if "foot_at" in legs:                               # its feet are where src/bird_body_plan.py puts the tree's top (PERCH_FOOT)
+        legs["foot"] = [legs["foot"][0], -legs.pop("foot_at") * row["span"]]
     look["legs"] = dict(legs, **colours.get("legs", {}))
     perch = dict(shape["perch"], **row.get("perch", {}))
     look["perch"] = dict(perch, r=perch["r"] * k, long=perch["long"] * k, c=perch.get("c", "#6b5a48"), tilt=perch.get("tilt", 0.12))

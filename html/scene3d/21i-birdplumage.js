@@ -29,7 +29,7 @@
 // The sheet is worked out in numbers and not with a canvas: it is the same on every
 // machine, and a test can read it.
 
-const PLUME = { w: 512, coat: 304, pad: 6, h: 512, quill: 32, most: 28, lit: 0.13 };   // the sheet, in dots (`pad`: painted past back and belly, so that nothing beside them shows); how many are kept; its own light
+const PLUME = { w: 512, coat: 304, pad: 6, h: 512, quill: 32, most: 28, lit: 0.18 };   // the sheet, in dots (`pad`: painted past back and belly, so that nothing beside them shows); how many are kept; its own light
 const QUILLS = { primary: 0, primary_under: 1, secondary: 2, secondary_under: 3, tertial: 4, greater: 5, median: 6, scapular: 7, tail: 8,
   tail_mid: 9, tail_outer: 10, tail_under: 11, tail_outer_under: 12, under_covert: 13, lesser: 14 };      // (the lesser coverts' piece is two wide, above and below)
 
@@ -146,7 +146,7 @@ function plCoat(px, look, skin) {
 // ── a quill ─────────────────────────────────────────────────────────────────
 // One flight feather in its strip: root at the top, the leading (outer) web to the left. `s`, from Python:
 //   c, and over it: `inner` the inner web's own colour, `root` [colour, to where, slant], `bands` [[colour, from, to]…] across
-//   it, `bars` [colour, how many, how wide, from, to], `spots` [colour, how many, size], `edge` [colour, width] the outer
+//   it, `bars` [colour, how many, how wide, from, to], `spots` [colour, how many, size, shifted by], `edge` [colour, width] the outer
 //   web's rim, `rim` [colour, width] the inner's, `tip` [colour, length], `shaft` its colour
 function plQuill(px, at, s) {
   const W = PLUME.w, x0 = at * PLUME.quill, w = PLUME.quill, y0 = PLUME.coat, h = PLUME.h - y0, c = plRgb(s.c), inner = s.inner && plRgb(s.inner);
@@ -162,7 +162,7 @@ function plQuill(px, at, s) {
     if (s.root) put(cs[0], 1 - _plSoft(s.root[1] - 0.05, s.root[1] + 0.05, p + 0.05 * fray + (s.root[2] || 0) * q));
     for (const [k, from, to] of bands) put(k, _plSoft(from - 0.012, from + 0.012, p - 0.03 * aq) * (1 - _plSoft(to - 0.012, to + 0.012, p - 0.03 * aq)));
     if (s.bars && p > (s.bars[3] || 0) && p < (s.bars[4] == null ? 1 : s.bars[4])) { const u = (p * s.bars[1] - 0.18 * aq + 4) % 1; put(cs[1], _plSoft(0, 0.1, u) * (1 - _plSoft(s.bars[2], s.bars[2] + 0.1, u))); }
-    if (s.spots && p < 0.94) { const u = ((p * s.spots[1]) % 1 - 0.5) / s.spots[1] * h / (w / 2), v = aq - 0.72; put(cs[2], 1 - _plSoft(s.spots[2] * 0.8, s.spots[2] * 1.15, Math.sqrt(u * u + v * v))); }
+    if (s.spots && p < 0.94) { const u = ((p * s.spots[1] + (s.spots[3] || 0) + 4) % 1 - 0.5) / s.spots[1] * h / (w / 2), v = aq - 0.72; put(cs[2], 1 - _plSoft(s.spots[2] * 0.8, s.spots[2] * 1.15, Math.sqrt(u * u + v * v))); }
     if (s.edge) put(cs[3], _plSoft(1 - s.edge[1] * 1.25, 1 - s.edge[1] * 0.75, -q + 0.06 * fray) * (s.edge[2] == null ? 1 : s.edge[2]));
     if (s.rim) put(cs[4], _plSoft(1 - s.rim[1] * 1.25, 1 - s.rim[1] * 0.75, q + 0.06 * fray) * (s.rim[2] == null ? 1 : s.rim[2]));
     if (s.tip) put(cs[5], _plSoft(1 - s.tip[1] * 1.15, 1 - s.tip[1] * 0.85, p + 0.05 * aq * aq + 0.03 * fray));
@@ -174,9 +174,9 @@ function plQuill(px, at, s) {
 }
 
 // A patch of small coverts, as on the shoulder: rows of little feathers in one strip, the same from either side of it, each
-// with its `edge` [colour, width, how much] or a `bar` [colour, width] across it.
+// with its `edge` [colour, width, how much] or a `bar` [colour, width] across it; `lead` [colour, how deep] the front of the patch.
 function plPatch(px, at, wide, from, to, c, each, seed) {
-  const W = PLUME.w, x0 = at * PLUME.quill, w = PLUME.quill * wide, y0 = PLUME.coat + from, h = to - from, rgb = plRgb(c), e = each && each.edge && plRgb(each.edge[0]), ek = e && each.edge[2] != null ? each.edge[2] : 0.8, bar = each && each.bar && plRgb(each.bar[0]), bw = bar ? each.bar[1] : 0, rows = 8, n = 7;
+  const W = PLUME.w, x0 = at * PLUME.quill, w = PLUME.quill * wide, y0 = PLUME.coat + from, h = to - from, rgb = plRgb(c), e = each && each.edge && plRgb(each.edge[0]), ek = e && each.edge[2] != null ? each.edge[2] : 0.8, bar = each && each.bar && plRgb(each.bar[0]), bw = bar ? each.bar[1] : 0, lead = each && each.lead && plRgb(each.lead[0]), rows = 8, n = 7;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let tone = 0.86, rim = 0, on = 0;
     const v = j / h * rows, row = Math.floor(v);
@@ -185,7 +185,8 @@ function plPatch(px, at, wide, from, to, c, each, seed) {
       if (p >= 0 && p <= 1 && Math.abs(q) < lim) { tone = (0.86 + 0.18 * _plSoft(0.3, 0.95, p)) * (0.96 + 0.08 * plHash(r * 31 + k * 7 + seed)); rim = Math.max(_plSoft(0.74, 0.95, p), _plSoft(0.72, 0.98, Math.abs(q) / lim)); on = _plSoft(0.72 - bw / 2 - 0.05, 0.72 - bw / 2 + 0.05, p) * (1 - _plSoft(0.72 + bw / 2 - 0.05, 0.72 + bw / 2 + 0.05, p)); }
     }
     const k = tone * (1 + (plHash(Math.floor(j - Math.abs((i % 10) - 5) * 0.8) * 31 + i * 3 + seed) - 0.5) * 0.12), o = ((y0 + j) * W + x0 + i) * 4, m = e ? rim * ek : 0;
-    for (let z = 0; z < 3; z++) { const v = rgb[z] + (e ? (e[z] - rgb[z]) * m : 0); px[o + z] = (bar ? v + (bar[z] - v) * on : v) * k; }
+    const first = lead ? 1 - _plSoft(each.lead[1] - 0.1, each.lead[1] + 0.05, j / h + 0.1 * (plHash(i * 7 + row) - 0.5)) : 0;
+    for (let z = 0; z < 3; z++) { let v = rgb[z] + (e ? (e[z] - rgb[z]) * m : 0); v += lead ? (lead[z] - v) * first : 0; px[o + z] = (bar ? v + (bar[z] - v) * on : v) * k; }
     px[o + 3] = 255;
   }
 }
@@ -208,7 +209,7 @@ function birdCoat(look, skin) {
   const tex = new THREE.DataTexture(plSheet(look, skin), PLUME.w, PLUME.h, THREE.RGBAFormat), gone = tex.dispose.bind(tex);
   tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = 4; tex.dispose = () => {}; tex.needsUpdate = true;                     // the birds that wear it do not take it with them
-  mat = plumeLook({ map: tex }, PLUME.lit * (night ? 2.4 : 1));
+  mat = plumeLook({ map: tex }, PLUME.lit * (night ? 1.8 : 1));
   mat.userData.kept = true; mat.dispose = () => {};
   _plSheets.set(key, mat);
   for (const [k, m] of _plSheets) { if (_plSheets.size <= PLUME.most) break; _plSheets.delete(k); if (m.map.userData.gone) m.map.userData.gone(); }

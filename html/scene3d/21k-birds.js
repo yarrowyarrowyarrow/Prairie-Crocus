@@ -43,7 +43,7 @@ function bdBill(P, skin, look, flying) {
   const half = (way) => {
     const reach = way > 0 ? 1 : b.hook ? 0.84 : b.cross ? 0.94 : 0.95, deep = b.deep * (way > 0 ? 0.58 : 0.42);
     const rings = Q.map((q) => {
-      const fall = -(b.curve || 0) * b.long * q * q - (way > 0 ? (b.hook || 0) * b.deep * Math.pow(Math.max(0, (q - 0.58) / 0.42), 2) : 0) + (b.cross && way < 0 ? 0.5 * b.deep * Math.pow(Math.max(0, (q - 0.5) / 0.5), 2) : 0) - (b.cross && way > 0 ? 0.55 * b.deep * Math.pow(Math.max(0, (q - 0.5) / 0.5), 2) : 0);
+      const fall = -(b.curve || 0) * b.long * q * q - (way > 0 ? (b.hook || 0) * b.deep * Math.pow(Math.max(0, (q - 0.58) / 0.42), 2) : 0) + (b.cross && way < 0 ? 0.3 * b.deep * Math.pow(Math.max(0, (q - 0.5) / 0.5), 2) : 0) - (b.cross && way > 0 ? 0.36 * b.deep * Math.pow(Math.max(0, (q - 0.5) / 0.5), 2) : 0);
       const aside = b.cross ? way * 0.3 * b.wide * _plSoft(0.5, 1, q) : 0, w = b.wide / 2 * broad(q) * (way > 0 ? 1 : 0.9), d = deep * (taper(q) * (1 - (b.flat || 0) * _plSoft(0.1, 0.6, q)) + 0.04), M = _bdAdd(_bdAdd(O, F, long * reach * q), V, fall);
       const ring = [];
       for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI, c = Math.cos(a), s = Math.pow(Math.sin(a), 0.85); ring.push([M[0] + aside + c * w, M[1] + V[1] * way * s * d, M[2] + V[2] * way * s * d]); }
