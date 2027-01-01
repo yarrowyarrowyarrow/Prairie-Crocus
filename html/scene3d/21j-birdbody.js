@@ -98,17 +98,25 @@ function birdSkin(look) {
     }
     return null;
   };
+  // … and the first one from the bill that is so far from the middle line, at that height: a place on a flat face.
+  const front = (x, y) => {
+    for (const q of tab) {
+      const M = _bdLerp(q.B[1], q.T[1], q.m), c = (y - M) / ((y > M ? q.T[1] : q.B[1]) - M || 1e-9);
+      if (c >= 0 && c < 1 && q.w * Math.sqrt(1 - c * c) >= x) return { u: q.U / U, a: Math.acos(y > M ? c : -c), x: x, s: q.s };
+    }
+    return null;
+  };
   const head = look.head, girth = (q) => Math.PI * Math.sqrt((q.w * q.w + q.girth * q.girth) / 2);       // half round it
   const body = Math.max(...tab.map((q) => q.deep)), fh = (look.paint.feather || {}).head || 0.13, fb = (look.paint.feather || {}).body || 0.17;
   return {
-    ofS: ofS, ofU: ofU, ring: ring, point: point, normal: normal, aside: aside, shoulder: shoulder, root: root, long: long, body: body, U: U, neck: whereNeck,
+    ofS: ofS, ofU: ofU, ring: ring, point: point, normal: normal, aside: aside, front: front, shoulder: shoulder, root: root, long: long, body: body, U: U, neck: whereNeck,
     u: (s) => ofS(s).U / U,
     // for the painter: where a place on the sheet is, and how large its dots are
-    at: (u, a) => { const q = ofU(u), p = point(u, a * Math.PI); return { hx: (-p[2] - head[0]) / head[2], hy: (p[1] - head[1]) / head[2], p: (q.L - whereNeck) / (long - whereNeck), h: (1 + Math.cos(a * Math.PI)) / 2 }; },
+    at: (u, a) => { const q = ofU(u), p = point(u, a * Math.PI); return { hx: (-p[2] - head[0]) / head[2], hy: (p[1] - head[1]) / head[2], hz: Math.abs(p[0]) / head[2], p: (q.L - whereNeck) / (long - whereNeck), h: (1 + Math.cos(a * Math.PI)) / 2 }; },
     along: (u) => { const a = ofU(Math.max(0, u - 0.01)), b = ofU(Math.min(1, u + 0.01)); return Math.max(1e-4, (Math.hypot(a.T[0] - b.T[0], a.T[1] - b.T[1]) + Math.hypot(a.B[0] - b.B[0], a.B[1] - b.B[1])) / 2 / (0.02 * PLUME.w)); },
     round: (u) => Math.max(1e-4, girth(ofU(u)) / (PLUME.coat - 2 * PLUME.pad)),
     step: (u) => { const q = ofU(u); return _bdLerp(head[2] * fh * (0.55 + 0.45 * _plSoft(0, 1.6, q.s)), body * fb, _plSoft(neck - 0.8, neck + 1.4, q.s)); },
-    fluff: (u, a) => { const q = ofU(u); return _plSoft(neck - 2, neck + 1.5, q.s) * (0.35 + 0.65 * _plSoft(0.3, 0.75, a)); },
+    fluff: (u, a) => { const q = ofU(u); return _bdLerp(0.62, 0.35 + 0.65 * _plSoft(0.3, 0.75, a), _plSoft(neck - 2, neck + 1.5, q.s)); },
   };
 }
 
@@ -133,31 +141,76 @@ const _BD_COAT = (u, a) => [u, (PLUME.pad + a * (PLUME.coat - 2 * PLUME.pad)) / 
 // A place on a quill: `q` −1 its leading edge, 1 the other, `t` root to tip.
 function _bdQuill(slot, q, t) { return [(slot + 0.5 + q * 0.45) * PLUME.quill / PLUME.w, (PLUME.coat + 2 + t * (PLUME.h - PLUME.coat - 4)) / PLUME.h]; }
 
+const _bdGloss = (look, skin, u, a) => plFeather(look.paint.marks, skin.at(u, a), 0.5).shine;
 // The coat itself, from the bill to where the tail comes out.
 function bdCoat(P, skin, flying, look) {
-  const N = BIRD.rows, k = BIRD.round, sides = k * 2, from = P.pos.length / 3, gloss = look.gloss || [0.78, 0];
+  const N = BIRD.rows, k = BIRD.round, sides = k * 2, from = P.pos.length / 3, matt = [0.78, 0], gloss = (u, a) => _bdGloss(look, skin, u, a) || matt;
   for (let r = 0; r <= N; r++) for (let j = 0; j < sides; j++) {
     const a = j / k * Math.PI, right = a <= Math.PI, b = right ? a : 2 * Math.PI - a, side = right ? 1 : -1, u = r / N, [x, v] = _BD_COAT(u, b / Math.PI);
-    _bdPut(P, skin.point(u, b, flying, side), skin.normal(u, b, flying, side), x, v, gloss);
+    _bdPut(P, skin.point(u, b, flying, side), skin.normal(u, b, flying, side), x, v, gloss(u, b / Math.PI));
   }
   for (let r = 0; r < N; r++) for (let j = 0; j < sides; j++) { const i = (j + 1) % sides, a = from + r * sides; _bdQuad(P, a + j, a + i, a + sides + j, a + sides + i); }
   for (const [r, way] of [[0, 1], [N, -1]]) {                    // closed at the bill and at the tail
-    const q = skin.ring(skin.ofU(r / N), flying), c = [0, (q.T[1] + q.B[1]) / 2, -(q.T[0] + q.B[0]) / 2], m = _bdPut(P, c, [0, 0, -way], r / N, 0.3, gloss);
+    const q = skin.ring(skin.ofU(r / N), flying), c = [0, (q.T[1] + q.B[1]) / 2, -(q.T[0] + q.B[0]) / 2], m = _bdPut(P, c, [0, 0, -way], r / N, 0.3, matt);
     for (let j = 0; j < sides; j++) { const a = from + r * sides + j, b = from + r * sides + (j + 1) % sides; _bdFace(P, m, a, b); }
   }
 }
 // Loose tips that stand off it a little, so that its outline is feathers and not a line.
 function bdFluff(P, skin, flying, look, many, seed, bare) {
-  const roll = inDice(seed), f = look.paint.feather || {}, gloss = [0.85, 0];
+  const roll = inDice(seed), f = look.paint.feather || {};
   for (let i = 0; i < many * BIRD.fluff; i++) {
     const u = 0.06 + 0.92 * roll(), a = roll() * Math.PI, side = roll() < 0.5 ? 1 : -1;
     const p = skin.point(u, a, flying, side), n = skin.normal(u, a, flying, side);
     if (bare && bare(p, u, a)) continue;
-    const q = skin.point(Math.min(1, u + 0.02), a, flying, side), back = _inUnit(_inSub(q, p), [0, 0, 1]), step = skin.step(u), L = step * (1.1 + 0.9 * roll()) * (0.7 + 0.5 * skin.fluff(u, a / Math.PI)), w = step * 0.3;
+    const gloss = _bdGloss(look, skin, u, a / Math.PI) || [0.85, 0], q = skin.point(Math.min(1, u + 0.02), a, flying, side), back = _inUnit(_inSub(q, p), [0, 0, 1]), step = skin.step(u), L = step * (1.1 + 0.9 * roll()) * (0.7 + 0.5 * skin.fluff(u, a / Math.PI)), w = step * 0.3;
     const across = _inUnit(_inCross(n, back)), d = _inUnit(_bdAdd(back, n, 0.16 + 0.14 * roll() * (f.loose || 1))), root = _bdAdd(p, n, -0.02 * step), tip = _bdAdd(root, d, L), [x, v] = _BD_COAT(u, a / Math.PI), [x2, v2] = _BD_COAT(Math.min(1, u + 0.03), a / Math.PI);
     const ia = _bdPut(P, _bdAdd(root, across, w), n, x, v - 0.004, gloss), ib = _bdPut(P, _bdAdd(root, across, -w), n, x, v + 0.004, gloss), ic = _bdPut(P, tip, n, x2, v2, gloss);
     P.idx.push(ia, ib, ic, ib, ia, ic);
   }
+}
+
+// The small feathers that run forward over the root of its bill, so that the bill comes out of the face and is not set on it.
+function bdBristles(P, skin, flying, look) {
+  const b = look.bill, roll = inDice(5), n = b.bristles == null ? 11 : b.bristles, dip = b.dip || 0;
+  for (let i = 0; i < n; i++) for (const side of [1, -1]) {
+    const a = (i + 0.5) / n * Math.PI, u = 0.012 + 0.012 * roll(), p = skin.point(u, a, flying, side), m = skin.normal(u, a, flying, side), L = b.long * (0.2 + 0.1 * roll()) * (a < 1.9 ? 1.15 : 0.8) + 0.1 * look.head[2], w = look.head[2] * 0.085;
+    const d = _inUnit([-p[0] * 0.5 / (L || 1), -Math.sin(dip) + (a < 1.5 ? -0.16 : 0.1), -Math.cos(dip)]), e = _inUnit(_inCross(d, m), [1, 0, 0]), root = _bdAdd(_bdAdd(p, m, 0.01 * look.head[2]), d, -0.6 * L), from = P.pos.length / 3, [x, v] = _BD_COAT(0.02 + 0.03 * roll(), a / Math.PI), S = [0.85, 0];
+    for (const t of [0, 0.55]) for (const q of [-1, 1]) _bdPut(P, _bdAdd(_bdAdd(root, d, L * 1.6 * t), e, w * q * (1 - 0.2 * t)), m, x + 0.01 * t, v, S);
+    const tip = _bdPut(P, _bdAdd(root, d, L * 1.6), m, x, v, S);
+    _bdQuad(P, from, from + 1, from + 2, from + 3); _bdFace(P, from + 2, from + 3, tip);
+  }
+}
+// The ridge over a hawk's eye: a roof of feathers from before it to behind it. `look.eye.brow`: how far it stands out, in heads.
+function bdBrow(P, skin, flying, look, side) {
+  const e = look.eye, h = look.head, r = e.r / h[2], from = P.pos.length / 3, N = 6, S = [0.8, 0], at = (x, y) => skin.aside(h[0] + x * h[2], h[1] + y * h[2], 0);
+  const rows = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, x = e.at[0] + r * (2.1 - 4.4 * t), y = e.at[1] + r * (0.55 + 0.75 * t), top = at(x - 0.3 * r, y + 1.5 * r), eave = at(x, y), back = at(x, y - 0.1 * r);
+    if (!top || !eave || !back) return;
+    const q = skin.point(eave.u, eave.a, flying, side), m = skin.normal(eave.u, eave.a, flying, side), out = e.brow * h[2] * Math.sin(Math.PI * Math.min(1, 0.16 + 0.84 * t) * 0.96);
+    rows.push([[skin.point(top.u, top.a, flying, side), skin.normal(top.u, top.a, flying, side), top], [_bdAdd(q, m, out * 0.8), _inUnit(_bdAdd(m, [0, 1, 0], 0.5)), eave], [_bdAdd(_bdAdd(q, m, out), [0, -1, 0], 0.25 * e.r), _inUnit(_bdAdd(m, [0, -1, 0], 0.2)), eave], [_bdAdd(skin.point(back.u, back.a, flying, side), m, -0.1 * e.r), _inUnit(_bdAdd(m, [0, -1, 0], 2)), back]]);
+  }
+  for (const row of rows) for (const [p, n, c] of row) { const [x, v] = _BD_COAT(c.u, c.a / Math.PI); _bdPut(P, p, n, x, v, S); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = from + i * 4 + j; _bdQuad(P, a, a + 1, a + 4, a + 5); }
+}
+// Feathers that stand off it: a crest, an owl's ears, a crane's bustle. `look.plumes`, one to a bunch: s [from, to] the
+// stations they root at, a [from, to] how far round from the back, many to a side, long, half, go [back, up, out] the way
+// they run, bend how far they droop, point, quill (or they wear the coat where they root).
+function bdPlumes(P, skin, flying, look) {
+  (look.plumes || []).forEach((q, b) => {
+    const roll = inDice(31 + b), n = q.many || 5;
+    for (let i = 0; i < n; i++) for (const side of [1, -1]) {
+      const o = n > 1 ? i / (n - 1) : 0, u = skin.u(_bdLerp(q.s[0], q.s[1], o)), a = _bdLerp(q.a[0], q.a[1], o) + (roll() - 0.5) * 0.12, p = skin.point(u, a, flying, side), m = skin.normal(u, a, flying, side);
+      const long = q.long * (0.82 + 0.3 * roll()) * (q.even ? 1 : 1 - 0.35 * o), d = _inUnit([side * (q.go[2] + (roll() - 0.5) * 0.12), q.go[1] * (flying ? 0.35 : 1) + (roll() - 0.5) * 0.1, q.go[0] + (flying ? 0.6 * Math.abs(q.go[1]) : 0)]), e = _inUnit(_inCross(d, m), [1, 0, 0]), up = _inUnit(_inCross(e, d)), n2 = _bdDot(up, m) < 0 ? [-up[0], -up[1], -up[2]] : up;
+      const root = _bdAdd(p, m, -0.1 * q.half), rows = [0, 0.3, 0.6, 0.85, 1].map((t) => { const k = _bdWide(t, 1 - (q.point == null ? 0.7 : q.point), 0), c = _bdAdd(_bdAdd(root, d, long * t), [0, -1, 0], (q.bend || 0) * long * t * t), w = q.half * k; return { l: _bdAdd(c, e, w), c: c, r: _bdAdd(c, e, -w), n: n2, t: t, k: k }; });
+      if (q.quill) { bdFeather(P, rows, QUILLS[q.quill], QUILLS[q.quill], look.wing.shine); continue; }
+      for (const way of [1, -1]) {
+        const from = P.pos.length / 3, N = way > 0 ? n2 : [-n2[0], -n2[1], -n2[2]];
+        for (const r of rows) for (const [x, j] of [[r.l, -1], [r.c, 0], [r.r, 1]]) { const [U, V] = _BD_COAT(Math.min(1, u + 0.03 * r.t), Math.max(0, a / Math.PI + 0.012 * j)); _bdPut(P, x, N, U, V, [0.8, 0]); }
+        for (let r = 0; r + 1 < rows.length; r++) for (let j = 0; j < 2; j++) { const k = from + r * 3 + j; _bdQuad(P, k, k + 1, k + 3, k + 4); }
+      }
+    }
+  });
 }
 
 // ── one feather ─────────────────────────────────────────────────────────────
@@ -189,7 +242,18 @@ function bdPlate(look, skin) {
   const q = look.wing.fold, NS = 28, NW = 8, dir = _inUnit([q.tip[0] - q.front[0], q.tip[1] - q.front[1], 0]), out = [-dir[1], dir[0]];        // out: up and off the lower edge
   const up = out[1] > 0 ? out : [-out[0], -out[1]], half = (q.wide || 0.4) / 2, D = skin.body;
   const bow = (A, B, k, s) => { const C = [(A[0] + B[0]) / 2 + up[0] * k, (A[1] + B[1]) / 2 + up[1] * k], r = 1 - s; return [r * r * A[0] + 2 * r * s * C[0] + s * s * B[0], r * r * A[1] + 2 * r * s * C[1] + s * s * B[1]]; };
-  const side = (s, w) => { const a = bow(q.front, [q.tip[0] - up[0] * half, q.tip[1] - up[1] * half], -(q.low || 0), s), b = bow(q.top, [q.tip[0] + up[0] * half, q.tip[1] + up[1] * half], q.up || 0, s); return [_bdLerp(a[0], b[0], w), _bdLerp(a[1], b[1], w)]; };
+  const edges = (s, w) => { const a = bow(q.front, [q.tip[0] - up[0] * half, q.tip[1] - up[1] * half], -(q.low || 0), s), b = bow(q.top, [q.tip[0] + up[0] * half, q.tip[1] + up[1] * half], q.up || 0, s); return [_bdLerp(a[0], b[0], w), _bdLerp(a[1], b[1], w)]; };
+  let most = [];                       // no higher than the back under it, where there is a back under it
+  for (let i = 0; i <= NS; i++) {
+    const on = (w) => { const [f, y] = edges(i / NS, w), r = skin.aside(f, y); return !!r && r.k < 0.9; };
+    let lo = 0, hi = 1;
+    if (!on(0)) { most.push(i ? most[i - 1] : 1); continue; }
+    if (on(1)) { most.push(1); continue; }
+    for (let n = 0; n < 7; n++) { const m = (lo + hi) / 2; if (on(m)) lo = m; else hi = m; }
+    most.push(Math.max(0.5, lo));
+  }
+  for (let n = 0; n < 3; n++) most = most.map((v, i) => Math.min(v, (most[Math.max(0, i - 1)] + 2 * v + most[Math.min(NS, i + 1)]) / 4));
+  const side = (s, w) => { const a = Math.max(0, Math.min(NS, s * NS)), i = Math.min(NS - 1, a | 0); return edges(s, w * _bdLerp(most[i], most[i + 1], a - i)); };
   const X = [];
   for (let j = 0; j <= NW; j++) {
     const row = []; let last = -1;

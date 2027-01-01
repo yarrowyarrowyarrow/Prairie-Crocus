@@ -54,12 +54,14 @@ function plInside(poly, x, y) {
   return inside ? Math.sqrt(d) : -Math.sqrt(d);
 }
 
-// What grows at a place: `at` is {hx, hy} on the head, seen from the side and in heads from its middle, and {p, h} on the
-// body. The marks in order, each over the last; `dice` is that feather's own number, which frays an edge.
+// What grows at a place: `at` is {hx, hy} on the head, seen from the side and in heads from its middle, {hz, hy} on a face
+// seen from the front (only past `from` of hx), and {p, h} on the body. The marks in order, each over the last (`plain`: nothing of the earlier ones' stays on its feathers; `shine`: its
+// gloss, [rough, metal]); `dice` is that feather's own number, which frays an edge.
 function plFeather(marks, at, dice) {
-  let c = [128, 128, 128], on = null;
+  let c = [128, 128, 128], on = null, shine = null;
   for (const m of marks) {
-    const x = m.on === 'head' ? at.hx : at.p, y = m.on === 'head' ? at.hy : at.h;
+    const x = m.on === 'head' ? at.hx : m.on === 'face' ? at.hz : at.p, y = m.on === 'body' ? at.h : at.hy;
+    if (m.on === 'face' && at.hx < m.from) continue;
     let k = 1;
     if (m.poly) {
       const soft = m.soft == null ? 0.04 : m.soft;
@@ -68,10 +70,10 @@ function plFeather(marks, at, dice) {
       k = soft > 0 ? _plSoft(-soft, soft, d) : 1;
     }
     if (m.k != null) k *= m.k;
-    if (m.c) c = plMix(c, plRgb(m.c), k);
+    if (m.c) { c = plMix(c, plRgb(m.c), k); if (k > 0.5) { shine = m.shine || null; if (m.plain) on = null; } }
     if (m.each && k > 0.5) on = Object.assign({}, on, m.each);
   }
-  return { c: c, each: on };
+  return { c: c, each: on, shine: shine };
 }
 
 // ── laying a feather ────────────────────────────────────────────────────────
@@ -83,7 +85,7 @@ const _plWide = new Float32Array(PLUME.w * 2), _plFade = new Float32Array(PLUME.
 function _plLay(px, x, y, long, half, hide, got, seed, fluff, grain) {
   const W = PLUME.w, H = PLUME.coat, x0 = Math.max(0, Math.floor(x + long * (hide - 0.24))), x1 = Math.min(W - 1, Math.ceil(x + long)), y0 = Math.max(0, Math.floor(y - half)), y1 = Math.min(H - 1, Math.ceil(y + half));
   if (x1 < x0 || y1 < y0) return;
-  const e = got.each || {}, c = got.c, tone = 1 + (plHash(seed * 7 + 3) - 0.5) * 0.1, soft = 0.16 + 0.44 * fluff, hairy = plHash(seed * 3 + 1) < fluff * 1.15, dim = 0.24 - 0.17 * fluff;
+  const e = got.each || {}, c = got.c, tone = 1 + (plHash(seed * 7 + 3) - 0.5) * 0.5 * grain, soft = 0.16 + 0.44 * fluff, hairy = plHash(seed * 3 + 1) < fluff * 1.15, dim = 0.24 - 0.17 * fluff;
   const streak = e.streak && plRgb(e.streak[0]), spot = e.spot && plRgb(e.spot[0]), edge = e.edge && plRgb(e.edge[0]), bar = e.bar && plRgb(e.bar[0]), tip = e.tip && plRgb(e.tip[0]);
   const sw = streak ? e.streak[1] : 0, sk = streak && e.streak[2] != null ? e.streak[2] : 1, sr = spot ? e.spot[1] : 0, sp = spot && e.spot[2] != null ? e.spot[2] : 0.55, sq = spot && e.spot[3] || 1, ew = edge ? e.edge[1] : 0, ek = edge && e.edge[2] != null ? e.edge[2] : 1, tw = tip ? e.tip[1] : 0;
   const bn = bar ? e.bar[1] : 0, bw = bar && e.bar[2] != null ? e.bar[2] : 0.45, bk = bar && e.bar[3] != null ? e.bar[3] : 1, shaft = 0.05 * (1 - fluff) * 46, fade = 0.35 + 0.5 * fluff;
@@ -126,7 +128,7 @@ function plCoat(px, look, skin) {
   const round = (y) => Math.min(1, Math.abs((y - PLUME.pad) / (H - 2 * PLUME.pad))), B = 8;
   for (let j = 0; j < H; j += B) for (let i = 0; i < W; i += B) {         // the down under them, in their own colour
     const c = plFeather(marks, skin.at((i + B / 2) / W, round(j + B / 2)), 0.5).c;
-    for (let y = j; y < Math.min(H, j + B); y++) for (let x = i, o = (y * W + i) * 4; x < i + B; x++, o += 4) { px[o] = c[0] * 0.88; px[o + 1] = c[1] * 0.88; px[o + 2] = c[2] * 0.88; px[o + 3] = 255; }
+    for (let y = j; y < Math.min(H, j + B); y++) for (let x = i, o = (y * W + i) * 4; x < i + B; x++, o += 4) { px[o] = c[0] * 0.93; px[o + 1] = c[1] * 0.93; px[o + 2] = c[2] * 0.93; px[o + 3] = 255; }
   }
   for (let x = W + 6, row = 0; x > -14; row++) {                          // row by row, from the tail to the head
     const u = Math.max(0, Math.min(1, x / W)), step = skin.step(u), sx = step / skin.along(u), long = sx * 2.6, hide = 0.6, half = Math.max(1.6, step * 0.78 / skin.round(u));
@@ -171,18 +173,19 @@ function plQuill(px, at, s) {
   }
 }
 
-// A patch of small coverts, as on the shoulder: rows of little feathers in one strip, the same from either side of it.
+// A patch of small coverts, as on the shoulder: rows of little feathers in one strip, the same from either side of it, each
+// with its `edge` [colour, width, how much] or a `bar` [colour, width] across it.
 function plPatch(px, at, wide, from, to, c, each, seed) {
-  const W = PLUME.w, x0 = at * PLUME.quill, w = PLUME.quill * wide, y0 = PLUME.coat + from, h = to - from, rgb = plRgb(c), e = each && each.edge && plRgb(each.edge[0]), ek = e && each.edge[2] != null ? each.edge[2] : 0.8, rows = 8, n = 7;
+  const W = PLUME.w, x0 = at * PLUME.quill, w = PLUME.quill * wide, y0 = PLUME.coat + from, h = to - from, rgb = plRgb(c), e = each && each.edge && plRgb(each.edge[0]), ek = e && each.edge[2] != null ? each.edge[2] : 0.8, bar = each && each.bar && plRgb(each.bar[0]), bw = bar ? each.bar[1] : 0, rows = 8, n = 7;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    let tone = 0.86, rim = 0;
+    let tone = 0.86, rim = 0, on = 0;
     const v = j / h * rows, row = Math.floor(v);
     for (let r = row + 1; r >= row - 1; r--) {                               // the row nearer the front lies over the one behind
       const cx = i / w * n + (r % 2 ? 0.5 : 0), k = Math.floor(cx), q = (cx - k - 0.5) * 2, p = (v - r + 1) / 2, d = p < 0.45 ? 0 : (p - 0.45) / 0.55, lim = Math.sqrt(Math.max(0, 1 - d * d));
-      if (p >= 0 && p <= 1 && Math.abs(q) < lim) { tone = (0.86 + 0.18 * _plSoft(0.3, 0.95, p)) * (0.96 + 0.08 * plHash(r * 31 + k * 7 + seed)); rim = Math.max(_plSoft(0.74, 0.95, p), _plSoft(0.72, 0.98, Math.abs(q) / lim)); }
+      if (p >= 0 && p <= 1 && Math.abs(q) < lim) { tone = (0.86 + 0.18 * _plSoft(0.3, 0.95, p)) * (0.96 + 0.08 * plHash(r * 31 + k * 7 + seed)); rim = Math.max(_plSoft(0.74, 0.95, p), _plSoft(0.72, 0.98, Math.abs(q) / lim)); on = _plSoft(0.72 - bw / 2 - 0.05, 0.72 - bw / 2 + 0.05, p) * (1 - _plSoft(0.72 + bw / 2 - 0.05, 0.72 + bw / 2 + 0.05, p)); }
     }
     const k = tone * (1 + (plHash(Math.floor(j - Math.abs((i % 10) - 5) * 0.8) * 31 + i * 3 + seed) - 0.5) * 0.12), o = ((y0 + j) * W + x0 + i) * 4, m = e ? rim * ek : 0;
-    for (let z = 0; z < 3; z++) px[o + z] = (rgb[z] + (e ? (e[z] - rgb[z]) * m : 0)) * k;
+    for (let z = 0; z < 3; z++) { const v = rgb[z] + (e ? (e[z] - rgb[z]) * m : 0); px[o + z] = (bar ? v + (bar[z] - v) * on : v) * k; }
     px[o + 3] = 255;
   }
 }
