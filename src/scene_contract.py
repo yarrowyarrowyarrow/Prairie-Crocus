@@ -114,7 +114,9 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   seeds itself or is a ground cover
                                        #   fills has filled with its own shoots;
                                        #   0 or absent: it stands as one plant
-      "buildings": [{ring, height_m, kind, roof?, windows?, own?, paint?}],
+      "buildings": [{ring, height_m, kind, roof?, windows?, own?, paint?,
+                     part?, outline?, corners?, nooks?, doors?,
+                     posts?, beams?, floor?, step?}],
                                        # kind: "building" | "canopy"
                                        # roof, on a building: {"form": "gable" |
                                        #   "hip", "ridge", "rise_m", "hip_m"?}, its
@@ -122,6 +124,10 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   "faces" (src/scene_roofs.py, V5.13), the
                                        #   highest ridge AT height_m; else
                                        #   {"form": "flat"}
+                                       # A house with a low garage or a porch is
+                                       #   several rows, one a part, and the last
+                                       #   ten say which and its doors (V5.36):
+                                       #   src/scene_parts.py has each
       "ground": "quiet_lawn" | "parkland" | "forest" | ...,
                                        # V3.45 (src/scene_site.py): where
                                        #   nothing is drawn. A paler lawn round

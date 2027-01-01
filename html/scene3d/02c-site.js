@@ -523,6 +523,18 @@ function _extruded(ring, base, depth) {
   return geo;
 }
 
+// The walls round a ring, under a roof of slopes: without the lid and the floor they are extruded with. The lid's rim
+// comes to the wall's own face, and stood in it under every gable as a line of dots (until V5.36).
+function _walled(ring, base, depth) {
+  const geo = _extruded(ring, base, depth), side = geo.groups.find((g) => g.materialIndex === 1);
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = geo.attributes[name], n = a.itemSize;
+    geo.setAttribute(name, new THREE.BufferAttribute(a.array.slice(side.start * n, (side.start + side.count) * n), n));
+  }
+  geo.clearGroups();
+  return geo;
+}
+
 // Triangles from points given as [x, y(up), z], two-sided at the material.
 function _faces(tris) {
   const geo = new THREE.BufferGeometry();
@@ -713,14 +725,25 @@ function _hip(ring, roof, wallTop, ridgeY, roofs, gutters) {
   }
 }
 
+// The level a building stands on: the highest ground round all of it.
+function houseLevel(bld, terrain) {
+  const all = bld.outline && bld.outline.length > 2 ? bld.outline : bld.ring;
+  return Math.max(...all.map(([x, y]) => groundHeightAt(x, y, terrain)));
+}
+// From how high the board on corner `i` of a house `h` of buildBuildings starts, or null where there is none (V5.36).
+function houseCorner(h, i, foot) {
+  const from = h.corners ? h.corners[i] : 0;
+  return from === null || h.hi + from > h.wallTop - 0.3 ? null : from > 0 ? h.hi + from : foot;
+}
 // Corner boards: a trim-coloured post at every corner of the walls.
-function _corners(ring, lo, top, trims) {
-  const wallTop = top - 0.05;                       // the roof comes down over it (its head stood out through one until V5.12)
-  for (const [x, y] of ring) {
+function _corners(h, trims) {
+  const wallTop = h.wallTop - 0.05;                 // the roof comes down over it (its head stood out through one until V5.12)
+  h.ring.forEach(([x, y], i) => {
+    const lo = houseCorner(h, i, h.lo); if (lo === null) return;
     const geo = new THREE.BoxGeometry(_CORNER_M, wallTop - lo, _CORNER_M);
     geo.translate(x, (lo + wallTop) / 2, -y);
     trims.push(geo);
-  }
+  });
 }
 
 // Give hand-made faces metre UVs like the extrusions': along their own base
@@ -747,21 +770,22 @@ function buildBuildings(group, buildings, terrain, month) {
   for (const bld of buildings || []) {
     const ring = bld.ring || [];
     if (ring.length < 3) continue;
+    // All the parts of a house stand on the one level (V5.36: its `outline`, src/scene_parts.py).
     const hs = ring.map(p => groundHeightAt(p[0], p[1], terrain));
-    const lo = Math.min(...hs), hi = Math.max(...hs);
+    const lo = Math.min(...hs), hi = houseLevel(bld, terrain);
     const height = Math.max(0.3, bld.height_m || 3), top = hi + height;
     if (bld.kind === 'canopy') { canopies.push(_extruded(ring, lo, top - lo)); continue; }
-    const look = _lookOf(bld), b = bucket(look);
+    const look = _lookOf(bld), b = bucket(look), open = bld.part === 'porch';      // a porch has posts, and no walls
     const walls = [], roof = bld.roof || {}, eaves = _EAVES.length;
     let wallTop = top;
     if ((roof.form === 'gable' || roof.form === 'hip') && roof.ridge && roof.rise_m > 0) {
       wallTop = top - roof.rise_m;
-      walls.push(_extruded(ring, lo, wallTop - lo));
+      if (!open) walls.push(_walled(ring, lo, wallTop - lo));
       if (roof.form === 'hip') _hip(ring, roof, wallTop, top, b.roofs, b.gutters);
       else _gable(ring, roof, wallTop, top, walls, b.roofs, b.gutters);
     } else if (roof.faces && roof.faces.length) {
       wallTop = top - roof.rise_m;
-      walls.push(_extruded(ring, lo, wallTop - lo));
+      if (!open) walls.push(_walled(ring, lo, wallTop - lo));
       _roofLaid(roof, wallTop, walls, b.roofs, b.gutters);
     } else if (roof.form === 'flat' && height > 1) {
       // A slab a little wider than the walls, about the footprint's middle.
@@ -771,7 +795,7 @@ function buildBuildings(group, buildings, terrain, month) {
       const kx = (w + 2 * _ROOF_OVERHANG_M) / Math.max(w, 0.1);
       const ky = (d + 2 * _ROOF_OVERHANG_M) / Math.max(d, 0.1);
       wallTop = top - _FLAT_ROOF_M;
-      walls.push(_extruded(ring, lo, wallTop - lo));
+      if (!open) walls.push(_extruded(ring, lo, wallTop - lo));
       b.roofs.push(_extruded(ring.map(([x, y]) => [cx + (x - cx) * kx, cy + (y - cy) * ky]),
                              top - _FLAT_ROOF_M, _FLAT_ROOF_M));
     } else {
@@ -779,9 +803,12 @@ function buildBuildings(group, buildings, terrain, month) {
     }
     // The extrusions' UVs are metres; the gable ends get the same.
     for (const w of walls) b.walls.push(look.lap ? (w.attributes.uv ? w : _lapUV(w, lo)) : w);
-    if (look.corners) _corners(ring, lo, wallTop, b.trims);
-    b.houses.push({ ring, lo, hi, wallTop, walls, windows: bld.windows, small: top - hi < 3.4, pitched: wallTop < top - _FLAT_ROOF_M - 0.01 }); b.eaves.push(..._EAVES.slice(eaves));
+    const h = { ring, lo, hi, wallTop, walls, windows: bld.windows, corners: bld.corners, open, bld,
+                small: !bld.outline && top - hi < 3.4, pitched: wallTop < top - _FLAT_ROOF_M - 0.01 };
+    if (look.corners && !open) _corners(h, b.trims);
+    b.houses.push(h); b.eaves.push(..._EAVES.slice(eaves));
     for (const w of bld.windows || []) _window(w, hi, b.trims, b.panes);
+    if (typeof doorsPlain === 'function') doorsPlain(h, look, terrain, b);      // V5.36, 02qa-doors.js
   }
   const add = (geos, mat, name, keepUV) => {
     if (!geos.length) return;

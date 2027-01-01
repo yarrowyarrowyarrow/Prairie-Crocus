@@ -496,6 +496,7 @@ function buildStructures(group, structures, month) {
     mesh.userData.structId = s.struct_id;
     group.add(mesh);
   }
+  if (typeof doorThings === 'function') things.push(...doorThings(group));      // your house's front door (V5.36, 02qa-doors.js)
   if (own.length) furnitureJoined(group, own);                 // V4.92, 02e-furniture.js
   if (things.length) thingsJoined(group, things);
 }

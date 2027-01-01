@@ -43,7 +43,7 @@ function buildWalkObstacles() {
   // drawn tree canopy is not a wall: he walks under it, as under any crown.
   for (const b of sc.buildings || []) {
     const ring = b.ring || [];
-    if (ring.length >= 3 && b.kind !== 'canopy')
+    if (ring.length >= 3 && b.kind !== 'canopy' && !(b.part === 'porch' && b.own !== false))      // (up onto your own porch: 02qa-doors.js)
       walkObstacles.push({ ring: ring.map((pt) => [pt[0], -pt[1]]) });
   }
   // A fence, a wall or a hedge stops him too (V3.99, F310): he walked through
@@ -143,7 +143,7 @@ function buildCritterObstacles() {
     if ((!tree && (p.plant_type !== 'shrub' || h <= 1.2)) || !standing(p)) continue;
     critterObstacles.push({ x: p.x, z: -p.y, r: tree ? 0.32 : 0.3, top: terrainHeightAt(p.x, p.y, lastTerrain) + Math.max(1, h) });
   }
-  for (const b of sc.buildings || []) {
+  for (const b of typeof wholeHouses === 'function' ? wholeHouses(sc) : sc.buildings || []) {
     const ring = b.ring || [];
     if (ring.length < 3) continue;
     let cx = 0, cy = 0;
@@ -363,8 +363,7 @@ function flySolids() {
   for (const b of (sc && sc.buildings) || []) {
     const ring = b.ring || [], roof = b.roof || {};
     if (ring.length < 3 || b.kind === 'canopy') continue;
-    const hs = ring.map((p) => groundHeightAt(p[0], p[1], lastTerrain));
-    const s = { ring, top: Math.max(...hs) + Math.max(0.3, b.height_m || 3) };
+    const s = { ring, top: houseLevel(b, lastTerrain) + Math.max(0.3, b.height_m || 3) };
     s.wall = s.top;
     if ((roof.form === 'gable' || roof.form === 'hip') && roof.ridge && roof.rise_m > 0) {
       const [[ax, ay], [bx, by]] = roof.ridge, len = Math.hypot(bx - ax, by - ay) || 1;
@@ -379,6 +378,7 @@ function flySolids() {
     } else if (roof.faces && roof.faces.length) {       // several parts (V5.13)
       s.wall = s.top - roof.rise_m; s.faces = roof.faces;
     }
+    if (b.part === 'porch') s.under = s.wall - 0.25;     // one flies in under its roof (V5.36)
     _flySolids.push(s);
   }
   return _flySolids;
@@ -408,6 +408,7 @@ function keepOutOfBuildings(p, aim) {
   for (const s of flySolids()) {
     const x = p.x, y = -p.z, q = ringNearest(s.ring, x, y);
     if (!q.inside && q.d >= _FLY_SIDE_M) continue;
+    if (p.y < s.under + 0.2) { if (q.inside && p.y > s.under - 0.1) p.y = s.under - 0.1; continue; }
     const roof = roofAt(s, q.inside ? x : q.x, q.inside ? y : q.z) + _FLY_OVER_M;
     if (p.y >= roof) continue;
     if (roof - p.y <= (q.inside ? q.d + _FLY_SIDE_M : _FLY_SIDE_M - q.d)) { p.y = roof; continue; }
@@ -422,7 +423,7 @@ function keepOutOfBuildings(p, aim) {
 function _flyBlocked(x, y, h) {
   for (const s of flySolids()) {
     const q = ringNearest(s.ring, x, y);
-    if ((q.inside || q.d < _FLY_SIDE_M) && h < roofAt(s, x, y) + _FLY_OVER_M) return true;
+    if ((q.inside || q.d < _FLY_SIDE_M) && h < roofAt(s, x, y) + _FLY_OVER_M && !(h < s.under)) return true;
   }
   return ((lastSceneObj && lastSceneObj.plants) || []).some((p) => standing(p)
     && terrainHeightAt(p.x, p.y, lastTerrain) + (p.height_m || 0) > h - 0.2

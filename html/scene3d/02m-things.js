@@ -73,7 +73,7 @@ const _TG_SETTLED = 0.007;                                  // what stands on a 
 function thingFor(s) {
   const spec = THINGS.told && s && THINGS.told.things[s.struct_id], parts = spec && THINGS.made.get(s.struct_id);
   if (!parts) return null;
-  if (spec.scale === 'wall') return _tgOnWall(s, spec, parts);
+  if (spec.scale === 'wall') return _tgOnWall(s, spec, s.struct_id === 'door' && typeof doorOnHouse === 'function' && doorOnHouse(s) ? doorFaces(parts) : parts);
   const stand = new THREE.Matrix4().makeRotationY(s.bearing_deg != null ? (90 - s.bearing_deg) * Math.PI / 180 : 0);
   stand.setPosition(s.x, thingFoot(s, lastTerrain) - _TG_SETTLED, -s.y);
   const kx = Math.max(0.05, (s.size_m || spec.size_m) / spec.size_m), kz = spec.width_m && s.width_m ? Math.max(0.05, s.width_m / spec.width_m) : kx;
@@ -151,10 +151,10 @@ function _tgOnWall(s, spec, parts) {
 
 // The ring round each door's step, which people keep clear of snow: its own size and a boot's width.
 function doorSteps(sc) {
-  return (sc.structures || []).filter((s) => s.struct_id === 'door').map((s) => {
+  return (typeof doorwaysKept === 'function' ? doorwaysKept(sc) : []).concat((sc.structures || []).filter((s) => s.struct_id === 'door').map((s) => {
     const f = (s.facing_deg || 0) * Math.PI / 180, ox = Math.sin(f), oy = Math.cos(f), back = (s.width_m || 0.3) / 2, w = Math.max(0.6, s.size_m || 0.9) / 2 + 0.3;
     return [[-0.05, -w], [1.15, -w], [1.15, w], [-0.05, w]].map(([out, side]) => [s.x + ox * (out - back) + oy * side, s.y + oy * (out - back) - ox * side]);
-  });
+  }));
 }
 
 // A rock garden's rocks, `[x, y, r]` each (src/scene_kinds.py), as one mesh, or null before their

@@ -25,7 +25,9 @@ and no piece of the yard shut off from the rest.
 
 **What it cannot know** is what nobody has drawn: a driveway, a gate, a side
 door. So nothing here is kept by itself: ``bed_preview_flow`` shows the beds on
-the map, over the satellite picture, and a person says which to keep.
+the map, over the satellite picture, and a person says which to keep. Where the
+front door is and the garage's it supposes as the 3D does
+(``scene_parts.doors_of``, V5.36), and leaves the way to each open.
 
 :class:`Yard` reads a design once; :meth:`Yard.lay` answers for any share of it
 and any variant, the same every time it is asked. Needs shapely (which brings
@@ -84,8 +86,9 @@ WHOLE_M2, WHOLE_M = 28.0, 3.4
 #: Mown, along the street; walked, round the house but for the wall the street
 #: sees; and either side of the line to the front door. Metres.
 STREET_M, WALK_M, DOOR_M = 1.0, 1.2, 0.9
-#: Before a door that is drawn: this far out.
-DOORSTEP_M = 3.0
+#: Before a door that is drawn: this far out. And what a car needs past either
+#: side of a garage's door.
+DOORSTEP_M, DRIVE_M = 3.0, 0.3
 #: What a person walks on though no plant goes there: a bed never shuts one
 #: off (the drive on the back lane is where the bins go out).
 PAVED = ("path", "patio", "deck")
@@ -190,6 +193,8 @@ class Yard:
         feats = [f for f in project.get("features") or []
                  if (f.get("properties") or {}).get("element_type") != "plant"]
         stand = _Standing(feats, proj, lot, shape)
+        stand.ruled = _ruled(project, feats, proj, street) \
+            if stand.built.area else []
         house = stand.house
         if lot.area > ACREAGE_M2:
             if house is None:
@@ -554,7 +559,8 @@ class _Standing:
     every other building that touches it; ``built``: all their roofs;
     ``lines``: fences, walls and hedges; ``keep``: paths, patios, ponds and
     whatever else a plan keeps out of; ``walked``: all of it a person can walk,
-    and ``paved``, what of that is paved; ``lawns``: those drawn; ``doors``;
+    and ``paved``, what of that is paved; ``lawns``: those drawn; ``doors``:
+    those drawn, and ``ruled``, those that are supposed (:func:`_ruled`);
     ``beds``: those there already, a rain garden not one; ``apart``: what a new
     one stays a little way from (a bed, a fire); ``trees``: their trunks;
     ``bare``: the crowns nothing grows under."""
@@ -715,9 +721,9 @@ class _Edges:
         self._along += line.length
 
     def _ways_out(self, stand, lot, toward, bearing) -> None:
-        """The way from the front door to the street, and out of every door
-        that is drawn."""
-        from shapely.geometry import LineString
+        """The way from the front door to the street, out of every door that is
+        drawn, and into the garage."""
+        from shapely.geometry import LineString, Point
         from src import frontage
         sides = frontage.sides_of(_corners(stand.house))
         fronts = [s for s in sides
@@ -733,13 +739,45 @@ class _Edges:
                 out.append((at, (math.sin(b), math.cos(b)), DOORSTEP_M))
         if (fronts and not any(far > DOORSTEP_M for *_x, far in out)
                 and not stand.paved_way(lot)):
-            out.append((max(fronts, key=lambda s: s.length_m).middle, toward,
-                        60.0))
-        for (x, y), (ux, uy), far in out:
+            out.append((next((d.at for d in stand.ruled if d.kind == "front"
+                              and stand.house.distance(Point(d.at)) < 0.5),
+                             max(fronts, key=lambda s: s.length_m).middle),
+                        toward, 60.0))
+        out = [(*way, DOOR_M) for way in out]
+        # What a car comes in by, as far as the next building in its way, where
+        # no drive is drawn.
+        out += [(d.at, d.way, 60.0, d.width / 2.0 + DRIVE_M)
+                for d in stand.ruled if d.kind == "garage"
+                and not stand.paved.buffer(1.0).contains(Point(d.at))]
+        for (x, y), (ux, uy), far, half in out:
             line = LineString([(x, y), (x + ux * far, y + uy * far)])
-            self.kept_open.append(line.buffer(DOOR_M, cap_style=2))
+            if half > DOOR_M:
+                line = min(_lines(LineString(
+                    [(x + ux * 0.2, y + uy * 0.2), line.coords[1]]).difference(
+                        stand.built)), key=lambda ln: math.dist(
+                            ln.coords[0], (x, y)), default=line)
+            self.kept_open.append(line.buffer(half, cap_style=2))
             self.lines += [(ln, DOOR_WAY, None)
                            for ln in _lines(line.intersection(lot))]
+
+
+class _Door(NamedTuple):
+    """A door by rule, in metres; ``way``: out of it."""
+    kind: str
+    at: tuple
+    way: tuple
+    width: float
+
+
+def _ruled(project: dict, feats: list, proj, street: str) -> list:
+    """The doors nobody drew, where the 3D has them (``src/scene_parts.py``)."""
+    from src import scene_parts
+    out = []
+    for d in scene_parts.doors_of(dict(project, features=feats), street):
+        b = math.radians(d["bearing"])
+        out.append(_Door(d["kind"], proj.to_xy(d["lat"], d["lng"]),
+                         (math.sin(b), math.cos(b)), d["width_m"]))
+    return out
 
 
 # ── Shapes ────────────────────────────────────────────────────────────────

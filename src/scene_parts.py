@@ -16,14 +16,22 @@ in place of one, the house first, each with its own ``ring``, ``height_m``,
 
 * ``outline``: the whole building's ring. All of its parts stand on one level,
   that of the highest ground round it, as the whole of it did;
+* ``corners``, but on a porch: for each corner of its ring, how high over that
+  level the board on it starts: 0 at the house's own corners, the low roof's
+  height where one is built against it, ``None`` where a part meets the house;
+* ``nooks``, on a low part with walls: the inside corners where one of them comes
+  up against another of the house's, ``[[x, y, ux, uy, vx, vy, high], …]``: the
+  place, the way each of the two walls goes from it, and how high the lower is;
 * ``part``, on all but the house itself: ``"garage"``, ``"porch"`` or
   ``"room"`` (``src/house_doors.py``). A porch has no walls: ``posts``
   (``[[x, y], …]``), ``beams`` (``[[ax, ay, bx, by], …]``, the sides it is open
-  on) and ``step`` (``[x, y, nx, ny]``), where one comes up to it.
+  on), ``floor`` (metres over that level) and ``step`` (``[x, y, nx, ny]``),
+  where one comes up to it.
 
 And any building may have ``doors``, by rule: ``[{"kind": "garage" | "front",
 "at": [x, y, nx, ny], "w", "h"}, …]``, ``at`` its middle on the wall and the way
-out; ``"porch": True`` on a front door that a porch is before.
+out. A front door has its ``sill``, metres over that level, and ``"porch": True``
+where a porch is before it.
 
 Nothing of it depends on the month or the hour, and ``build_scene`` runs at every
 step of a slider: what a design's buildings come to is kept (:func:`_drawn`), and
@@ -37,6 +45,7 @@ from functools import lru_cache
 from typing import Optional
 
 from src import house_doors, house_parts, scene_house, scene_roofs, yard_kinds
+from src.frontage import house_of
 from src.geometry import in_ring, signed_area
 from src.lidar_features import ROOF_KEYS
 
@@ -45,14 +54,23 @@ TOLD = "_told"
 #: How far a low roof runs into the wall of the house it stands against, metres;
 #: and, where it comes higher than that wall, at most on under the house's roof.
 INTO_WALL_M, INTO_ROOF_M = 0.05, 6.0
+#: Two low roofs side by side meet where their eaves are no further apart than
+#: this in height, metres: a lower one than that runs on under the other's.
+MEET_M = 0.35
 #: A porch's posts: how far in from its edge, and the most from one to the next.
 POST_IN_M, POSTS_APART_M = 0.12, 3.2
 #: Where nothing of the roads is on record, the lane behind runs this far off
 #: the yard's back line, metres (its middle): a garage there is driven into from
 #: behind, as in the older neighbourhoods.
 LANE_OFF_M, LANE_RUN_M = 3.0, 150.0
-#: A path is asked whether it comes to a house where it is this near it, metres.
+#: A path is asked whether it comes to a house where it is this near it, metres,
+#: and a bed whether it lies before one.
 PATH_NEAR_M = 6.0
+#: A corner of a part is one of the house's own this near it, metres.
+AT_CORNER_M = 0.15
+#: What is over a front door under a porch, to its ceiling, metres: the casing and
+#: a hand; its sill there is no lower than this, and so much over the floor.
+OVER_DOOR_M, LEAST_SILL_M, SILL_UP_M = 0.13, 0.14, 0.04
 
 
 def told(props: dict, proj) -> dict:
@@ -76,19 +94,51 @@ def finish(buildings: list, project: dict, proj, boundary_xy: Optional[list],
     kept = [bld.pop(TOLD, None) or {} for bld in buildings]
     if all(bld.get("kind") == "canopy" for bld in buildings):
         return buildings
+    # Of several buildings in the outline one is the house.
+    mine = house_of(boundary_xy, [
+        b["ring"] for b in buildings if b.get("own")
+        and b.get("kind") != "canopy"])
     rows = tuple(
         (None if bld.get("kind") == "canopy" else (
             _flat(bld["ring"]), float(bld["height_m"]), bld.get("own"),
+            bool(bld.get("own")) and bld["ring"] is not mine,
             t.get("use", ""), tuple(sorted(t.get("seen", {}).items())),
             tuple((_flat(p["ring"]), p["height_m"], p["eave_m"],
                    tuple(p["falls"])) for p in t.get("low", ()))))
         for bld, t in zip(buildings, kept))
     drawn = _drawn(rows, _ways(project, proj, boundary_xy, site),
                    tuple(scene_house.doors(project, proj)),
-                   _paths(buildings, site))
+                   *_ground(buildings, project, proj))
     out = []
     for bld, bodies in zip(buildings, drawn):
         out += [dict(bld, **body) for body in bodies] or [bld]
+    return out
+
+
+def doors_of(project: dict, street: str = "") -> list:
+    """The doors by rule of a design's own buildings, for whoever keeps the way
+    to them clear (the beds the app lays): ``[{"kind", "lat", "lng", "bearing",
+    "width_m"}, …]``, ``bearing`` the way out. Read off the scene, so that they
+    are where the 3D draws them. ``street``: its side, as told."""
+    from src.projection import Projector
+    from src.scene_contract import build_scene
+    props = dict(project.get("properties") or {})
+    if street:
+        props["site_config"] = dict(props.get("site_config") or {},
+                                    street_side=street)
+    scene = build_scene(dict(project, properties=props, features=[
+        f for f in project.get("features") or []
+        if (f.get("properties") or {}).get("element_type") != "plant"]),
+        get_plant=lambda _i: None, wind=False)
+    proj = Projector(scene["origin"]["lat"], scene["origin"]["lng"])
+    out = []
+    for bld in scene["buildings"]:
+        for door in bld.get("doors", ()) if bld.get("own") else ():
+            x, y, nx, ny = door["at"]
+            lat, lng = proj.to_latlng(x, y)
+            out.append({"kind": door["kind"], "lat": lat, "lng": lng,
+                        "bearing": math.degrees(math.atan2(nx, ny)) % 360.0,
+                        "width_m": door["w"]})
     return out
 
 
@@ -96,20 +146,29 @@ def _flat(ring) -> tuple:
     return tuple((float(p[0]), float(p[1])) for p in ring)
 
 
-def _paths(buildings: list, site: dict) -> tuple:
-    """The paths of the design that come near a house of its own."""
+def _ground(buildings: list, project: dict, proj) -> tuple:
+    """``(paths, beds)`` of the design that come near a house of its own: a door
+    is where a path comes, and never behind a bed (or a pond)."""
+    from src.scene_site import _flat_areas
     boxes = []
     for bld in buildings:
         if bld.get("own"):
             xs, ys = [p[0] for p in bld["ring"]], [p[1] for p in bld["ring"]]
             boxes.append((min(xs) - PATH_NEAR_M, min(ys) - PATH_NEAR_M,
                           max(xs) + PATH_NEAR_M, max(ys) + PATH_NEAR_M))
-    if not boxes:
-        return ()
-    return tuple(_flat(s["ring"]) for s in site.get("surfaces") or []
-                 if s.get("kind") == "path" and any(
-                     x0 <= x <= x1 and y0 <= y <= y1
-                     for x0, y0, x1, y1 in boxes for x, y in s["ring"]))
+    paths, beds = [], []
+    for f, ring in _flat_areas(project, proj) if boxes else ():
+        kind = yard_kinds.kind_of(f)
+        into = None if kind is None else paths if kind.key == "path" else (
+            beds if kind.planting == yard_kinds.FILL
+            or kind.ground == yard_kinds.WET else None)
+        # Its box, and not its corners: a path may pass with none of them near.
+        xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+        if into is not None and any(
+                min(xs) <= x1 and max(xs) >= x0 and min(ys) <= y1
+                and max(ys) >= y0 for x0, y0, x1, y1 in boxes):
+            into.append(_flat(ring))
+    return tuple(paths), tuple(beds)
 
 
 def _ways(project: dict, proj, boundary_xy, site: dict) -> house_doors.Ways:
@@ -152,7 +211,7 @@ def _behind(ring: list, front: tuple) -> tuple:
 
 @lru_cache(maxsize=16)
 def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
-           paths: tuple) -> tuple:
+           paths: tuple, beds: tuple) -> tuple:
     """For each of ``rows`` the records it is drawn as: what of each differs
     from the building's own, or nothing where that is drawn as it is."""
     from src.scene_site import roof_for
@@ -162,7 +221,7 @@ def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
             houses.append(None)
             roofs.append(None)
             continue
-        ring, height, own, use, seen, low = row
+        ring, height, own, second, use, seen, low = row
         got = house_parts.apart(ring, [
             {"ring": r, "height_m": h, "eave_m": e, "falls": f}
             for r, h, e, f in low], height) if low else None
@@ -172,25 +231,26 @@ def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
                 for m in mains]
         top = scene_house.wall_top({"height_m": height, "roof": roof[0]})
         houses.append(house_doors.House(ring, tuple(mains), tuple(lows),
-                                        height, top, use, own))
+                                        height, top, use, own, second))
         roofs.append(roof)
     stand = [h for h in houses if h is not None]
     return tuple(() if house is None else
-                 _records(house, roof, stand, ways, list(placed), paths)
+                 _records(house, roof, stand, ways, list(placed), paths, beds)
                  for house, roof in zip(houses, roofs))
 
 
 def _records(house, roofs: list, houses: list, ways, placed: list,
-             paths: tuple) -> tuple:
+             paths: tuple, beds: tuple) -> tuple:
     pick = int(round(abs(signed_area(house.ring)) * 10))
     garage, used, front = house_doors.Garage(), (), None
     if house_doors.is_garage(house):
         garage = house_doors.garage_by_itself(house, ways, placed, pick)
     elif house_doors.is_house(house):
         garage = house_doors.garage_of_house(house, houses, ways, placed, pick)
-        used = house_doors.uses(house, garage, ways)
-        front = house_doors.front_door(house, garage, used, ways, placed,
-                                       paths if house.own else (), pick)
+        used = house_doors.uses(house, garage, ways, placed)
+        front = house_doors.front_door(
+            house, garage, used, ways, placed, paths if house.own else (),
+            beds if house.own else (), pick)
     used = used or ("room",) * len(house.lows)
     doors = list(garage.doors) + ([front] if front else [])
     if not doors and not house.lows:
@@ -198,17 +258,19 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
     holes = placed + [(d.x, d.y, d.width) for d in doors]
     closed = [low["ring"] for low, use in zip(house.lows, used)
               if use != "porch"]
-    porches = [low["ring"] for low, use in zip(house.lows, used)
-               if use == "porch"]
-    lows = [_low_roof(low, house, roofs[0]) for low in house.lows]
+    porches = [low for low, use in zip(house.lows, used) if use == "porch"]
+    lows = _low_roofs(house, roofs[0])
 
     def over(x, y):
         """How high what is built on comes at a place, over the floor."""
+        high = []
         for low, roof in zip(house.lows, lows):
-            if in_ring(x, y, low["ring"]):
-                up = scene_roofs.height_at(roof, x, y)
-                return low["height_m"] if up is None else low["eave_m"] + up
-        return None
+            up = scene_roofs.height_at(roof, x, y)
+            if up is not None:
+                high.append(low["eave_m"] + up)
+            elif not roof.get("faces") and in_ring(x, y, low["ring"]):
+                high.append(low["height_m"])
+        return max(high, default=None)
 
     out = []
     for i, (ring, roof) in enumerate(zip(house.mains, roofs)):
@@ -231,22 +293,100 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
                                                      before=others)
         elif use == "garage":
             bld["doors"] = [_door(d, ()) for d in doors if d.part == k]
+        if use != "porch":
+            # (Where its wall comes up against another of the house's.)
+            bld["nooks"] = _nooks(low, house, [
+                o for o, u in zip(house.lows, used) if o is not low
+                and u != "porch"])
         else:
             bld.update(_porch(low, others, front))
+            before = next((d for d in out[0].get("doors", ())
+                           if front and _before(front, (low,))), None)
+            bld["floor"] = round((before["sill"] if before else
+                                  scene_house.FLOOR_M) - SILL_UP_M, 2)
         out.append(bld)
     if len(out) > 1:
+        whole = [list(p) for p in house.ring]
         for bld in out:
-            bld["outline"] = [list(p) for p in house.ring]
+            bld["outline"] = whole
+            if bld.get("part") != "porch":
+                bld["corners"] = _corners(bld["ring"], whole,
+                                          None if bld.get("part") else over)
     return tuple(out)
+
+
+def _corners(ring: list, whole: list, over) -> list:
+    """The boards of one body of a house: :func:`finish`'s ``corners``.
+    ``over``: how high what is built on comes at a place, for the house itself;
+    ``None`` for a low part."""
+    turns = 1 if signed_area([tuple(p) for p in whole]) > 0 else -1
+    out = []
+    for x, y in ring:
+        k = next((i for i, p in enumerate(whole)
+                  if math.dist((x, y), p) < AT_CORNER_M), None)
+        if k is not None:
+            (ax, ay), (bx, by) = whole[k - 1], whole[(k + 1) % len(whole)]
+            px, py = whole[k]
+            stands_out = turns * ((px - ax) * (by - py)
+                                  - (py - ay) * (bx - px)) > 0
+            # Where a low part comes up against the house there is none.
+            out.append(0.0 if over or stands_out else None)
+            continue
+        high = [h for h in (over(x + i * 0.05, y + j * 0.05)
+                            for i in (-1, 1) for j in (-1, 1)) if h is not None
+                ] if over else []
+        out.append(round(max(high), 2) if high else None)
+    return out
+
+
+def _nooks(low: dict, house, lows: list) -> list:
+    """The inside corners of a low part: :func:`finish`'s ``nooks``. ``lows``:
+    the house's other low parts that have walls."""
+    bodies = [(r, house.top) for r in house.mains] \
+        + [(o["ring"], o["eave_m"]) for o in lows]
+    out = []
+    for wall in scene_house.walls(low["ring"]):
+        ends = ((wall.ax, wall.ay, 1), (wall.bx, wall.by, -1))
+        for x, y, way in ends:
+            ux, uy = way * (wall.bx - wall.ax) / wall.long, \
+                way * (wall.by - wall.ay) / wall.long
+            for ring, top in bodies:
+                for face in scene_house.walls(ring):
+                    t, off = face.along(x, y)
+                    if abs(off) > 0.1 or not 0.1 < t < face.long - 0.1 \
+                            or ux * face.nx + uy * face.ny < 0.7:
+                        continue
+                    px = x + (wall.nx + ux) * 0.1
+                    py = y + (wall.ny + uy) * 0.1
+                    if any(in_ring(px, py, r) for r, _top in bodies):
+                        continue                 # another part stands in it
+                    out.append([round(x, 2), round(y, 2), round(ux, 4),
+                                round(uy, 4), round(wall.nx, 4),
+                                round(wall.ny, 4),
+                                round(min(low["eave_m"], top), 2)])
+    return out
+
+
+def _before(d: house_doors.Door, porches) -> Optional[dict]:
+    """The porch a door opens on, or ``None``."""
+    return next((low for low in porches if in_ring(
+        d.x + d.nx * 0.3, d.y + d.ny * 0.3, low["ring"])), None)
 
 
 def _door(d: house_doors.Door, porches) -> dict:
     out = {"kind": d.kind, "at": [round(d.x, 2), round(d.y, 2), round(d.nx, 4),
                                   round(d.ny, 4)],
            "w": round(d.width, 2), "h": round(d.height, 2)}
-    if any(in_ring(d.x + d.nx * 0.3, d.y + d.ny * 0.3, r) for r in porches):
+    if d.kind != "front":
+        return out
+    sill, high, porch = scene_house.FLOOR_M, d.height, _before(d, porches)
+    if porch is not None:
+        # A porch's ceiling is at its eaves, and some are low.
+        most = porch["eave_m"] - OVER_DOOR_M
+        sill = min(sill, max(LEAST_SILL_M, most - high))
+        high = min(high, most - sill)
         out["porch"] = True
-    return out
+    return dict(out, sill=round(sill, 2), h=round(high, 2))
 
 
 # ── a low part's roof, and a porch ───────────────────────────────────────────
@@ -264,18 +404,81 @@ def _pitch(roof: dict, ring: list) -> float:
     return float(roof["rise_m"]) / max(half, 0.5)
 
 
-def _low_roof(low: dict, house, above: dict) -> dict:
-    """The roof over a low part: past its walls where it looks out, and where it
-    stands against the house just into the wall, or on under the house's roof
-    until that is the higher."""
-    into, pitch = INTO_WALL_M, _pitch(above, house.mains[0])
-    if low["height_m"] > house.top and pitch > 0.05:
-        into = min(INTO_ROOF_M, (low["height_m"] - house.top) / pitch + 0.1)
-    return scene_roofs.of_part(
-        tuple(low["box"]), low["turn"], tuple(low["falls"]),
-        round(low["height_m"] - low["eave_m"], 2),
-        tuple(scene_roofs.OVERHANG_M if side in low["out"] else -into
-              for side in scene_roofs._SIDES))
+def _past(low: dict, house, above: dict) -> tuple:
+    """How far the roof over a low part goes on past each of its sides: out past
+    its walls where it looks out, and where it stands against the house just
+    into the wall, or on under the house's roof until that is the higher. Over
+    another low part it goes on up that one's slope, until that is the higher."""
+    def until(top, pitch):
+        """How far in to go under a slope that starts from ``top``."""
+        if low["height_m"] <= top or pitch < 0.05:
+            return INTO_WALL_M
+        return min(INTO_ROOF_M, (low["height_m"] - top) / pitch + 0.1)
+
+    into = until(house.top, _pitch(above, house.mains[0]))
+    out = [scene_roofs.OVERHANG_M if side in low["out"] else -into
+           for side in scene_roofs._SIDES]
+    for other in house.lows:
+        side = None if other is low else _shared(low["box"], other["box"])
+        if side is None or side in low["out"]:
+            continue
+        facing = scene_roofs._SIDES[scene_roofs._SIDES.index(side) ^ 1]
+        rises = facing in other["falls"] \
+            and other["height_m"] >= low["height_m"]
+        out[scene_roofs._SIDES.index(side)] = -(until(
+            other["eave_m"], _steep(_slopes(other))) if rises else INTO_WALL_M)
+    return tuple(out)
+
+
+def _slopes(low: dict) -> tuple:
+    return scene_roofs.slopes(tuple(low["box"]), tuple(low["falls"]), _rise(low))
+
+
+def _rise(low: dict) -> float:
+    return round(low["height_m"] - low["eave_m"], 2)
+
+
+def _steep(slopes: tuple) -> float:
+    return max((math.hypot(a, b) for a, b, _c in slopes), default=0.0)
+
+
+def _shared(box, other) -> Optional[str]:
+    """The side of ``box`` that ``other`` stands against, or ``None``."""
+    for k, side in enumerate(scene_roofs._SIDES):
+        a, far = k // 2, k % 2
+        b = 1 - a
+        if abs(box[a + 2 * far] - other[a + 2 * (1 - far)]) < 0.1 and \
+                min(box[b + 2], other[b + 2]) - max(box[b], other[b]) > 0.3:
+            return side
+    return None
+
+
+def _low_roofs(house, above: dict) -> list:
+    """The roofs over the low parts. Two that come together (a garage's, and the
+    porch's in the corner beside it) meet in a valley: each ends where the other
+    is the higher. One whose eaves are well over the other's goes on above it."""
+    lows = house.lows
+    past = [_past(low, house, above) for low in lows]
+    slopes = [_slopes(low) for low in lows]
+    foot = [low["eave_m"] - scene_roofs.OVERHANG_M * _steep(planes)
+            for low, planes in zip(lows, slopes)]
+    out = []
+    for i, low in enumerate(lows):
+        beside = []
+        for k, other in enumerate(lows):
+            if k == i or not slopes[k] or foot[k] > foot[i] + MEET_M \
+                    or abs(other["turn"] - low["turn"]) > 1e-6:
+                continue
+            # Of two that lie in one plane one is to stay.
+            up = other["eave_m"] - low["eave_m"] + (1e-4 if k < i else -1e-4)
+            o = [abs(p) for p in past[k]]
+            u0, v0, u1, v1 = other["box"]
+            beside.append(((u0 - o[0], v0 - o[2], u1 + o[1], v1 + o[3]),
+                           tuple((a, b, c + up) for a, b, c in slopes[k])))
+        out.append(scene_roofs.of_part(
+            tuple(low["box"]), low["turn"], tuple(low["falls"]), _rise(low),
+            past[i], tuple(beside)))
+    return out
 
 
 def _porch(low: dict, others: list, front) -> dict:
@@ -298,10 +501,12 @@ def _porch(low: dict, others: list, front) -> dict:
                     way = 1 if i == 0 else -1
                     held = any(house_doors._off_ring(x, y, r) < 0.35
                                for r in others)
+                    if not held:
+                        x, y = x + ux * way * POST_IN_M, \
+                            y + uy * way * POST_IN_M
                     ends.append((x + ix, y + iy))
                     if held:
                         continue                 # the house holds it up there
-                    x, y = x + ux * way * POST_IN_M, y + uy * way * POST_IN_M
                 x, y = round(x + ix, 2), round(y + iy, 2)
                 if all(math.dist((x, y), p) > 0.3 for p in posts):
                     posts.append([x, y])

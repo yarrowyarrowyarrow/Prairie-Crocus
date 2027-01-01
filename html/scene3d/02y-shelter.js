@@ -44,7 +44,7 @@ function _shAt(s, x, z) {
   return [s.x + x * c + z * d, s.y + x * d - z * c];
 }
 function shelterRing(s) { const [L, W] = _shSize(s); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => _shAt(s, x * L / 2, z * W / 2)); }
-function shelterRooms(sc) { return _shOf(sc, 'cabana').map(shelterRing); }
+function shelterRooms(sc) { return _shOf(sc, 'cabana').map(shelterRing).concat(porchRooms(sc)); }      // and a porch's (V5.36, 02qa-doors.js)
 
 function _shPosts(s) {
   const [L, W] = _shSize(s), room = s.struct_id === 'cabana', a = L / 2 - SHELTER.post / 2 - (room ? SHELTER.board : 0), b = W / 2 - SHELTER.post / 2 - (room ? SHELTER.board : 0);
@@ -65,12 +65,12 @@ function shelterFloors(sc) {
     // (Its own height is asked for when somebody first stands there: the ground has been shaped by then.)
     return { ring, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
              floor: (x, y) => (level === null ? (level = thingFoot(s, sc.terrain || null) + SHELTER.floor) : level) - groundHeightAt(x, y, sc.terrain || null) };
-  });
+  }).concat(porchFloors(sc));
 }
 
 // In the walker's axes, x and z = -y: each post, and a cabana's three walls. Its front is open.
 function shelterWalls(sc) {
-  const out = [];
+  const out = porchPosts(sc);
   for (const s of _shOf(sc)) {
     const room = s.struct_id === 'cabana', posts = _shPosts(s);
     for (const [x, y] of room ? posts.slice(0, 2) : posts) out.push({ x, z: -y, r: SHELTER.post * 0.7 });
@@ -97,6 +97,7 @@ function shelterWay(b, mine, ahead, along) {
 }
 // From `at` along the unit vector `way`, both in the viewer's axes, for as much of `d` as nothing is in between.
 function shelterClear(at, way, d) {
+  d = porchClear(at, way, d);
   for (const s of _shOf(lastSceneObj, 'cabana')) {
     const [L, W] = _shSize(s), t = s.bearing_deg == null ? 0 : (90 - s.bearing_deg) * Math.PI / 180, c = Math.cos(t), k = Math.sin(t);
     const own = (e, n) => [e * c + n * k, e * k - n * c], [x, z] = own(at.x - s.x, -at.z - s.y), [ux, uz] = own(way.x, -way.z);

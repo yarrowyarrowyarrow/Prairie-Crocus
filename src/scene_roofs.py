@@ -675,17 +675,30 @@ def reach_in(wide: float, deep: float, falls) -> float:
     return min(each) if each else 0.0
 
 
+def slopes(box: tuple, falls: tuple, rise_m: float) -> tuple:
+    """The slopes of the roof :func:`of_part` lays over ``box``, ``(a, b, c)``
+    each: ``a*u + b*v + c`` over its walls' top. None where that is flat."""
+    falls = tuple(s for s in _SIDES if s in falls)
+    in_m = reach_in(box[2] - box[0], box[3] - box[1], falls)
+    if in_m < 0.5 or rise_m < 0.2:
+        return ()
+    return tuple(_planes(box, rise_m / in_m, frozenset(_SIDES)
+                         - frozenset(falls)).values())
+
+
 @lru_cache(maxsize=512)
 def of_part(box: tuple, turn: float, falls: tuple, rise_m: float,
-            past: tuple) -> dict:
+            past: tuple, beside: tuple = ()) -> dict:
     """The roof over one low part of a house: a slope to each side it ``falls``
     to, rising ``rise_m`` over its walls, and a wall up to it at the others.
 
     ``box`` (u0, v0, u1, v1) is in the house's axes, turned by ``turn``.
     ``past``: for each of ``u0, u1, v0, v1``, how far the roof goes on past that
     side: out past a wall, or (less than zero) that much in under the house's
-    own roof, where there is no wall. What it gives is :func:`over`'s, and
-    shared as that is."""
+    own roof, where there is no wall. ``beside``: the roofs over other low parts,
+    ``(all it lies over, its slopes)`` each, in the same axes and as high over
+    this one's walls: it ends where one of those is the higher. What it gives is
+    :func:`over`'s, and shared as that is."""
     falls = tuple(s for s in _SIDES if s in falls)
     in_m = reach_in(box[2] - box[0], box[3] - box[1], falls)
     if in_m < 0.5 or rise_m < 0.2:
@@ -701,8 +714,13 @@ def of_part(box: tuple, turn: float, falls: tuple, rise_m: float,
         for other, (a, b, c) in planes.items():
             if other != side:
                 poly = _clip(poly, a - plane[0], b - plane[1], c - plane[2])
-        if _area(poly) >= _SPECK_M2:
-            pieces.append((poly, plane))
+        left = [poly] if _area(poly) >= _SPECK_M2 else []
+        for plan, slopes_ in beside:
+            under = _sides_of(_box(*plan)) + [
+                (a - plane[0], b - plane[1], c - plane[2])
+                for a, b, c in slopes_]
+            left = [q for p in left for q in _without(p, under)]
+        pieces += [(q, plane) for q in left]
     points, faces = _joined(pieces)
     c, s = math.cos(turn), math.sin(turn)
 

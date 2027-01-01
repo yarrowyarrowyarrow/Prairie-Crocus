@@ -30,7 +30,8 @@ the driveways can be seen), in this order:
 **A front door**: in the house's own wall on the street's side, never the
 garage's: where a path the person drew comes to it, behind the porch, in an
 entry that stands out of the front, beside the garage, else to one side of the
-middle.
+middle. Never behind a bed or a pond they drew: whoever plants the ground before
+a wall knows that nobody comes in there.
 
 Everything is in scene metres (+x east, +y north), and nothing here reads a
 design: ``src/scene_parts.py`` does, and keeps what this works out. Qt-free,
@@ -77,6 +78,9 @@ PORCH_M, PORCH_LEAST_M = 3.05, 1.2
 #: m², and its most height, metres.
 SMALL_FROM_M2, SMALL_FROM_M = 18.0, 2.6
 HOUSE_M2, HOUSE_HIGH_M = (45.0, 440.0), 13.0
+#: And a building that stands in the outline beside the lot's own house is a
+#: garage up to this size, m²: nobody has two front doors.
+SECOND_M2 = 130.0
 #: A house's garage stands this near its middle, where no outline says whose
 #: it is, metres.
 NEAR_M = 22.0
@@ -86,8 +90,9 @@ FRONT_W, FRONT_H, FRONT_WALL_M, FRONT_CLEAR_M = 0.95, 2.05, 1.6, 0.75
 FRONT_ALONG, _BESIDE_GARAGE_M = 0.38, 1.05
 #: An entry that stands out of the front: its most width, and how far out.
 ENTRY_M, ENTRY_OUT_M = 4.2, (0.6, 3.0)
-#: A path comes to a wall where its edge is this near it, metres.
-PATH_TO_WALL_M = 1.5
+#: A path comes to a wall where its edge is this near it, metres; and a bed lies
+#: before one where it is so far out from it.
+PATH_TO_WALL_M, BED_BEFORE_M = 1.5, (0.25, 0.8)
 
 _OPP = {"u0": "u1", "u1": "u0", "v0": "v1", "v1": "v0"}
 
@@ -96,7 +101,8 @@ class House(NamedTuple):
     """One building as the rule reads it. ``mains`` and ``lows`` are
     ``house_parts.apart``'s (a building with no low part is one main); ``top``
     is how high the walls of its main body stand; ``use`` what a person said it
-    is (``yard_kinds.BUILDINGS``), or ""."""
+    is (``yard_kinds.BUILDINGS``), or ""; ``second`` whether it is in the yard's
+    outline and another is the lot's own house."""
     ring: tuple
     mains: tuple
     lows: tuple
@@ -104,6 +110,7 @@ class House(NamedTuple):
     top: float
     use: str
     own: Optional[bool]
+    second: bool = False
 
 
 class Ways(NamedTuple):
@@ -212,13 +219,15 @@ def is_garage(house: House) -> bool:
     nothing and as small as one (``scene_house``'s outbuilding)."""
     if house.use:
         return house.use == yard_kinds.GARAGE
-    return (SMALL_FROM_M2 <= _area(house.ring) < scene_house.OUTBUILDING_M2
+    most = SECOND_M2 if house.second else scene_house.OUTBUILDING_M2
+    return (SMALL_FROM_M2 <= _area(house.ring) < most
             and house.top < scene_house.OUTBUILDING_WALL_M
             and house.height >= SMALL_FROM_M)
 
 
 def is_house(house: House) -> bool:
-    return (house.use in ("", yard_kinds.HOUSE) and not is_garage(house)
+    return ((house.use == yard_kinds.HOUSE
+             or not house.use and not house.second) and not is_garage(house)
             and HOUSE_M2[0] <= _area(house.ring) <= HOUSE_M2[1]
             and house.height <= HOUSE_HIGH_M)
 
@@ -404,9 +413,9 @@ def garage_by_itself(house: House, ways: Ways, placed: list,
 
 # ── what the other low parts are ─────────────────────────────────────────────
 
-def uses(house: House, garage: Garage, ways: Ways) -> tuple:
+def uses(house: House, garage: Garage, ways: Ways, placed=()) -> tuple:
     """``"garage"``, ``"porch"`` or ``"room"`` for each of a house's low
-    parts."""
+    parts. One that a person put a door on is a room: a door is in a wall."""
     out = []
     for k, low in enumerate(house.lows):
         if garage.part == k:
@@ -417,7 +426,9 @@ def uses(house: House, garage: Garage, ways: Ways) -> tuple:
                 _faces(wall, ways.front) if house.own and ways.front
                 else looks_on(wall, ways.streets, STREET_M) is not None)
             for wall, deep in _away(low))
-        out.append("porch" if porch else "room")
+        has_door = any(wall.holds(x, y) for wall in _low_walls(low).values()
+                       for x, y, _w in placed)
+        out.append("porch" if porch and not has_door else "room")
     return tuple(out)
 
 
@@ -442,8 +453,23 @@ def _front_way(house: House, garage: Garage, ways: Ways) -> Optional[tuple]:
 
 
 def front_door(house: House, garage: Garage, used: tuple, ways: Ways,
-               placed: list, paths=(), pick: int = 0) -> Optional[Door]:
-    """A house's front door, or ``None``."""
+               placed: list, paths=(), beds=(), pick: int = 0
+               ) -> Optional[Door]:
+    """A house's front door, or ``None``. It stays where it is while the yard is
+    planted, unless a bed comes to lie before it: then it has another place."""
+    def put(beds):
+        return _front(house, garage, used, ways, placed, paths, beds, pick)
+    door = put(())
+    hidden = door is not None and any(
+        in_ring(door.x - door.ny * t + door.nx * off,
+                door.y + door.nx * t + door.ny * off, ring)
+        for ring in beds for off in BED_BEFORE_M
+        for t in (-door.width / 2, 0.0, door.width / 2))
+    return put(beds) if hidden else door
+
+
+def _front(house: House, garage: Garage, used: tuple, ways: Ways,
+           placed: list, paths, beds, pick: int) -> Optional[Door]:
     way = _front_way(house, garage, ways)
     if way is None or house.top < FRONT_H + 0.15:
         return None
@@ -463,17 +489,52 @@ def front_door(house: House, garage: Garage, used: tuple, ways: Ways,
     for wall in sides:
         if any(_same(wall, w) for w in garage.walls):
             continue
-        for a, b in stretches(wall, closed):
-            if b - a < FRONT_WALL_M:
-                continue
-            got = _place(wall, a, b, porches, mine, house, paths, pick,
-                         wall in entries)
-            if best is None or got[0] > best[0]:
-                best = (got[0], wall, got[1])
+        free = _unplanted(wall, stretches(wall, closed), beds)
+        # One that looks at the house's own garage is seen from no street, and
+        # is taken only where there is none that is.
+        for seen, spans in ((1, _in_sight(wall, free, house.ring)), (0, free)):
+            for a, b in spans:
+                if b - a < FRONT_WALL_M:
+                    continue
+                how, t = _place(wall, a, b, porches, mine, house, paths, pick,
+                                wall in entries)
+                if best is None or (seen, *how) > best[0]:
+                    best = ((seen, *how), wall, t)
     if best is None:
         return None
     _rank, wall, t = best
     return Door("front", None, *wall.at(t), wall.nx, wall.ny, FRONT_W, FRONT_H)
+
+
+def _in_sight(wall: Wall, spans: list, ring) -> list:
+    """What of ``spans`` of a wall looks straight out past the rest of its own
+    house."""
+    for p, q in zip(ring, list(ring[1:]) + [ring[0]]):
+        (t0, off0), (t1, off1) = wall.along(*p), wall.along(*q)
+        if max(off0, off1) <= 0.3:
+            continue
+        if min(off0, off1) < 0.3:               # only as much as is before it
+            t = t0 + (t1 - t0) * (0.3 - off0) / (off1 - off0)
+            t0, t1 = (t, t1) if off0 < 0.3 else (t0, t)
+        lo, hi = min(t0, t1), max(t0, t1)
+        if hi - lo > 0.05:
+            spans = [(a, b) for s, e in spans
+                     for a, b in ((s, min(e, lo)), (max(s, hi), e)) if b > a]
+    return spans
+
+
+def _unplanted(wall: Wall, spans: list, beds) -> list:
+    """What of ``spans`` of a wall has none of ``beds`` before it."""
+    for off in BED_BEFORE_M if beds else ():
+        # The same wall, and only so far before it as that.
+        out = wall._replace(ax=wall.ax + wall.nx * (off - 0.25),
+                            ay=wall.ay + wall.ny * (off - 0.25),
+                            bx=wall.bx + wall.nx * (off - 0.25),
+                            by=wall.by + wall.ny * (off - 0.25))
+        clear = stretches(out, beds)
+        spans = [(max(a, c), min(b, d)) for a, b in spans for c, d in clear
+                 if min(b, d) > max(a, c)]
+    return spans
 
 
 def _entries(sides: list) -> list:

@@ -680,9 +680,10 @@ RULES: tuple = (
          "the open ground and {bed_layout.MOST_M2:g} m² at most, none under "
          "{bed_layout.NARROWEST_M:g} m wide, {bed_layout.LAWN_M:g} m of lawn "
          "between two, {bed_layout.STREET_M:g} m mown along the street, "
-         "{bed_layout.WALK_M:g} m to walk round the house and no part of "
-         "the yard shut off. A person sees them and says which to keep.",
-         "Since V5.29 (F567)",
+         "{bed_layout.WALK_M:g} m to walk round the house, the way to the "
+         "front door and to the garage's left open, and no part of the yard "
+         "shut off. A person sees them and says which to keep.",
+         "Since V5.29 (F567); the garage's since V5.36 (F580)",
          "With no bed, a plan stood in the lawn and its plants read as "
          "weeds. A line drawn round its groups took in two thirds of a yard.",
          also=("bed_layout.MOST", "bed_layout.PASSAGE_M")),

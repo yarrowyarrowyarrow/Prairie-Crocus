@@ -58,6 +58,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/02n-lie.js',
   'scene3d/02p-tufts.js',
   'scene3d/02q-house.js',
+  // And its garage door, its front door and its porch (V5.36, F580).
+  'scene3d/02qa-doors.js',
   // V5.12 (F431): grass that stands within a few steps of the eye, over its print. After
   // 02h-groundlook.js, whose light and colours are its own. Stepped by the loop.
   'scene3d/02r-blades.js',

@@ -104,8 +104,8 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 
 ## Where a plant stands
 
-- **Asked for new beds, it lays them before it plans, along the lot line, the house's front wall and a shed: 30% of the open ground and 110 m² at most, none under 1.3 m wide, 2.4 m of lawn between two, 1 m mown along the street, 1.2 m to walk round the house and no part of the yard shut off. A person sees them and says which to keep.**
-  With no bed, a plan stood in the lawn and its plants read as weeds. A line drawn round its groups took in two thirds of a yard. *Since V5.29 (F567). In `bed_layout.SHARE`, `bed_layout.MOST_M2`, `bed_layout.NARROWEST_M`, `bed_layout.LAWN_M`, `bed_layout.STREET_M`, `bed_layout.WALK_M`, `bed_layout.MOST`, `bed_layout.PASSAGE_M`.*
+- **Asked for new beds, it lays them before it plans, along the lot line, the house's front wall and a shed: 30% of the open ground and 110 m² at most, none under 1.3 m wide, 2.4 m of lawn between two, 1 m mown along the street, 1.2 m to walk round the house, the way to the front door and to the garage's left open, and no part of the yard shut off. A person sees them and says which to keep.**
+  With no bed, a plan stood in the lawn and its plants read as weeds. A line drawn round its groups took in two thirds of a yard. *Since V5.29 (F567); the garage's since V5.36 (F580). In `bed_layout.SHARE`, `bed_layout.MOST_M2`, `bed_layout.NARROWEST_M`, `bed_layout.LAWN_M`, `bed_layout.STREET_M`, `bed_layout.WALK_M`, `bed_layout.MOST`, `bed_layout.PASSAGE_M`.*
 
 - **A plant its bed gives a depth (in a plan with an outline, every plant but those of the next rule) takes the free cell that scores best on 45% how well its ground suits it, 30% how near the cell is to that depth, 5% its place beside the drifts laid and 20% room for its whole drift; with no site data, 65% depth, 10% place and 25% room.**
   The owner: "Currently the designs lack intention." Ecology still weighs most, so a plant never goes where it would fail for the sake of its height. *Since V3.88 (F301). In `planting_rules.COMPOSED_WEIGHTS`, `planting_rules.COMPOSED_NO_SITE`.*

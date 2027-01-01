@@ -291,14 +291,18 @@ function houseDressed(group, look, parts, snow) {
     mesh.name = name; mesh.castShadow = casts; mesh.receiveShadow = true; group.add(mesh);
     return mesh;
   };
-  const walls = [], found = [];
+  // What is seen from below has all its light from the ground: off a lawn white paint would look green there, off snow violet.
+  const below = [[1.5, 1.32, 1.75], [1.25, 1.25, 1.25]][snow ? 1 : 0].map((v, i) => Math.min(1, trim[i] * v));
+  const walls = [], found = [], doors = typeof doorsDressed === 'function';
   for (const h of parts.houses) {
     const base = h.hi + (h.small ? _HS_SMALL : _HS_FOUND), high = (p) => p.y - h.lo, side = _hsTris(h.walls, (n) => Math.abs(n.y) < 0.5, false), out = [];
     for (const [v, n] of side) {
       if (_hsFacesIn(v, n, h.ring)) { v.reverse(); n.negate(); }
       out.push([v.map((p) => new THREE.Vector3(p.x, Math.max(h.pitched && Math.abs(p.y - h.wallTop) < 0.02 ? h.wallTop - 0.02 : p.y, base), p.z)), n]);
     }
-    walls.push(_hsCourses(out, base, high));
+    if (out.length) walls.push(_hsCourses(out, base, high));
+    if (doors) doorsDressed(h, group, { trim, below, wood, glass, stone: found });       // V5.36, 02qa-doors.js
+    if (h.open) continue;                                             // a porch: that is all there is of it under its roof
     // (The siding is the wall as it is drawn on the map: a door and a tap stand against it. Under it the foundation stands back.)
     const under = _hsInset(h.ring, _HS_IN);
     for (let i = 0; i < under.length; i++) {
@@ -309,7 +313,9 @@ function houseDressed(group, look, parts, snow) {
       const at = (p) => [p.dot(t) * 1, p.y - h.lo]; f.tri([q[0], q[1], q[2]], n, [at(q[0]), at(q[1]), at(q[2])], t, high); f.tri([q[0], q[2], q[3]], n, [at(q[0]), at(q[2]), at(q[3])], t, high);
       found.push(f.geo());
     }
-    for (let i = 0; i < h.ring.length; i++) wood.push(_hsCorner(h.ring, i, base - 0.015, h.wallTop - 0.05, trim));
+    for (let i = 0; i < h.ring.length; i++) { const from = houseCorner(h, i, base - 0.015); if (from !== null) wood.push(_hsCorner(h.ring, i, from, h.wallTop - 0.05, trim)); }
+    // And where a low part's wall comes up against the house's (V5.36): two sheets that only meet let a line of sun in.
+    for (const [x, y, ux, uy, vx, vy, up] of (h.bld && h.bld.nooks) || []) wood.push(_hsCorner([[x + ux, y + uy], [x, y], [x + vx, y + vy], [x - 3 * (ux + vx), y - 3 * (uy + vy)]], 1, base - 0.015, h.hi + up - 0.05, trim));
     for (const w of h.windows || []) _hsWindow(w, h.hi, trim, wood, glass, h.small);
   }
   add(walls, laps, 'buildings'); add(found, stone, 'foundations');
@@ -320,7 +326,7 @@ function houseDressed(group, look, parts, snow) {
     for (const [p, q, third, n, other] of _hsEdges(slopes)) {
       const e = new THREE.Vector3().subVectors(q, p), l = e.length(); if (l < 0.02) continue; e.normalize();
       if (!other) {
-        if (Math.abs(e.y) < 0.05) continue;                                           // an eave: its trough covers it
+        if (Math.abs(e.y) < 0.05 || l < 0.2) continue;                                // an eave: its trough covers it. (Or a hand's breadth of one roof past the next)
         const o = new THREE.Vector3(e.z, 0, -e.x).normalize(); if (o.dot(new THREE.Vector3().subVectors(third, p)) > 0) o.negate();
         // The board stands in under the shingles' edge, which is seen past it: the other way about, the far gable's
         // board showed over the roof as a row of white dots.
@@ -338,7 +344,7 @@ function houseDressed(group, look, parts, snow) {
     // Seen from below, and what casts: the slopes themselves are lit from above and would shade themselves.
     for (const [v, n] of slopes) for (const p of v.slice().reverse()) under.push(p.x - n.x * 0.02, p.y - 0.03, p.z - n.z * 0.02);
     const g = new THREE.BufferGeometry(), n = under.length / 3, uv = new Float32Array(n * 2), col = new Float32Array(n * 4); g.setAttribute('position', new THREE.Float32BufferAttribute(under, 3)); g.computeVertexNormals();
-    for (let i = 0; i < n; i++) { uv[2 * i] = under[3 * i] + under[3 * i + 2]; uv[2 * i + 1] = under[3 * i + 1]; col.set([Math.min(1, trim[0] * 1.5), Math.min(1, trim[1] * 1.32), Math.min(1, trim[2] * 1.75), 0.9], i * 4); }      // (all its light comes up off a lawn, and white paint does not look green for it)
+    for (let i = 0; i < n; i++) { uv[2 * i] = under[3 * i] + under[3 * i + 2]; uv[2 * i + 1] = under[3 * i + 1]; col.set([...below, 0.9], i * 4); }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4));
     add([g], paint, 'roof-under');
   }
