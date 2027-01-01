@@ -30,11 +30,13 @@ What it adds to the scene's ``street`` (:func:`src.scene_site.street`), laid by
 * ``crossings``: ``[{ring, at: [x, y, ux, uy], width_m}]``, strips of concrete,
   two side by side where a drive is two slabs wide. ``at``: where the strip's
   middle line begins and which way it runs.
-* ``lips``: rings, where what is laid in the yard ends against a sidewalk or a
-  crossing. Paving lies a little over the lawn and the walk does not, so from low
-  down a line of grass showed under its end; the concrete goes on in under it.
+* ``lips``: ``[{kind, ring}]``, where what is laid in the yard ends against a
+  ``sidewalk`` (or a crossing) or the ``road``. Paving lies a little over the
+  lawn and those do not, so from low down a line of grass showed under its end;
+  what it ends against goes on in under it.
 
-And a drive that goes on as itself has a longer ``ring`` among the ``surfaces``.
+And a drive has a longer ``ring`` among the ``surfaces`` where it goes on as
+itself, or was drawn a little short of the lot line, as most are by a hand.
 
 Qt-free, DB-free, network-free, in scene metres. Needs shapely; without it there
 are none. What it works out is kept: no year and no month moves any of it.
@@ -61,7 +63,7 @@ BESIDE_M = 0.3
 TOGETHER_M = 1.5
 #: Concrete is poured in two strips from this width up (``SLAB_M``, 02h-groundlook.js).
 TWO_M = 2.2
-#: How far the concrete goes in under what ends against it.
+#: How far a walk or a road goes in under what ends against it.
 LIP_M = 0.35
 #: Less than this of a strip is no crossing, m².
 LEAST_M2 = 0.5
@@ -76,9 +78,9 @@ def add(site: dict, drawn: list, plants: list, boundary_xy) -> None:
     if not street or not boundary_xy or len(boundary_xy) < 3:
         return
     from src.scene_seams import PAVED
-    on_it = [s for s in site.get("surfaces") or ()
-             if not s.get("base") and not s.get("lift_m")]
-    drives = [s for s in on_it if s.get("driven") and len(s["ring"]) >= 3]
+    drives = [s for s in site.get("surfaces") or ()
+              if s.get("driven") and not s.get("base") and not s.get("lift_m")
+              and len(s["ring"]) >= 3]
     try:
         crossings, longer, lips = _worked_out(
             _flat(boundary_xy),
@@ -92,7 +94,9 @@ def add(site: dict, drawn: list, plants: list, boundary_xy) -> None:
             _rings([b["ring"] for b in drawn if b.get("kind") != "canopy"]),
             tuple((p["x"], p["y"]) for p in plants
                   if p.get("existing") and p.get("plant_type") == "tree"),
-            _rings([s["ring"] for s in on_it if s["kind"] in PAVED]))
+            # (Up to the line by what fills a seam as well, scene_seams.py.)
+            _rings([s["ring"] for s in site.get("surfaces") or ()
+                    if s["kind"] in PAVED and not s.get("lift_m")]))
     except Exception:                                       # noqa: BLE001
         # shapely refuses a shape now and then, and a yard without its ways out
         # to the road is still a yard: without a scene there is none to see.
@@ -105,7 +109,8 @@ def add(site: dict, drawn: list, plants: list, boundary_xy) -> None:
             {"ring": [list(p) for p in ring], "at": list(at), "width_m": wide}
             for ring, at, wide in crossings]
     if lips:
-        street["lips"] = [[list(p) for p in ring] for ring in lips]
+        street["lips"] = [{"kind": kind, "ring": [list(p) for p in ring]}
+                          for kind, ring in lips]
 
 
 def _flat(ring) -> tuple:
@@ -152,7 +157,7 @@ def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
                 drives: tuple, doors: tuple, solid: tuple, trunks: tuple,
                 laid: tuple) -> tuple:
     """``(crossings, longer, lips)``: ``((ring, at, width), …)``, ``((which of
-    drives, its ring), …)`` and rings."""
+    drives, its ring), …)`` and ``((kind, ring), …)``."""
     try:
         from shapely.geometry import LineString, Point, Polygon
         from shapely.ops import unary_union
@@ -176,7 +181,9 @@ def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
         past = way.difference(yard).difference(drive)
         if past.intersection(walk).area > LEAST_M2:
             strips += _slabs(past, at, wide)
-            continue
+            way = way.intersection(yard)
+        if way.difference(drive).area < 0.02 * wide:
+            continue                                        # drawn that far itself
         whole = unary_union([drive, way]).simplify(0.02)
         if whole.geom_type == "Polygon" and not whole.interiors:
             longer.append((which, tuple(_corners(whole))))
@@ -184,21 +191,25 @@ def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
     for x, y, nx, ny, door in doors:
         wide = door + 2 * BESIDE_M
         way = _reach(x, y, nx, ny, wide / 2, DOOR_REACH_M, road, walls)
-        if (way is None or any(way.buffer(-0.4).contains(p) for p in feet)
-                # A strip over the person's own yard would be one on their map.
-                or way.intersection(yard).area > 0.1 * way.area):
+        # A strip over the person's own yard would be one on their map.
+        if way is None or way.intersection(yard).area > 0.1 * way.area:
+            continue
+        under = way.buffer(-0.4)
+        if any(under.contains(p) for p in feet):
             continue
         strips += _slabs(way.difference(yard), (x, y, nx, ny), wide)
-    lips: list = []
     # (To the centimetre a strip's own corners can cross each other.)
     beside = unary_union([walk, *(Polygon(r).buffer(0)
                                   for r, _at, _w in strips)])
-    if not beside.is_empty:
-        under = beside.buffer(LIP_M).intersection(yard)
-        for ring in laid:
-            lips += [tuple(_corners(p)) for p in _polygons(
-                Polygon(ring).buffer(0).intersection(under))
-                if p.area > 0.02 and not p.interiors]
+    lips: list = []
+    for kind, under in (
+            ("sidewalk", beside.buffer(LIP_M).intersection(yard)),
+            ("road", road.buffer(LIP_M).difference(unary_union([road, beside])))):
+        for ring in (*laid, *(ring for _which, ring in longer)):
+            paved = Polygon(ring).buffer(0)
+            lips += [(kind, tuple(_corners(p))) for p in _polygons(
+                paved.intersection(under)) if p.area > 0.02 and not p.interiors]
+            under = under.difference(paved)
     return tuple(strips), tuple(longer), tuple(lips)
 
 
@@ -224,7 +235,7 @@ def _way_out(drive, yard, road, walls):
             continue
         past = way.difference(yard).difference(drive).area
         short = way.intersection(yard).difference(drive).area
-        if short > SHORT_M * wide or not LEAST_M2 < past < REACH_M * wide:
+        if short > SHORT_M * wide or past > REACH_M * wide:
             continue
         away = 0.0
         if near is not None:

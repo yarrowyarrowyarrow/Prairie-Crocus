@@ -153,12 +153,12 @@ function* streetSteps(group, sc) {
   const saying = (mesh, run) => {                           // its slabs lie as `run` says
     const pos = mesh.geometry.attributes.position, at = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) at.set(run(pos.getX(i), -pos.getZ(i)), i * 3);
-    if (stone.defines && stone.defines.GD_RUN) mesh.geometry.setAttribute('aRun', new THREE.BufferAttribute(at, 3));
+    if (mesh.material.defines && mesh.material.defines.GD_RUN) mesh.geometry.setAttribute('aRun', new THREE.BufferAttribute(at, 3));
     return mesh;
   };
-  for (const ring of street.lips || []) {                   // over the lawn, and under all that is drawn
-    const lip = _surfaceMesh(group, ring, 'sidewalk', stone, t, 'street:lip');
-    if (lip) saying(lip, () => [0.75, 0, 50]).renderOrder = SITE_ORDER + SURFACE_LOOK.lawn.rank + 0.45;
+  for (const { kind, ring } of street.lips || []) {         // over the lawn, and under all that is drawn
+    const road = kind === 'road', lip = _surfaceMesh(group, ring, kind, mats[road ? 0 : 1][1], t, 'street:lip');
+    if (lip) saying(lip, road ? (x, y) => [x, y, STREET.plain] : () => [0.75, 0, 50]).renderOrder = SITE_ORDER + SURFACE_LOOK.lawn.rank + 0.45;
   }
   _streetRun = 0;
   if (!street.asphalt) {

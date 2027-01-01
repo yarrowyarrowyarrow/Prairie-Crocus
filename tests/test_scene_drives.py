@@ -233,11 +233,59 @@ class UnderWhatEndsThere(unittest.TestCase):
             made.front_garage(), drive(), made.STREET,
             made.area("path", made.box(3, -18, 4.2, -6))))["street"]
         self.assertEqual(len(street["lips"]), 2)
-        for ring in street["lips"]:
-            ys = [y for _x, y in ring]
+        for lip in street["lips"]:
+            self.assertEqual(lip["kind"], "sidewalk")
+            ys = [y for _x, y in lip["ring"]]
             self.assertAlmostEqual(min(ys), -18, delta=0.02)
             self.assertAlmostEqual(max(ys), -18 + scene_drives.LIP_M,
                                    delta=0.02)
+
+    def test_and_under_what_fills_the_gap_a_hand_left(self):
+        """A path drawn a hand short of the line is drawn up to it
+        (``src/scene_seams.py``), so the concrete goes in under that."""
+        street = made.scene(made.yard(
+            made.front_garage(), made.STREET,
+            made.area("path", made.box(3, -17.85, 4.2, -6))))["street"]
+        under = unary_union([Polygon(lip["ring"]).buffer(0.01)
+                             for lip in street["lips"]])
+        self.assertLess(under.bounds[1], -17.99)
+        self.assertGreater(under.bounds[3], -17.67)
+
+    def test_a_lane_goes_in_under_one_that_ends_at_it(self):
+        scene = made.scene(made.yard(
+            made.bungalow(0, -8), made.garage(0, 10), made.STREET, LANE,
+            drive(made.box(-2.6, 13.4, 2.6, 18), "gravel")))
+        (lip,) = scene["street"]["lips"]
+        self.assertEqual(lip["kind"], "road")
+        xs, ys = zip(*lip["ring"])
+        curb = max(y for s in scene["surfaces"] if s.get("driven")
+                   for _x, y in s["ring"])
+        self.assertGreater(curb, 20, "it does not go on to the lane")
+        self.assertAlmostEqual(max(ys), curb, delta=0.02)
+        self.assertAlmostEqual(min(ys), curb - scene_drives.LIP_M, delta=0.02)
+        self.assertAlmostEqual(max(xs) - min(xs), 5.2, delta=0.05)
+
+    def test_one_drawn_a_little_short_of_the_line_comes_up_to_it(self):
+        """As most are that a hand draws: a strip of the yard's lawn lay across
+        the drive, before the City's concrete."""
+        for short in (0.0, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9):
+            drawn = made.box(-5.6, -18 + short, -0.2, -10)
+            scene = made.scene(made.yard(made.front_garage(), drive(drawn),
+                                         made.STREET))
+            (ring,) = [s["ring"] for s in scene["surfaces"] if s.get("driven")]
+            with self.subTest(short):
+                if short in (0.0, 0.9):         # up to it, and a pad inside
+                    self.assertEqual(ring, [list(p) for p in drawn])
+                    self.assertEqual(bool(scene["street"].get("crossings")),
+                                     not short)
+                    continue
+                self.assertAlmostEqual(min(y for _x, y in ring), -18, delta=.02)
+                self.assertAlmostEqual(made.size(ring), 8 * 5.4, delta=0.1)
+                under = unary_union([Polygon(lip["ring"]).buffer(0.01) for lip
+                                     in scene["street"]["lips"]])
+                self.assertGreater(under.intersection(Polygon(
+                    made.box(-5.6, -18, -0.2, -18 + scene_drives.LIP_M))).area,
+                    0.98 * 5.4 * scene_drives.LIP_M)
 
     def test_none_under_a_lawn_or_a_bed(self):
         street = made.scene(made.yard(
