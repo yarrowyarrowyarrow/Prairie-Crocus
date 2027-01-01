@@ -553,6 +553,7 @@ window.permaSnapshot = function (opts) {
   if (typeof woodyPartsNow === 'function') woodyPartsNow();   // 22k-woodyparts.js (V4.57)
   if (typeof thingsNow === 'function') thingsNow();           // 02m-things.js (V5.12)
   if (typeof bladesNow === 'function') bladesNow();           // 02r-blades.js (V5.12)
+  if (typeof insectsNow === 'function') insectsNow();         // 21h-goings.js (V5.30), on the plants that stand now
   let url = '';
   try {
     if (ratio) renderer.setPixelRatio(ratio);

@@ -10,7 +10,25 @@
 // with the legs out to the sides as a walker's are. The colours are `app.look`, from
 // Python (src/insect_forms.py).
 //
-// They are never seen flying, so each is one drawing: nothing is shown or hidden.
+// Each is one drawing. In the air it has a pair of wings besides, a blur as a bee's is
+// (inAirWings): its cases stay shut meanwhile, which is not how a beetle flies, and nobody
+// sees it at the pace it goes.
+
+// The wings that are folded away under a beetle's cases, a bug's leather and a hopper's covers:
+// hinged at `root` on either side, and seen only while it flies (07-wildlife.js _wingState).
+function inAirWings(g, root, len, wid, tint) {
+  g.userData.wings = [-1, 1].map((s) => {
+    const Q = inWingPen(), pivot = new THREE.Group();
+    inWing(Q, s, { root: [0, 0, 0], len: len, wid: wid, yaw: 0.1, cup: 0.04, hinge: 0.3 });
+    const wing = inWingMesh(Q, inSheet('fly', tint || 'clear'));
+    wing.userData.blur = 0.8;
+    pivot.position.set(root[0] * s, root[1], root[2]); pivot.visible = false;
+    pivot.add(wing); g.add(pivot);
+    return { pivot: pivot, sign: s };
+  });
+  g.userData.folds = []; g.userData.air = [];
+  g.userData.flap = { base: 0.1, amp: 1.1, speed: 0.09 };
+}
 
 // Three pairs out to the sides. `L.legs`, `L.shin`, `L.foot`; `F.leg` [long, thick, the hind pair].
 function inWalkers(P, F, L, hips, big) {
@@ -124,6 +142,7 @@ function makeBeetle(app, F) {
   g.add(inMesh(P, 'body'));
   g.userData.long = { z: z0 + el * 2 + (F.tailed || 0) - (hz - hl), x: ew * 2 };
   g.userData.anim = 'crawl';
+  inAirWings(g, [pw * 0.5, yE + eh * 0.8, z0 + 0.02], el * 2.3, el * 0.85);
   return g;
 }
 
@@ -186,6 +205,7 @@ function makeBug(app, F) {
   }
   g.userData.long = { z: 2 * l + hl * 1.45, x: w * 2 };
   g.userData.anim = 'crawl';
+  inAirWings(g, [w * 0.45, S + h * 0.9, -l * 0.5], l * 1.75, l * 0.6);
   return g;
 }
 

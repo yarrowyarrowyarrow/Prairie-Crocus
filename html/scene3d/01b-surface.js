@@ -426,6 +426,7 @@ function plantMaterial(opts = {}) {
     mat.map = opts.cut.shade; mat.color.setScalar(255 / CARD_NEUTRAL);
   }
   const strength = opts.wind || 0;
+  mat.userData.sway = strength * (opts.stiffness ?? 1.0);        // how far it gives to the wind: who sits on it asks (21g-seats.js)
   // Bark round its own stem, where the geometry says where that is (02f-bark.js, V4.63).
   const wood = opts.wood || null;
   const detail = wood ? '' : (opts.detail || '');

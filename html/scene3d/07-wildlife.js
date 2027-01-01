@@ -363,6 +363,7 @@ function rebuildWildlife() {
       bodyR: Math.max(0.04, drawn * (obj.userData.anim === 'walk' ? 0.2 : 0.5)),
       speed: (0.7 + ((spec.seed || 0) % 50) / 45),   // m/s scale per animal
       wanderPh: ((spec.seed || 0) % 628) / 100,
+      form: (app && app.form) || '',                 // an insect's body (21c-insectforms.js), which says how it feeds
     });
     // Real wingbeat physics for this species (V2.45, 18-flight.js). Guarded
     // with `typeof` because that chunk loads after this one; without it the
@@ -382,9 +383,9 @@ function rebuildWildlife() {
   scene.add(wildlifeGroup);
 }
 
-// Per-taxon travel speed (m/s) + dwell (s) when it reaches a plant.
+// Per-taxon travel speed (m/s) + dwell (s) when it reaches a plant. (How long an insect stays: GOES, 21h-goings.js.)
 const _WILD_MOVE = {
-  flier:  { spd: 1.6, dwell: 1.6, bob: 0.05 },   // bees: cruise, land & sip
+  flier:  { spd: 1.6, dwell: 1.6, bob: 0.05 },   // bats, and how fast an insect flies
   hover:  { spd: 1.2, dwell: 1.1, bob: 0.06 },   // hummingbird/dragonfly darts
   // V2.45b: 4.5 m/s crossed a 20 m yard in under three seconds, and with
   // the old exponential ease most of that happened in the first half
@@ -396,41 +397,8 @@ const _WILD_MOVE = {
   // one turn of a 8-18 m circle in 10-30 s rather than a frantic 6.
   walk:   { spd: 0.45, dwell: 5.0, bob: 0.0 },
   soar:   { spd: 3.0, dwell: 0, bob: 0.0 },
-  crawl:  { spd: 0.25, dwell: 2.5, bob: 0.0 },   // beetles: slow amble
 };
 const _WV = new THREE.Vector3();
-
-// How a lepidopteran flies (V2.36). Six documented styles — a skipper darts, a
-// monarch sails, a white flutters, a sphinx moth hangs — and until now every
-// one of them used the same single sine. `flight_style` is a real character
-// out of any butterfly guide, so the roster carries it per species
-// (lepidoptera_attributes.flight_style) and it lands here.
-//
-//   rate  how fast the wander evolves      side  metres/s of sideways weave
-//   lift  metres of vertical wander        roll  radians of bank into the weave
-const _FLIGHT_STYLE = {
-  fluttery: { rate: 1.00, side: 0.85, lift: 0.30, roll: 0.55 },  // whites, sulphurs
-  erratic:  { rate: 1.55, side: 1.25, lift: 0.38, roll: 0.75 },  // blues, crescents
-  darting:  { rate: 2.10, side: 0.70, lift: 0.16, roll: 0.35 },  // skippers
-  gliding:  { rate: 0.45, side: 0.45, lift: 0.22, roll: 0.30 },  // monarchs, swallowtails
-  bobbing:  { rate: 0.80, side: 0.40, lift: 0.55, roll: 0.25 },  // fritillaries, satyrs
-  hovering: { rate: 1.30, side: 0.22, lift: 0.10, roll: 0.12 },  // sphinx, clearwings
-};
-
-// Two out-of-phase wander channels from three incommensurate sines each.
-// Amplitude is normalised to ~±1. The rate ratios (1 : 2.37 : 4.11) are
-// irrational-ish on purpose — with harmonics the sum would repeat visibly.
-function _wander3(t, ph, rate) {
-  const s = t * 0.001 * rate;
-  return {
-    a: (Math.sin(s * 1.00 + ph) * 0.60 +
-        Math.sin(s * 2.37 + ph * 2.1) * 0.28 +
-        Math.sin(s * 4.11 + ph * 3.7) * 0.12),
-    b: (Math.cos(s * 0.83 + ph * 1.4) * 0.60 +
-        Math.cos(s * 1.94 + ph * 2.8) * 0.28 +
-        Math.cos(s * 3.62 + ph * 0.6) * 0.12),
-  };
-}
 
 // Yaw that points a critter's NOSE along (dx, dz).
 //
@@ -501,6 +469,26 @@ function _birdAttitude(c, o, flying, dt) {
   o.rotation.x = c._pitch;
 }
 
+// Always-on name label: small, constant on-screen size, and only for
+// creatures within ~13 m (the roster is the full list) so distant labels
+// don't pile up. Fades out with distance.
+function _labelNow(c) {
+  if (!c.label) return;
+  const o = c.obj, d = camera.position.distanceTo(o.position);
+  // V3.39: only the ones the open card is about, or the nearest few
+  // (25-cards.js, loaded after the loop starts, hence the guard).
+  c.label.visible = d <= 13 && !(typeof labelWanted === 'function' && !labelWanted(o.userData.critterInfo, d));
+  if (!c.label.visible) return;
+  const hh = 0.02 * Math.max(1.5, d);
+  c.label.scale.set((c.label.userData.aspect || 4) * hh, hh, 1);
+  // Sit the label just clear of the animal, not 28 cm over a bee's head
+  // pointing at empty air (V2.46).
+  const _d = drawnSizeOf(o);
+  const clear = _d ? Math.max(0.05, Math.min(0.28, _d * 1.2)) : 0.28;
+  c.label.position.set(o.position.x, o.position.y + clear + hh * 0.7, o.position.z);
+  c.label.material.opacity = Math.max(0.25, Math.min(0.95, (13 - d) / 6));
+}
+
 function animateWildlife(tRaw) {
   // Advance the clock BEFORE the visibility check, not after. Anything drawn
   // outside `wildlifeGroup` that reads the same clock (V2.12's spotlight
@@ -510,8 +498,14 @@ function animateWildlife(tRaw) {
   const t = _wildClock;    // creature-time; the whole body below is unchanged
   updateWildSpeedChip();   // diffs before touching the DOM; also hides the chip
   if (!wildlifeGroup || !wildlifeGroup.visible) return;
+  if (typeof seatsAfresh === 'function') seatsAfresh();
   for (const c of wildlifeCritters) {
     const o = c.obj, ph = c.wanderPh, mv = _WILD_MOVE[c.anim] || _WILD_MOVE.flier;
+    if (INSECT_KINDS.has(o.userData.critterInfo.kind)) {       // on its flowers, and from one to the next (21h-goings.js, V5.30)
+      if (typeof insectGoes === 'function') insectGoes(c, dt, t);
+      _labelNow(c);
+      continue;
+    }
     const tgt = c.route[c.ri];
     const single = c.route.length < 2;
     if (c.dwell > 0) {
@@ -558,41 +552,8 @@ function animateWildlife(tRaw) {
         c.pos.addScaledVector(_WV, Math.min(flat, mv.spd * c.speed * dt));
         // Climb or descend toward the waypoint's own height. Without this a
         // flier keeps the altitude it SPAWNED at for the whole cruise (the
-        // horizontal step above deliberately zeroes _WV.y), so a bee that
-        // started on a 3 m shrub crossed the yard 3 m over the asters it was
-        // heading for. Butterflies used to be the only ones that escaped, via
-        // their own bob below.
+        // horizontal step above deliberately zeroes _WV.y).
         c.pos.y += (tgt.y - c.pos.y) * Math.min(1, dt * 1.6);
-        // Butterflies/moths flutter: weave off the straight line.
-        //
-        // This was ONE sine sideways and ONE sine vertically — a smooth, even
-        // S-curve, which is a paper plane rather than a butterfly. Real
-        // lepidopteran flight is the standard example of an erratic path: it
-        // is what makes them hard for a bird to catch, and it is the single
-        // most recognisable thing about how they move.
-        //
-        // Layered incommensurate sines instead. The three rates share no
-        // common multiple, so the sum never repeats on any timescale you can
-        // watch, and the second/third terms are faster and smaller — direction
-        // changes arrive at irregular intervals rather than on a beat.
-        // DETERMINISTIC on purpose (no per-frame RNG): the presentation still
-        // (F69) re-renders the same scene at the same clock and has to get the
-        // same frame back.
-        if (c.anim === 'flier' && (o.userData.critterInfo &&
-            (o.userData.critterInfo.kind === 'butterfly' || o.userData.critterInfo.kind === 'moth'))) {
-          const fs = _FLIGHT_STYLE[(o.userData.critterInfo.flight || '')] ||
-                     _FLIGHT_STYLE.fluttery;
-          const side = new THREE.Vector3(-_WV.z, 0, _WV.x);
-          const wob = _wander3(t, ph, fs.rate);
-          c.pos.addScaledVector(side, wob.a * fs.side * dt);
-          // Vertical wander is a position offset from the waypoint height, not
-          // an accumulation, so a lep cannot drift into the ground.
-          c.pos.y = tgt.y + wob.b * fs.lift;
-          // Roll into the weave. A butterfly banks hard through a direction
-          // change and the flat silhouette is most of what you see, so this
-          // does more for the "erratic" read than the path itself.
-          o.rotation.z = wob.a * fs.roll;
-        }
         if (typeof resolveCritterCollision === 'function')
           resolveCritterCollision(c.pos, c.bodyR, tgt);
         o.position.copy(c.pos);
@@ -606,26 +567,12 @@ function animateWildlife(tRaw) {
       o.position.x = c.pos.x + Math.sin(t * 0.0016 + ph) * wob;
       o.position.z = c.pos.z + Math.cos(t * 0.0019 + ph) * wob;
       o.position.y = (c.dwell > 0 || single ? tgt.y : o.position.y) + Math.sin(t * 0.005 + ph) * mv.bob;
-      // A settled butterfly closes its wings over its back and holds them
-      // there; only the nectaring shiver remains. `gain` already does exactly
-      // this for a perched bird — leps never asked for it, so they went on
-      // beating at full amplitude while standing still on a flower.
-      const settled = c.dwell > 0 && o.userData.critterInfo &&
-                      (o.userData.critterInfo.kind === 'butterfly' ||
-                       o.userData.critterInfo.kind === 'moth');
       // The bout envelope: full amplitude through the burst, and through the
       // glide the wings go STILL in a shallow V (V2.46 — they used to keep
-      // trembling at 22%). `settled` still wins: a butterfly on a flower has
-      // its wings over its back regardless of where its bout was, and it folds
-      // them, so that one is deliberately not `extended`.
-      flapWings(o, t, settled ? 0.12
-                : (typeof beatGain === 'function' ? beatGain(c, t) : 1),
-                ph, !settled);
-      // ...and the body answers to it. A gliding lep sinks between bursts.
+      // trembling at 22%).
+      flapWings(o, t, typeof beatGain === 'function' ? beatGain(c, t) : 1, ph, true);
+      // ...and the body answers to it: it sinks between bursts.
       if (typeof boundOffset === 'function') o.position.y += boundOffset(c, t);
-      // Level out of the bank when not weaving, so a lep that arrives mid-turn
-      // does not sit on the flower tilted over.
-      if (c.dwell > 0) o.rotation.z += (0 - o.rotation.z) * Math.min(1, dt * 3);
       if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
     } else if (c.anim === 'perch' || c.anim === 'soar') {
       const flying = c.anim === 'soar' || c.dwell <= 0;
@@ -668,33 +615,8 @@ function animateWildlife(tRaw) {
       const hop = c.dwell > 0 ? 0 : Math.abs(Math.sin(t * 0.02 + ph)) * 0.06;
       o.position.y = c.anchor.y + 0.02 + hop;
       if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
-    } else {                                       // crawl (beetle)
-      o.position.y = tgt.y + Math.sin(t * 0.001 + ph) * 0.01;
-      if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
     }
-    // Always-on name label: small, constant on-screen size, and only for
-    // creatures within ~13 m (the roster is the full list) so distant labels
-    // don't pile up. Fades out with distance.
-    if (c.label) {
-      const d = camera.position.distanceTo(o.position);
-      // V3.39: only the ones the open card is about, or the nearest few
-      // (25-cards.js, loaded after the loop starts, hence the guard).
-      if (d > 13 || (typeof labelWanted === 'function'
-                     && !labelWanted(o.userData.critterInfo, d))) {
-        c.label.visible = false;
-      }
-      else {
-        c.label.visible = true;
-        const hh = 0.02 * Math.max(1.5, d);
-        c.label.scale.set((c.label.userData.aspect || 4) * hh, hh, 1);
-        // Sit the label just clear of the animal, not 28 cm over a bee's head
-        // pointing at empty air (V2.46).
-        const _d = drawnSizeOf(o);
-        const clear = _d ? Math.max(0.05, Math.min(0.28, _d * 1.2)) : 0.28;
-        c.label.position.set(o.position.x, o.position.y + clear + hh * 0.7, o.position.z);
-        c.label.material.opacity = Math.max(0.25, Math.min(0.95, (13 - d) / 6));
-      }
-    }
+    _labelNow(c);
   }
   // Of the labels wanted, the nearest of each name, none overlapping (F314).
   if (wildLabelsOn && typeof declutterWildLabels === 'function') declutterWildLabels(wildlifeCritters);
@@ -731,7 +653,9 @@ function _wildDt(t) {
   // frame hitch teleporting a creature, and it means RESUMING FROM A PAUSE
   // cannot jump either, however long the pause was — the first frame after it
   // advances at most 50 ms like any other stall.
-  const raw = _wildPrevT ? Math.min(0.05, (t - _wildPrevT) / 1000) : 0.016;
+  // Nor does it ever run backwards (V5.30): what flies keeps its speed from one
+  // frame to the next, and seconds of minus seven made that no number for good.
+  const raw = _wildPrevT ? Math.max(0, Math.min(0.05, (t - _wildPrevT) / 1000)) : 0.016;
   _wildPrevT = t;
   const dt = raw * _wildSpeed;
   _wildClock += dt * 1000;

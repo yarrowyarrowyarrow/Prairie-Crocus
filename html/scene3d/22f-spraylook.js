@@ -361,6 +361,7 @@ function sprigMaterial(preset, cut) {
   };
   mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + (wind > 0 ? '|s' : '') + (wind > 0 && toss > 0 ? '|toss' : '') + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
   mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
+  mat.userData.sway = wind * stiff;
   cut.mats.set(preset.key, mat);
   return mat;
 }

@@ -124,12 +124,13 @@ function inScaleWings(F, L, g, air, rest, app) {
 }
 function makeLep(app, F) { return makeWinged(Object.assign({}, app, { look: _lepBody(app) }), F, inScaleWings); }
 
-// Wings that are held while it sits: closed or open, and slowly moved between the two.
-function restWings(o, t, phase) {
+// Wings that are held while it sits: closed or open, and slowly moved between the two. (`share`: how much
+// of the way there from where they are, for one that has just come down; all of it where nothing is said.)
+function restWings(o, t, phase, share) {
   const p = o.userData.pose;
   if (!p) return;
   const w = p[0] + (p[1] - p[0]) * Math.pow(0.5 - 0.5 * Math.cos((t / 1000 / p[2] + (phase || 0)) * Math.PI * 2), 2);
-  for (const { pivot, sign } of o.userData.wings) pivot.rotation.z = sign * w;
+  for (const { pivot, sign } of o.userData.wings) pivot.rotation.z += (sign * w - pivot.rotation.z) * (share == null ? 1 : share);
 }
 IN_MAKERS.lep = makeLep;
 Object.assign(IN_PLAIN, { butterfly: 'butterfly', moth: 'moth' });

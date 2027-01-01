@@ -314,6 +314,11 @@ function inSheet(kind, tint, mark) {
   _inSheets.set(key, mat);
   return mat;
 }
+// One of each look a wing has, these and the scaled ones (06ca-lepwings.js), for 28ga-links.js to ask the card for.
+let _wingLooks = null;
+function wingLooks() {
+  return _wingLooks || (_wingLooks = [inSheet('bee'), lepWingLook({ map: inSheet('bee').map, transparent: true, alphaTest: 0.4 }, 0)]);
+}
 // A sheet of two wings, `fore` and `hind` each painting a W × H box whose outline it gives: {out(g), veins: [[width, x, y, …], …]}.
 const IN_SHEET = { w: 256, h: 96 };
 function _inPainted(parts, tint, over) {

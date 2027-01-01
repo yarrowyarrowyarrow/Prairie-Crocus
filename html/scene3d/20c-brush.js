@@ -46,7 +46,7 @@ const BRUSH = {
   wait: 1.2,          // s it waits after that before coming down
 };
 
-const _BRUSH_INSECTS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
+const _BRUSH_INSECTS = new Set(['bee', 'butterfly', 'moth', 'fly', 'wasp', 'beetle', 'bug', 'grasshopper']);      // (an ant and a crowd of aphids stay where they are)
 
 let _brush = null;              // {plants: [...], meshes: Map(mesh -> base), near: x, y and the reach squared of each plant}
 let _brushPrevT = 0;
@@ -192,7 +192,7 @@ function _liftInsects(dt, walker, now) {
   if (typeof wildlifeCritters === 'undefined') return;
   for (const c of wildlifeCritters) {
     const o = c && c.obj, info = o && o.userData && o.userData.critterInfo;
-    if (!info || !_BRUSH_INSECTS.has(info.kind) || !o.visible) continue;
+    if (!info || !_BRUSH_INSECTS.has(info.kind) || c.anim === 'still' || !o.visible) continue;
     const L = c._lift || (c._lift = { k: 0, calmAt: 0, dx: 0, dz: 0 });
     let want = 0;
     if (walker) {

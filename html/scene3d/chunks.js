@@ -382,6 +382,11 @@ window.SCENE3D_CHUNKS = [
   'scene3d/21d-crawlers.js',      // … beetles, true bugs, ants
   'scene3d/21e-hoppers.js',       // … grasshoppers, dragonflies, lacewings, aphids
   'scene3d/21f-scalewings.js',    // … butterflies, skippers, moths
+  // V5.30 (F568): where on a plant an insect may sit, found from the plant's own shape, and
+  // what it does there: in, down, from flower to flower, and off. Called from
+  // 07-wildlife.js's animateWildlife and 05-flowers.js's still, each typeof-guarded.
+  'scene3d/21g-seats.js',
+  'scene3d/21h-goings.js',
   // V2.89: vines on the tree or shrub beside them (F179). Called from
   // buildPlants after the trees and shrubs have noted where they stand.
   'scene3d/22-vines.js',

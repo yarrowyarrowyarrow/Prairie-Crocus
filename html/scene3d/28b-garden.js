@@ -293,7 +293,7 @@ function _gPlants(g) {
 }
 
 const _G_TAXON = { bee: 'bee', butterfly: 'lepidoptera', moth: 'lepidoptera',
-  bird: 'bird', fly: 'other_insect', beetle: 'other_insect', mammal: 'mammal' };
+  bird: 'bird', mammal: 'mammal' };      // (and all the others are other insects)
 
 // The animals the picture draws now, each once, by the roster's groups.
 function _gDrawn() {
@@ -308,7 +308,7 @@ function _gDrawn() {
 
 function _gAnimalRow(name, kind) {
   const f = DOSSIER.fauna && DOSSIER.fauna[name];
-  const taxon = (f && f.taxon) || _G_TAXON[kind] || '';
+  const taxon = (f && f.taxon) || _G_TAXON[kind] || 'other_insect';
   const p = faunaPhoto(name);
   return '<li class="arow' + _gMark('fauna', name) + '" data-gcritter="' + _gAttr(name) + '"'
     + (f ? ' data-open-fauna="' + _gAttr(name) + '"' : '') + ' tabindex="0">'

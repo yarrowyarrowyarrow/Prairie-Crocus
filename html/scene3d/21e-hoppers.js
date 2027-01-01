@@ -65,6 +65,7 @@ function makeHopper(app, F) {
   g.add(inMesh(P, 'body'));
   g.userData.long = { z: zp + pl * 0.7 + bl * (1 + (F.wing ? Math.max(0, F.wing[0]) : 0)) - (zn - hl), x: pw * 2 };
   g.userData.anim = 'crawl';
+  inAirWings(g, [pw * 0.5, S + bh * 0.9, z0], 0.72, 0.3);
   return g;
 }
 

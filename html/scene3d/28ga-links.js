@@ -145,14 +145,14 @@ function askCameras() {
   }
   return renderer.info.programs.length - had;
 }
-// What comes with a door: the walker and the insect one flies as (07d-figures.js), with their shadows, and Fly's markers
-// (06d-markers.js). While nobody waits for anything (28h-quick.js).
+// What comes with a door: the walker and the insect one flies as (07d-figures.js), with their shadows, their wings
+// (21b-insects.js) and Fly's markers (06d-markers.js). While nobody waits for anything (28h-quick.js).
 let _lnFigures = false;
 function askFigures() {
   if (_lnFigures || !designGroup || _lnWanted || _lnFrom || !_lnBeside()) return;
   _lnFigures = true;
   const some = figureLooks().map((look) => Object.assign(new THREE.Mesh(lnPiece(), look), { castShadow: true }));
-  for (const look of markerLooks()) some.push(new THREE.Mesh(lnPiece(), look));
+  for (const look of [...wingLooks(), ...markerLooks()]) some.push(new THREE.Mesh(lnPiece(), look));
   _lnAsk((fn) => some.forEach(fn));
   if (typeof manAhead === 'function') manAhead(_lnAsk);                    // and the walker himself, who is a file (V4.98, 20b-gardener.js)
 }

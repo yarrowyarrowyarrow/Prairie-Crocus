@@ -18,10 +18,15 @@
 // `wildlifeCritters` are all declared in 07-wildlife.js and shared through the
 // classic-script global scope, as everywhere else in this viewer.
 
+// The heading over each kind of animal, in the order they are read: every `kind` Python
+// gives one (src/scene_wildlife.py; tests/test_insect_forms.py holds the two equal), or
+// it is counted and named nowhere. A wasp and a true bug have no sign of their own, and
+// since V5.30 they are not listed under somebody else's.
 const _KIND_LABEL = { bee: '🐝 Bees', butterfly: '🦋 Butterflies', moth: '🌙 Moths',
-  bird: '🐦 Birds', fly: '🪰 Flies & dragonflies', beetle: '🐞 Beetles',
-  mammal: '🦇 Mammals' };
-const _KIND_ORDER = ['bee', 'butterfly', 'moth', 'fly', 'beetle', 'bird', 'mammal'];
+  wasp: 'Wasps & sawflies', fly: '🪰 Flies & dragonflies', beetle: '🐞 Beetles',
+  bug: 'True bugs & aphids', ant: '🐜 Ants', grasshopper: '🦗 Grasshoppers & crickets',
+  bird: '🐦 Birds', mammal: '🦇 Mammals' };
+const _KIND_ORDER = Object.keys(_KIND_LABEL);
 
 // The roster (V3.39). Until now a wall: every creature out, by group, under a
 // count of everything the plants support. The owner: the standalone "who

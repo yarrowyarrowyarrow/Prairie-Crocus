@@ -204,6 +204,8 @@ function handLend(key, arrays) {
 }
 // Is it there, and here is one made elsewhere (28g-ahead.js). One that is there stays: something may be drawn with it.
 function handGeoHas(key) { return _HAND_GEO.has(key); }
+// The one there is, or null: for whoever wants a look at it and does not make it wait to be let go (21g-seats.js).
+function handGeoPeek(key) { return _HAND_GEO.get(key) || null; }
 function handGeoTake(key, arrays, light) {
   if (_HAND_GEO.has(key)) return;
   _HAND_GEO.set(key, handAsked(Object.assign(_hdMade(arrays), { light: !!light })));
