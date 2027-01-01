@@ -77,8 +77,8 @@ Yard**, Ctrl+G) makes a whole planting for you. It asks:
 gate, the shed, the paths and the street. You see them on the map before anything is kept. Click a bed, or its tick
 in the strip, to leave it out; **Other beds**, **Smaller** and **Bigger** do what they say; **Plant these** keeps
 the ticked ones and plants them, and one **Undo** takes it all back. The app does not know about a driveway or a
-gate nobody has drawn: leave out a bed that covers one, or draw it (**Placement → Yard → Path**) and the beds are
-laid again round it. Afterwards they are beds like any you drew.
+gate nobody has drawn: leave out a bed that covers one, or draw it (**Placement → Yard → Driveway**, or **Path** for
+the way in by a gate) and the beds are laid again round it. Afterwards they are beds like any you drew.
 
 The strip then says how many plants of how many kinds, with **See it in 3D**, **Try another** (a different plan
 as good), **About this plan** (what it did, and what it could not do) and **Undo**.
@@ -222,7 +222,7 @@ grid, circle or area:
 ## 8. Beds, paths, fences and the rest of the yard
 
 **Placement → Yard** holds what a yard is made of: what is **Already here** (**Scan this
-area**, buildings, trees, hedges, fences, walls, doors), **Beds and ground**, **Water** (ponds,
+area**, buildings, driveways, trees, hedges, fences, walls, doors), **Beds and ground**, **Water** (ponds,
 rain gardens, swales, barrels, downspouts, spigots), **For wildlife** (brush piles, bee
 hotels, bare ground for bees and more) and **Around the yard**. Choose one, set what it
 asks, and press **Draw on the map**: click the corners of an area and the first corner
@@ -233,7 +233,14 @@ takes its length and width, and **R** turns it before you click.
 **Right-click a bed, a lawn, a deck or a house** for **Name it…**, **Move its corners** and **Remove**. The
 name you give is on the map and at the head of that bed's own page in the printed plan. In a planted bed it
 waits until you zoom in, so that it does not lie on the flowers; rest the mouse on the bed to read it sooner.
-**Details…**, on a path, a patio, a bed or a mulched area, asks again what it is made of.
+**Details…**, on a path, a patio, a driveway, a bed or a mulched area, asks again what it is made of.
+
+**Your driveway** is under **Already here**. Say whether it is concrete, asphalt, pavers or gravel, and click its corners,
+or choose **Place it as: A line, along its middle**. Nothing is planted on it, the beds the app lays
+keep off it, and rain runs off it as off a patio. Draw it as far as your lot line: in 3D it goes on over the sidewalk to
+the road by itself, and where it ends against a wall there is a garage door. **Scan this area** offers you the driveway
+in front of a garage it found. No scan can see one, so that is a guess: tick it if it is there, and move its corners
+where yours is wider or bends.
 
 **What a gravel path costs.** Choose **Path**, *Surface: Gravel* (or *Wood chips*), and say how deep in **Gravel to
 add**: 10 cm is a garden path, 15 what the City of Edmonton builds, 3 a top-up, 0 a path that is there already. The form
@@ -266,7 +273,7 @@ The View bar shows or hides a layer without deleting anything: 🛰 Satellite an
 
 ## 9. Sun, shade and wind (Site tab)
 
-- **What casts the shade: Placement → Yard → Already here → Scan this area** — buildings from OpenStreetMap (or your downloaded building pack) and trees from the free canopy-height map, in one click (it needs a pin or an outline, and the internet). What it finds goes onto the map as one undo step, and a list opens beside it. **Each find is numbered on the map, and its row carries the same number**: click a row and its tree or building is ringed in yellow, rest the pointer on a row and its find is ringed lightly, and click a number on the map to choose its row. Untick anything that is not really there (a felled tree, a shrub read as a tree, a bridge's deck) and it leaves the map at once; tick it again and it comes back. Switch on 🛰 Satellite to check. Beside the list, say what a tree is, how tall and how wide its crown is across, or how tall a building is, and press **Keep the ticked**: the unticked go and what you said is kept, as one more undo step. With Advanced tools on, *▸ Scan settings* under the button holds the rest, closed until you open it: how far around the yard the scan looks, the shortest tree it counts, an offline copy of the buildings, your own survey, and lining the satellite photo up with the map. When OpenStreetMap's map tiles do not answer, the buildings are asked of its query servers instead; when that fails too, the line under the button says why (busy, too slow, a certificate, offline) and what each server said.
+- **What casts the shade: Placement → Yard → Already here → Scan this area** — buildings from OpenStreetMap (or your downloaded building pack) and trees from the free canopy-height map, in one click (it needs a pin or an outline, and the internet). What it finds goes onto the map as one undo step, and a list opens beside it. **Each find is numbered on the map, and its row carries the same number**: click a row and its tree or building is ringed in yellow, rest the pointer on a row and its find is ringed lightly, and click a number on the map to choose its row. Untick anything that is not really there (a felled tree, a shrub read as a tree, a bridge's deck) and it leaves the map at once; tick it again and it comes back. Switch on 🛰 Satellite to check. Beside the list, say what a tree is, how tall and how wide its crown is across, or how tall a building is, and press **Keep the ticked**: the unticked go and what you said is kept, as one more undo step. One row may start unticked: the driveway your garage probably has, drawn with a broken line until you tick it. With Advanced tools on, *▸ Scan settings* under the button holds the rest, closed until you open it: how far around the yard the scan looks, the shortest tree it counts, an offline copy of the buildings, your own survey, and lining the satellite photo up with the map. When OpenStreetMap's map tiles do not answer, the buildings are asked of its query servers instead; when that fails too, the line under the button says why (busy, too slow, a certificate, offline) and what each server said.
   **In Edmonton the scan is measured**: the buildings come off OpenStreetMap's map tiles in about a second, and the City's own LiDAR survey of June 2025 gives each building its roof's real height (not a flat 5 m) and a garage or a porch its own lower one, adds sheds and garages no map has, and finds each tree's crown, its height and its width. A tree the City looks after (a boulevard or park tree) is named from the City's inventory, and the City's canopy map says which trees keep their needles. A first scan in a neighbourhood takes a few seconds; the survey's pieces are kept in your data folder (about 20 MB a neighbourhood), so another there takes under one. Scanning again where an older scan left guessed trees replaces them with measured ones (any you named stay) and measures the buildings it left at 5 m. Click a tree in the scan's list (or right-click it on the map → *Tree details…*) to read what the City's record says of it, whether its height was measured or estimated from its trunk, and whose its conifer-or-broadleaf class is. A bridge's deck stands as high over a ravine as a roof over a lawn, so where the map tiles draw a bridge across a roof the survey found, it is not taken for a building. The line under the button says what was measured, and when the LiDAR could not be read, why, and that the trees came from the canopy-height map instead.
 - **Which of them cast the shade: Site → Sun & Shade → Existing features ▸** — closed until you open it: every tree and building on the site, ticked while it casts shade. Untick one (a neighbour's tree coming down, a shrub read as a tree) and the shade map, the planting zones and Plan My Yard leave it out; it stays in your design. *Scan this area* is there too.
 - **Sun & Shade** — pick a date (Summer Solstice, Equinox, Today, …) and a time of day, and press **Show shade** for the shade your trees, buildings and planting cast then. The time slider spans that date's daylight, from sunrise to sunset. With Advanced tools on, **Show sun path** draws the sun's arc over the yard, and **Move…** centres it on a bed or a tree. The shade on the map is drawn for any sun above the horizon: when it is low the status line says how low, because each shadow is drawn to 60 m at most and the real ones run further. **Classify planting zones** calls each spot of the yard full sun, part shade or full shade over the growing year and says how much there is of each; it needs no internet. When nothing is drawn, the status line says why: nothing here casts, the sun is down at that time, or the shade could not be worked out (the app's log says why).
@@ -359,7 +366,8 @@ that month and who is out: point at a name to light its plants.
 (*Placement → Yard → Already here → Door*): put one on the back wall to look out over the back yard.
 
 A house's windows, its front door and its garage door are drawn where houses mostly have them, once the
-street's side is known. Put a **Door** on the front wall where yours is, and it takes the place of that one.
+street's side is known. Put a **Door** on the front wall where yours is, and it takes the place of that one. Draw your
+**Driveway** up to the wall with the garage door, and the door is where it ends.
 
 Three doors, each with its own tools:
 

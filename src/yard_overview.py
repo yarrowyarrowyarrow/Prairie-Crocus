@@ -20,8 +20,8 @@ The planting area, as part 06 §5.1 defines it:
   * the union of the bed-like shapes, when any is drawn (Garden Bed, Mulch
     Area, and the conversion zones: Lawn — to convert, Restoration — Year 1
     and Year 3, Established native);
-  * otherwise the property boundary, less Lawn Area, Pathway, Patio / Deck,
-    Water Feature, an existing remnant and building footprints;
+  * otherwise the property boundary, less Lawn Area, Pathway, Patio / Deck (a
+    driveway is one), Water Feature, an existing remnant and building footprints;
   * nothing, with neither.
 
 **A plan made for the whole outline is measured on it** (F471, V5.13), beds or

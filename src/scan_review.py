@@ -19,6 +19,11 @@ the list (``tree_details.TreeDetailsForm``) and written when it closes.
 outline under a heading of its own, the house by that name, then the rest with
 how far off each is. Nothing is chosen until a person chooses it, and it opens
 over the side panel, clear of the map it asks about.
+
+**Since V5.37 (F581) it may offer a driveway**, which no scan can see
+(``src/driveway.py``): the one row that starts unticked, because it is a guess.
+It goes into the design when it is ticked, or with *Keep all*, which means what
+it says; closing the review leaves it out.
 """
 
 from __future__ import annotations
@@ -35,6 +40,10 @@ from src import existing_trees, scan_review_map, sun_shade, window_place
 INTRO = ("Untick what is not really there. Click a row, or a number on the "
          "map, to see which is which, and to say what a tree is or how tall "
          "something stands.")
+
+#: The same where a scan added nothing and only a driveway is offered.
+INTRO_OFFER = ("The scan found nothing new. Tick the driveway if it is there: "
+               "beds then keep off it, and 3D shows it.")
 
 #: The headings, when the yard has an outline.
 MINE = "In your yard"
@@ -61,28 +70,34 @@ class _BuildingForm(QWidget):
 class ScanReview(QDialog):
     """The finds, numbered as on the map. ``run_js`` sends the map its calls
     (``MapWidget.run_js``); ``clicks`` is the map's click signal, read while
-    the review is open; ``project`` says which of them are the yard's own."""
+    the review is open; ``project`` says which of them are the yard's own;
+    ``offers`` are the driveways it may have (``driveway.guess``)."""
 
     def __init__(self, found: list, parent=None, *, run_js=None, clicks=None,
-                 project=None):
+                 project=None, offers=()):
         super().__init__(parent)
         self.setWindowTitle("What the scan found")
         self.setModal(False)
         mine, others, self._house = scan_review_map.in_order(found, project)
+        # After the buildings, which it leads to, and before the trees.
+        built = sum(not sun_shade.is_tree(f.get("properties") or {})
+                    for f in mine)
+        mine[built:built] = offers
+        self._offers = set(range(built, built + len(offers)))
         self._found = mine + others
         self._middle = sun_shade.default_anchor(project, None) if mine else None
         self._n_mine = len(mine)
         self._run_js = run_js or (lambda _js: None)
         self._clicks = clicks
-        self._spots = [scan_review_map.spot(f, i + 1)
+        self._spots = [scan_review_map.spot(f, i + 1, offer=i in self._offers)
                        for i, f in enumerate(self._found)]
         self._answers: dict = {}     # tree index -> (choice, height, crown)
         self._heights: dict = {}     # building index -> height
-        self._unticked: set = set()
+        self._unticked: set = set(self._offers)
         self._showing = None
         self._from_map = False
         lay = QVBoxLayout(self)
-        intro = QLabel(INTRO)
+        intro = QLabel(INTRO if found else INTRO_OFFER)
         intro.setWordWrap(True)
         lay.addWidget(intro)
         self.list = QListWidget()
@@ -98,7 +113,8 @@ class ScanReview(QDialog):
                 self._heading(OTHERS if i else MINE)
             item = QListWidgetItem(self._words(i))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
+            item.setCheckState(Qt.CheckState.Unchecked if i in self._offers
+                               else Qt.CheckState.Checked)
             item.setData(Qt.ItemDataRole.UserRole, i)
             self.list.addItem(item)
         # The selection and not the current row: Qt makes the first row current
@@ -124,7 +140,10 @@ class ScanReview(QDialog):
         keep = buttons.addButton("Keep the ticked",
                                  QDialogButtonBox.ButtonRole.AcceptRole)
         keep.setDefault(True)
-        buttons.addButton("Keep all", QDialogButtonBox.ButtonRole.RejectRole)
+        self._all = False
+        every = buttons.addButton("Keep all",
+                                  QDialogButtonBox.ButtonRole.RejectRole)
+        buttons.clicked.connect(lambda b: setattr(self, "_all", b is every))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         lay.addWidget(buttons)
@@ -163,7 +182,9 @@ class ScanReview(QDialog):
         feature, props = self._found[i], self._props(i)
         if feature is self._house:
             props = dict(props, label="Your house")
-        bits = [sun_shade.describe_feature({"properties": props})]
+        bits = ["Driveway: a guess, tick it if it is there"
+                if i in self._offers else
+                sun_shade.describe_feature({"properties": props})]
         if i < self._n_mine:
             area = None if self._is_tree(i) else scan_review_map.area_m2(feature)
             if area:
@@ -246,6 +267,8 @@ class ScanReview(QDialog):
     def _show_details(self, i):
         self._showing = None
         tree = i is not None and self._is_tree(i)
+        if i in self._offers:
+            i = None                    # (what it is made of is its *Details…*)
         self.details.setVisible(tree)
         self.building.setVisible(i is not None and not tree)
         if i is None:
@@ -289,4 +312,9 @@ class ScanReview(QDialog):
                     "height_m")]
 
     def unticked(self) -> list:
-        return [self._found[i] for i in sorted(self._unticked)]
+        return [self._found[i] for i in sorted(self._unticked - self._offers)]
+
+    def taken(self) -> list:
+        """The driveways offered that were ticked, or all with *Keep all*."""
+        return [self._found[i] for i in sorted(self._offers) if self._all
+                or i not in self._unticked]

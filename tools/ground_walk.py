@@ -10,7 +10,8 @@ A session cannot see the ground on a real screen and the owner can (V4.81,
 F393). ``docs/walks/the-ground.perma.geojson`` is a yard the app opens as it is:
 a lawn with a flagstone path from the street to the house, a bed, a mulched
 one and a rain garden on its left, and on its right a strip of everything else a
-yard is laid with. Its street side is told, so its street is drawn.
+yard is laid with, the last an asphalt driveway with its garage (V5.37). Its street
+side is told, so its street is drawn.
 ``tests/test_ground_look.py`` fails when a ground is missing from it.
 
 ``docs/walks/the-hedges-and-fences.perma.geojson`` (V4.82) is a second: a raised
@@ -39,7 +40,7 @@ sys.path.insert(0, str(ROOT))
 
 OUT = ROOT / "docs" / "walks"
 FILE = "the-ground.perma.geojson"
-WIDE_M, DEEP_M = 18.5, 26.0                 # the yard, from its south-west corner
+WIDE_M, DEEP_M = 26.5, 26.0                 # the yard, from its south-west corner
 #: (what it is, its options, west, south, east, north), in metres.
 LAID = (
     ("building", {"building": "house", "height_m": 6.0}, 3.0, 19.2, 15.0, 25.0),
@@ -52,6 +53,8 @@ LAID = (
     ("patio", {"surface": "concrete"}, 15.8, 8.0, 17.6, 14.4),
     ("remnant", {}, 15.8, 1.4, 17.6, 7.2),
     ("bare_ground", {}, 1.0, 0.8, 7.4, 2.2),
+    ("building", {"building": "garage", "height_m": 4.0}, 19.4, 12.4, 25.6, 18.4),
+    ("driveway", {"surface": "asphalt"}, 19.9, 0.0, 25.1, 12.4),
 )
 #: (what it is, its middle, half its width and half its depth, what stands in it
 #: from the middle), in metres.
@@ -82,7 +85,7 @@ YEAR_M = (21.0, 26.0)                       # wide and deep
 YEAR_LAID = (
     ("building", {"building": "house", "height_m": 6.0}, 3.0, 18.8, 16.0, 25.0),
     ("path", {}, 8.6, 0.0, 9.8, 18.6),
-    ("patio", {"surface": "concrete"}, 16.6, 0.0, 19.6, 18.0),
+    ("driveway", {}, 16.6, 0.0, 19.6, 18.0),            # (a patio until there was such a kind, V5.37)
     ("bed", {"raised_cm": 45}, 11.0, 14.6, 14.4, 15.8),
 )
 YEAR_ROUND = (
@@ -98,12 +101,14 @@ YEAR_STANDS = (("Betula papyrifera", 2.6, 12.8), ("Prunus virginiana", 6.4, 15.6
                ("Picea glauca", 13.6, 2.6), ("Iris missouriensis", 7.7, 5.3), ("Carex sprengelii", 7.6, 7.4))
 
 THINGS = "the-yards-things.perma.geojson"
-THINGS_M = (26.0, 31.0)
+THINGS_M = (33.6, 31.0)
 #: As LAID, and as ROUND.
 THINGS_LAID = (
-    ("lawn", {}, 0.0, 0.0, 26.0, 31.0),
+    ("lawn", {}, 0.0, 0.0, 33.6, 31.0),
     ("building", {"building": "house", "height_m": 4.9}, 7.0, 21.8, 19.4, 30.4),
     ("building", {"building": "shed", "height_m": 2.6}, 21.0, 17.2, 25.2, 20.4),
+    ("building", {"building": "garage", "height_m": 3.9}, 26.8, 14.0, 33.0, 20.0),
+    ("driveway", {}, 27.3, 0.0, 32.5, 14.0),
     ("path", {"surface": "flagstone"}, 12.6, 0.0, 13.8, 20.7),
     ("patio", {"surface": "pavers"}, 14.8, 18.6, 18.8, 21.6),
     ("deck", {}, 7.6, 18.8, 11.6, 21.8),

@@ -60,10 +60,11 @@ class ThePaletteTable(unittest.TestCase):
 
     def test_already_here_holds_what_site_features_did(self):
         """V3.81, F278: Scan this area, a building, a tree, a hedge, a fence
-        and a wall, the owner's list in V3.77, and a door, on a wall."""
+        and a wall, the owner's list in V3.77, and a door, on a wall. And the
+        driveway that leads up to one (V5.37, F581)."""
         self.assertEqual(dict(Y.PALETTE)[Y.ALREADY_HERE],
-                         ("scan", "building", "existing_tree", "hedge",
-                          "fence", "wall", "door"))
+                         ("scan", "building", "driveway", "existing_tree",
+                          "hedge", "fence", "wall", "door"))
         for key in Y.ACTIONS:
             self.assertTrue(Y.icon_of(key), key)
 

@@ -101,10 +101,12 @@ def no_arc(main) -> None:
 
 def put_away(main) -> None:
     """What the last design leaves when another takes its place."""
-    from src import (bed_preview_flow, drawing_flow, ground_picture,
-                     runoff_flow, slope_page, species_flyout, wind_shadow_flow)
+    from src import (bed_preview_flow, drawing_flow, features_scan_flow,
+                     ground_picture, runoff_flow, slope_page, species_flyout,
+                     wind_shadow_flow)
     drawing_flow.put_down(main)
     bed_preview_flow.put_away(main)
+    features_scan_flow.put_away(main)
     main._generation.forget()
     species_flyout.put_away(main)
     runoff_flow.forget(main)

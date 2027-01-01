@@ -42,6 +42,7 @@ KX, KY = ry.KX, ry.KY
 SHOTS = {
     "scan": ((112, 17), (0.0, 22.0, 52, 24)),
     "building": ((112, 16.6), (2.2, 13.6, 8, 34)),
+    "driveway": ((110, 65), (0.55, 9.4, 14, 27)),
     "existing_tree": ((10, 12), (3.75, 9.0, 3, 20)),
     "hedge": ((26, 12), (0.8, 4.7, 9, 40)),
     "fence": ((42, 12), (0.62, 3.9, 9, 36)),
@@ -146,6 +147,11 @@ def _yard() -> dict:
                                       (8.4, 6.2, 9.0, 2.0, "evergreen")):
         p._gen.project["features"].append(
             _tree(x + e, y + n, tall, wide, foliage))
+
+    x, y = at["driveway"]                            # and what it leads to
+    p.draw_area("building", _box(x, y + 6.5, 6.6, 6.0), building="garage",
+                height_m=3.9)
+    p.draw_area("driveway", _box(x, y - 0.75, 5.4, 8.5))
 
     x, y = at["existing_tree"]
     p._gen.project["features"].append(_tree(x, y, 7.4, 2.9, "deciduous"))

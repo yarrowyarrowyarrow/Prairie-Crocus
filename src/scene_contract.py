@@ -133,13 +133,15 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   nothing is drawn. A paler lawn round
                                        #   a yard; in a walk in the wild that
                                        #   community's own (src/wild_ground.py)
-      "surfaces": [{kind, ring: [[x, y], ...], color?, label?, base?}, ...],
+      "surfaces": [{kind, ring: [[x, y], ...], color?, label?, base?,
+                    driven?}, ...],
                                        # the ground's surfaces, bottom first:
                                        #   the outline's inside as lawn (base),
                                        #   the seams no mower fits (base), then
                                        #   every drawn area that lies flat.
                                        #   kind: scene_site.KINDS; "custom"
-                                       #   carries the person's color
+                                       #   carries the person's color; driven
+                                       #   (V5.37): it is a driveway
       "lines": [{kind, points: [[x, y], ...], width_m, height_m}, ...],
                                        # kind: hedge | fence | wall | strip |
                                        #   frame. A hedge (V3.75) carries its
@@ -163,12 +165,15 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   waiting plants are still to go in.
                                        #   None when all goes in at once
       "street": {bearing, how: "told" | "measured", sidewalk?: ring,
-                 road?: ring, roads?: [{points, width_m, name}]} | None,
+                 road?: ring, roads?: [{points, width_m, name}],
+                 crossings?, lips?} | None,
                                        # a pale sidewalk and road on the street
                                        #   side, ONLY where that side is known
                                        #   (None where it is assumed, and with
                                        #   no outline). roads: the recorded lines,
-                                       #   and how they lie: scene_site.street
+                                       #   and how they lie: scene_site.street;
+                                       #   crossings and lips: where driveways
+                                       #   go over to it (src/scene_drives.py)
       "structures": [{x, y, struct_id, name, size_m, height_m,
                       width_m?, bearing_deg?}, ...],  # V3.70: a rectangle's
                                        #   short side and the bearing of its

@@ -30,6 +30,10 @@ named); the status line says how many.
 **Since V3.96 (F307) the review says which row is which** on the map, and a
 find's size is said in it (``scan_review``, ``scan_review_map``); since V5.13
 (F457) your own yard's finds come first and the map stays on the yard.
+
+**Since V5.37 (F581) the review offers the driveway a garage has** and no scan
+sees (``driveway.guess``), after a scan that found nothing new as well; and what
+was asked of one design is not written into another opened meanwhile.
 """
 
 from __future__ import annotations
@@ -138,7 +142,7 @@ def scan_area(main) -> None:
         min_height_m=min_h, cache_dir=city_lidar.cache_dir(), survey=survey))
     where = dict(boundary=boundary, margin=margin, area_note=area_note,
                  bbox=bbox, outline_feats=outline_feats)
-    main._scan_jobs = True                       # until all have answered
+    main._scan_jobs = job = object()             # until all have answered
     waiting = Waiting(lidar=survey is not None)
 
     def _start_trees():
@@ -150,11 +154,13 @@ def scan_area(main) -> None:
         _run(main, trees, trees.done, lambda p: _arrived("trees", p))
 
     def _arrived(name, payload):
+        if main._scan_jobs is not job:
+            return                               # another design is open (put_away)
         step = waiting.arrive(name, payload)
         if step == Waiting.TREES:
             _start_trees()
         elif step == Waiting.APPLY:
-            main._scan_jobs = False
+            main._scan_jobs = None
             _apply(main, waiting.results, **where)
 
     _run(main, worker, worker.done, lambda g: _arrived("gathered", g))
@@ -243,7 +249,8 @@ def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
     main.site_panel.set_osm_status(summary(
         found, osm, trees, gathered, updated=put["updated"],
         replaced=put["replaced"]))
-    if found:
+    offers = _offers(main._project)
+    if found or offers:
         from PyQt6.QtWidgets import QWidget
         from src.scan_review import ScanReview
         widget = getattr(main, "map_widget", None)
@@ -251,38 +258,62 @@ def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
             found, main if isinstance(main, QWidget) else None,
             run_js=getattr(widget, "run_js", None),
             clicks=getattr(getattr(widget, "bridge", None), "map_clicked",
-                           None), project=main._project)
+                           None), project=main._project, offers=offers)
         review.accepted.connect(lambda: finish(main, review, keep_ticked=True))
         review.rejected.connect(lambda: finish(main, review, keep_ticked=False))
         main._scan_review = review
         review.show()
 
 
+def _offers(project: dict) -> list:
+    """The driveways the yard may have; none where working them out failed: a
+    guess never costs a person their scan."""
+    from src import driveway
+    try:
+        return driveway.guess(project)
+    except Exception:                                      # noqa: BLE001
+        from src.log import get_logger
+        get_logger(__name__).exception("no driveway could be guessed")
+        return []
+
+
+def put_away(main) -> None:
+    """Another design is opened: a scan still out and the review of the last one
+    go with the design they were asked of."""
+    main._scan_jobs = None
+    review, main._scan_review = getattr(main, "_scan_review", None), None
+    if review is not None:
+        review.blockSignals(True)
+        review.leave_map()
+        review.close()
+
+
 def finish(main, review, *, keep_ticked: bool) -> None:
     """The review closed: what the person said about each tree (V3.81, F276)
-    and building (V3.96) and, with *Keep the ticked*, the unticked taken out,
-    as one undo step."""
+    and building (V3.96), a driveway they ticked (V5.37) and, with *Keep the
+    ticked*, the unticked taken out, as one undo step."""
     review.leave_map()
     answers, heights = review.answers(), review.heights()
-    drop = review.unticked() if keep_ticked else []
-    if not answers and not heights and not drop:
+    drop, add = review.unticked() if keep_ticked else [], review.taken()
+    if not answers and not heights and not drop and not add:
         return
-    remove(main, drop, answers=answers, heights=heights)
+    remove(main, drop, answers=answers, heights=heights, add=add)
 
 
 def remove(main, features: list, *, answers: list = (),
-           heights: list = ()) -> int:
-    """Take the unticked finds out of the design and write the answers given
+           heights: list = (), add: list = ()) -> int:
+    """Take the unticked finds out of the design, write the answers given
     about the trees (``(feature, choice, height, crown)``) and buildings
-    (``(feature, height)``) kept, as one undo step."""
+    (``(feature, height)``) kept, and put in what was offered and ticked
+    (``add``), as one undo step."""
     drop = {id(f) for f in features}
     kept = [a for a in answers if id(a[0]) not in drop]
     tall = [(f, h) for f, h in heights if id(f) not in drop]
-    if not drop and not kept and not tall:
+    if not drop and not kept and not tall and not add:
         return 0
     persistence = getattr(main, "_persistence", None)
-    label = ("remove scanned features" if drop
-             else "tree details" if kept else "building heights")
+    label = ("remove scanned features" if drop else "tree details" if kept
+             else "building heights" if tall else "add the driveway")
     cm = (persistence.checkpoint(label) if persistence is not None
           else nullcontext())
     with cm:
@@ -293,13 +324,15 @@ def remove(main, features: list, *, answers: list = (),
             props = feature.setdefault("properties", {})
             props["height_m"], props["height_measured"] = height, False
         main._project["features"] = [f for f in main._project["features"]
-                                     if id(f) not in drop]
+                                     if id(f) not in drop] + list(add)
     main._mark_modified()
     if persistence is not None:
         persistence.render_project_to_map()
     main._sync_planning_panel()
     main._map_events._refresh_shade_if_active()
-    if drop:
-        main.site_panel.set_osm_status(
-            f"Took out the {len(drop)} you unticked.")
+    said = ([f"Took out the {len(drop)} you unticked."] if drop else []) + (
+        ["The driveway is on the map: right-click it to say what it is made "
+         "of."] if add else [])
+    if said:
+        main.site_panel.set_osm_status(" ".join(said))
     return len(drop)

@@ -96,9 +96,10 @@ function _streetAlong({ line: [[ax, ay], [bx, by]], from, long, ends: [k0, k1] }
 }
 
 // What a place of a driveway's strip has for its marks: slabs twice a sidewalk's in length, for a car's weight, and the
-// same joint down both its sides.
+// same joint down both its sides. Under 0, half its width says that it is a drive's: no snow is left along its sides, for
+// one of them is the middle of the drive (02h-groundlook.js).
 function crossingRun({ at: [x0, y0, ux, uy], width_m: w }) {
-  return (x, y) => [((x - x0) * ux + (y - y0) * uy) / 2, (y - y0) * ux - (x - x0) * uy, w / 2];
+  return (x, y) => [((x - x0) * ux + (y - y0) * uy) / 2, (y - y0) * ux - (x - x0) * uy, -w / 2];
 }
 
 // ── the street, laid ────────────────────────────────────────────────────────
@@ -149,7 +150,7 @@ function* streetSteps(group, sc) {
   // It runs far past the stage: it fades into the haze with the ground (V3.99, F313, 02-plants.js), or it stood out of
   // it as a hard strip. Its looks are only the street's, so they are patched.
   const mats = ['road', 'sidewalk'].map((kind) => [kind, stageGround(siteMat(kind, m), sc.bounds)]), stone = mats[1][1];
-  const marked = (mesh, run) => {
+  const saying = (mesh, run) => {                           // its slabs lie as `run` says
     const pos = mesh.geometry.attributes.position, at = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) at.set(run(pos.getX(i), -pos.getZ(i)), i * 3);
     if (stone.defines && stone.defines.GD_RUN) mesh.geometry.setAttribute('aRun', new THREE.BufferAttribute(at, 3));
@@ -157,17 +158,17 @@ function* streetSteps(group, sc) {
   };
   for (const ring of street.lips || []) {                   // over the lawn, and under all that is drawn
     const lip = _surfaceMesh(group, ring, 'sidewalk', stone, t, 'street:lip');
-    if (lip) marked(lip, () => [0.75, 0, 50]).renderOrder = SITE_ORDER + SURFACE_LOOK.lawn.rank + 0.45;
+    if (lip) saying(lip, () => [0.75, 0, 50]).renderOrder = SITE_ORDER + SURFACE_LOOK.lawn.rank + 0.45;
   }
   _streetRun = 0;
   if (!street.asphalt) {
-    const own = new Map((street.crossings || []).map((c) => [c.ring, c]));
-    for (const [kind, ring] of streetLies(sc)) {
-      if (own.has(ring)) continue;
-      if (kind === 'sidewalk') for (const c of own.values()) marked(_surfaceMesh(group, c.ring, kind, stone, t, 'street:crossing'), crossingRun(c));
-      if (kind === 'sidewalk') { own.clear(); _streetRun = 0; }
-      _surfaceMesh(group, ring, kind, mats.find(([k]) => k === kind)[1], t, 'street:' + kind);
-    }
+    const drives = street.crossings || [], lies = streetLies(sc).filter(([, ring]) => !drives.some((c) => c.ring === ring));
+    const laid = (kind, mat) => { for (const [k, ring] of lies) if (k === kind) _surfaceMesh(group, ring, kind, mat, t, 'street:' + kind); };
+    laid(...mats[0]);
+    const on = _streetRun;
+    for (const c of drives) saying(_surfaceMesh(group, c.ring, 'sidewalk', stone, t, 'street:crossing'), crossingRun(c));
+    _streetRun = on;
+    laid(...mats[1]);
     return;
   }
   const made = SITE_SHAPES.made, winter = _winter(m);

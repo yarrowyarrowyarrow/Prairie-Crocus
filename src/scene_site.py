@@ -455,6 +455,9 @@ def street(project: dict, proj, boundary_xy: Optional[list],
     and ``walks`` (``[{points, width_m}]``, lines) how it goes on past it. Until
     then it was one straight strip 150 m each way, through whatever stood there
     (as it still is where there is no ``asphalt``).
+
+    The driveways' way over to it (``crossings``, ``lips``; V5.37, F581) is put in
+    afterwards, when the garages' doors are known: :mod:`src.scene_drives`.
     """
     if not boundary_xy or len(boundary_xy) < 3 or is_walk(project):
         return None

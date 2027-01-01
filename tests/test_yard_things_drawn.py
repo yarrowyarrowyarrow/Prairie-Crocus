@@ -89,7 +89,7 @@ class InTheViewer(unittest.TestCase):
         swale = next(ln["points"] for ln in scenes["july"]["lines"] if ln.get("look") == "swale")
         job = {"scenes": scenes,
                "runs": [["july", LIFELIKE], ["july", STYLISED], ["october", BALANCED], ["january", BALANCED], ["beside", BALANCED]],
-               "at": {"lawn": [3.0, -3.0], "bed": middle(by["bed"]["ring"]), "rain garden": middle(by["rain_garden"]["ring"]), "pond": middle(by["water"]["ring"]),
+               "at": {"lawn": [-0.8, -3.0], "bed": middle(by["bed"]["ring"]), "rain garden": middle(by["rain_garden"]["ring"]), "pond": middle(by["water"]["ring"]),
                       "rock garden": middle(by["rock"]["ring"]), "swale": swale[len(swale) // 2], "path": middle(by["flagstone"]["ring"])},
                "along": {"path": [[x0, y0 + 0.2], [x0, y1 - 0.2]], "lawn": [[x1, y0 + 0.2], [x1, y1 - 0.2]]}}
         srv = ry.Server({"/__yard/job.json": job})

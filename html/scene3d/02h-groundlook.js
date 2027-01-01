@@ -365,11 +365,14 @@ GD_STREET
 float gdTrod = gdWideB.r * 0.5 + gdWideA.a * 0.2 + texture2D( uGdWide, gdTurn( gdM, 0.8, 0.6 ) / 0.83 ).a * 0.3, gdFilm = 1.0 - uGdLeft, gdWheels = 0.0;
 #if defined( GD_RUN ) && GD_RUN < 3
 // Along a street everything that was dragged, driven or trodden is long and narrow.
+float gdOwn = gdTrod;
 vec4 gdLong = texture2D( uGdWide, vec2( vGdRun.x / 31.0, vGdRun.y / 3.1 ) ), gdFine = texture2D( uGdWide, vec2( vGdRun.x / 7.3, vGdRun.y / 1.3 ) );
 gdTrod = gdLong.r * 0.34 + gdLong.a * 0.26 + gdFine.a * 0.22 + gdTrod * 0.18 + 0.4 * step( 0.0, vGdRun.z ) * smoothstep( 0.9, 0.1, vGdRun.z - abs( vGdRun.y ) );      // more along each side
 #if GD_RUN == 1
 gdWheels = exp( - pow( ( abs( abs( vGdRun.y ) - abs( vGdRun.z ) * 0.46 + 0.3 * ( gdLong.b - 0.5 ) ) - 0.78 ) / 0.3, 2.0 ) );
 gdTrod -= 0.42 * gdWheels;                                    // and little under the wheels
+#else
+if ( vGdRun.z < 0.0 ) gdTrod = gdOwn;                         // but a driveway's way over to it is shovelled as the drive is (crossingRun, 02u-street.js)
 #endif
 #endif
 float gdSnowy = smoothstep( gdFilm - 0.1, gdFilm + 0.14, gdTrod - 0.12 * ( gdFace.a - 0.5 ) );
@@ -457,7 +460,7 @@ if ( vGdRun.z > 2.6 ) {
   // Grit gathers along it.
   gdColour.rgb = mix( gdColour.rgb, vec3( 0.2, 0.18, 0.15 ), 0.45 * smoothstep( 0.75, 0.42, gdEdgeAt ) * ( 1.0 - in_ ) * gdWideB.b );
 }`,
-  2: `float gdSlab = floor( vGdRun.x / 1.5 ), gdW = max( fwidth( vGdRun.x ), 0.0008 ), gdJoint = abs( fract( vGdRun.x / 1.5 + 0.5 ) - 0.5 ) * 1.5, gdRim = abs( vGdRun.z - abs( vGdRun.y ) );
+  2: `float gdSlab = floor( vGdRun.x / 1.5 ), gdW = max( fwidth( vGdRun.x ), 0.0008 ), gdJoint = abs( fract( vGdRun.x / 1.5 + 0.5 ) - 0.5 ) * 1.5, gdRim = abs( abs( vGdRun.z ) - abs( vGdRun.y ) );
 gdColour.rgb *= 0.93 + 0.15 * gdHash( gdSlab ) + 0.05 * ( gdWideB.r - 0.5 );
 gdColour.rgb *= 1.0 - 0.62 * ( 1.0 - smoothstep( 0.004, 0.006 + gdW, gdJoint ) ) * min( 1.0, 0.012 / gdW );
 gdColour.rgb *= 1.0 - 0.1 * smoothstep( 0.06, 0.0, gdJoint ) - 0.12 * smoothstep( 0.09, 0.0, gdRim );`,

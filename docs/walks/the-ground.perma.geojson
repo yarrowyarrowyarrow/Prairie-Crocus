@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "The ground: every kind, and a street",
-    "created": "2026-12-23T18:55:47.938375",
+    "created": "2027-01-01T23:15:49.407761",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -30,11 +30,11 @@
               53.5176206
             ],
             [
-              -113.47473759377162,
+              -113.4746167262134,
               53.5176206
             ],
             [
-              -113.47473759377162,
+              -113.4746167262134,
               53.5178541609055
             ],
             [
@@ -50,7 +50,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_4db01594",
+        "boundary_id": "b_api_22715acf",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -262,6 +262,7 @@
       "properties": {
         "kind": "path",
         "surface": "gravel",
+        "depth_cm": 10.0,
         "element_type": "custom_shape",
         "shape_type": "Pathway",
         "fill_color": "#8d6e63",
@@ -305,6 +306,7 @@
       "properties": {
         "kind": "path",
         "surface": "wood_chips",
+        "depth_cm": 10.0,
         "element_type": "custom_shape",
         "shape_type": "Pathway",
         "fill_color": "#8d6e63",
@@ -493,6 +495,95 @@
         "coordinates": [
           [
             [
+              -113.47472399617132,
+              53.5177319905857
+            ],
+            [
+              -113.4746303238137,
+              53.5177319905857
+            ],
+            [
+              -113.4746303238137,
+              53.517785889256196
+            ],
+            [
+              -113.47472399617132,
+              53.517785889256196
+            ],
+            [
+              -113.47472399617132,
+              53.5177319905857
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "building",
+        "building": "garage",
+        "height_m": 4.0,
+        "element_type": "canopy_footprint",
+        "shape_type": "Building",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.3,
+        "dash_array": "",
+        "cast_shade": true,
+        "shape_id": "shape_api_11",
+        "label": "",
+        "area_m2": 37.2,
+        "canopy_radius_m": 4.313923648606876
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47471644194893,
+              53.5176206
+            ],
+            [
+              -113.47463787803609,
+              53.5176206
+            ],
+            [
+              -113.47463787803609,
+              53.5177319905857
+            ],
+            [
+              -113.47471644194893,
+              53.5177319905857
+            ],
+            [
+              -113.47471644194893,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "driveway",
+        "surface": "asphalt",
+        "element_type": "custom_shape",
+        "shape_type": "Patio / Deck",
+        "fill_color": "#90979b",
+        "stroke_color": "#5f676b",
+        "fill_opacity": 0.45,
+        "dash_array": "",
+        "shape_id": "shape_api_12",
+        "label": "",
+        "area_m2": 64.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               -113.47490627031307,
               53.5177427703198
             ],
@@ -615,13 +706,14 @@
         "kind": "bed",
         "now": "lawn",
         "raised_cm": 0,
+        "covered": "wood_chips",
         "element_type": "custom_shape",
         "shape_type": "Garden Bed",
         "fill_color": "#4caf50",
         "stroke_color": "#2e7d32",
         "fill_opacity": 0.25,
         "dash_array": "",
-        "shape_id": "shape_api_11",
+        "shape_id": "shape_api_13",
         "label": "",
         "area_m2": 13.1
       }
@@ -639,7 +731,7 @@
         "element_type": "plant",
         "plant_id": 198,
         "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
-        "feature_id": "pf_0c75a7587acb",
+        "feature_id": "pf_b05ce2a023af",
         "quantity": 1
       }
     },
@@ -656,7 +748,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_478d0034eec2",
+        "feature_id": "pf_7bab2b1aacc2",
         "quantity": 1
       }
     },
@@ -673,7 +765,7 @@
         "element_type": "plant",
         "plant_id": 301,
         "common_name": "Smooth Aster",
-        "feature_id": "pf_5747459039fd",
+        "feature_id": "pf_201be2f38b0b",
         "quantity": 1
       }
     },
@@ -690,7 +782,7 @@
         "element_type": "plant",
         "plant_id": 386,
         "common_name": "Wild Strawberry",
-        "feature_id": "pf_042dfd60d158",
+        "feature_id": "pf_7ac7c4284649",
         "quantity": 1
       }
     },
@@ -707,7 +799,7 @@
         "element_type": "plant",
         "plant_id": 386,
         "common_name": "Wild Strawberry",
-        "feature_id": "pf_eafb0e2769f6",
+        "feature_id": "pf_2c961add2535",
         "quantity": 1
       }
     },
@@ -724,7 +816,7 @@
         "element_type": "plant",
         "plant_id": 134,
         "common_name": "Harebell",
-        "feature_id": "pf_136ebbd1872e",
+        "feature_id": "pf_9d816c062cc2",
         "quantity": 1
       }
     },
@@ -741,7 +833,7 @@
         "element_type": "plant",
         "plant_id": 43,
         "common_name": "Boreal Yarrow",
-        "feature_id": "pf_280ec2e1c9c9",
+        "feature_id": "pf_0de461514be6",
         "quantity": 1
       }
     },
@@ -758,7 +850,7 @@
         "element_type": "plant",
         "plant_id": 210,
         "common_name": "Pink Pussytoes",
-        "feature_id": "pf_e6c22a2e3b26",
+        "feature_id": "pf_d93e3dc87788",
         "quantity": 1
       }
     },
@@ -889,13 +981,14 @@
       },
       "properties": {
         "kind": "mulch",
+        "covered": "wood_chips",
         "element_type": "custom_shape",
         "shape_type": "Mulch Area",
         "fill_color": "#795548",
         "stroke_color": "#5d4037",
         "fill_opacity": 0.3,
         "dash_array": "",
-        "shape_id": "shape_api_20",
+        "shape_id": "shape_api_22",
         "label": "",
         "area_m2": 10.5
       }
@@ -913,7 +1006,7 @@
         "element_type": "plant",
         "plant_id": 283,
         "common_name": "Shrubby Cinquefoil",
-        "feature_id": "pf_2fd139db1bfa",
+        "feature_id": "pf_10a67d721fd0",
         "quantity": 1
       }
     },
@@ -930,7 +1023,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_6595364ba26c",
+        "feature_id": "pf_ee7a6ec0729d",
         "quantity": 1
       }
     },
@@ -947,7 +1040,7 @@
         "element_type": "plant",
         "plant_id": 226,
         "common_name": "Prairie Goldenrod",
-        "feature_id": "pf_0d4cd0fffdd4",
+        "feature_id": "pf_a441f6768b52",
         "quantity": 1
       }
     },
@@ -964,7 +1057,7 @@
         "element_type": "plant",
         "plant_id": 198,
         "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
-        "feature_id": "pf_bef25e1ec327",
+        "feature_id": "pf_9ce92d046968",
         "quantity": 1
       }
     },
@@ -1101,7 +1194,7 @@
         "stroke_color": "#00796b",
         "fill_opacity": 0.3,
         "dash_array": "",
-        "shape_id": "shape_api_25",
+        "shape_id": "shape_api_27",
         "label": "",
         "area_m2": 9.3
       }
@@ -1119,7 +1212,7 @@
         "element_type": "plant",
         "plant_id": 356,
         "common_name": "Western Blue Iris",
-        "feature_id": "pf_83b4333e7d90",
+        "feature_id": "pf_32a0761b6507",
         "quantity": 1
       }
     },
@@ -1136,7 +1229,7 @@
         "element_type": "plant",
         "plant_id": 312,
         "common_name": "Sprengel's Sedge",
-        "feature_id": "pf_364ac3de256e",
+        "feature_id": "pf_049e91cc8d0d",
         "quantity": 1
       }
     },
@@ -1153,7 +1246,7 @@
         "element_type": "plant",
         "plant_id": 202,
         "common_name": "Paper Birch",
-        "feature_id": "pf_56483e61e713",
+        "feature_id": "pf_32d71ab896a6",
         "quantity": 1
       }
     }

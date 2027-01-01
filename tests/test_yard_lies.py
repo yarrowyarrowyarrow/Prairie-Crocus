@@ -240,7 +240,7 @@ class WhatReachesFromBedToBed(unittest.TestCase):
         seams = scene_seams.seams(rows + beds, yard)
         self.assertTrue(seams and all(s["kind"] == "bed" for s in seams))
         site = "\n".join(re.search(r"^function\*? " + n + r"\(.*?^\}", _text(c), re.S | re.M).group(0)
-                         for n, c in (("siteSteps", "02c-site.js"), ("_surfaceMesh", "02c-site.js"), ("drapedShape", "02c-site.js"),
+                         for n, c in (("siteSteps", "02c-site.js"), ("layAs", "02c-site.js"), ("_surfaceMesh", "02c-site.js"), ("drapedShape", "02c-site.js"),
                                       ("_groundLines", "02-plants.js"), ("_groundLaid", "02-plants.js")))
         return _run("""const SITE_ORDER = -10, _SITE_UP = 8, _GROUND_TILE_M = 9, _GROUND_REACH_M = 60; let _streetRun = 0;
 const nothing = () => {}, none = function* () {}, setSiteRises = nothing, setSeedbed = nothing, buried = nothing, buildLines = nothing, surfacesJoined = nothing, kindExtrasSteps = none;

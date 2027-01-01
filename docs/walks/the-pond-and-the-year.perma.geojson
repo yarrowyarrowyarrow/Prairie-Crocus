@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "A pond, and a yard through the year",
-    "created": "2026-12-24T01:28:07.362646",
+    "created": "2027-01-01T23:15:49.638377",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -50,7 +50,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_b243e7ef",
+        "boundary_id": "b_api_0df45662",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -175,13 +175,13 @@
         ]
       },
       "properties": {
-        "kind": "patio",
+        "kind": "driveway",
         "surface": "concrete",
         "element_type": "custom_shape",
         "shape_type": "Patio / Deck",
-        "fill_color": "#78909c",
-        "stroke_color": "#546e7a",
-        "fill_opacity": 0.4,
+        "fill_color": "#90979b",
+        "stroke_color": "#5f676b",
+        "fill_opacity": 0.45,
         "dash_array": "",
         "shape_id": "shape_api_3",
         "label": "",
@@ -221,6 +221,7 @@
         "kind": "bed",
         "now": "lawn",
         "raised_cm": 45,
+        "covered": "wood_chips",
         "element_type": "custom_shape",
         "shape_type": "Garden Bed",
         "fill_color": "#4caf50",
@@ -383,7 +384,7 @@
         "element_type": "plant",
         "plant_id": 407,
         "common_name": "Yellow Pond-lily",
-        "feature_id": "pf_d4ec617dff91",
+        "feature_id": "pf_297aa5ab7625",
         "quantity": 1
       }
     },
@@ -400,7 +401,7 @@
         "element_type": "plant",
         "plant_id": 14,
         "common_name": "Arum-leaved Arrowhead",
-        "feature_id": "pf_cac5a0d9afa3",
+        "feature_id": "pf_45d76b061b12",
         "quantity": 1
       }
     },
@@ -417,7 +418,7 @@
         "element_type": "plant",
         "plant_id": 354,
         "common_name": "Water Sedge",
-        "feature_id": "pf_f7bfcdbb66b5",
+        "feature_id": "pf_1d0b4f1ba15c",
         "quantity": 1
       }
     },
@@ -434,7 +435,7 @@
         "element_type": "plant",
         "plant_id": 63,
         "common_name": "Cattail",
-        "feature_id": "pf_419d12815534",
+        "feature_id": "pf_de881564e9e1",
         "quantity": 1
       }
     },
@@ -451,7 +452,7 @@
         "element_type": "plant",
         "plant_id": 171,
         "common_name": "Marsh Marigold",
-        "feature_id": "pf_4c457222529a",
+        "feature_id": "pf_846e064966be",
         "quantity": 1
       }
     },
@@ -584,6 +585,7 @@
         "kind": "bed",
         "now": "lawn",
         "raised_cm": 0,
+        "covered": "wood_chips",
         "element_type": "custom_shape",
         "shape_type": "Garden Bed",
         "fill_color": "#4caf50",
@@ -608,7 +610,7 @@
         "element_type": "plant",
         "plant_id": 301,
         "common_name": "Smooth Aster",
-        "feature_id": "pf_94d10ba8a178",
+        "feature_id": "pf_ef11e7eb9426",
         "quantity": 1
       }
     },
@@ -625,7 +627,7 @@
         "element_type": "plant",
         "plant_id": 226,
         "common_name": "Prairie Goldenrod",
-        "feature_id": "pf_748c88c6a752",
+        "feature_id": "pf_e8ac77a887dd",
         "quantity": 1
       }
     },
@@ -642,7 +644,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_c7ce2877d2c8",
+        "feature_id": "pf_6ff93ca2a46f",
         "quantity": 1
       }
     },
@@ -659,7 +661,7 @@
         "element_type": "plant",
         "plant_id": 43,
         "common_name": "Boreal Yarrow",
-        "feature_id": "pf_3e7bb327c154",
+        "feature_id": "pf_841820c32101",
         "quantity": 1
       }
     },
@@ -676,7 +678,7 @@
         "element_type": "plant",
         "plant_id": 198,
         "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
-        "feature_id": "pf_8b6d46f103bc",
+        "feature_id": "pf_dc140042ec16",
         "quantity": 1
       }
     },
@@ -693,7 +695,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_ec19bfd76a55",
+        "feature_id": "pf_bc69a90145d0",
         "quantity": 1
       }
     },
@@ -710,7 +712,7 @@
         "element_type": "plant",
         "plant_id": 197,
         "common_name": "Nuttall's Sunflower",
-        "feature_id": "pf_f5cb940218a0",
+        "feature_id": "pf_1e8f22ae7716",
         "quantity": 1
       }
     },
@@ -727,7 +729,7 @@
         "element_type": "plant",
         "plant_id": 386,
         "common_name": "Wild Strawberry",
-        "feature_id": "pf_5568b224a647",
+        "feature_id": "pf_a40ad9043296",
         "quantity": 1
       }
     },
@@ -882,7 +884,7 @@
         "element_type": "plant",
         "plant_id": 202,
         "common_name": "Paper Birch",
-        "feature_id": "pf_34b14b5d7bcf",
+        "feature_id": "pf_5ebede6a84fc",
         "quantity": 1
       }
     },
@@ -899,7 +901,7 @@
         "element_type": "plant",
         "plant_id": 64,
         "common_name": "Chokecherry",
-        "feature_id": "pf_5b18befe05dd",
+        "feature_id": "pf_155811db7ea0",
         "quantity": 1
       }
     },
@@ -916,7 +918,7 @@
         "element_type": "plant",
         "plant_id": 249,
         "common_name": "Red Osier Dogwood",
-        "feature_id": "pf_389d65862024",
+        "feature_id": "pf_45e6045b4441",
         "quantity": 1
       }
     },
@@ -933,7 +935,7 @@
         "element_type": "plant",
         "plant_id": 372,
         "common_name": "White Spruce",
-        "feature_id": "pf_a2e3ab7dde13",
+        "feature_id": "pf_a5d91cd6d2ac",
         "quantity": 1
       }
     },
@@ -950,7 +952,7 @@
         "element_type": "plant",
         "plant_id": 356,
         "common_name": "Western Blue Iris",
-        "feature_id": "pf_88414f8ef4b3",
+        "feature_id": "pf_5d6e047a3571",
         "quantity": 1
       }
     },
@@ -967,7 +969,7 @@
         "element_type": "plant",
         "plant_id": 312,
         "common_name": "Sprengel's Sedge",
-        "feature_id": "pf_df23f48e49e2",
+        "feature_id": "pf_03dab0e76b8a",
         "quantity": 1
       }
     },
@@ -984,7 +986,7 @@
         "element_type": "plant",
         "plant_id": 386,
         "common_name": "Wild Strawberry",
-        "feature_id": "pf_77d7866b2b65",
+        "feature_id": "pf_f348010a9503",
         "quantity": 1
       }
     },
@@ -1001,7 +1003,7 @@
         "element_type": "plant",
         "plant_id": 134,
         "common_name": "Harebell",
-        "feature_id": "pf_222d884f549d",
+        "feature_id": "pf_2989bcdf7d07",
         "quantity": 1
       }
     },
@@ -1018,7 +1020,7 @@
         "element_type": "plant",
         "plant_id": 198,
         "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
-        "feature_id": "pf_42ef2bbe05da",
+        "feature_id": "pf_e11faddb2bb2",
         "quantity": 1
       }
     },

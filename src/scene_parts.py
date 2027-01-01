@@ -47,9 +47,10 @@ from functools import lru_cache
 from typing import Optional
 
 from src import house_doors, house_parts, scene_house, scene_roofs, yard_kinds
-from src.frontage import house_of
-from src.geometry import in_ring, signed_area
+from src.frontage import boundary_ring, house_of
+from src.geometry import in_ring, ring_bbox, signed_area
 from src.lidar_features import ROOF_KEYS
+from src.projection import metres_per_deg
 
 #: What a record keeps under until :func:`finish` has read it.
 TOLD = "_told"
@@ -68,6 +69,8 @@ LANE_OFF_M, LANE_RUN_M = 3.0, 150.0
 #: A path is asked whether it comes to a house where it is this near it, metres,
 #: and a bed whether it lies before one.
 PATH_NEAR_M = 6.0
+#: A yard's own doors go by no building farther than this from its outline, metres.
+NEAR_YARD_M = 5.0
 #: A corner of a part is one of the house's own this near it, metres.
 AT_CORNER_M = 0.15
 #: What is over a front door under a porch, to its ceiling, metres: the casing and
@@ -119,18 +122,21 @@ def finish(buildings: list, project: dict, proj, boundary_xy: Optional[list],
 
 def doors_of(project: dict, street: str = "") -> list:
     """The doors by rule of a design's own buildings, for whoever keeps the way
-    to them clear (the beds the app lays): ``[{"kind", "lat", "lng", "bearing",
-    "width_m"}, …]``, ``bearing`` the way out. Read off the scene, so that they
-    are where the 3D draws them. ``street``: its side, as told."""
+    to them clear (the beds the app lays) or offers one (``src/driveway.py``):
+    ``[{"kind", "lat", "lng", "bearing", "width_m"}, …]``, ``bearing`` the way
+    out. Read off the scene, so that they are where the 3D draws them.
+    ``street``: its side, as told."""
     from src.projection import Projector
     from src.scene_contract import build_scene
+    ring = boundary_ring(project)
+    if len(ring) < 3:
+        return []                       # nobody can say which buildings are its own
     props = dict(project.get("properties") or {})
     if street:
         props["site_config"] = dict(props.get("site_config") or {},
                                     street_side=street)
     scene = build_scene(dict(project, properties=props, features=[
-        f for f in project.get("features") or []
-        if (f.get("properties") or {}).get("element_type") != "plant"]),
+        f for f in project.get("features") or [] if _counts(f, ring)]),
         get_plant=lambda _i: None, wind=False)
     proj = Projector(scene["origin"]["lat"], scene["origin"]["lng"])
     out = []
@@ -142,6 +148,23 @@ def doors_of(project: dict, street: str = "") -> list:
                         "bearing": math.degrees(math.atan2(nx, ny)) % 360.0,
                         "width_m": door["w"]})
     return out
+
+
+def _counts(feature: dict, yard: list) -> bool:
+    """Whether a yard's own doors go by a thing of its design: no plant, and no
+    building down the street (a scan brings a whole block, whose roofs take a
+    second to work out)."""
+    from src.sun_shade import is_tree
+    props = feature.get("properties") or {}
+    if props.get("element_type") == "plant" or is_tree(props):
+        return False
+    if not yard_kinds.is_building_footprint(props):
+        return True
+    south, west, north, east = ring_bbox(yard)
+    up, over = (NEAR_YARD_M / m for m in metres_per_deg((south + north) / 2))
+    return any(s <= north + up and n >= south - up and w <= east + over
+               and e >= west - over for s, w, n, e in map(
+                   ring_bbox, filter(None, yard_kinds.footprint_rings(feature))))
 
 
 def _flat(ring) -> tuple:

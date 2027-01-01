@@ -175,7 +175,11 @@ function siteSquare(kind, month) {
 }
 
 // What a surface is laid as: its kind, where there is a look for it; and a drive of gravel in winter as what was ploughed (V5.37).
-function layAs(s, month) { return s.driven && s.kind === 'gravel' && _winter(month) ? 'gravel_drive' : SURFACE_LOOK[s.kind] ? s.kind : 'custom'; }
+function layAs(s, month) {
+  if (s.driven && s.kind === 'gravel' && _winter(month)) return 'gravel_drive';
+  return SURFACE_LOOK[s.kind] ? s.kind : 'custom';
+}
+
 // `raised`: a raised bed's soil, which stands over what is behind it and hides
 // that like any solid thing.
 function siteMat(kind, month, raised) {

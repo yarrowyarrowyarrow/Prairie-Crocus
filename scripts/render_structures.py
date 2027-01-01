@@ -260,7 +260,9 @@ KIND_ROWS = (
     (("rain_garden", {}), ("rock_garden", {}), ("native_lawn", {}),
      ("remnant", {}), ("building", {"building": "shed"})),
     # V3.79 (F256): the two For wildlife areas the score had a row for.
-    (("leaf_litter", {}), ("bare_ground", {})),
+    (("leaf_litter", {}), ("bare_ground", {}),
+     # and V5.37 (F581): a driveway, the usual one and what a street is made of.
+     ("driveway", {}), ("driveway", {"surface": "asphalt"})),
 )
 KIND_LINES = (("fence", {"fence_kind": "rail"}), ("fence", {"fence_kind": "board"}),
               ("fence", {"fence_kind": "chain_link"}), ("wall", {}),

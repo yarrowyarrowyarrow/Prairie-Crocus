@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "One of everything on the Yard list",
-    "created": "2026-12-29T20:03:59.972482",
+    "created": "2027-01-01T23:15:49.698229",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -30,11 +30,11 @@
               53.5176206
             ],
             [
-              -113.47462428043579,
+              -113.47450945625549,
               53.5176206
             ],
             [
-              -113.47462428043579,
+              -113.47450945625549,
               53.517899076464246
             ],
             [
@@ -50,7 +50,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_320b2610",
+        "boundary_id": "b_api_ee1e09a7",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -67,11 +67,11 @@
               53.5176206
             ],
             [
-              -113.47462428043579,
+              -113.47450945625549,
               53.5176206
             ],
             [
-              -113.47462428043579,
+              -113.47450945625549,
               53.517899076464246
             ],
             [
@@ -95,7 +95,7 @@
         "dash_array": "2 4",
         "shape_id": "shape_api_1",
         "label": "",
-        "area_m2": 806.0
+        "area_m2": 1041.6
       }
     },
     {
@@ -197,6 +197,95 @@
         "coordinates": [
           [
             [
+              -113.47461219367997,
+              53.5177463635645
+            ],
+            [
+              -113.47451852132235,
+              53.5177463635645
+            ],
+            [
+              -113.47451852132235,
+              53.517800262235
+            ],
+            [
+              -113.47461219367997,
+              53.517800262235
+            ],
+            [
+              -113.47461219367997,
+              53.5177463635645
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "building",
+        "building": "garage",
+        "height_m": 3.9,
+        "element_type": "canopy_footprint",
+        "shape_type": "Building",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.3,
+        "dash_array": "",
+        "cast_shade": true,
+        "shape_id": "shape_api_4",
+        "label": "",
+        "area_m2": 37.2,
+        "canopy_radius_m": 4.313922892914695
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47460463945758,
+              53.5176206
+            ],
+            [
+              -113.47452607554474,
+              53.5176206
+            ],
+            [
+              -113.47452607554474,
+              53.5177463635645
+            ],
+            [
+              -113.47460463945758,
+              53.5177463635645
+            ],
+            [
+              -113.47460463945758,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "driveway",
+        "surface": "concrete",
+        "element_type": "custom_shape",
+        "shape_type": "Patio / Deck",
+        "fill_color": "#90979b",
+        "stroke_color": "#5f676b",
+        "fill_opacity": 0.45,
+        "dash_array": "",
+        "shape_id": "shape_api_5",
+        "label": "",
+        "area_m2": 72.8
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
               -113.4748267335958,
               53.5176206
             ],
@@ -228,7 +317,7 @@
         "stroke_color": "#5d4037",
         "fill_opacity": 0.35,
         "dash_array": "8 4",
-        "shape_id": "shape_api_4",
+        "shape_id": "shape_api_6",
         "label": "",
         "area_m2": 24.8
       }
@@ -271,7 +360,7 @@
         "stroke_color": "#546e7a",
         "fill_opacity": 0.4,
         "dash_array": "",
-        "shape_id": "shape_api_5",
+        "shape_id": "shape_api_7",
         "label": "",
         "area_m2": 12.0
       }
@@ -313,7 +402,7 @@
         "stroke_color": "#6d4c41",
         "fill_opacity": 0.4,
         "dash_array": "",
-        "shape_id": "shape_api_6",
+        "shape_id": "shape_api_8",
         "label": "",
         "area_m2": 12.0
       }
@@ -351,13 +440,14 @@
         "kind": "bed",
         "now": "lawn",
         "raised_cm": 0,
+        "covered": "wood_chips",
         "element_type": "custom_shape",
         "shape_type": "Garden Bed",
         "fill_color": "#4caf50",
         "stroke_color": "#2e7d32",
         "fill_opacity": 0.25,
         "dash_array": "",
-        "shape_id": "shape_api_7",
+        "shape_id": "shape_api_9",
         "label": "",
         "area_m2": 5.1
       }
@@ -495,7 +585,7 @@
         "stroke_color": "#00796b",
         "fill_opacity": 0.3,
         "dash_array": "",
-        "shape_id": "shape_api_8",
+        "shape_id": "shape_api_10",
         "label": "",
         "area_m2": 10.3
       }
@@ -513,7 +603,7 @@
         "element_type": "plant",
         "plant_id": 145,
         "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_89995e34c061",
+        "feature_id": "pf_217d3dd746ba",
         "quantity": 1
       }
     },
@@ -530,7 +620,7 @@
         "element_type": "plant",
         "plant_id": 145,
         "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_5c48229876ac",
+        "feature_id": "pf_cacddc87981e",
         "quantity": 1
       }
     },
@@ -547,7 +637,7 @@
         "element_type": "plant",
         "plant_id": 25,
         "common_name": "Bebb's Sedge",
-        "feature_id": "pf_9149d1c0a888",
+        "feature_id": "pf_1fb2a644edae",
         "quantity": 1
       }
     },
@@ -564,7 +654,7 @@
         "element_type": "plant",
         "plant_id": 390,
         "common_name": "Wire Rush",
-        "feature_id": "pf_f690682ba04b",
+        "feature_id": "pf_3e3a9c168a8b",
         "quantity": 1
       }
     },
@@ -581,7 +671,7 @@
         "element_type": "plant",
         "plant_id": 56,
         "common_name": "Canada Anemone",
-        "feature_id": "pf_4c79556459df",
+        "feature_id": "pf_31a6afac9b5a",
         "quantity": 1
       }
     },
@@ -598,7 +688,7 @@
         "element_type": "plant",
         "plant_id": 56,
         "common_name": "Canada Anemone",
-        "feature_id": "pf_c476f6b06c9a",
+        "feature_id": "pf_08c53c2e5784",
         "quantity": 1
       }
     },
@@ -735,7 +825,7 @@
         "stroke_color": "#1565c0",
         "fill_opacity": 0.3,
         "dash_array": "",
-        "shape_id": "shape_api_15",
+        "shape_id": "shape_api_17",
         "label": "",
         "area_m2": 7.3
       }
@@ -873,7 +963,7 @@
         "stroke_color": "#8d6e63",
         "fill_opacity": 0.35,
         "dash_array": "",
-        "shape_id": "shape_api_16",
+        "shape_id": "shape_api_18",
         "label": "",
         "area_m2": 7.3
       }
@@ -891,7 +981,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_e47b4f16c558",
+        "feature_id": "pf_9286dca5e568",
         "quantity": 1
       }
     },
@@ -908,7 +998,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_5ec8930a1df8",
+        "feature_id": "pf_bfb4537910ae",
         "quantity": 1
       }
     },
@@ -925,7 +1015,7 @@
         "element_type": "plant",
         "plant_id": 134,
         "common_name": "Harebell",
-        "feature_id": "pf_b7cbb7c6cb6f",
+        "feature_id": "pf_bd9a78918a89",
         "quantity": 1
       }
     },
@@ -942,7 +1032,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_1b412f6d2b23",
+        "feature_id": "pf_c22da554495f",
         "quantity": 1
       }
     },
@@ -1073,13 +1163,14 @@
       },
       "properties": {
         "kind": "mulch",
+        "covered": "wood_chips",
         "element_type": "custom_shape",
         "shape_type": "Mulch Area",
         "fill_color": "#795548",
         "stroke_color": "#5d4037",
         "fill_opacity": 0.3,
         "dash_array": "",
-        "shape_id": "shape_api_21",
+        "shape_id": "shape_api_23",
         "label": "",
         "area_m2": 5.5
       }
@@ -1097,7 +1188,7 @@
         "element_type": "plant",
         "plant_id": 228,
         "common_name": "Prairie Rose",
-        "feature_id": "pf_e90d564659b9",
+        "feature_id": "pf_731bdfab608a",
         "quantity": 1
       }
     },
@@ -1114,7 +1205,7 @@
         "element_type": "plant",
         "plant_id": 71,
         "common_name": "Common Snowberry",
-        "feature_id": "pf_c8f86dc168e0",
+        "feature_id": "pf_f1ff7de11fb1",
         "quantity": 1
       }
     },
@@ -1251,7 +1342,7 @@
         "stroke_color": "#689f38",
         "fill_opacity": 0.25,
         "dash_array": "2 4",
-        "shape_id": "shape_api_24",
+        "shape_id": "shape_api_26",
         "label": "",
         "area_m2": 21.1
       }
@@ -1269,7 +1360,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_2e13db43cb79",
+        "feature_id": "pf_807de647e79d",
         "quantity": 1
       }
     },
@@ -1286,7 +1377,7 @@
         "element_type": "plant",
         "plant_id": 43,
         "common_name": "Boreal Yarrow",
-        "feature_id": "pf_81714cc7e1cf",
+        "feature_id": "pf_ba4349589a5e",
         "quantity": 1
       }
     },
@@ -1303,7 +1394,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_db26fa8138a0",
+        "feature_id": "pf_8cb8b864db80",
         "quantity": 1
       }
     },
@@ -1440,7 +1531,7 @@
         "stroke_color": "#004d40",
         "fill_opacity": 0.35,
         "dash_array": "",
-        "shape_id": "shape_api_28",
+        "shape_id": "shape_api_30",
         "label": "",
         "area_m2": 19.4
       }
@@ -1458,7 +1549,7 @@
         "element_type": "plant",
         "plant_id": 301,
         "common_name": "Smooth Aster",
-        "feature_id": "pf_1157732b4e38",
+        "feature_id": "pf_35eb2d97263f",
         "quantity": 1
       }
     },
@@ -1475,7 +1566,7 @@
         "element_type": "plant",
         "plant_id": 226,
         "common_name": "Prairie Goldenrod",
-        "feature_id": "pf_e0c8ebea5f2b",
+        "feature_id": "pf_9f9c58e3f7e8",
         "quantity": 1
       }
     },
@@ -1492,7 +1583,7 @@
         "element_type": "plant",
         "plant_id": 192,
         "common_name": "Northern Bedstraw",
-        "feature_id": "pf_3e499dfd5a3e",
+        "feature_id": "pf_202f442cc300",
         "quantity": 1
       }
     },
@@ -1629,7 +1720,7 @@
         "stroke_color": "#8d5524",
         "fill_opacity": 0.3,
         "dash_array": "4 3",
-        "shape_id": "shape_api_32",
+        "shape_id": "shape_api_34",
         "label": "",
         "area_m2": 4.7
       }
@@ -1767,7 +1858,7 @@
         "stroke_color": "#a1887f",
         "fill_opacity": 0.35,
         "dash_array": "",
-        "shape_id": "shape_api_33",
+        "shape_id": "shape_api_35",
         "label": "",
         "area_m2": 2.0
       }
@@ -1785,7 +1876,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_92c20c7f28ba",
+        "feature_id": "pf_2e72ba7b6761",
         "quantity": 1
       }
     },
@@ -1802,7 +1893,7 @@
         "element_type": "plant",
         "plant_id": 86,
         "common_name": "Dotted Blazingstar",
-        "feature_id": "pf_eb723b364cf7",
+        "feature_id": "pf_dd57cede8090",
         "quantity": 1
       }
     },
@@ -1819,7 +1910,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_3be54bee390b",
+        "feature_id": "pf_8dab8f4ec3aa",
         "quantity": 1
       }
     },
@@ -1836,7 +1927,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_5d73b1809d1c",
+        "feature_id": "pf_63aa51253dee",
         "quantity": 1
       }
     },
@@ -1853,7 +1944,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_cfe74070fc14",
+        "feature_id": "pf_b8cab235dc05",
         "quantity": 1
       }
     },
@@ -2292,7 +2383,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "hedge_52",
+        "hedge_id": "hedge_54",
         "species": "",
         "style": "hedge",
         "color": "#4caf50",
@@ -2320,7 +2411,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "fence_53",
+        "hedge_id": "fence_55",
         "species": "",
         "style": "fence",
         "color": "#4caf50",
@@ -2347,7 +2438,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "wall_54",
+        "hedge_id": "wall_56",
         "species": "",
         "style": "wall",
         "color": "#4caf50",
@@ -2377,7 +2468,7 @@
       },
       "properties": {
         "element_type": "hedgerow",
-        "hedge_id": "swale_55",
+        "hedge_id": "swale_57",
         "species": "",
         "style": "swale",
         "color": "#4caf50",

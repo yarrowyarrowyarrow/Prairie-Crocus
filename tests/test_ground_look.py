@@ -211,7 +211,7 @@ class InTheViewer(unittest.TestCase):
         grazed = ry.scene(load_project(str(ROOT / "docs" / "walks" / "the-ground.perma.geojson")), 5, 7, 16)
         for b in grazed["buildings"]:
             b["windows"] = []
-        wall = {"scene": grazed, "at": [3, 2.2, -0.2], "to": [3, 2.2, -6.2]}
+        wall = {"scene": grazed, "at": [-1, 2.2, -0.2], "to": [-1, 2.2, -6.2]}
         srv = ry.Server({"/__yard/job.json": {"squares": cls.kinds, "levels": levels, "wall": wall,
                                               "scenes": {"july": july, "april": april, "october": october, "january": january, "open": open_, "bare": bare, "empty": empty}}})
         try:

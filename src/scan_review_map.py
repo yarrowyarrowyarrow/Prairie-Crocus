@@ -16,6 +16,10 @@ house before anything was pressed. ``in_order`` puts what stands inside the
 outline first and says which is the house, and a chosen find that is out of
 sight brings the map back only as far as shows it and the yard both.
 
+**What is only offered (V5.37, F581)**, the driveway ``src/driveway.py`` guesses,
+is on the map nowhere else: its spot says ``offer`` and in which colours, and the
+page draws it, its outline broken until the row is ticked.
+
 This is the Qt-free half: what a find is on the map (``spot``), which find a
 click is in (``spot_at``), and the calls the page is sent. The page finds a
 building's layer by its ``shape_id`` and a tree's (or an outline-less
@@ -35,11 +39,11 @@ from src.sun_shade import default_anchor, feature_centre, is_tree
 MIN_RADIUS_M = 1.0
 
 
-def spot(feature: dict, n: int) -> Optional[dict]:
+def spot(feature: dict, n: int, *, offer: bool = False) -> Optional[dict]:
     """What the page needs of the ``n``th find: its number's place, the ring
     round it (an outline's corners ``[lat, lng]``, else a circle of its
     crown) and how the map knows its layer. ``None`` for a find with no
-    place."""
+    place. ``offer``: it is in no design yet."""
     where = feature_centre(feature)
     if where is None:
         return None
@@ -50,6 +54,10 @@ def spot(feature: dict, n: int) -> Optional[dict]:
         ring = (geom.get("coordinates") or [[]])[0]
         out["ring"] = [[lat, lng] for lng, lat in ring]
         out["shape_id"] = props.get("shape_id") or ""
+        if offer:
+            out["offer"] = {"fill": props["fill_color"],
+                            "stroke": props["stroke_color"],
+                            "opacity": props["fill_opacity"]}
     else:
         out["struct_id"] = props.get("element_type") or ""
         out["radius"] = radius_of(props)

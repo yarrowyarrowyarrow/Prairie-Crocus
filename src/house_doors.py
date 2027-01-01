@@ -104,6 +104,9 @@ PATH_TO_WALL_M, BED_BEFORE_M = 1.5, (0.25, 0.8)
 #: width there; it runs out from it so much of that width at least, and past the
 #: wall's ends no farther than that: one that lies along a wall does not end there.
 DRIVE_TO_M, DRIVE_LEAST_M, DRIVE_OUT, DRIVE_PAST_M = 0.8, 2.2, 0.6, 1.0
+#: Two cars come in beside each other from this width of a drive up: one car's is
+#: 2.5 to 3.7 m here and two cars' 4.9 or more, and this is between them.
+TWO_CARS_M = 4.3
 
 _OPP = {"u0": "u1", "u1": "u0", "v0": "v1", "v1": "v0"}
 
@@ -334,14 +337,15 @@ def _in_wall(part: Optional[int], wall: Wall, top: float, pick: int,
     if not free:
         return ()
     a, b = max(free, key=lambda f: f[1] - f[0])[:2]
-    if b - a >= triple:
+    room = b - a + 0.01                 # (what has just the room has it)
+    if room >= triple:
         whole = DOUBLE_W + BETWEEN_M + BESIDE_W
         two = [(DOUBLE_W / 2, DOUBLE_W), (whole - BESIDE_W / 2, BESIDE_W)]
         if pick % 2:
             two = [(whole - t, w) for t, w in two]
         two = [((a + b - whole) / 2 + t, w) for t, w in two]
-    elif b - a >= GARAGE_M:
-        two = [((a + b) / 2, DOUBLE_W if b - a >= DOUBLE_WALL_M
+    elif room >= GARAGE_M:
+        two = [((a + b) / 2, DOUBLE_W if room >= DOUBLE_WALL_M
                 else min(SINGLE_W, b - a - 0.7))]
     else:
         return ()
@@ -440,8 +444,11 @@ def _driven(wall: Wall, drives, out: float = DRIVE_OUT) -> Optional[Wall]:
                 best = (lo, hi)
     if best is None:
         return None
-    # A car's width each side of the middle, and the jambs; inside the wall.
-    wide = min(wall.long, max(GARAGE_M, best[1] - best[0] + 0.3))
+    # As wide as the drive and the jambs, and as one car needs, or two where two
+    # come in beside each other; inside the wall.
+    across = best[1] - best[0]
+    wide = min(wall.long, max(
+        DOUBLE_WALL_M if across >= TWO_CARS_M else GARAGE_M, across + 0.3))
     a = min(max(0.0, (best[0] + best[1] - wide) / 2), wall.long - wide)
     (ax, ay), (bx, by) = wall.at(a), wall.at(a + wide)
     return wall._replace(ax=ax, ay=ay, bx=bx, by=by, long=wide)

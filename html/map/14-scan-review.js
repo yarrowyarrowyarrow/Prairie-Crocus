@@ -17,12 +17,15 @@
 //   - a find chosen in the list that is out of sight is brought in with the
 //     map drawn back, so that the yard stays in the picture, and closing the
 //     review puts the map back where it was (V5.13: it went to a neighbour's
-//     house, and stayed there).
+//     house, and stayed there);
+//   - what is only offered (a driveway, V5.37) is drawn here, broken until its
+//     row is ticked: it is in no design yet.
 // The rings take no click; a number's click is stopped there.
 
     var _scanTags = {};          // number -> its tag (an L.marker)
     var _scanRings = { chosen: null, hover: null };
     var _scanHidden = {};        // number -> the layers it took off the map
+    var _scanOffers = {};        // number -> the outline of what is offered
     var _scanView = null;        // {home, went}: where the map was, where it was put
 
     function _scanPane() {
@@ -63,9 +66,21 @@
       });
     }
 
+    function _scanOfferLook(offer, ticked) {
+      return { color: ticked ? offer.stroke : '#ffffff', weight: 2,
+               dashArray: ticked ? '' : '5 6', fillColor: offer.fill,
+               fillOpacity: ticked ? offer.opacity : 0.2 };
+    }
+
     function scanReviewShow(spots) {
       scanReviewClear();
       spots.forEach(function(spot) {
+        if (spot.offer) {
+          _scanOffers[spot.n] = L.polygon(spot.ring, L.extend(
+            { pane: _scanPane(), interactive: false },
+            _scanOfferLook(spot.offer, false)));
+          _scanOffers[spot.n].addTo(map);
+        }
         var tag = L.marker([spot.lat, spot.lng], {
           pane: _scanPane(), icon: _scanTagIcon(spot.n, false),
           keyboard: false, title: 'Row ' + spot.n });
@@ -139,6 +154,10 @@
     }
 
     function scanReviewHide(spot, hidden) {
+      if (_scanOffers[spot.n]) {
+        _scanOffers[spot.n].setStyle(_scanOfferLook(spot.offer, !hidden));
+        return;
+      }
       var tag = _scanTags[spot.n];
       if (tag) tag.setOpacity(hidden ? 0.5 : 1);
       if (hidden) {
@@ -159,10 +178,11 @@
         _scanHidden[n].forEach(function(g) { g.addTo(map); });
       });
       _scanHidden = {};
-      Object.keys(_scanTags).forEach(function(n) {
-        map.removeLayer(_scanTags[n]);
+      [_scanTags, _scanOffers].forEach(function(had) {
+        Object.keys(had).forEach(function(n) { map.removeLayer(had[n]); });
       });
       _scanTags = {};
+      _scanOffers = {};
       scanReviewRing(null, 'chosen');
       scanReviewRing(null, 'hover');
       delete _scanRings.chosenN;
