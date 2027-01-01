@@ -285,7 +285,9 @@ _IN_THE_YARD = """
 permaSetQuality(1); permaAdaptHold(); renderer.setAnimationLoop(null);
 const sc = await get('yard'); permaSetScene(sc); await until(() => permaModelsReady(), 'its plants');
 permaSetWildlife(sc.animals, null); permaSetDossier(sc.cards); permaSetGarden(sc.garden);
-const gl = renderer.getContext(), W = 480, H = 320, out = { rows: [] }; let t = performance.now() + 1e5;
+const gl = renderer.getContext(), W = 480, H = 320, out = { rows: [] }; let t = performance.now() + 1e6;
+// What the viewer begins by the computer's clock begins by ours as well: a slow one is at all this for minutes, and no frame came after a view was asked for (V5.30).
+const begin = addTween; addTween = (ms, step, done) => { begin(ms, step, done); _tweens[_tweens.length - 1].t0 = t; };
 const animal = (name) => wildlifeCritters.find((c) => c.obj.userData.critterInfo.name === name), far = (c) => camera.position.distanceTo(c.obj.position);
 // A frame of the viewer's loop, its clock in our hands: all that moves the animals, the eye and the plants near it. What the eye comes near is
 // made whole as it goes, where the app's threads have it a few frames later: a flower stands elsewhere then, and whoever sits on it looks again.
@@ -349,8 +351,9 @@ for (const name of WHO) {
   for (let k = 0; k < 4; k++) { _wheel.at = -1e9; for (let i = 0; i < 3; i++) el.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: box.x + (q.x + 1) / 2 * box.width + 12, clientY: box.y + (1 - q.y) / 2 * box.height - 9, bubbles: true, cancelable: true })); await follow(0.4); row.wheel.push(far(c)); }
   row.still = following(); out.rows.push(row);
 }
-// Another view is asked for: it is let go of, and the eye is where that view has it.
-click(WHO[1]); await follow(2); permaShowView('above', true); out.view = { follows: following() }; for (let i = 0; i < 40; i++) { tick(33.4); } const P = camera.position.clone(); permaShowView('above'); out.view.off = P.distanceTo(camera.position);
+// Another view is asked for: it is let go of, and the eye glides to where that view has it.
+click(WHO[1]); await follow(2); const F = camera.position.clone(); permaShowView('above', true); out.view = { follows: following(), way: [] };
+for (let i = 0; i < 40; i++) { tick(33.4); out.view.way.push(camera.position.distanceTo(F)); } const P = camera.position.clone(); permaShowView('above'); out.view.off = P.distanceTo(camera.position);
 // A picture is taken for the before and after, with the card open: the eye is given back to the animal.
 click(WHO[1]); await follow(3); const K = camera.position.clone(); permaSetCameraPreset('here'); permaSetCameraPreset('sidewalk'); const S = camera.position.clone(); tick(33); tick(33); out.preset = { away: K.distanceTo(S), kept: S.distanceTo(camera.position) }; permaSetCameraPreset('back'); out.preset.back = K.distanceTo(camera.position);
 return out;
@@ -457,8 +460,12 @@ class TestInTheYard(unittest.TestCase):
                     self.assertLess(near, was + 0.1, row["wheel"])
 
     def test_another_view_lets_go_of_it(self):
-        self.assertEqual(self.got["view"]["follows"], False)
-        self.assertLess(self.got["view"]["off"], 0.01)
+        view = self.got["view"]
+        self.assertEqual(view["follows"], False)
+        self.assertLess(view["off"], 0.01)
+        far = view["way"][-1]
+        self.assertGreater(far, 5)
+        self.assertGreater(len([m for m in view["way"] if 0.01 * far < m < 0.99 * far]), 8, "it cut")
 
     def test_a_picture_from_the_street_is_from_the_street(self):
         """The before and after pictures, with its card open (V5.30)."""

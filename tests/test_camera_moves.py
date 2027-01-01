@@ -67,6 +67,14 @@ class TheCameraMoves(unittest.TestCase):
         self.assertLess(v["end_vs_instant_m"], 1e-3, v)
         self.assertLess(v["target_vs_instant_m"], 1e-3, v)
 
+    def test_it_never_sets_out_the_other_way(self):
+        """V5.30: the loop steps a move by when its frame began, and on a busy
+        computer that can be before the move was asked for. With half a second
+        of work in the click that asked, the first frame was from four times
+        the way off on the wrong side."""
+        for name in ("view", "plant"):
+            self.assertEqual(self.m[name]["early_m"], 0.0, self.m[name])
+
     def test_a_long_move_rises_over_the_house(self):
         v = self.m["view"]
         self.assertGreater(v["mid_lift_m"], 1.0, v)

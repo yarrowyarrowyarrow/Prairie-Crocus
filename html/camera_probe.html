@@ -89,6 +89,9 @@ function ease(w, ask) {
   const out = { tweened: tw.length > before, at_once_m: +atOnce.toFixed(4) };
   if (!out.tweened) return out;
   out.ms = mine.ms;
+  // A busy computer's next frame began before it was asked for: that is its start yet (V5.30).
+  w.stepTweens(mine.t0 - 600);
+  out.early_m = +near(cam.position, start).toFixed(4);
   w.stepTweens(mine.t0 + mine.ms / 2);
   const mid = cam.position.clone();
   w.stepTweens(mine.t0 + mine.ms);

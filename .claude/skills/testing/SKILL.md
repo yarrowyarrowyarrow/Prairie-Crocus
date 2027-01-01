@@ -145,7 +145,10 @@ frame `eval`, and raises on any report: *"<page> broke the page's
 Content-Security-Policy: csp: … refused …"* means the page did something the
 app would refuse (an inline handler, an outside host), so fix the page or the
 probe, never the policy. `scripts/render_yard.py` does the same for the yard
-sheets.
+sheets. **A test that holds the viewer's clock in its own hands** has its eased
+movements begin by that clock too (`addTween` notes `performance.now()`):
+GitHub's machine is four times slower at a page, and there the computer's own
+clock overtook the test's (V5.30, `tests/test_come_to_it.py`).
 
 ## Offscreen Qt tests
 

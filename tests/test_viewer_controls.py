@@ -24,7 +24,8 @@ from __future__ import annotations
 import ast
 import pathlib
 import unittest
-from tests._support import qapp  # noqa: E402
+from tests._support import (  # noqa: E402
+    qapp, run_node, skip_without_node, viewer_function)
 
 try:
     # QtWebEngineWidgets MUST be imported before any QApplication exists, or
@@ -426,6 +427,21 @@ class TestTheEditAnimations(unittest.TestCase):
         for fn in ("function animatePlant", "function animatePull",
                    "function animateCatch"):
             self.assertIn(fn, js)
+
+    @skip_without_node
+    def test_a_frame_that_began_earlier_is_the_start_yet(self):
+        """The loop says when its frame began, and on a busy computer that can
+        be before the movement was asked for. Below 0 the eases run off the
+        other way: a plant being pulled would swell (V5.30)."""
+        got = run_node(
+            "let clock = 1000, done = 0; const shares = [], _tweens = [];\n"
+            "performance.now = () => clock;\n"
+            + viewer_function("addTween", "17-anim.js")
+            + viewer_function("stepTweens", "17-anim.js")
+            + "addTween(500, (k) => shares.push(k), () => done++);"
+              "for (const at of [200, 990, 1000, 1250, 1500, 1600]) stepTweens(at);"
+              "console.log(JSON.stringify({ shares, done }));")
+        self.assertEqual(got, {"shares": [0, 0, 0, 0.5, 1], "done": 1})
 
     def test_the_edit_happens_after_the_animation_not_before(self):
         """THE ordering contract. Every edit ends in a full scene rebuild,

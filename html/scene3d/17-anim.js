@@ -43,10 +43,15 @@ function addTween(ms, step, done) {
 // Called from the render loop. Guarded there with `typeof`, because that loop
 // is already running by the time this chunk loads — the same forward-reference
 // hazard 10-inspect.js's stepThreads has.
+//
+// `now` is when the frame began, and while the computer is busy that can be before the
+// movement was asked for. So its share is held at 0 as well as at 1 (V5.30): below 0
+// a view asked for by a click that was half a second at work was seen first from four
+// times its way off in the wrong direction, and a plant being pulled would swell.
 function stepTweens(now) {
   for (let i = _tweens.length - 1; i >= 0; i--) {
     const tw = _tweens[i];
-    const k = Math.min(1, (now - tw.t0) / tw.ms);
+    const k = Math.min(1, Math.max(0, (now - tw.t0) / tw.ms));
     try { tw.step(k); } catch (e) { /* a broken frame must not strand `done` */ }
     if (k >= 1) {
       _tweens.splice(i, 1);

@@ -343,6 +343,7 @@ what to do if it will not draw. Use the example yard unless a line says the park
 - [ ] **3D window → 👁 Look → click From the street, From the house, From above and Reset view in turn; then click in the picture and press R.**
   - Should see: the camera gliding to each place in about half a second, rising over the house on a long move, never cutting. R does what Reset view does. A right drag or the wheel during a glide stops it where it is.
   - Wrong if: the half second feels sluggish or jerky at your frame rate, the camera passes through the house, or R does nothing after a click in the picture.
+  - Wrong also if, on a slow computer or just after the window has opened, the picture flashes once from far off on the wrong side before it sets out. It could until V5.30.
   - From: [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
 - [ ] **3D window → 👁 Look → From above, then zoom out with the wheel; then From the street and look along the curb and the front walk.**
   - Should see: the pale ground past the lot (a quiet lawn since V4.97) fading into the haze with no hard edge, and the road and sidewalk fading with it. Curbs, walks and the ground meet cleanly.
