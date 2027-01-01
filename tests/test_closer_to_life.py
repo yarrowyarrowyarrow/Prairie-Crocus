@@ -79,7 +79,7 @@ class AWingsOutline(unittest.TestCase):
     def _outlines(self):
         from src.data_quality import WING_SHAPES
         return WING_SHAPES, run_node(
-            _function("_lepOutline", "06c-flyer.js")
+            _function("_lepOutline", "06ca-lepwings.js")
             + "const out = {}; for (const s of %s) out[s] = _lepOutline(s, false);"
               "console.log(JSON.stringify(out));" % json.dumps(list(WING_SHAPES)))
 
@@ -103,12 +103,16 @@ class AWingsOutline(unittest.TestCase):
         self.assertNotEqual(out["tailed"]["hind"], out["rounded"]["hind"])
 
     def test_every_recorded_pattern_is_painted(self):
+        """A recorded word has a mark of its own on the wing, above and below."""
         from src.data_quality import WING_PATTERNS
-        code = _js("06c-flyer.js")
+        code = _js("06ca-lepwings.js")
+        said = re.search(r"^const _LEP_SAID = \{(.*?)^\};", code, re.M | re.S).group(1)
+        marks = set(re.findall(r"^  (\w+)(?:\(|:)", code[code.index("const LEP_TOP = {"):code.index("const _LEP_SAID")], re.M))
         for pattern in WING_PATTERNS:
             with self.subTest(pattern):
-                self.assertIn(f"'{pattern}'", code,
-                              "a wing_pattern the catalogue records and the painter never reads")
+                m = re.search(r"\b%s: '(\w+)'" % pattern, said)
+                self.assertIsNotNone(m, "a wing_pattern the catalogue records and the painter never reads")
+                self.assertIn(m.group(1), marks, "a word that is painted by a mark that is not there")
 
 
 @skip_without_node
@@ -246,6 +250,7 @@ class TheWiring(unittest.TestCase):
         at = _order()
         self.assertLess(at("06-fly.js"), at("06c-flyer.js"))
         self.assertLess(at("06c-flyer.js"), at("21-critters.js"))
+        self.assertLess(at("06ca-lepwings.js"), at("21f-scalewings.js"))
         self.assertLess(at("15-florets.js"), at("15g-petals.js"))
         self.assertLess(at("01b-surface.js"), at("01c-leaves.js"))
         self.assertLess(at("03d-woody.js"), at("15c-woodybloom.js"))
@@ -267,10 +272,14 @@ class TheWiring(unittest.TestCase):
         self.assertIn("setFromObject(obj.userData.core || obj)", _js("07-wildlife.js"))
         self.assertIn("g.userData.core = core;", _js("06c-flyer.js"))
 
-    def test_an_ambient_one_is_the_same_animal_with_less_hair(self):
-        critters = _js("21-critters.js")
-        self.assertIn("makeBeeAvatar(app, 0)", critters)
-        self.assertIn("makeButterflyAvatar(app.kind === 'moth', app, 0)", critters)
+    def test_one_painter_for_every_butterflys_wings(self):
+        """The one you fly as and the ones in the yard are cut and marked by the
+        same hand (06ca-lepwings.js, V5.30). Their bodies parted that day: an
+        insect of the yard is built for every kind (21b-insects.js to
+        21f-scalewings.js), and until then was the flyer's with less hair."""
+        for name in ("06c-flyer.js", "21f-scalewings.js"):
+            self.assertIn("lepSheet(", _js(name), name)
+        self.assertNotIn("makeBeeAvatar(", _js("21-critters.js"))
 
     def test_the_flyer_shows_its_back(self):
         fly = _js("06-fly.js")

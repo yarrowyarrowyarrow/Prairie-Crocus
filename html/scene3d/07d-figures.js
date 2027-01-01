@@ -37,6 +37,7 @@ function _figureLook(m) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = vGlow;');
   };
   look.customProgramCacheKey = () => 'figure';
+  look.userData.kept = true;
   look.dispose = () => {};               // every figure's, so none takes it away with it
   _figureLooks.set(key, look);
   return look;

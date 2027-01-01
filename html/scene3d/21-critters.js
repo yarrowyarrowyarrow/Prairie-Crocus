@@ -15,19 +15,10 @@
 // `rebuildWildlife` reads `_CRITTER_FACTORY` at runtime — when Python pushes a
 // wildlife list, long after every chunk has loaded — and guards for it anyway.
 //
-// `_cmat`, `_wingMat`, `makeBeeAvatar` and `makeButterflyAvatar` (06c-flyer.js)
-// all live in earlier chunks and are reached through the shared global scope, as everywhere
+// A bird's, a bat's and a mouse's are here, for where their baked model is not there
+// (09-models.js). An insect's are in 21b-insects.js to 21f-scalewings.js (V5.30): this file
+// only asks for one. Everything is reached through the shared global scope, as everywhere
 // else in this viewer.
-
-// Bees + butterflies/moths reuse the (species-styled) avatar bodies, scaled down.
-function makeBeeCritter(app) {
-  const g = makeBeeAvatar(app, 0); g.scale.multiplyScalar(0.85);   // 0: seen from afar
-  g.userData.anim = 'flier'; return g;
-}
-function makeButterflyCritter(app) {
-  const g = makeButterflyAvatar(app.kind === 'moth', app, 0);
-  g.scale.multiplyScalar(1.15); g.userData.anim = 'flier'; return g;
-}
 
 // A perched (or hovering, for hummingbirds) low-poly bird.
 function makeBirdCritter(app) {
@@ -80,77 +71,6 @@ function makeBirdCritter(app) {
     g.userData.anim = app.anim || 'perch';
   }
   g.scale.setScalar(0.9 * (app.size || 1));
-  return g;
-}
-
-// Flower fly / hover fly, or an elongate dragonfly/damselfly.
-function makeFlyCritter(app) {
-  const g = new THREE.Group();
-  const body = _cmat(app.body, { metal: !app.elongate, flat: true });
-  const wing = _wingMat(app.wing);
-  if (app.elongate) {
-    const th = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), body);
-    const abd = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.015, 0.5, 6), body);
-    abd.rotation.x = Math.PI / 2; abd.position.set(0, 0, 0.28);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6),
-                                _cmat('#20242a', { flat: true }));
-    head.position.set(0, 0, -0.1);
-    g.add(th, abd, head);
-    const wings = [];
-    for (const s of [-1, 1]) for (const z of [-0.02, 0.12]) {
-      const pivot = new THREE.Group(); pivot.position.set(0.04 * s, 0.03, z);
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.09).rotateX(-Math.PI / 2), wing);
-      w.position.set(0.2 * s, 0, 0); pivot.add(w); g.add(pivot);
-      if (z < 0) wings.push({ pivot, sign: s });
-    }
-    g.userData.wings = wings;
-    g.userData.flap = { base: 0, amp: 0.25, speed: 0.3 };
-    g.userData.anim = 'hover';
-  } else {
-    const th = new THREE.Mesh(new THREE.SphereGeometry(0.07, 9, 7), body);
-    th.scale.set(0.9, 0.8, 1.3);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6),
-                                _cmat('#20242a', { flat: true }));
-    head.position.set(0, 0.01, -0.12);
-    g.add(th, head);
-    const wings = [];
-    const wg = new THREE.CircleGeometry(0.16, 10);
-    for (const s of [-1, 1]) {
-      const pivot = new THREE.Group(); pivot.position.set(0.03 * s, 0.05, 0.0);
-      const w = new THREE.Mesh(wg, wing); w.scale.set(0.55, 1, 1);
-      w.position.set(0.14 * s, 0, 0.03); w.rotation.set(-1.2, 0, 0.2 * s);
-      pivot.add(w); g.add(pivot);
-      wings.push({ pivot, sign: s });
-    }
-    g.userData.wings = wings;
-    g.userData.flap = { base: 0.1, amp: 0.8, speed: 0.5 };
-    g.userData.anim = 'flier';
-  }
-  g.scale.setScalar(0.9 * (app.size || 1));
-  return g;
-}
-
-function makeBeetleCritter(app) {
-  const g = new THREE.Group();
-  const body = _cmat(app.body, { metal: true, flat: true });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8,
-                 0, Math.PI * 2, 0, Math.PI / 2), body);
-  dome.scale.set(1, 0.7, 1.25);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6),
-                              _cmat('#1c1a16', { flat: true }));
-  head.position.set(0, 0.01, -0.15);
-  g.add(dome, head);
-  if (app.spots) {
-    const dot = _cmat('#1c1a16', { flat: true });
-    for (let i = 0; i < 6; i++) {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), dot);
-      const a = i / 6 * Math.PI * 2;
-      s.position.set(Math.cos(a) * 0.06, 0.075, Math.sin(a) * 0.08 + 0.02);
-      g.add(s);
-    }
-  }
-  g.userData.anim = 'crawl';
-  g.scale.setScalar(1.1 * (app.size || 1));
   return g;
 }
 
@@ -213,9 +133,16 @@ function makeMammalCritter(app) {
   return g;
 }
 
-const _CRITTER_FACTORY = {
-  bee: makeBeeCritter, butterfly: makeButterflyCritter, moth: makeButterflyCritter,
-  bird: makeBirdCritter, fly: makeFlyCritter, beetle: makeBeetleCritter,
-  mammal: makeMammalCritter,
-};
+// An insect, by the form Python names for it (src/insect_forms.py; `app.form`), or the
+// plainest of its kind for a scene that names none.
+const IN_PLAIN = { bee: 'bee', fly: 'hoverfly', wasp: 'yellowjacket' };
+function makeInsect(app) {
+  const F = IN_FORMS[app.form] || IN_FORMS[IN_PLAIN[app.kind]];
+  return F ? (IN_MAKERS[F.of] || makeWinged)(app, F) : null;
+}
 
+const _CRITTER_FACTORY = {
+  bee: makeInsect, butterfly: makeInsect, moth: makeInsect, fly: makeInsect, wasp: makeInsect, beetle: makeInsect,
+  bug: makeInsect, ant: makeInsect, grasshopper: makeInsect,
+  bird: makeBirdCritter, mammal: makeMammalCritter,
+};

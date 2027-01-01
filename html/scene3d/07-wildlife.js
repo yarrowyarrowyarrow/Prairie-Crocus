@@ -185,6 +185,8 @@ function critShadowsNow() {
 // dropdown is gone rather than merely re-defaulted.
 
 function _extentAlong(obj, axis) {
+  const own = obj.userData.long;                 // an insect says its own, without its legs and feelers (21c-insectforms.js)
+  if (own && own[axis] > 0) return own[axis] * obj.scale.x;
   obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj.userData.core || obj);
   if (box.isEmpty()) return 0;
@@ -247,6 +249,7 @@ function _sizeLine(size) {
   if (!(trueM > 0)) return '';
   let measure = trueM < 0.1 ? Math.round(trueM * 1000) + ' mm'
                             : Math.round(trueM * 100) + ' cm';
+  if (size.about) measure = 'about ' + measure;           // its genus's typical length, nobody's measurement of it (V5.30)
   if (size.what) measure = size.what + ' ' + measure;     // "wingspan 198 cm"
   const boost = Number(size.boost || 1);
   if (boost < 1.15) return measure + ', shown life size';
@@ -269,8 +272,9 @@ function critterFigure(spec, app) {
   // the 19-roster.js regression is what belt-and-braces is for.
   const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
   const make = F[spec.kind] || F[app.kind];
-  // Blender GLB critter first (09-models.js), procedural fallback.
-  const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
+  // An insect is built here (21b-insects.js, V5.30). A bird, a bat or a mouse is its baked
+  // model first (09-models.js), and the one in code where that is not there.
+  const obj = (!INSECT_KINDS.has(spec.kind) && window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
   if (!obj) return null;
   // Life size, before anything measures or positions it (V2.46).
   scaleCritterToLife(obj, spec.size);
@@ -282,13 +286,13 @@ function critterFigure(spec, app) {
   // At night, lift each critter's self-illumination so the moths & bats read
   // against the dark instead of disappearing.
   if (sceneNight) obj.traverse(o => {
-    const m = o.material;
-    if (m && m.emissive) m.emissiveIntensity = Math.min(1.5, (m.emissiveIntensity || 0.5) * 2.4);
+    const m = o.material;                        // (an insect's are every insect's, and lit for the night as it is built)
+    if (m && m.emissive && !m.userData.kept) m.emissiveIntensity = Math.min(1.5, (m.emissiveIntensity || 0.5) * 2.4);
   });
   // How its wings beat, and a blur for those that nobody sees (18-flight.js).
   if (typeof figureFlies === 'function') figureFlies(obj, f);
   // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
-  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || [])]);
+  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || []), ...(obj.userData.air || [])]);
   if (typeof figureMade === 'function') figureMade(key, obj);
   return obj;
 }
@@ -476,7 +480,8 @@ function _wingState(o, flying) {
   const f = o.userData.folds;
   if (!f || o.userData._flying === flying) return;
   o.userData._flying = flying;
-  for (const w of o.userData.wings || []) w.pivot.visible = flying;
+  for (const w of o.userData.wings || []) w.pivot.visible = flying || !!o.userData.pose;   // (a butterfly's are held, not folded away: 21f-scalewings.js)
+  for (const n of o.userData.air || []) n.visible = flying;      // an insect's legs, drawn up and trailing
   for (const n of f) n.visible = !flying;
 }
 
@@ -807,7 +812,7 @@ addEventListener('keydown', (e) => {
 // The insects, on or off (V5.22, F535; the ⚙ row's *Insects*). One switched
 // off is not in WILDLIFE, so that the lists, the cards and the net say what the
 // picture shows. The birds, the bats and the mice stay, and whoever you fly as.
-const INSECT_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'beetle']);
+const INSECT_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'wasp', 'beetle', 'bug', 'ant', 'grasshopper']);
 const INSECTS_OFF = 'Insects are switched off: ⚙, then Insects.';
 let insectsOn = true;
 let _wildPlaced = [];                  // the animals of the scene, drawn or not

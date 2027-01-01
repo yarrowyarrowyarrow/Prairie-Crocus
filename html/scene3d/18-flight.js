@@ -94,7 +94,7 @@ function _makeWingsBlurry(obj) {
       if (!o.material) return;
       const m = o.material.clone ? o.material.clone() : o.material;
       m.transparent = true;
-      m.opacity = Math.min(m.opacity == null ? 1 : m.opacity, 0.38);
+      m.opacity = Math.min(m.opacity == null ? 1 : m.opacity, o.userData.blur || 0.38);
       m.depthWrite = false;
       o.material = m;
       o.scale.y = Math.max(o.scale.y, 1.0) * 1.35;

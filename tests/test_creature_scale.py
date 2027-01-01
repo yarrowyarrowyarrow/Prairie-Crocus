@@ -614,10 +614,10 @@ class TestTheNetCatchesTheNearestInsect(unittest.TestCase):
         self.assertIsNone(out["far"], "a bee 6 m off is out of a 5 m reach")
 
     def test_every_insect_the_scene_draws_can_be_netted(self):
-        """The net's kinds are the insects' (``fauna_body_plan`` draws every
-        other insect as a fly or a beetle), and no bird or mammal is one."""
+        """The net's kinds are the insects' (``fauna_body_plan`` says which
+        family of animal each group is), and no bird or mammal is one."""
         from src import fauna_body_plan
-        kinds = {v["kind"] for v in fauna_body_plan._LOOK.values()}
+        kinds = set(fauna_body_plan._KIND.values())
         kinds |= {"bee", "butterfly", "moth"}
         out = _net_run("console.log(JSON.stringify(%s.map(function (k) {"
                        " return netCatches(critter('x', k, 0, -1).obj); })));"

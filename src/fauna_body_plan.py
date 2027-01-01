@@ -3,29 +3,26 @@ fauna_body_plan.py — what kind of animal an insect IS, read from the catalogue
 rather than from words in its common name (V2.88).
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md. The 3D scene drew every
-``other_insect`` it could not name as a yellow-and-black hoverfly, because
-``scene_wildlife._insect_appearance`` looked for "beetle", "lacewing" or a
-dragonfly word in the common name — and since the V2.59-V2.65 fauna expansion
-347 of the 408 insects carry their scientific name AS their common name. So 208
-wasps, beetles, aphids, ants and grasshoppers were drawn with a body they do not
-have.
+``other_insect`` it could not name as a yellow-and-black hoverfly, because it
+looked for "beetle", "lacewing" or a dragonfly word in the common name — and
+since the V2.59-V2.65 fauna expansion 347 of the 408 insects carry their
+scientific name AS their common name. So 208 wasps, beetles, aphids, ants and
+grasshoppers were drawn with a body they do not have.
 
 The catalogue already knew. Every insect row's ``description`` opens by naming
 its group (*"Crabronid wasps, native."*, *"Flower longhorns, boreal and
-montane."*), and all 266 genera fall in exactly one group. :func:`insect_group`
-reads that, first rule wins; ``tests/test_fauna_body_plan.py`` checks that every
-insect in the shipped catalogue lands in a group and none falls through, which
-is how a new arrival gets looked at rather than trusted.
+montane."*). :func:`insect_group` reads that, first rule wins;
+``tests/test_fauna_body_plan.py`` checks that every insect in the shipped
+catalogue lands in a group and none falls through, which is how a new arrival
+gets looked at rather than trusted. **Seven genera are asked by name first**
+(:data:`_BY_GENUS`, V5.30): a fly whose young live in a bee is called a
+parasitoid, a wasp is said to hunt flies, and *gnat* stands in the middle of
+*Plagiognathus*, so eleven kinds were filed as the wrong animal.
 
-:func:`insect_appearance` then maps a group onto the nearest model the viewer
-HAS. For flies, beetles, dragonflies and lacewings that is the right model. For
-wasps, sawflies, true bugs, ants, grasshoppers and thrips it is an interim
-choice — a flier stays on the fly, a walker goes on the beetle's crawl — until
-their own bodies are built (F173 in docs/BACKLOG.md,
-the audit's batch C1). The colours and typical lengths
-here are GROUP-level fallbacks for species nobody has described, in the same
-spirit as the bee genus table in ``scene_wildlife``: a group's look, not a
-species' measurement.
+:func:`insect_appearance` then says how one is drawn: the family of animal the
+viewer moves and lists it as (``kind``), and the body, the colours and the
+length its genus has (``src/insect_forms.py``). Until V5.30 there were two
+models for all of them, and six groups wore one that was not theirs.
 
 Qt-free and DB-free.
 """
@@ -33,6 +30,8 @@ Qt-free and DB-free.
 from __future__ import annotations
 
 import re
+
+from src import insect_forms
 
 # (group, pattern over "common name | description"), first match wins. Order
 # matters where one group's words contain another's: "Ant-hunting wasps" is a
@@ -58,6 +57,15 @@ _RULES = (
 )
 _COMPILED = tuple((g, re.compile(p)) for g, p in _RULES)
 
+#: Genera whose row names another animal, or has another's name inside it (V5.30).
+_BY_GENUS = {
+    # thick-headed flies, tachinids and a tangle-veined fly: "parasitoid"
+    "physocephala": "fly", "physoconops": "fly", "exorista": "fly", "phasia": "fly",
+    "neorhynchocephalus": "fly",
+    "oxybelus": "wasp",                  # "hunts flies"
+    "plagiognathus": "bug",              # a plant bug with "gnat" in it
+}
+
 #: Every group :func:`insect_group` can return, in rule order.
 GROUPS = tuple(g for g, _ in _RULES)
 
@@ -71,10 +79,13 @@ def insect_group(scientific_name: str = "", common_name: str = "",
                  description: str = "") -> str:
     """The body-plan group of an ``other_insect`` row, or :data:`UNKNOWN`.
 
-    Reads the description first (it names the group in every shipped row) and
-    the common name with it, so a row with a real common name and no
-    description ("Nine-spotted Lady Beetle") still resolves.
+    Reads the description (it names the group in every shipped row) and the
+    common name with it, so a row with a real common name and no description
+    ("Nine-spotted Lady Beetle") still resolves.
     """
+    known = _BY_GENUS.get((scientific_name or "").split(" ")[0].lower())
+    if known:
+        return known
     text = f"{common_name or ''} | {description or ''}".lower()
     for group, rx in _COMPILED:
         if rx.search(text):
@@ -89,68 +100,24 @@ def is_known(scientific_name: str = "", common_name: str = "",
     return any(rx.search(text) for _, rx in _COMPILED)
 
 
-# ── how each group is drawn, with the models the viewer has today ────────────
+# ── how each group is drawn ─────────────────────────────────────────────────
 #
-# kind: the viewer's critter family. `beetle` walks on the plant ("crawl"),
-# `fly` flies. body/wing: group colours. size_m: a TYPICAL real size along the
-# axis scene_wildlife._SIZE_AXIS measures for that kind (a fly's wingspan across
-# X, a beetle's body length down Z), used only when a species has no record.
-# interim: the model is the nearest one available, not the right one (C1).
-_LOOK = {
-    "hoverfly":    dict(kind="fly", body="#e0b53a", size_m=0.020),
-    "bee_fly":     dict(kind="fly", body="#a88a60", size_m=0.020),
-    "fly":         dict(kind="fly", body="#55595c", size_m=0.015),
-    "social_wasp": dict(kind="fly", body="#e0b53a", size_m=0.028, interim=True),
-    "wasp":        dict(kind="fly", body="#2a2622", size_m=0.022, interim=True),
-    "sawfly":      dict(kind="fly", body="#3a3530", size_m=0.020, interim=True),
-    "lady_beetle": dict(kind="beetle", body="#cc2a22", spots=True, size_m=0.006,
-                        style=0.5),
-    "beetle":      dict(kind="beetle", body="#3a3a2a", size_m=0.010),
-    "bug":         dict(kind="beetle", body="#6b6a3a", size_m=0.006, interim=True),
-    "ant":         dict(kind="beetle", body="#2a2018", size_m=0.007, interim=True),
-    "grasshopper": dict(kind="beetle", body="#7a7445", size_m=0.025, interim=True),
-    "thrips":      dict(kind="beetle", body="#3a3226", size_m=0.0015, interim=True),
-    "lacewing":    dict(kind="fly", body="#8fd07a", wing="#e8f5e0", size_m=0.028,
-                        style=0.6),
-    "odonata":     dict(kind="fly", body="#3f8a6a", elongate=True, size_m=0.065,
-                        style=0.9),
+# kind: the family of animal in the viewer, which says how it moves, what the
+# roster lists it under and whether the net takes it (INSECT_KINDS,
+# html/scene3d/07-wildlife.js). A dragonfly and a lacewing go with the flies.
+_KIND = {
+    "hoverfly": "fly", "bee_fly": "fly", "fly": "fly",
+    "odonata": "fly", "lacewing": "fly",
+    "social_wasp": "wasp", "wasp": "wasp", "sawfly": "wasp",
+    "lady_beetle": "beetle", "beetle": "beetle",
+    "bug": "bug", "thrips": "bug", "ant": "ant", "grasshopper": "grasshopper",
 }
 
-# The style scalar the procedural builders multiply by (not a real size — that
-# is `size_m`, and the viewer rescales to it). Values carried over from the
-# pre-V2.88 table so nothing that was already right changes shape.
-_STYLE_SIZE = {"fly": 0.55, "beetle": 0.6}
 
-
-def typical_size_m(group: str):
-    """A group's typical real size in metres, or None for an unknown group.
-    Only ever the fallback for a species with no measurement of its own."""
-    look = _LOOK.get(group)
-    return look["size_m"] if look else None
-
-
-def insect_appearance(group: str, common_name: str = "") -> dict:
-    """The viewer's appearance bag for an insect of ``group``.
-
-    ``group`` and ``interim`` travel in the bag so the hover tip and the tests
-    can tell a right model from a stand-in.
-    """
-    look = _LOOK.get(group) or _LOOK[UNKNOWN]
-    kind = look["kind"]
-    app = {"kind": kind, "group": group if group in _LOOK else UNKNOWN,
-           "body": look["body"],
-           "size": look.get("style", _STYLE_SIZE[kind])}
-    if kind == "fly":
-        app["wing"] = look.get("wing", "#eef4f8")
-        app["elongate"] = bool(look.get("elongate"))
-    else:
-        app["spots"] = bool(look.get("spots"))
-    if look.get("interim"):
-        app["interim"] = True
-    if group == "odonata":
-        # The four in the catalogue have real common names, and the colour is
-        # the field mark between them.
-        n = (common_name or "").lower()
-        app["body"] = ("#c0432e" if "meadowhawk" in n
-                       else "#3f7d8a" if "damsel" in n else "#3f8a6a")
-    return app
+def insect_appearance(group: str, scientific_name: str = "") -> dict:
+    """The viewer's appearance bag for an insect of ``group``: its ``kind``, and
+    the ``form``, the typical length (``mm``) and the ``look`` of its genus, or
+    its group's plain one where nobody has looked (``insect_forms.form_for``)."""
+    group = group if group in _KIND else UNKNOWN
+    return {"kind": _KIND[group], "group": group,
+            **insect_forms.form_for(scientific_name, group)}

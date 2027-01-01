@@ -70,8 +70,8 @@ class TestSceneWildlife(unittest.TestCase):
         names = {p["common_name"] for p in self.scene["plants"]}
         for c in self.crit:
             self.assertIn(c["on"], names)         # anchored on a scene plant
-            self.assertIn(c["kind"], ("bee", "butterfly", "moth", "bird",
-                                      "fly", "beetle", "mammal"))
+            self.assertIn(c["kind"], ("bee", "butterfly", "moth", "bird", "mammal",
+                                      "fly", "wasp", "beetle", "bug", "ant", "grasshopper"))
 
     def test_per_taxon_caps(self):
         from collections import Counter
@@ -80,8 +80,8 @@ class TestSceneWildlife(unittest.TestCase):
         self.assertLessEqual(kinds.get("bee", 0), W._TAXON_CAP["bee"])
         self.assertLessEqual(kinds.get("bird", 0), W._TAXON_CAP["bird"])
         # A diverse yard shows more than one taxon.
-        group = {"bee": "bee", "butterfly": "lep", "moth": "lep", "bird": "bird",
-                 "fly": "ins", "beetle": "ins", "mammal": "mam"}
+        group = {"bee": "bee", "butterfly": "lep", "moth": "lep", "bird": "bird", "mammal": "mam",
+                 **dict.fromkeys(("fly", "wasp", "beetle", "bug", "ant", "grasshopper"), "ins")}
         self.assertGreaterEqual(len({group[k] for k in kinds}), 2)
 
     def test_no_clumping(self):

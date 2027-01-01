@@ -73,9 +73,10 @@ class TestEveryInsectHasAGroup(unittest.TestCase):
         whole group shows up as a number rather than as a picture."""
         c = collections.Counter(_group(r) for r in _INSECTS)
         self.assertEqual(c["beetle"] + c["lady_beetle"], 78)
-        # 97 since V3.79: the German Yellowjacket, introduced, went (F159).
-        self.assertEqual(c["wasp"] + c["social_wasp"] + c["sawfly"], 97)
-        self.assertEqual(c["bug"], 33)
+        # 97 from V3.79, when the German Yellowjacket, introduced, went (F159), to
+        # V5.30, when eight flies left the wasps and two wasps the flies.
+        self.assertEqual(c["wasp"] + c["social_wasp"] + c["sawfly"], 91)
+        self.assertEqual(c["bug"], 34)
         self.assertEqual(c["ant"], 6)
         self.assertEqual(c["grasshopper"], 7)
 
@@ -91,6 +92,15 @@ class TestEveryInsectHasAGroup(unittest.TestCase):
             "Aphilanthops frigidus": "wasp",              # "Ant-hunting wasps"
             "Cyrtophorus verrucosus": "beetle",           # "Ant-mimicking longhorns"
             "Coccinella novemnotata": "lady_beetle",
+            # The eleven that were drawn as another animal until V5.30: flies
+            # whose young live in a bee or a bug are called parasitoids, two
+            # wasps "hunt flies", and there is a "gnat" in Plagiognathus.
+            "Physocephala burgessi": "fly", "Physocephala furcillata": "fly",
+            "Physocephala texana": "fly", "Physocephala tibialis": "fly",
+            "Physoconops obscuripennis": "fly", "Exorista mella": "fly",
+            "Phasia robertsonii": "fly", "Neorhynchocephalus sackenii": "fly",
+            "Oxybelus emarginatus": "wasp", "Oxybelus uniglumis": "wasp",
+            "Plagiognathus obscurus": "bug",
         }
         rows = {r["scientific_name"]: r for r in _INSECTS}
         checked = 0
@@ -99,7 +109,7 @@ class TestEveryInsectHasAGroup(unittest.TestCase):
                 continue
             self.assertEqual(_group(rows[sci]), group, sci)
             checked += 1
-        self.assertGreaterEqual(checked, 7, "the named cases left the catalogue")
+        self.assertGreaterEqual(checked, 18, "the named cases left the catalogue")
 
 
 class TestInsectsAreDrawnAsTheirGroup(unittest.TestCase):
@@ -112,27 +122,34 @@ class TestInsectsAreDrawnAsTheirGroup(unittest.TestCase):
                 app = W._appearance_for(r)
                 self.assertEqual(app["kind"], "beetle", r["scientific_name"])
 
-    def test_no_wasp_or_ant_is_a_yellow_hoverfly_by_default(self):
-        """Wasps stay on the fly model until they have their own (backlog C1),
-        but they are flagged as stand-ins; walkers go on the beetle's crawl."""
+    def test_every_group_is_its_own_animal(self):
+        """Six groups wore another's model, flagged as a stand-in, until V5.30
+        (F173): a wasp is a wasp, and a bug, an ant and a grasshopper are not
+        beetles. Each comes with a body, a look and a length."""
+        kind = {"wasp": "wasp", "social_wasp": "wasp", "sawfly": "wasp",
+                "bug": "bug", "thrips": "bug", "ant": "ant", "grasshopper": "grasshopper",
+                "beetle": "beetle", "lady_beetle": "beetle",
+                "hoverfly": "fly", "bee_fly": "fly", "fly": "fly", "odonata": "fly",
+                "lacewing": "fly"}
         for r in _INSECTS:
-            g = _group(r)
             app = W._appearance_for(r)
-            self.assertEqual(app["group"], g)
-            if g in ("wasp", "social_wasp", "sawfly", "bug", "ant",
-                     "grasshopper", "thrips"):
-                self.assertTrue(app.get("interim"), r["scientific_name"])
-            if g in ("bug", "ant", "grasshopper", "thrips"):
-                self.assertEqual(app["kind"], "beetle", r["scientific_name"])
+            self.assertEqual(app["group"], _group(r))
+            self.assertEqual(app["kind"], kind[app["group"]], r["scientific_name"])
+            self.assertTrue(app["form"] and app["look"]["body"], r["scientific_name"])
+            self.assertNotIn("interim", app)
 
-    def test_group_sizes_are_what_the_label_prints(self):
-        """With no record, the hover tip's "N mm" comes from the group, not
-        from the model's kind: a grasshopper is not an 8 mm beetle."""
+    def test_the_length_is_its_genus_s_and_the_label_says_about(self):
+        """With no record, the hover tip's "N mm" is the typical length of its
+        genus (P9: an estimate, and said to be one), not of the model's kind: a
+        grasshopper is not an 8 mm beetle."""
         hopper = next(r for r in _INSECTS if _group(r) == "grasshopper")
         app = W._appearance_for(hopper)
         s = W._size_for(hopper, app)
-        self.assertAlmostEqual(s["true_m"], B.typical_size_m("grasshopper"))
+        self.assertAlmostEqual(s["true_m"], app["mm"] / 1000.0)
+        self.assertGreater(app["mm"], 12)
         self.assertGreaterEqual(s["m"], s["true_m"])
+        self.assertTrue(s["about"])
+        self.assertTrue(W.size_sentence(s).startswith("about "), W.size_sentence(s))
 
 
 class TestLepidopteraKind(unittest.TestCase):

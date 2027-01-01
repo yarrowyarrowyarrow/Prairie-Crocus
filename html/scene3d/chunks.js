@@ -106,6 +106,9 @@ window.SCENE3D_CHUNKS = [
   // V4.01 (F319): Tour the year, paced by its flowers. Called from 06-fly.js's
   // step and HUD, both typeof-guarded.
   'scene3d/06b-tour.js',
+  // V5.30 (F173): a butterfly's four wings, above and below, painted mark by mark. Worn by
+  // the one you fly as (06c-flyer.js) and by those in the yard (21f-scalewings.js).
+  'scene3d/06ca-lepwings.js',
   // V4.34 (F357): the bee, butterfly and moth you fly as, built from their
   // parts. Called from 06-fly.js's ensureAvatar and 21-critters.js at run time.
   'scene3d/06c-flyer.js',
@@ -374,6 +377,11 @@ window.SCENE3D_CHUNKS = [
   // the bird flight attitude took it past its ceiling. Nothing here is called
   // from the animation loop — see 08-modes.js:_loopFault.
   'scene3d/21-critters.js',
+  'scene3d/21b-insects.js',   // V5.30 (F173): what an insect is built with
+  'scene3d/21c-insectforms.js',   // … bees, wasps and flies
+  'scene3d/21d-crawlers.js',      // … beetles, true bugs, ants
+  'scene3d/21e-hoppers.js',       // … grasshoppers, dragonflies, lacewings, aphids
+  'scene3d/21f-scalewings.js',    // … butterflies, skippers, moths
   // V2.89: vines on the tree or shrub beside them (F179). Called from
   // buildPlants after the trees and shrubs have noted where they stand.
   'scene3d/22-vines.js',

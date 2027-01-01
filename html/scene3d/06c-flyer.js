@@ -44,13 +44,14 @@
 // last. New: `userData.core` is what is measured for life size (a bee's body
 // without its antennae and legs, which are not part of a body length).
 //
-// `makeBeeCritter` and `makeButterflyCritter` (21-critters.js) call these for
-// an ambient creature when the baked model is missing, with `lod` 0: the same
-// animal with a tenth of the hair.
+// These are the one you fly as. The insects of the yard are built by their form
+// (21b-insects.js to 21f-scalewings.js, V5.30); a butterfly's wings are the same
+// painter's in both (06ca-lepwings.js). `lod` 0 is the same animal with a tenth of
+// the hair.
 
 const FLYER = {
   hairs: 3000,           // on a bumblebee's head, thorax and abdomen, drawn
-  hairsFar: 260,         // … on an ambient one, seen from across the yard
+  hairsFar: 260,         // … at `lod` 0, seen from across the yard
   hairLen: 0.13,         // in the unit frame below, where a thorax is 0.5 across
 };
 
@@ -484,252 +485,14 @@ function makeBeeAvatar(app, lod) {
 
 // ── the butterfly, the moth ─────────────────────────────────────────────────
 
-// A wing's outline, root at (0, 0.5) of a unit square, by the recorded shape.
-// Returns the points of the fore wing and of the hind wing, each a closed
-// path the painter fills, with x out from the body and y back (0 the front).
-function _lepOutline(shape, moth) {
-  const S = shape || (moth ? 'broad' : 'rounded');
-  // Fore wing: the front edge out to the apex, the outer edge back down to
-  // the hind corner, the hind edge home.
-  const fore = {
-    rounded: [[0.02, 0.62], [0.3, 0.2], [0.7, 0.04], [0.92, 0.1], [0.99, 0.3], [0.9, 0.62],
-              [0.68, 0.86], [0.36, 0.9], [0.1, 0.78]],
-    broad:   [[0.02, 0.62], [0.28, 0.16], [0.66, 0.02], [0.95, 0.06], [1.0, 0.34], [0.94, 0.7],
-              [0.7, 0.94], [0.34, 0.95], [0.1, 0.8]],
-    narrow:  [[0.02, 0.6], [0.34, 0.3], [0.74, 0.14], [0.97, 0.16], [0.99, 0.3], [0.84, 0.5],
-              [0.56, 0.7], [0.3, 0.76], [0.1, 0.72]],
-    angular: [[0.02, 0.62], [0.3, 0.2], [0.72, 0.03], [0.99, 0.04], [0.9, 0.3], [0.96, 0.46],
-              [0.8, 0.7], [0.62, 0.82], [0.34, 0.9], [0.1, 0.78]],
-    falcate: [[0.02, 0.62], [0.3, 0.2], [0.7, 0.03], [1.0, 0.0], [0.9, 0.2], [0.86, 0.46],
-              [0.82, 0.7], [0.62, 0.86], [0.34, 0.9], [0.1, 0.78]],
-  };
-  fore.tailed = fore.angular;
-  const hind = {
-    rounded: [[0.02, 0.2], [0.3, 0.06], [0.62, 0.08], [0.86, 0.26], [0.92, 0.52], [0.8, 0.8],
-              [0.56, 0.96], [0.3, 0.92], [0.12, 0.7], [0.04, 0.4]],
-    broad:   [[0.02, 0.18], [0.32, 0.04], [0.68, 0.06], [0.92, 0.24], [0.98, 0.54], [0.84, 0.84],
-              [0.56, 0.98], [0.28, 0.94], [0.1, 0.7], [0.03, 0.4]],
-    narrow:  [[0.02, 0.24], [0.3, 0.12], [0.6, 0.14], [0.8, 0.28], [0.82, 0.5], [0.66, 0.72],
-              [0.44, 0.82], [0.24, 0.76], [0.1, 0.58], [0.04, 0.4]],
-    angular: [[0.02, 0.2], [0.3, 0.06], [0.62, 0.08], [0.88, 0.22], [0.86, 0.46], [0.94, 0.6],
-              [0.76, 0.78], [0.62, 0.98], [0.44, 0.88], [0.28, 0.9], [0.12, 0.7], [0.04, 0.4]],
-    tailed:  [[0.02, 0.2], [0.3, 0.06], [0.62, 0.08], [0.86, 0.24], [0.9, 0.5], [0.8, 0.7],
-              [0.72, 0.8], [0.74, 1.0], [0.62, 0.98], [0.58, 0.84], [0.4, 0.86], [0.2, 0.78],
-              [0.08, 0.56], [0.03, 0.36]],
-  };
-  hind.falcate = hind.rounded;
-  return { fore: fore[S] || fore.rounded, hind: hind[S] || hind.rounded };
-}
-
-function _lepPath(g, pts, W, H) {
-  g.beginPath();
-  const n = pts.length;
-  // A closed smooth curve through the points (midpoint quadratics), which
-  // keeps a corner where the points crowd and a curve where they do not.
-  const mx = (a, b) => [(a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * H];
-  let m0 = mx(pts[n - 1], pts[0]);
-  g.moveTo(m0[0], m0[1]);
-  for (let i = 0; i < n; i++) {
-    const p = pts[i], m = mx(p, pts[(i + 1) % n]);
-    g.quadraticCurveTo(p[0] * W, p[1] * H, m[0], m[1]);
-  }
-  g.closePath();
-}
-
-// A lepidopteran wing, painted: the ground colour shading paler to the root,
-// the veins fanning from a cell near the root, a dark margin with a row of
-// pale spots in it, and what the record says is on the wing.
-const _LEP_WING_TEX = {};
-function _lepWingTexture(which, app, moth) {
-  const base = which === 'fore' ? (app.fore || (moth ? '#b8a274' : '#e6912f'))
-                                : (app.hind || (moth ? '#9c8763' : '#d8701f'));
-  const edge = app.edge || (moth ? '#5c4a30' : '#2a1c10');
-  const pattern = app.wing_pattern || (moth ? 'mottled' : 'veined');
-  const key = [which, base, edge, pattern, app.wing_shape || '', app.eyespots || 0,
-               moth ? 'm' : 'b'].join('|');
-  if (_LEP_WING_TEX[key]) return _LEP_WING_TEX[key];
-  const W = 256, H = 256, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');
-  const pts = _lepOutline(app.wing_shape, moth)[which];
-  const root = pts[0];
-  const cB = new THREE.Color(base), cE = new THREE.Color(edge);
-  // A THREE.Color is held linear; a canvas is painted in sRGB.
-  const css = (c, a) => {
-    const v = c.clone().convertLinearToSRGB();
-    return 'rgba(' + Math.round(v.r * 255) + ',' + Math.round(v.g * 255) + ','
-      + Math.round(v.b * 255) + ',' + (a == null ? 1 : a) + ')';
-  };
-  let k = 0;
-  for (let i = 0; i < key.length; i++) k = (k * 31 + key.charCodeAt(i)) >>> 0;
-  const rnd = () => ((k = (k * 1664525 + 1013904223) >>> 0) / 4294967296);
-  _lepPath(g, pts, W, H);
-  g.save(); g.clip();
-  // The ground: the wing's colour, a shade deeper toward the body and a
-  // shade brighter in the middle of the wing.
-  const rx = root[0] * W, ry = root[1] * H;
-  const grd = g.createRadialGradient(rx, ry, 4, rx, ry, W * 1.02);
-  const deep = cB.clone().multiplyScalar(0.72), bright = cB.clone().lerp(new THREE.Color('#ffffff'), 0.12);
-  grd.addColorStop(0.0, css(deep)); grd.addColorStop(0.28, css(cB));
-  grd.addColorStop(0.62, css(bright)); grd.addColorStop(1.0, css(cB));
-  g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  // The scales' grain: a fine speckle, so the colour is not one flat fill.
-  for (let i = 0; i < 1400; i++) {
-    g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
-    g.fillRect(rnd() * W, rnd() * H, 1.5, 1.5);
-  }
-  // Where each vein ends on the outer edge: at the outline's own points
-  // beyond the root.
-  const ends = pts.slice(2, pts.length - 1);
-  const cell = [root[0] + (which === 'fore' ? 0.3 : 0.26), root[1] + (which === 'fore' ? -0.12 : 0.14)];
-  // Which of the two recorded colours is the darker says how a band lies. A
-  // pale wing with a dark second colour (a tiger swallowtail) is striped in
-  // it from the front edge and bordered in it; a dark wing with a paler one
-  // (an admiral, a mourning cloak, a cecropia) carries that colour as a band
-  // set in from its outer edge.
-  const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-  const darkGround = lum(cB) < lum(cE) * 0.8;
-  // The outer edge as a path, drawn in toward the root by `k`.
-  const outerPath = (k) => {
-    const at = (q) => [(root[0] + (q[0] - root[0]) * k) * W, (root[1] + (q[1] - root[1]) * k) * H];
-    g.beginPath();
-    const from = which === 'fore' ? 1 : 2;
-    const a0 = at(pts[from]);
-    g.moveTo(a0[0], a0[1]);
-    for (let i = from + 1; i < pts.length - 1; i++) {
-      const a = at(pts[i]), b = at(pts[i + 1]);
-      g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    }
-  };
-  if (pattern === 'banded' && !darkGround && which === 'fore') {
-    g.strokeStyle = css(cE, 0.95); g.lineCap = 'round';
-    const a = pts[0], b = pts[3];                  // the root, the apex
-    for (const [f, w, reach] of [[0.2, 0.07, 0.95], [0.42, 0.06, 0.8], [0.6, 0.05, 0.5], [0.76, 0.04, 0.34]]) {
-      const x = a[0] + (b[0] - a[0]) * f;
-      g.lineWidth = W * w;
-      g.beginPath(); g.moveTo(x * W, 0);
-      g.lineTo((x - 0.1) * W, reach * H); g.stroke();
-    }
-  }
-  if (pattern === 'banded' && !darkGround && which === 'hind') {
-    g.strokeStyle = css(cE, 0.95); g.lineWidth = W * 0.05; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(0.3 * W, 0.04 * H); g.lineTo(0.42 * W, 0.8 * H); g.stroke();
-  }
-  if (pattern === 'checkered' || pattern === 'spotted') {
-    // Rows of dark marks between the veins (a fritillary's, a checkerspot's).
-    g.fillStyle = css(cE, 0.85);
-    const rows = pattern === 'checkered' ? [0.3, 0.46, 0.62, 0.76] : [0.4, 0.62];
-    for (const f of rows) {
-      for (let i = 0; i < ends.length - 1; i++) {
-        const a = ends[i], b = ends[i + 1];
-        const ex = (a[0] + b[0]) / 2, ey = (a[1] + b[1]) / 2;
-        const x = (root[0] + (ex - root[0]) * f) * W, y = (root[1] + (ey - root[1]) * f) * H;
-        const r = W * (pattern === 'checkered' ? 0.026 : 0.034) * (0.7 + 0.6 * rnd());
-        g.beginPath(); g.ellipse(x, y, r * 1.25, r, rnd() * 3, 0, Math.PI * 2); g.fill();
-      }
-    }
-  }
-  if (pattern === 'mottled') {
-    // A moth's bark: wavy cross lines and blotches in the margin's colour.
-    for (let j = 0; j < 5; j++) {
-      const f = 0.24 + j * 0.15;
-      g.strokeStyle = css(cE, 0.34 + 0.2 * rnd()); g.lineWidth = 2 + rnd() * 3.5;
-      g.beginPath();
-      for (let i = 0; i <= 24; i++) {
-        const a = -1.5 + (i / 24) * 3.0, wob = 1 + 0.07 * Math.sin(i * 1.9 + j * 2.3);
-        const x = rx + Math.cos(a) * W * f * wob, y = ry + Math.sin(a) * H * f * wob;
-        if (i) g.lineTo(x, y); else g.moveTo(x, y);
-      }
-      g.stroke();
-    }
-    for (let i = 0; i < 26; i++) {
-      g.fillStyle = css(rnd() < 0.5 ? cE : bright, 0.16 + 0.14 * rnd());
-      g.beginPath();
-      g.ellipse(rnd() * W, rnd() * H, 5 + rnd() * 16, 3 + rnd() * 9, rnd() * 3, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  // The margin: along the outer edge. On a pale wing it is the dark second
-  // colour, with its row of pale spots; on a dark wing the rim is the wing's
-  // own colour deepened, and the paler colour is the band inside it.
-  g.lineJoin = 'round';
-  const outer = (w, style) => { g.strokeStyle = style; g.lineWidth = w; outerPath(1); g.stroke(); };
-  if (darkGround) {
-    outer(W * 0.1, css(cB.clone().multiplyScalar(0.5), 0.9));
-    if (pattern === 'banded') {
-      g.strokeStyle = css(cE, 0.96); g.lineWidth = W * 0.09; g.lineCap = 'butt';
-      outerPath(0.8); g.stroke();
-    } else {
-      g.strokeStyle = css(cE, 0.8); g.lineWidth = W * 0.022; outerPath(0.985); g.stroke();
-    }
-  } else if (pattern !== 'plain' || !moth) {
-    outer(W * (moth ? 0.07 : 0.15), css(cE, moth ? 0.55 : 0.94));
-    if (!moth) {
-      // The row of pale spots a butterfly's dark border carries.
-      g.fillStyle = css(new THREE.Color('#fff6e2'), 0.92);
-      for (let i = 0; i < ends.length - 1; i++) {
-        for (const f of [0.3, 0.7]) {
-          const a = ends[i], b = ends[i + 1];
-          const ex = a[0] + (b[0] - a[0]) * f, ey = a[1] + (b[1] - a[1]) * f;
-          const x = (ex - (ex - root[0]) * 0.055) * W, y = (ey - (ey - root[1]) * 0.055) * H;
-          g.beginPath(); g.arc(x, y, W * 0.011, 0, Math.PI * 2); g.fill();
-        }
-      }
-    }
-  }
-  if (which === 'fore' && !moth && !darkGround && pattern !== 'plain') {
-    // The front edge, dark from the root to the apex.
-    g.strokeStyle = css(cE, 0.9); g.lineWidth = W * 0.05;
-    g.beginPath(); g.moveTo(pts[0][0] * W, pts[0][1] * H);
-    g.quadraticCurveTo(pts[1][0] * W, pts[1][1] * H, pts[2][0] * W, pts[2][1] * H);
-    g.lineTo(pts[3][0] * W, pts[3][1] * H); g.stroke();
-  }
-  // The veins: a closed cell near the root, and from it a vein to each point
-  // of the outer edge. Dark and bold on a veined wing (a monarch's), a faint
-  // line on any other, because a wing has them whatever is painted over.
-  const bold = pattern === 'veined';
-  g.strokeStyle = css(cE, bold ? 0.92 : 0.3);
-  g.lineCap = 'round';
-  const line = (a, b, w) => {
-    g.lineWidth = w; g.beginPath(); g.moveTo(a[0] * W, a[1] * H); g.lineTo(b[0] * W, b[1] * H); g.stroke();
-  };
-  const vw = bold ? W * 0.02 : W * 0.006;
-  line(root, cell, vw * 1.1);
-  const c2 = [cell[0] - 0.06, cell[1] + (which === 'fore' ? 0.16 : -0.14)];
-  line(root, c2, vw * 1.1); line(cell, c2, vw * 0.8);
-  ends.forEach((e, i) => line(i < ends.length / 2 ? cell : c2, e, vw * (0.75 + 0.25 * (i % 2))));
-  // Eyespots, where the record counts them: a ring, a dark pupil, a light.
-  const eyes = pattern === 'eyespots' ? Math.max(1, Math.min(4, (app.eyespots | 0) || 2)) : 0;
-  for (let i = 0; i < eyes; i++) {
-    const onFore = which === 'fore', want = onFore ? Math.ceil(eyes / 2) : Math.floor(eyes / 2);
-    if (i >= want) break;
-    const e = ends[Math.min(ends.length - 1, 1 + i * 2)];
-    const x = (root[0] + (e[0] - root[0]) * 0.74) * W, y = (root[1] + (e[1] - root[1]) * 0.74) * H;
-    const r = W * 0.06;
-    g.fillStyle = css(new THREE.Color('#f0d890')); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = css(new THREE.Color('#14100e')); g.beginPath(); g.arc(x, y, r * 0.66, 0, Math.PI * 2); g.fill();
-    g.fillStyle = css(new THREE.Color('#9fc4ea')); g.beginPath(); g.arc(x - r * 0.15, y - r * 0.15, r * 0.24, 0, Math.PI * 2); g.fill();
-  }
-  // The body's fur runs onto the wing at its root.
-  const fr = g.createRadialGradient(rx, ry, 0, rx, ry, W * 0.2);
-  fr.addColorStop(0, css(cE.clone().lerp(cB, 0.3), 0.85)); fr.addColorStop(1, css(cE, 0));
-  g.fillStyle = fr; g.fillRect(0, 0, W, H);
-  g.restore();
-  const t = new THREE.CanvasTexture(cv);
-  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  _LEP_WING_TEX[key] = t;
-  return t;
-}
-
-// A wing as a plate `w` out from the body and `d` front to back, lying in XZ,
-// the texture's root corner at the origin (its u out, its v back). Cupped.
-function _lepWingPlate(w, d, rootV) {
+// A wing as a plate `w` out from the body and `d` front to back, lying in XZ, its root at the
+// origin, and its picture the place `box` of a look's sheet (06ca-lepwings.js). Cupped. Until
+// V5.30 the picture lay back to front on it: the apex of a monarch was behind her.
+function _lepWingPlate(w, d, rootV, box) {
   const g = new THREE.PlaneGeometry(w, d, 5, 4);
   g.rotateX(-Math.PI / 2);
-  // PlaneGeometry's uv has v up; ours runs front (0) to back (1).
-  const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  const uv = g.attributes.uv;                       // its v runs from the back (0) to the front (1), as a sheet's does
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, box[0] + 0.5 * uv.getX(i), 1 - box[1] - 0.5 * (1 - uv.getY(i)));
   g.translate(w / 2, 0, d * (0.5 - rootV));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -812,18 +575,15 @@ function makeButterflyAvatar(moth, app, lod) {
   // A wing = a fore and a hind plate on one pivot at the body's side, so the
   // pair beats about the body's long axis. The fore wing reaches forward of
   // its root and the hind wing back, overlapping under it.
-  const wingM = (which) => new THREE.MeshStandardMaterial({
-    map: _lepWingTexture(which, app, moth), transparent: true, alphaTest: 0.5,
-    side: THREE.DoubleSide, roughness: 0.85, metalness: 0.0,
-    emissive: 0xffffff, emissiveMap: _lepWingTexture(which, app, moth), emissiveIntensity: 0.1 });
+  const wingM = lepSheet(Object.assign({}, app, { kind: moth ? 'moth' : 'butterfly' }));
   const fw = moth ? 0.86 : (skipper ? 0.7 : 0.92), fd = moth ? 0.5 : (skipper ? 0.52 : 0.72);
   const hw = moth ? 0.6 : (skipper ? 0.52 : 0.68), hd = moth ? 0.5 : (skipper ? 0.5 : 0.72);
   const wings = [];
   for (const s of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(0.04 * s, 0.03, 0);
-    const fore = new THREE.Mesh(_lepWingPlate(fw, fd, 0.62), wingM('fore'));
-    const hind = new THREE.Mesh(_lepWingPlate(hw, hd, 0.2), wingM('hind'));
+    const fore = new THREE.Mesh(_lepWingPlate(fw, fd, 0.62, [0, 0]), wingM);
+    const hind = new THREE.Mesh(_lepWingPlate(hw, hd, 0.2, [0.5, 0]), wingM);
     if (s < 0) { fore.scale.x = -1; hind.scale.x = -1; }
     fore.position.set(0, 0.004, -0.07);
     hind.position.set(0, 0, 0.07);

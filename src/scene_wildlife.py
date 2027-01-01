@@ -2,8 +2,8 @@
 scene_wildlife.py — populate a 3D scene with the animals the design's plants
 actually support (V2.12). Given the built scene's plants, it reads the
 documented plant↔fauna edges and returns a capped, deterministic list of ambient
-creatures — bees, butterflies, moths, birds, flower flies / dragonflies, beetles
-and small mammals — each placed on or near a plant it uses, and each carrying a
+creatures — bees, butterflies, moths, birds, wasps, flies, beetles and small
+mammals — each placed on or near a plant it uses, and each carrying a
 compact *appearance* spec so the viewer can draw it looking like its real
 species (a green metallic sweat bee ≠ a fuzzy bumble bee ≠ a leafcutter).
 
@@ -23,7 +23,8 @@ import math
 import zlib
 from typing import Callable, Optional
 
-from src import bird_body_plan, fauna_body_plan, scene_season
+from src import (bird_body_plan, fauna_body_plan, insect_forms, lep_looks,
+                 scene_season)
 from src.forage_round import PATCH_M, ROUND_STOPS, foraging_round  # noqa: F401
 from src.forage_round import stop as _stop
 from src.vine_habit import drawn_frame
@@ -36,7 +37,7 @@ _TOTAL_CAP = 26
 # visits: src/forage_round.py (V4.10, F323, imported above), which also says
 # why the home-range patrol of V2.24 went.
 
-_RANGING = frozenset({"bee", "fly", "butterfly", "moth", "bird"})
+_RANGING = frozenset({"bee", "fly", "wasp", "butterfly", "moth", "bird"})
 
 # Relationships that make sense to *stand an animal on*, best-first per taxon —
 # a bird on a fruiting shrub, a bee on a nectar flower, a mammal by cover.
@@ -63,62 +64,45 @@ def _hash(*parts) -> int:
 # Each returns a compact dict the viewer turns into low-poly geometry. Colours
 # encode the real look; the viewer never hard-codes a species.
 
-# Which BODY PLAN a genus is modelled with (F67). `shape` was already a
-# round/stout/slender word but nothing baked it — every bee was one mesh in a
-# different colour. It is the mesh now (assetlib/fauna_variants.BEE_VARIANTS),
-# and this is the one place a genus needs a build that is not just its shape:
-# a leafcutter's broad head and flat scopa-bearing abdomen is the build a
-# non-specialist actually notices, and "stout" does not say it.
-_BEE_BUILD = {"megachile": "leafcutter"}
+# What an insect is built of comes with it since V5.30 (F173): `form` is the body the
+# viewer builds, `mm` its typical length, and both tables are a genus at a time
+# (src/insect_forms.py; butterflies and moths, src/lep_looks.py). `shape`, `build` and
+# `size` are what the creature one flies as is built by (html/scene3d/06c-flyer.js).
+
+#: A bee's abdomen seen from behind by who flies her: slender, unless her body says else.
+_BEE_SHAPE = {"bumble": "round", "longhornbee": "round", "bee": "round",
+              "diggerbee": "stout", "masonbee": "stout", "leafcutter": "stout",
+              "carderbee": "stout"}
 
 
 def _bee_appearance(genus: str, name: str, morph: dict = None) -> dict:
-    """Bee look — the species' OWN record first, this genus table as the
-    fallback (schema v58).
-
-    The table below is what the catalogue had before v58, and it is kept rather
-    than deleted for the same reason `03-herbs.js` keeps its genus profile
-    behind `growth_form`: it is the honest answer for a species nobody has
-    described yet, and 69 bees minus the ones anybody gets round to is a large
-    number for a long time. What changed is that a recorded value now WINS,
-    where before there was no way to record one.
-    """
-    g = (genus or "").lower()
-    # (fuzz, dark, bands, shape, size, metallic)
-    table = {
-        "bombus":      ("#f2c12e", "#26211c", 2, "round",   1.0,  False),  # bumble
-        "anthophora":  ("#c9a06a", "#3a2c1e", 1, "stout",   0.8,  False),  # digger
-        "andrena":     ("#8a7a63", "#2a2520", 2, "slender", 0.7,  False),  # mining
-        "osmia":       ("#3a6b63", "#1d2b33", 0, "stout",   0.6,  True),   # mason (blue-green)
-        "megachile":   ("#d8cbb0", "#2a2620", 3, "stout",   0.75, False),  # leafcutter
-        "halictus":    ("#9a8f7a", "#2a2622", 3, "slender", 0.55, False),  # sweat
-        "lasioglossum":("#7d7568", "#26231e", 2, "slender", 0.5,  False),  # tiny sweat
-        "agapostemon": ("#3fae5a", "#2c6b3a", 1, "slender", 0.6,  True),   # green sweat
-        "melissodes":  ("#c2a274", "#3a2c1e", 2, "round",   0.75, False),  # long-horned
-        "eucera":      ("#c2a274", "#3a2c1e", 2, "round",   0.75, False),
-        "colletes":    ("#caa878", "#3a2c20", 2, "stout",   0.7,  False),  # plasterer
-        "diadasia":    ("#c9a877", "#3a2c1e", 1, "stout",   0.7,  False),
-    }
-    cuckoo = {"nomada", "triepeolus", "epeolus", "melecta", "xeromelecta", "zacosmia"}
-    if g in cuckoo:
-        # Cuckoo bees are nearly hairless and wasp-like — narrow, and the one
-        # group where "not furry" is itself the field mark.
-        out = {"kind": "bee", "fuzz": "#b5462e", "dark": "#241a16", "bands": 2,
-               "shape": "slender", "build": "slender", "size": 0.6,
-               "metallic": False, "cuckoo": True}
-    else:
-        fuzz, dark, bands, shape, size, metallic = table.get(
-            g, ("#e0a92a", "#2a231c", 2, "round", 0.7, False))   # generic bee
-        out = {"kind": "bee", "fuzz": fuzz, "dark": dark, "bands": bands,
-               "shape": shape, "build": _BEE_BUILD.get(g, shape), "size": size,
-               "metallic": metallic}
+    """Bee look — the species' OWN record first (schema v58), her genus's look
+    (``insect_forms.bee_look``) as the fallback for a species nobody has
+    described."""
+    out = {"kind": "bee", **insect_forms.bee_look(genus)}
+    out["shape"] = _BEE_SHAPE.get(out["form"], "slender")
+    out["build"] = "leafcutter" if out["form"] == "leafcutter" else out["shape"]
+    out["size"] = _style(out["mm"], 13.0, 0.35, 1.6)
     return _apply_bee_morph(out, morph)
+
+
+def _style(mm: float, usual: float, lo: float, hi: float) -> float:
+    """How big beside its kin, compressed. A linear map would make a 6 mm
+    Lasioglossum four pixels beside a 22 mm Bombus; the square root keeps the
+    ORDER honest and every animal visible, which is the trade P9 asks for when
+    precision would be useless rather than wrong."""
+    return round(min(hi, max(lo, (float(mm) / usual) ** 0.5)), 3)
 
 
 def _apply_bee_morph(out: dict, morph: dict) -> dict:
     """Overlay a species' recorded morphology onto the genus fallback."""
     if not morph:
         return out
+    if (morph.get("hair_colour"), morph.get("integument_colour")) == \
+            insect_forms.ONE_LOOK_FOR_SIX:
+        # One red estimate stood for six genera of cuckoo bee: each has its own now.
+        morph = {k: v for k, v in morph.items()
+                 if k not in ("hair_colour", "integument_colour", "band_pattern")}
     if morph.get("hair_colour"):
         out["fuzz"] = morph["hair_colour"]
     if morph.get("integument_colour"):
@@ -145,8 +129,12 @@ def _apply_bee_morph(out: dict, morph: dict) -> dict:
                                       band_pattern_tokens)
         toks = band_pattern_tokens(morph["band_pattern"])
         cols = [BAND_COLOUR_HEX.get(t) for t in toks]
-        if cols and cols[0]:
-            out["fuzz"] = cols[0]                    # thorax drives the pile
+        if cols and cols[0] and (out.get("form") == "bumble"
+                                 or not morph.get("hair_colour")):
+            # The first word is the thorax: one of nine words, so a colour of
+            # its own on record says it better. Only a bumble bee's record has
+            # one hex for the whole genus and the kind's own in the words.
+            out["fuzz"] = cols[0]
         # An unknown token would be None; drop it rather than paint it black,
         # so a typo shows as a missing segment instead of a plausible bee.
         out["band_colours"] = [c for c in cols[1:] if c]
@@ -155,109 +143,60 @@ def _apply_bee_morph(out: dict, morph: dict) -> dict:
         # toggles still key off.
         out["bands"] = min(3, sum(1 for t in toks[1:] if t != "black"))
     if morph.get("body_length_mm"):
-        # Real millimetres, compressed. A linear map would make a 6 mm
-        # Lasioglossum four pixels beside a 22 mm Bombus; the square root keeps
-        # the ORDER honest and every animal visible, which is the trade P9
-        # asks for when precision would be useless rather than wrong.
         mm = float(morph["body_length_mm"])
-        out["size"] = round(min(1.6, max(0.35, (mm / 13.0) ** 0.5)), 3)
+        out["size"] = _style(mm, 13.0, 0.35, 1.6)
         out["body_length_mm"] = mm
     return out
 
 
+#: The silhouette one flies as, by the body it has in the yard.
+_LEP_BUILD = {"swallowtail": "swallowtail", "skipper": "skipper"}
+
+
 def _lep_appearance(name: str, sci: str, kind: str, morph: dict = None) -> dict:
-    """Butterfly/moth look — the species' OWN record first (schema v58), with
-    the name-keyed table below as the fallback.
+    """Butterfly/moth look — the species' OWN record first (schema v58), its
+    genus's wings (``lep_looks.look_for``) for whatever is not on record.
 
-    That table is seventeen substring tests on a COMMON NAME, which collapsed 31
-    species into 16 appearances and matched `"blue" in name` for anything with
-    blue in it. It stays as the fallback for an undescribed species and is no
-    longer the only answer available.
-    """
-    n = (name or "").lower()
-
-    def spec(fore, hind, edge, size=1.0, build=None):
-        # `build` is the silhouette (assetlib/fauna_variants.LEP_VARIANTS);
-        # `kind` stays the day/night behaviour the roster and the flight code
-        # already use. A skipper flies by day like a butterfly and looks
-        # nothing like one, which is exactly why they are two fields — and why
-        # a recorded kind of 'skipper' reaches the viewer as a butterfly with
-        # the skipper build (V2.88).
-        #
-        # The recorded morphology is overlaid HERE rather than at each of the
-        # seventeen `return spec(...)` branches below, so a species' own record
-        # wins on every path without restructuring the table.
-        return _apply_lep_morph(
-            {"kind": "moth" if kind == "moth" else "butterfly",
-             "fore": fore, "hind": hind, "edge": edge, "size": size,
-             "build": build or {"moth": "moth", "skipper": "skipper"}.get(
-                 kind, "butterfly")},
-            morph)
-    if "monarch" in n:                 return spec("#e2711d", "#e2711d", "#1c140e", 1.2)
-    if "swallowtail" in n:             return spec("#f2d64b", "#f2d64b", "#1c140e", 1.25, "swallowtail")
-    if "mourning cloak" in n:          return spec("#5a3420", "#5a3420", "#e8d18a", 1.1)
-    if "tortoiseshell" in n:           return spec("#c9531f", "#3a2414", "#e0b25a", 0.95)
-    if "painted lady" in n:            return spec("#d98a3d", "#caa06a", "#2a1c12", 0.95)
-    if "red admiral" in n:             return spec("#2a1c14", "#2a1c14", "#c8352a", 0.95)
-    if "white admiral" in n:           return spec("#20242a", "#20242a", "#eef2f5", 1.05)
-    if "fritillary" in n:              return spec("#d07b2c", "#b06a28", "#2a1c10", 1.0)
-    if "wood-nymph" in n or "ringlet" in n: return spec("#6a5638", "#6a5638", "#c9a45a", 0.85)
-    if "azure" in n or "blue" in n:    return spec("#7fa6e0", "#9fc0ea", "#2a2c34", 0.6)
-    if "sulphur" in n:                 return spec("#eddc4b", "#e6d24a", "#3a3a1e", 0.75)
-    if "crescent" in n:                return spec("#d0782c", "#a85f24", "#2a1c10", 0.7)
-    if "skipper" in n:                 return spec("#c08a3a", "#7a5228", "#2a1c10", 0.7, "skipper")
-    if "clearwing" in n or "hummingbird" in n: return spec("#5a7a3a", "#8a5a3a", "#2a1c12", 0.85)
-    if "sphinx" in n or "hawk" in n or "white-lined" in n: return spec("#7a6a4a", "#b06a4a", "#2a1c12", 1.1)
-    if kind == "moth":                 return spec("#8a7a5a", "#6a5a44", "#3a3020", 1.0)
-    if kind == "skipper":              return spec("#c08a3a", "#7a5228", "#2a1c10", 0.7, "skipper")
-    return spec("#c88a3a", "#a8702c", "#2a1c10", 0.9)
-
-
-def _apply_lep_morph(out: dict, morph: dict) -> dict:
-    """Overlay a lepidopteran's recorded morphology onto the name-keyed
-    fallback (schema v58)."""
-    if not morph:
-        return out
-    for src, dst in (("forewing_colour", "fore"), ("hindwing_colour", "hind"),
-                     ("margin_colour", "edge")):
-        if morph.get(src):
-            out[dst] = morph[src]
-    if morph.get("wing_shape"):
-        out["wing_shape"] = morph["wing_shape"]
-        # A tailed hind wing is the one shape with its own baked silhouette.
-        if morph["wing_shape"] == "tailed":
-            out["build"] = "swallowtail"
-    for key in ("wing_pattern", "resting_posture", "flight_style"):
-        if morph.get(key):
+    Until V5.30 that fallback was seventeen tests on words in the COMMON NAME,
+    which drew 310 of the 341 as one of sixteen animals."""
+    # `kind` stays the day/night behaviour the roster and the flight code use. A
+    # skipper flies by day like a butterfly and looks nothing like one, so a
+    # recorded kind of 'skipper' reaches the viewer as a butterfly with the
+    # skipper's build (V2.88).
+    out = {"kind": "moth" if kind == "moth" else "butterfly",
+           **lep_looks.look_for(sci, kind, morph)}
+    out["build"] = _LEP_BUILD.get(out["form"], out["kind"])
+    out["size"] = _style(out["mm"], 55.0, 0.4, 1.8)
+    for key in ("resting_posture", "flight_style"):
+        if (morph or {}).get(key):
             out[key] = morph[key]
-    if morph.get("eyespot_count") is not None:
-        out["eyespots"] = int(morph["eyespot_count"])
-    lo, hi = morph.get("wingspan_min_mm"), morph.get("wingspan_max_mm")
-    if lo and hi:
-        # The catalogue keeps the published RANGE; the viewer has to draw one
-        # animal, so it takes the mid — the single place that collapse happens,
-        # and it is a rendering decision rather than a data one.
-        mm = (float(lo) + float(hi)) / 2.0
-        out["wingspan_mm"] = mm
-        # Compressed like the bees': true ratio would put a 22 mm azure at a
-        # sixth of a 140 mm Cecropia and lose it entirely. Square root keeps
-        # the order right and everything visible.
-        out["size"] = round(min(1.8, max(0.4, (mm / 55.0) ** 0.5)), 3)
+    span = _recorded_span_mm(morph)
+    if span:
+        out["wingspan_mm"] = span
+        out["size"] = _style(span, 55.0, 0.4, 1.8)
     return out
+
+
+def _recorded_span_mm(morph: dict) -> float:
+    """A lepidopteran's wingspan on record, or 0. The catalogue keeps the
+    published RANGE; the viewer has to draw one animal, so it takes the middle —
+    the single place that collapse happens, and it is a rendering decision
+    rather than a data one."""
+    lo = (morph or {}).get("wingspan_min_mm") or 0
+    hi = (morph or {}).get("wingspan_max_mm") or 0
+    return (float(lo) + float(hi)) / 2.0 if (lo or hi) else 0.0
 
 
 # A bird's look, build and stance: src/bird_body_plan.py (V2.97, F174).
 
 
 def _insect_appearance(row: dict) -> dict:
-    """What an ``other_insect`` IS, from its description (V2.88) — see
-    src/fauna_body_plan.py. Until then this matched words in the common name,
-    and 208 wasps, beetles, bugs and ants whose common name is their binomial
-    were drawn as the fallback hoverfly."""
-    name = row.get("common_name", "")
-    group = fauna_body_plan.insect_group(row.get("scientific_name", ""), name,
+    """What an ``other_insect`` IS, from its description (V2.88), and the body
+    its genus has (V5.30) — see src/fauna_body_plan.py."""
+    sci = row.get("scientific_name", "") or ""
+    group = fauna_body_plan.insect_group(sci, row.get("common_name", ""),
                                          row.get("description", "") or "")
-    return fauna_body_plan.insect_appearance(group, name)
+    return fauna_body_plan.insect_appearance(group, sci)
 
 
 def _mammal_appearance(name: str) -> dict:
@@ -296,9 +235,7 @@ def _flight_for(row: dict, bee_m: dict = None, lep_m: dict = None,
     sci = row.get("scientific_name") or ""
     try:
         if taxon == "lepidoptera":
-            lo = (lep_m or {}).get("wingspan_min_mm") or 0
-            hi = (lep_m or {}).get("wingspan_max_mm") or 0
-            span = (float(lo) + float(hi)) / 2.0 if (lo or hi) else 0
+            span = _recorded_span_mm(lep_m)
             # flight_model has had a skipper wingbeat since V2.45 that nothing
             # could reach, because this only ever passed moth or butterfly.
             f = flight_for("lepidoptera", scientific_name=sci,
@@ -364,18 +301,24 @@ _SIZE_AXIS = {
     "moth": "x",
     "bird": "x",         # wingspan: each build's width IS its span, wings
                          # spread at its birds' proportions (V2.97)
-    "fly": "x",
-    "beetle": "z",
+    "fly": "z",          # a body length too, since a fly has one (V5.30)
+    "wasp": "z", "beetle": "z", "bug": "z", "ant": "z", "grasshopper": "z",
     "bat": "x",
     "mammal": "z",
 }
 
-#: Fallback real sizes, metres, for creatures with no measurement. Deliberately
-#: small and honest rather than "visible": a hoverfly IS 12 mm.
+#: Fallback real sizes, metres, for creatures with neither a measurement nor a
+#: genus's typical length (`app["mm"]`). Deliberately small and honest rather
+#: than "visible": a hoverfly IS 12 mm.
 _SIZE_FALLBACK_M = {
     "bee": 0.011, "butterfly": 0.045, "moth": 0.040, "bird": 0.230,
-    "fly": 0.015, "beetle": 0.008, "bat": 0.250, "mammal": 0.200,
+    "fly": 0.010, "wasp": 0.012, "beetle": 0.008, "bug": 0.006, "ant": 0.005,
+    "grasshopper": 0.022, "bat": 0.250, "mammal": 0.200,
 }
+
+#: How many times life size several small animals together are drawn
+#: (`insect_forms.CROWDS`): the floor below would make a wren of each aphid.
+_CROWD_BOOST = 3.0
 
 
 #: **The visibility floor** (V2.46c), in metres.
@@ -438,6 +381,8 @@ def size_sentence(size: dict) -> str:
     # must say the same words: Python's own rounding takes 12.5 mm to 12.
     measure = (f"{_round_half_up(true_m * 1000)} mm" if true_m < 0.1
                else f"{_round_half_up(true_m * 100)} cm")
+    if size.get("about"):             # its genus's typical length, not its own (V5.30)
+        measure = f"about {measure}"
     if size.get("what"):              # "wingspan": a crane 1.1 m tall is 198 cm
         measure = f"{size['what']} {measure}"
     if boost >= _BOOST_WORTH_SAYING:
@@ -479,7 +424,8 @@ def _drawn_size(m: float) -> float:
 def _size_for(row: dict, app: dict, bee_m: dict = None, lep_m: dict = None,
               bird_m: dict = None) -> dict:
     """``{m, true_m, axis, boost}`` — how big to draw this animal, how big it
-    really is, and along which model axis to measure that.
+    really is, and along which model axis to measure that; ``about`` where that
+    is its genus's typical length and nobody's measurement (V5.30).
 
     ``m`` is the *drawn* size (the visibility floor applied); ``true_m`` is the
     measurement. Both travel, because the viewer needs the first and the label
@@ -493,29 +439,25 @@ def _size_for(row: dict, app: dict, bee_m: dict = None, lep_m: dict = None,
     """
     kind = (app or {}).get("kind") or ""
     taxon = (row.get("taxon") or "").strip().lower()
-    m = None
+    m, about = None, False
     try:
         if taxon == "bee":
             v = (bee_m or {}).get("body_length_mm")
             m = float(v) / 1000.0 if v else None
         elif taxon == "lepidoptera":
-            lo = (lep_m or {}).get("wingspan_min_mm") or 0
-            hi = (lep_m or {}).get("wingspan_max_mm") or 0
-            if lo or hi:
-                m = ((float(lo) + float(hi)) / 2.0) / 1000.0
+            m = _recorded_span_mm(lep_m) / 1000.0
         elif taxon == "bird":
             v = (bird_m or {}).get("wingspan_mm")
             m = float(v) / 1000.0 if v else None
     except (TypeError, ValueError):
         m = None
     if not m or m <= 0:
-        # An insect's GROUP knows more than its model's kind does (V2.88): an
-        # ant drawn on the beetle model is 7 mm, not the beetle's 8, and a
-        # grasshopper 25 mm, not 8 — the number the hover tip prints.
-        m = (fauna_body_plan.typical_size_m((app or {}).get("group"))
-             or _SIZE_FALLBACK_M.get(kind, 0.05))
-    drawn = _drawn_size(m)
-    return {
+        typical = (app or {}).get("mm")
+        about = bool(typical)
+        m = typical / 1000.0 if typical else _SIZE_FALLBACK_M.get(kind, 0.05)
+    crowd = (app or {}).get("form") in insect_forms.CROWDS
+    drawn = m * _CROWD_BOOST if crowd else _drawn_size(m)
+    out = {
         "m": round(drawn, 4),
         "true_m": round(m, 4),
         "axis": _SIZE_AXIS.get(kind, "z"),
@@ -524,6 +466,9 @@ def _size_for(row: dict, app: dict, bee_m: dict = None, lep_m: dict = None,
         # _BOOST_WORTH_SAYING, but the number itself is always here.
         "boost": round(drawn / m, 2) if m > 0 else 1.0,
     }
+    if about:
+        out["about"] = True
+    return out
 
 
 def support_by_taxon(plant_ids: list) -> dict:
@@ -680,13 +625,13 @@ def _perch_height(kind: str, height_m: float, rel: str) -> float:
         # Perched IN the crown: the upper-middle of a tree, and low enough on a
         # herb that the bird is among the stems rather than balanced on the tip.
         return h * (0.72 if h > 1.0 else 0.80)
-    if kind == "beetle":
-        return h * 0.45
+    if kind in ("beetle", "bug", "ant", "grasshopper"):
+        return h * 0.45                              # on a leaf or a stem
     if kind == "mammal":
         return 0.06                                  # on the ground
     # Flower visitors sit AT the bloom, which is the top of the plant — just
     # inside it, never floating over it.
-    if kind in ("bee", "fly"):
+    if kind in ("bee", "fly", "wasp"):
         return min(h * 0.95, h - 0.02)
     # butterfly / moth
     return min(h * 0.93, h - 0.02)
