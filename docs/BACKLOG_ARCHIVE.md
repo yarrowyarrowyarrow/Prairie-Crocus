@@ -463,6 +463,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | What | What became of it |
 |---|---|
 | ~~**How large an insect is drawn in 3D**~~ | ✅ **Shipped in V5.31** (F571), the second of the two ways. *As it stood:* **How large an insect is drawn in 3D.** Each is drawn larger than it is so that it can be seen from a path: a bee about three times, a gall wasp thirteen, and its name says so. Since [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md) they sit on the flowers, so close by a bee is as large as a violet. **Two ways** ([both, side by side](plans/V5.30/how-large.jpg)): leave it, or let each shrink to life size as you come near. Recommended: the second, with the smallest stopping at about a centimetre, for at life size a lady beetle is a red dot from 25 cm away. It would change the line that says how many times larger one is shown |
+| ~~**The server's tests have an hour**~~ | ✅ **Shipped in V5.31**: 90 minutes, after a run of 56 whose machine was slow. Two jobs side by side would also halve the wait, and is not done. *As it stood:* **The server's tests have an hour, and have needed 59 and a half minutes of it** (V5.12; 51 for V5.20's second push, 27 on a quick machine): `timeout-minutes: 60` in `.github/workflows/tests.yml`. Over it the run is cut off and reads as red, with no test at fault. Two jobs side by side, the slow tier in one of them, or 90 minutes; not as the last commit of a push |
 
 ### Shipped in V5.30
 

@@ -33,7 +33,11 @@ jobs:
     # 24.04 ones (libasound2t64), and a silent runner upgrade would break the
     # install step rather than the tests.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # GitHub's machines differ nearly twofold: one module took 445 seconds on one
+    # and 856 on another within three days (test_hand_models_drawn, V5.27 and
+    # V5.31), the whole suite 30 minutes and 56. A run that is cut off reads as
+    # red with no test at fault: the limit is there for one that hangs.
+    timeout-minutes: 90
 
     env:
       # No display on the runner. Offscreen is what CLAUDE.md prescribes, and
