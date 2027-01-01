@@ -1099,6 +1099,10 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-
   - Should see: the beds are darker between the plants than they were in the release before, most of all in the morning and at midday, and the flowers stand out more.
   - Wrong if: a bed is too dark to read, or its plants look dirty or grey.
   - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
+- [ ] **The same → ⚙ → drag the time of day to 07:00 → 👁 Look → *From the house*, so that you look over the front bed towards the sun. Then Evening and 🚶 Walk again, in the back garden, turned to face the sun across a bed.**
+  - Should see: every bed green, the one to the right of the front walk as well, its flowers in their own colours and a pale glint on a leaf here and there.
+  - Wrong if: the plants past about five metres are as pale as straw while the nearest ones are green.
+  - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
 
 ### The Fly door
 

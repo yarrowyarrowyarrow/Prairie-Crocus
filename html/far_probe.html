@@ -10,9 +10,9 @@ iframe{width:400px;height:400px;border:0;display:block}
 // How like the whole plant a made plant's far picture is, by numbers (V4.61):
 // what tools/hand_models/far.py and tests/test_hand_models.py run.
 //
-//   ?job=URL   one JSON {px, plants: [{name, scene (a URL), height, width}],
-//              up: [degrees], round: [degrees], dist: metres, screen: how many
-//              pixels tall the screen is (0: the plant fills the picture),
+//   ?job=URL   one JSON {px, plants: [{name, scene (a URL), height, width,
+//              round: [degrees]}], up: [degrees], dist: metres, screen: how
+//              many pixels tall the screen is (0: the plant fills the picture),
 //              look: whether to leave a picture a plant as <img data-shot>,
 //              opts: settings of HAND_CARD's to try, or null}
 //
@@ -26,6 +26,7 @@ async function until(test, ms) {
   for (let t = 0; t < ms; t += 50) { if (test()) return true; await sleep(50); }
   return false;
 }
+const bright = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const srgb = (v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
 
 function compare(w, plant, job) {
@@ -77,11 +78,11 @@ function compare(w, plant, job) {
     return { cover, sum, rgb: rgb.map((v) => (sum ? v / sum : 0)), black: got[0], thirds: thirds.map(([l, c]) => (c ? l / c : 0)),
              spread: mean ? Math.sqrt(Math.max(0, q / n - mean * mean)) / mean : 0 };
   };
-  const block = Math.max(2, Math.round(px / 40)), turns = job.round.length;
+  const block = Math.max(2, Math.round(px / 40)), turns = plant.round.length;
   for (const up of job.up) {
-    const row = { up: up, whole: 0, far: 0, apart: 0, rgbW: [0, 0, 0], rgbF: [0, 0, 0], sW: 0, sF: 0, tW: [0, 0, 0], tF: [0, 0, 0] };
+    const row = { up: up, whole: 0, far: 0, apart: 0, rgbW: [0, 0, 0], rgbF: [0, 0, 0], sW: 0, sF: 0, tW: [0, 0, 0], tF: [0, 0, 0], by: [] };
     let metres = 0;                                              // a pixel's side, at the plant
-    for (const round of job.round) {
+    for (const round of plant.round) {
       const e = up * Math.PI / 180, a = round * Math.PI / 180, mid = 0.5 * H;
       cam.position.set(job.dist * Math.cos(e) * Math.sin(a), mid + job.dist * Math.sin(e), job.dist * Math.cos(e) * Math.cos(a));
       cam.up.set(0, 1, 0); cam.lookAt(0, mid, 0);
@@ -92,6 +93,7 @@ function compare(w, plant, job) {
       const W = draw(true), F = draw(false);
       row.whole += W.sum; row.far += F.sum; row.sW += W.spread; row.sF += F.spread;
       for (let k = 0; k < 3; k++) { row.rgbW[k] += W.rgb[k]; row.rgbF[k] += F.rgb[k]; row.tW[k] += W.thirds[k]; row.tF[k] += F.thirds[k]; }
+      row.by.push([round, +(bright(F.rgb) / Math.max(1e-6, bright(W.rgb))).toFixed(3)]);
       let off = 0;
       for (let y = 0; y < px; y += block) for (let x = 0; x < px; x += block) {
         let d = 0;
@@ -99,13 +101,13 @@ function compare(w, plant, job) {
         off += Math.abs(d);
       }
       row.apart += off / Math.max(1, W.sum + F.sum);
-      if (job.look && round === job.round[0]) pics.push([up, W, F]);
+      if (job.look && round === plant.round[0]) pics.push([up, W, F]);
     }
     const cm2 = (v) => Math.round(v / turns * metres * metres * 1e4);
     rows.push({ up: up, whole_cm2: cm2(row.whole), far_cm2: cm2(row.far), apart: +(row.apart / turns).toFixed(3),
                 spread_whole: +(row.sW / turns).toFixed(3), spread_far: +(row.sF / turns).toFixed(3),
                 rgb_whole: row.rgbW.map((v) => srgb(v / turns)), rgb_far: row.rgbF.map((v) => srgb(v / turns)),
-                light_whole: row.tW.map((v) => +(v / turns).toFixed(1)), light_far: row.tF.map((v) => +(v / turns).toFixed(1)) });
+                light_whole: row.tW.map((v) => +(v / turns).toFixed(1)), light_far: row.tF.map((v) => +(v / turns).toFixed(1)), by_side: row.by });
   }
   if (pics.length) picture(plant.name, pics, px);
   near.reach = was.reach; near.tris = was.tris; cam.fov = was.fov; cam.aspect = was.aspect; cam.updateProjectionMatrix();

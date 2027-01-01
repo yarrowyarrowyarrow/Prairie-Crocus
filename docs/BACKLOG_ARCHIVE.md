@@ -462,7 +462,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 | What | What became of it |
 |---|---|
-| **F577: a far bed in the evening** | ✅ **Shipped in V5.35.** Past five metres a plant made by hand asked once, at its top, whether the sun reached it, so in low sun a whole bed was bright green down to the soil. It is asked at eight places about each corner of its picture now. With it: its own shade from the sky, and a gleam that is a spread of leaves' and not one mean leaf's. A frame is no dearer |
+| **F577: a far bed in the evening** | ✅ **Shipped in V5.35.** Past five metres a plant made by hand asked once, at its top, whether the sun reached it, so in low sun a whole bed was bright green down to the soil. It is asked at eight places about each corner of its picture now. With it: its own shade from the sky, and a gleam that is a spread of leaves' and not one mean leaf's, of those alone that have the sun and the eye on one side of them. A frame is no dearer |
 
 ### Shipped in V5.34
 

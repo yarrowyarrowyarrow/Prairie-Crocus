@@ -125,6 +125,9 @@ const HAND_CARD = {
   sunlit: { reads: 8, deep: 0.15, off: 0.03 }, // how many places the sun's shadow is looked up at about a corner of the
                             // card, how far before it and behind it (shares of the plant's half width), and how many
                             // metres toward the sun from there, or every leaf would lie in the shade of itself
+  gleam: [0.25, 0.9],       // how much rougher than its own skin a far leaf mirrors the sun, and how rough what is no leaf is:
+                            // three.js spreads the gleam of whatever turns its face within a pixel, a whole leaf's by
+                            // 0.22 from five metres and 0.30 from eight, a petal's and a stem's, 0.5 of their own, by 0.56
   under: 0.25,              // a picture looked at from lower than it was taken shows more of the plant's lit tops than
                             // there are to see: it is darker by so much for each unit between the sines of the two
   keep: 96,                 // megabytes of the graphics card's memory for sheets the standing scene is not drawn with:
@@ -366,7 +369,7 @@ void hdShow( vec4 v, vec4 dx, vec4 dy ) {
   float hdLeft = mix( dot( hdPass( diffuseColor.rgb, 0.8, 1.0 - vHdSky ), vec3( 0.2126, 0.7152, 0.0722 ) ), vHdSky, hdLeaf( diffuseColor.rgb ) );
   hdReach = vHdLow * ( 1.0 - vec2( ${f(C.shade.sun)}, ${f(C.shade.sky)} ) * hdKept ) * vec2( vHdSun * mix( 1.0, hdLeft, ${f(BAKE_ON_SUN)} ), hdLeft );`);
   };
-  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.shade, C.sunlit, C.under]);
+  mat.customProgramCacheKey = () => 'hand-card' + (soft ? '-soft' : '') + JSON.stringify([C.rings, E, C.sharp, C.fade, C.bends, C.dots, C.through, C.room, C.shade, C.sunlit, C.gleam, C.under]);
   return mat;
 }
 
@@ -392,10 +395,10 @@ float hdSunOn( float c, float m ) {
 // `surf`: what its leaves' surface is, matte unless said.
 function handCardLit(shader, surf) {
   const C = HAND_CARD, f = (v) => Number(v).toFixed(4), S = LEAF_SKIN[surf] || LEAF_SKIN.matte;
-  shader.uniforms.uHdSkin = { value: new THREE.Vector4(S.sun[0], S.sun[1], C.sky * S.sky / LEAF_SKIN.matte.sky, Math.pow(S.rough, 4)) };
+  shader.uniforms.uHdSkin = { value: new THREE.Vector4(S.sun[0], S.sun[1], C.sky * S.sky / LEAF_SKIN.matte.sky, Math.pow(Math.min(1, S.rough + C.gleam[0]), 4)) };
   const leafy = 'vec3( ' + LEAF_THROUGH.map((v) => f(v * LEAF_TRANSLUCENCY.herbLeaf)).join(', ') + ' )';
   shader.fragmentShader = `uniform sampler2D uHdFaces;
-uniform vec4 uHdSkin;              // its leaves' gleam in the sun, how tight it is, the sky's light on them, and how rough their skin is (LEAF_SKIN)
+uniform vec4 uHdSkin;              // its leaves' gleam in the sun, how tight it is, the sky's light on them, and how rough they are from here (LEAF_SKIN)
 vec3 hdFacing = vec3( 0.0 );
 vec2 hdReach = vec2( 1.0 );
 // How much of what is in a pixel is leaf, by how green it is, and what comes through it: what
@@ -409,24 +412,29 @@ vec3 hdWhichWay( vec2 p, vec2 dx, vec2 dy ) {
 }${HAND_SUN_ON}` + shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
 // The gleam of a spread of leaves about \`n\` (\`m\`, how long their mean is): what one of them would show at \`h\`, half way
 // from the sun to the eye, \`k\` how tight that is, over all the ways they face. So a far plant in low sun is flecked
-// with light as a whole one is (V5.35), and takes it where the few that face that way are.
-float hdGleam( vec3 n, float m, vec3 h, float k ) {
-  float w = max( 0.02, m * ( 3.0 - m * m ) / max( 1.0 - m * m, 0.02 ) ), L = length( n * w + h * k );
-  return w / ( 1.0 - exp( - 2.0 * w ) ) * exp( L - w - k ) / max( L, 0.01 );
+// with light as a whole one is (V5.35), and takes it where the few that face that way are. Only a leaf with the sun
+// (\`l\`) and the eye (\`v\`) on one side of it has any: with the sun eight degrees up before the eye, one that lies
+// within eight degrees of level. Counted without that, a bed looked at against the evening sun was straw-coloured.
+float hdGleam( vec3 n, float m, vec3 h, float k, vec3 l, vec3 v ) {
+  float w = max( 0.02, m * ( 3.0 - m * m ) / max( 1.0 - m * m, 0.02 ) );
+  vec3 to = n * w + h * k;           // about which way those face that would gleam, and, by its length, how closely
+  float L = max( length( to ), 0.01 ), t = 0.85 / sqrt( L );
+  return w / ( 1.0 - exp( - 2.0 * w ) ) * exp( L - w - k ) / L * max( 0.0, 0.5 * ( tanh( t * dot( to, l ) ) + tanh( t * dot( to, v ) ) ) );
 }
 void RE_Direct_Card( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal,
     const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material,
     inout ReflectedLight reflectedLight ) {
   float c = dot( geometryNormal, directLight.direction ), m = min( 1.0, length( geometryNormal ) ), on = hdSunOn( c, m );
   vec3 h = directLight.direction + geometryViewDir, n = geometryNormal / max( m, 0.001 );
-  float lh = max( 0.05, 0.5 * length( h ) ), leafy = hdLeaf( material.diffuseColor ), a2 = mix( 0.0625, uHdSkin.w, leafy );
+  float lh = max( 0.05, 0.5 * length( h ) ), leafy = hdLeaf( material.diffuseColor ), a2 = mix( ${f(Math.pow(C.gleam[1], 4))}, uHdSkin.w, leafy );
+  vec3 l = directLight.direction, v = geometryViewDir;
   h = normalize( h );
   // The light on them and through them; what their skin mirrors, by the law a whole plant's material goes by, its
   // roughness a leaf's or a petal's; and what goes pale between the sun and the eye (LEAF_SKIN).
   reflectedLight.directDiffuse += directLight.color * hdReach.x
     * ( ( on + hdThrough( material.diffuseColor ) * hdSunOn( - c, m ) ) * BRDF_Lambert( material.diffuseColor )
-      + lh * ( RECIPROCAL_PI / a2 * 0.25 / ( lh * sqrt( lh * lh * ( 1.0 - a2 ) + a2 ) ) * ( 0.04 + 0.96 * exp2( ( - 5.55473 * lh - 6.98316 ) * lh ) ) * hdGleam( n, m, h, 2.0 / a2 )
-        + leafy * uHdSkin.x * hdGleam( n, m, h, uHdSkin.y ) ) );
+      + lh * ( RECIPROCAL_PI / a2 * 0.25 / ( lh * sqrt( lh * lh * ( 1.0 - a2 ) + a2 ) ) * ( 0.04 + 0.96 * exp2( ( - 5.55473 * lh - 6.98316 ) * lh ) ) * hdGleam( n, m, h, 2.0 / a2, l, v )
+        + leafy * uHdSkin.x * hdGleam( n, m, h, uHdSkin.y, l, v ) ) );
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Card`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

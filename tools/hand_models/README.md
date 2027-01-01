@@ -156,10 +156,13 @@ python tools/hand_models/far.py --hour 19 --bed 5 "Monarda fistulosa"         # 
 ```
 
 `--bed N` stands N by N of the plant in each other's shade, and `--hour H` is the
-hour of the day, with the sun's shadows laid as they are in a yard (V5.35). The
-last two numbers are the light of the lowest and of the highest third of what is
-seen. At noon a plant by itself hides what a bed shows in the evening: until
-V5.35 a far bed was lit to the soil.
+hour of the day, with the sun's shadows laid as they are in a yard, and the plant
+looked at against the sun as well (V5.35). `foot` and `top` are the light of the
+lowest and of the highest third of what is seen. At noon a plant by itself hides
+what a bed shows in the evening: until V5.35 a far bed was lit to the soil.
+`worst side` is the light from the side where it is farthest out, of the plant where
+that is most, for a mean over sides hides one: a bed right from beside the sun was
+twice too bright against it.
 
 **`patches.py`** (V5.32) says how many plants a grown patch is, for every kind
 that creeps, runs, seeds itself or is a ground cover: it builds the model, looks

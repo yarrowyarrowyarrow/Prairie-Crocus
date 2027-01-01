@@ -23,14 +23,18 @@ straight overhead and from three sides, and prints for each height of the eye:
 
 and under the table, for all the plants together, ``contrast`` (how much light
 and dark there is within the picture, as a share of the plant's), ``colour``
-(how far apart the mean colours are, in steps of 255), and ``foot`` and ``top``
+(how far apart the mean colours are, in steps of 255), ``foot`` and ``top``
 (the light of the lowest third of what is seen, and of the highest, as shares of
-the plant's).
+the plant's), and ``worst side`` (the light from the side where it is farthest
+out, of the plant where that is most: every number above is a mean over sides).
 
 Unless an hour is said, the plant stands alone at noon and nothing casts a
-shadow on it. ``--hour`` lays the sun's shadow on it, as in a yard, and ``--bed N``
-stands N by N of it as close as they are planted: in low sun such a bed is lit at
-its tops and dark at its feet, which one plant alone at noon says nothing of.
+shadow on it. ``--hour`` lays the sun's shadow on it, as in a yard, and looks at it
+against the sun as well as from the three sides; ``--bed N`` stands N by N of it as
+close as they are planted: in low sun such a bed is lit at its tops and dark at its
+feet, which one plant alone at noon says nothing of. (V5.35 was first measured from
+two sides, neither of them against the sun. Against it a far bed was twice as bright
+as a whole one and the colour of straw.)
 
 The plant is drawn as large as a screen 1,080 pixels tall shows it from eight
 metres, where a thin blade is a share of a pixel, as it is for whoever looks;
@@ -78,7 +82,8 @@ def measure(names: list, months: dict | None = None, root: str = "", look: str =
     under "faults" whatever the page complained of. ``root``: another
     checkout's html/. ``look``: a folder for a picture a plant. ``opts``:
     settings of HAND_CARD's to try. ``screen``: 0 to fill the picture. ``hour``:
-    0 for noon with no shadows. ``bed``: so many by so many of the plant."""
+    0 for noon with no shadows. ``bed``: so many by so many of the plant.
+    ``around`` may say "sun": the side from which the sun stands behind it."""
     import model_references as mr
     import render_yard as ry
     import shoot
@@ -95,16 +100,18 @@ def measure(names: list, months: dict | None = None, root: str = "", look: str =
             scene["plants"], wide = stand(subject, bed)
         if hour:                                                 # (the sun's shadow is laid over what the scene is about)
             scene["focus"] = {"min_x": -wide - 1, "max_x": wide + 1, "min_y": -wide - 1, "max_y": wide + 1}
+        against = -float((scene.get("sun") or {}).get("azimuth_deg") or 0.0) % 360
         slug = f"{mr.slug(sci)}_m{month}"
         routes[f"/__yard/{slug}.json"] = scene
         by[slug] = sci
         plants.append({"name": slug, "scene": f"/__yard/{slug}.json",
-                       "height": float(subject.get("height_m") or 0.3), "width": wide})
+                       "height": float(subject.get("height_m") or 0.3), "width": wide,
+                       "round": [against if side == "sun" else side for side in around]})
     # Two browsers at once: a plant is a hundred pictures drawn in software.
     halves = [half for half in (plants[::2], plants[1::2]) if half]
     for i, half in enumerate(halves):
-        routes[f"/__yard/far{i}.json"] = {"px": PX, "plants": half, "up": up, "round": around, "dist": dist,
-                                          "screen": screen, "look": bool(look), "opts": opts}
+        routes[f"/__yard/far{i}.json"] = {"px": PX, "plants": half, "up": up, "dist": dist, "screen": screen,
+                                          "look": bool(look), "opts": opts}
     server = ry.Server(routes, viewer_root=root) if root else ry.Server(routes)
     try:
         with ThreadPoolExecutor(len(halves)) as pool:
@@ -142,6 +149,11 @@ def _bright(colour) -> float:
     return sum(k * (v / 255) ** 2.2 for k, v in zip((.2126, .7152, .0722), colour))
 
 
+def _off(ratio: float) -> float:
+    """How far a ratio is from 1, twice as bright as far as half."""
+    return abs(math.log(max(1e-3, ratio)))
+
+
 def verdict(row: dict) -> dict:
     """What one elevation's row says of the far picture beside the whole plant."""
     return {"cover": row["far_cm2"] / max(1, row["whole_cm2"]), "apart": row["apart"],
@@ -149,6 +161,7 @@ def verdict(row: dict) -> dict:
             "contrast": row["spread_far"] / max(0.01, row["spread_whole"]),
             "foot": row["light_far"][0] / max(1e-3, row["light_whole"][0]),
             "top": row["light_far"][2] / max(1e-3, row["light_whole"][2]),
+            "worst side": max((light for _, light in row["by_side"]), key=_off),
             "colour": math.dist(row["rgb_whole"], row["rgb_far"])}
 
 
@@ -159,12 +172,16 @@ def table(got: dict, up: tuple = UP) -> str:
     for sci in names:
         lines.append(f"{sci[:28]:28}{got[sci]['side']:>5} " + "".join(
             f"  {v['cover']:4.2f} {v['apart']:4.2f} {v['light']:4.2f}" for v in said[sci]))
-    for what in ("cover", "apart", "light", "contrast", "colour", "foot", "top") if names else ():
+    for what in ("cover", "apart", "light", "contrast", "colour", "foot", "top", "worst side") if names else ():
         cells = []
         for i in range(len(up)):
             values = [max(1e-3, said[sci][i][what]) for sci in names]
-            ratio = what not in ("apart", "colour")
-            cells.append(math.exp(sum(map(math.log, values)) / len(values)) if ratio else sum(values) / len(values))
+            if what == "worst side":
+                cells.append(max(values, key=_off))
+            elif what in ("apart", "colour"):
+                cells.append(sum(values) / len(values))
+            else:
+                cells.append(math.exp(sum(map(math.log, values)) / len(values)))
         lines.append(f"{'all together: ' + what:34}" + "".join(f"{c:16.2f}" for c in cells))
     return "\n".join(lines)
 
@@ -179,7 +196,8 @@ def main(argv=None) -> int:
     ap.add_argument("--root", default="", help="another checkout's html/: a release's own viewer")
     ap.add_argument("--screen", type=int, default=SCREEN, help="how many pixels tall the screen is; 0 to fill the picture")
     ap.add_argument("--dist", type=float, default=DIST, help="metres off")
-    ap.add_argument("--hour", type=int, default=0, help="an hour of the day, with the sun's shadow laid as in a yard")
+    ap.add_argument("--hour", type=int, default=0, help="an hour of the day, with the sun's shadow laid as in a yard, "
+                                                        "and looked at against the sun too")
     ap.add_argument("--bed", type=int, default=1, metavar="N", help="N by N of the plant, as close as they are planted")
     ap.add_argument("--set", default="", help="settings of HAND_CARD's to try, as JSON")
     ap.add_argument("--json", default="", help="write the numbers here too")
@@ -190,7 +208,7 @@ def main(argv=None) -> int:
         ap.error("name a plant, or --all")
     got = measure(names, {n: args.month for n in names} if args.month else None, args.root, args.look,
                   json.loads(args.set) if args.set else None, 0 if args.look else args.screen, args.dist,
-                  hour=args.hour, bed=args.bed)
+                  around=ROUND + (("sun",) if args.hour else ()), hour=args.hour, bed=args.bed)
     print(table(got))
     for fault in got["faults"]:
         print("FAULT", fault)

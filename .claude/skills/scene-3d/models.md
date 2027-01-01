@@ -149,7 +149,8 @@ by where the eye is:**
   A plant up to 65 cm tall is looked down on by whoever stands beside it, so its pictures from above are as large
   as those from the side (`HAND_CARD.low`, V5.32); a taller one's are half as large. Whether the sun reaches it is
   asked at eight places about each corner of each row (V5.35, F577): asked once, at its top, a far bed was lit to
-  the soil in the evening, and asked for each pixel it takes its own plant's shadow as streaks.
+  the soil in the evening, and asked for each pixel it takes its own plant's shadow as streaks. Look at a change of
+  its light against a low sun as well: measured from beside it alone, V5.35's first far beds were straw from there.
   `tools/hand_models/far.py` measures a far picture beside the whole plant;
 - **as a patch of itself, where it spreads** (V5.32, F572, `15ie-patch.js`): a plant that creeps, runs or seeds
   itself, or is a ground cover, fills its own circle with shoots as its summers go by (`patch`, `src/scene3d.py`).
