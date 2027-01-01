@@ -40,6 +40,12 @@ const VINE_PROUD = 0.14, VINE_PROUD_M = 0.06;
 // branching stems wrap the side it is on (V3.67c: the pair read as one mound
 // of vine). An estimate.
 const VINE_SOFT_ARC = 0.8;
+// How far up a shoot holds itself before it must have something to wind on
+// (V5.33, F575; src/vine_habit.py LIFT_M, held equal by tests/test_vine_habit.py).
+// Where the host's leaves are higher over its root than that, a stem goes to the
+// host's own wood and up it. Until then two in three rose to them through the open
+// air, up to a metre and a half of leafy stem that nothing held.
+const VINE_LIFT_M = 0.5;
 const _VUP = new THREE.Vector3(0, 1, 0);
 
 function vinesReset() { VINE_HOSTS = new Map(); VINE_ANCHORS = new Map(); }
@@ -185,10 +191,21 @@ function vineLean(p, tall, x, y, all, terrain) {
   return Math.abs(over) <= VINE_LEAN * tall ? [ux * over, uz * over] : null;
 }
 
+// Where the host's own wood stands nearest to the bearing `a`, at its foot: [bearing,
+// radius], or null. A shrub's few stems leave most bearings empty down there.
+function _hostFoot(H, a) {
+  for (let k = 0; k <= _VP_A; k++) {
+    const b = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2 * Math.PI / _VP_A, r = _hostRadius(H, b, H.gy + 0.05);
+    if (r > 0.01) return [b, r];
+  }
+  return null;
+}
+
 // Climbing. Two stems in three rise from the root to where the crown reaches out
-// to meet the vine (within the vine's own spread of its root) and lean into it;
-// the third runs in low, along the ground to where the host rises from it — its
-// stems, its trunk — and climbs from there. Each wanders up the surface on the
+// to meet the vine (within the vine's own spread of its root, and no higher than a
+// shoot holds itself: VINE_LIFT_M) and lean into it; the third, and whichever finds
+// no leaves there, runs in low, along the ground to where the host rises from it —
+// its stems, its trunk — and climbs from there. Each wanders up the surface on the
 // vine's side to its own height, below the reach Python gave the vine.
 // `lay`: how a twining vine's stems lie on it (22j-twining.js TWINE.lay); without
 // it, as VINE_PROUD says. `paths.area` is how much of the host they are laid over.
@@ -205,12 +222,14 @@ function _climbPaths(p, d, H, gy, rng, lay) {
   const half = Math.max(0.4, Math.min(soft ? VINE_SOFT_ARC : 1.5, (spread + 0.3) / R));
   const dv = Math.hypot(vx - H.x, vz - H.z);        // the root, off the host's axis
   const top = H.gy + d.height_m;
+  // A plant's height is to the tips of its leaves, and a leafy shoot stands up to three leaves' length over the stem it is on.
+  const high = top - Math.min(0.25, 0.25 * d.height_m, 0.025 * (p.leaf_size_cm || 6));
   const n = qn(Math.max(3, Math.min(9, Math.round(3 + d.height_m * 0.9))));
   const paths = [];
   let far = 0, many = 0;
   for (let i = 0; i < n; i++) {
     const off = half * ((i + 0.5) / n * 2 - 1) + (rng() - 0.5) * half / n;
-    const end = H.gy + (top - H.gy) * (0.72 + 0.28 * rng());
+    const end = Math.min(high, H.gy + (top - H.gy) * (0.72 + 0.28 * rng()));
     const amp = 0.10 + 0.16 * rng(), freq = 1.1 + rng(), ph = rng() * 6.28;
     const a0 = phi0 + off;
     const pts = [], nrm = [], gnd = [];
@@ -221,12 +240,12 @@ function _climbPaths(p, d, H, gy, rng, lay) {
     };
     let yJoin = null, rJoin = 0;
     if (i % 3 !== 2) {
-      for (let y = H.gy + 0.1; y <= H.gy + (end - H.gy) * 0.8; y += 0.05) {
+      for (let y = H.gy + 0.1, most = Math.min(H.gy + (end - H.gy) * 0.8, gy + VINE_LIFT_M); y <= most; y += 0.05) {
         const r = _hostRadius(H, a0, y);
         if (r >= Math.max(0.1, dv - spread)) { yJoin = y; rJoin = r; break; }
       }
     }
-    let y, prev;
+    let y, prev, foot = null;
     if (yJoin != null) {                 // up from the root, leaning in near the top
       const jx = H.x + Math.cos(a0) * (rJoin * (1 + proud) + proudM);
       const jz = H.z + Math.sin(a0) * (rJoin * (1 + proud) + proudM);
@@ -242,13 +261,9 @@ function _climbPaths(p, d, H, gy, rng, lay) {
       y = yJoin; prev = rJoin;
     } else {                             // along the ground, then up the host
       y = H.gy + 0.05;
-      let r = _hostRadius(H, a0, y);
-      for (let g = 0; r <= 0.01 && y < end && g < 80; g++) {
-        y += 0.05;
-        r = _hostRadius(H, a0, y);
-      }
-      if (r <= 0.01) continue;
-      const bx = H.x + Math.cos(a0) * r, bz = H.z + Math.sin(a0) * r;
+      foot = _hostFoot(H, a0);
+      if (!foot) continue;
+      const r = foot[1], bx = H.x + Math.cos(foot[0]) * r, bz = H.z + Math.sin(foot[0]) * r;
       const run = Math.hypot(bx - vx, bz - vz), px = -(bz - vz) / (run || 1);
       const pz = (bx - vx) / (run || 1);
       for (let k = 0, steps = Math.max(1, Math.ceil(run / 0.25)); k < steps; k++) {
@@ -259,9 +274,10 @@ function _climbPaths(p, d, H, gy, rng, lay) {
       prev = r;
     }
     const dy = lay ? Math.max(0.05, Math.min(0.1, (end - y) / 40)) : Math.max(0.06, Math.min(0.22, (end - y) / 24));
-    const surf = [];                   // where it is ON the host, for its side shoots
+    const surf = [], from = y;         // where it is ON the host, for its side shoots
     for (; y <= end; y += dy) {
-      const a = a0 + amp * Math.sin(y * freq + ph);
+      // (from the wood it took hold of round to its own side of the crown, over its first metre up)
+      const a = a0 + amp * Math.sin(y * freq + ph) + (foot ? (foot[0] - a0) * Math.max(0, 1 - (y - from)) : 0);
       let rr = _hostRadius(H, a, y);
       if (rr <= 0.01) {
         if (y > H.gy + (end - H.gy) * 0.6) break;   // over the top of it
@@ -281,7 +297,7 @@ function _climbPaths(p, d, H, gy, rng, lay) {
       far += rr; many++;
     }
     if (pts.length >= 3) paths.push({ pts, nrm, gnd });
-    if (!soft) _sideShoots(H, surf, rng, paths, lay);
+    if (!soft) _sideShoots(H, surf, rng, paths, lay, high);
   }
   paths.area = 2 * half * (many ? far / many : R) * Math.max(0.1, top - H.gy);
   return paths;
@@ -290,8 +306,9 @@ function _climbPaths(p, d, H, gy, rng, lay) {
 // A climbing stem branches: every few samples up it a lateral shoot runs off
 // across the host's surface, alternately left and right and a little upwards,
 // which is what turns seven strands into a vine COVERING the side of a shrub.
-// A twining vine's arch: out from the host, and over at the end.
-function _sideShoots(H, surf, rng, paths, lay) {
+// A twining vine's arch: out from the host, and over at the end; the others' go no
+// higher than `high` (V5.33: up to 20 cm over the plant's own height, by chance).
+function _sideShoots(H, surf, rng, paths, lay, high) {
   let turn = 0;
   for (let k = 3; k < surf.length - 1; k += (lay ? lay.every : 2) + Math.floor(rng() * 2)) {
     const s0 = surf[k], dir = (lay ? turn++ : k) % 2 ? 1 : -1;
@@ -300,7 +317,7 @@ function _sideShoots(H, surf, rng, paths, lay) {
     let r = s0.r;
     for (let m = 0; m <= 5; m++) {
       const t = m / 5, a = s0.a + dir * t * len / Math.max(0.25, r);
-      const y = s0.y + len * (lay ? 0.75 * t - 0.6 * t * t : 0.35 * t);
+      const y = lay ? s0.y + len * (0.75 * t - 0.6 * t * t) : Math.min(high, s0.y + len * 0.35 * t);
       const rr = _hostRadius(H, a, y);
       if (rr > 0.01) r = r + Math.max(-0.15, Math.min(0.15, rr - r));
       const out = lay ? r * (1 + lay.proud) + lay.out + 0.3 * len * Math.sin(1.5708 * t) : r * (1 + VINE_PROUD) + VINE_PROUD_M;

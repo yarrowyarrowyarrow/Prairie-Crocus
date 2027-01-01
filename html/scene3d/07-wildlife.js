@@ -386,6 +386,7 @@ function rebuildWildlife() {
       speed: (0.7 + ((spec.seed || 0) % 50) / 45),   // m/s scale per animal
       wanderPh: ((spec.seed || 0) % 628) / 100,
       form: (app && app.form) || '',                 // an insect's body (21c-insectforms.js), which says how it feeds
+      afloat: !(spec.stops || []).some(Boolean),     // a walker whose stops are no plants is a duck on its pond (src/bird_body_plan.py)
     });
     // Real wingbeat physics for this species (V2.45, 18-flight.js). Guarded
     // with `typeof` because that chunk loads after this one; without it the
@@ -511,6 +512,32 @@ function _labelNow(c) {
   c.label.material.opacity = Math.max(0.25, Math.min(0.95, (13 - d) / 6));
 }
 
+// How much of its rise and fall a bird shows, `flown` metres from the perch it left and with `toGo` to the next: none at either
+// end, all of it between. It was at the top of a beat as it left and let go of it as it landed, a metre in one frame (V5.33).
+function boundRoom(flown, toGo) {
+  const x = Math.max(0, Math.min(1, flown / 1.5, (toGo - 0.25) / 1.5));      // (0.25: where it has arrived)
+  return x * x * (3 - 2 * x);
+}
+// How high the ground is there, and the snow on it. An animal and its shadow ask as they go: on a lot that slopes it is not
+// what it was where the animal was first put, which is what birds, bats and mice went by until V5.33.
+const _goesGround = (x, z) => terrainHeightAt(x, -z, lastTerrain) + (typeof snowTopAt === 'function' ? snowTopAt(x, -z) : 0);
+// Where the feet of one that walks are: on the ground under it, and up on to a raised bed, or down from one, in a hop. It
+// begins that a moment before the edge, and stands there until it is up, if the bed is right before it as it sets off. Until
+// V5.33 it went straight from the height of one plant to that of the next, through whatever ground there was between them.
+function _footing(c, to, pace, dt) {
+  const p = c.obj.position, x = to.x - p.x, z = to.z - p.z, far = Math.hypot(x, z) || 1, here = _goesGround(p.x, p.z), ahead = 0.1 + 0.25 * pace;
+  let edge = here, next = here;
+  if (c.dwell <= 0) for (let m = 0.03; m <= ahead; m += Math.max(0.03, ahead / 8)) {
+    const k = Math.min(1, m / far);
+    next = Math.max(next, _goesGround(p.x + x * k, p.z + z * k));
+    if (m <= 0.07) edge = next;
+  }
+  const up = next > here + 0.15 ? next : here;
+  c.foot = c.foot === undefined ? up : c.foot + Math.max(-4 * dt, Math.min(4 * dt, up - c.foot));
+  c.waits = edge > c.foot + 0.1;
+  return c.foot;
+}
+
 function animateWildlife(tRaw) {
   // Advance the clock BEFORE the visibility check, not after. Anything drawn
   // outside `wildlifeGroup` that reads the same clock (V2.12's spotlight
@@ -533,13 +560,14 @@ function animateWildlife(tRaw) {
     if (!tgt) { c.ri = (c.ri + 1) % c.route.length; continue; }
     if (c.dwell > 0) {
       c.dwell -= dt;                              // resting at / on a plant
-      if (c.dwell <= 0 && !single) c.ri = (c.ri + 1) % c.route.length;
+      c.pos.y += (stop.y - c.pos.y) * Math.min(1, dt * 4);
+      if (c.dwell <= 0) { if (single) c.dwell = mv.dwell; else c.ri = (c.ri + 1) % c.route.length; }      // (who has one perch has nowhere to fly: V5.33)
     } else {
       _WV.subVectors(tgt, c.pos); _WV.y = 0;
       const flat = _WV.length();
       if (flat < 0.25 && tgt === stop) {          // arrived → dwell
         if (c.anim === 'soar') c.ri = (c.ri + 1) % c.route.length;
-        else c.dwell = mv.dwell * (0.6 + (c.seed % 40) / 50);
+        else { c.dwell = mv.dwell * (0.6 + (c.seed % 40) / 50); c.flown = 0; }
       } else if (c.anim === 'perch' || c.anim === 'soar') {
         // Birds fly between perches: a direct flight, then a long sit.
         //
@@ -556,8 +584,9 @@ function animateWildlife(tRaw) {
         // metres wide and a creature that is gone before you can look at it
         // teaches nothing (P5). This is a deliberate legibility choice, not a
         // claim about airspeed — unlike the wingbeat, which stays exact.
+        const step = Math.min(flat, mv.spd * c.speed * dt);
         _WV.multiplyScalar(1 / (flat || 1));
-        c.pos.addScaledVector(_WV, Math.min(flat, mv.spd * c.speed * dt));
+        c.pos.addScaledVector(_WV, step); c.flown = (c.flown || 0) + step;
         c.pos.y += (tgt.y - c.pos.y) * Math.min(1, dt * 2.2);
         c._vh = mv.spd * c.speed;        // what _birdAttitude pitches against
         // Not through the house (V2.46). Resolved on the PATH, not on the drawn
@@ -572,7 +601,7 @@ function animateWildlife(tRaw) {
         o.rotation.y = critterHeading(tgt.x - c.pos.x, tgt.z - c.pos.z);
       } else {
         _WV.multiplyScalar(1 / (flat || 1));
-        c.pos.addScaledVector(_WV, Math.min(flat, mv.spd * c.speed * dt));
+        c.pos.addScaledVector(_WV, c.waits ? 0 : Math.min(flat, mv.spd * c.speed * dt));
         // Climb or descend toward the waypoint's own height. Without this a
         // flier keeps the altitude it SPAWNED at for the whole cruise (the
         // horizontal step above deliberately zeroes _WV.y).
@@ -589,14 +618,14 @@ function animateWildlife(tRaw) {
       const wob = single ? 0.18 : 0.0;            // lone fliers wander in place
       o.position.x = c.pos.x + Math.sin(t * 0.0016 + ph) * wob;
       o.position.z = c.pos.z + Math.cos(t * 0.0019 + ph) * wob;
-      o.position.y = (c.dwell > 0 || single ? tgt.y : o.position.y) + Math.sin(t * 0.005 + ph) * mv.bob;
+      o.position.y = c.pos.y + Math.sin(t * 0.005 + ph) * mv.bob;
       // The bout envelope: full amplitude through the burst, and through the
       // glide the wings go STILL in a shallow V (V2.46 — they used to keep
       // trembling at 22%).
       flapWings(o, t, typeof beatGain === 'function' ? beatGain(c, t) : 1, ph, true);
       // ...and the body answers to it: it sinks between bursts.
       if (typeof boundOffset === 'function') o.position.y += boundOffset(c, t);
-      if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
+      if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'perch' || c.anim === 'soar') {
       const flying = c.anim === 'soar' || c.dwell <= 0;
       _wingState(o, flying);
@@ -606,7 +635,7 @@ function animateWildlife(tRaw) {
       // at its destination's height for the whole crossing, whatever its own
       // path was doing. The idle bob belongs to a perched bird; in the air the
       // bound offset below is the vertical motion.
-      o.position.y = flying ? c.pos.y : tgt.y + Math.sin(t * 0.003 + ph) * mv.bob;
+      o.position.y = c.pos.y + (flying ? 0 : Math.sin(t * 0.003 + ph) * mv.bob);
       if (!flying) o.rotation.y = ph + Math.sin(t * 0.0009 + ph) * 0.4;   // look around
       // Wings BEAT in flight and fold on the perch. This branch never called
       // flapWings at all, so every bird in the app sat with its wings locked in
@@ -625,19 +654,19 @@ function animateWildlife(tRaw) {
       // else in this function made the body answer to the wings at all, which
       // is why a chickadee crossed the yard like a cable car.
       if (flying && typeof boundOffset === 'function') {
-        o.position.y += boundOffset(c, t);
+        o.position.y += boundOffset(c, t) * (c.anim === 'soar' ? 1 : boundRoom(c.flown || 0, Math.hypot(stop.x - c.pos.x, stop.z - c.pos.z)));
       }
       _birdAttitude(c, o, flying, dt);
-      if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
+      if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'walk') {
-      o.position.y = c.pos.y;          // the waypoint's own height: 0, or afloat
+      o.position.y = c.afloat ? c.pos.y : _footing(c, tgt, mv.spd * c.speed, dt);      // on the water of its pond, or on the ground it walks over
       o.rotation.x = 0;
       _wingState(o, false);
-      if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
+      if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'ground') {
       const hop = c.dwell > 0 ? 0 : Math.abs(Math.sin(t * 0.02 + ph)) * 0.06;
-      o.position.y = c.anchor.y + 0.02 + hop;
-      if (c.shadow) c.shadow.position.set(o.position.x, c.anchor.y + 0.02, o.position.z);
+      o.position.y = _footing(c, tgt, mv.spd * c.speed, dt) + 0.02 + hop;
+      if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     }
     // It turns round, and does not snap (V5.30): at the corner of a house, as it comes down, as it is off again.
     if (c.yaw !== undefined) { const d = o.rotation.y - c.yaw; o.rotation.y = c.yaw + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 7 * dt); }

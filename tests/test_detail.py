@@ -252,9 +252,11 @@ class TheWindowsSide(unittest.TestCase):
 
     def test_the_ladder_asks_too(self):
         """28-adapt.js lowers it to keep moving: a rebuild inside a frame would
-        be the longest stop of all."""
+        be the longest stop of all. And it says that it is itself who asks: what
+        somebody chooses in spite of it is kept to (V5.33)."""
         code = _js("28-adapt.js")
-        self.assertTrue(re.search(r"window\.permaOfferQuality \|\| window\.permaSetQuality\)\(q\)", code))
+        self.assertTrue(re.search(r"window\.permaOfferQuality \|\| window\.permaSetQuality\)\(q, true\)", code))
+        self.assertIn("if (stands && !itself", _js("28l-detail.js"))
 
 
 if __name__ == "__main__":

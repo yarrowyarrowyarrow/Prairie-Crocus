@@ -72,6 +72,33 @@ class TheTrail(unittest.TestCase):
         self.assertAlmostEqual(head, most)
         self.assertEqual(alone, 0)
 
+    def test_what_is_not_drawn_came_from_nowhere(self):
+        """An insect waits, unseen, until it has been given a flower. Its trail began where it
+        waited: for the first seconds a straight pale line lay over every yard that had just
+        opened, up to two metres of it (V5.33, F576)."""
+        out = _run("""
+          class Geometry { constructor() { this.attributes = {}; } setAttribute(k, v) { this.attributes[k] = v; } setDrawRange(a, n) { this.n = n; } dispose() {} }
+          THREE.BufferGeometry = Geometry;
+          THREE.BufferAttribute = class { setXYZ() {} setXYZW() {} };
+          THREE.LineBasicMaterial = class { dispose() {} };
+          THREE.Line = class { constructor(g, m) { this.geometry = g; this.material = m; } };
+          THREE.Group = class { add() {} remove() {} };
+          const at = {x: 0, y: 1, z: 0}, obj = {visible: false, getWorldPosition: (v) => v.copy(at)};
+          globalThis.scene = {add() {}}; globalThis.wildlifeGroup = {visible: true}; globalThis.wildlifeCritters = [{obj}];
+          const seen = [];
+          for (let t = 0; t < 400; t += 100) { at.x += 0.01; stepTrails(t); }
+          seen.push(_trails.get(obj).pts.length, _trails.get(obj).line.geometry.n);
+          obj.visible = true; at.x = 2;                       // its first flower, two metres from there
+          for (let t = 400; t < 800; t += 100) { at.x += 0.01; stepTrails(t); }
+          seen.push(_trails.get(obj).pts.length, Math.min(..._trails.get(obj).pts.map((p) => p.x)));
+          obj.visible = false; stepTrails(900);
+          seen.push(_trails.get(obj).line.geometry.n);
+          console.log(JSON.stringify(seen));
+        """)
+        self.assertEqual(out[:3], [0, 0, 4])
+        self.assertGreaterEqual(out[3], 2)
+        self.assertEqual(out[4], 0)
+
 
 @skip_without_node
 class TheRoundOnTheCard(unittest.TestCase):

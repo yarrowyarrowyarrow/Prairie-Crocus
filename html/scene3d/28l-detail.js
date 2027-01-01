@@ -46,14 +46,16 @@ function stepDetails() {
 }
 
 (function () {
-  // The app's window, and the ladder of 28-adapt.js: the yard in another Detail, as soon as it can be.
-  window.permaOfferQuality = function (level) {
+  // The app's window, and the ladder of 28-adapt.js, which says `itself`: the yard in another Detail, as soon as it can be.
+  window.permaOfferQuality = function (level, itself) {
     const q = Math.max(0, Math.min(2, level | 0));
     if (q === DETAIL.wanted) return;
     if (!DETAIL.wanted) _qkCameras = false;          // (Stylised photographs nothing: 28ga-links.js)
+    const was = DETAIL.wanted, stands = designGroup && lastSceneObj;
     DETAIL.wanted = q;
+    if (stands && !itself && typeof detailChosen === 'function') detailChosen(q, was);      // somebody's choice, and what goes with it (28-adapt.js)
     if (_qkOffer) _qkOffer.plan = null;              // what waits is made of other things
-    if (!designGroup || !lastSceneObj) { DETAIL.now = q; return; }                       // there is nothing to go on showing
+    if (!stands) { DETAIL.now = q; return; }         // there is nothing to go on showing
     aheadForget();                                   // and the months next to it are wanted in this one now
     if (_stNow && _stNow.quiet) standDrop(_stNow);
     const last = _qkOffer || _qkMaking || { sc: lastSceneObj }, same = (a, b) => a.plants === b.plants;                 // (the same list: 28j-named.js)

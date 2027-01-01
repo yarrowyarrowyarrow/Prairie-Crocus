@@ -13,11 +13,24 @@ iframe{width:900px;height:600px;border:0;display:block}</style>
 //   resolution, detail) with what each changed, and that a fast count takes
 //   none; the title messages Python listens for; and (V4.44) that a card's
 //   photograph which cannot be had leaves the line over the picture alone;
+//   then (V5.33), with a yard standing, a finer Detail chosen in spite of the
+//   line, as the window's list chooses it, and a plainer one after that;
 // * without WebGL (Chromium run with --disable-webgl): the error screen's
 //   buttons, and the title a click on the first one sets; and (V4.44) that a
 //   photograph which cannot be had takes away what its data-gone says, the
 //   page's listener doing what an inline onerror did before its policy.
 const out = {};
+const YARD = {
+  version: 1, year: 5, month: 7, is_night: false, origin: { lat: 53.52, lng: -113.53 },
+  bounds: { min_x: -25, min_y: -25, max_x: 25, max_y: 25 }, focus: { min_x: -6, min_y: -6, max_x: 6, max_y: 6 },
+  views: {}, boundary: [[-6, -6], [6, -6], [6, 6], [-6, 6]], sun: { azimuth_deg: 200, altitude_deg: 48 },
+  buildings: [], structures: [], lines: [], ground: 'quiet_lawn', terrain: null,
+  surfaces: [{ kind: 'lawn', base: true, ring: [[-6, -6], [6, -6], [6, 6], [-6, 6]] }],
+  plants: [{ plant_id: 1, common_name: 'plant 1', x: 0, y: 0, height_m: 0.8, canopy_m: 1, mature_height_m: 0.8, plant_type: 'forb',
+             genus: 'echinacea', foliage_type: 'herbaceous', scale_factor: 1, spread_factor: 1, spread_rate: 0, growth_curve: 'steady',
+             color: '#5a8f4e', flower_color: '#c060a0', flower_form: 'daisy', bloom_start: 6, bloom_end: 8, fruit_color: '',
+             fruit_start: 0, fruit_end: 0, opacity: 1, health: 1, health_state: 'healthy' }],
+};
 function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 async function run() {
   const q = new URLSearchParams(location.search).get('q') || 'graphics=auto&os=win';
@@ -101,6 +114,14 @@ async function run() {
     await wait(100);
     out.photo = { gone: !fig.isConnected,
                   hud_kept: d.getElementById('hud').textContent === hudBefore };
+    // A finer Detail chosen in spite of the line, and then a plainer one.
+    const note = () => { const n = d.getElementById('gfx-note'); return n.style.display === 'none' ? '' : n.textContent; };
+    const all = () => { const a = w.permaAdapt(); return { ratio: a.ratio, soft: a.soft, map: a.map, near: w.eval('GROUND_U.uGdNear.value'),
+                        taken: a.taken, wanted: w.eval('DETAIL.wanted'), note: note() }; };
+    const choose = (q) => { w.permaOfferQuality(q); const at = all(); return Object.assign(at, { next: w.permaAdaptStep(5) }); };
+    w.permaSetScene(YARD);
+    out.choice = { ladder: all(), finer: choose(2), plainer: choose(1) };
+    w.eval('renderer.setAnimationLoop(null)');          // or that yard is drawn for the rest of the page's 45 seconds
   }
   document.title = 'MEASURED ' + JSON.stringify(out);
 }

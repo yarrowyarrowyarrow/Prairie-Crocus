@@ -410,7 +410,6 @@ IDs are given when a row is taken up.*
 | **Where the snow will lie, in words**, as the Wind page says the wind since F504 (V5.13): which bed is under a drift till April and which is blown bare. Between close houses *Live wind shadow* and *Snow catch* are nearly one colour each and look alike | S | Low | P5 |
 | **A downspout says where its water goes when you ask the downspout**: its tip and its right-click menu say nothing of it; the answer is under Placement › Yard › Downspout. And the side a rain garden spills over cannot be chosen, though the panel advises it | S | Low | P5 |
 | **What a staged garden takes with it**: a box drawn round a bed for *Planted over the years* takes the lawn and the deck it touches into that year too, and "What is built" counts the lawns | S | Low | P4 |
-| **Small things in the 3D**: the note for a slow computer stays after Lifelike has been chosen in spite of it; W held in Fly goes on past the garden; drawn slowly, a bee's trail is a straight pale line from plant to plant; a climber with nothing to climb (a Twining Honeysuckle put in a bed by a plan) stands 2.5 m up in the air by itself, where a real one sprawls | S | Low | P5 |
 | **The planting zones stay as they were read** when something is built or moved after; the Yard list opens on a new design where the last one left it | S | Low | P5 |
 
 ## Set aside for now

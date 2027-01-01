@@ -246,6 +246,19 @@ class TheCameraMoves(unittest.TestCase):
         self.assertEqual(b["beacons"], 3)
         self.assertEqual(b["marks"], {"markers": 3})
 
+    def test_w_held_in_a_flight_goes_back_over_the_garden(self):
+        """F574 (V5.33): it went on past it, twenty-five metres out over the neighbours' roofs."""
+        for way, got in zip(("north-east", "east", "south", "west"), self.m["home"]):
+            with self.subTest(way):
+                self.assertLess(got["out"], 10)
+                self.assertGreater(got["over"], 0.4)
+                self.assertGreater(got["leans"], 0.2, "it leans into the turn")
+                self.assertTrue(got["says"])
+
+    def test_who_hovers_out_there_or_turns_the_view_is_left_to_it(self):
+        self.assertLess(self.m["home_left"]["turned"], 0.02)
+        self.assertGreater(self.m["home_left"]["out"], 5)
+
     def test_the_ground_and_the_street_fade_and_their_shader_compiles(self):
         g = self.m["ground"]
         self.assertEqual(g["meshes"], 3, f"ground, road and sidewalk, not {g['names']}")

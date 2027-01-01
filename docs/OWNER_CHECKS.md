@@ -1041,11 +1041,37 @@ A plant that creeps, runs or seeds itself stands as a patch of itself since V5.3
   - Wrong if: one stands like a piece of hedge, all of one height, or looks planted.
   - From: [V5.32](plans/V5.32-beds-that-look-full.md) (F572)
 
+### Small things in the 3D (V5.33)
+
+Three of them before and now, drawn without a graphics card: [the picture](plans/V5.33/before-and-now.jpg).
+
+- [ ] **Example yard → 3D window → 🐝 Fly → hold W for a minute and touch nothing else.**
+  - Should see: a little past the garden the insect leans over, comes round in a wide loop and flies over the garden again, each time it leaves it, and the line at the foot of the picture says *The garden ends here: back over it you go*.
+  - Wrong if: it goes on over the neighbours' roofs, spins on the spot, or the loop makes you queasy: say so, for how fast it turns is one number. (A wall still stops it, and E takes it over the roof.)
+  - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F574)
+- [ ] **The same, but hold S until you see the whole garden; then fly along its fence; then hold the mouse button and look about while W is held.**
+  - Should see: nobody turns you.
+  - Wrong if: the view turns by itself in any of the three.
+  - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F574)
+- [ ] **Example yard, fifth summer, July → 3D window → 🌼 In this garden → Animals → click *American Robin* → stay with it for two minutes; then the same with *Song Sparrow*.**
+  - Should see: it sits and looks about, flies off, rises and sinks a little between its wingbeats, comes down on the next plant and folds its wings there. Its shadow lies on the ground under it.
+  - Wrong if: it is in one place and then, with nothing between, in another; drops as it lands; slides along with its wings folded; or its shadow hangs in the air. Until V5.33 a robin fell a metre as it landed.
+  - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F576)
+- [ ] **The first example park, fifth summer, July → 3D window → 🌼 In this garden → Animals → click *Ruffed Grouse* → stay with it until it comes to a raised bed.**
+  - Should see: it hops up on to the soil of the bed, walks on there, and hops down at the far side.
+  - Wrong if: it walks through the boards, sinks into the soil, or stands at the bed and does not go on.
+  - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F576)
+- [ ] **A yard with a full-grown tree on it (your own, scanned) → Placement → Plants → Twining Honeysuckle → click at the foot of the trunk, and again two or three steps out, under the leaves → 3D window → Year: 3.**
+  - Should see: the first climbs the trunk. The second lies on the ground as a low heap of leaves.
+  - Wrong if: stems stand up through the air to the leaves over them, or the first lies on the ground as well.
+  - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F575)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**
   - Should see: a start at the front of the yard facing a flower in bloom, not in the neighbour's yard. Flowers the creature drinks from carry a thin pulsing ring, not tall white posts. The wall stops you, the hint says "A wall: E flies you up and over the roof", and E climbs. Past the stage's edge you are drawn back.
   - Wrong if: you pass through the house, the rings wash a bed white or cannot be seen from across the lot, or the keys do nothing until you find out you must click the picture.
+  - Since V5.33 a flight forwards turns round by itself a little past the garden, long before the stage's edge: *Small things in the 3D*, above.
   - From: [V4.01](plans/V4.01-what-feels-broken.md), [V3.99](plans/V3.99-the-camera-moves-the-walker-stays.md)
 - [ ] **🐝 Fly → open the As: list → choose another creature → choose More… → in the Fly as… window click a few rows (internet on).**
   - Should see: the chosen creature's photograph with its credit beside the list. Fly as… lists the whole catalogue; rows with a photograph show it with its credit, and the card beside the list says which of this design's plants the creature is recorded on, or "no plant in this design is recorded as its food". Fly as… sits in front of the 3D window.
@@ -1562,6 +1588,10 @@ No session can time a graphics card, so the numbers that count are the ones your
   - Should see: if frames stay over 22 a second, nothing changes. Under 22 the shadows get plainer and the resolution drops; only under 15 does Detail step from Balanced to Stylised by itself, with a line saying "To keep it moving, it is drawn with" what was lowered.
   - Wrong if: Detail drops to Stylised on a machine that looked smooth, or you would rather keep Balanced and accept the choppiness (it is one number, `DETAIL_FPS`).
   - From: [V3.84](plans/V3.84-the-laptop-it-is-for.md)
+- [ ] **Only on a computer whose 3D has the line "To keep it moving, it is drawn with …" at the foot → ⚙ → Detail → a finer one than it says; then a plainer one again.**
+  - Should see: the finer one whole, in sharp dots, with soft shadows and grass on the lawn, and the line gone. It may move in jerks: that is the choice. With the plainer one the line comes back when the picture is too slow.
+  - Wrong if: the line stays over Lifelike, the picture is as coarse as it was, or it gets coarser again while your choice stands.
+  - From: [V5.33](plans/V5.33-small-things-in-the-3d.md) (F573)
 
 - [ ] **Open the example park → Design → Over time → Split the planting over 3 years → open the 3D window → choose First summer, then Third summer, then Fully grown.**
   - Should see: in the first summer the trees, the green, the paths, the raised beds and benches, and the grove and north edge planted, with bare lawn where the meadows and flower ribbons will be; the line over the picture ending "year 1 of 3 of planting · 1,517 still to go in"; by the third summer everything in, the last year's flowers small.

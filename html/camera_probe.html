@@ -334,6 +334,35 @@ function measure(w) {
   const marks = {};
   E('beaconGroup').children.forEach((o) => { marks[o.name] = o.geometry.instanceCount; });
   r.bee = { beacons: bs.length, marks };
+  // F574 (V5.33): W held for a minute, off over each side of the garden; and whoever hovers
+  // out there, or has the view in their own hand, is not turned.
+  const garden = w.frameBox(), keys = E('beeKeys'), eyeAt = () => {
+    const x = cam.position.x, y = -cam.position.z;
+    return Math.hypot(Math.max(garden.min_x - x, 0, x - garden.max_x), Math.max(garden.min_y - y, 0, y - garden.max_y)); };
+  const looksTo = () => { const d = look(); return Math.atan2(d.x, -d.z); };
+  let beat = w.performance.now() + 2e6;
+  const flight = (secs, yaw, held) => {
+    w.eval(`beeSpawn(); beeYaw = ${yaw}; beePitch = 0`);
+    keys.clear(); held.forEach((k) => keys.add(k));
+    const got = { out: 0, over: 0, leans: 0, says: false }, hud = w.document.getElementById('bee-hint');
+    for (let i = 0; i < secs * 30; i++) {
+      w.beeStep(beat += 1000 / 30);
+      const far = eyeAt(); got.out = Math.max(got.out, far); got.over += far === 0 ? 1 / (secs * 30) : 0;
+      got.leans = Math.max(got.leans, Math.abs(E('beeBank'))); got.says = got.says || hud.textContent.includes('The garden ends here');
+    }
+    keys.clear();
+    got.out = +got.out.toFixed(2); got.over = +got.over.toFixed(2); got.leans = +got.leans.toFixed(3);
+    return got;
+  };
+  r.home = [0.8, 1.57, 3.14, -1.57].map((a) => flight(60, a, ['KeyW']));      // (due north of where it starts is the house)
+  E('beeBeacons').length = 0;
+  flight(0.1, 1.57, []); cam.position.set(garden.max_x + 6, 1.5, 5);
+  const wayWas = looksTo();
+  for (let i = 0; i < 90; i++) w.beeStep(beat += 1000 / 30);
+  w.eval('beeDragging = true'); keys.add('KeyW');
+  for (let i = 0; i < 30; i++) w.beeStep(beat += 1000 / 30);
+  w.eval('beeDragging = false'); keys.clear();
+  r.home_left = { turned: +Math.abs(looksTo() - wayWas).toFixed(4), out: +eyeAt().toFixed(2) };
   w.permaSetBeeMode(false);
 
   // F313: the ground (and the street) fade at the stage, and the patched

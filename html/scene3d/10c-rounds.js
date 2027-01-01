@@ -104,8 +104,9 @@ function stepTrails(t) {
   if (!trailGroup.visible) return;
   for (const c of wildlifeCritters) {
     const tr = _trailFor(c.obj);
-    c.obj.getWorldPosition(_rAt);
-    trailPoints(tr.pts, _rAt, t);
+    // An insect that has not been given its flower yet is not drawn, and comes from nowhere: there was a straight pale line
+    // from the place it waited at, up to two metres long, over every yard that had just opened (V5.33).
+    if (c.obj.visible) trailPoints(tr.pts, c.obj.getWorldPosition(_rAt), t); else tr.pts.length = 0;
     _drawTrail(tr);
   }
 }

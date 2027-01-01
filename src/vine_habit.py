@@ -20,6 +20,18 @@ host's crown edge is no more than the vine's own spread radius, plus
 ``TOUCH_SLACK_M``. The nearest crown edge wins, then the lower index, so one
 design always draws the same way.
 
+**A crown overhead holds nobody (V5.33, F575).** Seen from above, the crown of a
+tree that has stood there for years covers a vine five metres from its trunk, and
+the leaves are two metres or four over the vine's head. Such a vine was drawn
+running those five metres along the ground to wind round the trunk, or standing up
+to the leaves by itself; a plan's clematis left its own Saskatoon for it. So a
+tree holds a vine by its crown only if the crown hung no higher than a shoot holds
+itself (``LIFT_M``) when it came to the vine, and else by its trunk, if the vine
+stands at its foot (``FOOT_M``, and the vine's reach). A tree planted with the
+vine was small then, and the vine has gone up with it since: it lets go of nothing
+it once held. A shrub is leafy from the ground while a vine is young, and holds one
+as it always did.
+
 This is decided ONCE, while ``scene_contract.build_scene`` assembles the scene,
 and written into the vine's record as a ``drawn`` block. The viewer draws from it
 (``html/scene3d/22-vines.js``) and ``scene_wildlife`` perches animals on it, so
@@ -45,6 +57,15 @@ SPRAWL_HEIGHT_M = 0.30
 
 #: Two footprints "touch" within this much of each other.
 TOUCH_SLACK_M = 0.10
+
+#: How far up a young shoot holds itself before it must have something to wind
+#: on. An estimate, and the viewer's too (22-vines.js VINE_LIFT_M; a test holds
+#: the two equal).
+LIFT_M = 0.5
+
+#: A vine this near the middle of a trunk is planted at the tree's foot: the
+#: farthest a plan seats one (vine_seating.SEAT_MAX_M, held equal by a test).
+FOOT_M = 0.6
 
 #: A host fainter than this is not there yet: the viewer's own line for whether
 #: a plant is present enough to flower (html/scene3d/05-flowers.js).
@@ -83,6 +104,34 @@ def can_hold(plant: dict) -> bool:
     return _num(plant.get("opacity"), 1.0) >= PRESENT_OPACITY
 
 
+def crown_over_m(tree: dict, away: float, reach: float) -> float:
+    """How high over the ground a tree's lowest limbs hung when its crown came to
+    a vine rooted ``away`` metres from its trunk. 0 where nobody has read how far
+    up that tree is bare: unknown is not a bare trunk (P9)."""
+    share = tree.get("crown_clear")
+    if share in (None, ""):                 # a tree nobody has said the kind of
+        share = (tree.get("drawn") or {}).get("clear")
+    share = max(0.0, _num(share, 0.0))
+    if tree.get("existing"):
+        return share * _num(tree.get("height_m"), 0.0)
+    # Planted here, it was so much smaller when it reached the vine: by its grown
+    # shape, which gives the same answer in every summer.
+    wide = _num(tree.get("mature_canopy_m") or tree.get("canopy_m"), 0.0) / 2.0
+    tall = _num(tree.get("mature_height_m") or tree.get("height_m"), 0.0)
+    return share * tall * max(0.0, away - reach) / wide if wide > 0 else 0.0
+
+
+def gap_to(host: dict, away: float, reach: float) -> Optional[float]:
+    """How far a vine rooted ``away`` metres from ``host``'s middle is from what
+    it takes hold of there (below 0 under the crown), or None where nothing of
+    ``host`` is within its ``reach``."""
+    gap = away - max(0.0, _num(host.get("canopy_m"), 0.0)) / 2.0
+    if (gap <= reach and host.get("plant_type") == "tree"
+            and crown_over_m(host, away, reach) > LIFT_M):
+        gap = away - FOOT_M                 # its leaves are overhead: the trunk, then
+    return gap if gap <= reach else None
+
+
 def host_for(vine: dict, plants: list) -> Optional[int]:
     """Index into ``plants`` of the tree or shrub ``vine`` climbs, or None."""
     vx, vy = _num(vine.get("x"), 0.0), _num(vine.get("y"), 0.0)
@@ -91,12 +140,9 @@ def host_for(vine: dict, plants: list) -> Optional[int]:
     for i, host in enumerate(plants):
         if host is vine or not can_hold(host):
             continue
-        radius = max(0.0, _num(host.get("canopy_m"), 0.0)) / 2.0
-        gap = math.hypot(_num(host.get("x"), 0.0) - vx,
-                         _num(host.get("y"), 0.0) - vy) - radius
-        if gap > reach:
-            continue
-        if best_gap is None or gap < best_gap - 1e-9:
+        gap = gap_to(host, math.hypot(_num(host.get("x"), 0.0) - vx,
+                                      _num(host.get("y"), 0.0) - vy), reach)
+        if gap is not None and (best_gap is None or gap < best_gap - 1e-9):
             best, best_gap = i, gap
     return best
 

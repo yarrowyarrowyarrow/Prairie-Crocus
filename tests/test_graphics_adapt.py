@@ -198,6 +198,25 @@ class DrawnInSoftware(unittest.TestCase):
         self.assertIn("plainer shadows", self.m["after_note"])
         self.assertIn("less detail", self.m["after_note"])
 
+    def test_a_finer_detail_chosen_in_spite_of_the_line_is_what_it_says(self):
+        """Until V5.33 (F573) whoever chose Lifelike on a slow computer got its plants at three
+        quarters of the dots, on plain ground with plain shadows, under a line that went on
+        saying the yard was drawn with less detail."""
+        ladder, finer = self.m["choice"]["ladder"], self.m["choice"]["finer"]
+        self.assertEqual((ladder["ratio"], ladder["soft"], ladder["near"]), (0.75, False, 0), "the ladder had been at work")
+        self.assertIn("To keep it moving", ladder["note"])
+        self.assertEqual(finer["wanted"], 2)
+        self.assertEqual((finer["ratio"], finer["soft"], finer["map"], finer["near"]),
+                         (self.m["before"]["ratio"], True, self.m["before"]["map"], 1))
+        self.assertEqual((finer["taken"], finer["note"]), ([], ""))
+        self.assertIsNone(finer["next"], "and it takes nothing from a choice")
+
+    def test_and_a_plainer_one_sets_it_to_work_again(self):
+        plainer = self.m["choice"]["plainer"]
+        self.assertEqual((plainer["wanted"], plainer["taken"]), (1, []))
+        self.assertIn("without the graphics card", plainer["note"])
+        self.assertIsNotNone(plainer["next"])
+
     def test_sixty_frames_only_with_an_animal_in_view(self):
         self.assertIs(self.m["in_view"], False)          # none at all
         self.assertEqual(self.m["animal"], {"ahead": True, "behind": False})

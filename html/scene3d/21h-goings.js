@@ -60,7 +60,6 @@ function _wander3(t, ph, rate) {
 
 const _gT = new THREE.Vector3(), _gU = new THREE.Vector3(), _gF = new THREE.Vector3(), _gX = new THREE.Vector3(), _gB = new THREE.Vector3(), _gW = new THREE.Vector3();
 const _gM = new THREE.Matrix4(), _gQ = new THREE.Quaternion(), _gE = new THREE.Euler(0, 0, 0, 'YXZ');
-const _goesGround = (x, z) => terrainHeightAt(x, -z, lastTerrain) + (typeof snowTopAt === 'function' ? snowTopAt(x, -z) : 0);
 const _goesSmooth = (u) => { const s = Math.min(1, Math.max(0, u)); return s * s * (3 - 2 * s); };
 
 // ── what it is after ────────────────────────────────────────────────────────

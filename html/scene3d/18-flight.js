@@ -116,7 +116,7 @@ function _boutPhase(c, t) {
   if (cycle <= 0) return 1;
   let u = ((t + c.beatPhase * cycle) % cycle);
   if (u < 0) u += cycle;
-  return u < burstMs ? (u / burstMs) : -((u - burstMs) / pauseMs);
+  return u < burstMs ? (u / burstMs) : -Math.max(1e-9, (u - burstMs) / pauseMs);      // (never -0, which reads as the beat's first moment)
 }
 
 // Wing amplitude right now: full through the burst, closed through the glide.
@@ -143,19 +143,19 @@ function beatGain(c, t) {
 // path — this only makes the path answer to the wings.
 function boundOffset(c, t) {
   if (!c || !c.flight || !c.flight.dip_m) return 0;
-  const p = _boutPhase(c, t);
-  const dip = c.flight.dip_m;
+  const p = _boutPhase(c, t), bounds = c.flight.style === 'bounding';
+  // A glider's wings still carry it, so it sinks half as far as one that has shut
+  // them, and it climbs no higher than it sinks: until V5.33 it climbed the whole
+  // way, and a robin was half a metre lower in the first frame of every glide.
+  const dip = c.flight.dip_m * (bounds ? 1 : 0.5);
   if (p >= 0) {
     // Climbing through the burst: a half-cosine so the top is smooth.
     return dip * 0.5 * (1 - Math.cos(Math.PI * p));
   }
   // Falling through the glide. Ballistic for a bounding bird (it really is in
-  // free fall with its wings shut); a gentle linear sink for a glider, whose
-  // extended wings are still carrying it.
+  // free fall with its wings shut); gently down, and level again, for a glider.
   const g = -p;
-  return c.flight.style === 'bounding'
-    ? dip * (1 - g * g)
-    : dip * (1 - g) * 0.5;
+  return bounds ? dip * (1 - g * g) : dip * 0.5 * (1 + Math.cos(Math.PI * g));
 }
 
 // Is this animal's beat too fast to draw honestly?

@@ -405,7 +405,9 @@ anything you add to it:
 - **Fences, walls and hedges are the walker's walls** (V3.99, F310): a line
   in `scene.lines` of those kinds 0.4 m or taller is a run of segments in
   `walkObstacles`. Past the stage (bounds and 8 m) `keepOnStage` draws the
-  walker and the flyer back; the flyer also has `stageCeiling()`. What stands
+  walker and the flyer back; the flyer also has `stageCeiling()`, and a flight
+  forwards turns round two metres past `frameBox()` by itself (V5.33,
+  `turnHome`, `06-fly.js`). What stands
   in a yard stops him too (V4.98, `_WALK_THINGS`: a share of its size, held to
   `src/yard_kinds.py` by `tests/test_walk_walls.py`), and a bench, which he can
   sit on (`20d-bench.js`; click it, or E beside it).
@@ -873,6 +875,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | what a hedge, a fence, a wall or a raised bed's frame is made of (`02i-uprights.js`) | `tests/test_uprights.py` (the shapes under Node in two seconds, the rest in the viewer through `html/upright_probe.html`), `tests/test_existing_hedge.py`, `tests/test_yard_render.py`, `tests/test_slope_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of them |
 | what a ground is made of or how it takes the light (`02g-ground.js`, `02h-groundlook.js`), a new ground | `tests/test_ground_look.py` (`html/ground_probe.html` measures tone, contrast, relief and the time to build; Balanced and Lifelike), `tests/test_drawn_ground.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of every ground |
 | snow, fallen leaves, a pond's water or its stones (`02j-snow.js`, `02k-litter.js`, `02l-water.js`), or a season fact they read | `tests/test_yard_year.py` (the owner's yard in four months in the real viewer through `html/year_probe.html`, a minute), `tests/test_scene_season.py`, `tests/test_ground_look.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py` if the yard itself changed, and look at January, April and October from standing height |
+| what moves an animal, or is added to where it is drawn (`07-wildlife.js`, `18-flight.js`, `18b-ways.js`, `21h-goings.js`), a trail (`10c-rounds.js`) | `tests/test_no_jumps.py` (with `--all`, minutes of a sloping yard: no step over 20 cm, feet and shadows on the ground), `tests/test_creature_scale.py`, `tests/test_creature_rounds.py`, `tests/test_ways.py`, `tests/test_insect_seats.py`, `tests/test_flight_model.py` |
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size) and, with `--all`, `tests/test_hand_models_drawn.py` (each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |

@@ -404,7 +404,9 @@ class AccuracyRenderTest(unittest.TestCase):
             top, 0.6 * reach,
             f"{_CLIMBER}: leaves stop at {top:.2f} m of a {reach} m climb — it "
             f"is lying at the foot of the {_HOST} instead of on it")
-        self.assertLessEqual(top, reach + 0.2,
+        # (A height is to the tips of the leaves: by chance they stood up to a
+        # quarter of a metre over it until V5.33.)
+        self.assertLessEqual(top, reach + 0.1,
                              f"{_CLIMBER}: leaves at {top:.2f} m, above its "
                              f"{reach} m reach")
         # ON the shrub: the leaves reach in over the host's crown, not only

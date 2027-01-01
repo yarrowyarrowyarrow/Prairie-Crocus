@@ -670,6 +670,42 @@ function _turnToward(a, b, maxStep) {
   return a + Math.max(-maxStep, Math.min(maxStep, d));
 }
 
+// ── The garden's edge (V5.33, F574) ─────────────────────────────────────────
+//
+// W held took the flyer 25 m past the side of a city lot, out over the
+// neighbours' roofs, before the stage's spring had it (keepOnStage,
+// 08-modes.js), and the way back was the person's to find. Now a flight
+// forwards turns round a little past the garden's own edge (frameBox: what is
+// drawn, planted and built, and two metres) and goes over it again, for as long
+// as the key is held: the loop that an insect flies. Nobody is turned who
+// hovers there to look about, who turns the view themselves, or who backs off
+// to take in the whole of it. For them the stage is what it was.
+const HOME_PAST_M = 2, HOME_TURN = 1.7;  // metres past that box; radians a second
+let beeHomeward = 0, beeSwing = 0;       // which way it is turning round (-1, 0, 1); how fast, eased
+// Which way it turns at (x, z), flying towards `yaw`, and 0 where it need not.
+// `side` is the way it is turning already: on until it looks at the garden.
+function homeSide(x, z, yaw, box, side) {
+  const ox = x - Math.max(box.min_x, Math.min(box.max_x, x)), oz = z + Math.max(box.min_y, Math.min(box.max_y, -z));
+  const to = Math.atan2((box.min_x + box.max_x) / 2 - x, (box.min_y + box.max_y) / 2 + z) - yaw, d = Math.atan2(Math.sin(to), Math.cos(to));
+  const out = Math.hypot(ox, oz);
+  if (side) return out > 0 && Math.abs(d) > 0.3 ? side : 0;
+  return out > HOME_PAST_M && ox * Math.sin(yaw) - oz * Math.cos(yaw) > 0.05 * out ? (d < 0 ? -1 : 1) : 0;      // (who follows its edge is left to it)
+}
+// Turns the heading, where it is to be turned; how far it leans into it, as a strafe does.
+function turnHome(t, dt) {
+  const box = frameBox(), p = camera.position, ahead = beeKeys.has('KeyW') || beeKeys.has('ArrowUp');
+  const side = box && ahead && !beeAuto && !beeDragging ? homeSide(p.x, p.z, beeYaw, box, beeHomeward) : 0;
+  if (side && !beeHomeward && t > beeMsgUntil) {
+    beeMsg = '🌼 The garden ends here: back over it you go';
+    beeMsgUntil = t + 2500; updateBeeHud(t);
+  }
+  beeHomeward = side;
+  if (beeAuto || beeDragging) beeSwing = 0;                  // somebody else has the heading
+  else beeSwing += (side * HOME_TURN * Math.cos(beePitch) - beeSwing) * (1 - Math.exp(-6 * dt));
+  beeYaw += beeSwing * dt;
+  return beeSwing / HOME_TURN;
+}
+
 function beeStep(t) {
   const dt = beePrevT ? Math.min(0.05, (t - beePrevT) / 1000) : 0.016;
   beePrevT = t;
@@ -683,7 +719,7 @@ function beeStep(t) {
   // after the last (V3.99): it took the bee back the moment a key was up.
   if (tourMode && t - beeHandAt > TOUR_HOLD_MS && typeof tourStep === 'function') tourStep(t);
   const want = new THREE.Vector3();
-  let strafe = 0;
+  let strafe = turnHome(t, dt);
   if (beeAuto) {
     // Ease yaw/pitch toward the target flower and fly at it, slowing on approach.
     const d = new THREE.Vector3().subVectors(beeAuto.pos, camera.position);

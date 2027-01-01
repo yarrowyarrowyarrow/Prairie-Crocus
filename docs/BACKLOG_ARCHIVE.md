@@ -455,6 +455,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.33
+
+*[The plan](plans/V5.33-small-things-in-the-3d.md). On the owner's "when you finish take on some more 3d work" (1 January 2027,
+[word for word](feedback/2027-01-01-shrink-them-up-close.txt)), from the list they had been given.*
+
+| What | What became of it |
+|---|---|
+| ~~**Small things in the 3D**~~ | ✅ **Shipped in V5.33** (F573 to F576), all four. Two were not what the row says: the climber stood up to the crown of an old tree over its head, and not by itself; and the pale line was no bee's round but the way from where an insect had waited, not drawn, to its first flower, and the way of a bird that jumped. Most birds did, by up to two metres. *As it stood:* **Small things in the 3D**: the note for a slow computer stays after Lifelike has been chosen in spite of it; W held in Fly goes on past the garden; drawn slowly, a bee's trail is a straight pale line from plant to plant; a climber with nothing to climb (a Twining Honeysuckle put in a bed by a plan) stands 2.5 m up in the air by itself, where a real one sprawls |
+
 ### Shipped in V5.32
 
 *[The plan](plans/V5.32-beds-that-look-full.md). On the owner's "when you finish take on some more 3d work" (1 January 2027,

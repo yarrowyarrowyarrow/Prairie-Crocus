@@ -364,7 +364,7 @@ class TestBirdsFlyLikeBirds(unittest.TestCase):
         code = _code("07-wildlife.js")
         self.assertNotIn("o.position.y = tgt.y + Math.sin(t * 0.003 + ph) * mv.bob;",
                          code, "the flying bird is pinned to its target's height")
-        self.assertIn("flying ? c.pos.y : tgt.y", code)
+        self.assertIn("o.position.y = c.pos.y + (flying ? 0 : Math.sin(t * 0.003 + ph) * mv.bob);", code)
 
     def test_the_dip_is_still_derived_and_not_a_tuned_wobble(self):
         """"Are we basing their flight path on anything?" — yes, and it has to

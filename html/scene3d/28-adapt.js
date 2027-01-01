@@ -21,7 +21,9 @@
 //   to 0.75, then the Detail list one step down (never below Stylised). Each
 //   rung once, never back up in a session, so it cannot see-saw; the person's
 //   own Detail choice is the ceiling, and a level lowered here is shown on the
-//   window's list (title message) and not saved as their choice.
+//   window's list (title message) and not saved as their choice. **A finer Detail
+//   chosen while the line stands is their word** (V5.33, F573; detailChosen): it is
+//   drawn as that Detail is, and nothing is turned down again while it stands.
 // * **60 frames, in a view nobody moves, only while an animal is in it**
 //   (animalInView, asked by the loop in 08-modes.js): wildlife anywhere in the
 //   scene had held every frame at 60 with the animals behind the camera.
@@ -93,7 +95,8 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     window.permaRenderer = { webgl: true, name, software, mode };
     document.title = 'prairie-crocus:renderer:' + encodeURIComponent(name);
 
-    const state = { taken: [], fps: null, stepAt: 0, ms: 0, gaps: [] };
+    const state = { taken: [], fps: null, stepAt: 0, ms: 0, gaps: [], theirs: false };
+    const WHOLE = { most: viewRatioMost, map: SHADOW_MOST, type: renderer.shadowMap.type };      // what a computer that keeps up is given
     let pushedAt = performance.now(), last = 0, lastFrame = 0;
     // A scene push builds geometry for a second or more: never counted.
     const setScene = window.permaSetScene;
@@ -111,38 +114,56 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
                quality: typeof DETAIL === 'undefined' ? 0 : DETAIL.wanted };
     }
 
+    function pixelsAt(most) {
+      viewRatioMost = most;
+      renderer.setPixelRatio(viewRatio());
+      renderer.setSize(...viewSize());
+    }
+    function shadowAgain() { if (typeof placeShadow === 'function' && lastSceneObj && !sceneNight) placeShadow(lastSceneObj); }
+    function shadowsOf(type) {
+      renderer.shadowMap.type = type;
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      // Those of a month that is kept, or is being put together, too (28i-stands.js, V4.88).
+      for (const root of [scene].concat(typeof standGroups === 'function' ? standGroups() : [])) root.traverse((o) => {
+        const ms = o.material ? [].concat(o.material) : [];
+        ms.forEach((m) => { m.needsUpdate = true; });
+      });
+      // All of them compiled again: asked for together, with the picture up meanwhile (28ga-links.js, V4.86).
+      if (typeof wantPrograms === 'function') wantPrograms();
+    }
+
     function take(rung) {
       state.taken.push(rung);
-      if (rung === 'pixels' || rung === 'fewer_pixels') {
-        viewRatioMost = rung === 'pixels' ? 1 : 0.75;
-        renderer.setPixelRatio(viewRatio());
-        renderer.setSize(...viewSize());
-      }
-      if (rung === 'fine_shadows') {
-        SHADOW_MOST = PLAIN_SHADOW;
-        if (typeof placeShadow === 'function' && lastSceneObj && !sceneNight) placeShadow(lastSceneObj);
-      }
+      if (rung === 'pixels' || rung === 'fewer_pixels') pixelsAt(rung === 'pixels' ? 1 : 0.75);
+      if (rung === 'fine_shadows') { SHADOW_MOST = PLAIN_SHADOW; shadowAgain(); }
       if (rung === 'shadows') {
-        renderer.shadowMap.type = THREE.PCFShadowMap;
-        if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        shadowsOf(THREE.PCFShadowMap);
         sun.shadow.mapSize.set(512, 512); SHADOW_MOST = 512;          // (01e-light.js, shadowFine)
-        // Those of a month that is kept, or is being put together, too (28i-stands.js, V4.88).
-        for (const root of [scene].concat(typeof standGroups === 'function' ? standGroups() : [])) root.traverse((o) => {
-          const ms = o.material ? [].concat(o.material) : [];
-          ms.forEach((m) => { m.needsUpdate = true; });
-        });
-        // All of them compiled again: asked for together, with the picture up meanwhile (28ga-links.js, V4.86).
-        if (typeof wantPrograms === 'function') wantPrograms();
       }
       if (rung === 'ground') GROUND_U.uGdNear.value = 0;
       if (rung === 'detail' && typeof window.permaSetQuality === 'function') {
         const q = Math.max(0, DETAIL.wanted - 1);
-        (window.permaOfferQuality || window.permaSetQuality)(q);      // beside the one that stands (28l-detail.js, V4.90)
+        (window.permaOfferQuality || window.permaSetQuality)(q, true);      // beside the one that stands (28l-detail.js, V4.90)
         document.title = 'prairie-crocus:detail:' + q + ':' + Date.now();
       }
       state.stepAt = performance.now();
       showNote();
     }
+
+    // Somebody chose another Detail, with a yard standing (28l-detail.js). A finer one, in spite of the line: all that was
+    // taken is given back, and the line goes. Until V5.33 Lifelike chosen so was drawn at three quarters of the dots, on plain
+    // ground with plain shadows, under a line that said it had less detail. A plainer one, and the ladder is at work again.
+    window.detailChosen = function (q, was) {
+      state.theirs = q > was && (state.theirs || software || state.taken.length > 0);
+      if (state.theirs) {
+        state.taken = [];
+        GROUND_U.uGdNear.value = 1;
+        if (viewRatioMost !== WHOLE.most) pixelsAt(WHOLE.most);
+        if (renderer.shadowMap.type !== WHOLE.type) shadowsOf(WHOLE.type);
+        if (SHADOW_MOST !== WHOLE.map) { SHADOW_MOST = WHOLE.map; shadowAgain(); }
+      }
+      showNote();
+    };
 
     const WORDS = {
       fine_shadows: 'plainer shadows', pixels: 'a lower resolution', shadows: 'plainer shadows', ground: 'plainer ground',
@@ -158,9 +179,10 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
         lines.push('The way of drawing you chose last time did not start, '
           + 'so it is drawn as before.');
       }
-      if (software) {
+      // (The button under it is the way back from a choice: there it stays.)
+      if (software && !(state.theirs && mode === 'auto')) {
         lines.push('Drawn without the graphics card, so it moves slowly.');
-      } else if (mode === 'card') {
+      } else if (mode === 'card' && !software) {
         lines.push('Drawn with a graphics card the browser inside the app '
           + 'distrusts. If the picture looks wrong, use it as before.');
       }
@@ -187,7 +209,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       const t = performance.now(), was = last, from = Math.max(lastFrame, _gapNo - _gaps.length);
       last = t; lastFrame = _gapNo;
       const restart = () => { state.ms = 0; state.gaps = []; };
-      if (state.held || document.hidden || (typeof pageUnseen === 'function' && pageUnseen()) || t - pushedAt < SETTLE_MS) { restart(); return; }
+      if (state.held || state.theirs || document.hidden || (typeof pageUnseen === 'function' && pageUnseen()) || t - pushedAt < SETTLE_MS) { restart(); return; }
       const rungWas = state.taken[state.taken.length - 1];
       const wait = rungWas === 'detail' || rungWas === 'shadows'
         ? AFTER_RECOMPILE_MS : AFTER_STEP_MS;
@@ -214,7 +236,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     // A probe steps it without waiting for frames headless Chromium stops
     // drawing (see the scene-3d notes): the rung a slow count would take.
     window.permaAdaptStep = (fps) => {
-      const rung = nextRung(fps == null ? 1 : fps, ctxNow(), state.taken);
+      const rung = state.theirs ? null : nextRung(fps == null ? 1 : fps, ctxNow(), state.taken);
       if (rung) take(rung);
       return rung;
     };
