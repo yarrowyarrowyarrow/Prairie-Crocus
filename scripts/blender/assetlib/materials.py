@@ -47,9 +47,6 @@ def preview_material():
 # read right; the viewer overrides all of these by material NAME.
 _FAUNA_DEFAULTS = {
     C.MAT_DARK: ((0.13, 0.10, 0.08, 1.0), 0.85, 0.0),
-    C.MAT_BODY: ((0.36, 0.40, 0.46, 1.0), 0.8, 0.0),
-    C.MAT_BELLY: ((0.91, 0.89, 0.83, 1.0), 0.85, 0.0),
-    C.MAT_WING: ((0.93, 0.96, 0.98, 1.0), 0.3, 0.0),
     C.MAT_FUR: ((0.23, 0.18, 0.16, 1.0), 0.9, 0.0),
     C.MAT_MEMBRANE: ((0.16, 0.14, 0.19, 1.0), 0.9, 0.0),
 }
@@ -58,13 +55,7 @@ _FAUNA_DEFAULTS = {
 def fauna_material(name):
     rgba, rough, metal = _FAUNA_DEFAULTS.get(
         name, ((0.5, 0.5, 0.5, 1.0), 0.8, 0.0))
-    mat = _new_principled(name, rgba, rough, metal)
-    if name == C.MAT_WING:
-        mat.blend_method = "BLEND"
-        bsdf = mat.node_tree.nodes.get("Principled BSDF")
-        if "Alpha" in bsdf.inputs:
-            bsdf.inputs["Alpha"].default_value = 0.3
-    return mat
+    return _new_principled(name, rgba, rough, metal)
 
 
 # Structure materials are KEPT by the viewer (structures have fixed real-world

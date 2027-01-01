@@ -1,19 +1,18 @@
 """Fauna critter builders (Z-up; forward = +Y in Blender = -Z in the viewer).
 
-One GLB per kind: bird (nine builds, fauna_birds.py), bat, mammal (mouse),
+One GLB per kind: bat, mammal (mouse),
 authored at the SAME nominal proportions as the procedural critters in
 html/scene3d/21-critters.js, so the viewer's per-kind scale formulas apply
 unchanged. Per-species looks are TINTS, not meshes: the viewer swaps every
 material by NAME (conventions.MAT_*).
 
 Wing objects (WingL/WingR) have their ORIGIN AT THE HINGE and zero local
-rotation — the viewer wraps them in a pivot and drives roll for the flap. In a
-multi-variant file node names are prefixed with the variant root
-('hawk_WingL').
+rotation — the viewer wraps them in a pivot and drives roll for the flap.
 
-**No insect is baked (V5.30).** The bee, the butterfly, the fly and the beetle
-this file built until then were four body plans for a thousand kinds; the viewer
-builds each insect by its own form (html/scene3d/21b-insects.js).
+**No insect is baked (V5.30), and no bird (V5.38).** The bee, the butterfly, the fly and the
+beetle this file built until then were four body plans for a thousand kinds, and the nine
+builds of bird stood for forty-nine; the viewer builds each insect by its own form
+(html/scene3d/21b-insects.js) and each bird by its own (html/scene3d/21k-birds.js).
 
 build_critter(kind, rng, coll) → dict of created objects (roots).
 """
@@ -30,11 +29,10 @@ import bmesh                                      # noqa: I001
 from mathutils import Matrix, Vector
 
 from . import conventions as C
-from .fauna_birds import build_bird
 from .materials import fauna_material
 from .mesh_ops import add_cone, add_uv_ball, bm_to_object
 
-FAUNA_KINDS = ("bird", "bat", "mammal")
+FAUNA_KINDS = ("bat", "mammal")
 
 
 def _ball(name, coll, mat_name, r, scale, at, u=10, v=8):
@@ -50,11 +48,6 @@ def _wing_obj(name, coll, mat_name, hinge_at, build):
     obj = bm_to_object(bm, name, coll, fauna_material(mat_name))
     obj.location = Vector(hinge_at)
     return obj
-
-
-# ── bird ─────────────────────────────────────────────────────────────────────
-
-# Nine body plans since V2.97 (F174), in their own module: fauna_birds.py.
 
 
 # ── bat / mammal (21-critters.js critters) ────────────────────────────────────
@@ -111,7 +104,7 @@ def _build_mammal(rng, coll, prefix=""):
     return objs
 
 
-_BUILDERS = {"bird": build_bird, "bat": _build_bat, "mammal": _build_mammal}
+_BUILDERS = {"bat": _build_bat, "mammal": _build_mammal}
 
 
 def build_critter(kind, rng, coll):

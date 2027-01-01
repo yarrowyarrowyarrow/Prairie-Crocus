@@ -10,8 +10,8 @@
 <script src="probe_watch.js" data-seen></script>
 <script>
 // GLB model smoke probe (dev page, sprite_gallery.html precedent): pushes a
-// synthetic scene exercising every archetype family + five animals (a bird's is the one
-// model of theirs that is baked since V5.30; the four insects are built in code),
+// synthetic scene exercising every archetype family + five animals (all built in code: no
+// insect's model is baked since V5.30 and no bird's since V5.38),
 // then reports whether the GLB registry went active — via the window.glb*
 // functions (let-globals inside the iframe aren't reachable; functions are).
 // Query params: ?month=1 winter-bareness check · ?close=1 critter close-up.
@@ -80,7 +80,8 @@ const scene = {
   plants: plants, buildings: [], structures: close ? [] : structs,
   terrain: null,
 };
-// Their looks as Python says them (src/insect_forms.py, src/lep_looks.py, src/bird_body_plan.py).
+// Their looks as Python says them (src/insect_forms.py, src/lep_looks.py). A bird's is a page long
+// (src/bird_forms.py, src/bird_plumage.py): this one's is the click probe's.
 const size = (mm, axis) => ({ m: Math.hypot(mm / 1000, 0.032), true_m: mm / 1000, axis: axis || 'z', boost: 1 });
 const wildlife = [
   {kind:'bee', name:'Bumble bee', x:-2, y:5, h:1.4, seed:11, route:[[-2,5,1.4],[4,4,1.2]], size: size(15),
@@ -88,8 +89,7 @@ const wildlife = [
   {kind:'butterfly', name:'Monarch', x:2, y:0, h:1.2, seed:23, route:[[2,0,1.2],[-6,1,1.0]], size: size(95, 'x'),
    app:{kind:'butterfly', form:'butterfly', mm:95, wings:'monarch', fore:'#e2711d', hind:'#e2711d', edge:'#1c140e', under:'',
         under_fore:'#dc8440', under_hind:'#e0a86a', wing_shape:'broad', look:{body:'#16120f', hair:'#2c241d', hairab:'#1c1714'}, build:'butterfly', size:1.31}},
-  {kind:'bird', name:'Chickadee', x:6, y:7, h:2.4, seed:31, route:[[6,7,2.4]],
-   app:{kind:'bird', body:'#8a8f96', belly:'#e8e2d4', wing:'#5b6675', size:0.9}},
+  {kind:'bird', name:'Black-capped Chickadee', x:6, y:7, h:2.4, seed:31, route:[[6,7,2.4]], size: size(203, 'x')},
   {kind:'beetle', name:'Ladybug', x:-4, y:-3, h:0.3, seed:41, route:[[-4,-3,0.3]], size: size(6),
    app:{kind:'beetle', group:'lady_beetle', form:'ladybeetle', mm:6, look:{body:'#dc5a20', abdomen:'#dc5a20', pron:'#191613', pronedge:'#f0e6cf',
         head:'#191613', legs:'#191613', dots:['#191613','thirteen']}}},
@@ -100,10 +100,14 @@ const wildlife = [
 
 const v = document.getElementById('v');
 const status = document.getElementById('status');
-let pushed = false, t0 = performance.now();
+let pushed = false, t0 = performance.now(), asked = false;
+const chick = wildlife.find((c) => c.kind === 'bird');
+fetch('./inspect_probe_data.json').then((r) => r.json())
+  .then((D) => { chick.app = D.wildlife.find((c) => c.name === chick.name).app; })
+  .catch((e) => console.error('no chickadee:', e)).finally(() => { asked = true; });
 const timer = setInterval(() => {
   const w = v.contentWindow;
-  if (!w) return;
+  if (!w || !asked) return;
   if (!pushed && w.document.readyState === 'complete' && typeof w.permaSetScene === 'function') {
     w.permaSetScene(scene);
     if (typeof w.permaSetWildlife === 'function') w.permaSetWildlife(wildlife, null);

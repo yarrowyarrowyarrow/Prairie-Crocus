@@ -596,35 +596,13 @@ class ModelAssetsTest(unittest.TestCase):
 
     # ── GLB structure ───────────────────────────────────────────────────────
 
-    def test_every_bird_build_the_app_can_ask_for_is_baked(self):
-        """Every `build` src/bird_body_plan.py gives must exist in the file.
-
-        This is the fauna half of "every catalogue species resolves to a baked
-        variant". The appearance layer names a body plan per genus; the generator
-        bakes a fixed list (assetlib/bird_builds.py). If the two drift, a crane
-        silently degrades to whatever build happens to be first and nobody
-        notices.
-        """
-        from src import bird_body_plan   # noqa: PLC0415
-        # Birds by genus since V2.97 (src/bird_body_plan.py): every build the
-        # genus table can name, and the name-word fallback for a bird with none.
-        wanted = {bird_body_plan.appearance("", genus + " x")["build"]
-                  for genus in list(bird_body_plan.PLAN_BY_GENUS) + ["turdus"]}
-        wanted.add(bird_body_plan.appearance("Pileated Woodpecker", "")["build"])
-        declared = set(self.mf["fauna"]["bird"].get("nodes", []))
-        missing = wanted - declared
-        self.assertFalse(
-            missing,
-            f"fauna.bird: src/bird_body_plan.py can ask for {sorted(missing)} "
-            f"but the baked file only carries {sorted(declared)} — rebuild "
-            f"html/assets/models, or reconcile assetlib/bird_builds.py")
-
-    def test_no_insect_is_baked(self):
-        """An insect is built by its own form (html/scene3d/21b-insects.js) since
-        V5.30. Until then four files stood for a thousand kinds, and a page that
-        drew none of them any more would go on fetching 360 KB of them at every
-        opening: nothing else would have said so."""
-        self.assertEqual(set(self.mf["fauna"]), {"bird", "bat", "mammal"})
+    def test_no_insect_and_no_bird_is_baked(self):
+        """An insect is built by its own form (html/scene3d/21b-insects.js) since V5.30 and
+        a bird by its own (html/scene3d/21k-birds.js) since V5.38. Until then four files
+        stood for a thousand insects and one for 49 birds, and a page that drew none of
+        them any more would go on fetching 820 KB of them at every opening: nothing else
+        would have said so."""
+        self.assertEqual(set(self.mf["fauna"]), {"bat", "mammal"})
         self.assertEqual(
             sorted(f for f in os.listdir(_MODELS) if f.startswith("fauna_")),
             sorted(e["file"] for e in self.mf["fauna"].values()))

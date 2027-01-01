@@ -494,16 +494,16 @@ _bird("zenaida macroura", [
     bill={"c": "#2f2b2b"}, eye={"lid": "#8fb0b8", "lid_wide": .26}, legs={"c": "#b8605a", "claw_c": "#2a2524"}, grain=.13)
 
 # ── the two other ptarmigans
-_COMB = [[.66, .44], [.34, .58], [-.02, .5], [.06, .4], [.34, .44], [.62, .36]]
+_COMB = [[.82, .36], [.62, .62], [.3, .76], [-.1, .66], [-.3, .42], [.0, .4], [.34, .46], [.62, .36]]
 _bird("lagopus muta", [
     {"c": "#5c5248", "each": {"bar": ["#211d1a", 1.6, .46, .9], "edge": ["#8d7c64", .2, .6]}}, body(_WHITE, [[.1, .56], [.5, .58], [.9, .56], [1.3, .5], [1.3, -.3], [.24, -.3], [.14, .2]], .05, .08, plain=True), body("#463d35", "breast", .1, .08, plain=True, bar=["#1f1b18", 1.6, .4, .8], edge=["#7d6c56", .2, .6]), body(_WHITE, [[.3, .46], [.6, .4], [.6, -.3], [.3, -.3]], .06, .1, plain=True),
-    head("#544a40", "all", .1, plain=True, bar=["#1f1b18", 1.4, .4, .8]), head("#ded8cc", "chin", .1, plain=True), head("#1e1b1a", "lores", .1, plain=True), head("#b8323a", _COMB, .03, .02, plain=True)],
+    head("#544a40", "all", .1, plain=True, bar=["#1f1b18", 1.4, .4, .8]), head("#ded8cc", "chin", .1, plain=True), head("#1e1b1a", "lores", .1, plain=True), head("#d23f2c", _COMB, .02, .01, plain=True)],
     quills(_WHITE, cover=_WHITE, pale="#e6e6e6", primary={"c": _WHITE, "shaft": "#5b5855"}, scapular={"c": "#544a40", "bars": ["#1f1b18", 4, .4], "edge": ["#8d7c64", .16]}, tail={"c": "#5a4f43", "bars": ["#26211d", 6, .4]}, tail_mid={"c": "#232123", "tip": [_WHITE, .05]}, tail_outer={"c": "#232123", "tip": [_WHITE, .05]}, tail_under={"c": "#2b292b"}, tail_outer_under={"c": "#2b292b"}),
     bill={"c": "#1f1e20"}, eye={"lid": "#463d35"}, legs={"c": "#ece9e3", "claw_c": "#4a4642"}, grain=.24)
 
 _bird("lagopus leucura", [
     {"c": "#8b8374", "each": {"bar": ["#39332c", 2.4, .38, .85], "edge": ["#cfc6b2", .2, .7]}}, body("#878071", "mantle", .1), body("#9c917d", "breast", .12, .1, plain=True, bar=["#352f29", 2.2, .42, .9], edge=["#e0d8c6", .24, .8]), body("#f1eee8", [[.44, .4], [.7, .42], [1.3, .48], [1.3, -.3], [.4, -.3]], .1, .1, plain=True),
-    head("#8d8677", "all", .1, plain=True, bar=["#38322c", 1.4, .42, .85], edge=["#ddd5c4", .2, .7]), head("#c9bba2", "throat", .14, plain=True, bar=["#6e5f4e", 1.3, .28, .6]), head("#b04a40", _COMB, .03, .02, plain=True)],
+    head("#8d8677", "all", .1, plain=True, bar=["#38322c", 1.4, .42, .85], edge=["#ddd5c4", .2, .7]), head("#c9bba2", "throat", .14, plain=True, bar=["#6e5f4e", 1.3, .28, .6]), head("#c9523a", _COMB, .02, .01, plain=True)],
     quills(_WHITE, cover="#eceae5", pale="#e6e6e6", tertial={"c": "#878071", "bars": ["#39332c", 11, .34]}, greater={"c": "#8f8777", "bars": ["#39332c", 7, .34], "tip": ["#dfd3bb", .1]}, median={"c": "#8a8273", "bars": ["#39332c", 5, .36], "tip": ["#d8cbb2", .1]}, scapular={"c": "#857d6e", "bars": ["#352f29", 8, .38], "edge": ["#c9ba9e", .14]}, lesser={"c": "#8a8273", "bar": ["#40362d", .22], "edge": ["#cdbfa4", .4]}, under_covert={"c": "#f0eee9"}, tail={"c": "#948a7a", "bars": ["#4a3f34", 7, .3]}, tail_mid={"c": _WHITE}, tail_outer={"c": _WHITE}),
     bill={"c": "#272526"}, eye={"lid": "#5b4f42"}, legs={"c": "#ece9e3", "claw_c": "#4a4642"}, grain=.24)
 

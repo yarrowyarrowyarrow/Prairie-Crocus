@@ -289,8 +289,8 @@ function critterFigure(spec, app) {
   // the 19-roster.js regression is what belt-and-braces is for.
   const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
   const make = F[spec.kind] || F[app.kind];
-  // A bird, a bat or a mouse is its baked model first (09-models.js), and the one in code
-  // where that is not there. An insect has no baked one: it is built (21b-insects.js, V5.30).
+  // A bat or a mouse is its baked model first (09-models.js), and the one in code where that is not
+  // there. An insect and a bird have no baked one: they are built (21b-insects.js, V5.30; 21k-birds.js, V5.38).
   const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
   if (!obj) return null;
   // Life size, before anything measures or positions it (V2.46).
@@ -465,8 +465,8 @@ function critterHeading(dx, dz) {
 const _PERCH_PITCH = 0.45;         // nose-up, the way a passerine sits on a twig
 const _MAX_DIVE = 0.55;            // rad; a songbird does not stoop like a falcon
 
-// Long wings cannot stay spread on a perch (V2.97): a build with folded wings
-// (FoldL/FoldR) shows them at rest and its spread, beating pair in the air.
+// Long wings cannot stay spread on a perch (V2.97): what is only there at rest (`folds`: a bird's
+// whole shut body, V5.38) shows then, and its beating pair and what is only there in the air, then.
 function _wingState(o, flying) {
   const f = o.userData.folds;
   if (!f || o.userData._flying === flying) return;

@@ -27,7 +27,7 @@ import json
 import re
 import unittest
 
-from src import fauna_body_plan, scene_wildlife
+from src import bird_body_plan, fauna_body_plan, scene_wildlife
 from tests._support import slow
 from tests.test_quick_scene import _BUILT, _PAGE, _chunks, _js, live_yard
 
@@ -45,8 +45,13 @@ def _insect(group, name, size):
     return (app["kind"], app, size)
 
 
+def _bird(name, size, **more):
+    """And a bird, which walks where its build stands on the ground."""
+    return ("bird", dict(bird_body_plan.appearance("", name), **more), size)
+
+
 #: One animal of every make: the insects', each of the files 21c to 21f has its
-#: own, then the birds and mammals of 09-models.js.
+#: own, the birds of 21k and the mammals of 09-models.js.
 _ANIMALS = [
     _as_told("bee", "Bombus ternarius", 0.045, band_pattern="yellow,yellow,orange,orange,yellow,black,black"),
     _as_told("bee", "Agapostemon virescens", 0.034),
@@ -55,10 +60,10 @@ _ANIMALS = [
     _as_told("lepidoptera", "Celastrina lucia", 0.06),
     _as_told("lepidoptera", "Epargyreus clarus", 0.055, lep="skipper"),
     _as_told("lepidoptera", "Pyrrharctia isabella", 0.05, lep="moth"),
-    ("bird", {"body": "#7a5a3a", "belly": "#e0d2b0", "wing": "#3a2a1e", "build": "raptor", "anim": "perch", "perch_pitch": 1.0}, 0.56),
-    ("bird", {"body": "#2f7d4f", "belly": "#d8cbb0", "wing": "#3a2a20", "hummer": True, "build": "hummer", "anim": "hover"}, 0.1),
-    ("bird", {"body": "#7a6a4a", "belly": "#c0a878", "wing": "#3a3020", "build": "grouse", "anim": "walk"}, 0.56),
-    ("bird", {"body": "#b79a72", "belly": "#d8c8a0", "wing": "#3a2c22", "build": "passerine", "anim": "perch"}, 0.2),
+    _bird("Falco columbarius", 0.56),
+    _bird("Archilochus colubris", 0.1),
+    _bird("Bonasa umbellus", 0.56, anim="walk"),
+    _bird("Bombycilla cedrorum", 0.3),
     _insect("hoverfly", "Syrphus ribesii", 0.034),
     _insect("bee_fly", "Bombylius major", 0.038),
     _insect("odonata", "Anax junius", 0.07),
@@ -71,7 +76,7 @@ _ANIMALS = [
     ("mammal", {"body": "#3a2f28", "form": "bat"}, 0.2),
     ("mammal", {"body": "#8a6f52", "form": "mouse"}, 0.2),
 ]
-_WHOLE = {"bee", "butterfly", "moth", "fly", "wasp", "beetle", "bug", "ant", "grasshopper"}
+_WHOLE = {"bee", "butterfly", "moth", "fly", "wasp", "beetle", "bug", "ant", "grasshopper", "bird"}
 
 
 def _named(app):

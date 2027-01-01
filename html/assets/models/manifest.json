@@ -16,27 +16,6 @@
    ],
    "nominal_size": 1.0
   },
-  "bird": {
-   "file": "fauna_bird.glb",
-   "materials": [
-    "MatBody",
-    "MatBelly",
-    "MatWing",
-    "MatDark"
-   ],
-   "nodes": [
-    "passerine",
-    "woodpecker",
-    "hummer",
-    "raptor",
-    "owl",
-    "grouse",
-    "duck",
-    "goose",
-    "crane"
-   ],
-   "nominal_size": 1.0
-  },
   "mammal": {
    "file": "fauna_mammal.glb",
    "materials": [

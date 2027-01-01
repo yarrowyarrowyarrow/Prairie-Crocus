@@ -100,29 +100,32 @@ function beeReport(w, b) {
   return { name: b.name, built: !!plates, among: b.among, plates: plates || [] };
 }
 
-// A bird as the scene draws it (V2.97, F174): its baked build, scaled to life by
-// its recorded wingspan as rebuildWildlife does, then settled with its wings
+// A bird as the scene draws it (V2.97, F174; its own body since V5.38), scaled to
+// life by its recorded wingspan as rebuildWildlife does, then settled with its wings
 // folded. V2.46 sized birds by the width of models whose wings were paddles, and
 // checked the width it set, not the length that came with it: every bird was
 // drawn about 2.4 times its length. `span_m` is the whole model's width, hidden
-// spread wings and all (what the scaling measures); length and height are the
-// body that shows, nose to tail along -z and feet to crown.
+// spread wings and all (what the scaling measures); length is bill to tail as it is
+// stretched out in the air, without its wings, and height is the settled bird's.
 function birdReport(w, b) {
-  const g = w.glbCritter('bird', b.app);
+  const g = w.makeBird(b.app);
   if (!g) return { name: b.name, built: false };
   w.scaleCritterToLife(g, b.size);
-  // Guarded so that a viewer from before the folded wings reports its numbers
-  // (and fails on them) instead of stopping the page.
-  if (typeof w._wingState === 'function') w._wingState(g, false);
+  const size = (v) => v.getSize(new w.THREE.Vector3());
+  const seen = () => { const box = new w.THREE.Box3(); g.updateMatrixWorld(true);
+    g.traverseVisible((m) => { if (m.isMesh) box.expandByObject(m, true); }); return size(box); };
   g.updateMatrixWorld(true);
-  const all = new w.THREE.Box3().setFromObject(g), shown = new w.THREE.Box3();
-  g.traverseVisible((m) => { if (m.isMesh) shown.expandByObject(m); });
-  const s = shown.getSize(new w.THREE.Vector3());
+  const all = new w.THREE.Box3().setFromObject(g, true);
+  w._wingState(g, true);
+  for (const x of g.userData.wings) x.pivot.visible = false;
+  const long = seen().z;
+  w._wingState(g, false);
+  const s = seen();
   const wings = (g.userData.wings || []).map((x) => x.pivot.visible);
   const folds = (g.userData.folds || []).map((x) => x.visible);
   const r3 = (v) => Math.round(v * 1000) / 1000;
   return { name: b.name, built: true, build: b.app.build,
-           span_m: r3(all.max.x - all.min.x), length_m: r3(s.z), height_m: r3(s.y),
+           span_m: r3(all.max.x - all.min.x), length_m: r3(long), height_m: r3(s.y),
            folded: folds.length > 0 && folds.every(Boolean) && !wings.some(Boolean) };
 }
 
@@ -233,7 +236,7 @@ const result = { models: false, plants: [], bees: [], birds: [] };
 // Every viewer function this page calls, across the chunks that define them,
 // and the last chunk to load (V2.93), without which a cactus is a herb mat.
 const NEEDS = ['permaSetScene', 'permaMeasure', 'permaModelsReady',
-               'floretsApply', 'glbCritter', 'buildSucculents', 'critterFigure', 'makeInsect'];
+               'floretsApply', 'makeBird', 'buildSucculents', 'critterFigure', 'makeInsect'];
 let i = 0, waited = 0, booting = 0;
 
 function finish() {
@@ -280,8 +283,7 @@ function step() {
     return;
   }
   // Measure the baked models the app ships, not the procedural fallback that
-  // stands in while they load. Give up waiting after 20 s and say so: the birds
-  // need the models, the plant checks do not.
+  // stands in while they load. Give up waiting after 20 s and say so.
   if (i === 0 && !w.permaModelsReady() && waited < 20000) {
     waited += 250; setTimeout(step, 250); return;
   }

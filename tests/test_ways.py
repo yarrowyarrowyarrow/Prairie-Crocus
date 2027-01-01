@@ -324,14 +324,14 @@ class TestTenMinutesOfAYard(unittest.TestCase):
         if ry.find_chromium() is None:
             raise unittest.SkipTest("no Chromium")
         ry.use_throwaway_database()
-        from src import onboarding, scene_wildlife
+        from src import bird_body_plan, onboarding, scene_wildlife
         from src.scene_contract import build_scene
         project, _ = onboarding.build_example_project()
         scene = build_scene(project, year=5, when=datetime.datetime(2026, 7, 15, 15, 0))
         # A fence between the house and the back garden, farther from every flower than a plant is wide: the yard's own two are crossed by nobody.
         scene["lines"].append(dict(next(one for one in scene["lines"] if one["kind"] == "fence"), points=[[-2.8, -7.6], [-2.8, 7.6]]))
         scene["animals"] = scene_wildlife.wildlife_for_scene(scene)
-        scene["grouse"] = {"kind": "bird", "app": {"body": "#7a6a4a", "belly": "#c0a878", "wing": "#3a3020", "build": "grouse", "anim": "walk"}, "name": "Ruffed Grouse",
+        scene["grouse"] = {"kind": "bird", "app": dict(bird_body_plan.appearance("Ruffed Grouse", "Bonasa umbellus"), anim="walk"), "name": "Ruffed Grouse",
                            "size": {"m": 0.56, "true_m": 0.45, "axis": "z", "boost": 1.2}, "seed": 5, "h": 0.3, "on": "", "on_id": 0, "rel": "cover", "stops": []}
         srv = ry.Server({"/__yard/yard.json": scene, "/__yard/ways.js": (_BUILT + _TEN_MINUTES).encode(), "/__ways.html": (_PAGE % ("", "ways")).encode()})
         try:

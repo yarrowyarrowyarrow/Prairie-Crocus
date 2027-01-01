@@ -31,9 +31,10 @@ function bdLoft(P, rings, colour, shine, open) {
 }
 
 // ── the bill ────────────────────────────────────────────────────────────────
-// `look.bill`: long, deep and wide at its root; c, low (the lower half's colour), tip [colour, from], cere (a hawk's, over its root), lip (its cutting edges); curve (how far its point
-// falls, as a share of its length), hook (the upper half's over the lower), full (0 a dagger, 1 a seed-eater's cone), spoon
-// (how much wider it grows toward its end), cross (its tips pass each other), dip (how far it points down).
+// `look.bill`: long, deep and wide at its root; c, low (the lower half's colour), tip [colour, from], cere (a hawk's, over
+// its root), lip (its cutting edges); curve (how far its point falls, as a share of its length), hook (the upper half's over
+// the lower), full (0 a dagger, 1 a seed-eater's cone), spoon (how much wider it grows toward its end), flat (how much
+// thinner), cross (its tips pass each other), dip (how far it points down), up (how far over the middle of the face it roots).
 function bdBill(P, skin, look, flying) {
   const b = look.bill, q0 = skin.ring(skin.ofU(0), flying), root = [(q0.T[0] + q0.B[0]) / 2, (q0.T[1] + q0.B[1]) / 2], dip = b.dip || 0;
   const F = [0, -Math.sin(dip), -Math.cos(dip)], V = [0, Math.cos(dip), -Math.sin(dip)], O = _bdAdd([0, root[1] + (b.up || 0), -root[0]], F, -0.16 * b.long), long = b.long * 1.16;
@@ -50,7 +51,7 @@ function bdBill(P, skin, look, flying) {
       ring.push([M[0] + aside - w * 0.45, M[1] - way * 0.02 * d, M[2]], [M[0] + aside + w * 0.45, M[1] - way * 0.02 * d, M[2]]);
       return ring;
     });
-    bdLoft(P, rings, (i, j) => { const c0 = way > 0 ? top : low, c = cere && way > 0 ? inMix(cere, c0, _plSoft(0.3, 0.36, Q[i])) : c0, k = tip ? inMix(c, tip, _plSoft(from - 0.08, from + 0.08, Q[i])) : c; return j === 0 || j === 6 ? (lip || inMix(k, dark, 0.45)) : j > 6 ? dark : inShade(k, 0.9 + 0.2 * Math.sin(j / 6 * Math.PI)); }, b.shine || [0.38, 0]);
+    bdLoft(P, rings, (i, j) => { const c0 = way > 0 ? top : low, c = cere && way > 0 ? inMix(cere, c0, _plSoft(0.3, 0.36, Q[i])) : c0, k = tip ? inMix(c, tip, _plSoft(from - 0.08, from + 0.08, Q[i])) : c; return j === 0 || j === 6 ? (lip || inMix(k, dark, 0.45)) : j > 6 ? dark : inShade(k, 0.9 + 0.2 * Math.sin(j / 6 * Math.PI)); }, [0.38, 0]);
   };
   half(1); half(-1);
   if (b.nostril !== false) for (const s of [1, -1]) {
@@ -104,7 +105,7 @@ function bdLegs(P, C, skin, look, stem) {
     const shank = [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1].map((t) => _bdAdd(heel, _inSub(foot, heel), t));
     inLimb(P, shank, [1.5, 1.05, 0.95, 0.92, 0.95, 1.05, 1.5].map((k) => l.r * k), 6, shank.map((_, i) => scales(i)), S);
     // the feathered part above the heel, and of a long leg the bare one between
-    const mid = skin.ring(skin.ofS(look.neck + 3), false), end = l.knee ? [heel[0], l.knee[1], -l.knee[0]] : heel, k0 = l.deep || 0.72, top = [s * l.apart * 1.05, _bdLerp(end[1], (mid.T[1] + mid.B[1]) / 2, k0), _bdLerp(end[2], -(mid.T[0] + mid.B[0]) / 2, k0)];
+    const mid = skin.ring(skin.ofS(look.neck + 3), false), end = l.knee ? [heel[0], l.knee[1], -l.knee[0]] : heel, k0 = 0.72, top = [s * l.apart * 1.05, _bdLerp(end[1], (mid.T[1] + mid.B[1]) / 2, k0), _bdLerp(end[2], -(mid.T[0] + mid.B[0]) / 2, k0)];
     if (l.knee) inLimb(P, [heel, _bdAdd(heel, _inSub(end, heel), 0.5), _bdAdd(heel, _inSub(end, heel), 1.1)], [1.5 * l.r, 1.1 * l.r, 1.3 * l.r], 6, c, S);
     const spot = skin.aside(-end[2] - 0.1 * skin.body, end[1] + 0.45 * skin.body, look.neck + 1), u = spot ? spot.u : 0.8, thick = l.thigh || 0.34, from = C.pos.length / 3, k = 9, T = [0, 0.35, 0.7, 1];
     T.forEach((t, i) => {
@@ -175,7 +176,7 @@ function makeBird(app) {
   const look = app.look, skin = birdSkin(look), mat = birdCoat(look, skin), g = new THREE.Group(), walks = look.legs.on === 'ground';
   const tailAt = (flying) => { const q = skin.ring(skin.ofU(1), flying); return [0, (q.T[1] + q.B[1]) / 2, -(q.T[0] + q.B[0]) / 2]; };
   const tail = (P, flying) => {
-    const a = flying && !look.hover ? (look.tail.air || 0.03) : (look.tail.dir || 0), back = [0, Math.sin(a), Math.cos(a)], up = [0, Math.cos(a), -Math.sin(a)];
+    const a = flying && !look.hover ? 0.03 : (look.tail.dir || 0), back = [0, Math.sin(a), Math.cos(a)], up = [0, Math.cos(a), -Math.sin(a)];
     bdTail(P, look, _bdAdd(tailAt(flying), back, -0.25 * look.tail.long), back, up, flying);
   };
   const dress = (P, flying) => { bdPlumes(P, skin, flying, look); bdBristles(P, skin, flying, look); if (look.eye.brow) for (const s of [1, -1]) bdBrow(P, skin, flying, look, s); };
@@ -201,17 +202,22 @@ function makeBird(app) {
     bdFeetUp(Q, skin, look);
   }, 0));
   // the wings, each on its joint at the shoulder
-  const wings = [], q = skin.ring(skin.ofS(skin.shoulder), true), x = q.w * 0.62, at = [x, _bdLerp(q.B[1], q.T[1], look.wing.high || 0.74), -_bdLerp(q.B[0], q.T[0], look.wing.high || 0.74) - (look.wing.ahead || 0)];
+  const wings = [], q = skin.ring(skin.ofS(skin.shoulder), true), x = q.w * 0.62, at = [x, _bdLerp(q.B[1], q.T[1], look.wing.high || 0.74), -_bdLerp(q.B[0], q.T[0], look.wing.high || 0.74)];
   for (const s of [-1, 1]) {
     const P = bdPen(), pivot = new THREE.Group(); pivot.position.set(at[0] * s, at[1], at[2]);
     bdWing(P, look, look.span / 2 - x, s); pivot.add(bdMesh(P, mat, 'wing')); g.add(pivot); wings.push({ pivot: pivot, sign: s });
   }
   Object.assign(g.userData, { wings: wings, folds: folds, air: air, long: { x: look.span }, flap: Object.assign({}, look.hover ? BIRD.hover : BIRD.flap), anim: look.hover ? 'hover' : app.anim || 'perch' });
+  g.scale.setScalar(0.01);                                          // (its look is in centimetres: its own size, where nobody says one)
   return g;
 }
-// The looks a bird wears that nothing else does: the graphics card is asked for them before a door is entered (28ga-links.js).
+// The looks a bird wears that nothing else does, its feathers and a hummingbird's wing with the beat seen through it
+// (18-flight.js): the graphics card is asked for them before a door is entered (28ga-links.js).
 let _bdAhead = null;
 function birdLooks() {
-  if (!_bdAhead) { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; _bdAhead = plumeLook({ map: t }, PLUME.lit); _bdAhead.userData.kept = true; }
-  return [_bdAhead];
+  if (_bdAhead) return _bdAhead;
+  const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  const coat = plumeLook({ map: t }, PLUME.lit), thin = Object.assign(coat.clone(), { transparent: true, depthWrite: false });
+  for (const m of [coat, thin]) m.userData.kept = true;
+  return (_bdAhead = [coat, thin]);
 }

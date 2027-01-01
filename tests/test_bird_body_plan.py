@@ -1,5 +1,5 @@
 """
-tests/test_bird_body_plan.py — birds with their own bodies (F174, V2.97).
+tests/test_bird_body_plan.py — which build a bird is of, and where it stands (F174, V2.97).
 
 The V2.87 audit found every bird drawn as one of three songbird-shaped builds,
 perched inside the crown of its plant: a Sandhill Crane 0.74 m up an arrowhead
@@ -10,17 +10,14 @@ the recorded wingspan, and the builds' wings were paddles.
 
 Held here:
 
-* the body: the build a bird gets, by its genus (``src/bird_body_plan.py``);
-* the numbers the placement copies from the builds (the bpy-free
-  ``scripts/blender/assetlib/bird_builds.py``), kept equal;
+* the build a bird gets, by its genus (``src/bird_body_plan.py``);
 * where each stance puts a bird, with plain synthetic plants, and once through
-  ``wildlife_for_scene`` against the real catalogue;
-* the shipped model: each build exactly as wide as its span, its folded wings
-  present, and each bird's drawn length, from its recorded wingspan and its
-  build's proportions, near what the field guides give.
+  ``wildlife_for_scene`` against the real catalogue.
 
-No browser. ``tests/test_accuracy_render.py`` measures the same birds as the
-viewer draws them.
+What it looks like is ``tests/test_bird_forms.py``'s since V5.38: each bird there is
+built by the viewer's own code, as wide as its span and as long as the field guides
+give, its feet where this module puts them. ``tests/test_accuracy_render.py``
+measures the same birds as the viewer draws them.
 """
 
 import json
@@ -31,44 +28,13 @@ import unittest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
-sys.path.insert(0, os.path.join(_ROOT, "scripts", "blender"))
 
 from tests._support import temp_db  # noqa: E402
 _TMP_DIR = temp_db()
 
 
-from assetlib import bird_builds as BB  # noqa: E402  (bpy-free)
 from src import bird_body_plan as BP  # noqa: E402
 from src.pond_habit import POND_WATER_RX, POND_WATER_RY, WATER_SURFACE_M  # noqa: E402
-from tests.test_model_assets import parse_glb  # noqa: E402
-
-_BIRD_GLB = os.path.join(_ROOT, "html", "assets", "models", "fauna_bird.glb")
-
-#: Field-guide lengths, bill tip to tail tip, cm: the Cornell Lab's and
-#: Sibley's ranges as recalled in the session that wrote this, since the Cornell
-#: site is outside its network. That is the standing of the catalogue's own
-#: wingspans (bird_morphology, ``verified = 0``), so the check is wide: it is
-#: there for the error it replaced, every bird at 2 to 3 times its length. Two
-#: per build where the catalogue has two; tests/test_accuracy_render.py reads it.
-PUBLISHED_LENGTH_CM = {
-    "American Robin": (20, 28),
-    "Black-capped Chickadee": (12, 15),
-    "Blue Jay": (25, 30),
-    "Downy Woodpecker": (14, 18),
-    "Northern Flicker": (28, 31),
-    "Ruby-throated Hummingbird": (7, 9),
-    "Red-tailed Hawk": (45, 65),
-    "Merlin": (24, 30),
-    "Great Horned Owl": (46, 63),
-    "Ruffed Grouse": (43, 50),
-    "Willow Ptarmigan": (35, 44),
-    "Northern Shoveler": (44, 51),
-    "Snow Goose": (69, 83),
-    "Sandhill Crane": (80, 120),
-}
-#: A crane is seen standing: about a metre tall, 0.8 to 1.2 m by race.
-PUBLISHED_STANDING_CM = {"Sandhill Crane": (80, 120)}
-SLACK = 0.15
 
 #: The twelve the audit found drawn as songbirds in the wrong place, and the one
 #: songbird genus next to them that must stay a songbird.
@@ -91,22 +57,19 @@ def _catalogue_birds():
         return [r for r in json.load(fh) if r.get("taxon") == "bird"]
 
 
-def _wingspans_m():
-    with open(os.path.join(_ROOT, "data", "bird_morphology_master.json"),
-              encoding="utf-8") as fh:
-        return {r["common_name"]: r["wingspan_mm"] / 1000.0
-                for r in json.load(fh) if r.get("wingspan_mm")}
-
-
 # ── The body ─────────────────────────────────────────────────────────────────
 
 class GenusRoutingTest(unittest.TestCase):
 
-    def test_every_catalogue_bird_gets_a_build_the_file_carries(self):
-        for r in _catalogue_birds():
-            with self.subTest(r["common_name"]):
-                self.assertIn(BP.plan_for(r["scientific_name"], r["common_name"]),
-                              BB.BIRD_VARIANTS)
+    def test_every_build_has_a_stance_and_what_its_stance_needs(self):
+        """A build that is missing from one of the tables is placed as a songbird, and
+        says nothing. Every build the genus table can name, not only today's birds'."""
+        builds = set(BP.PLAN_BY_GENUS.values()) | {plan for _w, plan in BP._NAME_WORDS}
+        builds |= {BP.plan_for(r["scientific_name"], r["common_name"]) for r in _catalogue_birds()}
+        self.assertEqual(builds, set(BP.STANCE))
+        self.assertEqual(sorted(BP.WATERLINE), sorted(b for b, s in BP.STANCE.items() if s == "water"))
+        self.assertEqual(sorted(BP.PERCH_FOOT), sorted(b for b, s in BP.STANCE.items() if s == "tree"))
+        self.assertEqual(sorted(BP.PERCH_PITCH), sorted(BP.PERCH_FOOT), "who sits on a tree's top sits upright")
 
     def test_the_big_birds_get_their_own_bodies(self):
         birds = {r["common_name"]: r for r in _catalogue_birds()}
@@ -145,41 +108,12 @@ class GenusRoutingTest(unittest.TestCase):
         self.assertEqual((hawk["build"], hawk["anim"]), ("raptor", "perch"))
         self.assertEqual(hawk["perch_pitch"], BP.PERCH_PITCH["raptor"])
         hum = BP.appearance("Rufous Hummingbird", "Selasphorus rufus")
-        self.assertEqual((hum["build"], hum["anim"], hum["hummer"]),
-                         ("hummer", "hover", True))
+        self.assertEqual((hum["build"], hum["anim"]), ("hummer", "hover"))
+        for app in (hawk, hum):
+            self.assertTrue(app["look"]["paint"], "what the viewer draws it from")
         robin = BP.appearance("American Robin", "Turdus migratorius")
         self.assertNotIn("perch_pitch", robin,
                          "a songbird sits at the viewer's own 0.45")
-
-
-class TheCopiesAgreeTest(unittest.TestCase):
-    """bird_body_plan mirrors three numbers from the builds, which the app cannot
-    import (assetlib is Blender-side). A copy that drifts puts a hawk's feet a
-    hand's width off its perch, or a duck under the water."""
-
-    def test_perch_pitch(self):
-        self.assertEqual(BP.PERCH_PITCH, BB.BIRD_PERCH_PITCH)
-
-    def test_waterline(self):
-        swimmers = [b for b, s in BP.STANCE.items() if s == "water"]
-        self.assertEqual(sorted(BP.WATERLINE), sorted(swimmers))
-        for b in swimmers:
-            self.assertAlmostEqual(BP.WATERLINE[b], BB.waterline(b), places=4)
-
-    def test_perch_foot(self):
-        tree = [b for b, s in BP.STANCE.items() if s == "tree"]
-        self.assertEqual(sorted(BP.PERCH_FOOT), sorted(tree))
-        for b in tree:
-            self.assertAlmostEqual(BP.PERCH_FOOT[b], BB.perch_foot(b), places=4)
-
-    def test_every_build_has_a_stance_and_the_standing_ones_have_legs(self):
-        self.assertEqual(set(BP.STANCE), set(BB.BIRD_VARIANTS))
-        standing = {b for b, s in BP.STANCE.items() if s in ("ground", "water")}
-        self.assertEqual(standing, set(BB.GROUND_BUILDS))
-        for b in BB.BIRD_VARIANTS:
-            with self.subTest(b):
-                self.assertEqual("legs" in BB.BIRD_BUILDS[b], b in standing,
-                                 "a standing build's origin is its feet")
 
 
 # ── Where it stands ──────────────────────────────────────────────────────────
@@ -435,122 +369,6 @@ class ThroughTheSceneTest(unittest.TestCase):
         from src.scene_wildlife import size_sentence
         self.assertTrue(size_sentence(crane["size"]).startswith("wingspan 198 cm"),
                         size_sentence(crane["size"]))
-
-
-# ── The shipped model ────────────────────────────────────────────────────────
-
-def _trs(node):
-    """A glTF node's local matrix, rows of four."""
-    if "matrix" in node:
-        m = node["matrix"]
-        return [[m[c * 4 + r] for c in range(4)] for r in range(4)]
-    tx, ty, tz = node.get("translation", (0.0, 0.0, 0.0))
-    qx, qy, qz, qw = node.get("rotation", (0.0, 0.0, 0.0, 1.0))
-    sx, sy, sz = node.get("scale", (1.0, 1.0, 1.0))
-    r = ((1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw), 2 * (qx * qz + qy * qw)),
-         (2 * (qx * qy + qz * qw), 1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw)),
-         (2 * (qx * qz - qy * qw), 2 * (qy * qz + qx * qw), 1 - 2 * (qx * qx + qy * qy)))
-    return [[r[0][0] * sx, r[0][1] * sy, r[0][2] * sz, tx],
-            [r[1][0] * sx, r[1][1] * sy, r[1][2] * sz, ty],
-            [r[2][0] * sx, r[2][1] * sy, r[2][2] * sz, tz],
-            [0.0, 0.0, 0.0, 1.0]]
-
-
-def _mul(a, b):
-    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)]
-            for i in range(4)]
-
-
-def _extent(gltf, root, skip=()):
-    """(lo, hi) of every mesh under ``root`` in the root's frame, from each
-    POSITION accessor's box carried through the node transforms, leaving out
-    nodes whose names end with anything in ``skip``."""
-    nodes = gltf["nodes"]
-    lo, hi = [math.inf] * 3, [-math.inf] * 3
-    eye = [[1.0 if i == j else 0.0 for j in range(4)] for i in range(4)]
-    stack = [(root, eye)]
-    while stack:
-        i, parent = stack.pop()
-        n = nodes[i]
-        if any(n.get("name", "").endswith(s) for s in skip):
-            continue
-        m = _mul(parent, _trs(n)) if i != root else eye
-        for prim in (gltf["meshes"][n["mesh"]]["primitives"] if "mesh" in n else []):
-            acc = gltf["accessors"][prim["attributes"]["POSITION"]]
-            for cx in (acc["min"][0], acc["max"][0]):
-                for cy in (acc["min"][1], acc["max"][1]):
-                    for cz in (acc["min"][2], acc["max"][2]):
-                        p = [m[r][0] * cx + m[r][1] * cy + m[r][2] * cz + m[r][3]
-                             for r in range(3)]
-                        lo = [min(a, b) for a, b in zip(lo, p)]
-                        hi = [max(a, b) for a, b in zip(hi, p)]
-        stack.extend((c, m) for c in n.get("children", []))
-    return lo, hi
-
-
-@unittest.skipUnless(os.path.isfile(_BIRD_GLB), "no generated bird model")
-class ShippedBirdModelTest(unittest.TestCase):
-    """glTF frame: +x the bird's right, +y up, -z forward (Blender's +y)."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.gltf, _bin = parse_glb(_BIRD_GLB)
-        cls.root = {cls.gltf["nodes"][i]["name"]: i
-                    for i in cls.gltf["scenes"][0]["nodes"]}
-
-    def _measure(self, build):
-        """(span, length, height, lowest point) of one build, in its own units;
-        all but the span without the spread wings, which hide on a perch."""
-        lo, hi = _extent(self.gltf, self.root[build])
-        blo, bhi = _extent(self.gltf, self.root[build], skip=("_WingL", "_WingR"))
-        return hi[0] - lo[0], bhi[2] - blo[2], bhi[1] - blo[1], blo[1]
-
-    def test_every_build_is_in_the_file_with_both_pairs_of_wings(self):
-        names = {n.get("name", "") for n in self.gltf["nodes"]}
-        for b in BB.BIRD_VARIANTS:
-            with self.subTest(b):
-                self.assertIn(b, self.root)
-                for part in ("WingL", "WingR", "FoldL", "FoldR"):
-                    self.assertIn(f"{b}_{part}", names)
-
-    def test_each_build_is_exactly_as_wide_as_its_span(self):
-        """The viewer scales a bird until its width is the recorded wingspan;
-        that is right only if the model's width IS its wingspan."""
-        for b in BB.BIRD_VARIANTS:
-            with self.subTest(b):
-                span, length, _h, _low = self._measure(b)
-                self.assertAlmostEqual(span, BB.span(b), delta=0.01 * BB.span(b))
-                self.assertGreater(span / length, 1.2,
-                                   "the wings are paddles again: V2.46's 0.65")
-
-    def test_a_standing_build_has_its_feet_at_its_origin(self):
-        for b in BB.BIRD_VARIANTS:
-            with self.subTest(b):
-                low = self._measure(b)[3]
-                if b in BB.GROUND_BUILDS:
-                    self.assertAlmostEqual(low, 0.0, delta=0.005)
-                else:
-                    self.assertLess(low, -0.05, "a percher is centred on its body")
-
-    def test_each_bird_is_drawn_near_its_published_length(self):
-        spans = _wingspans_m()
-        birds = {r["common_name"]: r for r in _catalogue_birds()}
-        for name, (lo, hi) in PUBLISHED_LENGTH_CM.items():
-            b = BP.plan_for(birds[name]["scientific_name"], name)
-            span, length, height, _low = self._measure(b)
-            cm = length / span * spans[name] * 100
-            with self.subTest(name):
-                self.assertGreaterEqual(cm, lo * (1 - SLACK),
-                                        f"{name} ({b}) drawn {cm:.1f} cm long")
-                self.assertLessEqual(cm, hi * (1 + SLACK),
-                                     f"{name} ({b}) drawn {cm:.1f} cm long")
-        for name, (lo, hi) in PUBLISHED_STANDING_CM.items():
-            b = BP.plan_for(birds[name]["scientific_name"], name)
-            span, _length, height, _low = self._measure(b)
-            cm = height / span * spans[name] * 100
-            with self.subTest(name + " standing"):
-                self.assertTrue(lo * (1 - SLACK) <= cm <= hi * (1 + SLACK),
-                                f"{name} stands {cm:.0f} cm tall")
 
 
 if __name__ == "__main__":

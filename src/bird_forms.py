@@ -231,10 +231,10 @@ SHAPES: dict = {
         "perch": {"r": 1.9, "long": 18.0}},
     # a grouse on the ground: a small head, a deep body, a broad tail
     "grouse": {
-        "rest": [[13.6, 31.5, 13.6, 30.0, .60, .5], [12.7, 32.9, 12.9, 28.5, 1.50, .5],
-                 [11.0, 33.9, 12.0, 27.0, 2.00, .48], [8.7, 33.6, 11.0, 24.6, 2.15, .46],
-                 [6.8, 30.4, 10.7, 20.9, 2.55, .46], [4.9, 25.8, 11.1, 14.6, 4.35, .46],
-                 [.9, 22.2, 9.0, 8.9, 6.20, .46], [-4.9, 19.6, 2.4, 6.7, 6.50, .47],
+        "rest": [[13.6, 31.7, 13.6, 30.2, .58, .5], [12.7, 33.0, 12.8, 28.9, 1.45, .5],
+                 [10.9, 33.9, 11.7, 27.8, 2.00, .48], [8.7, 33.3, 10.9, 26.0, 2.05, .46],
+                 [7.1, 30.1, 10.5, 23.2, 2.05, .46], [5.3, 26.2, 11.2, 16.6, 3.60, .46],
+                 [1.1, 22.4, 9.8, 9.3, 5.95, .46], [-4.9, 19.6, 2.8, 6.7, 6.50, .47],
                  [-10.5, 16.9, -5.6, 8.3, 4.70, .5], [-15.4, 14.2, -13.2, 11.4, 2.10, .5]],
         "neck": 4, "head": [10.6, 30.3, 2.8],
         "eye": {"at": [.34, .16], "r": .5, "sunk": .38},
@@ -345,9 +345,9 @@ BIRDS: dict = {
     "selasphorus rufus": {"shape": "hummer", "span": 11.0, "long": 8.5, "tail": 2.9, "bill": [1.65, .15, .17, {"full": .8}]},
     "selasphorus calliope": {"shape": "hummer", "span": 11.0, "long": 7.9, "tail": 2.2, "bill": [1.4, .14, .16, {"full": .8}]},
     # hawks and falcons, the owl
-    "buteo jamaicensis": {"shape": "hawk", "span": 122.0, "long": 52.0, "tail": 22.0, "bill": [2.6, 2.7, 1.9, {"full": .85, "hook": .42, "curve": .22, "bristles": 0}]},
-    "falco columbarius": {"shape": "falcon", "span": 61.0, "long": 28.0, "tail": 12.5, "bill": [1.25, 1.25, 1.0, {"full": .8, "hook": .42, "curve": .22, "bristles": 0}], "plump": 1.04},
-    "falco sparverius": {"shape": "falcon", "span": 56.0, "long": 26.5, "tail": 12.8, "bill": [1.15, 1.1, .92, {"full": .8, "hook": .42, "curve": .22, "bristles": 0}]},
+    "buteo jamaicensis": {"shape": "hawk", "span": 122.0, "long": 52.0, "tail": 22.0, "bill": [2.6, 2.7, 1.9, {"full": .85, "hook": .28, "curve": .22, "bristles": 0}]},
+    "falco columbarius": {"shape": "falcon", "span": 61.0, "long": 28.0, "tail": 12.5, "bill": [1.25, 1.25, 1.0, {"full": .8, "hook": .28, "curve": .22, "bristles": 0}], "plump": 1.04},
+    "falco sparverius": {"shape": "falcon", "span": 56.0, "long": 26.5, "tail": 12.8, "bill": [1.15, 1.1, .92, {"full": .8, "hook": .28, "curve": .22, "bristles": 0}]},
     "bubo virginianus": {"shape": "owl", "span": 115.0, "long": 55.0, "tail": 21.0, "bill": [2.5, 2.4, 1.7, {"full": .8, "hook": .6, "curve": .45, "dip": .75}]},
     # grouse, the goose, the duck, the crane
     "bonasa umbellus": {"shape": "grouse", "span": 56.0, "long": 45.0, "tail": 16.0, "bill": [1.6, 1.25, 1.05, {"full": .7, "hook": .25, "curve": .15}],
@@ -358,7 +358,7 @@ BIRDS: dict = {
     "anser caerulescens": {"shape": "goose", "span": 145.0, "long": 74.0, "tail": 13.5, "bill": [5.5, 3.6, 2.7, {"full": .55, "flat": .15, "lip": "#2c1f20", "bristles": 0}]},
     "anas clypeata": {"shape": "duck", "span": 76.0, "long": 48.0, "tail": 8.5, "bill": [6.4, 2.6, 2.3, {"full": .2, "spoon": .75, "flat": .5, "bristles": 0}],
                       "feathers": {"scapulars": 9, "as": {"lesser": "scapular", "median": "scapular", "greater": "scapular", "secondary": "tertial"}}},
-    "grus canadensis": {"shape": "crane", "span": 198.0, "long": 112.0, "tail": 17.0, "bill": [13.0, 3.3, 2.4, {"full": .35, "bristles": 0}]},
+    "grus canadensis": {"shape": "crane", "span": 198.0, "long": 112.0, "tail": 17.0, "bill": [13.0, 2.7, 2.1, {"full": .3, "bristles": 0}]},
 }
 
 
@@ -441,7 +441,6 @@ def _built(row: dict, colours: dict) -> dict:
     look = {"span": row["span"], "rest": [cm(r[:5]) + [r[5]] for r in shape["rest"]], "head": cm(shape["head"]), "neck": shape["neck"]}
     if shape.get("hover"):
         look["hover"] = True
-    look["air"] = dict(shape.get("air", {}), **row.get("air", {}))
     look["bill"] = dict({"long": bill[0], "deep": bill[1], "wide": bill[2], "c": "#2a2624"}, **(bill[3] if len(bill) > 3 else {}), **colours.get("bill", {}))
     eye = dict(shape["eye"], **row.get("eye", {}))
     eye["r"] = eye["r"] * k * row.get("eyes", 1.0)
@@ -449,9 +448,7 @@ def _built(row: dict, colours: dict) -> dict:
     wing = dict(shape["wing"], **row.get("wing", {}))
     wing["chord"] = wing["chord"] * (k if "chord" not in row.get("wing", {}) else 1.0)
     fold = dict(shape["fold"], **row.get("fold", {}))
-    look["wing"] = dict(wing, fold={key: (cm(v) if isinstance(v, (list, tuple)) else v * k) for key, v in fold.items() if key != "apart"}, **({"feathers": row["feathers"]} if "feathers" in row else {}))
-    if "apart" in fold:
-        look["wing"]["fold"]["apart"] = fold["apart"]
+    look["wing"] = dict(wing, fold={key: (cm(v) if isinstance(v, (list, tuple)) else v * k) for key, v in fold.items()}, **({"feathers": row["feathers"]} if "feathers" in row else {}))
     t = dict(shape["tail"], **row.get("tails", {}))
     look["tail"] = dict(t, long=tail, half=t["half"] * k)
     legs = dict(shape["legs"], **row.get("legs", {}))

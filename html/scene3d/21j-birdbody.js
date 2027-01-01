@@ -50,7 +50,7 @@ function birdSkin(look) {
     const s = k / K * n, v = val(s), T = [v[0], v[1]], B = [v[2], v[3]], M = [(T[0] + B[0]) / 2, (T[1] + B[1]) / 2];
     if (was) {
       const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), mid = d(M, was.M);
-      L += mid; U += Math.max(mid, (d(T, was.T) + d(B, was.B)) / 2) * _bdLerp(look.head_dots || 1.9, 1, _plSoft(neck - 0.6, neck + 0.6, s));
+      L += mid; U += Math.max(mid, (d(T, was.T) + d(B, was.B)) / 2) * _bdLerp(1.9, 1, _plSoft(neck - 0.6, neck + 0.6, s));
     }
     tab.push(was = { s: s, T: T, B: B, M: M, w: Math.max(0.01, v[4]), m: Math.max(0.2, Math.min(0.8, v[5])), deep: Math.hypot(T[0] - B[0], T[1] - B[1]) / 2, L: L, U: U });
   }
@@ -58,19 +58,19 @@ function birdSkin(look) {
     const a = tab[Math.max(0, k - 6)].M, b = tab[Math.min(K, k + 6)].M, q = tab[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     q.girth = Math.max(0.6 * q.deep, Math.abs((b[0] - a[0]) * (q.T[1] - q.B[1]) - (b[1] - a[1]) * (q.T[0] - q.B[0])) / d / 2);
   }
-  const long = L, air = look.air || {}, whereNeck = tab.find((q) => q.s >= neck).L;
+  const long = L, whereNeck = tab.find((q) => q.s >= neck).L;
   const between = (key, x) => {          // the row of the table where `key` is x
     let lo = 0, hi = K;
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m][key] <= x) lo = m; else hi = m; }
     const a = tab[lo], b = tab[hi], t = Math.max(0, Math.min(1, (x - a[key]) / (b[key] - a[key] || 1e-9))), mix = (p, q) => [_bdLerp(p[0], q[0], t), _bdLerp(p[1], q[1], t)];
     return { s: _bdLerp(a.s, b.s, t), T: mix(a.T, b.T), B: mix(a.B, b.B), M: mix(a.M, b.M), w: _bdLerp(a.w, b.w, t), m: _bdLerp(a.m, b.m, t), deep: _bdLerp(a.deep, b.deep, t), girth: _bdLerp(a.girth, b.girth, t), L: _bdLerp(a.L, b.L, t), U: _bdLerp(a.U, b.U, t) };
   };
-  const ofS = (s) => between('s', s), shoulder = look.wing.at == null ? neck + 1.4 : look.wing.at, root = ofS(shoulder).L;
+  const ofS = (s) => between('s', s), shoulder = neck + 1.4, root = ofS(shoulder).L;
   // A ring of it: where its back and its belly are, in that pose.
   const ring = (q, flying) => {
     if (!flying || look.hover) return { T: q.T, B: q.B, w: q.w, m: q.m };
-    const f = root - q.L, slim = _bdLerp(air.head || 0.94, air.slim || 0.9, _plSoft(neck - 1, neck + 1, q.s)), y = (air.arch || 0) * Math.pow(Math.max(0, 1 - q.L / Math.max(1e-6, root)), 1.5), d = q.girth * slim;
-    return { T: [f, y + d], B: [f, y - d], w: q.w * (1 - (1 - slim) * 0.5), m: q.m };
+    const f = root - q.L, slim = _bdLerp(0.94, 0.9, _plSoft(neck - 1, neck + 1, q.s)), d = q.girth * slim;
+    return { T: [f, d], B: [f, -d], w: q.w * (1 - (1 - slim) * 0.5), m: q.m };
   };
   const ofU = (u) => between('U', Math.max(0, Math.min(1, u)) * U);
   // The point of it `u` of the way from bill to tail and `a` round from its back (0) over its right side to its belly (π).
@@ -163,7 +163,7 @@ function bdFluff(P, skin, flying, look, many, seed, bare) {
     const p = skin.point(u, a, flying, side), n = skin.normal(u, a, flying, side);
     if (bare && bare(p, u, a)) continue;
     const gloss = _bdGloss(look, skin, u, a / Math.PI) || [0.85, 0], q = skin.point(Math.min(1, u + 0.02), a, flying, side), back = _inUnit(_inSub(q, p), [0, 0, 1]), step = skin.step(u), L = step * (1.1 + 0.9 * roll()) * (0.7 + 0.5 * skin.fluff(u, a / Math.PI)), w = step * 0.3;
-    const across = _inUnit(_inCross(n, back)), d = _inUnit(_bdAdd(back, n, 0.16 + 0.14 * roll() * (f.loose || 1))), root = _bdAdd(p, n, -0.02 * step), tip = _bdAdd(root, d, L), [x, v] = _BD_COAT(u, a / Math.PI), [x2, v2] = _BD_COAT(Math.min(1, u + 0.03), a / Math.PI);
+    const across = _inUnit(_inCross(n, back)), d = _inUnit(_bdAdd(back, n, 0.16 + 0.14 * roll())), root = _bdAdd(p, n, -0.02 * step), tip = _bdAdd(root, d, L), [x, v] = _BD_COAT(u, a / Math.PI), [x2, v2] = _BD_COAT(Math.min(1, u + 0.03), a / Math.PI);
     const ia = _bdPut(P, _bdAdd(root, across, w), n, x, v - 0.004, gloss), ib = _bdPut(P, _bdAdd(root, across, -w), n, x, v + 0.004, gloss), ic = _bdPut(P, tip, n, x2, v2, gloss);
     P.idx.push(ia, ib, ic, ib, ia, ic);
   }
@@ -259,7 +259,7 @@ function bdPlate(look, skin) {
   for (let j = 0; j <= NW; j++) {
     const row = []; let last = -1;
     for (let i = 0; i <= NS; i++) { const [f, y] = side(i / NS, j / NW), r = skin.aside(f, y); if (r && (last === i - 1)) { row.push(r.x); last = i; } else row.push(null); }
-    const end = (q.apart == null ? 0.1 : q.apart) * D;
+    const end = 0.1 * D;
     for (let i = last + 1; i <= NS; i++) { const t = (i - last) / (NS - last || 1); row[i] = _bdLerp(last < 0 ? D * 0.5 : row[last], end, _plSoft(0, 1, t)); }
     X.push(row);
   }
@@ -286,14 +286,14 @@ function bdFold(P, look, skin, plate, sign) {
     });
     bdFeather(P, rows, slot, q.under, look.wing.shine);
   };
-  const np = f.primaries || 7, ns = f.secondaries || 6, reach = f.reach == null ? 0.64 : f.reach, pace = (f.step || 0.045) * 7 / np;
+  const np = 7, ns = 6, reach = 0.64, pace = 0.045;
   // the primaries: the longest lowest, each next one shorter and over it
-  for (let i = 0; i < np; i++) lay([0.34, 0.14 + 0.055 * i], [1 - pace * Math.pow(i, 1.12), 0.24 + 0.085 * i], f.primary || 0.15, QUILLS.primary, 0.002 + 0.0055 * i, { blunt: look.wing.blunt == null ? 0.35 : look.wing.blunt, under: QUILLS.primary_under, cut: cut * 0.5 });
+  for (let i = 0; i < np; i++) lay([0.34, 0.14 + 0.055 * i], [1 - pace * Math.pow(i, 1.12), 0.24 + 0.085 * i], 0.15, QUILLS.primary, 0.002 + 0.0055 * i, { blunt: look.wing.blunt == null ? 0.35 : look.wing.blunt, under: QUILLS.primary_under, cut: cut * 0.5 });
   for (let i = 0; i < ns; i++) lay([0.24, 0.16 + 0.09 * i], [reach + 0.012 * i, 0.2 + 0.1 * i], 0.14, as('secondary'), 0.044 + 0.005 * i, { blunt: 0.7 });
   for (let i = 0; i < 3; i++) lay([0.18, 0.72 + 0.05 * i], [reach + 0.1 - 0.085 * i, 0.72 + 0.1 * i], 0.19, QUILLS.tertial, 0.074 + 0.007 * i, { blunt: 0.8 });
-  const g = f.greater || 8, m = f.median || 7;
-  for (let i = 0; i < g; i++) lay([0.1, 0.1 + 0.82 * i / (g - 1)], [(f.greater_to || 0.4) + 0.014 * i, 0.1 + 0.8 * i / (g - 1)], 0.62 / g, as('greater'), 0.094 + 0.0035 * i, { blunt: 0.85, from: 0.25 });
-  for (let i = 0; i < m; i++) lay([0.04, 0.12 + 0.84 * i / (m - 1)], [(f.median_to || 0.25) + 0.012 * i, 0.1 + 0.84 * i / (m - 1)], 0.66 / m, as('median'), 0.118 + 0.003 * i, { blunt: 0.9, from: 0.35 });
+  const g = 8, m = 7;
+  for (let i = 0; i < g; i++) lay([0.1, 0.1 + 0.82 * i / (g - 1)], [0.4 + 0.014 * i, 0.1 + 0.8 * i / (g - 1)], 0.62 / g, as('greater'), 0.094 + 0.0035 * i, { blunt: 0.85, from: 0.25 });
+  for (let i = 0; i < m; i++) lay([0.04, 0.12 + 0.84 * i / (m - 1)], [0.25 + 0.012 * i, 0.1 + 0.84 * i / (m - 1)], 0.66 / m, as('median'), 0.118 + 0.003 * i, { blunt: 0.9, from: 0.35 });
   // the lesser coverts, small and close, over the shoulder
   const from = P.pos.length / 3, S = [0, 0.05, 0.1, 0.145, 0.18], V = [0, 0.16, 0.34, 0.52, 0.7, 0.88, 1.02];
   for (const s of S) for (const w of V) { const q = plate.at(s, w, 0.125 - 0.05 * _plSoft(0.1, 0.2, s), sign); _bdPut(P, q.p, q.n, (as('lesser') + 0.06 + (f.as && f.as.lesser ? 0.88 : 1.88) * Math.min(1, w)) * PLUME.quill / PLUME.w, (PLUME.coat + 3 + 98 * s / 0.18) / PLUME.h, look.wing.shine || [0.7, 0]); }
@@ -307,13 +307,13 @@ function bdFold(P, look, skin, plate, sign) {
 // Six feathers to a side, the middle ones on top. `look.tail`: long (out of the coat), half (a feather's width), shape (how
 // much longer the outermost is than the middle one, as a share: under 0 it is rounded, over 0 notched), point, fan.
 function bdTail(P, look, root, back, up, open) {
-  const t = look.tail, right = _inUnit(_inCross(back, up)), n = t.feathers || 6, spread = open ? (t.fan == null ? 0.34 : t.fan) : (t.shut == null ? 0.05 : t.shut);
+  const t = look.tail, right = _inUnit(_inCross(back, up)), n = t.feathers || 6, spread = open ? (t.fan == null ? 0.34 : t.fan) : 0.05;
   for (let i = n - 1; i >= 0; i--) for (const side of [1, -1]) {
     const o = i / (n - 1), a = side * (0.12 / n + spread * (i + 0.3) / (n - 0.7)), d = [0, 1, 2].map((k) => back[k] * Math.cos(a) + right[k] * Math.sin(a)), e = [0, 1, 2].map((k) => right[k] * Math.cos(a) - back[k] * Math.sin(a));
     const long = t.long * (1 + (t.shape || 0) * Math.pow(o, t.grade || 1.4)), half = t.half * (1 - 0.12 * o), low = -(0.014 * i + 0.003 * (side > 0 ? 1 : 0)) * t.half * 2, out = side * (open ? 0.1 : 0.16) * t.half * i;
     const roof = open ? 0.12 * o : 0.62 * Math.pow(o, 0.8) + 0.04, fall = open ? 0.05 * i : 0.15 * i;         // shut, it is a roof: the outer ones lie lower, and lean
     const rows = _BD_ALONG.map((s) => {
-      const out2 = _plSoft(0.18, 0.5, s), k = _bdWide(s, t.point == null ? 0.72 : 1 - t.point, 0) * (0.6 + 0.4 * _plSoft(0.05, 0.3, s)), sag = (t.bend || 0) * s * s * long, p = [0, 1, 2].map((m) => root[m] + d[m] * long * s + up[m] * (low - fall * t.half * out2 - sag) + right[m] * out * (0.4 + 0.6 * out2)), w = half * k, lean = roof * out2;
+      const out2 = _plSoft(0.18, 0.5, s), k = _bdWide(s, t.point == null ? 0.72 : 1 - t.point, 0) * (0.6 + 0.4 * _plSoft(0.05, 0.3, s)), p = [0, 1, 2].map((m) => root[m] + d[m] * long * s + up[m] * (low - fall * t.half * out2) + right[m] * out * (0.4 + 0.6 * out2)), w = half * k, lean = roof * out2;
       return { l: _bdAdd(_bdAdd(p, e, side * w), up, -lean * w), c: _bdAdd(p, up, 0.05 * w), r: _bdAdd(_bdAdd(p, e, -side * w), up, 0.3 * lean * w), n: _inUnit(_bdAdd(up, right, side * (0.1 + lean))), t: s, k: k };
     });
     bdFeather(P, rows, i === 0 ? QUILLS.tail : i < n - 2 ? QUILLS.tail_mid : QUILLS.tail_outer, i < n - 2 ? QUILLS.tail_under : QUILLS.tail_outer_under, t.shine || look.wing.shine);
@@ -338,7 +338,7 @@ function bdWing(P, look, reach, sign) {
   // out to the span, to the hair
   let most = 0;
   for (const q of list) most = Math.max(most, q.x + Math.sin(q.a) * q.long);
-  const fit = reach / most, deep = c * 0.035, place = (q, t) => { const s = q.long * t, x = (q.x + Math.sin(q.a) * s) * fit, z = q.z + Math.cos(q.a) * s + (q.far || 0) * Math.pow(Math.max(0, (x - wristX) / (reach - wristX)), 2) * t; return [x, (W.camber == null ? 0.07 : W.camber) * c * Math.sin(Math.min(1, Math.max(0, z / c + 0.25)) * Math.PI) - 0.02 * c * (x / reach) + (W.curl || 0) * reach * Math.pow(Math.max(0, x / reach - 0.55), 2), z]; };
+  const fit = reach / most, deep = c * 0.035, place = (q, t) => { const s = q.long * t, x = (q.x + Math.sin(q.a) * s) * fit, z = q.z + Math.cos(q.a) * s + (q.far || 0) * Math.pow(Math.max(0, (x - wristX) / (reach - wristX)), 2) * t; return [x, 0.07 * c * Math.sin(Math.min(1, Math.max(0, z / c + 0.25)) * Math.PI) - 0.02 * c * (x / reach) + (W.curl || 0) * reach * Math.pow(Math.max(0, x / reach - 0.55), 2), z]; };
   const n = list.length;
   list.forEach((q, i) => {
     const rows = _BD_ALONG.map((t) => {
@@ -352,7 +352,7 @@ function bdWing(P, look, reach, sign) {
   list.forEach((q, i) => {
     if (i % 1) return;
     for (const way of [1, -1]) {
-      const long = (q.arm ? 0.44 : 0.3) * (q.arm ? 1 : 1.1) * c * (W.coverts || 1), r = { ...q, long: long }, rows = [0, 0.4, 0.72, 0.92, 1].map((t) => {
+      const long = (q.arm ? 0.44 : 0.3) * (q.arm ? 1 : 1.1) * c, r = { ...q, long: long }, rows = [0, 0.4, 0.72, 0.92, 1].map((t) => {
         const p = place(r, t), d = [Math.sin(q.a), 0, Math.cos(q.a)], e = _inCross(d, [0, 1, 0]), k = _bdWide(t, 0.9, 0), w = q.half * 1.02 * k, y = way * deep * (0.9 - 0.3 * t) + deep * (0.5 - i / n) * 0.9;
         const at = (s) => [sign * (p[0] + e[0] * w * s), p[1] + y + (s ? 0 : way * 0.06 * w), p[2] + e[2] * w * s];
         return { l: at(1), c: at(0), r: at(-1), n: [0, way, 0], t: 0.25 + 0.75 * t, k: k };
@@ -365,8 +365,8 @@ function bdWing(P, look, reach, sign) {
   for (const way of [1, -1]) {
     const from = P.pos.length / 3;
     for (let i = 0; i <= NX; i++) {
-      const o = i / NX, x = o * (wristX + reach * 0.3), past = Math.max(0, (x - wristX) / (reach * 0.3)), lead = (x < wristX ? _bdLerp(-c * 0.06, wristZ, _plSoft(0, 1, x / wristX)) : wristZ + (W.sweep || 0) * c * 0.25 * past * past), wide = c * (x < wristX ? 0.42 : _bdLerp(0.42, 0.015, Math.pow(past, 0.8))) * (W.coverts || 1), thick = (c * 0.075 * (1 - 0.72 * o) + deep * 0.5) * (1 - 0.7 * past * past);
-      for (const z of Z) { const y = way * thick * Math.sqrt(Math.max(0, z < 0.3 ? 1 - Math.pow((0.3 - z) / 0.3, 2) : 1 - 0.62 * Math.pow((z - 0.3) / 0.7, 1.4))), p = [x * fit, 0, lead + wide * z], hump = (W.camber == null ? 0.07 : W.camber) * c * Math.sin(Math.min(1, Math.max(0, p[2] / c + 0.25)) * Math.PI); _bdPut(P, [sign * p[0], hump + y, p[2]], _inUnit([0, way * (0.35 + z), z < 0.3 ? -(0.6 - 2 * z) : 0.15]), (QUILLS.lesser + 0.08 + 1.84 * Math.abs((o * 3 + 1) % 2 - 1)) * PLUME.quill / PLUME.w, (PLUME.coat + (way > 0 ? 3 : 107) + 96 * z) / PLUME.h, S); }
+      const o = i / NX, x = o * (wristX + reach * 0.3), past = Math.max(0, (x - wristX) / (reach * 0.3)), lead = (x < wristX ? _bdLerp(-c * 0.06, wristZ, _plSoft(0, 1, x / wristX)) : wristZ + (W.sweep || 0) * c * 0.25 * past * past), wide = c * (x < wristX ? 0.42 : _bdLerp(0.42, 0.015, Math.pow(past, 0.8))), thick = (c * 0.075 * (1 - 0.72 * o) + deep * 0.5) * (1 - 0.7 * past * past);
+      for (const z of Z) { const y = way * thick * Math.sqrt(Math.max(0, z < 0.3 ? 1 - Math.pow((0.3 - z) / 0.3, 2) : 1 - 0.62 * Math.pow((z - 0.3) / 0.7, 1.4))), p = [x * fit, 0, lead + wide * z], hump = 0.07 * c * Math.sin(Math.min(1, Math.max(0, p[2] / c + 0.25)) * Math.PI); _bdPut(P, [sign * p[0], hump + y, p[2]], _inUnit([0, way * (0.35 + z), z < 0.3 ? -(0.6 - 2 * z) : 0.15]), (QUILLS.lesser + 0.08 + 1.84 * Math.abs((o * 3 + 1) % 2 - 1)) * PLUME.quill / PLUME.w, (PLUME.coat + (way > 0 ? 3 : 107) + 96 * z) / PLUME.h, S); }
     }
     for (let i = 0; i < NX; i++) for (let j = 0; j + 1 < Z.length; j++) { const a = from + i * Z.length + j; _bdQuad(P, a, a + 1, a + Z.length, a + Z.length + 1); }
   }

@@ -701,12 +701,9 @@ class AccuracyRenderTest(unittest.TestCase):
     # ── V2.97 (F174): a bird is drawn at its own size ────────────────────────
 
     def _bird(self, name):
-        if not self.result["models"]:
-            self.skipTest("the baked models did not load in this browser, and "
-                          "the builds are the baked birds")
         for b in self.result.get("birds", []):
             if b["name"] == name:
-                self.assertTrue(b["built"], f"{name}: glbCritter built nothing")
+                self.assertTrue(b["built"], f"{name}: nothing was built")
                 return b
         self.fail(f"{name}: the probe did not report it")
 
@@ -721,8 +718,8 @@ class AccuracyRenderTest(unittest.TestCase):
     def test_a_bird_is_drawn_near_its_published_length(self):
         """The number V2.46 never checked: the length that comes with the width
         it set. The robin was 52 cm, the crane three metres."""
-        from tests.test_bird_body_plan import (PUBLISHED_LENGTH_CM,
-                                               PUBLISHED_STANDING_CM, SLACK)
+        from tests.test_bird_forms import (PUBLISHED_LENGTH_CM,
+                                           PUBLISHED_STANDING_CM, SLACK)
         for name, _plant in _BIRDS:
             b = self._bird(name)
             lo, hi = PUBLISHED_LENGTH_CM[name]

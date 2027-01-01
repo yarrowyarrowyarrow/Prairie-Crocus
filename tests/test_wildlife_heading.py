@@ -115,49 +115,21 @@ console.log(JSON.stringify(out));
 
 
 class BirdFlightTest(unittest.TestCase):
-    """A bird must actually beat its wings, in both the procedural and the baked
-    path.
+    """A bird must actually beat its wings.
 
     It didn't, for two independently sufficient reasons, which is why fixing
     either alone would have looked like no change at all:
       1. ``animateWildlife``'s ``perch`` branch — every non-hummingbird bird —
          never called ``flapWings``; only the flier/hover branch did.
-      2. the bird's flap amplitude was ``0.0`` in BOTH the procedural table
-         (07-wildlife.js) and the GLB table (09-models.js), so a call would have
-         produced a constant angle anyway.
-    The wing pivots were registered correctly the whole time and fauna_bird.glb
-    exports WingL/WingR — only the animation was dead. A user watching the
-    preview noticed; nothing in the suite did.
+      2. the bird's flap amplitude was ``0.0`` in both tables it had (the one in
+         code and the baked model's), so a call would have produced a constant
+         angle anyway.
+    The wing pivots were registered correctly the whole time: only the animation
+    was dead. A user watching the preview noticed; nothing in the suite did. How
+    wide each bird's beat is, and that it has two wings to beat, is held on the
+    built birds (``tests/test_bird_forms.py``, ``test_its_wings_can_beat``); that
+    they are asked to is held here.
     """
-
-    def test_the_procedural_bird_has_a_real_wingbeat(self):
-        # Chunk-agnostic: the builders moved to 21-critters.js at V2.46d and
-        # this failed without having found a defect. The claim is about the
-        # bird, not about which file draws it.
-        src = _read_all()
-        # V2.97: the anim may come from Python (`app.anim || 'perch'`).
-        m = re.search(r"} else \{\s*(?://[^\n]*\n\s*)*"
-                      r"g\.userData\.flap = \{([^}]*)\};\s*\n\s*"
-                      r"g\.userData\.anim = (?:app\.anim \|\| )?'perch';", src)
-        self.assertIsNotNone(
-            m, "the perching bird's flap config moved")
-        amp = re.search(r"amp:\s*([0-9.]+)", m.group(1))
-        self.assertIsNotNone(amp, "no amp in the bird's flap config")
-        self.assertGreater(
-            float(amp.group(1)), 0.1,
-            "the perching bird's wingbeat amplitude is ~0 — its wings cannot "
-            "move however often flapWings is called")
-
-    def test_the_baked_bird_matches(self):
-        src = _read(os.path.join(_ROOT, "html", "scene3d", "09-models.js"))
-        m = re.search(r"bird:\s*\{.*?\n\s*scale:", src, re.S)
-        self.assertIsNotNone(m, "09-models.js: the _GLB_CRITTER bird entry moved")
-        amps = [float(a) for a in re.findall(r"amp:\s*([0-9.]+)", m.group(0))]
-        self.assertTrue(amps, "no flap amplitudes in the GLB bird entry")
-        self.assertGreater(
-            min(amps), 0.1,
-            "the baked bird has a zero-amplitude wingbeat — the GLB path "
-            "repeated the procedural bug verbatim, so fixing one is not enough")
 
     def test_the_perch_branch_flaps(self):
         # Anchored to the 4-space indent on purpose: there are TWO
@@ -214,17 +186,16 @@ class CritterHeadingWiringTest(unittest.TestCase):
         +z, the helper is silently wrong, so pin the models' own convention.
 
         Read across every chunk: which file holds a builder is housekeeping
-        (they moved to 21-critters.js at V2.46d), and where the beak points is
-        the contract."""
+        (they moved to 21-critters.js at V2.46d), and where the nose points is
+        the contract. A bird's bill is measured on the built bird
+        (``tests/test_bird_forms.py``), and so is an insect's head."""
         src = _read_all()
-        for part in ("beak", "nose"):
-            m = re.search(part + r"\.position\.set\(([^)]*)\)", src)
-            self.assertIsNotNone(m, f"{part}.position.set not found")
-            z = m.group(1).split(",")[2]
-            self.assertIn(
-                "-", z,
-                f"{part} is no longer at negative z — the models' forward axis "
-                f"changed, so critterHeading()'s sign is now wrong")
+        m = re.search(r"nose\.position\.set\(([^)]*)\)", src)
+        self.assertIsNotNone(m, "nose.position.set not found")
+        self.assertIn(
+            "-", m.group(1).split(",")[2],
+            "the nose is no longer at negative z — the models' forward axis "
+            "changed, so critterHeading()'s sign is now wrong")
         gen = _read(os.path.join(_ROOT, "scripts", "blender", "assetlib",
                                  "fauna.py"))
         self.assertIn(
