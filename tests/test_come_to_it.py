@@ -355,7 +355,8 @@ const corner = () => { renderer.setScissor(0, 0, 8, 8); renderer.setScissorTest(
 const picture = () => { draw(); const dots = new Uint8Array(4 * W * H); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, dots); return dots; };
 const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
 const asks = () => (_coming && _coming.near ? _coming.near.asks : null);
-const answered = async () => { const a = asks(); if (a) await until(() => a.failed || a.seen.filter((v) => v !== undefined).length >= a.next, 'a look', 20000); return a; };
+// (The first is answered when all that the yard opened with has been drawn: 6 s here, 43 on a quarter of one core, and GitHub's machine was past the 20 it was given.)
+const answered = async () => { const a = asks(); if (a) await until(() => a.failed || a.seen.filter((v) => v !== undefined).length >= a.next, 'a look'); return a; };
 const follow = async (secs) => { for (let i = 0; i < secs * 30; i++) { tick(33.4); if (asks()) { corner(); stepLooks(); await answered(); } } };
 // As a person does it: 🌼 In this garden, and a click on the name. From the street.
 const click = (name) => { clearSelection(); permaShowView('street'); tick(33); permaShowGarden(true); document.querySelector('[data-gtab="animals"]').click();
