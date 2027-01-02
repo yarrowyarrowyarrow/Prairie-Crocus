@@ -1,8 +1,9 @@
 # The 55 photographs proposed
 
 *Beside the plan of [V5.51](../V5.51-five-photographs-replaced.md#every-other-photograph-looked-at). Chosen on 2 January 2027 by
-looking at up to thirty of each animal, from iNaturalist's public lists. **None of them is in the app**: they wait on the owner's
-word. Nobody who knows insects has looked at the choice; iNaturalist's people had agreed on the name of each.*
+looking at thirty or so of each animal, where there were as many, from iNaturalist's public lists, and again as the app's own
+tiles crop them. **None of them is in the app**: they wait on the owner's word. Nobody who knows insects has looked at the
+choice; iNaturalist's people had agreed on the name of each.*
 
 Each link opens the photograph's own page. To put them in, each becomes a row with `"stage": "chosen"` in
 `data/fetched/animal_photos.json`, then `python scripts/fold_animal_photos.py --force` and a new database version (the
@@ -10,12 +11,12 @@ Each link opens the photograph's own page. To put them in, each becomes a row wi
 
 | Animal | Today's | Proposed | By |
 |---|---|---|---|
-| *Agriphila ruricolellus* | [156919740](https://www.inaturalist.org/photos/156919740) | [4988914](https://www.inaturalist.org/photos/4988914) | Jesse Rorabaugh, CC0 |
+| *Agriphila ruricolellus* | [156919740](https://www.inaturalist.org/photos/156919740) | [4593416](https://www.inaturalist.org/photos/4593416) | Laura Gaudette, CC BY |
 | *Ammophila aberti* | [308508302](https://www.inaturalist.org/photos/308508302) | [6923153](https://www.inaturalist.org/photos/6923153) | W. Terry Hunefeld, CC BY |
 | Anise Swallowtail (*Papilio zelicaon*) | [137061775](https://www.inaturalist.org/photos/137061775) | [8296049](https://www.inaturalist.org/photos/8296049) | Don Loarie, CC BY |
 | *Anisosticta bitriangularis* | [506480091](https://www.inaturalist.org/photos/506480091) | [74326718](https://www.inaturalist.org/photos/74326718) | Dan MacNeal, CC BY |
-| Arcigera Flower Moth (*Schinia arcigera*) | [267656680](https://www.inaturalist.org/photos/267656680) | [48664088](https://www.inaturalist.org/photos/48664088) | Peter Waycik, CC BY |
-| Banded Tussock Moth (*Halysidota tessellaris*) | [87377159](https://www.inaturalist.org/photos/87377159) | [21172281](https://www.inaturalist.org/photos/21172281) | Alan Kneidel, CC0 |
+| Arcigera Flower Moth (*Schinia arcigera*) | [267656680](https://www.inaturalist.org/photos/267656680) | [92361332](https://www.inaturalist.org/photos/92361332) | Stan Rullman, CC BY |
+| Banded Tussock Moth (*Halysidota tessellaris*) | [87377159](https://www.inaturalist.org/photos/87377159) | [108961134](https://www.inaturalist.org/photos/108961134) | Christine Young, CC BY |
 | Black Swallowtail (*Papilio polyxenes*) | [262848199](https://www.inaturalist.org/photos/262848199) | [555477597](https://www.inaturalist.org/photos/555477597) | Bill Keim, CC BY |
 | *Bombylius pygmaeus* | [43144618](https://www.inaturalist.org/photos/43144618) | [75432269](https://www.inaturalist.org/photos/75432269) | Claire Moxon-Waltz, CC BY |
 | Canadian Tiger Swallowtail (*Papilio canadensis*) | [139866260](https://www.inaturalist.org/photos/139866260) | [19368612](https://www.inaturalist.org/photos/19368612) | Matt Muir, CC BY |
@@ -26,12 +27,12 @@ Each link opens the photograph's own page. To put them in, each becomes a row wi
 | Common Checkered-Skipper (*Burnsius communis*) | [188795343](https://www.inaturalist.org/photos/188795343) | [92527346](https://www.inaturalist.org/photos/92527346) | Reuven Martin, CC0 |
 | Confusing Bumble Bee (*Bombus perplexus*) | [396163284](https://www.inaturalist.org/photos/396163284) | [88375850](https://www.inaturalist.org/photos/88375850) | Amy Schnebelin, CC BY |
 | *Conocephalus saltans* | [560725742](https://www.inaturalist.org/photos/560725742) | [51158592](https://www.inaturalist.org/photos/51158592) | Matt Pelikan, CC BY |
-| Convergent Lady Beetle (*Hippodamia convergens*) | [113829167](https://www.inaturalist.org/photos/113829167) | [95305791](https://www.inaturalist.org/photos/95305791) | Douglas, CC BY |
+| Convergent Lady Beetle (*Hippodamia convergens*) | [113829167](https://www.inaturalist.org/photos/113829167) | [69003705](https://www.inaturalist.org/photos/69003705) | Jonathan Eisen, CC BY |
 | Cream-spotted Lady Beetle (*Calvia quatuordecimguttata*) | [378648764](https://www.inaturalist.org/photos/378648764) | [83629318](https://www.inaturalist.org/photos/83629318) | Sandy Rae, CC BY |
 | *Cynomya cadaverina* | [272129966](https://www.inaturalist.org/photos/272129966) | [63031755](https://www.inaturalist.org/photos/63031755) | Victor Engel, CC BY |
 | Delicate Cycnia (*Cycnia tenera*) | [4859426](https://www.inaturalist.org/photos/4859426) | [78036057](https://www.inaturalist.org/photos/78036057) | Laurel Meredyk, CC BY |
 | *Dianthidium curvatum* | [77744127](https://www.inaturalist.org/photos/77744127) | [58132103](https://www.inaturalist.org/photos/58132103) | Annika Lindqvist, CC BY |
-| *Drasteria hudsonica* | [41714935](https://www.inaturalist.org/photos/41714935) | [20679495](https://www.inaturalist.org/photos/20679495) | Steve Taylor, CC BY |
+| *Drasteria hudsonica* | [41714935](https://www.inaturalist.org/photos/41714935) | [42869941](https://www.inaturalist.org/photos/42869941) | Laurel Meredyk, CC BY |
 | Eight-spotted Forester (*Alypia octomaculata*) | [489058618](https://www.inaturalist.org/photos/489058618) | [40557278](https://www.inaturalist.org/photos/40557278) | Declan McCabe, CC BY |
 | *Elophila icciusalis* | [674666610](https://www.inaturalist.org/photos/674666610) | [43203727](https://www.inaturalist.org/photos/43203727) | Tom Reed, CC BY |
 | *Erynnis juvenalis* | [17117409](https://www.inaturalist.org/photos/17117409) | [74546401](https://www.inaturalist.org/photos/74546401) | aarongunnar, CC BY |
@@ -48,7 +49,7 @@ Each link opens the photograph's own page. To put them in, each becomes a row wi
 | Pearl Crescent (*Phyciodes tharos*) | [13235553](https://www.inaturalist.org/photos/13235553) | [1685848](https://www.inaturalist.org/photos/1685848) | Sam Kieschnick, CC BY |
 | *Phormia regina* | [210191954](https://www.inaturalist.org/photos/210191954) | [96783849](https://www.inaturalist.org/photos/96783849) | Bernie Paquette, CC BY |
 | Police Car Moth (*Gnophaela vermiculata*) | [695186099](https://www.inaturalist.org/photos/695186099) | [70097758](https://www.inaturalist.org/photos/70097758) | Sierra, CC BY |
-| Saddleback Looper (*Ectropis crepuscularia*) | [491784955](https://www.inaturalist.org/photos/491784955) | [92485121](https://www.inaturalist.org/photos/92485121) | Ken Carman, CC0 |
+| Saddleback Looper (*Ectropis crepuscularia*) | [491784955](https://www.inaturalist.org/photos/491784955) | [23094167](https://www.inaturalist.org/photos/23094167) | Roger Rittmaster, CC BY |
 | Salt Marsh Moth (*Estigmene acrea*) | [75628](https://www.inaturalist.org/photos/75628) | [24303335](https://www.inaturalist.org/photos/24303335) | Roger Rittmaster, CC BY |
 | Silver-spotted Skipper (*Epargyreus clarus*) | [10035663](https://www.inaturalist.org/photos/10035663) | [76972678](https://www.inaturalist.org/photos/76972678) | Judy Gallagher, CC BY-SA |
 | Silvery Blue (*Glaucopsyche lygdamus*) | [20225419](https://www.inaturalist.org/photos/20225419) | [74665662](https://www.inaturalist.org/photos/74665662) | Pinnacles National Park, CC BY |
@@ -60,7 +61,7 @@ Each link opens the photograph's own page. To put them in, each becomes a row wi
 | *Trichodezia albovittata* | [94422848](https://www.inaturalist.org/photos/94422848) | [1943096](https://www.inaturalist.org/photos/1943096) | Fluff Berger, CC BY-SA |
 | Twin-spotted Sphinx (*Smerinthus jamaicensis*) | [241500271](https://www.inaturalist.org/photos/241500271) | [106924427](https://www.inaturalist.org/photos/106924427) | Susan Blayney, CC BY |
 | Variegated Fritillary (*Euptoieta claudia*) | [405684698](https://www.inaturalist.org/photos/405684698) | [24759813](https://www.inaturalist.org/photos/24759813) | Sam Kieschnick, CC BY |
-| *Vespula pensylvanica* | [3845631](https://www.inaturalist.org/photos/3845631) | [10246951](https://www.inaturalist.org/photos/10246951) | Steve Wells, CC0 |
+| *Vespula pensylvanica* | [3845631](https://www.inaturalist.org/photos/3845631) | [196110](https://www.inaturalist.org/photos/196110) | Katja Schulz, CC BY |
 | Warbling Vireo (*Vireo gilvus*) | [383303869](https://www.inaturalist.org/photos/383303869) | [83995661](https://www.inaturalist.org/photos/83995661) | Ken Carman, CC0 |
 | White-banded Toothed Carpet (*Epirrhoe alternata*) | [13061922](https://www.inaturalist.org/photos/13061922) | [8315936](https://www.inaturalist.org/photos/8315936) | Shirley Zundell, CC BY |
 | White-winged Crossbill (*Loxia leucoptera*) | [67624690](https://www.inaturalist.org/photos/67624690) | [11206802](https://www.inaturalist.org/photos/11206802) | David Bird, CC0 |
