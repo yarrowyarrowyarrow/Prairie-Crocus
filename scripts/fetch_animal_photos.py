@@ -34,7 +34,8 @@ Resumable: an animal found is not asked again, nor one found wanting under
 every licence its kind may take today (``none_asked`` keeps the licences each
 was asked under; a miss without them, as the V3.76 run's are, is asked again).
 ``--misses`` asks every miss again, as after a change to how a name is
-matched (V4.47's), and ``--force`` everyone. About one request a second, as
+matched (V4.47's), and ``--force`` everyone but the animals whose photograph
+somebody looked at and chose (``chosen``, V5.51). About one request a second, as
 iNaturalist asks: two or three an animal, so the 838 V4.47 found unasked take
 about forty-five minutes.
 
@@ -107,6 +108,18 @@ def wanted(fauna: list, near: dict, force: bool = False) -> list:
     return rows
 
 
+def chosen(done: dict, animal: dict) -> bool:
+    """Whether somebody looked at ``animal``'s photograph and chose it: its
+    row in the fetched file says ``"stage": "chosen"``, written there by hand.
+    No run asks for another, ``--force`` included, or what the rule finds
+    would take its place. The first five (V5.51) are there because the rule
+    had found an owl's feather in a hand and a vole in an egret's bill, and
+    for the Yellow Warbler a tropical bird: iNaturalist files the northern one
+    as *Setophaga aestiva*, and *S. petechia*, its name here, holds the rest."""
+    row = (done.get("photos") or {}).get(animal["scientific_name"]) or {}
+    return row.get("stage") == "chosen"
+
+
 def settled(done: dict, animal: dict) -> bool:
     """Whether ``animal`` need not be asked again: found, or found wanting
     under every licence its kind may take today. A miss with no licences
@@ -129,11 +142,12 @@ def to_ask(fauna: list, near: dict, done: dict, force: bool = False,
            misses: bool = False) -> list:
     """This run's animals, in ``wanted``'s order: those not ``settled``;
     with ``misses`` every miss as well (after a change to how a name is
-    matched, as V4.47's); with ``force`` everyone."""
+    matched, as V4.47's); with ``force`` everyone; never one whose photograph
+    was ``chosen``."""
     again = set(done.get("none") or ()) if misses else set()
-    return [f for f in wanted(fauna, near, force)
-            if force or f["scientific_name"] in again
-            or not settled(done, f)]
+    return [f for f in wanted(fauna, near, force) if not chosen(done, f)
+            and (force or f["scientific_name"] in again
+                 or not settled(done, f))]
 
 
 def record(done: dict, animal: dict, row: "dict | None") -> None:
@@ -279,7 +293,8 @@ def main(argv=None) -> int:
     ap.add_argument("--misses", action="store_true",
                     help="ask again about every animal kept as a miss")
     ap.add_argument("--force", action="store_true",
-                    help="ask again about animals already found")
+                    help="ask again about animals already found, but for "
+                         "those whose photograph was chosen by eye")
     ap.add_argument("--sleep", type=float, default=1.0)
     args = ap.parse_args(argv)
 

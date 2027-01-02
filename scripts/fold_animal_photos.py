@@ -10,7 +10,9 @@ a licence that may not ship (CC0, CC BY or CC BY-SA, the data gate's rule),
 a credit missing where the licence asks for one, an image that is not on
 iNaturalist's photo hosts, or one that is not a still photograph (a GIF may be
 an animation, V4.47). Then it writes each photo onto the animal that has none
-(``--force`` replaces one it has).
+(``--force`` replaces one it has). A photograph chosen by eye goes in the same
+way: its row written into the fetched file with ``"stage": "chosen"``, which the
+fetch then leaves alone (V5.51), and ``--force`` here.
 
     python scripts/fold_animal_photos.py            # check only
     python scripts/fold_animal_photos.py --write    # check, then write
@@ -66,16 +68,20 @@ def problems(photos: dict, fauna: list) -> list:
 
 
 def fold(photos: dict, fauna: list, force: bool = False) -> int:
-    """Write the photos onto the animals; return how many changed."""
+    """Write the photos onto the animals; return how many changed (a photo an
+    animal has already is none, so a dry run with ``--force`` says what it
+    would do; until V5.51 it counted every row)."""
     changed = 0
     for f in fauna:
         row = photos.get(f["scientific_name"])
         if row is None or (f.get("image_url") and not force):
             continue
-        f["image_url"] = row["url"]
-        f["image_attribution"] = row.get("attribution", "")
-        f["image_license"] = row["license"]
-        changed += 1
+        new = {"image_url": row["url"],
+               "image_attribution": row.get("attribution", ""),
+               "image_license": row["license"]}
+        if any(f.get(k) != v for k, v in new.items()):
+            f.update(new)
+            changed += 1
     return changed
 
 

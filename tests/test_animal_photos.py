@@ -4,6 +4,7 @@ iNaturalist and folded in a session (F270, V3.55; V4.47): which animals are
 asked for, which photo is taken, and what the fold refuses. No network.
 """
 
+import json
 import os
 import sys
 import unittest
@@ -277,7 +278,50 @@ class TheFold(unittest.TestCase):
         self.assertEqual(fold.fold(photos, fauna), 1)
         self.assertEqual(fauna[0]["image_url"], self._URL)
         self.assertEqual(fauna[1]["image_url"], "http://old")
-        self.assertEqual(fold.fold(photos, fauna, force=True), 2)
+        self.assertEqual(fold.fold(photos, fauna, force=True), 1)
+        self.assertEqual(fauna[1]["image_url"], self._URL)
+        self.assertEqual(fold.fold(photos, fauna, force=True), 0)
+
+
+class ChosenByEye(unittest.TestCase):
+    """V5.51 (F593): the rule had found five photographs of something else
+    than the animal: an owl's feather in a hand, a vole in an egret's bill, a
+    dead shrew on its back, a downy fledgling, a warbler of the tropics. What
+    the owner chose in their place stays."""
+
+    def test_a_chosen_photograph_is_never_asked_for_again(self):
+        owl = _animal("Bubo virginianus", "Great Horned Owl", "bird",
+                      url="https://s/1/medium.jpg")
+        monarch = _animal("Danaus plexippus", "Monarch",
+                          url="https://s/2/medium.jpg")
+        done = {"photos": {
+            "Bubo virginianus": {"url": "https://s/1/medium.jpg",
+                                 "stage": "chosen"},
+            "Danaus plexippus": {"url": "https://s/2/medium.jpg",
+                                 "stage": "adult"}}, "none": []}
+        for how in ({"force": True}, {"force": True, "misses": True}):
+            self.assertEqual([f["common_name"] for f in fetch.to_ask(
+                [owl, monarch], {}, done, **how)], ["Monarch"])
+        owl["image_url"] = ""           # nor were it off the catalogue's row
+        self.assertEqual(fetch.to_ask([owl], {}, done), [])
+
+    def test_the_fetched_file_folds_and_the_catalogue_shows_the_chosen(self):
+        """One row of an animal no longer in the catalogue, left behind in
+        V5.24, had the whole file refused until V5.51."""
+        with open(fold.IN, encoding="utf-8") as fh:
+            photos = json.load(fh)["photos"]
+        with open(fold.FAUNA, encoding="utf-8") as fh:
+            fauna = json.load(fh)
+        self.assertEqual(fold.problems(photos, fauna), [])
+        shown = {f["scientific_name"]: f for f in fauna}
+        chosen = {n: r for n, r in photos.items()
+                  if r.get("stage") == "chosen"}
+        self.assertGreaterEqual(len(chosen), 5)
+        for name, row in chosen.items():
+            f = shown[name]
+            self.assertEqual(
+                (f["image_url"], f["image_attribution"], f["image_license"]),
+                (row["url"], row["attribution"], row["license"]), name)
 
 
 if __name__ == "__main__":

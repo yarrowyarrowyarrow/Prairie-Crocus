@@ -2223,6 +2223,14 @@
    "taxon_id": 215455,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/101499136/medium.jpg"
   },
+  "Bubo virginianus": {
+   "attribution": "(c) John Krampl, some rights reserved (CC BY), uploaded by John Krampl",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/photos/106929390",
+   "stage": "chosen",
+   "taxon_id": 20044,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/106929390/medium.jpeg"
+  },
   "Buprestis nutalli": {
    "attribution": "(c) Trevor Van Loon, some rights reserved (CC BY)",
    "license": "cc-by",
@@ -4338,14 +4346,6 @@
    "taxon_id": 259801,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/82818778/medium.jpg"
   },
-  "Helina evecta": {
-   "attribution": "(c) Mike Kerry, some rights reserved (CC BY)",
-   "license": "cc-by",
-   "page": "https://www.inaturalist.org/observations/60842232",
-   "stage": "adult",
-   "taxon_id": 452795,
-   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97310287/medium.jpg"
-  },
   "Heliothis phloxiphaga": {
    "attribution": "(c) Hawk T., some rights reserved (CC BY)",
    "license": "cc-by",
@@ -5606,11 +5606,12 @@
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/316479121/medium.jpg"
   },
   "Microtus pennsylvanicus": {
-   "attribution": "(c) Gordon Johnston, some rights reserved (CC BY-SA)",
-   "license": "cc-by-sa",
-   "page": "https://www.inaturalist.org/observations/66581853",
+   "attribution": "(c) christine123, some rights reserved (CC BY), uploaded by christine123",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/photos/31027260",
+   "stage": "chosen",
    "taxon_id": 44311,
-   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/107365361/medium.jpg"
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/31027260/medium.jpg"
   },
   "Molorchus bimaculatus": {
    "attribution": "(c) James Kindt, some rights reserved (CC BY)",
@@ -6452,11 +6453,12 @@
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6005135/medium.jpg"
   },
   "Piranga ludoviciana": {
-   "attribution": "(c) Spencer Hurt, some rights reserved (CC BY), uploaded by Spencer Hurt",
+   "attribution": "(c) CK2AZ, some rights reserved (CC BY), uploaded by CK2AZ",
    "license": "cc-by",
-   "page": "https://www.inaturalist.org/taxa/9919",
+   "page": "https://www.inaturalist.org/photos/39574236",
+   "stage": "chosen",
    "taxon_id": 9919,
-   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/414074727/medium.jpg"
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/39574236/medium.jpg"
   },
   "Plagiognathus obscurus": {
    "attribution": "(c) Maxime Rousseau, some rights reserved (CC BY)",
@@ -7192,12 +7194,29 @@
    "taxon_id": 145245,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/442752262/medium.jpg"
   },
+  "Setophaga petechia": {
+   "attribution": "(c) carbenoid, some rights reserved (CC BY), uploaded by carbenoid",
+   "inat_name": "Setophaga aestiva",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/photos/77583196",
+   "stage": "chosen",
+   "taxon_id": 1188207,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/77583196/medium.jpeg"
+  },
   "Sitta carolinensis": {
    "attribution": "(c) Judy Gallagher, some rights reserved (CC BY)",
    "license": "cc-by",
    "page": "https://www.inaturalist.org/taxa/14801",
    "taxon_id": 14801,
    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/169033925/medium.jpg"
+  },
+  "Sorex cinereus": {
+   "attribution": "(c) Richard Poort, some rights reserved (CC BY), uploaded by Richard Poort",
+   "license": "cc-by",
+   "page": "https://www.inaturalist.org/photos/12617120",
+   "stage": "chosen",
+   "taxon_id": 59815,
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/12617120/medium.jpeg"
   },
   "Speyeria adiaste": {
    "attribution": "(c) John Hibbard, some rights reserved (CC BY)",
