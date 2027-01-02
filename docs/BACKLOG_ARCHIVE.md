@@ -455,6 +455,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.51
+
+*[The plan](plans/V5.51-five-photographs-replaced.md). On the owner's "Replace the photos"; it stood in a question's row under "Waiting on the owner" and had no ID.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F593**~~ | ✅ **Shipped in V5.51** ([plan](plans/V5.51-five-photographs-replaced.md)). *As it stood:* five photographs show something else than the animal they stand for: the **Meadow Vole** (an egret with a vole in its bill), the **Masked Shrew** (a dead one on its back), **Yellow Warbler** (a chestnut-headed one of the tropics), **Western Tanager** (a downy fledgling), **Great Horned Owl** (a feather in a hand); they are on the animals' cards as well | S | Low | P5 |
+
 ### Shipped in V5.50
 
 *[The plan](plans/V5.50-the-days-a-tree-turns.md). On "take on some more 3d work"; the town's half of a row that had no ID.*

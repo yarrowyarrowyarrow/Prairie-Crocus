@@ -1052,7 +1052,8 @@ Each of the 49 birds has the body, the feathers and the length of its kind since
 [twelve of them before and now](plans/V5.38/before-and-now.jpg), [all 49](plans/V5.38/every-bird.jpg) and
 [in the air and on foot](plans/V5.38/in-the-air-and-on-foot.jpg), all drawn without a graphics card. A bird on a card's photograph
 and in the 3D should be the same bird, but for the four that
-[the plan names](plans/V5.38-birds-with-feathers.md#which-plumage-is-drawn).
+[the plan names](plans/V5.38-birds-with-feathers.md#which-plumage-is-drawn). Since V5.51 three of the four have another
+photograph, and only the Red-tailed Hawk's is of a younger bird than the one drawn.
 
 - [ ] **Start screen → Learn → Look at a second example park → 3D window → Season: January → 🌼 In this garden → Animals → click *Black-capped Chickadee* → roll the wheel to come nearer → hold the right mouse button and drag to go round it. Then the same with *Northern Flicker*, *Downy Woodpecker*, *Bohemian Waxwing* and *Canada Jay*.**
   - Should see: the bird you know, at once. The chickadee has its black cap, white cheeks and a black bib that leaves the bill; the waxwing its crest, its mask and the yellow end of its tail; the flicker spots, a black crescent and a red moustache. From very near they have feathers, an eye with a spark in it, and toes closed round a twig; the two woodpeckers cling to a trunk with their tail against it, or sit on a twig where the tree is too young to have one. Nothing hides them, as the shrubs are bare.
@@ -1073,7 +1074,12 @@ and in the 3D should be the same bird, but for the four that
 - [ ] **The same park → Time of day: Night → 🌼 In this garden → Animals → click *Great Horned Owl* → look at it from in front and from the side.**
   - Should see: a large owl on a twig of an aspen, with two ear tufts, yellow eyes in a round orange-brown face and a barred belly, light enough to be seen against the dark and no lighter than that.
   - Wrong if: it shines, is a black shape only, or its face is not on its head. There is no photograph of an owl in the app to hold it against (see *Waiting on the owner*).
+  - Since V5.51 (F593) there is one on its card.
   - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+- [ ] **With the internet on: example yard → 3D window → Season: July → 🌼 In this garden → Animals → click *Yellow Warbler* and look at the photograph on its card. Then Time of day: Night → 🌼 → Animals → *Masked Shrew*.**
+  - Should see: a yellow bird on a dark twig against green, with "(c) carbenoid" under it; then a grey-brown shrew on a log, "(c) Richard Poort". Each is the animal drawn beside the card.
+  - Wrong if: the warbler's head is chestnut, the shrew lies on its back (either is the photograph of V5.50: the new database did not go in), or there is no photograph a minute after the card was first opened.
+  - From: [V5.51](plans/V5.51-five-photographs-replaced.md) (F593)
 - [ ] **The second example park → 3D window → Season: January → click through the months one by one to December, and then back again to January. Watch for the picture to stand still.**
   - Should see: each month's birds come with it or within half a second, all of them together, and the picture goes on meanwhile.
   - Wrong if: the picture stands still for a moment when a month brings new birds (it did here for 0.2 to 0.3 seconds until this was mended), the last month's animals go on for more than a second or two, or the yard is without any. Write which month.
