@@ -1,6 +1,6 @@
 # The feature ID ledger
 
-**Next free ID: F592.** Take it from here, never from memory, and move this pointer in
+**Next free ID: F593.** Take it from here, never from memory, and move this pointer in
 the same commit that claims it. Feature IDs are one sequence across the whole project
 (F1 on) so "let's do F70" means one thing.
 
@@ -484,6 +484,7 @@ is derived from it.
 | **F589** | The *Delete* key takes away the one thing that was clicked last | ✅ **V5.48** ([plan](plans/V5.48-five-small-faults.md#delete-takes-away-what-was-clicked-f589)): a plant by itself; what marks what is really there stays |
 | **F590** | In 3D an animal is in the shade where it stands in the shade | ✅ **V5.47** ([plan](plans/V5.47-close-up.md)); found there. F589 is V5.48's |
 | **F591** | In 3D some of your house's windows are lit by night, and their light falls on the yard | ✅ **V5.49** ([plan](plans/V5.49-the-yard-at-night.md)); found while the yard was looked at after dark |
+| **F592** | In 3D each tree of Edmonton's streets turns on its own days: green larches, lindens and crabapples in September, gold ones in October | ✅ **V5.50** ([plan](plans/V5.50-the-days-a-tree-turns.md)); a row of the backlog since V5.46 |
 
 > **Collision fixed in V2.37.** F78–F82 had each been assigned *twice*: the V2.34 3D work
 > (herb aspect axis, Stylised/Balanced/Lifelike, florets, forked stems, bloom count) reused

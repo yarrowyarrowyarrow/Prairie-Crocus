@@ -347,30 +347,39 @@ class TestTheScene(unittest.TestCase):
                     self.assertGreater(red, green)
 
     def test_each_turns_when_its_photographs_do(self):
-        """On 21 September in Edmonton an ash is gold. A mountain ash is green
-        yet, with its berries red; a month on it is orange and the ash is bare
-        (V5.46: until then every tree turned on one day)."""
+        """On 21 September in Edmonton an ash is half gold, and a larch, a linden
+        and a crabapple are green yet. A month on the ash is bare and those
+        three are gold (V5.46, V5.50: until then every tree turned on one day)."""
         from datetime import datetime
         from src.scene_contract import build_scene
         def look(rec, month):
             yard = _project(_tree(tree_species=rec["scientific_name"], label="Here"))
             return build_scene(yard, wind=False, when=datetime(2025, month, 21, 13))["plants"][0]
-        september = {}
+        fall = {9: {}, 10: {}}
         for rec in town_trees.trees():
-            p = look(rec, 9)
-            self.assertEqual((p.get("turns_late"), p.get("falls_late")),
-                             (rec.get("turns_late"), rec.get("falls_late")), rec["common_name"])
-            season = p.get("season") or {"look": "evergreen"}
-            september[rec["common_name"]] = season.get("t", season["look"])
-        for name in ("Japanese Tree Lilac", "European Mountain Ash", "Mayday", "Laurel-leaf Willow"):
+            for month, seen in fall.items():
+                p = look(rec, month)
+                self.assertEqual((p.get("turns_late"), p.get("falls_late")),
+                                 (rec.get("turns_late"), rec.get("falls_late")), rec["common_name"])
+                season = p.get("season") or {"look": "evergreen"}
+                seen[rec["common_name"]] = season.get("t", season["look"])
+        september, october = fall[9], fall[10]
+        late = ("Siberian Larch", "Littleleaf Linden", "Swedish Columnar Aspen", "European Mountain Ash",
+                "Crabapple (pink flowers)", "Crabapple (white flowers)")
+        for name in late + ("Japanese Tree Lilac", "Mayday", "Laurel-leaf Willow"):
             self.assertEqual(september[name], "green", name)
-        for name in ("Amur Maple", "Amur Cherry", "Ohio Buckeye"):
+        for name in ("Green Ash", "Amur Maple", "Amur Cherry", "Ohio Buckeye"):
             self.assertTrue(0.3 < september[name] < 0.7, (name, september[name]))
         self.assertLess(september["Schubert Chokecherry"], 0.2)          # purple still
-        self.assertGreater(september["Green Ash"], 0.8)
-        october = {name: look(town_trees.record(name), 10)["season"]["look"]
-                   for name in ("Sorbus aucuparia", "Fraxinus pennsylvanica")}
-        self.assertEqual(october, {"Sorbus aucuparia": "turning", "Fraxinus pennsylvanica": "bare"})
+        for name in late:
+            self.assertEqual(october[name], 1.0, name)                   # all turned, and none down
+        for name in ("Green Ash", "Japanese Tree Lilac", "Amur Maple", "Mayday"):
+            self.assertEqual(october[name], "bare", name)
+
+    def test_each_that_sheds_its_leaves_says_when_it_turns(self):
+        """So that somebody looks at a new one's photographs by the day."""
+        for rec in town_trees.trees():
+            self.assertEqual("turns_late" in rec, "fall_color" in rec, rec["common_name"])
 
     def test_the_gate_asks_for_whole_days(self):
         from unittest import mock
